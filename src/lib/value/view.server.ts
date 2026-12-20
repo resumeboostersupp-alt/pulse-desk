@@ -222,12 +222,12 @@ export async function buildValueView(sql: Sql, deps: BuildDeps = {}): Promise<Va
     };
   });
   const { rows: ranked, notRanked } = rankValue(inputs);
-  const { splitMultiple, classSafeShares } = await import("./score.ts");
+  const { splitMultiple, classSafeShares, usableShares } = await import("./score.ts");
   const rows: ValueListRow[] = ranked.map((r, i) => {
     const inp = inputs.find((x) => x.s === r.s)!;
     const t = ctx.target.get(r.s);
     const tg = targetOf(t ?? null, r.close, !!t && splitMultiple(inp.splits, String(t.readAt).slice(0, 10), day) !== 1);
-    const counted = classSafeShares(inp.fund, inp.splits);
+    const counted = usableShares(classSafeShares(inp.fund, inp.splits));
     const sharesOut = counted ? counted.value * splitMultiple(inp.splits, counted.asOf, day) : null;
     const mood = ctx.mood?.rows.get(r.s);
     const c: ValueContext = {
@@ -244,7 +244,7 @@ export async function buildValueView(sql: Sql, deps: BuildDeps = {}): Promise<Va
   await writeRows(sql, rows, day, builtAt);
   const why: Record<string, string> = Object.fromEntries(notRanked.map((x) => [x.s, x.why]));
   await kvSet(sql, WHY_KEY, { day, at: builtAt, why });
-  const group = (w: string) => w.replace(/\d{4}-\d{2}-\d{2}/g, "a date").replace(/only \d+ /, "only some ").replace(/\d+ past year ends?/, "few past year ends");
+  const group = (w: string) => w.replace(/\d{4}-\d{2}-\d{2}/g, "a date").replace(/ \([\d,]+\)/g, "").replace(/only \d+ /, "only some ").replace(/\d+ past year ends?/, "few past year ends");
   const counts = new Map<string, number>();
   for (const x of notRanked) counts.set(group(x.why), (counts.get(group(x.why)) ?? 0) + 1);
   const secAts = [...sec.values()].map((x) => x.at).filter((x): x is number => x != null).sort((a, b) => a - b);

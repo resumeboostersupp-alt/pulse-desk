@@ -93,11 +93,13 @@ export function marketValue(close: number | null, shares: number | null, sharesA
 
 /** A cover-page or balance-sheet count below this share of the diluted average (same share basis) is read as one share class. */
 export const ONE_CLASS_SHARE = 0.25;
-/** How far apart the count's date and the diluted average's period end may be and still be compared. */
-export const ONE_CLASS_MAX_DAYS = 200;
-/** A count dated more than this before the newest diluted average's period end is stale. */
-export const STALE_COUNT_DAYS = 365;
+/** A count dated more than this many days before the copy's newest period end is stale; within it, counts are compared. */
+export const STALE_COUNT_DAYS = 200;
+/** A diluted average is trusted when it is within this factor of the period's profit over its profit a share. */
+export const DILUTED_AGREES = 2;
 export type ShareCount = { value: number; asOf: string; basis: "cover page" | "balance sheet" | "diluted average"; note?: string };
+/** No count the company can be valued on, and why. */
+export type NoShareCount = { value: null; why: string };
 
 /**
  * The share count to value the company on (tabs13, 2026-12-20). The parsed copy keeps the newest cover-page count when
@@ -105,28 +107,46 @@ export type ShareCount = { value: number; asOf: string; basis: "cover page" | "b
  * companyfacts file leaves out, so its newest undivided count can be years old (the pre-listing 100 shares) or one class
  * only. On the live list of 2026-12-18: Chewy 100 shares (2019), Fox 1 (2019), CME 67 million (2010), Houlihan Lokey
  * 0.6 million (2015), Hovnanian one class; their market values read $0 to $75 million, P/E 0.0, and 22 of the top fifth
- * were such rows. Rules, against the newest diluted average (all classes, from the income statement):
- *  1. a count dated more than STALE_COUNT_DAYS before that period's end is stale: the diluted average is used;
- *  2. a cover-page or balance-sheet count within ONE_CLASS_MAX_DAYS of it, below ONE_CLASS_SHARE of it on the same share
- *     basis (through the splits the site holds), is one class: the diluted average is used.
- * The count says which. No diluted average on file: the stored count as it is. Pure.
+ * were such rows. Rules:
+ *  1. the newest diluted average (all classes, income statement) is trusted when the period's profit over its diluted
+ *     profit a share agrees with it within DILUTED_AGREES (or either is not filed);
+ *  2. a cover-page or balance-sheet count dated more than STALE_COUNT_DAYS before the copy's newest period end is stale:
+ *     the trusted diluted average is used, else there is no count;
+ *  3. a count within STALE_COUNT_DAYS of the diluted average's period, below ONE_CLASS_SHARE of it on the same share
+ *     basis (through the splits the site holds), is one class: the diluted average is used;
+ *  4. a stored diluted average that rule 1 does not trust is no count.
+ * The count says which; no count says why. Pure.
  */
-export function classSafeShares(f: Pick<Fundamentals, "shares" | "quarters" | "years"> | null | undefined, splits: readonly Split[] = []): ShareCount | null {
+export function classSafeShares(f: Pick<Fundamentals, "shares" | "quarters" | "years"> | null | undefined, splits: readonly Split[] = []): ShareCount | NoShareCount | null {
   const s = f?.shares;
   if (!s || !ok(s.value) || s.value <= 0 || typeof s.asOf !== "string") return null;
-  const periods = [...(f.quarters ?? []), ...(f.years ?? [])].filter((p) => p && typeof p.end === "string" && ok(p.dilutedShares) && (p.dilutedShares as number) > 0);
-  const last = periods.sort((a, b) => (a.end < b.end ? -1 : a.end > b.end ? 1 : 0)).pop();
-  if (!last || s.basis === "diluted average") return s;
-  const d = last.dilutedShares as number;
-  const use = (why: string): ShareCount => ({ value: d, asOf: last.end, basis: "diluted average", note: why });
+  const all = [...(f.quarters ?? []), ...(f.years ?? [])].filter((p) => p && typeof p.end === "string");
+  const newestEnd = all.reduce<string | null>((m, p) => (m == null || p.end > m ? p.end : m), null);
+  const withDil = all.filter((p) => ok(p.dilutedShares) && (p.dilutedShares as number) > 0).sort((a, b) => (a.end < b.end ? -1 : a.end > b.end ? 1 : 0));
+  const last = withDil[withDil.length - 1] ?? null;
+  const trusted = (p: (typeof all)[number]) => {
+    if (!ok(p.netIncome) || !ok(p.epsDiluted) || Math.abs(p.epsDiluted) < 0.01 || Math.abs(p.netIncome) < 1e5) return true;
+    const implied = p.netIncome / p.epsDiluted;
+    const r = (p.dilutedShares as number) / implied;
+    return implied > 0 && r <= DILUTED_AGREES && r >= 1 / DILUTED_AGREES;
+  };
+  const dil = last && trusted(last) ? last : null;
+  const dilutedWhy = last ? `the diluted average filed for ${last.end} (${Math.round(last.dilutedShares as number).toLocaleString("en-US")}) does not agree with the period's profit over its profit a share` : "no diluted average on file";
+  if (s.basis === "diluted average") return !last || dil ? s : { value: null, why: dilutedWhy };
   const count = `the ${s.basis === "cover page" ? "cover page's" : "balance sheet's"} ${Math.round(s.value).toLocaleString("en-US")} shares (${s.asOf})`;
-  if (daysBetween(s.asOf, last.end) > STALE_COUNT_DAYS) return use(`${count} are the newest undivided count on file and over a year older than the diluted average, so the diluted average is used`);
-  if (Math.abs(daysBetween(s.asOf, last.end)) > ONE_CLASS_MAX_DAYS) return s;
+  const use = (why: string): ShareCount => ({ value: dil!.dilutedShares as number, asOf: dil!.end, basis: "diluted average", note: why });
+  if (newestEnd && daysBetween(s.asOf, newestEnd) > STALE_COUNT_DAYS) {
+    return dil ? use(`${count} are the newest undivided count on file and older than the figures, so the diluted average is used`) : { value: null, why: `the newest share count on file is from ${s.asOf} and ${dilutedWhy}` };
+  }
+  if (!dil || Math.abs(daysBetween(s.asOf, dil.end)) > STALE_COUNT_DAYS) return s;
+  const d = dil.dilutedShares as number;
   // The diluted average on the count's share basis.
-  const onBasis = last.end <= s.asOf ? d * splitMultiple(splits, last.end, s.asOf) : d / splitMultiple(splits, s.asOf, last.end);
+  const onBasis = dil.end <= s.asOf ? d * splitMultiple(splits, dil.end, s.asOf) : d / splitMultiple(splits, s.asOf, dil.end);
   if (s.value >= ONE_CLASS_SHARE * onBasis) return s;
   return use(`${count} look like one share class of several, so the diluted average is used`);
 }
+/** The usable count, or null. */
+export const usableShares = (c: ShareCount | NoShareCount | null): ShareCount | null => (c && c.value != null ? c : null);
 
 /** Twelve months' operating income from the parsed copy: the newest four quarters when they are its twelve months, else the fiscal year. */
 export function ttmOperatingIncome(f: Fundamentals | null | undefined): number | null {
@@ -211,9 +231,10 @@ export function figuresOf(x: ValueInput): { row: Omit<ValueRow, "sectorPct" | "p
   if (!f.ttm?.end) return { s: x.s, why: "no twelve months of figures in its filings" };
   if (daysBetween(f.ttm.end, x.day) > VALUE_RULE.maxFigureAgeDays) return { s: x.s, why: `its newest figures end ${f.ttm.end}, over ${VALUE_RULE.maxFigureAgeDays} days old` };
   if (!ok(f.ttm.revenue) || f.ttm.revenue <= 0) return { s: x.s, why: "no revenue in the last twelve months" };
-  const shares = classSafeShares(f, x.splits);
+  const counted = classSafeShares(f, x.splits);
+  const shares = usableShares(counted);
   const mv = marketValue(x.close, shares?.value ?? null, shares?.asOf ?? null, x.splits, x.day);
-  if (mv == null) return { s: x.s, why: "no filed share count, so no market value" };
+  if (mv == null) return { s: x.s, why: counted && counted.value == null ? `no share count to value it on: ${counted.why}` : "no filed share count, so no market value" };
   const finance = x.sector === VALUE_RULE.financeSector;
   const bal = f.latest;
   // Enterprise value from the newest balance sheet. A company that files no debt figure is read as having none (the

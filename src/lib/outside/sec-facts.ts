@@ -7,7 +7,7 @@
 // (market.functions.ts loadGrowth); sec.gov refuses the machine this was written on, so no live answer was seen here.
 import { REVENUE_TAGS, daysBetween, quarterlyRevenue, type Fact } from "../feed-math.ts";
 import { secHeaders } from "./sec-contact.ts";
-import { classSafeShares, splitMultiple, type ShareCount, type Split } from "../value/score.ts";
+import { classSafeShares, splitMultiple, usableShares, type ShareCount, type Split } from "../value/score.ts";
 
 export class SecRefused extends Error {
   status: number;
@@ -537,7 +537,7 @@ const ratio = (a: number | null | undefined, b: number | null | undefined): Rati
  */
 export function valuation(f: Fundamentals | null | undefined, price: number | null | undefined, splits: readonly Split[] = [], today: string = new Date().toISOString().slice(0, 10)): Valuation {
   const p = okNum(price) && price > 0 ? price : null;
-  const counted = classSafeShares(f, splits);
+  const counted = usableShares(classSafeShares(f, splits));
   const shares = counted ? counted.value * splitMultiple(splits, counted.asOf, today) : null;
   const marketValue = p != null && shares != null ? p * shares : null;
   const eps = okNum(f?.ttm.eps) ? (f!.ttm.eps as number) / (f!.filed ? splitMultiple(splits, f!.filed, today) : 1) : f?.ttm.eps;
