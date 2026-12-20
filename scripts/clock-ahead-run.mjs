@@ -21,7 +21,7 @@ export const REMINDERS = {
 };
 
 // The parts of the test script, and one shard of each (cicd3: CI runs the guard in parallel shards, TEST_SHARD="i/n").
-import { parseShard, parts, shardCommand } from "./test-shard.mjs";
+import { parseShard, parts, balancedCommand, readTimings, lanes, quietFile } from "./test-shard.mjs";
 export { parts };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -30,7 +30,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const reminders = new Set();
   const shard = parseShard(process.env.TEST_SHARD);
   if (process.env.TEST_SHARD && !shard) throw new Error(`TEST_SHARD must be "<i>/<n>", not ${process.env.TEST_SHARD}`);
-  const list = parts(script).map((p) => shardCommand(p, shard));
+  // cicd4: the same time-balanced plan and file concurrency as ci-tests (scripts/test-shard.mjs); a part with no file
+  // in this shard is left out.
+  const timings = process.env.TEST_SHARD_PLAN === "node" ? null : readTimings();
+  const list = parts(script)
+    .map((p) => balancedCommand(p, shard, timings))
+    .filter((c) => c != null)
+    .flatMap((c) => lanes(c, process.env.TEST_CONCURRENCY, quietFile));
   list.forEach((cmd, i) => {
     console.log(`\n=== part ${i + 1} of ${list.length} (clock ${env.CLOCK_AHEAD_DAYS} days ahead): ${cmd.slice(0, 120)}${cmd.length > 120 ? " …" : ""}`);
     // Each part's output goes to a file (a test run's output is too big to hold in memory), then to the log.
