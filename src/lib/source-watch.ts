@@ -511,6 +511,11 @@ export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   "feed:s4-eodhd-eod": 96,
   "feed:s4-apininjas-nfl": 72,
   "feed:s4-thesportsdb-events": 96,
+  // Sources round 5 (2026-12-20): a few times each read cadence (6 h, 3 h, 3 h, 2 h).
+  "feed:s5-openfigi": 48,
+  "feed:s5-firms": 24,
+  "feed:s5-openaq": 24,
+  "feed:s5-courtlistener": 24,
   // politicians' trades (2026-12-07): the House index is read daily but reports arrive in bursts, so three days; the
   // members and seats file daily, ten days before it is called stale
   "feed:congress-house-index": H72, "feed:congress-legislators": D10,

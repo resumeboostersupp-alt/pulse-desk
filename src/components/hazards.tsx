@@ -4,6 +4,7 @@ import { Block, Empty, FeedCard, SourceLine, day, fixed, ok, useFeed, when } fro
 import { loadHazardsView, type HazardsView } from "@/lib/hazards.functions";
 import { FEMA_CITATION, FEMA_PAGE, SPC_PAGE, SWPC_PAGE, USGS_PAGE, type StormDay } from "@/lib/outside/hazard-feeds";
 import { expectedCadenceMs } from "@/lib/feed-classes";
+import { FiresAndAir } from "@/components/sources5-readings";
 
 function StormLine({ label, d }: { label: string; d: StormDay | null }) {
   if (!d) return <p className="text-sm text-muted">{label}: no reports read.</p>;
@@ -153,6 +154,7 @@ export function Hazards() {
           <Space v={view} />
           <Quakes v={view} />
           <Fema v={view} />
+          <FiresAndAir />
         </>
       )}
     </FeedCard>

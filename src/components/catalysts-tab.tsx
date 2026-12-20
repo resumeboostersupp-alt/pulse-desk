@@ -12,6 +12,7 @@ import { PageTabs } from "@/components/ui/page-tabs";
 import { UntestedChip } from "@/components/ui/untested-chip";
 import { CsvButton } from "@/components/ui/csv-button";
 import { WhatMovesStocks } from "@/components/catalyst-study";
+import { CourtDockets } from "@/components/sources5-readings";
 import { loadCatalysts5CalendarFn, loadCatalysts5JustFn, loadCatalysts5TallyFn, loadCatalysts5TimelineFn, type CalendarView, type ForwardTally, type JustRow, type TimelineItem } from "@/lib/catalysts5.functions";
 import { CSV_HEADER, DEFAULT_FILTERS, KIND_LABEL, calendarGrid, csvRows, filterRows, sortRows, type CapBand, type Filters, type PriceBand, type SortKey, type UpcomingRow } from "@/lib/catalysts5/calendar";
 import type { CompanyKind } from "@/lib/catalysts5/study-view";
@@ -484,7 +485,7 @@ export function CatalystsTab({ onOpen }: { onOpen?: Open }) {
       panels={{
         week: got === undefined ? loading : view ? <ThisWeek view={view} onOpen={onOpen} /> : missing,
         upcoming: got === undefined ? loading : view ? <Upcoming view={view} onOpen={onOpen} /> : missing,
-        just: <Just onOpen={onOpen} />,
+        just: <><Just onOpen={onOpen} /><CourtDockets /></>,
         history: <HistoryExplorer onOpen={onOpen} />,
         record: <ForwardRecord />,
         status: got === undefined ? loading : view ? <DataStatus view={view} /> : missing,

@@ -216,6 +216,11 @@ export const FEED_RULES: readonly FeedRule[] = [
   w("feed:s4-eodhd-eod", 12 * HOUR, "sources4", ["eodhd.com"], "feeds", "read by the sources round 4 job"),
   w("feed:s4-apininjas-nfl", 12 * HOUR, "sources4", ["api.api-ninjas.com"], "feeds", "read by the sources round 4 job"),
   w("feed:s4-thesportsdb-events", DAY, "sources4", ["www.thesportsdb.com"], "feeds", "read by the sources round 4 job"),
+  // ---- sources round 5 (2026-12-20): OpenFIGI reads without a key; the other three wait for theirs (sources5.server.ts)
+  w("feed:s5-openfigi", 6 * HOUR, "sources5", ["api.openfigi.com"], "feeds", "read by the sources round 5 job"),
+  w("feed:s5-firms", 3 * HOUR, "sources5", ["firms.modaps.eosdis.nasa.gov"], "feeds", "read by the sources round 5 job"),
+  w("feed:s5-openaq", 3 * HOUR, "sources5", ["api.openaq.org"], "feeds", "read by the sources round 5 job"),
+  w("feed:s5-courtlistener", 2 * HOUR, "sources5", ["www.courtlistener.com"], "feeds", "read by the sources round 5 job"),
   w("feed:votehub-polls", 6 * HOUR, "polls", ["polling.votehub.com"]),
   w("feed:sweep-regsho", 6 * HOUR, "cheap sweep", ["www.nasdaqtrader.com"], "stocks"),
   w("feed:sweep-qbr", 12 * HOUR, "nfl sweep", ["github.com"], "bets"),

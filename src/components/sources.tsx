@@ -16,6 +16,7 @@ const WATCH_FRESH_HOURS = 30;
 import { CoverageCard } from "@/components/coverage";
 import { FeedsLiveBlock } from "@/components/feeds-live";
 import { DataUseBlock } from "@/components/data-use";
+import { OpenFigiLine } from "@/components/sources5-readings";
 import { DataStatusBlock } from "@/components/data-status";
 import { MarketstackSourcesView } from "@/components/marketstack-views";
 import { MarketstackExplorer } from "@/components/ms-explorer";
@@ -161,6 +162,8 @@ export function SourcesPage() {
 
       <View k="use" className="space-y-4" lazy>
       <DataUseBlock />
+
+      <OpenFigiLine />
 
       <DataQualityBlock />
 
