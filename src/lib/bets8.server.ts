@@ -126,6 +126,23 @@ export const BREAKDOWN_SQL = `select venue, kind, subject,
   from bet_verdicts where graded_at is not null and result is not null
   group by 1, 2, 3, 4, 5 order by 1, 2, 3, 4, 5`;
 
+/**
+ * bets9 item 2: per exchange and kind, written rows, graded, voided, still open (closes later), closed and waiting for
+ * the market's own result, and (pairs) closed with the market's result in but the other leg's missing. Read only.
+ */
+export const BY_KIND_SQL = `select v.venue, v.kind, count(*)::int as written,
+    count(*) filter (where v.graded_at is not null)::int as graded,
+    count(*) filter (where v.voided is true)::int as voided,
+    count(*) filter (where v.graded_at is null and (v.closes_at is null or v.closes_at >= now()))::int as open,
+    count(*) filter (where v.graded_at is null and v.closes_at < now() and r.venue is null)::int as waiting_result,
+    count(*) filter (where v.graded_at is null and v.closes_at < now() and r.venue is not null and v.other_id is not null and o.venue is null)::int as waiting_other_leg,
+    count(*) filter (where v.graded_at is null and v.closes_at < now() and v.other_id is null and v.kind in ('cross', 'ladder'))::int as pair_without_other,
+    min(v.at) as first_written, max(v.at) as last_written, max(v.closes_at) as last_close
+  from bet_verdicts v
+  left join bet_results r on r.venue = v.venue and r.id = v.id
+  left join bet_results o on o.venue = v.other_venue and o.id = v.other_id
+  group by 1, 2 order by 1, 2`;
+
 export async function ownerRead(sql: Sql, opts: { keys: string[]; full: boolean; breakdown: boolean }): Promise<Record<string, unknown>> {
   const want = opts.keys.filter((k) => OWNER_KEYS[k]);
   const rows = want.length ? ((await sql.query(`select key, value, at from kv where key = any($1::text[])`, [want.map((k) => OWNER_KEYS[k])])) as unknown as Array<{ key: string; value: unknown; at: unknown }>) : [];
@@ -148,6 +165,9 @@ export async function ownerRead(sql: Sql, opts: { keys: string[]; full: boolean;
     out.breakdown = b.map((x) => ({ ...x, graded: Number(x.graded), won: Number(x.won) }));
     const [w] = (await sql.query(`select count(*)::int as written, count(*) filter (where graded_at is not null)::int as graded, count(*) filter (where graded_at is null and closes_at < now())::int as waiting from bet_verdicts`)) as unknown as Array<Record<string, unknown>>;
     out.totals = w ?? null;
+    // bets9 item 2: the same counts per exchange and kind, so a kind with nothing graded says whether it was never
+    // written, is still open, or closed and waits for a result (and for a pair, which leg's result).
+    out.byKind = ((await sql.query(BY_KIND_SQL)) as unknown as Array<Record<string, unknown>>).map((x) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, k === "venue" || k === "kind" || k === "first_written" || k === "last_written" || k === "last_close" ? (v instanceof Date ? v.toISOString() : v) : Number(v)])));
   }
   return out;
 }
