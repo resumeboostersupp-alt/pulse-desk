@@ -28,7 +28,7 @@ const shortDay = (d: string | null) => (d ? new Date(`${d}T12:00:00Z`).toLocaleD
 
 function Select<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: ReadonlyArray<[T, string]> }) {
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value as T)} aria-label={label} className="min-h-11 rounded-md border border-border bg-bg px-2 text-sm">
+    <select value={value} onChange={(e) => onChange(e.target.value as T)} aria-label={label} className="min-h-11 w-full min-w-0 rounded-md border border-border bg-bg px-2 text-sm">
       {options.map(([id, text]) => (
         <option key={id || "all"} value={id}>
           {text}
@@ -240,7 +240,7 @@ export function EveryStock({ onOpen }: { onOpen: (symbol: string, name: string) 
           </button>
         </div>
         {csvNote && <p className="mt-1 text-right text-[11px] text-muted">{csvNote}</p>}
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-[minmax(0,1fr)_repeat(7,auto)_5rem_5rem]">
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-[minmax(0,1fr)_repeat(8,minmax(0,auto))_5rem_5rem]">
           <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Symbol or name" aria-label="Search every stock" className="col-span-2 min-h-11 w-full rounded-md border border-border bg-bg px-3 py-2 text-sm sm:col-span-4 lg:col-span-1" />
           <Select label="Close" value={f.fresh} onChange={(v) => set({ fresh: v })} options={[["today", ok ? `Closed ${ok.last}` : "Last session"], ["week", "This week"], ["older", "Older closes"], ["any", "Any close"]]} />
           <Select label="Size" value={f.band} onChange={(v) => set({ band: v })} options={[["", "Every size"], ...(Object.entries(BAND_LABEL) as Array<[EveryQuery["band"], string]>)]} />
