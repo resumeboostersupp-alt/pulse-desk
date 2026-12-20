@@ -253,3 +253,26 @@ test("tabs15: an SEC copy that could not be read is not stored as no growth; a s
   const v2 = (typeof k2.value === "string" ? JSON.parse(k2.value) : k2.value) as Record<string, { growth: unknown }>;
   assert.ok(Object.values(v2).some((x) => x.growth != null), "growth stored once the copy reads");
 });
+
+test("tabs19: growth comes first from the SEC copies already kept in the store, with no request; the rest are asked six a run", async () => {
+  const sql = await memoryDb();
+  const f = feed("2026-12-07");
+  const at = Date.parse("2026-12-07T20:00:00Z");
+  const copy = { at, ok: true, cik: 1, data: { quarters: [
+    { end: "2025-06-30", epsDiluted: 1, revenue: 100 },
+    { end: "2025-09-30", epsDiluted: 1, revenue: 100 },
+    { end: "2026-06-30", epsDiluted: 1.2, revenue: 110 },
+    { end: "2026-09-30", epsDiluted: 1.5, revenue: 125 },
+  ] } };
+  await sql`insert into kv (key, value, at) values (${"sec-fundamentals:AAA"}, ${JSON.stringify(copy)}::jsonb, now())`;
+  const asked: string[] = [];
+  const d: ForwardDeps = { ...deps(f.fetch), quarters: async (s) => { asked.push(s); return undefined; } };
+  await collectBreakoutForward(sql, { now: new Date("2026-12-07T22:00:00Z"), budgetMs: 30_000, deps: d });
+  const [k] = await sql<{ value: Record<string, { at: number; growth: { epsYoy: Array<number | null>; salesYoy: Array<number | null> } | null }> | string }>`select value from kv where key = ${GROWTH_KEY}`;
+  const v = (typeof k.value === "string" ? JSON.parse(k.value) : k.value) as Record<string, { at: number; growth: { epsYoy: Array<number | null>; salesYoy: Array<number | null> } | null }>;
+  assert.equal(v.AAA?.at, at, "stored at the kept copy's read time");
+  assert.ok(Math.abs((v.AAA?.growth?.epsYoy[0] ?? 0) - 0.5) < 1e-9, "EPS 1.5 on 1.0 a year ago");
+  assert.ok(Math.abs((v.AAA?.growth?.salesYoy[0] ?? 0) - 0.25) < 1e-9, "sales 125 on 100 a year ago");
+  assert.ok(!asked.includes("AAA"), "no SEC request for a stock with a kept copy");
+  assert.ok(asked.includes("BBB") && !v.BBB, "a stock with no kept copy is still asked; unread stores nothing");
+});

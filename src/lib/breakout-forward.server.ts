@@ -87,6 +87,8 @@ export type ForwardDeps = {
   markets?: ReadonlyArray<[string, string, string, ListKind]>;
   /** SEC quarters for a stock, oldest first; null when none; undefined when the SEC copy could not be read (tried again next run). */
   quarters?: (symbol: string, now: number) => Promise<ReadonlyArray<{ end: string; epsDiluted: number | null; revenue: number | null }> | null | undefined>;
+  /** tabs19: the SEC copies already kept, by symbol (default: one kv query); no request is made for these. */
+  keptQuarters?: (symbols: readonly string[]) => Promise<KeptQuarters>;
   /** Stored FINRA readings for the symbols. */
   shortReadings?: (symbols: readonly string[]) => Promise<Map<string, { daysToCover: number | null; short: number; date: string }>>;
 };
@@ -365,6 +367,31 @@ export async function refreshTally(sql: Sql, nowDay: string): Promise<ForwardTal
   return next;
 }
 
+type KeptQuarters = Map<string, { at: number; quarters: ReadonlyArray<{ end: string; epsDiluted: number | null; revenue: number | null }> }>;
+
+/** The quarters of the SEC copies company-fundamentals keeps (kv sec-fundamentals:<SYM>), by the symbol asked. Store only. */
+async function keptQuarters(sql: Sql, symbols: readonly string[]): Promise<KeptQuarters> {
+  const out: KeptQuarters = new Map();
+  if (!symbols.length) return out;
+  const { secSymbol } = await import("./company-fundamentals.server.ts");
+  const keyOf = new Map<string, string>();
+  for (const s of symbols) {
+    const sec = secSymbol(s);
+    if (sec) keyOf.set(`sec-fundamentals:${sec}`, s);
+  }
+  const keys = [...keyOf.keys()];
+  if (!keys.length) return out;
+  const rows = await sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${keys}::text[])`;
+  for (const r of rows) {
+    const v = (typeof r.value === "string" ? JSON.parse(r.value) : r.value) as { at?: number; data?: { quarters?: Array<{ end: string; epsDiluted: number | null; revenue: number | null }> } | null } | null;
+    const s = keyOf.get(r.key);
+    const q = v?.data?.quarters;
+    if (!s || !Array.isArray(q) || typeof v?.at !== "number") continue;
+    out.set(s, { at: v.at, quarters: q.map((x) => ({ end: x.end, epsDiluted: x.epsDiluted ?? null, revenue: x.revenue ?? null })) });
+  }
+  return out;
+}
+
 /** Growth (SEC quarters, refreshed for at most GROWTH_PER_RUN stocks a run) and days to cover (stored FINRA). */
 async function extrasFor(sql: Sql, symbols: readonly string[], nowMs: number, until: number, deps: ForwardDeps): Promise<Map<string, Extras>> {
   const store = (await kvGet<GrowthStore>(sql, GROWTH_KEY)) ?? {};
@@ -378,7 +405,18 @@ async function extrasFor(sql: Sql, symbols: readonly string[], nowMs: number, un
       return v.status === "ok" && v.data ? v.data.quarters : v.status === "unread" ? undefined : null;
     });
   const every = (s: string) => (store[s]?.growth ? GROWTH_EVERY_MS : GROWTH_NONE_EVERY_MS);
-  const due = [...symbols].filter((s) => !store[s] || nowMs - store[s].at >= every(s)).sort((a, b) => (store[a]?.at ?? 0) - (store[b]?.at ?? 0));
+  const isDue = (s: string) => !store[s] || nowMs - store[s].at >= every(s);
+  // tabs19 (item 3): growth first from the SEC copies already kept in the store (sec-fundamentals:<SYM>, read for the
+  // Undervalued tab and the company pages), one query and no request, for every stock that is due. Only the six a
+  // run were ever asked before, so PANW, META, CSCO and 18 more of the watchlist's 30 had no growth stored at all on
+  // 2026-12-19 (their EPS, Sales and Growth leg cells empty), while a copy of most of them sat in the store.
+  const keptOf = deps.keptQuarters ?? ((syms: readonly string[]) => keptQuarters(sql, syms));
+  const kept = await keptOf(symbols.filter(isDue)).catch(() => new Map<string, { at: number; quarters: ReadonlyArray<{ end: string; epsDiluted: number | null; revenue: number | null }> }>());
+  for (const [s, k] of kept) {
+    if (!k.quarters.length || (store[s] && store[s].at >= k.at)) continue;
+    store[s] = { at: k.at, growth: growthFromQuarters(k.quarters) };
+  }
+  const due = [...symbols].filter(isDue).sort((a, b) => (store[a]?.at ?? 0) - (store[b]?.at ?? 0));
   for (const s of due.slice(0, GROWTH_PER_RUN)) {
     if (Date.now() > until + 10_000) break;
     try {
