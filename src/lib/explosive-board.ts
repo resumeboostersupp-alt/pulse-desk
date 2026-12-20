@@ -572,7 +572,27 @@ export const ASSET_LINES = Object.freeze({
 });
 
 type Stamped<T> = { data: T | null; at: string | null };
+/** The Lower 48 total of EIA's weekly gas storage report as the Commodities feed keeps it (ir.eia.gov). */
+type WngsrTotal = { week: string; total: { value: number; netChange: number | null; yearAgo: number | null } };
+type StorageRead = { latest: { period: string; value: number }; yearAgo: { period: string; value: number } | null; change: number | null };
+/**
+ * The storage reading from the newer of the two EIA copies: api.eia.gov's series (feed:eia-weekly) or the same report
+ * from ir.eia.gov (feed:commod-eia-gas), which still answers while api.eia.gov refuses (sources3, 2026-12-20). Pure.
+ */
+export function gasStorageRead(api: StorageRead | null | undefined, wngsr: WngsrTotal | null | undefined): StorageRead | null {
+  const week = typeof wngsr?.week === "string" && /^\d{4}-\d{2}-\d{2}/.test(wngsr.week) ? wngsr.week.slice(0, 10) : null;
+  const v = wngsr?.total?.value;
+  const fromIr: StorageRead | null =
+    week && typeof v === "number" && Number.isFinite(v) && v > 0
+      ? { latest: { period: week, value: v }, change: Number.isFinite(wngsr!.total.netChange) ? wngsr!.total.netChange : null, yearAgo: Number.isFinite(wngsr!.total.yearAgo) ? { period: `${Number(week.slice(0, 4)) - 1}${week.slice(4)}`, value: wngsr!.total.yearAgo as number } : null }
+      : null;
+  if (!api) return fromIr;
+  if (!fromIr) return api;
+  return fromIr.latest.period > api.latest.period ? fromIr : api;
+}
+
 export type AssetInputs = {
+  eiaGas?: Stamped<WngsrTotal>;
   mm?: Stamped<{ date: string; rows: Array<{ code: string; date: string; net: number; netShare: number | null; change: number | null; inRange: number | null; weeks: number; producerNet: number | null }> }>;
   tff?: Stamped<{ date: string; rows: Array<{ code: string; date: string; levNet: number; levChange: number | null; levInRange: number | null; assetMgrNet: number; assetMgrChange: number | null; assetMgrInRange: number | null; openInterest: number }> }>;
   krakenOi?: Stamped<Array<{ coin: string; latest: { date: string; close: number }; change7d: number | null; change30d: number | null }>>;
@@ -655,7 +675,7 @@ export function buildAssets(inp: AssetInputs): AssetRead[] {
       if (r) readings.push(positioning("Managed money (hedge funds, CTAs), CFTC", r.net, r.change, r.inRange, r.date, "CFTC Commitments of Traders"));
       if (r?.producerNet != null) readings.push({ label: "Producers and merchants (commercial hedgers), CFTC", value: `net ${contracts(r.producerNet)}`, date: r.date, source: "CFTC Commitments of Traders", lean: 0, why: "the hedgers' side; context" });
       if (a.id === "NG") {
-        const st = inp.eia?.data?.find((x) => x.id === "storage");
+        const st = gasStorageRead(inp.eia?.data?.find((x) => x.id === "storage"), inp.eiaGas?.data);
         if (st) {
           const vsYear = st.yearAgo ? st.latest.value - st.yearAgo.value : null;
           readings.push({ label: "Working gas in storage, Lower 48 (EIA)", value: `${st.latest.value.toLocaleString("en-US")} Bcf${st.change != null ? ` (${signed(st.change, 0)} Bcf on the week)` : ""}${vsYear != null ? `, ${signed(vsYear, 0)} Bcf against a year earlier` : ""}`, date: st.latest.period, source: "US Energy Information Administration", lean: vsYear != null && st.change != null ? (vsYear < 0 && st.change < 0 ? 1 : vsYear > 0 && st.change > 0 ? -1 : 0) : 0, why: "less gas held than a year ago and drawing down: supply tightening; more and building: loosening" });
