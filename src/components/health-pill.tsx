@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { SiteLink } from "@/components/ui/site-link";
 import { healthItems, worstLevel, type HealthItem, type HealthLevel } from "@/lib/site-health";
+import { readHealthChip } from "@/lib/health-chip-client";
 
 // The header's Health pill (watch stage B, owner 2026-12-13: "Yes, queue both"): green, amber or red from the site's
 // own health check (/api/health: the collector, prices, scan, ranking, each exchange's list, the scheduled jobs' ages,
@@ -20,13 +21,8 @@ function useHealthItems(): HealthItem[] | null {
   const [items, setItems] = useState<HealthItem[] | null>(null);
   useEffect(() => {
     let alive = true;
-    const read = () =>
-      fetch("/api/health", { cache: "no-store" })
-        .then(async (r) => {
-          const body: unknown = await r.json().catch(() => null);
-          if (alive) setItems(healthItems(body, r.status));
-        })
-        .catch(() => alive && setItems(healthItems(null, null)));
+    // pipeline3: the shared minute-old chip answer (health-chip-client.ts), one request for both header chips.
+    const read = () => readHealthChip().then(({ body, status }) => alive && setItems(healthItems(body, status)));
     void read();
     const t = window.setInterval(read, EVERY_MS);
     return () => {

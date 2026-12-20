@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { readHealthChip } from "@/lib/health-chip-client";
 import { BarChart3, Briefcase, Coins, Home, Landmark, ShieldCheck, Trophy, type LucideIcon } from "lucide-react";
 import { agoShort, marketClock } from "@/components/ui/format";
 import { CHIP_HELP, feedChip, feedLineWords, sourceRowFor, type ChipTone, type HealthBody } from "@/lib/feed-chip";
@@ -50,11 +51,8 @@ function useSiteHealth(): HealthBody | null | undefined {
   const [body, setBody] = useState<HealthBody | null | undefined>(null);
   useEffect(() => {
     let alive = true;
-    const read = () =>
-      fetch("/api/health?detail=1", { cache: "no-store" })
-        .then((r) => r.json() as Promise<HealthBody>)
-        .then((b) => alive && setBody(b && typeof b === "object" ? b : undefined))
-        .catch(() => alive && setBody(undefined));
+    // pipeline3: the shared chip answer (the plain checks plus the feeds block), not the full ?detail=1 answer.
+    const read = () => readHealthChip().then(({ body: b }) => alive && setBody(b && typeof b === "object" ? (b as HealthBody) : undefined));
     void read();
     const t = window.setInterval(read, HEALTH_EVERY_MS);
     return () => {
