@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "Volume spikes, Swing setups, Politicians' trades, Dividends, Top-ranked and Model picks show each stock's one BUY or NOT A BUY",
+    changes: [
+      { kind: "feature", text: "Volume spikes, Swing setups (the ranked candidates and the setup candidates), Politicians' trades, Dividends, Top-ranked stocks (monthly) and Model picks score: each stock now shows the same BUY or NOT A BUY as its Screener row and its market page, so you can see the site's reading of a stock on the list you found it on without opening it, and no list contradicts another." },
+      { kind: "fix", text: "Swing setups, Bollinger bands: the Verdict column is now the stock's own reading; whether a row meets the band-breakout rule is its own column, because that rule did worse than SPY after costs and never decides a verdict. Before, a stock could read NOT A BUY here and BUY in the Screener." },
+      { kind: "fix", text: "Swing setups, Bollinger bands: on 2026-12-20 all 50 rows read \"not read\" with the break, the volume on the break and both band distances empty, because the list stored before the last update was kept until the next session. A list stored by an older version is now rebuilt at once, so those columns fill on the collector's next run." },
+      { kind: "fix", text: "Model picks score, table view: the \"Points\" column said \"up, but failed its test\" on every row; it now shows each stock's own BUY or NOT A BUY, and the model's failed test is said once above the table." },
+      { kind: "fix", text: "Futures prices, World stock indexes: the Signal cell says the index is not in the stored readings and that its market page reads it from the chart, instead of a dash in all 34 rows." },
+      { kind: "fix", text: "Stock prices, What people are saying: keeps its grey rows while the record loads, so the page under it no longer shrinks to one line and jumps back (0.41 of a 0.89 shift)." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "News sentiment reads stocks better, three new free news sources, FDA decision dates and S&P index changes on Catalysts, and a coverage audit of every stock",
     changes: [
       { kind: "model", text: "Headline reader v4 (2026-12-20-media7-scorer-v4, passed): on 289 newly hand-labelled headlines it scored 0.55 macro-F1 against the old rules' 0.50 with no more wrong-way calls. Stocks' media lean in News and sentiment is worded again (right on 74% of 193 stock headlines, over the 70% bar), so you can read a stock's press lean instead of \"unclear\"." },
