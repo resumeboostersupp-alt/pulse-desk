@@ -13,7 +13,7 @@
 //      the edge in cents with the test's id. Where none has (today: everywhere) the card says so plainly;
 //   4. money on the table: sets that lock in money, cross-exchange gaps after fees, and Yes+No under $1 after fees.
 // Never sizing, orders or "buy" wording.
-import { gameDayOf, gameState } from "./game-day.ts";
+import { gameDayOf, nyToday } from "./game-day.ts";
 import { sureSide } from "./bets.ts";
 import { fieldMayEndWithNoWinner } from "./mispriced.ts";
 import { legFee, pairBest, POLY_RATE_CEILING as STRATEGY_POLY_CEILING } from "./bets-strategy.ts";
@@ -819,8 +819,15 @@ export function buildCards(rows: CardBet[], opts: { venue: "kalshi" | "polymarke
   const kept = opts.venue === "both" ? cards.filter((c) => !pairedPoly.has(c.key)) : cards;
   // A Kalshi game played on an earlier day (New York) waits about three days for its result: after every event still
   // to be decided (betsread; debug2 B3). Then money on the table first, then the most traded.
-  const played = (c: EventCard) => { const d = gameDayOf(c.venue, c.eventId, c.closesAt); return d != null && gameState(d, opts.now) === "played" ? 1 : 0; };
-  return kept.sort((a, b) => played(a) - played(b) || (b.money.length ? 1 : 0) - (a.money.length ? 1 : 0) || b.dollarsDay - a.dollarsDay || a.key.localeCompare(b.key));
+  // bets9: each card's played flag is worked out once, with New York's date read once (gameState's date formatter ran
+  // inside the sort comparator, twice per comparison: 4.8 s of the Kalshi board's 7.5 s read on 2026-12-20). Same order.
+  const today = nyToday(opts.now);
+  const played = new Map<EventCard, number>();
+  for (const c of kept) {
+    const d = gameDayOf(c.venue, c.eventId, c.closesAt);
+    played.set(c, d != null && d < today ? 1 : 0);
+  }
+  return kept.sort((a, b) => (played.get(a) as number) - (played.get(b) as number) || (b.money.length ? 1 : 0) - (a.money.length ? 1 : 0) || b.dollarsDay - a.dollarsDay || a.key.localeCompare(b.key));
 }
 
 // ------------------------------------------------------------------ today's opportunities
