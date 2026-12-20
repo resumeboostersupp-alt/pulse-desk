@@ -6,6 +6,9 @@ name: Signals grading (signals1)
 # and closes_daily 20 trading days later. It is not a collector step and takes nothing from the grade lane. When the
 # entry is due (2027-06-30, or 60 graded sessions) the job writes the judgement once into kv signals1-forward-verdict.
 # 22:03 UTC: after the US close is stored by the nightly scan, inside the :00-:10 window.
+# bets7 (2026-12-20): a start GitHub makes late (best effort) no longer does nothing: the run waits for minutes 0 to 6 of
+# the next half hour (scripts/wait-db-window.sh, as bets-grade.yml and bets5-verdicts.yml since bets6). This job runs
+# less than hourly, so rt2's clock (rt-clock.yml) does not restart it; without the wait a late start lost the day.
 on:
   schedule:
     - cron: "3 22 * * *"
@@ -21,13 +24,19 @@ concurrency:
 jobs:
   grade:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    # Up to 30 minutes' wait for the window, one call, slack.
+    timeout-minutes: 36
     steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            scripts
       - name: Grade while the write window is open (one call)
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
-          if [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -ge 8 ]; then echo "write window closed: nothing done"; { echo "## Signals grading"; echo "Started outside the write window; nothing asked."; } >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          waited=$(bash scripts/wait-db-window.sh 0 6)
+          echo "waited ${waited}s for the write window, now $(date -u +%H:%M:%S)"
           code=$(curl -sS -o run.json -w "%{http_code}" --max-time 60 -A "github-actions-signals1-grade" \
             -H "Authorization: Bearer $CRON_SECRET" \
             "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=signals1-grade" || echo 000)

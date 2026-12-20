@@ -7,6 +7,9 @@ name: Weekly digest
 # the two runs writes. The digest is written once per week into the database (never rewritten) and shown on Proof
 # behind the family lock. The repository is public: the site's answer, and so this log, carries only the week and
 # whether it was written, never the digest. A manual run passes force=1, which writes LAST week's digest if missing.
+# bets7 (2026-12-20): a start GitHub makes late (best effort) no longer does nothing: the run waits for minutes 0 to 6 of
+# the next half hour (scripts/wait-db-window.sh, as bets-grade.yml and bets5-verdicts.yml since bets6). This job runs
+# less than hourly, so rt2's clock (rt-clock.yml) does not restart it; without the wait a late start lost the day.
 on:
   schedule:
     - cron: "2 22 * * 0"
@@ -23,13 +26,20 @@ concurrency:
 jobs:
   digest:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    # Up to 30 minutes' wait for the window, one call, slack.
+    timeout-minutes: 36
     steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            scripts
       - name: Write the week's digest (one call, inside the write window)
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           FORCE: ${{ github.event_name == 'workflow_dispatch' && '&force=1' || '' }}
         run: |
+          waited=$(bash scripts/wait-db-window.sh 0 6)
+          echo "waited ${waited}s for the write window, now $(date -u +%H:%M:%S)"
           code=$(curl -sS -o run.json -w "%{http_code}" --max-time 90 -A "github-actions-proof-digest" \
             -H "Authorization: Bearer $CRON_SECRET" \
             "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=proof-digest$FORCE" || echo 000)
