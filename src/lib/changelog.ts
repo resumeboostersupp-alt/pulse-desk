@@ -30,7 +30,7 @@ export const CHANGELOG: Release[] = [
     ],
   },
   {
-    date: "2026-12-13",
+    date: "2026-12-20",
     title: "Every collector checks what it stores, Data status shows how fresh each tab is from source to page, and the health chip costs one shared read",
     changes: [
       { kind: "data", text: "The nightly stock scan, Marketstack's end-of-day bars, the Kalshi and Polymarket lists, SEC filings, the macro series and every outside feed now check what they store against a declared shape (a return no lower than -100%, a high not under its low, a well-formed filing number, a reading not dated in the future). A bad row is set aside with its reason instead of reaching a tab. Data status lists what was set aside, grouped by the source that sent it. For the bet lists, a row kept with one field emptied (a price that cannot be a chance) is counted there too." },
@@ -40,7 +40,7 @@ export const CHANGELOG: Release[] = [
     ],
   },
   {
-    date: "2026-12-13",
+    date: "2026-12-20",
     title: "BUY or NOT A BUY for every coin the rule can read; the longest pages lead with the answer",
     changes: [
       { kind: "fix", text: "Model, Tests: the page opens on the counts and the tests that passed, 40 at a time with \"Show more\"; each test's full text and figures load when you open it, and a link to any test still lands on it. It was 66,000 words before anything was opened." },
