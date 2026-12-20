@@ -552,8 +552,8 @@ export function markdown(summary) {
   if (sh && sh.loads) {
     lines.push("", "## Layout shift (ux2; read, never fails the run)", "", `Shift from first paint until the page settled (the CLS sum, no input): median ${sh.median}, 95th percentile ${sh.p95} over ${sh.loads} loads; ${sh.over} loads over 0.1 (Google's "good" line).`);
     if (sh.worst?.length) {
-      lines.push("", "| Load | Shift |", "|---|---|");
-      for (const w of sh.worst) lines.push(`| ${w.where} | ${w.shift} |`);
+      lines.push("", "| Load | Shift | What moved most |", "|---|---|---|");
+      for (const w of sh.worst) lines.push(`| ${w.where} | ${w.shift} | ${(w.by ?? []).map((b) => `${b.v} ${b.what}`).join("; ").replace(/\|/g, "\\|")} |`);
     }
   }
   const t = summary.taps;
@@ -637,7 +637,7 @@ export function tapSummary(records) {
 
 /** ux2 B5: the loads' layout shift (rec.shift): median, 95th percentile, how many are over 0.1, the ten worst. */
 export function shiftSummary(records) {
-  const rows = records.filter((r) => typeof r.shift === "number").map((r) => ({ where: `${r.target}@${r.viewport}`, shift: r.shift }));
+  const rows = records.filter((r) => typeof r.shift === "number").map((r) => ({ where: `${r.target}@${r.viewport}`, shift: r.shift, ...(r.shiftBy?.length ? { by: r.shiftBy.slice(0, 3) } : {}) }));
   const vals = rows.map((r) => r.shift).sort((a, b) => a - b);
   const at = (q) => (vals.length ? vals[Math.min(vals.length - 1, Math.floor(q * vals.length))] : null);
   const worst = rows.filter((r) => r.shift > 0).sort((a, b) => b.shift - a.shift || a.where.localeCompare(b.where)).slice(0, 10);

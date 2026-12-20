@@ -491,7 +491,20 @@ async function loadOne(browser, target, vp, opts = {}) {
     window.__pdShift = 0;
     try {
       new PerformanceObserver((list) => {
-        for (const e of list.getEntries()) if (!e.hadRecentInput) window.__pdShift += e.value;
+        for (const e of list.getEntries()) {
+          if (e.hadRecentInput) continue;
+          window.__pdShift += e.value;
+          // ux2 C: which elements moved, so the worst pages can be fixed at their cause (value shared among sources).
+          const by = (window.__pdShiftBy ??= {});
+          const srcs = e.sources ?? [];
+          for (const src of srcs) {
+            const n = src.node;
+            if (!n || n.nodeType !== 1) continue;
+            const cls = typeof n.className === "string" ? n.className.split(/\s+/).filter(Boolean).slice(0, 3).join(".") : "";
+            const key = `${n.tagName.toLowerCase()}${n.id ? `#${n.id}` : ""}${cls ? `.${cls}` : ""} "${(n.textContent || "").replace(/\s+/g, " ").trim().slice(0, 40)}" @${Math.round(e.startTime)}ms`;
+            by[key] = (by[key] ?? 0) + e.value / srcs.length;
+          }
+        }
       }).observe({ type: "layout-shift", buffered: true });
     } catch {
       /* no layout-shift entries in this browser */
@@ -584,6 +597,7 @@ async function loadOne(browser, target, vp, opts = {}) {
     if (vp.name === "wide") rec.figures = await checkFigures(page).catch((e) => ({ error: String(e?.message ?? e).slice(0, 160), checked: [] }));
     rec.layout = await page.evaluate(LAYOUT).catch(() => null);
     rec.shift = await page.evaluate(() => (typeof window.__pdShift === "number" ? Math.round(window.__pdShift * 1000) / 1000 : null)).catch(() => null);
+    rec.shiftBy = await page.evaluate(() => Object.entries(window.__pdShiftBy ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([what, v]) => ({ what, v: Math.round(v * 1000) / 1000 }))).catch(() => []);
     if (vp.name === "wide") {
       const found = await page.evaluate(LINKS).catch(() => null);
       if (found) rec.deadLinks = linkProblems(found.links, { site: base, here: found.here, ids: found.ids, resolveTab, viewsOf });
