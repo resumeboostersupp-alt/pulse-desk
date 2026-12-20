@@ -58,7 +58,7 @@ export async function assetSignalFor(sql: Sql, input: { kind: "equity" | "crypto
   const [bars, bench, board, assets, context] = await Promise.all([
     input.kind === "equity" ? stockBars(sql, id, today) : Promise.resolve([] as DayBar[]),
     // tabs8: SPY from the first store that reaches back the strength part's 91 days (it is not in the long store until the scan keeps it).
-    closeSeries(sql, "SPY", minus(today, LOOKBACK_DAYS), today).then((xs) => spyBench(sql, xs.map((p) => ({ day: p.day, close: p.close })), today)).catch(() => [] as DayBar[]),
+    closeSeries(sql, "SPY", minus(today, LOOKBACK_DAYS), today).then((xs) => spyBench(sql, xs.map((p) => ({ day: p.day, close: p.close })), today, async () => null)) /* a page read never fetches */.catch(() => [] as DayBar[]),
     readBoardLite(sql).catch(() => null),
     input.kind === "crypto" || input.kind === "futures"
       ? sql<{ value: unknown }>`select value from kv where key = ${ASSETS_KEY}`.then(([r]) => (r ? ((typeof r.value === "string" ? JSON.parse(r.value) : r.value) as AssetsStore) : null)).catch(() => null)

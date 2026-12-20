@@ -136,7 +136,7 @@ test("signals today: SPY short in the union is taken from a store that reaches b
   const v = (await readSignalsToday(sql))!;
   assert.equal(v.all.UPCO[0], "buy");
   assert.equal(v.all.FLAT[0], "sell", "a slow fall that trails SPY");
-  assert.equal(v.v, 2);
+  assert.equal(v.v, 3);
   // A view an older version stored for the same session is worked out again; this one is done.
   await sql`update kv set value = value - 'v' where key = ${TODAY_KEY}`;
   assert.doesNotMatch(await collectSignalsToday(sql, { markets }), /done for/);
@@ -150,7 +150,31 @@ test("spyBench: the union's SPY when it reaches back 91 days; otherwise the next
   const long = days.map((day, i) => ({ day, close: 100 + i }));
   assert.equal((await spyBench(sql, long, D)).length, 120, "a union series that reaches back is kept");
   const short = long.slice(-20);
-  assert.equal((await spyBench(sql, short, D)).length, 20, "no store reaches back: the union's own");
+  assert.equal((await spyBench(sql, short, D, async () => null)).length, 20, "no store and no long read: the union's own");
   await sql`insert into closes_daily (symbol, day, close, adj_factor) select 'SPY', day::date, close, 1 from jsonb_to_recordset(${JSON.stringify(long)}::jsonb) as t(day text, close float8)`;
-  assert.equal((await spyBench(sql, short, D)).length, 120, "the long store's SPY");
+  assert.equal((await spyBench(sql, short, D, async () => { throw new Error("not asked"); })).length, 120, "the long store's SPY");
+});
+
+// tabs8-c (2026-12-20): live, no store held SPY's 91 days after stage B's deploy (read 20 of 2,478 at 00:31Z). With no
+// store reaching back, the step reads SPY's two years from the scan's source once, keeps them in closes_daily, and
+// every stock is read; the next run finds them stored and does not read again.
+test("signals today: with no stored SPY reaching back, SPY's two years are read once from the scan's source and kept", async () => {
+  const sql = await migratedDb();
+  await seed(sql, { spy: "short-scan" });
+  const days = sessions(D, N);
+  const spyC = path(N, (i) => (i % 2 ? -0.005 : 0.0055));
+  let asked = 0;
+  const readBench = async () => { asked++; return { closes: spyC, days, day: D }; };
+  const note = await collectSignalsToday(sql, { markets, now: new Date(`${D}T23:00:00Z`), readBench });
+  assert.match(note, /3 of 5 stocks read \(1 buy, 0 watch, 0 no signal, 2 sell/, note);
+  assert.equal(asked, 1);
+  const [kept] = await sql<{ n: number }>`select count(*)::int as n from closes_daily where symbol = 'SPY'`;
+  assert.ok(Number(kept.n) >= 200, `SPY kept in closes_daily: ${kept.n}`);
+  await sql`update kv set value = value - 'v' where key = ${TODAY_KEY}`;
+  await collectSignalsToday(sql, { markets, now: new Date(`${D}T23:00:00Z`), readBench });
+  assert.equal(asked, 1, "stored now: not read again");
+  // And a long read that fails leaves the union's own, as before.
+  const { spyBench } = await import("./today.server.ts");
+  const sql2 = await migratedDb();
+  assert.equal((await spyBench(sql2, [{ day: D, close: 1 }], D, async () => { throw new Error("down"); })).length, 1);
 });

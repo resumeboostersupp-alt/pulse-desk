@@ -18,12 +18,12 @@ export const TODAY_KEY = "signals1-today";
 export const ASSETS_KEY = "signals1-assets";
 export const DAY_KIND = "signals1-day";
 /** The view's version: a view stored by an older one is worked out again for the same session (2: SPY from spyBench). */
-export const VIEW_V = 2;
+export const VIEW_V = 3; // 3: tabs8-c, SPY read once when no store reaches back (the 2026-12-18 view of v2 read 20 stocks)
 /** How many of the strongest of each reading the view keeps in full (with names and the rule's words). */
 const TOP = 60;
 
 type Market = { s: string; n: string };
-type Opts = { now?: Date; markets?: readonly Market[]; force?: boolean };
+type Opts = { now?: Date; markets?: readonly Market[]; force?: boolean; /** Tests: SPY's long read (default: the scan's own source). */ readBench?: BenchReader };
 
 /** Coins and futures, as the breakout collector stores them. */
 export type AssetsStore = { day: string; at: string; rows: SignalLite[] };
@@ -80,7 +80,14 @@ const barsOf = (s: { d: string[]; c: number[] }, vol?: Map<string, number>): Day
  * none of them (18 of 2,478 read on 2026-12-18, each a board rule's firing). In order: the union, the long store
  * (closes_daily, which the scan now keeps SPY in), Marketstack's daily store, the breakout reader's stored SPY chart.
  */
-export async function spyBench(sql: Sql, fromUnion: readonly DayBar[], day: string): Promise<DayBar[]> {
+/** Reads SPY's two years from the scan's own source (one request), or nothing. Injected in tests. */
+export type BenchReader = () => Promise<{ closes: number[]; days: string[]; day: string } | null>;
+const scanSourceSpy: BenchReader = async () => {
+  const { recentBars, BENCH_SYMBOL } = await import("../ledger.server.ts");
+  return (await recentBars([BENCH_SYMBOL], Date.now() + 20_000, undefined, "2y")).get(BENCH_SYMBOL) ?? null;
+};
+
+export async function spyBench(sql: Sql, fromUnion: readonly DayBar[], day: string, readLong: BenchReader = scanSourceSpy): Promise<DayBar[]> {
   const reaches = (bars: readonly DayBar[]) => bars.length > 0 && returnOver(bars, day, RULE.strengthDays) != null;
   if (reaches(fromUnion)) return [...fromUnion];
   const from = new Date(Date.parse(`${day}T00:00:00Z`) - 430 * 86_400_000).toISOString().slice(0, 10);
@@ -100,6 +107,19 @@ export async function spyBench(sql: Sql, fromUnion: readonly DayBar[], day: stri
   for (const t of tries) {
     const bars = await t().catch(() => [] as DayBar[]);
     if (reaches(bars)) return bars;
+  }
+  // tabs8-c (2026-12-20): after the deploy of stage B no store held SPY's 91 days (the 00:31Z run read 20 of 2,478;
+  // bb-squeeze's spyFrom was null too), and the scan that keeps SPY in closes_daily runs only after Monday's close.
+  // So the step reads SPY's two years once from the scan's own source (the same client and host, one request) and
+  // keeps them in closes_daily as the scan would; from then on the store answers and this read is not made again.
+  const long = await readLong().catch(() => null);
+  if (long && long.closes.length) {
+    const bars = long.days.map((d, i) => ({ day: d, close: long.closes[i] })).filter((b) => b.day <= day);
+    if (reaches(bars)) {
+      const { storeCloses } = await import("../closes-daily.server.ts");
+      await storeCloses(sql, new Map([["SPY", long]]), day).catch(() => "");
+      return bars;
+    }
   }
   return [...fromUnion];
 }
@@ -122,7 +142,7 @@ export async function collectSignalsToday(sql: Sql, opts: Opts = {}): Promise<st
   if (Number(have?.n ?? 0) < markets.length * 0.6) return `signals today waits for the scan of ${day} (${have?.n ?? 0} of ${markets.length} stored)`;
   const { loadUnion } = await import("../closes-daily.server.ts");
   const union = await loadUnion(sql, day);
-  const spy = await spyBench(sql, union.series.get("SPY") ? barsOf(union.series.get("SPY")!) : [], day);
+  const spy = await spyBench(sql, union.series.get("SPY") ? barsOf(union.series.get("SPY")!) : [], day, opts.readBench);
   // Tested board rules that fired today (each a buy-side list), by symbol.
   const firedBy = new Map<string, string[]>();
   for (const sig of board?.signals ?? []) {

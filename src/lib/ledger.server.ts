@@ -290,7 +290,7 @@ async function collectEntries(sql: Sql, force: boolean): Promise<string> {
 }
 
 /** Daily closes and their dates, for many symbols at once. No batch starts after `until`, so a slow host cannot spend the run. */
-async function recentBars(symbols: string[], until = Infinity, onAnswer?: (json: unknown) => void, range: "6mo" | "2y" = "6mo"): Promise<Map<string, { closes: number[]; days: string[]; day: string }>> {
+export async function recentBars(symbols: string[], until = Infinity, onAnswer?: (json: unknown) => void, range: "6mo" | "2y" = "6mo"): Promise<Map<string, { closes: number[]; days: string[]; day: string }>> {
   // One string a day, shared by every stock (the two-year read is about 1.2 million bars).
   const dayText = new Map<number, string>();
   const dayOf = (stamp: number) => {
