@@ -94,7 +94,7 @@ function assemble() {
 export function buildRows(panel, extra, cols) {
   const { series, spy, master } = panel;
   const dates = [];
-  const rows = { k: [], s: [], close: [], cost: [], ranks: [], ex: Object.fromEntries(Q.L2.horizons.map((h) => [h, []])) };
+  const rows = { k: [], s: [], close: [], cost: [], dv: [], ranks: [], ex: Object.fromEntries(Q.L2.horizons.map((h) => [h, []])) };
   for (let m = W.WINDOW - 1; m < master.length; m += L.step) {
     const raw = [], who = [], dvs = [];
     for (let j = 0; j < series.length; j++) {
@@ -126,7 +126,7 @@ export function buildRows(panel, extra, cols) {
     for (let i = 0; i < raw.length; i++) {
       const s = series[who[i]];
       const t = s.at[m];
-      rows.k.push(k); rows.s.push(who[i]); rows.close.push(s.c[t]); rows.cost.push(Q.costRT(s.c[t], dvs[i]));
+      rows.k.push(k); rows.s.push(who[i]); rows.close.push(s.c[t]); rows.cost.push(Q.costRT(s.c[t], dvs[i])); rows.dv.push(dvs[i]);
       rows.ranks.push(Float32Array.from(cols, (a) => (a < 0 ? 0 : ranks[i][a])));
       for (const h of Q.L2.horizons) {
         let e = NaN;
@@ -146,7 +146,8 @@ function priceAt(s, m, floor) {
   return NaN;
 }
 
-function arms(D, panel, h, res) {
+/** The 8 primary and 8 secondary arms at one horizon. `hook` (learn3 only) is handed the arm's check lists. */
+export function arms(D, panel, h, res, hook) {
   const { rows, dates } = D;
   const { series, spy } = panel;
   const key = res._key;
@@ -165,7 +166,7 @@ function arms(D, panel, h, res) {
       const p = x[key], cost = rows.cost[x.i];
       const mapped = W.applyIsotonic(exMap, p);
       const score = scoring === "edge" ? (side === "BUY" ? mapped - cost : -mapped - cost) : side === "BUY" ? p : -p;
-      return { s: rows.s[x.i], score, cost };
+      return { s: rows.s[x.i], score, cost, i: x.i };
     }),
   }));
   const modelOk = (res.report.auc ?? 0) > 0.5 && (res.report.brier ?? 1) < (res.report.brierBase ?? 0);
@@ -195,6 +196,7 @@ function arms(D, panel, h, res) {
       failsIn: regimes.filter((g) => g.periods >= minCell && (g.mean ?? 0) < 0).map((g) => g.regime),
     };
   };
+  if (hook) hook({ checksFor, ret, spyRet, dateOfM, modelOk });
   const primary = [], secondary = [];
   for (const rule of ["H", "M"]) for (const side of ["BUY", "SELL"]) { primary.push(one(rule, side, "edge")); secondary.push(one(rule, side, "chance")); }
   return { exMap: { lo: r6(w.lo), hi: r6(w.hi), blocks: exMap.x.length }, primary, secondary };
