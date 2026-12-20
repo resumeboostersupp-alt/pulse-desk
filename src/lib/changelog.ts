@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "NFL: the top-scorer record grades again, and props show how old a sportsbook line is",
+    changes: [
+      { kind: "fix", text: "Track record: the NFL top-scorer picks, ungraded since 2026-12-08 (about 90 rows waiting), are graded again from nflverse's box scores by the same rule as before (most points at the position in that game, both teams), so their hit rate covers every week again." },
+      { kind: "fix", text: "NFL props: a sportsbook line read more than an hour ago now says how long ago (\"read 5 h ago\"); the book stops posting two hours before kickoff, so an old line is not the line now. Hover shows the time it was read." },
+      { kind: "fix", text: "NFL board: the travel chip's \"kickoff 10:00 on SEA's body clock\" read an hour early in daylight-time weeks (September to early November). The chip still fires by the registered rule; only its words changed." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "NFL: every finished game is back in the box scores, refreshed every morning",
     changes: [
       { kind: "data", text: "NFL and NFL props: the box scores behind the projections, the props context and the defence-vs-position table stopped at week 12 (built 2026-12-01; their old source refused the site). They are now rebuilt from nflverse's files every morning, so you can trust them to include every finished game within a day: 211 games through week 15 today, against 179 before." },

@@ -112,10 +112,10 @@ test("every audit's registered companion and re-test exists in the register", ()
   ]) assert.ok(ids.has(id), id);
 });
 
-test("models9 L6: the scorecard says why the NFL top-scorer record is not grading (held by design), not 'the database does not say why'", async () => {
+test("models9 L6, nfl2: the scorecard no longer says the NFL top-scorer record has no source (it is graded from nflverse's box scores again)", async () => {
   const { whyOf } = await import("./call-scorecard.ts");
   const row = { kind: "nfl-top", written: 147, closed: 57, scored: 57, hits: 21, waiting: 90, overdue: 6, oldestOverdue: "2026-12-11T05:45:00.000Z", nextDue: null, lastWritten: null, lastGraded: "2026-12-08T06:03:02.000Z" };
   const why = whyOf(row, "not grading", [], [], 30, Date.parse("2026-12-14T10:00:00Z"))!;
-  assert.match(why, /no source the site may read gives them since ESPN refused/);
-  assert.doesNotMatch(why, /does not say why/);
+  assert.doesNotMatch(why, /no source the site may read/);
+  assert.match(why, /grade nfl/, "a record still behind names its grading step");
 });

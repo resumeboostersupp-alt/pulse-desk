@@ -147,7 +147,8 @@ export function stateOf(r: KindRow, now: number): RecordState {
 export const KIND_LINKS: Readonly<Record<string, { pause?: string; steps?: readonly string[]; note?: string; held?: string }>> = {
   // models9 live read (2026-12-14): the top-scorer rows were "not grading" with "the database does not say why", though
   // the grader says why in code (ledger.server.ts gradeNfl): no allowed source gives the players' lines since ESPN refused.
-  "nfl-top": { steps: ["grade nfl"], held: "Its rows stay open by design: grading needs each player's rushing and receiving line, and no source the site may read gives them since ESPN refused the site (2026-12-08); rows are never voided or guessed. Owner decision." },
+  // nfl2 (2026-12-20): graded again, from nflverse's box scores (the season record); the rows held since 2026-12-08 are graded on the first run.
+  "nfl-top": { steps: ["grade nfl"], note: "Graded from nflverse's box scores (the season record nfl-season.yml keeps), by the rule used before 2026-12-08; it waited from 2026-12-08 to 2026-12-20 for an allowed box-score source." },
   "earnings-beat": { pause: "analyst-insider-refusal", note: "Graded from Nasdaq's reported results (earnings-outlook.server.ts)." },
   "analyst-insider": { pause: "analyst-insider-refusal" },
   "analyst-target": { pause: "analyst-insider-refusal" },

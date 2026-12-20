@@ -254,3 +254,19 @@ export function modelLabel(headToHead: { crowd: number | null; ours: number | nu
   if (lost) return { short: "Did not beat the market", long: `The site's season-history model scored worse than the exchange head to head (${headToHead.ours!.toFixed(3)} against ${headToHead.crowd!.toFixed(3)}, lower is better); the fuller model gate is ${gate}. Shown as context, never as a pick.` };
   return { short: "Untested", long: `Untested — shown as context, not used in any score. The fuller model gate is ${gate}.` };
 }
+
+/**
+ * How old a stored sportsbook line is, in words, once it is older than the collector's refresh (nfl2, 2026-12-20): the
+ * props-book step re-reads a game's lines on every collector run while kickoff is 2 to 36 hours away and stops 2 hours
+ * before kickoff, so a line read over an hour ago is not the book's line now. Null while it is fresh; "time not
+ * stored" when the reading has no time.
+ */
+export const BOOK_REFRESH_MS = 60 * 60_000;
+export function bookAge(at: string | null | undefined, now: number): string | null {
+  const t = at ? Date.parse(at) : NaN;
+  if (!Number.isFinite(t)) return "time not stored";
+  const age = now - t;
+  if (age <= BOOK_REFRESH_MS) return null;
+  const h = age / 3600_000;
+  return h < 48 ? `read ${Math.round(h)} h ago` : `read ${Math.round(h / 24)} days ago`;
+}
