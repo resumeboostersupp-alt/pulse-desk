@@ -7480,6 +7480,28 @@
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-20-media7-pdufa-runup-forward' (running).",
       "runWhere": "The deployed collector, stocks lane step 'catalysts5 calendar' (store only, every 3 hours).",
       "entered": "2026-12-20 by the media7 builder, before the recorder existed and before any row or close was read for it. Not in learn3's families (PEAD, insider clusters, short interest, analyst clusters)."
+    },
+    {
+      "id": "2026-12-20-screener3-wide-60-describe",
+      "registered": "2026-12-20",
+      "registeredAt": "2026-12-20T05:40Z",
+      "family": "screener2-2026-12-20",
+      "planItem": "owner 2026-12-20: \"Continue upgrading each tab and keep upgrading the screener\" (brief screener3-brief.md item 2: grade each day's BUY / NOT A BUY 20/60 sessions on against SPY after costs; never change the registered bars).",
+      "claim": "DESCRIBED ONLY, never judged: the 60-session figure of the readings recorded for 2026-12-20-screener2-wide-indicator-forward. For each arm (BUY on a name trading $1M or more a day, BUY on a thin name, BUY with liquidity unknown, NOT A BUY) the mean over sessions of each session's mean excess return over SPY 60 NYSE sessions after the reading, before and after the same costs, with its Newey-West t.",
+      "why": "The owner asked for the 20- and 60-session figures side by side. The registered entry judges only the 20-session cell; a 60-session figure added without its own entry would be an unregistered test. This entry fixes it in advance as a description with no pass or fail, so it can never be read as a second chance for the rule.",
+      "rule": "Unchanged: the readings, names and arms are exactly those recorded once a session for 2026-12-20-screener2-wide-indicator-forward (estimates kind screener2-wide-day).",
+      "data": "FORWARD ONLY, the same recorded sessions (on or after 2026-12-21). Labels from each name's own universe_bars pack (its close on the session and 60 NYSE sessions later, both from the same pack); SPY from closes_daily x adj_factor. Written once per session by /api/jobs?screener=grade (screener-grade.yml) when its 60-session window has closed and 95% of the names hold both closes (or 3 sessions after), as estimates kind screener3-wide-60, never rewritten.",
+      "test": "None: described only. Per session and arm: the mean excess return after a 0.5% round trip (1.0% for a formation close under $5), and before costs; over sessions: the mean of the session means and a Newey-West t (lag 19). The placebo of the registered entry (FNV-1a, seed 20261220) is scored the same way and shown beside it.",
+      "passRule": "No pass rule: descriptive record. It never changes, adds to or stands in for the verdict of 2026-12-20-screener2-wide-indicator-forward, and no page may call a reading tested because of it.",
+      "mustAlsoReport": "Sessions written and described; names per arm; unlabelled names; the placebo's mean and t.",
+      "costs": "As the registered entry: 0.5% round trip, 1.0% for a formation close under $5.",
+      "placebo": "The registered entry's placebo, scored at 60 sessions, described only.",
+      "power": "60-session windows overlap even more than 20-session ones: by 2027-06-30 about 2 independent windows. Expect a wide, uninformative figure.",
+      "kill": "No horizon, cost, benchmark or label changes after the first described session: any change is a new entry. Never a pass, never a licence for an order or a size.",
+      "display": "The Screener's Every stock header, beside the 20-session record line, labelled described only; never in a verdict badge.",
+      "barNote": "Registered 2026-12-20T05:40Z by the screener3 builder before any recorded session existed (the first is 2026-12-21) and before the grader existed on the deployed site.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-20-screener3-wide-60-describe' (descriptive record).",
+      "entered": "2026-12-20 by the screener3 builder, before any outcome existed."
     }
   ]
 }

@@ -137,6 +137,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?screener=build                      screener2: the Screener's every-stock rows (screener_rows), a slice at a time.
 //   /api/jobs?screener=census                     every distinct US listing with a stored close, by store and close date.
 //   /api/jobs?screener=status                     the every-stock build's cursor and the header's counts; touches nothing.
+//   /api/jobs?screener=grade                      screener3: grades 2026-12-20-screener2-wide-indicator-forward 20 sessions
+//                                                  on (and the 60-session figure, described only), keeps kv
+//                                                  screener2-wide-record (screener-grade.yml, once a day; write window only).
 //   /api/jobs?mode=universe-on|universe-off       switches that step (on unless switched off).
 //   POST /api/jobs?livecheck=store               keeps the live check's summary (scripts/smoke.mjs, live-check.yml) in kv
 //                                                  "live-check" after cleaning it (live-check.ts); at most 64 KB.
@@ -715,11 +718,19 @@ export const Route = createFileRoute("/api/jobs")({
               }
             }
             if (sc === "census") return Response.json({ ok: true, census: await e.storeCensus(sql), ms: Date.now() - started });
+            if (sc === "grade") {
+              // screener3: the forward record's grader, alone, inside the write window only (screener-grade.yml). Store
+              // only; not a collector step, so the grade lane is untouched.
+              const { tickWindowOpen } = await import("@/lib/tick-window");
+              if (!tickWindowOpen(new Date())) return Response.json({ ok: false, ran: false, why: "outside the database window" }, { status: 409 });
+              const { runScreenerGrade } = await import("@/lib/screener-forward.server");
+              return Response.json(await runScreenerGrade(sql, { budgetMs: 40_000 }), { headers: { "cache-control": "no-store" } });
+            }
             if (sc === "status") {
               const state = await e.readEveryState(sql);
               return Response.json({ ok: true, coverage: e.reconText(state.recon), coverageFirst: e.reconText(state.reconFirst), state });
             }
-            return Response.json({ ok: false, error: "screener is one of build, census, status" }, { status: 400 });
+            return Response.json({ ok: false, error: "screener is one of build, census, status, grade" }, { status: 400 });
           }
           const outside = params.get("outside");
           if (outside) {
