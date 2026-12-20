@@ -16,8 +16,8 @@ const script = JSON.parse(readFileSync(new URL("../package.json", import.meta.ur
  * Each is also in docs/OWNER-RUNBOOK.md, "Hand-kept tables".
  */
 export const REMINDERS = {
-  "the BLS hand table covers the next 60 days for CPI, jobs and PPI (extend it from BLS's schedule when this fails)": "src/lib/catalysts.ts BLS_TABLE ends 2027-05-12 for CPI: CI fails from 2027-03-13 until it is extended from BLS's published schedule",
-  "the network table was checked within the last 60 days (re-read it before it goes stale)": "src/lib/coin-catalysts.ts TABLE_CHECKED 2026-12-06: CI fails from 2027-02-05 until the network upgrade table is re-read",
+  "the BLS hand table covers the next 60 days for CPI, jobs and PPI (extend it from BLS's schedule when this fails)": "src/lib/catalysts.ts BLS_TABLE: jobs ends 2027-05-07 (CPI 2027-05-12, PPI 2027-05-13): CI fails from 2027-03-09 until it is extended from BLS's published schedule; /api/health shows hand:bls amber from 45 days and red from 14 days before (src/lib/hand-tables.ts)",
+  "the network table was checked within the last 60 days (re-read it before it goes stale)": "src/lib/coin-catalysts.ts TABLE_CHECKED 2026-12-06: CI fails from 2027-02-05 until the network upgrade table is re-read; /api/health shows hand:network amber from 45 days and red from 14 days before (src/lib/hand-tables.ts)",
 };
 
 /** The parts of the test script, split on its top-level "&&" (the script has no quotes holding one). */

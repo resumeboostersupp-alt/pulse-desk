@@ -276,7 +276,7 @@ export const Route = createFileRoute("/api/jobs")({
           const { tickWindowOpen } = await import("@/lib/tick-window");
           if (!tickWindowOpen(new Date())) return Response.json({ ok: false, stored: false, why: "outside the database window; the next Watch run stores it" }, { status: 409 });
           const text = await request.text();
-          if (text.length > 64_000) return Response.json({ ok: false, error: "at most 64 KB" }, { status: 413 });
+          if (text.length > 128_000) return Response.json({ ok: false, error: "at most 128 KB" }, { status: 413 });
           const { cleanActionsRuns, ACTIONS_RUNS_KEY } = await import("@/lib/actions-runs");
           let log = null;
           try {
@@ -297,7 +297,7 @@ export const Route = createFileRoute("/api/jobs")({
         const accuracy = params.get("accuracy") === "store";
         if (params.get("livecheck") !== "store" && !accuracy) return Response.json({ ok: false, error: "POST takes livecheck=store or accuracy=store" }, { status: 400 });
         const text = await request.text();
-        if (text.length > 64_000) return Response.json({ ok: false, error: "at most 64 KB" }, { status: 413 });
+        if (text.length > 128_000) return Response.json({ ok: false, error: "at most 128 KB" }, { status: 413 });
         let raw: unknown = null;
         try {
           raw = JSON.parse(text);

@@ -37,3 +37,16 @@ test("Alerts send ends red on purpose when it e-mails 'alerts waiting' (reach): 
   const r = cleanActionsRuns([run("Alerts send", "2026-12-14T19:31:00Z", "failure")], now)!.latest[0];
   assert.equal(runLine(r, now), "Alerts send: last run 2:31 PM ET, ended red on purpose: alerts were sent and GitHub e-mailed that they are waiting (scheduled)");
 });
+
+test("jobs1: the last 24 hours' failed runs are kept with their branch, and judged red on main, amber elsewhere", async () => {
+  const { cleanActionsRuns, failureItems } = await import("./actions-runs.ts");
+  const now = Date.parse("2026-12-20T15:00:00Z");
+  const run = (workflowName: string, h: number, conclusion: string, headBranch: string, id: number) => ({ workflowName, createdAt: new Date(now - h * 3_600_000).toISOString(), status: "completed", conclusion, event: "schedule", url: `https://github.com/o/r/actions/runs/${id}`, headBranch });
+  const log = cleanActionsRuns([run("Backup", 2, "failure", "main", 1), run("Backup", 2, "failure", "main", 1), run("CI", 3, "failure", "builder/bets8", 2), run("CI", 30, "failure", "main", 3), run("Alerts send", 1, "failure", "main", 4), run("Watch", 1, "success", "main", 5), run("Sources", 4, "timed_out", "main", 6)], now)!;
+  assert.deepEqual(log.failed24!.map((r) => r.url!.split("/").at(-1)), ["1", "2", "6"], "deduplicated, 24 hours, Alerts send's purposeful red left out");
+  const items = failureItems(log, now);
+  assert.deepEqual(items.map((i) => [i.id, i.level]), [["failed-branch:ci", "amber"], ["failed:backup", "red"], ["failed:sources", "red"]]);
+  assert.match(items[0].text, /^CI failed 1 time in the last 24 hours on builder\/bets8 \(newest /);
+  assert.deepEqual(failureItems({ ...log, storedAt: now - 4 * 3_600_000 }, now).at(-1)!.id, "failed:list-old");
+  assert.deepEqual(failureItems(null, now), []);
+});

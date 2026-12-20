@@ -11,10 +11,18 @@ import { newYorkNow, isSession } from "./nyse-calendar.ts";
 export const ACTIONS_RUNS_KEY = "actions-runs";
 export const REFRESH_WORKFLOW = "Market-hours refresh";
 /** How many runs one store accepts: the newest run of each job plus up to 100 of the refresh. */
-export const MAX_RUNS = 150;
+export const MAX_RUNS = 260;
+/** jobs1: how far back the failed-run list reaches. */
+export const FAILED_WINDOW_MS = 24 * 3_600_000;
 
-export type ActionsRun = { workflow: string; at: number; status: string; conclusion: string | null; event: string; url: string | null };
-export type ActionsLog = { storedAt: number; latest: ActionsRun[]; refresh: { day: string; runs: number; succeeded: number; failed: number } | null };
+export type ActionsRun = { workflow: string; at: number; status: string; conclusion: string | null; event: string; url: string | null; /** jobs1: the run's branch, when the list carried it. */ branch?: string | null };
+export type ActionsLog = {
+  storedAt: number;
+  latest: ActionsRun[];
+  refresh: { day: string; runs: number; succeeded: number; failed: number } | null;
+  /** jobs1 (owner 2026-12-20): every run on any branch that failed or ran out of time in the last 24 hours, newest first. */
+  failed24?: ActionsRun[];
+};
 
 const URL_OK = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/actions\/runs\/\d+$/;
 const text = (v: unknown, max: number): string | null => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
@@ -27,7 +35,7 @@ function cleanRun(raw: unknown): ActionsRun | null {
   const status = text(r?.status, 20);
   if (!workflow || !Number.isFinite(at) || !status) return null;
   const url = text(r?.url, 200);
-  return { workflow, at, status, conclusion: text(r?.conclusion, 20), event: text(r?.event, 30) ?? "", url: url && URL_OK.test(url) ? url : null };
+  return { workflow, at, status, conclusion: text(r?.conclusion, 20), event: text(r?.event, 30) ?? "", url: url && URL_OK.test(url) ? url : null, branch: text(r?.headBranch, 120) };
 }
 
 /**
@@ -43,7 +51,50 @@ export function cleanActionsRuns(raw: unknown, now: number): ActionsLog | null {
   const day = newYorkNow(now).day;
   const today = runs.filter((r) => r.workflow === REFRESH_WORKFLOW && newYorkNow(r.at).day === day && r.status === "completed");
   const refresh = isSession(day) || today.length ? { day, runs: today.length, succeeded: today.filter((r) => r.conclusion === "success").length, failed: today.filter((r) => r.conclusion === "failure" || r.conclusion === "timed_out").length } : null;
-  return { storedAt: now, latest: [...latest.values()].sort((a, b) => a.workflow.localeCompare(b.workflow)), refresh };
+  const seen = new Set<string>();
+  const failed24 = runs.filter((r) => {
+    if (!isFailure(r) || now - r.at > FAILED_WINDOW_MS || r.workflow === ALERTS_SEND_WORKFLOW) return false;
+    const k = r.url ?? `${r.workflow}|${r.at}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  return { storedAt: now, latest: [...latest.values()].sort((a, b) => a.workflow.localeCompare(b.workflow)), refresh, failed24 };
+}
+
+const isFailure = (r: ActionsRun) => r.status === "completed" && (r.conclusion === "failure" || r.conclusion === "timed_out");
+
+export type FailureItem = { id: string; level: "red" | "amber"; text: string };
+
+/**
+ * jobs1: the health items for the last 24 hours' failed runs, one per workflow and kind of branch. RED for a run on main
+ * (a scheduled job, a hand start, main's own CI): the site's own jobs. AMBER for any other branch (a builder's or a pull
+ * request's CI): shown on Data status and /api/health, no issue. A stored list over 3 hours old says so (the Watch
+ * stores it twice an hour).
+ */
+export function failureItems(log: ActionsLog | null, now: number): FailureItem[] {
+  if (!log || !Array.isArray(log.failed24)) return [];
+  const groups = new Map<string, ActionsRun[]>();
+  for (const r of log.failed24) {
+    if (now - r.at > FAILED_WINDOW_MS) continue;
+    const onMain = !r.branch || r.branch === "main";
+    const k = `${onMain ? "main" : "branch"}|${r.workflow}`;
+    groups.set(k, [...(groups.get(k) ?? []), r]);
+  }
+  const out: FailureItem[] = [];
+  for (const [k, list] of [...groups].sort((a, b) => a[0].localeCompare(b[0]))) {
+    const [where, workflow] = k.split("|");
+    const branches = [...new Set(list.map((r) => r.branch).filter((b): b is string => !!b))];
+    const slug = workflow.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const newest = list.reduce((a, r) => Math.max(a, r.at), 0);
+    out.push({
+      id: `${where === "main" ? "failed" : "failed-branch"}:${slug}`,
+      level: where === "main" ? "red" : "amber",
+      text: `${workflow} failed ${list.length} time${list.length === 1 ? "" : "s"} in the last 24 hours ${where === "main" ? "on main" : `on ${branches.slice(0, 3).join(", ")}${branches.length > 3 ? ` and ${branches.length - 3} more` : ""}`} (newest ${nyClock(newest, now)}).`,
+    });
+  }
+  if (now - log.storedAt > 3 * 3_600_000) out.push({ id: "failed:list-old", level: "amber", text: `The list of failed GitHub runs was last stored ${Math.round((now - log.storedAt) / 3_600_000)} hours ago (the Watch job stores it twice an hour).` });
+  return out;
 }
 
 const nyClock = (ms: number, now: number): string => {
