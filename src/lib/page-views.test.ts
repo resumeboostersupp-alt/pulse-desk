@@ -63,7 +63,8 @@ test("old links keep working: a tab's plain address opens its default, and old #
   assert.equal(viewForAnchor("model", "model-forward"), "forward");
   assert.equal(viewForAnchor("commodities", "commod-wti"), "cards");
   assert.equal(viewForAnchor("commodities", "chokepoints"), "lanes");
-  assert.equal(viewForAnchor("record", "pm-edge"), "edge");
+  // tabs11: the edge table moved to Proof › Tests; its anchor opens it there (and movedView sends the old Record address on).
+  assert.equal(viewForAnchor("report", "pm-edge"), "edge");
   assert.equal(viewForAnchor("kalshi", "unknown-id"), null);
   assert.equal(viewForAnchor("desk", "bet-gaps"), null);
 });

@@ -145,7 +145,6 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
     foldInAll: true,
     views: [
       { key: "calls", label: "Calls graded", hint: "Entry levels, exit levels, NFL top picks and games: every call and how it came out", words: "entry exit levels nfl games graded calls" },
-      { key: "edge", label: "Do we have an edge?", hint: "Every test, including the ones that failed", words: "edge tests failed passed polymarket", anchors: ["pm-edge"] },
       { key: "events", label: "Event contracts", hint: "Event contracts: the crowd's price against what happened", words: "event contracts crowd price calibration" },
       { key: "marks", label: "Price marks", hint: "Stored price marks", words: "price marks stored" },
       { key: "collector", label: "Collector", hint: "Every collector run: when, how long, the result and its note", words: "collector runs health background failures" },
@@ -156,6 +155,8 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
     foldInAll: true,
     views: [
       { key: "register", label: "Registered tests", hint: "Every registered test and its verdict", words: "register verdict passed failed tests" },
+      // tabs11 (owner 2026-12-20): moved from Track record, which joined Proof; MOVED_VIEWS keeps its old links.
+      { key: "edge", label: "Do we have an edge?", hint: "Kalshi and Polymarket: every edge test, including the ones that failed", words: "edge tests failed passed polymarket kalshi", anchors: ["pm-edge"] },
       { key: "health", label: "Is the data current?", hint: "The daily check and the data checks: which feeds are fresh, which are late", words: "health daily check fresh late feeds current", anchors: ["daily-check"] },
       { key: "scoreboard", label: "Scoreboard", hint: "The forward scoreboard: every rule's live record", words: "scoreboard forward live record rules" },
       { key: "market", label: "Model against market", hint: "Model against market: NFL games, weather, economy", words: "model market nfl weather economy" },
@@ -593,6 +594,17 @@ export function withRemembered(was: Readonly<Record<string, string>>, tab: Tab, 
 }
 
 /** The address of a sub-tab (for links and the search): the default sub-tab is the tab's plain address. */
+/** tabs11: sub-tabs that moved to another page. An address naming the old page with the old sub-tab (or one of its anchors) opens the new one. */
+export const MOVED_VIEWS: ReadonlyArray<{ from: Tab; key: string; anchors: readonly string[]; to: Tab; toKey: string }> = [
+  { from: "record", key: "edge", anchors: ["pm-edge"], to: "report", toKey: "edge" },
+];
+
+/** Where an old page + sub-tab (or anchor) address now lives, or null when it did not move. */
+export function movedView(tab: Tab, v: string | null | undefined, hash?: string | null): { tab: Tab; v: string } | null {
+  for (const m of MOVED_VIEWS) if (m.from === tab && (v === m.key || (!v && !!hash && m.anchors.includes(hash)))) return { tab: m.to, v: m.toKey };
+  return null;
+}
+
 export function viewHref(tab: Tab, key: string): string {
   const p = new URLSearchParams();
   if (tab !== "today") p.set("tab", tab);

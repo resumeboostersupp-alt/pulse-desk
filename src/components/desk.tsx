@@ -162,7 +162,7 @@ import { BetsPage } from "@/components/bets";
 import { Panel, PanelLink } from "@/components/ui/panel";
 import { PageHeader } from "@/components/ui/page-header";
 import { BackToTop, Boxed, DefaultIsEmpty, PageViewsProvider, View, ViewBar, ViewCrumb, requestView, usePageView } from "@/components/ui/page-views";
-import { viewsOf } from "@/lib/page-views";
+import { movedView, VIEW_PARAM, viewsOf } from "@/lib/page-views";
 import { Pill } from "@/components/ui/pill";
 import { marketStatus } from "@/lib/status";
 import { CombineNote } from "@/components/combine-note";
@@ -929,7 +929,14 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
       // ?s=AAPL alone (or /s/AAPL) opens that market's page.
       const route = resolveTab(params.get("tab"));
       const id = params.get("s");
-      if (route.kind === "page") {
+      // tabs11: a sub-tab that moved to another page (Track record's edge table, now under Proof › Tests) keeps its links.
+      const moved = route.kind === "page" ? movedView(route.tab, params.get(VIEW_PARAM), decodeURIComponent(window.location.hash.slice(1))) : null;
+      if (moved) {
+        params.set("tab", moved.tab);
+        params.set(VIEW_PARAM, moved.v);
+        setTab(moved.tab);
+        window.history.replaceState(window.history.state, "", `${window.location.pathname}?${params.toString()}${window.location.hash}`);
+      } else if (route.kind === "page") {
         setTab(route.tab);
         if (route.aliased) {
           params.set("tab", route.tab);
@@ -4310,11 +4317,13 @@ function Report({ record, screener, nfl, checkedAt }: { record: RecordResult | n
         <p className="text-xs uppercase tracking-wider text-muted">Tests</p>
         <h1 className="mt-1 text-2xl font-semibold">What each method did on past data</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">
-          Every table here is written by a script in this project and can be run again. Nothing on this page was typed in by hand. The Record tab shows what the same methods have done since they went live.
+          Every table here is written by a script in this project and can be run again. Nothing on this page was typed in by hand. Proof › Track record shows what the same methods have done since they went live.
         </p>
       </section>
       <ViewBar />
       <View k="register"><RegisterLead /></View>
+      {/* tabs11: moved here from Track record, so "Every test ... on the Tests tab" (Bets) lands on the edge table it names. */}
+      <View k="edge"><PmEdgeTable /></View>
       <View k="health" className="space-y-4">
       <HealthPanel />
       <DataChecks record={record} screener={screener} nfl={nfl} checkedAt={checkedAt} />
@@ -6739,7 +6748,7 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
         )}
       </section>
       <ViewBar />
-      <View k="edge"><PmEdgeTable /></View>
+      {/* tabs11 (owner 2026-12-20): "Do we have an edge?" moved to Proof › Tests (v=edge); ?tab=record&v=edge and #pm-edge redirect there (movedView). */}
 
       <View k="calls" className="space-y-4">
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
