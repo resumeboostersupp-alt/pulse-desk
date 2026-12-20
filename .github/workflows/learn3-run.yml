@@ -1,3 +1,5 @@
+name: learn3 second-source split screen rerun and laggard cells
+
 # Registers 2026-12-20-learn3-second-source-rerun and 2026-12-20-learn3-laggard-where (research/register.json), written
 # before this workflow first ran. GitHub Actions only, never the builders' Mac. Data as learn2-run.yml: the builders'
 # cached daily charts (builder/models6-data) and FINRA caches (builder/models8-data), encrypted with the repository's
