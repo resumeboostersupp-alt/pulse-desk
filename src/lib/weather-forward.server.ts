@@ -22,6 +22,7 @@ import {
   FORWARD_SPREAD,
   FORWARD_STATIONS,
   forwardRecord,
+  forecastMisses,
   KIND,
   parseRanges,
   pickFromPoint,
@@ -317,7 +318,7 @@ export async function settleWeatherForward(now = Date.now()): Promise<string> {
 
 // ---------------------------------------------------------------- the record
 
-export type WeatherForwardResult = { record: ForwardRecord; refusals: Record<string, string> };
+export type WeatherForwardResult = { record: ForwardRecord; refusals: Record<string, string>; /** tabs11: each forecast's miss in degrees. */ misses?: ReturnType<typeof forecastMisses> };
 
 /** Every forward row, scored exactly as the register entry says. */
 export async function loadWeatherForwardRecord(now = Date.now()): Promise<WeatherForwardResult> {
@@ -344,7 +345,7 @@ export async function loadWeatherForwardRecord(now = Date.now()): Promise<Weathe
       disagrees: o && typeof o.disagrees === "boolean" ? o.disagrees : undefined,
     };
   });
-  return { record: forwardRecord(parsed, new Date(now).toISOString().slice(0, 10)), refusals: await refusedHosts(sql) };
+  return { record: forwardRecord(parsed, new Date(now).toISOString().slice(0, 10)), refusals: await refusedHosts(sql), misses: forecastMisses(parsed) };
 }
 
 // ---------------------------------------------------------------- the day-by-day log, for the page

@@ -421,3 +421,52 @@ export function forwardRecord(rows: ForwardRow[], today: string, registeredOn: s
     voices,
   };
 }
+
+// ---------------------------------------------------------------- how far off each forecast was (tabs11)
+
+/** One forecast's misses in degrees over the settled station-days: arithmetic on stored rows, not a test. */
+export type MissLine = { voice: Exclude<Voice, "crowd">; station: string | null; days: number; medianAbs: number | null; bias: number | null; within2: number | null; first: string | null; last: string | null };
+
+/** Within this many °F of the reading counts as "within 2°F" (the exchanges' ranges are mostly 2°F wide). */
+export const MISS_NEAR = 2;
+
+const median = (xs: number[]): number | null => {
+  if (!xs.length) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+
+function missLine(voice: Exclude<Voice, "crowd">, station: string | null, rows: readonly ForwardRow[]): MissLine {
+  const d = rows.map((r) => (r.center as number) - (r.reading as number));
+  const days = rows.map((r) => r.date).sort();
+  return {
+    voice,
+    station,
+    days: d.length,
+    medianAbs: median(d.map(Math.abs)),
+    bias: d.length ? d.reduce((s, x) => s + x, 0) / d.length : null,
+    within2: d.length ? d.filter((x) => Math.abs(x) <= MISS_NEAR).length / d.length : null,
+    first: days[0] ?? null,
+    last: days[days.length - 1] ?? null,
+  };
+}
+
+/**
+ * tabs11: for each forecast, how far its single figure (°F, written the day before) was from the Weather Service's
+ * daily report, over every graded station-day that has both: the typical miss (median of the absolute gaps), the lean
+ * (mean of forecast minus reading: positive = ran warm) and the share within MISS_NEAR. All forecasts first, then one
+ * line per station. Excluded station-days are counted too: a miss is a fact about the forecast, not about the sample.
+ */
+export function forecastMisses(rows: readonly ForwardRow[]): { all: MissLine[]; byStation: MissLine[] } {
+  const ok = rows.filter((r): r is ForwardRow & { voice: Exclude<Voice, "crowd"> } => r.voice !== "crowd" && r.graded && typeof r.center === "number" && Number.isFinite(r.center) && typeof r.reading === "number" && Number.isFinite(r.reading));
+  const all: MissLine[] = [];
+  const byStation: MissLine[] = [];
+  for (const voice of VOICES) {
+    const mine = ok.filter((r) => r.voice === voice);
+    if (!mine.length) continue;
+    all.push(missLine(voice, null, mine));
+    for (const st of [...new Set(mine.map((r) => r.station))].sort()) byStation.push(missLine(voice, st, mine.filter((r) => r.station === st)));
+  }
+  return { all, byStation };
+}

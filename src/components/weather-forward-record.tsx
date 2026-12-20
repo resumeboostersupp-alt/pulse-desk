@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadWeatherForward, type WeatherForwardLoad } from "@/lib/weather-forward.functions";
 import { loadWeatherForwardLog, type WeatherForwardDay } from "@/lib/model.functions";
-import { END_DATE, FORWARD_STATIONS, MIN_DATES, MIN_STATION_DAYS, VOICE_NAMES, type Tally, type VoiceScore } from "@/lib/weather-forward";
+import { END_DATE, FORWARD_STATIONS, MIN_DATES, MIN_STATION_DAYS, MISS_NEAR, VOICE_NAMES, type MissLine, type Tally, type VoiceScore } from "@/lib/weather-forward";
 import { Fold } from "@/components/ui/fold";
 
 const placeOf = (station: string) => FORWARD_STATIONS.find((s) => s.station === station)?.place ?? station;
@@ -98,6 +98,58 @@ function VoiceLine({ v }: { v: VoiceScore }) {
         </table>
       </Fold>
     </li>
+  );
+}
+
+const deg = (x: number | null) => (x == null ? "–" : `${x.toFixed(1)}°F`);
+const lean = (x: number | null) => (x == null ? "–" : Math.abs(x) < 0.05 ? "none" : `${x > 0 ? "+" : "−"}${Math.abs(x).toFixed(1)}°F ${x > 0 ? "warm" : "cold"}`);
+
+/**
+ * tabs11: how far each forecast's figure was from the Weather Service's report, in degrees, so a range can be judged
+ * against the forecast's usual miss. Arithmetic on the stored log, not a test.
+ */
+function Misses({ all, byStation }: { all: MissLine[]; byStation: MissLine[] }) {
+  if (!all.length) return <p className="mt-3 text-xs text-muted">How far off each forecast was: no settled day has both a forecast figure and the report yet.</p>;
+  const row = (m: MissLine, name: string) => (
+    <tr key={`${m.voice}|${m.station ?? "all"}`} className="border-t border-border">
+      <td className="py-1 pr-3 font-sans">{name}</td>
+      <td className="py-1 pr-3 text-right">{m.days}</td>
+      <td className="py-1 pr-3 text-right">{deg(m.medianAbs)}</td>
+      <td className="py-1 pr-3 text-right">{lean(m.bias)}</td>
+      <td className="py-1 text-right">{pct(m.within2)}</td>
+    </tr>
+  );
+  const head = (
+    <thead className="text-muted">
+      <tr>
+        <th className="py-1 pr-3 font-medium">Forecast</th>
+        <th className="py-1 pr-3 text-right font-medium" title="Settled station-days with both the forecast's figure and the report">Days</th>
+        <th className="py-1 pr-3 text-right font-medium" title="The middle of the gaps between the forecast's figure and the report, either way">Typical miss</th>
+        <th className="py-1 pr-3 text-right font-medium" title="The average of forecast minus report: + ran warm, − ran cold">Lean</th>
+        <th className="py-1 text-right font-medium" title={`Days the figure was within ${MISS_NEAR}°F of the report; most listed ranges are ${MISS_NEAR}°F wide`}>Within {MISS_NEAR}°F</th>
+      </tr>
+    </thead>
+  );
+  const span = all.map((m) => m.first).filter(Boolean).sort()[0];
+  return (
+    <div className="mt-3" data-weather-misses="">
+      <p className="text-xs font-medium">How far off each forecast was, in degrees</p>
+      <p className="text-xs text-muted">Each forecast&apos;s figure written the day before, against the Weather Service&apos;s daily report{span ? `, settled days since ${span}` : ""}. Arithmetic on the stored log, not a test: use it to judge how wide a range has to be to hold a forecast&apos;s usual miss.</p>
+      <div className="mt-1 overflow-x-auto">
+        <table className="w-full text-left text-xs">
+          {head}
+          <tbody className="font-mono">{all.map((m) => row(m, voiceName(m.voice)))}</tbody>
+        </table>
+      </div>
+      <Fold summary="Station by station" hint="the same figures at each of the seven stations" className="mt-1" inset>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            {head}
+            <tbody className="font-mono">{byStation.map((m) => row(m, `${voiceName(m.voice)}, ${placeOf(m.station ?? "")}`))}</tbody>
+          </table>
+        </div>
+      </Fold>
+    </div>
   );
 }
 
@@ -199,7 +251,7 @@ export function WeatherForwardRecord() {
   }, [fetchLog]);
   if (load === undefined) return null;
   if (!load || !load.result) return <p className="mt-2 text-sm text-muted">The forward forecast log could not be read right now.</p>;
-  const { record, refusals } = load.result;
+  const { record, refusals, misses } = load.result;
   const stopped = Object.keys(refusals);
   const leftOut = record.excluded.reduce((a, e) => a + e.count, 0);
   return (
@@ -216,6 +268,7 @@ export function WeatherForwardRecord() {
           <VoiceLine key={v.voice} v={v} />
         ))}
       </ul>
+      {misses && <Misses all={misses.all} byStation={misses.byStation} />}
       <p className="mt-2 text-xs text-muted">
         {record.admitted} settled station-days counted, {record.pending} waiting for the day's report
         {record.excluded.length ? `, ${leftOut} left out (${record.excluded.slice(0, 3).map((e) => `${e.reason}: ${e.count}`).join("; ")})` : ""}.

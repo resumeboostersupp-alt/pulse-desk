@@ -300,3 +300,27 @@ test("kill clause 2 counts disagreements against every settled station-day", () 
   assert.ok(Math.abs(rec.disagreeShare! - 10 / 420) < 1e-12);
   assert.notEqual(rec.voices[0].verdict, "VOID");
 });
+
+test("tabs11: each forecast's miss in degrees, all stations then each, only graded days with both figures", async () => {
+  const { forecastMisses } = await import("./weather-forward.ts");
+  const row = (station: string, date: string, voice: "crowd" | "nws" | "nbm", center: number | null, reading: number | null, graded = true) =>
+    ({ station, date, voice, madeAt: `${date}T12:00:00Z`, center, pick: null, ranges: [], graded, reading });
+  const m = forecastMisses([
+    row("KNYC", "2026-12-01", "nws", 40, 41),
+    row("KNYC", "2026-12-02", "nws", 45, 41),
+    row("KMDW", "2026-12-01", "nws", 30, 30.5),
+    row("KMDW", "2026-12-02", "nws", 33, null),
+    row("KMDW", "2026-12-03", "nws", 33, 20, false),
+    row("KNYC", "2026-12-01", "crowd", null, 41),
+    row("KNYC", "2026-12-01", "nbm", 39, 41),
+  ]);
+  const nws = m.all.find((x) => x.voice === "nws")!;
+  assert.equal(nws.days, 3);
+  assert.equal(nws.medianAbs, 1);
+  assert.ok(Math.abs(nws.bias! - (-1 + 4 - 0.5) / 3) < 1e-9);
+  assert.ok(Math.abs(nws.within2! - 2 / 3) < 1e-9);
+  assert.equal(nws.first, "2026-12-01");
+  assert.equal(m.all.length, 2, "the crowd has no figure, so no line");
+  assert.deepEqual(m.byStation.filter((x) => x.voice === "nws").map((x) => [x.station, x.days]), [["KMDW", 1], ["KNYC", 2]]);
+  assert.deepEqual(forecastMisses([]), { all: [], byStation: [] });
+});
