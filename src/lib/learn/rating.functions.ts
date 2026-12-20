@@ -85,7 +85,30 @@ export type ResearchAnswer = {
   laggardWhere?: LaggardWhereView | null;
   /** learn3: the 12-month trend rule on currencies, commodity funds and coins (2026-12-20-learn3-asset-trend). */
   assetTrend?: AssetTrendView | null;
+  /** learn3 stage C: the indicator workbench, the event family and the combined score (2026-12-20-learn3-*). */
+  events?: EventsView | null;
 };
+
+export type EventsView = {
+  runId: number;
+  coverage: Array<{ feature: string; series: number; stamps: number; first: string | null; last: string | null; freshShare: number | null; lookAhead: number }>;
+  notTested: string[];
+  cells: Array<{ cell: string; h: number; events: number; months: number; meanMonthly: number | null; t: number | null; heldFrom: string | null; heldTo: string | null; verdict: string }>;
+  passed: string[];
+  combined: { months: number; annualNet: number | null; t: number | null; heldFrom: string | null; heldTo: string | null; verdict: string } | null;
+};
+
+export function eventsView(w: Record<string, any> | null, f: Record<string, any> | null, c: Record<string, any> | null): EventsView | null {
+  if (!w || !f) return null;
+  return {
+    runId: f.runId,
+    coverage: (w.coverage ?? []).map((x: Record<string, any>) => ({ feature: x.feature, series: x.series, stamps: x.stamps, first: x.first, last: x.last, freshShare: x.freshShare, lookAhead: x.lookAhead })),
+    notTested: Object.keys(w.notPointInTime ?? {}),
+    cells: (f.cells ?? []).map((x: Record<string, any>) => ({ cell: x.cell, h: x.h, events: x.events, months: x.months, meanMonthly: x.meanMonthly, t: x.t, heldFrom: x.heldFrom, heldTo: x.heldTo, verdict: x.verdict })),
+    passed: f.passed ?? [],
+    combined: c ? { months: c.months, annualNet: c.annualNet, t: c.t, heldFrom: c.heldFrom, heldTo: c.heldTo, verdict: c.verdict } : null,
+  };
+}
 
 export type LaggardWhereView = { arm: { annualNet: number | null; t: number | null; periods: number }; family: number; passed: string[]; cells: Array<{ id: string; annualNet: number | null; t: number | null; periods: number; share: number | null; inFamily: boolean; passes: boolean }> };
 export type AssetTrendView = { passed: string[]; classes: Array<{ id: string; name: string; markets: string[]; heldFrom: string | null; heldTo: string | null; months: number; annualNet: number | null; t: number | null; buyAndHold: number | null; placebo: number | null; verdict: string }> };
@@ -153,13 +176,13 @@ export type ChallengerLine = {
   top: Array<{ input: string; rise: number | null }>; heldUp: string[];
 };
 
-async function stage2(sql: unknown): Promise<Pick<ResearchAnswer, "challengers" | "promotion" | "survivor" | "tradeLess" | "laggardWhere" | "assetTrend">> {
+async function stage2(sql: unknown): Promise<Pick<ResearchAnswer, "challengers" | "promotion" | "survivor" | "tradeLess" | "laggardWhere" | "assetTrend" | "events">> {
   const { wlChallengers: c } = await import("@/lib/learn/wl-challenger-results");
   const { learn2Results: l2 } = await import("@/lib/learn/learn2-results");
-  const { learn3Rerun, learn3Where, learn3AssetTrend, learn3Repair } = await import("@/lib/learn/learn3-arms");
+  const { learn3Rerun, learn3Where, learn3AssetTrend, learn3Repair, learn3Workbench, learn3EventFamily, learn3Combined } = await import("@/lib/learn/learn3-arms");
   const tl = tradeLessView(learn3Rerun ? { tradeLess: learn3Rerun } : null);
   const tradeLess = tl ? { ...tl, repair: repairView(learn3Repair) } : tradeLessView(l2);
-  const more = { laggardWhere: laggardWhereView(learn3Where), assetTrend: assetTrendView(learn3AssetTrend) };
+  const more = { laggardWhere: laggardWhereView(learn3Where), assetTrend: assetTrendView(learn3AssetTrend), events: eventsView(learn3Workbench, learn3EventFamily, learn3Combined) };
   const B = await import("@/lib/learn/wl-survivor-read.server");
   const survivor = await B.readSurvivor(sql as never).catch(() => null);
   if (!c || c.smoke) return { challengers: null, promotion: null, survivor, tradeLess, ...more };

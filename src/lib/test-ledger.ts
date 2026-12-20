@@ -1332,8 +1332,31 @@ export const LEDGER: Record<string, LedgerSource> = {
       return { registerId: "2026-12-20-learn3-asset-trend", verdict: n === cs.length ? "passed" : n ? "passed in part" : "did not pass", said: `${n ? "" : "No class passed, so no trend rating is shown. "}${said}.` };
     },
   },
-  "2026-12-20-learn3-event-family": { file: null, exportName: null, fields: [], name: "Whether stocks beat SPY after costs over 20 or 60 sessions after a strong earnings reaction, a second insider purchase in 30 days, or a quarter fall in days to cover", read: async () => ({ registerId: "2026-12-20-learn3-event-family", verdict: "not yet run" as const, said: "Written down in advance; not yet run." }) },
-  "2026-12-20-learn3-combined-score": { file: null, exportName: null, fields: [], name: "Whether a monthly list ranked by the equal-weight mix of those events and relative strength beats SPY after costs", read: async () => ({ registerId: "2026-12-20-learn3-combined-score", verdict: "not yet run" as const, said: "Written down in advance; not yet run." }) },
+  "2026-12-20-learn3-event-family": {
+    file: "src/lib/learn/learn3-arms.ts",
+    exportName: "learn3EventFamily",
+    fields: ["registerId", "cells", "passed"],
+    name: "Whether stocks beat SPY after costs over 20 or 60 sessions after a strong earnings reaction, a second insider purchase in 30 days, or a quarter fall in days to cover",
+    read: async () => {
+      const f = (await import("./learn/learn3-arms.ts")).learn3EventFamily;
+      if (!f) return { registerId: "2026-12-20-learn3-event-family", verdict: "not yet run" as const, said: "Written down in advance; not yet run." };
+      const cs = f.cells as Array<{ cell: string; h: number; months: number; meanMonthly: number | null; t: number | null; heldFrom: string | null; heldTo: string | null; verdict: string }>;
+      const said = cs.map((c) => `${c.cell} ${c.h} sessions: ${c.verdict === "too few months" ? `too few months (${c.months})` : `${((c.meanMonthly ?? 0) * 100).toFixed(2)}% against SPY after costs over the sessions held, mean of the entry months (t ${c.t}, ${c.months} months ${c.heldFrom} to ${c.heldTo}): ${c.verdict}`}`).join("; ");
+      const n = (f.passed as string[]).length;
+      return { registerId: "2026-12-20-learn3-event-family", verdict: n ? "passed in part" : "did not pass", said: `${n ? "" : "No cell passed, so no event signal is shown. "}${said}. Analyst upgrade clusters were not tested: the stores hold no dated history of them.` };
+    },
+  },
+  "2026-12-20-learn3-combined-score": {
+    file: "src/lib/learn/learn3-arms.ts",
+    exportName: "learn3Combined",
+    fields: ["registerId", "months", "meanMonthly", "t", "verdict"],
+    name: "Whether a monthly list ranked by the equal-weight mix of those events and relative strength beats SPY after costs",
+    read: async () => {
+      const c = (await import("./learn/learn3-arms.ts")).learn3Combined;
+      if (!c) return { registerId: "2026-12-20-learn3-combined-score", verdict: "not yet run" as const, said: "Written down in advance; not yet run." };
+      return { registerId: "2026-12-20-learn3-combined-score", verdict: c.verdict === "passed" ? "passed" : "did not pass", said: `${c.heldFrom} to ${c.heldTo}, ${c.months} months: ${((c.annualNet ?? 0) * 100).toFixed(1)}% a year against SPY after costs (t ${c.t}; first half ${((c.firstHalf ?? 0) * 100).toFixed(2)}%, second ${((c.secondHalf ?? 0) * 100).toFixed(2)}% a month; ${c.turnoverYear} turnover a year): ${c.verdict}.` };
+    },
+  },
   "2026-12-14-learn1-wl-model-forward": { file: null, exportName: null, fields: [], name: "Whether stocks the winners and losers model rates BUY beat SPY over 20 sessions after costs, and its SELLs trail it", read: async () => ({ registerId: "2026-12-14-learn1-wl-model-forward", verdict: "running", said: "A forward record that fills over time in the database: from the 2026-12-15 session every rated stock's chance and rating is written once, and graded on stored closes 20 sessions later against SPY. Judged at 60 closed sessions or on 2027-06-30; until then every rating says not tested live yet." }) },
   "2026-12-19-bets6-ladder-forward": { file: null, exportName: null, fields: [], name: "Whether ladder pairs the boards call BUY (Yes on the easier rung, No on the harder, under $1 after both fees on one exchange) pay after fees", read: async () => ({ registerId: "2026-12-19-bets6-ladder-forward", verdict: "running", said: "A forward record that fills over time in the database: from the first recording run after it is deployed, each ladder pair the board calls BUY is written once (table bet_verdicts, kind ladder) and graded when both rungs settle. Judged once on 2027-06-30; nothing has been judged yet." }) },
   // bets7 (2026-12-20): two backtests on the stored daily marks, written down before the job that runs them existed.
