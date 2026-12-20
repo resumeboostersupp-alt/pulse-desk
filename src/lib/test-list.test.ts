@@ -38,9 +38,26 @@ test("listed(): a named file and a one-level pattern match; a file beside them d
   assert.equal(listed("src/lib/outside/deep/x.test.ts", script), false);
 });
 
+/**
+ * Files a suite runner under scripts/ runs (pipeline4, 2026-12-20): `npm test` runs every scripts/*.test.mjs, and a
+ * `*-suite.test.mjs` there runs the src test files its SUITE list names, one node --test each, so a builder whose
+ * peers are editing package.json can add tests without touching it. Read from the file's text, never imported.
+ */
+export function suiteListed(): Set<string> {
+  const out = new Set<string>();
+  for (const name of readdirSync(join(ROOT, "scripts")).filter((n) => /-suite\.test\.mjs$/.test(n))) {
+    const text = readFileSync(join(ROOT, "scripts", name), "utf8");
+    const list = /export const SUITE = \[([^\]]*)\]/.exec(text)?.[1] ?? "";
+    for (const m of list.matchAll(/"(src\/[^"]+\.test\.tsx?)"/g)) out.add(m[1]);
+  }
+  return out;
+}
+
 test("every test file under src is run by `npm test` (or is left out by name)", () => {
   const script = String(JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).scripts?.test ?? "");
-  const missing = testFiles("src").filter((f) => !LEFT_OUT.has(f) && !listed(f, script));
+  const suites = suiteListed();
+  assert.ok(suites.has("src/lib/guards/guards.test.ts"), "the pipeline4 suite's list is read");
+  const missing = testFiles("src").filter((f) => !LEFT_OUT.has(f) && !listed(f, script) && !suites.has(f));
   assert.deepEqual(missing, [], "add these to the \"test\" script in package.json");
   // And nothing listed has been deleted or renamed away: node --test fails on a missing file, but only after the run starts.
   const gone = script.split(/\s+/).filter((w) => /\.test\.(ts|tsx)$/.test(w) && !w.includes("*") && !(() => { try { return statSync(join(ROOT, w)).isFile(); } catch { return false; } })());

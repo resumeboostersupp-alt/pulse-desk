@@ -129,6 +129,22 @@ export async function splitsHeld(sql: Sql, secSym: string): Promise<Split[]> {
   return rows.filter((r) => Number(r.factor) > 0 && /^\d{4}-\d{2}-\d{2}/.test(String(r.day))).map((r) => ({ day: String(r.day).slice(0, 10), ratio: Number(r.factor) }));
 }
 
+/**
+ * pipeline4: the guard library on the parsed figures before they are kept (guards/fundamentals.ts): an impossible share
+ * count (FBYD's cover page read 10 shares) or a step from the kept count no split explains is taken out and kept in
+ * ingest_quarantine with its reason; the other figures are kept as read. Never throws.
+ */
+async function guardedFundamentals(sql: Sql, sym: string, data: Fundamentals, prev: { value: number; asOf: string } | null, splits: readonly Split[], now: number): Promise<Fundamentals> {
+  try {
+    const [{ guardFiledCounts }, { quarantine }] = await Promise.all([import("./guards/fundamentals.ts"), import("./ingest/door.server.ts")]);
+    const g = guardFiledCounts(sym, data, prev, splits, null, now);
+    if (g.bad.length) await quarantine(sql, "sec-fundamentals", "sec-companyfacts", g.bad, now);
+    return g.data;
+  } catch {
+    return data;
+  }
+}
+
 export async function loadFundamentals(symbol: string, price: number | null, now: number = Date.now(), deps: FundamentalsDeps = {}): Promise<FundamentalsView> {
   const sym = secSymbol(symbol);
   let splits: Split[] = [];
@@ -157,7 +173,7 @@ export async function loadFundamentals(symbol: string, price: number | null, now
         else if (cik === null) kept = { at: now, ok: true, cik: null, data: null };
         else {
           const json = await factsJson(cik);
-          if (json) kept = { at: now, ok: true, cik, data: parseFundamentals(json), value: keptValue(json, now) };
+          if (json) kept = { at: now, ok: true, cik, data: await guardedFundamentals(sql, sym, parseFundamentals(json), kept?.data?.shares ?? null, splits, now), value: keptValue(json, now) };
           else {
             kept = { at: now, ok: false, cik, data: kept?.data ?? null, value: kept?.value ?? null };
             note = "The SEC's file for this company could not be read just now; the site tries again in an hour.";

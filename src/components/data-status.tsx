@@ -296,7 +296,12 @@ export function DataStatusBlock() {
           <p className="font-medium">
             Turned away at the door, last 7 days: {view.quarantine.length ? `${view.quarantine.reduce((a, q) => a + q.n, 0).toLocaleString("en-US")} rows` : "none"}
           </p>
-          <p className="mt-0.5 text-xs text-muted">Rows a source sent that broke its store's declared shape (a missing field, a zero or impossible price, a date in the future). They were never stored in the live tables; each is kept with its reason. For the bet lists, a row kept with one field emptied (a price that cannot be a chance) is counted here too, marked "kept". A whole feed read turned away by its checks shows as feed:name (the last good copy stayed).</p>
+          <p className="mt-0.5 text-xs text-muted">Rows a source sent that broke its store's declared shape or a guard (a missing field, an impossible price or share count, a special dividend read as regular, a date in the future). They were never stored in the live tables; each is kept with its reason. For the bet lists, a row kept with one field emptied (a price that cannot be a chance) is counted here too, marked "kept". A whole feed read turned away by its checks shows as feed:name (the last good copy stayed).</p>
+          {view.guards && view.guards.some((g) => g.guard !== "door") && (
+            <p className="mt-1 text-xs">
+              By check: {view.guards.map((g) => `${g.guard === "door" ? "store shape" : g.guard} ${g.n.toLocaleString("en-US")}`).join(", ")}
+            </p>
+          )}
           {view.quarantine.length > 0 && (
             <ul className="mt-1 space-y-0.5 text-xs">
               {view.quarantine.map((g) => (
