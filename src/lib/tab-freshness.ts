@@ -70,7 +70,9 @@ export const TAB_SOURCES: Readonly<Partial<Record<Tab, readonly FreshSource[]>>>
   dividends: [kv("Dividends", "dividends-view", "session")],
   setups: [kv("Chart patterns", "setups", "session")],
   options: [kv("Options activity", "options-board", "session"), kv("Big and unusual calls", "options-flow-today", "session"), feed("Crypto options (Deribit)", "feed:deribit-options-summary")],
-  events: [feed("AI attention (Hugging Face)", "feed:hf-trending")],
+  // media7 (2026-12-20): the news pipeline's group rows (news-pipeline.server.ts), moved whenever a source of the group
+  // reads; the press wires read every few minutes and the ten regulator feeds every one to six hours between them.
+  events: [feed("AI attention (Hugging Face)", "feed:hf-trending"), kv("Press-release wires (news pipeline)", "feed:news-press", HOUR), kv("Regulator notices (news pipeline)", "feed:news-regulator", 3 * HOUR)],
   macro: [feed("Treasury curve", "feed:macro-tsy-curve"), feed("Secured rates (NY Fed)", "rates-extra:nyfed-secured")],
   econ: [feed("Release calendar", "feed:econ-calendar"), feed("Fed path", "feed:fed-path")],
   bets: [KALSHI, POLY],

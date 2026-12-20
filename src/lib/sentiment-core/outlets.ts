@@ -37,7 +37,7 @@ export type OutletRead = {
 /** Matched against "<outlet> <source id> <link host>", lower case; the first rule that matches decides. */
 export const OUTLET_RULES: readonly OutletRule[] = [
   // ---- not media: a party's own release
-  { match: /pr ?newswire|globenewswire|globe newswire|business ?wire|accesswire|access newswire|newsfile|einpresswire|companies' own newsrooms/, name: "press-release wire", tier: 0, voice: "company", why: "a party's own release, not reporting" },
+  { match: /pr ?newswire|globenewswire|globe newswire|newswire\.ca|newswire-ca|cision canada|business ?wire|accesswire|access newswire|newsfile|einpresswire|companies' own newsrooms/, name: "press-release wire", tier: 0, voice: "company", why: "a party's own release, not reporting" },
   // ---- not counted: stock-pick and content mills, templated screens, social desks
   { match: /motley fool|fool\.com/, name: "The Motley Fool", tier: 0, why: "stock-pick pieces written to sell a service, not reporting" },
   { match: /24\/7 wall st|247wallst/, name: "24/7 Wall St.", tier: 0, why: "content mill: templated, search-driven articles" },
@@ -60,6 +60,9 @@ export const OUTLET_RULES: readonly OutletRule[] = [
   { match: /bank of japan|boj-news|boj\.or\.jp/, name: "Bank of Japan", tier: 1, voice: "official", why: "official: sets Japanese policy rates" },
   { match: /swiss national bank|snb-press|snb\.ch/, name: "Swiss National Bank", tier: 1, voice: "official", why: "official: sets Swiss policy rates" },
   { match: /consumer financial protection|cfpb-news|consumerfinance\.gov/, name: "Consumer Financial Protection Bureau", tier: 1, voice: "official", why: "official: its rules and enforcement actions are its own acts" },
+  // media7 (2026-12-20): the EU medicines agency and the four UK bodies read through GOV.UK.
+  { match: /european medicines agency|ema-medicines|ema\.europa\.eu/, name: "European Medicines Agency", tier: 1, voice: "official", why: "official: its opinions on medicines are its own acts" },
+  { match: /ukgov-regulators|competition and markets authority|medicines and healthcare products regulatory|serious fraud office|\bofgem\b/, name: "UK regulators (CMA, MHRA, SFO, Ofgem)", tier: 1, voice: "official", why: "official: merger rulings, approvals, recalls, charges and energy rules are their own acts" },
   { match: /\bnasa\b|nasa\.gov|nasa-releases/, name: "NASA", tier: 1, voice: "official", why: "official: awards and missions are its own acts" },
   { match: /department of war|war\.gov|war-contracts|defense\.gov/, name: "Department of War", tier: 1, voice: "official", why: "official: contract awards are its own acts" },
   { match: /\bbls\b|bureau of labor|\bbea\b|bureau of economic|weather service|\bnws\b|weather\.gov|\bsec\.gov\b|\beia\.gov\b|\busda\b/, name: "US statistical and other agencies", tier: 1, voice: "official", why: "official: publish the figures themselves" },

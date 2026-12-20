@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xml:lang="en-US" xmlns="http://www.w3.org/2005/Atom">
+  <id>tag:www.gov.uk,2005:/search/news-and-communications</id>
+  <link rel="alternate" type="text/html" href="https://www.gov.uk"/>
+  <link rel="self" type="application/atom+xml" href="https://www.gov.uk/search/news-and-communications.atom?organisations%5B%5D=competition-and-markets-authority&amp;organisations%5B%5D=medicines-and-healthcare-products-regulatory-agency&amp;organisations%5B%5D=ofgem&amp;organisations%5B%5D=serious-fraud-office"/>
+  <title>News and communications from Competition and Markets Authority (CMA)  or  Medicines and Healthcare products Regulatory Agency (MHRA)  or  Ofgem  or  Serious Fraud Office (SFO)</title>
+  <updated>2026-12-18T12:45:33+00:00</updated>
+  <author>
+    <name>HM Government</name>
+  </author>
+  <entry>
+    <id>tag:www.gov.uk,2005:/government/news/two-batches-of-asthma-medicine-uniphyllin-200-mg-recalled-as-a-precaution</id>
+    <updated>2026-12-18T12:45:33+00:00</updated>
+    <link rel="alternate" type="text/html" href="https://www.gov.uk/government/news/two-batches-of-asthma-medicine-uniphyllin-200-mg-recalled-as-a-precaution"/>
+    <title>Two batches of asthma medicine, Uniphyllin 200 mg recalled as a precaution</title>
+    <summary type="html">Two batches of Uniphyllin 200 mg prolonged-release tablets, numbers 10029464 and 10029465, have been recalled as a precaution following stability testing that identified faster than expected drug release.</summary>
+  </entry>
+<entry>
+    <id>tag:www.gov.uk,2005:/government/news/cma-provisionally-finds-13-businesses-involved-in-illegal-construction-cartel</id>
+    <updated>2026-12-18T09:30:11+00:00</updated>
+    <link rel="alternate" type="text/html" href="https://www.gov.uk/government/news/cma-provisionally-finds-13-businesses-involved-in-illegal-construction-cartel"/>
+    <title>CMA provisionally finds 13 businesses involved in illegal construction cartel</title>
+    <summary type="html">Contractors and building surveyors accused of manipulating more than 1,100 tenders for construction work with schools, hospitals and housing projects among those impacted.</summary>
+  </entry>
+<entry>
+    <id>tag:www.gov.uk,2005:/government/news/eat-drink-and-be-wary-stay-safe-this-festive-season</id>
+    <updated>2026-12-18T09:30:07+00:00</updated>
+    <link rel="alternate" type="text/html" href="https://www.gov.uk/government/news/eat-drink-and-be-wary-stay-safe-this-festive-season"/>
+    <title>Eat, drink and be wary: stay safe this festive season</title>
+    <summary type="html">The Medicines and Healthcare products Regulatory Agency (MHRA) shares festive food and drink safety advice for people who take medicines or use medical devices.</summary>
+  </entry>
+<entry>
+    <id>tag:www.gov.uk,2005:/government/news/healthcare-ireland-to-sell-all-hutchinson-homes-sites-to-resolve-competition-concerns</id>
+    <updated>2026-12-17T12:00:02+00:00</updated>
+    <link rel="alternate" type="text/html" href="https://www.gov.uk/government/news/healthcare-ireland-to-sell-all-hutchinson-homes-sites-to-resolve-competition-concerns"/>
+    <title>Healthcare Ireland to sell all Hutchinson Homes sites to resolve competition concerns</title>
+    <summary type="html">The CMA believes Healthcare Ireland’s proposal to sell all Hutchinson Homes sites could resolve local competition concerns from this completed transaction.</summary>
+  </entry>
+<entry>
+    <id>tag:www.gov.uk,2005:/government/news/investigation-into-fraud-at-courier-company-evri</id>
+    <updated>2026-12-16T12:43:00+00:00</updated>
+    <link rel="alternate" type="text/html" href="https://www.gov.uk/government/news/investigation-into-fraud-at-courier-company-evri"/>
+    <title>Investigation into fraud at courier company Evri</title>
+    <summary type="html">Individuals face allegations relating to parcel categorisation manipulation on a large scale</summary>
+  </entry>
+</feed>
