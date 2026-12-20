@@ -7233,6 +7233,66 @@
       "barNote": "Registered 2026-12-20T01:50Z by the bets7 builder with 2026-12-20-bets7-history-v2-backtest, before the grid existed in code and before bet_marks was read by the builder.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-20-bets7-time-decay-backtest' (running until judged).",
       "entered": "2026-12-20 by the bets7 builder, before the backtest existed in code."
+    },
+    {
+      "id": "2026-12-20-learn3-second-source-rerun",
+      "registered": "2026-12-20",
+      "registeredAt": "2026-12-20T02:55Z",
+      "family": "learn3-2026-12-20",
+      "rerunOf": "2026-12-19-learn2-wl-trade-less-history (its verdict stands as registered; this is a new test on a corrected split screen and the newer export, not a re-score)",
+      "planItem": "learn3-brief.md items 1 and 2 (owner, repeated: \"Keep upgrading all tabs and our predictions\"; \"We need to be as reliable as possible with our predictions\"): fix the split screen with a second source (a jump is a split error only when the sources disagree about it), measure what it keeps against learn2's screen, and rerun the trade-less test with the same arms and bars, Holm across the arms; its verdict decides, no tuning.",
+      "claim": "Exactly the claim of 2026-12-19-learn2-wl-trade-less-history (a BUY list that beats SPY after the costs of its actual trades, or a SELL list that trails SPY by more than those costs, in later untouched data), on data screened by the second-source split rule S3b below and the export with newer marketstack_eod rows.",
+      "why": "learn2's split screen S3 cut 434,114 bar-days in 750 series at whole-number jumps with no stored split, and it caught real moves (ABVX 2025-07-23, a one-day rise on trial news). Cutting real large moves removes exactly the outcomes a winners and losers model has to learn, and the SELL side lives in those tails. Expected: far fewer bar-days cut; arm results close to learn2's; the 120-session monthly SELL arm again the strongest; a pass across Holm is unlikely.",
+      "data": {
+        "asBefore": "Everything of 2026-12-19-learn2-wl-trade-less-history's data section except S3: the same cache (builder/models6-data, builder/models8-data), the deployed export read once in GitHub Actions (store reads only, raw parts deleted in the runner), US only (foreign-marked and foreign-suffix listings left out; the run stops on an old export), S1 cross-source choice and S2 bad prints unchanged, survivors only, the same eligibility.",
+        "exportVersion": "The run STOPS with no result unless every export part is body version 2 (newer marketstack_eod rows appended, dataaudit11 O3), so this test reads the newer rows learn2's run did not have (its parts were version 1).",
+        "S3b second-source split screen": {
+          "candidate": "After S2, a kept day i with max(r, 1/r) >= 1.6, r = c[i] / c[previous kept day], in the series S1 chose.",
+          "secondSource": "The same symbol's other series: the Yahoo cache series when the Marketstack series was chosen, the Marketstack export series when the Yahoo series was kept; none when a Marketstack series was added with no Yahoo series. The day is COVERED when the other series has closes on both of the same two days; r2 = its ratio over them and z = r / r2.",
+          "covered": "|ln z| < ln 1.25: CONFIRMED, the sources agree, kept as a real move. z or 1/z within 5% of a whole number from 2 to 50: DISAGREE, a split error, the series is cut there. Otherwise UNCLEAR: kept and counted.",
+          "storedSplits": "Either source's stored splits for the symbol: the Yahoo chart file's events.splits (numerator / denominator) and every Marketstack export day with a split factor other than 1.",
+          "notCovered": "A stored split within 2 sessions whose factor F matches the jump (|max(r, 1/r) / max(F, 1/F) - 1| <= 5%): SPLIT RECORD, cut (each series is meant to be on one share basis, so a jump equal to a stored split is that split not applied, or applied twice). Otherwise, r or 1/r within 5% of a whole number from 2 to 50: UNCOVERED WHOLE, decided once for the whole run by the covered days: A = CONFIRMED days whose r is whole-number-like with no matching stored split, B = DISAGREE days likewise; when A + B >= 30 and A >= B, every UNCOVERED WHOLE day is kept as a real move, otherwise every one is cut (learn2's rule). Any other day: kept as a real move and counted.",
+          "cut": "As learn2's S3: at the cut days the series is split into stretches and only the longest is kept.",
+          "comparison": "learn2's S3 (its own rule: the chosen series' stored split days only) is run on the same series beside S3b. Reported: series and bar-days cut by each; bar-days S3b keeps that learn2's S3 cut; the count in each class; A and B and the uncovered decision; up to 20 symbol-days per class (symbols and days only, no prices); whether ABVX 2025-07-23 is kept.",
+          "fallback": "None other: a day S3b cannot classify by these rules is kept and counted."
+        }
+      },
+      "inputs": "The same 16 inputs as 2026-12-19-learn2-wl-trade-less-history (inputs.kept), computed the same way; the market-condition inputs dropped.",
+      "cost": "As 2026-12-19-learn2-wl-trade-less-history: the largest of 0.5%, 1% under $5, 1% under $5M median dollar volume, 0.75% under $20M; in the label, the ranking and every trade.",
+      "label": "As 2026-12-19-learn2-wl-trade-less-history, at 60 and 120 sessions.",
+      "model": "As 2026-12-19-learn2-wl-trade-less-history (the champion's walk-forward procedure, purged and embargoed, calibrated, selection and report halves), same code.",
+      "edge": "As 2026-12-19-learn2-wl-trade-less-history.",
+      "arms": "The same 8 primary arms (h in {60, 120} x rule H or M x BUY or SELL, ranked by the cost-aware score) and the same secondary arms, same code.",
+      "test": "As 2026-12-19-learn2-wl-trade-less-history.",
+      "passRule": "As 2026-12-19-learn2-wl-trade-less-history, unchanged: an arm passes when its mean net period return is above 0 with t of 2.0 or more, it has at least 150 (H) or 36 (M) periods, at its horizon the report AUC is above 0.5 and Brier below the base-rate Brier, and its one-sided p survives Holm at 0.05 across the 8 primary arms; the regime check on a passing arm as there.",
+      "ratings": "As 2026-12-19-learn2-wl-trade-less-history: no rating changes from this history test alone; a passing arm rates only after a live input path and its own forward entry, registered before its first rating. The frozen likely-laggard list (2026-12-20-learn2-laggard-forward, model lg-1) is not changed by this entry whatever it finds.",
+      "power": "As 2026-12-19-learn2-wl-trade-less-history (about 280 H and 70 M periods at 60 sessions, 220 and 54 at 120).",
+      "kill": "One run; no re-tune. A failure to fetch, an old export or a version-1 part means no result, never a partial one.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-20-learn3-second-source-rerun'.",
+      "entered": "2026-12-20 by the learn3 builder, before any code of this entry ran on the data."
+    },
+    {
+      "id": "2026-12-20-learn3-laggard-where",
+      "registered": "2026-12-20",
+      "registeredAt": "2026-12-20T02:55Z",
+      "family": "learn3-2026-12-20",
+      "planItem": "learn3-brief.md item 3: where the edge lives. Does the laggard (SELL-side) edge concentrate in small caps or particular sectors? Its own correction; report only unless it passes.",
+      "claim": "Within at least one cell (a third of the names by trading size, or a sector), the part of the 120-session monthly SELL list of 2026-12-20-learn3-second-source-rerun that falls in the cell trails SPY by more than the costs of its own trades, in that entry's report period.",
+      "why": "The strongest arm in learn2 (120 sessions, monthly, SELL; 9.7% a year after costs, t 2.10) failed Holm. If its edge sits in a few cells (small, illiquid names are the usual home of such effects), the whole list's t understates it there and overstates it elsewhere. Expected: the small-size third carries most of it; no cell clears Holm.",
+      "data": "The run of 2026-12-20-learn3-second-source-rerun, same rows and report period: its primary arm h = 120, rule M, side SELL, ranked by the cost-aware score (the list at each monthly check = the top tenth by sell score). Nothing is refitted.",
+      "cells": {
+        "size": "At each monthly check, that check's eligible names split into thirds by their median 20-session dollar volume (point in time): SMALL, MIDDLE and LARGE trading size. Market value is not used: the stores do not hold it point in time.",
+        "sector": "Each name's sector label in src/lib/universe-data.ts, else src/lib/cheap-universe-data.ts (today's labels, not point in time; stated). A name with no label is in no sector cell."
+      },
+      "cellPortfolio": "At each monthly check, the list's names that fall in the cell, equal weights. Period: as the arm's (each name's close-to-close return to the next check, its last close at or before it when that day is missing, less SPY's; SELL earns minus that). Trades as the arm's: a name entering the list pays half its round trip at weight 1 / (the cell's names now), a name leaving it pays half at 1 / (the cell's names before); a name that stays on the list and moves between size thirds pays nothing. A check where the cell holds fewer than 5 names gives no period for that cell. A cell enters the family when it has at least 36 periods.",
+      "test": "Per cell: mean net period return, its Newey-West t (lag 3), the annualized mean (x 252 / 20), periods and mean names. One-sided p (normal) from t.",
+      "passRule": "A cell passes when (1) its mean net is above 0 with t of 2.0 or more; (2) it has at least 36 periods; (3) the 120-session report AUC is above 0.5 and Brier below the base-rate Brier (the model check of the parent entry); (4) its p survives Holm at 0.05 across every cell in the family (3 size cells and each sector cell with 36 or more periods).",
+      "report": "Every cell (also those with too few periods, marked so): periods, mean names, mean net, t, annualized, its share of the list's names, and its contribution to the list's mean net. Sources > Research beside the rerun.",
+      "display": "Report only. A passing cell changes no rating and does not narrow the frozen likely-laggard list (2026-12-20-learn2-laggard-forward); narrowing it would be a new forward entry and an owner decision.",
+      "power": "About 54 monthly periods; the list holds about a tenth of about 2,000 names, so a size third about 65 names on average and a sector 5 to 60. With 3 size cells and about 10 sector cells, Holm's first bar is about p 0.004 (t about 2.65).",
+      "kill": "One run with the parent entry; no re-tune. No parent result means no result.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-20-learn3-laggard-where'.",
+      "entered": "2026-12-20 by the learn3 builder, before any code of this entry ran on the data."
     }
   ]
 }
