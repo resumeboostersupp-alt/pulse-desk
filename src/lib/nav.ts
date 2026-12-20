@@ -265,7 +265,9 @@ export type TabFamily = {
 
 export const TAB_FAMILIES: readonly TabFamily[] = [
   { proposal: 1, host: "kalshi", label: "Bets", hint: "Event bets and their prices on Kalshi, on Polymarket, and the same bet on both", parts: [{ tab: "kalshi", label: "Kalshi" }, { tab: "polymarket", label: "Polymarket" }, { tab: "bets", label: "Both exchanges" }] },
-  { proposal: 2, host: "works", label: "Proof", hint: "What passed a test, every registered test and its verdict, and how the model works", parts: [{ tab: "works", label: "What passed" }, { tab: "report", label: "Tests" }, { tab: "model", label: "How the model works" }] },
+  // tabs11 (owner 2026-12-20, "Yes to all three decisions"): Track record joins Proof as its fourth part; every ?tab=record
+  // address, sub-tab and anchor still lands on the same page, now under Proof.
+  { proposal: 2, host: "works", label: "Proof", hint: "What passed a test, every registered test and its verdict, how the model works, and every call's track record", parts: [{ tab: "works", label: "What passed" }, { tab: "report", label: "Tests" }, { tab: "model", label: "How the model works" }, { tab: "record", label: "Track record" }] },
   { proposal: 3, host: "econ", label: "Economy", hint: "The economic calendar, the Fed and money markets, and the macro tests", parts: [{ tab: "econ", label: "Calendar" }, { tab: "macro", label: "Macro tests" }] },
   { proposal: 5, host: "crypto", label: "Crypto prices", hint: "Coins live, fund flows, derivatives, and developer activity", parts: [{ tab: "crypto", label: "Prices and flows" }, { tab: "cryptodev", label: "Developer activity" }] },
   { proposal: 6, host: "desk", label: "My desk", hint: "Your watchlists, the cards you pinned from any page, and what you own", parts: [{ tab: "desk", label: "Watchlists and pins" }, { tab: "holdings", label: "Holdings" }] },
@@ -273,7 +275,9 @@ export const TAB_FAMILIES: readonly TabFamily[] = [
   { proposal: 7, host: "windows", label: "Buying windows", hint: "Only signals that passed a test: the open windows, and today's board of every rule's flags", parts: [{ tab: "windows", label: "Open windows" }, { tab: "board", label: "Today's board" }] },
   { proposal: 8, host: "nfl", label: "NFL", hint: "Games, lines and the model; player props and usage", parts: [{ tab: "nfl", label: "Games" }, { tab: "props", label: "Player props" }] },
   { proposal: 9, host: "commodities", label: "Commodities", hint: "Oil, metals, grains and livestock: cash prices, supply and potential shortages; the mines the US government is backing", parts: [{ tab: "commodities", label: "Prices and supply" }, { tab: "strategic", label: "Strategic materials" }] },
-  { proposal: 10, host: "screener", label: "Screener", hint: "Filter every instrument; chart patterns and revenue jumps; tested, nothing held", parts: [{ tab: "screener", label: "Screener" }, { tab: "setups", label: "Chart patterns" }] },
+  // tabs11 (owner 2026-12-20): proposal 10 now puts Chart patterns with Swing setups, the other pattern setups on stored
+  // closes, instead of with the Screener; ?tab=setups and its sub-tabs land where they did.
+  { proposal: 10, host: "swing", label: "Swing setups", hint: "A combined ranking, strategy families, setups and the Bollinger list; chart patterns and revenue jumps; each with its record after costs, none passed yet", parts: [{ tab: "swing", label: "Rankings and setups" }, { tab: "setups", label: "Chart patterns" }] },
 ];
 
 /** The family a page belongs to, or null for a page on its own. */

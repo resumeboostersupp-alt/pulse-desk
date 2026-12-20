@@ -16,7 +16,7 @@ const IDS_BEFORE = "today buy board markets equity crypto futures commodities fx
 /** Which merged tab each page now belongs to, by the review's proposal number. */
 const M1: Record<number, { name: string; parts: Tab[] }> = {
   1: { name: "Bets", parts: ["kalshi", "polymarket", "bets"] },
-  2: { name: "Proof", parts: ["works", "report", "model"] },
+  2: { name: "Proof", parts: ["works", "report", "model", "record"] },
   3: { name: "Economy", parts: ["econ", "macro"] },
   5: { name: "Crypto prices", parts: ["crypto", "cryptodev"] },
   6: { name: "My desk", parts: ["desk", "holdings"] },
@@ -45,7 +45,8 @@ test("merges 1, 2, 3, 5, 6 and 8: each family has the parts the review proposed,
   }
   const all = TAB_FAMILIES.flatMap((f) => f.parts.map((p) => p.tab));
   assert.equal(new Set(all).size, all.length, "no page in two families");
-  assert.equal(familyOf("record"), null, "Track record stays its own tab");
+  // tabs11 (owner 2026-12-20): Track record is Proof's fourth part.
+  assert.equal(familyOf("record")?.host, "works", "Track record is a part of Proof");
   assert.equal(familyOf("sources"), null);
 });
 
@@ -97,7 +98,10 @@ test("pins and recents of a part keep landing on that part, listed as 'Family �
   assert.equal(pageTitle("polymarket"), "Bets › Polymarket");
   assert.equal(pageTitle("report"), "Proof › Tests");
   assert.equal(pageTitle("holdings"), "My desk › Holdings");
-  assert.equal(pageTitle("swing"), "Swing setups");
+  // tabs11: Swing setups is a family now (Chart patterns joined it).
+  assert.equal(pageTitle("swing"), "Swing setups › Rankings and setups");
+  assert.equal(pageTitle("setups"), "Swing setups › Chart patterns");
+  assert.equal(pageTitle("record"), "Proof › Track record");
   // desk.tsx keeps pins and recents by id, checked against TAB_IDS: every part id is still valid.
   for (const f of TAB_FAMILIES) for (const p of f.parts) assert.ok(TAB_IDS.includes(p.tab));
 });
@@ -159,7 +163,7 @@ import { digitView, viewEntries as allViewEntries } from "./page-views.ts";
 const M2: Record<number, { name: string; parts: Tab[] }> = {
   4: { name: "Model lists", parts: ["plays", "picks", "portfolio", "challenge"] },
   7: { name: "Buying windows", parts: ["windows", "board"] },
-  10: { name: "Screener", parts: ["screener", "setups"] },
+  10: { name: "Swing setups", parts: ["swing", "setups"] },
 };
 
 test("merges 4, 7 and 10: the parts the review proposed, host first", () => {
@@ -172,7 +176,7 @@ test("merges 4, 7 and 10: the parts the review proposed, host first", () => {
   }
   // uiux7 (2026-12-13): proposal 9 is done now shortages is live; see the Strategic materials test below.
   assert.deepEqual(TAB_FAMILIES.map((f) => f.proposal).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  assert.equal(MENU_ITEMS.length, 45 - 8 - 5 - 1 + 1 + 1 + 1 + 1, "45 pages, 37 entries after m1, 32 after m2, 31 after proposal 9, plus the Glossary (plainread), Small-company deals (smalldeals), Catalysts (catalysts5) and Undervalued (value1)");
+  assert.equal(MENU_ITEMS.length, 45 - 8 - 5 - 1 + 1 + 1 + 1 + 1 - 1, "tabs11: Track record into Proof, one entry fewer; 45 pages, 37 entries after m1, 32 after m2, 31 after proposal 9, plus the Glossary (plainread), Small-company deals (smalldeals), Catalysts (catalysts5) and Undervalued (value1)");
 });
 
 test("Model lists says plainly that none of them passed, on every part", () => {
@@ -234,4 +238,30 @@ test("proposal 9: Strategic materials is a part of Commodities; its id, aliases 
   for (const asked of ["strategic", "strategic-materials", "minerals", "mines"]) assert.equal((resolveTab(asked) as { tab: Tab }).tab, "strategic", asked);
   assert.equal(pageTitle("strategic"), "Commodities › Strategic materials");
   assert.equal(familyTarget("commodities", ["strategic"]), "strategic");
+});
+
+// --- tabs11 (owner 2026-12-20, "Yes to all three decisions"): Track record into Proof, Chart patterns into Swing setups ---
+import { viewForAnchor, viewsOf as viewsOfTab } from "./page-views.ts";
+
+test("tabs11: every old Track record and Chart patterns address still lands on the same page and sub-tab", () => {
+  for (const [asked, page] of [["record", "record"], ["Record", "record"], ["track-record", "record"], ["collector", "record"], ["setups", "setups"], ["patterns", "setups"], ["chart-patterns", "setups"], ["setup", "setups"], ["swing", "swing"]] as Array<[string, Tab]>) {
+    assert.equal((resolveTab(asked) as { tab: Tab }).tab, page, asked);
+  }
+  // Every sub-tab of both pages: its ?v= address resolves to itself and its link is the same address as before.
+  for (const tab of ["record", "setups"] as const) {
+    const keys = viewsOfTab(tab)?.views.map((v) => v.key) ?? [];
+    assert.ok(keys.length > 0, tab);
+    for (const k of keys) {
+      assert.equal(resolveView(tab, k, null), k, `${tab} ${k}`);
+      const href = viewHref(tab, k);
+      assert.ok(href === `/?tab=${tab}&v=${k}` || (href === `/?tab=${tab}` && viewsOfTab(tab)?.fallback === k), href);
+    }
+  }
+  // An old anchor inside Track record still opens its sub-tab.
+  assert.equal(viewForAnchor("record", "pm-edge"), "edge");
+  // Each lands under its new family; the old families no longer hold them.
+  assert.equal(menuIdOf("record"), "works");
+  assert.equal(menuIdOf("setups"), "swing");
+  assert.equal(familyOf("screener"), null, "the Screener is its own tab again");
+  assert.equal(familyTarget("works", ["record"]), "record", "Proof opens on Track record when it was the part used last");
 });
