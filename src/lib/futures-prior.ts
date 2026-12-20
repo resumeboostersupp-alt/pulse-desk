@@ -74,3 +74,18 @@ export function sameContractPriors(
   }
   return out;
 }
+
+/**
+ * tabs14 (2026-12-20): the words under a future's change when its session is over and neither its own daily bars nor a
+ * full-size twin gave the settlement before it (HO=F and RB=F on Sunday 2026-12-20: -0.27% and -0.39% against the
+ * session's own last trade). The figure stays, named for what it is, instead of passing as the day's change.
+ */
+export const SINCE_LAST_TRADE = {
+  text: "since last trade",
+  title: "The session is over and the settlement before it could not be read, so this is Yahoo's change since the session's own last trade, not the day's change from the prior close.",
+} as const;
+
+/** The due futures (session over) whose change still rests on Yahoo's same-session figure: no settled prior was found. */
+export function sinceLastTradeOf(due: ReadonlySet<string>, settled: ReadonlyMap<string, number>): Set<string> {
+  return new Set([...due].filter((symbol) => !settled.has(symbol)));
+}

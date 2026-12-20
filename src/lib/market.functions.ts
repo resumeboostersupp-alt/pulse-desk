@@ -40,6 +40,11 @@ export type Quote = {
    * a trade at 9:23). A streamed tick laid over the row (kpi.ts withTick) clears it.
    */
   readTime?: true;
+  /**
+   * tabs14: futures only. The session is over and the settlement before it could not be read, so `change` is Yahoo's,
+   * measured from that same session's last trade, not from the prior close (futures-prior.ts). The row says so.
+   */
+  sinceLastTrade?: true;
 };
 
 export type Series = Quote & {
@@ -557,7 +562,7 @@ const FUTURES_DAILY_MS = 15 * 60_000;
  * trading, or one whose bars do not carry its session at the quoted price, is left out (Yahoo's own figure stands).
  * Ten days of daily closes, 20 symbols a request, from the spark feed the board already reads.
  */
-async function futuresPriors(items: BoardItem[], latest: Map<string, { price: number; change: number; asOf?: number }>): Promise<Map<string, number>> {
+async function futuresPriors(items: BoardItem[], latest: Map<string, { price: number; change: number; asOf?: number }>): Promise<{ settled: Map<string, number>; due: Set<string> }> {
   const { futuresPrior, futuresTradeDate } = await import("@/lib/futures-prior");
   const now = Date.now();
   const today = futuresTradeDate(now);
@@ -593,8 +598,9 @@ async function futuresPriors(items: BoardItem[], latest: Map<string, { price: nu
   const { sameContractPriors } = await import("@/lib/futures-prior");
   const { SAME_CONTRACT: PAIRS } = await import("@/lib/signals/same-contract");
   const prices = new Map(due.map((item) => [item.yahoo, latest.get(item.yahoo)!.price] as const));
-  for (const [symbol, prior] of sameContractPriors(out, new Set(due.map((item) => item.yahoo)), prices, PAIRS)) out.set(symbol, prior);
-  return out;
+  const dueSet = new Set(due.map((item) => item.yahoo));
+  for (const [symbol, prior] of sameContractPriors(out, dueSet, prices, PAIRS)) out.set(symbol, prior);
+  return { settled: out, due: dueSet };
 }
 
 /**
@@ -627,11 +633,15 @@ export async function quoteWide(items: BoardItem[]): Promise<Quote[]> {
   }
   // Futures whose session is over: Yahoo's previous close is that same session's last trade, so the change is measured
   // from the daily bars' settlement before it instead (dataaudit3 item 1, futures-prior.ts).
-  const settled = await futuresPriors(fromYahoo.filter((item) => item.yahoo.endsWith("=F")), latest).catch(() => new Map<string, number>());
+  const { settled, due: futuresDue } = await futuresPriors(fromYahoo.filter((item) => item.yahoo.endsWith("=F")), latest).catch(() => ({ settled: new Map<string, number>(), due: new Set<string>() }));
   for (const [symbol, prior] of settled) {
     const q = latest.get(symbol);
     if (q && prior > 0) latest.set(symbol, { ...q, change: q.price / prior - 1 });
   }
+  // tabs14: a future whose session is over and whose settlement before it could not be placed (neither its own daily bars
+  // nor a full-size twin: HO=F and RB=F on Sunday 2026-12-20) still shows Yahoo's figure, which after the session is the
+  // move since that session's own last trade, not a day's change. The row says so (Quote.sinceLastTrade).
+  const sinceLastTrade = (await import("@/lib/futures-prior")).sinceLastTradeOf(futuresDue, settled);
   const minute = Math.floor(Date.now() / 60000) * 60000;
   const rows: Quote[] = [];
   for (const item of items) {
@@ -644,6 +654,7 @@ export async function quoteWide(items: BoardItem[]): Promise<Quote[]> {
     // No Yahoo feed is handed out for a coin read from Coinbase, so nothing downstream reads the wrong token's history.
     const row: Quote = { id: item.id, symbol: item.symbol, name: item.name, kind: item.kind, price: q.price, change: q.change, asOf: q.asOf, feed: viaCoinbase || viaKraken || viaVenue ? undefined : item.yahoo };
     if (item.group) row.group = item.group;
+    if (!viaCoinbase && !viaKraken && !viaVenue && sinceLastTrade.has(item.yahoo)) row.sinceLastTrade = true;
     if (viaCoinbase || viaKraken || viaVenue) row.readTime = true;
     if (viaKraken) row.venue = "kraken";
     else if (viaVenue) row.venue = item.venue;

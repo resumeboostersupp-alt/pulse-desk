@@ -901,7 +901,7 @@ export async function storeCensus(sql: Sql, now: number = Date.now()): Promise<R
     );
   });
   await part("byDay", async () => await sql.query(`select venue, price_day::text as day, count(*)::int as n from universe_names where venue in ('listed', 'otc') and price is not null and price_day > '${last}'::date - 15 group by 1, 2 order by 1, 2 desc`, []));
-  await part("universeBars", async () => (await sql.query(`select count(*)::int as n, count(*) filter (where n >= 64)::int as n64, count(*) filter (where n >= 210)::int as n210, count(*) filter (where vols >= 5)::int as vol5, count(*) filter (where last_day >= '${last}'::date)::int as today from universe_bars`, []))[0]);
+  await part("universeBars", async () => (await sql.query(`select count(*)::int as n, count(*) filter (where n >= 64)::int as n64, count(*) filter (where n >= 210)::int as n210, count(*) filter (where vols >= 5)::int as vol5, count(*) filter (where vols >= 1)::int as vol1, coalesce(max(vols), 0)::int as "volMax", count(*) filter (where vols >= 21)::int as vol21, count(*) filter (where last_day >= '${last}'::date)::int as today from universe_bars`, []))[0]);
   await part("screener", async () => (await readEveryState(sql)).counts);
   return out;
 }

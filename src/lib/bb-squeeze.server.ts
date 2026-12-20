@@ -3,7 +3,7 @@
 //
 // Reads: every scanned stock's stored closes over the last 430 days (the same union of screen_days and closes_daily the
 // Swing ranking reads, closes-daily.server.ts loadUnion), and the last 20 stored daily volumes from marketstack_eod
-// where that store holds the stock (closes_daily carries no volume). Writes: kv "bb-squeeze", once per stored session
+// where that store holds the stock (closes_daily carries no volume), else the Screener's packs (universe_bars). Writes: kv "bb-squeeze", once per stored session
 // (rebuilt when the newest stored session changes). Nothing is recorded as a forecast: the list is descriptive.
 import type { Sql } from "./db.ts";
 import { BB_VIEW_KEY, BB_VIEW_SHAPE, buildView, meanVolume20, type BbKind, type BbView, type VolSeries } from "./bb-squeeze.ts";
@@ -40,7 +40,40 @@ async function volumesFor(sql: Sql, symbols: readonly string[], day: string): Pr
   } catch {
     /* the Marketstack store is not there: no volume column values */
   }
+  // tabs14: where Marketstack's store lacks 20 volumes, the Screener's packs (universe_bars: the nightly Yahoo scans'
+  // session volumes, one a session since 2026-12-18; Yahoo's daily volume is the basis the BUY rule was tested on) are
+  // used when they hold more. They reach 21 sessions in mid-January; until then this changes nothing.
+  const lacking = symbols.filter((s) => lacksVolume(out.get(s)));
+  if (lacking.length) {
+    try {
+      const { readPacks } = await import("./screener-every.server.ts");
+      const packs = await readPacks(sql, lacking);
+      for (const s of lacking) {
+        const p = packs.get(s)?.pack;
+        if (!p) continue;
+        const kept = packVolumes(p, day);
+        const had = (out.get(s)?.v ?? []).filter((x) => x != null).length;
+        if (kept.v.length > had) out.set(s, kept);
+      }
+    } catch {
+      /* no packs: the row keeps what it had */
+    }
+  }
   return out;
+}
+
+/** A pack's stored session volumes through `day`, the last 45 that carry one (the shape volumesFor returns). */
+export function packVolumes(p: { d: readonly string[]; v: ReadonlyArray<number | null> }, day: string): VolSeries {
+  const d: string[] = [];
+  const v: number[] = [];
+  for (let i = 0; i < p.d.length; i++) {
+    const x = p.v[i];
+    if (p.d[i] <= day && typeof x === "number" && Number.isFinite(x) && x > 0) {
+      d.push(p.d[i]);
+      v.push(x);
+    }
+  }
+  return { d: d.slice(-45), v: v.slice(-45) };
 }
 
 /** SPY's closes by session for the trend filter: the stored union, else Marketstack's store, else the assets view's tail. */

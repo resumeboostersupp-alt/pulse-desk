@@ -63,6 +63,7 @@ import { JumpBar, jumpToHeading, jumpToId, loadSeenSections, SEEN_KEY } from "@/
 import { listBoard, loadBoard, loadBtcPulse, loadCatalysts, loadCompanyNews, loadContext, loadEvents, loadSeries, scanSetups, type BoardCard, type BtcPulse, type Catalyst, type CompanyNews, type ContextCard, type Headline, type Quote, type Series, type Setup } from "@/lib/market.functions";
 import { analyze, fmt, pct, pullbackMarketDown, type Signal } from "@/lib/signals";
 import { changeText, isTreasuryYield } from "@/lib/yield-change";
+import { SINCE_LAST_TRADE } from "@/lib/futures-prior";
 import { RecentStrip } from "@/components/recent-strip";
 import { STRIP_TABS } from "@/lib/recent-strip";
 import { isMarketOpen, lastClosedSession, newYorkNow, sessionsBetween, weekdaysBetween } from "@/lib/nyse-calendar";
@@ -4027,7 +4028,7 @@ function PriceBook({
                           <span className="block text-[11px] text-muted md:hidden">5d {signedPct(t?.ret5)} · 20d {signedPct(t?.ret20)}</span>
                         )}
                       </td>
-                      <td className={`px-4 py-2 text-right font-mono ${quote.price > 0 && pct(quote.change) !== "0.00%" ? (quote.change > 0 ? "text-up" : "text-down") : "text-muted"}`}>{quote.price > 0 ? changeText(quote.id, quote.price, quote.change, pct) : "–"}</td>
+                      <td className={`px-4 py-2 text-right font-mono ${quote.price > 0 && pct(quote.change) !== "0.00%" ? (quote.change > 0 ? "text-up" : "text-down") : "text-muted"}`}>{quote.price > 0 ? changeText(quote.id, quote.price, quote.change, pct) : "–"}{quote.price > 0 && quote.sinceLastTrade ? <span className="block text-[11px] font-sans text-muted" title={SINCE_LAST_TRADE.title}>{SINCE_LAST_TRADE.text}</span> : null}</td>
                       {showSignal && <td className="hidden px-3 py-1.5 sm:table-cell"><SignalCellView cell={signalCells.cells.get(signalKeyOf(quote))} notRead={signalCells.notRead.get(quote.id) ?? (quote.group === "World stock indexes" ? WORLD_INDEX_NOT_READ : undefined)} /></td>}
                       {showTrend && <td className={`hidden px-4 py-2 text-right font-mono md:table-cell ${toneOfText(signedPct(t?.ret5))}`}>{signedPct(t?.ret5)}</td>}
                       {showTrend && <td className={`hidden px-4 py-2 text-right font-mono md:table-cell ${toneOfText(signedPct(t?.ret20))}`}>{signedPct(t?.ret20)}{t?.from === "yahoo" ? <span className="ml-0.5 text-muted" title="From Yahoo Finance's daily closes: the scan does not cover this row">·</span> : null}</td>}

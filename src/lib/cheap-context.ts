@@ -27,6 +27,8 @@ import { itemWords } from "./outside/edgar-search.ts";
 import type { BreakoutDigest, FinraDay } from "./cheap-breakout.ts";
 import { atsShare, type AtsShare, type SymbolWeeks } from "./outside/finra-ats.ts";
 import { fmtSignedPct } from "../components/ui/format.ts";
+import { classSafeShares } from "./value/score.ts";
+import type { Fundamentals } from "./outside/sec-facts.ts";
 
 const DAY_MS = 86400_000;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -286,15 +288,37 @@ export function sharesWithSplits(d: SharesDigest | null, splits?: readonly Split
 export function digestShares(f: FactsLike | null | undefined, splits?: readonly Split[] | null): SharesDigest | null {
   if (!f) return null;
   const qs = (f.quarters ?? []).filter((q) => q && typeof q.end === "string");
-  const counts = qs.filter((q) => pos(q.sharesOutstanding)).map((q) => ({ end: q.end, v: q.sharesOutstanding as number }));
-  const nowC = f.shares && pos(f.shares.value) ? { end: f.shares.asOf, v: f.shares.value } : counts[counts.length - 1] ?? null;
-  let yearAgo: { end: string; v: number } | null = null;
-  if (nowC) for (const c of counts) {
-    const gap = daysApart(c.end, nowC.end);
-    if (gap >= 300 && gap <= 430 && (!yearAgo || Math.abs(daysApart(c.end, nowC.end) - 365) < Math.abs(daysApart(yearAgo.end, nowC.end) - 365))) yearAgo = c;
+  const filedCounts = qs.filter((q) => pos(q.sharesOutstanding)).map((q) => ({ end: q.end, v: q.sharesOutstanding as number }));
+  const filedNow = f.shares && pos(f.shares.value) ? { end: f.shares.asOf, v: f.shares.value } : filedCounts[filedCounts.length - 1] ?? null;
+  const yearBefore = (now: { end: string; v: number } | null, counts: ReadonlyArray<{ end: string; v: number }>) => {
+    let best: { end: string; v: number } | null = null;
+    if (now) for (const c of counts) {
+      const gap = daysApart(c.end, now.end);
+      if (gap >= 300 && gap <= 430 && (!best || Math.abs(gap - 365) < Math.abs(daysApart(best.end, now.end) - 365))) best = c;
+    }
+    return best;
+  };
+  const filedYearAgo = yearBefore(filedNow, filedCounts);
+  // tabs14: the count is checked as the Undervalued list checks it (value/score.ts classSafeShares). A stale or one-class
+  // cover count against a year-ago count read "+300%" or "-90%" for companies with several share classes; then both
+  // ends are the diluted averages filed for the periods (one basis), and no trusted count means no share change.
+  const safe = Array.isArray((f as Partial<Fundamentals>).years) && f.shares
+    ? classSafeShares(f as Pick<Fundamentals, "shares" | "quarters" | "years">, (splits ?? []).filter((s) => s.denominator > 0).map((s) => ({ day: s.day, ratio: s.numerator / s.denominator })))
+    : null;
+  let nowC = filedNow;
+  let yearAgo = filedYearAgo;
+  if (safe && safe.value == null) {
+    nowC = null;
+    yearAgo = null;
+  } else if (safe && safe.basis === "diluted average" && (f.shares as { basis?: string } | null)?.basis !== "diluted average") {
+    const dil = (qs as Array<{ end: string; dilutedShares?: number | null }>).filter((q) => pos(q.dilutedShares)).map((q) => ({ end: q.end, v: q.dilutedShares as number }));
+    nowC = { end: safe.asOf, v: safe.value };
+    yearAgo = yearBefore(nowC, dil);
   }
   const ratio = nowC && yearAgo ? nowC.v / yearAgo.v : null;
   const shrankByHalf = ratio != null && ratio <= 0.5;
+  // The forward record 2026-12-07-cheap-accel-forward registered the filed counts' change: kept on that basis.
+  const filedRatio = filedNow && filedYearAgo ? filedNow.v / filedYearAgo.v : null;
   const split = splitBetween(yearAgo?.end ?? null, nowC?.end ?? null, ratio, splits);
   const lastQ = [...qs].reverse().find((q) => ok(q.operatingCashFlow)) ?? null;
   const cash = f.latest && ok(f.latest.cash) ? f.latest.cash : null;
@@ -307,7 +331,7 @@ export function digestShares(f: FactsLike | null | undefined, splits?: readonly 
     growth: ratio != null && !shrankByHalf && !split ? ratio - 1 : null,
     shrankByHalf,
     split,
-    growthAsRegistered: ratio != null && !shrankByHalf ? ratio - 1 : null,
+    growthAsRegistered: filedRatio != null && filedRatio > 0.5 ? filedRatio - 1 : null,
     cash,
     cashAsOf: cash != null ? (f.latest?.end ?? null) : null,
     burn,
