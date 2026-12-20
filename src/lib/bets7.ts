@@ -17,6 +17,7 @@
 import { bandOf, bhPass, feePerShare, halvesBy, pAbove, sidesOf, VALUE_BANDS, wilsonGrouped } from "./bet-value.ts";
 import { centsWord, clustered, EDGE_NAMES, restingContracts, VERDICT_RULE, type Edge, type Verdict, type VerdictMarket } from "./bet-verdict.ts";
 import { subjectOf, type Subject } from "./bets-board.ts";
+import { legFee } from "./bets-strategy.ts";
 
 export const HISTORY_V2_ID = "2026-12-20-bets7-history-v2-backtest";
 export const TIME_DECAY_ID = "2026-12-20-bets7-time-decay-backtest";
@@ -140,18 +141,18 @@ function lookup(get: (subject: string) => LiveCell | null, subject: string): { c
   return all ? { cell: all, pooled: true } : null;
 }
 
-export type Pick = { side: "yes" | "no"; price: number; buy: number; fee: number; cost: number; edge: number; cell: LiveCell; pooled: boolean };
+export type SidePick = { side: "yes" | "no"; price: number; buy: number; fee: number; cost: number; edge: number; cell: LiveCell; pooled: boolean };
 
 /**
  * The history rule on one quote: Yes at the ask and No at one less the bid, each against its cell; a BUY when the
  * spread is at most 10 cents, the cell's low end beats the cost with the fee and its centre beats it by 2 cents. The
  * larger edge when both sides qualify (bet-verdict.ts historyEdge, with the cell lookup given).
  */
-export function pickSide(q: { venue: string; price: number; bid: number; ask: number; feeRate: number | null }, cellFor: (price: number) => { cell: LiveCell; pooled: boolean } | null): Pick | null {
+export function pickSide(q: { venue: string; price: number; bid: number; ask: number; feeRate: number | null }, cellFor: (price: number) => { cell: LiveCell; pooled: boolean } | null): SidePick | null {
   const ok = (x: number) => Number.isFinite(x) && x > 0 && x < 1;
   if (!ok(q.price) || !ok(q.bid) || !ok(q.ask) || q.ask < q.bid) return null;
   if (q.ask - q.bid > HISTORY_V2.maxSpread + 1e-9) return null;
-  let best: Pick | null = null;
+  let best: SidePick | null = null;
   for (const side of ["yes", "no"] as const) {
     const price = side === "yes" ? q.price : 1 - q.price;
     const buy = side === "yes" ? q.ask : 1 - q.bid;
@@ -219,7 +220,7 @@ export function replay(obs: readonly Obs[], v1: readonly V1Mark[]): { v2: Replay
   const tests = obs.filter((o) => dayStart(o.markedAt) >= testFrom).sort((a, b) => a.markedAt - b.markedAt);
   const out2: Replayed[] = [];
   const out1: Replayed[] = [];
-  const row = (o: Obs, p: Pick): Replayed => {
+  const row = (o: Obs, p: SidePick): Replayed => {
     const won = p.side === "yes" ? o.yes : !o.yes;
     return { hb: o.hb, venue: o.venue, subject: o.subject, question: `${o.venue}|${o.question}`, closeDay: dayText(o.closesAt), markedAt: o.markedAt, side: p.side, price: p.buy, cost: p.cost, edge: p.edge, won, result: (won ? 1 : 0) - p.cost, placebo: placeboOf(o, p.side) };
   };
@@ -460,4 +461,56 @@ export function gateHistory(v: Verdict, m: VerdictMarket, gate: HistoryGate | nu
   const top = edges[0];
   const record = top.kind === "history" ? `backtest passed (${HISTORY_V2_ID}); no forward record yet` : recordOf(top.kind);
   return { ...v, call: top.side === "yes" ? "BUY YES" : "BUY NO", kind: top.kind, edge: top.edge, reason: top.reason, record, edges, ...(v2 ? {} : { heldBack }) };
+}
+
+// ------------------------------------------------------------------ the price a BUY really fills at (brief item 3)
+
+/** The order sizes a BUY's fill is worked out for: bets6's $25 check and a larger order. Never a stake. */
+export const FILL_DOLLARS = [25, 100] as const;
+type Level = { price: number; size: number };
+export type BookFill = { dollars: number; contracts: number; avg: number; avgCost: number; slip: number; edgeAfter: number | null; short: boolean };
+
+/**
+ * What `dollars` buys walking the order book the market opened with (the twelve best levels the question view already
+ * reads; no extra request): Yes up the offers, No down the bids (one less each Yes bid). The taker fee is charged level
+ * by level on that level's contracts (bets-strategy.ts legFee, Kalshi rounded up per fill). `slip`: the average price
+ * less the best; `edgeAfter`: the BUY's edge after fees less what the fill adds to its cost. `short`: the levels read
+ * ran out first (the figures are for what they hold).
+ */
+export function bookFill(book: { bids: readonly Level[]; asks: readonly Level[] } | null | undefined, side: "yes" | "no", venue: string, feeRate: number | null, dollars: number, edge: Pick<Edge, "edge" | "cost"> | null = null): BookFill | null {
+  if (!book) return null;
+  const levels: Level[] = side === "yes" ? [...book.asks].sort((a, b) => a.price - b.price) : [...book.bids].sort((a, b) => b.price - a.price).map((l) => ({ price: Math.round((1 - l.price) * 1e4) / 1e4, size: l.size }));
+  const usable = levels.filter((l) => l.price > 0 && l.price < 1 && l.size > 0);
+  if (!usable.length) return null;
+  const whole = venue === "kalshi";
+  let left = dollars, contracts = 0, paid = 0, fees = 0, filled = false;
+  for (const l of usable) {
+    let c = Math.min(l.size, left / l.price);
+    if (whole) c = Math.floor(c + 1e-9);
+    if (c > 0) {
+      contracts += c;
+      paid += c * l.price;
+      fees += legFee(venue, l.price, feeRate, c) * c;
+      left -= c * l.price;
+    }
+    // Done when the money is spent, or (whole contracts) what is left cannot buy one more at this level.
+    if (left <= 1e-6 || c < l.size - 1e-9) {
+      filled = true;
+      break;
+    }
+  }
+  if (!(contracts > 0)) return null;
+  const avg = paid / contracts;
+  const avgCost = (paid + fees) / contracts;
+  const short = !filled;
+  return { dollars, contracts, avg, avgCost, slip: avg - usable[0].price, edgeAfter: edge ? edge.edge - (avgCost - edge.cost) : null, short };
+}
+
+/** The fill line under a single-side BUY (history or fair value): its edge after fees at $25 and $100, from the book. */
+export function fillSentence(fills: ReadonlyArray<BookFill | null>, side: "yes" | "no"): string | null {
+  const ok = fills.filter((f): f is BookFill => !!f);
+  if (!ok.length) return null;
+  const c = (x: number) => centsWord(x);
+  const parts = ok.map((f) => `$${f.dollars} fills ${f.short ? `only $${Math.round(f.contracts * f.avg)} in the levels read, ` : ""}at ${c(f.avg)} on average (${f.slip > 1e-6 ? `${c(f.slip)} above the best` : "the best price"})${f.edgeAfter != null ? `: edge after fees ${f.edgeAfter >= 0 ? "" : "-"}${c(Math.abs(f.edgeAfter))}${f.edgeAfter <= 0 ? ", gone" : ""}` : ""}`);
+  return `Buying ${side === "yes" ? "Yes" : "No"} from the order book just read: ${parts.join("; ")}.`;
 }

@@ -27,6 +27,7 @@ import { KpiRow } from "@/components/ui/kpi-row";
 import { betKpis, liquidityWords } from "@/lib/bet-card";
 import { VerdictBadge, VerdictLines } from "@/components/bet-verdict";
 import { EDGE_NAMES, recordSentence, VERDICT_ID, VERDICT_RULE } from "@/lib/bet-verdict";
+import { bookFill, FILL_DOLLARS, fillSentence } from "@/lib/bets7";
 import { useCollectorTick } from "@/lib/use-visible-poll";
 
 /** bets6: the "Edge after fees" choices under "Bets only", in cents a share. */
@@ -86,6 +87,18 @@ function DepthChart({ depth, unit = "contracts" }: { depth: Depth; unit?: string
 function NearLine({ depth }: { depth: Depth | null | undefined }) {
   const near = nearDollars(depth);
   return near ? <p className="mt-1 text-xs text-muted">{nearSentence(near)}</p> : null;
+}
+
+/**
+ * bets7: under a single-side BUY (history or outside fair value), what $25 and $100 really pay walking the order book the
+ * market opened with, and the edge after fees left at each (bets7.ts bookFill). Pairs are sized by their own check.
+ */
+function FillLine({ row, depth }: { row: BoardRowOut; depth: Depth | null | undefined }) {
+  const v = row.verdict;
+  const top = v && v.call !== "NO BET" ? v.edges.find((e) => e.kind === v.kind) : null;
+  if (!top || top.other || !depth) return null;
+  const line = fillSentence(FILL_DOLLARS.map((d) => bookFill(depth, top.side, row.venue, row.feeRate, d, top)), top.side);
+  return line ? <p className="mt-1 text-xs font-medium">{line}</p> : null;
 }
 
 /** Every stored market of one event: a stacked bar of the chances and, for a one-winner field, the sum check. */
@@ -217,7 +230,7 @@ function MarketDetail({ row }: { row: BoardRowOut }) {
           </p>
           <div>
             <p className="text-xs text-muted">Order book depth (green: Yes bids; red: Yes offers, from No bids turned round)</p>
-            {extras === undefined ? <p className="text-sm text-muted">Loading…</p> : x?.depth ? <><DepthChart depth={x.depth} /><NearLine depth={x.depth} /></> : <p className="text-sm text-muted">–</p>}
+            {extras === undefined ? <p className="text-sm text-muted">Loading…</p> : x?.depth ? <><DepthChart depth={x.depth} /><NearLine depth={x.depth} /><FillLine row={row} depth={x.depth} /></> : <p className="text-sm text-muted">–</p>}
           </div>
           {x?.recent && (
             <p className="text-sm">
@@ -253,6 +266,7 @@ function MarketDetail({ row }: { row: BoardRowOut }) {
           <p className="text-xs text-muted">Order book depth for Yes (green: bids; red: offers), from Polymarket's order book</p>
           <DepthChart depth={x.depth} unit="shares" />
           <NearLine depth={x.depth} />
+          <FillLine row={row} depth={x.depth} />
         </div>
       )}
       {row.venue === "polymarket" && x && (
@@ -754,7 +768,7 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
               <p>"Markets at this price came true N in 100" is descriptive: {venue === "kalshi" ? "the archive calibration atlas (register 2026-12-02-archive-calibration-atlas), Kalshi markets priced a day before close, every subject pooled" : "the site's accuracy audit (register 2026-12-01-accuracy-audit), Polymarket questions priced a day before close"}. It is shown as context and used in no score.</p>
               <p>Search keeps markets whose question, outcome, category or id hold every word typed. "Closes within" and "Traded in 24h" narrow the list; paging reaches every market they keep. The gap after fees is holding Yes on one exchange and No on the other at the asking prices with a one-contract taker fee on each leg; the match is word for word on question and outcome, and the two exchanges' settlement rules are not compared.</p>
               <p>"Site's bell curve" appears only on Bitcoin, Ether and S&P 500 price-ladder questions: the chance that the price ends inside the question's band, from the last price and its last 60 days' daily swing (coins spread over 24 hours, the S&P 500 over its trading sessions), with no drift. The same curve, from the site's own data a day before the close, was tested against Kalshi's price on {pmPriceLadder.arms.reduce((n, a) => n + a.rows, 0).toLocaleString("en-US")} past questions (register {pmPriceLadder.registerId}); its chip is that test's verdict. {pmPriceLadder.headline} It is shown as context only and never as a pick.</p>
-              <p>The verdict (BUY YES, BUY NO or NO BET) is one rule, written down before any verdict was shown or graded (register {VERDICT_ID}). It reads three edges, each after the fee the exchange charges on the order at the market's own rate: the same question on the other exchange (Yes here and No there, or the reverse, under $1 after both fees, at the size resting on both books; the match is word for word and the two rules are not compared); the site's own graded history at this price (sides priced in the same band, on the same exchange and subject, won more often than today's cost with the fee, even at the low end of the 95% interval); and an outside fair value the site already stores (options, fed funds futures, the inflation nowcast, weather models or sportsbook lines) clearing the registered flag rule. NO BET when the quote is over {VERDICT_RULE.maxQuoteAgeMin} minutes old, the market closes within {VERDICT_RULE.minMinutesToClose} minutes, the book is one-sided, under ${VERDICT_RULE.minRestingDollars} rests at the price, edges point at opposite sides, or none clears its bar. "BUY" names the side an edge after fees favours; it is not a stake, a size or an order, and every verdict says "not tested yet" until the rule is judged on 2027-06-30. Related tests are quoted beside each edge with their verdicts.</p>
+              <p>The verdict (BUY YES, BUY NO or NO BET) is one rule, written down before any verdict was shown or graded (register {VERDICT_ID}). It reads three edges, each after the fee the exchange charges on the order at the market's own rate: the same question on the other exchange (Yes here and No there, or the reverse, under $1 after both fees, at the size resting on both books; the match is word for word and the two rules are not compared); the site's own graded history at this price (shown as a BUY only where the hours-to-close backtest 2026-12-20-bets7-history-v2-backtest passed, since its first BUYs lost money after fees); and an outside fair value the site already stores (options, fed funds futures, the inflation nowcast, weather models or sportsbook lines) clearing the registered flag rule. NO BET when the quote is over {VERDICT_RULE.maxQuoteAgeMin} minutes old, the market closes within {VERDICT_RULE.minMinutesToClose} minutes, the book is one-sided, under ${VERDICT_RULE.minRestingDollars} rests at the price, edges point at opposite sides, or none clears its bar. "BUY" names the side an edge after fees favours; it is not a stake, a size or an order, and every verdict says "not tested yet" until the rule is judged on 2027-06-30. Related tests are quoted beside each edge with their verdicts.</p>
               <p>The board reads {board.read.toLocaleString("en-US")} stored markets{board.capped ? ", the most traded (the cap); quieter ones are in the full list below" : ""}. Nothing here places an order, sizes a stake or advises anyone.</p>
             </div>
           </Fold>
