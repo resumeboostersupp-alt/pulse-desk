@@ -8,6 +8,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2026-12-20",
+    title: "BUY or NOT A BUY for every stock without waiting for Monday's scan",
+    changes: [
+      { kind: "fix", text: "Stocks, Today and every list's Signal column: BUY or NOT A BUY now shows for every stock it can read without waiting for Monday's scan. After the last update it still read only 20 of 2,478, because no stored copy of SPY went back three months; the step now fetches SPY's two years once and keeps them." },
+    ],
+  },
+  {
     date: "2026-12-19",
     title: "Service levels on Data status; a deploy that breaks pages is undone by itself",
     changes: [
@@ -59,7 +66,6 @@ export const CHANGELOG: Release[] = [
     date: "2026-12-13",
     title: "Every stock gets its BUY / NOT A BUY again, Today's own figures stop waiting for the price board, and a strip of what you viewed and starred",
     changes: [
-      { kind: "fix", text: "Stocks, Today and every list's Signal column: BUY or NOT A BUY now shows for every stock it can read without waiting for Monday's scan. After the last update it still read only 20 of 2,478, because no stored copy of SPY went back three months; the step now fetches SPY's two years once and keeps them." },
       { kind: "fix", text: "Dividends: Highest yield now leads with real yields; a yield flagged \"check the figure\" (such as 1,571,267%) is listed last, still flagged, whenever you sort by a yield." },
       { kind: "fix", text: "Side column: each page is listed once. Today, What to buy and bet on and My desk showed twice (under Start here and again just below); Today's board now sits under Start here with them." },
       { kind: "fix", text: "Stocks, Today and every list's Signal column: you can now see BUY or NOT A BUY for about 2,400 stocks instead of 18. The rule's 3-month strength against SPY had no SPY closes to read (SPY is not one of the scanned stocks), so on 2026-12-18 the rule read 18 of 2,478 stocks, all of them board-rule firings; SPY's closes now come from the first store that reaches back far enough, and the daily scan keeps two years of them." },
