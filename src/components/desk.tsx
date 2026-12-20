@@ -1959,7 +1959,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
         <ServiceWorkerSetup />
         <ReadingModeRoot />
         {/* Long pages get a row of their sections to jump between (round 2: findability first). */}
-        <JumpBar tab={tab} onSeen={onSeenSections} />
+        <JumpBar tab={tab} onSeen={onSeenSections} reserve={tab === "markets"} />
         {/* tabs1: a part of a merged tab shows its family's parts above it (Bets: Kalshi, Polymarket, Both exchanges). */}
         <FamilyBar tab={tab} onGo={go} />
         {/* Plain reading: three sentences on how to read the page, the Simple / Detailed switch and the glossary, on every tab. */}
