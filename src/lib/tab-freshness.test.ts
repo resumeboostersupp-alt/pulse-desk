@@ -106,3 +106,23 @@ test("jobs1: the Options tab is judged by the table it leads with (Alpaca's), ne
   assert.ok(keys.includes("options-big-today"));
   assert.ok(!keys.includes("options-flow-today"), "Nasdaq refused the site on 2026-12-08: that table is never rewritten");
 });
+
+test("tabs17: a price board copy no page has asked for since is not a late tab; the stored prices stand behind the price tabs", () => {
+  // Sunday 2026-12-20 18:02 UTC, as /api/health read it: prices stored 15 minutes ago, the board's kv copy 2 hours old
+  // (only a page view writes it; pages read the board live). Nine tabs read red on the copy's age.
+  const now = Date.parse("2026-12-20T18:02:00Z");
+  const at = new Map<string, number | null>([["prices", now - 15 * MIN], ["kv:board-quotes:v1:all", now - 120 * MIN]]);
+  const out = judgeTabs({ now, at });
+  for (const tab of ["today", "equity", "crypto", "futures", "fx", "live", "markets", "holdings", "desk"]) {
+    const t = out.tabs.find((x) => x.tab === tab);
+    assert.ok(t, tab);
+    assert.ok(t!.blocks.every((b) => b.id !== "kv:board-quotes:v1:all"), `${tab} does not judge the board copy`);
+    assert.ok(t!.blocks.some((b) => b.id === "prices"), `${tab} is judged on the stored prices`);
+    assert.notEqual(t!.level, "red", tab);
+  }
+  assert.equal(lateSources(out.tabs).filter((l) => l.id === "kv:board-quotes:v1:all").length, 0);
+  assert.ok(!kvKeys().includes("board-quotes:v1:all"));
+  // Stored prices that really stop still turn those tabs late.
+  const stale = judgeTabs({ now, at: new Map([["prices", now - 6 * 60 * MIN]]) });
+  assert.equal(stale.tabs.find((x) => x.tab === "crypto")?.level, "red");
+});
