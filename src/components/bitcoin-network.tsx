@@ -5,6 +5,7 @@ import { Fold } from "@/components/ui/fold";
 import { loadBitcoinPanelView } from "@/lib/bitcoin-network.functions";
 import { CM_CREDIT, CM_PAGE, mvrvWords, type CmSummary } from "@/lib/outside/coinmetrics";
 import { onchainHistory } from "@/lib/onchain-history-results";
+import { EthereumPanel } from "@/components/etherscan-readings";
 
 // The registered history test of these two readings (2026-12-19-sources2-onchain-history), read from its results file.
 const onchainTested =
@@ -36,6 +37,7 @@ export function BitcoinNetwork() {
           <span className={tone(c.activeChange)}>{pct(c.activeChange)}</span>,
         ];
   return (
+    <>
     <Panel title="Bitcoin: fund flows and the network" intro="Money into and out of the US spot Bitcoin funds each day, and the state of the Bitcoin network: what a transaction costs, the next difficulty change and the computing power securing it.">
       <FeedBlock
         title="US spot Bitcoin fund flows"
@@ -92,5 +94,8 @@ export function BitcoinNetwork() {
         )}
       </FeedBlock>
     </Panel>
+    {/* etherscan1 (2026-12-20): Etherscan's Ethereum readings, shown only once its key is saved and read. */}
+    <EthereumPanel />
+    </>
   );
 }

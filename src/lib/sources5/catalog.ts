@@ -85,10 +85,15 @@ export const S5_SOURCES: readonly S5Source[] = [
     why: "OpenAQ already carries the same US monitors (its US stations come from AirNow), so a second reader adds no reading; and the guidelines that set AirNow's display rules could not be read",
   },
   {
-    id: "etherscan", name: "Etherscan (Ethereum gas, supply, transfers)", host: null, verdict: "dropped", env: ["ETHERSCAN_API_KEY"], signup: "etherscan.io/apis",
-    limit: "No number on the terms page", terms: "\"The Free, Lite and Standard Plans are licensed for Personal & Research use only\"; displaying API data to end users is allowed only on plans that include Commercial Application use", display: "no",
-    feeds: "Crypto on-chain context",
-    why: "Its free plan may not show its data on a page others can open, and the brief drops a source whose terms bar public display. Coin Metrics (sources2) and ultrasound.money already give the site Ethereum supply and fees",
+    // etherscan1 (owner 2026-12-20, verbatim: "for etherscan - this is for personal use so please add"): built after
+    // all, under its personal-use terms, and off at once if the site is marked commercial (site-terms.ts).
+    id: "etherscan", name: "Etherscan (Ethereum gas, supply, burn and stablecoin mints)", host: "api.etherscan.io", verdict: "off", env: ["ETHERSCAN_API_KEY"], signup: "etherscan.io/apis",
+    limit: "Free plan: 3 calls a second, up to 100,000 a day; PRO endpoints not available (docs.etherscan.io rate limits)",
+    quota: "etherscan", cadence: "gas and supply every 30 minutes (2 requests); USDT and USDC mints and burns every 3 hours (5 requests): 136 a day",
+    terms: "\"The Free, Lite and Standard Plans are licensed for Personal & Research use only\"; \"Powered by Etherscan.io APIs\" with a link to etherscan.io wherever data is shown. Read under the owner's personal-use answer of 2026-12-20",
+    display: "with-credit", credit: "Powered by Etherscan.io APIs",
+    feeds: "Ethereum gas (safe, standard, fast, base fee), supply and the last day's burn, and the last day's USDT and USDC mints and burns on Ethereum with the large ones listed: the Crypto tab and the ETH coin page, as context only",
+    keys: ["feed:s5-etherscan-chain", "feed:s5-etherscan-stables"],
   },
   {
     id: "delphi-epidata", name: "CMU Delphi Epidata (FluView and others)", host: null, verdict: "dropped", env: ["DELPHI_EPIDATA_KEY"], signup: "api.delphi.cmu.edu/epidata/admin/registration_form",
