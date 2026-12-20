@@ -576,7 +576,7 @@ export function DriversBoard({ list, onOpen }: { list: List; onOpen?: Open }) {
                 </div>
               </Fold>
             )}
-            <Fold summary="How the drivers are read" hint="engines, leans, independence and the tests" className="mt-3" inset>
+            <Fold lazy summary="How the drivers are read" hint="engines, leans, independence and the tests" className="mt-3" inset>
               <Method tally={load?.tally ?? null} />
             </Fold>
           </>
@@ -725,7 +725,7 @@ export function StockDriversCard({ symbol, bars }: { symbol: string; bars?: read
       <div className="px-4 py-3 sm:px-5">
         {!load ? <p className="text-sm text-muted">Loading…</p> : !d ? <p className="text-sm text-muted">Not read{load.unavailable ? `: ${load.unavailable}` : ""}.</p> : <DriverDetail d={d} macro={macro} />}
         {load?.notes.length ? <p className="mt-2 text-[11px] text-muted">Not read: {load.notes.join("; ")}</p> : null}
-        <Fold summary="How the drivers are read" hint="engines, leans, independence and the tests" className="mt-3" inset>
+        <Fold lazy summary="How the drivers are read" hint="engines, leans, independence and the tests" className="mt-3" inset>
           <Method tally={null} />
         </Fold>
       </div>

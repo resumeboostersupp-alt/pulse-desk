@@ -994,7 +994,7 @@ export function PriceChart({
       )}
       <CatalystTable rows={catRows} symbol={symbol} windowWords={intra ? `${intra} span` : undefined} className="mt-2" />
 
-      <Fold summary="How these lines are drawn, and what was tested" hint="method" className="mt-2" inset>
+      <Fold lazy summary="How these lines are drawn, and what was tested" hint="method" className="mt-2" inset>
         <ul className="list-disc space-y-1 pl-5 text-xs">
           <li>
             Every indicator is computed on the whole ten-year history, then the window is cut, so a 3-month view still has its 200-day average. A missing day is a gap: averages across it show {DASH}, never a guess. Maths: SMA plain mean; EMA seeded with the SMA of its first n days; RSI, ATR and ADX use Wilder's smoothing; Bollinger uses the population standard deviation (20 days, 2 widths); Ichimoku 9, 26, 52 with the cloud drawn 26 days ahead of the bars that made it (it stops at the last bar); VWAP is anchored at the window's first day; pivots are the classic ones from the last session's high, low and close; Fibonacci levels run from the window's high to its low; volume by price puts each day's volume at its close.

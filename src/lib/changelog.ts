@@ -9,8 +9,11 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
-    title: "BUY or NOT A BUY for every coin the rule can read, and why for the rest",
+    title: "BUY or NOT A BUY for every coin the rule can read; the longest pages lead with the answer",
     changes: [
+      { kind: "fix", text: "Model, Tests: the page opens on the counts and the tests that passed, 40 at a time with \"Show more\"; each test's full text and figures load when you open it, and a link to any test still lands on it. It was 66,000 words before anything was opened." },
+      { kind: "fix", text: "Every market page (stocks, funds, coins, futures, currencies): the side list shows the first 40 of each group (the open market always included) with \"Show all\", and the filter box still searches every market; it drew all 2,485 on every page. The long method and detail folds (signals firing, every headline read, how the drivers and catalysts are read, every insider transaction, the chart's method) now load when opened, so a market page reads faster." },
+      { kind: "fix", text: "Buying windows: each card's \"Why it's here\" and the inputs fold load when opened, so the list of open windows comes first (the page was 27,000 words)." },
       { kind: "fix", text: "Crypto, Today and the coin lists' Signal column: you can now see BUY or NOT A BUY for every coin on the board with enough daily closes, not only the 28 the breakout check reads (154 of 182 showed a dash). Each coin is read once a day from the daily closes its own chart uses (Coinbase, Kraken, OKX, KuCoin, Gate, Bitstamp) with the same rule and arithmetic as the others; a coin it cannot read says why on its row (for example only 120 daily closes, the rule needs 210), and the Crypto tab says how many it reads." },
     ],
   },

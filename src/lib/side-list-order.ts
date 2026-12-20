@@ -25,3 +25,20 @@ export function sideListGroups<Q extends SideQuote>(shown: readonly Q[], watched
     ["FX", rest.filter((q) => q.kind === "fx")],
   ];
 }
+
+/** How many rows each side-list group shows before its "Show all" button (tabs9). */
+export const SIDE_GROUP_STEP = 40;
+
+/**
+ * tabs9: the side list drew every market on the board (2,485 buttons on every market page, about 7,300 words, each
+ * row watched for the price stream). Each group now shows its first `cap` rows, plus the open market wherever it sits,
+ * and says how many it holds; a group the reader opened, or any filter typed, shows every row. Pure.
+ */
+export function capSideGroups<Q extends SideQuote>(groups: ReadonlyArray<[string, Q[]]>, cap: number, opts: { keepId?: string | null; open?: ReadonlySet<string>; all?: boolean } = {}): Array<{ label: string; rows: Q[]; total: number }> {
+  return groups.map(([label, rows]) => {
+    if (opts.all || opts.open?.has(label) || rows.length <= cap) return { label, rows: [...rows], total: rows.length };
+    const head = rows.slice(0, cap);
+    const kept = opts.keepId && !head.some((q) => q.id === opts.keepId) ? rows.find((q) => q.id === opts.keepId) : undefined;
+    return { label, rows: kept ? [...head, kept] : head, total: rows.length };
+  });
+}

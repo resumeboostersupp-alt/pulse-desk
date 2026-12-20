@@ -18,7 +18,7 @@ const day = (iso: string | null | undefined) => {
 export function OptionsLeanEvidence({ evidence, open = false }: { evidence: LeanEvidence; open?: boolean }) {
   const h = evidence.history;
   return (
-    <Fold summary="Does leaning calls or puts predict anything?" hint={evidence.callsPassed || evidence.putsPassed ? "a test passed in part" : "no test has found it does"} className="mt-3" inset open={open || undefined}>
+    <Fold lazy summary="Does leaning calls or puts predict anything?" hint={evidence.callsPassed || evidence.putsPassed ? "a test passed in part" : "no test has found it does"} className="mt-3" inset open={open || undefined}>
       <p>{evidence.status}</p>
       {evidence.published.length > 0 && (
         <div className="mt-3">

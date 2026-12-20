@@ -388,7 +388,7 @@ export function StockAfterHoursCard({ symbol }: { symbol: string }) {
           {read ? <span className={read.tested ? "text-primary" : "text-muted"} title={read.title}>After the open: {read.words}</span> : null}
         </div>
       ) : null}
-      <Fold summary="How this is read" hint="sources and tests" className="border-t border-border">
+      <Fold lazy summary="How this is read" hint="sources and tests" className="border-t border-border">
         <MethodText view={view} tally={load?.tally ?? null} />
       </Fold>
     </Panel>

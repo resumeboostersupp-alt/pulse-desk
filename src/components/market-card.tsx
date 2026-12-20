@@ -146,7 +146,7 @@ function TestedFold({ rows, heading }: { rows: TestedRow[]; heading: "h3" | "h4"
     return v ? v === "passed" || v === "passed in part" : r.pass;
   }).length;
   return (
-    <Fold summary="What has been tested about this" hint={`${counted.length} tests · ${passed} passed`} className="border-t border-border">
+    <Fold lazy summary="What has been tested about this" hint={`${counted.length} tests · ${passed} passed`} className="border-t border-border">
       <div className="space-y-4">
         {GROUPS.map((g) => {
           const list = rows.filter((r) => r.group === g && r.id !== "earlier-levels-check");
