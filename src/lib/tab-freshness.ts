@@ -42,7 +42,12 @@ export type FreshSource =
 const kv = (label: string, key: string, cadence: number | "session"): FreshSource => ({ label, kind: "kv", key, cadence });
 const feed = (label: string, key: string, market?: Market): FreshSource => ({ label, kind: "feed", key, ...(market ? { market } : {}) });
 const PRICES: FreshSource = { label: "Stored prices", kind: "prices", cadence: 90 * MIN };
-const BOARD: FreshSource = kv("Price board copy", "board-quotes:v1:all", 30 * MIN);
+// tabs17 (2026-12-20): the price board's kv copy (board-quotes:v1:all) is NOT on this map. Only a page view writes it
+// (the fast lane, inside the database window; market.functions.ts wideBoard), and every page reads the board live when
+// the copy is over a minute old, so its age says when someone last looked, not how old a shown price is. On Sunday
+// 2026-12-20 it read "2 h old, expected every 30 min" and turned nine tabs red (and spent the "data is fresh" service
+// level's budget) while every price on them was live. The collector's stored prices (price_points, every run, all four
+// kinds) stand behind those tabs instead.
 const SCAN: FreshSource = { label: "Nightly stock scan", kind: "scan", cadence: "session" };
 // The bet lists are refreshed twice an hour by the collector (unchanged by fresh1).
 const KALSHI: FreshSource = { label: "Kalshi list", kind: "bets", venue: "kalshi", cadence: 30 * MIN };
@@ -53,18 +58,18 @@ const POLY: FreshSource = { label: "Polymarket list", kind: "bets", venue: "poly
 const BIG_CALLS: FreshSource = { label: "Big and unusual calls", kind: "kv", key: "options-big-today", cadence: 2 * HOUR, market: "us-equity" };
 
 export const TAB_SOURCES: Readonly<Partial<Record<Tab, readonly FreshSource[]>>> = {
-  today: [PRICES, BOARD, kv("Today's signals", "signals1-today", "session"), kv("Buying windows", "buying-windows", "session"), kv("Today's board", "board-today", "session")],
+  today: [PRICES, kv("Today's signals", "signals1-today", "session"), kv("Buying windows", "buying-windows", "session"), kv("Today's board", "board-today", "session")],
   buy: [KALSHI, POLY, kv("Big movers to watch", "explosive4-view", "session"), SCAN],
   board: [kv("Today's board", "board-today", "session"), kv("Alerts", "alerts-today", "session")],
   windows: [kv("Buying windows", "buying-windows", "session")],
-  equity: [PRICES, BOARD, SCAN],
-  crypto: [BOARD, feed("Options volatility (Deribit)", "feed:deribit-vol"), feed("Bitcoin network", "feed:mempool-network")],
-  futures: [BOARD, feed("Yield and futures curves", "feed:macro-fin-curve", "cme")],
-  fx: [BOARD, feed("Central-bank rates (Fed H.10)", "feed:sweep-h10")],
+  equity: [PRICES, SCAN],
+  crypto: [PRICES, feed("Options volatility (Deribit)", "feed:deribit-vol"), feed("Bitcoin network", "feed:mempool-network")],
+  futures: [PRICES, feed("Yield and futures curves", "feed:macro-fin-curve", "cme")],
+  fx: [PRICES, feed("Central-bank rates (Fed H.10)", "feed:sweep-h10")],
   commodities: [feed("Commodity prices", "feed:commod-prices", "cme"), feed("Futures curves", "feed:commod-curve", "cme"), feed("Positioning (CFTC)", "feed:commod-cftc")],
   strategic: [kv("Strategic materials prices", "strategic:prices", DAY)],
-  live: [PRICES, BOARD],
-  markets: [PRICES, BOARD, SCAN],
+  live: [PRICES],
+  markets: [PRICES, SCAN],
   screener: [SCAN, kv("Screen everything", "screen-all", "session")],
   cheap: [kv("Under $10 lists", "under10-wide-view", "session"), kv("Short squeeze watch", "squeeze-watch", "session"), kv("Most likely to move big", "explosive4-view", "session")],
   exploder: [kv("Today's 10", "explosive-today-view", "session"), kv("Explosive board", "explosive-board", "session"), kv("Most likely to move big", "explosive4-view", "session"), kv("Breakout radar", "breakout-radar", "session")],
@@ -87,8 +92,8 @@ export const TAB_SOURCES: Readonly<Partial<Record<Tab, readonly FreshSource[]>>>
   nfl: [KALSHI, kv("NFL schedule and players (nflverse)", "nfl-desk-core", 6 * HOUR)],
   props: [KALSHI],
   sports: [KALSHI, POLY],
-  holdings: [PRICES, BOARD],
-  desk: [BOARD],
+  holdings: [PRICES],
+  desk: [PRICES],
   report: [kv("Daily check", "daily-health", DAY)],
 };
 
