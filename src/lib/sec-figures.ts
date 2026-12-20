@@ -113,7 +113,16 @@ export const SEC_FIGS_REREAD_DAYS = 7;
  * then never read, then oldest read first. Only companies due (never read, or read over SEC_FIGS_REREAD_DAYS ago;
  * a failed read after a day) are returned.
  */
-export function secFigsOrder(onLists: readonly string[], universe: readonly string[], readAt: ReadonlyMap<string, { at: number; ok: boolean }>, nowMs: number, cards: CardsFirst | null = null, asked: ReadonlySet<string> | null = null, wide: readonly string[] | null = null): string[] {
+export function secFigsOrder(onLists: readonly string[], universe: readonly string[], readAt: ReadonlyMap<string, { at: number; ok: boolean }>, nowMs: number, cards: CardsFirst | null = null, asked: ReadonlySet<string> | null = null, wide: readonly string[] | null = null, chase: ReadonlySet<string> | null = null): string[] {
+  // jobs1 (2026-12-20): a company that has reported a quarter its kept SEC copy does not hold yet (financials-fresh.ts
+  // chaseDue: within CHASE_DAYS of the report) is due a day after its last read, not a week, and goes right after the
+  // asks and the cards. The only readers that chased a new quarter were Nasdaq's, gated since 2026-12-08, so 75 of 76
+  // companies showed a quarter older than their last report and waited for the weekly SEC re-read.
+  const chasing = (s: string) => {
+    if (!chase?.has(s)) return false;
+    const e = readAt.get(s);
+    return !e || nowMs - e.at > 86_400_000;
+  };
   // An Under $10 card with no "evidence from the latest report" yet (revgrowth2, 2026-12-09): the evidence is worked
   // out from the very file this step fetches, so the card's company goes first, and is due as soon as the reader will
   // fetch again (a kept copy under a day old is answered from the store, with no file to read the evidence from).
@@ -123,7 +132,7 @@ export function secFigsOrder(onLists: readonly string[], universe: readonly stri
     return !e || nowMs - e.at > 86_400_000;
   };
   const due = (s: string) => {
-    if (wantsEvidence(s)) return true;
+    if (wantsEvidence(s) || chasing(s)) return true;
     const e = readAt.get(s);
     if (!e) return true;
     return nowMs - e.at > (e.ok ? SEC_FIGS_REREAD_DAYS : 1) * 86_400_000;
@@ -140,13 +149,13 @@ export function secFigsOrder(onLists: readonly string[], universe: readonly stri
     const e = readAt.get(s);
     return !!e && e.ok && nowMs - e.at > 86_400_000;
   };
-  const all = [...new Set([...onLists, ...(wide ?? []), ...universe])].filter((s) => due(s) || wideEvidence(s));
+  const all = [...new Set([...onLists, ...(wide ?? []), ...universe, ...(chase ?? [])])].filter((s) => due(s) || wideEvidence(s));
   const first = new Set(onLists);
   // A company a visitor's card asked for (under10all, 2026-12-12; kv "growth-card-queue") goes before everything,
   // in the order asked (onLists carries the asks first, oldest first).
   const askedAt = new Map<string, number>();
   if (asked) for (const s of onLists) if (asked.has(s) && !askedAt.has(s)) askedAt.set(s, askedAt.size);
-  const rank = (s: string) => (askedAt.has(s) ? -2 : wantsEvidence(s) ? -1 : first.has(s) ? 0 : wideAt.has(s) ? 0.5 : readAt.has(s) ? 2 : 1);
+  const rank = (s: string) => (askedAt.has(s) ? -2 : wantsEvidence(s) ? -1 : chasing(s) ? -0.5 : first.has(s) ? 0 : wideAt.has(s) ? 0.5 : readAt.has(s) ? 2 : 1);
   const place = (s: string) => askedAt.get(s) ?? (first.has(s) ? 0 : wideAt.get(s) ?? 0);
   return all.sort((a, b) => rank(a) - rank(b) || place(a) - place(b) || (readAt.get(a)?.at ?? 0) - (readAt.get(b)?.at ?? 0) || (a < b ? -1 : 1));
 }

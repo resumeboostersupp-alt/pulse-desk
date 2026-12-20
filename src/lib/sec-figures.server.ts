@@ -32,7 +32,7 @@
 // takes up to 40 companies, 30 seconds and a 300 ms pause (about 3 requests a second against the SEC's 10); with no
 // backlog the ordinary 25 / 20 s / 500 ms apply (sec-figures.ts passPlan).
 import type { Sql } from "./db.ts";
-import { EVIDENCE_TRIED_KEY, SEC_FIGS_BACKLOG_MS, passPlan, passTiming, readTimeoutMs, secFigsOrder, storedFromKept, withDividendShare, type SecStoredFigs } from "./sec-figures.ts";
+import { EVIDENCE_TRIED_KEY, SEC_FIGS_BACKLOG_MS, newestQuarter, passPlan, passTiming, readTimeoutMs, secFigsOrder, storedFromKept, withDividendShare, type SecStoredFigs } from "./sec-figures.ts";
 import { wideOrder, type WideState } from "./under10-wide.ts";
 import { EVIDENCE_PREFIX, evidenceFromFacts } from "./revgrowth-evidence.ts";
 import { CARD_QUEUE_KEY, cleanQueue, queueOrder, type CardQueue } from "./growth-card.ts";
@@ -54,6 +54,27 @@ export async function secFiguresFor(sql: Sql, symbols: readonly string[]): Promi
     const stored = storedFromKept(asJson(r.value));
     const s = bySec.get(r.key);
     if (stored && s) out.set(s, stored);
+  }
+  return out;
+}
+
+/**
+ * jobs1: the companies the SEC reader should chase now: a report in kv "earnings-reported" within CHASE_DAYS names a
+ * quarter newer than the newest one the kept SEC copy holds (financials-fresh.ts newerReported), or no copy is kept.
+ * One kv read of the map and one of the matching kept copies; no outside request.
+ */
+export async function secChaseSet(sql: Sql, nowMs: number): Promise<Set<string>> {
+  const [{ loadReported }, { CHASE_DAYS, newerReported, reportedOf }] = await Promise.all([import("./financials-fresh.server.ts"), import("./financials-fresh.ts")]);
+  const map = await loadReported(sql);
+  const today = new Date(nowMs).toISOString().slice(0, 10);
+  const since = new Date(nowMs - CHASE_DAYS * 86_400_000).toISOString().slice(0, 10);
+  const recent = Object.keys(map).filter((s) => (reportedOf(map, s)?.date ?? "") >= since);
+  const kept = await secFiguresFor(sql, recent);
+  const out = new Set<string>();
+  for (const s of recent) {
+    const k = kept.get(s);
+    const q = k ? newestQuarter(k.figures) : null;
+    if (q && newerReported(q, reportedOf(map, s), today)) out.add(s);
   }
   return out;
 }
@@ -82,6 +103,8 @@ export async function secFilingFor(sql: Sql, symbols: readonly string[]): Promis
 }
 
 export type SecFigsDeps = {
+  /** jobs1: the companies to chase (tests); else secChaseSet. */
+  chase?: ReadonlySet<string>;
   /** Reads one company (default: company-fundamentals loadFundamentals). Resolves to whether the SEC is paused, and the facts file when this read fetched it. */
   read?: (symbol: string, nowMs: number, timeoutMs: number) => Promise<{ paused: boolean; status: string; raw?: unknown }>;
   onLists?: readonly string[];
@@ -202,7 +225,13 @@ export async function collectSecFigures(sql: Sql, opts: { now?: number; budgetMs
     const e = readAt.get(secSym(s));
     if (e) seen.set(s, e);
   }
-  const ordered = secFigsOrder(onLists, universe, seen, now, { cheap, settled }, askedSet, wide);
+  // jobs1: companies whose kept SEC copy is older than a quarter they have since reported (chased daily for 30 days).
+  const chase = deps.chase ?? (await secChaseSet(sql, now).catch(() => new Set<string>()));
+  for (const s of chase) {
+    const e = readAt.get(secSym(s));
+    if (e && !seen.has(s)) seen.set(s, e);
+  }
+  const ordered = secFigsOrder(onLists, universe, seen, now, { cheap, settled }, askedSet, wide, chase);
   const firstNotAsked = ordered.findIndex((s) => !askedSet.has(s));
   const order = withDividendShare(ordered, payers, firstNotAsked < 0 ? ordered.length : firstNotAsked);
   const payerSet = new Set(payers);

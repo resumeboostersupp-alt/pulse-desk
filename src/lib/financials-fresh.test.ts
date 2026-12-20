@@ -57,5 +57,5 @@ test("the stored map: newest past report wins, future dates never enter, the cou
   assert.deepEqual(reportedOf(map, "BBW"), { date: "2026-12-03", fq: "Oct 2026" });
   assert.equal(reportedOf(map, "NONE"), null);
   const c = countStale([{ symbol: "BBW", quarterEnd: "2026-08-01" }, { symbol: "OK", quarterEnd: "2026-09-30" }, { symbol: "NOREP", quarterEnd: "2026-03-31" }], { ...map, OK: ["2026-11-05", "Sep 2026"] }, "2026-12-06");
-  assert.deepEqual(c, { stale: 1, checked: 2, symbols: ["BBW"] });
+  assert.deepEqual(c, { stale: 1, checked: 2, symbols: ["BBW"], filingDue: 1 }, "BBW reported 2026-12-03: inside the 45-day filing lag (jobs1)");
 });
