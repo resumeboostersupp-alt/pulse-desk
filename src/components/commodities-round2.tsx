@@ -7,7 +7,7 @@ import type { CommoditiesView } from "@/lib/commodities.functions";
 import type { CommodityDef } from "@/lib/outside/commodities";
 import { DASH, pctText } from "@/lib/commodity-reads";
 import { dayLead } from "@/lib/markets-lead";
-import { basis, basisInSync, columnMax, frontContract, gasDemandWords, heatLevel, outlookTally, overviewRows, sortRows, type OverviewRow, type SortKey } from "@/lib/commodity-overview";
+import { basis, basisInSync, columnMax, curveWords, frontContract, gasDemandWords, heatLevel, outlookTally, overviewRows, sortRows, type OverviewRow, type SortKey } from "@/lib/commodity-overview";
 import { easternWhen, nextReleases } from "@/lib/commodity-calendar";
 import { FAO_CREDIT, FAO_PAGE, PINK_CREDIT, PINK_PAGE, monthWords, type WorldSeries } from "@/lib/outside/world-prices";
 import { USDM_PAGE } from "@/lib/outside/weather-sweep";
@@ -37,7 +37,7 @@ const COLS: Array<{ key: Exclude<SortKey, "name">; label: string; title: string;
   { key: "ytd", label: "YTD", title: "Change since the last close of last year" },
   { key: "y1", label: "1 yr", title: "Change on the close a year earlier" },
   { key: "place52", label: "52-wk range", title: "Where the last close sits between the 52-week low (left) and high (right)", centre: 0.5 },
-  { key: "roll12", label: "Curve", title: "Curve shape, and the front-to-12-month roll yield a year (positive = backwardation)" },
+  { key: "roll12", label: "Curve", title: "Front against the month about a year later: backwardation when the later month is cheaper, with the roll yield a year (positive = backwardation)" },
   { key: "cotPct", label: "Funds, 3-yr %ile", title: "CFTC managed-money net as a percentile of the last three years of weeks", centre: 0.5 },
   { key: "seasonMedian", label: "This month, past yrs", title: "Median change over this calendar month in past years (up to ten)" },
 ];
@@ -62,12 +62,16 @@ function Cell({ r, k, max, centre, extra = "" }: { r: OverviewRow; k: Exclude<So
     ) : (
       DASH
     );
-  else if (k === "roll12")
+  else if (k === "roll12") {
+    // commodities4: the word and the number describe the same months (curveWords).
+    const cw = curveWords(r.shape, r.roll12);
     body = (
-      <span title={r.rollMonths ? `Roll yield from ${r.rollMonths}, a year` : "No contract about a year out answered"}>
-        {r.shape ? (r.shape === "backwardation" ? "Backw." : r.shape === "contango" ? "Contango" : "Flat") : DASH} {ok(r.roll12) ? <span className={tone(r.roll12)}>{pctText(r.roll12)}</span> : ""}
+      <span title={r.rollMonths ? `Roll yield from ${r.rollMonths}, a year (positive = the later month is cheaper)` : "No contract about a year out answered: the word is the next month against the front"}>
+        {cw.word ?? DASH} {ok(r.roll12) ? <span className={tone(r.roll12)}>{pctText(r.roll12)}</span> : ""}
+        {cw.near && <span className="block text-[10px] text-muted">{cw.near}</span>}
       </span>
     );
+  }
   else if (k === "cotPct") body = ok(r.cotPct) ? <span title={`${r.cotWeeks ?? DASH} weeks, latest ${day(r.cotDate)}`}>{Math.round(r.cotPct * 100)}</span> : DASH;
   else if (k === "seasonMedian") body = ok(r.seasonMedian) ? <span title={`${r.seasonYears} years`} className={tone(r.seasonMedian)}>{pctText(r.seasonMedian)}</span> : DASH;
   else body = <span className={tone(v as number | null)}>{pctText(v as number | null)}</span>;

@@ -79,6 +79,11 @@ export type FeedView<T> = {
   /** Set when the feed is switched off; says how to switch it on. No request was made. */
   off: string | null;
   /**
+   * commodities4: while the source is refusing, when its run of refusals began (ISO): the first refusal kept since the
+   * last good read (a copy paused before this field existed starts at its pause). Absent while it answers.
+   */
+  refusedSince?: string | null;
+  /**
    * How often a reader should expect these figures to be re-read (ms): a collector-warmed feed's warmed cadence, else
    * the reader's own refresh time. The page's as-of line turns amber past one and red past three (fresh1).
    */
@@ -114,7 +119,7 @@ export type FeedSpec<T> = {
  * feed-cadence.ts); `triedAt`/`failures` mark reads that failed since the last good one; `emptyReads` counts good
  * reads in a row that held nothing; `validators` are kept only for conditional feeds.
  */
-type Store<T> = { at?: number; data?: T | null; pausedAt?: number; status?: number; every?: number; triedAt?: number; failures?: number; emptyReads?: number; validators?: ValidatorBook };
+type Store<T> = { at?: number; data?: T | null; pausedAt?: number; refusedSince?: number; status?: number; every?: number; triedAt?: number; failures?: number; emptyReads?: number; validators?: ValidatorBook };
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 
 /** A conditional request found the kept copy still current (304). loadFeed keeps the copy and moves its read time. */
@@ -199,7 +204,11 @@ export async function loadFeed<T>(spec: FeedSpec<T>, deps: FeedDeps = {}): Promi
   } catch {
     store = {};
   }
-  const view = (note: string | null): FeedView<T> => ({ ...base, data: store.data ?? null, readAt: store.at ? new Date(store.at).toISOString() : null, note });
+  const refusedAt = () => store.refusedSince ?? store.pausedAt;
+  const view = (note: string | null): FeedView<T> => {
+    const since = refusedAt();
+    return { ...base, data: store.data ?? null, readAt: store.at ? new Date(store.at).toISOString() : null, note, ...(since != null ? { refusedSince: new Date(since).toISOString() } : {}) };
+  };
   const save = async () => {
     store.every = spec.refreshMs;
     await sql`insert into kv (key, value, at) values (${spec.key}, ${JSON.stringify(store)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`.catch(() => undefined);
@@ -239,6 +248,8 @@ export async function loadFeed<T>(spec: FeedSpec<T>, deps: FeedDeps = {}): Promi
     data = await Promise.race([spec.read(get), overrun]);
   } catch (e) {
     if (e instanceof FeedRefused) {
+      // The run of refusals keeps its first time (a good read replaces the whole store, which ends the run).
+      store.refusedSince = Math.min(refusedAt() ?? now, now);
       store.pausedAt = now;
       store.status = e.status;
       await save();

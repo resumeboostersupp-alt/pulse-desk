@@ -1,5 +1,5 @@
 import { PageHeader } from "@/components/ui/page-header";
-import { PETROLEUM_FRED_SOURCE } from "@/lib/outside/petroleum-fred";
+import { KEPT_SOURCE } from "@/lib/petroleum-kept";
 import { NewsSentimentFold } from "@/components/news-sentiment-fold";
 import { View, ViewBar, openPanel } from "@/components/ui/page-views";
 import { SegmentedControl } from "@/components/ui/segmented";
@@ -273,6 +273,7 @@ function SourceRow({ feed, href }: { feed: FeedView<unknown>; href: string }) {
         {feed.source}
       </a>
       {feed.readAt ? ` · read ${when(feed.readAt)}` : " · not read yet"}
+      {feed.refusedSince ? ` · refusing the site since ${when(feed.refusedSince)}` : ""}
       {feed.note ? ` · ${feed.note}` : ""}
       {feed.off ? ` · ${feed.off}` : ""}
     </li>
@@ -301,17 +302,18 @@ function Details({ v }: { v: CommoditiesView }) {
                 day(s.date),
                 `${fix(m(s.value), 1)}${u}`,
                 `${ok(s.weekChange) ? (s.weekChange > 0 ? "+" : "") : ""}${fix(m(s.weekChange), 2)}${pc ? " pts" : " M"}`,
-                `${fix(m(s.avg5), 1)}${u}`,
-                `${fix(m(s.min5), 1)}–${fix(m(s.max5), 1)}`,
+                ok(s.avg5) ? `${fix(m(s.avg5), 1)}${u}` : DASH,
+                ok(s.min5) && ok(s.max5) ? `${fix(m(s.min5), 1)}–${fix(m(s.max5), 1)}` : DASH,
                 pc ? `${fix(s.vsAvg5, 1)} pts` : pctText(s.vsAvg5),
-                `${fix(m(s.yearAgo), 1)}${u}`,
+                ok(s.yearAgo) ? `${fix(m(s.yearAgo), 1)}${u}` : DASH,
               ];
             })}
           />
         ) : (
           <p className="text-muted">{DASH} {v.petroleum.note ?? ""}</p>
         )}
-        <p className="mt-2 text-xs text-muted">Thousand-barrel figures shown in millions of barrels (M). Source: {v.petroleum.source === PETROLEUM_FRED_SOURCE ? "EIA's weekly series as FRED republishes them, while EIA's own page turns the site's reader away (this product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis)" : "EIA Weekly Petroleum Status Report history pages"}, week ending on the date shown.</p>
+        {p && v.petroleum.note && <p className="mt-2 text-xs">{v.petroleum.note}</p>}
+        <p className="mt-2 text-xs text-muted">Thousand-barrel figures shown in millions of barrels (M). Source: {v.petroleum.source === KEPT_SOURCE ? "EIA's weekly stocks as the Macro tab's reader keeps them from EIA's API (the newest week and the one before)" : "EIA Weekly Petroleum Status Report history pages"}, week ending on the date shown.</p>
       </Fold>
 
       <Fold summary="Natural gas storage by region" hint="EIA, with its own 5-year average" className="rounded-xl border border-border bg-surface">

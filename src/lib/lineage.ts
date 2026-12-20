@@ -27,7 +27,7 @@ export const FIGURES = {
   "headline": { label: "Headline", dataset: "news", source: "the publisher's feed", how: "the publisher's own feed, stored as read" },
   "poll-average": { label: "Poll average", dataset: "poll-store", source: "VoteHub", how: "the day's average of the stored polls" },
   "gasoline-price": { label: "Gasoline price", dataset: "macro-eia-fred", source: "EIA through FRED", how: "EIA's weekly retail price through FRED" },
-  "crude-stocks": { label: "Crude stocks", dataset: "petroleum-fred", source: "EIA through FRED", how: "EIA's weekly commercial crude inventory through FRED" },
+  "crude-stocks": { label: "Crude stocks", dataset: "petroleum-kept", source: "EIA (the Macro tab's kept copy of EIA's API)", how: "EIA's weekly commercial crude inventory (excluding the SPR), newest week and the one before" },
   "station-high": { label: "Station high", dataset: "climate-reports", source: "the National Weather Service", how: "the National Weather Service's daily climate report for the station" },
   "dfs-salary": { label: "Fantasy salary", dataset: "dfs", source: "the published slate file", how: "the slate file as published" },
   "sec-filing": { label: "Filing", dataset: "sec-filings", source: "SEC EDGAR", how: "the SEC EDGAR filing list, dated as filed" },
