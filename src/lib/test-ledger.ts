@@ -1205,11 +1205,55 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-20-screener2-wide-indicator-forward": { file: null, exportName: null, fields: [], name: "Whether stocks outside the $1B+ scan that the indicator rule reads as a buy, and that trade $1M or more a day, beat SPY over 20 sessions after costs", read: async () => ({ registerId: "2026-12-20-screener2-wide-indicator-forward", verdict: "running", said: "A forward record that fills over time in the database: from the 2026-12-21 session every listing outside the nightly scan that the rule reads on its own stored closes is written once, with its dollar volume, and graded on stored closes 20 sessions later against SPY. Judged on 2027-06-30 or at 60 closed sessions; thinly traded names are described, not judged. Until then the Screener says not tested yet." }) },
   "2026-12-20-screener3-opportunities-forward": { file: null, exportName: null, fields: [], name: "Whether today's tradable BUYs with two or more agreeing readings beat the BUYs resting on the BUY alone over 20 sessions, against SPY after costs", read: async () => ({ registerId: "2026-12-20-screener3-opportunities-forward", verdict: "running", said: "A forward record that fills over time in the database: from the 2026-12-21 session every BUY is written once with its evidence (BUY reading, Undervalued BUY, insider buying, likely laggard) and graded on stored closes 20 sessions later. Judged on 2027-06-30 or at 60 graded sessions; until then the Opportunities view says ranked by evidence, not yet tested." }) },
   "2026-12-21-screener4-best-buys-forward": { file: null, exportName: null, fields: [], name: "Whether the Screener's daily top 10 Best buys beat SPY after costs at 5, 20 and 60 sessions", read: async () => ({ registerId: "2026-12-21-screener4-best-buys-forward", verdict: "running", said: "A forward record that fills over time in the database: from the 2026-12-22 close the top 10 Best buys are written once a session and graded on stored closes 5, 20 and 60 sessions later against SPY after costs. Until it is judged, Best buys says ranked by registered evidence, tested forward, not yet proven." }) },
-  // learn5 stage b (register 2026-12-20, before scripts/learn5.mjs existed): written down in advance until the run's results file is in.
-  "2026-12-20-learn5-wl-refit-repaired-history": { ...notYetRun("2026-12-20-learn5-wl-refit-repaired-history"), name: "Whether the winners and losers model, refitted unchanged on the split-repaired data, passes its rule and beats the champion on held-out rows" },
-  "2026-12-20-learn5-wl-promotion-rule": { ...notYetRun("2026-12-20-learn5-wl-promotion-rule"), name: "The rule for when the refitted model replaces the champion" },
-  "2026-12-20-learn5-chance-recalibration-history": { ...notYetRun("2026-12-20-learn5-chance-recalibration-history"), name: "Whether a Platt recalibration of the model's shown chance lowers its Brier score in held-out years" },
-  "2026-12-20-learn5-best-buy-formula": { ...notYetRun("2026-12-20-learn5-best-buy-formula"), name: "Whether one combined best-buy formula (model chance, BUY strength, insider buying, laggard veto) picks BUYs that beat SPY after costs in held-out years, then forward" },
+  // learn5 stage b (registered 2026-12-20 before scripts/learn5.mjs existed; one run, learn5-run.yml, results copied unchanged).
+  "2026-12-20-learn5-wl-refit-repaired-history": {
+    file: "src/lib/learn/learn5-arms.ts",
+    exportName: "learn5Refit",
+    fields: ["registerId", "horizons.*.h", "horizons.*.passes", "horizons.*.report.auc", "horizons.*.headToHead.gain"],
+    name: "Whether the winners and losers model, refitted unchanged on the split-repaired data, passes its rule and beats the champion on held-out rows",
+    read: async () => {
+      const r = (await import("./learn/learn5-arms.ts")).learn5Refit as { registerId: string; horizons: Array<{ h: number; passes: boolean; report: { auc: number | null; from: string; to: string; spreadAfterCosts: { mean: number | null; t: number | null } }; headToHead: { gain: number | null; t: number | null; rows: number } }> };
+      const units = r.horizons.map((h) => ({ label: `${h.h} sessions`, ok: h.passes, verdict: h.passes ? "passed on survivors" : "did not pass" }));
+      const said = r.horizons.map((h) => `${h.h} sessions, held out ${h.report.from} to ${h.report.to}: AUC ${h.report.auc ?? "–"}, top minus bottom tenth ${((h.report.spreadAfterCosts.mean ?? 0) * 100).toFixed(2)}% after costs (t ${h.report.spreadAfterCosts.t ?? "–"}); against the champion on ${h.headToHead.rows} shared rows, log loss ${(h.headToHead.gain ?? 0) > 0 ? "lower" : "not lower"} by ${h.headToHead.gain} (t ${h.headToHead.t})`).join("; ");
+      return fromUnits(r.registerId, units.some((u) => u.ok), units, said);
+    },
+  },
+  "2026-12-20-learn5-wl-promotion-rule": {
+    file: "src/lib/learn/learn5-arms.ts",
+    exportName: "learn5Promotion",
+    fields: ["registerId", "cells.*.h", "cells.*.promoted", "cells.*.why"],
+    name: "The rule for when the refitted model replaces the champion",
+    read: async () => {
+      const r = (await import("./learn/learn5-arms.ts")).learn5Promotion as { registerId: string; cells: Array<{ h: number; promoted: boolean; why: string }> };
+      return { registerId: r.registerId, verdict: "descriptive record" as const, said: `Applied once: ${r.cells.map((c) => `${c.h} sessions, ${c.promoted ? "promoted, not live" : c.why}`).join("; ")}.` };
+    },
+  },
+  "2026-12-20-learn5-chance-recalibration-history": {
+    file: "src/lib/learn/learn5-arms.ts",
+    exportName: "learn5Recalibration",
+    fields: ["registerId", "shipped", "horizons.*.h", "horizons.*.passes", "horizons.*.brierShown", "horizons.*.brierRecal"],
+    name: "Whether a Platt recalibration of the model's shown chance lowers its Brier score in held-out years",
+    read: async () => {
+      const r = (await import("./learn/learn5-arms.ts")).learn5Recalibration as { registerId: string; shipped: boolean; horizons: Array<{ h: number; passes: boolean; brierShown: number; brierRecal: number; t: number | null; eceShown: number; eceRecal: number }> };
+      const units = r.horizons.map((h) => ({ label: `${h.h} sessions`, ok: h.passes, verdict: h.passes ? "passed" : "did not pass" }));
+      const said = `${r.horizons.map((h) => `${h.h} sessions: Brier ${h.brierShown} shown, ${h.brierRecal} recalibrated (t ${h.t}); calibration gap ${h.eceShown} shown, ${h.eceRecal} recalibrated`).join("; ")}. ${r.shipped ? "Shipped." : "Not shipped: the chance stays as it is."}`;
+      return fromUnits(r.registerId, units.some((u) => u.ok), units, said);
+    },
+  },
+  "2026-12-20-learn5-formula-robustness": { ...notYetRun("2026-12-20-learn5-formula-robustness"), name: "How much of the best-buy formula's held-out result and the refit's spread comes from a few extreme moves (descriptive)" },
+  "2026-12-20-learn5-best-buy-formula": {
+    file: "src/lib/learn/learn5-arms.ts",
+    exportName: "learn5Formula",
+    fields: ["registerId", "verdict", "forwardStarts", "horizons.*.h", "horizons.*.passes", "horizons.*.mean", "horizons.*.t"],
+    name: "Whether one combined best-buy formula (model chance, BUY strength, insider buying, laggard veto) picks BUYs that beat SPY after costs in held-out years, then forward",
+    read: async () => {
+      const r = (await import("./learn/learn5-arms.ts")).learn5Formula as { registerId: string; verdict: string; forwardStarts: boolean; report: { dates: number; from: string; to: string }; horizons: Array<{ h: number; passes: boolean; mean: number | null; t: number | null; void: boolean; placebo: { mean: number | null } }> };
+      const units = r.horizons.map((h) => ({ label: `${h.h} sessions`, ok: h.passes, verdict: h.void ? "void" : h.passes ? "passed on survivors" : "did not pass" }));
+      const said = `Held-out backtest ${r.report.from} to ${r.report.to}, ${r.report.dates} dates, today's listings only: ${r.horizons.map((h) => `${h.h} sessions ${((h.mean ?? 0) * 100).toFixed(2)}% against SPY after costs (t ${h.t}; random BUYs ${((h.placebo.mean ?? 0) * 100).toFixed(2)}%)`).join("; ")}. ${r.forwardStarts ? "Its forward record starts from the build that writes it; it is not proven until that record passes." : "No forward record: the backtest did not pass at 20 sessions."}`;
+      if (r.verdict === "too few to tell" || r.verdict === "void") return { registerId: r.registerId, verdict: r.verdict as "too few to tell" | "void", said };
+      return fromUnits(r.registerId, units.some((u) => u.ok), units, said);
+    },
+  },
   "2026-12-20-screener3-wide-60-describe": { file: null, exportName: null, fields: [], name: "How the Screener's readings on stocks outside the $1B+ scan did 60 sessions on against SPY (described, never judged)", read: async () => ({ registerId: "2026-12-20-screener3-wide-60-describe", verdict: "descriptive record", said: "The 60-session figure of the same recorded readings, after the same costs, written once each window closes by the Screener's grading job. A description with no pass or fail: it never changes the 20-session entry's verdict." }) },
   "2026-12-14-signals1-indicator-rule-forward": { file: null, exportName: null, fields: [], name: "Whether stocks the indicator rule reads as a buy beat SPY over 20 sessions after costs, and its sells trail it", read: async () => ({ registerId: "2026-12-14-signals1-indicator-rule-forward", verdict: "running", said: "A forward record that fills over time in the database: from the 2026-12-15 session every scanned stock's reading (buy, watch, no signal, sell) is written once, and graded on stored closes 20 sessions later against SPY. Judged on 2027-06-30 or at 60 closed sessions; until then the card says not tested yet." }) },
   "2026-12-14-bets5-verdict-forward": { file: null, exportName: null, fields: [], name: "Whether markets the bets verdict calls BUY YES or BUY NO pay after fees: cross-exchange gaps, history at the price and outside fair values, each its own cell", read: async () => ({ registerId: "2026-12-14-bets5-verdict-forward", verdict: "running", said: "A forward record that fills over time in the database: from the first recording run after it is deployed, each BUY verdict on a Kalshi or Polymarket market is written once (table bet_verdicts) with its side, cost and edge after fees, and graded when the market settles. Judged once on 2027-06-30; nothing has been judged yet." }) },
