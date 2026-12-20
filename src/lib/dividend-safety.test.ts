@@ -5,7 +5,7 @@
 //   node --experimental-strip-types --test src/lib/dividend-safety.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PART_ORDER, SAFETY_CUT_TEST, SAFETY_MAX, SAFETY_UNTESTED, SAFETY_VERSION, coverPoints, fifths, markRow, safety, safetyCols } from "./dividend-safety.ts";
+import { PART_ORDER, SAFETY_CUT_TEST, SAFETY_MAX, SAFETY_UNTESTED, SAFETY_VERSION, coverPoints, fifths, markRow, partWhyWords, safety, safetyCols } from "./dividend-safety.ts";
 import { buildRow, monthAdd, summarise, type DivEvent, type DivSec, type DivSummary, type ListingInfo, type MonthBar } from "./dividends.ts";
 
 const TODAY = "2026-12-12";
@@ -90,11 +90,17 @@ test("the table's columns and the monthly mark carry the score as it stood, with
   const s = { ...steady(), sec: sec({ payoutEarnings: 0.6, netDebt: -1 }) };
   const sf = safety(s, STOCK);
   const cols = safetyCols(sf);
-  assert.deepEqual(cols, { sc: sf.score, scp: [20, null, 15, 20, 10] });
+  assert.deepEqual(cols, { sc: sf.score, scp: [20, null, 15, 20, 10], scw: [null, "nofig", null, null, null] });
+  // tabs13: the row says why a part has no points
+  assert.equal(partWhyWords("cash", "nofig").short, "not filed");
+  assert.match(partWhyWords("debt", "nofig").long, /operating profit/);
+  assert.equal(partWhyWords("earnings", "nc").short, "left out");
+  assert.equal(partWhyWords("debt", "nosec").short, "no filings");
+  assert.equal(partWhyWords("debt", undefined).short, "–");
   assert.equal(sf.score, Math.round((100 * 65) / 75));
   assert.deepEqual(safetyCols(safety({ ...s, payer: false }, STOCK)), { sc: null, scp: null });
   const row = buildRow("STDY", s, STOCK, { close: 20, day: "2026-12-11" }, cols);
-  assert.deepEqual([row.sc, row.scp], [87, [20, null, 15, 20, 10]]);
+  assert.deepEqual([row.sc, row.scp, row.scw], [87, [20, null, 15, 20, 10], [null, "nofig", null, null, null]]);
   const mark = markRow(row, s, sf);
   assert.deepEqual(
     [mark.month, mark.symbol, mark.day, mark.close, mark.kind, mark.sector, mark.freq, mark.variable, mark.no_cut, mark.gap, mark.flags, mark.score, mark.version, mark.years_on_file],

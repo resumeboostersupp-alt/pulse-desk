@@ -1,6 +1,7 @@
-// tabs13: the share count a company is valued on. The live Undervalued list of 2026-12-18 valued Fox at 1 share, Chewy at
-// 100, Houlihan Lokey at 0.6 million and CME at 67 million (one share class of several each), so their market values
-// read $61 to $75 million, P/E 0.0 and free-cash-flow yields in the millions of percent.
+// tabs13: the share count a company is valued on. The live Undervalued list of 2026-12-18 valued Fox at 1 share (a 2019
+// cover page), Chewy at 100 (2019), Houlihan Lokey at 0.6 million (2015) and CME at 67 million (2010): companies with
+// several share classes whose newest undivided count is years old, or one class. Their market values read $0 to $75
+// million, P/E 0.0 and free-cash-flow yields in the millions of percent.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { FundPeriod, Fundamentals } from "../outside/sec-facts.ts";
@@ -29,8 +30,9 @@ test("an ordinary cover count is kept: buybacks, issuance and a count at the bar
   assert.equal(keep(97 * M), 97 * M);
   assert.equal(keep(ONE_CLASS_SHARE * 100 * M), ONE_CLASS_SHARE * 100 * M);
   assert.equal(keep(140 * M), 140 * M);
-  // Balance-sheet and diluted counts are never replaced.
-  assert.equal(classSafeShares(f({ value: 1 * M, asOf: "2026-09-30", basis: "balance sheet" }, 100 * M), [])?.value, 1 * M);
+  // A diluted count is kept as it is; a balance-sheet count of one class (MIR: 18.75M against 256M) is replaced.
+  assert.equal(classSafeShares(f({ value: 1 * M, asOf: "2026-09-30", basis: "diluted average" }, 100 * M), [])?.value, 1 * M);
+  assert.equal(classSafeShares(f({ value: 18.75 * M, asOf: "2025-09-30", basis: "balance sheet" }, 255.662 * M, "2025-09-30"), [])?.value, 255.662 * M);
 });
 
 test("a reverse split the site holds between the period and the cover date keeps the smaller cover count", () => {
@@ -40,12 +42,22 @@ test("a reverse split the site holds between the period and the cover date keeps
   assert.equal(c?.basis, "cover page");
 });
 
-test("no comparison when the diluted period is too old or after the cover date, or when there is none", () => {
+test("a count over a year older than the newest diluted average is stale: Chewy's 2019 count of 100", () => {
+  const c = classSafeShares(f({ value: 100, asOf: "2019-06-17", basis: "balance sheet" }, 420 * M, "2026-11-01"), []);
+  assert.equal(c?.value, 420 * M);
+  assert.match(c?.note ?? "", /over a year older/);
+  // A big count that is old is stale too (CME's 2010 cover page).
+  assert.equal(classSafeShares(f({ value: 66.6 * M, asOf: "2010-02-17", basis: "cover page" }, 360 * M), [])?.value, 360 * M);
+});
+
+test("no comparison when the dates are 200 days to a year apart, or when there is no diluted average", () => {
   const cover = { value: 1 * M, asOf: "2026-10-20", basis: "cover page" as const };
   assert.equal(classSafeShares(f(cover, 100 * M, "2026-01-31"), [])?.value, 1 * M);
-  assert.equal(classSafeShares(f(cover, 100 * M, "2026-12-31"), [])?.value, 1 * M);
   assert.equal(classSafeShares(f(cover, null), [])?.value, 1 * M);
   assert.equal(classSafeShares(null, []), null);
+  // A diluted period after the count's date is compared on the count's basis (a 2-for-1 between: 100M is 50M before it).
+  assert.equal(classSafeShares(f({ value: 40 * M, asOf: "2026-06-30", basis: "balance sheet" }, 100 * M, "2026-09-30"), [{ day: "2026-08-01", ratio: 2 }])?.value, 40 * M);
+  assert.equal(classSafeShares(f({ value: 10 * M, asOf: "2026-06-30", basis: "balance sheet" }, 100 * M, "2026-09-30"), [{ day: "2026-08-01", ratio: 2 }])?.basis, "diluted average");
 });
 
 test("the stock page's market value uses the same count", () => {

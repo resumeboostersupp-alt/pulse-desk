@@ -494,6 +494,8 @@ export type DivRow = {
    * it in, so this file does not import the score.
    */
   sc: number | null; scp: Array<number | null> | null;
+  /** tabs13: why a part has no points, in the same order (dividend-safety.ts PartWhy); absent on older tables. */
+  scw?: Array<"nc" | "nosec" | "nofig" | null> | null;
   /** Structure label (REIT, BDC, MLP) and market value in $ millions (optional: a table built before stage C has neither). */
   form?: Form | null; cap?: number | null;
 };
@@ -651,7 +653,7 @@ export function liveYields(row: Pick<DivRow, "ttm" | "fwd" | "special" | "p" | "
   return { price, live: useLive, yT: yieldOn(row.ttm, price, broken), yF: yieldOn(row.fwd, price, broken), yR: regularYield(row.ttm, row.special, price, row.basisBreak) };
 }
 
-export function buildRow(symbol: string, s: DivSummary, infoIn: ListingInfo, quote: { close: number; day: string }, safe: { sc: number | null; scp: Array<number | null> | null } = { sc: null, scp: null }, read: { close: number | null; day: string } | null = null): DivRow {
+export function buildRow(symbol: string, s: DivSummary, infoIn: ListingInfo, quote: { close: number; day: string }, safe: { sc: number | null; scp: Array<number | null> | null; scw?: Array<"nc" | "nosec" | "nofig" | null> | null } = { sc: null, scp: null }, read: { close: number | null; day: string } | null = null): DivRow {
   const info: ListingInfo = { ...infoIn, form: formOf(infoIn, symbol) };
   const broken = !!read && basisBroken(read.close, quote.close);
   const yT = yieldOn(s.ttm, quote.close, broken);
@@ -680,7 +682,7 @@ export function buildRow(symbol: string, s: DivSummary, infoIn: ListingInfo, quo
     gap: s.gap ? [s.gap.from, s.gap.to] : null,
     traps: traps(s, yT, info),
     asOf: s.asOf, through: s.through,
-    sc: safe.sc, scp: safe.scp,
+    sc: safe.sc, scp: safe.scp, ...(safe.scw ? { scw: safe.scw } : {}),
     form: info.form ?? null, cap: info.cap != null && info.cap > 0 ? info.cap : null,
   };
 }

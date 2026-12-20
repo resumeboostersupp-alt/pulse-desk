@@ -91,31 +91,41 @@ export function marketValue(close: number | null, shares: number | null, sharesA
   return close * shares * splitMultiple(splits, sharesAt, day);
 }
 
-/** A cover-page count below this share of the diluted average (on the same share basis) is read as one share class only. */
+/** A cover-page or balance-sheet count below this share of the diluted average (same share basis) is read as one share class. */
 export const ONE_CLASS_SHARE = 0.25;
-/** How far before the cover-page date the diluted average's period may end and still be compared with it. */
+/** How far apart the count's date and the diluted average's period end may be and still be compared. */
 export const ONE_CLASS_MAX_DAYS = 200;
+/** A count dated more than this before the newest diluted average's period end is stale. */
+export const STALE_COUNT_DAYS = 365;
 export type ShareCount = { value: number; asOf: string; basis: "cover page" | "balance sheet" | "diluted average"; note?: string };
 
 /**
- * The share count to value the company on (tabs13, 2026-12-20). A company with more than one share class files one
- * cover-page count per class; the SEC's companyfacts file may keep only one of them, so the stored count can be a single
- * class (the live list on 2026-12-18 had Fox at 1 share, Chewy at 100, Houlihan Lokey at 0.6 million against 69 million,
- * CME at 67 million against 360 million: market values of $61 to $75 million and P/E of 0.0). When the cover count is
- * below ONE_CLASS_SHARE of the newest diluted average (all classes, from the income statement) on the same share
- * basis through the splits the site holds, and that period ended at most ONE_CLASS_MAX_DAYS before the cover date, the
- * diluted average is used and the count says so. Pure.
+ * The share count to value the company on (tabs13, 2026-12-20). The parsed copy keeps the newest cover-page count when
+ * there is one, however old. A company with more than one share class files its counts split by class, which the SEC's
+ * companyfacts file leaves out, so its newest undivided count can be years old (the pre-listing 100 shares) or one class
+ * only. On the live list of 2026-12-18: Chewy 100 shares (2019), Fox 1 (2019), CME 67 million (2010), Houlihan Lokey
+ * 0.6 million (2015), Hovnanian one class; their market values read $0 to $75 million, P/E 0.0, and 22 of the top fifth
+ * were such rows. Rules, against the newest diluted average (all classes, from the income statement):
+ *  1. a count dated more than STALE_COUNT_DAYS before that period's end is stale: the diluted average is used;
+ *  2. a cover-page or balance-sheet count within ONE_CLASS_MAX_DAYS of it, below ONE_CLASS_SHARE of it on the same share
+ *     basis (through the splits the site holds), is one class: the diluted average is used.
+ * The count says which. No diluted average on file: the stored count as it is. Pure.
  */
 export function classSafeShares(f: Pick<Fundamentals, "shares" | "quarters" | "years"> | null | undefined, splits: readonly Split[] = []): ShareCount | null {
   const s = f?.shares;
-  if (!s || !ok(s.value) || s.value <= 0) return null;
-  if (s.basis !== "cover page") return s;
-  const periods = [...(f.quarters ?? []), ...(f.years ?? [])].filter((p) => p && typeof p.end === "string" && ok(p.dilutedShares) && (p.dilutedShares as number) > 0 && p.end <= s.asOf);
+  if (!s || !ok(s.value) || s.value <= 0 || typeof s.asOf !== "string") return null;
+  const periods = [...(f.quarters ?? []), ...(f.years ?? [])].filter((p) => p && typeof p.end === "string" && ok(p.dilutedShares) && (p.dilutedShares as number) > 0);
   const last = periods.sort((a, b) => (a.end < b.end ? -1 : a.end > b.end ? 1 : 0)).pop();
-  if (!last || daysBetween(last.end, s.asOf) > ONE_CLASS_MAX_DAYS) return s;
-  const diluted = (last.dilutedShares as number) * splitMultiple(splits, last.end, s.asOf);
-  if (s.value >= ONE_CLASS_SHARE * diluted) return s;
-  return { value: last.dilutedShares as number, asOf: last.end, basis: "diluted average", note: `the cover page's ${Math.round(s.value).toLocaleString("en-US")} shares (${s.asOf}) look like one share class of several, so the diluted average is used` };
+  if (!last || s.basis === "diluted average") return s;
+  const d = last.dilutedShares as number;
+  const use = (why: string): ShareCount => ({ value: d, asOf: last.end, basis: "diluted average", note: why });
+  const count = `the ${s.basis === "cover page" ? "cover page's" : "balance sheet's"} ${Math.round(s.value).toLocaleString("en-US")} shares (${s.asOf})`;
+  if (daysBetween(s.asOf, last.end) > STALE_COUNT_DAYS) return use(`${count} are the newest undivided count on file and over a year older than the diluted average, so the diluted average is used`);
+  if (Math.abs(daysBetween(s.asOf, last.end)) > ONE_CLASS_MAX_DAYS) return s;
+  // The diluted average on the count's share basis.
+  const onBasis = last.end <= s.asOf ? d * splitMultiple(splits, last.end, s.asOf) : d / splitMultiple(splits, s.asOf, last.end);
+  if (s.value >= ONE_CLASS_SHARE * onBasis) return s;
+  return use(`${count} look like one share class of several, so the diluted average is used`);
 }
 
 /** Twelve months' operating income from the parsed copy: the newest four quarters when they are its twelve months, else the fiscal year. */

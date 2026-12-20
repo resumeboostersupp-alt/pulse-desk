@@ -22,7 +22,7 @@ import { marketHref } from "@/lib/market-address";
 import { TrustLine } from "@/components/plain/plain";
 import { dividendTrust } from "@/lib/plain/say-b";
 import { simpleColumns } from "@/lib/plain/reading-mode";
-import { PART_ORDER, SAFETY_CUT_TEST, SAFETY_LACKS, SAFETY_MAX, SAFETY_PORTFOLIO_TEST, SAFETY_UNTESTED, safety } from "@/lib/dividend-safety";
+import { PART_ORDER, partWhyWords, SAFETY_CUT_TEST, SAFETY_LACKS, SAFETY_MAX, SAFETY_PORTFOLIO_TEST, SAFETY_UNTESTED, safety } from "@/lib/dividend-safety";
 
 const n0 = (x: number) => x.toLocaleString("en-US");
 const money = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `$${x.toFixed(x < 2 ? 3 : 2)}`);
@@ -44,7 +44,9 @@ const PART_TITLE: Record<string, string> = {
 const partCell = (r: DivRow, i: number) => {
   const pts = r.scp?.[i];
   const key = PART_ORDER[i];
-  return pts == null ? <span className="text-muted" title="No figure for this part: left out of the score, not counted as zero">–</span> : <span title={PART_TITLE[key]}>{pts}/{SAFETY_MAX[key]}</span>;
+  if (pts != null) return <span title={PART_TITLE[key]}>{pts}/{SAFETY_MAX[key]}</span>;
+  const w = partWhyWords(key, r.scw?.[i]);
+  return <span className="text-[11px] text-muted" title={w.long}>{w.short}</span>;
 };
 
 type Col = { key: string; label: string; numeric: boolean; right?: boolean; title?: string; value: (r: DivRow) => SortValue; cell: (r: DivRow) => ReactNode; csv?: (r: DivRow) => unknown };
