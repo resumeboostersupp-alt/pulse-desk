@@ -7277,6 +7277,28 @@
       "barNote": "Registered 2026-12-20T02:55Z by the bets8 builder before src/lib/bets8.ts existed and before 2026-12-20-bets7-time-decay-backtest was judged (2026-12-21T00:00Z).",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-20-bets8-time-decay-forward' (running until judged).",
       "entered": "2026-12-20 by the bets8 builder, before any outcome existed."
+    },
+    {
+      "id": "2026-12-20-bets8-history-v3-backtest",
+      "registered": "2026-12-20",
+      "registeredAt": "2026-12-20T03:12Z",
+      "family": "bets8-2026-12-20",
+      "planItem": "brief bets8-brief.md item 5: the highest-value finding from reading the live record. On the deployed boards (2026-12-20 ~03:15Z, build 37b7440a) every history BUY sits at the cheap end of its price band: Kalshi 1,325 of 1,332 in the lower half of the band (mean position 0.25 of the band's width), Polymarket 530 of 551 (0.23); the claimed edge (the band's win share less the side's cost) averages 5.3 and 6.7 cents, while the graded record is -1.7 and -3.9 cents a share (947 and 941 graded). The rule compares a band's win share, which belongs to the band's average price, with one side's own price: a binning artefact that picks the bottom of every wide band. bets7's v2 keeps the same comparison.",
+      "claim": "HISTORY v3 (calibration gap): the history edge measured as each cell's mean of (won - price) - how far sides priced like this beat their OWN prices - added to the side's own price, with cells by hours to close and built only from bets graded before each day, picks sides that win more than they cost after fees, in at least one hours-to-close band.",
+      "why": "If prices are well calibrated within a band, v1 and v2 BUY the cheap end of each band and lose roughly the fee: what the forward record shows (Kalshi won 46% vs 47% implied). A gap measured against each side's own price removes that artefact; any edge left is a real mispricing of sides priced like this. Expected answer: no band passes (the gaps near zero after fees), possibly the long-shot bands near the close.",
+      "rule": "src/lib/bets8.ts HISTORY_V3 and historyV3Pick, fixed here. Cells exactly as 2026-12-20-bets7-history-v2-backtest (exchange x subject x VALUE_BANDS band of the side x hours band, and exchange x All; built from the observation sides of bets whose result was written before 00:00 UTC of the verdict's day; read with 30 or more sides from 2 or more questions; the subject's cell when read, else All). Per cell: gap = mean over its sides of (1 if won else 0) - the side's price (Yes: the mark's price; No: one less it), with a 95% interval from the standard error clustered by question (each question's summed deviations), the low end = gap - 1.96 x SE (SE 0 with one question: not read). Fair for a side = its own price + the cell's gap; low = its price + the gap's low end. BUY a side when the spread is at most 10 cents, low - (cost with the fee) > 0 and fair - (cost with the fee) >= 2 cents; the larger when both qualify. Cost: Yes at the ask, No at one less the bid, each with its taker fee on a 100-contract order (bet-value.ts feePerShare).",
+      "data": "BACKTEST on the same observations as 2026-12-20-bets7-history-v2-backtest (bets7.server.ts OBS_SQL with cutoff 2026-12-21T00:00:00Z: per settled bet and hours band its first mark with a write time), replayed walk-forward with the same 7-day burn-in. Run inside the bets7 job (/api/jobs?mode=bets7-history, bets7-history.yml), store only.",
+      "test": "Per hours band: the replayed BUYs' mean result per share after fees, standard error clustered by the UTC day of the close, overall and in each half split at the band's median mark time.",
+      "passRule": "Judged ONCE, on the first job run on or after 2026-12-21T00:00Z, kept in kv bets8-history-v3-judged and never re-judged. Bars exactly as v2: a band is TOO FEW TO TELL under 100 replayed BUYs, 15 close days or 30 questions; passes when its mean is above 0 with clustered t of 2.0 or more, each half's mean above 0 with t of 1.0 or more, its placebo (the opposite side) not above 0 at t of 2.0 or more, and it survives Holm at 0.05 across the five bands.",
+      "mustAlsoReport": "Replayed BUYs, mean result, hit rate against the mean price paid per band; the BUYs' mean position within their price band (0 = the band's bottom, 1 = its top) beside the v2 replay's on the same observations (the artefact this entry removes); per exchange (described).",
+      "costs": "As v2: the taker fee on a 100-contract order at the mark's rate. No slippage beyond the best price.",
+      "placebo": "OPPOSITE SIDE of the same observation with its fee, graded the same way.",
+      "power": "As v2: tens of thousands of observations; BUYs only where a cell's gap beats the fee, likely few.",
+      "kill": "No band edge, threshold, burn-in, cutoff or cell rule changes after the first run: any change is a new entry. Shown on no page: a passed band licenses only a forward record registered in a NEW entry before any display. The bets5 rule, the bets7 entries and their gate are not changed by this entry.",
+      "display": "None while open. The judgement is readable at /api/jobs?bets=record (keys bets8-v3).",
+      "barNote": "Registered 2026-12-20T03:12Z by the bets8 builder before its code existed and before the backtest's first run; the builder has not read bet_marks or bet_results (only the deployed boards' shown BUYs and record lines, quoted in planItem).",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-20-bets8-history-v3-backtest' (running until judged).",
+      "entered": "2026-12-20 by the bets8 builder, before the backtest existed in code."
     }
   ]
 }
