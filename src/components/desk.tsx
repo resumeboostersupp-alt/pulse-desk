@@ -5615,6 +5615,16 @@ function PortfolioPage({ now, onOpen }: { now: PortfolioNow | null | undefined; 
             </table>
           </div>
         )}
+        {/* tabs11: while the funds load, rows of the table's own height hold its place (portfolio/rules on a phone shifted 0.425 when the table landed). */}
+        {now === undefined && (
+          <div aria-busy="true" data-holds-table="">
+            <div className="h-8 border-b border-border" />
+            {PORTFOLIO_ASSETS.map(([symbol]) => (
+              <div key={symbol} className="h-9 border-t border-border px-4 py-2"><span className="block h-3 w-16 animate-pulse rounded bg-border" /></div>
+            ))}
+            <div className="h-10 border-t border-border" />
+          </div>
+        )}
         {now && (
           <Fold summary="What the columns mean" className="border-t border-border">
             <p className="text-xs text-muted">
