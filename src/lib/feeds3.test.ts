@@ -9,7 +9,7 @@ import { FEED_RULES, ruleFor, warmedCadenceMs, warmHosts, warmJobs, WARM_BEAT_MS
 import { judgeFeed, judgeFeeds, feedsSentence, FEED_ROWS_SQL } from "./feed-cadence.ts";
 import { addSample, judgeLive, lateWarmed } from "./feed-live.ts";
 import { biggestJump, runMonitors, seriesGaps, type MonitorInputs } from "./feed-monitors.ts";
-import { dueJobs, warmFeeds, WARM_JOBS } from "./feed-warm.server.ts";
+import { dueJobs, warmEarlyMs, warmFeeds, WARM_JOBS } from "./feed-warm.server.ts";
 import { feedChip } from "./feed-chip.ts";
 import { politeRequest, retryAfterMs, resetHosts, HOST_MIN_GAP_MS } from "./polite-fetch.ts";
 import { pauseUntil } from "./crypto-drivers.server.ts";
@@ -119,6 +119,14 @@ test("warm step: the due jobs of a lane, most overdue first; fresh copies are no
   assert.ok(due.some((d) => d.job === "weather outlooks" && d.keys.includes("feed:nws-alerts")));
   assert.ok(!dueJobs(rows, "bets", NOW).some((d) => d.job === "weather outlooks"), "a lane warms only its own jobs");
   assert.ok(dueJobs(rows, "bets", NOW).some((d) => d.job === "polymarket history"));
+});
+
+test("jobs1: a half-hourly key read 29 minutes ago is due on this run, not the next (the Fed path read every 60 minutes)", () => {
+  const rows = [{ key: "feed:fed-path", value: { at: NOW - 29 * MIN } }];
+  assert.ok(dueJobs(rows, "feeds", NOW).some((d) => d.job === "fed path"), "29 minutes into a 30-minute cadence: due");
+  const fresh = [{ key: "feed:fed-path", value: { at: NOW - 20 * MIN } }];
+  assert.ok(!dueJobs(fresh, "feeds", NOW).some((d) => d.job === "fed path"), "20 minutes: not yet (never twice in one run's spacing)");
+  assert.equal(warmEarlyMs(12 * H), 10 * MIN, "at most 10 minutes early");
 });
 
 test("warm step: runs due jobs while their budget fits, waits the rest, and writes the always-live sample", async () => {

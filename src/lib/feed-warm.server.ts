@@ -107,8 +107,17 @@ const asObj = (v: unknown): Record<string, unknown> => {
 export type DueJob = { job: string; overdue: number; keys: string[] };
 
 /**
+ * jobs1 (2026-12-20): how early a key counts as due. The warm step runs once per collector run (every 30 minutes, a
+ * few minutes either way), so a key exactly one cadence old was usually found a few seconds short of due and waited a
+ * whole run more: the half-hourly Fed path read every 60 minutes (fresh:feed:fed-path amber). A quarter of the cadence,
+ * at most 10 minutes, early is enough to absorb that jitter and never reads a key twice in one run's spacing.
+ */
+export const warmEarlyMs = (everyMs: number): number => Math.min(everyMs / 4, 10 * 60_000);
+
+/**
  * Pure: the jobs of one lane that are due, most overdue first. A job is due when one of its keys has no good read yet
- * or was last read longer ago than the key's own refresh time; its weight is the largest age / refresh ratio.
+ * or was last read longer ago than the key's own refresh time (less warmEarlyMs); its weight is the largest age / refresh
+ * ratio.
  */
 export function dueJobs(rows: readonly FeedRow[], lane: WarmLane, now: number, jobs: Map<string, FeedRule[]> = warmJobs()): DueJob[] {
   const at = new Map(rows.map((r) => [r.key, Number(asObj(r.value).at) || 0]));
@@ -121,7 +130,7 @@ export function dueJobs(rows: readonly FeedRow[], lane: WarmLane, now: number, j
     for (const r of mine) {
       const last = at.get(r.key) ?? 0;
       const ratio = last > 0 ? (now - last) / r.everyMs : Infinity;
-      if (ratio >= 1) {
+      if (last <= 0 || now - last >= r.everyMs - warmEarlyMs(r.everyMs)) {
         keys.push(r.key);
         overdue = Math.max(overdue, ratio);
       }
