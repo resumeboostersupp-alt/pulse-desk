@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadStrategy, type StrategyResult } from "@/lib/bets-strategy.functions";
 import type { BoardRow, ForwardStatus, StrategyBoard } from "@/lib/bets-strategy.server";
-import { QUALITY_FILTER, type Stat, type Slope } from "@/lib/bets-strategy";
+import { QUALITY_FILTER, contractsText, type Stat, type Slope } from "@/lib/bets-strategy";
 import { Panel, PanelHeader, PanelLink } from "@/components/ui/panel";
 import { Fold } from "@/components/ui/fold";
 import { InfoPop } from "@/components/ui/info-pop";
@@ -97,7 +97,7 @@ function QualityTable({ rows, showVenue }: { rows: BoardRow[]; showVenue: boolea
               <td className="px-2 py-2 font-mono text-xs">{cents(r.bid)} / {cents(r.ask)}</td>
               <td className={`px-2 py-2 font-mono text-xs ${r.quality.spreadC != null && r.quality.spreadC >= QUALITY_FILTER.minSpreadC && r.quality.spreadC <= QUALITY_FILTER.maxSpreadC ? "" : "text-muted"}`}>{r.quality.spreadC == null ? <span className="font-sans" title={ONE_SIDED_TITLE}>one-sided</span> : `${r.quality.spreadC}¢`}</td>
               <td className="px-2 py-2 font-mono text-xs">{r.quality.roundTripC == null ? <span className="font-sans text-muted" title={ONE_SIDED_TITLE}>one-sided</span> : `${r.quality.roundTripC}¢`}</td>
-              <td className="px-2 py-2 font-mono text-xs">{r.quality.depthBid == null && r.quality.depthAsk == null ? <span className="font-sans text-muted">{r.venue === "polymarket" ? "not in listing" : "–"}</span> : `${r.quality.depthBid?.toLocaleString("en-US") ?? "–"} / ${r.quality.depthAsk?.toLocaleString("en-US") ?? "–"}`}</td>
+              <td className="px-2 py-2 font-mono text-xs">{r.quality.depthBid == null && r.quality.depthAsk == null ? <span className="font-sans text-muted">{r.venue === "polymarket" ? "not in listing" : "–"}</span> : `${contractsText(r.quality.depthBid)} / ${contractsText(r.quality.depthAsk)} contracts`}</td>
               <td className="px-2 py-2 font-mono text-xs">{r.quality.dayDollarsApprox ? "≈" : ""}{dollars(r.quality.dayDollars)}</td>
               <td className="px-2 py-2 font-mono text-xs">{hoursText(r.quality.hoursToClose)}</td>
               <td className="max-w-[160px] px-2 py-2 text-xs">{r.quality.settles || <span className="text-muted">not named</span>}</td>
