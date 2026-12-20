@@ -9,6 +9,12 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "Volume spikes, Swing setups, Politicians' trades, Dividends, Strategic materials, Top-ranked and Model picks show each stock's one BUY or NOT A BUY",
+    changes: [
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "Every collector step runs each half hour again, and the health page's red items now point at real faults",
     changes: [
       { kind: "data", text: "You can now trust that every background step runs each half hour: a step the collector had no time for (most often NASS crop figures, the market-wide stress feeds, the feature store, the warm feeds, Marketstack and the range and chance records, skipped on 57.6% of last week's runs) is run right after it by a second job, one step at a time under the same rules, never beside the collector." },
