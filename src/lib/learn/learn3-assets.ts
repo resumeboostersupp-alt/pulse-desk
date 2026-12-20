@@ -130,15 +130,3 @@ export function placebo(ms: readonly MarketMonths[], rt: number, inHeld: (month:
   }
   return { paths: TREND.placeboPaths, tOver2: over, share: over / TREND.placeboPaths };
 }
-
-/** The trend call a month-end close history gives today (for the live rating, used only after a pass). */
-export function trendCall(s: Daily): { month: string; signal: number; r12: number } | null {
-  const mm = marketMonths(s);
-  const j = mm.months.length - 1;
-  if (j < 0) return null;
-  const me = monthEnds(s);
-  const at = new Map(me.map((x) => [x.month, x.i]));
-  const back = at.get(addMonths(mm.months[j], -TREND.lookback));
-  if (back == null) return null;
-  return { month: mm.months[j], signal: mm.sig[j], r12: s.c[me[j].i] / s.c[back] - 1 };
-}
