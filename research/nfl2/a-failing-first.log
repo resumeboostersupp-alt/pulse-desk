@@ -1,0 +1,13 @@
+✖ the build script asks no host on the refused list (it read ESPN until 2026-12-20) (1.654291ms)
+✔ kickoffs in US Eastern become the right UTC instant on both sides of the clock change (9.382959ms)
+✔ CSV cells with quotes, commas and doubled quotes are read whole (0.425959ms)
+✔ red-zone looks: runs and passes from inside the 20, not two-point tries, interceptions or no-plays (0.096542ms)
+✔ a built season keeps ESPN's ids, the file's team abbreviations, the closing line's sign and the passer with the most attempts (1.185958ms)
+✔ a renamed nflverse column stops the build instead of writing zeros (0.08ms)
+✔ the diff names new games and stored games whose score changed (0.104041ms)
+✖ the committed season file is built from nflverse and has every week through its throughWeek (2.329041ms)
+ℹ pass 6
+ℹ fail 2
+✖ failing tests:
+✖ the build script asks no host on the refused list (it read ESPN until 2026-12-20) (1.654291ms)
+✖ the committed season file is built from nflverse and has every week through its throughWeek (2.329041ms)

@@ -1,0 +1,75 @@
+✔ models6 F1: rule-sweep passes read 'Leans up, on today's survivors only' on What to buy (0.998958ms)
+✔ models6 F5: the squeeze watch says the chance is counted from the flag-day close, a session before anyone could act (0.683ms)
+✔ models6 F7: every passed verdict carries the whole-register false-discovery word from the stored count (19.196542ms)
+✔ models6 F10 / models7 G6: the combined model's 'passed' shows its small margin (3.378083ms)
+✔ models6 F11: the scorecard route exists, cron-secret only (0.520708ms)
+✔ models6 F15 / F16: the Bollinger squeeze card says 'larger' is against the stock's own calm and the break did not beat SPY (0.353ms)
+✔ models6 F17: the options lean reads 'did not pass after a 0.5% cost' when its after-cost leg failed (0.309959ms)
+✔ models6 F18: jump-rate passes file as 'bigger swings', never a direction (0.125875ms)
+✔ models7 G1: the Under $10 lists carry their same-volatility line from the kept run (3.374125ms)
+✔ models7 G2 / G3: Best plays is headed 'Closest candidates (not best plays)' and failed-return candidates read 'no rise edge' (0.261625ms)
+✔ models7 G7: forward tallies count their day in New York (0.744083ms)
+✔ models8 H1: the squeeze watch's 'likely' is a description only once the same-volatility test failed (0.541125ms)
+✔ models8 H4: the bets cards that say our record beat the price name the luck count (0.639458ms)
+✔ models8 H6: What to buy's big movers name the volatility-only check (0.443709ms)
+✔ models9 H8: Today's 10 drops the short-selling reasons and its method fold carries both ablation lines (0.74275ms)
+✔ models9 K2: the catalysts study's history line carries its volatility companion (0.677791ms)
+✔ every audit's registered companion and re-test exists in the register (0.061833ms)
+✖ models9 L6, nfl2: the scorecard no longer says the NFL top-scorer record has no source (it is graded from nflverse's box scores again) (9.347209ms)
+file://./src/lib/nfl2-audit.test.ts:5
+import { clockHour, localHour } from "./nfl-anchored.ts";
+         ^^^^^^^^^
+SyntaxError: The requested module './nfl-anchored.ts' does not provide an export named 'clockHour'
+    at #asyncInstantiate (node:internal/modules/esm/module_job:319:21)
+    at async ModuleJob.run (node:internal/modules/esm/module_job:422:5)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:655:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v25.6.1
+✖ src/lib/nfl2-audit.test.ts (75.979333ms)
+file://./src/lib/nfl2-props.test.ts:6
+import { BOOK_REFRESH_MS, bookAge } from "./props-context.ts";
+         ^^^^^^^^^^^^^^^
+SyntaxError: The requested module './props-context.ts' does not provide an export named 'BOOK_REFRESH_MS'
+    at #asyncInstantiate (node:internal/modules/esm/module_job:319:21)
+    at async ModuleJob.run (node:internal/modules/esm/module_job:422:5)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:655:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v25.6.1
+✖ src/lib/nfl2-props.test.ts (60.486667ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 17
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 112.229375
+
+✖ failing tests:
+
+test at src/lib/models-regression.test.ts:115:1
+✖ models9 L6, nfl2: the scorecard no longer says the NFL top-scorer record has no source (it is graded from nflverse's box scores again) (9.347209ms)
+  AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /no source the site may read/. Input:
+  
+  "6 rows are past due, the oldest by 3 days; the last grade was on 2026-12-08. Its rows stay open by design: grading needs each player's rushing and receiving line, and no source the site may read gives them since ESPN refused the site (2026-12-08); rows are never voided or guessed. Owner decision."
+  
+      at TestContext.<anonymous> (file://./src/lib/models-regression.test.ts:119:10)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: "6 rows are past due, the oldest by 3 days; the last grade was on 2026-12-08. Its rows stay open by design: grading needs each player's rushing and receiving line, and no source the site may read gives them since ESPN refused the site (2026-12-08); rows are never voided or guessed. Owner decision.",
+    expected: /no source the site may read/,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }
+
+test at src/lib/nfl2-audit.test.ts:1:1
+✖ src/lib/nfl2-audit.test.ts (75.979333ms)
+  'test failed'
+
+test at src/lib/nfl2-props.test.ts:1:1
+✖ src/lib/nfl2-props.test.ts (60.486667ms)
+  'test failed'

@@ -101,6 +101,21 @@ export function localHour(kickoff: number | null, tz: number | null): number | n
   return (((new Date(kickoff).getUTCHours() + tz) % 24) + 24) % 24;
 }
 
+/**
+ * The hour of kickoff on a team's own clock, daylight time included (nfl2, 2026-12-20). localHour above works by the
+ * standard offset, which is the registered rule for whether the early-kickoff chip fires (kept as it is: no kickoff
+ * hour lands on the other side of its 14:00 bar either way); the words on the chip used it too and read an hour early
+ * from September to the first Sunday of November ("kickoff 9:00 on SEA's body clock" for a 10:00 start). Arizona keeps
+ * standard time all year.
+ */
+export function clockHour(kickoff: number | null, tz: number | null, team: string): number | null {
+  const h = localHour(kickoff, tz);
+  if (h == null || kickoff == null) return null;
+  const ny = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" }).format(new Date(kickoff)));
+  const dst = ((new Date(kickoff).getUTCHours() - 5 + 24) % 24) !== ny;
+  return dst && team !== "ARI" ? (h + 1) % 24 : h;
+}
+
 /** The market-anchored figure and every variable chip for one matchup. */
 export function anchoredFor(m: Matchup, weather: Weather | null | undefined): Anchored {
   const chips: Chip[] = [];
@@ -174,7 +189,8 @@ export function anchoredFor(m: Matchup, weather: Weather | null | undefined): An
     const p = fired ? ANCHOR.eastEarly : 0;
     pts += p;
     const zones = east === 0 ? "same time zone" : `${Math.abs(east)} time zone${Math.abs(east) === 1 ? "" : "s"} ${east > 0 ? "east" : "west"}`;
-    const body = fired && hour != null ? `, kickoff ${((hour - east + 24) % 24)}:00 on ${A}'s body clock` : "";
+    const own = clockHour(m.kickoff, tzAway, A);
+    const body = fired && own != null ? `, kickoff ${own}:${String(new Date(m.kickoff!).getUTCMinutes()).padStart(2, "0")} on ${A}'s body clock` : "";
     chips.push({ key: "travel", label: "Travel", value: `${A} ${m.away.miles != null ? `${Math.round(m.away.miles).toLocaleString("en-US")} mi, ` : ""}${zones}${body}`, used: true, points: p, source: "stadium table and team time zones", tone: fired ? "home" : "neutral" });
   }
 

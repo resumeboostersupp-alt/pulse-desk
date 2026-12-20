@@ -750,15 +750,34 @@ export function topPick(field: Array<{ pid: unknown; points: number }>, pid: unk
 }
 
 /**
+ * One top-scorer row ("nfl-top") graded from the season's box scores (nfl2, 2026-12-20: nflverse's player lines, the
+ * record nfl-season.server.ts reads), by the rule the ESPN grader used until 2026-12-08: a hit when the pick scored the
+ * most points (points() in nfl-model.ts) among every player at his position in the game, both teams; a tie with the
+ * top is a hit; a pick who never touched the ball is a miss. The row's game is found by nflverse's id (rows from
+ * 2026-12-08) or ESPN's (rows before, which the season record keeps). Null while the game is not in the record. Pure.
+ */
+export function gradeTopRow(season: { games: Array<{ id: string; gameId?: string; lines: Line[] }>; pos: Record<string, Pos> }, subject: string, slot: string, pid: unknown): { hit: boolean; outcome: Record<string, unknown> } | null {
+  const game = season.games.find((g) => g.gameId === subject || g.id === subject);
+  if (!game) return null;
+  const field = game.lines.filter((l) => season.pos[l.pid] === (slot as Pos)).sort((a, b) => points(b) - points(a));
+  const rank = field.findIndex((l) => l.pid === pid);
+  return {
+    hit: topPick(field.map((l) => ({ pid: l.pid, points: points(l) })), pid),
+    outcome: { rank: rank < 0 ? null : rank + 1, of: field.length, best: field[0]?.name ?? null, bestPoints: field[0] ? points(field[0]) : null, pickPoints: rank >= 0 ? points(field[rank]) : 0, source: "nflverse" },
+  };
+}
+
+/**
  * Grades the NFL rows without ESPN (feeds round 2, 2026-12-08: ESPN refuses this site, and its game summaries were the
  * box scores). The favourite rows ("line") are graded from nflverse's final scores in the NFL desk's kept copy (kv
  * "nfl-desk-core", no outside request), for games the board now lists under nflverse's game ids. The top-scorer rows
- * ("nfl-top") need each player's rushing and receiving line, which no allowed source gives this step yet, so they
- * stay open (never voided or guessed); rows written under ESPN's old game ids stay open as well. Owner decision.
+ * ("nfl-top") waited from 2026-12-08 to 2026-12-20 for an allowed box-score source; they are graded from the season's
+ * nflverse box scores (gradeTopRow), and a row whose game is not in them yet waits (never voided or guessed).
  */
 export async function gradeNfl(sql: Sql): Promise<string> {
+  const top = await gradeNflTop(sql);
   const open = await openOf(sql, "game", 60);
-  if (!open.length) return "nfl graded 0 (player rows wait: no allowed box-score source)";
+  if (!open.length) return `nfl graded 0; ${top}`;
   const { CORE_KEY } = await import("@/lib/nfl-data.server");
   const { lineResult } = await import("@/lib/nfl-slate");
   const [row] = await sql<{ value: unknown }>`select value from kv where key = ${CORE_KEY}`;
@@ -781,7 +800,27 @@ export async function gradeNfl(sql: Sql): Promise<string> {
     await settle(sql, r.id, won === detail.side, { winner: won, score: `home ${res.homeScore}, away ${res.awayScore}`, source: "nflverse" });
     done += 1;
   }
-  return `nfl graded ${done} (player rows wait: no allowed box-score source)`;
+  return `nfl graded ${done}; ${top}`;
+}
+
+/** The top-scorer rows past due, graded from the season's box scores (no outside request). Never throws. */
+async function gradeNflTop(sql: Sql): Promise<string> {
+  try {
+    const open = await openOf(sql, "nfl-top", 300);
+    if (!open.length) return "top scorers graded 0";
+    const { loadNflSeason } = await import("@/lib/nfl-season.server");
+    const season = await loadNflSeason({ sql });
+    let done = 0;
+    for (const r of open) {
+      const g = gradeTopRow(season, r.subject, r.slot, asDetail(r.detail).pid);
+      if (!g) continue;
+      await settle(sql, r.id, g.hit, g.outcome);
+      done += 1;
+    }
+    return `top scorers graded ${done} of ${open.length} due (box scores through week ${season.throughWeek})`;
+  } catch (e) {
+    return `top scorers not graded: ${e instanceof Error ? e.message.slice(0, 100) : "error"}`;
+  }
 }
 
 async function gradeEntries(sql: Sql): Promise<string> {
