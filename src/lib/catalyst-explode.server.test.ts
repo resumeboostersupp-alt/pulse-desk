@@ -72,3 +72,17 @@ test("the forward record: nothing before 16:30, one row per stock after it, neve
   assert.equal(t.reports, 2);
   assert.equal(t.firstDay, "2026-12-14");
 });
+
+test("jobs1: a close not yet stored (the nightly scan writes it) leaves the report open; two sessions later it is closed as not gradable", async () => {
+  const sql = await seeded();
+  assert.match(await recordExplodeForward(sql, MON_AFTER_CLOSE), /2 rows written for 2026-12-14/);
+  // Thursday evening: both reports are past, but no close after them is stored yet.
+  assert.match(await gradeExplodeForward(sql, Date.parse("2026-12-17T22:00:00Z")), /0 reports graded, 0 not gradable/);
+  const open = await sql<{ n: number }>`select count(*)::int as n from estimates where kind = ${EXPLODE_KIND} and graded_at is null`;
+  assert.equal(open[0].n, 2, "left open for the nightly scan");
+  // The closes arrive: graded under the same rule.
+  await sql`insert into closes_daily (symbol, day, close) values ('MSFT', '2026-12-16', 530)`;
+  assert.match(await gradeExplodeForward(sql, Date.parse("2026-12-18T22:00:00Z")), /1 reports graded/);
+  // AAPL's close never comes: two sessions after its window it is closed as not gradable.
+  assert.match(await gradeExplodeForward(sql, Date.parse("2026-12-21T22:00:00Z")), /0 reports graded, 1 not gradable/);
+});

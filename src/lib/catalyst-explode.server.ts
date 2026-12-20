@@ -121,6 +121,15 @@ export async function recordExplodeForward(sql: Sql, nowMs = Date.now()): Promis
   return `explode forward: ${n} rows written for ${day} (${ranked.length} ranked)`;
 }
 
+/** Sessions that must close after the "after" session before a missing close voids the row (jobs1). */
+export const CLOSE_WAIT_SESSIONS = 2;
+/** Whether CLOSE_WAIT_SESSIONS sessions have closed since `after` (so the nightly scan has had its nights). */
+export function closeWaitOver(after: string, through: string): boolean {
+  let d = after;
+  for (let i = 0; i < CLOSE_WAIT_SESSIONS; i++) d = nextSession(d);
+  return d <= through;
+}
+
 /** Grades each report once, from its last row before the report day; earlier rows are closed as superseded. */
 export async function gradeExplodeForward(sql: Sql, nowMs = Date.now()): Promise<string> {
   const through = lastClosedSession(nowMs);
@@ -142,6 +151,11 @@ export async function gradeExplodeForward(sql: Sql, nowMs = Date.now()): Promise
     const cs = await sql<{ day: string; close: number }>`select day::text as day, close * adj_factor as close from closes_daily where symbol = ${symbol} and day in (${before}::date, ${after}::date)`;
     const at = (d: string) => cs.find((c) => c.day === d)?.close ?? null;
     const g = gradeMove(at(before), at(after));
+    // jobs1 (2026-12-20): closes_daily gets a session's close from the NIGHTLY scan, but this grader runs from 16:15 New
+    // York on the session after the report, so it found no close and voided the report for good (68 of 90 in the week
+    // to 12-19 closed ungraded, most as superseded rows, the rest as "no close around it"). A missing close now waits
+    // until CLOSE_WAIT_SESSIONS more sessions have closed; only then is the report closed as not gradable. Same rule.
+    if (!g && !closeWaitOver(after, through)) continue;
     for (const r of list) {
       if (r === last && g) {
         await sql`update estimates set graded_at = now(), hit = ${g.big}, outcome = ${JSON.stringify({ move: g.move, big: g.big, mid: g.mid, before, after })}::jsonb where id = ${r.id}`;
