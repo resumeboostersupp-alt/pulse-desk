@@ -8,6 +8,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2026-12-21",
+    title: "Market pages hold still on phones, and Breakout fills its growth columns from filings already stored",
+    changes: [
+      { kind: "fix", text: "Market pages no longer jump down a line about two seconds after they open on a phone: the \"On this page\" row holds its place from the start." },
+      { kind: "fix", text: "The nightly cross-check compares an index's day change only with overnight lines measured over the same day, so the futures no longer show as false disagreements." },
+      { kind: "data", text: "Breakout's EPS, sales and growth columns fill from the company filings the site already holds, instead of six stocks a day." },
+      { kind: "fix", text: "Breakout, the option chains, Report › Timing, Undervalued, Strategic, Short interest and Shortages show negative figures with a true minus sign." },
+      { kind: "fix", text: "Screener › Every stock no longer scrolls sideways on a wide screen." },
+      { kind: "fix", text: "Behind the scenes: the test suite closes every test database when it finishes, so checks run faster." },
+    ],
+  },
+  {
     date: "2026-12-20",
     title: "The scan lists hold common shares only, and every file built in the repo has a rebuild schedule",
     changes: [
