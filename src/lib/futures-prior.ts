@@ -46,3 +46,31 @@ export function futuresPrior(x: PriorInput): { prior: number; from: "bars" | "ya
   if (!before) return fallback;
   return { prior: byDay.get(before)!, from: "bars", day: before };
 }
+
+/**
+ * tabs13 stage b (2026-12-20): a smaller contract whose own daily bars could not place its finished session (Yahoo's
+ * daily series for a micro or mini contract is often missing or on another month) kept Yahoo's previous close, which
+ * after the session is that same session's last trade. The live Futures list read on Sunday 2026-12-20 showed CL=F
+ * and MCL=F both at 80.69 but -1.01% against -0.27%, and GC=F and MGC=F both at 3,677.90 but -1.52% against -0.98%.
+ * The smaller contract settles at the full-size contract's price (signals/same-contract.ts), so when the full-size
+ * contract's prior came from the bars, both are due (their session is over) and their prices agree within
+ * SAME_CONTRACT, the smaller one takes that prior. Otherwise nothing changes.
+ */
+export function sameContractPriors(
+  settled: ReadonlyMap<string, number>,
+  due: ReadonlySet<string>,
+  prices: ReadonlyMap<string, number>,
+  pairs: Readonly<Record<string, string>>,
+): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const [small, full] of Object.entries(pairs)) {
+    if (settled.has(small) || !due.has(small) || !due.has(full)) continue;
+    const prior = settled.get(full);
+    const a = prices.get(small);
+    const b = prices.get(full);
+    if (prior == null || !(prior > 0) || a == null || b == null || !(a > 0) || !(b > 0)) continue;
+    if (Math.abs(a / b - 1) > SAME_CONTRACT) continue;
+    out.set(small, prior);
+  }
+  return out;
+}

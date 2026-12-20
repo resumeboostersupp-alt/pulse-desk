@@ -589,6 +589,11 @@ async function futuresPriors(items: BoardItem[], latest: Map<string, { price: nu
     const got = futuresPrior({ bars, price: q.price, priceAt: q.asOf!, now, yahooPrev });
     if (got?.from === "bars") out.set(item.yahoo, got.prior);
   }
+  // tabs13 stage b: a micro or mini contract with no usable bars of its own takes its full-size contract's settled prior.
+  const { sameContractPriors } = await import("@/lib/futures-prior");
+  const { SAME_CONTRACT: PAIRS } = await import("@/lib/signals/same-contract");
+  const prices = new Map(due.map((item) => [item.yahoo, latest.get(item.yahoo)!.price] as const));
+  for (const [symbol, prior] of sameContractPriors(out, new Set(due.map((item) => item.yahoo)), prices, PAIRS)) out.set(symbol, prior);
   return out;
 }
 
