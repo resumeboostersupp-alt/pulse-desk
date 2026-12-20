@@ -32,7 +32,12 @@ test("the NFL season file built 2026-12-01 and read 2026-12-20 (tabs17: stuck at
 
 test("cadence, schedule and expiry: a file due with a schedule is due, past two cadences stuck; a list running out is stuck before it ends", () => {
   assert.equal(judgeRepoFile(file("universe"), { file: "2026-11-29T18:50:52.468Z" }, at("2026-12-20T00:00:00Z")).state, "fresh", "21 days of 30");
-  assert.equal(judgeRepoFile(file("universe"), { file: "2026-11-29T18:50:52.468Z" }, at("2026-12-30T00:00:00Z")).state, "stuck", "past its month with nothing to rebuild it");
+  assert.equal(judgeRepoFile({ ...file("universe"), schedule: null }, { file: "2026-11-29T18:50:52.468Z" }, at("2026-12-30T00:00:00Z")).state, "stuck", "past its month with nothing to rebuild it");
+  // lists1: repo-files.yml re-checks it weekly (prune only: its listing feed is refused), so it is due, and stuck past two months.
+  const due = judgeRepoFile(file("universe"), { file: "2026-11-29T18:50:52.468Z" }, at("2026-12-30T00:00:00Z"));
+  assert.equal(due.state, "due");
+  assert.match(due.text, /rebuilt by repo-files\.yml \(the weekly job only re-checks its listings against the symbol file; new listings need the listing feed, api\.nasdaq\.com/);
+  assert.equal(judgeRepoFile(file("universe"), { file: "2026-11-29T18:50:52.468Z" }, at("2027-01-29T00:00:00Z")).state, "stuck");
   assert.equal(judgeRepoFile(file("macro"), { file: "2026-12-14T13:03:00Z" }, at("2026-12-19T13:00:00Z")).state, "due", "five days, scheduled by macro.yml");
   assert.equal(judgeRepoFile(file("macro"), { file: "2026-12-14T13:03:00Z" }, at("2026-12-23T13:00:00Z")).state, "stuck", "past two cadences even with a schedule");
   // Mumbai's holiday list ends 2026-12-31: eleven days left on 2026-12-20, under half of the 60 it must be extended ahead.
@@ -41,6 +46,10 @@ test("cadence, schedule and expiry: a file due with a schedule is due, past two 
   assert.match(hol.text, /covers through 2026-12-31 \(11 days left/);
   assert.equal(judgeRepoFile(file("world-holidays"), { file: "2027-12-31" }, at("2026-12-20T00:00:00Z")).state, "fresh");
   assert.equal(judgeRepoFile(file("universe"), { file: null }, at("2026-12-20T00:00:00Z")).state, "unread");
+});
+
+test("lists1: every repo file but the offline catalyst-size backtest has a schedule", () => {
+  assert.deepEqual(REPO_FILES.filter((f) => !f.schedule).map((f) => f.id), ["catalyst-size"]);
 });
 
 test("every scheduled repo file names a workflow that exists", () => {
