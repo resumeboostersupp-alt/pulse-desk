@@ -4,6 +4,7 @@
 // The verdict is the Signal card's own (cardReading + verdictOf); nothing here is a new rule.
 import { cardReading, indicatorRead, indicatorRule, verdictOf, type MarketKind } from "./signals/asset-signal.ts";
 import type { AssetSignalAnswer } from "./signals/signal.functions.ts";
+import { ratingWords } from "./rating-words.ts";
 
 export const FLIP_KEY = "pulse-desk-buy-flip";
 /** How often the browser looks again: the verdict reads daily closes, so a few looks a day are plenty. */
@@ -54,4 +55,14 @@ export function readFlipState(raw: string | null): FlipState {
   } catch {
     return { at: 0, verdicts: {} };
   }
+}
+
+/**
+ * tabs20 item 1 (learn5 hand-over): the notification's words. The internal states stay BUY / NOT A BUY; what the
+ * notification says comes from rating-words.ts, so until the indicator rule's live record passes it reads "turned LEANS
+ * UP" and "leans up, not a proven edge", never a plain BUY the badge on the page would not show.
+ */
+export function flipNotice(sym: string): { title: string; body: string } {
+  const w = ratingWords("stocks-indicator", "buy");
+  return { title: `Pulse Desk: ${sym} turned ${w.word}`, body: `Its page's verdict changed from NOT A BUY to ${w.word}${w.note ? ` (${w.note})` : ""} on the newest closes. A reading, not advice.` };
 }

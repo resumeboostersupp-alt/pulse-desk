@@ -9,6 +9,7 @@ import { mergeWide, wideAsk, wideCell, type WideReading } from "@/lib/signals/wi
 import { READING_WORDS, REASON_WORDS, isBuyCode, verdictRank, type Reading, type SignalLite, type VerdictCode } from "@/lib/signals/asset-signal";
 import { VerdictBadge } from "@/components/signal-card";
 import { marketHref, screenerHref } from "@/lib/market-address";
+import { verdictWord } from "@/lib/rating-words";
 
 type Kind = "equity" | "crypto" | "fx" | "futures";
 type Starred = { id: string; symbol: string; name: string; kind: Kind };
@@ -203,7 +204,7 @@ function SignalsTodayHolder({ starred }: { starred: number }) {
             {starred ? <ul className="divide-y divide-border">{Array.from({ length: starred }, (_, i) => row(i))}</ul> : <p className="mt-1 text-xs text-muted">Star a market (the ☆ on its page) to see its reading here first.</p>}
           </div>
           <div>
-            <h3 className="text-sm font-semibold">Today&apos;s BUYs, strongest first</h3>
+            <h3 className="text-sm font-semibold">Today&apos;s {verdictWord("stocks-indicator", true)} calls, strongest first</h3>
             <ul className="divide-y divide-border">{Array.from({ length: 12 }, (_, i) => row(i))}</ul>
           </div>
         </div>
@@ -266,8 +267,8 @@ export function SignalsToday({ watch, onOpen }: { watch: readonly Starred[]; onO
               {rows.starred.length ? <ul className="divide-y divide-border">{rows.starred.map(item)}</ul> : <p className="mt-1 text-xs text-muted">{watch.length ? "None of your starred markets has a stored reading yet." : "Star a market (the ☆ on its page) to see its reading here first."}</p>}
             </div>
             <div>
-              <h3 className="text-sm font-semibold">Today&apos;s BUYs, strongest first</h3>
-              {rows.strongest.length ? <ul className="divide-y divide-border">{rows.strongest.map(item)}</ul> : <p className="mt-1 text-xs text-muted">No BUY on the last stored trading day.</p>}
+              <h3 className="text-sm font-semibold">Today&apos;s {verdictWord("stocks-indicator", true)} calls, strongest first</h3>
+              {rows.strongest.length ? <ul className="divide-y divide-border">{rows.strongest.map(item)}</ul> : <p className="mt-1 text-xs text-muted">No {verdictWord("stocks-indicator", true)} call on the last stored trading day.</p>}
             </div>
           </div>
           <p className="mt-2 text-[11px] text-muted">

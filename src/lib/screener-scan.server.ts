@@ -4,6 +4,7 @@
 import { gunzipSync } from "node:zlib";
 import type { Sql } from "./db.ts";
 import { nextSession } from "./nyse-calendar.ts";
+import { verdictWord } from "./rating-words.ts";
 import { readPacks, writePacks } from "./screener-every.server.ts";
 import { DEEP_DONE_CAP, DEEP_DONE_KEY, MIN_CLOSES, OUTSIDE_RECORD_NOTE, YEAR_SPAN_DAYS, marketstackFill, msAdjusted, whyNoSummary, type CoverageRow, type WhyNoSummary } from "./screener-scan.ts";
 
@@ -235,7 +236,7 @@ export async function scansPage(sql: Sql, now: number = Date.now()): Promise<Sca
   movers.sort((a, b) => Math.abs(b.mult ?? b.move * 50) - Math.abs(a.mult ?? a.move * 50) || (a.symbol < b.symbol ? -1 : 1));
   const dropped = ch.dropped.map((s) => {
     const r = plain(s);
-    const nowText = r.verdict == null ? (r.why ? `not read now: ${r.why}` : "not read now") : r.verdict === 1 || r.verdict === 2 ? "BUY again" : `NOT A BUY now${r.reason ? `: ${r.reason}` : ""}`;
+    const nowText = r.verdict == null ? (r.why ? `not read now: ${r.why}` : "not read now") : r.verdict === 1 || r.verdict === 2 ? `${verdictWord("stocks-wide", true)} again` : `NOT A BUY now${r.reason ? `: ${r.reason}` : ""}`;
     return { ...r, now: r.day && r.day < last ? `no close for ${last} yet` : nowText };
   });
   return {

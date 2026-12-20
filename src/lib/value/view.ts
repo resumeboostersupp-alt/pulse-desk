@@ -4,6 +4,7 @@
 import { REASON_WORDS, isBuyCode } from "../signals/asset-signal.ts";
 import { nextSession } from "../nyse-calendar.ts";
 import { VALUE_ID, fifths, type ValueRow } from "./score.ts";
+import { shortOverCount } from "../guards/jumps.ts";
 
 /** Context beside a row. None of it is part of the score; each carries its own date and source. */
 export type ValueContext = {
@@ -17,7 +18,12 @@ export type ValueContext = {
    */
   insiderRead?: string | null;
   senate: { buys: number; sells: number; boughtLo: number; boughtHi: number; soldLo: number; soldHi: number; last: string | null } | null;
-  short: { shares: number; previous: number | null; daysToCover: number | null; pctShares: number | null; settle: string } | null;
+  /**
+   * tabs20 item 2: `pctWhy` is why the share of shares out is not shown when the filed count fails pipeline4's
+   * shortOverCount (the count is under half the shares sold short, so it is not this listing's: FBYD, 10 shares filed
+   * against 2.65 million short). Absent on rows built before tabs20.
+   */
+  short: { shares: number; previous: number | null; daysToCover: number | null; pctShares: number | null; pctWhy?: string | null; settle: string } | null;
   mood: { media: number | null; last7: number; day: string } | null;
 };
 /**
@@ -140,7 +146,9 @@ export function senateOf(rows: ReadonlyArray<{ filed: string; tx: string | null;
 /** The newest short-interest report, as a share of the filed share count where it is known. */
 export function shortOf(r: { settle: string; shares: number | null; previous: number | null; daysToCover: number | null } | null | undefined, sharesOut: number | null): ValueContext["short"] {
   if (!r || !ok(r.shares)) return null;
-  return { shares: r.shares, previous: ok(r.previous) ? r.previous : null, daysToCover: ok(r.daysToCover) ? r.daysToCover : null, pctShares: ok(sharesOut) && sharesOut > 0 ? r.shares / sharesOut : null, settle: r.settle };
+  // tabs20 item 2: a filed count the short position dwarfs is another listing's count; no share is shown, and why.
+  const bad = ok(sharesOut) ? shortOverCount(r.shares, sharesOut) : null;
+  return { shares: r.shares, previous: ok(r.previous) ? r.previous : null, daysToCover: ok(r.daysToCover) ? r.daysToCover : null, pctShares: !bad && ok(sharesOut) && sharesOut > 0 ? r.shares / sharesOut : null, pctWhy: bad, settle: r.settle };
 }
 
 // ------------------------------------------------------------------------------------------------ columns and filters

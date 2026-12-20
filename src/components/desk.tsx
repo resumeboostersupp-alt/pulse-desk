@@ -198,6 +198,7 @@ import { Hazards } from "@/components/hazards";
 import { RatesExtra } from "@/components/rates-extra";
 import { MarketWide } from "@/components/market-wide";
 import { ActivityIndex } from "@/components/activity-index";
+import { verdictWord } from "@/lib/rating-words";
 import { CryptoDerivatives } from "@/components/crypto-derivatives";
 import { BitcoinNetwork } from "@/components/bitcoin-network";
 import { PolymarketHistory } from "@/components/polymarket-history";
@@ -2041,6 +2042,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
               <TabBuyLine
                 items={coinItems}
                 what="coins"
+                board="crypto"
                 onOpen={(sym) => {
                   const quote = board?.find((q) => q.kind === "crypto" && q.symbol === sym);
                   if (quote) openMarket(quote);
@@ -4569,7 +4571,7 @@ function Screener({ result, onOpen, onOpenAny, breakout }: { result: ScreenerRes
             whole universe's; the $1B+ scan's own header and lines are in its sub-tabs below. */}
         <h1 className="mt-1 text-2xl font-semibold">
           {every?.rows
-            ? `${every.rows.toLocaleString("en-US")} US stocks and funds · ${every.today.toLocaleString("en-US")} priced at the ${every.day} close · ${every.measuredToday.toLocaleString("en-US")} measured · ${every.buyToday.toLocaleString("en-US")} BUY`
+            ? `${every.rows.toLocaleString("en-US")} US stocks and funds · ${every.today.toLocaleString("en-US")} priced at the ${every.day} close · ${every.measuredToday.toLocaleString("en-US")} measured · ${every.buyToday.toLocaleString("en-US")} ${verdictWord("stocks-wide", true)}`
             : "Every US stock and fund the site holds a price for"}
         </h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">

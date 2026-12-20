@@ -5,6 +5,7 @@
 // What it is not: the board rules (Today's tested lists) are not replayed, so a past day's verdict is the indicator rule's
 // alone; the page's Signal card may add a board rule today. The rule is not tested yet (register
 // 2026-12-14-signals1-indicator-rule-forward); this history is a description of where it read BUY, not its record.
+import { verdictWord } from "../rating-words.ts";
 import { cardReading, cleanBars, factsOf, indicatorRule, verdictOf, type DayBar, type MarketKind, type Reading, type VerdictCode } from "./asset-signal.ts";
 
 /** One replayed day. `code` null: fewer closes than the rule needs, or no SPY comparison that day. */
@@ -79,11 +80,11 @@ export function changesOf(points: readonly VerdictPoint[]): VerdictChange[] {
   return out;
 }
 
-/** "BUY on 38 of 250 days (15%) · 6 changes": the band in one line; null when nothing was read. */
-export function historyLine(h: VerdictHistory): string | null {
+/** "LEANS UP on 38 of 250 days (15%) · 6 changes": the band in one line (the word from rating-words.ts, tabs20); null when nothing was read. */
+export function historyLine(h: VerdictHistory, word = verdictWord("stocks-indicator", true)): string | null {
   const read = h.points.filter((p) => p.code != null);
   if (!read.length) return null;
   const buy = read.filter((p) => (p.code ?? 0) > 0).length;
   const n = h.changes.length;
-  return `BUY on ${buy.toLocaleString("en-US")} of ${read.length.toLocaleString("en-US")} days read (${Math.round((buy / read.length) * 100)}%) · ${n} change${n === 1 ? "" : "s"}`;
+  return `${word} on ${buy.toLocaleString("en-US")} of ${read.length.toLocaleString("en-US")} days read (${Math.round((buy / read.length) * 100)}%) · ${n} change${n === 1 ? "" : "s"}`;
 }

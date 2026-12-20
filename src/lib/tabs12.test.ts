@@ -20,6 +20,7 @@ test("a capped card holds the cap from its first paint instead of drawing in ful
 
 test("the first line of Crypto, Commodities and Small deals: BUYs strongest first, the rest counted, the newest close", async () => {
   const { buySummary, buySentence, BUY_RECORD_WORDS } = await import("./tab-buy-line.ts");
+  const W = (await import("./rating-words.ts")).verdictWord("stocks-indicator", true);
   const cells = new Map([
     ["BTC-USD", { code: 1, rank: 5, day: "2026-12-18" }],
     ["ETH-USD", { code: 2, rank: 9, day: "2026-12-19" }],
@@ -29,9 +30,9 @@ test("the first line of Crypto, Commodities and Small deals: BUYs strongest firs
   const s = buySummary([{ show: "BTC", keys: ["BTC-USD", "BTC"] }, { show: "ETH", keys: ["ETH-USD"] }, { show: "SOL", keys: ["SOL-USD", "SOL"] }, { show: "DOGE", keys: ["DOGE-USD"] }, { show: "BTC", keys: ["BTC-USD"] }], cells);
   assert.deepEqual(s.buys, ["ETH", "BTC"], "strongest first; a market listed twice counts once");
   assert.deepEqual([s.strong, s.notBuy, s.notRead, s.day, s.asked], [1, 1, 1, "2026-12-19", 4]);
-  assert.equal(buySentence(s, "coins", 0), "2 of these coins read BUY today, 1 of them strong; 1 NOT A BUY, 1 not read.");
-  assert.equal(buySentence(s, "coins", 1), "2 of these coins read BUY today (ETH and 1 more), 1 of them strong; 1 NOT A BUY, 1 not read.");
-  assert.equal(buySentence(buySummary(["CL=F"], cells), "commodities"), "None of these commodities reads BUY today; 1 NOT A BUY.");
+  assert.equal(buySentence(s, "coins", 0), `2 of these coins read ${W} today, 1 of them strong; 1 NOT A BUY, 1 not read.`);
+  assert.equal(buySentence(s, "coins", 1), `2 of these coins read ${W} today (ETH and 1 more), 1 of them strong; 1 NOT A BUY, 1 not read.`);
+  assert.equal(buySentence(buySummary(["CL=F"], cells), "commodities"), `None of these commodities reads ${W} today; 1 NOT A BUY.`);
   assert.equal(buySentence(buySummary([], cells), "deal stocks"), "No deal stocks listed yet.");
   assert.match(BUY_RECORD_WORDS, /not tested yet; its forward record is being kept \(register 2026-12-14-signals1-indicator-rule-forward\)/);
 });

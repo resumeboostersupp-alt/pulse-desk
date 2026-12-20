@@ -9,11 +9,14 @@ import type { ScanRow, ScansPage } from "@/lib/screener-scan.server";
 import { MOVER_TEXT } from "@/lib/screener-scan";
 import { fmtSignedPct } from "@/components/ui/format";
 import { Fold } from "@/components/ui/fold";
+import { verdictNote, verdictWord } from "@/lib/rating-words";
 
 const n = (x: number) => x.toLocaleString("en-US");
 const pct = (x: number | null) => fmtSignedPct(x, 1);
 const time = (iso: string | null) => (iso ? `${iso.slice(0, 16).replace("T", " ")} UTC` : "not stored");
-const reading = (r: ScanRow) => (r.verdict === 1 || r.verdict === 2 ? "BUY" : r.verdict != null ? "NOT A BUY" : "not read");
+// tabs20 item 1: the Every stock board's words (rating-words.ts): "LEANS UP" until its live record passes.
+const BW = verdictWord("stocks-wide", true);
+const reading = (r: ScanRow) => (r.verdict != null ? verdictWord("stocks-wide", r.verdict === 1 || r.verdict === 2) : "not read");
 
 function Line({ r, right, note, onOpen }: { r: ScanRow; right: string; note?: string | null; onOpen: (symbol: string, name: string) => void }) {
   const thin = r.liquidity === "thin" || r.liquidity === "very-thin";
@@ -64,15 +67,15 @@ export function ScansToday({ onOpen }: { onOpen: (symbol: string, name: string) 
       </div>
       <div className="rounded-xl border border-border bg-surface">
         <h2 className="border-b border-border px-4 py-3 text-sm font-medium">
-          {view.before ? `${n(view.added.length)} new BUYs at the ${view.last} close · ${n(view.dropped.length)} BUYs dropped since ${view.before}` : `New and dropped BUYs start once two sessions' BUYs are stored (the first was ${view.last}).`}
+          {view.before ? `${n(view.added.length)} new ${BW} at the ${view.last} close · ${n(view.dropped.length)} ${BW} dropped since ${view.before}${verdictNote("stocks-wide")}` : `New and dropped ${BW} start once two sessions' readings are stored (the first was ${view.last}).`}
         </h2>
         {view.added.length ? (
-          <Fold summary={`New BUY today (${n(view.added.length)})`} open>
+          <Fold summary={`New ${BW} today (${n(view.added.length)})`} open>
             <ol className="divide-y divide-border">{view.added.slice(0, 200).map((r) => <Line key={r.symbol} r={r} right={r.close == null ? "–" : `$${r.close.toFixed(2)}`} note={r.reason} onOpen={onOpen} />)}</ol>
           </Fold>
         ) : null}
         {view.dropped.length ? (
-          <Fold summary={`BUY dropped today (${n(view.dropped.length)})`}>
+          <Fold summary={`${BW} dropped today (${n(view.dropped.length)})`}>
             <ol className="divide-y divide-border">{view.dropped.slice(0, 200).map((r) => <Line key={r.symbol} r={r} right={r.close == null ? "–" : `$${r.close.toFixed(2)}`} note={r.now} onOpen={onOpen} />)}</ol>
           </Fold>
         ) : null}

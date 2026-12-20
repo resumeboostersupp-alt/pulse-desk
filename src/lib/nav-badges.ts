@@ -6,6 +6,7 @@
 // source for anything, and nothing is estimated.
 import type { AlertKind } from "./board.ts";
 import type { Tab } from "./nav.ts";
+import { verdictWord } from "./rating-words.ts";
 
 /** Sent by the alerts poller after each read: the session day of the list and each stored event's kind. */
 export const BADGE_EVENT = "pulse-desk:alerts-today";
@@ -32,7 +33,7 @@ const KIND_WORDS: Record<AlertKind, string> = {
   "squeeze-watch": "squeeze watch",
   "momentum-confirmed": "momentum confirmed",
   "shortage-level": "commodity supply level",
-  "buy-flip": "turned BUY",
+  "buy-flip": `turned ${verdictWord("stocks-indicator", true)}`,
 };
 
 /** The calendar day in New York, as YYYY-MM-DD. */

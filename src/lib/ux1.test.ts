@@ -61,6 +61,7 @@ test("stage A: the market page header carries the verdict, read once with the Si
 
 // ------------------------------------------------------------------ stage B: the chart's BUY / NOT A BUY history
 
+import { verdictWord } from "./rating-words.ts";
 import { REPLAY_TAIL, changesOf, historyLine, runsOf, stateOf, verdictHistory, type VerdictPoint } from "./signals/verdict-history.ts";
 import { cardReading, factsOf, indicatorRule, verdictOf, type DayBar } from "./signals/asset-signal.ts";
 
@@ -118,7 +119,7 @@ test("stage B: runs, changes and the one-line summary", () => {
   assert.deepEqual(runsOf(pts).map((r) => [r.state, r.days]), [["none", 1], ["not", 1], ["buy", 2], ["none", 1], ["sell", 1], ["not", 1]]);
   assert.deepEqual(changesOf(pts), [{ day: "d3", to: "buy", reason: "weak" }, { day: "d6", to: "not", reason: "Sell signal" }]);
   assert.equal(stateOf(pts[5]), "sell");
-  assert.equal(historyLine({ points: pts, runs: runsOf(pts), changes: changesOf(pts) }), "BUY on 2 of 5 days read (40%) · 2 changes");
+  assert.equal(historyLine({ points: pts, runs: runsOf(pts), changes: changesOf(pts) }), `${verdictWord("stocks-indicator", true)} on 2 of 5 days read (40%) · 2 changes`);
   assert.equal(historyLine({ points: [p("d1", null, null)], runs: [], changes: [] }), null);
 });
 

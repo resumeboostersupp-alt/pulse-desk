@@ -28,6 +28,7 @@ import { signedFixed } from "@/lib/signed-text";
 import { axisMonth, chartSummary, tickDigits } from "@/lib/chart-kit";
 import { useVerdictBand, type BandState } from "@/lib/signals/use-verdict-band";
 import { historyLine } from "@/lib/signals/verdict-history";
+import { boardOfKind, verdictWord } from "@/lib/rating-words";
 
 // The stock, coin or fund page's price chart: candles or a close line, overlays, a volume pane, up to two lower indicator
 // panes, the tested 12-month range where one exists, splits and dividends, and a regime label. A coin's chart is built
@@ -537,7 +538,7 @@ export function PriceChart({
       if (panes.includes("etf")) lines.push(["ETF net flow", typeof r.etfD === "number" ? `${r.etfD < 0 ? "−" : ""}$${big(Math.abs(r.etfD))}` : DASH]);
     }
     const vp = !intra && typeof r.t === "number" ? band.byDay.get(dayOfT(r.t as number)) : undefined;
-    if (vp && vp.code != null) lines.push(["Verdict that day (replayed)", vp.code > 0 ? `BUY ${vp.code === 2 ? "strong" : "weak"}` : `NOT A BUY${vp.reason ? ` · ${vp.reason}` : ""}`]);
+    if (vp && vp.code != null) lines.push(["Verdict that day (replayed)", vp.code > 0 ? `${verdictWord(boardOfKind(kind), true)} ${vp.code === 2 ? "strong" : "weak"}` : `NOT A BUY${vp.reason ? ` · ${vp.reason}` : ""}`]);
     if (Array.isArray(r.fan80) && typeof r.target === "number") {
       lines.push(["Tested range, 8 in 10", `${num((r.fan80 as number[])[0], digits)} – ${num((r.fan80 as number[])[1], digits)}`]);
       lines.push(["Tested range, 5 in 10", `${num((r.fan50 as number[])[0], digits)} – ${num((r.fan50 as number[])[1], digits)}`]);
@@ -562,7 +563,7 @@ export function PriceChart({
     const when = intra ? `${timeText(r.t, true)} ${zone.label}` : dayLabel(r.t);
     const px = ohlc ? `open ${num(r.o, digits)}, high ${num(r.h, digits)}, low ${num(r.l, digits)}, close ${num(r.c, digits)}` : `close ${num(r.c, digits)}`;
     const vp = !intra ? band.byDay.get(dayOfT(r.t)) : undefined;
-    const verdict = vp?.code != null ? `, verdict ${vp.code > 0 ? "BUY" : "NOT A BUY"}` : "";
+    const verdict = vp?.code != null ? `, verdict ${verdictWord(boardOfKind(kind), vp.code > 0)}` : "";
     return `${when}: ${px}, change ${pctTxt(r.chg, 2)}${vol && r.v != null ? `, volume ${big(r.v)}` : ""}${verdict}.`;
   };
 
@@ -978,7 +979,7 @@ export function PriceChart({
       </p>
       {!intra && showVerdict && band.runs.length > 0 && (
         <p className="mt-1 text-xs text-muted" data-verdict-history="">
-          BUY history in this window: {historyLine({ points: band.points, runs: band.runs, changes: band.changes }) ?? "the rule could not be read on any day"}{band.pending ? " (still working back through the days…)" : ""}. Each day is the indicator rule (trend, MACD, RSI, strength against SPY) read on that day's closes only, so no day sees a later price; the Signal card's tested board rules are not replayed. The rule is not tested yet (register 2026-12-14-signals1-indicator-rule-forward): this is where it read BUY, not how BUY days turned out.
+          BUY history in this window: {historyLine({ points: band.points, runs: band.runs, changes: band.changes }, verdictWord(boardOfKind(kind), true)) ?? "the rule could not be read on any day"}{band.pending ? " (still working back through the days…)" : ""}. Each day is the indicator rule (trend, MACD, RSI, strength against SPY) read on that day's closes only, so no day sees a later price; the Signal card's tested board rules are not replayed. The rule is not tested yet (register 2026-12-14-signals1-indicator-rule-forward): this is where it read BUY, not how BUY days turned out.
         </p>
       )}
       {showFan && fanNote && <p className="mt-1 text-xs text-muted">{fanNote} {SURVIVOR_LIMIT}</p>}
