@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadReportCard, type ReportCardAnswer } from "@/lib/learn/report-card.functions";
-import type { CardRow } from "@/lib/learn/report-card";
+import { betBoardWords, type CardRow, type Group } from "@/lib/learn/report-card";
 import { fmtPct, fmtSigned } from "@/components/ui/format";
 import { learn5Results } from "@/lib/learn/learn5-results";
 import { learn5Robust } from "@/lib/learn/learn5-robust-results";
@@ -23,19 +23,28 @@ function Calibration({ r }: { r: CardRow }) {
   );
 }
 
-export function RatingReportCard() {
+/**
+ * The card on Sources › Research (every rating), or one group of it: bets9 puts the Bets rows (every kind of BUY, one
+ * exchange or both) on Bets › Record, from the same stored row.
+ */
+export function RatingReportCard({ group, venue }: { group?: Group; venue?: "kalshi" | "polymarket" } = {}) {
   const ask = useServerFn(loadReportCard);
   const [got, setGot] = useState<ReportCardAnswer | null>(null);
   useEffect(() => {
     ask().then(setGot).catch(() => setGot({ card: null, unavailable: "The store could not be reached just now." }));
   }, [ask]);
   if (!got) return <p className="text-sm text-muted">Reading the report card…</p>;
-  const card = got.card;
+  const all = got.card;
+  const rows = all ? all.rows.filter((r) => (!group || r.group === group) && (!venue || r.id.startsWith(`bets-${venue}-`))) : [];
+  const card = all ? { ...all, rows } : null;
+  const bets = group === "Bets";
   return (
-    <section id="report-card" className="scroll-mt-28 space-y-2 rounded-xl border border-border bg-surface px-4 py-4" data-report-card>
-      <h2 className="text-lg font-semibold">Report card: every BUY and SELL rating, from its own live record</h2>
+    <section id={bets ? "bets-report-card" : "report-card"} className="scroll-mt-28 space-y-2 rounded-xl border border-border bg-surface px-4 py-4" data-report-card={group ?? "all"}>
+      <h2 className="text-lg font-semibold">{bets ? "Report card: every kind of BUY on this board, from its own live record" : "Report card: every BUY and SELL rating, from its own live record"}</h2>
       <p className="text-xs text-muted">
-        Only each rating&apos;s own forward record counts here: calls written down before the outcome and graded later after costs. Nothing from a history test. Until a rating has its registered minimum graded, it says too few graded yet and gives the count.
+        {bets
+          ? "Each kind of BUY YES / BUY NO the board writes down before the market settles, graded at settlement after fees: how many, how often the side won against the chance its price implied, the mean result a share and its t (clustered by close day), and the price paid against how often it won. Under 100 graded or 20 close days a kind says too few graded yet and gives the count."
+          : "Only each rating's own forward record counts here: calls written down before the outcome and graded later after costs. Nothing from a history test. Until a rating has its registered minimum graded, it says too few graded yet and gives the count."}
       </p>
       {!card ? (
         <p className="text-sm text-muted">{got.unavailable}</p>
@@ -52,6 +61,7 @@ export function RatingReportCard() {
                     <span className="font-medium">{r.group}: {r.name}</span>
                     <span className="block text-[11px] text-muted">{r.horizon}; right means {r.hitMeans}; record {r.registerId} ({r.verdict})</span>
                     {r.describedOnly ? <span className="block text-[11px] text-muted">{r.describedOnly}</span> : null}
+                    {r.group === "Bets" ? <span className="block text-[11px] text-muted" data-card-words={r.id}>{betBoardWords(r)}</span> : null}
                     <Calibration r={r} />
                   </td>
                   {r.tooFew ? (

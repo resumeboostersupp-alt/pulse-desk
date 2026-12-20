@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { RatingReportCard } from "@/components/rating-report-card";
 import { nyTime } from "@/lib/feed-freshness";
 import { useServerFn } from "@tanstack/react-start";
 import { leaderOf, listLine, shutLast } from "@/lib/bets";
@@ -647,6 +648,8 @@ export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra }: { only
       </View>
 
       <View k="record" className="space-y-4" defer>
+      {/* bets9 item 3: every kind of BUY this board writes, from its own graded record (the learn5 report card's Bets rows). */}
+      <RatingReportCard group="Bets" venue={only} />
       <BetsStrategy venue={only} onOpenTests={onOpenTests} />
 
       <Panel id="bet-extras" label="Is the market wrong?">
