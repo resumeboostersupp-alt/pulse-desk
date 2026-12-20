@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "The Screener opens on Best buys, and scans reach the listings that had no reading",
+    changes: [
+      { kind: "feature", text: "Screener: Best buys leads the Screener and is the view it opens on. Today's BUYs are ranked by registered evidence only: a rule whose test passed first (none yet), then BUYs under a forward test with more readings agreeing, each with the record of the rule behind it and how easily it trades. The daily top 10 are written down and graded 5, 20 and 60 sessions later against SPY after costs, on the Record tab. Tested forward, not yet proven." },
+      { kind: "feature", text: "Screener: Scans today on Unusual moves and scans: new BUYs and BUYs dropped since the session before, stocks moving now (gaps, outsized moves, new highs), pre-market and after-hours movers, and whether each scan ran on time and covered its list (late or short shows red)." },
+      { kind: "feature", text: "Screener: every listing without a BUY / NOT A BUY reading is counted under one plain reason; listings that trade on fewer sessions are asked for two years of closes once, and Marketstack's stored history fills older closes and volumes with no extra request." },
+      { kind: "feature", text: "Screener: a stock on neither list now shows its sector from its SEC industry code; short interest is kept for every US listing with its settle date; an empty insider or earnings cell says whether it was read." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "The live check after a deploy no longer goes red on a page that was only slow to wake up, and the checks on each change finish sooner",
     changes: [
       { kind: "fix", text: "Behind the scenes: after each deploy the live check first opens the slowest pages once to wake the server, and a page still loading after 15 seconds gets one more try. A page that loads on its second try is listed as \"slow on first load (cold start)\" with both times instead of turning the check red, so a red check now means a page is really broken; a page that fails both tries still turns it red." },

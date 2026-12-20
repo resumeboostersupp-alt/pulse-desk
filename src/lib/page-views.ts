@@ -205,8 +205,8 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
     ],
   },
   screener: {
-    // screener2 (owner 2026-12-20: "can you add all the stocks we have in the stock screener"): every US stock first.
-    fallback: "every",
+    // owner 2026-12-20, asked whether Best buys should be the landing view: "Yes, open on it". Every stock is second.
+    fallback: "opportunities",
     // ux1: Everything over the 15,000-word first-render budget in the 2026-12-14 live check: the other sub-tabs fold there.
     foldInAll: true,
     views: [
