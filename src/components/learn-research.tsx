@@ -123,6 +123,11 @@ function TradeLessBlock({ got }: { got: ResearchAnswer }) {
               Split check ({t.screen.registerId}): a price jump counts as a split error only where the second source disagrees or it equals a stored split. Of the whole-number jumps both sources cover, {t.screen.real} were real moves and {t.screen.errors} errors, so such jumps are kept: {t.screen.keptBack.toLocaleString("en-US")} stock-days the first screen cut are back{t.screen.abvxKept ? " (ABVX's 2025-07-23 rise among them)" : ""}, and {t.screen.cutMore.toLocaleString("en-US")} it let through are cut (stored splits the prices had not applied).
             </p>
           ) : null}
+          {t.repair ? (
+            <p className="text-xs text-muted" data-research-split-repair>
+              Split repair (version {t.repair.version}, run {t.repair.runId}, not a test): where the prices step by the size of a stored split within 2 sessions of it, every earlier close is put on the same basis and the repair is logged with its source, day and factor; the stored prices are not changed. It fixed {t.repair.steps} steps in {t.repair.series} series, including the {t.repair.splitRecordBefore} days in {t.repair.splitRecordSeriesBefore} series the split check had cut ({t.repair.splitRecordAfter} remain), and brings back {t.repair.daysBack.toLocaleString("en-US")} stock-days. On the {t.repair.yahooSteps} repaired days Yahoo also covers, Yahoo's move agrees with the repaired one on {t.repair.yahooStepsAgree}{t.repair.aapl ? " (AAPL's 2014-06-09 and 2020-08-31 among them)" : ""}. The results above were run before the repair; no registered result was re-scored.
+            </p>
+          ) : null}
         </>
       )}
     </div>
