@@ -10,7 +10,9 @@ test("due only on Sunday 18:00-18:59 New York, in winter (UTC-5) and summer (UTC
   assert.ok(digestDue(Date.parse("2026-12-20T23:02:00Z")), "18:02 EST");
   assert.ok(!digestDue(Date.parse("2026-12-20T22:02:00Z")), "17:02 EST");
   assert.ok(digestDue(Date.parse("2027-06-13T22:02:00Z")), "18:02 EDT");
-  assert.ok(!digestDue(Date.parse("2027-06-13T23:02:00Z")), "19:02 EDT");
+  assert.ok(digestDue(Date.parse("2027-06-13T23:02:00Z")), "19:02 EDT: a late start the same evening still writes (jobs1)");
+  assert.ok(digestDue(Date.parse("2026-12-21T04:40:00Z")), "23:40 EST Sunday: a start GitHub made hours late still writes");
+  assert.ok(!digestDue(Date.parse("2026-12-21T05:01:00Z")), "00:01 EST Monday: too late, the upkeep's forced run writes last week's");
   assert.ok(!digestDue(Date.parse("2026-12-21T23:02:00Z")), "a Monday");
 });
 

@@ -102,12 +102,18 @@ export function runWord(run) {
  * lookback, see stalledSince).
  */
 export function cadenceMs(lines, nowMs) {
-  const fires = firesBetween(lines, nowMs - 8 * 86_400_000, nowMs);
+  // jobs1 (2026-12-20): the gaps are read over a week either side of now, so a job that fires twice in one evening a
+  // week (the weekly digest: Sunday 22:02 and 23:02 UTC) shows its real week-long gap, not the hour between its two
+  // fires. Read over the past week alone that hour was its "cadence", and it was called stalled 6 hours after its run.
+  const fires = firesBetween(lines, nowMs - 8 * 86_400_000, nowMs + 8 * 86_400_000);
   if (fires.length < 2) return null;
   let gap = 0;
   for (let i = 1; i < fires.length; i++) gap = Math.max(gap, fires[i] - fires[i - 1]);
-  return gap;
+  return gap > RARE_GAP_MS ? null : gap;
 }
+
+/** A schedule with a quiet spell longer than this (4 days) is weekly or rarer: judged by lookback (stalledSince). */
+export const RARE_GAP_MS = 4 * 86_400_000;
 
 /**
  * Whether a timed workflow has stalled: no run of any kind for more than twice its cadence (plus GitHub's grace, and
@@ -154,7 +160,7 @@ export function stallItems(raw, nowMs) {
     id: `stall:${String(s.file)}`,
     group: "jobs",
     level: "red",
-    text: `The scheduled job "${String(s.name ?? s.file)}" ${s.never ? "has never run" : `has not run for ${Math.round(Number(s.hours) || 0)} hours`}, over twice its schedule, though the upkeep kept asking${s.action ? ` (${String(s.action)})` : ""}.`,
+    text: `The scheduled job "${String(s.name ?? s.file)}" ${s.never ? "has never run" : `has not run for ${Math.round(Number(s.hours) || 0)} hours`}, over twice its schedule${/started: due/.test(String(s.action ?? "")) ? ", though the upkeep started it again" : ""}${s.action ? ` (${String(s.action)})` : ""}.`,
     todo,
   }));
 }

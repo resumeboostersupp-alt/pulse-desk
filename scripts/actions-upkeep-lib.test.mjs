@@ -86,6 +86,18 @@ test("stalled: no run for over twice the cadence; a dropped start or two is not 
   assert.equal(stalledSince([], null, now), null, "no schedule: never stalled");
 });
 
+test("jobs1: a job firing twice one evening a week is weekly, not hourly (the weekly digest read stalled at 131 hours)", () => {
+  const digest = ["2 22 * * 0", "2 23 * * 0"];
+  const now = Date.parse("2026-12-20T03:01:00Z");
+  assert.equal(cadenceMs(digest, now), null, "weekly: judged by lookback");
+  assert.equal(stalledSince(digest, Date.parse("2026-12-14T15:34:40Z"), now), null, "ran after its last fire: not stalled");
+  assert.ok(stalledSince(digest, Date.parse("2026-12-06T23:03:00Z"), Date.parse("2026-12-16T07:00:00Z")) > 48, "a whole Sunday missed and two days past: stalled");
+  assert.equal(cadenceMs(["0 22 * * 1-5"], now), 3 * 86_400_000, "a weekday job keeps its weekend gap");
+  const stalled = stallItems({ at: new Date(now).toISOString(), stalls: [{ file: "a.yml", name: "A", hours: 9, action: "STALLED: no run for 9 hours" }, { file: "b.yml", name: "B", hours: 9, action: "started: due 2026-12-20T02:37Z, no run since; STALLED" }] }, now);
+  assert.doesNotMatch(stalled[0].text, /upkeep started it/, "no claim that the upkeep asked when it did not");
+  assert.match(stalled[1].text, /upkeep started it again/);
+});
+
 test("the Health alert's stall items: one red per stalled job; a missing or old file says the upkeep itself is not running", () => {
   const now = Date.parse("2026-12-19T12:00:00Z");
   const fresh = stallItems({ at: new Date(now - 3_600_000).toISOString(), stalls: [{ file: "collect.yml", name: "Collect", hours: 5.2 }, { file: "x.yml", name: "X", never: true }] }, now);

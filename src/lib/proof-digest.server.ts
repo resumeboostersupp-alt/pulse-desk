@@ -90,7 +90,7 @@ export async function buildDigest(sql: Sql, now: number): Promise<Digest> {
  */
 export async function runDigestJob(sql: Sql, now = Date.now(), force = false): Promise<{ ok: boolean; written: boolean; week: string; why: string }> {
   const { week } = digestWeek(now);
-  if (!force && !digestDue(now)) return { ok: true, written: false, week, why: "not Sunday 18:00 in New York" };
+  if (!force && !digestDue(now)) return { ok: true, written: false, week, why: "not Sunday evening (from 18:00) in New York" };
   const have = await sql.query<{ key: string }>(`select key from kv where key = $1`, [`${DIGEST_PREFIX}${week}`]);
   if (have.length) return { ok: true, written: false, week, why: "already written for this week (never rewritten)" };
   const digest = await buildDigest(sql, now);

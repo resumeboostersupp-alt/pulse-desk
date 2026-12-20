@@ -33,10 +33,15 @@ export function nyParts(ms: number): { date: string; weekday: number; hour: numb
 
 const addDays = (date: string, n: number) => new Date(Date.parse(`${date}T12:00:00Z`) + n * 86400_000).toISOString().slice(0, 10);
 
-/** Whether this moment is the scheduled hour (Sunday 18:00 to 18:59 New York). */
+/**
+ * Whether a scheduled run may write this week's digest: Sunday from 18:00 to 23:59 New York. jobs1 (2026-12-20): it was
+ * the 18:00 hour alone, so a start GitHub made more than an hour late (its scheduler is best effort; the Watch job ran 1
+ * to 3 hours apart) wrote nothing and the week was lost. The digest is still written once a week and never rewritten,
+ * and it still covers the week ending that Sunday (digestWeek), so a later write the same evening changes no figure.
+ */
 export const digestDue = (ms: number): boolean => {
   const p = nyParts(ms);
-  return p.weekday === DIGEST_DAY && p.hour === DIGEST_HOUR;
+  return p.weekday === DIGEST_DAY && p.hour >= DIGEST_HOUR;
 };
 
 /**
