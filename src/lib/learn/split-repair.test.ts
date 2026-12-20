@@ -61,3 +61,16 @@ test("the export (body version 3) repairs a pack whose split was applied twice a
   const ok = msSeries({ d: ["2024-07-11", "2024-07-12", "2024-07-15"], c: [1700, 1706, 171.4], vol: [1000, 1000, 9000], sf: [1, 1, 10] });
   assert.equal(ok.rp, undefined);
 });
+
+test("a step the second source shows too is left as it is and logged as left", () => {
+  const d = ["b1", "b2", "b3", "b4"];
+  const c = [40, 40, 10, 10];
+  const sp = new Map([["b3", [4]]]);
+  const yahooSame = new Map([["b2", 80], ["b3", 20]]);
+  const r = S.repairSplits(d, c, sp, "x", yahooSame);
+  assert.equal(r.repairs.length, 0);
+  assert.deepEqual(r.left, [{ day: "b3", splitDay: "b3", factor: 4 }]);
+  assert.deepEqual(r.c, c);
+  const yahooFlat = new Map([["b2", 10], ["b3", 10.1]]);
+  assert.equal(S.repairSplits(d, c, sp, "x", yahooFlat).repairs.length, 1);
+});

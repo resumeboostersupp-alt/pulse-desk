@@ -25,9 +25,20 @@ const matches = (r: number, f: number) => {
 
 /**
  * Repairs one series (days oldest first, closes on one basis). `splits` are the stored split factors by day (any source,
- * named by `source`). Returns repaired closes, the volume multiplier per day (shares scale inversely) and the log.
+ * named by `source`). `second`: another source's closes by day, when there is one; a step it shows too is left. Returns
+ * repaired closes, the volume multiplier per day (shares scale inversely), the log, and the steps left.
  */
-export function repairSplits(d: readonly string[], c: readonly number[], splits: ReadonlyMap<string, readonly number[]>, source: string): { c: number[]; volScale: number[]; repairs: Repair[] } {
+/** A second source's step agrees with ours when the two returns are within this log distance (learn3 L3.agree). */
+export const REPAIR_AGREE = Math.log(1.25);
+
+export function repairSplits(
+  d: readonly string[],
+  c: readonly number[],
+  splits: ReadonlyMap<string, readonly number[]>,
+  source: string,
+  second: ReadonlyMap<string, number> | null = null,
+): { c: number[]; volScale: number[]; repairs: Repair[]; left: Array<{ day: string; splitDay: string; factor: number }> } {
+  const left: Array<{ day: string; splitDay: string; factor: number }> = [];
   const n = d.length;
   const steps: Array<{ i: number; m: number; repair: Repair }> = [];
   const used = new Set<string>();
@@ -40,6 +51,10 @@ export function repairSplits(d: readonly string[], c: readonly number[], splits:
       for (const f of splits.get(d[j]) ?? []) if (matches(r, f)) { hit = { day: d[j], f }; break; }
     }
     if (!hit) continue;
+    // a second source with the same step on the same two days: the step is in the market's prices too (or both sources
+    // carry it), so it is left as it is and logged as left
+    const a = second?.get(d[i - 1]), b = second?.get(d[i]);
+    if (a != null && b != null && a > 0 && b > 0 && Math.abs(Math.log(r / (b / a))) < REPAIR_AGREE) { left.push({ day: d[i], splitDay: hit.day, factor: hit.f }); continue; }
     used.add(hit.day);
     const F = Math.max(hit.f, 1 / hit.f);
     // a fall of F at the step: the earlier closes were never divided by F (divide them now, m = F); a rise: they were
@@ -57,7 +72,7 @@ export function repairSplits(d: readonly string[], c: readonly number[], splits:
     out[i] = c[i] / k;
     volScale[i] = k;
   }
-  return { c: out, volScale, repairs: steps.map((x) => x.repair) };
+  return { c: out, volScale, repairs: steps.map((x) => x.repair), left };
 }
 
 /** The repaired closes back as they were stored: each logged repair's multiplier taken off every close before its day. */
