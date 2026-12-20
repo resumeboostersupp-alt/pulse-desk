@@ -685,7 +685,8 @@ export function PicksView({ load, onOpen }: { load: PicksLoad | null | undefined
     );
   // tabs11: each listed stock's one BUY or NOT A BUY today (its Screener row's reading). The model's direction is the
   // same for every row and its test failed, so it is said once above the table instead of on every row.
-  const read = useSignalCells((state?.buy ?? []).map((p) => p.symbol));
+  const listed = (state?.buy ?? []).map((p) => p.symbol);
+  const read = useSignalCells(listed);
   const anyLatest = shownBuy.some((x) => x.n != null);
   const anyStop = shownBuy.some((x) => x.n?.toStop != null);
   const sectorMix = Object.entries((state?.buy ?? []).reduce<Record<string, number>>((acc, p) => ({ ...acc, [p.sector || "Other"]: (acc[p.sector || "Other"] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1]);
