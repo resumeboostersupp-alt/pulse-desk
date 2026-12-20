@@ -89,7 +89,7 @@ test("a built season keeps ESPN's ids, the file's team abbreviations, the closin
   assert.equal(kc.homeSpread, -2.5, "nflverse's +2.5 (home favoured) is the file's -2.5");
   assert.equal(kc.total, 47.5);
   assert.equal(kc.indoor, true);
-  assert.deepEqual(kc.qb.away, { pid: "00-001", name: "Patrick Mahomes" }, "no ESPN id on the roster file: the nflverse id");
+  assert.deepEqual(kc.qb.away, { pid: "00-001", name: "Patrick Mahomes", gsis: "00-001" }, "no ESPN id on the roster file: the nflverse id");
   assert.ok(!kc.lines.some((l) => l.name === "Long Snapper"), "a player with no carry, target or catch has no line");
   const kelce = kc.lines.find((l) => l.name === "Travis Kelce");
   assert.equal(kelce.pid, "15847", "ESPN's player id, so rows built before keep joining");
@@ -128,4 +128,24 @@ test("the committed season file is built from nflverse and has every week throug
   for (let w = 1; w <= season.throughWeek; w++) assert.ok(weeks.has(w), `week ${w}`);
   assert.ok(season.throughWeek >= 15, "built after week 15 started");
   assert.ok(season.games.every((g) => g.gameId), "every game carries its nflverse id");
+});
+
+test("nfl2-qb: a side's quarterback is the passer with the most attempts in play-by-play, ties to the first dropback", async () => {
+  const { startersFrom } = await import("./nfl-season-lib.mjs");
+  const play = (passer, kind) => ({ game_id: "G", posteam: "NE", passer_player_id: passer, pass_attempt: kind === "sack" || kind === "pass" || kind === "two" ? "1" : "0", sack: kind === "sack" ? "1" : "0", two_point_attempt: kind === "two" ? "1" : "0" });
+  // B's first dropback (a sack) comes before A's first pass; each then throws twice: B wins the tie.
+  const rows = [play("B", "sack"), play("A", "pass"), play("A", "pass"), play("B", "pass"), play("B", "pass"), play("A", "two"), play("A", "sack")];
+  assert.deepEqual(startersFrom(rows).get("G|NE"), { gsis: "B", attempts: 2 });
+  assert.deepEqual(startersFrom([...rows, play("A", "pass")]).get("G|NE"), { gsis: "A", attempts: 3 });
+  assert.equal(startersFrom([play("C", "sack")]).get("G|NE"), undefined, "a side with only sacks has no passer");
+});
+
+test("nfl2-qb: the committed season file names the play-by-play quarterback with his gsis id (2026_12_NE_LAC: DeVito, not the schedule's Maye)", () => {
+  const text = readFileSync(new URL("../src/lib/nfl-season.ts", import.meta.url), "utf8");
+  const mark = "export const nflSeason: NflSeason = ";
+  const s = JSON.parse(text.slice(text.indexOf(mark) + mark.length).trim().replace(/;$/, ""));
+  const g = s.games.find((x) => x.gameId === "2026_12_NE_LAC");
+  assert.equal(g.qb.away.gsis, "00-0038476");
+  assert.match(g.qb.away.name, /DeVito/);
+  assert.ok(s.games.every((x) => !x.qb.home || x.qb.home.gsis), "every side with a passer carries a gsis id");
 });

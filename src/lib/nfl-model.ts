@@ -41,7 +41,8 @@ export type GameRec = {
   homeSpread: number | null;
   indoor: boolean;
   /** The quarterback who threw the most passes for each side. */
-  qb?: { home?: { pid: string; name: string }; away?: { pid: string; name: string } };
+  /** Each side's quarterback: the main passer in play-by-play (register 2026-12-20-nfl2-qb-starter-from-play-by-play); gsis is nflverse's player id. */
+  qb?: { home?: { pid: string; name: string; gsis?: string }; away?: { pid: string; name: string; gsis?: string } };
   lines: Line[];
 };
 

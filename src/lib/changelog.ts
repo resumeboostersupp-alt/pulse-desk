@@ -33,6 +33,13 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-20",
+    title: "NFL: a finished game's quarterback is the one who actually played",
+    changes: [
+      { kind: "model", text: "NFL board: the \"new starting quarterback\" flag behind the game model and the market-anchored chance now reads who actually threw the passes in each finished game (nflverse's play-by-play), not the schedule's named starter, which was wrong for 20 of 422 sides this season (12 named quarterbacks threw no pass). The flag changes in 22 games this season, 2 of them in the forward test weeks. Written into the test register first (2026-12-20-nfl2-qb-starter-from-play-by-play): rows already recorded are graded as recorded, and the pass rules and judging dates are unchanged." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "NFL: the top-scorer record grades again, and props show how old a sportsbook line is",
     changes: [
       { kind: "fix", text: "Track record: the NFL top-scorer picks, ungraded since 2026-12-08 (about 90 rows waiting), are graded again from nflverse's box scores by the same rule as before (most points at the position in that game, both teams), so their hit rate covers every week again." },

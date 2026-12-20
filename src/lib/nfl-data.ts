@@ -276,7 +276,24 @@ const signed = (x: number, d = 1) => `${signedMinus(x, d)}`;
  * every team's ratings and ranks, the moved panel. `fit` is the frozen model; `firstSpread` carries the first spread
  * seen for each game from earlier reads.
  */
-export function buildCore(args: { games: Game[]; stats: TeamGame[]; injuries: Injury[]; depth: DepthChart | null; fit: Pick<Fit, "coef" | "s">; now: number; firstSpread?: Record<string, number>; leftOut?: string[] }): NflCore | null {
+/**
+ * Each finished game's quarterbacks from the season record (nflverse play-by-play: the side's main passer; register
+ * 2026-12-20-nfl2-qb-starter-from-play-by-play), keyed by nflverse game id, as QbRef with the gsis id the schedule uses.
+ * Sides the record has no gsis id for are left out, so the schedule's named starter stands for them.
+ */
+export function startersOf(season: { games: Array<{ gameId?: string; qb?: { home?: { name: string; gsis?: string }; away?: { name: string; gsis?: string } } }> } | null | undefined): Map<string, { home?: QbRef; away?: QbRef }> {
+  const out = new Map<string, { home?: QbRef; away?: QbRef }>();
+  for (const g of season?.games ?? []) {
+    if (!g.gameId) continue;
+    const ref = (q?: { name: string; gsis?: string }) => (q?.gsis ? { id: q.gsis, name: q.name } : undefined);
+    const home = ref(g.qb?.home);
+    const away = ref(g.qb?.away);
+    if (home || away) out.set(g.gameId, { ...(home ? { home } : {}), ...(away ? { away } : {}) });
+  }
+  return out;
+}
+
+export function buildCore(args: { games: Game[]; stats: TeamGame[]; injuries: Injury[]; depth: DepthChart | null; fit: Pick<Fit, "coef" | "s">; now: number; firstSpread?: Record<string, number>; leftOut?: string[]; starters?: Map<string, { home?: QbRef; away?: QbRef }> }): NflCore | null {
   const { games, stats, depth, fit } = args;
   if (!games.length) return null;
   const injuries = latestInjuries(args.injuries);
@@ -296,7 +313,7 @@ export function buildCore(args: { games: Game[]; stats: TeamGame[]; injuries: In
     qbStatus.set(g.id, { home, away });
     override.set(g.id, { home: home.qb, away: away.qb });
   }
-  const { rows, state } = walk(games, stats, override);
+  const { rows, state } = walk(games, stats, override, args.starters);
 
   // Ratings now and ranks now / before the latest played week.
   const teamsNow = TEAMS.map((t) => t.abbr);

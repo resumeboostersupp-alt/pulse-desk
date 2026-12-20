@@ -33,7 +33,7 @@ made to ESPN or any refused host. Offline scripts: `research/nfl2/check-desk.mjs
 
 ## Not fixed (reported)
 
-- **Starting QB in `games.csv`** (feeds the desk's `lastQb`/`qbChange`, i.e. the registered `nfl-game-model` qbGap feature and the anchored −1.5 "new quarterback" chip): 20 of 422 played sides name a QB other than the main passer; in 12 the named QB threw no pass (e.g. 2026_12_NE_LAC Maye 0 att, DeVito 22). Counting change flags by actual passer instead flips `qbChange` in 10 games (e.g. SEA weeks 4-7, 12; NE week 13; BAL week 11). Not changed: it would alter the input of registered forward tests, which needs a register amendment first (owner/integrator decision).
+- **Starting QB in `games.csv`**: fixed in the nfl2-qb follow-up (see below).
 - **nfl-injury 55/55 voids**: green1 (bbabaeb1, live) already reclassified "not a case"/"qb" rows; daily health shows kind-nfl-injury-benefit green. The actual split is only on the gated page, so not verified from this Mac. Offline estimate for week 14: ~38 rows written, ~7 true new absences.
 - Other builders' files: none needed a change.
 
@@ -59,3 +59,27 @@ from 52% to 51%/50%. N=32 per position for the new weeks is far too small to cal
 Not built in this run (see hand-back). It needs stored Odds API closing lines joined to graded prop/game rows and a
 register entry written before any scoring; the stored lines exist (props-book collector, `BookLine.at`) but the join
 and the registered claim were not reached. Until then every lean reads as it does today (no proven-edge claim is added).
+
+## nfl2-qb follow-up: starting quarterbacks (owner 2026-12-20: "Yes, amend and fix")
+
+Register amendment `2026-12-20-nfl2-qb-starter-from-play-by-play`, committed alone before any code changed.
+
+| Figure | What was wrong | Rows | Cause | Fix | Test (failing first: `qb-failing-first.log`) |
+|---|---|---|---|---|---|
+| Quarterback of a finished game (desk `lastQb`, `qbChange`; model `qbGap`; anchored −1.5 chip) | Schedule names a QB who was not the main passer | 20 of 422 played sides; 12 named QBs threw no pass | `games.csv` home_qb_id/away_qb_id is the expected starter, not who played | Main passer in nflverse play-by-play (most pass attempts, not sacks or two-point tries; tie to the first dropback), carried as `games[].qb.*.gsis` in the season record; `walk()` uses it for finished games; games not yet played keep the registered input | `src/lib/nfl2-qb.test.ts` (real side 2026_12_NE_LAC NE: Maye named, DeVito played), `scripts/nfl-season-lib.test.mjs` (tie rule, committed file) |
+
+Effect on the quarterback-change flag: it differs from the schedule-only reading in 22 games (23 sides), weeks 2–14,
+none in week 15. (An earlier count of 10 games used the weekly player statistics and the current game's named starter;
+the play-by-play count supersedes it.) The forward records start in week 14; two of their games are affected.
+
+Effect on the recorded results, described only (`research/nfl2/qb-effect.mjs`: the desk's own code run as before each
+week's first kickoff, closing moneyline as the market, no weather, so a reconstruction, not the stored rows):
+
+| Game | Flag (recorded → corrected) | Model home chance | Anchored home chance | Market | Result |
+|---|---|---|---|---|---|
+| 2026_14_ATL_CLE | ATL change: yes → no (Dalton also passed most in week 13) | 0.731 → 0.682 | 0.669 → 0.627 | 0.627 | home won |
+| 2026_14_HOU_WAS | WAS change: no → yes (Mariota week 13, Daniels week 14) | 0.469 → 0.413 | 0.405 → 0.363 | 0.405 | home won |
+
+Over the 18 forward games with a result (weeks 14–15): model mean log loss 0.5284 recorded reading vs 0.5394
+corrected; anchored 0.4834 vs 0.4931. In both affected games the wrong flag happened to lean toward the winner. Two
+games say nothing about either reading. Recorded rows stay graded as recorded; nothing was re-tuned.

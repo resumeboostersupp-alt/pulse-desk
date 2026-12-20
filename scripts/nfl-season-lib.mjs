@@ -139,7 +139,35 @@ export function easternToUtc(gameday, gametime) {
 export const GAME_COLS = ["game_id", "season", "game_type", "week", "gameday", "gametime", "away_team", "away_score", "home_team", "home_score", "spread_line", "total_line", "roof", "espn"];
 export const STAT_COLS = ["player_id", "player_display_name", "team", "game_id", "week", "season_type", "carries", "rushing_yards", "rushing_tds", "targets", "receptions", "receiving_yards", "receiving_tds", "attempts"];
 export const ROSTER_COLS = ["season", "team", "position", "status", "full_name", "gsis_id", "espn_id", "week"];
-export const PBP_COLS = ["game_id", "play_type", "yardline_100", "rusher_player_id", "receiver_player_id", "touchdown", "td_player_id", "two_point_attempt", "interception"];
+export const PBP_COLS = ["game_id", "play_type", "yardline_100", "rusher_player_id", "receiver_player_id", "touchdown", "td_player_id", "two_point_attempt", "interception", "posteam", "passer_player_id", "pass_attempt", "sack"];
+
+/**
+ * Each side's quarterback in each game from play-by-play (register 2026-12-20-nfl2-qb-starter-from-play-by-play): the
+ * passer with the most pass attempts for that side (pass_attempt 1, not a sack, not a two-point try); a tie goes to the
+ * passer who took the side's first dropback in play order (his first play as passer, sacks included). The schedule's
+ * named starter was wrong for 20 of 422 sides of 2026 (12 named quarterbacks threw no pass). Rows in file order.
+ * Returns a Map of "game_id|posteam" (nflverse team codes) to { gsis, attempts }.
+ */
+export function startersFrom(pbpRows) {
+  const sides = new Map();
+  pbpRows.forEach((p, i) => {
+    const pid = p.passer_player_id;
+    if (!pid || pid === "NA" || !p.posteam || p.posteam === "NA") return;
+    const key = `${p.game_id}|${p.posteam}`;
+    const side = sides.get(key) ?? new Map();
+    const cell = side.get(pid) ?? { att: 0, first: i };
+    if (p.pass_attempt === "1" && p.sack !== "1" && p.two_point_attempt !== "1") cell.att += 1;
+    side.set(pid, cell);
+    sides.set(key, side);
+  });
+  const out = new Map();
+  for (const [key, side] of sides) {
+    let best = null;
+    for (const [gsis, c] of side) if (!best || c.att > best.attempts || (c.att === best.attempts && c.first < best.first)) best = { gsis, attempts: c.att, first: c.first };
+    if (best && best.attempts > 0) out.set(key, { gsis: best.gsis, attempts: best.attempts });
+  }
+  return out;
+}
 
 /** Finished regular-season games of one season from the schedule, oldest first. */
 export function finishedGames(rows, season) {
@@ -203,6 +231,7 @@ export function buildSeason({ season, scheduleText, statsText, rosterText, pbpRo
   const stats = table(statsText, STAT_COLS, "player stats").filter((r) => r.season_type === "REG" || r.season_type === "");
   const roster = rosterIndex(table(rosterText, ROSTER_COLS, "weekly rosters"), season);
   const rz = redZoneFrom(pbpRows);
+  const starters = startersFrom(pbpRows);
   const pidOf = (gsis) => roster.espn.get(gsis) ?? gsis;
   const byGame = new Map();
   for (const s of stats) {
@@ -226,7 +255,7 @@ export function buildSeason({ season, scheduleText, statsText, rosterText, pbpRo
     for (const s of lines) {
       const team = seasonTeam(s.team);
       const att = n0(s.attempts);
-      if (att > 0 && (!passers[team] || att > passers[team].attempts)) passers[team] = { pid: pidOf(s.player_id), name: s.player_display_name, attempts: att };
+      if (att > 0 && (!passers[team] || att > passers[team].attempts)) passers[team] = { pid: pidOf(s.player_id), name: s.player_display_name, attempts: att, gsis: s.player_id };
       const ra = n0(s.carries);
       const tgt = n0(s.targets);
       const rec = n0(s.receptions);
@@ -237,7 +266,14 @@ export function buildSeason({ season, scheduleText, statsText, rosterText, pbpRo
     const kickoff = easternToUtc(g.gameday, g.gametime);
     const spread = nOrNull(g.spread_line);
     const espnId = String(g.espn ?? "").replace(/\.0$/, "");
-    const qbOf = (t) => (passers[t] ? { pid: passers[t].pid, name: passers[t].name } : undefined);
+    // The side's quarterback from play-by-play (startersFrom); the weekly statistics' most attempts only where the
+    // play-by-play has no passer for the side yet. gsis is the id the schedule's home_qb_id / away_qb_id use.
+    const nameOf = new Map(lines.map((s) => [s.player_id, s.player_display_name]));
+    const qbOf = (t, raw) => {
+      const st = starters.get(`${g.game_id}|${raw}`);
+      if (st) return { pid: pidOf(st.gsis), name: nameOf.get(st.gsis) ?? st.gsis, gsis: st.gsis };
+      return passers[t] ? { pid: passers[t].pid, name: passers[t].name, gsis: passers[t].gsis } : undefined;
+    };
     out.push({
       id: espnId && espnId !== "NA" ? espnId : g.game_id,
       gameId: g.game_id,
@@ -252,7 +288,7 @@ export function buildSeason({ season, scheduleText, statsText, rosterText, pbpRo
       // nflverse's spread_line is the points the home side is favoured by; the file's homeSpread is negative when the home side is favoured.
       homeSpread: spread == null ? null : spread === 0 ? 0 : -spread,
       indoor: g.roof === "dome" || g.roof === "closed",
-      qb: { home: qbOf(home), away: qbOf(away) },
+      qb: { home: qbOf(home, g.home_team), away: qbOf(away, g.away_team) },
       lines: rows.sort((a, b) => a.team.localeCompare(b.team) || b.ra + b.tgt - (a.ra + a.tgt) || a.pid.localeCompare(b.pid)),
     });
   }

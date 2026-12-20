@@ -253,7 +253,7 @@ const byKickoff = (a: Game, b: Game) => a.day.localeCompare(b.day) || (Number.is
  * then updates the ratings, the EPA lists and the last starter. `qbOverride` replaces the games file's starter for a
  * game not yet played (the live page's depth-chart reading); it never touches a played game.
  */
-export function walk(games: Game[], stats: TeamGame[], qbOverride: Map<string, { home?: QbRef | null; away?: QbRef | null }> = new Map()): { rows: Walked[]; state: WalkState } {
+export function walk(games: Game[], stats: TeamGame[], qbOverride: Map<string, { home?: QbRef | null; away?: QbRef | null }> = new Map(), starters: Map<string, { home?: QbRef; away?: QbRef }> = new Map()): { rows: Walked[]; state: WalkState } {
   const sorted = [...games].sort(byKickoff);
   const homes = homeStadiums(sorted);
   const byGame = new Map<string, TeamGame[]>();
@@ -285,8 +285,11 @@ export function walk(games: Game[], stats: TeamGame[], qbOverride: Map<string, {
     const missingStadium = awayMiles == null || homeMiles == null;
     const travel = missingStadium ? 0 : ((awayMiles ?? 0) - (g.neutral ? homeMiles ?? 0 : 0)) / 1000;
     const over = played(g) ? undefined : qbOverride.get(g.id);
-    const qbH = over && "home" in over ? over.home ?? null : g.homeQb;
-    const qbA = over && "away" in over ? over.away ?? null : g.awayQb;
+    // A finished game's quarterback is the side's main passer in play-by-play where the season record has it
+    // (register 2026-12-20-nfl2-qb-starter-from-play-by-play); the schedule's named starter otherwise.
+    const ran = played(g) ? starters.get(g.id) : undefined;
+    const qbH = over && "home" in over ? over.home ?? null : ran?.home ?? g.homeQb;
+    const qbA = over && "away" in over ? over.away ?? null : ran?.away ?? g.awayQb;
     const prevH = lastQb.get(H) ?? null;
     const prevA = lastQb.get(A) ?? null;
     const changeH: 0 | 1 = qbH && prevH && qbH.id !== prevH.id ? 1 : 0;
@@ -338,8 +341,8 @@ export function walk(games: Game[], stats: TeamGame[], qbOverride: Map<string, {
         epa.set(A, [...(epa.get(A) ?? []), { season: g.season, week: g.week, gameId: g.id, off: ao, def: ho, passOff: per(a.passEpa, a.passPlays), rushOff: per(a.rushEpa, a.rushPlays), passDef: per(h.passEpa, h.passPlays), rushDef: per(h.rushEpa, h.rushPlays) }].slice(-EPA_WINDOW));
       }
     }
-    if (g.homeQb) lastQb.set(H, g.homeQb);
-    if (g.awayQb) lastQb.set(A, g.awayQb);
+    if (qbH) lastQb.set(H, qbH);
+    if (qbA) lastQb.set(A, qbA);
   }
   return { rows, state: { elo, epa, lastQb, eloTrail } };
 }
