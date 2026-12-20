@@ -69,7 +69,7 @@ export function NewsBoard() {
     <section className="rounded-xl border border-border bg-surface p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold">News from every reader the site has</h2>
-        {board && <ReadAt at={board.at} every="10 min" />}
+        {board && <ReadAt at={board.at} every="10 min" from="headline" />}
       </div>
       <p className="mt-1 text-sm text-muted">{NOT_A_SIGNAL}</p>
       <FederalRegisterToday />

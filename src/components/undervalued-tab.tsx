@@ -10,13 +10,15 @@ import { loadValue, loadValueForSymbol, type PastTest, type ValueFor, type Value
 import { CAP_BANDS, DEFAULT_QUERY, PRICE_BANDS, SOURCES, sparseHidden, type ColumnKey } from "@/lib/value/view";
 import { METHOD_WORDS, VALUE_ID, YIELD_KEYS, YIELD_WORDS, type Fig } from "@/lib/value/score";
 import { marketHref } from "@/lib/market-address";
+import { signedMinus } from "@/lib/signed-text";
 
 const NOT_TESTED = `Not tested yet: the score and the BUY / NOT A BUY verdict have a forward record (${VALUE_ID}) judged on 2028-06-30 or at 18 monthly lists. Ranked cheap on these measures; not an order and not advice.`;
 /** The one small test line: "not tested yet" until the forward test is judged, then its verdict (register display rule). */
 const testLine = (t: { due: boolean; headline: string } | null | undefined) => (t?.due ? `${t.headline} (${VALUE_ID}). Ranked cheap on these measures; not an order and not advice.` : NOT_TESTED);
 const n0 = (x: number) => x.toLocaleString("en-US");
 const x1 = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? null : `${x.toFixed(1)}×`);
-const pc = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? null : `${(x * 100).toFixed(d)}%`);
+// pipeline4 display spec: the true minus and no sign on a zero ("-0.0%" Accruals and "-12.1%" on the live tab, 2026-12-19).
+const pc = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? null : `${signedMinus(x * 100, d, { plus: false })}%`);
 const sgn = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? null : `${x > 0 ? "+" : ""}${(x * 100).toFixed(d)}%`);
 const bn = (x: number) => (x >= 1e9 ? `$${(x / 1e9).toFixed(x >= 1e11 ? 0 : 1)}B` : `$${(x / 1e6).toFixed(0)}M`);
 const usd = (x: number) => (x >= 1e6 ? `$${(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `$${(x / 1e3).toFixed(0)}K` : `$${x.toFixed(0)}`);

@@ -6,6 +6,7 @@ import { Table, UNTESTED, day, num, tone, usd, useFeed, when } from "@/component
 import { Fold } from "@/components/ui/fold";
 import { ReadAt } from "@/components/ui/read-at";
 import { signedPct } from "@/lib/desk-figures";
+import { signedMinus } from "@/lib/signed-text";
 import type { FeedView } from "@/lib/feed-cache.server";
 import {
   loadCryptoSweep2View,
@@ -230,12 +231,12 @@ export function WeatherSweep2Card() {
 const tffHead = ["Market", "Leveraged funds net", "Week", "Net, % of open interest", "Place in year's range", "Asset managers net", "Week", "Place in year's range"];
 const tffRow = (r: TffRow) => [
   r.plain,
-  <span key="l" className={tone(r.levNet)}>{num(r.levNet)}</span>,
-  ok(r.levChange) ? `${r.levChange > 0 ? "+" : ""}${num(r.levChange)}` : "–",
+  <span key="l" className={tone(r.levNet)}>{ok(r.levNet) ? signedMinus(r.levNet, 0, { plus: false, group: true }) : "–"}</span>,
+  ok(r.levChange) ? signedMinus(r.levChange, 0, { group: true }) : "–",
   signedPct(r.levShare),
   ok(r.levInRange) ? `${Math.round(r.levInRange * 100)}%` : "–",
-  <span key="a" className={tone(r.assetMgrNet)}>{num(r.assetMgrNet)}</span>,
-  ok(r.assetMgrChange) ? `${r.assetMgrChange > 0 ? "+" : ""}${num(r.assetMgrChange)}` : "–",
+  <span key="a" className={tone(r.assetMgrNet)}>{ok(r.assetMgrNet) ? signedMinus(r.assetMgrNet, 0, { plus: false, group: true }) : "–"}</span>,
+  ok(r.assetMgrChange) ? signedMinus(r.assetMgrChange, 0, { group: true }) : "–",
   ok(r.assetMgrInRange) ? `${Math.round(r.assetMgrInRange * 100)}%` : "–",
 ];
 const tffAbout = "Weekly CFTC Traders in Financial Futures report, futures only: positions as of Tuesday, out on Friday. Leveraged funds are hedge funds and trading firms; asset managers are pension funds, insurers and mutual funds. Net is long minus short, in contracts. 0% is the most short week of the last year, 100% the most long. Public data.";

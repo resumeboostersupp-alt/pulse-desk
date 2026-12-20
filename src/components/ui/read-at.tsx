@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { readAtState } from "@/components/ui/read-at-text";
 import { LEVEL_TEXT, repaintMs } from "@/lib/freshness";
+import { lineageNote, type FigureId } from "@/lib/lineage";
 
 /**
  * The clock an as-of line counts from: repainted every 15 s while the figure is under an hour old, every minute after
@@ -24,12 +25,12 @@ export function useAgeClock(at: string | number | null | undefined): number {
  * and never coloured. Shows nothing when the time is unknown.
  *   <ReadAt at={iso} every="5 min" />
  */
-export function ReadAt({ at, every, className = "", prefix = "" }: { at: string | number | null | undefined; every?: string | number | null; className?: string; /** Words before the time ("Prices "). */ prefix?: string }) {
+export function ReadAt({ at, every, className = "", prefix = "", from }: { at: string | number | null | undefined; every?: string | number | null; className?: string; /** Words before the time ("Prices "). */ prefix?: string; /** pipeline4: the figure this time belongs to (lib/lineage.ts); its source note joins the hover title. */ from?: FigureId }) {
   const now = useAgeClock(at);
   const s = readAtState(at, every, now);
   if (!s) return null;
   return (
-    <span title={s.title} data-asof={s.level} suppressHydrationWarning className={`text-xs ${LEVEL_TEXT[s.level]} ${className}`}>
+    <span title={from ? `${s.title} ${lineageNote(from)}` : s.title} data-asof={s.level} suppressHydrationWarning className={`text-xs ${LEVEL_TEXT[s.level]} ${className}`}>
       {prefix}
       {s.text}
     </span>
