@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { FundPeriod, Fundamentals } from "../outside/sec-facts.ts";
 import { coverShareCounts, parseFundamentals, valuation } from "../outside/sec-facts.ts";
-import { ONE_CLASS_SHARE, classSafeShares } from "./score.ts";
+import { ONE_CLASS_SHARE, classSafeShares, figuresOf, type ValueInput } from "./score.ts";
 
 const M = 1e6;
 function period(end: string, p: Partial<FundPeriod> = {}): FundPeriod {
@@ -45,7 +45,7 @@ test("a reverse split the site holds between the period and the cover date keeps
 test("a count over a year older than the newest diluted average is stale: Chewy's 2019 count of 100", () => {
   const c = classSafeShares(f({ value: 100, asOf: "2019-06-17", basis: "balance sheet" }, 420 * M, "2026-11-01"), []);
   assert.equal(c?.value, 420 * M);
-  assert.match(c?.note ?? "", /over a year older/);
+  assert.match((c && c.value != null && c.note) || "", /older than the figures/);
   // A big count that is old is stale too (CME's 2010 cover page).
   assert.equal(classSafeShares(f({ value: 66.6 * M, asOf: "2010-02-17", basis: "cover page" }, 360 * M), [])?.value, 360 * M);
 });
@@ -91,4 +91,27 @@ test("parseFundamentals takes the summed cover count", () => {
   const p = parseFundamentals(json);
   assert.equal(p.shares?.value, 435 * M);
   assert.equal(p.shares?.basis, "cover page");
+});
+
+test("a diluted average that does not agree with profit over profit a share is not trusted (RPAY filed 83.5 billion)", () => {
+  const bad = { shares: { value: 6.47 * M, asOf: "2018-06-18", basis: "balance sheet" as const }, years: [], quarters: [period("2026-09-30", { dilutedShares: 83_502 * M, netIncome: 10 * M, epsDiluted: 0.11 })] };
+  const c = classSafeShares(bad, []);
+  assert.equal(c?.value, null);
+  assert.match((c && c.value == null && c.why) || "", /newest share count on file is from 2018-06-18/);
+  // The same period with a diluted average that agrees (10M / 0.11 = 90.9M) is used.
+  const good = { ...bad, quarters: [period("2026-09-30", { dilutedShares: 90 * M, netIncome: 10 * M, epsDiluted: 0.11 })] };
+  assert.equal(classSafeShares(good, [])?.value, 90 * M);
+  // An old count with no diluted average at all (Berkshire's 2011 class A count): no count.
+  const brk = { shares: { value: 941_481, asOf: "2011-04-29", basis: "cover page" as const }, years: [], quarters: [period("2026-09-30")] };
+  assert.equal(classSafeShares(brk, [])?.value, null);
+  // A stored diluted average that disagrees is no count either (TEM-like 181,311).
+  assert.equal(classSafeShares({ shares: { value: 181_311, asOf: "2026-09-30", basis: "diluted average" }, years: [], quarters: [period("2026-09-30", { dilutedShares: 181_311, netIncome: -50 * M, epsDiluted: -0.29 })] }, [])?.value, null);
+});
+
+test("figuresOf: a company with no usable count is not ranked and says why", () => {
+  const fund = { entity: null, tags: {}, filed: "2026-11-01", latest: null, shares: { value: 941_481, asOf: "2011-04-29", basis: "cover page" }, years: [], quarters: [period("2026-09-30")], ttm: { end: "2026-09-30", basis: "four quarters", revenue: 100 * M, netIncome: 10 * M, eps: 1, operatingCashFlow: null, freeCashFlow: null } } as unknown as Fundamentals;
+  const x = { s: "BRK-B", n: "Berkshire", sector: "Finance", close: 490, day: "2026-12-18", fund, secReadAt: null, facts: null, splits: [], months: null, monthsReadDay: null, dividend: null, forecast: null, signal: null } as unknown as ValueInput;
+  const r = figuresOf(x);
+  assert.ok("why" in r);
+  assert.match((r as { why: string }).why, /^no share count to value it on: the newest share count on file is from 2011-04-29/);
 });
