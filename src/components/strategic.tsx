@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/ui/page-header";
+import { SignalCellView, useSignalCells } from "@/components/signals-today";
 import { marketHref } from "@/lib/market-address";
 import { Boxed, View, ViewBar } from "@/components/ui/page-views";
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -133,6 +134,8 @@ type Col = { key: string; head: string; has: (r: TableRow) => boolean; cell: (r:
 export function StrategicMaterials() {
   const view = useFeed(useServerFn(loadStrategicFn), 30 * 60_000);
   const hub = useLivePrices(TICKERS, []);
+  // tabs11: each company's one BUY or NOT A BUY today (its Screener row's reading); government money is not a reading.
+  const read = useSignalCells(TICKERS);
   const [sort, setSort] = useState<SortKey>("money");
   const [filters, setFilters] = useState<Filters>({ material: "all", kind: "all" });
   const [open, setOpen] = useState<Record<string, boolean>>({});
@@ -184,6 +187,7 @@ export function StrategicMaterials() {
             <a href={marketHref(r.row.ticker, "equity")} className="ml-2 inline-flex min-h-11 items-center text-xs text-primary hover:underline sm:min-h-0" aria-label={`Open the ${r.row.ticker} page`}>
               {r.row.ticker} page →
             </a>
+            <span className="mt-0.5 block text-xs"><SignalCellView cell={read.cells.get(r.row.ticker)} notRead={read.notRead.get(r.row.ticker)} /></span>
             <MaterialChips ids={r.row.materials} />
             {fresh > 0 && (
               <span className="mt-1 block">
