@@ -492,6 +492,12 @@ export const DATASETS: readonly Dataset[] = [
     usedBy: "bet cards: bill questions that name the bill's number (outside view, context only)", source: "clerk.house.gov (Office of the Clerk; sources2 round 2, 2026-12-19)",
   },
   {
+    // sources3 (2026-12-20): the Commodities tab's weekly petroleum backup (outside/petroleum-fred.ts).
+    id: "petroleum-fred", name: "EIA weekly petroleum through FRED", what: "US crude, gasoline and distillate stocks and refinery use as FRED republishes EIA's weekly series, six years a series, kept as one small copy; read only while EIA's own page is unreadable or more than ten days behind.",
+    tables: [], kv: ["feed:commod-petroleum-fred"], newest: kvAt("feed:commod-petroleum-fred"), rule: { kind: "hours", hours: 240 },
+    usedBy: "the Commodities tab's Weekly petroleum block, in place of EIA's own copy while that is missing", source: "api.stlouisfed.org (FRED API, the owner's key; EIA series WCESTUS1, WGTSTUS1, WDISTUS1, WPULEUS3)",
+  },
+  {
     // sources2 round 2 (2026-12-19): the outside as-of store (migration 0280), first filled by Coin Metrics.
     id: "outside-asof", name: "Outside figures with the time they were known", what: "Bitcoin and ether on-chain figures from Coin Metrics (exchange flows, coins on exchanges, MVRV, active addresses), one row a value and read, so revised days keep their earlier values.",
     tables: ["outside_asof"], kv: ["feed:s2-coinmetrics"], newest: "select max(known_at) as newest from outside_asof", rule: { kind: "hours", hours: 72 },

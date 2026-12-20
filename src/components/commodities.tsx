@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/ui/page-header";
+import { PETROLEUM_FRED_SOURCE } from "@/lib/outside/petroleum-fred";
 import { NewsSentimentFold } from "@/components/news-sentiment-fold";
 import { View, ViewBar, openPanel } from "@/components/ui/page-views";
 import { SegmentedControl } from "@/components/ui/segmented";
@@ -310,7 +311,7 @@ function Details({ v }: { v: CommoditiesView }) {
         ) : (
           <p className="text-muted">{DASH} {v.petroleum.note ?? ""}</p>
         )}
-        <p className="mt-2 text-xs text-muted">Thousand-barrel figures shown in millions of barrels (M). Source: EIA Weekly Petroleum Status Report history pages, week ending on the date shown.</p>
+        <p className="mt-2 text-xs text-muted">Thousand-barrel figures shown in millions of barrels (M). Source: {v.petroleum.source === PETROLEUM_FRED_SOURCE ? "EIA's weekly series as FRED republishes them, while EIA's own page turns the site's reader away (this product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis)" : "EIA Weekly Petroleum Status Report history pages"}, week ending on the date shown.</p>
       </Fold>
 
       <Fold summary="Natural gas storage by region" hint="EIA, with its own 5-year average" className="rounded-xl border border-border bg-surface">

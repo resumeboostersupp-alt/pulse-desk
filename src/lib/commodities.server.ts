@@ -63,6 +63,8 @@ import { CASH_SOURCE, type CashData } from "./mars-cash.ts";
 import type { CpcView } from "./weather-outlooks.server.ts";
 import type { Close } from "./tab-extras.ts";
 import { sharedAnswer } from "./shared-answer.ts";
+import { eiaOwnCurrent, fredObservationsUrl, parseFredWeekly, PETROLEUM_FRED, PETROLEUM_FRED_NOTE, PETROLEUM_FRED_SOURCE } from "./outside/petroleum-fred.ts";
+import { readSecret } from "./outside/keyed-sources.ts";
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -205,6 +207,44 @@ export function loadPetroleum(deps: FeedDeps = {}): Promise<FeedView<PetroleumDa
   }, deps);
 }
 
+/**
+ * sources3 (2026-12-20): the same EIA weekly series as FRED republishes them (outside/petroleum-fred.ts), four requests
+ * with the owner's FRED key. Read only through loadPetroleumBest, while EIA's own copy is missing or old.
+ */
+export function loadPetroleumFred(deps: FeedDeps & { env?: Record<string, string | undefined> } = {}): Promise<FeedView<PetroleumData>> {
+  const key = readSecret("FRED_API_KEY", deps.env);
+  const now = nowOf(deps);
+  return loadFeed<PetroleumData>({
+    key: "feed:commod-petroleum-fred", source: PETROLEUM_FRED_SOURCE, refreshMs: 6 * HOUR, budgetMs: 20000, timeoutMs: 10000,
+    off: key ? null : "Set FRED_API_KEY in Vercel to read EIA's weekly figures through FRED.",
+    read: async (get) => {
+      const out: PetroleumData = {};
+      for (const s of PETROLEUM_FRED) {
+        // The key travels only in this request's address; it is never returned, stored or logged.
+        const pts = parseFredWeekly(await get(`${fredObservationsUrl(s.series, now)}&api_key=${encodeURIComponent(key as string)}`), s);
+        const stat = weeklyStat(pts, s.id === "refinery");
+        if (stat) out[s.id] = stat;
+      }
+      return Object.keys(out).length ? out : null;
+    },
+  }, deps);
+}
+
+/**
+ * The Commodities tab's weekly petroleum: EIA's own copy while it is current, else EIA's figures through FRED with a
+ * note saying so; EIA's own view (with its refusal note) when neither has figures.
+ */
+export async function loadPetroleumBest(deps: FeedDeps & { env?: Record<string, string | undefined> } = {}, own?: FeedView<PetroleumData>): Promise<FeedView<PetroleumData>> {
+  const eia = own ?? (await loadPetroleum(deps));
+  if (eiaOwnCurrent(eia.data, nowOf(deps))) return eia;
+  const fred = await safeFeed(loadPetroleumFred(deps), PETROLEUM_FRED_SOURCE);
+  if (!fred.data || (eia.data && !newerWeek(fred.data, eia.data))) return eia;
+  return { ...fred, note: [PETROLEUM_FRED_NOTE, fred.note].filter(Boolean).join(" ") };
+}
+
+const newestWeek = (d: PetroleumData): string => Object.values(d).reduce((m, s) => (s && s.date > m ? s.date : m), "");
+const newerWeek = (a: PetroleumData, b: PetroleumData): boolean => newestWeek(a) > newestWeek(b);
+
 export function loadGasStorage(deps: FeedDeps = {}): Promise<FeedView<GasStorage>> {
   return loadFeed<GasStorage>({
     key: "feed:commod-eia-gas", source: "US Energy Information Administration (weekly natural gas storage)", refreshMs: 6 * HOUR,
@@ -304,7 +344,7 @@ export async function loadCommodities(deps: CommodityDeps = {}): Promise<Commodi
   const [y, cot, petroleum, gas, wasde, realYields, pink, fao, cash, w, o] = await Promise.all([
     yahooFeeds(deps),
     safeFeed(loadCommodityCot(deps), "CFTC Commitments of Traders (Disaggregated, futures only)"),
-    safeFeed(loadPetroleum(deps), "US Energy Information Administration (weekly petroleum)"),
+    safeFeed(loadPetroleumBest(deps), "US Energy Information Administration (weekly petroleum)"),
     safeFeed(loadGasStorage(deps), "US Energy Information Administration (weekly natural gas storage)"),
     safeFeed(loadWasde(deps), "USDA World Agricultural Supply and Demand Estimates"),
     safeFeed(loadRealYields(deps), "US Treasury (daily real yield curve)"),

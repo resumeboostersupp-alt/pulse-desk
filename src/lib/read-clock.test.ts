@@ -54,8 +54,8 @@ test("a clock never lengthens a refresh time, and an unlisted key keeps its own"
   }
 });
 
-test("every clock names a feed the collector keeps warm, or a rates section", () => {
-  const warmed = new Set(FEED_RULES.filter((r) => r.cls === "warmed").map((r) => r.key));
+test("every clock names a kept feed with a rule, or a rates section", () => {
+  const warmed = new Set(FEED_RULES.filter((r) => r.cls !== "retired" && !r.prefix).map((r) => r.key));
   const sections = new Set(Object.values(ratesSections).map((s) => `${RATES_PREFIX}:${s.id}`));
   for (const c of READ_CLOCKS) assert.ok(warmed.has(c.key) && (!c.key.startsWith(`${RATES_PREFIX}:`) || sections.has(c.key)), c.key);
   assert.equal(new Set(READ_CLOCKS.map((c) => c.key)).size, READ_CLOCKS.length, "one clock a key");
