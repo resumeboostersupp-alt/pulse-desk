@@ -7587,6 +7587,105 @@
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-20-nfl2-qb-starter-from-play-by-play' (part of the two forward tests; running until they are judged).",
       "barNote": "Registered 2026-12-20T20:45Z by the nfl2 builder before the desk's quarterback code changed.",
       "entered": "2026-12-20 by the nfl2 builder on the owner's answer \"Yes, amend and fix\", before the corrected input was used anywhere."
+    },
+    {
+      "id": "2026-12-20-lists1-scan-lists-common-shares-only",
+      "registered": "2026-12-20",
+      "registeredAt": "2026-12-20T21:25Z",
+      "family": "lists1-2026-12-20",
+      "amends": "every registered test whose universe reads src/lib/universe-data.ts or src/lib/cheap-universe-data.ts (listed in coversNamed and coversByCode); adds to what each must also report and narrows the lists formed from now on; changes no pass rule, cost or judging date",
+      "owner": "Asked whether the scan lists should drop their non-common listings, with a written amendment first, the owner answered (2026-12-20): \"Yes, amend and drop\".",
+      "defect": "Preferred shares, notes and baby bonds were in a common-stock universe. The $1B+ list (src/lib/universe-data.ts, built 2026-11-29) held 10 such listings and the cheap list (src/lib/cheap-universe-data.ts, built 2026-12-02) held 12, the same 10 plus FCNCP and MNSBP: six notes (EAI, ELC, EMP, ENJ, ENO, GJS: first mortgage bonds, collateral trust bonds and a STRATS trust certificate) and six preferreds or depositary preferreds (CDZIP, FCNCP, FRMEP, LILAP, MNSBP, WAFDP). Each trades like a bond near its par value, and anything valued on the company's per-common-share filings reads absurd figures (FCNCP read a P/E of 0.1 on the Undervalued list of 2026-12-18).",
+      "rule": "A listing is NON-COMMON when pipeline4's securityKind (src/lib/guards/security.ts as of this entry) gives it a kind other than common, ADR, fund or unknown (notCommonProblem with funds allowed), read from the exchanges' symbol file (src/lib/listed-directory-data.ts kind codes) when the file has the listing, else from its name, else from a five-letter Nasdaq symbol's fifth letter. On the lists of this entry's date it marks exactly the 22 listings above (12 symbols), every one by its symbol file code. Funds stay (a closed-end fund, a business development company or a spot bitcoin fund is a fund, not a per-share valuation of a company); that is unchanged.",
+      "effective": "Grades already recorded stay exactly as recorded, and records and rows already written are graded as written: nothing is re-ranked, re-scored or re-graded. Lists formed after this entry (every scan, cohort, board, forward record row and backtest run that reads either file after the commit that drops the listings) exclude them. A forward test's first record formed on the dropped lists is the first one written after that commit reaches the deployed site.",
+      "unchanged": "Every pass rule, bar, cost, placebo, horizon, cell, multiple-testing family and judging date of every covered entry stays exactly as written. This entry is not a re-tune: it removes inputs that were never common shares, decided by a rule written before any result of the narrower lists was read.",
+      "mustAlsoReport": "Every covered test, whenever it next reports or is judged, ALSO reports its result with and without the 12 symbols, as a described-only read that never enters its verdict: (a) WITH: the result exactly as its own entry scores it; (b) WITHOUT: the same result with every row, pick, cohort member or event whose symbol is one of CDZIP, EAI, ELC, EMP, ENJ, ENO, FCNCP, FRMEP, GJS, LILAP, MNSBP, WAFDP removed, nothing else changed (a ranked list is the recorded list minus those names; nothing is re-ranked into their places); (c) how many rows, picks or events those symbols held. A test none of whose recorded rows holds any of the 12 reports them as identical, with the count 0.",
+      "coversNamed": [
+        "2026-12-02-options-unusual-forward",
+        "2026-12-02-exploder-score-forward",
+        "2026-12-05-options-lean-history",
+        "2026-12-06-explosive-h2-dtc-catalyst-rvol-forward",
+        "2026-12-06-sentiment-agreement-forward",
+        "2026-12-06-explosive-board-forward",
+        "2026-12-06-indicator-direction-baselines",
+        "2026-12-07-big-calls-forward",
+        "2026-12-07-after-hours-to-open-history",
+        "2026-12-07-after-hours-forward",
+        "2026-12-07-drivers-ensemble-history",
+        "2026-12-07-explosive-v2-history",
+        "2026-12-07-explosive-v2-forward",
+        "2026-12-07-explosive-lifecycle-history",
+        "2026-12-07-unusual-clusters-forward",
+        "2026-12-07-options-ivrank-forward",
+        "2026-12-07-options-unusual-strikes-forward",
+        "2026-12-07-options-skew-forward",
+        "2026-12-07-options-gex-range-forward",
+        "2026-12-07-congress-trades-history",
+        "2026-12-07-drivers-readings-history",
+        "2026-12-07-sec-fundamentals-history",
+        "2026-12-07-picks-engine-harness",
+        "2026-12-07-explosive-v3-history",
+        "2026-12-07-drivers-weighted-history",
+        "2026-12-07-congress-self-directed-history",
+        "2026-12-07-picks-boosted-trees-holdout",
+        "2026-12-08-swing-setups-forward",
+        "2026-12-08-sw2-families-history",
+        "2026-12-08-sw2-flagship-history",
+        "2026-12-08-sw2-checklist-history",
+        "2026-12-08-sw2-ensemble-history",
+        "2026-12-08-sw2-ensemble-forward",
+        "2026-12-08-sw2-horizons-history",
+        "2026-12-08-explosive-board-forward-v2",
+        "2026-12-12-sentiment3-media-score-forward",
+        "2026-12-12-sentiment3-expert-blend-forward",
+        "2026-12-13-sentiment3-disagreement-forward",
+        "2026-12-13-sentiment3-analyst-trend-forward",
+        "2026-12-13-sentiment3-priced-in-forward",
+        "2026-12-14-explosive-closes-only",
+        "2026-12-20-learn3-laggard-where"
+      ],
+      "coversByCode": [
+        {
+          "id": "2026-12-02-picks-engine",
+          "readBy": "src/lib/picks.server.ts"
+        },
+        {
+          "id": "2026-12-06-explosive-h3-otm-calls-forward",
+          "readBy": "scripts/backtest-explosive-v2.mjs"
+        },
+        {
+          "id": "2026-12-07-explosive-assets-history",
+          "readBy": "scripts/backtest-explosive-v3.mjs"
+        },
+        {
+          "id": "2026-12-07-explosive-downside-history",
+          "readBy": "scripts/backtest-explosive-v3.mjs"
+        },
+        {
+          "id": "2026-12-07-outlook-5d-harness",
+          "readBy": "scripts/backtest-drivers.mjs"
+        },
+        {
+          "id": "2026-12-07-pead-history",
+          "readBy": "scripts/backtest-explosive-v3.mjs"
+        },
+        {
+          "id": "2026-12-12-shortage-producers-forward",
+          "readBy": "src/lib/commodity-companies.test.ts"
+        },
+        {
+          "id": "2026-12-14-bb-squeeze-expansion-history",
+          "readBy": "scripts/models6-bb-report.mjs"
+        },
+        {
+          "id": "2026-12-20-learn3-second-source-rerun",
+          "readBy": "scripts/learn3.mjs"
+        }
+      ],
+      "why": "A universe meant to be common stocks held bonds and preferreds. Their prices barely move and their per-share figures are the common's, so a test that ranked or averaged them measured that error, not the signal. Dropping them makes every scan's inputs what the entries say they are; the with-and-without read shows, for each test, whether the error moved its result.",
+      "timing": "Written before the listings were dropped from either file, before the builder scripts were changed, and before any with-and-without read of any covered test was computed.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-20-lists1-scan-lists-common-shares-only' (an amendment of the covered entries; no verdict of its own).",
+      "entered": "2026-12-20 by the lists1 builder."
     }
   ]
 }
