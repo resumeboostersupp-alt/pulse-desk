@@ -90,7 +90,7 @@ function assemble(repair = null, storesIn = null) {
     keptByS3bCutByLearn2: 0, cutByS3bKeptByLearn2: 0,
     abvx: null,
     keptDays: 0,
-    repair: { mode: repair, series: 0, repairs: 0, kinds: {}, examples: [], agreeYahooBefore: 0, agreeYahooAfter: 0, withYahoo: 0, aapl: [] },
+    repair: { mode: repair, series: 0, repairs: 0, kinds: {}, examples: [], agreeYahooBefore: 0, agreeYahooAfter: 0, withYahoo: 0, left: 0, leftExamples: [], aapl: [] },
   };
   // Every US symbol: its chosen series (u), the second source (o) and both sources' stored splits.
   const sym = new Map();
@@ -120,14 +120,15 @@ function assemble(repair = null, storesIn = null) {
     if (s.v.length !== s.d.length) s.v = new Float64Array(s.d.length);
     const e = sym.get(X.norm(x.s));
     if (repair != null) {
-      const served = x.rp?.length ? "repaired" : "as stored";
-      let before = s.c, after = s.c, log = x.rp ?? [];
-      if (served === "as stored") {
-        const fix = SR.repairSplits(d, Array.from(s.c), msSp, "marketstack split_factor");
-        after = Float64Array.from(fix.c); log = fix.repairs;
-      } else before = Float64Array.from(SR.undoRepairs(d, Array.from(s.c), log));
+      // the closes as stored (a version-3 part's rp log undone), then the repair step with the Yahoo cache series as the
+      // second source: a step Yahoo shows too is left
+      const before = x.rp?.length ? Float64Array.from(SR.undoRepairs(d, Array.from(s.c), x.rp)) : s.c;
+      const fix = SR.repairSplits(d, Array.from(before), msSp, "marketstack split_factor", e?.u ? closeMap(e.u) : null);
+      const after = Float64Array.from(fix.c), log = fix.repairs;
+      rep.repair.left += fix.left.length;
+      for (const r of fix.left) if (rep.repair.leftExamples.length < 20) rep.repair.leftExamples.push({ s: x.s, ...r });
       const use = repair ? after : before;
-      if (use !== s.c) { const k = Float64Array.from(use, (q, i) => s.c[i] / q); s.v = Float64Array.from(s.v, (q, i) => q * k[i]); s.c = use; }
+      if (use !== s.c && use.some((q, i) => q !== s.c[i])) { const k = Float64Array.from(use, (q, i) => s.c[i] / q); s.v = Float64Array.from(s.v, (q, i) => q * k[i]); s.c = use; }
       if (log.length && repair) {
         const R0 = rep.repair;
         R0.series++; R0.repairs += log.length;
