@@ -90,7 +90,7 @@ function assemble(repair = null, storesIn = null) {
     keptByS3bCutByLearn2: 0, cutByS3bKeptByLearn2: 0,
     abvx: null,
     keptDays: 0,
-    repair: { mode: repair, series: 0, repairs: 0, kinds: {}, examples: [], agreeYahooBefore: 0, agreeYahooAfter: 0, withYahoo: 0, left: 0, leftExamples: [], aapl: [] },
+    repair: { mode: repair, series: 0, repairs: 0, kinds: {}, examples: [], agreeYahooBefore: 0, agreeYahooAfter: 0, withYahoo: 0, left: 0, leftExamples: [], stepWithYahoo: 0, stepAgreeBefore: 0, stepAgreeAfter: 0, flipped: [], aapl: [] },
   };
   // Every US symbol: its chosen series (u), the second source (o) and both sources' stored splits.
   const sym = new Map();
@@ -136,8 +136,19 @@ function assemble(repair = null, storesIn = null) {
         const y = e?.u; // the Yahoo cache series of the same symbol, when there is one
         if (y) {
           R0.withYahoo++;
-          if (Q.crossSourceAgree({ d, c: before }, y).agree) R0.agreeYahooBefore++;
-          if (Q.crossSourceAgree({ d, c: after }, y).agree) R0.agreeYahooAfter++;
+          const ab = Q.crossSourceAgree({ d, c: before }, y).agree, aa = Q.crossSourceAgree({ d, c: after }, y).agree;
+          if (ab) R0.agreeYahooBefore++;
+          if (aa) R0.agreeYahooAfter++;
+          // the step day itself: Yahoo's return across it beside ours, before and after the repair
+          const ym = closeMap(y);
+          for (const r of log) {
+            const i = d.indexOf(r.day), p0 = ym.get(d[i - 1]), p1 = ym.get(d[i]);
+            if (!(i > 0 && p0 > 0 && p1 > 0)) continue;
+            R0.stepWithYahoo++;
+            if (Math.abs(Math.log(after[i] / after[i - 1] / (p1 / p0))) < Math.log(1.25)) R0.stepAgreeAfter++;
+            if (Math.abs(Math.log(before[i] / before[i - 1] / (p1 / p0))) < Math.log(1.25)) R0.stepAgreeBefore++;
+          }
+          if (ab && !aa && R0.flipped.length < 20) R0.flipped.push({ s: x.s, repairs: log.map((r) => `${r.day} ${r.factor} ${r.kind}`), yahooLast: y.d[y.d.length - 1], msLast: d[d.length - 1] });
         }
       }
       if (X.norm(x.s) === "AAPL") {
