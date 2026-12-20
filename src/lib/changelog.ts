@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "Earnings, insider and short-interest events were tested as buy signals on the checked prices: none beats SPY after costs, so no event signal is shown",
+    changes: [
+      { kind: "data", text: "You can now trust that the event tests read nothing before it was public: one indicator workbench joins each stock's checked prices (second-source split check and split repair) with its earnings reactions (169,263 in 4,329 stocks, 2011 on), short-interest changes (435,533 in 3,789 stocks, 2021 on) and insider purchases, each value dated by the first session it could be known; the run found none dated earlier. Analyst upgrades have no dated history in the site's stores, so they were not tested. Sources > Research." },
+      { kind: "model", text: "You can trust that no earnings, insider or short-interest event is offered as a buy signal because none earned it: in one family corrected across its six cells, written down before the run, stocks after an earnings reaction 5 points or more above SPY trailed SPY after costs (by 1.1% on average over the next 20 sessions, t -2.9, 2019 to 2026), and so did stocks after a quarter fall in days to cover (by 1.0%, t -3.3, 2021 on); insider purchase pairs were too few to test (196 records, from 2023)." },
+      { kind: "model", text: "You can trust that combining weak signals was tested once, not tried until one worked: the equal-weight mix of those events and 6-month strength, a monthly top-tenth list kept while in the top third, made -3.3% a year against SPY after costs (t -0.7, 94 months), so it is not shown." },
+      { kind: "data", text: "You can now trust that a Signal card's short-interest and insider lines are not built on broken data: they go off, saying why, while the collector's hourly data check finds their store stopped, empty or breaking a rule, and come back by themselves." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "One BUY or NOT A BUY per stock everywhere: Under $10, Small deals, Explosive and the commodity companies read the Screener's reading",
     changes: [
       { kind: "fix", text: "Under $10, All stocks: the Signal column now shows BUY or NOT A BUY for the stocks outside the nightly $1B+ scan too (it was a dash on every one of them), read from the stock's row in the Screener with the same rule; a stock the rule cannot read says why on its row (for example only 40 daily closes stored, the rule needs 210). \"Buys only\" and the Signal sort use them." },

@@ -135,9 +135,30 @@ function TradeLessBlock({ got }: { got: ResearchAnswer }) {
 }
 
 /** learn3: where the SELL list's edge sits (2026-12-20-learn3-laggard-where) and the trend rule on other assets (2026-12-20-learn3-asset-trend). */
+const CELL_WORDS: Record<string, string> = { EARN: "after an earnings reaction 5+ points above SPY", INSIDER: "after a second insider purchase in 30 days", SHORT: "after days to cover fell a quarter" };
+const FEATURE_WORDS: Record<string, string> = { earnGap: "earnings reactions", insiderBuys30: "insider purchases", siChange: "short-interest changes" };
+
+function EventsBlock({ e }: { e: NonNullable<ResearchAnswer["events"]> }) {
+  const tested = e.cells.filter((c) => c.verdict !== "too few months");
+  const few = [...new Set(e.cells.filter((c) => c.verdict === "too few months").map((c) => c.cell))];
+  const ins = e.coverage.find((c) => c.feature === "insiderBuys30");
+  return (
+    <>
+      <p data-research-workbench>
+        <span className="font-semibold">Indicator workbench</span> (run {e.runId}): each stock&apos;s checked prices joined with its events, every value dated by the first session it was public. {e.coverage.map((c) => `${FEATURE_WORDS[c.feature] ?? c.feature}: ${c.stamps.toLocaleString("en-US")} in ${c.series.toLocaleString("en-US")} stocks${c.first ? `, ${c.first.slice(0, 4)} to ${c.last?.slice(0, 4)}` : ""}`).join("; ")}. No value is dated before it was public ({e.coverage.reduce((p, c) => p + c.lookAhead, 0)} found). Analyst upgrades have no dated history in the stores, so they are not tested.
+      </p>
+      <p data-research-events>
+        <span className="font-semibold">Event signals</span> (one family, corrected across its cells; how much the stocks beat SPY after costs over the sessions held, the mean of each entry month, held-out years): {tested.map((c) => `${CELL_WORDS[c.cell] ?? c.cell}, ${c.h} sessions: ${pct(c.meanMonthly, 1)} (t ${c.t?.toFixed(1) ?? "–"}, ${c.heldFrom} to ${c.heldTo})`).join("; ")}.{few.length ? ` Too few months to test: ${few.map((c) => CELL_WORDS[c] ?? c).join(", ")}${ins ? ` (the stores hold ${ins.stamps.toLocaleString("en-US")} insider purchase records for these stocks, from ${ins.first?.slice(0, 7) ?? "–"})` : ""}.` : ""}{" "}
+        {e.passed.length ? <span className="text-up">Passed: {e.passed.join(", ")}.</span> : <span className="text-down">None passed, so no event signal is shown on the boards.</span>}
+        {e.combined ? <> The combined score (those events plus 6-month strength, ranked equally, monthly top tenth): {pct(e.combined.annualNet, 1)} a year after costs (t {e.combined.t?.toFixed(1) ?? "–"}, {e.combined.heldFrom} to {e.combined.heldTo}): <span className={e.combined.verdict === "passed" ? "text-up" : "text-down"}>{e.combined.verdict}</span>.</> : null}
+      </p>
+    </>
+  );
+}
+
 function WhereAndAssetsBlock({ got }: { got: ResearchAnswer }) {
   const w = got.laggardWhere, a = got.assetTrend;
-  if (!w && !a) return null;
+  if (!w && !a && !got.events) return null;
   const size = w?.cells.filter((c) => c.id.startsWith("size:")) ?? [];
   const best = w?.cells.filter((c) => c.id.startsWith("sector:") && c.inFamily).sort((x, y) => (y.t ?? -9) - (x.t ?? -9))[0];
   return (
@@ -154,6 +175,7 @@ function WhereAndAssetsBlock({ got }: { got: ResearchAnswer }) {
           {a.passed.length ? <span className="text-up">Passed: {a.passed.join(", ")}.</span> : <span className="text-down">None passed, so no trend rating is shown.</span>}
         </p>
       ) : null}
+      {got.events ? <EventsBlock e={got.events} /> : null}
     </div>
   );
 }
