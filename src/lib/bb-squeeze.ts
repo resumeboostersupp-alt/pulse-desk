@@ -18,6 +18,12 @@ import { splitSuspect } from "./swing2-live.ts";
 import { cardReading, verdictOf, type RuleRecord, type RuleReading, type VerdictCode } from "./signals/asset-signal.ts";
 
 export const BB_VIEW_KEY = "bb-squeeze";
+/**
+ * tabs11: the stored view's shape. Raise it whenever a row gains a field the page reads (catboll added the verdict, the
+ * break, the band distances): the collector then rebuilds a view an older writer stored for the same session instead of
+ * keeping it until the next session (on 2026-12-20 all 50 rows read "not read" with four empty columns for that reason).
+ */
+export const BB_VIEW_SHAPE = 2;
 export const BB = {
   n: 20,
   k: 2,
@@ -89,6 +95,8 @@ export type BbRow = BbReading & { s: string; n: string; sec: string; /** catboll
 export type VolumeFallback = ReadonlyMap<string, { v: number; day: string }>;
 
 export type BbView = {
+  /** tabs11: BB_VIEW_SHAPE when written; absent on a view from before catboll's fields. */
+  shape?: number;
   /** The stored session the readings are from. */
   day: string;
   builtAt: string;
@@ -326,6 +334,7 @@ export function buildView(series: ReadonlyMap<string, BbSeries>, markets: readon
   const met = (r: BbRow) => ruleCheck(r, r.k).met;
   const extra = rows.slice(BB.keep).filter((r) => r.brk).sort((a, b) => Number(isBuy(b)) - Number(isBuy(a)) || Number(met(b)) - Number(met(a)) || (a.brk!.ago - b.brk!.ago) || byTightest(a, b)).slice(0, BB.keepExtra);
   return {
+    shape: BB_VIEW_SHAPE,
     day,
     builtAt: now.toISOString(),
     scanned,

@@ -6,7 +6,7 @@
 // where that store holds the stock (closes_daily carries no volume). Writes: kv "bb-squeeze", once per stored session
 // (rebuilt when the newest stored session changes). Nothing is recorded as a forecast: the list is descriptive.
 import type { Sql } from "./db.ts";
-import { BB_VIEW_KEY, buildView, meanVolume20, type BbKind, type BbView, type VolSeries } from "./bb-squeeze.ts";
+import { BB_VIEW_KEY, BB_VIEW_SHAPE, buildView, meanVolume20, type BbKind, type BbView, type VolSeries } from "./bb-squeeze.ts";
 import { toMs } from "./marketstack.ts";
 import { BB_ASSETS_KEY } from "./catboll/bb-keys.ts";
 import type { BbAssetsStore } from "./catboll/bb-assets.ts";
@@ -102,7 +102,8 @@ export async function collectBbSqueeze(sql: Sql, opts: Opts = {}): Promise<strin
   if (!day) return "bb squeeze: no scan stored yet";
   const [prev] = await sql<{ value: unknown }>`select value from kv where key = ${BB_VIEW_KEY}`;
   const had = prev ? asJson<BbView>(prev.value) : null;
-  if (had?.day === day && !opts.force) return `bb squeeze done for ${day}`;
+  // tabs11: a view an older writer stored for this session lacks fields the page reads, so it is rebuilt once.
+  if (had?.day === day && had.shape === BB_VIEW_SHAPE && !opts.force) return `bb squeeze done for ${day}`;
   const markets = opts.markets ?? (await import("./universe-data.ts")).universe.markets;
   const [have] = await sql<{ n: number }>`select count(*)::int as n from screen_days where day = ${day}::date`;
   if (Number(have?.n ?? 0) < markets.length * 0.6) return `bb squeeze waits for the scan of ${day} (${have?.n ?? 0} of ${markets.length} stored)`;

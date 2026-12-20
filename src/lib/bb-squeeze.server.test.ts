@@ -69,4 +69,12 @@ test("the list from stored closes: tightest first, volume from Marketstack's spe
   assert.ok(v.rows[0].pct <= 0.05 && v.rows[0].days >= 1);
   assert.equal(v.rows[0].n, "Berkshire Hathaway");
   assert.match(await collectBbSqueeze(sql, { markets }), /done for 2026-12-11/);
+  // tabs11: a view an older writer stored for the same session (no shape, no verdicts or breaks) is rebuilt once.
+  const { shape: _shape, ...old } = v;
+  await sql`update kv set value = ${JSON.stringify({ ...old, rows: old.rows.map(({ v: _v, brk: _b, toUpper: _u, toLower: _l, ...r }) => r) })}::jsonb where key = 'bb-squeeze'`;
+  assert.match(await collectBbSqueeze(sql, { markets }), /bb squeeze 2026-12-11: 3 of 3/);
+  const again = (await readBbSqueeze(sql))!;
+  assert.equal(again.shape, 2);
+  assert.ok(again.rows.every((r) => r.toUpper != null && r.brk !== undefined), "the rebuilt rows carry the break and the distances");
+  assert.match(await collectBbSqueeze(sql, { markets }), /done for 2026-12-11/);
 });
