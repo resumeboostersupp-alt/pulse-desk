@@ -91,7 +91,7 @@ function assemble() {
 }
 
 // ------------------------------------------------------------------ rows (the champion's, at 60 and 120 sessions, own costs, 16 inputs)
-function buildRows(panel, extra, cols) {
+export function buildRows(panel, extra, cols) {
   const { series, spy, master } = panel;
   const dates = [];
   const rows = { k: [], s: [], close: [], cost: [], ranks: [], ex: Object.fromEntries(Q.L2.horizons.map((h) => [h, []])) };
@@ -295,7 +295,8 @@ function combine(outDir, rerunFile, learnFile) {
 }
 
 const [mode, a, ...rest] = process.argv.slice(2);
-if (mode === "run") await run(a ?? "learn2-out");
+if (!(process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1])) { /* imported (laggard.test.ts): no command */ }
+else if (mode === "run") await run(a ?? "learn2-out");
 else if (mode === "freeze") await freeze(a ?? "learn2-out");
 else if (mode === "combine") combine(a ?? "learn2-out", rest[0], rest[1]);
-else throw new Error("mode is one of run, combine");
+else throw new Error("mode is one of run, freeze, combine");

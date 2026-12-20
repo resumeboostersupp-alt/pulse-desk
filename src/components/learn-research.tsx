@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadResearch, type ResearchAnswer } from "@/lib/learn/rating.functions";
+import { LaggardList } from "@/components/laggard-warning";
 
 const pct = (x: number | null | undefined, d = 1) => (x == null ? "–" : `${(x * 100).toFixed(d)}%`);
 
@@ -45,6 +46,10 @@ export function LearnResearchView() {
           </p>
           <ChallengersBlock got={got} />
           <TradeLessBlock got={got} />
+          <div className="space-y-1" data-research-laggards>
+            <h3 className="text-base font-semibold">Likely laggards: the sell-side list&apos;s live record</h3>
+            <LaggardList />
+          </div>
         </>
       )}
     </section>

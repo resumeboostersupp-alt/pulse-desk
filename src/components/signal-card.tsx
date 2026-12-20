@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadAssetSignal, type AssetSignalAnswer } from "@/lib/signals/signal.functions";
 import { ModelRating } from "@/components/model-rating";
+import { LaggardWarning } from "@/components/laggard-warning";
 import {
   COMPOSITE_ID, READING_LIGHT, READING_WORDS, cardReading, untested, indicatorRead, indicatorRule, recordLine, recordPasses, verdictOf,
   type Chip, type DayBar, type Light, type MarketKind, type Reading, type RuleRecord,
@@ -189,6 +190,7 @@ export function SignalCard({ kind, id, symbol, chartBars, chartSource }: { kind:
         <VerdictBadge buy={card.verdict.buy} strength={card.verdict.strength} reason={card.verdict.reason} sell={card.reading === "sell"} />
         <p className="mt-1 text-[11px] text-muted">{card.verdict.honesty}</p>
         {kind === "equity" ? <ModelRating symbol={id} passingRuleBuy={card.verdict.buy && recordPasses(card.record)} /> : null}
+        {kind === "equity" ? <LaggardWarning symbol={id} /> : null}
       </div>
       <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
         <span className="text-xs text-muted">Reading:</span>

@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "Stocks now carries a monthly likely-laggard list: a sell-side warning with its own live record, tested but not yet proven live",
+    changes: [
+      { kind: "model", text: "You can now see which stocks the model expects to trail SPY over the next 120 sessions after trading costs: from the first trading session of January 2027, once a month, the top tenth by its sell score is listed on Stocks and marked on each listed stock's Signal card as \"Likely laggard: tested, not yet proven live\". It is a warning only, never a buy, an order or a size, and it does not change the BUY / NOT A BUY verdict." },
+      { kind: "model", text: "You can trust the record beside it: every list is stored once and graded 120 sessions later against SPY after each name's own costs, against a random list of the same size. The bar was written down before the first list (register 2026-12-20-learn2-laggard-forward): judged at 24 graded lists or on 2029-12-31; if it does not pass, the warning stops showing. Sources › Research shows the history behind it (trailed SPY by 0.77% a month after costs, t 2.10, but short of the bar once all 8 tested ways were counted) and the live record." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "The Screener lists every US stock the site holds a price for, each with its close date",
     changes: [
       { kind: "feature", text: "Screener, Every stock (the new first view): you can now screen every US stock and listing the site holds a close for (US exchanges and OTC markets, not only the $1B+ scan and the wider list), filtered by size (down to under $100M), exchange (NYSE, Nasdaq, NYSE American, Arca, Cboe, OTC), type, price, how fresh the close is (last session, this week, older), whether the BUY rule read it, and how much it trades a day. It opens on the last session's closes, largest first, so a stale OTC close is never mixed into today's figures: each row says its close date and how many sessions old it is." },

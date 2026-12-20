@@ -1,0 +1,39 @@
+name: learn2 likely laggards
+
+# learn2 stage 2 (owner 2026-12-20, "Yes, register it"): the likely-laggard list of register
+# 2026-12-20-learn2-laggard-forward. First grades the lists 120 NYSE sessions on against SPY and keeps the live record
+# (/api/jobs?mode=learn2-laggard-grade), then writes the month's list on the month's first stored session
+# (/api/jobs?mode=learn2-laggards; nothing before January 2027, once a month after). Both read only the store and write
+# estimates and kv. Not a collector step: the grade lane is untouched. Runs inside the database's write window (the
+# first eight minutes of a half hour): 23:33 UTC after the nightly scan, and 13:33 UTC to catch a missed evening.
+on:
+  schedule:
+    - cron: "33 23 * * 1-5"
+    - cron: "33 13 * * 2-6"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: learn2-laggards
+  cancel-in-progress: false
+
+jobs:
+  laggards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Grade, then write the month's list, while the write window is open
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -ge 8 ]; then echo "write window closed: nothing done"; { echo "## learn2 likely laggards"; echo "Started outside the write window; nothing asked."; } >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          echo "## learn2 likely laggards" >> "$GITHUB_STEP_SUMMARY"
+          for mode in learn2-laggard-grade learn2-laggards; do
+            code=$(curl -sS -o run.json -w "%{http_code}" --max-time 90 -A "github-actions-learn2-laggards" \
+              -H "Authorization: Bearer $CRON_SECRET" \
+              "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=$mode" || echo 000)
+            echo "$mode HTTP $code"; head -c 1000 run.json 2>/dev/null; echo
+            echo "- $mode HTTP $code: $(jq -r '.note // "no answer"' run.json 2>/dev/null)" >> "$GITHUB_STEP_SUMMARY"
+          done
