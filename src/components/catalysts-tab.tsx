@@ -27,7 +27,7 @@ type Open = (symbol: string) => void;
 const WATCH_KEY = "catalysts5-watch";
 const pc = (x: number | null | undefined, d = 0) => (x == null ? "–" : `${(x * 100).toFixed(d)}%`);
 const pc1 = (x: number | null | undefined) => (x == null ? "–" : Math.abs(x) < 0.1 ? `${(x * 100).toFixed(1)}%` : `${Math.round(x * 100)}%`);
-const KINDS: CompanyKind[] = ["earnings", "trial", "lockup", "ipo", "split", "ex-dividend"];
+const KINDS: CompanyKind[] = ["earnings", "fda-decision", "trial", "index-change", "lockup", "ipo", "split", "ex-dividend"];
 
 function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []): T | undefined {
   const [got, setGot] = useState<T | undefined>(undefined);
@@ -98,7 +98,7 @@ function RowLine({ r, watched, toggle, onOpen }: { r: UpcomingRow; watched: bool
       ) : null}
       {r.kind === "earnings" ? <PastLine r={r} /> : null}
       <p className="mt-0.5 flex flex-wrap gap-x-3 text-[11px] text-muted">
-        <span>{r.url ? <a className="underline" href={r.url} target="_blank" rel="noreferrer">{r.source}</a> : r.source}</span>
+        <span>{r.url ? <a className="underline" href={r.url} target="_blank" rel="noreferrer">{r.source}</a> : r.source}{r.asOf ? <span title="When the source said it: the read of its calendar, or the story's publication time"> · as of {r.asOf.slice(0, 10)}</span> : null}</span>
         {(r.links ?? []).map((l) => <a key={l.url} className="underline" href={l.url} target="_blank" rel="noreferrer">{l.label}</a>)}
       </p>
     </li>
@@ -146,7 +146,7 @@ function PastLine({ r }: { r: UpcomingRow }) {
   );
 }
 
-const KIND_LETTER: Partial<Record<CompanyKind, string>> = { earnings: "E", trial: "T", lockup: "L", ipo: "I", split: "S", "ex-dividend": "D" };
+const KIND_LETTER: Partial<Record<CompanyKind, string>> = { earnings: "E", "fda-decision": "F", trial: "T", "index-change": "X", lockup: "L", ipo: "I", split: "S", "ex-dividend": "D" };
 
 /** The next five sessions, day by day (catalysts6): company dates with the watch list first, and market dates. */
 function ThisWeek({ view, onOpen }: { view: CalendarView; onOpen?: Open }) {

@@ -22,6 +22,8 @@ export const KIND_LABEL: Record<CompanyKind, string> = {
   "ex-dividend": "Ex-dividend",
   "dividend-pay": "Dividend paid",
   "fda-adcomm": "FDA advisory committee",
+  "fda-decision": "FDA decision date (PDUFA)",
+  "index-change": "S&P index change",
 };
 
 // ------------------------------------------------------------------ ClinicalTrials.gov (phase 2/3, industry)
@@ -166,10 +168,12 @@ export type UpcomingRow = {
   runUp?: { from: string; change: number | null; started: boolean } | null;
   /** catboll: BUY / NOT A BUY code (signals1 VerdictCode) and its reason. */
   v?: number;
+  /** media7: when the source said it (the read of the calendar it came from, or the story's publication time). */
+  asOf?: string | null;
   why?: string;
 };
 
-export type RawEvent = { date: string; symbol: string; kind: CompanyKind; title: string; confidence: UpcomingRow["confidence"]; source: string; url: string | null; size?: number | null };
+export type RawEvent = { date: string; symbol: string; kind: CompanyKind; title: string; confidence: UpcomingRow["confidence"]; source: string; url: string | null; size?: number | null; asOf?: string | null };
 export type StockFacts = { name: string; sector: string | null; capM: number | null; price: number | null; closes: number[]; dtc: number | null; dilution: { form: string; date: string } | null };
 
 export function buildRows(events: readonly RawEvent[], facts: (s: string) => StockFacts | null, spy: readonly number[] | null, study: StoredStudy, sessionsAway: (date: string) => number): UpcomingRow[] {
@@ -179,7 +183,7 @@ export function buildRows(events: readonly RawEvent[], facts: (s: string) => Sto
     const f = facts(e.symbol);
     const isEarn = e.kind === "earnings";
     return {
-      date: e.date, sessionsAway: sessionsAway(e.date), symbol: e.symbol, name: f?.name ?? "", kind: e.kind, title: e.title, confidence: e.confidence, source: e.source, url: e.url,
+      date: e.date, sessionsAway: sessionsAway(e.date), symbol: e.symbol, name: f?.name ?? "", kind: e.kind, title: e.title, confidence: e.confidence, source: e.source, url: e.url, asOf: e.asOf ?? null,
       price: f?.price ?? null, sector: f?.sector ?? null, capM: f?.capM ?? null,
       history: historyLine(study, e.kind, f?.price ?? null),
       setup: isEarn ? (e.size ?? null) : null,

@@ -159,6 +159,15 @@ export async function collectNewsSources(sql: Sql, deps: CollectDeps = {}): Prom
     for (const s of due) claim[s.id] = { ...state[s.id], lastTry: new Date(nowMs).toISOString() };
     await kvMerge(sql, STATE_KEY, claim);
     const reads: Read[] = [];
+    // media7: the per-ticker feed reads the listings with no stored story in 7 days first (BUY verdicts, then the most
+    // traded; media7/coverage.ts gapQueue), three for each one of its own large-company list. Same feed, same pace.
+    let rotation = listing.rotation;
+    if (due.some((s) => s.perTicker)) {
+      const { gapQueueFor } = await import("./media7/coverage.server.ts");
+      const { mixRotation } = await import("./media7/coverage.ts");
+      const gaps = await gapQueueFor(sql, nowMs).catch(() => null);
+      if (gaps?.length) rotation = mixRotation(gaps, listing.rotation);
+    }
     const queue = [...due];
     const worker = async () => {
       while (queue.length && Date.now() - started < budget - FETCH_MS) {
@@ -166,7 +175,7 @@ export async function collectNewsSources(sql: Sql, deps: CollectDeps = {}): Prom
         let url = s.url;
         let symbol: string | undefined;
         if (s.perTicker) {
-          const r = rotate(listing.rotation, state[s.id]?.cursor);
+          const r = rotate(rotation, state[s.id]?.cursor);
           if (!r.pick) continue;
           symbol = r.pick;
           url = s.url.replace("{symbol}", encodeURIComponent(r.pick));
