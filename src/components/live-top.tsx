@@ -15,6 +15,7 @@ import { CatalystCalendar, CatalystChip, useCatalystIndex } from "@/components/c
 import { readWatch } from "@/components/watch-star";
 import { fmt, pct } from "@/lib/signals";
 import { ageText, type LiveKind } from "@/lib/live-hub";
+import { useSpotBackup } from "@/lib/use-spot-backup";
 import { useLivePrices, type LivePrice } from "@/lib/use-live-prices";
 import { countdown, marketClock, marketShut, PULSE, SECTORS, sparkPath, yieldChangeBp } from "@/lib/live-top";
 import { SESSION_WORD } from "@/lib/desk-figures";
@@ -84,7 +85,7 @@ function ClockLine({ now }: { now: number }) {
 
 const KIND_OF: Record<string, LiveKind> = Object.fromEntries([...PULSE.map((p) => [p.id, p.kind === "coin" ? "coin" : p.kind === "future" ? "future" : p.id === "DX-Y.NYB" || p.kind === "fx" ? "fx" : "fund"]), ...SECTORS.map((s) => [s.id, "fund"])]);
 
-function Tile({ id, label, p, trail, now }: { id: string; label: string; p: LivePrice | undefined; trail: number[] | undefined; now: number }) {
+function Tile({ id, label, p, trail, now, via }: { id: string; label: string; p: LivePrice | undefined; trail: number[] | undefined; now: number; /** Where a backup price came from, shown in place of the live status. */ via?: string }) {
   // A yield's day change is in basis points (5.02% from 5.04% is -2 bp, not -0.4%): accuracy audit 2026-12-07.
   const bp = id === "^TNX" ? yieldChangeBp(p?.price ?? null, p?.change ?? null) : null;
   return (
@@ -97,7 +98,7 @@ function Tile({ id, label, p, trail, now }: { id: string; label: string; p: Live
         </div>
         <Spark values={trail} up={(p?.change ?? 0) >= 0} />
       </div>
-      <p className="text-[10px] text-muted">{p ? `${p.status} · ${stamp(p.asOf, now)}` : "no price yet"}</p>
+      <p className="text-[10px] text-muted">{p ? `${via ?? p.status} · ${stamp(p.asOf, now)}` : "no price yet"}</p>
     </div>
   );
 }
@@ -189,6 +190,12 @@ export function LiveTopBlocks({ universe = [], children }: { universe?: readonly
   const live = useLivePrices(stockIds, coinIds, { kinds });
   const trailIds = useMemo(() => PULSE.map((p) => p.id), []);
   const trail = useTrail(live.prices, trailIds);
+  // sources3: spot gold from Gold-API while Pyth Pro sends none (it has refused the site's key since 2026-12-14).
+  const spots = useSpotBackup(!live.prices.get("XAUUSD=X"));
+  const spotPrice = (id: string): LivePrice | undefined => {
+    const s = spots[id];
+    return s ? { price: s.price, asOf: s.asOf, change: null, changeBasis: "the 5 PM ET close", status: "delayed", source: "poll", kind: "fx", instrumentType: null, name: null } : undefined;
+  };
   // The day's 5-minute closes (one batched Yahoo spark read a minute); the page's own 30-second trail where there are none.
   const day = useDaySparks();
 
@@ -223,7 +230,7 @@ export function LiveTopBlocks({ universe = [], children }: { universe?: readonly
           const tiles = (
             <div className="grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-3 lg:grid-cols-5">
               {PULSE.map((p) => (
-                <Tile key={p.id} id={p.id} label={p.label} p={live.prices.get(p.id)} trail={(day?.sparks[p.id]?.closes.length ?? 0) > 1 ? day?.sparks[p.id]?.closes : trail.get(p.id)} now={now} />
+                <Tile key={p.id} id={p.id} label={p.label} p={live.prices.get(p.id) ?? spotPrice(p.id)} via={!live.prices.get(p.id) && spotPrice(p.id) ? "Gold-API" : undefined} trail={(day?.sparks[p.id]?.closes.length ?? 0) > 1 ? day?.sparks[p.id]?.closes : trail.get(p.id)} now={now} />
               ))}
             </div>
           );
@@ -238,7 +245,7 @@ export function LiveTopBlocks({ universe = [], children }: { universe?: readonly
           );
         })()}
         <Fold summary="How the pulse strip is read" hint="feeds and sparklines" className="border-t border-border">
-          <p className="text-sm text-muted">Prices come from the same free feeds as the monitor below (Yahoo's stream and poll; Coinbase for coins). Day change is from the previous close; for coins, over 24 hours; for spot gold (Pyth), from Pyth's 5 PM ET close (its daily break, New York time), shown – until one is stored; the 10-year yield's change is in basis points. Futures are delayed 10 minutes by the exchange and Cboe's VIX and 10-year index 15 minutes, so their tiles say Delayed. The sparkline is today's chart in 5-minute closes from one batched Yahoo read a minute (for futures and coins, the trading day so far as Yahoo counts it); where Yahoo has none (spot gold), it is the prices seen since you opened this page, one point every 30 seconds.{day?.error ? ` The day read failed: ${day.error}.` : ""} A tile with no price shows –.</p>
+          <p className="text-sm text-muted">Prices come from the same free feeds as the monitor below (Yahoo's stream and poll; Coinbase for coins). Day change is from the previous close; for coins, over 24 hours; for spot gold (Pyth), from Pyth's 5 PM ET close (its daily break, New York time), shown – until one is stored, and while Pyth sends no spot price the tile shows Gold-API's spot instead (read every five minutes, no day change); the 10-year yield's change is in basis points. Futures are delayed 10 minutes by the exchange and Cboe's VIX and 10-year index 15 minutes, so their tiles say Delayed. The sparkline is today's chart in 5-minute closes from one batched Yahoo read a minute (for futures and coins, the trading day so far as Yahoo counts it); where Yahoo has none (spot gold), it is the prices seen since you opened this page, one point every 30 seconds.{day?.error ? ` The day read failed: ${day.error}.` : ""} A tile with no price shows –.</p>
         </Fold>
       </Panel>
 

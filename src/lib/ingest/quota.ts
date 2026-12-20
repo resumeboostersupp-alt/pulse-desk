@@ -38,7 +38,9 @@ export const QUOTA_RULES: Readonly<Record<string, QuotaRule>> = {
   // marketstack.server.ts takeUnits (one statement that cannot pass the stop); these figures are the same caps, for
   // the health page's lines. perDay is the floor: the day's cap spreads what is left of the month over the days left.
   marketstack: { id: "marketstack", name: "Marketstack", perDay: 3333, perMonth: 97_000, providerLimit: 100_000, stopShare: 0.97 },
-  "gold-api": { id: "gold-api", name: "Gold-API", perMinute: 8, perDay: 120 },
+  // sources3 (2026-12-20): 400 a day (was 120) for the on-view spot backup while Pyth Pro refuses (spot-metals.server.ts:
+  // two a read, five minutes apart per server); the provider states no daily cap and allows several a second.
+  "gold-api": { id: "gold-api", name: "Gold-API", perMinute: 8, perDay: 400 },
   // Unlock round (2026-12-09; research/unlock-verdicts.md): 80% of each stated free limit or less.
   // Tomorrow.io publishes no free numbers on the pages that could be read (second-hand: 500 a day, 25 an hour): the
   // reader needs 18 a day, 9 in one run.
