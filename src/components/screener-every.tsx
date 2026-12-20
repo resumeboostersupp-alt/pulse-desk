@@ -60,7 +60,7 @@ function Row({ row, last, onOpen }: { row: EveryRow; last: string; onOpen: (symb
             )}
           </span>
           {row.sector && <span className="block text-[11px] text-muted">{row.sector}{row.industry ? ` · ${row.industry}` : ""}</span>}
-          <span className={`block text-[11px] ${row.verdict === 1 || row.verdict === 2 ? "text-foreground" : "text-muted"}`} data-every-reading>{readingText(row, REASON_WORDS)}</span>
+          <span className={`block text-[11px] ${row.verdict === 1 || row.verdict === 2 ? "text-fg" : "text-muted"}`} data-every-reading>{readingText(row, REASON_WORDS)}</span>
         </span>
         <span className="max-w-[12rem] text-right font-mono text-xs sm:max-w-[22rem]">
           <span className="text-sm">{price(row.close)}</span> <span className={toneOfText(fmtSignedPct(row.ret1, 1))}>{fmtSignedPct(row.ret1, 1)}</span>
