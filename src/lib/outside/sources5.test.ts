@@ -249,16 +249,18 @@ test("OpenAQ with a key: the monitor found once and kept, one latest request a c
 });
 
 test("CourtListener with a key: the token in its header, two requests a read, exact matches only, kept 30 days", async () => {
+  // The batch asked rotates with the read index (now / 2 h); a read index that is a multiple of 6 asks the first group (AAPL) for any group count up to 6.
+  const CL_NOW = NOW - (NOW % (6 * 2 * 3600_000));
   const sql = await memory();
-  const { fetch, calls } = fakeFetch([[/www\.courtlistener\.com\/api\/rest\/v4\/search\//, { results: [{ docket_id: 9, caseName: "Doe v. Apple Inc.", dateFiled: ymd(NOW), docket_absolute_url: "/docket/9/x/" }, { docket_id: 10, caseName: "Doe v. Apple Bank", dateFiled: ymd(NOW) }] }]]);
+  const { fetch, calls } = fakeFetch([[/www\.courtlistener\.com\/api\/rest\/v4\/search\//, { results: [{ docket_id: 9, caseName: "Doe v. Apple Inc.", dateFiled: ymd(CL_NOW), docket_absolute_url: "/docket/9/x/" }, { docket_id: 10, caseName: "Doe v. Apple Bank", dateFiled: ymd(CL_NOW) }] }]]);
   const markets = Array.from({ length: 30 }, (_, i) => ({ s: i ? `S${i}` : "AAPL", n: i ? `Company ${i} Inc.` : "Apple Inc.", cap: 100 - i }));
-  const v = await loadCourtListener({ fetch, sql, env: { COURTLISTENER_API_TOKEN: SECRET }, now: NOW, gapMs: 0, markets });
+  const v = await loadCourtListener({ fetch, sql, env: { COURTLISTENER_API_TOKEN: SECRET }, now: CL_NOW, gapMs: 0, markets });
   assert.equal(calls.length, 2);
   assert.ok(calls.every((c) => c.headers.Authorization === `Token ${SECRET}` && !c.url.includes(SECRET)));
   assert.deepEqual(v.data!.rows.map((r) => [r.id, r.symbol]), [["9", "AAPL"]]);
   // A bad answer to both: the copy stays.
   const bad = fakeFetch([[/./, { detail: "Invalid token." }]]);
-  const after = await loadCourtListener({ fetch: bad.fetch, sql, env: { COURTLISTENER_API_TOKEN: SECRET }, now: NOW + 3 * 3600_000, gapMs: 0, markets });
+  const after = await loadCourtListener({ fetch: bad.fetch, sql, env: { COURTLISTENER_API_TOKEN: SECRET }, now: CL_NOW + 3 * 3600_000, gapMs: 0, markets });
   assert.equal(bad.calls.length, 2);
   assert.deepEqual(after.data!.rows.map((r) => r.id), ["9"]);
 });
