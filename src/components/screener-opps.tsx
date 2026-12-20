@@ -8,9 +8,10 @@ import { loadOpportunities } from "@/lib/screener-every.functions";
 import { PART_TEXT, OPPS_JUDGE_ON, type Opp, type Part } from "@/lib/screener-opps";
 import type { OppsPage } from "@/lib/screener-opps.server";
 import { LIQUIDITY_LABEL, type Liquidity } from "@/lib/screener-every";
+import { fmtSignedPct } from "@/components/ui/format";
 
 const n = (x: number) => x.toLocaleString("en-US");
-const pct = (x: number | null) => (x == null ? "–" : `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(2)}%`);
+const pct = (x: number | null) => fmtSignedPct(x, 2);
 const dollars = (x: number | null) => (x == null ? "–" : x >= 1e9 ? `$${(x / 1e9).toFixed(1)}B` : x >= 1e6 ? `$${(x / 1e6).toFixed(1)}M` : `$${(x / 1e3).toFixed(0)}k`);
 
 function Parts({ o }: { o: Opp }) {
