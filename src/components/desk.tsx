@@ -270,6 +270,8 @@ import { sharedPoller } from "@/lib/visible-poll";
 import { useFundPrices } from "@/lib/use-fund-prices";
 import { roomToLevel } from "@/lib/portfolio-readings";
 
+/** tabs11: the 34 world stock indexes are not in the signal rule's stored readings (the nightly scan and the breakout reader's frozen list), so the list cannot carry one; the cell says so and where the reading is, instead of a bare dash. */
+const WORLD_INDEX_NOT_READ = "Not in the stored readings (the nightly scan and the coins-and-futures list do not hold world indexes). Its market page reads the rule from the chart's own daily closes.";
 // The exploder study is large and only read when its tab opens (audit L15).
 const Under10Wide = lazy(() => import("@/components/under10-wide").then((m) => ({ default: m.Under10Wide })));
 const Under10Today = lazy(() => import("@/components/under10-today").then((m) => ({ default: m.Under10Today })));
@@ -3999,7 +4001,7 @@ function PriceBook({
                         )}
                       </td>
                       <td className={`px-4 py-2 text-right font-mono ${quote.price > 0 && pct(quote.change) !== "0.00%" ? (quote.change > 0 ? "text-up" : "text-down") : "text-muted"}`}>{quote.price > 0 ? changeText(quote.id, quote.price, quote.change, pct) : "–"}</td>
-                      {showSignal && <td className="hidden px-3 py-1.5 sm:table-cell"><SignalCellView cell={signalCells.cells.get(signalKeyOf(quote))} notRead={signalCells.notRead.get(quote.id)} /></td>}
+                      {showSignal && <td className="hidden px-3 py-1.5 sm:table-cell"><SignalCellView cell={signalCells.cells.get(signalKeyOf(quote))} notRead={signalCells.notRead.get(quote.id) ?? (quote.group === "World stock indexes" ? WORLD_INDEX_NOT_READ : undefined)} /></td>}
                       {showTrend && <td className={`hidden px-4 py-2 text-right font-mono md:table-cell ${toneOfText(signedPct(t?.ret5))}`}>{signedPct(t?.ret5)}</td>}
                       {showTrend && <td className={`hidden px-4 py-2 text-right font-mono md:table-cell ${toneOfText(signedPct(t?.ret20))}`}>{signedPct(t?.ret20)}{t?.from === "yahoo" ? <span className="ml-0.5 text-muted" title="From Yahoo Finance's daily closes: the scan does not cover this row">·</span> : null}</td>}
                       {showTrend && <td className="hidden whitespace-nowrap px-3 py-2 text-right font-mono text-xs text-muted xl:table-cell">{(() => { const d = nextEarnings(quote.symbol); return d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : looksLikeFund(quote.symbol, quote.name) ? <span title="A fund reports no earnings">fund</span> : "–"; })()}</td>}
