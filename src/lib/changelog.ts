@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "Every collector step runs each half hour again, and the health page's red items now point at real faults",
+    changes: [
+      { kind: "data", text: "You can now trust that every background step runs each half hour: a step the collector had no time for (most often NASS crop figures, the market-wide stress feeds, the feature store, the warm feeds, Marketstack and the range and chance records, skipped on 57.6% of last week's runs) is run right after it by a second job, one step at a time under the same rules, never beside the collector." },
+      { kind: "fix", text: "Live and the Screener: the big-calls timeline and the put/call column read the options table the Options tab shows (Alpaca's), not Nasdaq's, which stopped when Nasdaq refused the site on 2026-12-08 and had left both 11 days old." },
+      { kind: "fix", text: "You can now trust the earnings-move records (Most likely to explode next, the catalyst calendar's record): a report graded before the nightly scan had stored the close after it was closed as not gradable for good; it now waits two sessions for that close and is graded under the same rule and bar." },
+      { kind: "data", text: "Econ: the Fed path from fed funds futures is read every half hour as promised, not every hour." },
+      { kind: "data", text: "Company figures: a company that has reported a new quarter is re-read from the SEC daily (was weekly) until its quarterly filing arrives; the health page tells a filing still within its 45 days from one that is late." },
+      { kind: "fix", text: "Health: the weekly digest is no longer called stalled between Sundays, a source that answers three checks in a row is no longer called flapping, and a Sunday digest run GitHub starts late still writes that week." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "A failed GitHub job now shows on Data status, and the site's own checks stop emailing about problems already reported",
     changes: [
       { kind: "fix", text: "Sources, Data status: every GitHub job run that failed in the last 24 hours, on any branch, is listed with a link to the run. A failed run on main is also a red item on the health page and opens one issue, so you no longer learn about it only from GitHub's email." },
