@@ -50,7 +50,7 @@ jobs:
           // What starved the collector, so a "skipped for want of time" problem names its steps (actionsgreen).
           const st = a.collectorStats;
           if (st) {
-            console.log(`collector, last 7 days: ${st.runs} runs, ${st.starved} starved (${st.starvedPct}%), ${st.unfinished} unfinished, ${st.failed} failed, grading skipped ${st.gradingSkipped} time(s); run time median ${st.runMs?.median} ms, p90 ${st.runMs?.p90} ms`);
+            console.log(`collector, last 7 days: ${st.runs} runs, ${st.starved} starved (${st.starvedPct}%), ${st.unfinished} unfinished, ${st.failed} failed (${st.failedNew ?? "?"} not only a standing refusal), ${st.tails ?? 0} tail runs caught up ${st.caughtUp ?? 0} skipped steps, grading skipped ${st.gradingSkipped} time(s); run time median ${st.runMs?.median} ms, p90 ${st.runMs?.p90} ms`);
             for (const s of st.skipped ?? []) console.log(`  skipped for want of time: ${s.step} x${s.times}`);
             for (const s of (st.steps ?? []).slice(0, 10)) console.log(`  step time: ${s.step} median ${s.medianS} s, p90 ${s.p90S} s, max ${s.maxS} s over ${s.runs} runs`);
             for (const f of st.failedBy ?? []) console.log(`  failed: ${f.step} x${f.times}: ${f.last}`);

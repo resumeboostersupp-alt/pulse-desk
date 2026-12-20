@@ -38,6 +38,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=smalldeals-keywords           deal phrases (strategic investment, partnership ...): stored headlines, then the
 //                                                  SEC's full-text search unless the SEC pause holds (smalldeals-backfill.yml; write
 //                                                  window only; keywords.server.ts).
+//   /api/jobs?mode=collector-tail                jobs1: the steps this half hour's collector run skipped for want of time, run
+//                                                 right after it under a lease of its own (jobs/tail.ts; collect.yml, rt-clock.mjs).
 //   /api/jobs?mode=bets-grade                     grades closed Kalshi and Polymarket bets alone for up to 50 s, inside the
 //                                                  write window only (bets-grade.yml, betsnext 2026-12-14); the collector's own
 //                                                  grade step runs only when this has not graded for 65 minutes.
@@ -637,6 +639,14 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, L] = await Promise.all([import("@/lib/db"), import("@/lib/learn/laggard.server")]);
             const sql = await getSql();
             return Response.json(modeArg === "learn2-laggards" ? await L.runLaggards(sql) : await L.runLaggardGrade(sql, { budgetMs: 30_000 }), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "collector-tail") {
+            // jobs1: the steps this half hour's collector run skipped for want of time, run right after it with a whole
+            // function's time (jobs/tail.ts). Called by the Watch and the clock after their nudge; starts only in the
+            // first 13 minutes of the half hour, waits while a collector run holds its lease, once a half hour.
+            const [{ getSql }, { runCollectorTail }] = await Promise.all([import("@/lib/db"), import("@/lib/jobs/tail.server")]);
+            const r = await runCollectorTail(await getSql());
+            return Response.json({ ok: r.ok !== false, ...r }, { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "bets-grade") {
             // The Kalshi and Polymarket grading job alone, up to 50 s, inside the write window only (bets-grade.yml calls it).

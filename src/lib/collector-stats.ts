@@ -7,9 +7,10 @@
 // the step notes that made it fail (noteState, the very rule runCollector judges a run by, or a step that threw), so
 // the next audit reads the causes instead of guessing; `gradingSkipped` counts grading steps skipped for want of time,
 // which the round's goal holds at zero.
-import { isGradingStep, noteState } from "./collector-budget.ts";
+import { isGradingStep, noteState, splitFailures } from "./collector-budget.ts";
+import { halfHourOf, readTail } from "./jobs/tail.ts";
 
-export type RunRow = { ms: number | string | null; ok: boolean | null; note: string | null };
+export type RunRow = { ms: number | string | null; ok: boolean | null; note: string | null; /** When the row was written (jobs1: matches a run to its half hour's tail). */ at?: string | Date | null };
 export type StepStat = { step: string; runs: number; medianS: number; p90S: number; maxS: number; totalS: number };
 export type CollectorStats = {
   runs: number;
@@ -21,6 +22,11 @@ export type CollectorStats = {
   starved: number;
   starvedPct: number | null;
   failed: number;
+  /** jobs1: runs whose failure is not only a standing refusal (splitFailures: a gated host the owner already decided). */
+  failedNew: number;
+  /** jobs1: tail runs (jobs/tail.ts), and the skipped steps they ran in the same half hour (not counted as starved). */
+  tails: number;
+  caughtUp: number;
   runMs: { median: number | null; p90: number | null; max: number | null };
   /** Steps skipped for want of time, most often first. */
   skipped: Array<{ step: string; times: number }>;
@@ -48,12 +54,31 @@ export function collectorStats(rows: RunRow[]): CollectorStats {
   const failedBy = new Map<string, { times: number; last: string }>();
   let starved = 0;
   let gradingSkipped = 0;
+  let caughtUp = 0;
+  // jobs1: each half hour's tail run and the steps it ran, so a step its collector run skipped and the tail then ran
+  // is caught up, not starved. A tail's own skips are not counted again (they are its run's skips, still uncaught).
+  const tailRan = new Map<string, Set<string>>();
+  for (const r of done) {
+    const t = readTail(r.note);
+    if (t) tailRan.set(t.slot, new Set([...(tailRan.get(t.slot) ?? []), ...t.ran]));
+  }
+  const slotOf = (r: RunRow) => {
+    const ms = r.at == null ? NaN : new Date(r.at as string).getTime();
+    return Number.isFinite(ms) ? halfHourOf(ms) : null;
+  };
   for (const r of done) {
     let any = false;
+    const isTail = readTail(r.note) != null;
+    const ranLater = isTail ? null : tailRan.get(slotOf(r) ?? "") ?? null;
     const failing = new Set<string>();
     for (const [i, part] of String(r.note).split(" · ").entries()) {
       const skip = /^(.*?) skipped: out of time/.exec(part);
       if (skip) {
+        if (isTail) continue;
+        if (ranLater?.has(skip[1])) {
+          caughtUp++;
+          continue;
+        }
         any = true;
         skipped.set(skip[1], (skipped.get(skip[1]) ?? 0) + 1);
         if (isGradingStep(skip[1])) gradingSkipped++;
@@ -89,13 +114,17 @@ export function collectorStats(rows: RunRow[]): CollectorStats {
     })
     .sort((a, b) => b.totalS - a.totalS)
     .slice(0, 15);
+  const mains = done.filter((r) => readTail(r.note) == null);
   return {
-    runs: done.length,
+    runs: mains.length,
     started,
     unfinished: Math.max(0, started - done.length),
     starved,
-    starvedPct: done.length ? Math.round((1000 * starved) / done.length) / 10 : null,
+    starvedPct: mains.length ? Math.round((1000 * starved) / mains.length) / 10 : null,
     failed: done.filter((r) => r.ok === false).length,
+    failedNew: done.filter((r) => r.ok === false && splitFailures(String(r.note)).fresh.length > 0).length,
+    tails: done.length - mains.length,
+    caughtUp,
     runMs: { median: mid(ms), p90: pct(ms, 0.9), max: ms.length ? ms[ms.length - 1] : null },
     skipped: [...skipped.entries()].map(([step, n]) => ({ step, times: n })).sort((a, b) => b.times - a.times).slice(0, 15),
     steps,
@@ -105,4 +134,4 @@ export function collectorStats(rows: RunRow[]): CollectorStats {
 }
 
 /** The rows behind collectorStats: the last seven days of runs, "started" markers included. */
-export const COLLECTOR_ROWS_SQL = "select ms, ok, note from collector_runs where at > now() - interval '7 days' order by id";
+export const COLLECTOR_ROWS_SQL = "select ms, ok, note, at from collector_runs where at > now() - interval '7 days' order by id";
