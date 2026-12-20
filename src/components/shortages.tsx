@@ -143,7 +143,7 @@ function Row({ row, rank, weights, anchor, depth }: { row: ShortageRow; rank: nu
         </p>
       )}
       {depth && <Depth d={depth} />}
-      <Fold summary="Every part, with its figure, date and source" className="rounded-lg border border-border bg-bg">
+      <Fold lazy summary="Every part, with its figure, date and source" className="rounded-lg border border-border bg-bg">
         <ul className="space-y-2 text-xs">
           {row.parts.map((p) => (
             <PartLine key={p.id} p={p} weights={weights} />
@@ -239,7 +239,7 @@ export function ShortagesBody({ v }: { v: ShortagesView }) {
         </ol>
       )}
       {normal.length > 0 && (
-        <Fold summary={`Reading normal (${normal.length})`} hint="ranked, with every part" className="rounded-lg border border-border bg-bg">
+        <Fold lazy summary={`Reading normal (${normal.length})`} hint="ranked, with every part" className="rounded-lg border border-border bg-bg">
           <ol className="space-y-2">
             {normal.map((r, i) => (
               <Row key={r.id} row={r} rank={flagged.length + i + 1} weights={v.weights} anchor={anchorOf(r.id)} />
@@ -267,7 +267,7 @@ export function ShortagesBody({ v }: { v: ShortagesView }) {
           ))}
         </ul>
       </div>
-      <Fold summary="How the score is made, and how far to trust it" className="rounded-lg border border-border bg-bg">
+      <Fold lazy summary="How the score is made, and how far to trust it" className="rounded-lg border border-border bg-bg">
         <div className="space-y-2 text-xs text-muted">
           <p>Each part is put on a scale from 0 to 100 where 50 is normal and higher is tighter. The scales and weights were fixed and written into the test register before any result was looked at:</p>
           <ul className="list-disc space-y-1 pl-4">
