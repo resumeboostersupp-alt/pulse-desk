@@ -44,9 +44,11 @@ jobs:
             -H "Authorization: Bearer $CRON_SECRET" \
             "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=proof-digest$FORCE" || echo 000)
           echo "HTTP $code"
-          # Only the fixed, content-free fields are printed. The job never fails (actionsgreen: the health alert alone
-          # emails); a digest that is not written shows as late on /api/health and reaches the owner through it.
+          # Only the fixed, content-free fields are printed. A digest that is not written shows as late on /api/health.
+          # cicd2: a call the site did not answer with 200 or 409 fails the run, so the upkeep's "last 3 runs failed"
+          # rule and the health issue see it (before, HTTP 500 or no answer still ended green).
           line="week $(jq -r '.week // "?"' run.json 2>/dev/null): written $(jq -r '.written // false' run.json 2>/dev/null) ($(jq -r '.why // "no answer"' run.json 2>/dev/null))"
           echo "$line"
           echo "## Weekly digest" >> "$GITHUB_STEP_SUMMARY"
           echo "- HTTP $code, $line" >> "$GITHUB_STEP_SUMMARY"
+          case "$code" in 200|409) ;; *) echo "::error::proof-digest answered HTTP $code (200 or 409 expected)"; exit 1 ;; esac

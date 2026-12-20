@@ -44,25 +44,35 @@ jobs:
           waited=$(bash scripts/wait-db-window.sh 0 5)
           echo "waited ${waited}s for the write window, now $(date -u +%H:%M:%S)"
           echo "## learn1 grade and ratings" >> "$GITHUB_STEP_SUMMARY"
+          bad=0
           for mode in learn1-grade learn1-ratings; do
             code=$(curl -sS -o run.json -w "%{http_code}" --max-time 90 -A "github-actions-learn1-ratings" \
               -H "Authorization: Bearer $CRON_SECRET" \
               "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=$mode" || echo 000)
             echo "$mode HTTP $code"; head -c 1000 run.json 2>/dev/null; echo
             echo "- $mode HTTP $code: $(jq -r '.note // "no answer"' run.json 2>/dev/null)" >> "$GITHUB_STEP_SUMMARY"
+            case "$code" in 200|409) ;; *) echo "::error::$mode answered HTTP $code (200 or 409 expected)"; bad=1 ;; esac
           done
+          [ "$bad" = 0 ]
 
   survivor:
     if: ${{ inputs.survivor }}
     needs: rate
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # cicd2: up to 30 minutes' wait for the window (scripts/wait-db-window.sh) instead of a silent stop, then 12 steps.
+    timeout-minutes: 40
     steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            scripts
       - name: Step the survivorship check while the write window is open
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           echo "## learn1 survivorship check" >> "$GITHUB_STEP_SUMMARY"
+          waited=$(bash scripts/wait-db-window.sh 0 5)
+          echo "waited ${waited}s for the write window, now $(date -u +%H:%M:%S)"
           for i in $(seq 1 12); do
             if [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -ge 8 ]; then echo "write window closed: stopping"; echo "- window closed after $((i-1)) steps" >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
             code=$(curl -sS -o run.json -w "%{http_code}" --max-time 90 -A "github-actions-learn1-ratings" \
@@ -70,6 +80,6 @@ jobs:
               "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=learn1-survivor" || echo 000)
             echo "step $i HTTP $code"; head -c 600 run.json 2>/dev/null; echo
             echo "- step $i HTTP $code: $(jq -r '"\(.cursor // "?") of \(.of // "?"): \(.note // "no answer")"' run.json 2>/dev/null)" >> "$GITHUB_STEP_SUMMARY"
-            [ "$code" = "200" ] || exit 0
+            case "$code" in 200) ;; 409) exit 0 ;; *) echo "::error::learn1-survivor answered HTTP $code (200 or 409 expected)"; exit 1 ;; esac
             [ "$(jq -r '.done' run.json)" = "true" ] && exit 0
           done

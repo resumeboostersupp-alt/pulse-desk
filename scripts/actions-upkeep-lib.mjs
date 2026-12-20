@@ -158,3 +158,56 @@ export function stallItems(raw, nowMs) {
     todo,
   }));
 }
+
+/** cicd2: the conclusions that mean a run did not do its work. */
+export const FAILED_CONCLUSIONS = new Set(["failure", "timed_out", "startup_failure"]);
+/** cicd2: workflows whose red run is not a failure of the job (none since alerts-send keeps an issue instead). */
+export const FAIL_EXEMPT = new Set([]);
+
+/**
+ * cicd2 (CI/CD audit 2 item 4, 2026-12-20): whether a workflow keeps failing, read from its runs on main (newest first,
+ * GitHub's run objects). The stall rule counts any run, red or green, so a job that failed every time stayed quiet.
+ * Red when: its last 3 finished runs all failed; or, for a timed job, no run has succeeded for over twice its cadence
+ * (the stall rule's limits, applied to successes); or, for a weekly or rarer job (the backup), its newest finished
+ * run failed (the next chance is a week away). Cancelled and skipped runs are not finished; the 3-failure rule needs a newest run under 7 days old. Returns
+ * { why: "last-3-failed" | "no-success" | "latest-failed", hours } or null.
+ */
+export function failingState(lines, runs, nowMs) {
+  const finished = (Array.isArray(runs) ? runs : []).filter((r) => r && r.status === "completed" && r.conclusion && r.conclusion !== "cancelled" && r.conclusion !== "skipped" && r.conclusion !== "neutral");
+  if (!finished.length) return null;
+  const failed = (r) => FAILED_CONCLUSIONS.has(r.conclusion);
+  const lastOk = finished.find((r) => r.conclusion === "success");
+  const hoursSinceOk = lastOk ? (nowMs - Date.parse(lastOk.created_at)) / 3_600_000 : null;
+  // A hand-run study's old failures are history, not an alarm: the 3-failure rule reads only a newest run under 7 days old.
+  const recent = nowMs - Date.parse(finished[0].created_at) < 7 * 86_400_000;
+  if (recent && finished.length >= 3 && finished.slice(0, 3).every(failed)) return { why: "last-3-failed", hours: hoursSinceOk };
+  if (!lines?.length) return null;
+  // Weekly or rarer: fewer than two fires in 8 days, or gaps over 4 days (a weekly job fires twice in some 8-day spans).
+  const cad = cadenceMs(lines, nowMs);
+  if (cad == null || cad > 4 * 86_400_000) return failed(finished[0]) ? { why: "latest-failed", hours: hoursSinceOk } : null;
+  // stalledSince on the newest success: null = fine; a number (Infinity: none of the runs read succeeded).
+  const h = stalledSince(lines, lastOk ? Date.parse(lastOk.created_at) : null, nowMs);
+  return h == null ? null : { why: "no-success", hours: h === Infinity ? null : h };
+}
+
+/**
+ * cicd2: the Health alert's red items for the upkeep's failing list (upkeep-stalls.json "failing"), one per workflow,
+ * id "failing:<file>" (scripts/health-issues.mjs keeps one GitHub issue per id, assigned to the owner, and closes it
+ * when the job succeeds again). A file without the list (an upkeep before cicd2) gives none.
+ */
+export function failingItems(raw) {
+  const list = raw && typeof raw === "object" && Array.isArray(raw.failing) ? raw.failing : [];
+  const say = (s) => {
+    const since = Number.isFinite(Number(s.hours)) && s.hours != null ? `its last success was ${Math.round(Number(s.hours))} hours ago` : "none of its recent runs succeeded";
+    if (s.why === "last-3-failed") return `its last 3 runs failed (${since})`;
+    if (s.why === "latest-failed") return `its latest run failed, and it runs weekly or less (${since})`;
+    return `it has not succeeded for over twice its schedule (${since})`;
+  };
+  return list.map((s) => ({
+    id: `failing:${String(s.file)}`,
+    group: "jobs",
+    level: "red",
+    text: `The job "${String(s.name ?? s.file)}" is failing: ${say(s)}.${s.url ? ` Newest run: ${String(s.url)}` : ""}`,
+    todo: "Open the newest run, read the failed step and fix the cause; the issue closes by itself after the job's next success. docs/OWNER-RUNBOOK.md, 'Jobs stopped'.",
+  }));
+}

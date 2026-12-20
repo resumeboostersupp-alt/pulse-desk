@@ -96,3 +96,53 @@ test("the Health alert's stall items: one red per stalled job; a missing or old 
   assert.deepEqual(stallItems(null, now).map((i) => i.id), ["job:actions-upkeep"]);
   assert.match(stallItems({ at: new Date(now - (STALL_FILE_LIMIT_HOURS + 1) * 3_600_000).toISOString(), stalls: [] }, now)[0].text, /last reported 4 hours ago/);
 });
+
+// cicd2 (CI/CD audit 2 item 4): a job that keeps failing is red, not only a job that stops running.
+import { failingItems, failingState } from "./actions-upkeep-lib.mjs";
+// A fixed time 35 minutes after the hourly job's :05 fire, so "never succeeded" is past GitHub's grace on every run.
+const NOW_C2 = Date.parse("2026-12-16T14:40:00Z");
+
+test("failing: the last 3 finished runs failed; cancelled runs do not count; old hand-run failures are history", () => {
+  const now = NOW_C2;
+  const run = (hoursAgo, conclusion) => ({ status: "completed", conclusion, created_at: new Date(now - hoursAgo * 3_600_000).toISOString() });
+  const daily = ["3 22 * * *"];
+  assert.equal(failingState(daily, [run(1, "failure"), run(25, "failure"), run(49, "timed_out"), run(73, "success")], now).why, "last-3-failed");
+  assert.equal(failingState(daily, [run(1, "failure"), run(2, "cancelled"), run(25, "failure"), run(26, "success")], now), null);
+  assert.equal(failingState([], [run(1, "failure"), run(2, "failure"), run(3, "failure")], now).why, "last-3-failed", "event-started jobs (CI on main) too");
+  assert.equal(failingState([], [run(24 * 8, "failure"), run(24 * 9, "failure"), run(24 * 10, "failure")], now), null);
+  assert.equal(failingState(daily, [], now), null);
+  assert.equal(failingState(daily, [{ status: "in_progress", conclusion: null, created_at: new Date(now).toISOString() }], now), null);
+});
+
+test("failing: no success for over twice the cadence, though it runs (green, red, green is fine)", () => {
+  const now = NOW_C2;
+  const run = (hoursAgo, conclusion) => ({ status: "completed", conclusion, created_at: new Date(now - hoursAgo * 3_600_000).toISOString() });
+  const hourly = ["5 * * * *"];
+  // Runs every hour, fails twice, succeeds in between: fine.
+  assert.equal(failingState(hourly, [run(1, "failure"), run(2, "success"), run(3, "failure")], now), null);
+  // Failed, cancelled, failed for 9 hours (over the 6-hour floor): no success.
+  const st = failingState(hourly, [run(1, "failure"), run(3, "cancelled"), run(5, "failure"), run(9.5, "success")], now);
+  assert.equal(st.why, "no-success");
+  assert.ok(st.hours > 9);
+  assert.equal(failingState(hourly, [run(1, "failure"), run(2, "cancelled")], now).why, "no-success", "none of the runs read succeeded");
+});
+
+test("failing: a weekly job (the backup) is red as soon as its newest run failed, until the next success", () => {
+  const now = NOW_C2;
+  const run = (hoursAgo, conclusion) => ({ status: "completed", conclusion, created_at: new Date(now - hoursAgo * 3_600_000).toISOString() });
+  const weekly = ["3 6 * * 0"];
+  assert.equal(failingState(weekly, [run(2, "failure"), run(170, "success")], now).why, "latest-failed");
+  assert.equal(failingState(weekly, [run(2, "success"), run(170, "failure")], now), null);
+  const backup = readWorkflow(readFileSync(new URL("../.github/workflows/backup.yml", import.meta.url), "utf8"));
+  assert.ok(backup.crons.length, "backup.yml is timed");
+  assert.equal(failingState(backup.crons, [run(2, "failure")], now).why, "latest-failed", "the backup's own schedule is weekly or rarer");
+});
+
+test("failing items: one red per workflow, an issue key of its own, words for each reason; an old file gives none", () => {
+  const items = failingItems({ at: "x", failing: [{ file: "backup.yml", name: "Weekly backup", why: "latest-failed", hours: 170.2, url: "https://github.com/o/r/actions/runs/1" }, { file: "db-health.yml", name: "Database health", why: "no-success", hours: null }] });
+  assert.deepEqual(items.map((i) => [i.id, i.level, i.group]), [["failing:backup.yml", "red", "jobs"], ["failing:db-health.yml", "red", "jobs"]]);
+  assert.match(items[0].text, /Weekly backup.*latest run failed.*170 hours ago.*runs\/1/);
+  assert.match(items[1].text, /not succeeded for over twice its schedule \(none of its recent runs succeeded\)/);
+  assert.deepEqual(failingItems({ at: "x", stalls: [] }), []);
+  assert.deepEqual(failingItems(null), []);
+});

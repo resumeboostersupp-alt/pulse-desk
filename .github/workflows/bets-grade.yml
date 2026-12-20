@@ -51,6 +51,8 @@ jobs:
           echo "hot: HTTP $code"
           head -c 600 hot.json 2>/dev/null; echo
           echo "$(date -u +%H:%M) hot quotes (HTTP $code): $(jq -r '.note // "no note"' hot.json 2>/dev/null)" >> hot.txt
+          bad=0
+          case "$code" in 200|409) ;; *) echo "::error::bets-hot answered HTTP $code (200 or 409 expected)"; bad=1 ;; esac
           calls=0
           while [ $calls -lt 3 ] && [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -lt 6 ]; do
             code=$(curl -sS -o run.json -w "%{http_code}" --max-time 70 -A "github-actions-bets-grade" \
@@ -60,11 +62,12 @@ jobs:
             echo "call $calls: HTTP $code"
             head -c 1000 run.json 2>/dev/null; echo
             echo "$(date -u +%H:%M) call $calls (HTTP $code): $(jq -r '.note // "no note"' run.json 2>/dev/null)" >> notes.txt
-            if [ "$code" != "200" ]; then break; fi
+            case "$code" in 200) ;; 409) break ;; *) echo "::error::bets-grade answered HTTP $code (200 or 409 expected)"; bad=1; break ;; esac
             if [ "$(jq -r '.ran' run.json 2>/dev/null)" != "true" ]; then break; fi
             # Nothing left to ask, or an exchange refused: stop until the next window.
             if jq -r '.note' run.json 2>/dev/null | grep -qE "no closed bets to grade|refused"; then break; fi
           done
+          [ "$bad" = 0 ]
       - name: Summary
         if: always()
         run: |

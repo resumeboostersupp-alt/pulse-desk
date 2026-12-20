@@ -6,10 +6,10 @@ name: Alerts send
 # My day read it) and pushes the ones their settings send at once (by default: a watched stock closing outside its
 # tested range, a tracked bet settling) outside their quiet hours (default 22:00-07:00 New York).
 #
-# The content-free e-mail: when the site released any alert at once, the last step FAILS on purpose, and GitHub
-# e-mails the repository owner about the failed run. The repository is public, so this log and summary carry counts
-# only: never a person, symbol, bet or address. A call that could not be made is reported in the summary and does not
-# fail the job (the Health alert job is the alarm for a site that does not answer).
+# The content-free e-mail: when the site released any alert at once, the last step comments on the one open
+# alerts-waiting issue, assigned to the repository owner (cicd2: a failed run e-mailed its actor, mostly the bot), and
+# GitHub e-mails them the comment. The repository is public, so this log, summary and comment carry counts
+# only: never a person, symbol, bet or address. A call the site answers other than 200 or 409 fails the run (cicd2).
 on:
   schedule:
     - cron: "1,31 * * * *"
@@ -17,6 +17,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
 
 concurrency:
   group: alerts-send
@@ -25,37 +26,53 @@ concurrency:
 jobs:
   send:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    # cicd2 (2026-12-20): a late start waits for the next write window (scripts/wait-db-window.sh) instead of ending
+    # green with nothing sent; a call the site answers other than 200 or 409 fails the run; the site's note reaches
+    # the summary through env (never expanded inside run:) with newlines stripped.
+    timeout-minutes: 36
     steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            scripts
       - name: Send (one call, inside the write window)
         id: send
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           echo "owed=0" >> "$GITHUB_OUTPUT"
-          if [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -ge 9 ]; then
-            echo "note=started outside the write window (minutes 0-8 and 30-38 UTC); the next run sends" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
+          waited=$(bash scripts/wait-db-window.sh 0 8)
+          echo "waited ${waited}s for the write window, now $(date -u +%H:%M:%S)"
           code=$(curl -sS -o run.json -w "%{http_code}" --max-time 60 -A "github-actions-alerts-send" \
             -H "Authorization: Bearer $CRON_SECRET" \
             "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=alerts-send" || echo 000)
           echo "HTTP $code"
           # Counts only: the answer holds no names, symbols or bets, and only these fields are printed.
           jq -c '{ok, ran, people, written, released, pushed, gone, failed, pushOn, emailOwed}' run.json 2>/dev/null || true
-          echo "note=HTTP $code: $(jq -r '.note // "no note"' run.json 2>/dev/null)" >> "$GITHUB_OUTPUT"
-          echo "released=$(jq -r '.released // 0' run.json 2>/dev/null || echo 0)" >> "$GITHUB_OUTPUT"
+          note=$(jq -r '.note // "no note"' run.json 2>/dev/null | tr -d '\r\n' | head -c 300 || true)
+          echo "note=HTTP $code: ${note:-no answer}" >> "$GITHUB_OUTPUT"
+          released=$(jq -r '.released // 0' run.json 2>/dev/null | tr -dc '0-9' || true)
+          echo "released=${released:-0}" >> "$GITHUB_OUTPUT"
           if [ "$code" = "200" ] && [ "$(jq -r '.emailOwed' run.json 2>/dev/null)" = "true" ]; then echo "owed=1" >> "$GITHUB_OUTPUT"; fi
+          case "$code" in 200|409) ;; *) echo "::error::alerts-send answered HTTP $code (200 or 409 expected)"; exit 1 ;; esac
       - name: Summary
         if: always()
+        env:
+          NOTE: ${{ steps.send.outputs.note }}
+          OWED: ${{ steps.send.outputs.owed }}
         run: |
           {
             echo "## Alerts send"
-            echo "- ${{ steps.send.outputs.note }}"
-            if [ "${{ steps.send.outputs.owed }}" = "1" ]; then echo "- Alerts were sent at once; this run ends red so GitHub e-mails the owner. Open Pulse Desk > Today > My day to read them."; fi
+            echo "- $NOTE"
+            if [ "$OWED" = "1" ]; then echo "- Alerts were sent at once; the owner is told on the open alerts-waiting issue (assigned to them)."; fi
           } >> "$GITHUB_STEP_SUMMARY"
-      - name: E-mail the owner that alerts are waiting (this red step is the e-mail; open the desk)
+      # cicd2: the owner's e-mail is a comment on one open issue assigned to them (scripts/alerts-issue.mjs). The run used
+      # to fail on purpose for GitHub's failed-run e-mail, which goes to the run's actor: github-actions[bot] for the
+      # clock's and the upkeep's starts, so most of those e-mails reached no one.
+      - name: Tell the owner that alerts are waiting (a comment on the alerts-waiting issue)
         if: steps.send.outputs.owed == '1'
-        run: |
-          echo "${{ steps.send.outputs.released }} alert(s) waiting. Open Pulse Desk > Today > My day. This failure is on purpose: it is how GitHub e-mails the owner."
-          exit 1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RELEASED: ${{ steps.send.outputs.released }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/alerts-issue.mjs "$RELEASED"

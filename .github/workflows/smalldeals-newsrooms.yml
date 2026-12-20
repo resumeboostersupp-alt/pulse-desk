@@ -21,15 +21,22 @@ concurrency:
 jobs:
   read:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    # cicd2: a late start waits up to 30 minutes for the next window (scripts/wait-db-window.sh) instead of doing nothing.
+    timeout-minutes: 36
     steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            scripts
       - name: Read company newsrooms (one call, inside the write window)
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
-          if [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -ge 8 ]; then echo "write window closed"; exit 0; fi
+          waited=$(bash scripts/wait-db-window.sh 0 7)
+          echo "waited ${waited}s for the write window, now $(date -u +%H:%M:%S)"
           code=$(curl -sS -o nr.json -w "%{http_code}" --max-time 55 -A "github-actions-smalldeals" \
             -H "Authorization: Bearer $CRON_SECRET" \
             "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=smalldeals-newsrooms" || echo 000)
           echo "newsrooms: HTTP $code"; head -c 1500 nr.json 2>/dev/null; echo
           { echo "## Company newsrooms"; echo "- $(jq -r '.note // .why // "no answer"' nr.json 2>/dev/null)"; } >> "$GITHUB_STEP_SUMMARY"
+          case "$code" in 200|409) ;; *) echo "::error::smalldeals-newsrooms answered HTTP $code (200 or 409 expected)"; exit 1 ;; esac

@@ -8,7 +8,7 @@
 // ("1": start what is due), UPKEEP_SELF_RUN (this run's id). No secret; nothing is printed but workflow names, times
 // and run links.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { firesBetween, isDue, lastFire, readWorkflow, runWord, stalledSince } from "./actions-upkeep-lib.mjs";
+import { FAIL_EXEMPT, failingState, firesBetween, isDue, lastFire, readWorkflow, runWord, stalledSince } from "./actions-upkeep-lib.mjs";
 
 const env = process.env;
 const repo = env.GITHUB_REPOSITORY;
@@ -96,6 +96,14 @@ for (const file of files) {
       row.action = `${row.action ? `${row.action}; ` : ""}STALLED: ${h === Infinity ? "never run" : `no run for ${Math.round(h)} hours`}, over twice its schedule`;
     }
   }
+  // cicd2: a job that keeps failing, or has not succeeded for over twice its schedule, is red (failingState).
+  if (state !== "disabled_manually" && !FAIL_EXEMPT.has(file)) {
+    const f = failingState(wf.crons, real, now);
+    if (f) {
+      row.failing = { ...f, url: last?.html_url ?? null };
+      row.action = `${row.action ? `${row.action}; ` : ""}FAILING: ${f.why}`;
+    }
+  }
   rows.push(row);
 }
 
@@ -112,6 +120,6 @@ if (env.GITHUB_STEP_SUMMARY) writeFileSync(env.GITHUB_STEP_SUMMARY, md, { flag: 
 // The upkeep's own work is done whatever the other jobs said: their failures are theirs, read by the Health alert.
 // ops1: stalls go to the Health alert (Actions cache file upkeep-stalls.json), which keeps one GitHub issue per stalled
 // workflow; this job does not fail for them (a failure every 15 minutes would be an email every 15 minutes).
-writeFileSync("upkeep-stalls.json", JSON.stringify({ at: new Date(now).toISOString(), stalls: rows.filter((r) => r.stalled != null || r.stuck).map((r) => ({ file: r.file, name: r.name, hours: r.stalled === Infinity ? null : r.stalled ?? null, never: r.stalled === Infinity, action: r.action })) }));
+writeFileSync("upkeep-stalls.json", JSON.stringify({ at: new Date(now).toISOString(), stalls: rows.filter((r) => r.stalled != null || r.stuck).map((r) => ({ file: r.file, name: r.name, hours: r.stalled === Infinity ? null : r.stalled ?? null, never: r.stalled === Infinity, action: r.action })), failing: rows.filter((r) => r.failing).map((r) => ({ file: r.file, name: r.name, why: r.failing.why, hours: r.failing.hours, url: r.failing.url })) }));
 const failedStarts = rows.filter((r) => r.action?.startsWith("could not start"));
 process.exit(failedStarts.length ? 1 : 0);
