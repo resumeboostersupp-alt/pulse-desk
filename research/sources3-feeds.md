@@ -65,7 +65,51 @@ yields, commodities and their history are all read. Left unused, each for a reas
 - EDGAR and company ratings are Business-plan only (a money decision, not proposed again).
 Nothing was added: no unused endpoint changes a figure or a decision within the allocation.
 
-## 3. New free sources
+## 3. New free sources (owner 2026-12-20: "look for more sources to add"; "free sources ... that don't require api keys")
+
+### What was added this round, per source
+
+| Source | Key? | Adds | Tab | Cadence | Freshness before | After |
+|---|---|---|---|---|---|---|
+| Gold-API spot gold and silver (api.gold-api.com) as a backup for Pyth Pro | **no key** | spot gold tile, futures basis line | Live strip, gold and silver futures pages | every 5 min while Pyth sends nothing | dark 6 days (Pyth refuses since 12-14) | 5 min |
+| EIA weekly gas storage, ir.eia.gov copy, reused for Explosive | **no key** (already read) | NG working-gas reading | Explosive (NG) | weekly, read in the hour after Thu 10:30 ET (A1) | dark since 12-18 | ~7 min after posting |
+| EIA series through FRED (api.stlouisfed.org) as a backup for api.eia.gov | owner's **existing** FRED key, no new key | weekly petroleum block; Energy prices; Oil and fuel in storage | Commodities, Macro | 6 h / 3 h / 6 h, only while EIA's copy is missing or not fresh | petroleum never shown; Macro cards dark since 12-18 | within hours of FRED posting (FRED may lag EIA by some hours) |
+
+The FRED rows use the key the site already holds for its Macro series; they add no key, account or terms. If the
+owner's "no API keys" is meant to cover keys already held, the integrator can drop stages B1 and C1 and keep the rest.
+
+Checks per source: refused list read (none of these hosts is on it; fred.stlouisfed.org is, and is not asked:
+the API host is the listed route); terms: Gold-API states no key and permits use (already a site source), EIA and
+FRED data are public domain with FRED's notice shown; door checks are the readers' bounds (parseFredWeekly rejects a
+series outside its plausible range, parseGold drops a non-positive price, gasStorageRead drops an unknown week
+format); Data status rows petroleum-fred and macro-eia-fred (Gold-API keeps no store: in memory five minutes, and the
+collector's existing s4-gold-api row covers the host); backup entries in the map below and on the Sources page.
+No `fresh:*` item was added: these stores are written only when a page is opened (on view), so a tab-freshness item
+would turn red whenever nobody opens the tab. They are judged on Data status by age instead (240 h for weekly).
+
+### Keyless candidates checked, not built
+
+| Candidate | Key? | Would fill | Why not built |
+|---|---|---|---|
+| DBnomics (api.db.nomics.world), mirror of OECD | no key | Macro OECD panel (dark 11 days) | aggregated data under ODbL (share-alike; "Data distributed by DBnomics is subject to the same license ... as its original source provider"); ODbL is an owner decision (as for OpenLigaDB and BCB in sources2); panel is context only |
+| EIA's own gasoline and diesel files on www.eia.gov (`petroleum/gasdiesel/xls/`) | no key | Macro gasoline line and s4-eia-retail without the FRED key | www.eia.gov's history pages refuse the deployed server; cannot be door-checked from the builders' machine for the server's view; try once from the deployed server first (integrator) |
+| CAISO OASIS grid load | no key | EIA-930 grid demand (dark) | one region only, not the Lower 48; context card; low value |
+| openfootball, OpenLigaDB, BCB SGS | no key | bets soccer, Brazil macro | low value or ODbL (sources2 rows 6, 7, 10) |
+| Futures curves, option chains, analyst targets | - | Commodities curves backup, Explosive options and targets | no keyless lawful source: CME, Cboe and Nasdaq refused; Barchart and exchange pages licensed |
+
+Already read, so not candidates: Manifold, PredictIt, Bitstamp, Gemini, Coinbase, Kraken, FINRA short interest and
+short volume, Treasury Direct, USDA AMS, NY Fed, CFTC, Senate and House votes, Indeed postings, mempool.space.
+
+### Needs a key (owner list, not built)
+
+| Source | Would fill | Cost |
+|---|---|---|
+| Pyth Pro (key refused since 12-14) | the real-time spot stream | the owner's plan; ask Pyth why the key is refused |
+| ERCOT public API | Texas grid load | free subscription key (account) |
+| FINRA TRACE, BEA | bond trades, BEA tables | free account (sources2) |
+| EIA API (key held) | already held; EIA refuses the deployed server, which no new key fixes | none |
+
+### Earlier notes
 
 None built this round, by design ("Value first"). The candidates that would fill a real gap are already read sources
 used in a new place (FRED for EIA's petroleum series, Gold-API for spot metals). Skipped, one line each:
@@ -74,8 +118,6 @@ used in a new place (FRED for EIA's petroleum series, Gold-API for spot metals).
 - EIA weekly retail gasoline and diesel, grid demand (EIA refused 12-18): FRED carries GASREGW and GASDESW, but the
   sources4 reader stores them with release times for a registered test; switching its source mid-test is a register
   question, left for the owner/learn builders.
-- Macro tab "Oil and fuel in storage" (api.eia.gov, refused 12-18): could read the same FRED copy as stage B1; left
-  for a follow-up so this round stays small.
 - FINRA TRACE, BEA: still need a free account (owner steps, sources2).
 
 ## 4. Source-redundancy map: each tab's key figure, its primary and its backup
@@ -87,6 +129,7 @@ used in a new place (FRED for EIA's petroleum series, Gold-API for spot metals).
 | Today, Markets, Holdings | prices | Yahoo spark and stream (board, 15 s) | Alpaca IEX (live monitor), Marketstack intraday/latest (every-listing rows), Coinbase/Kraken for coins | covered |
 | Today | signals, buying windows | nightly scan (Yahoo daily) | Marketstack EOD (second close source in the price check) | covered |
 | Live strip | spot gold | Pyth Pro stream | **Gold-API spot (B2, new)** | was dark 6 days; lit |
+| Explosive (NG) | gas storage | api.eia.gov series | **ir.eia.gov weekly report copy (C2)** | dark since 12-18; lit |
 | Commodities | futures prices | Yahoo front months | Marketstack commodities (daily, stored), Gold-API spot metals | covered (daily backup) |
 | Commodities | futures curves | Yahoo listed months | none free (cmegroup.com refused) | single source |
 | Commodities | weekly petroleum | EIA history pages (www.eia.gov) | **FRED copy of the EIA series (B1, new)**; Cushing none | was dark since built; lit (Cushing blank) |
@@ -102,7 +145,7 @@ used in a new place (FRED for EIA's petroleum series, Gold-API for spot metals).
 | Futures | rate futures, curves | Yahoo | Treasury par curve (daily) for the yield side | partial |
 | Macro | FRED series | FRED API (owner key) | the macro snapshot (weekday copy) | covered |
 | Macro | OECD panel | OECD SDMX (down 11 days) | none built (context only) | dark, low value |
-| Macro | oil in storage | api.eia.gov (refused 12-18) | FRED copy possible (follow-up) | dark |
+| Macro | oil in storage, energy prices | api.eia.gov (refused 12-18) | **FRED copy of the EIA series (C1)** | dark since 12-18; lit |
 | Bets | lists, prices | Kalshi, Polymarket APIs | none (each venue is its own source) | single source by nature |
 
 ## Findings for other owners
