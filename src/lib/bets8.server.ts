@@ -67,7 +67,8 @@ export async function appendPolls(sql: Sql): Promise<{ polls: number; averages: 
   if (!row) return { polls: 0, averages: 0, day: null, note: "no kept VoteHub read yet" };
   // The feed cache's store (feed-cache.server.ts): { at: ms of the read the data is current as of, data: PollsView }.
   const v = asJson<{ data?: { polls?: unknown } | null; at?: unknown } | null>(row.value);
-  const list = (Array.isArray(v?.data?.polls) ? v.data.polls : []) as PollIn[];
+  const kept = v?.data?.polls;
+  const list = (Array.isArray(kept) ? kept : []) as PollIn[];
   const at = new Date(typeof v?.at === "number" ? v.at : NaN);
   if (!list.length || !Number.isFinite(at.getTime())) return { polls: 0, averages: 0, day: null, note: "the kept VoteHub read holds no polls" };
   const polls = list.filter((p) => p && typeof p.type === "string" && typeof p.pollster === "string" && typeof p.end === "string" && /^\d{4}-\d\d-\d\d$/.test(p.end) && Array.isArray(p.answers));
