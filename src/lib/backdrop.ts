@@ -403,6 +403,9 @@ export type LiveTick = { price: number; asOf: number; source: string };
 
 export const PYTH_SOURCE = "Pyth Pro (live stream)";
 export const PYTH_PAGE = "https://www.pyth.network/price-feeds";
+/** The spot backup's page (sources3: Gold-API while Pyth Pro sends no spot metal). */
+export const SPOT_BACKUP_PAGE = "https://gold-api.com";
+const pythSpot = (t: LiveTick): boolean => t.source === "pyth" || t.source === PYTH_SOURCE;
 const COINBASE_PAGE = "https://exchange.coinbase.com/";
 const priceText = (x: number) => (x >= 1000 ? x.toLocaleString("en-US", { maximumFractionDigits: 2 }) : x >= 1 ? x.toFixed(x >= 100 ? 2 : 4) : x.toPrecision(4));
 const timeText = (ms: number) => new Date(ms).toISOString();
@@ -426,7 +429,7 @@ export function liveItems(a: { kind: string; symbol: string; pythCarries: boolea
   }
   if (a.spotName) {
     const basis = a.spot && a.future != null && a.future > 0 ? a.future - a.spot.price : null;
-    out.push({ label: `Future against spot ${a.spotName} (basis)`, value: basis == null ? DASH : `${basis >= 0 ? "+" : "−"}${Math.abs(basis).toFixed(2)} (${basis >= 0 ? "+" : "−"}${Math.abs((basis / a.spot!.price) * 100).toFixed(2)}%)`, detail: basis == null ? `Waiting for Pyth's spot ${a.spotName} price.` : `Future ${priceText(a.future!)}, Pyth spot ${priceText(a.spot!.price)}. A future usually sits above spot by the cost of carrying the metal to delivery.`, source: PYTH_SOURCE, url: PYTH_PAGE, asOf: a.spot ? timeText(a.spot.asOf) : null });
+    out.push({ label: `Future against spot ${a.spotName} (basis)`, value: basis == null ? DASH : `${basis >= 0 ? "+" : "−"}${Math.abs(basis).toFixed(2)} (${basis >= 0 ? "+" : "−"}${Math.abs((basis / a.spot!.price) * 100).toFixed(2)}%)`, detail: basis == null ? `Waiting for a spot ${a.spotName} price (Pyth's stream, or Gold-API's while Pyth sends none).` : `Future ${priceText(a.future!)}, spot ${priceText(a.spot!.price)} (${pythSpot(a.spot!) ? "Pyth" : a.spot!.source}). A future usually sits above spot by the cost of carrying the metal to delivery.`, source: a.spot && !pythSpot(a.spot) ? a.spot.source : PYTH_SOURCE, url: a.spot && !pythSpot(a.spot) ? SPOT_BACKUP_PAGE : PYTH_PAGE, asOf: a.spot ? timeText(a.spot.asOf) : null });
   }
   return out;
 }

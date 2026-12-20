@@ -5,6 +5,7 @@ import { venueGap, type VenueStats } from "@/lib/outside/exchange-stats";
 import { BackdropList } from "@/components/backdrop-strip";
 import { DarkPoolLine } from "@/components/finra-ats-line";
 import type { DayVolume } from "@/lib/outside/finra-ats";
+import { useSpotBackup } from "@/lib/use-spot-backup";
 import { liveItems, spotFor, type LiveTick } from "@/lib/backdrop";
 import { UNTESTED_LINE } from "@/lib/factor-tilt";
 import { pythCoinIdFor, pythIdFor } from "@/lib/pyth-feeds";
@@ -120,7 +121,10 @@ function LiveBackdrop({ kind, symbol, streamId, price }: { kind: string; symbol:
   const own = useSidedTicks(source, pythCarries ? streamId : null);
   const spotId = kind === "futures" ? spotFor(symbol) : null;
   const spot = useSidedTicks("yahoo", spotId);
-  const items = liveItems({ kind, symbol, pythCarries, pyth: own.pyth, venue: own.venue, spot: spot.pyth, spotName: spotId === "XAUUSD=X" ? "gold" : spotId === "XAGUSD=X" ? "silver" : null, future: price != null && price > 0 ? price : null });
+  // sources3: Gold-API's spot while Pyth sends none (Pyth Pro has refused the site's key since 2026-12-14).
+  const backup = useSpotBackup(spotId != null && !spot.pyth);
+  const spotTick = spot.pyth ?? (spotId && backup[spotId] ? backup[spotId] : null);
+  const items = liveItems({ kind, symbol, pythCarries, pyth: own.pyth, venue: own.venue, spot: spotTick, spotName: spotId === "XAUUSD=X" ? "gold" : spotId === "XAGUSD=X" ? "silver" : null, future: price != null && price > 0 ? price : null });
   return <BackdropList items={items} />;
 }
 

@@ -59,8 +59,9 @@ export const PULSE: ReadonlyArray<{ id: string; label: string; kind: "fund" | "f
   { id: "DX-Y.NYB", label: "Dollar index", kind: "index" },
   { id: "CL=F", label: "Oil (WTI)", kind: "future" },
   { id: "GC=F", label: "Gold", kind: "future" },
-  // Spot gold from Pyth Pro alone, real time (the future above is delayed 10 minutes by the exchange).
-  { id: "XAUUSD=X", label: "Gold, spot (Pyth)", kind: "fx" },
+  // Spot gold from Pyth Pro, real time (the future above is delayed 10 minutes by the exchange); Gold-API's spot while
+  // Pyth sends none (sources3, 2026-12-20), and the tile then says so.
+  { id: "XAUUSD=X", label: "Gold, spot", kind: "fx" },
   { id: "BTC-USD", label: "Bitcoin", kind: "coin" },
   { id: "ETH-USD", label: "Ether", kind: "coin" },
 ];
