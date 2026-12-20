@@ -92,10 +92,21 @@ export async function runHistoryJob(sql: Sql, opts: { now?: number } = {}): Prom
     judged = again ? asJson<Judged>(again.value) : judged;
     judgedNow = true;
   }
+  // bets8: 2026-12-20-bets8-history-v3-backtest (the gap against each side's own price), judged once on the same
+  // observations, with the v2 replay's band positions beside it; kept in kv bets8-history-v3-judged, never again.
+  const v3 = await import("./bets8.ts");
+  const [v3Kept] = (await sql.query(`select value from kv where key = $1`, [v3.V3_JUDGED_KEY])) as unknown as Array<{ value: unknown }>;
+  let v3Line = v3Kept ? (asJson<{ line?: string }>(v3Kept.value)?.line ?? "") : "";
+  if (!v3Kept) {
+    const { replay } = await import("./bets7.ts");
+    const j = { ...v3.judgeV3(obs, replay(obs, []).v2), at: new Date(now).toISOString() };
+    await sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do nothing`, [v3.V3_JUDGED_KEY, JSON.stringify(j)]);
+    v3Line = `${j.line} (judged now)`;
+  }
   const cells = liveCells(obs);
   const gate: HistoryGate & { registerId: string; at: string; judgedAt: string } = { registerId: judged.v2.registerId, judged: true, void: judged.v2.void, passed: judged.v2.passed, cells: judged.v2.passed.length ? cells : {}, line: judged.v2.line, at: new Date(now).toISOString(), judgedAt: judged.at };
   await kvSet(GATE_KEY, gate);
-  const note = `bets7 history: ${obs.length.toLocaleString("en-US")} observations${judgedNow ? " (judged now)" : ""}. History v2: ${judged.v2.line} Time decay: ${judged.grid.line}`;
+  const note = `bets7 history: ${obs.length.toLocaleString("en-US")} observations${judgedNow ? " (judged now)" : ""}. History v2: ${judged.v2.line} Time decay: ${judged.grid.line} History v3 (bets8): ${v3Line}`;
   return { ran: true, judgedNow, observations: obs.length, cells: Object.keys(gate.cells).length, note };
 }
 

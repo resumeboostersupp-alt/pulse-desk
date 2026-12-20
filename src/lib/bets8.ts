@@ -10,9 +10,9 @@
 //           both order books (pairFill). Display only; bets6's registered $25 rule is unchanged.
 //   Poll averages (brief item 3): the day's plain average of the newest VoteHub poll per pollster, per question and
 //           answer (pollAverages), kept append-only so a politics calibration can be registered later.
-import { bandOf, feePerShare, VALUE_BANDS } from "./bet-value.ts";
+import { bandOf, feePerShare, halvesBy, pAbove, sidesOf, VALUE_BANDS } from "./bet-value.ts";
 import { centsWord, clustered, hitSummary, hitWords, JUDGE, marketFlags, restingContracts, VERDICT_RULE, type GradedVerdict, type HitSummary, type VerdictMarket } from "./bet-verdict.ts";
-import { hoursBandOf, hoursBandText, hoursToClose } from "./bets7.ts";
+import { HISTORY_V2, HOURS_BANDS, hoursBandOf, hoursBandText, hoursToClose, type Obs } from "./bets7.ts";
 import { legFee } from "./bets-strategy.ts";
 
 export const V2_FORWARD_ID = "2026-12-20-bets8-history-v2-forward";
@@ -225,4 +225,187 @@ export function pollAverages(polls: readonly PollIn[]): PollAverage[] {
     }
   }
   return [...by.values()].map((g) => ({ type: g.type, subject: g.subject, choice: g.choice, pct: Math.round((g.sum / g.n) * 100) / 100, polls: g.n, newest: g.newest, oldest: g.oldest })).sort((a, b) => a.type.localeCompare(b.type) || a.subject.localeCompare(b.subject) || b.polls - a.polls || a.choice.localeCompare(b.choice));
+}
+
+// ------------------------------------------------------------------ history v3: the calibration gap (register 2026-12-20-bets8-history-v3-backtest)
+
+export const HISTORY_V3_ID = "2026-12-20-bets8-history-v3-backtest";
+/** kv key of its one judgement (written by the bets7 job). */
+export const V3_JUDGED_KEY = "bets8-history-v3-judged";
+/** The frozen v3 rule and bar: v2's, with the edge measured against each side's own price. */
+export const HISTORY_V3 = { ...HISTORY_V2, z: 1.96 } as const;
+
+type GapAcc = { n: number; sx: number; perQ: Map<string, { n: number; sx: number }> };
+export type GapCell = { n: number; questions: number; gap: number; gapLo: number };
+
+/** A cell's mean of (won - price) with its low end, the standard error clustered by question. */
+export function gapCellOf(a: GapAcc): GapCell | null {
+  const g = a.perQ.size;
+  if (a.n < HISTORY_V3.minSides || g < HISTORY_V3.minQuestions) return null;
+  const gap = a.sx / a.n;
+  let ss = 0;
+  for (const q of a.perQ.values()) ss += (q.sx - q.n * gap) ** 2;
+  const se = Math.sqrt((g / (g - 1)) * ss) / a.n;
+  return { n: a.n, questions: g, gap, gapLo: gap - HISTORY_V3.z * se };
+}
+
+/** Gap cells fed in the order results were written; read as of any later time. */
+export class GapCells {
+  private acc = new Map<string, GapAcc>();
+  private memo = new Map<string, GapCell | null>();
+  add(key: string, q: string, won: boolean, price: number) {
+    const a = this.acc.get(key) ?? { n: 0, sx: 0, perQ: new Map() };
+    const x = (won ? 1 : 0) - price;
+    a.n += 1;
+    a.sx += x;
+    const pq = a.perQ.get(q) ?? { n: 0, sx: 0 };
+    pq.n += 1;
+    pq.sx += x;
+    a.perQ.set(q, pq);
+    this.acc.set(key, a);
+    this.memo.delete(key);
+  }
+  get(key: string): GapCell | null {
+    if (this.memo.has(key)) return this.memo.get(key) ?? null;
+    const a = this.acc.get(key);
+    const c = a ? gapCellOf(a) : null;
+    this.memo.set(key, c);
+    return c;
+  }
+}
+
+export type V3Pick = { side: "yes" | "no"; price: number; buy: number; fee: number; cost: number; edge: number; fair: number; cell: GapCell; pooled: boolean };
+
+/** The v3 rule on one quote: each side's own price plus its cell's gap against its cost with the fee. */
+export function historyV3Pick(q: { venue: string; price: number; bid: number; ask: number; feeRate: number | null }, cellFor: (price: number) => { cell: GapCell; pooled: boolean } | null): V3Pick | null {
+  const ok = (x: number) => Number.isFinite(x) && x > 0 && x < 1;
+  if (!ok(q.price) || !ok(q.bid) || !ok(q.ask) || q.ask < q.bid) return null;
+  if (q.ask - q.bid > HISTORY_V3.maxSpread + 1e-9) return null;
+  let best: V3Pick | null = null;
+  for (const side of ["yes", "no"] as const) {
+    const price = side === "yes" ? q.price : 1 - q.price;
+    const buy = side === "yes" ? q.ask : 1 - q.bid;
+    const got = cellFor(price);
+    if (!got) continue;
+    const fee = feePerShare(q.venue, buy, q.feeRate);
+    const cost = buy + fee;
+    const fair = price + got.cell.gap;
+    const edge = fair - cost;
+    if (price + got.cell.gapLo - cost <= 0 || edge < HISTORY_V3.historyMin - 1e-9) continue;
+    if (best && edge <= best.edge) continue;
+    best = { side, price, buy, fee, cost, edge, fair, cell: got.cell, pooled: got.pooled };
+  }
+  return best;
+}
+
+/** Where a price sits in its VALUE_BANDS band: 0 its bottom, 1 its top; null outside the bands. */
+export function bandPosition(price: number): number | null {
+  const pb = bandOf(price);
+  if (pb < 0) return null;
+  const [lo, hi] = VALUE_BANDS[pb];
+  return Math.max(0, Math.min(1, (price - lo) / (hi - lo)));
+}
+
+export type V3Row = { hb: number; venue: string; question: string; closeDay: string; markedAt: number; side: "yes" | "no"; price: number; buy: number; cost: number; edge: number; won: boolean; result: number; placebo: number | null };
+
+function placeboFor(o: Obs, side: "yes" | "no"): number | null {
+  const buy = side === "yes" ? 1 - o.bid : o.ask;
+  if (!(buy > 0 && buy < 1)) return null;
+  const won = side === "yes" ? !o.yes : o.yes;
+  return (won ? 1 : 0) - buy - feePerShare(o.venue, buy, o.feeRate);
+}
+
+const DAY_MS = 86_400_000;
+const v3Key = (venue: string, subject: string, pb: number, hb: number) => `${venue}|${subject}|${pb}|${hb}`;
+
+/** The walk-forward replay of v3 on the v2 observations (same burn-in, same as-of rule: results written before the mark's UTC day). */
+export function replayV3(obs: readonly Obs[]): { rows: V3Row[]; testFrom: string | null } {
+  if (!obs.length) return { rows: [], testFrom: null };
+  let first = Infinity;
+  for (const o of obs) first = Math.min(first, Math.floor(o.markedAt / DAY_MS) * DAY_MS);
+  const testFrom = first + HISTORY_V3.burnInDays * DAY_MS;
+  const feed: Array<{ at: number; keys: [string, string]; q: string; won: boolean; price: number }> = [];
+  for (const o of obs)
+    for (const s of sidesOf(o)) {
+      const pb = bandOf(s.price);
+      if (pb < 0) continue;
+      feed.push({ at: o.checkedAt, keys: [v3Key(o.venue, o.subject, pb, o.hb), v3Key(o.venue, "All", pb, o.hb)], q: `${o.venue}|${o.question}`, won: s.won, price: s.price });
+    }
+  feed.sort((a, b) => a.at - b.at);
+  const cells = new GapCells();
+  let i = 0;
+  const out: V3Row[] = [];
+  for (const o of obs.filter((x) => Math.floor(x.markedAt / DAY_MS) * DAY_MS >= testFrom).sort((a, b) => a.markedAt - b.markedAt)) {
+    const asOf = Math.floor(o.markedAt / DAY_MS) * DAY_MS;
+    while (i < feed.length && feed[i].at < asOf) {
+      for (const k of feed[i].keys) cells.add(k, feed[i].q, feed[i].won, feed[i].price);
+      i++;
+    }
+    const p = historyV3Pick(o, (price) => {
+      const pb = bandOf(price);
+      if (pb < 0) return null;
+      const own = cells.get(v3Key(o.venue, o.subject, pb, o.hb));
+      if (own) return { cell: own, pooled: false };
+      const all = cells.get(v3Key(o.venue, "All", pb, o.hb));
+      return all ? { cell: all, pooled: true } : null;
+    });
+    if (!p) continue;
+    const won = p.side === "yes" ? o.yes : !o.yes;
+    out.push({ hb: o.hb, venue: o.venue, question: `${o.venue}|${o.question}`, closeDay: new Date(o.closesAt).toISOString().slice(0, 10), markedAt: o.markedAt, side: p.side, price: p.price, buy: p.buy, cost: p.cost, edge: p.edge, won, result: (won ? 1 : 0) - p.cost, placebo: placeboFor(o, p.side) });
+  }
+  return { rows: out, testFrom: new Date(testFrom).toISOString().slice(0, 10) };
+}
+
+export type V3Band = { hb: number; buys: number; days: number; questions: number; mean: number | null; t: number | null; edge: number | null; hitRate: number | null; implied: number | null; position: number | null; early: { mean: number | null; t: number | null }; late: { mean: number | null; t: number | null }; placebo: { mean: number | null; t: number | null }; byVenue: Record<string, { buys: number; mean: number | null }>; holm: boolean; state: "passed" | "did not pass" | "too few to tell" | "void" };
+export type V3Judgement = { registerId: string; testFrom: string | null; observations: number; bands: V3Band[]; passed: number[]; v2Position: number | null; v2Buys: number; line: string };
+
+const mean = (xs: readonly number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+
+/** The once-only judgement of v3 by hours band, with the v2 replay's band positions beside it (the artefact it removes). */
+export function judgeV3(obs: readonly Obs[], v2Replayed: ReadonlyArray<{ price: number }> = []): V3Judgement {
+  const r = replayV3(obs);
+  const bands: V3Band[] = HOURS_BANDS.map((_, hb) => {
+    const rows = r.rows.filter((x) => x.hb === hb);
+    const s = clustered(rows.map((x) => ({ cluster: x.closeDay, x: x.result })));
+    const [e, l] = halvesBy(rows, (x) => String(x.markedAt).padStart(15, "0"));
+    const se = clustered(e.map((x) => ({ cluster: x.closeDay, x: x.result })));
+    const sl = clustered(l.map((x) => ({ cluster: x.closeDay, x: x.result })));
+    const pl = clustered(rows.filter((x) => x.placebo != null).map((x) => ({ cluster: x.closeDay, x: x.placebo as number })));
+    const venues = [...new Set(rows.map((x) => x.venue))].sort();
+    return {
+      hb,
+      buys: rows.length,
+      days: s.clusters,
+      questions: new Set(rows.map((x) => x.question)).size,
+      mean: s.mean,
+      t: s.t,
+      edge: mean(rows.map((x) => x.edge)),
+      hitRate: rows.length ? rows.filter((x) => x.won).length / rows.length : null,
+      implied: mean(rows.map((x) => x.buy)),
+      position: mean(rows.map((x) => bandPosition(x.buy)).filter((x): x is number => x != null)),
+      early: { mean: se.mean, t: se.t },
+      late: { mean: sl.mean, t: sl.t },
+      placebo: { mean: pl.mean, t: pl.t },
+      byVenue: Object.fromEntries(venues.map((v) => [v, { buys: rows.filter((x) => x.venue === v).length, mean: mean(rows.filter((x) => x.venue === v).map((x) => x.result)) }])),
+      holm: false,
+      state: "too few to tell" as V3Band["state"],
+    };
+  });
+  const enough = bands.filter((b) => b.buys >= HISTORY_V3.minBuys && b.days >= HISTORY_V3.minDays && b.questions >= HISTORY_V3.minBandQuestions);
+  const ps = bands.map((b) => ({ b, p: enough.includes(b) && b.t != null ? pAbove(b.t) : 1 })).sort((a, b) => a.p - b.p);
+  for (let i = 0; i < ps.length; i++) {
+    if (ps[i].p <= HISTORY_V3.alpha / (ps.length - i)) ps[i].b.holm = true;
+    else break;
+  }
+  for (const b of bands) {
+    if (!enough.includes(b)) b.state = "too few to tell";
+    else if (b.placebo.mean != null && b.placebo.mean > 0 && (b.placebo.t ?? 0) >= HISTORY_V3.t) b.state = "void";
+    else b.state = (b.mean ?? 0) > 0 && (b.t ?? 0) >= HISTORY_V3.t && (b.early.mean ?? 0) > 0 && (b.early.t ?? 0) >= HISTORY_V3.halfT && (b.late.mean ?? 0) > 0 && (b.late.t ?? 0) >= HISTORY_V3.halfT && b.holm ? "passed" : "did not pass";
+  }
+  const passed = bands.filter((b) => b.state === "passed").map((b) => b.hb);
+  const v2Position = mean(v2Replayed.map((x) => bandPosition(x.price)).filter((x): x is number => x != null));
+  const cents = (x: number | null) => (x == null ? "–" : `${x >= 0 ? "+" : ""}${centsWord(x)}`);
+  const pos = (x: number | null) => (x == null ? "–" : x.toFixed(2));
+  const line = `${passed.length ? `Passed at ${passed.map((hb) => `${hoursBandText(hb)} (${cents(bands[hb].mean)} a share on ${bands[hb].buys})`).join(", ")}; shown nowhere until a forward entry is registered.` : `No hours band passed after fees (${bands.map((b) => `${hoursBandText(b.hb)}: ${b.buys ? `${cents(b.mean)} on ${b.buys}` : "none"}`).join("; ")}).`} Position in the price band: v3 BUYs ${pos(mean(r.rows.map((x) => bandPosition(x.buy)).filter((x): x is number => x != null)))}, v2 BUYs ${pos(v2Position)} (0 = the band's bottom).`;
+  return { registerId: HISTORY_V3_ID, testFrom: r.testFrom, observations: obs.length, bands, passed, v2Position, v2Buys: v2Replayed.length, line };
 }
