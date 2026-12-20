@@ -1,6 +1,7 @@
 import { readWithin } from "@/components/client-watch";
 import { failedWords } from "@/lib/deadline";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { addressOpens, startEarly, takeEarly } from "@/lib/early-read";
 import { useServerFn } from "@tanstack/react-start";
 import { Panel, PanelHeader, PanelLink } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
@@ -25,6 +26,13 @@ import { fmtSignedPct } from "@/components/ui/format";
 // time and tested status, and a link to the tab that has the detail. Nothing here is a call, a pick or advice.
 
 const SEEN_KEY = "pulse-desk-explosive-seen";
+
+// tabs18: an address that opens Since (or Everything) starts the section's two own reads as the script loads, about a
+// second before the sub-tab mounts (lib/early-read.ts has the live check's timings).
+if (typeof window !== "undefined" && addressOpens(window.location.search, "today", ["since", "all"])) {
+  startEarly("today:bets", () => loadTodayBetMoves());
+  startEarly("today:board", () => loadExplosiveBoardView());
+}
 const num = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 const signed = (x: number | null | undefined, d = 1) => fmtSignedPct(x, d, DASH);
 const pts = (x: number | null | undefined) => (num(x) ? `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(Math.round(x * 100))} pts` : DASH);
@@ -69,7 +77,8 @@ export function TodayDigest({ onGo, onOpenSymbol }: { onGo: (tab: string) => voi
   const catalysts = useCatalystIndex();
   const big = useBigCatalysts(3, 6);
 
-  const fetchBoard = useServerFn(loadExplosiveBoardView);
+  const askBoard = useServerFn(loadExplosiveBoardView);
+  const fetchBoard = useCallback(() => takeEarly<ExplosiveBoardLoad>("today:board") ?? askBoard(), [askBoard]);
   const [explosive, setExplosive] = useState<ExplosiveBoardLoad | null>(null);
   useEffect(() => {
     let live = true;
@@ -80,7 +89,8 @@ export function TodayDigest({ onGo, onOpenSymbol }: { onGo: (tab: string) => voi
   }, [fetchBoard]);
 
   // tabs12: both exchanges' movers in one light read (it was two full market boards, Today's slowest read).
-  const fetchBets = useServerFn(loadTodayBetMoves);
+  const askBets = useServerFn(loadTodayBetMoves);
+  const fetchBets = useCallback(() => takeEarly<Awaited<ReturnType<typeof loadTodayBetMoves>>>("today:bets") ?? askBets(), [askBets]);
   const [bets, setBets] = useState<{ kalshi: TodayMovers["kalshi"] | string | null; polymarket: TodayMovers["polymarket"] | string | null } | null>(null);
   useEffect(() => {
     let live = true;
