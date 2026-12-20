@@ -30,7 +30,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm install -g npm@11.9.0 --no-audit --no-fund && npm ci
       - name: Read the public history (polite, one request per host at a time)
         run: node --experimental-strip-types scripts/jobs-backfill-store.mjs fetch
       - name: Write it into the store

@@ -1,7 +1,16 @@
 name: CI
 
 on:
+  # jobs1 (owner 2026-12-20: every failed run emails the owner). A push to a branch that exists only to run a data job
+  # (builder/*-run, builder/*-probe, builder/*-freeze) is not code for review, and a Dependabot branch is judged by its
+  # pull request's run (which uses main's workflow merged with the change), so neither starts a push run here.
+  # Pull requests, main and every other branch still do.
   push:
+    branches-ignore:
+      - "builder/*-run"
+      - "builder/*-probe"
+      - "builder/*-freeze"
+      - "dependabot/**"
   pull_request:
 
 # cicd2: a run on main is never cancelled (15 main commits were left with no verdict, though each deployed); a
@@ -26,6 +35,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # jobs1: npm 11, the version Dependabot and this repository's Macs write lock files with. npm 10's npm ci refused
+      # their locks for an optional peer entry npm 11 leaves out ("Missing: lru-cache@11.6.3 from lock file", Dependabot
+      # PR 18, 9 failed runs); npm 11 accepts both its own locks and npm 10's (checked 2026-12-20 on main's lock).
+      - run: npm install -g npm@11.9.0 --no-audit --no-fund
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
@@ -73,6 +86,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # jobs1: npm 11 (as the check job), the version Dependabot and this repository's Macs write lock files with. npm 10's npm ci refused
+      # their locks for an optional peer entry npm 11 leaves out ("Missing: lru-cache@11.6.3 from lock file", Dependabot
+      # PR 18, 9 failed runs); npm 11 accepts both its own locks and npm 10's (checked 2026-12-20 on main's lock).
+      - run: npm install -g npm@11.9.0 --no-audit --no-fund
       - name: Install
         run: npm ci
       - name: Full tests with the clock 120 days ahead

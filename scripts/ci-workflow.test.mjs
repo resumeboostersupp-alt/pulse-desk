@@ -17,3 +17,16 @@ test("CI still runs typecheck, tests and build, in that order", () => {
   const steps = [...ci.matchAll(/- run: (npm (?:ci|run typecheck|test|run build))/g)].map((m) => m[1]);
   assert.deepEqual(steps, ["npm ci", "npm run typecheck", "npm test", "npm run build"]);
 });
+
+test("jobs1: every workflow that runs npm ci first installs npm 11 (the version Dependabot writes lock files with)", async () => {
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const dir = new URL("../.github/workflows/", import.meta.url);
+  for (const f of readdirSync(dir).filter((x) => /\.ya?ml$/.test(x))) {
+    const lines = readFileSync(new URL(f, dir), "utf8").split("\n");
+    lines.forEach((line, i) => {
+      if (!/\bnpm ci\b/.test(line) || /^\s*#/.test(line)) return;
+      const near = lines.slice(Math.max(0, i - 6), i + 1).join("\n");
+      assert.match(near, /npm install -g npm@11/, `${f}:${i + 1} runs npm ci without npm 11 first`);
+    });
+  }
+});
