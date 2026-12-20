@@ -27,7 +27,7 @@ import { OUTSIDE_VIEW_TESTS } from "@/lib/bet-outside/outside-view";
 import { STANCE_MEASURED } from "@/lib/bet-media/stance";
 import { READING_STALE_HOURS } from "@/lib/bet-media/read";
 import { RowList } from "@/components/ui/detail-drawer";
-import { View, usePageView } from "@/components/ui/page-views";
+import { View, requestView, usePageView } from "@/components/ui/page-views";
 import { BetFacts, BetMoodChip, BetMove } from "@/components/ui/bet-card-line";
 import { VerdictBadge, VerdictLines } from "@/components/bet-verdict";
 import type { CardVerdict } from "@/lib/bet-value.server";
@@ -501,6 +501,8 @@ export function BetValuePage({ venue, onOpenTests, eventsExtra }: { venue: "kals
   const onEdge = onOpenTests
     ? () => {
         onOpenTests();
+        // tabs11: the edge table is Proof › Tests' own sub-tab now; open it there, then bring it into view.
+        requestView("report", "edge");
         window.setTimeout(() => document.getElementById("pm-edge")?.scrollIntoView({ behavior: "smooth", block: "start" }), 400);
       }
     : undefined;

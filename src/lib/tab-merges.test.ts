@@ -241,7 +241,7 @@ test("proposal 9: Strategic materials is a part of Commodities; its id, aliases 
 });
 
 // --- tabs11 (owner 2026-12-20, "Yes to all three decisions"): Track record into Proof, Chart patterns into Swing setups ---
-import { viewForAnchor, viewsOf as viewsOfTab } from "./page-views.ts";
+import { movedView, viewForAnchor, viewsOf as viewsOfTab } from "./page-views.ts";
 
 test("tabs11: every old Track record and Chart patterns address still lands on the same page and sub-tab", () => {
   for (const [asked, page] of [["record", "record"], ["Record", "record"], ["track-record", "record"], ["collector", "record"], ["setups", "setups"], ["patterns", "setups"], ["chart-patterns", "setups"], ["setup", "setups"], ["swing", "swing"]] as Array<[string, Tab]>) {
@@ -257,8 +257,17 @@ test("tabs11: every old Track record and Chart patterns address still lands on t
       assert.ok(href === `/?tab=${tab}&v=${k}` || (href === `/?tab=${tab}` && viewsOfTab(tab)?.fallback === k), href);
     }
   }
-  // An old anchor inside Track record still opens its sub-tab.
-  assert.equal(viewForAnchor("record", "pm-edge"), "edge");
+  // Track record's edge table moved to Proof › Tests: the old sub-tab address and its anchor open it there.
+  assert.deepEqual(movedView("record", "edge"), { tab: "report", v: "edge" });
+  assert.deepEqual(movedView("record", null, "pm-edge"), { tab: "report", v: "edge" });
+  assert.equal(movedView("record", "calls"), null);
+  assert.equal(movedView("record", null, null), null);
+  assert.equal(viewForAnchor("report", "pm-edge"), "edge");
+  assert.equal(resolveView("report", "edge", null), "edge");
+  const desk = readFileSync(new URL("../components/desk.tsx", import.meta.url), "utf8");
+  assert.match(desk, /const moved = route\.kind === "page" \? movedView\(route\.tab, params\.get\(VIEW_PARAM\)/, "the address reader applies it");
+  assert.match(desk, /<View k="register"><RegisterLead \/><\/View>[\s\S]{0,200}<View k="edge"><PmEdgeTable \/><\/View>/, "the edge table renders under Tests");
+  assert.equal((desk.match(/<PmEdgeTable \/>/g) ?? []).length, 1, "and only there: the duplicate is gone");
   // Each lands under its new family; the old families no longer hold them.
   assert.equal(menuIdOf("record"), "works");
   assert.equal(menuIdOf("setups"), "swing");
