@@ -108,6 +108,13 @@ test("loadLiveNow: every stored block, put/call, the Yahoo read kept in kv, brea
   assert.equal(y.calls.length, 3);
   assert.ok(y.calls.every((u) => new URL(u).host === "query1.finance.yahoo.com"));
 
+  // jobs1: Nasdaq's table stopped on 2026-12-08; the newer Alpaca table (same entry shape) is read instead, its flags in words.
+  await sql`insert into kv (key, value, at) values ('options-big-today', ${JSON.stringify({ builtAt: "2026-12-07T15:20:00Z", symbols: { CCC: { readAt: "2026-12-07T15:10:00Z", day: "2026-12-07", callPremium: 50, putPremium: 150, callVolume: 200, putVolume: 600, rows: [{ type: "C", strike: 12, expiry: "2026-12-19", premium: 9e4, volume: 3000, openInterest: 100, flags: ["vol-oi"] }] } } })}::jsonb, now() + interval '1 minute')`;
+  const fromAlpaca = await loadLiveNow(sql, now, { fetch: y.f, now });
+  assert.deepEqual(fromAlpaca.flow?.calls.map((c) => [c.symbol, c.strike]), [["CCC", 12]], "the newer table wins");
+  assert.equal(fromAlpaca.flow?.readAt, "2026-12-07T15:10:00Z");
+  assert.match(fromAlpaca.flow?.calls[0].flags[0] ?? "", /open interest/, "Alpaca's flag ids are shown in words");
+
   // A second view inside five minutes: Yahoo is not asked again; breadth comes from kv.
   await sql`delete from screen_days`;
   const again = await loadLiveNow(sql, now + 60_000, { fetch: y.f, now: now + 60_000 });

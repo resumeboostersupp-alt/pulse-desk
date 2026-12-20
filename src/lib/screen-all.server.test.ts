@@ -99,6 +99,17 @@ test("the snapshot: every list and board market, stored parts merged by symbol, 
   assert.ok(!snap.rows.some((r) => "price" in r.f || "change" in r.f));
 });
 
+test("jobs1: the put/call ratio comes from the newer options table (Alpaca's since Nasdaq stopped on 2026-12-08); no big-calls flag is made up from it", async () => {
+  const { sql } = await seed();
+  await sql`insert into kv (key, value, at) values ('options-big-today', ${JSON.stringify({ builtAt: "2026-12-05T21:00:00Z", symbols: { AAPL: { callVolume: 1000, putVolume: 800 } } })}::jsonb, now() + interval '1 minute')`;
+  forgetSnapshot();
+  const snap = await buildSnapshot(sql, { now: NOW, board, verdicts });
+  const aapl = snap.rows.find((r) => r.pk === "equity" && r.s === "AAPL")!;
+  assert.equal(aapl.f.putCall, 0.8, "the newer table");
+  assert.equal(aapl.f.bigCalls, undefined, "the Alpaca table has no call-heavy flag: left empty, not 'no'");
+  forgetSnapshot();
+});
+
 test("cached copies: memory, then the kept copy, then a rebuild; the cached answer is fast", async () => {
   const { sql } = await seed();
   forgetSnapshot();

@@ -47,6 +47,10 @@ const SCAN: FreshSource = { label: "Nightly stock scan", kind: "scan", cadence: 
 // The bet lists are refreshed twice an hour by the collector (unchanged by fresh1).
 const KALSHI: FreshSource = { label: "Kalshi list", kind: "bets", venue: "kalshi", cadence: 30 * MIN };
 const POLY: FreshSource = { label: "Polymarket list", kind: "bets", venue: "polymarket", cadence: 30 * MIN };
+// jobs1 (2026-12-20): the table the Options tab leads with is Alpaca's (options-big.server.ts), rewritten on every
+// collector pass and each stock re-read at most every 2 hours in market hours. Nasdaq's "options-flow-today", watched
+// here before, stopped when Nasdaq refused the site on 2026-12-08 and reads red for ever though the tab was current.
+const BIG_CALLS: FreshSource = { label: "Big and unusual calls", kind: "kv", key: "options-big-today", cadence: 2 * HOUR, market: "us-equity" };
 
 export const TAB_SOURCES: Readonly<Partial<Record<Tab, readonly FreshSource[]>>> = {
   today: [PRICES, BOARD, kv("Today's signals", "signals1-today", "session"), kv("Buying windows", "buying-windows", "session"), kv("Today's board", "board-today", "session")],
@@ -69,7 +73,7 @@ export const TAB_SOURCES: Readonly<Partial<Record<Tab, readonly FreshSource[]>>>
   swing: [kv("Swing ranking", "swing2-today", "session"), kv("Bollinger squeeze", "bb-squeeze", "session")],
   dividends: [kv("Dividends", "dividends-view", "session")],
   setups: [kv("Chart patterns", "setups", "session")],
-  options: [kv("Options activity", "options-board", "session"), kv("Big and unusual calls", "options-flow-today", "session"), feed("Crypto options (Deribit)", "feed:deribit-options-summary")],
+  options: [kv("Options activity", "options-board", "session"), BIG_CALLS, feed("Crypto options (Deribit)", "feed:deribit-options-summary")],
   // media7 (2026-12-20): the news pipeline's group rows (news-pipeline.server.ts), moved whenever a source of the group
   // reads; the press wires read every few minutes and the ten regulator feeds every one to six hours between them.
   events: [feed("AI attention (Hugging Face)", "feed:hf-trending"), kv("Press-release wires (news pipeline)", "feed:news-press", HOUR), kv("Regulator notices (news pipeline)", "feed:news-regulator", 3 * HOUR)],
