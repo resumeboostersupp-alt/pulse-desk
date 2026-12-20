@@ -69,7 +69,7 @@ async function openEventTickers(stat: Stat, now: number): Promise<string[]> {
 async function positions(): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   try {
-    const { nflSeason } = await import("@/lib/nfl-season");
+    const nflSeason = await (await import("@/lib/nfl-season.server")).loadNflSeason();
     const { nameKey } = await import("@/lib/props-book-line");
     for (const game of nflSeason.games) for (const line of game.lines) {
       const pos = nflSeason.pos[line.pid];

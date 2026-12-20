@@ -58,7 +58,7 @@ export const loadProps = createServerFn({ method: "GET" }).handler(async (): Pro
 
 async function readProps(): Promise<PropBoard> {
   const readAt = new Date().toISOString();
-  const { nflSeason } = await import("@/lib/nfl-season");
+  const nflSeason = await (await import("@/lib/nfl-season.server")).loadNflSeason();
   // Every player's earlier games, by player id, and the ids that go by each name. Only finished games are in the season file.
   const byPid = new Map<string, PlayerLog>();
   const pidsByName = new Map<string, string[]>();

@@ -100,7 +100,7 @@ export function statusByPid(injuries: Injury[], names: Map<string, string>, rost
   return out;
 }
 
-export const RESERVE_NOTE = "Injury list from the NFL's official report (via nflverse); players on reserve lists or the practice squad are not on it and are not flagged here.";
+export const RESERVE_NOTE = "Injury list from the NFL's official report (via nflverse); players on a reserve list (injured reserve, PUP) come from nflverse's weekly roster file and are left out of the picks.";
 
 /** The winning side of a final score, or null for a tie or a score that is not a number. */
 export function lineResult(homeScore: number, awayScore: number): "home" | "away" | null {

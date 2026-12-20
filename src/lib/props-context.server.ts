@@ -110,7 +110,7 @@ export async function loadPropsContext(now: number = Date.now(), deps: { sql?: S
   let redZone = new Map<string, RedZone>();
   let boxThroughWeek: number | null = null;
   try {
-    const { nflSeason } = await import("@/lib/nfl-season");
+    const nflSeason = await (await import("@/lib/nfl-season.server")).loadNflSeason();
     boxThroughWeek = nflSeason.throughWeek;
     redZone = redZoneByPlayer(nflSeason.games, nflSeason.throughWeek);
   } catch {

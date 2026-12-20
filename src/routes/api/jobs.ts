@@ -168,6 +168,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  instead of committing public/snapshots/*.json (a commit redeployed).
 //   POST /api/jobs?snapshot=macro                  snapdb: the runner's FRED readings ({takenAt, series}, at most 600 KB)
 //                                                  stored in saved_snapshots; database window only (macro.yml).
+//   POST /api/jobs?snapshot=nfl-season             nfl2: the season's box scores built from nflverse on the runner (at most
+//                                                  3 MB) stored in saved_snapshots; database window only (nfl-season.yml).
 // Every call needs CRON_SECRET as a bearer token, as /api/collect does; without the secret it only runs in development.
 const LANES = ["grade", "stocks", "feeds", "bets", "house"] as const;
 
@@ -197,6 +199,27 @@ export const Route = createFileRoute("/api/jobs")({
           try {
             const [{ getSql }, { storeSnapshot }] = await Promise.all([import("@/lib/db"), import("@/lib/saved-snapshots.server")]);
             const r = await storeSnapshot(await getSql(), "macro", body, "actions runner");
+            return Response.json({ ok: r.stored || /unchanged|older/.test(r.why), ...r }, { status: r.why.startsWith("not stored: ") && !/unchanged|older/.test(r.why) ? 400 : 200 });
+          } catch (error) {
+            return Response.json({ ok: false, error: error instanceof Error ? `${error.name}: ${error.message}` : String(error) }, { status: 500 });
+          }
+        }
+        if (new URL(request.url).searchParams.get("snapshot") === "nfl-season") {
+          // nfl2 (2026-12-20): the season's box scores, built from nflverse on the runner (nfl-season.yml), kept in
+          // saved_snapshots when newer and changed; the NFL tab reads the newer of it and the file built into the site.
+          const { tickWindowOpen } = await import("@/lib/tick-window");
+          if (!tickWindowOpen(new Date())) return Response.json({ ok: false, stored: false, why: "outside the database window; send it in the next one" }, { status: 409 });
+          const text = await request.text();
+          if (text.length > 3_000_000) return Response.json({ ok: false, error: "at most 3 MB a call" }, { status: 413 });
+          let body: unknown = null;
+          try {
+            body = JSON.parse(text);
+          } catch {
+            return Response.json({ ok: false, error: "the body is not JSON" }, { status: 400 });
+          }
+          try {
+            const [{ getSql }, { storeSnapshot }] = await Promise.all([import("@/lib/db"), import("@/lib/saved-snapshots.server")]);
+            const r = await storeSnapshot(await getSql(), "nfl-season", body, "actions runner");
             return Response.json({ ok: r.stored || /unchanged|older/.test(r.why), ...r }, { status: r.why.startsWith("not stored: ") && !/unchanged|older/.test(r.why) ? 400 : 200 });
           } catch (error) {
             return Response.json({ ok: false, error: error instanceof Error ? `${error.name}: ${error.message}` : String(error) }, { status: 500 });

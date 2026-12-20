@@ -88,7 +88,7 @@ async function readNfl(): Promise<NflBoard> {
   const readAt = new Date().toISOString();
   const now = Date.now();
   // The season file is large and only the server needs it.
-  const [{ nflSeason }, { getSql }, { slateFromCore, statusByPid, RESERVE_NOTE }, { CORE_KEY }] = await Promise.all([import("@/lib/nfl-season"), import("@/lib/db"), import("@/lib/nfl-slate"), import("@/lib/nfl-data.server")]);
+  const [nflSeason, { getSql }, { slateFromCore, statusByPid, RESERVE_NOTE }, { CORE_KEY }] = await Promise.all([(async () => (await import("@/lib/nfl-season.server")).loadNflSeason())(), import("@/lib/db"), import("@/lib/nfl-slate"), import("@/lib/nfl-data.server")]);
   const sql = await getSql();
   const [row] = await sql<{ value: unknown }>`select value from kv where key = ${CORE_KEY}`;
   const kept = (typeof row?.value === "string" ? JSON.parse(row.value) : row?.value) as { data?: import("@/lib/nfl-data").NflCore | null } | undefined;
@@ -114,7 +114,10 @@ async function readNfl(): Promise<NflBoard> {
       const status = statusByPid(event.injuries, names, nflSeason.rosterTeam);
       const picks: Record<Pos, NflPick[]> = { RB: [], WR: [], TE: [] };
       const missing: string[] = [];
-      const absent = [...status.entries()].filter(([, flag]) => isOut(flag)).map(([pid]) => pid);
+      // Out on the injury report, or on a reserve list in the newest weekly roster (injured reserve, PUP, non-football
+      // injury: nfl2, 2026-12-20; the ESPN rosters of 2026-12-01 listed them on their teams and they were projected).
+      const reserveHere = Object.entries(nflSeason.reserve ?? {}).filter(([, r]) => r.team === home || r.team === away);
+      const absent = [...[...status.entries()].filter(([, flag]) => isOut(flag)).map(([pid]) => pid), ...reserveHere.map(([pid]) => pid)];
       const notes: string[] = [];
       notes.push(RESERVE_NOTE);
       for (const team of [home, away]) {
@@ -142,6 +145,13 @@ async function readNfl(): Promise<NflBoard> {
           pid, name, team, proj: made.proj, games: made.games, looks: made.looks, redZone: made.redZone, share: made.share,
           defense: context?.defense ?? 1, gameTotal: context?.gameTotal ?? 1, absence: room?.absence ?? 0, status: flag,
         });
+      }
+      for (const [pid, r] of reserveHere) {
+        const position = nflSeason.pos[pid];
+        if (!position) continue;
+        const isHome = r.team === home;
+        const made = project(index, variant, pid, position, r.team, isHome ? away : home, impliedPoints(total, homeSpread, isHome), absent);
+        if (made && made.proj >= 6) missing.push(`${names.get(pid) ?? r.name} (${r.team}, on a reserve list)`);
       }
       for (const position of POSITIONS) {
         // One share per team and position, over the players who are expected to play, so the shares of a group add to 100.

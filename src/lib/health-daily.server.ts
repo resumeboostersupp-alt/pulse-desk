@@ -260,6 +260,12 @@ export async function gatherFacts(sql: Sql, deps: Deps, now: Date = new Date()):
         return emptyDbFacts(at, error instanceof Error ? error.message : "the read failed");
       }
     })(),
+    nflSeason: await safe(async () => {
+      const [{ loadNflSeason }, { nflSeasonFacts }] = await Promise.all([import("./nfl-season.server.ts"), import("./nfl-season-health.ts")]);
+      const season = await loadNflSeason({ sql });
+      const core = await kvGet<{ data?: { matchups?: Array<{ id: string; season: number; played: boolean; kickoff: number | null }> } | null }>(sql, "nfl-desk-core");
+      return nflSeasonFacts(season, Array.isArray(core?.value?.data?.matchups) ? core!.value.data!.matchups! : null);
+    }, undefined),
     keysSet,
   };
 }
