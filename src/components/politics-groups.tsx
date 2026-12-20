@@ -3,7 +3,7 @@ import { chancePct } from "@/components/ui/bet-format";
 import { useServerFn } from "@tanstack/react-start";
 import type { Politics } from "@/lib/odds.functions";
 import { loadPoliticsExtraFn } from "@/lib/politics-extra.functions";
-import { groupPolitics } from "@/lib/politics-groups";
+import { groupPolitics, type PollAverages } from "@/lib/politics-groups";
 import { UNTESTED, dash, nyDay, useFeed, when } from "@/components/feed-panel";
 import { ReadAt } from "@/components/ui/read-at";
 import { Fold } from "@/components/ui/fold";
@@ -26,6 +26,50 @@ export function PriceSpark({ points, label }: { points: number[]; label: string 
       <title>{label}</title>
       <path d={d} fill="none" strokeWidth={1.5} className={up ? "stroke-up" : "stroke-down"} />
     </svg>
+  );
+}
+
+/**
+ * tabs11: the polling average the site has kept each day (bets8's poll_daily: the plain mean of the polls it held that
+ * day, written once a day, never rewritten), one line per answer, with its as-of date. Display only: a poll share is not
+ * a chance of winning, and nothing here is tested.
+ */
+export function PollAveragesBlock({ averages }: { averages: PollAverages | null | undefined }) {
+  const label = (type: string, subject: string) => (type === "approval" ? `Approval${subject ? `: ${subject}` : ""}` : type === "generic-ballot" ? "Generic ballot" : type);
+  return (
+    <div className="border-t border-border px-4 py-3" data-poll-averages="">
+      <h3 className="text-sm font-medium">Polling average, kept by day</h3>
+      <p className="mt-0.5 text-xs text-muted">
+        The plain average of the published polls the site held each day (VoteHub, newest per pollster in the last 30 days), written once a day and never rewritten, so the line shows what could be known on each day. A poll share is not a chance of winning. {UNTESTED}
+      </p>
+      {averages === undefined ? (
+        <p className="mt-1 text-sm text-muted">Reading…</p>
+      ) : averages === null ? (
+        <p className="mt-1 text-sm text-muted">– The kept averages could not be read just now.</p>
+      ) : !averages.lines.length ? (
+        <p className="mt-1 text-sm text-muted">– No day kept yet: the first is written after the site's next poll read.</p>
+      ) : (
+        <>
+          <p className="mt-1 text-xs text-muted">As of {nyDay(averages.asOf ?? "")}: {averages.days} {averages.days === 1 ? "day" : "days"} kept{averages.days < 2 ? "; the line draws from the second day" : ""}.</p>
+          <ul className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {averages.lines.map((l) => {
+              const last = l.points[l.points.length - 1];
+              const first = l.points[0];
+              return (
+                <li key={`${l.type}|${l.subject}|${l.choice}`} className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs text-muted">{label(l.type, l.subject)}</p>
+                    <p className="text-sm"><span className="font-medium">{l.choice}</span> <span className="font-mono">{last.pct.toFixed(1)}%</span></p>
+                    <p className="text-xs text-muted">{last.polls} {last.polls === 1 ? "poll" : "polls"}, newest ended {nyDay(last.newest)}{l.points.length > 1 ? ` · ${first.pct.toFixed(1)}% on ${nyDay(first.day)}` : ""}</p>
+                  </div>
+                  <PriceSpark points={l.points.map((p) => p.pct / 100)} label={`${label(l.type, l.subject)}, ${l.choice}: the kept daily average from ${first.pct.toFixed(1)}% to ${last.pct.toFixed(1)}%`} />
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -86,6 +130,7 @@ export function PoliticsGroups({ data }: { data: Politics | null }) {
           </div>
         ))}
       </div>
+      <PollAveragesBlock averages={extra === undefined ? undefined : extra?.averages ?? null} />
       <div className="border-t border-border px-4 py-3">
         <Fold summary="Recent polls" hint="VoteHub's public list: approval and the generic ballot" inset>
           <p className="text-xs text-muted">

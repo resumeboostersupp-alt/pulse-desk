@@ -9,6 +9,21 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "Track record moves under Proof, Chart patterns under Swing setups, and the 34 world stock indexes get their own BUY or NOT A BUY",
+    changes: [
+      { kind: "feature", text: "Track record is now a part of Proof, beside What passed, Tests and How the model works, instead of its own menu entry. Every old Track record link, sub-tab and saved pin still opens the same page." },
+      { kind: "feature", text: "Proof › Tests now holds \"Do we have an edge?\" (every Kalshi and Polymarket edge test, including the ones that failed), moved from Track record, so the bets pages' \"every test, on the Tests tab\" link opens the table it names. Old links to it on Track record open it here." },
+      { kind: "feature", text: "Chart patterns now sits with Swing setups (the other pattern setups on stored closes) instead of with the Screener; the Screener is its own entry again. Its old links and sub-tabs open the same page." },
+      { kind: "feature", text: "Futures prices, World stock indexes: each of the 34 indexes now shows its own BUY or NOT A BUY, read once a day from its daily closes by the same rule and SPY comparison as the futures; an index the rule cannot read says why, in words." },
+      { kind: "feature", text: "Weather bets, forecast record: you can now see how far off each forecast's figure was from the Weather Service's report, as the typical miss in degrees, whether it ran warm or cold, and how often it was within 2°F, for all stations and each station." },
+      { kind: "feature", text: "Politics: you can now see the polling average the site kept each day for approval and the generic ballot, with its as-of date and how many polls it averages; the line fills in a day at a time." },
+      { kind: "feature", text: "Sports, NHL games: each game links its own Kalshi and Polymarket market." },
+      { kind: "fix", text: "NFL, injury card: the test line now says how many written rows were closed on purpose as not a case of the test, and why, so a low graded count no longer reads as a broken record." },
+      { kind: "fix", text: "Model portfolio, What each rule holds now: on a phone the page no longer jumps when the funds load; grey rows hold the table's place." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "Volume spikes, Swing setups, Politicians' trades, Dividends, Strategic materials, Top-ranked and Model picks show each stock's one BUY or NOT A BUY",
     changes: [
     ],

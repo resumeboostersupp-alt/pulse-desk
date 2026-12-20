@@ -148,3 +148,41 @@ export function latestPolls(polls: Array<PollLine & { partisan?: boolean }>, now
   }
   return out;
 }
+
+// ------------------------------------------------------------------------------- tabs11: the kept polling average
+
+/** One stored day of the polling average (poll_daily, bets8): the plain mean of the polls the site held that day. */
+export type PollDayRow = { day: string; type: string; subject: string; choice: string; pct: number; polls: number; newest: string };
+export type PollAverageLine = { type: string; subject: string; choice: string; points: Array<{ day: string; pct: number; polls: number; newest: string }> };
+export type PollAverages = { asOf: string | null; days: number; lines: PollAverageLine[] };
+
+/**
+ * The kept daily averages as one line per poll type, subject and answer, oldest day first. Per type and subject only
+ * the `top` answers by their newest average are kept (approve and disapprove; the two parties). Pure.
+ */
+export function pollAverageLines(rows: readonly PollDayRow[], top = 2): PollAverages {
+  const by = new Map<string, PollAverageLine>();
+  const days = new Set<string>();
+  for (const r of rows) {
+    if (!r || !Number.isFinite(r.pct) || !/^\d{4}-\d\d-\d\d/.test(r.day)) continue;
+    const day = r.day.slice(0, 10);
+    days.add(day);
+    const k = `${r.type}|${r.subject}|${r.choice}`;
+    const line = by.get(k) ?? { type: r.type, subject: r.subject, choice: r.choice, points: [] };
+    line.points.push({ day, pct: r.pct, polls: r.polls, newest: r.newest.slice(0, 10) });
+    by.set(k, line);
+  }
+  const groups = new Map<string, PollAverageLine[]>();
+  for (const line of by.values()) {
+    line.points.sort((a, b) => a.day.localeCompare(b.day));
+    const g = `${line.type}|${line.subject}`;
+    groups.set(g, [...(groups.get(g) ?? []), line]);
+  }
+  const lines: PollAverageLine[] = [];
+  for (const g of [...groups.keys()].sort()) {
+    const kept = groups.get(g)!.sort((a, b) => b.points[b.points.length - 1].pct - a.points[a.points.length - 1].pct || a.choice.localeCompare(b.choice));
+    lines.push(...kept.slice(0, top));
+  }
+  const sorted = [...days].sort();
+  return { asOf: sorted[sorted.length - 1] ?? null, days: sorted.length, lines };
+}
