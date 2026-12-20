@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "The live check after a deploy no longer goes red on a page that was only slow to wake up, and the checks on each change finish sooner",
+    changes: [
+      { kind: "fix", text: "Behind the scenes: after each deploy the live check first opens the slowest pages once to wake the server, and a page still loading after 15 seconds gets one more try. A page that loads on its second try is listed as \"slow on first load (cold start)\" with both times instead of turning the check red, so a red check now means a page is really broken; a page that fails both tries still turns it red." },
+      { kind: "fix", text: "Behind the scenes: the checks GitHub runs on every change (typecheck, build, all tests) now give their verdict in about 5 to 6 minutes instead of 9 when GitHub has runners free, so a fix reaches the site sooner; every test still runs." },
+      { kind: "fix", text: "Behind the scenes: a test that fails and then passes on the same change is now listed every night, and one that does it 3 times in a week opens one GitHub issue for you, so an unreliable test is fixed before it turns a release red." },
+      { kind: "fix", text: "Behind the scenes: 36 of the site's libraries got their safe minor updates (React 19.3.1, the menus, dialogs and tooltips, data loading, forms); the ones that touch sign-in, the server framework or the build wait for a separate check. Future updates come weekly in small groups, and work branches already in the site are cleared each week." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "Price tabs turn red only when prices are late, and four tabs stop showing impossible figures",
     changes: [
       { kind: "fix", text: "Price tabs (Today, Stocks, Crypto, Futures, FX, Live, Portfolio) no longer turn red on a weekend because a page-only copy of the board aged; you can trust red to mean the stored prices are late." },
