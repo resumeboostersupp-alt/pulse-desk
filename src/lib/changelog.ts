@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "Under $10's share growth is read on the right share count, heating oil and gasoline say when their change is only since the last trade, and empty cells say why",
+    changes: [
+      { kind: "fix", text: "Under $10: you can now trust the \"Shares on file\" growth line for companies with more than one share class or an old share count: it is measured on the same share count the Undervalued list values them on (the diluted average when the filed count is years old or one class), and left out when no count can be trusted, instead of a one-class change such as +11% for a +3% company. The forward record keeps the figure it registered." },
+      { kind: "fix", text: "Futures prices: after a session ends, a contract whose prior settlement could not be read (heating oil and gasoline on Sunday) now says \"since last trade\" under its change, so a move measured from the session's own last trade no longer passes as the day's change." },
+      { kind: "fix", text: "Every market page: the BUY / NOT A BUY line under the name stays on one line on a phone (the reason is cut short; the Signal card gives it whole), so the page no longer jumps down when the verdict arrives." },
+      { kind: "fix", text: "Empty cells now say why: Undervalued's Senate column reads \"no trades\" (none reported in a year), Stocks' next earnings reads \"none set\" when the calendar holds no date, the picks records read \"none graded yet\" before their first grade, Weather and the bet scanner read \"one-sided\" for a book with no bid or no ask, and the Marketstack explorer shows each ticker's country (its exchange's when it has none) and \"withheld\" or \"not read\" for a close it cannot show." },
+      { kind: "data", text: "Swing setups, Bollinger squeeze: where Marketstack holds too few daily volumes, the volumes the Screener keeps from the nightly scans are used, so \"Vol on break\" fills by itself as they build up (one a session since 2026-12-18; 21 sessions are needed, about mid-January)." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "Micro futures show the same change as their full-size contract after the close, and the Bollinger list says why a break's volume is missing",
     changes: [
       { kind: "fix", text: "Futures prices: after a session ends, micro and mini contracts (Micro WTI crude, Micro gold and the others that settle at the full-size contract's price) now show the same change since the prior settlement as the full-size contract. On Sunday Micro WTI crude read -0.27% beside crude oil's -1.01% at the same price of 80.69, and Micro gold -0.98% beside gold's -1.52%." },
