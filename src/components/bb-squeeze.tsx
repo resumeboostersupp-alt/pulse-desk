@@ -14,7 +14,7 @@ import { Term } from "@/components/plain/term";
 import { loadBbSqueeze, type BbLoad } from "@/lib/bb-squeeze.functions";
 import { BB, BB_PRICE, BREAK_RULE_ID, bandPlace, inPrice, untestedBreak, type BbKind, type BbRow } from "@/lib/bb-squeeze";
 import { isBuyCode, recordLine } from "@/lib/signals/asset-signal";
-import { VerdictBadge } from "@/components/signal-card";
+import { SignalCellView, useSignalCells, type SignalCell } from "@/components/signals-today";
 import { bbDirectionResults, bbExpansionResults } from "@/lib/bb-squeeze-results";
 
 /**
@@ -42,9 +42,9 @@ const EXPANSION_SIZE_LINE = shownH.length && e5.held.unscaledSqueeze != null && 
   : "";
 const DIRECTION_LINE = bbDirectionResults.members.every((m) => m.pass) ? "squeeze break-ups with the trend beat SPY after costs on held-out years" : "squeeze break-ups with the trend did not beat SPY after costs";
 
-type Key = "s" | "v" | "close" | "width" | "pct" | "days" | "pctB" | "brk" | "volX" | "toUpper" | "toLower" | "vol20";
+type Key = "s" | "v" | "rule" | "close" | "width" | "pct" | "days" | "pctB" | "brk" | "volX" | "toUpper" | "toLower" | "vol20";
 const PHONE: ReadonlySet<Key> = new Set(["v", "pct", "brk"]);
-const COLS: ReadonlyArray<{ k: Exclude<Key, "s" | "v">; label: string; title: string }> = [
+const COLS: ReadonlyArray<{ k: Exclude<Key, "s" | "v" | "rule">; label: string; title: string }> = [
   { k: "pct", label: "Vs past year", title: "Today's band width against the market's own last 250 trading days: the share of those days with narrower bands. 0% = the narrowest of its year." },
   { k: "width", label: "Band width", title: "Bandwidth: upper band minus lower band, as a share of the 20-day average price" },
   { k: "pctB", label: "%B", title: "Where the close sits between the bands (%B): 0% on the lower band, 100% on the upper band, above 100% outside it" },
@@ -64,7 +64,7 @@ const KIND_WORD: Record<BbKind, string> = { stock: "Stock", etf: "Fund (ETF)", c
 const KINDS = ["all", "stock", "etf", "crypto", "futures"] as const;
 const LISTS = ["tightest", "up", "down", "rule", "all"] as const;
 type List = (typeof LISTS)[number];
-const LIST_WORD: Record<List, string> = { tightest: "Tightest bands", up: "Broke up", down: "Broke down", rule: "Meets the BUY rule", all: "Every row kept" };
+const LIST_WORD: Record<List, string> = { tightest: "Tightest bands", up: "Broke up", down: "Broke down", rule: "Meets the breakout rule", all: "Every row kept" };
 
 function breakCell(r: BbRow) {
   if (r.brk === undefined) return <span className="text-muted" title="Stored before the break was read">–</span>;
@@ -77,7 +77,15 @@ function breakCell(r: BbRow) {
   );
 }
 
-function cell(r: BbRow, k: Exclude<Key, "s" | "v">) {
+/** tabs11: the band-breakout rule's own result for a row (its test failed, so it never sets the row's verdict). */
+const metRule = (r: BbRow) => isBuyCode(r.v) || /^meets the breakout rule/.test(r.why ?? "");
+function ruleCell(r: BbRow) {
+  if (r.v == null) return <span className="text-xs text-muted" title="Stored before the rule was read; the next build fills it">not read yet</span>;
+  if (metRule(r)) return <span className="text-xs font-semibold text-fg" title={r.why || "meets the breakout rule"}>met</span>;
+  return <span className="text-xs text-muted">{r.why || "not met"}</span>;
+}
+
+function cell(r: BbRow, k: Exclude<Key, "s" | "v" | "rule">) {
   switch (k) {
     case "close": return fmtPrice(r.close);
     case "width": return `${(r.width * 100).toFixed(1)}%`;
@@ -92,10 +100,11 @@ function cell(r: BbRow, k: Exclude<Key, "s" | "v">) {
   }
 }
 
-const sortVal = (r: BbRow, k: Key): number | string => {
+const sortVal = (r: BbRow, k: Key, sig: ReadonlyMap<string, SignalCell>): number | string => {
   switch (k) {
     case "s": return r.s;
-    case "v": return r.v ?? -9;
+    case "v": return sig.get(r.s)?.rank ?? -9;
+    case "rule": return metRule(r) ? 1 : r.v == null ? -1 : 0;
     case "vol20": return r.vol20 ?? -1;
     case "brk": return r.brk ? (r.brk.dir === "up" ? 100 : 50) - r.brk.ago : -1;
     case "volX": return r.brk?.volX ?? -1;
@@ -127,6 +136,10 @@ export function BbSqueeze() {
     const fromAssets = (assets?.rows ?? []).filter((r) => !have.has(r.s));
     return { tight: [...tight, ...fromAssets.filter((r) => r.pct <= BB.squeezeAt)], every: [...tight, ...extra, ...fromAssets] };
   }, [view, assets]);
+  // tabs11: one reading per stock site-wide. The Verdict column is the stock's own BUY or NOT A BUY (the Screener's
+  // row, the market card, every other list); the band-breakout rule is its own column and never sets the verdict.
+  const symbols = useMemo(() => pool.every.map((r) => r.s), [pool]);
+  const sig = useSignalCells(symbols);
   const sectors = useMemo(() => [...new Set(pool.every.map((r) => r.sec).filter(Boolean))].sort(), [pool]);
   const rows = useMemo(() => {
     const base = list === "tightest" ? pool.tight : pool.every;
@@ -134,15 +147,15 @@ export function BbSqueeze() {
       (kind === "all" || r.k === kind) &&
       (r.k === "crypto" || r.k === "futures" || inPrice(r.close, price)) &&
       (!sec || r.sec === sec) &&
-      (list === "up" ? r.brk?.dir === "up" : list === "down" ? r.brk?.dir === "down" : list === "rule" ? (r.v === -4 || r.v === -5 || isBuyCode(r.v)) : true),
+      (list === "up" ? r.brk?.dir === "up" : list === "down" ? r.brk?.dir === "down" : list === "rule" ? metRule(r) : true),
     );
     return [...list2].sort((a, b) => {
-      const x = sortVal(a, sort.k);
-      const y = sortVal(b, sort.k);
+      const x = sortVal(a, sort.k, sig.cells);
+      const y = sortVal(b, sort.k, sig.cells);
       return (x < y ? -1 : x > y ? 1 : a.pct - b.pct || a.width - b.width) * sort.dir;
     });
-  }, [pool, price, sec, kind, list, sort]);
-  const buys = pool.every.filter((r) => isBuyCode(r.v)).length;
+  }, [pool, price, sec, kind, list, sort, sig.cells]);
+  const met = pool.every.filter(metRule).length;
   const shown = all ? rows : rows.slice(0, SHOW);
   const head = (k: Key, label: string, title?: string, phone = true) => {
     const on = sort.k === k;
@@ -159,17 +172,17 @@ export function BbSqueeze() {
     <Section
       id="tightest-bands"
       title="Bollinger bands"
-      what={<>How tight each market&apos;s <Term id="bollinger-bands">price bands</Term> are against its own year. Which way they broke. BUY or NOT A BUY.</>}
-      actions={<Pill tone="muted" title={recordLine(record)}>{buys ? `${buys} BUY` : "No row reads BUY"}</Pill>}
+      what={<>How tight each market&apos;s <Term id="bollinger-bands">price bands</Term> are against its own year. Which way they broke. Each row&apos;s one BUY or NOT A BUY, the same as on its Screener row.</>}
+      actions={<Pill tone="muted" title={recordLine(record)}>{met ? `${met} meet the breakout rule` : "No row meets the breakout rule"}</Pill>}
       flush
     >
       <div className="space-y-2 px-4 pt-3 text-sm">
         <p>
-          <span className="font-semibold">BUY rule:</span> the bands were in their narrowest 20% of the past year, the price then closed above the upper band for the first time in the last {BB.freshAgo + 1} sessions, on at least {BB.volumeX}× its usual volume, above its 50-day average and stronger than SPY. Everything else is NOT A BUY, with the reason.
+          <span className="font-semibold">Breakout rule (its own column):</span> the bands were in their narrowest 20% of the past year, the price then closed above the upper band for the first time in the last {BB.freshAgo + 1} sessions, on at least {BB.volumeX}× its usual volume, above its 50-day average and stronger than SPY. The Verdict column is the stock&apos;s own reading from the site&apos;s signal rule; this rule does not change it.
         </p>
         <p>
           <span className="font-semibold">{record.tested ? (record.verdict === "passed" ? "Tested: passed." : `Tested: ${record.verdict}.`) : "Not tested yet."}</span>{" "}
-          {record.tested && record.verdict !== "passed" ? `On held-out years, stocks meeting this rule did worse than SPY after costs (${record.effect}, ${record.cases}), so a row meeting it still reads NOT A BUY.` : record.tested ? `${record.effect}, ${record.cases}.` : "Until its test passes, a row meeting it reads NOT A BUY."}{" "}
+          {record.tested && record.verdict !== "passed" ? `On held-out years, stocks meeting this rule did worse than SPY after costs (${record.effect}, ${record.cases}), so meeting it is shown, not counted as a reason to buy.` : record.tested ? `${record.effect}, ${record.cases}.` : "Until its test passes, meeting it is shown, not counted as a reason to buy."}{" "}
           <TestLink id={BREAK_RULE_ID}>the test</TestLink>
         </p>
         <p>{EXPANSION_LINE} <TestLink id={BB_EXPANSION_TEST}>the test</TestLink></p>
@@ -219,8 +232,8 @@ export function BbSqueeze() {
         {view && (
           <CsvButton
             name="tightest-bollinger-bands"
-            header={["symbol", "name", "kind", "sector", "verdict", "reason", "close", "pct_b", "band_width", "width_percentile_250d", "days_in_narrowest_20pct", "break", "break_day", "volume_on_break_x", "trend_at_break", "to_upper_band", "to_lower_band", "avg_volume_20d", "as_of"]}
-            rows={rows.map((r) => [r.s, r.n, r.k ?? "stock", r.sec, isBuyCode(r.v) ? "BUY" : "NOT A BUY", r.why ?? "", r.close, r.pctB, r.width, r.pct, r.days, r.brk?.dir ?? (r.brk === null ? "not yet" : ""), r.brk?.day ?? "", r.brk?.volX ?? "", r.brk?.trend == null ? "" : String(r.brk.trend), r.toUpper ?? "", r.toLower ?? "", r.vol20 ?? "", view.day])}
+            header={["symbol", "name", "kind", "sector", "verdict", "breakout_rule", "close", "pct_b", "band_width", "width_percentile_250d", "days_in_narrowest_20pct", "break", "break_day", "volume_on_break_x", "trend_at_break", "to_upper_band", "to_lower_band", "avg_volume_20d", "as_of"]}
+            rows={rows.map((r) => { const c = sig.cells.get(r.s); return [r.s, r.n, r.k ?? "stock", r.sec, c ? (isBuyCode(c.code) ? "BUY" : "NOT A BUY") : "not read", r.v == null ? "not read" : metRule(r) ? "met" : r.why || "not met", r.close, r.pctB, r.width, r.pct, r.days, r.brk?.dir ?? (r.brk === null ? "not yet" : ""), r.brk?.day ?? "", r.brk?.volX ?? "", r.brk?.trend == null ? "" : String(r.brk.trend), r.toUpper ?? "", r.toLower ?? "", r.vol20 ?? "", view.day]; })}
           />
         )}
       </div>
@@ -238,7 +251,8 @@ export function BbSqueeze() {
               <thead>
                 <tr>
                   {head("s", "Ticker")}
-                  {head("v", "Verdict", "BUY or NOT A BUY under the rule above, with the reason")}
+                  {head("v", "Verdict", "The stock's one BUY or NOT A BUY after the last stored close: the same reading as its Screener row and its market page")}
+                  {head("rule", "Breakout rule", "Whether the row meets the band-breakout rule above, or the first part it misses. Its test did not beat SPY after costs, so it never sets the verdict.", false)}
                   <th scope="col" className={`text-right ${wide ? "" : "hidden sm:table-cell"}`} title={`${NOW_HEADER_TITLE} The bands use the stored close.`}>Now</th>
                   {COLS.map((c) => head(c.k, c.label, c.title, PHONE.has(c.k)))}
                   <th scope="col" className={wide ? "" : "hidden sm:table-cell"}>Sector</th>
@@ -253,8 +267,9 @@ export function BbSqueeze() {
                       {r.k && r.k !== "stock" ? <span className="ml-1.5 text-[10px] uppercase text-muted">{KIND_WORD[r.k]}</span> : null}
                     </td>
                     <td className="max-w-[16rem]">
-                      {r.v == null ? <span className="text-xs text-muted">not read</span> : <VerdictBadge buy={isBuyCode(r.v)} strength={null} reason={r.why ?? ""} size="sm" />}
+                      <SignalCellView cell={sig.cells.get(r.s)} notRead={sig.notRead.get(r.s)} />
                     </td>
+                    <td className={`max-w-[14rem] ${wide ? "" : "hidden sm:table-cell"}`}>{ruleCell(r)}</td>
                     <td className={`num whitespace-nowrap text-right ${wide ? "" : "hidden sm:table-cell"}`}><NowCell id={r.s} /></td>
                     {COLS.map((c) => (
                       <td key={c.k} className={`num whitespace-nowrap text-right ${PHONE.has(c.k) || wide ? "" : "hidden sm:table-cell"}`}>{cell(r, c.k)}</td>
@@ -267,7 +282,7 @@ export function BbSqueeze() {
           </div>
           <div className="flex flex-wrap gap-2 px-4 py-2">
             <button type="button" aria-expanded={wide} onClick={() => setWide((on) => !on)} className="min-h-11 rounded-lg border border-border px-3 text-sm text-muted hover:text-fg sm:hidden">
-              {wide ? "Fewer columns" : `More columns (${COLS.length + 4} in all)`}
+              {wide ? "Fewer columns" : `More columns (${COLS.length + 5} in all)`}
             </button>
             {rows.length > SHOW && (
               <button type="button" onClick={() => setAll((on) => !on)} className="min-h-11 rounded-lg border border-border px-3 text-sm text-muted hover:text-fg">
@@ -280,7 +295,7 @@ export function BbSqueeze() {
       <Fold summary="How this list is worked out" hint="bands, the yearly comparison and what is left out" className="mx-4 mb-3" inset>
         <p className="text-xs text-muted">
           Bands: the 20-day average close, plus and minus two population standard deviations of those 20 closes (divided by 20, not 19). %B = (close − lower) / (upper − lower). Width is the gap between the bands over the average. Each stock&apos;s width today is ranked against its own last {BB.window} trading days. Stocks at ${BB.minPrice} or more with a full year of stored closes are read; a stock with an unexplained one-day jump of 30% or more is left out until the split is on file.
-          {view ? ` Left out today: ${view.short} short of a year, ${view.under5} under $${BB.minPrice}, ${view.suspect} with a jump.` : ""} The list keeps the {BB.keep} tightest and up to {BB.keepExtra} more with a break in the last {BB.breakLook} sessions. Coins and futures are read at any price; the BUY rule was tested on US stocks only, so they never read BUY. Volume on the break needs the break session&apos;s volume and the 20 before it stored (Marketstack&apos;s daily store for stocks, the chart&apos;s own volumes for the breakout reader&apos;s markets).
+          {view ? ` Left out today: ${view.short} short of a year, ${view.under5} under $${BB.minPrice}, ${view.suspect} with a jump.` : ""} The list keeps the {BB.keep} tightest and up to {BB.keepExtra} more with a break in the last {BB.breakLook} sessions. Coins and futures are read at any price; the breakout rule was tested on US stocks only. Volume on the break needs the break session&apos;s volume and the 20 before it stored (Marketstack&apos;s daily store for stocks, the chart&apos;s own volumes for the breakout reader&apos;s markets).
         </p>
       </Fold>
     </Section>
