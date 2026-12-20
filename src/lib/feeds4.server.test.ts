@@ -166,7 +166,7 @@ test("the figures lookup hands back SEC filings where they are newer or the only
   // quarter, so only BBB (Nasdaq-era 2026-06-30 on both) is stale against a 2026-11-05 report.
   await put("earnings-reported", { AAA: ["2026-11-05", ""], BBB: ["2026-11-05", ""] });
   const { staleFinancials } = await import("./financials-fresh.server.ts");
-  assert.deepEqual(await staleFinancials(sql, "2026-12-10"), { stale: 1, checked: 2, symbols: ["BBB"] });
+  assert.deepEqual(await staleFinancials(sql, "2026-12-10"), { stale: 1, checked: 2, symbols: ["BBB"], filingDue: 1 });
 });
 
 test("with Nasdaq on hold the catalysts step dates stocks from Alpha Vantage's calendar, once in 20 hours", async () => {
