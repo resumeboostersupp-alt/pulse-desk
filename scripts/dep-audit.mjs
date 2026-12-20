@@ -4,18 +4,33 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { advisoriesOf, judgeAudit } from "./dep-audit-lib.mjs";
 
-let raw;
-try {
-  raw = execFileSync("npm", ["audit", "--omit=dev", "--package-lock-only", "--json"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
-} catch (err) {
-  raw = err?.stdout ?? ""; // npm audit exits 1 when it finds anything; its JSON is still on stdout
+// cicd2: three tries 20 s apart, then the run FAILS. It used to pass unjudged when npm audit gave no JSON, so a registry
+// outage, or an npm change in its output, left every release unaudited with a green check.
+const readAudit = () => {
+  let raw;
+  try {
+    raw = execFileSync("npm", ["audit", "--omit=dev", "--package-lock-only", "--json"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  } catch (err) {
+    raw = err?.stdout ?? ""; // npm audit exits 1 when it finds anything; its JSON is still on stdout
+  }
+  try {
+    const j = JSON.parse(raw);
+    return j && typeof j === "object" && !j.error && j.vulnerabilities && typeof j.vulnerabilities === "object" ? j : null;
+  } catch {
+    return null;
+  }
+};
+let audit = null;
+for (let i = 1; i <= 3 && !audit; i++) {
+  audit = readAudit();
+  if (!audit && i < 3) {
+    console.log(`dependency audit: try ${i} gave no readable answer; trying again in 20 s.`);
+    execFileSync("sleep", ["20"]);
+  }
 }
-let audit;
-try {
-  audit = JSON.parse(raw);
-} catch {
-  console.log("dependency audit: npm audit gave no readable answer (registry down?); not judged this run.");
-  process.exit(0);
+if (!audit) {
+  console.log("dependency audit: npm audit gave no readable answer in 3 tries (registry down?); FAILING, so an unaudited release is never green. Run CI again when the registry answers.");
+  process.exit(1);
 }
 const allow = JSON.parse(readFileSync(new URL("./audit-allow.json", import.meta.url), "utf8"));
 const j = judgeAudit(advisoriesOf(audit), allow, new Date().toISOString().slice(0, 10));

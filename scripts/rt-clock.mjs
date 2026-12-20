@@ -92,6 +92,7 @@ async function startMissed(now) {
       state.starts.push({ file: d.file, due: new Date(d.fire).toISOString().slice(0, 16), at: new Date().toISOString().slice(0, 19) });
       console.log(`${stamp()} started ${d.file} (due ${new Date(d.fire).toISOString().slice(11, 16)}Z, GitHub had not started it)`);
     } catch (e) {
+      failedStarts++;
       console.log(`${stamp()} could not start ${d.file}: ${e instanceof Error ? e.message : "error"}`);
     }
   }
@@ -112,6 +113,13 @@ async function beat(now) {
   }
 }
 
+// cicd2 (CI/CD audit 2 item 13): the clock carries on through errors, but its run ends red when starts failed
+// (a token or rate-limit refusal leaves the clock green while no job starts) or the loop kept failing, so the
+// upkeep's failing rule and the run list see it. A few errors over six hours are noise: the limits are below.
+let failedStarts = 0;
+let loopErrors = 0;
+const FAILED_STARTS_RED = 3;
+const LOOP_ERRORS_RED = 12;
 for (;;) {
   const now = Date.now();
   const ranMin = (now - me.createdMs) / 60_000;
@@ -151,6 +159,7 @@ for (;;) {
       }
     }
   } catch (e) {
+    loopErrors++;
     console.log(`${stamp()} ${e instanceof Error ? e.message : "error"}; carrying on`);
   }
   if (ranMin >= LAST_MIN) {
@@ -160,3 +169,7 @@ for (;;) {
   await sleep(TICK_MS - (Date.now() % TICK_MS));
 }
 console.log(`nudges ${state.nudges}, starts ${state.starts.length}, other-chain checks ${state.watch.checks}, restarts ${state.watch.restarted.length}, API requests ${state.apiCalls}`);
+if (failedStarts >= FAILED_STARTS_RED || loopErrors >= LOOP_ERRORS_RED) {
+  console.log(`::error::the clock could not start ${failedStarts} job(s) and hit ${loopErrors} error(s) this run (red at ${FAILED_STARTS_RED} failed starts or ${LOOP_ERRORS_RED} errors)`);
+  process.exit(1);
+}

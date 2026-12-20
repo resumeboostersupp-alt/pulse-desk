@@ -4,9 +4,15 @@ on:
   push:
   pull_request:
 
+# cicd2: a run on main is never cancelled (15 main commits were left with no verdict, though each deployed); a
+# builder branch's older run still gives way to its newer push.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+# cicd2: least privilege for the job token (read the code, nothing else) unless a job asks for more.
+permissions:
+  contents: read
 
 jobs:
   # Job names are unique across every workflow (cicd2, 2026-12-20): a main ruleset requires the checks "ci-check" and
@@ -45,8 +51,12 @@ jobs:
           node-version: 22
       - name: Migration safety
         run: node scripts/migration-safety.mjs
+      # cicd2: on main, the push's own lines (main's runs are never cancelled, so each push is judged); on any other
+      # branch or pull request, every line since main (the merge base), so a superseded push's lines are judged again.
       - name: Secret scan of the added lines
-        run: node scripts/secret-scan.mjs "${{ github.event.before || github.event.pull_request.base.sha || '' }}"
+        env:
+          BEFORE: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && github.event.before || '' }}
+        run: node scripts/secret-scan.mjs "$BEFORE"
       - name: Dependency audit (high and critical, shipped dependencies; excuses in scripts/audit-allow.json)
         run: node scripts/dep-audit.mjs
 

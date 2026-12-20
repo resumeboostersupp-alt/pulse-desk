@@ -1,0 +1,32 @@
+name: Dependency audit, weekly
+
+# cicd2 (CI/CD audit 2 item 8, 2026-12-20): CI audits the shipped dependencies only when someone pushes, so a new high
+# or critical advisory against a package already on the live site went unseen through any quiet stretch (12-15 to 12-18
+# had no push). This runs the same audit on main's lock file every Monday (scripts/dep-audit.mjs: excuses in
+# scripts/audit-allow.json; an unreadable audit fails after 3 tries). A failed weekly run is a red item and an issue
+# assigned to the owner (the upkeep's failing rule).
+on:
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dep-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Dependency audit (high and critical, shipped dependencies; excuses in scripts/audit-allow.json)
+        run: node scripts/dep-audit.mjs
