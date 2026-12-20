@@ -1,0 +1,137 @@
+// screener3 stage D: the Opportunities view's store reads, its once-a-session record and its grading (rules and the
+// registered order in screener-opps.ts; register 2026-12-20-screener3-opportunities-forward). Store only: no outside
+// host. The page reads today's BUY rows (a few hundred) and two small lists; the grading runs in the Screener's own
+// grading job (screener-forward.server.ts), never in the collector.
+import type { Sql } from "./db.ts";
+import { lastClosedSession, sessionsBetween } from "./nyse-calendar.ts";
+import { OPPS_ID, OPPS_KIND, gradeOpps, rankOpps, recordRowOf, summariseOpps, type Opp, type OppInput, type OppOutcome, type OppRecordRow, type OppsSummary } from "./screener-opps.ts";
+import { neweyWestT, sessionAfter } from "./signals/forward.ts";
+
+export const OPPS_RECORD_KEY = "screener3-opps-record";
+const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
+const page = (x: string) => x.replace(/\./g, "-");
+const num = (x: unknown): number | null => (x == null || !Number.isFinite(Number(x)) ? null : Number(x));
+
+/** Today's BUYs with their other readings. */
+export async function readOppInputs(sql: Sql, last: string): Promise<{ inputs: OppInput[]; valueAsOf: string | null; laggardAsOf: string | null }> {
+  const rows = await sql<{ symbol: string; name: string; close: number; day: string; verdict: number; liquidity: string | null; dollar_vol: number | null; insider_buys: number | null; in_scan: boolean; sector: string | null; reason: string | null }>`
+    select symbol, name, close, day::text as day, verdict, liquidity, dollar_vol, insider_buys, in_scan, sector, reason from screener_rows
+    where day >= ${last}::date and verdict in (1, 2) and kind in ('stock', 'adr')`;
+  let value = new Set<string>();
+  let valueAsOf: string | null = null;
+  try {
+    const v = await sql<{ symbol: string; day: string }>`select symbol, day::text as day from value_rows where not_buy = 0`;
+    value = new Set(v.map((r) => page(String(r.symbol))));
+    valueAsOf = v.map((r) => String(r.day).slice(0, 10)).sort().pop() ?? null;
+  } catch {
+    /* no Undervalued list */
+  }
+  let laggard = new Set<string>();
+  let laggardAsOf: string | null = null;
+  try {
+    const [l] = await sql<{ slot: string; detail: unknown }>`select slot::text as slot, detail from estimates where kind = 'learn2-laggard-list' and subject = 'stocks' order by slot desc limit 1`;
+    const d = l ? asJson<{ rows?: Array<[string, ...unknown[]]>; skipped?: boolean }>(l.detail) : null;
+    if (d?.rows?.length) {
+      laggard = new Set(d.rows.map((r) => page(String(r[0]))));
+      laggardAsOf = String(l.slot).slice(0, 10);
+    }
+  } catch {
+    /* no laggard list yet (the first is for the 2027-01-04 session) */
+  }
+  return {
+    inputs: rows.map((r) => ({
+      symbol: String(r.symbol), name: String(r.name ?? ""), close: Number(r.close), day: String(r.day).slice(0, 10), verdict: Number(r.verdict), liquidity: r.liquidity ?? null,
+      dollarVol: num(r.dollar_vol), value: value.has(String(r.symbol)), insiders: r.insider_buys == null ? null : Number(r.insider_buys), laggard: laggard.has(String(r.symbol)),
+      inScan: Boolean(r.in_scan), sector: r.sector ?? null, reason: r.reason ?? null,
+    })),
+    valueAsOf,
+    laggardAsOf,
+  };
+}
+
+export type OppsPage = {
+  last: string; total: number; tradable: number; byEvidence: Record<string, number>; rows: Opp[]; hard: Opp[];
+  valueAsOf: string | null; laggardAsOf: string | null; record: OppsSummary | null; recordWritten: number; firstGradeDay: string | null;
+};
+/** The page: the first 100 tradable names and the first 40 that are not, in the registered order. */
+export async function opportunitiesPage(sql: Sql, now: number = Date.now()): Promise<OppsPage> {
+  const last = lastClosedSession(now, 15);
+  const got = await readOppInputs(sql, last);
+  const ranked = rankOpps(got.inputs);
+  const byEvidence: Record<string, number> = {};
+  for (const o of ranked) if (o.tradable) byEvidence[String(o.evidence)] = (byEvidence[String(o.evidence)] ?? 0) + 1;
+  const [rec] = await sql<{ value: unknown }>`select value from kv where key = ${OPPS_RECORD_KEY}`.catch(() => []);
+  const r = rec ? asJson<{ summary: OppsSummary | null; written: number; firstGradeDay: string | null }>(rec.value) : null;
+  return {
+    last, total: ranked.length, tradable: ranked.filter((o) => o.tradable).length, byEvidence,
+    rows: ranked.filter((o) => o.tradable).slice(0, 100), hard: ranked.filter((o) => !o.tradable).slice(0, 40),
+    valueAsOf: got.valueAsOf, laggardAsOf: got.laggardAsOf, record: r?.summary ?? null, recordWritten: r?.written ?? 0, firstGradeDay: r?.firstGradeDay ?? null,
+  };
+}
+
+/** Once per session (the same settle rule as the screener2 record): every BUY with its evidence. On conflict nothing. */
+export async function writeOpps(sql: Sql, last: string, now: number): Promise<string> {
+  const { FORWARD_FROM, FORWARD_SETTLE_MS } = await import("./screener-every.server.ts");
+  if (last < FORWARD_FROM) return "";
+  const { sessionCloseMs } = await import("./nyse-calendar.ts");
+  const close = sessionCloseMs(last);
+  if (close == null || now - close < FORWARD_SETTLE_MS) return "";
+  const [had] = await sql<{ n: number }>`select count(*)::int as n from estimates where kind = ${OPPS_KIND} and subject = 'stocks' and slot = ${last}`;
+  if (Number(had?.n ?? 0)) return "";
+  const list = rankOpps((await readOppInputs(sql, last)).inputs.filter((x) => x.day === last)).map(recordRowOf);
+  const due = new Date(Date.parse(`${last}T21:00:00Z`) + 35 * 86_400_000).toISOString();
+  const got = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail)
+    values (${OPPS_KIND}, 'stocks', ${last}, ${due}::timestamptz, ${list.length}::float8, ${JSON.stringify({ registerId: OPPS_ID, day: last, columns: ["symbol", "evidence", "parts", "close", "liquidity"], rows: list })}::jsonb)
+    on conflict (kind, subject, slot) do nothing returning id`;
+  return got.length ? `; opportunities record written (${list.length} BUYs)` : "";
+}
+
+/**
+ * Grades every recorded session whose 20th later session is stored (outcome written once), then keeps the live
+ * record (kv screener3-opps-record), with the verdict once due. `closesFor`: each name's own pack closes on two days.
+ */
+export async function gradeOppsRecords(
+  sql: Sql,
+  opts: { stored: string | null; until: number; today: string; closesFor: (symbols: readonly string[], a: string, b: string) => Promise<Map<string, [number | null, number | null]>>; spyFor: (days: readonly string[]) => Promise<Map<string, number>> },
+): Promise<{ graded: number; waiting: number }> {
+  const all = await sql<{ id: number; slot: string; graded: boolean; outcome: unknown }>`
+    select id, slot::text as slot, graded_at is not null as graded, outcome from estimates where kind = ${OPPS_KIND} and subject = 'stocks' order by slot`;
+  let graded = 0;
+  let waiting = 0;
+  for (const row of all) {
+    if (row.graded) continue;
+    const day = String(row.slot).slice(0, 10);
+    const h = sessionAfter(day, 20);
+    if (!opts.stored || h > opts.stored || Date.now() > opts.until) {
+      waiting++;
+      continue;
+    }
+    const [d] = await sql<{ detail: unknown }>`select detail from estimates where id = ${row.id}`;
+    const rows = d ? (asJson<{ rows?: OppRecordRow[] }>(d.detail).rows ?? []) : [];
+    const closes = await opts.closesFor(rows.map((r) => r[0]), day, h);
+    const have = rows.filter((r) => (closes.get(r[0])?.[1] ?? 0) > 0).length;
+    if (rows.length && have / rows.length < 0.95 && sessionsBetween(h, opts.stored) < 3) {
+      waiting++;
+      continue;
+    }
+    const spy = await opts.spyFor([day, h]);
+    const out = gradeOpps(day, h, rows, closes, [spy.get(day) ?? null, spy.get(h) ?? null]);
+    if (!out) {
+      waiting++;
+      continue;
+    }
+    await sql`update estimates set graded_at = now(), hit = null, outcome = ${JSON.stringify(out)}::jsonb where id = ${row.id} and graded_at is null`;
+    row.graded = true;
+    row.outcome = out;
+    graded++;
+  }
+  const outcomes = all.filter((r) => r.graded && r.outcome).map((r) => asJson<OppOutcome>(r.outcome));
+  const [had] = await sql<{ value: unknown }>`select value from kv where key = ${OPPS_RECORD_KEY}`;
+  const before = had ? asJson<{ summary: OppsSummary | null }>(had.value).summary : null;
+  // A verdict, once written, is kept as it was (judged once).
+  const summary = before?.verdict ? before : outcomes.length ? summariseOpps(outcomes, opts.today, neweyWestT) : null;
+  const first = all[0] ? String(all[0].slot).slice(0, 10) : null;
+  await sql`insert into kv (key, value, at) values (${OPPS_RECORD_KEY}, ${JSON.stringify({ registerId: OPPS_ID, written: all.length, graded: outcomes.length, firstGradeDay: first ? sessionAfter(first, 20) : null, summary })}::jsonb, now())
+    on conflict (key) do update set value = excluded.value, at = excluded.at`;
+  return { graded, waiting };
+}

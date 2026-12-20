@@ -31,6 +31,7 @@ import { PatternMatchLine, PatternThumbs } from "@/components/patterns-extra";
 import { ScreenerTable } from "@/components/screener-table";
 import { ScreenAll } from "@/components/screen-all";
 import { EveryStock } from "@/components/screener-every";
+import { Opportunities } from "@/components/screener-opps";
 import { loadEveryCounts } from "@/lib/screener-every.functions";
 import { coverageLine } from "@/lib/screener-every";
 import type { SnapRow } from "@/lib/screen-all";
@@ -4571,6 +4572,7 @@ function Screener({ result, onOpen, onOpenAny, breakout }: { result: ScreenerRes
 
       <ViewBar />
       <View k="every"><EveryStock onOpen={(symbol, name) => onOpen({ s: symbol, n: name, sec: "", ind: "", cap: 0 }, 0, 0)} /></View>
+      <View k="opportunities"><Opportunities onOpen={(symbol, name) => onOpen({ s: symbol, n: name, sec: "", ind: "", cap: 0 }, 0, 0)} /></View>
       <View k="screen"><ScreenAll onOpen={onOpenAny} /></View>
 
       {breakout && <View k="breakout">{breakout}</View>}

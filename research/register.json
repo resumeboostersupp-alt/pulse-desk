@@ -7502,6 +7502,28 @@
       "barNote": "Registered 2026-12-20T05:40Z by the screener3 builder before any recorded session existed (the first is 2026-12-21) and before the grader existed on the deployed site.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-20-screener3-wide-60-describe' (descriptive record).",
       "entered": "2026-12-20 by the screener3 builder, before any outcome existed."
+    },
+    {
+      "id": "2026-12-20-screener3-opportunities-forward",
+      "registered": "2026-12-20",
+      "registeredAt": "2026-12-20T07:10Z",
+      "family": "screener3-2026-12-20",
+      "planItem": "owner 2026-12-20: \"Keep upgrading the screeners tab now that we have more stocks to identifying buying opportunities better\" (integrator: an Opportunities view ranking today's BUYs by the strength of their evidence, registered before it is used, shown as not yet tested with its live record).",
+      "claim": "Among today's BUYs on stocks and ADRs that trade $1M or more a day, the ones where two or more independent readings agree (AGREE: evidence 2 or more) beat the ones resting on the BUY reading alone (ALONE: evidence 1 or less) over the next 20 NYSE sessions, each against SPY after costs.",
+      "why": "The Screener now reads BUY on hundreds of stocks a day across the whole universe; a list of 461 BUYs in raw signal order does not say which to look at first. Agreement of independent readings is the simplest ordering that does not re-tune any reading. Expected answer: no reliable difference, since none of the readings has passed a forward test on its own.",
+      "rule": "src/lib/screener-opps.ts, fixed before any outcome. Readings: rule = the Screener's BUY (verdict 1 or 2: the Signal card's BUY for a $1B+ scan stock, the indicator rule on its own stored closes for any other listing) +1; value = on the Undervalued list with a BUY verdict (value_rows.not_buy = 0) +1; insiders = 2 or more distinct insiders with an open-market purchase (SEC Form 4 code P) dated in the 90 days to the close +1; laggard = on the newest likely-laggard list (estimates kind learn2-laggard-list) -1. Analysts: not used (their only source refused the site). Evidence = the sum. Tradable = liquidity 'liquid' (usual dollar volume of $1M a day or more, screener-every.ts dollarVolume); no bid-ask spread is stored. Page order: tradable first, then evidence, then usual dollar volume, then symbol.",
+      "data": "FORWARD ONLY, sessions on or after 2026-12-21. Written once per session by /api/jobs?screener=build at the end of its first lap at least 8 hours after that session's close (estimates kind screener3-opps-day, subject 'stocks', slot = the session; on conflict nothing is rewritten): every BUY in screener_rows on that session's close (stocks and ADRs), with evidence, the readings present, close and liquidity. No held-out history test is possible: value_rows keeps only its newest list and the insider and laggard readings were never stored per session with the BUYs, so no past session can be rebuilt without look-ahead; this is stated on the page.",
+      "test": "LABELS from universe_bars closes only (each name's own pack: its close on the session and 20 NYSE sessions later), minus SPY's return over the same sessions (closes_daily x adj_factor), minus a 0.5% round trip (1.0% for a formation close under $5). A name without both closes is unlabelled and counted. Per session: mean AGREE minus mean ALONE among tradable names (null when either is empty). Statistic: the mean of the per-session differences with a Newey-West t (lag 19).",
+      "passRule": "Judged once on 2027-06-30, or at 60 graded sessions if that comes first. Under 40 sessions with both groups present, or under 300 labelled AGREE names in all: TOO FEW TO TELL. Passes when the mean difference after costs is above 0 with t of 2.0 or more. One cell.",
+      "mustAlsoReport": "Sessions written and graded; AGREE and ALONE names; their means against SPY after costs; the non-tradable BUYs' mean (described only); unlabelled names; the placebo.",
+      "costs": "0.5% round trip, 1.0% for a formation close under $5, charged to every labelled name.",
+      "placebo": "RANDOM: as many tradable names as AGREE each session, the lowest FNV-1a hashes of symbol|session (seed 20261221), scored minus ALONE as the arm. A placebo t of 3.0 or more in either direction voids the cell.",
+      "power": "AGREE is expected to hold a few to a few dozen tradable names a session (most BUYs carry only the rule); 20-session windows overlap, so 60 sessions hold about 3 independent windows. Only a large, steady difference can pass.",
+      "kill": "No reading, weight, threshold, horizon, cost, benchmark, tradability line or label changes after the first recorded session: any change is a new entry. If learn3 stage C's registered combined score passes first, the page uses it instead and this entry stays a record. A pass never licenses an order or a size.",
+      "display": "The Screener's Opportunities view (src/components/screener-opps.tsx): 'ranked by evidence, not yet tested' with this entry's live record beside it; each reading shows its own test status; names that are not tradable are listed after every tradable one and marked.",
+      "barNote": "Registered 2026-12-20T07:10Z by the screener3 builder before the record kind existed and before any session it could count (the first is 2026-12-21).",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-20-screener3-opportunities-forward' (running until judged).",
+      "entered": "2026-12-20 by the screener3 builder, before any outcome existed."
     }
   ]
 }

@@ -256,3 +256,87 @@ test("columns from the stores, each with its day: sector, 52-week range, next ea
   assert.equal(vals[cols.indexOf("insider_buyers_90d")], "2");
   assert.equal(csv.file, "screener-2026-12-18.csv");
 });
+
+// ---------------------------------------------------------------- stage D: Opportunities (register 2026-12-20-screener3-opportunities-forward)
+
+const opp = (symbol: string, x: Partial<import("./screener-opps.ts").OppInput> = {}): import("./screener-opps.ts").OppInput => ({
+  symbol, name: symbol, close: 20, day: "2026-12-18", verdict: 1, liquidity: "liquid", dollarVol: 5e6, value: false, insiders: null, laggard: false, inScan: false, sector: null, reason: null, ...x,
+});
+
+test("opportunities: ordered by agreeing evidence, tradable first, never by a raw signal value; a laggard counts against", async () => {
+  const { rankOpps } = await import("./screener-opps.ts");
+  const ranked = rankOpps([
+    opp("ALONE", { dollarVol: 9e9, verdict: 2 }),
+    opp("BOTH", { value: true, insiders: 3, dollarVol: 2e6 }),
+    opp("VAL", { value: true, dollarVol: 3e6 }),
+    opp("ONE", { insiders: 1 }),
+    opp("LAG", { value: true, laggard: true, dollarVol: 8e9 }),
+    opp("THIN", { value: true, insiders: 5, liquidity: "thin", dollarVol: 2e5 }),
+    opp("NOVOL", { value: true, liquidity: null, dollarVol: null }),
+  ]);
+  assert.deepEqual(ranked.map((o) => [o.symbol, o.evidence]), [["BOTH", 3], ["VAL", 2], ["ALONE", 1], ["LAG", 1], ["ONE", 1], ["THIN", 3], ["NOVOL", 2]]);
+  assert.deepEqual(ranked.find((o) => o.symbol === "LAG")!.parts, ["rule", "value", "laggard"]);
+  assert.equal(ranked.find((o) => o.symbol === "ONE")!.parts.includes("insiders"), false, "one insider is not a cluster");
+  assert.equal(ranked.filter((o) => o.tradable).length, 5);
+});
+
+test("opportunities grading: AGREE minus ALONE among tradable names, after costs; the judgement as registered", async () => {
+  const { gradeOpps, summariseOpps } = await import("./screener-opps.ts");
+  const { neweyWestT } = await import("./signals/forward.ts");
+  const rows: import("./screener-opps.ts").OppRecordRow[] = [["A", 2, "rv", 10, "liquid"], ["B", 1, "r", 10, "liquid"], ["C", 3, "rvi", 3, "thin"], ["D", 1, "r", 10, "liquid"]];
+  const closes = new Map<string, [number | null, number | null]>([["A", [10, 11.5]], ["B", [10, 10.5]], ["C", [3, 4]], ["D", [10, null]]]);
+  const o = gradeOpps("2027-01-04", "2027-02-02", rows, closes, [100, 102])!;
+  assert.ok(Math.abs(o.agree.mean! - (0.15 - 0.02 - 0.005)) < 1e-9);
+  assert.ok(Math.abs(o.alone.mean! - (0.05 - 0.02 - 0.005)) < 1e-9);
+  assert.ok(Math.abs(o.diff! - 0.1) < 1e-9);
+  assert.equal(o.thin.n, 1);
+  assert.equal(o.unlabelled, 1);
+  const days = sessions(60, "2027-03-31");
+  const noisy = (i: number) => ((i * 7919) % 13) / 13 - 0.5;
+  const mk = (d: string, i: number, diff: number) => ({ ...o, day: d, agree: { n: 10, mean: 0.01 + diff }, alone: { n: 30, mean: 0.01 }, diff, placebo: { n: 10, mean: 0.01 + (i % 2 ? 0.001 : -0.001) } });
+  assert.equal(summariseOpps(days.map((d, i) => mk(d, i, 0.01 + noisy(i) * 0.004)), "2027-04-01", neweyWestT).verdict, "passed");
+  assert.equal(summariseOpps(days.map((d, i) => mk(d, i, -0.01 + noisy(i) * 0.004)), "2027-04-01", neweyWestT).verdict, "did not pass");
+  assert.equal(summariseOpps(days.slice(0, 30).map((d, i) => mk(d, i, 0.01)), "2027-02-01", neweyWestT).verdict, null, "not due yet");
+  assert.equal(summariseOpps(days.slice(0, 30).map((d, i) => mk(d, i, 0.01 + noisy(i) * 0.004)), "2027-06-30", neweyWestT).verdict, "too few to tell");
+});
+
+test("opportunities page and record: today's BUYs with their readings; written once a session after it settles; graded by the Screener's job", async () => {
+  const sql = await migratedDb();
+  const { opportunitiesPage, writeOpps } = await import("./screener-opps.server.ts");
+  const { writePacks } = await import("./screener-every.server.ts");
+  const { runScreenerGrade } = await import("./screener-forward.server.ts");
+  const { previousSession, sessionCloseMs } = await import("./nyse-calendar.ts");
+  const { sessionAfter } = await import("./screener-forward.ts");
+  // A session about 30 sessions before an injected "now" (after the record's first day), so its window has closed.
+  const now = new Date("2027-03-15T15:00:00Z");
+  let day = previousSession(now.toISOString().slice(0, 10));
+  for (let i = 0; i < 30; i++) day = previousSession(day);
+  const h = sessionAfter(day, 20);
+  await sql`insert into screener_rows (symbol, name, venue, exchange, kind, band, close, day, verdict, liquidity, dollar_vol, insider_buys, in_scan) values
+    ('AGR', 'Agree Co', 'listed', 'nyse', 'stock', 'mid', 10, ${day}::date, 1, 'liquid', 5000000, 2, false),
+    ('ALN', 'Alone Co', 'listed', 'nasdaq', 'stock', 'mid', 10, ${day}::date, 2, 'liquid', 9000000, null, true),
+    ('TIN', 'Tiny Co', 'otc', 'otc', 'stock', 'nano', 1, ${day}::date, 1, 'very-thin', 20000, 4, false),
+    ('NOB', 'Not Buy', 'listed', 'nyse', 'stock', 'mid', 10, ${day}::date, -6, 'liquid', 5000000, 3, false)`;
+  await sql`insert into value_rows (symbol, day, built_at, rank, not_buy, tier, score, valuation, close, market_value) values ('AGR', ${day}::date, now(), 1, 0, 'q', 1, 1, 10, 1000)`.catch(() => undefined);
+  const at = (sessionCloseMs(day) ?? 0) + 9 * 3600_000;
+  const p = await opportunitiesPage(sql, at);
+  assert.deepEqual(p.rows.map((o) => o.symbol), ["AGR", "ALN"]);
+  assert.deepEqual(p.hard.map((o) => o.symbol), ["TIN"]);
+  assert.match(await writeOpps(sql, day, at - 2 * 3600_000), /^$/, "waits 8 hours after the close");
+  assert.match(await writeOpps(sql, day, at), /opportunities record written \(3 BUYs\)/);
+  assert.equal(await writeOpps(sql, day, at + 1000), "", "once a session");
+  const days = [day, h];
+  await sql`insert into closes_daily (symbol, day, close, source) select 'SPY', x.d::date, x.c, 'test' from unnest(${days}::text[], ${[500, 500]}::float8[]) as x(d, c)`;
+  await writePacks(sql, [
+    { symbol: "AGR", pack: { d: days, c: [10, 12], v: [1, 1] }, longRead: day, reseed: false },
+    { symbol: "ALN", pack: { d: days, c: [10, 10.5], v: [1, 1] }, longRead: day, reseed: false },
+    { symbol: "TIN", pack: { d: days, c: [1, 1], v: [1, 1] }, longRead: day, reseed: false },
+  ]);
+  const run = await runScreenerGrade(sql, { now });
+  assert.match(run.note, /opportunities: 1 graded, 0 waiting/);
+  const [o] = await sql<{ outcome: { diff: number } }>`select outcome from estimates where kind = 'screener3-opps-day'`;
+  assert.ok(Math.abs(o.outcome.diff - 0.15) < 1e-9, "AGR +20% vs ALN +5%, same costs");
+  const page2 = await opportunitiesPage(sql, at);
+  assert.equal(page2.record?.graded, 1);
+  assert.equal(page2.record?.verdict, null);
+});
