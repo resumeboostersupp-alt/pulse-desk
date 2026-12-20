@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "The Screener's header counts every US stock and fund, and every stock the site holds a price for is in it",
+    changes: [
+      { kind: "feature", text: "Screener: the page header now counts the whole universe: how many US stocks and funds hold a price, how many closed at the last session, how many were measured and how many read BUY, with a plain line saying how many have every figure and when the rest fill in. The $1B+ scan's own header, its lines and its sort buttons moved into the Unusual moves view, where its lists are." },
+      { kind: "data", text: "A US stock that Yahoo had not posted the session's bar for when it was first asked (most often an OTC stock asked soon after the close) is now asked once more 5 hours and again 14 hours after the close, within the same daily request limit, so far more stocks show the last session's close instead of the one before." },
+      { kind: "data", text: "Every US stock still without a year of closes is now asked for one in the spare requests of each day (the first night only reached the 856 the scans had priced), so nearly every stock gets its moves, × usual move, volume and BUY / NOT A BUY within about a day rather than waiting for the next session's read." },
+      { kind: "data", text: "Every store that holds a US stock price (the scans, daily closes, Marketstack's closes and history, board prices) is now checked against the Screener at least every six hours: a stock held anywhere but missing from the list is added with its close date and source, and anything deliberately left out (a foreign listing, an index or future, a test symbol, a warrant, a stock with no close in 30 days, a Marketstack close not yet shown) is counted under its reason. Sources, Data status shows the result in one line." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "Stocks now carries a monthly likely-laggard list: a sell-side warning with its own live record, tested but not yet proven live",
     changes: [
       { kind: "model", text: "You can now see which stocks the model expects to trail SPY over the next 120 sessions after trading costs: from the first trading session of January 2027, once a month, the top tenth by its sell score is listed on Stocks and marked on each listed stock's Signal card as \"Likely laggard: tested, not yet proven live\". It is a warning only, never a buy, an order or a size, and it does not change the BUY / NOT A BUY verdict." },
