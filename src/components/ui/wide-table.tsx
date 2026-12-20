@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { sameColumns, type SameColumn } from "@/components/ui/same-columns";
 import { useReadingMode } from "@/components/plain/reading";
 import { SIMPLE_MAX_COLUMNS } from "@/lib/plain/reading-mode";
@@ -10,6 +10,13 @@ import { SIMPLE_MAX_COLUMNS } from "@/lib/plain/reading-mode";
 export const KEEP_DESKTOP = 6;
 export const KEEP_PHONE = 4;
 const PHONE_ALL_UP_TO = 5;
+
+/**
+ * ux2 C: the table is measured before the browser paints it. Measured after (useEffect), a table was first drawn with
+ * every column and then lost its folded ones a frame later, so everything under it jumped (the live check put the
+ * Track record pages' scorecard among the biggest layout shifts). The server has no layout, so it keeps useEffect.
+ */
+const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /**
  * A wrapper for a wide table (owner 2026-12-07: "as easy to read as possible"). On a phone each row becomes a card:
@@ -28,7 +35,7 @@ export function WideTable({ children, className = "", ariaLabel, full = false, k
   // Columns that say one thing on every row (round 2, 2026-12-07): said once above the table, dropped from rows.
   const [same, setSame] = useState<SameColumn[]>([]);
   const [tall, setTall] = useState(false);
-  useEffect(() => {
+  useBeforePaint(() => {
     const box = ref.current;
     if (!box) return;
     const name = () => {

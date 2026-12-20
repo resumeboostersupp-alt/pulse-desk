@@ -109,7 +109,7 @@ export function HowToRead({ tab }: { tab: string }) {
         </ul>
       </details>
       <span className="flex shrink-0 items-center gap-2">
-        {tab !== "glossary" && <SiteLink to={{ tab: "glossary" }} className="text-xs text-muted">Glossary</SiteLink>}
+        {tab !== "glossary" && <SiteLink to={{ tab: "glossary" }} className="inline-flex min-h-11 items-center px-1 text-xs text-muted">Glossary</SiteLink>}
         <ReadingSwitch />
       </span>
     </div>

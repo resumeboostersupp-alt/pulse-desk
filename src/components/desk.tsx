@@ -300,6 +300,17 @@ const NewsSignals = lazy(() => import("@/components/news-signals").then((m) => (
 const SentimentBoard = lazy(() => import("@/components/sentiment-board").then((m) => ({ default: m.SentimentBoard })));
 const TodaySentiment = lazy(() => import("@/components/sentiment-board").then((m) => ({ default: m.TodaySentiment })));
 const CallScorecardPanel = lazy(() => import("@/components/call-scorecard").then((m) => ({ default: m.CallScorecardPanel })));
+// ux2 C: the same skeleton while the scorecard's code loads (it was nothing, then a line, then the card).
+function CallScorecardSkeletonLazy() {
+  return (
+    <section className="min-h-[100dvh] rounded-xl border border-border bg-surface" aria-label="How our calls are doing" data-call-scorecard="pending">
+      <header className="px-4 pt-4">
+        <p className="t-label text-muted">How our calls are doing</p>
+        <p className="mt-1 text-sm text-muted" role="status">Reading how the calls are doing…</p>
+      </header>
+    </section>
+  );
+}
 const HeadingBlock = lazy(() => import("@/components/heading-block").then((m) => ({ default: m.HeadingBlock })));
 const BtcTestLine = lazy(() => import("@/components/models5-lines").then((m) => ({ default: m.BtcTestLine })));
 const BreakoutChecklist = lazy(() => import("@/components/breakout").then((m) => ({ default: m.BreakoutChecklist })));
@@ -1913,7 +1924,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
             </nav>
           )}
         </header>
-        <main ref={mainRef} id="main" data-tab={tab} tabIndex={-1} className="mx-auto w-full max-w-[var(--page-max)] flex-1 px-4 py-6 outline-none lg:px-8">
+        <main ref={mainRef} id="main" data-tab={tab} tabIndex={-1} className="mx-auto min-h-[100dvh] w-full max-w-[var(--page-max)] flex-1 px-4 py-6 outline-none lg:px-8">
         <AlertsPoller />
         <BuyFlipWatcher />
         <WatchSync />
@@ -1934,7 +1945,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
         {isStripTab(tab) && (tab !== "markets" || selected) ? (
           // uiux7: the strip's code loads late; the same closed line holds its place so the page under it does not jump
           // (the page body moved 44 px down at about 1.2 s on a market page, layout shift 0.31 on SPY).
-          <Suspense fallback={<section aria-label="Signals firing" className="card mb-4"><Fold summary="Signals firing on this page (–)" hint="reading…"><span /></Fold></section>}>
+          <Suspense fallback={<section aria-label="Signals firing" className="card mb-4"><Fold hintLine summary="Signals firing on this page (–)" hint="reading…"><span /></Fold></section>}>
             <SignalsStrip
               tab={tab}
               symbols={tab === "markets" && selected ? [selected.symbol] : tab === "equity" || tab === "futures" || tab === "crypto" || tab === "fx" ? stripSymbols : null}
@@ -6639,7 +6650,7 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
   const voided = kinds.reduce((sum, row) => sum + row.voided, 0);
   return (
     <div className="space-y-4">
-      <Suspense fallback={null}><CallScorecardPanel /></Suspense>
+      <Suspense fallback={<CallScorecardSkeletonLazy />}><CallScorecardPanel /></Suspense>
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
         <p className="text-xs uppercase tracking-wider text-muted">Record</p>
         <h1 className="mt-1 text-2xl font-semibold">{graded.toLocaleString("en-US")} estimates graded, {waiting.toLocaleString("en-US")} waiting on their outcome</h1>

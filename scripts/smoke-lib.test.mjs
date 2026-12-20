@@ -283,6 +283,14 @@ test("ux2: layout shift is summarised over the loads that measured it, worst fir
   assert.deepEqual(shiftSummary([]), { loads: 0, median: null, p95: null, over: 0, worst: [] });
 });
 
+test("ux2 C: a shift's row keeps what moved and what is drawn just above it, three of each", () => {
+  const above = [1, 2, 3, 4].map((v) => ({ what: `dy ${v}`, v }));
+  const s = shiftSummary([{ target: "m", viewport: "phone", shift: 0.5, shiftBy: [{ what: "div", v: 0.5 }], shiftAbove: above }]);
+  assert.deepEqual(s.worst[0].by, [{ what: "div", v: 0.5 }]);
+  assert.deepEqual(s.worst[0].above, above.slice(0, 3));
+  assert.equal("above" in shiftSummary([{ target: "n", viewport: "wide", shift: 0.2 }]).worst[0], false);
+});
+
 test("judge: a break of the report-only security policy is listed to look at, never failed (enterprise1)", () => {
   const j = judgeLoad({ ...clean, cspReports: ["[Report Only] Refused to connect to 'wss://x.example' because it violates connect-src"] });
   assert.deepEqual(j.hard, []);

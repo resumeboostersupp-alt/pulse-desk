@@ -201,11 +201,29 @@ export function CallScorecardView({ card }: { card: CallScorecard }) {
   );
 }
 
+/**
+ * ux2 C: while the scorecard is read, a card with its own frame and heading, at least a screen tall: the real card is
+ * longer than a screen, so the Record section under it never jumps into view and back (the live check measured the
+ * Track record pages moving about 220 px when the card landed, layout shift 0.67).
+ */
+export function CallScorecardSkeleton() {
+  return (
+    <section className="min-h-[100dvh] rounded-xl border border-border bg-surface" aria-label="How our calls are doing" data-call-scorecard="pending">
+      <header className="px-4 pt-4">
+        <p className="t-label text-muted">How our calls are doing</p>
+        <p className="mt-1 text-sm text-muted" role="status">Reading how the calls are doing…</p>
+        <span aria-hidden="true" className="mt-3 block h-4 w-3/4 rounded bg-surface-2 motion-safe:animate-pulse" />
+        <span aria-hidden="true" className="mt-2 block h-4 w-1/2 rounded bg-surface-2 motion-safe:animate-pulse" />
+      </header>
+    </section>
+  );
+}
+
 /** The scorecard on the Track record page: one stored read. */
 export function CallScorecardPanel() {
   const read = useServerFn(loadCallScorecard);
   const state = useVisiblePoll<{ card: CallScorecard | null; unavailable: string | null }>("call-scorecard", () => read().catch(() => ({ card: null, unavailable: "The scorecard did not load." })), 30 * 60_000, { aligned: true }) ?? null;
-  if (!state) return <p className="text-sm text-muted" role="status">Reading how the calls are doing…</p>;
+  if (!state) return <CallScorecardSkeleton />;
   if (!state.card) return <p className="text-sm text-muted">How our calls are doing could not be read{state.unavailable ? `: ${state.unavailable}` : "."}</p>;
   return <CallScorecardView card={state.card} />;
 }

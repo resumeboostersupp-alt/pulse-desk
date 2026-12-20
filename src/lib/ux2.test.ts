@@ -241,6 +241,53 @@ test("stage B4: the live check counts controls with no name a screen reader can 
 test("stage B5: the live check measures layout shift on every load from the first paint", () => {
   const smoke = readFileSync(join(src, "../scripts/smoke.mjs"), "utf8");
   assert.match(smoke, /\.observe\(\{ type: "layout-shift", buffered: true \}\)/);
-  assert.match(smoke, /if \(!e\.hadRecentInput\) window\.__pdShift \+= e\.value;/);
+  assert.match(smoke, /if \(e\.hadRecentInput\) continue;\n\s+window\.__pdShift \+= e\.value;/);
   assert.match(readFileSync(join(src, "../scripts/smoke-lib.mjs"), "utf8"), /export function shiftSummary\(records\)/);
+});
+
+test("stage C: the typeface never re-flows a page after its first paint, and its fallback takes the same room", () => {
+  assert.doesNotMatch(css, /font-display:\s*swap/);
+  assert.equal((css.match(/font-display:\s*optional;/g) ?? []).length, 2);
+  assert.match(css, /font-family: "Geist Fallback";[\s\S]{0,120}size-adjust: 104\.76%;/);
+  assert.match(css, /--font-sans: "Geist", "Geist Fallback",/);
+  assert.match(css, /--font-mono: "Geist", "Geist Fallback",/);
+});
+
+test("stage C: the chart's span buttons sit in the same one row while loading, failed or drawn", () => {
+  const chart = read("components/price-chart.tsx");
+  assert.equal((chart.match(/<div className=\{SPAN_ROW\}>/g) ?? []).length, 3);
+  assert.doesNotMatch(chart, /<div className="mb-2 flex flex-wrap gap-2">\{spanButtons\}<\/div>/);
+  // A currency has no volume pane, so its holder is the plot's height alone.
+  assert.match(chart, /kind === "fx" \? "h-72" : "h-\[21\.5rem\]"/);
+});
+
+test("stage C: Track record's scorecard and every wide table take their final room before the first paint", () => {
+  const card = read("components/call-scorecard.tsx");
+  assert.match(card, /if \(!state\) return <CallScorecardSkeleton \/>;/);
+  assert.match(card, /export function CallScorecardSkeleton\(\)[\s\S]{0,200}min-h-\[100dvh\]/);
+  const desk = read("components/desk.tsx");
+  assert.match(desk, /<Suspense fallback=\{<CallScorecardSkeletonLazy \/>\}><CallScorecardPanel \/><\/Suspense>/);
+  assert.match(desk, /<main ref=\{mainRef\} id="main"[^>]*min-h-\[100dvh\]/);
+  const wide = read("components/ui/wide-table.tsx");
+  assert.match(wide, /const useBeforePaint = typeof window === "undefined" \? useEffect : useLayoutEffect;/);
+  assert.match(wide, /useBeforePaint\(\(\) => \{\n    const box = ref\.current;/);
+});
+
+test("stage C: the signal strip's hint has its own line, in the loading line too, so a longer hint never adds rows", () => {
+  const fold = read("components/ui/fold.tsx");
+  assert.match(fold, /hintLine \? <span className="block truncate text-muted">\{hint\}<\/span>/);
+  assert.match(read("components/signals-strip.tsx"), /<Fold\n\s+hintLine\n/);
+  assert.match(read("components/desk.tsx"), /<Fold hintLine summary="Signals firing on this page \(–\)" hint="reading…">/);
+});
+
+test("stage C: the Glossary link and lone links in table cells are 44 px tall on a phone", () => {
+  assert.match(read("components/plain/plain.tsx"), /className="inline-flex min-h-11 items-center px-1 text-xs text-muted">Glossary<\/SiteLink>/);
+  assert.match(css, /main td > a\[href\]:only-child:not\(\[class\*="underline"\]\) \{\s*display: inline-flex;\s*align-items: center;\s*min-height: 2\.75rem;/);
+});
+
+test("stage C: the live check names what is drawn just above each shift, and skips hidden and in-text controls", () => {
+  const smoke = readFileSync(join(src, "../scripts/smoke.mjs"), "utf8");
+  assert.match(smoke, /window\.__pdShiftAbove/);
+  assert.match(smoke, /if \(r\.width <= 2 \|\| r\.height <= 2 /);
+  assert.match(readFileSync(join(src, "../scripts/smoke-lib.mjs"), "utf8"), /\| Drawn just above what moved \|/);
 });
