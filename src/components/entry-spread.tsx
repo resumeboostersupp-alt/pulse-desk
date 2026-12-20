@@ -1,11 +1,12 @@
+import { signedMinus } from "@/lib/signed-text";
 import { entrySpreadResults, type EntrySpreadCell, type EntrySpreadGroupId, type EntrySpreadVerdict } from "@/lib/entry-spread-results";
 import { Pill, type PillTone } from "@/components/ui/pill";
 
-const pc = (x: number | null | undefined, digits = 0) => (x == null || !Number.isFinite(x) ? "n/a" : `${(x * 100).toFixed(digits)}%`);
+const pc = (x: number | null | undefined, digits = 0) => (x == null || !Number.isFinite(x) ? "n/a" : `${signedMinus(x * 100, digits, { plus: false })}%`);
 /** A ratio of all at once over spread, as a signed gap. */
-const gap = (r: number | null | undefined) => (r == null || !Number.isFinite(r) ? "n/a" : `${r >= 1 ? "+" : ""}${((r - 1) * 100).toFixed(1)}%`);
+const gap = (r: number | null | undefined) => (r == null || !Number.isFinite(r) ? "n/a" : `${signedMinus((r - 1) * 100, 1)}%`);
 /** A 24-month value multiple, as a signed change. */
-const change = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "n/a" : `${x >= 1 ? "+" : ""}${((x - 1) * 100).toFixed(0)}%`);
+const change = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "n/a" : `${signedMinus((x - 1) * 100, 0)}%`);
 
 const WORDS: Record<EntrySpreadVerdict, { text: string; tone: PillTone }> = {
   PASSES: { text: "Passes", tone: "accent" },

@@ -19,7 +19,7 @@ const n0 = (x: number) => x.toLocaleString("en-US");
 const x1 = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? null : `${x.toFixed(1)}×`);
 // pipeline4 display spec: the true minus and no sign on a zero ("-0.0%" Accruals and "-12.1%" on the live tab, 2026-12-19).
 const pc = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? null : `${signedMinus(x * 100, d, { plus: false })}%`);
-const sgn = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? null : `${x > 0 ? "+" : ""}${(x * 100).toFixed(d)}%`);
+const sgn = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? null : `${signedMinus(x * 100, d)}%`);
 const bn = (x: number) => (x >= 1e9 ? `$${(x / 1e9).toFixed(x >= 1e11 ? 0 : 1)}B` : `$${(x / 1e6).toFixed(0)}M`);
 const usd = (x: number) => (x >= 1e6 ? `$${(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `$${(x / 1e3).toFixed(0)}K` : `$${x.toFixed(0)}`);
 
@@ -83,7 +83,7 @@ const COLS: Col[] = [
   { key: "senateNet", group: "Context", label: "Senate 1y", title: "Senators' reported buys less sales, last 365 days", cell: (r) => (r.ctx.senate ? <span title={`${r.ctx.senate.buys} buys (${usd(r.ctx.senate.boughtLo)}–${usd(r.ctx.senate.boughtHi)}), ${r.ctx.senate.sells} sales; last ${r.ctx.senate.last}; source: ${SOURCES.senate}`}>{r.ctx.senate.buys}/{r.ctx.senate.sells}</span> : <span className="text-muted" title="No senator reported a trade in this stock in the last 365 days (the Senate's own disclosure record, read in full).">no trades</span>) },
   { key: "shortPct", group: "Context", label: "Short", title: "Shares sold short as a share of the share count", cell: (r) => (r.ctx.short ? <span title={`${n0(r.ctx.short.shares)} shares short at ${r.ctx.short.settle}; source: ${SOURCES.short}`}>{pc(r.ctx.short.pctShares) ?? n0(r.ctx.short.shares)}</span> : <Dash why="no short-interest report in 90 days" />) },
   { key: "daysToCover", group: "Context", label: "Days to cover", title: "Short shares over average daily volume", cell: (r) => (r.ctx.short?.daysToCover != null ? <span title={`Settled ${r.ctx.short.settle}; source: ${SOURCES.short}`}>{r.ctx.short.daysToCover.toFixed(1)}</span> : <Dash why="no short-interest report in 90 days" />) },
-  { key: "mood", group: "Context", label: "News mood", title: "Media mood from -100 to +100", cell: (r) => (r.ctx.mood?.media != null ? <span className={r.ctx.mood.media > 0 ? "text-up" : r.ctx.mood.media < 0 ? "text-down" : ""} title={`${r.ctx.mood.last7} stories in 7 days, record ${r.ctx.mood.day}; source: ${SOURCES.mood}`}>{r.ctx.mood.media > 0 ? "+" : ""}{r.ctx.mood.media.toFixed(0)}</span> : <Dash why="no news record for this stock" />) },
+  { key: "mood", group: "Context", label: "News mood", title: "Media mood from -100 to +100", cell: (r) => (r.ctx.mood?.media != null ? <span className={r.ctx.mood.media > 0 ? "text-up" : r.ctx.mood.media < 0 ? "text-down" : ""} title={`${r.ctx.mood.last7} stories in 7 days, record ${r.ctx.mood.day}; source: ${SOURCES.mood}`}>{signedMinus(r.ctx.mood.media, 0)}</span> : <Dash why="no news record for this stock" />) },
 ];
 
 function TestsLine({ tests }: { tests: PastTest[] }) {

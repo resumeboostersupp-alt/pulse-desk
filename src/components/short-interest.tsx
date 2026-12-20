@@ -5,9 +5,9 @@ import { dayWord, FINRA_SI_PAGE, foreignNote, longDate, RISE_MIN_PREVIOUS, share
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
-import { signedFixed } from "@/lib/signed-text";
+import { signedMinus } from "@/lib/signed-text";
 
-const pct = (x: number | null) => (x == null ? "n/a" : `${signedFixed(x * 100, Math.abs(x) < 0.1 ? 1 : 0)}%`);
+const pct = (x: number | null) => (x == null ? "n/a" : `${signedMinus(x * 100, Math.abs(x) < 0.1 ? 1 : 0)}%`);
 
 /** Fetch the short-interest notes for some symbols once; for a card beside a stock. */
 export function useShortInterestNotes(symbols: readonly string[]): Record<string, string> | null {

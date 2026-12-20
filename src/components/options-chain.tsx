@@ -1,3 +1,4 @@
+import { signedMinus } from "@/lib/signed-text";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -16,7 +17,7 @@ const usd = (x: number | null | undefined) => (ok(x) ? `$${x.toFixed(2)}` : "–
 const px = (x: number | null | undefined) => (ok(x) ? x.toFixed(2) : "–");
 const pct = (x: number | null | undefined, d = 1) => (ok(x) ? `${(x * 100).toFixed(d)}%` : "–");
 const whole = (x: number | null | undefined) => (ok(x) ? Math.round(x).toLocaleString("en-US") : "–");
-const g = (x: number | null | undefined, d = 3) => (ok(x) ? x.toFixed(d) : "–");
+const g = (x: number | null | undefined, d = 3) => (ok(x) ? signedMinus(x, d, { plus: false }) : "–");
 const ratio = (x: number | null | undefined) => (ok(x) ? x.toFixed(2) : "–");
 const day = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 const clock = (ms: number | null | undefined) => (ok(ms) ? nyTime(ms) : "–");
