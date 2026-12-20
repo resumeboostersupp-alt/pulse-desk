@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { HOST_HOLD_MS, politeRequest, type PoliteInit } from "./polite-fetch.ts";
-import { FAILED_RETRY_MS, isEmptyRead, loadFeed } from "./feed-cache.server.ts";
+import { FAILED_RETRY_MS, isEmptyRead, loadFeed, warmEarly } from "./feed-cache.server.ts";
 import { memory } from "./__fixtures__/free-feeds/kit.ts";
 
 type Call = { url: string; headers: Record<string, string>; at: number };
@@ -222,4 +222,21 @@ test("a request's time limit keeps Node running until it fires, and lets go once
   assert.ok(out.ms >= 250 && out.ms < 5000, `${out.ms} ms`);
   assert.equal(out.status, 200);
   assert.ok(Date.now() - t0 < 20_000, "a finished request's 60 s limit does not keep the process alive");
+});
+
+test("jobs1: inside the warm step a half-hourly copy 25 minutes old is read again; a page view keeps it", async () => {
+  const sql = await memory();
+  const f = scripted([new Response(JSON.stringify([1]), { status: 200 }), new Response(JSON.stringify([2]), { status: 200 })]);
+  const spec = { key: "feed:test-warm-early", source: "Test source", refreshMs: HOUR / 2, read: async (get: (u: string) => Promise<unknown>) => (await get("https://t.example/a")) as number[] | null };
+  await loadFeed(spec, { sql, fetch: f.fn as typeof fetch, now: NOW });
+  const later = NOW + 25 * 60_000;
+  const page = await loadFeed(spec, { sql, fetch: f.fn as typeof fetch, now: later });
+  assert.deepEqual(page.data, [1], "a page view: still fresh");
+  assert.equal(f.calls.length, 1);
+  const warm = await warmEarly(() => loadFeed(spec, { sql, fetch: f.fn as typeof fetch, now: later }));
+  assert.deepEqual(warm.data, [2], "the warm step: due (7.5 minutes early is allowed)");
+  assert.equal(f.calls.length, 2);
+  const tooEarly = await warmEarly(() => loadFeed(spec, { sql, fetch: f.fn as typeof fetch, now: later + 10 * 60_000 }));
+  assert.equal(f.calls.length, 2, "10 minutes after a read is too early even for the warm step");
+  assert.deepEqual(tooEarly.data, [2]);
 });

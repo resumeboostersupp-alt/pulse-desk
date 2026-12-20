@@ -18,6 +18,7 @@
 import { FEED_RULES, warmJobs, type FeedRule, type WarmLane } from "./feed-classes.ts";
 import { FEED_ROWS_SQL, judgeFeeds, type FeedRow } from "./feed-cadence.ts";
 import { addSample, lateWarmed, LIVE_KEY } from "./feed-live.ts";
+import { warmEarly, warmEarlyMs } from "./feed-cache.server.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 type Deps = { sql: Sql; now: number };
@@ -106,13 +107,8 @@ const asObj = (v: unknown): Record<string, unknown> => {
 
 export type DueJob = { job: string; overdue: number; keys: string[] };
 
-/**
- * jobs1 (2026-12-20): how early a key counts as due. The warm step runs once per collector run (every 30 minutes, a
- * few minutes either way), so a key exactly one cadence old was usually found a few seconds short of due and waited a
- * whole run more: the half-hourly Fed path read every 60 minutes (fresh:feed:fed-path amber). A quarter of the cadence,
- * at most 10 minutes, early is enough to absorb that jitter and never reads a key twice in one run's spacing.
- */
-export const warmEarlyMs = (everyMs: number): number => Math.min(everyMs / 4, 10 * 60_000);
+// jobs1: the early margin lives with loadFeed (feed-cache.server.ts), which applies it inside warmEarly().
+export { warmEarlyMs };
 
 /**
  * Pure: the jobs of one lane that are due, most overdue first. A job is due when one of its keys has no good read yet
@@ -157,7 +153,7 @@ export async function warmFeeds(sql: Sql, lane: WarmLane, until: number, opts: {
       continue;
     }
     try {
-      await job.run({ sql, now: clock(), until: clock() + job.budgetMs });
+      await warmEarly(() => job.run({ sql, now: clock(), until: clock() + job.budgetMs }));
       read.push(d.job);
     } catch {
       failed.push(d.job);
