@@ -272,12 +272,13 @@ export function expectedCadenceMs(key: string): number | null {
 export function warmJobs(now?: number): Map<string, FeedRule[]> {
   const out = new Map<string, FeedRule[]>();
   for (const base of FEED_RULES) {
-    if (base.cls !== "warmed" || !base.job) continue;
+    const job = base.job;
+    if (base.cls !== "warmed" || !job) continue;
     const every = now == null ? base.everyMs : readEveryMs(base.key, base.everyMs, now);
     const rule = every === base.everyMs ? base : { ...base, everyMs: every };
-    const list = out.get(rule.job!) ?? [];
+    const list = out.get(job) ?? [];
     list.push(rule);
-    out.set(rule.job, list);
+    out.set(job, list);
   }
   return out;
 }

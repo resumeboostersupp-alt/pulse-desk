@@ -31,7 +31,8 @@ type Deps = { sql?: Sql; fetch?: typeof fetch; now?: () => number; /** The allow
 /** The kept collector copy's metals and whether it records a refusal within a day. Pure. */
 export function keptSpots(value: unknown, now: number): { spots: Record<string, SpotTick>; paused: boolean } {
   const v = (typeof value === "string" ? (() => { try { return JSON.parse(value); } catch { return null; } })() : value) as { data?: { rows?: SpotMetal[] }; pausedAt?: number } | null;
-  const paused = typeof v?.pausedAt === "number" && now - v.pausedAt < DAY;
+  const pausedAt = v?.pausedAt;
+  const paused = typeof pausedAt === "number" && now - pausedAt < DAY;
   const spots: Record<string, SpotTick> = {};
   for (const [id, sym] of Object.entries(SPOT_IDS)) {
     const r = v?.data?.rows?.find((x) => x.symbol === sym);
