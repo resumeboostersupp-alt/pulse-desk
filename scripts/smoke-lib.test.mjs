@@ -310,3 +310,28 @@ test("tabs10: a slow settle names the data requests it waited for, last first; T
   assert.match(md, /## What the data settle waited for/);
   assert.match(md, /\| today\/now@phone \| 4\.7 s \| fn:bbb 0\.1 s→4\.6 s; \/api\/x 0\.2 s→2\.1 s; fn:aaa 0\.1 s→0\.9 s \|/);
 });
+
+test("tabs12: the report names each server function by its production id, and says what the page itself waited for", async () => {
+  const { serverFnNames, waitSummary } = await import("./smoke-lib.mjs");
+  const { createHash } = await import("node:crypto");
+  const hash = (x) => createHash("sha256").update(x).digest("hex");
+  const names = serverFnNames([{ path: "src/lib/reach.functions.ts", text: "export const syncWatch = createServerFn({ method: 'POST' })\nconst syncWatch2 = createServerFn()" }], hash);
+  // The id the live check of f9861f49 saw for reach.functions.ts syncWatch.
+  assert.equal(names.ee44e170d74c, "reach syncWatch");
+  assert.equal(Object.keys(names).length, 2);
+  const rec = { target: "today/now", viewport: "wide", dataMs: 4300, siteReqs: [{ path: "fn:ee44e170d74c", start: 3600, end: 3700 }], settleBy: { loading: { text: "Loading…", t: 3200 }, grew: { by: 120, t: 3800 } } };
+  const s = waitSummary([rec], names);
+  assert.equal(s.today[0].waited[0].name, "reach syncWatch");
+  assert.deepEqual(s.lastOnToday, { "fn:ee44e170d74c (reach syncWatch)": 1 });
+  const md = markdown({ ...summarize([{ ...clean, ...rec }], { at: "2026-12-20T00:00:00.000Z", build: "abc", expected: null, buildMatched: null, allow: { active: [], expired: [], bad: [] }, durationMs: 1, runUrl: null, fnNames: names }) });
+  assert.match(md, /fn:ee44e170d74c \(reach syncWatch\) 3\.6 s→3\.7 s \| "Loading…" until 3\.2 s; grew 120 at 3\.8 s \|/);
+});
+
+test("tabs12: a shift's row says what changed size, three at most", () => {
+  const resized = [1, 2, 3, 4].map((i) => ({ what: `div.x${i}`, from: 400, to: 286, t: 1700 + i }));
+  const s = shiftSummary([{ target: "markets:currency", viewport: "phone", shift: 0.75, resized }]);
+  assert.deepEqual(s.worst[0].resized, resized.slice(0, 3));
+  const md = markdown({ ...summarize([{ ...clean, target: "markets:currency", viewport: "phone", shift: 0.75, resized }], { at: "2026-12-20T00:00:00.000Z", build: "abc", expected: null, buildMatched: null, allow: { active: [], expired: [], bad: [] }, durationMs: 1, runUrl: null }) });
+  assert.match(md, /\| What changed size \|/);
+  assert.match(md, /h 400→286 div\.x1 @1701ms/);
+});

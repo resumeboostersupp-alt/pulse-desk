@@ -1950,7 +1950,12 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
         {DESK_HEADED[tab] && (
           <PageHeader title={NAV.flatMap((group) => group.items).find((item) => item.id === tab)?.label ?? ""} what={DESK_HEADED[tab]} />
         )}
-        {isStripTab(tab) && (tab !== "markets" || selected) ? (
+        {isStripTab(tab) && tab === "markets" && !selected && board === null && !boardError ? (
+          // tabs12: a market page drew this strip only once its market was picked (after the price board), and the page
+          // under it moved 74 px down (0.805 of markets@phone's 2.0 layout shift in the live check of f9861f49). Its closed
+          // line now holds the place while the board is read.
+          <section aria-label="Signals firing" className="card mb-4" data-strip-hold><Fold hintLine summary="Signals firing on this page (–)" hint="reading…"><span /></Fold></section>
+        ) : isStripTab(tab) && (tab !== "markets" || selected) ? (
           // uiux7: the strip's code loads late; the same closed line holds its place so the page under it does not jump
           // (the page body moved 44 px down at about 1.2 s on a market page, layout shift 0.31 on SPY).
           <Suspense fallback={<section aria-label="Signals firing" className="card mb-4"><Fold hintLine summary="Signals firing on this page (–)" hint="reading…"><span /></Fold></section>}>

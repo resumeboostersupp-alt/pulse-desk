@@ -120,9 +120,9 @@ export const BOARD_SQL = `select venue, id, event_id, event, outcome, category, 
   limit ${BOARD_ROW_LIMIT}`;
 export const MODELLED_SQL = `select distinct venue, id from outside_marks where at > now() - interval '2 days'`;
 
-async function readStored(sql: Sql): Promise<Stored> {
-  const raw = (await sql.query(BOARD_SQL)) as unknown as Array<Record<string, unknown>>;
-  const rows: BoardBet[] = raw.map((r) => ({
+/** One stored bets row as the board reads it (tabs12: shared with Today's movers read below). */
+function boardRow(r: Record<string, unknown>): BoardBet {
+  return {
     venue: r.venue === "polymarket" ? "polymarket" : "kalshi",
     id: String(r.id),
     eventId: String(r.event_id ?? ""),
@@ -148,7 +148,12 @@ async function readStored(sql: Sql): Promise<Stored> {
     exclusive: r.exclusive === true,
     seenAt: iso(r.seen_at),
     otherName: String(r.other ?? ""),
-  }));
+  };
+}
+
+async function readStored(sql: Sql): Promise<Stored> {
+  const raw = (await sql.query(BOARD_SQL)) as unknown as Array<Record<string, unknown>>;
+  const rows: BoardBet[] = raw.map(boardRow);
   const modelled = new Set(((await sql.query(MODELLED_SQL).catch(() => [])) as unknown as Array<{ venue: string; id: string }>).map((m) => `${m.venue}|${m.id}`));
   const asOf: Record<string, string | null> = { kalshi: null, polymarket: null };
   for (const r of rows) if (r.seenAt && (!asOf[r.venue] || r.seenAt > (asOf[r.venue] as string))) asOf[r.venue] = r.seenAt;
@@ -193,6 +198,62 @@ export async function displayBoard(sql: Sql, now = Date.now()): Promise<Stored> 
   hotKept.set(sql as object, { at: now, base, p });
   p.catch(() => hotKept.delete(sql as object));
   return p;
+}
+
+// ------------------------------------------------------------------ Today's biggest day moves (tabs12)
+
+/** One mover as Today lists it: the board's own row, display fields only. */
+export type TodayMover = Pick<BoardBet, "venue" | "id" | "url" | "event" | "outcome" | "price" | "changeDay" | "seenAt">;
+export type TodayMovers = { kalshi: { asOf: string | null; movers: TodayMover[] }; polymarket: { asOf: string | null; movers: TodayMover[] } };
+
+/**
+ * Only the stored rows that can be movers (a day move of at least the board's mover line), inside the same 12 hours and
+ * the same volume cap as BOARD_SQL, so leadLists picks exactly the board's movers from them. On the bets_seen index.
+ */
+export const MOVER_SQL = `select venue, id, event_id, event, outcome, category, price, bid, ask, bid_size, ask_size, volume_day, open_interest, change_day, change_hour,
+    closes_at, listed_at, url, settles, fee_rate, match_key, exclusive, seen_at, other
+  from bets
+  where seen_at > now() - interval '12 hours' and abs(change_day) >= ${BOARD_RULE.moverMin - 1e-9}
+    and volume_day >= coalesce((select volume_day from bets where seen_at > now() - interval '12 hours' order by volume_day desc offset ${BOARD_ROW_LIMIT - 1} limit 1), 0)
+  order by volume_day desc
+  limit ${BOARD_ROW_LIMIT}`;
+/** Each exchange's newest stored read in the last 12 hours (the board's asOf). */
+export const MOVER_AS_OF_SQL = `select venue, max(seen_at) as at from bets where seen_at > now() - interval '12 hours' group by venue`;
+
+/**
+ * Today's "biggest day moves" (tabs12): the movers the Kalshi and Polymarket boards lead with, both exchanges in one
+ * read. The live check found Today's two full board reads took 1.8 s at the median (2.5 s at worst) while Today shows
+ * six rows of event, price and day move. When this server instance already holds the stored list (a board was opened
+ * in the last five minutes) the movers are cut from it; otherwise only the rows that can be movers are read. Either way
+ * the same hot quotes are laid over and the same rule (leadLists) picks them, so Today and the boards agree.
+ */
+export async function todayMovers(sql: Sql, now = Date.now()): Promise<TodayMovers> {
+  const k = kept.get(sql as object);
+  let rows: BoardBet[];
+  let asOf: Record<string, string | null>;
+  if (k && now - k.at < BOARD_KEPT_MS) {
+    const s = await displayBoard(sql, now);
+    rows = s.rows;
+    asOf = s.asOf;
+  } else {
+    const [raw, hotRaw, stamps] = await Promise.all([
+      sql.query(MOVER_SQL) as unknown as Promise<Array<Record<string, unknown>>>,
+      (sql.query(HOT_READ_SQL) as unknown as Promise<Array<Record<string, unknown>>>).catch(() => [] as Array<Record<string, unknown>>),
+      (sql.query(MOVER_AS_OF_SQL) as unknown as Promise<Array<{ venue: string; at: unknown }>>).catch(() => [] as Array<{ venue: string; at: unknown }>),
+    ]);
+    const hot = new Map<string, HotQuote>();
+    for (const r of hotRaw) {
+      const at = iso(r.at);
+      if (at) hot.set(`${String(r.venue)}|${String(r.id)}`, { at, price: unit(r.price), bid: unit(r.bid), ask: unit(r.ask) });
+    }
+    const base = raw.map(boardRow);
+    rows = hot.size ? withHot(base, hot) : base;
+    asOf = { kalshi: null, polymarket: null };
+    for (const s of stamps) if (s.venue === "kalshi" || s.venue === "polymarket") asOf[s.venue] = iso(s.at);
+  }
+  const slim = (b: BoardBet): TodayMover => ({ venue: b.venue, id: b.id, url: b.url, event: b.event, outcome: b.outcome, price: b.price, changeDay: b.changeDay, seenAt: b.seenAt });
+  const side = (venue: "kalshi" | "polymarket") => ({ asOf: asOf[venue] ?? null, movers: leadLists(rows.filter((r) => r.venue === venue), now).movers.map(slim) });
+  return { kalshi: side("kalshi"), polymarket: side("polymarket") };
 }
 
 // ------------------------------------------------------------------ the board

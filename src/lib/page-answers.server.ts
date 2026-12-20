@@ -7,16 +7,17 @@ type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 
 /** Every stored page answer, loaded lazily (each lives beside its server function). */
 export async function pageAnswers(): Promise<Array<AnswerSpec<unknown>>> {
-  const [w, o, p, n, m, pl] = await Promise.all([
+  const [w, o, p, n, m, pl, h] = await Promise.all([
     import("@/lib/weather.functions"),
     import("@/lib/odds.functions"),
     import("@/lib/props.functions"),
     import("@/lib/nfl.functions"),
     import("@/lib/market.functions"),
     import("@/lib/plays.functions"),
+    import("@/lib/holds-up.functions"),
   ]);
-  // NFL before props: the props read asks the NFL slate first and finds it stored.
-  return [n.nflAnswer, w.weatherAnswer, o.economyAnswer, o.politicsAnswer, p.propsAnswer, m.contextAnswer, m.catalystsAnswer, pl.playsAnswer] as Array<AnswerSpec<unknown>>;
+  // NFL before props: the props read asks the NFL slate first and finds it stored. tabs12: "What holds up" (Today, Proof).
+  return [n.nflAnswer, w.weatherAnswer, o.economyAnswer, o.politicsAnswer, p.propsAnswer, m.contextAnswer, m.catalystsAnswer, pl.playsAnswer, h.holdsUpAnswer] as Array<AnswerSpec<unknown>>;
 }
 
 /** One collector pass: warm what is due, within the budget; drops server-time counts older than a week. */
