@@ -320,7 +320,7 @@ function shownBoth(s: Stored, ctx: VerdictContext | null, now: number) {
     // bets7: a BUY resting only on history at this price is NO BET unless 2026-12-20-bets7-history-v2-backtest passed
     // the market's hours to close (bets7.ts gateHistory); then the depth, fill and ladder rules as bets6 shows them.
     const recordOf = (kind: AnyEdgeKind) => recordLine(kind, ctx?.record, kind === "fair" ? (ctx?.refs.get(key) ?? null) : null, r.venue);
-    const gated = gateHistory(v, r, ctx?.historyGate ?? null, now, forward, recordOf);
+    const gated = gateHistory(v, r, ctx?.historyGate ?? null, now, forward, recordOf, ctx?.v2Line ?? null);
     board.set(key, shownVerdict(gated, r, now, ladders.get(key) ?? null, ctx?.ladderLine ?? null));
   }
   const both = { ladder, board };
@@ -673,6 +673,55 @@ export function marketExtras(sql: Sql, venueIn: string, id: string, now = Date.n
   extrasKept.set(key, { at: now, p });
   p.catch(() => extrasKept.delete(key));
   return p;
+}
+
+const booksKept = new Map<string, { at: number; p: Promise<MarketBook> }>();
+export type MarketBook = { venue: string; id: string; at: string; depth: Depth | null; note: string };
+/**
+ * bets8: the order book alone of one market (the other leg of a pair BUY that a visitor opened), for the two-book fill
+ * line. Kalshi: one orderbook request; Polymarket: the market's Yes token (one gamma request) then its book (one CLOB
+ * request). The opened market's own kept read is reused when it is there. Shared for two minutes per market; inside the
+ * same paced queue and refusal hold as every other read.
+ */
+export function marketBook(venueIn: string, idIn: string, now = Date.now()): Promise<MarketBook> {
+  const venue = venueIn === "polymarket" ? "polymarket" : "kalshi";
+  const id = String(idIn).slice(0, 120);
+  const key = `${venue}|${id}`;
+  for (const [k, v] of booksKept) if (now - v.at > 2 * 60_000) booksKept.delete(k);
+  const hit = booksKept.get(key);
+  if (hit) return hit.p;
+  const opened = extrasKept.get(key);
+  const p = opened && now - opened.at <= 2 * 60_000 ? opened.p.then((x) => ({ venue, id, at: x.at, depth: x.depth, note: "" })) : readBook(venue, id, Date.now() + 8000);
+  booksKept.set(key, { at: now, p });
+  p.catch(() => booksKept.delete(key));
+  return p;
+}
+
+async function readBook(venue: "kalshi" | "polymarket", id: string, deadline: number): Promise<MarketBook> {
+  const out: MarketBook = { venue, id, at: new Date().toISOString(), depth: null, note: "" };
+  const host = hostOf(venue === "kalshi" ? KALSHI : GAMMA);
+  if (refusedSince(host) != null) return { ...out, note: "refused a short while ago; not asked again yet" };
+  const get = (url: string) => getJson(url, { timeoutMs: Math.min(6000, Math.max(500, timeLeft(deadline))), share: "live" });
+  if (venue === "kalshi") {
+    const book = await get(`${KALSHI}/markets/${encodeURIComponent(id)}/orderbook?depth=12`);
+    out.depth = parseKalshiBook(book.body);
+    if (isRefusal(book.status)) out.note = "Kalshi refused the read";
+    return out;
+  }
+  const m = await get(`${GAMMA}/markets?id=${encodeURIComponent(id)}`);
+  const market = Array.isArray(m.body) ? (m.body[0] as Record<string, unknown> | undefined) : undefined;
+  let tokens: unknown = market?.clobTokenIds;
+  try {
+    if (typeof tokens === "string") tokens = JSON.parse(tokens);
+  } catch {
+    tokens = null;
+  }
+  const yes = Array.isArray(tokens) ? String(tokens[0] ?? "") : "";
+  if (!yes || isRefusal(m.status) || timeLeft(deadline) < 800) return { ...out, note: isRefusal(m.status) ? "Polymarket refused the read" : "Polymarket did not answer in time" };
+  const book = await get(`${CLOB}/book?token_id=${encodeURIComponent(yes)}`);
+  out.depth = parsePolyBook(book.body);
+  if (isRefusal(book.status)) out.note = "Polymarket refused the read";
+  return out;
 }
 
 async function readExtras(sql: Sql, venue: "kalshi" | "polymarket", id: string, deadline: number): Promise<MarketExtras> {

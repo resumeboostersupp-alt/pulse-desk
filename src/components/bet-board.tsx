@@ -7,9 +7,9 @@
 import { AnswerLine } from "@/components/ui/answer-line";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { loadBigTrades, loadEventView, loadKalshiExchange, loadMarketBoard, loadMarketExtras, loadResolvedRecent, type Failed } from "@/lib/bets-board.functions";
+import { loadBigTrades, loadEventView, loadKalshiExchange, loadMarketBoard, loadMarketBook, loadMarketExtras, loadResolvedRecent, type Failed } from "@/lib/bets-board.functions";
 import { exchangeLine, tradeSummary, type ExchangeState } from "@/lib/kalshi-sources";
-import type { BoardRowOut, EventView, MarketBoard as Board, MarketExtras, ResolvedView } from "@/lib/bets-board.server";
+import type { BoardRowOut, EventView, MarketBoard as Board, MarketBook, MarketExtras, ResolvedView } from "@/lib/bets-board.server";
 import { FILTERS, FILTER_NAMES, MIN_DOLLARS, SORTS, SORT_NAMES, SUBJECTS, WITHIN_HOURS, nearDollars, nearSentence, settleLine, type BoardFilter, type Depth } from "@/lib/bets-board";
 import { loadSeries } from "@/lib/market.functions";
 import { loadIntraday } from "@/lib/intraday.functions";
@@ -28,6 +28,7 @@ import { betKpis, liquidityWords } from "@/lib/bet-card";
 import { VerdictBadge, VerdictLines } from "@/components/bet-verdict";
 import { EDGE_NAMES, recordSentence, VERDICT_ID, VERDICT_RULE } from "@/lib/bet-verdict";
 import { bookFill, FILL_DOLLARS, fillSentence } from "@/lib/bets7";
+import { pairFill, pairFillSentence } from "@/lib/bets8";
 import { useCollectorTick } from "@/lib/use-visible-poll";
 
 /** bets6: the "Edge after fees" choices under "Bets only", in cents a share. */
@@ -98,6 +99,34 @@ function FillLine({ row, depth }: { row: BoardRowOut; depth: Depth | null | unde
   const top = v && v.call !== "NO BET" ? v.edges.find((e) => e.kind === v.kind) : null;
   if (!top || top.other || !depth) return null;
   const line = fillSentence(FILL_DOLLARS.map((d) => bookFill(depth, top.side, row.venue, row.feeRate, d, top)), top.side);
+  return line ? <p className="mt-1 text-xs font-medium">{line}</p> : null;
+}
+
+/**
+ * bets8: under a pair BUY (cross-exchange gap or ladder contradiction), what $25 and $100 across BOTH legs really lock
+ * in after fees, walking this market's book and the other leg's (read on opening, one request or two; bets8.ts pairFill).
+ */
+function PairFillLine({ row, depth }: { row: BoardRowOut; depth: Depth | null | undefined }) {
+  const v = row.verdict;
+  const top = v && v.call !== "NO BET" ? v.edges.find((e) => e.kind === v.kind) : null;
+  const other = top?.other ?? null;
+  const read = useServerFn(loadMarketBook);
+  const [book, setBook] = useState<MarketBook | Failed | undefined>(undefined);
+  useEffect(() => {
+    if (!other || !depth) return;
+    let live = true;
+    read({ data: { venue: other.venue, id: other.id } }).then((x) => live && setBook(x)).catch(() => live && setBook({ failed: "The other leg's book could not be read just now." }));
+    return () => {
+      live = false;
+    };
+  }, [read, other, depth]);
+  if (!top || !other || !depth) return null;
+  if (book === undefined) return <p className="mt-1 text-xs text-muted">Reading the other leg's order book…</p>;
+  const there = !isFailed(book) ? book.depth : null;
+  if (!there) return <p className="mt-1 text-xs text-muted">The other leg's order book could not be read{!isFailed(book) && book.note ? ` (${book.note})` : ""}, so the pair's fill is not worked out.</p>;
+  const otherFee = row.other && row.other.id === other.id ? row.other.feeRate : row.feeRate;
+  const edge = { edge: top.edge, cost: top.cost, otherCost: other.cost };
+  const line = pairFillSentence(FILL_DOLLARS.map((d) => pairFill({ book: depth, side: top.side, venue: row.venue, feeRate: row.feeRate }, { book: there, side: other.side, venue: other.venue, feeRate: otherFee ?? null }, d, edge)), top.kind === "ladder");
   return line ? <p className="mt-1 text-xs font-medium">{line}</p> : null;
 }
 
@@ -230,7 +259,7 @@ function MarketDetail({ row }: { row: BoardRowOut }) {
           </p>
           <div>
             <p className="text-xs text-muted">Order book depth (green: Yes bids; red: Yes offers, from No bids turned round)</p>
-            {extras === undefined ? <p className="text-sm text-muted">Loading…</p> : x?.depth ? <><DepthChart depth={x.depth} /><NearLine depth={x.depth} /><FillLine row={row} depth={x.depth} /></> : <p className="text-sm text-muted">–</p>}
+            {extras === undefined ? <p className="text-sm text-muted">Loading…</p> : x?.depth ? <><DepthChart depth={x.depth} /><NearLine depth={x.depth} /><FillLine row={row} depth={x.depth} /><PairFillLine row={row} depth={x.depth} /></> : <p className="text-sm text-muted">–</p>}
           </div>
           {x?.recent && (
             <p className="text-sm">
@@ -266,7 +295,7 @@ function MarketDetail({ row }: { row: BoardRowOut }) {
           <p className="text-xs text-muted">Order book depth for Yes (green: bids; red: offers), from Polymarket's order book</p>
           <DepthChart depth={x.depth} unit="shares" />
           <NearLine depth={x.depth} />
-          <FillLine row={row} depth={x.depth} />
+          <FillLine row={row} depth={x.depth} /><PairFillLine row={row} depth={x.depth} />
         </div>
       )}
       {row.venue === "polymarket" && x && (
