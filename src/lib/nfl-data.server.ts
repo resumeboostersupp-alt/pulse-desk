@@ -16,9 +16,9 @@
 // retries around a refusal and never switches host. github.com is also left alone while the player-usage loader
 // (nflverse-usage) has it paused, and api.open-meteo.com while the weather forward test (weather-forward-refusals) has.
 import { NFLVERSE_BASE, parseCsv, seasonFor } from "./outside/nflverse-usage.ts";
-import { gamesFromRows, teamGamesFromRows, type Game, type TeamGame } from "./nfl-game-model.ts";
+import { gamesFromRows, teamGamesFromRows, type Game, type QbRef, type TeamGame } from "./nfl-game-model.ts";
 import {
-  buildCore, csvSink, depthSink, exchangePrices, forwardTally, forwardWrite, injurySink, parseWeather, weatherTargets, weatherUrl,
+  buildCore, csvSink, depthSink, startersOf, exchangePrices, forwardTally, forwardWrite, injurySink, parseWeather, weatherTargets, weatherUrl,
   type BetRow, type DepthChart, type ExchangePrice, type ForwardRow, type ForwardTally, type Injury, type NflCore, type RowSink, type Weather,
 } from "./nfl-data.ts";
 import { nflGameResults } from "./nfl-game-results.ts";
@@ -94,7 +94,7 @@ export const injuriesUrl = (season: number) => `${NFLVERSE_BASE}/injuries/injuri
 export const depthUrl = (season: number) => `${NFLVERSE_BASE}/depth_charts/depth_charts_${season}.csv.gz`;
 
 /** Fetches the nflverse files and builds the desk's figures. Throws NflRefused on any refusal. */
-export async function readCore(now: number, fetchImpl: FetchLike, budgetMs: number, firstSpread: Record<string, number> = {}): Promise<NflCore | null> {
+export async function readCore(now: number, fetchImpl: FetchLike, budgetMs: number, firstSpread: Record<string, number> = {}, sql?: Sql): Promise<NflCore | null> {
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), budgetMs);
   const leftOut: string[] = [];
@@ -130,7 +130,16 @@ export async function readCore(now: number, fetchImpl: FetchLike, budgetMs: numb
       depth = null;
       leftOut.push("Depth charts: could not be read in time");
     }
-    return buildCore({ games, stats, injuries, depth, fit: nflGameResults.fit, now, firstSpread, leftOut });
+    // Finished games' quarterbacks from play-by-play, through the season record (register
+    // 2026-12-20-nfl2-qb-starter-from-play-by-play); without it the schedule's named starters stand, as before.
+    let starters = new Map<string, { home?: QbRef; away?: QbRef }>();
+    try {
+      // With the database at hand, the newer of its copy and the built-in file (nfl-season.server.ts); else the file.
+      starters = startersOf(sql ? await (await import("./nfl-season.server.ts")).loadNflSeason({ sql, now }) : (await import("./nfl-season.ts")).nflSeason);
+    } catch {
+      leftOut.push("Quarterbacks of finished games: the season record could not be read, so the schedule's named starters are used");
+    }
+    return buildCore({ games, stats, injuries, depth, fit: nflGameResults.fit, now, firstSpread, leftOut, starters });
   } finally {
     clearTimeout(timer);
   }
@@ -173,7 +182,7 @@ export async function loadNflCore(now: number = Date.now(), deps: NflDeps = {}):
   store.triedAt = now;
   let note: string | null = null;
   try {
-    const core = await readCore(now, deps.fetch ?? (fetch as FetchLike), deps.budgetMs ?? 15000, store.data?.firstSpread ?? {});
+    const core = await readCore(now, deps.fetch ?? (fetch as FetchLike), deps.budgetMs ?? 15000, store.data?.firstSpread ?? {}, sql);
     if (core) {
       store.data = core;
       store.at = now;

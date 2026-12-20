@@ -1,0 +1,65 @@
+✔ the build script asks no host on the refused list (it read ESPN until 2026-12-20) (1.678542ms)
+✔ kickoffs in US Eastern become the right UTC instant on both sides of the clock change (9.148625ms)
+✔ CSV cells with quotes, commas and doubled quotes are read whole (0.339666ms)
+✔ red-zone looks: runs and passes from inside the 20, not two-point tries, interceptions or no-plays (0.094792ms)
+✔ a built season keeps ESPN's ids, the file's team abbreviations, the closing line's sign and the passer with the most attempts (1.064708ms)
+✔ a renamed nflverse column stops the build instead of writing zeros (0.077958ms)
+✔ the diff names new games and stored games whose score changed (0.098917ms)
+✔ the committed season file is built from nflverse and has every week through its throughWeek (3.307667ms)
+✖ nfl2-qb: a side's quarterback is the passer with the most attempts in play-by-play, ties to the first dropback (0.184292ms)
+✖ nfl2-qb: the committed season file names the play-by-play quarterback with his gsis id (2026_12_NE_LAC: DeVito, not the schedule's Maye) (2.314875ms)
+file://./src/lib/nfl2-qb.test.ts:7
+import { startersOf } from "./nfl-data.ts";
+         ^^^^^^^^^^
+SyntaxError: The requested module './nfl-data.ts' does not provide an export named 'startersOf'
+    at #asyncInstantiate (node:internal/modules/esm/module_job:319:21)
+    at async ModuleJob.run (node:internal/modules/esm/module_job:422:5)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:655:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v25.6.1
+✖ src/lib/nfl2-qb.test.ts (83.80675ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 8
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 88.720791
+
+✖ failing tests:
+
+test at scripts/nfl-season-lib.test.mjs:133:1
+✖ nfl2-qb: a side's quarterback is the passer with the most attempts in play-by-play, ties to the first dropback (0.184292ms)
+  TypeError: startersFrom is not a function
+      at TestContext.<anonymous> (file://./scripts/nfl-season-lib.test.mjs:138:20)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+
+test at scripts/nfl-season-lib.test.mjs:143:1
+✖ nfl2-qb: the committed season file names the play-by-play quarterback with his gsis id (2026_12_NE_LAC: DeVito, not the schedule's Maye) (2.314875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - '00-0038476'
+  
+      at TestContext.<anonymous> (file://./scripts/nfl-season-lib.test.mjs:148:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: '00-0038476',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at src/lib/nfl2-qb.test.ts:1:1
+✖ src/lib/nfl2-qb.test.ts (83.80675ms)
+  'test failed'
