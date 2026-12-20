@@ -129,6 +129,34 @@ export async function copyScanCloses(sql: Sql): Promise<number> {
   return n;
 }
 
+/**
+ * The price-step guard on a batch's answers (universe-wide-step.ts): the stored closes and stored splits of those
+ * listings and the held closes (kv universe-wide-held), read now; held-back rows go to ingest_quarantine. A store that
+ * cannot be read lets the batch through as before (the door has already checked each close's shape).
+ */
+async function stepGuard<T extends { symbol: string; close: number; prev: number | null; day: string }>(sql: Sql, hits: T[], at: number): Promise<{ good: T[]; bad: Array<{ row: T; reason: string }> }> {
+  if (!hits.length) return { good: hits, bad: [] };
+  try {
+    const { HELD_KEY, splitsFromFactors, stepSort } = await import("./universe-wide-step.ts");
+    const symbols = hits.map((h) => h.symbol);
+    const [keptRows, splitRows, heldRow] = await Promise.all([
+      sql<{ symbol: string; price: number | null; price_day: string | null }>`select symbol, price, price_day::text as price_day from universe_names where symbol = any(${symbols}::text[])`,
+      sql<{ symbol: string; effective: string; factor: number }>`select symbol, effective::text as effective, factor from price_adjustments where symbol = any(${symbols}::text[]) and kind = 'split'`,
+      sql<{ value: unknown }>`select value from kv where key = ${HELD_KEY}`,
+    ]);
+    const kept = new Map(keptRows.map((r) => [r.symbol, { price: r.price == null ? null : Number(r.price), day: r.price_day ? String(r.price_day).slice(0, 10) : null }]));
+    const splits = new Map<string, ReturnType<typeof splitsFromFactors>>();
+    for (const r of splitRows) splits.set(r.symbol, [...(splits.get(r.symbol) ?? []), ...splitsFromFactors([{ effective: String(r.effective), factor: Number(r.factor) }])]);
+    const held = (heldRow[0] ? asJson<Record<string, { close: number; day: string }>>(heldRow[0].value) : null) ?? {};
+    const sorted = stepSort(hits, kept, held, splits, at);
+    if (JSON.stringify(sorted.held) !== JSON.stringify(held)) await sql`insert into kv (key, value, at) values (${HELD_KEY}, ${JSON.stringify(sorted.held)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+    if (sorted.bad.length) await (await import("./ingest/door.server.ts")).quarantine(sql, "universe_names", "yahoo-wide", sorted.bad, at);
+    return { good: sorted.good, bad: sorted.bad };
+  } catch {
+    return { good: hits, bad: [] };
+  }
+}
+
 /** The packs of a batch, or null when the store cannot be read (the price read goes on as before, asking 5 days). */
 async function readPacksSafe(sql: Sql, symbols: readonly string[]): Promise<Map<string, StoredPack> | null> {
   if (!symbols.length) return new Map();
@@ -247,6 +275,7 @@ export async function readYahooWide(sql: Sql, s: UniverseState, until: number, d
   let stop: string | null = null;
   let lastAt = 0;
   let notFoundRun = 0;
+  let heldBack = 0;
   // The lanes in order: every listing due this session, then a catch-up round when one is due, then the seed lane.
   type Lane = "due" | "catchup" | "seed" | "deep";
   let lane = "due" as Lane;
@@ -378,7 +407,12 @@ export async function readYahooWide(sql: Sql, s: UniverseState, until: number, d
     const { LISTING_CLOSE, sortAtDoor } = await import("./ingest/door.ts");
     const door = sortAtDoor(LISTING_CLOSE, answered, { now: now() });
     if (door.bad.length) await (await import("./ingest/door.server.ts")).quarantine(sql, LISTING_CLOSE.dataset, "yahoo-wide", door.bad, now());
-    const hits = door.good;
+    // lists1 (pipeline4's guard): a close more than 3x either way from the stored one, with no stored split to explain
+    // it, is held back (quarantined as "guard price-step") until a later session's bar confirms it; it is marked asked.
+    const step = await stepGuard(sql, door.good, now());
+    const hits = step.good;
+    heldBack += step.bad.length;
+    if (step.bad.length) await sql`update universe_names set yahoo_asked = ${target}::date where symbol = any(${step.bad.map((b) => b.row.symbol)}::text[]) and yahoo_asked is distinct from ${target}::date`;
     const misses1 = [...batch.filter((b) => !got.has(b.yahoo.toUpperCase())).map((b) => b.symbol), ...door.bad.map((b) => b.row.symbol)];
     let fresher = 0;
     if (hits.length) {
@@ -417,7 +451,7 @@ export async function readYahooWide(sql: Sql, s: UniverseState, until: number, d
   const history = packsWritten || longAsked ? `; daily history: ${packsWritten.toLocaleString("en-US")} US listings' closes stored, ${longAsked.toLocaleString("en-US")} requests asked a year${seeded ? `, ${seeded.toLocaleString("en-US")} listings given their first year` : ""}` : "";
   const deep = deepAsked ? `; two-year read for listings trading on fewer sessions: ${deepAsked.toLocaleString("en-US")} asked, ${deepGot.toLocaleString("en-US")} stored` : "";
   const catchup = catchAsked ? `; catch-up for ${target}: ${catchAsked.toLocaleString("en-US")} listings asked again, ${caught.toLocaleString("en-US")} now priced at that close` : "";
-  return `Yahoo daily read: ${asked.toLocaleString("en-US")} listings asked, ${priced.toLocaleString("en-US")} priced, ${missed.toLocaleString("en-US")} with no answer (${s.today.requests.toLocaleString("en-US")} of ${YAHOO_DAILY_MAX.toLocaleString("en-US")} requests today)${catchup}${history}${deep}${stop ? `; ${stop}` : ""}`;
+  return `Yahoo daily read: ${asked.toLocaleString("en-US")} listings asked, ${priced.toLocaleString("en-US")} priced, ${missed.toLocaleString("en-US")} with no answer (${s.today.requests.toLocaleString("en-US")} of ${YAHOO_DAILY_MAX.toLocaleString("en-US")} requests today)${catchup}${history}${deep}${heldBack ? `; ${heldBack.toLocaleString("en-US")} closes held back (more than 3x from the stored close, no split stored)` : ""}${stop ? `; ${stop}` : ""}`;
 }
 
 /**
