@@ -22,10 +22,12 @@ test("every workflow declares the job token's rights at the top (least privilege
     "health-alert.yml": ["issues"],
     "live-check.yml": ["issues"],
     "alerts-send.yml": ["issues"],
+    // cicd4: deletes merged, idle builder/* branch refs through the API, nothing else (scripts/branch-cleanup.test.mjs).
+    "branch-cleanup.yml": ["contents"],
   };
   for (const f of files) {
     const writes = [...read(f).matchAll(/^\s+([a-z-]+):\s*write\s*$/gm)].map((m) => m[1]);
-    assert.ok(!writes.includes("contents"), `${f} asks to write the repository`);
+    assert.ok(!writes.includes("contents") || f === "branch-cleanup.yml", `${f} asks to write the repository`);
     for (const w of writes) assert.ok((WRITERS[f] ?? []).includes(w), `${f} asks for ${w}: write`);
   }
 });

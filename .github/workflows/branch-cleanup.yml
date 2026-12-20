@@ -1,0 +1,54 @@
+name: Branch clean-up
+
+# cicd4 (2026-12-20): 102 builder/* branches had piled up on GitHub. Once a week this deletes each builder/* branch
+# whose work is already in main (its tip is in main's history, or every commit of it is in main as the same patch: an
+# integrator lands a builder's work with `git am`) and that has had no commit for 7 days. builder/integrator is never
+# deleted, nor a branch with an open pull request, nor any branch outside builder/. At most 120 a run. The run summary
+# lists every branch deleted with its tip, so any can be pushed back. Rules: scripts/branch-cleanup-lib.mjs (tested).
+# By hand it is a dry run unless dry_run is unticked; the weekly run deletes.
+on:
+  schedule:
+    - cron: "41 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "List what would be deleted, delete nothing"
+        type: boolean
+        required: false
+        default: true
+
+concurrency:
+  group: branch-cleanup
+  cancel-in-progress: false
+
+# contents: write only to delete branch refs through the API (scripts/branch-cleanup.mjs never pushes or commits).
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  clean-up:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Delete builder branches already in main and idle for 7 days
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # The weekly run deletes; by hand, only with dry_run unticked.
+          DRY_RUN: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == false)) && 'false' || 'true' }}
+        run: node scripts/branch-cleanup.mjs
+      - name: Keep the list
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: branch-cleanup
+          path: branch-cleanup.json
+          retention-days: 90
+          if-no-files-found: ignore
