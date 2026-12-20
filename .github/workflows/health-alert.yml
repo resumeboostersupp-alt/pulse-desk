@@ -31,29 +31,29 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           sparse-checkout: |
             scripts
             src/lib
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
       - name: Bring back when each item went amber or red
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: health-alert-state.json
           key: health-alert-state-${{ github.run_id }}
           restore-keys: health-alert-state-
       - name: Bring back the Database health job's last verdict
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: db-verdict.json
           key: db-verdict-${{ github.run_id }}
           restore-keys: db-verdict-
       - name: Bring back the Actions upkeep's stall list
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: upkeep-stalls.json
           key: upkeep-stalls-${{ github.run_id }}
@@ -82,7 +82,7 @@ jobs:
         run: node scripts/health-issues.mjs health-alert-failing.json
       - name: Keep when each item went amber or red
         if: always()
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: health-alert-state.json
           key: health-alert-state-${{ github.run_id }}

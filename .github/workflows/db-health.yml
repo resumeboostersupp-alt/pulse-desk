@@ -29,7 +29,7 @@ jobs:
     timeout-minutes: 4
     steps:
       - name: Restore the last run's sizes
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: db-last.json
           key: db-size-${{ github.run_id }}
@@ -87,13 +87,13 @@ jobs:
           if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `# Database health\n\n${all.length ? all.map((p) => `- ${p}`).join("\n") : "No problem found."}\n\nProblems reach the owner through the Health alert when still there a day later.\n`);
           '
       - name: Keep the verdict for the Health alert
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: db-verdict.json
           key: db-verdict-${{ github.run_id }}
       - name: Keep today's sizes for tomorrow
         if: always()
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: db-last.json
           key: db-size-${{ github.run_id }}
