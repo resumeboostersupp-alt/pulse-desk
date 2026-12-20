@@ -4,7 +4,7 @@
 // are not an acknowledged owner decision for the issue step, which opens one issue per new red (jobs1: the run itself
 // stays green when it judged correctly; see the exit below). The rules are in src/lib/site-health.ts (pure, tested).
 //
-//   node --experimental-strip-types scripts/health-alert.mjs <health.json> <http status> <state.json> [db-verdict.json] [upkeep-stalls.json]
+//   node --experimental-strip-types scripts/health-alert.mjs <health.json> <http status> <state.json> [db-verdict.json] [upkeep-stalls.json] [main-rules.json]
 //
 // actionsgreen (2026-12-14): this is the ONE alarm path. /api/health now carries the last daily check's red items and
 // the source watch's alarms ("findings"), and the Database health job's verdict comes from its cache file, so the
@@ -14,9 +14,9 @@
 // rows also go to health-alert-failing.json for the issue step (ops1).
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { healthItems, nextSince, judgeAlert, parseAcks, alertMarkdown, dbVerdictItems } from "../src/lib/site-health.ts";
-import { failingItems, oneIssuePerJob, stallItems } from "./actions-upkeep-lib.mjs";
+import { failingItems, mainRuleItems, oneIssuePerJob, stallItems } from "./actions-upkeep-lib.mjs";
 
-const [healthPath = "health.json", statusArg = "", statePath = "health-alert-state.json", dbPath = null, stallPath = null] = process.argv.slice(2);
+const [healthPath = "health.json", statusArg = "", statePath = "health-alert-state.json", dbPath = null, stallPath = null, rulesPath = null] = process.argv.slice(2);
 const read = (p) => {
   try {
     return existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : null;
@@ -33,6 +33,8 @@ if (stallPath) found.push(...stallItems(read(stallPath), now.getTime()));
 // cicd2: jobs that keep failing (the upkeep's failing list): one red item, so one issue, per workflow. cicd3: it has
 // the same id as the site's failed-run item for that job, and the two are merged here (one issue per job).
 if (stallPath) found.push(...failingItems(read(stallPath)));
+// cicd3 drill (a): main must require the CI checks (GitHub's rules for main, read by the workflow).
+if (rulesPath) found.push(...mainRuleItems(read(rulesPath)));
 const items = oneIssuePerJob(found);
 const state = read(statePath);
 const since = nextSince(state?.since, items, now.toISOString());
