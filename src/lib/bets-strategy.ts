@@ -718,3 +718,16 @@ export function parsePolymarketTrades(body: unknown, marketId: string, firstOutc
 /** A refusal status that pauses this module's reads of a host for a whole day. */
 export const isDayRefusal = (status: number) => status === 403 || status === 418 || status === 429 || status === 451;
 export const PAUSE_MS = 24 * 3600000;
+
+/**
+ * bets9 4b (tabs17's live check: Kalshi depth "1,390,893.27 / 1,266,823.31" with no unit): a depth figure, which Kalshi
+ * lists in contracts (yes_bid_size_fp, fractional), rounded as the board's depth line rounds it (1.4M, 39.5K, 12, under 1).
+ * The caller writes "contracts" after the pair.
+ */
+export function contractsText(x: number | null | undefined): string {
+  if (x == null || !Number.isFinite(x)) return "–";
+  if (x >= 1e6) return `${(x / 1e6).toFixed(1)}M`;
+  if (x >= 1e3) return `${(x / 1e3).toFixed(1)}K`;
+  if (x >= 1) return `${Math.round(x)}`;
+  return x > 0 ? "under 1" : "0";
+}

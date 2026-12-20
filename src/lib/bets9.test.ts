@@ -52,3 +52,13 @@ test("item 3: the report card has a row per exchange for every kind of BUY the b
   assert.match(betBoardWords({ id: "bets-kalshi-history", verdict: "running" }), /^On the boards: NO BET since 2026-12-20/);
   assert.equal(betBoardWords({ id: "bets-kalshi-ladder", verdict: "passed" }), "On the boards: BUY YES / BUY NO.");
 });
+
+test("item 4b: Kalshi depth reads in contracts, rounded, with its unit", async () => {
+  const { contractsText } = await import("./bets-strategy.ts");
+  assert.equal(`${contractsText(1390893.27)} / ${contractsText(1266823.31)} contracts`, "1.4M / 1.3M contracts");
+  assert.deepEqual([contractsText(39539.7), contractsText(12.4), contractsText(0.11), contractsText(null)], ["39.5K", "12", "under 1", "–"]);
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../components/bets-strategy.tsx", import.meta.url), "utf8");
+  assert.match(src, /contractsText\(r\.quality\.depthBid\)\} \/ \$\{contractsText\(r\.quality\.depthAsk\)\} contracts/);
+  assert.doesNotMatch(src, /depthBid\?\.toLocaleString/);
+});
