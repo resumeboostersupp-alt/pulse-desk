@@ -2,6 +2,7 @@
 // Screener, the market page and every list show), how many read NOT A BUY and how many are not read, from which
 // close, and the rule's record. Pure; the component is src/components/tab-buy-line.tsx.
 import { isBuyCode, COMPOSITE_ID } from "./signals/asset-signal.ts";
+import { verdictWord, type Board } from "./rating-words.ts";
 
 export type BuyCell = { code: number; rank: number; day: string | null };
 export type BuySummary = { buys: string[]; strong: number; notBuy: number; notRead: number; day: string | null; asked: number };
@@ -39,11 +40,13 @@ export function buySummary(items: readonly BuyItem[], cells: ReadonlyMap<string,
 export const BUY_RECORD_WORDS = `The indicator rule is not tested yet; its forward record is being kept (register ${COMPOSITE_ID}). A reading, not an order.`;
 
 /** The line's sentence: "3 BUY today on this page (BTC, ETH, SOL), 71 NOT A BUY, 108 not read." */
-export function buySentence(s: BuySummary, what: string, show = 5): string {
+export function buySentence(s: BuySummary, what: string, show = 5, board: Board = "stocks-indicator"): string {
+  // tabs20 item 1: the buy word from rating-words.ts ("LEANS UP" until the board's live record passes), as the badges.
+  const word = verdictWord(board, true);
   if (!s.asked) return `No ${what} listed yet.`;
   // show 0: no names in the sentence (the line draws them as buttons).
   const named = show > 0 ? ` (${s.buys.slice(0, show).join(", ")}${s.buys.length > show ? ` and ${s.buys.length - show} more` : ""})` : "";
-  const lead = s.buys.length ? `${s.buys.length.toLocaleString("en-US")} of these ${what} read BUY today${named}${s.strong ? `, ${s.strong} of them strong` : ""}` : `None of these ${what} reads BUY today`;
+  const lead = s.buys.length ? `${s.buys.length.toLocaleString("en-US")} of these ${what} read ${word} today${named}${s.strong ? `, ${s.strong} of them strong` : ""}` : `None of these ${what} reads ${word} today`;
   const rest = [s.notBuy ? `${s.notBuy.toLocaleString("en-US")} NOT A BUY` : "", s.notRead ? `${s.notRead.toLocaleString("en-US")} not read` : ""].filter(Boolean).join(", ");
   return `${lead}${rest ? `; ${rest}` : ""}.`;
 }

@@ -21,6 +21,7 @@
 // Where a figure cannot be read, the row says why in words (whyText).
 import { cleanBars, cardReading, factsOf, indicatorRule, verdictOf, verdictRank, type DayBar, type Reading, type VerdictCode } from "./signals/asset-signal.ts";
 import { metricsAt } from "./screens.ts";
+import { verdictWord } from "./rating-words.ts";
 import { badRunDays } from "./marketstack.ts";
 
 // ------------------------------------------------------------------ the stored pack of closes
@@ -479,7 +480,7 @@ export function coverageLine(c: { rows: number; measuredToday: number; figures?:
  * rule's reason (or the verdict's short reason where only that is stored), or "not read: ..." with why not.
  */
 export function readingText(r: { verdict: number | null; reason: string | null; why: string | null }, words: Record<number, string>): string {
-  if (r.verdict === 1 || r.verdict === 2) return `BUY${r.verdict === 2 ? " (strong)" : ""}: ${r.reason ?? "the Signal card reads a buy for this close (open the stock for its reasons)."}`;
+  if (r.verdict === 1 || r.verdict === 2) return `${verdictWord("stocks-wide", true)}${r.verdict === 2 ? " (strong)" : ""}: ${r.reason ?? "the Signal card reads a buy for this close (open the stock for its reasons)."}`;
   if (r.verdict != null) {
     const w = words[r.verdict] ?? "";
     return `NOT A BUY: ${r.reason ?? (w ? `${w.charAt(0).toUpperCase()}${w.slice(1)}.` : "")}`.trim();

@@ -9,7 +9,7 @@ import { kindOn, toNotify, type AlertKind } from "@/lib/board";
 import { BADGE_EVENT, type AlertsToday } from "@/lib/nav-badges";
 import { readWatch, WATCH_EVENT } from "@/components/watch-star";
 import { loadAssetSignal } from "@/lib/signals/signal.functions";
-import { FLIP_EVERY_MS, FLIP_KEY, FLIP_MAX, buyFlips, readFlipState, verdictFromAnswer } from "@/lib/buy-flip";
+import { FLIP_EVERY_MS, FLIP_KEY, FLIP_MAX, buyFlips, flipNotice, readFlipState, verdictFromAnswer } from "@/lib/buy-flip";
 
 export const SHOWN_KEY = "pulse-desk-alerts-shown";
 /** Which alert kinds this browser switched on (the squeeze kinds start off) or off (the others start on). */
@@ -136,7 +136,7 @@ export function BuyFlipWatcher() {
         }
         const allowed = typeof Notification !== "undefined" && Notification.permission === "granted";
         if (!allowed) return;
-        for (const sym of flipped) new Notification(`Pulse Desk: ${sym} turned BUY`, { body: "Its page's verdict changed from NOT A BUY to BUY on the newest closes. A reading, not advice.", tag: `buy-flip|${sym}` });
+        for (const sym of flipped) { const t = flipNotice(sym); new Notification(t.title, { body: t.body, tag: `buy-flip|${sym}` }); }
       } finally {
         busy.current = false;
       }

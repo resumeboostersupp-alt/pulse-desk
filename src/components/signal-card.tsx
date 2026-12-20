@@ -9,7 +9,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadAssetSignal, type AssetSignalAnswer } from "@/lib/signals/signal.functions";
 import { ModelRating } from "@/components/model-rating";
 import { LaggardWarning } from "@/components/laggard-warning";
-import { ratingWords, type Board } from "@/lib/rating-words";
+import { boardOfKind as boardOfMarketKind, ratingWords, type Board } from "@/lib/rating-words";
 import {
   COMPOSITE_ID, READING_LIGHT, READING_WORDS, cardReading, untested, indicatorRead, indicatorRule, recordLine, recordPasses, verdictOf,
   type Chip, type DayBar, type Light, type MarketKind, type Reading, type RuleRecord,
@@ -46,7 +46,7 @@ export function VerdictBadge({ buy, strength, reason, sell = false, size = "lg",
 }
 
 /** The Signal card's board for a market kind (rating-words.ts). */
-export const boardOfKind = (kind: MarketKind): Board => (kind === "crypto" ? "crypto" : kind === "futures" ? "futures" : kind === "fx" ? "fx" : "stocks-indicator");
+export const boardOfKind = (kind: MarketKind): Board => boardOfMarketKind(kind);
 
 /** The reading as a badge: colour plus a dot plus the word, so it never rests on colour alone. */
 export function ReadingBadge({ reading, small = false }: { reading: Reading; small?: boolean }) {

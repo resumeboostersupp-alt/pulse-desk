@@ -14,6 +14,7 @@ import { Term } from "@/components/plain/term";
 import { loadBbSqueeze, type BbLoad } from "@/lib/bb-squeeze.functions";
 import { BB, BB_PRICE, BREAK_RULE_ID, bandPlace, inPrice, untestedBreak, volXGap, type BbKind, type BbRow } from "@/lib/bb-squeeze";
 import { isBuyCode, recordLine } from "@/lib/signals/asset-signal";
+import { verdictWord } from "@/lib/rating-words";
 import { SignalCellView, useSignalCells, type SignalCell } from "@/components/signals-today";
 import { bbDirectionResults, bbExpansionResults } from "@/lib/bb-squeeze-results";
 
@@ -237,7 +238,7 @@ export function BbSqueeze() {
           <CsvButton
             name="tightest-bollinger-bands"
             header={["symbol", "name", "kind", "sector", "verdict", "breakout_rule", "close", "pct_b", "band_width", "width_percentile_250d", "days_in_narrowest_20pct", "break", "break_day", "volume_on_break_x", "trend_at_break", "to_upper_band", "to_lower_band", "avg_volume_20d", "as_of"]}
-            rows={rows.map((r) => { const c = sig.cells.get(r.s); return [r.s, r.n, r.k ?? "stock", r.sec, c ? (isBuyCode(c.code) ? "BUY" : "NOT A BUY") : "not read", r.v == null ? "not read" : metRule(r) ? "met" : r.why || "not met", r.close, r.pctB, r.width, r.pct, r.days, r.brk?.dir ?? (r.brk === null ? "not yet" : ""), r.brk?.day ?? "", r.brk?.volX ?? "", r.brk?.trend == null ? "" : String(r.brk.trend), r.toUpper ?? "", r.toLower ?? "", r.vol20 ?? "", view.day]; })}
+            rows={rows.map((r) => { const c = sig.cells.get(r.s); return [r.s, r.n, r.k ?? "stock", r.sec, c ? verdictWord("stocks-indicator", isBuyCode(c.code)) : "not read", r.v == null ? "not read" : metRule(r) ? "met" : r.why || "not met", r.close, r.pctB, r.width, r.pct, r.days, r.brk?.dir ?? (r.brk === null ? "not yet" : ""), r.brk?.day ?? "", r.brk?.volX ?? "", r.brk?.trend == null ? "" : String(r.brk.trend), r.toUpper ?? "", r.toLower ?? "", r.vol20 ?? "", view.day]; })}
           />
         )}
       </div>

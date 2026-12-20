@@ -23,6 +23,7 @@ import { VerdictBadge } from "@/components/signal-card";
 import { VerdictLines } from "@/components/verdict-line";
 import { isBuyCode } from "@/lib/signals/asset-signal";
 import { CALENDAR_FORWARD_ID, RUNUP_SESSIONS, SETUP_LIFT_ID, SIZE_ID } from "@/lib/catboll/catalyst-extras";
+import { verdictNote, verdictWord } from "@/lib/rating-words";
 
 type Open = (symbol: string) => void;
 const WATCH_KEY = "catalysts5-watch";
@@ -293,7 +294,7 @@ function VerdictNote({ view }: { view: CalendarView }) {
   return (
     <div className="space-y-2 px-4 pt-2 text-xs sm:px-5">
       <p>
-        <span className="font-semibold">{buys ? `${buys} BUY` : "No row reads BUY."}</span>{" "}
+        <span className="font-semibold">{buys ? `${buys} ${verdictWord("stocks-indicator", true)}${verdictNote("stocks-indicator")}` : `No row reads ${verdictWord("stocks-indicator", true)}.`}</span>{" "}
         No catalyst rule has a passing record for direction (the tested size score says how big, not which way), so every row reads NOT A BUY.
       </p>
       <VerdictLines ids={[SETUP_LIFT_ID, SIZE_ID, CALENDAR_FORWARD_ID]} intro="The records behind the verdicts (from the register, as the test ledger reads them):" />

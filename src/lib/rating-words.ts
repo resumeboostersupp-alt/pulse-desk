@@ -76,3 +76,21 @@ export function modelRatingWords(rating: string, verdict?: Verdict | null): { wo
   const w = ratingWords("stocks-model", /SELL/.test(rating) ? "sell" : "buy", { verdict });
   return w.proven ? { word: rating, note: "" } : { word: rating, note: `leans ${/SELL/.test(rating) ? "down" : "up"}, ${NOT_PROVEN}` };
 }
+
+/** The Signal card's board for a market kind (moved here from signal-card.tsx so pure files can use it). */
+export const boardOfKind = (kind: string): Board => (kind === "crypto" ? "crypto" : kind === "futures" ? "futures" : kind === "fx" ? "fx" : "stocks-indicator");
+
+/**
+ * tabs20 item 1: the word a binary BUY / NOT A BUY verdict is drawn with where no badge is (list cells, exports, counts,
+ * notifications, chart hovers): the board's buy word from ratingWords ("BUY" only when proven, else "LEANS UP"), or
+ * "NOT A BUY". One rule for every surface, so a count or a notification never says more than the badge beside it.
+ */
+export function verdictWord(board: Board, buy: boolean, opts: { passingRule?: boolean; verdict?: Verdict | null } = {}): string {
+  return buy ? ratingWords(board, "buy", opts).word : "NOT A BUY";
+}
+
+/** The qualifier a sentence that names buy-side calls ends with: "" when proven, else " (not a proven edge)". */
+export function verdictNote(board: Board, opts: { passingRule?: boolean; verdict?: Verdict | null } = {}): string {
+  const w = ratingWords(board, "buy", opts);
+  return w.proven ? "" : ` (${NOT_PROVEN})`;
+}

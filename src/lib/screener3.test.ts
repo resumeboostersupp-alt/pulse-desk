@@ -161,8 +161,10 @@ test("52-week range: closes only, one meaning; null under 52 weeks stored; a new
 test("each row's reading in plain words", async () => {
   const { readingText } = await import("./screener-every.ts");
   const { REASON_WORDS } = await import("./signals/asset-signal.ts");
-  assert.match(readingText({ verdict: 2, reason: "Uptrend (price above its 50- and 200-day averages).", why: null }, REASON_WORDS), /^BUY \(strong\): Uptrend/);
-  assert.match(readingText({ verdict: 1, reason: null, why: null }, REASON_WORDS), /^BUY: the Signal card reads a buy/);
+  // tabs20 item 1: the buy word comes from rating-words.ts (board stocks-wide), "LEANS UP" until its record passes
+  const W = (await import("./rating-words.ts")).verdictWord("stocks-wide", true);
+  assert.ok(readingText({ verdict: 2, reason: "Uptrend (price above its 50- and 200-day averages).", why: null }, REASON_WORDS).startsWith(`${W} (strong): Uptrend`));
+  assert.ok(readingText({ verdict: 1, reason: null, why: null }, REASON_WORDS).startsWith(`${W}: the Signal card reads a buy`));
   assert.equal(readingText({ verdict: -1, reason: null, why: null }, REASON_WORDS), "NOT A BUY: Sell signal.");
   assert.match(readingText({ verdict: null, reason: null, why: "120 daily closes stored: the BUY rule needs 210 (and 3 months of SPY)." }, REASON_WORDS), /^not read: 120 daily closes/);
 });

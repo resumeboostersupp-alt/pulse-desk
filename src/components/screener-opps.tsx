@@ -9,6 +9,7 @@ import { PART_TEXT, OPPS_JUDGE_ON, type Opp, type Part } from "@/lib/screener-op
 import type { OppsPage } from "@/lib/screener-opps.server";
 import { LIQUIDITY_LABEL, type Liquidity } from "@/lib/screener-every";
 import { fmtSignedPct } from "@/components/ui/format";
+import { verdictWord } from "@/lib/rating-words";
 
 const n = (x: number) => x.toLocaleString("en-US");
 const pct = (x: number | null) => fmtSignedPct(x, 2);
@@ -74,7 +75,7 @@ export function Opportunities({ onOpen }: { onOpen: (symbol: string, name: strin
     <section className="rounded-xl border border-border bg-surface" data-opportunities>
       <div className="border-b border-border px-4 py-3">
         <h2 className="text-sm font-medium">
-          {n(view.total)} BUYs at the {view.last} close · {n(view.tradable)} tradable ($1M a day or more) · {n((view.byEvidence["2"] ?? 0) + (view.byEvidence["3"] ?? 0))} with two or more readings agreeing
+          {n(view.total)} {verdictWord("stocks-opps", true)} calls at the {view.last} close · {n(view.tradable)} tradable ($1M a day or more) · {n((view.byEvidence["2"] ?? 0) + (view.byEvidence["3"] ?? 0))} with two or more readings agreeing
         </h2>
         <p className="mt-1 text-xs text-muted">
           Ranked by evidence, not yet tested: how many independent readings agree with the BUY (Undervalued BUY, two or more insiders buying on the open market in 90 days; a place on the likely-laggard list counts against), tradable names first. No raw signal value orders this list. Not advice.

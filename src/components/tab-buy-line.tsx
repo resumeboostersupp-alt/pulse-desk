@@ -5,8 +5,9 @@ import { useMemo } from "react";
 import { useSignalCells } from "@/components/signals-today";
 import { marketHref } from "@/lib/market-address";
 import { BUY_RECORD_WORDS, buySentence, buySummary, type BuyItem } from "@/lib/tab-buy-line";
+import { verdictWord, type Board } from "@/lib/rating-words";
 
-export function TabBuyLine({ items, what, onOpen, className = "" }: { items: readonly BuyItem[]; what: string; onOpen?: (symbol: string) => void; className?: string }) {
+export function TabBuyLine({ items, what, onOpen, className = "", board = "stocks-indicator" }: { items: readonly BuyItem[]; what: string; onOpen?: (symbol: string) => void; className?: string; board?: Board }) {
   // Listed stocks outside the stored view are asked once (the Screener's reading); coins and futures are in the view.
   const asked = useMemo(() => items.map((i) => (typeof i === "string" ? i : i.keys[0])), [items]);
   const { cells, day, note } = useSignalCells(asked);
@@ -17,13 +18,13 @@ export function TabBuyLine({ items, what, onOpen, className = "" }: { items: rea
   return (
     <div className={`mb-4 min-h-[4.5rem] rounded-xl border border-border bg-bg px-4 py-2 ${className}`} data-buy-line="">
       {!ready ? (
-        <p className="text-sm text-muted">Reading today&apos;s BUY and NOT A BUY…</p>
+        <p className="text-sm text-muted">Reading today&apos;s {verdictWord(board, true)} and NOT A BUY…</p>
       ) : !cells.size ? (
         <p className="text-sm text-muted">{note}</p>
       ) : (
         <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
           <span className="font-semibold">Today:</span>
-          <span>{buySentence(s, what, 0)}</span>
+          <span>{buySentence(s, what, 0, board)}</span>
           {s.buys.slice(0, 5).map((sym) => (
             <a
               key={sym}
