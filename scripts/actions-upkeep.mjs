@@ -8,7 +8,7 @@
 // ("1": start what is due), UPKEEP_SELF_RUN (this run's id). No secret; nothing is printed but workflow names, times
 // and run links.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { FAIL_EXEMPT, failingState, firesBetween, isDue, lastFire, readWorkflow, runWord, stalledSince } from "./actions-upkeep-lib.mjs";
+import { cachePlan, FAIL_EXEMPT, failingState, firesBetween, isDue, lastFire, readWorkflow, runWord, stalledSince } from "./actions-upkeep-lib.mjs";
 
 const env = process.env;
 const repo = env.GITHUB_REPOSITORY;
@@ -112,6 +112,31 @@ for (const r of rows) {
   const last = r.last ? `[${runWord(r.last)}](${r.last.html_url}) ${r.last.created_at} (${r.last.event})` : "never run";
   const week = r.crons.length ? `${r.started7 >= 100 ? "100+" : r.started7} of ${r.expected7} expected` : "by hand or by event only";
   lines.push(`| ${r.name} | ${last} | ${week} | ${r.action ?? ""} |`);
+}
+// cicd3: once an hour, remove old copies of the kept state and idle branch caches (cachePlan), so GitHub's 10 GB
+// eviction never takes the state the alarms read. About 3 requests to list and one per removal (at most 40).
+if (env.UPKEEP_DISPATCH === "1" && new Date(now).getUTCMinutes() < 15) {
+  try {
+    const all = [];
+    for (let page = 1; page <= 10; page++) {
+      const got = (await api(`/actions/caches?per_page=100&page=${page}&sort=created_at&direction=asc`))?.actions_caches ?? [];
+      all.push(...got);
+      if (got.length < 100) break;
+    }
+    const plan = cachePlan(all, now);
+    let removed = 0;
+    for (const c of plan.remove) {
+      try {
+        await api(`/actions/caches/${c.id}`, { method: "DELETE" });
+        removed += 1;
+      } catch {
+        // Gone already, or not allowed: the next pass tries again.
+      }
+    }
+    lines.push("", `Actions cache: ${all.length} entries, ${(all.reduce((a, c) => a + (Number(c.size_in_bytes) || 0), 0) / 1e9).toFixed(2)} GB; removed ${removed} of ${plan.remove.length} planned (${(plan.bytes / 1e6).toFixed(0)} MB: old state copies and idle branch caches); ${plan.keptState} state copies kept.`);
+  } catch (e) {
+    lines.push("", `Actions cache: not cleaned this pass (${e instanceof Error ? e.message : "unknown"}).`);
+  }
 }
 const md = lines.join("\n") + "\n";
 console.log(md);
