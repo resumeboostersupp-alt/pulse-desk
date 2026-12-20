@@ -32,6 +32,7 @@ import { ScreenerTable } from "@/components/screener-table";
 import { ScreenAll } from "@/components/screen-all";
 import { EveryStock } from "@/components/screener-every";
 import { loadEveryCounts } from "@/lib/screener-every.functions";
+import { coverageLine } from "@/lib/screener-every";
 import type { SnapRow } from "@/lib/screen-all";
 import { TodayDigest } from "@/components/today-digest";
 import { HistoryTodayLines } from "@/components/history-today";
@@ -4456,52 +4457,66 @@ function Screener({ result, onOpen, onOpenAny, breakout }: { result: ScreenerRes
   const signed = (x: number, digits = 1) => fmtSignedPct(x, digits);
   const avgMove = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : signed(x, 2));
   const column: Record<string, "surge" | "plunge" | "high63" | "low63"> ={ surge: "surge", plunge: "plunge", high: "high63", low: "low63" };
+  // The $1B+ scan's own header (stage B moved it from the page header into its sub-tabs).
+  const scanHeader = (
+    <section className="rounded-xl border border-border bg-surface px-5 py-4">
+      <h2 className="text-base font-semibold">{board?.day ? `${board.scanned.toLocaleString("en-US")} stocks worth $1 billion or more scanned for ${board.day}` : "No scan stored yet"}</h2>
+      <p className="mt-1 max-w-3xl text-sm text-muted">US stocks worth $1 billion or more that did something unusual at the last close.</p>
+      <Fold summary="How this works" hint="what is scanned and how flags are judged" className="mt-3" inset>
+        <p className="text-sm text-muted">
+          Every US-listed stock worth $1 billion or more is measured after each close: {result.universe.markets.toLocaleString("en-US")} of the {result.universe.listed.toLocaleString("en-US")} listed. A flag says something measurable happened today. Whether it has meant anything afterwards is shown beside each one, on history and since this scan began. Use the search bar at the top to open any of them.
+        </p>
+      </Fold>
+      {result.unavailable && <p className="mt-3 text-sm text-down">The stored scans could not be read: {result.unavailable}</p>}
+      {board?.day && (() => {
+        // Which session the lists are from, when a later one has closed but is not scanned yet (audit H5).
+        const closed = lastClosedSession(Date.now(), 20);
+        const behind = sessionsBetween(board.day, closed);
+        return (
+          <>
+            <p className="mt-3 font-mono text-xs text-muted">
+              Close of {board.day} · {board.scanned.toLocaleString("en-US")} of {result.universe.markets.toLocaleString("en-US")} stocks measured{board.scanned < result.universe.markets * 0.8 ? " (a partial scan)" : ""} · {board.days} sessions stored
+            </p>
+            <p className="mt-1 font-mono text-xs text-muted">
+              {result.wide
+                ? `Wider scan, close of ${result.wide.day}: ${result.wide.asked.toLocaleString("en-US")} of ${result.wide.total.toLocaleString("en-US")} other listed stocks and ADRs asked for, ${result.wide.measured.toLocaleString("en-US")} measured${result.wide.done ? "" : " (in progress)"} · listed below`
+                : "Wider scan of the other listed stocks and ADRs: – (none stored yet)"}
+            </p>
+            {behind > 0 && (
+              <p className="mt-2 rounded-md border border-down/50 px-3 py-2 text-sm text-down">
+                These lists are from the {board.day} close; {behind} later {behind === 1 ? "session has" : "sessions have"} not been scanned yet.
+              </p>
+            )}
+          </>
+        );
+      })()}
+      {board?.day && (
+        <div className="mt-3 flex gap-1.5 overflow-x-auto" role="group" aria-label="Order every list by">
+          {([["size", "Largest"], ["z", "× usual move"], ["d1", "Day move"], ["d5", "5 days"], ["d20", "20 days"], ["volume", "Volume × usual"]] as const).map(([id, label]) => (
+            <button key={id} type="button" onClick={() => setOrder(id)} aria-pressed={order === id} className={`min-h-9 shrink-0 rounded-full border px-3 text-xs ${order === id ? "border-primary text-primary" : "border-border text-muted"}`}>{label}</button>
+          ))}
+        </div>
+      )}
+      {order === "volume" && !volumeOf.size && <p className="mt-2 text-xs text-muted">No heavy-volume list is stored for this trading day yet, so the volume order has nothing to sort by.</p>}
+    </section>
+  );
   return (
     <div className="space-y-4">
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
         <p className="text-xs uppercase tracking-wider text-muted">Screener</p>
+        {/* screener2 stage B (owner 2026-12-20: "lets upgrade the screener page to cover all stocks"): the header is the
+            whole universe's; the $1B+ scan's own header and lines are in its sub-tabs below. */}
         <h1 className="mt-1 text-2xl font-semibold">
           {every?.rows
-            ? `${every.rows.toLocaleString("en-US")} US stocks with a price, ${every.measuredToday.toLocaleString("en-US")} measured at the ${every.day} close`
-            : board?.day ? `${board.scanned.toLocaleString("en-US")} stocks scanned for ${board.day}` : "No scan stored yet"}
+            ? `${every.rows.toLocaleString("en-US")} US stocks and funds · ${every.today.toLocaleString("en-US")} priced at the ${every.day} close · ${every.measuredToday.toLocaleString("en-US")} measured · ${every.buyToday.toLocaleString("en-US")} BUY`
+            : "Every US stock and fund the site holds a price for"}
         </h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted">{every?.rows ? "Every US listing the site holds a close for, each with its close date. The unusual-move lists cover the US stocks worth $1 billion or more." : "US stocks worth $1 billion or more that did something unusual at the last close."}</p>
-        <Fold summary="How this works" hint="what is scanned and how flags are judged" className="mt-3" inset>
-          <p className="text-sm text-muted">
-            Every US-listed stock worth $1 billion or more is measured after each close: {result.universe.markets.toLocaleString("en-US")} of the {result.universe.listed.toLocaleString("en-US")} listed. A flag says something measurable happened today. Whether it has meant anything afterwards is shown beside each one, on history and since this scan began. Use the search bar at the top to open any of them.
-          </p>
-        </Fold>
-        {result.unavailable && <p className="mt-3 text-sm text-down">The stored scans could not be read: {result.unavailable}</p>}
-        {board?.day && (() => {
-          // Which session the lists are from, when a later one has closed but is not scanned yet (audit H5).
-          const closed = lastClosedSession(Date.now(), 20);
-          const behind = sessionsBetween(board.day, closed);
-          return (
-            <>
-              <p className="mt-3 font-mono text-xs text-muted">
-                Close of {board.day} · {board.scanned.toLocaleString("en-US")} of {result.universe.markets.toLocaleString("en-US")} stocks measured{board.scanned < result.universe.markets * 0.8 ? " (a partial scan)" : ""} · {board.days} sessions stored
-              </p>
-              <p className="mt-1 font-mono text-xs text-muted">
-                {result.wide
-                  ? `Wider scan, close of ${result.wide.day}: ${result.wide.asked.toLocaleString("en-US")} of ${result.wide.total.toLocaleString("en-US")} other listed stocks and ADRs asked for, ${result.wide.measured.toLocaleString("en-US")} measured${result.wide.done ? "" : " (in progress)"} · listed below`
-                  : "Wider scan of the other listed stocks and ADRs: – (none stored yet)"}
-              </p>
-              {behind > 0 && (
-                <p className="mt-2 rounded-md border border-down/50 px-3 py-2 text-sm text-down">
-                  These lists are from the {board.day} close; {behind} later {behind === 1 ? "session has" : "sessions have"} not been scanned yet.
-                </p>
-              )}
-            </>
-          );
-        })()}
-        {board?.day && (
-          <div className="mt-3 flex gap-1.5 overflow-x-auto" role="group" aria-label="Order every list by">
-            {([["size", "Largest"], ["z", "× usual move"], ["d1", "Day move"], ["d5", "5 days"], ["d20", "20 days"], ["volume", "Volume × usual"]] as const).map(([id, label]) => (
-              <button key={id} type="button" onClick={() => setOrder(id)} aria-pressed={order === id} className={`min-h-9 shrink-0 rounded-full border px-3 text-xs ${order === id ? "border-primary text-primary" : "border-border text-muted"}`}>{label}</button>
-            ))}
-          </div>
-        )}
-        {order === "volume" && !volumeOf.size && <p className="mt-2 text-xs text-muted">No heavy-volume list is stored for this trading day yet, so the volume order has nothing to sort by.</p>}
+        <p className="mt-2 max-w-3xl text-sm text-muted">
+          {every?.rows
+            ? `Every US-listed and OTC stock, ADR and fund with a stored close, each with its close date and source. ${every.readToday.toLocaleString("en-US")} have a BUY / NOT A BUY reading at the ${every.day} close${every.thinBuyToday ? `; ${every.thinBuyToday.toLocaleString("en-US")} of the BUYs trade under $1M a day and are shown muted` : ""}. Not advice.`
+            : "The counts are being read from the store."}
+        </p>
+        {every?.rows ? <p className="mt-2 font-mono text-xs text-muted" data-every-coverage>{coverageLine(every)}</p> : null}
       </section>
 
       <ViewBar />
@@ -4510,7 +4525,7 @@ function Screener({ result, onOpen, onOpenAny, breakout }: { result: ScreenerRes
 
       {breakout && <View k="breakout">{breakout}</View>}
 
-      <View k="unusual"><ScreenerTable result={result} onOpen={(market) => onOpen(market, 0, 0)} /></View>
+      <View k="unusual" className="space-y-4">{scanHeader}<ScreenerTable result={result} onOpen={(market) => onOpen(market, 0, 0)} /></View>
 
       <View k="premarket" className="space-y-4">
       <PremarketSection premarket={result.premarket} names={result.names} onOpen={onOpen} />
