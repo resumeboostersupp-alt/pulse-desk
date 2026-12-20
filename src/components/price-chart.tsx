@@ -146,6 +146,10 @@ function scalesOf(props: unknown): Scales | null {
 
 const chipClass = (on: boolean) => `min-h-11 rounded-md border px-2 py-1 text-left font-mono text-xs sm:min-h-0 ${on ? "border-primary text-fg" : "border-border text-muted"}`;
 
+/** ux2 C: the span buttons' row, the same in every state (loading, failed, drawn): one sideways-scrolling row on a phone.
+ * The loading state's row used to wrap onto three rows there, and the page jumped 114 px up when the bars landed. */
+const SPAN_ROW = "-mx-1 mb-2 flex gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 [&>*]:shrink-0";
+
 export function PriceChart({
   bars,
   symbol,
@@ -437,22 +441,23 @@ export function PriceChart({
   );
 
   // charts-c: loading, failed and empty states hold the plot's own height (h-72 + the volume pane), so the page does
-  // not jump when the bars land; the words are unchanged.
+  // not jump when the bars land; the words are unchanged. ux2 C: a currency has no volume pane, so its holder is the
+  // plot's height alone (the live check measured the page moving up 57 px when a currency's bars landed).
   const holder = (text: ReactNode, tone: "muted" | "down", busy = false) => (
-    <div role={busy ? "status" : tone === "down" ? "alert" : undefined} aria-live={busy ? "polite" : undefined} className={`flex h-[22rem] w-full items-center justify-center rounded-xl border border-dashed border-border px-4 text-center text-sm ${tone === "down" ? "text-down" : "text-muted"} ${busy ? "bg-surface-2/60 motion-safe:animate-pulse" : ""}`}>
+    <div role={busy ? "status" : tone === "down" ? "alert" : undefined} aria-live={busy ? "polite" : undefined} className={`flex ${kind === "fx" ? "h-72" : "h-[21.5rem]"} w-full items-center justify-center rounded-xl border border-dashed border-border px-4 text-center text-sm ${tone === "down" ? "text-down" : "text-muted"} ${busy ? "bg-surface-2/60 motion-safe:animate-pulse" : ""}`}>
       {text}
     </div>
   );
   if (intra && market && (intraday.loading || intraday.error || !rows.length))
     return (
       <div>
-        <div className="mb-2 flex flex-wrap gap-2">{spanButtons}</div>
+        <div className={SPAN_ROW}>{spanButtons}</div>
         {holder(intraday.loading ? `Loading ${spec?.barWord} bars…` : intraday.error ? `${intra} chart: ${intraday.error}. The daily spans still work.` : `No ${spec?.barWord} bars came back for this symbol.`, intraday.error ? "down" : "muted", intraday.loading)}
       </div>
     );
   const withSpans = (body: ReactNode) => (
     <div>
-      <div className="mb-2 flex flex-wrap gap-2">{spanButtons}</div>
+      <div className={SPAN_ROW}>{spanButtons}</div>
       {body}
     </div>
   );
@@ -735,7 +740,7 @@ export function PriceChart({
   return (
     <div>
       {/* uiux7 C: one row on a phone that scrolls sideways (it wrapped onto four rows of 44 px buttons above the plot). */}
-      <div className="-mx-1 mb-2 flex gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 [&>*]:shrink-0">
+      <div className={SPAN_ROW}>
         {spanButtons}
         {ohlc && (
           <button type="button" onClick={() => setCandles((v) => !v)} aria-pressed={candles} className={chipClass(candles)}>

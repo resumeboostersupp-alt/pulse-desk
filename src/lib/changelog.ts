@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-19",
+    title: "Pages hold still while they load; more things are easy to tap on a phone",
+    changes: [
+      { kind: "fix", text: "Market pages, Track record and every page with a table: what you are reading no longer jumps down the screen while the page finishes loading (the chart's buttons, the scorecard, the site's typeface and the tables now take their final room from the start)." },
+      { kind: "fix", text: "On a phone, the Glossary link and the tickers and test names standing alone in table cells are now full-size tap targets, so you hit the one you meant." },
+    ],
+  },
+  {
+    date: "2026-12-19",
     title: "Service levels on Data status; a deploy that breaks pages is undone by itself",
     changes: [
       { kind: "feature", text: "Data status, Service levels: you can now see, for the last 30 days, how well the site kept three promises (pages show content within 4 s, pages work without errors, the tabs' data is within its own cadence) and how much of each error budget is left; a load or error budget spent or burning fast opens a GitHub issue (freshness is measured for 30 days before it may alert)." },

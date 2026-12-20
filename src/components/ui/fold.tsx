@@ -8,7 +8,7 @@ import { useState, type ReactNode, type SyntheticEvent } from "react";
  * fold opens and kept after, so a list with a fold per row does not build every row's drawer up front. Off by
  * default: a fold whose text the page search must find while closed stays eager.
  */
-export function Fold({ summary, hint, children, id, open, onToggle, className = "", inset = false, lazy = false }: { summary: ReactNode; hint?: ReactNode; children: ReactNode; id?: string; open?: boolean; onToggle?: (open: boolean) => void; className?: string; inset?: boolean; lazy?: boolean }) {
+export function Fold({ summary, hint, children, id, open, onToggle, className = "", inset = false, lazy = false, hintLine = false }: { summary: ReactNode; hint?: ReactNode; children: ReactNode; id?: string; open?: boolean; onToggle?: (open: boolean) => void; className?: string; inset?: boolean; lazy?: boolean; /** ux2 C: the hint on its own one line (cut with an ellipsis), so a hint that changes after a read never changes the height. */ hintLine?: boolean }) {
   const [seen, setSeen] = useState(!!open);
   const built = !lazy || seen || !!open;
   const toggled = (event: SyntheticEvent<HTMLDetailsElement>) => {
@@ -27,7 +27,7 @@ export function Fold({ summary, hint, children, id, open, onToggle, className = 
         <span aria-hidden="true" className="fold-chev text-muted">›</span>
         <span className="min-w-0 flex-1">
           <span className="font-medium">{summary}</span>
-          {hint && <span className="text-muted"> · {hint}</span>}
+          {hint && (hintLine ? <span className="block truncate text-muted">{hint}</span> : <span className="text-muted"> · {hint}</span>)}
         </span>
       </summary>
       <div className="border-t border-border px-4 py-3 text-sm">{built ? children : null}</div>
