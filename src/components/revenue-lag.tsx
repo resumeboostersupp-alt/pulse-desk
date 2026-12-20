@@ -105,7 +105,7 @@ export function RevenueLag() {
                     {r.sinceFiled != null ? `, ${pct(r.sinceFiled, 1)} since the filing day` : ""}.
                   </p>
                   <StockFactsFor symbol={r.symbol} className="mt-1" />
-                  <Fold summary="Revenue quarter by quarter" hint={`${r.quarters.length} quarters on file`} className="mt-2" inset>
+                  <Fold lazy summary="Revenue quarter by quarter" hint={`${r.quarters.length} quarters on file`} className="mt-2" inset>
                     <div className="px-3 pb-2">
                       <Quarters r={r} />
                     </div>

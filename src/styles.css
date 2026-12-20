@@ -1188,6 +1188,11 @@ main :is(td, th, li, summary, button, a, label) p {
 }
 
 /* ---- Plain reading (2026-12-12): Simple / Detailed, terms, the scale bar, the three-part line ---- */
+/* tabs15: Today's first-visit guide, closed in this browser, is hidden before the first paint (src/lib/plain/new-here.ts). */
+html[data-new-here-closed] [data-new-here] {
+  display: none;
+}
+
 /* What Simple hides stays in the page; the switch (html[data-reading]) only changes what is drawn. */
 html[data-reading="simple"] .detail-only,
 html:not([data-reading]) .detail-only {

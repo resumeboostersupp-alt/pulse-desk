@@ -48,3 +48,11 @@ export const NEW_HERE: readonly NewHereStep[] = [
 
 /** Whether the guide shows: until the reader closes it in this browser. */
 export const newHereShown = (stored: string | null | undefined): boolean => stored !== "closed";
+/** The attribute the head script puts on <html> when the guide was closed: the stylesheet hides it before the first paint. */
+export const NEW_HERE_CLOSED_ATTR = "data-new-here-closed";
+/**
+ * tabs15: runs in the head before the first paint. The guide is drawn by the server for everyone; a visitor who closed
+ * it gets the attribute here, so it never appears and nothing under it moves. (It used to be drawn only after the
+ * page's script read the stored choice, about 3 s in on a phone, pushing "Signals today" off the screen: shift 0.79.)
+ */
+export const NEW_HERE_HEAD_SCRIPT = `try{if(localStorage.getItem(${JSON.stringify(NEW_HERE_KEY)})==="closed")document.documentElement.setAttribute(${JSON.stringify(NEW_HERE_CLOSED_ATTR)},"")}catch(e){}`;

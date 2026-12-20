@@ -138,7 +138,7 @@ export function SentimentBoard({ list, onOpen }: { list: BoardList; onOpen?: (sy
                 <td className="px-2 py-1.5">{r.media == null ? <span className="text-xs text-muted">{r.counted ? "too few" : "no coverage"}</span> : r.mediaShown ? <Pill tone={tone(r.media)}>{signed(r.media)}</Pill> : <span className="text-xs text-muted" title={`Raw reading ${signed(r.media)}, not worded: the stance rule is under the bar for this kind of asset`}>unclear</span>}</td>
                 <td className="px-2 py-1.5 text-xs">{r.counted} <span className="text-muted">({r.last7})</span></td>
                 <td className="px-2 py-1.5 text-xs">
-                  {[r.turningPositive ? "experts turning positive" : null, r.disagree ? "disagree" : null, r.spike ? "coverage spike" : null, r.under10 && list === "stocks" ? "under $10" : null].filter(Boolean).join(" · ")}
+                  {[r.turningPositive ? "experts turning positive" : null, r.disagree ? "disagree" : null, r.spike ? "coverage spike" : null, r.under10 && list === "stocks" ? "under $10" : null].filter(Boolean).join(" · ") || <span className="text-muted" title="No flag raised for this name">none</span>}
                 </td>
               </tr>
             ))}

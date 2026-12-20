@@ -1,6 +1,8 @@
 // The "Under $10" page's context pieces: the filter bar, a stock's context lines, its place on the list, the options
 // lean column and the flags still inside their 20 sessions. Everything here is display only: none of it feeds any
 // list, rule, grade or verdict, and none of it has been tested as a sign of where a price goes.
+import { useShowFirst } from "@/components/ui/show-first";
+import { FIRST_ROWS } from "@/lib/show-first";
 import { usePageView } from "@/components/ui/page-views";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -271,6 +273,8 @@ function RunBar({ f }: { f: RunningFlag }) {
 /** The flags written in the last 20 sessions, each with its run so far toward +30% or −30%. */
 export function RunningFlags({ view, live, outcomes }: { view: CheapContextView; live?: Record<string, { price: number }>; /** EXPLODE outcomes so far, by `${symbol}|${flag day}`. */ outcomes?: Record<string, ExplodeSoFar | null> }) {
   const flags = view.running.filter((f) => f.elapsed > 0);
+  // tabs15: a phone draws the first 25 cards and "Show all" (176 cards made Under $10 › Prices 61,669 px tall).
+  const { shown: phoneFlags, more } = useShowFirst(flags, FIRST_ROWS, "flags");
   if (!view.running.length) return null;
   return (
     <section className="rounded-xl border border-border bg-surface p-4">
@@ -283,7 +287,7 @@ export function RunningFlags({ view, live, outcomes }: { view: CheapContextView;
       ) : (
         <>
           <ul className="mt-3 space-y-2 sm:hidden">
-            {flags.map((f) => (
+            {phoneFlags.map((f) => (
               <li key={`${f.arm}${f.symbol}${f.day}`} className="rounded-lg border border-border p-2 text-sm">
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="font-mono font-medium">{f.symbol}<UnusualOptionsMark flag={f} /></span>
@@ -296,6 +300,7 @@ export function RunningFlags({ view, live, outcomes }: { view: CheapContextView;
               </li>
             ))}
           </ul>
+          {more && <div className="sm:hidden">{more}</div>}
           <div className="mt-3 hidden overflow-x-auto sm:block">
             <table className={`w-full text-sm ${outcomes ? "min-w-[52rem]" : "min-w-[44rem]"}`}>
               <thead>

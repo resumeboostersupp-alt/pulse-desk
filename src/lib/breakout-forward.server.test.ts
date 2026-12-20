@@ -5,7 +5,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { Sql } from "./db.ts";
-import { BOUGHT_OUT_KEY, DAY_KIND, RADAR_KEY, REFUSAL_KEY, TALLY_KEY, collectBreakoutForward, loadBreakoutChecklist, loadBreakoutRadar, throughFor, windowAt, type Fetcher, type ForwardDeps } from "./breakout-forward.server.ts";
+import { BOUGHT_OUT_KEY, DAY_KIND, GROWTH_KEY, RADAR_KEY, REFUSAL_KEY, TALLY_KEY, collectBreakoutForward, loadBreakoutChecklist, loadBreakoutRadar, throughFor, windowAt, type Fetcher, type ForwardDeps } from "./breakout-forward.server.ts";
 import type { ListKind } from "./breakout-forward.ts";
 import { noteState } from "./collector-budget.ts";
 
@@ -232,4 +232,23 @@ test("bug sweep 2026-12-07: a failed write of the coin and futures readings is n
   const view = await loadBreakoutRadar(base, Date.parse("2026-12-07T23:00:00Z"));
   assert.ok(view.radar, "the radar is stored");
   assert.equal(view.assets, null);
+});
+
+test("tabs15: an SEC copy that could not be read is not stored as no growth; a stored no-growth is asked again after a day", async () => {
+  const sql = await memoryDb();
+  const f = feed("2026-12-07");
+  let unread = true;
+  const asked: string[] = [];
+  const d: ForwardDeps = { ...deps(f.fetch), quarters: async (s) => { asked.push(s); return unread ? undefined : (deps(f.fetch).quarters!)(s, 0); } };
+  await collectBreakoutForward(sql, { now: new Date("2026-12-07T22:00:00Z"), budgetMs: 30_000, deps: d });
+  const [k1] = await sql<{ value: Record<string, unknown> | string }>`select value from kv where key = ${GROWTH_KEY}`;
+  const v1 = typeof k1.value === "string" ? JSON.parse(k1.value) : k1.value;
+  assert.ok(asked.length > 0, "the run asked for the stocks' quarters");
+  assert.deepEqual(Object.keys(v1), [], "nothing stored for an unread copy");
+  // Readable now: the next run stores the growth.
+  unread = false;
+  await collectBreakoutForward(sql, { now: new Date("2026-12-08T22:00:00Z"), budgetMs: 30_000, deps: d });
+  const [k2] = await sql<{ value: Record<string, { growth: unknown }> | string }>`select value from kv where key = ${GROWTH_KEY}`;
+  const v2 = (typeof k2.value === "string" ? JSON.parse(k2.value) : k2.value) as Record<string, { growth: unknown }>;
+  assert.ok(Object.values(v2).some((x) => x.growth != null), "growth stored once the copy reads");
 });

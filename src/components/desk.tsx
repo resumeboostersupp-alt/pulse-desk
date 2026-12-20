@@ -357,7 +357,9 @@ type FeedKey = "spy" | "btc" | "record" | "pulse" | "screener" | "nfl" | "econom
 /** What each tab shows from those feeds, so the open tab's feeds load first (the rest follow, a few at a time). */
 const TAB_FEEDS: Partial<Record<Tab, readonly FeedKey[]>> = {
   today: ["nfl", "macro", "catalysts", "pulse", "context", "plays", "portfolio", "screener", "record", "spy", "btc"],
-  markets: ["catalysts", "events", "portfolio", "record", "pulse"],
+  // tabs15: SPY's and Bitcoin's daily bars are the chart's and the Signal card's benchmark; read after the board they
+  // arrived seconds after the market's own bars, and the chart's BUY history replayed a second time from the start.
+  markets: ["catalysts", "events", "portfolio", "record", "pulse", "spy", "btc"],
   equity: ["catalysts"],
   futures: ["catalysts"],
   crypto: ["catalysts", "pulse"],

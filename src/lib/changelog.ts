@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "Today no longer jumps on a phone when it starts, long lists show their top first, and fewer empty cells",
+    changes: [
+      { kind: "fix", text: "Today on a phone: \"Signals today\" no longer jumps off the screen about 3 seconds in. The first-visit guide is drawn with the page, and hidden before the page shows once you have closed it." },
+      { kind: "fix", text: "Market pages: SPY's and Bitcoin's daily bars load with the page's own data, so the chart's BUY history and the Signal card are worked out once instead of again a few seconds later." },
+      { kind: "fix", text: "Deals and Under $10 › Prices on a phone: each list shows its first 25 rows with \"Show all\", so the first screens show the newest deals and flags instead of 60,000 to 145,000 px of rows. What to buy builds its unranked bets and set-aside questions only when you open them." },
+      { kind: "fix", text: "Breakout watchlist: a company whose SEC figures could not be read is asked again on the next run instead of showing no EPS or sales growth for a week; one stored with no growth is asked again after a day." },
+      { kind: "fix", text: "Undervalued: Fwd P/E and Target are left out of a page when almost none of its rows have them (analysts' figures have not been read since Nasdaq refused the site on 2026-12-08), with one line saying so. What people are saying: a row with no flag says \"none\"." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "Undervalued: December's list is marked as formed before the share-count fix, and the list now drops a diluted share count that does not add up",
     changes: [
       { kind: "model", text: "Undervalued, forward test: December 2026's list was ranked before the share-count fix, so its result will also be shown without December and with its names valued on a wrong share count dropped; you can see how much of any result rests on those errors (the test itself is judged exactly as first written)." },

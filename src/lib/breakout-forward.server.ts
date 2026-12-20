@@ -75,6 +75,8 @@ const COOL_OFF_MS = 24 * 3600_000;
 const PAUSE_MS = 400;
 const MAX_TRIES = 3;
 const GROWTH_EVERY_MS = 7 * 24 * 3600_000;
+/** tabs15: a stock stored with no growth is asked again after a day (it used to wait the full week). */
+const GROWTH_NONE_EVERY_MS = 24 * 3600_000;
 const REFUSAL_STATUS = new Set([403, 418, 429, 451]);
 
 export type Fetcher = (url: string, init: { headers: Record<string, string>; signal: AbortSignal }) => Promise<Response>;
@@ -83,8 +85,8 @@ export type ForwardDeps = {
   pauseMs?: number;
   /** Narrows the frozen list (tests only). */
   markets?: ReadonlyArray<[string, string, string, ListKind]>;
-  /** SEC quarters for a stock, oldest first; null when none. */
-  quarters?: (symbol: string, now: number) => Promise<ReadonlyArray<{ end: string; epsDiluted: number | null; revenue: number | null }> | null>;
+  /** SEC quarters for a stock, oldest first; null when none; undefined when the SEC copy could not be read (tried again next run). */
+  quarters?: (symbol: string, now: number) => Promise<ReadonlyArray<{ end: string; epsDiluted: number | null; revenue: number | null }> | null | undefined>;
   /** Stored FINRA readings for the symbols. */
   shortReadings?: (symbols: readonly string[]) => Promise<Map<string, { daysToCover: number | null; short: number; date: string }>>;
 };
@@ -371,13 +373,17 @@ async function extrasFor(sql: Sql, symbols: readonly string[], nowMs: number, un
     (async (symbol: string, now: number) => {
       const { loadFundamentals } = await import("./company-fundamentals.server.ts");
       const v = await loadFundamentals(symbol, null, now, { sql });
-      return v.status === "ok" && v.data ? v.data.quarters : null;
+      // tabs15: "unread" (an SEC pause or a failed read) is not "no quarters": it was stored as no growth for a week,
+      // which left EPS and Sales on a year ago empty on 27% of the Breakout watchlist's cells.
+      return v.status === "ok" && v.data ? v.data.quarters : v.status === "unread" ? undefined : null;
     });
-  const due = [...symbols].filter((s) => !store[s] || nowMs - store[s].at >= GROWTH_EVERY_MS).sort((a, b) => (store[a]?.at ?? 0) - (store[b]?.at ?? 0));
+  const every = (s: string) => (store[s]?.growth ? GROWTH_EVERY_MS : GROWTH_NONE_EVERY_MS);
+  const due = [...symbols].filter((s) => !store[s] || nowMs - store[s].at >= every(s)).sort((a, b) => (store[a]?.at ?? 0) - (store[b]?.at ?? 0));
   for (const s of due.slice(0, GROWTH_PER_RUN)) {
     if (Date.now() > until + 10_000) break;
     try {
       const q = await quarters(s, nowMs);
+      if (q === undefined) continue;
       store[s] = { at: nowMs, growth: q && q.length ? growthFromQuarters(q) : null };
     } catch {
       /* tried again next run */

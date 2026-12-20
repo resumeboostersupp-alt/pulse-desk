@@ -3,6 +3,8 @@
 // between 0.01 cents and 5 bucks"). Store only: the rows are what the "small deals" step stored from SEC filings.
 // Lists sort only by date, size and dilution (no ranking until a registered test passes); every card is "Not tested
 // yet"; any gain to the business is worded as the company's claim. Rules: src/lib/smalldeals/deals-view.ts.
+import { useShowFirst } from "@/components/ui/show-first";
+import { FIRST_ROWS } from "@/lib/show-first";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadSmallDeals, loadSmallDealsFor, type CompanyDeals, type DealRow, type SmallDealsLoad } from "@/lib/smalldeals/deals.functions";
@@ -152,6 +154,8 @@ function useDrawer(list: readonly DealRow[]) {
 function DealSection({ def, rows, sort, empty, read }: { def: (typeof LISTS)[number]; rows: readonly DealRow[]; sort: DealSort; empty: string; read: SignalRead }) {
   const shown = useMemo(() => sortDeals(rows.filter((r) => r.list === def.k), sort), [rows, def.k, sort]);
   const { setOpen, drawer } = useDrawer(shown);
+  // tabs15: the first 25 deals and "Show all" (the Deals page was 145,574 px tall on a phone with every list open).
+  const { shown: first, more } = useShowFirst(shown, FIRST_ROWS, "deals");
   return (
     <section className="rounded-xl border border-border bg-surface p-4" data-testid={`deals-${def.k}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -160,7 +164,7 @@ function DealSection({ def, rows, sort, empty, read }: { def: (typeof LISTS)[num
       </div>
       <p className="mt-1 text-sm text-muted">{def.what}</p>
       <p className="mt-1 text-xs"><TrustLine trust={dealTrust()} compact /></p>
-      {shown.length === 0 ? <p className="mt-2 text-sm text-muted" data-deals-empty-why>{empty}</p> : <ul className="mt-2">{shown.map((r) => <DealLine key={r.accession} r={r} onOpen={() => setOpen(r.accession)} read={read} />)}</ul>}
+      {shown.length === 0 ? <p className="mt-2 text-sm text-muted" data-deals-empty-why>{empty}</p> : <><ul className="mt-2">{first.map((r) => <DealLine key={r.accession} r={r} onOpen={() => setOpen(r.accession)} read={read} />)}</ul>{more}</>}
       {drawer}
     </section>
   );
