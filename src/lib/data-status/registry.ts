@@ -183,6 +183,14 @@ export const DATASETS: readonly Dataset[] = [
     usedBy: "the Screener's Every stock view and its header counts", source: "built from universe_names, universe_bars, screen_days and the stored Signal readings (no outside request)",
   },
   {
+    // bets8 (2026-12-20): append-only, a few dozen rows a day, read whole by the probes.
+    id: "poll-store", name: "VoteHub polls and the day's poll average", what: "Each approval and generic-ballot poll the site's VoteHub read held, once, with when it was first held, and per day the plain average per question and answer.",
+    tables: ["poll_reads", "poll_daily"], newest: "select max(read_at) as newest from poll_daily", rule: { kind: "hours", hours: 36 },
+    coverage: { sql: "select (select count(distinct day) from poll_daily where day >= current_date - 7)::int as n, 7 as of", of: "days of the last week with a stored average" },
+    validity: [{ id: "range", text: "daily averages outside 0 to 100 or counting no polls", sql: "select count(*)::int as bad from poll_daily where pct < 0 or pct > 100 or polls < 1" }],
+    usedBy: "nothing on a page yet: kept so a politics calibration (poll average against Kalshi and Polymarket approval and generic-ballot ladders) can be registered on what the site held each day", source: "VoteHub's public poll list, from the site's kept read (kv feed:votehub-polls), written by the bets5-verdicts job (no request)",
+  },
+  {
     id: "marketstack-history", name: "Marketstack 15-year histories", what: "Up to fifteen years of daily bars per ticker, packed one row a ticker.",
     tables: ["marketstack_bars"], newest: "select max(fetched_at) as newest from marketstack_bars", rule: { kind: "hours", hours: 72 },
     coverage: { sql: "select (select count(*) from marketstack_bars)::int as n, (select count(*) from marketstack_tickers where us)::int as of", of: "US tickers in Marketstack's directory read so far" },

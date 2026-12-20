@@ -90,6 +90,15 @@ export async function runVerdictJob(sql: Sql, opts: { now?: number } = {}): Prom
     const row: Record<string, unknown> = { venue: r.venue, id: r.id, kind: "ladder", side: e.side, event_id: r.eventId, subject: subjectOf(r.category, r.event), closes_at: r.closesAt, price: e.price, fee: e.fee, cost: e.cost, edge: e.edge, contracts: e.contracts ?? null, other_venue: e.other?.venue ?? null, other_id: e.other?.id || null, other_side: e.other?.side ?? null, other_cost: e.other?.cost ?? null, placebo_cost: null, reason: v.reason.slice(0, 400) };
     for (const c of Object.keys(cols)) cols[c].push(row[c]);
   }
+  // bets8: the two forward records (2026-12-20-bets8-history-v2-forward: the v2 history BUYs the boards SHOW, after the
+  // bets7 gate; 2026-12-20-bets8-time-decay-forward: picks in the grid cells judged passed). Own kinds, so neither the
+  // bets5 record nor the ladder record reads them.
+  const { boardVerdicts } = await import("./bets-board.server.ts");
+  const { forwardRows, keptJudgement } = await import("./bets8.server.ts");
+  const fwd = forwardRows(s.rows.filter((r) => verdicts.has(`${r.venue}|${r.id}`)), boardVerdicts(s, ctx, now), await keptJudgement(sql), now);
+  for (const row of fwd) {
+    for (const c of Object.keys(cols)) cols[c].push((row as unknown as Record<string, unknown>)[c]);
+  }
   let written = 0;
   if (cols.venue.length) {
     const res = (await sql.query(
@@ -160,7 +169,13 @@ export async function runVerdictJob(sql: Sql, opts: { now?: number } = {}): Prom
   const { ladderRecord } = await import("./bets6.ts");
   const ladder = ladderRecord(rows, now);
   await kvSet(LADDER_RECORD_KEY, { ...ladder, at: new Date(now).toISOString() });
-  const note = `bets5 verdicts: ${buys} buys on the board, ${written} newly written (${Number(total) || 0} in all); ${graded} graded (${voided} void). ${shownRecord.line} Ladder (bets6): ${ladder.line}.`;
+  // bets8: both forward records for the pages and the owner route (kv bets8-forward-record).
+  const { forwardRecords, FORWARD_RECORD_KEY, appendPolls } = await import("./bets8.server.ts");
+  const forward = await forwardRecords(sql, rows, now);
+  await kvSet(FORWARD_RECORD_KEY, { ...forward, at: new Date(now).toISOString() });
+  // bets8: the day's VoteHub poll average, append-only, from the kept read (no request).
+  const polls = await appendPolls(sql).catch((e: unknown) => ({ note: `polls not stored (${e instanceof Error ? e.message.slice(0, 120) : "error"})` }));
+  const note = `bets5 verdicts: ${buys} buys on the board, ${written} newly written (${Number(total) || 0} in all); ${graded} graded (${voided} void). ${shownRecord.line} Ladder (bets6): ${ladder.line}. ${fwd.length} bets8 forward picks this run. History v2 (bets8): ${forward["history-v2"].line}. Time decay (bets8): ${forward.decay.line}. ${polls.note}.`;
   return { ran: true, written, buys, graded, voided, judged, note };
 }
 

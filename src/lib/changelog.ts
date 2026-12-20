@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "Kalshi and Polymarket: a pair BUY says what $25 and $100 across both legs really lock in, and any BUY the new history rule shows carries its own forward record",
+    changes: [
+      { kind: "feature", text: "Kalshi and Polymarket, an opened cross-exchange or ladder pair BUY: you can now see what $25 and $100 spent across both legs really buy, walking both order books (the other leg's book is read when you open it), at what average pair price and how much a pair still locks in after both fees, so you know whether the gap survives a real order and not just the best prices." },
+      { kind: "model", text: "If the hours-to-close backtest passes a band on 12-21, the history BUYs it lets the boards show are written to their own forward record (2026-12-20-bets8-history-v2-forward, written down before the backtest is judged) and their record line quotes how those shown BUYs have actually done, instead of resting on the backtest alone. Any time-decay cell the backtest passes is recorded forward the same way (2026-12-20-bets8-time-decay-forward) and shown nowhere until it is judged." },
+      { kind: "data", text: "The site now keeps every VoteHub approval and generic-ballot poll it reads, with when it first held it, and each day's plain average per question and answer, append-only, so a poll-to-price calibration of the politics ladders can be tested later on what the site really knew each day." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "One BUY or NOT A BUY per stock everywhere: Under $10, Small deals, Explosive and the commodity companies read the Screener's reading",
     changes: [
       { kind: "fix", text: "Under $10, All stocks: the Signal column now shows BUY or NOT A BUY for the stocks outside the nightly $1B+ scan too (it was a dash on every one of them), read from the stock's row in the Screener with the same rule; a stock the rule cannot read says why on its row (for example only 40 daily closes stored, the rule needs 210). \"Buys only\" and the Signal sort use them." },

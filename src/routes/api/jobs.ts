@@ -69,6 +69,10 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=bets7-history                 bets7: judges 2026-12-20-bets7-history-v2-backtest and -time-decay-backtest once
 //                                                 (kv bets7-history-v2-judged) and keeps the history gate's cells (kv bets7-
 //                                                 history-v2) for the boards; bets7-history.yml; write window only; store only.
+//   /api/jobs?bets=record[&keys=bets5,bets6,...][&full=1][&breakdown=0]   bets8: read only. The kept bets records (kv
+//                                                 bets5-verdict-record, -judged, bets6-ladder-record, bets7-history-v2,
+//                                                 -judged, bets8-forward-record) and the graded verdicts grouped by exchange,
+//                                                 kind, subject, price band and hours to close. Touches no outside host.
 //   /api/jobs?mode=media6-features              each asset's news sentiment features as of now (level, 24-hour change,
 //                                                  surprise against its own 30 days, buzz, driving headlines) into
 //                                                  entity_sentiment_features, once a day, write window only (media6-features.yml;
@@ -369,6 +373,17 @@ export const Route = createFileRoute("/api/jobs")({
             if (kind && !["equity", "crypto", "futures", "fx"].includes(kind)) return Response.json({ ok: false, error: "kind=equity|crypto|futures|fx" }, { status: 400 });
             const rows = await m6.featuresKnownBy(await getSql(), new Date(at).toISOString(), (kind ?? undefined) as Parameters<typeof m6.featuresKnownBy>[2]);
             return Response.json({ ok: true, at: new Date(at).toISOString(), rows }, { headers: { "cache-control": "no-store" } });
+          }
+          if (params.get("bets") === "record") {
+            // bets8: the bets forward records for the owner, builders and the integrator, read only (kv rows and one
+            // grouped read of bet_verdicts). keys=bets5,bets5-judged,bets6,bets7,bets7-judged,bets8 (default all);
+            // full=1 includes the history gate's live cells; breakdown=0 leaves out the grouped read.
+            const { OWNER_KEYS, ownerRead } = await import("@/lib/bets8.server");
+            const keys = (params.get("keys") ?? Object.keys(OWNER_KEYS).join(",")).split(",").map((k) => k.trim()).filter(Boolean);
+            const bad = keys.filter((k) => !OWNER_KEYS[k]);
+            if (bad.length) return Response.json({ ok: false, error: `keys=${Object.keys(OWNER_KEYS).join("|")} (comma-separated)` }, { status: 400 });
+            const sql = await (await import("@/lib/db")).getSql();
+            return Response.json(await ownerRead(sql, { keys, full: params.get("full") === "1", breakdown: params.get("breakdown") !== "0" }), { headers: { "cache-control": "no-store" } });
           }
           const sentimentArg = params.get("sentiment");
           if (sentimentArg === "pending" || sentimentArg === "status") {

@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import type { BoardQuery, EventView, MarketBoard, MarketExtras, ResolvedView } from "@/lib/bets-board.server";
+import type { BoardQuery, EventView, MarketBoard, MarketBook, MarketExtras, ResolvedView } from "@/lib/bets-board.server";
 import type { FeedView } from "@/lib/feed-cache.server";
 import type { BigTrade } from "@/lib/bets-board";
 
@@ -45,6 +45,18 @@ export const loadMarketExtras = createServerFn({ method: "POST" })
       return await marketExtras(await getSql(), String(data?.venue ?? ""), String(data?.id ?? ""));
     } catch (error) {
       return failedWith(error, "This market");
+    }
+  });
+
+/** bets8: the order book alone of a pair BUY's other leg, for the two-book fill line (bets8.ts pairFill). */
+export const loadMarketBook = createServerFn({ method: "POST" })
+  .validator((input: { venue: string; id: string }) => input)
+  .handler(async ({ data }): Promise<MarketBook | Failed> => {
+    try {
+      const { marketBook } = await import("@/lib/bets-board.server");
+      return await marketBook(String(data?.venue ?? ""), String(data?.id ?? ""));
+    } catch (error) {
+      return failedWith(error, "This order book");
     }
   });
 

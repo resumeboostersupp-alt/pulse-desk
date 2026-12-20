@@ -444,7 +444,7 @@ export type HistoryForward = { graded: number; mean: number | null } | null | un
  * place. Other edges stay; the call is worked out again from what is left (one side: BUY; both: NO BET). A veto or a
  * thin-book NO BET is left as it was. `recordOf` gives the record line of an edge kind that ends up making the call.
  */
-export function gateHistory(v: Verdict, m: VerdictMarket, gate: HistoryGate | null | undefined, now: number, forward: HistoryForward, recordOf: (kind: Edge["kind"]) => string): Verdict & { heldBack?: string } {
+export function gateHistory(v: Verdict, m: VerdictMarket, gate: HistoryGate | null | undefined, now: number, forward: HistoryForward, recordOf: (kind: Edge["kind"]) => string, /** bets8: the v2 BUYs' own forward record line (2026-12-20-bets8-history-v2-forward), when its job has run. */ v2Line: string | null = null): Verdict & { heldBack?: string } {
   const had = v.edges.some((e) => e.kind === "history");
   const decided = v.call !== "NO BET" || v.reason.startsWith("edges disagree");
   if (!had || !decided) return v;
@@ -459,7 +459,7 @@ export function gateHistory(v: Verdict, m: VerdictMarket, gate: HistoryGate | nu
   const sides = new Set(edges.map((e) => e.side));
   if (sides.size > 1) return { ...v, call: "NO BET", kind: null, edge: null, record: "", reason: `edges disagree: ${edges.map((e) => `${EDGE_NAMES[e.kind].toLowerCase()} says ${e.side === "yes" ? "Yes" : "No"}`).join(", ")}`, edges };
   const top = edges[0];
-  const record = top.kind === "history" ? `backtest passed (${HISTORY_V2_ID}); no forward record yet` : recordOf(top.kind);
+  const record = top.kind === "history" ? `backtest passed (${HISTORY_V2_ID}); ${v2Line ?? "no forward record yet"}` : recordOf(top.kind);
   return { ...v, call: top.side === "yes" ? "BUY YES" : "BUY NO", kind: top.kind, edge: top.edge, reason: top.reason, record, edges, ...(v2 ? {} : { heldBack }) };
 }
 
