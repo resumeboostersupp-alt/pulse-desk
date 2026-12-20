@@ -86,11 +86,14 @@ test("the test's own copy of the stock list is the cheap list as built on the fr
   const symbols = exploderForwardList.markets.map((m) => m[0]);
   assert.equal(new Set(symbols).size, symbols.length, "each symbol once");
   assert.deepEqual(symbols, [...symbols].sort(), "in symbol order");
-  // While the cheap list is still the frozen build, the copy must match it exactly; after a rebuild the copy stands alone.
+  // While the cheap list is still the frozen build, the copy must match it exactly, less the non-common listings lists1
+  // dropped from the cheap list on 2026-12-20 (the frozen copy keeps them: register 2026-12-20-lists1-scan-lists-common-
+  // shares-only grades it as recorded); after a rebuild the copy stands alone.
   if (cheapUniverse.builtAt === exploderForwardList.builtAt) {
+    const pruned = new Set((cheapUniverse.pruned?.dropped ?? []).map((d) => d.s));
     const seen = new Map<string, [string, string]>();
     for (const m of cheapUniverse.markets) if (!seen.has(m.s)) seen.set(m.s, [m.n, m.sec]);
-    assert.deepEqual(exploderForwardList.markets, [...seen].map(([s, [n, sec]]) => [s, n, sec]).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)));
+    assert.deepEqual(exploderForwardList.markets.filter((m) => !pruned.has(m[0])), [...seen].map(([s, [n, sec]]) => [s, n, sec]).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)));
   }
 });
 
