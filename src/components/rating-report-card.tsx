@@ -6,9 +6,10 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadReportCard, type ReportCardAnswer } from "@/lib/learn/report-card.functions";
 import type { CardRow } from "@/lib/learn/report-card";
+import { fmtPct, fmtSigned } from "@/components/ui/format";
 
 const pc = (x: number | null, d = 0) => (x == null ? "–" : `${(x * 100).toFixed(d)}%`);
-const signed = (x: number | null, bets: boolean) => (x == null ? "–" : bets ? `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)}¢` : `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(2)}%`);
+const signed = (x: number | null, bets: boolean) => (x == null ? "–" : bets ? fmtSigned(x * 100, 1, "¢") : fmtPct(x, 2));
 
 function Calibration({ r }: { r: CardRow }) {
   if (!r.calibration?.length) return null;
