@@ -24,6 +24,8 @@ test("every workflow declares the job token's rights at the top (least privilege
     "alerts-send.yml": ["issues"],
     // cicd4: deletes merged, idle builder/* branch refs through the API, nothing else (scripts/branch-cleanup.test.mjs).
     "branch-cleanup.yml": ["contents"],
+    // cicd4: one issue when a test flakes 3+ times in 7 days (scripts/flaky-ledger-lib.mjs).
+    "flaky-ledger.yml": ["issues"],
   };
   for (const f of files) {
     const writes = [...read(f).matchAll(/^\s+([a-z-]+):\s*write\s*$/gm)].map((m) => m[1]);
