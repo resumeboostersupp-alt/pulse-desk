@@ -88,11 +88,35 @@ export function fifths(scores: ReadonlyArray<{ symbol: string; score: number }>)
 
 /** The five parts' points in a fixed order (earnings, cash, debt, record, recent), null where a part had no figure. */
 export const PART_ORDER: readonly SafetyKey[] = ["earnings", "cash", "debt", "record", "recent"];
-export type SafetyCols = { sc: number | null; scp: Array<number | null> | null };
+/**
+ * Why a part has no points (tabs13: the table showed a bare dash in 14 of 38 Cash flow and 31 of 38 Debt cells), as a
+ * short code in the same order: "nc" not comparable for the structure, "nosec" no SEC figures, "nofig" the filings hold
+ * no figure for it (free cash flow, or net debt and operating profit); null where the part has points.
+ */
+export type PartWhy = "nc" | "nosec" | "nofig";
+export type SafetyCols = { sc: number | null; scp: Array<number | null> | null; scw?: Array<PartWhy | null> | null };
 export function safetyCols(sf: Safety): SafetyCols {
   if (!sf.parts.length) return { sc: null, scp: null };
-  const by = new Map(sf.parts.map((p) => [p.key, p.points]));
-  return { sc: sf.score, scp: PART_ORDER.map((k) => by.get(k) ?? null) };
+  const by = new Map(sf.parts.map((p) => [p.key, p]));
+  const scp = PART_ORDER.map((k) => by.get(k)?.points ?? null);
+  const whyOf = (k: SafetyKey): PartWhy | null => {
+    const p = by.get(k);
+    if (!p || p.points != null) return null;
+    return p.said.startsWith("Left out") ? "nc" : p.said.startsWith("No SEC figures") ? "nosec" : "nofig";
+  };
+  const scw = PART_ORDER.map(whyOf);
+  return scw.some((w) => w != null) ? { sc: sf.score, scp, scw } : { sc: sf.score, scp };
+}
+/** The words for a part's missing points, by part. */
+export function partWhyWords(key: SafetyKey, why: PartWhy | null | undefined): { short: string; long: string } {
+  if (why === "nc") return { short: "left out", long: "Left out: not comparable for this structure (not counted as zero)." };
+  if (why === "nosec") return { short: "no filings", long: "No SEC figures on file for this listing, so this part is left out (not counted as zero)." };
+  if (why === "nofig") return key === "debt"
+    ? { short: "not filed", long: "The filings give no net debt or no operating profit for the same year (banks and insurers usually file no operating profit line), so this part is left out (not counted as zero)." }
+    : key === "cash"
+      ? { short: "not filed", long: "The filings give no free cash flow for the same twelve months (operating cash flow or capital spending is not filed), so this part is left out (not counted as zero)." }
+      : { short: "not filed", long: "The filings give no profit figure for the same twelve months, so this part is left out (not counted as zero)." };
+  return { short: "–", long: "No figure for this part: left out of the score, not counted as zero" };
 }
 
 /**
