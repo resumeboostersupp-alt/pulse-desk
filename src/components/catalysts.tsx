@@ -202,7 +202,7 @@ function MethodFold() {
   const p = (x: number | null | undefined) => (x == null ? "–" : `${(x * 100).toFixed(1)}%`);
   const s = catalystSizeResults;
   return (
-    <Fold summary="How catalysts are found, and what they are tested for" hint="sources, confidence, tests" className="border-t border-border">
+    <Fold lazy summary="How catalysts are found, and what they are tested for" hint="sources, confidence, tests" className="border-t border-border">
       <div className="space-y-2 text-sm text-muted">
         <p>Company dates: Nasdaq's earnings date (its vendor's estimate; marked confirmed only when Finnhub gives the same day), Nasdaq's dividend history (ex-dividend and pay dates declared by the company), Nasdaq's splits calendar, and IPO lock-up expiry worked out as the IPO date plus 180 days. Shareholder meetings are in none of these feeds and show as –.</p>
         <p>

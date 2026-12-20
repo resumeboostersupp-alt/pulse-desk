@@ -100,6 +100,7 @@ export function SignalsStrip({ tab, symbols, page }: { tab: StripTab; symbols?: 
   return (
     <section aria-label="Signals firing" data-signals-strip={tab} className="card mb-4">
       <Fold
+        lazy
         summary={`Signals firing on this page (${rows.length || "–"})`}
         hint={!state ? "reading…" : state.unavailable ? state.unavailable : real ? `${real} with an edge after costs` : "none has shown an edge after costs yet"}
       >

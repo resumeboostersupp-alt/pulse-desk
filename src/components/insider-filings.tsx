@@ -115,7 +115,7 @@ export function InsiderFilings({ symbol }: { symbol: string }) {
             </p>
           )}
           {rows.length > 0 ? (
-            <Fold summary={`Every transaction in these filings (${rows.length})`} hint="who, what, how many shares, at what price" className="mt-3" inset>
+            <Fold lazy summary={`Every transaction in these filings (${rows.length})`} hint="who, what, how many shares, at what price" className="mt-3" inset>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[760px] text-left text-sm">
                   <thead className="text-xs text-muted">

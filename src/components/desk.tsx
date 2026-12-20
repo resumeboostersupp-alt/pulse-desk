@@ -137,7 +137,7 @@ import { BudgetExceeded, historyDeadline, withTimeBudget } from "@/lib/time-budg
 import { basisWordsFor } from "@/lib/day-basis";
 import { CATALYST_ONLY_PARAM, CATALYST_PARAM } from "@/lib/chart-catalysts";
 import { marketBlocks, marketKindWord } from "@/lib/market-layout";
-import { sideListGroups } from "@/lib/side-list-order";
+import { SIDE_GROUP_STEP, capSideGroups, sideListGroups } from "@/lib/side-list-order";
 import { bookDefaultSort, groupsInOrder, usFirst } from "@/lib/tabs2-a";
 import { RECORD_PHONE_ROWS } from "@/lib/tabs2-b";
 import { RelatedRow } from "@/components/related-row";
@@ -1428,7 +1428,10 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
   // The rows a price page shows, for the signals strip (it cuts each signal's list to them).
   const stripSymbols = useMemo(() => (board ?? []).filter((quote) => quote.kind === tab && (!needle || quote.symbol.toLowerCase().includes(needle) || quote.name.toLowerCase().includes(needle))).map((quote) => quote.symbol), [board, needle, tab]);
   // uiux7 B: the side list opens on the watched names, then US stocks, then the world (side-list-order.ts).
-  const quoteGroups: Array<[string, Quote[]]> = sideListGroups(shownQuotes, watch.map((w) => w.id));
+  const quoteGroupsAll: Array<[string, Quote[]]> = sideListGroups(shownQuotes, watch.map((w) => w.id));
+  // tabs9: each group shows its first rows (and the open market); a typed filter or "Show all" shows every row.
+  const [sideOpen, setSideOpen] = useState<ReadonlySet<string>>(() => new Set());
+  const quoteGroups = capSideGroups(quoteGroupsAll, SIDE_GROUP_STEP, { keepId: selected?.id ?? null, open: sideOpen, all: !!needle });
 
   /** Opening a section from the navigation starts it at the top and closes the phone's page list. */
   const go = (next: Tab) => {
@@ -2246,7 +2249,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
               {!board && !boardError && <p className="px-4 py-6 text-sm text-muted">Loading public quotes…</p>}
               {board && shownQuotes.length === 0 && <p className="px-4 py-6 text-sm text-muted">No symbol matches.</p>}
               <div className="max-h-[70vh] overflow-auto">
-                {quoteGroups.map(([label, rows]) =>
+                {quoteGroups.map(({ label, rows, total }) =>
                   rows.length ? (
                     <div key={label}>
                       <p className="px-4 pt-3 text-xs uppercase tracking-wider text-muted">{label}</p>
@@ -2274,6 +2277,11 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                           </li>
                         ))}
                       </ul>
+                      {total > rows.length && (
+                        <button type="button" onClick={() => setSideOpen((cur) => new Set([...cur, label]))} className="min-h-11 w-full px-4 py-2 text-left text-xs text-muted hover:bg-surface-2 hover:text-fg" data-side-more={label}>
+                          Show all {total.toLocaleString("en-US")} {label === "FX" ? "currencies" : label.toLowerCase()} ({(total - rows.length).toLocaleString("en-US")} more; the filter above searches them all)
+                        </button>
+                      )}
                     </div>
                   ) : null,
                 )}

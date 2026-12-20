@@ -336,7 +336,7 @@ export function AssetNews({ symbol, kind, onFlags }: { symbol: string; kind: str
   const rest = (items ?? []).filter((i) => !PRIMARY.includes(i.lane));
   const cut = (l: StreamItem[]) => (all ? l : l.slice(0, 5));
   return (
-    <Fold inset summary={`News about ${symbol}${items ? ` (${items.length} in 30 days)` : ""}`} hint="press releases, regulators, outlets" className="mt-3">
+    <Fold inset lazy summary={`News about ${symbol}${items ? ` (${items.length} in 30 days)` : ""}`} hint="press releases, regulators, outlets" className="mt-3">
       {items === undefined && <p className="text-xs text-muted">Reading the stored news…</p>}
       {items === null && <p className="text-xs text-muted">The news store could not be read just now.</p>}
       {items && items.length === 0 && <p className="text-xs text-muted">No stored item in the last 30 days names {symbol} (by its exchange and ticker, a ticker list, or its exact company name).</p>}

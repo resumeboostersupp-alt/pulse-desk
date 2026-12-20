@@ -147,7 +147,7 @@ export function SayingBlockView({ view }: { view: S3View }) {
           {staleReaders.map((r) => `${r.name}: ${r.readAt ? `last read ${age(r.ageHours)}` : "never read"} (${r.note})`).join(" · ")}
         </p>
       )}
-      <Fold summary={`Everything read (${m.all.length} stored headline${m.all.length === 1 ? "" : "s"}) and how it is scored`} className="border-t border-border px-4 py-2">
+      <Fold lazy summary={`Everything read (${m.all.length} stored headline${m.all.length === 1 ? "" : "s"}) and how it is scored`} className="border-t border-border px-4 py-2">
         <p className="text-xs text-muted">{m.lookedFor}</p>
         <p className="mt-1 text-xs text-muted">
           Of {m.counts.stored} stored: {m.counts.about} about it, {m.counts.mention} only mention it, {m.counts.unrelated} do not name it. Of those about it: {m.counts.independent} counted, {m.counts.company} the company's own releases, {m.counts.promoter} paid third-party releases, {m.counts.notCounted} from stock-pick and templated sites (shown, never counted).

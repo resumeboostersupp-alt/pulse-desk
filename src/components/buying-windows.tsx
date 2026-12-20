@@ -209,7 +209,7 @@ function Figures({ text }: { text: string }) {
 /** "Why it's here": five labelled lines, each from stored data with its date or source; details in a fold. */
 function WhyBlock({ lines, open, extra }: { lines: WhyLine[]; open: boolean; extra?: Partial<Record<WhyLine["key"], ReactNode>> }) {
   return (
-    <Fold summary="Why it's here" hint="the trigger, the record, the company, the risks" open={open} className="-mx-4 sm:-mx-5">
+    <Fold lazy summary="Why it's here" hint="the trigger, the record, the company, the risks" open={open} className="-mx-4 sm:-mx-5">
       <dl className="space-y-2">
         {lines.map((l) => (
           <div key={l.key}>
@@ -791,7 +791,7 @@ export function BuyingWindowsTab({ onOpen }: { onOpen?: OpenWindow }) {
         <Sub k="method">
         <Panel>
           <HistoryFold rows={store.history ?? []} evidence={store.evidence} />
-          <Fold summary="Every input and its test" hint="what may open a window, and what is context only">
+          <Fold lazy summary="Every input and its test" hint="what may open a window, and what is context only">
             <p className="mb-1 font-medium">May open a window</p>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[520px] text-left text-xs">

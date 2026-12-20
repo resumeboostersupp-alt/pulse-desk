@@ -29,7 +29,7 @@ export function SentimentMethod({ evidence }: { evidence: SentimentEvidence | nu
   const o = evidence?.options ?? null;
   const f = evidence?.forward ?? null;
   return (
-    <Fold summary="How sentiment is read" hint="and what has been tested" className="mt-3" inset>
+    <Fold lazy summary="How sentiment is read" hint="and what has been tested" className="mt-3" inset>
       <div className="space-y-2 text-xs">
         <p>{TWO_FACTORS} Each factor is shown on its own; they are never added into a score.</p>
         <p>

@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { isUsListing, sideListGroups, type SideQuote } from "./side-list-order.ts";
+import { capSideGroups, isUsListing, sideListGroups, SIDE_GROUP_STEP, type SideQuote } from "./side-list-order.ts";
 
 const q = (id: string, kind: SideQuote["kind"] = "equity"): SideQuote => ({ id, symbol: id, kind });
 
@@ -26,4 +26,20 @@ test("watched first, then US stocks, then the world; board order kept inside eac
 test("the desk's side list uses sideListGroups", () => {
   const desk = readFileSync(new URL("../components/desk.tsx", import.meta.url), "utf8");
   assert.match(desk, /sideListGroups\(shownQuotes,/);
+});
+
+// tabs9: the side list drew all 2,485 markets (about 7,300 words) on every market page.
+test("capSideGroups: each group's first rows plus the open market; an opened group or a filter shows all; totals kept", () => {
+  const q = (i: number): SideQuote => ({ id: `S${i}`, symbol: `S${i}`, kind: "equity" });
+  const groups: Array<[string, SideQuote[]]> = [["Watched", [q(9000)]], ["Stocks", Array.from({ length: 500 }, (_, i) => q(i))]];
+  const capped = capSideGroups(groups, SIDE_GROUP_STEP, { keepId: "S321" });
+  assert.equal(capped[0].rows.length, 1);
+  assert.equal(capped[1].total, 500);
+  assert.equal(capped[1].rows.length, SIDE_GROUP_STEP + 1);
+  assert.equal(capped[1].rows.at(-1)?.id, "S321", "the open market stays in the list");
+  assert.equal(capSideGroups(groups, SIDE_GROUP_STEP, { keepId: "S3" })[1].rows.length, SIDE_GROUP_STEP, "already shown: not added twice");
+  assert.equal(capSideGroups(groups, SIDE_GROUP_STEP, { open: new Set(["Stocks"]) })[1].rows.length, 500);
+  assert.equal(capSideGroups(groups, SIDE_GROUP_STEP, { all: true })[1].rows.length, 500);
+  const desk = readFileSync(new URL("../components/desk.tsx", import.meta.url), "utf8");
+  assert.match(desk, /capSideGroups\(quoteGroupsAll, SIDE_GROUP_STEP, \{ keepId: selected\?\.id \?\? null, open: sideOpen, all: !!needle \}\)/);
 });

@@ -336,7 +336,7 @@ export function CatalystTable({ rows, symbol, windowWords, className = "", unit 
   const sorted = useMemo(() => sortRows(rows, sort.key, sort.dir), [rows, sort]);
   const moveCell = (x: number | null, future: boolean) => <td className={`whitespace-nowrap px-2 py-1 text-right font-mono tabular-nums ${future ? "text-muted" : TONE_CLASS[moveTone(x)]}`}>{future ? "ahead" : moveText(x, unit)}</td>;
   return (
-    <Fold summary="Catalysts in this window" hint={`${rows.length} event${rows.length === 1 ? "" : "s"}${windowWords ? ` · ${windowWords}` : ""}`} className={className} inset>
+    <Fold lazy summary="Catalysts in this window" hint={`${rows.length} event${rows.length === 1 ? "" : "s"}${windowWords ? ` · ${windowWords}` : ""}`} className={className} inset>
       {rows.length === 0 ? (
         <p className="text-xs text-muted">No switched-on catalyst falls inside this window. Switch more chips on, or choose a longer window.</p>
       ) : (

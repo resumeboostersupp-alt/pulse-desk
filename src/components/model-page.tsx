@@ -1,6 +1,7 @@
 import { fmtSigned } from "@/components/ui/format";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { testAnchor } from "@/lib/palette";
+import { WANT_EVENT } from "@/lib/go-event";
 import { View, ViewBar, usePageView } from "@/components/ui/page-views";
 import { ModelCards } from "@/components/picks-models";
 import { ModelScorecard } from "@/components/model-scorecard";
@@ -541,6 +542,9 @@ function PartsLine({ parts }: { parts: Parts }) {
   );
 }
 
+/** How many tests the list shows before "Show more" (passes first). */
+const TESTS_STEP = 40;
+
 function TestsSection({ register, onRetry }: { register: Loaded<RegisteredTest[] | null>; onRetry: () => void }) {
   const [show, setShow] = useState<Bucket | "all">("all");
   const tests = Array.isArray(register) ? register : null;
@@ -556,7 +560,24 @@ function TestsSection({ register, onRetry }: { register: Loaded<RegisteredTest[]
     for (const r of ordered) c[r.b] += 1;
     return c;
   }, [ordered]);
-  const visible = ordered.filter((r) => show === "all" || r.b === show);
+  const listed = ordered.filter((r) => show === "all" || r.b === show);
+  // tabs9: the page was 66,000 words (every test's text in the page). The passes lead, the first TESTS_STEP rows
+  // show, and "Show more" adds the rest; a link to a test further down (#test-<id>) shows enough to include it.
+  const [limit, setLimit] = useState(TESTS_STEP);
+  useEffect(() => {
+    const want = (event: Event) => {
+      const id = (event as CustomEvent<string>).detail;
+      if (typeof id !== "string" || !id.startsWith("test-")) return;
+      const at = ordered.findIndex((r) => testAnchor(r.t.id) === id);
+      if (at >= 0) {
+        setShow("all");
+        setLimit((l) => Math.max(l, at + 1));
+      }
+    };
+    window.addEventListener(WANT_EVENT, want);
+    return () => window.removeEventListener(WANT_EVENT, want);
+  }, [ordered]);
+  const visible = listed.slice(0, limit);
 
   if (register === undefined)
     return (
@@ -639,6 +660,11 @@ function TestsSection({ register, onRetry }: { register: Loaded<RegisteredTest[]
           ))}
         </ul>
       )}
+      {listed.length > visible.length && (
+        <button type="button" onClick={() => setLimit((l) => l + TESTS_STEP * 2)} className="min-h-11 rounded-full border border-border px-4 text-sm text-muted hover:bg-surface-2" data-tests-more="">
+          Show {Math.min(TESTS_STEP * 2, listed.length - visible.length)} more of {listed.length} ({listed.length - visible.length} not shown)
+        </button>
+      )}
       <CodeCheckFold />
     </Section>
   );
@@ -652,7 +678,8 @@ function TestFold({ id, summary, children }: { id: string; summary: ReactNode; c
   const [opened, setOpened] = useState(false);
   // Round 4: each test has an address (#test-<id>), so a test named anywhere on the site links straight to it.
   return (
-    <Fold id={testAnchor(id)} summary={summary} onToggle={(open) => open && setOpened(true)}>
+    // tabs9: lazy, so a closed test's text is not in the page until it is opened (the claim stays in its summary).
+    <Fold id={testAnchor(id)} summary={summary} onToggle={(open) => open && setOpened(true)} lazy>
       {children}
       <TestDetailView id={id} open={opened} />
     </Fold>
