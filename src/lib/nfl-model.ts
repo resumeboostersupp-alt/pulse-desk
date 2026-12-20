@@ -25,8 +25,12 @@ export type Line = {
 
 export type GameRec = {
   id: string;
+  /** nflverse's game id ("2026_14_DEN_KC"); files built before 2026-12-20 (from ESPN) have none. */
+  gameId?: string;
   /** Kickoff date in UTC, YYYY-MM-DD. */
   date?: string;
+  /** Kickoff instant, UTC ISO (from nflverse's US Eastern gameday and gametime); absent before 2026-12-20. */
+  kickoff?: string | null;
   week: number;
   home: string;
   away: string;

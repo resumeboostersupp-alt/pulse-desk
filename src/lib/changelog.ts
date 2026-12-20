@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "NFL: every finished game is back in the box scores, refreshed every morning",
+    changes: [
+      { kind: "data", text: "NFL and NFL props: the box scores behind the projections, the props context and the defence-vs-position table stopped at week 12 (built 2026-12-01; their old source refused the site). They are now rebuilt from nflverse's files every morning, so you can trust them to include every finished game within a day: 211 games through week 15 today, against 179 before." },
+      { kind: "fix", text: "NFL board: players on injured reserve or PUP (104 backs, receivers and tight ends this week) are no longer projected as if they would play, and the 5 who changed teams since 2026-12-01 are projected for their new team. A reserve player who would have mattered is named under the game." },
+      { kind: "fix", text: "NFL injury report: each status now says since when the site has read it and where it comes from (the official report's week via nflverse, or the weekly roster's reserve list)." },
+      { kind: "data", text: "Daily health: a new item turns red when a game the schedule finished more than two days ago is missing from the NFL box scores." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "The Screener opens on Best buys, and scans reach the listings that had no reading",
     changes: [
       { kind: "feature", text: "Screener: Best buys leads the Screener and is the view it opens on. Today's BUYs are ranked by registered evidence only: a rule whose test passed first (none yet), then BUYs under a forward test with more readings agreeing, each with the record of the rule behind it and how easily it trades. The daily top 10 are written down and graded 5, 20 and 60 sessions later against SPY after costs, on the Record tab. Tested forward, not yet proven." },

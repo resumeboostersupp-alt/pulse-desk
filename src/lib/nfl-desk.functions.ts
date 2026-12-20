@@ -31,8 +31,8 @@ export const loadNflPropsContextView = createServerFn({ method: "GET" }).handler
     const usage = await loadNflverseUsage().catch(() => null);
     let allowed = null;
     try {
-      // What each defense gave up to each position comes from the site's own box-score file (built by npm run nfl:update).
-      const [{ nflSeason }, { buildIndex }] = await Promise.all([import("@/lib/nfl-season"), import("@/lib/nfl-model")]);
+      // What each defense gave up to each position comes from the site's own box scores (nflverse; nfl-season.server.ts).
+      const [nflSeason, { buildIndex }] = await Promise.all([(async () => (await import("@/lib/nfl-season.server")).loadNflSeason())(), import("@/lib/nfl-model")]);
       const index = buildIndex(nflSeason.games, nflSeason.pos, nflSeason.throughWeek + 1);
       allowed = allowedTable(index.allowed, index.leagueAllowed, nflSeason.throughWeek);
     } catch {

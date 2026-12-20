@@ -9,6 +9,7 @@ import { Pill } from "@/components/ui/pill";
 import { ReadAt } from "@/components/ui/read-at";
 import { fmtSigned } from "@/components/ui/format";
 import { loadInjuryView, type BenefitCase, type Estimate, type InjuryRow, type InjuryView, type TeamInjuries, type TrailStep } from "@/lib/nfl-injury.functions";
+import { statusSince, statusSource } from "@/lib/nfl-injury";
 
 export const INJURY_SECTION_ID = "injury-news";
 
@@ -100,7 +101,10 @@ function CaseView({ c }: { c: BenefitCase }) {
   );
 }
 
-function ReportTable({ rows }: { rows: InjuryRow[] }) {
+/** "since Thu" (the New York day the site first read this status), shown under each status with its source. */
+const sinceWords = (d: string | null) => (d ? `since ${weekday(d)} ${d.slice(5).replace("-", "/")}` : "");
+
+function ReportTable({ rows, reportWeek, reserveWeek }: { rows: InjuryRow[]; reportWeek: number | null; reserveWeek: number | null }) {
   return (
     <div className="mt-2 overflow-x-auto">
       <table className="w-full min-w-[36rem] text-xs">
@@ -123,7 +127,10 @@ function ReportTable({ rows }: { rows: InjuryRow[] }) {
                   <a href={r.headline.url} target="_blank" rel="noopener noreferrer" className="block text-primary underline-offset-2 hover:underline">{r.headline.outlet}: {r.headline.title}</a>
                 )}
               </td>
-              <td className="py-1 pr-2">{r.reserve || r.status ? <Pill tone={statusTone(r)}>{r.reserve ?? r.status}</Pill> : <span className="text-muted">no game status yet</span>}</td>
+              <td className="py-1 pr-2">
+                {r.reserve || r.status ? <Pill tone={statusTone(r)}>{r.reserve ?? r.status}</Pill> : <span className="text-muted">no game status yet</span>}
+                <span className="block text-[11px] text-muted">{[r.reserve ? "" : sinceWords(statusSince(r.trail, r.status)), statusSource(r, reportWeek, reserveWeek)].filter(Boolean).join(" · ")}</span>
+              </td>
               <td className="py-1 pr-2">{trailWords(r.trail, r.practice)}</td>
               <td className="py-1 pr-2">{r.injury || "–"}</td>
               <td className="py-1 pr-2 tabular-nums">{share(r.snap)}</td>
@@ -136,7 +143,7 @@ function ReportTable({ rows }: { rows: InjuryRow[] }) {
   );
 }
 
-function TeamBlock({ t }: { t: TeamInjuries }) {
+function TeamBlock({ t, reserveWeek }: { t: TeamInjuries; reserveWeek: number | null }) {
   const sure = t.cases.filter((c) => !c.ifSits);
   const maybe = t.cases.filter((c) => c.ifSits);
   const listed = t.rows.filter((r) => r.reserve || r.status === "Out" || r.status === "Doubtful");
@@ -170,7 +177,7 @@ function TeamBlock({ t }: { t: TeamInjuries }) {
         </ul>
       )}
       <p className="mt-3 text-xs font-medium uppercase tracking-wider text-muted">Injury report{t.reportWeek != null ? `, week ${t.reportWeek}` : ""}</p>
-      {t.rows.length ? <ReportTable rows={t.rows} /> : <p className="text-xs text-muted">No one on this team's report yet.</p>}
+      {t.rows.length ? <ReportTable rows={t.rows} reportWeek={t.reportWeek} reserveWeek={reserveWeek} /> : <p className="text-xs text-muted">No one on this team's report yet.</p>}
     </Fold>
   );
 }
@@ -213,7 +220,7 @@ export function InjuryNews() {
       {view && teams.length > 0 && (
         <div>
           <p className="mt-2 text-xs text-muted">{withCases} of {teams.length} teams with a game this week have a starter listed.</p>
-          {[...teams].sort((a, b) => b.cases.length - a.cases.length || (a.kickoff ?? 0) - (b.kickoff ?? 0)).map((t) => <TeamBlock key={t.team} t={t} />)}
+          {[...teams].sort((a, b) => b.cases.length - a.cases.length || (a.kickoff ?? 0) - (b.kickoff ?? 0)).map((t) => <TeamBlock key={t.team} t={t} reserveWeek={view.reserveWeek ?? null} />)}
         </div>
       )}
       <Fold summary="How the estimate is made" hint="data, rule and its test" className="mt-3" inset>

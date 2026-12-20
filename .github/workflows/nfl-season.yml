@@ -1,0 +1,50 @@
+name: NFL season box scores
+
+# nfl2 (2026-12-20). The NFL tab's box scores (every finished game's carries, targets, yards and touchdowns, red-zone
+# looks, the starting passer, the closing line, and each player's position and team), which the projection model, the
+# props context and the defence-vs-position table read. They were built by hand from ESPN, which refuses this site, so
+# the build stopped and the tab stayed at week 12 (2026-12-01). This builds them from the nflverse release files on
+# github.com (scripts/nfl-build.mjs) every morning, so Thursday, Saturday, Sunday and Monday games are in within a day,
+# and sends the record to the site's job route, which keeps it in the database (saved_snapshots, part "nfl-season")
+# when it is newer and changed. Store only: nothing is committed (a commit redeploys the site), and the site asks no
+# outside host for it. The log prints counts only.
+on:
+  schedule:
+    - cron: "17 11 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nfl-season
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # About two minutes to read and build, up to 30 minutes' wait for the write window, one call, slack.
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Build the season from nflverse
+        run: node --experimental-strip-types scripts/nfl-build.mjs --json "$RUNNER_TEMP/nfl-season.json"
+      - name: Store it in the database (the site's job route; nothing is committed)
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          waited=$(bash scripts/wait-db-window.sh 0 6)
+          echo "waited ${waited}s for the write window, now $(date -u +%H:%M:%S)"
+          code=$(curl -sS -o out.json -w "%{http_code}" --max-time 120 -X POST -A "github-actions-nfl-season" \
+            -H "Authorization: Bearer $CRON_SECRET" -H "content-type: application/json" \
+            --data-binary "@$RUNNER_TEMP/nfl-season.json" \
+            "https://pulse-desk-kappa-two.vercel.app/api/jobs?snapshot=nfl-season" || echo 000)
+          echo "HTTP $code"
+          jq -c '{ok, stored, why, savedAt}' out.json 2>/dev/null || head -c 400 out.json
+          { echo "## NFL season box scores"; echo "- HTTP $code: $(jq -r '.why // .error // "no answer"' out.json 2>/dev/null)"; } >> "$GITHUB_STEP_SUMMARY"
+          # 409: the write window closed before the call landed; the next morning's run stores it.
+          if [ "$code" = "409" ]; then echo "::warning::outside the write window; stored by the next run"; exit 0; fi
+          if [ "$code" != "200" ]; then echo "::error::the job route answered $code"; exit 1; fi

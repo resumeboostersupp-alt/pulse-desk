@@ -99,6 +99,29 @@ export function mergeTrail(trail: Trail, rows: Injury[], readAt: number): boolea
   return changed;
 }
 
+/**
+ * When the site first read the player's current status (nfl2, 2026-12-20): the New York day of the earliest step in
+ * the unbroken run of steps at the end of his trail that carry that status. nflverse's injury file has no report date
+ * of its own, so this is the day the status reached the site (its read runs every 6 hours; nflverse posts the report
+ * overnight). Null when the trail has no step with that status (the site has not read it this week yet).
+ */
+export function statusSince(trail: TrailStep[], status: Status): string | null {
+  if (!status) return null;
+  let since: string | null = null;
+  for (let i = trail.length - 1; i >= 0; i--) {
+    if (trail[i].s !== status) break;
+    since = trail[i].d;
+  }
+  return since;
+}
+
+/** Where a row's status comes from, in words: the official report's week, or the weekly roster's reserve list. */
+export function statusSource(row: { status: Status; reserve: string | null }, reportWeek: number | null, reserveWeek: number | null): string {
+  if (row.reserve) return `reserve list, nflverse weekly roster${reserveWeek != null ? ` week ${reserveWeek}` : ""}`;
+  if (!row.status) return "on the report, no game status yet";
+  return `NFL injury report${reportWeek != null ? ` week ${reportWeek}` : ""}, via nflverse`;
+}
+
 // ---------------------------------------------------------------- shares
 
 export type Metric = "snap" | "opp" | "tgt" | "car";

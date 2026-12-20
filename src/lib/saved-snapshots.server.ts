@@ -8,6 +8,9 @@
 //                         stores it here when it is newer and its content changed.
 //   macro                 POST /api/jobs?snapshot=macro (macro.yml): the runner reads FRED (the host cannot) and sends
 //                         {takenAt, series}; stored here on the same rule.
+//   nfl-season            POST /api/jobs?snapshot=nfl-season (nfl-season.yml, nfl2 2026-12-20): the runner builds the
+//                         season's box scores from nflverse (scripts/nfl-build.mjs --json) and sends the record
+//                         {year, builtAt, games, ...}; stored here on the same rule (its time is builtAt).
 //
 // Readers: /api/snapshot?part=<p>&saved=1 answers the newest of this table and the kv kept copy (the page's saved
 // copy, saved-copy-fetch.ts, falls back to the committed public/snapshots/<p>.json when that does not answer);
@@ -17,12 +20,13 @@ import { createHash } from "node:crypto";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 
-export type SnapshotPart = "under-10" | "explosive" | "macro";
-export const SNAPSHOT_PARTS: SnapshotPart[] = ["under-10", "explosive", "macro"];
+export type SnapshotPart = "under-10" | "explosive" | "macro" | "nfl-season";
+export const SNAPSHOT_PARTS: SnapshotPart[] = ["under-10", "explosive", "macro", "nfl-season"];
 export const isSnapshotPart = (v: unknown): v is SnapshotPart => typeof v === "string" && (SNAPSHOT_PARTS as string[]).includes(v);
 
-/** A stored body's own time: savedAt for the boards, takenAt for the macro readings. */
-const stampOf = (part: SnapshotPart, body: Record<string, unknown>): unknown => (part === "macro" ? body.takenAt : body.savedAt);
+/** The field holding a stored body's own time: savedAt for the boards, takenAt for the macro readings, builtAt for the NFL season. */
+const stampKey = (part: SnapshotPart): "savedAt" | "takenAt" | "builtAt" => (part === "macro" ? "takenAt" : part === "nfl-season" ? "builtAt" : "savedAt");
+const stampOf = (part: SnapshotPart, body: Record<string, unknown>): unknown => body[stampKey(part)];
 
 const obj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 
@@ -30,7 +34,8 @@ const obj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "o
 export function checkSnapshot(part: SnapshotPart, body: unknown): string | null {
   if (!obj(body)) return "not an object";
   const stamp = stampOf(part, body);
-  if (typeof stamp !== "string" || !Number.isFinite(Date.parse(stamp))) return `no valid time (${part === "macro" ? "takenAt" : "savedAt"})`;
+  if (typeof stamp !== "string" || !Number.isFinite(Date.parse(stamp))) return `no valid time (${stampKey(part)})`;
+  if (part === "nfl-season") return checkNflSeason(body);
   if (part === "under-10") {
     const board = body.board as { day?: unknown } | undefined;
     const growth = body.growth as { lists?: unknown } | undefined;
@@ -50,12 +55,30 @@ export function checkSnapshot(part: SnapshotPart, body: unknown): string | null 
   return null;
 }
 
+/**
+ * Why an NFL season record may not be stored (null: it may): a year, a list of finished games each with an id, a week,
+ * both teams and both scores, and the position table. A build that read nothing never replaces a good copy.
+ */
+export function checkNflSeason(body: Record<string, unknown>): string | null {
+  if (typeof body.year !== "number" || !Number.isInteger(body.year)) return "no year";
+  const games = body.games;
+  if (!Array.isArray(games) || !games.length) return "no games";
+  for (const g of games) {
+    if (!obj(g) || typeof g.id !== "string" || typeof g.week !== "number" || typeof g.home !== "string" || typeof g.away !== "string" || typeof g.homePts !== "number" || typeof g.awayPts !== "number" || !Array.isArray(g.lines)) return "a game is missing its id, week, teams, score or lines";
+  }
+  if (!obj(body.pos) || !obj(body.rosterTeam)) return "no position or team table";
+  if (typeof body.throughWeek !== "number") return "no throughWeek";
+  return null;
+}
+
 /** The content hash, without the copy's own time (the live read stamps every answer with the time it was read). */
 export function snapshotHash(part: SnapshotPart, body: Record<string, unknown>): string {
-  const { savedAt: _s, takenAt: _t, from: _f, ...rest } = body;
+  const { savedAt: _s, takenAt: _t, from: _f, ...kept } = body;
   void _s;
   void _t;
   void _f;
+  // The season record's builtAt is its own time (each build stamps it); the other parts keep any builtAt they carry.
+  const rest = part === "nfl-season" ? Object.fromEntries(Object.entries(kept).filter(([k]) => k !== "builtAt")) : kept;
   return createHash("sha256").update(part).update(JSON.stringify(rest)).digest("hex");
 }
 
@@ -86,7 +109,7 @@ export async function readNewestSnapshot(sql: Sql, part: SnapshotPart): Promise<
   const body = asJson(row.body);
   if (!obj(body)) return null;
   const at = row.saved_at instanceof Date ? row.saved_at.toISOString() : new Date(Date.parse(String(row.saved_at))).toISOString();
-  return { ...body, [part === "macro" ? "takenAt" : "savedAt"]: at };
+  return { ...body, [stampKey(part)]: at };
 }
 
 /** The page's saved copy of a board: the newer of the stored copy and the collector's kv kept copy, saying which. */

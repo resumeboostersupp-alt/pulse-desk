@@ -28,6 +28,7 @@ import { RECORD_ONLY_KINDS } from "./call-scorecard.ts";
 import { judgeLatency, type LatencyRow } from "./latency.ts";
 import { judgeAudit, type PriceAudit } from "./price-audit.ts";
 import { judgeDb, type DbFacts } from "./db-health.ts";
+import { judgeNflSeason, type NflSeasonFacts } from "./nfl-season-health.ts";
 
 export type Level = "green" | "amber" | "red";
 export type ItemGroup = "collector" | "stores" | "forward" | "sources" | "feeds" | "results" | "tabs" | "speed" | "audit" | "database";
@@ -129,6 +130,8 @@ export type DailyFacts = {
   audit?: PriceAudit | null;
   /** The database's own statistics (db-health.ts). Absent: the section is left out. */
   database?: DbFacts;
+  /** The NFL box scores against the stored schedule (nfl-season-health.ts, nfl2). Absent: the item is left out. */
+  nflSeason?: NflSeasonFacts;
 };
 
 /** One quote as the board stored it: the source's own trade time (ms), null when it gave none. */
@@ -482,6 +485,9 @@ export function judgeDaily(f: DailyFacts): DailyHealth {
   // 11. The database (database health round 2026-12-07): size and growth, dead rows, indexes, statements, connections,
   // kv families and upkeep. Red only for what needs the owner now (db-health.ts says which).
   if (f.database !== undefined) for (const d of judgeDb(f.database)) add("database", d.id, d.level, d.text);
+
+  // 12. The NFL box scores (nfl2): red when a game the schedule finished over two days ago is not in them.
+  if (f.nflSeason !== undefined) items.push(judgeNflSeason(f.nflSeason, f.now));
 
   const counts: Record<Level, number> = { green: 0, amber: 0, red: 0 };
   for (const i of items) counts[i.level]++;
