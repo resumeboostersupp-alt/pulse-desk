@@ -262,7 +262,7 @@ export const REQUIRED_CHECKS = ["ci-check", "ci-safety"];
  * can be acknowledged with a reason and an expiry while the owner decides).
  */
 export function mainRuleItems(raw) {
-  const todo = "GitHub > the repository > Settings > Rules > Rulesets > New branch ruleset: target the default branch (main), Enforcement Active, no bypass list; tick 'Require status checks to pass', add ci-check and ci-safety (source GitHub Actions); tick 'Block force pushes' and 'Restrict deletions'; Save. docs/OWNER-RUNBOOK.md, 'Alarms'.";
+  const todo = "GitHub > the repository > Settings > Rules > Rulesets > New branch ruleset: target the default branch (main), Enforcement Active, no bypass list; tick 'Require status checks to pass', add ci-check and ci-safety (source GitHub Actions); tick 'Block force pushes' and 'Restrict deletions'; Save. docs/OWNER-RUNBOOK.md, 'Main must require CI'.";
   if (!Array.isArray(raw)) return [{ id: "job:main-protected", group: "jobs", level: "amber", text: "Whether main requires the CI checks could not be read from GitHub this run.", todo }];
   const have = new Set(raw.filter((r) => r && r.type === "required_status_checks").flatMap((r) => (Array.isArray(r.parameters?.required_status_checks) ? r.parameters.required_status_checks : []).map((c) => String(c?.context ?? ""))));
   const missing = REQUIRED_CHECKS.filter((c) => !have.has(c));

@@ -40,6 +40,8 @@ when GitHub emails you about an **issue** or a **failed run**.
 | Daily health, Sources, Database health | 13:20 to 13:50 daily | Daily checks the health alert reads |
 | Snapshots (Under $10, Explosive, Macro) | weekdays | Saved copies of those boards, kept in the database |
 | Backup (encrypted) | Sundays 06:03 | An encrypted copy of the database |
+| Backup restore drill | the 3rd of each month, 07:41 | Restores the newest backup into a throwaway database on GitHub's machine (never the live one) and checks every row came back |
+| CI | every push; nightly 04:17 (time-bomb guard only) | Typecheck, build, tests in four parallel parts, safety checks; the nightly run re-runs the tests 120 days ahead |
 
 Jobs touch the database only in its **write window** (the first ten minutes of each half hour), so a job started at
 another time waits or says "outside the write window". That is normal.
@@ -55,6 +57,12 @@ problem, never one per run.
 | `unreachable` | The site did not answer | Vercel is down or the last deploy broke: roll back (step 1 above) |
 | `check:` | A core part is stale (collector, prices, scan, ranking, exchange lists) | Check Actions for a failing Watch run; Vercel's cron keeps collecting twice a day meanwhile |
 | `stall:` | A scheduled job has not run for over twice its schedule (and at least 6 hours) | Open it in Actions; press Enable workflow if it is disabled |
+| `actions:failed:` | A GitHub job failed on main: a run in the last 24 hours, its last 3 runs, no success for twice its schedule, or a weekly/monthly job's latest run (the backup, the restore drill) | Open the newest run from the issue, read the red step; the issue closes 6 hours after the job succeeds again. One issue per job |
+| `job:main-protected` | main does not require the checks ci-check and ci-safety, so a commit whose tests fail can still go live | Add the ruleset ("Main must require CI" below); the issue closes by itself |
+| `job:github-silent` | GitHub Actions has said nothing for 3 hours (or the Health alert has not run for 6) | Shown on the site's Health pill only: while Actions is silent no issue can be opened. See "Jobs stopped" |
+| `job:clock` | Neither clock chain has reported for an hour | See "The clock" below |
+| `fresh:` | A tab's figure is behind its usual refresh while its market is open | Data status names the source; often a source refusing for a while |
+| `hand:` | A hand-kept table is due for re-reading | See "Hand-kept tables" below |
 | `job:actions-upkeep` | The upkeep itself has stopped | Same as above, for Actions upkeep |
 | `bets:` | Kalshi or Polymarket lists, grading or the outside record are behind | Often an exchange refusing for a while; it resumes by itself |
 | `daily:` / `sources:` | A data source refused the site or a figure looks wrong | A refusal pauses that source by itself and it is asked again on its schedule |
@@ -69,8 +77,29 @@ and says so in the issue. Vercel then holds new deploys off the live site until 
 next deploy of main by itself and judges it the same way. Without the three Vercel secrets below it rolls nothing
 back: the issue says what broke, and step 1 above is yours to do.
 
+The **alerts-waiting** issue (label `alerts-waiting`) is not a problem: it gets a comment when family alerts were sent
+at once. Close it after reading; the next release opens a new one.
+
 If an alert waits on a decision of yours (for example a source that needs a paid key), add its key to
 `scripts/health-alert-ack.json` with a reason and an expiry date; the issue then closes and comes back after the date.
+
+## Jobs stopped
+
+If the Health pill on the site is red with "GitHub Actions has been silent", or the issues stop although jobs fail:
+open https://github.com/resumeboostersupp-alt/pulse-desk/actions. If it says Actions or a workflow is disabled,
+enable it (Settings, Actions, General, or the workflow's Enable workflow button); check https://www.githubstatus.com
+for an outage; then press Run workflow on Actions upkeep and on Health alert. The Vercel cron keeps collecting twice a
+day meanwhile.
+
+## Main must require CI
+
+GitHub can refuse a commit on main until its checks pass; that needs the repository owner's account. GitHub, the
+repository, Settings, Rules, Rulesets, New ruleset, New branch ruleset: name it "main", Enforcement status Active, no
+bypass list, Target branches: Include default branch. Tick **Require status checks to pass**, Add checks: `ci-check`
+and `ci-safety` (source GitHub Actions). Tick **Block force pushes** and **Restrict deletions**. Create. The Health
+alert reads these rules every two hours and keeps the `job:main-protected` issue open until they are there.
+For Vercel to wait for the same checks before a deploy goes live: Vercel, the project, Settings, Deployment Checks,
+add `ci-check` and `ci-safety`.
 
 ## What heals by itself
 
