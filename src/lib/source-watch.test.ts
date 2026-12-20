@@ -134,6 +134,16 @@ test("M2: a source that flaps between down and ok raises an alarm on its share o
   assert.equal(flapping(quiet.q, NOW), null);
 });
 
+test("jobs1: a flapping source whose newest three checks all answered is mended, not an alarm (VoteHub after its host move)", () => {
+  let h: SourceHistory = {};
+  for (let i = 23; i >= 3; i--) h = updateHistory(h, report({ v: i % 3 === 0 ? "ok" : "down" }, ago(i + 0.5)));
+  assert.deepEqual(judgeSources(h, [], NOW).alarms.map((a) => a.id), ["v"], "still flapping");
+  for (let i = 2; i >= 0; i--) h = updateHistory(h, report({ v: "ok" }, ago(i + 0.5)));
+  assert.ok(h.v.recent && h.v.recent.length > 8, "the day's checks are still kept");
+  assert.equal(flapping(h.v, NOW), null);
+  assert.deepEqual(judgeSources(h, [], NOW).alarms, []);
+});
+
 test("H2: a source answering the check while a reader of it is paused is counted apart and named in the pause", () => {
   const h: SourceHistory = { "yahoo-chart": { name: "Yahoo Finance (prices)", state: "ok", since: ago(100), lastOk: ago(0) }, other: { name: "Other", state: "ok", since: ago(5), lastOk: ago(0) } };
   const p = readPauses([{ key: "picks-refusal", value: { status: 429, at: ago(2) }, at: ago(2) }], NOW);
