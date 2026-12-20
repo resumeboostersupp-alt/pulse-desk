@@ -103,6 +103,11 @@ test("history keep: halts and short-interest reports outlive their stores", asyn
   const note = await runHistoryKeep(sql);
   assert.match(note, /halts 1 new or updated; short interest 2 rows from 1 reports/);
   assert.match(await runHistoryKeep(sql), /halts 0 new or updated; short interest 0 rows from 0 reports/);
+  // screener4: the other listings' rows of the same report copy too, and the site key's later rows still copy after them.
+  await kv("short-interest-wide:2026-11-28", { WID: [7, 7, 1, 7, 1764000000, ""] });
+  assert.match(await runHistoryKeep(sql), /short interest 1 rows from 1 reports/);
+  await sql`update kv set value = value || ${JSON.stringify({ LATE: [3, 3, 1, 3, 1764000000, ""] })}::jsonb where key = 'short-interest:2026-11-28'`;
+  assert.match(await runHistoryKeep(sql), /short interest 1 rows from 1 reports/);
   await sql`delete from estimates where kind = 'halt'`;
   const [h] = await sql<{ resume_trade: string; code: string }>`select resume_trade, code from halts where symbol = 'ABC'`;
   assert.deepEqual([h.code, h.resume_trade], ["LUDP", "2026-12-10T10:10:00"]);
