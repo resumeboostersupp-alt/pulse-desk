@@ -82,3 +82,27 @@ test("dateMean skips unlabelled names; the placebo is fixed by symbol and day", 
   assert.equal(a.length, 10);
   assert.notDeepEqual(a, placeboOf(pool, "2024-01-03").map((x) => x.sym));
 });
+
+test("the words: not yet run until a real results file is in; a failed formula keeps Best buys ranked by evidence alone", async () => {
+  const { learn5Lines, bestBuysFormulaNote, LEARN5_IDS } = await import("./learn5-words.ts");
+  const { learn5Results } = await import("./learn5-results.ts");
+  assert.deepEqual(Object.values(LEARN5_IDS), Object.values(IDS));
+  for (const r of [null, { smoke: true }]) {
+    assert.ok(learn5Lines(r).every((l) => l.verdict === "not yet run"));
+    assert.match(bestBuysFormulaNote(r), /not yet run; this list is ranked by evidence alone/);
+  }
+  if (learn5Results) assert.equal(learn5Results.smoke, false, "the shipped results file is a real run");
+  const h = (hh: number, passes: boolean) => ({ h: hh, passes, report: { from: "2025-07-25", to: "2026-11-02", auc: 0.5, spreadAfterCosts: { mean: -0.01, t: -1 } }, champion: { report: { auc: 0.497 } }, headToHead: { rows: 1000, gain: -0.001, t: -0.5 } });
+  const r = {
+    smoke: false, generatedAt: "2026-12-21T00:00:00Z", data: { clean: { stocks: 3000, rows: 400000 } },
+    refit: { horizons: [h(5, false), h(20, false)] },
+    promotion: { cells: [{ h: 5, promoted: false, why: "the refit did not pass its model rule, so the champion is kept" }, { h: 20, promoted: false, why: "x" }] },
+    recalibration: { shipped: false, horizons: [{ h: 5, passes: false, brierShown: 0.25, brierRecal: 0.25, t: 0.1, eceShown: 0.01, eceRecal: 0.02 }] },
+    formula: { verdict: "did not pass", forwardStarts: false, selection: { dates: 50 }, report: { dates: 45, from: "2025-08-01", to: "2026-09-01" }, weights: { wS: 0, wI: 0.5 }, horizons: [{ h: 20, mean: -0.002, t: -0.4, placebo: { mean: 0.001 }, void: false }] },
+  };
+  const lines = learn5Lines(r);
+  assert.deepEqual(lines.map((l) => l.verdict), ["did not pass", "champion kept", "did not pass; the chance stays as it is", "did not pass"]);
+  assert.match(lines[3].said, /-0\.20% against SPY after costs/);
+  assert.match(bestBuysFormulaNote(r), /did not pass its held-out test \(did not pass\), so this list stays ranked by evidence alone/);
+  assert.match(bestBuysFormulaNote({ ...r, formula: { ...r.formula, forwardStarts: true } }), /tested forward, not yet proven/);
+});

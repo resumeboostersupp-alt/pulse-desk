@@ -9,6 +9,8 @@ import type { BestPage } from "@/lib/screener-best.server";
 import { PART_TEXT } from "@/lib/screener-opps";
 import { LIQUIDITY_LABEL, type Liquidity } from "@/lib/screener-every";
 import { fmtSignedPct } from "@/components/ui/format";
+import { learn5Results } from "@/lib/learn/learn5-results";
+import { bestBuysFormulaNote } from "@/lib/learn/learn5-words";
 
 const n = (x: number) => x.toLocaleString("en-US");
 const pct = (x: number | null) => fmtSignedPct(x, 2);
@@ -77,6 +79,7 @@ export function BestBuys({ onOpen }: { onOpen: (symbol: string, name: string) =>
           Ordered by registered evidence only: first BUYs from a rule whose test passed, then BUYs under a live registered forward test (more independent readings agreeing first), then the rest; tradable names ($1M a day or more) before the others in each group. No raw signal value orders this list.
           {view.byTier.a === 0 ? " No rule behind today's BUYs has passed its test yet, so the first group is empty and every name here is still being tested." : ""} Not advice; no orders or sizes.
         </p>
+        <p className="mt-1 text-xs text-muted" data-best-formula>{bestBuysFormulaNote(learn5Results)}</p>
         <p className="mt-1 text-xs text-muted" data-best-card-line>
           <CardLine card={view.card} />
         </p>

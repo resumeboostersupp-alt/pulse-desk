@@ -1,0 +1,49 @@
+// learn5 stage b in plain words, for Sources > Research and the Best buys view. Read from the results file of
+// scripts/learn5.mjs only (src/lib/learn/learn5-results.ts); no figure is typed here. Null results: "not yet run".
+
+export type Learn5Line = { id: string; title: string; verdict: string; said: string };
+const pc = (x: number | null | undefined, d = 2) => (x == null ? "–" : `${(x * 100).toFixed(d)}%`);
+const num = (x: number | null | undefined, d = 2) => (x == null ? "–" : x.toFixed(d));
+
+export const LEARN5_IDS = {
+  refit: "2026-12-20-learn5-wl-refit-repaired-history",
+  promotion: "2026-12-20-learn5-wl-promotion-rule",
+  recal: "2026-12-20-learn5-chance-recalibration-history",
+  formula: "2026-12-20-learn5-best-buy-formula",
+} as const;
+
+/** The four lines, each with its register id and the verdict its own pass rule gives. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function learn5Lines(r: Record<string, any> | null): Learn5Line[] {
+  if (!r || r.smoke) {
+    const nyr = (id: string, title: string) => ({ id, title, verdict: "not yet run", said: "Written down in advance; not yet run." });
+    return [
+      nyr(LEARN5_IDS.refit, "The stock model refitted on the split-repaired prices"),
+      nyr(LEARN5_IDS.promotion, "Whether the refit replaces the champion"),
+      nyr(LEARN5_IDS.recal, "A recalibration of the chance the Signal card shows"),
+      nyr(LEARN5_IDS.formula, "One combined best-buy formula"),
+    ];
+  }
+  const ref = r.refit.horizons as Array<Record<string, any>>;
+  const refitSaid = ref.map((h) => `${h.h} sessions, held out ${h.report.from} to ${h.report.to}: AUC ${num(h.report.auc, 3)} (champion ${num(h.champion.report.auc, 3)}), top minus bottom tenth ${pc(h.report.spreadAfterCosts?.mean)} after costs (t ${num(h.report.spreadAfterCosts?.t, 1)}); on ${Number(h.headToHead.rows).toLocaleString("en-US")} shared rows its log loss is ${h.headToHead.gain > 0 ? "lower" : "not lower"} than the champion's (t ${num(h.headToHead.t, 1)})`).join("; ");
+  const anyPass = ref.some((h) => h.passes);
+  const promo = r.promotion.cells as Array<Record<string, any>>;
+  const promoted = promo.filter((c) => c.promoted);
+  const rec = r.recalibration.horizons as Array<Record<string, any>>;
+  const f = r.formula as Record<string, any>;
+  const fh = (f.horizons ?? []) as Array<Record<string, any>>;
+  return [
+    { id: LEARN5_IDS.refit, title: "The stock model refitted on the split-repaired prices", verdict: ref.every((h) => h.passes) ? "passed on survivors" : anyPass ? "passed in part" : "did not pass", said: `${r.data.clean.stocks.toLocaleString("en-US")} stocks, ${Number(r.data.clean.rows).toLocaleString("en-US")} stock-dates. ${refitSaid}.` },
+    { id: LEARN5_IDS.promotion, title: "Whether the refit replaces the champion", verdict: promoted.length ? `promoted at ${promoted.map((c) => c.h).join(" and ")} sessions, not live` : "champion kept", said: promo.map((c) => `${c.h} sessions: ${c.why}`).join("; ") + "." },
+    { id: LEARN5_IDS.recal, title: "A recalibration of the chance the Signal card shows", verdict: r.recalibration.shipped ? "passed; shipped" : rec.some((x) => x.passes) ? "passed in part; not shipped" : "did not pass; the chance stays as it is", said: rec.map((x) => `${x.h} sessions: Brier ${num(x.brierShown, 4)} as shown, ${num(x.brierRecal, 4)} recalibrated (t ${num(x.t, 1)}); calibration gap ${pc(x.eceShown, 1)} shown, ${pc(x.eceRecal, 1)} recalibrated`).join("; ") + "." },
+    { id: LEARN5_IDS.formula, title: "One combined best-buy formula", verdict: f.verdict, said: `Weights chosen on ${f.selection.dates} earlier dates (BUY strength ${f.weights?.wS ?? "–"}, insider buying ${f.weights?.wI ?? "–"}); held out ${f.report.from ?? "–"} to ${f.report.to ?? "–"}, ${f.report.dates} dates: ${fh.map((x) => `${x.h} sessions ${pc(x.mean)} against SPY after costs (t ${num(x.t, 1)}; random picks from the same BUYs ${pc(x.placebo?.mean)}${x.void ? ", which voids it" : ""})`).join("; ")}.` },
+  ];
+}
+
+/** The Best buys view's one line on the formula: never an order from it unless its held-out backtest passed. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function bestBuysFormulaNote(r: Record<string, any> | null): string {
+  if (!r || r.smoke) return "A combined best-buy formula is registered and not yet run; this list is ranked by evidence alone.";
+  if (r.formula?.forwardStarts) return "A combined best-buy formula passed its held-out test and is now tested forward, not yet proven; this list is still ranked by evidence alone until its forward record passes.";
+  return `The combined best-buy formula did not pass its held-out test (${r.formula?.verdict ?? "no result"}), so this list stays ranked by evidence alone.`;
+}
