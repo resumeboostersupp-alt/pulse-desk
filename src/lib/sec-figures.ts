@@ -197,6 +197,26 @@ export function withDividendShare(order: readonly string[], payers: readonly str
   return out;
 }
 
+/**
+ * The Undervalued tab's quality figures (tabs13 stage b, 2026-12-20). Its F-score, Altman Z and past years come from
+ * the value figures kept with each company's SEC copy (value/facts.ts), which a copy holds only if it was read after
+ * value1 stage 1 (2026-12-19) or under the current VALUE_FACTS_VERSION; the weekly re-read alone would reach the last of
+ * them a week later. Measured on the live collector, 2026-12-20 05:30-08:00Z: every pass ended with "0 due" (19 to 34
+ * companies read, slowest read 0.4 to 1.0 s, the step 15 to 19 s against its 20 or 30 s), and over 7 days the step's
+ * median was 14 s, p90 23 s, max 32 s (db-audit collectorStats). So the slots a pass leaves unused go to companies
+ * whose kept copy lacks the current value figures, oldest copy first, and only once the copy is over a day old (a
+ * younger one is answered from the store with no file to read). The pass's limits are worked out from the due
+ * companies alone (passPlan as before), so its size, time limit and pause are unchanged: the SEC pace does not move,
+ * and the step never runs past the time it already had.
+ */
+export function qualityFill(order: readonly string[], kept: ReadonlyMap<string, { at: number; ok: boolean; v: number | null }>, version: number, nowMs: number): string[] {
+  const inOrder = new Set(order);
+  return [...kept.entries()]
+    .filter(([s, e]) => !inOrder.has(s) && e.ok && e.v !== version && nowMs - e.at > 86_400_000)
+    .sort((a, b) => a[1].at - b[1].at || (a[0] < b[0] ? -1 : 1))
+    .map(([s]) => s);
+}
+
 /** The Under $10 companies (the growth cards), and those whose evidence is already kept or was tried in the last week. */
 export type CardsFirst = { cheap: ReadonlySet<string>; settled: ReadonlySet<string> };
 /** Where the step notes the cards it tried and found nothing to keep for (so they do not stay first for ever). */
