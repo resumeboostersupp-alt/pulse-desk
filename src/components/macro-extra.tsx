@@ -538,7 +538,7 @@ export function MacroExtraSection() {
             )}
           </Card>
 
-          <Card title="Oil and fuel in storage, weekly" source="US Energy Information Administration, Weekly Petroleum Status Report" page={data.stocks?.page ?? "https://www.eia.gov/petroleum/supply/weekly/"} meta={meta?.stocks} host="The Energy Information Administration" period={(() => {
+          <Card title="Oil and fuel in storage, weekly" source={data.stocks?.via ? "US Energy Information Administration, Weekly Petroleum Status Report, read through FRED while EIA does not answer this site" : "US Energy Information Administration, Weekly Petroleum Status Report"} page={data.stocks?.page ?? "https://www.eia.gov/petroleum/supply/weekly/"} meta={meta?.stocks} host="The Energy Information Administration" period={(() => {
             const latest = data.stocks?.lines.map((l) => l.latest?.period).filter((p): p is string => typeof p === "string").sort().at(-1);
             return latest ? `the week ended ${day(latest)}` : DASH;
           })()}>
@@ -571,7 +571,7 @@ export function MacroExtraSection() {
             <p className="mt-2 text-xs text-muted">How much crude oil, gasoline and distillate fuel was held in US storage at the end of each week. A rise means more was put into storage than taken out that week.</p>
           </Card>
 
-          <Card title="Energy prices" source="US Energy Information Administration" page="https://www.eia.gov/petroleum/" meta={meta?.eia} period={(() => {
+          <Card title="Energy prices" source={data.eia?.some((l) => l.via) ? "US Energy Information Administration, read through FRED while EIA does not answer this site" : "US Energy Information Administration"} page={data.eia?.some((l) => l.via) ? "https://fred.stlouisfed.org/series/DCOILWTICO" : "https://www.eia.gov/petroleum/"} meta={meta?.eia} period={(() => {
             const ps = (data.eia ?? []).map((l) => l.latest?.period).filter((p): p is string => typeof p === "string").sort();
             return ps.length ? span(ps[0], ps.at(-1)) : DASH;
           })()}>
