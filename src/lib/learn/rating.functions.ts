@@ -78,14 +78,40 @@ export type ResearchAnswer = {
   promotion?: Array<{ h: number; promoted: string | null; why: string }> | null;
   /** The survivorship check's totals (Tiingo sample; no ticker or price). */
   survivor?: import("./wl-survivor").SurvivorView | null;
-  /** learn2: trading less (register 2026-12-19-learn2-wl-trade-less-history), report period only, after the costs of each trade. */
+  /** Trading less, the newest run: learn3's rerun on the second-source split screen (2026-12-20-learn3-second-source-rerun),
+   *  else learn2's first run (2026-12-19-learn2-wl-trade-less-history); report period only, after the costs of each trade. */
   tradeLess?: TradeLessView | null;
+  /** learn3: where the monthly SELL list's edge sits, by size third and sector (2026-12-20-learn3-laggard-where). */
+  laggardWhere?: LaggardWhereView | null;
+  /** learn3: the 12-month trend rule on currencies, commodity funds and coins (2026-12-20-learn3-asset-trend). */
+  assetTrend?: AssetTrendView | null;
 };
+
+export type LaggardWhereView = { arm: { annualNet: number | null; t: number | null; periods: number }; family: number; passed: string[]; cells: Array<{ id: string; annualNet: number | null; t: number | null; periods: number; share: number | null; inFamily: boolean; passes: boolean }> };
+export type AssetTrendView = { passed: string[]; classes: Array<{ id: string; name: string; markets: string[]; heldFrom: string | null; heldTo: string | null; months: number; annualNet: number | null; t: number | null; buyAndHold: number | null; placebo: number | null; verdict: string }> };
+
+export function laggardWhereView(w: Record<string, any> | null): LaggardWhereView | null {
+  if (!w) return null;
+  return {
+    arm: { annualNet: w.arm?.annualNet ?? null, t: w.arm?.t ?? null, periods: w.arm?.periods ?? 0 }, family: w.family ?? 0, passed: w.passed ?? [],
+    cells: (w.cells ?? []).map((c: Record<string, any>) => ({ id: c.id, annualNet: c.annualNet, t: c.t, periods: c.periods, share: c.share, inFamily: c.inFamily === true, passes: c.passes === true })),
+  };
+}
+
+export function assetTrendView(a: Record<string, any> | null): AssetTrendView | null {
+  if (!a) return null;
+  return {
+    passed: a.passed ?? [],
+    classes: (a.classes ?? []).map((c: Record<string, any>) => ({ id: c.id, name: c.name, markets: c.markets, heldFrom: c.heldFrom, heldTo: c.heldTo, months: c.months, annualNet: c.annualNet, t: c.t, buyAndHold: c.buyAndHold?.annual ?? null, placebo: c.placebo?.share ?? null, verdict: c.verdict })),
+  };
+}
 
 export type TradeLessArm = { h: number; rule: "H" | "M"; side: "BUY" | "SELL"; from: string | null; to: string | null; periods: number; annualNet: number | null; t: number | null; turnoverYear: number | null; held: number | null; passes: boolean; failsIn: string[] };
 export type TradeLessView = {
   inputs: number; stocks: number; from: string | null; to: string | null;
   cleaned: { foreignLeftOut: number; keptYahoo: number; badPrintDays: number; seriesCut: number };
+  /** learn3's second-source split screen against learn2's on the same series (null for learn2's run). */
+  screen: { registerId: string; real: number; errors: number; keptBack: number; cutMore: number; daysCut: number; firstScreenDaysCut: number; abvxKept: boolean | null } | null;
   auc: Array<{ h: number; auc: number | null; brier: number | null; brierBase: number | null }>;
   arms: TradeLessArm[]; chanceOnly: TradeLessArm[]; passed: string[];
 };
@@ -97,7 +123,10 @@ export function tradeLessView(r: Record<string, any> | null): TradeLessView | nu
   const arm = (a: Record<string, any>): TradeLessArm => ({ h: a.h, rule: a.rule, side: a.side, from: a.from, to: a.to, periods: a.periods, annualNet: a.annualNet, t: a.t, turnoverYear: a.turnoverYear, held: a.held, passes: a.passes === true, failsIn: a.failsIn ?? [] });
   return {
     inputs: t.inputs?.length ?? 0, stocks: t.data?.seriesUsed ?? 0, from: t.data?.from ?? null, to: t.data?.to ?? null,
-    cleaned: { foreignLeftOut: t.data?.foreignLeftOut ?? 0, keptYahoo: t.data?.s1?.keptYahoo ?? 0, badPrintDays: t.data?.s2?.days ?? 0, seriesCut: t.data?.s3?.seriesCut ?? 0 },
+    cleaned: { foreignLeftOut: t.data?.foreignLeftOut ?? 0, keptYahoo: t.data?.s1?.keptYahoo ?? 0, badPrintDays: t.data?.s2?.days ?? 0, seriesCut: t.data?.s3b?.seriesCut ?? t.data?.s3?.seriesCut ?? 0 },
+    screen: t.data?.s3b
+      ? { registerId: t.registerId, real: t.data.uncovered?.a ?? 0, errors: t.data.uncovered?.b ?? 0, keptBack: t.data.keptByS3bCutByLearn2 ?? 0, cutMore: t.data.cutByS3bKeptByLearn2 ?? 0, daysCut: t.data.s3b.daysCut ?? 0, firstScreenDaysCut: t.data.learn2S3?.daysCut ?? 0, abvxKept: t.data.abvx?.keptByS3b ?? null }
+      : null,
     auc: (t.horizons ?? []).map((h: Record<string, any>) => ({ h: h.h, auc: h.report?.auc ?? null, brier: h.report?.brier ?? null, brierBase: h.report?.brierBase ?? null })),
     arms: (t.horizons ?? []).flatMap((h: Record<string, any>) => (h.arms?.primary ?? []).map(arm)),
     chanceOnly: (t.horizons ?? []).flatMap((h: Record<string, any>) => (h.arms?.secondary ?? []).map(arm)),
@@ -111,13 +140,15 @@ export type ChallengerLine = {
   top: Array<{ input: string; rise: number | null }>; heldUp: string[];
 };
 
-async function stage2(sql: unknown): Promise<Pick<ResearchAnswer, "challengers" | "promotion" | "survivor" | "tradeLess">> {
+async function stage2(sql: unknown): Promise<Pick<ResearchAnswer, "challengers" | "promotion" | "survivor" | "tradeLess" | "laggardWhere" | "assetTrend">> {
   const { wlChallengers: c } = await import("@/lib/learn/wl-challenger-results");
   const { learn2Results: l2 } = await import("@/lib/learn/learn2-results");
-  const tradeLess = tradeLessView(l2);
+  const { learn3Rerun, learn3Where, learn3AssetTrend } = await import("@/lib/learn/learn3-arms");
+  const tradeLess = tradeLessView(learn3Rerun ? { tradeLess: learn3Rerun } : null) ?? tradeLessView(l2);
+  const more = { laggardWhere: laggardWhereView(learn3Where), assetTrend: assetTrendView(learn3AssetTrend) };
   const B = await import("@/lib/learn/wl-survivor-read.server");
   const survivor = await B.readSurvivor(sql as never).catch(() => null);
-  if (!c || c.smoke) return { challengers: null, promotion: null, survivor, tradeLess };
+  if (!c || c.smoke) return { challengers: null, promotion: null, survivor, tradeLess, ...more };
   const challengers: ChallengerLine[] = [];
   for (const run of Object.values(c.runs ?? {}) as Array<Record<string, any>>) {
     for (const h of run.horizons ?? []) {
@@ -139,7 +170,7 @@ async function stage2(sql: unknown): Promise<Pick<ResearchAnswer, "challengers" 
       top: (h.importance?.inputs ?? []).slice(0, 8), heldUp: [],
     });
   }
-  return { challengers, promotion: (c.promotion ?? []).map((x: { h: number; promoted: string | null; why: string }) => ({ h: x.h, promoted: x.promoted, why: x.why })), survivor, tradeLess };
+  return { challengers, promotion: (c.promotion ?? []).map((x: { h: number; promoted: string | null; why: string }) => ({ h: x.h, promoted: x.promoted, why: x.why })), survivor, tradeLess, ...more };
 }
 
 export const loadResearch = createServerFn({ method: "GET" }).handler(async (): Promise<ResearchAnswer> => {

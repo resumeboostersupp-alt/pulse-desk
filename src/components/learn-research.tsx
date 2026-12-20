@@ -46,6 +46,7 @@ export function LearnResearchView() {
           </p>
           <ChallengersBlock got={got} />
           <TradeLessBlock got={got} />
+          <WhereAndAssetsBlock got={got} />
           <div className="space-y-1" data-research-laggards>
             <h3 className="text-base font-semibold">Likely laggards: the sell-side list&apos;s live record</h3>
             <LaggardList />
@@ -117,8 +118,37 @@ function TradeLessBlock({ got }: { got: ResearchAnswer }) {
             ))}
           </ul>
           <p className="text-xs">{t.passed.length ? `Cleared costs: ${t.passed.join(", ")}. These need a live input path and their own forward record before any rating changes.` : "None cleared costs: every rating stays HOLD, no reliable call."}</p>
+          {t.screen ? (
+            <p className="text-xs text-muted" data-research-split-screen>
+              Split check ({t.screen.registerId}): a price jump counts as a split error only where the second source disagrees or it equals a stored split. Of the whole-number jumps both sources cover, {t.screen.real} were real moves and {t.screen.errors} errors, so such jumps are kept: {t.screen.keptBack.toLocaleString("en-US")} stock-days the first screen cut are back{t.screen.abvxKept ? " (ABVX's 2025-07-23 rise among them)" : ""}, and {t.screen.cutMore.toLocaleString("en-US")} it let through are cut (stored splits the prices had not applied).
+            </p>
+          ) : null}
         </>
       )}
+    </div>
+  );
+}
+
+/** learn3: where the SELL list's edge sits (2026-12-20-learn3-laggard-where) and the trend rule on other assets (2026-12-20-learn3-asset-trend). */
+function WhereAndAssetsBlock({ got }: { got: ResearchAnswer }) {
+  const w = got.laggardWhere, a = got.assetTrend;
+  if (!w && !a) return null;
+  const size = w?.cells.filter((c) => c.id.startsWith("size:")) ?? [];
+  const best = w?.cells.filter((c) => c.id.startsWith("sector:") && c.inFamily).sort((x, y) => (y.t ?? -9) - (x.t ?? -9))[0];
+  return (
+    <div className="space-y-1 text-xs" data-research-where>
+      {w ? (
+        <p>
+          <span className="font-semibold">Where the SELL list&apos;s edge sits</span> (how far each part trailed SPY a year after costs, 120 sessions, monthly): {size.map((c) => `${c.id.slice(5)} trading size ${pct(c.annualNet, 1)} (t ${c.t?.toFixed(1) ?? "–"})`).join(", ")}{best ? `; strongest sector ${best.id.slice(7)} ${pct(best.annualNet, 1)} (t ${best.t?.toFixed(1) ?? "–"})` : ""}.{" "}
+          {w.passed.length ? <span className="text-up">Cleared the correction across {w.family} cells: {w.passed.join(", ")} (report only).</span> : <span className="text-down">No cell clears the correction across {w.family} cells, so the list is not narrowed.</span>}
+        </p>
+      ) : null}
+      {a ? (
+        <p>
+          <span className="font-semibold">Trend rule on other assets</span> (12-month trend, long when up and short when down, checked monthly, after costs, held-out years): {a.classes.map((c) => `${c.name} ${pct(c.annualNet, 1)} a year (t ${c.t?.toFixed(1) ?? "–"}, ${c.heldFrom} to ${c.heldTo})`).join("; ")}.{" "}
+          {a.passed.length ? <span className="text-up">Passed: {a.passed.join(", ")}.</span> : <span className="text-down">None passed, so no trend rating is shown.</span>}
+        </p>
+      ) : null}
     </div>
   );
 }
