@@ -627,6 +627,8 @@ export async function buildScreenerRows(sql: Sql, opts: { until: number; deps?: 
     tail += reconNote;
     tail += await writeForward(sql, ctx.last, now()).catch((e) => `; forward record not written: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"}`);
     tail += await (await import("./screener-opps.server.ts")).writeOpps(sql, ctx.last, now()).catch((e) => `; opportunities record not written: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"}`);
+    // screener4 BEST: the Best buys report card (register 2026-12-21-screener4-best-buys-forward), once a session.
+    tail += await (await import("./screener-best.server.ts")).writeBest(sql, ctx.last, now()).catch((e) => `; best buys record not written: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"}`);
   }
   s.note = null;
   await kvPut(sql, STATE_KEY, s);

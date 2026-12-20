@@ -210,8 +210,10 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
     // ux1: Everything over the 15,000-word first-render budget in the 2026-12-14 live check: the other sub-tabs fold there.
     foldInAll: true,
     views: [
+      // screener4 BEST (owner 2026-12-20: "lets continue upgrading our screener board to pick the best buys"): first in
+      // the list; the key stays "opportunities" so old links land here, and screener3's agreement list follows it.
+      { key: "opportunities", label: "Best buys", hint: "Today's BUYs ranked by registered evidence: a rule whose test passed first, then BUYs under a forward test with more readings agreeing, each with its record and liquidity; then the agreement list", words: "best buys top picks ranked evidence record tested forward hit rate spy liquidity opportunities agree undervalued insider buying laggard tradable" },
       { key: "every", label: "Every stock", hint: "Every US stock with a stored price: size, exchange, price, close date, moves, volume, BUY / NOT A BUY", words: "every stock all stocks otc micro small cap nyse nasdaq american buy signal liquidity thin" },
-      { key: "opportunities", label: "Opportunities", hint: "Today's BUYs across every US stock, ordered by how many independent readings agree, tradable names first", words: "opportunities best buys evidence agree undervalued insider buying laggard tradable liquid" },
       { key: "screen", label: "Screen everything", hint: "Screen every instrument: filters, sort, columns", words: "screen filter every instrument up or down" },
       { key: "unusual", label: "Unusual moves and scans", hint: "Scans today (new and dropped BUYs, stocks moving now, before the open and after hours, whether every scan ran on time), then the last close's unusual moves and the wider scan", words: "unusual move large up down day new high low wider scan scans new buy dropped movers gap breakout premarket after hours late coverage" },
       { key: "breakout", label: "Breakout watchlist", hint: "The breakout watchlist", words: "breakout watchlist" },

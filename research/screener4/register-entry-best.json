@@ -1,0 +1,19 @@
+{
+  "id": "2026-12-21-screener4-best-buys-forward",
+  "registered": "2026-12-21",
+  "registeredAt": "BEFORE the first recorded session (the 2026-12-22 close); the integrator appends this entry with the deploy that ships it",
+  "family": "screener4-2026-12-21",
+  "planItem": "owner 2026-12-20: \"lets continue upgrading our screener board to pick the best buys\" (screener4 stage BEST: a Best buys view ranked by registered evidence; a combined ranking is registered before it is used, shown 'tested forward, not yet proven' until it passes; a daily top-10 report card graded at 5, 20 and 60 sessions after costs against SPY).",
+  "claim": "The Screener's first 10 tradable Best buys of each session (the order in src/lib/screener-best.ts rankBest, fixed before any outcome) beat SPY over the next 20 NYSE sessions after costs.",
+  "why": "The Best buys view puts these names first, so its order needs its own record. Expected answer: no reliable edge, since no reading behind the order has passed a forward test on its own (no rule behind today's BUYs has passed its test, so tier A is empty and the order is tier B by agreeing readings).",
+  "rule": "src/lib/screener-best.ts, unchanged after registration. Tier A: the BUY comes from a rule whose test passed (a tested board rule firing today whose edge-ledger record passes, recordPasses; or an active learned rule from tested-rules.server.ts); more passing rules first. Tier B: the BUY is recorded in a live registered forward test (2026-12-14-signals1-indicator-rule-forward for a $1B+ scan stock, 2026-12-20-screener2-wide-indicator-forward otherwise). Tier C: a BUY read on a longer or Marketstack history (reason carries the outside-record note). Inside a tier: tradable (usual dollar volume $1M a day or more) first, then evidence (screener-opps.ts evidenceOf: BUY +1, Undervalued BUY +1, 2+ insiders buying in 90 days +1, likely-laggard -1), then usual dollar volume, then symbol. The record takes the first 10 TRADABLE names.",
+  "data": "FORWARD ONLY, from the 2026-12-22 close. Written once a session by the Screener build 8 hours after the close (estimates kind screener4-best-day, detail {top, pool}), never rewritten. Labels from each name's own stored closes (universe_bars), SPY from closes_daily, as the screener2 and screener3 entries.",
+  "horizons": "5, 20 and 60 NYSE sessions after the session (estimates kinds screener4-best-5, -20, -60, each written once). Only the 20-session cell is judged; 5 and 60 are described only.",
+  "costs": "A round trip of 1% for a name closing under $5 on the session, else 0.5% (screener-opps.ts oppCost).",
+  "benchmark": "SPY over the same sessions.",
+  "placebo": "Each session, as many names as the top holds, the lowest FNV-1a hashes of symbol|session (seed 20261222) among every tradable BUY of that session (the recorded pool), scored the same way. A placebo Newey-West |t| of 3 or more voids the test.",
+  "passRule": "Judged once, on 2027-06-30 or at 60 graded 20-session sessions, whichever comes first: PASS if the mean over sessions of each session's mean excess return after costs is above 0 with Newey-West t (lag 19) of 2 or more, over at least 40 graded sessions; fewer than 40: too few to tell. Written once into kv screener4-best-card.verdict and never replaced.",
+  "display": "The view and the Record tab say 'Tested forward, not yet proven' with the running figures (sessions, names, share beating SPY, mean after costs) from 10 graded sessions; before that 'too few graded yet'.",
+  "kill": "No re-tuning of the order, tiers, costs, horizons or placebo; a changed order is a new entry.",
+  "runsWhere": "Writes: buildScreenerRows (/api/jobs?screener=build). Grades: runScreenerGrade (/api/jobs?screener=grade, screener-grade.yml, inside the write window). Store only."
+}
