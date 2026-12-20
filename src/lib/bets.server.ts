@@ -263,6 +263,13 @@ export async function refreshBets(sql: Sql, force = false, deadline = Date.now()
   const all = cleanBets([...kalshi.bets, ...poly.bets]);
   // pipeline3: what the guard above turned away or repaired, counted by exchange in ingest_quarantine (bets-door.ts).
   await (await import("@/lib/bets-door")).noteBetDoor(sql, [...kalshi.bets, ...poly.bets]).catch(() => 0);
+  // pipeline3: the source → store hop for each list: now less the start of its read (freshness-chain.ts).
+  {
+    const { noteHop } = await import("@/lib/freshness-chain.server");
+    const lag = Date.now() - started;
+    if (kalshi.bets.length) await noteHop(sql, "bets-kalshi", { lagMs: lag, maxMs: lag, n: kalshi.bets.length });
+    if (poly.bets.length) await noteHop(sql, "bets-polymarket", { lagMs: lag, maxMs: lag, n: poly.bets.length });
+  }
   // Each Kalshi row carries its series' fee rate when one is stored (dataaudit3 item 5).
   applySeriesFees(all, await storedSeriesFees(sql), (await import("@/lib/best-bets")).seriesOf);
   await saveRefusals(sql);
