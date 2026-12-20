@@ -663,7 +663,10 @@ export const Route = createFileRoute("/api/jobs")({
               }
             }
             if (sc === "census") return Response.json({ ok: true, census: await e.storeCensus(sql), ms: Date.now() - started });
-            if (sc === "status") return Response.json({ ok: true, state: await e.readEveryState(sql) });
+            if (sc === "status") {
+              const state = await e.readEveryState(sql);
+              return Response.json({ ok: true, coverage: e.reconText(state.recon), coverageFirst: e.reconText(state.reconFirst), state });
+            }
             return Response.json({ ok: false, error: "screener is one of build, census, status" }, { status: 400 });
           }
           const outside = params.get("outside");

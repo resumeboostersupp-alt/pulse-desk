@@ -15,10 +15,12 @@ export const loadEveryStock = createServerFn({ method: "POST" })
   });
 
 // The Screener header's counts (one kv read): how many US listings carry a price and how many were measured.
-export const loadEveryCounts = createServerFn({ method: "GET" }).handler(async (): Promise<{ counts: import("@/lib/screener-every.server").EveryCounts | null }> => {
+export const loadEveryCounts = createServerFn({ method: "GET" }).handler(async (): Promise<{ counts: import("@/lib/screener-every.server").EveryCounts | null; recon?: string | null; reconBefore?: string | null }> => {
   try {
     const [{ getSql }, e] = await Promise.all([import("@/lib/db"), import("@/lib/screener-every.server")]);
-    return { counts: (await e.readEveryState(await getSql())).counts };
+    const s = await e.readEveryState(await getSql());
+    // stage B: the completeness line (Data status) and the first reconciliation's, the "before".
+    return { counts: s.counts, recon: e.reconText(s.recon), reconBefore: s.reconFirst && s.reconFirst.at !== s.recon?.at ? e.reconText(s.reconFirst) : null };
   } catch {
     return { counts: null };
   }
