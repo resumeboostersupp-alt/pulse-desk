@@ -6,7 +6,7 @@ name: learn3 split repair check
 # leave the runner, raw rows are deleted.
 on:
   push:
-    branches: ["builder/learn3-repair"]
+    branches: ["builder/learn3-repair-run"]
   workflow_dispatch:
 
 permissions:
