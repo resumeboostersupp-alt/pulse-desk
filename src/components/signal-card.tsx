@@ -9,6 +9,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadAssetSignal, type AssetSignalAnswer } from "@/lib/signals/signal.functions";
 import { ModelRating } from "@/components/model-rating";
 import { LaggardWarning } from "@/components/laggard-warning";
+import { ratingWords, type Board } from "@/lib/rating-words";
 import {
   COMPOSITE_ID, READING_LIGHT, READING_WORDS, cardReading, untested, indicatorRead, indicatorRule, recordLine, recordPasses, verdictOf,
   type Chip, type DayBar, type Light, type MarketKind, type Reading, type RuleRecord,
@@ -22,23 +23,30 @@ const LIGHT: Record<Light, { text: string; edge: string; dot: string; word: stri
 };
 
 /**
- * stage 3 (owner: "You need To clearly indicate if something is a buy or not"): the one binary verdict, BUY (green) or
- * NOT A BUY (red for a sell, else grey), with the strength word or the one short reason. Large on the card, small in
+ * stage 3 (owner: "You need To clearly indicate if something is a buy or not"): the one binary verdict, BUY side (green)
+ * or NOT A BUY (red for a sell, else grey), with the strength word or the one short reason. Large on the card, small in
  * lists and on Today. The finer reading and the honesty line sit under it, smaller.
+ * learn5 item 2: the BUY side's words come from rating-words.ts. Plain "BUY" only when the call comes from a rule whose
+ * own test passed (`passingRule`) or the board's live record passed; otherwise "LEANS UP" with "not a proven edge".
  */
-export function VerdictBadge({ buy, strength, reason, sell = false, size = "lg" }: { buy: boolean; strength: "strong" | "weak" | null; reason: string; sell?: boolean; size?: "lg" | "sm" }) {
+export function VerdictBadge({ buy, strength, reason, sell = false, size = "lg", board = "stocks-indicator", passingRule = false }: { buy: boolean; strength: "strong" | "weak" | null; reason: string; sell?: boolean; size?: "lg" | "sm"; board?: Board; passingRule?: boolean }) {
   const tone = buy ? "border-up bg-up/10 text-up" : sell ? "border-down/60 text-down" : "border-border text-muted";
   const big = size === "lg";
+  const w = ratingWords(board, "buy", { passingRule });
   return (
-    <span data-verdict={buy ? "buy" : "not-a-buy"} className={`inline-flex flex-col ${big ? "" : "leading-tight"}`}>
+    <span data-verdict={buy ? "buy" : "not-a-buy"} data-proven={buy ? (w.proven ? "1" : "0") : undefined} className={`inline-flex flex-col ${big ? "" : "leading-tight"}`} title={buy ? `${w.phrase}: ${w.why}.` : undefined}>
       <span className={`verdict ${buy ? "verdict-buy" : sell ? "verdict-sell" : "verdict-none"} inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border-2 font-extrabold tracking-wide ${tone} ${big ? "px-3 py-1 text-2xl" : "px-1.5 py-0 text-sm"}`}>
-        {buy ? "BUY" : "NOT A BUY"}
+        {buy ? w.word : "NOT A BUY"}
         {buy && strength ? <span className={`font-semibold ${big ? "text-sm" : "text-[10px]"}`}>{strength}</span> : null}
       </span>
+      {buy && w.note && big ? <span className="mt-1 text-sm text-muted">{w.note}</span> : null}
       {!buy && reason ? <span className={`${big ? "mt-1 text-sm" : "text-[10px]"} text-muted`}>{reason}</span> : null}
     </span>
   );
 }
+
+/** The Signal card's board for a market kind (rating-words.ts). */
+export const boardOfKind = (kind: MarketKind): Board => (kind === "crypto" ? "crypto" : kind === "futures" ? "futures" : kind === "fx" ? "fx" : "stocks-indicator");
 
 /** The reading as a badge: colour plus a dot plus the word, so it never rests on colour alone. */
 export function ReadingBadge({ reading, small = false }: { reading: Reading; small?: boolean }) {
@@ -154,7 +162,7 @@ export function HeaderVerdict({ kind, id, chartBars, chartSource }: { kind: Mark
     // tabs14: one line at every width (the reason is cut short; the Signal card below gives it whole). On a phone the
     // reason wrapped onto a second line when the verdict landed and every block under the header moved down 19 px.
     <span className={HEADER_VERDICT_ROW} data-header-verdict={card.verdict.buy ? "buy" : "not-a-buy"}>
-      <span className="shrink-0"><VerdictBadge buy={card.verdict.buy} strength={card.verdict.strength} reason="" sell={card.reading === "sell"} size="sm" /></span>
+      <span className="shrink-0"><VerdictBadge buy={card.verdict.buy} strength={card.verdict.strength} reason="" sell={card.reading === "sell"} size="sm" board={boardOfKind(kind)} passingRule={card.verdict.buy && recordPasses(card.record)} /></span>
       <span className="shrink-0"><ReadingBadge reading={card.reading} small /></span>
       {!card.verdict.buy && card.verdict.reason ? <span className="min-w-0 truncate text-xs text-muted" title={card.verdict.reason}>{card.verdict.reason}</span> : null}
       <a
@@ -197,7 +205,7 @@ export function SignalCard({ kind, id, symbol, chartBars, chartSource }: { kind:
     <section id="signal" aria-label="Signal" className="card mb-4 scroll-mt-28 p-3" data-signal-card={card.reading}>
       {head}
       <div className="mb-2" data-signal-verdict={card.verdict.buy ? "buy" : "not-a-buy"}>
-        <VerdictBadge buy={card.verdict.buy} strength={card.verdict.strength} reason={card.verdict.reason} sell={card.reading === "sell"} />
+        <VerdictBadge buy={card.verdict.buy} strength={card.verdict.strength} reason={card.verdict.reason} sell={card.reading === "sell"} board={boardOfKind(kind)} passingRule={card.verdict.buy && recordPasses(card.record)} />
         <p className="mt-1 text-[11px] text-muted">{card.verdict.honesty}</p>
         {kind === "equity" ? <ModelRating symbol={id} passingRuleBuy={card.verdict.buy && recordPasses(card.record)} /> : null}
         {kind === "equity" ? <LaggardWarning symbol={id} /> : null}

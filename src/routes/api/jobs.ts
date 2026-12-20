@@ -669,6 +669,15 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, { runRatings }] = await Promise.all([import("@/lib/db"), import("@/lib/learn/ratings.server")]);
             return Response.json(await runRatings(await getSql()), { headers: { "cache-control": "no-store" } });
           }
+          if (modeArg === "learn5-card") {
+            // learn5 item 1: the report card of every BUY and SELL rating, each from its own graded forward record (kv
+            // learn5-report-card; the Research page reads that one row). Store reads and one kv write; inside the write
+            // window only (learn1-ratings.yml's last call, after the grades). Descriptive: it judges nothing.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { runReportCard }] = await Promise.all([import("@/lib/db"), import("@/lib/learn/report-card.server")]);
+            return Response.json(await runReportCard(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
           if (modeArg === "learn2-laggard-grade" || modeArg === "learn2-laggards") {
             // learn2 stage 2: the likely-laggard list (2026-12-20-learn2-laggard-forward): grade each list 120 sessions on
             // against SPY and keep the live record, or write the month's list; inside the write window only

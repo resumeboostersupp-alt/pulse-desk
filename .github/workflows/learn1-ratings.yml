@@ -7,6 +7,8 @@ name: learn1 ratings
 # Not a collector step: the grade lane is untouched. Runs inside the database's write window (first ten minutes of a
 # half hour): 23:03 UTC after the nightly scan, and 13:03 UTC to catch a missed evening. Dispatched with survivor=true it
 # also steps the survivorship check (/api/jobs?mode=learn1-survivor; totals only kept, kv learn1-survivor).
+# learn5 (2026-12-20): a third call keeps the report card of every BUY and SELL rating (/api/jobs?mode=learn5-card,
+# kv learn5-report-card), read from each rating's graded forward record after the grades.
 # bets7 (2026-12-20): a start GitHub makes late no longer does nothing: the rating step waits for minutes 0 to 5 of the
 # next half hour (scripts/wait-db-window.sh). It runs twice a day, so rt2's clock does not restart it.
 on:
@@ -30,7 +32,7 @@ concurrency:
 jobs:
   rate:
     runs-on: ubuntu-latest
-    # Up to 30 minutes' wait for the window, two calls, slack.
+    # Up to 30 minutes' wait for the window, three calls, slack.
     timeout-minutes: 36
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,7 +47,7 @@ jobs:
           echo "waited ${waited}s for the write window, now $(date -u +%H:%M:%S)"
           echo "## learn1 grade and ratings" >> "$GITHUB_STEP_SUMMARY"
           bad=0
-          for mode in learn1-grade learn1-ratings; do
+          for mode in learn1-grade learn1-ratings learn5-card; do
             code=$(curl -sS -o run.json -w "%{http_code}" --max-time 90 -A "github-actions-learn1-ratings" \
               -H "Authorization: Bearer $CRON_SECRET" \
               "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=$mode" || echo 000)

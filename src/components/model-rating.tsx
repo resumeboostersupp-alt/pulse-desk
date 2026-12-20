@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadModelRating, type ModelRatingAnswer } from "@/lib/learn/rating.functions";
 import { agreement, type Rating } from "@/lib/learn/wl-model";
+import { modelRatingWords } from "@/lib/rating-words";
 
 const TONE: Record<string, string> = {
   "STRONG BUY": "border-up bg-up/15 text-up",
@@ -32,11 +33,14 @@ export function ModelRating({ symbol, passingRuleBuy }: { symbol: string; passin
   }
   const rating = got.rating as Rating;
   const agree = agreement(rating, passingRuleBuy);
+  // learn5 item 2: a BUY or SELL band reads qualified until the model's live record passes (rating-words.ts).
+  const words = modelRatingWords(rating);
   return (
     <div className="mt-2" data-model-rating={rating}>
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs text-muted">Model rating:</span>
-        <span className={`rounded border px-2 py-0.5 text-base font-bold tracking-wide ${TONE[rating] ?? TONE.HOLD}`}>{rating === "HOLD" ? "HOLD — no reliable call" : rating}</span>
+        <span className={`rounded border px-2 py-0.5 text-base font-bold tracking-wide ${TONE[rating] ?? TONE.HOLD}`} data-model-proven={words.note ? "0" : undefined}>{words.word}</span>
+        {words.note ? <span className="text-xs text-muted">{words.note}</span> : null}
         {agree ? <span className={`text-xs font-semibold ${agree === "confirmed" ? "text-up" : "text-warn"}`}>{agree === "confirmed" ? "confirmed by a tested rule" : "mixed: a tested rule disagrees"}</span> : null}
         <button
           type="button"

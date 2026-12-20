@@ -4,14 +4,19 @@
 import { VERDICT_ID } from "@/lib/bet-verdict";
 import { minutesPastCadence, SHOW_RULE, type ShownVerdict } from "@/lib/bets6";
 import { ReadAt, useAgeClock } from "@/components/ui/read-at";
+import { ratingWords } from "@/lib/rating-words";
 
 const TONE = {
   buy: "border-up/60 bg-up/15 text-up",
   none: "border-border bg-transparent text-muted",
 } as const;
 
-/** BUY YES / BUY NO in the rise colour, NO BET in muted grey; the title gives the reason and the rule's register id. */
-export function VerdictBadge({ verdict, className = "" }: { verdict: ShownVerdict | null | undefined; className?: string }) {
+/**
+ * BUY YES / BUY NO in the rise colour, NO BET in muted grey; the title gives the reason and the rule's register id.
+ * learn5 item 2: the words come from rating-words.ts: until the bets verdict's live record passes, a BUY YES reads
+ * "LEANS YES · not a proven edge" (BUY NO: "LEANS NO").
+ */
+export function VerdictBadge({ verdict, className = "", venue = "kalshi" }: { verdict: ShownVerdict | null | undefined; className?: string; venue?: "kalshi" | "polymarket" }) {
   // bets6: a BUY whose quote is older than the list's half-hour re-read turns grey while the page is open (its as-of
   // line turns amber at the same moment), so an old price never reads as a confident buy.
   const now = useAgeClock(verdict?.quoteAt ?? null);
@@ -20,13 +25,16 @@ export function VerdictBadge({ verdict, className = "" }: { verdict: ShownVerdic
   const greyed = verdict.call !== "NO BET" && late != null && late > 0;
   // Coloured as a buy only while its quote is within the re-read.
   const buy = verdict.call !== "NO BET" && !greyed;
+  const w = verdict.call === "NO BET" ? null : ratingWords(venue, verdict.call === "BUY YES" ? "yes" : "no");
   return (
     <span
       data-verdict-late={greyed ? "1" : undefined}
       className={`verdict ${buy ? "verdict-buy" : "verdict-none"} inline-flex items-center whitespace-nowrap rounded-md border px-2 py-0.5 text-base font-extrabold tracking-wide ${buy ? TONE.buy : TONE.none} ${greyed ? "opacity-70" : ""} ${className}`}
-      title={`${verdict.call}${greyed ? ` on a quote past its ${SHOW_RULE.cadenceMin}-minute re-read: wait for the next read` : ""}: ${verdict.reason}. Rule registered before any outcome as ${VERDICT_ID}. Never a stake, a size or an order.`}
+      data-proven={w ? (w.proven ? "1" : "0") : undefined}
+      title={`${w ? w.phrase : verdict.call}${greyed ? ` on a quote past its ${SHOW_RULE.cadenceMin}-minute re-read: wait for the next read` : ""}: ${verdict.reason}. Rule registered before any outcome as ${VERDICT_ID}. Never a stake, a size or an order.${w && !w.proven ? ` Not a proven edge: ${w.why}.` : ""}`}
     >
-      {verdict.call}
+      {w ? w.word : verdict.call}
+      {w?.note ? <span className="ml-1 text-[10px] font-semibold normal-case tracking-normal">· {w.note}</span> : null}
     </span>
   );
 }
