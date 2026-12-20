@@ -296,3 +296,17 @@ test("judge: a break of the report-only security policy is listed to look at, ne
   assert.deepEqual(j.hard, []);
   assert.deepEqual(j.soft.map((f) => f.kind), ["csp-report"]);
 });
+
+test("tabs10: a slow settle names the data requests it waited for, last first; Today's last request is counted", async () => {
+  const { waitedFor, waitSummary } = await import("./smoke-lib.mjs");
+  const rec = { target: "today/now", viewport: "phone", dataMs: 4700, siteReqs: [{ path: "fn:aaa", start: 100, end: 900 }, { path: "fn:bbb", start: 120, end: 4600 }, { path: "/api/x", start: 200, end: 2100 }, { path: "fn:late", start: 6000, end: 7000 }] };
+  assert.deepEqual(waitedFor(rec).map((q) => q.path), ["fn:bbb", "/api/x", "fn:aaa"], "a request that ended after the settle is not what it waited for");
+  assert.deepEqual(waitedFor({ dataMs: 100 }), []);
+  const s = waitSummary([rec, { ...rec, viewport: "wide" }, { target: "kalshi/markets", viewport: "phone", dataMs: 7600, siteReqs: [{ path: "fn:k", start: 0, end: 7500 }] }, { target: "crypto/prices", viewport: "wide", dataMs: 2000, siteReqs: [{ path: "fn:c", start: 0, end: 1900 }] }]);
+  assert.deepEqual(s.today.map((r) => r.where), ["today/now@phone", "today/now@wide"]);
+  assert.deepEqual(s.slow.map((r) => r.where), ["kalshi/markets@phone"], "loads inside the data budget are left out");
+  assert.deepEqual(s.lastOnToday, { "fn:bbb": 2 });
+  const md = markdown({ ...summarize([{ ...clean, ...rec }], { at: "2026-12-20T00:00:00.000Z", build: "abc", expected: null, buildMatched: null, allow: { active: [], expired: [], bad: [] }, durationMs: 1, runUrl: null }), waits: s });
+  assert.match(md, /## What the data settle waited for/);
+  assert.match(md, /\| today\/now@phone \| 4\.7 s \| fn:bbb 0\.1 s→4\.6 s; \/api\/x 0\.2 s→2\.1 s; fn:aaa 0\.1 s→0\.9 s \|/);
+});

@@ -15,6 +15,8 @@ export const CHANGELOG: Release[] = [
       { kind: "feature", text: "Under $10 (All stocks and the flagged lists), Small deals, Explosive and the Commodities companies: each stock now shows the same BUY or NOT A BUY as its Screener row and its market page, with links to both, so you can trust that a stock reads the same on every tab and check it in one click." },
       { kind: "fix", text: "A market page of a stock outside the nightly scan: the Signal card and the verdict beside the price now read the same stored daily closes as the stock's Screener row (they read the page's chart before), so the page and the Screener can no longer disagree on BUY or NOT A BUY. A test keeps the Screener's row, the list cell and the card in agreement." },
       { kind: "feature", text: "Screener, Every stock: a link from another tab opens it on that stock's row, first in the list at any close date." },
+      { kind: "fix", text: "Market pages on a phone: the name and the price each have their own line from the first moment, so the page no longer jumps 105 to 239 px when the price and the verdict land and you can read the verdict without it moving away." },
+      { kind: "fix", text: "Today: \"Signals today\" keeps the height of its two lists while the readings are read, so the rest of Today no longer drops 570 to 640 px a few seconds after it opens." },
     ],
   },
   {
