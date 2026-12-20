@@ -13,6 +13,7 @@ import * as W from "../src/lib/learn/wl-model.ts";
 import * as C from "../src/lib/learn/wl-challengers.ts";
 import * as Q from "../src/lib/learn/learn2.ts";
 import * as R from "../src/lib/learn/learn3.ts";
+import * as SR from "../src/lib/learn/split-repair.ts";
 import { WORLD_SUFFIX } from "../src/lib/marketstack.ts";
 import { universe } from "../src/lib/universe-data.ts";
 import { cheapUniverse } from "../src/lib/cheap-universe-data.ts";
@@ -62,14 +63,21 @@ const addSplits = (into, from) => { for (const [d, fs] of from) { if (!into.has(
 const closeMap = (s) => new Map(s.d.map((d, i) => [d, s.c[i]]));
 
 // ------------------------------------------------------------------ data: US only, S1 as learn2, S2 as learn2, S3b (second source)
-function assemble() {
+/**
+ * `repair`: null = the export's Marketstack closes as served (the registered rerun); true = with the split repair step
+ * (src/lib/learn/split-repair.ts) applied, as body version 3 serves them; false = without it (a version-3 part's `rp` log
+ * undone). Stage B's repair-check compares false with true.
+ */
+function assemble(repair = null, storesIn = null) {
   const base = T.loadPanel();
-  const stores = SMOKE ? X.fakeStores(base.series) : X.readParts(process.env.LEARN_PARTS ?? "learn3-parts");
+  const stores = storesIn ?? (SMOKE ? X.fakeStores(base.series) : X.readParts(process.env.LEARN_PARTS ?? "learn3-parts"));
   if (!SMOKE) {
     const old = stores.c5.filter((x) => !x.foreign && foreignSymbol(x.s));
     if (old.length) throw new Error(`the export is the old one (${old.length} foreign listings not marked): the run stops with no result`);
     const v = stores.versions ?? [];
-    if (!v.length || v.some((x) => x !== R.L3.exportVersion)) throw new Error(`export body versions ${JSON.stringify(v)}: every part must be version ${R.L3.exportVersion}; the run stops with no result`);
+    // the registered rerun read version 2 and only that; the repair check reads 2 (repairs it) or 3 (undoes its log)
+    const okV = repair == null ? [2] : R.L3.exportVersions;
+    if (!v.length || v.some((x) => !okV.includes(x))) throw new Error(`export body versions ${JSON.stringify(v)}: every part must be version ${okV.join(" or ")}; the run stops with no result`);
   }
   const rep = {
     exportVersions: stores.versions ?? null, cacheSeries: base.series.length, foreignLeftOut: 0,
@@ -81,6 +89,8 @@ function assemble() {
     learn2S3: { seriesCut: 0, daysCut: 0 },
     keptByS3bCutByLearn2: 0, cutByS3bKeptByLearn2: 0,
     abvx: null,
+    keptDays: 0,
+    repair: { mode: repair, series: 0, repairs: 0, kinds: {}, examples: [], agreeYahooBefore: 0, agreeYahooAfter: 0, withYahoo: 0, aapl: [] },
   };
   // Every US symbol: its chosen series (u), the second source (o) and both sources' stored splits.
   const sym = new Map();
@@ -109,6 +119,33 @@ function assemble() {
     const s = { id: x.s, d, c: Float64Array.from(x.c), v: Float64Array.from(x.v ?? [], (q) => (q > 0 ? q : 0)), own: new Set(msSp.keys()) };
     if (s.v.length !== s.d.length) s.v = new Float64Array(s.d.length);
     const e = sym.get(X.norm(x.s));
+    if (repair != null) {
+      const served = x.rp?.length ? "repaired" : "as stored";
+      let before = s.c, after = s.c, log = x.rp ?? [];
+      if (served === "as stored") {
+        const fix = SR.repairSplits(d, Array.from(s.c), msSp, "marketstack split_factor");
+        after = Float64Array.from(fix.c); log = fix.repairs;
+      } else before = Float64Array.from(SR.undoRepairs(d, Array.from(s.c), log));
+      const use = repair ? after : before;
+      if (use !== s.c) { const k = Float64Array.from(use, (q, i) => s.c[i] / q); s.v = Float64Array.from(s.v, (q, i) => q * k[i]); s.c = use; }
+      if (log.length && repair) {
+        const R0 = rep.repair;
+        R0.series++; R0.repairs += log.length;
+        for (const r of log) { R0.kinds[r.kind] = (R0.kinds[r.kind] ?? 0) + 1; if (R0.examples.length < 40) R0.examples.push({ s: x.s, day: r.day, splitDay: r.splitDay, factor: r.factor, kind: r.kind }); }
+        const y = e?.u; // the Yahoo cache series of the same symbol, when there is one
+        if (y) {
+          R0.withYahoo++;
+          if (Q.crossSourceAgree({ d, c: before }, y).agree) R0.agreeYahooBefore++;
+          if (Q.crossSourceAgree({ d, c: after }, y).agree) R0.agreeYahooAfter++;
+        }
+      }
+      if (X.norm(x.s) === "AAPL") {
+        for (const [day, yahoo] of SR.AAPL_YAHOO) {
+          const i = d.indexOf(day);
+          rep.repair.aapl.push({ day, yahooReturn: yahoo, before: i > 0 ? r6(before[i] / before[i - 1] - 1) : null, after: i > 0 ? r6(after[i] / after[i - 1] - 1) : null, agrees: i > 0 && Math.abs(after[i] / after[i - 1] - 1 - yahoo) <= 0.01 });
+        }
+      }
+    }
     if (!e) { sym.set(X.norm(x.s), { u: s, o: null, splits: msSp }); rep.s1.added++; continue; }
     addSplits(e.splits, msSp);
     if (s.d.length <= e.u.d.length) { e.o = s; rep.s1.notLonger++; continue; }
@@ -150,6 +187,7 @@ function assemble() {
       const j = jumps.find((x) => x.i === i);
       rep.abvx = { day: "2025-07-23", inSeries: i >= 0, cls: j?.cls ?? null, keptByS3b: a.has(i), keptByLearn2: b.has(i) };
     }
+    rep.keptDays += sc.keep.length;
     if (sc.keep.length < W.WINDOW + 5) continue;
     out.push({ id: u.id, d: sc.keep.map((i) => u.d[i]), c: Float64Array.from(sc.keep, (i) => u.c[i]), v: Float64Array.from(sc.keep, (i) => u.v[i] ?? 0) });
   }
@@ -263,7 +301,26 @@ async function run(outDir) {
   log(`rerun passed: ${passed.length ? passed.join(", ") : "none"}; where passed: ${whereOut?.passed?.length ? whereOut.passed.join(", ") : "none"}`);
 }
 
+// ------------------------------------------------------------------ stage B: the split repair, proved on the data
+// Not a test and not registered: it scores nothing. It runs the same screen on the same stores without and with the
+// repair step and reports what the repair changed. The registered entries are not re-scored and lg-1 is not refitted.
+function repairCheck(outDir) {
+  const stores = SMOKE ? null : X.readParts(process.env.LEARN_PARTS ?? "learn3-parts");
+  const before = assemble(false, stores).rep;
+  const after = assemble(true, stores).rep;
+  const lean = (r) => ({ keptDays: r.keptDays, seriesUsed: r.seriesUsed, splitRecord: r.classes["split-record"], s3b: r.s3b, uncovered: r.uncovered });
+  const res = {
+    generatedAt: new Date().toISOString(), smoke: SMOKE, repairVersion: SR.REPAIR_VERSION, exportVersions: after.exportVersions,
+    before: lean(before), after: lean(after), daysBack: after.keptDays - before.keptDays,
+    repair: after.repair,
+  };
+  mkdirSync(outDir, { recursive: true });
+  writeFileSync(`${outDir}/repair-check.json`, JSON.stringify(res, null, 1));
+  log(`repair check: ${JSON.stringify({ ...res, repair: { ...res.repair, examples: res.repair.examples.slice(0, 5) } })}`);
+}
+
 const [mode, a] = process.argv.slice(2);
 if (!(process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1])) { /* imported: no command */ }
 else if (mode === "run") await run(a ?? "learn3-out");
-else throw new Error("mode is run");
+else if (mode === "repair-check") repairCheck(a ?? "learn3-out");
+else throw new Error("mode is run or repair-check");
