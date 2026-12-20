@@ -136,7 +136,16 @@ test("built rows: a scan stock reads the scan's row and the Signal card's verdic
   const s = series(260, "2026-12-18", (i) => 20 + i * 0.1 + Math.sin(i / 3) * 0.4);
   const spy = series(300, "2026-12-18", (i) => 400 + i * 0.05);
   await sql`insert into closes_daily (symbol, day, close, source) select 'SPY', d::date, c, 'test' from unnest(${spy.d}::text[], ${spy.c}::float8[]) as x(d, c)`;
-  await writePacks(sql, [{ symbol: "MIDL", pack: { ...s, v: s.d.map(() => 10_000) }, longRead: "2026-12-18", reseed: false }]);
+  const midl = { symbol: "MIDL", pack: { ...s, v: s.d.map(() => 10_000) }, longRead: "2026-12-18", reseed: false };
+  assert.equal(await writePacks(sql, [midl]), 1);
+  // pipeline3 stage B: the same pack again is not rewritten (the row keeps its version); a changed one is.
+  const xmin = async () => String((await sql<{ x: string }>`select xmin::text as x from universe_bars where symbol = 'MIDL'`)[0].x);
+  const first = await xmin();
+  assert.equal(await writePacks(sql, [midl]), 0);
+  assert.equal(await xmin(), first, "an unchanged pack keeps its row version");
+  assert.equal(await writePacks(sql, [{ ...midl, reseed: true }]), 1);
+  assert.equal(await writePacks(sql, [midl]), 1);
+  assert.notEqual(await xmin(), first);
   const deps = { now: () => NOW, markets: [{ s: "BIG", n: "Big Co", cap: 50_000 }], small: [{ s: "MIDL", n: "Middle Inc", cap: 800 }], directory: [["BIG", "Big Co", "N", "s", 0], ["MIDL", "Middle Inc", "Q", "s", 0], ["SPY", "SPDR S&P 500 ETF Trust", "P", "f", 1]] as Array<readonly [string, string, string, string, 0 | 1]>, gate: { shown: true, every: 56 } };
   const note = await buildScreenerRows(sql, { until: NOW + 100_000, deps });
   assert.match(note, /lap done: 4 US listings with a price \(3 closed 2026-12-18/);

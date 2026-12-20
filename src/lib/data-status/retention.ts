@@ -8,7 +8,10 @@ export const KEEP_RULES: Record<string, KeepRule> = {
   "screen-days": { now: "kept for good", proposed: "keep: the scan's own record; never rewritten (the close reader adjusts it)" },
   "closes-daily": { now: "kept for good", proposed: "keep: proposed record of a daily close (decision B1)" },
   "marketstack-eod": { now: "kept for good", proposed: "keep 2 years of rows; older sessions are inside the packed history" },
-  "marketstack-history": { now: "kept for good", proposed: "keep (paid data, the 15-year sample)" },
+  "marketstack-history": {
+    now: "kept for good, uncapped (owner 2026-12-20: keep the full 15-year history). It grows by about 43 kB a listing as the paid backfill reaches each one, up to the projected size beside it; that growth is expected, not a fault",
+    proposed: "keep (paid data, the 15-year sample)",
+  },
   "tiingo-history": { now: "kept for good", proposed: "keep (the survivor-free sample; licence: internal research only)" },
   "pit-store": { now: "kept for good", proposed: "keep: point-in-time history cannot be read again" },
   "news": { now: "per the news store's own trim", proposed: "unchanged" },
