@@ -369,3 +369,27 @@ test("a yield sort puts rows flagged check the figure last, still listed, in ord
   assert.deepEqual(figureChecksLast(rows, "streak").map((r) => r.s), ["GMEX", "PARA", "OXLC", "T"], "other sorts unchanged");
   assert.equal(figureChecksLast(rows, "yT").filter((r) => r.traps.includes("extreme")).length, 2, "still listed and flagged");
 });
+
+test("tabs17: a payer with a special every year still has its newest special marked when two specials sit among the four payments before it", () => {
+  // The shape of RLI on the 2026-12-15 read: quarterly $0.15-0.18, a year-end special each year, some quarters missing
+  // from the source, and the newest payment $3.18 ($0.18 + $3.00 special) on 2026-11-30. Before: the four payments
+  // before it held two specials, their median was $1.17, and $3.18 read as a regular payment: "last raise +1,667%" and a
+  // forward rate of 4 x $3.18 (20.9% on a $60.85 close).
+  const ev = [
+    ...quarterly(2021, 2023, () => 0.13),
+    { day: "2024-02-28", amount: 0.145 }, { day: "2024-05-31", amount: 0.145 }, { day: "2024-08-30", amount: 0.145 }, { day: "2024-11-29", amount: 2.15 },
+    { day: "2025-02-28", amount: 0.15 }, { day: "2025-12-01", amount: 2.16 },
+    { day: "2026-03-02", amount: 0.16 }, { day: "2026-05-29", amount: 0.18 }, { day: "2026-11-30", amount: 3.18 },
+  ];
+  const r = rhythm(ev);
+  const specials = r.payments.filter((p) => p.special).map((p) => p.day);
+  assert.ok(specials.includes("2026-11-30"), `the newest special is marked: ${specials.join(", ")}`);
+  assert.ok(specials.includes("2024-11-29") && specials.includes("2025-12-01"));
+  assert.equal(r.freq, "quarterly");
+  const s = summarise({ months: [], events: ev, today: "2026-12-15" });
+  assert.equal(s.fwd != null ? Math.round(s.fwd * 100) / 100 : null, 0.72, "forward rate = 4 x the latest regular $0.18");
+  assert.ok(!s.raise || s.raise.pct < 0.5, `no +1,667% raise: ${JSON.stringify(s.raise)}`);
+  // A steady payer with one special is judged as before.
+  const one = rhythm([...quarterly(2023, 2026, () => 0.5), { day: "2025-12-15", amount: 3 }]);
+  assert.deepEqual(one.payments.filter((p) => p.special).map((p) => p.day), ["2025-12-15"]);
+});
