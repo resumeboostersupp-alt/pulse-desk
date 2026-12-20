@@ -21,6 +21,7 @@ import { SiteLink } from "@/components/ui/site-link";
 import { boardSummaryRows } from "@/lib/board-summary";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { WatchStar, readWatch, useWatchSymbols, WATCH_EVENT, type WatchKind } from "@/components/watch-star";
+import { SignalCellView, useSignalCells } from "@/components/signals-today";
 
 const share = (x: number | null | undefined) => (typeof x === "number" && Number.isFinite(x) ? `${Math.round(x * 100)}%` : MISSING);
 const count = (x: number | null | undefined) => (typeof x === "number" && Number.isFinite(x) ? x.toLocaleString("en-US") : MISSING);
@@ -85,10 +86,16 @@ function ForwardLine({ f }: { f: ForwardRecord }) {
   );
 }
 
+/** The stock symbols of a signal's names, for the shared reading. */
+const stockSymbols = (firings: BoardSignal["firings"]) => firings.filter((f) => f.kind === "stock").map((f) => f.symbol);
+
 function SignalCard({ s, onOpen }: { s: BoardSignal; onOpen?: (symbol: string, name: string | null, kind: WatchKind) => void }) {
   const shown = s.firings.slice(0, 12);
   const rest = s.firings.slice(12);
   const ahMap = useAfterHoursMap();
+  // tabs13: each stock a board signal names shows its one BUY or NOT A BUY today (its Screener row's reading), so a
+  // name the board lists is read the same way as everywhere else on the site.
+  const read = useSignalCells(stockSymbols(s.firings));
   const row = (f: BoardSignal["firings"][number]) => (
     <li key={`${s.id}-${f.symbol}`} className="flex min-h-11 items-center gap-2 py-1">
       {f.watchable ? <WatchStar symbol={f.symbol} name={f.name} kind={KIND_OF[f.kind] ?? "equity"} /> : <span className="inline-block w-11 sm:w-8" aria-hidden="true" />}
@@ -105,6 +112,7 @@ function SignalCard({ s, onOpen }: { s: BoardSignal; onOpen?: (symbol: string, n
           <span className="font-mono text-sm font-medium">{f.symbol}</span>
         )}
         {f.name && <span className="ml-2 text-xs text-muted">{f.name}</span>}
+        {f.kind === "stock" && <span className="ml-2 inline-block text-xs" data-board-reading={f.symbol}><SignalCellView cell={read.cells.get(f.symbol)} notRead={read.notRead.get(f.symbol)} /></span>}
         <span className="block text-xs text-muted">{f.detail}</span>
         {f.kind === "stock" && (
           <span className="mt-0.5 flex flex-wrap items-center gap-1">
