@@ -4017,7 +4017,8 @@ function PriceBook({
                         return <span className={st.tone === "live" ? "text-primary" : st.tone === "stream" ? "text-fg" : "text-muted"}>{st.text}</span>;
                       })()}</td>
                       <td className="px-3 py-1.5 text-right font-mono">
-                        {quote.price > 0 ? fmt(quote.price) : "–"}
+                        {/* tabs13: a currency rate to four decimals under 20 (EUR read "1.07", a 0.5% move hidden in the rounding). */}
+                        {quote.price > 0 ? fmt(quote.price, quote.kind === "fx" && quote.price < 20 ? 4 : 2) : "–"}
                         {quote.price > 0 && listingCurrency(quote.id) ? <span className="ml-1 text-xs text-muted">{listingCurrency(quote.id)}</span> : null}
                         {/* The status column is hidden on a phone, so the print's age rides under the price. */}
                         <span className={`block text-[11px] sm:hidden ${live ? "text-primary" : "text-muted"}`} suppressHydrationWarning>{printAge(quote.asOf, now, live)}</span>
