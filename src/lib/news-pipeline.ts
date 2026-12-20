@@ -154,6 +154,12 @@ export const NEWS_REFUSED: ReadonlyArray<{ name: string; host: string; why: stri
   { name: "TheNewswire", host: "www.thenewswire.com", status: "skipped", why: "robots.txt allows and the feed answers, but no terms page was found, and its releases are mostly Canadian junior miners the site does not list." },
   { name: "OFAC sanctions programs", host: "ofac.treasury.gov", status: "skipped", why: "Its feed lists sanctions programme pages (newest 2025-02), not dated actions naming companies." },
   { name: "Department of Energy and EPA newsrooms", host: "www.energy.gov, www.epa.gov", status: "not found", why: "robots.txt read; no news feed address answered (the EPA search feed returned an empty 202)." },
+  { name: "STAT News", host: "www.statnews.com", status: "terms", why: "robots.txt allows its feed, but its terms forbid collecting its content by automated means." },
+  { name: "The Register", host: "www.theregister.com", status: "refused", why: "robots.txt disallows every path for every agent but a named list of search engines." },
+  { name: "GeekWire", host: "www.geekwire.com", status: "refused", why: "robots.txt allows, but its terms page answered 403 to this machine on 2026-12-20; not asked again." },
+  { name: "Sky News business", host: "feeds.skynews.com", status: "terms", why: "robots.txt allows its feeds, but Sky's terms page is a script page with no readable text, so the terms are unverified." },
+  { name: "Electrek", host: "electrek.co", status: "terms", why: "robots.txt allows its feed, but no terms page was found (/terms-of-use answered 404)." },
+  { name: "Commerce export controls (BIS) and CMS newsrooms", host: "www.bis.gov, www.cms.gov", status: "not found", why: "robots.txt read; neither newsroom offers a feed (each guessed feed address answered 404)." },
   { name: "Google News", host: "news.google.com", status: "existing reader", why: "Read only by the site's one Google News reader (outside/google-news.server.ts), whose answers are stored here as source google-news; not given a second reader." },
 ];
 

@@ -49,6 +49,12 @@ roughly 33.
 | TheNewswire | www.thenewswire.com | robots.txt allows and the feed answers, but no terms page was found (/terms, /terms-of-use and /legal all returned 404). Its releases are mostly Canadian junior miners the site does not list |
 | OFAC | ofac.treasury.gov | The RSS lists sanctions programme pages (newest 2025-02), not dated actions that name companies |
 | Department of Energy, EPA | www.energy.gov, www.epa.gov | robots.txt read; no feed address answered (the EPA search feed returned an empty 202) |
+| STAT News | www.statnews.com | robots.txt allows the feed, but the terms forbid collecting content by automated means |
+| The Register | www.theregister.com | robots.txt disallows every path for every agent except a named list of search engines |
+| GeekWire | www.geekwire.com | robots.txt allows, but the terms page answered 403. Not asked again; added to refused-hosts.ts (builder machine) |
+| Sky News business | feeds.skynews.com | robots.txt allows the feeds, but Sky's terms page (www.sky.com) is a script page with no readable text |
+| Electrek | electrek.co | robots.txt allows the feed, but no terms page was found (/terms-of-use returned 404) |
+| Commerce export controls (BIS), CMS | www.bis.gov, www.cms.gov | robots.txt read; neither newsroom offers a feed (the guessed addresses returned 404) |
 
 Each is listed in NEWS_REFUSED, so Sources > News sources says why it is not used.
 
