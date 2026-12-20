@@ -150,7 +150,7 @@ export function CompanyFundamentals({ symbol, price }: { symbol: string; price: 
             {d.filed ? `, newest report filed ${day(d.filed)}` : ""}.
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            <Figure label="Market value" value={money(v.marketValue)} gloss={d.shares ? `price times ${count(d.shares.value)} shares (${d.shares.basis === "cover page" ? "filing cover page" : d.shares.basis === "balance sheet" ? "balance sheet" : "diluted average, an estimate"}, ${day(d.shares.asOf)})` : "no share count on file"} />
+            <Figure label="Market value" value={money(v.marketValue)} gloss={(v.shares ?? d.shares) ? ((c) => `price times ${count(c.value)} shares (${c.basis === "cover page" ? "filing cover page" : c.basis === "balance sheet" ? "balance sheet" : "diluted average, an estimate"}, ${day(c.asOf)})${v.shares?.note ? `; ${v.shares.note}` : ""}`)(v.shares ?? d.shares!) : "no share count on file"} />
             <Figure label="Price to earnings" value={ratioText(v.priceToEarnings, (x) => x.toFixed(1))} gloss="price over the last twelve months' profit a share; not meaningful when there was a loss" />
             <Figure label="Price to sales" value={ratioText(v.priceToSales, (x) => x.toFixed(2))} gloss="market value over the last twelve months' revenue" />
             <Figure label="Price to book" value={ratioText(v.priceToBook, (x) => x.toFixed(2))} gloss="market value over stockholders' equity; not meaningful when equity is zero or negative" />

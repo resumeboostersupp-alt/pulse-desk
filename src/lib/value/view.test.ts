@@ -22,6 +22,11 @@ test("verdict: BUY only in the top fifth, with quality passing and no sell signa
   assert.deepEqual([trap.buy, trap.reason], [false, "value trap risk"]);
   assert.match(trap.line, /F-score 2 of 9/);
   assert.equal(valueVerdict(r("unclear"), 1, 11).reason, "quality unclear");
+  // tabs13: quality whose every reason is a figure not kept yet reads "not read yet", not a judgement of the company
+  const unread = { ...r("unclear"), quality: { ...r("unclear").quality, why: ["F-score: kept from the company's next SEC read", "Altman Z: kept from the company's next SEC read"] } };
+  assert.deepEqual([valueVerdict(unread, 1, 11).buy, valueVerdict(unread, 1, 11).reason], [false, "quality not read yet"]);
+  const mixed = { ...r("unclear"), quality: { ...r("unclear").quality, why: ["F-score 4 of 9 (5 needed to pass)", "Altman Z: kept from the company's next SEC read"] } };
+  assert.equal(valueVerdict(mixed, 1, 11).reason, "quality unclear");
   // a trap with a sell signal reads the trap first
   assert.equal(valueVerdict(r("trap", "sell"), 1, 11).reason, "value trap risk");
   const missing = verdictMissing("no SEC figures kept for this company");

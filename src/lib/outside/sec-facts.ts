@@ -7,7 +7,7 @@
 // (market.functions.ts loadGrowth); sec.gov refuses the machine this was written on, so no live answer was seen here.
 import { REVENUE_TAGS, daysBetween, quarterlyRevenue, type Fact } from "../feed-math.ts";
 import { secHeaders } from "./sec-contact.ts";
-import { splitMultiple, type Split } from "../value/score.ts";
+import { classSafeShares, splitMultiple, type ShareCount, type Split } from "../value/score.ts";
 
 export class SecRefused extends Error {
   status: number;
@@ -196,6 +196,32 @@ function instantSeries(facts: XFact[] | undefined, anyForm = false): Map<string,
   return out;
 }
 
+/**
+ * Cover-page share counts (dei:EntityCommonStockSharesOutstanding) by date, positive only (tabs13). A company with more
+ * than one share class files one count per class on the same cover page; when companyfacts keeps several values for one
+ * date from one filing (accession), they are the classes and are added up. Between filings for the same date the latest
+ * filed wins, as instantSeries does. Rows without an accession keep instantSeries' rule (the first of the latest filing).
+ */
+export function coverShareCounts(facts: XFact[] | undefined): Map<string, Cell> {
+  const byEnd = new Map<string, Map<string, { filed: string; form: string; vals: number[] }>>();
+  for (const row of facts ?? []) {
+    if (!row || row.start || !row.end || !okNum(row.val) || !(row.val > 0) || !row.form) continue;
+    const accn = String((row as { accn?: unknown }).accn ?? "") || `filed:${row.filed ?? ""}`;
+    const m = byEnd.get(row.end) ?? byEnd.set(row.end, new Map()).get(row.end)!;
+    const g = m.get(accn) ?? m.set(accn, { filed: row.filed ?? "", form: row.form, vals: [] }).get(accn)!;
+    g.vals.push(row.val);
+  }
+  const out = new Map<string, Cell>();
+  for (const [end, groups] of byEnd) {
+    let best: { filed: string; form: string; vals: number[]; key: string } | null = null;
+    for (const [key, g] of groups) if (!best || g.filed > best.filed) best = { ...g, key };
+    if (!best) continue;
+    const vals = best.key.startsWith("filed:") ? best.vals.slice(0, 1) : [...new Set(best.vals)];
+    out.set(end, { val: vals.reduce((a, b) => a + b, 0), form: best.form, filed: best.filed, derived: vals.length > 1 });
+  }
+  return out;
+}
+
 const N = null as number | null;
 export type FundPeriod = {
   /** The period's last day, and the form its income figures came from. */
@@ -359,7 +385,7 @@ export function parseFundamentals(json: unknown): Fundamentals {
     return null;
   };
 
-  const cover = [...instantSeries(dei.EntityCommonStockSharesOutstanding?.units?.shares, true).entries()].filter(([, c]) => c.val > 0).sort((a, b) => a[0].localeCompare(b[0]));
+  const cover = [...coverShareCounts(dei.EntityCommonStockSharesOutstanding?.units?.shares).entries()].filter(([, c]) => c.val > 0).sort((a, b) => a[0].localeCompare(b[0]));
   const sheetShares = instantSeries(gaap.CommonStockSharesOutstanding?.units?.shares);
   const sharesFor = (end: string): number | null => {
     const c = cover.find(([day]) => day >= end && daysBetween(end, day) <= 100);
@@ -488,6 +514,8 @@ export type Ratio = { value: number | null; why: null | "missing" | "not meaning
 export type Valuation = {
   price: number | null;
   marketValue: number | null;
+  /** The share count the market value is on (classSafeShares: a one-class cover count is replaced by the diluted average). */
+  shares?: ShareCount | null;
   /** Price over the last twelve months' profit a share; over sales; over stockholders' equity; free cash flow over market value. */
   priceToEarnings: Ratio;
   priceToSales: Ratio;
@@ -509,11 +537,12 @@ const ratio = (a: number | null | undefined, b: number | null | undefined): Rati
  */
 export function valuation(f: Fundamentals | null | undefined, price: number | null | undefined, splits: readonly Split[] = [], today: string = new Date().toISOString().slice(0, 10)): Valuation {
   const p = okNum(price) && price > 0 ? price : null;
-  const shares = f?.shares && f.shares.value > 0 ? f.shares.value * splitMultiple(splits, f.shares.asOf, today) : null;
+  const counted = classSafeShares(f, splits);
+  const shares = counted ? counted.value * splitMultiple(splits, counted.asOf, today) : null;
   const marketValue = p != null && shares != null ? p * shares : null;
   const eps = okNum(f?.ttm.eps) ? (f!.ttm.eps as number) / (f!.filed ? splitMultiple(splits, f!.filed, today) : 1) : f?.ttm.eps;
   return {
-    price: p, marketValue,
+    price: p, marketValue, shares: counted,
     priceToEarnings: ratio(p, eps),
     priceToSales: ratio(marketValue, f?.ttm.revenue),
     priceToBook: ratio(marketValue, f?.latest?.equity),

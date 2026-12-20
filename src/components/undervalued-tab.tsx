@@ -48,7 +48,7 @@ function tierCell(r: ValueListRow) {
 }
 
 function secTitle(r: ValueListRow, what: string) {
-  return `${what}. Twelve months to ${r.asOf.ttmEnd ?? "–"} (${r.asOf.basis ?? "–"}), balance sheet ${r.asOf.balanceEnd ?? "–"}, filed ${r.asOf.filed ?? "–"}; source: ${SOURCES.sec}, read ${r.asOf.secRead?.slice(0, 10) ?? "–"}. Price: the ${r.day} close.${r.asOf.debtNotFiled ? " No debt figure filed: counted as none." : ""}`;
+  return `${what}. Twelve months to ${r.asOf.ttmEnd ?? "–"} (${r.asOf.basis ?? "–"}), balance sheet ${r.asOf.balanceEnd ?? "–"}, filed ${r.asOf.filed ?? "–"}; source: ${SOURCES.sec}, read ${r.asOf.secRead?.slice(0, 10) ?? "–"}. Price: the ${r.day} close.${r.asOf.debtNotFiled ? " No debt figure filed: counted as none." : ""}${r.asOf.sharesNote ? ` Shares: ${r.asOf.sharesNote}.` : ""}`;
 }
 
 type Col = { key: ColumnKey | null; label: string; title: string; cell: (r: ValueListRow) => ReactNode; group: string };

@@ -38,13 +38,18 @@ export type ValueListRow = ValueRow & { rank: number; fund: string | null; ctx: 
  * ranked reads NOT A BUY with "missing data" (verdictMissing). The verdict is the rule's output and is NOT TESTED YET:
  * the page keeps that line beside it until the record is judged. No order, no size.
  */
-export type Verdict = { buy: boolean; reason: "buy" | "value trap risk" | "quality unclear" | "sell signal" | "not cheap enough" | "missing data"; line: string };
+export type Verdict = { buy: boolean; reason: "buy" | "value trap risk" | "quality unclear" | "quality not read yet" | "sell signal" | "not cheap enough" | "missing data"; line: string };
 export function topBand(n: number): number {
   return Math.ceil(n / 5);
 }
+/** The words qualityOf (score.ts) gives a quality figure the kept SEC copy does not hold yet. */
+export const QUALITY_NOT_KEPT = "kept from the company's next SEC read";
 export function valueVerdict(r: Pick<ValueRow, "quality" | "signal" | "score">, rank: number, n: number): Verdict {
   const top = rank <= topBand(n);
   if (r.quality.tier === "trap") return { buy: false, reason: "value trap risk", line: `Not a buy: value trap risk (${r.quality.why.join("; ")}).` };
+  // tabs13: when every reason is a figure not kept yet (the company's next SEC read keeps it), the row says so rather
+  // than reading like a judgement of the company.
+  if (r.quality.tier === "unclear" && r.quality.why.length > 0 && r.quality.why.every((w) => w.endsWith(QUALITY_NOT_KEPT))) return { buy: false, reason: "quality not read yet", line: `Not a buy: quality not read yet (${r.quality.why.join("; ")}).` };
   if (r.quality.tier === "unclear") return { buy: false, reason: "quality unclear", line: `Not a buy: quality not shown to pass (${r.quality.why.join("; ")}).` };
   if (r.signal === "sell") return { buy: false, reason: "sell signal", line: `Not a buy: the Signal card reads ${REASON_WORDS[-1]}.` };
   if (!top) return { buy: false, reason: "not cheap enough", line: `Not a buy: ranked ${rank} of ${n}, outside the top fifth (top ${topBand(n)}).` };

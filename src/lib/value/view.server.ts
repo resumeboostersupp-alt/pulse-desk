@@ -86,9 +86,9 @@ async function secFor(sql: Sql, symbols: readonly string[]): Promise<Map<string,
       select key, (value->>'at')::float8 as at, value->'value' as v,
         case when jsonb_typeof(value->'data') = 'object' then jsonb_build_object(
           'ttm', value->'data'->'ttm', 'shares', value->'data'->'shares', 'latest', value->'data'->'latest', 'filed', value->'data'->'filed',
-          'quarters', coalesce((select jsonb_agg(jsonb_build_object('end', q.e->'end', 'operatingIncome', q.e->'operatingIncome') order by q.i)
+          'quarters', coalesce((select jsonb_agg(jsonb_build_object('end', q.e->'end', 'operatingIncome', q.e->'operatingIncome', 'dilutedShares', q.e->'dilutedShares') order by q.i)
             from jsonb_array_elements(case when jsonb_typeof(value->'data'->'quarters') = 'array' then value->'data'->'quarters' else '[]'::jsonb end) with ordinality as q(e, i)), '[]'::jsonb),
-          'years', coalesce((select jsonb_agg(jsonb_build_object('end', y.e->'end', 'operatingIncome', y.e->'operatingIncome') order by y.i)
+          'years', coalesce((select jsonb_agg(jsonb_build_object('end', y.e->'end', 'operatingIncome', y.e->'operatingIncome', 'dilutedShares', y.e->'dilutedShares') order by y.i)
             from jsonb_array_elements(case when jsonb_typeof(value->'data'->'years') = 'array' then value->'data'->'years' else '[]'::jsonb end) with ordinality as y(e, i)), '[]'::jsonb)
         ) end as d
       from kv where key = any(${part.map((s) => `${SEC}${s}`)}::text[])`;
@@ -222,12 +222,13 @@ export async function buildValueView(sql: Sql, deps: BuildDeps = {}): Promise<Va
     };
   });
   const { rows: ranked, notRanked } = rankValue(inputs);
-  const { splitMultiple } = await import("./score.ts");
+  const { splitMultiple, classSafeShares } = await import("./score.ts");
   const rows: ValueListRow[] = ranked.map((r, i) => {
     const inp = inputs.find((x) => x.s === r.s)!;
     const t = ctx.target.get(r.s);
     const tg = targetOf(t ?? null, r.close, !!t && splitMultiple(inp.splits, String(t.readAt).slice(0, 10), day) !== 1);
-    const sharesOut = inp.fund?.shares ? inp.fund.shares.value * splitMultiple(inp.splits, inp.fund.shares.asOf, day) : null;
+    const counted = classSafeShares(inp.fund, inp.splits);
+    const sharesOut = counted ? counted.value * splitMultiple(inp.splits, counted.asOf, day) : null;
     const mood = ctx.mood?.rows.get(r.s);
     const c: ValueContext = {
       target: tg.target, targetWhy: tg.why,
