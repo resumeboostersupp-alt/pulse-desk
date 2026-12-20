@@ -2,7 +2,9 @@
 // is the register's, word for word where it can be: labels, costs, cells, the placebo and the judging. The server part
 // (grade.server.ts) reads the stored closes and writes each cohort's result once.
 import { holm, neweyWestT } from "../harness.ts";
-import type { MonthRecord } from "./view.ts";
+import type { MonthRecord, RecordName } from "./view.ts";
+import { classSafeShares, marketValue, splitMultiple, type Split } from "./score.ts";
+import type { Fundamentals } from "../outside/sec-facts.ts";
 
 export const GRADE_RULE = Object.freeze({
   horizon: 63,
@@ -32,7 +34,8 @@ export function placeboHash(symbol: string, session: string): number {
   return h >>> 0;
 }
 
-export type CellResult = { mean: number | null; n: number; unlabelled: number };
+/** A cell's mean label after costs, its mean before costs (register mustAlsoReport), labelled names and unlabelled names. */
+export type CellResult = { mean: number | null; gross?: number | null; n: number; unlabelled: number };
 export type CohortResult = {
   month: string;
   day: string;
@@ -42,6 +45,11 @@ export type CohortResult = {
   /** Trap-risk names' mean CELL A label minus quality-passes names', among the cheapest fifth by V; null under 5 a side. */
   c: { diff: number | null; trap: number; passes: number };
   placebo: CellResult;
+  /**
+   * The December 2026 cohort only (register 2026-12-20-value1-value-score-forward-december-marks): the same cohort
+   * graded with its names formed on a wrong share count dropped. Described, never judged.
+   */
+  withoutWrongCount?: (Omit<CohortResult, "withoutWrongCount"> & { dropped: number }) | null;
 };
 
 type Px = (symbol: string, day: string) => number | null;
@@ -76,7 +84,9 @@ export function gradeCohort(rec: MonthRecord, close: Px, bench: Px): CohortResul
   };
   const cell = (names: readonly string[], f: (s: string) => number | null): CellResult => {
     const xs = names.map(f).filter((v): v is number => v != null && Number.isFinite(v));
-    return { mean: avg(xs), n: xs.length, unlabelled: names.length - xs.length };
+    // Before costs: the same names with their cost added back.
+    const gs = names.map((s) => { const v = f(s); const x = byName.get(s); return v != null && Number.isFinite(v) && x ? v + cost(x[4]) : null; }).filter((v): v is number => v != null);
+    return { mean: avg(xs), gross: avg(gs), n: xs.length, unlabelled: names.length - xs.length };
   };
   const a = cell(rec.top, labelA);
   const b = cell(rec.top, labelB);
@@ -192,4 +202,91 @@ export function judge(cohorts: readonly CohortResult[], today: string): Judgemen
             ? `Tested: too few to tell (${A.cohorts} cohorts, ${A.names} names).`
             : `Tested: no edge (${A.cohorts} cohorts).`;
   return { due, why: due ? (today >= GRADE_RULE.judgeOn ? "the judging day is reached" : `${n} cohorts have closed`) : "not due", cohorts: n, cells, placebo: { mean: pl.mean, t: pl.t, voids }, headline };
+}
+
+
+// ------------------------------------------------------------------------------------------------ December 2026 marks
+
+/**
+ * Register 2026-12-20-value1-value-score-forward-december-marks (an amendment that adds only to what the test reports):
+ * the December 2026 cohort was formed before tabs13's share-count fix (classSafeShares). Every result is also described
+ * without it, and with its names formed on a wrong share count dropped. Described, never judged.
+ */
+export const MARKS = Object.freeze({ registerId: "2026-12-20-value1-value-score-forward-december-marks", month: "2026-12", gap: 0.1 });
+
+export type CountMark =
+  | { s: string; mark: "wrong" | "right"; formationValue: number | null; safeValue: number | null; gap: number | null; basis: "copy as at formation" | "copy re-read since formation"; why: string }
+  | { s: string; mark: "unknown"; why: string };
+
+/**
+ * One December name's mark, by the amendment's rule. FORMATION VALUE: the record's close x the copy's newest filed count
+ * through the splits after its date (the rule before the fix). CLASS-SAFE VALUE: the same close x the count
+ * classSafeShares gives on the copy limited to periods ending on or before the formation day. WRONG when they differ by
+ * more than 10%, or when classSafeShares gives no count; UNKNOWN when there is no copy, no count, or a count dated after
+ * the formation day. Pure.
+ */
+export function markCount(name: RecordName, day: string, copy: { fund: Pick<Fundamentals, "shares" | "quarters" | "years"> | null; readAt: string | null } | null, splits: readonly Split[], formedAt: string): CountMark {
+  const [s, , , , close] = name;
+  const f = copy?.fund;
+  if (!f) return { s, mark: "unknown", why: "no kept SEC copy" };
+  const sh = f.shares;
+  if (!sh || !(sh.value > 0) || typeof sh.asOf !== "string") return { s, mark: "unknown", why: "no share count on file" };
+  if (sh.asOf > day) return { s, mark: "unknown", why: `the copy's newest count is dated ${sh.asOf}, after the formation day` };
+  const basis = copy.readAt && copy.readAt > formedAt ? "copy re-read since formation" as const : "copy as at formation" as const;
+  const formationValue = marketValue(close, sh.value, sh.asOf, splits, day);
+  const at = { shares: sh, quarters: (f.quarters ?? []).filter((p) => p && p.end <= day), years: (f.years ?? []).filter((p) => p && p.end <= day) };
+  const safe = classSafeShares(at, splits);
+  if (!safe) return { s, mark: "unknown", why: "no share count on file" };
+  if (safe.value == null) return { s, mark: "wrong", formationValue, safeValue: null, gap: null, basis, why: `no count the fixed list trusts: ${safe.why}` };
+  const safeValue = close > 0 ? close * safe.value * splitMultiple(splits, safe.asOf, day) : null;
+  if (formationValue == null || safeValue == null || !(safeValue > 0)) return { s, mark: "unknown", why: "no formation close" };
+  const gap = formationValue / safeValue - 1;
+  return Math.abs(gap) > MARKS.gap
+    ? { s, mark: "wrong", formationValue, safeValue, gap, basis, why: `valued on ${Math.round(sh.value).toLocaleString("en-US")} shares (${sh.basis}, ${sh.asOf}); the fixed count is ${Math.round(safe.value).toLocaleString("en-US")} (${safe.basis}, ${safe.asOf})` }
+    : { s, mark: "right", formationValue, safeValue, gap, basis, why: "within 10%" };
+}
+
+/** The record with these names dropped from its lists (nothing re-ranked; n is the names left). */
+export function dropNames(rec: MonthRecord, drop: ReadonlySet<string>): MonthRecord {
+  const names = rec.names.filter((x) => !drop.has(x[0]));
+  return { ...rec, n: names.length, names, top: rec.top.filter((s) => !drop.has(s)), cheapestByValuation: rec.cheapestByValuation.filter((s) => !drop.has(s)) };
+}
+
+export type CellDescribed = { cohorts: number; names: number; mean: number | null; gross: number | null; t: number | null };
+export type Described = { cohorts: number; months: string[]; a: CellDescribed; b: CellDescribed; c: CellDescribed; placebo: CellDescribed };
+
+/** Each cell's figures over these cohorts, with no verdict (the amendment's reads are described, never judged). */
+export function describe(cohorts: readonly CohortResult[]): Described {
+  const one = (pick: (c: CohortResult) => { m: number | null; g: number | null; n: number }): CellDescribed => {
+    const rows = cohorts.map(pick);
+    const xs = rows.map((r) => r.m).filter((v): v is number => v != null && Number.isFinite(v));
+    const gs = rows.map((r) => r.g).filter((v): v is number => v != null && Number.isFinite(v));
+    const t = xs.length >= 3 ? neweyWestT(xs, GRADE_RULE.nwLag).t : null;
+    return { cohorts: xs.length, names: rows.reduce((s, r) => s + r.n, 0), mean: avg(xs), gross: avg(gs), t: t != null && Number.isFinite(t) ? t : null };
+  };
+  return {
+    cohorts: cohorts.length,
+    months: cohorts.map((c) => c.month),
+    a: one((c) => ({ m: c.a.mean, g: c.a.gross ?? null, n: c.a.n })),
+    b: one((c) => ({ m: c.b.mean, g: c.b.gross ?? null, n: c.b.n })),
+    c: one((c) => ({ m: c.c.diff, g: c.c.diff, n: Math.min(c.c.trap, c.c.passes) })),
+    placebo: one((c) => ({ m: c.placebo.mean, g: c.placebo.gross ?? null, n: c.placebo.n })),
+  };
+}
+
+export type MarksSummary = { month: string; taken: boolean; wrong: number; right: number; unknown: number; reRead: number; wrongNames: string[] };
+/**
+ * The amendment's three extra reads: (a) every result with and without the December 2026 cohort, (b) its names formed
+ * on a wrong share count, (c) the cells with those names dropped from it. Null parts when the cohort is not graded yet.
+ */
+export function decemberReads(cohorts: readonly CohortResult[], marks: MarksSummary | null): { registerId: string; withDecember: Described; withoutDecember: Described; wrongDropped: Described | null; marks: MarksSummary | null } {
+  const isDec = (c: CohortResult) => c.month === MARKS.month;
+  const dec = cohorts.find(isDec);
+  return {
+    registerId: MARKS.registerId,
+    withDecember: describe(cohorts),
+    withoutDecember: describe(cohorts.filter((c) => !isDec(c))),
+    wrongDropped: dec?.withoutWrongCount ? describe(cohorts.map((c) => (isDec(c) && c.withoutWrongCount ? c.withoutWrongCount : c))) : null,
+    marks,
+  };
 }

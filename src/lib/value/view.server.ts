@@ -78,7 +78,11 @@ async function listingsDefault(): Promise<Map<string, ListingInfo>> {
 }
 
 type SecRow = { at: number | null; fund: Fundamentals | null; facts: ValueFacts | null };
-/** The kept SEC copies, trimmed in the query to what the score reads. */
+/**
+ * The kept SEC copies, trimmed in the query to what the score reads. Each period keeps its net income and diluted profit
+ * a share too (tabs15): classSafeShares trusts a diluted average only when it agrees with them, and without them every
+ * diluted average read as trusted on the list (the stock page, reading the whole copy, already checked).
+ */
 async function secFor(sql: Sql, symbols: readonly string[]): Promise<Map<string, SecRow>> {
   const out = new Map<string, SecRow>();
   for (const part of chunks(symbols, 800)) {
@@ -86,9 +90,9 @@ async function secFor(sql: Sql, symbols: readonly string[]): Promise<Map<string,
       select key, (value->>'at')::float8 as at, value->'value' as v,
         case when jsonb_typeof(value->'data') = 'object' then jsonb_build_object(
           'ttm', value->'data'->'ttm', 'shares', value->'data'->'shares', 'latest', value->'data'->'latest', 'filed', value->'data'->'filed',
-          'quarters', coalesce((select jsonb_agg(jsonb_build_object('end', q.e->'end', 'operatingIncome', q.e->'operatingIncome', 'dilutedShares', q.e->'dilutedShares') order by q.i)
+          'quarters', coalesce((select jsonb_agg(jsonb_build_object('end', q.e->'end', 'operatingIncome', q.e->'operatingIncome', 'dilutedShares', q.e->'dilutedShares', 'netIncome', q.e->'netIncome', 'epsDiluted', q.e->'epsDiluted') order by q.i)
             from jsonb_array_elements(case when jsonb_typeof(value->'data'->'quarters') = 'array' then value->'data'->'quarters' else '[]'::jsonb end) with ordinality as q(e, i)), '[]'::jsonb),
-          'years', coalesce((select jsonb_agg(jsonb_build_object('end', y.e->'end', 'operatingIncome', y.e->'operatingIncome', 'dilutedShares', y.e->'dilutedShares') order by y.i)
+          'years', coalesce((select jsonb_agg(jsonb_build_object('end', y.e->'end', 'operatingIncome', y.e->'operatingIncome', 'dilutedShares', y.e->'dilutedShares', 'netIncome', y.e->'netIncome', 'epsDiluted', y.e->'epsDiluted') order by y.i)
             from jsonb_array_elements(case when jsonb_typeof(value->'data'->'years') = 'array' then value->'data'->'years' else '[]'::jsonb end) with ordinality as y(e, i)), '[]'::jsonb)
         ) end as d
       from kv where key = any(${part.map((s) => `${SEC}${s}`)}::text[])`;

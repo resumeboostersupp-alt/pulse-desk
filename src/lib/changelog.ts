@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "Undervalued: December's list is marked as formed before the share-count fix, and the list now drops a diluted share count that does not add up",
+    changes: [
+      { kind: "model", text: "Undervalued, forward test: December 2026's list was ranked before the share-count fix, so its result will also be shown without December and with its names valued on a wrong share count dropped; you can see how much of any result rests on those errors (the test itself is judged exactly as first written)." },
+      { kind: "fix", text: "Undervalued: a company whose filed diluted share count disagrees with its profit over its profit a share is no longer valued on that count (the stock page already checked this; the list did not)." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "Stock, index and fund pages finish drawing seconds sooner, a phone's market page no longer jumps when the Signal card fills, and the dividend table's reasons reach the page",
     changes: [
       { kind: "fix", text: "Stock, index and fund pages: the chart's BUY history line now fills in one or two steps instead of 30, so the page stops changing seconds sooner (it was the last thing to change, 8 to 10 seconds after the data arrived)." },
