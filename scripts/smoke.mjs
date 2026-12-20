@@ -26,6 +26,9 @@
 //                       error, a section still loading, the "site was updated" bar, or a page that never started.
 //   SMOKE_FAMILY_COOKIE the value of a family session cookie (__Host-pulse_family), from the environment only and never
 //                       printed: the variant then runs the same pages signed in too ("sw-in:"). Skipped when unset.
+//   SMOKE_WARMUP=1      warm-up only (cicd4): load the slow routes (smoke-lib WARM_ROUTES and the slowest loads of
+//                       SMOKE_PREVIOUS) once each at the wide width, judge nothing, write warmup.json, exit 0
+//   SMOKE_RETRY=0       no retry of a page still loading at the limit (default: one retry, after the rest of the run)
 //   SMOKE_POST=1        post the summary to the site (/api/jobs?livecheck=store) with the cron secret from the
 //                       environment; the secret is sent only as the bearer token and never printed
 // Exit code: 0 green or amber, 1 red (any failing hard finding), 2 the run itself could not start.
@@ -44,7 +47,7 @@ import { MOVED_VIEWS, viewsOf } from "../src/lib/page-views.ts";
 import { SITE_MAP } from "../src/lib/site-map.ts";
 import { refusedHost } from "../src/lib/ingest/refused-hosts.ts";
 import { FIGURES_PER_PAGE, SETTLE_MS, compareFigure } from "../src/lib/figure-check.ts";
-import { SITE, VIEWPORTS, LOADING_LIMIT_MS, buildTargets, swTargets, hostOf, isCancelled, parseAllowlist, summarize, forSite, markdown, buildMatches, linkProblems, shotFile, serverFnNames } from "./smoke-lib.mjs";
+import { SITE, VIEWPORTS, LOADING_LIMIT_MS, buildTargets, swTargets, hostOf, isCancelled, parseAllowlist, summarize, forSite, markdown, buildMatches, linkProblems, shotFile, serverFnNames, needsRetry, withRetry, warmTargets } from "./smoke-lib.mjs";
 
 const env = process.env;
 const base = (env.SMOKE_BASE || SITE).replace(/\/+$/, "");
@@ -695,7 +698,7 @@ async function loadOne(browser, target, vp, opts = {}) {
     // page carries the error reporter (the build that sets the mark); older builds leave it undefined.
     Object.assign(rec, (await page.evaluate(() => ({ started: window.__pdReport ? window.__pdHydrated === true : undefined, staleBar: !!document.getElementById("pd-stale"), swControlled: !!(navigator.serviceWorker && navigator.serviceWorker.controller) })).catch(() => null)) ?? {});
     // fresh1: a sample of figures drawn from stored lists against the stored value at the same moment (figure-check.ts).
-    if (vp.name === "wide") rec.figures = await checkFigures(page).catch((e) => ({ error: String(e?.message ?? e).slice(0, 160), checked: [] }));
+    if (vp.name === "wide" && !opts.warm) rec.figures = await checkFigures(page).catch((e) => ({ error: String(e?.message ?? e).slice(0, 160), checked: [] }));
     rec.layout = await page.evaluate(LAYOUT).catch(() => null);
     rec.shift = await page.evaluate(() => (typeof window.__pdShift === "number" ? Math.round(window.__pdShift * 1000) / 1000 : null)).catch(() => null);
     rec.shiftAbove = await page.evaluate(() => Object.entries(window.__pdShiftAbove ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([what, v]) => ({ what, v: Math.round(v * 1000) / 1000 }))).catch(() => []);
@@ -722,12 +725,12 @@ async function loadOne(browser, target, vp, opts = {}) {
       if (found) rec.deadLinks = linkProblems(found.links, { site: base, here: found.here, ids: found.ids, resolveTab, viewsOf });
     }
     // ux2: the first screen of Today, a stock page and Bets at both widths, kept with the report (live-check/shots/).
-    const shot = opts.sw ? null : shotFile(target, vp.name, viewsOf(target.tab)?.fallback);
+    const shot = opts.sw || opts.warm ? null : shotFile(target, vp.name, viewsOf(target.tab)?.fallback);
     if (shot) {
       mkdirSync(join(outDir, "shots"), { recursive: true });
       await page.screenshot({ path: join(outDir, "shots", shot), fullPage: false }).then(() => (rec.shot = `shots/${shot}`)).catch(() => {});
     }
-    if (clicksOn && !opts.sw && vp.name === "wide" && isDefaultView(target)) await clickThrough(page, rec, target);
+    if (clicksOn && !opts.sw && !opts.warm && vp.name === "wide" && isDefaultView(target)) await clickThrough(page, rec, target);
   } catch (err) {
     rec.navError = String(err?.message ?? err).split("\n")[0].slice(0, 200);
   } finally {
@@ -752,6 +755,7 @@ async function main() {
   const buildMatched = buildMatches(build, expected);
   console.log(`build served: ${build ?? "unknown"}${expected ? ` (expected ${expected.slice(0, 7)}: ${buildMatched ? "matched" : "not matched"})` : ""}`);
 
+  if (env.SMOKE_WARMUP === "1") return warmUp(build, buildMatched);
   const swRun = env.SMOKE_SW === "1";
   const familyCookie = env.SMOKE_FAMILY_COOKIE || "";
   let targets = swRun ? [...swTargets(false), ...(familyCookie ? swTargets(true) : [])] : buildTargets(TAB_IDS, viewsOf, undefined, MOVED_VIEWS);
@@ -781,6 +785,22 @@ async function main() {
   // while the same pages later in the run, and the first page of a run whose server was warm, loaded in 4 to 7 s.
   if (!swRun && concurrency > 1 && jobs.length > 1) await one();
   await Promise.all(Array.from({ length: concurrency }, worker));
+  // cicd4: a load still loading at the limit gets exactly one retry, now, one at a time (the rest of the run has
+  // warmed the server). Loaded on its retry: kept as "slow on first load (cold start)" with both times; still loading:
+  // it stays failing (smoke-lib withRetry).
+  if (env.SMOKE_RETRY !== "0" && !siteRefused) {
+    const again = records.map((r, i) => ({ r, i })).filter(({ r }) => needsRetry(r));
+    if (again.length) console.log(`retrying ${again.length} load${again.length === 1 ? "" : "s"} still loading after ${LOADING_LIMIT_MS / 1000} s, once each`);
+    for (const { r, i } of again) {
+      if (siteRefused) break;
+      const job = jobs.find((j) => j.t.id === r.target && j.vp.name === r.viewport);
+      if (!job) continue;
+      const retry = await loadOne(browser, job.t, job.vp, swRun ? { sw: true, cookie: job.t.id.startsWith("sw-in:") ? familyCookie : "" } : {});
+      records[i] = withRetry(r, retry);
+      const cold = !!records[i].coldStart;
+      console.log(`retry ${cold ? "ok (cold start)" : "!! still loading"} ${r.target}@${r.viewport} first ${(r.ms / 1000).toFixed(1)}s, retry ${(retry.ms / 1000).toFixed(1)}s`);
+    }
+  }
   await browser.close();
   if (siteRefused) console.log(`the site answered 429 (${siteRefused}): stopped loading pages`);
 
@@ -832,6 +852,40 @@ async function main() {
     }
   }
   process.exit(summary.level === "red" ? 1 : 0);
+}
+
+/**
+ * cicd4: the warm-up step before the check. Loads the slow routes once each (wide width, two at a time), judges
+ * nothing, writes warmup.json with their times, and always exits 0: the check after it judges the pages.
+ */
+async function warmUp(build, buildMatched) {
+  let previous = [];
+  try {
+    if (env.SMOKE_PREVIOUS && existsSync(env.SMOKE_PREVIOUS)) previous = JSON.parse(readFileSync(env.SMOKE_PREVIOUS, "utf8"))?.loads ?? [];
+  } catch {
+    previous = []; // an unreadable earlier report: the fixed routes only
+  }
+  const all = buildTargets(TAB_IDS, viewsOf, undefined, MOVED_VIEWS);
+  const warm = warmTargets(all, previous);
+  const vp = VIEWPORTS.find((v) => v.name === "wide");
+  console.log(`warm-up: ${warm.length} slow routes, build ${build ?? "unknown"}${buildMatched ? "" : " (not the expected build)"}`);
+  const { chromium } = await loadPlaywright();
+  const browser = await chromium.launch({ headless: true, ...(env.SMOKE_CHROMIUM ? { executablePath: env.SMOKE_CHROMIUM } : {}) });
+  const out = [];
+  let next = 0;
+  const worker = async () => {
+    while (next < warm.length && !siteRefused) {
+      const t = warm[next++];
+      const rec = await loadOne(browser, t, vp, { warm: true }).catch((e) => ({ target: t.id, ms: null, navError: String(e?.message ?? e).slice(0, 120) }));
+      out.push({ target: t.id, ms: rec.ms ?? null, dataMs: rec.dataMs ?? null, stillLoading: (rec.loadingAfterLimit ?? []).length > 0 });
+      console.log(`warm ${t.id} ${rec.ms == null ? "-" : `${(rec.ms / 1000).toFixed(1)}s`}${(rec.loadingAfterLimit ?? []).length ? " (still loading at the limit)" : ""}`);
+    }
+  };
+  await Promise.all([worker(), worker()]);
+  await browser.close();
+  writeFileSync(join(outDir, "warmup.json"), JSON.stringify({ at: new Date().toISOString(), build, loads: out }, null, 1));
+  if (env.GITHUB_STEP_SUMMARY) writeFileSync(env.GITHUB_STEP_SUMMARY, `### Warm-up before the check\n\n${out.map((o) => `- ${o.target}: ${o.ms == null ? "did not load" : `${(o.ms / 1000).toFixed(1)} s`}${o.stillLoading ? " (still loading at the limit)" : ""}`).join("\n")}\n\n`, { flag: "a" });
+  process.exit(0);
 }
 
 main().catch((err) => {

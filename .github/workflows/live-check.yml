@@ -3,7 +3,8 @@ name: Live check
 # After each deploy and once a day, loads every page, every sub-tab and "Everything" of the menu, plus one market page
 # per kind, at 1440 and 375 px in a headless browser (Playwright from npm; no account), and fails on anything broken:
 # a page that does not load, a console or page error, a failed request, "Something went wrong", a section saying it
-# failed, "Loading" still showing after 15 s, NaN / undefined / Invalid Date / Infinity in the text, or a blank page.
+# failed, "Loading" still showing after 15 s (cicd4: on its one retry too; a page that loads on its retry is listed as
+# "slow on first load (cold start)" with both times, never failing), NaN / undefined / Invalid Date / Infinity in the text, or a blank page.
 # Known-flaky items go in scripts/smoke-allowlist.json with a reason and an expiry day. The rules are in
 # scripts/smoke-lib.mjs. A failed run reaches the owner through the Actions upkeep's failing rule and the Health alert's
 # issue (cicd2: GitHub's own failed-run e-mail goes to the run's actor, vercel[bot] for every deploy-started run).
@@ -65,6 +66,21 @@ jobs:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: node scripts/deploy-guard.mjs promote
+      # cicd4 (2026-12-20): run 50638155996, started by a deploy, went red on one page still loading on a cold server
+      # function (kalshi/opportunities, 26.1 s), and a run a minute later was green. The slow routes (smoke-lib
+      # WARM_ROUTES and the last run's slowest loads) are loaded once here, never judged; the check below also gives a
+      # page still loading at the limit one retry and lists it as "slow on first load (cold start)" with both times.
+      - name: Warm the slow routes (judges nothing)
+        if: github.event.inputs.only == '' || github.event.inputs.only == null
+        continue-on-error: true
+        timeout-minutes: 30
+        env:
+          SMOKE_WARMUP: "1"
+          SMOKE_EXPECT: ${{ github.event_name == 'status' && github.event.sha || '' }}
+          SMOKE_PLAYWRIGHT: ${{ runner.temp }}/pw
+          SMOKE_REFUSED_SCOPE: everywhere
+          SMOKE_PREVIOUS: ${{ runner.temp }}/previous/report.json
+        run: node --experimental-strip-types scripts/smoke.mjs
       - name: Load every page
         env:
           SMOKE_EXPECT: ${{ github.event_name == 'status' && github.event.sha || '' }}

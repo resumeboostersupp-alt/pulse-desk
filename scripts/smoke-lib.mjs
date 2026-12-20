@@ -23,6 +23,68 @@ export const MARKETS = [
 
 /** A page still showing "Loading" this long after it was opened is a finding. */
 export const LOADING_LIMIT_MS = 15_000;
+/**
+ * cicd4 (2026-12-20): the Live check started by the deploy of 2bdb1b01 (run 50638155996) went red on one page only,
+ * kalshi/opportunities ("still loading after 15 s" at both widths, 26.1 s and 15.3 s, mid-run), and a run a minute
+ * later was green: a cold server function, not a broken page. Now a load still loading at the limit gets exactly one
+ * retry, after the rest of the run. Loaded on its retry, it is listed as "slow on first load (cold start)" with both
+ * times (a soft finding and its own report section, never hidden); still loading on its retry, it stays failing.
+ * Only "still loading": any other hard finding (an error, a failed request, a blank page) is judged on the first load.
+ */
+export const RETRY_LOADING = 1;
+
+/** Whether a load gets its one retry: it was still loading at the limit (and the page itself did load). */
+export function needsRetry(rec) {
+  return !!rec && !rec.retryOf && !rec.navError && (rec.loadingAfterLimit?.length ?? 0) > 0;
+}
+
+/**
+ * One record from a load and its retry. Retry no longer loading: the retry's record (judged by every rule as usual)
+ * carrying `coldStart` with both times. Retry still loading (or did not load): the first record, still failing,
+ * carrying `retried` with the retry's time and what it still waited for.
+ */
+export function withRetry(first, retry) {
+  if (!retry) return first;
+  const firstTry = { ms: first.ms ?? null, dataMs: first.dataMs ?? null, loading: (first.loadingAfterLimit ?? []).slice(0, 3) };
+  if (!retry.navError && (retry.loadingAfterLimit?.length ?? 0) === 0) return { ...retry, retryOf: true, coldStart: { first: firstTry, retry: { ms: retry.ms ?? null, dataMs: retry.dataMs ?? null } } };
+  return { ...first, retryOf: true, retried: { ms: retry.ms ?? null, dataMs: retry.dataMs ?? null, loading: (retry.loadingAfterLimit ?? []).slice(0, 3), navError: retry.navError ?? null } };
+}
+
+/** The cold-start list of a run: each load that passed only on its retry, with both times. */
+export function coldStartSummary(records) {
+  return records
+    .filter((r) => r.coldStart)
+    .map((r) => ({ where: `${r.target}@${r.viewport}`, firstMs: r.coldStart.first.ms, retryMs: r.coldStart.retry.ms, retryDataMs: r.coldStart.retry.dataMs, loading: r.coldStart.first.loading[0] ?? null }))
+    .sort((a, b) => a.where.localeCompare(b.where));
+}
+
+/**
+ * The warm-up before the check (cicd4): the routes known to be slow on a cold server, plus the slowest loads of the
+ * last finished run (its report.json `loads`), each loaded once and never judged. Returns target objects from
+ * `targets` (the run's own list), fixed ones first, at most `max`.
+ */
+export const WARM_ROUTES = Object.freeze(["kalshi/opportunities", "polymarket/opportunities", "bets/opportunities", "futures/prices", "fx/prices", "commodities/overview", "props/week", "options/unusual"]);
+export function warmTargets(targets, previousLoads = [], { fixed = WARM_ROUTES, slowest = 6, max = 14 } = {}) {
+  const byId = new Map(targets.map((t) => [t.id, t]));
+  const ids = [];
+  const push = (id) => {
+    if (byId.has(id) && !ids.includes(id)) ids.push(id);
+  };
+  for (const id of fixed) push(id);
+  const prev = (Array.isArray(previousLoads) ? previousLoads : [])
+    .filter((l) => l && typeof l.target === "string" && Number.isFinite(l.dataMs ?? l.ms))
+    .sort((a, b) => (b.dataMs ?? b.ms) - (a.dataMs ?? a.ms));
+  let added = 0;
+  for (const l of prev) {
+    if (added >= slowest) break;
+    if (byId.has(l.target) && !ids.includes(l.target)) {
+      ids.push(l.target);
+      added += 1;
+    }
+  }
+  return ids.slice(0, max).map((id) => byId.get(id));
+}
+
 /** First content later than this is noted (soft), never a failure on its own. */
 export const SLOW_FIRST_CONTENT_MS = 10_000;
 
@@ -381,7 +443,13 @@ export function judgeLoad(rec) {
   for (const r of rec.failedRequests ?? []) if (!healthByDesign(r)) add(hard, "request", `${r.status ? `HTTP ${r.status}` : r.error ?? "failed"} ${r.url}`);
   for (const u of rec.refusedTried ?? []) add(hard, "refused-host", `the page tried a refused host (blocked by the check): ${u}`);
   for (const a of rec.alerts ?? []) add(hard, "alert", `a section says it failed: ${a}`);
-  for (const l of rec.loadingAfterLimit ?? []) add(hard, "loading", `still loading after ${LOADING_LIMIT_MS / 1000} s: ${l}`);
+  const again = rec.retried ? ` (and again on its one retry, ${rec.retried.ms == null ? "time unknown" : secs(rec.retried.ms)}${rec.retried.navError ? `: ${rec.retried.navError}` : ""})` : "";
+  for (const l of rec.loadingAfterLimit ?? []) add(hard, "loading", `still loading after ${LOADING_LIMIT_MS / 1000} s: ${l}${again}`);
+  if (rec.coldStart) {
+    const f = rec.coldStart.first;
+    const r = rec.coldStart.retry;
+    add(soft, "cold-start", `slow on first load (cold start): still loading after ${LOADING_LIMIT_MS / 1000} s on the first try (${f.ms == null ? "time unknown" : secs(f.ms)}${f.loading[0] ? `, "${f.loading[0]}"` : ""}), loaded on its retry in ${r.ms == null ? "time unknown" : secs(r.ms)}${r.dataMs == null ? "" : ` (data settled at ${secs(r.dataMs)})`}`);
+  }
   // clientwatch (12-14): the owner's page that drew but never started, under a service worker. `started` is the page's
   // own mark (window.__pdHydrated, src/components/client-watch.tsx); undefined on runs that did not read it.
   if (!rec.navError && rec.started === false) add(hard, "not-started", "the page drew but never started (React did not hydrate): nothing on it could be pressed");
@@ -453,6 +521,7 @@ export function summarize(records, { at, build, expected, buildMatched, allow, d
   const taps = tapSummary(records);
   const shift = shiftSummary(records);
   const waits = waitSummary(records, fnNames ?? {});
+  const coldStarts = coldStartSummary(records);
   const byKind = (list) => list.reduce((acc, f) => ((acc[f.kind] = (acc[f.kind] ?? 0) + 1), acc), {});
   return {
     at,
@@ -480,6 +549,7 @@ export function summarize(records, { at, build, expected, buildMatched, allow, d
     taps,
     shift,
     waits,
+    coldStarts: coldStarts.slice(0, 25),
     failures: failing.slice(0, 25).map(({ where, kind, text }) => ({ where, kind, text })),
     _all: { failing, allowed, soft },
   };
@@ -543,6 +613,12 @@ export function markdown(summary) {
     for (const f of list.slice(0, 400)) lines.push(`| ${f.where} | ${f.kind} | ${String(f.text).replace(/\|/g, "\\|")}${extra ? ` | ${f.reason} (until ${f.expires})` : ""} |`);
     if (list.length > 400) lines.push(`| … | | ${list.length - 400} more in the JSON report |`);
   };
+  const cold = summary.coldStarts ?? [];
+  if (cold.length) {
+    // cicd4: never hidden. Each of these was still loading at the limit, got its one retry, and loaded on it.
+    lines.push("", `## Slow on first load (cold start) (${cold.length})`, "", `Still loading after ${LOADING_LIMIT_MS / 1000} s on the first try, loaded on the one retry; not failing. The same page here run after run is slow, not cold.`, "", "| Load | First try | Retry | Still loading on the first try |", "|---|---|---|---|");
+    for (const x of cold) lines.push(`| ${x.where} | ${x.firstMs == null ? "" : secs(x.firstMs)} | ${x.retryMs == null ? "" : secs(x.retryMs)}${x.retryDataMs == null ? "" : ` (data ${secs(x.retryDataMs)})`} | ${String(x.loading ?? "").replace(/\|/g, "\\|")} |`);
+  }
   const c = summary.completeness;
   if (c && c.cells) {
     const p = (x) => `${(x * 100).toFixed(1)}%`;
