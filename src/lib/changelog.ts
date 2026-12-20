@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "Every BUY and SELL rating now says what its own record supports, with one report card for all of them",
+    changes: [
+      { kind: "model", text: "Every BUY whose own live record has not passed now reads \"LEANS UP · not a proven edge\" instead of a plain BUY: the Signal card on stocks, funds, coins, futures and FX, every list with a Signal column, and Kalshi and Polymarket (\"LEANS YES\" / \"LEANS NO\"). The model rating's BUY and SELL bands say the same. A plain BUY now means the rule behind it passed its test, so you can trust the word itself." },
+      { kind: "feature", text: "Sources › Research opens on a report card: every BUY and SELL rating the site shows, each from its own live record only (calls written down before the outcome and graded later after costs), with how many were graded, how often it was right, the return after costs against SPY (or against the price paid, for bets), its t, the dates the figures are from, and for a rating that shows a chance, the chance shown against how often it came true. A rating with too few graded says so and gives the count." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "Four new free sources: OpenFIGI now, and fires, air quality and court dockets once their keys are saved",
     changes: [
       { kind: "data", text: "Sources, Data use: you can now see why each US symbol the Screener leaves out is left out by an outside check: OpenFIGI says whether it still trades under its identifier (often renamed), is a unit, warrant or right, or has no identifier at all (gone)." },

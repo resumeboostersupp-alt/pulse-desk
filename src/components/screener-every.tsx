@@ -98,7 +98,7 @@ function Row({ row, last, onOpen }: { row: EveryRow; last: string; onOpen: (symb
             )}
             {row.verdict != null && (
               <span className={buy && thin ? "opacity-60" : ""} title={buy && thin ? "A BUY on a thinly traded stock: a small order can move its price a long way, so it is shown muted and ranked under every BUY on a liquid stock." : undefined}>
-                <VerdictBadge size="sm" buy={buy} strength={buy ? (row.verdict === 2 ? "strong" : "weak") : null} reason={buy ? "" : REASON_WORDS[row.verdict] ?? ""} sell={row.verdict === -1} />
+                <VerdictBadge size="sm" board="stocks-wide" buy={buy} strength={buy ? (row.verdict === 2 ? "strong" : "weak") : null} reason={buy ? "" : REASON_WORDS[row.verdict] ?? ""} sell={row.verdict === -1} />
               </span>
             )}
           </span>
