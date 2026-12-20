@@ -269,3 +269,45 @@ export function mainRuleItems(raw) {
   if (!missing.length) return [{ id: "job:main-protected", group: "jobs", level: "green", text: `main requires ${REQUIRED_CHECKS.join(" and ")} to pass.`, todo }];
   return [{ id: "job:main-protected", group: "jobs", level: "red", text: `main does not require ${missing.join(" and ")} to pass, so a commit whose tests or safety checks fail can still reach main, and Vercel deploys main.`, todo }];
 }
+
+/** cicd3: copies of each kept state file (one Actions cache entry per run) left after a clean-up. */
+export const KEEP_STATE_COPIES = 3;
+/** cicd3: a cache made on a branch other than main and not used for this long is removed. */
+export const BRANCH_CACHE_IDLE_DAYS = 2;
+/** cicd3: removals per upkeep pass, so one pass stays small in API use. */
+export const MAX_CACHE_DELETES = 40;
+
+/**
+ * cicd3 (CI/CD audit 2 item 16): which Actions cache entries to remove so the state the alarms keep there is never the
+ * entry GitHub evicts. The cache is capped at 10 GB per repository and evicts the least recently used entries beyond
+ * it (6.46 GB in 239 entries on 2026-12-20, 2.9 GB of them two one-off model caches on builder branches); the Health
+ * alert's first-seen times, the upkeep's stall list, the database verdict and the filings state are saved there as a
+ * new entry every run (key "<name>-<run id>", read back by prefix, newest first). Removed: every state entry but the
+ * newest KEEP_STATE_COPIES of its name and branch, and any entry made on a branch other than main that has not been
+ * used for BRANCH_CACHE_IDLE_DAYS. Main's own non-state caches (npm, model weights) are never touched. Oldest first,
+ * at most MAX_CACHE_DELETES. Input: the API's actions_caches entries. Returns { remove: [entry], keptState, bytes }.
+ */
+export function cachePlan(caches, nowMs) {
+  const list = (Array.isArray(caches) ? caches : []).filter((c) => c && c.id != null && typeof c.key === "string");
+  const remove = new Map();
+  const groups = new Map();
+  for (const c of list) {
+    const m = /^(.+)-(\d{8,})$/.exec(c.key);
+    if (!m) continue;
+    const g = `${c.ref}|${m[1]}`;
+    groups.set(g, [...(groups.get(g) ?? []), c]);
+  }
+  let keptState = 0;
+  for (const entries of groups.values()) {
+    entries.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+    keptState += Math.min(entries.length, KEEP_STATE_COPIES);
+    for (const c of entries.slice(KEEP_STATE_COPIES)) remove.set(c.id, c);
+  }
+  for (const c of list) {
+    if (c.ref === "refs/heads/main") continue;
+    const used = Date.parse(c.last_accessed_at ?? c.created_at);
+    if (Number.isFinite(used) && nowMs - used > BRANCH_CACHE_IDLE_DAYS * 86_400_000) remove.set(c.id, c);
+  }
+  const out = [...remove.values()].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at)).slice(0, MAX_CACHE_DELETES);
+  return { remove: out, keptState, bytes: out.reduce((a, c) => a + (Number(c.size_in_bytes) || 0), 0) };
+}

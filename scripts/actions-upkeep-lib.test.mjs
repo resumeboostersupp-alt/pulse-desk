@@ -180,3 +180,38 @@ test("one issue per job: the site's failed-run id and the upkeep's failing id ag
   assert.equal(oneIssuePerJob([{ id: "a", level: "amber", text: "x" }, { id: "a", level: "red", text: "x" }])[0].level, "red", "the worse level wins; a repeated text is kept once");
   assert.equal(jobSlug("Health alert", "health-alert.yml"), "health-alert");
 });
+
+// cicd3: the kept state never becomes the entry GitHub's cache eviction takes.
+import { BRANCH_CACHE_IDLE_DAYS, cachePlan, KEEP_STATE_COPIES, MAX_CACHE_DELETES } from "./actions-upkeep-lib.mjs";
+
+test("cache clean-up: old state copies and idle branch caches go; main's newest state, npm and model caches stay", () => {
+  const now = Date.now();
+  const at = (h) => new Date(now - h * 3_600_000).toISOString();
+  let id = 0;
+  const c = (key, ref, h, used = h, size = 1000) => ({ id: ++id, key, ref, created_at: at(h), last_accessed_at: at(used), size_in_bytes: size });
+  const state = [5, 4, 3, 2, 1].map((h) => c(`health-alert-state-5059${h}000000`, "refs/heads/main", h));
+  const branchState = c("db-size-50580000000", "refs/heads/builder/x", 30, 30);
+  const npmMain = c("node-cache-Linux-x64-npm-7fce4abc", "refs/heads/main", 500, 500, 98e6);
+  const model = c("hf-sentiment4-score-v3", "refs/heads/main", 900, 900, 342e6);
+  const idleBranch = c("hf-sentiment4-eval-v2", "refs/heads/builder/sentiment4", 200, 24 * (BRANCH_CACHE_IDLE_DAYS + 1), 1.4e9);
+  const busyBranch = c("node-cache-Linux-x64-npm-91642def", "refs/heads/builder/y", 200, 2, 100e6);
+  const plan = cachePlan([...state, branchState, npmMain, model, idleBranch, busyBranch], now);
+  const gone = new Set(plan.remove.map((x) => x.id));
+  assert.deepEqual(state.filter((x) => !gone.has(x.id)).map((x) => x.key), state.slice(-KEEP_STATE_COPIES).map((x) => x.key), "the newest copies stay");
+  assert.ok(gone.has(idleBranch.id) && !gone.has(busyBranch.id), "idle branch cache goes, a used one stays");
+  assert.ok(!gone.has(npmMain.id) && !gone.has(model.id), "main's own caches are never touched");
+  assert.ok(!gone.has(branchState.id), "a branch's only state copy is kept until idle");
+  assert.equal(plan.bytes, 2 * 1000 + 1.4e9);
+  const many = Array.from({ length: 100 }, (_, i) => c(`filings-state-${50000000 + i}`, "refs/heads/main", 200 - i));
+  assert.equal(cachePlan(many, now).remove.length, MAX_CACHE_DELETES, "bounded per pass, oldest first");
+  assert.equal(cachePlan(many, now).remove[0].key, "filings-state-50000000");
+  assert.deepEqual(cachePlan(null, now).remove, []);
+});
+
+test("the upkeep cleans the cache only with its own token's write access, once an hour", () => {
+  const yml = readFileSync(new URL("../.github/workflows/actions-upkeep.yml", import.meta.url), "utf8");
+  assert.match(yml, /actions: write/);
+  const src = readFileSync(new URL("./actions-upkeep.mjs", import.meta.url), "utf8");
+  assert.match(src, /getUTCMinutes\(\) < 15/);
+  assert.match(src, /\/actions\/caches\/\$\{c\.id\}`, \{ method: "DELETE" \}/);
+});
