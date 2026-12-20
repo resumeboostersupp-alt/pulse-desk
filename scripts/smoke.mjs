@@ -702,7 +702,12 @@ async function loadOne(browser, target, vp, opts = {}) {
         const near = (t) => shifts.some((s) => t <= s + 50 && t >= s - 100);
         const kept = list.filter((c) => near(c.t) && !list.some((o) => o !== c && o.t === c.t && o.to - o.from === c.to - c.from && c.el.contains(o.el)));
         const d = (n) => `${n.tagName.toLowerCase()}${typeof n.className === "string" && n.className ? `.${n.className.split(/\s+/).filter(Boolean).slice(0, 3).join(".")}` : ""} "${(n.textContent || "").replace(/\s+/g, " ").trim().slice(0, 40)}"`;
-        return kept.sort((a, b) => Math.abs(b.to - b.from) - Math.abs(a.to - a.from)).slice(0, 5).map((c) => ({ what: d(c.el), from: c.from, to: c.to, t: c.t }));
+        // tabs14: the five largest growths hid every shrink (a market page's chart rose 114 px with nothing named that
+        // shrank); the three largest shrinks are kept beside them, marked shrank.
+        const big = kept.sort((a, b) => Math.abs(b.to - b.from) - Math.abs(a.to - a.from));
+        const top = big.slice(0, 5);
+        const shrinks = big.filter((c) => c.to < c.from && !top.includes(c)).slice(0, 3);
+        return [...top, ...shrinks].map((c) => ({ what: d(c.el), from: c.from, to: c.to, t: c.t, ...(c.to < c.from ? { shrank: true } : {}) }));
       })
       .catch(() => []);
     rec.shiftBy = await page.evaluate(() => Object.entries(window.__pdShiftBy ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([what, v]) => ({ what, v: Math.round(v * 1000) / 1000 }))).catch(() => []);

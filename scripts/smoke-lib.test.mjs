@@ -350,3 +350,12 @@ test("tabs14: a moved sub-tab's old address is loaded and must land on the new p
   assert.equal(movedFinding({ target: "today/now" }), null, "an ordinary load is not judged");
   assert.ok(judgeLoad({ ...base, status: 200, textLength: 500, landed: { tab: "record", v: "edge" } }).soft.some((f) => f.kind === "moved"));
 });
+
+test("tabs14: a shrink past the three largest changes still reaches the shift's row", () => {
+  const resized = [
+    ...[1, 2, 3, 4, 5].map((i) => ({ what: `div.g${i}`, from: 400, to: 1600, t: 3374 })),
+    { what: "div.holder", from: 400, to: 286, t: 3374, shrank: true },
+  ];
+  const s = shiftSummary([{ target: "markets:coin", viewport: "phone", shift: 0.9, resized }]);
+  assert.deepEqual(s.worst[0].resized.map((x) => x.what), ["div.g1", "div.g2", "div.g3", "div.holder"]);
+});
