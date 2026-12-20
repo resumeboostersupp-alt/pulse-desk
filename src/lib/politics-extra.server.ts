@@ -5,7 +5,7 @@
 // Display only: a price path or a published poll, never a pick.
 import { loadFeed, safeFeed, type FeedDeps, type FeedView } from "./feed-cache.server.ts";
 import { API as POLLS_API, LIMIT as POLLS_LIMIT, parsePolls } from "./outside/polls-api.ts";
-import { latestPolls, parseLeads, parseSpark, type PmLead, type PmSpark, type PollLine } from "./politics-groups.ts";
+import { latestPolls, parseLeads, parseSpark, pollAverageLines, type PmLead, type PmSpark, type PollAverages, type PollDayRow, type PollLine } from "./politics-groups.ts";
 
 const HOUR = 3600_000;
 const EVENTS = "https://gamma-api.polymarket.com/events?closed=false&tag_slug=politics&order=volume24hr&ascending=false&limit=12";
@@ -45,9 +45,22 @@ export function loadPolls(deps: FeedDeps = {}): Promise<FeedView<PollsView>> {
   }, deps);
 }
 
-export type PoliticsExtra = { history: FeedView<PoliticsHistory>; polls: FeedView<PollsView> };
+export type PoliticsExtra = { history: FeedView<PoliticsHistory>; polls: FeedView<PollsView>; /** tabs11: the kept daily polling average (poll_daily); null when the store could not be read. */ averages?: PollAverages | null };
+
+/** tabs11: the last 120 days of the kept daily polling average (bets8's poll_daily, append-only). Store only: no request. */
+export async function loadPollAverages(sql?: FeedDeps["sql"]): Promise<PollAverages | null> {
+  try {
+    const db = sql ?? (await (await import("@/lib/db")).getSql());
+    const rows = await db<{ day: unknown; poll_type: string; subject: string; choice: string; pct: number; polls: number; newest: unknown }>`
+      select day::text as day, poll_type, subject, choice, pct, polls, newest::text as newest
+        from poll_daily where source = 'votehub' and day >= (current_date - 120) order by day`;
+    return pollAverageLines(rows.map((r) => ({ day: String(r.day), type: r.poll_type, subject: r.subject, choice: r.choice, pct: Number(r.pct), polls: Number(r.polls), newest: String(r.newest) })) satisfies PollDayRow[]);
+  } catch {
+    return null;
+  }
+}
 
 export async function loadPoliticsExtra(deps: FeedDeps = {}): Promise<PoliticsExtra> {
-  const [history, polls] = await Promise.all([safeFeed(loadPoliticsHistory(deps), "Polymarket (price history)"), safeFeed(loadPolls(deps), "VoteHub (public poll list)")]);
-  return { history, polls };
+  const [history, polls, averages] = await Promise.all([safeFeed(loadPoliticsHistory(deps), "Polymarket (price history)"), safeFeed(loadPolls(deps), "VoteHub (public poll list)"), loadPollAverages(deps.sql)]);
+  return { history, polls, averages };
 }
