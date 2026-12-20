@@ -45,3 +45,4 @@ jobs:
             echo "## Bets verdicts"
             echo "- HTTP $code: $(jq -r '.note // .why // "no answer"' run.json 2>/dev/null)"
           } >> "$GITHUB_STEP_SUMMARY"
+          case "$code" in 200|409) ;; *) echo "::error::bets5-verdicts answered HTTP $code (200 or 409 expected)"; exit 1 ;; esac

@@ -38,10 +38,13 @@ jobs:
           waited=$(bash scripts/wait-db-window.sh 0 6)
           echo "waited ${waited}s for the write window, now $(date -u +%H:%M:%S)"
           echo "## learn2 likely laggards" >> "$GITHUB_STEP_SUMMARY"
+          bad=0
           for mode in learn2-laggard-grade learn2-laggards; do
             code=$(curl -sS -o run.json -w "%{http_code}" --max-time 90 -A "github-actions-learn2-laggards" \
               -H "Authorization: Bearer $CRON_SECRET" \
               "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=$mode" || echo 000)
             echo "$mode HTTP $code"; head -c 1000 run.json 2>/dev/null; echo
             echo "- $mode HTTP $code: $(jq -r '.note // "no answer"' run.json 2>/dev/null)" >> "$GITHUB_STEP_SUMMARY"
+            case "$code" in 200|409) ;; *) echo "::error::$mode answered HTTP $code (200 or 409 expected)"; bad=1 ;; esac
           done
+          [ "$bad" = 0 ]

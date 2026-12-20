@@ -42,10 +42,12 @@ jobs:
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
+          # cicd2: each lane's answer is kept in lanes.txt; the last step fails the run when a lane answered other than
+          # 200 or 409 (or not at all), after every other step has run.
           for lane in grade stocks feeds bets house; do
-            ( curl -sS -o "lane-$lane.json" -w "$lane %{http_code}\n" --max-time 300 -A "github-actions-watch" \
+            ( c=$(curl -sS -o "lane-$lane.json" -w "%{http_code}" --max-time 300 -A "github-actions-watch" \
                 -H "Authorization: Bearer $CRON_SECRET" \
-                "https://pulse-desk-kappa-two.vercel.app/api/jobs?lane=$lane" || echo "$lane no answer" ) &
+                "https://pulse-desk-kappa-two.vercel.app/api/jobs?lane=$lane" || echo 000); echo "$lane $c" | tee -a lanes.txt ) &
           done
           wait
           for lane in grade stocks feeds bets house; do head -c 600 "lane-$lane.json" 2>/dev/null; echo; done
@@ -93,3 +95,8 @@ jobs:
           curl -sS -w "\n%{http_code}\n" --max-time 60 -A "github-actions-watch" \
             -H "Authorization: Bearer $CRON_SECRET" -H "content-type: application/json" \
             --data-binary @runs.json "https://pulse-desk-kappa-two.vercel.app/api/jobs?actions=store" || true
+      - name: Fail the run when a lane answered other than 200 or 409
+        if: always()
+        run: |
+          if [ ! -s lanes.txt ]; then echo "::error::no lane answer was recorded"; exit 1; fi
+          if grep -vE ' (200|409)$' lanes.txt; then echo "::error::a collector lane answered other than 200 or 409 (listed above)"; exit 1; fi

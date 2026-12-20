@@ -9,10 +9,12 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
-    title: "Only the live site's own build changes the live database",
+    title: "Only the live site's own build changes the live database, and a job that fails or stops working tells you",
     changes: [
       { kind: "fix", text: "Behind the scenes: only a production build of main can now change the live database. Before, a preview build of any other branch (a bot's or a typo'd one) applied its database changes from code the tests had not passed; now Vercel builds main only, and a preview that somehow runs skips the database step." },
       { kind: "fix", text: "Behind the scenes: no job pushes to main any more (the two hand-run studies leave their results for a person to land), and the code checks have unique names (ci-check, ci-safety), so main can require them before anything ships." },
+      { kind: "fix", text: "Behind the scenes: a background job that grades, records or sends now ends red when the site answers with an error or not at all (it used to end green on an HTTP 500), a late start waits for the next database window instead of quietly doing nothing, and a job whose last 3 runs failed, or that has not succeeded for over twice its schedule (a failed weekly backup at once), opens its own issue assigned to you and closes it when the job recovers. So a green job list now means the jobs did their work." },
+      { kind: "fix", text: "Alerts released at once now reach you as a comment on one \"Alerts are waiting\" issue assigned to you; the old red-run e-mail went to whoever started the run, which was usually GitHub's own bot, so most of those e-mails reached no one." },
     ],
   },
   {

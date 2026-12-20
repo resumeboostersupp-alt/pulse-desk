@@ -22,8 +22,14 @@ concurrency:
 jobs:
   read:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    # cicd2: a late start waits up to 30 minutes for the next window (scripts/wait-db-window.sh) instead of doing nothing;
+    # every call that answers other than 200 or 409 is written to bad.txt, and the last step fails the run on it.
+    timeout-minutes: 40
     steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            scripts
       - name: Deal phrases first (stored headlines, then the SEC's full-text search unless the SEC pause holds)
         # owneryes (owner 2026-12-14: "There must be deals use strategic investments and partnerships as example key
         # words"; register 2026-12-14-smalldeals-keyword-discovery). One call, up to 40 s. The site skips the SEC part while
@@ -32,12 +38,15 @@ jobs:
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
-          if [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -ge 4 ]; then echo "write window too far gone for the phrase search"; exit 0; fi
+          : > bad.txt
+          waited=$(bash scripts/wait-db-window.sh 0 3)
+          echo "waited ${waited}s for the write window, now $(date -u +%H:%M:%S)"
           code=$(curl -sS -o kw.json -w "%{http_code}" --max-time 55 -A "github-actions-smalldeals" \
             -H "Authorization: Bearer $CRON_SECRET" \
             "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=smalldeals-keywords" || echo 000)
           echo "keywords: HTTP $code"; head -c 1500 kw.json 2>/dev/null; echo
           { echo "### Deal phrases"; echo "- $(jq -r '.note // .why // "no answer"' kw.json 2>/dev/null)"; } >> "$GITHUB_STEP_SUMMARY"
+          case "$code" in 200|409) ;; *) echo "smalldeals-keywords HTTP $code" >> bad.txt ;; esac
       - name: Read deals while the write window is open (up to 5 calls, done before :06)
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
@@ -53,7 +62,7 @@ jobs:
             head -c 1500 run.json 2>/dev/null; echo
             cp run.json "run-$calls.json" 2>/dev/null || true
             echo "$calls" >> runs.txt
-            if [ "$code" != "200" ]; then break; fi
+            case "$code" in 200) ;; 409) break ;; *) echo "smalldeals-run HTTP $code" >> bad.txt; break ;; esac
             if [ "$(jq -r '.ran' run.json 2>/dev/null)" != "true" ]; then break; fi
             if [ "$(jq -r '.summary.refused' run.json 2>/dev/null)" = "true" ]; then break; fi
           done
@@ -65,12 +74,14 @@ jobs:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           if [ "$(date -u +%H)" != "23" ] && [ "${{ github.event_name }}" != "workflow_dispatch" ]; then echo "not the daily labelling run"; exit 0; fi
-          if [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -ge 9 ]; then echo "write window closed"; exit 0; fi
+          waited=$(bash scripts/wait-db-window.sh 0 8)
+          echo "waited ${waited}s for the write window, now $(date -u +%H:%M:%S)"
           code=$(curl -sS -o label.json -w "%{http_code}" --max-time 60 -A "github-actions-smalldeals" \
             -H "Authorization: Bearer $CRON_SECRET" \
             "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=smalldeals-label" || echo 000)
           echo "label: HTTP $code"; head -c 1500 label.json 2>/dev/null; echo
           { echo "### Machine labels"; echo "- $(jq -r '.note // .why // "no answer"' label.json 2>/dev/null)"; } >> "$GITHUB_STEP_SUMMARY"
+          case "$code" in 200|409) ;; *) echo "smalldeals-label HTTP $code" >> bad.txt ;; esac
       - name: Judge the forward test when its point is reached (once a day, the 23:01 UTC run)
         # smalldeals-4: register 2026-12-14-smalldeals-forward. The site writes the verdict once and never rewrites it;
         # until the register's point it answers "not yet". Store only (no outside host).
@@ -79,12 +90,14 @@ jobs:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           if [ "$(date -u +%H)" != "23" ] && [ "${{ github.event_name }}" != "workflow_dispatch" ]; then echo "not the daily judging run"; exit 0; fi
-          if [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -ge 9 ]; then echo "write window closed"; exit 0; fi
+          waited=$(bash scripts/wait-db-window.sh 0 8)
+          echo "waited ${waited}s for the write window, now $(date -u +%H:%M:%S)"
           code=$(curl -sS -o judge.json -w "%{http_code}" --max-time 60 -A "github-actions-smalldeals" \
             -H "Authorization: Bearer $CRON_SECRET" \
             "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=smalldeals-judge" || echo 000)
           echo "judge: HTTP $code"; head -c 1500 judge.json 2>/dev/null; echo
           { echo "### Forward test"; echo "- $(jq -r '.note // .why // "no answer"' judge.json 2>/dev/null)"; } >> "$GITHUB_STEP_SUMMARY"
+          case "$code" in 200|409) ;; *) echo "smalldeals-judge HTTP $code" >> bad.txt ;; esac
       - name: Summary
         if: always()
         run: |
@@ -105,3 +118,7 @@ jobs:
             lifts=$(jq -r '.summary.pauseLifts // empty' "$last")
             if [ -n "$lifts" ]; then echo "- SEC reads are paused until $lifts (every SEC reader on the site)."; fi
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Fail the run when a call answered other than 200 or 409
+        if: always()
+        run: |
+          if [ -s bad.txt ]; then sed 's/^/::error::/' bad.txt; exit 1; fi
