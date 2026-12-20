@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "News sentiment reads stocks better, FDA decision dates and S&P index changes on Catalysts, and a coverage audit of every stock",
+    changes: [
+      { kind: "model", text: "Headline reader v4 (2026-12-20-media7-scorer-v4, passed): on 289 newly hand-labelled headlines it scored 0.55 macro-F1 against the old rules' 0.50 with no more wrong-way calls. Stocks' media lean in News and sentiment is worded again (right on 74% of 193 stock headlines, over the 70% bar), so you can read a stock's press lean instead of \"unclear\"." },
+      { kind: "feature", text: "Catalysts: FDA decision dates (PDUFA) that a company writes out in its own release, and S&P 500, MidCap 400 and SmallCap 600 changes with the day they take effect, now appear as calendar rows, read from the headlines the site already stores. Every calendar row says when its source said it (\"as of\")." },
+      { kind: "data", text: "The Nasdaq news-by-ticker feed now reads first the stocks that had no story in 7 days (Screener BUYs, then the most traded), so stocks that had no news at all start to get headlines and a sentiment reading. Same feed, same pace." },
+      { kind: "data", text: "/api/sentiment3?part=gaps: for each size of company, how many listed stocks have a story, an independent story, a sentiment level and a catalyst date, which sources carry them, and the 25 most traded stocks with no news." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "One BUY or NOT A BUY per stock everywhere: Under $10, Small deals, Explosive and the commodity companies read the Screener's reading",
     changes: [
       { kind: "fix", text: "Under $10, All stocks: the Signal column now shows BUY or NOT A BUY for the stocks outside the nightly $1B+ scan too (it was a dash on every one of them), read from the stock's row in the Screener with the same rule; a stock the rule cannot read says why on its row (for example only 40 daily closes stored, the rule needs 210). \"Buys only\" and the Signal sort use them." },
