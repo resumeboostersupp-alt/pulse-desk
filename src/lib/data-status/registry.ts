@@ -498,6 +498,12 @@ export const DATASETS: readonly Dataset[] = [
     usedBy: "the Commodities tab's Weekly petroleum block, in place of EIA's own copy while that is missing", source: "api.stlouisfed.org (FRED API, the owner's key; EIA series WCESTUS1, WGTSTUS1, WDISTUS1, WPULEUS3)",
   },
   {
+    // sources3 (2026-12-20): the Macro tab's two EIA cards while api.eia.gov refuses (macro-extra.server.ts energyFred, stocksFred).
+    id: "macro-eia-fred", name: "Macro energy prices and stocks through FRED", what: "Regular gasoline, diesel, WTI, Brent and Henry Hub prices and US crude, gasoline and distillate stocks as FRED republishes EIA's series; read on a Macro view only while the EIA section beside each is not fresh",
+    tables: [], kv: ["macro-extra:energyFred", "macro-extra:stocksFred"], newest: "select max(at) as newest from kv where key in ('macro-extra:energyFred', 'macro-extra:stocksFred')", rule: { kind: "hours", hours: 240 },
+    usedBy: "the Macro tab's Energy prices and Oil and fuel in storage cards, in place of EIA's own figures while api.eia.gov does not answer", source: "api.stlouisfed.org (FRED API, the owner's key; GASREGW, GASDESW, DCOILWTICO, DCOILBRENTEU, DHHNGSP, WCESTUS1, WGTSTUS1, WDISTUS1)",
+  },
+  {
     // sources2 round 2 (2026-12-19): the outside as-of store (migration 0280), first filled by Coin Metrics.
     id: "outside-asof", name: "Outside figures with the time they were known", what: "Bitcoin and ether on-chain figures from Coin Metrics (exchange flows, coins on exchanges, MVRV, active addresses), one row a value and read, so revised days keep their earlier values.",
     tables: ["outside_asof"], kv: ["feed:s2-coinmetrics"], newest: "select max(known_at) as newest from outside_asof", rule: { kind: "hours", hours: 72 },

@@ -48,7 +48,11 @@ export const PAUSE_MS = 24 * 3600 * 1000;
 const HOUR = 3600 * 1000;
 
 /** The sections whose last good answer is kept in kv. The Fed's meeting date is a table in the code and needs none. */
-export const SECTION_KEYS = ["nowcast", "bls", "claims", "yields", "banks", "boe", "mortgage", "gas", "tsa", "eia", "stocks", "auctions", "releases"] as const;
+// sources3 (2026-12-20): "energyFred" and "stocksFred" are the same EIA series as FRED republishes them, read through the
+// owner's FRED key (api.stlouisfed.org) only while the EIA section beside each is not fresh. api.eia.gov has refused the
+// deployed server since 2026-12-18 14:28 UTC (source watch), and a refusal pauses both EIA sections for a day, so a
+// fallback inside their own read would never run.
+export const SECTION_KEYS = ["nowcast", "bls", "claims", "yields", "banks", "boe", "mortgage", "gas", "tsa", "eia", "stocks", "auctions", "releases", "energyFred", "stocksFred"] as const;
 export type SectionKey = (typeof SECTION_KEYS)[number];
 
 /** How old a kept answer may be before its source is asked again. Monthly and weekly figures are asked for rarely. */
@@ -66,6 +70,8 @@ export const FRESH_MS: Record<SectionKey, number> = {
   stocks: 6 * HOUR, // weekly
   auctions: 2 * HOUR,
   releases: 6 * HOUR,
+  energyFred: 3 * HOUR,
+  stocksFred: 6 * HOUR, // weekly
 };
 
 /** The host behind a section, where this file makes the request itself and so sees a refusal. */
@@ -75,7 +81,19 @@ export const SECTION_HOST: Partial<Record<SectionKey, string>> = {
   auctions: "api.fiscaldata.treasury.gov",
   eia: "api.eia.gov",
   stocks: "api.eia.gov",
+  energyFred: "api.stlouisfed.org",
+  stocksFred: "api.stlouisfed.org",
 };
+
+/** FRED's copies of the EIA series these sections show (FRED's own series ids; same units as EIA's). */
+export const FRED_ENERGY: Record<EiaSeriesId, string> = { gas: "GASREGW", diesel: "GASDESW", wti: "DCOILWTICO", brent: "DCOILBRENTEU", henryhub: "DHHNGSP" };
+export const FRED_STOCKS: Record<StockId, string> = { crude: "WCESTUS1", gasoline: "WGTSTUS1", distillate: "WDISTUS1" };
+export const FRED_SOURCE = "FRED (St. Louis Fed), republishing EIA's series";
+const fredPage = (id: string) => `https://fred.stlouisfed.org/series/${id}`;
+/** FRED's series, newest first, as EIA points; at most the newest 15. Pure. */
+export function fredToEia(points: ReadonlyArray<{ d: string; v: number }> | null | undefined): EiaPoint[] {
+  return (points ?? []).filter((p) => /^\d{4}-\d{2}-\d{2}$/.test(p.d) && Number.isFinite(p.v) && p.v > 0).map((p) => ({ period: p.d, value: p.v })).sort((a, b) => b.period.localeCompare(a.period)).slice(0, 15);
+}
 
 /**
  * After a read of a section with its own host failed (no figures, but no refusal either), how long before that host
@@ -272,6 +290,8 @@ export type MacroExtraDeps = {
   /** Weekly stocks in one request; null when no key is set. */
   stocks: (now: number) => Promise<StocksBatch | null>;
   auctions: (now: number) => Promise<{ status: number; rows: Auction[] | null }>;
+  /** One FRED series, oldest first (the owner's key, api.stlouisfed.org); null with no key or no answer. Absent: no backup. */
+  fred?: (id: string) => Promise<Array<{ d: string; v: number }> | null>;
   /** The site's existing release-schedule reader. */
   schedule: OutsideReader;
   /** Whether a key is set under this environment variable name. Never the key itself. */
@@ -295,6 +315,7 @@ const REAL: MacroExtraDeps = {
   eia: (id, now) => loadEiaSeries(id, now),
   stocks: fetchEiaStocks,
   auctions: fetchAuctions,
+  fred: async (id) => (await import("./fred.ts")).fredApiPoints(id),
   schedule: readReleaseCalendar,
   keySet: (env) => envKey(env) != null,
   store: REAL_STORE,
@@ -304,7 +325,7 @@ export type NowcastRow = { measure: Measure; year: number; /** 0 for January. */
 export type BlsLine = { topic: BlsMatch["topic"]; summary: BlsSummary | null; /** The last six monthly prints, newest first (Economy tab); absent on copies kept before 2026-12-07. */ prints?: Print[] };
 export type YieldLine = { tenor: Tenor; now: number | null; weekAgo: number | null };
 export type BankLine = { bank: Bank; name: string; rate: number | null; asOf: string | null; changed: { date: string; from: number; to: number } | null; overnight: { date: string; value: number } | null };
-export type EiaLine = { id: EiaSeriesId; name: string; unit: string; page: string; latest: EiaPoint | null; prior: EiaPoint | null };
+export type EiaLine = { id: EiaSeriesId; name: string; unit: string; page: string; latest: EiaPoint | null; prior: EiaPoint | null; /** Set when the figures are FRED's copy (sources3). */ via?: string };
 /** One weekly stock figure, in thousand barrels, with the week before. */
 export type StockLine = { id: StockId; name: string; latest: EiaPoint | null; prior: EiaPoint | null };
 /** A key the owner sets on the host: the exact environment variable name, other names also accepted, and whether one is set. */
@@ -347,7 +368,11 @@ type SectionData = {
   /** Energy Information Administration prices. Needs a key on the host; a line with no latest figure was not read. */
   eia: EiaLine[];
   /** Energy Information Administration weekly stocks of crude oil, gasoline and distillate. Needs the same key. */
-  stocks: { page: string; lines: StockLine[] };
+  stocks: { page: string; lines: StockLine[]; /** Set when the figures are FRED's copy (sources3). */ via?: string };
+  /** FRED's copy of the energy prices, read only while the EIA section is not fresh (sources3). */
+  energyFred: EiaLine[];
+  /** FRED's copy of the weekly stocks, read only while the EIA section is not fresh (sources3). */
+  stocksFred: { page: string; lines: StockLine[]; via?: string };
   /** US Treasury auctions: the newest results and the announced sales. */
   auctions: AuctionsView;
   /** Bureau of Economic Analysis: its next scheduled releases. */
@@ -561,6 +586,31 @@ async function gather(now: number, deps: MacroExtraDeps): Promise<MacroExtra> {
     return { data: lines.some((line) => line.latest) ? { page: STOCKS_PAGE, lines } : null, status: batch?.status };
   };
 
+  const energyFred = async (): Promise<Reading<SectionData["energyFred"]>> => {
+    const fred = deps.fred;
+    if (!fred) return { data: null };
+    const lines = await Promise.all(
+      EIA_IDS.map(async (id): Promise<EiaLine> => {
+        const points = fredToEia(await fenced(() => fred(FRED_ENERGY[id]), ms));
+        const def = EIA_SERIES[id];
+        return { id, name: def.name, unit: def.unit, page: fredPage(FRED_ENERGY[id]), latest: points[0] ?? null, prior: points[1] ?? null, via: FRED_SOURCE };
+      }),
+    );
+    return { data: lines.some((line) => line.latest) ? lines : null };
+  };
+
+  const stocksFred = async (): Promise<Reading<SectionData["stocksFred"]>> => {
+    const fred = deps.fred;
+    if (!fred) return { data: null };
+    const lines = await Promise.all(
+      STOCK_IDS.map(async (id): Promise<StockLine> => {
+        const points = fredToEia(await fenced(() => fred(FRED_STOCKS[id]), ms));
+        return { id, name: STOCK_SERIES[id].name, latest: points[0] ?? null, prior: points[1] ?? null };
+      }),
+    );
+    return { data: lines.some((line) => line.latest) ? { page: fredPage(FRED_STOCKS.crude), lines, via: FRED_SOURCE } : null };
+  };
+
   const auctions = async (): Promise<Reading<SectionData["auctions"]>> => {
     const got = await fenced(() => deps.auctions(now), ms);
     return { data: Array.isArray(got?.rows) ? auctionsView(got.rows, today) : null, status: got?.status };
@@ -629,6 +679,12 @@ async function gather(now: number, deps: MacroExtraDeps): Promise<MacroExtra> {
     safe("releases", releases),
     fenced(() => deps.fomc(now), ms),
   ]);
+  // The backups, only while the EIA section beside each is not fresh (refused, paused, failing or never read).
+  const ef = e.meta.state === "fresh" ? none("energyFred") : await safe("energyFred", energyFred);
+  const sf = s.meta.state === "fresh" ? none("stocksFred") : await safe("stocksFred", stocksFred);
+  const newest = (rows: ReadonlyArray<{ latest: EiaPoint | null }> | null | undefined) => (rows ?? []).map((r) => r.latest?.period ?? "").sort().at(-1) ?? "";
+  const useEf = ef.data != null && newest(ef.data) >= newest(e.data);
+  const useSf = sf.data != null && newest(sf.data.lines) >= newest(s.data?.lines);
 
   const keyState = (env: string): KeyState => {
     let set = false;
@@ -659,15 +715,17 @@ async function gather(now: number, deps: MacroExtraDeps): Promise<MacroExtra> {
     mortgage: m.data,
     gas: g.data,
     tsa: t.data,
-    eia: e.data,
-    stocks: s.data,
+    eia: useEf ? ef.data : e.data,
+    stocks: useSf ? sf.data : s.data,
+    energyFred: ef.data,
+    stocksFred: sf.data,
     auctions: a.data ? ageAuctions(a.data, today) : null,
     releases: ahead.length ? ahead : null,
     fomc: f,
     claimsRelease,
     blsScheduleNote: NO_BLS_SCHEDULE,
     keys: { eia: keyState(EIA_ENV), bls: keyState(BLS_ENV) },
-    meta: { nowcast: n.meta, bls: b.meta, claims: c.meta, yields: y.meta, banks: k.meta, boe: o.meta, mortgage: m.meta, gas: g.meta, tsa: t.meta, eia: e.meta, stocks: s.meta, auctions: a.meta, releases: r.meta },
+    meta: { nowcast: n.meta, bls: b.meta, claims: c.meta, yields: y.meta, banks: k.meta, boe: o.meta, mortgage: m.meta, gas: g.meta, tsa: t.meta, eia: useEf ? ef.meta : e.meta, stocks: useSf ? sf.meta : s.meta, auctions: a.meta, releases: r.meta, energyFred: ef.meta, stocksFred: sf.meta },
   };
 }
 
