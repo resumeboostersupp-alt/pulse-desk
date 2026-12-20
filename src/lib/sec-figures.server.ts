@@ -32,7 +32,7 @@
 // takes up to 40 companies, 30 seconds and a 300 ms pause (about 3 requests a second against the SEC's 10); with no
 // backlog the ordinary 25 / 20 s / 500 ms apply (sec-figures.ts passPlan).
 import type { Sql } from "./db.ts";
-import { EVIDENCE_TRIED_KEY, SEC_FIGS_BACKLOG_MS, newestQuarter, passPlan, passTiming, readTimeoutMs, secFigsOrder, storedFromKept, withDividendShare, type SecStoredFigs } from "./sec-figures.ts";
+import { EVIDENCE_TRIED_KEY, SEC_FIGS_BACKLOG_MS, newestQuarter, passPlan, passTiming, qualityFill, readTimeoutMs, secFigsOrder, storedFromKept, withDividendShare, type SecStoredFigs } from "./sec-figures.ts";
 import { wideOrder, type WideState } from "./under10-wide.ts";
 import { EVIDENCE_PREFIX, evidenceFromFacts } from "./revgrowth-evidence.ts";
 import { CARD_QUEUE_KEY, cleanQueue, queueOrder, type CardQueue } from "./growth-card.ts";
@@ -121,6 +121,8 @@ export type SecFigsDeps = {
   payers?: readonly string[];
   pauseMs?: number;
   contact?: boolean;
+  /** tabs13 stage b: the value figures' version a kept copy must hold (default VALUE_FACTS_VERSION); null = no fill. */
+  valueVersion?: number | null;
 };
 
 async function listsNow(sql: Sql): Promise<{ all: string[]; cheap: string[] }> {
@@ -216,9 +218,14 @@ export async function collectSecFigures(sql: Sql, opts: { now?: number; budgetMs
   const payers = deps.payers ?? (await dividendPayers(sql));
   // Payers join the end of the universe so a due one is in the order at all; withDividendShare gives them their slots.
   const universe = [...new Set([...(deps.universe ?? (await siteUniverse())), ...payers])];
-  const rows = await sql<{ key: string; at: string | null; ok: string | null }>`select key, value->>'at' as at, value->>'ok' as ok from kv where key like ${`${PREFIX}%`}`;
+  const rows = await sql<{ key: string; at: string | null; ok: string | null; vv: string | null }>`select key, value->>'at' as at, value->>'ok' as ok, value->'value'->>'v' as vv from kv where key like ${`${PREFIX}%`}`;
   const readAt = new Map<string, { at: number; ok: boolean }>();
-  for (const r of rows) if (Number.isFinite(Number(r.at))) readAt.set(r.key.slice(PREFIX.length), { at: Number(r.at), ok: r.ok !== "false" });
+  const valueV = new Map<string, number | null>();
+  for (const r of rows) {
+    if (!Number.isFinite(Number(r.at))) continue;
+    readAt.set(r.key.slice(PREFIX.length), { at: Number(r.at), ok: r.ok !== "false" });
+    valueV.set(r.key.slice(PREFIX.length), r.vv != null && Number.isFinite(Number(r.vv)) ? Number(r.vv) : null);
+  }
   // The kept copies are keyed in the SEC's spelling; the lists use the site's.
   const seen = new Map<string, { at: number; ok: boolean }>();
   for (const s of new Set([...onLists, ...wide, ...universe])) {
@@ -234,6 +241,16 @@ export async function collectSecFigures(sql: Sql, opts: { now?: number; budgetMs
   const ordered = secFigsOrder(onLists, universe, seen, now, { cheap, settled }, askedSet, wide, chase);
   const firstNotAsked = ordered.findIndex((s) => !askedSet.has(s));
   const order = withDividendShare(ordered, payers, firstNotAsked < 0 ? ordered.length : firstNotAsked);
+  // tabs13 stage b: the slots this pass leaves unused go to universe companies whose kept copy lacks the Undervalued
+  // tab's current value figures (sec-figures.ts qualityFill); the pass's limits below come from `order` alone.
+  const keptForValue = new Map<string, { at: number; ok: boolean; v: number | null }>();
+  for (const s of universe) {
+    const e = readAt.get(secSym(s));
+    if (e) keptForValue.set(s, { ...e, v: valueV.get(secSym(s)) ?? null });
+  }
+  const fill = deps.valueVersion === null ? [] : qualityFill(order, keptForValue, deps.valueVersion ?? (await import("./value/facts.ts")).VALUE_FACTS_VERSION, now);
+  const fillSet = new Set(fill);
+  let fillRead = 0;
   const payerSet = new Set(payers);
   let payersRead = 0;
   // An ask the order does not hold needs no read (its copy is fresh and its evidence settled): it leaves the queue.
@@ -264,7 +281,7 @@ export async function collectSecFigures(sql: Sql, opts: { now?: number; budgetMs
     const left = asked.length - served.size;
     return withWide(asked.length ? `${note}; ${served.size} asked-for compan${served.size === 1 ? "y" : "ies"} served, ${left} waiting` : note, ok + none);
   };
-  for (const s of order) {
+  for (const s of [...order, ...fill]) {
     if (Date.now() >= until || ok + none + failed >= plan.perPass) break;
     const t0 = Date.now();
     try {
@@ -274,6 +291,7 @@ export async function collectSecFigures(sql: Sql, opts: { now?: number; budgetMs
       else if (got.status === "none") none++;
       else failed++;
       if (payerSet.has(s) && (got.status === "ok" || got.status === "none")) payersRead++;
+      if (fillSet.has(s) && got.status === "ok") fillRead++;
       // Read (with figures or with none to read): the ask is served. A read that did not answer stays asked.
       if (askedSet.has(s) && (got.status === "ok" || got.status === "none")) served.add(s);
       // A wide-list company's evidence is kept from the same file too (no extra request); it is not put first for it.
@@ -295,6 +313,7 @@ export async function collectSecFigures(sql: Sql, opts: { now?: number; budgetMs
   }
   const reads = ok + none + failed;
   const left = Math.max(0, order.length - reads);
+  const fillLeft = Math.max(0, fill.length - Math.max(0, reads - order.length));
   const waiting = [...cheap].filter((s) => !settled.has(s)).length - evidenceKept - triedNew;
-  return done(`sec figures read ${ok} with figures, ${none} without${failed ? `, ${failed} not answered` : ""}; ${left} due${cheap.size ? `; evidence kept for ${evidenceKept} Under $10 card${evidenceKept === 1 ? "" : "s"}, ${Math.max(0, waiting)} still to read` : ""}${payers.length ? `; ${payersRead} dividend payer${payersRead === 1 ? "" : "s"} read` : ""} (${passTiming(budget, slowest, reads)})`);
+  return done(`sec figures read ${ok} with figures, ${none} without${failed ? `, ${failed} not answered` : ""}; ${left} due${cheap.size ? `; evidence kept for ${evidenceKept} Under $10 card${evidenceKept === 1 ? "" : "s"}, ${Math.max(0, waiting)} still to read` : ""}${payers.length ? `; ${payersRead} dividend payer${payersRead === 1 ? "" : "s"} read` : ""}${fill.length ? `; ${fillRead} read for the Undervalued quality figures, ${fillLeft} still without them` : ""} (${passTiming(budget, slowest, reads)})`);
 }
