@@ -340,6 +340,8 @@ export type DataStatusView = {
   switches: Array<{ name: string; on: boolean; words: string }>;
   /** pipeline2: rows turned away at the door in the last 7 days, by store and source (ingest/door.server.ts). Null when not read. */
   quarantine: import("../ingest/door.server.ts").QuarantineSource[] | null;
+  /** pipeline4: the same rows counted by the guard that turned them away ("door" for the door's own shape rules). */
+  guards?: Array<{ guard: string; n: number }> | null;
   /** pipeline3: who asked /api/health in the last day, by kind of caller and answer. */
   healthCallers: Array<{ caller: string; kind: string; n: number }> | null;
   /** pipeline3: each tab's chain source → store → page with the measured lag at each hop (freshness-chain.ts). */
@@ -412,6 +414,7 @@ export async function dataStatusView(sql: Sql): Promise<DataStatusView> {
     import("../history/switches.ts").then((m) => m.switchLines(sql)).catch(() => [] as DataStatusView["switches"]),
   ]);
   const quarantine = await import("../ingest/door.server.ts").then(async (m) => m.bySource(await m.quarantineCounts(sql))).catch(() => null);
+  const guards = await import("../guards/guards.server.ts").then((m) => m.guardCounts(sql)).catch(() => null);
   const healthCallers = await import("../health-callers.server.ts").then((m) => m.healthCallers(sql)).catch(() => null);
   const freshness = await import("../freshness-chain.server.ts").then((m) => m.chainView(sql)).catch(() => null);
   const byId = new Map(stored.rows.map((r) => [r.id, r]));
@@ -441,6 +444,7 @@ export async function dataStatusView(sql: Sql): Promise<DataStatusView> {
     sizes,
     switches,
     quarantine,
+    guards,
     healthCallers,
     freshness,
   };

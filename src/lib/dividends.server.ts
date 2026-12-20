@@ -104,6 +104,9 @@ export async function resummarise(sql: Sql, limit = 60): Promise<number> {
   return rows.length;
 }
 
+/** The figures a dividend guard read, as a quarantine sample (not the whole row). */
+const pickDivFigures = (r: DivRow) => ({ s: r.s, p: r.p, pDay: r.pDay, yT: r.yT, yF: r.yF, ttm: r.ttm, fwd: r.fwd, special: r.special, raisePct: r.raisePct, lastDay: r.lastDay, lastAmt: r.lastAmt, asOf: r.asOf });
+
 /** The page's table from every payer's summary and the day's stored closes. Kept in kv for the page's one read. */
 export async function buildDividendsView(sql: Sql, nowMs: number = Date.now(), deps: Pick<DividendDeps, "listings"> = {}): Promise<DivView | null> {
   const quotes = await kvGet<Quotes>(sql, "day-quotes").catch(() => null);
@@ -127,6 +130,19 @@ export async function buildDividendsView(sql: Sql, nowMs: number = Date.now(), d
     rows.push(row);
     // tabs7-b (O3): no forward mark from a row whose payments and price are per different shares.
     if (!row.basisBreak) marks.push(markRow(row, summary, sf));
+  }
+  // pipeline4: the guard library (guards/run.ts DIVIDEND_GUARDS) before the table is kept: a row whose forward rate is
+  // a special read as regular (RLI's 20.9% forward yield and +1,667% raise, tabs17) or whose yield is impossible is
+  // kept in ingest_quarantine with its reason, and neither it nor its forward mark reaches the page.
+  {
+    const [{ DIVIDEND_GUARDS, runGuards }, { quarantine }] = await Promise.all([import("./guards/run.ts"), import("./ingest/door.server.ts")]);
+    const g = runGuards(DIVIDEND_GUARDS, rows, { now: nowMs });
+    if (g.bad.length) {
+      const out = new Set(g.bad.map((b) => b.row.s));
+      await quarantine(sql, "dividends-view", SOURCE_YAHOO, g.bad.map((b) => ({ row: pickDivFigures(b.row), reason: b.reason })), nowMs);
+      rows.splice(0, rows.length, ...g.good);
+      marks.splice(0, marks.length, ...marks.filter((m) => !out.has(m.symbol)));
+    }
   }
   rows.sort((a, b) => (b.yT ?? -1) - (a.yT ?? -1) || (a.s < b.s ? -1 : 1));
   const iso = (t: number | null) => (t != null && Number.isFinite(Number(t)) ? new Date(Number(t)).toISOString() : null);
