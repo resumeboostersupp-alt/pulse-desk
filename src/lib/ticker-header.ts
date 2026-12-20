@@ -101,7 +101,9 @@ export const READING_WORDS: Record<ReadingId, { name: string; hover: string; top
   dayRange: { name: "Where it closed in today's range", hover: "0% means it is at the day's low, 100% at the day's high.", top: "closed near the day's high (top fifth of the range)", bottom: "closed near the day's low (bottom fifth of the range)" },
   volume: { name: "Volume against its usual", hover: "Today's shares traded divided by the average of the 30 sessions before.", top: "traded at least twice its usual volume", bottom: "traded half its usual volume or less" },
   dayChange: { name: "Today's move", hover: "The change from the previous session's close.", top: "rose 5% or more today", bottom: "fell 5% or more today" },
-  yearRange: { name: "Where it sits in its 52-week range", hover: "0% means at the lowest price of the past year, 100% at the highest.", top: "sits in the top fifth of its 52-week range", bottom: "sits in the bottom fifth of its 52-week range" },
+  // tabs9 (dataaudit11 O7): the site's plain "52-week range" is the daily closes over the last 52 weeks; this one is
+  // the bars' intraday highs and lows, so it says so.
+  yearRange: { name: "Where it sits in its 52-week intraday range", hover: "0% means at the lowest intraday low of the past 52 weeks, 100% at the highest intraday high.", top: "sits in the top fifth of its 52-week intraday range", bottom: "sits in the bottom fifth of its 52-week intraday range" },
   ytd: { name: "This year's change against other stocks", hover: "The change since the last close of last year, ranked against other US stocks.", top: "is among the best fifth of stocks this year", bottom: "is among the worst fifth of stocks this year" },
 };
 
