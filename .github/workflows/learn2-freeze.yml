@@ -1,0 +1,87 @@
+name: learn2 likely-laggard model freeze
+
+# Register 2026-12-20-learn2-laggard-forward (research/register.json), written before this workflow first ran: the
+# trade-less procedure at 120 sessions fitted once and frozen as the likely-laggard model lg-1. GitHub Actions only, never the builders' Mac. Data: the builders' cached daily
+# charts (builder/models6-data) and FINRA caches (builder/models8-data), encrypted with the repository's CRON_SECRET,
+# SHA-256 checked and decrypted into data/cache/; the deployed stores read once through the site's job routes (store
+# reads only). Raw rows stay in the runner and are deleted. Artifacts hold only aggregate results, never data rows.
+on:
+  push:
+    branches: ["builder/learn2-freeze"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: learn2-freeze
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      SITE: https://pulse-desk-kappa-two.vercel.app
+      LEARN_CHALLENGER: a2
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Fetch and check the encrypted caches
+        run: |
+          if [ -z "$CRON_SECRET" ]; then echo "CRON_SECRET is not set; cannot read the cache."; exit 1; fi
+          DEC="openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -pass env:CRON_SECRET"
+          mkdir -p "$GITHUB_WORKSPACE/data/cache"
+          git fetch --depth 1 origin builder/models6-data
+          mkdir -p "$RUNNER_TEMP/m6" && cd "$RUNNER_TEMP/m6"
+          git -C "$GITHUB_WORKSPACE" archive FETCH_HEAD | tar x
+          printf 'models6-canary' > want.txt
+          $DEC -in canary.enc -out got.txt || { echo "The key does not open the models6 canary."; exit 1; }
+          cmp want.txt got.txt
+          cat bundle.tar.enc.part-* > bundle.tar.enc
+          grep ' bundle.tar.enc$' SHA256SUMS | sha256sum -c -
+          $DEC -in bundle.tar.enc -out bundle.tar
+          grep -E ' (bundle.tar|cache.tar.xz|extras.tar.xz)$' SHA256SUMS > want.sums
+          tar xf bundle.tar
+          sha256sum -c want.sums
+          tar xJf cache.tar.xz -C "$GITHUB_WORKSPACE/data/cache"
+          tar xJf extras.tar.xz -C "$GITHUB_WORKSPACE/data/cache"
+          git -C "$GITHUB_WORKSPACE" fetch --depth 1 origin builder/models8-data
+          mkdir -p "$RUNNER_TEMP/m8" && cd "$RUNNER_TEMP/m8"
+          git -C "$GITHUB_WORKSPACE" archive FETCH_HEAD | tar x
+          printf 'models8-canary' > want.txt
+          $DEC -in canary.enc -out got.txt || { echo "The key does not open the models8 canary."; exit 1; }
+          cmp want.txt got.txt
+          grep ' finra.tar.xz.enc$' SHA256SUMS | sha256sum -c -
+          $DEC -in finra.tar.xz.enc -out finra.tar.xz
+          grep ' finra.tar.xz$' SHA256SUMS | sha256sum -c -
+          tar xJf finra.tar.xz -C "$GITHUB_WORKSPACE/data/cache"
+          ls "$GITHUB_WORKSPACE/data/cache" | grep -c '^cheap-stocks-yahoo-'
+          ls "$GITHUB_WORKSPACE/data/cache/explosive/finra" | wc -l
+          ls "$GITHUB_WORKSPACE/data/cache/squeeze-shortvol" | wc -l
+          ls "$GITHUB_WORKSPACE/data/cache/earnings-swing-nasdaq" | wc -l
+          ls "$GITHUB_WORKSPACE/data/cache" | grep '^below-line-swing-' | tr '\n' ' '
+      - name: Read the deployed stores once
+        run: node --experimental-strip-types scripts/learn-wl-challenger.mjs fetch "$RUNNER_TEMP/parts"
+      - name: Freeze the likely-laggard model
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/out"
+          git rev-parse HEAD > "$RUNNER_TEMP/out/commit.txt"
+          LEARN_PARTS="$RUNNER_TEMP/parts" node --max-old-space-size=13000 --experimental-strip-types scripts/learn2-wl.mjs freeze "$RUNNER_TEMP/out" | tee "$RUNNER_TEMP/out/freeze.log"
+      - name: Delete the raw store rows and the caches
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/parts" "$GITHUB_WORKSPACE/data/cache" "$RUNNER_TEMP/m6" "$RUNNER_TEMP/m8"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: learn2-laggard-model
+          path: |
+            ${{ runner.temp }}/out/laggard-model.ts
+            ${{ runner.temp }}/out/*.log
+            ${{ runner.temp }}/out/commit.txt
