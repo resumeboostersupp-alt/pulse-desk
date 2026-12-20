@@ -353,13 +353,17 @@ function partStats(D, h, part, key, baseFromSelection) {
   };
 }
 
-export function horizon(D, h) {
+/** `spans` (learn5 only, register 2026-12-20-learn5-wl-refit-repaired-history): fixed selection and report date spans
+ *  ({ selection: { from, to }, report: { from, to } }, ISO days) in place of the halves of this run's own held-out dates,
+ *  so a refit is judged on the same held-out years as the champion. Without it nothing changes. */
+export function horizon(D, h, spans = null) {
   const { held, refits, gbtFits, models } = walk(D, h);
   const ks = [...new Set(held.map((x) => x.k))].sort((a, b) => a - b);
   const half = Math.floor(ks.length / 2);
   const purge = Math.ceil(h / L.step);
-  const selKs = new Set(ks.slice(0, half));
-  const repKs = new Set(ks.slice(half + purge));
+  const within = (k, sp) => D.dates[k].day >= sp.from && D.dates[k].day <= sp.to;
+  const selKs = new Set(spans ? ks.filter((k) => within(k, spans.selection)) : ks.slice(0, half));
+  const repKs = new Set(spans ? ks.filter((k) => within(k, spans.report)) : ks.slice(half + purge));
   const selection = held.filter((x) => selKs.has(x.k));
   const report = held.filter((x) => repKs.has(x.k));
   const { rows, dates } = D;
