@@ -29,9 +29,14 @@ export async function recordReadings(
   if (!readings.length) return 0;
   const periods = [...new Set(readings.map((r) => r.periodStart))];
   const kept = await sql<{ period_start: unknown; revision: number; value: number | null }>`select period_start, revision, value from observations where series_id = ${spec.seriesId} and period_start = any(${periods}::date[])`;
-  const rows = plan(spec, kept.map((k) => ({ periodStart: day(k.period_start), revision: Number(k.revision), value: k.value == null ? null : Number(k.value) })), readings, fetchedAt, opts);
-  for (const r of rows) await insertObservation(sql, r);
-  return rows.length;
+  const planned = plan(spec, kept.map((k) => ({ periodStart: day(k.period_start), revision: Number(k.revision), value: k.value == null ? null : Number(k.value) })), readings, fetchedAt, opts);
+  // pipeline3: observations' declared shape (ingest/door.ts OBSERVATION): a value that is not a number or a reading
+  // "known" in the future (it would leak into a backtest before its time) is quarantined by its reader, never stored.
+  const [{ OBSERVATION, sortAtDoor }, { quarantine }] = await Promise.all([import("../ingest/door.ts"), import("../ingest/door.server.ts")]);
+  const door = sortAtDoor(OBSERVATION, planned, { now: Date.now() });
+  if (door.bad.length) await quarantine(sql, OBSERVATION.dataset, spec.readerId ?? spec.seriesId, door.bad);
+  for (const r of door.good) await insertObservation(sql, r);
+  return door.good.length;
 }
 
 export async function insertObservation(sql: Sql, r: Observation): Promise<void> {

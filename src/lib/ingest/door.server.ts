@@ -35,6 +35,21 @@ export async function admit<Row>(sql: Sql, shape: Shape, source: string, rows: r
 
 export type QuarantineLine = { dataset: string; source: string; n: number; calls: number; newest: string; reasons: string[] };
 
+export type QuarantineSource = { source: string; n: number; newest: string; stores: QuarantineLine[] };
+
+/** The same lines grouped by the source that sent them, the source with most rows turned away first. Pure. */
+export function bySource(lines: readonly QuarantineLine[]): QuarantineSource[] {
+  const by = new Map<string, QuarantineSource>();
+  for (const l of lines) {
+    const g = by.get(l.source) ?? { source: l.source, n: 0, newest: l.newest, stores: [] };
+    g.n += l.n;
+    if (l.newest > g.newest) g.newest = l.newest;
+    g.stores.push(l);
+    by.set(l.source, g);
+  }
+  return [...by.values()].sort((a, b) => b.n - a.n || a.source.localeCompare(b.source));
+}
+
 /** Rows turned away in the last `days` days by dataset and source, most first (Data status). */
 export async function quarantineCounts(sql: Sql, days = 7): Promise<QuarantineLine[]> {
   const rows = await sql.query<{ dataset: string; source: string; n: number; calls: number; newest: string; reasons: string[] }>(

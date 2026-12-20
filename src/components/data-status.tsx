@@ -258,9 +258,16 @@ export function DataStatusBlock() {
           <p className="mt-0.5 text-xs text-muted">Rows a source sent that broke its store's declared shape (a missing field, a zero or impossible price, a date in the future). They were never stored in the live tables; each is kept with its reason.</p>
           {view.quarantine.length > 0 && (
             <ul className="mt-1 space-y-0.5 text-xs">
-              {view.quarantine.map((q) => (
-                <li key={`${q.dataset}|${q.source}`}>
-                  <span className="font-medium">{q.source}</span> into {q.dataset}: {q.n.toLocaleString("en-US")} ({q.reasons.join("; ")}), newest {q.newest} UTC
+              {view.quarantine.map((g) => (
+                <li key={g.source}>
+                  <span className="font-medium">{g.source}</span>: {g.n.toLocaleString("en-US")}, newest {g.newest} UTC
+                  <ul className="ml-3 text-muted">
+                    {g.stores.map((q) => (
+                      <li key={q.dataset}>
+                        into {q.dataset}: {q.n.toLocaleString("en-US")} ({q.reasons.join("; ")})
+                      </li>
+                    ))}
+                  </ul>
                 </li>
               ))}
             </ul>

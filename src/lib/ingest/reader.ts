@@ -50,7 +50,11 @@ export type ReaderSpec<Raw, Row> = {
 
 export type ReaderOut<Row> = { rows: Row[]; fetchedAt: number; warnings: string[] };
 
-export type ReaderDeps = FeedDeps & { takeQuota?: (id: string, now: number) => Promise<{ ok: boolean; why: string | null }> };
+export type ReaderDeps = FeedDeps & {
+  takeQuota?: (id: string, now: number) => Promise<{ ok: boolean; why: string | null }>;
+  /** Where a turned-away read is kept (tests); default: ingest_quarantine when a database is attached. */
+  quarantine?: (dataset: string, source: string, bad: Array<{ row: unknown; reason: string }>) => Promise<void>;
+};
 
 /** Runs the quality checks: the reject findings and the warn findings. Pure. */
 export function checkRows<Row>(rows: readonly Row[], checks: ReadonlyArray<QualityCheck<Row>> = []): { reject: string[]; warn: string[] } {
@@ -130,7 +134,18 @@ export async function runReader<Raw, Row>(spec: ReaderSpec<Raw, Row>, deps: Read
         if (raw == null) return null;
         const rows = spec.parse(raw, now);
         const found = checkRows(rows, spec.checks);
-        if (found.reject.length) return null;
+        if (found.reject.length) {
+          // pipeline3: the whole read is turned away (the last good copy stays); it is counted in ingest_quarantine by
+          // the reader, with its reasons and a few of its rows, so Data status shows a source that sends bad data.
+          const keep = deps.quarantine ?? (async (dataset: string, source: string, bad: Array<{ row: unknown; reason: string }>) => {
+            if (typeof process === "undefined" || !process.env?.DATABASE_URL) return;
+            const [{ getSql }, q] = await Promise.all([import("../db.ts"), import("./door.server.ts")]);
+            await q.quarantine(await getSql(), dataset, source, bad, now);
+          });
+          const reason = found.reject.join("; ").slice(0, 200);
+          await keep(`feed:${spec.key}`, spec.id, rows.length ? rows.map((row) => ({ row: row as unknown, reason })) : [{ row: null, reason }]).catch(() => undefined);
+          return null;
+        }
         warnings = found.warn;
         return { rows, fetchedAt: now, warnings };
       },

@@ -399,8 +399,19 @@ async function collectScreen(sql: Sql, force: boolean, until = Infinity): Promis
   }
   const casts = ["", "::date", "::float8", "::float8", "::float8", "::float8", "::float8", "::boolean", "::boolean", "::boolean", "::boolean"];
   const cols = "insert into screen_days (symbol, day, close, ret1, ret5, ret20, z, surge, plunge, high63, low63)";
+  // pipeline3: screen_days' declared shape (ingest/door.ts SCREEN_DAY) before the write; a row with an impossible
+  // close or return (a split or unit slip) is quarantined with its reason instead of reaching the Screener and grading.
+  const { SCREEN_DAY, sortAtDoor } = await import("./ingest/door.ts");
+  const asRow = (r: unknown[]) => ({ symbol: r[0], day: r[1], close: r[2], ret1: r[3], ret5: r[4], ret20: r[5], z: r[6] });
+  const doorNow = Date.now();
+  const today = sortAtDoor(SCREEN_DAY, rows, { now: doorNow, through: want }, asRow);
+  const older = sortAtDoor(SCREEN_DAY, backfill, { now: doorNow, through: want }, asRow);
+  const turned = [...today.bad, ...older.bad].map((b) => ({ row: asRow(b.row), reason: b.reason }));
+  if (turned.length) await (await import("./ingest/door.server.ts")).quarantine(sql, SCREEN_DAY.dataset, "yahoo-spark", turned, doorNow);
+  rows.length = 0;
+  rows.push(...today.good);
   await insertMany(sql, cols, "on conflict (symbol, day) do update set close = excluded.close, ret1 = excluded.ret1, ret5 = excluded.ret5, ret20 = excluded.ret20, z = excluded.z, surge = excluded.surge, plunge = excluded.plunge, high63 = excluded.high63, low63 = excluded.low63", 11, rows, casts);
-  await insertMany(sql, cols, "on conflict do nothing", 11, backfill, casts);
+  await insertMany(sql, cols, "on conflict do nothing", 11, older.good, casts);
   // The Screener's tallies are worked out once here and kept, not on every page view (audit M24).
   if (rows.length) await storeScreenBoard(sql).catch(() => undefined);
   // The long store, from the same bars, with the time the step has left; its trouble never fails the scan.

@@ -32,7 +32,12 @@ export async function secFilingsCap(sql: Sql, cap: number = SIZE_CAP_BYTES): Pro
 }
 
 export async function keepFilings(sql: Sql, cik: string, json: unknown): Promise<number> {
-  const rows = digestFilings(cik, json);
+  // pipeline3: sec_filings' declared shape (ingest/door.ts SEC_FILING); a malformed accession or an impossible date is
+  // quarantined, never stored (the accession is the table's key, so a bad one would sit there for good).
+  const [{ SEC_FILING, sortAtDoor }, { quarantine }] = await Promise.all([import("../ingest/door.ts"), import("../ingest/door.server.ts")]);
+  const door = sortAtDoor(SEC_FILING, digestFilings(cik, json), { now: Date.now() });
+  if (door.bad.length) await quarantine(sql, SEC_FILING.dataset, "sec-submissions", door.bad);
+  const rows = door.good;
   let n = 0;
   for (let i = 0; i < rows.length; i += CHUNK) {
     const got = await sql.query(

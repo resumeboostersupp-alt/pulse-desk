@@ -89,3 +89,54 @@ test("the store: one quarantine row a call and reason (count, samples, source, b
   assert.equal(collectorVersion({ VERCEL_GIT_COMMIT_SHA: "0123456789abcdef" }), "0123456789ab");
   assert.equal(collectorVersion({}), "local");
 });
+
+test("pipeline3 shapes: a screen row's impossible return, an end-of-day bar's crossed range, a malformed accession, a reading known in the future", async () => {
+  const { SCREEN_DAY, EOD_BAR, SEC_FILING, OBSERVATION } = await import("./door.ts");
+  const through = { now: NOW, through: "2026-12-18" };
+  assert.equal(rowProblem(SCREEN_DAY, { symbol: "AAPL", day: "2026-12-18", close: 250, ret1: 0.01, ret5: -0.02, ret20: 0.1, z: 0.4 }, through), null);
+  assert.equal(rowProblem(SCREEN_DAY, { symbol: "AAPL", day: "2026-12-18", close: 250, ret1: -1.5 }, through), "ret1 below -1 as a fraction");
+  assert.equal(rowProblem(SCREEN_DAY, { symbol: "AAPL", day: "2026-12-18", close: 250, ret20: 120 }, through), "ret20 above 100 as a fraction");
+  const bar = { symbol: "X", day: "2026-12-18", open: 10, high: 11, low: 9, close: 10.5, volume: 1000 };
+  assert.equal(rowProblem(EOD_BAR, bar, { now: NOW }), null);
+  assert.equal(rowProblem(EOD_BAR, { ...bar, high: 8 }, { now: NOW }), "high below low");
+  assert.equal(rowProblem(EOD_BAR, { ...bar, close: 13 }, { now: NOW }), "close outside the day's range");
+  assert.equal(rowProblem(EOD_BAR, { ...bar, close: 11.1 }, { now: NOW }), null, "a close just past the high (a late print) is kept");
+  assert.equal(rowProblem(EOD_BAR, { ...bar, volume: -5 }, { now: NOW }), "volume below 0 shares");
+  assert.equal(rowProblem(SEC_FILING, { cik: "1234567", accession: "0001234567-26-000123", form: "8-K", filed: "2026-12-11" }, { now: NOW }), null);
+  assert.equal(rowProblem(SEC_FILING, { cik: "1234567", accession: "0001234567-26-123", form: "8-K", filed: "2026-12-11" }, { now: NOW }), "accession badly formed");
+  assert.equal(rowProblem(SEC_FILING, { cik: "1234567", accession: "0001234567-26-000123", form: "8-K", filed: "2027-01-02" }, { now: NOW }), "filed after today");
+  assert.equal(rowProblem(OBSERVATION, { seriesId: "fred:UNRATE", periodStart: "2026-11-01", value: null, knownAt: new Date(NOW).toISOString() }, { now: NOW }), null);
+  assert.equal(rowProblem(OBSERVATION, { seriesId: "fred:UNRATE", periodStart: "2026-11-01", value: 4.1, knownAt: new Date(NOW + 3 * 86_400_000).toISOString() }, { now: NOW }), "knownAt in the future");
+  assert.equal(rowProblem(OBSERVATION, { seriesId: "fred:UNRATE", periodStart: "2026-11-01", value: "n/a", knownAt: new Date(NOW).toISOString() }, { now: NOW }), "value not a number");
+});
+
+test("bets at the door: a dropped row says not stored, a repaired one says kept with the field emptied, by exchange; a clean row adds nothing", async () => {
+  const { betDoor } = await import("../bets-door.ts");
+  const ok = { venue: "kalshi", id: "K-1", eventId: "E-1", event: "Will it rain?", outcome: "Yes", category: "", price: 0.4, bid: 0.39, ask: 0.41, volumeDay: 10, volume: 100, closesAt: "2026-12-31T00:00:00Z", url: "", exclusive: false, other: "", matchKey: "", changeDay: null } as const;
+  const by = betDoor([ok, { ...ok, id: "" }, { ...ok, venue: "polymarket", id: "P-1", price: 1.7 }, { ...ok, id: "K-2", bid: 0.6, ask: 0.4 }] as never, NOW);
+  assert.deepEqual([...by.keys()].sort(), ["kalshi", "polymarket"]);
+  assert.deepEqual(by.get("kalshi")!.map((b) => b.reason), ["not stored: id missing", "kept, field emptied: bid above ask"]);
+  assert.deepEqual(by.get("polymarket")!.map((b) => b.reason), ["kept, field emptied: price above 1 as a chance"]);
+  assert.equal(betDoor([ok] as never, NOW).size, 0);
+});
+
+test("the quarantine view groups by source, most first", async () => {
+  const { bySource } = await import("./door.server.ts");
+  const g = bySource([
+    { dataset: "price_points", source: "yahoo", n: 3, calls: 1, newest: "2026-12-19 10:00", reasons: ["a"] },
+    { dataset: "marketstack_eod", source: "marketstack", n: 9, calls: 2, newest: "2026-12-19 09:00", reasons: ["b"] },
+    { dataset: "universe_names", source: "yahoo", n: 2, calls: 1, newest: "2026-12-19 11:00", reasons: ["c"] },
+  ]);
+  assert.deepEqual(g.map((x) => [x.source, x.n, x.newest, x.stores.map((s) => s.dataset)]), [["marketstack", 9, "2026-12-19 09:00", ["marketstack_eod"]], ["yahoo", 5, "2026-12-19 11:00", ["price_points", "universe_names"]]]);
+});
+
+test("a reader whose rows fail a reject check is quarantined by the reader (and its last good copy kept)", async () => {
+  const { runReader, checks } = await import("./reader.ts");
+  const sql = await memoryDb();
+  const kept: Array<{ dataset: string; source: string; n: number; reason: string }> = [];
+  await runReader(
+    { id: "test:empty", key: "test-empty", host: "example.org", source: "Example", lane: "feeds", cadenceMs: 60_000, read: async () => "{}", parse: () => [] as Array<{ x: number }>, checks: [checks.nonEmpty()] } as never,
+    { sql, now: Date.now(), fetch: (async () => new Response("{}")) as typeof fetch, quarantine: async (dataset, source, bad) => void kept.push({ dataset, source, n: bad.length, reason: bad[0].reason }) },
+  );
+  assert.deepEqual(kept, [{ dataset: "feed:test-empty", source: "test:empty", n: 1, reason: "rows: the answer held no rows" }]);
+});
