@@ -350,6 +350,15 @@ export async function recordCalendarForward(sql: Sql, nowMs = Date.now()): Promi
   return `catalysts5 forward: ${n} rows written for ${day} (${rows.length} events in the next ${FORWARD_SESSIONS} sessions)`;
 }
 
+/** Sessions that must close after the "after" session before a missing close voids the row (jobs1). */
+export const CLOSE_WAIT_SESSIONS = 2;
+/** Whether CLOSE_WAIT_SESSIONS sessions have closed since `after` (so the nightly scan has had its nights). */
+export function closeWaitOver(after: string, through: string): boolean {
+  let d = after;
+  for (let i = 0; i < CLOSE_WAIT_SESSIONS; i++) d = nextSession(d);
+  return d <= through;
+}
+
 /** Grades each event once from its last row before the event day; earlier rows closed as superseded. */
 export async function gradeCalendarForward(sql: Sql, nowMs = Date.now()): Promise<string> {
   const through = lastClosedSession(nowMs);
@@ -371,6 +380,10 @@ export async function gradeCalendarForward(sql: Sql, nowMs = Date.now()): Promis
     const at = (d: string) => cs.find((c) => c.day === d)?.close ?? null;
     const a = at(before), b = at(after);
     const move = a && b ? Math.abs(Math.log(b / a)) : null;
+    // jobs1 (2026-12-20): closes_daily gets a session's close from the NIGHTLY scan, but this grader runs from 16:15 New
+    // York on the session after the event, so it found no close and voided the event for good. A missing close now
+    // waits until CLOSE_WAIT_SESSIONS more sessions have closed; only then is the event closed as not gradable.
+    if (move == null && !closeWaitOver(after, through)) continue;
     for (const r of list) {
       if (r === last && move != null) {
         await sql`update estimates set graded_at = now(), hit = ${move >= Math.log(1.25)}, outcome = ${JSON.stringify({ move, big: move >= Math.log(1.25), mid: move >= Math.log(1.1), before, after })}::jsonb where id = ${r.id}`;
