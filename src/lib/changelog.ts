@@ -12,6 +12,7 @@ export const CHANGELOG: Release[] = [
     title: "Weekly and daily reports reach the site minutes after they are posted, and the futures curves refresh every half hour while futures trade",
     changes: [
       { kind: "data", text: "Commodities, Futures and Macro: the EIA petroleum and natural gas storage reports, the CFTC positioning report, the Treasury yield curves, SOFR, the reverse repo result and the Fed's weekly currency rates are now read on every collector run in the hours after their publisher's posting time, so you see the new week's figures about 7 minutes after they are posted (22 minutes for the 1:15 p.m. reverse repo and the Monday 4:15 p.m. currency rates) instead of up to 6 hours later (12 hours for the CFTC report)." },
+      { kind: "data", text: "Commodities, Weekly petroleum: you can now see US crude, gasoline and distillate stocks and refinery use against their five-year range. EIA's own page has turned the site's reader away since the block was built, so it showed only a dash; the block now reads EIA's same weekly series as FRED republishes them, says so, and goes back to EIA's page when it answers (Cushing stays blank: FRED carries no copy of it)." },
       { kind: "data", text: "Commodities and Futures: the futures curves (contango or backwardation by contract month, and the rate futures' front and next months) are read every half hour while CME trades, instead of every 2 hours; the Commodities price table is re-read every 10 minutes while you have it open during trading (was 30)." },
     ],
   },

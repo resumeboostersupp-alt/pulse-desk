@@ -27,6 +27,7 @@ export const FEED_SOURCES: Readonly<Record<string, string>> = {
  "commod-eia-days": "US Energy Information Administration (weekly days of supply)",
  "commod-eia-gas": "US Energy Information Administration (weekly natural gas storage)",
  "commod-eia-petroleum": "US Energy Information Administration (weekly petroleum)",
+ "commod-petroleum-fred": "EIA weekly petroleum, read through FRED",
  "commod-fao": "FAO Food Price Index",
  "commod-pink": "World Bank Commodity Price Data (Pink Sheet)",
  "commod-prices": "Yahoo Finance (front-month futures)",
