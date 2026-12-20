@@ -82,6 +82,10 @@ export function healthItems(body: unknown, httpStatus: number | null = null): He
   // The clock (rt2, rt-clock-health.ts): red when neither chain has reported for over an hour.
   const clock = obj(b.clock);
   if (clock) out.push({ id: "job:clock", group: "jobs", level: asLevel(clock.level) ?? "amber", text: text(clock.text), todo: "The Clock workflow (rt-clock.yml) keeps the collector and the half-hourly jobs on time: open it in GitHub Actions and run it by hand with no chain (it starts whichever chain is missing); if it is disabled, press Enable workflow. docs/OWNER-RUNBOOK.md, 'The clock'." });
+  // cicd2: GitHub Actions' dead-man's switch (actions-silence.ts), carried in the clock block: red when GitHub has been
+  // silent for 3 hours or the Health alert has not started for 6. Read by the header's pill, which needs no GitHub job.
+  const quiet = obj(clock?.actions);
+  if (quiet && asLevel(quiet.level) && asLevel(quiet.level) !== "green") out.push({ id: "job:github-silent", group: "jobs", level: asLevel(quiet.level) ?? "amber", text: text(quiet.text), todo: "Open GitHub Actions for the repository: if Actions or a workflow says it is disabled, enable it (Settings > Actions > General, or Enable workflow on the workflow's page); check githubstatus.com for an outage; then run Actions upkeep and Health alert by hand. docs/OWNER-RUNBOOK.md, 'Jobs stopped'." });
   // enterprise1: each service level that is amber or red (src/lib/slo.ts); never acknowledged.
   for (const s of arr(obj(b.slo)?.slos)) {
     const level = asLevel(s.level);
