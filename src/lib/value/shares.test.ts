@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { FundPeriod, Fundamentals } from "../outside/sec-facts.ts";
 import { coverShareCounts, parseFundamentals, valuation } from "../outside/sec-facts.ts";
-import { ONE_CLASS_SHARE, classSafeShares, figuresOf, type ValueInput } from "./score.ts";
+import { ONE_CLASS_SHARE, classSafeShares, figuresOf, type ShareCount, type ValueInput } from "./score.ts";
 
 const M = 1e6;
 function period(end: string, p: Partial<FundPeriod> = {}): FundPeriod {
@@ -57,7 +57,7 @@ test("no comparison when the dates are 200 days to a year apart, or when there i
   assert.equal(classSafeShares(null, []), null);
   // A diluted period after the count's date is compared on the count's basis (a 2-for-1 between: 100M is 50M before it).
   assert.equal(classSafeShares(f({ value: 40 * M, asOf: "2026-06-30", basis: "balance sheet" }, 100 * M, "2026-09-30"), [{ day: "2026-08-01", ratio: 2 }])?.value, 40 * M);
-  assert.equal(classSafeShares(f({ value: 10 * M, asOf: "2026-06-30", basis: "balance sheet" }, 100 * M, "2026-09-30"), [{ day: "2026-08-01", ratio: 2 }])?.basis, "diluted average");
+  assert.equal((classSafeShares(f({ value: 10 * M, asOf: "2026-06-30", basis: "balance sheet" }, 100 * M, "2026-09-30"), [{ day: "2026-08-01", ratio: 2 }]) as ShareCount | null)?.basis, "diluted average");
 });
 
 test("the stock page's market value uses the same count", () => {
