@@ -9,9 +9,10 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
-    title: "Kalshi, Polymarket and Both exchanges: the opportunities board opens at once",
+    title: "The bets opportunities board opens at once, and market charts finish their BUY history sooner",
     changes: [
       { kind: "fix", text: "Kalshi, Polymarket and Both exchanges › Opportunities: the board now opens from its last worked-out copy in one read, so you see today's opportunities and the event cards at once instead of \"Reading the stored list and the record…\" for 5 to 15 seconds. When that copy is older than the newest stored list, it is shown first (dimmed) and the new one replaces it a few seconds later; filters and later pages are worked out as before." },
+      { kind: "fix", text: "Stock, fund and index pages: the chart's BUY history is worked out beside the page instead of between its other panels, so the band and its \"BUY on N of M days\" line are complete about a second after the chart instead of 3 to 6 seconds later (it was the last thing to change on those pages)." },
     ],
   },
   {

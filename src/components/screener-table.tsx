@@ -252,7 +252,7 @@ export function ScreenerTable({ result, onOpen }: { result: ScreenerResult; onOp
                     {l.pile == null && extras?.answered.has(l.symbol) ? <span className="text-xs text-muted">{l.quarterEnd ? "no cash figure for the quarter before to compare" : "no company figures stored"}</span> : cashWords(l.pile, l.pilePct)}
                     {l.finStale ? <span className="ml-1 text-[10px] text-down">older report</span> : null}
                   </td>
-                  <td className="px-2 py-1.5 font-sans" title={l.catalystText ?? undefined}>{l.catalystText ?? (cat?.index?.recs[l.symbol] ? <span className="text-xs text-muted">{noEventWithin(30)}</span> : DASH)}</td>
+                  <td className="px-2 py-1.5 font-sans" title={l.catalystText ?? undefined}>{l.catalystText ?? (cat?.index?.recs[l.symbol] ? <span className="text-xs text-muted">{noEventWithin(30)}</span> : cat?.index?.read.includes(l.symbol) ? <span className="text-xs text-muted" title="The events calendar read this company and stored no upcoming event for it.">none found</span> : cat?.index ? <span className="text-xs text-muted" title="The events calendar reads the site's listed companies a few at a time; this one has not been read, so no event is known either way.">calendar not read</span> : DASH)}</td>
                 </tr>
               );
             })}

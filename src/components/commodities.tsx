@@ -448,6 +448,30 @@ function Details({ v }: { v: CommoditiesView }) {
   );
 }
 
+/** tabs16: cards per group drawn first when every group is shown (30 cards made Commodities › Cards 45,493 px tall on a phone). */
+export const GROUP_FIRST = 3;
+
+/** One group's cards: its first `first` and "Show all N", or all of them (a chosen group, or a group no longer than first + 1). */
+function GroupCards({ group, defs, v, first }: { group: CommodityGroup; defs: readonly CommodityDef[]; v: CommoditiesView; first: number }) {
+  const [all, setAll] = useState(false);
+  const cut = !all && defs.length > first + 1;
+  return (
+    <section>
+      <h3 className="text-base font-semibold">{group}</h3>
+      <div className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {(cut ? defs.slice(0, first) : defs).map((def) => (
+          <Card key={def.id} def={def} v={v} />
+        ))}
+      </div>
+      {cut && (
+        <button type="button" className="mt-1 min-h-11 px-1 text-xs text-primary hover:underline sm:min-h-8" onClick={() => setAll(true)} data-show-first>
+          Show all {defs.length} {group.toLowerCase()}
+        </button>
+      )}
+    </section>
+  );
+}
+
 /** The Commodities tab. */
 export function Commodities({ movers }: { /** The "most likely to move big" card, drawn by the desk; it sits in its own sub-tab (nav2). */ movers?: ReactNode } = {}) {
   const v = useFeed(useServerFn(loadCommoditiesView), 10 * 60_000);
@@ -459,16 +483,7 @@ export function Commodities({ movers }: { /** The "most likely to move big" card
   // picking a group looked like nothing happened). A chosen group's cards now come first, under the chips.
   const cards =
     v &&
-    groups.map((g) => (
-      <section key={g}>
-        <h3 className="text-base font-semibold">{g}</h3>
-        <div className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {(byGroup.get(g) ?? []).map((def) => (
-            <Card key={def.id} def={def} v={v} />
-          ))}
-        </div>
-      </section>
-    ));
+    groups.map((g) => <GroupCards key={g} group={g} defs={byGroup.get(g) ?? []} v={v} first={group === "All" ? GROUP_FIRST : Infinity} />);
   if (v === undefined) body = <p className="text-sm text-muted">Reading prices, curves, inventories, USDA balance sheets and positioning…</p>;
   else if (v === null) body = <p className="text-sm text-muted">The commodity figures could not be read just now.</p>;
   else
@@ -482,7 +497,8 @@ export function Commodities({ movers }: { /** The "most likely to move big" card
         <CommodityOverview
           v={v}
           onPick={(id) => {
-            setGroup("All");
+            // tabs16: the picked card's own group, so it is drawn whole (All draws each group's first cards).
+            setGroup(COMMODITIES.find((c) => c.id === id)?.group ?? "All");
             openPanel("cards");
             window.setTimeout(() => document.getElementById(`commod-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
           }}
