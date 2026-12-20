@@ -8,7 +8,7 @@ import type { ContextChip } from "./context.ts";
 import type { Sql } from "../db.ts";
 import { closeSeries } from "../close-series.server.ts";
 import { toMs } from "../marketstack.ts";
-import { COMPOSITE_ID, untested, type ChipId, type DayBar, type FiringRule, type RuleRecord, type SignalLite } from "./asset-signal.ts";
+import { COMPOSITE_ID, RULE, untested, type ChipId, type DayBar, type FiringRule, type RuleRecord, type SignalLite } from "./asset-signal.ts";
 import { BOARD_MARKET_RULES, boardRuleRecord, chipRecord } from "./records.ts";
 import { ASSETS_KEY, COINS_KEY, mergeCoins, spyBench, type AssetsStore, type CoinsStore } from "./today.server.ts";
 
@@ -28,12 +28,29 @@ export type AssetSignalLoad = {
 };
 
 const LOOKBACK_DAYS = 430;
+/** The indicator rule's closes (asset-signal.ts RULE.minBars). */
+const RULE_BARS = RULE.minBars;
 const SAME_BASIS = 0.005;
 const minus = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
 
-async function stockBars(sql: Sql, symbol: string, today: string): Promise<DayBar[]> {
+/**
+ * tabs10 (one reading per stock site-wide): a stock outside the nightly scan has no year of closes in closes_daily, so
+ * its card read the page's own chart while the Screener read its stored pack (universe_bars). It now reads the same
+ * pack through the same packBars as the Screener's row, so the card and the Screener give the same verdict.
+ */
+async function screenerBars(sql: Sql, symbol: string, today: string): Promise<DayBar[]> {
+  const [{ readPacks }, { packBars }, { screenerSymbol }] = await Promise.all([import("../screener-every.server.ts"), import("../screener-every.ts"), import("./wide-cells.ts")]);
+  const got = await readPacks(sql, [screenerSymbol(symbol)]);
+  return packBars(got.get(screenerSymbol(symbol))?.pack ?? null).filter((b) => b.day <= today);
+}
+
+async function stockBars(sql: Sql, symbol: string, today: string): Promise<{ bars: DayBar[]; source: "store" | "screener" }> {
   const closes = await closeSeries(sql, symbol, minus(today, LOOKBACK_DAYS), today).catch(() => []);
-  if (!closes.length) return [];
+  if (closes.length < RULE_BARS) {
+    const pack = await screenerBars(sql, symbol, today).catch(() => [] as DayBar[]);
+    if (pack.length > closes.length) return { bars: pack, source: "screener" };
+  }
+  if (!closes.length) return { bars: [], source: "store" };
   const vol = new Map<string, { close: number; volume: number }>();
   try {
     const rows = await sql<{ day: string; close: number; volume: number }>`
@@ -44,10 +61,11 @@ async function stockBars(sql: Sql, symbol: string, today: string): Promise<DayBa
     /* the Marketstack store is not there: no volume */
   }
   // A volume is kept only where Marketstack's close agrees with ours (same share basis), as features/write.server.ts does.
-  return closes.map((p) => {
+  const out = closes.map((p) => {
     const m = vol.get(p.day);
     return { day: p.day, close: p.close, volume: m && m.close > 0 && Math.abs(m.close / p.close - 1) <= SAME_BASIS ? m.volume : null };
   });
+  return { bars: out, source: "store" };
 }
 
 export async function assetSignalFor(sql: Sql, input: { kind: "equity" | "crypto" | "futures" | "fx"; id: string }, now = new Date()): Promise<AssetSignalLoad> {
@@ -55,8 +73,8 @@ export async function assetSignalFor(sql: Sql, input: { kind: "equity" | "crypto
   const id = input.id.toUpperCase();
   const [{ readBoardLite }] = await Promise.all([import("./strip.server.ts")]);
   const symbols = [id, id.replace(/-USDT?$/, ""), id.replace(/-/g, ".")];
-  const [bars, bench, board, assets, context] = await Promise.all([
-    input.kind === "equity" ? stockBars(sql, id, today) : Promise.resolve([] as DayBar[]),
+  const [read, bench, board, assets, context] = await Promise.all([
+    input.kind === "equity" ? stockBars(sql, id, today) : Promise.resolve({ bars: [] as DayBar[], source: "store" as const }),
     // tabs8: SPY from the first store that reaches back the strength part's 91 days (it is not in the long store until the scan keeps it).
     closeSeries(sql, "SPY", minus(today, LOOKBACK_DAYS), today).then((xs) => spyBench(sql, xs.map((p) => ({ day: p.day, close: p.close })), today, async () => null)) /* a page read never fetches */.catch(() => [] as DayBar[]),
     readBoardLite(sql).catch(() => null),
@@ -74,6 +92,7 @@ export async function assetSignalFor(sql: Sql, input: { kind: "equity" | "crypto
       : Promise.resolve(null),
     contextChipsFor(sql, input.kind, symbols, today).catch(() => [] as ContextChip[]),
   ]);
+  const bars = read.bars;
   const firing: FiringRule[] = [];
   for (const sig of board?.signals ?? []) {
     if (!BOARD_MARKET_RULES.includes(sig.id)) continue;
@@ -95,7 +114,7 @@ export async function assetSignalFor(sql: Sql, input: { kind: "equity" | "crypto
   }
   return {
     bars: bars.length ? bars : null,
-    barsSource: bars.length ? "stored daily closes (closes_daily, split-adjusted; volume from Marketstack's stored rows)" : null,
+    barsSource: !bars.length ? null : read.source === "screener" ? "the Screener's stored daily closes for this stock (outside the nightly scan; the same closes and reading as its Screener row)" : "stored daily closes (closes_daily, split-adjusted; volume from Marketstack's stored rows)",
     bench,
     firing,
     boardAt: board?.at ?? null,

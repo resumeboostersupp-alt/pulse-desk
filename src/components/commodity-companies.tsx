@@ -7,6 +7,9 @@ import { loadCommodityCompaniesFn, loadExposureFn, type CompaniesView, type Comp
 import { PURITY_WEIGHT, PURITY_WORD, ROLE_HEADING, ROLE_WORD, sensSentence, type Sens } from "@/lib/commodity-companies";
 import { LEVELS, type Level } from "@/lib/shortages";
 import { marketHref } from "@/lib/market-address";
+import { StockSignal, useSignalCells } from "@/components/signals-today";
+
+type SignalRead = ReturnType<typeof useSignalCells>;
 import { fmtSigned } from "@/components/ui/format";
 
 // The Commodities tab's "Who has moved with it" (2026-12-13; owner: "which companies stand to benefit"). For each
@@ -44,7 +47,7 @@ function Flags({ r }: { r: CompanyRow }) {
 // uiux7 (owner 2026-12-13: "make it enterprise grade"): each side is one compact table (rank, company, role, last
 // close, value, how it moved with the commodity), every figure right-aligned and tabular; the company's basis, filing
 // check and the measured sentences open under its row. Same figures and words as the cards they replace.
-function CompanyRows({ r, g, rank }: { r: CompanyRow; g: GroupView; rank: number }) {
+function CompanyRows({ r, g, rank, read }: { r: CompanyRow; g: GroupView; rank: number; read: SignalRead }) {
   const s = r.sens;
   const [open, setOpen] = useState(false);
   const detailId = `co-${g.id}-${r.ticker}-${r.role}`.replace(/[^A-Za-z0-9_-]/g, "_");
@@ -55,6 +58,8 @@ function CompanyRows({ r, g, rank }: { r: CompanyRow; g: GroupView; rank: number
         <td className="truncate py-1.5 pr-2" title={`${r.ticker} ${r.name}`}>
           <a href={marketHref(r.ticker)} className="font-mono font-medium">{r.ticker}</a> <span>{r.name}</span>
           <Flags r={r} />
+          {/* tabs10: its BUY / NOT A BUY (the same reading as its Screener row and page) and its Screener row. */}
+          {!r.fundOf && <span className="block"><StockSignal symbol={r.ticker} read={read} page={false} /></span>}
         </td>
         <td className="hidden truncate py-1.5 pr-2 text-muted sm:table-cell">{ROLE_WORD[r.role]}, {PURITY_WORD[r.purity]}</td>
         <td className="whitespace-nowrap py-1.5 pl-2 text-right font-mono tabular-nums" title={s?.lastDay ? `Last close ${s.lastDay}` : "Last close kept"}>{r.sens?.last != null ? `$${r.sens.last.toFixed(2)}` : dash}</td>
@@ -86,7 +91,7 @@ function CompanyRows({ r, g, rank }: { r: CompanyRow; g: GroupView; rank: number
   );
 }
 
-function Side({ title, rows, g, empty }: { title: string; rows: CompanyRow[]; g: GroupView; empty: string }) {
+function Side({ title, rows, g, empty, read }: { title: string; rows: CompanyRow[]; g: GroupView; empty: string; read: SignalRead }) {
   const n = rows[0]?.sens?.long?.n ?? null;
   const n2 = rows.find((r) => r.sens?.short)?.sens?.short?.n ?? null;
   return (
@@ -110,7 +115,7 @@ function Side({ title, rows, g, empty }: { title: string; rows: CompanyRow[]; g:
             </thead>
             <tbody className="[&>tr>td:first-child]:pl-2">
               {rows.map((r, i) => (
-                <CompanyRows key={`${r.ticker}-${r.role}`} r={r} g={g} rank={i + 1} />
+                <CompanyRows key={`${r.ticker}-${r.role}`} r={r} g={g} rank={i + 1} read={read} />
               ))}
             </tbody>
           </table>
@@ -122,7 +127,7 @@ function Side({ title, rows, g, empty }: { title: string; rows: CompanyRow[]; g:
   );
 }
 
-function GroupBody({ g }: { g: GroupView }) {
+function GroupBody({ g, read }: { g: GroupView; read: SignalRead }) {
   const roles = [...new Set(g.benefit.map((r) => r.role))];
   return (
     <div id={`companies-${g.id}`} className="scroll-mt-24 space-y-3">
@@ -137,8 +142,9 @@ function GroupBody({ g }: { g: GroupView }) {
         rows={g.benefit}
         g={g}
         empty="No listed company is tied to it in the list."
+        read={read}
       />
-      <Side title={ROLE_HEADING.hurt} rows={g.hurt} g={g} empty="No heavy buyer is listed for it." />
+      <Side title={ROLE_HEADING.hurt} rows={g.hurt} g={g} empty="No heavy buyer is listed for it." read={read} />
     </div>
   );
 }
@@ -156,6 +162,8 @@ export function CommodityCompanies() {
 export function CommodityCompaniesBody({ v }: { v: CompaniesView }) {
   const groups = useMemo(() => [...v.groups].sort((a, b) => levelRank(b.level) - levelRank(a.level) || a.name.localeCompare(b.name)), [v.groups]);
   const [pick, setPick] = useState<string>(groups[0]?.id ?? "");
+  const listed = useMemo(() => v.groups.flatMap((x) => [...x.benefit, ...x.hurt].filter((r) => !r.fundOf).map((r) => r.ticker)), [v.groups]);
+  const read = useSignalCells(listed);
   useEffect(() => {
     const fromHash = () => {
       const h = decodeURIComponent(window.location.hash.slice(1));
@@ -197,7 +205,7 @@ export function CommodityCompaniesBody({ v }: { v: CompaniesView }) {
           </button>
         ))}
       </div>
-      {g ? <GroupBody g={g} /> : <p className="text-sm text-muted">No list is on file.</p>}
+      {g ? <GroupBody g={g} read={read} /> : <p className="text-sm text-muted">No list is on file.</p>}
       <Fold summary="How the list is made and ranked, and how far to trust it" className="rounded-lg border border-border bg-bg">
         <div className="space-y-2 text-xs text-muted">
           <p>

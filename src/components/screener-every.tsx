@@ -96,6 +96,16 @@ export function EveryStock({ onOpen }: { onOpen: (symbol: string, name: string) 
   const [page, setPage] = useState(1);
   const [view, setView] = useState<EveryPage | { unavailable: string } | null>(null);
   const [loading, setLoading] = useState(false);
+  // tabs10: a list's "screener" link (/?tab=screener&v=every&q=SYMBOL&fresh=any) opens this view on that stock's row.
+  useEffect(() => {
+    const u = new URLSearchParams(window.location.search);
+    const asked = (u.get("q") ?? "").trim().slice(0, 40);
+    if (!asked) return;
+    setText(asked);
+    setQ(asked);
+    const fresh = u.get("fresh");
+    if (fresh === "any" || fresh === "week" || fresh === "older" || fresh === "today") setF((x) => ({ ...x, fresh }));
+  }, []);
   const set = (patch: Partial<Filters>) => {
     setF((x) => ({ ...x, ...patch }));
     setPage(1);

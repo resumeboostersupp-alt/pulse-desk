@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "One BUY or NOT A BUY per stock everywhere: Under $10, Small deals, Explosive and the commodity companies read the Screener's reading",
+    changes: [
+      { kind: "fix", text: "Under $10, All stocks: the Signal column now shows BUY or NOT A BUY for the stocks outside the nightly $1B+ scan too (it was a dash on every one of them), read from the stock's row in the Screener with the same rule; a stock the rule cannot read says why on its row (for example only 40 daily closes stored, the rule needs 210). \"Buys only\" and the Signal sort use them." },
+      { kind: "feature", text: "Under $10 (All stocks and the flagged lists), Small deals, Explosive and the Commodities companies: each stock now shows the same BUY or NOT A BUY as its Screener row and its market page, with links to both, so you can trust that a stock reads the same on every tab and check it in one click." },
+      { kind: "fix", text: "A market page of a stock outside the nightly scan: the Signal card and the verdict beside the price now read the same stored daily closes as the stock's Screener row (they read the page's chart before), so the page and the Screener can no longer disagree on BUY or NOT A BUY. A test keeps the Screener's row, the list cell and the card in agreement." },
+      { kind: "feature", text: "Screener, Every stock: a link from another tab opens it on that stock's row, first in the list at any close date." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "The stock ratings were retested on prices checked against a second source: still no call clears costs, and the trend rule does not either on currencies, commodities or coins",
     changes: [
       { kind: "data", text: "You can now trust that a big one-day move in the test data is real unless a second source disagrees: the split check compares Marketstack with Yahoo, and where both cover a whole-number jump, 159 of 175 were real moves (ABVX's 2025-07-23 rise among them). It brings back 451,210 stock-days the first check had cut and cuts 47,700 it had let through, days where a stored stock split was never applied to the prices (AAPL's 2014 and 2020 splits among them)." },

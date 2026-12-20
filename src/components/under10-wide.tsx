@@ -14,7 +14,7 @@ import { DetailDrawer } from "@/components/ui/detail-drawer";
 import { CsvButton } from "@/components/ui/csv-button";
 import { Pill } from "@/components/ui/pill";
 import { NOW_HEADER_TITLE, NowCell } from "@/components/ui/now-cell";
-import { BuysOnlyToggle, SignalCellView, buysOnly, useSignalCells } from "@/components/signals-today";
+import { BuysOnlyToggle, SignalCellView, StockLinks, buysOnly, useSignalCells } from "@/components/signals-today";
 import { nextSort, sortRows, type SortDir, type SortValue } from "@/components/ui/data-table-sort";
 import { fmtPct, fmtUsd } from "@/components/ui/format";
 import { AMBER, BADGE_LOOK } from "@/components/growth-row";
@@ -53,7 +53,9 @@ export function Under10Wide() {
   const [sort, setSort] = useState<{ key: string; dir: SortDir }>({ key: "dv", dir: "desc" });
   const [open, setOpen] = useState<string | null>(null);
   const sq = useSqueezeMap();
-  const signalCells = useSignalCells();
+  // tabs10: a stock outside the nightly scan reads its BUY / NOT A BUY from its Screener row (same rule, same reading).
+  const listed = useMemo(() => (load?.view?.rows ?? []).map((r) => r.s), [load]);
+  const signalCells = useSignalCells(listed);
   const [onlyBuys, setOnlyBuys] = useState(false);
   const setupLoad = useSetupView();
   const setups = useSetups(load?.view?.rows, setupLoad.view);
@@ -179,6 +181,7 @@ export function Under10Wide() {
                     <tr key={r.s} onClick={() => setOpen(r.s)} className="cursor-pointer border-b border-border align-top hover:bg-primary/5">
                       <td className="whitespace-nowrap py-1.5 pr-3">
                         <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(r.s); }} aria-label={`${r.s}: open the growth card`} className="font-mono font-semibold text-fg underline decoration-border underline-offset-2 hover:decoration-fg">{r.s}</button>
+                        <span className="ml-1"><StockLinks symbol={r.s} /></span>
                         <SymbolCatalystTypeChip symbol={r.s} className="ml-1" price={r.p} />
                         {securityKindOf(r.s) ? <span className={`ml-1 rounded bg-warn/10 px-1 text-[10px] ${AMBER}`} title="Nasdaq's fifth letter marks this as a warrant (W), right (R) or unit (U), not a common share: it can expire worthless and trades on the share's price. Hide these with the filter above.">{securityKindOf(r.s)}</span> : null}
                         {r.isNew && <span className="ml-1 rounded bg-primary/15 px-1 text-[10px] text-fg" title={`First closed under $10 on ${r.since}`}>new under $10 since {r.since}</span>}
@@ -187,7 +190,7 @@ export function Under10Wide() {
                       <td className="max-w-[14rem] truncate py-1.5 pr-3 text-muted" title={`${r.n}${r.sec ? ` · ${r.sec}` : ""}`}>{r.n}</td>
                       <td className="whitespace-nowrap py-1.5 pr-3 text-right font-mono">{money(r.p)}<NowCell id={r.s} inline className="block font-sans" /></td>
                       <td className={`whitespace-nowrap py-1.5 pr-3 text-right font-mono ${r.chg == null ? "text-muted" : r.chg > 0 ? "text-up" : r.chg < 0 ? "text-down" : ""}`}>{r.chgOdd ? <span title="The close is five times the close before it or more, or a fifth of it or less: a share split or a bad prior close, so no day change is shown.">split?</span> : r.chg == null ? "–" : fmtPct(r.chg, 1)}</td>
-                      <td className="whitespace-nowrap py-1.5 pr-3" onClick={(e) => e.stopPropagation()}><SignalCellView cell={signalCells.cells.get(r.s)} /></td>
+                      <td className="whitespace-nowrap py-1.5 pr-3" onClick={(e) => e.stopPropagation()}><SignalCellView cell={signalCells.cells.get(r.s)} notRead={signalCells.notRead.get(r.s)} /></td>
                       <td className="whitespace-nowrap py-1.5 pr-3 text-right font-mono">{r.dv == null ? "–" : fmtUsd(r.dv, 1)}</td>
                       {r.st !== "ok" ? (
                         <td colSpan={5} className={`py-1.5 pr-3 ${r.st === "unread" ? AMBER : "text-muted"}`} title={r.why ?? undefined}>

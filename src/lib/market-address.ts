@@ -61,6 +61,14 @@ export function marketHref(id: string, kind: AskedMarket["kind"] = kindOfSymbol(
   return `/?tab=markets&s=${encodeURIComponent(id)}&k=${kind}`;
 }
 
+/**
+ * tabs10: a US stock's row in the Screener's "Every stock" view (searched by its symbol, any close date), where its
+ * BUY / NOT A BUY is the same reading every list shows.
+ */
+export function screenerHref(symbol: string): string {
+  return `/?tab=screener&v=every&q=${encodeURIComponent(symbol.toUpperCase())}&fresh=any`;
+}
+
 /** Where a typed short address (/s/SYMBOL) sends the reader: the long address, or the home page for an empty one. */
 export function shortAddressTarget(raw: string): string {
   let sym = raw;

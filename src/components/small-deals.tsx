@@ -17,6 +17,9 @@ import { Pill } from "@/components/ui/pill";
 import { Plain, TrustLine } from "@/components/plain/plain";
 import { Term } from "@/components/plain/term";
 import { marketHref } from "@/lib/market-address";
+import { StockSignal, useSignalCells } from "@/components/signals-today";
+
+type SignalRead = ReturnType<typeof useSignalCells>;
 import { LABEL_RULE, MIN_LABELLED, PRECISION_BAR } from "@/lib/smalldeals/labels";
 import { COST_WORDS, HORIZONS, N_FLOOR, STATUS_WORDS } from "@/lib/smalldeals/forward";
 
@@ -35,10 +38,10 @@ function money(r: DealRow) {
 }
 
 /** One line per deal: press it for the drawer. */
-function DealLine({ r, onOpen }: { r: DealRow; onOpen: () => void }) {
+function DealLine({ r, onOpen, read }: { r: DealRow; onOpen: () => void; read?: SignalRead }) {
   return (
-    <li className="border-t border-border first:border-t-0">
-      <button type="button" onClick={onOpen} className="flex w-full flex-wrap items-baseline gap-x-3 gap-y-1 py-2 text-left hover:bg-primary/5" aria-label={`${r.symbol}, ${CLASS_WORDS[r.cls]}, filed ${r.filed}: open the deal`}>
+    <li className="flex flex-wrap items-baseline gap-x-3 border-t border-border first:border-t-0">
+      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1 py-2 text-left hover:bg-primary/5" aria-label={`${r.symbol}, ${CLASS_WORDS[r.cls]}, filed ${r.filed}: open the deal`}>
         <span className="font-mono font-semibold">{r.symbol}</span>
         <span className="text-xs text-muted">{r.filed}</span>
         <span className="text-sm">{CLASS_WORDS[r.cls]}</span>
@@ -50,6 +53,8 @@ function DealLine({ r, onOpen }: { r: DealRow; onOpen: () => void }) {
           <Pill tone={r.confidence === "firm" ? "accent" : "muted"} title="How sure the reader is of the kind of deal">{r.confidence}</Pill>
         </span>
       </button>
+      {/* tabs10: the stock's BUY / NOT A BUY, the same reading as its Screener row and market page (not on its own page). */}
+      {read && <StockSignal symbol={r.symbol} read={read} />}
     </li>
   );
 }
@@ -143,7 +148,7 @@ function useDrawer(list: readonly DealRow[]) {
   return { setOpen, drawer };
 }
 
-function DealSection({ def, rows, sort, empty }: { def: (typeof LISTS)[number]; rows: readonly DealRow[]; sort: DealSort; empty: string }) {
+function DealSection({ def, rows, sort, empty, read }: { def: (typeof LISTS)[number]; rows: readonly DealRow[]; sort: DealSort; empty: string; read: SignalRead }) {
   const shown = useMemo(() => sortDeals(rows.filter((r) => r.list === def.k), sort), [rows, def.k, sort]);
   const { setOpen, drawer } = useDrawer(shown);
   return (
@@ -154,7 +159,7 @@ function DealSection({ def, rows, sort, empty }: { def: (typeof LISTS)[number]; 
       </div>
       <p className="mt-1 text-sm text-muted">{def.what}</p>
       <p className="mt-1 text-xs"><TrustLine trust={dealTrust()} compact /></p>
-      {shown.length === 0 ? <p className="mt-2 text-sm text-muted" data-deals-empty-why>{empty}</p> : <ul className="mt-2">{shown.map((r) => <DealLine key={r.accession} r={r} onOpen={() => setOpen(r.accession)} />)}</ul>}
+      {shown.length === 0 ? <p className="mt-2 text-sm text-muted" data-deals-empty-why>{empty}</p> : <ul className="mt-2">{shown.map((r) => <DealLine key={r.accession} r={r} onOpen={() => setOpen(r.accession)} read={read} />)}</ul>}
       {drawer}
     </section>
   );
@@ -290,6 +295,8 @@ export function SmallDealsTab() {
   }, [get]);
   const load = data?.load ?? null;
   const rows = useMemo(() => (load ? load.rows.filter((r) => passesDeal(r, filters)) : []), [load, filters]);
+  const listed = useMemo(() => (load ? load.rows.map((r) => r.symbol) : []), [load]);
+  const read = useSignalCells(listed);
   const set = (p: Partial<DealFilters>) => setFilters((f) => ({ ...f, ...p }));
   const filtered = JSON.stringify(filters) !== JSON.stringify(NO_DEAL_FILTERS);
   return (
@@ -341,7 +348,7 @@ export function SmallDealsTab() {
       {/* tabs3 leftover (12-14): every list keeps its heading and says why it is empty, even before any deal is stored. */}
       {load && LISTS.map((def, i) => (
         <View key={def.k} k={def.k} lazy={i > 0}>
-          <DealSection def={def} rows={rows} sort={sort} empty={emptyListWhy(def.k, load.counts.status, load.rows.filter((r) => r.list === def.k).length, filtered)} />
+          <DealSection def={def} rows={rows} sort={sort} read={read} empty={emptyListWhy(def.k, load.counts.status, load.rows.filter((r) => r.list === def.k).length, filtered)} />
         </View>
       ))}
       <View k="method" lazy>

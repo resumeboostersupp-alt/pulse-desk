@@ -198,13 +198,22 @@ export type Measured = {
   bars: number;
 };
 
+/**
+ * A stored pack as the bars every reader measures: another listing's stretch inside one series left out
+ * (dataaudit11 M2), then cleaned. The Screener's row and a market page's Signal card both read a stock outside the
+ * nightly scan through this (tabs10: one reading per stock site-wide).
+ */
+export function packBars(pack: Pack | null): DayBar[] {
+  if (!pack || !pack.d.length) return [];
+  const bad = badRunDays(pack.d.map((d, i) => ({ day: d, close: pack.c[i] })));
+  return cleanBars(pack.d.map((d, i) => ({ day: d, close: pack.c[i], volume: pack.v[i] ?? null })).filter((b) => !bad.has(b.day)));
+}
+
 /** The figures of one listing's stored closes, read as of its newest close. `spy`: SPY's daily closes. */
 export function measurePack(pack: Pack | null, spy: readonly DayBar[]): Measured {
   const empty: Measured = { close: null, day: null, ret1: null, ret5: null, ret20: null, z: null, relVol: null, high63: null, low63: null, verdict: null, reading: null, score: 0, bars: 0 };
   if (!pack || !pack.d.length) return empty;
-  // dataaudit11 M2: another listing's stretch inside one series is left out, never measured.
-  const bad = badRunDays(pack.d.map((d, i) => ({ day: d, close: pack.c[i] })));
-  const bars = cleanBars(pack.d.map((d, i) => ({ day: d, close: pack.c[i], volume: pack.v[i] ?? null })).filter((b) => !bad.has(b.day)));
+  const bars = packBars(pack);
   const n = bars.length;
   if (!n) return empty;
   const closes = bars.map((b) => b.close);
