@@ -76,16 +76,16 @@ export function insiderStamps(buys: readonly number[], days: ArrayLike<number>):
 }
 
 /** Short interest: days to cover against the report before it (dtc / previous - 1), from the settlement session; public
- * WB.finraLag sessions later. Reports given as [settlement master session, days to cover]. */
-export function siStamps(reports: ReadonlyArray<readonly [number, number]>, days: ArrayLike<number>, n: number): Stamp[] {
+ * WB.finraLag sessions later. Reports given as [settlement master session, days to cover]; `prev` the earlier report's. */
+export function siStamps(reports: ReadonlyArray<readonly [number, number]>, days: ArrayLike<number>, n: number): Array<Stamp & { prev: number }> {
   const r = [...reports].filter((x) => x[1] >= 0 && Number.isFinite(x[1])).sort((a, b) => a[0] - b[0]);
-  const out: Stamp[] = [];
+  const out: Array<Stamp & { prev: number }> = [];
   for (let q = 1; q < r.length; q++) {
     const [m0, d0] = r[q - 1], [m, d] = r[q];
     if (m === m0 || !(d0 > 0) || days[m] - days[m0] > WB.siMaxGapDays) continue;
     const k = m + WB.finraLag;
     if (k >= n) continue;
-    out.push({ m, k, v: d / d0 - 1 });
+    out.push({ m, k, v: d / d0 - 1, prev: d0 });
   }
   return out;
 }

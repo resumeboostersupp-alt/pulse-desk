@@ -23,7 +23,7 @@ jobs:
       CRON_SECRET: ${{ secrets.CRON_SECRET }}
       SITE: https://pulse-desk-kappa-two.vercel.app
       LEARN_CHALLENGER: a2
-      LEARN4_MODE: workbench
+      LEARN4_MODE: tests
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
