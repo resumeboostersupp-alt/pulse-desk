@@ -235,6 +235,32 @@ export function filterRows(rows: readonly ValueListRow[], q: ValueQuery): { tota
 // ------------------------------------------------------------------------------------------------ the forward record
 
 export const RECORD_KIND = "value1-month";
+
+/**
+ * tabs17 (register 2026-12-20-value1-value-score-forward-common-shares-only): listings the exchanges' symbol file marks
+ * as something other than a common share, an ADR or a fund are left out, with why. The company's SEC filings are per
+ * COMMON share, so a preferred's price over the common's profit a share read P/E 0.1 and a 1,327% free-cash-flow
+ * yield on First Citizens' depositary preferred FCNCP (rank 24, value score 97.8 on 2026-12-18).
+ */
+export const NOT_COMMON_WHY: Readonly<Record<string, string>> = {
+  p: "a preferred share: the company's filings give its figures per common share, so this listing's price cannot be valued on them",
+  w: "a warrant: the company's filings give its figures per common share, so this listing's price cannot be valued on them",
+  u: "a unit (shares and warrants together): the company's filings give its figures per common share, so this listing's price cannot be valued on them",
+  r: "a right: the company's filings give its figures per common share, so this listing's price cannot be valued on them",
+  n: "an exchange-traded note (a bond): the company's filings give its figures per common share, so this listing's price cannot be valued on them",
+};
+
+/** The symbols of `symbols` that are not common shares by the symbol file's kind codes, with why; the rest unchanged. */
+export function notCommonShares(symbols: readonly string[], kinds: ReadonlyMap<string, string>): { keep: string[]; out: Array<{ s: string; why: string }> } {
+  const keep: string[] = [];
+  const out: Array<{ s: string; why: string }> = [];
+  for (const s of symbols) {
+    const why = NOT_COMMON_WHY[kinds.get(s) ?? ""];
+    if (why) out.push({ s, why });
+    else keep.push(s);
+  }
+  return { keep, out };
+}
 export const HORIZON = 63;
 
 /** The `n`-th NYSE session after `day`. */

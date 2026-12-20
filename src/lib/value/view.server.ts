@@ -23,7 +23,7 @@ import type { Sql } from "../db.ts";
 import type { Fundamentals } from "../outside/sec-facts.ts";
 import type { ValueFacts } from "./facts.ts";
 import { VALUE_ID, rankValue, type Split, type ValueInput } from "./score.ts";
-import { HORIZON, RECORD_KIND, signalVerdictOf, valueVerdict, insiderOf, monthRecord, senateOf, shortOf, targetOf, type ValueContext, type ValueListRow } from "./view.ts";
+import { HORIZON, RECORD_KIND, notCommonShares, signalVerdictOf, valueVerdict, insiderOf, monthRecord, senateOf, shortOf, targetOf, type ValueContext, type ValueListRow } from "./view.ts";
 
 export const VIEW_KEY = "value1-view";
 export const WHY_KEY = "value1-not-ranked";
@@ -75,6 +75,12 @@ async function listingsDefault(): Promise<Map<string, ListingInfo>> {
     out.set(s, { n: had?.n || m.n, sec: m.sec || had?.sec || "" });
   }
   return out;
+}
+
+/** The exchanges' symbol file (Nasdaq Trader, src/lib/listed-directory-data.ts): each listing's kind code, by the list's symbol form. */
+async function kindsDefault(): Promise<Map<string, string>> {
+  const [{ listedDirectory }, { listingSymbol }] = await Promise.all([import("../listed-directory-data.ts"), import("../day-listing.ts")]);
+  return new Map(listedDirectory.rows.map((r) => [listingSymbol(r[0]), r[3]] as const));
 }
 
 type SecRow = { at: number | null; fund: Fundamentals | null; facts: ValueFacts | null };
@@ -196,7 +202,7 @@ async function contextFor(sql: Sql, symbols: readonly string[], day: string): Pr
   return { forecast, target, insider, senate, short, mood, dividend, signals: signals && typeof signals.day === "string" && signals.all ? signals : null };
 }
 
-export type BuildDeps = { now?: number; listings?: () => Promise<Map<string, ListingInfo>>; force?: boolean };
+export type BuildDeps = { now?: number; listings?: () => Promise<Map<string, ListingInfo>>; kinds?: () => Promise<ReadonlyMap<string, string>>; force?: boolean };
 
 /** Builds the list from the store and writes value_rows, the summary and (once a month) the record. */
 export async function buildValueView(sql: Sql, deps: BuildDeps = {}): Promise<ValueViewMeta | null> {
@@ -205,7 +211,9 @@ export async function buildValueView(sql: Sql, deps: BuildDeps = {}): Promise<Va
   if (!quotes?.day || !quotes.rows) return null;
   const day = quotes.day;
   const info = await (deps.listings ?? listingsDefault)();
-  const symbols = Object.keys(quotes.rows).filter((s) => info.has(s) && Number(quotes.rows[s]?.[0]) > 0).sort();
+  const priced = Object.keys(quotes.rows).filter((s) => info.has(s) && Number(quotes.rows[s]?.[0]) > 0).sort();
+  // tabs17: preferreds, warrants, units, rights and notes are not valued on the common's filings (view.ts NOT_COMMON_WHY).
+  const { keep: symbols, out: notCommon } = notCommonShares(priced, await (deps.kinds ?? kindsDefault)().catch(() => new Map<string, string>()));
   const [sec, profiles, adjust, ctx] = await Promise.all([secFor(sql, symbols), profilesFor(sql, symbols, day), adjustmentsFor(sql, symbols), contextFor(sql, symbols, day)]);
   const { sectorFund } = await import("../swing2.ts");
   const signalOn = ctx.signals && ctx.signals.day === day ? ctx.signals.all : null;
@@ -225,7 +233,8 @@ export async function buildValueView(sql: Sql, deps: BuildDeps = {}): Promise<Va
       signal: sig === "buy" || sig === "watch" || sig === "none" || sig === "sell" ? sig : null,
     };
   });
-  const { rows: ranked, notRanked } = rankValue(inputs);
+  const { rows: ranked, notRanked: scoredOut } = rankValue(inputs);
+  const notRanked = [...notCommon, ...scoredOut];
   const { splitMultiple, classSafeShares, usableShares } = await import("./score.ts");
   const rows: ValueListRow[] = ranked.map((r, i) => {
     const inp = inputs.find((x) => x.s === r.s)!;
@@ -269,7 +278,7 @@ export async function buildValueView(sql: Sql, deps: BuildDeps = {}): Promise<Va
   }
 
   const meta: ValueViewMeta = {
-    day, at: builtAt, quotesAt: quotes.at ?? null, listed: symbols.length, ranked: rows.length, notRanked: notRanked.length,
+    day, at: builtAt, quotesAt: quotes.at ?? null, listed: priced.length, ranked: rows.length, notRanked: notRanked.length,
     reasons: [...counts].sort((a, b) => b[1] - a[1]),
     tiers: { passes: rows.filter((r) => r.quality.tier === "passes").length, unclear: rows.filter((r) => r.quality.tier === "unclear").length, trap: rows.filter((r) => r.quality.tier === "trap").length },
     buys: rows.filter((r) => r.verdict.buy).length,
