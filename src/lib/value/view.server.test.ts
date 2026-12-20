@@ -155,3 +155,23 @@ test("tabs15: the list checks a diluted average against profit over profit a sha
   assert.match(why.why.BAD ?? "", /does not agree with the period's profit over its profit a share/);
   assert.deepEqual((await loadValuePage(sql, cleanQuery({}))).rows.map((r) => r.s), ["AAA"]);
 });
+
+test("tabs17: a preferred share or a note is left out of the list with why; a stock, an ADR and an unlisted symbol stay", async () => {
+  const sql = await migratedDb();
+  const listings = async () => new Map(["AAA", "BBB", "PREFP", "NOTE"].map((s) => [s, { n: `${s} Corp`, sec: "Finance" }]));
+  // PREFP is a depositary preferred valued on its parent's filings (as FCNCP was on 2026-12-18: P/E 0.1, FCF yield 1,327%).
+  await keep(sql, "day-quotes", { day: "2026-12-11", at: new Date(NOW - 2 * 3600_000).toISOString(), rows: { AAA: [20, 19, 1e6], BBB: [20, 19, 1e6], PREFP: [1, 1, 1e6], NOTE: [2, 2, 1e6] } });
+  for (const s of ["AAA", "BBB", "PREFP", "NOTE"]) await keep(sql, `sec-fundamentals:${s}`, secCopy(12e6, 6));
+  const kinds = async () => new Map([["AAA", "s"], ["PREFP", "p"], ["NOTE", "n"]]);
+  const meta = await buildValueView(sql, { now: NOW, listings, kinds });
+  assert.ok(meta);
+  assert.equal(meta!.listed, 4);
+  assert.equal(meta!.ranked, 2);
+  const page = await loadValuePage(sql, cleanQuery({}));
+  assert.deepEqual(page.rows.map((r) => r.s).sort(), ["AAA", "BBB"]);
+  const [why] = await sql<{ value: { why: Record<string, string> } }>`select value from kv where key = 'value1-not-ranked'`;
+  assert.match(why.value.why.PREFP, /^a preferred share: the company's filings give its figures per common share/);
+  assert.match(why.value.why.NOTE, /^an exchange-traded note/);
+  assert.equal(why.value.why.AAA, undefined);
+  assert.ok(meta!.reasons.some(([w, n]) => /^a preferred share/.test(w) && n === 1));
+});
