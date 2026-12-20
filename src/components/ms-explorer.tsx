@@ -264,8 +264,9 @@ function SearchView({ open, mic = "" }: { open: (symbol: string, mic: string) =>
                     <td className="py-1 pr-3 font-mono" title={x.exchange ?? ""}>{x.mic}</td>
                     <td className="py-1 pr-3">{x.country ?? "–"}</td>
                     <td className="py-1 pr-3">{x.type}</td>
-                    <td className="py-1 pr-3 text-right font-mono">{px(x.close)}</td>
-                    <td className="py-1 pr-3 font-mono">{x.closeDay ?? "–"}</td>
+                    {/* tabs14: an empty close says why (withheld, or never read) instead of a dash. */}
+                    <td className="py-1 pr-3 text-right font-mono">{x.close != null ? px(x.close) : <span className="font-sans text-muted" title={r.priced ? "No end-of-day close stored for this listing yet" : `Prices withheld: ${r.pricedWhy}`}>{r.priced ? "not read" : "withheld"}</span>}</td>
+                    <td className="py-1 pr-3 font-mono">{x.closeDay ?? <span className="font-sans text-muted">{r.priced ? "not read" : "withheld"}</span>}</td>
                     <td className="py-1 pr-3">{x.history ?? "not in the work list"}</td>
                     <td className="py-1 pr-3 font-mono">{x.next ?? (x.lane === "free" ? "free source" : x.lane === "none" ? "not asked" : "–")}</td>
                   </tr>

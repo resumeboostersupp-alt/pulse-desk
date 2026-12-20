@@ -117,8 +117,9 @@ export async function searchTickers(sql: Sql, input: Partial<Record<keyof MsxQue
   const total = Number(n);
   const pages = Math.max(1, Math.ceil(Math.min(total, COUNT_CAP) / q.pageSize));
   const page = Math.min(q.page, pages);
+  // tabs14: a ticker with no country of its own takes its exchange's (the live check found Country empty on every row).
   const rows = await sql.query<HitRow>(
-    `select t.symbol, t.mic, t.name, t.country_code, t.has_eod, t.has_intraday, e.name as exchange, q.*, d.close
+    `select t.symbol, t.mic, t.name, coalesce(t.country_code, e.country_code) as country_code, t.has_eod, t.has_intraday, e.name as exchange, q.*, d.close
      from (select t.* ${base} order by ${w.order} limit ${q.pageSize} offset ${(page - 1) * q.pageSize}) t
      ${QUEUE_LATERAL}
      left join marketstack_exchanges e on e.mic = t.mic
@@ -370,7 +371,7 @@ export async function explorerCsv(sql: Sql, ask: CsvAsk, now: number = Date.now(
       const w = await where(sql, q);
       const off = (part - 1) * CSV_MAX_ROWS;
       const rows = await sql.query<HitRow>(
-        `select t.symbol, t.mic, t.name, t.country_code, t.has_eod, t.has_intraday, e.name as exchange, q.*, d.close
+        `select t.symbol, t.mic, t.name, coalesce(t.country_code, e.country_code) as country_code, t.has_eod, t.has_intraday, e.name as exchange, q.*, d.close
          from (select t.* from marketstack_tickers t ${w.needsQueue ? QUEUE_LATERAL : ""} ${w.filter} order by ${w.order} limit ${CSV_MAX_ROWS + 1} offset ${off}) t
          ${QUEUE_LATERAL} left join marketstack_exchanges e on e.mic = t.mic left join marketstack_eod d on d.symbol = q.q_symbol and d.day = q.eod_day::date order by ${w.order}`,
         w.params,

@@ -259,6 +259,9 @@ function Stocks({ part, record }: { part: StocksPart; record: SectionRecord | nu
 
 // ------------------------------------------------------------------ records
 
+/** tabs14: a figure a forward record cannot have before its first pick is graded says so, instead of a dash. */
+const NOT_GRADED = "none graded yet";
+
 function RecordCard({ r }: { r: SectionRecord }) {
   const w = wording(r.section, r.state);
   const bets = r.section === "bets";
@@ -271,8 +274,8 @@ function RecordCard({ r }: { r: SectionRecord }) {
       <p className="mt-1 text-sm">{r.line}</p>
       <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-4">
         <div><dt className="text-muted">{bets ? "Picks written / graded" : r.section === "stocks" ? "Monthly lists written / picks graded" : "Lists written / picks graded"}</dt><dd className="num">{r.written} / {r.picksGraded}</dd></div>
-        <div><dt className="text-muted">Hit rate (95% interval)</dt><dd className="num">{r.picksGraded ? `${pct(r.hitRate, 0)} (${pct(r.hitLo, 0)} to ${pct(r.hitHi, 0)})` : "–"}</dd></div>
-        <div><dt className="text-muted">Against: {r.baseWords}</dt><dd className="num">{pct(r.baseRate, 0)}</dd></div>
+        <div><dt className="text-muted">Hit rate (95% interval)</dt><dd className="num">{r.picksGraded ? `${pct(r.hitRate, 0)} (${pct(r.hitLo, 0)} to ${pct(r.hitHi, 0)})` : NOT_GRADED}</dd></div>
+        <div><dt className="text-muted">Against: {r.baseWords}</dt><dd className="num">{r.baseRate == null && !r.picksGraded ? NOT_GRADED : pct(r.baseRate, 0)}</dd></div>
         {bets ? (
           <>
             <div><dt className="text-muted">Edge promised (near end / centre)</dt><dd className="num">{signedC(r.promisedNear)} / {signedC(r.promisedCentre)}</dd></div>
@@ -280,7 +283,7 @@ function RecordCard({ r }: { r: SectionRecord }) {
             <div><dt className="text-muted">Per $1 at a flat stake, after fees</dt><dd className="num">{r.perDollar != null ? fmtSignedPct(r.perDollar, 1) : "–"}</dd></div>
           </>
         ) : (
-          <div><dt className="text-muted">{r.section === "stocks" ? "Gap to the average stock after cost" : "Picks' rate less the rest's rate"}</dt><dd className="num">{r.gap == null ? "–" : r.section === "stocks" ? `${fmtSignedPct(r.gap, 2)} a month` : `${fmtSigned(r.gap * 100, 1)} points`}{r.gapT != null ? ` (t ${r.gapT.toFixed(1)})` : ""}</dd></div>
+          <div><dt className="text-muted">{r.section === "stocks" ? "Gap to the average stock after cost" : "Picks' rate less the rest's rate"}</dt><dd className="num">{r.gap == null ? (r.picksGraded ? "–" : NOT_GRADED) : r.section === "stocks" ? `${fmtSignedPct(r.gap, 2)} a month` : `${fmtSigned(r.gap * 100, 1)} points`}{r.gapT != null ? ` (t ${r.gapT.toFixed(1)})` : ""}</dd></div>
         )}
       </dl>
       {r.calibration.some((b) => b.n > 0) && (

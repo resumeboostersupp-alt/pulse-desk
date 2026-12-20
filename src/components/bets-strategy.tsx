@@ -95,8 +95,8 @@ function QualityTable({ rows, showVenue }: { rows: BoardRow[]; showVenue: boolea
                 <span className="block text-xs text-muted">{r.outcome !== r.event ? `${r.outcome} · ` : ""}{showVenue ? `${VENUE[r.venue] ?? r.venue} · ` : ""}seen at {et(r.seenAt)}, may be gone</span>
               </td>
               <td className="px-2 py-2 font-mono text-xs">{cents(r.bid)} / {cents(r.ask)}</td>
-              <td className={`px-2 py-2 font-mono text-xs ${r.quality.spreadC != null && r.quality.spreadC >= QUALITY_FILTER.minSpreadC && r.quality.spreadC <= QUALITY_FILTER.maxSpreadC ? "" : "text-muted"}`}>{r.quality.spreadC == null ? "–" : `${r.quality.spreadC}¢`}</td>
-              <td className="px-2 py-2 font-mono text-xs">{r.quality.roundTripC == null ? "–" : `${r.quality.roundTripC}¢`}</td>
+              <td className={`px-2 py-2 font-mono text-xs ${r.quality.spreadC != null && r.quality.spreadC >= QUALITY_FILTER.minSpreadC && r.quality.spreadC <= QUALITY_FILTER.maxSpreadC ? "" : "text-muted"}`}>{r.quality.spreadC == null ? <span className="font-sans" title={ONE_SIDED_TITLE}>one-sided</span> : `${r.quality.spreadC}¢`}</td>
+              <td className="px-2 py-2 font-mono text-xs">{r.quality.roundTripC == null ? <span className="font-sans text-muted" title={ONE_SIDED_TITLE}>one-sided</span> : `${r.quality.roundTripC}¢`}</td>
               <td className="px-2 py-2 font-mono text-xs">{r.quality.depthBid == null && r.quality.depthAsk == null ? <span className="font-sans text-muted">{r.venue === "polymarket" ? "not in listing" : "–"}</span> : `${r.quality.depthBid?.toLocaleString("en-US") ?? "–"} / ${r.quality.depthAsk?.toLocaleString("en-US") ?? "–"}`}</td>
               <td className="px-2 py-2 font-mono text-xs">{r.quality.dayDollarsApprox ? "≈" : ""}{dollars(r.quality.dayDollars)}</td>
               <td className="px-2 py-2 font-mono text-xs">{hoursText(r.quality.hoursToClose)}</td>
@@ -168,6 +168,9 @@ function H10Block({ board }: { board: StrategyBoard }) {
  * The strategy view for one bets tab. `venue` keeps it to one exchange; `tab` to one subject. `onOpenTests` takes the
  * reader to the Tests tab when the page that holds this view can switch tabs.
  */
+
+/** tabs14: a book with no bid or no ask has no spread and no round trip; the row says so instead of a dash. */
+const ONE_SIDED_TITLE = "No two-sided book: no bid, no ask, or the two cross, so there is no spread and no price to sell back at.";
 export function BetsStrategy({ venue, tab, onOpenTests }: { venue?: "kalshi" | "polymarket"; tab?: "politics" | "economy" | "weather"; onOpenTests?: () => void }) {
   const fetchStrategy = useServerFn(loadStrategy);
   const [quality, setQuality] = useState(false);
