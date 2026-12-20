@@ -1,7 +1,8 @@
 // learn2 stage 2: the likely-laggard list's two jobs (register 2026-12-20-learn2-laggard-forward), both inside the
 // database's write window and called by .github/workflows/learn2-laggards.yml. Not collector steps: the grade lane is
 // untouched. Store only, no outside host.
-//   /api/jobs?mode=learn2-laggards       once a month, the list of the month's first stored session (from January 2027):
+//   /api/jobs?mode=learn2-laggards       once a month, the list of the month's first stored session (from January 2027),
+//                                        written once the session after it is stored:
 //                                        estimates kind learn2-laggard-list (on conflict nothing is rewritten) and the
 //                                        page's one read, kv learn2-laggards;
 //   /api/jobs?mode=learn2-laggard-grade  grades each list 120 NYSE sessions on against SPY (closes_daily, close x
@@ -41,6 +42,9 @@ export async function runLaggards(sql: Sql, opts: { now?: Date; model?: G.Frozen
   if (!day) return { ok: false, note: "no stored SPY session this month" };
   const [have] = await sql<{ id: number }>`select id from estimates where kind = ${G.LIST_KIND} and subject = 'stocks' and slot = ${day} limit 1`;
   if (have) return { ok: true, note: `list for ${day} already written` };
+  // Written once the next session is stored, so every stock's close for the list day is in (a list is never rewritten);
+  // only what was known on the list day goes in.
+  if (stored <= day) return { ok: true, note: `the list of ${day} is written once the next session is stored` };
   const spy = { d: spyRows.map((r) => r.day.slice(0, 10)).filter((d) => d <= day), c: [] as number[] };
   spy.c = spyRows.filter((r) => r.day.slice(0, 10) <= day).map((r) => Number(r.c));
   const { loadUnion } = await import("../closes-daily.server.ts");

@@ -46,7 +46,9 @@ test("the list: none before January 2027, then the month's first session's list,
   // Before the start: the latest stored session is in 2026.
   await insertCloses(sql, rows.filter((r) => r[1] < "2027-01-01"));
   assert.match((await L.runLaggards(sql, { model: MODEL })).note, /no list before 2027-01-01/);
-  await insertCloses(sql, rows.filter((r) => r[1] >= "2027-01-01"));
+  await insertCloses(sql, rows.filter((r) => r[1] === first));
+  assert.match((await L.runLaggards(sql, { model: MODEL })).note, /written once the next session is stored/);
+  await insertCloses(sql, rows.filter((r) => r[1] > first));
   const run = await L.runLaggards(sql, { model: MODEL });
   assert.equal(run.ok, true, run.note);
   assert.match(run.note, /likely-laggard list 2027-01-04: 33 of 330 eligible/);
