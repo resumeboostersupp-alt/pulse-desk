@@ -139,3 +139,19 @@ test("the grader: keeps the benchmark closes, grades a closed window once, and j
   assert.equal((await runValueGrade(sql, { now: new Date("2027-04-08T22:10:00Z") })).graded, 0);
   assert.equal(((await sql`select value from kv where key = ${VERDICT_KEY}`)[0].value as { due: boolean }).due, false);
 });
+
+test("tabs15: the list checks a diluted average against profit over profit a share (the trimmed copy keeps both), so an untrusted one is no count", async () => {
+  const sql = await migratedDb();
+  const listings = async () => new Map(["AAA", "BAD"].map((s) => [s, { n: s, sec: "Industrials" }]));
+  await keep(sql, "day-quotes", { day: "2026-12-11", at: new Date(NOW - 10 * 60_000).toISOString(), rows: { AAA: [20, 19, 1e6], BAD: [20, 19, 1e6] } });
+  await keep(sql, "sec-fundamentals:AAA", secCopy(14e6, 7));
+  // BAD: a 2019 cover count (stale) and a diluted average of 83.5 billion where profit over profit a share says 10M.
+  const bad = secCopy(14e6, 7) as ReturnType<typeof secCopy> & { data: { quarters: Array<Record<string, unknown>> } };
+  bad.data.shares = { value: 100, asOf: "2019-03-01", basis: "cover page" };
+  bad.data.quarters = bad.data.quarters.map((q) => ({ ...q, dilutedShares: 83.5e9, netIncome: 3.5e6, epsDiluted: 0.35 }));
+  await keep(sql, "sec-fundamentals:BAD", bad);
+  await buildValueView(sql, { now: NOW, listings });
+  const why = (await sql`select value from kv where key = 'value1-not-ranked'`)[0].value as { why: Record<string, string> };
+  assert.match(why.why.BAD ?? "", /does not agree with the period's profit over its profit a share/);
+  assert.deepEqual((await loadValuePage(sql, cleanQuery({}))).rows.map((r) => r.s), ["AAA"]);
+});
