@@ -72,6 +72,13 @@ function NhlRow({ g, p, record, locked }: { g: NhlWeekGame; p: NhlPrices | undef
           {band ? `when ${best.venue} priced a favourite at ${Math.round(band.from * 100)}–${Math.round(band.to * 100)}%, it won ${pct(band.won)} of ${band.n} graded games` : "too few graded games at this price yet to say how often it holds"}
         </p>
       )}
+      {/* tabs11: the game's own market on each exchange that lists it, one press from the row. */}
+      {(p?.kalshi?.url || p?.polymarket?.url) && (
+        <p className="mt-0.5 flex flex-wrap gap-x-3 text-xs" data-nhl-markets={g.id}>
+          {p?.kalshi?.url && <a href={p.kalshi.url} target="_blank" rel="noreferrer noopener" className="inline-flex min-h-8 items-center text-primary underline underline-offset-2">Kalshi market</a>}
+          {p?.polymarket?.url && <a href={p.polymarket.url} target="_blank" rel="noreferrer noopener" className="inline-flex min-h-8 items-center text-primary underline underline-offset-2">Polymarket market</a>}
+        </p>
+      )}
     </li>
   );
 }
