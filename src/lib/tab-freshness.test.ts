@@ -100,3 +100,9 @@ test("rt2: late sources are listed once with their tabs, and reach the health al
   assert.deepEqual(items.map((i) => [i.id, i.level]), [["fresh:bets:kalshi", "amber"], ["fresh:bets:polymarket", "red"]]);
   assert.match(items[0].text, /Shown on: .*kalshi/);
 });
+
+test("jobs1: the Options tab is judged by the table it leads with (Alpaca's), never by Nasdaq's stopped one", () => {
+  const keys = (TAB_SOURCES.options ?? []).map((s) => ("key" in s ? s.key : null));
+  assert.ok(keys.includes("options-big-today"));
+  assert.ok(!keys.includes("options-flow-today"), "Nasdaq refused the site on 2026-12-08: that table is never rewritten");
+});
