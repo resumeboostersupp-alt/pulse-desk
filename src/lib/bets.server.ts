@@ -261,6 +261,8 @@ export async function refreshBets(sql: Sql, force = false, deadline = Date.now()
   // A market can appear under two events, or on two pages if the list shifts while it is read. Keep one, and only
   // what can be shown: a price from 0 to 1, a bid below the ask, an outcome with a name.
   const all = cleanBets([...kalshi.bets, ...poly.bets]);
+  // pipeline3: what the guard above turned away or repaired, counted by exchange in ingest_quarantine (bets-door.ts).
+  await (await import("@/lib/bets-door")).noteBetDoor(sql, [...kalshi.bets, ...poly.bets]).catch(() => 0);
   // Each Kalshi row carries its series' fee rate when one is stored (dataaudit3 item 5).
   applySeriesFees(all, await storedSeriesFees(sql), (await import("@/lib/best-bets")).seriesOf);
   await saveRefusals(sql);

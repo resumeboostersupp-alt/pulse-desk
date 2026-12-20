@@ -488,7 +488,13 @@ async function stepDirectory(c: Ctx, until: number): Promise<string | null> {
 }
 
 // ---------------------------------------------------------------- end-of-day rows after each session
-async function storeEod(sql: Sql, bars: readonly Bar[]): Promise<void> {
+async function storeEod(sql: Sql, sent: readonly Bar[]): Promise<void> {
+  // pipeline3: marketstack_eod's declared shape (ingest/door.ts EOD_BAR): a bar with a zero or impossible price, a
+  // high under its low or a close outside its own range is quarantined with the reason, never stored.
+  const [{ EOD_BAR, sortAtDoor }, { quarantine }] = await Promise.all([import("./ingest/door.ts"), import("./ingest/door.server.ts")]);
+  const door = sortAtDoor(EOD_BAR, sent, { now: Date.now() });
+  if (door.bad.length) await quarantine(sql, EOD_BAR.dataset, "marketstack", door.bad);
+  const bars = door.good;
   for (let i = 0; i < bars.length; i += 2000) {
     await sql`
       insert into marketstack_eod (symbol, day, open, high, low, close, volume, adj_close, split_factor, dividend)

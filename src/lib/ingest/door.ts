@@ -15,6 +15,8 @@ export type Shape = {
   /** The live store, as Data status names it: "price_points", "closes_daily", "universe_names". */
   dataset: string;
   fields: Readonly<Record<string, FieldRule>>;
+  /** Checks across fields (a high under its low), run after every field passed; each returns a reason or null. */
+  rowRules?: ReadonlyArray<(row: Readonly<Record<string, unknown>>) => string | null>;
 };
 
 export type Bad<Row> = { row: Row; reason: string };
@@ -64,6 +66,10 @@ export function fieldProblem(name: string, rule: FieldRule, value: unknown, ctx:
 export function rowProblem(shape: Shape, row: Readonly<Record<string, unknown>>, ctx: DoorContext): string | null {
   for (const [name, rule] of Object.entries(shape.fields)) {
     const p = fieldProblem(name, rule, row[name], ctx);
+    if (p) return p;
+  }
+  for (const rule of shape.rowRules ?? []) {
+    const p = rule(row);
     if (p) return p;
   }
   return null;
@@ -131,4 +137,82 @@ export const LISTING_CLOSE: Shape = {
   },
 };
 
-export const SHAPES: readonly Shape[] = [PRICE_POINT, DAILY_CLOSE, LISTING_CLOSE];
+const num = (v: unknown): number | null => (v == null || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
+const DOLLARS = { type: "number", above: 0, max: 10_000_000, unit: "dollars" } as const;
+
+/** screen_days: the nightly scan's row a stock a session; returns are fractions (0.05 = 5%), never below -100%. */
+export const SCREEN_DAY: Shape = {
+  dataset: "screen_days",
+  fields: {
+    symbol: { type: "string", required: true, maxLength: 40 },
+    day: { type: "day", required: true, notAfter: "through", earliest: "1990-01-01" },
+    close: { ...DOLLARS, required: true },
+    // A fraction: -1 is a total loss; +100 (10,000%) is past any real 20-session move, a unit or split slip.
+    ret1: { type: "number", min: -1, max: 100, unit: "as a fraction" },
+    ret5: { type: "number", min: -1, max: 100, unit: "as a fraction" },
+    ret20: { type: "number", min: -1, max: 100, unit: "as a fraction" },
+    z: { type: "number", min: -1000, max: 1000, unit: "standard deviations" },
+  },
+};
+
+/** marketstack_eod: one end-of-day bar (open, high, low, close, volume) a listing a session. */
+export const EOD_BAR: Shape = {
+  dataset: "marketstack_eod",
+  fields: {
+    symbol: { type: "string", required: true, maxLength: 40 },
+    day: { type: "day", required: true, notAfter: "today", earliest: "1990-01-01" },
+    close: { ...DOLLARS, required: true },
+    open: DOLLARS,
+    high: DOLLARS,
+    low: DOLLARS,
+    volume: { type: "number", min: 0, unit: "shares" },
+  },
+  rowRules: [
+    (r) => {
+      const [h, l, c] = [num(r.high), num(r.low), num(r.close)];
+      if (h != null && l != null && h < l) return "high below low";
+      // A close more than 2% outside its own day's range is a mixed-up bar (a slack wide enough for a late print or
+      // rounding, so a real bar is never turned away).
+      if (h != null && l != null && c != null && (c > h * 1.02 + 0.01 || c < l * 0.98 - 0.01)) return "close outside the day's range";
+      return null;
+    },
+  ],
+};
+
+/** bets: an outcome a prediction market lists; prices are chances from 0 to 1. */
+export const BET_ROW: Shape = {
+  dataset: "bets",
+  fields: {
+    venue: { type: "string", required: true, oneOf: ["kalshi", "polymarket"] },
+    id: { type: "string", required: true, maxLength: 300 },
+    eventId: { type: "string", required: true, maxLength: 300 },
+    event: { type: "string", required: true },
+    price: { type: "number", min: 0, max: 1, unit: "as a chance" },
+    closesAt: { type: "time" },
+  },
+};
+
+/** sec_filings: one filing from a company's SEC list. */
+export const SEC_FILING: Shape = {
+  dataset: "sec_filings",
+  fields: {
+    cik: { type: "string", required: true, pattern: /^\d{1,10}$/ },
+    accession: { type: "string", required: true, pattern: /^\d{10}-\d{2}-\d{6}$/ },
+    form: { type: "string", required: true, maxLength: 40 },
+    filed: { type: "day", required: true, notAfter: "today", earliest: "1993-01-01" },
+  },
+};
+
+/** observations: one reading of a macro or outside series (store/pit.server.ts); value may be absent (a gap). */
+export const OBSERVATION: Shape = {
+  dataset: "observations",
+  fields: {
+    seriesId: { type: "string", required: true, maxLength: 120 },
+    periodStart: { type: "day", required: true, earliest: "1800-01-01" },
+    value: { type: "number", unit: "the series' own unit" },
+    // Known in the future is impossible: a clock or a parse slip, which would leak a reading before its time.
+    knownAt: { type: "time", required: true, maxAheadMs: 24 * HOUR },
+  },
+};
+
+export const SHAPES: readonly Shape[] = [PRICE_POINT, DAILY_CLOSE, LISTING_CLOSE, SCREEN_DAY, EOD_BAR, BET_ROW, SEC_FILING, OBSERVATION];
