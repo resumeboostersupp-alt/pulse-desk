@@ -468,6 +468,13 @@ function storedRowOf(id: string, name: string, asOf: string, close: number, s1: 
 
 /** How old a coin's newest daily close may be (calendar days before the day it is read for) and still be read. */
 export const COIN_STALE_DAYS = 3;
+/** tabs11: a world stock index trades on its exchange's days only, so a weekend plus a holiday is allowed. */
+export const INDEX_STALE_DAYS = 6;
+
+/** tabs11: a world stock index (signals world step), through the SAME rule and SPY comparison as a coin or a future. */
+export function indexSignalOf(c: { id: string; name: string; bars: readonly DayBar[] }, spy: readonly DayBar[], day: string): { row: SignalLite } | { why: string } {
+  return coinSignalOf({ ...c, source: "Yahoo Finance" }, spy, day, { kind: "futures", staleDays: INDEX_STALE_DAYS });
+}
 
 /**
  * tabs9: a coin the breakout collector does not read, from its own exchange's daily closes (the source its page's chart
@@ -475,13 +482,14 @@ export const COIN_STALE_DAYS = 3;
  * whichever step read it. Either the row, or why the rule could not read it, in words. `day` is the last finished UTC
  * day; a bar on or after it is the running day and is left out.
  */
-export function coinSignalOf(c: { id: string; name: string; bars: readonly DayBar[]; source: string }, spy: readonly DayBar[], day: string): { row: SignalLite } | { why: string } {
+export function coinSignalOf(c: { id: string; name: string; bars: readonly DayBar[]; source: string }, spy: readonly DayBar[], day: string, opts: { kind?: MarketKind; staleDays?: number } = {}): { row: SignalLite } | { why: string } {
+  const stale = opts.staleDays ?? COIN_STALE_DAYS;
   const bars = cleanBars(c.bars).filter((b) => b.day <= day);
   if (!bars.length) return { why: `No daily closes from ${c.source}.` };
   const last = bars[bars.length - 1];
-  if (dayMs(day) - dayMs(last.day) > COIN_STALE_DAYS * 86_400_000) return { why: `Its newest daily close from ${c.source} is ${last.day}, more than ${COIN_STALE_DAYS} days old.` };
+  if (dayMs(day) - dayMs(last.day) > stale * 86_400_000) return { why: `Its newest daily close from ${c.source} is ${last.day}, more than ${stale} days old.` };
   if (bars.length < RULE.minBars) return { why: `Only ${bars.length} daily closes from ${c.source} (since ${bars[0].day}); the rule needs ${RULE.minBars}.` };
-  const s1 = storedFactsOf({ days: bars.map((b) => b.day), close: bars.map((b) => b.close), volume: bars.map((b) => b.volume ?? 0) }, "crypto");
+  const s1 = storedFactsOf({ days: bars.map((b) => b.day), close: bars.map((b) => b.close), volume: bars.map((b) => b.volume ?? 0) }, opts.kind ?? "crypto");
   if (!s1) return { why: `Its daily closes from ${c.source} could not be read.` };
   if (!spy.length || returnOver(spy, last.day, RULE.strengthDays) == null) return { why: "No stored SPY closes reach back 3 months, so the strength part of the rule cannot be read." };
   const row = storedRowOf(c.id, c.name, last.day, last.close, s1, spy);

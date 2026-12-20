@@ -105,7 +105,7 @@ async function kvDel(sql: Sql, key: string): Promise<void> {
   await sql`delete from kv where key = ${key}`;
 }
 
-class Refused extends Error {
+export class Refused extends Error {
   readonly status: number;
   constructor(status: number) {
     super(`${HOST} refused (${status})`);

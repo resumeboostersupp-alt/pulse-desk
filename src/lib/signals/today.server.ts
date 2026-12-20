@@ -30,6 +30,8 @@ export type AssetsStore = { day: string; at: string; rows: SignalLite[]; notRead
 
 /** tabs9: the board's other coins, read by the "signals coins" step (coins.server.ts) from their own exchange's daily closes. */
 export const COINS_KEY = "signals1-coins";
+/** tabs11: the 34 world stock indexes, read by the "signals world" step (world-indexes.server.ts); the coins' shape. */
+export const WORLD_KEY = "signals1-world";
 export type CoinsStore = {
   /** The last finished UTC day the readings are for. */
   day: string;
@@ -46,7 +48,8 @@ export function mergeCoins(assets: AssetsStore | null, coins: CoinsStore | null)
   if (!coins) return assets;
   const have = new Set((assets?.rows ?? []).map((r) => r.s));
   const rows = [...(assets?.rows ?? []), ...coins.rows.filter((r) => !have.has(r.s))];
-  const notRead = Object.fromEntries(Object.entries(coins.notRead ?? {}).filter(([id]) => !have.has(id)));
+  // tabs11: the earlier store's own not-read reasons are kept (the readings chain: coins, then world indexes).
+  const notRead = { ...(assets?.notRead ?? {}), ...Object.fromEntries(Object.entries(coins.notRead ?? {}).filter(([id]) => !have.has(id))) };
   return { day: assets?.day ?? coins.day, at: assets?.at ?? coins.at, rows, notRead };
 }
 
@@ -247,8 +250,9 @@ export async function readSignalsToday(sql: Sql): Promise<TodayView | null> {
   if (!row) return null;
   const view = asJson<TodayView>(row.value);
   // Coins and futures move on their own clock: the newest stored copy is read, not the one kept with the stocks.
-  const kept = await sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${[ASSETS_KEY, COINS_KEY]}::text[])`;
+  const kept = await sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${[ASSETS_KEY, COINS_KEY, WORLD_KEY]}::text[])`;
   const a = kept.find((r) => r.key === ASSETS_KEY);
   const c = kept.find((r) => r.key === COINS_KEY);
-  return { ...view, assets: mergeCoins(a ? asJson<AssetsStore>(a.value) : view.assets, c ? asJson<CoinsStore>(c.value) : null) };
+  const w = kept.find((r) => r.key === WORLD_KEY);
+  return { ...view, assets: mergeCoins(mergeCoins(a ? asJson<AssetsStore>(a.value) : view.assets, c ? asJson<CoinsStore>(c.value) : null), w ? asJson<CoinsStore>(w.value) : null) };
 }

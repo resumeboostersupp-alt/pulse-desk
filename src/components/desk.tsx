@@ -270,8 +270,8 @@ import { sharedPoller } from "@/lib/visible-poll";
 import { useFundPrices } from "@/lib/use-fund-prices";
 import { roomToLevel } from "@/lib/portfolio-readings";
 
-/** tabs11: the 34 world stock indexes are not in the signal rule's stored readings (the nightly scan and the breakout reader's frozen list), so the list cannot carry one; the cell says so and where the reading is, instead of a bare dash. */
-const WORLD_INDEX_NOT_READ = "Not in the stored readings (the nightly scan and the coins-and-futures list do not hold world indexes). Its market page reads the rule from the chart's own daily closes.";
+/** tabs11: the 34 world stock indexes are read by their own collector step ("signals world"); until an index's first reading is stored (or when its reason is missing), the cell says so instead of a bare dash. */
+const WORLD_INDEX_NOT_READ = "No stored reading yet: the world-index step reads each index once a session after the close. Its market page reads the rule from the chart's own daily closes.";
 // The exploder study is large and only read when its tab opens (audit L15).
 const Under10Wide = lazy(() => import("@/components/under10-wide").then((m) => ({ default: m.Under10Wide })));
 const Under10Today = lazy(() => import("@/components/under10-today").then((m) => ({ default: m.Under10Today })));
