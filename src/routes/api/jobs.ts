@@ -71,6 +71,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=bets7-history                 bets7: judges 2026-12-20-bets7-history-v2-backtest and -time-decay-backtest once
 //                                                 (kv bets7-history-v2-judged) and keeps the history gate's cells (kv bets7-
 //                                                 history-v2) for the boards; bets7-history.yml; write window only; store only.
+//   /api/jobs?timing=value-board[&venue=kalshi|polymarket|both]   tabs16: read only. One full read of a bets board with each
+//                                                 read's time, and the timings of the kept board pages show. No outside host.
 //   /api/jobs?bets=record[&keys=bets5,bets6,...][&full=1][&breakdown=0]   bets8: read only. The kept bets records (kv
 //                                                 bets5-verdict-record, -judged, bets6-ladder-record, bets7-history-v2,
 //                                                 -judged, bets8-forward-record) and the graded verdicts grouped by exchange,
@@ -378,6 +380,17 @@ export const Route = createFileRoute("/api/jobs")({
             if (kind && !["equity", "crypto", "futures", "fx"].includes(kind)) return Response.json({ ok: false, error: "kind=equity|crypto|futures|fx" }, { status: 400 });
             const rows = await m6.featuresKnownBy(await getSql(), new Date(at).toISOString(), (kind ?? undefined) as Parameters<typeof m6.featuresKnownBy>[2]);
             return Response.json({ ok: true, at: new Date(at).toISOString(), rows }, { headers: { "cache-control": "no-store" } });
+          }
+          if (params.get("timing") === "value-board") {
+            // tabs16: read only. One full read of a plain bets board with each read's time in ms, beside the timings the
+            // last kept board (the one pages show) was worked out with and its age. Writes nothing; no outside host.
+            const m = await import("@/lib/bet-value.server");
+            const sql = await (await import("@/lib/db")).getSql();
+            const venue = params.get("venue") ?? "kalshi";
+            const kept = await m.readKeptBoard(sql, venue).catch(() => null);
+            const timings: Record<string, number> = {};
+            const board = await m.valueBoard(sql, { venue }, Date.now(), timings);
+            return Response.json({ ok: true, venue: board.venue, timings, cards: board.cards.length, total: board.total, kept: kept ? { at: kept.at, stale: kept.stale, timings: kept.timings } : null }, { headers: { "cache-control": "no-store" } });
           }
           if (params.get("bets") === "record") {
             // bets8: the bets forward records for the owner, builders and the integrator, read only (kv rows and one

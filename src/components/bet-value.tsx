@@ -482,14 +482,21 @@ export function BetValuePage({ venue, onOpenTests, eventsExtra }: { venue: "kals
   useEffect(() => {
     let live = true;
     setBusy(true);
-    read({ data: { venue, subject, offset, sort, hasView, hasMedia, beyond, coverage, bets: betsOnly } })
-      .then((b) => {
+    const data = { venue, subject, offset, sort, hasView, hasMedia, beyond, coverage, bets: betsOnly };
+    // tabs16: the plain board comes from the kept copy at once; when that copy is older than the stored list, it is
+    // shown first and the full read fills in after, so the page never sits on its loading line.
+    read({ data })
+      .then(async (b) => {
         if (!live) return;
-        if (isFailed(b)) setFailed(b.failed);
-        else {
-          setBoard(b);
-          setFailed(null);
+        if (isFailed(b)) {
+          setFailed(b.failed);
+          return;
         }
+        setBoard(b);
+        setFailed(null);
+        if (!b.kept?.stale) return;
+        const f = await read({ data: { ...data, fresh: true } }).catch(() => null);
+        if (live && f && !isFailed(f)) setBoard(f);
       })
       .catch(() => live && setFailed("The event cards could not be read just now."))
       .finally(() => live && setBusy(false));

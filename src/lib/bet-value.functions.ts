@@ -13,8 +13,22 @@ export const loadValueBoard = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<ValueBoard | Failed> => {
     try {
       const { getSql } = await import("@/lib/db");
-      const { valueBoard } = await import("@/lib/bet-value.server");
-      return await valueBoard(await getSql(), { venue: String(data?.venue ?? ""), subject: String(data?.subject ?? ""), offset: Number(data?.offset ?? 0), sort: String(data?.sort ?? ""), hasView: data?.hasView === true, hasMedia: data?.hasMedia === true, beyond: data?.beyond === true, coverage: String(data?.coverage ?? ""), bets: data?.bets === true });
+      const m = await import("@/lib/bet-value.server");
+      const sql = await getSql();
+      const query = { venue: String(data?.venue ?? ""), subject: String(data?.subject ?? ""), offset: Number(data?.offset ?? 0), sort: String(data?.sort ?? ""), hasView: data?.hasView === true, hasMedia: data?.hasMedia === true, beyond: data?.beyond === true, coverage: String(data?.coverage ?? ""), bets: data?.bets === true };
+      // tabs16: the plain board a page opens with is kept (one kv read); a stale copy is shown and the page asks again
+      // with fresh, which works the board out and keeps it for the next visitor.
+      const plain = m.isPlainQuery(query);
+      if (plain && data?.fresh !== true) {
+        const kept = await m.readKeptBoard(sql, query.venue).catch(() => null);
+        if (kept) return { ...kept.board, kept: { at: kept.at, stale: kept.stale } };
+      }
+      const timings: Record<string, number> = {};
+      const board = await m.valueBoard(sql, query, Date.now(), timings);
+      if (plain) await m.keepBoard(sql, query.venue, board, timings);
+      // The server log names the slow reads of any full read past two seconds (the timing job returns the same).
+      if ((timings.total ?? 0) > 2000) console.warn(`value board ${board.venue}${plain ? "" : " (filtered)"} ${timings.total} ms: ${JSON.stringify(timings)}`);
+      return board;
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
       return { failed: /timeout|timed out|abort/i.test(message) ? "The event cards took too long to answer." : "The event cards could not be read just now." };
