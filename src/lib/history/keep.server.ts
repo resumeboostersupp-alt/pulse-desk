@@ -38,7 +38,8 @@ export async function copyShortInterest(sql: Sql): Promise<{ reports: number; ro
   let rows = 0;
   for (const k of keys) {
     const date = k.key.slice(k.key.indexOf(":") + 1);
-    const [have] = await sql<{ n: number }>`select count(*)::int as n from short_interest_reports where settle_date = ${date}::date`;
+    // Counted over this key's own symbols: the date's two keys (site list, other listings) share the date's rows.
+    const [have] = await sql<{ n: number }>`select count(*)::int as n from short_interest_reports where settle_date = ${date}::date and symbol in (select jsonb_object_keys(value) from kv where key = ${k.key})`;
     if (Number(have?.n ?? 0) >= k.n) continue;
     const got = await sql<{ n: number }>`
       with up as (
