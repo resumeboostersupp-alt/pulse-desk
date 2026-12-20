@@ -449,16 +449,43 @@ export function assetSignalRows(day: string, reads: ReadonlyArray<{ id: string; 
   const out: SignalLite[] = [];
   for (const r of reads) {
     if ((r.kind !== "crypto" && r.kind !== "futures") || !r.s1) continue;
-    const asOf = r.barDay || day;
-    const spy = spyTail.length ? returnOver(spyTail, asOf, RULE.strengthDays) : null;
-    const f: Facts = { ...r.s1.facts, benchRet3m: spy, rel3m: spy != null && r.s1.facts.ret3m != null ? r.s1.facts.ret3m - spy : null };
-    const rule = indicatorRule(f, r.s1.bars);
-    if (!rule) continue;
-    const card = cardReading(rule, []);
-    const v = verdictOf(card, rule, f);
-    out.push({ s: r.id, n: r.name, r: card.reading, score: Math.round(rule.score * 1e4) / 1e4, why: card.sentence, rule: card.ruleName, tested: false, note: v.honesty, close: r.close, day: r.barDay || day, v: v.code, reason: v.reason });
+    const row = storedRowOf(r.id, r.name, r.barDay || day, r.close, r.s1, spyTail);
+    if (row) out.push(row);
   }
   return out;
+}
+
+/** One stored market's row: its facts with SPY's return over the same calendar days, through the indicator rule. Null when the rule does not read it. */
+function storedRowOf(id: string, name: string, asOf: string, close: number, s1: StoredFacts, spyTail: readonly DayBar[]): SignalLite | null {
+  const spy = spyTail.length ? returnOver(spyTail, asOf, RULE.strengthDays) : null;
+  const f: Facts = { ...s1.facts, benchRet3m: spy, rel3m: spy != null && s1.facts.ret3m != null ? s1.facts.ret3m - spy : null };
+  const rule = indicatorRule(f, s1.bars);
+  if (!rule) return null;
+  const card = cardReading(rule, []);
+  const v = verdictOf(card, rule, f);
+  return { s: id, n: name, r: card.reading, score: Math.round(rule.score * 1e4) / 1e4, why: card.sentence, rule: card.ruleName, tested: false, note: v.honesty, close, day: asOf, v: v.code, reason: v.reason };
+}
+
+/** How old a coin's newest daily close may be (calendar days before the day it is read for) and still be read. */
+export const COIN_STALE_DAYS = 3;
+
+/**
+ * tabs9: a coin the breakout collector does not read, from its own exchange's daily closes (the source its page's chart
+ * reads). The SAME facts, SPY comparison and indicator rule as the stored coins (storedRowOf), so a coin reads alike
+ * whichever step read it. Either the row, or why the rule could not read it, in words. `day` is the last finished UTC
+ * day; a bar on or after it is the running day and is left out.
+ */
+export function coinSignalOf(c: { id: string; name: string; bars: readonly DayBar[]; source: string }, spy: readonly DayBar[], day: string): { row: SignalLite } | { why: string } {
+  const bars = cleanBars(c.bars).filter((b) => b.day <= day);
+  if (!bars.length) return { why: `No daily closes from ${c.source}.` };
+  const last = bars[bars.length - 1];
+  if (dayMs(day) - dayMs(last.day) > COIN_STALE_DAYS * 86_400_000) return { why: `Its newest daily close from ${c.source} is ${last.day}, more than ${COIN_STALE_DAYS} days old.` };
+  if (bars.length < RULE.minBars) return { why: `Only ${bars.length} daily closes from ${c.source} (since ${bars[0].day}); the rule needs ${RULE.minBars}.` };
+  const s1 = storedFactsOf({ days: bars.map((b) => b.day), close: bars.map((b) => b.close), volume: bars.map((b) => b.volume ?? 0) }, "crypto");
+  if (!s1) return { why: `Its daily closes from ${c.source} could not be read.` };
+  if (!spy.length || returnOver(spy, last.day, RULE.strengthDays) == null) return { why: "No stored SPY closes reach back 3 months, so the strength part of the rule cannot be read." };
+  const row = storedRowOf(c.id, c.name, last.day, last.close, s1, spy);
+  return row ? { row } : { why: `Its daily closes from ${c.source} do not give every part of the rule (trend, RSI, MACD or 3-month strength).` };
 }
 
 // ------------------------------------------------------------------------------------------------ the binary verdict

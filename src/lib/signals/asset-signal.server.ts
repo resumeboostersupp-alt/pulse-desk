@@ -10,7 +10,7 @@ import { closeSeries } from "../close-series.server.ts";
 import { toMs } from "../marketstack.ts";
 import { COMPOSITE_ID, untested, type ChipId, type DayBar, type FiringRule, type RuleRecord, type SignalLite } from "./asset-signal.ts";
 import { BOARD_MARKET_RULES, boardRuleRecord, chipRecord } from "./records.ts";
-import { ASSETS_KEY, spyBench, type AssetsStore } from "./today.server.ts";
+import { ASSETS_KEY, COINS_KEY, mergeCoins, spyBench, type AssetsStore, type CoinsStore } from "./today.server.ts";
 
 export type AssetSignalLoad = {
   /** Stored closes for a stock or fund (oldest first); null for other kinds or when none are stored. */
@@ -60,8 +60,17 @@ export async function assetSignalFor(sql: Sql, input: { kind: "equity" | "crypto
     // tabs8: SPY from the first store that reaches back the strength part's 91 days (it is not in the long store until the scan keeps it).
     closeSeries(sql, "SPY", minus(today, LOOKBACK_DAYS), today).then((xs) => spyBench(sql, xs.map((p) => ({ day: p.day, close: p.close })), today, async () => null)) /* a page read never fetches */.catch(() => [] as DayBar[]),
     readBoardLite(sql).catch(() => null),
+    // tabs9: a coin outside the breakout collector's list has its reading in the coins' store (signals coins step).
     input.kind === "crypto" || input.kind === "futures"
-      ? sql<{ value: unknown }>`select value from kv where key = ${ASSETS_KEY}`.then(([r]) => (r ? ((typeof r.value === "string" ? JSON.parse(r.value) : r.value) as AssetsStore) : null)).catch(() => null)
+      ? sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${[ASSETS_KEY, COINS_KEY]}::text[])`
+          .then((rows) => {
+            const of = (k: string) => {
+              const r = rows.find((x) => x.key === k);
+              return r ? (typeof r.value === "string" ? JSON.parse(r.value) : r.value) : null;
+            };
+            return mergeCoins(of(ASSETS_KEY) as AssetsStore | null, of(COINS_KEY) as CoinsStore | null);
+          })
+          .catch(() => null)
       : Promise.resolve(null),
     contextChipsFor(sql, input.kind, symbols, today).catch(() => [] as ContextChip[]),
   ]);

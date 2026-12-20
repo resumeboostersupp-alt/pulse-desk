@@ -1426,6 +1426,10 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // The ten crypto drivers (crypto-drivers.server.ts): one snapshot per coin and UTC day, written between 00:05 and
     // 12:00 UTC over as many passes as the budget needs (register 2026-12-07-crypto-drivers-forward), plus the strip.
     "coin drivers day": async (until) => (await import("@/lib/crypto-drivers.server")).collectCoinDriversDay(sql, { budgetMs: Math.max(0, Math.min(25_000, until - Date.now())) }),
+    // tabs9 (2026-12-20): the Signal reading (BUY / NOT A BUY, signals1's rule) for every board coin the breakout
+    // collector does not read, from the daily closes its page's chart reads (Coinbase's kept feed, Kraken, the further
+    // exchanges' shared reader), each coin once per UTC day, at most 30 a run; a coin the rule cannot read gets its reason.
+    "signals coins": async (until) => (await import("@/lib/signals/coins.server")).collectSignalCoins(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now() - 2_000)) }),
     "grade coin drivers": async (until) => (await import("@/lib/crypto-drivers.server")).gradeCoinDrivers(sql, { budgetMs: Math.max(0, Math.min(15_000, until - Date.now())) }),
     // The picker rows' factor-tilt chips (backdrop.server.ts, 2026-12-07): each stock's two years of daily closes from
     // Yahoo's spark feed regressed on the kept factor files, one cycle a day spread over as many runs as it needs.
