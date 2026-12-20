@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "Stock, index and fund pages finish drawing seconds sooner, a phone's market page no longer jumps when the Signal card fills, and the dividend table's reasons reach the page",
+    changes: [
+      { kind: "fix", text: "Stock, index and fund pages: the chart's BUY history line now fills in one or two steps instead of 30, so the page stops changing seconds sooner (it was the last thing to change, 8 to 10 seconds after the data arrived)." },
+      { kind: "fix", text: "Market pages on a phone: the Signal card keeps a screen's height while it reads, so the chart under it no longer jumps off the screen when the reading lands, and the BUY / NOT A BUY line under the name keeps one fixed height." },
+      { kind: "fix", text: "With US stocks closed, the sidebar now says \"Stocks closed · no live trades until the open\" from the start, instead of \"Connected · markets closed\" that vanished 10 seconds in." },
+      { kind: "fix", text: "Dividends, Safest payers: you can now see why a bank's Debt part or a Cash flow part has no points (\"not filed\", \"no filings\"): the table is rebuilt whenever the code that builds it changes, instead of keeping an older copy for up to six hours." },
+      { kind: "fix", text: "Economy, next releases: a release no outside source makes its own call on now says \"no outside call\" instead of a dash (5 of 8 rows)." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "Under $10's share growth is read on the right share count, heating oil and gasoline say when their change is only since the last trade, and empty cells say why",
     changes: [
       { kind: "fix", text: "Under $10: you can now trust the \"Shares on file\" growth line for companies with more than one share class or an old share count: it is measured on the same share count the Undervalued list values them on (the diluted average when the filed count is years old or one class), and left out when no count can be trusted, instead of a one-class change such as +11% for a +3% company. The forward record keeps the figure it registered." },

@@ -143,6 +143,8 @@ export function useAssetVerdict(kind: MarketKind, id: string, chartBars: readonl
  * shows, with a link down to the card. Nothing while it is read.
  */
 /** tabs14: the header verdict's row: never wraps, so its height is the same before and after the verdict lands. */
+/** The Signal card's height while it reads, on a phone only (every loaded card there is taller than a screen). */
+export const SIGNAL_READING_HOLD = "min-h-[100dvh] sm:min-h-0";
 export const HEADER_VERDICT_ROW = "flex min-w-0 flex-nowrap items-center gap-x-2 overflow-hidden whitespace-nowrap";
 
 export function HeaderVerdict({ kind, id, chartBars, chartSource }: { kind: MarketKind; id: string; chartBars: readonly ChartBar[] | null; chartSource: string }) {
@@ -181,7 +183,10 @@ export function SignalCard({ kind, id, symbol, chartBars, chartSource }: { kind:
   );
   if (!card) {
     return (
-      <section id="signal" aria-label="Signal" className="card mb-4 scroll-mt-28 p-3" data-signal-card="empty">
+      // tabs14: on a phone the card grew from 94 px to 1,400-2,400 px when the reading landed, and pushed the chart
+      // under it off the screen (the live check's largest shift on every market page, listed as "dy -114 under the
+      // span row"). While it is still reading it holds a screen's height on a phone, so nothing in view moves then.
+      <section id="signal" aria-label="Signal" className={`card mb-4 scroll-mt-28 p-3 ${loading || waitingForChart ? SIGNAL_READING_HOLD : ""}`} data-signal-card="empty">
         {head}
         <p className="text-sm text-muted">{loading ? "Reading the stored closes…" : waitingForChart ? "Waiting for this page's daily chart…" : answer?.unavailable ?? "No daily closes for this market yet, so there is no reading."}</p>
       </section>
