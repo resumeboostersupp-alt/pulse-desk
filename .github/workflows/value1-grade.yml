@@ -5,6 +5,9 @@ name: Undervalued forward test
 # job (/api/jobs?mode=value1-grade, up to 40 s), inside the database's write window (the first ten minutes of each half
 # hour) and finished before the Watch (collect.yml) starts at :37. Store only: the site asks no outside host for it. The
 # answer is counts and one headline; nothing else is printed (the log is public).
+# bets7 (2026-12-20): a start GitHub makes late (best effort) no longer does nothing: the run waits for minutes 0 to 6 of
+# the next half hour (scripts/wait-db-window.sh, as bets-grade.yml and bets5-verdicts.yml since bets6). This job runs
+# less than hourly, so rt2's clock (rt-clock.yml) does not restart it; without the wait a late start lost the day.
 on:
   schedule:
     - cron: "3 23 * * *"
@@ -20,16 +23,19 @@ concurrency:
 jobs:
   grade:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    # Up to 30 minutes' wait for the window, one call, slack.
+    timeout-minutes: 36
     steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            scripts
       - name: Grade while the write window is open (one call)
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
-          if [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -ge 8 ]; then
-            echo "Outside the write window; the next scheduled run grades." | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
+          waited=$(bash scripts/wait-db-window.sh 0 6)
+          echo "waited ${waited}s for the write window, now $(date -u +%H:%M:%S)"
           code=$(curl -sS -o run.json -w "%{http_code}" --max-time 60 -A "github-actions-value1-grade" \
             -H "Authorization: Bearer $CRON_SECRET" \
             "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=value1-grade" || echo 000)
