@@ -605,3 +605,28 @@ test("screener4 S4: the Scans today view reads every list from the stores", asyn
   assert.ok(v.health.some((h) => h.id === "main") && v.health.some((h) => h.id === "build"));
   assert.equal(v.health.find((h) => h.id === "build")?.state, "late", "no lap ever finished");
 });
+
+test("screener4 Screener items 1-3: a stock on neither list takes its sector from its SEC SIC code; an empty insider or earnings cell says read or not", async () => {
+  const { sectorOfSic } = await import("./screener-scan.ts");
+  assert.deepEqual(["2834", "3674", "6798", "7372", "1311", "6770", "4911", "5812", "9999", "x"].map(sectorOfSic), ["Health Care", "Technology", "Real Estate", "Technology", "Energy", "Finance", "Utilities", "Consumer Discretionary", "Miscellaneous", null]);
+  const sql = await migratedDb();
+  const { buildScreenerRows, writePacks, everyStockCsv } = await import("./screener-every.server.ts");
+  await sql`insert into universe_names (symbol, ms_symbol, name, mic, venue, yahoo, price, prev_close, price_day, price_source) values
+    ('BIOX', 'BIOX', 'Bio X', 'XNAS', 'listed', 'BIOX', 4, 4, '2026-12-18', 'yahoo-wide'), ('NOSEC', 'NOSEC', 'No Sec', 'XNAS', 'listed', 'NOSEC', 4, 4, '2026-12-18', 'yahoo-wide')`;
+  const s = series(80, "2026-12-18", (i) => 4 + i / 1000);
+  await writePacks(sql, ["BIOX", "NOSEC"].map((symbol) => ({ symbol, pack: { ...s, v: s.d.map(() => null) }, longRead: "2026-12-18", reseed: false })));
+  await sql`insert into kv (key, value) values ('sec-form4:BIOX', ${JSON.stringify({ at: Date.parse("2026-12-16T10:00:00Z"), ok: true, cik: "1", sic: "2836", sicText: "Biological Products", refs: [], docs: {} })}::jsonb),
+    ('catalysts-calendar', ${JSON.stringify({ readAt: "2026-12-19T01:00:00Z", days: { "2027-01-05": { ok: true, at: "2026-12-19T01:00:00Z", rows: [["OTHER"]] } } })}::jsonb)`;
+  const NOW = Date.parse("2026-12-19T15:00:00Z");
+  await buildScreenerRows(sql, { until: NOW + 100_000, deps: { now: () => NOW, markets: [], small: [], directory: [], gate: { shown: true, every: null } } });
+  const rows = Object.fromEntries((await sql<{ symbol: string; sector: string | null; industry: string | null; sector_asof: string | null; insider_buys: number | null; earnings_asof: string | null }>`select symbol, sector, industry, sector_asof::text, insider_buys, earnings_asof::text from screener_rows`).map((r) => [r.symbol, r]));
+  assert.equal(rows.BIOX.sector, "Health Care");
+  assert.equal(rows.BIOX.industry, "Biological Products (SEC SIC 2836)");
+  assert.equal(rows.BIOX.sector_asof, "2026-12-16");
+  assert.equal(rows.BIOX.insider_buys, 0, "read, none filed");
+  assert.equal(rows.NOSEC.insider_buys, null, "never read");
+  assert.equal(rows.NOSEC.earnings_asof, "2026-12-19");
+  const csv = await everyStockCsv(sql, { kind: "all", fresh: "any" }, NOW);
+  assert.match(csv.csv, /BIOX.*none on the earnings calendar read 2026-12-19,none filed in the 90 days/);
+  assert.match(csv.csv, /NOSEC.*Form 4 filings not read yet/);
+});

@@ -23,6 +23,9 @@ export const FORM4_GAP_MS = 250;
 type Kept = {
   /** When the filing list was last asked for, and whether it answered. */
   at: number;
+  /** screener4: the company's SIC code and its words, as the same filing list states them (no other request). */
+  sic?: string | null;
+  sicText?: string | null;
   ok: boolean;
   cik: string | null;
   /** Requests made to the SEC for this symbol since `windowAt`; the count starts again a day after it. */
@@ -139,7 +142,9 @@ export async function loadInsiderFilings(symbol: string, now: number = Date.now(
               // A document read on an earlier day is kept; one that could not be read is asked for again today.
               const docs: Record<string, Form4Doc | null> = {};
               for (const r of refs) if (old[r.accession]) docs[r.accession] = old[r.accession];
-              kept = { at: now, ok: true, cik, windowAt, requests, refs, form4Days, docs };
+              const head = json as { sic?: unknown; sicDescription?: unknown };
+              const sic = typeof head.sic === "string" && /^\d{3,4}$/.test(head.sic.trim()) ? head.sic.trim() : typeof head.sic === "number" ? String(head.sic) : null;
+              kept = { at: now, ok: true, cik, windowAt, requests, refs, form4Days, docs, sic, sicText: typeof head.sicDescription === "string" ? head.sicDescription.slice(0, 80) : null };
             } else {
               kept = { at: now, ok: false, cik, windowAt, requests, refs: kept?.refs ?? [], form4Days: kept?.form4Days ?? [], docs: old };
               note = "The SEC's list of this company's filings could not be read just now; the site tries again in an hour.";

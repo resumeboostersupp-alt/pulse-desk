@@ -18,7 +18,7 @@ import {
   LEFT_OUT_TEXT, LONG_RANGE, ORDER_SQL, RANGE52_SPAN_DAYS, readingText, SHORT_RANGE, addDay, bandOf, cleanEveryQuery, dollarVolume, exchangeOf, kindOf, leftOutReason, liquidityOf, measurePack, mergePack, normaliseSymbol, parseSparkSeries, shownRank, whereOf, whyText,
   type Band, type EveryQuery, type ExchangeId, type Kind, type LeftOut, type Liquidity, type Pack,
 } from "./screener-every.ts";
-import { OUTSIDE_RECORD_NOTE, outsideRecord } from "./screener-scan.ts";
+import { OUTSIDE_RECORD_NOTE, outsideRecord, sectorOfSic } from "./screener-scan.ts";
 
 export const STATE_KEY = "screener-every-state";
 const SCAN_MARK_KEY = "universe-bars-scan-day";
@@ -209,6 +209,8 @@ type Ctx = {
   shorts: Map<string, { dtc: number | null; day: string }>;
   /** Distinct insiders with an open-market purchase in the 90 days to the close, and the newest such trade. */
   insiders: Map<string, { n: number; day: string }>;
+  /** screener4: companies whose SEC filing list the site has read (kv sec-form4:<SYMBOL>), with its SIC code and the day. */
+  secRead: Map<string, { day: string; sic: string | null; sicText: string | null }>;
   dir: Map<string, { letter: string; code: string; etf: boolean; name: string }>;
   signals: { day: string | null; all: Record<string, [Reading, number, VerdictCode?]> };
   spikes: { day: string | null; ratio: Map<string, number> };
@@ -276,7 +278,7 @@ async function context(sql: Sql, deps: BuildDeps, now: number): Promise<Ctx> {
 }
 
 /** screener3: the earnings calendar, short interest and insider purchases, each read once a build call (store only). */
-async function eventStores(sql: Sql, last: string): Promise<Pick<Ctx, "earnings" | "shorts" | "insiders">> {
+async function eventStores(sql: Sql, last: string): Promise<Pick<Ctx, "earnings" | "shorts" | "insiders" | "secRead">> {
   const page = (x: string) => x.replace(/\./g, "-");
   const earnings: Ctx["earnings"] = { asof: null, next: new Map() };
   try {
@@ -307,7 +309,21 @@ async function eventStores(sql: Sql, last: string): Promise<Pick<Ctx, "earnings"
   } catch {
     /* no filings */
   }
-  return { earnings, shorts, insiders };
+  // screener4: the companies the Form 4 reader has read the SEC's filing list of (so an empty insider cell can say "none
+  // filed" rather than "not read yet"), with the SIC code that list states (the sector for a stock on neither list).
+  const secRead: Ctx["secRead"] = new Map();
+  try {
+    for (const r of await sql<{ key: string; at: string | null; sic: string | null; txt: string | null; ok: boolean | null }>`
+      select key, value->>'at' as at, value->>'sic' as sic, value->>'sicText' as txt, (value->>'ok')::boolean as ok from kv where key like 'sec-form4:%'`) {
+      if (!r.ok || !r.at) continue;
+      const at = Number(r.at);
+      if (!Number.isFinite(at)) continue;
+      secRead.set(page(String(r.key).slice("sec-form4:".length)), { day: new Date(at).toISOString().slice(0, 10), sic: r.sic ?? null, sicText: r.txt ?? null });
+    }
+  } catch {
+    /* no kept filing lists */
+  }
+  return { earnings, shorts, insiders, secRead };
 }
 
 export type BuiltRow = {
@@ -332,10 +348,19 @@ export function rowOf(u: UniRow, ctx: Ctx, pack: Pack | null, scanDay: { day: st
     const e = ctx.earnings.next.get(u.symbol);
     const si = ctx.shorts.get(u.symbol);
     const ins = ctx.insiders.get(u.symbol);
+    const sec = ctx.secRead.get(u.symbol);
+    // screener4: a stock on neither list takes its sector from the SIC code its SEC filing list states, named as such.
+    const sicSector = !capRow?.sec && sec?.sic ? sectorOfSic(sec.sic) : null;
     return {
-      sector: capRow?.sec || null, industry: capRow?.ind || null, sector_asof: capRow?.sec ? ctx.listsDay : null,
-      earnings_day: e && (!day || e > day) ? e : null, earnings_asof: e && (!day || e > day) ? ctx.earnings.asof : null,
-      si_dtc: si ? round(si.dtc, 2) : null, si_day: si?.day ?? null, insider_buys: ins?.n ?? null, insider_day: ins?.day ?? null,
+      sector: capRow?.sec || sicSector || null,
+      industry: capRow?.ind || (sicSector ? `${sec!.sicText ? `${sec!.sicText} ` : ""}(SEC SIC ${sec!.sic})` : null),
+      sector_asof: capRow?.sec ? ctx.listsDay : sicSector ? sec!.day : null,
+      earnings_day: e && (!day || e > day) ? e : null,
+      // screener4: the calendar's day also when it lists no date for the row, so an empty cell reads "none on the calendar".
+      earnings_asof: ctx.earnings.asof,
+      si_dtc: si ? round(si.dtc, 2) : null, si_day: si?.day ?? null,
+      // screener4: 0 when the company's Form 4 list was read and holds no open-market purchase in 90 days; null when never read.
+      insider_buys: ins?.n ?? (sec ? 0 : null), insider_day: ins?.day ?? null,
     };
   };
   const base = {
@@ -959,7 +984,7 @@ export async function storeCensus(sql: Sql, now: number = Date.now()): Promise<R
 /** At most this many rows a download (the first of the current order; the file says so when there are more). */
 export const CSV_MAX = 5000;
 const CSV_HEAD = ["symbol", "name", "exchange", "type", "size_band", "company_value_musd", "close", "close_day", "source", "day_move", "move_5d", "move_20d", "x_usual_move", "volume_x_usual", "dollars_a_day", "trading",
-  "range_52w_position", "new_52w_high", "reading", "reason", "sector", "industry", "sector_asof", "next_earnings", "earnings_asof", "short_days_to_cover", "short_settle_day", "insider_buyers_90d", "insider_last_buy"];
+  "range_52w_position", "new_52w_high", "reading", "reason", "sector", "industry", "sector_asof", "next_earnings", "earnings_asof", "short_days_to_cover", "short_settle_day", "insider_buyers_90d", "insider_last_buy", "earnings_note", "insider_note"];
 /** One CSV field: quoted when needed; a leading = + - @ is prefixed so a spreadsheet never runs it as a formula. */
 export function csvField(x: unknown): string {
   if (x == null) return "";
@@ -981,6 +1006,9 @@ export async function everyStockCsv(sql: Sql, input: Partial<Record<keyof EveryQ
       r.symbol, r.name, r.exchange, r.kind, r.band, r.cap, r.close, r.day, r.source, r.ret1, r.ret5, r.ret20, r.z, r.relVol, r.dollarVol, r.liquidity,
       r.range52, r.high52 == null ? null : r.high52 ? "yes" : "no", r.verdict == null ? null : readingText(r, REASON_WORDS).split(":")[0], readingText(r, REASON_WORDS).replace(/^[^:]*:\s*/, ""),
       r.sector, r.industry, r.sector_asof, r.earnings_day, r.earnings_asof, r.si_dtc, r.si_day, r.insider_buys, r.insider_day,
+      // screener4: why an empty cell is empty.
+      r.earnings_day ? null : r.earnings_asof ? `none on the earnings calendar read ${r.earnings_asof}` : "earnings calendar not read",
+      r.insider_buys == null ? "Form 4 filings not read yet" : r.insider_buys === 0 ? "none filed in the 90 days (Form 4 list read)" : null,
     ].map(csvField).join(","));
   }
   const total = Number(n);
