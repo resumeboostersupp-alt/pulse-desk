@@ -58,3 +58,16 @@ test("a failed compute reaches the caller and is never kept; concurrent callers 
   assert.equal(runs, 1);
   assert.deepEqual(got.map((g) => g.value), [1, 1, 1]);
 });
+
+test("memory only: no kv row; the oldest copy goes past the cap", async () => {
+  const sql = await kvOnly();
+  clearReadMemory();
+  const { MEMORY_KEYS_MAX } = await import("./cached-read.server.ts");
+  let runs = 0;
+  for (let i = 0; i <= MEMORY_KEYS_MAX; i++) await cachedRead(sql, `page:${i}`, MIN, async () => ++runs, T0, { memoryOnly: true });
+  assert.equal((await sql<{ n: number }>`select count(*)::int as n from kv`)[0].n, 0);
+  assert.equal((await cachedRead(sql, `page:${MEMORY_KEYS_MAX}`, MIN, async () => ++runs, T0, { memoryOnly: true })).fromCache, true);
+  const before = runs;
+  assert.equal((await cachedRead(sql, "page:0", MIN, async () => ++runs, T0, { memoryOnly: true })).fromCache, false, "the first key was dropped at the cap");
+  assert.equal(runs, before + 1);
+});
