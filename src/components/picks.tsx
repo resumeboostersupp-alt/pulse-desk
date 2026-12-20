@@ -14,6 +14,7 @@ import { PicksHistory } from "@/components/picks-history";
 import { RuleSweepTable } from "@/components/rule-sweep";
 import { StockFactsFor } from "@/components/stock-facts";
 import { TiltChip } from "@/components/tilt-chip";
+import { SignalCellView, useSignalCells } from "@/components/signals-today";
 import { loadPicksBoard, type AvoidPick, type BuyPick, type PickReading, type PicksBoard, type PicksLoad } from "@/lib/picks.functions";
 import { PICKS_RULE, READINGS, VERDICT_WORDS, type ListEntry, type PicksResults } from "@/lib/picks-engine";
 import { picksEngineResults } from "@/lib/picks-engine-results";
@@ -115,7 +116,7 @@ function Readings({ readings, side }: { readings: PickReading[]; side: "buy" | "
   );
 }
 
-function PickCard({ p, asOf, hit, ranked, now, engineVerdict, onOpen }: { p: BuyPick; asOf: string; hit: { day: string; close: number; stop: number } | null; ranked?: number; now: PickNow | null; engineVerdict: string; onOpen?: (pick: { symbol: string; name: string }) => void }) {
+function PickCard({ p, asOf, hit, ranked, now, engineVerdict, onOpen, read }: { read?: ReturnType<typeof useSignalCells>; p: BuyPick; asOf: string; hit: { day: string; close: number; stop: number } | null; ranked?: number; now: PickNow | null; engineVerdict: string; onOpen?: (pick: { symbol: string; name: string }) => void }) {
   const below = p.stop != null && p.entry != null && p.entry > 0 ? 1 - p.stop / p.entry : null;
   return (
     <article className="rounded-lg border border-border p-3">
@@ -133,6 +134,7 @@ function PickCard({ p, asOf, hit, ranked, now, engineVerdict, onOpen }: { p: Buy
         </h4>
         <span className="text-xs text-muted">{p.sector}</span>
       </div>
+      {read && <p className="mt-1 text-xs"><span className="text-muted">Its reading today: </span><SignalCellView cell={read.cells.get(p.symbol)} notRead={read.notRead.get(p.symbol)} /></p>}
       <div className="mt-2">
         <WhyCard side="buy" readings={p.readings} engineVerdict={engineVerdict} />
       </div>
@@ -681,6 +683,9 @@ export function PicksView({ load, onOpen }: { load: PicksLoad | null | undefined
             ? b.p.monthsHeld - a.p.monthsHeld
             : (a.p.place ?? Infinity) - (b.p.place ?? Infinity),
     );
+  // tabs11: each listed stock's one BUY or NOT A BUY today (its Screener row's reading). The model's direction is the
+  // same for every row and its test failed, so it is said once above the table instead of on every row.
+  const read = useSignalCells((state?.buy ?? []).map((p) => p.symbol));
   const anyLatest = shownBuy.some((x) => x.n != null);
   const anyStop = shownBuy.some((x) => x.n?.toStop != null);
   const sectorMix = Object.entries((state?.buy ?? []).reduce<Record<string, number>>((acc, p) => ({ ...acc, [p.sector || "Other"]: (acc[p.sector || "Other"] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1]);
@@ -783,11 +788,12 @@ export function PicksView({ load, onOpen }: { load: PicksLoad | null | undefined
             </Fold>
             {view === "table" ? (
               <div className="mt-3 overflow-x-auto">
+                <p className="mb-1 text-xs text-muted">Every row is one the model ranks high, {history.verdicts.buy === "PASS ON HISTORY" ? "a kind of pick that passed its registered test" : "a kind of pick that failed its registered test"}; the Signal column is each stock&apos;s own reading.</p>
                 <table className="w-full text-left text-xs">
                   <thead className="text-[11px] uppercase tracking-wider text-muted">
                     <tr>
                       <th className="sticky left-0 bg-surface py-1 pr-2 font-medium">Stock</th>
-                      <th className="px-2 py-1 font-medium" title="Which way the model points, and whether that kind of pick passed its registered test">Points</th>
+                      <th className="px-2 py-1 font-medium" title="The stock's one BUY or NOT A BUY after the last stored close: the same reading as its Screener row and market page. The model's rank is not a reading.">Signal</th>
                       <th className="px-2 py-1 text-right font-medium" title="The model's rank among every stock it scored this month: 1 is its highest">Rank</th>
                       <th className="px-2 py-1 text-right font-medium" title={NOW_HEADER_TITLE}>Now</th>
                       {anyLatest && <th className="px-2 py-1 text-right font-medium" title="The newest close the site has stored (not a live price)">Latest close</th>}
@@ -800,7 +806,7 @@ export function PicksView({ load, onOpen }: { load: PicksLoad | null | undefined
                       return (
                         <tr key={p.symbol} onClick={onOpen ? () => onOpen({ symbol: p.symbol, name: p.name }) : undefined} title={onOpen ? "Open the chart" : undefined} className={`border-t border-border ${onOpen ? "cursor-pointer hover:bg-surface-2" : ""} ${hits[p.symbol] ? "text-down" : ""}`}>
                           <td className="sticky left-0 bg-surface py-1.5 pr-2">{p.symbol}{hits[p.symbol] ? <span className="ml-1 font-sans">stop hit</span> : null}<TiltChip symbol={p.symbol} className="ml-1" /></td>
-                          <td className="px-2 py-1.5 font-sans text-muted">{history.verdicts.buy === "PASS ON HISTORY" ? "up (passed a test)" : "up, but failed its test"}</td>
+                          <td className="px-2 py-1.5 font-sans"><SignalCellView cell={read.cells.get(p.symbol)} notRead={read.notRead.get(p.symbol)} /></td>
                           <td className="px-2 py-1.5 text-right">{placeText(p.place)}</td>
                           <td className="px-2 py-1.5 text-right font-sans"><NowCell id={p.symbol} /></td>
                           {anyLatest && <td className="px-2 py-1.5 text-right">{n ? price(n.last) : "–"}</td>}
@@ -815,7 +821,7 @@ export function PicksView({ load, onOpen }: { load: PicksLoad | null | undefined
             ) : (
               <div className="mt-3 grid gap-3 md:grid-cols-2">
                 {shownBuy.map(({ p, n }) => (
-                  <PickCard key={p.symbol} p={p} asOf={state.asOf} hit={hits[p.symbol] ?? null} ranked={state.ranked} now={n} engineVerdict={history.verdicts.buy} onOpen={onOpen} />
+                  <PickCard key={p.symbol} p={p} asOf={state.asOf} hit={hits[p.symbol] ?? null} ranked={state.ranked} now={n} engineVerdict={history.verdicts.buy} onOpen={onOpen} read={read} />
                 ))}
               </div>
             )}

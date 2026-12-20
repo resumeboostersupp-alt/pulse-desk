@@ -107,7 +107,7 @@ test("Screener spellings and the cell a Screener row draws", () => {
 test("every tab's stock list reads its Signal through the one shared reading", () => {
   // tabs10: each list hands its symbols to useSignalCells (the stored view, then the Screener's rows) or draws
   // StockSignal, which does; none computes a reading of its own.
-  for (const f of ["under10-wide.tsx", "explosive-board.tsx", "commodity-companies.tsx", "small-deals.tsx", "cheap-stocks.tsx", "bb-squeeze.tsx", "spikes.tsx", "congress-trades.tsx", "dividends-tab.tsx", "swing-tab.tsx", "swing2-panel.tsx"]) {
+  for (const f of ["under10-wide.tsx", "explosive-board.tsx", "commodity-companies.tsx", "small-deals.tsx", "cheap-stocks.tsx", "bb-squeeze.tsx", "spikes.tsx", "congress-trades.tsx", "dividends-tab.tsx", "swing-tab.tsx", "swing2-panel.tsx", "picks.tsx"]) {
     const src = readFileSync(new URL(`../../components/${f}`, import.meta.url), "utf8");
     assert.ok(/useSignalCells\(\s*[a-zA-Z]/.test(src) || /<StockSignal\b/.test(src), `${f} reads the shared reading for its symbols`);
     assert.ok(!/indicatorRule\(|verdictOf\(/.test(src), `${f} computes no reading of its own`);

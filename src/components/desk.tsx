@@ -4795,6 +4795,8 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
   const [since, setSince] = useState<SinceDay | null>(null);
   const rankedAt = result?.plays?.asOf ?? "";
   const sinceKey = all.map((pick) => pick.symbol).join(",");
+  // tabs11: each listed stock's one BUY or NOT A BUY today (its Screener row's reading); a place on the ranking is not a reading.
+  const read = useSignalCells(all.map((pick) => pick.symbol));
   useEffect(() => {
     if (!rankedAt || !sinceKey) return;
     let alive = true;
@@ -4974,6 +4976,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
                   <span className="font-mono text-sm font-medium">{pick.symbol}</span>
                   <span className="ml-2 text-sm">{pick.name}</span>
                   <span className="mt-0.5 block text-xs text-muted">{pick.sector}{pick.cap ? ` · ${capText(pick.cap)}` : ""}</span>
+                  <span className="mt-1 block" data-play-signal={pick.symbol}><SignalCellView cell={read.cells.get(pick.symbol)} notRead={read.notRead.get(pick.symbol)} /></span>
                   {/* On a phone the six badges fold into one line; the full set shows from the small breakpoint up. */}
                   <span className="mt-1 block truncate text-xs text-muted sm:hidden">
                     {[`Rank ${pick.rank}`, isStrong(pick) ? "strongest twentieth" : null, pick.months === 1 ? "new" : pick.months != null ? `${pick.months >= 12 ? "12+" : pick.months} mo` : null, pick.six ? "6-mo winner" : null, pick.month1 != null ? `last month ${gainText(pick.month1)}` : null].filter(Boolean).join(" · ")}

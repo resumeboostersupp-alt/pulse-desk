@@ -7,6 +7,7 @@ import { loadSentiment3Board, type S3BoardView } from "@/lib/sentiment3.function
 import { S3_RULE, S3_TESTS, type LeanShare, type S3Class } from "@/lib/sentiment3-day";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
+import { PartLoading } from "@/components/tab-shell";
 
 type Load = { board: S3BoardView | null; unavailable: string | null };
 let shared: Promise<Load> | null = null;
@@ -63,7 +64,9 @@ export function SentimentBoard({ list, onOpen }: { list: BoardList; onOpen?: (sy
       return kb - ka || a.symbol.localeCompare(b.symbol);
     });
   }, [state, list, filter, sort, query]);
-  if (!state) return <p className="text-sm text-muted">Loading what people are saying…</p>;
+  // tabs11: the same grey rows as the part's own fallback while the record loads, so the page does not shrink to one
+  // line and grow back (equity/sentiment moved 0.41 on 2026-12-20).
+  if (!state) return <PartLoading name="What people are saying" rows={8} />;
   if (state.unavailable) return <p className="text-sm text-muted">Sentiment: not available just now ({state.unavailable}).</p>;
   const b = state.board;
   if (!b) return <p className="text-sm text-muted" data-s3-board-empty>{EMPTY_NOTE}</p>;
