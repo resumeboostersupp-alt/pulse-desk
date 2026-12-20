@@ -404,3 +404,157 @@ test("stage B: the page's coverage line says how many have every figure and when
   assert.equal(coverageLine({ rows: 10, measuredToday: 10, figures: 10 }), "Figures for all 10.");
   assert.equal(coverageLine({ rows: 10, measuredToday: 2, figures: 4, waiting: 6, etaDays: 1 }), "Figures for 4 of 10; 6 fill over the next day (their first year of closes is being asked for).");
 });
+
+// ------------------------------------------------------------------ screener4 (S1, S2)
+
+/** A listing that trades every other weekday: `n` closes ending on `end`. */
+function sparse(n: number, end: string): { d: string[]; c: number[] } {
+  const all = series(n * 2, end, (i) => 3 + i / 500);
+  const d = all.d.filter((_, i) => (all.d.length - 1 - i) % 2 === 0);
+  return { d, c: d.map((_, i) => 3 + i / 250) };
+}
+
+test("screener4: a listing trading every session keeps 400 days; one trading on fewer sessions keeps its newest 260 closes within 800 days", async () => {
+  const { keptDays, PACK_KEEP_DAYS, KEEP_MIN_CLOSES, PACK_MAX_DAYS } = await import("./screener-every.ts");
+  const daily = series(560, "2026-12-18", () => 1).d;
+  const k = keptDays(daily);
+  assert.ok(k[0] >= "2025-11-13" && k.length < daily.length && k.length > 250, `${k[0]} ${k.length}`);
+  const thin = sparse(400, "2026-12-18").d;
+  const kt = keptDays(thin);
+  assert.equal(kt.length, KEEP_MIN_CLOSES);
+  assert.ok(Date.parse(`${kt.at(-1)}T00:00:00Z`) - Date.parse(`${kt[0]}T00:00:00Z`) > PACK_KEEP_DAYS * 86_400_000);
+  const rare = series(600, "2026-12-18", () => 1).d.filter((_, i) => i % 5 === 0);
+  const kr = keptDays(rare);
+  assert.ok(Date.parse(`${kr.at(-1)}T00:00:00Z`) - Date.parse(`${kr[0]}T00:00:00Z`) <= PACK_MAX_DAYS * 86_400_000);
+  // A two-year answer for a sparse listing gives it the 210 closes the rule needs; a pack's Marketstack mark is carried.
+  const two = sparse(250, "2026-12-18");
+  const m = mergePack({ d: two.d.slice(-120), c: two.c.slice(-120), v: two.d.slice(-120).map(() => null), ms: 3 }, two, { long: true });
+  assert.equal(m.pack.d.length, 250);
+  assert.equal(m.pack.ms, 3);
+});
+
+test("screener4 S1: every row without a reading is under exactly one named reason, and the lines say so", async () => {
+  const { whyNoReading, whyNoSummary, whyNoLines, NO_READING_ORDER } = await import("./screener-scan.ts");
+  const wk = "2026-12-14";
+  const pack = (first: string, n: number, extra: Partial<{ last: string; longRead: boolean; reseed: boolean; vols: number }> = {}) => ({ first, last: "2026-12-18", n, vols: 1, longRead: true, reseed: false, ...extra });
+  const base = { kind: "stock", day: "2026-12-18", verdict: null, inScan: false, bars: 0, pack: null, yahoo: true };
+  const cases: Array<[string, Parameters<typeof whyNoReading>[0]]> = [
+    ["read", { ...base, verdict: 1, bars: 250, pack: pack("2025-12-01", 250) }],
+    ["scan-unread", { ...base, inScan: true }],
+    ["stale", { ...base, day: "2026-12-01", pack: pack("2025-12-01", 250) }],
+    ["no-free-history", { ...base, yahoo: false }],
+    ["waiting", { ...base }],
+    ["waiting", { ...base, pack: pack("2026-12-18", 1, { longRead: false }) }],
+    ["history-behind", { ...base, bars: 250, pack: pack("2025-12-01", 250, { last: "2026-12-10" }) }],
+    ["young", { ...base, bars: 120, pack: pack("2026-06-20", 120) }],
+    ["sparse", { ...base, bars: 125, pack: pack("2025-12-10", 125) }],
+    ["rule-not-read", { ...base, bars: 230, pack: pack("2025-12-01", 230) }],
+  ];
+  for (const [want, r] of cases) assert.equal(whyNoReading(r, wk) ?? "read", want, want);
+  const rows = cases.map(([, r]) => r);
+  const s = whyNoSummary(rows, { last: "2026-12-18", weekFrom: wk, at: "2026-12-20T00:00:00Z", sessionsAhead: (k) => `+${k}` });
+  const total = s.read.n + NO_READING_ORDER.reduce((a, k) => a + s.reasons[k].n, 0);
+  assert.equal(total, rows.length, "nothing is unexplained");
+  assert.equal(s.reasons.waiting.n, 2);
+  assert.equal(s.young.later, 1);
+  assert.equal(s.young.lastDay, "+90");
+  const lines = whyNoLines(s);
+  assert.match(lines[0], /^1 of 10 listings carry a BUY \/ NOT A BUY reading/);
+  assert.ok(lines.some((l) => /^2 its first year of daily closes has not been asked yet/.test(l)));
+  assert.ok(lines.some((l) => /No kind is skipped/.test(l)));
+});
+
+test("screener4 S2: Marketstack's stored history fills volumes on agreeing days and older closes only for a short pack; split-adjusted; never when it disagrees", async () => {
+  const { marketstackFill, msAdjusted, outsideRecord } = await import("./screener-scan.ts");
+  // A 2-for-1 split on 2026-06-01: earlier unadjusted closes are twice today's basis, volumes half.
+  const raw = series(500, "2026-12-18", () => 0).d.map((d) => ({ day: d, close: d < "2026-06-01" ? 20 : 10, volume: d < "2026-06-01" ? 500 : 1000, splitFactor: d === "2026-06-01" ? 2 : 1 }));
+  const adj = msAdjusted(raw);
+  assert.ok(adj.every((r) => r.close === 10 && r.volume === 1000), "one share basis");
+  // A full Yahoo pack: volumes only, closes untouched.
+  const full = series(260, "2026-12-18", () => 10.01);
+  const f = marketstackFill({ ...full, v: full.d.map(() => null) }, adj);
+  assert.equal(f.closes, 0);
+  assert.equal(f.volumes, 260);
+  assert.deepEqual(f.pack.c, full.c);
+  assert.equal(f.pack.ms, undefined);
+  assert.equal(outsideRecord(f.pack), false);
+  // A short pack (Yahoo's year began late): older closes added and marked.
+  const short = series(100, "2026-12-18", () => 10);
+  const sh = marketstackFill({ ...short, v: short.d.map(() => null) }, adj);
+  assert.ok(sh.closes > 100 && sh.pack.d.length >= 210, String(sh.pack.d.length));
+  assert.ok((sh.pack.ms ?? 0) > 0);
+  assert.equal(outsideRecord(sh.pack), true);
+  // Another share basis or another listing: nothing merged.
+  const off = marketstackFill({ ...short, c: short.c.map(() => 30), v: short.d.map(() => null) }, adj);
+  assert.equal(off.why, "closes disagree");
+});
+
+test("screener4 S2: a listing whose year holds under 210 closes is asked two years once, stored, and marked outside the forward record", async () => {
+  const sql = await migratedDb();
+  const { runUniverse } = await import("./universe-wide.server.ts");
+  const { readPacks, writePacks, buildScreenerRows, FORWARD_KIND } = await import("./screener-every.server.ts");
+  const thin = sparse(135, "2026-12-18");
+  await sql`insert into universe_names (symbol, ms_symbol, name, mic, venue, yahoo, price, prev_close, price_day, price_source, yahoo_asked) values
+    ('THIN', 'THIN', 'Thin Co', 'PINX', 'otc', 'THIN', ${thin.c.at(-1)!}, 3, '2026-12-18', 'yahoo-wide', '2026-12-18')`;
+  await writePacks(sql, [{ symbol: "THIN", pack: { ...thin, v: thin.d.map(() => null) }, longRead: "2026-12-18", reseed: false }]);
+  await sql`insert into screener_rows (symbol, name, venue, exchange, kind, band, close, day, bars, in_scan) values ('THIN', 'Thin Co', 'otc', 'otc', 'stock', 'nano', 3.5, '2026-12-18', 135, false)`;
+  const log: string[] = [];
+  const two = sparse(260, "2026-12-18");
+  const fetch = async (url: string) => {
+    const u = new URL(url);
+    const range = u.searchParams.get("range") ?? "";
+    const asked = (u.searchParams.get("symbols") ?? "").split(",");
+    log.push(`${range}:${asked.join(",")}`);
+    const days = range === "2y" ? two : sparse(3, "2026-12-18");
+    const body = { spark: { result: asked.map((s) => ({ symbol: s, response: [{ timestamp: days.d.map(t), indicators: { quote: [{ close: days.c }] } }] })) } };
+    return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  const run = (iso: string) => runUniverse(sql, { until: Date.parse(iso) + 200_000, deps: { fetch, now: () => Date.parse(iso), gapMs: 0, listed: async () => [], mainScan: new Set() } });
+  const one = await run("2026-12-19T15:00:00Z");
+  assert.match(one.note, /two-year read for listings trading on fewer sessions: 1 asked, 1 stored/);
+  assert.deepEqual(log, ["2y:THIN"]);
+  assert.equal((await readPacks(sql, ["THIN"])).get("THIN")?.pack.d.length, 260);
+  log.length = 0;
+  await run("2026-12-19T16:00:00Z");
+  assert.deepEqual(log, [], "asked two years once only");
+  // The build reads it on its two years, marks the reading, and the forward record leaves it out.
+  const spy = series(300, "2026-12-18", (i) => 400 + i * 0.05);
+  await sql`insert into closes_daily (symbol, day, close, source) select 'SPY', d::date, c, 'test' from unnest(${spy.d}::text[], ${spy.c}::float8[]) as x(d, c)`;
+  const NOW = Date.parse("2026-12-19T15:00:00Z");
+  const note = await buildScreenerRows(sql, { until: NOW + 100_000, deps: { now: () => NOW, markets: [], small: [], directory: [], gate: { shown: true, every: null } } });
+  const [r] = await sql<{ verdict: number | null; reason: string | null; bars: number }>`select verdict, reason, bars from screener_rows where symbol = 'THIN'`;
+  assert.ok(r.verdict != null && r.bars === 260, note);
+  assert.match(String(r.reason), /not in the registered forward record/);
+  const { readEveryState } = await import("./screener-every.server.ts");
+  const w = (await readEveryState(sql)).counts?.whyNo;
+  assert.ok(w && w.read.n === 1 && w.outsideRecord === 1, JSON.stringify(w));
+  void FORWARD_KIND;
+});
+
+test("screener4 S2: the build fills packs from Marketstack's stored history (no request), a bounded slice a call, only while its closes are shown", async () => {
+  const sql = await migratedDb();
+  const { gzipSync } = await import("node:zlib");
+  const { writePacks, readPacks } = await import("./screener-every.server.ts");
+  const { fillFromMarketstack, readMsFill } = await import("./screener-scan.server.ts");
+  const full = series(260, "2026-12-18", () => 10);
+  const young = series(90, "2026-12-18", () => 10);
+  await writePacks(sql, [
+    { symbol: "BRK-B", pack: { ...full, v: full.d.map(() => null) }, longRead: "2026-12-18", reseed: false },
+    { symbol: "NEWB", pack: { ...young, v: young.d.map(() => null) }, longRead: "2026-12-18", reseed: false },
+  ]);
+  const hist = series(500, "2026-12-10", () => 10);
+  const body = (sym: string) => gzipSync(Buffer.from(JSON.stringify({ v: 1, symbol: sym, d: hist.d, o: [], h: [], l: [], c: hist.c, vol: hist.d.map(() => 4000), a: [], sf: hist.d.map(() => 1), dv: [] })));
+  for (const s of ["BRK.B", "NEWB"]) await sql`insert into marketstack_bars (symbol, first_day, last_day, n, body) values (${s}, ${hist.d[0]}::date, ${hist.d.at(-1)!}::date, ${hist.d.length}, ${body(s)})`;
+  await sql`insert into marketstack_eod (symbol, day, close, volume) values ('BRK.B', '2026-12-18', 10, 9000)`;
+  const NOW = Date.parse("2026-12-19T15:00:00Z");
+  assert.equal(await fillFromMarketstack(sql, { until: NOW + 60_000, shown: false, now: () => NOW }), "", "not while Marketstack's closes are hidden");
+  const note = await fillFromMarketstack(sql, { until: NOW + 60_000, shown: true, now: () => NOW });
+  assert.match(note, /2 packs took \d+ volumes and \d+ older closes \(lap done\)/);
+  const p = await readPacks(sql, ["BRK-B", "NEWB"]);
+  assert.deepEqual(p.get("BRK-B")!.pack.c, full.c, "a full Yahoo pack keeps its own closes");
+  assert.equal(p.get("BRK-B")!.pack.v.at(-1), 9000, "the session after the history pack, from the daily rows");
+  assert.equal(p.get("BRK-B")!.pack.ms, undefined);
+  assert.ok(p.get("NEWB")!.pack.d.length >= 210 && (p.get("NEWB")!.pack.ms ?? 0) > 0, JSON.stringify([p.get("NEWB")!.pack.d.length, p.get("NEWB")!.pack.ms, note, await readMsFill(sql)]));
+  assert.ok((await readMsFill(sql))?.lapDoneAt);
+  assert.equal(await fillFromMarketstack(sql, { until: NOW + 60_000, shown: true, now: () => NOW + 3_600_000 }), "", "a finished lap waits 30 days");
+});

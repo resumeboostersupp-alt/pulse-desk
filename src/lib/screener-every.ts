@@ -25,10 +25,21 @@ import { badRunDays } from "./marketstack.ts";
 
 // ------------------------------------------------------------------ the stored pack of closes
 
-/** One listing's stored daily closes, oldest first; v: the session volume when the read saw it, else null. */
-export type Pack = { d: string[]; c: number[]; v: Array<number | null> };
+/**
+ * One listing's stored daily closes, oldest first; v: the session volume when the read saw it, else null.
+ * screener4: ms, when set, is how many closes came from Marketstack's stored 15-year history (screener-scan.ts
+ * fillFromMarketstack) rather than Yahoo's answers; such a pack's reading is outside the registered forward record.
+ */
+export type Pack = { d: string[]; c: number[]; v: Array<number | null>; ms?: number };
 /** Calendar days a pack keeps behind its newest close: a year and the 3-month strength window, with room. */
 export const PACK_KEEP_DAYS = 400;
+/**
+ * screener4 (S2): a listing that trades on fewer sessions than the calendar has keeps at least its newest
+ * KEEP_MIN_CLOSES closes, reaching back at most PACK_MAX_DAYS, so a two-year read can give it the 210 closes the BUY
+ * rule needs. A listing that trades every session is unchanged (400 days hold about 275 closes).
+ */
+export const KEEP_MIN_CLOSES = 260;
+export const PACK_MAX_DAYS = 800;
 /** The range asked the first time a listing is read (and after a split the pack has not seen). */
 export const LONG_RANGE = "1y";
 /** The range asked on every later read. */
@@ -74,6 +85,7 @@ export function mergePack(old: Pack | null, got: { d: readonly string[]; c: read
   const vols = new Map<string, number | null>();
   const closes = new Map<string, number>();
   let reseed = false;
+  let replaced = false;
   if (old) {
     const gaps: number[] = [];
     const oldAt = new Map(old.d.map((d, i) => [d, i]));
@@ -87,16 +99,31 @@ export function mergePack(old: Pack | null, got: { d: readonly string[]; c: read
     old.d.forEach((d, i) => vols.set(d, old.v[i] ?? null));
     if (disagree && !opts.long) return { pack: old, reseed: true };
     if (!disagree) old.d.forEach((d, i) => closes.set(d, old.c[i]));
+    else replaced = true;
   }
   got.d.forEach((d, i) => {
     if (got.c[i] > 0) closes.set(d, got.c[i]);
   });
   if (got.volDay && ok(got.vol)) vols.set(got.volDay, got.vol);
   const days = [...closes.keys()].sort();
+  const kept = keptDays(days);
+  const pack: Pack = { d: kept, c: kept.map((d) => closes.get(d)!), v: kept.map((d) => vols.get(d) ?? null) };
+  // Marketstack's closes stay marked while the pack keeps them (a long answer on another share basis replaces them).
+  if (old?.ms && !replaced) pack.ms = old.ms;
+  return { pack, reseed };
+}
+
+/** The days a pack keeps (ascending in, ascending out): PACK_KEEP_DAYS, or the newest KEEP_MIN_CLOSES within PACK_MAX_DAYS. */
+export function keptDays(days: readonly string[]): string[] {
   const newest = days[days.length - 1];
-  const from = newest ? new Date(dayMs(newest) - PACK_KEEP_DAYS * 86_400_000).toISOString().slice(0, 10) : "";
-  const kept = days.filter((d) => d >= from);
-  return { pack: { d: kept, c: kept.map((d) => closes.get(d)!), v: kept.map((d) => vols.get(d) ?? null) }, reseed };
+  if (!newest) return [];
+  let from = new Date(dayMs(newest) - PACK_KEEP_DAYS * 86_400_000).toISOString().slice(0, 10);
+  const floor = new Date(dayMs(newest) - PACK_MAX_DAYS * 86_400_000).toISOString().slice(0, 10);
+  if (days.length > KEEP_MIN_CLOSES) {
+    const k = days[days.length - KEEP_MIN_CLOSES];
+    if (k < from) from = k < floor ? floor : k;
+  } else if (days[0] < from) from = days[0] < floor ? floor : days[0];
+  return days.filter((d) => d >= from);
 }
 
 /** One session's close and volume (the nightly scans' kv "day-quotes" row) onto a pack. */
@@ -275,10 +302,13 @@ export function measurePack(pack: Pack | null, spy: readonly DayBar[]): Measured
 }
 
 /** Why a row has no figures, or fewer than the others, in a few plain words. Null when every figure is read. */
-export function whyText(a: { bars: number; source: string | null; inScan: boolean; hasVerdict: boolean; hasZ: boolean; everySessions?: number | null }): string | null {
+export function whyText(a: { bars: number; source: string | null; inScan: boolean; hasVerdict: boolean; hasZ: boolean; everySessions?: number | null; firstDay?: string | null; day?: string | null }): string | null {
   if (a.inScan) return a.hasVerdict ? null : "In the nightly scan; the indicator rule did not read it today.";
   if (a.source === "marketstack" && a.bars < 2) return `Priced by Marketstack's rotation${a.everySessions ? ` (about every ${a.everySessions} sessions)` : ""}: no daily history to measure.`;
   if (a.bars < 2) return "One stored close so far: the moves need the daily history that builds up from the next reads.";
+  // screener4: a year of closes with fewer than 210 in it is a listing that trades on fewer sessions, not a short record.
+  const spansYear = a.firstDay && a.day && dayMs(a.day) - dayMs(a.firstDay) >= 357 * 86_400_000;
+  if (spansYear && a.bars < 210 && !a.hasVerdict) return `Trades on fewer sessions: ${a.bars} daily closes since ${a.firstDay}; the BUY rule needs 210 (two years of closes are asked).`;
   if (!a.hasZ) return `${a.bars} daily closes stored: the usual-move figures need 64, the BUY rule 210.`;
   if (!a.hasVerdict) return `${a.bars} daily closes stored: the BUY rule needs 210 (and 3 months of SPY).`;
   return null;

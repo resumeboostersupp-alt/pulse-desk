@@ -78,7 +78,9 @@ export async function writeOpps(sql: Sql, last: string, now: number): Promise<st
   if (close == null || now - close < FORWARD_SETTLE_MS) return "";
   const [had] = await sql<{ n: number }>`select count(*)::int as n from estimates where kind = ${OPPS_KIND} and subject = 'stocks' and slot = ${last}`;
   if (Number(had?.n ?? 0)) return "";
-  const list = rankOpps((await readOppInputs(sql, last)).inputs.filter((x) => x.day === last)).map(recordRowOf);
+  // screener4: a BUY read on more than a year of closes or on Marketstack's history is outside the registered data.
+  const { OUTSIDE_RECORD_NOTE } = await import("./screener-scan.ts");
+  const list = rankOpps((await readOppInputs(sql, last)).inputs.filter((x) => x.day === last && !(x.reason ?? "").includes(OUTSIDE_RECORD_NOTE))).map(recordRowOf);
   const due = new Date(Date.parse(`${last}T21:00:00Z`) + 35 * 86_400_000).toISOString();
   const got = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail)
     values (${OPPS_KIND}, 'stocks', ${last}, ${due}::timestamptz, ${list.length}::float8, ${JSON.stringify({ registerId: OPPS_ID, day: last, columns: ["symbol", "evidence", "parts", "close", "liquidity"], rows: list })}::jsonb)

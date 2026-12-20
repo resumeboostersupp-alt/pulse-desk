@@ -18,6 +18,7 @@ import {
   LEFT_OUT_TEXT, LONG_RANGE, ORDER_SQL, RANGE52_SPAN_DAYS, readingText, SHORT_RANGE, addDay, bandOf, cleanEveryQuery, dollarVolume, exchangeOf, kindOf, leftOutReason, liquidityOf, measurePack, mergePack, normaliseSymbol, parseSparkSeries, shownRank, whereOf, whyText,
   type Band, type EveryQuery, type ExchangeId, type Kind, type LeftOut, type Liquidity, type Pack,
 } from "./screener-every.ts";
+import { OUTSIDE_RECORD_NOTE, outsideRecord } from "./screener-scan.ts";
 
 export const STATE_KEY = "screener-every-state";
 const SCAN_MARK_KEY = "universe-bars-scan-day";
@@ -46,7 +47,7 @@ const encode = (p: Pack) => gzipSync(Buffer.from(JSON.stringify(p), "utf8")).toS
 const decode = (b64: string): Pack | null => {
   try {
     const p = JSON.parse(gunzipSync(Buffer.from(b64, "base64")).toString("utf8")) as Pack;
-    return Array.isArray(p?.d) && Array.isArray(p?.c) ? { d: p.d, c: p.c, v: Array.isArray(p.v) ? p.v : p.d.map(() => null) } : null;
+    return Array.isArray(p?.d) && Array.isArray(p?.c) ? { d: p.d, c: p.c, v: Array.isArray(p.v) ? p.v : p.d.map(() => null), ...(typeof p.ms === "number" && p.ms > 0 ? { ms: p.ms } : {}) } : null;
   } catch {
     return null;
   }
@@ -175,8 +176,13 @@ export type EveryCounts = {
   /** US listings still waiting for their first year of closes from the seed lane, and the days that takes. */
   waiting?: number;
   etaDays?: number;
+  /** screener4 S2: listings waiting for their two-year read, and the days until the last is asked. */
+  deepWaiting?: number;
+  deepEtaDays?: number;
   /** screener3: rows by sector (the filter's list), and how many rows carry each newer column (the coverage shown). */
   bySector?: Record<string, number>;
+  /** screener4 S1: every row without a reading under one named reason, with the lines Data status shows. */
+  whyNo?: import("./screener-scan.ts").WhyNoSummary & { text: string[] };
   columns?: { sector: number; range52: number; earnings: number; shorts: number; insiders: number; reason: number; asof: { sector: string | null; earnings: string | null; shorts: string | null; insiders: string | null } };
 };
 export type EveryState = {
@@ -373,8 +379,8 @@ export function rowOf(u: UniRow, ctx: Ctx, pack: Pack | null, scanDay: { day: st
       ...base, close: m.close, day: m.day, source: u.price_source ?? "yahoo-wide", ret1: round(m.ret1), ret5: round(m.ret5), ret20: round(m.ret20), z: round(m.z, 4),
       rel_vol: round(m.relVol, 4), dollar_vol: round(dollars, 0), dv_basis: dvBasis, liquidity, high63: m.high63, low63: m.low63,
       verdict: m.verdict, reading: m.reading, rank: round(rank, 6), bars: m.bars,
-      why: whyText({ bars: m.bars, source: u.price_source, inScan: false, hasVerdict: m.verdict != null, hasZ: m.z != null || m.high63 != null, everySessions: ctx.gate.every }),
-      ...ev(m.day), range52: round(m.range52, 4), high52: m.high52, reason: m.reason,
+      why: whyText({ bars: m.bars, source: u.price_source, inScan: false, hasVerdict: m.verdict != null, hasZ: m.z != null || m.high63 != null, everySessions: ctx.gate.every, firstDay: pack?.d[0] ?? null, day: m.day }),
+      ...ev(m.day), range52: round(m.range52, 4), high52: m.high52, reason: m.reason && outsideRecord(pack) ? `${m.reason} ${OUTSIDE_RECORD_NOTE}` : m.reason,
     };
   }
   // The newest close is later than the stored history: its day move only, from the close before it when stored.
@@ -418,13 +424,23 @@ export async function readEveryState(sql: Sql): Promise<EveryState> {
 }
 
 /** The header's counts, from screener_rows (once a lap; 25,000-odd small rows). */
-export async function everyCounts(sql: Sql, last: string, deps: { mainScan?: ReadonlySet<string> } = {}): Promise<EveryCounts> {
+export async function everyCounts(sql: Sql, last: string, deps: { mainScan?: ReadonlySet<string>; now?: number } = {}): Promise<EveryCounts> {
   const week = weekFrom(last);
-  const backlog = async (): Promise<{ waiting?: number; etaDays?: number }> => {
+  const backlog = async (): Promise<{ waiting?: number; etaDays?: number; deepWaiting?: number; deepEtaDays?: number }> => {
     try {
       const u = await import("./universe-wide.server.ts");
-      const b = await u.seedBacklog(sql, deps);
-      return { waiting: b.waiting, etaDays: u.seedDays(b.waiting, b.dailyAsk) };
+      const b = await u.seedBacklog(sql, { mainScan: deps.mainScan });
+      // screener4 S2: the two-year read's list waits behind the seed lane, in the same daily ceiling.
+      let deep: { deepWaiting?: number; deepEtaDays?: number } = {};
+      try {
+        const d = await import("./screener-scan.server.ts");
+        const scan = deps.mainScan ? [...deps.mainScan] : (await import("./universe-data.ts")).universe.markets.map((m) => m.s);
+        const n = await d.deepBacklog(sql, last, [...scan, ...(await d.readDeepDone(sql))]);
+        deep = { deepWaiting: n, deepEtaDays: u.seedDays(b.waiting + n, b.dailyAsk) };
+      } catch {
+        /* no deep list */
+      }
+      return { waiting: b.waiting, etaDays: u.seedDays(b.waiting, b.dailyAsk), ...deep };
     } catch {
       return {};
     }
@@ -444,19 +460,34 @@ export async function everyCounts(sql: Sql, last: string, deps: { mainScan?: Rea
       count(*) filter (where insider_buys > 0)::int as c_insiders, count(reason)::int as c_reason,
       max(sector_asof)::text as a_sector, max(earnings_asof)::text as a_earnings, max(si_day)::text as a_shorts, max(insider_day)::text as a_insiders
     from screener_rows`;
+  const whyNo = async (): Promise<EveryCounts["whyNo"]> => {
+    try {
+      const [{ whyNoBreakdown }, { whyNoLines }] = await Promise.all([import("./screener-scan.server.ts"), import("./screener-scan.ts")]);
+      const w = await whyNoBreakdown(sql, last, week, deps.now ?? Date.now());
+      return { ...w, text: whyNoLines(w) };
+    } catch {
+      return undefined;
+    }
+  };
   const group = async (col: "exchange" | "kind" | "source" | "sector") =>
     Object.fromEntries((await sql.query<{ k: string; n: number }>(`select coalesce(${col}, '') as k, count(*)::int as n from screener_rows group by 1`, [])).map((r) => [r.k, Number(r.n)]));
-  return {
+  const out: EveryCounts = {
     day: last, rows: Number(c?.rows ?? 0), today: Number(c?.today ?? 0), week: Number(c?.week ?? 0), older: Number(c?.older ?? 0),
     measuredToday: Number(c?.measured ?? 0), readToday: Number(c?.read ?? 0), buyToday: Number(c?.buy ?? 0), thinBuyToday: Number(c?.thin_buy ?? 0),
     byExchange: await group("exchange"), byKind: await group("kind"), bySource: await group("source"),
     figures: Number(c?.figures ?? 0), readAny: Number(c?.read_any ?? 0), ...(await backlog()),
     bySector: Object.fromEntries(Object.entries(await group("sector")).filter(([k]) => k)),
+    ...(await (async () => {
+      const w = await whyNo();
+      return w ? { whyNo: w } : {};
+    })()),
     columns: {
       sector: Number(c?.c_sector ?? 0), range52: Number(c?.c_range52 ?? 0), earnings: Number(c?.c_earnings ?? 0), shorts: Number(c?.c_shorts ?? 0), insiders: Number(c?.c_insiders ?? 0), reason: Number(c?.c_reason ?? 0),
       asof: { sector: (c?.a_sector as unknown as string) ?? null, earnings: (c?.a_earnings as unknown as string) ?? null, shorts: (c?.a_shorts as unknown as string) ?? null, insiders: (c?.a_insiders as unknown as string) ?? null },
     },
   };
+  if (out.whyNo && out.deepWaiting) out.whyNo.text.push(`${out.deepWaiting.toLocaleString("en-US")} listings that trade on fewer sessions wait for their two-year read (the last asked in about ${out.deepEtaDays ?? 1} day${(out.deepEtaDays ?? 1) === 1 ? "" : "s"}, inside Yahoo's daily ceiling).`);
+  return out;
 }
 
 /** The session four before `last`: "this week" is the last five sessions. */
@@ -501,6 +532,16 @@ export async function buildScreenerRows(sql: Sql, opts: { until: number; deps?: 
   const packsAdded = await addScanDays(sql);
   const ctx = await context(sql, deps, now());
   s.everySessions = ctx.gate.every;
+  // screener4 S2: Marketstack's stored 15-year history into the packs (volumes; older closes for short packs), a
+  // bounded slice a call while its lap runs. No request: the history is already stored.
+  let msFill = "";
+  if (opts.until - now() > 60_000) {
+    try {
+      msFill = await (await import("./screener-scan.server.ts")).fillFromMarketstack(sql, { until: Math.min(opts.until - 40_000, now() + 20_000), shown: ctx.gate.shown, now });
+    } catch (e) {
+      msFill = `; Marketstack's stored history not filled: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"}`;
+    }
+  }
   if (!s.cursor) s.lapStartedAt = new Date(now()).toISOString();
   let seen = 0;
   let written = 0;
@@ -550,7 +591,7 @@ export async function buildScreenerRows(sql: Sql, opts: { until: number; deps?: 
         reconNote = `; reconciliation not run: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"}`;
       }
     }
-    s.counts = await everyCounts(sql, ctx.last, { mainScan: ctx.scan });
+    s.counts = await everyCounts(sql, ctx.last, { mainScan: ctx.scan, now: now() });
     const c = s.counts;
     tail = `; lap done: ${c.rows.toLocaleString("en-US")} US listings with a price (${c.today.toLocaleString("en-US")} closed ${ctx.last}, ${c.measuredToday.toLocaleString("en-US")} measured, ${c.readToday.toLocaleString("en-US")} with a BUY / NOT A BUY reading, ${c.buyToday} BUY of which ${c.thinBuyToday} thinly traded)${gone.length ? `; ${gone.length} rows without a close removed` : ""}`;
     tail += reconNote;
@@ -559,7 +600,7 @@ export async function buildScreenerRows(sql: Sql, opts: { until: number; deps?: 
   }
   s.note = null;
   await kvPut(sql, STATE_KEY, s);
-  return `screener every stock: ${seen.toLocaleString("en-US")} listings read, ${written.toLocaleString("en-US")} rows changed${packsAdded ? `, ${packsAdded.toLocaleString("en-US")} packs took the nightly scans' close and volume` : ""}${tail}`;
+  return `screener every stock: ${seen.toLocaleString("en-US")} listings read, ${written.toLocaleString("en-US")} rows changed${packsAdded ? `, ${packsAdded.toLocaleString("en-US")} packs took the nightly scans' close and volume` : ""}${msFill}${tail}`;
 }
 
 // ------------------------------------------------------------------ completeness (screener2 stage B)
@@ -798,7 +839,9 @@ export async function writeForward(sql: Sql, last: string, now: number): Promise
   if (Number(had?.n ?? 0)) return "";
   const rows = await sql<{ symbol: string; reading: string; verdict: number; close: number; dollar_vol: number | null; liquidity: string | null }>`
     select symbol, reading, verdict, close, dollar_vol, liquidity from screener_rows
-    where day = ${last}::date and not in_scan and verdict is not null and kind in ('stock', 'adr') order by symbol`;
+    where day = ${last}::date and not in_scan and verdict is not null and kind in ('stock', 'adr')
+      -- screener4: a reading on more than a year of closes or on Marketstack's history is outside the registered data.
+      and coalesce(reason, '') not like ${`%${OUTSIDE_RECORD_NOTE}%`} order by symbol`;
   const list = rows.map((r) => [String(r.symbol), String(r.reading), Number(r.verdict), Number(r.close), r.dollar_vol == null ? null : Math.round(Number(r.dollar_vol)), r.liquidity ?? null]);
   const due = new Date(Date.parse(`${last}T21:00:00Z`) + 35 * 86_400_000).toISOString();
   const got = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail)

@@ -16,6 +16,7 @@
 import type { Sql } from "./db.ts";
 import { lastClosedSession, newYorkNow, sessionCloseMs, sessionsBetween } from "./nyse-calendar.ts";
 import { LONG_RANGE, SHORT_RANGE } from "./screener-every.ts";
+import { DEEP_RANGE } from "./screener-scan.ts";
 import { readPacks, storeSparkPacks, wantsLong, type StoredPack } from "./screener-every.server.ts";
 import {
   YAHOO_BATCH, YAHOO_DAILY_MAX, YAHOO_TRIES, buildUniverse, cleanWideQuery, freshnessText, parseSparkDaily, sessionsOld, venueCounts,
@@ -247,7 +248,7 @@ export async function readYahooWide(sql: Sql, s: UniverseState, until: number, d
   let lastAt = 0;
   let notFoundRun = 0;
   // The lanes in order: every listing due this session, then a catch-up round when one is due, then the seed lane.
-  type Lane = "due" | "catchup" | "seed";
+  type Lane = "due" | "catchup" | "seed" | "deep";
   let lane = "due" as Lane;
   let queue: AskRow[] = [];
   let caught = 0;
@@ -256,6 +257,10 @@ export async function readYahooWide(sql: Sql, s: UniverseState, until: number, d
   let longAsked = 0;
   let packsWritten = 0;
   let misses: Set<string> | null = null;
+  // screener4 S2: listings whose stored year holds under 210 closes, asked once for two years (kv universe-deep-done).
+  let deepDone: Set<string> | null = null;
+  let deepAsked = 0;
+  let deepGot = 0;
   const nextBatch = async (): Promise<AskRow[]> => {
     for (;;) {
       if (lane === "due") {
@@ -283,8 +288,19 @@ export async function readYahooWide(sql: Sql, s: UniverseState, until: number, d
         }
         return queue.splice(0, YAHOO_BATCH);
       }
-      if (!misses) misses = await readSeedMisses(sql, target).catch(() => new Set<string>());
-      if (!queue.length) queue = await seedList(sql, deps, misses, LANE_FETCH).catch(() => []);
+      if (lane === "seed") {
+        if (!misses) misses = await readSeedMisses(sql, target).catch(() => new Set<string>());
+        if (!queue.length) queue = await seedList(sql, deps, misses, LANE_FETCH).catch(() => []);
+        if (queue.length) return queue.splice(0, YAHOO_BATCH);
+        lane = "deep";
+        continue;
+      }
+      const d = await import("./screener-scan.server.ts");
+      if (!deepDone) deepDone = await d.readDeepDone(sql).catch(() => new Set<string>());
+      if (!queue.length) {
+        const scan = deps.mainScan ? [...deps.mainScan] : (await import("./universe-data.ts")).universe.markets.map((m) => m.s);
+        queue = await d.deepList(sql, target, [...scan, ...deepDone], LANE_FETCH).catch(() => []);
+      }
       return queue.splice(0, YAHOO_BATCH);
     }
   };
@@ -300,11 +316,11 @@ export async function readYahooWide(sql: Sql, s: UniverseState, until: number, d
     // range=1y instead of 5d: the same one request for 20 listings, a longer answer.
     const us = batch.filter((b) => b.venue !== "foreign");
     const packs = await readPacksSafe(sql, us.map((b) => b.symbol));
-    const long = lane === "seed" || us.some((b) => wantsLongOf(packs, b.symbol));
+    const long = lane === "seed" || lane === "deep" || us.some((b) => wantsLongOf(packs, b.symbol));
     if (long) longAsked++;
     let res: Response;
     try {
-      res = await fetcher(`https://${YAHOO_HOST}/v7/finance/spark?symbols=${batch.map((b) => encodeURIComponent(b.yahoo)).join(",")}&range=${long ? LONG_RANGE : SHORT_RANGE}&interval=1d`, { headers: HEADERS, signal: AbortSignal.timeout(15_000) });
+      res = await fetcher(`https://${YAHOO_HOST}/v7/finance/spark?symbols=${batch.map((b) => encodeURIComponent(b.yahoo)).join(",")}&range=${lane === "deep" ? DEEP_RANGE : long ? LONG_RANGE : SHORT_RANGE}&interval=1d`, { headers: HEADERS, signal: AbortSignal.timeout(15_000) });
     } catch {
       stop = "Yahoo did not answer";
       break;
@@ -334,6 +350,14 @@ export async function readYahooWide(sql: Sql, s: UniverseState, until: number, d
       got = parseSparkDaily(json);
       notFoundRun = 0;
       if (us.length && packs) packsWritten += await storeSparkPacks(sql, us, json, packs, long, target, written);
+    }
+    if (lane === "deep") {
+      // Deep lane: prices and tries are left as they are; every listing asked is marked done (never asked two years again).
+      for (const b of batch) deepDone!.add(b.symbol);
+      await (await import("./screener-scan.server.ts")).saveDeepDone(sql, deepDone!, now()).catch(() => undefined);
+      deepAsked += batch.length;
+      deepGot += written.size;
+      continue;
     }
     if (lane === "seed") {
       // Seed lane: prices and tries are left as they are; a listing with no year stored after the answer is a miss
@@ -391,8 +415,9 @@ export async function readYahooWide(sql: Sql, s: UniverseState, until: number, d
   s.today.missed += missed;
   if (!asked && !stop) return null;
   const history = packsWritten || longAsked ? `; daily history: ${packsWritten.toLocaleString("en-US")} US listings' closes stored, ${longAsked.toLocaleString("en-US")} requests asked a year${seeded ? `, ${seeded.toLocaleString("en-US")} listings given their first year` : ""}` : "";
+  const deep = deepAsked ? `; two-year read for listings trading on fewer sessions: ${deepAsked.toLocaleString("en-US")} asked, ${deepGot.toLocaleString("en-US")} stored` : "";
   const catchup = catchAsked ? `; catch-up for ${target}: ${catchAsked.toLocaleString("en-US")} listings asked again, ${caught.toLocaleString("en-US")} now priced at that close` : "";
-  return `Yahoo daily read: ${asked.toLocaleString("en-US")} listings asked, ${priced.toLocaleString("en-US")} priced, ${missed.toLocaleString("en-US")} with no answer (${s.today.requests.toLocaleString("en-US")} of ${YAHOO_DAILY_MAX.toLocaleString("en-US")} requests today)${catchup}${history}${stop ? `; ${stop}` : ""}`;
+  return `Yahoo daily read: ${asked.toLocaleString("en-US")} listings asked, ${priced.toLocaleString("en-US")} priced, ${missed.toLocaleString("en-US")} with no answer (${s.today.requests.toLocaleString("en-US")} of ${YAHOO_DAILY_MAX.toLocaleString("en-US")} requests today)${catchup}${history}${deep}${stop ? `; ${stop}` : ""}`;
 }
 
 /**
