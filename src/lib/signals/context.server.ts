@@ -4,6 +4,7 @@
 import type { Sql } from "../db.ts";
 import type { S3Row } from "../sentiment3-day.ts";
 import { insiderChip, moodChips, senateChip, shortChip, type ContextChip, type InsiderCover, type InsiderRow, type SenateRow, type ShortRow } from "./context.ts";
+import { GATED_DATASETS, gateOf, offLine, type StatusRow } from "../learn/feature-gate.ts";
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 
@@ -34,7 +35,7 @@ export async function contextChipsFor(sql: Sql, kind: string, symbols: readonly 
   const chips = moodChips(mood);
   if (kind !== "equity") return chips;
   const sym = names[0];
-  const [short, insider, senate, cover] = await Promise.all([
+  const [short, insider, senate, cover, status] = await Promise.all([
     sql<{ settle: string; shares: number | null; previous: number | null; dtc: number | null }>`
       select settle_date::text as settle, short_shares as shares, previous_shares as previous, days_to_cover as dtc
       from short_interest_reports where symbol = ${sym} order by settle_date desc limit 1`
@@ -53,6 +54,15 @@ export async function contextChipsFor(sql: Sql, kind: string, symbols: readonly 
     sql<{ refs: unknown }>`select value->'refs' as refs from kv where key = ${`sec-form4:${sym}`}`
       .then(([r]): InsiderCover => insiderCoverOf(r ? asJson<Array<{ filed?: string }> | null>(r.refs) : null))
       .catch((): InsiderCover => ({ read: true, since: null })),
+    // learn3 stage C item 5: the collector's newest data status judgement of each dataset a chip is built from
+    sql<{ dataset: string; state: string; checked_at: unknown; findings: unknown }>`
+      select distinct on (dataset) dataset, state, checked_at, findings from data_status
+      where dataset = any(${[...GATED_DATASETS]}::text[]) and checked_at > now() - interval '2 days' order by dataset, checked_at desc`
+      .then((rs) => new Map(rs.map((r): [string, StatusRow] => [r.dataset, { dataset: r.dataset, state: r.state, checkedAt: r.checked_at instanceof Date ? r.checked_at.toISOString() : String(r.checked_at), findings: asJson<StatusRow["findings"]>(r.findings) ?? [] }])))
+      .catch(() => new Map<string, StatusRow>()),
   ]);
-  return [...chips, shortChip(short), insiderChip(insider, today, cover), senateChip(senate, today)];
+  const now = Date.now();
+  const gated = (c: ContextChip, g: ReturnType<typeof gateOf>): ContextChip =>
+    !g.on ? { ...c, value: "off", line: offLine(g), asOf: null } : g.notes.length ? { ...c, line: `${c.line} Note: ${g.notes.join("; ")}.` } : c;
+  return [...chips, gated(shortChip(short), gateOf("shortInterest", status, now)), gated(insiderChip(insider, today, cover), gateOf("insiderTrades", status, now)), senateChip(senate, today)];
 }
