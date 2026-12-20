@@ -147,7 +147,7 @@ export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly st
   "grade swing candidates": { lane: "stocks", hosts: [] },
   "bb squeeze": { lane: "stocks", hosts: [] },
   "explosive closes": { lane: "stocks", hosts: [] },
-  "signals today": { lane: "stocks", hosts: [] },
+  "signals today": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] }, // tabs8-c: SPY's two years, once, when no store holds them
   "value view": { lane: "stocks", hosts: [] },
   "grade squeeze v3": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
   explosive4: { lane: "stocks", hosts: [] },
