@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "A failed GitHub job now shows on Data status, and the site's own checks stop emailing about problems already reported",
+    changes: [
+      { kind: "fix", text: "Sources, Data status: every GitHub job run that failed in the last 24 hours, on any branch, is listed with a link to the run. A failed run on main is also a red item on the health page and opens one issue, so you no longer learn about it only from GitHub's email." },
+      { kind: "fix", text: "The health alert's own run now succeeds when the check itself worked. Red items reach you as issues: one when a problem first goes red, closed when it clears, and reopened if it comes back. It used to fail every two hours while any known red stayed open, which sent an email each time." },
+      { kind: "fix", text: "Updates to the site's packages pass their checks again. The check now runs the same npm version that writes the lock file, so it no longer refuses it. Branches that only run a data job no longer start the full check, and their runs no longer send failure emails." },
+      { kind: "fix", text: "The hand-kept calendars of BLS release dates and of coin network upgrades now show on the health page 45 days before they need re-reading, and go red 14 days before. Producer-price release dates are added through May 2027, so the site's checks will not start failing on 12 January." },
+      { kind: "fix", text: "Every GitHub job now runs one copy at a time and has a time limit. Every scheduled job can be restarted by the job that restarts dropped runs, and a test keeps all three rules in place." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "One BUY or NOT A BUY per stock everywhere: Under $10, Small deals, Explosive and the commodity companies read the Screener's reading",
     changes: [
       { kind: "fix", text: "Under $10, All stocks: the Signal column now shows BUY or NOT A BUY for the stocks outside the nightly $1B+ scan too (it was a dash on every one of them), read from the stock's row in the Screener with the same rule; a stock the rule cannot read says why on its row (for example only 40 daily closes stored, the rule needs 210). \"Buys only\" and the Signal sort use them." },

@@ -11,6 +11,11 @@ on:
     - cron: "20 13 * * *"
   workflow_dispatch:
 
+# jobs1: one run at a time (a hand start while the daily run is going waits for it).
+concurrency:
+  group: sources
+  cancel-in-progress: false
+
 jobs:
   sources:
     runs-on: ubuntu-latest
