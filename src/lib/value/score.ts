@@ -91,6 +91,33 @@ export function marketValue(close: number | null, shares: number | null, sharesA
   return close * shares * splitMultiple(splits, sharesAt, day);
 }
 
+/** A cover-page count below this share of the diluted average (on the same share basis) is read as one share class only. */
+export const ONE_CLASS_SHARE = 0.25;
+/** How far before the cover-page date the diluted average's period may end and still be compared with it. */
+export const ONE_CLASS_MAX_DAYS = 200;
+export type ShareCount = { value: number; asOf: string; basis: "cover page" | "balance sheet" | "diluted average"; note?: string };
+
+/**
+ * The share count to value the company on (tabs13, 2026-12-20). A company with more than one share class files one
+ * cover-page count per class; the SEC's companyfacts file may keep only one of them, so the stored count can be a single
+ * class (the live list on 2026-12-18 had Fox at 1 share, Chewy at 100, Houlihan Lokey at 0.6 million against 69 million,
+ * CME at 67 million against 360 million: market values of $61 to $75 million and P/E of 0.0). When the cover count is
+ * below ONE_CLASS_SHARE of the newest diluted average (all classes, from the income statement) on the same share
+ * basis through the splits the site holds, and that period ended at most ONE_CLASS_MAX_DAYS before the cover date, the
+ * diluted average is used and the count says so. Pure.
+ */
+export function classSafeShares(f: Pick<Fundamentals, "shares" | "quarters" | "years"> | null | undefined, splits: readonly Split[] = []): ShareCount | null {
+  const s = f?.shares;
+  if (!s || !ok(s.value) || s.value <= 0) return null;
+  if (s.basis !== "cover page") return s;
+  const periods = [...(f.quarters ?? []), ...(f.years ?? [])].filter((p) => p && typeof p.end === "string" && ok(p.dilutedShares) && (p.dilutedShares as number) > 0 && p.end <= s.asOf);
+  const last = periods.sort((a, b) => (a.end < b.end ? -1 : a.end > b.end ? 1 : 0)).pop();
+  if (!last || daysBetween(last.end, s.asOf) > ONE_CLASS_MAX_DAYS) return s;
+  const diluted = (last.dilutedShares as number) * splitMultiple(splits, last.end, s.asOf);
+  if (s.value >= ONE_CLASS_SHARE * diluted) return s;
+  return { value: last.dilutedShares as number, asOf: last.end, basis: "diluted average", note: `the cover page's ${Math.round(s.value).toLocaleString("en-US")} shares (${s.asOf}) look like one share class of several, so the diluted average is used` };
+}
+
 /** Twelve months' operating income from the parsed copy: the newest four quarters when they are its twelve months, else the fiscal year. */
 export function ttmOperatingIncome(f: Fundamentals | null | undefined): number | null {
   if (!f?.ttm?.end) return null;
@@ -147,7 +174,7 @@ export type ValueRow = {
   marketValue: number;
   ev: number | null;
   /** The figures' twelve-month end, basis and SEC read day; the balance-sheet day. */
-  asOf: { ttmEnd: string | null; basis: string | null; balanceEnd: string | null; filed: string | null; secRead: string | null; forecastDay: string | null; dividendDay: string | null; debtNotFiled: boolean };
+  asOf: { ttmEnd: string | null; basis: string | null; balanceEnd: string | null; filed: string | null; secRead: string | null; forecastDay: string | null; dividendDay: string | null; debtNotFiled: boolean; sharesNote?: string | null };
   ratios: Ratios;
   yields: Record<YieldKey, Fig>;
   sectorPct: Partial<Record<YieldKey, number>>;
@@ -174,7 +201,8 @@ export function figuresOf(x: ValueInput): { row: Omit<ValueRow, "sectorPct" | "p
   if (!f.ttm?.end) return { s: x.s, why: "no twelve months of figures in its filings" };
   if (daysBetween(f.ttm.end, x.day) > VALUE_RULE.maxFigureAgeDays) return { s: x.s, why: `its newest figures end ${f.ttm.end}, over ${VALUE_RULE.maxFigureAgeDays} days old` };
   if (!ok(f.ttm.revenue) || f.ttm.revenue <= 0) return { s: x.s, why: "no revenue in the last twelve months" };
-  const mv = marketValue(x.close, f.shares?.value ?? null, f.shares?.asOf ?? null, x.splits, x.day);
+  const shares = classSafeShares(f, x.splits);
+  const mv = marketValue(x.close, shares?.value ?? null, shares?.asOf ?? null, x.splits, x.day);
   if (mv == null) return { s: x.s, why: "no filed share count, so no market value" };
   const finance = x.sector === VALUE_RULE.financeSector;
   const bal = f.latest;
@@ -215,7 +243,7 @@ export function figuresOf(x: ValueInput): { row: Omit<ValueRow, "sectorPct" | "p
   return {
     row: {
       s: x.s, n: x.n, sector: x.sector || "Unclassified", close: x.close, day: x.day, marketValue: mv, ev,
-      asOf: { ttmEnd: f.ttm.end, basis: f.ttm.basis, balanceEnd: bal?.end ?? null, filed: f.filed, secRead: x.secReadAt, forecastDay: x.forecast?.day ?? null, dividendDay: x.dividend?.day ?? null, debtNotFiled },
+      asOf: { ttmEnd: f.ttm.end, basis: f.ttm.basis, balanceEnd: bal?.end ?? null, filed: f.filed, secRead: x.secReadAt, forecastDay: x.forecast?.day ?? null, dividendDay: x.dividend?.day ?? null, debtNotFiled, sharesNote: shares?.note ?? null },
       ratios: { pe, forwardPe, evEbit, evSales, pb, fcfYield, peg, dividendYield },
       yields, signal: x.signal, quality, own: own.points, ownWhy: own.why,
     },
