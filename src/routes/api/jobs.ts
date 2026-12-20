@@ -120,6 +120,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  scans' closes, Yahoo's batched daily read (stops for the day on a refusal),
 //                                                  and Marketstack's rotation told which listings no free source prices.
 //   /api/jobs?universe=status                     counts by venue, prices and their age; touches nothing.
+//   /api/jobs?screener=build                      screener2: the Screener's every-stock rows (screener_rows), a slice at a time.
+//   /api/jobs?screener=census                     every distinct US listing with a stored close, by store and close date.
+//   /api/jobs?screener=status                     the every-stock build's cursor and the header's counts; touches nothing.
 //   /api/jobs?mode=universe-on|universe-off       switches that step (on unless switched off).
 //   POST /api/jobs?livecheck=store               keeps the live check's summary (scripts/smoke.mjs, live-check.yml) in kv
 //                                                  "live-check" after cleaning it (live-check.ts); at most 64 KB.
@@ -644,6 +647,24 @@ export const Route = createFileRoute("/api/jobs")({
             }
             if (uw === "status") return Response.json({ ok: true, ...(await u.universeHealth(sql)) });
             return Response.json({ ok: false, error: "universe is one of run, status" }, { status: 400 });
+          }
+          const sc = params.get("screener");
+          if (sc) {
+            // screener2: every US listing with a stored close in the Screener (screener-every.server.ts). Store only.
+            const started = Date.now();
+            const [{ getSql }, e, { TICK_MS }] = await Promise.all([import("@/lib/db"), import("@/lib/screener-every.server"), import("@/lib/function-limits")]);
+            const sql = await getSql();
+            if (sc === "build") {
+              try {
+                const note = await e.buildScreenerRows(sql, { until: started + Math.min(TICK_MS, 150_000) });
+                return Response.json({ ok: true, note, ms: Date.now() - started });
+              } catch (error) {
+                return Response.json({ ok: false, note: `screener every stock failed: ${error instanceof Error ? error.message.slice(0, 200) : "unknown"}`, ms: Date.now() - started });
+              }
+            }
+            if (sc === "census") return Response.json({ ok: true, census: await e.storeCensus(sql), ms: Date.now() - started });
+            if (sc === "status") return Response.json({ ok: true, state: await e.readEveryState(sql) });
+            return Response.json({ ok: false, error: "screener is one of build, census, status" }, { status: 400 });
           }
           const outside = params.get("outside");
           if (outside) {

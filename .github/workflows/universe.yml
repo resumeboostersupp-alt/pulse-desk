@@ -23,7 +23,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 14
     steps:
       - name: One pass of every stock
         env:
@@ -33,4 +33,16 @@ jobs:
             -H "Authorization: Bearer $CRON_SECRET" \
             "https://pulse-desk-kappa-two.vercel.app/api/jobs?universe=run" || echo "no answer"
           head -c 1500 uw.json || true
+          echo
+      # screener2 (2026-12-20): the Screener's every-stock rows from what the pass just stored (store only, no outside
+      # request): one call, up to 150 s (inside the database window with the pass), continuing from the last call's place in the list.
+      - name: The Screener's every-stock rows
+        if: always()
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl -sS -o sc.json -w "%{http_code}\n" --max-time 200 -A "github-actions-universe" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/jobs?screener=build" || echo "no answer"
+          head -c 1500 sc.json || true
           echo

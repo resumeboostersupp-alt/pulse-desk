@@ -1,0 +1,331 @@
+// Every stock in the Screener (screener2, 2026-12-20; owner, verbatim: "can you add all the stocks we have in the stock
+// screener" and "add as many stock as possible and continue upgrading how we collect and analyze our data for the best
+// insights and buy signals"). Pure parts; the server half is screener-every.server.ts.
+//
+// WHAT IS LISTED. Every US listing (US exchanges and US OTC markets) the site holds a close for: the $1B+ nightly scan,
+// the wider scan of the other listed common stocks and ADRs, and every listing the whole-universe step prices (Yahoo's
+// daily read, Marketstack's rotation). One row a symbol (class shares are their own symbols, BRK-A and BRK-B), each
+// with the day of its close and where it came from, so a rotated OTC name priced 40 sessions ago says so and is never
+// counted among "today's" figures.
+//
+// WHAT IS MEASURED, per row, from that row's own stored closes and nothing else:
+//   day move, 5 and 20 sessions, × usual move and the 3-month high/low flags: the nightly scan's own arithmetic
+//     (screens.ts metricsAt: 64 closes needed);
+//   volume × usual: the session's volume over the mean of the 20 before it (15 needed; the Signal card's convention);
+//   BUY / NOT A BUY: the Signal card's own verdict (asset-signal.ts factsOf, indicatorRule, cardReading, verdictOf;
+//     210 closes and SPY's 3 months needed). The rule and its register entry are unchanged: a stock outside the scan
+//     is read with the same rule, labelled "not tested yet" like every indicator reading;
+//   dollar volume and a liquidity label (display only, no rule): the usual dollar volume (median of up to 20 stored
+//     sessions, 5 needed), else one session's. A BUY on a thinly traded name is shown muted and ranked below every BUY
+//     on a liquid one, because a price that trades $50,000 a day can move a long way on one order.
+// Where a figure cannot be read, the row says why in words (whyText).
+import { cleanBars, cardReading, factsOf, indicatorRule, verdictOf, verdictRank, type DayBar, type Reading, type VerdictCode } from "./signals/asset-signal.ts";
+import { metricsAt } from "./screens.ts";
+import { badRunDays } from "./marketstack.ts";
+
+// ------------------------------------------------------------------ the stored pack of closes
+
+/** One listing's stored daily closes, oldest first; v: the session volume when the read saw it, else null. */
+export type Pack = { d: string[]; c: number[]; v: Array<number | null> };
+/** Calendar days a pack keeps behind its newest close: a year and the 3-month strength window, with room. */
+export const PACK_KEEP_DAYS = 400;
+/** The range asked the first time a listing is read (and after a split the pack has not seen). */
+export const LONG_RANGE = "1y";
+/** The range asked on every later read. */
+export const SHORT_RANGE = "5d";
+/** Two stored closes on the same day further apart than this mean the answer is on another share basis. */
+export const BASIS_TOLERANCE = 0.02;
+
+const ok = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
+const nyDay = (sec: number) => new Date(sec * 1000 - 5 * 3600_000).toISOString().slice(0, 10);
+const dayMs = (d: string) => Date.parse(`${d}T00:00:00Z`);
+
+/** A spark answer's whole series per symbol (upper case), with the session volume Yahoo puts in the answer's header. */
+export type SparkSeries = { d: string[]; c: number[]; vol: number | null; volDay: string | null };
+export function parseSparkSeries(json: unknown): Map<string, SparkSeries> {
+  const out = new Map<string, SparkSeries>();
+  type Row = { symbol?: string; response?: Array<{ meta?: { regularMarketVolume?: number; regularMarketTime?: number }; timestamp?: number[]; indicators?: { quote?: Array<{ close?: Array<number | null> }> } }> };
+  const rows = (json as { spark?: { result?: Row[] } } | null)?.spark?.result;
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const r = row?.response?.[0];
+    const stamps = r?.timestamp ?? [];
+    const closes = r?.indicators?.quote?.[0]?.close ?? [];
+    const byDay = new Map<string, number>();
+    for (let i = 0; i < stamps.length; i++) {
+      const c = closes[i];
+      if (ok(c) && c > 0 && ok(stamps[i])) byDay.set(nyDay(stamps[i]), c);
+    }
+    if (!row?.symbol || !byDay.size) continue;
+    const d = [...byDay.keys()].sort();
+    const at = r?.meta?.regularMarketTime;
+    const vol = r?.meta?.regularMarketVolume;
+    const volDay = ok(at) ? nyDay(at) : null;
+    out.set(String(row.symbol).toUpperCase(), { d, c: d.map((x) => byDay.get(x)!), vol: ok(vol) && vol >= 0 && volDay === d[d.length - 1] ? vol : null, volDay: ok(vol) && volDay === d[d.length - 1] ? volDay : null });
+  }
+  return out;
+}
+
+/**
+ * A stored pack and a new answer as one pack. The answer wins on its own days. When the two disagree on the closes of
+ * days both hold (median gap over BASIS_TOLERANCE: a split one of them has not applied), a long answer replaces the
+ * stored closes outright and a short one is not merged: `reseed` asks for the long range next time.
+ */
+export function mergePack(old: Pack | null, got: { d: readonly string[]; c: readonly number[]; vol?: number | null; volDay?: string | null }, opts: { long: boolean }): { pack: Pack; reseed: boolean } {
+  const vols = new Map<string, number | null>();
+  const closes = new Map<string, number>();
+  let reseed = false;
+  if (old) {
+    const gaps: number[] = [];
+    const oldAt = new Map(old.d.map((d, i) => [d, i]));
+    got.d.forEach((d, i) => {
+      const k = oldAt.get(d);
+      if (k != null && old.c[k] > 0 && got.c[i] > 0) gaps.push(Math.abs(got.c[i] / old.c[k] - 1));
+    });
+    gaps.sort((a, b) => a - b);
+    const median = gaps.length ? gaps[gaps.length >> 1] : 0;
+    const disagree = median > BASIS_TOLERANCE;
+    old.d.forEach((d, i) => vols.set(d, old.v[i] ?? null));
+    if (disagree && !opts.long) return { pack: old, reseed: true };
+    if (!disagree) old.d.forEach((d, i) => closes.set(d, old.c[i]));
+  }
+  got.d.forEach((d, i) => {
+    if (got.c[i] > 0) closes.set(d, got.c[i]);
+  });
+  if (got.volDay && ok(got.vol)) vols.set(got.volDay, got.vol);
+  const days = [...closes.keys()].sort();
+  const newest = days[days.length - 1];
+  const from = newest ? new Date(dayMs(newest) - PACK_KEEP_DAYS * 86_400_000).toISOString().slice(0, 10) : "";
+  const kept = days.filter((d) => d >= from);
+  return { pack: { d: kept, c: kept.map((d) => closes.get(d)!), v: kept.map((d) => vols.get(d) ?? null) }, reseed };
+}
+
+/** One session's close and volume (the nightly scans' kv "day-quotes" row) onto a pack. */
+export function addDay(old: Pack | null, day: string, close: number, volume: number | null): Pack {
+  return mergePack(old, { d: [day], c: [close], vol: volume, volDay: volume == null ? null : day }, { long: false }).pack;
+}
+
+// ------------------------------------------------------------------ kinds, exchanges, size bands
+
+export type Venue = "listed" | "otc";
+export type Kind = "stock" | "adr" | "fund" | "other";
+export const KIND_LABEL: Record<Kind, string> = { stock: "Stocks", adr: "ADRs", fund: "Funds", other: "Preferreds, warrants, units, rights" };
+export type ExchangeId = "nyse" | "nasdaq" | "american" | "arca" | "cboe" | "iex" | "otc" | "other";
+export const EXCHANGE_NAME: Record<ExchangeId, string> = { nyse: "NYSE", nasdaq: "Nasdaq", american: "NYSE American", arca: "NYSE Arca", cboe: "Cboe", iex: "IEX", otc: "OTC", other: "Other US" };
+const BY_MIC: Record<string, ExchangeId> = {
+  XNYS: "nyse", XNAS: "nasdaq", XNGS: "nasdaq", XNCM: "nasdaq", XNMS: "nasdaq", XASE: "american", ARCX: "arca",
+  BATS: "cboe", BATY: "cboe", EDGA: "cboe", EDGX: "cboe", XCBO: "cboe", IEXG: "iex",
+};
+/** The listing directory's exchange letters (Nasdaq Trader). */
+const BY_LETTER: Record<string, ExchangeId> = { N: "nyse", Q: "nasdaq", A: "american", P: "arca", Z: "cboe", V: "iex" };
+export function exchangeOf(venue: Venue, mic: string, letter?: string | null): ExchangeId {
+  if (venue === "otc") return "otc";
+  if (letter && BY_LETTER[letter]) return BY_LETTER[letter];
+  return BY_MIC[(mic || "").toUpperCase()] ?? "other";
+}
+
+/**
+ * What kind of listing: the listing directory's own mark when it has one (s stock, a ADR, f fund, p/w/u/r/n the
+ * rest), else read from the name (OTC listings have no directory mark).
+ */
+export function kindOf(name: string, code?: string | null, etf?: boolean): Kind {
+  if (etf || code === "f") return "fund";
+  if (code === "s") return "stock";
+  if (code === "a") return "adr";
+  if (code && "pwurn".includes(code)) return "other";
+  const n = ` ${String(name || "").toLowerCase()} `;
+  if (/\b(warrants?|wts?|rights?|units?|preferred|pfd|pref|notes? due|debentures?|% (series|cumulative|perpetual))\b/.test(n) || /\bdepositary shares? (each )?represent/.test(n)) return "other";
+  if (/\b(etf|etn|fund|ishares|proshares|spdr|invesco qqq|index trust|trust units?)\b/.test(n)) return "fund";
+  if (/\b(adr|ads|american depositary|sponsored|unsponsored)\b/.test(n)) return "adr";
+  return "stock";
+}
+
+export type Band = "large" | "mid" | "small" | "micro" | "nano";
+export const BAND_LABEL: Record<Band, string> = { large: "$10B or more", mid: "$2B to $10B", small: "$300M to $2B", micro: "$100M to $300M", nano: "Under $100M or not known" };
+/** cap in $ millions, from the site's two stock lists (when they were built); null: on neither list. */
+export function bandOf(cap: number | null | undefined): Band {
+  if (!ok(cap) || cap <= 0) return "nano";
+  return cap >= 10_000 ? "large" : cap >= 2_000 ? "mid" : cap >= 300 ? "small" : cap >= 100 ? "micro" : "nano";
+}
+
+// ------------------------------------------------------------------ liquidity (display only)
+
+export type Liquidity = "liquid" | "thin" | "very-thin";
+/** A usual day's trading under these dollar amounts is thin / very thin. Display only: no rule reads it. */
+export const THIN_DOLLARS = 1_000_000;
+export const VERY_THIN_DOLLARS = 100_000;
+export const LIQUIDITY_LABEL: Record<Liquidity, string> = { liquid: "Trades $1M or more a day", thin: "Thin: under $1M a day", "very-thin": "Very thin: under $100k a day" };
+export function liquidityOf(dollars: number | null | undefined): Liquidity | null {
+  if (!ok(dollars) || dollars < 0) return null;
+  return dollars < VERY_THIN_DOLLARS ? "very-thin" : dollars < THIN_DOLLARS ? "thin" : "liquid";
+}
+/** The usual dollar volume: median of the last 20 stored sessions' close × volume (5 needed), else the newest one. */
+export function dollarVolume(pack: Pack | null): { value: number | null; basis: "usual" | "session" | null } {
+  if (!pack) return { value: null, basis: null };
+  const got: number[] = [];
+  for (let i = pack.d.length - 1; i >= 0 && got.length < 20; i--) {
+    const v = pack.v[i];
+    if (ok(v) && v >= 0 && pack.c[i] > 0) got.push(v * pack.c[i]);
+  }
+  if (!got.length) return { value: null, basis: null };
+  if (got.length < 5) return { value: got[0], basis: "session" };
+  const s = [...got].sort((a, b) => a - b);
+  return { value: s[s.length >> 1], basis: "usual" };
+}
+
+/** Rank for the "BUY first" order. A BUY on a thin name sits under every BUY on a liquid one (above Watch). */
+export function shownRank(code: VerdictCode | null, reading: Reading | null, score: number, liquidity: Liquidity | null): number | null {
+  const r = verdictRank(code, reading, score);
+  if (r == null) return null;
+  if ((code === 1 || code === 2) && liquidity && liquidity !== "liquid") return 3 + (r - 4) / 10;
+  return r;
+}
+
+// ------------------------------------------------------------------ one row's figures
+
+export type Measured = {
+  close: number | null;
+  day: string | null;
+  ret1: number | null;
+  ret5: number | null;
+  ret20: number | null;
+  z: number | null;
+  relVol: number | null;
+  high63: boolean | null;
+  low63: boolean | null;
+  verdict: VerdictCode | null;
+  reading: Reading | null;
+  score: number;
+  bars: number;
+};
+
+/** The figures of one listing's stored closes, read as of its newest close. `spy`: SPY's daily closes. */
+export function measurePack(pack: Pack | null, spy: readonly DayBar[]): Measured {
+  const empty: Measured = { close: null, day: null, ret1: null, ret5: null, ret20: null, z: null, relVol: null, high63: null, low63: null, verdict: null, reading: null, score: 0, bars: 0 };
+  if (!pack || !pack.d.length) return empty;
+  // dataaudit11 M2: another listing's stretch inside one series is left out, never measured.
+  const bad = badRunDays(pack.d.map((d, i) => ({ day: d, close: pack.c[i] })));
+  const bars = cleanBars(pack.d.map((d, i) => ({ day: d, close: pack.c[i], volume: pack.v[i] ?? null })).filter((b) => !bad.has(b.day)));
+  const n = bars.length;
+  if (!n) return empty;
+  const closes = bars.map((b) => b.close);
+  const t = n - 1;
+  const out: Measured = { ...empty, close: closes[t], day: bars[t].day, bars: n, ret1: n >= 2 ? closes[t] / closes[t - 1] - 1 : null };
+  if (n >= 6) out.ret5 = closes[t] / closes[t - 5] - 1;
+  if (n >= 21) out.ret20 = closes[t] / closes[t - 20] - 1;
+  const m = metricsAt(closes, t);
+  if (m) {
+    out.z = m.z;
+    out.high63 = m.high63;
+    out.low63 = m.low63;
+  }
+  const last = bars[t].volume;
+  const prior = bars.slice(Math.max(0, t - 20), t).map((b) => b.volume).filter((v): v is number => ok(v) && v > 0);
+  if (ok(last) && last > 0 && prior.length >= 15) out.relVol = last / (prior.reduce((s, v) => s + v, 0) / prior.length);
+  const f = factsOf(bars, "equity", spy);
+  const rule = f ? indicatorRule(f, n) : null;
+  if (f && rule) {
+    const card = cardReading(rule, []);
+    const v = verdictOf(card, rule, f);
+    out.verdict = v.code;
+    out.reading = card.reading;
+    out.score = rule.score;
+  }
+  return out;
+}
+
+/** Why a row has no figures, or fewer than the others, in a few plain words. Null when every figure is read. */
+export function whyText(a: { bars: number; source: string | null; inScan: boolean; hasVerdict: boolean; hasZ: boolean; everySessions?: number | null }): string | null {
+  if (a.inScan) return a.hasVerdict ? null : "In the nightly scan; the indicator rule did not read it today.";
+  if (a.source === "marketstack" && a.bars < 2) return `Priced by Marketstack's rotation${a.everySessions ? ` (about every ${a.everySessions} sessions)` : ""}: no daily history to measure.`;
+  if (a.bars < 2) return "One stored close so far: the moves need the daily history that builds up from the next reads.";
+  if (!a.hasZ) return `${a.bars} daily closes stored: the usual-move figures need 64, the BUY rule 210.`;
+  if (!a.hasVerdict) return `${a.bars} daily closes stored: the BUY rule needs 210 (and 3 months of SPY).`;
+  return null;
+}
+
+// ------------------------------------------------------------------ the page's query
+
+export type Freshness = "today" | "week" | "older" | "";
+export type SortId = "size" | "z" | "d1" | "d5" | "d20" | "volume" | "dollars" | "signal";
+export type EveryQuery = {
+  q: string;
+  band: Band | "";
+  exchange: ExchangeId | "";
+  kind: Kind | "all" | "";
+  minPrice: number | null;
+  maxPrice: number | null;
+  fresh: Freshness | "any";
+  reading: "" | "yes" | "buy";
+  liquidity: Liquidity | "";
+  sort: SortId;
+  page: number;
+  pageSize: number;
+};
+const BANDS: readonly string[] = ["large", "mid", "small", "micro", "nano"];
+const EXCHANGES: readonly string[] = Object.keys(EXCHANGE_NAME);
+const KINDS: readonly string[] = ["stock", "adr", "fund", "other", "all"];
+const SORTS: readonly string[] = ["size", "z", "d1", "d5", "d20", "volume", "dollars", "signal"];
+/** Cleans what a visitor sent. The default view: today's fresh closes, stocks and ADRs, largest first. */
+export function cleanEveryQuery(input: Partial<Record<keyof EveryQuery, unknown>> | null | undefined): EveryQuery {
+  const num = (v: unknown) => (v === "" || v == null || !Number.isFinite(Number(v)) || Number(v) < 0 ? null : Number(v));
+  const pick = <T extends string>(v: unknown, list: readonly string[], dflt: T): T => (typeof v === "string" && list.includes(v) ? (v as T) : dflt);
+  const page = Number.isFinite(Number(input?.page)) ? Math.max(1, Math.floor(Number(input?.page))) : 1;
+  const size = Number.isFinite(Number(input?.pageSize)) ? Math.floor(Number(input?.pageSize)) : 50;
+  return {
+    q: typeof input?.q === "string" ? input.q.trim().slice(0, 40) : "",
+    band: pick(input?.band, BANDS, ""),
+    exchange: pick(input?.exchange, EXCHANGES, ""),
+    kind: pick(input?.kind, KINDS, ""),
+    minPrice: num(input?.minPrice),
+    maxPrice: num(input?.maxPrice),
+    fresh: pick(input?.fresh, ["today", "week", "older", "any"], "today"),
+    reading: pick(input?.reading, ["yes", "buy"], ""),
+    liquidity: pick(input?.liquidity, ["liquid", "thin", "very-thin"], ""),
+    sort: pick(input?.sort, SORTS, "size"),
+    page,
+    pageSize: Math.min(100, Math.max(10, size)),
+  };
+}
+
+/** ORDER BY for each sort: every one ends on the symbol, so a page never repeats or skips a row. */
+export const ORDER_SQL: Record<SortId, string> = {
+  size: "cap desc nulls last, dollar_vol desc nulls last, symbol",
+  z: "abs(z) desc nulls last, symbol",
+  d1: "abs(ret1) desc nulls last, symbol",
+  d5: "ret5 desc nulls last, symbol",
+  d20: "ret20 desc nulls last, symbol",
+  volume: "rel_vol desc nulls last, symbol",
+  dollars: "dollar_vol desc nulls last, symbol",
+  signal: "rank desc nulls last, cap desc nulls last, symbol",
+};
+
+/**
+ * The WHERE clause and its parameters for a query. `today` is the last closed session; `weekFrom` the session four
+ * before it (so "this week" is the last five sessions). Kind "" means stocks and ADRs.
+ */
+export function whereOf(q: EveryQuery, today: string, weekFrom: string): { sql: string; params: unknown[] } {
+  const where: string[] = [];
+  const params: unknown[] = [];
+  const p = (v: unknown) => {
+    params.push(v);
+    return `$${params.length}`;
+  };
+  if (q.fresh === "today") where.push(`day >= ${p(today)}::date`);
+  else if (q.fresh === "week") where.push(`day >= ${p(weekFrom)}::date`);
+  else if (q.fresh === "older") where.push(`(day is null or day < ${p(weekFrom)}::date)`);
+  if (q.kind === "") where.push(`kind in ('stock', 'adr')`);
+  else if (q.kind !== "all") where.push(`kind = ${p(q.kind)}`);
+  if (q.band) where.push(`band = ${p(q.band)}`);
+  if (q.exchange) where.push(`exchange = ${p(q.exchange)}`);
+  if (q.minPrice != null) where.push(`close >= ${p(q.minPrice)}`);
+  if (q.maxPrice != null) where.push(`close <= ${p(q.maxPrice)}`);
+  if (q.reading === "yes") where.push("verdict is not null");
+  else if (q.reading === "buy") where.push("verdict in (1, 2)");
+  if (q.liquidity) where.push(`liquidity = ${p(q.liquidity)}`);
+  if (q.q) {
+    const up = p(q.q.toUpperCase());
+    const low = p(q.q.toLowerCase());
+    where.push(`(symbol like ${up} || '%' or lower(name) like ${low} || '%'${q.q.length >= 3 ? ` or lower(name) like '%' || ${low} || '%'` : ""})`);
+  }
+  return { sql: where.length ? `where ${where.join(" and ")}` : "", params };
+}
