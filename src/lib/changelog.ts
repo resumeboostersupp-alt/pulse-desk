@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "Weekly and daily reports reach the site minutes after they are posted, and the futures curves refresh every half hour while futures trade",
+    changes: [
+      { kind: "data", text: "Commodities, Futures and Macro: the EIA petroleum and natural gas storage reports, the CFTC positioning report, the Treasury yield curves, SOFR, the reverse repo result and the Fed's weekly currency rates are now read on every collector run in the hours after their publisher's posting time, so you see the new week's figures about 7 minutes after they are posted (22 minutes for the 1:15 p.m. reverse repo and the Monday 4:15 p.m. currency rates) instead of up to 6 hours later (12 hours for the CFTC report)." },
+      { kind: "data", text: "Commodities and Futures: the futures curves (contango or backwardation by contract month, and the rate futures' front and next months) are read every half hour while CME trades, instead of every 2 hours; the Commodities price table is re-read every 10 minutes while you have it open during trading (was 30)." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "One BUY or NOT A BUY per stock everywhere: Under $10, Small deals, Explosive and the commodity companies read the Screener's reading",
     changes: [
       { kind: "fix", text: "Under $10, All stocks: the Signal column now shows BUY or NOT A BUY for the stocks outside the nightly $1B+ scan too (it was a dash on every one of them), read from the stock's row in the Screener with the same rule; a stock the rule cannot read says why on its row (for example only 40 daily closes stored, the rule needs 210). \"Buys only\" and the Signal sort use them." },

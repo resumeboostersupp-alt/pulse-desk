@@ -136,7 +136,7 @@ export async function warmFeeds(sql: Sql, lane: WarmLane, until: number, opts: {
   const clock = opts.now ?? Date.now;
   const table = opts.jobs ?? WARM_JOBS;
   const rows = await sql.query<{ key: string; value: unknown }>(FEED_ROWS_SQL);
-  const due = dueJobs(rows, lane, clock());
+  const due = dueJobs(rows, lane, clock(), warmJobs(clock()));
   const read: string[] = [];
   const waited: string[] = [];
   const failed: string[] = [];

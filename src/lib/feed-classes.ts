@@ -18,6 +18,8 @@
 // Watch nudges the collector at :07 and :37, so a 10-minute feed can only be warmed every 30 minutes; a page view still
 // reads it through when it is older than its own 10 minutes.
 
+import { readEveryMs } from "./read-clock.ts";
+
 export type FeedClass = "warmed" | "on-view" | "retired";
 /** The collector lane a warm job runs in (jobs/lanes.ts): the lane that owns its hosts. */
 export type WarmLane = "feeds" | "bets" | "stocks";
@@ -261,12 +263,18 @@ export function expectedCadenceMs(key: string): number | null {
   return rule.cls === "warmed" ? warmedCadenceMs(rule) : rule.everyMs;
 }
 
-/** The warmed rules, grouped by warm job (in rule order). */
-export function warmJobs(): Map<string, FeedRule[]> {
+/**
+ * The warmed rules, grouped by warm job (in rule order). Given `now`, a rule's refresh time is the one its reader uses
+ * at that moment (read-clock.ts: sooner inside a release window or while its market trades), so the warm step calls
+ * the job when its reader would read.
+ */
+export function warmJobs(now?: number): Map<string, FeedRule[]> {
   const out = new Map<string, FeedRule[]>();
-  for (const rule of FEED_RULES) {
-    if (rule.cls !== "warmed" || !rule.job) continue;
-    const list = out.get(rule.job) ?? [];
+  for (const base of FEED_RULES) {
+    if (base.cls !== "warmed" || !base.job) continue;
+    const every = now == null ? base.everyMs : readEveryMs(base.key, base.everyMs, now);
+    const rule = every === base.everyMs ? base : { ...base, everyMs: every };
+    const list = out.get(rule.job!) ?? [];
     list.push(rule);
     out.set(rule.job, list);
   }
