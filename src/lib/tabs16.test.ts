@@ -68,3 +68,15 @@ test("empty cells say why: an unread events calendar and a sportsbook with no li
   assert.match(screener, />none found</);
   assert.match(src("components/props-week.tsx"), /: <span className="text-xs">no line<\/span>/);
 });
+
+// tabs19 item 1: the live check of 41c1f20b traced the phone market pages' shift (AAPL 0.98, EURUSD=X 0.74, BTC 0.66):
+// at about 2.4 s every block under the header moved down 41 px when the sticky "On this page" row first appeared. The
+// market pages always grow long, so the row holds its place from the first paint there; other pages keep the old rule.
+test("tabs19: the market pages reserve the On this page row from the first paint", () => {
+  const bar = src("components/ui/page-sections.tsx");
+  assert.match(bar, /reserve = false/);
+  assert.match(bar, /if \(subTabs \|\| \(!ready && !reserve\)\) return null;/);
+  assert.match(bar, /const shown = ready \? sections : \[\];/);
+  assert.doesNotMatch(bar.slice(bar.indexOf("const shown = ready")), /\{sections\.map\(/, "the reserved row lists no section before the page is read");
+  assert.match(src("components/desk.tsx"), /<JumpBar tab=\{tab\} onSeen=\{onSeenSections\} reserve=\{tab === "markets"\} \/>/);
+});

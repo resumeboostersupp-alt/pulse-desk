@@ -68,7 +68,13 @@ export function loadSeenSections(): Record<string, string[]> {
   }
 }
 
-export function JumpBar({ tab, onSeen }: { tab: string; onSeen?: (tab: string, headings: string[]) => void }) {
+/**
+ * `reserve` (tabs19): hold the row's place from the first paint on a page that always grows long (the market pages).
+ * The row used to appear only once the page had grown past 2.5 screens with four headings, about 2.4 s in, and every
+ * block under it moved down 41 px on a phone (the live check of 41c1f20b: AAPL 0.98, EURUSD=X 0.74, BTC 0.66). Until the
+ * sections are read, the reserved row offers "Top of the page" only.
+ */
+export function JumpBar({ tab, onSeen, reserve = false }: { tab: string; onSeen?: (tab: string, headings: string[]) => void; reserve?: boolean }) {
   const [sections, setSections] = useState<Section[]>([]);
   // nav2: on a page with sub-tabs the sub-tab bar replaces this row; it returns on "Everything", the long view.
   const view = usePageView();
@@ -188,11 +194,13 @@ export function JumpBar({ tab, onSeen }: { tab: string; onSeen?: (tab: string, h
     if (url.hash === next) return;
     window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${next}`);
   }, [active, sections.length]);
-  if (!long || sections.length < 4 || subTabs) return null;
+  const ready = long && sections.length >= 4;
+  if (subTabs || (!ready && !reserve)) return null;
+  const shown = ready ? sections : [];
   // Round 3: an in-page tab bar. A row too long for the screen fades at the cut edge and gets ‹ › buttons, so the
   // sections past the edge read as "more", not as the end.
   return (
-    <nav aria-label="On this page" data-jump-bar="" className="sticky top-[var(--desk-head,56px)] z-[11] -mx-4 -mt-6 mb-5 border-b border-border bg-bg/95 px-4 backdrop-blur lg:-mx-8 lg:px-8">
+    <nav aria-label="On this page" data-jump-bar={ready ? "" : "reserved"} className="sticky top-[var(--desk-head,56px)] z-[11] -mx-4 -mt-6 mb-5 border-b border-border bg-bg/95 px-4 backdrop-blur lg:-mx-8 lg:px-8">
       {/* Phone: one dropdown of the sections (round 4), so the whole list is one tap away. */}
       <label className="flex min-h-11 items-center gap-2 sm:hidden">
         <span className="t-label shrink-0">On this page</span>
@@ -210,7 +218,7 @@ export function JumpBar({ tab, onSeen }: { tab: string; onSeen?: (tab: string, h
           className="min-h-9 min-w-0 flex-1 truncate rounded-md border border-border bg-surface px-2 text-sm"
         >
           <option value="">Top of the page</option>
-          {sections.map((s) => (
+          {shown.map((s) => (
             <option key={s.id} value={s.id}>
               {s.text}
             </option>
@@ -225,7 +233,7 @@ export function JumpBar({ tab, onSeen }: { tab: string; onSeen?: (tab: string, h
           </button>
         )}
         <div ref={row} className={`no-scrollbar flex min-w-0 flex-1 items-stretch gap-1 overflow-x-auto ${shadows}`}>
-          {sections.map((s) => (
+          {shown.map((s) => (
             <a
               key={s.id}
               href={`#${s.id}`}
