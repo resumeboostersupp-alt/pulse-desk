@@ -68,9 +68,14 @@ test("CI's job names are unique across every workflow, so a ruleset can require 
   }
 });
 
+/** cicd4: workflows whose contents: write is used only to delete builder branch refs through the API (never a commit
+ * or push; scripts/branch-cleanup.test.mjs checks the script). */
+const REF_DELETERS = { "branch-cleanup.yml": "deletes builder/* branches already in main and idle 7 days (scripts/branch-cleanup-lib.mjs)" };
+
 test("only allowlisted workflows ask for write access to the repository", () => {
-  const writers = files.filter((f) => /contents:\s*write/.test(read(f)) && !ALLOW[f]);
+  const writers = files.filter((f) => /contents:\s*write/.test(read(f)) && !ALLOW[f] && !REF_DELETERS[f]);
   assert.deepEqual(writers, []);
+  for (const f of Object.keys(REF_DELETERS)) assert.equal(gitWrites(read(f)).length, 0, `${f} deletes refs only`);
 });
 
 test("the three data saves call the site's job route with the CRON_SECRET bearer and commit nothing", () => {
