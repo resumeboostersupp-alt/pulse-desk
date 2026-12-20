@@ -1,3 +1,5 @@
+-- migration-safety: allow index on marketstack_tickers: applied in production 2026-12-20 (build e5abee27) before this check existed; about 180,000 rows, built in seconds at deploy time, and never re-run (_migrations tracks by name).
+-- migration-safety: allow index on marketstack_queue: applied in production 2026-12-20 (build e5abee27) before this check existed; about 79,000 rows, built in seconds at deploy time, and never re-run (_migrations tracks by name).
 -- The Marketstack explorer (msx1, 2026-12-19; owner: "I need to access all of it in the site"). Additive only: indexes,
 -- so every explorer query is a paged index read, never a scan of the 179,758-row ticker directory.
 --   marketstack_tickers_name_ts   word-prefix search on names ("apple:* & inc:*"), built-in text search, no extension
