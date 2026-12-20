@@ -203,6 +203,17 @@ export async function collectCalendarView(sql: Sql, nowMs = Date.now()): Promise
   } catch (e) {
     check = `; earnings date check could not run (${e instanceof Error ? e.message.slice(0, 80) : "error"})`;
   }
+  // media7: the PDUFA run-up forward record (register 2026-12-20-media7-pdufa-runup-forward), on the same clock and from
+  // the same stored headlines: new decision dates logged once, finished holds graded from closes_daily. Store only.
+  try {
+    const [{ storedNewsDates }, pf] = await Promise.all([import("../media7/news-dates.server.ts"), import("../media7/pdufa-forward.server.ts")]);
+    const today = newYorkNow(nowMs).day;
+    const wrote = await pf.recordPdufaForward(sql, today, await storedNewsDates(sql, today, nowMs));
+    const graded = await pf.gradePdufaForward(sql, nowMs);
+    check += `; PDUFA record: ${wrote} written, ${graded} graded`;
+  } catch (e) {
+    check += `; PDUFA record could not run (${e instanceof Error ? e.message.slice(0, 80) : "error"})`;
+  }
   return `catalysts5 calendar: ${v.rows.length} company dates, ${v.market.length} market dates, ${v.extras?.withOptions ?? 0} with an options move${check}`;
 }
 
