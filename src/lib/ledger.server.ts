@@ -1699,8 +1699,22 @@ export async function screenBoard(): Promise<ScreenBoard> {
   return fresh;
 }
 
+/** How long the record is reused: it changes when a grading step runs (the collector, every half hour at most). */
+export const TRACK_RECORD_TTL_MS = 5 * 60_000;
+
+/**
+ * The track record through the shared cached read (store/cached-read.server.ts, pipeline2): every page load asks for
+ * it in the background, and it is eleven passes over the estimates store (about 520 loads in 45 minutes on
+ * 2026-12-19, 90 s of database time). Worked out at most every five minutes for the whole site.
+ */
 export async function trackRecord(): Promise<TrackRecord> {
   const sql = await getSql();
+  const { cachedRead } = await import("./store/cached-read.server.ts");
+  return (await cachedRead(sql, "track-record", TRACK_RECORD_TTL_MS, () => trackRecordFresh(sql))).value;
+}
+
+/** The track record read now, from the store. */
+export async function trackRecordFresh(sql: Sql): Promise<TrackRecord> {
   // Every read below is independent, so they go side by side (speed round 2026-12-07; they ran one after another).
   // Price-store totals come from kv (kept by the collector at most an hour old); the table is counted only when
   // nothing is kept yet (audit L17).

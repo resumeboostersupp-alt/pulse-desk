@@ -92,6 +92,9 @@ export const loadLiveQuotes = createServerFn({ method: "POST" })
 
 export type QuestionsResult = QuestionPage & { unavailable: string | null };
 
+/** How long one page of questions is reused on one server instance. */
+const QUESTIONS_TTL_MS = 60_000;
+
 /** One page of stored bets gathered into questions, each with its most likely outcome. */
 export const loadQuestions = createServerFn({ method: "POST" })
   .validator((input: BetQuery) => input)
@@ -106,8 +109,13 @@ export const loadQuestions = createServerFn({ method: "POST" })
     } catch (error) {
       return { rows: [], total: 0, asOf: null, cover: null, counts: [], categories: [], unavailable: error instanceof Error ? error.message : "The database did not answer." };
     }
-    const { searchQuestions } = await import("@/lib/bets.server");
-    const page = await searchQuestions(sql, data);
+    const [{ searchQuestions }, { cachedRead }] = await Promise.all([import("@/lib/bets.server"), import("@/lib/store/cached-read.server")]);
+    // pipeline2: one page of questions is a pass over every open bet (1.7 s a call, the costliest page statement on
+    // 2026-12-19). The same page asked again within a minute on this instance is answered from memory; the bets
+    // themselves change twice an hour. A watch list or a search is read fresh.
+    const page = data && (data.q || data.keys)
+      ? await searchQuestions(sql, data)
+      : structuredClone((await cachedRead(sql, `questions:${JSON.stringify(data ?? {})}`, QUESTIONS_TTL_MS, () => searchQuestions(sql, data), Date.now(), { memoryOnly: true })).value); // a copy: the moods and verdicts below are written onto its rows
     // bets4: each question's stored coverage mood (one shared read every five minutes; never fails the list).
     await import("@/lib/bets-board.server").then((m) => m.attachQuestionMoods(sql, page.rows)).catch(() => undefined);
     // bets5: each question's verdict, from the board's verdicts (shared reads; never fails the list).
