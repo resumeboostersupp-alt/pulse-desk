@@ -66,7 +66,7 @@ function NhlRow({ g, p, record, locked }: { g: NhlWeekGame; p: NhlPrices | undef
       </div>
       {best && !final && (
         <p className="mt-0.5 text-xs text-muted">
-          {best.venue} price <ReadAt at={best.seenAt} every="30 min" />
+          {best.venue} price <ReadAt at={best.seenAt} every="30 min" from="bet-price" />
           {p?.kalshi && p?.polymarket ? ` · Polymarket ${g.home.abbrev} ${pct(p.polymarket.home)}` : ""}
           {" · "}
           {band ? `when ${best.venue} priced a favourite at ${Math.round(band.from * 100)}–${Math.round(band.to * 100)}%, it won ${pct(band.won)} of ${band.n} graded games` : "too few graded games at this price yet to say how often it holds"}

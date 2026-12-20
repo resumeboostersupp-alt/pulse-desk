@@ -81,7 +81,7 @@ export function CryptoBoard() {
     <section className="rounded-xl border border-border bg-surface p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold">Every coin on Coinbase and Binance</h2>
-        {board && <ReadAt at={board.at} every="2 min" />}
+        {board && <ReadAt at={board.at} every="2 min" from="live-price" />}
       </div>
       {board === undefined && <p className="mt-2 text-sm text-muted">Reading the two exchanges…</p>}
       {board === null && <p className="mt-2 text-sm text-muted">The exchange figures did not load.</p>}

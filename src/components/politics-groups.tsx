@@ -135,7 +135,7 @@ export function PoliticsGroups({ data }: { data: Politics | null }) {
         <Fold summary="Recent polls" hint="VoteHub's public list: approval and the generic ballot" inset>
           <p className="text-xs text-muted">
             Published polls only, newest per pollster in the last 30 days, with field dates and sample sizes; partisan and internal polls are left out. A poll share is not a chance of winning. {UNTESTED}{" "}
-            {extra?.polls.readAt ? <ReadAt at={extra.polls.readAt} every="6 h" /> : null}
+            {extra?.polls.readAt ? <ReadAt at={extra.polls.readAt} every="6 h" from="poll-average" /> : null}
           </p>
           {extra === undefined && <p className="mt-1 text-sm text-muted">Reading…</p>}
           {extra?.polls.note ? <p className="mt-1 text-xs text-muted">{extra.polls.note}</p> : null}
