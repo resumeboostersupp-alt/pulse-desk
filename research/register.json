@@ -7538,6 +7538,20 @@
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-20-value1-value-score-forward-december-marks' (part of 2026-12-14-value1-value-score-forward; running until it is judged).",
       "barNote": "Registered 2026-12-20T13:50Z by the tabs15 builder before the grader could produce any of these reads and before any cohort was graded.",
       "entered": "2026-12-20 by the tabs15 builder (owner 2026-12-20 on the value cohort: 'Do whatever you think is best to give us the clearest data'), before any outcome existed."
+    },
+    {
+      "id": "2026-12-20-value1-value-score-forward-common-shares-only",
+      "registered": "2026-12-20",
+      "registeredAt": "2026-12-20T18:30Z",
+      "family": "value1-2026-12-14",
+      "amends": "2026-12-14-value1-value-score-forward",
+      "change": "NARROWS THE LIST TO COMMON SHARES FROM THE NEXT RECORD ON. The pass rule, the cells, the costs, the placebo, the judging date and every other part of 2026-12-14-value1-value-score-forward stay exactly as written. From the first monthly record written after this entry (slot 2027-01), a listing that Nasdaq Trader's symbol files (src/lib/listed-directory-data.ts, kind codes) mark as a preferred share (p), warrant (w), unit (u), right (r) or note (n) is left out of the ranked list with its reason, as the list already leaves out a listing with no SEC copy. Records already written (slot 2026-12) are graded exactly as recorded; nothing is re-ranked.",
+      "rule": "A symbol is left out when its exchange form, written as the list writes symbols (dots, slashes and spaces as dashes), is in the symbol file with kind p, w, u, r or n. A symbol absent from the file, or with kind s (stock), a (ADR) or f (fund), is treated as before.",
+      "why": "The company's SEC filings give figures per COMMON share. On a preferred listing the list divided the preferred's price by the common's profit and book a share: on the live list of 2026-12-18 First Citizens' depositary preferred FCNCP ($16.53) read P/E 0.1, P/B 0.01 and a 1,327% free-cash-flow yield, value score 97.8, rank 24 of the list, while the common (FCNCA) trades near $2,000. Twelve such listings are in the list's two stock lists: six preferreds (CDZIP, FCNCP, FRMEP, LILAP, MNSBP, WAFDP) and six notes (EAI, ELC, EMP, ENJ, ENO, GJS), each priced per its own unit and valued on the common's filings. Their figures are errors, not cheapness, so a cohort that holds them measures the error. Written before any cohort was graded (the grader has graded 0 cohorts).",
+      "limits": "The symbol file is the copy of 2026-12-06 kept in the repository; a listing added later and absent from it is treated as a stock. The December 2026 cohort may hold such listings; it is graded as recorded (its names are listed in research/tabs17/audit.md, described only).",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-20-value1-value-score-forward-common-shares-only' (part of 2026-12-14-value1-value-score-forward; running until it is judged).",
+      "barNote": "Registered 2026-12-20T18:30Z by the tabs17 builder before the list's code changed and before any cohort was graded.",
+      "entered": "2026-12-20 by the tabs17 builder (owner 2026-12-20: 'Continue upgrading every single tab on the platform'; brief: every figure right), before any outcome existed."
     }
   ]
 }
