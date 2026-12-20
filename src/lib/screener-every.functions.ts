@@ -47,3 +47,14 @@ export const loadOpportunities = createServerFn({ method: "GET" }).handler(async
     return { unavailable: error instanceof Error ? error.message.slice(0, 160) : "The database did not answer." };
   }
 });
+
+// screener4 S4: the "Scans today" view: new and dropped BUYs, the session's movers, before the open and after hours,
+// and every scan's timing and coverage judged now. Store only.
+export const loadScans = createServerFn({ method: "GET" }).handler(async (): Promise<import("@/lib/screener-scan.server").ScansPage | { unavailable: string }> => {
+  try {
+    const [{ getSql }, s] = await Promise.all([import("@/lib/db"), import("@/lib/screener-scan.server")]);
+    return await s.scansPage(await getSql());
+  } catch (error) {
+    return { unavailable: error instanceof Error ? error.message.slice(0, 160) : "The database did not answer." };
+  }
+});

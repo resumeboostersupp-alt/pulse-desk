@@ -215,3 +215,70 @@ export function marketstackFill(pack: Pack, ms: readonly MsDay[]): { pack: Pack;
   if (msCount > 0) out.ms = msCount;
   return { pack: out, volumes, closes: added, why: null };
 }
+
+// ------------------------------------------------------------------ S4: scanning capabilities
+//
+// None of these is a BUY claim: each list describes what the stores show (a move, a gap, a reading that changed). A
+// reading on any row is the row's own (the indicator rule's or the Signal card's), with its record where it has one.
+
+/** "New BUY today" and "BUY dropped today": the session's BUYs against the session before's. */
+export function buyChanges(today: readonly string[], before: readonly string[]): { added: string[]; dropped: string[] } {
+  const t = new Set(today);
+  const b = new Set(before);
+  return { added: [...t].filter((s) => !b.has(s)).sort(), dropped: [...b].filter((s) => !t.has(s)).sort() };
+}
+/** BUY lists kept, one a session (kv screener-buy-days), newest first. */
+export const BUY_DAYS_KEY = "screener-buy-days";
+export const BUY_DAYS_KEEP = 15;
+export type BuyDays = { days: Record<string, string[]> };
+export function keepBuyDay(old: BuyDays | null, day: string, symbols: readonly string[]): BuyDays {
+  const days = { ...(old?.days ?? {}), [day]: [...new Set(symbols)].sort() };
+  const kept = Object.keys(days).sort().slice(-BUY_DAYS_KEEP);
+  return { days: Object.fromEntries(kept.map((d) => [d, days[d]])) };
+}
+
+/** During the session: a gap at the open, a move of twice the usual day or more, or a new 52-week high carried higher. */
+export type MoverFlag = "gap" | "big-move" | "breakout";
+export const MOVER_TEXT: Record<MoverFlag, string> = { gap: "gapped at the open", "big-move": "moving twice its usual day or more", breakout: "at a new 52-week closing high yesterday and higher today" };
+export const GAP_MIN = 0.03;
+export const BIG_MOVE_UNKNOWN_USUAL = 0.05;
+export type Mover = { symbol: string; prior: number; first: number; price: number; at: string; gap: number; move: number; mult: number | null; flags: MoverFlag[] };
+/**
+ * One listing's session from its stored board prices: `first` the first price at or after the open, `price` the
+ * newest; `usual` the usual daily move (abs, from the row's own day move over its × usual move); `high52` the row's
+ * prior close was its 52-week closing high.
+ */
+export function moverOf(a: { symbol: string; prior: number; first: number; price: number; at: string; usual: number | null; high52: boolean | null }): Mover | null {
+  if (!(a.prior > 0 && a.first > 0 && a.price > 0)) return null;
+  const gap = a.first / a.prior - 1;
+  const move = a.price / a.prior - 1;
+  const usual = a.usual != null && a.usual > 0 ? a.usual : null;
+  const mult = usual ? Math.log(a.price / a.prior) / usual : null;
+  const flags: MoverFlag[] = [];
+  if (Math.abs(gap) >= Math.max(GAP_MIN, usual ? 2 * usual : 0)) flags.push("gap");
+  if (mult != null ? Math.abs(mult) >= 2 : Math.abs(move) >= BIG_MOVE_UNKNOWN_USUAL) flags.push("big-move");
+  if (a.high52 && a.price > a.prior) flags.push("breakout");
+  return flags.length ? { symbol: a.symbol, prior: a.prior, first: a.first, price: a.price, at: a.at, gap, move, mult, flags } : null;
+}
+
+/** One scan's timing and coverage, judged at read time. */
+export type ScanState = "ok" | "late" | "shrunk" | "waiting" | "paused";
+export type ScanHealth = { id: string; name: string; state: ScanState; lastRun: string | null; took: string | null; covered: number | null; of: number | null; line: string };
+/**
+ * late: the scan has not stored the last closed session by `dueAt`; shrunk: it covered under `minShare` of what it
+ * covered the time before (or of its list); waiting: not due yet; paused: its source refused it today (no retry).
+ */
+export function judgeScan(a: { id: string; name: string; day: string | null; last: string; now: number; dueAt: number | null; lastRun: string | null; tookMs?: number | null; covered: number | null; of: number | null; minShare?: number; paused?: string | null }): ScanHealth {
+  const n = (x: number) => x.toLocaleString("en-US");
+  const took = a.tookMs != null && a.tookMs >= 0 ? (a.tookMs >= 3600_000 ? `${(a.tookMs / 3600_000).toFixed(1)} h` : `${Math.max(1, Math.round(a.tookMs / 60_000))} min`) : null;
+  const cov = a.covered != null && a.of != null ? `${n(a.covered)} of ${n(a.of)}` : a.covered != null ? n(a.covered) : null;
+  const base = { id: a.id, name: a.name, lastRun: a.lastRun, took, covered: a.covered, of: a.of };
+  const ran = a.lastRun ? ` Last ran ${a.lastRun.slice(0, 16).replace("T", " ")} UTC${took ? `, took ${took}` : ""}.` : "";
+  if (a.paused) return { ...base, state: "paused", line: `${a.name}: paused today (${a.paused}); not asked again until tomorrow.${ran}` };
+  const fresh = a.day != null && a.day >= a.last;
+  if (!fresh && a.dueAt != null && a.now >= a.dueAt) return { ...base, state: "late", line: `${a.name}: LATE: the ${a.last} session was due by ${new Date(a.dueAt).toISOString().slice(11, 16)} UTC and is not stored (newest ${a.day ?? "none"}).${ran}` };
+  if (!fresh) return { ...base, state: "waiting", line: `${a.name}: the ${a.last} session is not due yet${a.dueAt ? ` (due by ${new Date(a.dueAt).toISOString().slice(11, 16)} UTC)` : ""}.${ran}` };
+  const share = a.covered != null && a.of ? a.covered / a.of : null;
+  if (share != null && share < (a.minShare ?? 0.9)) return { ...base, state: "shrunk", line: `${a.name}: SHRUNK: covered ${cov} (${Math.round(share * 100)}%, under ${Math.round((a.minShare ?? 0.9) * 100)}%) for ${a.last}.${ran}` };
+  return { ...base, state: "ok", line: `${a.name}: ${a.last} stored${cov ? `, ${cov} covered` : ""}.${ran}` };
+}
