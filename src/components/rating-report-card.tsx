@@ -1,0 +1,73 @@
+// learn5 item 1: the report card on Research. One table: every BUY and SELL rating the site shows, each from its own
+// graded forward record only, with the date its figures are from. Under its registered minimum a rating says "too few
+// graded yet" with the count. A rating that shows a chance adds its calibration: the chance shown beside how often it
+// came true, in bands. Read from one stored row; nothing is worked out here.
+import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { loadReportCard, type ReportCardAnswer } from "@/lib/learn/report-card.functions";
+import type { CardRow } from "@/lib/learn/report-card";
+
+const pc = (x: number | null, d = 0) => (x == null ? "–" : `${(x * 100).toFixed(d)}%`);
+const signed = (x: number | null, bets: boolean) => (x == null ? "–" : bets ? `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)}¢` : `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(2)}%`);
+
+function Calibration({ r }: { r: CardRow }) {
+  if (!r.calibration?.length) return null;
+  return (
+    <span className="block text-[11px] text-muted" data-card-calibration={r.id}>
+      Chance shown vs came true: {r.calibration.map((b) => `${pc(b.shown)} → ${pc(b.realised)} (n=${b.n.toLocaleString("en-US")})`).join(" · ")}
+    </span>
+  );
+}
+
+export function RatingReportCard() {
+  const ask = useServerFn(loadReportCard);
+  const [got, setGot] = useState<ReportCardAnswer | null>(null);
+  useEffect(() => {
+    ask().then(setGot).catch(() => setGot({ card: null, unavailable: "The store could not be reached just now." }));
+  }, [ask]);
+  if (!got) return <p className="text-sm text-muted">Reading the report card…</p>;
+  const card = got.card;
+  return (
+    <section id="report-card" className="scroll-mt-28 space-y-2 rounded-xl border border-border bg-surface px-4 py-4" data-report-card>
+      <h2 className="text-lg font-semibold">Report card: every BUY and SELL rating, from its own live record</h2>
+      <p className="text-xs text-muted">
+        Only each rating&apos;s own forward record counts here: calls written down before the outcome and graded later after costs. Nothing from a history test. Until a rating has its registered minimum graded, it says too few graded yet and gives the count.
+      </p>
+      {!card ? (
+        <p className="text-sm text-muted">{got.unavailable}</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[640px] text-left text-xs">
+            <thead className="text-muted">
+              <tr><th className="py-1 pr-2">Rating</th><th className="py-1 pr-2">Graded</th><th className="py-1 pr-2">Right</th><th className="py-1 pr-2">After costs vs benchmark</th><th className="py-1 pr-2">t</th><th className="py-1">Figures from</th></tr>
+            </thead>
+            <tbody>
+              {card.rows.map((r) => (
+                <tr key={r.id} className="border-t border-border align-top" data-card-row={r.id} data-card-too-few={r.tooFew ? "1" : undefined}>
+                  <td className="py-1.5 pr-2">
+                    <span className="font-medium">{r.group}: {r.name}</span>
+                    <span className="block text-[11px] text-muted">{r.horizon}; right means {r.hitMeans}; record {r.registerId} ({r.verdict})</span>
+                    {r.describedOnly ? <span className="block text-[11px] text-muted">{r.describedOnly}</span> : null}
+                    <Calibration r={r} />
+                  </td>
+                  {r.tooFew ? (
+                    <td className="py-1.5 pr-2 text-muted" colSpan={4}>{r.line}</td>
+                  ) : (
+                    <>
+                      <td className="py-1.5 pr-2">{r.sessions.toLocaleString("en-US")} / {r.names.toLocaleString("en-US")}</td>
+                      <td className="py-1.5 pr-2">{pc(r.hitRate)}{r.implied != null ? <span className="text-muted"> vs {pc(r.implied)} implied</span> : null}</td>
+                      <td className={`py-1.5 pr-2 ${r.mean == null ? "" : r.mean > 0 ? "text-up" : "text-down"}`}>{signed(r.mean, r.group === "Bets")}{r.group === "Bets" ? " a share" : ` vs ${r.benchmark}`}</td>
+                      <td className="py-1.5 pr-2">{r.t == null ? "–" : r.t.toFixed(1)}</td>
+                    </>
+                  )}
+                  <td className="py-1.5 text-muted">{r.lastDay && !r.lastDay.startsWith("s") ? `${r.firstDay} to ${r.lastDay}` : "–"}<span className="block">read {r.asOf.slice(0, 16).replace("T", " ")} UTC</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {card.notes.length ? <p className="mt-1 text-[11px] text-muted">{card.notes.join(" ")}</p> : null}
+        </div>
+      )}
+    </section>
+  );
+}

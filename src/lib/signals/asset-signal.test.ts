@@ -280,7 +280,9 @@ test("stage 3: the list sort puts strong BUY first, then weak BUY, then NOT A BU
 test("stage 3: the card, Today and every list with a Signal column show BUY or NOT A BUY, and the lists have Buys only", () => {
   const read = (f: string) => readFileSync(new URL(`../../components/${f}`, import.meta.url), "utf8");
   const card = read("signal-card.tsx");
-  assert.match(card, /\{buy \? "BUY" : "NOT A BUY"\}/);
+  // learn5 item 2: the BUY side's word comes from rating-words.ts ("LEANS UP" until the call's record passes).
+  assert.match(card, /\{buy \? w\.word : "NOT A BUY"\}/);
+  assert.match(card, /ratingWords\(board, "buy", \{ passingRule \}\)/);
   assert.match(card, /<VerdictBadge buy=\{card\.verdict\.buy\}/);
   assert.match(card, /card\.verdict\.honesty/);
   assert.match(read("signals-today.tsx"), /<VerdictBadge size="sm"/);
