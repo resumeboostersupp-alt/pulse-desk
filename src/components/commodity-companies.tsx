@@ -1,3 +1,4 @@
+import { signedMinus } from "@/lib/signed-text";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useFeed, when, day, dash } from "@/components/feed-panel";
@@ -35,7 +36,7 @@ function LevelWord({ level }: { level: Level | null }) {
 export const capWords = (capM: number | null) =>
   capM == null || !Number.isFinite(capM) ? dash : capM >= 1000 ? `$${capM >= 100_000 ? Math.round(capM / 1000) : (capM / 1000).toFixed(1)} bn` : `$${Math.round(capM)} m`;
 
-const corrText = (s: Sens | null) => (s ? s.corr.toFixed(2) : dash);
+const corrText = (s: Sens | null) => (s ? signedMinus(s.corr, 2, { plus: false }) : dash);
 
 function Flags({ r }: { r: CompanyRow }) {
   const f: string[] = [];
@@ -65,7 +66,7 @@ function CompanyRows({ r, g, rank, read }: { r: CompanyRow; g: GroupView; rank: 
         <td className="whitespace-nowrap py-1.5 pl-2 text-right font-mono tabular-nums" title={s?.lastDay ? `Last close ${s.lastDay}` : "Last close kept"}>{r.sens?.last != null ? `$${r.sens.last.toFixed(2)}` : dash}</td>
         <td className="hidden whitespace-nowrap py-1.5 pl-2 text-right font-mono tabular-nums text-muted sm:table-cell" title="Market value from the site's stock list (date in the method note)">{r.fundOf ? "fund" : capWords(r.capM)}</td>
         <td className="whitespace-nowrap py-1.5 pl-2 text-right font-mono tabular-nums" title={`Correlation of daily moves with the ${g.series.label}, last ${s?.long?.n ?? 0} sessions`}>{corrText(s?.long ?? null)}</td>
-        <td className="hidden whitespace-nowrap py-1.5 pl-2 text-right font-mono tabular-nums text-muted md:table-cell" title={s?.short ? `Last ${s.short.n} sessions: correlation ${s.short.corr.toFixed(2)}, ${fmtSigned(s.short.beta, 2, "%")} on a 1% day.` : undefined}>{s?.short ? s.short.corr.toFixed(2) : dash}</td>
+        <td className="hidden whitespace-nowrap py-1.5 pl-2 text-right font-mono tabular-nums text-muted md:table-cell" title={s?.short ? `Last ${s.short.n} sessions: correlation ${s.short.corr.toFixed(2)}, ${fmtSigned(s.short.beta, 2, "%")} on a 1% day.` : undefined}>{s?.short ? signedMinus(s.short.corr, 2, { plus: false }) : dash}</td>
         <td className="py-1 pl-1 text-right">
           <button type="button" aria-expanded={open} aria-controls={detailId} onClick={() => setOpen((o) => !o)} className="inline-grid h-8 w-8 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-fg" aria-label={`${open ? "Hide" : "Show"} the basis and figures for ${r.ticker}`}>
             <span aria-hidden="true" className={`transition-transform ${open ? "rotate-90" : ""}`}>›</span>

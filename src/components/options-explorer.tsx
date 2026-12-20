@@ -2,6 +2,7 @@
 // calls and puts side by side with our own IV, delta and gamma, unusual strikes marked, max pain and the expected move
 // band, then the charts (IV term structure, skew smile, IV rank history, OCC put/call history for the market and the
 // name, open interest by strike) and the earnings context. Display only: nothing here is a pick, advice or a test result.
+import { signedMinus } from "@/lib/signed-text";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -394,7 +395,7 @@ function Side({ leg, itm }: { leg: Leg | null; itm: boolean }) {
       <td className={`px-1 py-1 text-right ${bg} ${hi}`} title={hiTitle}>{whole(leg.volume)}</td>
       <td className={`px-1 py-1 text-right ${bg}`}>{whole(leg.oi)}</td>
       <td className={`px-1 py-1 text-right ${bg}`}>{pct(leg.iv)}</td>
-      <td className={`hidden px-1 py-1 text-right sm:table-cell ${bg}`}>{ok(leg.delta) ? leg.delta.toFixed(2) : "–"}</td>
+      <td className={`hidden px-1 py-1 text-right sm:table-cell ${bg}`}>{ok(leg.delta) ? signedMinus(leg.delta, 2, { plus: false }) : "–"}</td>
       <td className={`hidden px-1 py-1 text-right sm:table-cell ${bg}`}>{ok(leg.gamma) ? leg.gamma.toFixed(3) : "–"}</td>
     </>
   );

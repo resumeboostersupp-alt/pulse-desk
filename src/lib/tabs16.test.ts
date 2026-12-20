@@ -80,3 +80,16 @@ test("tabs19: the market pages reserve the On this page row from the first paint
   assert.doesNotMatch(bar.slice(bar.indexOf("const shown = ready")), /\{sections\.map\(/, "the reserved row lists no section before the page is read");
   assert.match(src("components/desk.tsx"), /<JumpBar tab=\{tab\} onSeen=\{onSeenSections\} reserve=\{tab === "markets"\} \/>/);
 });
+
+// tabs19 item 4: the display spec (display-spec.ts) over the live check of 41c1f20b found 181 hyphen-minus cells on 9
+// tabs. The shared formatters behind the biggest columns now write the true minus.
+test("tabs19: Breakout, Strategic and the other leftover columns write the true minus", async () => {
+  const { cellProblems } = await import("./display-spec.ts");
+  const { pctText } = await import("./breakout-rules.ts");
+  const { pctSigned } = await import("./strategic.ts");
+  for (const [text, want] of [[pctText(-0.032), "−3.2%"], [pctText(0.5), "50.0%"], [pctText(-0.0004), "0.0%"], [pctSigned(-0.051), "−5.1%"], [pctSigned(0.02), "+2.0%"]] as const) {
+    assert.equal(text, want);
+    assert.deepEqual(cellProblems(text), [], `${text} passes the display spec`);
+  }
+  for (const f of ["components/options-chain.tsx", "components/options-explorer.tsx", "components/entry-spread.tsx", "components/undervalued-tab.tsx", "components/short-interest.tsx", "components/commodity-companies.tsx"]) assert.match(src(f), /signedMinus\(/, `${f} writes signs with signedMinus`);
+});
