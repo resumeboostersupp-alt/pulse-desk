@@ -3,6 +3,7 @@
 // workflow .github/workflows/reconcile.yml, inside the write window); the result is kept in kv "reconcile:v1" (one
 // row, overwritten) for Data status, and answered to the workflow, which opens one issue per kind newly apart.
 import { bySubject, reconcileKind, symbolKey, type KindResult, type ReconcileView, type Subject } from "./reconcile.ts";
+import { BACKDROP } from "../after-hours.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 
@@ -10,7 +11,7 @@ export const RECONCILE_KEY = "reconcile:v1";
 
 type DayQuotes = { day: string; rows: Record<string, [number, number | null, number | null]> };
 type BoardCopy = { at: number; rows: Array<{ id?: string; symbol?: string; price?: number; change?: number; asOf?: number }> };
-type AfterHours = { backdrop?: Array<{ id: string; move: number | null; lastAt: number | null }> };
+type AfterHours = { backdrop?: Array<{ id: string; move: number | null; lastAt: number | null; basis?: string }> };
 
 const asJson = <T,>(v: unknown): T | null => {
   if (typeof v !== "string") return (v as T) ?? null;
@@ -34,12 +35,17 @@ function chunks<T>(xs: readonly T[], n: number): T[][] {
 /**
  * The index day change on the board (its kv copy, board-quotes:v1:all) against the overnight backdrop's (kv
  * after-hours-scan), when both were read within two hours of each other: the same session measured twice. Pure.
+ * Only the backdrop's "day change" lines (Asia and Europe indexes) are compared. Its futures and coins are measured
+ * "since 16:00" (the move after New York's close), while the board's futures change runs from the previous settle: on
+ * 2026-12-18 NQ=F read +2.67% on the board and -0.01% in the backdrop, two different windows (tabs19 item 0).
  */
 export function indexChanges(board: BoardCopy | null, ah: AfterHours | null): Subject[] {
   if (!board?.rows || !ah?.backdrop) return [];
   const out: Subject[] = [];
   for (const b of ah.backdrop) {
     if (b.move == null || b.lastAt == null) continue;
+    const basis = b.basis ?? BACKDROP.find((d) => d.id === b.id)?.basis;
+    if (basis !== "day change") continue;
     const q = board.rows.find((r) => r.id === b.id || r.symbol === b.id);
     const at = q?.asOf ?? board.at;
     if (!q || q.change == null || !Number.isFinite(q.change) || Math.abs(at - b.lastAt) > 2 * 3_600_000) continue;

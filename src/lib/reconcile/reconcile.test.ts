@@ -90,3 +90,27 @@ test("the store: every copy of a close and a day change across the stores, the s
   assert.match(reconcileSentence(await loadReconcile(sql)), /apart past their tolerance/);
   assert.equal(RECONCILE_KEY, "reconcile:v1");
 });
+
+test("like with like: the backdrop's futures and coins run since 16:00, so only its day-change lines meet the board (tabs19)", async () => {
+  const { indexChanges } = await import("./reconcile.server.ts");
+  // The first nightly run (2026-12-20, day 2026-12-18): NQ=F +2.67% on the board (from the previous settle) against
+  // -0.01% in the backdrop (since Friday's 16:00), and ^HSI +0.61% against the pre-fix +0.23%.
+  const at = Date.UTC(2026, 11, 18, 21, 0);
+  const board = { at, rows: [
+    { id: "NQ=F", change: 0.02674748728809684, asOf: at },
+    { id: "BTC-USD", change: 0.01, asOf: at },
+    { id: "^HSI", change: 0.006123615282978223, asOf: at },
+  ] };
+  const stored = { backdrop: [
+    { id: "NQ=F", move: -0.0001421969427657377, lastAt: at, basis: "since 16:00" },
+    { id: "BTC-USD", move: 0.002, lastAt: at, basis: "since 16:00" },
+    { id: "^HSI", move: 0.0022699118268600937, lastAt: at, basis: "day change" },
+  ] };
+  assert.deepEqual(indexChanges(board, stored).map((s) => s.subject), ["^HSI"]);
+  // An older stored copy without its basis: the basis comes from the backdrop's own list.
+  const old = { backdrop: stored.backdrop.map(({ basis: _b, ...rest }) => rest) };
+  assert.deepEqual(indexChanges(board, old).map((s) => s.subject), ["^HSI"]);
+  // Once the fixed after-hours step writes a backdrop on the board's base, HSI agrees.
+  const fixed = { backdrop: [{ id: "^HSI", move: 22006.64 / 21872.67 - 1, lastAt: at, basis: "day change" }] };
+  assert.equal(reconcileKind("index-day-change", indexChanges(board, fixed)).apart, 0);
+});
