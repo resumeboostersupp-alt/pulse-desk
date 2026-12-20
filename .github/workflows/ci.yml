@@ -56,7 +56,6 @@ jobs:
   # every test file runs in exactly one shard. fail-fast off: a red shard does not hide another shard's failures.
   ci-tests:
     if: github.event_name != 'schedule'
-    name: ci-tests (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -136,7 +135,6 @@ jobs:
   # (builders run their touched tests under the clock-ahead runner before pushing), in four shards like ci-tests.
   clock-ahead:
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/builder/integrator' || github.event_name == 'pull_request' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    name: clock-ahead (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
