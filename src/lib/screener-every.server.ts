@@ -404,10 +404,41 @@ export async function buildScreenerRows(sql: Sql, opts: { until: number; deps?: 
     s.counts = await everyCounts(sql, ctx.last);
     const c = s.counts;
     tail = `; lap done: ${c.rows.toLocaleString("en-US")} US listings with a price (${c.today.toLocaleString("en-US")} closed ${ctx.last}, ${c.measuredToday.toLocaleString("en-US")} measured, ${c.readToday.toLocaleString("en-US")} with a BUY / NOT A BUY reading, ${c.buyToday} BUY of which ${c.thinBuyToday} thinly traded)${gone.length ? `; ${gone.length} rows without a close removed` : ""}`;
+    tail += await writeForward(sql, ctx.last, now()).catch((e) => `; forward record not written: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"}`);
   }
   s.note = null;
   await kvPut(sql, STATE_KEY, s);
   return `screener every stock: ${seen.toLocaleString("en-US")} listings read, ${written.toLocaleString("en-US")} rows changed${packsAdded ? `, ${packsAdded.toLocaleString("en-US")} packs took the nightly scans' close and volume` : ""}${tail}`;
+}
+
+// ------------------------------------------------------------------ the forward record (register 2026-12-20-screener2-wide-indicator-forward)
+
+export const FORWARD_ID = "2026-12-20-screener2-wide-indicator-forward";
+export const FORWARD_KIND = "screener2-wide-day";
+export const FORWARD_FROM = "2026-12-21";
+/** The record waits this long after the session's close, so the whole-universe read has priced the session. */
+export const FORWARD_SETTLE_MS = 8 * 3600_000;
+
+/**
+ * Once per session, at the end of the first lap at least FORWARD_SETTLE_MS after its close: every listing outside the
+ * $1B+ scan whose close is that session's and that the rule read. On conflict nothing is rewritten.
+ */
+export async function writeForward(sql: Sql, last: string, now: number): Promise<string> {
+  if (last < FORWARD_FROM) return "";
+  const { sessionCloseMs } = await import("./nyse-calendar.ts");
+  const close = sessionCloseMs(last);
+  if (close == null || now - close < FORWARD_SETTLE_MS) return "";
+  const [had] = await sql<{ n: number }>`select count(*)::int as n from estimates where kind = ${FORWARD_KIND} and subject = 'stocks' and slot = ${last}`;
+  if (Number(had?.n ?? 0)) return "";
+  const rows = await sql<{ symbol: string; reading: string; verdict: number; close: number; dollar_vol: number | null; liquidity: string | null }>`
+    select symbol, reading, verdict, close, dollar_vol, liquidity from screener_rows
+    where day = ${last}::date and not in_scan and verdict is not null and kind in ('stock', 'adr') order by symbol`;
+  const list = rows.map((r) => [String(r.symbol), String(r.reading), Number(r.verdict), Number(r.close), r.dollar_vol == null ? null : Math.round(Number(r.dollar_vol)), r.liquidity ?? null]);
+  const due = new Date(Date.parse(`${last}T21:00:00Z`) + 35 * 86_400_000).toISOString();
+  const got = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail)
+    values (${FORWARD_KIND}, ${"stocks"}, ${last}, ${due}::timestamptz, ${list.length}::float8, ${JSON.stringify({ registerId: FORWARD_ID, day: last, rule: "asset-signal.ts indicatorRule via screener-every.ts measurePack", columns: ["symbol", "reading", "verdict", "close", "dollarVol", "liquidity"], rows: list })}::jsonb)
+    on conflict (kind, subject, slot) do nothing returning id`;
+  return got.length ? `; forward record written (${list.length} names outside the scan)` : "";
 }
 
 // ------------------------------------------------------------------ the page

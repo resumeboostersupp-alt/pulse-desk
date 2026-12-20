@@ -207,3 +207,24 @@ test("the Yahoo read stores a year of closes for a US listing on its first read,
   assert.equal(after.get("ZOOM")?.pack.d.at(-1), "2026-12-10");
   assert.equal(after.get("ZOOM")?.pack.d.length, 251);
 });
+
+test("the forward record (2026-12-20-screener2-wide-indicator-forward): once per session, 8 hours after its close, outside-scan names the rule read", async () => {
+  const sql = await migratedDb();
+  const { buildScreenerRows, writePacks, FORWARD_KIND } = await import("./screener-every.server.ts");
+  await sql`insert into universe_names (symbol, ms_symbol, name, mic, venue, yahoo, price, prev_close, price_day, price_source) values
+    ('MIDL', 'MIDL', 'Middle Inc', 'XNAS', 'listed', 'MIDL', 46.3, 46, '2026-12-21', 'yahoo-wide')`;
+  const s = series(260, "2026-12-21", (i) => 20 + i * 0.1 + Math.sin(i / 3) * 0.4);
+  const spy = series(300, "2026-12-21", (i) => 400 + i * 0.05);
+  await sql`insert into closes_daily (symbol, day, close, source) select 'SPY', d::date, c, 'test' from unnest(${spy.d}::text[], ${spy.c}::float8[]) as x(d, c)`;
+  await writePacks(sql, [{ symbol: "MIDL", pack: { ...s, v: s.d.map(() => 50_000) }, longRead: "2026-12-21", reseed: false }]);
+  const deps = (now: number) => ({ now: () => now, markets: [], small: [], directory: [], gate: { shown: true, every: null } });
+  const early = Date.parse("2026-12-21T23:30:00Z");
+  assert.doesNotMatch(await buildScreenerRows(sql, { until: early + 100_000, deps: deps(early) }), /forward record/);
+  const later = Date.parse("2026-12-22T06:00:00Z");
+  assert.match(await buildScreenerRows(sql, { until: later + 100_000, deps: deps(later) }), /forward record written \(1 names outside the scan\)/);
+  assert.doesNotMatch(await buildScreenerRows(sql, { until: later + 200_000, deps: deps(later + 60_000) }), /forward record/);
+  const [row] = await sql<{ n: number; detail: { registerId: string; rows: unknown[][] } }>`select quoted as n, detail from estimates where kind = ${FORWARD_KIND}`;
+  assert.equal(row.detail.registerId, "2026-12-20-screener2-wide-indicator-forward");
+  assert.equal(row.detail.rows[0][0], "MIDL");
+  assert.equal(row.detail.rows[0][5], "liquid", "about $46 x 50,000 shares a day");
+});
