@@ -66,6 +66,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=bets5-verdicts                 writes each BUY verdict on a Kalshi or Polymarket market once, grades the written
 //                                                 ones from bet_results and keeps the record in kv (register 2026-12-14-bets5-
 //                                                 verdict-forward; bets5-verdicts.yml, twice an hour; write window only; store only).
+//   /api/jobs?mode=bets7-history                 bets7: judges 2026-12-20-bets7-history-v2-backtest and -time-decay-backtest once
+//                                                 (kv bets7-history-v2-judged) and keeps the history gate's cells (kv bets7-
+//                                                 history-v2) for the boards; bets7-history.yml; write window only; store only.
 //   /api/jobs?mode=media6-features              each asset's news sentiment features as of now (level, 24-hour change,
 //                                                  surprise against its own 30 days, buzz, driving headlines) into
 //                                                  entity_sentiment_features, once a day, write window only (media6-features.yml;
@@ -568,6 +571,15 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, ran: false, why: "outside the database window" }, { status: 409 });
             const [{ getSql }, { runVerdictJob }] = await Promise.all([import("@/lib/db"), import("@/lib/bet-verdict-job.server")]);
             return Response.json(await runVerdictJob(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "bets7-history") {
+            // bets7: the two backtests on the stored daily marks (2026-12-20-bets7-history-v2-backtest, judged once, and
+            // 2026-12-20-bets7-time-decay-backtest) and the history gate's cells for the boards (kv bets7-history-v2),
+            // inside the write window only (bets7-history.yml). Store only, no exchange asked; not a collector step.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, ran: false, why: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { runHistoryJob }] = await Promise.all([import("@/lib/db"), import("@/lib/bets7.server")]);
+            return Response.json(await runHistoryJob(await getSql()), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "media6-features") {
             // media6: the entity sentiment features job, alone, inside the write window only (media6-features.yml, once a
