@@ -178,3 +178,44 @@ test("gateHistory: in a passed band the v2 edge from the kept cells makes the ca
   assert.equal(far.call, "NO BET");
   assert.match(far.reason, /did not pass at 7 to 14 days/);
 });
+
+// ------------------------------------------------------------------ the price a BUY really fills at
+
+test("bookFill: $25 at the best price, $100 walks the book; fees per level; the edge left after the fill", async () => {
+  const { bookFill, fillSentence } = await import("./bets7.ts");
+  // Polymarket, no fee: 100 shares offered at 40¢, 100 at 42¢, 1000 at 45¢.
+  const book = { bids: [{ price: 0.38, size: 500 }], asks: [{ price: 0.4, size: 100 }, { price: 0.42, size: 100 }, { price: 0.45, size: 1000 }] };
+  const small = bookFill(book, "yes", "polymarket", 0, 25, { edge: 0.05, cost: 0.4 });
+  assert.ok(small);
+  assert.ok(Math.abs(small.avg - 0.4) < 1e-9);
+  assert.ok(Math.abs(small.slip) < 1e-9);
+  assert.ok(Math.abs((small.edgeAfter as number) - 0.05) < 1e-9);
+  assert.equal(small.short, false);
+  const big = bookFill(book, "yes", "polymarket", 0, 100, { edge: 0.05, cost: 0.4 });
+  assert.ok(big);
+  // $40 buys 100 at 40¢, $42 buys 100 at 42¢, $18 buys 40 at 45¢: 240 shares for $100.
+  assert.ok(Math.abs(big.contracts - 240) < 1e-6);
+  assert.ok(Math.abs(big.avg - 100 / big.contracts) < 1e-9);
+  assert.ok(Math.abs(big.slip - (100 / 240 - 0.4)) < 1e-9);
+  assert.ok(Math.abs((big.edgeAfter as number) - (0.05 - (big.avgCost - 0.4))) < 1e-9);
+  // No is bought down the bids: one less 38¢ = 62¢.
+  const no = bookFill(book, "no", "polymarket", 0, 25, null);
+  assert.ok(no && Math.abs(no.avg - 0.62) < 1e-9);
+  // A book that runs out is said to.
+  const thin = bookFill({ bids: [], asks: [{ price: 0.4, size: 10 }] }, "yes", "polymarket", 0, 100, null);
+  assert.equal(thin?.short, true);
+  assert.match(fillSentence([small, big], "yes") as string, /^Buying Yes from the order book just read: \$25 fills at 40¢ on average \(the best price\): edge after fees 5¢; \$100 fills at 41\.7¢ on average \(1\.7¢ above the best\): edge after fees 3\.3¢\.$/);
+});
+
+test("bookFill: Kalshi buys whole contracts and charges its rounded-up fee on each level's order", async () => {
+  const { bookFill } = await import("./bets7.ts");
+  const { legFee } = await import("./bets-strategy.ts");
+  const book = { bids: [], asks: [{ price: 0.5, size: 30 }, { price: 0.55, size: 500 }] };
+  const f = bookFill(book, "yes", "kalshi", null, 25, null);
+  assert.ok(f);
+  // $15 buys 30 at 50¢; the $10 left buys 18 whole contracts at 55¢.
+  assert.equal(f.contracts, 48);
+  assert.equal(f.short, false);
+  const fee = legFee("kalshi", 0.5, null, 30) * 30 + legFee("kalshi", 0.55, null, 18) * 18;
+  assert.ok(Math.abs(f.avgCost - (30 * 0.5 + 18 * 0.55 + fee) / 48) < 1e-9);
+});
