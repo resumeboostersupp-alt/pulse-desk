@@ -9,7 +9,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
+  # Job names are unique across every workflow (cicd2, 2026-12-20): a main ruleset requires the checks "ci-check" and
+  # "ci-safety" by name, and the Health alert, Database health and live-check jobs are also called "check".
+  ci-check:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -31,7 +33,7 @@ jobs:
   #  - dependency audit: no known high or critical advisory in what the site ships (npm audit, production
   #    dependencies; development-only tools never reach the deployed server), unless scripts/audit-allow.json
   #    excuses it with a reason and an expiry at most 92 days out (scripts/dep-audit-lib.mjs).
-  safety:
+  ci-safety:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

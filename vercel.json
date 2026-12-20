@@ -20,8 +20,8 @@
   ],
   "git": {
     "deploymentEnabled": {
-      "builder/**": false,
-      "dependabot/**": false
+      "**": false,
+      "main": true
     }
   }
 }

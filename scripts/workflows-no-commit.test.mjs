@@ -10,12 +10,11 @@ const dir = new URL("../.github/workflows/", import.meta.url);
 const files = readdirSync(dir).filter((f) => /\.ya?ml$/.test(f)).sort();
 const read = (f) => readFileSync(new URL(f, dir), "utf8");
 
-/** A workflow allowed to commit, and why. Each must be run by hand only and commit only when its own input asks. */
-const ALLOW = {
-  "revgrowth-history.yml": "Run by hand only; commits the registered results file src/lib/revgrowth-results.ts only when the person running it ticks the commit input (a reviewed research result, not a data save).",
-  "catalysts5-study.yml": "Run by hand only; commits the aggregate results file src/lib/catalysts5/study-results.ts only when the person running it ticks the commit input (a reviewed research result, not a data save).",
-};
-
+/** A workflow allowed to commit, and why. Each must be run by hand only and commit only when its own input asks.
+ * Empty since cicd2 (2026-12-20): main requires CI's checks (ruleset), so no workflow token may push to it at all. The two
+ * hand-run studies that used to commit their results file (catalysts5-study.yml, revgrowth-history.yml) now leave it
+ * as the run's artifact for a person to land through a branch. */
+const ALLOW = {};
 /** The lines that run git commit or git push (comments left out). */
 export function gitWrites(text) {
   return text
@@ -46,6 +45,26 @@ test("every allowlist entry is still needed, is run by hand only, and commits on
     assert.ok(gitWrites(text).length, `${f} no longer commits: remove it from the allowlist`);
     assert.ok(!/^\s*schedule:/m.test(text), `${f} runs on a schedule, so it would commit unattended`);
     assert.match(text, /if: \$\{\{ inputs\.commit \}\}/, `${f} must commit only when its commit input is ticked`);
+  }
+});
+
+test("no workflow pushes to the repository by any route (main requires CI's checks)", () => {
+  for (const f of files) {
+    const text = read(f).split("\n").map((l) => l.replace(/(^|\s)#.*$/, "")).join("\n");
+    assert.doesNotMatch(text, /\/git\/(refs|commits|trees)|\/contents\/|gh pr (create|merge)|git-auto-commit|create-pull-request/, f);
+  }
+});
+
+test("CI's job names are unique across every workflow, so a ruleset can require them by name", () => {
+  const jobsOf = (text) => [...text.matchAll(/^  ([A-Za-z0-9_-]+):\s*$/gm)].map((m) => m[1]);
+  const named = (text) => [...text.matchAll(/^    name:\s*["']?([^"'\n]+?)["']?\s*$/gm)].map((m) => m[1]);
+  const ci = read("ci.yml");
+  const jobsBlock = ci.slice(ci.indexOf("\njobs:"));
+  for (const want of ["ci-check", "ci-safety"]) assert.ok(jobsOf(jobsBlock).includes(want), `ci.yml has job ${want}`);
+  for (const f of files.filter((x) => x !== "ci.yml")) {
+    const t = read(f);
+    const block = t.slice(t.indexOf("\njobs:"));
+    for (const n of [...jobsOf(block), ...named(block)]) assert.ok(!["ci-check", "ci-safety"].includes(n), `${f} also has a job called ${n}`);
   }
 });
 

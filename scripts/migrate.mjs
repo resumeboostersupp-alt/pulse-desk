@@ -9,22 +9,25 @@
  * The read is non-recursive, so the opt-in auth schema under migrations/auth/
  * is not applied to an app that never asked for sign-in.
  *
- * No DATABASE_URL (local / preview builds) -> skip; the PGLite fallback applies
- * the same files at startup instead (see src/lib/db.ts).
+ * No DATABASE_URL (local builds) -> skip; the PGLite fallback applies the same
+ * files at startup instead (see src/lib/db.ts). Only a Vercel PRODUCTION build
+ * (or MIGRATE=1 off Vercel) migrates: a preview of any branch skips, and a
+ * Vercel build without VERCEL_ENV fails (scripts/migrate-gate.mjs, cicd2).
  */
 import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import pg from "pg";
 import { pendingMigrations } from "./migration-plan.mjs";
+import { migrateDecision } from "./migrate-gate.mjs";
 
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) {
-  console.log(
-    "[migrate] DATABASE_URL not set — skipping (the PGLite fallback migrates itself).",
-  );
-  process.exit(0);
+const decision = migrateDecision(process.env);
+if (!decision.run) {
+  (decision.exit ? console.error : console.log)(`[migrate] ${decision.note}`);
+  process.exit(decision.exit);
 }
+console.log(`[migrate] ${decision.note}`);
+const databaseUrl = process.env.DATABASE_URL;
 
 const migrationsDir = join(dirname(fileURLToPath(import.meta.url)), "..", "migrations");
 
