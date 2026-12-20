@@ -7325,6 +7325,56 @@
       "kill": "One run per class; no change of lookback, weights, costs or markets after any result. A later change is a new entry.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-20-learn3-asset-trend'.",
       "entered": "2026-12-20 by the learn3 builder, before the script that scores it was written or run. Read before: only each file's date range and, for the futures charts, the size of their close-to-open gaps (to decide that they cannot be used); no return of any rule."
+    },
+    {
+      "id": "2026-12-20-learn3-event-family",
+      "registered": "2026-12-20",
+      "registeredAt": "2026-12-20T04:30Z",
+      "family": "learn3-c-2026-12-20",
+      "planItem": "learn4-brief.md item 2 (owner 2026-12-20: \"And upgrade how we handle and analyze this data for the best indicators and buy signals\"): ONE pre-registered family of event signals the literature supports and our data can test, fixed definitions, horizons 20/60 sessions, after costs, BH across the family, held-out years, every cell reported.",
+      "claim": "After each of three events, US stocks beat SPY after their own trading costs over the next 20 or 60 sessions: (EARN) the earnings reaction was at least 5 points above SPY's; (INSIDER) a second open-market insider purchase record became public within 30 calendar days of an earlier one; (SHORT) days to cover fell by a quarter or more from the report before (at most 45 days before). Six cells: 3 events x 2 horizons, all BUY side.",
+      "why": "Post-earnings-announcement drift (Ball and Brown 1968; Bernard and Thomas 1989; by price reaction, Chan, Jegadeesh and Lakonishok 1996), insider purchase clusters (Lakonishok and Lee 2001; Cohen, Malloy and Pomorski 2012) and short-interest changes (Desai et al. 2002; Boehmer, Huszar and Jordan 2010) are the event signals with the longest record. The site tested parts before on other data: 2026-12-07-pead-history (forecast-beat spread, did not pass), 2026-12-13-catalysts4-after-the-news (reactions of 10% or more, 26 quarters, did not pass), 2026-12-08-sig-11-opportunistic-insider-buys (forward only) and the days-to-cover level (2026-12-06-explosive-h1-days-to-cover). This entry is the first on the clean closes (learn3's second-source split check plus the split repair), on the longest stored history, with one cost rule and one correction across all three; a fail here is expected and is reported as it is.",
+      "data": "The learn export (deployed stores, fetched on Actions; body version 2 with the split repair applied in the script, or version 3 as served) after learn3's S1/S2/S3b screen: US listings only. The indicator workbench, src/lib/learn/workbench.ts WB_VERSION 1, fixed at this entry; its coverage run (Actions, builder/learn3-c-run, workbench.json, which reads no outcome) was started before this entry and not read before it. EARN: earnGap stamps (8-K item 2.02 at its acceptance session; the earnings calendar cache's dates with no time use the two-session window; one event per 5 sessions). INSIDER: insiderBuys30 stamps (insider_trades code P, dated by acceptance). SHORT: siChange stamps (short_interest_reports in the export plus the FINRA cache, public 8 sessions after settlement). SPY from the cache. Analyst upgrade clusters are NOT a cell: the stores hold no dated history (workbench NOT_POINT_IN_TIME); said so in the result.",
+      "rule": {
+        "events": "EARN: an earnGap stamp with v >= 0.05. INSIDER: an insiderBuys30 stamp with v >= 2 (the session the second record in 30 days became public). SHORT: a siChange stamp with v <= -0.25 and the earlier report's days to cover at least 1.",
+        "entry": "At the close of the stamp's k session (the first session it was public). Eligible: close at k of $1 or more, and the median dollar volume of the 20 sessions to k of $1M or more. One entry per stock per cell at a time: an event while the stock is already held in that cell (fewer than h sessions since its entry) is skipped.",
+        "outcome": "net = (close at k+h / close at k - 1) - (SPY at k+h / SPY at k - 1) - costRT(close at k, median dollar volume) (learn2.ts costRT: the largest of 0.5%, 1% under $5, 1% under $5M, 0.75% under $20M). A stock with no close at k+h is left out (counted). h = 20 and 60 sessions.",
+        "month": "Each calendar month of entry: the mean net of its events; a month with fewer than 5 events is left out (counted)."
+      },
+      "heldOut": "Entry months 2019-01 to the last month whose every outcome is complete. Earlier months (from the panel's first) are reported only, never scored.",
+      "test": "Per cell: the mean monthly net over the held-out months, its Newey-West t (lag 2 for h 20, lag 4 for h 60), one-sided p (normal).",
+      "passRule": "A cell passes when (1) its mean monthly net is above 0 with at least 36 held-out months; (2) its p survives Benjamini-Hochberg at q 0.10 across the six cells; (3) the mean is above 0 in both halves of its held-out months (split at the middle month); (4) the placebo does not void it. PLACEBO: 100 paths (seed 20261220); in each, every event is moved to a session drawn at random from the same stock's sessions in the same calendar year, everything else the same; the cell is void when 10% or more of paths reach its t.",
+      "report": "Every cell: events, held-out months, mean net per event and per month, t, p, the BH bar, both halves, the placebo share, the mean gross and cost, the events left out (no later close, thin months); the earlier months, reported only; the share of events by year.",
+      "display": "PASS: the cell's event is shown as 'Tested, not yet proven live' on the stock's Signal card with its record, after a forward entry is registered before the first one shows; it feeds the BUY / NOT A BUY verdict only once that forward record passes. FAIL: one line on Sources > Research, nothing on the boards.",
+      "power": "Guessed before any count was read: thousands of earnings reactions above 5 points a year; insider purchase clusters in the hundreds a year; short-interest falls only from 2021 (FINRA cache) unless the export holds more. A 0.5% monthly edge with a 3% monthly swing over 90 months gives t about 1.6: a fail is likely even if an effect exists.",
+      "kill": "One run; no change of thresholds, horizons, costs, eligibility or the correction after any result. A later change is a new entry.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-20-learn3-event-family'.",
+      "entered": "2026-12-20 by the learn3 builder, before the code that scores it was written and before the workbench's coverage counts were read. No forward return of any kind was read."
+    },
+    {
+      "id": "2026-12-20-learn3-combined-score",
+      "registered": "2026-12-20",
+      "registeredAt": "2026-12-20T04:30Z",
+      "family": "learn3-c-2026-12-20",
+      "planItem": "learn4-brief.md item 3: a pre-registered, simple, low-turnover combination (equal-weight ranks of the family plus the laggard score) tested as ONE entry, so combining weak signals does not multiply the tests.",
+      "claim": "A monthly list of the stocks with the highest combined event score beats SPY after trading costs in held-out years.",
+      "why": "Weak signals that are not the same can add up when combined with fixed equal weights (no fitting); testing the combination once, instead of every mix, keeps it one test.",
+      "data": "The same stocks, workbench and closes as 2026-12-20-learn3-event-family.",
+      "rule": {
+        "checks": "The last session of each calendar month.",
+        "components": "At each check, among eligible stocks (close of $1 or more, median 20-session dollar volume of $1M or more): (a) the latest earnGap stamp public in the last 60 sessions (higher is better); (b) the latest insiderBuys30 stamp public in the last 60 sessions (higher is better); (c) the latest siChange stamp public in the last 30 sessions (lower is better); (d) the 126-session return minus SPY's (higher is better: a stand-in for the laggard score, whose own scores are not stored for past dates; low relative strength is what a likely laggard shows). Each component is ranked 0 to 1 across the stocks that have it.",
+        "score": "The plain mean of a stock's available component ranks; a stock needs (d) and at least one of (a), (b), (c).",
+        "portfolio": "learn2.ts simulate rule H, BUY side: enter the top tenth, keep while inside the top third, equal weight, held to the next check; trades pay half their round trip (costRT) on entry and on exit; the month's net is the held stocks' mean return minus SPY's minus the trades' cost."
+      },
+      "heldOut": "Checks 2019-01 to the last complete month. Earlier months reported only.",
+      "test": "The mean monthly net over the held-out months, Newey-West t (lag 2), one-sided p.",
+      "passRule": "Passes when the mean monthly net is above 0 with t of 2.0 or more over at least 36 held-out months, the mean is above 0 in both halves, and the placebo share is under 5%. PLACEBO: 200 paths (seed 20261221); in each, the scores are shuffled across the scored stocks at every check, everything else the same; the share of paths whose t reaches the real t.",
+      "report": "Months, mean net, t, p, annualized net, gross, cost, turnover a year, names held, both halves, the placebo share, the share of names with each component, the earlier months.",
+      "display": "PASS: the list is shown as 'Tested, not yet proven live' on Stocks with its record, after a forward entry is registered before the first list; it feeds the BUY / NOT A BUY verdict only once that forward record passes. FAIL: one line on Sources > Research, nothing on the boards.",
+      "power": "About 95 held-out months; a monthly edge of 0.4% with a 2.5% monthly swing gives t about 1.6.",
+      "kill": "One run; no change of components, weights, windows, rule or costs after any result. A later change is a new entry.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-20-learn3-combined-score'.",
+      "entered": "2026-12-20 by the learn3 builder, before the code that scores it was written and before the workbench's coverage counts were read."
     }
   ]
 }
