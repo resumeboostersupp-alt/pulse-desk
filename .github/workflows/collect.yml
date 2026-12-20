@@ -27,7 +27,7 @@ concurrency:
 jobs:
   watch:
     runs-on: ubuntu-latest
-    timeout-minutes: 16
+    timeout-minutes: 22
     permissions:
       contents: read
       actions: read
@@ -38,6 +38,19 @@ jobs:
         run: |
           curl -sS --max-time 280 -A "github-actions-watch" "https://pulse-desk-kappa-two.vercel.app/api/tick?then=lanes" || true
           echo
+      - name: Run the steps the collector skipped for want of time
+        # jobs1 (owner 2026-12-20: "Do however many jobs you need then to get that real time data"): the half hour's
+        # collector run skipped a step on 57.6% of runs (194 of 337 in the week to 12-19). This call runs exactly those
+        # steps, after the nudge has returned, with a whole function's time and a lease of its own, never beside a
+        # collector run (src/lib/jobs/tail.ts). It starts only in the first 13 minutes of the half hour (the lanes'
+        # window) and runs once a half hour, whoever asks first (the clock asks too). Counts only in the log.
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          code=$(curl -sS -o tail.json -w "%{http_code}" --max-time 300 -A "github-actions-watch" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=collector-tail" || echo 000)
+          echo "tail: HTTP $code, ran $(jq -r '.ran // "?"' tail.json 2>/dev/null), asked $(jq -r '(.asked // []) | length' tail.json 2>/dev/null) step(s): $(jq -r '.note // ""' tail.json 2>/dev/null | head -c 300)"
       - name: Run the five collector lanes at once
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}

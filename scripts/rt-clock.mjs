@@ -77,6 +77,16 @@ async function nudge() {
   } catch (e) {
     console.log(`${stamp()} nudge: no answer (${e instanceof Error ? e.name : "error"})`);
   }
+  // jobs1: then the steps that run skipped for want of time (jobs/tail.ts; once a half hour, whoever asks first, and
+  // only in the first 13 minutes of the half hour). Only the content-free counts are printed (public log).
+  if (!env.CRON_SECRET) return;
+  try {
+    const r = await fetch(`${SITE}/api/jobs?mode=collector-tail`, { headers: { authorization: `Bearer ${env.CRON_SECRET}`, "user-agent": "github-actions-clock" }, signal: AbortSignal.timeout(300_000) });
+    const j = await r.json().catch(() => null);
+    console.log(`${stamp()} tail: HTTP ${r.status}, ran ${j?.ran ?? "?"}, ${Array.isArray(j?.asked) ? j.asked.length : 0} step(s) asked`);
+  } catch (e) {
+    console.log(`${stamp()} tail: no answer (${e instanceof Error ? e.name : "error"})`);
+  }
 }
 
 async function startMissed(now) {
