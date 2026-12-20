@@ -1,0 +1,46 @@
+name: Bets history backtest (bets7)
+
+# bets7 (2026-12-20): the two backtests on the stored daily marks, registered before they existed in code:
+# 2026-12-20-bets7-history-v2-backtest (the history edge with cells by hours to close, built only from bets graded before
+# each day; it decides whether the Kalshi and Polymarket boards call a history BUY at all) and
+# 2026-12-20-bets7-time-decay-backtest (every exchange x price band x hours-to-close cell after fees, shown nowhere).
+# Calls the site's job (/api/jobs?mode=bets7-history) four times a day inside the database's write window: the first
+# run on or after 2026-12-21T00:00Z judges both once (kv bets7-history-v2-judged); every run keeps the gate's cells as of
+# now (kv bets7-history-v2). Store only: no exchange or other host is asked; not a collector step, so the grade lane is
+# untouched. It waits for minutes 1 to 6 of the next half hour when GitHub starts it late (scripts/wait-db-window.sh).
+on:
+  schedule:
+    - cron: "41 0,6,12,18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bets7-history
+  cancel-in-progress: false
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    # Up to 30 minutes' wait for the window, one call of up to two minutes, slack.
+    timeout-minutes: 36
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            scripts
+      - name: Judge once and keep the gate's cells while the write window is open (one call, minutes 1 to 6)
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          waited=$(bash scripts/wait-db-window.sh 1 6)
+          echo "waited ${waited}s for the write window, now $(date -u +%H:%M:%S)"
+          code=$(curl -sS -o run.json -w "%{http_code}" --max-time 120 -A "github-actions-bets7-history" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=bets7-history" || echo 000)
+          echo "HTTP $code"; head -c 3000 run.json 2>/dev/null; echo
+          {
+            echo "## Bets history backtest"
+            echo "- HTTP $code: $(jq -r '.note // .why // "no answer"' run.json 2>/dev/null)"
+          } >> "$GITHUB_STEP_SUMMARY"

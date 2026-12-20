@@ -58,9 +58,10 @@ import {
   type SettleSummary,
 } from "@/lib/bets-board";
 import type { MoodChipIn } from "@/lib/bet-card";
-import { byEdge, EDGE_KINDS, EDGE_NAMES, hitWords, VERDICT_ID, verdictFor, type AnyEdgeKind, type Verdict } from "@/lib/bet-verdict";
+import { byEdge, EDGE_KINDS, EDGE_NAMES, hitWords, recordLine, VERDICT_ID, verdictFor, type AnyEdgeKind, type Verdict } from "@/lib/bet-verdict";
 import { verdictContext, type VerdictContext } from "@/lib/bet-verdict.server";
 import { ladderEdges, shownVerdict, type ShownVerdict } from "@/lib/bets6";
+import { gateHistory } from "@/lib/bets7";
 import { getJson, hostOf, isRefusal, refusedSince, timeLeft } from "@/lib/bets-guard";
 import { parseKalshiTrades, parsePolyBook, parseSeriesMeta, type SeriesMeta, type Trade } from "@/lib/kalshi-sources";
 
@@ -297,25 +298,49 @@ export function rawVerdicts(s: Stored, ctx: VerdictContext | null, now: number):
   return map;
 }
 
-const shownKept = new WeakMap<Map<string, Verdict>, Map<string, ShownVerdict>>();
-/**
- * bets6: the verdicts as the boards show them (bets6.ts shownVerdict): the registered verdict with the depth behind each
- * BUY and the quote's time, and NO BET where $25 cannot fill at the price. The "Bets only" view and its counts read this.
- */
-export function boardVerdicts(s: Stored, ctx: VerdictContext | null, now: number): Map<string, ShownVerdict> {
+const shownKept = new WeakMap<Map<string, Verdict>, { ladder: Map<string, ShownVerdict>; board: Map<string, ShownVerdict> }>();
+function shownBoth(s: Stored, ctx: VerdictContext | null, now: number) {
   const raw = rawVerdicts(s, ctx, now);
   const k = shownKept.get(raw);
   if (k) return k;
   const byKey = new Map(s.rows.map((r) => [`${r.venue}|${r.id}`, r]));
   // bets6: ladder contradictions on each exchange (register 2026-12-19-bets6-ladder-forward), from the open rows.
   const ladders = ladderEdges(s.rows.filter((r) => isOpen(r, now)), now);
-  const map = new Map<string, ShownVerdict>();
+  const ladder = new Map<string, ShownVerdict>();
+  const board = new Map<string, ShownVerdict>();
+  const forward = ctx?.record?.own?.history ?? null;
   for (const [key, v] of raw) {
     const r = byKey.get(key);
-    map.set(key, r ? shownVerdict(v, r, now, ladders.get(key) ?? null, ctx?.ladderLine ?? null) : v);
+    if (!r) {
+      ladder.set(key, v);
+      board.set(key, v);
+      continue;
+    }
+    ladder.set(key, shownVerdict(v, r, now, ladders.get(key) ?? null, ctx?.ladderLine ?? null));
+    // bets7: a BUY resting only on history at this price is NO BET unless 2026-12-20-bets7-history-v2-backtest passed
+    // the market's hours to close (bets7.ts gateHistory); then the depth, fill and ladder rules as bets6 shows them.
+    const recordOf = (kind: AnyEdgeKind) => recordLine(kind, ctx?.record, kind === "fair" ? (ctx?.refs.get(key) ?? null) : null, r.venue);
+    const gated = gateHistory(v, r, ctx?.historyGate ?? null, now, forward, recordOf);
+    board.set(key, shownVerdict(gated, r, now, ladders.get(key) ?? null, ctx?.ladderLine ?? null));
   }
-  shownKept.set(raw, map);
-  return map;
+  const both = { ladder, board };
+  shownKept.set(raw, both);
+  return both;
+}
+/**
+ * bets6: the verdicts as the boards show them (bets6.ts shownVerdict): the registered verdict with the depth behind each
+ * BUY and the quote's time, and NO BET where $25 cannot fill at the price. bets7: with the history gate (bets7.ts
+ * gateHistory). The "Bets only" view and its counts read this.
+ */
+export function boardVerdicts(s: Stored, ctx: VerdictContext | null, now: number): Map<string, ShownVerdict> {
+  return shownBoth(s, ctx, now).board;
+}
+/**
+ * The bets6 view without the bets7 history gate: the ladder forward record (2026-12-19-bets6-ladder-forward) keeps
+ * writing the ladder BUYs of the rule it registered (bet-verdict-job.server.ts).
+ */
+export function ladderVerdicts(s: Stored, ctx: VerdictContext | null, now: number): Map<string, ShownVerdict> {
+  return shownBoth(s, ctx, now).ladder;
 }
 
 async function decorate(rows: BoardBet[], s: Stored, moods?: ReadonlyMap<string, MoodChipIn>, verdicts?: ReadonlyMap<string, ShownVerdict>): Promise<BoardRowOut[]> {

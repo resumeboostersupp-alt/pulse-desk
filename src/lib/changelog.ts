@@ -8,6 +8,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2026-12-20",
+    title: "Kalshi and Polymarket: \"history at this price\" no longer reads BUY on its own until a backtest by hours to close says where it pays",
+    changes: [
+      { kind: "model", text: "Kalshi and Polymarket boards and question cards: a BUY that rested only on \"history at this price\" now reads NO BET, with its record in the reason (its first 872 graded BUYs lost 3.6¢ a share after fees), so you are no longer shown a BUY from an edge that has been losing money. A cross-exchange gap, ladder or outside fair value on the same side still makes its own BUY." },
+      { kind: "model", text: "Kalshi and Polymarket: a backtest on the site's stored daily marks, written down before it ran (2026-12-20-bets7-history-v2-backtest), replays the history edge with its record split by hours to close (6 to 24 hours, 1 to 3 days, 3 to 7 days, 7 to 14 days, 14 to 45 days) and built only from bets graded before each day. It is judged once from 2026-12-21; history BUYs come back only in the bands where it passes after fees, named as backtested with no forward record yet. A second registered backtest (2026-12-20-bets7-time-decay-backtest) checks every exchange, price band and hours-to-close cell after fees, and is shown nowhere until a forward test registers what it finds." },
+    ],
+  },
+  {
     date: "2026-12-19",
     title: "Kalshi and Polymarket: each kind of BUY shows how often it has won against its prices, ladder contradictions read BUY, BUYs that cannot fill $25 drop to NO BET, and closed bets are graded every half hour",
     changes: [

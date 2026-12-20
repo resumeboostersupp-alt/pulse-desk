@@ -58,14 +58,15 @@ export function wonOf(r: { kind?: unknown; result?: unknown; cost?: unknown; oth
 export async function runVerdictJob(sql: Sql, opts: { now?: number } = {}): Promise<VerdictJobRun> {
   const now = opts.now ?? Date.now();
   // (1) Record: the verdicts the board shows now.
-  const [{ displayBoard, rawVerdicts, boardVerdicts }, { verdictContext, LADDER_RECORD_KEY }] = await Promise.all([import("./bets-board.server.ts"), import("./bet-verdict.server.ts")]);
+  const [{ displayBoard, rawVerdicts, ladderVerdicts }, { verdictContext, LADDER_RECORD_KEY }] = await Promise.all([import("./bets-board.server.ts"), import("./bet-verdict.server.ts")]);
   const s = await displayBoard(sql, now);
   const ctx = await verdictContext(sql, now).catch(() => null);
   // The registered rule's verdicts, not the board's shown ones (bets6 shows NO BET where $25 cannot fill): the record
   // keeps measuring the rule it registered.
   const verdicts = rawVerdicts(s, ctx, now);
   // bets6: the ladder BUYs the board shows (register 2026-12-19-bets6-ladder-forward), each pair from its easier rung.
-  const shown = boardVerdicts(s, ctx, now);
+  // (bets7: without the history gate, so the ladder record keeps its registered population.)
+  const shown = ladderVerdicts(s, ctx, now);
   const byKey = new Map(s.rows.map((r) => [`${r.venue}|${r.id}`, r]));
   const cols: Record<string, unknown[]> = { venue: [], id: [], kind: [], side: [], event_id: [], subject: [], closes_at: [], price: [], fee: [], cost: [], edge: [], contracts: [], other_venue: [], other_id: [], other_side: [], other_cost: [], placebo_cost: [], reason: [] };
   let buys = 0;
