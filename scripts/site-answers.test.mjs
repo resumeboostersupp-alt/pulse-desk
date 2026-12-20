@@ -13,6 +13,7 @@ const read = (f) => readFileSync(new URL(f, dir), "utf8");
 
 /** Calls that are judged elsewhere on purpose, with the reason. Key: "file:what the call asks for". */
 const JUDGED_ELSEWHERE = {
+  "collect.yml:/api/jobs?mode=collector-tail": "its code goes into lanes.txt, which the run's last step judges with the five lanes (200 or 409, else the run fails)",
   "collect.yml:/api/tick?then=lanes": "a best-effort nudge before the lanes; the lanes' own answers fail the run",
   "collect.yml:/api/sources?quiet=1": "a best-effort record of the sources; sources.yml is the source watch and fails on a bad answer",
   "collect.yml:/api/health": "the answer is a reading (503 means unhealthy and starts the fallback collector); the second ask fails the run",

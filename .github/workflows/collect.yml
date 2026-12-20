@@ -54,6 +54,8 @@ jobs:
           code=$(curl -sS -o tail.json -w "%{http_code}" --max-time 300 -A "github-actions-watch" \
             -H "Authorization: Bearer $CRON_SECRET" \
             "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=collector-tail" || echo 000)
+          # cicd2's rule: the tail's answer is judged with the lanes' by the last step (200 or 409, else the run fails).
+          echo "tail $code" >> lanes.txt
           echo "tail: HTTP $code, ran $(jq -r '.ran // "?"' tail.json 2>/dev/null), asked $(jq -r '(.asked // []) | length' tail.json 2>/dev/null) step(s): $(jq -r '.note // ""' tail.json 2>/dev/null | head -c 300)"
       - name: Run the five collector lanes at once
         env:
