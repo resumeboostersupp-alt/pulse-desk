@@ -186,3 +186,26 @@ export function pollAverageLines(rows: readonly PollDayRow[], top = 2): PollAver
   const sorted = [...days].sort();
   return { asOf: sorted[sorted.length - 1] ?? null, days: sorted.length, lines };
 }
+
+/**
+ * bets9 item 5: the kept daily polling average that speaks to one listed question: approval questions read the approval
+ * average (the subject named in the title when the average has one), generic-ballot questions the generic ballot. One
+ * line per answer kept, with its latest day, the day the trend starts and the source; null for any other question. Pure.
+ */
+export type QuestionPollLine = { label: string; text: string; points: number[] };
+export function pollLinesFor(title: string, averages: PollAverages | null | undefined): QuestionPollLine[] | null {
+  if (!averages?.lines.length) return null;
+  const type = /\bapprov(al|e)\b|\bapproval rating\b/i.test(title) ? "approval" : /\bgeneric (congressional )?ballot\b/i.test(title) ? "generic-ballot" : null;
+  if (!type) return null;
+  const own = averages.lines.filter((l) => l.type === type);
+  const named = own.filter((l) => l.subject && new RegExp(`\\b${l.subject.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(title));
+  const lines = named.length ? named : own.filter((l) => !l.subject).length ? own.filter((l) => !l.subject) : own.length && new Set(own.map((l) => l.subject)).size === 1 ? own : [];
+  if (!lines.length) return null;
+  const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
+  return lines.map((l) => {
+    const first = l.points[0];
+    const last = l.points[l.points.length - 1];
+    const move = l.points.length > 1 ? ` (${first.pct.toFixed(1)}% on ${day(first.day)})` : "";
+    return { label: `${l.choice}: the kept daily poll average`, text: `${l.choice} ${last.pct.toFixed(1)}% on ${day(last.day)}${move}, ${last.polls} ${last.polls === 1 ? "poll" : "polls"}, VoteHub`, points: l.points.map((p) => p.pct / 100) };
+  });
+}

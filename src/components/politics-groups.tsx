@@ -3,7 +3,7 @@ import { chancePct } from "@/components/ui/bet-format";
 import { useServerFn } from "@tanstack/react-start";
 import type { Politics } from "@/lib/odds.functions";
 import { loadPoliticsExtraFn } from "@/lib/politics-extra.functions";
-import { groupPolitics, type PollAverages } from "@/lib/politics-groups";
+import { groupPolitics, pollLinesFor, type PollAverages } from "@/lib/politics-groups";
 import { UNTESTED, dash, nyDay, useFeed, when } from "@/components/feed-panel";
 import { ReadAt } from "@/components/ui/read-at";
 import { Fold } from "@/components/ui/fold";
@@ -79,6 +79,8 @@ export function PoliticsGroups({ data }: { data: Politics | null }) {
   const extra = useFeed(read, 30 * 60_000);
   const groups = useMemo(() => (data ? groupPolitics([...data.kalshi, ...data.poly], data.matches) : []), [data]);
   const hist = new Map((extra?.history.data ?? []).map((h) => [h.slug, h]));
+  // bets9 item 5: the kept daily poll average beside each approval and generic-ballot question, with its source and date.
+  const polls = (title: string) => pollLinesFor(title, extra?.averages);
   if (!data) return null;
   return (
     <section className="rounded-xl border border-border bg-surface">
@@ -111,6 +113,7 @@ export function PoliticsGroups({ data }: { data: Politics | null }) {
                         {` · closes ${f.closes ? `${nyDay(f.closes)} (New York date)` : dash}`}
                         {f.gap ? <span className={Math.abs(f.gap.pts) >= 5 ? "text-primary" : ""}>{` · ${f.gap.name} ${f.gap.pts >= 0 ? "+" : "−"}${Math.abs(f.gap.pts)} pts vs ${f.gap.other}`}</span> : ""}
                       </p>
+                      {polls(f.title) ? <p className="text-xs text-muted" data-question-polls="">Poll average beside it (not a chance of winning): {polls(f.title)!.map((l) => l.text).join(" · ")}</p> : null}
                       {h ? (
                         <p className="text-xs text-muted">
                           Settles by: {h.resolutionSource ? <span className="break-all">{h.resolutionSource}</span> : <a className="hover:text-primary hover:underline" href={`https://polymarket.com/event/${encodeURIComponent(f.id)}`} target="_blank" rel="noreferrer">the rules on Polymarket</a>}
