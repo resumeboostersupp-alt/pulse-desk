@@ -6,9 +6,10 @@
 // says "too few graded yet" with the count and no figure. Descriptive: no verdict is written here, and no register
 // entry, pass bar or grader changes. The job (report-card.server.ts) reads the stores; this file is pure.
 import { neweyWestT } from "../signals/forward.ts";
+import { ratingWords } from "../rating-words.ts";
 
 export const CARD_KEY = "learn5-report-card";
-export const CARD_VERSION = 1;
+export const CARD_VERSION = 2;
 
 export type Group = "Stocks" | "Futures, FX and crypto" | "Bets";
 export type Side = "buy" | "sell";
@@ -34,6 +35,34 @@ export type CardDef = {
 };
 
 const STOCK_MIN = { sessions: 40, names: 500, unit: "sessions" };
+
+/**
+ * bets9 item 3: every kind of BUY the Kalshi and Polymarket boards write to bet_verdicts, per exchange, each on its own
+ * forward record: the bets5 kinds (history, cross, fair; 2026-12-14-bets5-verdict-forward), the bets6 ladder pairs
+ * (2026-12-19-bets6-ladder-forward) and the bets8 v2 history BUYs the boards show (2026-12-20-bets8-history-v2-forward,
+ * written only where the bets7 v2 backtest passed a band). Every bets record's own minimum is the bets5 bar: 100 graded
+ * and 20 close days. The time-decay record (bets8) is shown on no page by its register entry, so it has no row.
+ */
+export const BET_KINDS = ["history", "ladder", "cross", "fair", "history-v2"] as const;
+export type BetKind = (typeof BET_KINDS)[number];
+/** Pairs (two legs bought together) are graded on the dollar they pay back; single sides on the side's price. */
+export const BET_PAIR_KINDS: ReadonlySet<string> = new Set(["cross", "ladder"]);
+const BET_RECORD: Record<BetKind, { registerId: string; what: string }> = {
+  history: { registerId: "2026-12-14-bets5-verdict-forward", what: "history at this price" },
+  ladder: { registerId: "2026-12-19-bets6-ladder-forward", what: "ladder pair (two rungs that contradict each other)" },
+  cross: { registerId: "2026-12-14-bets5-verdict-forward", what: "cross-exchange gap" },
+  fair: { registerId: "2026-12-14-bets5-verdict-forward", what: "outside fair value" },
+  "history-v2": { registerId: "2026-12-20-bets8-history-v2-forward", what: "history v2 (only in an hours-to-close band its backtest passed)" },
+};
+function betCard(venue: "kalshi" | "polymarket", kind: BetKind): CardDef {
+  const pair = BET_PAIR_KINDS.has(kind);
+  return {
+    id: `bets-${venue}-${kind}`, group: "Bets", name: `${venue === "kalshi" ? "Kalshi" : "Polymarket"} BUY YES / BUY NO: ${BET_RECORD[kind].what}`,
+    side: "buy", registerId: BET_RECORD[kind].registerId, horizon: "until the market settles", benchmark: pair ? "the dollar a pair pays back" : "the price paid (its implied chance)",
+    hitMeans: pair ? "the pair paid back more than it cost" : "the side bought won",
+    min: { sessions: 20, names: 100, unit: "close days" }, lag: "clustered", showsChance: !pair,
+  };
+}
 export const CARDS: readonly CardDef[] = [
   { id: "stocks-indicator-buy", group: "Stocks", name: "Signal card BUY (indicator rule, $1B+ stocks)", side: "buy", registerId: "2026-12-14-signals1-indicator-rule-forward", horizon: "20 sessions", benchmark: "SPY", hitMeans: "beat SPY after a 0.2% round trip (0.5% under $5)", min: STOCK_MIN, lag: 19, showsChance: false },
   { id: "stocks-indicator-sell", group: "Stocks", name: "Signal card SELL (indicator rule, $1B+ stocks)", side: "sell", registerId: "2026-12-14-signals1-indicator-rule-forward", horizon: "20 sessions", benchmark: "SPY", hitMeans: "trailed SPY after costs (the record's own sign)", min: STOCK_MIN, lag: 19, showsChance: false },
@@ -49,13 +78,7 @@ export const CARDS: readonly CardDef[] = [
   { id: "assets-futures-buy", group: "Futures, FX and crypto", name: "Futures BUY (indicator rule)", side: "buy", registerId: "2026-12-14-signals1-indicator-rule-forward", horizon: "20 archived bars", benchmark: "none registered", hitMeans: "the price rose", min: STOCK_MIN, lag: 19, showsChance: false, describedOnly: "Described only in its register entry: no benchmark and no costs, so these figures are never a test." },
   { id: "assets-fx-buy", group: "Futures, FX and crypto", name: "FX BUY (indicator rule)", side: "buy", registerId: "2026-12-14-signals1-indicator-rule-forward", horizon: "20 archived bars", benchmark: "none registered", hitMeans: "the price rose", min: STOCK_MIN, lag: 19, showsChance: false, describedOnly: "Described only in its register entry: no benchmark and no costs, so these figures are never a test." },
   { id: "assets-crypto-buy", group: "Futures, FX and crypto", name: "Crypto BUY (indicator rule)", side: "buy", registerId: "2026-12-14-signals1-indicator-rule-forward", horizon: "20 archived bars", benchmark: "none registered", hitMeans: "the price rose", min: STOCK_MIN, lag: 19, showsChance: false, describedOnly: "Described only in its register entry: no benchmark and no costs, so these figures are never a test." },
-  ...(["kalshi", "polymarket"] as const).flatMap((venue) =>
-    (["history", "cross", "fair"] as const).map((kind): CardDef => ({
-      id: `bets-${venue}-${kind}`, group: "Bets", name: `${venue === "kalshi" ? "Kalshi" : "Polymarket"} BUY YES / BUY NO: ${kind === "history" ? "history at this price" : kind === "cross" ? "cross-exchange gap" : "outside fair value"}`,
-      side: "buy", registerId: "2026-12-14-bets5-verdict-forward", horizon: "until the market settles", benchmark: kind === "cross" ? "the dollar a pair pays back" : "the price paid (its implied chance)",
-      hitMeans: kind === "cross" ? "the pair paid back more than it cost" : "the side bought won",
-      min: { sessions: 20, names: 100, unit: "close days" }, lag: "clustered", showsChance: kind !== "cross",
-    }))),
+  ...(["kalshi", "polymarket"] as const).flatMap((venue) => BET_KINDS.map((kind): CardDef => betCard(venue, kind))),
 ];
 
 /** One graded session (or list, cohort, close day): the value of each graded name IN THE RATING'S FAVOUR after costs. */
@@ -173,4 +196,24 @@ export function assetGroupOf(id: string): "futures" | "fx" | "crypto" | null {
   if (s.endsWith("=X")) return "fx";
   if (/-USD[TC]?$/.test(s) || s.endsWith("-USD")) return "crypto";
   return null;
+}
+
+/**
+ * bets9 item 3: what the Kalshi or Polymarket boards call a bets row's BUYs, from the same helper the boards' badges use
+ * (rating-words.ts) and this row's own record: plain BUY YES / BUY NO only once that record passed, else "Leans YES /
+ * Leans NO, not a proven edge". History BUYs on the bets5 rule are shown as NO BET since bets7 (only a v2 band can show
+ * one), and a pair says so. Pure.
+ */
+export function betBoardWords(r: Pick<CardRow, "id" | "verdict">): string {
+  const m = /^bets-(kalshi|polymarket)-(.+)$/.exec(r.id);
+  if (!m) return "";
+  const venue = m[1] as "kalshi" | "polymarket";
+  const kind = m[2];
+  const known = ["passed", "did not pass", "too few to tell", "void"] as const;
+  const verdict = (known as readonly string[]).includes(r.verdict) ? (r.verdict as (typeof known)[number]) : "running";
+  const yes = ratingWords(venue, "yes", { verdict });
+  const no = ratingWords(venue, "no", { verdict });
+  const said = yes.proven ? `${yes.word} / ${no.word}` : `${yes.word} / ${no.word} · ${yes.note}`;
+  if (kind === "history") return `On the boards: NO BET since 2026-12-20 (a history BUY shows only where the v2 backtest passed its hours band); written to this record as ${said}.`;
+  return `On the boards: ${said}${yes.proven ? "" : ` (${verdict === "running" ? "its record is still running" : `its record: ${verdict}`})`}.`;
 }

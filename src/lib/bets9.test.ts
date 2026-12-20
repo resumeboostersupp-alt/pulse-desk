@@ -33,3 +33,22 @@ test("item 0: the Kalshi cards keep the board's order (played games last, then m
   // 5.6 s on this shape before the fix on a laptop; the budget is loose so a slow CI runner cannot fail it by chance.
   assert.ok(ms < 2500, `buildCards took ${Math.round(ms)} ms`);
 });
+
+test("item 3: the report card has a row per exchange for every kind of BUY the boards write, each on its own record", async () => {
+  const { CARDS, BET_KINDS, betBoardWords, rowOf } = await import("./learn/report-card.ts");
+  const bets = CARDS.filter((c) => c.group === "Bets");
+  assert.deepEqual(bets.map((c) => c.id), ["kalshi", "polymarket"].flatMap((v) => BET_KINDS.map((k) => `bets-${v}-${k}`)));
+  assert.equal(CARDS.find((c) => c.id === "bets-kalshi-ladder")?.registerId, "2026-12-19-bets6-ladder-forward");
+  assert.equal(CARDS.find((c) => c.id === "bets-polymarket-history-v2")?.registerId, "2026-12-20-bets8-history-v2-forward");
+  assert.equal(CARDS.find((c) => c.id === "bets-kalshi-ladder")?.showsChance, false, "a pair has no single price to calibrate");
+  assert.ok(!bets.some((c) => /decay/.test(c.id)), "the time-decay record is shown on no page (its register entry)");
+  // Too few: the count, no figure.
+  const few = rowOf(CARDS.find((c) => c.id === "bets-kalshi-cross")!, [{ day: "2026-12-20", xs: [0.02, 0.01] }], new Date().toISOString());
+  assert.equal(few.tooFew, true);
+  assert.match(few.line, /^Too few graded yet: 1 close days, 2 names graded\.$/);
+  // The words: never a plain BUY on a record that has not passed.
+  assert.match(betBoardWords({ id: "bets-kalshi-fair", verdict: "running" }), /LEANS YES \/ LEANS NO · not a proven edge \(its record is still running\)/);
+  assert.match(betBoardWords({ id: "bets-polymarket-cross", verdict: "did not pass" }), /not a proven edge \(its record: did not pass\)/);
+  assert.match(betBoardWords({ id: "bets-kalshi-history", verdict: "running" }), /^On the boards: NO BET since 2026-12-20/);
+  assert.equal(betBoardWords({ id: "bets-kalshi-ladder", verdict: "passed" }), "On the boards: BUY YES / BUY NO.");
+});

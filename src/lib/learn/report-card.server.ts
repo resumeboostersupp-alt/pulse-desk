@@ -4,7 +4,7 @@
 // is kept once in kv learn5-report-card; the Research page reads that one row. Pure arithmetic: report-card.ts.
 import type { Sql } from "../db.ts";
 import { sessionAfter } from "../signals/forward.ts";
-import { CARD_KEY, CARD_VERSION, CARDS, assetGroupOf, rowOf, type CardRow, type ChancePair, type Graded, type Preset, type ReportCard } from "./report-card.ts";
+import { BET_KINDS, BET_PAIR_KINDS, CARD_KEY, CARD_VERSION, CARDS, assetGroupOf, rowOf, type CardRow, type ChancePair, type Graded, type Preset, type ReportCard } from "./report-card.ts";
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 const day10 = (x: unknown) => String(x ?? "").slice(0, 10);
@@ -144,20 +144,22 @@ export async function buildReportCard(sql: Sql, now: Date = new Date()): Promise
     const rows = await sql<{ venue: string; kind: string; price: number; result: number; cost: number; day: string }>`
       select venue, kind, price, result, cost, coalesce(closes_at, graded_at)::date::text as day from bet_verdicts
       where graded_at is not null and result is not null and voided is not true`.catch(() => []);
-    for (const venue of ["kalshi", "polymarket"]) for (const kind of ["history", "cross", "fair"]) {
+    for (const venue of ["kalshi", "polymarket"]) for (const kind of BET_KINDS) {
+      const pair = BET_PAIR_KINDS.has(kind);
       const mine = rows.filter((r) => r.venue === venue && r.kind === kind && fin(Number(r.result)));
       const byDay = new Map<string, { xs: number[]; hits: number }>();
       const chances: ChancePair[] = [];
       for (const r of mine) {
         const res = Number(r.result), cost = Number(r.cost), price = Number(r.price);
-        const won = kind === "cross" ? res > 0 : res + cost > 0.5;
+        // A pair paid back when the result is above nothing (both legs' costs are in it); a side won when result + cost is its dollar.
+        const won = pair ? res > 0 : res + cost > 0.5;
         const d = byDay.get(r.day) ?? { xs: [], hits: 0 };
         d.xs.push(res);
         if (won) d.hits++;
         byDay.set(r.day, d);
-        if (kind !== "cross" && fin(price)) chances.push([price, won ? 1 : 0]);
+        if (!pair && fin(price)) chances.push([price, won ? 1 : 0]);
       }
-      const implied = kind === "cross" || !chances.length ? null : chances.reduce((a, c) => a + c[0], 0) / chances.length;
+      const implied = pair || !chances.length ? null : chances.reduce((a, c) => a + c[0], 0) / chances.length;
       put(`bets-${venue}-${kind}`, [...byDay].sort(([a], [b]) => (a < b ? -1 : 1)).map(([day, v]) => ({ day, xs: v.xs, hits: v.hits })), { chances, implied });
     }
   }
