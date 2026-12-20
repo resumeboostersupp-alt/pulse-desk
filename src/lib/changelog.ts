@@ -73,6 +73,27 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-20",
+    title: "Micro futures show the same change as their full-size contract after the close, and the Bollinger list says why a break's volume is missing",
+    changes: [
+      { kind: "fix", text: "Futures prices: after a session ends, micro and mini contracts (Micro WTI crude, Micro gold and the others that settle at the full-size contract's price) now show the same change since the prior settlement as the full-size contract. On Sunday Micro WTI crude read -0.27% beside crude oil's -1.01% at the same price of 80.69, and Micro gold -0.98% beside gold's -1.52%." },
+      { kind: "fix", text: "Swing setups, Bollinger squeeze: the Vol on break column now says \"no break\" (nothing to measure) or \"not stored\" (the stock's daily volumes are not kept, only FINRA's average) instead of a dash on all 50 rows, and the hover says when that is why an up-break reads NOT A BUY." },
+      { kind: "data", text: "Undervalued: the SEC step now uses the places its half-hourly passes left empty to read companies whose quality figures (F-score, Altman Z, past years) are not kept yet, oldest first, so the rows that read \"quality not read yet\" fill in within days instead of waiting up to a week. The SEC is asked at the same pace as before." },
+    ],
+  },
+  {
+    date: "2026-12-20",
+    title: "Companies with more than one share class are valued on all their shares, so the Undervalued list's top no longer fills with wrong market values",
+    changes: [
+      { kind: "fix", text: "You can now trust the market value, P/E and free-cash-flow yield of companies with more than one share class (on the Undervalued list and each stock's SEC figures): the site had valued them on a years-old or one-class share count (Fox at 1 share, Chewy at 100, CME at 67 million, Houlihan Lokey at 0.6 million), so they read market values of $0 to $75 million, P/E 0.0 and yields in the millions of percent, and 22 of them sat in the list's top fifth. A count more than 200 days older than the figures, or under a quarter of the diluted share count, is replaced by the diluted count, and the hover says so; a company with no count that can be trusted is left off the list, saying why." },
+      { kind: "fix", text: "Undervalued: a stock whose quality figures are not kept yet (they come with its next SEC read) now reads \"NOT A BUY: quality not read yet\" instead of \"quality unclear\", so a missing figure no longer reads like a judgement of the company." },
+      { kind: "fix", text: "Dividends, Safest payers: a part with no points says why on the row (not filed, no filings, left out) instead of a bare dash in 14 of 38 Cash flow and 31 of 38 Debt cells; hover for the full reason." },
+      { kind: "feature", text: "Today's board: each stock a signal names shows its one BUY or NOT A BUY today, the same reading as everywhere else on the site." },
+      { kind: "feature", text: "Sources, Data status: each dataset shows when it is next due (when it turns late if nothing newer is stored), or in red since when it has been late, so a stale source is obvious at a glance." },
+      { kind: "fix", text: "Market lists: currency rates under 20 are shown to four decimals (the euro read 1.07, hiding a half-percent move), and money of a trillion or more is written in T on the Economy panels (deposits read $19999.98B)." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "Every collector step runs each half hour again, and the health page's red items now point at real faults",
     changes: [
       { kind: "data", text: "You can now trust that every background step runs each half hour: a step the collector had no time for (most often NASS crop figures, the market-wide stress feeds, the feature store, the warm feeds, Marketstack and the range and chance records, skipped on 57.6% of last week's runs) is run right after it by a second job, one step at a time under the same rules, never beside the collector." },
