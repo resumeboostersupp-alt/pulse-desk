@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "Weekly and daily reports reach the site minutes after they are posted, and the futures curves refresh every half hour while futures trade",
+    changes: [
+      { kind: "data", text: "Commodities, Futures and Macro: the EIA petroleum and natural gas storage reports, the CFTC positioning report, the Treasury yield curves, SOFR, the reverse repo result and the Fed's weekly currency rates are now read on every collector run in the hours after their publisher's posting time, so you see the new week's figures about 7 minutes after they are posted (22 minutes for the 1:15 p.m. reverse repo and the Monday 4:15 p.m. currency rates) instead of up to 6 hours later (12 hours for the CFTC report)." },
+      { kind: "data", text: "Commodities and Futures: the futures curves (contango or backwardation by contract month, and the rate futures' front and next months) are read every half hour while CME trades, instead of every 2 hours; the Commodities price table is re-read every 10 minutes while you have it open during trading (was 30)." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "Only the live site's own build changes the live database",
     changes: [
       { kind: "fix", text: "Behind the scenes: only a production build of main can now change the live database. Before, a preview build of any other branch (a bot's or a typo'd one) applied its database changes from code the tests had not passed; now Vercel builds main only, and a preview that somehow runs skips the database step." },

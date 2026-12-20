@@ -16,6 +16,7 @@
 //  - a feed that is switched off (no key set, or a host known to refuse) makes no request and no database read.
 // Nothing here is a forecast. Every feed is shown as context only and is not used in any score.
 
+import { readEveryMs } from "./read-clock.ts";
 import { expectedCadenceMs } from "./feed-classes.ts";
 import { politeRequest, REFUSAL_STATUSES, type Validators } from "./polite-fetch.ts";
 import { noteCache } from "./net-meter.ts";
@@ -193,7 +194,10 @@ export async function loadFeed<T>(spec: FeedSpec<T>, deps: FeedDeps = {}): Promi
   if (store.pausedAt != null && now - store.pausedAt < DAY) {
     return view(`${spec.source} turned a request down (answer ${store.status ?? "refused"}), so the site is not asking it again for a day.${store.data ? " The figures below are the last ones read." : ""}`);
   }
-  const fresh = store.at != null && store.data != null && now - store.at < spec.refreshMs;
+  // sources3: inside a release window or while its market trades, a feed is read sooner than its own refresh time
+  // (read-clock.ts); the kept copy's "every" and the freshness judgement stay on its own refresh time.
+  const readMs = readEveryMs(spec.key, spec.refreshMs, now);
+  const fresh = store.at != null && store.data != null && now - store.at < readMs;
   // A page view of a collector-warmed feed reads the store only (FINRA's weekly reader, 2026-12-08): no request.
   if (deps.storeOnly) {
     if (store.data == null) return view(`${spec.source}'s figures have not been read yet; the site's collector reads them on its own schedule.`);
@@ -203,7 +207,7 @@ export async function loadFeed<T>(spec: FeedSpec<T>, deps: FeedDeps = {}): Promi
   noteCache(KEPT_FEEDS_LABEL, fresh);
   if (fresh) return view(null);
   // A read that failed a moment ago is not tried again on every page view.
-  const retryMs = Math.min(FAILED_RETRY_MS, spec.refreshMs);
+  const retryMs = Math.min(FAILED_RETRY_MS, readMs);
   if (store.triedAt != null && now - store.triedAt < retryMs) {
     return view(store.data ? `${spec.source} could not be read a moment ago; the figures below are the last ones read.` : `${spec.source} could not be read a moment ago; it is tried again shortly.`);
   }
