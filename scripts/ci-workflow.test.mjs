@@ -25,7 +25,7 @@ test("each CI job's time cap leaves room for its own work (cicd3: the tests are 
 });
 
 test("CI still runs install, typecheck and build in that order, and every test file in one of the shards", () => {
-  const steps = [...jobBlock("ci-build").matchAll(/- run: (npm (?:ci|run typecheck|test|run build))/g)].map((m) => m[1]);
+  const steps = [...jobBlock("ci-build").matchAll(/^\s+(?:- )?run: (npm (?:ci|run typecheck|test|run build))$/gm)].map((m) => m[1]);
   assert.deepEqual(steps, ["npm ci", "npm run typecheck", "npm run build"]);
   const tests = jobBlock("ci-tests");
   const shards = /shard:\s*\[([^\]]+)\]/.exec(tests)[1].split(",").map((x) => Number(x.trim()));
@@ -71,5 +71,21 @@ test("jobs1: every workflow that runs npm ci first installs npm 11 (the version 
       const near = lines.slice(Math.max(0, i - 6), i + 1).join("\n");
       assert.match(near, /npm install -g npm@11/, `${f}:${i + 1} runs npm ci without npm 11 first`);
     });
+  }
+});
+
+// cicd4: node_modules comes from the cache only for the exact lock file, Node major and npm version that made it, and
+// every job that skips npm ci on a hit runs it on a miss.
+test("cicd4: the node_modules cache is keyed on the lock file, Node 22 and npm 11.9.0, and a miss installs as before", () => {
+  for (const id of ["ci-build", "ci-tests", "clock-ahead"]) {
+    const b = jobBlock(id);
+    assert.match(b, /key: nm-\$\{\{ runner\.os \}\}-node22-npm11\.9\.0-\$\{\{ hashFiles\('package-lock\.json'\) \}\}/, id);
+    assert.match(b, /node-version: 22\b/, `${id}: the key's Node major is the job's`);
+    const npm = /npm install -g npm@([\d.]+)/.exec(b)?.[1];
+    assert.equal(npm, "11.9.0", `${id}: the key's npm is the one installed on a miss`);
+    const ci = /\n(\s+)(?:- )?(?:if: ([^\n]+)\n\s+)?run: npm ci\n/.exec(b) ?? /- name: Install\n\s+if: ([^\n]+)\n\s+run: npm ci/.exec(b);
+    assert.ok(ci, `${id} runs npm ci`);
+    assert.match(b, /if: steps\.nm\.outputs\.cache-hit != 'true'\n\s+run: npm ci|- name: Install\n\s+if: steps\.nm\.outputs\.cache-hit != 'true'\n\s+run: npm ci/, `${id}: npm ci runs on every miss`);
+    assert.ok(b.indexOf("id: nm") < b.indexOf("run: npm ci"), `${id}: the cache is read before the install`);
   }
 });

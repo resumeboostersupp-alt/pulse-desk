@@ -44,11 +44,22 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # cicd4: node_modules as npm ci last made it for this exact lock file, Node 22 and npm 11.9.0 (the key holds all
+      # three); a hit skips the install (45 s median in each of nine jobs, 16 runs). Any change to the lock file is a
+      # miss, and a miss runs the same npm ci as before.
+      - name: node_modules for this lock file
+        id: nm
+        uses: actions/cache@v6
+        with:
+          path: node_modules
+          key: nm-${{ runner.os }}-node22-npm11.9.0-${{ hashFiles('package-lock.json') }}
       # jobs1: npm 11, the version Dependabot and this repository's Macs write lock files with. npm 10's npm ci refused
       # their locks for an optional peer entry npm 11 leaves out ("Missing: lru-cache@11.6.3 from lock file", Dependabot
       # PR 18, 9 failed runs); npm 11 accepts both its own locks and npm 10's (checked 2026-12-20 on main's lock).
-      - run: npm install -g npm@11.9.0 --no-audit --no-fund
-      - run: npm ci
+      - if: steps.nm.outputs.cache-hit != 'true'
+        run: npm install -g npm@11.9.0 --no-audit --no-fund
+      - if: steps.nm.outputs.cache-hit != 'true'
+        run: npm ci
       - run: npm run typecheck
       - run: npm run build
 
@@ -68,11 +79,36 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      # jobs1: npm 11 before npm ci (see ci-build).
-      - run: npm install -g npm@11.9.0 --no-audit --no-fund
-      - run: npm ci
+      # cicd4: node_modules for this lock file (see ci-build); jobs1: npm 11 before npm ci.
+      - name: node_modules for this lock file
+        id: nm
+        uses: actions/cache@v6
+        with:
+          path: node_modules
+          key: nm-${{ runner.os }}-node22-npm11.9.0-${{ hashFiles('package-lock.json') }}
+      - if: steps.nm.outputs.cache-hit != 'true'
+        run: npm install -g npm@11.9.0 --no-audit --no-fund
+      - if: steps.nm.outputs.cache-hit != 'true'
+        run: npm ci
+      # cicd4: each file's measured time goes to a small JSON per shard (scripts/test-timing-reporter.mjs, beside the
+      # usual TAP log), kept as an artifact: scripts/test-timings-update.mjs turns a run's into scripts/test-timings.json,
+      # the time-balanced shard plan.
+      # cicd4: shards split by measured file time (scripts/test-timings.json) and 8 files at once (scripts/test-shard.mjs
+      # withConcurrency: 231 files wait 10 s on an idle timer after their tests); files that time themselves against a
+      # wall-clock budget run after the rest, one at a time (lanes).
       - name: Tests, one shard of four
+        env:
+          TEST_TIMINGS_DIR: ${{ runner.temp }}/test-timings
+          TEST_CONCURRENCY: "8"
         run: node scripts/test-shard.mjs ${{ matrix.shard }} 4
+      - name: Keep the shard's file times
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-timings-${{ matrix.shard }}
+          path: ${{ runner.temp }}/test-timings/
+          retention-days: 14
+          if-no-files-found: ignore
 
   # The one verdict the ruleset requires: green only when the build and every test shard succeeded.
   ci-check:
@@ -147,12 +183,21 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      # jobs1: npm 11 before npm ci (see ci-build).
-      - run: npm install -g npm@11.9.0 --no-audit --no-fund
+      # cicd4: node_modules for this lock file (see ci-build); jobs1: npm 11 before npm ci.
+      - name: node_modules for this lock file
+        id: nm
+        uses: actions/cache@v6
+        with:
+          path: node_modules
+          key: nm-${{ runner.os }}-node22-npm11.9.0-${{ hashFiles('package-lock.json') }}
+      - if: steps.nm.outputs.cache-hit != 'true'
+        run: npm install -g npm@11.9.0 --no-audit --no-fund
       - name: Install
+        if: steps.nm.outputs.cache-hit != 'true'
         run: npm ci
       - name: Tests with the clock 120 days ahead, one shard of four
         env:
           CLOCK_AHEAD_DAYS: "120"
           TEST_SHARD: ${{ matrix.shard }}/4
+          TEST_CONCURRENCY: "8"
         run: node scripts/clock-ahead-run.mjs
