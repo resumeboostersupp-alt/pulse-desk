@@ -35,6 +35,10 @@ test("market pages and Buying windows: the method and detail folds that held mos
     ["options-lean.tsx", /<Fold lazy summary="Does leaning calls or puts predict anything\?"/],
     ["buying-windows.tsx", /<Fold lazy summary="Why it's here"/],
     ["buying-windows.tsx", /<Fold lazy summary="Every input and its test"/],
+    // Commodities, Potential shortages (live check: 18,794 words, 13,000 of them in closed folds).
+    ["shortages.tsx", /<Fold lazy summary="Every part, with its figure, date and source"/],
+    ["shortages.tsx", /<Fold lazy summary=\{`Reading normal \(/],
+    ["shortages.tsx", /<Fold lazy summary="How the score is made, and how far to trust it"/],
   ];
   for (const [file, re] of lazy) assert.match(src(file), re, file);
   assert.doesNotMatch(src("drivers-panel.tsx"), /<Fold summary="How the drivers are read"/, "both copies");
