@@ -724,7 +724,7 @@ export function waitSummary(records, names = {}) {
 
 /** ux2 B5: the loads' layout shift (rec.shift): median, 95th percentile, how many are over 0.1, the ten worst. */
 export function shiftSummary(records) {
-  const rows = records.filter((r) => typeof r.shift === "number").map((r) => ({ where: `${r.target}@${r.viewport}`, shift: r.shift, ...(r.shiftBy?.length ? { by: r.shiftBy.slice(0, 3) } : {}), ...(r.shiftAbove?.length ? { above: r.shiftAbove.slice(0, 3) } : {}), ...(r.resized?.length ? { resized: r.resized.slice(0, 3) } : {}) }));
+  const rows = records.filter((r) => typeof r.shift === "number").map((r) => ({ where: `${r.target}@${r.viewport}`, shift: r.shift, ...(r.shiftBy?.length ? { by: r.shiftBy.slice(0, 3) } : {}), ...(r.shiftAbove?.length ? { above: r.shiftAbove.slice(0, 3) } : {}), ...(r.resized?.length ? { resized: [...r.resized.slice(0, 3), ...r.resized.slice(3).filter((x) => x.shrank)] } : {}) }));
   const vals = rows.map((r) => r.shift).sort((a, b) => a - b);
   const at = (q) => (vals.length ? vals[Math.min(vals.length - 1, Math.floor(q * vals.length))] : null);
   const worst = rows.filter((r) => r.shift > 0).sort((a, b) => b.shift - a.shift || a.where.localeCompare(b.where)).slice(0, 10);

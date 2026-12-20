@@ -52,7 +52,7 @@ export function EconLead({ events }: { events: GlanceEvent[] | null }) {
         <section className="rounded-xl border border-border bg-surface">
           <div className="border-b border-border px-4 py-3">
             <h2 className="text-sm font-medium">Next releases at a glance</h2>
-            <p className="text-xs text-muted">Soonest first. A pick in the last column is a named outside source's own call; a dash means none states one and the card shows the crowd's.</p>
+            <p className="text-xs text-muted">Soonest first. A pick in the last column is a named outside source's own call; "no outside call" means none states one and the card shows the crowd's.</p>
           </div>
           <WideTable className="overflow-x-auto px-4 py-2" ariaLabel="Next economic releases">
             <table className="w-full text-left text-sm">
@@ -81,7 +81,8 @@ export function EconLead({ events }: { events: GlanceEvent[] | null }) {
                           <span className="block text-muted">{r.differs ? "differs from the crowd · " : "agrees · "}{r.sourceName ?? "–"}</span>
                         </>
                       ) : (
-                        "–"
+                        // tabs14: 5 of 8 rows showed a bare dash; the cell now says what the dash meant.
+                        <span className="text-muted" title="None of the outside sources the site reads states its own figure for this release, so the card shows the crowd's.">no outside call</span>
                       )}
                     </td>
                     <td className="py-1.5 text-right font-mono text-xs">{r.volume > 0 ? Math.round(r.volume).toLocaleString("en-US") : "–"}</td>

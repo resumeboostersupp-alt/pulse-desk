@@ -1883,7 +1883,10 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
           {/* The stream line used to fill eight lines here; now its first clause shows and the rest folds (round 2). */}
           <StreamStatusLine extra={boardLive} compact />
           {/* The board rides the same shared stream as the line above, which already names a feed that is down (with its next try and a Reconnect button); a second "Board stream down" line only repeated it (2026-12-13). */}
-          {!liveIds.length && tape === "live" && <p className="text-xs text-muted" suppressHydrationWarning>{tapeLine}</p>}
+          {/* tabs14: with stocks closed the stock socket opens, finds nothing to carry and shuts after 10 s (stream-client
+              IDLE_CLOSE_MS), so "Connected · markets closed" came and went: the live check's last change on every market
+              page (-27 characters at 10.4 s). While closed the line is drawn from the first paint and stays. */}
+          {!liveIds.length && (tape === "live" || !stocksOpen) && <p className="text-xs text-muted" suppressHydrationWarning>{stocksOpen ? tapeLine : "Stocks closed · no live trades until the open"}</p>}
         </div>
           </>
         )}
