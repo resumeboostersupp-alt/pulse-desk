@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "Four new free sources: OpenFIGI now, and fires, air quality and court dockets once their keys are saved",
+    changes: [
+      { kind: "data", text: "Sources, Data use: you can now see why each US symbol the Screener leaves out is left out by an outside check: OpenFIGI says whether it still trades under its identifier (often renamed), is a unit, warrant or right, or has no identifier at all (gone)." },
+      { kind: "data", text: "Saving NASA_FIRMS_MAP_KEY turns on satellite fire detections over the lower 48 states and within 100 km of each followed city on the Hazards block, every 3 hours." },
+      { kind: "data", text: "Saving OPENAQ_API_KEY turns on the newest PM2.5 reading at the monitor nearest each followed city on the Hazards block, every 3 hours." },
+      { kind: "data", text: "Saving COURTLISTENER_API_TOKEN turns on new federal court dockets that name a followed company by its exact legal name, in Catalysts › Just happened, every 2 hours." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "A filter under every Screener column, stock cards on phones, and empty Undervalued cells that say why",
     changes: [
       { kind: "fix", text: "Today › Since starts loading its bets and board as the page opens, instead of after the view is chosen." },

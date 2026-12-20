@@ -167,3 +167,13 @@ stops new releases (the running site is not affected):
 |---|---|---|
 | US economic release dates (CPI, jobs, PPI) | `src/lib/catalysts.ts`, `BLS_TABLE` | 2027-03-13 (it ends 2027-05-12; extend it from BLS's release schedule) |
 | Crypto network upgrades | `src/lib/coin-catalysts.ts`, `TABLE_CHECKED` | 2027-02-04 (60 days after it was last checked) |
+
+### Sources round 5 keys (2026-12-20) — each is free; save in Vercel, no redeploy wording needed beyond the usual
+| Env name | Sign up | What turns on |
+|---|---|---|
+| OPENFIGI_API_KEY | https://www.openfigi.com/api (free account, API key page) | Optional: OpenFIGI already runs without a key; a key checks 300 left-out symbols a run instead of 30 |
+| NASA_FIRMS_MAP_KEY | https://firms.modaps.eosdis.nasa.gov/api/map_key/ (email only) | Satellite fire detections on the Hazards block, every 3 hours |
+| OPENAQ_API_KEY | https://explore.openaq.org/register | PM2.5 near each followed city on the Hazards block, every 3 hours |
+| COURTLISTENER_API_TOKEN | https://www.courtlistener.com/sign-in/ then Profile › API token | New federal dockets naming followed companies, Catalysts › Just happened, every 2 hours (24 of its 125 requests a day) |
+Not built (no key worth saving): NCEI_CDO_TOKEN (same data already read keyless), AIRNOW_API_KEY (OpenAQ carries it),
+ETHERSCAN_API_KEY (free plan may not be shown publicly), DELPHI_EPIDATA_KEY (API serves nothing after 2026-09-22).
