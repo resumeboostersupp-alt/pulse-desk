@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "Only the live site's own build changes the live database",
+    changes: [
+      { kind: "fix", text: "Behind the scenes: only a production build of main can now change the live database. Before, a preview build of any other branch (a bot's or a typo'd one) applied its database changes from code the tests had not passed; now Vercel builds main only, and a preview that somehow runs skips the database step." },
+      { kind: "fix", text: "Behind the scenes: no job pushes to main any more (the two hand-run studies leave their results for a person to land), and the code checks have unique names (ci-check, ci-safety), so main can require them before anything ships." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "Kalshi and Polymarket: a pair BUY says what $25 and $100 across both legs really lock in, and any BUY the new history rule shows carries its own forward record",
     changes: [
       { kind: "feature", text: "Kalshi and Polymarket, an opened cross-exchange or ladder pair BUY: you can now see what $25 and $100 spent across both legs really buy, walking both order books (the other leg's book is read when you open it), at what average pair price and how much a pair still locks in after both fees, so you know whether the gap survives a real order and not just the best prices." },

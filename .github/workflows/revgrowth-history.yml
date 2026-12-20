@@ -8,17 +8,14 @@ name: Revenue growth history test
 # one server call, then works out the companies' quarters, then scores once), and fetch the generated results file.
 # If the server cannot finish the scoring inside its time limit, the decision rows it kept are downloaded and scored
 # here by the registered script instead (still once). Run by hand only.
-# The results file is always kept as an artifact; it is committed (which redeploys the site) only when asked.
+# The results file is kept as the run's artifact. The job never pushes (cicd2, 2026-12-20: main requires CI's checks,
+# so a token push would be refused, and a push here started no CI): a person downloads the artifact
+# (gh run download <id> -n revgrowth-results) and lands it through a branch.
 on:
   workflow_dispatch:
-    inputs:
-      commit:
-        description: "Commit src/lib/revgrowth-results.ts to main when scored"
-        type: boolean
-        default: false
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: revgrowth-history
@@ -84,15 +81,3 @@ jobs:
         with:
           name: revgrowth-results
           path: src/lib/revgrowth-results.ts
-      - name: Commit the results when asked
-        if: ${{ inputs.commit }}
-        run: |
-          if git diff --quiet -- src/lib/revgrowth-results.ts; then
-            echo "The results file did not change."
-            exit 0
-          fi
-          git config user.name "pulse-desk-bot"
-          git config user.email "pulse-desk-bot@users.noreply.github.com"
-          git add src/lib/revgrowth-results.ts
-          git commit -m "Score the revenue growth history tests (revgrowth)"
-          git push

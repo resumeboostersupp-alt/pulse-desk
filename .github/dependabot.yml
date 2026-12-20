@@ -1,7 +1,7 @@
 # enterprise1 (2026-12-19). Monthly, grouped, few pull requests: one for the npm packages the site ships, one for the
 # GitHub Actions the workflows use. CI (typecheck, tests, build, the safety job) judges each; an integrator merges.
 # Security fixes come apart from these, when the repository's Dependabot security updates are on (an owner setting).
-# vercel.json keeps Dependabot's branches from deploying (a preview build would run the migrations).
+# vercel.json deploys main only, so Dependabot's branches never deploy (and a preview build never migrates: scripts/migrate-gate.mjs).
 version: 2
 updates:
   - package-ecosystem: npm
