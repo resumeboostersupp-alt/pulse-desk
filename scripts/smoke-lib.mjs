@@ -97,7 +97,7 @@ export function swTargets(signedIn = false) {
  * Every address to load: each page id in its default sub-tab, each of its other sub-tabs and "Everything" (v=all),
  * then one market page per kind. `viewsOf(tab)` is page-views.ts's (null for a page without sub-tabs).
  */
-export function buildTargets(tabIds, viewsOf, markets = MARKETS) {
+export function buildTargets(tabIds, viewsOf, markets = MARKETS, moved = []) {
   const out = [];
   for (const tab of tabIds) {
     const def = viewsOf(tab);
@@ -112,7 +112,18 @@ export function buildTargets(tabIds, viewsOf, markets = MARKETS) {
     out.push({ id: `${tab}/all`, tab, view: "all", path: join("all") });
   }
   for (const m of markets) out.push({ id: `markets:${m.kind}`, tab: "markets", view: null, path: `/?tab=markets&s=${encodeURIComponent(m.id)}&k=${m.k}` });
+  // tabs14: each sub-tab that moved to another page (page-views.ts MOVED_VIEWS) is loaded at its OLD address, and the
+  // page must land on the new one (the address is corrected to it): a link made before the move still works.
+  for (const m of moved) out.push({ id: `moved:${m.from}/${m.key}`, tab: m.to, view: m.toKey, path: `/?tab=${encodeURIComponent(m.from)}&v=${encodeURIComponent(m.key)}`, expect: { tab: m.to, v: m.toKey } });
   return out;
+}
+
+/** tabs14: where a moved address landed against where it should, in words; null when it landed right or was not asked. */
+export function movedFinding(rec) {
+  if (!rec.expect) return null;
+  const got = rec.landed ?? null;
+  if (got && got.tab === rec.expect.tab && (got.v ?? null) === rec.expect.v) return null;
+  return `the old address ${rec.path} should open ?tab=${rec.expect.tab}&v=${rec.expect.v} but the page stayed at ${got ? `?tab=${got.tab ?? ""}${got.v ? `&v=${got.v}` : ""}` : "an unread address"}`;
 }
 
 const TEXT_RULES = [
@@ -389,6 +400,8 @@ export function judgeLoad(rec) {
   for (const t of budgetFindings(rec)) add(soft, "budget", t);
   // fresh1: figures drawn from stored lists against the stored value at the same moment.
   for (const f of figureFindings(rec.figures)) add(f.hard ? hard : soft, "figure", f.text);
+  const moved = movedFinding(rec);
+  if (moved) add(soft, "moved", moved);
   return { hard, soft };
 }
 
@@ -566,7 +579,9 @@ export function markdown(summary) {
     const req = (q) => `${q.path}${q.name ? ` (${q.name})` : ""} ${sec(q.start)}→${sec(q.end)}`;
     // tabs12: the settle is the page's own calm (nothing loading, nothing growing), not a request ending; this names
     // the last "Loading…" line and the last growth seen before it.
-    const by = (b) => (!b ? "" : [b.loading ? `"${b.loading.text}" until ${sec(b.loading.t)}` : "", b.grew ? `grew ${b.grew.by} at ${sec(b.grew.t)}` : ""].filter(Boolean).join("; "));
+    // tabs14: with the words that went and came at that growth ("−" gone, "+" new), when the probe saw them.
+    const words = (d) => (!d ? "" : ` (${[...(d.removed ?? []).map((l) => `− "${l}"`), ...(d.added ?? []).map((l) => `+ "${l}"`)].join(", ")})`);
+    const by = (b) => (!b ? "" : [b.loading ? `"${b.loading.text}" until ${sec(b.loading.t)}` : "", b.grew ? `grew ${b.grew.by} at ${sec(b.grew.t)}${words(b.grew.diff)}` : ""].filter(Boolean).join("; "));
     lines.push("", "## What the data settle waited for (tabs10; read, never fails the run)", "", "The page's own data requests that finished last before the load settled (server function id or /api route, start→end from navigation).");
     const last = Object.entries(wt.lastOnToday ?? {});
     if (last.length) lines.push("", `Last request on Today's loads: ${last.map(([p, n]) => `${p} ${n}`).join(", ")}.`);

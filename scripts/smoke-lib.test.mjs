@@ -325,6 +325,10 @@ test("tabs12: the report names each server function by its production id, and sa
   assert.deepEqual(s.lastOnToday, { "fn:ee44e170d74c (reach syncWatch)": 1 });
   const md = markdown({ ...summarize([{ ...clean, ...rec }], { at: "2026-12-20T00:00:00.000Z", build: "abc", expected: null, buildMatched: null, allow: { active: [], expired: [], bad: [] }, durationMs: 1, runUrl: null, fnNames: names }) });
   assert.match(md, /fn:ee44e170d74c \(reach syncWatch\) 3\.6 s→3\.7 s \| "Loading…" until 3\.2 s; grew 120 at 3\.8 s \|/);
+  // tabs14: the words that went and came at the last growth.
+  const rec2 = { ...rec, settleBy: { loading: null, grew: { by: -27, t: 10400, diff: { removed: ["Live: 3 coins traded in the last minute"], added: ["Live: connected"] } } } };
+  const md2 = markdown({ ...summarize([{ ...clean, ...rec2 }], { at: "2026-12-20T00:00:00.000Z", build: "abc", expected: null, buildMatched: null, allow: { active: [], expired: [], bad: [] }, durationMs: 1, runUrl: null, fnNames: names }) });
+  assert.match(md2, /grew -27 at 10\.4 s \(− "Live: 3 coins traded in the last minute", \+ "Live: connected"\) \|/);
 });
 
 test("tabs12: a shift's row says what changed size, three at most", () => {
@@ -334,4 +338,15 @@ test("tabs12: a shift's row says what changed size, three at most", () => {
   const md = markdown({ ...summarize([{ ...clean, target: "markets:currency", viewport: "phone", shift: 0.75, resized }], { at: "2026-12-20T00:00:00.000Z", build: "abc", expected: null, buildMatched: null, allow: { active: [], expired: [], bad: [] }, durationMs: 1, runUrl: null }) });
   assert.match(md, /\| What changed size \|/);
   assert.match(md, /h 400→286 div\.x1 @1701ms/);
+});
+
+import { movedFinding } from "./smoke-lib.mjs";
+test("tabs14: a moved sub-tab's old address is loaded and must land on the new page", () => {
+  const t = buildTargets([], () => null, [], [{ from: "record", key: "edge", anchors: ["pm-edge"], to: "report", toKey: "edge" }]);
+  assert.deepEqual(t, [{ id: "moved:record/edge", tab: "report", view: "edge", path: "/?tab=record&v=edge", expect: { tab: "report", v: "edge" } }]);
+  const base = { target: "moved:record/edge", viewport: "wide", path: "/?tab=record&v=edge", expect: { tab: "report", v: "edge" } };
+  assert.equal(movedFinding({ ...base, landed: { tab: "report", v: "edge" } }), null);
+  assert.match(movedFinding({ ...base, landed: { tab: "record", v: "edge" } }), /should open \?tab=report&v=edge but the page stayed at \?tab=record&v=edge/);
+  assert.equal(movedFinding({ target: "today/now" }), null, "an ordinary load is not judged");
+  assert.ok(judgeLoad({ ...base, status: 200, textLength: 500, landed: { tab: "record", v: "edge" } }).soft.some((f) => f.kind === "moved"));
 });

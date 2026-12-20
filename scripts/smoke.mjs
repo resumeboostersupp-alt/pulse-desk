@@ -40,7 +40,7 @@ import { createHash } from "node:crypto";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { TAB_IDS, resolveTab } from "../src/lib/nav.ts";
-import { viewsOf } from "../src/lib/page-views.ts";
+import { MOVED_VIEWS, viewsOf } from "../src/lib/page-views.ts";
 import { SITE_MAP } from "../src/lib/site-map.ts";
 import { refusedHost } from "../src/lib/ingest/refused-hosts.ts";
 import { FIGURES_PER_PAGE, SETTLE_MS, compareFigure } from "../src/lib/figure-check.ts";
@@ -110,7 +110,20 @@ const PROBE = () => {
   // Most sections say "Reading the ……" (83 of them, 12-14) rather than "Loading" while their data comes: both count,
   // or the check reads a page before those sections have drawn (the Commodities companies section, 12-14).
   for (const line of text.split("\n")) if (/^\s*Loading\b/i.test(line) || /^\s*(?:Reading|Fetching|Checking|Getting)\b[^\n]{0,160}…\s*$/.test(line)) loading.push(line.trim().slice(0, 80));
-  return { content: text.length > 200 && !!document.querySelector("main h2, [data-page-header], main h1"), loading: [...new Set(loading)].slice(0, 10), size: text.length + document.querySelectorAll("main *").length };
+  // tabs14: the lines that came and went since the last probe, so a late growth or shrink names its words (market pages
+  // settled at 10 s on a 27-character shrink no request explained).
+  const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
+  const prev = window.__pdLines;
+  window.__pdLines = lines;
+  let diff = null;
+  if (prev) {
+    const had = new Set(prev);
+    const has = new Set(lines);
+    const added = lines.filter((l) => !had.has(l)).slice(0, 2).map((l) => l.slice(0, 70));
+    const removed = prev.filter((l) => !has.has(l)).slice(0, 2).map((l) => l.slice(0, 70));
+    if (added.length || removed.length) diff = { added, removed };
+  }
+  return { content: text.length > 200 && !!document.querySelector("main h2, [data-page-header], main h1"), loading: [...new Set(loading)].slice(0, 10), size: text.length + document.querySelectorAll("main *").length, diff };
 };
 
 // The page's weight for the performance budget (smoke-lib PERF_BUDGET): words in main's DOM text, whether drawn or
@@ -637,7 +650,7 @@ async function loadOne(browser, target, vp, opts = {}) {
       // sub-tab bar and tables after the check had judged it at 4 s).
       const still = last?.size === size;
       if (last?.loading?.length) lastLoading = { text: String(last.loading[0]).slice(0, 80), t: Date.now() - t0 };
-      if (size >= 0 && last && !still) lastGrew = { by: (last.size ?? 0) - size, t: Date.now() - t0 };
+      if (size >= 0 && last && !still) lastGrew = { by: (last.size ?? 0) - size, t: Date.now() - t0, ...(last.diff ? { diff: last.diff } : {}) };
       size = last?.size ?? -1;
       calm = last?.content && last.loading.length === 0 && still ? calm + 1 : 0;
       // The data answer (performance budget): when the final calm stretch began, the page no longer loading.
@@ -652,6 +665,17 @@ async function loadOne(browser, target, vp, opts = {}) {
     }
     rec.dataMs = calm >= 1 && calmFrom != null ? calmFrom : Date.now() - t0;
     rec.settleBy = { loading: lastLoading && lastLoading.t <= rec.dataMs ? lastLoading : null, grew: lastGrew && lastGrew.t <= rec.dataMs ? lastGrew : null };
+    // tabs14: a moved sub-tab's old address must land on the new one (smoke-lib movedFinding).
+    if (target.expect) {
+      try {
+        const u = new URL(page.url());
+        rec.expect = target.expect;
+        rec.landed = { tab: u.searchParams.get("tab"), v: u.searchParams.get("v") };
+      } catch {
+        rec.expect = target.expect;
+        rec.landed = null;
+      }
+    }
     // Budget: words in the DOM before anything is opened (folds and drawers built up front count), and the height.
     Object.assign(rec, (await page.evaluate(WEIGHT).catch(() => null)) ?? {});
     const fin = await page.evaluate(FINAL);
@@ -719,7 +743,7 @@ async function main() {
 
   const swRun = env.SMOKE_SW === "1";
   const familyCookie = env.SMOKE_FAMILY_COOKIE || "";
-  let targets = swRun ? [...swTargets(false), ...(familyCookie ? swTargets(true) : [])] : buildTargets(TAB_IDS, viewsOf);
+  let targets = swRun ? [...swTargets(false), ...(familyCookie ? swTargets(true) : [])] : buildTargets(TAB_IDS, viewsOf, undefined, MOVED_VIEWS);
   if (only.length) targets = targets.filter((t) => only.some((o) => t.id.startsWith(o)));
   if (swRun) console.log(`service-worker variant${familyCookie ? ", signed in too (a family cookie was given)" : "; signed in skipped (no SMOKE_FAMILY_COOKIE)"}`);
   const jobs = targets.flatMap((t) => (swRun ? viewports.filter((vp) => vp.name === "wide") : viewports).map((vp) => ({ t, vp })));

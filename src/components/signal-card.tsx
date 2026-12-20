@@ -142,14 +142,19 @@ export function useAssetVerdict(kind: MarketKind, id: string, chartBars: readonl
  * rating and verdict): the verdict beside the price at the top of every market page, the same one the Signal card
  * shows, with a link down to the card. Nothing while it is read.
  */
+/** tabs14: the header verdict's row: never wraps, so its height is the same before and after the verdict lands. */
+export const HEADER_VERDICT_ROW = "flex min-w-0 flex-nowrap items-center gap-x-2 overflow-hidden whitespace-nowrap";
+
 export function HeaderVerdict({ kind, id, chartBars, chartSource }: { kind: MarketKind; id: string; chartBars: readonly ChartBar[] | null; chartSource: string }) {
   const { card, loading } = useAssetVerdict(kind, id, chartBars, chartSource);
   if (!card) return <span className="inline-block h-6 w-24 rounded-md bg-surface-2 motion-safe:animate-pulse" aria-hidden={!loading} aria-label={loading ? "Reading the verdict" : undefined} data-header-verdict="pending" />;
   return (
-    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1" data-header-verdict={card.verdict.buy ? "buy" : "not-a-buy"}>
-      <VerdictBadge buy={card.verdict.buy} strength={card.verdict.strength} reason="" sell={card.reading === "sell"} size="sm" />
-      <ReadingBadge reading={card.reading} small />
-      {!card.verdict.buy && card.verdict.reason ? <span className="text-xs text-muted">{card.verdict.reason}</span> : null}
+    // tabs14: one line at every width (the reason is cut short; the Signal card below gives it whole). On a phone the
+    // reason wrapped onto a second line when the verdict landed and every block under the header moved down 19 px.
+    <span className={HEADER_VERDICT_ROW} data-header-verdict={card.verdict.buy ? "buy" : "not-a-buy"}>
+      <span className="shrink-0"><VerdictBadge buy={card.verdict.buy} strength={card.verdict.strength} reason="" sell={card.reading === "sell"} size="sm" /></span>
+      <span className="shrink-0"><ReadingBadge reading={card.reading} small /></span>
+      {!card.verdict.buy && card.verdict.reason ? <span className="min-w-0 truncate text-xs text-muted" title={card.verdict.reason}>{card.verdict.reason}</span> : null}
       <a
         href="#signal"
         onClick={(e) => {
@@ -158,7 +163,7 @@ export function HeaderVerdict({ kind, id, chartBars, chartSource }: { kind: Mark
           e.preventDefault();
           el.scrollIntoView({ block: "start" });
         }}
-        className="text-xs text-muted underline decoration-border-strong underline-offset-2 hover:text-primary"
+        className="shrink-0 text-xs text-muted underline decoration-border-strong underline-offset-2 hover:text-primary"
       >
         why
       </a>
