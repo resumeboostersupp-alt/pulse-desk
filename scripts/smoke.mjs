@@ -202,8 +202,10 @@ const LAYOUT = () => {
     if (el.parentElement?.closest(CONTROL)) continue;
     if (!(el.checkVisibility ? el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) : el.getClientRects().length)) continue;
     const r = el.getBoundingClientRect();
-    if (r.width < 1 || r.height < 1 || r.bottom < 0 || r.right < 0 || r.left > W) continue;
-    if (el.tagName === "A" && getComputedStyle(el).display === "inline" && [...(el.parentElement?.childNodes ?? [])].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    // A screen-reader-only control (a skip link, 1 px until focused) is not a tap target.
+    if (r.width <= 2 || r.height <= 2 || r.bottom < 0 || r.right < 0 || r.left > W) continue;
+    // Any control drawn inline inside running text (a link, a glossary word) is exempt (WCAG 2.5.8's inline exception).
+    if (getComputedStyle(el).display === "inline" && [...(el.parentElement?.childNodes ?? [])].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
     taps.total++;
     // ux2 B4: a control a screen reader would announce with no name (no words, label, aria-label or title).
     const named = (el.getAttribute("aria-label") || "").trim() || (el.getAttribute("aria-labelledby") || "").split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? "").join("").trim() || [...(el.labels ?? [])].map((l) => l.textContent).join("").trim() || (el.innerText || "").trim() || (el.getAttribute("title") || "").trim() || (el.getAttribute("placeholder") || "").trim() || [...el.querySelectorAll("img[alt], svg title")].map((x) => x.getAttribute("alt") ?? x.textContent).join("").trim() || (el.tagName === "SELECT" ? el.selectedOptions?.[0]?.textContent?.trim() : "");
@@ -497,6 +499,16 @@ async function loadOne(browser, target, vp, opts = {}) {
           // ux2 C: which elements moved, so the worst pages can be fixed at their cause (value shared among sources).
           const by = (window.__pdShiftBy ??= {});
           const srcs = e.sources ?? [];
+          // The topmost element that moved down or up, and the element drawn just above it (what most likely changed size).
+          const moved = srcs.filter((x) => x.node && x.node.nodeType === 1 && Math.abs(x.currentRect.y - x.previousRect.y) >= 1).sort((p, q) => p.previousRect.y - q.previousRect.y)[0];
+          if (moved) {
+            let above = moved.node.previousElementSibling;
+            for (let n = moved.node; !above && n.parentElement; n = n.parentElement) above = n.parentElement.previousElementSibling;
+            const d = (n) => (n ? `${n.tagName.toLowerCase()}${typeof n.className === "string" && n.className ? `.${n.className.split(/\s+/).filter(Boolean).slice(0, 3).join(".")}` : ""} "${(n.textContent || "").replace(/\s+/g, " ").trim().slice(0, 50)}"` : "none");
+            const k = `dy ${Math.round(moved.currentRect.y - moved.previousRect.y)} under ${d(above)} @${Math.round(e.startTime)}ms`;
+            const ab = (window.__pdShiftAbove ??= {});
+            ab[k] = (ab[k] ?? 0) + e.value;
+          }
           for (const src of srcs) {
             const n = src.node;
             if (!n || n.nodeType !== 1) continue;
@@ -597,6 +609,7 @@ async function loadOne(browser, target, vp, opts = {}) {
     if (vp.name === "wide") rec.figures = await checkFigures(page).catch((e) => ({ error: String(e?.message ?? e).slice(0, 160), checked: [] }));
     rec.layout = await page.evaluate(LAYOUT).catch(() => null);
     rec.shift = await page.evaluate(() => (typeof window.__pdShift === "number" ? Math.round(window.__pdShift * 1000) / 1000 : null)).catch(() => null);
+    rec.shiftAbove = await page.evaluate(() => Object.entries(window.__pdShiftAbove ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([what, v]) => ({ what, v: Math.round(v * 1000) / 1000 }))).catch(() => []);
     rec.shiftBy = await page.evaluate(() => Object.entries(window.__pdShiftBy ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([what, v]) => ({ what, v: Math.round(v * 1000) / 1000 }))).catch(() => []);
     if (vp.name === "wide") {
       const found = await page.evaluate(LINKS).catch(() => null);
