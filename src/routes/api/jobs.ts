@@ -646,7 +646,7 @@ export const Route = createFileRoute("/api/jobs")({
             // first 13 minutes of the half hour, waits while a collector run holds its lease, once a half hour.
             const [{ getSql }, { runCollectorTail }] = await Promise.all([import("@/lib/db"), import("@/lib/jobs/tail.server")]);
             const r = await runCollectorTail(await getSql());
-            return Response.json({ ok: r.ok !== false, ...r }, { headers: { "cache-control": "no-store" } });
+            return Response.json({ ...r, ok: r.ok !== false }, { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "bets-grade") {
             // The Kalshi and Polymarket grading job alone, up to 50 s, inside the write window only (bets-grade.yml calls it).
