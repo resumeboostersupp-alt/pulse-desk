@@ -26,6 +26,8 @@ test("every workflow declares the job token's rights at the top (least privilege
     "branch-cleanup.yml": ["contents"],
     // cicd4: one issue when a test flakes 3+ times in 7 days (scripts/flaky-ledger-lib.mjs).
     "flaky-ledger.yml": ["issues"],
+    // pipeline4: one issue per reconciliation kind newly apart (scripts/reconcile-issues.mjs); reads the store only.
+    "reconcile.yml": ["issues"],
   };
   for (const f of files) {
     const writes = [...read(f).matchAll(/^\s+([a-z-]+):\s*write\s*$/gm)].map((m) => m[1]);

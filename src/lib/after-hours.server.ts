@@ -5,7 +5,7 @@
 //  - query1.finance.yahoo.com: Yahoo's spark feed (v7/finance/spark, range 1d, interval 5m, includePrePost=true), 20
 //    symbols a request, 0.5 s apart, priority stocks first (board, Explosive, Under $10, then the 500 largest), within
 //    the step's budget; one more request for the overnight backdrop (index futures, coins, Asia and Europe indexes,
-//    SPY and QQQ; range 2d). Refusals: a 403, 418, 429, 451 or a web page writes kv "after-hours-yahoo-refusal" and
+//    SPY and QQQ; range 2d), and one for the day-change lines' previous close (range 1d, the board's base). Refusals: a 403, 418, 429, 451 or a web page writes kv "after-hours-yahoo-refusal" and
 //    stops this step's Yahoo reads for 24 hours; the other Yahoo readers' records (the Explosive board's and the
 //    forward records') are honoured the same way. No retry, no other client or host.
 //  - data.alpaca.markets: the IEX feed's hourly bars (volume and trade counts) for the symbols with a reading, 100 a
@@ -273,7 +273,12 @@ export async function collectAfterHours(sql: Sql, opts: { now?: Date; fetchImpl?
     const ids = [...BACKDROP.map((b) => b.id), "SPY", "QQQ"];
     const bj = await yahooJson(`https://${YAHOO}/v7/finance/spark?symbols=${ids.map(encodeURIComponent).join(",")}&range=2d&interval=5m&includePrePost=true`, fetchImpl);
     const br = sparkResults(bj);
-    backdrop = BACKDROP.map((b) => backdropOf(b.id, b.label, b.basis, br.get(b.id) ?? null, c.p, nowMs));
+    // pipeline4: the day-change lines' previous close from a one-session read (the board's base, after-hours.ts
+    // backdropOf): the two-day bars' last close before the session was not the official close (issue #5). One request.
+    const dayIds = BACKDROP.filter((b) => b.basis === "day change").map((b) => b.id);
+    await sleep(gap);
+    const dr = sparkResults(await yahooJson(`https://${YAHOO}/v7/finance/spark?symbols=${dayIds.map(encodeURIComponent).join(",")}&range=1d&interval=1d`, fetchImpl));
+    backdrop = BACKDROP.map((b) => backdropOf(b.id, b.label, b.basis, br.get(b.id) ?? null, c.p, nowMs, dr.get(b.id) ?? null));
     for (const b of backdrop) futures.set(b.id, b);
     spy = readExtended("SPY", br.get("SPY") ?? null, c.p, c.d, nowMs);
     qqq = readExtended("QQQ", br.get("QQQ") ?? null, c.p, c.d, nowMs);

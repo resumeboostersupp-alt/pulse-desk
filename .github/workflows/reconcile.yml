@@ -1,0 +1,42 @@
+name: Reconcile
+
+# pipeline4 (2026-12-20). Each night, the same figure is compared across every store that keeps it and every tab that
+# shows it (a stock's close and day change on Today, Stocks, the Screener, Undervalued and Dividends; an index's day
+# change on the board and the overnight backdrop), and against a second stored source where there is one
+# (Marketstack's end-of-day bar beside Yahoo's close), each within a stated tolerance (src/lib/reconcile/reconcile.ts).
+# Store only: the site reads its own tables and kv (GET /api/collect?only=reconcile), asks no outside host, and keeps the
+# result in kv "reconcile:v1" for Sources > Data status. This job opens ONE issue for each kind newly apart
+# (scripts/reconcile-issues.mjs); it stays green when figures disagree and fails only when the answer could not be read.
+on:
+  schedule:
+    # 06:33 UTC: inside the write window (minutes :30 to :39), after the nightly scan and the overnight backdrop.
+    - cron: "33 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: reconcile
+  cancel-in-progress: false
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Compare the stored copies
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          code=$(curl -sS -o reconcile.json -w "%{http_code}" --max-time 240 -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/collect?only=reconcile" || echo 000)
+          echo "status $code"
+          test "$code" = "200"
+      - name: Summary and one issue per kind newly apart
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/reconcile-issues.mjs reconcile.json

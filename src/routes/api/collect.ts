@@ -42,6 +42,17 @@ export const Route = createFileRoute("/api/collect")({
           // pipeline3 stage B: the one-time reclaim of marketstack_tickers' space (owner yes 2026-12-20, reclaim.ts). Runs
           // only in minutes 5 to 9 of a half hour and only until it has succeeded once; the answer carries the sizes.
           if (params.get("only") === "reclaim-tickers") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/reclaim.server")).reclaimTickers(await getSql())); }
+          // pipeline4: the nightly reconciliation (reconcile/reconcile.server.ts): every copy of a figure across the stores
+          // compared, stored rows only (no outside request), the result kept in kv "reconcile:v1". ?read=1 answers the kept one.
+          if (params.get("only") === "reconcile") {
+            const { getSql } = await import("@/lib/db");
+            const m = await import("@/lib/reconcile/reconcile.server");
+            const sql = await getSql();
+            if (params.get("read") === "1") return Response.json(await m.loadReconcile(sql));
+            // The repo-built files' freshness is judged on the same nightly call (freshness/repo-files.server.ts).
+            const repoFiles = await (await import("@/lib/freshness/repo-files.server")).runRepoFiles(sql).catch(() => null);
+            return Response.json({ ...(await m.runReconcile(sql)), repoFiles });
+          }
           if (params.get("only") === "db-audit") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/db-audit.server")).auditDatabase(await getSql())); }
           // The owner's single retry of OCC after a refusal (see retryOccOnce): one read, a new refusal is recorded again.
           if (params.get("only") === "occ-retry") {

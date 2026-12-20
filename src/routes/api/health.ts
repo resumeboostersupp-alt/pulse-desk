@@ -195,6 +195,16 @@ async function healthGet(request: Request): Promise<Response> {
                 return { ...got.value, countedAt: got.asOf };
               })().catch(() => null)
             : undefined;
+          // pipeline4: everything stuck (a stored dataset past twice its age rule, a file built in the repo past its
+          // cadence with nothing scheduled to rebuild it): red when any, detail only, outside "ok" and the status code
+          // (owner decision A1). Worked at most every 15 minutes.
+          const stuck = detail
+            ? await (async () => {
+                const [m, { cachedRead }] = await Promise.all([import("@/lib/freshness/stuck.server"), import("@/lib/store/cached-read.server")]);
+                const got = await cachedRead(sql, "health-stuck", 15 * 60_000, () => m.stuckBlock(sql));
+                return { ...got.value, countedAt: got.asOf };
+              })().catch(() => null)
+            : undefined;
           // Sources round 4 (sources4.server.ts): per source "key found: yes/no" and the names looked for (never a
           // value), each reader's state from its kept copy, the BALLDONTLIE tier check and Marketstack's arithmetic.
           // Detail only, never part of "ok"; no outside request.
@@ -298,7 +308,7 @@ async function healthGet(request: Request): Promise<Response> {
           // and read by the GitHub jobs) carries counts and the level only; ?detail=1 adds the groups by message and build.
           const ce = await (await import("@/lib/client-errors.server")).clientErrorsBlock(sql, now.getTime()).catch(() => null);
           const clientErrors = ce ? { level: ce.level, hour: ce.hour, day: ce.day, widespread: ce.widespread.length, text: ce.widespread.length ? `${ce.widespread[0].browsers} browsers sent the same error in the last hour (?detail=1 for which).` : ce.text, unavailable: ce.unavailable, ...(detail ? { groups: ce.groups, widespreadErrors: ce.widespread } : {}) } : null;
-          const body = { ok, daily, ...(slo ? { slo } : {}), ...(clientErrors ? { clientErrors } : {}), dailyCloses, ...(tabFreshness ? { tabFreshness } : {}), ...(liveCheck ? { liveCheck } : {}), ...(proofDigest ? { proofDigest } : {}), ...(actions ? { actions } : {}), ...(handTables ? { handTables } : {}), ...(clock ? { clock } : {}), ...(stored ? { findings: stored } : {}), ...(marketstack !== undefined ? { marketstack } : {}), ...(universe !== undefined ? { universe } : {}), ...(tiingo !== undefined ? { tiingo } : {}), ...(revgrowthHistory !== undefined ? { revgrowthHistory } : {}), ...(betMedia ? { betMedia } : {}), checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) }, quality, ...(database ? { database } : {}), ...(feeds ? { feeds } : {}), ...(network ? { network } : {}), ...(jobs ? { jobs } : {}), ...(listing ? { listing } : {}), ...(sources4 ? { sources4 } : {}), ...(featureStore !== undefined ? { featureStore } : {}) };
+          const body = { ok, daily, ...(slo ? { slo } : {}), ...(clientErrors ? { clientErrors } : {}), dailyCloses, ...(tabFreshness ? { tabFreshness } : {}), ...(liveCheck ? { liveCheck } : {}), ...(proofDigest ? { proofDigest } : {}), ...(actions ? { actions } : {}), ...(handTables ? { handTables } : {}), ...(clock ? { clock } : {}), ...(stored ? { findings: stored } : {}), ...(marketstack !== undefined ? { marketstack } : {}), ...(universe !== undefined ? { universe } : {}), ...(tiingo !== undefined ? { tiingo } : {}), ...(revgrowthHistory !== undefined ? { revgrowthHistory } : {}), ...(betMedia ? { betMedia } : {}), checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) }, quality, ...(database ? { database } : {}), ...(feeds ? { feeds } : {}), ...(network ? { network } : {}), ...(jobs ? { jobs } : {}), ...(listing ? { listing } : {}), ...(sources4 ? { sources4 } : {}), ...(featureStore !== undefined ? { featureStore } : {}), ...(stuck ? { stuck } : {}) };
           // As of: the newest of the collector's last run and the newest stored price the checks read.
           const asOf = [run?.age, price?.age].filter((a): a is number => a != null).map((a) => new Date(now.getTime() - Number(a) * 60_000).toISOString()).sort().pop() ?? null;
           return apiJson(request, "/api/health", body, { status: ok ? 200 : 503, cache: "no-store", asOf, source: "the site's own database (collector runs, prices, scans, bets, kept feeds)" });
