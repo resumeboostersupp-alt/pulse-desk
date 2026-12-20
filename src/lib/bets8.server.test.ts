@@ -46,7 +46,7 @@ test("ownerRead: the kept records by short name (the gate's cells counted unless
   await sql.query(`insert into bet_verdicts (venue, id, kind, side, at, closes_at, price, fee, cost, edge, graded_at, result) values
     ('kalshi', 'K1', 'history', 'yes', timestamptz '2026-12-10T00:00:00Z', timestamptz '2026-12-10T12:00:00Z', 0.3, 0.02, 0.32, 0.03, now(), 0.68),
     ('kalshi', 'K2', 'history', 'yes', timestamptz '2026-12-10T00:00:00Z', timestamptz '2026-12-10T12:00:00Z', 0.35, 0.02, 0.37, 0.03, now(), -0.37),
-    ('kalshi', 'K3', 'history', 'yes', timestamptz '2026-12-10T00:00:00Z', timestamptz '2026-12-20T12:00:00Z', 0.35, 0.02, 0.37, 0.03, null, null)`);
+    ('kalshi', 'K3', 'history', 'yes', timestamptz '2026-12-10T00:00:00Z', now() + interval '10 days', 0.35, 0.02, 0.37, 0.03, null, null)`);
   const r = (await ownerRead(sql, { keys: Object.keys(OWNER_KEYS), full: false, breakdown: true })) as { records: Record<string, { value: unknown }>; breakdown: Array<Record<string, unknown>>; totals: Record<string, unknown> };
   assert.deepEqual((r.records.bets5.value as { byVenue: unknown }).byVenue, { kalshi: {} });
   assert.equal((r.records.bets7.value as { cells: unknown }).cells, 2);
