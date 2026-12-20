@@ -9,12 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
-    title: "News sentiment reads stocks better, FDA decision dates and S&P index changes on Catalysts, and a coverage audit of every stock",
+    title: "News sentiment reads stocks better, three new free news sources, FDA decision dates and S&P index changes on Catalysts, and a coverage audit of every stock",
     changes: [
       { kind: "model", text: "Headline reader v4 (2026-12-20-media7-scorer-v4, passed): on 289 newly hand-labelled headlines it scored 0.55 macro-F1 against the old rules' 0.50 with no more wrong-way calls. Stocks' media lean in News and sentiment is worded again (right on 74% of 193 stock headlines, over the 70% bar), so you can read a stock's press lean instead of \"unclear\"." },
       { kind: "feature", text: "Catalysts: FDA decision dates (PDUFA) that a company writes out in its own release, and S&P 500, MidCap 400 and SmallCap 600 changes with the day they take effect, now appear as calendar rows, read from the headlines the site already stores. Every calendar row says when its source said it (\"as of\")." },
       { kind: "data", text: "The Nasdaq news-by-ticker feed now reads first the stocks that had no story in 7 days (Screener BUYs, then the most traded), so stocks that had no news at all start to get headlines and a sentiment reading. Same feed, same pace." },
       { kind: "data", text: "/api/sentiment3?part=gaps: for each size of company, how many listed stocks have a story, an independent story, a sentiment level and a catalyst date, which sources carry them, and the 25 most traded stocks with no news." },
+      { kind: "data", text: "Three more free news sources, no key needed, each read every 15 minutes to 6 hours: Cision Canada's press-release wire (Canadian companies, many also listed in New York, shown as the company's own voice), the European Medicines Agency's opinions on new medicines (Health Care), and four UK regulators on GOV.UK (the competition authority, the medicines regulator, the Serious Fraud Office and Ofgem, shown as official). A copy of one release on both Cision wires counts once. Sources > News sources lists each with its last read, and five more hosts checked but not used say why." },
     ],
   },
   {

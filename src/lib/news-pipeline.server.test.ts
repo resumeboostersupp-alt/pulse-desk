@@ -73,9 +73,8 @@ test("a run reads due feeds once per host, stores each item once, and a re-run a
 test("a refusal pauses that host for good: no retry on later runs, other hosts still read", async () => {
   const sql = await migratedDb();
   const first = fakeFetch(new Set(["www.benzinga.com"]));
-  // Read everything once (two runs cover all sixteen feeds at eight a run).
-  await collectNewsSources(sql, { fetch: first.f, now: NOW, budgetMs: 60_000, listing: LISTING });
-  await collectNewsSources(sql, { fetch: first.f, now: NOW + 60_000, budgetMs: 60_000, listing: LISTING });
+  // Read everything once (eight a run, oldest first: enough runs to cover every feed, media7's three included).
+  for (let i = 0; i * 8 < NEWS_SOURCES.length; i++) await collectNewsSources(sql, { fetch: first.f, now: NOW + i * 60_000, budgetMs: 60_000, listing: LISTING });
   assert.ok(first.calls.includes("www.benzinga.com"));
   const [row] = await sql<{ value: Record<string, { status: number; why: string }> }>`select value from kv where key = ${REFUSALS_KEY}`;
   assert.equal(row.value["www.benzinga.com"].status, 403);

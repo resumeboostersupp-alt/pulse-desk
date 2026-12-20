@@ -45,7 +45,7 @@ const PDUFA = /\bpdufa\b|prescription drug user fee act/i;
 /** The words after "PDUFA ... date" up to the date: "target action date of", "goal date is", "date set for". */
 const PDUFA_DATE = /(?:pdufa|prescription drug user fee act(?: \(pdufa\))?)[^.;]{0,60}?\b(?:target action |action |goal |target )?date(?:\s+\(pdufa\))?\s*(?:of|is|was set for|set for|on|:)?\s*([^.;]{4,40})/i;
 /** A company's own release (the wire lanes and the newsroom reader), the only voice a PDUFA date is taken from. */
-const OWN_VOICE = new Set(["prnewswire", "globenewswire", "newsroom"]);
+const OWN_VOICE = new Set(["prnewswire", "globenewswire", "newswire-ca", "newsroom"]);
 
 /** A PDUFA date stated in a company's own release, or null. */
 export function pdufaOf(s: DatedStory): NewsDate | null {

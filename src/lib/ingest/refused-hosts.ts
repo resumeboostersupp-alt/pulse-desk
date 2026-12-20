@@ -21,6 +21,7 @@
 export type RefusedHost = { host: string; scope: "everywhere" | "builder machine"; why: string; gate?: boolean; /** The day the host refused (YYYY-MM-DD), where a page states it. */ since?: string };
 
 export const REFUSED_HOSTS: readonly RefusedHost[] = [
+  { host: "www.fiercebiotech.com", scope: "builder machine", why: "its home page answered 403 to a builder (media7); never read by the site", since: "2026-12-20" },
   { host: "gdeltproject.org", scope: "everywhere", why: "GDELT refused this site; coverage and tone come from the site's own news counts instead", gate: true },
   { host: "wikimedia.org", scope: "everywhere", why: "Wikimedia refused automated reads", gate: true },
   { host: "wikipedia.org", scope: "everywhere", why: "Wikimedia's page-view and article hosts, same refusal", gate: true },
