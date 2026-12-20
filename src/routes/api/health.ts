@@ -64,17 +64,44 @@ async function feedCheck(sql: Awaited<ReturnType<typeof import("@/lib/db").getSq
   }
 }
 
-export const Route = createFileRoute("/api/health")({
-  server: {
-    handlers: {
-      GET: async ({ request }) => {
+/** How long the pages' chip answer is shared across the site (pipeline3). */
+export const CHIP_TTL_MS = 60_000;
+
+/**
+ * ?chip=1 (pipeline3): what the header's two chips read (the health pill and the feed chip): the plain answer plus the
+ * feeds block, worked out at most once a minute for the whole site (store/cached-read.server.ts) and served from that
+ * copy. Every page load used to ask /api/health AND /api/health?detail=1, each running every check: about 1,055 and
+ * 528 calls in 45 minutes on 2026-12-19. The full answer stays at ?detail=1 (Data status and the jobs). An answer
+ * that says the database did not answer is never kept.
+ */
+async function chipAnswer(request: Request): Promise<Response> {
+  const inner = new URL(request.url);
+  inner.searchParams.delete("chip");
+  inner.searchParams.set("feeds", "1");
+  const fresh = () => healthGet(new Request(inner, { headers: request.headers }));
+  try {
+    const [{ getSql }, { cachedRead }] = await Promise.all([import("@/lib/db"), import("@/lib/store/cached-read.server")]);
+    const got = await cachedRead(await getSql(), "health-chip", CHIP_TTL_MS, async () => {
+      const r = await fresh();
+      const body = (await r.json()) as { checks?: Array<{ id?: string }> };
+      if (body?.checks?.some((c) => c?.id === "database")) throw new Error("the database did not answer");
+      return { status: r.status, body };
+    });
+    return new Response(JSON.stringify(got.value.body), { status: got.value.status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-counted-at": got.asOf } });
+  } catch {
+    return fresh();
+  }
+}
+
+async function healthGet(request: Request): Promise<Response> {
         // Feeds round 3: one answer shape for the site's /api (api-http.ts): a meta block, an ETag, a plain error body,
         // a checked query and a per-address allowance for callers outside the site.
         const { apiJson, apiError, checkQuery, limitOutside } = await import("@/lib/api-http");
         const limited = limitOutside(request, "/api/health");
         if (limited) return limited;
-        const bad = checkQuery(new URL(request.url), { detail: { pattern: /^[01]$/, says: "1 (or 0)" } });
+        const bad = checkQuery(new URL(request.url), { detail: { pattern: /^[01]$/, says: "1 (or 0)" }, feeds: { pattern: /^[01]$/, says: "1 (or 0)" }, chip: { pattern: /^[01]$/, says: "1 (or 0)" } });
         if (bad) return apiError("/api/health", 400, "bad_query", bad);
+        if (new URL(request.url).searchParams.get("chip") === "1") return chipAnswer(request);
         try {
           const { getSql } = await import("@/lib/db");
           const { judgeHealth, BETS_LIMIT_MIN } = await import("@/lib/health");
@@ -144,7 +171,8 @@ export const Route = createFileRoute("/api/health")({
           const database = detail ? await storedDatabase(sql) : undefined;
           // Each kept feed against its own cadence (feed-cadence.ts, 2026-12-08: late = past twice its refresh time),
           // detail only, never part of "ok": a feed read only when a tab opens can be late because nobody opened it.
-          const feeds = detail ? await feedCheck(sql) : undefined;
+          // pipeline3: ?feeds=1 adds this block alone (the header's feed chip, through ?chip=1).
+          const feeds = detail || new URL(request.url).searchParams.get("feeds") === "1" ? await feedCheck(sql) : undefined;
           // The request tally per outside host and a quota line per keyed source (net-tally.server.ts, apiaudit
           // 2026-12-08), detail only, never part of "ok": a key past 80% of its limit is a watch.
           const network = detail ? await (await import("@/lib/net-tally.server")).networkBlock(sql).catch(() => null) : undefined;
@@ -259,6 +287,15 @@ export const Route = createFileRoute("/api/health")({
         } catch {
           return apiJson(request, "/api/health", { ok: false, checks: [{ id: "database", ok: false, text: "The database did not answer." }] }, { status: 503, cache: "no-store", asOf: null, source: "the site's own database" });
         }
+}
+
+export const Route = createFileRoute("/api/health")({
+  server: {
+    handlers: {
+      GET: async ({ request }) => {
+        // pipeline3: who asks, counted by kind only (health-callers.ts; one write per instance every ten minutes).
+        void import("@/lib/health-callers.server").then((m) => m.countHealthCall(request, async () => (await import("@/lib/db")).getSql()));
+        return healthGet(request);
       },
     },
   },

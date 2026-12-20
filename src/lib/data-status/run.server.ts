@@ -338,6 +338,8 @@ export type DataStatusView = {
   switches: Array<{ name: string; on: boolean; words: string }>;
   /** pipeline2: rows turned away at the door in the last 7 days, by store and source (ingest/door.server.ts). Null when not read. */
   quarantine: import("../ingest/door.server.ts").QuarantineSource[] | null;
+  /** pipeline3: who asked /api/health in the last day, by kind of caller and answer. */
+  healthCallers: Array<{ caller: string; kind: string; n: number }> | null;
 };
 
 export type SizeRow = { name: string; bytes: number; size: string; projected: string | null; now: string; proposed: string };
@@ -406,6 +408,7 @@ export async function dataStatusView(sql: Sql): Promise<DataStatusView> {
     import("../history/switches.ts").then((m) => m.switchLines(sql)).catch(() => [] as DataStatusView["switches"]),
   ]);
   const quarantine = await import("../ingest/door.server.ts").then(async (m) => m.bySource(await m.quarantineCounts(sql))).catch(() => null);
+  const healthCallers = await import("../health-callers.server.ts").then((m) => m.healthCallers(sql)).catch(() => null);
   const byId = new Map(stored.rows.map((r) => [r.id, r]));
   const switchKey = new Map<string, string>(Object.values((await import("../history/switches.ts")).SWITCHES).map((w) => [w.name, w.key]));
   const switchedOn = new Set(switches.filter((w) => w.on).map((w) => switchKey.get(w.name)).filter((k): k is string => !!k));
@@ -432,5 +435,6 @@ export async function dataStatusView(sql: Sql): Promise<DataStatusView> {
     sizes,
     switches,
     quarantine,
+    healthCallers,
   };
 }
