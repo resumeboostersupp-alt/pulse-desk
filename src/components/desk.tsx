@@ -4576,6 +4576,16 @@ function Screener({ result, onOpen, onOpenAny, breakout }: { result: ScreenerRes
             : "The counts are being read from the store."}
         </p>
         {every?.rows ? <p className="mt-2 font-mono text-xs text-muted" data-every-coverage>{coverageLine(every)}</p> : null}
+        {every?.whyNo?.text?.length ? (
+          // screener4 S1: every listing without a reading, under one named reason.
+          <Fold summary={`Why ${(every.whyNo.rows - every.whyNo.read.n).toLocaleString("en-US")} have no BUY / NOT A BUY reading`} className="mt-2" lazy>
+            <ul className="mt-1 space-y-1 text-xs text-muted" data-every-why-no>
+              {every.whyNo.text.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </Fold>
+        ) : null}
       </section>
 
       <ViewBar />
