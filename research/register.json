@@ -7459,6 +7459,27 @@
       "display": "Until it passes, every page keeps rule reader v3 and its measured figures. If it passes, the reader name on the News and sentiment block and in entity_sentiment_features.reader becomes 'rules-v4' and the page names this entry.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-20-media7-scorer-v4'.",
       "entered": "2026-12-20 by the media7 builder, before v4 was written and before any TEST headline was harvested. Read before: the media6 TEST misses of rules v3 (its DEV now), nothing of the TEST set."
+    },
+    {
+      "id": "2026-12-20-media7-pdufa-runup-forward",
+      "registered": "2026-12-20",
+      "registeredAt": "2026-12-20T06:30Z",
+      "family": "media7-2026-12-20",
+      "planItem": "briefs/media7-brief.md item 5: 'register ONE sentiment or catalyst signal test that has not already failed (fixed definitions, after costs, held-out, correction across cells; show it on Research; a forward record before it touches BUY / NOT A BUY)'.",
+      "claim": "US stocks whose company states a PDUFA date (an FDA decision date) in its own release drift up into that date: held from the close of the first session after the date is first logged to the close of the last session before the decision date, they beat SPY over the same closes by more than a fixed round-trip cost.",
+      "why": "The Catalysts tab now shows these dates (media7, read from stored company releases). Whether the days before a date carry a drift is the one question the calendar can answer for them, and no entry has tested it (the press-events record 2026-12-07-news-press-events-forward reads the days AFTER an FDA item, not the run-up to a stated date).",
+      "data": "FORWARD ONLY, from the first catalysts5 calendar build after this entry (src/lib/media7/pdufa-forward.server.ts, called by collectCalendarView). Events: media7/news-dates.ts storedNewsDates kind 'fda-decision' (a PDUFA date written out in a release from prnewswire, globenewswire, newswire-ca or a company newsroom, tagged to a ticker), one row per (symbol, decision date), written the first time it is seen with a date 7 to 180 calendar days after the log day (New York). Row: estimates kind 'm7-pdufa', subject the symbol, slot the decision date; detail holds the log day, entry day (the first session after the log day), exit day (the last session before the decision date), the story's time and link. Never rewritten. Closes: closes_daily close x adj_factor for the symbol and SPY on the entry and exit days.",
+      "procedure": "Grade once when the exit session has closed: NET = ln(exit/entry) - ln(SPY exit/SPY entry) - COST, COST = 0.01 when the entry close is $5 or more, 0.02 under $5. Not graded, and counted as such: a hold under 3 sessions, an entry close under $1, or a missing close. A date the company later moves is graded on the first stated date (the row is never rewritten).",
+      "test": "Cell A: every graded event. Cell B (named now): entry close under $10. One-sided t on the event NETs (mean > 0), normal tail; Holm across the two cells.",
+      "passRule": "Judged once at 60 graded events in cell A or on 2027-12-31, whichever first; fewer than 30 graded then: TOO FEW TO TELL. PASSES when cell A's mean NET > 0 and its Holm-adjusted p < 0.05. Cell B is reported with its own Holm p; it cannot pass the entry alone.",
+      "power": "About 60 graded events are expected within 6 to 12 months if the stored releases state a few dates a week. At 60 events and a per-event NET sd near 0.25, a mean of 0.06 gives t near 1.9: only a large drift can pass.",
+      "costs": "Fixed round trip by entry price (above); no borrow, as the record holds only long.",
+      "mustAlsoReport": "Rows written, graded, not graded by reason; the share of NETs above zero; the median NET; the gross and SPY parts; the first log day; events by month.",
+      "kill": "Never re-score a row; never change which events are logged, the entry or exit rule, the cost or the cells after the first row; a new rule is a new entry. If the PDUFA reader (news-dates.ts PDUFA_DATE, OWN_VOICE) changes, rows after the change are a new entry.",
+      "display": "Research: the test ledger line 'running' with the tally until judged. Catalysts: the FDA decision rows say nothing about this record until it passes. It never touches BUY or NOT A BUY unless it passes and a later entry says how.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-20-media7-pdufa-runup-forward' (running).",
+      "runWhere": "The deployed collector, stocks lane step 'catalysts5 calendar' (store only, every 3 hours).",
+      "entered": "2026-12-20 by the media7 builder, before the recorder existed and before any row or close was read for it. Not in learn3's families (PEAD, insider clusters, short interest, analyst clusters)."
     }
   ]
 }
