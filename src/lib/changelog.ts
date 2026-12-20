@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "BUY or NOT A BUY for every coin the rule can read, and why for the rest",
+    changes: [
+      { kind: "fix", text: "Crypto, Today and the coin lists' Signal column: you can now see BUY or NOT A BUY for every coin on the board with enough daily closes, not only the 28 the breakout check reads (154 of 182 showed a dash). Each coin is read once a day from the daily closes its own chart uses (Coinbase, Kraken, OKX, KuCoin, Gate, Bitstamp) with the same rule and arithmetic as the others; a coin it cannot read says why on its row (for example only 120 daily closes, the rule needs 210), and the Crypto tab says how many it reads." },
+    ],
+  },
+  {
+    date: "2026-12-13",
     title: "Kalshi and Polymarket: \"history at this price\" no longer reads BUY on its own until a backtest by hours to close says where it pays",
     changes: [
       { kind: "model", text: "Kalshi and Polymarket boards and question cards: a BUY that rested only on \"history at this price\" now reads NO BET, with its record in the reason (its first 872 graded BUYs lost 3.6¢ a share after fees), so you are no longer shown a BUY from an edge that has been losing money. A cross-exchange gap, ladder or outside fair value on the same side still makes its own BUY." },
