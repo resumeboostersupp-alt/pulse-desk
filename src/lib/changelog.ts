@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-20",
+    title: "BUY or NOT A BUY for every coin the rule can read, and why for the rest",
+    changes: [
+      { kind: "fix", text: "Crypto, Today and the coin lists' Signal column: you can now see BUY or NOT A BUY for every coin on the board with enough daily closes, not only the 28 the breakout check reads (154 of 182 showed a dash). Each coin is read once a day from the daily closes its own chart uses (Coinbase, Kraken, OKX, KuCoin, Gate, Bitstamp) with the same rule and arithmetic as the others; a coin it cannot read says why on its row (for example only 120 daily closes, the rule needs 210), and the Crypto tab says how many it reads." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "The Screener lists every US stock the site holds a price for, each with its close date",
     changes: [
       { kind: "feature", text: "Screener, Every stock (the new first view): you can now screen every US stock and listing the site holds a close for (US exchanges and OTC markets, not only the $1B+ scan and the wider list), filtered by size (down to under $100M), exchange (NYSE, Nasdaq, NYSE American, Arca, Cboe, OTC), type, price, how fresh the close is (last session, this week, older), whether the BUY rule read it, and how much it trades a day. It opens on the last session's closes, largest first, so a stale OTC close is never mixed into today's figures: each row says its close date and how many sessions old it is." },
