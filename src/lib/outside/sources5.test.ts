@@ -29,8 +29,8 @@ const noDb = (() => {
 }) as never;
 
 // ------------------------------------------------------------------ catalog and wiring
-test("verdicts: four readers built (OpenFIGI key-less, three off until a key); NCEI CDO, AirNow, Etherscan and Delphi dropped with a reason and no host", () => {
-  assert.deepEqual(S5_SOURCES.map((s) => [s.id, s.verdict]), [["openfigi", "keyless"], ["nasa-firms", "off"], ["openaq", "off"], ["courtlistener", "off"], ["ncei-cdo", "dropped"], ["airnow", "dropped"], ["etherscan", "dropped"], ["delphi-epidata", "dropped"]]);
+test("verdicts: five readers built (OpenFIGI key-less, four off until a key, Etherscan since etherscan1); NCEI CDO, AirNow and Delphi dropped with a reason and no host", () => {
+  assert.deepEqual(S5_SOURCES.map((s) => [s.id, s.verdict]), [["openfigi", "keyless"], ["nasa-firms", "off"], ["openaq", "off"], ["courtlistener", "off"], ["ncei-cdo", "dropped"], ["airnow", "dropped"], ["etherscan", "off"], ["delphi-epidata", "dropped"]]);
   for (const s of S5_SOURCES.filter((x) => x.verdict === "dropped")) {
     assert.equal(s.host, null, `${s.id}: nothing may contact it`);
     assert.ok((s.why ?? "").length > 40, `${s.id} says why`);
@@ -56,9 +56,10 @@ test("wiring: each reader has a quota under the provider's figure, a quota line,
     assert.equal(refusedHost(s.host!, "any"), null, s.id);
     for (const k of s.keys ?? []) {
       assert.equal(ruleFor(k)?.cls, "warmed", k);
-      assert.equal(ruleFor(k)?.job, "sources5", k);
+      // etherscan1: Etherscan runs as its own warm job (etherscan.server.ts; covered by etherscan.test.ts).
+      assert.equal(ruleFor(k)?.job, s.id === "etherscan" ? "etherscan" : "sources5", k);
       assert.ok(FEED_MAX_AGE_HOURS[k] > 0, `${k} age limit`);
-      assert.ok(S5_JOBS.some((j) => j.key === k), `${k} job`);
+      if (s.id !== "etherscan") assert.ok(S5_JOBS.some((j) => j.key === k), `${k} job`);
     }
   }
   // Caps under each stated limit: OpenFIGI 25/min key-less, OpenAQ 60/min, CourtListener 5/min and 125/day.
@@ -76,7 +77,7 @@ test("key health: names only, never a value; the key-less reader says it runs wi
   assert.equal(h.find((x) => x.id === "nasa-firms")!.keyFound, false, "a blank value is no key");
   assert.match(h.find((x) => x.id === "nasa-firms")!.line, /save NASA_FIRMS_MAP_KEY/);
   assert.match(h.find((x) => x.id === "openfigi")!.line, /reads without one/);
-  assert.match(h.find((x) => x.id === "etherscan")!.line, /^dropped/);
+  assert.match(h.find((x) => x.id === "etherscan")!.line, /no key set: save ETHERSCAN_API_KEY/);
 });
 
 // ------------------------------------------------------------------ parsers
@@ -304,7 +305,7 @@ test("health: names and yes/no only; every reader's state from its kept copy", a
   const sql = await memory();
   const h = await sources5Health({ sql, env: { OPENAQ_API_KEY: SECRET } });
   assert.ok(!JSON.stringify(h).includes(SECRET));
-  assert.deepEqual(h.readers.map((r) => r.name), S5_JOBS.map((j) => j.name));
+  assert.deepEqual(h.readers.map((r) => r.name), [...S5_JOBS.map((j) => j.name), "Etherscan gas and supply", "Etherscan stablecoin mints and burns"]);
   assert.equal(h.readers.find((r) => r.name === "NASA FIRMS fire detections")!.state, "off: no key set");
   assert.equal(h.keys.length, S5_SOURCES.length);
 });

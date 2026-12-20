@@ -86,6 +86,8 @@ export const WARM_JOBS: Readonly<Record<string, WarmJob>> = {
   // Sources round 4: the job hands its readers the step's deadline; each runs only when its whole budget fits.
   sources4: { budgetMs: 30_000, run: async (d) => (await import("./sources4.server.ts")).warmSources4(d.until, { sql: d.sql }) },
   // Sources round 5 (2026-12-20): the same pattern; three of its four readers stay off until their keys are saved.
+  // etherscan1 (2026-12-20): Etherscan, off until ETHERSCAN_API_KEY is saved; 2 requests every 30 minutes, 5 every 3 hours.
+  etherscan: { budgetMs: 22_000, run: async (d) => (await import("./etherscan.server.ts")).warmEtherscan(d.until, { sql: d.sql }) },
   sources5: { budgetMs: 30_000, run: async (d) => (await import("./sources5.server.ts")).warmSources5(d.until, { sql: d.sql }) },
   sentiment: { budgetMs: 14_000, run: async (d) => { const m = await import("./sentiment-gauges.server.ts"); return ALL([m.loadVixFamily(d), m.loadMastodon(d)]); } },
   "ai attention": { budgetMs: 12_000, run: async (d) => { const m = await import("./ai-attention.server.ts"); return ALL([m.loadHfTrending(d), m.loadEpochModels(d)]); } },

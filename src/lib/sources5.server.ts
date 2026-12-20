@@ -297,6 +297,8 @@ export async function sources5Health(deps: S5Deps = {}): Promise<S5Health> {
     readers.push({ name: job.name, state: v.off ? "off: no key set" : v.note ? v.note : v.readAt ? "read" : "not read yet", readAt: v.readAt });
     if (job.id === "openfigi" && v.data) figi = { ...figiSummary((v.data as ReaderOut<FigiRow>).rows), readAt: v.readAt };
   }
+  // etherscan1 (2026-12-20): Etherscan's two readers (their own warm job, etherscan.server.ts), from their kept copies.
+  readers.push(...(await (await import("./etherscan.server.ts")).etherscanReaders({ ...d, env }).catch(() => [])));
   return { keys: keyHealth5(env, S5_SOURCES), readers, openfigi: figi };
 }
 

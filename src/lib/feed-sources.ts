@@ -90,6 +90,8 @@ export const FEED_SOURCES: Readonly<Record<string, string>> = {
  "s4-weatherapi-forecast": "WeatherAPI.com",
  "s4-xweather-forecast": "Xweather",
  "s5-courtlistener": "CourtListener",
+ "s5-etherscan-chain": "Etherscan (powered by Etherscan.io APIs)",
+ "s5-etherscan-stables": "Etherscan (powered by Etherscan.io APIs)",
  "s5-firms": "NASA FIRMS",
  "s5-openaq": "OpenAQ",
  "s5-openfigi": "OpenFIGI",

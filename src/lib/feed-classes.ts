@@ -221,6 +221,9 @@ export const FEED_RULES: readonly FeedRule[] = [
   w("feed:s5-firms", 3 * HOUR, "sources5", ["firms.modaps.eosdis.nasa.gov"], "feeds", "read by the sources round 5 job"),
   w("feed:s5-openaq", 3 * HOUR, "sources5", ["api.openaq.org"], "feeds", "read by the sources round 5 job"),
   w("feed:s5-courtlistener", 2 * HOUR, "sources5", ["www.courtlistener.com"], "feeds", "read by the sources round 5 job"),
+  // etherscan1 (2026-12-20): its own job, so its 30-minute gas read never waits behind the sources round 5 readers.
+  w("feed:s5-etherscan-chain", 30 * MIN, "etherscan", ["api.etherscan.io"], "feeds", "read by the Etherscan job"),
+  w("feed:s5-etherscan-stables", 3 * HOUR, "etherscan", ["api.etherscan.io"], "feeds", "read by the Etherscan job"),
   w("feed:votehub-polls", 6 * HOUR, "polls", ["polling.votehub.com"]),
   w("feed:sweep-regsho", 6 * HOUR, "cheap sweep", ["www.nasdaqtrader.com"], "stocks"),
   w("feed:sweep-qbr", 12 * HOUR, "nfl sweep", ["github.com"], "bets"),

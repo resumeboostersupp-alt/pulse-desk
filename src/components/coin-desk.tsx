@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { EthereumChain } from "@/components/etherscan-readings";
 import { useServerFn } from "@tanstack/react-start";
 import { Area, Bar, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Fold } from "@/components/ui/fold";
@@ -347,9 +348,12 @@ function NetworkCard({ v }: { v: CoinDeskView }) {
           </Grid>
           <Src feed={v.network} href="https://mempool.space" />
         </>
+      ) : v.coin === "ETH" ? (
+        // etherscan1 (2026-12-20): Etherscan's gas, supply, burn and stablecoin mints once its key is saved and read.
+        <EthereumChain fallback={<p className="text-sm text-muted">{DASH} Ether gas and burn are read from Etherscan once its key is saved; active addresses: no free source is read. The halving and block height above are Bitcoin&apos;s.</p>} />
       ) : (
         <p className="text-sm text-muted">
-          {DASH} {v.coin === "ETH" ? "Ether gas, burn and active addresses: no free source on a host this site already reads, so none is shown." : `No free on-chain source is read for ${v.coin}.`} The halving and block height above are Bitcoin's.
+          {DASH} No free on-chain source is read for {v.coin}. The halving and block height above are Bitcoin&apos;s.
         </p>
       )}
       <p className="text-[11px] text-muted">{CONTEXT}</p>
