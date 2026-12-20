@@ -21,6 +21,14 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-20",
+    title: "Ethereum gas, burn and stablecoin mints from Etherscan, once its key is saved",
+    changes: [
+      { kind: "data", text: "Saving ETHERSCAN_API_KEY turns on Ethereum's gas price now (safe, standard, fast and the base fee), its supply and the Ether burnt in the last day, every 30 minutes, on Crypto › More data and the ETH coin page, so you can see what a transaction costs and whether Ether is shrinking before you act." },
+      { kind: "data", text: "With the same key, the dollars of USDT and USDC minted and burnt on Ethereum in the last 24 hours, with each one of $1M or more listed and linked, every 3 hours: new stablecoin money arriving or leaving, as context only (in no score)." },
+    ],
+  },
+  {
+    date: "2026-12-20",
     title: "The scan lists hold common shares only, and every file built in the repo has a rebuild schedule",
     changes: [
       { kind: "data", text: "The scan lists no longer hold notes or preferred shares. 12 such listings (EAI, ELC, EMP, ENJ, ENO, GJS, CDZIP, FCNCP, FRMEP, LILAP, MNSBP, WAFDP) were dropped: 10 from the $1B+ list and all 12 from the cheap list. No scan ranks a note's price or a preferred's figures as a stock any more. Registered tests grade past records as recorded and also show their result without these names." },
