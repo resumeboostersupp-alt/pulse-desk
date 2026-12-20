@@ -383,3 +383,18 @@ export function bandPlace(pctB: number): string {
   if (pctB <= 0.2) return "near the lower band";
   return "mid-band";
 }
+
+/**
+ * tabs13 stage b (2026-12-20): what the "Vol on break" cell says when there is no ratio. On the live Bollinger list
+ * (live check 50596699228) the column was a bare dash on all 50 rows: 36 had no break to measure, and the other 14 broke
+ * on a stock whose daily volumes are not stored (each shows FINRA's average daily volume, marked F, which has no
+ * break-day figure). The cell now says which, and the hover says what it means for the BUY rule.
+ */
+export function volXGap(r: Pick<BbRow, "brk" | "volFrom">): { text: string; title: string } | null {
+  if (!r.brk) return { text: "no break", title: `No first close outside the band after a squeeze in the last ${BB.breakLook} sessions, so there is no break-day volume to compare.` };
+  if (r.brk.volX != null) return null;
+  const rule = r.brk.dir === "up" ? ` The BUY rule needs ${BB.volumeX}x, so this break reads NOT A BUY for want of it.` : "";
+  return r.volFrom
+    ? { text: "not stored", title: `Daily volumes for this stock are not stored: only FINRA's average daily volume (${r.volFrom}), which has no figure for the break day.${rule}` }
+    : { text: "not stored", title: `The break day and the 20 sessions before it do not all have a stored volume, so the break's volume is not compared with its usual.${rule}` };
+}

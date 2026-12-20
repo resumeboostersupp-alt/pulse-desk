@@ -12,7 +12,7 @@ import { Fold } from "@/components/ui/fold";
 import { fmtPrice } from "@/components/ui/format";
 import { Term } from "@/components/plain/term";
 import { loadBbSqueeze, type BbLoad } from "@/lib/bb-squeeze.functions";
-import { BB, BB_PRICE, BREAK_RULE_ID, bandPlace, inPrice, untestedBreak, type BbKind, type BbRow } from "@/lib/bb-squeeze";
+import { BB, BB_PRICE, BREAK_RULE_ID, bandPlace, inPrice, untestedBreak, volXGap, type BbKind, type BbRow } from "@/lib/bb-squeeze";
 import { isBuyCode, recordLine } from "@/lib/signals/asset-signal";
 import { SignalCellView, useSignalCells, type SignalCell } from "@/components/signals-today";
 import { bbDirectionResults, bbExpansionResults } from "@/lib/bb-squeeze-results";
@@ -50,7 +50,7 @@ const COLS: ReadonlyArray<{ k: Exclude<Key, "s" | "v" | "rule">; label: string; 
   { k: "pctB", label: "%B", title: "Where the close sits between the bands (%B): 0% on the lower band, 100% on the upper band, above 100% outside it" },
   { k: "days", label: "Days quiet", title: "Trading days in a row, up to the last stored session, with the bands in the narrowest 20% of the market's past year" },
   { k: "brk", label: "Band broke", title: `The most recent first close outside the band after a squeeze (narrowest 20% on one of the 5 sessions before), in the last ${BB.breakLook} trading days: up or down, and the date. "Not yet": no such close.` },
-  { k: "volX", label: "Vol on break", title: "Volume on the break session over its mean of the 20 sessions before (stored daily volumes only). A dash: not stored." },
+  { k: "volX", label: "Vol on break", title: "Volume on the break session over its mean of the 20 sessions before (stored daily volumes only). \"no break\": nothing to measure; \"not stored\": the daily volumes are not kept for that stock (hover for which)." },
   { k: "toUpper", label: "To upper", title: "How far the close must rise to touch the upper band, as a share of the close (negative: already above it)" },
   { k: "toLower", label: "To lower", title: "How far the close must fall to touch the lower band, as a share of the close (negative: already below it)" },
   { k: "close", label: "Last close", title: "The stored close the bands are worked out from" },
@@ -93,7 +93,11 @@ function cell(r: BbRow, k: Exclude<Key, "s" | "v" | "rule">) {
     case "days": return r.days ? String(r.days) : "–";
     case "pctB": return <span title={bandPlace(r.pctB)}>{pctText(r.pctB)} <span className="text-xs text-muted">{bandPlace(r.pctB)}</span></span>;
     case "brk": return breakCell(r);
-    case "volX": return r.brk?.volX == null ? "–" : <span className={r.brk.volX >= BB.volumeX ? "font-semibold text-fg" : ""}>{r.brk.volX.toFixed(1)}×</span>;
+    case "volX": {
+      const gap = volXGap(r);
+      if (gap || r.brk?.volX == null) return gap ? <span className="text-xs text-muted" title={gap.title}>{gap.text}</span> : "–";
+      return <span className={r.brk.volX >= BB.volumeX ? "font-semibold text-fg" : ""}>{r.brk.volX.toFixed(1)}×</span>;
+    }
     case "toUpper": return signed(r.toUpper);
     case "toLower": return signed(r.toLower);
     case "vol20": return r.volFrom ? <span title={`${r.volFrom}: FINRA's average daily volume for the short-interest period settled that day, not Marketstack's last 20 sessions`}>{vol(r.vol20)} <span className="text-xs text-muted">F</span></span> : vol(r.vol20);
