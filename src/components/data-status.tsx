@@ -4,6 +4,7 @@
 // runs on itself (dead-man checks), every request budget on one list, and what is stored and read by nothing. Store
 // only: one server read, no outside request.
 import { useEffect, useState } from "react";
+import { msText } from "@/lib/freshness-chain";
 import { useServerFn } from "@tanstack/react-start";
 import { loadDataStatusView, loadSystemView, type DataStatusView, type StatusViewRow, type SystemView } from "@/lib/data-status/status.functions";
 import { Fold } from "@/components/ui/fold";
@@ -272,6 +273,31 @@ export function DataStatusBlock() {
               ))}
             </ul>
           )}
+        </div>
+      )}
+
+      {view && view.freshness && (
+        <div className="rounded-lg border border-border bg-surface px-3 py-2 text-sm">
+          <p className="font-medium">Freshness, source to page</p>
+          <p className="mt-0.5 text-xs text-muted">
+            For each tab: how old the source's own figure was when it was stored (measured at each write, median of the last day), how long since the store was last written (now), and the longest the page's read path may hold a copy (declared from the code). "Slowest" is the slower of the two delay hops.
+          </p>
+          <ul className="mt-1 space-y-0.5 text-xs">
+            {view.freshness.tabs
+              .filter((t) => t.sources.some((s) => s.toStoreMs != null) || t.pageHoldMs > 0)
+              .map((t) => (
+                <li key={t.tab}>
+                  <span className="font-medium">{t.tab}</span>:{" "}
+                  {t.sources
+                    .filter((s) => s.toStoreMs != null || s.storeAgeMs != null)
+                    .map((s) => `${s.label}: source → store ${msText(s.toStoreMs)}${s.toStoreMaxMs != null ? ` (at most ${msText(s.toStoreMaxMs)})` : ""}, stored ${msText(s.storeAgeMs)} ago`)
+                    .join("; ")}
+                  {`; store → page ${t.pageHoldMs ? `up to ${msText(t.pageHoldMs)}` : "none (read on open)"}`}
+                  {t.slowest && <span className="text-muted">{` · slowest: ${t.slowest.hop}, ${msText(t.slowest.ms)}`}</span>}
+                </li>
+              ))}
+          </ul>
+          {view.freshness.hops.length === 0 && <p className="mt-1 text-xs text-muted">No source → store lag recorded yet: the first figures arrive with the next collector run after this release.</p>}
         </div>
       )}
 

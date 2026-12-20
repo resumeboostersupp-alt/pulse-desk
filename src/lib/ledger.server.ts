@@ -92,6 +92,11 @@ async function collectPrices(sql: Sql): Promise<string> {
     bySource.set(src, [...(bySource.get(src) ?? []), b]);
   }
   for (const [src, bad] of bySource) await quarantine(sql, PRICE_POINT.dataset, src, bad, now);
+  // pipeline3: the source → store hop (freshness-chain.ts): how old each quote was when stored, closed markets left out.
+  {
+    const [{ batchLag, STALE_QUOTE_MS }, { noteHop }] = await Promise.all([import("./freshness-chain.ts"), import("./freshness-chain.server.ts")]);
+    await noteHop(sql, "prices", batchLag(sorted.good.map((v) => v.at), Date.now(), STALE_QUOTE_MS));
+  }
   const rows = sorted.good.map((v) => [v.symbol, v.kind, new Date(v.at!).toISOString(), v.price]);
   // The quote's own time is the key, so a closed market adds nothing on a repeat run.
   await insertMany(sql, "insert into price_points (symbol, kind, at, price)", "on conflict do nothing", 4, rows, ["", "", "::timestamptz", "::float8"]);
@@ -412,6 +417,12 @@ async function collectScreen(sql: Sql, force: boolean, until = Infinity): Promis
   rows.push(...today.good);
   await insertMany(sql, cols, "on conflict (symbol, day) do update set close = excluded.close, ret1 = excluded.ret1, ret5 = excluded.ret5, ret20 = excluded.ret20, z = excluded.z, surge = excluded.surge, plunge = excluded.plunge, high63 = excluded.high63, low63 = excluded.low63", 11, rows, casts);
   await insertMany(sql, cols, "on conflict do nothing", 11, older.good, casts);
+  // pipeline3: the source → store hop for the session's closes: now less that session's close.
+  if (today.good.length) {
+    const [{ sessionCloseMs }, { noteHop }] = await Promise.all([import("./nyse-calendar.ts"), import("./freshness-chain.server.ts")]);
+    const close = sessionCloseMs(want);
+    if (close != null) await noteHop(sql, "scan", { lagMs: Date.now() - close, maxMs: Date.now() - close, n: today.good.length });
+  }
   // The Screener's tallies are worked out once here and kept, not on every page view (audit M24).
   if (rows.length) await storeScreenBoard(sql).catch(() => undefined);
   // The long store, from the same bars, with the time the step has left; its trouble never fails the scan.
