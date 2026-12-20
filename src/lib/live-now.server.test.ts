@@ -1,6 +1,7 @@
 // The Live tab's second-round loader against an in-memory Postgres (PGlite) and a fake fetch serving saved Yahoo
 // answers. No network.
 //   node --experimental-strip-types --test src/lib/live-now.server.test.ts
+import { closeAfter } from "./test-pglite.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -11,7 +12,7 @@ const fixture = (name: string) => readFileSync(new URL(`../../data/fixtures/live
 
 async function memoryDb(): Promise<Sql> {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   await pg.exec(`
     create table estimates (
       id bigserial primary key, kind text not null, subject text not null, slot text not null,

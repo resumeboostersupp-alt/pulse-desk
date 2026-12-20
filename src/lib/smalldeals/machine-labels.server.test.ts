@@ -1,6 +1,7 @@
 // owneryes (register 2026-12-14-smalldeals-firm-machine-labels): machine labels written from the stored sample text and
 // read by the firm gate, against an in-memory Postgres (PGlite) with every migration. SYNTHETIC filings only.
 //   node --experimental-strip-types --test src/lib/smalldeals/machine-labels.server.test.ts
+import { closeAfter } from "../test-pglite.ts";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -10,7 +11,7 @@ const M = await import("./machine-labels.server.ts");
 
 async function memoryDb(): Promise<Sql> {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   const root = new URL("../../../migrations/", import.meta.url);
   for (const f of readdirSync(root).filter((n) => n.endsWith(".sql")).sort()) await pg.exec(readFileSync(new URL(f, root), "utf8")).catch(() => undefined);
   const run = async <T,>(text: string, params: unknown[]) => (await pg.query<T>(text, params)).rows;

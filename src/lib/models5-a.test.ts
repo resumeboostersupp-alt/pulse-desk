@@ -1,5 +1,6 @@
 // models5 stage A: the conformal asset ranges, the weekly stock row with the drawer's chances, the chance record's
 // registered rules, the one-line switch, and the collector wiring. Store tests run on PGlite.
+import { closeAfter } from "./test-pglite.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -170,7 +171,7 @@ test("scorecard: the recorded ranges left the no-record list; the Bitcoin record
 
 async function db() {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   await pg.exec(`create table kv (key text primary key, value jsonb not null, at timestamptz not null default now());
     create table estimates (id bigserial primary key, kind text not null, subject text not null, slot text not null, made_at timestamptz not null default now(), due_at timestamptz not null, quoted double precision, detail jsonb not null, graded_at timestamptz, hit boolean, outcome jsonb, unique (kind, subject, slot));
     create table closes_daily (symbol text not null, day date not null, close double precision not null, volume double precision, adj_factor double precision not null default 1, source text not null default '', read_at timestamptz not null default now(), primary key (symbol, day));

@@ -1,5 +1,6 @@
 // cicd3 drill (d): the backup restore drill's rules, and a real restore of a small export into PGlite (an in-memory
 // Postgres: a throwaway target by construction).
+import { closeAfter } from "../src/lib/test-pglite.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync } from "node:fs";
@@ -20,7 +21,7 @@ test("inserts name their columns and refuse an odd identifier", () => {
 
 test("a real restore: every exported row lands, generated columns are rebuilt, a dropped column is reported", async () => {
   const { PGlite } = await import("@electric-sql/pglite");
-  const db = new PGlite();
+  const db = closeAfter(new PGlite());
   await db.exec("create table bet_marks (seq bigint generated always as identity, venue text not null, id text not null, day date not null, mid numeric, meta jsonb, twice numeric generated always as (mid * 2) stored, primary key (venue, id, day))");
   const query = (text, params) => db.query(text, params);
   const dir = mkdtempSync(join(tmpdir(), "drill-"));

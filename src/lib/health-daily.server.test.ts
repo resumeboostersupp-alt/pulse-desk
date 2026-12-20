@@ -3,6 +3,7 @@
 // and a tab that asks for outside data is refused before that counter is reached.
 //
 //   node --experimental-strip-types --test src/lib/health-daily.server.test.ts
+import { closeAfter } from "./test-pglite.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -20,7 +21,7 @@ type Deps = import("./health-daily.server.ts").Deps;
 
 async function memoryDb(): Promise<{ sql: Sql; exec: (q: string) => Promise<unknown> }> {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   const root = new URL("../../migrations/", import.meta.url);
   for (const f of ["0001_ledger.sql", "0002_screen.sql", "0003_kv.sql", "0019_audit_indexes.sql"]) await pg.exec(readFileSync(new URL(f, root), "utf8"));
   const run = async <T,>(text: string, params: unknown[]) => (await pg.query<T>(text, params)).rows;

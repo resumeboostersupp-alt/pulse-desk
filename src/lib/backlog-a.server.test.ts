@@ -1,4 +1,5 @@
 // backlog stage A (2026-12-14): findings from earlier studies that no queued round owns. Server half (PGlite).
+import { closeAfter } from "./test-pglite.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -7,7 +8,7 @@ import { collectPriceAdjustments } from "./price-adjustments.server.ts";
 
 async function memoryDb(): Promise<Sql> {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   for (const f of ["0002_screen.sql", "0003_kv.sql", "0068_pit_store.sql", "0074_feeds4.sql"]) await pg.exec(readFileSync(new URL(`../../migrations/${f}`, import.meta.url), "utf8"));
   const run = async <T,>(text: string, params: unknown[]) => (await pg.query<T>(text, params)).rows;
   const sql = (async <T,>(strings: TemplateStringsArray, ...values: unknown[]) => {

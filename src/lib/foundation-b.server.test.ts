@@ -1,5 +1,6 @@
 // Datafound stage B end to end against an in-memory Postgres (PGlite) with every migration: the security master's
 // step, snapshots, the close reader, and the feature writer and reader.
+import { closeAfter } from "./test-pglite.ts";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -13,7 +14,7 @@ const { runFeatures, readFeatures } = await import("./features/write.server.ts")
 
 async function memoryDb(): Promise<{ sql: Sql; skipped: string[] }> {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   const root = new URL("../../migrations/", import.meta.url);
   const skipped: string[] = [];
   for (const f of readdirSync(root).filter((n) => n.endsWith(".sql")).sort()) {

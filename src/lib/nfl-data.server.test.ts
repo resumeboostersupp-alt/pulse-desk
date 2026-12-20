@@ -1,3 +1,4 @@
+import { closeAfter } from "./test-pglite.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -37,7 +38,7 @@ function github(overrides: Record<string, () => Response> = {}) {
 
 async function memory() {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   await pg.exec(`create table kv (key text primary key, value jsonb not null, at timestamptz not null default now());
     create table bets (venue text not null, id text not null, event_id text not null default '', event text not null default '', outcome text not null default '', category text not null default '', price double precision, bid double precision, ask double precision, volume_day double precision not null default 0, volume double precision not null default 0, closes_at timestamptz, url text not null default '', seen_at timestamptz not null default now(), exclusive boolean not null default false, other text not null default '', match_key text not null default '', change_day float8, primary key (venue, id));`);
   const sql = Object.assign(

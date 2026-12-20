@@ -1,5 +1,6 @@
 // Tests for "Company figures from its filings". Hand-written companyfacts fixtures in the SEC's documented shape and a
 // fake fetch only: no live SEC answer was seen on the machine these were written on, and nothing here touches a network.
+import { closeAfter } from "./test-pglite.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SecRefused, fetchCompanyFactsJson, parseFundamentals, safeDiv, valuation, type Fundamentals } from "./outside/sec-facts.ts";
@@ -185,7 +186,7 @@ test("the parser on odd input: never throws, never NaN; a fiscal year alone give
 
 async function memory() {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   await pg.exec("create table kv (key text primary key, value jsonb not null, at timestamptz not null default now());");
   return (async (strings: TemplateStringsArray, ...values: unknown[]) => {
     let text = strings[0];

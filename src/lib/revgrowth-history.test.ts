@@ -3,6 +3,7 @@
 // data-set file once, keeping compact packs, folding them a group of companies at a time and merging gives the SAME
 // decision rows, in the same order, bit for bit, as the script's own fold, and so the same results file. On made-up
 // files only: no SEC host is contacted, and no real outcome is looked at.
+import { closeAfter } from "./test-pglite.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -204,7 +205,7 @@ test("the progress sentence says where the run stands", () => {
 
 async function memoryDb(): Promise<Sql> {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   for (const f of ["0003_kv.sql", "0076_revgrowth_store.sql"]) await pg.exec(readFileSync(new URL(`../../migrations/${f}`, import.meta.url), "utf8"));
   const run = async <T,>(text: string, params: unknown[]) => (await pg.query<T>(text, params)).rows;
   const sql = (async <T,>(strings: TemplateStringsArray, ...values: unknown[]) => {

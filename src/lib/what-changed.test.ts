@@ -1,6 +1,7 @@
 // Insights round, stage C (2026-12-12): "What changed" on Today and the collector's verdict snapshot.
 //
 //   node --experimental-strip-types --test src/lib/what-changed.test.ts
+import { closeAfter } from "./test-pglite.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -90,7 +91,7 @@ test("filings and tests: counts since the session before; a first snapshot recor
 
 test("the read and the snapshot step, on stored rows only", async () => {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   await pg.exec(`create table kv (key text primary key, value jsonb not null, at timestamptz not null default now());
     create table estimates (id bigserial primary key, kind text not null, subject text not null, slot text not null, made_at timestamptz not null default now(), due_at timestamptz not null, quoted double precision, detail jsonb not null, graded_at timestamptz, hit boolean, outcome jsonb, unique (kind, subject, slot));
     create table screen_days (symbol text not null, day date not null, close float8, ret1 float8, ret5 float8, ret20 float8, z float8, surge boolean, plunge boolean, high63 boolean, low63 boolean, primary key (symbol, day));

@@ -1,3 +1,4 @@
+import { closeAfter } from "./test-pglite.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { inReclaimSlot, reclaimNote, LOCK_WAIT_MS } from "./reclaim.ts";
@@ -6,7 +7,7 @@ type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 
 async function db(): Promise<Sql> {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   await pg.exec(`create table kv (key text primary key, value jsonb not null, at timestamptz not null default now()); create table marketstack_tickers (symbol text, mic text);`);
   const sql = (async () => {
     throw new Error("not used");

@@ -1,4 +1,5 @@
 // node --experimental-strip-types --test src/lib/game-day.test.ts
+import { closeAfter } from "./test-pglite.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { tickerDay, gameDayOf, gameState, nyToday, playedSql, dayWords } from "./game-day.ts";
@@ -43,7 +44,7 @@ test("the server's test reads the same ticker day", () => {
 
 test("ops1: the played test runs in Postgres (PGlite) on real Kalshi keys, as the questions list runs it", async () => {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   await pg.exec(`create table q (venue text, key text, closes_at timestamptz)`);
   await pg.query(`insert into q values ('kalshi', 'e:KXNBAGAME-26NOV12LACSAS', '2026-11-15T00:00:00Z'), ('kalshi', 'e:KXNFLGAME-35DEC13BUFGB', '2035-12-14T00:00:00Z'), ('kalshi', 'e:KXFED-26DEC', '2026-12-20T00:00:00Z'), ('polymarket', 'p:nov-26', null)`);
   const rows = (await pg.query<{ key: string; played: boolean }>(`select key, ${playedSql("venue", "key", "closes_at")} as played from q order by key`)).rows;
@@ -60,7 +61,7 @@ test("ops1: the played test runs in Postgres (PGlite) on real Kalshi keys, as th
 // the month and to_date fail ('invalid value "EC" for "YY"') on every list read.
 test("playedSql runs in Postgres: a played game, a game ahead, a deadline, a non-day and a Polymarket id", async () => {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   const rows = [
     ["kalshi", "KXNFLGAME-26DEC13BUFGB", "2026-12-16T01:20:00Z"],
     ["kalshi", "KXNFLGAME-99DEC13BUFGB", "2100-01-01T00:00:00Z"],

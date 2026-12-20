@@ -2,6 +2,7 @@
 // back to) and a fake fetch that serves the saved real feed. No network: every request is answered here.
 //
 //   node --experimental-strip-types --test src/lib/halts.server.test.ts
+import { closeAfter } from "./test-pglite.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -14,7 +15,7 @@ const CODES_PAGE = readFileSync(new URL("../../data/fixtures/nasdaq-halts/halt-c
 
 async function memoryDb(): Promise<Sql> {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   await pg.exec(`
     create table estimates (
       id bigserial primary key, kind text not null, subject text not null, slot text not null,

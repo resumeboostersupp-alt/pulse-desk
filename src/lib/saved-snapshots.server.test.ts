@@ -1,5 +1,6 @@
 // snapdb (2026-12-14): the saved copies kept in the database (migration 0185) instead of commits to the repository,
 // against an in-memory Postgres (PGlite) with every one of the site's migrations.
+import { closeAfter } from "./test-pglite.ts";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -10,7 +11,7 @@ const snap = await import("./saved-snapshots.server.ts");
 
 async function memoryDb(): Promise<{ sql: Sql; skipped: string[] }> {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   const root = new URL("../../migrations/", import.meta.url);
   const skipped: string[] = [];
   for (const f of readdirSync(root).filter((n) => n.endsWith(".sql")).sort()) {

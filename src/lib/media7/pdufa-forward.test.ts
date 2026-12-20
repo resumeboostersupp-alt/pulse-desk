@@ -1,6 +1,7 @@
 // The PDUFA run-up forward record (register 2026-12-20-media7-pdufa-runup-forward): the fixed rules, and one round trip
 // through an in-memory Postgres (PGlite) with every migration. SYNTHETIC closes; every date is relative to the clock.
 //   node --experimental-strip-types --test src/lib/media7/pdufa-forward.test.ts
+import { closeAfter } from "../test-pglite.ts";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -12,7 +13,7 @@ type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 
 async function memoryDb(): Promise<Sql> {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   const root = new URL("../../../migrations/", import.meta.url);
   for (const f of readdirSync(root).filter((n) => n.endsWith(".sql")).sort()) {
     try {

@@ -6,6 +6,7 @@
 // [{start?, end, val, form, filed}]), not a saved answer.
 //
 //   node --experimental-strip-types --test src/lib/sec-history.test.ts
+import { closeAfter } from "./test-pglite.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Sql } from "./db.ts";
@@ -163,7 +164,7 @@ test("verdict words and the judging gate", () => {
 
 async function memoryDb(): Promise<Sql> {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   await pg.exec(`create table kv (key text primary key, value jsonb not null, at timestamptz not null default now());`);
   const run = async <T,>(text: string, params: unknown[]) => (await pg.query<T>(text, params)).rows;
   const sql = (async <T,>(strings: TemplateStringsArray, ...values: unknown[]) => {

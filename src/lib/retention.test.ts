@@ -1,4 +1,5 @@
 //   node --experimental-strip-types --test src/lib/retention.test.ts
+import { closeAfter } from "./test-pglite.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -26,7 +27,7 @@ test("windows bound the page queries that list rows", () => {
 
 test("the audit's index migration applies on top of the base schema, and twice without error", async () => {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   const root = new URL("../../migrations/", import.meta.url);
   for (const f of ["0001_ledger.sql", "0002_screen.sql", "0003_kv.sql"]) await pg.exec(readFileSync(new URL(f, root), "utf8"));
   const audit = readFileSync(new URL("0019_audit_indexes.sql", root), "utf8");

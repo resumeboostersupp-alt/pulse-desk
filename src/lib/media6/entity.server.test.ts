@@ -1,6 +1,7 @@
 // The media6 features job against an in-memory Postgres (PGlite) with every migration. No request anywhere.
 // SYNTHETIC stories and outlets.
 //   node --experimental-strip-types --test src/lib/media6/entity.server.test.ts
+import { closeAfter } from "../test-pglite.ts";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -11,7 +12,7 @@ const M = await import("./entity.server.ts");
 
 async function memoryDb(): Promise<Sql> {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   const root = new URL("../../../migrations/", import.meta.url);
   for (const f of readdirSync(root).filter((n) => n.endsWith(".sql")).sort()) {
     try {

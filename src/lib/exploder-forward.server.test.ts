@@ -3,6 +3,7 @@
 // Yahoo charts under data/cache/. No network: every request the code makes is answered here.
 //
 //   node --experimental-strip-types --test src/lib/exploder-forward.server.test.ts
+import { closeAfter } from "./test-pglite.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -20,7 +21,7 @@ const HOST = "https://query1.finance.yahoo.com/";
 
 async function memoryDb(): Promise<Sql> {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   await pg.exec(`
     create table estimates (
       id bigserial primary key, kind text not null, subject text not null, slot text not null,

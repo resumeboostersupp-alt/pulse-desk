@@ -1,6 +1,7 @@
 // owneryes (2026-12-14): the Senate eFD reader end to end against an in-memory Postgres (PGlite) with every migration and
 // a FAKE eFD (no request leaves the test). Made-up senators, ids and rows.
 //   node --experimental-strip-types --test src/lib/senate-trades.server.test.ts
+import { closeAfter } from "./test-pglite.ts";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -10,7 +11,7 @@ const S = await import("./senate-trades.server.ts");
 
 async function memoryDb(): Promise<Sql> {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   const root = new URL("../../migrations/", import.meta.url);
   for (const f of readdirSync(root).filter((n) => n.endsWith(".sql")).sort()) await pg.exec(readFileSync(new URL(f, root), "utf8")).catch(() => undefined);
   const run = async <T,>(text: string, params: unknown[]) => (await pg.query<T>(text, params)).rows;

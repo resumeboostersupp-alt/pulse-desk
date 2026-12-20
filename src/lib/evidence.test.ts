@@ -2,6 +2,7 @@
 // forward record's write-once and grading, the strip's size chip and the earnings-week note.
 //
 //   node --experimental-strip-types --test src/lib/evidence.test.ts
+import { closeAfter } from "./test-pglite.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -176,7 +177,7 @@ test("gradeDay and the tally: groups by the registered count; nothing is ready b
 
 async function db() {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   await pg.exec(`create table kv (key text primary key, value jsonb not null, at timestamptz not null default now());
     create table estimates (id bigserial primary key, kind text not null, subject text not null, slot text not null, made_at timestamptz not null default now(), due_at timestamptz not null, quoted double precision, detail jsonb not null, graded_at timestamptz, hit boolean, outcome jsonb, unique (kind, subject, slot));
     create table screen_days (symbol text not null, day date not null, close double precision not null, ret1 double precision not null, ret5 double precision not null, ret20 double precision not null, z double precision, surge boolean not null, plunge boolean not null, high63 boolean not null, low63 boolean not null, primary key (symbol, day));

@@ -1,4 +1,5 @@
 // value1: the extra figures kept from a companyfacts file, on a hand-made file in the SEC's documented shape.
+import { closeAfter } from "../test-pglite.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { valueFacts } from "./facts.ts";
@@ -107,7 +108,7 @@ test("valueFacts: a year not ended by the read day is not used; a restated year 
 
 test("the SEC reader keeps the value figures beside the parsed copy from the same file (one request), and keeps them on a failed re-read", async () => {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   await pg.exec("create table kv (key text primary key, value jsonb not null, at timestamptz not null default now());");
   const sql = (async (strings: TemplateStringsArray, ...values: unknown[]) => {
     let text = strings[0];

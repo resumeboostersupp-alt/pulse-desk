@@ -3,6 +3,7 @@
 // collector steps against an in-memory Postgres (PGlite) with a fake fetch. No network.
 //
 //   node --experimental-strip-types --test src/lib/symbol-master.test.ts
+import { closeAfter } from "./test-pglite.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { Sql } from "./db.ts";
@@ -222,7 +223,7 @@ test("quotes: symbols cleaned and capped, Yahoo's spark meta read with its own t
 
 async function memoryDb(): Promise<Sql> {
   const { PGlite } = await import("@electric-sql/pglite");
-  const pg = new PGlite();
+  const pg = closeAfter(new PGlite());
   await pg.exec(`create table kv (key text primary key, value jsonb not null, at timestamptz not null default now());`);
   const run = async <T,>(text: string, params: unknown[]) => (await pg.query<T>(text, params)).rows;
   const sql = (async <T,>(strings: TemplateStringsArray, ...values: unknown[]) => {
