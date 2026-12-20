@@ -64,6 +64,7 @@ import type { CpcView } from "./weather-outlooks.server.ts";
 import type { Close } from "./tab-extras.ts";
 import { sharedAnswer } from "./shared-answer.ts";
 import { eiaOwnCurrent } from "./outside/petroleum-fred.ts";
+import type { SecondRow } from "./commodity-second.ts";
 import { KEPT_SOURCE, MACRO_EIA_PAUSE_KEY, MACRO_STOCKS_KEY, keptNote, petroleumFromMacro } from "./petroleum-kept.ts";
 
 const MIN = 60_000;
@@ -334,7 +335,25 @@ export type CommoditiesView = {
   outlooks: FeedView<CpcView> | null;
   /** Drought and ENSO from the Weather tab's own feeds (same kv keys), or null. */
   weather: WeatherSweep | null;
+  /**
+   * commodities4: Marketstack's stored daily commodity prices (marketstack_asof, newest ten days; no outside request),
+   * the second source the overview checks each last close against (commodity-second.ts). Null when none are stored.
+   */
+  second?: SecondRow[] | null;
 };
+
+/** The newest ten days of Marketstack's stored commodity prices; null when the table holds none or does not answer. */
+export async function loadSecondPrices(deps: FeedDeps = {}): Promise<SecondRow[] | null> {
+  try {
+    const sql = deps.sql ?? (await (await import("@/lib/db")).getSql());
+    const since = new Date(nowOf(deps) - 10 * DAY).toISOString();
+    const rows = await sql<{ id: string; as_of: string; value: number }>`select id, as_of::text as as_of, value from marketstack_asof where series = 'commodity' and as_of >= ${since}::timestamptz order by as_of desc limit 300`;
+    const out = rows.map((r) => ({ id: String(r.id), asOf: new Date(r.as_of).toISOString(), value: Number(r.value) })).filter((r) => Number.isFinite(r.value) && Number.isFinite(Date.parse(r.asOf)));
+    return out.length ? out : null;
+  } catch {
+    return null;
+  }
+}
 
 const refusedNote = (v: FeedView<unknown>) => typeof v.note === "string" && /turned a request down/.test(v.note);
 
@@ -353,7 +372,7 @@ async function yahooFeeds(deps: FeedDeps) {
 export async function loadCommodities(deps: CommodityDeps = {}): Promise<CommoditiesView> {
   const weather = deps.weather ?? (async () => (await import("./free-sweep.server.ts")).loadWeatherSweep(deps));
   const outlooks = deps.outlooks ?? (async () => (await import("./weather-outlooks.server.ts")).loadCpcOutlooks(deps));
-  const [y, cot, petroleum, gas, wasde, realYields, pink, fao, cash, w, o] = await Promise.all([
+  const [y, cot, petroleum, gas, wasde, realYields, pink, fao, cash, w, o, second] = await Promise.all([
     yahooFeeds(deps),
     safeFeed(loadCommodityCot(deps), "CFTC Commitments of Traders (Disaggregated, futures only)"),
     safeFeed(loadPetroleumBest(deps), "US Energy Information Administration (weekly petroleum)"),
@@ -365,8 +384,9 @@ export async function loadCommodities(deps: CommodityDeps = {}): Promise<Commodi
     safeFeed(loadCashPrices(deps), CASH_SOURCE),
     weather().catch(() => null),
     outlooks().catch(() => null),
+    loadSecondPrices(deps),
   ]);
-  return { at: new Date(nowOf(deps)).toISOString(), ...y, cot, petroleum, gas, wasde, realYields, pink, fao, cash, outlooks: o, weather: w };
+  return { at: new Date(nowOf(deps)).toISOString(), ...y, cot, petroleum, gas, wasde, realYields, pink, fao, cash, outlooks: o, weather: w, second };
 }
 
 // One combined answer per server, fresh for two minutes; after that a page gets the kept answer at once while a new
