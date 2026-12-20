@@ -133,11 +133,15 @@ export function EveryStock({ onOpen }: { onOpen: (symbol: string, name: string) 
   // The address's screen, on first open only (a linked screen opens as it was sent).
   useEffect(() => {
     try {
-      const got = decodeFilters(new URLSearchParams(window.location.search).get(ADDRESS_PARAM));
-      setF(got.f);
-      setText(got.q);
-      setQ(got.q);
-      setPage(got.page);
+      // Only a linked screen (?ef=) sets the filters here, so tabs10's ?q= link (read just below) is kept as it asks.
+      const sent = new URLSearchParams(window.location.search).get(ADDRESS_PARAM);
+      if (sent) {
+        const got = decodeFilters(sent);
+        setF(got.f);
+        setText(got.q);
+        setQ(got.q);
+        setPage(got.page);
+      }
     } catch {
       /* no address: the default view */
     }
