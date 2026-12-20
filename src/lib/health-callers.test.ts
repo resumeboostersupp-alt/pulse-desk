@@ -37,16 +37,18 @@ test("callerKind: the site's own pages, GitHub jobs, robots, command-line client
 
 test("health calls are counted in memory and added to the table every ten minutes, never per call", async () => {
   const sql = await memoryDb();
-  const { countHealthCall, flushHealthCalls, healthCallers, FLUSH_EVERY_MS } = await import("./health-callers.server.ts");
-  const t0 = Date.now();
+  const { countHealthCall, flushHealthCalls, healthCallers } = await import("./health-callers.server.ts");
+  const t0 = Math.floor(Date.now() / 1_800_000) * 1_800_000; // a :00 or :30, where the write window opens
   const req = (q: string, ua: string) => new Request(`https://x/api/health${q}`, { headers: { "user-agent": ua } });
   await flushHealthCalls(sql, t0);
   await countHealthCall(req("?chip=1", "Mozilla/5.0"), async () => sql, t0 + 1);
   await countHealthCall(req("", "curl/8"), async () => sql, t0 + 2);
   assert.deepEqual(await healthCallers(sql), [], "nothing written before ten minutes");
-  await countHealthCall(req("", "curl/8"), async () => sql, t0 + FLUSH_EVERY_MS + 3);
+  await countHealthCall(req("", "curl/8"), async () => sql, t0 + 15 * 60_000);
+  assert.deepEqual(await healthCallers(sql), [], "nothing written outside the write window (:15)");
+  await countHealthCall(req("", "curl/8"), async () => sql, t0 + 30 * 60_000 + 3);
   const got = await healthCallers(sql);
-  assert.deepEqual(got.map((r) => [r.caller, r.kind, r.n]), [["command line", "plain", 2], ["other browser", "chip", 1]]);
+  assert.deepEqual(got.map((r) => [r.caller, r.kind, r.n]), [["command line", "plain", 3], ["other browser", "chip", 1]]);
 });
 
 test("the header chips share one read of ?chip=1 a few seconds wide", async () => {

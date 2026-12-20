@@ -1,10 +1,12 @@
 // The database side of health_callers (migration 0286, health-callers.ts): each server instance counts in memory and
-// adds its counts at most every ten minutes in one statement, so counting never costs a write per call.
+// adds its counts at most every ten minutes, inside the database's write window, in one statement, so counting never
+// costs a write per call.
 import { answerKind, callerKind, hourOf } from "./health-callers.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 
 export const FLUSH_EVERY_MS = 10 * 60_000;
+export const inWriteWindow = (ms: number): boolean => new Date(ms).getUTCMinutes() % 30 < 10;
 const counts = new Map<string, number>();
 let lastFlush = 0;
 
@@ -14,7 +16,8 @@ export async function countHealthCall(request: Request, sql: () => Promise<Sql>,
     const key = `${hourOf(now)}|${answerKind(new URL(request.url))}|${callerKind(request.headers)}`;
     counts.set(key, (counts.get(key) ?? 0) + 1);
     if (lastFlush === 0) lastFlush = now;
-    if (now - lastFlush < FLUSH_EVERY_MS) return;
+    // Written only inside the database's write window (the first ten minutes of each half hour), like the collector.
+    if (now - lastFlush < FLUSH_EVERY_MS || !inWriteWindow(now)) return;
     await flushHealthCalls(await sql(), now);
   } catch {
     // Counting never fails the health check.
