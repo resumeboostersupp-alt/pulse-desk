@@ -83,7 +83,7 @@ function Row({ row, last, onOpen }: { row: EveryRow; last: string; onOpen: (symb
             )}
             {row.si_dtc != null && (
               <span className="rounded border border-border px-1" title={`Short interest, days to cover, FINRA report settled ${row.si_day}.`}>
-                short {row.si_dtc.toFixed(1)}d
+                short {row.si_dtc.toFixed(1)}d · {shortDay(row.si_day)}
               </span>
             )}
             {row.insider_buys != null && row.insider_buys > 0 && (

@@ -282,3 +282,41 @@ export function judgeScan(a: { id: string; name: string; day: string | null; las
   if (share != null && share < (a.minShare ?? 0.9)) return { ...base, state: "shrunk", line: `${a.name}: SHRUNK: covered ${cov} (${Math.round(share * 100)}%, under ${Math.round((a.minShare ?? 0.9) * 100)}%) for ${a.last}.${ran}` };
   return { ...base, state: "ok", line: `${a.name}: ${a.last} stored${cov ? `, ${cov} covered` : ""}.${ran}` };
 }
+
+// ------------------------------------------------------------------ Screener item 1: sector from the SEC's SIC code
+
+/**
+ * A company's SIC code (as its SEC filing list states it) in the site's sector names (the stock lists' own: Nasdaq's
+ * sector set). Null for a code no rule places. By SIC division and the major groups that cross sectors.
+ */
+export function sectorOfSic(code: string | null | undefined): string | null {
+  const c = Number(String(code ?? "").trim());
+  if (!Number.isInteger(c) || c < 100 || c > 9999) return null;
+  const g = Math.floor(c / 100);
+  if (c === 6770) return "Finance"; // blank checks (SPACs)
+  if (c === 6798 || g === 65) return "Real Estate";
+  if (g <= 9) return "Consumer Staples";
+  if (g === 12 || g === 13 || g === 29) return "Energy";
+  if (g === 10 || g === 14 || g === 24 || g === 26 || g === 33) return "Basic Materials";
+  if (g === 28) return c >= 2830 && c <= 2836 ? "Health Care" : c >= 2840 && c <= 2844 ? "Consumer Staples" : "Basic Materials";
+  if (g >= 15 && g <= 17) return "Industrials";
+  if (g === 20 || g === 21 || g === 54) return "Consumer Staples";
+  if (g === 22 || g === 23 || g === 25 || g === 27 || g === 31 || g === 39) return "Consumer Discretionary";
+  if (g === 30 || g === 32 || g === 34) return "Industrials";
+  if (g === 35) return c >= 3570 && c <= 3579 ? "Technology" : "Industrials";
+  if (g === 36) return c >= 3630 && c <= 3652 ? "Consumer Discretionary" : "Technology";
+  if (g === 37) return c >= 3710 && c <= 3716 ? "Consumer Discretionary" : c === 3751 ? "Consumer Discretionary" : "Industrials";
+  if (g === 38) return c >= 3840 && c <= 3851 ? "Health Care" : "Industrials";
+  if (g >= 40 && g <= 47) return "Industrials";
+  if (g === 48) return "Telecommunications";
+  if (g === 49) return "Utilities";
+  if (g === 50 || g === 51) return c === 5122 ? "Health Care" : "Consumer Discretionary";
+  if (g >= 52 && g <= 59) return "Consumer Discretionary";
+  if (g >= 60 && g <= 67) return "Finance";
+  if (g === 73) return c >= 7370 && c <= 7379 ? "Technology" : "Industrials";
+  if (g === 70 || g === 72 || g === 75 || g === 78 || g === 79 || g === 82) return "Consumer Discretionary";
+  if (g === 80) return "Health Care";
+  if (g === 76 || g === 81 || g === 83 || g === 86 || g === 87 || g === 89) return "Industrials";
+  if (g === 99) return "Miscellaneous";
+  return null;
+}

@@ -61,7 +61,19 @@ async function readIndex(sql: Sql): Promise<SiIndex> {
   return v && Array.isArray(v.dates) ? { dates: v.dates, probes: v.probes ?? {} } : emptyIndex();
 }
 
-const KEEP_REV = 2;
+// screener4 (owner 2026-12-20, Screener item 2): KEEP_REV 3 also keeps every other US listing in the Screener, from the
+// same pages already read (no request beyond reading the kept dates once more), in kv "short-interest-wide:<date>",
+// which no page loads whole: history/keep.server.ts copies it into short_interest_reports, which the Screener reads.
+const KEEP_REV = 3;
+export const siWideKey = (date: string) => `short-interest-wide:${date}`;
+async function screenerSymbols(sql: Sql, keep: ReadonlySet<string>): Promise<Set<string>> {
+  try {
+    const rows = await sql<{ symbol: string }>`select symbol from screener_rows where kind in ('stock', 'adr', 'fund')`;
+    return new Set(rows.map((r) => normSymbol(String(r.symbol))).filter((x) => !keep.has(x)));
+  } catch {
+    return new Set();
+  }
+}
 const KEEP_REV_KEY = "short-interest-keep-rev";
 let universeMemo: Promise<{ keep: Set<string>; names: Map<string, string> }> | null = null;
 /** The site's stocks, spelled the way the stored rows are keyed (normSymbol). */
@@ -102,6 +114,8 @@ export async function collectShortInterest(
   const paused = activePause(await readKv<SiPause>(sql, SI_PAUSE_KEY), nowMs);
   if (paused) return `short interest: ${FINRA_SI_HOST} paused ${paused.until ? `until ${paused.until.slice(0, 16)}Z` : "until cleared by hand"} after ${paused.reason}`;
   const { keep } = await siteStocks();
+  const wide = await screenerSymbols(sql, keep);
+  const wideByDate = new Map<string, DateRows>();
   let index = await readIndex(sql);
   // The list of stocks kept grew (KEEP_REV 2 added the Under $10 list). Reports already read are read once more from
   // the start so the added stocks get their rows; a stock already stored keeps its first values and first-seen time.
@@ -169,6 +183,14 @@ export async function collectShortInterest(
       rowsByDate.set(date, rows);
     }
     kept += mergePage(rows, page.records, keep, seenSec);
+    if (wide.size) {
+      let w = wideByDate.get(date);
+      if (!w) {
+        w = (await readKv<DateRows>(sql, siWideKey(date))) ?? {};
+        wideByDate.set(date, w);
+      }
+      if (mergePage(w, page.records, wide, seenSec)) await writeKv(sql, siWideKey(date), w);
+    }
     const nextOffset = offset + page.count;
     const total = page.total ?? meta.total;
     const updated: DateMeta = { ...meta, lastRead: now.toISOString(), total, nextOffset, kept: Object.keys(rows).length, complete: page.count < PAGE_SIZE || (total != null && nextOffset >= total) };
@@ -177,7 +199,7 @@ export async function collectShortInterest(
     touched.add(date);
     const trimmed = trimIndex(index, nowMs);
     index = trimmed.index;
-    for (const d of trimmed.dropped) await sql`delete from kv where key = ${siDateKey(d)}`;
+    for (const d of trimmed.dropped) await sql`delete from kv where key = any(${[siDateKey(d), siWideKey(d)]}::text[])`;
     await writeKv(sql, SI_INDEX_KEY, index);
   }
   if (empties.length) await writeKv(sql, SI_INDEX_KEY, index);

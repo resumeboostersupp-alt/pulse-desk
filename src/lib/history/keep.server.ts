@@ -32,11 +32,12 @@ export async function copyHalts(sql: Sql): Promise<number> {
 }
 
 export async function copyShortInterest(sql: Sql): Promise<{ reports: number; rows: number }> {
-  const keys = await sql<{ key: string; n: number }>`select key, (select count(*) from jsonb_object_keys(value))::int as n from kv where key ~ '^short-interest:\\d{4}-\\d{2}-\\d{2}$'`;
+  // screener4: also the other US listings' rows of the same reports (kv short-interest-wide:<date>).
+  const keys = await sql<{ key: string; n: number }>`select key, (select count(*) from jsonb_object_keys(value))::int as n from kv where key ~ '^short-interest(-wide)?:\\d{4}-\\d{2}-\\d{2}$'`;
   let reports = 0;
   let rows = 0;
   for (const k of keys) {
-    const date = k.key.slice("short-interest:".length);
+    const date = k.key.slice(k.key.indexOf(":") + 1);
     const [have] = await sql<{ n: number }>`select count(*)::int as n from short_interest_reports where settle_date = ${date}::date`;
     if (Number(have?.n ?? 0) >= k.n) continue;
     const got = await sql<{ n: number }>`

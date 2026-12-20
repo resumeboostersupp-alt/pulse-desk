@@ -167,3 +167,15 @@ test("a hanging answer is cut off inside the run budget and tried again next run
   assert.ok(Date.now() - t0 < 4_000, `took ${Date.now() - t0} ms`);
   assert.match(note, /one read failed, tried again next run/);
 });
+
+test("screener4: every other US listing in the Screener keeps its row from the same pages, in a key no page loads whole", async () => {
+  const sql = await memoryDb();
+  await sql`create table screener_rows (symbol text primary key, kind text)`;
+  await sql`insert into screener_rows values ('ZZ00042', 'stock'), ('ZZ00043', 'other'), ('AAPL', 'stock')`;
+  const asked: Asked[] = [];
+  await collectShortInterest(sql, NOW, finra({ "2026-11-13": rowsFor("2026-11-13", 7000) }, asked), FAST);
+  const { siWideKey } = await import("./short-interest.server.ts");
+  assert.deepEqual(Object.keys((await kv<DateRows>(sql, siDateKey("2026-11-13")))!).sort(), ["AAPL", "BRK-B", "MSFT"], "the site's own key is unchanged");
+  assert.deepEqual(Object.keys((await kv<DateRows>(sql, siWideKey("2026-11-13")))!), ["ZZ00042"], "a stock, not a preferred, and not one the site key already holds");
+  assert.equal(asked.filter((a) => a.date === "2026-11-13").length, 2, "no request beyond the pages the read makes anyway");
+});
