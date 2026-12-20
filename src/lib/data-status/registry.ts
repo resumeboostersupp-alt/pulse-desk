@@ -15,7 +15,7 @@
 //   coverage:  one row with `n` and `of` (integers; `of` may be null when the denominator is not measured);
 //   validity:  one row with `bad` (an integer: rows that break the rule).
 import { ageCheck, spanWords } from "../health.ts";
-import { lastClosedSession, newYorkNow, sessionsBetween } from "../nyse-calendar.ts";
+import { lastClosedSession, newYorkNow, nextSession, sessionCloseMs, sessionsBetween } from "../nyse-calendar.ts";
 
 /** How old a dataset may get. `sessions`: market sessions behind the last closed one; `hours`: plain hours. */
 export type AgeRule = { kind: "sessions"; sessions: number } | { kind: "hours"; hours: number } | { kind: "none"; why: string };
@@ -645,6 +645,24 @@ export function newestMs(newest: string | null): number | null {
 export function sessionLag(newest: string, now: number): number {
   const day = isDay(newest) ? newest : newYorkNow(Date.parse(newest)).day;
   return sessionsBetween(day, lastClosedSession(now, 120));
+}
+
+/**
+ * When a dataset turns late if nothing newer arrives (tabs13, owner: "show each source's last good read and its next due
+ * time, so a stale source is obvious"): for an hours rule, the newest row plus the allowed hours; for a sessions rule,
+ * two hours after the close of the session that would put it one past its limit (sessionLag's settle). Null for
+ * no age rule or no newest row. ISO time.
+ */
+export function lateAt(rule: AgeRule, newest: string | null): string | null {
+  if (!newest || rule.kind === "none") return null;
+  if (rule.kind === "hours") {
+    const t = newestMs(newest);
+    return t == null ? null : new Date(t + rule.hours * 3600_000).toISOString();
+  }
+  let day = isDay(newest) ? newest : newYorkNow(Date.parse(newest)).day;
+  for (let i = 0; i <= rule.sessions; i++) day = nextSession(day);
+  const close = sessionCloseMs(day);
+  return close == null ? null : new Date(close + 120 * 60_000).toISOString();
 }
 
 /** One dataset's state from what its probes found. */

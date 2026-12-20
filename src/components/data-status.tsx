@@ -58,6 +58,7 @@ function Row({ r }: { r: StatusViewRow }) {
         <span className="text-xs text-muted">
           newest {r.newestAt ? `${when(r.newestAt)}${r.ageHours != null ? `, ${age(r.ageHours)}` : ""}` : "none"}
           {r.lag != null ? `; ${r.lag} session${r.lag === 1 ? "" : "s"} behind` : ""}
+          {r.lateAt ? <span className={Date.parse(r.lateAt) <= Date.now() ? "text-down" : ""} data-late-at={r.lateAt}>{Date.parse(r.lateAt) <= Date.now() ? `; late since ${when(r.lateAt)}` : `; next due by ${when(r.lateAt)}`}</span> : null}
         </span>
       </div>
       <p className="mt-0.5 text-muted">{r.what}</p>
