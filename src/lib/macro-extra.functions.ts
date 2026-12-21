@@ -8,8 +8,8 @@ export type { ClaimsRelease, ReleaseLine } from "@/lib/outside/release-times";
 /** Outside figures for the Macro tab: published facts and other markets' prices, each from a reader the site already has. Null only if the gathering itself broke. */
 export const loadMacroExtraFn = createServerFn({ method: "GET" }).handler(async (): Promise<MacroExtra | null> => {
   try {
-    const { loadMacroExtra } = await import("@/lib/macro-extra.server");
-    return await loadMacroExtra(Date.now());
+    const { loadMacroExtraPage } = await import("@/lib/macro-extra.server");
+    return await loadMacroExtraPage(Date.now());
   } catch {
     return null;
   }

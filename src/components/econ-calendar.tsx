@@ -3,6 +3,7 @@ import { fmtSigned } from "@/components/ui/format";
 import { useServerFn } from "@tanstack/react-start";
 import { loadEconCalendar } from "@/lib/econ-calendar.functions";
 import { loadMacroExtraFn, type BlsLine } from "@/lib/macro-extra.functions";
+import { useAskedAgain } from "@/lib/use-asked-again";
 import type { EconEvent } from "@/lib/odds.functions";
 import { buildEconCalendar, decisionLabel, moveSplit, thisWeekRows, type CalendarMarket } from "@/lib/econ-calendar";
 import { UNTESTED, dash, useFeed, when } from "@/components/feed-panel";
@@ -31,7 +32,7 @@ export function EconCalendar({ events }: { events: EconEvent[] | null }) {
   const read = useServerFn(loadEconCalendar);
   const readMacro = useServerFn(loadMacroExtraFn);
   const data = useFeed(read, 30 * 60_000);
-  const macro = useFeed(readMacro, 30 * 60_000);
+  const macro = useAskedAgain(useFeed(readMacro, 30 * 60_000), readMacro);
   const markets: CalendarMarket[] = useMemo(() => (events ?? []).map((e) => ({ id: e.id, series: e.series, title: e.title, when: e.when, volume: e.volume, readAt: e.readAt, pick: pickOf(e) })), [events]);
   // backlog (from audit-bets-sports-weather:102): "This week" keeps only the releases before the New York week ends.
   const [span, setSpan] = useState<"week" | "all">("all");

@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { shownChange, wholeShares } from "@/lib/desk-figures";
 import { loadMacroExtraFn, type Auction, type MacroExtra, type SectionMeta } from "@/lib/macro-extra.functions";
+import { useAskedAgain } from "@/lib/use-asked-again";
 import { BlsDatesLines } from "@/components/sources3-panels";
 import { signedMinus } from "@/lib/signed-text";
 import { ReadAt } from "@/components/ui/read-at";
@@ -68,6 +69,9 @@ const FACT = "A published fact, not this site's forecast. It has not been tested
 
 /** The line under a card's title: when the figures shown were read, and whether they are kept ones. */
 function ReadLine({ meta, at }: { meta?: SectionMeta | null; at?: string | null }) {
+  if (meta?.asking) {
+    return <p className="text-xs text-muted">{meta.readAt ? `Kept figures, read ${moment(meta.readAt)}. The source is being asked again now.` : "Nothing kept yet. The source is being asked now."}</p>;
+  }
   if (meta?.state === "stored") {
     return (
       <p className="text-xs text-down">
@@ -162,7 +166,8 @@ function AuctionTable({ rows }: { rows: Auction[] }) {
 
 export function MacroExtraSection() {
   const fetchExtra = useServerFn(loadMacroExtraFn);
-  const [data, setData] = useState<MacroExtra | null | undefined>(undefined);
+  const [first, setData] = useState<MacroExtra | null | undefined>(undefined);
+  const data = useAskedAgain(first, fetchExtra);
   useEffect(() => {
     let alive = true;
     fetchExtra()

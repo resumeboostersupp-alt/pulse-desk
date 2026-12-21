@@ -37,6 +37,7 @@ import { nextBeaReleases, nextClaimsRelease, NO_BLS_SCHEDULE, type ClaimsRelease
 import type { OutsideReader } from "./outside/types.ts";
 import { fetchFng, FNG_PAGE, type FngDay } from "./outside/crypto-sentiment.ts";
 import { fetchFlows, FLOWS_URL, type FlowDay } from "./outside/etf-flows.ts";
+import { hostDefer } from "./stored-answer.server.ts";
 
 /** How long one reader may take before its section falls back to what is kept. */
 export const SECTION_TIMEOUT_MS = 9000;
@@ -343,6 +344,8 @@ export type SectionMeta = {
   pauseWhy: "refused" | "limit" | null;
   /** The section's refresh time (FRESH_MS), so the page's as-of line can say when it is late (fresh1). */
   everyMs?: number;
+  /** tabs26: past its refresh time and its source is being asked now, after this answer; what is shown is the kept copy. */
+  asking?: true;
 };
 
 type SectionData = {
@@ -452,7 +455,8 @@ export function ageAuctions(view: AuctionsView, today: string): AuctionsView {
   return { ...view, upcoming: view.upcoming.filter((a) => a.auctionDate >= today), awaiting: [...passed.reverse(), ...view.awaiting] };
 }
 
-async function gather(now: number, deps: MacroExtraDeps): Promise<MacroExtra> {
+/** tabs26 `keptOnly`: ask no source; a section past its refresh time shows its kept copy, marked "stored" and `asking`. */
+async function gather(now: number, deps: MacroExtraDeps, keptOnly = false): Promise<MacroExtra> {
   const ms = deps.timeoutMs ?? SECTION_TIMEOUT_MS;
   const today = utcDay(now);
   const year = Number(today.slice(0, 4));
@@ -624,6 +628,7 @@ async function gather(now: number, deps: MacroExtraDeps): Promise<MacroExtra> {
       const triedAt = typeof tried === "string" ? Date.parse(tried) : NaN;
       if (Number.isFinite(triedAt) && now - triedAt >= 0 && now - triedAt < RETRY_MS) return { data: oldData, meta: from(old ? "stored" : "none", old?.readAt ?? null) };
     }
+    if (keptOnly) return { data: oldData, meta: { ...from(old ? "stored" : "none", old?.readAt ?? null), asking: true } };
     // Fenced a second time as a whole, so a mistake in the shaping above cannot take the others down.
     const got = await fenced(run, ms * 2 + 1000);
     if (host && got?.data == null) await keep(triedKey(key), { at: new Date(now).toISOString() });
@@ -742,6 +747,22 @@ export async function loadMacroExtra(now: number = Date.now(), deps: MacroExtraD
   } finally {
     if (inFlight === run) inFlight = null;
   }
+}
+
+/**
+ * tabs26: the answer a page waits for. Nothing outside is asked while the visitor waits: every section comes from its
+ * kept copy with the time it was read, and when any is past its refresh time all the due ones are asked once, after
+ * the answer (the host's waitUntil); the page asks again shortly and gets them. A kept copy is never called fresh: it
+ * is marked "stored" and `asking`. With nothing kept at all the full read is waited for, as before. (The live check
+ * timed the full read at 4.2 to 4.3 s on Economy › Calendar, the slowest answer of that page.)
+ */
+export async function loadMacroExtraPage(now: number = Date.now(), deps: MacroExtraDeps = REAL, defer: (p: Promise<unknown>) => void = hostDefer): Promise<MacroExtra> {
+  if (kept && Math.abs(now - kept.at) < KEEP_MS) return kept.data;
+  const data = await gather(now, deps, true);
+  if (!SECTION_KEYS.some((key) => data[key] != null)) return loadMacroExtra(now, deps);
+  if (!SECTION_KEYS.some((key) => data.meta[key].asking)) kept = { at: now, data };
+  else if (!inFlight) defer(loadMacroExtra(now, deps));
+  return data;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
