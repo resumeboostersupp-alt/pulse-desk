@@ -39,7 +39,7 @@ test("item 3: the report card has a row per exchange for every kind of BUY the b
   const bets = CARDS.filter((c) => c.group === "Bets");
   assert.deepEqual(bets.map((c) => c.id), ["kalshi", "polymarket"].flatMap((v) => BET_KINDS.map((k) => `bets-${v}-${k}`)));
   assert.equal(CARDS.find((c) => c.id === "bets-kalshi-ladder")?.registerId, "2026-12-19-bets6-ladder-forward");
-  assert.equal(CARDS.find((c) => c.id === "bets-polymarket-history-v2")?.registerId, "2026-12-20-bets8-history-v2-forward");
+  assert.ok(!bets.some((c) => /history-v2/.test(c.id)), "the v2 record never collects: its backtest passed no band (judged 2026-12-21)");
   assert.equal(CARDS.find((c) => c.id === "bets-kalshi-ladder")?.showsChance, false, "a pair has no single price to calibrate");
   assert.ok(!bets.some((c) => /decay/.test(c.id)), "the time-decay record is shown on no page (its register entry)");
   // Too few: the count, no figure.
