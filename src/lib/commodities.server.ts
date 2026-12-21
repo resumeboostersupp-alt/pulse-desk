@@ -143,7 +143,14 @@ export function loadCommodityPrices(deps: FeedDeps = {}): Promise<FeedView<Price
       // Each market's latest print and previous close (two small requests), to join a contract roll at the newest bar
       // (commodities3); without them the bars stand as read.
       const prints = await sparkPrintsAll(get, symbols).catch(() => null);
-      return { rows: priceRows(closes, prints, Date.now()), spreads: buildSpreads(closes) };
+      // accuracy2: the same store as the Futures board (futures-session-prev.server.ts): each session's previous close
+      // as Yahoo gave it while the session traded, used once it is over instead of the bars' (the old contract's across a roll).
+      const now = Date.now();
+      const store = await import("./futures-session-prev.server.ts");
+      const { sessionPrevOf } = await import("./futures-prior.ts");
+      store.noteSessionPrevs([...(prints ?? new Map<string, SparkPrint>())].map(([s, p]) => [s, p.prev ? sessionPrevOf({ price: p.price, change: p.price / p.prev - 1, asOf: p.at }, now) : null] as const), now);
+      await store.syncSessionPrevs(now, { db: true, ...(deps.sql ? { sqlOf: async () => deps.sql! } : {}) });
+      return { rows: priceRows(closes, prints, now, store.heldSessionPrevs()), spreads: buildSpreads(closes) };
     },
   }, deps);
 }
