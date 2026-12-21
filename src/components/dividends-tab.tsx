@@ -20,6 +20,7 @@ import { fmtPct, fmtUsd } from "@/components/ui/format";
 import { GrowthCardFor } from "@/components/growth-card";
 import { marketHref } from "@/lib/market-address";
 import { TrustLine } from "@/components/plain/plain";
+import { lineageNote } from "@/lib/lineage";
 import { dividendTrust } from "@/lib/plain/say-b";
 import { simpleColumns } from "@/lib/plain/reading-mode";
 import { PART_ORDER, partWhyWords, SAFETY_CUT_TEST, SAFETY_LACKS, SAFETY_MAX, SAFETY_PORTFOLIO_TEST, SAFETY_UNTESTED, safety } from "@/lib/dividend-safety";
@@ -458,7 +459,7 @@ export function DividendsTab() {
       {load && !view && <p className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">{load.unavailable ? `The table is not available right now: ${load.unavailable}` : "The table has not been built yet. The server reads each listing's dividend history from the first collector run after this tab was added, the most traded first (up to 16 a pass), and the table fills in from then."}</p>}
       {view && c && (
         <>
-          <p className="text-xs text-muted" data-testid="dividends-asof">
+          <p className="text-xs text-muted" data-testid="dividends-asof" data-lineage="dividend-yield" title={lineageNote("dividend-yield", { readAt: view.newestRead ?? null })}>
             Prices are the {view.day} close. Dividend payments are from {SOURCE_WORDS}, read between {view.oldestRead?.slice(0, 10) ?? "–"} and {view.newestRead?.slice(0, 10) ?? "–"} (a payer is read again every 14 days). {n0(c.read)} of {n0(c.listed)} listings have been read so far{c.read < c.listed ? "; the rest are waiting their turn, so a payer may be missing from the lists below" : ""}. Table built {view.at.slice(0, 16).replace("T", " ")} UTC. {DESCRIPTIVE}
           </p>
           <div className="flex flex-wrap items-center gap-2 text-xs" role="group" aria-label="Filters for every dividend list">

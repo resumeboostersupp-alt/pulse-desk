@@ -6,6 +6,7 @@ import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 import { signedMinus } from "@/lib/signed-text";
+import { lineageNote } from "@/lib/lineage";
 
 const pct = (x: number | null) => (x == null ? "n/a" : `${signedMinus(x * 100, Math.abs(x) < 0.1 ? 1 : 0)}%`);
 
@@ -115,7 +116,7 @@ export function ShortInterestSection() {
         </p>
       ) : (
         <>
-          <p className="px-4 pt-3 text-sm text-muted sm:px-5">
+          <p className="px-4 pt-3 text-sm text-muted sm:px-5" data-lineage="short-share" title={lineageNote("short-share", { readAt: board.firstSeen ?? null })}>
             This report counts the shares as of {longDate(board.date)} and covers {board.stocks.toLocaleString("en-US")} of the site's stocks. FINRA publishes each report several working days after that date; this site first saw it on {longDate(board.firstSeen)}.
             {board.previousDate ? ` The smaller figure under the days is from the report for ${longDate(board.previousDate)}.` : ""}
             {load.reading ? ` A newer report, for ${longDate(load.reading.date)}, is being read now.` : ""}
