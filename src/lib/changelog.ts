@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "The stock model re-checked on clean prices, a challenger that did not pass, and why the bets lose",
+    changes: [
+      { kind: "model", text: "Sources › Research: the stock model was checked again on price history after the new price screen. Its held-out record did not move (AUC 0.496 at 20 sessions before and after), and the refit's alarming −40.6% figure from the last round came from bad prices (+0.7% on screened prices). The model's weak record is the model's own, not bad data's." },
+      { kind: "model", text: "Sources › Research: a challenger model using only inputs that ranked returns in earlier years (momentum, earnings drift, liquidity, idiosyncratic risk, recent filings) did not beat the current model after costs at 5 or 20 sessions, so the ratings stay as they are. Quality and value figures from filings are stored for under 3% of stock-dates, too few to use." },
+      { kind: "model", text: "Why the bets backtests lose: on both exchanges and in every price band, sides win about as often as their price says (within 1¢). The loss is the spread and the fee, 1.5 to 5¢ a share (5 to 8¢ on Polymarket questions 3 to 14 days out). No band earns its cost, so no new bet test was started." },
+      { kind: "fix", text: "The report card says why the best-buy formula has written no session yet (its veto needs January 2027's likely-laggard list), and five page texts now say plainly that their test did not pass: the market page's model chance, the likely-laggard warnings and the coins section of What to buy." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "Live stock prices are screened, and the nightly cross-check covers coins, currencies, futures and dividends",
     changes: [
       { kind: "fix", text: "A stock page no longer shows a stale or far-off Marketstack real-time price (AAPL showed $21,770.00 from 226 days ago): a live price with no trade time, more than 4 days old, or more than 25% from the day's bar is left out and quarantined." },
