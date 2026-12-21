@@ -421,6 +421,41 @@ export function calendarFromAlphaVantage(rows: readonly AvCalendarRow[], today: 
   }
   return { days, source: CALENDAR_SOURCE_AV, readAt: nowIso };
 }
+/**
+ * learn7 (migration 0346): the calendar's EPS estimates as point-in-time rows, one per company and fiscal quarter, in
+ * the same symbol form the calendar store uses. US-dollar rows with a finite estimate and real days only; the first
+ * row of a company and quarter wins (the calendar lists each once).
+ */
+export function estimateRows(rows: readonly AvCalendarRow[]): Array<{ symbol: string; fiscal_end: string; report_date: string; estimate: number }> {
+  const out = new Map<string, { symbol: string; fiscal_end: string; report_date: string; estimate: number }>();
+  for (const r of rows) {
+    if (r.currency !== "USD" || typeof r.estimate !== "number" || !Number.isFinite(r.estimate)) continue;
+    if (!r.fiscalDateEnding || !/^\d{4}-\d{2}-\d{2}$/.test(r.fiscalDateEnding) || !/^\d{4}-\d{2}-\d{2}$/.test(r.reportDate)) continue;
+    const sym = r.symbol.trim().toUpperCase().replace(/[/\- ]/g, ".");
+    if (!/^[A-Z]{1,6}(\.[A-Z]{1,2})?$/.test(sym)) continue;
+    const k = `${sym}|${r.fiscalDateEnding}`;
+    if (!out.has(k)) out.set(k, { symbol: sym, fiscal_end: r.fiscalDateEnding, report_date: r.reportDate, estimate: r.estimate });
+  }
+  return [...out.values()];
+}
+
+/** Writes each estimate that is new or differs from the last one kept for its company and quarter. Returns rows written. */
+export async function keepEstimates(sql: Sql, rows: readonly AvCalendarRow[], now: number): Promise<number> {
+  const list = estimateRows(rows);
+  if (!list.length) return 0;
+  const got = await sql.query(
+    `insert into eps_estimates (symbol, fiscal_end, seen_at, report_date, estimate)
+     select x.symbol, x.fiscal_end, $2::timestamptz, x.report_date, x.estimate
+     from jsonb_to_recordset($1::jsonb) as x(symbol text, fiscal_end date, report_date date, estimate float8)
+     where not exists (
+       select 1 from (select e.estimate from eps_estimates e where e.symbol = x.symbol and e.fiscal_end = x.fiscal_end order by e.seen_at desc limit 1) last
+       where last.estimate = x.estimate)
+     on conflict do nothing returning symbol`,
+    [JSON.stringify(list), new Date(now).toISOString()],
+  );
+  return (got as unknown[]).length;
+}
+
 export type CalendarStore = {
   /** Which calendar filled the store (absent: Nasdaq's, the only one before 2026-12-08), and when it was last read whole. */
   source?: string;
@@ -604,7 +639,9 @@ export async function collectCatalysts(sql: Sql, opts: CollectOptions = {}): Pro
         cal = calendarFromAlphaVantage(rows, today, new Date(now).toISOString());
         await kvSet(sql, CALENDAR_KEY, cal);
         calReads = 1;
-        avNote = `; earnings calendar from Alpha Vantage (${rows.length} companies)`;
+        // learn7: the estimates kept point in time (no extra request); a failed write never stops the step.
+        const kept = await keepEstimates(sql, rows, now).catch(() => null);
+        avNote = `; earnings calendar from Alpha Vantage (${rows.length} companies); ${kept == null ? "EPS estimates not kept: the write failed" : `${kept} new or revised EPS estimates kept`}`;
       } else {
         why = why ?? "no answer";
         await kvSet(sql, AV_TRY_KEY, { at: new Date(now).toISOString(), why });
