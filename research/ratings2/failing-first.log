@@ -12,3 +12,17 @@
   AssertionError [ERR_ASSERTION]: ret1 read null, wanted 0.027469351747634763
   AssertionError [ERR_ASSERTION]: SPY missing: nothing read
     actual: '; forward record written (0 names outside the scan)',
+
+== third patch: src/lib/ratings2-c.test.ts on the code before it (scanRowsOf exported for the run) ==
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /5-session/. Input:
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /row\.verdict != null && row\.why && \(row\.ret1 == null \|\| row\.ret5 == null \|\| row\.ret20 == null\)/. Input:
+ℹ fail 5
+ℹ pass 0
+✖ C1 AHCO's real closes read as a listing outside the scan: the empty 5- and 20-session moves say why (5.144458ms)
+✖ C1 the page prints a rated row's reason for an empty move (1.146708ms)
+✖ C2 a price that never moved has no 52-week range and no new high; a real high keeps both (1.834583ms)
+✖ C3 a recorded split inside the move: EMBJ's 4-for-1 (78.73 to 18.90, 2026-11-16 to 11-17) is not a 76% fall (3003.498375ms)
+✖ C4 only a reading a record judges says it is under a forward test, in the words and in the filter (0.619542ms)
+✖ failing tests:

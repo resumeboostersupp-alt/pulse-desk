@@ -15,7 +15,7 @@ import type { Sql } from "./db.ts";
 import { lastClosedSession, previousSession, sessionsBetween } from "./nyse-calendar.ts";
 import type { DayBar, Reading, VerdictCode } from "./signals/asset-signal.ts";
 import {
-  LEFT_OUT_TEXT, LONG_RANGE, ORDER_SQL, RANGE52_SPAN_DAYS, readingText, SHORT_RANGE, addDay, bandOf, cleanEveryQuery, dollarVolume, exchangeOf, kindOf, leftOutReason, liquidityOf, measurePack, mergePack, normaliseSymbol, parseSparkSeries, shownRank, whereOf, withNewestRead, whyText, gapText,
+  LEFT_OUT_TEXT, MOVE_AS_OF_SLACK, movesText, sessionMoves, LONG_RANGE, ORDER_SQL, RANGE52_SPAN_DAYS, readingText, SHORT_RANGE, addDay, bandOf, cleanEveryQuery, dollarVolume, exchangeOf, kindOf, leftOutReason, liquidityOf, measurePack, mergePack, normaliseSymbol, parseSparkSeries, shownRank, whereOf, withNewestRead, whyText, gapText,
   type Band, type EveryQuery, type ExchangeId, type Kind, type LeftOut, type Liquidity, type Pack,
 } from "./screener-every.ts";
 import { OUTSIDE_RECORD_NOTE, outsideRecord, sectorOfSic } from "./screener-scan.ts";
@@ -337,7 +337,7 @@ export type BuiltRow = {
 };
 
 /** One listing's row from what is stored. Null when the row has no close a page may show. */
-export function rowOf(u: UniRow, ctx: Ctx, pack: Pack | null, scanDay: { day: string; close: number; ret1: number; ret5: number; ret20: number; z: number | null; high63: boolean; low63: boolean; range52?: number | null; high52?: boolean | null } | null, msDollars: number | null): BuiltRow | null {
+export function rowOf(u: UniRow, ctx: Ctx, pack: Pack | null, scanDay: { day: string; close: number; ret1: number; ret5: number; ret20: number; z: number | null; high63: boolean; low63: boolean; range52?: number | null; high52?: boolean | null; split?: ScanSplit | null } | null, msDollars: number | null): BuiltRow | null {
   const hidden = u.price_source === "marketstack" && !ctx.gate.shown;
   const uDay = dayText(u.price_day);
   const d = ctx.dir.get(u.symbol);
@@ -395,7 +395,17 @@ export function rowOf(u: UniRow, ctx: Ctx, pack: Pack | null, scanDay: { day: st
     // pack does not reach back for is the scan's own (the same session's). A pack that does reach back and lacks the
     // close holds the move back. A move neither gives is empty with its reason.
     const own = fromPack?.day === scanDay.day ? fromPack : null;
-    const move = (k: number, mine: number | null, scans: number | null): number | null => {
+    // A recorded split (price_adjustments) inside a move's sessions: the pack still holds the closes before it on the old
+    // shares, so the move is the scan store's on today's basis (screen_days_adj), else the scan's own.
+    const split = scanDay.split ?? null;
+    const adj = split ? sessionMoves(split.d, split.c) : null;
+    const move = (k: 1 | 5 | 20, mine: number | null, scans: number | null): number | null => {
+      if (split) {
+        let from = scanDay.day;
+        for (let i = 0; i < k + (k === 1 ? 0 : MOVE_AS_OF_SLACK); i++) from = previousSession(from);
+        const shown = k === 1 ? adj!.ret1 : k === 5 ? adj!.ret5 : adj!.ret20;
+        if (split.days.some((e) => e > from && e <= scanDay.day)) return shown != null ? round(shown) : fin(scans) ? scans : null;
+      }
       if (own && mine != null) return round(mine);
       let back = scanDay.day;
       for (let i = 0; i < k; i++) back = previousSession(back);
@@ -404,7 +414,7 @@ export function rowOf(u: UniRow, ctx: Ctx, pack: Pack | null, scanDay: { day: st
     const ret1 = move(1, own?.ret1 ?? null, scanDay.ret1);
     const moves = { ret1, ret5: move(5, own?.ret5 ?? null, scanDay.ret5), ret20: move(20, own?.ret20 ?? null, scanDay.ret20), z: ret1 == null ? null : scanDay.z };
     const unread = [ret1 == null && !own?.gap ? "day" : "", moves.ret5 == null ? "5-session" : "", moves.ret20 == null ? "20-session" : ""].filter(Boolean);
-    const moveWhy = [own?.gap ? gapText(own.gap) : "", unread.length ? `No ${unread.join(" and ")} move: no close is stored for the session it starts from.` : ""].filter(Boolean).join(" ");
+    const moveWhy = [own?.gap ? gapText(own.gap) : "", movesText(unread)].filter(Boolean).join(" ");
     return {
       ...base, close: scanDay.close, day: scanDay.day, source: "scan", ...moves,
       rel_vol: round(relVol, 4), dollar_vol: round(dollars, 0), dv_basis: dvBasis, liquidity, high63: scanDay.high63, low63: scanDay.low63,
@@ -426,7 +436,9 @@ export function rowOf(u: UniRow, ctx: Ctx, pack: Pack | null, scanDay: { day: st
       ...base, close: m.close, day: m.day, source: u.price_source ?? "yahoo-wide", ret1: round(m.ret1), ret5: round(m.ret5), ret20: round(m.ret20), z: round(m.z, 4),
       rel_vol: round(m.relVol, 4), dollar_vol: round(dollars, 0), dv_basis: dvBasis, liquidity, high63: m.high63, low63: m.low63,
       verdict: m.verdict, reading: m.reading, rank: round(rank, 6), bars: m.bars,
-      why: whyText({ bars: m.bars, source: u.price_source, inScan: false, hasVerdict: m.verdict != null, hasZ: m.z != null || m.high63 != null, everySessions: ctx.gate.every, firstDay: pack?.d[0] ?? null, day: m.day }) ?? (m.gap ? gapText(m.gap) : null),
+      why: [whyText({ bars: m.bars, source: u.price_source, inScan: false, hasVerdict: m.verdict != null, hasZ: m.z != null || m.high63 != null, everySessions: ctx.gate.every, firstDay: pack?.d[0] ?? null, day: m.day }), m.gap ? gapText(m.gap) : null,
+        // ratings2: a move that the number of stored closes would allow, and a missing session holds back.
+        movesText([m.ret5 == null && m.bars > 5 ? "5-session" : "", m.ret20 == null && m.bars > 20 ? "20-session" : ""].filter(Boolean))].filter(Boolean).join(" ") || null,
       ...ev(m.day), range52: round(m.range52, 4), high52: m.high52, reason: m.reason && outsideRecord(pack) ? `${m.reason} ${OUTSIDE_RECORD_NOTE}` : m.reason,
     };
   }
@@ -544,9 +556,13 @@ export function weekFrom(last: string): string {
   return d;
 }
 
-type ScanDay = { symbol: string; day: string; close: number; ret1: number; ret5: number; ret20: number; z: number | null; high63: boolean; low63: boolean; range52: number | null; high52: boolean | null };
+type ScanDay = { symbol: string; day: string; close: number; ret1: number; ret5: number; ret20: number; z: number | null; high63: boolean; low63: boolean; range52: number | null; high52: boolean | null; split?: ScanSplit | null };
+/** ratings2: a stock's recorded splits in the last SPLIT_LOOK_DAYS days and its scan closes on today's basis (screen_days_adj). */
+export type ScanSplit = { days: string[]; d: string[]; c: number[] };
+/** Calendar days that hold the 22 sessions a 20-session move may start from. */
+const SPLIT_LOOK_DAYS = 40;
 /** The nightly scan's newest row (within 14 days of `last`) for each of these symbols. */
-async function scanRowsOf(sql: Sql, symbols: readonly string[], last: string): Promise<ScanDay[]> {
+export async function scanRowsOf(sql: Sql, symbols: readonly string[], last: string): Promise<ScanDay[]> {
   if (!symbols.length) return [];
   const from = new Date(Date.parse(`${last}T00:00:00Z`) - 14 * 86_400_000).toISOString().slice(0, 10);
   const rows = await sql<{ symbol: string; day: string; close: number; ret1: number; ret5: number; ret20: number; z: number | null; high63: boolean; low63: boolean }>`
@@ -563,12 +579,22 @@ async function scanRowsOf(sql: Sql, symbols: readonly string[], last: string): P
       const hi = num(x.hi);
       const cl = num(x.cl);
       const spans = Date.parse(`${last}T00:00:00Z`) - Date.parse(`${String(x.first).slice(0, 10)}T00:00:00Z`) >= RANGE52_SPAN_DAYS * 86_400_000;
-      if (spans && lo != null && hi != null && cl != null && hi > 0) r52.set(String(x.symbol), { range52: hi > lo ? (cl - lo) / (hi - lo) : 1, high52: cl >= hi });
+      if (spans && lo != null && hi != null && cl != null && hi > lo) r52.set(String(x.symbol), { range52: (cl - lo) / (hi - lo), high52: cl >= hi }); // a price that never moved has no range
     }
   } catch {
     /* no long closes: the range stays empty */
   }
-  return rows.map((r) => ({ symbol: String(r.symbol), day: String(r.day).slice(0, 10), close: Number(r.close), ret1: Number(r.ret1), ret5: Number(r.ret5), ret20: Number(r.ret20), z: num(r.z), high63: Boolean(r.high63), low63: Boolean(r.low63), range52: r52.get(String(r.symbol))?.range52 ?? null, high52: r52.get(String(r.symbol))?.high52 ?? null }));
+  // ratings2: the recorded splits (price_adjustments, which pipeline7 fills from the two stored split lists) near the last
+  // session, with those stocks' scan closes on today's basis. Usually none or a handful.
+  const splits = new Map<string, ScanSplit>();
+  for (const x of await sql<{ symbol: string; days: string[]; d: string[]; c: number[] }>`
+    with e as (select symbol, array_agg(effective::text order by effective) as days from price_adjustments
+      where symbol = any(${[...symbols]}::text[]) and effective > ${last}::date - ${SPLIT_LOOK_DAYS}::int and effective <= ${last}::date group by symbol)
+    select e.symbol, e.days, array_agg(s.day::text order by s.day) as d, array_agg(s.close_adj order by s.day) as c
+    from e join screen_days_adj s on s.symbol = e.symbol and s.day > ${last}::date - ${SPLIT_LOOK_DAYS}::int and s.day <= ${last}::date group by e.symbol, e.days`) {
+    splits.set(String(x.symbol), { days: x.days.map(String), d: x.d.map(String), c: x.c.map(Number) });
+  }
+  return rows.map((r) => ({ symbol: String(r.symbol), day: String(r.day).slice(0, 10), close: Number(r.close), ret1: Number(r.ret1), ret5: Number(r.ret5), ret20: Number(r.ret20), z: num(r.z), high63: Boolean(r.high63), low63: Boolean(r.low63), range52: r52.get(String(r.symbol))?.range52 ?? null, high52: r52.get(String(r.symbol))?.high52 ?? null, split: splits.get(String(r.symbol)) ?? null }));
 }
 
 /** As many slices as the time allows, continuing from the stored cursor. */

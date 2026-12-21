@@ -69,6 +69,8 @@ function Row({ row, last, onOpen }: { row: EveryRow; last: string; onOpen: (symb
               {status.label}
             </span>
           </span>
+          {/* ratings2: a rated row whose move is empty says why (an unrated row's reason is already in the line above). */}
+          {row.verdict != null && row.why && (row.ret1 == null || row.ret5 == null || row.ret20 == null) && <span className="block text-[11px] text-muted" data-every-why>{row.why}</span>}
         </span>
         <span className="max-w-[12rem] text-right font-mono text-xs sm:max-w-[22rem]">
           <span className="text-sm">{price(row.close)}</span> <span className={toneOfText(fmtSignedPct(row.ret1, 1))}>{fmtSignedPct(row.ret1, 1)}</span>
@@ -268,7 +270,7 @@ export function EveryStock({ onOpen }: { onOpen: (symbol: string, name: string) 
           <Select label="Exchange" value={f.exchange} onChange={(v) => set({ exchange: v })} options={[["", "Every exchange"], ["nyse", "NYSE"], ["nasdaq", "Nasdaq"], ["american", "NYSE American"], ["arca", "NYSE Arca"], ["cboe", "Cboe"], ["otc", "OTC"], ["other", "Other US"]]} />
           <Select label="Type" value={f.kind} onChange={(v) => set({ kind: v })} options={[["", "Stocks and ADRs"], ["stock", "Stocks"], ["adr", "ADRs"], ["fund", "Funds"], ["other", "Preferreds, warrants, units"], ["all", "Everything listed"]]} />
           <Select label="Rating" value={f.reading} onChange={(v) => set({ reading: v })} options={[["", "Any rating"], ["yes", "Has a rating"], ["buy", `${verdictWord("stocks-wide", true)} only`], ["strong", `${verdictWord("stocks-wide", true)}, strong`], ["weak", `${verdictWord("stocks-wide", true)}, weak`], ["watch", "Watch"], ["notbuy", "NOT A BUY"], ["sell", "Sell reading"]]} />
-          <Select label="Record" value={f.record} onChange={(v) => set({ record: v })} options={[["", "Any record"], ["record", "Under a forward test"], ["outside", "Outside any record"]]} />
+          <Select label="Record" value={f.record} onChange={(v) => set({ record: v })} options={[["", "Any record"], ["record", "Under a forward test"], ["outside", "Not judged by a test"]]} />
           <Select label="Sector" value={f.sector} onChange={(v) => set({ sector: v })} options={[["", "Every sector"], ...Object.entries(c?.bySector ?? {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, `${k} (${n(v)})`] as [string, string])]} />
           <Select<FlagId> label="Shows" value={f.flag} onChange={(v) => set({ flag: v })} options={[["", "Anything"], ["high52", "New 52-week high"], ["volume", `Volume ${UNUSUAL_VOLUME}× usual or more`], ["earnings", `Earnings in ${EARNINGS_SOON_DAYS} days`], ["insider", "Insider buying (90 days)"]]} />
           <Select label="Trading" value={f.liquidity} onChange={(v) => set({ liquidity: v })} options={[["", "Any trading"], ["liquid", "$1M or more a day"], ["thin", "Thin (under $1M)"], ["very-thin", "Very thin (under $100k)"]]} />

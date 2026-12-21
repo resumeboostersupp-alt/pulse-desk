@@ -310,7 +310,9 @@ export function range52Of(days: readonly string[], closes: readonly number[]): {
   }
   const c = closes[n - 1];
   if (!(hi > 0) || !Number.isFinite(lo)) return { range52: null, high52: null };
-  return { range52: hi > lo ? (c - lo) / (hi - lo) : 1, high52: c >= hi };
+  // ratings2: a price that never moved in the year has no range, and is at its low as much as at its high: no reading.
+  if (!(hi > lo)) return { range52: null, high52: null };
+  return { range52: (c - lo) / (hi - lo), high52: c >= hi };
 }
 
 /** The figures of one listing's stored closes, read as of its newest close. `spy`: SPY's daily closes. */
@@ -368,6 +370,9 @@ export function whyText(a: { bars: number; source: string | null; inScan: boolea
 /** signals1: why a row shows no day move although it has a close (the session before it is not stored). */
 export const gapText = (missing: string) => `No close stored for ${missing}, the session before the newest close, so the day move and × usual are not shown (they would span two sessions).`;
 
+/** ratings2: the moves a row leaves empty although it has a close, in words (never a silent blank). */
+export const movesText = (names: readonly string[]) => (names.length ? `No ${names.join(" and ")} move: no close is stored for the session it starts from.` : "");
+
 // ------------------------------------------------------------------ the page's query
 
 export type Freshness = "today" | "week" | "older" | "";
@@ -389,6 +394,8 @@ export type RatingBand = "" | "yes" | "buy" | "strong" | "weak" | "watch" | "not
 export type RecordFilter = "" | "record" | "outside";
 /** The words every reading outside the registered records carries (screener-scan.ts OUTSIDE_RECORD_NOTE ends with them). */
 export const OUTSIDE_MARK = "not in the registered forward record";
+/** ratings2: the readings the two registered records judge: every $1B+ scan stock, and outside it a stock or ADR trading $1M a day. */
+export const JUDGED_SQL = "(in_scan or (kind in ('stock', 'adr') and coalesce(liquidity, '') = 'liquid'))";
 export const UNUSUAL_VOLUME = 2;
 export const EARNINGS_SOON_DAYS = 10;
 export type EveryQuery = {
@@ -481,8 +488,9 @@ export function whereOf(q: EveryQuery, today: string, weekFrom: string): { sql: 
   else if (q.reading === "notbuy") where.push("verdict < 0");
   // signals1: a reading is in a registered forward record unless its reason says it is not (read on a longer or
   // Marketstack history). A row with no reading is in no record either way.
-  if (q.record === "record") where.push(`verdict is not null and position(${p(OUTSIDE_MARK)} in coalesce(reason, '')) = 0`);
-  else if (q.record === "outside") where.push(`verdict is not null and position(${p(OUTSIDE_MARK)} in coalesce(reason, '')) > 0`);
+  // ratings2: outside the $1B+ scan the test judges stocks and ADRs trading $1M a day only (ratingStatus, below).
+  if (q.record === "record") where.push(`verdict is not null and position(${p(OUTSIDE_MARK)} in coalesce(reason, '')) = 0 and ${JUDGED_SQL}`);
+  else if (q.record === "outside") where.push(`verdict is not null and (position(${p(OUTSIDE_MARK)} in coalesce(reason, '')) > 0 or not ${JUDGED_SQL})`);
   if (q.liquidity) where.push(`liquidity = ${p(q.liquidity)}`);
   if (q.sector) where.push(`sector = ${p(q.sector)}`);
   if (q.flag === "high52") where.push("high52");
@@ -574,12 +582,15 @@ export function readingText(r: { verdict: number | null; reason: string | null; 
  * row's reading is recorded, in words. No stock BUY has passed a test, so no row says "tested"; a reading inside a
  * registered forward record says so with the record's id, the rest say outside any record or not read.
  */
-export type RatingStatus = { id: "forward" | "outside" | "unread"; label: string; registerId: string | null };
+export type RatingStatus = { id: "forward" | "described" | "outside" | "unread"; label: string; registerId: string | null };
 export const SCAN_RECORD_ID = "2026-12-14-signals1-indicator-rule-forward";
 export const WIDE_RECORD_ID = "2026-12-20-screener2-wide-indicator-forward";
-export function ratingStatus(r: { verdict: number | null; inScan: boolean; reason: string | null }): RatingStatus {
+/** ratings2: outside the scan the record holds stocks and ADRs only (no fund), and judges only those trading $1M a day. */
+export function ratingStatus(r: { verdict: number | null; inScan: boolean; reason: string | null; kind?: Kind; liquidity?: string | null }): RatingStatus {
   if (r.verdict == null) return { id: "unread", label: "not read", registerId: null };
   if ((r.reason ?? "").includes(OUTSIDE_MARK)) return { id: "outside", label: "outside any record (described only)", registerId: null };
+  if (!r.inScan && r.kind != null && r.kind !== "stock" && r.kind !== "adr") return { id: "outside", label: "outside any record (described only)", registerId: null };
+  if (!r.inScan && r.liquidity !== undefined && r.liquidity !== "liquid") return { id: "described", label: "recorded but not judged: under $1M a day, or volume not known", registerId: WIDE_RECORD_ID };
   const registerId = r.inScan ? SCAN_RECORD_ID : WIDE_RECORD_ID;
   return { id: "forward", label: "under a forward test, not yet proven", registerId };
 }
