@@ -43,7 +43,7 @@ test("chart BUY history: slices run on past the least number of days for a time 
 });
 
 test("phone holds: the Signal card holds a screen while reading, the header verdict row has one fixed height", () => {
-  assert.match(source("signal-card.tsx"), /export const SIGNAL_READING_HOLD = "min-h-\[100dvh\] sm:min-h-0";/);
+  assert.match(source("signal-card.tsx"), /export const SIGNAL_READING_HOLD = "min-h-\[100dvh\] sm:min-h-\[40rem\]";/);
   assert.match(source("signal-card.tsx"), /loading \|\| waitingForChart \? SIGNAL_READING_HOLD : ""/);
   assert.match(source("desk.tsx"), /<div className="mt-1\.5 flex h-7 items-center overflow-hidden">\s*<HeaderVerdict/);
 });

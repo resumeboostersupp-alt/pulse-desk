@@ -142,7 +142,7 @@ import { PriceChart, spanBarsOf, type Span } from "@/components/price-chart";
 import { BudgetExceeded, historyDeadline, withTimeBudget } from "@/lib/time-budget";
 import { basisWordsFor } from "@/lib/day-basis";
 import { CATALYST_ONLY_PARAM, CATALYST_PARAM } from "@/lib/chart-catalysts";
-import { marketBlocks, marketKindWord } from "@/lib/market-layout";
+import { MARKET_WAIT_HOLD, marketBlocks, marketKindWord } from "@/lib/market-layout";
 import { SIDE_GROUP_STEP, capSideGroups, sideListGroups } from "@/lib/side-list-order";
 import { bookDefaultSort, groupsInOrder, usFirst } from "@/lib/tabs2-a";
 import { RECORD_PHONE_ROWS } from "@/lib/tabs2-b";
@@ -2340,8 +2340,12 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
               </div>
             </aside>
 
-            <section className="order-1 min-w-0 rounded-xl border border-border bg-surface p-4 lg:order-2">
-              {!selected && <p className="text-sm text-muted">Pick a market.</p>}
+            {/* tabs20: until a market is open (the server's page, and the board's first read on /?tab=markets) the
+                section holds a screen's height on a phone. It was one line high, the Prices list sat under it in view,
+                and the list was pushed off the screen when the market drew (0.28 of layout shift at about 1.2 s on every
+                phone market page in the live check of 814ab6f6). */}
+            <section className={`order-1 min-w-0 rounded-xl border border-border bg-surface p-4 lg:order-2 ${!selected && board === null && !boardError ? MARKET_WAIT_HOLD : ""}`} data-market-wait={!selected && board === null && !boardError ? "" : undefined}>
+              {!selected && <p className="text-sm text-muted">{board === null && !boardError ? "Opening the market…" : "Pick a market."}</p>}
               {selected && (
                 <>
                   {/* uiux7: one fixed order for every market page (src/lib/market-layout.ts); nextlevel bet 9: header, facts,

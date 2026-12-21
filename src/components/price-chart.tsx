@@ -444,8 +444,12 @@ export function PriceChart({
   // charts-c: loading, failed and empty states hold the plot's own height (h-72 + the volume pane), so the page does
   // not jump when the bars land; the words are unchanged. ux2 C: a currency has no volume pane, so its holder is the
   // plot's height alone (the live check measured the page moving up 57 px when a currency's bars landed).
+  // tabs20: the holder and the plot are told apart by key, so the plot is a new box, never the holder restyled. React
+  // reused the holder's box for the plot, and the browser counted that box (a pulsing, composited one) as moving from
+  // just under the sticky header to off the screen: 0.29-0.64 of layout shift on every market page in the live check of
+  // 814ab6f6, while on a phone the chart was below the fold the whole time.
   const holder = (text: ReactNode, tone: "muted" | "down", busy = false) => (
-    <div role={busy ? "status" : tone === "down" ? "alert" : undefined} aria-live={busy ? "polite" : undefined} className={`flex ${kind === "fx" ? "h-72" : "h-[21.5rem]"} w-full items-center justify-center rounded-xl border border-dashed border-border px-4 text-center text-sm ${tone === "down" ? "text-down" : "text-muted"} ${busy ? "bg-surface-2/60 motion-safe:animate-pulse" : ""}`}>
+    <div key="holder" data-chart-holder role={busy ? "status" : tone === "down" ? "alert" : undefined} aria-live={busy ? "polite" : undefined} className={`flex ${kind === "fx" ? "h-72" : "h-[21.5rem]"} w-full items-center justify-center rounded-xl border border-dashed border-border px-4 text-center text-sm ${tone === "down" ? "text-down" : "text-muted"} ${busy ? "bg-surface-2/60 motion-safe:animate-pulse" : ""}`}>
       {text}
     </div>
   );
@@ -769,6 +773,7 @@ export function PriceChart({
       </div>
 
       <div
+        key="plot"
         className="relative h-72 w-full touch-pan-y rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         ref={plotRef}
         role="group"

@@ -151,8 +151,13 @@ export function useAssetVerdict(kind: MarketKind, id: string, chartBars: readonl
  * shows, with a link down to the card. Nothing while it is read.
  */
 /** tabs14: the header verdict's row: never wraps, so its height is the same before and after the verdict lands. */
-/** The Signal card's height while it reads, on a phone only (every loaded card there is taller than a screen). */
-export const SIGNAL_READING_HOLD = "min-h-[100dvh] sm:min-h-0";
+/**
+ * The Signal card's height while it reads: a screen on a phone (every loaded card there is taller than a screen), and
+ * 40rem from the small width up. tabs20: it held nothing there, and on a computer the card grew from 74 px to 773-987 px
+ * with the chart in view under it (0.11-0.27 of layout shift on the wide market pages in the live check of 814ab6f6);
+ * 640 px puts the chart under the fold of a 900 px screen until the card is read.
+ */
+export const SIGNAL_READING_HOLD = "min-h-[100dvh] sm:min-h-[40rem]";
 export const HEADER_VERDICT_ROW = "flex min-w-0 flex-nowrap items-center gap-x-2 overflow-hidden whitespace-nowrap";
 
 export function HeaderVerdict({ kind, id, chartBars, chartSource }: { kind: MarketKind; id: string; chartBars: readonly ChartBar[] | null; chartSource: string }) {
