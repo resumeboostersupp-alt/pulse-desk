@@ -3,6 +3,7 @@
 // of the index, a bell-curve chance for it. The level parsing and bell-curve arithmetic here are also used by the
 // crypto readers in this folder.
 
+import { closeMinuteOf } from "../nyse-calendar.ts";
 import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 
@@ -263,8 +264,11 @@ const OPEN = 9 * 60 + 30;
 const CLOSE = 16 * 60;
 
 /**
- * How many US stock trading sessions (9:30 to 16:00 New York, weekdays) lie between two moments, counting part
- * of a session as a share of one. Market holidays are not known here, so a holiday counts as a session.
+ * How many US stock trading sessions (9:30 to 16:00 New York) lie between two moments, counting part of a session as
+ * a share of one, from the shared NYSE calendar: a market holiday adds nothing and a half day (13:00 close) adds 210
+ * of 390 minutes, as pm-edge.ts sessionsBetween (formulas1, 2026-12-21; amendment
+ * 2026-12-21-formulas1-cboe-sessions-calendar). Before, every weekday counted as a full session, so a holiday week's
+ * expected move read about a fifth too wide.
  */
 export function tradingSessionsBetween(fromMs: number, toMs: number): number {
   if (!(toMs > fromMs)) return 0;
@@ -274,10 +278,10 @@ export function tradingSessionsBetween(fromMs: number, toMs: number): number {
   const last = Date.UTC(b.y, b.m - 1, b.d);
   let minutes = 0;
   for (let i = 0; day <= last && i < 800; i++, day += 86400000) {
-    const wd = new Date(day).getUTCDay();
-    if (wd === 0 || wd === 6) continue;
+    const close = closeMinuteOf(new Date(day).toISOString().slice(0, 10));
+    if (close == null) continue;
     const start = day === Date.UTC(a.y, a.m - 1, a.d) ? Math.max(OPEN, a.minutes) : OPEN;
-    const stop = day === last ? Math.min(CLOSE, b.minutes) : CLOSE;
+    const stop = day === last ? Math.min(close, b.minutes) : close;
     if (stop > start) minutes += stop - start;
   }
   return minutes / (CLOSE - OPEN);
@@ -292,8 +296,9 @@ export type VixSeries = "VIX1D" | "VIX9D" | "VIX";
  */
 export function endsInUnopenedSession(fromMs: number, toMs: number): boolean {
   const b = nyParts(toMs);
-  const wd = new Date(Date.UTC(b.y, b.m - 1, b.d)).getUTCDay();
-  if (wd === 0 || wd === 6 || b.minutes <= OPEN || b.minutes >= CLOSE) return false;
+  // The day's real close (a holiday has none, a half day closes at 13:00), from the NYSE calendar (formulas1).
+  const close = closeMinuteOf(new Date(Date.UTC(b.y, b.m - 1, b.d)).toISOString().slice(0, 10));
+  if (close == null || b.minutes <= OPEN || b.minutes >= close) return false;
   const a = nyParts(fromMs);
   const sameDay = a.y === b.y && a.m === b.m && a.d === b.d;
   return !sameDay || a.minutes < OPEN;

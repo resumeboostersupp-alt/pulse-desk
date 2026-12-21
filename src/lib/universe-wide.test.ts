@@ -49,7 +49,7 @@ test("a price's age in words: source, day and sessions; a listing with no free s
   assert.match(freshnessText({ day: null, source: null, sessionsOld: null, noFree: true, shown: false, everySessions: 72 }), /^No price yet: no free source carries it daily; Marketstack reads it in rotation \(about every 72 sessions\)\.$/);
   assert.match(freshnessText({ day: "2026-12-09", source: "marketstack", sessionsOld: 0, noFree: true, shown: false, everySessions: 9 }), /not shown until Marketstack's closes pass their comparison/);
   assert.equal(sessionsOld("2026-12-09", "2026-12-09", () => 0), 0);
-  assert.equal(sessionsOld("2026-12-04", "2026-12-09", () => 3), 2);
+  assert.equal(sessionsOld("2026-12-04", "2026-12-09", () => 3), 3, "Dec 7, 8 and 9 after the Dec 4 close (formulas1)");
   assert.deepEqual(cleanWideQuery({ q: " tencent ", venue: "otc", country: "gb", minPrice: "0.5", maxPrice: "x", page: 0, pageSize: 500 }), { q: "tencent", venue: "otc", country: "GB", minPrice: 0.5, maxPrice: null, page: 1, pageSize: 100 });
   assert.equal(cleanWideQuery({ venue: "moon" }).venue, "");
   assert.equal(YAHOO_DAILY_MAX, 4_000);

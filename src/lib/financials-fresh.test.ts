@@ -35,7 +35,8 @@ test("chase: daily re-read until the new quarter appears, for up to 30 days afte
   assert.equal(chaseDue("2026-08-01", "2026-12-05T10:00:00Z", rep, now), true, "over a day ago");
   assert.equal(chaseDue("2026-10-31", "2026-12-01T10:00:00Z", rep, now), false, "the new quarter is in");
   assert.equal(chaseDue("2026-08-01", null, rep, now), true);
-  const late = Date.parse("2026-12-03T00:00:00Z") + (CHASE_DAYS + 1) * 86400_000;
+  // Noon UTC: the chase counts New York days (formulas1), and midnight UTC is still the evening before in New York.
+  const late = Date.parse("2026-12-03T12:00:00Z") + (CHASE_DAYS + 1) * 86400_000;
   assert.equal(chaseDue("2026-08-01", "2026-12-04T10:00:00Z", rep, late), false, "past the chase window the weekly pace takes over");
 });
 

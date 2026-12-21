@@ -48,7 +48,7 @@ export type { Lite } from "./catalysts.ts";
 import { parseEarningsDate } from "./outside/earnings-calendar.ts";
 import type { SizeRow } from "./catalyst-size.ts";
 import type { SectorTag } from "./catalysts.ts";
-import { noteReported, type ReportedMap } from "./financials-fresh.ts";
+import { noteReported, reportIsOut, type ReportedMap } from "./financials-fresh.ts";
 import { REPORTED_KEY } from "./financials-fresh.server.ts";
 import { parseBeaDates, parseCensusCalendar } from "./outside/release-calendar.ts";
 import { parseAuctions } from "./outside/treasury-auctions.ts";
@@ -239,8 +239,8 @@ async function readStock(rec: CompanyRecord, f: Fetcher, now: number, gapMs: num
   const at = new Date(now).toISOString();
   if (earningsDue(rec, now)) {
     // A report already out is kept before the source's next date replaces it (financials-fresh.ts reads it).
-    const today = new Date(now).toISOString().slice(0, 10);
-    if (rec.earnings?.date && rec.earnings.date <= today && (!rec.lastReported || rec.lastReported.date < rec.earnings.date)) out.lastReported = { date: rec.earnings.date, fq: rec.earnings.fiscalQuarter ?? null };
+    // Out by the New York clock and the report's timing (formulas1; the UTC date ran ahead in US evenings).
+    if (rec.earnings?.date && reportIsOut(rec.earnings.date, rec.earnings.timing, now) && (!rec.lastReported || rec.lastReported.date < rec.earnings.date)) out.lastReported = { date: rec.earnings.date, fq: rec.earnings.fiscalQuarter ?? null };
     const parsed = parseEarningsDate(json(await get(`${API}/analyst/${encodeURIComponent(rec.symbol)}/earnings-date`, f, "json")), rec.symbol);
     reads++;
     if (parsed) {

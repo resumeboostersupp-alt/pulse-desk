@@ -193,7 +193,8 @@ test("S&P 500: no chance for touch questions or levels beyond one typical move (
   const now = Date.parse("2026-12-02T00:23:31Z");
   const closesAt = Date.parse("2026-12-31T21:00:00Z");
   const sessions = tradingSessionsBetween(now, closesAt);
-  assert.equal(sessions, 22);
+  // 20 full sessions and the Christmas Eve half day (210 of 390 minutes); Christmas is no session (formulas1: 22 before).
+  assert.ok(Math.abs(sessions - (20 + 210 / 390)) < 1e-9, String(sessions));
   const base = { kind: "spx" as const, series: "VIX" as const, gauge: { date: "2026-11-30", close: 21.96 }, sessions, closesAt, spot: { price: 7404.2, time: now } };
   const touch = buildCboeRead({ ...base, question: q({ title: "What will S&P 500 (SPX) hit by end of December?: ↑ $8,000", outcomes: [{ label: "↑ $8,000", price: 0.093 }] }) })!;
   assert.equal(touch.chance, undefined);
@@ -203,8 +204,8 @@ test("S&P 500: no chance for touch questions or levels beyond one typical move (
   // Ending above 8,000 is 1.19 typical moves away: no chance either.
   const far = buildCboeRead({ ...base, question: q({ title: "Will the S&P 500 close above 8,000 on Dec 31?", outcomes: [{ label: "Yes", price: 0.05 }] }) })!;
   assert.equal(far.chance, undefined);
-  // The year-end range 7,000-7,500 holds the index: chance given, 38.9 in 100 (re-derived by hand).
+  // The year-end range 7,000-7,500 holds the index: chance given, 40.0 in 100 on the 20.54 sessions (38.9 on the old 22).
   const range = buildCboeRead({ ...base, question: q({ title: "What will S&P 500 (SPX) close at end of 2026?", outcomes: [{ label: "$7,000-$7,500", price: 0.405 }] }) })!;
   assert.equal(range.chanceFor, "$7,000-$7,500");
-  assert.ok(Math.abs(range.chance! - 0.389) < 0.002, String(range.chance));
+  assert.ok(Math.abs(range.chance! - 0.4) < 0.002, String(range.chance));
 });

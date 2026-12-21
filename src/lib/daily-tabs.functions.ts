@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { Follow } from "@/lib/daily-tabs";
+import { newYorkNow } from "@/lib/nyse-calendar";
 
 // Server reads for the Screener table, Volume spikes follow-through, Patterns thumbnails and Holdings at a glance.
 // The first two read the site's own store only (kv + screen_days); thumbnails read Yahoo's spark feed, the same
@@ -28,7 +29,8 @@ export const loadStockExtras = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }): Promise<StockExtras> => {
     const rows: Record<string, StockExtra> = {};
-    const today = new Date().toISOString().slice(0, 10);
+    // The New York day (formulas1): the UTC date shows tomorrow's reports as out in US evenings.
+    const today = newYorkNow(Date.now()).day;
     const blank = (): StockExtra => ({ pile: null, pilePct: null, pileEnd: null, quarterEnd: null, newerReported: null, figuresReadAt: null, dtc: null, dtcDate: null });
     if (!data.symbols.length) return { rows, at: new Date().toISOString() };
     try {

@@ -8,7 +8,7 @@
 //                        records (kv sentiment4-ic: one report per month, so decay shows before the judging date).
 import type { Sql } from "@/lib/db";
 import { lastClosedSession, previousSession } from "../nyse-calendar.ts";
-import { EVENTS_KIND, EVENT_RULE, eventTally, gradeEvents, pickEvents, sessionsFrom, type Candidate, type EventDay, type EventOutcome } from "./events.ts";
+import { EVENTS_KIND, EVENT_RULE, eventTally, eventWindow, gradeEvents, pickEvents, sessionsFrom, type Candidate, type EventDay, type EventOutcome } from "./events.ts";
 import { icReport } from "./signals.ts";
 
 export const EVENTS_TALLY_KEY = "sentiment4-events-tally";
@@ -21,8 +21,8 @@ export async function collectSentiment4Events(sql: Sql, now: Date = new Date()):
   if (day < EVENT_RULE.firstDay) return `sentiment4 events: starts ${EVENT_RULE.firstDay}`;
   const [have] = await sql<{ n: number }>`select count(*)::int as n from estimates where kind = ${EVENTS_KIND} and subject = 'day' and slot = ${day}`;
   if ((have?.n ?? 0) > 0) return `sentiment4 events: ${day} already written`;
-  const from = `${previousSession(day)}T21:00:00Z`;
-  const to = `${day}T21:00:00Z`;
+  // The real closes, half days and daylight saving included (amendment 2026-12-21-formulas1-sentiment4-session-close).
+  const { from, to } = eventWindow(day);
   const rows = await sql<{ id: string; title: string; snippet: string; fetched: string; tags: unknown; kinds: string[] }>`
     select id, title, snippet, fetched::text as fetched, tags, kinds from news_items
     where fetched >= ${from}::timestamptz and fetched < ${to}::timestamptz and kinds && ${[...EVENT_RULE.kinds]}::text[]`;

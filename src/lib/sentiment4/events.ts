@@ -1,6 +1,6 @@
 // sentiment4 stage e: the forward event study (register 2026-12-14-sentiment4-event-study). Pure parts: which stored
 // news items are events, which session each belongs to, and how a graded event set is tallied.
-import { isSession, nextSession, previousSession } from "../nyse-calendar.ts";
+import { isSession, nextSession, previousSession, sessionCloseMs } from "../nyse-calendar.ts";
 
 export const EVENTS_KIND = "sentiment4-events";
 export const EVENT_RULE = Object.freeze({ firstDay: "2026-12-15", kinds: ["rating", "guidance", "legal", "fda", "contract"] as const, gapSessions: 5, horizons: [1, 5, 20] as const, cost: 0.002, minEvents: 50, minSessions: 30, passT: 2.4, judgeOn: "2027-06-30", eventsBy: "2027-05-31" });
@@ -14,14 +14,24 @@ export type EventOutcome = { gradedAt: string; car: Record<string, Array<number 
 
 export const bandOf = (capMillions: number | null | undefined): Band | null => (capMillions == null || !(capMillions > 0) ? null : capMillions < 10_000 ? "small" : capMillions < 100_000 ? "mid" : "large");
 
-/** The session an item belongs to: the first session whose close (21:00 UTC, winter) is after the first fetch. */
+/**
+ * The session an item belongs to: the first session whose close is after the first fetch, the real NYSE close
+ * (16:00 New York with daylight saving, 13:00 on a half day; amendment 2026-12-21-formulas1-sentiment4-session-close).
+ * Until 2026-12-21 this used 21:00 UTC every day, which put half-day afternoons and summer 16:00-17:00 New York items
+ * on a session that had already closed.
+ */
 export function eventSession(fetchedIso: string): string {
   const t = Date.parse(fetchedIso);
+  // The UTC day is the New York day or the one after it, so the session is this day's or a later one.
   let d = new Date(t).toISOString().slice(0, 10);
-  if (!isSession(d) || t >= Date.parse(`${d}T21:00:00Z`)) {
-    d = nextSession(d);
-  }
+  if (!isSession(d)) d = previousSession(d);
+  for (let i = 0; i < 10 && t >= (sessionCloseMs(d) as number); i++) d = nextSession(d);
   return d;
+}
+
+/** The collector's window for session `day`: from the previous session's close to its own (ISO). */
+export function eventWindow(day: string): { from: string; to: string } {
+  return { from: new Date(sessionCloseMs(previousSession(day)) as number).toISOString(), to: new Date(sessionCloseMs(day) as number).toISOString() };
 }
 
 export type Candidate = { id: string; title: string; fetched: string; ticker: string; kinds: string[]; stance: "positive" | "negative" | "neutral"; cap: number | null };

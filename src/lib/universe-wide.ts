@@ -157,9 +157,13 @@ export function parseSparkDaily(json: unknown): Map<string, DailyClose> {
 // ------------------------------------------------------------------ a price's age in words
 export type PriceSource = "yahoo-scan" | "yahoo-wide" | "marketstack";
 export const SOURCE_LABEL: Record<PriceSource, string> = { "yahoo-scan": "Yahoo, nightly scan", "yahoo-wide": "Yahoo, daily read", marketstack: "Marketstack, end of day" };
-/** Sessions between a stored close's day and the last closed session (0: it is that session's close). */
+/**
+ * Sessions between a stored close's day and the last closed session (0: it is that session's close). `between` counts
+ * the sessions after the first day up to and including the second (nyse-calendar sessionsBetween), which is the age
+ * itself: until formulas1 (2026-12-21) one was taken off, so a close one session old read as the last session's.
+ */
 export function sessionsOld(day: string, lastSession: string, between: (a: string, b: string) => number): number {
-  return day >= lastSession ? 0 : Math.max(0, between(day, lastSession) - 1);
+  return day >= lastSession ? 0 : Math.max(0, between(day, lastSession));
 }
 /** The plain line for a row's price: what it is, from where, and how old. */
 export function freshnessText(a: { day: string | null; source: PriceSource | null; sessionsOld: number | null; noFree: boolean; shown: boolean; checked?: boolean; everySessions: number | null }): string {

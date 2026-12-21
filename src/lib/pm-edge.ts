@@ -20,12 +20,12 @@ export type PmTest = {
 };
 
 export const PM_TESTS: PmTest[] = [
-  { id: "2026-11-30-likelier-side", question: "Does buying the likelier side a day before the close pay?", against: "the price paid, after fees", settles: "decided on history (2026-11-30)", kind: "history" },
-  { id: "2026-12-01-bet-trend-attention", question: "Do a bet's recent price trend or a surge of public attention say which way it settles?", against: "the price, after fees", settles: "decided on history (2026-12-01)", kind: "history" },
+  { id: "2026-11-30-likelier-side", question: "Does buying the likelier side a day before the close pay?", against: "the price paid (no fee taken off)", settles: "decided on history (2026-11-30)", kind: "history" },
+  { id: "2026-12-01-bet-trend-attention", question: "Do a bet's recent price trend or a surge of public attention say which way it settles?", against: "the price (before the spread and fees)", settles: "decided on history (2026-12-01)", kind: "history" },
   { id: "2026-12-01-better-than-price", question: "Does a simple correction to the price a day before the close beat the price?", against: "the price's own accuracy", settles: "decided on history (2026-12-01)", kind: "history" },
   { id: "2026-12-01-polymarket-shrink", question: "Does pulling Polymarket prices toward 50 beat the price?", against: "the price's own accuracy", settles: "decided on history (2026-12-01)", kind: "history" },
   { id: "2026-12-01-polymarket-cheap-yes", question: "Do cheap 'yes' bets (2-20¢) on Polymarket come true more often than priced?", against: "the price paid", settles: "decided on history (2026-12-01)", kind: "history" },
-  { id: "2026-12-01-cheap-yes-forward", question: "Does buying cheap 'yes' at the ask pay, going forward?", against: "the ask, after fees", settles: "at 300 settled bets", kind: "forward" },
+  { id: "2026-12-01-cheap-yes-forward", question: "Does buying cheap 'yes' at the ask pay, going forward?", against: "the ask (no fee taken off)", settles: "at 300 settled bets", kind: "forward" },
   { id: "2026-12-01-field-coherence", question: "Does rescaling one-winner fields so they add to 100 beat the raw prices?", against: "the raw prices' accuracy", settles: "decided on history (2026-12-01)", kind: "history" },
   { id: "2026-12-01-accuracy-audit", question: "Does a correction fitted on earlier settled bets beat the price?", against: "the price's own accuracy", settles: "decided on history (2026-12-01)", kind: "history" },
   { id: "2026-12-02-outside-forward", question: "Does taking an outside source's side (Fed futures, options, bookmakers, nowcasts) at the ask pay?", against: "the ask, after fees", settles: "at 100 settled questions per source", kind: "forward" },

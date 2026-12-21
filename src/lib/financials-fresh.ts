@@ -11,6 +11,8 @@
 // - Until the newer quarter is read, every page labels the figures in amber with STALE_NOTE, and the company-figures
 //   readers ask for that company again once a day (their usual pace and host rules) for up to CHASE_DAYS after the report.
 
+import { newYorkNow } from "./nyse-calendar.ts";
+
 export type Reported = { date: string; fq: string | null };
 /** Symbol to [date, fiscal quarter or ""], the compact stored shape of kv "earnings-reported". */
 export type ReportedMap = Record<string, [string, string]>;
@@ -47,11 +49,25 @@ export function newerReported(quarterEnd: string | null | undefined, rep: Report
 export const staleNote = (date: string): string => `Newer quarter reported ${date}, not yet in our source`;
 
 /**
+ * Whether a report dated `date` is out at this moment, by the New York clock: on an earlier New York day; on the day
+ * itself once the session has opened for a report before the open (or with no timing given), and from 16:00 for a
+ * report after the close. Until formulas1 (2026-12-21) the catalysts reader compared the UTC date, so after 19:00 New
+ * York (20:00 in summer) the next day's reports already counted as out.
+ */
+export function reportIsOut(date: string, timing: string | null | undefined, nowMs: number): boolean {
+  const ny = newYorkNow(nowMs);
+  if (date < ny.day) return true;
+  if (date > ny.day) return false;
+  return timing === "after the close" ? ny.minute >= 16 * 60 : true;
+}
+
+/**
  * True when a reader should ask for the company again now: a newer quarter was reported, it is not in the stored
  * figures, the report was within CHASE_DAYS, and the last read was before the report or more than a day ago.
  */
 export function chaseDue(quarterEnd: string | null | undefined, readAt: string | null | undefined, rep: Reported | null | undefined, nowMs: number): boolean {
-  const today = new Date(nowMs).toISOString().slice(0, 10);
+  // The New York day (formulas1): the UTC date runs five hours ahead in the evening.
+  const today = newYorkNow(nowMs).day;
   const date = newerReported(quarterEnd, rep, today);
   if (!date || daysBetween(date, today) > CHASE_DAYS) return false;
   const t = readAt ? Date.parse(readAt) : NaN;

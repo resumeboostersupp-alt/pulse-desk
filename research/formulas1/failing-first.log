@@ -1,0 +1,12 @@
+# formulas1 failing-first: the hand-worked cases of src/lib/formulas1.test.ts on the code before the fixes (commit 15263cab)
+E1 eventSession 2026-12-24T19:00Z: before "2026-12-24", expected "2026-12-28"
+E1 eventSession 2027-04-14T20:30Z: before "2027-04-14", expected "2027-04-15"
+E2 sessionsOld 12-17 vs 12-18: before 0, expected 1
+E2 sessionsOld 12-04 vs 12-09: before 2, expected 3
+E3 chaseDue at 2026-12-22T02:00Z (21:00 NY 12-21) for a 12-22 report: before true, expected false
+E3 catalysts lastReported rule (UTC date <= today) at 2026-12-22T01:30Z for a 12-22 before-open report: before true, expected false
+E4 cboe sessions Mon 12-21 16:00 to Mon 12-28 16:00 NY: before 5, expected 3.5384615384615383
+E4 endsInUnopenedSession on Christmas 10:00 NY: before true, expected false
+E4 endsInUnopenedSession 12-24 14:00 NY (after the half-day close): before true, expected false
+E5 takerFeeOne polymarket 0.30 rate null: before 0, expected 0.0105
+E6 likelier-side against: before "the price paid, after fees", expected "no 'after fees'"

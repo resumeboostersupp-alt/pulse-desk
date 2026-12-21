@@ -51,7 +51,9 @@ export function polymarketFee(p: number, rate: number | null | undefined): numbe
  */
 export function takerFeeOne(venue: string, p: number, rate?: number | null): number {
   if (venue === "kalshi") return kalshiTakerFee(p, 1, kalshiRateOf(rate)) ?? 0;
-  return polymarketFee(p, rate);
+  // An unknown rate (null: fees on with a schedule the reader does not take as standard) is charged at the ceiling,
+  // as legFee and favourite-quote.ts do, so no "after fees" figure is overstated (formulas1, 2026-12-21; it charged 0).
+  return polymarketFee(p, rate == null ? POLY_RATE_CEILING : rate);
 }
 
 /** Polymarket's highest listed taker rate, charged where a market's own rate is unknown (null): an "after fees" figure is never overstated. */
