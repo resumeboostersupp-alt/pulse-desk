@@ -2,6 +2,7 @@
 // we have more stocks to identifying buying opportunities better"). Today's BUYs across every US stock the site holds,
 // ordered by how many independent readings agree (register 2026-12-20-screener3-opportunities-forward), names that
 // cannot really be traded after every one that can. Store only; rules in screener-opps.ts.
+import { PhoneList } from "@/components/ui/phone-list";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadOpportunities } from "@/lib/screener-every.functions";
@@ -30,7 +31,7 @@ function Parts({ o }: { o: Opp }) {
 
 function List({ rows, onOpen, muted }: { rows: Opp[]; onOpen: (symbol: string, name: string) => void; muted?: boolean }) {
   return (
-    <ol className={`divide-y divide-border ${muted ? "opacity-70" : ""}`}>
+    <PhoneList as="ol" first={8} total={rows.length} noun="BUYs" className={`divide-y divide-border ${muted ? "opacity-70" : ""}`}>
       {rows.map((o, i) => (
         <li key={o.symbol}>
           <button type="button" onClick={() => onOpen(o.symbol, o.name)} className="grid w-full grid-cols-[2rem_minmax(0,1fr)_auto] items-baseline gap-3 px-4 py-2 text-left hover:bg-surface-2" data-opp-row={o.symbol}>
@@ -50,7 +51,7 @@ function List({ rows, onOpen, muted }: { rows: Opp[]; onOpen: (symbol: string, n
           </button>
         </li>
       ))}
-    </ol>
+    </PhoneList>
   );
 }
 

@@ -1,0 +1,32 @@
+// tabs27: every tab, next round. Source rules for the parts a unit test cannot render (run by scripts/tabs27-suite.test.mjs).
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
+const comp = (p: string) => read(`src/components/${p}`);
+
+test("the lines above a market page's Signal card are drawn from the first paint, each at a fixed height", () => {
+  const live = comp("marketstack-live.tsx");
+  assert.match(live, /const LINE = "mt-1 h-5 truncate /);
+  assert.match(live, /if \(live === undefined\) return <p className=\{LINE\}/);
+  assert.match(live, /No Marketstack price: \$\{live\.why\}/, "no bar says why");
+  const facts = comp("marketstack-views.tsx");
+  assert.match(facts, /if \(!f\) return <Fold summary="Marketstack facts" hint=\{f === undefined \? "reading…" : "could not be read just now"\} hintLine/);
+  assert.equal(facts.match(/hintLine className=\{FACTS_FOLD\}/g)?.length, 2, "the read and unread rows are the same height");
+  const check = comp("price-check.tsx");
+  assert.match(check, /if \(view === undefined\) return <p className=\{`\$\{LINE\} text-muted`\} data-price-check="reading">/);
+  assert.doesNotMatch(check.slice(check.indexOf("tabs27")), /return null/);
+});
+
+test("a phone sees one button under a cut list: the list's own 'more' waits until the short list is open", () => {
+  const list = comp("ui/phone-list.tsx");
+  assert.match(list, /\{after && <div className=\{cut \? "max-sm:hidden" : ""\}>\{after\}<\/div>\}/);
+  assert.match(comp("model-page.tsx"), /open=\{linked\}/, "a link to one test opens the list it is in");
+  for (const f of ["screener-best.tsx", "model-page.tsx", "buying-windows.tsx", "cheap-context.tsx"]) assert.match(comp(f), /<PhoneList [^>]*after=\{/, f);
+});
+
+test("NFL cards: games still to play come before finished ones, on both sub-tabs", () => {
+  assert.match(comp("nfl-desk.tsx"), /\[\.\.\.inOrder\.toPlay, \.\.\.inOrder\.finished\]\.map/);
+  assert.match(comp("desk.tsx"), /\[\.\.\.board\.games\.filter\(\(g\) => g\.state !== "post"\), \.\.\.board\.games\.filter\(\(g\) => g\.state === "post"\)\]\.map/);
+});

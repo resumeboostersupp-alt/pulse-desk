@@ -905,7 +905,7 @@ function StockDetail({ ticker, onMember, onOpen, onClose }: { ticker: string; on
               </thead>
               <tbody>
                 {s.members.map((m) => (
-                  <tr key={m.key} className="border-t border-border align-top">
+                  <tr key={m.key} className={`border-t border-border align-top ${q ? "" : membersPhone.rowClass(i)}`}>
                     <td className="py-1.5 pr-2">
                       {m.bioguide ? (
                         <button type="button" className="text-left underline decoration-dotted" onClick={() => onMember(m.bioguide!)}>
@@ -1211,6 +1211,9 @@ function SummaryViews({ view, ticker, member, onTicker, onMember, onOpen, onClos
   const [load, setLoad] = useState<CongressSummaryLoad | null>(null);
   const [memberQ, setMemberQ] = useState("");
   const [tickerQ, setTickerQ] = useState("");
+  // tabs27: a phone starts both member tables with ten rows; a search shows every match.
+  const membersPhone = usePhoneRows(10, Math.min(250, load?.summary?.members.length ?? 0), "filers");
+  const latePhone = usePhoneRows(10, load?.summary?.late.rows.length ?? 0, "late filers");
   useEffect(() => {
     let alive = true;
     setLoad(null);
@@ -1308,7 +1311,7 @@ function SummaryViews({ view, ticker, member, onTicker, onMember, onOpen, onClos
               </tr>
             </thead>
             <tbody>
-              {list.slice(0, 250).map((m) => {
+              {list.slice(0, 250).map((m, i) => {
                 const r = m.bioguide ? congressMemberRecord.members[m.bioguide] ?? null : null;
                 return (
                   <tr key={m.key} className="border-t border-border align-top">
@@ -1350,6 +1353,7 @@ function SummaryViews({ view, ticker, member, onTicker, onMember, onOpen, onClos
               })}
             </tbody>
           </table>
+          {q ? null : membersPhone.more}
         </div>
         <p className="mt-1 text-xs text-muted">Record = 2022-2026 disclosed stock buys, from the first close after each was made public to 60 sessions later, against SPY, after a 0.2% cost. A record is not skill: {congressPersistenceResults.headline}</p>
       </div>
@@ -1373,8 +1377,8 @@ function SummaryViews({ view, ticker, member, onTicker, onMember, onOpen, onClos
               </tr>
             </thead>
             <tbody>
-              {s.late.rows.map((r) => (
-                <tr key={r.key} className="border-t border-border align-top">
+              {s.late.rows.map((r, i) => (
+                <tr key={r.key} className={`border-t border-border align-top ${latePhone.rowClass(i)}`}>
                   <td className="py-1.5 pr-2">
                     {r.bioguide ? (
                       <button type="button" className="text-left underline decoration-dotted" onClick={() => onMember(r.bioguide!)}>
@@ -1397,6 +1401,7 @@ function SummaryViews({ view, ticker, member, onTicker, onMember, onOpen, onClos
               ))}
             </tbody>
           </table>
+          {latePhone.more}
         </div>
         <p className="mt-1 text-xs text-muted">Days late = the disclosure date minus the trade date, less {LEGAL_DAYS}. The law's other clock (30 days from when the member learned of a trade) is not checked here, so a spouse's trade reported on time from notice can show as late.</p>
       </div>

@@ -1,3 +1,4 @@
+import { PhoneList } from "@/components/ui/phone-list";
 import { useEffect, useMemo, useState } from "react";
 import { View, ViewBar } from "@/components/ui/page-views";
 import { AnswerLine } from "@/components/ui/answer-line";
@@ -717,6 +718,8 @@ export function NflDesk() {
     };
   }, [fetchView]);
   const core = view?.core.data ?? null;
+  // tabs27: games still to play lead the cards, as they lead the week list; finished ones follow.
+  const inOrder = useMemo(() => splitWeek(core?.matchups ?? []), [core]);
   const teams = useMemo(() => (core?.teams ?? []).map((t) => t.team).sort(), [core]);
 
   if (view === undefined) return <p className="text-sm text-muted">Reading this week's matchups…</p>;
@@ -793,11 +796,11 @@ export function NflDesk() {
           </View>
           <View k="games" className="space-y-4">
           {!core.matchups.length && <p className="text-sm text-muted">No games are on this week's schedule.</p>}
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-            {core.matchups.map((m) => (
+          <PhoneList as="div" first={4} total={core.matchups.length} noun="games" className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            {[...inOrder.toPlay, ...inOrder.finished].map((m) => (
               <MatchupCard key={m.id} m={m} weather={view.weather.data?.[m.id]} prices={view.exchanges.data?.[m.id] ?? undefined} anchored={view.anchored?.[m.id]} anchoredTally={view.anchoredForward} onTeam={openTeam} onGame={openGame} />
             ))}
-          </div>
+          </PhoneList>
           </View>
           <View k="standings" className="space-y-4">
           <NflStandings core={core} readAt={view.core.readAt} onTeam={openTeam} />

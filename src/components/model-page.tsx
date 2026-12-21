@@ -1,3 +1,4 @@
+import { PhoneList } from "@/components/ui/phone-list";
 import { fmtSigned } from "@/components/ui/format";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { testAnchor } from "@/lib/palette";
@@ -566,12 +567,15 @@ function TestsSection({ register, onRetry }: { register: Loaded<RegisteredTest[]
   // tabs9: the page was 66,000 words (every test's text in the page). The passes lead, the first TESTS_STEP rows
   // show, and "Show more" adds the rest; a link to a test further down (#test-<id>) shows enough to include it.
   const [limit, setLimit] = useState(TESTS_STEP);
+  // tabs27: a link to one test also opens the phone's short list, or the test it names would be hidden there.
+  const [linked, setLinked] = useState(false);
   useEffect(() => {
     const want = (event: Event) => {
       const id = (event as CustomEvent<string>).detail;
       if (typeof id !== "string" || !id.startsWith("test-")) return;
       const at = ordered.findIndex((r) => testAnchor(r.t.id) === id);
       if (at >= 0) {
+        setLinked(true);
         setShow("all");
         setLimit((l) => Math.max(l, at + 1));
       }
@@ -580,6 +584,11 @@ function TestsSection({ register, onRetry }: { register: Loaded<RegisteredTest[]
     return () => window.removeEventListener(WANT_EVENT, want);
   }, [ordered]);
   const visible = listed.slice(0, limit);
+  const moreTests = listed.length > visible.length ? (
+    <button type="button" onClick={() => setLimit((l) => l + TESTS_STEP * 2)} className="mt-2 min-h-11 rounded-full border border-border px-4 text-sm text-muted hover:bg-surface-2" data-tests-more="">
+      Show {Math.min(TESTS_STEP * 2, listed.length - visible.length)} more of {listed.length} ({listed.length - visible.length} not shown)
+    </button>
+  ) : null;
 
   if (register === undefined)
     return (
@@ -628,7 +637,7 @@ function TestsSection({ register, onRetry }: { register: Loaded<RegisteredTest[]
       {visible.length === 0 ? (
         <p className="py-2 text-sm text-muted">No test is in this list.</p>
       ) : (
-        <ul className="divide-y divide-border rounded-lg border border-border">
+        <PhoneList key={show} open={linked} first={8} total={visible.length} noun="tests here" className="divide-y divide-border rounded-lg border border-border" after={moreTests}>
           {visible.map(({ t, b }) => (
             <li key={t.id} className={b === "passed" || b === "part" ? "bg-up/5" : undefined}>
               <TestFold
@@ -660,12 +669,7 @@ function TestsSection({ register, onRetry }: { register: Loaded<RegisteredTest[]
               </TestFold>
             </li>
           ))}
-        </ul>
-      )}
-      {listed.length > visible.length && (
-        <button type="button" onClick={() => setLimit((l) => l + TESTS_STEP * 2)} className="min-h-11 rounded-full border border-border px-4 text-sm text-muted hover:bg-surface-2" data-tests-more="">
-          Show {Math.min(TESTS_STEP * 2, listed.length - visible.length)} more of {listed.length} ({listed.length - visible.length} not shown)
-        </button>
+        </PhoneList>
       )}
       <CodeCheckFold />
     </Section>

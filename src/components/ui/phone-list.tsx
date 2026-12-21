@@ -19,17 +19,18 @@ export type PhoneFirst = keyof typeof CUT;
 /** The class that hides rows past `first` on a phone ("" once opened, or when the list is no longer than one more). */
 export const phoneCut = (first: PhoneFirst, total: number, all: boolean): string => (all || total <= first + 1 ? "" : CUT[first]);
 
-export function PhoneList({ first, total, noun, className = "", children }: { first: PhoneFirst; total: number; noun: string; className?: string; children: ReactNode }) {
+export function PhoneList({ first, total, noun, className = "", as: Tag = "ul", after, open = false, children }: { /** Draws every row whatever the reader has pressed (a link to one of them). */ open?: boolean; first: PhoneFirst; total: number; noun: string; className?: string; /** tabs27: a ranked list keeps its <ol>, a grid of cards its <div>. */ as?: "ul" | "ol" | "div"; /** The list's own "show more" for every width: a phone sees it once the rows here are open, never two buttons at once. */ after?: ReactNode; children: ReactNode }) {
   const [all, setAll] = useState(false);
-  const cut = phoneCut(first, total, all);
+  const cut = phoneCut(first, total, all || open);
   return (
     <>
-      <ul className={`${className} ${cut}`}>{children}</ul>
+      <Tag className={`${className} ${cut}`}>{children}</Tag>
       {cut && (
         <button type="button" onClick={() => setAll(true)} className="min-h-11 w-full px-3 text-left text-sm text-primary sm:hidden" data-phone-more="">
           Show all {total.toLocaleString("en-US")} {noun}
         </button>
       )}
+      {after && <div className={cut ? "max-sm:hidden" : ""}>{after}</div>}
     </>
   );
 }

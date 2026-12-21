@@ -1,6 +1,7 @@
 // The "Under $10" page's context pieces: the filter bar, a stock's context lines, its place on the list, the options
 // lean column and the flags still inside their 20 sessions. Everything here is display only: none of it feeds any
 // list, rule, grade or verdict, and none of it has been tested as a sign of where a price goes.
+import { PhoneList } from "@/components/ui/phone-list";
 import { useShowFirst } from "@/components/ui/show-first";
 import { FIRST_ROWS } from "@/lib/show-first";
 import { usePageView } from "@/components/ui/page-views";
@@ -286,7 +287,8 @@ export function RunningFlags({ view, live, outcomes }: { view: CheapContextView;
         <p className="mt-3 text-sm text-muted">Every flag on file is from the newest session; the first run shows after the next close.</p>
       ) : (
         <>
-          <ul className="mt-3 space-y-2 sm:hidden">
+          <div className="mt-3 sm:hidden">
+          <PhoneList first={5} total={phoneFlags.length} noun="flags here" className="space-y-2" after={more}>
             {phoneFlags.map((f) => (
               <li key={`${f.arm}${f.symbol}${f.day}`} className="rounded-lg border border-border p-2 text-sm">
                 <div className="flex items-baseline justify-between gap-2">
@@ -299,8 +301,8 @@ export function RunningFlags({ view, live, outcomes }: { view: CheapContextView;
                 {outcomes && <div className="mt-1 flex items-center gap-2 text-[11px]"><span className="text-muted">Explode so far</span><ExplodeCell o={outcomes[`${f.symbol}|${f.day}`] ?? null} /></div>}
               </li>
             ))}
-          </ul>
-          {more && <div className="sm:hidden">{more}</div>}
+          </PhoneList>
+          </div>
           <div className="mt-3 hidden overflow-x-auto sm:block">
             <table className={`w-full text-sm ${outcomes ? "min-w-[52rem]" : "min-w-[44rem]"}`}>
               <thead>

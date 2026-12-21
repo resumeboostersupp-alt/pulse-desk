@@ -1,3 +1,4 @@
+import { PhoneFold, PhoneList } from "@/components/ui/phone-list";
 import { nyToday } from "@/lib/game-day";
 import { CongressChip } from "@/components/congress-trades";
 import { Plain, TrustLine } from "@/components/plain/plain";
@@ -292,6 +293,7 @@ function WindowCard({ card, today, price, store, why, first, onOpen }: { card: C
           <MiniChart closes={head.spark} zone={head.zone} price={price} />
           <span className="block text-[11px] text-muted">Last {head.spark.length} daily closes{price != null ? " and the live price" : ""}; shaded: the zone; dashed: the close it opened at ({money(head.zone.anchor)}).</span>
         </button>
+        <PhoneFold holds={`the evidence: ${card.legs.length === 1 ? "this signal's test" : `the first ${Math.min(3, card.legs.length)} of ${card.legs.length} signals' tests`} and record`}>
         <div className="space-y-2">
           <p className="text-xs font-medium text-muted">The evidence, with each input's test status</p>
           {card.legs.slice(0, 3).map((l) => (
@@ -304,6 +306,7 @@ function WindowCard({ card, today, price, store, why, first, onOpen }: { card: C
           {base && <p className="text-xs text-muted"><Figures text={base} /></p>}
           <p className="text-xs text-muted">This signal's windows on this page so far: {windowRecordWords(store.record?.signals[head.signalId])}</p>
         </div>
+        </PhoneFold>
         <WhyBlock
           lines={lines}
           open={first}
@@ -770,18 +773,15 @@ export function BuyingWindowsTab({ onOpen }: { onOpen?: OpenWindow }) {
         ) : view === "timeline" ? (
           <TimelineView cards={cards} today={today} />
         ) : (
-          <>
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              {cards.slice(0, shown).map((c, i) => (
-                <WindowCard key={c.symbol} card={c} today={today} price={prices.get(c.symbol) ?? null} store={store} why={load?.why} first={i === 0} onOpen={onOpen} />
-              ))}
-            </div>
-            {cards.length > shown && (
+            <PhoneList as="div" first={5} total={Math.min(shown, cards.length)} noun="windows here" className="grid grid-cols-1 gap-4 lg:grid-cols-2" after={cards.length > shown && (
               <button type="button" onClick={() => setShown((n) => n + PAGE)} className="min-h-11 w-full rounded-xl border border-border text-sm text-muted hover:text-fg">
                 Show {Math.min(PAGE, cards.length - shown)} more of {cards.length - shown}
               </button>
-            )}
-          </>
+            )}>
+              {cards.slice(0, shown).map((c, i) => (
+                <WindowCard key={c.symbol} card={c} today={today} price={prices.get(c.symbol) ?? null} store={store} why={load?.why} first={i === 0} onOpen={onOpen} />
+              ))}
+            </PhoneList>
         )
       ) : load !== undefined ? (
         <WhyEmpty store={store} />

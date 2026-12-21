@@ -1,6 +1,7 @@
 // The Screener's Best buys view and the Record tab's Best buys report card (screener4 stage BEST, 2026-12-20; owner:
 // "lets continue upgrading our screener board to pick the best buys"). Today's BUYs ordered by registered evidence
 // only (rules and order in screener-best.ts, register 2026-12-21-screener4-best-buys-forward). Store only; not advice.
+import { PhoneList } from "@/components/ui/phone-list";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadBestBuys, loadBestCard } from "@/lib/screener-every.functions";
@@ -132,8 +133,7 @@ export function BestBuys({ onOpen }: { onOpen: (symbol: string, name: string) =>
       </div>
       {view.rows.length ? (
         <>
-          <ol className="divide-y divide-border">{first.shown.map((b, i) => <Row key={b.symbol} b={b} i={i} view={view} onOpen={onOpen} />)}</ol>
-          {first.more && <div className="border-t border-border px-4" data-best-more>{first.more}</div>}
+          <PhoneList as="ol" first={8} total={first.shown.length} noun="BUYs here" className="divide-y divide-border" after={first.more && <div className="border-t border-border px-4" data-best-more>{first.more}</div>}>{first.shown.map((b, i) => <Row key={b.symbol} b={b} i={i} view={view} onOpen={onOpen} />)}</PhoneList>
         </>
       ) : (
         <p className="px-4 py-4 text-sm text-muted">No tradable BUY at this close.</p>
@@ -143,7 +143,7 @@ export function BestBuys({ onOpen }: { onOpen: (symbol: string, name: string) =>
           <button type="button" onClick={() => setShowHard((x) => !x)} aria-expanded={showHard} className="min-h-11 w-full px-4 text-left text-xs text-muted">
             {showHard ? "Hide" : "Show"} {n(view.total - view.tradable)} BUYs that are hard to trade{view.total - view.tradable > view.hard.length ? `: the first ${view.hard.length}` : ""}
           </button>
-          {showHard && <ol className="divide-y divide-border opacity-70">{view.hard.map((b, i) => <Row key={b.symbol} b={b} i={i} view={view} onOpen={onOpen} />)}</ol>}
+          {showHard && <PhoneList as="ol" first={8} total={view.hard.length} noun="hard to trade" className="divide-y divide-border opacity-70">{view.hard.map((b, i) => <Row key={b.symbol} b={b} i={i} view={view} onOpen={onOpen} />)}</PhoneList>}
         </div>
       )}
     </section>

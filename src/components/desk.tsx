@@ -153,7 +153,7 @@ import { CoinDesk } from "@/components/coin-desk";
 import { CoinDrivers, CoinDriverStrip } from "@/components/coin-drivers";
 import { LadderCurve } from "@/components/ladder-curve";
 import { Fold } from "@/components/ui/fold";
-import { usePhoneRows } from "@/components/ui/phone-list";
+import { PhoneList, usePhoneRows } from "@/components/ui/phone-list";
 import { levelsWait } from "@/lib/levels-wait-results";
 import { levelsFill } from "@/lib/levels-fill-results";
 import { TodayReadings } from "@/components/today-readings";
@@ -7171,8 +7171,9 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
 
       {!board.games.length && <p className="text-sm text-muted">No games are on this week's schedule.</p>}
       {board.games.length > 0 ? <BetterPickRule group="NFL" /> : null}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        {board.games.map((game) => (
+      {/* tabs27: games still to play lead (a Monday read opened on Thursday's final); a phone starts with four games. */}
+      <PhoneList as="div" first={4} total={board.games.length} noun="games" className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        {[...board.games.filter((g) => g.state !== "post"), ...board.games.filter((g) => g.state === "post")].map((game) => (
           <section key={game.id} className="rounded-xl border border-border bg-surface">
             <div className="border-b border-border px-4 py-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -7233,7 +7234,7 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
             ))}
           </section>
         ))}
-      </div>
+      </PhoneList>
 
       {scores && used && (
         <section className="rounded-xl border border-border bg-surface">

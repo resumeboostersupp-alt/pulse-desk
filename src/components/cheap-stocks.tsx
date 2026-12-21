@@ -1,3 +1,4 @@
+import { PhoneList } from "@/components/ui/phone-list";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { StockSignal, useSignalCells } from "@/components/signals-today";
 import { FilingFlagChip } from "@/components/filing-flag-chip";
@@ -98,7 +99,8 @@ function FlagTable({ arm, rows, live, day, kit }: { arm: ArmId; rows: CheapRow[]
   return (
     <div className="mt-3">
       {/* Phones: one card a stock. */}
-      <ul className="space-y-2 sm:hidden">
+      <div className="sm:hidden">
+      <PhoneList first={5} total={shown.length} noun="flagged stocks" className="space-y-2">
         {shown.map(({ r, ctx }) => (
           <li key={r.symbol} className="rounded-lg border border-border p-2.5 text-sm">
             <div className="flex items-baseline justify-between gap-2">
@@ -129,7 +131,8 @@ function FlagTable({ arm, rows, live, day, kit }: { arm: ArmId; rows: CheapRow[]
             <CongressChip symbol={r.symbol} className="mt-1" />
           </li>
         ))}
-      </ul>
+      </PhoneList>
+      </div>
       {/* Wider screens: the table, with the symbol column kept in view while it scrolls sideways. */}
       <div className="hidden overflow-x-auto sm:block">
         <table className={`w-full text-sm ${kit ? "min-w-[66rem]" : "min-w-[30rem]"}`}>

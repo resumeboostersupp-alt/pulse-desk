@@ -49,7 +49,7 @@ test("a phone starts a long list with its first rows; a computer and an opened l
   const src = comp("ui/phone-list.tsx");
   for (const [first, next] of [[1, 2], [3, 4], [4, 5], [8, 9], [10, 11]]) assert.ok(src.includes(`${first}: "max-sm:[&>*:nth-child(n+${next})]:hidden"`), `${first} rows, hidden from row ${next}`);
   assert.match(src, /all \|\| total <= first \+ 1 \? "" : CUT\[first\]/);
-  assert.match(comp("bet-board.tsx"), /<PhoneList first=\{4\} total=\{rows\.length\} noun="markets"/);
+  assert.match(comp("bet-board.tsx"), /<PhoneList first=\{2\} total=\{rows\.length\} noun="markets"/); // two since tabs27
   assert.match(comp("cheap-growth.tsx"), /<PhoneList first=\{3\} total=\{notes\.length\}/);
   assert.match(comp("cheap-breakout.tsx"), /<PhoneList first=\{8\} total=\{list\.length\}/);
   assert.match(comp("commodities.tsx"), /first === Infinity \? "" : phoneCut\(1, defs\.length, all\)/, "a chosen group is never cut");
