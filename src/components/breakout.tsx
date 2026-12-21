@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { UntestedChip } from "@/components/ui/untested-chip";
 import { allBlank } from "@/lib/table-columns";
 import { ingredientsOf, partsPresent, type Ingredient } from "@/lib/explosion-ingredients";
@@ -56,16 +56,20 @@ const CHECK_ORDER: FlagId[] = [...RULES.map((r) => r.id), ...UNTESTED_FLAGS];
 export function BreakoutChecklist({ id, kind, name }: { id: string; kind: string; name: string }) {
   const fetchCheck = useServerFn(loadBreakoutChecklistFor);
   const [load, setLoad] = useState<ChecklistLoad | null | undefined>(undefined);
+  // tabs22: read once per market. The name is only the row's label on the server (readMarket), so the market's name
+  // arriving (the symbol, then the company) no longer reads the daily bars a second time; the heading shows the name now.
+  const nameRef = useRef(name);
+  nameRef.current = name;
   useEffect(() => {
     let alive = true;
     setLoad(undefined);
-    fetchCheck({ data: { id, kind, name } })
+    fetchCheck({ data: { id, kind, name: nameRef.current } })
       .then((l) => alive && setLoad(l))
       .catch(() => alive && setLoad(null));
     return () => {
       alive = false;
     };
-  }, [fetchCheck, id, kind, name]);
+  }, [fetchCheck, id, kind]);
   if (kind === "fx") return null;
   const row = load?.view?.row ?? null;
   const k = (kind === "crypto" || kind === "futures" ? kind : "equity") as ListKind;

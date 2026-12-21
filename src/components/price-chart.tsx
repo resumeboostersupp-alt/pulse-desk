@@ -29,6 +29,7 @@ import { axisMonth, chartSummary, tickDigits } from "@/lib/chart-kit";
 import { useVerdictBand, type BandState } from "@/lib/signals/use-verdict-band";
 import { historyLine } from "@/lib/signals/verdict-history";
 import { boardOfKind, verdictWord } from "@/lib/rating-words";
+import { sharedPageRead } from "@/lib/shared-read";
 
 // The stock, coin or fund page's price chart: candles or a close line, overlays, a volume pane, up to two lower indicator
 // panes, the tested 12-month range where one exists, splits and dividends, and a regime label. A coin's chart is built
@@ -269,7 +270,8 @@ export function PriceChart({
     let alive = true;
     setTarget(null);
     if (kind !== "equity" || !rangePassed) return;
-    fetchTarget({ data: { symbol } })
+    // tabs22: one read shared with the Price target card (shared-read.ts).
+    sharedPageRead(`price-target:${symbol}`, () => fetchTarget({ data: { symbol } }))
       .then((v) => alive && setTarget(v))
       .catch(() => alive && setTarget(null));
     return () => {
