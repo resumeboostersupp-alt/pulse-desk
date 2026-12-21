@@ -33,7 +33,7 @@ export const CLV_RULE = {
 } as const;
 
 export type ClvInput = { id: string; season: number; week: number; market: number | null; figure: number | null };
-export type ClvResult = { id: string; close: number | null; homeScore?: number; awayScore?: number };
+export type ClvResult = { id: string; close?: number | null };
 
 export type ClvSummary = {
   figure: "model" | "anchored";
