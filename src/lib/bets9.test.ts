@@ -77,3 +77,11 @@ test("item 5: an approval or generic-ballot question carries the kept poll avera
   assert.equal(pollLinesFor("Who wins the 2028 election?", av), null);
   assert.equal(pollLinesFor("Trump approval rating on December 31?", null), null);
 });
+
+test("item 4: each Politics group draws its first 25 questions until opened (the phone page was 39,493 px before any fold)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../components/politics-groups.tsx", import.meta.url), "utf8");
+  assert.match(src, /const GROUP_FIRST = 25;/);
+  assert.match(src, /opened\.has\(g\.group\) \? g\.fields : g\.fields\.slice\(0, GROUP_FIRST\)/);
+  assert.match(src, /Show all \{g\.fields\.length\} questions/);
+});
