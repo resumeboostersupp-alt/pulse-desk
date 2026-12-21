@@ -28,7 +28,7 @@ const shownOf = (r: Row): Shown => ({
 });
 
 /** What a member of each one-tap screen must be, on the recomputed figures; null where the closes cannot say. */
-const MUST: Record<string, (e: Expected, r: Shown) => boolean | null> = {
+const MUST: Partial<Record<string, (e: Expected, r: Shown) => boolean | null>> = {
   buy: (e) => (e.reading == null ? null : e.reading === "buy"),
   recorded: (e, r) => (e.reading == null ? null : e.reading === "buy" && (r.dollarVol ?? 0) >= 1_000_000),
   cheapup: (e) => (e.range52 == null || e.ret20 == null ? null : e.range52 <= 0.355 && e.ret20 > -0.002),
