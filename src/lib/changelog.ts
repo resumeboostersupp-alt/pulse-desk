@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "Quality and value figures reach every company, and analysts' estimates are kept from today",
+    changes: [
+      { kind: "data", text: "The company-filings reader now fetches each company's reported figures (F-score, gross profitability, accruals, asset growth, debt, interest cover, share issuance) before reading its documents, so those figures reach every listed company in days instead of weeks (110 of 5,488 companies had them). The quality and value challenger registered today is tried once they cover 30% of stock-dates." },
+      { kind: "data", text: "Analysts' EPS estimates are now kept every day they change, from the earnings calendar the site already reads, so estimate revisions can be tested later." },
+      { kind: "model", text: "Registered before any data: whether a resting price at the middle of the spread, paying only the maker fee, would have filled on the stored trade tapes and still lost (described only, no orders)." },
+      { kind: "fix", text: "NFL: the game model's line says \"Tested: did not pass.\" instead of \"Being tested.\", because its history test did not pass." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "The cross-check compares futures and dividends like with like, and listed coins stay listed",
     changes: [
       { kind: "fix", text: "The nightly cross-check now really compares futures closes with Marketstack (it compared none, reading the stored prices in the wrong shape), and compares dividends on today's share basis, so a split no longer shows up as a 240-times disagreement." },
