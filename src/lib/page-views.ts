@@ -99,6 +99,8 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   },
   econ: {
     fallback: "next",
+    // tabs23: Everything was over 30,000 px on a phone (live check 50717983861: 40,521 px); the other sub-tabs fold there.
+    foldInAll: true,
     views: [
       { key: "next", label: "Next releases", hint: "The next releases at a glance: when each comes out and what the crowd expects", words: "next releases glance cpi jobs fed gdp" },
       { key: "releases", label: "Release cards", hint: "One card per release: the crowd's pick and ours, every range", words: "release cards crowd pick ours cpi pce unemployment gdp gas" },
@@ -110,6 +112,8 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   },
   politics: {
     fallback: "same",
+    // tabs23: Everything was over 30,000 px on a phone (live check 50717983861: 38,273 px); the other sub-tabs fold there.
+    foldInAll: true,
     whenEmpty: "busiest",
     views: [
       { key: "same", label: "On both exchanges", hint: "Same names on both venues: what Kalshi and Polymarket pay on the same contests", words: "same names both venues compare" },
@@ -197,6 +201,8 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   },
   setups: {
     fallback: "status",
+    // tabs23: Everything was over 30,000 px on a phone (live check 50717983861: 44,042 px); the other sub-tabs fold there.
+    foldInAll: true,
     views: [
       { key: "status", label: "Where the patterns stand", hint: "What the tests found, the stock pullback status and the crypto status", words: "pullback status base rate crypto conviction" },
       { key: "lists", label: "Trend breaks and stand-asides", hint: "Every scored name: trend break or stand aside, one line each", words: "trend break stand aside names list" },
@@ -272,6 +278,8 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   },
   deals: {
     fallback: "strategic",
+    // tabs23: Everything was over 30,000 px on a phone (live check 50717983861: 37,591 px); the other sub-tabs fold there.
+    foldInAll: true,
     views: [
       { key: "strategic", label: "Strategic deals", hint: "A company or other strategic buyer takes shares; newest first", words: "strategic investment partner agreement stake" },
       { key: "partnership", label: "Partnership / new market", hint: "Distribution, licensing, joint ventures, supply and government contracts that take a company to new markets", words: "partnership new market distribution licensing joint venture supply offtake government contract defence expansion" },
@@ -422,6 +430,8 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   },
   futures: {
     fallback: "prices",
+    // tabs23: Everything was over 30,000 px on a phone (live check 50717983861: 30,711 px); the other sub-tabs fold there.
+    foldInAll: true,
     views: [
       ...PRICE_VIEWS("futures"),
       { key: "sentiment", label: "Sentiment", hint: "What the experts and the media are saying about each name: scores, change, disagreement, coverage spikes", words: "sentiment experts media public analysts insiders options short news coverage disagree" },

@@ -110,8 +110,32 @@ export function shortWhy(why: string | null | undefined): string | null {
   if (why === "the fiscal years on file are not three years apart") return "years gap";
   if (why === "no interest expense filed") return "none filed";
   if (why === "no P/E") return "no P/E";
+  // tabs23 (live check 50717983861: EV/EBIT 14, FCF yield 10, Altman Z 8 and 3-yr dilution 6 of the first 100 rows
+  // still a bare dash): the rest of score.ts's reasons, each in two or three words.
+  if (why === "not used for banks and insurers") return "n/a: finance";
+  if (why === "no cash figure filed" || why === "no cash figure filed, so no enterprise value") return "no cash filed";
+  if (/^enterprise value (is )?zero or below/.test(why)) return "EV ≤ 0";
+  if (why === "negative book value") return "neg. book";
+  if (/^no .* filed/.test(why)) return "not filed";
+  if (why === "balance-sheet figures not kept yet" || why === "past year-end figures not kept yet (kept from the company's next SEC read)") return "not read yet";
+  if (why === "no cover-page share count about three years back") return "< 3 years";
+  if (why === "needs a year of income, cash flow and assets") return "< 1 year";
+  if (why === "not all nine parts are on file for the last two years") return "parts missing";
+  if (why === "forecast loss") return "forecast loss";
+  if (/^a split since/.test(why)) return "split";
+  if (why === "no analysts' forecast stored") return "no forecast";
+  if (why === "dividends not read for this listing yet") return "not read yet";
   return null;
 }
+
+/**
+ * tabs23: the reason word of an empty Signal or News mood cell (Signal 44 and News mood 81 of the first 100 rows were a
+ * bare dash). "not scored": the Signal card holds no reading for the stock this session; "no news": no media record.
+ */
+export const CONTEXT_EMPTY = {
+  signal: { text: "not scored", why: "the Signal card holds no reading for this stock on this session" },
+  mood: { text: "no news", why: "no news record for this stock (the media reader keeps one only for stocks in the news)" },
+} as const;
 
 /** What an empty insider cell says: none filed (the filing list was read), not read yet, or a dash on an older row. */
 export function insiderEmpty(read: string | null | undefined): { text: string; why: string } {

@@ -191,8 +191,12 @@ function Status({ load }: { load: NonNullable<SmallDealsLoad["load"]> }) {
  * key words"): the counts, band filings the SEC's full-text search found that the reader has not read yet, and stored
  * headlines waiting for their filing. A news row leaves this list once a filing of the same company turns up.
  */
+/** tabs23: the headlines awaiting a filing sat above every Deals sub-tab at full length (about 13,000 px on a phone). */
+const AWAITING_FIRST = 10;
+
 function Leads({ load }: { load: NonNullable<SmallDealsLoad["load"]> }) {
   const l = load.leads;
+  const awaiting = useShowFirst(l?.awaiting ?? [], AWAITING_FIRST, "headlines");
   if (!l) return null;
   return (
     <section className="rounded-xl border border-border bg-surface px-4 py-3 text-sm" data-testid="deals-leads">
@@ -228,7 +232,7 @@ function Leads({ load }: { load: NonNullable<SmallDealsLoad["load"]> }) {
         <p className="mt-1 text-xs text-muted">No stored headline is waiting: {l.counts.newsHits ? `all ${n0(l.counts.newsHits)} news hits have a filing of the same company` : "no headline of the last 30 days names a deal phrase and a company in the band"}.</p>
       ) : (
         <ul className="mt-1 space-y-1 text-xs" data-deals-news-awaiting>
-          {l.awaiting.map((h) => (
+          {awaiting.shown.map((h) => (
             <li key={h.id} className="flex flex-wrap items-baseline gap-x-2">
               <span className="font-mono font-semibold">{h.symbol}</span>
               <span className="text-muted">{h.day}</span>
@@ -238,6 +242,7 @@ function Leads({ load }: { load: NonNullable<SmallDealsLoad["load"]> }) {
           ))}
         </ul>
       )}
+      {awaiting.more}
       <p className="mt-1 text-xs text-muted">A headline is not a filing, so these rows are not read or classed. Each leaves this list once a filing by the same company is found, from a day before to 30 days after.</p>
     </section>
   );

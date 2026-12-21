@@ -8,7 +8,7 @@ import { shareRead } from "@/lib/share-read";
 import { loadExploderForwardBoard, type ExploderForwardLoad } from "@/lib/exploder-forward.functions";
 import { breakoutResults } from "@/lib/breakout-results";
 import { NOT_A_FORECAST, RULES, STAGE_WORDS, UNTESTED, dash, pctText, signedPct, timesText, type RuleId } from "@/lib/breakout-rules";
-import { UNTESTED_FLAGS, UNTESTED_WORDS, VOLUME_NOTE, growthLine, type FlagId, type ListKind, type RadarRow } from "@/lib/breakout-forward";
+import { UNTESTED_FLAGS, UNTESTED_WORDS, VOLUME_NOTE, growthLine, growthWhy, type FlagId, type ListKind, type RadarRow } from "@/lib/breakout-forward";
 import { KIND_WORDS, RULE_VERSION, breakoutCount, passedRules, ruleStatus, sharpWords, tripped, type RuleStatus } from "@/lib/breakout-status";
 import { exploderResults } from "@/lib/exploder-results";
 import { Panel, PanelHeader } from "@/components/ui/panel";
@@ -375,9 +375,9 @@ export function BreakoutWatchlist({ onOpen }: { onOpen?: (row: { id: string; nam
                     <td className="py-1 pr-3"><NowCell id={r.id} kind={r.kind} /></td>
                     <td className="py-1 pr-3">{pctText(r.high252 && r.close ? r.close / r.high252 - 1 : null)}</td>
                     <td className="py-1 pr-3">{r.rsPercentile == null ? dash : Math.round(r.rsPercentile)}</td>
-                    {!noEps && <td className="py-1 pr-3">{signedPct(r.extras?.growth?.epsYoy[0])}</td>}
-                    {!noSales && <td className="py-1 pr-3">{signedPct(r.extras?.growth?.salesYoy[0])}</td>}
-                    <td className="py-1 pr-3">{r.flags.canslim == null ? dash : r.flags.canslim ? "met (untested)" : "not met"}</td>
+                    {!noEps && <td className="py-1 pr-3"><GrowthCell x={r.extras} v={r.extras?.growth?.epsYoy[0]} /></td>}
+                    {!noSales && <td className="py-1 pr-3"><GrowthCell x={r.extras} v={r.extras?.growth?.salesYoy[0]} /></td>}
+                    <td className="py-1 pr-3">{r.flags.canslim == null ? <GrowthCell x={r.extras} v={null} /> : r.flags.canslim ? "met (untested)" : "not met"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -393,6 +393,13 @@ export function BreakoutWatchlist({ onOpen }: { onOpen?: (row: { id: string; nam
       </div>
     </Panel>
   );
+}
+
+/** tabs23: a growth figure, or the reason word for its absence (growthWhy). */
+function GrowthCell({ x, v }: { x: Parameters<typeof growthWhy>[0]; v: number | null | undefined }) {
+  const why = growthWhy(x, v);
+  if (!why) return <>{signedPct(v)}</>;
+  return <span className="text-xs text-muted" title={why.title} data-growth-why="">{why.word}</span>;
 }
 
 const PART_WORDS: Record<Ingredient["part"], string> = { fuel: "Fuel", spark: "Spark", confirmation: "Confirmation" };

@@ -72,8 +72,11 @@ function Question({ row, rank, open, onToggle, watched, onWatch, showVenue = tru
         <button type="button" onClick={onWatch} aria-pressed={watched} aria-label={watched ? "Stop watching this question" : "Watch this question"} title={watched ? "Stop watching this question" : "Watch this question"} className={`grid w-11 shrink-0 place-items-center text-lg leading-none sm:w-12 ${watched ? "text-primary" : "text-muted hover:text-fg"}`}>
           {watched ? "★" : "☆"}
         </button>
-        <button type="button" onClick={() => onToggle(self.current)} aria-expanded={open} className="group flex min-h-16 min-w-0 flex-1 items-center justify-between gap-3 py-3 pr-3 text-left sm:pr-4">
-          <span className="min-w-0">
+        {/* tabs23: on a phone the badge, the chance and the arrow (about 220 px, none shrinks) left the question about 80 px,
+            one word a line: a row drew about 1,300 px (bets/questions 38,819 px on a phone, 4,239 wide). There they wrap
+            under the question, which keeps the full width. */}
+        <button type="button" onClick={() => onToggle(self.current)} aria-expanded={open} className="group flex min-h-16 min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3 pr-3 text-left sm:flex-nowrap sm:gap-3 sm:pr-4" data-question-row="">
+          <span className="min-w-0 basis-full sm:basis-auto">
             <span className="block text-sm font-medium leading-snug group-hover:text-primary">{rank != null && <span className="mr-1.5 font-mono text-muted">#{rank}</span>}{row.title}</span>
             {/* One card layout (betsnext2): the same facts, in the same order and words, as the board and the event list. */}
             <BetFacts

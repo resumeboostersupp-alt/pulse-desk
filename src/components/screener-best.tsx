@@ -17,6 +17,10 @@ import { lineageNote } from "@/lib/lineage";
 import { earningsLine, type NextEarnings } from "@/lib/next-earnings";
 import { LEVEL_TEXT } from "@/lib/freshness";
 import { SessionAsOf } from "@/components/ui/session-as-of";
+import { useShowFirst } from "@/components/ui/show-first";
+import { FIRST_ROWS } from "@/lib/show-first";
+
+const NO_BEST: readonly Best[] = [];
 
 const n = (x: number) => x.toLocaleString("en-US");
 const pct = (x: number | null) => fmtSignedPct(x, 2);
@@ -77,6 +81,8 @@ export function BestBuys({ onOpen }: { onOpen: (symbol: string, name: string) =>
   const fetchPage = useServerFn(loadBestBuys);
   const [view, setView] = useState<BestPage | { unavailable: string } | null>(null);
   const [showHard, setShowHard] = useState(false);
+  // tabs23: the first 25 BUYs (the recorded top 10 among them), then "Show all" (screener/opportunities 30,848 px on a phone).
+  const first = useShowFirst(view && !("unavailable" in view) ? view.rows : NO_BEST, FIRST_ROWS, "BUYs");
   useEffect(() => {
     let stale = false;
     fetchPage()
@@ -119,7 +125,10 @@ export function BestBuys({ onOpen }: { onOpen: (symbol: string, name: string) =>
         )}
       </div>
       {view.rows.length ? (
-        <ol className="divide-y divide-border">{view.rows.map((b, i) => <Row key={b.symbol} b={b} i={i} view={view} onOpen={onOpen} />)}</ol>
+        <>
+          <ol className="divide-y divide-border">{first.shown.map((b, i) => <Row key={b.symbol} b={b} i={i} view={view} onOpen={onOpen} />)}</ol>
+          {first.more && <div className="border-t border-border px-4" data-best-more>{first.more}</div>}
+        </>
       ) : (
         <p className="px-4 py-4 text-sm text-muted">No tradable BUY at this close.</p>
       )}
