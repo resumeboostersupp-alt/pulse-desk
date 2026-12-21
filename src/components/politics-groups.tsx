@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { chancePct } from "@/components/ui/bet-format";
 import { useServerFn } from "@tanstack/react-start";
 import type { Politics } from "@/lib/odds.functions";
@@ -73,6 +73,9 @@ export function PollAveragesBlock({ averages }: { averages: PollAverages | null 
   );
 }
 
+/** How many questions of a group are drawn before it is opened (most traded first). */
+const GROUP_FIRST = 25;
+
 /** Politics tab: every listed question grouped by race or topic, with price history, volume, venue gap and close; polls below. */
 export function PoliticsGroups({ data }: { data: Politics | null }) {
   const read = useServerFn(loadPoliticsExtraFn);
@@ -81,6 +84,9 @@ export function PoliticsGroups({ data }: { data: Politics | null }) {
   const hist = new Map((extra?.history.data ?? []).map((h) => [h.slug, h]));
   // bets9 item 5: the kept daily poll average beside each approval and generic-ballot question, with its source and date.
   const polls = (title: string) => pollLinesFor(title, extra?.averages);
+  // bets9 item 4: each group shows its first GROUP_FIRST questions (most traded first) until opened; the phone page was
+  // 39,493 px before any fold on 2026-12-20 (live check), with every question of every group drawn.
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   if (!data) return null;
   return (
     <section className="rounded-xl border border-border bg-surface">
@@ -100,7 +106,7 @@ export function PoliticsGroups({ data }: { data: Politics | null }) {
           <div key={g.group} className="px-4 py-3">
             <h3 className="text-xs uppercase tracking-wider text-muted">{g.label} ({g.fields.length})</h3>
             <ul className="mt-1 divide-y divide-border">
-              {g.fields.map((f) => {
+              {(opened.has(g.group) ? g.fields : g.fields.slice(0, GROUP_FIRST)).map((f) => {
                 const lead = [...f.outcomes].sort((a, b) => b.p - a.p)[0];
                 const h = f.venue === "Polymarket" ? hist.get(f.id) : undefined;
                 return (
@@ -130,6 +136,11 @@ export function PoliticsGroups({ data }: { data: Politics | null }) {
                 );
               })}
             </ul>
+            {g.fields.length > GROUP_FIRST && !opened.has(g.group) ? (
+              <button type="button" className="mt-1 text-xs text-primary hover:underline" onClick={() => setOpened((o) => new Set([...o, g.group]))}>
+                Show all {g.fields.length} questions in {g.label} ({g.fields.length - GROUP_FIRST} more, less traded)
+              </button>
+            ) : null}
           </div>
         ))}
       </div>
