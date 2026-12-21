@@ -43,7 +43,7 @@ const lagOf = (h) => Math.max(1, Math.ceil(h / L.step) - 1);
 const spanOf = (part) => ({ from: part.from, to: part.to });
 
 // ------------------------------------------------------------------ the run
-function chanceMap(D, panel, res) {
+export function chanceMap(D, panel, res) {
   const out = new Map();
   for (const x of [...res._selection, ...res._report]) out.set(keyOf(panel.series[D.rows.s[x.i]].id, D.dates[x.k].day), x[res._key]);
   return out;
