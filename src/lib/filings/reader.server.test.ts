@@ -162,6 +162,43 @@ test("facts: compact XBRL for companies whose lists are read, with their periodi
   assert.deepEqual(got[1].filings.map((f: { accession: string }) => f.accession), ["0000001234-24-000005", "0000001234-25-000010"]);
 });
 
+test("facts (learn7): a company whose lists are not read yet has them read first, then its facts; the docs pass then skips the lists", async () => {
+  const sql = await setup();
+  const companyfacts = { facts: { "us-gaap": { Assets: { units: { USD: [{ end: "2024-12-31", val: 10, accn: "0000001234-25-000010", filed: "2025-02-20", form: "10-K" }] } } } } };
+  const asked: string[] = [];
+  const json = async (u: string) => (asked.push(u), u.includes("/submissions/CIK0000001234.json") ? SUBMISSIONS : u.includes("companyfacts/CIK0000001234.json") ? companyfacts : null);
+  const run = await R.serveFacts(sql, { force: true, pace: async () => undefined, json, until: Date.now() + 10_000 });
+  assert.deepEqual(asked, ["https://data.sec.gov/submissions/CIK0000001234.json", "https://data.sec.gov/api/xbrl/companyfacts/CIK0000001234.json"]);
+  assert.equal(run.requests, 2);
+  assert.match(run.stop, /lists read first for 1 companies/);
+  const got = lines(run.body);
+  assert.equal(got.length, 2);
+  assert.deepEqual(got[1].filings.map((f: { accession: string }) => f.accession), ["0000001234-24-000005", "0000001234-25-000010"]);
+  const [co] = await sql<{ listed: boolean; facts_status: string }>`select lists1_at is not null as listed, facts_status from filing_companies where cik = '1234'`;
+  assert.deepEqual(co, { listed: true, facts_status: "ok" });
+  // The docs pass reads no list again: its first request is a document.
+  const log: string[] = [];
+  await R.serveDocs(sql, { ...fakes(log), until: Date.now() + 20_000 });
+  assert.ok(log.length > 0 && !log.some((u) => u.includes("/submissions/")), log.join(" "));
+  // Facts are not read again inside 90 days; a company whose lists failed is never taken.
+  const again = await R.serveFacts(sql, { force: true, pace: async () => undefined, json, until: Date.now() + 10_000 });
+  assert.equal(again.requests, 0);
+  await sql`insert into filing_companies (cik, symbol, pass1_done) values ('999', 'GONE', true)`;
+  const none = await R.serveFacts(sql, { force: true, pace: async () => undefined, json, until: Date.now() + 10_000 });
+  assert.equal(none.requests, 0);
+  assert.equal(none.stop, "no company due");
+});
+
+test("facts (learn7): lists that cannot be read close the company as the docs pass would, with no facts request", async () => {
+  const sql = await setup();
+  const asked: string[] = [];
+  const run = await R.serveFacts(sql, { force: true, pace: async () => undefined, json: async (u: string) => (asked.push(u), null), until: Date.now() + 10_000 });
+  assert.deepEqual(asked, ["https://data.sec.gov/submissions/CIK0000001234.json"]);
+  assert.equal(lines(run.body).length, 1);
+  const [co] = await sql<{ pass1_done: boolean; facts_status: string }>`select pass1_done, facts_status from filing_companies where cik = '1234'`;
+  assert.deepEqual(co, { pass1_done: true, facts_status: "none" });
+});
+
 test("the panel and the row flags read the store; the forward record writes events on their entry session", async () => {
   const sql = await setup();
   await R.serveDocs(sql, { ...fakes([]), until: Date.now() + 20_000 });
