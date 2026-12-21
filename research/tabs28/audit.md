@@ -1,7 +1,14 @@
 # tabs28 audit, 2026-12-21
 
-Before figures: live check run of tabs26 (tabs26-after) and its page timing at 10:03 UTC (tabs26-timing). The check after
-tabs27 had not been published when this was written, so every "before" is tabs26's.
+Before figures: live check of tabs26 (tabs26-after) and its page timing at 10:03 UTC (tabs26-timing).
+
+## The check after tabs27 (tabs27-after, 522 loads)
+
+- Pages that move more than 0.1 while loading: 0 (9 before). Dividends, Everything, wide: 0.118 to 0.034 in that run,
+  without this round's fix, so the cause below was still there and its size varies by load.
+- Phone pages over 18,000 px: one, a stock's page (19,940). Polymarket questions 21,643 to 15,756, Under $10 price 20,546 to 14,647.
+- Closest to the line, for the next round: strategic/companies wide 0.096, swing/all and swing/ranking wide 0.091.
+- Slowest: an index's and a fund's page on a phone (6.8 s), Kalshi questions wide (6.5 s, before this round's query change).
 
 ## Speed: what was measured first
 
