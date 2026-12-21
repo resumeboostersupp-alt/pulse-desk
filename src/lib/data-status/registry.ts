@@ -387,6 +387,14 @@ export const DATASETS: readonly Dataset[] = [
     usedBy: "explosive4, squeeze, catalyst size, implied move", source: "Alpha Vantage (25 a day), Yahoo",
   },
   {
+    id: "eps-estimates", name: "EPS estimates, point in time",
+    what: "Each company's consensus EPS estimate for its next report as Alpha Vantage's calendar gave it, a new row each time it changes (learn7, migration 0346): the revision history later tests need. Starts 2026-12-21; nothing before is kept.",
+    tables: ["eps_estimates"], newest: "select max(seen_at) as newest from eps_estimates", rule: { kind: "hours", hours: 72 },
+    coverage: { sql: "select (select count(distinct symbol) from eps_estimates where report_date >= current_date)::int as n, (select count(distinct symbol) from eps_estimates)::int as of", of: "companies with an estimate for a report still ahead" },
+    validity: [{ id: "estimate-after-report", text: "estimates first seen after their own report day", sql: "select count(*)::int as bad from eps_estimates where seen_at::date > report_date + 1" }],
+    usedBy: "stored for later registered tests of estimate revisions (none yet)", source: "Alpha Vantage earnings calendar (the read the Catalysts step already makes; no extra request)",
+  },
+  {
     id: "earnings-date-check", name: "Earnings dates: how often they were right",
     what: "Each earnings date the Catalysts tab stored before the event, against the results filing actually seen (SEC 8-K item 2.02 filed the session before, on, or after the stored date). Coverage reads: stored dates that matched, of those with a results filing seen within 45 days.",
     tables: [], kv: ["catboll-earnings-check"], newest: kvAt("catboll-earnings-check"), rule: { kind: "hours", hours: 30 },
