@@ -43,7 +43,7 @@ Not covered under "move since a call": why-picks, exploder weeks, the under-$10 
 | Commodities: the headline price and the first month of the curve under it are different contracts (Brent 87.80 is March; the curve starts at February's 90.02) | about 12 of 30 markets | Both prices are right. The card now names the contract |
 | Analysts' average target showed no date | every stock page with one | It says the day it was read |
 | OKX's long and short account ratio showed no read time | BTC and ETH pages | Source and read time added |
-| Scan rows still holding a price read before the close | 5 (AHG 11-30 and 12-03, CDZIP 12-04, FRMEP 12-01, VCRE 12-03) | Marketstack holds exactly the official close. Amendment `2026-12-21-pipeline8-early-read-second-source`; by hand, dry run first. **Not applied yet** |
+| Scan rows still holding a price read before the close | 4 (AHG 11-30 and 12-03, CDZIP 12-04, VCRE 12-03) | Marketstack holds exactly the official close. Amendment `2026-12-21-pipeline8-early-read-second-source`; by hand, dry run first. **Not applied yet** |
 
 The tests for these fail without the change, except the corrected checks: their tests were first run after the change, so no failing run of the old checks is on record.
 
@@ -52,7 +52,7 @@ The tests for these fail without the change, except the corrected checks: their 
 - **529 missing sessions.** In 36 of 40 sampled stocks Marketstack's stored bars start on 2026-11-27 or 2026-12-07 (the read did not reach the start for the other four), and the sessions named are mostly August to early December: not collected yet, rather than dropped on the way. The gap run now counts each cause (before the first bar, after the newest, skipped, no bars). For some (BY 12-04, AMC 12-01, ADT 12-03 and 12-04) the scan holds a price, but it may be from before the close, so it does not fill the gap.
 - **352 rows not measured.** A one-day move above 45% inside the window. The stored rows are kept as they are.
 - **screen-ret1, 13.** 2 are SITM. The others have a wrong previous close (rows above) or a missing session: BY 12-07 reads -2.75%, the move over two sessions; one session was -2.09%. No second source holds BY's 12-04 close.
-- **closes-vs-screen, 15.** 6 are SITM; 5 are proved and repairable; MGRT 12-03 and 12-04 and AIIR 11-30 and 12-01 have no Marketstack bar.
+- **closes-vs-screen, 15.** 6 are SITM; 4 are proved and repairable. FRMEP 12-01 is proved wrong too (25.4; both other stores hold 25.185), but it is under 2% apart, so the new rule does not concern it. The 10:01Z repair left it, probably as one of the 30 rows with no close stored 5 or 20 sessions back; not confirmed. MGRT 12-03 and 12-04 and AIIR 11-30 and 12-01 have no Marketstack bar.
 - **closes-step-no-cause, 16.** No second stored source reaches back to those days. JBIO's day matches a split Marketstack lists. DMRA (3.71 to 17.92 on 2025-10-07, then 4.95 to 17.25 on 2025-11-10) looks odd and is not settled.
 - **short-previous, 20.** Nearly all are the 30 October report against 13 November; most likely FINRA corrected the earlier one. Not confirmed.
 - **TON-USD, 1.** Proved: until commit 267de066 (20:13Z that day) the price came from another coin with the same symbol on Yahoo. Rows before then are that coin's and are still stored. No later step was found.
@@ -89,7 +89,7 @@ Left: 143 of the 163 have no check on the date inside. On some lists (the risk s
 ## After the deploy, in minutes 00-09 or 30-39
 
 1. `?only=reconcile`: the first real run of the new kinds.
-2. `?only=pipeline7&step=remeasure&second=1`: a dry run; expect the five rows above under `second`. Then the same with `&apply=1`.
+2. `?only=pipeline7&step=remeasure&second=1`: a dry run; expect the four rows above under `second`. Then the same with `&apply=1`.
 3. `?only=pipeline7&step=foreign-days`: read `dated`.
 4. `?only=audit1&family=prices`: the split and step causes.
 
