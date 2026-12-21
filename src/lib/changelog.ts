@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "Six formulas fixed: news sessions, price ages, earnings dates, the S&P options chance and two fee lines",
+    changes: [
+      { kind: "fix", text: "News about a company that arrives after the market's real close (1 p.m. on Christmas Eve, 4 p.m. in summer) now counts toward the next session in the news event study, as its test was written." },
+      { kind: "fix", text: "The wider stock directory says how old each price is correctly: a close from the session before reads as one session old, not as the last close." },
+      { kind: "fix", text: "A company reporting earnings tomorrow morning no longer shows as already reported the evening before." },
+      { kind: "fix", text: "The options-based chance on S&P 500 questions counts market holidays and half days to the close, so it is no longer about a fifth too wide over a holiday week." },
+      { kind: "fix", text: "Costs after fees on Polymarket questions with an unusual fee schedule now include the fee at its highest listed rate instead of none." },
+      { kind: "fix", text: "The edge table no longer says \"after fees\" for three tests that took no fee off." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "New media sources: Pew Research headlines on the bet event cards, two pollster feeds built and waiting",
     changes: [
       { kind: "data", text: "Bet event cards: Pew Research Center headlines are read behind the site's non-commercial switch (headline, outlet, time and link only, credited to Pew), so a Politics, Economy or Culture card can show Pew's survey findings as background." },
