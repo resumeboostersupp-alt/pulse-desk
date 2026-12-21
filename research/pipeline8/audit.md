@@ -39,7 +39,7 @@ Not covered under "move since a call": why-picks, exploder weeks, the under-$10 
 
 | Fault | Figures | Fix |
 |---|---:|---|
-| A source that answers on time with an old figure passed every freshness check. Weekly jobless claims ended on 21 November and Treasury auction results on 15 October, both marked fresh | 2 of 27 sources checked | The feed monitors now read the date inside 27 kept answers and name one older than its source's normal cycle (`src/lib/pipeline8/content-age.ts`). The two figures themselves still need a newer source, below |
+| A source that answers on time with an old figure passed every freshness check. Weekly jobless claims ended on 21 November and Treasury auction results on 15 October, both marked fresh | 2 of 27 sources checked | The feed monitors now read the date inside 27 kept answers and name one older than its source's normal cycle (`src/lib/pipeline8/content-age.ts`). The two cards already show their dates; a newer source is a choice, below |
 | Commodities: the headline price and the first month of the curve under it are different contracts (Brent 87.80 is March; the curve starts at February's 90.02) | about 12 of 30 markets | Both prices are right. The card now names the contract |
 | Analysts' average target showed no date | every stock page with one | It says the day it was read |
 | OKX's long and short account ratio showed no read time | BTC and ETH pages | Source and read time added |
@@ -82,7 +82,7 @@ Left: 143 of the 163 have no check on the date inside. On some lists (the risk s
 
 ## Needs another file or a decision
 
-- **Jobless claims and Treasury auctions** (`macro-extra.server.ts`, tabs26's file): the site already keeps newer auction results in `rates-extra:td-auctioned` (2026-12-17). Claims need FRED's ICSA series, not read here.
+- **Jobless claims and Treasury auctions:** neither card is wrong: both show their own dates, and the auction card lists sales whose result is not in the data yet. Both sources publish weeks behind. Newer auction results (to 2026-12-17, TreasuryDirect) are already kept in `rates-extra:td-auctioned`; using them on the card is a small change. Newer claims need another source, such as FRED's ICSA series, which this site does not read.
 - **CFTC positions:** the newest report is dated Wednesday 2026-12-16 and the one before Monday 2026-12-14, so "change on the week" may cover two days. Not settled.
 - **BLS release dates:** FRED answers with no date still to come, so the list is empty. The page falls back to its note.
 
