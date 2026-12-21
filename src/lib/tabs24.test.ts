@@ -10,7 +10,7 @@ import { test } from "node:test";
 test("fx rates: the fresh read wins; a late or empty one falls back to a kept copy under seven days old", async () => {
   const { pickRates, KEPT_RATES_MAX_MS } = await import("./tab-extras.server.ts");
   const NOW = Date.now();
-  const r = (rate: number) => ({ CAD: { ccy: "CAD", bank: "Bank of Canada", rate, label: "x", date: "d", source: "s", url: "u" } });
+  const r = (rate: number) => ({ CAD: { ccy: "CAD", bank: "Bank of Canada", rate, label: "x", date: "d", source: "s", url: "u" } }) as never as import("./tab-extras.server.ts").KeptRates["value"];
   const fresh = { value: r(2.25), at: NOW };
   const kept = { value: r(2.5), at: NOW - 3 * 86400_000 };
   assert.equal(pickRates(fresh, kept, NOW), fresh);

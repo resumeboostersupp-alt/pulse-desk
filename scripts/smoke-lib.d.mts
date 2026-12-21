@@ -31,3 +31,5 @@ export function completenessSummary(records: any[], previous?: any): { cells: nu
 export function judgeClicks(clicks: any): string[];
 export function linkProblems(links: Array<{ href: string; text?: string }>, opts: { site: string; here: string; ids: string[]; resolveTab: (raw: string | null) => any; viewsOf: (tab: string) => any }): Array<{ href: string; text: string; why: string }>;
 export function layoutFindings(layout: { width: number; scrollWidth: number; overflow: { text: string; right: number }[]; overlaps: { a: string; b: string; share: number }[] } | null | undefined): string[];
+export function budgetFindings(rec: any, budget?: any): string[];
+export function tallestWords(tallest: unknown): string;
