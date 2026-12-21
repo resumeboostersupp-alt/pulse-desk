@@ -213,3 +213,18 @@ test("options: the BTC and ETH cards' read starts with the page and is shared wi
   assert.match(strip.slice(0, 600), /cryptoOnce\(fetchCrypto\)\n\s*\.then/);
   assert.doesNotMatch(strip.slice(0, 600), /\n\s*fetchCrypto\(\)\n/);
 });
+
+// ---------------------------------------------------------------- Record views on a phone
+// Live check after tabs23: econ/record 13,547 px on a phone against 1,909 wide, politics/record 13,810 / 2,111,
+// bets/record 16,053 / 3,207, weather/record 17,678 / 3,967: the strategy board's 60 market rows become ~200 px cards.
+
+test("record views: a phone draws the first 12 market cards and Show all; a computer keeps every row", async () => {
+  const { readFileSync } = await import("node:fs");
+  const b = readFileSync(new URL("../components/bets-strategy.tsx", import.meta.url), "utf8");
+  assert.match(b, /export const QUALITY_PHONE_ROWS = 12;/);
+  assert.match(b, /className=\{`border-t border-border align-top \$\{i >= QUALITY_PHONE_ROWS && !all \? "max-sm:hidden" : ""\}`\}/);
+  assert.match(b, /rows\.length > QUALITY_PHONE_ROWS && \(\n\s*<button type="button" className="min-h-11 px-4 text-xs text-primary hover:underline sm:hidden"/);
+  // The hook sits before the empty-list return, so the hook order never changes.
+  const fn = b.slice(b.indexOf("function QualityTable("));
+  assert.ok(fn.indexOf("useState(false)") < fn.indexOf("if (!rows.length) return"));
+});

@@ -66,9 +66,16 @@ function ForwardLine({ forward }: { forward: ForwardStatus | null }) {
   );
 }
 
+/** tabs24: a phone draws this many market cards first (each card is about 200 px), then "Show all". */
+export const QUALITY_PHONE_ROWS = 12;
+
 function QualityTable({ rows, showVenue }: { rows: BoardRow[]; showVenue: boolean }) {
+  // tabs24: on a phone the 60 market cards made every Record view 4.5 to 7 times as tall as on a computer (econ/record
+  // 13,547 px against 1,909, politics/record 13,810 against 2,111, live check after tabs23); the first 12 show there.
+  const [all, setAll] = useState(false);
   if (!rows.length) return <p className="px-4 py-3 text-sm text-muted">No stored market meets this view right now.</p>;
   return (
+    <>
     // A wide table (round 2, 2026-12-07): phone cards, the market name held in view while the figures scroll, and a
     // column that says the same on every row (often "untested: …" in Model edge) said once above the table.
     <WideTable full className="overflow-x-auto">
@@ -88,8 +95,8 @@ function QualityTable({ rows, showVenue }: { rows: BoardRow[]; showVenue: boolea
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => (
-            <tr key={`${r.venue}|${r.id}`} className="border-t border-border align-top">
+          {rows.map((r, i) => (
+            <tr key={`${r.venue}|${r.id}`} className={`border-t border-border align-top ${i >= QUALITY_PHONE_ROWS && !all ? "max-sm:hidden" : ""}`}>
               <td className="max-w-[300px] px-4 py-2">
                 {r.url ? <a href={r.url} target="_blank" rel="noreferrer" className="font-medium hover:text-primary hover:underline">{r.event}</a> : <span className="font-medium">{r.event}</span>}
                 <span className="block text-xs text-muted">{r.outcome !== r.event ? `${r.outcome} · ` : ""}{showVenue ? `${VENUE[r.venue] ?? r.venue} · ` : ""}seen at {et(r.seenAt)}, may be gone</span>
@@ -116,6 +123,12 @@ function QualityTable({ rows, showVenue }: { rows: BoardRow[]; showVenue: boolea
         </tbody>
       </table>
     </WideTable>
+    {rows.length > QUALITY_PHONE_ROWS && (
+      <button type="button" className="min-h-11 px-4 text-xs text-primary hover:underline sm:hidden" onClick={() => setAll((a) => !a)} data-show-first>
+        {all ? "Show fewer" : `Show all ${rows.length.toLocaleString("en-US")} markets`}
+      </button>
+    )}
+    </>
   );
 }
 
