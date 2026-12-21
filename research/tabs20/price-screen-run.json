@@ -1,0 +1,241 @@
+{
+ "registerId": "2026-12-21-tabs20-history-price-screen",
+ "screenVersion": 1,
+ "constants": {
+  "step": 3,
+  "dollarVolume": 3,
+  "match": 0.06,
+  "window": 2,
+  "maxStretch": 260,
+  "tiny": 0.001
+ },
+ "exportVersions": [
+  3
+ ],
+ "window": {
+  "from": "2025-07-25",
+  "to": "2026-11-02",
+  "h": 20
+ },
+ "series": 5039,
+ "seriesScreened": 484,
+ "hits": {
+  "step onto no volume": 35,
+  "share-basis step": 390,
+  "split applied twice": 389,
+  "placeholder close": 91
+ },
+ "sessionsLeftOut": 311008,
+ "before": {
+  "rows": 1471920,
+  "above100": 8834,
+  "below90": 3421,
+  "max": 15520.217905065609,
+  "min": -1.125757524356411
+ },
+ "after": {
+  "rows": 1452612,
+  "above100": 6456,
+  "below90": 2604,
+  "max": 1899.079361957787,
+  "min": -1.125757524356411
+ },
+ "beforeLiquid": {
+  "rows": 1024637,
+  "above100": 2590,
+  "below90": 863,
+  "max": 15520.217905065609,
+  "min": -1.125757524356411
+ },
+ "afterLiquid": {
+  "rows": 1020243,
+  "above100": 2109,
+  "below90": 610,
+  "max": 75.96611594809457,
+  "min": -1.125757524356411
+ },
+ "worstAfter": [
+  {
+   "s": "ELOX",
+   "from": "2026-03-02",
+   "excess": 1899.0794,
+   "liquid": false
+  },
+  {
+   "s": "HAWK",
+   "from": "2026-04-30",
+   "excess": 824.1974,
+   "liquid": false
+  },
+  {
+   "s": "NINE",
+   "from": "2026-03-27",
+   "excess": 782.2055,
+   "liquid": false
+  },
+  {
+   "s": "NCI",
+   "from": "2026-02-11",
+   "excess": 157.0251,
+   "liquid": false
+  },
+  {
+   "s": "MI",
+   "from": "2026-05-08",
+   "excess": 73.1684,
+   "liquid": false
+  },
+  {
+   "s": "LGCL",
+   "from": "2026-08-25",
+   "excess": 70.8157,
+   "liquid": true
+  },
+  {
+   "s": "CXAI",
+   "from": "2026-07-16",
+   "excess": 62.2012,
+   "liquid": true
+  },
+  {
+   "s": "ISPC",
+   "from": "2025-12-31",
+   "excess": 52.9853,
+   "liquid": false
+  },
+  {
+   "s": "ONCO",
+   "from": "2025-12-26",
+   "excess": 52.1393,
+   "liquid": false
+  },
+  {
+   "s": "SDOT",
+   "from": "2025-12-29",
+   "excess": 51.3554,
+   "liquid": false
+  },
+  {
+   "s": "CUE",
+   "from": "2025-12-23",
+   "excess": 45.9117,
+   "liquid": false
+  },
+  {
+   "s": "TANH",
+   "from": "2026-08-06",
+   "excess": 44.5997,
+   "liquid": false
+  },
+  {
+   "s": "JTAI",
+   "from": "2026-07-14",
+   "excess": 40.7833,
+   "liquid": false
+  },
+  {
+   "s": "INHD",
+   "from": "2026-06-05",
+   "excess": 36.5957,
+   "liquid": false
+  },
+  {
+   "s": "TDIC",
+   "from": "2026-04-15",
+   "excess": 33.8637,
+   "liquid": false
+  }
+ ],
+ "worstAfterLiquid": [
+  {
+   "s": "NCI",
+   "from": "2026-02-26",
+   "excess": 75.9661,
+   "liquid": true
+  },
+  {
+   "s": "LGCL",
+   "from": "2026-08-25",
+   "excess": 70.8157,
+   "liquid": true
+  },
+  {
+   "s": "CXAI",
+   "from": "2026-07-16",
+   "excess": 62.2012,
+   "liquid": true
+  },
+  {
+   "s": "INHD",
+   "from": "2026-05-12",
+   "excess": 27.8421,
+   "liquid": true
+  },
+  {
+   "s": "PAVS",
+   "from": "2025-12-23",
+   "excess": 13.5753,
+   "liquid": true
+  },
+  {
+   "s": "NVA",
+   "from": "2025-10-03",
+   "excess": 9.1888,
+   "liquid": true
+  },
+  {
+   "s": "RPGL",
+   "from": "2026-05-19",
+   "excess": 8.9309,
+   "liquid": true
+  },
+  {
+   "s": "BATL",
+   "from": "2026-02-05",
+   "excess": 8.3244,
+   "liquid": true
+  },
+  {
+   "s": "OTLK",
+   "from": "2026-05-19",
+   "excess": 6.227,
+   "liquid": true
+  },
+  {
+   "s": "GUTS",
+   "from": "2026-09-03",
+   "excess": 6.1137,
+   "liquid": true
+  },
+  {
+   "s": "EPSM",
+   "from": "2025-08-11",
+   "excess": 5.8808,
+   "liquid": true
+  },
+  {
+   "s": "DFLI",
+   "from": "2025-09-05",
+   "excess": 5.8388,
+   "liquid": true
+  },
+  {
+   "s": "SIDU",
+   "from": "2025-12-05",
+   "excess": 5.6577,
+   "liquid": true
+  },
+  {
+   "s": "CAR",
+   "from": "2026-03-23",
+   "excess": 5.5809,
+   "liquid": true
+  },
+  {
+   "s": "MOBX",
+   "from": "2026-02-02",
+   "excess": 4.9791,
+   "liquid": true
+  }
+ ]
+}

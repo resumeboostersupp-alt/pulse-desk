@@ -13,6 +13,7 @@
 //     closes of a short pack and the volumes of any pack (marketstackFill). A reading resting on either is outside the
 //     registered forward record (2026-12-20-screener2-wide-indicator-forward reads one year of Yahoo closes) and says so.
 import { keptDays, type Pack } from "./screener-every.ts";
+import { screenSeries } from "./learn/price-screen.ts";
 
 export const MIN_CLOSES = 210;
 /** A pack whose closes span this many calendar days or more holds a year: fewer than 210 closes then means sparse trading. */
@@ -162,6 +163,22 @@ export function msAdjusted(rows: ReadonlyArray<{ day: string; close: number; vol
     if (Number.isFinite(f) && f > 0 && f !== 1) k *= f;
   }
   return out;
+}
+
+/**
+ * tabs20 item 3 (register 2026-12-21-tabs20-history-price-screen): msAdjusted, then the price screen
+ * (learn/price-screen.ts): a split applied twice before it happened is multiplied back, and placeholder closes,
+ * share-basis steps and steps onto no volume are left out, so none of them reaches the Screener's stored packs.
+ */
+export function msScreened(rows: ReadonlyArray<{ day: string; close: number; volume: number | null; splitFactor: number }>): { days: MsDay[]; hits: number } {
+  const adj = msAdjusted(rows);
+  const sf = new Map(rows.map((r) => [r.day, r.splitFactor]));
+  const scr = screenSeries(adj.map((r) => r.day), adj.map((r) => r.close), adj.map((r) => r.volume), adj.map((r) => sf.get(r.day) ?? 1));
+  const days: MsDay[] = [];
+  adj.forEach((r, i) => {
+    if (scr.keep[i]) days.push({ day: r.day, close: scr.c[i], volume: scr.v?.[i] ?? r.volume });
+  });
+  return { days, hits: scr.hits.length };
 }
 
 /** Close agreement Marketstack's rows must show with the pack on the days both hold (median gap). */

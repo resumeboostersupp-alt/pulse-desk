@@ -49,8 +49,8 @@ test("two repairs stack on the earlier closes; undoRepairs gives the stored clos
   back.forEach((x, i) => assert.ok(Math.abs(x - c[i]) < 1e-6 * c[i]));
 });
 
-test("the export (body version 3) repairs a pack whose split was applied twice and logs it in rp", () => {
-  assert.equal(EXPORT_VERSION, 3);
+test("the export (body version 3, and 4 with tabs20's price screen after it) repairs a pack whose split was applied twice and logs it in rp", () => {
+  assert.equal(EXPORT_VERSION, 4);
   // already-adjusted closes before a 7:1 that the pack also carries as split_factor: dividing again puts them 7x low
   const s = msSeries({ d: ["2014-06-05", "2014-06-06", "2014-06-09", "2014-06-10"], c: [92.4, 92.2, 93.7, 94.25], vol: [7e6, 7e6, 7e6, 7e6], sf: [1, 1, 7, 1] });
   assert.equal(s.rp?.length, 1);

@@ -12,6 +12,7 @@ import { FOMC_MEETINGS } from "../outside/release-calendar.ts";
 import { filingTypes, type EventType } from "./study.ts";
 import { WORLD_SUFFIX, cleanAdjusted } from "../marketstack.ts";
 import { repairSplits, REPAIR_VERSION, type Repair } from "../learn/split-repair.ts";
+import { screenSeries, type ScreenHit } from "../learn/price-screen.ts";
 
 /** Bar-days per part: keeps a gzipped part well under the platform's response limit. */
 export const PART_BAR_DAYS = 300_000;
@@ -75,10 +76,15 @@ export async function exportStatus(sql: Sql): Promise<ExportStatus> {
   };
 }
 
-type Series = { d: number[]; c: number[]; v: Array<number | null> | null; sf: number[] | null; rp?: Repair[] };
+type Series = { d: number[]; c: number[]; v: Array<number | null> | null; sf: number[] | null; rp?: Repair[]; sc?: ScreenHit[] };
 
-/** Body version: 2 = newer marketstack_eod rows appended (dataaudit11 O3); 3 = the split repair step (learn3 stage B). */
-export const EXPORT_VERSION = 3;
+/**
+ * Body version: 2 = newer marketstack_eod rows appended (dataaudit11 O3); 3 = the split repair step (learn3 stage B);
+ * 4 = the price screen after it (tabs20, register 2026-12-21-tabs20-history-price-screen, src/lib/learn/price-screen.ts):
+ * a split applied twice before it happened is multiplied back, and placeholder closes, share-basis steps and steps onto
+ * no volume are left out, each logged in the series' `sc`.
+ */
+export const EXPORT_VERSION = 4;
 
 /**
  * One stored Marketstack pack as the export's series: every close on today's share basis (the traded close divided by
@@ -99,13 +105,17 @@ export function msSeries(p: { d: string[]; c: number[]; vol: Array<number | null
   const splits = new Map<string, number[]>();
   for (const b of raw) if (b.splitFactor !== 1 && b.splitFactor > 0) splits.set(b.day, [...(splits.get(b.day) ?? []), b.splitFactor]);
   const fix = repairSplits(kept.map((b) => b.day), kept.map((b) => adj.get(b.day) as number), splits, "marketstack split_factor");
+  // tabs20: the price screen after the repair, on volumes on the same basis (shares scale inversely to the close)
+  const vols = kept.map((b, q) => (p.vol[b.i] == null ? null : Number(p.vol[b.i]) * (b.close / fix.c[q])));
+  const scr = screenSeries(kept.map((b) => b.day), fix.c, vols, kept.map((b) => b.splitFactor));
   const d: number[] = [], c: number[] = [], v: Array<number | null> = [], sf: number[] = [];
   kept.forEach((b, q) => {
-    const close = fix.c[q];
+    if (!scr.keep[q]) return;
+    const close = scr.c[q];
     const vol = p.vol[b.i];
     d.push(dayNo(b.day)); c.push(r6(close)); v.push(vol == null ? null : r6(vol * (b.close / close))); sf.push(b.splitFactor);
   });
-  return fix.repairs.length ? { d, c, v, sf, rp: fix.repairs } : { d, c, v, sf };
+  return { d, c, v, sf, ...(fix.repairs.length ? { rp: fix.repairs } : {}), ...(scr.hits.length ? { sc: scr.hits } : {}) };
 }
 
 /** A pack with the stored daily rows after its last day appended (rows on or before it are the pack's). */
