@@ -252,6 +252,12 @@ const TAPE_MS = 60_000;
 /** The Options tab's lead: unusual option prints from free data, ranked, with filters, clusters and exclusions. */
 export function UnusualOptions() {
   const fetchView = useServerFn(loadUnusualOptions);
+  // tabs24: the BTC and ETH cards' Deribit read starts with the page, beside the prints, instead of after them (it was
+  // the Options tab's last read: about 3.4 s on Unusual and 7.1 s on Everything, live check after tabs23).
+  const fetchCrypto = useServerFn(loadCryptoOptionsMarket);
+  useEffect(() => {
+    void cryptoOnce(fetchCrypto);
+  }, [fetchCrypto]);
   const [view, setView] = useState<UnusualView | null | undefined>(undefined);
   const [prefs, setPrefs] = useState<FeedPrefs>({ type: "both", minPremium: 0, maxDte: null });
   const [loadedAt, setLoadedAt] = useState<number | null>(null);
@@ -569,12 +575,26 @@ function AfterFold({ prefs }: { prefs: FeedPrefs }) {
 }
 
 /** SPY, QQQ and IWM from their own chains, and BTC and ETH options from Deribit. */
+type CryptoOptions = Awaited<ReturnType<typeof loadCryptoOptionsMarket>>;
+let cryptoRead: { at: number; p: Promise<CryptoOptions> } | null = null;
+/** One Deribit read shared by the page and its strip, kept five minutes (tabs24). */
+export function cryptoOnce(fetchCrypto: () => Promise<CryptoOptions>, now = Date.now()): Promise<CryptoOptions> {
+  if (!cryptoRead || now - cryptoRead.at > 5 * 60_000) {
+    const p = fetchCrypto();
+    cryptoRead = { at: now, p };
+    p.catch(() => {
+      if (cryptoRead?.p === p) cryptoRead = null;
+    });
+  }
+  return cryptoRead.p;
+}
+
 function IndexStrip({ view }: { view: UnusualView }) {
   const fetchCrypto = useServerFn(loadCryptoOptionsMarket);
-  const [crypto, setCrypto] = useState<Awaited<ReturnType<typeof loadCryptoOptionsMarket>> | undefined>(undefined);
+  const [crypto, setCrypto] = useState<CryptoOptions | undefined>(undefined);
   useEffect(() => {
     let alive = true;
-    fetchCrypto()
+    cryptoOnce(fetchCrypto)
       .then((v) => alive && setCrypto(v))
       .catch(() => alive && setCrypto(null));
     return () => {

@@ -199,3 +199,17 @@ test("the late blocks named after tabs23 hold their place while read", async () 
   // FeedBlock applies the hold to its reading line only (bets10).
   assert.match(src("feed-panel.tsx"), /feed === undefined && <p className=\{`text-sm text-muted \$\{hold \?\? ""\}`\}>Reading…<\/p>/);
 });
+
+// ---------------------------------------------------------------- Options: the Deribit read starts with the page
+// Live check after tabs23: options median 3.9 s, max 7.7 s; the last thing each Options load drew was "BTC options
+// (Deribit)", whose read began only after the prints had arrived and drawn the index strip.
+
+test("options: the BTC and ETH cards' read starts with the page and is shared with the strip", async () => {
+  const { readFileSync } = await import("node:fs");
+  const o = readFileSync(new URL("../components/options-unusual.tsx", import.meta.url), "utf8");
+  const lead = o.slice(o.indexOf("export function UnusualOptions()"), o.indexOf("export function UnusualOptions()") + 900);
+  assert.match(lead, /const fetchCrypto = useServerFn\(loadCryptoOptionsMarket\);\n\s*useEffect\(\(\) => \{\n\s*void cryptoOnce\(fetchCrypto\);/);
+  const strip = o.slice(o.indexOf("function IndexStrip("));
+  assert.match(strip.slice(0, 600), /cryptoOnce\(fetchCrypto\)\n\s*\.then/);
+  assert.doesNotMatch(strip.slice(0, 600), /\n\s*fetchCrypto\(\)\n/);
+});
