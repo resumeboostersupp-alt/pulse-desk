@@ -34,6 +34,7 @@ import { AgeBadge, ContextControls, ContextFigures, ContextLines, ContextSources
 import { ErrorState, Skeleton } from "@/components/ui/states";
 import { fmtPct, toneOfText } from "@/components/ui/format";
 import { signedFixed } from "@/lib/signed-text";
+import { lineageNote } from "@/lib/lineage";
 
 /** Matches the shape of LivePrice in use-live-prices.ts: asOf may be unknown. */
 export type LivePrices = Record<string, { price: number; asOf: number | null; /** False when the quote is a last print: market closed, or delayed. */ live?: boolean }>;
@@ -399,7 +400,7 @@ export function CheapStocks({ live, afterGrowth }: { live?: LivePrices; afterGro
       {afterGrowth}
       <View k="price">
       <div className="rounded-xl border border-border bg-surface p-4">
-        <h2 className="text-lg font-semibold">Stocks under $10: which ones tend to jump</h2>
+        <h2 className="text-lg font-semibold" data-lineage="stock-close" title={lineageNote("stock-close")}>Stocks under $10: which ones tend to jump</h2>
         <p className="mt-1 text-sm text-muted">Today's flagged US stocks from $1 to under $10. A few jump, most drift down.</p>
         {load?.savedAt && <p className="mt-2 text-xs text-muted">{savedLabel(load.savedAt)}: the database is not answering, so these are the last saved lists.</p>}
         {/* The honest headline stays in view (it used to sit inside the fold below); a jump list shows no direction. */}

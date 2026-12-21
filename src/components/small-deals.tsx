@@ -25,6 +25,7 @@ import { TabBuyLine } from "@/components/tab-buy-line";
 type SignalRead = ReturnType<typeof useSignalCells>;
 import { LABEL_RULE, MIN_LABELLED, PRECISION_BAR } from "@/lib/smalldeals/labels";
 import { COST_WORDS, HORIZONS, N_FLOOR, STATUS_WORDS } from "@/lib/smalldeals/forward";
+import { lineageNote } from "@/lib/lineage";
 
 const n0 = (x: number) => x.toLocaleString("en-US");
 const SOURCE_WORDS: Record<string, string> = { paper: "the filing", "company figures": "the company's SEC figures", "site flag": "an Under $10 warning", "site price": "the stored close" };
@@ -306,7 +307,7 @@ export function SmallDealsTab() {
   const filtered = JSON.stringify(filters) !== JSON.stringify(NO_DEAL_FILTERS);
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted" data-testid="deals-band">Companies priced {BAND_WORDS}. Read from their own SEC filings.</p>
+      <p className="text-sm text-muted" data-testid="deals-band" data-lineage="sec-filing" title={lineageNote("sec-filing")}>Companies priced {BAND_WORDS}. Read from their own SEC filings.</p>
       {/* tabs21: the lists hold a screen while they are read: "How this tab works" sat under this line in view and was
           pushed off the screen when the lists landed above it (0.39-0.45 of layout shift on deals/all, live check of 3b3698d7). */}
       {data === undefined && <p className="min-h-[100dvh] text-sm text-muted" data-deals-loading="">Loading…</p>}

@@ -19,6 +19,7 @@ import { SpikeExtras, SpikeFollowTable, useSpikeFollow } from "@/components/spik
 import type { SpikeFollowLoad } from "@/lib/daily-tabs.functions";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { fmtSignedPct, toneOfText } from "@/components/ui/format";
+import { lineageNote } from "@/lib/lineage";
 
 const signed = (x: number, d = 1) => fmtSignedPct(x, d);
 const share = (x: number) => `${Math.round(x * 100)}%`;
@@ -198,7 +199,7 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
       )}
       <section className={`rounded-xl border border-primary/40 bg-surface ${result ? "" : "min-h-[100dvh]"}`}>
         <div className="border-b border-border px-4 py-3">
-          <h2 className="text-sm font-medium">Heavy-volume days{result?.day ? `, ${result.day} session` : ""}</h2>
+          <h2 className="text-sm font-medium" data-lineage="stock-close" title={lineageNote("stock-close")}>Heavy-volume days{result?.day ? `, ${result.day} session` : ""}</h2>
           <p className="text-xs text-muted">
             Stocks that moved at least {SPIKE_MOVE} times their usual daily amount on at least {SPIKE_VOLUME} times their usual volume.
             {result?.day ? ` ${allRows.length} found among the ${result.checked} biggest movers of the ${result.scanned != null ? `${result.scanned.toLocaleString("en-US")} ` : ""}stocks scanned. Heaviest volume first.` : ""}

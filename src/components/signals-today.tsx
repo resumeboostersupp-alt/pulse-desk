@@ -11,6 +11,7 @@ import { VerdictBadge } from "@/components/signal-card";
 import { marketHref, screenerHref } from "@/lib/market-address";
 import { verdictWord } from "@/lib/rating-words";
 import { SinceCall } from "@/components/since-call";
+import { lineageNote } from "@/lib/lineage";
 
 type Kind = "equity" | "crypto" | "fx" | "futures";
 type Starred = { id: string; symbol: string; name: string; kind: Kind };
@@ -257,7 +258,7 @@ export function SignalsToday({ watch, onOpen }: { watch: readonly Starred[]; onO
   return (
     <section aria-label="Signals today" className="card mb-4 p-3" data-signals-today>
       <p className="text-xs text-muted">
-        <span className="font-semibold text-fg">Signals today</span> · what the site&apos;s rules read after the last stored close · open a name for its record
+        <span className="font-semibold text-fg" data-lineage="stock-close" title={lineageNote("stock-close")}>Signals today</span> · what the site&apos;s rules read after the last stored close · open a name for its record
       </p>
       {!v && got ? (
         <p className="mt-2 text-sm text-muted">{got.unavailable ?? "No stored readings yet. The site writes them after each trading day's close is stored."}</p>

@@ -110,3 +110,36 @@ test("the buy lists say how far the price has moved since the close the reading 
   assert.match(sc, /useStreamPrice\(symbol, streamSourceOf\(symbol, kind\), ref\)/, "asked only while on screen");
   assert.match(sc, /block truncate text-\[11px\]/, "one fixed line, so a row never grows when a print lands");
 });
+
+// ------------------------------------------------------------------ item 5: lineage notes on more main panels
+
+test("item 5: more main panels carry their figure's lineage note", async () => {
+  const { FIGURES, lineageNote } = await import("./lineage.ts");
+  const panel = comp("ui/panel.tsx");
+  assert.match(panel, /data-lineage=\{lineage\} title=\{lineage \? lineageNote\(lineage, \{ readAt \}\) : undefined\}/, "PanelHeader puts the note on its heading");
+  const want: Array<[string, string]> = [
+    ["bet-value.tsx", 'title="Today\'s opportunities" lineage="bet-price"'],
+    ["bet-board.tsx", '<PanelHeader lineage="bet-price"'],
+    ["live-top.tsx", 'title="What matters right now" tone="accent" as="h1" lineage="live-price"'],
+    ["live-monitor.tsx", 'title="Every market we watch, live" lineage="live-price"'],
+    ["catalysts.tsx", 'title="Upcoming catalysts" lineage="earnings-date"'],
+    ["after-hours.tsx", 'title="After-hours and pre-market movers" lineage="live-price"'],
+    ["screener-best.tsx", 'data-lineage="stock-close" title={lineageNote("stock-close")}'],
+    ["signals-today.tsx", 'data-lineage="stock-close" title={lineageNote("stock-close")}>Signals today'],
+    ["spikes.tsx", 'data-lineage="stock-close" title={lineageNote("stock-close")}>Heavy-volume days'],
+    ["cheap-stocks.tsx", 'data-lineage="stock-close" title={lineageNote("stock-close")}>Stocks under $10'],
+    ["small-deals.tsx", 'data-testid="deals-band" data-lineage="sec-filing" title={lineageNote("sec-filing")}'],
+  ];
+  for (const [f, s] of want) {
+    assert.ok(comp(f).includes(s), `${f}: ${s}`);
+    const id = /lineage(?:="|Note\(")([a-z0-9-]+)"/.exec(s)?.[1] as keyof typeof FIGURES;
+    assert.ok(id && id in FIGURES, `${f}: ${id} is a lineage figure`);
+    assert.match(lineageNote(id), /^.+: .+\. From .+\. How fresh each store is: Sources › Data status\.$/);
+  }
+});
+
+test("item 6: read-clock.ts no longer carries the retired FRED petroleum window", () => {
+  const rc = read("./read-clock.ts");
+  assert.doesNotMatch(rc, /WPSR_FRED|WCESTUS1/);
+  assert.match(rc, /const WPSR: Release = \{ days: \[3\]/, "EIA's own Wednesday window stays");
+});

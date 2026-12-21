@@ -51,7 +51,6 @@ const WEEKDAYS = [1, 2, 3, 4, 5] as const;
 
 const WPSR: Release = { days: [3], atMin: hm(10, 30), windowMin: 150, schedule: "EIA Weekly Petroleum Status Report, Wednesdays 10:30 a.m. ET (eia.gov/petroleum/supply/weekly, release schedule)" };
 const GAS_STORAGE: Release = { days: [4], atMin: hm(10, 30), windowMin: 150, schedule: "EIA Weekly Natural Gas Storage Report, Thursdays 10:30 a.m. ET (ir.eia.gov/ngs/schedule)" };
-const WPSR_FRED: Release = { days: [3], atMin: hm(11, 0), windowMin: 240, schedule: "EIA's Wednesday 10:30 a.m. ET petroleum figures as FRED republishes them later the same day (FRED series WCESTUS1 and others, release \"Weekly Petroleum Status Report\")" };
 const COT: Release = { days: [5], atMin: hm(15, 30), windowMin: 150, schedule: "CFTC Commitments of Traders, Fridays 3:30 p.m. ET (cftc.gov, COT release schedule)" };
 const SOFR: Release = { days: WEEKDAYS, atMin: hm(8, 0), windowMin: 120, schedule: "New York Fed SOFR, BGCR and TGCR, each business day at about 8:00 a.m. ET (newyorkfed.org/markets/reference-rates)" };
 const RRP: Release = { days: WEEKDAYS, atMin: hm(13, 15), windowMin: 120, schedule: "New York Fed reverse repo operation results, each business day after the 12:45-1:15 p.m. ET operation (newyorkfed.org/markets/desk-operations/reverse-repo)" };
