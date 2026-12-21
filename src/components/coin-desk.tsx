@@ -283,6 +283,7 @@ function SupplyDemandCard({ v }: { v: CoinDeskView }) {
           <Src feed={v.funding7d} href="https://www.deribit.com/statistics/BTC/funding-rate" name="Deribit (funding)" />
           <Src feed={v.basis} href="https://www.deribit.com/futures/BTC" name="Deribit (futures)" />
           <Src feed={v.liq} href="https://www.okx.com/trade-swap/btc-usdt-swap" name="OKX (forced closes)" />
+          {pos && <Src feed={v.positioning} href="https://www.okx.com/trading-data" name="OKX (accounts long per short)" />}
         </div>
       </div>
       <p className="text-[11px] text-muted">{CONTEXT} Register 2026-12-06-explosive-h8-crypto-flush-history tested the funding line on history: {v.h8}.</p>

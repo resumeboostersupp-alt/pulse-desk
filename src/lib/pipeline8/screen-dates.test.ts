@@ -30,7 +30,8 @@ test("gapFills: a session with no Marketstack bar says whether it is before, aft
   assert.deepEqual(new Set(left([]).map((l) => l[1])), new Set(["Marketstack holds no bar for this stock yet"]));
 });
 
-test("the analysts' target says the day it was read, and the commodity card names the contract", () => {
+test("the analysts' target says the day it was read, the coin page dates OKX's account ratio, and the commodity card names the contract", () => {
   assert.match(readFileSync(new URL("../../components/price-target.tsx", import.meta.url), "utf8"), /Source: Nasdaq, read \{analyst\.readAt\.slice\(0, 10\)\}/);
+  assert.match(readFileSync(new URL("../../components/coin-desk.tsx", import.meta.url), "utf8"), /<Src feed=\{v\.positioning\}/);
   assert.match(readFileSync(new URL("../../components/commodities.tsx", import.meta.url), "utf8"), /headlineContract\(x\.curve\?\.points/);
 });
