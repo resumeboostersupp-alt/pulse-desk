@@ -7976,6 +7976,18 @@
       "why": "formulas1's audit of the site's formulas (owner 2026-12-21). Two copies of the same session count disagreed; this one was the copy without the calendar.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-12-bestbets-outside-forward' (this amendment is part of it; its own mapping is entry '2026-12-21-formulas1-cboe-sessions-calendar').",
       "entered": "2026-12-21 by the formulas1 builder, alone in its commit, before the code change; no graded row of the Best bets record was read for it."
+    },
+    {
+      "id": "2026-12-21-ratings2-wide-unread-session",
+      "registered": "2026-12-21",
+      "registeredAt": "2026-12-21T08:09Z",
+      "family": "ratings2-2026-12-21",
+      "amends": "2026-12-20-screener2-wide-indicator-forward: when a session's record row is written; changes no rule, input, liquidity label, cost, placebo, horizon, minimum, pass bar, judging date or verdict",
+      "defect": "Found by ratings2's audit in the code (src/lib/screener-every.server.ts writeForward): the session's row is written once, on conflict do nothing, from the Screener rows that carry a reading, with no check that the rule read the session. When SPY's 3-month closes are missing the rule reads no listing (as it did for the $1B+ scan on 2026-12-15 to 12-18, amendment 2026-12-21-signals1-empty-session-not-recorded), and an empty or partly read session would be written for good. That amendment covered the indicator rule's own record and the Best buys record, not this one.",
+      "rule": "A session's row is written only when the rule read at least 50% of the listings it could read: stocks and ADRs outside the $1B+ scan whose Screener row closes on the session and holds at least 210 daily closes (the rule's own minimum). The names written are chosen exactly as registered. Otherwise nothing is written yet, the build's note says why, and the next finished lap of the same build tries again, for as long as that session is the last closed one; a session never read in that time is never written.",
+      "effective": "From the first deploy carrying this entry. No session of this record had been written when this was entered (read 2026-12-21 08:05Z, /api/collect?show=screener2-wide-day: no rows; the first is due 8 hours after the 2026-12-21 close), so nothing already recorded changes.",
+      "lookahead": "A retry reads the same rows measured on closes on or before the session, before the next session closes; the formation price stays the session's close.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-21-ratings2-wide-unread-session' (amendment, running)."
     }
   ]
 }
