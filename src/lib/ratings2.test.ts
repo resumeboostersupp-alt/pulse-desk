@@ -34,3 +34,19 @@ test("R2 the Opportunities and Best buys records are not written from a session 
   assert.match(await writeBest(sql, day, at), /best buys report card written \(7 names, pool 7\)/);
   assert.equal(await n(), 2);
 });
+
+test("R3 the every-other-listing BUY's base rate is the liquid names it is chosen from, not the thin ones beside them", async () => {
+  const sql = await migratedDb();
+  const { writeRuleLines } = await import("./screener-best.server.ts");
+  // Two liquid BUYs (one beat SPY), two liquid not-BUYs (one beat), four very thin names that all lost to their costs.
+  const rows = [["A", "buy", 1, 10, 5e6, "liquid"], ["B", "buy", 2, 10, 5e6, "liquid"], ["C", "none", -6, 10, 5e6, "liquid"], ["D", "none", -6, 10, 5e6, "liquid"], ...["E", "F", "G", "H"].map((s) => [s, "none", -6, 1, 2e4, "very-thin"])];
+  const names = [["A", "buyLiquid", 0.02], ["B", "buyLiquid", -0.01], ["C", "notBuy", 0.01], ["D", "notBuy", -0.03], ...["E", "F", "G", "H"].map((s) => [s, "notBuy", -0.02])];
+  const outcome = { arms: { buyLiquid: { n: 2, mean: 0.005 }, notBuy: { n: 6, mean: -0.017 } }, names };
+  await sql`insert into estimates (kind, subject, slot, due_at, graded_at, quoted, detail, outcome) values ('screener2-wide-day', 'stocks', '2026-12-22', now(), now(), 8, ${JSON.stringify({ rows })}::jsonb, ${JSON.stringify(outcome)}::jsonb)`;
+  const line = (await writeRuleLines(sql, new Date("2027-01-25T00:00:00Z"))).find((l) => l.registerId === "2026-12-20-screener2-wide-indicator-forward")!;
+  assert.equal(line.hitRate, 0.5);
+  assert.equal(line.baseRate, 0.5, "2 of the 4 liquid names beat SPY (2 of 8 with the thin ones)");
+  assert.match(line.line, /graded/);
+  const { ruleLineText } = await import("./screener-best.ts");
+  assert.match(ruleLineText({ ...line, graded: 12 }), /base rate 50%: every name of \$1M\+ a day it read/);
+});

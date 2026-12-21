@@ -200,20 +200,23 @@ export async function gradeBestRecords(sql: Sql, o: Deps): Promise<{ graded: num
  */
 export async function writeRuleLines(sql: Sql, now: Date): Promise<RuleLine[]> {
   const lines: RuleLine[] = [];
-  const arm = async (kind: string, armKey: string) => {
+  const arm = async (kind: string, armKey: string, liquidOnly = false) => {
     const [a] = await sql<{ sessions: number; names: number; hits: number; mean: number | null }>`
       select count(*) filter (where (outcome->'arms'->${armKey}->>'n')::int > 0)::int as sessions,
         coalesce(sum((outcome->'arms'->${armKey}->>'n')::int), 0)::int as names,
         (select count(*)::int from estimates e2, jsonb_array_elements(e2.outcome->'names') n where e2.kind = ${kind} and e2.subject = 'stocks' and e2.outcome is not null and n->>1 = ${armKey} and (n->>2)::float8 > 0) as hits,
         avg((outcome->'arms'->${armKey}->>'mean')::float8) filter (where (outcome->'arms'->${armKey}->>'n')::int > 0) as mean
       from estimates where kind = ${kind} and subject = 'stocks' and outcome is not null`;
-    // signals1: the base rate beside the hit rate, from every graded name of the same record (all readings).
+    // signals1: the base rate beside the hit rate, from every graded name of the same record (all readings). ratings2: an
+    // arm that holds liquid names only is compared with the liquid names (the recorded row's 6th column), not thin ones.
     const [all] = await sql<{ n: number; hits: number }>`
       select count(*)::int as n, count(*) filter (where (n->>2)::float8 > 0)::int as hits
-      from estimates e2, jsonb_array_elements(e2.outcome->'names') n where e2.kind = ${kind} and e2.subject = 'stocks' and e2.outcome is not null`;
+      from estimates e2, jsonb_array_elements(e2.outcome->'names') n where e2.kind = ${kind} and e2.subject = 'stocks' and e2.outcome is not null
+        and (not ${liquidOnly}::boolean or n->>0 in (select d->>0 from jsonb_array_elements(e2.detail->'rows') d where d->>5 = 'liquid'))`;
     return {
       graded: Number(a?.sessions ?? 0), names: Number(a?.names ?? 0), hitRate: Number(a?.names ?? 0) ? Number(a.hits) / Number(a.names) : null, mean: a?.mean == null ? null : Number(a.mean),
       baseRate: Number(all?.n ?? 0) ? Number(all.hits) / Number(all.n) : null,
+      ...(liquidOnly ? { baseOf: "every name of $1M+ a day it read" } : {}),
     };
   };
   const verdictOf = async (key: string) => {
@@ -223,7 +226,7 @@ export async function writeRuleLines(sql: Sql, now: Date): Promise<RuleLine[]> {
   const push = (x: Omit<RuleLine, "line">) => lines.push({ ...x, line: ruleLineText(x) });
   const s1 = await arm("signals1-day", "buy");
   push({ registerId: "2026-12-14-signals1-indicator-rule-forward", label: "Indicator rule, $1B+ scan stocks", status: await verdictOf("signals1-forward-verdict"), ...s1, horizon: "20 sessions" });
-  const s2 = await arm("screener2-wide-day", "buyLiquid");
+  const s2 = await arm("screener2-wide-day", "buyLiquid", true);
   push({ registerId: "2026-12-20-screener2-wide-indicator-forward", label: "Indicator rule, every other listing ($1M a day or more)", status: await verdictOf("screener2-wide-verdict"), ...s2, horizon: "20 sessions" });
   const [op] = await sql<{ value: unknown }>`select value from kv where key = 'screener3-opps-record'`.catch(() => []);
   const os = op ? asJson<{ graded?: number; summary?: { verdict: string | null; agree: number | null; agreeNames: number; sessions: number } | null }>(op.value) : null;

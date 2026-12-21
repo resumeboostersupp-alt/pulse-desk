@@ -186,6 +186,8 @@ export type RuleLine = {
   graded: number; names: number | null; hitRate: number | null; mean: number | null; horizon: string;
   /** signals1: the share of EVERY name the record graded (all readings) that beat SPY after costs: the hit rate's base rate. */
   baseRate?: number | null;
+  /** ratings2: which names the base rate counts, when not every name read. */
+  baseOf?: string;
   /** The line the page shows. */
   line: string;
 };
@@ -197,7 +199,7 @@ export function ruleLineText(r: Omit<RuleLine, "line">): string {
   if (r.graded < RECORD_SHOW_MIN) return `${r.label}: ${head}; ${r.graded ? `${r.graded} session${r.graded === 1 ? "" : "s"} graded, ` : ""}too few graded yet (figures from ${RECORD_SHOW_MIN} sessions, ${r.horizon}).`;
   const parts = [`${r.graded} sessions graded`];
   if (r.names != null) parts.push(`${r.names.toLocaleString("en-US")} names`);
-  if (r.hitRate != null) parts.push(`${Math.round(r.hitRate * 100)}% beat SPY${r.baseRate != null ? ` (base rate ${Math.round(r.baseRate * 100)}%: every name it read)` : ""}`);
+  if (r.hitRate != null) parts.push(`${Math.round(r.hitRate * 100)}% beat SPY${r.baseRate != null ? ` (base rate ${Math.round(r.baseRate * 100)}%: ${r.baseOf ?? "every name it read"})` : ""}`);
   if (r.mean != null) parts.push(`${pctS(r.mean)} a name vs SPY after costs`);
   return `${r.label}: ${head}; ${parts.join(", ")} (${r.horizon}).`;
 }
