@@ -97,7 +97,9 @@ export function BestBuys({ onOpen }: { onOpen: (symbol: string, name: string) =>
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  if (!view) return <p className="px-4 py-4 text-sm text-muted">Loading today&apos;s best buys…</p>;
+  // tabs26: the list lands taller than a screen and pushed Opportunities and the Screener's other parts off it (0.31 and 0.30
+  // wide, live check 50776002164), so its line holds a screen.
+  if (!view) return <p className="min-h-[100dvh] px-4 py-4 text-sm text-muted" data-best-held="">Loading today&apos;s best buys…</p>;
   if ("unavailable" in view) return <p className="px-4 py-4 text-sm text-muted">The list could not be read: {view.unavailable}</p>;
   return (
     <section className="rounded-xl border border-border bg-surface" data-best-buys>

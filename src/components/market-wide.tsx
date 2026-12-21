@@ -109,7 +109,7 @@ export function MarketWide() {
   return (
     <FeedCard title="Market-wide stress, money funds and world policy rates" blurb="Published figures from the Office of Financial Research and the Bank for International Settlements: how strained markets are overall, how much cash sits in money market funds, and where the world's central banks have set their rates.">
       {!view ? (
-        <Empty view={view} what="the market-wide figures" />
+        <div className={view === undefined ? "min-h-[100dvh]" : undefined}><Empty view={view} what="the market-wide figures" /></div>
       ) : (
         <>
           <Stress v={view} />

@@ -568,6 +568,8 @@ export function BetValuePage({ venue, onOpenTests, eventsExtra }: { venue: "kals
         <PanelHeader eyebrow={`${name} · ${board ? `${board.total.toLocaleString("en-US")} open events` : "…"}`} title="Every event, one card each">
           Each card gives the market's pick and what it costs after the fee, how sides priced like it have settled in our own record, and the site's pick only where a registered test passed after fees. {board && !board.anyPick ? "Today no test has, so no card names a site pick." : ""}
         </PanelHeader>
+        {/* tabs26: the cards' place while they load; the coverage moods below were pushed off the screen (0.22 wide). */}
+        {!board && !failed && <div className="min-h-[100dvh]" data-events-held=""><Status kind="loading">Reading the stored list…</Status></div>}
         {board && (
           <div className={`space-y-3 px-3 py-3 sm:px-5 ${busy ? "opacity-70" : ""}`}>
             <div role="group" aria-label="Subject" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 py-1">

@@ -8,6 +8,7 @@
 // plain sentence, a Late filers list, and the filters folded behind one "Filter" button with searchable pickers.
 // Dates and numbers are written by hand (congress-who.ts), never by the browser's locale.
 import { StockSignal, useSignalCells } from "@/components/signals-today";
+import { usePhoneRows } from "@/components/ui/phone-list";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Line, LineChart, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -1075,6 +1076,7 @@ const STOCK_SORT: Record<string, { numeric: boolean; value: (r: StockSum, leans:
 function StockTable({ rows: given, leans, asOf, onTicker }: { rows: StockSum[]; leans: Record<string, LeanBrief>; asOf: string; onTicker: (t: string) => void }) {
   const [sort, setSort] = useState<SortState>(null);
   const rows = useMemo(() => (sort && STOCK_SORT[sort.key] ? sortRows(given, (r) => STOCK_SORT[sort.key].value(r, leans), sort.dir) : given), [given, leans, sort]);
+  const phone = usePhoneRows(10, rows.length, "stocks");
   if (!rows.length) return <p className="mt-2 text-sm text-muted">No disclosed stock trade in this window.</p>;
   const anyCluster = rows.some((r) => r.cluster);
   return (
@@ -1094,8 +1096,8 @@ function StockTable({ rows: given, leans, asOf, onTicker }: { rows: StockSum[]; 
           </tr>
         </thead>
         <tbody>
-          {rows.map((s) => (
-            <tr key={s.ticker} className="border-t border-border align-top">
+          {rows.map((s, i) => (
+            <tr key={s.ticker} className={`border-t border-border align-top ${phone.rowClass(i)}`}>
               <td className="py-1.5 pr-2">
                 <button type="button" className="font-mono font-medium underline decoration-dotted" onClick={() => onTicker(s.ticker)}>
                   {s.ticker}
@@ -1136,6 +1138,7 @@ function StockTable({ rows: given, leans, asOf, onTicker }: { rows: StockSum[]; 
           ))}
         </tbody>
       </table>
+      {phone.more}
       {anyCluster && <p className="mt-1 text-xs text-muted">"Members within 30 days": three or more members bought it with trade dates within 30 days. Tested on 2022-2026: {congressClustersResults.headline}</p>}
     </div>
   );

@@ -477,7 +477,7 @@ export function DividendsTab() {
       {/* tabs21: the lists hold a screen while the table is read. The method section (2,842 px) sat under a one-line
           "Loading…" in view and was pushed off the screen when the lists landed above it (0.49-0.53 of layout shift on
           dividends/all, live check of 3b3698d7). */}
-      {load === undefined && <p className={`text-sm text-muted ${onMethod ? "" : "min-h-[100dvh]"}`} data-dividends-loading="">Loading…</p>}
+      {load === undefined && <p className={`text-sm text-muted ${onMethod ? "min-h-[8rem] sm:min-h-[3rem]" : "min-h-[100dvh]"}`} data-dividends-loading="">Loading…</p>}
       {load === null && <p className="text-sm text-muted">The dividend table did not load.</p>}
       {load && !view && <p className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">{load.unavailable ? `The table is not available right now: ${load.unavailable}` : "The table has not been built yet. The server reads each listing's dividend history from the first collector run after this tab was added, the most traded first (up to 16 a pass), and the table fills in from then."}</p>}
       {view && c && (
@@ -486,6 +486,9 @@ export function DividendsTab() {
             <SessionAsOf day={view.day} className="mr-1" />
             Prices are the {view.day} close. Dividend payments are from {SOURCE_WORDS}, read between {view.oldestRead?.slice(0, 10) ?? "–"} and {view.newestRead?.slice(0, 10) ?? "–"} (a payer is read again every 14 days). {n0(c.read)} of {n0(c.listed)} listings have been read so far{c.read < c.listed ? "; the rest are waiting their turn, so a payer may be missing from the lists below" : ""}. Table built {view.at.slice(0, 16).replace("T", " ")} UTC. {DESCRIPTIVE}
           </p>
+          {/* tabs26: the filters are for the lists; on the Method view they landed above its text and pushed it off a phone's
+              screen (0.48, live check 50776002164) with no list there to filter. */}
+          {!onMethod && (
           <div className="flex flex-wrap items-center gap-2 text-xs" role="group" aria-label="Filters for every dividend list">
             <input type="search" value={filters.search} onChange={(e) => set({ search: e.target.value })} placeholder="Search symbol or name" aria-label="Search the lists" className="min-h-8 w-full rounded-md border border-border bg-surface px-2 sm:w-52" />
             <select value={filters.sector} onChange={(e) => set({ sector: e.target.value })} aria-label="Sector" className="min-h-8 rounded-md border border-border bg-surface px-1.5">
@@ -524,6 +527,7 @@ export function DividendsTab() {
             {filtered && <button type="button" onClick={() => setFilters(NO_FILTERS)} className="min-h-8 text-muted underline decoration-border underline-offset-2 hover:text-fg">Clear filters</button>}
             <span className="ml-auto text-muted">{n0(rows.length)} of {n0(view.rows.length)} payers</span>
           </div>
+          )}
           {defs.map((def, i) => (
             <View key={def.k} k={def.k} lazy={i > 0}>
               <Table def={def} rows={rows} onOpen={onOpen} day={day} />

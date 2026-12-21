@@ -195,7 +195,9 @@ export function ModelPage() {
       </Panel>
 
       <ViewBar />
-      {register !== undefined && <View k="scorecard"><RegisterLead forModel given={register} /></View>}
+      {/* tabs26: the lead's place on a phone while the register is read (it landed about 780 px tall above the scorecard and
+          pushed it off the screen: 0.28, live check 50776002164). */}
+      <View k="scorecard">{register === undefined ? <div className="max-sm:min-h-[49rem]" data-lead-held="" aria-hidden="true" /> : <RegisterLead forModel given={register} />}</View>
       <View k="how"><HowSection /></View>
       <View k="scorecard"><ModelScorecard tests={tests} /></View>
       <View k="cards"><ModelCards tests={tests} /></View>

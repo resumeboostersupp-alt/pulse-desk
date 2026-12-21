@@ -154,7 +154,8 @@ export function RatesExtra() {
   return (
     <FeedCard title="Money markets, Treasury cash and auctions" blurb="Published figures from the New York Fed, the Treasury and TreasuryDirect: where overnight borrowing costs sit, how much cash the Treasury holds, how much it owes and borrows, and how its latest auctions went.">
       {!view ? (
-        <Empty view={view} what="the rates and Treasury figures" />
+        // tabs26: three blocks land here, about 1,000 px wide and 2,000 on a phone; the card below was pushed off the screen.
+        <div className={view === undefined ? "min-h-[100dvh]" : undefined}><Empty view={view} what="the rates and Treasury figures" /></div>
       ) : (
         <>
           <MoneyMarket v={view} />

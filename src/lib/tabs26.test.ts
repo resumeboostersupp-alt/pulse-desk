@@ -106,3 +106,18 @@ test("a page's congress reads share one build, and stale kept answers are dated,
   assert.match(read("src/components/macro-extra.tsx"), /Kept figures, read \$\{moment\(meta\.readAt\)\}\. The source is being asked again now\./);
   assert.match(read("src/components/bets.tsx"), /counted <ReadAt at=\{record\.asOf\} every="30 min" \/>/);
 });
+
+test("what lands above other parts holds its place while it loads (live check 50776002164)", () => {
+  const c = (f: string) => readFileSync(new URL(`../components/${f}`, import.meta.url), "utf8");
+  assert.match(c("screener-best.tsx"), /if \(!view\) return <p className="min-h-\[100dvh\][^>]*data-best-held/);
+  assert.match(c("screener-scans.tsx"), /if \(!view\) return <p className="min-h-\[100dvh\][^>]*data-scans-held/);
+  assert.match(c("squeeze-watch.tsx"), /<p className="min-h-\[100dvh\] text-sm text-muted" data-loading="">Loading the squeeze watch/);
+  assert.match(c("explosive-v2.tsx"), /\{loading && <li className="min-h-\[100dvh\]/);
+  assert.match(c("bet-value.tsx"), /\{!board && !failed && <div className="min-h-\[100dvh\]" data-events-held=""/);
+  assert.match(c("fx-extra.tsx"), /\{!key && <p className="mt-2 min-h-\[100dvh\]/);
+  for (const f of ["rates-extra.tsx", "market-wide.tsx"]) assert.match(c(f), /view === undefined \? "min-h-\[100dvh\]" : undefined/);
+  assert.match(c("model-page.tsx"), /register === undefined \? <div className="max-sm:min-h-\[49rem\]"/);
+  const desk = c("desk.tsx");
+  for (const n of ["Short squeeze watch", "Chain explorer"]) assert.ok(desk.includes(`<PartLoading name="${n}" screen />`), n);
+  assert.match(c("dividends-tab.tsx"), /\{!onMethod && \(\s*<div className="flex flex-wrap items-center gap-2 text-xs" role="group" aria-label="Filters/);
+});

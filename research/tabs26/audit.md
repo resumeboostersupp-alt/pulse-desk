@@ -62,20 +62,37 @@ stylesheet's own (`phone-cut`) hides them now, and `usePhoneRows` / `PhoneFold` 
 Every cut has a button saying how many rows there are; one tap opens it. Computers are unchanged. The live check's "tallest"
 list no longer counts what a closed fold hides (it traced the Record views to two tables no reader saw).
 
+## 3b. Layout that moves while loading (live check 50776002164, of 18eed258)
+
+Loads over 0.1 fell from 69 (after tabs24) to 16. Fourteen of the 16 are changed here; each part now holds its place, by the
+cause the check's trace names. Two are left (markets, markets:fund on a phone).
+
+| Page | Shift, before | Cause, and the change |
+|---|---|---|
+| dividends/method phone / wide | 0.484 (was 0.100) / 0.108 | the list filters landed above the method text; not drawn on that view, where there is no list |
+| screener/all, screener/opportunities wide | 0.310 (was 0.162), 0.299 (was 0.066) | Best buys grew from one line; holds a screen |
+| screener/unusual wide | 0.160 (was 0.073) | Scans today landed above the flag tables; holds a screen |
+| model/scorecard phone | 0.283 | the register's lead landed above the scorecard; its place is held |
+| cheap/squeeze wide / phone, exploder/squeeze wide | 0.273 / 0.157, 0.256 | the watch grew from one line above seven folds; holds a screen |
+| bets/events wide | 0.217 (was 0.048) | the event cards had no loading state; they hold a screen |
+| macro/money wide | 0.202 (was 0.005) | two cards grew from one line; each holds a screen |
+| options/chains phone | 0.167 (was 0.042) | the explorer's code arrived above the chain; its place holds a screen |
+| fx/context wide | 0.146 (was 0.325) | the table waited for the price list with no height; holds a screen |
+| exploder/board wide | 0.142 | the week's cards landed above two folds; hold a screen |
+
 ## 4. Tab by tab: built, and next
 
 - **Bets, Kalshi, Polymarket.** Built: each market line says where a side breaks even after the taker fee ("breaks even:
   Yes above 45.3%, No below 39.1%"). Next: the market board's 1.5 s of server work on 20,000 rows; the questions pass.
 - **Currencies.** Built: each policy-rate card names the bank's next decision day, from the dates copied off its own
   calendar (a dash with the reason where none was read). Next: yen and NZ dollar rates.
-- **Undervalued.** Built, held back: a filter by 52-week place. It edits value/view.ts and value/view.server.ts, which
-  ratings2 changed while this was written, so it is a separate patch (tabs26-near-low.mbox) to apply after ratings2; the
-  two merge without a conflict. Next: the rank's change since the last session.
+- **Undervalued.** Built: a filter by 52-week place (near its low, between, near its high). Next: the rank's change since
+  the last session.
 - **Track record, Proof.** Folds above. Next: one line per passed test above its table.
 - **Economy, Macro.** Speed above. Next: AAA gas prices have never been kept; find out whether the source answers.
 - **Stocks, funds, indexes.** Speed above. Next: about 70 server calls a page; join the small ones.
 - **Futures.** Folds above. Next: days to roll. Needs each exchange's expiry rule; only gold's and silver's is in the code.
-- **Politics, Model picks.** Folds above. Next: congress and windows/all on a phone.
+- **Politics, Model picks.** Folds above; Congress trades by stock starts a phone with 10 of its rows. Next: windows/all on a phone.
 - **Commodities.** Next: the front contract's last trading day (the same expiry rules as Futures).
 - **Dividends.** Next: the yield against the payer's own five years (no such history is stored yet).
 - **Breakout.** Next: check the growth cells after an evening's passes.
@@ -89,16 +106,18 @@ list no longer counts what a closed fold hides (it traced the Record views to tw
 
 ## Left, and why
 
-- **Layout shift over 0.1.** Needs the live check of 18eed258; its numbers had not come when this was written.
+- **markets and markets:fund on a phone** (0.161 and 0.137): the verdict chip under the name draws and the Signal card moves
+  26 px. Its line already has a fixed height, so the cause is not found; not changed.
+- **Congress members and late-filers tables** on a phone: not folded (sub-tabs). The By-stock table is.
 - **Kalshi market board.** Measured at 1.97 s, not changed: its quotes may not be kept longer than now, so it needs less
   work per visit, not a kept copy.
 - **stock pages' Marketstack live read** (1.6 to 2.9 s): an outside request for a live price; not slowed by the site.
-- screener/every and the Screener's lists: ratings2 holds the files.
+- model/tests on a phone: its list of tests (10,989 px) is not folded.
 
 ## Tests
 
 src/lib/tabs26.test.ts (run by scripts/tabs26-suite.test.mjs), two tests in macro-extra.test.ts. Updated because the text they
-pin moved, each checking the same thing: tabs24 (the 12-market cut), tabs16 (the band worker's answer).
+pin moved, each checking the same thing: tabs24 (the 12-market cut), tabs16 (the band worker's answer), tabs21 (the Dividends hold).
 
 ## Changelog lines (for the integrator)
 
@@ -108,4 +127,5 @@ pin moved, each checking the same thing: tabs24 (the 12-market cut), tabs16 (the
 - fix: Stock, fund and index pages do less repeated work: politicians' trades, chart events and the chart's BUY history arrive sooner.
 - fix: The Kalshi and Polymarket records load from one kept count that says when it was made, instead of counting every settled bet on each visit.
 - fix: On a phone, Track record opens on the part you chose, and long tables there and on Proof, Futures, Currencies, Politics and Model picks start with their first rows and a button that says how many there are.
-- after tabs26-near-low.mbox: feature: Undervalued can be filtered to stocks near their 52-week low or high, so you can tell cheap and still falling from cheap and recovering.
+- feature: Undervalued can be filtered to stocks near their 52-week low or high, so you can tell cheap and still falling from cheap and recovering.
+- fix: The Screener's Best buys and Scans, Dividends' method, the squeeze watch, Bets' event cards, Money markets, the option chain and Currencies in context hold their place while they load, so what you are reading is not pushed away.

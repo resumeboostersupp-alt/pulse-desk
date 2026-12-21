@@ -297,6 +297,8 @@ export function ExplosiveV2({ onOpen }: { onOpen?: Open }) {
           ) : (
             <ul className="mt-2 grid gap-2 lg:grid-cols-2">
               {cards.map((c) => <Card key={c.symbol} c={c} asOf={view?.day ?? null} eligible={view?.eligible ?? 0} onOpen={onOpen} squeeze={squeeze} />)}
+              {/* tabs26: the cards' place while they load (the two folds below were pushed off the screen, 0.14 wide). */}
+              {loading && <li className="min-h-[100dvh] text-xs text-muted" data-week-held="">Loading this week's list…</li>}
               {!cards.length && view?.cards.length ? <li className="text-xs text-muted">No card matches these filters.</li> : null}
             </ul>
           )}

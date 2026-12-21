@@ -382,7 +382,7 @@ export function SqueezeWatch({ list, onOpen }: { list: ListId; onOpen?: Open }) 
       </PanelHeader>
       <div className="px-4 py-3 sm:px-5">
         {loading ? (
-          <p className="text-sm text-muted" data-loading="">Loading the squeeze watch…</p>
+          <p className="min-h-[100dvh] text-sm text-muted" data-loading="">Loading the squeeze watch…</p>
         ) : !view ? (
           <p className="text-sm text-muted">The squeeze watch has not been built yet{problem ? ` (${problem})` : ""}. It is built after each trading day's close, after the Explosive board.</p>
         ) : (

@@ -50,7 +50,8 @@ export function ScansToday({ onOpen }: { onOpen: (symbol: string, name: string) 
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  if (!view) return <p className="px-4 py-4 text-sm text-muted">Loading today&apos;s scans…</p>;
+  // tabs26: holds a screen; the scans landed above the flag tables and pushed them off it (0.16 wide, live check 50776002164).
+  if (!view) return <p className="min-h-[100dvh] px-4 py-4 text-sm text-muted" data-scans-held="">Loading today&apos;s scans…</p>;
   if ("unavailable" in view) return <p className="px-4 py-4 text-sm text-muted">The scans could not be read: {view.unavailable}</p>;
   const red = view.health.filter((h) => h.state === "late" || h.state === "shrunk");
   return (
