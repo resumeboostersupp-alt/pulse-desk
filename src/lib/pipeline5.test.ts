@@ -155,3 +155,26 @@ test("live screen at ingest: the stock page's Marketstack read leaves out a 226-
   assert.equal(kept.realtime, null);
   assert.equal(kept.price, 337.98);
 });
+
+test("the closes_daily fill's guard, on tabs20's real rows: AKTS's $0.0001 closes and TOVX's 85,098.81 step onto no volume are not written; a normal series passes untouched", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { screenFill } = await import("./fill-screen.ts");
+  const { cleanAdjusted } = await import("./marketstack.ts");
+  type S = { d: string[]; c: number[]; v: Array<number | null>; sf: number[] };
+  const fx = JSON.parse(readFileSync(new URL("./learn/price-screen-fixture.json", import.meta.url), "utf8")) as { series: Record<string, S> };
+  const barsOf = (s: S) => s.d.map((day, i) => ({ day, close: s.c[i], volume: s.v[i], splitFactor: s.sf[i] }));
+  for (const [sym, kind] of [["AKTS", "placeholder close"], ["TOVX", "step onto no volume"]] as const) {
+    const bars = barsOf(fx.series[sym]);
+    const before = cleanAdjusted(bars);
+    const out = screenFill(bars, before);
+    assert.ok(out.left.length > 0, `${sym}: something is left out`);
+    assert.ok(out.left.every((l) => l.reason.startsWith("guard price-screen: ")), sym);
+    assert.ok(out.left.some((l) => l.reason === `guard price-screen: ${kind}`), `${sym}: ${out.left.map((l) => l.reason).join(", ")}`);
+    if (sym === "AKTS") assert.ok(out.closes.every((r) => r.close > 0.001), "no placeholder close is written");
+    if (sym === "TOVX") assert.ok(Math.max(...out.closes.map((r) => r.close)) < 100, "the 85,098.81 print is not written");
+    assert.equal(out.closes.length + out.left.length, before.length);
+  }
+  const calm = Array.from({ length: 30 }, (_, i) => ({ day: new Date(Date.UTC(2026, 10, 2 + i)).toISOString().slice(0, 10), close: 100 + Math.sin(i) * 3, volume: 1e6, splitFactor: 1 }));
+  const c = cleanAdjusted(calm);
+  assert.deepEqual(screenFill(calm, c).closes, c);
+});

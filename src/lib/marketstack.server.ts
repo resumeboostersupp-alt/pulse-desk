@@ -982,7 +982,14 @@ async function stepFill(c: Ctx, until: number): Promise<string | null> {
     if (!row) { s.fill.cursor = 0; break; }
     s.fill.cursor = Number(row.rank);
     tickers++;
-    const cleaned = cleanAdjusted(await barsOf(sql, row.symbol)).filter((r) => r.day >= from); // dataaudit11 M2
+    const stored = await barsOf(sql, row.symbol);
+    // pipeline5: tabs20's price screen on the listing's whole stored history before the write (fill-screen.ts): a
+    // split applied twice is written multiplied back; placeholder closes, share-basis steps and steps onto no volume
+    // are not written and are kept in ingest_quarantine as "guard price-screen: <kind>".
+    const { screenFill } = await import("./fill-screen.ts");
+    const screened = screenFill(stored, cleanAdjusted(stored).filter((r) => r.day >= from)); // dataaudit11 M2
+    if (screened.left.length) await (await import("./ingest/door.server.ts")).quarantine(sql, "closes_daily", FILL_SOURCE, screened.left.map((b) => ({ row: { symbol: row.symbol, ...b.row }, reason: b.reason })), now());
+    const cleaned = screened.closes;
     // pipeline2: closes_daily's declared shape (ingest/door.ts) before the write; a bar that breaks it is quarantined.
     const { DAILY_CLOSE, sortAtDoor } = await import("./ingest/door.ts");
     const door = sortAtDoor(DAILY_CLOSE, cleaned, { now: now(), through: dayOf(now()) }, (r) => ({ symbol: row.symbol, day: r.day, close: r.close }));
