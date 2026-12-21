@@ -49,6 +49,36 @@ export function LiveQuote({ id, kind, fallback, digits, className = "", showAge 
 }
 
 /**
+ * tabs21: the big price's age on a line of its own ("Live · 3s", "market closed · last trade Dec 18, 4:00 PM ET"), the
+ * same words LiveQuote writes beside a price. In the market header it sat in the price's line and, on a phone, wrapped
+ * onto a second line when it landed (the price line grew 32 to 82 px and the page under it moved: 0.15 of layout shift
+ * on the phone fund page, live check of 3b3698d7). On its own one-line row ("–" until the price is read) it never wraps.
+ */
+export function QuoteAge({ id, kind, fallback, className = "" }: { id: string | null | undefined; kind: PriceKind; fallback?: { price: number | null | undefined; asOf: number | null | undefined } | null; className?: string }) {
+  const source = streamSourceOf(id ?? "", kind);
+  const quote = useStreamPrice(id, source);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1_000);
+    return () => clearInterval(t);
+  }, []);
+  const shown = pickPrice(quote, fallback);
+  const live = shown.from === "stream" && isLive(quote, Math.max(now, quote?.receivedAt ?? 0));
+  return (
+    <span className={`block truncate leading-4 ${className}`} data-quote-age="">
+      {live ? (
+        <span className="inline-flex items-center gap-1 text-xs text-primary" title={`${SOURCE_NAME[quote?.source ?? source]}: trade at ${new Date(shown.asOf ?? 0).toLocaleTimeString("en-US")}`}>
+          <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-up motion-reduce:animate-none" aria-hidden="true" />
+          Live{shown.asOf ? ` · ${Math.max(0, Math.round((now - shown.asOf) / 1000))}s` : ""}
+        </span>
+      ) : (
+        <PriceAt asOf={shown.asOf} kind={kind} symbol={id} />
+      )}
+    </span>
+  );
+}
+
+/**
  * The header's stream line: "Live: N stocks, M coins traded in the last minute · K subscribed · last tick 1 s ago", plus a warning naming any feed
  * that is down or paused (refused this browser) and saying its prices fall back to the 15-second poll, and a plain note
  * when another tab holds the browser's one Kraken socket. `extra` counts the board's own sockets.

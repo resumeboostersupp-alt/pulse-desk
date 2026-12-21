@@ -356,7 +356,7 @@ function JudgementLine({ t }: { t: GrowthTally }) {
  * and each list carries its forward record. Pass `load` (even while it is still
  * undefined, i.e. loading) to reuse a parent's fetch; leave the prop out to fetch here.
  */
-export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad | null; /** The Under $10 page's filters, sort, row mode and context; leave out to show the lists unfiltered. */ kit?: ContextKit }) {
+export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad | null; /** The Under $10 page's filters, sort, row mode and context; leave out to show the lists unfiltered. */ kit?: ContextKit; /** tabs21: the price flags' business notes are drawn by CheapPriceNotes after the price lists (Under $10). */ notesApart?: boolean }) {
   const { live, kit } = props;
   // The prop's presence, not its value, decides: a parent still loading passes undefined and must not cause a second fetch.
   const external = "load" in props;
@@ -474,75 +474,93 @@ export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad |
           </section>
           </View>
         ))}
-      {board && notes.length > 0 && (
-        <View k="price">
-        <section className="rounded-xl border border-border bg-surface p-4">
-          <h3 className="text-base font-semibold">The business behind today's price flags</h3>
-          <p className="mt-1 text-sm text-muted">
-            What each stock the two price rules flagged{board.priceDay ? ` on ${board.priceDay}` : ""} actually does and what its last filed figures show, with amounts in dollars so they can be checked against the company's own report. {complete} of {notes.length} have figures read; the rest fill in over the next passes.
-          </p>
-          <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-muted">
-            <li>The figures come from Nasdaq's public company pages, which are sometimes wrong. When a quarter is missing or far out of line with the quarters around it, no growth figure is given and the reason is shown.</li>
-            <li>How long the cash lasts is the cash divided by one quarter's use. It ignores debt and any money the company could raise.</li>
-            <li>These are descriptions, not a finding and not advice.</li>
-          </ul>
-          <ul className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
-            {notes.map((n) => {
-              const d = n.detail;
-              const now = live?.[n.symbol];
-              return (
-                <li key={n.symbol} className="rounded-lg border border-border p-3 text-sm">
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <p>
-                      <span className="font-mono font-medium">{n.symbol}</span> <span className="text-muted">{n.name}</span>
-                    </p>
-                    {now && Number.isFinite(now.price) && now.price > 0 && <span className="font-mono text-xs text-muted">{money(now.price)}</span>}
-                  </div>
-                  {d.what && <p className="mt-0.5 text-xs text-muted">{d.what}</p>}
-                  <p className={`mt-2 ${d.status === "ok" || d.status === "no-revenue" ? "" : "text-muted"}`}>{d.revenue}</p>
-                  {d.cautions.length > 0 && (
-                    <p className="mt-1 text-xs text-down">Why: {d.cautions.join("; ")}.</p>
-                  )}
-                  {d.check && <p className="mt-1 text-xs text-muted">{d.check}</p>}
-                  {n.sec && (
-                    <p className="mt-1 text-xs text-muted">
-                      SEC copy: {n.sec.quarters.length} quarter{n.sec.quarters.length === 1 ? "" : "s"} of revenue on file{n.sec.filed ? `, the newest filed on ${n.sec.filed}` : ""}{n.sec.tag ? `, reported under the line "${n.sec.tag}"` : ""}{n.sec.readAt ? `; read ${n.sec.readAt.slice(0, 10)}` : ""}.
-                    </p>
-                  )}
-                  {d.cash && <p className="mt-1">{d.cash}</p>}
-                  <CashPileLine pile={n.pile} className="mt-1" />
-                  <NewerQuarterLabel date={n.newerReported} className="mt-1" />
-                  <StockFactsFor symbol={n.symbol} className="mt-2" />
-                  <p className="mt-2 text-xs text-muted">{d.headlineLean}</p>
-                  {d.headlines.length > 0 && (
-                    <ul className="mt-1 space-y-0.5 text-xs">
-                      {d.headlines.map((h) => (
-                        <li key={h.url}>
-                          <a href={h.url} target="_blank" rel="noreferrer" className="underline decoration-border underline-offset-2 hover:decoration-fg">
-                            {h.title}
-                          </a>{" "}
-                          <span className="text-muted">({h.date.slice(0, 10)})</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  {(d.age || d.readAt) && <p className="mt-2 text-[11px] text-muted">{d.age}{d.readAt ? ` Read from the source on ${d.readAt.slice(0, 10)}.` : ""}</p>}
-                  {(n.quarters.length > 0 || n.flows.length > 0 || (n.sec?.quarters.length ?? 0) > 0) && (
-                    <Fold summary="Quarter by quarter" hint="the stored figures behind this note" className="mt-2" inset lazy>
-                      <QuarterTable quarters={n.quarters} flows={n.flows} sec={n.sec?.quarters ?? []} />
-                      <p className="mt-2 text-[11px] text-muted">
-                        Revenue is as Nasdaq's company page shows it; a range means the page rounds the figure. {n.sec ? "The SEC column is the company's own filed figure, with the kind of report it came from (10-Q is a quarterly report, 10-K an annual one). " : ""}Cash held includes short-term investments. Cash from the business is what operations brought in over the quarter; a minus means cash was used. Figures as filed, not a tested signal.
-                      </p>
-                    </Fold>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-        </View>
-      )}
+      {!props.notesApart && board && notes.length > 0 && <PriceFlagNotes board={board} notes={notes} complete={complete} live={live} />}
       {board && <p className="text-xs text-muted">Test registered {board.registerId.slice(0, 10)}, forward only, before any company figure or headline was read for it. Figures from Nasdaq's public company pages; headlines from Yahoo Finance's company feed.</p>}
     </div>
+  );
+}
+
+/**
+ * tabs21: "The business behind today's price flags", drawn after the Under $10 price lists. It sat above them and
+ * mounted when the growth lists were read (about 2.5 s in, 8,764 px on a phone), pushing the price lists the reader was
+ * looking at off the screen (0.45-0.50 of layout shift on cheap/price, live check of 3b3698d7).
+ */
+export function CheapPriceNotes({ live, load }: { live?: LivePrices; load: GrowthLoad | null | undefined }) {
+  const board = load?.board ?? null;
+  if (!board) return null;
+  const notes = Object.values(board.notes);
+  if (!notes.length) return null;
+  const complete = notes.filter((n) => n.status !== "unread" && n.status !== "error").length;
+  return <PriceFlagNotes board={board} notes={notes} complete={complete} live={live} />;
+}
+
+function PriceFlagNotes({ board, notes, complete, live }: { board: NonNullable<GrowthLoad["board"]>; notes: GrowthNoteData[]; complete: number; live?: LivePrices }) {
+  return (
+    <View k="price">
+    <section className="rounded-xl border border-border bg-surface p-4">
+      <h3 className="text-base font-semibold">The business behind today's price flags</h3>
+      <p className="mt-1 text-sm text-muted">
+        What each stock the two price rules flagged{board.priceDay ? ` on ${board.priceDay}` : ""} actually does and what its last filed figures show, with amounts in dollars so they can be checked against the company's own report. {complete} of {notes.length} have figures read; the rest fill in over the next passes.
+      </p>
+      <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-muted">
+        <li>The figures come from Nasdaq's public company pages, which are sometimes wrong. When a quarter is missing or far out of line with the quarters around it, no growth figure is given and the reason is shown.</li>
+        <li>How long the cash lasts is the cash divided by one quarter's use. It ignores debt and any money the company could raise.</li>
+        <li>These are descriptions, not a finding and not advice.</li>
+      </ul>
+      <ul className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
+        {notes.map((n) => {
+          const d = n.detail;
+          const now = live?.[n.symbol];
+          return (
+            <li key={n.symbol} className="rounded-lg border border-border p-3 text-sm">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <p>
+                  <span className="font-mono font-medium">{n.symbol}</span> <span className="text-muted">{n.name}</span>
+                </p>
+                {now && Number.isFinite(now.price) && now.price > 0 && <span className="font-mono text-xs text-muted">{money(now.price)}</span>}
+              </div>
+              {d.what && <p className="mt-0.5 text-xs text-muted">{d.what}</p>}
+              <p className={`mt-2 ${d.status === "ok" || d.status === "no-revenue" ? "" : "text-muted"}`}>{d.revenue}</p>
+              {d.cautions.length > 0 && (
+                <p className="mt-1 text-xs text-down">Why: {d.cautions.join("; ")}.</p>
+              )}
+              {d.check && <p className="mt-1 text-xs text-muted">{d.check}</p>}
+              {n.sec && (
+                <p className="mt-1 text-xs text-muted">
+                  SEC copy: {n.sec.quarters.length} quarter{n.sec.quarters.length === 1 ? "" : "s"} of revenue on file{n.sec.filed ? `, the newest filed on ${n.sec.filed}` : ""}{n.sec.tag ? `, reported under the line "${n.sec.tag}"` : ""}{n.sec.readAt ? `; read ${n.sec.readAt.slice(0, 10)}` : ""}.
+                </p>
+              )}
+              {d.cash && <p className="mt-1">{d.cash}</p>}
+              <CashPileLine pile={n.pile} className="mt-1" />
+              <NewerQuarterLabel date={n.newerReported} className="mt-1" />
+              <StockFactsFor symbol={n.symbol} className="mt-2" />
+              <p className="mt-2 text-xs text-muted">{d.headlineLean}</p>
+              {d.headlines.length > 0 && (
+                <ul className="mt-1 space-y-0.5 text-xs">
+                  {d.headlines.map((h) => (
+                    <li key={h.url}>
+                      <a href={h.url} target="_blank" rel="noreferrer" className="underline decoration-border underline-offset-2 hover:decoration-fg">
+                        {h.title}
+                      </a>{" "}
+                      <span className="text-muted">({h.date.slice(0, 10)})</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {(d.age || d.readAt) && <p className="mt-2 text-[11px] text-muted">{d.age}{d.readAt ? ` Read from the source on ${d.readAt.slice(0, 10)}.` : ""}</p>}
+              {(n.quarters.length > 0 || n.flows.length > 0 || (n.sec?.quarters.length ?? 0) > 0) && (
+                <Fold summary="Quarter by quarter" hint="the stored figures behind this note" className="mt-2" inset lazy>
+                  <QuarterTable quarters={n.quarters} flows={n.flows} sec={n.sec?.quarters ?? []} />
+                  <p className="mt-2 text-[11px] text-muted">
+                    Revenue is as Nasdaq's company page shows it; a range means the page rounds the figure. {n.sec ? "The SEC column is the company's own filed figure, with the kind of report it came from (10-Q is a quarterly report, 10-K an annual one). " : ""}Cash held includes short-term investments. Cash from the business is what operations brought in over the quarter; a minus means cash was used. Figures as filed, not a tested signal.
+                  </p>
+                </Fold>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+    </View>
   );
 }

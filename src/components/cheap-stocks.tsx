@@ -18,7 +18,7 @@ import { TestLink } from "@/components/ui/site-link";
 import { m6NextOpenResults as NEXT_OPEN } from "@/lib/m6-next-open-results";
 import { m7VolMatchedResults as VOL_MATCHED } from "@/lib/m7-vol-matched-results";
 import { volMatchedLine } from "@/lib/best-plays";
-import { CheapGrowthLists, useCheapGrowth } from "@/components/cheap-growth";
+import { CheapGrowthLists, CheapPriceNotes, useCheapGrowth } from "@/components/cheap-growth";
 import { Fold } from "@/components/ui/fold";
 import { readSavedUnder10, savedLabel } from "@/lib/saved-under-10";
 import { StockFactsFor } from "@/components/stock-facts";
@@ -395,7 +395,7 @@ export function CheapStocks({ live, afterGrowth }: { live?: LivePrices; afterGro
   return (
     <div className="space-y-4">
       {/* Owner 2026-12-07: "is the business growing?" leads the Under $10 tab. */}
-      <CheapGrowthLists live={liveMap} load={growth} kit={kit} />
+      <CheapGrowthLists live={liveMap} load={growth} kit={kit} notesApart />
       {afterGrowth}
       <View k="price">
       <div className="rounded-xl border border-border bg-surface p-4">
@@ -459,6 +459,8 @@ export function CheapStocks({ live, afterGrowth }: { live?: LivePrices; afterGro
         </p>
       )}
       </View>
+      {/* tabs21: after the price lists, so it never pushes them off the screen when it lands. */}
+      <CheapPriceNotes live={liveMap} load={growth} />
     </div>
   );
 }
