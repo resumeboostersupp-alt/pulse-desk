@@ -83,11 +83,13 @@ export function gapFills(kept: readonly StoredClose[], ms: ReadonlyMap<string, n
   if (kept.length < 2) return { fill, left };
   const have = new Set(kept.map((r) => r.day));
   const last = kept[kept.length - 1].day;
+  const held = [...ms].filter(([, c]) => c > 0).map(([d]) => d).sort();
   for (let d = addDays(kept[0].day, 1); d < last; d = addDays(d, 1)) {
     if (!isSession(d) || have.has(d) || !common.has(d)) continue;
     const c = ms.get(d);
     if (!(c != null && c > 0)) {
-      left.push({ day: d, why: "Marketstack holds no bar for it" });
+      // pipeline8: 529 sessions had this one cause; whether a later read can fill them depends on which it is.
+      left.push({ day: d, why: !held.length ? "Marketstack holds no bar for this stock yet" : d < held[0] ? "before Marketstack's first stored bar for this stock" : d > held[held.length - 1] ? "after Marketstack's newest stored bar for this stock" : "Marketstack's stored bars skip this session" });
       continue;
     }
     const before = kept.filter((r) => r.day < d).slice(-NEIGHBOURS_EACH_SIDE).reverse();

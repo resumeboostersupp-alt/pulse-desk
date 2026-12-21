@@ -156,6 +156,18 @@ export function columnMax(rows: OverviewRow[], key: Exclude<SortKey, "name">, ce
   return rows.reduce((m, r) => (ok(r[key]) ? Math.max(m, Math.abs((r[key] as number) - centre)) : m), 0);
 }
 
+/**
+ * pipeline8: the contract the card's headline close belongs to, when it is not the month its curve starts from. Yahoo's
+ * front-month series moves on before the nearest contract stops trading (Brent on 2026-12-18: 87.80, the March contract,
+ * over a curve starting at February's 90.02), so two right prices read as a mismatch. Named only when that day's close
+ * equals exactly one listed month's price; null otherwise. Pure.
+ */
+export function headlineContract(points: ReadonlyArray<{ label: string; price: number; date: string }> | null | undefined, price: number | null | undefined, closeDay: string | null | undefined): string | null {
+  if (!points?.length || !ok(price) || !closeDay) return null;
+  const same = points.filter((p) => p.date === closeDay && Math.abs(p.price - price) < 1e-6 * Math.max(1, Math.abs(price)));
+  return same.length === 1 && same[0] !== points[0] ? same[0].label : null;
+}
+
 // ---------------------------------------------------------------- spot and future
 
 /** The weekdays of one month (UTC dates), excluding the holidays given ("YYYY-MM-DD"). */

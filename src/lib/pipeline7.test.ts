@@ -105,7 +105,7 @@ test("gapFills: another listing (AMX in pesos: 1,100.88 against 24.71) or too fe
   assert.equal(thin.fill.length, 0);
   assert.match(thin.left[0].why, /too few to check the listing/);
   const none = gapFills(AHCO_KEPT, new Map(), COMMON);
-  assert.match(none.left[0].why, /no bar for it/);
+  assert.match(none.left[0].why, /no bar for this stock yet/);
 });
 
 test("gapFills, RCI 2026-11-30: Marketstack's one bad bar (301.36 against 35.11) never fills the gap, though its other days agree", () => {

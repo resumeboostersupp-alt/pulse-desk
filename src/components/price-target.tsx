@@ -70,7 +70,7 @@ export function PriceTarget({ symbol, price }: { symbol: string; price?: number 
               Analysts' average target: <span className="font-mono font-semibold">{money(analyst.mean)}</span>
               {analyst.low != null && analyst.high != null && <> (lowest {money(analyst.low)}, highest {money(analyst.high)})</>}
               {n > 0 && <>, from {n} analysts</>}
-              {now != null && <>; that is {pc(Math.abs(analyst.mean / now - 1))} {analyst.mean >= now ? "above" : "below"} today's price</>}. Source: Nasdaq. This is what analysts say, not this site's view, and it is untested here; each one read is stored so it can be graded in a year.
+              {now != null && <>; that is {pc(Math.abs(analyst.mean / now - 1))} {analyst.mean >= now ? "above" : "below"} today's price</>}. Source: Nasdaq, read {analyst.readAt.slice(0, 10)}. This is what analysts say, not this site's view, and it is untested here; each one read is stored so it can be graded in a year.
             </>
           ) : (
             <span className="text-muted">{view.analystNote}</span>

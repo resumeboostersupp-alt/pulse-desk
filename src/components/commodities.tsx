@@ -16,6 +16,7 @@ import { loadCommoditiesView, type CommoditiesView } from "@/lib/commodities.fun
 import { COMMODITIES, COMMODITY_GROUPS, FULL_MONTH, CFTC_PAGE, YAHOO_PAGE, type CommodityDef, type CommodityGroup, type SpreadStat } from "@/lib/outside/commodities";
 import { EIA_LEAF, EIA_LEAF_IDS, ESMIS_WASDE_PAGE, REAL_YIELD_PAGE, WASDE_PAGE, WNGSR_PAGE, WPSR_PAGE } from "@/lib/outside/commodity-supply";
 import { NINO_PAGE, USDM_CREDIT, USDM_PAGE } from "@/lib/outside/weather-sweep";
+import { headlineContract } from "@/lib/commodity-overview";
 import { DASH, noSupplyNote, pctText, readLines, supplyFacts, type ReadInputs } from "@/lib/commodity-reads";
 import type { FeedView } from "@/lib/feed-cache.server";
 import { SeasonChart } from "@/components/macro-markets";
@@ -113,6 +114,7 @@ function Card({ def, v }: { def: CommodityDef; v: CommoditiesView }) {
   const seasonNow = x.seasons?.[month];
   const seasonNext = x.seasons?.[(month + 1) % 12];
   const k = x.cot;
+  const contract = headlineContract(x.curve?.points, c?.price, c?.lastAt ? new Date(c.lastAt).toISOString().slice(0, 10) : null);
   return (
     <article id={`commod-${def.id}`} className="flex scroll-mt-20 flex-col gap-3 rounded-xl border border-border bg-surface p-4">
       <header className="flex items-start justify-between gap-3">
@@ -125,7 +127,7 @@ function Card({ def, v }: { def: CommodityDef; v: CommoditiesView }) {
         <div className="text-right">
           {/* The daily close, replaced by the shared stream's price (marked Live) while the contract trades and the card is on screen. */}
           <p className="font-mono text-xl"><LiveQuote id={def.yahoo} kind="futures" fallback={{ price: c && ok(c.price) ? c.price : null, asOf: c?.lastAt ?? null }} digits={def.dp} staleAge={false} /></p>
-          <p className="text-[11px] text-muted">{c?.lastAt ? `close ${day(new Date(c.lastAt).toISOString())}` : DASH}</p>
+          <p className="text-[11px] text-muted">{c?.lastAt ? `close ${day(new Date(c.lastAt).toISOString())}${contract ? `, ${contract} contract` : ""}` : DASH}</p>
         </div>
       </header>
 
