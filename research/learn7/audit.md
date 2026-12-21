@@ -126,7 +126,7 @@ season to read; the honest words cost nothing. page-views.ts line 83's hint ("Li
   that imports catalysts.server, data-status/registry, filings/reader or bets-strategy (list in the hand-back).
 - scripts/migration-safety.mjs: 0 refused.
 - A2 smoke (LEARN_SMOKE=1 LEARN_CHALLENGER=a2) before and after the join change: identical output.
-- CI on builder/learn7: see the hand-back.
+- CI on builder/learn7: run 50717064467 (typecheck, full tests, clock-ahead, build): success.
 
 ## For the integrator
 
