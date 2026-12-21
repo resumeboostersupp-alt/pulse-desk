@@ -9,7 +9,7 @@ import { useTickFlash } from "@/components/ui/live-quote";
 import { useServerFn } from "@tanstack/react-start";
 import { loadDividendDetail, loadDividends, type DividendDetail, type DividendsLoad, type DivRow } from "@/lib/dividends.functions";
 import { CAP_BANDS, DESCRIPTIVE, figureChecksLast, FORM_LABEL, FORM_TEXT, NO_FILTERS, STREAK_BANDS, TRAP_LABEL, TR_CONVENTION, YIELD_BANDS, liveYields, passes, regularYield, streakText, trapText, type CapBand, type DivFilters, type Form, type Freq, type Structure, type TrapCode, type YieldBand } from "@/lib/dividends";
-import { View } from "@/components/ui/page-views";
+import { View, usePageView } from "@/components/ui/page-views";
 import { WindowedTable } from "@/components/ui/windowed-table";
 import { DetailDrawer } from "@/components/ui/detail-drawer";
 import { EarningsCell, useNextEarnings } from "@/components/ui/earnings-cell";
@@ -397,6 +397,7 @@ const EX_DAY_NOTE = "To receive a dividend the shares must be held before the ex
 export function DividendsTab() {
   const fetchView = useServerFn(loadDividends);
   const [load, setLoad] = useState<DividendsLoad | null | undefined>(undefined);
+  const onMethod = usePageView().active === "method";
   useEffect(() => {
     let alive = true;
     fetchView().then((l) => alive && setLoad(l)).catch(() => alive && setLoad(null));
@@ -476,7 +477,7 @@ export function DividendsTab() {
       {/* tabs21: the lists hold a screen while the table is read. The method section (2,842 px) sat under a one-line
           "Loading…" in view and was pushed off the screen when the lists landed above it (0.49-0.53 of layout shift on
           dividends/all, live check of 3b3698d7). */}
-      {load === undefined && <p className="min-h-[100dvh] text-sm text-muted" data-dividends-loading="">Loading…</p>}
+      {load === undefined && <p className={`text-sm text-muted ${onMethod ? "" : "min-h-[100dvh]"}`} data-dividends-loading="">Loading…</p>}
       {load === null && <p className="text-sm text-muted">The dividend table did not load.</p>}
       {load && !view && <p className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">{load.unavailable ? `The table is not available right now: ${load.unavailable}` : "The table has not been built yet. The server reads each listing's dividend history from the first collector run after this tab was added, the most traded first (up to 16 a pass), and the table fills in from then."}</p>}
       {view && c && (

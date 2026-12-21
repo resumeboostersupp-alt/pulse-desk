@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
  */
 export function Skeleton({ rows = 4, label = "Loading", className = "", variant = "rows" }: { rows?: number; label?: string; className?: string; variant?: "rows" | "cards" | "chart" }) {
   return (
-    <div role="status" aria-live="polite" className={`min-w-0 ${className}`}>
+    <div role="status" aria-live="polite" data-loading="" className={`min-w-0 ${className}`}>
       <span className="sr-only">{label}…</span>
       {variant === "chart" ? (
         <div aria-hidden="true" className="h-56 w-full rounded-xl bg-surface-2 motion-safe:animate-pulse" />

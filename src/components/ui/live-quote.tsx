@@ -83,10 +83,31 @@ export function QuoteAge({ id, kind, fallback, className = "" }: { id: string | 
  * that is down or paused (refused this browser) and saying its prices fall back to the 15-second poll, and a plain note
  * when another tab holds the browser's one Kraken socket. `extra` counts the board's own sockets.
  */
+const NO_NOTES: string[] = [];
+/**
+ * tabs25: notes shown once they have stood for `ms`. While a page opens, the browser's coin-socket lock is free a moment
+ * after it is asked for, and "coins on 15-second updates in this tab" came and went inside a second: the side column's
+ * menu lost and regained 80 px on every page (491 of 522 loads, live check 50757580229). A note that is true stays true.
+ */
+function useSteady(notes: string[], ms = 5_000): string[] {
+  const key = notes.join("\n");
+  const [steady, setSteady] = useState("");
+  useEffect(() => {
+    if (!key) {
+      setSteady("");
+      return;
+    }
+    const t = setTimeout(() => setSteady(key), ms);
+    return () => clearTimeout(t);
+  }, [key, ms]);
+  return steady && steady === key ? notes : NO_NOTES;
+}
+
 /** `compact` (the side column, round 2 2026-12-07): the first clause on one line, the rest one tap away; problems stay in view. */
 export function StreamStatusLine({ extra, className = "", compact = false }: { extra?: ExtraLive; className?: string; compact?: boolean }) {
   const { stats, now } = useStreamStats();
   const line = streamStatusText(stats, now || Date.now(), extra);
+  const heldNotes = useSteady(line.notes ?? NO_NOTES);
   if (compact) {
     const [head, ...rest] = line.text.split(" · ");
     return (
@@ -109,7 +130,7 @@ export function StreamStatusLine({ extra, className = "", compact = false }: { e
         {line.problems.map((p) => (
           <p key={p} className="text-xs text-down">{p}</p>
         ))}
-        {line.notes?.map((p) => (
+        {heldNotes.map((p) => (
           <p key={p} className="text-xs text-muted">{p}</p>
         ))}
         {line.retryable && <ReconnectButton />}

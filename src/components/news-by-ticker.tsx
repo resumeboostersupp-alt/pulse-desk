@@ -42,11 +42,11 @@ export function NewsByTicker({ onOpen }: { onOpen?: (symbol: string) => void } =
     <section className="rounded-xl border border-border bg-surface p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold">Headlines by company and market</h2>
-        {quotes?.readAt ? <span className="text-xs text-muted">Prices: Yahoo Finance, 15-minute bars · <ReadAt at={quotes.readAt} every="30 min" from="live-price" /></span> : null}
+        {quotes?.readAt || quotes === undefined ? <span className={`text-xs text-muted ${quotes === undefined ? "invisible" : ""}`} aria-hidden={quotes === undefined ? "true" : undefined}>Prices: Yahoo Finance, 15-minute bars · <ReadAt at={quotes?.readAt} every="30 min" from="live-price" hold /></span> : null}
       </div>
       <p className="mt-1 text-sm text-muted">{HEADLINE_ONLY} Companies are those on the site's lists that the headline names; a market group (oil, gold, bitcoin, the S&amp;P 500, yields, the dollar) comes from words in the title. The same story from several outlets is shown once.</p>
       {quotes?.note ? <p className="mt-1 text-xs text-muted">{quotes.note}</p> : null}
-      {board === undefined && <p className="mt-2 text-sm text-muted">Reading the news feeds…</p>}
+      {board === undefined && <p className="mt-2 min-h-[100dvh] text-sm text-muted">Reading the news feeds…</p>}
       {board === null && <p className="mt-2 text-sm text-muted">– The news could not be read just now.</p>}
       {board && groups.length === 0 && <p className="mt-2 text-sm text-muted">– No headline names a listed company or a market just now.</p>}
       <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-2">

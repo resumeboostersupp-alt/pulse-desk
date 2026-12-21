@@ -281,7 +281,7 @@ export function ExplosiveV2({ onOpen }: { onOpen?: Open }) {
               <option value="all">Any sector</option>
               {sectors.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
-            <span className="text-muted">{view?.day ? `List of the close of ${view.day}: ${view.covered.toLocaleString("en-US")} of ${view.eligible.toLocaleString("en-US")} eligible stocks read; prices live.` : loading ? "Loading this week's list…" : load?.unavailable ?? "No weekly v2 list written yet: the first is written with the exploder forward test's next weekly read."}</span>
+            <span className="min-h-8 basis-full text-muted sm:min-h-4">{view?.day ? `List of the close of ${view.day}: ${view.covered.toLocaleString("en-US")} of ${view.eligible.toLocaleString("en-US")} eligible stocks read; prices live.` : loading ? "Loading this week's list…" : load?.unavailable ?? "No weekly v2 list written yet: the first is written with the exploder forward test's next weekly read."}</span>
           </div>
           <CopyNote at={copyAt} failed={failed} />
           {kind === "coins" ? (

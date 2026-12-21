@@ -424,11 +424,13 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
     views: [
       ...PRICE_VIEWS("stock"),
       { key: "sentiment", label: "Sentiment", hint: "What the experts and the media are saying about each name: scores, change, disagreement, coverage spikes", words: "sentiment experts media public analysts insiders options short news coverage disagree" },
-      { key: "catalysts", label: "Catalysts", hint: "Upcoming earnings and events, and more stock readings", words: "earnings events calendar readings" },
+      { key: "catalysts", label: "Catalysts", hint: "Upcoming earnings and events, more stock readings, and the likely laggards", words: "earnings events calendar readings laggards sell-side" },
       { key: "directory", label: "Every listed name", hint: "Every US-listed stock, ADR and fund", words: "directory adr fund listed" },
       { key: "darkpool", label: "Dark pool", hint: "Dark-pool volume by stock (FINRA)", words: "finra otc ats off exchange" },
     ],
-    cards: { sentiment: "sentiment", catalysts: "catalysts", sweep2: "catalysts", directory: "directory", finra: "darkpool" },
+    // tabs25: News signals and the likely laggards had no sub-tab, so both sat above every other view's own part (Every
+    // listed name, Dark pool, Catalysts) and pushed it down as they were read; each now has its one place.
+    cards: { sentiment: "sentiment", signals: "sentiment", catalysts: "catalysts", sweep2: "catalysts", laggards: "catalysts", directory: "directory", finra: "darkpool" },
   },
   crypto: {
     fallback: "prices",
@@ -442,7 +444,7 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
       { key: "coins", label: "Every coin", hint: "Every coin on Coinbase and Binance", words: "coinbase binance all coins" },
       { key: "more", label: "Network and derivatives", hint: "More crypto readings: network, derivatives, the whole market", words: "funding open interest network stablecoins derivatives" },
     ],
-    cards: { sentiment: "sentiment", bigmove: "movers", mood: "movers", btc: "movers", glance: "dev", coins: "coins", sweep2: "more", more: "more" },
+    cards: { sentiment: "sentiment", signals: "sentiment", bigmove: "movers", mood: "movers", btc: "movers", glance: "dev", coins: "coins", sweep2: "more", more: "more" },
   },
   futures: {
     fallback: "prices",

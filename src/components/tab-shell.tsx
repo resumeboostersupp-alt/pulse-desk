@@ -49,9 +49,9 @@ export function TabShell({ tab, label }: { tab: Tab; label: string }) {
 }
 
 /** A lazy part of a page while its code arrives: its own name and grey rows, never an empty gap. */
-export function PartLoading({ name, rows = 4 }: { name: string; rows?: number }) {
+export function PartLoading({ name, rows = 4, screen = false }: { name: string; rows?: number; /** tabs25: the part is longer than a screen, so its place holds one. */ screen?: boolean }) {
   return (
-    <section className="card mb-4 overflow-hidden" aria-busy="true">
+    <section className={`card mb-4 overflow-hidden ${screen ? "min-h-[100dvh]" : ""}`} aria-busy="true">
       <p className="card-head t-h3 text-muted">{name}</p>
       <Skeleton rows={rows} label={`Loading ${name}`} />
     </section>

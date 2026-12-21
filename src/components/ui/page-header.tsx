@@ -61,7 +61,9 @@ export function PageHeader({
 export function Freshness({ at, every = "", live = false, className = "" }: { at?: string | number | null; every?: string | number; live?: boolean; className?: string }) {
   const now = useAgeClock(at);
   const s = readAtState(at, every, now);
-  if (!live && !s) return null;
+  // tabs25: a header that names its read cycle will show a time, so its line is kept while the time is unread (on a phone
+  // Commodities' sub-tab row moved 28 px down when "as of just now" landed: 0.14 of layout shift, live check 50757580229).
+  if (!live && !s) return every ? <p aria-hidden="true" data-chip-hold="" className={`invisible text-xs ${className}`}>as of 00 min ago</p> : null;
   const level = live || !s ? "fresh" : s.level;
   return (
     <p className={`flex items-center gap-1.5 text-xs ${LEVEL_TEXT[level]} ${className}`} title={s?.title} data-asof={level} suppressHydrationWarning>

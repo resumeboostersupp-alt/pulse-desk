@@ -121,7 +121,7 @@ export function SupplyShockWatch({ only }: { only?: string } = {}) {
   const v0 = useFeed(useServerFn(loadSupplyShockFn), 10 * 60_000);
   const keep = only ? CHIP_TO_SHOCK[only] : undefined;
   const v = v0 && keep ? { ...v0, rows: v0.rows.filter((r) => keep.includes(r.group)) } : v0;
-  if (v === undefined) return <section className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">Reading the supply-shock watch…</section>;
+  if (v === undefined) return <section className="min-h-[56rem] rounded-xl border border-border bg-surface p-4 text-sm text-muted">Reading the supply-shock watch…</section>;
   if (v === null) return <section className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">The supply-shock watch could not be read just now.</section>;
   const active = v.rows.filter((r) => r.week + r.relief7 + r.mixed7 > 0);
   const quiet = v.rows.filter((r) => r.week + r.relief7 + r.mixed7 === 0);

@@ -302,7 +302,7 @@ export function DeskCard({
       </div>
       {!folded && (
         <>
-          <div ref={body} className={`desk-body ${capped ? "desk-capped" : ""}`} style={capped ? { maxHeight: CAP_PX } : holding ? { maxHeight: CAP_PX + 40, overflow: "clip", position: "relative" } : undefined} tabIndex={capped ? 0 : undefined} aria-label={capped ? `${title}, scrolls` : undefined}>
+          <div ref={body} data-cap-hold={holding ? "" : undefined} className={`desk-body ${capped ? "desk-capped" : ""}`} style={capped ? { maxHeight: CAP_PX } : holding ? { maxHeight: CAP_PX + 40, overflow: "clip", position: "relative" } : undefined} tabIndex={capped ? 0 : undefined} aria-label={capped ? `${title}, scrolls` : undefined}>
             {built ? children : null}
           </div>
           {cap && tall && (

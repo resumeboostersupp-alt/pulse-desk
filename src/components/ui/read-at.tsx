@@ -25,10 +25,10 @@ export function useAgeClock(at: string | number | null | undefined): number {
  * and never coloured. Shows nothing when the time is unknown.
  *   <ReadAt at={iso} every="5 min" />
  */
-export function ReadAt({ at, every, className = "", prefix = "", from }: { at: string | number | null | undefined; every?: string | number | null; className?: string; /** Words before the time ("Prices "). */ prefix?: string; /** pipeline4: the figure this time belongs to (lib/lineage.ts); its source note joins the hover title. */ from?: FigureId }) {
+export function ReadAt({ at, every, className = "", prefix = "", from, hold = false }: { /** tabs25: while the time is still being read, an unseen "as of 00 min ago" keeps the chip's place, so a heading does not gain a line on a phone when it lands. */ hold?: boolean; at: string | number | null | undefined; every?: string | number | null; className?: string; /** Words before the time ("Prices "). */ prefix?: string; /** pipeline4: the figure this time belongs to (lib/lineage.ts); its source note joins the hover title. */ from?: FigureId }) {
   const now = useAgeClock(at);
   const s = readAtState(at, every, now);
-  if (!s) return null;
+  if (!s) return hold ? <span aria-hidden="true" data-chip-hold="" className={`invisible text-xs ${className}`}>{prefix}as of 00 min ago</span> : null;
   return (
     <span title={from ? `${s.title} ${lineageNote(from)}` : s.title} data-asof={s.level} suppressHydrationWarning className={`text-xs ${LEVEL_TEXT[s.level]} ${className}`}>
       {prefix}

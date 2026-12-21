@@ -76,7 +76,7 @@ export function Under10Today({ onOpen }: { onOpen?: OpenStock }) {
   const { load, loading, copyAt, failed } = useToday();
   const view = load?.view ?? null;
   const context = useTodayContext((view?.rows ?? []).map((r) => r.s));
-  if (loading) return <Skeleton rows={6} label="Loading today's 10" />;
+  if (loading) return <Skeleton rows={6} label="Loading today's 10" className="min-h-[100dvh]" />;
   if (!view || !view.rows.length) return <EmptyState title="Today's 10 is not built yet" reason={load?.unavailable ?? "The record writes the day's picks after each session's close."} />;
   const intro = {
     says: `The 10 stocks from $1 to $10 with the strongest rise over the last 20 trading days${view.day ? `, at the ${view.day} close` : ""}. This rule's picks rose 30% more often than other cheap stocks on past data. They also fell 30% more often.`,

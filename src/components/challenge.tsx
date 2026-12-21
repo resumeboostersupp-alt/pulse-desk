@@ -100,6 +100,7 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
             : "It holds the strongest half of this month's strongest-tenth stock list in equal shares and re-sets when a new month's ranking arrives. That rule held only in this site's survivor-only history."}
         </p>
         </Fold>
+        {!result && <div aria-hidden="true" className="mt-4 min-h-[16rem] rounded-xl border border-border bg-bg sm:min-h-[11.25rem]" data-challenge-hold="" />}
         {account && value != null && gain != null && (() => {
           const bench = history.at(-1)?.bench ?? null;
           const gap = bench != null && bench > 0 ? value / bench - 1 : null;

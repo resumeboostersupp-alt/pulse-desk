@@ -125,6 +125,17 @@ export function pickRates(fresh: KeptRates | null | "late", kept: KeptRates | nu
  */
 export const RATES_WAIT_MS = 4_000;
 
+/**
+ * tabs25: with a kept set read in the last 12 hours the answer does not sit out the full wait: a policy rate changes at a
+ * meeting, the kept set names each rate's own date, and the page asks again in 20 s for the fresh one. A cold server took
+ * 4.3 s to answer Currencies in context for rates it already had (fx/context wide settled at 6.9 s, live check
+ * 50757580229). An older set waits as before, so a read still finishes at least twice a day.
+ */
+export const KEPT_RATES_WAIT_MS = 500;
+export const KEPT_RATES_RECENT_MS = 12 * 60 * 60_000;
+export const ratesWait = (kept: KeptRates | null, now: number): number =>
+  kept && now - kept.at <= KEPT_RATES_RECENT_MS && pickRates(null, kept, now) ? KEPT_RATES_WAIT_MS : RATES_WAIT_MS;
+
 /** The value of `p` if it settles within `ms`, else the marker "late" (`p` keeps running). */
 export async function within<T>(p: Promise<T>, ms: number): Promise<T | "late"> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -455,9 +466,8 @@ export async function loadFxExtra(input: { items: unknown }, deps: Deps = {}): P
   const items = clean(input?.items, "fx");
   const bank = deps.bank ?? realBank;
   const keep = deps.keepRates ?? realKeepRates;
-  const [base, ratesOrLate, kept] = await Promise.all([
-    section(items, "fx", deps, now),
-    within(memo("rates", DAY_MS, now, async () => {
+  const keptRead = (deps.keptRates ?? realKeptRates)().catch(() => null);
+  const freshRates = memo("rates", DAY_MS, now, async () => {
       const [boc, ecb, boe, fed, more] = await Promise.all([bank("boc", now).catch(() => null), bank("ecb", now).catch(() => null), bank("boe", now).catch(() => null), (deps.fed ?? realFed)().catch(() => null), (deps.moreRates ?? realMoreRates)(now).catch(() => ({}) as Partial<Record<string, PolicyRate>>)]);
       const out: Partial<Record<string, PolicyRate>> = {};
       const today = Date.parse(`${nyDay(now)}T00:00:00Z`);
@@ -481,8 +491,11 @@ export async function loadFxExtra(input: { items: unknown }, deps: Deps = {}): P
       // tabs24: kept in kv, so the next cold server answers with these at once instead of none.
       if (keep) await keep({ value: out, at: now }).catch(() => undefined);
       return out;
-    }).catch(() => null), deps.waitMs ?? RATES_WAIT_MS),
-    (deps.keptRates ?? realKeptRates)().catch(() => null),
+    }).catch(() => null);
+  const [base, ratesOrLate, kept] = await Promise.all([
+    section(items, "fx", deps, now),
+    keptRead.then((k) => within(freshRates, deps.waitMs ?? ratesWait(k, now))),
+    keptRead,
   ]);
   const rates = pickRates(ratesOrLate === "late" ? "late" : ratesOrLate?.value ? { value: ratesOrLate.value, at: ratesOrLate.at } : null, kept, now);
   const value = rates?.value ?? {};

@@ -30,7 +30,7 @@ export function KpiRow({ items, label, at, every, live, hold = 0, holdSubs = 0, 
     const cols = { 4: "lg:grid-cols-4", 5: "lg:grid-cols-5", 6: "lg:grid-cols-6" }[Math.min(6, Math.max(4, n)) as 4 | 5 | 6];
     return (
       <section aria-label={label} aria-busy="true" className={`kpi-row ${className}`} data-kpi-hold="">
-        <div className="mb-1.5 flex items-center justify-between gap-2">
+        <div className="mb-1.5 flex min-h-5 items-center justify-between gap-2">
           <h2 className="t-label">{label}</h2>
         </div>
         <ul aria-hidden="true" className={`grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-card)] border border-border bg-border sm:grid-cols-3 ${cols}`}>
@@ -52,7 +52,7 @@ export function KpiRow({ items, label, at, every, live, hold = 0, holdSubs = 0, 
   const cols = { 4: "lg:grid-cols-4", 5: "lg:grid-cols-5", 6: "lg:grid-cols-6" }[Math.min(6, Math.max(4, items.length)) as 4 | 5 | 6];
   return (
     <section aria-label={label} className={`kpi-row ${className}`}>
-      <div className="mb-1.5 flex items-center justify-between gap-2">
+      <div className="mb-1.5 flex min-h-5 items-center justify-between gap-2">
         <h2 className="t-label">{label}</h2>
         <FreshChip at={at} every={every} live={live} />
       </div>

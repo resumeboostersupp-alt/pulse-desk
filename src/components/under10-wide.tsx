@@ -106,7 +106,7 @@ export function Under10Wide() {
     <View k="wide">
       <section className="rounded-xl border border-border bg-surface p-4" data-testid="under10-wide">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-lg font-semibold">All stocks under $10{c ? ` (${n(c.under)} names)` : ""}</h2>
+          <h2 className="text-lg font-semibold">All stocks under $10{c ? ` (${n(c.under)} names)` : load === undefined ? <span aria-hidden="true" className="invisible"> (0,000 names)</span> : ""}</h2>
           <Pill tone="muted" title="This list has no rule and no test of its own: it is every stock under $10, with each company's growth card.">not a tested list</Pill>
         </div>
         <p className="mt-1 text-sm text-muted">
@@ -115,7 +115,7 @@ export function Under10Wide() {
         <p className="mt-1 text-xs text-muted">
           The lists in the other sub-tabs (Growing revenue, Early revenue, With good news, Price flags) are the tested lists: each has a rule written down in advance and its own forward record, and they are exactly as they were. This wider list feeds none of them. The revenue-growth reading on each row carries the badges of its history test; its {NO_LIVE_RECORD} (the live record is written only for the tested lists&apos; companies).
         </p>
-        {load === undefined && <p className="mt-3 text-sm text-muted">Loading…</p>}
+        {load === undefined && <p className="mt-3 min-h-[100dvh] text-sm text-muted">Loading…</p>}
         {load === null && <p className="mt-3 text-sm text-muted">The list did not load.</p>}
         {load && !view && <p className="mt-3 text-sm text-muted">{load.unavailable ? `The list is not available right now: ${load.unavailable}` : "The list has not been built yet: it is built on the server from the first whole day's listing after this was added, and fills in from then."}</p>}
         {view && c && (

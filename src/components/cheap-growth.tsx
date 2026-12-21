@@ -401,7 +401,7 @@ export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad |
           </p>
         )}
         </Fold>
-        {load === undefined && <p className="mt-3 text-sm text-muted">Loading…</p>}
+        {load === undefined && <p className="mt-3 min-h-[100dvh] text-sm text-muted">Loading…</p>}
         {load === null && <p className="mt-3 text-sm text-muted">The growth lists did not load.</p>}
         {load && !board && <p className="mt-3 text-sm text-muted">The growth lists are not available right now: {load.unavailable}</p>}
         {board?.day && <p className="mt-2 text-xs text-muted">Lists from the {board.day} close.{board.rowCoverage ? ` ${board.rowCoverage.rows} companies listed: ${board.rowCoverage.withFigures} with revenue figures, ${board.rowCoverage.withHeadlines} with stored headlines, ${board.rowCoverage.withShares} with a share count change, ${board.rowCoverage.withMargins} with gross margins (read from the next weekly re-read on).` : ""}</p>}

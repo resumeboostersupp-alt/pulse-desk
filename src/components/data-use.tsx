@@ -42,10 +42,11 @@ export function DataUseBlock() {
     <section id="data-use" className="scroll-mt-28 rounded-xl border border-border bg-surface">
       <div className="border-b border-border px-4 py-3">
         <h2 className="text-sm font-medium">Data use: what is stored, and what reads it</h2>
-        <p className="mt-0.5 text-xs text-muted">
+        <p className="mt-0.5 min-h-[5rem] text-xs text-muted sm:min-h-[2rem]">
           {view === undefined ? "Reading the store…" : view === null ? "The store could not be read just now." : `${view.total} stored series; ${view.unused} collected but read by nothing. A candidate feeds a model only after its registered test passes. ${view.features} computed features are stored and no live model reads them yet.`}
         </p>
       </div>
+      {view === undefined && <div aria-hidden="true" className="min-h-[31.25rem]" data-use-hold="" />}
       {view && (
         <>
           <div className="flex flex-wrap gap-2 px-4 py-2">

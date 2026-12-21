@@ -9,7 +9,7 @@ export function DaySpark({ symbol, w = 60, h = 18 }: { symbol: string; w?: numbe
   const sparks = useDaySparks();
   const s = sparks?.sparks[symbol];
   const d = s ? sparkPath(s.closes, w, h) : null;
-  if (!s || !d) return <span className="inline-block text-center text-[10px] text-muted" style={{ width: w, height: h }} aria-hidden="true">–</span>;
+  if (!s || !d) return <span className="block overflow-hidden text-center text-[10px] text-muted" style={{ width: w, height: h, lineHeight: `${h}px` }} aria-hidden="true">–</span>;
   const last = s.closes[s.closes.length - 1];
   const up = s.prevClose != null ? last >= s.prevClose : last >= s.closes[0];
   return (

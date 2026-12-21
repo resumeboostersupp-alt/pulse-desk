@@ -366,8 +366,19 @@ export function UnusualOptions() {
             {loadedAt != null && <> · page checked {nyTime(loadedAt)}, again every minute while open</>}
           </span>
         )}
+        {view === undefined && <span aria-hidden="true" className="invisible text-xs" data-chip-hold="">Dec 00: 0,000 prints ranked, 000 set aside, 000 stocks · newest stored late: as of 00 days ago · page checked 00:00 AM, again every minute while open</span>}
       </div>
-      {/* tabs2 A: a list a closed session has passed by says so first, across the card, not in small text under it. */}
+      {/* Round 2 (2026-12-07): how far to trust it and how to use the list stay in view; the method folds, word for word. */}
+      <p className="prose-width mt-1 text-sm text-muted">{UNTESTED} Newest first; click a row for why it ranks where it does, a stock for only its prints.</p>
+      <Fold summary="How prints are picked and ranked" hint="snapshots, size floor, rank, side hint" className="mt-2" inset>
+        <p className="text-xs text-muted">
+          Prints are the contracts a chain ADDED between two snapshots (hot names every 75 minutes in market hours, every listed stock in turn); at least {UNUSUAL_RULE.minPrint} contracts and {money(UNUSUAL_RULE.minPremium)} estimated premium. {RANKING_NOTE} {SIDE_NOTE}
+        </p>
+      </Fold>
+      {view === undefined && <Skeleton rows={8} label="Reading the prints" className="mt-2 min-h-[100dvh]" />}
+      {view === null && <ErrorState className="mt-2" title="The unusual options view did not load." />}
+      {/* tabs2 A: a list a closed session has passed by says so first, across the card, not in small text under it. tabs25: right above the
+          list, where the loading rows were, so it no longer moves the page when it lands (0.10 wide, live check 50757580229). */}
       {(() => {
         const nowMs = loadedAt;
         const behind = agg && !showPrev && nowMs != null ? behindLine(agg.day, nowMs, "list of unusual trades") : null;
@@ -377,15 +388,6 @@ export function UnusualOptions() {
           </p>
         ) : null;
       })()}
-      {/* Round 2 (2026-12-07): how far to trust it and how to use the list stay in view; the method folds, word for word. */}
-      <p className="prose-width mt-1 text-sm text-muted">{UNTESTED} Newest first; click a row for why it ranks where it does, a stock for only its prints.</p>
-      <Fold summary="How prints are picked and ranked" hint="snapshots, size floor, rank, side hint" className="mt-2" inset>
-        <p className="text-xs text-muted">
-          Prints are the contracts a chain ADDED between two snapshots (hot names every 75 minutes in market hours, every listed stock in turn); at least {UNUSUAL_RULE.minPrint} contracts and {money(UNUSUAL_RULE.minPremium)} estimated premium. {RANKING_NOTE} {SIDE_NOTE}
-        </p>
-      </Fold>
-      {view === undefined && <Skeleton rows={8} label="Reading the prints" className="mt-2" />}
-      {view === null && <ErrorState className="mt-2" title="The unusual options view did not load." />}
       {view && !view.today && !view.previous && <EmptyState className="mt-2" title="Nothing stored yet" reason="The options flow step stores prints as it reads chains (from the next collector pass)." />}
       {view && (view.today || view.previous) && (
         <>

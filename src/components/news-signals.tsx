@@ -15,7 +15,7 @@ const Badge = ({ text }: { text: string }) => <span className="rounded border bo
 export function NewsSignals({ cls = "e" }: { cls?: "e" | "c" | "f" | "x" }) {
   const read = useServerFn(loadSignalsBoard);
   const v = useFeed<SignalsBoard | { failed: string }>(() => read({ data: { cls } }).catch(() => null), 15 * 60_000);
-  if (v === undefined) return <p className="text-[12px] text-muted">Reading the news signals…</p>;
+  if (v === undefined) return <p className="min-h-[60rem] text-[12px] text-muted sm:min-h-[23rem]">Reading the news signals…</p>;
   if (v == null) return <p className="text-[12px] text-muted">No daily sentiment record is kept yet; the first is written after a session closes.</p>;
   if ("failed" in v) return <p className="text-[12px] text-muted">{v.failed}</p>;
   const ic = v.tests.ic?.cells ?? [];

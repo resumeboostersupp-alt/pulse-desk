@@ -38,7 +38,7 @@ const dayWords = (day: string | null | undefined) => {
 export function EconLead({ events }: { events: GlanceEvent[] | null }) {
   const now = useMinute();
   const rows = useMemo(() => econGlance(events, now, 8), [events, now]);
-  if (!events) return null;
+  if (!events) return <p className="min-h-[100dvh] text-sm text-muted" data-econ-lead-hold="">Reading the next releases…</p>;
   return (
     <div className="space-y-3">
       <AnswerLine
@@ -273,7 +273,7 @@ function useRegister(skip = false): RegisteredTest[] | null | undefined {
 export function RegisterLead({ forModel = false, given }: { forModel?: boolean; /** The register when the page has read it already. */ given?: RegisteredTest[] | null | "failed" }) {
   const read = useRegister(given !== undefined);
   const tests = given === undefined ? read : given === "failed" ? null : given;
-  if (tests === undefined) return <p className="text-sm text-muted">Reading the register of tests…</p>;
+  if (tests === undefined) return <p className="min-h-[50rem] text-sm text-muted sm:min-h-[28rem]" data-register-lead-hold="">Reading the register of tests…</p>;
   if (tests === null) return <p className="text-sm text-muted">The register of tests could not be read just now.</p>;
   const c = ledgerCounts(tests);
   const passed = tests.filter((t) => t.verdict === "passed").sort((a, b) => b.date.localeCompare(a.date));

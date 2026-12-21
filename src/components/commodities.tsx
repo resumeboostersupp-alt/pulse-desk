@@ -487,7 +487,7 @@ export function Commodities({ movers }: { /** The "most likely to move big" card
   const cards =
     v &&
     groups.map((g) => <GroupCards key={g} group={g} defs={byGroup.get(g) ?? []} v={v} first={group === "All" ? GROUP_FIRST : Infinity} />);
-  if (v === undefined) body = <p className="text-sm text-muted">Reading prices, curves, inventories, USDA balance sheets and positioning…</p>;
+  if (v === undefined) body = <p className="min-h-[100dvh] text-sm text-muted">Reading prices, curves, inventories, USDA balance sheets and positioning…</p>;
   else if (v === null) body = <p className="text-sm text-muted">The commodity figures could not be read just now.</p>;
   else
     body = (

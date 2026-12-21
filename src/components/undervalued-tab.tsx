@@ -160,8 +160,10 @@ export function UndervaluedTab() {
         Every US-listed stock the site has enough stored figures for, ranked by one value score, with one verdict per row: <span className="font-semibold text-up">{VALUE_WORDS.word}</span> or <span className="font-semibold">NOT A BUY</span> and why. {VALUE_WORDS.proven ? "A BUY" : "It leans up (not a proven edge) for"} a stock in the top fifth of the list whose quality passes and whose indicator rule does not read Sell.
       </p>
       <p className="text-[11px] text-muted" data-testid="value-not-tested">{testLine(page?.test)}</p>
+      {/* tabs25: these lines landed over the filters (152 px on a phone, 0.28 of layout shift); their place is kept. */}
+      {load === undefined && <p aria-hidden="true" className="min-h-[8.75rem] sm:min-h-[3.75rem]" data-value-asof-hold="" />}
       {meta && (
-        <p className="text-xs text-muted" data-testid="value-asof" data-lineage="value-score" title={lineageNote("value-score", { readAt: meta.at })}>
+        <p className="min-h-[8.75rem] text-xs text-muted sm:min-h-[3.75rem]" data-testid="value-asof" data-lineage="value-score" title={lineageNote("value-score", { readAt: meta.at })}>
           <SessionAsOf day={meta.day} className="mr-1" />
           Prices are the {meta.day} close. {n0(meta.ranked)} stocks ranked of {n0(meta.listed)} listed with a close ({n0(meta.buys)} {VALUE_WORDS.word}; {n0(meta.tiers.passes)} quality passes, {n0(meta.tiers.unclear)} unclear, {n0(meta.tiers.trap)} value trap risk). SEC figures read between {meta.oldestSec?.slice(0, 10) ?? "–"} and {meta.newestSec?.slice(0, 10) ?? "–"}; own-history percentiles for {n0(meta.coverage.ownHistory)}; Signal reading {meta.signalDay === meta.day ? `for ${n0(meta.coverage.signal)}` : "not stored for this session, so no tilt"}. Built {meta.at.slice(0, 16).replace("T", " ")} UTC.
           {meta.reasons.length > 0 && <span title={meta.reasons.map(([w, n]) => `${n0(n)}: ${w}`).join("\n")}> {n0(meta.notRanked)} not ranked (hover for why).</span>}
@@ -185,7 +187,7 @@ export function UndervaluedTab() {
         <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={q.buy} onChange={(e) => set({ buy: e.target.checked })} />Signal is Buy</label>
         <input className={sel} placeholder="Find a stock" aria-label="Find a stock" value={q.search} onChange={(e) => set({ search: e.target.value.toUpperCase().slice(0, 30) })} />
       </div>
-      {load === undefined && <p className="text-sm text-muted">Loading…</p>}
+      {load === undefined && <p className="min-h-[100dvh] text-sm text-muted">Loading…</p>}
       {load === null && <p className="text-sm text-muted">The list did not load.</p>}
       {load && !page && <p className="text-sm text-muted">The list is not available right now: {load.unavailable}</p>}
       {page && !meta && <p className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">The list has not been built yet. The server builds it from stored figures after each session&apos;s closes are kept.</p>}

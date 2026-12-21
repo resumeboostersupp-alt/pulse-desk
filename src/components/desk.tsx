@@ -61,7 +61,7 @@ import { pageEntries, pushRecentKey, type PaletteEntry } from "@/lib/palette";
 import { requestBetSearch } from "@/lib/bet-search-request";
 import { GO_EVENT, type GoDetail } from "@/lib/go-event";
 import { addressWrite } from "@/lib/url-state";
-import { JumpBar, jumpToHeading, jumpToId, loadSeenSections, SEEN_KEY } from "@/components/ui/page-sections";
+import { JumpBar, reservesJumpBar, jumpToHeading, jumpToId, loadSeenSections, SEEN_KEY } from "@/components/ui/page-sections";
 import { listBoard, loadBoard, loadBtcPulse, loadCatalysts, loadCompanyNews, loadContext, loadEvents, loadSeries, scanSetups, type BoardCard, type BtcPulse, type Catalyst, type CompanyNews, type ContextCard, type Headline, type Quote, type Series, type Setup } from "@/lib/market.functions";
 import { analyze, fmt, pct, pullbackMarketDown, type Signal } from "@/lib/signals";
 import { changeText, isTreasuryYield } from "@/lib/yield-change";
@@ -1728,7 +1728,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
       { tab: "fx", id: "sweep2", title: "More currency readings", span: 6, node: <FxSweep2Card /> },
       { tab: "fx", id: "sweep", title: "Central banks and carry", span: 6, node: <FxSweepCard /> },
       // u10explode (2026-12-13, after catalysts4 landed): Today's 10 leads; catalysts4's "Most likely to explode next" and "Just happened" follow it (a different question: which names have an event behind them, not which move most); then the full lists; "What moves stocks most" and the trials card before the research fold, which stays last. Nothing is removed.
-      { tab: "exploder", id: "today", title: "Today's 10", node: <Suspense fallback={<PartLoading name="Today's 10" rows={8} />}><ExplosiveToday onOpen={openBreakout} /></Suspense> },
+      { tab: "exploder", id: "today", title: "Today's 10", node: <Suspense fallback={<PartLoading name="Today's 10" rows={8} screen />}><ExplosiveToday onOpen={openBreakout} /></Suspense> },
       { tab: "exploder", id: "explodenext", title: "Most likely to explode next", cap: true, node: <Suspense fallback={<PartLoading name="Most likely to explode next" rows={8} />}><ExplodeNext onOpen={(s) => openBreakout({ id: s, name: s, kind: "equity" })} /></Suspense> },
       { tab: "exploder", id: "justhappened", title: "Just happened", cap: true, node: <Suspense fallback={<PartLoading name="Just happened" rows={6} />}><JustHappened onOpen={(s) => openBreakout({ id: s, name: s, kind: "equity" })} /></Suspense> },
       { tab: "exploder", id: "bigmove", title: "Every scored stock: most likely to move big", cap: true, node: <Suspense fallback={<PartLoading name="Every scored stock: most likely to move big" rows={8} />}><BigMoveList groups={["stocks"]} onOpenStock={openBreakout} onOpenBoard={openBoardId} /></Suspense> },
@@ -1750,7 +1750,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
         </Fold>
       ) },
       // Under $10: the lists themselves are never capped or shortened (owner); the cards under them can be.
-      { tab: "cheap", id: "today", title: "Today's 10", node: <Suspense fallback={<PartLoading name="Today's 10" rows={8} />}><Under10Today onOpen={openBreakout} /></Suspense> },
+      { tab: "cheap", id: "today", title: "Today's 10", node: <Suspense fallback={<PartLoading name="Today's 10" rows={8} screen />}><Under10Today onOpen={openBreakout} /></Suspense> },
       { tab: "cheap", id: "lists", title: "Under $10 lists", node: <CheapStocks afterGrowth={<BackdropStrip />} /> },
       { tab: "cheap", id: "bigmove", title: "Under $10: most likely to move big", cap: true, node: <Suspense fallback={<PartLoading name="Under $10: most likely to move big" rows={8} />}><BigMoveList groups={["stocks"]} band="under10" onOpenStock={openBreakout} /></Suspense> },
       { tab: "cheap", id: "drivers", title: "What's pushing these stocks", cap: true, node: <Suspense fallback={<PartLoading name="What's pushing these stocks" />}><DriversBoard list="under10" onOpen={openBreakout} /></Suspense> },
@@ -1986,8 +1986,12 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
         <TabOpenCounter />
         <ServiceWorkerSetup />
         <ReadingModeRoot />
+        {/* tabs25: the page's own part is at least a screen tall, so the Related row under it is never in view while a page
+            is one loading line and then pushed off the screen (Track record, Economy, Politics, Commodities on a phone:
+            about 0.1 of layout shift each, live check 50757580229). */}
+        <div className="min-h-[calc(100dvh-3rem)]" data-page-body="">
         {/* Long pages get a row of their sections to jump between (round 2: findability first). */}
-        <JumpBar tab={tab} onSeen={onSeenSections} reserve={tab === "markets"} />
+        <JumpBar tab={tab} onSeen={onSeenSections} reserve={reservesJumpBar(tab)} />
         {/* tabs1: a part of a merged tab shows its family's parts above it (Bets: Kalshi, Polymarket, Both exchanges). */}
         <FamilyBar tab={tab} onGo={go} />
         {/* Plain reading: three sentences on how to read the page, the Simple / Detailed switch and the glossary, on every tab. */}
@@ -2067,6 +2071,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
             <KpiRow className="mb-4" label={`${assetPage[tab].title} at a glance`} items={boardKpis(tab, board, openMarket)} hold={!board && !boardError ? 6 : 0} holdSubs={3} at={boardAt} every="1 min" live={tab === "crypto" && socket === "live"} />
             {tab === "crypto" && (
               <TabBuyLine
+                hold="min-h-[14rem] sm:min-h-[6.5rem]"
                 items={coinItems}
                 what="coins"
                 board="crypto"
@@ -2141,7 +2146,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
           <>
             {/* bets10 item 5: the matchups header draws from a one-line placeholder; its place is held so the view below
                does not jump when it arrives (NFL › Players on a phone: 0.50 of layout shift, live check 2026-12-21). */}
-            <div className="min-h-[28rem] sm:min-h-[18rem]"><NflDesk /></div>
+            <NflHold><NflDesk /></NflHold>
             <View k="players" className="mt-4">
               <Nfl board={nfl} error={nflError} />
             </View>
@@ -2786,6 +2791,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
             <LiveMonitorPage onOpen={openFromLive} after={<LiveSweep2Card />} />
           </div>
         )}
+        </div>
         {!shell && <RelatedRow tab={tab} />}
         <BackToTop />
         </main>
@@ -3657,6 +3663,15 @@ const assetPage: Record<"equity" | "futures" | "crypto" | "fx", { title: string;
   },
 };
 
+/**
+ * tabs25: the place of the NFL matchups block while it is read. On Best players it is a header of about 460 px; on every
+ * other sub-tab the block is the page and is longer than a screen (Standings 0.19 wide with an 18rem hold).
+ */
+function NflHold({ children }: { children: ReactNode }) {
+  const { active } = usePageView();
+  return <div className={active === "players" ? "min-h-[28.75rem]" : "min-h-[100dvh]"} data-nfl-hold="">{children}</div>;
+}
+
 /** A clock that ticks once a second, for the parts of a page that print ages. Kept out of Desk so the rest of the page is not redrawn every second (audit L5). */
 function useNow(): number {
   const [now, setNow] = useState(() => Date.now());
@@ -3913,14 +3928,18 @@ function PriceBook({
   return (
     <section className="mb-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+        {/* tabs25: the header keeps one shape from the first paint. The up/down line, the CSV button and the sector list
+            arrived with the board, the title block widened and the controls wrapped under it, and the whole table moved
+            down 124 px (Currencies 0.40 wide) or 144 px (Stocks 0.26 wide, live check 50757580229). The controls now
+            always sit on their own row and each late part's place is kept. */}
+        <div className="w-full" data-book-head="">
           <h1 className="text-2xl font-semibold leading-tight tracking-tight">{title}</h1>
           <p className="mt-1 max-w-3xl text-sm text-muted">
-            {loading ? "Loading the latest print for each name…" : `${total} names. ${blurb}`}
+            {loading ? `Reading prices. ${blurb}` : `${total} names. ${blurb}`}
           </p>
           {/* assets2-c: where the US session stands, from the exchange calendar (holidays and half days included). */}
           {kind === "equity" ? <SessionLine className="mt-1" /> : null}
-          {!loading && streamNote ? <p className="mt-1 max-w-3xl text-xs text-muted">{streamNote}</p> : null}
+          <div className="mt-2 min-h-[10rem] sm:min-h-[3.75rem]" data-book-lead="">
           {!loading && (() => {
             // The lead (tabs upgrade 2026-12-07): up against down and the biggest moves each way, from the rows as they
             // stand. Outside crypto only rows printed within 20 hours of the newest print count, so a row still
@@ -3936,7 +3955,7 @@ function PriceBook({
             );
             const join = (list: Quote[]) => list.map((quote, i) => <span key={quote.id}>{i ? ", " : ""}{name(quote)}</span>);
             return (
-              <p className="mt-2 max-w-3xl text-sm">
+              <p className="max-w-5xl text-sm">
                 {lead.up.toLocaleString("en-US")} up and {lead.down.toLocaleString("en-US")} down of {lead.counted.toLocaleString("en-US")} priced{kind === "crypto" ? ` ${basisWordsFor(mine)}` : " against the prior close"}.
                 {lead.top.length ? <> Biggest rises: {join(lead.top)}.</> : null}
                 {lead.bottom.length ? <> Biggest falls: {join(lead.bottom)}.</> : null}
@@ -3944,6 +3963,7 @@ function PriceBook({
               </p>
             );
           })()}
+          </div>
         </div>
         {/* Round 3: the sort chips are one segmented control (styles.css .seg). */}
         <div className="flex max-w-full flex-wrap items-center gap-2">
@@ -3974,16 +3994,17 @@ function PriceBook({
               <button type="button" onClick={() => setByGroup((on) => !on)} aria-pressed={byGroup} className="seg-item">By group</button>
             </div>
           )}
-          {showTrend && sectorList.length > 0 && (
-            <select aria-label="Only one sector" value={sector} onChange={(e) => setSectorPick(e.target.value)} className="min-h-9 rounded-md border border-border bg-surface px-2 text-sm">
+          {showTrend && (
+            <select aria-label="Only one sector" value={sector} disabled={!sectorList.length} onChange={(e) => setSectorPick(e.target.value)} className="min-h-9 w-48 rounded-md border border-border bg-surface px-2 text-sm">
               <option value="">Every sector</option>
               {sectorList.map((x) => <option key={x} value={x}>{x}</option>)}
             </select>
           )}
-          {!loading && <CsvButton name={`${kind === "equity" ? "stock" : kind}-prices`} header={["symbol", "name", "sector", "price", "change_vs_prior_close", "move_5d", "move_20d", "next_earnings", "print_time_utc"]} rows={csvRows} />}
+          <span className={loading ? "invisible" : undefined} aria-hidden={loading ? "true" : undefined}><CsvButton name={`${kind === "equity" ? "stock" : kind}-prices`} header={["symbol", "name", "sector", "price", "change_vs_prior_close", "move_5d", "move_20d", "next_earnings", "print_time_utc"]} rows={csvRows} /></span>
         </div>
       </div>
       <Fold summary="How these prices update" hint="live feeds and timing" className="mt-3" inset>
+        {!loading && streamNote ? <p className="mb-2 max-w-3xl text-xs text-muted" data-stream-note="">{streamNote}</p> : null}
         <div className="grid gap-2 sm:grid-cols-2">
           <div className="rounded-lg border border-border bg-surface px-4 py-3">
             <p className="text-xs uppercase tracking-wider text-primary">Live</p>
@@ -4608,27 +4629,30 @@ function Screener({ result, onOpen, onOpenAny, breakout }: { result: ScreenerRes
         <p className="text-xs uppercase tracking-wider text-muted">Screener</p>
         {/* screener2 stage B (owner 2026-12-20: "lets upgrade the screener page to cover all stocks"): the header is the
             whole universe's; the $1B+ scan's own header and lines are in its sub-tabs below. */}
-        <h1 className="mt-1 text-2xl font-semibold">
+        {/* tabs25: the counts were the title (five lines on a phone once read, two before), so every sub-tab moved 96 px or
+            more as they landed (0.11 to 0.17 on seven phone views, live check 50757580229). The title is fixed, the counts are
+            one held line, and what they leave out is one tap away. */}
+        <h1 className="mt-1 text-2xl font-semibold">Every US stock and fund the site holds a price for</h1>
+        <p className="mt-2 min-h-[6.25rem] max-w-5xl text-sm sm:min-h-[2.5rem]" data-every-counts>
           {every?.rows
-            ? `${every.rows.toLocaleString("en-US")} US stocks and funds · ${every.today.toLocaleString("en-US")} priced at the ${every.day} close · ${every.measuredToday.toLocaleString("en-US")} measured · ${every.buyToday.toLocaleString("en-US")} ${verdictWord("stocks-wide", true)}`
-            : "Every US stock and fund the site holds a price for"}
-        </h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted">
-          {every?.rows
-            ? `Every US-listed and OTC stock, ADR and fund with a stored close, each with its close date and source. ${every.readToday.toLocaleString("en-US")} have a BUY / NOT A BUY reading at the ${every.day} close${every.thinBuyToday ? `; ${every.thinBuyToday.toLocaleString("en-US")} of the BUYs trade under $1M a day and are shown muted` : ""}. Not advice.`
+            ? `${every.rows.toLocaleString("en-US")} stocks and funds · ${every.today.toLocaleString("en-US")} priced at the ${every.day} close · ${every.measuredToday.toLocaleString("en-US")} measured · ${every.readToday.toLocaleString("en-US")} with a BUY / NOT A BUY reading, ${every.buyToday.toLocaleString("en-US")} ${verdictWord("stocks-wide", true)}${every.thinBuyToday ? ` (${every.thinBuyToday.toLocaleString("en-US")} of them trade under $1M a day and are shown muted)` : ""}. Not advice.`
             : "The counts are being read from the store."}
         </p>
-        {every?.rows ? <p className="mt-2 font-mono text-xs text-muted" data-every-coverage>{coverageLine(every)}</p> : null}
-        {every?.whyNo?.text?.length ? (
-          // screener4 S1: every listing without a reading, under one named reason.
-          <Fold summary={`Why ${(every.whyNo.rows - every.whyNo.read.n).toLocaleString("en-US")} have no BUY / NOT A BUY reading`} className="mt-2" lazy>
-            <ul className="mt-1 space-y-1 text-xs text-muted" data-every-why-no>
-              {every.whyNo.text.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          </Fold>
-        ) : null}
+        <Fold summary="What is counted, and why some have no reading" className="mt-2" lazy>
+          <p className="text-xs text-muted">Every US-listed and OTC stock, ADR and fund with a stored close, each with its close date and source.</p>
+          {every?.rows ? <p className="mt-2 font-mono text-xs text-muted" data-every-coverage>{coverageLine(every)}</p> : null}
+          {every?.whyNo?.text?.length ? (
+            // screener4 S1: every listing without a reading, under one named reason.
+            <>
+              <p className="mt-2 text-xs font-medium">{(every.whyNo.rows - every.whyNo.read.n).toLocaleString("en-US")} have no BUY / NOT A BUY reading:</p>
+              <ul className="mt-1 space-y-1 text-xs text-muted" data-every-why-no>
+                {every.whyNo.text.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </Fold>
       </section>
 
       <ViewBar />
@@ -7613,6 +7637,7 @@ function Setups({
         <h1 className="text-xl font-semibold">Chart patterns</h1>
         <p className="mt-1 max-w-3xl text-sm text-muted">Which markets on the board match a pullback, a trend break or neither, read at each daily close. None of these patterns beat its own base rate when it was tested, so they describe a chart; they do not say what it does next.</p>
       </div>
+      {!setups && !error && <div aria-hidden="true" className="min-h-[19rem] rounded-xl border border-border bg-bg sm:min-h-[10rem]" data-setups-answer-hold="" />}
       {setups && (
         <AnswerLine
           trust={[testRow("pullTarget", "B")?.verdict, testRow("breakDrop", "B")?.verdict].every((v) => v === "no edge") ? "no edge" : "untested"}
@@ -7624,7 +7649,11 @@ function Setups({
       <ViewBar />
       <View k="status" className="space-y-4">
       <Conviction />
-      <BuyStatus market={market} failed={spyFailed} blocked={blocked} onOpen={onOpen} />
+      {/* tabs25: the card's list of blocked names comes with the scan; its place is kept until then (0.25 wide on Where the
+          patterns stand, live check 50757580229). */}
+      <div className={!setups && !error ? "min-h-[80rem] sm:min-h-[44rem]" : undefined} data-buy-status-hold="">
+        <BuyStatus market={market} failed={spyFailed} blocked={blocked} onOpen={onOpen} />
+      </div>
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
         <p className="text-xs uppercase tracking-wider text-muted">Crypto</p>
         <h2 className="mt-1 text-xl font-semibold">No crypto rule has passed a test</h2>
@@ -7686,12 +7715,11 @@ function Setups({
       </Fold>
     </View>
       <View k="tests" className="space-y-4">
-      {setups && (
-        <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <TestMetric id="pullTarget" label="Pullback: up 2.2 moves before down 1.5" />
-          <TestMetric id="breakDrop" label="Trend break: down 1 move before up 1.2" />
-        </section>
-      )}
+      {/* tabs25: two stored test results; they waited on the scan for no reason and pushed the figures under them away. */}
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <TestMetric id="pullTarget" label="Pullback: up 2.2 moves before down 1.5" />
+        <TestMetric id="breakDrop" label="Trend break: down 1 move before up 1.2" />
+      </section>
       </View>
       <View k="revenue"><RevenueLag /></View>
       <View k="tests"><StatsContext /></View>

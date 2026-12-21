@@ -37,7 +37,7 @@ export function FxExtra({ board, onOpen }: { board: Quote[] | null | undefined; 
     <section className="mt-4 rounded-xl border border-border bg-surface p-4">
       <h2 className="text-lg font-semibold">Currencies in context</h2>
       {!key && <p className="mt-2 text-sm text-muted">Waiting for the currency price list.</p>}
-      {key && data === undefined && <p className="mt-2 text-sm text-muted">Reading a year of closes, central-bank rates and futures positioning…</p>}
+      {key && data === undefined && <p className="mt-2 min-h-[100dvh] text-sm text-muted" data-fx-extra-loading="">Reading a year of closes, central-bank rates and futures positioning…</p>}
       {key && data === null && <p className="mt-2 text-sm text-muted">These figures did not load just now; the price list above is unaffected.</p>}
       {data && (
         <>

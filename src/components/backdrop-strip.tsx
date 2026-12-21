@@ -90,7 +90,7 @@ export function BackdropStrip({ className = "mb-4" }: { className?: string }) {
     <div className={className}>
       <Fold
         summary="Backdrop today"
-        hint={view === undefined ? "reading…" : view === null ? "did not load" : `${shown} of ${view.items.length} figures · rates, oil, market factors · context, untested`}
+        hint={view === undefined ? "reading the kept figures · rates, oil, market factors · context, untested" : view === null ? "did not load" : `${shown} of ${view.items.length} figures · rates, oil, market factors · context, untested`}
         className="rounded-xl border border-border bg-surface"
       >
         <BackdropStripView view={view} folded />

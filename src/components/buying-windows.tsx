@@ -704,7 +704,7 @@ export function BuyingWindowsTab({ onOpen }: { onOpen?: OpenWindow }) {
         <div className="space-y-2 px-4 py-3 sm:px-5">
           <CopyNote at={copyAt} />
           {load === undefined ? (
-            <Skeleton variant="cards" rows={3} label="Loading the open buying windows" />
+            <Skeleton variant="cards" rows={3} label="Loading the open buying windows" className="min-h-[20.75rem]" />
           ) : !store ? (
             <p className="text-sm text-muted">{load?.unavailable ?? "No windows are stored yet."}</p>
           ) : (

@@ -179,7 +179,7 @@ export function OptionsExplorer({ initial }: { initial?: string }) {
       </Fold>
       <p className="mt-1 text-xs text-muted">Not advice and not a trade signal.</p>
 
-      {view === undefined && <p className="mt-3 text-sm text-muted">{busy ? `Reading ${symbol}… a chain not stored in the last hour is read now, which can take a few seconds.` : "Loading…"}</p>}
+      {view === undefined && <p className="mt-3 min-h-[100dvh] text-sm text-muted">{busy ? `Reading ${symbol}… a chain not stored in the last hour is read now, which can take a few seconds.` : "Loading…"}</p>}
       {view === null && <p className="mt-3 text-sm text-muted">The explorer did not load (the database or the server did not answer). Try again shortly.</p>}
       {view && !chain && <p className="mt-3 text-sm text-muted">{view.note}</p>}
 

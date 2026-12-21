@@ -7,7 +7,7 @@ import { marketHref } from "@/lib/market-address";
 import { BUY_RECORD_WORDS, buySentence, buySummary, type BuyItem } from "@/lib/tab-buy-line";
 import { verdictWord, type Board } from "@/lib/rating-words";
 
-export function TabBuyLine({ items, what, onOpen, className = "", board = "stocks-indicator" }: { items: readonly BuyItem[]; what: string; onOpen?: (symbol: string) => void; className?: string; board?: Board }) {
+export function TabBuyLine({ items, what, onOpen, className = "", board = "stocks-indicator", hold = "min-h-[4.5rem]" }: { /** tabs25: the card's smallest height, so its buttons landing do not move the page. */ hold?: string; items: readonly BuyItem[]; what: string; onOpen?: (symbol: string) => void; className?: string; board?: Board }) {
   // Listed stocks outside the stored view are asked once (the Screener's reading); coins and futures are in the view.
   const asked = useMemo(() => items.map((i) => (typeof i === "string" ? i : i.keys[0])), [items]);
   const { cells, day, note } = useSignalCells(asked);
@@ -16,7 +16,7 @@ export function TabBuyLine({ items, what, onOpen, className = "", board = "stock
   const ready = cells.size > 0 || !!note;
   // The same two lines while the readings are read, so nothing under it moves when they land.
   return (
-    <div className={`mb-4 min-h-[4.5rem] rounded-xl border border-border bg-bg px-4 py-2 ${className}`} data-buy-line="">
+    <div className={`mb-4 ${hold} rounded-xl border border-border bg-bg px-4 py-2 ${className}`} data-buy-line="">
       {!ready ? (
         <p className="text-sm text-muted">Reading today&apos;s {verdictWord(board, true)} and NOT A BUY…</p>
       ) : !cells.size ? (

@@ -74,6 +74,14 @@ export function loadSeenSections(): Record<string, string[]> {
  * block under it moved down 41 px on a phone (the live check of 41c1f20b: AAPL 0.98, EURUSD=X 0.74, BTC 0.66). Until the
  * sections are read, the reserved row offers "Top of the page" only.
  */
+const LONG_IN_FULL: ReadonlySet<string> = new Set(["board", "challenge", "equity", "futures", "fx", "glossary", "markets", "plays", "record", "works"]);
+/**
+ * tabs25: the pages that grow long enough for the row every time (the glossary, a market's page, and Everything on the
+ * others: a sub-tab never shows it). It came 1.5 to 2.3 s in and moved these pages 37 px (41 on a phone) in the live
+ * check of 2026-12-21 (run 50757580229).
+ */
+export const reservesJumpBar = (tab: string): boolean => LONG_IN_FULL.has(tab);
+
 export function JumpBar({ tab, onSeen, reserve = false }: { tab: string; onSeen?: (tab: string, headings: string[]) => void; reserve?: boolean }) {
   const [sections, setSections] = useState<Section[]>([]);
   // nav2: on a page with sub-tabs the sub-tab bar replaces this row; it returns on "Everything", the long view.
@@ -225,7 +233,7 @@ export function JumpBar({ tab, onSeen, reserve = false }: { tab: string; onSeen?
           ))}
         </select>
       </label>
-      <div className="hidden items-center gap-2 sm:flex">
+      <div className="hidden min-h-10 items-center gap-2 sm:flex">
         <span className="t-label shrink-0 pr-1">On this page</span>
         {(shadows === "fade-l" || shadows === "fade-lr") && (
           <button type="button" onClick={() => scrollRow(row.current, -1)} aria-label="Earlier sections" className="hidden h-7 w-7 shrink-0 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-fg sm:grid">

@@ -9,7 +9,7 @@ import { Boxed } from "@/components/ui/page-views";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadAssetNewsFn, loadNewsStreamFn, type AssetNewsContext, type NewsStream as Stream, type StreamItem } from "@/lib/news-pipeline.functions";
-import { EVENT_WORD, LANE_WORD, chartFlags, type EventKind, type NewsLane } from "@/lib/news-pipeline";
+import { EVENT_WORD, LANE_WORD, STREAM_NOTE, chartFlags, type EventKind, type NewsLane } from "@/lib/news-pipeline";
 import type { EventTally } from "@/lib/news-events";
 import { ReadAt } from "@/components/ui/read-at";
 import { Fold } from "@/components/ui/fold";
@@ -174,10 +174,10 @@ export function NewsStream() {
     <section className="rounded-xl border border-border bg-surface p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold">News stream: press releases, regulators, markets and crypto</h2>
-        {data && <ReadAt at={data.at} every="5 min" />}
+        {data !== null && <ReadAt at={data?.at} every="5 min" hold />}
       </div>
-      <p className="mt-1 text-sm text-muted">{data?.note ?? "Headlines from free public feeds, read by the collector and stored."}</p>
-      {data === undefined && <Skeleton rows={8} label="Reading the stored news" className="mt-2" />}
+      <p className="mt-1 text-sm text-muted">{data?.note ?? STREAM_NOTE}</p>
+      {data === undefined && <Skeleton rows={8} label="Reading the stored news" className="mt-2 min-h-[100dvh]" />}
       {data === null && <p className="mt-2 text-sm text-muted">The news store could not be read just now.</p>}
       {data && named.rows.length > 0 && (
         <div className="mt-3 rounded-lg border border-border bg-bg px-3 py-2">

@@ -287,7 +287,6 @@ export function OptionsActivity() {
       <div className="rounded-xl border border-border bg-surface p-4">
         <h2 className="text-lg font-semibold">Options activity</h2>
         <p className="mt-1 text-sm text-muted">Stocks whose options traded far more than usual, and the most active, from the latest trading day.</p>
-        {load === undefined && <p className="mt-3 text-sm text-muted">Loading…</p>}
         {load === null && <p className="mt-3 text-sm text-muted">The page did not load.</p>}
         {load && !data && <p className="mt-3 text-sm text-muted">No options record on this host: {load.unavailable}</p>}
         <Fold summary="How this works" hint="data, definitions and limits" className="mt-3" inset>
@@ -314,6 +313,7 @@ export function OptionsActivity() {
         )}
         </Fold>
       </div>
+      {load === undefined && <p className="min-h-[100dvh] text-sm text-muted">Loading…</p>}
 
       {data && (
         <section className="rounded-xl border border-border bg-surface p-4">

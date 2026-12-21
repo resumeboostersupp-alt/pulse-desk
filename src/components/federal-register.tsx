@@ -16,6 +16,8 @@ function docName(d: FrDoc): string {
 /** News tab: the newest Federal Register issue's presidential documents, in one short line. */
 export function FederalRegisterToday() {
   const v = useFeed(useServerFn(loadGovInfoFn), 30 * 60_000);
+  // tabs25: two lines (five on a phone) are kept while it is read; it pushed the headlines 111 px down on a phone.
+  if (v === undefined) return <p className="mt-2 min-h-[6.5rem] text-sm text-muted sm:min-h-[2.75rem]" data-register-hold="">Reading the Federal Register…</p>;
   if (!v?.today) return null;
   const { date, docs } = v.today;
   return (

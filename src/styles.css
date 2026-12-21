@@ -906,6 +906,11 @@ main summary {
   border-radius: var(--radius-card);
   box-shadow: inset 0 -12px 12px -12px rgb(0 0 0 / 0.35);
 }
+/* tabs25: a card that is cut at the cap once read holds the cap's height while its part loads, so the cards under it do
+   not start in view and get pushed off the screen (Squeeze watch 0.27 wide, Explosive's coins 0.14, live check 50757580229). */
+.desk-body[data-cap-hold]:has([data-loading], [aria-busy="true"]) {
+  min-height: min(880px, 75vh);
+}
 .desk-more {
   display: block;
   width: 100%;

@@ -317,6 +317,9 @@ export function PropsWeek({ board }: { board: PropBoard | null }) {
                 ))}
                 . Context only: usage and matchup together are being recorded forward, untested.
               </>
+            ) : payload === undefined || !board ? (
+              // tabs25: the usage line (five players) landed under the answer and moved the tables 104 px; its place is kept.
+              <span aria-hidden="true" className="block min-h-[12.5rem] sm:min-h-[6.25rem]" data-usage-hold="" />
             ) : null
           }
         />
@@ -354,7 +357,7 @@ export function PropsWeek({ board }: { board: PropBoard | null }) {
         )}
       </section>
 
-      {!board && <p className="text-sm text-muted">Loading open prop contracts…</p>}
+      {!board && <p className="min-h-[100dvh] text-sm text-muted">Loading open prop contracts…</p>}
       {board && !board.games.length && <p className="text-sm text-muted">No game that has yet to kick off has prop contracts with a tight quote right now.</p>}
 
       {games.length > 0 && (

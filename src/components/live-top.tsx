@@ -142,7 +142,7 @@ function TodayCatalysts({ now, symbols }: { now: number; symbols: readonly strin
             </li>
           ))
         ) : (
-          <li className="px-4 py-2 text-sm text-muted sm:px-5">– Nothing scheduled today.</li>
+          <li className={`px-4 py-2 text-sm text-muted sm:px-5 ${load ? "" : "min-h-[26rem]"}`}>{load ? "– Nothing scheduled today." : "Reading today's dates…"}</li>
         )}
       </ul>
       <p className="px-4 py-1 text-xs text-muted sm:px-5">Prior and consensus figures for economic releases are not free to read here and show as –.</p>
@@ -271,7 +271,7 @@ export function LiveTopBlocks({ universe = [], children }: { universe?: readonly
                 </li>
               ))
             ) : (
-              <li className="px-4 py-2 text-sm text-muted sm:px-5">– Star a stock, or wait for today's board, to see it here.</li>
+              <li className={`px-4 py-2 text-sm text-muted sm:px-5 ${top ? "" : "min-h-[26rem]"}`}>{top ? "– Star a stock, or wait for today's board, to see it here." : "Reading today's board…"}</li>
             )}
           </ul>
           <div className="border-t border-border px-4 py-2 text-sm sm:px-5">

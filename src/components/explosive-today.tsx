@@ -150,7 +150,7 @@ export function ExplosiveToday({ onOpen }: { onOpen?: OpenStock }) {
   const rows = useMemo(() => (view?.rows ?? []).filter((r) => passesToday(r, filters)), [view, filters]);
   // The deals and tightest-Bollinger facts for the rows on screen (the first 60 when the whole list is open).
   const context = useTodayContext(rows.slice(0, all ? 60 : 10).map((r) => r.id));
-  if (loading) return <Skeleton rows={6} label="Loading today's list" />;
+  if (loading) return <Skeleton rows={6} label="Loading today's list" className="min-h-[100dvh]" />;
   if (!view || !view.rows.length) return <EmptyState title="Today's list is not built yet" reason={load?.unavailable ?? view?.note ?? "The collector builds it after each session's reads."} />;
   const filtered = filters.minDollars > 0 || filters.minPrice > 0 || filters.hideUnread;
   const shown = all ? rows : rows.slice(0, 10);

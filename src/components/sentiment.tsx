@@ -268,7 +268,7 @@ export function SentimentToday() {
     <section className="mt-4 rounded-xl border border-border bg-surface p-4">
       <h2 className="text-lg font-semibold">Sentiment today</h2>
       <p className="mt-1 text-xs text-muted">{TWO_FACTORS} Where options and headlines point the same way on the newest OCC day. Not advice.</p>
-      {view === undefined && <p className="mt-2 text-sm text-muted">Reading the lists…</p>}
+      {view === undefined && <p className="mt-2 min-h-[100dvh] text-sm text-muted">Reading the lists…</p>}
       {view === null && <p className="mt-2 text-sm text-muted">The sentiment lists did not load.</p>}
       {view && !t && <p className="mt-2 text-sm text-muted">Not built yet: the collector builds these lists after OCC's file for a session is stored.</p>}
       {t && (
