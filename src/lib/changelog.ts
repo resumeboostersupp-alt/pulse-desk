@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "Every tab's main figure shows its age, and a figure two updates late is reported",
+    changes: [
+      { kind: "feature", text: "Every tab's main figure now shows how old it is, amber once it is past its own update interval, so you can trust that what you read is current or see at once that it is not." },
+      { kind: "fix", text: "The data-health report and the nightly check now name any figure more than two of its own update intervals late, with the tabs it stands behind, before the tab turns red." },
+      { kind: "fix", text: "Commodities: a curve read that misses some markets keeps their earlier curves, marked \"kept from an earlier read\", instead of dropping them for two hours." },
+      { kind: "fix", text: "Taipei's 2026 market holidays are back (from TWSE's own calendar), and an overseas price on a day its exchange has not yet published holidays for says so, rather than guessing." },
+      { kind: "fix", text: "A source the site is holding off (after it turned a request down) shows as paused with its age, not as late or out of date." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "The full data sweep: 501 real errors found in 7.5 million rows, 301 fixed or kept out",
     changes: [
       { kind: "fix", text: "The nightly cross-check no longer counts a Marketstack dividend rounded to the cent as a disagreement (278 of 296), and names the cause of each one left, so \"apart\" on Data status means a real difference." },
