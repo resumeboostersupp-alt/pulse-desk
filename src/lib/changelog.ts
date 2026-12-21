@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "The Best buys and Opportunities records are graded fairly through splits and thin sessions",
+    changes: [
+      { kind: "fix", text: "The Opportunities and Best buys records are written only when at least half of both the $1B+ stocks and the other listings were read for that session, so a day with missing prices is tried again instead of being kept half empty." },
+      { kind: "fix", text: "Opportunities, Best buys and the best-buy formula grade a stock over $1B on closes adjusted for splits. A 2-for-1 split no longer counts as a loss of about half." },
+      { kind: "model", text: "The base rate for BUYs outside the $1B+ scan counts only names that trade $1M or more a day, the group those BUYs are chosen from. No figure is shown for it yet." },
+      { kind: "fix", text: "The Best buys header no longer says every name is still being tested when some are in no test." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "Honest error bars on the resting-quote study, and a second NFL closing line",
     changes: [
       { kind: "model", text: "The study of resting quotes at the mark no longer mistakes a run of one-sided results for an edge: where every market settled the same way, its error includes the chance of the other result. Nothing is claimed from it." },
