@@ -65,3 +65,70 @@ test("R4 a $1B+ stock that splits inside the window is graded on split-adjusted 
   assert.ok(Math.abs(ret(got, "AAPL") - 0.01) < 1e-9, "split-adjusted: +1%");
   assert.ok(Math.abs(ret(got, "ZZTINY") - 0.1) < 1e-9, "any other listing keeps its own pack");
 });
+
+// ------------------------------------------------------------------ the audit's own second calculation
+
+/** `n` NYSE sessions to `end`, a seeded walk. */
+async function walk(end: string, n: number, seed: number, drift = 0.0005, vol = 0.02): Promise<{ d: string[]; c: number[]; v: number[] }> {
+  const { previousSession } = await import("./nyse-calendar.ts");
+  const d = [end];
+  while (d.length < n) d.unshift(previousSession(d[0]));
+  let x = seed * 7919 + 13;
+  const rnd = () => ((x = (x * 1103515245 + 12345) % 2147483648) / 2147483648);
+  let p = 20 + seed;
+  return { d, c: d.map(() => (p *= 1 + drift + vol * (rnd() + rnd() + rnd() - 1.5))), v: d.map(() => Math.round(1e6 * (0.5 + rnd()))) };
+}
+
+test("A1 the audit's own arithmetic agrees with the Screener's on 60 seeded histories, readings included", async () => {
+  const { measurePack } = await import("./screener-every.ts");
+  const { auditRow } = await import("./ratings2/screener-audit.ts");
+  const spy = await walk("2026-12-18", 120, 99, 0.0003, 0.01);
+  const spyBars = spy.d.map((day, i) => ({ day, close: spy.c[i], volume: null }));
+  const readings = new Set<string>();
+  for (let s = 1; s <= 60; s++) {
+    const p = await walk("2026-12-18", 260, s, (s % 5 - 2) * 0.0012);
+    const m = measurePack(p, spyBars);
+    readings.add(m.reading ?? "");
+    const a = auditRow({ ...m, symbol: `T${s}`, dollarVol: null, why: null, inScan: false }, p.d.map((day, i) => ({ day, close: p.c[i], volume: p.v[i] })), spyBars, "pack");
+    assert.deepEqual(a.off, [], `T${s}`);
+    assert.equal(a.cells.reading, "same");
+    assert.equal(a.cells.z, "same");
+  }
+  assert.ok(readings.has("buy") && readings.has("sell"), [...readings].join());
+  // It can fail: a wrong cell and an emptied one are both named.
+  const p = await walk("2026-12-18", 260, 3);
+  const m = measurePack(p, spyBars);
+  const bad = auditRow({ ...m, ret5: m.ret5! + 0.02, ret20: null, symbol: "BAD", dollarVol: null, why: null, inScan: false }, p.d.map((day, i) => ({ day, close: p.c[i], volume: p.v[i] })), spyBars, "pack");
+  assert.deepEqual(bad.off.map((x) => x[0]), ["ret5", "ret20"]);
+  assert.deepEqual([bad.cells.ret5, bad.cells.ret20], ["differs", "unread"]);
+});
+
+test("A2 the Screener audit reads the stores: the sample, each screen's members, empty cells without a reason and ratings that differ", async () => {
+  const sql = await migratedDb();
+  const { writePacks } = await import("./screener-every.server.ts");
+  const { measurePack } = await import("./screener-every.ts");
+  const { runAudit1 } = await import("./audit1/audit1.server.ts");
+  const day = "2026-12-18";
+  const spy = await walk(day, 140, 99, 0.0003, 0.01);
+  await sql`insert into closes_daily (symbol, day, close, source) select 'SPY', x.d::date, x.c, 'test' from unnest(${spy.d}::text[], ${spy.c}::float8[]) as x(d, c)`;
+  const spyBars = spy.d.map((d, i) => ({ day: d, close: spy.c[i], volume: null }));
+  for (let s = 1; s <= 8; s++) {
+    const p = await walk(day, 260, s, (s % 5 - 2) * 0.0012);
+    const m = measurePack(p, spyBars);
+    await writePacks(sql, [{ symbol: `T${s}`, pack: p, longRead: day, reseed: false }]);
+    await sql`insert into screener_rows (symbol, name, venue, exchange, kind, band, close, day, bars, ret1, ret5, ret20, z, rel_vol, range52, high52, high63, low63, verdict, reading, liquidity, dollar_vol, in_scan) values
+      (${`T${s}`}, ${`T${s} Inc`}, 'listed', 'nyse', 'stock', 'mid', ${m.close}, ${day}::date, ${m.bars}, ${m.ret1}, ${s === 1 ? null : m.ret5}, ${m.ret20}, ${m.z}, ${m.relVol}, ${m.range52}, ${s === 2 ? true : m.high52}, ${m.high63}, ${m.low63}, ${m.verdict}, ${m.reading}, 'liquid', 5000000, false)`;
+  }
+  const r = (await runAudit1(sql, new URLSearchParams("family=screener"))) as {
+    ok: boolean; sample: { of: number; off: Array<{ symbol: string; off: unknown[][] }> }; presets: Record<string, { members: number; wrongOnes: string[] }>;
+    empties: { counts: Array<{ empty_without_reason: number }>; withoutReason: Array<{ symbol: string }> }; ratings: { card: { differ: string[] }; concentration: { tradableRead: number } }; inputs: { records: unknown[] };
+  };
+  assert.equal(r.ok, true);
+  assert.equal(JSON.stringify(r).includes('"error"'), false, JSON.stringify(r).slice(0, 600));
+  assert.equal(r.sample.of, 8);
+  assert.deepEqual(r.sample.off.map((x) => x.symbol).sort(), ["T1", "T2"], "the emptied 5-session move and the false high");
+  assert.deepEqual(r.presets.high52.wrongOnes, ["T2"]);
+  assert.equal(Number(r.empties.counts[0].empty_without_reason), 1);
+  assert.deepEqual(r.empties.withoutReason.map((x) => x.symbol), ["T1"]);
+  assert.equal(r.ratings.concentration.tradableRead, 8);
+});

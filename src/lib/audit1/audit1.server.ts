@@ -3,6 +3,7 @@
 //   (family=formulas also recomputes the tabs' headline figures from their stored rows: formulas.ts)
 //   ?only=audit1&family=dividend-pairs[&keep=N] every Dividends-tab payment apart from Marketstack's, with its named cause
 //   ?only=audit1&family=symbols&s=A,B,…         one stock's rows in every price store, for judging a flagged step by a second source
+//   ?only=audit1&family=screener[&n=50][&s=A,B]  the Screener's rows recomputed from the stored closes, its screens, empty cells, ratings and inputs (ratings2)
 // Store reads only (no outside request), nothing written; reached only through the secret-guarded /api/collect, and run
 // by a person inside the database window. Each check is its own statement: one that fails (a timeout) is reported with
 // its error and the rest still run.
@@ -109,6 +110,10 @@ export async function runAudit1(sql: Sql, params: URLSearchParams): Promise<unkn
     const run = await runFamily(sql, family, { keep: Number(params.get("keep") ?? 8) || 8 });
     return { ...run, recomputed: await formulaReads(sql) };
   }
-  if (!(FAMILIES as readonly string[]).includes(family)) return { ok: false, error: `family must be one of ${[...FAMILIES, "dividend-pairs", "symbols"].join(", ")}` };
+  if (family === "screener") {
+    const { screenerAudit } = await import("../ratings2/screener-audit.server.ts");
+    return screenerAudit(sql, { n: Number(params.get("n") ?? 50) || 50, symbols: cleanSymbols(params.get("s")) });
+  }
+  if (!(FAMILIES as readonly string[]).includes(family)) return { ok: false, error: `family must be one of ${[...FAMILIES, "dividend-pairs", "symbols", "screener"].join(", ")}` };
   return runFamily(sql, family, { keep: Number(params.get("keep") ?? 8) || 8 });
 }
