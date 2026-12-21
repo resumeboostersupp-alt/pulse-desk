@@ -112,6 +112,9 @@ export async function writeBest(sql: Sql, last: string, now: number): Promise<st
   if (Number(had?.n ?? 0)) return "";
   const got = await readBestInputs(sql, last);
   const d = bestRecordOf(last, rankBest(got.inputs.filter((x) => x.day === last)));
+  // signals1 amendment (2026-12-21-signals1-empty-session-not-recorded): no tradable BUY read for the session means the
+  // day's rows were not read, not a day without buys; nothing is written and the next grading run tries again.
+  if (!d.pool.length) return "; best buys report card waits: no tradable BUY read for the session yet";
   const due = new Date(Date.parse(`${last}T21:00:00Z`) + 100 * 86_400_000).toISOString();
   const ins = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail)
     values (${BEST_KIND}, 'stocks', ${last}, ${due}::timestamptz, ${d.top.length}::float8, ${JSON.stringify(d)}::jsonb)

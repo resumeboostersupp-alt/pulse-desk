@@ -17,6 +17,11 @@ import { BOARD_MARKET_RULES, boardRuleRecord } from "./records.ts";
 export const TODAY_KEY = "signals1-today";
 export const ASSETS_KEY = "signals1-assets";
 export const DAY_KIND = "signals1-day";
+/** The forward record's first session. */
+export const RECORD_FROM = "2026-12-15";
+/** signals1 amendment: a session is recorded only when the rule read at least this share of the stocks with a close on it. */
+export const RECORD_MIN_SHARE = 0.5;
+export const recordReady = (read: number, candidates: number) => candidates > 0 && read >= RECORD_MIN_SHARE * candidates;
 /** The view's version: a view stored by an older one is worked out again for the same session (2: SPY from spyBench). */
 export const VIEW_V = 3; // 3: tabs8-c, SPY read once when no store reaches back (the 2026-12-18 view of v2 read 20 stocks)
 /** How many of the strongest of each reading the view keeps in full (with names and the rule's words). */
@@ -161,7 +166,10 @@ export async function collectSignalsToday(sql: Sql, opts: Opts = {}): Promise<st
   const { readBoardLite } = await import("./strip.server.ts");
   const board = await readBoardLite(sql).catch(() => null);
   const boardDate = (x: string | null | undefined) => (x ? x.slice(0, 10) : null);
-  if (had?.day === day && (had.v ?? 1) >= VIEW_V && boardDate(had.boardAt) === boardDate(board?.at) && !opts.force) return `signals today done for ${day}`;
+  // signals1 (amendment 2026-12-21-signals1-empty-session-not-recorded): done only once the session's forward record
+  // row is in too, so a session the rule could not read (no SPY: 2026-12-15..18 were written empty) is tried again.
+  const recordIn = async () => day < RECORD_FROM || Number((await sql<{ n: number }>`select count(*)::int as n from estimates where kind = ${DAY_KIND} and subject = 'stocks' and slot = ${day}`)[0]?.n ?? 0) > 0;
+  if (had?.day === day && (had.v ?? 1) >= VIEW_V && boardDate(had.boardAt) === boardDate(board?.at) && !opts.force && (await recordIn())) return `signals today done for ${day}`;
   const markets = opts.markets ?? (await import("../universe-data.ts")).universe.markets;
   const [have] = await sql<{ n: number }>`select count(*)::int as n from screen_days where day = ${day}::date`;
   if (Number(have?.n ?? 0) < markets.length * 0.6) return `signals today waits for the scan of ${day} (${have?.n ?? 0} of ${markets.length} stored)`;
@@ -227,7 +235,7 @@ export async function collectSignalsToday(sql: Sql, opts: Opts = {}): Promise<st
   // The forward record (register 2026-12-14-signals1-indicator-rule-forward): the indicator rule's own reading for every
   // stock it read, written once; the board rules have their own records.
   let recorded = "";
-  if (day >= "2026-12-15") {
+  if (day >= RECORD_FROM) {
     const rows: Array<[string, Reading, number, number]> = [];
     for (const [s, ser] of union.series) {
       if (!first.has(s)) continue;
@@ -236,6 +244,7 @@ export async function collectSignalsToday(sql: Sql, opts: Opts = {}): Promise<st
       if (f && rule) rows.push([s, rule.reading, round(rule.score), f.close]);
     }
     const due = new Date(Date.parse(`${day}T21:00:00Z`) + 35 * 86_400_000).toISOString();
+    if (!recordReady(rows.length, first.size)) return `signals today ${day}: ${full.length} of ${union.series.size} stocks read; forward record waits: the rule read ${rows.length} of ${first.size} stocks with a close on the session (under half), so the session is tried again on the next run`;
     const got = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail)
       values (${DAY_KIND}, ${"stocks"}, ${day}, ${due}::timestamptz, ${rows.length}::float8, ${JSON.stringify({ registerId: COMPOSITE_ID, day, rule: "asset-signal.ts indicatorRule", rows })}::jsonb)
       on conflict (kind, subject, slot) do nothing returning id`;

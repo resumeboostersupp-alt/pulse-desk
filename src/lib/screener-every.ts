@@ -23,6 +23,7 @@ import { cleanBars, cardReading, factsOf, indicatorRule, verdictOf, verdictRank,
 import { metricsAt } from "./screens.ts";
 import { verdictWord } from "./rating-words.ts";
 import { badRunDays } from "./marketstack.ts";
+import { previousSession } from "./nyse-calendar.ts";
 
 // ------------------------------------------------------------------ the stored pack of closes
 
@@ -229,7 +230,39 @@ export type Measured = {
   high52: boolean | null;
   /** The indicator rule's own words for its reading. */
   reason: string | null;
+  /** signals1: the session missing just before the newest close, when there is one (then the day move and × usual are not read). */
+  gap?: string | null;
 };
+
+/**
+ * signals1 (owner 2026-12-21, "upgrade all our buy signals and indicators"; audit1 screen-ret1): the day, 5- and
+ * 20-session moves counted in NYSE SESSIONS, never in stored bars. The day move needs the close of the session just
+ * before the newest one; when that session is not stored the day move is null (never the move from an older bar, which
+ * spans two sessions: AADX on 2026-12-17 read +2.8% for its +1.4% day) and `gap` names the missing session. The 5- and
+ * 20-session moves take the price as of exactly the 5th and 20th session before (the last stored close on or before
+ * it, at most MOVE_AS_OF_SLACK sessions older), so a missing session inside the window no longer stretches them.
+ * `days` ascending, as `closes`.
+ */
+export const MOVE_AS_OF_SLACK = 2;
+export function sessionMoves(days: readonly string[], closes: readonly number[]): { ret1: number | null; ret5: number | null; ret20: number | null; gap: string | null } {
+  const n = days.length;
+  if (n < 2 || !(closes[n - 1] > 0)) return { ret1: null, ret5: null, ret20: null, gap: null };
+  const back: string[] = [];
+  let d = days[n - 1];
+  for (let k = 0; k < 20 + MOVE_AS_OF_SLACK; k++) back.push((d = previousSession(d)));
+  const asOf = (k: number, slack: number) => {
+    const target = back[k - 1];
+    const oldest = back[k - 1 + slack];
+    for (let i = n - 2; i >= 0; i--) {
+      if (days[i] > target) continue;
+      if (days[i] < oldest) return null;
+      return closes[i] > 0 ? closes[n - 1] / closes[i] - 1 : null;
+    }
+    return null;
+  };
+  const ret1 = asOf(1, 0);
+  return { ret1, ret5: asOf(5, MOVE_AS_OF_SLACK), ret20: asOf(20, MOVE_AS_OF_SLACK), gap: ret1 == null && days[n - 2] < back[0] ? back[0] : null };
+}
 
 /**
  * A stored pack as the bars every reader measures: another listing's stretch inside one series left out
@@ -267,22 +300,24 @@ export function range52Of(days: readonly string[], closes: readonly number[]): {
 
 /** The figures of one listing's stored closes, read as of its newest close. `spy`: SPY's daily closes. */
 export function measurePack(pack: Pack | null, spy: readonly DayBar[]): Measured {
-  const empty: Measured = { close: null, day: null, ret1: null, ret5: null, ret20: null, z: null, relVol: null, high63: null, low63: null, verdict: null, reading: null, score: 0, bars: 0, range52: null, high52: null, reason: null };
+  const empty: Measured = { close: null, day: null, ret1: null, ret5: null, ret20: null, z: null, relVol: null, high63: null, low63: null, verdict: null, reading: null, score: 0, bars: 0, range52: null, high52: null, reason: null, gap: null };
   if (!pack || !pack.d.length) return empty;
   const bars = packBars(pack);
   const n = bars.length;
   if (!n) return empty;
   const closes = bars.map((b) => b.close);
   const t = n - 1;
-  const out: Measured = { ...empty, close: closes[t], day: bars[t].day, bars: n, ret1: n >= 2 ? closes[t] / closes[t - 1] - 1 : null };
-  if (n >= 6) out.ret5 = closes[t] / closes[t - 5] - 1;
-  if (n >= 21) out.ret20 = closes[t] / closes[t - 20] - 1;
-  const r52 = range52Of(bars.map((b) => b.day), closes);
+  const days = bars.map((b) => b.day);
+  // signals1: the moves are counted in NYSE sessions, never in stored bars (sessionMoves): a session missing from the
+  // stored closes no longer makes a "day move" span two sessions (audit1: AADX 2026-12-17 read +2.8% for +1.4%).
+  const mv = sessionMoves(days, closes);
+  const out: Measured = { ...empty, close: closes[t], day: days[t], bars: n, ret1: mv.ret1, ret5: mv.ret5, ret20: mv.ret20, gap: mv.gap };
+  const r52 = range52Of(days, closes);
   out.range52 = r52.range52;
   out.high52 = r52.high52;
   const m = metricsAt(closes, t);
   if (m) {
-    out.z = m.z;
+    out.z = mv.ret1 == null ? null : m.z;
     out.high63 = m.high63;
     out.low63 = m.low63;
   }
@@ -315,12 +350,30 @@ export function whyText(a: { bars: number; source: string | null; inScan: boolea
   return null;
 }
 
+/** signals1: why a row shows no day move although it has a close (the session before it is not stored). */
+export const gapText = (missing: string) => `No close stored for ${missing}, the session before the newest close, so the day move and × usual are not shown (they would span two sessions).`;
+
 // ------------------------------------------------------------------ the page's query
 
 export type Freshness = "today" | "week" | "older" | "";
 export type SortId = "size" | "z" | "d1" | "d5" | "d20" | "volume" | "dollars" | "signal" | "range52" | "earnings";
 /** screener3 presets' extra filters: a new 52-week closing high, volume twice usual or more, earnings within 10 days. */
-export type FlagId = "" | "high52" | "volume" | "earnings" | "insider";
+export type FlagId = "" | "high52" | "volume" | "earnings" | "insider" | "cheapup" | "breakout";
+/**
+ * signals1 presets (owner 2026-12-21: "filter presets built from the buy ratings"). Both are DESCRIBED ONLY: no register
+ * entry tests either as a signal. cheapup: the close in the lowest CHEAP_RANGE of its 52-week closing range and up
+ * over 20 sessions. breakout: the close in the top NEAR_HIGH_RANGE of that range on BREAKOUT_VOLUME × usual volume or
+ * more (the indicator rule's own Watch condition reads "within 3% of the 52-week high on 1.5× volume").
+ */
+export const CHEAP_RANGE = 0.35;
+export const NEAR_HIGH_RANGE = 0.95;
+export const BREAKOUT_VOLUME = 1.5;
+/** signals1: the rating bands a visitor can filter on (the verdict codes of asset-signal.ts verdictOf). */
+export type RatingBand = "" | "yes" | "buy" | "strong" | "weak" | "watch" | "notbuy" | "sell";
+/** signals1: where a row's BUY reading is recorded: inside a registered forward record, or outside any. */
+export type RecordFilter = "" | "record" | "outside";
+/** The words every reading outside the registered records carries (screener-scan.ts OUTSIDE_RECORD_NOTE ends with them). */
+export const OUTSIDE_MARK = "not in the registered forward record";
 export const UNUSUAL_VOLUME = 2;
 export const EARNINGS_SOON_DAYS = 10;
 export type EveryQuery = {
@@ -331,7 +384,8 @@ export type EveryQuery = {
   minPrice: number | null;
   maxPrice: number | null;
   fresh: Freshness | "any";
-  reading: "" | "yes" | "buy";
+  reading: RatingBand;
+  record: RecordFilter;
   liquidity: Liquidity | "";
   sector: string;
   flag: FlagId;
@@ -343,7 +397,7 @@ const BANDS: readonly string[] = ["large", "mid", "small", "micro", "nano"];
 const EXCHANGES: readonly string[] = Object.keys(EXCHANGE_NAME);
 const KINDS: readonly string[] = ["stock", "adr", "fund", "other", "all"];
 const SORTS: readonly string[] = ["size", "z", "d1", "d5", "d20", "volume", "dollars", "signal", "range52", "earnings"];
-const FLAGS: readonly string[] = ["high52", "volume", "earnings", "insider"];
+const FLAGS: readonly string[] = ["high52", "volume", "earnings", "insider", "cheapup", "breakout"];
 /** Cleans what a visitor sent. The default view: today's fresh closes, stocks and ADRs, largest first. */
 export function cleanEveryQuery(input: Partial<Record<keyof EveryQuery, unknown>> | null | undefined): EveryQuery {
   const num = (v: unknown) => (v === "" || v == null || !Number.isFinite(Number(v)) || Number(v) < 0 ? null : Number(v));
@@ -358,7 +412,8 @@ export function cleanEveryQuery(input: Partial<Record<keyof EveryQuery, unknown>
     minPrice: num(input?.minPrice),
     maxPrice: num(input?.maxPrice),
     fresh: pick(input?.fresh, ["today", "week", "older", "any"], "today"),
-    reading: pick(input?.reading, ["yes", "buy"], ""),
+    reading: pick(input?.reading, ["yes", "buy", "strong", "weak", "watch", "notbuy", "sell"], ""),
+    record: pick(input?.record, ["record", "outside"], ""),
     liquidity: pick(input?.liquidity, ["liquid", "thin", "very-thin"], ""),
     sector: typeof input?.sector === "string" ? input.sector.trim().slice(0, 60) : "",
     flag: pick(input?.flag, FLAGS, ""),
@@ -404,12 +459,23 @@ export function whereOf(q: EveryQuery, today: string, weekFrom: string): { sql: 
   if (q.maxPrice != null) where.push(`close <= ${p(q.maxPrice)}`);
   if (q.reading === "yes") where.push("verdict is not null");
   else if (q.reading === "buy") where.push("verdict in (1, 2)");
+  else if (q.reading === "strong") where.push("verdict = 2");
+  else if (q.reading === "weak") where.push("verdict = 1");
+  else if (q.reading === "watch") where.push("verdict = -3");
+  else if (q.reading === "sell") where.push("verdict = -1");
+  else if (q.reading === "notbuy") where.push("verdict < 0");
+  // signals1: a reading is in a registered forward record unless its reason says it is not (read on a longer or
+  // Marketstack history). A row with no reading is in no record either way.
+  if (q.record === "record") where.push(`verdict is not null and position(${p(OUTSIDE_MARK)} in coalesce(reason, '')) = 0`);
+  else if (q.record === "outside") where.push(`verdict is not null and position(${p(OUTSIDE_MARK)} in coalesce(reason, '')) > 0`);
   if (q.liquidity) where.push(`liquidity = ${p(q.liquidity)}`);
   if (q.sector) where.push(`sector = ${p(q.sector)}`);
   if (q.flag === "high52") where.push("high52");
   else if (q.flag === "volume") where.push(`rel_vol >= ${UNUSUAL_VOLUME}`);
   else if (q.flag === "earnings") where.push(`earnings_day > ${p(today)}::date and earnings_day <= ${p(today)}::date + ${EARNINGS_SOON_DAYS}`);
   else if (q.flag === "insider") where.push("insider_buys > 0");
+  else if (q.flag === "cheapup") where.push(`range52 <= ${CHEAP_RANGE} and ret20 > 0`);
+  else if (q.flag === "breakout") where.push(`range52 >= ${NEAR_HIGH_RANGE} and rel_vol >= ${BREAKOUT_VOLUME}`);
   if (q.q) {
     const up = p(q.q.toUpperCase());
     const low = p(q.q.toLowerCase());
@@ -488,13 +554,55 @@ export function readingText(r: { verdict: number | null; reason: string | null; 
   return `not read: ${r.why ?? "no reading for this close."}`;
 }
 
+/**
+ * signals1 (owner 2026-12-21: "show each stock's top three reasons and its tested or described-only status"). Where a
+ * row's reading is recorded, in words. No stock BUY has passed a test, so no row says "tested"; a reading inside a
+ * registered forward record says so with the record's id, the rest say outside any record or not read.
+ */
+export type RatingStatus = { id: "forward" | "outside" | "unread"; label: string; registerId: string | null };
+export const SCAN_RECORD_ID = "2026-12-14-signals1-indicator-rule-forward";
+export const WIDE_RECORD_ID = "2026-12-20-screener2-wide-indicator-forward";
+export function ratingStatus(r: { verdict: number | null; inScan: boolean; reason: string | null }): RatingStatus {
+  if (r.verdict == null) return { id: "unread", label: "not read", registerId: null };
+  if ((r.reason ?? "").includes(OUTSIDE_MARK)) return { id: "outside", label: "outside any record (described only)", registerId: null };
+  const registerId = r.inScan ? SCAN_RECORD_ID : WIDE_RECORD_ID;
+  return { id: "forward", label: "under a forward test, not yet proven", registerId };
+}
+
+/**
+ * Up to three reasons for a row's rating, strongest first: the indicator rule's own conditions (from its stored words,
+ * the outside-record note left out), then what the row's own columns add (insider buying, a 52-week closing high,
+ * volume twice usual). Words only; nothing here changes a reading or an order.
+ */
+export function topReasons(r: { verdict: number | null; reason: string | null; why: string | null; insider_buys?: number | null; high52?: boolean | null; relVol?: number | null }, words: Record<number, string> = {}): string[] {
+  if (r.verdict == null) return r.why ? [r.why] : [];
+  const text = (r.reason ?? "").replace(/\s*Read on a longer or Marketstack history:[^.]*\./, "").trim().replace(/\.$/, "");
+  // "Uptrend (price above its 50- and 200-day averages), MACD above its signal, RSI 55, and stronger than SPY over 3 months"
+  const body = text.replace(/^Not lined up for a buy or sell reading, but: /, "");
+  const parts = body ? body.split(/;\s*|,\s*(?:and\s+)?(?![^()]*\))/).map((x) => x.trim()).filter(Boolean) : [];
+  if (!parts.length && words[r.verdict]) parts.push(words[r.verdict]);
+  // The RSI level is the least telling of a BUY or SELL's four conditions, so it comes last.
+  parts.sort((x, y) => Number(/^RSI \d/.test(x)) - Number(/^RSI \d/.test(y)));
+  const extra: string[] = [];
+  if ((r.insider_buys ?? 0) > 0) extra.push(`${r.insider_buys} insider${r.insider_buys === 1 ? "" : "s"} bought in 90 days`);
+  if (r.high52) extra.push("closed at its 52-week high");
+  if ((r.relVol ?? 0) >= UNUSUAL_VOLUME) extra.push(`volume ${r.relVol!.toFixed(1)}× usual`);
+  const cap = (x: string) => `${x.charAt(0).toUpperCase()}${x.slice(1)}`;
+  return [...parts, ...extra].slice(0, 3).map(cap);
+}
+
 // ------------------------------------------------------------------ the page's screens and address (screener3)
 
-export type EveryFilters = Pick<EveryQuery, "band" | "exchange" | "kind" | "fresh" | "reading" | "liquidity" | "sort" | "sector" | "flag"> & { minPrice: string; maxPrice: string };
-export const EVERY_START: EveryFilters = { band: "", exchange: "", kind: "", fresh: "today", reading: "", liquidity: "", sort: "size", sector: "", flag: "", minPrice: "", maxPrice: "" };
+export type EveryFilters = Pick<EveryQuery, "band" | "exchange" | "kind" | "fresh" | "reading" | "record" | "liquidity" | "sort" | "sector" | "flag"> & { minPrice: string; maxPrice: string };
+export const EVERY_START: EveryFilters = { band: "", exchange: "", kind: "", fresh: "today", reading: "", record: "", liquidity: "", sort: "size", sector: "", flag: "", minPrice: "", maxPrice: "" };
 /** screener3: one-tap screens. Each starts from the default view and changes only what it names. */
 export const PRESETS: ReadonlyArray<[string, string, Partial<EveryFilters>]> = [
-  ["buy", "BUY today", { reading: "buy", sort: "signal" }],
+  ["buy", `${verdictWord("stocks-wide", true)} today`, { reading: "buy", sort: "signal" }],
+  // signals1: "rated buy, tested" as the record allows: no stock BUY has passed a test, so the nearest honest screen is
+  // a BUY recorded in a registered forward test, on a stock trading $1M a day (the arm each record judges).
+  ["recorded", `${verdictWord("stocks-wide", true)}, under a forward test, $1M+ a day`, { reading: "buy", record: "record", liquidity: "liquid", sort: "signal" }],
+  ["cheapup", "Cheap for its year and improving (described only)", { flag: "cheapup", sort: "d20" }],
+  ["breakout", "Near its 52-week high on heavy volume (described only)", { flag: "breakout", sort: "volume" }],
   ["under10", "Under $10", { maxPrice: "10", sort: "dollars" }],
   ["high52", "New 52-week highs", { flag: "high52", sort: "dollars" }],
   ["volume", "Unusual volume", { flag: "volume", sort: "volume" }],

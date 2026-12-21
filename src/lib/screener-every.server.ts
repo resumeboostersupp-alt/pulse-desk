@@ -15,7 +15,7 @@ import type { Sql } from "./db.ts";
 import { lastClosedSession, previousSession, sessionsBetween } from "./nyse-calendar.ts";
 import type { DayBar, Reading, VerdictCode } from "./signals/asset-signal.ts";
 import {
-  LEFT_OUT_TEXT, LONG_RANGE, ORDER_SQL, RANGE52_SPAN_DAYS, readingText, SHORT_RANGE, addDay, bandOf, cleanEveryQuery, dollarVolume, exchangeOf, kindOf, leftOutReason, liquidityOf, measurePack, mergePack, normaliseSymbol, parseSparkSeries, shownRank, whereOf, whyText,
+  LEFT_OUT_TEXT, LONG_RANGE, ORDER_SQL, RANGE52_SPAN_DAYS, readingText, SHORT_RANGE, addDay, bandOf, cleanEveryQuery, dollarVolume, exchangeOf, kindOf, leftOutReason, liquidityOf, measurePack, mergePack, normaliseSymbol, parseSparkSeries, shownRank, whereOf, whyText, gapText,
   type Band, type EveryQuery, type ExchangeId, type Kind, type LeftOut, type Liquidity, type Pack,
 } from "./screener-every.ts";
 import { OUTSIDE_RECORD_NOTE, outsideRecord, sectorOfSic } from "./screener-scan.ts";
@@ -387,11 +387,17 @@ export function rowOf(u: UniRow, ctx: Ctx, pack: Pack | null, scanDay: { day: st
     const relVol = fin(spike) ? spike : fromPack?.day === scanDay.day ? fromPack.relVol : null;
     // The stored rank already orders by the verdict; a thin BUY is moved under the liquid ones (display only).
     const rank = sig ? ((code === 1 || code === 2) && liquidity && liquidity !== "liquid" ? 3 + (sig[1] - 4) / 10 : sig[1]) : null;
+    // signals1: the scan row counts its moves in stored bars (screens.ts metricsAt, which registered tests read and
+    // which is left as it is); the page takes them from the same stock's stored closes counted in NYSE sessions
+    // (sessionMoves) when those reach the scan's session, so a session missing from Yahoo's answer shows no day move
+    // rather than a two-session one.
+    const own = fromPack?.day === scanDay.day ? fromPack : null;
+    const moves = own ? { ret1: round(own.ret1), ret5: round(own.ret5), ret20: round(own.ret20), z: own.ret1 == null ? null : scanDay.z } : { ret1: scanDay.ret1, ret5: scanDay.ret5, ret20: scanDay.ret20, z: scanDay.z };
     return {
-      ...base, close: scanDay.close, day: scanDay.day, source: "scan", ret1: scanDay.ret1, ret5: scanDay.ret5, ret20: scanDay.ret20, z: scanDay.z,
+      ...base, close: scanDay.close, day: scanDay.day, source: "scan", ...moves,
       rel_vol: round(relVol, 4), dollar_vol: round(dollars, 0), dv_basis: dvBasis, liquidity, high63: scanDay.high63, low63: scanDay.low63,
       verdict: code, reading, rank: round(rank, 6), bars: fromPack?.bars ?? 0,
-      why: whyText({ bars: 999, source: "scan", inScan: true, hasVerdict: code != null, hasZ: true }),
+      why: own?.gap ? gapText(own.gap) : whyText({ bars: 999, source: "scan", inScan: true, hasVerdict: code != null, hasZ: true }),
       ...ev(scanDay.day), range52: round(scanDay.range52 ?? null, 4), high52: scanDay.high52 ?? null, reason: null,
     };
   }
@@ -406,7 +412,7 @@ export function rowOf(u: UniRow, ctx: Ctx, pack: Pack | null, scanDay: { day: st
       ...base, close: m.close, day: m.day, source: u.price_source ?? "yahoo-wide", ret1: round(m.ret1), ret5: round(m.ret5), ret20: round(m.ret20), z: round(m.z, 4),
       rel_vol: round(m.relVol, 4), dollar_vol: round(dollars, 0), dv_basis: dvBasis, liquidity, high63: m.high63, low63: m.low63,
       verdict: m.verdict, reading: m.reading, rank: round(rank, 6), bars: m.bars,
-      why: whyText({ bars: m.bars, source: u.price_source, inScan: false, hasVerdict: m.verdict != null, hasZ: m.z != null || m.high63 != null, everySessions: ctx.gate.every, firstDay: pack?.d[0] ?? null, day: m.day }),
+      why: whyText({ bars: m.bars, source: u.price_source, inScan: false, hasVerdict: m.verdict != null, hasZ: m.z != null || m.high63 != null, everySessions: ctx.gate.every, firstDay: pack?.d[0] ?? null, day: m.day }) ?? (m.gap ? gapText(m.gap) : null),
       ...ev(m.day), range52: round(m.range52, 4), high52: m.high52, reason: m.reason && outsideRecord(pack) ? `${m.reason} ${OUTSIDE_RECORD_NOTE}` : m.reason,
     };
   }

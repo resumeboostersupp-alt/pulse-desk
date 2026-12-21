@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadEveryCsv, loadEveryStock } from "@/lib/screener-every.functions";
-import { ADDRESS_PARAM, BAND_LABEL, EARNINGS_SOON_DAYS, EVERY_START as START, EXCHANGE_NAME, KIND_LABEL, LIQUIDITY_LABEL, PRESETS, UNUSUAL_VOLUME, decodeEveryFilters as decodeFilters, encodeEveryFilters as encodeFilters, presetOn, readingText, type EveryFilters as Filters, type EveryQuery, type FlagId, type SortId } from "@/lib/screener-every";
+import { ADDRESS_PARAM, BAND_LABEL, EARNINGS_SOON_DAYS, EVERY_START as START, EXCHANGE_NAME, KIND_LABEL, LIQUIDITY_LABEL, PRESETS, UNUSUAL_VOLUME, decodeEveryFilters as decodeFilters, encodeEveryFilters as encodeFilters, presetOn, ratingStatus, topReasons, type EveryFilters as Filters, type EveryQuery, type FlagId, type SortId } from "@/lib/screener-every";
 import type { EveryPage, EveryRow } from "@/lib/screener-every.server";
 import { REASON_WORDS, INDICATOR_JUDGED_BY } from "@/lib/signals/asset-signal";
 import { VerdictBadge } from "@/components/signal-card";
@@ -44,6 +44,7 @@ function Row({ row, last, onOpen }: { row: EveryRow; last: string; onOpen: (symb
   const thin = row.liquidity === "thin" || row.liquidity === "very-thin";
   const stale = row.day != null && row.day < last;
   const dv = dollars(row.dollarVol);
+  const status = ratingStatus(row);
   return (
     <li>
       <button type="button" onClick={() => onOpen(row.symbol, row.name)} className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 px-4 py-2 text-left hover:bg-surface-2" data-every-row={row.symbol}>
@@ -61,7 +62,13 @@ function Row({ row, last, onOpen }: { row: EveryRow; last: string; onOpen: (symb
             )}
           </span>
           {row.sector && <span className="block text-[11px] text-muted">{row.sector}{row.industry ? ` · ${row.industry}` : ""}</span>}
-          <span className={`block text-[11px] ${row.verdict === 1 || row.verdict === 2 ? "text-fg" : "text-muted"}`} data-every-reading>{readingText(row, REASON_WORDS)}</span>
+          {/* signals1: the rating's top three reasons and where it is recorded (tested / under a forward test / described only). */}
+          <span className={`block text-[11px] ${buy ? "text-fg" : "text-muted"}`} data-every-reading>
+            {topReasons(row, REASON_WORDS).join(" · ")}
+            <span className={`ml-1 rounded border px-1 ${status.id === "forward" ? "border-border" : "border-down/40 text-down"}`} title={status.registerId ?? "No registered record holds this reading."} data-every-status={status.id}>
+              {status.label}
+            </span>
+          </span>
         </span>
         <span className="max-w-[12rem] text-right font-mono text-xs sm:max-w-[22rem]">
           <span className="text-sm">{price(row.close)}</span> <span className={toneOfText(fmtSignedPct(row.ret1, 1))}>{fmtSignedPct(row.ret1, 1)}</span>
@@ -148,6 +155,16 @@ export function EveryStock({ onOpen }: { onOpen: (symbol: string, name: string) 
     }
     read.current = true;
   }, []);
+  // signals1: the screen's address (?ef=, written above) as a saved view anyone can open.
+  const [linkNote, setLinkNote] = useState<string | null>(null);
+  const copyLink = () => {
+    const done = (t: string) => {
+      setLinkNote(t);
+      window.setTimeout(() => setLinkNote(null), 2_500);
+    };
+    if (!navigator.clipboard) return done("Copy the address bar");
+    navigator.clipboard.writeText(window.location.href).then(() => done("Link copied"), () => done("Copy the address bar"));
+  };
   const download = () => {
     setCsvNote("Preparing the file…");
     fetchCsv({ data: { ...f, q, minPrice: f.minPrice || null, maxPrice: f.maxPrice || null } })
@@ -236,7 +253,10 @@ export function EveryStock({ onOpen }: { onOpen: (symbol: string, name: string) 
               </button>
             );
           })}
-          <button type="button" onClick={download} className="ml-auto min-h-9 rounded-md border border-border px-3 text-xs" data-every-csv>
+          <button type="button" onClick={copyLink} className="ml-auto min-h-9 rounded-md border border-border px-3 text-xs" data-every-link>
+            {linkNote ?? "Copy a link to this screen"}
+          </button>
+          <button type="button" onClick={download} className="min-h-9 rounded-md border border-border px-3 text-xs" data-every-csv>
             Download this screen (CSV)
           </button>
         </div>
@@ -247,7 +267,8 @@ export function EveryStock({ onOpen }: { onOpen: (symbol: string, name: string) 
           <Select label="Size" value={f.band} onChange={(v) => set({ band: v })} options={[["", "Every size"], ...(Object.entries(BAND_LABEL) as Array<[EveryQuery["band"], string]>)]} />
           <Select label="Exchange" value={f.exchange} onChange={(v) => set({ exchange: v })} options={[["", "Every exchange"], ["nyse", "NYSE"], ["nasdaq", "Nasdaq"], ["american", "NYSE American"], ["arca", "NYSE Arca"], ["cboe", "Cboe"], ["otc", "OTC"], ["other", "Other US"]]} />
           <Select label="Type" value={f.kind} onChange={(v) => set({ kind: v })} options={[["", "Stocks and ADRs"], ["stock", "Stocks"], ["adr", "ADRs"], ["fund", "Funds"], ["other", "Preferreds, warrants, units"], ["all", "Everything listed"]]} />
-          <Select label="Reading" value={f.reading} onChange={(v) => set({ reading: v })} options={[["", "Any reading"], ["yes", "Has a BUY / NOT A BUY reading"], ["buy", `${verdictWord("stocks-wide", true)} only`]]} />
+          <Select label="Rating" value={f.reading} onChange={(v) => set({ reading: v })} options={[["", "Any rating"], ["yes", "Has a rating"], ["buy", `${verdictWord("stocks-wide", true)} only`], ["strong", `${verdictWord("stocks-wide", true)}, strong`], ["weak", `${verdictWord("stocks-wide", true)}, weak`], ["watch", "Watch"], ["notbuy", "NOT A BUY"], ["sell", "Sell reading"]]} />
+          <Select label="Record" value={f.record} onChange={(v) => set({ record: v })} options={[["", "Any record"], ["record", "Under a forward test"], ["outside", "Outside any record"]]} />
           <Select label="Sector" value={f.sector} onChange={(v) => set({ sector: v })} options={[["", "Every sector"], ...Object.entries(c?.bySector ?? {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, `${k} (${n(v)})`] as [string, string])]} />
           <Select<FlagId> label="Shows" value={f.flag} onChange={(v) => set({ flag: v })} options={[["", "Anything"], ["high52", "New 52-week high"], ["volume", `Volume ${UNUSUAL_VOLUME}× usual or more`], ["earnings", `Earnings in ${EARNINGS_SOON_DAYS} days`], ["insider", "Insider buying (90 days)"]]} />
           <Select label="Trading" value={f.liquidity} onChange={(v) => set({ liquidity: v })} options={[["", "Any trading"], ["liquid", "$1M or more a day"], ["thin", "Thin (under $1M)"], ["very-thin", "Very thin (under $100k)"]]} />

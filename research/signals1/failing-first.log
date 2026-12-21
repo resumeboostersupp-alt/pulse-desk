@@ -1,0 +1,10 @@
+# Failing-first runs on refs/remotes/origin/main (3f7b18d7), each test copied into a detached worktree of main
+## F1 (Every stock day move across a missing session): measurePack on AHCO's stored closes to 2026-12-08
+ℹ pass 0
+ℹ fail 1
+  AssertionError [ERR_ASSERTION]: ret1 read -0.03041825095057027
+## F2 (empty forward-record session): collectSignalsToday with no SPY
+ℹ pass 0
+ℹ fail 1
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /forward record waits: the rule read 0 of 1/. Input:
+    actual: 'signals today 2026-12-22: 0 of 1 stocks read (0 buy, 0 watch, 0 no signal, 0 sell; BUY 0 strong, 0 weak); 0 with stored volume near their high; 0 named by a tested board rule; forward record written (0 stocks)',
