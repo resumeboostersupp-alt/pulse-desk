@@ -8184,6 +8184,18 @@
       "display": "Shown nowhere on the page. /api/jobs?nfl=clv (cron secret, read only) returns an 'exchange' block with the four summaries and their placebo shares. No lean, pick, stake, size or wording changes before a PASSED verdict, and a PASSED verdict changes no wording until a later entry says what it may say.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-21-bets11-nfl-exchange-closing-line' (running).",
       "entered": "2026-12-21 by the bets11 builder, before any close was captured (the capture runs only on the deployed server after this patch lands). The capture code was drafted before this entry was written, on made-up quotes only."
+    },
+    {
+      "id": "2026-12-21-ratings2-opportunities-unread-session",
+      "registered": "2026-12-21",
+      "registeredAt": "2026-12-21T08:15Z",
+      "family": "ratings2-2026-12-21",
+      "amends": "2026-12-20-screener3-opportunities-forward and 2026-12-21-screener4-best-buys-forward (as amended by 2026-12-21-signals1-empty-session-not-recorded): when a session's record row is written; changes no rule, order, cost, placebo, horizon, minimum, pass bar, judging date or verdict",
+      "defect": "Found by ratings2's audit in the code. Opportunities (src/lib/screener-opps.server.ts writeOpps): the session's row is written once with whatever BUYs the Screener rows hold, with no check that the session was read, so a session without SPY's closes would be kept empty for good. Best buys (src/lib/screener-best.server.ts writeBest): the guard added on 2026-12-21 asks only for one tradable BUY, so a session where the $1B+ stocks were not read but some smaller listings were (or the reverse) would write a top 10 drawn from half the universe.",
+      "rule": "Both records write a session only when BOTH halves of the Screener were read for it: at least 50% of the stocks and ADRs in the $1B+ scan have a reading on the session's close, and at least 50% of the other stocks and ADRs that hold at least 210 daily closes and close on the session have one. Best buys also still needs one tradable BUY. Otherwise nothing is written, the build's note says why, and the next finished lap tries again for as long as that session is the last closed one; a session never read in that time is never written.",
+      "effective": "From the first deploy carrying this entry. The first sessions of these records are 2026-12-21 and 2026-12-22, which had not closed when this was entered, so nothing recorded changes.",
+      "lookahead": "A retry reads the same rows measured on closes on or before the session, before the next session closes; the formation price stays the session's close.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-21-ratings2-opportunities-unread-session' (amendment, running)."
     }
   ]
 }
