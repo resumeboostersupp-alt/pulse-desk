@@ -19,8 +19,9 @@ export function FuturesExtra({ board, onOpen }: { board: Quote[] | null | undefi
   return (
     <section className="mt-4 rounded-xl border border-border bg-surface p-4">
       <h2 className="text-lg font-semibold">Futures in context</h2>
-      {!key && <p className="mt-2 text-sm text-muted">Waiting for the futures price list.</p>}
-      {key && data === undefined && <p className="mt-2 text-sm text-muted">Reading a year of closes, Treasury yields and the VIX…</p>}
+      {/* tabs23: the table below is many screens long; while it is read the line holds a screen (futures/context 0.39). */}
+      {!key && <p className="mt-2 min-h-[100dvh] text-sm text-muted" data-futures-extra-loading="">Waiting for the futures price list.</p>}
+      {key && data === undefined && <p className="mt-2 min-h-[100dvh] text-sm text-muted" data-futures-extra-loading="">Reading a year of closes, Treasury yields and the VIX…</p>}
       {key && data === null && <p className="mt-2 text-sm text-muted">These figures did not load just now; the price list above is unaffected.</p>}
       {data && (
         <>

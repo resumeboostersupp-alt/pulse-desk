@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadModels5Live, loadStockRange, type Models5Live, type StockRange } from "@/lib/models5.functions";
-import { loadConformalAssets, type ConformalAssets } from "@/lib/conformal-assets.functions";
+import { loadConformalAssetFor, type ConformalAssets } from "@/lib/conformal-assets.functions";
 import { marketFor } from "@/lib/ranges";
 import { SPOT_NOTE } from "@/lib/conformal-assets";
 import { MODEL_WORDS } from "@/lib/range-record";
@@ -79,19 +79,26 @@ export function StockRangeLine({ symbol, compareDrawer = false, className = "" }
   );
 }
 
-let sharedAssets: { at: number; p: Promise<ConformalAssets | null> } | null = null;
+// tabs23: one read per market (its own chart), shared by every line drawing it; the page no longer waits for all fourteen.
+const sharedAssets = new Map<string, { at: number; p: Promise<ConformalAssets | null> }>();
 
 /** A fund, coin or currency's conformal 5- and 20-bar ranges (new version beside the older weekly and monthly range). */
 export function AssetRangeLine({ market, className = "" }: { market: string; className?: string }) {
   const m = marketFor(market);
-  const fetchAssets = useServerFn(loadConformalAssets);
+  const fetchAssets = useServerFn(loadConformalAssetFor);
   const [data, setData] = useState<ConformalAssets | null | undefined>(undefined);
+  const yahoo = m?.yahoo ?? null;
   useEffect(() => {
+    if (!yahoo) return;
     let on = true;
-    if (!sharedAssets || Date.now() - sharedAssets.at > 60 * 60_000) sharedAssets = { at: Date.now(), p: fetchAssets().catch(() => null) };
-    void sharedAssets.p.then((d) => { if (on) setData(d); });
+    let got = sharedAssets.get(yahoo);
+    if (!got || Date.now() - got.at > 60 * 60_000) {
+      got = { at: Date.now(), p: fetchAssets({ data: { yahoo } }).catch(() => null) };
+      sharedAssets.set(yahoo, got);
+    }
+    void got.p.then((d) => { if (on) setData(d); });
     return () => { on = false; };
-  }, [fetchAssets]);
+  }, [fetchAssets, yahoo]);
   if (!m || data === undefined) return null;
   const entry = data?.markets.find((x) => x.yahoo === m.yahoo);
   if (!entry) return null;

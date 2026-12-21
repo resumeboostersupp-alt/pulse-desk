@@ -522,7 +522,8 @@ export function ModelPortfolio({ live }: { live?: LivePrices }) {
         </ul>
         </Fold>
 
-        {load === undefined && <p className="mt-3 text-sm text-muted">Loading…</p>}
+        {/* tabs23: the holdings table is far taller than a screen; the loading line holds one (portfolio/all 0.40). */}
+        {load === undefined && <p className="mt-3 min-h-[100dvh] text-sm text-muted" data-portfolio-loading="">Loading…</p>}
         {load === null && <p className="mt-3 text-sm text-muted">The portfolio did not load.</p>}
         {liveBoard ? (
           <>
