@@ -362,7 +362,7 @@ test("crypto mood: each reader is fenced and the result is kept", async () => {
   assert.deepEqual(full.flows!.funds, ["IBIT", "FBTC"]);
 });
 
-test("sources3: while EIA refuses, the Energy prices and the weekly stocks come from FRED's copy, labelled; FRED is not asked while EIA's are fresh", async () => {
+test("sources3: while EIA refuses, the Energy prices come from FRED's copy, labelled; FRED is not asked while EIA's are fresh; accuracy2: FRED is never asked for the weekly stocks it does not carry", async () => {
   resetMacroExtraForTests();
   const calls: Record<string, number> = {};
   const asked: string[] = [];
@@ -372,23 +372,24 @@ test("sources3: while EIA refuses, the Energy prices and the weekly stocks come 
   const ok = await loadMacroExtra(NOW, { ...fakeDeps(calls), fred });
   assert.deepEqual(asked, []);
   assert.equal(ok.eia![0].via, undefined);
-  assert.equal(ok.stocksFred, null);
-  // EIA refusing (403 on the stocks route, nothing on the prices): one FRED read of each of the eight series.
+  assert.equal("stocksFred" in ok, false);
+  // EIA refusing (403 on the stocks route, nothing on the prices): one FRED read of each of the five price series, none
+  // of the weekly stocks (FRED's WCESTUS1, WGTSTUS1, WDISTUS1 do not exist: commodities4, 2026-12-20).
   resetMacroExtraForTests();
   const refused = { ...fakeDeps(), eia: async () => null, stocks: async () => ({ status: 403, series: {} }), fred };
   const r = await loadMacroExtra(NOW, refused);
-  assert.equal(asked.length, 8);
-  assert.deepEqual(new Set(asked), new Set(["GASREGW", "GASDESW", "DCOILWTICO", "DCOILBRENTEU", "DHHNGSP", "WCESTUS1", "WGTSTUS1", "WDISTUS1"]));
+  assert.equal(asked.length, 5);
+  assert.deepEqual(new Set(asked), new Set(["GASREGW", "GASDESW", "DCOILWTICO", "DCOILBRENTEU", "DHHNGSP"]));
   assert.equal(r.eia!.length, 5);
   assert.ok(r.eia!.every((l) => /FRED/.test(l.via ?? "") && /fred\.stlouisfed\.org\/series\//.test(l.page)));
   assert.deepEqual(r.eia![0].latest, { period: "2026-11-30", value: 3.02 });
-  assert.match(r.stocks!.via ?? "", /FRED/);
-  assert.deepEqual(r.stocks!.lines.find((l) => l.id === "crude")!.latest, { period: "2026-11-27", value: 428500 }, "newest first");
-  assert.equal(r.meta.stocks.state, "fresh");
+  // The weekly stocks: EIA's own section only (refused here, nothing kept), never a FRED copy.
+  assert.equal(r.stocks, null);
+  assert.notEqual(r.meta.stocks.state, "fresh");
   // The EIA host is paused for a day; the next gather inside FRED's refresh time asks nobody.
   resetMacroExtraForTests();
   await loadMacroExtra(NOW + HOUR, refused);
-  assert.equal(asked.length, 8);
+  assert.equal(asked.length, 5);
   // No FRED key (the reader gives null): the cards stay as before, saying EIA was not read.
   resetMacroExtraForTests();
   const none = await loadMacroExtra(NOW, { ...fakeDeps(), eia: async () => null, stocks: async () => ({ status: 0, series: {} }), fred: async () => null });
