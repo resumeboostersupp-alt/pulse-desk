@@ -4,7 +4,7 @@
 // is kept once in kv learn5-report-card; the Research page reads that one row. Pure arithmetic: report-card.ts.
 import type { Sql } from "../db.ts";
 import { sessionAfter } from "../signals/forward.ts";
-import { BET_KINDS, BET_PAIR_KINDS, CARD_KEY, CARD_VERSION, CARDS, assetGroupOf, rowOf, type CardRow, type ChancePair, type Graded, type Preset, type ReportCard } from "./report-card.ts";
+import { BET_KINDS, BET_PAIR_KINDS, type BetPending, CARD_KEY, CARD_VERSION, CARDS, assetGroupOf, rowOf, type CardRow, type ChancePair, type Graded, type Preset, type ReportCard } from "./report-card.ts";
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 const day10 = (x: unknown) => String(x ?? "").slice(0, 10);
@@ -30,9 +30,9 @@ const JUDGED: Record<string, string> = {
 export async function buildReportCard(sql: Sql, now: Date = new Date()): Promise<ReportCard> {
   const at = now.toISOString();
   const notes: string[] = [];
-  const by = new Map<string, { g: Graded[]; chances?: ChancePair[]; implied?: number | null }>();
+  const by = new Map<string, { g: Graded[]; chances?: ChancePair[]; implied?: number | null; pending?: BetPending | null }>();
   const presets = new Map<string, Preset>();
-  const put = (id: string, g: Graded[], more: { chances?: ChancePair[]; implied?: number | null } = {}) => by.set(id, { g, ...more });
+  const put = (id: string, g: Graded[], more: { chances?: ChancePair[]; implied?: number | null; pending?: BetPending | null } = {}) => by.set(id, { g, ...more });
 
   // Signal card, $1B+ stocks: signals1-day outcomes, names [symbol, reading, excess after costs].
   {
@@ -144,6 +144,17 @@ export async function buildReportCard(sql: Sql, now: Date = new Date()): Promise
     const rows = await sql<{ venue: string; kind: string; price: number; result: number; cost: number; day: string }>`
       select venue, kind, price, result, cost, coalesce(closes_at, graded_at)::date::text as day from bet_verdicts
       where graded_at is not null and result is not null and voided is not true`.catch(() => []);
+    // bets9 item 2: what each kind has written and not graded yet (still open, or closed and waiting for a result).
+    const counts = await sql<{ venue: string; kind: string; written: number; open: number; waiting: number }>`
+      select venue, kind, count(*)::int as written,
+        count(*) filter (where graded_at is null and (closes_at is null or closes_at >= now()))::int as open,
+        count(*) filter (where graded_at is null and closes_at < now())::int as waiting
+      from bet_verdicts group by venue, kind`.catch(() => null);
+    const pendingOf = (venue: string, kind: string): BetPending | null => {
+      if (!counts) return null;
+      const c = counts.find((x) => x.venue === venue && x.kind === kind);
+      return { written: Number(c?.written ?? 0), open: Number(c?.open ?? 0), waiting: Number(c?.waiting ?? 0) };
+    };
     for (const venue of ["kalshi", "polymarket"]) for (const kind of BET_KINDS) {
       const pair = BET_PAIR_KINDS.has(kind);
       const mine = rows.filter((r) => r.venue === venue && r.kind === kind && fin(Number(r.result)));
@@ -160,7 +171,7 @@ export async function buildReportCard(sql: Sql, now: Date = new Date()): Promise
         if (!pair && fin(price)) chances.push([price, won ? 1 : 0]);
       }
       const implied = pair || !chances.length ? null : chances.reduce((a, c) => a + c[0], 0) / chances.length;
-      put(`bets-${venue}-${kind}`, [...byDay].sort(([a], [b]) => (a < b ? -1 : 1)).map(([day, v]) => ({ day, xs: v.xs, hits: v.hits })), { chances, implied });
+      put(`bets-${venue}-${kind}`, [...byDay].sort(([a], [b]) => (a < b ? -1 : 1)).map(([day, v]) => ({ day, xs: v.xs, hits: v.hits })), { chances, implied, pending: pendingOf(venue, kind) });
     }
   }
 
@@ -170,7 +181,7 @@ export async function buildReportCard(sql: Sql, now: Date = new Date()): Promise
   const out: CardRow[] = CARDS.map((def) => {
     const got = by.get(def.id) ?? { g: [] };
     const k = JUDGED[def.registerId];
-    return rowOf(def, got.g, at, { chances: got.chances, implied: got.implied, verdict: k ? judged.get(k) ?? null : null, preset: presets.get(def.id) ?? null });
+    return rowOf(def, got.g, at, { chances: got.chances, implied: got.implied, verdict: k ? judged.get(k) ?? null : null, preset: presets.get(def.id) ?? null, ...(got.pending !== undefined ? { pending: got.pending } : {}) });
   });
   return { version: CARD_VERSION, at, rows: out, notes };
 }
