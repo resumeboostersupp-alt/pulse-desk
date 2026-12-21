@@ -1,0 +1,134 @@
+{
+ "registerId": "2026-12-21-learn8-edge-scan",
+ "entrySha256": "33854c0680da71401eba190580f0d5ecfe9241a37f1ebcb2bb470dbceb0d45ce",
+ "countedAt": "2026-12-21T11:03:09.105Z",
+ "smoke": false,
+ "exportVersions": [
+  4
+ ],
+ "stocks": 5484,
+ "to": "2026-12-01",
+ "readsReturns": false,
+ "cells": [
+  {
+   "id": "SPLIT",
+   "train": {
+    "events": 246,
+    "periods": 23,
+    "thin": 9,
+    "from": "2012Q1",
+    "to": "2019Q1"
+   },
+   "holdout": {
+    "events": 167,
+    "periods": 20,
+    "thin": 7,
+    "from": "2020Q3",
+    "to": "2026Q3"
+   },
+   "left": {
+    "ineligible": 112,
+    "noLaterClose": 5
+   },
+   "needed": 16
+  },
+  {
+   "id": "LATE",
+   "train": {
+    "events": 2818,
+    "periods": 84,
+    "thin": 12,
+    "from": "2012-01",
+    "to": "2019-11"
+   },
+   "holdout": {
+    "events": 4983,
+    "periods": 81,
+    "thin": 2,
+    "from": "2020-01",
+    "to": "2026-11"
+   },
+   "left": {
+    "ineligible": 6818,
+    "noLaterClose": 100
+   },
+   "needed": 36
+  },
+  {
+   "id": "OFFERING",
+   "train": {
+    "events": 3203,
+    "periods": 45,
+    "thin": 0,
+    "from": "2019-04",
+    "to": "2022-12"
+   },
+   "holdout": {
+    "events": 4042,
+    "periods": 45,
+    "thin": 0,
+    "from": "2023-01",
+    "to": "2026-09"
+   },
+   "left": {
+    "ineligible": 7050,
+    "noLaterClose": 294
+   },
+   "needed": 36
+  },
+  {
+   "id": "ACTIVIST",
+   "train": {
+    "events": 773,
+    "periods": 36,
+    "thin": 0,
+    "from": "2020-01",
+    "to": "2022-12"
+   },
+   "holdout": {
+    "events": 1202,
+    "periods": 44,
+    "thin": 1,
+    "from": "2023-01",
+    "to": "2026-08"
+   },
+   "left": {
+    "ineligible": 1883,
+    "noLaterClose": 107
+   },
+   "needed": 36
+  },
+  {
+   "id": "BOND-END",
+   "train": {
+    "events": 115,
+    "periods": 115,
+    "from": "2007-06",
+    "to": "2016-12"
+   },
+   "holdout": {
+    "events": 119,
+    "periods": 119,
+    "from": "2017-01",
+    "to": "2026-11"
+   },
+   "needed": 36
+  },
+  {
+   "id": "REBALANCE",
+   "train": {
+    "events": 149,
+    "periods": 149,
+    "from": "2002-08",
+    "to": "2014-12"
+   },
+   "holdout": {
+    "events": 143,
+    "periods": 143,
+    "from": "2015-01",
+    "to": "2026-11"
+   },
+   "needed": 36
+  }
+ ]
+}
