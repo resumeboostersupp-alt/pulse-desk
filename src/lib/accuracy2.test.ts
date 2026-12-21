@@ -190,3 +190,16 @@ test("item 5: the live check's settle rule leaves out the table's stream split, 
   assert.equal((smoke.match(/page\.evaluate\(PROBE, CONNECTION_LINE\.source\)/g) ?? []).length, 2);
   assert.match(smoke, /size: kept\.join\("\\n"\)\.length \+ document\.querySelectorAll\("main \*"\)\.length - connectionEls/);
 });
+
+test("item 6: Best bets draws its top ten ranked rows until opened, the order and the ranks unchanged", async () => {
+  const { BEST_SHOWN_FIRST, BEST_BETS_RULE, shownBestRows } = await import("./best-bets.ts");
+  assert.equal(BEST_SHOWN_FIRST, 10);
+  assert.equal(BEST_BETS_RULE.top, 40, "the list itself still holds forty rows");
+  const rows = Array.from({ length: 40 }, (_, i) => ({ rank: i + 1 }));
+  assert.deepEqual(shownBestRows(rows, false).map((r) => r.rank), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.equal(shownBestRows(rows, true).length, 40);
+  assert.equal(shownBestRows(rows.slice(0, 6), false).length, 6);
+  const tsx = readFileSync(new URL("../components/best-bets.tsx", import.meta.url), "utf8");
+  assert.match(tsx, /groupByEvent\(shownBestRows\(part\.rows, all\)\)/);
+  assert.match(tsx, /Show all \$\{part\.rows\.length\} rows/);
+});
