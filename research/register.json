@@ -8467,6 +8467,44 @@
       "kill": "Neither idea is retried here with another window, cost or split.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-21-learn8-edge-scan-early-look' (descriptive record).",
       "entered": "2026-12-21 by the learn8 builder, before the count-only run and the test run."
+    },
+    {
+      "id": "2026-12-21-pipeline9-previous-session-close",
+      "registered": "2026-12-21",
+      "registeredAt": "2026-12-21T12:00Z",
+      "family": "pipeline9-2026-12-21",
+      "amends": "which close the day change is measured from in 2026-12-08-explosive-board-forward-v2 (its LISTING line: \"DAY CHANGE = that close over the close before it\"), in the records that read that board's rows, and in the Screener's three forward records: coversNamed. Changes no pass rule, line, cost, placebo, horizon, cell, multiple-testing family or judging date.",
+      "owner": "\"make sure there are no errors to make sure we're achieving maximum accuracy\" and \"We must ensure no staleness\" (2026-12-21).",
+      "defect": "\"The close before it\" was read as the last bar with a close in Yahoo's answer. When the answer has no close for the session before, that is the close of two sessions earlier, and a two-session move was shown and used as the day change. Stored rows of session 2026-12-18, read 2026-12-21 at 11:33Z: TK is measured from 12.55 (2026-12-16) where the stored close of 2026-12-17 is 12.96 (+6.5% instead of +3.2%, across the board's 5% line), HL from 11.36 where it is 11.53 (+3.0% instead of +1.5%), NWL from 5.17 where it is 5.21 (+1.5% instead of +0.8%). That Yahoo's answer lacked the 2026-12-17 close is inferred from those rows; the answer itself is not stored.",
+      "rule": [
+        "1. The previous close counts only when its bar is the NYSE session just before the day measured (src/lib/nyse-calendar.ts previousSession).",
+        "2. When the answer has no close for that session, the site's own stored close of that session is used, closes_daily first and then universe_bars, on today's share basis, and the store is named beside the row. It is used only when the store and the answer agree within 0.2% on the session the answer does hold before it, so a split or another listing never enters the change.",
+        "3. With neither, the day change is empty and the row says why. An empty day change gives no point for a day change of 5% or more.",
+        "4. The board's daily chart follows rule 1: when the chart has no bar for the session before, its day change and its opening gap are empty, and the listing's day change is shown instead.",
+        "5. The every-stock read (universe_names.prev_close, which the Screener falls back on) follows rules 1 to 3 for US listings. A listing outside the US has no session calendar here: its previous close is left empty when the answer itself lists a day in between with no close."
+      ],
+      "coversNamed": [
+        "2026-12-08-explosive-board-forward-v2",
+        "2026-12-07-catalyst-window-forward",
+        "2026-12-07-squeeze-watch-forward",
+        "2026-12-07-squeeze-v2-forward",
+        "2026-12-08-squeeze-v3-forward",
+        "2026-12-07-after-hours-forward",
+        "2026-12-07-drivers-ensemble-forward",
+        "2026-12-07-drivers-readings-forward",
+        "2026-12-08-explosive4-forward",
+        "2026-12-08-picks-movers-forward",
+        "2026-12-12-explosive-top10-forward",
+        "2026-12-13-explosive-fuel-spark-forward",
+        "2026-12-20-screener2-wide-indicator-forward",
+        "2026-12-20-screener3-opportunities-forward",
+        "2026-12-21-screener4-best-buys-forward"
+      ],
+      "effective": "the first session read after this code is deployed. No recorded entry is rewritten, no recorded grade is re-scored, and a listing already built for a session keeps its rows.",
+      "unchanged": "every rule, line, band, benchmark, cost, pass bar and judging date of the covered entries.",
+      "mustAlsoReport": "when a covered record is judged, how many of its sessions were recorded before this amendment took effect. How many of those rows had a two-session day change is not known: only the newest session's previous closes are kept.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-21-pipeline9-previous-session-close' (an amendment of the covered entries; no verdict of its own).",
+      "entered": "2026-12-21 by the pipeline9 builder, alone in its commit with its test-ledger mapping, before the code."
     }
   ]
 }
