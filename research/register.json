@@ -8286,6 +8286,18 @@
       "effect": "A name in either record is a BUY on the Screener that session, so it cannot be read Sell there the same session. The +1 can change only when the Undervalued list was last built on another session.",
       "effective": "From the first deploy carrying this entry. Neither record held a session when this was entered (Opportunities starts 2026-12-21, Best buys 2026-12-22).",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-21-ratings2-undervalued-sell-other-listings' (amendment, running)."
+    },
+    {
+      "id": "2026-12-21-ratings2-formula-tied-chances",
+      "registered": "2026-12-21",
+      "registeredAt": "2026-12-21T09:36Z",
+      "family": "ratings2-2026-12-21",
+      "amends": "The forward record of 2026-12-20-learn5-best-buy-formula, and 2026-12-21-signals1-best-buys-formula-challenger which reads it: how names with the same model chance are ranked. Changes no weight, veto, pool, cost, placebo, horizon, minimum, pass bar or judging date. The scored history result and its code path are not touched and not re-run.",
+      "defect": "Found by ratings2 in the code and the stored ratings. The model's chance has a wide flat step: 1,652 of the 2,391 stocks rated on 2026-12-18 hold the same chance, 0.4325. The entry says ties go to the higher chance, then the symbol, but the code (src/lib/learn/learn5.ts topOf) gives each tied name its own rank from the order the pool arrives in, so no tie is ever left for the symbol to break. The live pool arrives in Best buys order, so among tied names the one Best buys ranks LAST would have been picked first.",
+      "rule": "In the live record, names with the same stored chance share the mean of the ranks they span. Names still level on the score are ordered by symbol, as the entry says. The order the pool arrives in no longer matters.",
+      "notFixed": "With this many equal chances, much of the live top ten is decided by the strong mark and then the alphabet. The backtest ran on the order of its stored stock list, so its result may lean on that order too; that can only be answered by a new, separately registered study.",
+      "effective": "From the first deploy carrying this entry. No session had been written when this was entered (the record waits for the first likely-laggard list, of 2027-01-04).",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-21-ratings2-formula-tied-chances' (amendment, running)."
     }
   ]
 }
