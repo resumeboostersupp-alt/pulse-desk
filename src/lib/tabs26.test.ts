@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { coveredMs, readsOnly, shortSql, timedSql, timeStages } from "./read-timing.ts";
+import type { Sql } from "./db.ts";
+
+const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
+
+function fakeSql(seen: Array<{ text: string; params: unknown[] }>, rows: unknown[] = [{ a: 1 }]): Sql {
+  const run = async (text: string, params: unknown[] = []) => {
+    seen.push({ text, params });
+    if (/boom/.test(text)) throw new Error("boom");
+    return rows;
+  };
+  const f = ((s: TemplateStringsArray, ...v: unknown[]) => run(s.join("?"), v)) as unknown as Sql;
+  f.query = ((text: string, params?: unknown[]) => run(text, params)) as Sql["query"];
+  return f;
+}
+
+test("a timing read sends reads only", async () => {
+  for (const ok of ["select 1", " with a as (select 1) select * from a", "-- note\nselect value from kv where key = $1", "select updated_at from bets"]) assert.equal(readsOnly(ok), true, ok);
+  for (const no of ["insert into kv (key) values ($1)", "update kv set value = $1", "delete from kv", "with x as (delete from kv returning 1) select * from x", "with x as (insert into kv values (1)) select 1", "with x as (update bets b set price = 1 returning 1) select 1", "select 1 from kv for update", "truncate kv"]) assert.equal(readsOnly(no), false, no);
+  const seen: Array<{ text: string; params: unknown[] }> = [];
+  const t = timedSql(fakeSql(seen));
+  assert.deepEqual(await t.sql`select value from kv where key = ${"a"} and at > ${5}`, [{ a: 1 }]);
+  assert.deepEqual(await t.sql`insert into kv (key) values (${"a"})`, []);
+  assert.deepEqual(seen, [{ text: "select value from kv where key = $1 and at > $2", params: ["a", 5] }]);
+  assert.equal(t.skippedWrites(), 1);
+});
+
+test("each stage says its time, its statements, their rows and bytes, and a failure does not stop the next", async () => {
+  let now = 0;
+  const stages = await timeStages(fakeSql([], [{ a: "xyz" }]), [
+    { stage: "one", run: async (sql) => { await sql`select 1`; now += 30; await sql.query("select   2\n from kv"); } },
+    { stage: "bad", run: async (sql) => sql`select boom` },
+    { stage: "last", run: async () => { now += 5; } },
+  ], () => now);
+  assert.equal(stages[0].ms, 30);
+  assert.equal(stages[0].queries.length, 2);
+  assert.deepEqual(stages[0].queries.map((q) => [q.sql, q.rows, q.bytes]), [["select 1", 1, 11 + 2], ["select 2 from kv", 1, 13]]);
+  assert.equal(stages[1].failed, "boom");
+  assert.equal(stages[1].queries[0].failed, "boom");
+  assert.equal(stages[2].ms, 5);
+  assert.equal(coveredMs([{ startMs: 0, ms: 10 }, { startMs: 5, ms: 10 }, { startMs: 30, ms: 1 }]), 16);
+  assert.ok(shortSql("x".repeat(300)).length === 110);
+});
+
+test("the timing read sits behind the cron secret, in the database window, with outside requests refused", () => {
+  const jobs = read("src/routes/api/jobs.ts");
+  const at = jobs.indexOf('const timingArg = params.get("timing")');
+  assert.ok(at > jobs.indexOf("GET: async ({ request }) => {\n        if (!allowed(request))"));
+  assert.match(jobs.slice(at, at + 1200), /tickWindowOpen\(new Date\(\)\)\) return[^\n]+409/);
+  assert.match(read("src/lib/read-timing.server.ts"), /withoutOutside\(\(\) => timeStages/);
+});

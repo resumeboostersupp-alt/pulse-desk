@@ -110,6 +110,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?marketstack=plan&name=basic|professional|business   which plan the cap is 80% of (never above 97,000).
 //   /api/jobs?marketstack=cost&name=symbol|request                 how a request for several symbols is counted.
 //   /api/jobs?marketstack=step&name=directory|eod|history|misc|accuracy|fill|realtime&on=1|0   one part on or off.
+//   /api/jobs?timing=stock|calendar|kalshi|polymarket[&symbol=AAPL]   tabs26: what the page's stored reads cost: each
+//                                                  loader's time, statements, rows and bytes. Reads only, no outside
+//                                                  request, database window only (timing=value-board: the plays board).
 //   /api/jobs?outside=asof&before=ISO[&series=coinmetrics:CapMVRVCur|...][&ids=BTC,ETH]   the outside as-of store
 //                                                  (sources2 round 2): newest vintage known at or before `before`.
 //   /api/jobs?marketstack=asof&before=ISO[&series=intraday-1min|index|bond|commodity][&ids=A,B]   the stored as-of
@@ -420,6 +423,17 @@ export const Route = createFileRoute("/api/jobs")({
             const timings: Record<string, number> = {};
             const board = await m.valueBoard(sql, { venue }, Date.now(), timings);
             return Response.json({ ok: true, venue: board.venue, timings, cards: board.cards.length, total: board.total, kept: kept ? { at: kept.at, stale: kept.stale, timings: kept.timings } : null }, { headers: { "cache-control": "no-store" } });
+          }
+          const timingArg = params.get("timing");
+          if (timingArg) {
+            // tabs26: what a page's stored reads cost (read-timing.server.ts): each loader's time, statements, rows and
+            // bytes. Reads only (a write is not sent), no outside request, database window only.
+            const T = await import("@/lib/read-timing.server");
+            const page = T.TIMING_PAGES.find((p) => p === timingArg);
+            if (!page) return Response.json({ ok: false, error: `timing=value-board|${T.TIMING_PAGES.join("|")}` }, { status: 400 });
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, why: "outside the database window" }, { status: 409 });
+            return Response.json(await T.readTiming(await (await import("@/lib/db")).getSql(), page, params.get("symbol") ?? "AAPL"), { headers: { "cache-control": "no-store" } });
           }
           if (params.get("nfl") === "clv") {
             // accuracy2: the NFL forward figures' closing-line value (2026-12-21-accuracy2-nfl-closing-line-value), read
