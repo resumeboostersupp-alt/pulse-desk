@@ -41,8 +41,9 @@ export const CONTENT_RULES: readonly ContentRule[] = [
   r("rates-extra:nyfed-secured", "data,sofr,0,date", "SOFR (New York Fed)", 7, "every working day, a day behind"),
 ];
 
-export type ContentRow = { key: string; date: string | null };
-export type ContentFinding = { key: string; level: "green" | "amber"; text: string; days: number };
+/** `held`: the row has data. With data and no date at the rule's place, the check could not look, and says so. */
+export type ContentRow = { key: string; date: string | null; held?: boolean };
+export type ContentFinding = { key: string; level: "green" | "amber"; text: string; days: number | null };
 
 /** A stored date as a day: YYYY-MM-DD (or longer), or YYYY-MM read as its first day. Null when it is neither. */
 export function dayOf(x: string | null | undefined): string | null {
@@ -51,13 +52,14 @@ export function dayOf(x: string | null | undefined): string | null {
   return d && Number.isFinite(Date.parse(`${d}T00:00:00Z`)) ? d : null;
 }
 
-/** Each rule's newest inside date judged; a row that is not kept, or holds no date there, is not judged (the shape monitor watches for that). */
+/** Each rule's newest inside date judged. A row not kept, or kept empty, is not judged; one with data but no date where the rule looks is named. */
 export function contentFindings(rows: readonly ContentRow[], now: number, rules: readonly ContentRule[] = CONTENT_RULES): ContentFinding[] {
   const by = new Map(rows.map((x) => [x.key, dayOf(x.date)]));
+  const held = new Set(rows.filter((x) => x.held).map((x) => x.key));
   const today = Math.floor(now / 86_400_000);
   return rules.flatMap((q): ContentFinding[] => {
     const d = by.get(q.key);
-    if (!d) return [];
+    if (!d) return held.has(q.key) ? [{ key: q.key, level: "amber", days: null, text: `${q.what}: kept data has no date where this check looks, so its age is not checked.` }] : [];
     const days = today - Math.round(Date.parse(`${d}T00:00:00Z`) / 86_400_000);
     return [days > q.maxDays
       ? { key: q.key, level: "amber", days, text: `${q.what}: the source answers, but its newest figure is for ${d}, ${days} days ago (${q.why}, so ${q.maxDays} days at most).` }
@@ -66,5 +68,5 @@ export function contentFindings(rows: readonly ContentRow[], now: number, rules:
 }
 
 /** One read of every rule's date: no feed's data leaves the database. $1 keys, $2 paths. */
-export const CONTENT_SQL = `select q.key, kv.value #>> string_to_array(q.path, ',') as date
+export const CONTENT_SQL = `select q.key, kv.value #>> string_to_array(q.path, ',') as date, coalesce(kv.value->'data', 'null'::jsonb) <> 'null'::jsonb as held
   from unnest($1::text[], $2::text[]) as q(key, path) join kv on kv.key = q.key`;

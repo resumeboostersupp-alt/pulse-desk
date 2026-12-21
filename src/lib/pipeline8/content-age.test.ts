@@ -36,9 +36,10 @@ test("the longest ordinary wait passes: each weekly and monthly source the day b
   for (const [key, date, at] of late) assert.equal(contentFindings([{ key, date }], Date.parse(`${at}T12:00:00Z`))[0].level, "green", `${key} ${date} on ${at}`);
 });
 
-test("no date is not a finding; a month is read as its first day", () => {
+test("an empty row is not a finding, data without its date is; a month is read as its first day", () => {
   assert.deepEqual([dayOf("2026-11"), dayOf("2026-12-18T21:59:59Z"), dayOf("Nov 2026"), dayOf(null)], ["2026-11-01", "2026-12-18", null, null]);
-  assert.deepEqual(contentFindings([{ key: "feed:eia-weekly", date: null }], NOW), []);
+  assert.deepEqual(contentFindings([{ key: "feed:eia-weekly", date: null, held: false }], NOW), []);
+  assert.match(contentFindings([{ key: "feed:eia-weekly", date: null, held: true }], NOW)[0].text, /its age is not checked/);
 });
 
 test("the monitors carry it, from one query over the kept rows; every rule names a row the site keeps", async () => {
@@ -47,7 +48,7 @@ test("the monitors carry it, from one query over the kept rows; every rule names
   const sql = await migratedDb();
   await sql.query("insert into kv (key, value, at) values ('macro-extra:claims', $1::jsonb, now()), ('feed:sweep-h10', $2::jsonb, now()), ('feed:eia-weekly', '{\"at\":1,\"data\":null}'::jsonb, now())", [JSON.stringify({ v: 1, data: { weeks: [{ weekEnded: "2026-11-21" }, { weekEnded: "2026-11-14" }] } }), JSON.stringify({ at: 1, data: { dates: ["2026-12-07", "2026-12-11"] } })]);
   const got = await sql.query<ContentRow>(CONTENT_SQL, [CONTENT_RULES.map((r) => r.key), CONTENT_RULES.map((r) => r.path)]);
-  assert.deepEqual(got.sort((a, b) => a.key.localeCompare(b.key)), [{ key: "feed:eia-weekly", date: null }, { key: "feed:sweep-h10", date: "2026-12-11" }, { key: "macro-extra:claims", date: "2026-11-21" }]);
+  assert.deepEqual(got.sort((a, b) => a.key.localeCompare(b.key)), [{ key: "feed:eia-weekly", date: null, held: false }, { key: "feed:sweep-h10", date: "2026-12-11", held: true }, { key: "macro-extra:claims", date: "2026-11-21", held: true }]);
   for (const r of CONTENT_RULES) {
     const [family, id] = r.key.split(":");
     if (family === "feed") assert.ok(feedMaxAgeHours(r.key) != null, r.key);
