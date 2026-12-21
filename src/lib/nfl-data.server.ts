@@ -346,11 +346,51 @@ export async function loadNflDesk(now: number = Date.now(), deps: NflDeps = {}):
 export async function collectNflDesk(sql?: Sql, now: number = Date.now()): Promise<string> {
   const desk = await loadNflDesk(now, { sql });
   const core = desk.core.data;
+  // bets11: the exchanges' own closing line for each game (2026-12-21-bets11-nfl-exchange-closing-line), from the
+  // stored quotes only; never fails the step.
+  const closes = core ? await captureExchangeCloses(core, desk.exchanges.data, now, { sql }).catch(() => "") : "";
   if (!core) return desk.core.note && /turned a request down/.test(desk.core.note) ? "nfl desk paused for a day after a refusal by GitHub; nothing kept yet" : "nfl desk has no figures yet; the nflverse read timed out or found no file";
   const head = `nfl desk ${core.season} week ${core.week}, ${core.matchups.length} games, forward ${desk.forward?.written ?? 0} written, ${desk.forward?.graded ?? 0} graded, anchored ${desk.anchoredForward?.written ?? 0} written, ${desk.anchoredForward?.graded ?? 0} graded`;
   if (desk.core.note && /turned a request down/.test(desk.core.note)) return `${head}; paused for a day after a refusal by GitHub, last figures kept`;
   if (desk.core.note) return `${head}; last figures kept (the newest read timed out)`;
-  return head;
+  return `${head}${closes}`;
+}
+
+// ---------------------------------------------------------------- the exchanges' closing line (bets11)
+
+/**
+ * Learns each upcoming game's Kalshi and Polymarket market ids from the stored list, then copies each kicked-off
+ * game's closing quote (the newest stored quote at or before kickoff, nfl-exchange-close.ts) from bet_snaps and the
+ * stored list into kv 'nfl-exchange-close' before bet_snaps' 30 hours run out. No outside request. Returns a short
+ * note for the collector's line ("" when nothing changed).
+ */
+export async function captureExchangeCloses(core: NflCore, prices: Record<string, { kalshi: ExchangePrice | null; polymarket: ExchangePrice | null }> | null, now: number = Date.now(), deps: NflDeps = {}): Promise<string> {
+  const sql = deps.sql ?? (await (await import("@/lib/db")).getSql());
+  const x = await import("./nfl-exchange-close.ts");
+  const store: import("./nfl-exchange-close.ts").ExchangeCloseStore = (await readKv<import("./nfl-exchange-close.ts").ExchangeCloseStore>(sql, x.EXCHANGE_CLOSE_KEY)) ?? { games: {} };
+  store.games ??= {};
+  let changed = x.learnMarkets(store, core.matchups, prices ?? {}, now);
+  const due = x.closesDue(store, now);
+  const venues: string[] = [];
+  const ids: string[] = [];
+  for (const g of due) for (const v of x.EXCHANGE_VENUES) if (g.markets[v]) (venues.push(v), ids.push(g.markets[v]!.id));
+  let quotes: import("./nfl-exchange-close.ts").StoredQuote[] = [];
+  if (ids.length) {
+    const rows = (await sql.query(
+      `with k as (select * from unnest($1::text[], $2::text[]) as k(venue, id))
+       select s.venue, s.id, extract(epoch from s.at) * 1000 as at, s.price from bet_snaps s join k on s.venue = k.venue and s.id = k.id
+       union all
+       select b.venue, b.id, extract(epoch from b.seen_at) * 1000 as at, b.price from bets b join k on b.venue = k.venue and b.id = k.id`,
+      [venues, ids],
+    )) as Array<{ venue: string; id: string; at: number; price: number | null }>;
+    quotes = rows.map((r) => ({ venue: r.venue, id: r.id, at: Number(r.at), price: r.price == null ? null : Number(r.price) }));
+  }
+  changed += x.applyCloses(store, quotes, now);
+  if (!changed) return "";
+  store.at = now;
+  await writeKv(sql, x.EXCHANGE_CLOSE_KEY, store);
+  const caught = Object.values(store.games).filter((g) => Object.keys(g.close).length).length;
+  return `; exchange closes ${caught} of ${Object.keys(store.games).length} games`;
 }
 
 // ---------------------------------------------------------------- closing-line value, read only (accuracy2)
@@ -360,7 +400,7 @@ export async function collectNflDesk(sql?: Sql, now: number = Date.now()): Promi
  * write): /api/jobs?nfl=clv. `closes` counts played games whose kept core carries a closing line (core figures stored
  * before accuracy2 carry none until the next core read, at most six hours later).
  */
-export async function readNflClv(deps: NflDeps = {}): Promise<{ coreAt: string | null; played: number; closes: number; model: import("./nfl-clv.ts").ClvSummary | null; anchored: import("./nfl-clv.ts").ClvSummary | null; placebo: { model: number; anchored: number } | null }> {
+export async function readNflClv(deps: NflDeps = {}): Promise<{ coreAt: string | null; played: number; closes: number; model: import("./nfl-clv.ts").ClvSummary | null; anchored: import("./nfl-clv.ts").ClvSummary | null; placebo: { model: number; anchored: number } | null; exchange: Awaited<ReturnType<typeof readExchangeClv>> }> {
   const sql = deps.sql ?? (await (await import("@/lib/db")).getSql());
   const { clvPlacebo } = await import("./nfl-clv.ts");
   const core = await readKv<Kept<NflCore>>(sql, CORE_KEY);
@@ -376,5 +416,26 @@ export async function readNflClv(deps: NflDeps = {}): Promise<{ coreAt: string |
     model: core?.data ? clvSummary("model", modelRows, results) : null,
     anchored: core?.data ? clvSummary("anchored", anchoredRows, results) : null,
     placebo: core?.data ? { model: clvPlacebo(modelRows, results), anchored: clvPlacebo(anchoredRows, results) } : null,
+    exchange: await readExchangeClv(sql, fwd, anc),
   };
+}
+
+/**
+ * bets11 (2026-12-21-bets11-nfl-exchange-closing-line): each figure against each exchange's own price written in the
+ * game's forward row and that exchange's captured close. Described only; read only.
+ */
+async function readExchangeClv(sql: Sql, fwd: Record<string, ForwardRow>, anc: Record<string, AnchoredRow>) {
+  const x = await import("./nfl-exchange-close.ts");
+  const store = (await readKv<import("./nfl-exchange-close.ts").ExchangeCloseStore>(sql, x.EXCHANGE_CLOSE_KEY)) ?? { games: {} };
+  store.games ??= {};
+  const out: Array<import("./nfl-exchange-close.ts").ExchangeClvSummary & { placebo: number }> = [];
+  for (const venue of x.EXCHANGE_VENUES) {
+    const written = (id: string) => (fwd[id]?.[venue] ?? null) as number | null;
+    const model = Object.values(fwd).map((r) => ({ id: r.id, season: r.season, week: r.week, written: written(r.id), figure: r.model.home }));
+    const anchored = Object.values(anc).map((r) => ({ id: r.id, season: r.season, week: r.week, written: written(r.id), figure: r.anchored }));
+    out.push({ ...x.exchangeClvSummary("model", venue, model, store), placebo: x.exchangeClvPlacebo(model, store, venue) });
+    out.push({ ...x.exchangeClvSummary("anchored", venue, anchored, store), placebo: x.exchangeClvPlacebo(anchored, store, venue) });
+  }
+  const games = Object.values(store.games);
+  return { registerId: x.EXCHANGE_CLV_ID, at: store.at != null ? new Date(store.at).toISOString() : null, games: games.length, withClose: { kalshi: games.filter((g) => g.close.kalshi).length, polymarket: games.filter((g) => g.close.polymarket).length }, summaries: out };
 }

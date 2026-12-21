@@ -7,6 +7,13 @@ import { markFillStudy, type MarkFillStudy } from "./bets-mark-fill.ts";
 import type { TapeTrade, Tick } from "./bets-strategy.ts";
 
 export async function readMarkFillStudy(sql: Sql, now = Date.now()): Promise<MarkFillStudy & { readAt: string; since: string | null }> {
+  const { ticks, trades, results } = await readMarkFillInputs(sql);
+  const study = markFillStudy(ticks, trades, results);
+  return { ...study, readAt: new Date(now).toISOString(), since: ticks.length ? new Date(ticks[0].at).toISOString().slice(0, 10) : null };
+}
+
+/** The study's inputs, read only (also bets11's described-only re-read, bets11-mark-fill.ts). */
+export async function readMarkFillInputs(sql: Sql): Promise<{ ticks: Tick[]; trades: TapeTrade[]; results: Map<string, boolean> }> {
   // Only markets with a tape can tell a fill, so their ticks alone are read.
   const tickRows = (await sql.query(
     `select t.venue, t.id, extract(epoch from t.at) * 1000 as at, t.bid, t.ask from bet_ticks t
@@ -24,6 +31,5 @@ export async function readMarkFillStudy(sql: Sql, now = Date.now()): Promise<Mar
     )) as unknown as Array<{ venue: string; id: string; yes: boolean }>;
     for (const r of res) results.set(`${r.venue}|${r.id}`, r.yes === true);
   }
-  const study = markFillStudy(ticks, trades, results);
-  return { ...study, readAt: new Date(now).toISOString(), since: ticks.length ? new Date(ticks[0].at).toISOString().slice(0, 10) : null };
+  return { ticks, trades, results };
 }

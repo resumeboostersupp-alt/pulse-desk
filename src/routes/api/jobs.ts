@@ -81,6 +81,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?bets=mark-fill                     learn7: read only. The described-only mark-fill study (bets-mark-fill.ts): paper
 //                                                 quotes at the mark filled by the stored tapes, held to settlement after the
 //                                                 maker fee, by exchange and price band. Touches no outside host.
+//   /api/jobs?bets=mark-fill-floor               bets11: read only. The same fills re-read with a coin-flip floor on the error
+//                                                 of a cell where every market settled one way (bets11-mark-fill.ts).
 //   /api/jobs?mode=media6-features              each asset's news sentiment features as of now (level, 24-hour change,
 //                                                  surprise against its own 30 days, buzz, driving headlines) into
 //                                                  entity_sentiment_features, once a day, write window only (media6-features.yml;
@@ -430,6 +432,13 @@ export const Route = createFileRoute("/api/jobs")({
             // stored quotes, tapes and results; no outside request, no write, no order.
             const [{ getSql }, { readMarkFillStudy }] = await Promise.all([import("@/lib/db"), import("@/lib/bets-mark-fill.server")]);
             return Response.json({ ok: true, ...(await readMarkFillStudy(await getSql())) }, { headers: { "cache-control": "no-store" } });
+          }
+          if (params.get("bets") === "mark-fill-floor") {
+            // bets11: the same fills re-read with an honest error where every market in a cell settled one way
+            // (2026-12-21-bets11-mark-fill-floored-read), described only; read only, no outside request, no order.
+            const [{ getSql }, { readMarkFillInputs }, { markFillFloorRead }] = await Promise.all([import("@/lib/db"), import("@/lib/bets-mark-fill.server"), import("@/lib/bets11-mark-fill")]);
+            const { ticks, trades, results } = await readMarkFillInputs(await getSql());
+            return Response.json({ ok: true, ...markFillFloorRead(ticks, trades, results), readAt: new Date().toISOString() }, { headers: { "cache-control": "no-store" } });
           }
           if (params.get("bets") === "record") {
             // bets8: the bets forward records for the owner, builders and the integrator, read only (kv rows and one
