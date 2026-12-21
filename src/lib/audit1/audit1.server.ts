@@ -1,5 +1,6 @@
 // audit1: runs the read-only row checks (checks.ts) one family a call, plus two reads the checks cannot answer alone:
-//   ?only=audit1&family=<family>                one family's checks (prices, listings, marketstack, dividends, fundamentals, bets, ledger)
+//   ?only=audit1&family=<family>                one family's checks (prices, listings, marketstack, dividends, fundamentals, bets, ledger, formulas)
+//   (family=formulas also recomputes the tabs' headline figures from their stored rows: formulas.ts)
 //   ?only=audit1&family=dividend-pairs[&keep=N] every Dividends-tab payment apart from Marketstack's, with its named cause
 //   ?only=audit1&family=symbols&s=A,B,…         one stock's rows in every price store, for judging a flagged step by a second source
 // Store reads only (no outside request), nothing written; reached only through the secret-guarded /api/collect, and run
@@ -7,6 +8,7 @@
 // its error and the rest still run.
 import type { Sql } from "../db.ts";
 import { checkSql, checksOf, FAMILIES, type CheckResult } from "./checks.ts";
+import { bestBetFigures, dividendYields, returnsPerYear, valueFigures, type BestDetail, type DivEvent, type FormulaResult, type MonthBar, type ValueRowLite, type ViewRow } from "./formulas.ts";
 
 export type FamilyRun = { at: string; family: string; checks: CheckResult[]; stoppedEarly: boolean; totals: { checks: number; checked: number; bad: number } };
 
@@ -64,6 +66,36 @@ export async function symbolRows(sql: Sql, symbols: string[]): Promise<Record<st
   return out;
 }
 
+/** The formulas family's TS recomputes (formulas.ts) over the stored page copies and the rows they are made of. */
+export async function formulaReads(sql: Sql): Promise<FormulaResult[]> {
+  const kv = async <T,>(key: string): Promise<T | null> => {
+    const [r] = await sql.query<{ value: unknown }>("select value from kv where key = $1", [key]);
+    return r ? asJson<T | null>(r.value, null) : null;
+  };
+  const out: FormulaResult[] = [];
+  const quotes = await kv<{ day: string; rows: Record<string, [number, number | null, number | null]> }>("day-quotes");
+  const view = await kv<{ rows?: ViewRow[] }>("dividends-view");
+  const rows = view?.rows ?? [];
+  out.push(...dividendYields(rows, quotes));
+  // Returns per year: the payers' month bars and payments from the same store the summary was worked on.
+  const per: Array<{ id: string; ok: boolean; ex: unknown } | null> = [];
+  const bySym = new Map(rows.map((r) => [r.s, r]));
+  const syms = [...bySym.keys()];
+  for (let i = 0; i < syms.length; i += 400) {
+    const part = await sql.query<{ symbol: string; months: unknown; events: unknown }>("select symbol, months, events from dividend_profiles where ok and symbol = any($1::text[])", [syms.slice(i, i + 400)]);
+    for (const p of part) per.push(...returnsPerYear(bySym.get(p.symbol)!, asJson<MonthBar[]>(p.months, []), asJson<DivEvent[]>(p.events, [])));
+  }
+  for (const id of ["pr5", "pr10", "tr1"]) {
+    const these = per.filter((x) => x == null || x.id === id).filter((x) => x != null);
+    out.push({ id: `div-returns-${id}`, text: `Dividends: ${id === "tr1" ? "the one-year total return" : `the ${id.slice(2)}-year price return a year`} recomputed from the stored month bars${id === "tr1" ? " and payments" : ""}`, checked: these.length, bad: these.filter((x) => !x!.ok).length, examples: these.filter((x) => !x!.ok).slice(0, 12).map((x) => x!.ex) });
+  }
+  const value = await sql.query<ValueRowLite>("select symbol, day::text as day, close, div_yield, pe, fwd_pe, market_value, (row->'ratios'->'pe'->>'value')::float8 as row_pe from value_rows");
+  out.push(...valueFigures(value, new Map(rows.map((r) => [r.s, r])), quotes));
+  const best = await sql.query<{ subject: string; slot: string; detail: unknown }>("select subject, slot, detail from estimates where kind = 'best-bet' and made_at > now() - interval '14 days'");
+  out.push(...bestBetFigures(best.map((b) => ({ subject: b.subject, slot: b.slot, detail: asJson<BestDetail>(b.detail, {}) }))));
+  return out;
+}
+
 export async function runAudit1(sql: Sql, params: URLSearchParams): Promise<unknown> {
   const family = params.get("family") ?? "";
   if (family === "symbols") return { at: new Date().toISOString(), rows: await symbolRows(sql, cleanSymbols(params.get("s"))) };
@@ -72,6 +104,10 @@ export async function runAudit1(sql: Sql, params: URLSearchParams): Promise<unkn
     const keep = Math.max(1, Math.min(1000, Number(params.get("keep") ?? 400) || 400));
     const { dividendKind } = await import("../reconcile/reconcile.server.ts");
     return { at: new Date().toISOString(), kind: await dividendKind(sql, notes, keep), notes };
+  }
+  if (family === "formulas") {
+    const run = await runFamily(sql, family, { keep: Number(params.get("keep") ?? 8) || 8 });
+    return { ...run, recomputed: await formulaReads(sql) };
   }
   if (!(FAMILIES as readonly string[]).includes(family)) return { ok: false, error: `family must be one of ${[...FAMILIES, "dividend-pairs", "symbols"].join(", ")}` };
   return runFamily(sql, family, { keep: Number(params.get("keep") ?? 8) || 8 });

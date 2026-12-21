@@ -178,7 +178,7 @@ export type ValueInput = {
   months: ReadonlyArray<{ m: string; close: number }> | null;
   monthsReadDay: string | null;
   /** Trailing dividend yield from the Dividends table (fraction), with its day; null when the listing is not a payer there. */
-  dividend: { yield: number | null; day: string; payer: boolean } | null;
+  dividend: { yield: number | null; day: string; payer: boolean; /** audit1: why no yield is shown (dividend-yield.ts). */ why?: string | null } | null;
   /** Analysts' fiscal-year profit-a-share forecast (stored Nasdaq consensus) and the day it was read. */
   forecast: { eps: number; period: string | null; day: string } | null;
   /** The signals1 indicator rule's reading on the session, or null when it did not read the stock. */
@@ -267,7 +267,7 @@ export function figuresOf(x: ValueInput): { row: Omit<ValueRow, "sectorPct" | "p
   const fcfYield: Fig = yields.fcf;
   const growth = profitGrowth(x.facts?.years ?? []);
   const peg: Fig = pe.value == null ? none(pe.why === "loss" ? "loss" : "no P/E") : growth.value == null ? none(growth.why ?? "no growth figure") : growth.value <= 0 ? none("profit shrank over three years") : fig(pe.value / (growth.value * 100));
-  const dividendYield: Fig = !x.dividend ? none("dividends not read for this listing yet") : !x.dividend.payer ? fig(0) : ok(x.dividend.yield) ? fig(x.dividend.yield) : none("no trailing yield worked out");
+  const dividendYield: Fig = !x.dividend ? none("dividends not read for this listing yet") : !x.dividend.payer ? fig(0) : ok(x.dividend.yield) ? fig(x.dividend.yield) : none(x.dividend.why ?? "no trailing yield worked out");
 
   const own = ownHistory(x, finance);
   const quality = qualityOf(x, f, mv, opinc, finance);

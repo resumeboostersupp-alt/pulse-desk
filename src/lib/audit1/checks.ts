@@ -24,7 +24,7 @@ export type Check = {
   review?: boolean;
 };
 
-export const FAMILIES = ["prices", "listings", "marketstack", "dividends", "fundamentals", "bets", "ledger"] as const;
+export const FAMILIES = ["prices", "listings", "marketstack", "dividends", "fundamentals", "bets", "ledger", "formulas"] as const;
 export type Family = (typeof FAMILIES)[number];
 
 /** NYSE full-day closures 2015..2030 as a SQL date array literal (built from the calendar, not from input). */
@@ -177,6 +177,17 @@ export const CHECKS: readonly Check[] = [
     bad: "select id, kind, subject, slot, due_at::text as due_at, graded_at::text as graded_at, kind as cause from estimates where graded_at is not null and hit is not null and graded_at < due_at - interval '1 hour'", scope: "select count(*)::int as n from estimates where graded_at is not null", review: true }),
   c({ family: "ledger", dataset: "estimates", kind: "impossible", id: "estimates-quoted", text: "forward readings with a quoted price at or below zero or NaN",
     bad: "select id, kind, subject, slot, quoted, kind as cause from estimates where quoted is not null and (not (quoted > 0) or quoted = 'NaN'::float8)", scope: "select count(*)::int as n from estimates where quoted is not null" }),
+  // ------------------------------------------------------------------------------------------------ formulas (SQL recomputes; the rest in formulas.ts)
+  c({ family: "formulas", dataset: "screen_days", kind: "cross-store", id: "f-scan-returns", text: "the scan's 5- and 20-session returns of the last 10 sessions against the long daily closes 5 and 20 stored sessions before (split factor applied), more than 0.5 points apart",
+    bad: `with c as (select symbol, day, close * adj_factor as c, lag(close * adj_factor, 5) over w as c5, lag(close * adj_factor, 20) over w as c20, lag(day, 5) over w as d5 from closes_daily where day > current_date - 70 window w as (partition by symbol order by day))
+      select s.symbol, s.day::text as day, s.ret5, c.c / c.c5 - 1 as from5, s.ret20, c.c / c.c20 - 1 as from20, case when abs(s.ret5 - (c.c / c.c5 - 1)) > 0.005 then 'ret5' else 'ret20' end as cause
+      from screen_days s join c on c.symbol = s.symbol and c.day = s.day where s.day > current_date - 16 and c.c5 > 0 and c.c20 > 0 and (abs(s.ret5 - (c.c / c.c5 - 1)) > 0.005 or abs(s.ret20 - (c.c / c.c20 - 1)) > 0.005)`,
+    scope: "select count(*)::int as n from screen_days where day > current_date - 16" }),
+  c({ family: "formulas", dataset: "screen_days", kind: "cross-store", id: "f-breakout-63", text: "the scan's new 63-session high and low flags of the last 10 sessions against the 63 long daily closes ending that day",
+    bad: `with c as (select symbol, day, close * adj_factor as c, max(close * adj_factor) over w as hi, min(close * adj_factor) over w as lo, count(*) over w as n from closes_daily where day > current_date - 130 window w as (partition by symbol order by day rows between 62 preceding and current row))
+      select s.symbol, s.day::text as day, s.high63, c.c >= c.hi as high_from_closes, s.low63, c.c <= c.lo as low_from_closes, case when s.high63 <> (c.c >= c.hi) then 'high' else 'low' end as cause
+      from screen_days s join c on c.symbol = s.symbol and c.day = s.day where s.day > current_date - 16 and c.n = 63 and (s.high63 <> (c.c >= c.hi) or s.low63 <> (c.c <= c.lo))`,
+    scope: "select count(*)::int as n from screen_days where day > current_date - 16" }),
 ];
 
 /** One check as one statement: the rows checked, the bad rows' count, their counts by cause and up to `keep` examples. */

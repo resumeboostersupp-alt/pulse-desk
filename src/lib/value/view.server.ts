@@ -19,6 +19,7 @@
 // calendar month is written once into estimates (kind 'value1-month', subject 'stocks', slot = the month). Complete:
 // the day's closes were last kept at least SETTLE_MS earlier, so a list built while the wide scan is still adding
 // closes is never the month's record. On conflict nothing is rewritten. Grading is a separate job (grade.server.ts).
+import { undervaluedYield, type DivViewRow } from "./dividend-yield.ts";
 import type { Sql } from "../db.ts";
 import type { Fundamentals } from "../outside/sec-facts.ts";
 import type { ValueFacts } from "./facts.ts";
@@ -144,7 +145,7 @@ type Ctx = {
   senate: Map<string, Array<{ filed: string; tx: string | null; lo: number | null; hi: number | null }>>;
   short: Map<string, { settle: string; shares: number | null; previous: number | null; daysToCover: number | null }>;
   mood: { day: string; rows: Map<string, { media: number | null; last7: number }> } | null;
-  dividend: Map<string, { yield: number | null; day: string }>;
+  dividend: Map<string, { yield: number | null; day: string; why?: string | null }>;
   signals: { day: string; all: Record<string, [string, number, number?]> } | null;
   /** tabs18: the day each company's SEC filing list was last read (kv sec-form4:<symbol>, ok reads only). */
   secRead: Map<string, string>;
@@ -207,9 +208,13 @@ async function contextFor(sql: Sql, symbols: readonly string[], day: string): Pr
     }
     mood = { day: String(m.slot).slice(0, 10), rows };
   }
-  const dividend = new Map<string, { yield: number | null; day: string }>();
-  const dv = await kvGet<{ rows?: Array<{ s: string; yT: number | null; pDay: string }> }>(sql, "dividends-view").catch(() => null);
-  for (const r of dv?.rows ?? []) dividend.set(r.s, { yield: num(r.yT), day: r.pDay });
+  const dividend = new Map<string, { yield: number | null; day: string; why?: string | null }>();
+  const dv = await kvGet<{ rows?: DivViewRow[] }>(sql, "dividends-view").catch(() => null);
+  // audit1: the Dividends tab's own judgement of its trailing yield (dividend-yield.ts): extreme yields are not shown, specials leave the regular yield.
+  for (const r of dv?.rows ?? []) {
+    const y = undervaluedYield({ ...r, yT: num(r.yT) });
+    dividend.set(r.s, { yield: y.yield, day: r.pDay, why: y.why });
+  }
   const signals = await kvGet<{ day: string; all: Record<string, [string, number, number?]> }>(sql, "signals1-today").catch(() => null);
   return { forecast, target, insider, senate, short, mood, dividend, signals: signals && typeof signals.day === "string" && signals.all ? signals : null, secRead };
 }
@@ -240,7 +245,7 @@ export async function buildValueView(sql: Sql, deps: BuildDeps = {}): Promise<Va
       fund: k?.fund ?? null, secReadAt: k?.at != null ? new Date(k.at).toISOString() : null, facts: k?.facts ?? null,
       splits: [...(p?.splits ?? []), ...(adjust.get(s) ?? [])],
       months: p?.ok ? p.months : null, monthsReadDay: p?.ok ? p.readDay : null,
-      dividend: dv ? { yield: dv.yield, day: dv.day, payer: true } : p?.ok ? { yield: null, day: p.readDay, payer: p.payer } : null,
+      dividend: dv ? { yield: dv.yield, day: dv.day, payer: true, why: dv.why ?? null } : p?.ok ? { yield: null, day: p.readDay, payer: p.payer } : null,
       forecast: ctx.forecast.get(s) ?? null,
       signal: sig === "buy" || sig === "watch" || sig === "none" || sig === "sell" ? sig : null,
     };

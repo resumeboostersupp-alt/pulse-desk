@@ -124,6 +124,9 @@ export const DATASETS: readonly Dataset[] = [
       { id: "non-positive", text: "closes at or below zero on the newest session", sql: "select count(*)::int as bad from screen_days where day = (select max(day) from screen_days) and not (close > 0)" },
       { id: "jump-no-split", text: "day moves over 100% with no split or basis change stored within three days", sql: "select count(*)::int as bad from screen_days s where s.day = (select max(day) from screen_days) and abs(s.ret1) > 1 and not exists (select 1 from price_adjustments a where a.symbol = s.symbol and a.effective between s.day - 3 and s.day)" },
       { id: "future", text: "sessions dated after today", sql: "select count(*)::int as bad from screen_days where day > current_date + 1" },
+      // audit1 (2026-12-21): the whole-history read found 74 scan closes kept from a read before the final close (BRK-A 867,565.10 against the official 860,800 on 2026-11-30) and 115 day returns measured across a session missing from Yahoo's answer (AADX +2.8% on 2026-12-17 against +1.4% from the two stored closes).
+      { id: "disagrees-with-closes", level: "amber", text: "scan closes of the last 10 days more than 0.5% from the long daily closes of the same stock and session", sql: "select count(*)::int as bad from screen_days s join closes_daily c on c.symbol = s.symbol and c.day = s.day where s.day > current_date - 14 and abs(s.close / (c.close * c.adj_factor) - 1) > 0.005" },
+      { id: "ret1-vs-closes", level: "amber", text: "newest-session day returns more than 0.5 points from the two stored daily closes they are made of", sql: "select count(*)::int as bad from screen_days s join closes_daily c on c.symbol = s.symbol and c.day = s.day cross join lateral (select close * adj_factor as p from closes_daily c2 where c2.symbol = s.symbol and c2.day < s.day order by c2.day desc limit 1) prev where s.day = (select max(day) from screen_days) and prev.p > 0 and abs((c.close * c.adj_factor / prev.p - 1) - s.ret1) > 0.005" },
     ],
     usedBy: "the Screener, swing and swing2, sentiment, the evidence block, catalyst size, premarket, after hours, what changed", source: "Yahoo spark",
   },
@@ -411,6 +414,8 @@ export const DATASETS: readonly Dataset[] = [
     id: "value-rows", name: "Undervalued list", what: "Every ranked stock's value score, ratios, quality figures, context and BUY / NOT A BUY verdict, from the newest build.",
     tables: ["value_rows"], kv: ["value1-view", "value1-not-ranked", "value1-bench", "value1-verdict", "value1-judged"], newest: "select max(built_at) as newest from value_rows", rule: { kind: "hours", hours: 72 },
     nulls: { from: "from value_rows", columns: ["market_value", "pe", "fwd_pe", "ev_ebit", "pb", "fcf_yield", "div_yield", "fscore", "altman_z", "short_pct", "mood"], window: "the newest build" },
+    // audit1 (2026-12-21): the Dividends tab marks a trailing yield of 25% or more "check the figure"; Undervalued showed five bare (SUPN 25.5% from one payment, AD 57.5% from specials). None should be shown now (value/dividend-yield.ts).
+    validity: [{ id: "yield-unchecked", level: "amber", text: "Undervalued rows showing a dividend yield of 25% or more (a figure the Dividends tab marks to be checked)", sql: "select count(*)::int as bad from value_rows where div_yield >= 0.25" }],
     usedBy: "the Undervalued tab and each stock page's Value block", source: "the site's own stores (SEC copies, closes, Dividends month bars, context tables)",
   },
   {
