@@ -9,11 +9,16 @@ import { fileURLToPath } from "node:url";
 
 export const SUITE = ["src/lib/guards/guards.test.ts", "src/lib/reconcile/reconcile.test.ts", "src/lib/freshness/freshness.test.ts", "src/lib/display-spec.test.ts", "src/lib/lineage.test.ts"];
 
+// learn6 (2026-12-21): node --test marks its children with NODE_TEST_CONTEXT, and a grandchild that inherits it reports
+// to the runner instead of exiting non-zero, so a failing file here passed. The child runs without it.
+const childEnv = { ...process.env };
+delete childEnv.NODE_TEST_CONTEXT;
+
 const root = fileURLToPath(new URL("..", import.meta.url));
 
 for (const file of SUITE) {
   test(`pipeline4 suite: ${file}`, () => {
-    const r = spawnSync(process.execPath, ["--experimental-strip-types", "--test", file], { cwd: root, encoding: "utf8", env: process.env, maxBuffer: 64 * 1024 * 1024, timeout: 300_000 });
+    const r = spawnSync(process.execPath, ["--experimental-strip-types", "--test", file], { cwd: root, encoding: "utf8", env: childEnv, maxBuffer: 64 * 1024 * 1024, timeout: 300_000 });
     assert.equal(r.status, 0, `${file} failed:\n${(r.stdout ?? "").slice(-6000)}\n${(r.stderr ?? "").slice(-2000)}`);
   });
 }

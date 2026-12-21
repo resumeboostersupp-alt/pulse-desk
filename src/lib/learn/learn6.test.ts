@@ -72,3 +72,21 @@ test("item 4: the best-buy formula's report-card row says what it has written an
   assert.equal(writtenWords({ sessions: 12, firstDay: "2027-01-04", why: null }), " 12 sessions written since 2027-01-04.");
   assert.equal(writtenWords(null), "");
 });
+
+test("the results file: both entries' hashes match the register, the champion reproduced, nothing promoted", async () => {
+  const { createHash } = await import("node:crypto");
+  const { learn6Results: r } = await import("./learn6-results.ts");
+  assert.ok(r);
+  for (const [k, id] of Object.entries(IDS)) {
+    const e = reg.find((x) => x.id === id)!;
+    assert.equal(r.entries[k].sha256, createHash("sha256").update(JSON.stringify(e)).digest("hex"), `${id} changed after the run`);
+  }
+  assert.equal(r.data.champion.reproducesWl1, true);
+  assert.ok(r.promotion.cells.every((c: { promoted: boolean }) => !c.promoted));
+  const { learn6Lines } = await import("./learn6-words.ts");
+  const { learn6Challenger, learn6Screened } = await import("./learn6-arms.ts");
+  const lines = learn6Lines(learn6Screened, learn6Challenger);
+  assert.deepEqual(lines.map((l) => l.verdict), ["described only, changes no verdict", "did not pass; the champion is kept"]);
+  assert.deepEqual(learn6Lines(null, null).map((l) => l.verdict), ["not yet run", "not yet run"]);
+  for (const l of lines) assert.doesNotMatch(l.said, /\bbuy\b|\bsell now\b|\border\b/i);
+});
