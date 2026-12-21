@@ -20,7 +20,7 @@
 // session ("screen-wide"): how many were measured, how many closed at $1 or more, and the flagged ones at $1+. It
 // pages through the list across collector runs (WIDE_SLICE symbols a run, never past the step's deadline), so the
 // nightly run is not made longer. For browsing only: nothing scored, ranked or graded reads it.
-import { metricsAt, SCREENS, type ScreenId } from "./screens.ts";
+import { sessionMetrics, SCREENS, type ScreenId } from "./screens.ts";
 import { splitLikeMove } from "./day-listing.ts";
 import { quoteCheck, sourceTime } from "./price-quality.ts";
 
@@ -300,7 +300,8 @@ export function measureOn(closes: readonly number[], days: readonly string[], da
   let end = days.length - 1;
   while (end >= 0 && days[end] > day) end--;
   if (end < 0 || days[end] !== day) return null;
-  const m = metricsAt(closes as number[], end);
+  // pipeline9: measured by NYSE session like the nightly scan, never across a session missing from the answer.
+  const { m } = sessionMetrics(closes, days, end);
   if (!m) return null;
   // A split-like bar (five times the close before, or a fifth of it) is a split or a bad print, not a move: no flag.
   return { close: m.close, ret1: m.ret1, z: m.z, flags: splitLikeMove(m.ret1) ? [] : SCREENS.filter((s) => s.flag(m)).map((s) => s.id) };

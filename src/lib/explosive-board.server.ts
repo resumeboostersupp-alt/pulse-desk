@@ -207,7 +207,7 @@ async function noteRssRefusal(sql: Sql, status: number, at: string): Promise<voi
 // ------------------------------------------------------------------ the stage
 
 /** The stored listing. `source` and the seventh cell (the listing's own name) are there from board-v2 (2026-12-08). */
-type Listing = { day: string; readAt: string; source?: string; rows: Record<string, [price: number, chg: number | null, vol: number | null, cap: number | null, sec: string, ind: string, name?: string]> };
+type Listing = { day: string; readAt: string; source?: string; rows: Record<string, [price: number, chg: number | null, vol: number | null, cap: number | null, sec: string, ind: string, name?: string, chgNote?: string]> };
 
 type Stage = {
   day: string;
@@ -251,7 +251,10 @@ export function sessionWindow(nowMs: number): { day: string; shutsAt: string } |
  */
 const listingDeps = (fetcher: Fetcher, deps: BoardDeps, yahooStopped: string | null) => ({ fetch: fetcher, pauseMs: deps.pauseMs, markets: deps.markets, directory: deps.directory, mainScan: deps.mainScan, yahooStop: yahooStopped, minRows: deps.minListingRows });
 const sourceLine = (got: { source: string; counts: { rows: number; listHave: number; listWant: number } }, rows: number) => `${got.source}; ${rows.toLocaleString("en-US")} stocks, ${got.counts.listHave.toLocaleString("en-US")} of the site's ${got.counts.listWant.toLocaleString("en-US")} list stocks`;
-const compactRow = (r: ListingRow): Listing["rows"][string] => [r.price, r.chg, r.vol, r.cap, r.sec, r.ind, r.name.slice(0, 80)];
+const compactRow = (r: ListingRow): Listing["rows"][string] => {
+  const name = r.name.slice(0, 80);
+  return r.chgNote ? [r.price, r.chg, r.vol, r.cap, r.sec, r.ind, name, r.chgNote] : [r.price, r.chg, r.vol, r.cap, r.sec, r.ind, name];
+};
 
 async function readListing(sql: Sql, fetcher: Fetcher, day: string, now: Date, deps: BoardDeps, yahooStopped: string | null): Promise<{ ok: boolean; ready: boolean; whole: boolean; note: string | null; source: string; rows: Map<string, ListingRow> | null }> {
   try {
@@ -569,7 +572,7 @@ function preOf(s: string, l: ListingRow, short: ShortMap, regSho: Set<string> | 
 function listingFrom(stored: Listing | null): Map<string, ListingRow> | null {
   if (!stored?.rows) return null;
   const out = new Map<string, ListingRow>();
-  for (const [s, r] of Object.entries(stored.rows)) out.set(s, { s, price: r[0], chg: r[1], vol: r[2], cap: r[3], sec: r[4] ?? "", ind: r[5] ?? "", name: r[6] ?? "" });
+  for (const [s, r] of Object.entries(stored.rows)) out.set(s, { s, price: r[0], chg: r[1], vol: r[2], cap: r[3], sec: r[4] ?? "", ind: r[5] ?? "", name: r[6] ?? "", ...(r[7] ? { chgNote: r[7] } : {}) });
   return out;
 }
 

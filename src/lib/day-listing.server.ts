@@ -40,6 +40,8 @@ import {
   type ListingName,
 } from "./day-listing.ts";
 
+import { settleRows } from "./prev-close.server.ts";
+
 export const IEX_CHECK_KEY = "day-listing-check";
 export const ALPACA_PAUSE_KEY = "day-listing-alpaca-pause";
 const SHARED_ALPACA_PAUSE_KEY = "options-alpaca-pause";
@@ -67,8 +69,10 @@ const nextDay = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) + 86400
  * Keeps quotes for session `day` (the scans call this with what their spark answers held). Rows of the same session
  * are merged; a row of an older session is replaced whole, so the store never mixes two sessions.
  */
-export async function noteDayQuotes(sql: Sql, day: string, rows: ReadonlyMap<string, DayQuote>, at: string = new Date().toISOString()): Promise<number> {
-  if (!rows.size) return 0;
+export async function noteDayQuotes(sql: Sql, day: string, read: ReadonlyMap<string, DayQuote>, at: string = new Date().toISOString()): Promise<number> {
+  if (!read.size) return 0;
+  // A quote whose answer had no close for the session before is settled from the stored closes first (pipeline9).
+  const rows = await settleRows<[string, DayQuote]>(sql, [...read], { symbol: (r) => r[0], note: (r) => r[1][3], put: ([s, q], prev, note) => [s, [q[0], prev, q[2], note]] });
   // One statement, so two collector lanes writing at once cannot lose each other's rows. Rows read without a volume
   // (the header had moved on) go under what is kept, rows with one go over it: a kept volume is never erased.
   const strong: Record<string, DayQuote> = {};
@@ -80,7 +84,7 @@ export async function noteDayQuotes(sql: Sql, day: string, rows: ReadonlyMap<str
       when kv.value->>'day' = ${day}::text
       then jsonb_build_object('day', ${day}::text, 'at', ${at}::text, 'rows', (${JSON.stringify(weak)}::jsonb || coalesce(kv.value->'rows', '{}'::jsonb)) || ${JSON.stringify(strong)}::jsonb)
       else excluded.value end`;
-  return rows.size;
+  return rows.length;
 }
 
 /** Called by a scan with one parsed spark answer: collects session `day`'s quotes into `sink`. Never throws. */

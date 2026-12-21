@@ -164,7 +164,8 @@ test("spark: today's and the five-session change from daily closes", () => {
   assert.ok(Math.abs(xle.today! - (62.91 / 62.83 - 1)) < 1e-12);
   assert.ok(xle.five != null);
   assert.equal(parseSpark({}).size, 0);
-  const short = parseSpark({ spark: { result: [{ symbol: "Q", response: [{ indicators: { quote: [{ close: [1, null, 2] }] } }] }] } }).get("Q")!;
+  const stamps = ["2026-12-16", "2026-12-17", "2026-12-18"].map((d) => Date.parse(`${d}T14:30:00Z`) / 1000);
+  const short = parseSpark({ spark: { result: [{ symbol: "Q", response: [{ timestamp: stamps, indicators: { quote: [{ close: [null, 1, 2] }] } }] }] } }).get("Q")!;
   assert.equal(short.today, 1);
   assert.equal(short.five, null);
 });

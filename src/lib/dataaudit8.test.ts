@@ -98,8 +98,8 @@ test("H3: the OECD probe asks what the reader asks (startPeriod, the feed User-A
 
 test("H4: universe_names writers leave unchanged rows alone (51% dead rows at the daily check)", () => {
   const src = readFileSync(new URL("./universe-wide.server.ts", import.meta.url), "utf8");
-  // the scan copy: only a row whose price, previous close, day or source changes
-  assert.match(src, /\(u\.price, u\.prev_close, u\.price_day, u\.price_source\) is distinct from \(r\.close, r\.prev, \$\{v\.day\}::date, 'yahoo-scan'\)/);
+  // the scan copy: only a row whose price, previous close, its note, day or source changes
+  assert.match(src, /\(u\.price, u\.prev_close, u\.prev_note, u\.price_day, u\.price_source\) is distinct from \(r\.close, r\.prev, r\.note, \$\{v\.day\}::date, 'yahoo-scan'\)/);
   // Yahoo hits: the second mark only where it is not already set by the first update
   assert.match(src, /yahoo_asked is distinct from \$\{target\}::date/);
 });

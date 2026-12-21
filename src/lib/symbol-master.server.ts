@@ -239,7 +239,7 @@ export async function collectWideScan(sql: Sql, until: number, deps: WideDeps): 
   let refused: YahooRefused | null = null;
   // The same answers feed the day's listing (day-listing.server.ts, kv "day-quotes"): no extra request.
   const { collectQuotes, noteDayQuotes } = await import("./day-listing.server.ts");
-  const quotes = new Map<string, [number, number | null, number | null]>();
+  const quotes = new Map<string, import("./day-listing.ts").DayQuote>();
   const read = async (batch: string[]) => {
     if (refused) return new Map<string, Bars>();
     try {

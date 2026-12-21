@@ -3,6 +3,7 @@
 // collector steps against an in-memory Postgres (PGlite) with a fake fetch. No network.
 //
 //   node --experimental-strip-types --test src/lib/symbol-master.test.ts
+import { previousSession } from "./nyse-calendar.ts";
 import { closeAfter } from "./test-pglite.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -160,12 +161,12 @@ test("the paging plan never starts a round that could pass the step's ceiling", 
 
 function closesFor(n: number, last: number, dayOfLast = "2026-12-04"): { closes: number[]; days: string[] } {
   const closes: number[] = [];
+  // NYSE sessions, as in Yahoo's answer: the scan counts sessions, not bars (pipeline9).
   const days: string[] = [];
-  const end = Date.parse(`${dayOfLast}T00:00:00Z`);
+  for (let d = dayOfLast; days.length < n; d = previousSession(d)) days.unshift(d);
   for (let i = 0; i < n; i++) {
     // A gentle zig-zag, then the last close set by the caller.
     closes.push(i === n - 1 ? last : 10 + (i % 2 ? 0.05 : -0.05));
-    days.push(new Date(end - (n - 1 - i) * 86_400_000).toISOString().slice(0, 10));
   }
   return { closes, days };
 }
@@ -304,7 +305,7 @@ test("wider scan: waits for the close and the main scan, reads one slice, stores
 
 // dataaudit W1: a split-like bar is not a surge.
 test("the wide scan raises no flag on a split-like bar", () => {
-  const days = Array.from({ length: 80 }, (_, i) => new Date(Date.UTC(2026, 8, 1 + i)).toISOString().slice(0, 10));
+  const { days } = closesFor(80, 10);
   const flat = days.map((_, i) => 0.4 + (i % 2) * 0.01);
   const split = [...flat.slice(0, -1), 8.59];
   const m = measureOn(split, days, days[days.length - 1])!;

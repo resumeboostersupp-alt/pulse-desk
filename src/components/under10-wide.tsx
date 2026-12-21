@@ -1,6 +1,7 @@
 // "All stocks under $10" (under10all stage B, 2026-12-12): the Under $10 tab's wide list. Every US common stock and
 // ADR whose last close is under $10, one row each in the shared windowed table; a row opens the growth card (the one
 // component, growth-card.tsx) in the drawer. A separate list from the tab's tested lists: rules in src/lib/under10-wide.ts.
+import { DayNote } from "@/components/day-note";
 import { SymbolCatalystTypeChip } from "@/components/catalyst-id-chips";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -189,7 +190,7 @@ export function Under10Wide() {
                       </td>
                       <td className="max-w-[14rem] truncate py-1.5 pr-3 text-muted" title={`${r.n}${r.sec ? ` · ${r.sec}` : ""}`}>{r.n}</td>
                       <td className="whitespace-nowrap py-1.5 pr-3 text-right font-mono">{money(r.p)}<NowCell id={r.s} inline className="block font-sans" /></td>
-                      <td className={`whitespace-nowrap py-1.5 pr-3 text-right font-mono ${r.chg == null ? "text-muted" : r.chg > 0 ? "text-up" : r.chg < 0 ? "text-down" : ""}`}>{r.chgOdd ? <span title="The close is five times the close before it or more, or a fifth of it or less: a share split or a bad prior close, so no day change is shown.">split?</span> : r.chg == null ? "–" : fmtPct(r.chg, 1)}</td>
+                      <td className={`whitespace-nowrap py-1.5 pr-3 text-right font-mono ${r.chg == null ? "text-muted" : r.chg > 0 ? "text-up" : r.chg < 0 ? "text-down" : ""}`}>{r.chgOdd ? <span title="The close is five times the close before it or more, or a fifth of it or less: a share split or a bad prior close, so no day change is shown.">split?</span> : r.chg == null ? (r.chgNote ? null : "–") : fmtPct(r.chg, 1)}<DayNote change={r.chg} note={r.chgNote} /></td>
                       <td className="whitespace-nowrap py-1.5 pr-3" onClick={(e) => e.stopPropagation()}><SignalCellView cell={signalCells.cells.get(r.s)} notRead={signalCells.notRead.get(r.s)} /></td>
                       <td className="whitespace-nowrap py-1.5 pr-3 text-right font-mono">{r.dv == null ? "–" : fmtUsd(r.dv, 1)}</td>
                       {r.st !== "ok" ? (

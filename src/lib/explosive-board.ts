@@ -88,7 +88,7 @@ export function bandOf(price: number): Band | null {
  * that host refused the site and is gated, so the rows are now built by day-listing.ts (listing master + the nightly
  * Yahoo scans' regular-session close and all-exchange volume + the site's stock lists for sector and market value).
  */
-export type ListingRow = { s: string; price: number; chg: number | null; vol: number | null; cap: number | null; sec: string; ind: string; name: string };
+export type ListingRow = { s: string; price: number; chg: number | null; vol: number | null; cap: number | null; sec: string; ind: string; name: string; /** Where the previous close came from, or why there is no day change (prev-close.ts). */ chgNote?: string };
 
 const money = (x: unknown): number | null => {
   const v = Number(String(x ?? "").replace(/[$,%\s]/g, ""));
@@ -318,7 +318,8 @@ export function barRead(symbol: string, name: string, bars: BreakoutBars, day: s
   if (t < 1) return null;
   const cut: BreakoutBars = t === bars.days.length - 1 ? bars : { days: bars.days.slice(0, t + 1), open: bars.open.slice(0, t + 1), high: bars.high.slice(0, t + 1), low: bars.low.slice(0, t + 1), close: bars.close.slice(0, t + 1), volume: bars.volume ? bars.volume.slice(0, t + 1) : null };
   const c = cut.close[t];
-  const prev = cut.close[t - 1];
+  // pipeline9: the bar before counts only when it is the session before (a chart can lack one): no two-session move or gap.
+  const prev = cut.days[t - 1] === previousSession(day) ? cut.close[t - 1] : 0;
   const raw = readDay(cut, t, "equity", null);
   let adv: number | null = null;
   if (cut.volume && t >= 20) {
@@ -390,6 +391,8 @@ export type BoardRow = {
   band: Band;
   price: number;
   chg: number | null;
+  /** Where the listing's previous close came from, or why there is no day change. */
+  chgNote?: string;
   gap: number | null;
   rvol: number | null;
   /** "50d": from the daily chart against its 50-session average; "stored": the listing's volume against the stored sessions. */
@@ -471,6 +474,7 @@ export function boardRow(r: RowInput): BoardRow {
   if (r.options?.topFifth) tested.push("callsTopFifth");
   if (r.bar?.radar?.setups?.highTightFlag === true || r.bar?.radar?.fires?.highTightFlag) tested.push("highTightFlag");
   const useBar = r.bar != null && r.bar.day === r.day;
+  const barChg = useBar ? r.bar!.chg : null;
   return {
     s: r.s,
     n: r.name,
@@ -479,7 +483,8 @@ export function boardRow(r: RowInput): BoardRow {
     cap: r.listing.cap,
     band: r.band,
     price: useBar ? r.bar!.close : r.listing.price,
-    chg: useBar ? r.bar!.chg : r.listing.chg,
+    chg: barChg ?? r.listing.chg,
+    ...(barChg == null && r.listing.chgNote ? { chgNote: r.listing.chgNote } : {}),
     gap: r.bar?.gap ?? null,
     rvol: r.bar?.rvol ?? r.storedRvol,
     rvolBasis: r.bar?.rvol != null ? "50d" : r.storedRvol != null ? "stored" : null,

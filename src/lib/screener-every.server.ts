@@ -13,6 +13,7 @@
 import { gunzipSync, gzipSync } from "node:zlib";
 import type { Sql } from "./db.ts";
 import { lastClosedSession, previousSession, sessionsBetween } from "./nyse-calendar.ts";
+import { prevNoteText } from "./prev-close.ts";
 import type { DayBar, Reading, VerdictCode } from "./signals/asset-signal.ts";
 import {
   FLAT_TEXT, LEFT_OUT_TEXT, MOVE_AS_OF_SLACK, movesText, sessionMoves, LONG_RANGE, ORDER_SQL, RANGE52_SPAN_DAYS, readingText, SHORT_RANGE, addDay, bandOf, cleanEveryQuery, dollarVolume, exchangeOf, kindOf, leftOutReason, liquidityOf, measurePack, mergePack, normaliseSymbol, parseSparkSeries, shownRank, whereOf, withNewestRead, whyText, gapText,
@@ -194,7 +195,7 @@ export type EveryState = {
 };
 const newState = (): EveryState => ({ cursor: "", lapStartedAt: null, lapDoneAt: null, counts: null, note: null, everySessions: null, recon: null, reconFirst: null });
 
-type UniRow = { symbol: string; name: string; mic: string; venue: "listed" | "otc"; price: number | null; prev_close: number | null; price_day: string | null; price_source: string | null };
+type UniRow = { symbol: string; name: string; mic: string; venue: "listed" | "otc"; price: number | null; prev_close: number | null; prev_note?: string | null; price_day: string | null; price_source: string | null };
 export type BuildDeps = { now?: () => number; markets?: ReadonlyArray<{ s: string; n: string; cap: number; sec?: string; ind?: string }>; small?: ReadonlyArray<{ s: string; n: string; cap: number; sec?: string; ind?: string }>; listsBuiltAt?: string | null; directory?: ReadonlyArray<readonly [string, string, string, string, 0 | 1]>; gate?: { shown: boolean; every: number | null } };
 
 type Ctx = {
@@ -445,10 +446,12 @@ export function rowOf(u: UniRow, ctx: Ctx, pack: Pack | null, scanDay: { day: st
   }
   // The newest close is later than the stored history: its day move only, from the close before it when stored.
   const ret1 = u.prev_close && Number(u.prev_close) > 0 ? close / Number(u.prev_close) - 1 : null;
+  const prevText = prevNoteText(u.prev_note);
+  const dayWords = ret1 == null ? "no move is shown" : "only its day move is shown";
   return {
     ...base, close, day, source: u.price_source, ret1: round(ret1), ret5: null, ret20: null, z: null,
     rel_vol: null, dollar_vol: round(dollars, 0), dv_basis: dvBasis, liquidity, high63: null, low63: null, verdict: null, reading: null, rank: null, bars: m.bars,
-    why: newest.moved ? "The stored daily history is on another share basis (a split); only the day move is shown until it is read again." : m.day ? `Daily history stops at ${m.day}; the newest close is later, so only its day move is shown.` : whyText({ bars: 0, source: u.price_source, inScan: false, hasVerdict: false, hasZ: false, everySessions: ctx.gate.every }),
+    why: [newest.moved ? `The stored daily history is on another share basis (a split); ${ret1 == null ? "no move" : "only the day move"} is shown until it is read again.` : m.day ? `Daily history stops at ${m.day}; the newest close is later, so ${dayWords}.` : whyText({ bars: 0, source: u.price_source, inScan: false, hasVerdict: false, hasZ: false, everySessions: ctx.gate.every }), prevText].filter(Boolean).join(" "),
     ...ev(day), range52: null, high52: null, reason: null,
   };
 }
@@ -622,7 +625,7 @@ export async function buildScreenerRows(sql: Sql, opts: { until: number; deps?: 
   let lap = false;
   while (opts.until - now() > FLOOR_MS) {
     const slice = await sql<UniRow>`
-      select symbol, name, mic, venue, price, prev_close, price_day::text as price_day, price_source from universe_names
+      select symbol, name, mic, venue, price, prev_close, prev_note, price_day::text as price_day, price_source from universe_names
       where venue in ('listed', 'otc') and price is not null and symbol > ${s.cursor} order by symbol limit ${SLICE}`;
     if (!slice.length) {
       lap = true;

@@ -378,7 +378,7 @@ async function collectScreen(sql: Sql, force: boolean, until = Infinity): Promis
   await sql`insert into kv (key, value, at) values ('scan-tried', ${JSON.stringify({ day: want })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
   // The same answers feed the day's listing (kv "day-quotes"): close, previous close and all-exchange volume for `want`.
   const { collectQuotes, noteDayQuotes } = await import("@/lib/day-listing.server");
-  const quotes = new Map<string, [number, number | null, number | null]>();
+  const quotes = new Map<string, import("@/lib/day-listing").DayQuote>();
   // Two years of daily closes in the same requests that used to ask for six months (closesfill, 2026-12-08): the
   // measures below read only the 63 closes before each day, so they are unchanged; the whole answer is kept in
   // closes_daily at the end (closes-daily.server.ts), which is what the swing steps' year-long rules read.

@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { DayNote } from "@/components/day-note";
 import { useServerFn } from "@tanstack/react-start";
 import { loadListing, loadWideDirectory } from "@/lib/universe-wide.functions";
 import { listingPriceText, SOURCE_LABEL, VENUE_LABEL } from "@/lib/universe-wide";
@@ -201,6 +202,7 @@ export function WideDirectory({ onOpen }: { onOpen?: (row: WideRow) => void } = 
                     <span className="inline-flex items-baseline gap-1 font-mono" title={pick?.note ?? row.fresh}>
                       {listingPriceText(row.price, row.venue)}
                       {row.change != null && <span className={toneOfText(fmtSignedPct(row.change, 2))}>{fmtSignedPct(row.change, 2)}</span>}
+                      <DayNote change={row.change} note={row.changeNote} />
                       <span className="ml-1">close {row.day}</span>
                     </span>
                   ) : (

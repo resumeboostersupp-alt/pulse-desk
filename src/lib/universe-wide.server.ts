@@ -16,11 +16,13 @@
 import type { Sql } from "./db.ts";
 import { lastClosedSession, newYorkNow, sessionCloseMs, sessionsBetween } from "./nyse-calendar.ts";
 import { LONG_RANGE, SHORT_RANGE } from "./screener-every.ts";
+import { prevNoteText, type PrevNote } from "./prev-close.ts";
+import { settleRows } from "./prev-close.server.ts";
 import { DEEP_RANGE } from "./screener-scan.ts";
 import { readPacks, storeSparkPacks, wantsLong, type StoredPack } from "./screener-every.server.ts";
 import {
   YAHOO_BATCH, YAHOO_DAILY_MAX, YAHOO_TRIES, buildUniverse, cleanWideQuery, freshnessText, parseSparkDaily, sessionsOld, venueCounts,
-  type DirTickerRow, type PriceSource, type Venue, type WideQuery,
+  type DailyClose, type DirTickerRow, type PriceSource, type Venue, type WideQuery,
 } from "./universe-wide.ts";
 
 export const STATE_KEY = "universe-wide-state";
@@ -109,21 +111,21 @@ export async function buildUniverseStore(sql: Sql, s: UniverseState, deps: Unive
 export async function copyScanCloses(sql: Sql): Promise<number> {
   const [row] = await sql<{ value: unknown }>`select value from kv where key = 'day-quotes'`.catch(() => []);
   if (!row) return 0;
-  const v = asJson<{ day?: string; rows?: Record<string, [number, number | null, number | null]> }>(row.value);
+  const v = asJson<{ day?: string; rows?: Record<string, [number, number | null, number | null, PrevNote?]> }>(row.value);
   if (!v?.day || !v.rows) return 0;
-  const sent = Object.entries(v.rows).filter(([, q]) => Array.isArray(q) && q[0] != null).map(([symbol, q]) => ({ symbol, close: q[0], prev: q[1], day: v.day }));
+  const sent = Object.entries(v.rows).filter(([, q]) => Array.isArray(q) && q[0] != null).map(([symbol, q]) => ({ symbol, close: q[0], prev: q[1], note: q[3] ?? null, day: v.day }));
   // pipeline2: the door (ingest/door.ts LISTING_CLOSE); a close at or below zero is quarantined, not dropped unseen.
   const { LISTING_CLOSE, sortAtDoor } = await import("./ingest/door.ts");
   const door = sortAtDoor(LISTING_CLOSE, sent, { now: Date.now() });
   if (door.bad.length) await (await import("./ingest/door.server.ts")).quarantine(sql, LISTING_CLOSE.dataset, "yahoo-scan", door.bad);
-  const list = door.good.map(({ symbol, close, prev }) => ({ symbol, close, prev }));
+  const list = door.good.map(({ symbol, close, prev, note }) => ({ symbol, close, prev, note }));
   let n = 0;
   for (let i = 0; i < list.length; i += 2000) {
     const got = await sql<{ symbol: string }>`
-      update universe_names u set price = r.close, prev_close = r.prev, price_day = ${v.day}::date, price_source = 'yahoo-scan', read_at = now(), yahoo_tries = 0
-      from jsonb_to_recordset(${JSON.stringify(list.slice(i, i + 2000))}::jsonb) as r(symbol text, close float8, prev float8)
+      update universe_names u set price = r.close, prev_close = r.prev, prev_note = r.note, price_day = ${v.day}::date, price_source = 'yahoo-scan', read_at = now(), yahoo_tries = 0
+      from jsonb_to_recordset(${JSON.stringify(list.slice(i, i + 2000))}::jsonb) as r(symbol text, close float8, prev float8, note text)
       where u.symbol = r.symbol and (u.price_day is null or u.price_day <= ${v.day}::date)
-        and ((u.price, u.prev_close, u.price_day, u.price_source) is distinct from (r.close, r.prev, ${v.day}::date, 'yahoo-scan') or u.yahoo_tries <> 0) returning u.symbol`;
+        and ((u.price, u.prev_close, u.prev_note, u.price_day, u.price_source) is distinct from (r.close, r.prev, r.note, ${v.day}::date, 'yahoo-scan') or u.yahoo_tries <> 0) returning u.symbol`;
     n += got.length;
   }
   return n;
@@ -363,7 +365,7 @@ export async function readYahooWide(sql: Sql, s: UniverseState, until: number, d
       stop = `stopped for today: ${s.pauseWhy}`;
       break;
     }
-    let got: Map<string, { close: number; prev: number | null; day: string }>;
+    let got: Map<string, DailyClose>;
     const written = new Set<string>();
     if (res.status === 404 && /json/i.test(type)) {
       // "No data found for spark symbols": Yahoo knows none of the batch. Each is a miss; the read goes on.
@@ -398,10 +400,11 @@ export async function readYahooWide(sql: Sql, s: UniverseState, until: number, d
       seeded += written.size;
       continue;
     }
-    const answered = batch.flatMap((b) => {
+    // pipeline9: a US listing whose answer had no close for the session before takes the stored one, named, or none.
+    const answered = await settleRows(sql, batch.flatMap((b) => {
       const g = got.get(b.yahoo.toUpperCase());
-      return g ? [{ symbol: b.symbol, close: g.close, prev: g.prev, day: g.day }] : [];
-    });
+      return g ? [{ symbol: b.symbol, close: g.close, prev: g.prev, day: g.day, note: g.note ?? null }] : [];
+    }), { symbol: (r) => r.symbol, note: (r) => r.note, put: (r, prev, note) => ({ ...r, prev, note }) });
     // pipeline2: universe_names' declared shape (ingest/door.ts) before the write; an answer that breaks it (a zero or
     // impossible close, a day after today) is quarantined with its reason and the listing counts as not priced.
     const { LISTING_CLOSE, sortAtDoor } = await import("./ingest/door.ts");
@@ -417,10 +420,10 @@ export async function readYahooWide(sql: Sql, s: UniverseState, until: number, d
     let fresher = 0;
     if (hits.length) {
       const up = await sql<{ symbol: string }>`
-        update universe_names u set price = r.close, prev_close = r.prev, price_day = r.day::date, price_source = 'yahoo-wide', read_at = now(), yahoo_tries = 0, yahoo_asked = ${target}::date
-        from jsonb_to_recordset(${JSON.stringify(hits)}::jsonb) as r(symbol text, close float8, prev float8, day text)
+        update universe_names u set price = r.close, prev_close = r.prev, prev_note = r.note, price_day = r.day::date, price_source = 'yahoo-wide', read_at = now(), yahoo_tries = 0, yahoo_asked = ${target}::date
+        from jsonb_to_recordset(${JSON.stringify(hits)}::jsonb) as r(symbol text, close float8, prev float8, day text, note text)
         where u.symbol = r.symbol and (u.price_day is null or u.price_day <= r.day::date)
-          and ((u.price, u.prev_close, u.price_day, u.price_source, u.yahoo_asked) is distinct from (r.close, r.prev, r.day::date, 'yahoo-wide', ${target}::date) or u.yahoo_tries <> 0)
+          and ((u.price, u.prev_close, u.prev_note, u.price_day, u.price_source, u.yahoo_asked) is distinct from (r.close, r.prev, r.note, r.day::date, 'yahoo-wide', ${target}::date) or u.yahoo_tries <> 0)
         returning u.symbol`;
       fresher = hits.filter((h) => h.day >= target && up.some((x) => x.symbol === h.symbol)).length;
       // A listing whose newest bar is older than its stored one is still marked asked this session.
@@ -463,7 +466,7 @@ export async function readYahooWide(sql: Sql, s: UniverseState, until: number, d
 export async function syncRotation(sql: Sql, now: number): Promise<string> {
   const target = lastClosedSession(now, 60);
   const msPriced = await sql<{ symbol: string }>`
-    update universe_names u set price = e.close, prev_close = null, price_day = e.day, price_source = 'marketstack', read_at = now()
+    update universe_names u set price = e.close, prev_close = null, prev_note = null, price_day = e.day, price_source = 'marketstack', read_at = now()
     from (select distinct on (symbol) symbol, day, close from marketstack_eod where day >= current_date - 40 order by symbol, day desc) e
     where e.symbol = replace(u.symbol, '-', '.') and (u.price_day is null or e.day > u.price_day)
     returning u.symbol`.catch(() => [] as Array<{ symbol: string }>);
@@ -505,7 +508,7 @@ export async function runUniverse(sql: Sql, opts: { until: number; deps?: Univer
 }
 
 // ------------------------------------------------------------------ what pages read (no outside request)
-export type WideRow = { symbol: string; name: string; venue: Venue; mic: string; country: string | null; price: number | null; change: number | null; day: string | null; source: PriceSource | null; fresh: string; noFree: boolean };
+export type WideRow = { symbol: string; name: string; venue: Venue; mic: string; country: string | null; price: number | null; change: number | null; /** Where the previous close came from, or why there is no day change. */ changeNote?: string | null; day: string | null; source: PriceSource | null; fresh: string; noFree: boolean };
 export type WidePage = { rows: WideRow[]; total: number; page: number; pages: number; pageSize: number; counts: Record<string, number>; countries: Array<{ country: string; n: number }>; lastSession: string; everySessions: number | null };
 
 async function displayGate(sql: Sql): Promise<{ shown: boolean; checked?: boolean; every: number | null }> {
@@ -520,18 +523,20 @@ async function displayGate(sql: Sql): Promise<{ shown: boolean; checked?: boolea
   }
 }
 
-type StoredRow = { symbol: string; name: string; venue: Venue; mic: string; country: string | null; price: number | null; prev_close: number | null; price_day: string | null; price_source: PriceSource | null; yahoo: string | null; yahoo_tries: number };
-const ROW_COLUMNS = "symbol, name, venue, mic, country, price, prev_close, price_day::text as price_day, price_source, yahoo, yahoo_tries";
+type StoredRow = { symbol: string; name: string; venue: Venue; mic: string; country: string | null; price: number | null; prev_close: number | null; prev_note?: string | null; price_day: string | null; price_source: PriceSource | null; yahoo: string | null; yahoo_tries: number };
+const ROW_COLUMNS = "symbol, name, venue, mic, country, price, prev_close, prev_note, price_day::text as price_day, price_source, yahoo, yahoo_tries";
 function wideRowOf(r: StoredRow, g: { shown: boolean; checked?: boolean; every: number | null }, last: string): WideRow {
   const noFree = !r.yahoo || Number(r.yahoo_tries) >= YAHOO_TRIES;
   const day = r.price_day ? String(r.price_day).slice(0, 10) : null;
   const hidden = r.price_source === "marketstack" && !g.shown;
   const price = hidden || r.price == null ? null : Number(r.price);
+  const changeNote = price == null ? null : prevNoteText(r.prev_note);
   return {
     symbol: r.symbol, name: r.name, venue: r.venue, mic: r.mic, country: r.country, price,
     change: price != null && r.prev_close ? price / Number(r.prev_close) - 1 : null,
+    changeNote,
     day: hidden ? null : day, source: hidden ? null : r.price_source, noFree,
-    fresh: freshnessText({ day, source: r.price_source, sessionsOld: day ? sessionsOld(day, last, sessionsBetween) : null, noFree, shown: g.shown, checked: g.checked ?? true, everySessions: g.every }),
+    fresh: [freshnessText({ day, source: r.price_source, sessionsOld: day ? sessionsOld(day, last, sessionsBetween) : null, noFree, shown: g.shown, checked: g.checked ?? true, everySessions: g.every }), changeNote].filter(Boolean).join(" "),
   };
 }
 

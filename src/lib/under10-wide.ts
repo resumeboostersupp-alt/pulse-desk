@@ -37,7 +37,7 @@ export const GONE_SESSIONS = 20;
 export const NEW_SESSIONS = 5;
 const KEPT_SESSIONS = 40;
 
-export type WideQuote = { s: string; price: number; chg: number | null; vol: number | null; name: string; sec: string };
+export type WideQuote = { s: string; price: number; chg: number | null; vol: number | null; name: string; sec: string; chgNote?: string };
 
 export type WideMember = {
   name: string;
@@ -45,6 +45,8 @@ export type WideMember = {
   /** Last close, its day change, and that session's dollar volume (close x volume on every exchange). */
   p: number;
   chg: number | null;
+  /** Where the previous close came from, or why there is no day change (prev-close.ts). */
+  chgNote?: string;
   dv: number | null;
   /** The session of that close. */
   day: string;
@@ -57,11 +59,13 @@ export type WideMember = {
 export type WideState = { started: string; day: string; at: string; sessions: string[]; members: Record<string, WideMember> };
 
 const fin = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
-const priced = (q: WideQuote, day: string, was: WideMember | undefined): Pick<WideMember, "name" | "sec" | "p" | "chg" | "dv" | "day"> => ({
+const priced = (q: WideQuote, day: string, was: WideMember | undefined): Pick<WideMember, "name" | "sec" | "p" | "chg" | "chgNote" | "dv" | "day"> => ({
   name: q.name || was?.name || q.s,
   sec: q.sec || was?.sec || "",
   p: q.price,
   chg: q.chg,
+  // Always set, so an earlier session's note never stays on a newer row.
+  chgNote: q.chgNote,
   // A session read before its volume was known keeps the volume an earlier read of the same session had.
   dv: fin(q.vol) ? q.price * q.vol : was?.day === day ? was.dv : null,
   day,
@@ -152,6 +156,8 @@ export type WideRow = {
   chg: number | null;
   /** The stored day change was split-like (a split or a bad prior close) and is not shown. */
   chgOdd?: boolean;
+  /** Where the previous close came from, or why there is no day change (prev-close.ts). */
+  chgNote?: string;
   dv: number | null;
   since: string | null;
   isNew: boolean;
@@ -190,7 +196,7 @@ export function wideRow(s: string, m: WideMember, state: Pick<WideState, "sessio
   const f = r?.facts ?? null;
   const next = o?.estimate?.next ?? null;
   return {
-    s, n: m.name, sec: m.sec, p: m.p, chg: splitLikeMove(m.chg) ? null : m.chg, chgOdd: splitLikeMove(m.chg) || undefined, dv: m.dv, since: m.since, isNew: isNew(m, state), above: m.above?.since ?? null,
+    s, n: m.name, sec: m.sec, p: m.p, chg: splitLikeMove(m.chg) ? null : m.chg, chgOdd: splitLikeMove(m.chg) || undefined, chgNote: m.chgNote, dv: m.dv, since: m.since, isNew: isNew(m, state), above: m.above?.since ?? null,
     st: card?.status ?? "unread",
     why: r ? null : card?.why ?? null,
     hasRev: !!f && f.revenue > 0,

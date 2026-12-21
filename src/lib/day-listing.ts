@@ -22,9 +22,14 @@
 // sits from the listing's close, and the distribution of IEX volume over the listing's volume. Nothing reads IEX
 // volume for a rule. The measured distribution is kept with the listing and shown on health.
 import type { ListingRow, UniverseMarket } from "./explosive-board.ts";
+import { prevFrom, prevNoteText, type DayClose, type PrevNote } from "./prev-close.ts";
 
-/** One stock's session: [regular-session close, the close before it, the session's volume on every exchange]. */
-export type DayQuote = [close: number, prev: number | null, vol: number | null];
+/**
+ * One stock's session: [regular-session close, the close of the session before, the session's volume on every exchange],
+ * and, only when the previous close is not the answer's own bar of that session, where it came from or why there is none
+ * (prev-close.ts PrevNote).
+ */
+export type DayQuote = [close: number, prev: number | null, vol: number | null, note?: PrevNote];
 export type DayQuotes = { day: string; rows: Record<string, DayQuote>; at?: string };
 
 export const DAY_QUOTES_KEY = "day-quotes";
@@ -70,6 +75,8 @@ type SparkRow = { symbol?: string; response?: Array<{ meta?: { regularMarketTime
  * or before `day` is not `day` itself (it did not trade, or the answer is older) is left out. The volume is the
  * header's regularMarketVolume, kept only when the header's regularMarketTime falls on `day`: read later, after the
  * next session has opened, the header describes that session and the volume is left null (never a wrong day's figure).
+ * The previous close is the bar of the NYSE session just before `day`. When the answer has no close for it the quote
+ * carries a "gap" note instead of an older close, which noteDayQuotes settles from the stored closes (prev-close.ts).
  */
 export function sparkDayQuotes(json: unknown, day: string): Map<string, DayQuote> {
   const out = new Map<string, DayQuote>();
@@ -81,7 +88,7 @@ export function sparkDayQuotes(json: unknown, day: string): Map<string, DayQuote
     const raw = r?.indicators?.quote?.[0]?.close ?? [];
     if (typeof row?.symbol !== "string" || !Array.isArray(stamps) || !Array.isArray(raw)) continue;
     let close: number | null = null;
-    let prev: number | null = null;
+    let before: DayClose | null = null;
     for (let k = raw.length - 1; k >= 0; k--) {
       const c = raw[k];
       if (c == null || !Number.isFinite(c) || !(c > 0) || !stamps[k]) continue;
@@ -91,14 +98,16 @@ export function sparkDayQuotes(json: unknown, day: string): Map<string, DayQuote
         if (d !== day) break;
         close = c;
       } else {
-        prev = c;
+        before = { day: d, close: c };
         break;
       }
     }
     if (close == null) continue;
     const at = fin(r?.meta?.regularMarketTime);
     const v = fin(r?.meta?.regularMarketVolume);
-    out.set(listingSymbol(row.symbol), [close, prev, at != null && utcDay(at) === day && v != null && v >= 0 ? v : null]);
+    const { prev, note } = prevFrom(day, before);
+    const vol = at != null && utcDay(at) === day && v != null && v >= 0 ? v : null;
+    out.set(listingSymbol(row.symbol), note ? [close, prev, vol, note] : [close, prev, vol]);
   }
   return out;
 }
@@ -128,16 +137,20 @@ export function buildDayListing(quotes: DayQuotes, names: ReadonlyMap<string, Li
     if (!m && !(n && !n.etf && (n.kind === "s" || n.kind === "a"))) continue;
     const prev = fin(q[1]);
     const vol = fin(q[2]);
+    const chg = dayChange(price, prev);
+    // No note when the change is left out for its size (a split), not for its previous close.
+    const chgNote = chg == null && prev != null ? null : prevNoteText(q[3]);
     out.set(s, {
       s,
       price,
-      chg: dayChange(price, prev),
+      chg,
       vol: vol != null && vol >= 0 ? vol : null,
       // The lists keep market value in $ millions as of their build; the Nasdaq row carried dollars.
       cap: m && m.cap > 0 ? m.cap * 1e6 : null,
       sec: m?.sec ?? "",
       ind: m?.ind ?? "",
       name: m?.n ?? n?.name ?? "",
+      ...(chgNote ? { chgNote } : {}),
     });
   }
   return out;

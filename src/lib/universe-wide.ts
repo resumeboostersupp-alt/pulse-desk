@@ -21,6 +21,7 @@
 // gate); until then the row says so instead of showing a number.
 
 import { WORLD_SUFFIX } from "./marketstack.ts";
+import { prevFrom, type DayClose, type PrevNote } from "./prev-close.ts";
 
 /** US venues where a listing trades on an exchange (Marketstack's MIC codes). Every other US venue is an OTC market. */
 export const LISTED_MICS: ReadonlySet<string> = new Set(["XNAS", "XNYS", "ARCX", "XASE", "BATS", "IEXG", "XNGS", "XNCM", "XNMS", "XCBO", "BATY", "EDGA", "EDGX"]);
@@ -131,7 +132,7 @@ export const YAHOO_BATCH = 20;
 export const YAHOO_DAILY_MAX = 4_000;
 /** A listing Yahoo has answered nothing for this many times is priced by Marketstack's rotation instead. */
 export const YAHOO_TRIES = 3;
-export type DailyClose = { close: number; prev: number | null; day: string };
+export type DailyClose = { close: number; prev: number | null; day: string; /** Why `prev` is not the answer's own bar of the session before (prev-close.ts). */ note?: PrevNote };
 /**
  * pipeline7 (formulas1 L4): a Yahoo daily bar is stamped at its session's open, so its day is the exchange's own. Tokyo
  * opens at 00:00 UTC and Sydney at 23:00 UTC the evening before: on New York's calendar every Asia-Pacific close was
@@ -154,6 +155,8 @@ export function barDay(yahooSymbol: string, stampSec: number, nowMs: number): { 
 /**
  * Yahoo's spark answer (interval 1d) to each symbol's newest close, the one before it, and the session's day. An
  * Asia-Pacific bar whose session is still open at `nowMs` is a price in progress, not a close: it is left out.
+ * pipeline9: the close before counts only when it is the NYSE session before (US listings); a listing outside the US has
+ * no session calendar here, so its previous close is left out when the answer lists a day in between with no close.
  */
 export function parseSparkDaily(json: unknown, nowMs: number = Date.now()): Map<string, DailyClose> {
   const out = new Map<string, DailyClose>();
@@ -162,16 +165,25 @@ export function parseSparkDaily(json: unknown, nowMs: number = Date.now()): Map<
     const r = row?.response?.[0];
     const stamps = r?.timestamp ?? [];
     const closes = r?.indicators?.quote?.[0]?.close ?? [];
-    const got: Array<{ day: string; close: number }> = [];
+    const got: DayClose[] = [];
+    const blank: string[] = [];
+    const foreign = String(row?.symbol ?? "").includes(".");
     for (let i = 0; i < stamps.length; i++) {
       const c = closes[i];
-      if (!(typeof c === "number" && Number.isFinite(c) && c > 0 && Number.isFinite(stamps[i]))) continue;
+      if (!Number.isFinite(stamps[i])) continue;
+      if (!(typeof c === "number" && Number.isFinite(c) && c > 0)) {
+        blank.push(barDay(String(row?.symbol ?? ""), stamps[i], nowMs).day);
+        continue;
+      }
       const b = barDay(String(row?.symbol ?? ""), stamps[i], nowMs);
       if (b.closed) got.push({ day: b.day, close: c });
     }
     if (!row?.symbol || !got.length) continue;
     const last = got[got.length - 1];
-    out.set(String(row.symbol).toUpperCase(), { close: last.close, prev: got.length > 1 ? got[got.length - 2].close : null, day: last.day });
+    const before = got.length > 1 ? got[got.length - 2] : null;
+    const missed = foreign && before ? blank.filter((d) => d > before.day && d < last.day).pop() : undefined;
+    const p = missed ? { prev: null, note: `outside:${missed}` } : foreign ? { prev: before?.close ?? null, note: null } : prevFrom(last.day, before);
+    out.set(String(row.symbol).toUpperCase(), { close: last.close, prev: p.prev, day: last.day, ...(p.note ? { note: p.note } : {}) });
   }
   return out;
 }

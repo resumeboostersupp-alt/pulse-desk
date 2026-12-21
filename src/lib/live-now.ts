@@ -5,7 +5,7 @@
 // rule is tested with fixtures (src/lib/live-now.test.ts). Display only: nothing here feeds a score or a registered list.
 import { marketClock } from "./live-top.ts";
 import { easternToUtc } from "./outside/release-calendar.ts";
-import { nextSession } from "./nyse-calendar.ts";
+import { newYorkNow, nextSession, previousSession } from "./nyse-calendar.ts";
 import { STAGE_IDS, STAGE_WORDS } from "./squeeze.ts";
 
 // ------------------------------------------------------------------ the session lead
@@ -238,15 +238,33 @@ export function parseSpark(json: unknown): Map<string, { last: number; today: nu
   const list = (json as { spark?: { result?: Array<{ symbol?: string; response?: Array<{ meta?: Record<string, unknown>; timestamp?: unknown; indicators?: { quote?: Array<{ close?: unknown }> } }> }> } } | null)?.spark?.result ?? [];
   for (const row of list) {
     const resp = row.response?.[0];
-    const closes = (Array.isArray(resp?.indicators?.quote?.[0]?.close) ? (resp!.indicators!.quote![0].close as unknown[]) : []).filter((x): x is number => typeof x === "number" && Number.isFinite(x) && x > 0);
-    if (!row.symbol || !closes.length) continue;
-    const last = closes[closes.length - 1];
     const ts = Array.isArray(resp?.timestamp) ? (resp!.timestamp as number[]) : [];
+    const closes = new Map<string, number>();
+    let last: number | null = null;
+    let at: number | null = null;
+    const raw = Array.isArray(resp?.indicators?.quote?.[0]?.close) ? (resp!.indicators!.quote![0].close as unknown[]) : [];
+    for (let k = 0; k < raw.length; k++) {
+      const x = raw[k];
+      if (!(typeof x === "number" && Number.isFinite(x) && x > 0 && Number.isFinite(ts[k]))) continue;
+      last = x;
+      at = ts[k] * 1000;
+      closes.set(newYorkNow(at).day, x);
+    }
+    if (!row.symbol || last == null || at == null) continue;
+    // pipeline9: counted in sessions, never in bars: a session missing from the answer gives no change, not a longer one.
+    const newest: number = last;
+    const day = newYorkNow(at).day;
+    const back = (n: number): number | null => {
+      let d = day;
+      for (let k = 0; k < n; k++) d = previousSession(d);
+      const c = closes.get(d);
+      return c == null ? null : newest / c - 1;
+    };
     out.set(row.symbol, {
       last,
-      today: closes.length >= 2 ? last / closes[closes.length - 2] - 1 : null,
-      five: closes.length >= 6 ? last / closes[closes.length - 6] - 1 : null,
-      at: ts.length ? ts[ts.length - 1] * 1000 : null,
+      today: back(1),
+      five: back(5),
+      at,
     });
   }
   return out;

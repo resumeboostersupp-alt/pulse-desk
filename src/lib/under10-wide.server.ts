@@ -42,7 +42,7 @@ async function listingDefault(sql: Sql, day: string, now: Date): Promise<{ rows:
   // The wide list never asks Yahoo for anything: it takes the listing the scans have already kept.
   const l = await dayListing(sql, day, now, { yahooStop: "the wide Under $10 list reads the stored listing only" });
   if (!l.ok || !l.rows) return { rows: null, note: l.note ?? "the day's listing is not whole yet" };
-  return { rows: [...l.rows.values()].map((r) => ({ s: r.s, price: r.price, chg: r.chg, vol: r.vol, name: r.name, sec: r.sec })), note: null };
+  return { rows: [...l.rows.values()].map((r) => ({ s: r.s, price: r.price, chg: r.chg, vol: r.vol, name: r.name, sec: r.sec, ...(r.chgNote ? { chgNote: r.chgNote } : {}) })), note: null };
 }
 
 /** Moves the list on to the newest listed session, when that session's listing is whole and newer than what is kept. */

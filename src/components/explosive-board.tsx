@@ -1,4 +1,5 @@
 import { pctPlace } from "@/lib/ordinal";
+import { DayNote } from "@/components/day-note";
 import { FilingFlagChip } from "@/components/filing-flag-chip";
 import { UntestedChip } from "@/components/ui/untested-chip";
 import { useEffect, useMemo, useState } from "react";
@@ -255,7 +256,7 @@ function StockTable({ rows, onOpen, signals }: { rows: BoardRow[]; onOpen?: Open
                 {/* The session close, replaced by the shared stream's price (marked Live) while the row is on screen. */}
                 <LiveQuote id={r.s} kind="equity" fallback={{ price: r.price, asOf: null }} prefix="$" digits={num(r.price) && r.price! < 1 ? 4 : 2} staleAge={false} />
               </td>
-              <td className={`py-1.5 pr-3 tabular-nums ${toneOfText(signed(r.chg), "")}`}>{signed(r.chg)}</td>
+              <td className={`py-1.5 pr-3 tabular-nums ${toneOfText(signed(r.chg), "")}`}>{r.chg == null && r.chgNote ? null : signed(r.chg)}<DayNote change={r.chg} note={r.chgNote} /></td>
               <td className="py-1.5 pr-3"><SignalCellView cell={signals.get(r.s)} /></td>
               <td className="py-1.5 pr-3 tabular-nums">{r.gap == null && !r.charted ? <span className="text-xs text-muted" title="Not on this session's chart shortlist: the gap is read from the chart.">not charted</span> : signed(r.gap)}</td>
               <td className="py-1.5 pr-3 tabular-nums">{r.rvol == null && !r.charted ? <span className="text-xs text-muted" title="Not on this session's chart shortlist, and no stored listing volume to compare.">not charted</span> : times(r.rvol)}{r.rvolBasis === "stored" ? <span className="text-muted" title="From the stored listing volumes, not a chart"> s</span> : null}</td>
