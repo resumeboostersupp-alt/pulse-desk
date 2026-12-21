@@ -354,3 +354,16 @@ export function monthRecord(day: string, rows: readonly ValueListRow[]): MonthRe
     names: rows.map((r): RecordName => [r.s, r.quality.tier, r.score, r.valuation, r.close, r.fund]),
   };
 }
+
+/**
+ * tabs27: a row's place against the previous session's list, in words. `move` is places gained (positive = nearer the
+ * top); null when the stock was not ranked then. A place can move because the stock's quality tier changed: the list's
+ * order is tier first, then score.
+ */
+export function rankMove(r: { s: string; rank: number; verdict: { buy: boolean } }, prev: { day: string; of: number; at: Record<string, [number, number]> } | null | undefined): { move: number | null; turned: "buy" | "off" | null; title: string } | null {
+  if (!prev) return null;
+  const was = prev.at[r.s];
+  if (!was) return { move: null, turned: null, title: `Not ranked on the ${prev.day} list` };
+  const turned = r.verdict.buy === (was[1] === 1) ? null : r.verdict.buy ? "buy" : "off";
+  return { move: was[0] - r.rank, turned, title: `Ranked ${was[0]} of ${prev.of} on the ${prev.day} list, ${r.rank} now${turned === "buy" ? "; it did not pass the buy rule then" : turned === "off" ? "; it passed the buy rule then" : ""}` };
+}

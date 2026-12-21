@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import type { ValueFor, ValuePage } from "@/lib/value/view.server";
 import type { ValueQuery } from "@/lib/value/view";
 
-export type { ValueFor, ValuePage, ValueTest, ValueViewMeta } from "@/lib/value/view.server";
+export type { ValueFor, ValuePage, ValuePrevious, ValueTest, ValueViewMeta } from "@/lib/value/view.server";
 export type { ValueListRow, ValueQuery, Verdict } from "@/lib/value/view";
 
 /** The registered tests the tab reports beside its score: what earlier cheap-stock tests found, from the test ledger. */

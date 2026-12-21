@@ -11,8 +11,8 @@ import { Range52Cell, useRange52 } from "@/components/ui/range52-cell";
 import type { Range52For } from "@/lib/range52.functions";
 import type { EarningsFor } from "@/lib/next-earnings.functions";
 import { useServerFn } from "@tanstack/react-start";
-import { loadValue, loadValueForSymbol, type PastTest, type ValueFor, type ValueListRow, type ValueLoad, type ValueQuery, type Verdict } from "@/lib/value/value.functions";
-import { CAP_BANDS, CONTEXT_EMPTY, DEFAULT_QUERY, NEAR_BANDS, PRICE_BANDS, SOURCES, insiderEmpty, shortWhy, sparseHidden, type ColumnKey } from "@/lib/value/view";
+import { loadValue, loadValueForSymbol, type PastTest, type ValueFor, type ValuePrevious, type ValueListRow, type ValueLoad, type ValueQuery, type Verdict } from "@/lib/value/value.functions";
+import { CAP_BANDS, CONTEXT_EMPTY, DEFAULT_QUERY, NEAR_BANDS, PRICE_BANDS, SOURCES, insiderEmpty, rankMove, shortWhy, sparseHidden, type ColumnKey } from "@/lib/value/view";
 import { METHOD_WORDS, VALUE_ID, YIELD_KEYS, YIELD_WORDS, type Fig } from "@/lib/value/score";
 import { marketHref } from "@/lib/market-address";
 import { signedMinus } from "@/lib/signed-text";
@@ -80,9 +80,23 @@ const Range52s = createContext<Range52For | null | undefined>(undefined);
 function Place52({ symbol, day }: { symbol: string; day: string }) {
   return <Range52Cell got={useContext(Range52s)} symbol={symbol} day={day} />;
 }
+// tabs27: each row's rank against the previous session's list, so a stock that has just become cheap stands out.
+const Previous = createContext<ValuePrevious | null | undefined>(undefined);
+function RankMove({ r }: { r: ValueListRow }) {
+  const m = rankMove(r, useContext(Previous));
+  if (!m) return <Dash why="no earlier session's list has been kept yet; the first comparison comes with the next session's list" />;
+  if (m.move == null) return <span title={m.title}>new</span>;
+  return (
+    <span title={m.title}>
+      {m.move === 0 ? <span className="text-muted">same</span> : m.move > 0 ? `▲ ${n0(m.move)}` : `▼ ${n0(-m.move)}`}
+      {m.turned && <span className="block text-[11px] text-muted">{m.turned === "buy" ? `new ${VALUE_WORDS.word}` : `was ${VALUE_WORDS.word}`}</span>}
+    </span>
+  );
+}
 const COLS: Col[] = [
   { key: "verdict", group: "", label: "Verdict", title: `${VALUE_WORDS.word}: in the top fifth of the list, quality passes and no Sell signal. Otherwise NOT A BUY with the reason. ${VALUE_WORDS.proven ? "" : "Not a proven edge: its forward record is still running."}`, cell: (r) => <span className="flex flex-col gap-0.5"><VerdictBadge v={r.verdict} /><span className="text-[11px] text-muted" title={r.verdict.line}>{reasonText(r.verdict)}</span></span> },
   { key: "rank", group: "", label: "#", title: "The list's own order: quality passes, then unclear, then value trap risk; within each, value score high to low", cell: (r) => r.rank },
+  { key: null, group: "", label: "Since last list", title: "Places moved up or down the list since the previous session's list; a change of quality tier moves a stock as well as its score", cell: (r) => <RankMove r={r} /> },
   { key: null, group: "", label: "Stock", title: "Opens the stock's page", cell: (r) => <a className="font-medium hover:underline" href={marketHref(r.s, "equity")} title={r.n}>{r.s}<span className="ml-1 hidden font-normal text-muted xl:inline">{r.n.slice(0, 24)}</span></a> },
   { key: "score", group: "Score", label: "Value score", title: "Valuation plus the momentum tilt, 0 to 100 (higher = cheaper on these measures). Not tested yet.", cell: (r) => <span title={`Valuation ${r.valuation}, tilt ${r.tilt > 0 ? "+" : ""}${r.tilt}`}>{r.score.toFixed(1)}</span> },
   // tabs21: under the close the score was worked on, the price now and the move since, once the stream has a newer print.
@@ -204,6 +218,7 @@ export function UndervaluedTab() {
           )}
           <Earnings.Provider value={earnings}>
           <Range52s.Provider value={places}>
+          <Previous.Provider value={page.previous}>
           <div className="overflow-x-auto rounded-xl border border-border">
             <table className="w-full text-sm">
               <thead className="bg-surface text-left text-xs text-muted">
@@ -225,6 +240,7 @@ export function UndervaluedTab() {
               </tbody>
             </table>
           </div>
+          </Previous.Provider>
           </Range52s.Provider>
           </Earnings.Provider>
           <div className="flex items-center gap-2 text-xs text-muted">

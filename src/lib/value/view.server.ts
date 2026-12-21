@@ -28,6 +28,9 @@ import { HORIZON, RECORD_KIND, notCommonShares, signalVerdictOf, valueVerdict, i
 
 export const VIEW_KEY = "value1-view";
 export const WHY_KEY = "value1-not-ranked";
+/** tabs27: the last list built for the session before this one, rank and verdict only: {day, of, at: {SYM: [rank, 1 = BUY]}}. */
+export const PREV_KEY = "value1-previous-list";
+type PrevList = { day: string; of: number; at: Record<string, [number, number]> };
 const SEC = "sec-fundamentals:";
 /** The day's closes must have been still for this long before a build can be the month's record. */
 export const SETTLE_MS = 60 * 60_000;
@@ -280,6 +283,8 @@ export async function buildValueView(sql: Sql, deps: BuildDeps = {}): Promise<Va
   });
 
   const builtAt = new Date(now).toISOString();
+  // Kept before the older build's rows go; a list that cannot be kept only leaves the page's change column without figures.
+  await keepPrevious(sql, day).catch(() => undefined);
   await writeRows(sql, rows, day, builtAt);
   const why: Record<string, string> = Object.fromEntries(notRanked.map((x) => [x.s, x.why]));
   await kvSet(sql, WHY_KEY, { day, at: builtAt, why });
@@ -327,6 +332,28 @@ export async function buildValueView(sql: Sql, deps: BuildDeps = {}): Promise<Va
   return meta;
 }
 
+/**
+ * tabs27: when this build is for a later session than the list stored, that list's ranks and verdicts are kept as the
+ * previous session's. A rebuild for the same session leaves the kept one alone.
+ */
+async function keepPrevious(sql: Sql, day: string): Promise<void> {
+  const held = await sql<{ symbol: string; rank: number; not_buy: number; day: unknown }>`
+    select symbol, rank, not_buy, day::text as day from value_rows where day = (select max(day) from value_rows)`;
+  const was = held.length ? dayOf(held[0].day) : null;
+  if (!was || was >= day) return;
+  const prev: PrevList = { day: was, of: held.length, at: Object.fromEntries(held.map((r) => [r.symbol, [Number(r.rank), Number(r.not_buy) === 0 ? 1 : 0]])) };
+  await kvSet(sql, PREV_KEY, prev);
+}
+
+/** Where the symbols stood on the previous session's list; null when none is kept, or the one kept is not older than this list. */
+async function previousFor(sql: Sql, symbols: readonly string[], day: string | null): Promise<ValuePrevious | null> {
+  const [r] = await sql<{ day: string; of: number; at: unknown }>`
+    select value->>'day' as day, (value->>'of')::int as of, (select jsonb_object_agg(s, value->'at'->s) from unnest(${[...symbols]}::text[]) as s where value->'at' ? s) as at
+    from kv where key = ${PREV_KEY}`.catch(() => []);
+  if (!r?.day || !day || r.day >= day) return null;
+  return { day: r.day, of: Number(r.of), at: asJson<PrevList["at"] | null>(r.at) ?? {} };
+}
+
 /** value_rows: every row of this build (one statement per 400), then the older builds' rows deleted. */
 async function writeRows(sql: Sql, rows: readonly ValueListRow[], day: string, builtAt: string): Promise<void> {
   const flat = rows.map((r) => ({
@@ -372,7 +399,9 @@ export async function collectValueView(sql: Sql, deps: BuildDeps = {}): Promise<
 
 /** The forward test's state (grade.server.ts): the first judgement once due (never rewritten), else the running count. */
 export type ValueTest = { due: boolean; cohorts: number; headline: string; at: string };
-export type ValuePage = { meta: ValueViewMeta | null; total: number; rows: ValueListRow[]; test: ValueTest | null };
+export type ValuePage = { meta: ValueViewMeta | null; total: number; rows: ValueListRow[]; test: ValueTest | null; /** tabs27: absent from an older server. */ previous?: ValuePrevious | null };
+/** The previous session's list: its day, how many it ranked, and [rank, 1 = BUY] for the stocks on this page that were on it. */
+export type ValuePrevious = { day: string; of: number; at: Record<string, [number, number]> };
 
 async function testState(sql: Sql): Promise<ValueTest | null> {
   const judged = await kvGet<ValueTest>(sql, "value1-judged").catch(() => null);
@@ -408,7 +437,8 @@ export async function loadValuePage(sql: Sql, q: import("./view.ts").ValueQuery)
   const order = `${col} ${q.dir === "asc" ? "asc" : "desc"} nulls last, rank asc`;
   const [c] = (await sql.query(`select count(*)::int as n from value_rows ${w}`, args)) as Array<{ n: number }>;
   const rows = (await sql.query(`select row from value_rows ${w} order by ${order} limit ${q.limit} offset ${q.offset}`, args)) as Array<{ row: unknown }>;
-  return { meta, total: Number(c?.n ?? 0), rows: rows.map((r) => asJson<ValueListRow>(r.row)), test: await testState(sql) };
+  const shown = rows.map((r) => asJson<ValueListRow>(r.row));
+  return { meta, total: Number(c?.n ?? 0), rows: shown, test: await testState(sql), previous: await previousFor(sql, shown.map((r) => r.s), meta?.day ?? null) };
 }
 
 export type ValueFor = { symbol: string; meta: ValueViewMeta | null; row: ValueListRow | null; why: string | null; of: number; verdict: import("./view.ts").Verdict; test: ValueTest | null };

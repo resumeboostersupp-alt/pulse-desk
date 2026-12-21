@@ -107,6 +107,32 @@ test("the step builds the list, writes value_rows and the month's record once th
   const meta = (await sql`select value from kv where key = ${VIEW_KEY}`)[0].value as { reasons: Array<[string, number]>; coverage: { fscore: number } };
   assert.deepEqual(meta.reasons, [["no SEC figures kept for this company", 1]]);
   assert.equal(meta.coverage.fscore, 5);
+
+  // tabs27: rebuilds of one session keep no previous list; the next session's build keeps this one's ranks and verdicts.
+  assert.equal((await loadValuePage(sql, cleanQuery({}))).previous, null);
+  const before = Object.fromEntries((await sql<{ symbol: string; rank: number; not_buy: number }>`select symbol, rank, not_buy from value_rows`).map((r) => [r.symbol, [r.rank, r.not_buy === 0 ? 1 : 0]]));
+  const [{ day }] = await sql<{ day: string }>`select value->>'day' as day from kv where key = 'day-quotes'`;
+  const next = new Date(Date.parse(`${day}T12:00:00Z`) + 86400_000).toISOString().slice(0, 10);
+  await sql`update kv set value = jsonb_set(value, '{day}', to_jsonb(${next}::text)) where key = 'day-quotes'`;
+  for (const at of [later + 180_000, later + 240_000]) {
+    await buildValueView(sql, { now: at, listings });
+    const p = await loadValuePage(sql, cleanQuery({}));
+    assert.equal(p.previous?.day, day, "a second build of the session leaves the kept list alone");
+    assert.equal(p.previous?.of, 5);
+    assert.deepEqual(p.previous?.at, Object.fromEntries(p.rows.map((r) => [r.s, before[r.s]])));
+  }
+  const one = await loadValuePage(sql, cleanQuery({ search: "AAA" }));
+  assert.deepEqual(Object.keys(one.previous!.at), ["AAA"], "only the page's own stocks are read");
+});
+
+test("tabs27: a row's place against the previous list, in words", async () => {
+  const { rankMove } = await import("./view.ts");
+  const prev = { day: "2026-12-17", of: 900, at: { UP: [40, 0], OFF: [3, 1], SAME: [7, 1] } as Record<string, [number, number]> };
+  assert.deepEqual(rankMove({ s: "UP", rank: 28, verdict: { buy: true } }, prev), { move: 12, turned: "buy", title: "Ranked 40 of 900 on the 2026-12-17 list, 28 now; it did not pass the buy rule then" });
+  assert.deepEqual(rankMove({ s: "OFF", rank: 300, verdict: { buy: false } }, prev), { move: -297, turned: "off", title: "Ranked 3 of 900 on the 2026-12-17 list, 300 now; it passed the buy rule then" });
+  assert.equal(rankMove({ s: "SAME", rank: 7, verdict: { buy: true } }, prev)?.move, 0);
+  assert.deepEqual(rankMove({ s: "NEW", rank: 1, verdict: { buy: true } }, prev), { move: null, turned: null, title: "Not ranked on the 2026-12-17 list" });
+  assert.equal(rankMove({ s: "UP", rank: 1, verdict: { buy: true } }, null), null);
 });
 
 test("the grader: keeps the benchmark closes, grades a closed window once, and judges not yet", async () => {
