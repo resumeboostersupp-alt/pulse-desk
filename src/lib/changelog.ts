@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "The largest stocks' moves are back on the Screener",
+    changes: [
+      { kind: "fix", text: "Screener: the largest stocks (about 2,460 over $1B) get their day, 5-session and 20-session moves and × usual move back. An earlier update today emptied them, because their own saved history held only one close; the nightly scan's figures are now used where that history does not reach back, and a move nothing can give says why." },
+      { kind: "fix", text: "The forward record for listings outside the nightly scan waits for a session it could read, instead of keeping an empty day for good when SPY's price is missing." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "The site now says when one of its data jobs stops being run",
     changes: [
       { kind: "fix", text: "If a job that keeps your figures fresh misses three of its scheduled starts in a row, the health mark at the top of the page names the job and how long ago it last ran, so you can tell an old figure from a quiet market." },
