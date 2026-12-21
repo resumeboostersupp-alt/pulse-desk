@@ -92,6 +92,29 @@ no timing route to say which read is slow, so a change would be a guess.
 
 CLV_PLACEHOLDER
 
+## Integrator note: learn7's mark-fill study (read 2026-12-21 04:01Z), its standard errors
+
+Checked before anything is registered on it. The cluster standard error (bets-strategy.ts clusteredMean) is the usual
+CR1 form for a mean, sqrt(G/(G-1) x sum over markets of (sum of deviations)^2) / n: no bug in the arithmetic. The tiny
+errors come from the data: in both cells every market settled the same way.
+
+| Cell | Fills | Markets | Mean | edgeC (won less price) | What it implies |
+|---|---|---|---|---|---|
+| Polymarket 90-98¢ | 107 | 18 | +7.37¢, se 0.19, t 38.5 | +7.37¢ | every fill won (1 - price is about 7.4¢ at its prices): the deviations are only the spread of prices paid |
+| Polymarket 2-10¢ | 105 | 23 | -7.15¢, se 0.23, t -30.5 | -7.15¢ | every fill lost |
+
+With no loss among 18 markets at 90-98¢ (about 1.3 expected at a 7% chance; none happens about a quarter of the time),
+the outcome's own variance never entered the sum. A binomial floor at the band's price, sqrt(p(1-p)/markets), is about
+6¢ for 90-98¢ over 18 markets, so t is about 1.2, not 38.5. The other cleared cells, Polymarket 75-90¢ (t 1.36) and
+Kalshi 90-98¢ (t 0.55), are far from any bar. Conclusion: the trigger fired on count rules alone (60 fills, 15 markets,
+both halves positive); no cell is evidence that quotes at the mark beat their cost.
+
+Not registered this round: a forward test of resting quotes at the mark needs its own writer and grader (a new job
+outside the full grade lane) as well as the entry, and the case for it rests on cells whose error is degenerate.
+For the next bets round: (1) give clusteredMean a floor, or report "every market settled one way" instead of a t, when
+all clusters' outcomes agree; (2) then, if a cell still clears, register the forward test as a new entry (described
+only, no orders), with learn7's entry untouched.
+
 ## Not done, and why
 
 - Item 3 (a register id for "Likely best back" / "Top picks"): learn7 reworded them as described only (its audit lines
