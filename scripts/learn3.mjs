@@ -79,7 +79,8 @@ export function assemble(repair = null, storesIn = null, opts = {}) {
     if (old.length) throw new Error(`the export is the old one (${old.length} foreign listings not marked): the run stops with no result`);
     const v = stores.versions ?? [];
     // the registered rerun read version 2 and only that; the repair check reads 2 (repairs it) or 3 (undoes its log)
-    const okV = repair == null ? [2] : R.L3.exportVersions;
+    // learn8 names the version it was registered on (4, the price screen applied by the server); nothing else passes one
+    const okV = opts.versions ?? (repair == null ? [2] : R.L3.exportVersions);
     if (!v.length || v.some((x) => !okV.includes(x))) throw new Error(`export body versions ${JSON.stringify(v)}: every part must be version ${okV.join(" or ")}; the run stops with no result`);
   }
   const rep = {
