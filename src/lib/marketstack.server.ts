@@ -1167,7 +1167,7 @@ export async function probeMarketstackLive(sql: Sql, deps: MsDeps = {}): Promise
   return live;
 }
 // ---------------------------------------------------------------- the plan's live parts, on a page's request (stocks6)
-export type MsLive = { shown: boolean; why: string | null; price: number | null; at: string | null; interval: "1min" | "15min" | null; text: string | null; source: typeof MS_LABEL_LIVE; /** The real-time price endpoint's own answer (stockprice), with its trade time; `behind` when over an hour older than the bar. */ realtime?: { price: number; at: string | null; behind?: boolean } | null };
+export type MsLive = { shown: boolean; why: string | null; price: number | null; at: string | null; interval: "1min" | "15min" | null; text: string | null; source: typeof MS_LABEL_LIVE; /** The real-time price endpoint's own answer (stockprice), with its trade time; `behind` when over an hour older than the bar. */ realtime?: { price: number; at: string | null; behind?: boolean } | null; /** pipeline5: why the real-time answer was left out (ms-live-screen.ts), never shown as a price. */ realtimeLeftOut?: string | null };
 /** The real-time endpoint's answer: its price and newest time stamp, or null. */
 export function parseStockPrice(json: unknown): { price: number; at: string | null } | null {
   const data = (json as { data?: unknown } | null)?.data;
@@ -1209,7 +1209,7 @@ export async function marketstackLive(sql: Sql, symbol: string, deps: MsDeps = {
     const now = (deps.now ?? Date.now)();
     const key = `ms-live:${sym}`;
     const [row] = await sql<{ value: unknown; at: string }>`select value, at::text as at from kv where key = ${key}`.catch(() => []);
-    if (row && now - Date.parse(row.at) < LIVE_KEEP_MS) return asJson<MsLive>(row.value);
+    if (row && now - Date.parse(row.at) < LIVE_KEEP_MS) return (await import("./ms-live-screen.ts")).screenKept(asJson<MsLive>(row.value), now);
     // A bar the realtime pass or a list page read in the last ten minutes is the same figure: no second request.
     const [pass] = await sql<{ value: unknown }>`select value from kv where key = ${`${BAR_PREFIX}${String(symbol).trim().toUpperCase()}`}`.catch(() => []);
     const passBar = pass ? asJson<MsBar>(pass.value) : null;
@@ -1238,11 +1238,22 @@ export async function marketstackLive(sql: Sql, symbol: string, deps: MsDeps = {
     // The plan's real-time price endpoint too (one more unit), shown beside the bar with its own trade time.
     const rt = await ask(c, "stockprice", "live", urls.stockPrice(toMs(sym)), 1);
     await saveState(sql, c.s, now);
-    const rt0 = rt.kind === "ok" ? parseStockPrice(rt.json) : null;
+    // pipeline5: the live screen (ms-live-screen.ts). AAPL's phone page read "Marketstack real-time price $21,770.00 ...
+    // 226 days ago" beside a 1-minute bar: a trade over four days old, without a time, or a quarter away from the bar is
+    // left out (kept in ingest_quarantine as "guard live-price: ..."), never shown as a live price.
+    const { screenRealtime } = await import("./ms-live-screen.ts");
+    const rtRaw = rt.kind === "ok" ? parseStockPrice(rt.json) : null;
+    const screened = screenRealtime(rtRaw, bar?.c ?? null, now);
+    if (rtRaw && screened.why) {
+      const { quarantine } = await import("./ingest/door.server.ts");
+      await quarantine(sql, "ms-live", "Marketstack real-time price (stockprice)", [{ row: { symbol: sym, price: rtRaw.price, at: rtRaw.at, bar: bar?.c ?? null }, reason: `guard live-price: ${screened.why}` }], now);
+    }
+    const rt0 = screened.keep;
     // The probe of 2026-12-12 found this endpoint seven months stale and that of 12-14 two hours behind the close: a
     // real-time price more than an hour older than the intraday bar is marked so on the page, never passed off as newer.
     const realtime = rt0 ? { ...rt0, behind: Boolean(bar && rt0.at && bar.t - Date.parse(rt0.at) > 3_600_000) } : null;
-    const out: MsLive = bar ? { shown: true, why: null, price: bar.c, at: new Date(bar.t).toISOString(), interval, text: `${liveText({ at: bar.t, interval, now })}${gateNow.checked ? "" : "; not yet cross-checked"}`, source: MS_LABEL_LIVE, realtime } : realtime ? { shown: true, why: null, price: realtime.price, at: realtime.at, interval: null, text: `Marketstack, real-time price${realtime.at ? ` of ${realtime.at.slice(0, 16).replace("T", " ")} UTC` : ""}${gateNow.checked ? "" : "; not yet cross-checked"}`, source: MS_LABEL_LIVE, realtime } : none("Marketstack had no intraday bar for this symbol");
+    const left = screened.text ? { realtimeLeftOut: screened.text } : {};
+    const out: MsLive = bar ? { shown: true, why: null, price: bar.c, at: new Date(bar.t).toISOString(), interval, text: `${liveText({ at: bar.t, interval, now })}${gateNow.checked ? "" : "; not yet cross-checked"}`, source: MS_LABEL_LIVE, realtime, ...left } : realtime ? { shown: true, why: null, price: realtime.price, at: realtime.at, interval: null, text: `Marketstack, real-time price${realtime.at ? ` of ${realtime.at.slice(0, 16).replace("T", " ")} UTC` : ""}${gateNow.checked ? "" : "; not yet cross-checked"}`, source: MS_LABEL_LIVE, realtime } : { ...none(screened.text ?? "Marketstack had no intraday bar for this symbol"), ...left };
     await keep(sql, key, out);
     return out;
   } catch {

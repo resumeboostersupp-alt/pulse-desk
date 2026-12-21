@@ -25,13 +25,18 @@ export type SecondCheck = { day: string; checked: number; agree: number; apart: 
 const ET = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
 const finite = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 
+/** One market's two closes of the same New York session (the tab's and Marketstack's). */
+export type SecondPair = { id: string; name: string; day: string; ours: number; theirs: number; dp: number };
+
 /**
  * The tab's last daily close (its bar is stamped on its New York trade date) against Marketstack's newest stored price
- * for the same market and the same session. Markets whose newest Marketstack day is not the close's day are counted
- * in `otherDay`, not compared. Null when nothing could be compared. Pure.
+ * for the same market, for the markets whose newest Marketstack day is the close's day; `otherDay` counts the rest.
+ * Shared by the overview's line and the nightly reconciliation (pipeline5). Pure.
  */
-export function secondSourceCheck(rows: PriceRow[] | null | undefined, ms: SecondRow[] | null | undefined): SecondCheck | null {
-  if (!rows?.length || !ms?.length) return null;
+export function secondPairsOf(rows: PriceRow[] | null | undefined, ms: SecondRow[] | null | undefined): { pairs: SecondPair[]; otherDay: number } {
+  const pairs: SecondPair[] = [];
+  let otherDay = 0;
+  if (!rows?.length || !ms?.length) return { pairs, otherDay };
   const newest = new Map<string, SecondRow>();
   for (const r of ms) {
     const id = MS_COMMODITY_IDS[r.id];
@@ -39,11 +44,6 @@ export function secondSourceCheck(rows: PriceRow[] | null | undefined, ms: Secon
     const had = newest.get(id);
     if (!had || r.asOf > had.asOf) newest.set(id, r);
   }
-  let checked = 0;
-  let agree = 0;
-  let otherDay = 0;
-  let day = "";
-  const apart: SecondGap[] = [];
   for (const [id, m] of newest) {
     const row = rows.find((r) => r.id === id);
     const c = row?.changes;
@@ -53,17 +53,31 @@ export function secondSourceCheck(rows: PriceRow[] | null | undefined, ms: Secon
       otherDay++;
       continue;
     }
-    checked++;
-    if (theirDay > day) day = theirDay;
-    const gap = Math.round((m.value / c.price - 1) * 10_000) / 10_000;
+    const def = COMMODITIES.find((d) => d.id === id);
+    pairs.push({ id, name: def?.name ?? id, day: theirDay, ours: c.price, theirs: m.value, dp: def?.dp ?? 2 });
+  }
+  return { pairs, otherDay };
+}
+export const secondPairs = (rows: PriceRow[] | null | undefined, ms: SecondRow[] | null | undefined): SecondPair[] => secondPairsOf(rows, ms).pairs;
+
+/**
+ * The tab's last daily close against Marketstack's newest stored price for the same market and the same session.
+ * Markets whose newest Marketstack day is not the close's day are counted in `otherDay`, not compared. Null when
+ * nothing could be compared. Pure.
+ */
+export function secondSourceCheck(rows: PriceRow[] | null | undefined, ms: SecondRow[] | null | undefined): SecondCheck | null {
+  const { pairs, otherDay } = secondPairsOf(rows, ms);
+  let agree = 0;
+  let day = "";
+  const apart: SecondGap[] = [];
+  for (const p of pairs) {
+    if (p.day > day) day = p.day;
+    const gap = Math.round((p.theirs / p.ours - 1) * 10_000) / 10_000;
     if (Math.abs(gap) <= AGREE) agree++;
-    else {
-      const def = COMMODITIES.find((d) => d.id === id);
-      apart.push({ id, name: def?.name ?? id, ours: c.price, theirs: m.value, gap, dp: def?.dp ?? 2 });
-    }
+    else apart.push({ id: p.id, name: p.name, ours: p.ours, theirs: p.theirs, gap, dp: p.dp });
   }
   apart.sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap));
-  return checked ? { day, checked, agree, apart, otherDay } : null;
+  return pairs.length ? { day, checked: pairs.length, agree, apart, otherDay } : null;
 }
 
 const num = (x: number, dp: number) => x.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp });

@@ -6,7 +6,7 @@
 // tolerance. reconcile.server.ts gathers the copies (stored rows only: no outside request) and keeps the result in kv
 // "reconcile:v1" for Data status; .github/workflows/reconcile.yml runs it each night and opens one issue per new kind.
 
-export type ReconcileKind = "close" | "day-change" | "index-day-change" | "close-second-source";
+export type ReconcileKind = "close" | "day-change" | "index-day-change" | "close-second-source" | "coin-close-second-source" | "fx-second-source" | "futures-second-source" | "dividend-amount";
 
 /** A copy of one figure: where it is kept (a store, or the tab that reads it) and its value in the kind's unit. */
 export type Copy = { where: string; value: number };
@@ -21,6 +21,11 @@ export const TOLERANCE: Readonly<Record<ReconcileKind, { rel?: number; abs?: num
   "day-change": { abs: 0.003, label: "A stock's day change, store against store", words: "within 0.3 points" },
   "index-day-change": { abs: 0.003, label: "An index's day change: the board against the overnight backdrop", words: "within 0.3 points" },
   "close-second-source": { rel: 0.01, label: "A stock's close against Marketstack's end-of-day bar (a second source)", words: "within 1%" },
+  // pipeline5: coins, currencies, futures and dividends (reconcile/wider.ts says where each copy is kept).
+  "coin-close-second-source": { rel: 0.005, label: "A coin's daily close: Yahoo against Coinbase (a second source)", words: "within 0.5%" },
+  "fx-second-source": { rel: 0.005, label: "A currency's ECB reference rate against Yahoo's day range (a second source)", words: "within 0.5% of the day's range" },
+  "futures-second-source": { rel: 0.03, label: "A future's daily close against Marketstack's stored price (a second source)", words: "within 3% (Marketstack does not name its contract month)" },
+  "dividend-amount": { rel: 0.01, label: "A stock's last dividend: the Dividends tab against Marketstack on the same ex-day", words: "within 1%" },
 };
 
 export type Apart = { subject: string; day: string | null; copies: Copy[]; spread: number };
