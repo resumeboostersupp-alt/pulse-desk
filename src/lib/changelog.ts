@@ -9,6 +9,20 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "Every tab: steadier pages, shorter phone lists, and what moved on Undervalued",
+    changes: [
+      { kind: "fix", text: "Live prices fill in from the top of the list you are looking at, because the page asks for each price once instead of several times." },
+      { kind: "feature", text: "Undervalued shows how far each stock has moved on the list since the previous session and whether it has just passed or left the buy rule, so you can spot what is new. The first comparison appears with the next session's list." },
+      { kind: "feature", text: "Currencies now has policy rates for the yen and the New Zealand dollar, so you can compare their rate gaps too; a rate older than the bank's last announcement is marked and gives no gap." },
+      { kind: "fix", text: "Economy, Swing setups and Dividends should hold their place while their figures load." },
+      { kind: "fix", text: "The Signal card on a market page should stay still while the lines above it load." },
+      { kind: "fix", text: "On a phone, Bets, Buying windows, Under $10, NFL, Congress, Model and Screener lists start with their first rows and a button that says how many there are; NFL games still to play come first." },
+      { kind: "fix", text: "The Screener's every-instrument list opens at once from the last copy, with the time it was built, instead of being rebuilt while you wait." },
+      { kind: "fix", text: "The Kalshi and Polymarket boards take less work to build, with the same prices and the same read times." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "A data job that saves nothing now says so",
     changes: [
       { kind: "fix", text: "If a job that saves your figures runs but saves nothing, it is now marked as failed instead of passing quietly: the Under $10 and Explosive lists, every-stock prices, the Screener and the nightly ratings." },
