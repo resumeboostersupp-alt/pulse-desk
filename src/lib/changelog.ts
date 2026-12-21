@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "Market pages hold still while they load, and a plain BUY only where its record passed",
+    changes: [
+      { kind: "fix", text: "Market pages keep their place while they load, on a phone and a computer: the chart, the Prices list and the Signal card no longer push what you are reading off the screen." },
+      { kind: "fix", text: "Every BUY word away from the rating badge (Undervalued, the BUY notification, Screener scans, Every stock, Best buys, Opportunities, Signals today, the chart's replayed verdict and the exports) reads LEANS UP, not a proven edge, until that board's record passes, so a plain BUY always has a passed record behind it." },
+      { kind: "fix", text: "Undervalued no longer shows an impossible short share when the filed share count is wrong; the cell says why it is left out." },
+      { kind: "data", text: "The stored price history behind the research export and the Screener no longer carries a split applied twice (Booking, KLA) or placeholder closes, so you can trust its large moves more: rows up over 100% in 20 sessions fell from 8,834 to 6,456." },
+      { kind: "feature", text: "Undervalued, Short interest and Dividends say where their figure comes from, how it is worked out and when it was read, on the date line of each panel." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "Weekly petroleum is filled again, and every commodity price is checked against a second source",
     changes: [
       { kind: "fix", text: "Commodities › Weekly petroleum shows EIA's own crude, gasoline and distillate stocks again (newest week and its change), from the Macro tab's kept copy of EIA's API, with the week, EIA's publication day, when the site got it and since when EIA has refused; the FRED backup is gone because FRED does not carry these series." },
