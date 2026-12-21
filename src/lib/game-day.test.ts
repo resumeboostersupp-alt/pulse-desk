@@ -68,8 +68,11 @@ test("playedSql runs in Postgres: a played game, a game ahead, a deadline, a non
     ["kalshi", "KXTRUMPADMINLEAVE-28JAN01", "2028-01-01T04:59:00Z"],
     ["kalshi", "KXNBAGAME-26FEB30LACSAS", "2026-03-05T00:00:00Z"],
     ["polymarket", "0x12ab-26DEC13", "2026-12-20T00:00:00Z"],
+    // tabs28: a look-alike before the real token ("12ABC34" names no month) does not hide it.
+    ["kalshi", "KXFOO-12ABC34-26DEC13BUFGB", "2026-12-16T01:20:00Z"],
+    ["kalshi", "KXFOO-12ABC34", "2026-12-16T01:20:00Z"],
   ];
   const values = rows.map((r) => `('${r[0]}', '${r[1]}', '${r[2]}'::timestamptz)`).join(", ");
   const res = await pg.query<{ key: string; played: boolean }>(`select key, ${playedSql("venue", "key", "closes_at")} as played from (values ${values}) as t(venue, key, closes_at)`);
-  assert.deepEqual(res.rows.map((r) => r.played), [true, false, false, false, false]);
+  assert.deepEqual(res.rows.map((r) => r.played), [true, false, false, false, false, true, false]);
 });
