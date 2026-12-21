@@ -119,13 +119,19 @@ const n0 = (x) => Math.round(x).toLocaleString("en-US");
 const secs = (ms) => `${(ms / 1000).toFixed(1)} s`;
 const num = (x) => typeof x === "number" && Number.isFinite(x);
 
+/** tabs24: "; tallest parts: section "Flags still running" 9,800 px, …" (the runner's WEIGHT `tallest`, up to three). */
+export function tallestWords(tallest) {
+  const xs = Array.isArray(tallest) ? tallest.filter((t) => t && typeof t.what === "string" && num(t.h)).slice(0, 3) : [];
+  return xs.length ? `; tallest parts: ${xs.map((t) => `${t.what} ${n0(t.h)} px`).join(", ")}` : "";
+}
+
 /** One load's budget findings, in words (soft). A measure the runner did not take gives none. */
 export function budgetFindings(rec, budget = PERF_BUDGET) {
   const out = [];
   if (num(rec?.firstContentMs) && rec.firstContentMs > budget.firstContentP95Ms) out.push(`first content after ${secs(rec.firstContentMs)} (budget ${secs(budget.firstContentP95Ms)})`);
   if (num(rec?.dataMs) && rec.dataMs > budget.dataP95Ms) out.push(`data settled after ${secs(rec.dataMs)} (budget ${secs(budget.dataP95Ms)})`);
   if (num(rec?.domWords) && rec.domWords > budget.firstRenderWords) out.push(`${n0(rec.domWords)} words in the first render (budget ${n0(budget.firstRenderWords)})`);
-  if (rec?.viewport === "phone" && num(rec?.pageHeightPx) && rec.pageHeightPx > budget.phoneHeightPx) out.push(`page ${n0(rec.pageHeightPx)} px tall on a phone before any fold is opened (budget ${n0(budget.phoneHeightPx)})`);
+  if (rec?.viewport === "phone" && num(rec?.pageHeightPx) && rec.pageHeightPx > budget.phoneHeightPx) out.push(`page ${n0(rec.pageHeightPx)} px tall on a phone before any fold is opened (budget ${n0(budget.phoneHeightPx)})${tallestWords(rec.tallest)}`);
   return out;
 }
 

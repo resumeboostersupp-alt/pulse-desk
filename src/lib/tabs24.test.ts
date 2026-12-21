@@ -164,3 +164,19 @@ test("dividends: the drawer's facts add the company's next report, read for the 
   assert.match(d, /const earnings = useNextEarnings\(\[row\.s\]\);/);
   assert.match(d, /\["Next ex-day", [^\n]+\n\s*\["Next report", <EarningsCell key="er" got=\{earnings\} symbol=\{row\.s\} \/>/);
 });
+
+// ---------------------------------------------------------------- the live check names a tall phone page's tallest parts
+// cheap/price stood at 38,853 px on a phone for three rounds with no way to see which section to fold without opening
+// the page here (never done from this machine). The check now names up to three of its tallest parts.
+
+test("live check: a phone page over the height budget names its tallest parts", async () => {
+  const { budgetFindings, tallestWords } = await import("../../scripts/smoke-lib.mjs");
+  assert.equal(tallestWords(undefined), "");
+  assert.equal(tallestWords([{ what: 'section "Flags still running"', h: 9_800.4 }, { what: "ul", h: 3_000 }, { what: "x", h: 2_000 }, { what: "y", h: 1_600 }]), '; tallest parts: section "Flags still running" 9,800 px, ul 3,000 px, x 2,000 px');
+  const [line] = budgetFindings({ viewport: "phone", pageHeightPx: 38_853, tallest: [{ what: 'section "Flags still running"', h: 9_800 }] });
+  assert.equal(line, 'page 38,853 px tall on a phone before any fold is opened (budget 12,000); tallest parts: section "Flags still running" 9,800 px');
+  assert.equal(budgetFindings({ viewport: "phone", pageHeightPx: 38_853 })[0], "page 38,853 px tall on a phone before any fold is opened (budget 12,000)");
+  const { readFileSync } = await import("node:fs");
+  const smoke = readFileSync(new URL("../../scripts/smoke.mjs", import.meta.url), "utf8");
+  assert.match(smoke, /return \{ domWords, pageHeightPx, tallest \};/);
+});

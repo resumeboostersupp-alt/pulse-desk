@@ -143,7 +143,21 @@ const WEIGHT = () => {
   const text = (main.textContent ?? "").replace(own, "");
   const domWords = (text.match(/\S+/g) ?? []).length;
   const pageHeightPx = Math.round((document.scrollingElement ?? document.documentElement).scrollHeight);
-  return { domWords, pageHeightPx };
+  // tabs24: on a page over the phone budget, the tallest parts (a part none of whose own parts is most of its height),
+  // so a round can see which section to fold without opening the page (cheap/price stood at 38,853 px with no trace).
+  let tallest = [];
+  if (window.innerWidth < 640 && pageHeightPx > 12_000) {
+    const blocks = [...main.querySelectorAll("section, [data-view], .desk-card, details, table, ul, ol")]
+      .map((el) => ({ el, h: el.getBoundingClientRect().height }))
+      .filter((b) => b.h >= 1_500);
+    const deepest = blocks.filter((b) => !blocks.some((o) => o.el !== b.el && b.el.contains(o.el) && o.h >= b.h * 0.6));
+    const label = (el) => {
+      const head = el.querySelector("h1, h2, h3, summary, caption, th")?.textContent ?? el.textContent ?? "";
+      return `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""} "${head.replace(/\s+/g, " ").trim().slice(0, 50)}"`;
+    };
+    tallest = deepest.sort((a, b) => b.h - a.h).slice(0, 6).map((b) => ({ what: label(b.el), h: Math.round(b.h) }));
+  }
+  return { domWords, pageHeightPx, tallest };
 };
 
 // Read in the page once it has settled: everything judgeLoad needs.
