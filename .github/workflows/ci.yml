@@ -17,6 +17,11 @@ on:
   schedule:
     - cron: "17 4 * * *"
   workflow_dispatch:
+    inputs:
+      clock_days:
+        description: "Days ahead for the time-bomb guard (empty: 120); a fraction moves the time of day too"
+        required: false
+        default: ""
 
 # cicd2: a run on main is never cancelled (15 main commits were left with no verdict, though each deployed); a
 # builder branch's older run still gives way to its newer push.
@@ -195,9 +200,13 @@ jobs:
       - name: Install
         if: steps.nm.outputs.cache-hit != 'true'
         run: npm ci
+      # cicd1: 120 days on a push; the nightly run also moves the time of day (scripts/clock-ahead-offset.mjs).
+      - name: The clock's offset
+        env:
+          CLOCK_DAYS_INPUT: ${{ inputs.clock_days }}
+        run: node scripts/clock-ahead-offset.mjs >> "$GITHUB_ENV"
       - name: Tests with the clock 120 days ahead, one shard of four
         env:
-          CLOCK_AHEAD_DAYS: "120"
           TEST_SHARD: ${{ matrix.shard }}/4
           TEST_CONCURRENCY: "8"
         run: node scripts/clock-ahead-run.mjs
