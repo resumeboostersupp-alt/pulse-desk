@@ -7,7 +7,7 @@ import { createServerFn } from "@tanstack/react-start";
  */
 export type LaggardAnswer = {
   registerId: string;
-  /** "Likely laggard: tested, not yet proven live" until judged; null once judged and not passed (nothing is shown). */
+  /** "Likely laggard: led its history test but did not pass it; live record running" until judged; null once judged and not passed (nothing is shown). */
   words: string | null;
   /** The live record beside the warning. */
   record: string;

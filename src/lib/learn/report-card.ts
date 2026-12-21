@@ -104,6 +104,8 @@ export type CardRow = {
   verdict: string;
   /** bets9 item 2 (bets rows): what is not graded yet, from bet_verdicts: written in all, still open, closed and waiting for a result (a pair: either leg's). */
   pending?: BetPending | null;
+  /** learn6 item 4 (the best-buy formula's row): sessions written so far, and why today's was not written (null when it was). */
+  written?: FormulaWritten | null;
   /** When the figures were read (the job's run). */
   asOf: string;
   line: string;
@@ -149,9 +151,19 @@ export function pendingWords(p: BetPending | null | undefined): string {
   return ` ${n(p.written)} written: ${n(p.open)} still open, ${n(p.waiting)} closed and waiting for a result.`;
 }
 
+/** learn6 item 4: what the formula's forward record has written, and why the latest session was not. */
+export type FormulaWritten = { sessions: number; firstDay: string | null; why: string | null };
+/** " 0 sessions written: no likely-laggard list stored yet (...)." / " 12 sessions written since 2027-01-04." */
+export function writtenWords(w: FormulaWritten | null | undefined): string {
+  if (!w) return "";
+  const n = `${w.sessions.toLocaleString("en-US")} session${w.sessions === 1 ? "" : "s"} written`;
+  if (w.why) return ` ${n}${w.firstDay ? ` since ${w.firstDay}` : ""}; the latest was not: ${w.why}.`;
+  return ` ${n}${w.firstDay ? ` since ${w.firstDay}` : ""}.`;
+}
+
 export function lineOf(r: Omit<CardRow, "line">): string {
   const unit = CARDS.find((c) => c.id === r.id)?.min.unit ?? "sessions";
-  if (r.tooFew) return `Too few graded yet: ${r.sessions.toLocaleString("en-US")} ${unit}${r.names ? `, ${r.names.toLocaleString("en-US")} names` : ""} graded.${pendingWords(r.pending)}`;
+  if (r.tooFew) return `Too few graded yet: ${r.sessions.toLocaleString("en-US")} ${unit}${r.names ? `, ${r.names.toLocaleString("en-US")} names` : ""} graded.${pendingWords(r.pending)}${writtenWords(r.written)}`;
   const bets = r.group === "Bets";
   const parts = [`${r.sessions.toLocaleString("en-US")} ${unit}, ${r.names.toLocaleString("en-US")} graded`];
   if (r.hitRate != null) parts.push(`right ${Math.round(r.hitRate * 100)}%${r.implied != null ? ` vs ${Math.round(r.implied * 100)}% its prices implied` : ""}`);
@@ -165,7 +177,7 @@ export function lineOf(r: Omit<CardRow, "line">): string {
  * sessions of each session's mean (the registered statistic of every stock record); bets: the mean over graded rows
  * with a t clustered by close day. Under the registered minimum (sessions OR names): too few, no figure.
  */
-export function rowOf(def: CardDef, graded: readonly Graded[], asOf: string, extra: { chances?: readonly ChancePair[]; implied?: number | null; verdict?: string | null; preset?: Preset | null; pending?: BetPending | null } = {}): CardRow {
+export function rowOf(def: CardDef, graded: readonly Graded[], asOf: string, extra: { chances?: readonly ChancePair[]; implied?: number | null; verdict?: string | null; preset?: Preset | null; pending?: BetPending | null; written?: FormulaWritten | null } = {}): CardRow {
   const live = graded.filter((g) => (g.n ?? g.xs.length) > 0);
   const p = extra.preset ?? null;
   const names = p ? p.names : live.reduce((s, g) => s + (g.n ?? g.xs.length), 0);
@@ -195,6 +207,7 @@ export function rowOf(def: CardDef, graded: readonly Graded[], asOf: string, ext
     calibration: def.showsChance && !tooFew && extra.chances?.length ? bandsOf(extra.chances) : null,
     describedOnly: def.describedOnly ?? null, verdict: extra.verdict ?? "running", asOf,
     ...(extra.pending !== undefined ? { pending: extra.pending } : {}),
+    ...(extra.written !== undefined ? { written: extra.written } : {}),
   };
   return { ...base, line: lineOf(base) };
 }

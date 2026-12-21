@@ -21,7 +21,7 @@ export function LaggardWarning({ symbol }: { symbol: string }) {
     <div className="mt-2 rounded border border-warn/60 px-2 py-1" data-laggard="listed" title={got.history}>
       <p className="text-xs font-semibold text-warn">{got.words}</p>
       <p className="text-[11px] text-muted">
-        On the {got.day} list ({got.names} of {got.eligible} stocks): expected to trail SPY over 120 sessions after costs. A warning, not an order. Live record: {got.record}.
+        On the {got.day} list ({got.names} of {got.eligible} stocks): ranked most likely to trail SPY over 120 sessions after costs (not proven). A warning, not an order. Live record: {got.record}.
       </p>
     </div>
   );
@@ -44,7 +44,7 @@ export function LaggardList({ onOpen }: { onOpen?: (symbol: string) => void }) {
     <div className="space-y-2 text-sm" data-laggard-list={got.day ?? "none"}>
       <p className="text-xs font-semibold text-warn">{got.words ?? "Likely laggard: did not pass live, no longer shown as a warning"}</p>
       <p className="text-xs text-muted">
-        A sell-side warning only: stocks the model expects to trail SPY over the next 120 sessions after trading costs. Never a buy, a sell order or a size. Live record: {got.record}.
+        A sell-side warning only: stocks the model ranks most likely to trail SPY over the next 120 sessions after trading costs; its history test did not pass. Never a buy, a sell order or a size. Live record: {got.record}.
       </p>
       {!got.words ? null : got.day ? (
         <>

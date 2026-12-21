@@ -55,3 +55,20 @@ test("Holm and the promotion cell", () => {
   assert.match(promotionCell(5, true, true, 0.01, 1.5, true).why, /log loss/);
   assert.match(promotionCell(5, true, true, 0.01, 2.5, false).why, /Holm/);
 });
+
+test("item 4: the best-buy formula's report-card row says what it has written and why the latest was not", async () => {
+  const { CARDS, rowOf, writtenWords } = await import("./report-card.ts");
+  const { formulaWhy } = await import("./report-card.server.ts");
+  const note = "; formula: no likely-laggard list stored yet; graded 0, waiting 0";
+  const why = formulaWhy(note);
+  assert.match(why ?? "", /^no likely-laggard list stored yet \(the formula's veto; learn2's monthly lists start in January 2027\)$/);
+  assert.equal(formulaWhy("; formula: 2027-01-04 written (10 names, pool 300, 12 left out as likely laggards); graded 0, waiting 2"), null);
+  assert.equal(formulaWhy("; formula: 2027-01-04 already written; graded 0, waiting 2"), null);
+  assert.equal(formulaWhy("; formula: no model ratings stored for 2027-01-05"), "no model ratings stored for 2027-01-05");
+  const def = CARDS.find((c) => c.id === "stocks-formula")!;
+  const r = rowOf(def, [], new Date().toISOString(), { written: { sessions: 0, firstDay: null, why } });
+  assert.equal(r.tooFew, true);
+  assert.match(r.line, /0 sessions written; the latest was not: no likely-laggard list stored yet/);
+  assert.equal(writtenWords({ sessions: 12, firstDay: "2027-01-04", why: null }), " 12 sessions written since 2027-01-04.");
+  assert.equal(writtenWords(null), "");
+});

@@ -55,7 +55,7 @@ export function ModelRating({ symbol, passingRuleBuy }: { symbol: string; passin
       </div>
       {got.chance20 != null ? (
         <p className="mt-0.5 text-xs text-muted">
-          {Math.round(got.chance20 * 100)}% chance to beat SPY over 20 sessions after costs · not tested live yet · {got.day}
+          {Math.round(got.chance20 * 100)}% chance to beat SPY over 20 sessions after costs · its history test did not pass; live record running · {got.day}
         </p>
       ) : null}
       {open ? (

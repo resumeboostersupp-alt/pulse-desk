@@ -4,7 +4,7 @@
 // is kept once in kv learn5-report-card; the Research page reads that one row. Pure arithmetic: report-card.ts.
 import type { Sql } from "../db.ts";
 import { sessionAfter } from "../signals/forward.ts";
-import { BET_KINDS, BET_PAIR_KINDS, type BetPending, CARD_KEY, CARD_VERSION, CARDS, assetGroupOf, rowOf, type CardRow, type ChancePair, type Graded, type Preset, type ReportCard } from "./report-card.ts";
+import { BET_KINDS, BET_PAIR_KINDS, type BetPending, CARD_KEY, CARD_VERSION, CARDS, assetGroupOf, rowOf, type CardRow, type ChancePair, type FormulaWritten, type Graded, type Preset, type ReportCard } from "./report-card.ts";
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 const day10 = (x: unknown) => String(x ?? "").slice(0, 10);
@@ -27,11 +27,21 @@ const JUDGED: Record<string, string> = {
   "2026-12-14-bets5-verdict-forward": "bets5-verdict-judged",
 };
 
-export async function buildReportCard(sql: Sql, now: Date = new Date()): Promise<ReportCard> {
+/** learn6 item 4: the formula step's own words for why it wrote nothing ("no likely-laggard list stored yet"), or null when it wrote or had already written. */
+export function formulaWhy(note: string | null | undefined): string | null {
+  const m = /formula: ([^;]*)/.exec(note ?? "");
+  if (!m) return null;
+  const w = m[1].trim();
+  if (/ written \(| already written$/.test(w)) return null;
+  return w === "no likely-laggard list stored yet" ? `${w} (the formula's veto; learn2's monthly lists start in January 2027)` : w;
+}
+
+export async function buildReportCard(sql: Sql, now: Date = new Date(), opts: { formulaNote?: string | null } = {}): Promise<ReportCard> {
   const at = now.toISOString();
   const notes: string[] = [];
   const by = new Map<string, { g: Graded[]; chances?: ChancePair[]; implied?: number | null; pending?: BetPending | null }>();
   const presets = new Map<string, Preset>();
+  let formulaWritten: FormulaWritten | null = null;
   const put = (id: string, g: Graded[], more: { chances?: ChancePair[]; implied?: number | null; pending?: BetPending | null } = {}) => by.set(id, { g, ...more });
 
   // Signal card, $1B+ stocks: signals1-day outcomes, names [symbol, reading, excess after costs].
@@ -108,8 +118,9 @@ export async function buildReportCard(sql: Sql, now: Date = new Date()): Promise
   // The best-buy formula's forward record (kv learn5-formula-card, kept by the formula step above), 20-session cell.
   {
     const [r] = await sql<{ value: unknown }>`select value from kv where key = 'learn5-formula-card'`.catch(() => []);
-    const card = r ? asJson<{ cells?: Record<string, { sessions: number; names: number; hitRate: number | null; mean: number | null; t?: number | null }> }>(r.value) : null;
+    const card = r ? asJson<{ written?: number; firstDay?: string | null; cells?: Record<string, { sessions: number; names: number; hitRate: number | null; mean: number | null; t?: number | null }> }>(r.value) : null;
     const c = card?.cells?.["20"];
+    formulaWritten = { sessions: Number(card?.written ?? 0), firstDay: card?.firstDay ?? null, why: formulaWhy(opts.formulaNote) };
     presets.set("stocks-formula", c ? { sessions: c.sessions, names: c.names, hitRate: c.hitRate, mean: c.mean, t: c.t ?? null } : { sessions: 0, names: 0, hitRate: null, mean: null, t: null });
   }
   // Undervalued: monthly cohorts, CELL A (top fifth less SPY less costs).
@@ -181,7 +192,7 @@ export async function buildReportCard(sql: Sql, now: Date = new Date()): Promise
   const out: CardRow[] = CARDS.map((def) => {
     const got = by.get(def.id) ?? { g: [] };
     const k = JUDGED[def.registerId];
-    return rowOf(def, got.g, at, { chances: got.chances, implied: got.implied, verdict: k ? judged.get(k) ?? null : null, preset: presets.get(def.id) ?? null, ...(got.pending !== undefined ? { pending: got.pending } : {}) });
+    return rowOf(def, got.g, at, { chances: got.chances, implied: got.implied, verdict: k ? judged.get(k) ?? null : null, preset: presets.get(def.id) ?? null, ...(got.pending !== undefined ? { pending: got.pending } : {}), ...(def.id === "stocks-formula" ? { written: formulaWritten } : {}) });
   });
   return { version: CARD_VERSION, at, rows: out, notes };
 }
@@ -219,7 +230,7 @@ export async function runReportCard(sql: Sql, now: Date = new Date()): Promise<{
   } catch (e) {
     formula = `; formula step failed: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"} (tried again on the next call)`;
   }
-  const card = await buildReportCard(sql, now);
+  const card = await buildReportCard(sql, now, { formulaNote: formula });
   await sql`insert into kv (key, value, at) values (${CARD_KEY}, ${JSON.stringify(card)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
   const shown = card.rows.filter((r) => !r.tooFew).length;
   return { ok: true, rows: card.rows.length, shown, note: `learn5 report card: ${card.rows.length} ratings, ${shown} with enough graded to show figures${formula}` };

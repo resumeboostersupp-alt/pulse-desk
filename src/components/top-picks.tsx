@@ -204,7 +204,7 @@ function Movers({ part, section, record }: { part: ListPart; section: "movers" |
     <Section
       id={section}
       flush
-      title={stocks ? "Big movers to watch: stocks most likely to move 25% within 10 sessions, either way" : "Coins: most likely to make a big move, either way"}
+      title={stocks ? "Big movers to watch: stocks most likely to move 25% within 10 sessions, either way" : "Coins ranked for a big move, either way (the coin test did not pass)"}
       what={stocks ? <>A size call for people who own options-style bets, never a direction: on history the flagged names fell about as often as they rose. The top {TOP_N.movers} of each session are written down and graded 10 sessions later against the rest of the scored list (<TestLink id={TEST_ID.movers} />). A separate record checks them against the stocks swinging most (<TestLink id="2026-12-12-explosive-top10-forward" />). Until that passes, a pass here means bigger swings only.</> : <>The same kind of ranking for coins. The top {TOP_N.coins} each day are written down and graded 10 days later (<TestLink id={TEST_ID.coins} />).</>}
       actions={<Badge section={section} record={record} />}
     >

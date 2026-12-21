@@ -310,7 +310,7 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
     views: [
       { key: "bets", label: "Bets", hint: "Best bets right now, each with its reason; bets where an outside reference beats the price after fees", words: "best bets reason why lock-in outside view reference fees best price venues line shopping", anchors: ["best-bets", "bets", "best-price"] },
       { key: "stocks", label: "Stocks", hint: "Big movers to watch and the stocks to own (monthly)", words: "stocks movers own monthly picks engine", anchors: ["stocks", "movers"] },
-      { key: "coins", label: "Coins", hint: "Coins most likely to make a big move, either way", words: "coins crypto big move", anchors: ["coins"] },
+      { key: "coins", label: "Coins", hint: "Coins ranked for a big move, either way (the coin test did not pass)", words: "coins crypto big move", anchors: ["coins"] },
       { key: "record", label: "Records and what is next", hint: "Each list's record, and the lists that are coming next", words: "record coming next", anchors: ["records", "coming", "record-*"] },
     ],
   },
