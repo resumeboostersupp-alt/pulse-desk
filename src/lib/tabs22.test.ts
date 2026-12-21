@@ -101,8 +101,10 @@ test("desk: every start-up feed's read goes through the hold, which starts with 
   const tasks = s.slice(a, b);
   const keys = [...tasks.matchAll(/^ {6}([a-z]+): \(\) =>/gm)].map((m) => m[1]);
   assert.equal(keys.length, 17);
-  assert.equal((tasks.match(/held\(fetch[A-Za-z]+\(/g) ?? []).length, 17, "one held read per feed");
-  assert.doesNotMatch(tasks.replace(/held\(fetch[A-Za-z]+\(/g, ""), /\bfetch(?:Series|Record|Pulse|Screener|Nfl|Economy|Politics|Macro|Catalysts|Context|Events|Plays|Portfolio|Weather|Props|Setups)\(/);
+  // tabs28: the macro read is held too, through the page's shared read (the drivers panel asks the same question).
+  const HELD = /held\((?:sharedPageRead\("[a-z-]+", \(\) => )?fetch[A-Za-z]+\(/g;
+  assert.equal((tasks.match(HELD) ?? []).length, 17, "one held read per feed");
+  assert.doesNotMatch(tasks.replace(HELD, ""), /\bfetch(?:Series|Record|Pulse|Screener|Nfl|Economy|Politics|Macro|Catalysts|Context|Events|Plays|Portfolio|Weather|Props|Setups)\(/);
   assert.match(s, /const hold = feedHold\(FEED_HOLD_MS\);/);
   assert.match(s, /hold\.start\(\);\n {4}try \{\n {6}await Promise\.all\(\[lane\(\), lane\(\), lane\(\)\]\);\n {4}\} finally \{\n {6}hold\.release\(\);/);
   assert.match(s, /if \(keys\.length\) hold\.release\(\);/);
