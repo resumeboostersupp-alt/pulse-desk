@@ -38,7 +38,9 @@ export function LaggardList({ onOpen }: { onOpen?: (symbol: string) => void }) {
       alive = false;
     };
   }, [ask]);
-  if (!got) return <p className="text-xs text-muted">Loading the likely-laggard list…</p>;
+  // tabs23: the list draws about 180 px (eight lines of symbols); the loading line holds that, so what sits under it does
+  // not jump (equity/directory 0.36 of its 0.52 shift, sources/research).
+  if (!got) return <p className="min-h-[11.5rem] text-xs text-muted" data-laggard-loading="">Loading the likely-laggard list…</p>;
   const shown = all ? got.symbols : got.symbols.slice(0, 40);
   return (
     <div className="space-y-2 text-sm" data-laggard-list={got.day ?? "none"}>
