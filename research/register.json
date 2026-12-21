@@ -8505,6 +8505,36 @@
       "mustAlsoReport": "when a covered record is judged, how many of its sessions were recorded before this amendment took effect. How many of those rows had a two-session day change is not known: only the newest session's previous closes are kept.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-21-pipeline9-previous-session-close' (an amendment of the covered entries; no verdict of its own).",
       "entered": "2026-12-21 by the pipeline9 builder, alone in its commit with its test-ledger mapping, before the code."
+    },
+    {
+      "id": "2026-12-21-pipeline9-holes-and-repeats",
+      "registered": "2026-12-21",
+      "registeredAt": "2026-12-21T12:33Z",
+      "family": "pipeline9-2026-12-21",
+      "amends": "two stored inputs. (A) The daily closes (universe_bars) the Screener's three forward records are read from and labelled with, for listings that closes_daily also holds. (B) The payments a dividend mark is worked from in the two dividend records. Changes no pass rule, line, cost, placebo, horizon, cell, multiple-testing family or judging date.",
+      "owner": "\"make sure there are no errors to make sure we're achieving maximum accuracy\" and \"We must ensure no staleness\" (2026-12-21).",
+      "defect": [
+        "A. A session missing from a stock's stored closes in universe_bars was never filled, although closes_daily holds it. A 5- or 20-session move then starts from the last close before the missing session. VSH on 2026-12-18 read +5.76% over 20 sessions where the stored closes give +6.35%. That VSH's pack lacks that one session is inferred from the two figures; no read of the pack itself existed when this was written.",
+        "B. Yahoo's list of payments holds one payment twice, on two sessions in a row with the same amount: BAP 8.803 on 2020-04-08 and 2020-04-09 (Marketstack holds only 2020-04-09), AU 0.19 on 2024-03-13 and 2024-03-14. Both were counted, so that year's dividends, the growth and the years without a cut worked from it were wrong. Read 2026-12-21 at 12:30Z."
+      ],
+      "rule": [
+        "A1. When the nightly scan's closes are added to a listing's pack, a session inside the pack's newest 30 sessions with no close is filled from closes_daily (close x adj_factor).",
+        "A2. Only when the nearest stored closes on both sides of it agree with closes_daily within 0.2%, so another share basis or another listing never enters. A close already stored is never changed by this.",
+        "B1. Two payments of the same amount on two NYSE sessions in a row are one payment, on the later day. A payer whose usual gap is ten days or less is left as it is.",
+        "B2. The stored list stays as Yahoo gave it; the rule is applied when the figures are worked out."
+      ],
+      "coversNamed": [
+        "2026-12-20-screener2-wide-indicator-forward",
+        "2026-12-20-screener3-opportunities-forward",
+        "2026-12-21-screener4-best-buys-forward",
+        "2026-12-12-dividend-safety-cut-forward",
+        "2026-12-12-dividend-portfolios-forward"
+      ],
+      "effective": "the first scan and the first dividend summary after this code is deployed. No recorded row, mark or grade is rewritten or re-scored.",
+      "unchanged": "every rule, line, band, benchmark, cost, pass bar and judging date of the covered entries.",
+      "mustAlsoReport": "when a covered record is judged, how many of its sessions or marks were recorded before this amendment took effect.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-21-pipeline9-holes-and-repeats' (an amendment of the covered entries; no verdict of its own).",
+      "entered": "2026-12-21 by the pipeline9 builder, alone in its commit with its test-ledger mapping, before the code."
     }
   ]
 }
