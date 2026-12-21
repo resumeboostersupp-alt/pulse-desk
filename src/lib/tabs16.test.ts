@@ -37,7 +37,7 @@ test("the band asks its worker first and keeps the sliced replay as the fallback
   assert.match(hook, /new Worker\(new URL\("\.\/verdict-band\.worker\.ts", import\.meta\.url\), \{ type: "module" \}\)/);
   assert.match(hook, /guard = setTimeout\(fallBack, WORKER_WAIT_MS\)/);
   assert.match(hook, /typeof window === "undefined" \|\| typeof Worker === "undefined"/);
-  assert.match(src("lib/signals/verdict-band.worker.ts"), /postMessage\(\{ id: e\.data\.id, points: replayBand\(e\.data\) \}\)/);
+  assert.match(src("lib/signals/verdict-band.worker.ts"), /postMessage\(\{ id: job\.id, points: replayBand\(job\) \}\)/);
 });
 
 test("the opportunities board shows its kept copy first and asks for a full read only when that copy is stale", () => {

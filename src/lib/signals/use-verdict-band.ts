@@ -1,6 +1,6 @@
 // ux1: the chart's BUY / NOT A BUY band (verdict-history.ts) worked out in small slices between frames, newest days
 // first, so a ten-year window never holds the page still while it is replayed. Arithmetic on bars the page already has.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { changesOf, firstIndex, runsOf, verdictPointAt, type VerdictChange, type VerdictPoint, type VerdictRun, type VerdictState } from "./verdict-history.ts";
 import { cleanBars, type DayBar, type MarketKind } from "./asset-signal.ts";
 
@@ -50,12 +50,23 @@ function bandWorker(): Worker | null {
   }
 }
 
+type BandInput = { days: DayBar[]; benchDays: DayBar[]; start: number };
+const sameDays = (a: readonly DayBar[], b: readonly DayBar[]) => a.length === b.length && a.every((x, i) => x.day === b[i].day && x.close === b[i].close && x.volume === b[i].volume);
+/** Whether two inputs hold the same days, closes and volumes, so one replay answers both. */
+export const sameInput = (a: BandInput, b: BandInput): boolean => a.start === b.start && sameDays(a.days, b.days) && sameDays(a.benchDays, b.benchDays);
+
 export function useVerdictBand(bars: readonly Bar[] | null, kind: MarketKind, bench: readonly Bar[] | null, fromT: number | null): VerdictBand {
+  const held = useRef<BandInput | null>(null);
   const input = useMemo(() => {
     if (!bars || bars.length < 2 || fromT == null) return null;
     const days = finishedDays(bars, kind);
     const benchDays = bench ? cleanBars(bench.map((b) => ({ day: dayOf(b.t), close: b.c }))) : [];
-    return { days, benchDays, start: firstIndex(days, dayOf(fromT)) };
+    // tabs26: a live price gives the chart a new list of bars with the same finished days in it. The replay is kept then;
+    // it used to start again from nothing at every such redraw.
+    const made: BandInput = { days, benchDays, start: firstIndex(days, dayOf(fromT)) };
+    if (held.current && sameInput(held.current, made)) return held.current;
+    held.current = made;
+    return made;
   }, [bars, bench, kind, fromT]);
   const [state, setState] = useState<{ input: typeof input; points: Array<VerdictPoint | undefined>; left: number }>({ input: null, points: [], left: 0 });
   useEffect(() => {
@@ -118,6 +129,11 @@ export function useVerdictBand(bars: readonly Bar[] | null, kind: MarketKind, be
         w.removeEventListener("error", onError);
         if (guard) clearTimeout(guard);
         if (timer) clearTimeout(timer);
+        try {
+          w.postMessage({ drop: id });
+        } catch {
+          /* a worker that has gone holds no jobs */
+        }
       };
     }
     timer = setTimeout(run, 0);

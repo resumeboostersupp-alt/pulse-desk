@@ -4,6 +4,23 @@
 // between frames it waited behind every other panel's drawing. Same function, same days, same answer; only where it runs.
 import { replayBand, type BandJob } from "./verdict-band-replay.ts";
 
-self.onmessage = (e: MessageEvent<BandJob>) => {
-  (self as unknown as { postMessage: (x: unknown) => void }).postMessage({ id: e.data.id, points: replayBand(e.data) });
+// tabs26: a job the page has given up on (its bars or its comparison were replaced by newer ones) is dropped if it has not
+// begun, so the job the page is waiting for is not queued behind it.
+const queue: BandJob[] = [];
+
+function next(): void {
+  const job = queue.shift();
+  if (!job) return;
+  (self as unknown as { postMessage: (x: unknown) => void }).postMessage({ id: job.id, points: replayBand(job) });
+}
+
+self.onmessage = (e: MessageEvent<BandJob | { drop: number }>) => {
+  const m = e.data;
+  if ("drop" in m) {
+    const at = queue.findIndex((j) => j.id === m.drop);
+    if (at >= 0) queue.splice(at, 1);
+    return;
+  }
+  queue.push(m);
+  setTimeout(next, 0);
 };
