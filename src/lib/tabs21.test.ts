@@ -63,3 +63,50 @@ test("the first paint draws the address's sub-tab", () => {
   assert.match(desk, /<PageViewsProvider tab=\{tab\} initialView=\{tab === initialTab \? initialView : null\}>/);
   assert.match(comp("ui/page-views.tsx"), /useState<\{ tab: Tab; key: string \}>\(\(\) => \(\{ tab, key: firstView\(tab, initialView\) \}\)\)/);
 });
+
+// ------------------------------------------------------------------ item 4: what's missing
+
+test("Bets: a lock-in set says what it is worth for the time the money is tied up, against Treasury bills", async () => {
+  const { lockWorth, opportunities } = await import("./bet-value.ts");
+  // The board's first lock on 2026-12-20: $452 on $87,638, paying when a 2028 question closes.
+  const slow = lockWorth({ profit: 452, outlay: 87_638, days: 740, cash: 7_000 });
+  assert.equal(slow.text, "locks in $452 on $87,638 after fees: 0.52% paid in about 24 months, about 0.25% a year; Treasury bills would earn about $7,000 on the same money, more than this");
+  assert.equal(slow.beatsBills, false);
+  const quick = lockWorth({ profit: 30, outlay: 1_000, days: 10, cash: 1.1 });
+  assert.equal(quick.text, "locks in $30.00 on $1,000 after fees: 3.0% paid in about 10 days; Treasury bills would earn about $1.10 on the same money, less than this");
+  assert.equal(quick.beatsBills, true);
+  assert.equal(lockWorth({ profit: 5, outlay: 100, days: null, cash: null }).text, "locks in $5.00 on $100 after fees (5.0%; when it pays is not known)");
+  assert.equal(lockWorth({ profit: 5, outlay: 100 }).beatsBills, null, "rows kept before this change carry no days");
+  const ops = opportunities({ rows: [], matched: new Set(), cells: [], locks: [{ kind: "deadline", venue: "kalshi", title: "T", legs: [], profit: 452, outlay: 87_638, checkedAt: "2026-12-20T20:30:00Z", url: "", days: 740, cash: 7_000 }], hourAgo: new Map(), venue: "both", now: Date.parse("2026-12-20T21:00:00Z") });
+  assert.equal(ops[0].detail, slow.text, "the Opportunities board shows the same words");
+  const server = read("./bet-value.server.ts");
+  assert.match(server, /days: num\(r\.days\), cash: num\(r\.cash\) \}\);/, "related-question sets keep the regular check's days and bill estimate");
+  assert.match(server, /days: num\(g\.years\) != null \? \(num\(g\.years\) as number\) \* 365 : null, cash: num\(live\.cash\) \}\);/, "and so do cross-exchange pairs");
+});
+
+test("the buy lists say how far the price has moved since the close the reading was made on", async () => {
+  const { closeEndMs, sinceCall } = await import("./since-call.ts");
+  const day = "2026-12-18";
+  const end = closeEndMs(day, "equity") as number;
+  assert.equal(new Date(end).toISOString(), "2026-12-18T21:00:00.000Z");
+  assert.equal(new Date(closeEndMs(day, "crypto") as number).toISOString(), "2026-12-18T23:59:59.000Z");
+  assert.equal(closeEndMs("18 Dec", "equity"), null);
+  assert.deepEqual(sinceCall(12.1, day, "equity", null), { text: "Dec 18 close 12.10", move: null, at: null });
+  // A print on the close's own day (before its end) is not newer than the close.
+  assert.equal(sinceCall(12.1, day, "equity", { price: 12.4, asOf: end - 60_000 })?.move, null);
+  const after = sinceCall(12.1, day, "equity", { price: 12.4, asOf: end + 3_600_000 });
+  assert.equal(after?.text, "Dec 18 close 12.10 · now 12.40, +2.5%");
+  assert.ok(Math.abs((after?.move ?? 0) - (12.4 / 12.1 - 1)) < 1e-12);
+  assert.equal(sinceCall(12.1, day, "equity", { price: 10.89, asOf: end + 1 })?.text, "Dec 18 close 12.10 · now 10.89, −10.0%");
+  assert.equal(sinceCall(12.1, day, "equity", { price: 40, asOf: end + 1 })?.move, null, "a move past 90% is treated as a bad print");
+  assert.equal(sinceCall(0, day, "equity", null), null, "no usable close, no line");
+  assert.equal(sinceCall(0.5123, day, "crypto", null)?.text, "Dec 18 close 0.5123");
+  const st = comp("signals-today.tsx");
+  assert.match(st, /<SinceCall symbol=\{x\.s\} kind=\{x\.kind\} close=\{x\.close\} day=\{x\.day\} \/>/, "Today's LEANS UP and starred rows");
+  assert.match(st, /Reading: Buy signal · Not tested yet<\/span>\s*<span className="block truncate text-\[11px\] text-muted">Dec 18 close 12\.10<\/span>/, "the holder keeps the row's new height");
+  assert.match(comp("screener-best.tsx"), /<SinceCall symbol=\{b\.symbol\} kind="equity" close=\{b\.close\} day=\{view\.last\} \/>/, "Screener › Best buys");
+  assert.match(comp("undervalued-tab.tsx"), /<SinceCall symbol=\{r\.s\} kind="equity" close=\{r\.close\} day=\{r\.day\} compact \/>/, "Undervalued's price cell");
+  const sc = comp("since-call.tsx");
+  assert.match(sc, /useStreamPrice\(symbol, streamSourceOf\(symbol, kind\), ref\)/, "asked only while on screen");
+  assert.match(sc, /block truncate text-\[11px\]/, "one fixed line, so a row never grows when a print lands");
+});

@@ -12,6 +12,7 @@ import { fmtSignedPct } from "@/components/ui/format";
 import { learn5Results } from "@/lib/learn/learn5-results";
 import { bestBuysFormulaNote } from "@/lib/learn/learn5-words";
 import { verdictWord } from "@/lib/rating-words";
+import { SinceCall } from "@/components/since-call";
 
 const n = (x: number) => x.toLocaleString("en-US");
 const pct = (x: number | null) => fmtSignedPct(x, 2);
@@ -42,6 +43,8 @@ function Row({ b, i, view, onOpen }: { b: Best; i: number; view: BestPage; onOpe
             {b.tier === "c" ? "Record: none (a reading on a longer or Marketstack history is in no registered record)." : rec ? `Record: ${rec}` : "Record: not graded yet (the grading job has not run since this view began)."}
             {b.evidence >= 2 && agree ? ` ${agree.line}` : ""}
           </span>
+          {/* tabs21: the move since the close this BUY was read on, once the stream has a newer print. */}
+          <SinceCall symbol={b.symbol} kind="equity" close={b.close} day={view.last} />
         </span>
         <span className="text-right font-mono text-xs">
           <span className="block text-sm">{b.close.toFixed(b.close < 1 ? 4 : 2)}</span>
