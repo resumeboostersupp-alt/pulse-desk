@@ -37,8 +37,8 @@ export function edgesSaid(e: Any | null): string {
 
 export function basesSaid(b: Any | null): string {
   if (!b) return NOT_YET;
-  const show = (b.ratings as Any[]).filter((x) => x.h === 20 && x.n > 0 && !/ any /.test(x.rating));
-  return `At 20 sessions, how often each rating's stocks went its way, then how often any stock read on the same dates did: ${show.map((x) => `${x.rating.replace(/^model /, "stock model ")} ${pc(x.hit, 1)} against ${pc(x.base, 1)} (n=${Number(x.n).toLocaleString("en-US")}, ${x.from.slice(0, 7)} to ${x.to.slice(0, 7)})`).join("; ")}. Computed ${b.computedOn}. Described only: it changes no rating and no verdict.`;
+  const show = (b.ratings as Any[]).filter((x) => (x.h === 20 || (x.h === 120 && x.rating === "likely laggard")) && x.n > 0 && !/ any /.test(x.rating));
+  return `At 20 sessions, how often each rating's stocks went its way, then how often any stock read on the same dates did: ${show.map((x) => `${x.rating.replace(/^model /, "stock model ")}${x.h === 120 ? " over 120 sessions" : ""} ${pc(x.hit, 1)} against ${pc(x.base, 1)} (n=${Number(x.n).toLocaleString("en-US")}, ${x.from.slice(0, 7)} to ${x.to.slice(0, 7)})`).join("; ")}. Computed ${b.computedOn}. Described only: it changes no rating and no verdict.`;
 }
 
 export function learn8Lines(t: Any | null, b: Any | null, e: Any | null): Learn5Line[] {

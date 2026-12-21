@@ -1293,9 +1293,40 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-21-learn7-quality-value-challenger": { file: null, exportName: null, fields: [], name: "Whether a stock model that adds the filings' quality and value inputs (joined per input) beats the champion after costs, once those inputs cover 30% of stock-dates", read: async () => ({ registerId: "2026-12-21-learn7-quality-value-challenger", verdict: "not yet run", said: "Registered 2026-12-21 before the inputs exist in enough quantity: quality and value from the companies' own XBRL filings covered under 3% of stock-dates (the reader had read 139 of 5,488 companies). learn7 widened that read; the challenger runs, unchanged, once at least two of these inputs cover 30% of the champion's selection-span rows, and is judged by the learn5 promotion rule. Until then the champion rates as before." }) },
   "2026-12-21-learn7-bets-mark-fill-study": { file: null, exportName: null, fields: [], name: "Whether a resting limit at the mark, inside the spread, would have filled on the stored trade tapes, and what the fills earned after the maker fee (described only)", read: async () => ({ registerId: "2026-12-21-learn7-bets-mark-fill-study", verdict: "descriptive record", said: "Registered 2026-12-21: paper quotes at the midpoint of every stored quote with a 2 to 10 cent spread in markets with a stored tape, filled by the first later trade at or through them within 30 minutes, held to settlement after the maker fee, by exchange and price band. Read 2026-12-21: 3,963 paper fills, 1,222 of them settled in 65 markets. Three bands met the entry's trigger (Kalshi 90 to 98 cents; Polymarket 75 to 90 and 90 to 98 cents), but in the strongest of them all 18 markets settled the same way, so its error was far too small. The corrected read (2026-12-21-bets11-mark-fill-floored-read) clears no band, so no forward test was registered. No orders (research/learn7/mark-fill.json)." }) },
   // learn8 (registered 2026-12-21 before scripts/learn8.mjs existed).
-  "2026-12-21-learn8-formula-fair-ties": { file: null, exportName: null, fields: [], name: "Whether the best-buy formula's held-out gain is still there when stocks with the same model chance are treated as level", read: async () => ({ registerId: "2026-12-21-learn8-formula-fair-ties", verdict: "not yet run", said: "Registered 2026-12-21: a separate study of the same dates; the scored entry is not re-run and its verdict does not change." }) },
-  "2026-12-21-learn8-rating-base-rates": { file: null, exportName: null, fields: [], name: "How often stocks went each rating's way beside how often any stock read on the same dates did, for buys and sells (described only)", read: async () => ({ registerId: "2026-12-21-learn8-rating-base-rates", verdict: "descriptive record", said: "Registered 2026-12-21; not yet run. It has no pass or fail and changes no rating." }) },
-  "2026-12-21-learn8-edge-scan": { file: null, exportName: null, fields: [], name: "Six ideas not tried here before, tested once as one family after costs: stock splits, late earnings, share offerings, activist stakes, month-end bonds and month-end rebalancing", read: async () => ({ registerId: "2026-12-21-learn8-edge-scan", verdict: "not yet run", said: "Registered 2026-12-21 as one exploratory family with one correction across all six. An idea that survives gets a forward test of its own; it is never shown as an edge on this result." }) },
+  "2026-12-21-learn8-formula-fair-ties": {
+    file: "src/lib/learn/learn8-arms.ts",
+    exportName: "learn8Ties",
+    fields: ["registerId", "leanedOnOrder", "horizons.*.h", "horizons.*.verdict", "horizons.*.mean", "horizons.*.t", "horizons.*.listOrder.mean"],
+    name: "Whether the best-buy formula's held-out gain is still there when stocks with the same model chance are treated as level",
+    read: async () => {
+      const [{ learn8Ties: t }, { tiesSaid }] = await Promise.all([import("./learn/learn8-arms.ts"), import("./learn/learn8-words.ts")]);
+      const r = t as { registerId: string; horizons: Array<{ h: number; verdict: "holds" | "does not hold" | "too few to tell" | "void" }> };
+      const units = r.horizons.map((x) => ({ label: `${x.h} sessions`, ok: x.verdict === "holds", verdict: x.verdict }));
+      return fromUnits(r.registerId, units.some((u) => u.ok), units, tiesSaid(t));
+    },
+  },
+  "2026-12-21-learn8-rating-base-rates": {
+    file: "src/lib/learn/learn8-arms.ts",
+    exportName: "learn8Bases",
+    fields: ["registerId", "computedOn", "ratings.*.rating", "ratings.*.h", "ratings.*.n"],
+    name: "How often stocks went each rating's way beside how often any stock read on the same dates did, for buys and sells (described only)",
+    read: async () => {
+      const [{ learn8Bases: b }, { basesSaid }] = await Promise.all([import("./learn/learn8-arms.ts"), import("./learn/learn8-words.ts")]);
+      return { registerId: (b as { registerId: string }).registerId, verdict: "descriptive record" as const, said: basesSaid(b) };
+    },
+  },
+  "2026-12-21-learn8-edge-scan": {
+    file: "src/lib/learn/learn8-arms.ts",
+    exportName: "learn8Edges",
+    fields: ["registerId", "verdict", "survived", "cells.*.id", "cells.*.verdict", "cells.*.holdout.mean", "cells.*.holdout.t"],
+    name: "Six ideas not tried here before, tested once as one family after costs: stock splits, late earnings, share offerings, activist stakes, month-end bonds and month-end rebalancing",
+    read: async () => {
+      const [{ learn8Edges: e }, { edgesSaid }] = await Promise.all([import("./learn/learn8-arms.ts"), import("./learn/learn8-words.ts")]);
+      const r = e as { registerId: string; cells: Array<{ id: string; verdict: string }> };
+      const units = r.cells.map((x) => ({ label: x.id.toLowerCase(), ok: x.verdict === "survives", verdict: x.verdict }));
+      return fromUnits(r.registerId, units.some((u) => u.ok), units, edgesSaid(e));
+    },
+  },
   "2026-12-21-learn8-edge-scan-early-look": { file: null, exportName: null, fields: [], name: "Disclosure: two of the six ideas in the learn8 edge scan were seen before the scan's count-only step", read: async () => ({ registerId: "2026-12-21-learn8-edge-scan-early-look", verdict: "descriptive record", said: "A test of the script read the real fund charts by mistake and printed the month-end bond and rebalancing results (later years: t 1.23 and 0.18; neither clears the bar of 2). Nothing in the scan was changed after it, and the registered run scores both again (research/learn8/edges-early-look.json)." }) },
   // signals1 (2026-12-21): the Best buys challenger (read later from two forward records) and the indicators' forward record.
   "2026-12-21-signals1-best-buys-formula-challenger": { file: null, exportName: null, fields: [], name: "Whether ordering Best buys by learn5's formula picks a top 10 that beats the current order's top 10 over 20 sessions vs SPY after costs, on the same sessions", read: async () => ({ registerId: "2026-12-21-signals1-best-buys-formula-challenger", verdict: "not yet run", said: "Registered 2026-12-21 before either record has a graded session: the formula's daily top 10 (learn5-formula-20) against the Best buys top 10 (screener4-best-20) on shared sessions, judged once at 40 shared sessions or on 2027-09-30. Only on a pass does Best buys lead with the formula's names." }) },
