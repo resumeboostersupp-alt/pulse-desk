@@ -17,7 +17,8 @@ export const PLACEBO_VOID_T = 3;
 
 export type WlRow = [symbol: string, chance20: number, rawCall: number, shown: number, close: number];
 export type Tally = { n: number; mean: number | null; hit: number | null };
-export type WlOutcome = { day: string; buy: Tally; sell: Tally; placebo: Tally; byShown: Record<string, Tally>; unlabelled: number };
+/** `base` (learn8, register 2026-12-21-learn8-rating-base-rates): how any rated stock did that session, bought or sold, after costs. Described only: judgeWl never reads it, and sessions graded before 2026-12-21's build have none. */
+export type WlOutcome = { day: string; buy: Tally; sell: Tally; placebo: Tally; byShown: Record<string, Tally>; unlabelled: number; base?: { buy: Tally; sell: Tally } };
 
 const mean = (xs: readonly number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 const tally = (xs: readonly number[]): Tally => ({ n: xs.length, mean: mean(xs), hit: xs.length ? xs.filter((x) => x > 0).length / xs.length : null });
@@ -27,7 +28,7 @@ export function gradeWlSession(day: string, rows: readonly WlRow[], closes: Read
   const spy = closes.get("SPY");
   if (!spy || !(spy[0]! > 0) || !(spy[1]! > 0)) return null;
   const spyRet = spy[1]! / spy[0]! - 1;
-  const buy: number[] = [], sell: number[] = [], all: Array<[string, number]> = [];
+  const buy: number[] = [], sell: number[] = [], all: Array<[string, number]> = [], allSell: number[] = [];
   const shown = new Map<number, number[]>();
   let unlabelled = 0;
   for (const [s, , raw, sh, close] of rows) {
@@ -37,6 +38,7 @@ export function gradeWlSession(day: string, rows: readonly WlRow[], closes: Read
     const ex = c1! / c0 - 1 - spyRet, cost = costOf(close);
     const long = ex - cost;
     all.push([s, long]);
+    allSell.push(-ex - cost);
     if (raw > 0) buy.push(long);
     if (raw < 0) sell.push(-ex - cost);
     const k = shown.get(sh) ?? [];
@@ -44,7 +46,7 @@ export function gradeWlSession(day: string, rows: readonly WlRow[], closes: Read
     shown.set(sh, k);
   }
   const picked = [...all].sort((a, b) => fnv1a(`${a[0]}|${day}`) - fnv1a(`${b[0]}|${day}`)).slice(0, buy.length).map((x) => x[1]);
-  return { day, buy: tally(buy), sell: tally(sell), placebo: tally(picked), byShown: Object.fromEntries([...shown].map(([k, v]) => [String(k), tally(v)])), unlabelled };
+  return { day, buy: tally(buy), sell: tally(sell), placebo: tally(picked), byShown: Object.fromEntries([...shown].map(([k, v]) => [String(k), tally(v)])), unlabelled, base: { buy: tally(all.map((x) => x[1])), sell: tally(allSell) } };
 }
 
 export type WlJudgement = {
