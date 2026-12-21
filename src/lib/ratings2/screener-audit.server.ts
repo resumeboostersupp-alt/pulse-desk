@@ -93,6 +93,10 @@ export async function screenerAudit(sql: Sql, o: { n?: number; symbols?: readonl
       from screener_rows where day = ${last}::date and kind in ('stock', 'adr') group by 1 order by 1`,
     unmeasuredWhy: await sql<Row>`select in_scan, regexp_replace(left(coalesce(why, '(no reason)'), 60), '[0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]+', '#', 'g') as why, count(*)::int as n from screener_rows
       where day = ${last}::date and z is null and ret5 is null group by 1, 2 order by 3 desc limit 16`,
+    // Rows with 6 closes or more that show neither a 5-session move nor × usual. Before 2026-12-21 the 5-session move was
+    // counted in stored closes, so each of these showed one, whatever sessions were missing in between.
+    heldBack: await sql<Row>`select in_scan, count(*)::int as n, count(*) filter (where ret1 is null)::int as no_close_the_session_before, count(*) filter (where liquidity = 'liquid')::int as liquid, count(*) filter (where venue = 'otc')::int as otc,
+      count(*) filter (where kind in ('stock', 'adr'))::int as stocks, percentile_disc(0.5) within group (order by bars) as median_bars from screener_rows where day = ${last}::date and z is null and ret5 is null and bars >= 6 group by 1`,
     withoutReason: await sql<Row>`select symbol, in_scan, bars, ret1, ret5, ret20, z, verdict from screener_rows where day = ${last}::date and kind in ('stock', 'adr') and why is null and (ret1 is null or ret5 is null or ret20 is null or z is null) order by dollar_vol desc nulls last limit 12`,
     flatHighs: (await sql<Row>`select count(*)::int as highs, count(*) filter (where ret5 = 0 and ret20 = 0)::int as unmoved from screener_rows where day = ${last}::date and high52 and kind in ('stock', 'adr')`)[0],
   });

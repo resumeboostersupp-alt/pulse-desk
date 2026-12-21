@@ -147,6 +147,8 @@ type Ctx = {
   mood: { day: string; rows: Map<string, { media: number | null; last7: number }> } | null;
   dividend: Map<string, { yield: number | null; day: string; why?: string | null }>;
   signals: { day: string; all: Record<string, [string, number, number?]> } | null;
+  /** ratings2: the Signal card's verdict code on the session for a stock outside the $1B+ scan (the Screener's stored row). */
+  cards: Map<string, number>;
   /** tabs18: the day each company's SEC filing list was last read (kv sec-form4:<symbol>, ok reads only). */
   secRead: Map<string, string>;
 };
@@ -216,7 +218,11 @@ async function contextFor(sql: Sql, symbols: readonly string[], day: string): Pr
     dividend.set(r.s, { yield: y.yield, day: r.pDay, why: y.why });
   }
   const signals = await kvGet<{ day: string; all: Record<string, [string, number, number?]> }>(sql, "signals1-today").catch(() => null);
-  return { forecast, target, insider, senate, short, mood, dividend, signals: signals && typeof signals.day === "string" && signals.all ? signals : null, secRead };
+  // ratings2: outside the $1B+ scan the card's reading is the Screener's (screener_rows, the same rule on the same closes).
+  const cards = new Map<string, number>();
+  for (const r of await sql<{ symbol: string; verdict: number }>`
+    select symbol, verdict from screener_rows where not in_scan and verdict is not null and day = ${day}::date`.catch(() => [])) if (want.has(String(r.symbol))) cards.set(String(r.symbol), Number(r.verdict));
+  return { cards, forecast, target, insider, senate, short, mood, dividend, signals: signals && typeof signals.day === "string" && signals.all ? signals : null, secRead };
 }
 
 export type BuildDeps = { now?: number; listings?: () => Promise<Map<string, ListingInfo>>; kinds?: () => Promise<ReadonlyMap<string, string>>; force?: boolean };
@@ -268,7 +274,9 @@ export async function buildValueView(sql: Sql, deps: BuildDeps = {}): Promise<Va
       short: shortOf(ctx.short.get(r.s) ?? null, sharesOut),
       mood: mood && ctx.mood ? { media: mood.media, last7: mood.last7, day: ctx.mood.day } : null,
     };
-    return { ...r, rank: i + 1, fund: sectorFund(r.sector), ctx: c, verdict: valueVerdict(r, i + 1, ranked.length), signalVerdict: signalVerdictOf(signalOn?.[r.s]?.[2]) };
+    // The card's own code: the scan's when it read the stock, else the Screener's. The score's tilt reads the scan only.
+    const code = signalOn?.[r.s]?.[2] ?? ctx.cards.get(r.s) ?? null;
+    return { ...r, rank: i + 1, fund: sectorFund(r.sector), ctx: c, verdict: valueVerdict(r, i + 1, ranked.length, code), signalVerdict: signalVerdictOf(code) };
   });
 
   const builtAt = new Date(now).toISOString();

@@ -370,6 +370,7 @@ export function whyText(a: { bars: number; source: string | null; inScan: boolea
 /** signals1: why a row shows no day move although it has a close (the session before it is not stored). */
 export const gapText = (missing: string) => `No close stored for ${missing}, the session before the newest close, so the day move and × usual are not shown (they would span two sessions).`;
 
+export const FLAT_TEXT = "No × usual: the price did not move in the 20 sessions before, so there is no usual move to compare with.";
 /** ratings2: the moves a row leaves empty although it has a close, in words (never a silent blank). */
 export const movesText = (names: readonly string[]) => (names.length ? `No ${names.join(" and ")} move: no close is stored for the session it starts from.` : "");
 

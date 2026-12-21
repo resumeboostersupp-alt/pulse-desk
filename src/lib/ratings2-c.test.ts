@@ -110,3 +110,50 @@ test("C4 only a reading a record judges says it is under a forward test, in the 
   assert.deepEqual(await members("record"), ["BIG", "STK"]);
   assert.deepEqual(await members("outside"), ["FND", "THN", "UNK"]);
 });
+
+test("C1 a price that did not move for 20 sessions has no usual move, and the row says so", () => {
+  const D = "2026-12-18";
+  const days = sessions(D, 100);
+  const r = rowOf(uni("FLAT", 10, D), ctx("FLAT", D, false), { d: days, c: days.map(() => 10), v: days.map(() => 1000) }, null, null)!;
+  assert.equal(r.ret1, 0);
+  assert.equal(r.z, null);
+  assert.match(r.why ?? "", /No × usual: the price did not move/);
+});
+
+test("C5 Undervalued: a stock outside the $1B+ scan that the Signal card reads Sell is not a buy (live 2026-12-18: CVGI, SCHL, DBI), and its score and record stay as registered", async () => {
+  const { valueVerdict, cleanQuery } = await import("./value/view.ts");
+  const { buildValueView, loadValuePage } = await import("./value/view.server.ts");
+  const q = { quality: { tier: "pass", why: [] }, signal: null, score: 80 } as unknown as Parameters<typeof valueVerdict>[0];
+  assert.equal(valueVerdict(q, 1, 24, -1).buy, false);
+  assert.match(valueVerdict(q, 1, 24, -1).line, /the Signal card reads/);
+  assert.equal(valueVerdict(q, 1, 24, 1).buy, true);
+  assert.match(valueVerdict(q, 1, 24, -6).line, /no sell signal/);
+  assert.match(valueVerdict(q, 1, 24, null).line, /the Signal card has no reading of it/);
+
+  const sql = await migratedDb();
+  const NOW = Date.parse("2026-12-19T03:00:00Z");
+  const keep = (key: string, value: unknown) => sql`insert into kv (key, value, at) values (${key}, ${JSON.stringify(value)}::jsonb, now())`;
+  const end = (d: string) => ({ end: d, operatingIncome: 4e6 });
+  const names = ["CVGI", "V1", "V2", "V3", "V4"];
+  for (const [i, s] of names.entries())
+    await keep(`sec-fundamentals:${s}`, {
+      at: NOW - 86_400_000, ok: true, cik: "1",
+      data: { entity: "X", quarters: ["2025-12-31", "2026-03-31", "2026-06-30", "2026-09-30"].map(end), years: [], ttm: { end: "2026-09-30", basis: "four quarters", revenue: 110e6, netIncome: (14 - 2 * i) * 1e6, eps: null, operatingCashFlow: 20e6, freeCashFlow: 12e6 }, shares: { value: 10e6, asOf: "2026-10-30", basis: "cover page" }, latest: { end: "2026-09-30", cash: 30e6, totalDebt: 50e6, netDebt: 20e6, equity: 80e6, totalAssets: 200e6 }, filed: "2026-11-05", tags: {} },
+      value: { v: 1, readDay: "2026-12-17", years: [], balance: { end: "2026-09-30", currentAssets: 60e6, currentLiabilities: 30e6, totalLiabilities: 100e6, retainedEarnings: 40e6, totalAssets: 200e6 }, quality: { end: "2026-09-30", fscore: 7, accruals: -0.02, interestCover: 6, shareChange12m: 0 }, dilution3y: null },
+    });
+  await keep("day-quotes", { day: "2026-12-18", at: new Date(NOW - 10 * 60_000).toISOString(), rows: Object.fromEntries(names.map((s) => [s, [20, 19, 1e6]])) });
+  await keep("signals1-today", { day: "2026-12-18", all: { V1: ["none", 0, -6] } });
+  const listings = async () => new Map(names.map((s) => [s, { n: `${s} Corp`, sec: "Industrials" }]));
+  const row = async () => {
+    await buildValueView(sql, { now: NOW, listings, force: true });
+    return (await loadValuePage(sql, cleanQuery({}))).rows.find((r) => r.s === "CVGI")!;
+  };
+  const before = await row();
+  assert.equal(before.verdict.buy, true);
+  await sql`insert into screener_rows (symbol, name, venue, exchange, kind, band, close, day, bars, verdict, reading, in_scan) values ('CVGI', 'CVGI', 'listed', 'nasdaq', 'stock', 'small', 20, '2026-12-18', 260, -1, 'sell', false)`;
+  const after = await row();
+  assert.equal(after.verdict.buy, false);
+  assert.equal(after.verdict.reason, "sell signal");
+  assert.equal(after.signalVerdict?.code, -1);
+  assert.deepEqual([after.score, after.tilt, after.rank], [before.score, before.tilt, before.rank]);
+});

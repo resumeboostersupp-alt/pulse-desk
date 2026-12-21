@@ -26,3 +26,16 @@
 ✖ C3 a recorded split inside the move: EMBJ's 4-for-1 (78.73 to 18.90, 2026-11-16 to 11-17) is not a 76% fall (3003.498375ms)
 ✖ C4 only a reading a record judges says it is under a forward test, in the words and in the filter (0.619542ms)
 ✖ failing tests:
+
+== third patch, C5 and the flat-price reason, on the code before them ==
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /No × usual: the price did not move/. Input:
+ℹ fail 2
+ℹ pass 5
+✔ C1 AHCO's real closes read as a listing outside the scan: the empty 5- and 20-session moves say why (2.510834ms)
+✔ C1 the page prints a rated row's reason for an empty move (0.348084ms)
+✔ C2 a price that never moved has no 52-week range and no new high; a real high keeps both (806.749959ms)
+✔ C3 a recorded split inside the move: EMBJ's 4-for-1 (78.73 to 18.90, 2026-11-16 to 11-17) is not a 76% fall (582.932833ms)
+✔ C4 only a reading a record judges says it is under a forward test, in the words and in the filter (564.050084ms)
+✖ C1 a price that did not move for 20 sessions has no usual move, and the row says so (2.991291ms)
+✖ C5 Undervalued: a stock outside the $1B+ scan that the Signal card reads Sell is not a buy (live 2026-12-18: CVGI, SCHL, DBI), and its score and record stay as registered (7.693584ms)
