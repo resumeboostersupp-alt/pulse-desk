@@ -10,7 +10,7 @@
 //      of the same session (within BASIS_AGREE): a row already on the new basis (written after the split from an
 //      answer adjusted for it) is never adjusted twice (price-adjustments.ts' rule). Without a Marketstack bar for
 //      that session, the jump across the split in the stored rows must match the split's size (the existing
-//      confirmSplit tolerance), and only for splits of at least LARGE_SPLIT (a small stock dividend is inside a day's
+//      confirmSplit tolerance) and be clearly nearer to it than to no jump (jumpSays), and only for splits of at least LARGE_SPLIT (a small stock dividend is inside a day's
 //      move).
 import { JUMP_TOLERANCE, ratioText, type Adjustment } from "../price-adjustments.ts";
 
@@ -40,6 +40,23 @@ export function confirmedSplits(ms: readonly Split[], yahoo: readonly Split[]): 
   return { confirmed, unconfirmed };
 }
 
+/** A stored jump settles the basis only when it is this many times nearer one reading than the other. */
+export const CLEARLY_NEARER = 2;
+
+/**
+ * What a stored jump says of a split (amendment 2026-12-21-pipeline7-split-basis-nearer): "old" when it is the split's
+ * size, "new" when there is no jump, null when it could be either. A 1.25 split and no jump are both within
+ * JUMP_TOLERANCE of a flat day, so the nearer reading must also be clearly nearer (ATRO 1.253, jump 0.988: new).
+ */
+export function jumpSays(jump: number, ratio: number): "old" | "new" | null {
+  if (!(jump > 0) || !(ratio > 0)) return null;
+  const toSplit = Math.abs(Math.log(jump) + Math.log(ratio));
+  const toNone = Math.abs(Math.log(jump));
+  if (toSplit <= JUMP_TOLERANCE && toSplit * CLEARLY_NEARER <= toNone) return "old";
+  if (toNone <= JUMP_TOLERANCE && toNone * CLEARLY_NEARER <= toSplit) return "new";
+  return null;
+}
+
 export type BasisVerdict = { verdict: "old" | "new" | "unclear"; how: string };
 
 /**
@@ -58,9 +75,10 @@ export function basisOf(split: Split, onToday: Row, later: number, msRaw: number
   if (Math.abs(Math.log(split.ratio)) < LARGE_SPLIT) return { verdict: "unclear", how: "no Marketstack bar for the session before, and the split is too small to see in a day's move" };
   if (!next) return { verdict: "unclear", how: "no stored row after the split" };
   const jump = next.close / onToday.close;
-  if (Math.abs(Math.log(jump) - Math.log(f)) <= JUMP_TOLERANCE) return { verdict: "old", how: `the stored rows jump ${jump.toFixed(3)}x across it` };
-  if (Math.abs(Math.log(jump)) <= JUMP_TOLERANCE) return { verdict: "new", how: "the stored rows show no jump across it" };
-  return { verdict: "unclear", how: `the stored rows jump ${jump.toFixed(3)}x, not the split's size` };
+  const says = jumpSays(jump, split.ratio);
+  if (says === "old") return { verdict: "old", how: `the stored rows jump ${jump.toFixed(3)}x across it` };
+  if (says === "new") return { verdict: "new", how: `the stored rows show no jump of its size across it (${jump.toFixed(3)}x)` };
+  return { verdict: "unclear", how: `the stored rows jump ${jump.toFixed(3)}x, not clearly the split's size nor clearly none` };
 }
 
 /** The price_adjustments row a confirmed split is, when the scan store's rows before it are on the old basis. */
@@ -80,8 +98,9 @@ export function effectiveDay(rows: readonly Row[], split: Split): string {
   let best: { day: string; off: number } | null = null;
   for (let i = 1; i < rows.length; i++) {
     if (daysApart(rows[i].day, split.day) > SPLIT_DAYS_APART) continue;
-    const off = Math.abs(Math.log(rows[i].close / rows[i - 1].close) - f);
-    if (off <= JUMP_TOLERANCE && (!best || off < best.off)) best = { day: rows[i].day, off };
+    const jump = rows[i].close / rows[i - 1].close;
+    const off = Math.abs(Math.log(jump) - f);
+    if (jumpSays(jump, split.ratio) === "old" && (!best || off < best.off)) best = { day: rows[i].day, off };
   }
   return best?.day ?? split.day;
 }

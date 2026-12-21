@@ -31,12 +31,14 @@ export type SplitRun = {
   unconfirmed: Record<string, number>;
   scan: { recorded: number; already: number; newBasis: number; noRowBefore: number; unclear: number; written: number };
   closes: { recent: number; applied: number; already: number; unclear: number; rowsChanged: number };
+  /** Every split a run applies (or would), to closes_daily or the scan store: read by hand before the first write. */
+  applied: Array<{ symbol: string; store: string; effective: string; ratio: number; how: string }>;
   examples: unknown[];
 };
 
 export async function fillSplits(sql: Sql, opts: { apply: boolean; now?: () => number } = { apply: false }): Promise<SplitRun> {
   const now = opts.now ?? Date.now;
-  const out: SplitRun = { at: new Date(now()).toISOString(), apply: opts.apply, msSplits: 0, confirmed: 0, unconfirmed: {}, scan: { recorded: 0, already: 0, newBasis: 0, noRowBefore: 0, unclear: 0, written: 0 }, closes: { recent: 0, applied: 0, already: 0, unclear: 0, rowsChanged: 0 }, examples: [] };
+  const out: SplitRun = { at: new Date(now()).toISOString(), apply: opts.apply, msSplits: 0, confirmed: 0, unconfirmed: {}, scan: { recorded: 0, already: 0, newBasis: 0, noRowBefore: 0, unclear: 0, written: 0 }, closes: { recent: 0, applied: 0, already: 0, unclear: 0, rowsChanged: 0 }, applied: [], examples: [] };
   const ms = await sql.query<{ symbol: string; ms_symbol: string; day: string; factor: number }>(
     `select q.symbol, q.ms_symbol, s.day::text as day, s.factor from marketstack_queue q join marketstack_splits s on s.symbol = q.ms_symbol
      where q.scope = 'us' and s.day > $1::date order by q.symbol, s.day desc`,
@@ -88,6 +90,7 @@ export async function fillSplits(sql: Sql, opts: { apply: boolean; now?: () => n
           const adj = adjustmentOf(symbol, s, v, eff);
           if (adj) {
             adds.push(adj);
+            out.applied.push({ symbol, store: "screen_days", effective: eff, ratio: s.ratio, how: v.how });
             out.scan.recorded++;
           } else if (v.verdict === "new") out.scan.newBasis++;
           else out.scan.unclear++;
@@ -102,6 +105,7 @@ export async function fillSplits(sql: Sql, opts: { apply: boolean; now?: () => n
         if (v.verdict === "old" && cEff > waitUntil) out.closes.recent++;
         else if (v.verdict === "old") {
           closeFixes.push({ symbol, before: cEff, factor: 1 / s.ratio });
+          out.applied.push({ symbol, store: "closes_daily", effective: cEff, ratio: s.ratio, how: v.how });
           out.closes.applied++;
           for (const r of closes) if (r.day < cEff) r.close *= 1 / s.ratio;
         } else if (v.verdict === "new") out.closes.already++;

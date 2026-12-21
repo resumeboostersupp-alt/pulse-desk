@@ -190,6 +190,17 @@ test("splits: rows already on the new basis are never adjusted again, judged on 
   assert.equal(basisOf({ day: "2026-12-01", ratio: 1.05 }, { day: "2026-11-30", close: 54.16 }, 1, 54.16, { day: "2026-12-01", close: 49.92 }).verdict, "old", "Marketstack's as-traded close settles it");
 });
 
+test("splits (failing first: the 2026-12-21 09:30Z dry run called these rows old): a ratio near 1.25 whose rows show almost no jump is already adjusted; between the two readings nothing is written", () => {
+  const v = (ratio: number, jump: number) => basisOf({ day: "2026-06-15", ratio }, { day: "2026-06-12", close: 100 }, 1, null, { day: "2026-06-15", close: 100 * jump }).verdict;
+  assert.deepEqual([v(1.253, 0.988), v(1.272, 0.984), v(1.241, 0.972), v(1.327, 0.966), v(1.243, 0.949), v(1.328, 0.983)], Array(6).fill("new"), "ATRO, BDX, FDX, FTV, MIDD, MSGK");
+  assert.deepEqual([v(0.667, 1.127), v(1.472, 0.906)], ["new", "new"], "ALM, LILA");
+  assert.equal(v(1.204, 0.911), "unclear", "GPGI: as near one reading as the other");
+  assert.deepEqual([v(4, 0.24), v(2, 0.52), v(1.25, 0.81), v(0.1, 9.6)], Array(4).fill("old"), "a real jump of the split's size");
+  // The lists' day is kept when no session jumps by the split's size (BDX: moved two days on by a 1.6% day).
+  const flat = [{ day: "2026-02-09", close: 100 }, { day: "2026-02-10", close: 101 }, { day: "2026-02-11", close: 100.5 }, { day: "2026-02-12", close: 98.9 }];
+  assert.equal(effectiveDay(flat, { day: "2026-02-10", ratio: 1.272 }), "2026-02-10");
+});
+
 // ------------------------------------------------------------------ the Screener's newest read (audit1 screener-vs-universe)
 import { withNewestRead } from "./screener-every.ts";
 

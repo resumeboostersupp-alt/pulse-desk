@@ -71,6 +71,19 @@ test("remeasure: a day return spanning a missing session is rewritten, its old f
   assert.equal((await remeasureScan(sql, { apply: true, now })).changed, 0);
 });
 
+test("remeasure: a changed close is set beside Marketstack's bar of the same session, which decides nothing", async () => {
+  const sql = await migratedDb();
+  const c = walk(8);
+  await series(sql, "AAPG", c);
+  await queue(sql, "AAPG");
+  const k = DAYS.indexOf("2026-12-17");
+  await scan(sql, "AAPG", "2026-12-17", c[k] * 1.006, (c[k] * 1.006) / c[k - 1] - 1);
+  await eod(sql, "AAPG", "2026-12-17", c[k]);
+  const dry = await remeasureScan(sql, { apply: false, now });
+  assert.deepEqual([dry.third.withBar, dry.third.newNearer, dry.third.oldNearer, dry.third.newEqual], [1, 1, 0, 1]);
+  assert.deepEqual([dry.largest.length, dry.written], [1, 0]);
+});
+
 test("splits, EMBJ 4:1: the scan store gets one price_adjustments row and closes_daily's earlier rows are divided by four, once", async () => {
   const sql = await migratedDb();
   const day = "2026-11-17"; // where the stored rows fall

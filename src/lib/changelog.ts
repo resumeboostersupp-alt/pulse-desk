@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "The split repair is stricter before it changes any stored price",
+    changes: [
+      { kind: "fix", text: "A trial run of the repair for missing days and unrecorded splits, which wrote nothing, showed it would have adjusted about a dozen stocks for a split their prices already include. A split is now applied only when the stored prices clearly jump by its size, and left alone when it could be read either way." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "The Best buys and Opportunities records are graded fairly through splits and thin sessions",
     changes: [
       { kind: "fix", text: "The Opportunities and Best buys records are written only when at least half of both the $1B+ stocks and the other listings were read for that session, so a day with missing prices is tried again instead of being kept half empty." },

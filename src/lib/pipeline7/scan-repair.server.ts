@@ -12,8 +12,8 @@ export const REPAIR_KEY = "pipeline7-scan-repair";
 export const GAP_SOURCE = "marketstack-gap";
 /** Calendar days of closes_daily the gap fill looks inside (about 80 sessions). */
 export const GAP_WINDOW_DAYS = 120;
-/** At most this many rewritten rows are kept in the record (newest runs first). */
-const KEEP_CHANGES = 5000;
+/** At most this many rewritten rows are kept in the record (newest runs first). The first run changes about 7,900. */
+export const KEEP_CHANGES = 20_000;
 
 const asJson = <T,>(v: unknown, fallback: T): T => {
   if (v == null) return fallback;
@@ -96,14 +96,16 @@ export async function fillGaps(sql: Sql, opts: { apply: boolean; until?: number;
   return out;
 }
 
-export type RemeasureRun = { at: string; apply: boolean; stocks: number; rows: number; same: number; changed: number; written: number; added: number; addedWritten: number; apart: number; unmeasured: Record<string, number>; byWhy: Record<string, number>; examples: unknown[]; stoppedEarly: boolean };
+export type RemeasureRun = { at: string; apply: boolean; stocks: number; rows: number; same: number; changed: number; written: number; added: number; addedWritten: number; apart: number; unmeasured: Record<string, number>; byWhy: Record<string, number>; examples: unknown[]; largest: unknown[]; third: ThirdSource; stoppedEarly: boolean };
+/** Of the rows whose close changes and Marketstack holds a bar for: which close is nearer to Marketstack's (described only). */
+export type ThirdSource = { withBar: number; newNearer: number; oldNearer: number; tie: number; newEqual: number; oldEqual: number; oldNearerExamples: unknown[] };
 
 /** Every stored scan row measured again by NYSE session from closes_daily; rows whose figures differ are rewritten. */
 export async function remeasureScan(sql: Sql, opts: { apply: boolean; until?: number; now?: () => number } = { apply: false }): Promise<RemeasureRun> {
   const now = opts.now ?? Date.now;
   const until = opts.until ?? now() + 90_000;
   const [span] = await sql.query<{ lo: string | null }>("select min(day)::text as lo from screen_days");
-  const out: RemeasureRun = { at: new Date(now()).toISOString(), apply: opts.apply, stocks: 0, rows: 0, same: 0, changed: 0, written: 0, added: 0, addedWritten: 0, apart: 0, unmeasured: {}, byWhy: {}, examples: [], stoppedEarly: false };
+  const out: RemeasureRun = { at: new Date(now()).toISOString(), apply: opts.apply, stocks: 0, rows: 0, same: 0, changed: 0, written: 0, added: 0, addedWritten: 0, apart: 0, unmeasured: {}, byWhy: {}, examples: [], largest: [], third: { withBar: 0, newNearer: 0, oldNearer: 0, tie: 0, newEqual: 0, oldEqual: 0, oldNearerExamples: [] }, stoppedEarly: false };
   if (!span?.lo) return out;
   const lo = String(span.lo).slice(0, 10);
   const symbols = (await sql.query<{ symbol: string }>("select distinct symbol from screen_days order by symbol")).map((r) => String(r.symbol));
@@ -145,6 +147,10 @@ export async function remeasureScan(sql: Sql, opts: { apply: boolean; until?: nu
   out.changed = changes.length;
   out.added = adds.length;
   out.examples = changes.slice(0, 40).map((c) => ({ symbol: c.symbol, day: c.day, why: c.why, close: [c.old.close, c.now.close], ret1: [c.old.ret1, c.now.ret1], ret5: [c.old.ret5, c.now.ret5], ret20: [c.old.ret20, c.now.ret20], z: [c.old.z, c.now.z] }));
+  const moved = changes.filter((c) => c.old.close !== c.now.close);
+  const show = (c: (typeof changes)[number]) => ({ symbol: c.symbol, day: c.day, close: [c.old.close, c.now.close], ret1: [c.old.ret1, c.now.ret1] });
+  out.largest = [...moved].sort((a, b) => Math.abs(b.now.close / b.old.close - 1) - Math.abs(a.now.close / a.old.close - 1)).slice(0, 25).map(show);
+  out.third = await thirdSource(sql, moved);
   if (opts.apply && changes.length) {
     for (let i = 0; i < changes.length; i += 500) {
       const part = changes.slice(i, i + 500).map((c) => ({ symbol: c.symbol, ...c.now }));
@@ -172,6 +178,38 @@ export async function remeasureScan(sql: Sql, opts: { apply: boolean; until?: nu
       ...changes.map((c) => ({ symbol: c.symbol, day: c.day, why: c.why, old: c.old, now: c.now, at: out.at })),
       ...adds.map((a) => ({ symbol: a.symbol, day: a.day, why: "a session filled in closes_daily, measured and added", old: null, now: a, at: out.at })),
     ]);
+  }
+  return out;
+}
+
+/** The changed closes beside Marketstack's stored bar of the same listing and session: a second opinion, read only. */
+async function thirdSource(sql: Sql, moved: ReadonlyArray<{ symbol: string; day: string; old: ScanRow; now: ScanRow }>): Promise<ThirdSource> {
+  const out: ThirdSource = { withBar: 0, newNearer: 0, oldNearer: 0, tie: 0, newEqual: 0, oldEqual: 0, oldNearerExamples: [] };
+  for (let i = 0; i < moved.length; i += 1000) {
+    const part = moved.slice(i, i + 1000);
+    const symbols = [...new Set(part.map((c) => c.symbol))];
+    const days = [...new Set(part.map((c) => c.day))];
+    const bars = await sql.query<{ symbol: string; day: string; close: number }>(
+      `select q.symbol, e.day::text as day, e.close from marketstack_queue q join marketstack_eod e on e.symbol = q.ms_symbol
+       where q.scope = 'us' and q.symbol = any($1::text[]) and e.day = any($2::date[])`,
+      [[...new Set([...symbols, ...symbols.map(dotted)])], days],
+    );
+    const at = new Map(bars.map((b) => [`${String(b.symbol).replace(/\./g, "-")}|${String(b.day).slice(0, 10)}`, Number(b.close)]));
+    for (const c of part) {
+      const m = at.get(`${c.symbol}|${c.day}`);
+      if (!(m != null && m > 0)) continue;
+      out.withBar++;
+      const a = Math.abs(c.old.close / m - 1);
+      const b = Math.abs(c.now.close / m - 1);
+      if (a < 1e-6) out.oldEqual++;
+      if (b < 1e-6) out.newEqual++;
+      if (Math.abs(a - b) < 1e-9) out.tie++;
+      else if (b < a) out.newNearer++;
+      else {
+        out.oldNearer++;
+        if (out.oldNearerExamples.length < 20) out.oldNearerExamples.push({ symbol: c.symbol, day: c.day, old: c.old.close, now: c.now.close, marketstack: m });
+      }
+    }
   }
   return out;
 }
