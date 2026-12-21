@@ -11,7 +11,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadBigTrades, loadEventView, loadKalshiExchange, loadMarketBoard, loadMarketBook, loadMarketExtras, loadResolvedRecent, type Failed } from "@/lib/bets-board.functions";
 import { exchangeLine, tradeSummary, type ExchangeState } from "@/lib/kalshi-sources";
 import type { BoardRowOut, EventView, MarketBoard as Board, MarketBook, MarketExtras, ResolvedView } from "@/lib/bets-board.server";
-import { costNow, LEARN6_MAX_EDGE, FILTERS, FILTER_NAMES, MIN_DOLLARS, SORTS, SORT_NAMES, SUBJECTS, WITHIN_HOURS, nearDollars, nearSentence, settleLine, type BoardFilter, type Depth } from "@/lib/bets-board";
+import { breakEven, costNow, LEARN6_MAX_EDGE, FILTERS, FILTER_NAMES, MIN_DOLLARS, SORTS, SORT_NAMES, SUBJECTS, WITHIN_HOURS, nearDollars, nearSentence, settleLine, type BoardFilter, type Depth } from "@/lib/bets-board";
 import { loadSeries } from "@/lib/market.functions";
 import { loadIntraday } from "@/lib/intraday.functions";
 import { ladderFor, liveLadderChance, sigmaFromCloses, sigmaFromHourly, type LadderArm, type LadderInput } from "@/lib/pm-edge";
@@ -380,14 +380,20 @@ function LiquidityChip({ row }: { row: BoardRowOut }) {
  * quote on every board line, so a reader sees when a question costs more than its price's own error has ever paid back
  * (learn6: within LEARN6_MAX_EDGE in every price band). Context only; it names no side.
  */
+const chance1 = (p: number) => `${(100 * Math.min(1, Math.max(0, p))).toFixed(1)}%`;
 function CostNow({ row }: { row: BoardRowOut }) {
   const c = costNow(row.venue, row.bid, row.ask, row.feeRate);
-  if (!c) return null;
+  const even = breakEven(row.venue, row.bid, row.ask, row.feeRate);
+  if (!c || !even) return null;
   const title = `Buying Yes now costs ${cents(c.yes, 1)} a share over the middle of the quote (half the spread plus the taker fee at the ask); No costs ${cents(c.no, 1)}. Held to settlement, a side must win this much more often than its price says before it pays. In the site's study of 2026-12-21 (learn6), sides at every price won within ${cents(LEARN6_MAX_EDGE, 1)} of their marked price.`;
   return (
     <>
       <span title={title}>
         costs <span className="font-mono">{cents(Math.max(c.yes, c.no), 1)}</span> to buy
+      </span>
+      {" · "}
+      <span data-break-even="" title="After the taker fee, held to settlement. Yes only makes money if the true chance is above the first figure, No only if it is below the second. Between them neither side pays. Arithmetic on the quote shown, not a forecast.">
+        breaks even: Yes above <span className="font-mono">{chance1(even.yes)}</span>, No below <span className="font-mono">{chance1(even.no)}</span>
       </span>
       {" · "}
     </>

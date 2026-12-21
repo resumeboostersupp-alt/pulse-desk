@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import type { Quote } from "@/lib/market.functions";
 import { loadFxExtraView, type FxExtra as Extra } from "@/lib/tab-extras.functions";
@@ -7,11 +7,23 @@ import { ExtraTable, SourcesLine, useBoardItems } from "@/components/market-extr
 import { MorePages, usePagedExtra } from "@/components/extra-pages";
 import { ReadAt } from "@/components/ui/read-at";
 import { FxMacro } from "@/components/macro-markets";
+import { nextMeeting } from "@/lib/macro-markets";
 
 const day = (d: string) => {
   const t = Date.parse(`${d}T12:00:00Z`);
   return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "–";
 };
+
+/** tabs26: the bank's next announcement day, from the dates copied off each bank's own calendar (macro-markets.ts CB_MEETINGS). */
+function NextDecision({ ccy, now }: { ccy: string; now: number }) {
+  const m = nextMeeting(ccy, now);
+  if (!m) return null;
+  return (
+    <p className="text-xs text-muted" data-next-decision={ccy} title={m.date ? `${m.bank}: the next policy announcement on the bank's own calendar (${m.source})` : `${m.bank}: ${m.note ?? "no date"}`}>
+      {m.date ? <>next decision <span className="text-fg">{day(m.date)}</span></> : "next decision – (no date read)"}
+    </p>
+  );
+}
 
 /** Under the currency price list: policy rates, then each pair's changes, 52-week place, CFTC positioning where it maps and the rate gap. */
 export function FxExtra({ board, onOpen }: { board: Quote[] | null | undefined; onOpen?: (id: string) => void }) {
@@ -20,6 +32,7 @@ export function FxExtra({ board, onOpen }: { board: Quote[] | null | undefined; 
   // Every pair on the list reaches the table, a page of 60 at a time (src/lib/extra-pages.ts); it used to stop at 80.
   const paged = usePagedExtra<Extra>(items, key, "fx", 5 * 60_000, (page) => ask({ data: { items: page } }));
   const data = paged.data;
+  const [now] = useState(() => Date.now());
   const rates = data?.rates?.value ?? {};
   // tabs7: the server answers without the central-bank rates when they are slow to come in (a cold server); the page
   // asks again in 20 s, and until then the cards say so instead of a bare dash.
@@ -49,6 +62,7 @@ export function FxExtra({ board, onOpen }: { board: Quote[] | null | undefined; 
                   <p className="text-xs text-muted">{c} policy rate</p>
                   <p className="font-mono text-base">{r ? `${r.rate.toFixed(2)}%` : "–"}</p>
                   <p className="text-xs text-muted">{r ? rateDateWords(r, day) : c === "JPY" || c === "NZD" ? "no free reader wired" : ratesLate ? "still being read" : "not read just now"}</p>
+                  <NextDecision ccy={c} now={now} />
                 </div>
               );
             })}

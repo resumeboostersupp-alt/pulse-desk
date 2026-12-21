@@ -79,3 +79,30 @@ test("Track record's scorecard belongs to Calls graded, so the other sub-tabs st
 test("the live check's tallest parts leave out what a closed fold hides", () => {
   assert.match(read("scripts/smoke.mjs"), /\.filter\(\(el\) => \(el\.checkVisibility \? el\.checkVisibility\(\) : true\)\)\n\s*\.map\(\(el\) => \(\{ el, h: el\.getBoundingClientRect\(\)\.height \}\)\)/);
 });
+
+test("a bet's break-even is the price paid plus the fee, each side as the chance of Yes; null without a two-sided quote", async () => {
+  const { breakEven, costNow } = await import("./bets-board.ts");
+  const { takerFeeOne } = await import("./bets-strategy.ts");
+  const b = breakEven("polymarket", 0.4, 0.44, 0.02)!;
+  assert.ok(Math.abs(b.yes - (0.44 + takerFeeOne("polymarket", 0.44, 0.02))) < 1e-12);
+  assert.ok(Math.abs(b.no - (0.4 - takerFeeOne("polymarket", 0.6, 0.02))) < 1e-12);
+  const c = costNow("polymarket", 0.4, 0.44, 0.02)!;
+  assert.ok(Math.abs(b.yes - 0.42 - c.yes) < 1e-12 && Math.abs(0.42 - b.no - c.no) < 1e-12, "the same money as the cost to buy, from the middle");
+  assert.equal(breakEven("kalshi", null, 0.4), null);
+  assert.equal(breakEven("kalshi", 0.5, 0.4), null);
+});
+
+test("one band replay answers every redraw that carries the same finished days", async () => {
+  const src = read("src/lib/signals/use-verdict-band.ts");
+  assert.match(src, /if \(held\.current && sameInput\(held\.current, made\)\) return held\.current;/);
+  assert.match(src, /w\.postMessage\(\{ drop: id \}\)/);
+  assert.match(read("src/lib/signals/verdict-band.worker.ts"), /queue\.splice\(at, 1\)/);
+});
+
+test("a page's congress reads share one build, and stale kept answers are dated, not called fresh", () => {
+  const congress = read("src/lib/congress-trades.server.ts");
+  assert.match(congress, /if \(building\) return building;/);
+  assert.match(read("src/lib/bets.functions.ts"), /name: `bet-picks-\$\{venue\}`,\n  refreshMs: 10 \* 60_000,\n  priced: true,/, "exchange quotes are never served past the ten minutes they had");
+  assert.match(read("src/components/macro-extra.tsx"), /Kept figures, read \$\{moment\(meta\.readAt\)\}\. The source is being asked again now\./);
+  assert.match(read("src/components/bets.tsx"), /counted <ReadAt at=\{record\.asOf\} every="30 min" \/>/);
+});
