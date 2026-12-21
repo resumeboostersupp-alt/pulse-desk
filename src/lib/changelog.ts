@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "A data job that saves nothing now says so",
+    changes: [
+      { kind: "fix", text: "If a job that saves your figures runs but saves nothing, it is now marked as failed instead of passing quietly: the Under $10 and Explosive lists, every-stock prices, the Screener and the nightly ratings." },
+      { kind: "fix", text: "The warning for a data job that has stopped now covers the weekly jobs too, and no longer goes quiet at weekends." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "The nightly check of figures reaches seven more kinds of tab",
     changes: [
       { kind: "data", text: "A nightly check works out figures on the weather, politics, sports, macro, crypto, currency and futures tabs again from stored data, and most graded calls' moves. Data status shows any that disagree." },
