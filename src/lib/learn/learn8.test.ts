@@ -111,3 +111,30 @@ test("every id is registered, and the scan's six ideas are the register's six", 
   const names = Object.keys(reg.find((e) => e.id === N.IDS8.edges)?.candidates ?? {}).map((k) => k.split(" ")[0]);
   assert.deepEqual(names, N.EDGES.map((e) => e.id));
 });
+
+test("the words follow the registered wording rule and never call a past result proven", async () => {
+  const { learn8Lines, tiesNote, tiesSaid } = await import("./learn8-words.ts");
+  const { bestBuysFormulaNote } = await import("./learn5-words.ts");
+  assert.equal(tiesNote(null), "");
+  assert.ok(learn8Lines(null, null, null).every((l) => l.verdict === "not yet run"));
+  const cell = (h: number, verdict: string) => ({ h, mean: 0.01, t: 1.2, listOrder: { mean: 0.04, t: 2.4 }, poolMean: 0.003, shuffles: { atOrAboveListOrder: 0.01 }, randomTen: { atOrAboveFair: 0.2 }, verdict });
+  const t = (v: string) => ({ ties: { atCommonestChance: 0.6 }, report: { dates: 45, from: "2025-07-25", to: "2026-06-10" }, leanedOnOrder: true, horizons: [cell(20, v), cell(60, "does not hold")] });
+  assert.match(tiesNote(t("does not hold")), /leaned on how stocks with the same model chance were ordered.*does not clear the bar/);
+  assert.match(tiesNote(t("holds")), /treated as level its gain.*against 4\.00% in the order of the stock list/);
+  assert.match(tiesSaid(t("holds")), /no new evidence/);
+  const f = { formula: { forwardStarts: true } };
+  assert.match(bestBuysFormulaNote(f, t("does not hold")), /not yet proven.*leaned on how/);
+  assert.equal(bestBuysFormulaNote(f, null), bestBuysFormulaNote(f));
+  const e = { survived: [] as string[], cells: [{ id: "SPLIT", unit: "quarter", holdout: { mean: -0.01, t: -0.5, n: 20 }, verdict: "did not survive", why: "lost in the later years" }] };
+  assert.match(learn8Lines(null, null, e)[0].said, /None survived/);
+});
+
+test("the model's line shows the same-date share of any stock beside its own, for buys and sells", async () => {
+  const { bandLine } = await import("./wl-model.ts");
+  const { baseFor } = await import("./learn8-arms.ts");
+  const b = { rating: "SELL", n: 10, hit: 0.55, from: "2025-01-02", to: "2026-01-02" } as Parameters<typeof bandLine>[0];
+  assert.match(bandLine(b, 20, 0.45, 0.56), /55% of the time.*\(any stock on the same dates: 56%\)/);
+  assert.doesNotMatch(bandLine(b, 20, 0.45), /stock on the same dates|all stocks/);
+  assert.equal(baseFor("SELL", 20, { ratings: [{ rating: "model SELL", h: 20, base: 0.5 }] }), 0.5);
+  assert.equal(baseFor("SELL", 5, { ratings: [] }), null);
+});

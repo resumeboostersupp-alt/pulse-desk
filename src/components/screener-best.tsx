@@ -11,6 +11,7 @@ import { LIQUIDITY_LABEL, ratingStatus, topReasons, type Liquidity } from "@/lib
 import { fmtSignedPct } from "@/components/ui/format";
 import { learn5Results } from "@/lib/learn/learn5-results";
 import { bestBuysFormulaNote } from "@/lib/learn/learn5-words";
+import { learn8Ties } from "@/lib/learn/learn8-arms";
 import { verdictWord } from "@/lib/rating-words";
 import { SinceCall } from "@/components/since-call";
 import { lineageNote } from "@/lib/lineage";
@@ -110,7 +111,7 @@ export function BestBuys({ onOpen }: { onOpen: (symbol: string, name: string) =>
           {view.byTier.a === 0 ? noPassedRuleNote(view.byTier.c) : ""} Not advice; no orders or sizes.
         </p>
         <p className="mt-1 text-xs text-muted" data-best-formula>
-          {bestBuysFormulaNote(learn5Results)}
+          {bestBuysFormulaNote(learn5Results, learn8Ties)}
           {view.formula ? ` The formula's top ${view.formula.top.length} of ${n(view.formula.pool)} on ${view.formula.day} (tested forward, not yet proven): ${view.formula.top.join(", ")}.` : ""}
         </p>
         {/* tabs22: whether this is the newest close due (amber a session behind). */}

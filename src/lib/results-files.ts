@@ -67,6 +67,7 @@ export const RESULTS_FILES: Record<string, () => Promise<Record<string, unknown>
   "src/lib/learn/learn3-arms.ts": () => import("./learn/learn3-arms.ts"),
   "src/lib/learn/learn5-arms.ts": () => import("./learn/learn5-arms.ts"),
   "src/lib/learn/learn6-arms.ts": () => import("./learn/learn6-arms.ts"),
+  "src/lib/learn/learn8-arms.ts": () => import("./learn/learn8-arms.ts"),
   "src/lib/revgrowth-results.ts": () => import("./revgrowth-results.ts"),
   "src/lib/sentiment-gauges-results.ts": () => import("./sentiment-gauges-results.ts"),
   "src/lib/explosive-results.ts": () => import("./explosive-results.ts"),
