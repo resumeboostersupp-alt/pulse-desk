@@ -8196,6 +8196,18 @@
       "effective": "From the first deploy carrying this entry. The first sessions of these records are 2026-12-21 and 2026-12-22, which had not closed when this was entered, so nothing recorded changes.",
       "lookahead": "A retry reads the same rows measured on closes on or before the session, before the next session closes; the formation price stays the session's close.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-21-ratings2-opportunities-unread-session' (amendment, running)."
+    },
+    {
+      "id": "2026-12-21-ratings2-scan-stock-label-closes",
+      "registered": "2026-12-21",
+      "registeredAt": "2026-12-21T08:18Z",
+      "family": "ratings2-2026-12-21",
+      "amends": "2026-12-20-screener3-opportunities-forward, 2026-12-21-screener4-best-buys-forward and the forward record of 2026-12-20-learn5-best-buy-formula: which stored closes label a $1B+ stock; changes no rule, order, cost, placebo, horizon, benchmark, minimum, pass bar, judging date or verdict",
+      "defect": "Found by ratings2's audit in the code. All three records label every name from its own universe_bars pack (learn5's entry says only \"stored closes\"), on the ground that a split the pack has since taken in moves both closes. That holds for listings outside the $1B+ scan, whose packs are read again in full when a split shows. It does not hold for the $1B+ stocks: their packs hold only the one close a night the scan adds (src/lib/screener-every.server.ts addScanDays; the re-read after a split leaves the $1B+ stocks out, universe-wide.server.ts seedList), so a stock that splits 2 for 1 inside a window would be graded at -50% and a 1-for-10 at +900%.",
+      "rule": "A name on the $1B+ list (src/lib/universe-data.ts) is labelled from closes_daily x adj_factor, the store that takes splits in and that already labels the indicator rule's own record and SPY in these entries. Every other name is labelled from its pack, exactly as registered. A $1B+ stock without both closes there is unlabelled and counted, as registered for any name without both closes.",
+      "effective": "From the first deploy carrying this entry. No session of the three records had been written, let alone graded, when this was entered (Opportunities starts 2026-12-21, Best buys 2026-12-22, and the formula waits for the first likely-laggard list of 2027-01-04).",
+      "unchanged": "2026-12-20-screener2-wide-indicator-forward holds no $1B+ stock and keeps its pack labels.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-21-ratings2-scan-stock-label-closes' (amendment, running)."
     }
   ]
 }
