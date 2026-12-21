@@ -67,8 +67,11 @@ const closeMap = (s) => new Map(s.d.map((d, i) => [d, s.c[i]]));
  * `repair`: null = the export's Marketstack closes as served (the registered rerun); true = with the split repair step
  * (src/lib/learn/split-repair.ts) applied, as body version 3 serves them; false = without it (a version-3 part's `rp` log
  * undone). Stage B's repair-check compares false with true.
+ * `opts.screen` (learn6 only, register 2026-12-21-learn6-champion-on-screened-export): the price screen of
+ * 2026-12-21-tabs20-history-price-screen (price-screen.ts screenSeries), applied to each US Marketstack series right
+ * after the split repair; the sessions it leaves out are removed. Without it nothing changes.
  */
-export function assemble(repair = null, storesIn = null) {
+export function assemble(repair = null, storesIn = null, opts = {}) {
   const base = T.loadPanel();
   const stores = storesIn ?? (SMOKE ? X.fakeStores(base.series) : X.readParts(process.env.LEARN_PARTS ?? "learn3-parts"));
   if (!SMOKE) {
@@ -164,6 +167,18 @@ export function assemble(repair = null, storesIn = null) {
           rep.repair.aapl.push({ day, yahooReturn: yahoo, before: i > 0 ? r6(before[i] / before[i - 1] - 1) : null, after: i > 0 ? r6(after[i] / after[i - 1] - 1) : null, agrees: i > 0 && Math.abs(after[i] / after[i - 1] - 1 - yahoo) <= 0.01 });
         }
       }
+    }
+    if (opts.screen) {
+      const sc = opts.screen(s.d, Array.from(s.c), Array.from(s.v), x.sf ? x.sf.map(Number) : null);
+      const R1 = (rep.screen ??= { series: 0, hits: {}, sessionsLeftOut: 0 });
+      if (sc.hits.length) R1.series++;
+      for (const h of sc.hits) R1.hits[h.kind] = (R1.hits[h.kind] ?? 0) + 1;
+      const idx = sc.keep.map((k, i) => (k ? i : -1)).filter((i) => i >= 0);
+      R1.sessionsLeftOut += s.d.length - idx.length;
+      s.d = idx.map((i) => s.d[i]);
+      s.c = Float64Array.from(idx, (i) => sc.c[i]);
+      s.v = Float64Array.from(idx, (i) => { const q = sc.v ? sc.v[i] : 0; return q > 0 ? q : 0; });
+      if (!s.d.length) continue;
     }
     if (!e) { sym.set(X.norm(x.s), { u: s, o: null, splits: msSp }); rep.s1.added++; continue; }
     addSplits(e.splits, msSp);

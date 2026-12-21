@@ -1,0 +1,96 @@
+name: learn6 screened-export read and signal-inputs challenger
+
+# learn6 (learn6-brief.md items 1 and 2): scripts/learn6.mjs reads the champion's held-out check on the export after
+# tabs20's price screen (register 2026-12-21-learn6-champion-on-screened-export, described only) and judges the
+# signal-inputs challenger (2026-12-21-learn6-signal-inputs-challenger, by 2026-12-20-learn5-wl-promotion-rule), once.
+# Data and handling as learn5-run.yml: aggregates only leave the runner, raw rows are deleted.
+on:
+  push:
+    branches: ["builder/learn6-run"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: learn6-run
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      SITE: https://pulse-desk-kappa-two.vercel.app
+      LEARN_CHALLENGER: a2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install -g npm@11.9.0 --no-audit --no-fund && npm ci
+      - name: Fetch and check the encrypted caches
+        run: |
+          if [ -z "$CRON_SECRET" ]; then echo "CRON_SECRET is not set; cannot read the cache."; exit 1; fi
+          DEC="openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -pass env:CRON_SECRET"
+          mkdir -p "$GITHUB_WORKSPACE/data/cache"
+          git fetch --depth 1 origin builder/models6-data
+          mkdir -p "$RUNNER_TEMP/m6" && cd "$RUNNER_TEMP/m6"
+          git -C "$GITHUB_WORKSPACE" archive FETCH_HEAD | tar x
+          printf 'models6-canary' > want.txt
+          $DEC -in canary.enc -out got.txt || { echo "The key does not open the models6 canary."; exit 1; }
+          cmp want.txt got.txt
+          cat bundle.tar.enc.part-* > bundle.tar.enc
+          grep ' bundle.tar.enc$' SHA256SUMS | sha256sum -c -
+          $DEC -in bundle.tar.enc -out bundle.tar
+          grep -E ' (bundle.tar|cache.tar.xz|extras.tar.xz)$' SHA256SUMS > want.sums
+          tar xf bundle.tar
+          sha256sum -c want.sums
+          tar xJf cache.tar.xz -C "$GITHUB_WORKSPACE/data/cache"
+          tar xJf extras.tar.xz -C "$GITHUB_WORKSPACE/data/cache"
+          git -C "$GITHUB_WORKSPACE" fetch --depth 1 origin builder/models8-data
+          mkdir -p "$RUNNER_TEMP/m8" && cd "$RUNNER_TEMP/m8"
+          git -C "$GITHUB_WORKSPACE" archive FETCH_HEAD | tar x
+          printf 'models8-canary' > want.txt
+          $DEC -in canary.enc -out got.txt || { echo "The key does not open the models8 canary."; exit 1; }
+          cmp want.txt got.txt
+          grep ' finra.tar.xz.enc$' SHA256SUMS | sha256sum -c -
+          $DEC -in finra.tar.xz.enc -out finra.tar.xz
+          grep ' finra.tar.xz$' SHA256SUMS | sha256sum -c -
+          tar xJf finra.tar.xz -C "$GITHUB_WORKSPACE/data/cache"
+          ls "$GITHUB_WORKSPACE/data/cache" | grep -c '^cheap-stocks-yahoo-'
+          ls "$GITHUB_WORKSPACE/data/cache/explosive/finra" | wc -l
+          ls "$GITHUB_WORKSPACE/data/cache/squeeze-shortvol" | wc -l
+          ls "$GITHUB_WORKSPACE/data/cache/earnings-swing-nasdaq" | wc -l
+          ls "$GITHUB_WORKSPACE/data/cache" | grep '^below-line-swing-' | tr '\n' ' '
+      - name: The price screen (tabs20's file, pinned by sha256 in src/lib/learn/learn6.ts)
+        run: |
+          f=src/lib/learn/price-screen.ts
+          if [ ! -f "$f" ]; then
+            git fetch --depth 1 origin builder/tabs20
+            git show FETCH_HEAD:$f > "$f"
+          fi
+          want=$(grep -o 'SCREEN_SHA256 = "[0-9a-f]*"' src/lib/learn/learn6.ts | grep -o '[0-9a-f]\{64\}')
+          echo "$want  $f" | sha256sum -c -
+      - name: Read the deployed stores once
+        run: node --experimental-strip-types scripts/learn-wl-challenger.mjs fetch "$RUNNER_TEMP/parts"
+      - name: Screened read and challenger
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/out"
+          git rev-parse HEAD > "$RUNNER_TEMP/out/commit.txt"
+          LEARN_PARTS="$RUNNER_TEMP/parts" node --max-old-space-size=13000 --experimental-strip-types scripts/learn6.mjs run "$RUNNER_TEMP/out" | tee "$RUNNER_TEMP/out/learn6.log"
+      - name: Delete the raw store rows and the caches
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/parts" "$GITHUB_WORKSPACE/data/cache" "$RUNNER_TEMP/m6" "$RUNNER_TEMP/m8"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: learn6-results
+          path: |
+            ${{ runner.temp }}/out/*.json
+            ${{ runner.temp }}/out/*.ts
+            ${{ runner.temp }}/out/*.log
+            ${{ runner.temp }}/out/commit.txt
