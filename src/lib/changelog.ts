@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "The site now says when one of its data jobs stops being run",
+    changes: [
+      { kind: "fix", text: "If a job that keeps your figures fresh misses three of its scheduled starts in a row, the health mark at the top of the page names the job and how long ago it last ran, so you can tell an old figure from a quiet market." },
+      { kind: "fix", text: "Behind the scenes: the nightly test run also checks different hours of the day, and a workflow step that throws its answer away fails a check unless the reason is written down." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "Six formulas fixed: news sessions, price ages, earnings dates, the S&P options chance and two fee lines",
     changes: [
       { kind: "fix", text: "News about a company that arrives after the market's real close (1 p.m. on Christmas Eve, 4 p.m. in summer) now counts toward the next session in the news event study, as its test was written." },
