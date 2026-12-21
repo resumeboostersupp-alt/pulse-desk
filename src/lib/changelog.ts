@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "The cross-check compares futures and dividends like with like, and listed coins stay listed",
+    changes: [
+      { kind: "fix", text: "The nightly cross-check now really compares futures closes with Marketstack (it compared none, reading the stored prices in the wrong shape), and compares dividends on today's share basis, so a split no longer shows up as a 240-times disagreement." },
+      { kind: "fix", text: "A dividend paid in two parts on one day is stored from Marketstack as the whole day's amount (UBS 1.102, not 0.55)." },
+      { kind: "data", text: "Coins no longer drop out of search and coin pages after a quiet weekend: a listed coin stays while its exchange trades it, and leaves only when delisted or missing four weeks running. The coin lists are rebuilt weekly, now 66 further coins and 80 from other exchanges." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "Pages hold still while they load, and the buy lists say how far a price has moved since its call",
     changes: [
       { kind: "fix", text: "Market pages, Stocks' sub-tabs, Dividends, Deals, Heavy-volume days and Under $10 keep what you are reading in place while the rest loads: a link to a sub-tab now opens on it instead of drawing the default first, and a price's \"market closed\" stamp no longer wraps the header onto a second line." },
