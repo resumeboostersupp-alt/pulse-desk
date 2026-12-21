@@ -9,6 +9,20 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "Faster Economy, stock and betting pages, and break-even prices on every bet line",
+    changes: [
+      { kind: "feature", text: "Every line on the Kalshi and Polymarket boards says the chance at which Yes or No breaks even after fees, so you can see at a glance how far from the price you would have to be right." },
+      { kind: "feature", text: "Currencies shows each central bank's next decision day beside its rate, so you know how long the rate gap you are reading is likely to stand." },
+      { kind: "fix", text: "Economy's calendar and Macro's published figures show at once from the last read, with the time of that read, while late sources are asked again, so you no longer wait on a slow agency site." },
+      { kind: "fix", text: "Stock, fund and index pages do less repeated work: politicians' trades, chart events and the chart's BUY history arrive sooner." },
+      { kind: "fix", text: "The Kalshi and Polymarket records load from one kept count that says when it was made, instead of counting every settled bet on each visit." },
+      { kind: "fix", text: "On a phone, Track record opens on the part you chose, and long tables there and on Proof, Futures, Currencies, Politics and Model picks start with their first rows and a button that says how many there are." },
+      { kind: "feature", text: "Undervalued can be filtered to stocks near their 52-week low or high, so you can tell cheap and still falling from cheap and recovering." },
+      { kind: "fix", text: "The Screener's Best buys and Scans, Dividends' method, the squeeze watch, Bets' event cards, Money markets, the option chain and Currencies in context hold their place while they load, so what you are reading is not pushed away." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "Ratings that agree with each other, and stored closes repaired",
     changes: [
       { kind: "fix", text: "Screener: when a day, 5-day or 20-day move is empty, the row says why, so you can tell missing data from no move." },
