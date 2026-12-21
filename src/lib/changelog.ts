@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "Newer jobless claims and Treasury auctions, and dividends counted once",
+    changes: [
+      { kind: "data", text: "The weekly jobless claims card now shows the newest published weeks, with the source named beside each week the Labor Department's database does not hold yet." },
+      { kind: "data", text: "US Treasury auctions of the last two weeks now show their results, marked TreasuryDirect when the main dataset is behind." },
+      { kind: "fix", text: "A dividend that Yahoo lists on two days in a row is now counted once, so a payer's yearly dividends and growth are not doubled." },
+      { kind: "feature", text: "The Dividends tab flags a payer when a payment seems to be missing from the list, so you know its yield may read too low." },
+      { kind: "fix", text: "On Screen everything, 5- and 20-session moves start from the right day, because missing closes are filled in every night." },
+      { kind: "fix", text: "A US stock's chart says when a session is missing instead of showing a two-day move as one day's." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "A day change is always measured from the session before",
     changes: [
       { kind: "fix", text: "A stock's day change is now always measured from the session before, so a two-day move can no longer show as one day's. TK, HL and NWL showed one for December 18." },
