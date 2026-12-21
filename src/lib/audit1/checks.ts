@@ -178,10 +178,20 @@ export const CHECKS: readonly Check[] = [
   c({ family: "ledger", dataset: "estimates", kind: "impossible", id: "estimates-quoted", text: "forward readings with a quoted price at or below zero or NaN",
     bad: "select id, kind, subject, slot, quoted, kind as cause from estimates where quoted is not null and (not (quoted > 0) or quoted = 'NaN'::float8)", scope: "select count(*)::int as n from estimates where quoted is not null" }),
   // ------------------------------------------------------------------------------------------------ formulas (SQL recomputes; the rest in formulas.ts)
-  c({ family: "formulas", dataset: "screen_days", kind: "cross-store", id: "f-scan-returns", text: "the scan's 5- and 20-session returns of the last 10 sessions against the long daily closes 5 and 20 stored sessions before (split factor applied), more than 0.5 points apart",
-    bad: `with c as (select symbol, day, close * adj_factor as c, lag(close * adj_factor, 5) over w as c5, lag(close * adj_factor, 20) over w as c20, lag(day, 5) over w as d5 from closes_daily where day > current_date - 70 window w as (partition by symbol order by day))
-      select s.symbol, s.day::text as day, s.ret5, c.c / c.c5 - 1 as from5, s.ret20, c.c / c.c20 - 1 as from20, case when abs(s.ret5 - (c.c / c.c5 - 1)) > 0.005 then 'ret5' else 'ret20' end as cause
-      from screen_days s join c on c.symbol = s.symbol and c.day = s.day where s.day > current_date - 16 and c.c5 > 0 and c.c20 > 0 and (abs(s.ret5 - (c.c / c.c5 - 1)) > 0.005 or abs(s.ret20 - (c.c / c.c20 - 1)) > 0.005)`,
+  // Counted in sessions, as sessionMetrics counts them (2026-12-21): the first version went back 5 and 20 stored rows, so
+  // a stock with one session missing (AEG) read a session too far back and the check called right figures wrong. A
+  // session is a day that at least a fifth as many stocks hold as the fullest day does.
+  c({ family: "formulas", dataset: "screen_days", kind: "cross-store", id: "f-scan-returns", text: "the scan's 5- and 20-session returns of the last 10 sessions against the long daily closes 5 and 20 sessions before (the last close stored up to 2 sessions earlier when that one is missing; split factor applied), more than 0.5 points apart",
+    bad: `with n as (select day, count(*) as k from closes_daily where day > current_date - 70 group by day),
+        sess as (select day, row_number() over (order by day) as i from n where k * 5 >= (select max(k) from n)),
+        c as (select d.symbol, d.day, q.i, d.close * d.adj_factor as c from closes_daily d join sess q on q.day = d.day),
+        r as (select s.symbol, s.day, s.ret5, s.ret20, c.c, coalesce(a5.c, a6.c, a7.c) as c5, coalesce(b0.c, b1.c, b2.c) as c20
+          from screen_days s join c on c.symbol = s.symbol and c.day = s.day
+          left join c a5 on a5.symbol = c.symbol and a5.i = c.i - 5 left join c a6 on a6.symbol = c.symbol and a6.i = c.i - 6 left join c a7 on a7.symbol = c.symbol and a7.i = c.i - 7
+          left join c b0 on b0.symbol = c.symbol and b0.i = c.i - 20 left join c b1 on b1.symbol = c.symbol and b1.i = c.i - 21 left join c b2 on b2.symbol = c.symbol and b2.i = c.i - 22
+          where s.day > current_date - 16)
+      select symbol, day::text as day, ret5, c / c5 - 1 as from5, ret20, c / c20 - 1 as from20, case when abs(ret5 - (c / c5 - 1)) > 0.005 then 'ret5' else 'ret20' end as cause
+      from r where c5 > 0 and c20 > 0 and (abs(ret5 - (c / c5 - 1)) > 0.005 or abs(ret20 - (c / c20 - 1)) > 0.005)`,
     scope: "select count(*)::int as n from screen_days where day > current_date - 16" }),
   c({ family: "formulas", dataset: "screen_days", kind: "cross-store", id: "f-breakout-63", text: "the scan's new 63-session high and low flags of the last 10 sessions against the 63 long daily closes ending that day",
     bad: `with c as (select symbol, day, close * adj_factor as c, max(close * adj_factor) over w as hi, min(close * adj_factor) over w as lo, count(*) over w as n from closes_daily where day > current_date - 130 window w as (partition by symbol order by day rows between 62 preceding and current row))

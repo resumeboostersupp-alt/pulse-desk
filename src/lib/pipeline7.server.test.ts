@@ -84,6 +84,23 @@ test("remeasure: a changed close is set beside Marketstack's bar of the same ses
   assert.deepEqual([dry.largest.length, dry.written], [1, 0]);
 });
 
+test("audit1's returns check counts sessions (failing first: it went back 20 stored rows, so AEG's missing session made right figures read wrong)", async () => {
+  const { CHECKS, checkSql } = await import("./audit1/checks.ts");
+  const check = CHECKS.find((k) => k.id === "f-scan-returns")!;
+  const at = (text: string) => text.replaceAll("current_date", "'2026-12-19'::date");
+  const run = async (sql: Sql) => (await sql.query<{ bad: number }>(at(checkSql(check))))[0].bad;
+  const sql = await migratedDb();
+  await market(sql);
+  const c = walk(8).map((x, i) => Math.round(x * (1 + 0.012 * i) * 100) / 100);
+  await series(sql, "AEG", c, ["2026-12-01"]);
+  const k = DAYS.indexOf("2026-12-18");
+  await scan(sql, "AEG", "2026-12-18", c[k], c[k] / c[k - 1] - 1);
+  await sql.query("update screen_days set ret5 = $1, ret20 = $2 where symbol = 'AEG'", [c[k] / c[k - 5] - 1, c[k] / c[k - 20] - 1]);
+  assert.equal(await run(sql), 0, "right by session");
+  await sql.query("update screen_days set ret20 = ret20 + 0.01 where symbol = 'AEG'");
+  assert.equal(await run(sql), 1, "a wrong figure is still found");
+});
+
 test("splits, EMBJ 4:1: the scan store gets one price_adjustments row and closes_daily's earlier rows are divided by four, once", async () => {
   const sql = await migratedDb();
   const day = "2026-11-17"; // where the stored rows fall

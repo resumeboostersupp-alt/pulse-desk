@@ -9,6 +9,20 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "Ratings that agree with each other, and stored closes repaired",
+    changes: [
+      { kind: "fix", text: "Screener: when a day, 5-day or 20-day move is empty, the row says why, so you can tell missing data from no move." },
+      { kind: "fix", text: "Screener: a price that has not moved all year no longer counts as a new 52-week high." },
+      { kind: "fix", text: "Screener: a large stock's moves are counted on today's shares when it splits, so a recorded split no longer looks like a crash." },
+      { kind: "fix", text: "Screener: \"under a forward test\" covers only the ratings a test judges. Funds and stocks trading under $1M a day are marked as not judged." },
+      { kind: "fix", text: "Undervalued: a smaller stock whose Signal card reads Sell is no longer marked a buy there (CVGI, SCHL and DBI were)." },
+      { kind: "model", text: "The best-buy formula's live record treats stocks with the same model chance as level, so its picks no longer depend on list order." },
+      { kind: "data", text: "The stored closes were repaired: 47 missing sessions filled, one unrecorded split applied (EMBJ, 4-for-1), and 7,967 scan rows measured again by trading session with the official close. Every old figure is kept." },
+      { kind: "fix", text: "The check of the scan's 5- and 20-day returns counts trading sessions, so a stock with a missing day no longer reads as an error." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "Steadier pages, shorter phone lists, and growth for the breakout watchlist",
     changes: [
       { kind: "fix", text: "Breakout's watchlist fills in earnings and sales growth for its stocks through the evening after each close, watchlist first, so you can judge PANW, CRWD or FTNT on growth instead of reading \"not read yet\"." },
