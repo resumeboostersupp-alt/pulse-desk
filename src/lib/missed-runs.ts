@@ -18,8 +18,14 @@ export const MISSED_STARTS = 3;
 export const MISSED_GRACE_MS = 12 * 60_000;
 /** A run begun this long before a start's time still counts for it (actions-upkeep-lib.mjs EARLY_MIN). */
 export const EARLY_MS = 2 * 60_000;
-/** Starts are counted over at most this window after the newest run (keeps one read cheap). */
+/** Starts are counted over this window before the list's time first (keeps one read cheap). */
 export const LOOKBACK_MS = 4 * 86_400_000;
+/**
+ * cicd2 round 2: and over this one when the short window holds fewer than MISSED_STARTS of them. With the 4 days alone a
+ * weekly job (proof-digest, repo-files) could never be called late, and a weekday job that had stopped for good turned
+ * quiet again every weekend.
+ */
+export const LONG_LOOKBACK_MS = 35 * 86_400_000;
 
 export type LateRun = { workflow: string; file: string; missed: number; lastRunAt: number; dueSince: number };
 export type LateItem = { id: string; level: "amber"; text: string };
@@ -29,8 +35,10 @@ type Log = { storedAt: number; latest: { workflow: string; at: number; branch?: 
 /** The scheduled starts a job has missed since its newest run, as of `asOf`; null when it is on time or unknown. */
 export function missedStarts(s: WorkflowSchedule, lastRunAt: number, asOf: number): LateRun | null {
   if (!Number.isFinite(lastRunAt) || !Number.isFinite(asOf) || lastRunAt > asOf) return null;
-  const from = Math.max(lastRunAt + EARLY_MS, asOf - LOOKBACK_MS);
-  const fires = firesBetween(s.crons, from, asOf - MISSED_GRACE_MS).filter((t) => t > lastRunAt + EARLY_MS);
+  const since = lastRunAt + EARLY_MS;
+  const over = (ms: number) => firesBetween(s.crons, Math.max(since, asOf - ms), asOf - MISSED_GRACE_MS).filter((t) => t > since);
+  let fires = over(LOOKBACK_MS);
+  if (fires.length < MISSED_STARTS && since < asOf - LOOKBACK_MS) fires = over(LONG_LOOKBACK_MS);
   if (fires.length < MISSED_STARTS) return null;
   return { workflow: s.workflow, file: s.file, missed: fires.length, lastRunAt, dueSince: fires[0] };
 }

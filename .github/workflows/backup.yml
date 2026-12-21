@@ -45,8 +45,11 @@ jobs:
           set -euo pipefail
           base="https://pulse-desk-kappa-two.vercel.app/api/jobs"
           mkdir -p out
-          curl -sS --max-time 120 -A "github-actions-backup" -H "Authorization: Bearer $CRON_SECRET" "$base?backup=list" -o out/list.json
-          cat out/list.json
+          code=$(curl -sS --max-time 120 -w "%{http_code}" -A "github-actions-backup" -H "Authorization: Bearer $CRON_SECRET" "$base?backup=list" -o out/list.json || echo 000)
+          cat out/list.json || true
+          if [ "$code" != "200" ]; then echo "::error::the table list answered $code"; exit 1; fi
+          # cicd2 round 2: an answer that lists no table would leave an empty backup on a green run.
+          if [ "$(jq -r '(.tables // []) | length' out/list.json)" -lt 1 ]; then echo "::error::the site listed no table to back up"; exit 1; fi
           for table in $(jq -r '.tables[].table' out/list.json); do
             after=""
             pages=0

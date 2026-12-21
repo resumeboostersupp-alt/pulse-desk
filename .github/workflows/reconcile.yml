@@ -24,13 +24,17 @@ concurrency:
 jobs:
   reconcile:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    # cicd2 round 2: up to 30 minutes' wait for the window (scripts/wait-db-window.sh), then one call.
+    timeout-minutes: 36
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Compare the stored copies
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
+          # The route stores its result: a late start waits for the next window (12-20 ran at :19 and :22).
+          waited=$(bash scripts/wait-db-window.sh 0 6)
+          echo "waited ${waited}s for the write window, now $(date -u +%H:%M:%S)"
           code=$(curl -sS -o reconcile.json -w "%{http_code}" --max-time 240 -H "Authorization: Bearer $CRON_SECRET" \
             "https://pulse-desk-kappa-two.vercel.app/api/collect?only=reconcile" || echo 000)
           echo "status $code"

@@ -65,7 +65,11 @@ jobs:
         run: npm install -g npm@11.9.0 --no-audit --no-fund
       - if: steps.nm.outputs.cache-hit != 'true'
         run: npm ci
+      # cicd2 round 2: the typecheck ran out of Node's own memory limit at about 2 GB twice on 2026-12-08 (runs
+      # 48184605154, 48189530491). The limit is stated here, inside the 16 GB of GitHub's public-repository runners.
       - run: npm run typecheck
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
       - run: npm run build
 
   # Each shard runs every part of package.json's "test" script with node's --test-shard (scripts/test-shard.mjs), so

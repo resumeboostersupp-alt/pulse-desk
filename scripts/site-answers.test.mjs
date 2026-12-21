@@ -27,7 +27,7 @@ const JUDGED_ELSEWHERE = {
   "sources.yml:/api/sources": "the python judge fails on anything but 200 or 503 with a verdict",
 };
 
-const SITE = /pulse-desk-kappa-two\.vercel\.app|\$SITE\b|\$\{SITE\}|\$url\b/;
+const SITE = /pulse-desk-kappa-two\.vercel\.app|\$SITE\b|\$\{SITE\}|\$url\b|\$base\b/;
 
 /** Every curl to the site: the file, its line, what it asks for, and the run block it sits in. */
 export function siteCalls(file, text) {
@@ -69,6 +69,8 @@ test("the detector finds a call and tells a judged code from an unjudged one", (
   assert.equal(judged(good[0]), true);
   assert.equal(judged(siteCalls("x.yml", '        run: curl -fsS "$SITE/api/jobs?mode=b"\n')[0]), true);
   assert.equal(judged(siteCalls("x.yml", '        run: curl -sS "$SITE/api/jobs?mode=b" || true\n')[0]), false);
+  // cicd2 round 2: backup.yml's address sits in $base, which this did not see.
+  assert.equal(judged(siteCalls("x.yml", '          curl -sS "$base?backup=list" -o list.json\n')[0]), false);
 });
 
 test("every call to the site fails its run on an answer other than 200 or 409, or is judged elsewhere for a stated reason", () => {

@@ -54,6 +54,8 @@ jobs:
             echo "$mode HTTP $code"; head -c 1000 run.json 2>/dev/null; echo
             echo "- $mode HTTP $code: $(jq -r '.note // "no answer"' run.json 2>/dev/null)" >> "$GITHUB_STEP_SUMMARY"
             case "$code" in 200|409) ;; *) echo "::error::$mode answered HTTP $code (200 or 409 expected)"; bad=1 ;; esac
+            # cicd2 round 2: HTTP 200 with ok:false means the step wrote nothing (2026-12-20 02:01, "SPY's stored closes are too few", on a green run).
+            if [ "$code" = "200" ] && [ "$(jq -r '.ok' run.json)" = "false" ]; then echo "::error::$mode wrote nothing: $(jq -r '.note // "no note"' run.json | head -c 200)"; bad=1; fi
           done
           [ "$bad" = 0 ]
 

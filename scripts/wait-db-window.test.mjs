@@ -36,7 +36,7 @@ test("never waits a whole half hour", () => {
 
 // bets7: the window-gated jobs that run less than hourly (rt2's clock restarts only the half-hourly and hourly ones, so
 // a late start of these lost the day) wait too, and bets7's backtest job from its first version.
-const DAILY = ["learn1-ratings.yml", "signals1-grade.yml", "value1-grade.yml", "media6-features.yml", "senate-ptr.yml", "proof-digest.yml", "bets7-history.yml", "screener-grade.yml"];
+const DAILY = ["learn1-ratings.yml", "signals1-grade.yml", "value1-grade.yml", "media6-features.yml", "senate-ptr.yml", "proof-digest.yml", "bets7-history.yml", "screener-grade.yml", "reconcile.yml"];
 for (const [file, cap] of [["bets-grade.yml", 30 + 8], ["bets5-verdicts.yml", 30 + 4], ...DAILY.map((f) => [f, 30 + 2])]) {
   test(`${file} waits for the window and its time cap covers the wait`, () => {
     const yml = readFileSync(new URL(`../.github/workflows/${file}`, import.meta.url), "utf8");
