@@ -5,7 +5,9 @@
 // date and source on hover, and a missing figure says why. The score and the verdict are not tested yet: a forward
 // record is registered (2026-12-14-value1-value-score-forward) and the page says so on one small line.
 import { SinceCall } from "@/components/since-call";
-import { useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { EarningsCell, useNextEarnings } from "@/components/ui/earnings-cell";
+import type { EarningsFor } from "@/lib/next-earnings.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { loadValue, loadValueForSymbol, type PastTest, type ValueFor, type ValueListRow, type ValueLoad, type ValueQuery, type Verdict } from "@/lib/value/value.functions";
 import { CAP_BANDS, CONTEXT_EMPTY, DEFAULT_QUERY, PRICE_BANDS, SOURCES, insiderEmpty, shortWhy, sparseHidden, type ColumnKey } from "@/lib/value/view";
@@ -63,6 +65,13 @@ function secTitle(r: ValueListRow, what: string) {
 }
 
 type Col = { key: ColumnKey | null; label: string; title: string; cell: (r: ValueListRow) => ReactNode; group: string };
+
+// tabs23: when each row's company next reports (one read for the page's rows); a BUY just before a report carries a gap
+// risk its value score does not see.
+const Earnings = createContext<EarningsFor | null | undefined>(undefined);
+function NextReport({ symbol }: { symbol: string }) {
+  return <EarningsCell got={useContext(Earnings)} symbol={symbol} />;
+}
 const COLS: Col[] = [
   { key: "verdict", group: "", label: "Verdict", title: `${VALUE_WORDS.word}: in the top fifth of the list, quality passes and no Sell signal. Otherwise NOT A BUY with the reason. ${VALUE_WORDS.proven ? "" : "Not a proven edge: its forward record is still running."}`, cell: (r) => <span className="flex flex-col gap-0.5"><VerdictBadge v={r.verdict} /><span className="text-[11px] text-muted" title={r.verdict.line}>{reasonText(r.verdict)}</span></span> },
   { key: "rank", group: "", label: "#", title: "The list's own order: quality passes, then unclear, then value trap risk; within each, value score high to low", cell: (r) => r.rank },
@@ -70,6 +79,7 @@ const COLS: Col[] = [
   { key: "score", group: "Score", label: "Value score", title: "Valuation plus the momentum tilt, 0 to 100 (higher = cheaper on these measures). Not tested yet.", cell: (r) => <span title={`Valuation ${r.valuation}, tilt ${r.tilt > 0 ? "+" : ""}${r.tilt}`}>{r.score.toFixed(1)}</span> },
   // tabs21: under the close the score was worked on, the price now and the move since, once the stream has a newer print.
   { key: "close", group: "", label: "Price", title: "The session close the score was worked on; under it, the price now and the move since when the stream has a newer print", cell: (r) => <><span title={`The ${r.day} close; source: ${SOURCES.close}`}>${r.close.toFixed(2)}</span><SinceCall symbol={r.s} kind="equity" close={r.close} day={r.day} compact /></> },
+  { key: null, group: "", label: "Next report", title: "When the company next reports earnings, from the dates the site stores (Nasdaq's per-stock date and its calendar); ~ an expected date, bold inside a week, amber when the date was read more than 3 days ago", cell: (r) => <NextReport symbol={r.s} /> },
   { key: "marketValue", group: "", label: "Mkt value", title: "Close times the filed share count (split adjusted)", cell: (r) => <span title={secTitle(r, "Market value")}>{bn(r.marketValue)}</span> },
   { key: null, group: "", label: "Sector", title: "Nasdaq's sector for the listing", cell: (r) => <span className="text-muted">{r.sector || "–"}</span> },
   { key: "pe", group: "Valuation", label: "P/E", title: "Price over twelve months' earnings", cell: (r) => <F f={r.ratios.pe} show={(v) => v.toFixed(1)} title={secTitle(r, "P/E")} /> },
@@ -130,6 +140,7 @@ export function UndervaluedTab() {
   // tabs15: a column almost no row on this page has a figure for is left out, saying why (sparseHidden).
   const hidden = page ? sparseHidden(page.rows, q.sort) : [];
   const cols = hidden.length ? COLS.filter((c) => !hidden.some((h) => h.key === c.key)) : COLS;
+  const earnings = useNextEarnings(page ? page.rows.map((r) => r.s) : []);
   const sortBy = (key: ColumnKey) => set({ sort: key, dir: q.sort === key ? (q.dir === "asc" ? "desc" : "asc") : key === "rank" || key === "verdict" || key === "pe" || key === "evEbit" || key === "evSales" || key === "pb" || key === "forwardPe" || key === "peg" ? "asc" : "desc" });
   const sel = "rounded-md border border-border bg-surface px-2 py-1 text-sm";
 
@@ -175,6 +186,7 @@ export function UndervaluedTab() {
               {hidden.map((h) => `${COLS.find((c) => c.key === h.key)?.label ?? h.key} (${h.have} of ${page.rows.length} rows)`).join(" and ")} left out of this page: analysts&apos; forecasts and targets have not been read since Nasdaq refused the site on 2026-12-08. Each stock&apos;s page still shows a stored figure with its date.
             </p>
           )}
+          <Earnings.Provider value={earnings}>
           <div className="overflow-x-auto rounded-xl border border-border">
             <table className="w-full text-sm">
               <thead className="bg-surface text-left text-xs text-muted">
@@ -196,6 +208,7 @@ export function UndervaluedTab() {
               </tbody>
             </table>
           </div>
+          </Earnings.Provider>
           <div className="flex items-center gap-2 text-xs text-muted">
             <span>{page.total ? `${n0(q.offset + 1)}–${n0(Math.min(page.total, q.offset + q.limit))} of ${n0(page.total)}` : "0"}</span>
             <button type="button" className="rounded border border-border px-2 py-0.5 disabled:opacity-40" disabled={q.offset === 0} onClick={() => setQ((x) => ({ ...x, offset: Math.max(0, x.offset - x.limit) }))}>Previous</button>

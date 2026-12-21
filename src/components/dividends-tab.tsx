@@ -25,6 +25,8 @@ import { dividendTrust } from "@/lib/plain/say-b";
 import { simpleColumns } from "@/lib/plain/reading-mode";
 import { PART_ORDER, partWhyWords, SAFETY_CUT_TEST, SAFETY_LACKS, SAFETY_MAX, SAFETY_PORTFOLIO_TEST, SAFETY_UNTESTED, safety } from "@/lib/dividend-safety";
 import { SessionAsOf } from "@/components/ui/session-as-of";
+import { buyByDay } from "@/lib/tabs23";
+import { newYorkNow } from "@/lib/nyse-calendar";
 
 const n0 = (x: number) => x.toLocaleString("en-US");
 const money = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `$${x.toFixed(x < 2 ? 3 : 2)}`);
@@ -112,7 +114,7 @@ const C: Record<string, Col> = {
   ttm: { key: "ttm", label: "Paid in 12 months", numeric: true, right: true, title: "Cash per share over the 365 days to the read day (on today's share basis)", value: (r) => r.ttm, cell: (r) => <>{money(r.ttm)}{r.special > 0 ? <span className="ml-1 text-warn" title={`${money(r.special)} of it was one-off (special) payments`}>*</span> : null}</> },
   freq: { key: "freq", label: "Paid", numeric: false, title: "The payer's usual rhythm, from the gaps between its last twelve regular payments", value: (r) => r.freq, cell: (r) => <span className="text-muted">{r.freq}{r.variable ? ", varies" : ""}</span> },
   last: { key: "last", label: "Last ex-day", numeric: false, title: "The newest ex-dividend day on file and its amount per share", value: (r) => r.lastDay, cell: (r) => <span className="text-muted">{r.lastDay ?? "–"}{r.lastAmt != null ? ` · ${money(r.lastAmt)}` : ""}</span> },
-  next: { key: "next", label: "Next ex-day (est.)", numeric: false, title: "An ESTIMATE: the last regular ex-day plus the payer's usual gap. Not an announced date; a company can move, change or stop a payment.", value: (r) => r.nextEst, cell: (r) => (r.nextEst ? <span>~{r.nextEst}</span> : <span className="text-muted">–</span>) },
+  next: { key: "next", label: "Next ex-day (est.)", numeric: false, title: "An ESTIMATE: the last regular ex-day plus the payer's usual gap. Not an announced date; a company can move, change or stop a payment. Under it, the last session to buy and still be paid it (a share bought on the ex-day or later is not).", value: (r) => r.nextEst, cell: (r) => (r.nextEst ? <NextExCell nextEst={r.nextEst} /> : <span className="text-muted">–</span>) },
   po: { key: "po", label: "Payout: earnings / cash flow", numeric: true, title: "Dividends paid over net income, and over free cash flow (cash from operations less capital spending), same twelve months, from SEC filings", value: (r) => r.poE ?? r.poF, cell: payoutCell, csv: (r) => (r.poNote === "n/c" ? "not comparable" : r.poE ?? "") },
   streak: { key: "streak", label: "Raises in a row", numeric: true, right: true, title: "Complete calendar years in a row whose regular dividend was above the year before. The store holds about twelve years, so a run that fills it reads \"N+\".", value: (r) => r.streak, cell: (r) => streakText(r.streak, r.streakPlus), csv: (r) => streakText(r.streak, r.streakPlus) },
   noCut: { key: "noCut", label: "Years without a cut", numeric: true, right: true, title: "Complete calendar years in a row whose regular dividend was not below the year before (within 2%)", value: (r) => r.noCut, cell: (r) => streakText(r.noCut, r.noCutPlus), csv: (r) => streakText(r.noCut, r.noCutPlus) },
@@ -145,6 +147,17 @@ const C: Record<string, Col> = {
 const cols = (keys: string) => keys.split(" ").map((k) => C[k]);
 
 type ViewDef = { k: string; title: string; what: ReactNode; cols: Col[]; sort: { key: string; dir: SortDir }; only?: (r: DivRow) => boolean; foot: ReactNode; /** Plain reading: the five columns Simple shows; the rest are in Detailed. */ simple: string; /** A label shown in both readings (the safety score's "untested"). */ badge?: { text: string; title: string } };
+
+/** tabs23: the estimated ex-day, and under it the last session to buy and still be paid it (an estimate too). */
+function NextExCell({ nextEst }: { nextEst: string }) {
+  const by = buyByDay(nextEst, newYorkNow(Date.now()).day);
+  return (
+    <span>
+      ~{nextEst}
+      {by ? <span className="block text-[11px] text-muted" title={`The last session to own the shares at the close and still be paid, if the ex-day is ${nextEst} as estimated. Not an announced date.`} data-buy-by="" suppressHydrationWarning>~{by.words}</span> : null}
+    </span>
+  );
+}
 
 function Table({ def, rows, onOpen, day }: { def: ViewDef; rows: readonly DivRow[]; onOpen: (s: string, list: readonly DivRow[]) => void; day: string }) {
   const [sort, setSort] = useState(def.sort);

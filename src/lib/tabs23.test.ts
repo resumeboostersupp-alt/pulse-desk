@@ -130,3 +130,46 @@ test("Deals' waiting headlines and Best buys show their first rows, then the res
   assert.match(best, /useShowFirst\(view && !\("unavailable" in view\) \? view\.rows : NO_BEST, FIRST_ROWS, "BUYs"\)/);
   assert.match(best, /\{first\.shown\.map\(\(b, i\) => <Row /);
 });
+
+// ---------------------------------------------------------------- D: one decision aid per tab
+
+test("Undervalued: each row says when the company next reports, from one read for the page's rows", async () => {
+  const { earningsShort, earningsSoon } = await import("./next-earnings.ts");
+  const at = "2026-12-20T15:00:00Z";
+  assert.equal(earningsShort(null, "2026-12-21"), "not read");
+  assert.equal(earningsShort({ date: null, timing: null, confirmed: false, readAt: at }, "2026-12-21"), "none ahead");
+  assert.equal(earningsShort({ date: "2026-12-21", timing: "a", confirmed: true, readAt: at }, "2026-12-21"), "today");
+  assert.equal(earningsShort({ date: "2026-12-22", timing: "b", confirmed: false, readAt: at }, "2026-12-21"), "~tomorrow");
+  assert.equal(earningsShort({ date: "2027-01-29", timing: null, confirmed: true, readAt: at }, "2026-12-21"), "Jan 29 · 39d");
+  assert.equal(earningsSoon({ date: "2026-12-28", timing: null, confirmed: true, readAt: at }, "2026-12-21"), true);
+  assert.equal(earningsSoon({ date: "2026-12-29", timing: null, confirmed: true, readAt: at }, "2026-12-21"), false);
+  assert.equal(earningsSoon(null, "2026-12-21"), false);
+  const fn = src("lib/next-earnings.functions.ts");
+  assert.match(fn, /readNextEarnings\(await getSql\(\), data\.symbols, today\)/);
+  assert.match(fn, /\.slice\(0, EARNINGS_READ_MAX\)/);
+  const ui = src("components/undervalued-tab.tsx");
+  assert.match(ui, /const earnings = useNextEarnings\(page \? page\.rows\.map\(\(r\) => r\.s\) : \[\]\);/);
+  assert.match(ui, /label: "Next report",[^\n]*cell: \(r\) => <NextReport symbol=\{r\.s\} \/>/);
+  assert.match(ui, /<Earnings\.Provider value=\{earnings\}>/);
+});
+
+test("Dividends: the estimated ex-day says the last session to buy and still be paid", async () => {
+  const { buyByDay } = await import("./tabs23.ts");
+  // Thursday 2027-01-14 ex-day: buy by Wednesday the 13th.
+  assert.deepEqual(buyByDay("2027-01-14", "2026-12-21"), { day: "2027-01-13", words: "buy by Jan 13" });
+  // A Monday ex-day after a weekend: the Friday before.
+  assert.equal(buyByDay("2027-01-11", "2026-12-21")?.day, "2027-01-08");
+  // An estimate on a Saturday: the Friday.
+  assert.equal(buyByDay("2027-01-09", "2026-12-21")?.day, "2027-01-08");
+  // The day after a holiday (New Year's Day 2027 is a Friday): the Thursday.
+  assert.equal(buyByDay("2027-01-04", "2026-12-21")?.day, "2026-12-31");
+  // Tomorrow's ex-day: today's close.
+  assert.equal(buyByDay("2026-12-22", "2026-12-21")?.words, "buy by today's close");
+  // No estimate, or one not after today: nothing.
+  assert.equal(buyByDay(null, "2026-12-21"), null);
+  assert.equal(buyByDay("2026-12-21", "2026-12-21"), null);
+  assert.equal(buyByDay("2026-12-01", "2026-12-21"), null);
+  const ui = src("components/dividends-tab.tsx");
+  assert.match(ui, /cell: \(r\) => \(r\.nextEst \? <NextExCell nextEst=\{r\.nextEst\} \/>/);
+  assert.match(ui, /const by = buyByDay\(nextEst, newYorkNow\(Date\.now\(\)\)\.day\);/);
+});
