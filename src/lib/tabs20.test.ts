@@ -127,3 +127,21 @@ test("item 5: Undervalued, Short interest and Dividends carry their figure's lin
   for (const [f, s] of want) assert.ok(src(f).includes(s), f);
   assert.match(lineageNote("short-share", { readAt: "2026-12-12" }), /^Short share: shares sold short over the share count, as of FINRA's settlement day\. From FINRA, read 2026-12-12\./);
 });
+
+test("item 4: the chart's plot is a new box, never the loading holder restyled", () => {
+  const pc = src("src/components/price-chart.tsx");
+  // the holder and the plot carry different keys, so React mounts the plot instead of reusing the holder's box
+  assert.match(pc, /<div key="holder" data-chart-holder role=/);
+  assert.match(pc, /<div\s+key="plot"\s+className="relative h-72 w-full/);
+  // every loading, failed and empty state draws through the one holder
+  assert.equal((pc.match(/className=\{`flex \$\{kind === "fx" \? "h-72" : "h-\[21\.5rem\]"\}/g) ?? []).length, 1);
+});
+
+test("item 4: the market section holds a phone screen until a market is open; the Signal card holds 40rem from sm up", async () => {
+  const { MARKET_WAIT_HOLD } = await import("./market-layout.ts");
+  assert.equal(MARKET_WAIT_HOLD, "min-h-[100dvh] lg:min-h-0");
+  const desk = src("src/components/desk.tsx");
+  assert.ok(desk.includes('lg:order-2 ${!selected && board === null && !boardError ? MARKET_WAIT_HOLD : ""}'));
+  assert.match(desk, /board === null && !boardError \? "Opening the market…" : "Pick a market\."/);
+  assert.match(src("src/components/signal-card.tsx"), /export const SIGNAL_READING_HOLD = "min-h-\[100dvh\] sm:min-h-\[40rem\]";/);
+});

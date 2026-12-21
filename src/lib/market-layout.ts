@@ -55,3 +55,10 @@ export function marketKindWord(kind: MarketKind, { symbol, fund = false }: { sym
   if (kind === "equity" && fund) return "Fund";
   return WORD[kind] ?? "Market";
 }
+
+/**
+ * tabs20: the market section's height while no market is open yet (the server's page, and the board's first read on
+ * /?tab=markets): a screen on a phone, where the Prices list sits under the section; nothing on a computer, where the
+ * list is beside it.
+ */
+export const MARKET_WAIT_HOLD = "min-h-[100dvh] lg:min-h-0";
