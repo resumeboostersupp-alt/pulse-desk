@@ -7,6 +7,8 @@
 // by default, who chose each trade, rows that read as sentences, short committee names, the views each led by a
 // plain sentence, a Late filers list, and the filters folded behind one "Filter" button with searchable pickers.
 // Dates and numbers are written by hand (congress-who.ts), never by the browser's locale.
+import { TabLead } from "@/components/ui/tab-lead";
+import { congressLead } from "@/lib/tab-leads";
 import { StockSignal, useSignalCells } from "@/components/signals-today";
 import { usePhoneRows } from "@/components/ui/phone-list";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -288,6 +290,7 @@ function LeanBlock({ committees, onTicker }: { committees: Array<{ code: string;
       {load?.unavailable && <p className="mt-2 text-sm text-muted">This did not load ({load.unavailable}).</p>}
       {lean && (
         <>
+          {!lean.filtered && <TabLead className="mt-2" text={congressLead(lean.bought, lean.sold)} />}
           <p className="mt-1 text-xs text-muted">
             As of {fmtDay(lean.asOf, lean.thisYear)}: {plural(lean.scored, "stock", "stocks")} {lean.filtered ? "in this filtered view" : `scored from ${plural(lean.rows, "stock trade", "stock trades")} made public in the last 90 days`}; the newest disclosure on file is {lean.newest ? fmtDay(lean.newest, lean.thisYear) : DASH}. House only.
             {lean.filtered ? " Filtered view: the score's test is of the unfiltered list." : ""}

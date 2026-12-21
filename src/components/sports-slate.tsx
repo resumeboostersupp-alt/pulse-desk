@@ -302,14 +302,15 @@ function SportsLead({ view }: { view: SportsSlateView }) {
     <AnswerLine
       className="mt-3"
       trust="untested"
-      sentence={`Each price is the exchanges' chance that side wins; this site has no model for these sports. ${r ? `${recordLine(r.kalshi, "Kalshi")}.` : ""}`}
+      sentence={`${soon[0] ? `Clearest NHL favourite in the next two days: ${soon[0].fav.place} ${soon[0].fav.common}, ${pct(soon[0].p)} on ${soon[0].venue}. ` : ""}Each price is the exchanges' chance that side wins; this site has no model for these sports. ${r ? `${recordLine(r.kalshi, "Kalshi")}.` : ""}`}
       source="Kalshi and Polymarket stored prices; NHL schedule from nhl.com"
       asOf={view.nhl.readAt ? nyTime(Date.parse(view.nhl.readAt)) : null}
       extra={
         soon.length ? (
           <>
-            <span className="font-medium text-fg">Clearest NHL favourites in the next two days</span>:{" "}
-            {soon.map((x, i) => (
+            <span className="font-medium text-fg">Next clearest</span>:{" "}
+            {soon.length < 2 ? "no other priced game" : null}
+            {soon.slice(1).map((x, i) => (
               <span key={x.g.id} suppressHydrationWarning>
                 {i ? "; " : ""}
                 {x.fav.place} {x.fav.common} {pct(x.p)} ({x.venue}, stored {nyTime(Date.parse(x.seenAt ?? ""))})

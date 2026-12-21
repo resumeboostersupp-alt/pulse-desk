@@ -1,3 +1,4 @@
+import { nflLead } from "@/lib/tab-leads";
 import { PhoneList } from "@/components/ui/phone-list";
 import { useEffect, useMemo, useState } from "react";
 import { View, ViewBar } from "@/components/ui/page-views";
@@ -734,7 +735,7 @@ export function NflDesk() {
         <AnswerLine
           className="mt-2"
           trust={MODEL_PASSED ? "passed" : "no edge"}
-          sentence={<>Each card leads with the betting market's favourite and its chance, because nothing this site has built beats the market yet. {MODEL_PASSED ? nflGameResults.headline : "Our own models are shown underneath as \"being tested\" or \"lost to the market\", never as picks."}</>}
+          sentence={<>{core ? nflLead(core.matchups, Date.now(), (t) => new Date(t).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" })) : null} Nothing this site has built beats the market yet, so each card leads with the market's favourite. {MODEL_PASSED ? nflGameResults.headline : "Our own models are shown underneath as \"being tested\" or \"lost to the market\", never as picks."}</>}
           source="the exchanges' prices and the site's game model"
           // A time, not a week number (tabs upgrade 2026-12-07): when the stored exchange prices were read, else the schedule.
           asOf={view.exchanges.readAt ? nyTime(Date.parse(view.exchanges.readAt)) : view.core.readAt ? nyTime(Date.parse(view.core.readAt)) : null}

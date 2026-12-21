@@ -84,12 +84,15 @@ function Cell({ r, k, max, centre, extra = "" }: { r: OverviewRow; k: Exclude<So
 function DayLead({ rows, readAt }: { rows: OverviewRow[]; readAt: string | null }) {
   const d = dayLead(rows);
   if (!d.up && !d.down) return null;
+  // tabs29: the day the closes belong to, not only when they were read (over a weekend the two are days apart).
+  const last = Math.max(0, ...rows.map((r) => r.lastAt ?? 0));
+  const closeDay = last ? new Date(last).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "America/New_York" }) : null;
   return (
     <p className="mt-1 text-sm">
       Over the last daily close: {d.up} of {rows.length} up, {d.down} down.
       {d.top ? <> Biggest rise: {d.top.name} <span className={`font-mono ${tone(d.top.d1)}`}>{pctText(d.top.d1)}</span>.</> : null}
       {d.bottom ? <> Biggest fall: {d.bottom.name} <span className={`font-mono ${tone(d.bottom.d1)}`}>{pctText(d.bottom.d1)}</span>.</> : null}
-      <span className="block text-xs text-muted">Source: Yahoo Finance daily closes of each front-month future · as of {when(readAt)}. A description, not a forecast.</span>
+      <span className="block text-xs text-muted">Source: Yahoo Finance daily closes of each front-month future{closeDay ? `, the newest of ${closeDay}` : ""} · read {when(readAt)}. A description, not a forecast.</span>
     </p>
   );
 }

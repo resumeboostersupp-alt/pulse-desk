@@ -4,6 +4,8 @@
 // is any), the market's pick, our record at this price, the site's pick (only where a registered test passed), and the
 // outcomes with both exchanges side by side and the day's price path. Every rule is in src/lib/bet-value.ts.
 // Display only: nothing here places an order, sizes a stake or advises anyone; a pick is "the outcome we'd expect".
+import { TabLead } from "@/components/ui/tab-lead";
+import { betsLead } from "@/lib/tab-leads";
 import { Plain } from "@/components/plain/plain";
 import { Terms } from "@/components/plain/term";
 import { plainCrossGap } from "@/lib/plain/say";
@@ -524,7 +526,7 @@ export function BetValuePage({ venue, onOpenTests, eventsExtra }: { venue: "kals
       <View k="opportunities" lazy>
       <Panel tone="accent" label="Today's opportunities">
         <PanelHeader tone="accent" eyebrow={`${name} · stored list ${board ? et(board.asOf) : "…"}`} title="Today's opportunities" lineage="bet-price" readAt={board ? et(board.asOf) : null}>
-          Where there may be value right now, from the stored list and the site's own record. Money that locks in comes first; the rest is context. Nothing here is a tested edge unless it says so, and nothing here places an order.
+          From the stored list and the site's own record. Nothing here is a tested edge unless it says so, and nothing here places an order.
         </PanelHeader>
         {failed && <Status kind="error" onRetry={() => setAttempt((n) => n + 1)}>{failed}</Status>}
         {/* bets10 item 5: held at a screen's height while it reads (it arrives about 1,800 px tall on a wide screen and
@@ -532,6 +534,7 @@ export function BetValuePage({ venue, onOpenTests, eventsExtra }: { venue: "kals
         {!board && !failed && <div className="min-h-[100dvh]" data-board-held><Status kind="loading">Reading the stored list and the record…</Status></div>}
         {board && (
           <div className={`space-y-3 px-3 py-3 sm:px-5 ${busy ? "opacity-70" : ""}`}>
+            <TabLead text={betsLead(board.opportunities)} />
             <div className="grid gap-3 lg:grid-cols-2">
               {KINDS.map((k) => (
                 <OpportunityList key={k} kind={k} items={byKind(k)} />

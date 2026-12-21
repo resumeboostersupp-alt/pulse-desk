@@ -12,6 +12,8 @@ export type BoardTrends = {
   unavailable: string | null;
   /** The rows the scan does not cover (mostly funds), filled from Yahoo's daily closes: how many, to which close, and a note (a pause, or how many start from a stored close). */
   others?: { count: number; day: string | null; paused: string | null };
+  /** tabs29: rows still to be read from Yahoo: the page shows what is stored first and asks once more for these. */
+  toRead?: number;
 };
 
 // Rows the scan does not cover (tabs upgrade 2026-12-07): Yahoo's batched spark answer (query1.finance.yahoo.com, the
@@ -24,7 +26,7 @@ const OTHER_MAX = 1200;
 const otherKept = new Map<string, { at: number; trend: import("@/lib/fund-trends").FundTrend }>();
 let otherPausedDay: string | null = null;
 
-async function otherTrends(symbols: string[], now: number): Promise<{ trends: Map<string, import("@/lib/fund-trends").FundTrend>; paused: string | null }> {
+async function otherTrends(symbols: string[], now: number, keptOnly = false): Promise<{ trends: Map<string, import("@/lib/fund-trends").FundTrend>; paused: string | null; toRead?: number }> {
   const { sparkDaily, fundTrend, usTrend } = await import("@/lib/fund-trends");
   const { closesOf, usListing } = await import("@/lib/pipeline10/dropped");
   const { fillDropped } = await import("@/lib/pipeline10/dropped.server");
@@ -39,6 +41,7 @@ async function otherTrends(symbols: string[], now: number): Promise<{ trends: Ma
     if (hit && now - hit.at < OTHER_KEEP_MS) trends.set(s, hit.trend);
     else want.push(s);
   }
+  if (keptOnly) return { trends, paused: null, toRead: otherPausedDay === today ? 0 : want.length };
   if (otherPausedDay === today) return { trends, paused: "Yahoo refused this read today; the rest show – until tomorrow." };
   const chunks: string[][] = [];
   for (let i = 0; i < want.length; i += 20) chunks.push(want.slice(i, i + 20));
@@ -91,8 +94,9 @@ let kept: { at: number; day: string | null; rows: Map<string, { ret5: number | n
 const numOrNull = (v: unknown): number | null => (v == null || !Number.isFinite(Number(v)) ? null : Number(v));
 
 export const loadBoardTrends = createServerFn({ method: "POST" })
-  .validator((input: { symbols: string[] }) => ({
+  .validator((input: { symbols: string[]; /** tabs29: answer at once from what is stored, saying how many are left (toRead). */ stored?: boolean }) => ({
     symbols: (Array.isArray(input?.symbols) ? input.symbols : []).map((s) => String(s).trim().toUpperCase().replace(/[^A-Z0-9.^=-]/g, "").slice(0, 16)).filter(Boolean).slice(0, 2000),
+    stored: input?.stored === true,
   }))
   .handler(async ({ data }): Promise<BoardTrends> => {
     try {
@@ -116,9 +120,11 @@ export const loadBoardTrends = createServerFn({ method: "POST" })
         if (!r || (r.ret5 == null && r.ret20 == null)) uncovered.push(symbol);
       }
       let others: BoardTrends["others"] = undefined;
+      let toRead = 0;
       if (uncovered.length) {
         const { newestDay } = await import("@/lib/fund-trends");
-        const got = await otherTrends(uncovered, Date.now()).catch(() => ({ trends: new Map(), paused: "The Yahoo read failed." }));
+        const got = await otherTrends(uncovered, Date.now(), data.stored).catch(() => ({ trends: new Map(), paused: "The Yahoo read failed.", toRead: undefined }));
+        toRead = got.toRead ?? 0;
         let count = 0;
         for (const [symbol, t] of got.trends) {
           if (t.ret5 == null && t.ret20 == null) continue;
@@ -127,7 +133,7 @@ export const loadBoardTrends = createServerFn({ method: "POST" })
         }
         others = { count, day: newestDay(got.trends.values()), paused: got.paused };
       }
-      return { day: kept.day, rows: out, unavailable: null, others };
+      return { day: kept.day, rows: out, unavailable: null, others, ...(toRead ? { toRead } : {}) };
     } catch (error) {
       return { day: null, rows: {}, unavailable: error instanceof Error ? error.message : "The database did not answer." };
     }

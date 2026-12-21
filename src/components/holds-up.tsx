@@ -8,12 +8,13 @@ import { loadDigests, loadHoldsUp, type HoldsUpLine, type HoldsUpView } from "@/
 import { FIRST_DIGEST, type Digest } from "@/lib/proof-digest";
 import { stripLines, NO_CORRECTION } from "@/lib/holds-up";
 import { Fold } from "@/components/ui/fold";
+import { ReadAt } from "@/components/ui/read-at";
 import { PhoneList } from "@/components/ui/phone-list";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { SiteLink, TestLink } from "@/components/ui/site-link";
 import { pageTitle, type Tab } from "@/lib/nav";
 
-type Load = { view: HoldsUpView | null; unavailable: string | null };
+type Load = { view: HoldsUpView | null; unavailable: string | null; at?: string | null };
 
 function useHoldsUp(): Load | null {
   const load = useServerFn(loadHoldsUp);
@@ -147,7 +148,10 @@ export function ProofStrip() {
   const lines = s?.view ? stripLines(s.view) : null;
   return (
     <section aria-label="What holds up" data-proof-strip className="rounded-xl border border-border bg-surface px-4 py-2.5">
-      <p className="text-xs font-semibold uppercase tracking-wider text-muted">What holds up</p>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <p className="text-xs font-semibold uppercase tracking-wider text-muted">What holds up</p>
+        <ReadAt at={s?.at} every="30 min" hold={!s} />
+      </div>
       {lines ? (
         <ul className="mt-1 space-y-0.5 text-sm">
           {lines.map((t) => <li key={t}>{t}</li>)}

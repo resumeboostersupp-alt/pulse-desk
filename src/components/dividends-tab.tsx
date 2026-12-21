@@ -2,6 +2,8 @@
 // which ones make the most money"). One stored table (dividends.server.ts), six ranked views of it in sub-tabs (the sixth, Safest payers, shows an untested score with its parts), one
 // set of filters over all of them, and a drawer per row. Every figure is a description of past payments and prices:
 // nothing here is a tested signal, and the page says so. Rules and conventions: src/lib/dividends.ts.
+import { TabLead } from "@/components/ui/tab-lead";
+import { dividendLead } from "@/lib/tab-leads";
 import { SignalCellView, useSignalCells } from "@/components/signals-today";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useStreamPrice } from "@/lib/use-stream-price";
@@ -487,6 +489,7 @@ export function DividendsTab() {
       {load && !view && <p className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">{load.unavailable ? `The table is not available right now: ${load.unavailable}` : "The table has not been built yet. The server reads each listing's dividend history from the first collector run after this tab was added, the most traded first (up to 16 a pass), and the table fills in from then."}</p>}
       {view && c && (
         <>
+          {!onMethod && <TabLead text={dividendLead(view.rows, c.medianYield, view.day)} />}
           <p className="text-xs text-muted" data-testid="dividends-asof" data-lineage="dividend-yield" title={lineageNote("dividend-yield", { readAt: view.newestRead ?? null })}>
             <SessionAsOf day={view.day} className="mr-1" />
             Prices are the {view.day} close. Dividend payments are from {SOURCE_WORDS}, read between {view.oldestRead?.slice(0, 10) ?? "–"} and {view.newestRead?.slice(0, 10) ?? "–"} (a payer is read again every 14 days). {n0(c.read)} of {n0(c.listed)} listings have been read so far{c.read < c.listed ? "; the rest are waiting their turn, so a payer may be missing from the lists below" : ""}. Table built {view.at.slice(0, 16).replace("T", " ")} UTC. {DESCRIPTIVE}

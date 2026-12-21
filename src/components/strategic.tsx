@@ -241,7 +241,7 @@ export function StrategicMaterials() {
     {
       key: "price",
       head: "Price",
-      has: (r) => priceOf(r) != null,
+      has: () => true, // tabs29: a figure still being read keeps its column, so none pushes in a second later
       cell: (r) => {
         const p = priceOf(r);
         if (!p) return dash;
@@ -253,7 +253,7 @@ export function StrategicMaterials() {
         );
       },
     },
-    { key: "day", head: "Day", has: (r) => r.figures.change != null, cell: (r) => <span className={tone(r.figures.change)}>{pctSigned(r.figures.change)}</span> },
+    { key: "day", head: "Day", has: () => true, cell: (r) => <span className={tone(r.figures.change)}>{pctSigned(r.figures.change)}</span> },
     {
       key: "move",
       head: "Since first action",
@@ -283,8 +283,9 @@ export function StrategicMaterials() {
     {
       key: "cap",
       head: "Market value",
-      has: (r) => r.figures.cap != null,
+      has: () => true,
       cell: (r) => {
+        if (!view) return <span className="text-xs text-muted">{view === null ? "not read" : "reading…"}</span>;
         const c = view?.caps[r.row.ticker];
         if (r.figures.cap == null || !c) return <span className="text-xs text-muted" title="The site's list build (Nasdaq screener figures) has no share count for this ticker, so no market value or money ÷ value.">no share count stored</span>;
         return (
@@ -295,7 +296,7 @@ export function StrategicMaterials() {
         );
       },
     },
-    { key: "share", head: "Money ÷ value", has: (r) => r.share != null, cell: (r) => (r.share != null ? `${(r.share * 100).toFixed(r.share < 0.1 ? 1 : 0)}%` : <span className="text-xs text-muted">{r.figures.cap == null ? "no market value" : "no dollar figure"}</span>) },
+    { key: "share", head: "Money ÷ value", has: () => true, cell: (r) => (!view ? <span className="text-xs text-muted">{view === null ? "not read" : "reading…"}</span> : r.share != null ? `${(r.share * 100).toFixed(r.share < 0.1 ? 1 : 0)}%` : <span className="text-xs text-muted">{r.figures.cap == null ? "no market value" : "no dollar figure"}</span>) },
   ];
   // The four sortable figures come first: the shared wide table shows six columns on a computer (the rest behind
   // "More columns") and four on a phone card.
@@ -358,7 +359,7 @@ export function StrategicMaterials() {
         {view === null && <p className="mt-2 text-xs text-muted">The stored closes and award check could not be read just now; the list and live prices still show.</p>}
         {view?.awards.note && <p className="mt-2 text-xs text-muted">{view.awards.note}</p>}
         <Boxed label="Companies the US government is backing" max={64} className="mt-2">
-          <WideTable ariaLabel="Companies the US government is backing" className="sm:overflow-x-auto sm:rounded-xl sm:border sm:border-border sm:bg-surface sm:px-2">
+          <WideTable keepSame ariaLabel="Companies the US government is backing" className="sm:overflow-x-auto sm:rounded-xl sm:border sm:border-border sm:bg-surface sm:px-2">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-xs text-muted">

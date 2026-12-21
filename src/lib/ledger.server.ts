@@ -1721,6 +1721,8 @@ export async function runCollector(options: CollectorOptions & { source?: string
 export type RecordRow = { group: string; label: string; quoted: number | null; graded: number; hits: number; pending: number };
 
 export type TrackRecord = {
+  /** tabs29: when the store was counted (the answer is kept a few minutes); absent on a copy kept before this. */
+  at?: string;
   persistent: boolean;
   prices: { points: number; markets: number; first: string | null; last: string | null };
   /** Every estimate kind in the table: graded (a yes or no), hits, voided and waiting (audit M4). */
@@ -1814,6 +1816,7 @@ export async function trackRecordFresh(sql: Sql): Promise<TrackRecord> {
   // Every read below is independent, so they go side by side (speed round 2026-12-07; they ran one after another).
   // Price-store totals come from kv (kept by the collector at most an hour old); the table is counted only when
   // nothing is kept yet (audit L17).
+  const at = new Date().toISOString();
   const since = windowStart("collector_runs", Date.now()) ?? new Date(Date.now() - 7 * 86400000).toISOString();
   const keptP = sql<{ value: unknown }>`select value from kv where key = 'store-stats'`;
   const entryP = sql<{ kind: string; quoted: number; graded: number; hits: number; pending: number }>`
@@ -1858,6 +1861,7 @@ export async function trackRecordFresh(sql: Sql): Promise<TrackRecord> {
   const nOrNull = (v: unknown) => (v == null || !Number.isFinite(Number(v)) ? null : Number(v));
   const row = (r: { kind: string; quoted: number; graded: number; hits: number; pending: number }) => ({ group: r.kind, label: `${Math.round(Number(r.quoted) * 100)}% level`, quoted: nOrNull(r.quoted), graded: n(r.graded), hits: n(r.hits), pending: n(r.pending) });
   return {
+    at,
     persistent: dbSource === "neon",
     prices: prices ? { points: n(prices.points), markets: n(prices.markets), first: prices.first ?? null, last: prices.last ?? null } : { points: 0, markets: 0, first: null, last: null },
     kinds,

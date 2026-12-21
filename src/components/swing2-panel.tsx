@@ -1,3 +1,6 @@
+import { SessionAsOf } from "@/components/ui/session-as-of";
+import { TabLead } from "@/components/ui/tab-lead";
+import { swingLead } from "@/lib/tab-leads";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SignalCellView, useSignalCells } from "@/components/signals-today";
 import { tradeResultWord } from "@/lib/gap-words";
@@ -136,7 +139,6 @@ export function Swing2Top({ oldFamiliesFiring }: { oldFamiliesFiring: number }) 
       <KpiRow
         label="Swing desk"
         at={view?.builtAt ?? null}
-        every="each close"
         items={[
           { key: "cands", label: PASSED ? "Candidates today" : "Stocks ranked today", value: view ? String(top.length) : "–", sub: view ? `${view.qualified} of ${view.read} read stocks qualify` : "first list after the next close" },
           { key: "fams", label: "Families firing", value: view ? String(firing.size + oldFamiliesFiring) : "–", sub: view ? `${firing.size} of ${FAMILIES2.length} new, ${oldFamiliesFiring} of 5 scored` : "among the stocks read", title: "Strategy families whose rule holds for at least one stock read today" },
@@ -154,18 +156,13 @@ export function Swing2Top({ oldFamiliesFiring }: { oldFamiliesFiring: number }) 
         flush
       >
         <div className="space-y-2 px-4 pt-3">
-          {/* Simple: today's first row read out in the three parts, as the pattern for every row. Detailed: the full record line. */}
-          {rows[0] && (
-            <div className="simple-only rounded-md border border-warn/40 bg-warn/5 px-3 py-2" data-testid="swing2-plain">
-              <p className="mb-1 text-xs text-muted">How to read a row, using today's first one. Every row on this list carries the same trust line.</p>
-              <Plain line={plainOf(rows[0], value?.tally?.verdict ?? "running")} />
-              <p className="mt-1 text-xs text-muted">The two lines are reference lines, not orders; nothing here is advice or a position size.</p>
-            </div>
-          )}
-          <p className={`rounded-md border border-warn/40 bg-warn/5 px-3 py-2 text-sm ${rows[0] ? "detail-only" : ""}`}>
+          {/* tabs29: who ranks first, and how far that can be trusted, before the method. */}
+          <TabLead hold={firstLoad || !!view} text={swingLead(top[0] ?? all[0] ?? null, view?.qualified ?? 0, view?.read ?? 0, view?.day ?? null, PASSED)} />
+          {view && <SessionAsOf day={view.day} />}
+          {firstLoad && <SessionAsOf day={null} hold />}
+          <p className={`rounded-md border border-warn/40 bg-warn/5 px-3 py-2 text-sm ${rows[0] || firstLoad ? "detail-only" : ""}`}>
             <strong>{WORDS.head}</strong> {armLine(L)} {WORDS.tail} The stop and target are reference lines, not orders; nothing here is advice or a position size.
           </p>
-          {narrowLine && <p className="rounded-md border border-warn/40 bg-warn/5 px-3 py-2 text-sm" data-testid="swing2-narrow">{narrowLine}</p>}
           <KnownWeaknesses id="swing2" />
           <div className="flex flex-wrap items-end gap-3">
             <Select label="Show" value={show} options={SHOW_FILTER} onChange={setShow} names={{ top: `Top ${R2.top}`, all: "Every stock read" }} />
@@ -182,6 +179,17 @@ export function Swing2Top({ oldFamiliesFiring }: { oldFamiliesFiring: number }) 
             <Select label="Price" value={price} options={PRICE_FILTER} onChange={setPrice} names={{ any: "Any", "5-20": "$5-20", "20-100": "$20-100", "100+": "$100+" }} />
             <span className="text-xs text-muted">Asset type: US stocks (funds and coins are not in this model yet)</span>
           </div>
+          {/* tabs29: these two arrive with the list, so they sit where its loading rows were. Above the filters they pushed
+              everything down when they landed (0.091 of layout shift on swing/all wide). Simple: today's first row read
+              out in the three parts, as the pattern for every row. Detailed: the full record line, above. */}
+          {narrowLine && <p className="rounded-md border border-warn/40 bg-warn/5 px-3 py-2 text-sm" data-testid="swing2-narrow">{narrowLine}</p>}
+          {rows[0] && (
+            <div className="simple-only rounded-md border border-warn/40 bg-warn/5 px-3 py-2" data-testid="swing2-plain">
+              <p className="mb-1 text-xs text-muted">How to read a row, using today's first one. Every row on this list carries the same trust line.</p>
+              <Plain line={plainOf(rows[0], value?.tally?.verdict ?? "running")} />
+              <p className="mt-1 text-xs text-muted">The two lines are reference lines, not orders; nothing here is advice or a position size.</p>
+            </div>
+          )}
         </div>
         {firstLoad ? (
           // tabs24: the ranking (about 1,100 px) and its how-to-read rows replaced an 8-row skeleton (swing/all 0.34 wide,

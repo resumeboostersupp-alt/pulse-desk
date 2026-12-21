@@ -268,6 +268,8 @@ import { FedMoneyCard } from "@/components/fed-money";
 import { WorldEconomyCard } from "@/components/global-macro";
 import { loadSpikes, type SpikesResult } from "@/lib/volume.functions";
 import { loadBoardTrends, loadSinceDay, type BoardTrends, type SinceDay } from "@/lib/board-trends.functions";
+import { TabLead } from "@/components/ui/tab-lead";
+import { todayLead } from "@/lib/tab-leads";
 import { changeSince, groupAverages, printAge, rangeSourceText, rangeStats, relativeChange, byShownGap, gapsAtLeast, shownGapPts, signedPct, widestShownGap, sortQuotes, yearBarsOf, yearWindowLabel, type SortKey } from "@/lib/desk-figures";
 import { PropsBook } from "@/components/props-book";
 import { PropsWeek } from "@/components/props-week";
@@ -3100,6 +3102,12 @@ function Today({
     const quote = board?.find((row) => row.id === id) ?? null;
     return { id, label, quote, vs50: bars ? above50(bars, quote?.price ?? null) : null, hasBars: bars != null };
   });
+  // tabs29: what the markets are doing, in a sentence, from the same tiles and the same newest-session movers.
+  const todayText = todayLead(
+    strip.filter((x) => (x.id === "SPY" || x.id === "BTC-USD") && x.quote && x.quote.price > 0).map((x) => ({ name: x.id === "SPY" ? "The S&P 500 fund (SPY)" : "Bitcoin", change: x.quote!.change, vs50: x.vs50 })),
+    moverGroups[0][1][0] ?? null,
+    moverGroups[1][1][0] ?? null,
+  );
   const btcLive = board?.find((quote) => quote.id === "BTC-USD")?.price ?? pulse?.last ?? null;
   const left = pulse ? Math.round((Date.parse(pulse.settle) - now) / 1000) : null;
   const est = pulse?.model && btcLive != null && left != null && left > 0 ? estimateBtc(pulse.model, pulse.line, btcLive, left) : null;
@@ -3118,9 +3126,7 @@ function Today({
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Today</h1>
-        <p className="mt-1 max-w-3xl text-sm text-muted">
-          A summary, most important first: what the tested rule holds, open buying windows, what changed since the close, then what you hold and watch. Everything else is one tap below, or a search away (<kbd className="font-mono text-xs">/</kbd>).
-        </p>
+        <TabLead className="mt-1" hold text={todayText} />
       </div>
 
       {/* nextlevel bet 1 (proof builder, 2026-12-14): the 3-line "What holds up" strip leads Today (owner yes). */}
@@ -3129,8 +3135,12 @@ function Today({
       <ul aria-label="Market strip" className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-card)] border border-border bg-border sm:grid-cols-3 lg:grid-cols-5 max-sm:[&>li:last-child]:col-span-2">
         {strip.map((item) => {
           const has = !!item.quote && item.quote.price > 0;
-          const line = item.hasBars ? (item.vs50 == null ? "50-day: –" : `${item.vs50 >= 0 ? "Above" : "Below"} 50-day ${signedPct(item.vs50)}`) : item.quote ? printAge(item.quote.asOf, now) : "not on the board";
-          const full = item.hasBars && item.vs50 != null ? `${item.vs50 >= 0 ? "above" : "below"} its 50-day average (${signedPct(item.vs50)})` : line;
+          // tabs29: every tile says how old its price is. SPY's and Bitcoin's showed the 50-day state in its place; they
+          // now carry both, and the 50-day line keeps its place until the daily closes are read.
+          const age = item.quote ? printAge(item.quote.asOf, now) : "not on the board";
+          const with50 = item.id === "SPY" || item.id === "BTC-USD";
+          const line50 = item.hasBars ? (item.vs50 == null ? "50-day: –" : `${item.vs50 >= 0 ? "Above" : "Below"} 50-day ${signedPct(item.vs50)}`) : "\u00a0";
+          const full = `${item.hasBars && item.vs50 != null ? `${item.vs50 >= 0 ? "above" : "below"} its 50-day average (${signedPct(item.vs50)}); ` : ""}${age}`;
           return (
             <li key={item.id} className="min-w-0 bg-surface">
               <button type="button" disabled={!item.quote} onClick={() => item.quote && onOpen(item.quote)} title={`${item.label}: ${full}`} className="block w-full px-3 py-2.5 text-left transition-colors hover:bg-surface-2 disabled:hover:bg-surface">
@@ -3140,7 +3150,8 @@ function Today({
                   <span className={`num text-xs ${!has ? "text-muted" : item.quote!.change >= 0 ? "text-up" : "text-down"}`}>{has ? <><span aria-hidden="true" className="text-[0.75em]">{arrowOf(item.quote!.change)} </span>{changeText(item.quote!.id, item.quote!.price, item.quote!.change, pct)}</> : "–"}</span>
                 </span>
                 <DaySpark symbol={item.id === "DXY" ? "DX-Y.NYB" : item.id} w={72} h={16} />
-                <span className="block truncate text-xs text-muted" suppressHydrationWarning>{line}</span>
+                {with50 ? <span className="block truncate text-xs text-muted">{line50}</span> : null}
+                <span className="block truncate text-xs text-muted" suppressHydrationWarning>{age}</span>
               </button>
             </li>
           );
@@ -3864,13 +3875,22 @@ function PriceBook({
     // server fills from Yahoo when the scan does not cover them (live check 12-14: the top movers showed "–").
     const order = new Map(allQuotes.filter((quote) => quote.kind === "equity").map((quote) => [quote.symbol, Math.abs(quote.change) || 0]));
     const ordered = stockSymbols.split(",").sort((a, b) => (order.get(b) ?? 0) - (order.get(a) ?? 0));
-    fetchTrends({ data: { symbols: ordered } }).then((got) => alive && (got.day || !trends) && setTrends(got)).catch(() => {});
+    // tabs29: the stored figures first (they waited up to 8 s for the rows Yahoo is asked for), then those rows.
+    const put = (got: BoardTrends) => alive && (got.day || !trends) && setTrends(got);
+    fetchTrends({ data: { symbols: ordered, stored: true } })
+      .then((got) => {
+        put(got);
+        if (alive && (got.toRead || !got.day)) return fetchTrends({ data: { symbols: ordered } }).then((all) => (all.day || !got.day) && put(all)).catch(() => put({ ...got, toRead: 0 }));
+      })
+      .catch(() => alive && setTrends((cur) => cur ?? { day: null, rows: {}, unavailable: "did not load" }));
     return () => {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stockSymbols]);
   const extra = trends?.rows ?? {};
+  /** No figure yet, and one is still being read: the cell says so rather than showing a dash. */
+  const trendWaiting = (t: { ret5: number | null; ret20: number | null } | undefined) => (trends == null || !!trends.toRead) && t?.ret5 == null && t?.ret20 == null;
   const showTrend = kind === "equity";
   // Stocks round 5: a sector filter kept in the address (?sector=Technology), the next stored earnings date for each
   // stock (the site's catalyst store, no outside read), and a CSV of what is shown.
@@ -3961,7 +3981,7 @@ function PriceBook({
                 {lead.up.toLocaleString("en-US")} up and {lead.down.toLocaleString("en-US")} down of {lead.counted.toLocaleString("en-US")} priced{kind === "crypto" ? ` ${basisWordsFor(mine)}` : " against the prior close"}.
                 {lead.top.length ? <> Biggest rises: {join(lead.top)}.</> : null}
                 {lead.bottom.length ? <> Biggest falls: {join(lead.bottom)}.</> : null}
-                <span className="block text-xs text-muted">Source: this page&apos;s live board (Yahoo{kind === "crypto" ? ", Coinbase" : ""}) · as of {checkedAt ? new Date(checkedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET" : "–"}. What happened, not a forecast.</span>
+                <span className="block text-xs text-muted">Source: this page&apos;s live board (Yahoo{kind === "crypto" ? ", Coinbase" : ""}) · newest price {newest ? new Date(newest).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET" : "–"}, page read {checkedAt ? new Date(checkedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET" : "–"}. What happened, not a forecast.</span>
               </p>
             );
           })()}
@@ -4027,7 +4047,7 @@ function PriceBook({
         {showTrend && (
           <p className="mt-2 text-xs text-muted">
             {trends?.day ? `The 5- and 20-day columns are the daily scan's stored change to the ${trends.day} close, not live. Sectors are from the stock list; funds have none.` : trends?.unavailable ? "The 5- and 20-day columns need the stored scan, which did not answer; they show –." : "Reading the stored 5- and 20-day changes…"}
-            {trends?.others ? ` Rows the scan does not cover (mostly funds and Toronto listings): ${trends.others.count.toLocaleString("en-US")} filled from Yahoo Finance's daily closes${trends.others.day ? ` to the ${trends.others.day} close` : ""}, marked with a dot.${trends.others.paused ? ` ${trends.others.paused}` : ""}` : ""}
+            {trends?.toRead ? ` ${trends.toRead.toLocaleString("en-US")} rows it does not cover are being read from Yahoo Finance's daily closes.` : trends?.others ? ` Rows the scan does not cover (mostly funds and Toronto listings): ${trends.others.count.toLocaleString("en-US")} filled from Yahoo Finance's daily closes${trends.others.day ? ` to the ${trends.others.day} close` : ""}, marked with a dot.${trends.others.paused ? ` ${trends.others.paused}` : ""}` : ""}
           </p>
         )}
       </Fold>
@@ -4098,13 +4118,13 @@ function PriceBook({
                         {/* The status column is hidden on a phone, so the print's age rides under the price. */}
                         <span className={`block text-[11px] sm:hidden ${live ? "text-primary" : "text-muted"}`} suppressHydrationWarning>{printAge(quote.asOf, now, live)}</span>
                         {showTrend && (
-                          <span className="block text-[11px] text-muted md:hidden">5d {signedPct(t?.ret5)} · 20d {signedPct(t?.ret20)}</span>
+                          <span className="block text-[11px] text-muted md:hidden">{trendWaiting(t) ? "5d and 20d: reading…" : <>5d {signedPct(t?.ret5)} · 20d {signedPct(t?.ret20)}</>}</span>
                         )}
                       </td>
                       <td className={`px-4 py-2 text-right font-mono ${quote.price > 0 && pct(quote.change) !== "0.00%" ? (quote.change > 0 ? "text-up" : "text-down") : "text-muted"}`}>{quote.price > 0 ? changeText(quote.id, quote.price, quote.change, pct) : "–"}{quote.price > 0 && quote.sinceLastTrade ? <span className="block text-[11px] font-sans text-muted" title={SINCE_LAST_TRADE.title}>{SINCE_LAST_TRADE.text}</span> : null}</td>
                       {showSignal && <td className="hidden px-3 py-1.5 sm:table-cell"><SignalCellView cell={signalCells.cells.get(signalKeyOf(quote))} notRead={signalCells.notRead.get(quote.id) ?? (quote.group === "World stock indexes" ? WORLD_INDEX_NOT_READ : undefined)} /></td>}
-                      {showTrend && <td className={`hidden px-4 py-2 text-right font-mono md:table-cell ${toneOfText(signedPct(t?.ret5))}`}>{signedPct(t?.ret5)}</td>}
-                      {showTrend && <td className={`hidden px-4 py-2 text-right font-mono md:table-cell ${toneOfText(signedPct(t?.ret20))}`}>{signedPct(t?.ret20)}{t?.from === "yahoo" ? <span className="ml-0.5 text-muted" title="From Yahoo Finance's daily closes: the scan does not cover this row">·</span> : null}</td>}
+                      {showTrend && <td className={`hidden px-4 py-2 text-right font-mono md:table-cell ${toneOfText(signedPct(t?.ret5))}`}>{trendWaiting(t) ? <span className="text-xs text-muted">reading…</span> : signedPct(t?.ret5)}</td>}
+                      {showTrend && <td className={`hidden px-4 py-2 text-right font-mono md:table-cell ${toneOfText(signedPct(t?.ret20))}`}>{trendWaiting(t) ? <span className="text-xs text-muted">reading…</span> : signedPct(t?.ret20)}{t?.from === "yahoo" ? <span className="ml-0.5 text-muted" title="From Yahoo Finance's daily closes: the scan does not cover this row">·</span> : null}</td>}
                       {showTrend && <td className="hidden whitespace-nowrap px-3 py-2 text-right font-mono text-xs text-muted xl:table-cell">{(() => { const d = nextEarnings(quote.symbol); return d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : looksLikeFund(quote.symbol, quote.name) ? <span title="A fund reports no earnings">fund</span> : catalystIdx ? <span className="font-sans" title="No upcoming earnings date in the site's stored earnings calendar for this stock (the calendar lists the dates companies have announced)">none set</span> : "–"; })()}</td>}
                     </tr>
                   );
@@ -6832,6 +6852,7 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
         <p className="text-xs uppercase tracking-wider text-muted">Record</p>
         <h1 className="mt-1 text-2xl font-semibold">{graded.toLocaleString("en-US")} estimates graded, {waiting.toLocaleString("en-US")} waiting on their outcome</h1>
+        <ReadAt at={record.at} prefix="counted, " />
         <p className="mt-2 max-w-3xl text-sm">What the site said before each outcome existed, and how it came out. {kinds[0] ? `Most graded: ${kinds.filter((k) => k.graded > 0).slice(0, 3).map((k) => `${k.kind} (${k.graded.toLocaleString("en-US")})`).join(", ")}.` : ""}</p>
         {kinds.length > 0 && (
           <details className="mt-2 text-sm">

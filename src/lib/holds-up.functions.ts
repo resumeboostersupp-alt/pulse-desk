@@ -13,19 +13,21 @@ export const holdsUpAnswer = {
   name: "holds-up",
   refreshMs: 10 * 60_000,
   maxServeMs: 6 * 3600_000,
-  compute: async (): Promise<{ view: HoldsUpView; full: boolean }> => {
+  compute: async (): Promise<{ view: HoldsUpView; full: boolean; at?: string }> => {
+    const at = new Date().toISOString();
     const [{ getSql }, { holdsUpFrom }, { callScorecardCached }] = await Promise.all([import("@/lib/db"), import("@/lib/holds-up.server"), import("@/lib/call-scorecard.server")]);
     const card = await callScorecardCached(await getSql()).catch(() => null);
-    return { view: await holdsUpFrom(card), full: !!card && !card.notes.length };
+    return { view: await holdsUpFrom(card), full: !!card && !card.notes.length, at };
   },
   keep: (d: { full: boolean }) => d.full,
 };
 
 /** "What holds up" (Proof's first view and Today's strip): stored verdicts and the Track record's live records only. */
-export const loadHoldsUp = createServerFn({ method: "GET" }).handler(async (): Promise<{ view: HoldsUpView | null; unavailable: string | null }> => {
+export const loadHoldsUp = createServerFn({ method: "GET" }).handler(async (): Promise<{ view: HoldsUpView | null; unavailable: string | null; /** tabs29: when the records were read. */ at?: string | null }> => {
   try {
     const { storedAnswer } = await import("@/lib/stored-answer.server");
-    return { view: (await storedAnswer(holdsUpAnswer)).view, unavailable: null };
+    const kept = await storedAnswer(holdsUpAnswer);
+    return { view: kept.view, unavailable: null, at: kept.at ?? null };
   } catch (error) {
     return { view: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
   }

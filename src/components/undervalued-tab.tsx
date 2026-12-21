@@ -4,6 +4,8 @@
 // row with one verdict, BUY or NOT A BUY, and its reason (src/lib/value/view.ts valueVerdict). Every figure carries its
 // date and source on hover, and a missing figure says why. The score and the verdict are not tested yet: a forward
 // record is registered (2026-12-14-value1-value-score-forward) and the page says so on one small line.
+import { TabLead } from "@/components/ui/tab-lead";
+import { valueLead } from "@/lib/tab-leads";
 import { SinceCall } from "@/components/since-call";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { EarningsCell, useNextEarnings } from "@/components/ui/earnings-cell";
@@ -157,6 +159,12 @@ export function UndervaluedTab() {
       alive = false;
     };
   }, [fetchPage, q]);
+  // tabs29: the first screen's answer, from the list in its own order; it stays while a filter is on.
+  const [lead, setLead] = useState<string | null>(null);
+  useEffect(() => {
+    const p = load?.page;
+    if (q === DEFAULT_QUERY && p?.meta) setLead(valueLead(p.rows[0] ?? null, { count: p.meta.buys, word: VALUE_WORDS.word }, p.meta.ranked, p.meta.day));
+  }, [load, q]);
   const set = (patch: Partial<ValueQuery>) => setQ((x) => ({ ...x, offset: 0, ...patch }));
   const page = load?.page ?? null;
   const meta = page?.meta ?? null;
@@ -170,6 +178,7 @@ export function UndervaluedTab() {
 
   return (
     <div className="space-y-3" data-testid="undervalued-tab">
+      <TabLead text={lead} hold={load === undefined || lead != null} />
       <p className="text-sm">
         Every US-listed stock the site has enough stored figures for, ranked by one value score, with one verdict per row: <span className="font-semibold text-up">{VALUE_WORDS.word}</span> or <span className="font-semibold">NOT A BUY</span> and why. {VALUE_WORDS.proven ? "A BUY" : "It leans up (not a proven edge) for"} a stock in the top fifth of the list whose quality passes and whose indicator rule does not read Sell.
       </p>
@@ -179,7 +188,7 @@ export function UndervaluedTab() {
       {meta && (
         <p className="min-h-[8.75rem] text-xs text-muted sm:min-h-[3.75rem]" data-testid="value-asof" data-lineage="value-score" title={lineageNote("value-score", { readAt: meta.at })}>
           <SessionAsOf day={meta.day} className="mr-1" />
-          Prices are the {meta.day} close. {n0(meta.ranked)} stocks ranked of {n0(meta.listed)} listed with a close ({n0(meta.buys)} {VALUE_WORDS.word}; {n0(meta.tiers.passes)} quality passes, {n0(meta.tiers.unclear)} unclear, {n0(meta.tiers.trap)} value trap risk). SEC figures read between {meta.oldestSec?.slice(0, 10) ?? "–"} and {meta.newestSec?.slice(0, 10) ?? "–"}; own-history percentiles for {n0(meta.coverage.ownHistory)}; Signal reading {meta.signalDay === meta.day ? `for ${n0(meta.coverage.signal)}` : "not stored for this session, so no tilt"}. Built {meta.at.slice(0, 16).replace("T", " ")} UTC.
+          Prices are the {meta.day} close. {n0(meta.ranked)} stocks ranked of {n0(meta.listed)} listed with a close ({n0(meta.buys)} {VALUE_WORDS.word}; {n0(meta.tiers.passes)} quality passes, {n0(meta.tiers.unclear)} unclear, {n0(meta.tiers.trap)} value trap risk). SEC figures read between {meta.oldestSec?.slice(0, 10) ?? "–"} and {meta.newestSec?.slice(0, 10) ?? "–"}; own-history percentiles for {n0(meta.coverage.ownHistory)}; Signal reading {meta.signalDay === meta.day ? `for ${n0(meta.coverage.signal)}` : `for the ${meta.day} close is not in yet (${meta.signalDay ? `the newest is the ${meta.signalDay} one` : "none is stored"}), so no tilt`}. Built {meta.at.slice(0, 16).replace("T", " ")} UTC.
           {meta.reasons.length > 0 && <span title={meta.reasons.map(([w, n]) => `${n0(n)}: ${w}`).join("\n")}> {n0(meta.notRanked)} not ranked (hover for why).</span>}
         </p>
       )}

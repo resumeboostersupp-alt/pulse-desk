@@ -13,6 +13,22 @@ export type { StockLean, LeanBrief, MemberLean } from "@/lib/congress-lean";
  */
 export type CongressLoad = { page: CongressPage; unavailable: null } | { page: null; unavailable: string };
 
+/**
+ * tabs29: the tab's first answers (no filter on) are kept, as the bets record's are (stored-answer.server.ts). Every cold
+ * server put the whole 2022-2026 record together again for them, 1.6 to 3.4 s in the live checks. The trades come from the
+ * collector's own runs and the answer carries when it was put together; a copy older than three hours is not shown. Any
+ * filter, page or one stock's list is read as before. No price is in them: the page lays live prices over the rows.
+ */
+/** The tab's first page of trades, and Today's five newest buys (their kept answers: congress-answers.server.ts). */
+export const CONGRESS_FIRST: CongressFilters = { limit: 40, offset: 0 };
+export const CONGRESS_TODAY: CongressFilters = { limit: 5, offset: 0, buysOnly: true };
+/** The kept answer a set of trade filters is, or null when it is some other list. Pure. */
+export function keptCongressList(f: CongressFilters): "page" | "today" | null {
+  const { limit, offset, buysOnly, ...rest } = f;
+  if (offset || Object.values(rest).some((v) => v != null && v !== false && v !== "")) return null;
+  return limit === CONGRESS_FIRST.limit && !buysOnly ? "page" : limit === CONGRESS_TODAY.limit && buysOnly ? "today" : null;
+}
+
 const str = (v: unknown, max = 80) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
 const day = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
 
@@ -40,6 +56,8 @@ export const loadCongressTrades = createServerFn({ method: "GET" })
   }))
   .handler(async ({ data }): Promise<CongressLoad> => {
     try {
+      const kept = keptCongressList(data);
+      if (kept) return { page: await (await import("@/lib/stored-answer.server")).storedAnswer(kept === "page" ? (await import("@/lib/congress-answers.server")).congressPageAnswer : (await import("@/lib/congress-answers.server")).congressTodayAnswer), unavailable: null };
       const { getSql } = await import("@/lib/db");
       const { loadCongressPageFrom } = await import("@/lib/congress-trades.server");
       return { page: await loadCongressPageFrom(await getSql(), data), unavailable: null };
@@ -79,6 +97,7 @@ export const loadCongressSummary = createServerFn({ method: "GET" })
   .validator((input: { days?: number } | undefined) => ({ days: typeof input?.days === "number" && Number.isFinite(input.days) ? Math.min(3650, Math.max(7, Math.trunc(input.days))) : 90 }))
   .handler(async ({ data }): Promise<CongressSummaryLoad> => {
     try {
+      if (data.days === 90) return { summary: await (await import("@/lib/stored-answer.server")).storedAnswer((await import("@/lib/congress-answers.server")).congressSummaryAnswer), unavailable: null };
       const { getSql } = await import("@/lib/db");
       const { loadCongressSummaryFrom } = await import("@/lib/congress-trades.server");
       return { summary: await loadCongressSummaryFrom(await getSql(), { days: data.days }), unavailable: null };
@@ -144,6 +163,7 @@ export const loadCongressLean = createServerFn({ method: "GET" })
   }))
   .handler(async ({ data }): Promise<CongressLeanLoad> => {
     try {
+      if (!Object.values(data).some((v) => v != null && v !== false)) return { lean: await (await import("@/lib/stored-answer.server")).storedAnswer((await import("@/lib/congress-answers.server")).congressLeanAnswer), unavailable: null };
       const { getSql } = await import("@/lib/db");
       const { loadCongressLeanFrom } = await import("@/lib/congress-trades.server");
       return { lean: await loadCongressLeanFrom(await getSql(), data), unavailable: null };

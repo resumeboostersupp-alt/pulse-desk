@@ -1,6 +1,8 @@
 // The news pipeline on screen (media round 2, 2026-12-07): the News tab's unified stream (press releases and filings
 // apart from commentary), its filters, the sources table, and one asset's news on its panel. Reading only: nothing here
 // is scored, and the event chips are fixed word rules whose forward test has judged nothing yet.
+import { TabLead } from "@/components/ui/tab-lead";
+import { newsLead } from "@/lib/tab-leads";
 import { NewsTypeChip } from "@/components/catalyst-id-chips";
 import { SiteLink } from "@/components/ui/site-link";
 import { marketLink } from "@/lib/go-event";
@@ -181,9 +183,9 @@ export function NewsStream() {
       {data === null && <p className="mt-2 text-sm text-muted">The news store could not be read just now.</p>}
       {data && named.rows.length > 0 && (
         <div className="mt-3 rounded-lg border border-border bg-bg px-3 py-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted">Most named in the last 24 hours</p>
+          <TabLead text={newsLead(named.rows, named.items)} />
           <p className="mt-0.5 text-xs text-muted">
-            Companies (named by exchange and ticker) and coins in the most of the {named.items.toLocaleString("en-US")} stories stored over the last day, read {since(data.at, now)}. A count of stories, not a signal: the forward test of these labels has judged nothing yet. Tap one to see its stories.
+            Companies (named by exchange and ticker) and coins, read {since(data.at, now)}. A count of stories, not a signal: the forward test of these labels has judged nothing yet. Tap one to see its stories.
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {named.rows.map((r) => (

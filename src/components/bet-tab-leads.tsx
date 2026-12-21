@@ -54,14 +54,15 @@ export function PoliticsLead({ data }: { data: Politics | null }) {
     <AnswerLine
       className="mt-3"
       trust="untested"
-      sentence="Each price is the crowd's chance for that name. This site has no politics model of its own; outside figures (PredictIt, Manifold, polls) are shown beside the price and are being scored, none has yet been shown to beat it."
+      sentence={`${gaps[0] ? `The two exchanges are furthest apart on ${gaps[0].name} (${gaps[0].title}): Kalshi ${pct(gaps[0].kalshi)}, Polymarket ${pct(gaps[0].poly)}. ` : ""}Each price is the crowd's chance for that name. This site has no politics model of its own; outside figures (PredictIt, Manifold, polls) are shown beside the price and are being scored, none has yet been shown to beat it.`}
       source="Kalshi and Polymarket"
       asOf={data?.readAt ? stamp(data.readAt) : null}
       extra={
         data == null ? null : gaps.length ? (
           <>
-            <span className="font-medium text-fg">Widest gaps between the two exchanges right now</span> (questions worded differently can settle differently; read both rules):{" "}
-            {gaps.map((g, i) => (
+            <span className="font-medium text-fg">Next widest gaps</span> (questions worded differently can settle differently; read both rules):{" "}
+            {gaps.length < 2 ? "none" : null}
+            {gaps.slice(1).map((g, i) => (
               <span key={`${g.title}-${g.name}`}>
                 {i ? "; " : ""}
                 {g.name} ({g.title}): Kalshi {pct(g.kalshi)}, Polymarket {pct(g.poly)}

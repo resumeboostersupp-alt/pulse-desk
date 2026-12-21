@@ -110,7 +110,7 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?marketstack=plan&name=basic|professional|business   which plan the cap is 80% of (never above 97,000).
 //   /api/jobs?marketstack=cost&name=symbol|request                 how a request for several symbols is counted.
 //   /api/jobs?marketstack=step&name=directory|eod|history|misc|accuracy|fill|realtime&on=1|0   one part on or off.
-//   /api/jobs?timing=stock|calendar|kalshi|polymarket[&symbol=AAPL]   tabs26: what the page's stored reads cost: each
+//   /api/jobs?timing=stock|calendar|kalshi|polymarket|today|congress[&symbol=AAPL]   tabs26: what the page's stored reads cost: each
 //                                                  loader's time, statements, rows and bytes. Reads only, no outside
 //                                                  request, database window only (timing=value-board: the plays board).
 //   /api/jobs?outside=asof&before=ISO[&series=coinmetrics:CapMVRVCur|...][&ids=BTC,ETH]   the outside as-of store

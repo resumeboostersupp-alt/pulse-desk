@@ -3,7 +3,7 @@
 import { MIN_BET_MOVE, pairAt, sinceView, starredChanges, type SlotPair, type StarredRow, betChanges, changedHeadline, evidenceChanges, filingChanges, pickChanges, priceChanges, shortageChanges, testChanges, verdictFlips, FLIPS_KEPT, type ShortageLevelChange, type ConfluenceSnap, type CrowdMove, type FilingRow, type FlagRow, type PickSnapRow, type VerdictFlip, type VerdictSnapshot, type WhatChanged } from "./what-changed.ts";
 import { CONFLUENCE_KIND } from "./evidence.ts";
 import { ratingWords } from "./rating-words.ts";
-import { PICK_KIND, type Section } from "./top-picks.ts";
+import { PICK_KIND, SECTIONS, type Section } from "./top-picks.ts";
 import type { RegisterEntry } from "./test-ledger.ts";
 
 /** The kinds of signals/today.server.ts (DAY_KIND) and signals/grade.server.ts (ASSETS_KIND); the test compares them. */
@@ -22,6 +22,42 @@ type Rec = Record<string, unknown>;
 const FLAGS_SQL = `select a.symbol, a.ret1, a.surge, a.plunge, a.high63, a.low63, b.symbol as had, b.surge as psurge, b.plunge as pplunge, b.high63 as phigh63, b.low63 as plow63 from screen_days a left join screen_days b on b.symbol = a.symbol and b.day = $2::date where a.day = $1::date and (a.surge or a.plunge or a.high63 or a.low63)`;
 /** Exchange prices of one written-down day beside another's; $1 the newer slot, $2 the older, $3 the smallest move. */
 const MOVES_SQL = `select a.subject as ticker, a.quoted as now, b.quoted as prev, a.detail->>'group' as grp, a.detail->>'title' as title, a.detail->>'label' as label, (count(*) over ())::int as n from estimates a join estimates b on b.kind = 'crowd' and b.subject = a.subject and b.slot = $2 where a.kind = 'crowd' and a.slot = $1 and a.quoted is not null and b.quoted is not null and abs(a.quoted - b.quoted) >= $3::float8 order by abs(a.quoted - b.quoted) desc limit 200`;
+
+/**
+ * tabs29: the snapshots of the two growing lists (exchange prices, and each section of the pick lists) without reading
+ * the lists. They used to be grouped by day over every row ever written, for each new visitor time. Now each list takes
+ * two index steps: its newest day (estimates_kind_slot_prefix; the days are plain ISO text, so the index's byte order
+ * is their order), and the day of the newest row already written at the look ($3; estimates_kind_made). A row's writing
+ * time never changes and a day's rows are written after the day before's, so these are the two days the grouping named.
+ * $1 the lists' kinds, $2 their pick sections (null for the exchange prices).
+ */
+const LISTS_SQL = `unnest($1::text[], $2::text[]) as l(kind, section)`;
+const LIST_NAME = `case when l.section is null then l.kind else 'pick:' || l.section end as list`;
+const OF_LIST = `e.kind = l.kind and (l.section is null or e.detail->>'section' = l.section)`;
+export const NEWEST_SLOTS_SQL = `select ${LIST_NAME}, x.slot, (extract(epoch from x.made_at) * 1000)::bigint::text as made
+  from ${LISTS_SQL} cross join lateral (
+    (select e.slot, e.made_at from estimates e where ${OF_LIST} order by e.slot using ~>~ limit 1)
+    union all
+    (select e.slot, e.made_at from estimates e where ${OF_LIST} and e.made_at <= $3::timestamptz order by e.made_at desc limit 1)
+  ) x`;
+const SLOT_LISTS: readonly [string[], Array<string | null>] = [["crowd", ...SECTIONS.map(() => PICK_KIND)], [null, ...SECTIONS]];
+/** A list's newest snapshot and the one before it, by the days alone. */
+export const LAST_TWO_SLOTS_SQL = `select ${LIST_NAME}, a.slot as now, b.slot as prev
+  from ${LISTS_SQL}
+  cross join lateral (select e.slot from estimates e where ${OF_LIST} order by e.slot using ~>~ limit 1) a
+  left join lateral (select e.slot from estimates e where ${OF_LIST} and e.slot ~<~ a.slot order by e.slot using ~>~ limit 1) b on true`;
+/** The pick rows of the named snapshots: $2 "section|slot", $3 the slots alone (the index's part). */
+const PICKS_SQL = `select e.subject, e.slot, e.detail->>'section' as section, (e.detail->>'rank')::int as rank, coalesce(e.detail->>'symbol', e.detail->>'title', e.detail->>'id') as label from estimates e where e.kind = $1 and e.slot = any($3::text[]) and (e.detail->>'section') || '|' || e.slot = any($2::text[])`;
+const picksOf = (sql: Sql, pairs: ReadonlyArray<{ section: string; now: string | null; prev: string | null }>) => {
+  const slots = pairs.flatMap((p) => [p.now, p.prev].filter((s): s is string => s != null).map((s) => ({ key: `${p.section}|${s}`, s })));
+  return slots.length ? sql.query<Rec>(PICKS_SQL, [PICK_KIND, slots.map((x) => x.key), [...new Set(slots.map((x) => x.s))]]) : Promise.resolve([] as Rec[]);
+};
+
+/** How many stored rows each growing list holds (the timing read says it). */
+export async function slotListRows(sql: Sql): Promise<Array<{ kind: string; rows: number; days: number }>> {
+  const rows = await sql.query<{ kind: string; rows: number; days: number }>(`select kind, count(*)::int as rows, count(distinct slot)::int as days from estimates where kind = any($1::text[]) group by 1 order by 1`, [["crowd", PICK_KIND]]);
+  return rows.map((r) => ({ kind: String(r.kind), rows: Number(r.rows), days: Number(r.days) }));
+}
 
 const flagRowsOf = (rows: readonly Rec[]): FlagRow[] => rows.map((r) => ({ symbol: String(r.symbol).toUpperCase(), ret1: num(r.ret1), now: { surge: !!r.surge, plunge: !!r.plunge, high63: !!r.high63, low63: !!r.low63 }, prev: r.had == null ? null : { surge: !!r.psurge, plunge: !!r.pplunge, high63: !!r.phigh63, low63: !!r.plow63 } }));
 const snapOf = (r: { slot: string; rows: unknown } | undefined): ConfluenceSnap | null => (r ? { day: r.slot, rows: (asJson<Array<[string, string]>>(r.rows) ?? []).filter((x) => Array.isArray(x) && typeof x[0] === "string" && typeof x[1] === "string") } : null);
@@ -42,22 +78,14 @@ export async function whatChanged(sql: Sql, now = Date.now(), fresh = false): Pr
   const days = await read("The nightly scan's sessions", sql.query<{ day: string }>(`select distinct day::text as day from screen_days order by day desc limit 2`), []);
   const day = days[0]?.day?.slice(0, 10) ?? null;
   const prevDay = days[1]?.day?.slice(0, 10) ?? null;
+  const lastTwo = read("The written-down lists' days", sql.query<{ list: string; now: string; prev: string | null }>(LAST_TWO_SLOTS_SQL, [...SLOT_LISTS]), []);
   const [flags, conf, picks, crowdDays, filings, snap, flips, levelRows] = await Promise.all([
     day && prevDay
       ? read("The price flags", sql.query<Record<string, unknown>>(FLAGS_SQL, [day, prevDay]), [])
       : Promise.resolve([]),
     read("The evidence record", sql.query<{ slot: string; rows: unknown }>(`select slot, detail->'rows' as rows from estimates where kind = $1 and subject = 'stocks' order by slot desc limit 2`, [CONFLUENCE_KIND]), []),
-    read(
-      "The written-down pick lists",
-      sql.query<Record<string, unknown>>(
-        `with s as (select detail->>'section' as sec, slot, dense_rank() over (partition by detail->>'section' order by slot desc) as r from estimates where kind = $1 group by 1, 2)
-         select e.subject, e.slot, e.detail->>'section' as section, (e.detail->>'rank')::int as rank, coalesce(e.detail->>'symbol', e.detail->>'title', e.detail->>'id') as label
-         from estimates e join s on s.sec = e.detail->>'section' and s.slot = e.slot and s.r <= 2 where e.kind = $1`,
-        [PICK_KIND],
-      ),
-      [],
-    ),
-    read("The written-down exchange prices", sql.query<{ slot: string }>(`select distinct slot from estimates where kind = 'crowd' order by slot desc limit 2`), []),
+    read("The written-down pick lists", lastTwo.then((l) => picksOf(sql, l.filter((x) => x.list.startsWith("pick:")).map((x) => ({ section: x.list.slice(5), now: x.now, prev: x.prev })))), []),
+    lastTwo.then((l) => l.find((x) => x.list === "crowd") ?? null),
     prevDay
       ? read("House members' filings", sql.query<Record<string, unknown>>(`select upper(ticker) as ticker, count(*)::int as trades, count(distinct filer)::int as members, (count(*) filter (where tx = 'buy'))::int as buys, (count(*) filter (where tx in ('sell', 'partial sale')))::int as sells, max(filing_date)::text as newest from congress_trades where ticker is not null and filing_date > $1::date group by 1`, [prevDay]), [])
       : Promise.resolve([]),
@@ -65,8 +93,8 @@ export async function whatChanged(sql: Sql, now = Date.now(), fresh = false): Pr
     read("The verdict changes", sql.query<{ value: unknown }>(`select value from kv where key = $1`, [VERDICT_FLIPS_KEY]), []),
     read("The commodity supply levels", sql.query<{ value: unknown }>(`select value from kv where key = 'shortages:levels'`), []),
   ]);
-  const crowdNow = crowdDays[0]?.slot ?? null;
-  const crowdPrev = crowdDays[1]?.slot ?? null;
+  const crowdNow = crowdDays?.now ?? null;
+  const crowdPrev = crowdDays?.prev ?? null;
   const moves = crowdNow && crowdPrev
     ? await read("The moves in exchange prices", sql.query<Record<string, unknown>>(MOVES_SQL, [crowdNow, crowdPrev, MIN_BET_MOVE]), [])
     : [];
@@ -119,16 +147,11 @@ async function buildSince(sql: Sql, asked: number, since: number, symbols: reado
   const notes: string[] = [];
   const read = async <T,>(what: string, p: Promise<T>, d: T): Promise<T> => p.catch(() => (notes.push(`${what} could not be read.`), d));
   const at = new Date(since).toISOString();
-  const [slotRows, scans, flips, snap, levelRows, filings] = await Promise.all([
-    read(
-      "The stored snapshots",
-      sql.query<{ list: string; slot: string; made: string }>(
-        `select case when kind = $1 then 'pick:' || coalesce(detail->>'section', '') else kind end as list, slot, (extract(epoch from min(made_at)) * 1000)::bigint::text as made
-         from estimates where kind = $1 or kind = 'crowd' or (kind = any($2::text[]) and subject in ('stocks', 'assets')) group by 1, 2`,
-        [PICK_KIND, [CONFLUENCE_KIND, DAY_KIND, ASSETS_KIND]],
-      ),
-      [],
-    ),
+  type SlotRow = { list: string; slot: string; made: string };
+  const [slotRows, growing, scans, flips, snap, levelRows, filings] = await Promise.all([
+    // One row a day each: every one is read.
+    read("The stored snapshots", sql.query<SlotRow>(`select kind as list, slot, (extract(epoch from made_at) * 1000)::bigint::text as made from estimates where kind = any($1::text[]) and subject in ('stocks', 'assets')`, [[CONFLUENCE_KIND, DAY_KIND, ASSETS_KIND]]), []),
+    read("The written-down lists' days", sql.query<SlotRow>(NEWEST_SLOTS_SQL, [...SLOT_LISTS, at]), []),
     read("The nightly scan's sessions", sql.query<{ day: string }>(`select distinct day::text as day from screen_days order by day desc limit 60`), []),
     read("The verdict changes", sql.query<{ value: unknown }>(`select value from kv where key = $1`, [VERDICT_FLIPS_KEY]), []),
     read("The verdict snapshot", sql.query<{ value: unknown }>(`select value from kv where key = $1`, [VERDICT_SNAPSHOT_KEY]), []),
@@ -138,7 +161,7 @@ async function buildSince(sql: Sql, asked: number, since: number, symbols: reado
     read("House members' filings", sql.query<Rec>(`select upper(t.ticker) as ticker, count(*)::int as trades, count(distinct t.filer)::int as members, (count(*) filter (where t.tx = 'buy'))::int as buys, (count(*) filter (where t.tx in ('sell', 'partial sale')))::int as sells, max(t.filing_date)::text as newest from congress_trades t join congress_filings f on f.doc_id = t.doc_id where t.ticker is not null and f.read_at > $1::timestamptz and t.filing_date > $1::timestamptz::date - 60 group by 1`, [at]), []),
   ]);
   const lists = new Map<string, Array<{ slot: string; madeAt: number }>>();
-  for (const r of slotRows) lists.set(r.list, [...(lists.get(r.list) ?? []), { slot: r.slot, madeAt: Number(r.made) }]);
+  for (const r of [...slotRows, ...growing]) lists.set(r.list, [...(lists.get(r.list) ?? []), { slot: r.slot, madeAt: Number(r.made) }]);
   const pair = (list: string): SlotPair => pairAt(lists.get(list) ?? [], since);
   const moved = (p: SlotPair) => p.now != null && p.prev != null && p.now !== p.prev;
   const conf = pair(CONFLUENCE_KIND);
@@ -161,7 +184,7 @@ async function buildSince(sql: Sql, asked: number, since: number, symbols: reado
     moved(conf) ? read("The evidence record", sql.query<{ slot: string; rows: unknown }>(`select slot, detail->'rows' as rows from estimates where kind = $1 and subject = 'stocks' and slot = any($2::text[])`, [CONFLUENCE_KIND, [conf.now, conf.prev]]), []) : Promise.resolve([]),
     day && prevDay && day !== prevDay ? read("The price flags", sql.query<Rec>(FLAGS_SQL, [day, prevDay]), []) : Promise.resolve([]),
     pickPairs.length
-      ? read("The written-down pick lists", sql.query<Rec>(`select e.subject, e.slot, e.detail->>'section' as section, (e.detail->>'rank')::int as rank, coalesce(e.detail->>'symbol', e.detail->>'title', e.detail->>'id') as label from estimates e where e.kind = $1 and (e.detail->>'section') || '|' || e.slot = any($2::text[])`, [PICK_KIND, pickPairs.flatMap((p) => [`${p.section}|${p.now}`, `${p.section}|${p.prev}`])]), [])
+      ? read("The written-down pick lists", picksOf(sql, pickPairs), [])
       : Promise.resolve([]),
     moved(crowdPair) ? read("The moves in exchange prices", sql.query<Rec>(MOVES_SQL, [crowdPair.now, crowdPair.prev, MIN_BET_MOVE]), []) : Promise.resolve([]),
     read("Your starred stocks' readings", readings(DAY_KIND, "stocks", stocks), []),

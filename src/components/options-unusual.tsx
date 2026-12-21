@@ -1,6 +1,8 @@
 // Options round 2 (2026-12-07): the Options tab's "Unusual options" view (the round's centrepiece), the index and crypto
 // options strip, the per-stock options card with its unusual trades (asset panel), and the compact chain readings the
 // Sentiment card shows. Display only: every reading here is untested or collecting, and none feeds a pick or a score.
+import { TabLead } from "@/components/ui/tab-lead";
+import { optionsLead } from "@/lib/tab-leads";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { UntestedChip } from "@/components/ui/untested-chip";
 import { useServerFn } from "@tanstack/react-start";
@@ -392,6 +394,7 @@ export function UnusualOptions() {
       {view && !view.today && !view.previous && <EmptyState className="mt-2" title="Nothing stored yet" reason="The options flow step stores prints as it reads chains (from the next collector pass)." />}
       {view && (view.today || view.previous) && (
         <>
+          {agg && !showPrev && <TabLead className="mt-3" text={optionsLead(view.clusters, agg.rows, day(agg.day))} />}
           <button type="button" className="mt-3 min-h-11 rounded-md border border-border px-3 text-sm sm:hidden" aria-expanded={filtersOpen} aria-controls="unusual-filters" onClick={() => setFiltersOpen((x) => !x)}>
             {filtersOpen ? "Hide filters and order" : "Filters and order"}
           </button>

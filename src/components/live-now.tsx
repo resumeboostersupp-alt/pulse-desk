@@ -4,6 +4,7 @@
 // freshness stamp, "–" for anything missing and its method in a closed fold. Display only: nothing here changes a
 // registered list or a score. Prices come from the live feeds the tab already streams; the stored figures from one
 // server call every five minutes (loadLiveNowFn); crypto from the Crypto tab's existing kept reads.
+import { liveLead } from "@/lib/tab-leads";
 import { Boxed, View, usePageView } from "@/components/ui/page-views";
 import { chartSummary } from "@/lib/chart-kit";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -134,7 +135,7 @@ function SessionLead({ now, data, universe, prices, betMoves }: { now: number; d
       label="Session lead"
       eyebrow={lead === "closed" ? `Next session ${nextDay}` : "This session"}
       title={title}
-      line={<>{universe.length ? `${universe.filter((u) => u.status !== "waiting").length} of ${universe.length} stocks in the monitor priced; newest ${stamp(Math.max(...universe.map((u) => u.asOf ?? 0)) || null, now)}.` : "Waiting for the monitor's prices…"}{pre ? ` IEX pre-market scan ${stamp(Date.parse(pre.at), now)}: ${pre.traded} of ${pre.asked} traded.` : ""}</>}
+      line={<><span className="block min-h-[5rem] font-medium text-fg sm:min-h-[2.5rem]" data-tab-lead="">{liveLead(universe, lead === "closed") ?? (universe.length ? `Reading the first of ${universe.length} stocks' prices…` : "")}</span>{universe.length ? `Newest price ${stamp(Math.max(...universe.map((u) => u.asOf ?? 0)) || null, now)}.` : "Waiting for the monitor's prices…"}{pre ? ` IEX pre-market scan ${stamp(Date.parse(pre.at), now)}: ${pre.traded} of ${pre.asked} traded.` : ""}</>}
       method={
         <>
           <p>Moves are the day change from the previous close, as the live feed gives it (Yahoo's stream, the same feed as the monitor below), over every stock the monitor carries. Before the open that change is the pre-market gap; after the close it includes the regular session's move.</p>
