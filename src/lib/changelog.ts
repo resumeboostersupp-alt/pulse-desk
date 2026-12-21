@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "Bet results arrive sooner, and every market line says what it costs to buy now",
+    changes: [
+      { kind: "fix", text: "Kalshi and Polymarket results reach the record hours sooner: a market still trading in the first day after its end date is checked again every two hours instead of six." },
+      { kind: "feature", text: "Every line on the Kalshi, Polymarket and Bets market boards says what buying one share costs right now (half the spread plus the fee), so you can see when a question costs more to trade than any price has been wrong by (0.9¢ in the site's study)." },
+      { kind: "fix", text: "The Kalshi, Polymarket, Bets, Politics and NFL pages hold the place of what loads late, so they no longer jump when the board, the report card, the trade tape or the matchups arrive." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "Undervalued says when each company reports, and long pages fold on a phone",
     changes: [
       { kind: "feature", text: "Undervalued: each row says when the company next reports (\"Jan 29 · 39d\", bold inside a week), from the earnings dates the site already stores, so you can see a cheap stock that sits just before its results." },
