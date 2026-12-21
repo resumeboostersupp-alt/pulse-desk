@@ -3,6 +3,8 @@ export const SITE: string;
 export const VIEWPORTS: Array<{ name: string; width: number; height: number }>;
 export const MARKETS: Array<{ kind: string; id: string; k: string }>;
 export const LOADING_LIMIT_MS: number;
+export const CONNECTION_LINE: RegExp;
+export function settleSize(text: unknown, elements: number, connectionElements?: number): number;
 export const SLOW_FIRST_CONTENT_MS: number;
 export type Finding = { where: string; kind: string; text: string };
 export type Allow = { active: any[]; expired: any[]; bad: any[] };
