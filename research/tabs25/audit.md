@@ -42,7 +42,7 @@ flags will hold a value instead of "not read"; no rule or pass bar changed. New 
 
 ## Tab by tab
 
-- Today: "reports Tue" beside a call when the stock reports within ten days. Next: what changed since the last look.
+- Today: "reports Dec 23" beside a call when the stock reports within ten days. Next: what changed since the last look.
 - Stocks, Currencies, Futures, Crypto: price list header. Next: coins' 5 and 20-day range; days to roll on futures.
 - Screener: header. Not touched: Opportunities and Best buys (ratings2 holds screener-best.tsx).
 - Breakout and Explosive: growth; holds. Next: check the growth cells after one evening's passes.

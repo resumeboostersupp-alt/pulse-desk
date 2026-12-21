@@ -82,7 +82,7 @@ test("growth read after the session fills only the stocks whose stored row has n
 
 test("Signals today: a stock that reports within ten days says when; an old, far or missing date says nothing", async () => {
   const { reportSoon } = await import("./report-soon.ts");
-  const e = (date: string, confirmed = true) => ({ date, timing: "after the close", confirmed });
+  const e = (date: string, confirmed = true) => ({ date, timing: "after the close" as const, confirmed });
   assert.equal(reportSoon(e("2027-02-03"), "2027-02-03")?.word, "reports today");
   assert.equal(reportSoon(e("2027-02-04"), "2027-02-03")?.word, "reports tomorrow");
   assert.equal(reportSoon(e("2027-02-10", false), "2027-02-03")?.word, "reports Feb 10 (est.)");
