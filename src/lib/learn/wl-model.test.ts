@@ -142,6 +142,12 @@ test("forward grading: arms by raw call, costs charged, SPY required; judgement 
   assert.equal(gradeWlSession("2026-12-15", rows, new Map()), null);
   const j = judgeWl([o, o, o], "2027-06-30");
   assert.equal(j.arms.buy.verdict, "too few to tell");
+  // learn8: every rated stock's result on both sides is kept beside the arms, and the judgement does not read it
+  assert.equal(o.base!.buy.n, 2);
+  assert.equal(o.base!.buy.hit, 0.5);
+  assert.equal(o.base!.sell.hit, 0.5);
+  const { base: _, ...bare } = o;
+  assert.deepEqual(judgeWl([bare, bare, bare], "2027-06-30"), j);
 });
 
 test("tested-rules interface: the model counts in the verdict only after its forward ARM BUY passed", async () => {
