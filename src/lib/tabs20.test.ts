@@ -116,3 +116,14 @@ test("item 2: a share count the short position dwarfs gives no share of shares o
   assert.equal(none?.pctWhy, null);
   assert.match(src("src/components/undervalued-tab.tsx"), /No share of the count shown: \$\{r\.ctx\.short\.pctWhy\}/);
 });
+
+test("item 5: Undervalued, Short interest and Dividends carry their figure's lineage note on the main panel", async () => {
+  const { lineageNote } = await import("./lineage.ts");
+  const want: Array<[string, string]> = [
+    ["src/components/undervalued-tab.tsx", 'data-lineage="value-score" title={lineageNote("value-score", { readAt: meta.at })}'],
+    ["src/components/short-interest.tsx", 'data-lineage="short-share" title={lineageNote("short-share", { readAt: board.firstSeen ?? null })}'],
+    ["src/components/dividends-tab.tsx", 'data-lineage="dividend-yield" title={lineageNote("dividend-yield", { readAt: view.newestRead ?? null })}'],
+  ];
+  for (const [f, s] of want) assert.ok(src(f).includes(s), f);
+  assert.match(lineageNote("short-share", { readAt: "2026-12-12" }), /^Short share: shares sold short over the share count, as of FINRA's settlement day\. From FINRA, read 2026-12-12\./);
+});
