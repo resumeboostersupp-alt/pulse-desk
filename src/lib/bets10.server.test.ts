@@ -100,7 +100,8 @@ test("item 5: the betting pages hold the place of what loads late, so what follo
   const src = (f: string) => readFileSync(new URL(`../components/${f}`, import.meta.url), "utf8");
   assert.match(src("bet-board.tsx"), /<div className="min-h-\[100dvh\]" data-board-held><Status kind="loading">Loading the stored \{name\} list…<\/Status><\/div>/);
   assert.match(src("bet-value.tsx"), /<div className="min-h-\[100dvh\]" data-board-held><Status kind="loading">Reading the stored list and the record…<\/Status><\/div>/);
-  assert.match(src("rating-report-card.tsx"), /if \(!got && !bets\) return/);
+  // tabs24: the whole card (no group) now holds its rows too, so the Bets-only early return is gone.
+  assert.match(src("rating-report-card.tsx"), /const held = bets \? BET_KINDS\.length \* \(venue \? 1 : 2\) : heldRows\(group\)/);
   assert.match(src("rating-report-card.tsx"), /data-card-held=\{held\}/);
   assert.match(src("free-sweep.tsx"), /title="Polymarket trade tape"[^>]*hold="min-h-\[72rem\] sm:min-h-\[34rem\]"/);
   assert.match(src("feed-panel.tsx"), /feed === undefined && <p className=\{`text-sm text-muted \$\{hold \?\? ""\}`\}>Reading…<\/p>/);

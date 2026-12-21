@@ -59,3 +59,21 @@ test("fx rates: a cold server answers with the kept rates while the banks are re
   assert.deepEqual(second.late, []);
   forgetTabExtras();
 });
+
+// ---------------------------------------------------------------- Sources › Research: the report card's layout shift
+// Live check 50734319098: sources/research 0.43 wide, 0.40 phone. "Reading the report card…" (one line) became the
+// whole card, about 1,850 px wide and 2,470 px on a phone, and "Upgrades tested this round" below went off the screen.
+
+test("report card: the whole card draws its frame at once and holds every row's height while it reads", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../components/rating-report-card.tsx", import.meta.url), "utf8");
+  assert.ok(!src.includes('if (!got && !bets) return'), "no bare loading line in place of the card");
+  assert.match(src, /bets \? BET_KINDS\.length \* \(venue \? 1 : 2\) : heldRows\(group\)/);
+  assert.match(src, /min-h-\[calc\(var\(--card-rows\)\*6\.5rem\)\] sm:min-h-\[calc\(var\(--card-rows\)\*5rem\)\]/);
+  const { CARDS } = await import("./learn/report-card.ts");
+  const rows = CARDS.length;
+  assert.ok(rows >= 15, `the card has its ${rows} rows`);
+  // Held within a quarter of what the check measured (about 1,770 px of table wide, 2,330 px on a phone).
+  assert.ok(Math.abs(rows * 5 * 16 - 1770) / 1770 < 0.25, `wide hold ${rows * 80} px`);
+  assert.ok(Math.abs(rows * 6.5 * 16 - 2330) / 2330 < 0.25, `phone hold ${rows * 104} px`);
+});
