@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "Live stock prices are screened, and the nightly cross-check covers coins, currencies, futures and dividends",
+    changes: [
+      { kind: "fix", text: "A stock page no longer shows a stale or far-off Marketstack real-time price (AAPL showed $21,770.00 from 226 days ago): a live price with no trade time, more than 4 days old, or more than 25% from the day's bar is left out and quarantined." },
+      { kind: "data", text: "The nightly cross-check now also covers coins (Yahoo against Coinbase), currencies (the ECB rate against Yahoo's day range), futures (against Marketstack's same-session price) and dividends (against Marketstack's payment on the same ex-day)." },
+      { kind: "data", text: "Closes filled from Marketstack's history are screened before they are written: a split applied twice is written multiplied back, and placeholder closes, share-basis steps and steps onto no volume are held back." },
+      { kind: "data", text: "The exchanges' symbol file, the every-stock list and the world listings are refreshed from their scheduled rebuilds." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "Futures changes are right after a contract roll, and the NFL records are checked against the closing line",
     changes: [
       { kind: "fix", text: "After a futures session ends, each future's change is measured from the settlement given while that session traded, not from the old contract's close: on Sunday 34 of 65 futures were more than 0.3% off (micro gold -0.98% for -1.52%, crude -1.01% for -0.27%), so you can trust a future's change over a weekend and a micro contract always matches its full-size twin." },
