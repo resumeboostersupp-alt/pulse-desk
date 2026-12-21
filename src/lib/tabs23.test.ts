@@ -56,3 +56,77 @@ test("the laggard list, the model portfolio and Futures in context hold their pl
   const fx = src("components/futures-extra.tsx");
   assert.equal((fx.match(/min-h-\[100dvh\] text-sm text-muted" data-futures-extra-loading=""/g) ?? []).length, 2);
 });
+
+// ---------------------------------------------------------------- B: empty cells, each with its reason
+// Live check 50717983861: screener/breakout 27.1% empty (EPS on a year ago 23/30, Sales 21/30, Growth leg 21/30);
+// undervalued 10.1% (Signal 44/100, News mood 81/100, EV/EBIT 14, FCF yield 10, Altman Z 8, 3-yr dilution 6).
+
+test("breakout growth: an empty cell says not read yet, none filed or no year-ago; a figure says nothing", async () => {
+  const { growthWhy } = await import("./breakout-forward.ts");
+  assert.equal(growthWhy(null, null)?.word, "not read yet");
+  assert.equal(growthWhy({ growth: null, growthAt: null }, undefined)?.word, "not read yet");
+  assert.equal(growthWhy({ growth: null, growthAt: Date.UTC(2026, 11, 1) }, null)?.word, "none filed");
+  assert.match(growthWhy({ growth: null, growthAt: Date.UTC(2026, 11, 1) }, null)!.title, /^Read 2026-12-01:/);
+  const growth = { epsYoy: [null, 0.1, 0.2], salesYoy: [0.3, null, null], epsAccelerating: null, salesAccelerating: null, canslim: true, newestEnd: "2026-09-30" };
+  assert.equal(growthWhy({ growth, growthAt: 1 }, growth.epsYoy[0])?.word, "no year-ago");
+  assert.equal(growthWhy({ growth, growthAt: 1 }, growth.salesYoy[0]), null);
+  assert.equal(growthWhy({ growth, growthAt: 1 }, false), null);
+  const ui = src("components/breakout.tsx");
+  assert.match(ui, /<GrowthCell x=\{r\.extras\} v=\{r\.extras\?\.growth\?\.epsYoy\[0\]\} \/>/);
+  assert.match(ui, /<GrowthCell x=\{r\.extras\} v=\{r\.extras\?\.growth\?\.salesYoy\[0\]\} \/>/);
+  assert.match(ui, /r\.flags\.canslim == null \? <GrowthCell x=\{r\.extras\} v=\{null\} \/>/);
+});
+
+test("undervalued: the remaining empty figures and the Signal and News mood cells carry a reason word", async () => {
+  const { shortWhy, CONTEXT_EMPTY } = await import("./value/view.ts");
+  assert.equal(shortWhy("not used for banks and insurers"), "n/a: finance");
+  assert.equal(shortWhy("no cash figure filed"), "no cash filed");
+  assert.equal(shortWhy("enterprise value zero or below"), "EV ≤ 0");
+  assert.equal(shortWhy("no operating income filed"), "not filed");
+  assert.equal(shortWhy("no operating cash flow or capital spending filed for the twelve months"), "not filed");
+  assert.equal(shortWhy("no cover-page share count about three years back"), "< 3 years");
+  assert.equal(shortWhy("balance-sheet figures not kept yet"), "not read yet");
+  // Older words unchanged.
+  assert.equal(shortWhy("no interest expense filed"), "none filed");
+  assert.equal(shortWhy("loss"), "loss");
+  assert.equal(shortWhy("something new"), null);
+  assert.equal(CONTEXT_EMPTY.signal.text, "not scored");
+  assert.equal(CONTEXT_EMPTY.mood.text, "no news");
+  const ui = src("components/undervalued-tab.tsx");
+  assert.match(ui, /\{CONTEXT_EMPTY\.signal\.text\}/);
+  assert.match(ui, /\{CONTEXT_EMPTY\.mood\.text\}/);
+  assert.doesNotMatch(ui, /<Dash why="no news record for this stock" \/>/);
+});
+
+// ---------------------------------------------------------------- C: long phone pages
+// Over 30,000 px on a phone (live check 50717983861): setups/all 44,043, econ/all 40,521, politics/all 38,273, deals/all
+// 37,591, futures/all 30,711; bets/questions 38,819 (4,239 wide), kalshi/questions 32,560, polymarket/questions 29,606;
+// screener/opportunities 30,848.
+
+test("Everything folds the other sub-tabs on Economy, Politics, Setups, Deals and Futures, like the other long tabs", async () => {
+  const { viewsOf, foldsInAll, ALL_VIEW } = await import("./page-views.ts");
+  for (const tab of ["econ", "politics", "setups", "deals", "futures"]) {
+    const def = viewsOf(tab)!;
+    assert.ok(def.foldInAll, `${tab} folds Everything`);
+    assert.equal(foldsInAll(tab, def.fallback, ALL_VIEW), false, `${tab}: its default is drawn`);
+    const other = def.views.find((v) => v.key !== def.fallback)!;
+    assert.equal(foldsInAll(tab, other.key, ALL_VIEW), true, `${tab}: ${other.key} folds`);
+    assert.equal(foldsInAll(tab, other.key, other.key), false, `${tab}: its own sub-tab draws it`);
+  }
+});
+
+test("a question row wraps its badge and chance under the question on a phone, so the question keeps the width", () => {
+  const b = src("components/bets.tsx");
+  assert.match(b, /className="group flex min-h-16 min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3 pr-3 text-left sm:flex-nowrap sm:gap-3 sm:pr-4" data-question-row="">\n\s*<span className="min-w-0 basis-full sm:basis-auto">/);
+});
+
+test("Deals' waiting headlines and Best buys show their first rows, then the rest on request", () => {
+  const d = src("components/small-deals.tsx");
+  assert.match(d, /const AWAITING_FIRST = 10;/);
+  assert.match(d, /useShowFirst\(l\?\.awaiting \?\? \[\], AWAITING_FIRST, "headlines"\)/);
+  assert.match(d, /\{awaiting\.shown\.map\(\(h\) => \(/);
+  assert.match(d, /\{awaiting\.more\}/);
+  const best = src("components/screener-best.tsx");
+  assert.match(best, /useShowFirst\(view && !\("unavailable" in view\) \? view\.rows : NO_BEST, FIRST_ROWS, "BUYs"\)/);
+  assert.match(best, /\{first\.shown\.map\(\(b, i\) => <Row /);
+});

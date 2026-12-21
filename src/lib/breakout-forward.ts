@@ -75,6 +75,21 @@ export function growthLine(x: Pick<Extras, "growth" | "growthAt"> | null | undef
   return `Growth (SEC filings, newest quarter ${g.newestEnd ?? "–"}): EPS ${three(g.epsYoy)} on a year ago; sales ${three(g.salesYoy)}.${gap}`;
 }
 
+/**
+ * tabs23: the reason word for an empty growth cell on the Breakout watchlist (27% of its cells were a bare dash in live
+ * check 50717983861): "not read yet" (the SEC quarters not asked for this stock yet), "none filed" (asked, no usable
+ * quarters: a foreign filer or a fund), "no year-ago" (the quarter a year back is missing or not positive). Null when
+ * the cell has a figure.
+ */
+export function growthWhy(x: Pick<Extras, "growth" | "growthAt"> | null | undefined, value: number | boolean | null | undefined): { word: string; title: string } | null {
+  if (value != null) return null;
+  if (!x || !x.growth) {
+    if (!x || x.growthAt == null) return { word: "not read yet", title: `The SEC quarters have not been read for this stock yet; ${GROWTH_PER_RUN} stocks are read a run, oldest first.` };
+    return { word: "none filed", title: `Read ${new Date(x.growthAt).toISOString().slice(0, 10)}: no usable quarters came back (a foreign filer or a fund files none).` };
+  }
+  return { word: "no year-ago", title: "The quarter a year earlier is missing or not positive, so no growth rate can be worked out." };
+}
+
 /** One market's reading for session D, before the class ranks. */
 export type MarketRead = {
   id: string;
