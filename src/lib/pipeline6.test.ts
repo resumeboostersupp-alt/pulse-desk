@@ -105,3 +105,35 @@ test("Marketstack dividends: two rows on one ex-day are stored as that day's cas
   const k = reconcileKind("dividend-amount", dividendSubjects([{ s: "UBS", lastDay: "2026-04-21", lastAmt: 1.102 }], one.map((r) => ({ symbol: r.symbol, ex_day: r.exDay, amount: r.amount })), symbolKey));
   assert.equal(k.apart, 0);
 });
+
+test("coin lists: a listed coin stays while its venue trades it at any volume; it leaves when delisted, ruled out, or missing four rebuilds in a row", async () => {
+  const { keepListed, shrinkShare, MAX_MISSES } = await import("./coin-keep.ts");
+  type R = [string, number];
+  const prev: R[] = [["ZETA-USD", 4_000_000], ["GODS-USD", 900_000], ["OLD-USD", 300_000], ["GONE-USD", 260_000], ["BYE-USD", 270_000], ["NOW-USD", 280_000]];
+  const fresh: R[] = [["ZETA-USD", 3_100_000], ["NEW-USD", 600_000]];
+  const status: Record<string, ReturnType<Parameters<typeof keepListed<R>>[0]["statusOf"]>> = {
+    "GODS-USD": { state: "traded", row: ["GODS-USD", 120_000] }, // a quiet Sunday: under the bar, still traded
+    "OLD-USD": { state: "missing" },
+    "GONE-USD": { state: "missing" },
+    "BYE-USD": { state: "delisted" },
+    "NOW-USD": { state: "ruled out", why: "on the board now" },
+  };
+  const k = keepListed<R>({ prev, prevMisses: { "GONE-USD": MAX_MISSES - 1, "GODS-USD": 2 }, fresh, idOf: (r) => r[0], statusOf: (r) => status[r[0]] });
+  assert.deepEqual(k.rows.map((r) => r[0]).sort(), ["GODS-USD", "NEW-USD", "OLD-USD", "ZETA-USD"]);
+  assert.deepEqual(k.rows.find((r) => r[0] === "GODS-USD"), ["GODS-USD", 120_000], "the kept coin carries this read's volume");
+  assert.deepEqual(k.misses, { "OLD-USD": 1 }, "a coin traded again starts its count over");
+  assert.deepEqual(k.dropped.map((d) => d.id).sort(), ["BYE-USD", "GONE-USD", "NOW-USD"]);
+  assert.match(k.dropped.find((d) => d.id === "GONE-USD")!.why, /4 rebuilds in a row/);
+  assert.deepEqual(k.added, ["NEW-USD"]);
+  // The 2026-12-20 weekend read alone: 33 to 21 (36%); with the coins kept it shrinks only by what left for good.
+  assert.equal(Math.round(shrinkShare(33, 21) * 100), 36);
+  assert.equal(shrinkShare(6, k.rows.length), 2 / 6);
+  assert.equal(shrinkShare(4, 5), 0);
+});
+
+test("coin lists: the committed data files carry no miss count yet and the builders read them through a namespace (an absent export is undefined, not an error)", async () => {
+  const more = (await import("./more-coins-data.ts")) as Record<string, unknown>;
+  const venue = (await import("./venue-coins-data.ts")) as Record<string, unknown>;
+  for (const m of [more.MORE_COINS_MISSES, venue.VENUE_COINS_MISSES]) assert.ok(m === undefined || (typeof m === "object" && m !== null));
+  assert.ok(Array.isArray(more.MORE_COINBASE_COINS) && Array.isArray(more.KRAKEN_COINS) && Array.isArray(venue.VENUE_COINS));
+});

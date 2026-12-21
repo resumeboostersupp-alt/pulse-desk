@@ -15,8 +15,9 @@ name: Repo files rebuild
 #             listing from Pyth's symbol list (pyth.dourolabs.app, one request).
 #   holidays  weekly: the Hong Kong, Taipei and Mumbai holiday calendars (three requests), merged into the kept lists,
 #             so a year is picked up the week it is published (NSE's 2027 list was not out on 2026-12-20).
-#   coins     on the 1st: the further coins (Coinbase Exchange, Kraken) and the venue coins (Bitstamp, Crypto.com, OKX,
-#             KuCoin, Gate.io, CoinPaprika), one request a host.
+#   coins     weekly (pipeline6; was on the 1st): the further coins (Coinbase Exchange, Kraken) and the venue coins
+#             (Bitstamp, Crypto.com, OKX, KuCoin, Gate.io, CoinPaprika), one request a host. A listed coin stays while its
+#             venue trades it; it leaves when delisted or missing from four weekly reads in a row (src/lib/coin-keep.ts).
 #   world     on the 1st of January, April, July and October: the world listings (each exchange's own list, priced on
 #             Yahoo 20 symbols a request); a refused Yahoo stops it with nothing written.
 on:
@@ -101,7 +102,7 @@ jobs:
           retention-days: 30
 
   coins:
-    if: github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'coins') || github.event.schedule == '37 7 1 * *'
+    if: github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'coins') || github.event.schedule == '17 7 * * 1'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
