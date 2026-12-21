@@ -2,6 +2,7 @@
 // "No tested direction reading"); the conformal range with its measured coverage; the expected size of move from the
 // swing forecast that passed (stocks); the market state with the range's coverage in that state; and the three inputs
 // that moved the size reading most. Says / means / trust for each line.
+import { PhoneFold } from "@/components/ui/phone-list";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadHeading, type HeadingView } from "@/lib/heading.functions";
@@ -86,13 +87,14 @@ export function HeadingBlock({ symbol, market, className = "", rangeAbove = fals
           </div>
         )}
         <div>
-          <p className="text-xs uppercase tracking-wider text-muted">Market state</p>
+          <p className="text-xs uppercase tracking-wider text-muted">Market state{regime ? <span className="normal-case tracking-normal sm:hidden">: {regime.state} as of {regime.day}</span> : null}</p>
+          {/* tabs28: the state's own word stays in view on a phone; what it means and its record open with one tap. */}
           {regime ? (
-            <SaysMeansTrust
+            <PhoneFold holds="what the market state means and its record"><SaysMeansTrust
               says={`${regime.state[0].toUpperCase()}${regime.state.slice(1)} as of ${regime.day}.`}
               means={`${STATE_WORDS[regime.state]} The label sets nothing about direction; it says what kind of week the range is being used in.`}
               trust={`${stateCoverage(regime.state) ?? ""} The label is fixed in advance from the market fund's swing and the share of ${regime.stocks.toLocaleString("en-US")} stored stocks above their 50-session average.`}
-            />
+            /></PhoneFold>
           ) : (
             <p className="text-sm text-muted">{v === undefined ? "Reading the market state…" : "The market state has not been read yet (it is written by the range record step)."}</p>
           )}

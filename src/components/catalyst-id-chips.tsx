@@ -1,5 +1,6 @@
 // The typed catalyst identifier on screen (catalysts4 stage A): a chip that says what kind of event an item is, which
 // way that kind of news usually points, and the words that decided it. Display only. Not used in any score or pick.
+import { PhoneList } from "@/components/ui/phone-list";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadCatalystIdIndex, loadStockCatalystIds, type IdChip, type IdIndex, type StockIds } from "@/lib/catalyst-id.functions";
@@ -122,7 +123,7 @@ export function StockCatalystIds({ symbol }: { symbol: string }) {
         What kind of event each stored headline, filing or halt is, and the words that decided it. Labels and direction hints, not forecasts. Checked on {ids.measured.fixtureItems} hand-labelled stored items ({ids.measured.scoredOn}): {Math.round(ids.measured.heldoutAccuracy * 100)}% of the unseen half typed right, against {Math.round(ids.measured.oldRulesAccuracy * 100)}% for the earlier word rules. Types with few real cases say "Possible".
       </p>
       {ids.events.length ? (
-        <ul className="mt-2 space-y-1.5">
+        <PhoneList first={3} total={Math.min(ids.events.length, 8)} noun="catalysts" className="mt-2 space-y-1.5">
           {ids.events.slice(0, 8).map((e) => (
             <li key={`${e.type}:${e.day}:${e.matched}`} className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs">
               <CatalystTypeChip chip={e} showDay />
@@ -132,7 +133,7 @@ export function StockCatalystIds({ symbol }: { symbol: string }) {
               {(() => { const r = recordWords(e.type, e.subtype).short; return r ? <span className="font-mono text-muted" title={recordWords(e.type, e.subtype).long}>events like this: {r}</span> : null; })()}
             </li>
           ))}
-        </ul>
+        </PhoneList>
       ) : null}
       {ids.notices ? <p className="mt-2 text-xs text-muted">{ids.notices} law-firm notice{ids.notices === 1 ? "" : "s"} to shareholders in the same days: not company events, left out above.</p> : null}
     </section>

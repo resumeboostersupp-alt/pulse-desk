@@ -27,6 +27,7 @@ import { simpleColumns } from "@/lib/plain/reading-mode";
 import { PART_ORDER, partWhyWords, SAFETY_CUT_TEST, SAFETY_LACKS, SAFETY_MAX, SAFETY_PORTFOLIO_TEST, SAFETY_UNTESTED, safety } from "@/lib/dividend-safety";
 import { SessionAsOf } from "@/components/ui/session-as-of";
 import { buyByDay } from "@/lib/tabs23";
+import { yieldAgainstOwnYears } from "@/lib/dividend-own-years";
 import { newYorkNow } from "@/lib/nyse-calendar";
 
 const n0 = (x: number) => x.toLocaleString("en-US");
@@ -277,9 +278,13 @@ function Detail({ row }: { row: DivRow }) {
   // tabs24: the company's next report beside its next ex-day (a dividend is raised, held or cut with the results), from
   // the earnings dates the site stores; one read for the open row.
   const earnings = useNextEarnings([row.s]);
+  // tabs28: is today's yield high for this payer? Its regular dividends over the price, now and at its own year-ends.
+  const regular = regularYield(row.ttm, row.special, row.p, row.basisBreak);
+  const own = d && s ? yieldAgainstOwnYears(regular, s.years, d.yearEnd, Number(row.pDay.slice(0, 4))) : null;
   const facts: Array<[string, ReactNode, string?]> = [
     ["Trailing yield", row.basisBreak ? "not shown: a split since the read?" : lvl(row.yT, 2), row.basisBreak ? `The ${row.pDay} close of ${money(row.p)} is ${(row.basisBreak.readClose / row.p).toFixed(2)} times off the close at the read of ${row.basisBreak.readDay}; the payments on file are per the old share. It is read again first.` : `${money(row.ttm)} a share over the 365 days to ${row.asOf}, on the ${row.pDay} close of ${money(row.p)}`],
     ["Forward yield", row.basisBreak ? "not shown until the next read" : row.yF == null ? "no fixed rate" : lvl(row.yF, 2), row.fwd != null ? `${money(row.fwd)} a share a year at the latest regular payment` : undefined],
+    ["Against its own years", d === undefined ? "reading…" : own ? `${lvl(regular, 1)} now` : "–", d === undefined ? undefined : own ? own.words : "needs today's regular yield and three of the last five years with a dividend and a year-end price"],
     ["Paid", `${row.freq}${row.variable ? ", amounts vary" : ""}`],
     ["Raises in a row", streakText(row.streak, row.streakPlus), "complete calendar years"],
     ["Years without a cut", streakText(row.noCut, row.noCutPlus)],

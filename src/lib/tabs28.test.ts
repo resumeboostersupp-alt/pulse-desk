@@ -101,3 +101,31 @@ test("a stock page asks once for what two of its cards read", () => {
   assert.match(comp("options-unusual.tsx"), /sharedPageRead\(`options-card:\$\{symbol\}`/);
   for (const f of ["desk.tsx", "drivers-panel.tsx"]) assert.match(comp(f), /sharedPageRead\("macro-readings"/, f);
 });
+
+test("a phone starts a stock page's long lists with their first rows, and every cut list says how many it holds", () => {
+  const saying = comp("saying-block.tsx");
+  for (const [list, noun] of [["e.blend.parts", "expert readings"], ["e.analysts", "analyst actions"], ["e.company", "company releases"], ["m.picks", "stories"]]) {
+    assert.ok(saying.includes(`<PhoneList first={2} total={${list}.length} noun="${noun}"`), noun);
+  }
+  assert.match(comp("evidence-block.tsx"), /<PhoneList first=\{3\} total=\{families\.length\} noun="kinds of evidence"/);
+  assert.match(comp("evidence-block.tsx"), /filter\(\(f\) => !idle\(f\)\), \.\.\.view\.families\.filter\(idle\)/, "the families that show something are the ones a phone sees first");
+  assert.match(comp("catalyst-id-chips.tsx"), /total=\{Math\.min\(ids\.events\.length, 8\)\} noun="catalysts"/, "the count is of the rows drawn");
+  assert.match(comp("heading-block.tsx"), /sm:hidden">: \{regime\.state\} as of \{regime\.day\}/, "the state's word stays in view when its explanation is folded");
+});
+
+test("Dividends holds the place of its row of sections from the first paint", () => {
+  assert.match(comp("ui/page-sections.tsx"), /LONG_IN_FULL[^\n]*"dividends"/);
+});
+
+test("a payer's yield against its own last five year-ends: only years with both figures, and none made up", async () => {
+  const { yieldAgainstOwnYears } = await import("./dividend-own-years.ts");
+  const years = [2019, 2021, 2022, 2023, 2024, 2025, 2026].map((year) => ({ year, rate: year === 2023 ? 0 : 2 }));
+  const ends = [2019, 2021, 2022, 2023, 2024, 2025].map((year) => ({ year, close: year === 2019 ? 10 : year === 2022 ? 50 : 100 }));
+  assert.deepEqual(yieldAgainstOwnYears(0.03, years, ends, 2026), {
+    lo: 0.02, hi: 0.04, years: 4, from: 2021, to: 2025, words: "higher than at 3 of its last 4 year-ends (2.0% to 4.0%, 2021 to 2025)",
+  }, "2019 is too old, 2023 paid nothing, 2026 is not over");
+  assert.match(yieldAgainstOwnYears(0.05, years, ends, 2026)!.words, /^higher than at any/);
+  assert.match(yieldAgainstOwnYears(0.01, years, ends, 2026)!.words, /^lower than at any/);
+  assert.equal(yieldAgainstOwnYears(null, years, ends, 2026), null);
+  assert.equal(yieldAgainstOwnYears(0.05, years.slice(-3), ends, 2026), null, "two years are not a range");
+});
