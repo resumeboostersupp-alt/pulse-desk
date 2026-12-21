@@ -4,11 +4,7 @@
 import { topOf, type PoolName } from "./learn5.ts";
 import { neweyWest, rng } from "./wl-model.ts";
 
-export const IDS8 = {
-  ties: "2026-12-21-learn8-formula-fair-ties",
-  bases: "2026-12-21-learn8-rating-base-rates",
-  edges: "2026-12-21-learn8-edge-scan",
-} as const;
+export { IDS8 } from "./learn8-ids.ts";
 
 export const TIES = { shuffles: 2000, shuffleSeed: 20261221, draws: 2000, drawSeed: 20261222, minDates: 40, leanShare: 0.05 } as const;
 

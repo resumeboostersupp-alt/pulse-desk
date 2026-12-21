@@ -1,6 +1,8 @@
 // learn5 stage b in plain words, for Sources > Research and the Best buys view. Read from the results file of
 // scripts/learn5.mjs only (src/lib/learn/learn5-results.ts); no figure is typed here. Null results: "not yet run".
 
+import { tiesNote } from "./learn8-words.ts";
+
 export type Learn5Line = { id: string; title: string; verdict: string; said: string };
 const num = (x: number | null | undefined, d = 2) => (x == null ? "–" : Number(x.toFixed(d)) === 0 ? (0).toFixed(d) : x.toFixed(d));
 const pc = (x: number | null | undefined, d = 2) => (x == null ? "–" : `${num(x * 100, d)}%`);
@@ -51,10 +53,10 @@ function formulaVerdict(f: Record<string, any>, fh: Array<Record<string, any>>):
 
 /** The Best buys view's one line on the formula: never an order from it unless its held-out backtest passed. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function bestBuysFormulaNote(r: Record<string, any> | null): string {
+export function bestBuysFormulaNote(r: Record<string, any> | null, ties: Record<string, any> | null = null): string {
   if (!r || r.smoke) return "A combined best-buy formula is registered and not yet run; this list is ranked by evidence alone.";
   // signals1: the pass was at 20 sessions only (not at 60), on today's listings; say so where it is shown.
-  if (r.formula?.forwardStarts) return "A combined best-buy formula passed its held-out test at 20 sessions (not at 60, and on today's listings only) and is now tested forward, not yet proven; this list is still ranked by evidence alone until its forward record passes (challenger 2026-12-21-signals1-best-buys-formula-challenger).";
+  if (r.formula?.forwardStarts) return "A combined best-buy formula passed its held-out test at 20 sessions (not at 60, and on today's listings only) and is now tested forward, not yet proven; this list is still ranked by evidence alone until its forward record passes (challenger 2026-12-21-signals1-best-buys-formula-challenger)." + (ties ? ` ${tiesNote(ties)}` : "");
   return `The combined best-buy formula did not pass its held-out test (${r.formula?.verdict ?? "no result"}), so this list stays ranked by evidence alone.`;
 }
 

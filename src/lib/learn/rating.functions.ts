@@ -29,7 +29,7 @@ export const loadModelRating = createServerFn({ method: "POST" })
     const { WL_FORWARD_ID } = await import("@/lib/learn/wl-model");
     const empty: ModelRatingAnswer = { symbol: data.symbol, day: null, rating: null, heldBack: null, heldBackWhy: null, chance20: null, chance5: null, details: [], forwardId: WL_FORWARD_ID, unavailable: null };
     try {
-      const [{ wlResults }, R, W] = await Promise.all([import("@/lib/learn/wl-model-results"), import("@/lib/learn/ratings.server"), import("@/lib/learn/wl-model")]);
+      const [{ wlResults }, R, W, { baseFor }] = await Promise.all([import("@/lib/learn/wl-model-results"), import("@/lib/learn/ratings.server"), import("@/lib/learn/wl-model"), import("@/lib/learn/learn8-arms")]);
       if (!wlResults || wlResults.smoke) return { ...empty, unavailable: "The model's history run is not in this build yet." };
       if (!kept || Date.now() - kept.at > KEEP_MS) {
         const { getSql } = await import("@/lib/db");
@@ -49,7 +49,7 @@ export const loadModelRating = createServerFn({ method: "POST" })
       const details: string[] = [];
       const band = rep.bands.find((b) => b.rating === (held ?? shown));
       if (band && band.rating !== "HOLD") {
-        details.push(W.bandLine(band, 20, rep.base));
+        details.push(W.bandLine(band, 20, rep.base, baseFor(band.rating, 20)));
         if (band.meanAfterCosts != null) details.push(`Their average return after costs, in the rating's direction: ${pct(band.meanAfterCosts)} per 20 sessions (t ${band.t?.toFixed(1) ?? "–"}, ${band.dates} dates).`);
         if (band.failsIn.length) details.push(`Under 50% in: ${band.failsIn.join(", ")}.`);
       } else details.push(`HOLD: the chance is not far enough from the middle for a call that held up in held-out tests (${range}). Calls are made only where they did.`);

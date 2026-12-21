@@ -575,12 +575,13 @@ export type BandRecord = {
 export type Regime = "up market" | "down market" | "high volatility" | "calm";
 
 /** The page's one-line held-out accuracy for a rating. */
-export function bandLine(b: BandRecord, h: number, base: number | null): string {
+export function bandLine(b: BandRecord, h: number, base: number | null, sameDates: number | null = null): string {
   if (!b.n || b.hit == null) return `No ${b.rating} calls in the held-out test.`;
   const range = b.from && b.to ? `${b.from.slice(0, 7)} to ${b.to.slice(0, 7)}` : "";
   const pct = (x: number) => `${Math.round(x * 100)}%`;
   const what = isSellSide(b.rating) ? `trailed SPY by more than costs over ${h} sessions` : `beat SPY after costs over ${h} sessions`;
-  const vs = base != null && !isSellSide(b.rating) ? ` (all stocks: ${pct(base)})` : "";
+  // learn8: the base rate of the same dates, on the rating's own side, when it has been computed (register 2026-12-21-learn8-rating-base-rates)
+  const vs = sameDates != null ? ` (any stock on the same dates: ${pct(sameDates)})` : base != null && !isSellSide(b.rating) ? ` (all stocks: ${pct(base)})` : "";
   return `${b.rating} names ${what} ${pct(b.hit)} of the time in held-out tests${range ? `, ${range}` : ""}, n=${b.n.toLocaleString("en-US")}${vs}.`;
 }
 
