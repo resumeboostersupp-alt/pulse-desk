@@ -50,16 +50,42 @@ export function futuresSubjects(rows: PriceRow[] | null | undefined, ms: SecondR
 export type DivLite = { s: string; lastDay: string | null; lastAmt: number | null };
 export type MsDividend = { symbol: string; ex_day: string; amount: number };
 
-/** Dividends: the tab's last payment against Marketstack's dividend on the same ex-day. `fold` folds listing forms. */
-export function dividendSubjects(rows: readonly DivLite[] | null | undefined, ms: readonly MsDividend[] | null | undefined, fold: (s: string) => string): Subject[] {
+/** A split as the Dividends tab's own Yahoo read lists it (dividend_profiles.splits): new shares per old share. */
+export type YSplit = { day: string; ratio: number };
+
+/**
+ * pipeline6 (first wider run, 2026-12-21: 308 of 1,999 apart, the tab's figure 2 to 240 times Marketstack's): Yahoo's
+ * dividend events are on TODAY's share basis (every later split divides them, every reverse split multiplies them),
+ * and Marketstack's are as paid. BGMS 36 against 0.15 is one payment either side of a 1-for-240 reverse split; HDB
+ * 0.3755 against 0.75 either side of a 1:1 bonus issue. The tab is right for its use (a yield over today's price), so
+ * Marketstack's amount is put on today's basis with the splits after its ex-day from the same Yahoo read the tab's
+ * figure came from, and the copy says so. A payment with no split after it is compared as paid.
+ */
+export function onTodaysBasis(amount: number, exDay: string, splits: readonly YSplit[] | null | undefined): { value: number; splits: number } {
+  let f = 1;
+  let n = 0;
+  for (const s of splits ?? []) if (s.day > exDay && finitePos(s.ratio)) { f *= s.ratio; n++; }
+  return { value: amount / f, splits: n };
+}
+
+/** Dividends: the tab's last payment against Marketstack's on the same ex-day, on the same share basis. `fold` folds listing forms. */
+export function dividendSubjects(rows: readonly DivLite[] | null | undefined, ms: readonly MsDividend[] | null | undefined, fold: (s: string) => string, splitsOf: ReadonlyMap<string, readonly YSplit[]> = new Map()): Subject[] {
   const theirs = new Map<string, number>();
   for (const m of ms ?? []) if (finitePos(Number(m.amount))) theirs.set(`${fold(m.symbol)}|${String(m.ex_day).slice(0, 10)}`, Number(m.amount));
   const out: Subject[] = [];
   for (const r of rows ?? []) {
     if (!r.lastDay || !finitePos(r.lastAmt)) continue;
-    const t = theirs.get(`${fold(r.s)}|${r.lastDay.slice(0, 10)}`);
+    const day = r.lastDay.slice(0, 10);
+    const t = theirs.get(`${fold(r.s)}|${day}`);
     if (t == null) continue;
-    out.push({ subject: fold(r.s), day: r.lastDay.slice(0, 10), copies: [{ where: "Dividends tab", value: r.lastAmt }, { where: "Marketstack", value: t }] });
+    const b = onTodaysBasis(t, day, splitsOf.get(fold(r.s)));
+    out.push({ subject: fold(r.s), day, copies: [{ where: "Dividends tab", value: r.lastAmt }, { where: b.splits ? `Marketstack, on today's share basis (${b.splits} split${b.splits === 1 ? "" : "s"} since)` : "Marketstack", value: b.value }] });
   }
   return out;
+}
+
+/** The Commodities tab's kept read (kv "feed:commod-prices"): its data is { rows, spreads }; a bare row list is read as rows too. */
+export function commodRows(data: { rows?: PriceRow[] | null } | PriceRow[] | null | undefined): PriceRow[] {
+  if (Array.isArray(data)) return data;
+  return Array.isArray(data?.rows) ? data.rows : [];
 }

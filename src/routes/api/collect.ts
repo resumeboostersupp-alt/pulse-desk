@@ -53,6 +53,8 @@ export const Route = createFileRoute("/api/collect")({
             const repoFiles = await (await import("@/lib/freshness/repo-files.server")).runRepoFiles(sql).catch(() => null);
             return Response.json({ ...(await m.runReconcile(sql)), repoFiles });
           }
+          // pipeline6: read-only audit of the closes_daily rows Marketstack's fill wrote before the price screen (fill-audit.server.ts).
+          if (params.get("only") === "fill-audit") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/fill-audit.server")).auditFill(await getSql(), { limit: Number(params.get("limit") ?? 40) || 40 })); }
           if (params.get("only") === "db-audit") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/db-audit.server")).auditDatabase(await getSql())); }
           // The owner's single retry of OCC after a refusal (see retryOccOnce): one read, a new refusal is recorded again.
           if (params.get("only") === "occ-retry") {
