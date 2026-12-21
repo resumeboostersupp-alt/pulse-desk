@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "Steadier pages, shorter phone lists, and growth for the breakout watchlist",
+    changes: [
+      { kind: "fix", text: "Breakout's watchlist fills in earnings and sales growth for its stocks through the evening after each close, watchlist first, so you can judge PANW, CRWD or FTNT on growth instead of reading \"not read yet\"." },
+      { kind: "feature", text: "Signals today says when a stock reports within the next ten days, so you can see that a call carries an earnings report with it." },
+      { kind: "fix", text: "Price lists, the scoreboard, deals, the Screener, chart patterns and other tabs keep their layout while they load, so you can start reading or tapping without the page moving." },
+      { kind: "fix", text: "Currencies in context answers sooner on a cold server by using the central-bank rates it read in the last 12 hours, each still shown with its own date." },
+      { kind: "fix", text: "On a phone, the market boards, Under $10, Commodities and NFL players start with the first rows and \"Show all\", so you reach the next section sooner." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "The split repair is stricter before it changes any stored price",
     changes: [
       { kind: "fix", text: "A trial run of the repair for missing days and unrecorded splits, which wrote nothing, showed it would have adjusted about a dozen stocks for a split their prices already include. A split is now applied only when the stored prices clearly jump by its size, and left alone when it could be read either way." },
