@@ -20,7 +20,11 @@ const SAME_BEAT_MS = 20 * 60_000;
 
 export type LiveSample = { at: number; late: string[] };
 export type LiveStore = { v: 1; samples: LiveSample[] };
-export type LiveFeed = { key: string; share: number; lateSamples: number };
+/**
+ * fresh1 (2026-12-21): `lateAt` is when each late sample was taken (ISO, oldest first), so a feed under the target can
+ * be matched to the collector run that left it late; the store already held the times, the block now shows them.
+ */
+export type LiveFeed = { key: string; share: number; lateSamples: number; lateAt?: string[] };
 export type LiveBlock = {
   target: number;
   /** Samples in the last 24 hours, and how many half-hour beats that day had. */
@@ -57,8 +61,15 @@ export function judgeLive(stored: unknown, now: number, warmedKeys: readonly str
   const day = asStore(stored).samples.filter((x) => now - x.at < DAY && x.at <= now);
   const n = day.length;
   const lateCount = new Map<string, number>();
-  for (const s of day) for (const k of s.late) lateCount.set(k, (lateCount.get(k) ?? 0) + 1);
+  const lateTimes = new Map<string, number[]>();
+  for (const s of day) {
+    for (const k of s.late) {
+      lateCount.set(k, (lateCount.get(k) ?? 0) + 1);
+      lateTimes.set(k, [...(lateTimes.get(k) ?? []), s.at]);
+    }
+  }
   const feeds: LiveFeed[] = warmedKeys.map((key) => ({ key, lateSamples: lateCount.get(key) ?? 0, share: n ? 1 - (lateCount.get(key) ?? 0) / n : 1 }));
+  for (const f of feeds) if (f.lateSamples) f.lateAt = (lateTimes.get(f.key) ?? []).sort((a, b) => a - b).map((t) => new Date(t).toISOString());
   feeds.sort((a, b) => a.share - b.share || a.key.localeCompare(b.key));
   const below = feeds.filter((f) => f.share < LIVE_TARGET);
   const worst = feeds[0] && feeds[0].lateSamples > 0 ? feeds[0] : null;

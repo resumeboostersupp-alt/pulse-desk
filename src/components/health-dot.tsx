@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { ReadAt } from "@/components/ui/read-at";
 import { useServerFn } from "@tanstack/react-start";
 import { loadDailyHealthView, type DailyHealthView } from "@/lib/health-daily.functions";
-import { GROUP_TITLE, ageText, type DailyItem, type ItemGroup, type Level } from "@/lib/health-daily";
+import { GROUP_TITLE, type DailyItem, type ItemGroup, type Level } from "@/lib/health-daily";
 import { Fold } from "@/components/ui/fold";
 import { DAILY_VERDICT_LIMIT_HOURS, lateCheckWord } from "@/lib/health";
 
@@ -156,7 +157,7 @@ export function HealthPanel({ className = "" }: { className?: string }) {
       <p className="font-medium">
         <span className={`mr-2 inline-block h-2.5 w-2.5 rounded-full align-middle ${LOOK[level].dot}`} aria-hidden="true" />
         Daily health check: <span className={LOOK[level].text}>{LOOK[level].word.toLowerCase()}</span>
-        <span className="font-normal text-muted"> · checked {when(h.at)}, {ageText(view.ageHours)} ago · {count("red")} red, {count("amber")} amber, {count("green")} green</span>
+        <span className="font-normal text-muted"> · checked {when(h.at)}, <ReadAt at={h.at} every="1 day" /> · {count("red")} red, {count("amber")} amber, {count("green")} green</span>
       </p>
       <p className="mt-1 text-xs text-muted">Read from the database once a day; a red item fails the daily job, which emails the owner. Nothing here is a prediction.</p>
       {urgent.length > 0 ? (

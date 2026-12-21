@@ -198,11 +198,16 @@ export async function loadFeed<T>(spec: FeedSpec<T>, deps: FeedDeps = {}): Promi
   const sql = deps.sql ?? (await (await import("@/lib/db")).getSql());
   const fetchImpl = deps.fetch ?? GLOBAL_FETCH;
   let store: Store<T> = {};
+  // fresh1 (2026-12-21): whether the kept copy was read. When the kv read itself failed, a failed or refused read must
+  // not be saved over the row: the save would hold no data and no read time, so a kept copy (still in the store) would be
+  // replaced by an empty one and its feed read "never read" (late) until the next good read.
+  let storeRead = true;
   try {
     const [got] = await sql<{ value: unknown }>`select value from kv where key = ${spec.key}`;
     if (got) store = asJson<Store<T>>(got.value) ?? {};
   } catch {
     store = {};
+    storeRead = false;
   }
   const refusedAt = () => store.refusedSince ?? store.pausedAt;
   const view = (note: string | null): FeedView<T> => {
@@ -210,6 +215,7 @@ export async function loadFeed<T>(spec: FeedSpec<T>, deps: FeedDeps = {}): Promi
     return { ...base, data: store.data ?? null, readAt: store.at ? new Date(store.at).toISOString() : null, note, ...(since != null ? { refusedSince: new Date(since).toISOString() } : {}) };
   };
   const save = async () => {
+    if (!storeRead && store.data == null) return;
     store.every = spec.refreshMs;
     await sql`insert into kv (key, value, at) values (${spec.key}, ${JSON.stringify(store)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`.catch(() => undefined);
   };

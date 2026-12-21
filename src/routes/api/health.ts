@@ -247,30 +247,19 @@ async function healthGet(request: Request): Promise<Response> {
           // one and red past three. The level and one sentence always; each tab's blocks with detail. Never part of "ok".
           const tabFreshness = await (async () => {
             const tf = await import("@/lib/tab-freshness");
-            const { judgeFeeds } = await import("@/lib/feed-cadence");
-            const at = new Map<string, number | null>();
-            const feedEveryMs = new Map<string, number | null>();
             const nowMs = now.getTime();
-            for (const f of judgeFeeds(await (await import("@/lib/feed-rows.server")).readFeedRows(sql, nowMs), nowMs).feeds) {
-              at.set(`feed:${f.key}`, f.ageHours == null ? null : nowMs - f.ageHours * 3600_000);
-              feedEveryMs.set(f.key, f.everyHours == null ? null : f.everyHours * 3600_000);
-            }
-            const keys = tf.kvKeys();
-            const rows = await sql<{ key: string; ms: number | null }>`select key, (extract(epoch from at) * 1000)::bigint as ms from kv where key = any(${keys}::text[])`;
-            for (const r of rows) at.set(`kv:${r.key}`, r.ms == null ? null : Number(r.ms));
-            if (price?.age != null) at.set("prices", nowMs - Number(price.age) * 60_000);
-            for (const venue of VENUES) {
-              const age = picture.venues[venue].newestAgeMin;
-              if (age != null) at.set(`bets:${venue}`, nowMs - age * 60_000);
-            }
-            // screen_days holds a day, not a time: its session's close stands for the write.
-            const [scanDay] = await sql<{ day: string | null }>`select max(day)::text as day from screen_days`;
-            if (scanDay?.day) at.set("scan", (await import("@/lib/nyse-calendar")).sessionCloseMs(scanDay.day));
-            const judged = tf.judgeTabs({ now: nowMs, at, feedEveryMs });
+            // fresh1: the ages come from the one reader the nightly check uses too (tab-freshness.server.ts).
+            const book = await (await import("@/lib/tab-freshness.server")).readAgeBook(sql, nowMs, {
+              pricesAgeMin: price?.age == null ? null : Number(price.age),
+              betsAgeMin: Object.fromEntries(VENUES.map((venue) => [venue, picture.venues[venue].newestAgeMin ?? null])),
+            });
+            const judged = tf.judgeTabs(book);
             // enterprise1: the "data is fresh" service level's sample, at most one an hour (src/lib/slo.server.ts).
             const [{ freshSample }, { writeFreshSampleIfDue }] = await Promise.all([import("@/lib/slo"), import("@/lib/slo.server")]);
             await writeFreshSampleIfDue(sql, freshSample(judged.tabs, nowMs), nowMs);
-            return { level: judged.level, text: judged.text, lateSources: tf.lateSources(judged.tabs), ...(detail ? { tabs: judged.tabs } : { late: judged.tabs.filter((t) => t.level === "amber" || t.level === "red").map((t) => ({ tab: t.tab, level: t.level, text: t.text })) }) };
+            // fresh1: the staleness alarm, every figure more than two of its own cadences late (tab-freshness.ts staleAlarms).
+            const alarms = tf.staleAlarms(judged.tabs);
+            return { level: judged.level, text: judged.text, lateSources: tf.lateSources(judged.tabs), alarms, alarmText: tf.staleAlarmText(alarms), ...(detail ? { tabs: judged.tabs } : { late: judged.tabs.filter((t) => t.level === "amber" || t.level === "red").map((t) => ({ tab: t.tab, level: t.level, text: t.text })) }) };
           })().catch(() => null);
           // The clock (rt2, rt-clock-health.ts): its two chains' heartbeats, one per database window. Never part of "ok";
           // the health alert raises it (job:clock) when red, so a stopped clock reaches the owner as one GitHub issue.

@@ -665,6 +665,7 @@ function Headline({ all, store }: { all: readonly Card[]; store: WindowsStore })
       }
       source="registered tests, re-worked after each close"
       asOf={store.day ? `the ${shortDate(store.day)} close` : null}
+      day={store.day ?? null}
     />
   );
 }

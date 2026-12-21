@@ -2,6 +2,7 @@
 // then today's alert events (watched symbols first) and the forward-test scoreboard. Everything is read from the
 // kv rows the collector's "board" step keeps (src/lib/board.server.ts); this page works nothing out. Method details
 // sit in closed folds. No advice, no sizing, no orders.
+import { SessionAsOf } from "@/components/ui/session-as-of";
 import { View, ViewBar } from "@/components/ui/page-views";
 import { TestLink } from "@/components/ui/site-link";
 import { useEffect, useState } from "react";
@@ -348,6 +349,8 @@ export function BoardTab({ onOpen }: { onOpen?: (symbol: string, name: string | 
         <p>
           <span className="font-medium text-fg">{board?.line ?? BOARD_LINE}</span> Everything else on the site is context. Nothing here is advice; no sizes, no orders.
         </p>
+        {/* fresh1: the board's session as a chip, amber when a newer close is due and the board was not rebuilt. */}
+        {board ? <p className="mt-1"><SessionAsOf day={board.day} /></p> : null}
         <p className="mt-1 text-xs">{board ? `Worked out ${when(board.at)}.` : load === undefined ? "Loading…" : load?.unavailable ? `Not available: ${load.unavailable}` : "The board has not been worked out yet."}</p>
       </PageHeader>
       <ViewBar />

@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/ui/page-header";
+import { ReadAt } from "@/components/ui/read-at";
 import { SignalCellView, useSignalCells } from "@/components/signals-today";
 import { marketHref } from "@/lib/market-address";
 import { Boxed, View, ViewBar } from "@/components/ui/page-views";
@@ -310,6 +311,8 @@ export function StrategicMaterials() {
       >
         <p>Government money is not a buy signal: several backed miners fell after the award. Nothing here is tested.</p>
         <p className="mt-1 text-xs">List checked by hand on {STRATEGIC_CHECKED}; prices live; first-action closes read {pricesAt ? pricesAt.slice(0, 10) : "once the daily step runs"}.</p>
+        {/* fresh1: the stored closes' read time against their daily cadence (kv strategic:prices, tab-freshness.ts). */}
+        {pricesAt ? <p className="mt-1"><ReadAt at={pricesAt} every="1 day" prefix="Stored closes " /></p> : null}
       </PageHeader>
 
       <ViewBar />

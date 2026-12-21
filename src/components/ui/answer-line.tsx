@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { LEAN_MARKS, LEAN_WORDS, TRUST_BADGE, TRUST_TITLE, shownLean, sourceLine, type AnswerLean, type AnswerTrust } from "@/components/ui/answer-line-text";
+import { LEAN_MARKS, LEAN_WORDS, TRUST_BADGE, TRUST_TITLE, sessionDayOf, shownLean, sourceLine, type AnswerLean, type AnswerTrust } from "@/components/ui/answer-line-text";
+import { SessionAsOf } from "@/components/ui/session-as-of";
 
 export type { AnswerLean, AnswerTrust } from "@/components/ui/answer-line-text";
 
@@ -26,6 +27,7 @@ export function AnswerLine({
   sentence,
   source,
   asOf,
+  day,
   label,
   extra,
   className = "",
@@ -35,6 +37,11 @@ export function AnswerLine({
   sentence: ReactNode;
   source: string | null | undefined;
   asOf: string | null | undefined;
+  /**
+   * fresh1: the session (YYYY-MM-DD) a close-built reading was made on. With it (or an as-of naming "the YYYY-MM-DD
+   * close") the as-of is the session chip, amber a session behind and red three behind, never plain words.
+   */
+  day?: string | null;
   /** A small heading over the line, e.g. "Coins" when a tab has two answers side by side. */
   label?: string;
   /** Anything that belongs right under the sentence (a link to the evidence, a second short line). */
@@ -56,7 +63,16 @@ export function AnswerLine({
       </p>
       <p className="mt-2 max-w-[70ch] text-sm leading-relaxed text-fg">{sentence}</p>
       {extra && <div className="mt-1 max-w-[70ch] text-xs text-muted">{extra}</div>}
-      <p className="mt-1 text-xs text-muted">{sourceLine(source, asOf)}</p>
+      {(() => {
+        const session = day ?? sessionDayOf(asOf);
+        return session ? (
+          <p className="mt-1 text-xs text-muted">
+            {sourceLine(source, null).replace(/ · as of –$/, "")} · <SessionAsOf day={session} />
+          </p>
+        ) : (
+          <p className="mt-1 text-xs text-muted">{sourceLine(source, asOf)}</p>
+        );
+      })()}
     </div>
   );
 }

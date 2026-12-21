@@ -189,6 +189,7 @@ function Card({ def, v }: { def: CommodityDef; v: CommoditiesView }) {
             <p className="mt-1 text-xs text-muted">
               Next vs front <span className={`font-mono ${tone(x.curve.frontToNext)}`}>{pctText(x.curve.frontToNext, 2)}</span> ({x.curve.shape ?? DASH}); furthest shown vs front{" "}
               <span className="font-mono">{pctText(x.curve.frontToFar, 2)}</span>
+              {x.curve.points[0] ? <> · <span className={x.curve.kept ? "text-warn" : undefined}>{x.curve.kept ? "kept from an earlier read: " : ""}prices of {x.curve.points[0].date}</span></> : null}
             </p>
             <p className="text-xs text-muted">
               {x.curve.far12 && x.curve.points[0] ? (

@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { QuoteAge } from "@/components/ui/live-quote";
+import { SessionAsOf } from "@/components/ui/session-as-of";
 import { Pencil, Plus, Rows3, Rows4, Trash2, X } from "lucide-react";
 import { DeskCard, DeskGrid, useDeskLayout } from "@/components/ui/desk-grid";
 import { CsvButton } from "@/components/ui/csv-button";
@@ -282,7 +284,8 @@ function Watchlists({ board, starred, onOpen }: { board: readonly BoardRow[]; st
                   <td className="hidden max-w-[20rem] truncate px-3 py-1.5 text-muted sm:table-cell" title={name}>{name ? fundLabel(q?.symbol ?? sym, name) : "–"}</td>
                   <td className="num px-3 py-1.5 text-right">
                     {shown.price != null ? fmtPrice(shown.price) : "–"}
-                    {shown.from === "close" && shown.day ? <span className="block text-[11px] text-muted" title="Not live: the last close the nightly scan stored">{closeDayLabel(shown.day)}</span> : null}
+                    {/* fresh1: a stored close carries its session chip (amber a session behind); a board price its age. */}
+                    {shown.from === "close" && shown.day ? <span className="block text-[11px]" title={`Not live: the last close the nightly scan stored (${closeDayLabel(shown.day)})`}><SessionAsOf day={shown.day} /></span> : q && shown.price != null ? <QuoteAge id={q.id} kind={q.kind} fallback={{ price: q.price, asOf: q.asOf ?? null }} className="text-[11px]" /> : null}
                   </td>
                   <td className="px-3 py-1.5 text-right">{shown.change != null ? <Delta value={shown.change} /> : <span className="text-muted">–</span>}</td>
                   {list && (

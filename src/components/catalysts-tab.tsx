@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Panel, PanelHeader } from "@/components/ui/panel";
+import { SessionAsOf } from "@/components/ui/session-as-of";
 import { PageTabs } from "@/components/ui/page-tabs";
 import { UntestedChip } from "@/components/ui/untested-chip";
 import { CsvButton } from "@/components/ui/csv-button";
@@ -159,7 +160,9 @@ function ThisWeek({ view, onOpen }: { view: CalendarView; onOpen?: Open }) {
   return (
     <Panel label="This week">
       <PanelHeader eyebrow="Catalysts · next 5 sessions" title="This week" aside={<UntestedChip note="Dated events only. History lines are size records; nothing here says which way a stock moves." />}>
-        Every company date and market-wide date in the next five sessions, day by day. Starred stocks (your catalyst watch list, kept in this browser) come first. Open a day for the full rows.
+        Every company date and market-wide date in the next five sessions, day by day. Starred stocks (your catalyst watch list, kept in this browser) come first. Open a day for the full rows.{" "}
+        {/* fresh1: the calendar's session as a chip, amber when a newer close is due and the calendar was not rebuilt. */}
+        <SessionAsOf day={view.day} />
       </PanelHeader>
       <ol className="divide-y divide-border">
         {days.map((d) => {
@@ -243,7 +246,8 @@ function Upcoming({ view, onOpen }: { view: CalendarView; onOpen?: Open }) {
   return (
     <Panel label="Upcoming catalysts">
       <PanelHeader eyebrow={`Catalysts · next ${f.maxDays} days`} title="Upcoming catalysts" aside={<UntestedChip note="Each row says what history records for its kind of event and which readings passed a test. Untested readings move nothing. Size either way, not a direction." />}>
-        Every dated company event the site stores: earnings, trial completions matched to listed sponsors, IPOs about to price and estimated lock-up ends, splits and ex-dividend days. History shows how often events of that kind came with a big move; a size record, never a call on which way.
+        Every dated company event the site stores: earnings, trial completions matched to listed sponsors, IPOs about to price and estimated lock-up ends, splits and ex-dividend days. History shows how often events of that kind came with a big move; a size record, never a call on which way.{" "}
+        <SessionAsOf day={view.day} />
       </PanelHeader>
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2 sm:px-5">
         {KINDS.map((k) => (

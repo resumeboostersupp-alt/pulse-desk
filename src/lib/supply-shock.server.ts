@@ -124,7 +124,8 @@ export async function collectSupplyShock(sql: Sql, deps: CollectDeps = {}): Prom
     const notes: string[] = [];
 
     // 1. The news pipeline's stored items (no request).
-    const fromPipeline = await pipelineItems(sql, nowMs).catch(() => [] as ShockItem[]);
+    const pipelineRead = await pipelineItems(sql, nowMs).catch(() => null);
+    const fromPipeline = pipelineRead ?? [];
     fresh.push(...fromPipeline);
 
     // 2. Google News topic searches, one at a time, while the budget lasts.
@@ -215,7 +216,18 @@ export async function collectSupplyShock(sql: Sql, deps: CollectDeps = {}): Prom
     store.lastRun = new Date(nowMs).toISOString();
     store.lastNote = note;
     await kvSet(sql, STORE_KEY, store);
-    if (answered || fromPipeline.length) await kvSet(sql, HEARTBEAT_KEY, { at: new Date(nowMs).toISOString() });
+    // fresh1 (2026-12-21): the heartbeat moves on every run that read one of its sources, the news pipeline's stored
+    // headlines included when none of them was about a supply shock (a quiet week is a good read, not a stopped one:
+    // from 2026-12-15 it sat "6 days old, past its 2 day limit" while the pipeline answered every run). While Google
+    // News is held after its refusal the copy carries pausedAt, so the feed check shows it paused with its age (never
+    // asked again early, never read through another host).
+    const googleHeld = held || newRefusal != null;
+    if (answered || pipelineRead != null || googleHeld) {
+      const prev = await kvGet<{ at?: string }>(sql, HEARTBEAT_KEY).catch(() => null);
+      const at = answered || pipelineRead != null ? new Date(nowMs).toISOString() : (prev?.at ?? null);
+      const why = newRefusal?.why ?? (held ? refusals[GOOGLE_HOST].why : null);
+      await kvSet(sql, HEARTBEAT_KEY, { ...(at ? { at } : {}), ...(googleHeld ? { pausedAt: nowMs, status: `${GOOGLE_HOST}: ${why}` } : {}) });
+    }
     return note;
   } catch (e) {
     return `supply shock failed: ${e instanceof Error ? e.message : "unknown"}`;

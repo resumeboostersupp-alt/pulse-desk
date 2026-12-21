@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
+import { SessionAsOf } from "@/components/ui/session-as-of";
 import { useServerFn } from "@tanstack/react-start";
 import { loadExplosiveToday, type TodayLoad } from "@/lib/explosive-today.functions";
 import {
@@ -165,6 +166,8 @@ export function ExplosiveToday({ onOpen }: { onOpen?: OpenStock }) {
   return (
     <section className="space-y-3" aria-label="Today's 10" data-testid="explosive-today">
       <CopyNote at={copyAt} failed={failed} />
+      {/* fresh1: the list's session as a chip, amber when a newer close is due and the list was not rebuilt. */}
+      <SessionAsOf day={view.day} />
       <Plain line={todayIntroLine({ day: view.day, shown: SHOWN, volWords: VOL ? shareWords(VOL.share) : null, tally: view.tally, testId: STOCKS_ID })} className="simple-only rounded-xl border border-border bg-surface p-3" />
       {RANGE_LINE ? <p className="text-xs text-muted" data-testid="today-range-line">How far a chance holds at its own level: {RANGE_LINE}</p> : null}
       <div className="detail-only space-y-1.5 rounded-xl border border-border bg-surface p-3">

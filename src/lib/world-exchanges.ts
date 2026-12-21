@@ -212,6 +212,22 @@ export function worldHoliday(code: string, day: string): boolean | null {
 /** Whether the exchange's holidays for a day are known (computed, or inside a list's years). */
 export const holidayKnown = (code: string, day: string): boolean => worldHoliday(code, day) != null;
 
+/**
+ * fresh1 (2026-12-21): the plain note for a day whose holidays are not known, or null when they are. Never a guess: an
+ * exchange that has not yet published the year's holidays (NSE publishes its list in December or later) is said to have
+ * not published them, so a closed day can read as a late price, and the page says so.
+ */
+export function holidayGapNote(code: string, ms: number): string | null {
+  const x = WORLD_EXCHANGES[code];
+  if (!x) return null;
+  const { day } = localTime(x.tz, ms);
+  if (holidayKnown(code, day)) return null;
+  const list = WORLD_HOLIDAY_LISTS[code];
+  const year = day.slice(0, 4);
+  const checked = list?.checked ? ` (last asked ${list.checked})` : "";
+  return `${x.exchange}: holidays not yet published for ${year}${checked}, so on one of its holidays this price reads as late, not closed.`;
+}
+
 /** The close (local minutes) of a half day, or null on a full day. */
 export function worldHalfDay(code: string, day: string): number | null {
   const x = WORLD_EXCHANGES[code];

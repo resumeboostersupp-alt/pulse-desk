@@ -18,6 +18,7 @@ import { FeedRefused, loadFeed, safeFeed, type FeedDeps, type FeedView, type Get
 import {
   COMMODITIES,
   buildCurve,
+  keepMissingCurves,
   buildSpreads,
   chunks,
   commodityCotUrl,
@@ -167,7 +168,12 @@ export function loadCommodityCurves(deps: FeedDeps = {}): Promise<FeedView<Recor
         const curve = buildCurve(c, closes, now);
         if (curve) out[c.id] = curve;
       }
-      return Object.keys(out).length ? out : null;
+      if (!Object.keys(out).length) return null;
+      // fresh1: a market this read did not answer for keeps its earlier curve, marked kept (keepMissingCurves).
+      const sql = deps.sql ?? (await (await import("@/lib/db")).getSql());
+      const [row] = await sql<{ value: { data?: Record<string, Curve> } | null }>`select value from kv where key = 'feed:commod-curve'`.catch(() => [] as Array<{ value: { data?: Record<string, Curve> } | null }>);
+      const before = typeof row?.value === "string" ? (JSON.parse(row.value) as { data?: Record<string, Curve> }) : row?.value;
+      return keepMissingCurves(out, before?.data ?? null, now);
     },
   }, deps);
 }

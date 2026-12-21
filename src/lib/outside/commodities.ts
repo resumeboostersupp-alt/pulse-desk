@@ -239,7 +239,25 @@ export type Curve = {
   far12?: CurvePoint | null;
   /** Annualised front-to-12-month roll yield (rollYield); null when no month about a year out answered. */
   roll12?: number | null;
+  /** fresh1: true when this read did not answer for the market and the curve is the one kept from an earlier read. */
+  kept?: boolean;
 };
+
+/**
+ * fresh1 (2026-12-21): a read that answered for only some markets keeps each other market's earlier curve, marked
+ * `kept`, while its newest month is priced within `maxDays` of now; older ones are dropped. The feed monitor's shape
+ * finding of 2026-12-21 05:08 UTC was such a read: 18 of 30 markets answered within the step's budget, and the other 12
+ * curves left the Commodities tab for two hours. Pure.
+ */
+export function keepMissingCurves(fresh: Readonly<Record<string, Curve>>, kept: Readonly<Record<string, Curve>> | null | undefined, now: number, maxDays = 6): Record<string, Curve> {
+  const out: Record<string, Curve> = { ...fresh };
+  for (const [id, c] of Object.entries(kept ?? {})) {
+    if (out[id] || !c || !Array.isArray(c.points) || !c.points.length) continue;
+    const newest = Math.max(...c.points.map((p) => Date.parse(`${p.date}T00:00:00Z`)).filter(Number.isFinite));
+    if (Number.isFinite(newest) && now - newest <= maxDays * DAY) out[id] = { ...c, kept: true };
+  }
+  return out;
+}
 
 /** The live curve from a spark answer: the first four months that answered, each priced within six days of the newest. Pure. */
 export function buildCurve(def: CommodityDef, closes: Map<string, Close[]>, now: number): Curve | null {

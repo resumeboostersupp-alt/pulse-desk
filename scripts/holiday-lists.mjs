@@ -15,10 +15,11 @@ export function mergeHolidayList(kept, fresh) {
   // A gap between the two (the kept list ends more than a day before the fresh one starts) leaves days not known:
   // the fresh list stands alone.
   if (kept.through < dayBefore(freshFrom)) return fresh;
+  const checked = fresh.checked ?? kept.checked;
   const days = [...new Set([...kept.days.filter((d) => d < freshFrom || d > fresh.through), ...fresh.days])].sort();
   const from = kept.from == null || fresh.from == null ? undefined : kept.from < fresh.from ? kept.from : fresh.from;
   const through = kept.through > fresh.through ? kept.through : fresh.through;
-  return { source: fresh.source, days, ...(from ? { from } : {}), through };
+  return { source: fresh.source, days, ...(from ? { from } : {}), through, ...(checked ? { checked } : {}) };
 }
 
 /** Every exchange in either set, merged. */
@@ -36,4 +37,17 @@ export function parseHolidayFile(text) {
   const at = text.indexOf("> = ");
   if (at < 0) throw new Error("not the generated holiday file");
   return JSON.parse(text.slice(at + 4).trim().replace(/;\s*$/, ""));
+}
+
+/**
+ * One year's no-trading days from TWSE's own schedule page (www.twse.com.tw .../holidaySchedule?date=YYYY0101):
+ * { stat: "ok", data: [["YYYY-MM-DD", name, note], ...] }. The open API's rule: rows naming a first or last trading day
+ * are sessions; every other row is a day without trading. Null unless the page answered for that year.
+ */
+export function twseYearDays(json, year) {
+  if (!json || json.stat !== "ok" || !Array.isArray(json.data)) return null;
+  const days = json.data
+    .filter((r) => Array.isArray(r) && typeof r[0] === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r[0]) && r[0].startsWith(`${year}-`) && !/(開始|最後)交易日/.test(String(r[1] ?? "")))
+    .map((r) => r[0]);
+  return days.length ? [...new Set(days)].sort() : null;
 }

@@ -79,6 +79,14 @@ export function healthItems(body: unknown, httpStatus: number | null = null): He
     const tabs = Array.isArray(l.tabs) ? (l.tabs as unknown[]).map((x) => text(x)).filter(Boolean) : [];
     out.push({ id: `fresh:${text(l.id)}`, group: "jobs", level: asLevel(l.level) ?? "amber", text: `${text(l.text)} Shown on: ${tabs.join(", ")}.`, todo: "A tab's figure is behind its usual refresh while its market is open. Health > Jobs and the Clock workflow's last run say whether the collector ran; Sources > Data status names a source that refused. If it waits on an owner decision, acknowledge it in scripts/health-alert-ack.json with a reason and an expiry day." });
   }
+  // fresh1 (owner 2026-12-21: "We must ensure no staleness"): the staleness alarm, each figure more than two of its own
+  // cadences late (tab-freshness.ts staleAlarms). Red, so it raises one GitHub issue per source before the tab itself
+  // turns red (left out once the late source is red itself, which already raised one); acknowledged like a late source when it waits on an owner decision.
+  const redLate = new Set(arr(obj(b.tabFreshness)?.lateSources).filter((l) => l.level === "red").map((l) => text(l.id)));
+  for (const a of arr(obj(b.tabFreshness)?.alarms).filter((a) => !redLate.has(text(a.id)))) {
+    const tabs = Array.isArray(a.tabs) ? (a.tabs as unknown[]).map((x) => text(x)).filter(Boolean) : [];
+    out.push({ id: `stale:${text(a.id)}`, group: "jobs", level: "red", text: `${text(a.text)} Shown on: ${tabs.join(", ")}.`, todo: "A figure has missed two of its own refreshes while its market is open. Health > Jobs and the Clock workflow's last run say whether the collector ran; Sources > Data status names a source that refused. If it waits on an owner decision, acknowledge it in scripts/health-alert-ack.json with a reason and an expiry day." });
+  }
   // The clock (rt2, rt-clock-health.ts): red when neither chain has reported for over an hour.
   const clock = obj(b.clock);
   if (clock) out.push({ id: "job:clock", group: "jobs", level: asLevel(clock.level) ?? "amber", text: text(clock.text), todo: "The Clock workflow (rt-clock.yml) keeps the collector and the half-hourly jobs on time: open it in GitHub Actions and run it by hand with no chain (it starts whichever chain is missing); if it is disabled, press Enable workflow. docs/OWNER-RUNBOOK.md, 'The clock'." });

@@ -25,6 +25,23 @@ export const STAMPS: Readonly<Record<string, () => Promise<string | null>>> = {
   macro: async () => (await import("../macro-snapshot.ts")).macroSnapshot.takenAt,
 };
 
+/**
+ * fresh1: what an `expires` file waits on (repo-files.ts judgeRepoFile). The holiday lists: the earliest-ending list
+ * whose calendar answered the builder's last read without the next year, i.e. its exchange has not published it.
+ */
+export const WAITING: Readonly<Record<string, (now: number) => Promise<{ what: string; checked: string } | null>>> = {
+  "world-holidays": async (now) => {
+    const { WORLD_HOLIDAY_LISTS } = await import("../world-holidays-data.ts");
+    const { WORLD_EXCHANGES } = await import("../world-exchanges.ts");
+    const soon = new Date(now + 60 * 86_400_000).toISOString().slice(0, 10);
+    const ending = Object.entries(WORLD_HOLIDAY_LISTS).filter(([, l]) => l.through < soon && l.checked).sort((a, b) => (a[1].through < b[1].through ? -1 : 1));
+    if (!ending.length) return null;
+    const [code, l] = ending[0];
+    const next = Number(l.through.slice(0, 4)) + 1;
+    return { what: `${WORLD_EXCHANGES[code]?.exchange ?? code} has not yet published its ${next} trading holidays`, checked: l.checked as string };
+  },
+};
+
 export type RepoFilesView = { at: string; files: RepoJudged[] };
 
 /** Judges every repo-built file now; a stamp that cannot be read is "unread", never a failure. */
@@ -38,7 +55,8 @@ export async function checkRepoFiles(sql: Sql, now: number = Date.now()): Promis
   const files: RepoJudged[] = [];
   for (const f of REPO_FILES) {
     const stamp = await (STAMPS[f.id] ?? (async () => null))().catch(() => null);
-    files.push(judgeRepoFile(f, { file: stamp, snapshot: f.snapshot ? (snaps.get(f.snapshot) ?? null) : null }, now));
+    const waiting = await (WAITING[f.id] ?? (async () => null))(now).catch(() => null);
+    files.push(judgeRepoFile(f, { file: stamp, snapshot: f.snapshot ? (snaps.get(f.snapshot) ?? null) : null, waiting }, now));
   }
   return { at: new Date(now).toISOString(), files };
 }

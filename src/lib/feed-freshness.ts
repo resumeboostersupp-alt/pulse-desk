@@ -19,7 +19,7 @@
 //   2): their exchange's own session and holidays (src/lib/world-exchanges.ts), on time up to WORLD_ON_TIME_MS because
 //   Yahoo's prints for them arrive 15 to 20 minutes late. The cash indexes of those exchanges (^FTSE, ^N225 ...) keep
 //   their INDEX_SESSIONS hours and now also skip their exchange's holidays.
-import { exchangeOfListing, localTime, WORLD_EXCHANGES, worldHoliday, worldLastTradingMoment, worldOpen } from "./world-exchanges.ts";
+import { exchangeOfListing, holidayGapNote, localTime, WORLD_EXCHANGES, worldHoliday, worldLastTradingMoment, worldOpen } from "./world-exchanges.ts";
 import { closeMinuteOf, isMarketOpen, lastClosedSession, newYorkNow } from "./nyse-calendar.ts";
 import { tsxLastTradingMoment, tsxOpen } from "./tsx-calendar.ts";
 
@@ -236,7 +236,7 @@ export function priceAge(asOf: number | null | undefined, kind: PriceKind, now: 
   if (tradingAt(kind, now, session, toronto, world, symbol)) {
     return age <= limit
       ? { state: "recent", ageMs: age, text: `Last trade ${spanText(age)} ago.` }
-      : { state: "late", ageMs: age, text: `Last trade ${spanText(age)} ago, later than the ${spanText(limit)} expected while the market is open.` };
+      : { state: "late", ageMs: age, text: `Last trade ${spanText(age)} ago, later than the ${spanText(limit)} expected while the market is open.${world ? (holidayGapNote(world, now) ? ` ${holidayGapNote(world, now)}` : "") : ""}` };
   }
   const stopped = toronto ? tsxLastTradingMoment(now) : world ? worldLastTradingMoment(world, now) : session ? indexLastTrading(session, now, symbol) : lastTradingMoment(kind, now);
   return asOf >= stopped - limit

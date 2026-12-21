@@ -266,6 +266,12 @@ export async function gatherFacts(sql: Sql, deps: Deps, now: Date = new Date()):
       const core = await kvGet<{ data?: { matchups?: Array<{ id: string; season: number; played: boolean; kickoff: number | null }> } | null }>(sql, "nfl-desk-core");
       return nflSeasonFacts(season, Array.isArray(core?.value?.data?.matchups) ? core!.value.data!.matchups! : null);
     }, undefined),
+    // fresh1: the staleness alarm from the same ages /api/health reads (tab-freshness.server.ts).
+    staleness: await safe(async () => {
+      const [tf, { readAgeBook }] = await Promise.all([import("./tab-freshness.ts"), import("./tab-freshness.server.ts")]);
+      const alarms = tf.staleAlarms(tf.judgeTabs(await readAgeBook(sql, at)).tabs);
+      return { alarms, text: tf.staleAlarmText(alarms) };
+    }, null),
     keysSet,
   };
 }

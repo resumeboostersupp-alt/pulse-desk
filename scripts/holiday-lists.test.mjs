@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { mergeHolidayList, mergeHolidayLists, parseHolidayFile } from "./holiday-lists.mjs";
+import { mergeHolidayList, mergeHolidayLists, parseHolidayFile, twseYearDays } from "./holiday-lists.mjs";
 
 const NS26 = { source: "NSE", days: ["2026-01-26", "2026-12-25"], from: "2026-01-01", through: "2026-12-31" };
 const NS27 = { source: "NSE", days: ["2027-01-26", "2027-03-22"], from: "2027-01-01", through: "2027-12-31" };
@@ -39,4 +39,20 @@ test("the committed holiday file parses, and each list's days sit inside its yea
     assert.ok(l && l.days.length, code);
     for (const d of l.days) assert.ok(d <= l.through && (l.from == null || d >= l.from), `${code} ${d}`);
   }
+});
+
+// fresh1 (2026-12-21): TWSE's own year page fills this year once the open API has moved on; each list says when its
+// calendar last answered, so a list that ends soon with a recent check is waiting on its exchange, not on the site.
+test("TWSE's year page: no-trading days of that year only, first and last trading days left out", () => {
+  const page = { stat: "ok", data: [["2026-02-11", "農曆春節前最後交易日", ""], ["2026-02-12", "市場無交易，僅辦理結算交割作業", ""], ["2026-02-23", "農曆春節後開始交易日", ""], ["2026-12-25", "行憲紀念日", ""], ["2027-01-01", "開國紀念日", ""]] };
+  assert.deepEqual(twseYearDays(page, "2026"), ["2026-02-12", "2026-12-25"]);
+  assert.equal(twseYearDays({ stat: "error" }, "2026"), null);
+  assert.equal(twseYearDays(page, "2025"), null);
+});
+
+test("a read carries its checked day; a list kept without an answer keeps the old one", () => {
+  assert.equal(mergeHolidayList({ ...NS26, checked: "2026-12-14" }, { ...NS26, checked: "2026-12-21" }).checked, "2026-12-21");
+  assert.equal(mergeHolidayList({ ...NS26, checked: "2026-12-14" }, null).checked, "2026-12-14");
+  const tw = mergeHolidayList({ source: "TW", days: ["2027-01-01"], from: "2027-01-01", through: "2027-12-31" }, { source: "TW", days: ["2026-12-25", "2027-01-01"], from: "2026-01-01", through: "2027-12-31", checked: "2026-12-21" });
+  assert.deepEqual(tw, { source: "TW", days: ["2026-12-25", "2027-01-01"], from: "2026-01-01", through: "2027-12-31", checked: "2026-12-21" });
 });

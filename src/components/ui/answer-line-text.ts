@@ -33,6 +33,15 @@ export function sourceLine(source: string | null | undefined, asOf: string | nul
   return `Source: ${s} · as of ${a}`;
 }
 
+/**
+ * fresh1 (2026-12-21): the session a close-built answer line names, from its as-of words ("the 2026-12-18 close"), so
+ * the line carries the session chip (SessionAsOf: amber a session behind) instead of plain words. Null otherwise.
+ */
+export function sessionDayOf(asOf: string | null | undefined): string | null {
+  const m = /\b(\d{4}-\d{2}-\d{2}) close\b/.exec(String(asOf ?? ""));
+  return m ? m[1] : null;
+}
+
 /** The site's other trust spellings ("Tested: no edge", "tested, no edge", "no-edge") read as one of the three states. */
 export function trustFrom(word: string | null | undefined): AnswerTrust {
   const w = String(word ?? "").toLowerCase();

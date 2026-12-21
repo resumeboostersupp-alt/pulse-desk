@@ -132,6 +132,11 @@ export type DailyFacts = {
   database?: DbFacts;
   /** The NFL box scores against the stored schedule (nfl-season-health.ts, nfl2). Absent: the item is left out. */
   nflSeason?: NflSeasonFacts;
+  /**
+   * fresh1 (owner 2026-12-21: "We must ensure no staleness"): the tab figures more than two of their own cadences late
+   * when the check ran (tab-freshness.ts staleAlarms); null when the ages could not be read. Absent: the item is left out.
+   */
+  staleness?: { alarms: Array<{ id: string; label: string; cadences: number; tabs: string[]; text: string }>; text: string } | null;
 };
 
 /** One quote as the board stored it: the source's own trade time (ms), null when it gave none. */
@@ -488,6 +493,13 @@ export function judgeDaily(f: DailyFacts): DailyHealth {
 
   // 12. The NFL box scores (nfl2): red when a game the schedule finished over two days ago is not in them.
   if (f.nflSeason !== undefined) items.push(judgeNflSeason(f.nflSeason, f.now));
+
+  // 13. The staleness alarm (fresh1): red when any tab's figure is more than two of its own cadences late (open market
+  // time only), amber when the ages could not be read; one item, naming the sources and their tabs.
+  if (f.staleness !== undefined) {
+    const s = f.staleness;
+    add("tabs", "stale-figures", s == null ? "amber" : s.alarms.length ? "red" : "green", s == null ? "The figures' ages could not be read for the staleness alarm." : s.text);
+  }
 
   const counts: Record<Level, number> = { green: 0, amber: 0, red: 0 };
   for (const i of items) counts[i.level]++;

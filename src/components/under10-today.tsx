@@ -3,6 +3,7 @@
 // correction across every idea the register tried; its past record as ranges, the falls beside the rises, the live
 // record's state, and on every row the risks on file (or "not read") and what buying and selling once costs.
 // Rules and words: src/lib/under10-today.ts. Not advice: no buy or sell words, no sizing, no orders.
+import { SessionAsOf } from "@/components/ui/session-as-of";
 import { useServerFn } from "@tanstack/react-start";
 import { loadUnder10Today, type U10TodayLoad } from "@/lib/under10-today.functions";
 import { armBHistory, fdrWordFor, recordLine, u10Counts, U10_TODAY_REGISTER, type Rescore, type U10Row } from "@/lib/under10-today";
@@ -87,6 +88,8 @@ export function Under10Today({ onOpen }: { onOpen?: OpenStock }) {
   return (
     <section className="space-y-3" aria-label="Today's 10 under $10" data-testid="under10-today">
       <CopyNote at={copyAt} failed={failed} />
+      {/* fresh1: the list's session as a chip, amber when a newer close is due and the list was not rebuilt. */}
+      <SessionAsOf day={view.day} />
       <Plain line={intro} className="rounded-xl border border-border bg-surface p-3" />
       {HISTORY ? (
         <div className="space-y-1 rounded-xl border border-border bg-surface p-3 text-xs" data-testid="u10-today-history">

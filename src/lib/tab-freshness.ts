@@ -134,7 +134,12 @@ export function sessionsMissed(at: number, now: number, graceMin = 6 * 60): numb
   return sessionsBetween(covered, expected);
 }
 
-export type BlockFreshness = { label: string; id: string; level: FreshLevel | "unknown"; ageMin: number | null; cadence: string; text: string };
+/**
+ * fresh1 (owner 2026-12-21: "We must ensure no staleness"): `cadences` is how many of its own cadences old the figure is
+ * (open market time only for a market's source; closes missed, plus the one being waited on, for a once-per-close
+ * store), so the staleness alarm can say "more than two cadences late" without re-judging.
+ */
+export type BlockFreshness = { label: string; id: string; level: FreshLevel | "unknown"; ageMin: number | null; cadence: string; text: string; cadences?: number | null; session?: boolean };
 export type TabFreshness = { tab: Tab; level: FreshLevel | "unknown"; blocks: BlockFreshness[]; text: string };
 
 const ageWords = (min: number) => (min < 90 ? `${Math.round(min)} min` : min < 48 * 60 ? `${Math.round(min / 60)} h` : `${Math.round(min / 1440)} d`);
@@ -158,14 +163,15 @@ export function judgeBlock(s: FreshSource, book: AgeBook): BlockFreshness {
     const missed = sessionsMissed(at, book.now);
     // One missed close is one cadence late (amber); three or more is red, the same rule as a timed cadence.
     level = freshLevel(missed + 1, 1);
-    return { label: s.label, id, level, ageMin, cadence: cw, text: `${s.label}: written ${ageWords(ageMin)} ago, expected ${cw}${missed ? `; ${missed} close${missed === 1 ? "" : "s"} missed` : ""}.` };
+    return { label: s.label, id, level, ageMin, cadence: cw, cadences: missed, session: true, text: `${s.label}: written ${ageWords(ageMin)} ago, expected ${cw}${missed ? `; ${missed} close${missed === 1 ? "" : "s"} missed` : ""}.` };
   }
   // Only the market's open time counts, and half a cadence of grace (GRACE_CADENCES) before amber.
   const market = "market" in s ? s.market : undefined;
   const counted = market ? openMsBetween(market, at, book.now) : ageMs;
   level = cadence == null ? "fresh" : freshLevel(Math.max(0, counted - GRACE_CADENCES * cadence), cadence);
   const shut = market && !marketOpen(market, book.now) ? ` (${MARKET_WORDS[market]} closed now)` : "";
-  return { label: s.label, id, level, ageMin, cadence: cw, text: `${s.label}: ${ageWords(ageMin)} old, expected ${cw}${shut}.` };
+  const cadences = cadence == null ? null : Math.round((counted / cadence) * 10) / 10;
+  return { label: s.label, id, level, ageMin, cadence: cw, cadences, text: `${s.label}: ${ageWords(ageMin)} old, expected ${cw}${shut}.` };
 }
 
 /** Every tab's level: the worst of its blocks; unknown blocks do not lower it unless nothing is known. */
@@ -205,4 +211,38 @@ export function lateSources(tabs: readonly TabFreshness[]): Array<{ id: string; 
     }
   }
   return [...by.values()].sort((a, b) => a.id.localeCompare(b.id));
+}
+
+/** More than this many of its own cadences without a write raises the staleness alarm (fresh1, owner 2026-12-21). */
+export const ALARM_CADENCES = 2;
+
+export type StaleAlarm = { id: string; label: string; cadences: number; tabs: string[]; text: string };
+
+/**
+ * fresh1: every figure more than ALARM_CADENCES of its own cadences behind (a once-per-close store: two or more closes
+ * missed), once per source with the tabs it stands behind. Between amber (past one cadence and the half-cadence grace)
+ * and red (past three and a half), so the owner hears of it before the tab turns red. A closed market's source never
+ * counts, because only its open time does (judgeBlock).
+ */
+export function staleAlarms(tabs: readonly TabFreshness[]): StaleAlarm[] {
+  const by = new Map<string, StaleAlarm>();
+  for (const t of tabs) {
+    for (const b of t.blocks) {
+      if (b.cadences == null || b.level === "unknown") continue;
+      const session = b.session === true;
+      if (session ? b.cadences < ALARM_CADENCES : b.cadences <= ALARM_CADENCES) continue;
+      const x = by.get(b.id) ?? { id: b.id, label: b.label, cadences: b.cadences, tabs: [], text: "" };
+      x.tabs.push(t.tab);
+      x.text = session ? `${b.label}: ${b.cadences} closes missed (expected each close), more than two cadences late. ${b.text}` : `${b.label}: ${b.cadences} cadences old (expected ${b.cadence}), more than two cadences late. ${b.text}`;
+      by.set(b.id, x);
+    }
+  }
+  return [...by.values()].sort((a, b) => b.cadences - a.cadences || a.id.localeCompare(b.id));
+}
+
+/** The alarm's one sentence for the health report and the nightly check. */
+export function staleAlarmText(alarms: readonly StaleAlarm[]): string {
+  if (!alarms.length) return "No figure is more than two of its own cadences late.";
+  const head = alarms.slice(0, 4).map((a) => `${a.label} (${a.tabs.join(", ")})`).join("; ");
+  return `${alarms.length} figure source${alarms.length === 1 ? " is" : "s are"} more than two cadences late: ${head}${alarms.length > 4 ? `; and ${alarms.length - 4} more` : ""}.`;
 }

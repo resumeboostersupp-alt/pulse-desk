@@ -17,7 +17,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readSheet } from "./lib-xlsx.mjs";
-import { mergeHolidayLists, parseHolidayFile } from "./holiday-lists.mjs";
+import { mergeHolidayLists, parseHolidayFile, twseYearDays } from "./holiday-lists.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = join(HERE, "..", "src", "lib", "world-listings-data.ts");
@@ -45,6 +45,9 @@ const SOURCES = {
   twseDay: { file: "twse-day.json", url: "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL" },
   twseCompanies: { file: "twse-companies.json", url: "https://openapi.twse.com.tw/v1/opendata/t187ap03_L" },
   twseHolidays: { file: "twse-holidays.json", url: "https://openapi.twse.com.tw/v1/holidaySchedule/holidaySchedule" },
+  // fresh1 (2026-12-21): TWSE's own page for one year's schedule. The open API lists only the newest year (from
+  // 2026-12-07 it held 2027 alone, so Taipei's December 2026 holidays were not known); this page names the year.
+  twseHolidaysYear: { file: "twse-holidays-year.json", url: `https://www.twse.com.tw/rwd/zh/holidaySchedule/holidaySchedule?date=${DAY.slice(0, 4)}0101&response=json` },
   asx: { file: "asx-companies.csv", url: "https://www.asx.com.au/asx/research/ASXListedCompanies.csv" },
   tmx: { file: "tmx-issuers.xlsx", url: "https://www.tsx.com/resource/en/571" },
   nifty: { file: "nse-nifty100.csv", url: "https://www.niftyindices.com/IndexConstituent/ind_nifty100list.csv" },
@@ -316,16 +319,26 @@ async function writeHolidays() {
   if (hk) {
     const ev = JSON.parse(hk.toString("utf8").replace(/^\uFEFF/, "")).vcalendar?.[0]?.vevent ?? [];
     const days = ev.map((e) => String(e.dtstart?.[0] ?? "")).filter((d) => /^\d{8}$/.test(d)).map((d) => `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}`).sort();
-    holidays.HK = { source: "Hong Kong government general holidays (1823.gov.hk)", days, through: `${days.at(-1)?.slice(0, 4)}-12-31` };
+    holidays.HK = { source: "Hong Kong government general holidays (1823.gov.hk)", days, through: `${days.at(-1)?.slice(0, 4)}-12-31`, checked: DAY };
   }
   const tw = await source("twseHolidays");
   if (tw) {
     const rows = JSON.parse(tw.toString("utf8"));
     const iso = (roc) => `${Number(roc.slice(0, 3)) + 1911}-${roc.slice(3, 5)}-${roc.slice(5, 7)}`;
     // Rows naming a first or last trading day are sessions; every other row is a day without trading.
-    const days = rows.filter((r) => !/(開始|最後)交易日/.test(r.Name)).map((r) => iso(String(r.Date))).sort();
-    const year = days[0]?.slice(0, 4);
-    holidays.TW = { source: "TWSE's holiday schedule (openapi.twse.com.tw)", days, from: `${year}-01-01`, through: `${year}-12-31` };
+    let days = rows.filter((r) => !/(開始|最後)交易日/.test(r.Name)).map((r) => iso(String(r.Date))).sort();
+    let year = days[0]?.slice(0, 4);
+    // The open API moved on to next year: this year's rest comes from TWSE's own page for this year (same rule).
+    if (year && year > DAY.slice(0, 4)) {
+      const page = await source("twseHolidaysYear");
+      const now = page ? twseYearDays(JSON.parse(page.toString("utf8")), DAY.slice(0, 4)) : null;
+      if (now) {
+        days = [...new Set([...now, ...days])].sort();
+        year = DAY.slice(0, 4);
+      }
+    }
+    const last = days.at(-1)?.slice(0, 4);
+    holidays.TW = { source: "TWSE's holiday schedule (openapi.twse.com.tw, www.twse.com.tw)", days, from: `${year}-01-01`, through: `${last}-12-31`, checked: DAY };
   }
   const nse = await source("nseHolidays");
   if (nse) {
@@ -335,7 +348,7 @@ async function writeHolidays() {
       return `${y}-${mon[m]}-${d.padStart(2, "0")}`;
     }).sort();
     const year = days[0]?.slice(0, 4);
-    holidays.NS = { source: "NSE's trading holidays for the capital market (nseindia.com)", days, from: `${year}-01-01`, through: `${year}-12-31` };
+    holidays.NS = { source: "NSE's trading holidays for the capital market (nseindia.com)", days, from: `${year}-01-01`, through: `${year}-12-31`, checked: DAY };
   }
 
   const kept = existsSync(HOLIDAYS_OUT) ? parseHolidayFile(readFileSync(HOLIDAYS_OUT, "utf8")) : {};
@@ -345,7 +358,8 @@ async function writeHolidays() {
 // Exchange holidays read from the official calendars, for the exchanges whose rules src/lib/world-exchanges.ts does not
 // compute (Hong Kong, Taipei, Mumbai). Read ${DAY}; each read is merged into the kept list (scripts/holiday-lists.mjs),
 // so a calendar that publishes one year at a time keeps the year before. Outside a list's years the holidays are not known.
-export const WORLD_HOLIDAY_LISTS: Readonly<Record<string, { source: string; days: string[]; from?: string; through: string }>> = ${JSON.stringify(merged, null, 2)};
+// "checked" is the day the list's calendar last answered: a list ending soon with a recent check waits on its exchange.
+export const WORLD_HOLIDAY_LISTS: Readonly<Record<string, { source: string; days: string[]; from?: string; through: string; checked?: string }>> = ${JSON.stringify(merged, null, 2)};
 `);
   return merged;
 }

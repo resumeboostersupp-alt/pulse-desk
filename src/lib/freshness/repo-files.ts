@@ -54,7 +54,14 @@ export function inSeason(season: RepoFile["season"], now: number): boolean {
 }
 
 /** One file's state from its stamp (the file's own) and its newest saved snapshot, if any. */
-export function judgeRepoFile(f: RepoFile, stamps: { file: string | null; snapshot?: string | null }, now: number): RepoJudged {
+/**
+ * fresh1 (2026-12-21): `waiting` names what an `expires` file waits on when its builder asked recently and the source
+ * has not published further (NSE's next year's trading holidays): the file is then "due" with that said, never "stuck",
+ * because nothing on the site can extend it and the page already marks the days not known. `checked` is the day the
+ * builder last asked; a file whose builder has not asked for over WAIT_CHECK_DAYS is judged as before.
+ */
+export const WAIT_CHECK_DAYS = 8;
+export function judgeRepoFile(f: RepoFile, stamps: { file: string | null; snapshot?: string | null; waiting?: { what: string; checked: string } | null }, now: number): RepoJudged {
   const fileMs = stamps.file ? Date.parse(stamps.file) : NaN;
   const snapMs = stamps.snapshot ? Date.parse(stamps.snapshot) : NaN;
   const useSnap = Number.isFinite(snapMs) && (!Number.isFinite(fileMs) || snapMs > fileMs);
@@ -66,8 +73,12 @@ export function judgeRepoFile(f: RepoFile, stamps: { file: string | null; snapsh
   const nothing = f.schedule ? `rebuilt by ${f.schedule}${f.limits ? ` (${f.limits})` : ""}` : `nothing is scheduled to rebuild it (${f.builder})`;
   if (f.mode === "expires") {
     const left = Math.floor((newestMs - now) / DAY);
-    const state: RepoState = left < f.cadenceDays / 2 ? "stuck" : left < f.cadenceDays ? "due" : "fresh";
-    return { ...base, state, newest, from, ageDays: -left, text: `${f.name}: covers through ${newest.slice(0, 10)} (${left} days left; extend ${f.cadenceDays} days ahead); ${nothing}.` };
+    let state: RepoState = left < f.cadenceDays / 2 ? "stuck" : left < f.cadenceDays ? "due" : "fresh";
+    const w = stamps.waiting;
+    const asked = w ? Date.parse(`${w.checked}T00:00:00Z`) : NaN;
+    const waiting = w && state !== "fresh" && Number.isFinite(asked) && now - asked <= WAIT_CHECK_DAYS * DAY;
+    if (waiting) state = "due";
+    return { ...base, state, newest, from, ageDays: -left, text: `${f.name}: covers through ${newest.slice(0, 10)} (${left} days left; extend ${f.cadenceDays} days ahead); ${nothing}${waiting ? `; ${w.what} (last asked ${w.checked}), so the page marks those days "holidays not yet published"` : ""}.` };
   }
   const age = (now - newestMs) / DAY;
   const ageDays = Math.round(age * 10) / 10;
