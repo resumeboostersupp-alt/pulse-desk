@@ -66,7 +66,7 @@ flags will hold a value instead of "not read"; no rule or pass bar changed. New 
 
 - Days on the list for swing candidates, the digest's date on Proof, the injury report's time per game: detail that does
   not change a decision.
-- Days to each political race's resolution: the card already names the date.
+- Days to each political race's resolution: one more figure on a card, and no decision turns on it.
 
 ## Tests
 
