@@ -66,7 +66,7 @@ export const GROWTH_PER_RUN = 6;
  */
 export function growthLine(x: Pick<Extras, "growth" | "growthAt"> | null | undefined, fmt: (v: number | null | undefined) => string): string {
   if (!x || !x.growth) {
-    if (!x || x.growthAt == null) return `Growth (SEC filings): not read for this stock yet; the quarters are read for ${GROWTH_PER_RUN} stocks a run, oldest first.`;
+    if (!x || x.growthAt == null) return `Growth (SEC filings): not read for this stock yet; the quarters are read for ${GROWTH_PER_RUN} stocks a run, the watchlist first.`;
     return `Growth (SEC filings): read ${new Date(x.growthAt).toISOString().slice(0, 10)}, no usable quarters came back for this stock.`;
   }
   const g = x.growth;
@@ -84,7 +84,7 @@ export function growthLine(x: Pick<Extras, "growth" | "growthAt"> | null | undef
 export function growthWhy(x: Pick<Extras, "growth" | "growthAt"> | null | undefined, value: number | boolean | null | undefined): { word: string; title: string } | null {
   if (value != null) return null;
   if (!x || !x.growth) {
-    if (!x || x.growthAt == null) return { word: "not read yet", title: `The SEC quarters have not been read for this stock yet; ${GROWTH_PER_RUN} stocks are read a run, oldest first.` };
+    if (!x || x.growthAt == null) return { word: "not read yet", title: `The SEC quarters have not been read for this stock yet; ${GROWTH_PER_RUN} stocks are read a run, the watchlist first.` };
     return { word: "none filed", title: `Read ${new Date(x.growthAt).toISOString().slice(0, 10)}: no usable quarters came back (a foreign filer or a fund files none).` };
   }
   return { word: "no year-ago", title: "The quarter a year earlier is missing or not positive, so no growth rate can be worked out." };
@@ -161,6 +161,25 @@ export function readMarket(id: string, name: string, kind: ListKind, bars: Break
   return { id, name, kind, barDay: bars.days[t], close: bars.close[t], bars: n, window, sharp: kind === "equity" ? OUTCOME.explode : sharpBar(bars.close, t), swing };
 }
 
+/** The untested growth flags from a stock's SEC growth; null where the figure is missing. */
+export function growthFlags(watchlist: boolean | null | undefined, g: Growth | null): Pick<RadarRow["flags"], "epsAccelerating" | "salesAccelerating" | "canslim" | "watchlistGrowth"> {
+  const canslim = g?.canslim ?? null;
+  return { epsAccelerating: g?.epsAccelerating ?? null, salesAccelerating: g?.salesAccelerating ?? null, canslim, watchlistGrowth: watchlist == null || canslim == null ? null : watchlist && canslim };
+}
+
+/**
+ * tabs25: the page's rows with the growth read since the session was written. Only a stock whose stored row has no growth
+ * is filled; the session's forward record (its own row in estimates) is never touched.
+ */
+export function fillGrowth(rows: readonly RadarRow[], growth: ReadonlyMap<string, { at: number; growth: Growth | null }>): RadarRow[] {
+  return rows.map((r) => {
+    const g = r.kind === "equity" && !r.extras?.growth ? growth.get(r.id) : undefined;
+    if (!g || (!g.growth && r.extras?.growthAt != null)) return r;
+    const extras: Extras = { ...(r.extras ?? { daysToCover: null, shortShare: null, shortDate: null }), growth: g.growth, growthAt: g.at };
+    return { ...r, extras, flags: { ...r.flags, ...growthFlags(r.flags.watchlist, g.growth) } };
+  });
+}
+
 /**
  * Finishes a class's reads: ranks, rule reads, untested flags. `peers` (stored rows of the list) join the ranking
  * without being returned: a market read off the list is ranked against the list's markets of its class.
@@ -179,12 +198,8 @@ export function radarRows(reads: readonly MarketRead[], extras: ReadonlyMap<stri
       // No earnings calendar is read forward: the episodic pivot is shown as its gap-on-volume reading.
       flags.episodicPivot = null;
       if (kind === "equity") {
-        const g = ex?.growth ?? null;
-        flags.epsAccelerating = g?.epsAccelerating ?? null;
-        flags.salesAccelerating = g?.salesAccelerating ?? null;
-        flags.canslim = g?.canslim ?? null;
         flags.crowdedShort = ex?.daysToCover == null ? null : ex.daysToCover >= RULE.crowdedShortDays;
-        flags.watchlistGrowth = read.watchlist == null || flags.canslim == null ? null : read.watchlist && flags.canslim;
+        Object.assign(flags, growthFlags(read.watchlist, ex?.growth ?? null));
       }
       const fires: RadarRow["fires"] = {};
       for (const rule of RULES) {

@@ -105,5 +105,5 @@ test("item 5: the betting pages hold the place of what loads late, so what follo
   assert.match(src("rating-report-card.tsx"), /data-card-held=\{held\}/);
   assert.match(src("free-sweep.tsx"), /title="Polymarket trade tape"[^>]*hold="min-h-\[72rem\] sm:min-h-\[34rem\]"/);
   assert.match(src("feed-panel.tsx"), /feed === undefined && <p className=\{`text-sm text-muted \$\{hold \?\? ""\}`\}>Reading…<\/p>/);
-  assert.match(src("desk.tsx"), /<div className="min-h-\[28rem\] sm:min-h-\[18rem\]"><NflDesk \/><\/div>/);
+  assert.match(src("desk.tsx"), /<NflHold><NflDesk \/><\/NflHold>/);
 });

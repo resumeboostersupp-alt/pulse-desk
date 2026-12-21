@@ -31,7 +31,7 @@ test("market header: one row from the small width up, a one-line name row, and t
 });
 
 test("pages that loaded a short line above their method section hold a screen while they read", () => {
-  assert.match(comp("dividends-tab.tsx"), /\{load === undefined && <p className="min-h-\[100dvh\] text-sm text-muted" data-dividends-loading="">Loading…<\/p>\}/);
+  assert.match(comp("dividends-tab.tsx"), /\{load === undefined && <p className=\{`text-sm text-muted \$\{onMethod \? "" : "min-h-\[100dvh\]"\}`\} data-dividends-loading="">Loading…<\/p>\}/);
   assert.match(comp("small-deals.tsx"), /\{data === undefined && <p className="min-h-\[100dvh\] text-sm text-muted" data-deals-loading="">Loading…<\/p>\}/);
   const sp = comp("spikes.tsx");
   assert.match(sp, /\{!result && <div aria-hidden="true" className=\{`rounded-xl border border-border bg-bg \$\{SPIKES_ANSWER_HOLD\}`\}/, "the answer line's room is held");

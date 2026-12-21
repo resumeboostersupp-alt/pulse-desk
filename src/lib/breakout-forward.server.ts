@@ -21,7 +21,7 @@
 // Stored: estimates kind "breakout-day" (subject "day", slot D): the session's DayRecord, written before any outcome
 // exists, graded once by adding `outcome`. kv "breakout-radar" (the page's rows), "breakout-forward-stage",
 // "breakout-forward-reads:<D>" (deleted when D is written), "breakout-forward-grades:<D>" (deleted when D is graded),
-// "breakout-forward-tally", "breakout-growth".
+// "breakout-forward-tally", "breakout-growth", "breakout-growth-tried".
 import type { Sql } from "@/lib/db";
 import { breakoutForwardList } from "./breakout-forward-list.ts";
 import { parseYahooBars, type BreakoutBars, type Growth } from "./breakout-rules.ts";
@@ -31,6 +31,7 @@ import {
   OPENS_UTC_MINUTE,
   SHUTS_UTC_MINUTE,
   dayRecord,
+  fillGrowth,
   forwardTally,
   gradeFrom,
   growthFromQuarters,
@@ -67,6 +68,8 @@ export const RADAR_KEY = "breakout-radar";
 export const REFUSAL_KEY = "breakout-forward-refusal";
 export const TALLY_KEY = "breakout-forward-tally";
 export const GROWTH_KEY = "breakout-growth";
+/** tabs25: when a stock whose SEC copy could not be read was last tried (ms), so it waits behind the others. */
+export const GROWTH_TRIED_KEY = "breakout-growth-tried";
 export const BOUGHT_OUT_KEY = "breakout-forward-bought-out";
 const READS_PREFIX = "breakout-forward-reads:";
 const GRADES_PREFIX = "breakout-forward-grades:";
@@ -213,7 +216,10 @@ export async function collectBreakoutForward(sql: Sql, opts: { now?: Date; budge
   if (win.day < FIRST_DAY) return `breakout forward starts with the session of ${FIRST_DAY}`;
   const all = await storedDays(sql);
   const have = new Set(all.map((d) => d.slot));
-  if (have.has(win.day)) return `breakout forward: ${win.day} already written`;
+  if (have.has(win.day)) {
+    const more = await topUpGrowth(sql, nowMs, until - 5_000, deps).catch(() => "");
+    return `breakout forward: ${win.day} already written${more}`;
+  }
   const refusal = await refusedNow(sql, nowMs);
   if (refusal) return `breakout forward paused for a day: ${refusal.host} turned a request down (${refusal.status}) at ${refusal.at}`;
   if (await exploderReading(sql, nowMs)) return "breakout forward waits: the exploder forward test is reading the same host";
@@ -392,9 +398,16 @@ async function keptQuarters(sql: Sql, symbols: readonly string[]): Promise<KeptQ
   return out;
 }
 
-/** Growth (SEC quarters, refreshed for at most GROWTH_PER_RUN stocks a run) and days to cover (stored FINRA). */
-async function extrasFor(sql: Sql, symbols: readonly string[], nowMs: number, until: number, deps: ForwardDeps): Promise<Map<string, Extras>> {
+/**
+ * Growth (SEC quarters) for the stocks that are due: first from the kept SEC copies (no request), then at most
+ * GROWTH_PER_RUN asked. tabs25: this ran once a session, at its end, so six of the list's 208 stocks were asked a day while
+ * each answer lasts a week: at most 30 could ever carry growth from a request, and PANW, CRWD and FTNT read "not read yet"
+ * for good. It now also runs on the passes after the session is written (topUpGrowth), in the order given (the watchlist
+ * first), and a stock whose SEC copy could not be read goes to the back of the line instead of holding its place.
+ */
+async function refreshGrowth(sql: Sql, symbols: readonly string[], nowMs: number, until: number, deps: ForwardDeps): Promise<{ store: GrowthStore; asked: number; read: number; due: number }> {
   const store = (await kvGet<GrowthStore>(sql, GROWTH_KEY)) ?? {};
+  const tried = (await kvGet<Record<string, number>>(sql, GROWTH_TRIED_KEY)) ?? {};
   const quarters =
     deps.quarters ??
     (async (symbol: string, now: number) => {
@@ -412,22 +425,48 @@ async function extrasFor(sql: Sql, symbols: readonly string[], nowMs: number, un
   // 2026-12-19 (their EPS, Sales and Growth leg cells empty), while a copy of most of them sat in the store.
   const keptOf = deps.keptQuarters ?? ((syms: readonly string[]) => keptQuarters(sql, syms));
   const kept = await keptOf(symbols.filter(isDue)).catch(() => new Map<string, { at: number; quarters: ReadonlyArray<{ end: string; epsDiluted: number | null; revenue: number | null }> }>());
+  let copied = 0;
   for (const [s, k] of kept) {
     if (!k.quarters.length || (store[s] && store[s].at >= k.at)) continue;
     store[s] = { at: k.at, growth: growthFromQuarters(k.quarters) };
+    copied++;
   }
-  const due = [...symbols].filter(isDue).sort((a, b) => (store[a]?.at ?? 0) - (store[b]?.at ?? 0));
+  const due = [...symbols].filter(isDue).sort((a, b) => Math.max(store[a]?.at ?? 0, tried[a] ?? 0) - Math.max(store[b]?.at ?? 0, tried[b] ?? 0));
+  let asked = 0;
+  let read = 0;
   for (const s of due.slice(0, GROWTH_PER_RUN)) {
-    if (Date.now() > until + 10_000) break;
+    if (Date.now() > until) break;
+    asked++;
+    tried[s] = nowMs;
     try {
       const q = await quarters(s, nowMs);
       if (q === undefined) continue;
       store[s] = { at: nowMs, growth: q && q.length ? growthFromQuarters(q) : null };
+      delete tried[s];
+      read++;
     } catch {
-      /* tried again next run */
+      /* tried again after the others */
     }
   }
-  await kvSet(sql, GROWTH_KEY, store);
+  if (copied || read || !Object.keys(store).length) await kvSet(sql, GROWTH_KEY, store);
+  if (asked) await kvSet(sql, GROWTH_TRIED_KEY, tried);
+  return { store, asked, read, due: due.length };
+}
+
+/** tabs25: the passes after a session is written read growth for more of its stocks, the watchlist first. "" when none is due. */
+async function topUpGrowth(sql: Sql, nowMs: number, until: number, deps: ForwardDeps): Promise<string> {
+  if (Date.now() > until) return "";
+  const radar = await kvGet<RadarStore>(sql, RADAR_KEY);
+  const rows = (radar?.rows ?? []).filter((r) => r.kind === "equity");
+  if (!rows.length) return "";
+  const symbols = [...rows].sort((a, b) => Number(b.flags.watchlist === true) - Number(a.flags.watchlist === true) || (b.rsPercentile ?? 0) - (a.rsPercentile ?? 0)).map((r) => r.id);
+  const g = await refreshGrowth(sql, symbols, nowMs, until, deps);
+  return g.asked ? `; growth read for ${g.read} of ${g.asked} stocks asked, ${g.due - g.read} still due` : "";
+}
+
+/** Growth and days to cover (stored FINRA) for a session's stocks. */
+async function extrasFor(sql: Sql, symbols: readonly string[], nowMs: number, until: number, deps: ForwardDeps): Promise<Map<string, Extras>> {
+  const { store } = await refreshGrowth(sql, symbols, nowMs, until + 10_000, deps);
   let shorts = new Map<string, { daysToCover: number | null; short: number; date: string }>();
   try {
     shorts = deps.shortReadings ? await deps.shortReadings(symbols) : await (await import("./short-interest.server.ts")).readingsFor(symbols);
@@ -469,15 +508,17 @@ export async function loadBreakoutRadar(sqlIn?: Sql, nowMs: number = Date.now())
            count(*) filter (where detail->>'skipped' is not null)::int as skipped,
            count(*) filter (where graded_at is not null)::int as graded
     from estimates where kind = ${DAY_KIND}`,
-    sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${[STAGE_KEY, REFUSAL_KEY, RADAR_KEY, TALLY_KEY, ASSET_READINGS_KEY]}::text[])`,
+    sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${[STAGE_KEY, REFUSAL_KEY, RADAR_KEY, TALLY_KEY, ASSET_READINGS_KEY, GROWTH_KEY]}::text[])`,
   ]);
   const by = new Map(kvRows.map((r) => [r.key, r.value]));
   const read = <T,>(k: string): T | null => (by.has(k) ? asJson<T>(by.get(k)) : null);
+  const radar = read<RadarStore>(RADAR_KEY);
+  const growth = read<GrowthStore>(GROWTH_KEY);
   const stage = read<Stage>(STAGE_KEY);
   const r = read<Refusal>(REFUSAL_KEY);
   const refusal = r && nowMs - Date.parse(r.at) < COOL_OFF_MS ? r : null;
   return {
-    radar: read<RadarStore>(RADAR_KEY),
+    radar: radar && growth ? { ...radar, rows: fillGrowth(radar.rows, new Map(Object.entries(growth))) } : radar,
     assets: read<AssetStore>(ASSET_READINGS_KEY),
     tally: read<ForwardTally>(TALLY_KEY),
     daysWritten: Number(counts?.written ?? 0),

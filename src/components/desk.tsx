@@ -2071,8 +2071,8 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
             <KpiRow className="mb-4" label={`${assetPage[tab].title} at a glance`} items={boardKpis(tab, board, openMarket)} hold={!board && !boardError ? 6 : 0} holdSubs={3} at={boardAt} every="1 min" live={tab === "crypto" && socket === "live"} />
             {tab === "crypto" && (
               <TabBuyLine
-                hold="min-h-[14rem] sm:min-h-[6.5rem]"
                 items={coinItems}
+                hold="min-h-[14rem] sm:min-h-[6.5rem]"
                 what="coins"
                 board="crypto"
                 onOpen={(sym) => {

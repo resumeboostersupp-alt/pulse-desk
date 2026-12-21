@@ -366,7 +366,7 @@ export function UnusualOptions() {
             {loadedAt != null && <> · page checked {nyTime(loadedAt)}, again every minute while open</>}
           </span>
         )}
-        {view === undefined && <span aria-hidden="true" className="invisible text-xs" data-chip-hold="">Dec 00: 0,000 prints ranked, 000 set aside, 000 stocks · newest stored late: as of 00 days ago · page checked 00:00 AM, again every minute while open</span>}
+        {view === undefined && <span aria-hidden="true" className="invisible text-xs" data-chip-hold="">{"000 ".repeat(33)}</span>}
       </div>
       {/* Round 2 (2026-12-07): how far to trust it and how to use the list stay in view; the method folds, word for word. */}
       <p className="prose-width mt-1 text-sm text-muted">{UNTESTED} Newest first; click a row for why it ranks where it does, a stock for only its prints.</p>

@@ -78,7 +78,8 @@ test("tabs19: the market pages reserve the On this page row from the first paint
   assert.match(bar, /if \(subTabs \|\| \(!ready && !reserve\)\) return null;/);
   assert.match(bar, /const shown = ready \? sections : \[\];/);
   assert.doesNotMatch(bar.slice(bar.indexOf("const shown = ready")), /\{sections\.map\(/, "the reserved row lists no section before the page is read");
-  assert.match(src("components/desk.tsx"), /<JumpBar tab=\{tab\} onSeen=\{onSeenSections\} reserve=\{tab === "markets"\} \/>/);
+  assert.match(src("components/desk.tsx"), /<JumpBar tab=\{tab\} onSeen=\{onSeenSections\} reserve=\{reservesJumpBar\(tab\)\} \/>/);
+  assert.match(bar, /LONG_IN_FULL: ReadonlySet<string> = new Set\(\[[^\]]*"markets"/);
 });
 
 // tabs19 item 4: the display spec (display-spec.ts) over the live check of 41c1f20b found 181 hyphen-minus cells on 9

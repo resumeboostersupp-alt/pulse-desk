@@ -88,7 +88,7 @@ test("the surfaces the grep found now read their word from rating-words", () => 
     ["src/components/screener-best.tsx", /verdictWord\("stocks-best", true\)/],
     ["src/components/screener-opps.tsx", /verdictWord\("stocks-opps", true\)/],
     ["src/components/signals-today.tsx", /verdictWord\("stocks-indicator", true\)\} calls, strongest first/],
-    ["src/components/desk.tsx", /\$\{verdictWord\("stocks-wide", true\)\}`/],
+    ["src/components/desk.tsx", /every\.buyToday\.toLocaleString\("en-US"\)\} \$\{verdictWord\("stocks-wide", true\)\}/],
     ["src/lib/screener-every.ts", /\$\{verdictWord\("stocks-wide", true\)\}\$\{r\.verdict === 2/],
     ["src/lib/screener-scan.server.ts", /\$\{verdictWord\("stocks-wide", true\)\} again/],
     ["src/lib/tab-buy-line.ts", /const word = verdictWord\(board, true\);/],
