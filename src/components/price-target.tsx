@@ -7,6 +7,7 @@ import { money, monthWords, reasons, TARGET_CAVEATS } from "@/lib/price-target";
 import { priceTargetResults as R } from "@/lib/price-target-results";
 import { wordIs } from "@/lib/verdict-words";
 import { RuleFlagLines } from "@/components/rule-sweep";
+import { sharedPageRead } from "@/lib/shared-read";
 
 const pc = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -17,7 +18,8 @@ export function PriceTarget({ symbol, price }: { symbol: string; price?: number 
   useEffect(() => {
     let alive = true;
     setView(undefined);
-    fetchView({ data: { symbol } })
+    // tabs22: one read shared with the chart's range band (shared-read.ts).
+    sharedPageRead(`price-target:${symbol}`, () => fetchView({ data: { symbol } }))
       .then((v) => alive && setView(v))
       .catch(() => alive && setView(null));
     return () => {

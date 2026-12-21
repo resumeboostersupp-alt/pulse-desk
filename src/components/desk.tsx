@@ -272,6 +272,7 @@ import { PropsWeek } from "@/components/props-week";
 import { loadRecordExtra, type RecordExtra } from "@/lib/record-extra.functions";
 import { readWithin } from "@/components/client-watch";
 import { BOARD_DEADLINE_MS, FEED_DEADLINE_MS, failedWords } from "@/lib/deadline";
+import { FEED_HOLD_MS, feedHold } from "@/lib/feed-hold";
 import { sharedPoller } from "@/lib/visible-poll";
 import { useFundPrices } from "@/lib/use-fund-prices";
 import { roomToLevel } from "@/lib/portfolio-readings";
@@ -715,13 +716,23 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
       setHealth([...notes]);
     };
     setHealth([]);
+    // tabs22: answers to the feeds for OTHER tabs are held while the open page draws, then land together in one render.
+    // Each answer re-rendered the whole desk at the default priority, about one every 200 ms for 3 s, and React's
+    // retries of a section that had shown its "Loading…" placeholder (a lazy part, the Options cards, a market page's
+    // context card) run at a lower priority that never expires: each new answer threw the half-done retry away, so the
+    // open page's own parts mounted and asked for their data only once the queue was empty (Options' cards at 6.0-6.2 s,
+    // a stock page's name settling at 7.3 s, in live check 50713420589). The feeds still start at the same time; only
+    // when their answers are drawn changes. Released when the queue is done, when another tab opens (startFeeds), on a
+    // retry, or after FEED_HOLD_MS at the latest.
+    const hold = feedHold(FEED_HOLD_MS);
+    const held = <T,>(read: Promise<T>): Promise<T> => hold.wrap(read);
     const failed = (key: FeedKey) => (err: unknown) => setFeedFailed((cur) => ({ ...cur, [key]: { at: Date.now(), why: err instanceof Error && err.message ? err.message.slice(0, 160) : "no answer" } }));
     const answered = (key: FeedKey) => setFeedFailed((cur) => (cur[key] ? Object.fromEntries(Object.entries(cur).filter(([k]) => k !== key)) : cur));
     // The rest do not depend on each other. The open tab's own feeds load first; every other feed follows a moment
     // later, three at a time, so the page the visitor is looking at is never waiting behind feeds for other tabs
     // (owner 2026-12-07: "This takes a really long time to load").
     const tasks: Record<FeedKey, () => Promise<unknown>> = {
-      spy: () => fetchSeries({ data: { id: "SPY", kind: "equity", symbol: "SPY", name: "S&P 500 ETF" } })
+      spy: () => held(fetchSeries({ data: { id: "SPY", kind: "equity", symbol: "SPY", name: "S&P 500 ETF" } }))
         .then((spy) => {
           setSpyBars(spy.bars);
           setSpyFailed(false);
@@ -732,14 +743,14 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
           setSpyFailed(true);
           note("S&P 500 chart failed");
         }),
-      btc: () => fetchSeries({ data: { id: "BTC-USD", kind: "crypto", symbol: "BTC", name: "Bitcoin" } }).then((btc) => {
+      btc: () => held(fetchSeries({ data: { id: "BTC-USD", kind: "crypto", symbol: "BTC", name: "Bitcoin" } })).then((btc) => {
         setBtcBars(btc.bars);
         note("Bitcoin chart");
       }).catch(() => {
         setBtcBars(null);
         note("Bitcoin chart failed");
       }),
-      record: () => fetchRecord().then((result) => {
+      record: () => held(fetchRecord()).then((result) => {
         setRecord(result);
         setRecordFailed(null);
         note(result.record ? "Record" : "Record: no database");
@@ -747,14 +758,14 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
         setRecordFailed(failedWords(err, "The track record could not be read just now."));
         note("Record failed");
       }),
-      pulse: () => fetchPulse().then((row) => {
+      pulse: () => held(fetchPulse()).then((row) => {
         setPulse(row);
         note("Bitcoin 15m");
       }).catch(() => {
         setPulse(null);
         note("Bitcoin 15m failed");
       }),
-      screener: () => fetchScreener().then((found) => {
+      screener: () => held(fetchScreener()).then((found) => {
         setScreener(found);
         if (found.board) keepCopy("screener", found);
         note(found.board ? `Screener ${found.board.scanned}` : "Screener: no database");
@@ -762,7 +773,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
       nfl: () => (async () => {
         try {
           setNflError(null);
-          const slate = await fetchNfl();
+          const slate = await held(fetchNfl());
           setNfl(slate);
           note(`NFL ${slate.games.length}`);
         } catch (err) {
@@ -770,7 +781,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
           note("NFL failed");
         }
       })(),
-      economy: () => fetchEconomy().then((rows) => {
+      economy: () => held(fetchEconomy()).then((rows) => {
         setEconomy(rows);
         answered("economy");
         note(`Economy ${rows.length}`);
@@ -779,7 +790,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
         setEconomy([]);
         note("Economy failed");
       }),
-      politics: () => fetchPolitics().then((data) => {
+      politics: () => held(fetchPolitics()).then((data) => {
         setPolitics(data);
         answered("politics");
         note(`Politics ${data.kalshi.length + data.poly.length}`);
@@ -788,7 +799,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
         setPolitics({ kalshi: [], poly: [], matches: [] });
         note("Politics failed");
       }),
-      macro: () => fetchMacro().then((readings) => {
+      macro: () => held(fetchMacro()).then((readings) => {
         setMacro(readings);
         answered("macro");
         note(`Macro ${readings.length}`);
@@ -797,7 +808,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
         setMacro([]);
         note("Macro failed");
       }),
-      catalysts: () => fetchCatalysts().then((upcoming) => {
+      catalysts: () => held(fetchCatalysts()).then((upcoming) => {
         setCatalysts(upcoming);
         answered("catalysts");
         note(`Catalysts ${upcoming.length}`);
@@ -806,14 +817,14 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
         setCatalysts([]);
         note("Catalysts failed");
       }),
-      context: () => fetchContext().then((strip) => {
+      context: () => held(fetchContext()).then((strip) => {
         setContext(strip);
         note(`Context ${strip.length}`);
       }).catch(() => {
         setContext([]);
         note("Context failed");
       }),
-      events: () => fetchEvents().then((headlines) => {
+      events: () => held(fetchEvents()).then((headlines) => {
         setEvents(headlines);
         answered("events");
         note(`News ${headlines.length}`);
@@ -822,19 +833,19 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
         setEvents([]);
         note("News failed");
       }),
-      plays: () => fetchPlays().then((result) => {
+      plays: () => held(fetchPlays()).then((result) => {
         setPlays(result);
         if (result.plays) keepCopy("plays", result);
         note(result.plays ? `Plays ${result.plays.stocks}` : "Plays: none yet");
       }).catch(() => note("Plays failed")),
-      portfolio: () => fetchPortfolio().then((now) => {
+      portfolio: () => held(fetchPortfolio()).then((now) => {
         setPortfolio(now);
         note(now ? "Portfolio" : "Portfolio failed");
       }).catch(() => {
         setPortfolio(null);
         note("Portfolio failed");
       }),
-      weather: () => fetchWeather().then((cities) => {
+      weather: () => held(fetchWeather()).then((cities) => {
         setWeather(cities);
         answered("weather");
         note(`Weather ${cities.filter((city) => city.days.length).length}`);
@@ -843,7 +854,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
         setWeather([]);
         note("Weather failed");
       }),
-      props: () => fetchProps().then((board) => {
+      props: () => held(fetchProps()).then((board) => {
         setProps(board);
         note(`Props ${board.contracts}`);
       }).catch(() => {
@@ -853,7 +864,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
       setups: () => (async () => {
         try {
           setSetupError(null);
-          const scanned = await fetchSetups();
+          const scanned = await held(fetchSetups());
           setSetups(scanned);
           if (scanned.length) keepCopy("setups", scanned);
           note(`Scan ${scanned.length}`);
@@ -881,16 +892,27 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
     const run = (k: FeedKey): Promise<unknown> => {
       if (started.has(k)) return Promise.resolve();
       started.add(k);
-      return readWithin(tasks[k](), `The ${k} feed`, FEED_DEADLINE_MS).catch((err: unknown) => {
+      const task = tasks[k]();
+      // tabs22: a held feed's lane moves on when its read has answered, not when the answer is drawn (feed-hold.ts).
+      const answered = hold.takeHeld();
+      const watched = readWithin(task, `The ${k} feed`, FEED_DEADLINE_MS).catch((err: unknown) => {
         failed(k)(err);
         if (k === "record") setRecordFailed(failedWords(err, "The track record could not be read just now."));
         // "Reading the funds…" (Today's first card) waits on undefined: a feed past its deadline reads as not loaded.
         if (k === "portfolio") setPortfolio((cur) => (cur === undefined ? null : cur));
         note(`${k} did not answer`);
       });
+      return answered ? Promise.race([answered, watched]) : watched;
     };
-    startFeeds.current = (keys) => keys.forEach((k) => void run(k));
-    retryFeed.current = (k) => void tasks[k]();
+    startFeeds.current = (keys) => {
+      // A tab opened while the other feeds are held: everything held lands now, and that tab's feeds are not held.
+      if (keys.length) hold.release();
+      keys.forEach((k) => void run(k));
+    };
+    retryFeed.current = (k) => {
+      hold.release();
+      void tasks[k]();
+    };
     // tabs8 (2026-12-19): the open tab's own feeds start together with the price board instead of after it. None of
     // them reads the board, and the wait made a chain: Today's "Start here" (the funds feed) and "Since the close"
     // (SPY's chart) settled at 7-8 s in the live check of ff6f7bd2 while its other views took 2-4 s. Feeds for other
@@ -923,7 +945,12 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
     const lane = async () => {
       while (next < later.length) await run(later[next++]);
     };
-    await Promise.all([lane(), lane(), lane()]);
+    hold.start();
+    try {
+      await Promise.all([lane(), lane(), lane()]);
+    } finally {
+      hold.release();
+    }
   }
 
   // The address bar carries the open tab and market, so a page can be linked to and Back works.
@@ -1663,10 +1690,10 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
       { tab: "cheap", id: "sentiment", title: "What people are saying (under $10)", cap: true, node: <Suspense fallback={<PartLoading name="What people are saying" rows={8} />}><SentimentBoard list="under10" onOpen={openSentiment} /></Suspense> },
       { tab: "equity", id: "catalysts", title: "Upcoming catalysts", span: 6, node: <>{failedNote([["catalysts", "earnings and events calendar"]])}<CatalystList rows={catalysts} /></> },
       { tab: "equity", id: "sweep2", title: "More stock readings", span: 6, node: <StocksSweep2Card /> },
-      { tab: "equity", id: "laggards", title: "Likely laggards (a sell-side warning, tested, not yet proven live)", span: 6, node: <LaggardList onOpen={(symbol) => openMarket({ id: symbol, symbol, name: symbol, kind: "equity", price: 0, change: 0 })} /> },
+      { tab: "equity", id: "laggards", title: "Likely laggards (a sell-side warning: led its history test but did not pass it; live record running)", span: 6, node: <LaggardList onOpen={(symbol) => openMarket({ id: symbol, symbol, name: symbol, kind: "equity", price: 0, change: 0 })} /> },
       { tab: "equity", id: "directory", title: "Every US-listed stock, ADR and fund", cap: true, node: <><ListedDirectory onOpen={(row) => openMarket({ id: row.id, symbol: row.symbol, name: row.name, kind: "equity", price: 0, change: 0 })} /><WideDirectory onOpen={(row) => openMarket({ id: row.symbol, symbol: row.symbol, name: row.name, kind: "equity", price: row.price ?? 0, change: row.change ?? 0 })} /></> },
       { tab: "equity", id: "finra", title: "Dark-pool volume by stock (FINRA)", cap: true, node: <FinraOtcWeekly /> },
-      { tab: "crypto", id: "bigmove", title: "Coins most likely to move big", cap: true, node: <Suspense fallback={<PartLoading name="Coins most likely to move big" rows={8} />}><BigMoveList groups={["coins"]} onOpenBoard={openBoardId} /></Suspense> },
+      { tab: "crypto", id: "bigmove", title: "Coins ranked for a big move (the test did not pass)", cap: true, node: <Suspense fallback={<PartLoading name="Coins ranked for a big move (the test did not pass)" rows={8} />}><BigMoveList groups={["coins"]} onOpenBoard={openBoardId} /></Suspense> },
       { tab: "crypto", id: "mood", title: "Crypto mood and fund flows", span: 6, node: <CryptoMood /> },
       { tab: "crypto", id: "btc", title: "Bitcoin, this 15 minutes", span: 6, node: <BtcCard price={board?.find((quote) => quote.id === "BTC-USD")?.price ?? null} pulse={pulse} /> },
       { tab: "crypto", id: "glance", title: "Crypto developer activity at a glance", node: (<>
@@ -1686,7 +1713,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
           <div className="space-y-4"><BitcoinNetwork /><CryptoDerivatives /><CryptoSweepCard /></div>
         </Fold>
       ) },
-      { tab: "futures", id: "bigmove", title: "Futures most likely to move big", cap: true, node: <Suspense fallback={<PartLoading name="Futures most likely to move big" rows={8} />}><BigMoveList groups={["futures"]} classes={["commodity", "index", "rates"]} onOpenBoard={openBoardId} /></Suspense> },
+      { tab: "futures", id: "bigmove", title: "Futures ranked for a big move (the test did not pass)", cap: true, node: <Suspense fallback={<PartLoading name="Futures ranked for a big move (the test did not pass)" rows={8} />}><BigMoveList groups={["futures"]} classes={["commodity", "index", "rates"]} onOpenBoard={openBoardId} /></Suspense> },
       { tab: "futures", id: "context", title: "Futures in context", node: <FuturesExtra board={board} onOpen={openBoardId} /> },
       { tab: "futures", id: "macro", title: "Futures and the economy", node: <FuturesMacro board={board} /> },
       { tab: "futures", id: "sweep2", title: "More futures readings", node: <FuturesSweep2Card /> },
@@ -1695,8 +1722,8 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
           <div className="space-y-4"><CropProgress /><FuturesSweepCard /></div>
         </Fold>
       ) },
-      { tab: "fx", id: "bigmove", title: "Currencies most likely to move big", cap: true, node: <Suspense fallback={<PartLoading name="Currencies most likely to move big" rows={8} />}><BigMoveList groups={["futures"]} classes={["currency"]} onOpenBoard={openBoardId} /></Suspense> },
-      { tab: "commodities", id: "bigmove", title: "Commodities most likely to move big", cap: true, node: <Suspense fallback={<PartLoading name="Commodities most likely to move big" rows={8} />}><BigMoveList groups={["futures"]} classes={["commodity"]} onOpenBoard={openBoardId} /></Suspense> },
+      { tab: "fx", id: "bigmove", title: "Currencies ranked for a big move (the test did not pass)", cap: true, node: <Suspense fallback={<PartLoading name="Currencies ranked for a big move (the test did not pass)" rows={8} />}><BigMoveList groups={["futures"]} classes={["currency"]} onOpenBoard={openBoardId} /></Suspense> },
+      { tab: "commodities", id: "bigmove", title: "Commodities ranked for a big move (the test did not pass)", cap: true, node: <Suspense fallback={<PartLoading name="Commodities ranked for a big move (the test did not pass)" rows={8} />}><BigMoveList groups={["futures"]} classes={["commodity"]} onOpenBoard={openBoardId} /></Suspense> },
       { tab: "fx", id: "context", title: "Currencies in context", node: <FxExtra board={board} onOpen={openBoardId} /> },
       { tab: "fx", id: "sweep2", title: "More currency readings", span: 6, node: <FxSweep2Card /> },
       { tab: "fx", id: "sweep", title: "Central banks and carry", span: 6, node: <FxSweepCard /> },
@@ -1705,7 +1732,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
       { tab: "exploder", id: "explodenext", title: "Most likely to explode next", cap: true, node: <Suspense fallback={<PartLoading name="Most likely to explode next" rows={8} />}><ExplodeNext onOpen={(s) => openBreakout({ id: s, name: s, kind: "equity" })} /></Suspense> },
       { tab: "exploder", id: "justhappened", title: "Just happened", cap: true, node: <Suspense fallback={<PartLoading name="Just happened" rows={6} />}><JustHappened onOpen={(s) => openBreakout({ id: s, name: s, kind: "equity" })} /></Suspense> },
       { tab: "exploder", id: "bigmove", title: "Every scored stock: most likely to move big", cap: true, node: <Suspense fallback={<PartLoading name="Every scored stock: most likely to move big" rows={8} />}><BigMoveList groups={["stocks"]} onOpenStock={openBreakout} onOpenBoard={openBoardId} /></Suspense> },
-      { tab: "exploder", id: "bigmoveassets", title: "Coins, futures and currencies: most likely to move big", cap: true, node: <Suspense fallback={<PartLoading name="Coins, futures and currencies: most likely to move big" rows={8} />}><BigMoveList groups={["coins", "futures"]} onOpenStock={openBreakout} onOpenBoard={openBoardId} /></Suspense> },
+      { tab: "exploder", id: "bigmoveassets", title: "Coins, futures and currencies ranked for a big move (the test did not pass)", cap: true, node: <Suspense fallback={<PartLoading name="Coins, futures and currencies ranked for a big move (the test did not pass)" rows={8} />}><BigMoveList groups={["coins", "futures"]} onOpenStock={openBreakout} onOpenBoard={openBoardId} /></Suspense> },
       { tab: "exploder", id: "assets", title: "Coins and other assets: going up or down?", cap: true, node: <Suspense fallback={<PartLoading name="Coins and other assets: going up or down?" />}><ExplosiveAssets board={board} onOpenCoin={openBreakout} onOpenBoard={openBoardId} /></Suspense> },
       { tab: "exploder", id: "week", title: "This week's stock list", cap: true, node: <Suspense fallback={<PartLoading name="This week's stock list" rows={8} />}><ExplosiveV2 onOpen={openBreakout} /></Suspense> },
       { tab: "exploder", id: "board", title: "Explosive stocks & assets", cap: true, node: <Suspense fallback={<PartLoading name="Explosive stocks & assets" rows={8} />}><ExplosiveBoard onOpen={openBreakout} /></Suspense> },
@@ -3146,7 +3173,7 @@ function Today({
         </DeskCard>
 
         <DeskCard tab="today" id="btc15" title="Bitcoin, this 15 minutes" span={4} pinnable={false}>
-        <Card title="Bitcoin, this 15 minutes" badge={<Badge tone="scored">Range scored</Badge>} action="Open crypto" onAction={() => onGo("crypto")}>
+        <Card title="Bitcoin, this 15 minutes" badge={<Badge tone="none">Range scored; direction untested</Badge>} action="Open crypto" onAction={() => onGo("crypto")}>
           {!est && <p className="text-sm text-muted">{btcLive ? "Waiting for the next window." : "Waiting for the live print."}</p>}
           {est && left != null && (
             <>
@@ -3155,7 +3182,7 @@ function Today({
               <ul className="mt-3 space-y-1 font-mono text-xs text-muted">
                 <li>80% range {fmt(est.low)} to {fmt(est.high)}</li>
                 <li>
-                  Closes above its open: <span className={est.pAbove >= 0.5 ? "text-up" : "text-down"}>{Math.round(est.pAbove * 100)}%</span>
+                  Closes above its open: <span className={est.pAbove >= 0.5 ? "text-up" : "text-down"}>{Math.round(est.pAbove * 100)}%</span> <span className="text-muted">(untested: record 2026-12-12-m5-btc15-forward running)</span>
                 </li>
               </ul>
             </>
@@ -3230,7 +3257,7 @@ function Today({
         </DeskCard>
 
         <DeskCard tab="today" id="games" quiet={isQuiet("games")} title="Next games" span={4} pinnable={false}>
-        <Card title="Next games" badge={<Badge tone="scored">Picks scored</Badge>} action="All games" onAction={() => onGo("nfl")}>
+        <Card title="Next games" badge={<Badge tone="none">Described only</Badge>} action="All games" onAction={() => onGo("nfl")}>
           {!nfl && <p className="text-sm text-muted">Loading games…</p>}
           {nfl && !games.length && <p className="text-sm text-muted">No games left to kick off this week.</p>}
           <ul className="space-y-3">
@@ -7055,7 +7082,7 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
             Lines and injury reports <ReadAt at={board.readAt} every="30 min" />
           </p>
         )}
-        <h1 className="mt-1 text-2xl font-semibold">Likely best back, receiver and tight end in each game</h1>
+        <h1 className="mt-1 text-2xl font-semibold">Best back, receiver and tight end in each game, by a described-only projection</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">The likeliest top running back, receiver and tight end in each game this week.</p>
         <Fold summary="How this works" hint="how players are scored and ranked" className="mt-3" inset>
           <p className="text-sm text-muted">
@@ -7128,8 +7155,8 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
                 <Recommend
                   compact
                   rec={{
-                    headline: "Top picks",
-                    tone: "act",
+                    headline: "Likeliest names (described only)",
+                    tone: "none",
                     text: `Likeliest to lead this game: ${POSITIONS.map((p) => (game.picks[p][0] ? `${p} ${game.picks[p][0].name}` : null)).filter(Boolean).join(", ")}${game.homeWin != null ? `. The line favors ${game.homeWin >= 0.5 ? game.home : game.away} at ${Math.round(Math.max(game.homeWin, 1 - game.homeWin) * 100)}%.` : "."}`,
                     why: [
                       `Scored on weeks ${scores.fromWeek} to ${scores.toWeek}, each from earlier weeks only: the top pick was the game's best ${POSITIONS.map((p) => `${p} ${share(used.top1[p])} of the time (${Math.round(scores.random1[p] * 100)}% by chance)`).join(", ")}.`,
