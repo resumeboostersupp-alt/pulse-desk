@@ -22,7 +22,7 @@ import { TEST_ID, SECTION_LABEL, type Section } from "./top-picks.ts";
 import type { Tab } from "./nav.ts";
 import { signedMinus } from "./signed-text.ts";
 
-export type ChangeGroupId = "evidence" | "price" | "picks" | "bets" | "filings" | "tests" | "commodities";
+export type ChangeGroupId = "starred" | "evidence" | "price" | "picks" | "bets" | "filings" | "tests" | "commodities";
 export type ChangeItem = {
   /** Stable within its group. */
   key: string;
@@ -161,7 +161,8 @@ const GROUP_TAB: Record<string, Tab> = { Economy: "econ", Politics: "politics", 
 /** Moves smaller than this many points are not listed. */
 export const MIN_BET_MOVE = 0.05;
 
-export function betChanges(rows: readonly CrowdMove[], day: string | null, prevDay: string | null): ChangeGroup {
+/** `total`: how many moved that much in all, when `rows` holds only the largest (the read stops at 200). */
+export function betChanges(rows: readonly CrowdMove[], day: string | null, prevDay: string | null, total?: number | null): ChangeGroup {
   const base = { id: "bets" as const, title: "Bets whose price moved most", standing: "The exchange's price is the market's own chance, not the site's forecast. A move says the market changed its mind, not that it is wrong.", testId: null, tab: "bets" as Tab };
   if (!day || !prevDay) return { ...base, span: null, total: 0, items: [], empty: "Exchange prices are written down for fewer than two days." };
   const moved = rows.filter((r) => Number.isFinite(r.now) && Number.isFinite(r.prev) && Math.abs(r.now - r.prev) >= MIN_BET_MOVE).sort((a, b) => Math.abs(b.now - b.prev) - Math.abs(a.now - a.prev) || a.ticker.localeCompare(b.ticker));
@@ -169,7 +170,7 @@ export function betChanges(rows: readonly CrowdMove[], day: string | null, prevD
     const d = Math.round((r.now - r.prev) * 100);
     return { key: r.ticker, title: betLineTitle(r.title, r.label) || r.ticker, text: `${Math.round(r.prev * 100)}% to ${Math.round(r.now * 100)}% (${d > 0 ? "+" : "−"}${Math.abs(d)} points).`, link: { tab: GROUP_TAB[r.group ?? ""] ?? "bets" }, tone: d > 0 ? "up" : "down" };
   });
-  return { ...base, span: `${prevDay} to ${day}`, total: moved.length, items, empty: moved.length ? null : `No written-down price moved ${Math.round(MIN_BET_MOVE * 100)} points or more.` };
+  return { ...base, span: `${prevDay} to ${day}`, total: Math.max(moved.length, total ?? 0), items, empty: moved.length ? null : `No written-down price moved ${Math.round(MIN_BET_MOVE * 100)} points or more.` };
 }
 
 // ------------------------------------------------------------------ filings
@@ -203,12 +204,12 @@ export function verdictFlips(kept: VerdictSnapshot | null, now: Record<string, s
   return out.sort((a, b) => a.id.localeCompare(b.id));
 }
 
-export function testChanges(flips: readonly VerdictFlip[], snapshotAt: string | null, nowMs: number, names: Readonly<Record<string, string>> = {}): ChangeGroup {
+export function testChanges(flips: readonly VerdictFlip[], snapshotAt: string | null, nowMs: number, names: Readonly<Record<string, string>> = {}, sinceMs?: number): ChangeGroup {
   const base = { id: "tests" as const, title: "Registered tests: new, or a verdict that changed", standing: "A verdict comes from a test's own rule, written down before its result; this list only reports that it changed.", testId: null, tab: "model" as Tab };
   if (!snapshotAt) return { ...base, span: null, total: 0, items: [], empty: "No snapshot of the verdicts is kept yet; the collector keeps one on its next run." };
-  const recent = flips.filter((f) => nowMs - Date.parse(f.at) <= FLIP_DAYS * 86400_000).sort((a, b) => Number(b.from !== null) - Number(a.from !== null) || b.at.localeCompare(a.at) || a.id.localeCompare(b.id));
+  const recent = flips.filter((f) => (sinceMs != null ? Date.parse(f.at) > sinceMs : nowMs - Date.parse(f.at) <= FLIP_DAYS * 86400_000)).sort((a, b) => Number(b.from !== null) - Number(a.from !== null) || b.at.localeCompare(a.at) || a.id.localeCompare(b.id));
   const items = recent.slice(0, TOP_N).map((f): ChangeItem => ({ key: `${f.id}:${f.at}`, title: names[f.id] ?? f.id, text: f.from === null ? `Newly registered: ${f.to}.` : `Verdict changed from "${f.from}" to "${f.to}" (seen ${f.at.slice(0, 10)}).`, link: { test: f.id }, tone: f.to === "passed" ? "up" : f.to === "did not pass" ? "down" : "muted" }));
-  return { ...base, span: `last ${FLIP_DAYS} days`, total: recent.length, items, empty: recent.length ? null : `No test was registered and no verdict changed in the last ${FLIP_DAYS} days.` };
+  return { ...base, span: sinceMs != null ? null : `last ${FLIP_DAYS} days`, total: recent.length, items, empty: recent.length ? null : `No test was registered and no verdict changed in the last ${FLIP_DAYS} days.` };
 }
 
 // ------------------------------------------------------------------ commodity supply levels
@@ -218,21 +219,22 @@ export const SHORTAGE_DAYS = 7;
 const TIGHT_WORDS = ["Tight", "Shortage signals"];
 const LEVEL_ORDER = ["Normal", "Tightening", "Tight", "Shortage signals"];
 
-export function shortageChanges(changes: readonly ShortageLevelChange[], nowMs: number): ChangeGroup {
+export function shortageChanges(changes: readonly ShortageLevelChange[], nowMs: number, sinceMs?: number): ChangeGroup {
   const base = { id: "commodities" as const, title: "Commodity supply levels that changed", standing: "The tightness score describes today's stocks, curve and prices; the part with a history showed no edge on price, and the whole score is untested.", testId: "2026-12-12-shortage-tightness-forward", tab: "commodities" as Tab };
-  const recent = changes.filter((c) => nowMs - Date.parse(`${c.day}T00:00:00Z`) <= SHORTAGE_DAYS * 86400_000);
+  // A change carries its day only: one from the day of the last look is shown again rather than missed.
+  const recent = changes.filter((c) => (sinceMs != null ? c.day >= new Date(sinceMs).toISOString().slice(0, 10) : nowMs - Date.parse(`${c.day}T00:00:00Z`) <= SHORTAGE_DAYS * 86400_000));
   const crosses = (c: ShortageLevelChange) => TIGHT_WORDS.includes(c.to ?? "") !== TIGHT_WORDS.includes(c.from ?? "");
   const sorted = [...recent].sort((a, b) => Number(crosses(b)) - Number(crosses(a)) || b.day.localeCompare(a.day) || a.name.localeCompare(b.name));
   const items = sorted.slice(0, TOP_N).map((c): ChangeItem => {
     const up = LEVEL_ORDER.indexOf(c.to ?? "") > LEVEL_ORDER.indexOf(c.from ?? "");
     return { key: `${c.id}:${c.day}:${c.to}`, title: c.name, text: `${c.from ?? "Too little to say"} to ${c.to ?? "too little to say"} on ${c.day}${c.score != null ? ` (score ${Math.round(c.score)} of 100)` : ""}${TIGHT_WORDS.includes(c.to ?? "") && !TIGHT_WORDS.includes(c.from ?? "") ? ": now reads tight." : "."}`, link: { tab: "commodities" }, tone: up ? "up" : "down" };
   });
-  return { ...base, span: `last ${SHORTAGE_DAYS} days`, total: recent.length, items, empty: recent.length ? null : `No commodity's supply level changed in the last ${SHORTAGE_DAYS} days.` };
+  return { ...base, span: sinceMs != null ? null : `last ${SHORTAGE_DAYS} days`, total: recent.length, items, empty: recent.length ? null : `No commodity's supply level changed in the last ${SHORTAGE_DAYS} days.` };
 }
 
 // ------------------------------------------------------------------ the whole
 
-export type WhatChanged = { at: string; day: string | null; prevDay: string | null; groups: ChangeGroup[]; headline: string; notes: string[] };
+export type WhatChanged = { at: string; day: string | null; prevDay: string | null; groups: ChangeGroup[]; headline: string; notes: string[]; /** tabs28: set when the comparison is with a visitor's last look; the groups then hold only what changed, and `quiet` names the rest. */ since?: string | null; quiet?: string | null };
 
 export function changedHeadline(groups: readonly ChangeGroup[], day: string | null, prevDay: string | null): string {
   const n = groups.reduce((s, g) => s + g.total, 0);
@@ -240,4 +242,47 @@ export function changedHeadline(groups: readonly ChangeGroup[], day: string | nu
   if (!n) return `Nothing in the site's own readings changed between the ${prevDay} and ${day} sessions.`;
   const parts = groups.filter((g) => g.total > 0).map((g) => `${g.total} ${{ evidence: "in the evidence families", price: "new price flags", picks: "on the pick lists", bets: "bet prices", filings: "stocks with new House filings", tests: "registered tests", commodities: "commodity supply levels" }[g.id]}`);
   return `Since the ${prevDay} session: ${parts.join(", ")}. The largest of each are below.`;
+}
+
+// ------------------------------------------------------------------ since the visitor's last look (tabs28)
+
+/** Two of a list's stored snapshots: the newest, and the newest already written at the last look (null: none kept). */
+export type SlotPair = { now: string | null; prev: string | null };
+
+/** The pair out of a list's snapshots and when each was written. */
+export function pairAt(slots: ReadonlyArray<{ slot: string; madeAt: number }>, sinceMs: number): SlotPair {
+  const sorted = [...slots].sort((a, b) => b.slot.localeCompare(a.slot));
+  return { now: sorted[0]?.slot ?? null, prev: sorted.find((s) => s.madeAt <= sinceMs)?.slot ?? null };
+}
+
+/** One starred market in two stored snapshots of the site's readings. */
+export type StarredRow = { symbol: string; title: string; reading: string; wasReading: string | null; close: number | null; closeDay: string | null; wasClose: number | null; wasDay: string | null };
+export const STARRED_N = 12;
+const closeText = (x: number) => x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: x < 10 ? 4 : 2 });
+
+export function starredChanges(rows: readonly StarredRow[], pair: SlotPair, starred: number): ChangeGroup {
+  const base = { id: "starred" as const, title: "Your starred markets", standing: "The reading is the indicator rule's own, which has not passed a live test; closes are the site's stored daily closes.", testId: "2026-12-14-signals1-indicator-rule-forward", tab: "today" as Tab, span: pair.prev && pair.now && pair.prev !== pair.now ? `${pair.prev} to ${pair.now}` : null };
+  if (!starred) return { ...base, total: 0, items: [], empty: "Star a market (the ☆ on its page) to see how it moved between your looks." };
+  const found = rows.flatMap((r) => {
+    const move = r.close != null && r.wasClose != null && r.wasClose > 0 && r.closeDay !== r.wasDay ? r.close / r.wasClose - 1 : null;
+    const turned = r.wasReading != null && r.wasReading !== r.reading;
+    if (move == null && !turned) return [];
+    const parts = [
+      turned ? `Reading now "${r.reading}", was "${r.wasReading}"` : `Reading still "${r.reading}"`,
+      move != null ? `closed ${closeText(r.wasClose!)} on ${r.wasDay}, ${closeText(r.close!)} on ${r.closeDay} (${pct(move)})` : null,
+    ].filter(Boolean);
+    return [{ size: (turned ? 10 : 0) + Math.abs(move ?? 0), item: { key: r.symbol, title: r.title, text: `${parts.join("; ")}.`, link: { symbol: r.symbol }, tone: (move == null || move === 0 ? "muted" : move > 0 ? "up" : "down") as ChangeItem["tone"] } }];
+  });
+  found.sort((a, b) => b.size - a.size || a.item.key.localeCompare(b.item.key));
+  return { ...base, total: found.length, items: found.slice(0, STARRED_N).map((f) => f.item), empty: found.length ? null : "No newer close or reading is stored for your starred markets." };
+}
+
+const SHORT: Record<ChangeGroupId, string> = { starred: "your starred markets", evidence: "the evidence families", price: "price flags", picks: "the pick lists", bets: "bet prices", filings: "House filings", tests: "registered tests", commodities: "commodity supply levels" };
+
+/** The answer for a last look: only the groups with a change, what they are named in the headline, and the rest in one line. */
+export function sinceView(groups: readonly ChangeGroup[], sinceMs: number, at: string, days: { day: string | null; prevDay: string | null }, notes: readonly string[]): WhatChanged {
+  const moved = groups.filter((g) => g.total > 0);
+  const still = groups.filter((g) => !g.total && !(g.id === "starred" && /^Star a market/.test(g.empty ?? "")));
+  const headline = moved.length ? `${moved.map((g) => `${g.total} in ${SHORT[g.id]}`).join(", ")}.` : "Nothing the site keeps has changed.";
+  return { at, ...days, groups: moved, headline, since: new Date(sinceMs).toISOString(), notes: [...notes], quiet: moved.length && still.length ? `No change in ${still.map((g) => SHORT[g.id]).join(", ")}.` : null };
 }

@@ -189,6 +189,7 @@ import { TREND_RULES, monthEnds } from "@/lib/trend";
 import { trendResults } from "@/lib/trend-results";
 import { MACRO_STATES, MACRO_TARGETS } from "@/lib/macro";
 import { loadMacro, type MacroReading } from "@/lib/macro.functions";
+import { sharedPageRead } from "@/lib/shared-read";
 import { macroResults, type MacroRow } from "@/lib/macro-results";
 import { loadNfl, type NflBoard, type NflPick } from "@/lib/nfl.functions";
 import { POSITIONS, type Pos } from "@/lib/nfl-model";
@@ -800,7 +801,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
         setPolitics({ kalshi: [], poly: [], matches: [] });
         note("Politics failed");
       }),
-      macro: () => held(fetchMacro()).then((readings) => {
+      macro: () => held(sharedPageRead("macro-readings", () => fetchMacro())).then((readings) => {
         setMacro(readings);
         answered("macro");
         note(`Macro ${readings.length}`);
@@ -1679,7 +1680,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
       { tab: "today", id: "action", title: "What the tested rule says now", node: <ActionBoard portfolio={portfolio} onGo={go} /> },
       { tab: "today", id: "windows", title: "Open buying windows", node: <BuyingWindowsToday onGo={() => go("windows")} onOpen={openWindow} /> },
       { tab: "today", id: "buybet", title: "What to buy and bet on", node: <Suspense fallback={<PartLoading name="What to buy and bet on" rows={4} />}><TopPicksToday onGo={() => go("buy")} /></Suspense> },
-      { tab: "today", id: "changed", title: "What changed since the last session", node: <WhatChangedToday /> },
+      { tab: "today", id: "changed", title: "What changed", node: <WhatChangedToday /> },
       { tab: "today", id: "digest", title: "Since the last close", node: <><HistoryTodayLines spyBars={spyBars} /><TodayDigest onGo={(t) => go(t as Tab)} onOpenSymbol={(symbol) => openMarket({ id: symbol, symbol, name: symbol, kind: "equity", price: 0, change: 0 })} /></> },
       { tab: "today", id: "readings", title: "Where things stand", node: <TodayReadings portfolio={portfolio} holdings={holdings} watch={watch} board={board} plays={plays} onGo={go} onOpen={openMarket} /> },
       { tab: "equity", id: "sentiment", title: "What people are saying", cap: true, node: <Suspense fallback={<PartLoading name="What people are saying" rows={8} />}><SentimentBoard list="stocks" onOpen={openSentiment} /></Suspense> },

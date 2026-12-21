@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadDriversForStock, loadDriversView, unpackDriversLoad, type DriversLoad, type DriversStockLoad } from "@/lib/drivers.functions";
 import { loadMacro, type MacroReading } from "@/lib/macro.functions";
+import { sharedPageRead } from "@/lib/shared-read";
 import { driversHistory } from "@/lib/drivers-results";
 import { driversWeightedHistory } from "@/lib/drivers-weighted-results";
 import { WEIGHTED_ID, countLine, driversCall, wFactsOf, type DriversCall, type WeightedHistory } from "@/lib/drivers-weighted";
@@ -76,7 +77,7 @@ function useMacro(): MacroInput | null {
   const [m, setM] = useState<MacroInput | null>(null);
   useEffect(() => {
     let live = true;
-    if (!macroPromise || Date.now() - macroPromise.at > 30 * 60_000) macroPromise = { at: Date.now(), p: fetchMacro().then((rows: MacroReading[]) => rows as MacroInput).catch(() => null) };
+    if (!macroPromise || Date.now() - macroPromise.at > 30 * 60_000) macroPromise = { at: Date.now(), p: sharedPageRead("macro-readings", () => fetchMacro()).then((rows: MacroReading[]) => rows as MacroInput).catch(() => null) };
     macroPromise.p.then((x) => live && setM(x));
     return () => {
       live = false;

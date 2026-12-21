@@ -22,6 +22,7 @@ import { Term } from "@/components/plain/term";
 import { plainOptionPrint } from "@/lib/plain/say";
 import { decodePrefs, encodePrefs, whyParts, AFTER_SESSIONS, type FeedPrefs } from "@/lib/options-explorer";
 import { loadUnusualAfter, type PastView } from "@/lib/options-explorer.functions";
+import { sharedPageRead } from "@/lib/shared-read";
 import { loadCryptoOptionsMarket, loadOptionsCard, loadUnusualOptions, type StockCardView, type TestsTally, type UnusualView } from "@/lib/options-unusual.functions";
 
 const UNTESTED = "Untested — shown as context, not used in any score.";
@@ -683,7 +684,7 @@ function useStockCard(symbol: string): StockCardView | null | undefined {
   useEffect(() => {
     let alive = true;
     setView(undefined);
-    fetchCard({ data: { symbol } })
+    sharedPageRead(`options-card:${symbol}`, () => fetchCard({ data: { symbol } }))
       .then((v) => alive && setView(v))
       .catch(() => alive && setView(null));
     return () => {

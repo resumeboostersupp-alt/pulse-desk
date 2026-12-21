@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadStockFacts, type StockFacts } from "@/lib/stock-facts.functions";
+import { sharedPageRead } from "@/lib/shared-read";
 import { FACT_LABELS, FACT_ORDER, FACTS_NOTE } from "@/lib/stock-facts";
 
 export type FactsBySymbol = Record<string, StockFacts> | null | undefined;
@@ -17,7 +18,7 @@ export function useStockFacts(symbols: readonly string[]): FactsBySymbol {
     }
     let alive = true;
     setFacts(undefined);
-    fetchFacts({ data: { symbols: key.split(",") } })
+    sharedPageRead(`stock-facts:${key}`, () => fetchFacts({ data: { symbols: key.split(",") } }))
       .then((f) => alive && setFacts(f))
       .catch(() => alive && setFacts(null));
     return () => {
@@ -82,8 +83,8 @@ function ask(symbol: string, fetchFacts: (o: { data: { symbols: string[] } }) =>
     timer = null;
     const batch = new Map(waiting);
     waiting.clear();
-    const symbols = [...batch.keys()];
-    fetchFacts({ data: { symbols } })
+    const symbols = [...batch.keys()].sort();
+    sharedPageRead(`stock-facts:${symbols.join(",")}`, () => fetchFacts({ data: { symbols } }))
       .then((res) => symbols.forEach((s) => { cache.set(s, { at: Date.now(), facts: res[s] ?? null }); batch.get(s)?.forEach((f) => f(res[s] ?? null)); }))
       .catch(() => symbols.forEach((s) => batch.get(s)?.forEach((f) => f(null))));
   }, 60);

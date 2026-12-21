@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { CashPileLine, NewerQuarterLabel } from "@/components/cash-pile";
 import { useServerFn } from "@tanstack/react-start";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 import { loadCompanyFundamentals, type CashView, type FundamentalsView } from "@/lib/company-fundamentals.functions";
 type View = FundamentalsView & { cash?: CashView | null };
+import { sharedPageRead } from "@/lib/shared-read";
 import { valuation, type FundPeriod, type Ratio } from "@/lib/outside/sec-facts";
 
 const DASH = "–";
@@ -108,13 +109,11 @@ function Figure({ label, value, gloss }: { label: string; value: string; gloss: 
 export function CompanyFundamentals({ symbol, price }: { symbol: string; price: number | null }) {
   const fetchView = useServerFn(loadCompanyFundamentals);
   const [state, setState] = useState<{ symbol: string; view: View | null } | undefined>(undefined);
-  const priceRef = useRef(price);
-  priceRef.current = price;
   useEffect(() => {
     let alive = true;
     // A read that fails keeps the figures already on screen for the same company.
     const keep = (prev: { symbol: string; view: View | null } | undefined) => (prev && prev.symbol === symbol && prev.view ? prev : { symbol, view: null });
-    fetchView({ data: { symbol, price: priceRef.current } })
+    sharedPageRead(`fundamentals:${symbol}`, () => fetchView({ data: { symbol, price: null } }))
       .then((v) => alive && setState((prev) => (v ? { symbol, view: v } : keep(prev))))
       .catch(() => alive && setState(keep));
     return () => {

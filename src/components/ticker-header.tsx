@@ -17,6 +17,8 @@ import { useStockFacts } from "@/components/stock-facts";
 import { loadSeries, type Series, type SeriesMeta } from "@/lib/market.functions";
 import { loadTickerProfile, type TickerProfile } from "@/lib/ticker-profile.functions";
 import { loadCompanyFundamentals, type FundamentalsView } from "@/lib/company-fundamentals.functions";
+import { valuation } from "@/lib/outside/sec-facts";
+import { sharedPageRead } from "@/lib/shared-read";
 import { marketClock } from "@/lib/live-top";
 import { sessionLabel } from "@/lib/stream-hub";
 import { streamSourceOf, useStreamPrice } from "@/lib/use-stream-price";
@@ -368,14 +370,14 @@ function StockStats({ symbol, price }: { symbol: string; price: number | null })
   useEffect(() => {
     let alive = true;
     setV(undefined);
-    read({ data: { symbol: asked.s, price } })
+    // tabs28: the same read as the full card lower on the page, asked once; the ratios are worked out here from the
+    // price on screen, so a first read made before the price arrived no longer leaves them blank.
+    sharedPageRead(`fundamentals:${asked.s}`, () => read({ data: { symbol: asked.s, price: null } }))
       .then((x) => alive && setV(x))
       .catch(() => alive && setV(null));
     return () => {
       alive = false;
     };
-    // The price only sets the ratios; the first one is enough (the full fundamentals card re-works them live).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [read, asked]);
   const list = useMemo(() => [symbol], [symbol]);
   const facts = useStockFacts(list);
@@ -385,7 +387,7 @@ function StockStats({ symbol, price }: { symbol: string; price: number | null })
   const yOld = ys.at(-2);
   const growth = yNew?.revenue && yOld?.revenue && yOld.revenue > 0 ? yNew.revenue / yOld.revenue - 1 : null;
   const margin = d?.ttm.revenue && d.ttm.netIncome != null && d.ttm.revenue > 0 ? d.ttm.netIncome / d.ttm.revenue : null;
-  const val = v?.valuation;
+  const val = v ? valuation(d, price, v.splits) : undefined;
   const filed = d?.filed ? `SEC filing ${dayTxt(d.filed)}` : "SEC filings";
   const shortLine = facts?.[symbol.toUpperCase()]?.shortInterest ?? null;
   const rows = [
