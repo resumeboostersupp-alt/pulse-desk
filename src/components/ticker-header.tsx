@@ -17,6 +17,7 @@ import { useStockFacts } from "@/components/stock-facts";
 import { loadSeries, type Series, type SeriesMeta } from "@/lib/market.functions";
 import { loadTickerProfile, type TickerProfile } from "@/lib/ticker-profile.functions";
 import { loadCompanyFundamentals, type FundamentalsView } from "@/lib/company-fundamentals.functions";
+import { marketClock } from "@/lib/live-top";
 import { sessionLabel } from "@/lib/stream-hub";
 import { streamSourceOf, useStreamPrice } from "@/lib/use-stream-price";
 import { READING_WORDS, bigWords, bucketReadings, bucketsOf, volumeSoFarFor, dayRangeLabel, headerFigures, headerLead, shareUrl, type HeaderBar, type ReadingId } from "@/lib/ticker-header";
@@ -107,6 +108,8 @@ export function TickerPrice({ market, fallback, change, lastClose }: { market: M
   const streamId = market.kind === "crypto" ? market.id : (market.feed ?? market.id);
   const quote = useStreamPrice(streamId, streamSourceOf(streamId, market.kind));
   const session = market.kind === "equity" ? sessionLabel(quote?.session) : null;
+  const clock = market.kind === "equity" && !market.id.startsWith("^") ? marketClock(Date.now()).session : "closed";
+  const outOfHours = clock === "pre" || clock === "after";
   return (
     <div className="text-right">
       {/* tabs21: one line for the price and its change (never wraps), and the age on its own fixed line under it. */}
@@ -131,6 +134,9 @@ export function TickerPrice({ market, fallback, change, lastClose }: { market: M
         <p className="text-xs text-muted" title="A trade outside regular hours (9:30 AM–4:00 PM ET), against the newest regular-session close.">
           {session}: <span className="font-mono">{priceTxt(quote.price)}</span> <span className={toneOfText(pctTxt(quote.price / lastClose - 1))}>{pctTxt(quote.price / lastClose - 1)}</span> from the close {priceTxt(lastClose)}
         </p>
+      ) : outOfHours ? (
+        // tabs27: before the open and after the close the line keeps its place until the first trade outside hours lands.
+        <p aria-hidden="true" className="text-xs">&nbsp;</p>
       ) : null}
     </div>
   );

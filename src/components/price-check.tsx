@@ -9,6 +9,7 @@ import type { StreamQuote } from "@/lib/stream-hub";
 
 const STREAM_NAME: Record<string, string> = { pyth: "Pyth", yahoo: "Yahoo (stream)", coinbase: "Coinbase (stream)", kraken: "Kraken (stream)" };
 const REFRESH_MS = 60_000;
+const LINE = "mt-0.5 min-h-4 text-[11px] leading-4";
 
 /** The server's prints plus the stream's tick; a stream tick from a source the server also read replaces nothing (both are shown). */
 export function printsWithStream(view: PriceCheckView | null, stream: StreamQuote | null): SourcePrint[] {
@@ -37,18 +38,19 @@ export function PriceCheck({ id, kind, stream }: { id: string; kind: string; str
     const timer = window.setInterval(() => { if (document.visibilityState === "visible") read(); }, REFRESH_MS);
     return () => { live = false; window.clearInterval(timer); };
   }, [id, kind, checked]);
-  if (!checked || view === undefined) return null;
+  if (!checked) return null;
+  // tabs27: the line is there from the first paint (it landed late and moved the Signal card 20 px on a phone).
+  if (view === undefined) return <p className={`${LINE} text-muted`} data-price-check="reading">Price check: reading…</p>;
   const prints = printsWithStream(view ?? null, stream);
-  if (!prints.length) return null;
+  if (!prints.length) return <p className={`${LINE} text-muted`} data-price-check="none">Price check: no other live price to compare</p>;
   const at = Math.max(now, stream?.receivedAt ?? 0);
   const open = view?.open ?? true;
   // A closed stock market is judged on its session's close (dataaudit5 D4): after-hours trades are not chosen.
   const c = consolidate(prints, kind === "equity" ? "stock" : "coin", at, open, kind === "equity" && !open ? sessionCloseMs(lastClosedSession(at, 0)) : null);
-  if (c.status === "none") return null;
   const tone = c.status === "disagree" ? "text-warn" : "text-muted";
   const list = c.prints.map((p) => `${p.source}: ${p.price} (${p.verdict}${p.gap != null ? `, ${(p.gap * 100).toFixed(3)}% from the others` : ""})`).join("; ");
   return (
-    <p className={`mt-0.5 text-[11px] ${tone}`} title={`${c.why} Prints: ${list}. One source's own print is shown, never a mix.`} data-price-check={c.status}>
+    <p className={`${LINE} ${tone}`} title={`${c.why} Prints: ${list}. One source's own print is shown, never a mix.`} data-price-check={c.status}>
       Price check: {c.label}
     </p>
   );

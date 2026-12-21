@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadMarketstackCoverage, loadMarketstackFacts, loadMarketstackReference } from "@/lib/marketstack.functions";
 import { Fold } from "@/components/ui/fold";
+import { MarketstackLiveMore } from "@/components/marketstack-live";
 import { explorerHref } from "@/lib/ms-explorer";
 
 // Every Marketstack figure on the site (stocks6; owner 2026-12-14, verbatim: "make sure we're including all market
@@ -54,17 +55,21 @@ function KeyTable({ rows, cols, max = 50 }: { rows: Row[]; cols?: string[]; max?
   );
 }
 
+const FACTS_FOLD = "mt-3 rounded-xl border border-border bg-surface";
+
 /** A stock or fund page: everything Marketstack holds for the listing, each part with its source line. */
 export function MarketstackFacts({ symbol }: { symbol: string }) {
   const fetchFacts = useServerFn(loadMarketstackFacts);
   const f = useLoad<Facts | null>(() => fetchFacts({ data: { symbol } }), symbol);
-  if (f === undefined) return <p className="mt-2 text-xs text-muted">Reading Marketstack's figures for {symbol}…</p>;
-  if (!f) return null;
+  // tabs27: the row is drawn closed from the first paint and its counts on their own one line, so the Signal card under it
+  // does not move when they land (26 px on a phone, 0.04 to 0.18 of shift with the header's late line).
+  if (!f) return <Fold summary="Marketstack facts" hint={f === undefined ? "reading…" : "could not be read just now"} hintLine className={FACTS_FOLD}><p className="text-xs text-muted">{f === undefined ? `Reading Marketstack's figures for ${symbol}…` : `Marketstack's stored figures for ${symbol} could not be read just now.`}</p></Fold>;
   const info = flatFields(f.info.info, 16);
   return (
-    <Fold summary="Marketstack facts" hint={`${f.history.stored.toLocaleString("en-US")} daily rows${f.splits.rows.length ? `, ${f.splits.rows.length} splits` : ""}${f.dividends.rows.length ? `, ${f.dividends.rows.length} dividends` : ""}${f.holdings ? `, ${f.holdings.rows.length} holdings` : ""}`} className="mt-3 rounded-xl border border-border bg-surface" lazy>
+    <Fold summary="Marketstack facts" hint={`${f.history.stored.toLocaleString("en-US")} daily rows${f.splits.rows.length ? `, ${f.splits.rows.length} splits` : ""}${f.dividends.rows.length ? `, ${f.dividends.rows.length} dividends` : ""}${f.holdings ? `, ${f.holdings.rows.length} holdings` : ""}`} hintLine className={FACTS_FOLD} lazy>
       <div className="space-y-3 px-4 py-3 text-sm" data-ms-facts={f.symbol}>
         <p className="text-xs"><a className="text-primary hover:underline" href={explorerHref(f.symbol)}>Everything stored for {f.symbol} in the Marketstack explorer</a></p>
+        <MarketstackLiveMore symbol={symbol} />
         <p className="text-xs text-muted">Source: {f.source}. Daily history stored: {f.history.stored.toLocaleString("en-US")} sessions{f.history.first ? `, ${f.history.first} to ${f.history.last}` : ""}{f.history.status && f.history.status !== "stored" ? ` (15-year history: ${f.history.status === "todo" ? "waiting its turn" : f.history.status})` : ""}.</p>
         <div>
           <h3 className="text-xs font-semibold">Company</h3>
