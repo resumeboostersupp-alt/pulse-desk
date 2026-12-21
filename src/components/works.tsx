@@ -92,7 +92,8 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">What that rule holds now{now ? `, as of the ${now.asOf} close` : ""}</h2>
         </div>
-        {now === undefined && <p className="px-4 py-6 text-sm text-muted">Loading the funds…</p>}
+        {/* tabs24: the holdings (about 570 px) replaced this line (works/all after tabs23); it holds their height. */}
+        {now === undefined && <p className="min-h-[36rem] px-4 py-6 text-sm text-muted">Loading the funds…</p>}
         {now === null && <p className="px-4 py-6 text-sm text-down">The fund prices did not load.</p>}
         {now && (
           <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2 text-xs">

@@ -71,7 +71,8 @@ export function PassedTablePanel() {
       live = false;
     };
   }, [read]);
-  if (table === undefined) return <p className="text-sm text-muted" role="status">Reading the tests that passed…</p>;
+  // tabs24: held a screen while read, like What holds up above it (works/all after tabs23).
+  if (table === undefined) return <p className="min-h-[100dvh] text-sm text-muted" role="status">Reading the tests that passed…</p>;
   if (table === null) return <p className="text-sm text-muted">The list of tests that passed could not be read. Every test is on the Model tab.</p>;
   return <PassedTableView table={table} />;
 }

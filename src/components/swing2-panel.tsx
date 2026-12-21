@@ -184,7 +184,9 @@ export function Swing2Top({ oldFamiliesFiring }: { oldFamiliesFiring: number }) 
           </div>
         </div>
         {firstLoad ? (
-          <div className="p-4"><Skeleton rows={8} label="Loading the ranking" /></div>
+          // tabs24: the ranking (about 1,100 px) and its how-to-read rows replaced an 8-row skeleton (swing/all 0.34 wide,
+          // live check after tabs23); the skeleton holds a screen.
+          <div className="min-h-[100dvh] p-4" data-swing-held><Skeleton rows={8} label="Loading the ranking" /></div>
         ) : !view ? (
           <div className="p-4"><EmptyState title="No list stored yet." reason="The first list is built after the next close: the nightly step ranks every scanned stock on stored closes, reads a chart for the 60 highest and ranks those with the full model." /></div>
         ) : rows.length ? (

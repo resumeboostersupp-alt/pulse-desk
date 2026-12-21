@@ -12,7 +12,9 @@ export function AiAttention() {
   const f = <K extends "trending" | "epoch">(k: K) => (v === undefined ? undefined : v === null ? null : v[k]);
   return (
     <Panel title="AI models: attention and new releases" intro="Which models people are looking at on Hugging Face right now, and the newest models in Epoch AI's record of notable AI models.">
-      <FeedBlock title="Trending on Hugging Face" feed={f("trending")} href="https://huggingface.co/models">
+      {/* tabs24: each block's "Reading…" became its table and moved the page under it (events/themes 0.43 wide, live check
+          after tabs23: about 700 px and 400 px); each holds about that while read. */}
+      <FeedBlock title="Trending on Hugging Face" feed={f("trending")} href="https://huggingface.co/models" hold="min-h-[42rem]">
         {(rows) => (
           <Table
             head={["Model", "Task", "Likes", "Downloads (30 days)", "Last updated"]}
@@ -25,6 +27,7 @@ export function AiAttention() {
         title="Newest notable models (Epoch AI)"
         feed={f("epoch")}
         href="https://epoch.ai/data/ai-models"
+        hold="min-h-[24rem]"
         extra={<p className="mt-1 text-xs text-muted">Data: Epoch AI, “Data on Notable AI Models”, epoch.ai/data/ai-models, licensed CC BY 4.0.</p>}
       >
         {(d) => (

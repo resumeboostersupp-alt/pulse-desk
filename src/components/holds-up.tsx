@@ -133,7 +133,9 @@ export function HoldsUpBody({ view }: { view: HoldsUpView }) {
 /** Proof's first section. */
 export function HoldsUpPanel() {
   const s = useHoldsUp();
-  if (!s) return <section className="rounded-xl border border-border bg-surface px-4 py-3 text-sm text-muted">Reading what holds up…</section>;
+  // tabs24: Proof's first section is about 3,000 px; its one reading line moved all of Proof (works/all 0.42 wide,
+  // live check after tabs23), so it holds a screen while read.
+  if (!s) return <section className="min-h-[100dvh] rounded-xl border border-border bg-surface px-4 py-3 text-sm text-muted" data-holds-up-held>Reading what holds up…</section>;
   if (!s.view) return <section className="rounded-xl border border-border bg-surface px-4 py-3 text-sm text-muted">What holds up could not be read: {s.unavailable}</section>;
   return <HoldsUpBody view={s.view} />;
 }

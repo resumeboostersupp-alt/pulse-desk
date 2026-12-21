@@ -13,7 +13,8 @@ export function HealthSignals() {
   const f = <K extends "fda" | "wastewater">(k: K) => (v === undefined ? undefined : v === null ? null : v[k]);
   return (
     <Panel title="Health: drug approvals, recalls and wastewater" intro="New drug applications the FDA approved in the last 45 days, the newest drug recalls, and how much of the COVID-19 virus CDC's wastewater sites are finding week by week.">
-      <FeedBlock title="FDA drug approvals and recalls" feed={f("fda")} href="https://open.fda.gov/apis/drug/" extra={<p className="mt-1 text-xs text-muted">From openFDA. FDA says: do not rely on openFDA to make decisions regarding medical care; assume all results are unvalidated.</p>}>
+      {/* tabs24: the approvals table arrived under "Reading…" (about 850 px; events/themes 0.43 wide after tabs23). */}
+      <FeedBlock title="FDA drug approvals and recalls" feed={f("fda")} href="https://open.fda.gov/apis/drug/" hold="min-h-[50rem]" extra={<p className="mt-1 text-xs text-muted">From openFDA. FDA says: do not rely on openFDA to make decisions regarding medical care; assume all results are unvalidated.</p>}>
         {(d) => (
           <>
             <p className="text-sm">{num(d.approvals.length)} original applications approved in the last 45 days (data updated {day(d.updated)}).</p>

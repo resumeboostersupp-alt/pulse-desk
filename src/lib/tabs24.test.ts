@@ -180,3 +180,22 @@ test("live check: a phone page over the height budget names its tallest parts", 
   const smoke = readFileSync(new URL("../../scripts/smoke.mjs", import.meta.url), "utf8");
   assert.match(smoke, /return \{ domWords, pageHeightPx, tallest \};/);
 });
+
+// ---------------------------------------------------------------- holds named by the live check after tabs23
+// equity/catalysts 0.55 wide (federal contracts table, 2,300 px), events/themes 0.43 wide (Hugging Face, Epoch and FDA
+// blocks), works/all 0.42 wide (What holds up, the passed tests, the holdings), swing/all 0.34 wide (the ranking).
+
+test("the late blocks named after tabs23 hold their place while read", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = (f: string) => readFileSync(new URL(`../components/${f}`, import.meta.url), "utf8");
+  assert.match(src("free-sweep-2.tsx"), /<Block feed=\{f\} hold="min-h-\[100dvh\]">\n\s*\{\(d\) => \(\n\s*<Table\n\s*head=\{\["Starts", "Recipient", "Amount", "Agency", "What for"\]\}/);
+  assert.match(src("ai-attention.tsx"), /<FeedBlock title="Trending on Hugging Face" feed=\{f\("trending"\)\} href="https:\/\/huggingface\.co\/models" hold="min-h-\[42rem\]">/);
+  assert.match(src("ai-attention.tsx"), /href="https:\/\/epoch\.ai\/data\/ai-models"\n\s*hold="min-h-\[24rem\]"/);
+  assert.match(src("health-signals.tsx"), /<FeedBlock title="FDA drug approvals and recalls" feed=\{f\("fda"\)\} href="https:\/\/open\.fda\.gov\/apis\/drug\/" hold="min-h-\[50rem\]"/);
+  assert.match(src("holds-up.tsx"), /<section className="min-h-\[100dvh\] rounded-xl[^"]*" data-holds-up-held>Reading what holds up…<\/section>/);
+  assert.match(src("passed-table.tsx"), /<p className="min-h-\[100dvh\] text-sm text-muted" role="status">Reading the tests that passed…<\/p>/);
+  assert.match(src("works.tsx"), /<p className="min-h-\[36rem\] px-4 py-6 text-sm text-muted">Loading the funds…<\/p>/);
+  assert.match(src("swing2-panel.tsx"), /<div className="min-h-\[100dvh\] p-4" data-swing-held><Skeleton rows=\{8\} label="Loading the ranking" \/><\/div>/);
+  // FeedBlock applies the hold to its reading line only (bets10).
+  assert.match(src("feed-panel.tsx"), /feed === undefined && <p className=\{`text-sm text-muted \$\{hold \?\? ""\}`\}>Reading…<\/p>/);
+});

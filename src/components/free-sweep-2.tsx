@@ -468,7 +468,9 @@ export function StocksSweep2Card() {
   const f = pick(v, "awards");
   return (
     <Card title="Largest new federal contracts" sources={[{ name: "USAspending.gov", href: USASPENDING_PAGE, feed: f, about: "New contracts whose award starts in the last ten days, largest first, by the amount awarded so far. Agencies report with a lag, so the newest days fill in later. Recipients are often a subsidiary, not the listed parent; not matched to tickers. Public domain." }]}>
-      <Block feed={f}>
+      {/* tabs24: "Reading…" became a 2,300 px table and moved the cards beside and under it (equity/catalysts 0.55 wide,
+          live check after tabs23); the line holds a screen while read. */}
+      <Block feed={f} hold="min-h-[100dvh]">
         {(d) => (
           <Table
             head={["Starts", "Recipient", "Amount", "Agency", "What for"]}
