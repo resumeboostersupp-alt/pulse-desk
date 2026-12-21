@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-export const SUITE = ["src/lib/learn/fund-join.test.ts"];
+export const SUITE = ["src/lib/learn/fund-join.test.ts", "src/lib/bets-mark-fill.test.ts"];
 
 const childEnv = { ...process.env };
 delete childEnv.NODE_TEST_CONTEXT;

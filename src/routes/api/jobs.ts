@@ -78,6 +78,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 bets5-verdict-record, -judged, bets6-ladder-record, bets7-history-v2,
 //                                                 -judged, bets8-forward-record) and the graded verdicts grouped by exchange,
 //                                                 kind, subject, price band and hours to close. Touches no outside host.
+//   /api/jobs?bets=mark-fill                     learn7: read only. The described-only mark-fill study (bets-mark-fill.ts): paper
+//                                                 quotes at the mark filled by the stored tapes, held to settlement after the
+//                                                 maker fee, by exchange and price band. Touches no outside host.
 //   /api/jobs?mode=media6-features              each asset's news sentiment features as of now (level, 24-hour change,
 //                                                  surprise against its own 30 days, buzz, driving headlines) into
 //                                                  entity_sentiment_features, once a day, write window only (media6-features.yml;
@@ -421,6 +424,12 @@ export const Route = createFileRoute("/api/jobs")({
             // only from the stored rows and the kept core; no outside request, no write.
             const { readNflClv } = await import("@/lib/nfl-data.server");
             return Response.json({ ok: true, ...(await readNflClv()) }, { headers: { "cache-control": "no-store" } });
+          }
+          if (params.get("bets") === "mark-fill") {
+            // learn7: the described-only mark-fill study (2026-12-21-learn7-bets-mark-fill-study), read only from the
+            // stored quotes, tapes and results; no outside request, no write, no order.
+            const [{ getSql }, { readMarkFillStudy }] = await Promise.all([import("@/lib/db"), import("@/lib/bets-mark-fill.server")]);
+            return Response.json({ ok: true, ...(await readMarkFillStudy(await getSql())) }, { headers: { "cache-control": "no-store" } });
           }
           if (params.get("bets") === "record") {
             // bets8: the bets forward records for the owner, builders and the integrator, read only (kv rows and one
