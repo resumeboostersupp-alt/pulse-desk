@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "The buy ratings audited: the BUY record fills from the next close, and the screener filters by rating and record",
+    changes: [
+      { kind: "fix", text: "The Signal card's BUY record had kept nothing: its first four sessions (Dec 15-18) were written empty because SPY's prices were missing. A session the rule could not read is now tried again instead of being written empty, so the BUY rating's live record starts filling from the next close." },
+      { kind: "fix", text: "Screener: a stock missing a session in its stored prices no longer shows a two-session move as its day move (AHCO read −3.0% on Dec 8 for a −0.8% day); the 5- and 20-session moves count real trading sessions." },
+      { kind: "feature", text: "Screener: filter by rating band (strong, weak, Watch, NOT A BUY, Sell) and by record (under a forward test or outside any record), three ready screens built from the ratings, each row's top three reasons and where its rating is recorded, and a button that copies a link to the screen." },
+      { kind: "model", text: "Best buys: each record line gives the base rate beside the hit rate. Registered: a challenger that orders Best buys by the one formula that passed a held-out test, judged on the same sessions, and a forward record for the screens and the 52-week and 3-month chips." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "Every tab's main figure shows its age, and a figure two updates late is reported",
     changes: [
       { kind: "feature", text: "Every tab's main figure now shows how old it is, amber once it is past its own update interval, so you can trust that what you read is current or see at once that it is not." },
