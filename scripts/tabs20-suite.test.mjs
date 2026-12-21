@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-export const SUITE = ["src/lib/tabs20.test.ts"];
+export const SUITE = ["src/lib/tabs20.test.ts", "src/lib/learn/price-screen.test.ts"];
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 

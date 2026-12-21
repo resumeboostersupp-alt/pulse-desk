@@ -6,7 +6,7 @@ import type { Sql } from "./db.ts";
 import { nextSession } from "./nyse-calendar.ts";
 import { verdictWord } from "./rating-words.ts";
 import { readPacks, writePacks } from "./screener-every.server.ts";
-import { DEEP_DONE_CAP, DEEP_DONE_KEY, MIN_CLOSES, OUTSIDE_RECORD_NOTE, YEAR_SPAN_DAYS, marketstackFill, msAdjusted, whyNoSummary, type CoverageRow, type WhyNoSummary } from "./screener-scan.ts";
+import { DEEP_DONE_CAP, DEEP_DONE_KEY, MIN_CLOSES, OUTSIDE_RECORD_NOTE, YEAR_SPAN_DAYS, marketstackFill, msAdjusted, msScreened, whyNoSummary, type CoverageRow, type WhyNoSummary } from "./screener-scan.ts";
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 async function kvGet<T>(sql: Sql, key: string): Promise<T | null> {
@@ -131,7 +131,9 @@ export async function fillFromMarketstack(sql: Sql, opts: { until: number; shown
         const p = JSON.parse(gunzipSync(Buffer.from(r.body as Uint8Array)).toString("utf8")) as { d: string[]; c: number[]; vol: Array<number | null>; sf: number[] };
         const byDay = new Map(p.d.map((d, i) => [d, { day: d, close: p.c[i], volume: p.vol?.[i] ?? null, splitFactor: p.sf?.[i] ?? 1 }]));
         for (const e of eod.get(String(r.ms)) ?? []) byDay.set(e.day, e);
-        rows = msAdjusted([...byDay.values()]);
+        // tabs20: the price screen after the share-basis adjustment (register 2026-12-21-tabs20-history-price-screen)
+        const scr = msScreened([...byDay.values()]);
+        rows = scr.days;
       } catch {
         s.skipped.unreadable = (s.skipped.unreadable ?? 0) + 1;
         continue;
