@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "Pages hold still while they load, and the buy lists say how far a price has moved since its call",
+    changes: [
+      { kind: "fix", text: "Market pages, Stocks' sub-tabs, Dividends, Deals, Heavy-volume days and Under $10 keep what you are reading in place while the rest loads: a link to a sub-tab now opens on it instead of drawing the default first, and a price's \"market closed\" stamp no longer wraps the header onto a second line." },
+      { kind: "feature", text: "Bets: a set that locks in money now says what that is worth a year and against Treasury bills for the time the money is tied up, so you can see when a lock-in earns less than cash." },
+      { kind: "feature", text: "Today's calls, Screener › Best buys and Undervalued show the close each reading was made on and, once the live stream has a newer price, the move since, so you can see whether a move already happened before you act on a call." },
+      { kind: "feature", text: "Bets, Live, Every market, catalysts, after hours, Best buys, Signals today, Heavy-volume days, Under $10 and Deals say where their main figure comes from, how it is worked out and when it was read, in the heading's hover note." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "Live stock prices are screened, and the nightly cross-check covers coins, currencies, futures and dividends",
     changes: [
       { kind: "fix", text: "A stock page no longer shows a stale or far-off Marketstack real-time price (AAPL showed $21,770.00 from 226 days ago): a live price with no trade time, more than 4 days old, or more than 25% from the day's bar is left out and quarantined." },
