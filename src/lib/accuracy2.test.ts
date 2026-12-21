@@ -145,7 +145,7 @@ test("the store: memory always; kv only inside the database window, at most ever
     assert.equal(values[0], SESSION_PREV_KEY);
     stored = JSON.parse(String(values[1]));
     return [];
-  }) as unknown as Awaited<ReturnType<NonNullable<Parameters<typeof syncSessionPrevs>[1]["sqlOf"]>>>;
+  }) as never;
   await syncSessionPrevs(outWindow, { db: true, sqlOf: async () => sql });
   await syncSessionPrevs(inWindow, { db: false, sqlOf: async () => sql });
   assert.deepEqual(calls, [], "outside the window, or with db off, the database is not touched");
