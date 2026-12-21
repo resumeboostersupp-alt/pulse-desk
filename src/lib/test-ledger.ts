@@ -1267,8 +1267,28 @@ export const LEDGER: Record<string, LedgerSource> = {
     },
   },
   // learn6 (registered 2026-12-21 before scripts/learn6.mjs existed; one run, learn6-run.yml, results copied unchanged).
-  "2026-12-21-learn6-champion-on-screened-export": { ...notYetRun("2026-12-21-learn6-champion-on-screened-export"), name: "The champion's held-out check re-read on the price-screened history (described only, no promotion)" },
-  "2026-12-21-learn6-signal-inputs-challenger": { ...notYetRun("2026-12-21-learn6-signal-inputs-challenger"), name: "Whether a model fitted only on inputs that rank returns in the selection years beats the champion on held-out years after costs" },
+  "2026-12-21-learn6-champion-on-screened-export": {
+    file: "src/lib/learn/learn6-arms.ts",
+    exportName: "learn6Screened",
+    fields: ["registerId", "horizons.*.h", "horizons.*.championOnScreenedLabels", "horizons.*.labelsScreened"],
+    name: "The champion's held-out check re-read on the price-screened history (described only, no promotion)",
+    read: async () => {
+      const [{ learn6Screened: r }, { screenedSaid }] = await Promise.all([import("./learn/learn6-arms.ts"), import("./learn/learn6-words.ts")]);
+      return { registerId: (r as { registerId: string }).registerId, verdict: "descriptive record", said: screenedSaid(r) };
+    },
+  },
+  "2026-12-21-learn6-signal-inputs-challenger": {
+    file: "src/lib/learn/learn6-arms.ts",
+    exportName: "learn6Challenger",
+    fields: ["registerId", "verdict", "horizons.*.h", "horizons.*.formed", "promotion.cells.*.promoted"],
+    name: "Whether a model fitted only on inputs that rank returns in the selection years beats the champion on held-out years after costs",
+    read: async () => {
+      const [{ learn6Challenger: r }, { challengerSaid }] = await Promise.all([import("./learn/learn6-arms.ts"), import("./learn/learn6-words.ts")]);
+      const c = r as { registerId: string; promotion: { cells: Array<{ h: number; promoted: boolean }> } };
+      const units = c.promotion.cells.map((x) => ({ label: `${x.h} sessions`, ok: x.promoted, verdict: x.promoted ? "promoted, not live" : "did not pass" }));
+      return fromUnits(c.registerId, units.some((u) => u.ok), units, challengerSaid(r));
+    },
+  },
   "2026-12-21-learn6-bets-why-study": { file: null, exportName: null, fields: [], name: "Why the bets history backtests lost after fees: fees and spread, the price band (favourite or long shot) and time to close (described only)", read: async () => ({ registerId: "2026-12-21-learn6-bets-why-study", verdict: "descriptive record", said: "Read 2026-12-21 from the frozen 2026-12-21 judgement (195,102 sides on both exchanges, 6 price bands x 5 hours bands). In every price band on both exchanges the side won about as often as its marked price said (within 1 cent a share either way: no favourite-longshot gap to trade); the loss is what buying costs: the spread over the mark (1.2 to 4.8 cents) and the fee (0.2 to 1.7 cents), 1.5 to 5 cents a share in all, and more for Polymarket questions 3 to 14 days out (5 to 8 cents). The history BUYs lost a further 0.3 to 1.8 cents before costs against their own prices. No band met the registered trigger, so no forward test was registered (research/learn6/bets-why.json)." }) },
   "2026-12-20-screener3-wide-60-describe": { file: null, exportName: null, fields: [], name: "How the Screener's readings on stocks outside the $1B+ scan did 60 sessions on against SPY (described, never judged)", read: async () => ({ registerId: "2026-12-20-screener3-wide-60-describe", verdict: "descriptive record", said: "The 60-session figure of the same recorded readings, after the same costs, written once each window closes by the Screener's grading job. A description with no pass or fail: it never changes the 20-session entry's verdict." }) },
   "2026-12-14-signals1-indicator-rule-forward": { file: null, exportName: null, fields: [], name: "Whether stocks the indicator rule reads as a buy beat SPY over 20 sessions after costs, and its sells trail it", read: async () => ({ registerId: "2026-12-14-signals1-indicator-rule-forward", verdict: "running", said: "A forward record that fills over time in the database: from the 2026-12-15 session every scanned stock's reading (buy, watch, no signal, sell) is written once, and graded on stored closes 20 sessions later against SPY. Judged on 2027-06-30 or at 60 closed sessions; until then the card says not tested yet." }) },

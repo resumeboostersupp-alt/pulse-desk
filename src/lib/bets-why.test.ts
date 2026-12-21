@@ -16,10 +16,10 @@ test("the study is registered, described only, with its trigger fixed", () => {
 test("a band's loss splits into the edge against the mark and the cost; cells are sides-weighted", () => {
   const g = groupsOf([cell({ won: 0.42, mean: -0.01 }), cell({ hb: 2, sides: 300, won: 0.38, mean: -0.05 })], "price")[0];
   assert.equal(g.sides, 400);
-  assert.ok(Math.abs(g.won - 0.385) < 1e-9);
-  assert.ok(Math.abs(g.edge - -0.015) < 1e-9);
+  assert.ok(Math.abs(g.won - 0.39) < 1e-9);
+  assert.ok(Math.abs(g.edge - -0.01) < 1e-9);
   assert.ok(Math.abs(g.mean - -0.04) < 1e-9);
-  assert.ok(Math.abs(g.cost - 0.025) < 1e-9, "edge less mean");
+  assert.ok(Math.abs(g.cost - 0.03) < 1e-9, "edge less mean");
   assert.ok(g.fee > 0 && g.fee < g.cost, "Kalshi's fee at 40 cents is under the whole cost");
   assert.ok(Math.abs(g.spread + g.fee - g.cost) < 1e-12);
 });
