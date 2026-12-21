@@ -69,7 +69,7 @@ export function onTodaysBasis(amount: number, exDay: string, splits: readonly YS
 }
 
 /** Dividends: the tab's last payment against Marketstack's on the same ex-day, on the same share basis. `fold` folds listing forms. */
-export function dividendSubjects(rows: readonly DivLite[] | null | undefined, ms: readonly MsDividend[] | null | undefined, fold: (s: string) => string, splitsOf: ReadonlyMap<string, readonly YSplit[]> = new Map()): Subject[] {
+export function dividendSubjects(rows: readonly DivLite[] | null | undefined, ms: readonly MsDividend[] | null | undefined, fold: (s: string) => string, splitsOf: ReadonlyMap<string, readonly YSplit[]> = new Map(), stockDividends: ReadonlyMap<string, readonly YSplit[]> = new Map()): Subject[] {
   const theirs = new Map<string, number>();
   for (const m of ms ?? []) if (finitePos(Number(m.amount))) theirs.set(`${fold(m.symbol)}|${String(m.ex_day).slice(0, 10)}`, Number(m.amount));
   const out: Subject[] = [];
@@ -78,11 +78,25 @@ export function dividendSubjects(rows: readonly DivLite[] | null | undefined, ms
     const day = r.lastDay.slice(0, 10);
     const t = theirs.get(`${fold(r.s)}|${day}`);
     if (t == null) continue;
-    const b = onTodaysBasis(t, day, splitsOf.get(fold(r.s)));
-    out.push({ subject: fold(r.s), day, copies: [{ where: "Dividends tab", value: r.lastAmt }, { where: b.splits ? `Marketstack, on today's share basis (${b.splits} split${b.splits === 1 ? "" : "s"} since)` : "Marketstack", value: b.value }] });
+    const splits = splitsOf.get(fold(r.s)) ?? [];
+    const b = onTodaysBasis(t, day, splits);
+    // pipeline9: a stock dividend that goes ex on the payment's own day (CBSH's 5% on 2026-12-01, SCCO's 1.2% on
+    // 2026-08-11). Yahoo's amount is per share after it, Marketstack's per share before it. Used only when it is what
+    // brings the two together: where both are already per share after it, the plain comparison agrees.
+    const same = [...splits, ...(stockDividends.get(fold(r.s)) ?? [])].find((s) => s.day === day && finitePos(s.ratio) && s.ratio !== 1);
+    const shares = t / b.value;
+    const meets = (f: number) => Math.abs(r.lastAmt! * f / t - 1) <= 0.01 || roundsTo(r.lastAmt! * f, t);
+    if (same && !meets(shares) && meets(shares * same.ratio)) {
+      out.push({ subject: fold(r.s), day, shares: shares * same.ratio, copies: [{ where: "Dividends tab", value: r.lastAmt }, { where: "Marketstack, on today's share basis (with the stock dividend of the same day)", value: t / (shares * same.ratio) }] });
+      continue;
+    }
+    out.push({ subject: fold(r.s), day, copies: [{ where: "Dividends tab", value: r.lastAmt }, { where: b.splits ? `Marketstack, on today's share basis (${b.splits} split${b.splits === 1 ? "" : "s"} since)` : "Marketstack", value: b.value }], ...(b.splits ? { shares } : {}) });
   }
   return out;
 }
+
+/** Whether `ms`, a whole number of cents, is `amount` rounded to the cent. */
+const roundsTo = (amount: number, ms: number): boolean => Math.abs(ms * 100 - Math.round(ms * 100)) < 1e-6 && Math.abs(ms - amount) <= 0.005 + 1e-9;
 
 /**
  * audit1 (the pipeline6 run read at 2026-12-21 03:31Z: 296 of 1,999 dividends apart): Marketstack stores a dividend
@@ -93,8 +107,9 @@ export function dividendSubjects(rows: readonly DivLite[] | null | undefined, ms
 export function centRounded(s: Subject): string | null {
   const [tab, ms] = [s.copies[0]?.value, s.copies[1]?.value];
   if (!finitePos(tab) || !finitePos(ms)) return null;
-  const cents = ms * 100;
-  return Math.abs(cents - Math.round(cents)) < 1e-6 && Math.abs(ms - tab) <= 0.005 + 1e-9 ? "Marketstack's amount is the tab's rounded to the cent" : null;
+  // pipeline9: the rounding was done on the amount as paid, before any split since (EMBJ 0.165 kept as 0.17, then 1-for-4).
+  const f = s.shares ?? 1;
+  return roundsTo(tab * f, ms * f) ? "Marketstack's amount is the tab's rounded to the cent" : null;
 }
 
 /**
@@ -107,8 +122,12 @@ export function dividendCause(a: { copies: ReadonlyArray<{ value: number }> }): 
   const r = tab / ms;
   const big = Math.max(r, 1 / r);
   if (Math.abs(r - 2) <= 0.03 || Math.abs(1 / r - 2) <= 0.03) return "one side has two payments of the ex-day, the other one";
+  if (Math.abs(big / 10 - 1) <= 0.06) return "one side ten times the other: a slipped decimal";
   if (big >= 2.9 && Math.abs(big - Math.round(big)) <= 0.02 * big) return "a whole-number ratio: a split one side's list does not hold";
   if (ms / tab >= 0.6 && ms / tab < 0.98) return "Marketstack 2-40% lower: a foreign payer's net or other-currency amount";
+  // pipeline9: RCI pays in Canadian dollars, HMC in yen, GRFS in euros: each source turns it into dollars at its own rate.
+  const quarterCents = tab * 400;
+  if (big <= 1.06 && Math.abs(quarterCents - Math.round(quarterCents)) > 1e-6) return "within 6% on an amount that is no round number of cents: a foreign payment, turned into dollars at another day's rate";
   return "unexplained";
 }
 

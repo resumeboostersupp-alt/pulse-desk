@@ -74,7 +74,11 @@ export const FAMILY_TOOLS: Tool[] = [
       const quote = await (async () => {
         const { loadSeries } = await import("@/lib/market.functions");
         const s = await loadSeries({ data: { id: symbol, kind: "equity", symbol, name } });
-        return { price: s.price, change: s.change, recentBars: s.bars.slice(-5) };
+        // pipeline9: a day change needs the session before; without its bar there is none, and the answer says so.
+        const [{ sessionMissing }, { newYorkNow }] = await Promise.all([import("@/lib/prev-close"), import("@/lib/nyse-calendar")]);
+        const two = s.bars.slice(-2);
+        const gap = two.length === 2 && !/[.^=]/.test(symbol) ? sessionMissing(newYorkNow(two[0].t).day, newYorkNow(two[1].t).day) : null;
+        return { price: s.price, change: gap ? null : s.change, ...(gap ? { changeNote: `No day change: the price history has no close for ${gap}, the session before.` } : {}), recentBars: s.bars.slice(-5) };
       })().catch(() => null);
       const price = quote && Number.isFinite(quote.price) ? quote.price : null;
       const { data, failed } = await parts({

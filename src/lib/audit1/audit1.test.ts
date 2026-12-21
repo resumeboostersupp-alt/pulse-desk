@@ -40,7 +40,8 @@ test("dividends: each pair still apart carries a named cause; none is dropped", 
   assert.equal(cause(1.381, 0.69), two, "NOAH");
   assert.equal(cause(1, 6), "a whole-number ratio: a split one side's list does not hold", "DAC");
   for (const [t, m] of [[0.41, 0.3], [0.432, 0.31684], [0.449, 0.33037], [1.165, 0.86917], [0.65, 0.44]]) assert.equal(cause(t, m), foreign);
-  for (const [t, m] of [[14.276, 1.46], [0.71, 1.3], [0.199, 0.11]]) assert.equal(cause(t, m), "unexplained", `${t} ${m}`);
+  assert.match(cause(14.276, 1.46), /ten times/, "BAP: Marketstack's list slips a decimal (pipeline9)");
+  for (const [t, m] of [[0.71, 1.3], [0.199, 0.11]]) assert.equal(cause(t, m), "unexplained", `${t} ${m}`);
 });
 
 test("audit1 checks: every family has checks, ids are unique, the holiday list is NYSE's", () => {

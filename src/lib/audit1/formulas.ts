@@ -3,6 +3,7 @@
 // the stored page copy holds. Pure: audit1.server.ts hands in the rows (kv dividends-view, kv day-quotes,
 // dividend_profiles, value_rows, estimates kind "best-bet"); SQL-only recomputes (the scan's returns and 63-session
 // high and low) are checks in checks.ts. Every mismatch is listed with the two figures.
+import { oncePerPayment } from "../pipeline9/dividend-lists.ts";
 import { isSession } from "../nyse-calendar.ts";
 import { undervaluedYield, type DivViewRow } from "../value/dividend-yield.ts";
 
@@ -59,7 +60,7 @@ export function returnsPerYear(row: ViewRow, months: readonly MonthBar[], events
   }
   if (row.tr1 != null && end >= 12) {
     const paid = new Map<string, number>();
-    for (const e of events) paid.set(e.day.slice(0, 7), (paid.get(e.day.slice(0, 7)) ?? 0) + e.amount);
+    for (const e of oncePerPayment(events)) paid.set(e.day.slice(0, 7), (paid.get(e.day.slice(0, 7)) ?? 0) + e.amount);
     let t = 1;
     for (let i = end - 11; i <= end; i++) t *= (months[i].close + (paid.get(months[i].m) ?? 0)) / months[i - 1].close;
     out.push({ id: "tr1", ok: near(row.tr1, t - 1, 1e-6, 1e-9), ex: { s: row.s, id: "tr1", shown: row.tr1, recomputed: t - 1, to: through } });

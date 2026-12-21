@@ -28,6 +28,8 @@
 //   streak           complete calendar years in a row whose rate was above the year before. The store holds about
 //                    twelve years, so a streak that fills the window is shown as "N+".
 
+import { oncePerPayment } from "./pipeline9/dividend-lists.ts";
+
 export const DESCRIPTIVE = "A description of past payments and prices, not a tested signal: no registered test says any ranking here predicts future returns or a dividend's safety.";
 export const SOURCE_YAHOO = "Yahoo monthly chart, dividend and split events";
 export const TR_CONVENTION = "Dividends reinvested at the close of the month they went ex-dividend; no tax or costs; through the last complete month.";
@@ -40,7 +42,7 @@ export const VIEW_KEY = "dividends-view";
  * Debt column of banks still read a bare dash hours after the change (live check of f096a103). Raise it with any new
  * row field the page reads.
  */
-export const VIEW_SHAPE = 2;
+export const VIEW_SHAPE = 3;
 
 export type DivEvent = { day: string; amount: number };
 export type MonthBar = { m: string; close: number };
@@ -380,9 +382,10 @@ export function secSide(sec: SecInput | null | undefined, events: readonly DivEv
 /**
  * The summary rule's version (tabs17): a stored summary worked by an older rule is worked again from its stored read
  * (dividends.server.ts resummarise), so a rule change reaches every payer within a day instead of at its next re-read.
+ * 3 (pipeline9): a payment Yahoo lists on two sessions in a row is counted once.
  * 2: specials judged twice and a special on the rhythm carries that quarter's regular payment.
  */
-export const SUMMARY_RULE = 2;
+export const SUMMARY_RULE = 3;
 
 export type DivSummary = {
   /** The summary rule it was worked by (SUMMARY_RULE); absent on summaries from before tabs17 (rule 1). */
@@ -417,7 +420,8 @@ export type DivSummary = {
 };
 
 export function summarise(input: { months: readonly MonthBar[]; events: readonly DivEvent[]; splits?: ReadonlyArray<{ day: string; ratio: number }>; today: string; sec?: SecInput | null }): DivSummary {
-  const { months, events, today } = input;
+  const { months, today } = input;
+  const events = oncePerPayment(input.events);
   const r = rhythm(events);
   const since = addDays(today, -365);
   const in12 = r.payments.filter((p) => p.day > since && p.day <= today);
@@ -469,8 +473,9 @@ export function summarise(input: { months: readonly MonthBar[]; events: readonly
 // ------------------------------------------------------------------ the table
 
 export type Structure = "Stock" | "ADR" | "Fund";
-export type TrapCode = "price-fell" | "cut" | "late" | "gap" | "special" | "payout" | "extreme";
+export type TrapCode = "missing" | "price-fell" | "cut" | "late" | "gap" | "special" | "payout" | "extreme";
 export const TRAP_LABEL: Readonly<Record<TrapCode, string>> = {
+  missing: "payment missing",
   "price-fell": "price fell",
   cut: "payment cut",
   late: "payment overdue",
@@ -514,6 +519,8 @@ export type DivRow = {
   check: "agrees" | "differs" | null;
   /** A long silence between payments that touches the figures (DivSummary.gap): its first and last day. */
   gap: [from: string, to: string] | null;
+  /** Ex-days of the last twelve months that Marketstack's stored list holds and this list lacks (pipeline9). */
+  missing?: string[];
   traps: TrapCode[];
   /** The read day of the payments and returns, and the month the returns run through. */
   asOf: string; through: string | null;
@@ -636,10 +643,24 @@ export function traps(s: DivSummary, yT: number | null, info: ListingInfo): Trap
   return out;
 }
 
+/**
+ * pipeline9: the row with the payments its list lacks named. A row read as overdue only because its newest payment is
+ * the missing one loses that flag: the dividend was not stopped.
+ */
+export function withMissing(row: DivRow, missing: readonly string[]): DivRow {
+  if (!missing.length) return row;
+  const paidSince = row.lastDay != null && missing[missing.length - 1] > row.lastDay;
+  return { ...row, missing: [...missing], traps: ["missing", ...row.traps.filter((t) => !(t === "late" && paidSince))] };
+}
+
 /** What a trap chip says in full, with the row's own figures. */
-export function trapText(code: TrapCode, row: Pick<DivRow, "yT" | "ttm" | "special" | "lastDay" | "poE" | "poF" | "poNote" | "gap">, s?: Pick<DivSummary, "px12" | "cutPct"> | null): string {
+export function trapText(code: TrapCode, row: Pick<DivRow, "yT" | "ttm" | "special" | "lastDay" | "poE" | "poF" | "poNote" | "gap" | "missing">, s?: Pick<DivSummary, "px12" | "cutPct"> | null): string {
   const pct = (x: number | null | undefined, d = 0) => (x == null ? "–" : `${(x * 100).toFixed(d)}%`);
   switch (code) {
+    case "missing": {
+      const days = row.missing ?? [];
+      return `Marketstack's stored list has ${days.length === 1 ? "a payment" : `${days.length} payments`} of the last twelve months (ex-dividend ${days.join(", ")}) that Yahoo's list lacks. Every figure here is worked from Yahoo's list, so the trailing yield may be too low.`;
+    }
     case "price-fell": return `The yield is high partly because the price fell${s?.px12 != null ? ` ${pct(-s.px12)}` : ""} over the last twelve complete months. A falling price lifts a trailing yield without a cent more being paid.`;
     case "cut": return `The latest regular payment was${s?.cutPct != null ? ` ${pct(-s.cutPct)}` : ""} lower than the one before. The trailing yield still counts the larger payments.`;
     case "late": return `No payment since ${row.lastDay ?? "–"}, later than its usual rhythm: the dividend may have been stopped. The trailing yield counts payments that may not repeat.`;

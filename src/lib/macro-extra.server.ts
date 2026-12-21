@@ -32,7 +32,7 @@ import { nextFomcDecision, readReleaseCalendar, type FomcDecision } from "./outs
 import { ENV as EIA_ENV, loadEiaSeries, SERIES as EIA_SERIES, type EiaPoint, type EiaSeriesId } from "./outside/eia-energy.ts";
 import { envKey, isStopStatus } from "./outside/env-key.ts";
 import { ENV_ALIASES } from "./outside/env-alias.ts";
-import { auctionsView, fetchAuctions, type Auction, type AuctionsView } from "./outside/treasury-auctions.ts";
+import { auctionsView, fetchAuctions, withDirectSales, type Auction, type AuctionsView, type DirectSale } from "./outside/treasury-auctions.ts";
 import { nextBeaReleases, nextClaimsRelease, NO_BLS_SCHEDULE, type ClaimsRelease, type ReleaseLine } from "./outside/release-times.ts";
 import type { OutsideReader } from "./outside/types.ts";
 import { fetchFng, FNG_PAGE, type FngDay } from "./outside/crypto-sentiment.ts";
@@ -188,6 +188,23 @@ export async function fetchBlsBatch(seriesIds: string[], _now: number = Date.now
 
 const CLAIMS_REPORT = "https://oui.doleta.gov/unemploy/wkclaims/report.asp";
 
+/**
+ * pipeline9: the Labor Department's database ended on the week of 2026-11-21 when two later weeks were out, and FRED's
+ * copy of the same series (ICSA, read through its own service with the site's key) had both. Weeks after the
+ * database's newest are added from there and marked; a week the database holds is never replaced. The four-week
+ * average of an added week is worked out from the four weeks listed. Oldest first, both ways.
+ */
+export function withLaterClaims(own: readonly ClaimsLine[], fred: ReadonlyArray<{ d: string; v: number }>): ClaimsLine[] {
+  const out = [...own].sort((a, b) => a.weekEnded.localeCompare(b.weekEnded));
+  for (const p of [...fred].sort((a, b) => a.d.localeCompare(b.d)).slice(-12)) {
+    if (!finite(p.v) || p.v <= 0 || (out.length && p.d <= out[out.length - 1].weekEnded)) continue;
+    out.push({ weekEnded: p.d, sa: p.v, sa4: null, via: "FRED" });
+    const four = out.slice(-4);
+    if (four.length === 4 && addDays(four[0].weekEnded, 21) === p.d) out[out.length - 1].sa4 = four.reduce((s, w) => s + w.sa, 0) / 4;
+  }
+  return out;
+}
+
 /** The Labor Department's weekly claims for this year and last: the same single request jobless-claims.ts makes, with the status kept. Never throws. */
 export async function fetchClaims(now: number, fetcher: typeof fetch = fetch): Promise<{ status: number; weeks: ClaimsWeek[] }> {
   try {
@@ -290,6 +307,8 @@ export type MacroExtraDeps = {
   /** Weekly stocks in one request; null when no key is set. */
   stocks: (now: number) => Promise<StocksBatch | null>;
   auctions: (now: number) => Promise<{ status: number; rows: Auction[] | null }>;
+  /** pipeline9: TreasuryDirect's newest sales as the Rates part last kept them (no request); null with none kept. */
+  directSales?: () => Promise<DirectSale[] | null>;
   /** One FRED series, oldest first (the owner's key, api.stlouisfed.org); null with no key or no answer. Absent: no backup. */
   fred?: (id: string) => Promise<Array<{ d: string; v: number }> | null>;
   /** The site's existing release-schedule reader. */
@@ -315,6 +334,12 @@ const REAL: MacroExtraDeps = {
   eia: (id, now) => loadEiaSeries(id, now),
   stocks: fetchEiaStocks,
   auctions: fetchAuctions,
+  directSales: async () => {
+    const sql = await (await import("./db.ts")).getSql();
+    const [row] = await sql<{ value: unknown }>`select value from kv where key = 'rates-extra:td-auctioned'`;
+    const v = (typeof row?.value === "string" ? JSON.parse(row.value) : row?.value) as { data?: unknown } | undefined;
+    return Array.isArray(v?.data) ? (v.data as DirectSale[]) : null;
+  },
   fred: async (id) => (await import("./fred.ts")).fredApiPoints(id),
   schedule: readReleaseCalendar,
   keySet: (env) => envKey(env) != null,
@@ -323,6 +348,8 @@ const REAL: MacroExtraDeps = {
 
 export type NowcastRow = { measure: Measure; year: number; /** 0 for January. */ month: number; values: Partial<Record<SeriesKey, number>> };
 export type BlsLine = { topic: BlsMatch["topic"]; summary: BlsSummary | null; /** The last six monthly prints, newest first (Economy tab); absent on copies kept before 2026-12-07. */ prints?: Print[] };
+/** One week's new claims. `via` is set on a week FRED's copy had before the Labor Department's database (pipeline9). */
+export type ClaimsLine = { weekEnded: string; sa: number; sa4: number | null; via?: "FRED" };
 export type YieldLine = { tenor: Tenor; now: number | null; weekAgo: number | null };
 export type BankLine = { bank: Bank; name: string; rate: number | null; asOf: string | null; changed: { date: string; from: number; to: number } | null; overnight: { date: string; value: number } | null };
 export type EiaLine = { id: EiaSeriesId; name: string; unit: string; page: string; latest: EiaPoint | null; prior: EiaPoint | null; /** Set when the figures are FRED's copy (sources3). */ via?: string };
@@ -354,7 +381,7 @@ type SectionData = {
   /** Bureau of Labor Statistics: the last published CPI, core CPI, unemployment rate and payrolls. */
   bls: BlsLine[];
   /** Department of Labor: new weekly claims for unemployment pay, newest first. */
-  claims: { page: string; weeks: Array<{ weekEnded: string; sa: number; sa4: number | null }> };
+  claims: { page: string; weeks: ClaimsLine[] };
   /** US Treasury: its published yields, and the same a week earlier. */
   yields: { date: string; weekAgoDate: string | null; rows: YieldLine[] };
   /** Three central banks' own policy rates. */
@@ -503,7 +530,12 @@ async function gather(now: number, deps: MacroExtraDeps, keptOnly = false): Prom
   const claims = async (): Promise<Reading<SectionData["claims"]>> => {
     const got = await fenced(() => deps.claims(now), ms);
     const weeks = Array.isArray(got?.weeks) ? got.weeks : [];
-    const out = weeks.filter((w): w is ClaimsWeek & { sa: number } => finite(w?.sa)).slice(-8).reverse().map((w) => ({ weekEnded: w.weekEnded, sa: w.sa, sa4: finite(w.sa4) ? w.sa4 : null }));
+    const own: ClaimsLine[] = weeks.filter((w): w is ClaimsWeek & { sa: number } => finite(w?.sa)).map((w) => ({ weekEnded: w.weekEnded, sa: w.sa, sa4: finite(w.sa4) ? w.sa4 : null }));
+    // A host that turned the request down is not worked around: what is kept stays.
+    if (!own.length && (got?.status == null || isStopStatus(got.status))) return { data: null, status: got?.status };
+    const fred = deps.fred;
+    const later = fred ? await fenced(() => fred("ICSA"), ms) : null;
+    const out = withLaterClaims(own, Array.isArray(later) ? later : []).slice(-8).reverse();
     return { data: out.length ? { page: CLAIMS_PAGE, weeks: out } : null, status: got?.status };
   };
 
@@ -602,7 +634,9 @@ async function gather(now: number, deps: MacroExtraDeps, keptOnly = false): Prom
 
   const auctions = async (): Promise<Reading<SectionData["auctions"]>> => {
     const got = await fenced(() => deps.auctions(now), ms);
-    return { data: Array.isArray(got?.rows) ? auctionsView(got.rows, today) : null, status: got?.status };
+    if (!Array.isArray(got?.rows)) return { data: null, status: got?.status };
+    const direct = deps.directSales ? await fenced(deps.directSales, ms) : null;
+    return { data: auctionsView(withDirectSales(got.rows, Array.isArray(direct) ? direct : []), today), status: got.status };
   };
 
   const releases = async (): Promise<Reading<SectionData["releases"]>> => {

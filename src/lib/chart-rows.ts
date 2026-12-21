@@ -1,5 +1,7 @@
 // The price chart's rows: every indicator computed once on the whole history (so a short window still has its 200-day
 // average), then cut to the window. Pure, so a node test checks the cut and the alignment.
+import { newYorkNow } from "./nyse-calendar.ts";
+import { sessionMissing } from "./prev-close.ts";
 import { adx, anchoredVwap, atr, bollinger, bollingerWidthPercentile, donchian, ema, ichimoku, macd, obv, rsi, sma, stochRsi, type Series } from "./indicators.ts";
 
 export type ChartBar = { t: number; c: number; h?: number; l?: number; o?: number; v?: number };
@@ -13,9 +15,13 @@ export type ChartRow = {
   v: number | null;
   /** Close against the previous bar's close (a fraction); null on the first bar. */
   chg: number | null;
+  /** A US stock's daily bar with no bar for the session before: that session (the change is then empty, pipeline9). */
+  noPrev?: string;
   up: boolean;
-  [key: string]: number | null | boolean | [number, number] | undefined;
+  [key: string]: number | null | boolean | string | [number, number] | undefined;
 };
+
+const barDay = (t: number): string => newYorkNow(t).day;
 
 const MA = [20, 50, 100, 200] as const;
 /** The squeeze: the Swing tab's tightest-Bollinger rule (bb-squeeze.ts BB): width in the narrowest 20% of its own past 250 bars. */
@@ -35,7 +41,7 @@ export const hasVolume = (bars: readonly ChartBar[]): boolean => bars.length > 0
 const range = (a: number | null | undefined, b: number | null | undefined): [number, number] | undefined => (a != null && b != null ? [Math.min(a, b), Math.max(a, b)] : undefined);
 
 /** Rows for the last `span` bars with every overlay and pane value; VWAP is anchored at the window's first bar. */
-export function chartRows(bars: readonly ChartBar[], span: number): ChartRow[] {
+export function chartRows(bars: readonly ChartBar[], span: number, opts: { usSessions?: boolean } = {}): ChartRow[] {
   const n = bars.length;
   if (!n) return [];
   const from = Math.max(0, n - span);
@@ -109,8 +115,13 @@ export function chartRows(bars: readonly ChartBar[], span: number): ChartRow[] {
   }
   lines.relVol = relVol;
   const out: ChartRow[] = [];
+  let dayBefore = opts.usSessions && from > 0 ? barDay(bars[from - 1].t) : "";
   for (let i = from; i < n; i++) {
     const b = bars[i];
+    const today = opts.usSessions ? barDay(b.t) : "";
+    // pipeline9: a bar's change is a day's change, so on a US stock's daily chart it needs the session before.
+    const noPrev = dayBefore ? sessionMissing(dayBefore, today) : null;
+    dayBefore = today;
     const prev = i > 0 ? c[i - 1] : null;
     const row: ChartRow = {
       t: b.t,
@@ -119,7 +130,8 @@ export function chartRows(bars: readonly ChartBar[], span: number): ChartRow[] {
       h: b.h ?? null,
       l: b.l ?? null,
       v: v[i],
-      chg: prev != null && prev > 0 ? b.c / prev - 1 : null,
+      chg: prev != null && prev > 0 && !noPrev ? b.c / prev - 1 : null,
+      ...(noPrev ? { noPrev } : {}),
       up: prev == null ? (b.o != null ? b.c >= b.o : true) : b.c >= prev,
     };
     for (const [k, s] of Object.entries(lines)) row[k] = s[i];

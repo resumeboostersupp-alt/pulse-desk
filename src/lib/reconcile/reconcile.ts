@@ -15,7 +15,7 @@ export type ReconcileKind = "close" | "day-change" | "index-day-change" | "close
 /** A copy of one figure: where it is kept (a store, or the tab that reads it) and its value in the kind's unit. */
 export type Copy = { where: string; value: number };
 /** `tol`: this figure's own tolerance, for a kind whose figures have different units (pipeline8); absent, the kind's. */
-export type Subject = { subject: string; day: string | null; copies: Copy[]; tol?: { rel?: number; abs?: number } };
+export type Subject = { subject: string; day: string | null; copies: Copy[]; tol?: { rel?: number; abs?: number }; /** Dividends: today's shares for each share the payment was made on, when a split since makes it other than 1. */ shares?: number };
 
 /**
  * How far apart two copies may be. `rel`: a share of the larger value; `abs`: in the figure's own unit (day changes

@@ -59,7 +59,34 @@ export type Auction = {
   dealerShare: number | null;
   directShare: number | null;
   hasResult: boolean;
+  /** pipeline9: set when the result is TreasuryDirect's, the dataset's own having not arrived. */
+  via?: "TreasuryDirect";
 };
+
+/** What is used of a TreasuryDirect sale as the Rates part keeps it (rates-feeds.ts TdAuction). */
+export type DirectSale = { security: string; type: string; auctionDate: string | null; issueDate: string | null; offeringBn: number | null; high: number | null; highLabel: "yield" | "rate" | "margin" | null; investmentRate: number | null; bidToCover: number | null; indirectShare: number | null; reopening: boolean };
+
+/**
+ * pipeline9: the dataset's newest result was 2026-10-15 on 2026-12-21, while TreasuryDirect's own list, already kept for
+ * the Rates part, held that week's sales. A sale the dataset has no result for takes TreasuryDirect's; a result the
+ * dataset holds is never replaced. The amount sold and the dealer and direct shares are not kept there and stay empty.
+ */
+export function withDirectSales(rows: readonly Auction[], direct: readonly DirectSale[]): Auction[] {
+  const out = [...rows];
+  for (const d of direct) {
+    const m = /^(.+?) (Bill|Note|Bond)\b/i.exec(d.security);
+    if (!m || !d.auctionDate || d.high == null || d.highLabel == null) continue;
+    const kind = m[2].toLowerCase() as AuctionKind;
+    const flavour: Auction["flavour"] = / FRN\b/.test(d.security) ? "frn" : / TIPS\b/.test(d.security) ? "tips" : /cash management/.test(d.security) ? "cmb" : null;
+    const at = out.findIndex((a) => a.kind === kind && a.auctionDate === d.auctionDate && (a.remaining ?? a.term) === m[1] && a.flavour === flavour);
+    if (at >= 0 && out[at].hasResult) continue;
+    const base: Auction = at >= 0 ? out[at] : { kind, term: m[1], remaining: null, flavour, reopening: d.reopening, auctionDate: d.auctionDate, issueDate: d.issueDate, announcedDate: null, closes: null, rateKind: null, rate: null, investmentRate: null, bidToCover: null, offered: d.offeringBn != null ? d.offeringBn * 1e9 : null, accepted: null, indirectShare: null, dealerShare: null, directShare: null, hasResult: false };
+    const row: Auction = { ...base, rateKind: d.highLabel === "rate" ? "discount" : d.highLabel, rate: d.high, investmentRate: kind === "bill" ? d.investmentRate : null, bidToCover: d.bidToCover, indirectShare: d.indirectShare != null ? d.indirectShare * 100 : null, hasResult: true, via: "TreasuryDirect" };
+    if (at >= 0) out[at] = row;
+    else out.push(row);
+  }
+  return out;
+}
 
 const num = (v: unknown): number | null => {
   if (typeof v === "number") return Number.isFinite(v) ? v : null;

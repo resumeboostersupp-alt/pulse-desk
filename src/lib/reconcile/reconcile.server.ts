@@ -202,7 +202,19 @@ export async function dividendKind(sql: Sql, notes: string[], keep = 20): Promis
       notes.push("dividend_profiles could not be read: dividends compared as paid");
     }
   }
-  return reconcileKind("dividend-amount", dividendSubjects(dv?.rows ?? [], msDiv, symbolKey, splitsOf), keep, { agrees: centRounded, causeOf: dividendCause });
+  // pipeline9: stock dividends that go ex on a payment's own day, which Yahoo's list can lack (CBSH 2026-12-01).
+  const sameDay = new Map<string, YSplit[]>();
+  if (days.length) {
+    try {
+      for (const r of await sql.query<{ symbol: string; day: string; factor: number }>(`select symbol, day::text as day, factor from marketstack_splits where day = any($1::date[])`, [days])) {
+        const k = symbolKey(r.symbol);
+        sameDay.set(k, [...(sameDay.get(k) ?? []), { day: String(r.day).slice(0, 10), ratio: Number(r.factor) }]);
+      }
+    } catch {
+      notes.push("marketstack_splits could not be read: a stock dividend on the payment's own day is not taken into account");
+    }
+  }
+  return reconcileKind("dividend-amount", dividendSubjects(dv?.rows ?? [], msDiv, symbolKey, splitsOf, sameDay), keep, { agrees: centRounded, causeOf: dividendCause });
 }
 
 /** Runs the comparisons and keeps the result (one kv row, overwritten). */

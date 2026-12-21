@@ -46,3 +46,53 @@ The split and 20% step guards read only the price, not the previous close, and w
 - A stock's day change is now always measured from the session before, so a two-day move can no longer show as one day's.
 - When the price source leaves out a session, the day change uses the site's own stored close and says so, or stays empty and says why.
 - The sector funds' "today" and "five days" now count trading sessions, so you can compare them with each other.
+
+## Part b: stale macro cards, the nine dividend pairs, Vishay's 20-session move, stock charts
+
+**Claims and auctions.** Both readers worked; their sources run behind. The Labor Department's database ended on the week of 2026-11-21 while the site already held the two later weeks in FRED's copy of the same series (181,000 and 193,000, `macro-readings`). The Treasury's dataset had no result after 2026-10-15 while the Rates part already kept TreasuryDirect's last two weeks of sales. The Macro cards now add those rows and mark each with its source; a row the first source holds is never replaced. pipeline8 said the site does not read FRED's claims series: that was wrong. If the Labor Department refuses the request, nothing is filled in from elsewhere. Auctions held between 2026-10-15 and TreasuryDirect's two weeks stay in "Held, result not in the data yet", because no store holds them.
+
+**The nine dividend pairs** (stored rows, 2026-12-21 12:30Z):
+
+| stock | page | Marketstack | decision |
+|---|---|---|---|
+| SCCO | 1.076238 | 1.10 | Ours right. A 1.2% stock dividend on the same day and a 1% one since: 1.10 / 1.012 / 1.01 |
+| CBSH | 0.262 | 0.275 | Ours right. A 5% stock dividend on the same day: 0.275 / 1.05 |
+| EMBJ | 0.04125 | 0.17 | Ours right. 0.165 before a 4-for-1 split, rounded to the cent |
+| BAP | 14.276 | 1.46 | Ours right. Marketstack's figure is ten times too small, as in 2024 and 2023 |
+| GRFS, RCI, HMC | 0.162, 0.351, 0.712 | 0.17, 0.36, 0.70 | Within 6%, amounts that are no round cents: companies that pay in euros, Canadian dollars and yen. That the gap is the exchange rate is an inference |
+| AU | 0.71 | 1.30 | Not settled. 2026-08-21 shows the same ratio (0.72 against 1.32); the two payments before agree. Only the company's filing can say |
+| ELPC | 0.199 | 0.11 | Not settled |
+
+The comparison now knows the first seven; AU and ELPC stay "unexplained". CBSH is left with one fault: Yahoo has not restated its earlier 2026 payments for the 5% stock dividend, so its trailing yield is up to 4% (of itself) too high until Yahoo does.
+
+**Two faults on our own page, found on the way.**
+- Yahoo lists one payment on two sessions in a row (BAP 2020-04-08 and 04-09, AU 2024-03-13 and 03-14). Both were counted in that year's dividends, growth, years without a cut and total return. On the stored rows BAP's 2020 falls from 17.606 to 8.803 a share. It is now one payment, on the later day. For BAP Marketstack holds only 04-09. For AU Marketstack lists both days too, so reading them as one payment rests on the company's half-yearly rhythm, not on a second source. Weekly payers are left alone.
+- Yahoo's list lacks payments Marketstack holds: SCCO 2026-11-03, HMC 2026-03-30 and 09-30, ELPC 2025-12-24 and early January. The row now carries a "payment missing" flag that names the ex-days and says the yield may be too low, and is no longer called overdue when the newest payment is the missing one. No figure is filled in: Marketstack's dividends have not passed their own comparison. The dividend safety score still counts such a payer as late, because it is a registered input.
+
+**Vishay (VSH).** The Screener keeps its own packed closes, and the nightly step only ever added the newest session. The page's +5.76% is the move from 11-18 (25.19); the 20th session back is 11-19 (25.05), which gives +6.35%. So VSH's pack lacks 11-19. That is an inference from the two figures; `step=pack-holes&s=VSH` prints the pack and settles it. It survived every night because nothing filled a hole, and `family=screener` recomputes from the same pack. Now the nightly step fills any missing session of the last 30 from `closes_daily`, only when the closes on both sides agree with it within 0.2%.
+
+**Stock page charts.** On a US stock's daily chart a bar whose session before is missing now has no day change, and the read-out names the missing session. The Claude and ChatGPT tool `get_stock` does the same. Past weekdays when the exchange shut outside its own rules (2025-01-09, 2018-12-05 and earlier) are known. A new closure of that kind would be named as missing until it is added. Futures, coins and intraday are as they were. The price and change at the top of the page come from the live quote, not from the chart.
+
+**Registered tests.** Amendment `2026-12-21-pipeline9-holes-and-repeats`, alone in its commit before the code. It covers screener2-wide-indicator, screener3-opportunities, screener4-best-buys, dividend-safety-cut and dividend-portfolios. No scored row, verdict or bar changes.
+
+**Dry runs, for the database window.**
+- `?only=pipeline7&step=pack-holes&s=VSH`: `filled: 1`, 2026-11-19, and the pack under `shown`.
+- `?only=pipeline7&step=pack-holes`: how many stocks and sessions, and `apart`: days where the pack and `closes_daily` differ by more than 0.2%, with Marketstack's close. Those are counted, never changed. `&apply=1` writes, minutes 00-09 and 30-39 only.
+- `?only=audit1&family=dividend-gaps`: how many payers have a repeated or a missing payment.
+- `?only=audit1&family=dividend-pairs`: "unexplained" should hold only AU and ELPC of the nine.
+
+**Failing first.** `src/lib/pipeline9/pipeline9-b.test.ts` holds the real rows above; without the change VSH's hole stays, BAP counts twice, seven pairs are unexplained and the claims card ends on 11-21.
+
+### Left out of part b
+- The count of halfway closes (`family=midpoints`): it reads the live store and part a was not deployed when this was written.
+- AU's and ELPC's true amounts: no stored row settles them; it needs the companies' filings.
+- Treasury auctions between 2026-10-15 and TreasuryDirect's two weeks: no approved store holds them.
+- Payments missing from Yahoo's list are named, not added to the yield.
+
+### Changelog lines
+- The weekly jobless claims card now shows the newest published weeks, with the source named beside each one.
+- US Treasury auctions of the last two weeks now show their results, marked TreasuryDirect when the main dataset is behind.
+- A dividend that Yahoo lists twice is now counted once, so a payer's yearly dividends and growth are right.
+- The Dividends tab now flags a payer when a payment seems to be missing, so you know its yield may be too low.
+- On Screen everything, 5- and 20-session moves now start from the right day, because missing closes are filled in every night.
+- A US stock's chart now says when a session is missing instead of showing a two-day move as one day's.

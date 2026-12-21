@@ -292,7 +292,9 @@ export function PriceChart({
 
   const ohlc = useMemo(() => hasOhlc(cbars.slice(-cspan)), [cbars, cspan]);
   const vol = useMemo(() => hasVolume(cbars.slice(-cspan)), [cbars, cspan]);
-  const rows = useMemo(() => chartRows(cbars, cspan), [cbars, cspan]);
+  // pipeline9: a US listing's daily bars are counted by NYSE session, so a missing one is named, not stepped over.
+  const usDaily = kind === "equity" && !ibars && !/[.^=]/.test(symbol);
+  const rows = useMemo(() => chartRows(cbars, cspan, { usSessions: usDaily }), [cbars, cspan, usDaily]);
   // ux1: the verdict replayed on each day of the window (a band under the price, with a mark where it changed).
   const [showVerdict, setShowVerdict] = useState(true);
   const band = useVerdictBand(!ibars && showVerdict && rows.length ? bars : null, kind, verdictBench ?? null, rows.length ? rows[0].t : null);
@@ -519,7 +521,7 @@ export function PriceChart({
     if (typeof r.c === "number") {
       if (ohlc) lines.push(["O / H / L / C", `${num(r.o, digits)} / ${num(r.h, digits)} / ${num(r.l, digits)} / ${num(r.c, digits)}`]);
       else lines.push(["Close", num(r.c, digits)]);
-      lines.push(["Change", pctTxt(r.chg as number | null, 2)]);
+      lines.push(["Change", typeof r.noPrev === "string" ? `no bar for ${r.noPrev}, the session before` : pctTxt(r.chg as number | null, 2)]);
       if (vol) lines.push(["Volume", `${big(r.v as number | null)}${typeof r.relVol === "number" ? ` (${r.relVol.toFixed(1)}× its 20-${spec ? "bar" : "day"} average)` : ""}`]);
       for (const o of visibleLines) lines.push([o.label, num(r[LINE_KEY[o.id]!], digits)]);
       if (on.has("bollinger")) lines.push(["Bollinger", `${num(r.bbLower, digits)} – ${num(r.bbUpper, digits)}`]);
@@ -570,7 +572,7 @@ export function PriceChart({
     const px = ohlc ? `open ${num(r.o, digits)}, high ${num(r.h, digits)}, low ${num(r.l, digits)}, close ${num(r.c, digits)}` : `close ${num(r.c, digits)}`;
     const vp = !intra ? band.byDay.get(dayOfT(r.t)) : undefined;
     const verdict = vp?.code != null ? `, verdict ${verdictWord(boardOfKind(kind), vp.code > 0)}` : "";
-    return `${when}: ${px}, change ${pctTxt(r.chg, 2)}${vol && r.v != null ? `, volume ${big(r.v)}` : ""}${verdict}.`;
+    return `${when}: ${px}, ${r.noPrev ? `no day change: no bar for ${r.noPrev}` : `change ${pctTxt(r.chg, 2)}`}${vol && r.v != null ? `, volume ${big(r.v)}` : ""}${verdict}.`;
   };
 
   /** Candles (wick and body), drawn from the chart's own scales. */
@@ -982,7 +984,7 @@ export function PriceChart({
         {candles && ohlc && rows.length > 400 ? (intra ? " · candles when the window has 400 bars or fewer" : " · candles from 1Y and shorter windows") : ""}. {intra ? "Last" : "Last close"} {num(last?.c, digits)}
         {intra
           ? `${prevClose != null && last ? ` (${pctTxt(last.c / prevClose - 1, 2)} vs ${prevWord})` : ""}. ${rows.length} ${spec?.barWord} bars from ${intraday.series?.source ?? "the source"}, times in ${zone.label}${intraday.series ? `, read ${timeText(intraday.series.readAt)}` : ""}${intraday.series?.badPrints ? `; ${intraday.series.badPrints} bad print${intraday.series.badPrints === 1 ? "" : "s"} left out` : ""}.`
-          : `${prevBar ? ` (${pctTxt(last?.chg, 2)} on the day)` : ""}. Ten years of daily bars are loaded.`}
+          : `${prevBar ? (last?.noPrev ? ` (no day change: the chart has no bar for ${last.noPrev}, the session before)` : ` (${pctTxt(last?.chg, 2)} on the day)`) : ""}. Ten years of daily bars are loaded.`}
       </p>
       {!intra && showVerdict && band.runs.length > 0 && (
         <p className="mt-1 text-xs text-muted" data-verdict-history="">

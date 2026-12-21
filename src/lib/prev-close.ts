@@ -6,7 +6,7 @@
 // so a two-session move was shown as the day change (session 2026-12-18: TK from 12.55 of 12-16, where 12-17 closed
 // 12.96: +6.5% shown, +3.2% true). The previous close now counts only when its bar is the NYSE session just before;
 // otherwise the site's own stored close of that session is used and named; otherwise there is none, and the row says why.
-import { previousSession } from "./nyse-calendar.ts";
+import { isSession, previousSession } from "./nyse-calendar.ts";
 
 /** A bar with a close: its session and the close. */
 export type DayClose = { day: string; close: number };
@@ -34,6 +34,17 @@ export function prevFrom(day: string, before: DayClose | null): { prev: number |
   if (!before) return { prev: null, note: null };
   const want = previousSession(day);
   return before.day === want ? { prev: before.close, note: null } : { prev: null, note: `gap:${want}:${before.day}:${before.close}` };
+}
+
+/** Weekdays the exchange stayed shut outside its own holiday rules (nyse-calendar.ts holds the rules only). */
+const SPECIAL_CLOSURES: ReadonlySet<string> = new Set(["2001-09-11", "2001-09-12", "2001-09-13", "2001-09-14", "2004-06-11", "2007-01-02", "2012-10-29", "2012-10-30", "2018-12-05", "2025-01-09"]);
+
+/** The session before `day` when a daily bar of `day` follows one of an older session `before`; null when none is missing. */
+export function sessionMissing(before: string, day: string): string | null {
+  if (!isSession(day)) return null;
+  let want = previousSession(day);
+  while (SPECIAL_CLOSURES.has(want)) want = previousSession(want);
+  return before < want ? want : null;
 }
 
 export type Gap = { want: string; had: DayClose };

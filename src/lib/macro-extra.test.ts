@@ -368,7 +368,8 @@ test("sources3: while EIA refuses, the Energy prices come from FRED's copy, labe
   const calls: Record<string, number> = {};
   const asked: string[] = [];
   const fredPts = (id: string) => (id.startsWith("W") ? [{ d: "2026-11-20", v: 431000 }, { d: "2026-11-27", v: 428500 }] : [{ d: "2026-11-30", v: 3.02 }, { d: "2026-11-23", v: 3.05 }]);
-  const fred = async (id: string) => (asked.push(id), fredPts(id));
+  // pipeline9: the claims card asks FRED for ICSA beside the Labor Department; only the energy series are counted here.
+  const fred = async (id: string) => (id === "ICSA" ? null : (asked.push(id), fredPts(id)));
   // EIA answering: FRED never asked.
   const ok = await loadMacroExtra(NOW, { ...fakeDeps(calls), fred });
   assert.deepEqual(asked, []);
@@ -431,4 +432,16 @@ test("tabs26: with nothing kept the page waits for the full read; a source that 
   await deferred[0];
   const again = await loadMacroExtraPage(later + 15_000, failing, () => assert.fail("not asked twice in half an hour"));
   assert.deepEqual([again.meta.tsa.state, again.meta.tsa.readAt, again.meta.tsa.asking], ["stored", new Date(NOW).toISOString(), undefined]);
+});
+
+test("pipeline9: the claims and auctions sections add the newer rows the site already reads, inside the kept copy", async () => {
+  resetMacroExtraForTests();
+  const deps = { ...fakeDeps(), fred: async (id: string) => (id === "ICSA" ? [{ d: "2026-11-21", v: 1 }, { d: "2026-11-28", v: 181000 }] : null), directSales: async () => [{ security: "4-Week Bill", type: "Bill", auctionDate: "2026-12-01", issueDate: null, offeringBn: 80, high: 3.5, highLabel: "rate" as const, investmentRate: 3.56, bidToCover: 2.9, indirectShare: 0.6, reopening: false }] };
+  const data = await loadMacroExtra(NOW, deps);
+  assert.deepEqual(data.claims!.weeks.slice(0, 2).map((w) => [w.weekEnded, w.sa, w.via]), [["2026-11-28", 181000, "FRED"], ["2026-11-21", 218000, undefined]]);
+  assert.deepEqual([data.auctions!.newest, data.auctions!.bills[0].via], ["2026-12-01", "TreasuryDirect"]);
+  // The Labor Department turning the request down is not filled from elsewhere.
+  resetMacroExtraForTests();
+  const refused = await loadMacroExtra(NOW, { ...deps, store: memoryStore(), claims: async () => ({ status: 403, weeks: [] }) });
+  assert.equal(refused.claims, null);
 });

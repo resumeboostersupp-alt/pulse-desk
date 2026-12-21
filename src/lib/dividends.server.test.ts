@@ -7,7 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { aliasImports, migratedDb } from "./test-pglite.ts";
-import { VIEW_KEY, monthAdd, type DivView, type ListingInfo } from "./dividends.ts";
+import { SUMMARY_RULE, VIEW_KEY, monthAdd, type DivView, type ListingInfo } from "./dividends.ts";
 
 aliasImports();
 const { buildDividendsView, collectDividends, loadDividendDetail, loadDividendsView, resummarise } = await import("./dividends.server.ts");
@@ -194,7 +194,7 @@ test("tabs17: a summary worked by an older rule is worked again once from the st
   await sql`update dividend_profiles set summary = summary - 'rule'`;
   assert.equal(await resummarise(sql), 1);
   const [row] = await sql<{ rule: number }>`select (summary->>'rule')::int as rule from dividend_profiles where symbol = 'PAYR'`;
-  assert.equal(row.rule, 2);
+  assert.equal(row.rule, SUMMARY_RULE);
   assert.equal(await resummarise(sql), 0, "worked once");
   assert.equal(web.calls.length, 1, "no request for it");
 });

@@ -141,13 +141,20 @@ export async function addScanDays(sql: Sql): Promise<number> {
       const part = todo.slice(i, i + 1000);
       const have = await readPacks(sql, part.map(([s]) => s));
       const out: Array<{ symbol: string; pack: Pack; longRead: string | null; reseed: boolean }> = [];
+      const held: typeof out = [];
       for (const [s, [close, , vol]] of part) {
         const old = have.get(s);
         const at = old?.pack.d.indexOf(q.day!) ?? -1;
-        if (old && at >= 0 && old.pack.v[at] != null) continue; // this session and its volume are already stored
+        if (old && at >= 0 && old.pack.v[at] != null) {
+          held.push({ symbol: s, ...old }); // this session and its volume are already stored
+          continue;
+        }
         out.push({ symbol: s, pack: addDay(old?.pack ?? null, q.day!, close, fin(vol) ? vol : null), longRead: old?.longRead ?? null, reseed: old?.reseed ?? false });
       }
-      n += await writePacks(sql, out);
+      // pipeline9: a session missing from a pack is filled from closes_daily (pipeline9/pack-holes.ts).
+      const { fillPackHoles } = await import("./pipeline9/pack-holes.server.ts");
+      const whole = await fillPackHoles(sql, [...out, ...held]);
+      n += await writePacks(sql, whole.items.filter((x, k) => k < out.length || whole.filled.has(x.symbol)));
     }
     await kvPut(sql, SCAN_MARK_KEY, { day: q.day, n: list.length });
     return n;

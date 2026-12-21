@@ -144,6 +144,7 @@ function AuctionTable({ rows }: { rows: Auction[] }) {
               <td className={`${TD} font-sans`}>
                 {securityName(a)}
                 {a.remaining ? <span className="text-muted"> ({a.remaining} left)</span> : null}
+                {a.via ? <span className="text-muted"> · {a.via}</span> : null}
               </td>
               <td className={`${TD} font-sans`}>{day(a.auctionDate)}</td>
               <td className={`${TD} text-right`} title={a.rateKind ? RATE_NAME[a.rateKind] : undefined}>
@@ -287,6 +288,9 @@ export function MacroExtraSection() {
                 ) : (
                   <p className="text-sm text-muted">No results are in the data yet.</p>
                 )}
+                {[...data.auctions.bills, ...data.auctions.notes, ...data.auctions.bonds].some((a) => a.via) && (
+                  <p className="mt-2 text-xs text-muted">Rows marked TreasuryDirect take their result from the Treasury's own auction site, because the dataset does not hold it yet. The amount sold and the dealer and direct shares are not kept from there, so they are empty.</p>
+                )}
                 <p className="mt-2 text-xs font-medium">Announced, still to come</p>
                 {data.auctions.upcoming.length ? (
                   <ul className="text-xs">
@@ -310,7 +314,7 @@ export function MacroExtraSection() {
                         </li>
                       ))}
                     </ul>
-                    <p className="mt-1 text-xs text-muted">The Treasury's dataset can run weeks behind its auction calendar; these sales were announced and their day has passed.</p>
+                    <p className="mt-1 text-xs text-muted">The Treasury's dataset can run weeks behind its auction calendar; these sales were announced and their day has passed. TreasuryDirect's results are kept for the last two weeks only, so an older one waits for the dataset.</p>
                   </Fold>
                 )}
                 <Fold summary="How this is worked out" hint="the rate, bid-to-cover and who the bidders are" className="mt-2" inset>
@@ -387,7 +391,7 @@ export function MacroExtraSection() {
             </p>
           </Card>
 
-          <Card title="New claims for unemployment pay, weekly" source="US Department of Labor" page={data.claims?.page ?? "https://oui.doleta.gov/unemploy/claims.asp"} meta={meta?.claims} host="The Labor Department's claims database" period={data.claims?.weeks.length ? `weeks ended ${span(data.claims.weeks.at(-1)!.weekEnded, data.claims.weeks[0].weekEnded)}` : DASH}>
+          <Card title="New claims for unemployment pay, weekly" source={data.claims?.weeks.some((w) => w.via) ? "US Department of Labor; newest weeks from FRED (St. Louis Fed)" : "US Department of Labor"} page={data.claims?.page ?? "https://oui.doleta.gov/unemploy/claims.asp"} meta={meta?.claims} host="The Labor Department's claims database" period={data.claims?.weeks.length ? `weeks ended ${span(data.claims.weeks.at(-1)!.weekEnded, data.claims.weeks[0].weekEnded)}` : DASH}>
             {data.claims && data.claims.weeks.length ? (
               <>
                 <p>
@@ -405,7 +409,7 @@ export function MacroExtraSection() {
                     <tbody className="font-mono text-xs">
                       {data.claims.weeks.map((w) => (
                         <tr key={w.weekEnded} className="border-t border-border">
-                          <td className={`${TD} font-sans`}>{day(w.weekEnded)}</td>
+                          <td className={`${TD} font-sans`}>{day(w.weekEnded)}{w.via ? <span className="text-muted"> · {w.via}</span> : null}</td>
                           <td className={`${TD} text-right`}>{whole(w.sa)}</td>
                           <td className="py-1 text-right text-muted">{whole(w.sa4)}</td>
                         </tr>
@@ -413,7 +417,7 @@ export function MacroExtraSection() {
                     </tbody>
                   </table>
                 </Fold>
-                <p className="mt-2 text-xs text-muted">People filing for unemployment pay for the first time, adjusted for the usual seasonal swings. This database holds the figures as later revised and can run weeks behind the Labor Department's Thursday news release.</p>
+                <p className="mt-2 text-xs text-muted">People filing for unemployment pay for the first time, adjusted for the usual seasonal swings. This database holds the figures as later revised and can run weeks behind the Labor Department's Thursday news release.{data.claims.weeks.some((w) => w.via) ? " Weeks marked FRED are newer than the database and come from the St. Louis Fed's copy of the same series; their four-week average is worked out here from the four weeks listed." : ""}</p>
               </>
             ) : (
               <NotRead what="The Department of Labor's claims database" />
