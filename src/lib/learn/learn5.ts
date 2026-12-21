@@ -69,10 +69,16 @@ export const holm = (ps: readonly number[], alpha: number = F.holmAlpha): boolea
 /** The formula's top names on one date: score S = poolRank(chance) + wS * strong + wI * insiders; ties by chance, then symbol. */
 export type PoolName = { sym: string; chance: number; strong: number; insiders: number; ex: Record<number, number> };
 export type FormulaDate = { day: string; pool: PoolName[] };
-export function topOf<T extends PoolName>(pool: readonly T[], wS: number, wI: number, n: number = F.top): Array<T & { S: number }> {
+export function topOf<T extends PoolName>(pool: readonly T[], wS: number, wI: number, n: number = F.top, sharedRanks = false): Array<T & { S: number }> {
   const byChance = [...pool].sort((a, b) => a.chance - b.chance);
   const rank = new Map<string, number>();
   byChance.forEach((x, i) => rank.set(x.sym, byChance.length > 1 ? i / (byChance.length - 1) : 0.5));
+  // ratings2 (amendment 2026-12-21-ratings2-formula-tied-chances): the live record gives equal chances one rank, the mean
+  // of those they span. The scored history keeps the ranks it was run with.
+  if (sharedRanks) for (let i = 0, j = 0; i < byChance.length; i = j) {
+    for (j = i + 1; j < byChance.length && byChance[j].chance === byChance[i].chance;) j++;
+    for (let k = i; k < j; k++) rank.set(byChance[k].sym, byChance.length > 1 ? (i + j - 1) / 2 / (byChance.length - 1) : 0.5);
+  }
   return [...pool]
     .map((x) => ({ ...x, S: (rank.get(x.sym) ?? 0) + wS * x.strong + wI * x.insiders }))
     .sort((a, b) => b.S - a.S || b.chance - a.chance || (a.sym < b.sym ? -1 : 1))
@@ -126,7 +132,7 @@ export type FormulaDetail = {
 /** One session's record, or null when the pool is under the registered minimum. */
 export function formulaRecordOf(day: string, pool: readonly LiveName[], weights: { wS: number; wI: number }, vetoed: number): FormulaDetail | null {
   if (pool.length < F.minPool) return null;
-  const top = topOf(pool.map((x) => ({ ...x, ex: {} })), weights.wS, weights.wI);
+  const top = topOf(pool.map((x) => ({ ...x, ex: {} })), weights.wS, weights.wI, F.top, true);
   return {
     registerId: IDS.formula, day, weights, vetoed,
     top: top.map((x) => [x.sym, Math.round(x.S * 1e6) / 1e6, x.chance, x.strong, x.close]),

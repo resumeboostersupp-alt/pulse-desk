@@ -157,3 +157,16 @@ test("C5 Undervalued: a stock outside the $1B+ scan that the Signal card reads S
   assert.equal(after.signalVerdict?.code, -1);
   assert.deepEqual([after.score, after.tilt, after.rank], [before.score, before.tilt, before.rank]);
 });
+
+test("C6 the live best-buy formula: names with the same model chance (1,652 of 2,391 at 0.4325 on 2026-12-18) do not depend on the order the pool arrives in", async () => {
+  const learn5 = await import("./learn/learn5.ts");
+  const pool = Array.from({ length: 40 }, (_, i) => ({ sym: `S${String(i).padStart(2, "0")}`, chance: i < 30 ? 0.4325 : 0.43 - i / 1000, strong: 0, insiders: 0, ex: {} }));
+  const top = (p: typeof pool) => learn5.topOf(p, 1, 0, 10, true).map((x) => x.sym);
+  const want = pool.slice(0, 10).map((x) => x.sym);
+  assert.deepEqual(top(pool), want, "level on the score: by symbol, as registered");
+  assert.deepEqual(top([...pool].reverse()), want);
+  // A higher chance still ranks above the level names.
+  assert.equal(top([...pool, { sym: "ZZ", chance: 0.5, strong: 0, insiders: 0, ex: {} }])[0], "ZZ");
+  const src = readFileSync(`${root}src/lib/learn/learn5.ts`, "utf8");
+  assert.match(src, /weights\.wS, weights\.wI, F\.top, true\)/, "the live record uses it");
+});

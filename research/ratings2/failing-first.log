@@ -39,3 +39,7 @@
 ✔ C4 only a reading a record judges says it is under a forward test, in the words and in the filter (564.050084ms)
 ✖ C1 a price that did not move for 20 sessions has no usual move, and the row says so (2.991291ms)
 ✖ C5 Undervalued: a stock outside the $1B+ scan that the Signal card reads Sell is not a buy (live 2026-12-18: CVGI, SCHL, DBI), and its score and record stay as registered (7.693584ms)
+
+== third patch, C6 (tied chances) on the code before it: 40 names, 30 of them on one chance ==
+top ten, pool in symbol order:   S29,S28,S27,S26,S25,S24,S23,S22,S21,S20
+top ten, the same pool reversed: S00,S01,S02,S03,S04,S05,S06,S07,S08,S09
