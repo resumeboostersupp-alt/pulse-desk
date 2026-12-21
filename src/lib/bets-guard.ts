@@ -527,9 +527,23 @@ export const RECHECK_HOURS: Record<GradeCheck, number> = { yes: 0, no: 0, void: 
 /** How long past its recheck time a market may wait before the wait is ours, not the exchange's (the alert). */
 export const GRADE_ALERT_HOURS = 1;
 
-/** The SQL interval after an ask with verdict column `col` before the market is asked again (RECHECK_HOURS). */
-export const recheckSql = (col: string): string =>
-  `case ${col} ${Object.entries(RECHECK_HOURS).filter(([, h]) => h > 0).map(([v, h]) => `when '${v}' then interval '${h} hours'`).join(" ")} else interval '0 hours' end`;
+/**
+ * bets10: a market the exchange called "open" within FRESH_OPEN.hours of its own close (bet_grade_checks.closes_at, the
+ * close the exchange gave when asked) is asked again after FRESH_OPEN.recheck hours, not RECHECK_HOURS.open. Polymarket
+ * keeps a market trading past its end date until the result is posted, which for most questions is hours, not days:
+ * with a six-hour recheck a result posted an hour after an ask waited five more hours for the site to learn it.
+ */
+export const FRESH_OPEN = { hours: 24, recheck: 2 } as const;
+
+/**
+ * The SQL interval after an ask with verdict column `col` before the market is asked again (RECHECK_HOURS). With
+ * `closesCol` (the check row's own closes_at), an "open" answer inside FRESH_OPEN.hours of that close waits
+ * FRESH_OPEN.recheck hours instead.
+ */
+export const recheckSql = (col: string, closesCol?: string): string =>
+  closesCol
+    ? `case when ${col} = 'open' and ${closesCol} > now() - interval '${FRESH_OPEN.hours} hours' then interval '${FRESH_OPEN.recheck} hours' ${Object.entries(RECHECK_HOURS).filter(([, h]) => h > 0).map(([v, h]) => `when ${col} = '${v}' then interval '${h} hours'`).join(" ")} else interval '0 hours' end`
+    : `case ${col} ${Object.entries(RECHECK_HOURS).filter(([, h]) => h > 0).map(([v, h]) => `when '${v}' then interval '${h} hours'`).join(" ")} else interval '0 hours' end`;
 
 /**
  * SQL: true when a closed, ungraded market with check alias `c` (left joined, may be null) and close expression
@@ -539,7 +553,7 @@ export const recheckSql = (col: string): string =>
  */
 export const overdueSql = (c: string, closes: string): string =>
   `(case when ${c}.asked_at is null then ${closes} < now() - interval '${2 + GRADE_ALERT_HOURS} hours'
-     else ${c}.asked_at < now() - (${recheckSql(`${c}.verdict`)}) - interval '${GRADE_ALERT_HOURS} hours' end)`;
+     else ${c}.asked_at < now() - (${recheckSql(`${c}.verdict`, `${c}.closes_at`)}) - interval '${GRADE_ALERT_HOURS} hours' end)`;
 
 /**
  * The rows to keep in bet_grade_checks after one grading pass: every market in a batch that was answered gets what the

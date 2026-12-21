@@ -537,7 +537,8 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: {
   // Each exchange gets its own share of the queue, so bets one exchange will not answer about cannot fill it.
   // betsnext 2026-12-14: the queue remembers what it asked (bet_grade_checks, migration 0109). Never-asked bets go
   // first, then the longest ago; a bet the exchange says is pending waits an hour, one it says still trades six hours
-  // (RECHECK_HOURS). The order used to be random, so a bet could go unasked for many runs by chance.
+  // (RECHECK_HOURS; bets10: two hours while inside a day of its own close, FRESH_OPEN). The order used to be random, so a
+  // bet could go unasked for many runs by chance.
   const due = (await sql.query(`
     select venue, id, closes < now() - interval '14 days' as old, to_char(closes at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as closes_at from (
       select g.venue, g.id, coalesce(b.closes_at, g.marked) as closes,
@@ -572,7 +573,7 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: {
       left join bet_grade_checks c on c.venue = g.venue and c.id = g.id
       where coalesce(b.closes_at, g.marked) < now() - interval '2 hours'
         and coalesce(b.closes_at, g.marked) > now() - interval '200 days'
-        and (c.asked_at is null or c.asked_at <= now() - (${recheckSql("c.verdict")}))) t
+        and (c.asked_at is null or c.asked_at <= now() - (${recheckSql("c.verdict", "c.closes_at")}))) t
     where n <= $1`, [perVenue])) as Array<{ venue: string; id: string; old: boolean; closes_at: string | null }>;
   if (!due.length) return "no closed bets to grade";
   await loadRefusals(sql);

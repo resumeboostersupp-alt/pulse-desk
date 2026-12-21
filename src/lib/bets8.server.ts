@@ -143,6 +143,35 @@ export const BY_KIND_SQL = `select v.venue, v.kind, count(*)::int as written,
   left join bet_results o on o.venue = v.other_venue and o.id = v.other_id
   group by 1, 2 order by 1, 2`;
 
+/**
+ * bets10 item 1: why a closed verdict has no result yet. Each written verdict past its written close with no result,
+ * by exchange and kind, split by what the grading queue last heard about its market (bet_grade_checks): "moved" (the
+ * live list now closes it later: Polymarket moved its end date, so it is not closed yet), "never asked", or the last
+ * answer (open = still trading past its date, pending = closed and not settled, missing = left out of an answered
+ * reply, failed = the request failed); and by hours since the written close. The oldest five ids per state are kept
+ * for a check by hand. Read only.
+ */
+export const WAITING_SQL = `with w as (
+    select v.venue, v.kind, v.id, v.closes_at,
+      case when b.closes_at is not null and b.closes_at > now() then 'moved'
+           when c.venue is null then 'never asked' else c.verdict end as state,
+      extract(epoch from (now() - v.closes_at)) / 3600 as hours, c.asks, c.asked_at
+    from bet_verdicts v
+    left join bet_results r on r.venue = v.venue and r.id = v.id
+    left join bets b on b.venue = v.venue and b.id = v.id
+    left join bet_grade_checks c on c.venue = v.venue and c.id = v.id
+    where v.graded_at is null and v.closes_at < now() and r.venue is null)
+  select venue, kind, state, count(*)::int as n,
+    count(*) filter (where hours < 6)::int as under_6h,
+    count(*) filter (where hours >= 6 and hours < 24)::int as h6_24,
+    count(*) filter (where hours >= 24 and hours < 72)::int as d1_3,
+    count(*) filter (where hours >= 72 and hours < 168)::int as d3_7,
+    count(*) filter (where hours >= 168)::int as over_7d,
+    max(hours)::float8 as oldest_hours, avg(asks)::float8 as mean_asks,
+    extract(epoch from (now() - min(asked_at))) / 3600 as longest_since_asked_hours,
+    (array_agg(id order by closes_at))[1:5] as oldest_ids
+  from w group by 1, 2, 3 order by 1, 2, 4 desc`;
+
 export async function ownerRead(sql: Sql, opts: { keys: string[]; full: boolean; breakdown: boolean }): Promise<Record<string, unknown>> {
   const want = opts.keys.filter((k) => OWNER_KEYS[k]);
   const rows = want.length ? ((await sql.query(`select key, value, at from kv where key = any($1::text[])`, [want.map((k) => OWNER_KEYS[k])])) as unknown as Array<{ key: string; value: unknown; at: unknown }>) : [];
@@ -168,6 +197,8 @@ export async function ownerRead(sql: Sql, opts: { keys: string[]; full: boolean;
     // bets9 item 2: the same counts per exchange and kind, so a kind with nothing graded says whether it was never
     // written, is still open, or closed and waits for a result (and for a pair, which leg's result).
     out.byKind = ((await sql.query(BY_KIND_SQL)) as unknown as Array<Record<string, unknown>>).map((x) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, k === "venue" || k === "kind" || k === "first_written" || k === "last_written" || k === "last_close" ? (v instanceof Date ? v.toISOString() : v) : Number(v)])));
+    // bets10 item 1: the closed-and-waiting rows split by what the grading queue last heard.
+    out.waiting = ((await sql.query(WAITING_SQL)) as unknown as Array<Record<string, unknown>>).map((x) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, k === "venue" || k === "kind" || k === "state" || k === "oldest_ids" ? v : v == null ? null : Number(v)])));
   }
   return out;
 }
