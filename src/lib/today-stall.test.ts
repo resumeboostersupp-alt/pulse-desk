@@ -31,7 +31,8 @@ test("every Today section's own read has a deadline", () => {
 test("the desk's start-up feeds cannot hold each other: the board and each queued feed have a deadline", () => {
   const desk = src("desk.tsx");
   assert.match(desk, /readWithin\(fetchBoard\(\), "The price board", BOARD_DEADLINE_MS\)/, "every feed waits behind the board");
-  assert.match(desk, /return readWithin\(tasks\[k\]\(\), `The \$\{k\} feed`, FEED_DEADLINE_MS\)/, "three lanes: three stuck feeds held the rest");
+  // tabs22: the task is started first so a held feed's lane can move on when its read answers (feed-hold.ts); the deadline is the same.
+  assert.match(desk, /const task = tasks\[k\]\(\);[\s\S]{0,300}readWithin\(task, `The \$\{k\} feed`, FEED_DEADLINE_MS\)/, "three lanes: three stuck feeds held the rest");
 });
 
 test("a failed read never shows as 'Loading…'", () => {
