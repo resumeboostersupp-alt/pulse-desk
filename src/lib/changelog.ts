@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "New media sources: Pew Research headlines on the bet event cards, two pollster feeds built and waiting",
+    changes: [
+      { kind: "data", text: "Bet event cards: Pew Research Center headlines are read behind the site's non-commercial switch (headline, outlet, time and link only, credited to Pew), so a Politics, Economy or Culture card can show Pew's survey findings as background." },
+      { kind: "data", text: "Emerson College Polling releases and Ballotpedia News are built for the bet event cards but stay off until the owner switches them on: Emerson has no terms page, and Ballotpedia's guidelines say not to scrape its site." },
+      { kind: "data", text: "Sources › News sources lists nine more sources checked and not added, each with its reason (Crystal Ball refused, Kraken and Finnhub terms, Substack newsletters, stale or column-only feeds)." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "Currencies show every policy rate, Undervalued shows the 52-week place, and ten tabs fold their Everything view",
     changes: [
       { kind: "feature", text: "Undervalued: each row says where its close sits in its 52-week range (\"7% · near low\", \"93% · near high\"), from the Screener's stored closes, so you can tell a cheap stock still falling from one that has already turned up." },
