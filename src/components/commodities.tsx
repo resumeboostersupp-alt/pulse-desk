@@ -1,3 +1,4 @@
+import { phoneCut } from "@/components/ui/phone-list";
 import { PageHeader } from "@/components/ui/page-header";
 import { KEPT_SOURCE } from "@/lib/petroleum-kept";
 import { NewsSentimentFold } from "@/components/news-sentiment-fold";
@@ -458,16 +459,18 @@ export const GROUP_FIRST = 3;
 function GroupCards({ group, defs, v, first }: { group: CommodityGroup; defs: readonly CommodityDef[]; v: CommoditiesView; first: number }) {
   const [all, setAll] = useState(false);
   const cut = !all && defs.length > first + 1;
+  // tabs25: with every group shown a phone starts each group with its first card (27,809 px tall with three each).
+  const phone = first === Infinity ? "" : phoneCut(1, defs.length, all);
   return (
     <section>
       <h3 className="text-base font-semibold">{group}</h3>
-      <div className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <div className={`mt-2 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 ${phone}`}>
         {(cut ? defs.slice(0, first) : defs).map((def) => (
           <Card key={def.id} def={def} v={v} />
         ))}
       </div>
-      {cut && (
-        <button type="button" className="mt-1 min-h-11 px-1 text-xs text-primary hover:underline sm:min-h-8" onClick={() => setAll(true)} data-show-first>
+      {(cut || phone) && (
+        <button type="button" className={`mt-1 min-h-11 px-1 text-xs text-primary hover:underline sm:min-h-8 ${cut ? "" : "sm:hidden"}`} onClick={() => setAll(true)} data-show-first>
           Show all {defs.length} {group.toLowerCase()}
         </button>
       )}

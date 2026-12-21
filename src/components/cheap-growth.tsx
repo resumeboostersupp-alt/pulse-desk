@@ -1,3 +1,4 @@
+import { PhoneList } from "@/components/ui/phone-list";
 import { newYorkNow } from "@/lib/nyse-calendar";
 import { useEffect, useState } from "react";
 import { useCatalystIndex } from "@/components/catalysts";
@@ -507,7 +508,7 @@ function PriceFlagNotes({ board, notes, complete, live }: { board: NonNullable<G
         <li>How long the cash lasts is the cash divided by one quarter's use. It ignores debt and any money the company could raise.</li>
         <li>These are descriptions, not a finding and not advice.</li>
       </ul>
-      <ul className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
+      <PhoneList first={3} total={notes.length} noun="companies" className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
         {notes.map((n) => {
           const d = n.detail;
           const now = live?.[n.symbol];
@@ -559,7 +560,7 @@ function PriceFlagNotes({ board, notes, complete, live }: { board: NonNullable<G
             </li>
           );
         })}
-      </ul>
+      </PhoneList>
     </section>
     </View>
   );

@@ -7091,6 +7091,40 @@ function NflPlayer({ pick, rank }: { pick: NflPick; rank: number }) {
   );
 }
 
+/**
+ * tabs25: a game's players by position. A phone starts with the likeliest name at each position (the page was 31,691 px
+ * tall there, 16 games of nine players); the others are one tap away. A computer shows them all.
+ */
+function NflGamePicks({ picks }: { picks: NflBoard["games"][number]["picks"] }) {
+  const [all, setAll] = useState(false);
+  const more = POSITIONS.reduce((n, p) => n + Math.max(0, picks[p].length - 1), 0);
+  return (
+    <>
+      <div className={`grid grid-cols-1 gap-x-6 px-4 py-2 sm:grid-cols-3 ${all ? "" : "max-sm:[&_li:nth-child(n+2)]:hidden"}`}>
+        {POSITIONS.map((p) => (
+          <div key={p}>
+            <p className="pt-2 text-xs uppercase tracking-wider text-muted">{POSITION_NAME[p]}</p>
+            {picks[p].length ? (
+              <ul className="divide-y divide-border">
+                {picks[p].map((pick, i) => (
+                  <NflPlayer key={pick.pid} pick={pick} rank={i} />
+                ))}
+              </ul>
+            ) : (
+              <p className="py-2 text-xs text-muted">No one with two games played.</p>
+            )}
+          </div>
+        ))}
+      </div>
+      {!all && more > 0 && (
+        <button type="button" onClick={() => setAll(true)} className="min-h-11 px-4 text-sm text-primary sm:hidden" data-phone-more="">
+          Show the other {more} players
+        </button>
+      )}
+    </>
+  );
+}
+
 function Nfl({ board, error }: { board: NflBoard | null; error: string | null }) {
   // A failed refresh keeps a board that had already loaded and says so above it (audit L7).
   if (error && !board) return <p className="text-sm text-down">{error}</p>;
@@ -7160,22 +7194,7 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
               )}
               {game.state !== "pre" && <p className="mt-1 text-xs text-muted">These are rebuilt from season figures and today's injury list, not saved from before kickoff, so a player hurt in the game drops out of them. The picks as they stood an hour before kickoff are on the Record tab.</p>}
             </div>
-            <div className="grid grid-cols-1 gap-x-6 px-4 py-2 sm:grid-cols-3">
-              {POSITIONS.map((p) => (
-                <div key={p}>
-                  <p className="pt-2 text-xs uppercase tracking-wider text-muted">{POSITION_NAME[p]}</p>
-                  {game.picks[p].length ? (
-                    <ul className="divide-y divide-border">
-                      {game.picks[p].map((pick, i) => (
-                        <NflPlayer key={pick.pid} pick={pick} rank={i} />
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="py-2 text-xs text-muted">No one with two games played.</p>
-                  )}
-                </div>
-              ))}
-            </div>
+            <NflGamePicks picks={game.picks} />
             {game.state === "pre" && used && scores && (
               <div className="px-4 pb-3">
                 <Recommend

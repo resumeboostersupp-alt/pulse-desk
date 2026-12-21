@@ -1,3 +1,4 @@
+import { PhoneList } from "@/components/ui/phone-list";
 import { LazyDetails } from "@/components/ui/lazy-details";
 import { newYorkNow } from "@/lib/nyse-calendar";
 // The "Under $10" page's breakout checklist: each listed stock's fuel, spark and confirmation gates and the chart rules
@@ -197,7 +198,7 @@ export function CheapBreakoutChecklist({ view, kit, load }: { view: CheapContext
       {load && !bv && <p className="mt-3 text-sm text-muted">The checklist did not load: {load.unavailable}</p>}
       {bv && !list.length && <p className="mt-3 text-sm text-muted">No stock is on the lists yet.</p>}
       {bv && list.length > 0 && (
-        <ul className="mt-3 divide-y divide-border rounded-lg border border-border">
+        <PhoneList first={8} total={list.length} noun="stocks" className="mt-3 divide-y divide-border rounded-lg border border-border">
           {list.map((e) => {
             const ctx = view.rows[e.symbol] ?? null;
             const row = bv.rows[e.symbol] ?? null;
@@ -247,7 +248,7 @@ export function CheapBreakoutChecklist({ view, kit, load }: { view: CheapContext
               </li>
             );
           })}
-        </ul>
+        </PhoneList>
       )}
       {bv && (
         <Fold summary="How the checklist is read" hint="sources, lines and what is not built" className="mt-3" inset lazy>

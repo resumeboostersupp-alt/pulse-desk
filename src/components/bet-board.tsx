@@ -4,6 +4,7 @@
 // market opening in place with its quote, spread after fees, depth, open interest, rules, a week's chart with the
 // outside view, how often markets at its price came true and the same bet on the other exchange. Method is folded.
 // Display only: nothing here places an order, sizes a stake or advises anyone. Missing figures show "–".
+import { PhoneList } from "@/components/ui/phone-list";
 import { AnswerLine } from "@/components/ui/answer-line";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -440,11 +441,11 @@ function LeadList({ title, hint, rows, extra, openId, setOpen, empty }: { title:
     <div className="min-w-0 rounded-xl border border-border">
       <p className="border-b border-border px-3 py-2 sm:px-4"><span className="text-sm font-semibold">{title}</span> <span className="text-xs text-muted">· {hint}</span></p>
       {rows.length ? (
-        <ul className="divide-y divide-border">
+        <PhoneList first={4} total={rows.length} noun="markets" className="divide-y divide-border">
           {rows.map((r) => (
             <MarketLine key={`${title}-${r.id}`} row={r} extra={extra(r)} open={openId === `${title}|${r.id}`} onToggle={() => setOpen(openId === `${title}|${r.id}` ? null : `${title}|${r.id}`)} />
           ))}
-        </ul>
+        </PhoneList>
       ) : (
         <p className="px-4 py-3 text-sm text-muted">{empty}</p>
       )}
@@ -792,11 +793,11 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
               {subject || "Every subject"}{board.bets?.on ? " · Bets only" : ""}{filter ? ` · ${FILTER_NAMES[filter]}` : ""}{board.query.q ? ` · "${board.query.q}"` : ""} · showing {board.total ? `${(board.offset + 1).toLocaleString("en-US")}–${(board.offset + board.rows.length).toLocaleString("en-US")}` : "0"} of {board.total.toLocaleString("en-US")} open markets, {SORT_NAMES[(SORTS as readonly string[]).includes(board.query.sort) ? (board.query.sort as (typeof SORTS)[number]) : "volume"].toLowerCase()} first
             </p>
             {board.rows.length ? (
-              <ul className="divide-y divide-border">
+              <PhoneList key={`${board.offset}`} first={10} total={board.rows.length} noun="on this page" className="divide-y divide-border">
                 {board.rows.map((r) => (
                   <MarketLine key={`row-${r.id}`} row={r} extra={<span>{r.subject}{r.other ? " · on both exchanges" : ""}</span>} open={openId === `row|${r.id}`} onToggle={() => setOpenId(openId === `row|${r.id}` ? null : `row|${r.id}`)} />
                 ))}
-              </ul>
+              </PhoneList>
             ) : (
               <p className="px-4 py-3 text-sm text-muted">{board.bets?.on ? "– No open market here has an edge after fees that the verdict rule accepts: every one reads NO BET." : "– No open market here passes this filter."}</p>
             )}
