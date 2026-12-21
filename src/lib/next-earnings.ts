@@ -47,3 +47,27 @@ export function earningsLine(e: NextEarnings | null | undefined, today: string, 
   const timing = e.timing === "b" ? " before open" : e.timing === "a" ? " after close" : "";
   return { text: `Earnings ${wd} ${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}${timing}, ${when}${e.confirmed ? "" : " (expected)"}`, old, title };
 }
+
+/**
+ * tabs23: the same date in a table cell's few words: "Mar 10 · 9d", "today", "tomorrow" (a "~" before the day when
+ * the date is expected, not confirmed), "none ahead", "not read". The full line (earningsLine) goes in its hover text.
+ */
+export function earningsShort(e: NextEarnings | null | undefined, today: string): string {
+  if (!e) return "not read";
+  if (!e.date) return "none ahead";
+  const days = Math.round((dayMs(e.date) - dayMs(today)) / 86_400_000);
+  if (days === 0) return `${e.confirmed ? "" : "~"}today`;
+  if (days === 1) return `${e.confirmed ? "" : "~"}tomorrow`;
+  const d = new Date(dayMs(e.date));
+  return `${e.confirmed ? "" : "~"}${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()} · ${days}d`;
+}
+
+/** Inside this many days a report is close enough to colour the cell (gap risk the row's own reading does not see). */
+export const EARNINGS_SOON_DAYS = 7;
+
+/** Whether the next report falls inside EARNINGS_SOON_DAYS (today included). */
+export function earningsSoon(e: NextEarnings | null | undefined, today: string): boolean {
+  if (!e?.date) return false;
+  const days = Math.round((dayMs(e.date) - dayMs(today)) / 86_400_000);
+  return days >= 0 && days <= EARNINGS_SOON_DAYS;
+}
