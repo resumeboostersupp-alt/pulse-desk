@@ -97,3 +97,40 @@ export function uncheckedCodes(text) {
   }
   return out;
 }
+
+/** A run block's commands with backslash continuations joined: [{ line, text }] (line numbers are 1-based). */
+function commands(block) {
+  const out = [];
+  let cur = null;
+  block.lines.forEach((l, k) => {
+    cur ??= { line: block.start + k, text: "" };
+    cur.text += ` ${l.trim().replace(/\\$/, "")}`;
+    if (!/\\\s*$/.test(l)) { out.push(cur); cur = null; }
+  });
+  if (cur) out.push(cur);
+  return out;
+}
+
+/** A program that does a job's own work (not a reader of its output such as jq, cat or head). */
+const WORK = /(?:^|[;&|(]\s*|\bdo\s+|\bthen\s+)(?:\w+=\S*\s+)*(?:node|npm|npx|python3?|bash\s+scripts\/\S+)\s/;
+
+/**
+ * cicd2 round 2: exit codes thrown away. GitHub runs a step with `bash -e` and no pipefail, so `node x.mjs | tee log`
+ * takes tee's exit code; `node x.mjs || true` and `set +e` drop it outright.
+ */
+export function lostExitCodes(text) {
+  const out = [];
+  for (const b of runBlocks(text)) {
+    let pipefail = false;
+    for (const c of commands(b)) {
+      if (/\bset\s+-[a-z]*o\s+pipefail\b/.test(c.text)) pipefail = true;
+      if (/\bset\s+\+e\b/.test(c.text)) out.push({ line: c.line, kind: "set +e" });
+      // Inside $( ... ) the value is what is kept; a pipe there is judged by what the step does with it.
+      const bare = c.text.replace(/\$\([^()]*(?:\([^()]*\)[^()]*)*\)/g, "$V").replace(/"[^"]*"|'[^']*'/g, '""').trim();
+      if (!WORK.test(bare)) continue;
+      if (/\|\|\s*(?:true|:)\s*$/.test(bare)) out.push({ line: c.line, kind: "exit code ignored" });
+      else if (!pipefail && /(?:node|npm|npx|python3?|bash)\s[^|]*[^|]\|(?!\|)/.test(bare)) out.push({ line: c.line, kind: "pipe without pipefail" });
+    }
+  }
+  return out;
+}

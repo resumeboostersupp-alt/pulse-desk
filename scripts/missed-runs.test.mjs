@@ -44,6 +44,19 @@ test("weekday and market-hours jobs are not late over a weekend or a night", () 
   assert.equal(missedStarts(explosive, T("2026-12-18T23:40:00Z"), T("2026-12-21T13:00:00Z")), null);
 });
 
+test("cicd2 round 2: every timed data job turns late when it stops for good, and stays late (weekly jobs, weekends)", () => {
+  const last = T("2026-12-14T00:00:00Z");
+  for (const s of WORKFLOW_SCHEDULES) {
+    let since = null;
+    for (let h = 6; h <= 34 * 24; h += 6) {
+      const late = missedStarts(s, last, last + h * 3_600_000);
+      if (late) since ??= h;
+      else assert.equal(since, null, `${s.file} was late after ${since} h and quiet again after ${h} h`);
+    }
+    assert.ok(since != null, `${s.file} is never called late`);
+  }
+});
+
 test("the stored list: judged as of its own time; branch runs and unlisted jobs left to the stall rule", () => {
   const storedAt = T("2026-12-21T11:50:00Z");
   const log = {

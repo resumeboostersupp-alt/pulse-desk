@@ -36,6 +36,12 @@ jobs:
           head -c 1500 uw.json || true
           case "$code" in 200|409) ;; *) echo; echo "::error::universe-run answered HTTP $code (200 or 409 expected)"; exit 1 ;; esac
           echo
+          # cicd2 round 2: the route answers HTTP 200 with ok:false when the pass broke. A refusal by the source stops the
+          # read for the day on purpose ("stopped for today", retried tomorrow), so that one is a warning.
+          if [ "$code" = "200" ] && [ "$(jq -r '.ok' uw.json)" != "true" ]; then
+            if jq -r '.note' uw.json | grep -q "failed: "; then echo "::error::the every-stock pass failed (see its note above)"; exit 1; fi
+            echo "::warning::the every-stock pass stopped early (see its note above)"
+          fi
       # screener2 (2026-12-20): the Screener's every-stock rows from what the pass just stored (store only, no outside
       # request): one call, up to 150 s (inside the database window with the pass), continuing from the last call's place in the list.
       - name: The Screener's every-stock rows
@@ -50,3 +56,4 @@ jobs:
           head -c 1500 sc.json || true
           case "$code" in 200|409) ;; *) echo; echo "::error::screener-build answered HTTP $code (200 or 409 expected)"; exit 1 ;; esac
           echo
+          if [ "$code" = "200" ] && [ "$(jq -r '.ok' sc.json)" != "true" ]; then echo "::error::the Screener's rows were not built (see the note above)"; exit 1; fi

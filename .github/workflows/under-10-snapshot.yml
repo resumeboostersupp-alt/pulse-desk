@@ -37,7 +37,8 @@ jobs:
             echo "try $i: status $code"; head -c 400 out.json 2>/dev/null; echo
             if [ "$code" = "409" ]; then sleep 60; continue; fi
             if [ "$code" != "200" ]; then echo "::error::the job route answered $code"; exit 1; fi
-            if [ "$(jq -r '.ok' out.json)" != "true" ]; then echo "::warning::the Under $10 lists not stored: $(jq -r '.why' out.json)"; fi
+            # cicd2 round 2: this run exists to store the copy, so an answer that stored nothing fails it (it was a warning on a green run).
+            if [ "$(jq -r '.ok' out.json)" != "true" ]; then echo "::error::the Under $10 lists not stored: $(jq -r '.why' out.json)"; exit 1; fi
             exit 0
           done
           echo "::error::no database window opened"; exit 1
