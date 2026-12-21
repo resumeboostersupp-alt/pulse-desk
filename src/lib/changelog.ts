@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "A full error sweep of the stored data begins, and the dividend check names a cause for every gap",
+    changes: [
+      { kind: "data", text: "The nightly dividend check counts Marketstack's cent-rounded amounts as the same payment (0.007 stored as 0.01), and names a cause for every pair still apart: two payments on one day, a whole-number ratio, a foreign net or other-currency amount, or unexplained." },
+      { kind: "data", text: "Behind the scenes: a read-only error sweep covers every stored price, listing, dividend, fundamentals, bet and ledger row across the whole history (44 checks), so errors can be counted and fixed at their source." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "Quality and value figures reach every company, and analysts' estimates are kept from today",
     changes: [
       { kind: "data", text: "The company-filings reader now fetches each company's reported figures (F-score, gross profitability, accruals, asset growth, debt, interest cover, share issuance) before reading its documents, so those figures reach every listed company in days instead of weeks (110 of 5,488 companies had them). The quality and value challenger registered today is tried once they cover 30% of stock-dates." },
