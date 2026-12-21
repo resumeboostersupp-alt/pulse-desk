@@ -203,3 +203,50 @@ test("item 6: Best bets draws its top ten ranked rows until opened, the order an
   assert.match(tsx, /groupByEvent\(shownBestRows\(part\.rows, all\)\)/);
   assert.match(tsx, /Show all \$\{part\.rows\.length\} rows/);
 });
+
+test("item 1: NFL closing-line value on made-up rows: the lean, the sign of the move, the join, the placebo", async () => {
+  const { CLV_RULE, clvLine, clvPlacebo, clvSummary } = await import("./nfl-clv.ts");
+  // Four games of one week: two leaned home (the line moved home in one, away in the other), one leaned away (the line
+  // moved away: toward), one inside the lean band (not leaned), one with no closing line yet.
+  const rows = [
+    { id: "a", season: 2026, week: 14, market: 0.6, figure: 0.63 },
+    { id: "b", season: 2026, week: 14, market: 0.5, figure: 0.52 },
+    { id: "c", season: 2026, week: 14, market: 0.4, figure: 0.37 },
+    { id: "d", season: 2026, week: 14, market: 0.55, figure: 0.555 },
+    { id: "e", season: 2026, week: 15, market: 0.5, figure: 0.6 },
+    { id: "f", season: 2026, week: 15, market: null, figure: 0.6 },
+  ];
+  const results = [{ id: "a", close: 0.62 }, { id: "b", close: 0.49 }, { id: "c", close: 0.38 }, { id: "d", close: 0.6 }, { id: "f", close: 0.5 }];
+  const s = clvSummary("anchored", rows, results);
+  assert.equal(s.joined, 4, "e has no closing line, f no written market");
+  assert.equal(s.waiting, 1);
+  assert.equal(s.leaned, 3);
+  assert.equal(s.toward, 2);
+  assert.equal(s.against, 1);
+  assert.equal(s.unmoved, 0);
+  assert.ok(Math.abs(s.mean! - (0.02 - 0.01 + 0.02) / 3) < 1e-12, String(s.mean));
+  assert.equal(s.weeks, 1);
+  assert.ok(Math.abs(s.meanMove! - (0.02 + 0.01 + 0.02 + 0.05) / 4) < 1e-12);
+  assert.match(clvLine(s), /described, not tested yet; judged 2028-01-10/);
+  assert.match(clvLine(s), /in 3 of 4 games; the line then moved its way in 2, against it in 1, not at all in 0, mean \+1\.00 points/);
+  assert.match(clvLine(null), /not read/);
+  assert.match(clvLine(clvSummary("model", rows, [])), /no game with a closing line yet/);
+  // Exactly a point off the market leans (the registered band is inclusive).
+  assert.equal(clvSummary("model", [{ id: "x", season: 2026, week: 14, market: 0.5, figure: 0.51 }], [{ id: "x", close: 0.5 }]).leaned, 1);
+  assert.equal(CLV_RULE.t, 2.24);
+  // Placebo: deterministic, and a share between 0 and 1.
+  const p = clvPlacebo(rows, results, 50);
+  assert.ok(p >= 0 && p <= 1);
+  assert.equal(clvPlacebo(rows, results, 50), p);
+});
+
+test("item 1: the closing line is the games file's moneylines after the game, carried on the core's results", async () => {
+  const src = readFileSync(new URL("./nfl-data.ts", import.meta.url), "utf8");
+  assert.match(src, /homeScore: g\.homeScore!, awayScore: g\.awayScore!, close: marketChance\(g\.homeMl, g\.awayMl\)/);
+  const server = readFileSync(new URL("./nfl-data.server.ts", import.meta.url), "utf8");
+  assert.match(server, /clvSummary\("model", Object\.values\(store\.rows\)\.map\(\(r\) => \(\{ id: r\.id, season: r\.season, week: r\.week, market: r\.market\.home, figure: r\.model\.home \}\)\)/);
+  assert.match(server, /clvSummary\("anchored", Object\.values\(store\.rows\)\.map\(\(r\) => \(\{ id: r\.id, season: r\.season, week: r\.week, market: r\.market, figure: r\.anchored \}\)\)/);
+  const reg = JSON.parse(readFileSync(new URL("../../research/register.json", import.meta.url), "utf8")) as { entries: Array<{ id: string }> };
+  const { CLV_ID } = await import("./nfl-clv.ts");
+  assert.ok(reg.entries.some((e) => e.id === CLV_ID), "registered before the join");
+});

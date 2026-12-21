@@ -73,6 +73,7 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 history-v2) for the boards; bets7-history.yml; write window only; store only.
 //   /api/jobs?timing=value-board[&venue=kalshi|polymarket|both]   tabs16: read only. One full read of a bets board with each
 //                                                 read's time, and the timings of the kept board pages show. No outside host.
+//   /api/jobs?nfl=clv                           accuracy2: read only. The NFL forward figures' closing-line value (nfl-clv.ts).
 //   /api/jobs?bets=record[&keys=bets5,bets6,...][&full=1][&breakdown=0]   bets8: read only. The kept bets records (kv
 //                                                 bets5-verdict-record, -judged, bets6-ladder-record, bets7-history-v2,
 //                                                 -judged, bets8-forward-record) and the graded verdicts grouped by exchange,
@@ -414,6 +415,12 @@ export const Route = createFileRoute("/api/jobs")({
             const timings: Record<string, number> = {};
             const board = await m.valueBoard(sql, { venue }, Date.now(), timings);
             return Response.json({ ok: true, venue: board.venue, timings, cards: board.cards.length, total: board.total, kept: kept ? { at: kept.at, stale: kept.stale, timings: kept.timings } : null }, { headers: { "cache-control": "no-store" } });
+          }
+          if (params.get("nfl") === "clv") {
+            // accuracy2: the NFL forward figures' closing-line value (2026-12-21-accuracy2-nfl-closing-line-value), read
+            // only from the stored rows and the kept core; no outside request, no write.
+            const { readNflClv } = await import("@/lib/nfl-data.server");
+            return Response.json({ ok: true, ...(await readNflClv()) }, { headers: { "cache-control": "no-store" } });
           }
           if (params.get("bets") === "record") {
             // bets8: the bets forward records for the owner, builders and the integrator, read only (kv rows and one
