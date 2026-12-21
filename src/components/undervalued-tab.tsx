@@ -7,6 +7,8 @@
 import { SinceCall } from "@/components/since-call";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { EarningsCell, useNextEarnings } from "@/components/ui/earnings-cell";
+import { Range52Cell, useRange52 } from "@/components/ui/range52-cell";
+import type { Range52For } from "@/lib/range52.functions";
 import type { EarningsFor } from "@/lib/next-earnings.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { loadValue, loadValueForSymbol, type PastTest, type ValueFor, type ValueListRow, type ValueLoad, type ValueQuery, type Verdict } from "@/lib/value/value.functions";
@@ -72,6 +74,12 @@ const Earnings = createContext<EarningsFor | null | undefined>(undefined);
 function NextReport({ symbol }: { symbol: string }) {
   return <EarningsCell got={useContext(Earnings)} symbol={symbol} />;
 }
+// tabs24: where each row's close sits in its 52-week range (one read for the page's rows): a cheap stock at its low is
+// a different buy from one at its high.
+const Range52s = createContext<Range52For | null | undefined>(undefined);
+function Place52({ symbol, day }: { symbol: string; day: string }) {
+  return <Range52Cell got={useContext(Range52s)} symbol={symbol} day={day} />;
+}
 const COLS: Col[] = [
   { key: "verdict", group: "", label: "Verdict", title: `${VALUE_WORDS.word}: in the top fifth of the list, quality passes and no Sell signal. Otherwise NOT A BUY with the reason. ${VALUE_WORDS.proven ? "" : "Not a proven edge: its forward record is still running."}`, cell: (r) => <span className="flex flex-col gap-0.5"><VerdictBadge v={r.verdict} /><span className="text-[11px] text-muted" title={r.verdict.line}>{reasonText(r.verdict)}</span></span> },
   { key: "rank", group: "", label: "#", title: "The list's own order: quality passes, then unclear, then value trap risk; within each, value score high to low", cell: (r) => r.rank },
@@ -80,6 +88,7 @@ const COLS: Col[] = [
   // tabs21: under the close the score was worked on, the price now and the move since, once the stream has a newer print.
   { key: "close", group: "", label: "Price", title: "The session close the score was worked on; under it, the price now and the move since when the stream has a newer print", cell: (r) => <><span title={`The ${r.day} close; source: ${SOURCES.close}`}>${r.close.toFixed(2)}</span><SinceCall symbol={r.s} kind="equity" close={r.close} day={r.day} compact /></> },
   { key: null, group: "", label: "Next report", title: "When the company next reports earnings, from the dates the site stores (Nasdaq's per-stock date and its calendar); ~ an expected date, bold inside a week, amber when the date was read more than 3 days ago", cell: (r) => <NextReport symbol={r.s} /> },
+  { key: null, group: "", label: "52-week place", title: "Where the close sits between the lowest (0%) and highest (100%) daily close of the last 52 weeks, from the Screener's stored rows; red near the low (10% or under), green near the high (90% or over)", cell: (r) => <Place52 symbol={r.s} day={r.day} /> },
   { key: "marketValue", group: "", label: "Mkt value", title: "Close times the filed share count (split adjusted)", cell: (r) => <span title={secTitle(r, "Market value")}>{bn(r.marketValue)}</span> },
   { key: null, group: "", label: "Sector", title: "Nasdaq's sector for the listing", cell: (r) => <span className="text-muted">{r.sector || "–"}</span> },
   { key: "pe", group: "Valuation", label: "P/E", title: "Price over twelve months' earnings", cell: (r) => <F f={r.ratios.pe} show={(v) => v.toFixed(1)} title={secTitle(r, "P/E")} /> },
@@ -141,6 +150,7 @@ export function UndervaluedTab() {
   const hidden = page ? sparseHidden(page.rows, q.sort) : [];
   const cols = hidden.length ? COLS.filter((c) => !hidden.some((h) => h.key === c.key)) : COLS;
   const earnings = useNextEarnings(page ? page.rows.map((r) => r.s) : []);
+  const places = useRange52(page ? page.rows.map((r) => r.s) : []);
   const sortBy = (key: ColumnKey) => set({ sort: key, dir: q.sort === key ? (q.dir === "asc" ? "desc" : "asc") : key === "rank" || key === "verdict" || key === "pe" || key === "evEbit" || key === "evSales" || key === "pb" || key === "forwardPe" || key === "peg" ? "asc" : "desc" });
   const sel = "rounded-md border border-border bg-surface px-2 py-1 text-sm";
 
@@ -187,6 +197,7 @@ export function UndervaluedTab() {
             </p>
           )}
           <Earnings.Provider value={earnings}>
+          <Range52s.Provider value={places}>
           <div className="overflow-x-auto rounded-xl border border-border">
             <table className="w-full text-sm">
               <thead className="bg-surface text-left text-xs text-muted">
@@ -208,6 +219,7 @@ export function UndervaluedTab() {
               </tbody>
             </table>
           </div>
+          </Range52s.Provider>
           </Earnings.Provider>
           <div className="flex items-center gap-2 text-xs text-muted">
             <span>{page.total ? `${n0(q.offset + 1)}–${n0(Math.min(page.total, q.offset + q.limit))} of ${n0(page.total)}` : "0"}</span>

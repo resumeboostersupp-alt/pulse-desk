@@ -111,3 +111,46 @@ test("the pages hold the place of what loads late: Bets' header lines, Data stat
   assert.match(src("free-sweep-2.tsx"), /\{feed === undefined && <p className=\{`text-sm text-muted \$\{hold \?\? ""\}`\}>Reading…<\/p>\}/);
   assert.match(src("free-sweep-2.tsx"), /<Block feed=\{f\} hold="min-h-\[40rem\]">\n\s*\{\(d\) => \(\n\s*<div className="space-y-1">\n\s*<p className="text-sm">\n\s*<span className="font-mono font-semibold">\{num\(d\.total\)\}<\/span> trials due/);
 });
+
+// ---------------------------------------------------------------- Undervalued: each row's place in its 52-week range
+// tabs23's list for Undervalued, item 2: a cheap stock at its 52-week low is a different buy from one at its high; the
+// list showed neither. From the Screener's stored rows (screener_rows.range52), one read for the page's rows.
+
+test("52-week place: the cell's words, colour and hover", async () => {
+  const { rangeWords } = await import("./range52.ts");
+  assert.deepEqual(rangeWords({ place: 0.07, high: false, day: "2026-12-18" }, "2026-12-18").text, "7% · near low");
+  assert.equal(rangeWords({ place: 0.07, high: false, day: "2026-12-18" }, "2026-12-18").tone, "low");
+  assert.equal(rangeWords({ place: 0.1, high: false, day: null }, null).text, "10% · near low");
+  assert.equal(rangeWords({ place: 0.55, high: false, day: null }, null).text, "55%");
+  assert.equal(rangeWords({ place: 0.55, high: false, day: null }, null).tone, "mid");
+  assert.equal(rangeWords({ place: 0.93, high: false, day: null }, null).text, "93% · near high");
+  assert.equal(rangeWords({ place: 1, high: true, day: null }, null).text, "100% · at high");
+  assert.equal(rangeWords({ place: 1.2, high: false, day: null }, null).text, "100% · at high", "clamped");
+  assert.equal(rangeWords({ place: null, high: null, day: "2026-12-18" }, null).text, "< 52 weeks");
+  assert.equal(rangeWords(null, null).text, "not read");
+  assert.match(rangeWords({ place: 0.5, high: false, day: "2026-12-17" }, "2026-12-18").title, /Measured on the 2026-12-17 close; the score above used the 2026-12-18 close\./);
+});
+
+test("52-week place: one query for the page's rows, bad symbols dropped, nulls kept as 'under 52 weeks'", async () => {
+  const { readRange52 } = await import("./range52.server.ts");
+  const asked: unknown[][] = [];
+  const sql = (async (strings: TemplateStringsArray, ...values: unknown[]) => {
+    asked.push(values);
+    assert.match(strings.join("?"), /from screener_rows where symbol = any\(\?::text\[\]\)/);
+    return [{ symbol: "PFE", range52: "0.0412", high52: false, day: "2026-12-18" }, { symbol: "NEW", range52: null, high52: null, day: "2026-12-18" }];
+  }) as never;
+  const got = await readRange52(sql, ["PFE", "NEW", "PFE", "bad sym;"]);
+  assert.equal(asked.length, 1);
+  assert.deepEqual(asked[0][0], ["PFE", "NEW"]);
+  assert.deepEqual(got.PFE, { place: 0.0412, high: false, day: "2026-12-18" });
+  assert.deepEqual(got.NEW, { place: null, high: null, day: "2026-12-18" });
+  assert.deepEqual(await readRange52(sql, []), {});
+});
+
+test("52-week place: Undervalued's column reads the page's rows once and sits after Next report", async () => {
+  const { readFileSync } = await import("node:fs");
+  const u = readFileSync(new URL("../components/undervalued-tab.tsx", import.meta.url), "utf8");
+  assert.match(u, /const places = useRange52\(page \? page\.rows\.map\(\(r\) => r\.s\) : \[\]\);/);
+  assert.match(u, /<NextReport symbol=\{r\.s\} \/> \},\n\s*\{ key: null, group: "", label: "52-week place"/);
+  assert.match(u, /<Range52s\.Provider value=\{places\}>/);
+});
