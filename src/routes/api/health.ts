@@ -287,10 +287,12 @@ async function healthGet(request: Request): Promise<Response> {
           const proofDigest = await (await import("@/lib/proof-digest.server")).digestHealthBlock(sql, now.getTime()).catch(() => null);
           // jobs1: failed GitHub runs in the last 24 hours (the Watch job's stored list) and the hand-kept tables' dates.
           const actions = await (async () => {
-            const { ACTIONS_RUNS_KEY, failureItems } = await import("@/lib/actions-runs");
+            const [{ ACTIONS_RUNS_KEY, failureItems }, { lateItems }, { WORKFLOW_SCHEDULES }] = await Promise.all([import("@/lib/actions-runs"), import("@/lib/missed-runs"), import("@/lib/workflow-schedules")]);
             const [row] = await sql<{ value: unknown }>`select value from kv where key = ${ACTIONS_RUNS_KEY}`;
             const raw = typeof row?.value === "string" ? JSON.parse(row.value) : (row?.value ?? null);
-            return { failed: failureItems(raw && typeof raw.storedAt === "number" ? raw : null, now.getTime()) };
+            const log = raw && typeof raw.storedAt === "number" ? raw : null;
+            // cicd1: the missed-run alarm (missed-runs.ts): each timed data job more than two cadences late, amber.
+            return { failed: failureItems(log, now.getTime()), late: lateItems(log, WORKFLOW_SCHEDULES, now.getTime()) };
           })().catch(() => null);
           const handTables = await import("@/lib/hand-tables").then((m) => m.handTableItems(now.toISOString().slice(0, 10))).catch(() => null);
           // Every stock (universe-wide.server.ts, marketstack3 b): listings by venue, how many carry a price and how fresh.

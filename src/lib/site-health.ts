@@ -115,6 +115,9 @@ export function healthItems(body: unknown, httpStatus: number | null = null): He
     const level = asLevel(f.level) ?? "amber";
     out.push({ id: `actions:${text(f.id)}`, group: "jobs", level, text: text(f.text), todo: "Open the run from Sources > Data status (Every GitHub job's last run) or GitHub Actions, read the failed step, and fix the cause; a run that is fixed by the next one clears this within 24 hours." });
   }
+  // cicd1: each timed data job more than two cadences late (missed-runs.ts lateItems): amber, shown here and on
+  // /api/health; the upkeep's stall rule opens the issue if it stays stopped.
+  for (const l of arr(obj(b.actions)?.late)) out.push({ id: `actions:${text(l.id)}`, group: "jobs", level: "amber", text: text(l.text), todo: "Open the job in GitHub Actions: if it says it was disabled, press Enable workflow; otherwise run it by hand and check the Clock's health line (the clock restarts dropped half-hourly starts). docs/OWNER-RUNBOOK.md, 'Jobs stopped'." });
   // jobs1: the hand-kept tables (hand-tables.ts): amber 45 days and red 14 days before their test turns CI red.
   for (const h of arr(b.handTables)) {
     const level = asLevel(h.level);
