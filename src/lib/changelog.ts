@@ -9,6 +9,19 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "Undervalued says when each company reports, and long pages fold on a phone",
+    changes: [
+      { kind: "feature", text: "Undervalued: each row says when the company next reports (\"Jan 29 · 39d\", bold inside a week), from the earnings dates the site already stores, so you can see a cheap stock that sits just before its results." },
+      { kind: "feature", text: "Dividends: under the estimated next ex-day, the last session to buy and still be paid it (\"buy by Jan 13\"), so you know how long you have; both are estimates, never an announced date." },
+      { kind: "fix", text: "Fund, coin and currency pages read only their own market's 5- and 20-day range, instead of waiting for all fourteen markets' charts read one after another, so the page finishes loading seconds sooner." },
+      { kind: "fix", text: "On a phone, every open question on Bets, Kalshi and Polymarket keeps the screen's width: the badge and chance sat beside it and squeezed it to one word a line, about 1,300 px a question." },
+      { kind: "fix", text: "Empty cells say why: the Breakout watchlist's growth columns (\"not read yet\", \"none filed\", \"no year-ago\") and Undervalued's figures, Signal (\"not scored\") and News mood (\"no news\"), so a blank no longer looks like a zero or a fault." },
+      { kind: "fix", text: "Everything on Economy, Politics, Setups, Deals and Futures shows the main part and folds the rest, like the other long tabs; Deals' waiting headlines and Best buys show their first rows with the rest one tap away, so a phone reaches the figures sooner." },
+      { kind: "fix", text: "The likely-laggard list, the model portfolio and Futures in context hold their place while they load, so what sits under them no longer jumps." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "A full error sweep of the stored data begins, and the dividend check names a cause for every gap",
     changes: [
       { kind: "data", text: "The nightly dividend check counts Marketstack's cent-rounded amounts as the same payment (0.007 stored as 0.01), and names a cause for every pair still apart: two payments on one day, a whole-number ratio, a foreign net or other-currency amount, or unexplained." },
