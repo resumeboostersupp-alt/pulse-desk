@@ -9,6 +9,19 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "Currencies show every policy rate, Undervalued shows the 52-week place, and ten tabs fold their Everything view",
+    changes: [
+      { kind: "feature", text: "Undervalued: each row says where its close sits in its 52-week range (\"7% · near low\", \"93% · near high\"), from the Screener's stored closes, so you can tell a cheap stock still falling from one that has already turned up." },
+      { kind: "feature", text: "Dividends: a row's drawer says when the company next reports, beside the estimated next ex-day, so you can see a payment decision coming with the results." },
+      { kind: "fix", text: "Currencies in context shows every central bank's policy rate and each pair's rate gap at once, from the last rates read (each with its own date), instead of empty cards and \"no rate read\" on every row while a cold server asks eight banks." },
+      { kind: "fix", text: "Options finishes loading seconds sooner: the Bitcoin and Ether options cards are read at the same time as the trades instead of after them, and Everything shows the trades and folds the other sub-tabs." },
+      { kind: "fix", text: "Everything on Options, News, Currencies, Crypto, Today, Windows, Macro, Picks, Live and Swing shows the main part and folds the rest, so a phone reaches the figures sooner (these were 13,800 to 28,000 px tall)." },
+      { kind: "fix", text: "Pages stop jumping while they load: the report card and Data status on Sources, What holds up and the passed tests on Proof, the swing ranking, the federal contracts, AI and FDA blocks, the trials card and the Bets header hold their place until their figures arrive." },
+      { kind: "fix", text: "On a phone, every Record view shows the first 12 markets with \"Show all\" (they were 4.5 to 7 times as tall as on a computer)." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "The buy ratings audited: the BUY record fills from the next close, and the screener filters by rating and record",
     changes: [
       { kind: "fix", text: "The Signal card's BUY record had kept nothing: its first four sessions (Dec 15-18) were written empty because SPY's prices were missing. A session the rule could not read is now tried again instead of being written empty, so the BUY rating's live record starts filling from the next close." },
