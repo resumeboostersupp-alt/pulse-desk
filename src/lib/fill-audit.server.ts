@@ -4,7 +4,7 @@
 //   2. The listings with fill rows, those with a placeholder first and then the most fill rows, each run through the
 //      screen on its whole stored Marketstack history (at most `limit` listings, 40 by default, inside 20 seconds).
 import type { Sql } from "./db.ts";
-import { auditFillRows, PLACEHOLDER_MAX, type FillVerdict } from "./fill-audit.ts";
+import { auditDayQuotes, auditFillRows, PLACEHOLDER_MAX, type DayQuoteRow, type FillVerdict } from "./fill-audit.ts";
 
 export const FILL_SOURCE = "marketstack-eod";
 
@@ -40,4 +40,14 @@ export async function auditFill(sql: Sql, opts: { limit?: number; budgetMs?: num
     fill: { rows: bySymbol.reduce((a, r) => a + Number(r.n), 0), listings: bySymbol.length },
     screened: { listings: screened, ofListings: bySymbol.length, flagged, flaggedRows: flagged.reduce((a, f) => a + f.rows.length, 0), stoppedEarly: stoppedEarly || screened < bySymbol.length },
   };
+}
+
+/** pipeline6 item 5: the stored day's quotes through the registered screen's constants (read only). /api/collect?only=day-quotes-audit */
+export async function auditDayQuotesStore(sql: Sql): Promise<{ day: string | null; at: string | null; rows: number; hits: number; byWhy: Record<string, number>; top: ReturnType<typeof auditDayQuotes>["hits"] }> {
+  const [row] = await sql<{ value: unknown }>`select value from kv where key = 'day-quotes'`;
+  const v = (typeof row?.value === "string" ? JSON.parse(row.value) : row?.value) as { day?: string; at?: string; rows?: Record<string, DayQuoteRow> } | null;
+  const a = auditDayQuotes(v?.rows);
+  const byWhy: Record<string, number> = {};
+  for (const h of a.hits) byWhy[h.why] = (byWhy[h.why] ?? 0) + 1;
+  return { day: v?.day ?? null, at: v?.at ?? null, rows: a.rows, hits: a.hits.length, byWhy, top: a.hits.slice(0, 100) };
 }

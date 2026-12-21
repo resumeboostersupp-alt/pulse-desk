@@ -137,3 +137,11 @@ test("coin lists: the committed data files carry no miss count yet and the build
   for (const m of [more.MORE_COINS_MISSES, venue.VENUE_COINS_MISSES]) assert.ok(m === undefined || (typeof m === "object" && m !== null));
   assert.ok(Array.isArray(more.MORE_COINBASE_COINS) && Array.isArray(more.KRAKEN_COINS) && Array.isArray(venue.VENUE_COINS));
 });
+
+test("day quotes: a placeholder close and a step of 3 times are listed (with and without volume); an ordinary day is not", async () => {
+  const { auditDayQuotes } = await import("./fill-audit.ts");
+  const a = auditDayQuotes({ AKTS: [0.0001, 1.2, null], TOVX: [85_098.81, 6.06, 0], BIG: [30, 9, 2e6], KO: [70.1, 69.8, 1e7], DOWN: [1, 3.5, 1e5] });
+  assert.equal(a.rows, 5);
+  assert.deepEqual(a.hits.map((h) => [h.symbol, h.why]), [["AKTS", "placeholder close"], ["BIG", "step of 3 times or more"], ["DOWN", "step of 3 times or more"], ["TOVX", "step onto no volume"]]);
+  assert.deepEqual(auditDayQuotes(null), { rows: 0, hits: [] });
+});
