@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "Futures changes are right after a contract roll, and the NFL records are checked against the closing line",
+    changes: [
+      { kind: "fix", text: "After a futures session ends, each future's change is measured from the settlement given while that session traded, not from the old contract's close: on Sunday 34 of 65 futures were more than 0.3% off (micro gold -0.98% for -1.52%, crude -1.01% for -0.27%), so you can trust a future's change over a weekend and a micro contract always matches its full-size twin." },
+      { kind: "feature", text: "NFL: each forward record (the game model and the market-anchored chance) says how the closing line moved after it leaned away from the market, described only until its registered test is judged on 2028-01-10, so you can see whether the desk's leans beat the closing line." },
+      { kind: "fix", text: "Macro: the weekly oil and fuel stocks card no longer asks FRED for series it does not carry, so you can trust that its figures are EIA's own." },
+      { kind: "fix", text: "What to buy › Bets shows the top ten of Best bets right now first, with Show all for the rest, so you can reach the other sections on a phone without scrolling past forty rows." },
+      { kind: "fix", text: "The site check no longer counts the price tables' live-stream sentence as a page still loading, so you can trust its slow-page list to name pages that are really slow." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "Market pages hold still while they load, and a plain BUY only where its record passed",
     changes: [
       { kind: "fix", text: "Market pages keep their place while they load, on a phone and a computer: the chart, the Prices list and the Signal card no longer push what you are reading off the screen." },

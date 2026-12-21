@@ -92,8 +92,7 @@ Register entry 2026-12-21-accuracy2-nfl-closing-line-value (commit "accuracy2 e"
   too few to tell.
 - The expected result, stated before any row was read: no closing-line value (closing NFL lines are efficient).
 - tabs20's register entry (2026-12-21-tabs20-history-price-screen) was delivered but not merged when this was
-  committed. Both append to the end of research/register.json, so applying accuracy2-e after tabs20 conflicts there
-  only: keep both entries, tabs20's first. The test-ledger line sits beside the NFL entries, away from tabs20's.
+  committed; it merged before delivery and the patches are rebased onto it (accuracy2's entry follows tabs20's).
 
 What is built (src/lib/nfl-clv.ts, nfl-data.ts, nfl-data.server.ts, nfl-desk.tsx, /api/jobs?nfl=clv):
 - The core's played games carry `close`: the home chance from the games file's two moneylines read after the game,
@@ -173,7 +172,7 @@ the next live check's buy/bets@phone.
 - A softer "rolled" mark on the Futures list for the rows still on the bars after a cold start: adds words for a
   window of minutes.
 
-## Changelog lines (for src/lib/changelog.ts; changelog.ts was tabs20's while this ran)
+## Changelog lines (in src/lib/changelog.ts, 2026-12-21, after tabs20 merged; shorter wording there)
 
 - fix: Futures and Commodities: after a session ends, each future's change is measured from the settlement Yahoo gave
   while that session traded, not from the daily bars, whose close before the session belongs to the old contract in a
