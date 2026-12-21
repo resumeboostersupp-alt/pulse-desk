@@ -540,6 +540,25 @@ export function parseDividends(json: unknown): Dividend[] {
   }
   return out;
 }
+/**
+ * pipeline6: one stored row per ex-day (marketstack_dividends' key), the cash of that day summed, as the Dividends tab's
+ * Yahoo read does (dividends.ts parseChart). Before, the last of two rows on one ex-day overwrote the first, so a
+ * payment made in two parts was stored as half (UBS 0.55 beside Yahoo's 1.102, NOAH 0.69 beside 1.381, on the first
+ * wider cross-check, 2026-12-21). A row repeated exactly (same amount and dates, as across pages) counts once. Pure.
+ */
+export function oneRowPerExDay<D extends Dividend>(rows: readonly D[]): D[] {
+  const byDay = new Map<string, { row: D; seen: Set<string> }>();
+  for (const r of rows) {
+    const id = `${r.amount}|${r.payDay ?? ""}|${r.recordDay ?? ""}|${r.declaredDay ?? ""}`;
+    const had = byDay.get(r.exDay);
+    if (!had) byDay.set(r.exDay, { row: { ...r }, seen: new Set([id]) });
+    else if (!had.seen.has(id)) {
+      had.seen.add(id);
+      had.row = { ...had.row, amount: Math.round((had.row.amount + r.amount) * 1e8) / 1e8 };
+    }
+  }
+  return [...byDay.values()].map((x) => x.row);
+}
 export type DirTicker = { symbol: string; name: string; mic: string; countryCode: string | null; hasEod: boolean | null; hasIntraday: boolean | null; us: boolean };
 export function parseTickers(json: unknown): DirTicker[] {
   const out: DirTicker[] = [];
