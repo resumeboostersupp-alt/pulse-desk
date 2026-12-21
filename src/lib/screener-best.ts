@@ -193,6 +193,10 @@ export type RuleLine = {
 };
 
 const pctS = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(2)}%`;
+/** ratings2: the header's sentence while no rule has passed; BUYs outside every record (tier C) are in no test, and it says so. */
+export const noPassedRuleNote = (outside: number): string =>
+  ` No rule behind today's BUYs has passed its test yet, so the first group is empty${outside ? `; the second group is still being tested, and the ${outside.toLocaleString("en-US")} in the last group are in no test at all.` : " and every name here is still being tested."}`;
+
 /** The record in words: "too few graded yet" under RECORD_SHOW_MIN graded sessions, else the figures. */
 export function ruleLineText(r: Omit<RuleLine, "line">): string {
   const head = r.status === "running" ? "forward record running, not judged" : `judged: ${r.status}`;

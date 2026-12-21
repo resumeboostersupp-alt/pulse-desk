@@ -132,3 +132,13 @@ test("A2 the Screener audit reads the stores: the sample, each screen's members,
   assert.deepEqual(r.empties.withoutReason.map((x) => x.symbol), ["T1"]);
   assert.equal(r.ratings.concentration.tradableRead, 8);
 });
+
+test("W1 the Best buys header does not say a BUY outside every record is being tested", async () => {
+  const { noPassedRuleNote, TIER_TEXT } = await import("./screener-best.ts");
+  assert.match(noPassedRuleNote(0), /every name here is still being tested/);
+  assert.match(noPassedRuleNote(37), /the 37 in the last group are in no test at all/);
+  assert.doesNotMatch(noPassedRuleNote(37), /every name here is still being tested/);
+  assert.match(TIER_TEXT.c.why, /no registered|outside|not in/i);
+  const { readFileSync } = await import("node:fs");
+  assert.match(readFileSync(new URL("../components/screener-best.tsx", import.meta.url), "utf8"), /noPassedRuleNote\(view\.byTier\.c\)/);
+});
