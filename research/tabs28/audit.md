@@ -48,6 +48,8 @@ on every row (1,810 played). Production's gain is expected, not measured.
 
 ## Not verified
 
+- Neither new query has run on the production database: the Kalshi question list's gain is from a bench, and the
+  since-your-last-look reads from tests on PGlite. The next page timing run shows the first.
 - The since-your-last-look view on the live site: the live check always arrives as a first-time visitor, so it can only
   show the first-visit line. The view is covered by tests on a database with made-up rows.
 

@@ -240,7 +240,7 @@ export function changedHeadline(groups: readonly ChangeGroup[], day: string | nu
   const n = groups.reduce((s, g) => s + g.total, 0);
   if (!day || !prevDay) return "The stores hold fewer than two sessions, so there is nothing to compare yet.";
   if (!n) return `Nothing in the site's own readings changed between the ${prevDay} and ${day} sessions.`;
-  const parts = groups.filter((g) => g.total > 0).map((g) => `${g.total} ${{ evidence: "in the evidence families", price: "new price flags", picks: "on the pick lists", bets: "bet prices", filings: "stocks with new House filings", tests: "registered tests", commodities: "commodity supply levels" }[g.id]}`);
+  const parts = groups.filter((g) => g.total > 0).map((g) => `${g.total} ${{ starred: "in your starred markets", evidence: "in the evidence families", price: "new price flags", picks: "on the pick lists", bets: "bet prices", filings: "stocks with new House filings", tests: "registered tests", commodities: "commodity supply levels" }[g.id]}`);
   return `Since the ${prevDay} session: ${parts.join(", ")}. The largest of each are below.`;
 }
 
