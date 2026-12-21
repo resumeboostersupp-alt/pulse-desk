@@ -30,7 +30,7 @@ import { points, POSITIONS, type Line, type Pos } from "@/lib/nfl-model";
 import { loadEconomy, loadPolitics } from "@/lib/odds.functions";
 import { loadProps } from "@/lib/props.functions";
 import { loadWeather } from "@/lib/weather.functions";
-import { metricsAt, SCREENS, SCREEN_HORIZON, type ScreenId } from "@/lib/screens";
+import { SCREENS, SCREEN_HORIZON, sessionMetrics, type ScreenId } from "@/lib/screens";
 
 const UA = { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" };
 
@@ -390,14 +390,20 @@ async function collectScreen(sql: Sql, force: boolean, until = Infinity): Promis
   await noteDayQuotes(sql, want, quotes).catch(() => undefined);
   const rows: unknown[][] = [];
   const backfill: unknown[][] = [];
+  // pipeline7: a session's figures are counted in NYSE sessions (screens.ts sessionMetrics), so a session missing from
+  // Yahoo's answer gives that day no row (held back with its reason) instead of a day return spanning two sessions.
+  const heldBack: Array<{ row: { symbol: string; day: string; close: number }; reason: string }> = [];
   for (const [symbol, { closes, days }] of bars) {
     if (symbol === BENCH_SYMBOL && !universe.markets.some((m) => m.s === BENCH_SYMBOL)) continue; // long store only
     let end = days.length - 1;
     while (end >= 0 && days[end] > want) end--;
     for (let k = Math.max(0, end - 9); k <= end; k++) {
-      // metricsAt reads closes[0..k] only.
-      const m = metricsAt(closes, k);
-      if (!m) continue;
+      // sessionMetrics reads closes[0..k] only.
+      const { m, why } = sessionMetrics(closes, days, k);
+      if (!m) {
+        if (why && k >= 63) heldBack.push({ row: { symbol, day: days[k], close: closes[k] }, reason: `screen day not measured: ${why}` });
+        continue;
+      }
       const flags = Object.fromEntries(SCREENS.map((screen) => [screen.id, screen.flag(m)])) as Record<ScreenId, boolean>;
       (k === end ? rows : backfill).push([symbol, days[k], m.close, m.ret1, m.ret5, m.ret20, m.z, flags.surge, flags.plunge, flags.high, flags.low]);
     }
@@ -411,12 +417,26 @@ async function collectScreen(sql: Sql, force: boolean, until = Infinity): Promis
   const doorNow = Date.now();
   const today = sortAtDoor(SCREEN_DAY, rows, { now: doorNow, through: want }, asRow);
   const older = sortAtDoor(SCREEN_DAY, backfill, { now: doorNow, through: want }, asRow);
-  const turned = [...today.bad, ...older.bad].map((b) => ({ row: asRow(b.row), reason: b.reason }));
+  const turned: Array<{ row: unknown; reason: string }> = [...today.bad, ...older.bad].map((b) => ({ row: asRow(b.row), reason: b.reason }));
+  turned.push(...heldBack);
   if (turned.length) await (await import("./ingest/door.server.ts")).quarantine(sql, SCREEN_DAY.dataset, "yahoo-spark", turned, doorNow);
   rows.length = 0;
   rows.push(...today.good);
-  await insertMany(sql, cols, "on conflict (symbol, day) do update set close = excluded.close, ret1 = excluded.ret1, ret5 = excluded.ret5, ret20 = excluded.ret20, z = excluded.z, surge = excluded.surge, plunge = excluded.plunge, high63 = excluded.high63, low63 = excluded.low63", 11, rows, casts);
-  await insertMany(sql, cols, "on conflict do nothing", 11, older.good, casts);
+  const update = "on conflict (symbol, day) do update set close = excluded.close, ret1 = excluded.ret1, ret5 = excluded.ret5, ret20 = excluded.ret20, z = excluded.z, surge = excluded.surge, plunge = excluded.plunge, high63 = excluded.high63, low63 = excluded.low63";
+  await insertMany(sql, cols, update, 11, rows, casts);
+  // pipeline7 (audit1 closes-vs-screen: 74 pre-close closes kept by "do nothing"): the earlier sessions are rewritten
+  // from tonight's answer, so the official close replaces a read taken before it, unless the stock's share basis moved
+  // between the two reads (backfillRewrite: a split in the window leaves the stored rows on their own basis).
+  const { backfillRewrite } = await import("./pipeline7/scan-repair.ts");
+  const storedOlder = older.good.length
+    ? await sql<{ symbol: string; day: string; close: number }>`select symbol, day::text as day, close from screen_days where day > ${want}::date - 16 and day < ${want}::date`
+    : [];
+  const split = backfillRewrite(older.good.map((r) => ({ symbol: String(r[0]), day: String(r[1]), close: Number(r[2]) })), storedOlder.map((r) => ({ symbol: String(r.symbol), day: String(r.day).slice(0, 10), close: Number(r.close) })));
+  const rewrite = new Set(split.rewrite.map((r) => `${r.symbol}|${r.day}`));
+  // A row that already reads the same is not written again.
+  const changedOnly = `${update} where (screen_days.close, screen_days.ret1, screen_days.ret5, screen_days.ret20, screen_days.z, screen_days.high63, screen_days.low63) is distinct from (excluded.close, excluded.ret1, excluded.ret5, excluded.ret20, excluded.z, excluded.high63, excluded.low63)`;
+  await insertMany(sql, cols, changedOnly, 11, older.good.filter((r) => rewrite.has(`${r[0]}|${r[1]}`)), casts);
+  await insertMany(sql, cols, "on conflict do nothing", 11, older.good.filter((r) => !rewrite.has(`${r[0]}|${r[1]}`)), casts);
   // pipeline3: the source → store hop for the session's closes: now less that session's close.
   if (today.good.length) {
     const [{ sessionCloseMs }, { noteHop }] = await Promise.all([import("./nyse-calendar.ts"), import("./freshness-chain.server.ts")]);
@@ -434,7 +454,8 @@ async function collectScreen(sql: Sql, force: boolean, until = Infinity): Promis
       closesNote = `; daily closes skipped: ${error instanceof Error ? error.message.slice(0, 80) : "unknown"}`;
     }
   }
-  return `scan stored ${rows.length} of ${universe.markets.length}${backfill.length ? `, ${backfill.length} earlier rows filled in or kept` : ""}${closesNote}`;
+  const keptNote = split.basisMoved + split.apart ? ` (${split.basisMoved ? `${split.basisMoved} on another share basis` : ""}${split.basisMoved && split.apart ? ", " : ""}${split.apart ? `${split.apart} more than 10% apart` : ""} kept as stored)` : "";
+  return `scan stored ${rows.length} of ${universe.markets.length}${backfill.length ? `, ${backfill.length} earlier rows filled in or kept, ${split.rewrite.length} rewritten from the newer answer${keptNote}` : ""}${heldBack.length ? `, ${heldBack.length} days held back (a session missing from the answer)` : ""}${closesNote}`;
 }
 
 /** The ranking's note when it has nothing to do this run (fresh, waiting, or retrying later), else null: the download is due. */

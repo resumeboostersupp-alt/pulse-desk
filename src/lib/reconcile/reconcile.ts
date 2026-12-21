@@ -6,7 +6,9 @@
 // tolerance. reconcile.server.ts gathers the copies (stored rows only: no outside request) and keeps the result in kv
 // "reconcile:v1" for Data status; .github/workflows/reconcile.yml runs it each night and opens one issue per new kind.
 
-export type ReconcileKind = "close" | "day-change" | "index-day-change" | "close-second-source" | "coin-close-second-source" | "fx-second-source" | "futures-second-source" | "dividend-amount";
+export type ReconcileKind = "close" | "day-change" | "index-day-change" | "close-second-source" | "coin-close-second-source" | "fx-second-source" | "futures-second-source" | "dividend-amount"
+  // pipeline7: what a tab shows, worked out again from the stored rows (pipeline7/pages.server.ts).
+  | "page-close" | "page-move" | "page-ratio" | "page-count" | "page-cost";
 
 /** A copy of one figure: where it is kept (a store, or the tab that reads it) and its value in the kind's unit. */
 export type Copy = { where: string; value: number };
@@ -26,6 +28,11 @@ export const TOLERANCE: Readonly<Record<ReconcileKind, { rel?: number; abs?: num
   "fx-second-source": { rel: 0.005, label: "A currency's ECB reference rate against Yahoo's day range (a second source)", words: "within 0.5% of the day's range" },
   "futures-second-source": { rel: 0.03, label: "A future's daily close against Marketstack's stored price (a second source)", words: "within 3% (Marketstack does not name its contract month)" },
   "dividend-amount": { rel: 0.01, label: "A stock's last dividend: the Dividends tab against Marketstack on the same ex-day", words: "within 1%" },
+  "page-close": { rel: 0.005, label: "Closes shown on the stock tabs, against the stored official close of the same session", words: "within 0.5%" },
+  "page-move": { abs: 0.003, label: "Day and 20-session moves shown on the stock tabs, worked out again from the stored closes", words: "within 0.3 points" },
+  "page-ratio": { rel: 0.01, label: "Ratios shown on the stock tabs (P/E, dividend yield and payments, days to cover), worked out again from the stored figures", words: "within 1%" },
+  "page-count": { rel: 0.03, label: "How many stocks rose and fell, recounted from the stored closes", words: "within 3%" },
+  "page-cost": { rel: 0.001, label: "Best bets' cost, worked out again from each side's price and fee", words: "within 0.1%" },
 };
 
 export type Apart = { subject: string; day: string | null; copies: Copy[]; spread: number };

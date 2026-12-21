@@ -132,10 +132,30 @@ export const YAHOO_DAILY_MAX = 4_000;
 /** A listing Yahoo has answered nothing for this many times is priced by Marketstack's rotation instead. */
 export const YAHOO_TRIES = 3;
 export type DailyClose = { close: number; prev: number | null; day: string };
-/** New York's calendar day of a Yahoo daily bar (stamped at the session's open). */
-const nyDay = (sec: number) => new Date(sec * 1000 - 5 * 3600_000).toISOString().slice(0, 10);
-/** Yahoo's spark answer (interval 1d) to each symbol's newest close, the one before it, and the session's day. */
-export function parseSparkDaily(json: unknown): Map<string, DailyClose> {
+/**
+ * pipeline7 (formulas1 L4): a Yahoo daily bar is stamped at its session's open, so its day is the exchange's own. Tokyo
+ * opens at 00:00 UTC and Sydney at 23:00 UTC the evening before: on New York's calendar every Asia-Pacific close was
+ * dated a day early. By Yahoo suffix: hours ahead of UTC (standard time; an hour of summer time never moves an open
+ * across midnight) and the local hour by which the day's close is in. A suffix not listed keeps New York's calendar,
+ * which is right from Riyadh west (every open there is after 05:00 UTC).
+ */
+const EASTERN_CLOCK: Readonly<Record<string, readonly [ahead: number, closed: number]>> = {
+  T: [9, 16], KS: [9, 16], KQ: [9, 16], TW: [8, 14.25], TWO: [8, 14.25], HK: [8, 16.75], SS: [8, 15.75], SZ: [8, 15.75], SI: [8, 17.75], KL: [8, 17.5],
+  JK: [7, 16.75], BK: [7, 17], VN: [7, 15.5], PS: [8, 15.75], NS: [5.5, 16.25], BO: [5.5, 16.25], AX: [10, 16.75], NZ: [12, 17.5],
+};
+/** The exchange's calendar day of a daily bar, and whether that day's session is over at `nowMs`. */
+export function barDay(yahooSymbol: string, stampSec: number, nowMs: number): { day: string; closed: boolean } {
+  const dot = yahooSymbol.lastIndexOf(".");
+  const clock = dot > 0 ? EASTERN_CLOCK[yahooSymbol.slice(dot + 1).toUpperCase()] : undefined;
+  if (!clock) return { day: new Date(stampSec * 1000 - 5 * 3600_000).toISOString().slice(0, 10), closed: true };
+  const day = new Date((stampSec + clock[0] * 3600) * 1000).toISOString().slice(0, 10);
+  return { day, closed: nowMs >= Date.parse(`${day}T00:00:00Z`) + (clock[1] - clock[0]) * 3600_000 };
+}
+/**
+ * Yahoo's spark answer (interval 1d) to each symbol's newest close, the one before it, and the session's day. An
+ * Asia-Pacific bar whose session is still open at `nowMs` is a price in progress, not a close: it is left out.
+ */
+export function parseSparkDaily(json: unknown, nowMs: number = Date.now()): Map<string, DailyClose> {
   const out = new Map<string, DailyClose>();
   const rows = (json as { spark?: { result?: Array<{ symbol?: string; response?: Array<{ timestamp?: number[]; indicators?: { quote?: Array<{ close?: Array<number | null> }> } }> }> } } | null)?.spark?.result;
   for (const row of Array.isArray(rows) ? rows : []) {
@@ -145,7 +165,9 @@ export function parseSparkDaily(json: unknown): Map<string, DailyClose> {
     const got: Array<{ day: string; close: number }> = [];
     for (let i = 0; i < stamps.length; i++) {
       const c = closes[i];
-      if (typeof c === "number" && Number.isFinite(c) && c > 0 && Number.isFinite(stamps[i])) got.push({ day: nyDay(stamps[i]), close: c });
+      if (!(typeof c === "number" && Number.isFinite(c) && c > 0 && Number.isFinite(stamps[i]))) continue;
+      const b = barDay(String(row?.symbol ?? ""), stamps[i], nowMs);
+      if (b.closed) got.push({ day: b.day, close: c });
     }
     if (!row?.symbol || !got.length) continue;
     const last = got[got.length - 1];

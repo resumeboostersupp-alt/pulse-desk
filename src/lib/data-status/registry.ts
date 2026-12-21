@@ -144,7 +144,7 @@ export const DATASETS: readonly Dataset[] = [
     // step's own state row (kv price-adjust:state, rewritten on every run) is its heartbeat.
     newest: "select greatest(max(detected_at), (select at from kv where key = 'price-adjust:state')) as newest from price_adjustments", rule: { kind: "hours", hours: 72 },
     validity: [{ id: "non-positive", text: "factors at or below zero", sql: "select count(*)::int as bad from price_adjustments where not (factor > 0)" }],
-    usedBy: "the swing grader, the Marketstack cross-check (the adjusted view screen_days_adj is read by nothing)", source: "the scan's own jump check and Yahoo events",
+    usedBy: "the swing grader, the Marketstack cross-check; through the adjusted view screen_days_adj, stock price charts, Screen everything and breadth for stocks the long store does not reach", source: "the scan's own jump check and Yahoo events",
   },
   {
     id: "listings", name: "Today's US listings", what: "Every US-listed stock, ADR and fund, with the session's quotes, and the day-on-day changes.",

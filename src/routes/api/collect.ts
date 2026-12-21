@@ -51,8 +51,12 @@ export const Route = createFileRoute("/api/collect")({
             if (params.get("read") === "1") return Response.json(await m.loadReconcile(sql));
             // The repo-built files' freshness is judged on the same nightly call (freshness/repo-files.server.ts).
             const repoFiles = await (await import("@/lib/freshness/repo-files.server")).runRepoFiles(sql).catch(() => null);
-            return Response.json({ ...(await m.runReconcile(sql)), repoFiles });
+            // pipeline7: the scan store's repairs run first, so the comparison reads the repaired rows.
+            const repair = await (await import("@/lib/pipeline7/run.server")).nightlyRepair(sql);
+            return Response.json({ ...(await m.runReconcile(sql)), repoFiles, repair });
           }
+          // pipeline7: the scan store's repairs (splits, missing sessions, rows measured by session) and the page check, by hand.
+          if (params.get("only") === "pipeline7") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/pipeline7/run.server")).runPipeline7(await getSql(), params)); }
           // pipeline6: read-only audit of the closes_daily rows Marketstack's fill wrote before the price screen (fill-audit.server.ts).
           if (params.get("only") === "fill-audit") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/fill-audit.server")).auditFill(await getSql(), { limit: Number(params.get("limit") ?? 40) || 40 })); }
           if (params.get("only") === "day-quotes-audit") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/fill-audit.server")).auditDayQuotesStore(await getSql())); }

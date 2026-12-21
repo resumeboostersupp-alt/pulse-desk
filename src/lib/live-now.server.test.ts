@@ -21,7 +21,10 @@ async function memoryDb(): Promise<Sql> {
     create table kv (key text primary key, value jsonb not null, at timestamptz not null default now());
     create table screen_days (symbol text not null, day date not null, close double precision not null, ret1 double precision not null,
       ret5 double precision not null, ret20 double precision not null, z double precision, surge boolean not null, plunge boolean not null,
-      high63 boolean not null, low63 boolean not null, primary key (symbol, day));`);
+      high63 boolean not null, low63 boolean not null, primary key (symbol, day));
+    create table price_adjustments (symbol text not null, effective date not null, factor double precision not null, primary key (symbol, effective));
+    create view screen_days_adj as select s.*, s.close * coalesce((select exp(sum(ln(a.factor))) from price_adjustments a where a.symbol = s.symbol and a.effective > s.day), 1) as close_adj from screen_days s;
+    create table closes_daily (symbol text not null, day date not null, close double precision not null, adj_factor double precision not null default 1, primary key (symbol, day));`);
   const run = async <T,>(text: string, params: unknown[]) => (await pg.query<T>(text, params)).rows;
   const sql = (async <T,>(strings: TemplateStringsArray, ...values: unknown[]) => {
     let text = strings[0];

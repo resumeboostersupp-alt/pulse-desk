@@ -199,7 +199,7 @@ test("columns from the stores, each with its day: sector, 52-week range, next ea
   const { buildScreenerRows, everyStockPage, everyStockCsv, writePacks, readEveryState } = await import("./screener-every.server.ts");
   const NOW = Date.parse("2026-12-19T15:00:00Z");
   await sql`insert into universe_names (symbol, ms_symbol, name, mic, venue, yahoo, price, prev_close, price_day, price_source) values
-    ('MIDL', 'MIDL', 'Middle Inc', 'XNAS', 'listed', 'MIDL', 46, 45.9, '2026-12-18', 'yahoo-wide')`;
+    ('MIDL', 'MIDL', 'Middle Inc', 'XNAS', 'listed', 'MIDL', 46.9, 46.8, '2026-12-18', 'yahoo-wide')`;
   const d = sessions(270, "2026-12-18");
   const c = d.map((_, i) => 20 + i * 0.1);
   const spyD = sessions(300, "2026-12-18");

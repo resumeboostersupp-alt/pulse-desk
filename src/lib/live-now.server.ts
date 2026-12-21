@@ -49,31 +49,34 @@ export type LiveNow = {
 
 export type IntradayData = { charts: Intraday[]; sectors: Record<string, { last: number; today: number | null; five: number | null; at: number | null }> };
 
-/** Breadth for the last stored session, from one grouped read of screen_days (the last 366 calendar days). */
+/** Breadth for the last stored session, from one grouped read of the stored daily closes (the last 366 calendar days). */
 export async function computeBreadth(sql: Sql): Promise<StoredBreadth | null> {
   const [top] = await sql<{ day: string | null }>`select max(day)::text as day from screen_days`;
   if (!top?.day) return null;
-  const rows = await sql<{ symbol: string; close: number; ret1: number | null; ret20: number | null; ma50: number | null; n50: number; hi: number | null; lo: number | null; n: number; today: boolean; h63: boolean | null; l63: boolean | null }>`
-    with w as (
-      select symbol, day, close, ret1, ret20, high63, low63, row_number() over (partition by symbol order by day desc) as rn
-      from screen_days where day > ${top.day}::date - 366 and day <= ${top.day}::date
+  // pipeline7: the 50-session average and the year's high and low come from the stored daily closes on today's share
+  // basis (pipeline7/history-sql.ts); the scan's own row for the session gives its day and 20-session moves.
+  const { HISTORY_WITH } = await import("./pipeline7/history-sql.ts");
+  const rows = await sql.query<{ symbol: string; close: number; ret1: number | null; ret20: number | null; ma50: number | null; n50: number; hi: number | null; lo: number | null; n: number; today: boolean; h63: boolean | null; l63: boolean | null }>(
+    `with ${HISTORY_WITH},
+    w as (select symbol, day, close, row_number() over (partition by symbol order by day desc) as rn from hist),
+    y as (
+      select symbol,
+        max(close) filter (where rn = 1) as close,
+        avg(close) filter (where rn <= 50) as ma50,
+        (count(*) filter (where rn <= 50))::int as n50,
+        max(close) filter (where rn > 1) as hi,
+        min(close) filter (where rn > 1) as lo,
+        count(*)::int as n
+      from w group by symbol
     )
-    select symbol,
-      max(close) filter (where rn = 1) as close,
-      max(ret1) filter (where rn = 1 and day = ${top.day}::date) as ret1,
-      max(ret20) filter (where rn = 1 and day = ${top.day}::date) as ret20,
-      avg(close) filter (where rn <= 50) as ma50,
-      (count(*) filter (where rn <= 50))::int as n50,
-      max(close) filter (where rn > 1) as hi,
-      min(close) filter (where rn > 1) as lo,
-      count(*)::int as n,
-      bool_or(rn = 1 and day = ${top.day}::date) as today,
-      bool_or(rn = 1 and high63) as h63,
-      bool_or(rn = 1 and low63) as l63
-    from w group by symbol`;
+    select s.symbol, coalesce(y.close, s.close) as close, s.ret1, s.ret20, y.ma50, coalesce(y.n50, 0) as n50, y.hi, y.lo, coalesce(y.n, 0) as n,
+      true as today, s.high63 as h63, s.low63 as l63
+    from screen_days s left join y on y.symbol = s.symbol where s.day = $1::date`,
+    [top.day, 366],
+  );
   const inputs: BreadthInput[] = rows.filter((r) => r.today).map((r) => ({ symbol: r.symbol, close: Number(r.close), ret1: r.ret1 == null ? null : Number(r.ret1), ma50: r.ma50 == null ? null : Number(r.ma50), n50: Number(r.n50), hi: r.hi == null ? null : Number(r.hi), lo: r.lo == null ? null : Number(r.lo), n: Number(r.n) }));
   const out = { ...storedBreadth(top.day, inputs), ...up20Of(rows.filter((r) => r.today).map((r) => (r.ret20 == null ? null : Number(r.ret20)))) };
-  // screen_days keeps only the last few sessions per stock, so a year is rarely there: fall back to the scan's own
+  // No stock with a year of stored closes (the long store missed the session): fall back to the scan's own
   // 63-session high/low flags for the same session and say so.
   if (out.counted52 === 0) {
     const today = rows.filter((r) => r.today);

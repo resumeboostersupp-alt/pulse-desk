@@ -15,7 +15,7 @@ import type { Sql } from "./db.ts";
 import { lastClosedSession, previousSession, sessionsBetween } from "./nyse-calendar.ts";
 import type { DayBar, Reading, VerdictCode } from "./signals/asset-signal.ts";
 import {
-  LEFT_OUT_TEXT, LONG_RANGE, ORDER_SQL, RANGE52_SPAN_DAYS, readingText, SHORT_RANGE, addDay, bandOf, cleanEveryQuery, dollarVolume, exchangeOf, kindOf, leftOutReason, liquidityOf, measurePack, mergePack, normaliseSymbol, parseSparkSeries, shownRank, whereOf, whyText, gapText,
+  LEFT_OUT_TEXT, LONG_RANGE, ORDER_SQL, RANGE52_SPAN_DAYS, readingText, SHORT_RANGE, addDay, bandOf, cleanEveryQuery, dollarVolume, exchangeOf, kindOf, leftOutReason, liquidityOf, measurePack, mergePack, normaliseSymbol, parseSparkSeries, shownRank, whereOf, withNewestRead, whyText, gapText,
   type Band, type EveryQuery, type ExchangeId, type Kind, type LeftOut, type Liquidity, type Pack,
 } from "./screener-every.ts";
 import { OUTSIDE_RECORD_NOTE, outsideRecord, sectorOfSic } from "./screener-scan.ts";
@@ -414,11 +414,13 @@ export function rowOf(u: UniRow, ctx: Ctx, pack: Pack | null, scanDay: { day: st
     };
   }
   if (hidden && !pack) return null;
-  const m = measurePack(pack, ctx.spy);
+  // The store's own read of the session wins over the history's earlier one (withNewestRead).
+  const newest = u.price_source === "marketstack" ? { pack, moved: false } : withNewestRead(pack, uDay, u.price == null ? null : Number(u.price), u.prev_close == null ? null : Number(u.prev_close));
+  const m = measurePack(newest.pack, ctx.spy);
   const close = !hidden && u.price != null ? Number(u.price) : m.close;
   const day = !hidden && uDay ? uDay : m.day;
   if (close == null || !(close > 0) || !day) return null;
-  if (m.day && m.day >= day) {
+  if (m.day && m.day >= day && !newest.moved) {
     const rank = shownRank(m.verdict, m.reading, m.score, liquidity);
     return {
       ...base, close: m.close, day: m.day, source: u.price_source ?? "yahoo-wide", ret1: round(m.ret1), ret5: round(m.ret5), ret20: round(m.ret20), z: round(m.z, 4),
@@ -433,7 +435,7 @@ export function rowOf(u: UniRow, ctx: Ctx, pack: Pack | null, scanDay: { day: st
   return {
     ...base, close, day, source: u.price_source, ret1: round(ret1), ret5: null, ret20: null, z: null,
     rel_vol: null, dollar_vol: round(dollars, 0), dv_basis: dvBasis, liquidity, high63: null, low63: null, verdict: null, reading: null, rank: null, bars: m.bars,
-    why: m.day ? `Daily history stops at ${m.day}; the newest close is later, so only its day move is shown.` : whyText({ bars: 0, source: u.price_source, inScan: false, hasVerdict: false, hasZ: false, everySessions: ctx.gate.every }),
+    why: newest.moved ? "The stored daily history is on another share basis (a split); only the day move is shown until it is read again." : m.day ? `Daily history stops at ${m.day}; the newest close is later, so only its day move is shown.` : whyText({ bars: 0, source: u.price_source, inScan: false, hasVerdict: false, hasZ: false, everySessions: ctx.gate.every }),
     ...ev(day), range52: null, high52: null, reason: null,
   };
 }

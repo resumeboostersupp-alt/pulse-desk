@@ -47,6 +47,11 @@ test("the Screener's row, the list cell and the market page's card give one read
     NEWB: series(40, "2026-12-18", (i) => 5 + i * 0.01),
   };
   await writePacks(sql, Object.entries(packs).map(([symbol, p]) => ({ symbol, pack: { ...p, v: p.d.map(() => 2_000_000) }, longRead: "2026-12-18", reseed: false })));
+  // The store's newest read of the session: RISE's is a cent above its history's (an earlier read), the rest are equal.
+  for (const [symbol, p] of Object.entries(packs)) {
+    const k = p.c.length - 1;
+    await sql.query("update universe_names set price = $2, prev_close = $3 where symbol = $1", [symbol, p.c[k] + (symbol === "RISE" ? 0.01 : 0), p.c[k - 1]]);
+  }
   const deps = {
     now: () => NOW,
     markets: [{ s: "BIG", n: "Big Co", cap: 50_000 }],

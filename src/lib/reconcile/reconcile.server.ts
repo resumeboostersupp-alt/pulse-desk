@@ -208,6 +208,12 @@ export async function dividendKind(sql: Sql, notes: string[], keep = 20): Promis
 /** Runs the comparisons and keeps the result (one kv row, overwritten). */
 export async function runReconcile(sql: Sql, now: number = Date.now()): Promise<ReconcileView> {
   const v = await reconcile(sql, now);
+  // pipeline7: sampled figures of each stock tab, worked out again from the stored rows (pipeline7/pages.server.ts).
+  const pages = await (await import("../pipeline7/pages.server.ts")).checkPages(sql, { now, until: Date.now() + 60_000 }).catch(() => null);
+  if (pages) {
+    v.kinds.push(...pages.kinds);
+    v.notes.push(...pages.notes);
+  }
   await sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`, [RECONCILE_KEY, JSON.stringify(v)]);
   return v;
 }

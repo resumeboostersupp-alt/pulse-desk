@@ -133,6 +133,21 @@ export function addDay(old: Pack | null, day: string, close: number, volume: num
   return mergePack(old, { d: [day], c: [close], vol: volume, volDay: volume == null ? null : day }, { long: false }).pack;
 }
 
+/**
+ * pipeline7 (amendment 2026-12-21-pipeline7-screener-newest-read; audit1: 538 rows showed an earlier read of the
+ * session's close than the every-stock store held, ORPEF 11.42 beside 14.22). The history with the store's own read of
+ * the same session in place. `moved`: the store's previous close is also off the history's by more than
+ * BASIS_TOLERANCE, so the history is on another share basis and nothing longer than the day can be measured from it.
+ * A store read of another session leaves the pack as it is.
+ */
+export function withNewestRead(pack: Pack | null, day: string | null, price: number | null, prev: number | null): { pack: Pack | null; moved: boolean } {
+  const k = pack ? pack.d.length - 1 : -1;
+  if (!pack || k < 0 || !day || pack.d[k] !== day || !ok(price) || price <= 0) return { pack, moved: false };
+  if (Math.abs(price / pack.c[k] - 1) < 1e-6) return { pack, moved: false };
+  if (ok(prev) && prev > 0 && k > 0 && pack.d[k - 1] === previousSession(day) && Math.abs(prev / pack.c[k - 1] - 1) > BASIS_TOLERANCE) return { pack, moved: true };
+  return { pack: { ...pack, c: [...pack.c.slice(0, k), price] }, moved: false };
+}
+
 // ------------------------------------------------------------------ kinds, exchanges, size bands
 
 export type Venue = "listed" | "otc";

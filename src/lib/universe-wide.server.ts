@@ -376,7 +376,7 @@ export async function readYahooWide(sql: Sql, s: UniverseState, until: number, d
       break;
     } else {
       const json = await res.json().catch(() => null);
-      got = parseSparkDaily(json);
+      got = parseSparkDaily(json, now());
       notFoundRun = 0;
       if (us.length && packs) packsWritten += await storeSparkPacks(sql, us, json, packs, long, target, written);
     }

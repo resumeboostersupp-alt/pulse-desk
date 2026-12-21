@@ -127,7 +127,7 @@ test("built rows: a scan stock reads the scan's row and the Signal card's verdic
   const NOW = Date.parse("2026-12-19T15:00:00Z"); // a Saturday: the last session is 2026-12-18
   await sql`insert into universe_names (symbol, ms_symbol, name, mic, venue, yahoo, price, prev_close, price_day, price_source) values
     ('BIG', 'BIG', 'Big Co', 'XNYS', 'listed', 'BIG', 101, 100, '2026-12-18', 'yahoo-scan'),
-    ('MIDL', 'MIDL', 'Middle Inc', 'XNAS', 'listed', 'MIDL', 47.6, 47, '2026-12-18', 'yahoo-wide'),
+    ('MIDL', 'MIDL', 'Middle Inc', 'XNAS', 'listed', 'MIDL', 45.6, 45.43, '2026-12-18', 'yahoo-wide'),
     ('HEMP', 'HEMP', 'Hemp Inc', 'PINX', 'otc', null, 0.02, null, '2026-10-20', 'marketstack'),
     ('NOPX', 'NOPX', 'No Price', 'PINX', 'otc', 'NOPX', null, null, null, null),
     ('SHEL.L', 'SHEL.XLON', 'Shell', 'XLON', 'foreign', 'SHEL.L', 25, 24, '2026-12-18', 'yahoo-wide')`;

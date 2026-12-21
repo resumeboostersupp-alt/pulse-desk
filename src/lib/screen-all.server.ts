@@ -46,8 +46,8 @@ async function kvPut(sql: Sql, key: string, value: unknown): Promise<void> {
 export type HistoryStore = { day: string | null; builtAt: string; rows: Record<string, Partial<Record<FieldId, number>>> };
 
 /**
- * Every scanned stock's fields as of the newest scanned close, from screen_days alone: the day's own row (close,
- * moves, flags) and, over the last ~380 calendar days of that stock's rows, the 3-month change (64th newest close),
+ * Every scanned stock's fields as of the newest scanned close: the scan's own row for the day (close, moves, flags)
+ * and, over the last ~380 calendar days of stored daily closes on today's share basis, the 3-month change (64th newest close),
  * this year's change (last close of last year), distance below the 252-session high (240 closes needed), RSI over 14
  * changes (simple averages) and the usual daily swing (mean absolute move over 14 sessions).
  */
@@ -56,38 +56,41 @@ export async function computeHistory(sql: Sql, now = Date.now()): Promise<Histor
   const day = meta?.day ? String(meta.day).slice(0, 10) : null;
   if (!day) return { day: null, builtAt: new Date(now).toISOString(), rows: {} };
   const yearStart = `${day.slice(0, 4)}-01-01`;
-  const rows = await sql<Record<string, unknown>>`
-    with recent as (
-      select symbol, day, close, ret1, ret5, ret20, z, surge, plunge, high63, low63,
-        row_number() over (partition by symbol order by day desc) as rn,
+  // pipeline7: the history fields (3 months, this year, 1-year high, RSI) come from the long store on today's share
+  // basis (pipeline7/history-sql.ts); the scan's own row gives the close, the moves and the flags, as before.
+  const { HISTORY_WITH } = await import("./pipeline7/history-sql.ts");
+  const rows = await sql.query<Record<string, unknown>>(
+    `with ${HISTORY_WITH},
+    recent as (
+      select symbol, day, close, row_number() over (partition by symbol order by day desc) as rn,
         close - lag(close) over (partition by symbol order by day) as diff
-      from screen_days
-      where day > ${day}::date - 380 and day <= ${day}::date
+      from hist
+    ),
+    past as (
+      select symbol,
+        max(close) filter (where rn = 1) as h_close,
+        max(close) filter (where rn = 64) as c63,
+        (array_agg(close order by day desc) filter (where day < $3::date))[1] as c_ytd,
+        max(close) filter (where rn <= 252) as hi252,
+        count(*)::int as kept,
+        avg(greatest(diff, 0)) filter (where rn <= 14 and diff is not null) as gain,
+        avg(greatest(-diff, 0)) filter (where rn <= 14 and diff is not null) as loss,
+        count(diff) filter (where rn <= 14) as changes
+      from recent group by symbol
+    ),
+    moves as (
+      select symbol, avg(abs(ret1)) as swing from (
+        select symbol, ret1, row_number() over (partition by symbol order by day desc) as rn from screen_days where day > $1::date - 40 and day <= $1::date
+      ) m where rn <= 14 group by symbol
     )
-    select symbol,
-      max(day)::text as last_day,
-      max(close) filter (where rn = 1) as close,
-      max(ret1) filter (where rn = 1) as ret1,
-      max(ret5) filter (where rn = 1) as ret5,
-      max(ret20) filter (where rn = 1) as ret20,
-      max(z) filter (where rn = 1) as z,
-      bool_or(surge) filter (where rn = 1) as surge,
-      bool_or(plunge) filter (where rn = 1) as plunge,
-      bool_or(high63) filter (where rn = 1) as high63,
-      bool_or(low63) filter (where rn = 1) as low63,
-      max(close) filter (where rn = 64) as c63,
-      (array_agg(close order by day desc) filter (where day < ${yearStart}::date))[1] as c_ytd,
-      max(close) filter (where rn <= 252) as hi252,
-      count(*)::int as kept,
-      avg(greatest(diff, 0)) filter (where rn <= 14 and diff is not null) as gain,
-      avg(greatest(-diff, 0)) filter (where rn <= 14 and diff is not null) as loss,
-      count(diff) filter (where rn <= 14) as changes,
-      avg(abs(ret1)) filter (where rn <= 14) as swing
-    from recent
-    group by symbol`;
+    select s.symbol, s.close, s.ret1, s.ret5, s.ret20, s.z, s.surge, s.plunge, s.high63, s.low63,
+      p.h_close, p.c63, p.c_ytd, p.hi252, p.kept, p.gain, p.loss, p.changes, m.swing
+    from screen_days s left join past p on p.symbol = s.symbol left join moves m on m.symbol = s.symbol
+    where s.day = $1::date`,
+    [day, 380, yearStart],
+  );
   const out: HistoryStore["rows"] = {};
   for (const r of rows) {
-    if (String(r.last_day).slice(0, 10) !== day) continue; // not measured on the newest day: no "as of" to give
     const close = n(r.close);
     if (close == null || close <= 0) continue;
     const f: Partial<Record<FieldId, number>> = { lastClose: close };
@@ -102,12 +105,14 @@ export async function computeHistory(sql: Sql, now = Date.now()): Promise<Histor
     f.flagDown = r.plunge ? 1 : 0;
     f.flagHigh = r.high63 ? 1 : 0;
     f.flagLow = r.low63 ? 1 : 0;
+    // The history's own newest close, so both ends of each change are on one share basis.
+    const last = n(r.h_close) ?? close;
     const c63 = n(r.c63);
-    if (c63 && c63 > 0) put("ret63", close / c63 - 1);
+    if (c63 && c63 > 0) put("ret63", last / c63 - 1);
     const cy = n(r.c_ytd);
-    if (cy && cy > 0) put("ytd", close / cy - 1);
+    if (cy && cy > 0) put("ytd", last / cy - 1);
     const hi = n(r.hi252);
-    if (hi && hi > 0 && Number(r.kept) >= 240) put("off52", close / hi - 1);
+    if (hi && hi > 0 && Number(r.kept) >= 240) put("off52", last / hi - 1);
     if (Number(r.changes) >= 14) put("rsi14", rsiFrom(n(r.gain), n(r.loss)));
     put("swing", n(r.swing));
     out[String(r.symbol)] = f;
@@ -428,8 +433,8 @@ export async function savedOutcomeFrom(sql: Sql, symbols: readonly string[], fro
   let all = { avg: null as number | null, n: 0 };
   if (fromDay && /^\d{4}-\d{2}-\d{2}$/.test(fromDay) && fromDay < day) {
     const [a] = await sql<{ avg: number | null; n: number }>`
-      select avg(b.close / a.close - 1) as avg, count(*)::int as n
-      from screen_days a join screen_days b on b.symbol = a.symbol and b.day = ${day}::date
+      select avg(b.close_adj / a.close_adj - 1) as avg, count(*)::int as n
+      from screen_days_adj a join screen_days_adj b on b.symbol = a.symbol and b.day = ${day}::date
       where a.day = ${fromDay}::date and a.close > 0`;
     all = { avg: n(a?.avg), n: Number(a?.n ?? 0) };
   }

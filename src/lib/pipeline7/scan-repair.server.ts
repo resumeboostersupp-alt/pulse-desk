@@ -1,0 +1,198 @@
+// pipeline7: the scan store's repairs on the database (rules: scan-repair.ts). Store reads and writes only; no outside
+// host is asked (Marketstack's bars are the ones its own step already stored). Run nightly from the reconcile call (in
+// the database window) and by hand:
+//   GET /api/collect?only=pipeline7&step=gaps|remeasure|splits|e2e[&apply=1]   (without apply=1 nothing is written)
+// Each run's changes are kept in kv "pipeline7-scan-repair" (every rewritten row with its old and new figures), so any
+// registered test covered by amendment 2026-12-21-pipeline7-scan-store-by-session can count its rows on a changed row.
+import type { Sql } from "../db.ts";
+import { gapFills, remeasure, type GapFill, type ScanRow, type StoredClose } from "./scan-repair.ts";
+
+export const REPAIR_KEY = "pipeline7-scan-repair";
+/** The fill's own source name in closes_daily, so every filled row is traceable (and never mistaken for Yahoo's). */
+export const GAP_SOURCE = "marketstack-gap";
+/** Calendar days of closes_daily the gap fill looks inside (about 80 sessions). */
+export const GAP_WINDOW_DAYS = 120;
+/** At most this many rewritten rows are kept in the record (newest runs first). */
+const KEEP_CHANGES = 5000;
+
+const asJson = <T,>(v: unknown, fallback: T): T => {
+  if (v == null) return fallback;
+  if (typeof v !== "string") return v as T;
+  try {
+    return JSON.parse(v) as T;
+  } catch {
+    return fallback;
+  }
+};
+const dotted = (s: string) => s.replace(/-/g, ".");
+
+export type GapRun = { at: string; apply: boolean; stocks: number; gaps: number; filled: number; written: number; left: Record<string, number>; examples: Array<{ symbol: string } & GapFill>; leftExamples: Array<{ symbol: string; day: string; why: string }> };
+
+/** closes_daily's sessions missing inside a stock's stored run, filled from Marketstack's stored bars where they check out. */
+export async function fillGaps(sql: Sql, opts: { apply: boolean; until?: number; now?: () => number; minStocks?: number } = { apply: false }): Promise<GapRun> {
+  const now = opts.now ?? Date.now;
+  const from = (back: number) => new Date(now() - back * 86_400_000).toISOString().slice(0, 10);
+  const minStocks = opts.minStocks ?? 500; // a day this many stocks have a close for is a session the store read
+  const until = opts.until ?? now() + 60_000;
+  const holes = await sql.query<{ symbol: string }>(
+    `with sess as (select day from closes_daily where day > $1::date group by day having count(*) > $2),
+       runs as (select symbol, min(day) as a, max(day) as b, count(*) as n from closes_daily where day in (select day from sess) group by symbol)
+     select r.symbol from runs r where r.n < (select count(*) from sess where sess.day between r.a and r.b) order by r.symbol`,
+    [from(GAP_WINDOW_DAYS), minStocks],
+  );
+  const common = new Set((await sql.query<{ day: string }>(`select day::text as day from closes_daily where day > $1::date group by day having count(*) > $2`, [from(GAP_WINDOW_DAYS), minStocks])).map((r) => String(r.day).slice(0, 10)));
+  const out: GapRun = { at: new Date(now()).toISOString(), apply: opts.apply, stocks: holes.length, gaps: 0, filled: 0, written: 0, left: {}, examples: [], leftExamples: [] };
+  const writes: Array<{ symbol: string } & GapFill> = [];
+  const symbols = holes.map((h) => String(h.symbol));
+  for (let i = 0; i < symbols.length && now() < until; i += 200) {
+    const part = symbols.slice(i, i + 200);
+    const kept = await sql.query<{ symbol: string; day: string; close: number; adj_factor: number }>(
+      `select symbol, day::text as day, close, adj_factor from closes_daily where symbol = any($1::text[]) and day > $2::date order by symbol, day`,
+      [part, from(GAP_WINDOW_DAYS + 20)],
+    );
+    const ms = await sql.query<{ symbol: string; day: string; close: number }>(
+      `select q.symbol, e.day::text as day, e.close from marketstack_queue q join marketstack_eod e on e.symbol = q.ms_symbol
+       where q.scope = 'us' and q.symbol = any($1::text[]) and e.day > $2::date`,
+      [[...part, ...part.map(dotted)], from(GAP_WINDOW_DAYS + 20)],
+    );
+    const keptBy = new Map<string, StoredClose[]>();
+    for (const r of kept) keptBy.set(String(r.symbol), [...(keptBy.get(String(r.symbol)) ?? []), { day: String(r.day).slice(0, 10), close: Number(r.close), factor: Number(r.adj_factor) }]);
+    const msBy = new Map<string, Map<string, number>>();
+    for (const r of ms) {
+      const site = String(r.symbol).replace(/\./g, "-");
+      const m = msBy.get(site) ?? new Map<string, number>();
+      m.set(String(r.day).slice(0, 10), Number(r.close));
+      msBy.set(site, m);
+    }
+    for (const s of part) {
+      const series = (keptBy.get(s) ?? []).filter((r) => common.has(r.day));
+      const g = gapFills(series, msBy.get(s) ?? new Map(), common);
+      out.gaps += g.fill.length + g.left.length;
+      out.filled += g.fill.length;
+      for (const f of g.fill) writes.push({ symbol: s, ...f });
+      for (const l of g.left) {
+        const k = l.why.startsWith("Marketstack's ") ? "Marketstack disagrees beside it (another listing or basis)" : l.why.replace(/^Marketstack holds \d+ of/, "Marketstack holds too few of");
+        out.left[k] = (out.left[k] ?? 0) + 1;
+        if (out.leftExamples.length < 30) out.leftExamples.push({ symbol: s, ...l });
+      }
+    }
+  }
+  out.examples = writes.slice(0, 30);
+  if (opts.apply && writes.length) {
+    // The door's shape for closes_daily before the write; on conflict nothing: a row another reader wrote is never changed.
+    const { DAILY_CLOSE, sortAtDoor } = await import("../ingest/door.ts");
+    const door = sortAtDoor(DAILY_CLOSE, writes, { now: now(), through: new Date(now()).toISOString().slice(0, 10) }, (r) => ({ symbol: r.symbol, day: r.day, close: r.close }));
+    if (door.good.length) {
+      const got = await sql.query<{ day: string }>(
+        `insert into closes_daily (symbol, day, close, volume, adj_factor, source, read_at)
+         select t.s, t.d::date, t.c, null, t.f, $5, now() from unnest($1::text[], $2::text[], $3::float8[], $4::float8[]) as t(s, d, c, f)
+         on conflict (symbol, day) do nothing returning day::text as day`,
+        [door.good.map((r) => r.symbol), door.good.map((r) => r.day), door.good.map((r) => r.close), door.good.map((r) => r.factor), GAP_SOURCE],
+      );
+      out.written = got.length;
+    }
+    if (door.bad.length) await (await import("../ingest/door.server.ts")).quarantine(sql, DAILY_CLOSE.dataset, GAP_SOURCE, door.bad.map((b) => ({ row: { symbol: b.row.symbol, day: b.row.day, close: b.row.close }, reason: b.reason })), now());
+  }
+  return out;
+}
+
+export type RemeasureRun = { at: string; apply: boolean; stocks: number; rows: number; same: number; changed: number; written: number; added: number; addedWritten: number; apart: number; unmeasured: Record<string, number>; byWhy: Record<string, number>; examples: unknown[]; stoppedEarly: boolean };
+
+/** Every stored scan row measured again by NYSE session from closes_daily; rows whose figures differ are rewritten. */
+export async function remeasureScan(sql: Sql, opts: { apply: boolean; until?: number; now?: () => number } = { apply: false }): Promise<RemeasureRun> {
+  const now = opts.now ?? Date.now;
+  const until = opts.until ?? now() + 90_000;
+  const [span] = await sql.query<{ lo: string | null }>("select min(day)::text as lo from screen_days");
+  const out: RemeasureRun = { at: new Date(now()).toISOString(), apply: opts.apply, stocks: 0, rows: 0, same: 0, changed: 0, written: 0, added: 0, addedWritten: 0, apart: 0, unmeasured: {}, byWhy: {}, examples: [], stoppedEarly: false };
+  if (!span?.lo) return out;
+  const lo = String(span.lo).slice(0, 10);
+  const symbols = (await sql.query<{ symbol: string }>("select distinct symbol from screen_days order by symbol")).map((r) => String(r.symbol));
+  out.stocks = symbols.length;
+  const changes: Array<{ symbol: string; day: string; old: ScanRow; now: ScanRow; why: string }> = [];
+  const adds: Array<{ symbol: string } & ScanRow> = [];
+  for (let i = 0; i < symbols.length; i += 300) {
+    if (now() > until) {
+      out.stoppedEarly = true;
+      break;
+    }
+    const part = symbols.slice(i, i + 300);
+    const [scan, closes] = await Promise.all([
+      sql.query<ScanRow & { symbol: string }>("select symbol, day::text as day, close, ret1, ret5, ret20, z, surge, plunge, high63, low63 from screen_days where symbol = any($1::text[]) order by symbol, day", [part]),
+      // 100 sessions before the oldest scan row: sessionMetrics reads 65 sessions back.
+      sql.query<{ symbol: string; day: string; close: number; adj_factor: number }>("select symbol, day::text as day, close, adj_factor from closes_daily where symbol = any($1::text[]) and day >= $2::date - 150 order by symbol, day", [part, lo]),
+    ]);
+    const scanBy = new Map<string, ScanRow[]>();
+    for (const r of scan) scanBy.set(String(r.symbol), [...(scanBy.get(String(r.symbol)) ?? []), { day: String(r.day).slice(0, 10), close: Number(r.close), ret1: Number(r.ret1), ret5: Number(r.ret5), ret20: Number(r.ret20), z: r.z == null ? null : Number(r.z), surge: !!r.surge, plunge: !!r.plunge, high63: !!r.high63, low63: !!r.low63 }]);
+    const closeBy = new Map<string, StoredClose[]>();
+    for (const r of closes) closeBy.set(String(r.symbol), [...(closeBy.get(String(r.symbol)) ?? []), { day: String(r.day).slice(0, 10), close: Number(r.close), factor: Number(r.adj_factor) }]);
+    for (const s of part) {
+      const rows = scanBy.get(s) ?? [];
+      out.rows += rows.length;
+      const r = remeasure(closeBy.get(s) ?? [], rows);
+      out.same += r.same;
+      out.apart += r.apart;
+      for (const u of r.unmeasured) {
+        const k = u.why.replace(/\d{4}-\d{2}-\d{2}/g, "<day>");
+        out.unmeasured[k] = (out.unmeasured[k] ?? 0) + 1;
+      }
+      for (const a of r.added) adds.push({ symbol: s, ...a });
+      for (const c of r.changed) {
+        changes.push({ symbol: s, ...c });
+        out.byWhy[c.why] = (out.byWhy[c.why] ?? 0) + 1;
+      }
+    }
+  }
+  out.changed = changes.length;
+  out.added = adds.length;
+  out.examples = changes.slice(0, 40).map((c) => ({ symbol: c.symbol, day: c.day, why: c.why, close: [c.old.close, c.now.close], ret1: [c.old.ret1, c.now.ret1], ret5: [c.old.ret5, c.now.ret5], ret20: [c.old.ret20, c.now.ret20], z: [c.old.z, c.now.z] }));
+  if (opts.apply && changes.length) {
+    for (let i = 0; i < changes.length; i += 500) {
+      const part = changes.slice(i, i + 500).map((c) => ({ symbol: c.symbol, ...c.now }));
+      const got = await sql.query<{ symbol: string }>(
+        `update screen_days s set close = r.close, ret1 = r.ret1, ret5 = r.ret5, ret20 = r.ret20, z = r.z, surge = r.surge, plunge = r.plunge, high63 = r.high63, low63 = r.low63
+         from jsonb_to_recordset($1::jsonb) as r(symbol text, day date, close float8, ret1 float8, ret5 float8, ret20 float8, z float8, surge boolean, plunge boolean, high63 boolean, low63 boolean)
+         where s.symbol = r.symbol and s.day = r.day returning s.symbol`,
+        [JSON.stringify(part)],
+      );
+      out.written += got.length;
+    }
+  }
+  if (opts.apply && adds.length) {
+    const got = await sql.query<{ symbol: string }>(
+      `insert into screen_days (symbol, day, close, ret1, ret5, ret20, z, surge, plunge, high63, low63)
+       select r.symbol, r.day, r.close, r.ret1, r.ret5, r.ret20, r.z, r.surge, r.plunge, r.high63, r.low63
+       from jsonb_to_recordset($1::jsonb) as r(symbol text, day date, close float8, ret1 float8, ret5 float8, ret20 float8, z float8, surge boolean, plunge boolean, high63 boolean, low63 boolean)
+       on conflict (symbol, day) do nothing returning symbol`,
+      [JSON.stringify(adds)],
+    );
+    out.addedWritten = got.length;
+  }
+  if (opts.apply && (changes.length || adds.length)) {
+    await keepChanges(sql, [
+      ...changes.map((c) => ({ symbol: c.symbol, day: c.day, why: c.why, old: c.old, now: c.now, at: out.at })),
+      ...adds.map((a) => ({ symbol: a.symbol, day: a.day, why: "a session filled in closes_daily, measured and added", old: null, now: a, at: out.at })),
+    ]);
+  }
+  return out;
+}
+
+async function keepChanges(sql: Sql, add: unknown[]): Promise<void> {
+  const [row] = await sql.query<{ value: unknown }>("select value from kv where key = $1", [REPAIR_KEY]);
+  const old = asJson<{ changes?: unknown[] }>(row?.value, {});
+  const changes = [...add, ...(old.changes ?? [])].slice(0, KEEP_CHANGES);
+  await sql.query("insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at", [REPAIR_KEY, JSON.stringify({ ...old, changes })]);
+}
+
+/** Keeps a run's summary beside the changes (Data status and the integrator read it with ?only=pipeline7&read=1). */
+export async function keepRun(sql: Sql, name: string, run: unknown): Promise<void> {
+  const [row] = await sql.query<{ value: unknown }>("select value from kv where key = $1", [REPAIR_KEY]);
+  const old = asJson<Record<string, unknown>>(row?.value, {});
+  await sql.query("insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at", [REPAIR_KEY, JSON.stringify({ ...old, [name]: run })]);
+}
+
+export async function readRepair(sql: Sql): Promise<unknown> {
+  const [row] = await sql.query<{ value: unknown; at: string }>("select value, at from kv where key = $1", [REPAIR_KEY]);
+  const v = asJson<Record<string, unknown>>(row?.value, {});
+  const changes = Array.isArray(v.changes) ? v.changes : [];
+  return { at: row?.at ?? null, ...v, changes: changes.slice(0, 200), changesKept: changes.length };
+}

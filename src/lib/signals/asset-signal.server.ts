@@ -39,9 +39,13 @@ const minus = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`
  * pack through the same packBars as the Screener's row, so the card and the Screener give the same verdict.
  */
 async function screenerBars(sql: Sql, symbol: string, today: string): Promise<DayBar[]> {
-  const [{ readPacks }, { packBars }, { screenerSymbol }] = await Promise.all([import("../screener-every.server.ts"), import("../screener-every.ts"), import("./wide-cells.ts")]);
+  const [{ readPacks }, { packBars, withNewestRead }, { screenerSymbol }] = await Promise.all([import("../screener-every.server.ts"), import("../screener-every.ts"), import("./wide-cells.ts")]);
   const got = await readPacks(sql, [screenerSymbol(symbol)]);
-  return packBars(got.get(screenerSymbol(symbol))?.pack ?? null).filter((b) => b.day <= today);
+  // pipeline7: with the store's newest read of the session in place, exactly as the Screener's row is measured.
+  const [u] = await sql<{ price: number | null; prev_close: number | null; day: string | null }>`
+    select price, prev_close, price_day::text as day from universe_names where symbol = ${screenerSymbol(symbol)} and price_source is distinct from 'marketstack'`.catch(() => []);
+  const n = withNewestRead(got.get(screenerSymbol(symbol))?.pack ?? null, u?.day ? String(u.day).slice(0, 10) : null, u?.price == null ? null : Number(u.price), u?.prev_close == null ? null : Number(u.prev_close));
+  return n.moved ? [] : packBars(n.pack).filter((b) => b.day <= today);
 }
 
 async function stockBars(sql: Sql, symbol: string, today: string): Promise<{ bars: DayBar[]; source: "store" | "screener" }> {

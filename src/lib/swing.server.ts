@@ -379,8 +379,11 @@ export type SwingFor = { symbol: string; days: string[]; closes: number[]; short
 
 /** A candidate's drawer: its last 90 stored closes and its short interest on file (store only). */
 export async function readSwingFor(sql: Sql, symbol: string): Promise<SwingFor> {
-  const rows = await sql<{ day: string; close: number }>`select day::text as day, close from screen_days where symbol = ${symbol} order by day desc limit 90`;
-  rows.reverse();
+  // pipeline7: on today's share basis, and from the long store too (the scan's own rows began in November 2026).
+  const [top] = await sql<{ day: string | null }>`select max(day)::text as day from screen_days where symbol = ${symbol}`;
+  const to = top?.day ? String(top.day).slice(0, 10) : null;
+  const { closeSeries } = await import("./close-series.server.ts");
+  const rows = to ? (await closeSeries(sql, symbol, new Date(Date.parse(`${to}T00:00:00Z`) - 140 * 86_400_000).toISOString().slice(0, 10), to)).slice(-90) : [];
   let shortInterest: SwingFor["shortInterest"] = null;
   try {
     const { readSqueezeFor } = await import("./squeeze.server.ts");

@@ -1,0 +1,98 @@
+// pipeline7 (audit1 ms-splits-vs-adjustments: price_adjustments held 1 row while Marketstack's stored split list held
+// 122 the site had not recorded). Pure: which stored splits become price_adjustments rows (for the scan store,
+// screen_days_adj) and which stocks' closes_daily rows still need the split's factor. No outside request: both split
+// lists are already stored (marketstack_splits; Yahoo's, in dividend_profiles.splits).
+//
+// A split is recorded only when
+//   1. both lists hold it: Yahoo's split within SPLIT_DAYS_APART calendar days and the same ratio (within 1%). A
+//      Marketstack "split" Yahoo does not list is a spin-off or distribution (J 1.01, MOD 1.086, WDC 1.323): no row.
+//   2. the store's own rows before it are still on the old share basis, judged against Marketstack's as-traded close
+//      of the same session (within BASIS_AGREE): a row already on the new basis (written after the split from an
+//      answer adjusted for it) is never adjusted twice (price-adjustments.ts' rule). Without a Marketstack bar for
+//      that session, the jump across the split in the stored rows must match the split's size (the existing
+//      confirmSplit tolerance), and only for splits of at least LARGE_SPLIT (a small stock dividend is inside a day's
+//      move).
+import { JUMP_TOLERANCE, ratioText, type Adjustment } from "../price-adjustments.ts";
+
+export const SPLIT_DAYS_APART = 4;
+export const RATIO_AGREE = 0.01;
+export const BASIS_AGREE = 0.005;
+/** |ln ratio| at least this before a jump alone may confirm the basis (about a 6-for-5 or a 1-for-1.22). */
+export const LARGE_SPLIT = 0.18;
+
+/** ratio: new shares per old share (2 for a 2-for-1, 0.1 for a 1-for-10), as both lists store it. */
+export type Split = { day: string; ratio: number };
+export type Row = { day: string; close: number };
+
+const daysApart = (a: string, b: string) => Math.abs(Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86_400_000;
+const near = (a: number, b: number, tol: number) => a > 0 && b > 0 && Math.abs(Math.log(a / b)) <= tol;
+
+/** Marketstack's splits that Yahoo's list confirms, with the day both agree on (Marketstack's ex-day). */
+export function confirmedSplits(ms: readonly Split[], yahoo: readonly Split[]): { confirmed: Split[]; unconfirmed: Array<Split & { why: string }> } {
+  const confirmed: Split[] = [];
+  const unconfirmed: Array<Split & { why: string }> = [];
+  for (const s of ms) {
+    if (!(s.ratio > 0) || Math.abs(Math.log(s.ratio)) < 1e-6) continue;
+    const y = yahoo.find((x) => daysApart(x.day, s.day) <= SPLIT_DAYS_APART && near(x.ratio, s.ratio, RATIO_AGREE));
+    if (y) confirmed.push({ day: s.day, ratio: s.ratio });
+    else unconfirmed.push({ ...s, why: yahoo.some((x) => daysApart(x.day, s.day) <= SPLIT_DAYS_APART) ? "Yahoo lists a split of another size" : "not in Yahoo's split list (a spin-off or distribution, not a split)" });
+  }
+  return { confirmed, unconfirmed };
+}
+
+export type BasisVerdict = { verdict: "old" | "new" | "unclear"; how: string };
+
+/**
+ * Is a stored close of `row.day` (before the split) on the old share basis? `onToday`: the stored close as the
+ * reader takes it (raw for screen_days, close * adj_factor for closes_daily); `later`: the product of the factors of
+ * the confirmed splits after this one that the reader already applies (1 when none); `msRaw`: Marketstack's
+ * as-traded close of that session, if stored; `next`: the first stored row on or after the split.
+ */
+export function basisOf(split: Split, onToday: Row, later: number, msRaw: number | null, next: Row | null): BasisVerdict {
+  const f = 1 / split.ratio;
+  if (msRaw != null && msRaw > 0) {
+    if (near(onToday.close, msRaw * later, BASIS_AGREE)) return { verdict: "old", how: `the ${onToday.day} close equals Marketstack's as-traded close` };
+    if (near(onToday.close, msRaw * later * f, BASIS_AGREE)) return { verdict: "new", how: `the ${onToday.day} close is already Marketstack's close times the split` };
+    return { verdict: "unclear", how: `the ${onToday.day} close matches neither basis of Marketstack's close` };
+  }
+  if (Math.abs(Math.log(split.ratio)) < LARGE_SPLIT) return { verdict: "unclear", how: "no Marketstack bar for the session before, and the split is too small to see in a day's move" };
+  if (!next) return { verdict: "unclear", how: "no stored row after the split" };
+  const jump = next.close / onToday.close;
+  if (Math.abs(Math.log(jump) - Math.log(f)) <= JUMP_TOLERANCE) return { verdict: "old", how: `the stored rows jump ${jump.toFixed(3)}x across it` };
+  if (Math.abs(Math.log(jump)) <= JUMP_TOLERANCE) return { verdict: "new", how: "the stored rows show no jump across it" };
+  return { verdict: "unclear", how: `the stored rows jump ${jump.toFixed(3)}x, not the split's size` };
+}
+
+/** The price_adjustments row a confirmed split is, when the scan store's rows before it are on the old basis. */
+export function adjustmentOf(symbol: string, split: Split, basis: BasisVerdict, effective: string): Adjustment | null {
+  if (basis.verdict !== "old") return null;
+  return { symbol, effective, factor: 1 / split.ratio, kind: "split", ratio: ratioText(split.ratio), source: `Marketstack split confirmed by Yahoo's split list; ${basis.how}` };
+}
+
+/**
+ * The day the split takes effect in the stored rows: where consecutive stored closes, within SPLIT_DAYS_APART days of
+ * the lists' day, jump by the split's size (EMBJ: both lists say 2026-11-16, the stored rows fall 78.73 to 18.90 from
+ * 11-16 to 11-17, so 11-17). A small split, or no such jump: the lists' own day.
+ */
+export function effectiveDay(rows: readonly Row[], split: Split): string {
+  const f = Math.log(1 / split.ratio);
+  if (Math.abs(f) < LARGE_SPLIT) return split.day;
+  let best: { day: string; off: number } | null = null;
+  for (let i = 1; i < rows.length; i++) {
+    if (daysApart(rows[i].day, split.day) > SPLIT_DAYS_APART) continue;
+    const off = Math.abs(Math.log(rows[i].close / rows[i - 1].close) - f);
+    if (off <= JUMP_TOLERANCE && (!best || off < best.off)) best = { day: rows[i].day, off };
+  }
+  return best?.day ?? split.day;
+}
+
+/** The stored rows on each side of a split: the last before its day, the first on or after it. */
+export function around(rows: readonly Row[], day: string): { before: Row | null; after: Row | null } {
+  let before: Row | null = null;
+  let after: Row | null = null;
+  for (const r of rows) {
+    if (r.day < day) before = r;
+    else if (!after) after = r;
+  }
+  return { before, after };
+}
