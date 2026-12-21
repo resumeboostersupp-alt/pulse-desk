@@ -90,7 +90,28 @@ no timing route to say which read is slow, so a change would be a guess.
 
 ## Item 2: NFL closing-line value
 
-CLV_PLACEHOLDER
+Read /api/jobs?nfl=clv after the core refreshed (coreAt 2026-12-21 05:04:35Z; at 02:10Z-05:00Z the kept core was the
+22:56Z one, written before accuracy2's close field, so closes was 0). 223 played games, 223 with a closing chance.
+
+| Figure | Joined | Leaned (1 point or more off the market) | Toward | Against | Unmoved | Mean CLV | t (by week) | Weeks | Placebo pass share |
+|---|---|---|---|---|---|---|---|---|---|
+| Game model | 30 | 26 | 16 | 10 | 0 | +0.04 points | 0.28 | 2 | 0.20 |
+| Anchored chance | 30 | 12 | 6 | 6 | 0 | -0.11 points | -5.21 | 2 | 0.15 |
+
+Mean move of the market from the written chance to the close, every joined game: 1.27 points. 1 row waits (no close).
+
+"Unmoved" does not dominate: 0 of 38 leaned rows. nflverse's moneylines did move between each row's write (at least an
+hour before kickoff) and the close it carries, so the described line needs no caveat; a conditional clause written for
+that case was reverted (commits bda3306c and c5b8e78b cancel out; nfl-clv.ts is unchanged against main). Caution for the
+integrator: the t is clustered by season-week with only 2 weeks, so the anchored t of -5.2 is not meaningful (two
+clusters); the registered bar needs 150 games over 12 weeks by 2028-01-10.
+
+Second closing-line source already stored (looked for, not wired): each forward row already carries the Kalshi and
+Polymarket home price at its write (nfl-data.ts ForwardRow kalshi, polymarket), and bet_snaps keeps the hot quotes of
+the 100 most traded markets of each exchange every half hour (bets-hot, bets-grade.yml), which on game days include the
+NFL game markets. The last stored quote before kickoff is a second closing line, from an approved source with no new
+request. Using it is a different measure from the registered one (nflverse's close), so it needs its own register entry
+before any row is joined: left for the next round (research/register.json was in learn7's diff during this round).
 
 ## Integrator note: learn7's mark-fill study (read 2026-12-21 04:01Z), its standard errors
 
@@ -127,10 +148,10 @@ only, no orders), with learn7's entry untouched.
 
 ## Checks
 
-- Touched tests, normally and under scripts/clock-ahead.mjs: src/lib/bets10.server.test.ts (5), bets-grade, bets9.server,
+- Touched tests, normally and under scripts/clock-ahead.mjs: src/lib/bets10.server.test.ts (5), accuracy2, bets-grade, bets9.server,
   bets8.server, bets4, bets6, tabs21, smoke-retry, and every src/lib test that reads desk.tsx, free-sweep, feed-panel,
-  rating-report-card or bet-value.tsx (42 files): 427 pass, 0 fail both ways. lanes.test.ts: 10 pass.
-- CI on builder/bets10: run 50720079333 success (typecheck, full tests, build).
+  rating-report-card or bet-value.tsx (42 files), lanes: 448 pass, 0 fail both ways, after the rebase onto f7ef7d68.
+- CI on builder/bets10: runs 50720079333 and 50722202685 success before the rebase; the final run is named in the hand-back.
 
 ## Changelog lines (for the integrator)
 
@@ -142,4 +163,3 @@ only, no orders), with learn7's entry untouched.
   (0.9¢ in the site's study).
 - The Kalshi, Polymarket, Bets, Politics and NFL pages hold the place of what loads late, so the page no longer jumps
   when the board, the report card, the trade tape or the matchups arrive. You can start reading before everything loads.
-CLV_CHANGELOG
