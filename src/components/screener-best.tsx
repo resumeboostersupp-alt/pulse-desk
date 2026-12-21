@@ -7,7 +7,7 @@ import { loadBestBuys, loadBestCard } from "@/lib/screener-every.functions";
 import { BEST_FROM, BEST_ID, BEST_JUDGE_ON, BEST_TOP, RECORD_SHOW_MIN, TIER_TEXT, type Best, type BestCard, type BestHorizon, type Tier } from "@/lib/screener-best";
 import type { BestPage } from "@/lib/screener-best.server";
 import { PART_TEXT } from "@/lib/screener-opps";
-import { LIQUIDITY_LABEL, type Liquidity } from "@/lib/screener-every";
+import { LIQUIDITY_LABEL, ratingStatus, topReasons, type Liquidity } from "@/lib/screener-every";
 import { fmtSignedPct } from "@/components/ui/format";
 import { learn5Results } from "@/lib/learn/learn5-results";
 import { bestBuysFormulaNote } from "@/lib/learn/learn5-words";
@@ -39,6 +39,10 @@ function Row({ b, i, view, onOpen }: { b: Best; i: number; view: BestPage; onOpe
           <span className="ml-2 inline-block max-w-full truncate align-bottom text-xs text-muted">{b.name}</span>
           <span className={`ml-2 rounded border px-1 text-[11px] ${TIER_TONE[b.tier]}`} title={TIER_TEXT[b.tier].why}>{TIER_TEXT[b.tier].label}</span>
           <span className="block text-[11px]" data-best-why>{b.why}</span>
+          {/* signals1: the BUY's top three reasons and where it is recorded (no stock BUY has passed a test yet). */}
+          <span className="block text-[11px] text-muted" data-best-reasons data-best-status={ratingStatus(b).id}>
+            {[...topReasons({ verdict: b.verdict, reason: b.reason, why: null, insider_buys: b.insiders }), ratingStatus(b).label].join(" · ")}
+          </span>
           <span className="flex flex-wrap gap-1 text-[11px]">
             {b.parts.filter((p) => p !== "rule").map((p) => (
               <span key={p} title={PART_TEXT[p].status} className={`rounded border px-1 ${p === "laggard" ? "border-down/50 text-down" : "border-primary/40 text-primary"}`}>
