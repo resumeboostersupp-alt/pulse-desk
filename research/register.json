@@ -8127,6 +8127,31 @@
       "timing": "Written before this round's code was committed, before any repair ran on the deployed store, and before any result of a covered test was read on corrected rows.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-21-pipeline7-scan-store-by-session' (an amendment of the covered entries; no verdict of its own).",
       "entered": "2026-12-21 by the pipeline7 builder, alone in its commit with its test-ledger mapping, before the code."
+    },
+    {
+      "id": "2026-12-21-pipeline7-screener-newest-read",
+      "registered": "2026-12-21",
+      "registeredAt": "2026-12-21T07:55Z",
+      "family": "pipeline7-2026-12-21",
+      "amends": "the forward records written from the Screener's rows (screener_rows): coversNamed. Corrects which of two stored reads of one session's close a row is measured from; changes no pass rule, cost, placebo, horizon, cell, multiple-testing family or judging date.",
+      "defect": [
+        "538 of 25,985 Screener rows (audit1 screener-vs-universe, session 2026-12-18; 490 are OTC and foreign listings from the wide daily read) carry a close from an earlier read of the session than the one the every-stock store holds: ORPEF 11.42 where the store holds 14.22, NEOVW 0.30 where it holds 0.211. The row takes the close kept in the stock's stored history (universe_bars) even when the store's own read of the same session is newer."
+      ],
+      "rule": [
+        "1. When the every-stock store holds a close for the same session as the history's newest close and the two differ, the store's close is the session's close, and every figure of the row (moves, z, 63-session flags, 52-week range, indicator reading) is measured with it in place.",
+        "2. When the store's previous close is also more than 2% (BASIS_TOLERANCE) from the history's close of the session before, the history is on another share basis: the row shows the store's close and its own day move only, no longer figures and no reading, until the two-year re-read already queued for it.",
+        "3. Rows of stocks in the nightly scan are not touched (they read the scan store)."
+      ],
+      "coversNamed": [
+        "2026-12-20-screener2-wide-indicator-forward",
+        "2026-12-20-screener3-opportunities-forward",
+        "2026-12-21-screener4-best-buys-forward"
+      ],
+      "effective": "the first session recorded after this code is deployed. No recorded entry is rewritten and no recorded grade is re-scored.",
+      "unchanged": "every rule, cell, benchmark, cost and judging date of the covered entries.",
+      "mustAlsoReport": "when a covered record is judged, how many of its picks were recorded before this amendment took effect.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-21-pipeline7-screener-newest-read' (an amendment of the covered entries; no verdict of its own).",
+      "entered": "2026-12-21 by the pipeline7 builder, alone in its commit with its test-ledger mapping, before the code."
     }
   ]
 }
