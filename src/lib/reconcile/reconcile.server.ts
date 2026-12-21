@@ -4,7 +4,7 @@
 // row, overwritten) for Data status, and answered to the workflow, which opens one issue per kind newly apart.
 import { bySubject, reconcileKind, symbolKey, type KindResult, type ReconcileView, type Subject } from "./reconcile.ts";
 import { BACKDROP } from "../after-hours.ts";
-import { dividendSubjects, futuresSubjects, qualitySubjects, type AgreeLite, type DivLite, type MsDividend } from "./wider.ts";
+import { commodRows, dividendSubjects, futuresSubjects, qualitySubjects, type AgreeLite, type DivLite, type MsDividend, type YSplit } from "./wider.ts";
 import type { PriceRow } from "../outside/commodities.ts";
 import type { SecondRow } from "../commodity-second.ts";
 
@@ -156,7 +156,10 @@ async function wider(sql: Sql, notes: string[], now: number): Promise<KindResult
   const rows = dqFresh ? (dq?.agreement?.rows ?? []) : [];
   out.push(reconcileKind("coin-close-second-source", qualitySubjects(rows, "coin")));
   out.push(reconcileKind("fx-second-source", qualitySubjects(rows, "fx")));
-  const prices = await kv<{ data?: PriceRow[] | null }>(sql, "feed:commod-prices");
+  // pipeline6: the kept feed's data is { rows, spreads } (commodities.server.ts PricesData), not the rows themselves; the
+  // first wider run read it as rows and compared no future (0 compared on 2026-12-21).
+  const kept = await kv<{ data?: { rows?: PriceRow[] | null } | PriceRow[] | null }>(sql, "feed:commod-prices");
+  const prices = { data: commodRows(kept?.data) };
   let ms: SecondRow[] = [];
   try {
     const since = new Date(now - 10 * 86_400_000).toISOString();
@@ -178,7 +181,22 @@ async function wider(sql: Sql, notes: string[], now: number): Promise<KindResult
       notes.push("marketstack_dividends could not be read");
     }
   }
-  out.push(reconcileKind("dividend-amount", dividendSubjects(dv?.rows ?? [], msDiv, symbolKey)));
+  // pipeline6: the splits from the same Yahoo read as the tab's amount (dividend_profiles), so Marketstack's as-paid
+  // amount is compared on today's share basis (wider.ts onTodaysBasis).
+  const splitsOf = new Map<string, YSplit[]>();
+  const msHas = new Set(msDiv.map((m) => symbolKey(m.symbol)));
+  const paid = [...new Set((dv?.rows ?? []).map((r) => r.s).filter((x) => typeof x === "string" && msHas.has(symbolKey(x))))];
+  if (paid.length) {
+    try {
+      for (const r of await sql.query<{ symbol: string; splits: unknown }>(`select symbol, splits from dividend_profiles where symbol = any($1::text[]) and ok`, [paid])) {
+        const list = (typeof r.splits === "string" ? JSON.parse(r.splits) : r.splits) as unknown;
+        if (Array.isArray(list)) splitsOf.set(symbolKey(r.symbol), list.filter((x): x is YSplit => typeof x?.day === "string" && Number.isFinite(Number(x?.ratio))).map((x) => ({ day: x.day, ratio: Number(x.ratio) })));
+      }
+    } catch {
+      notes.push("dividend_profiles could not be read: dividends compared as paid");
+    }
+  }
+  out.push(reconcileKind("dividend-amount", dividendSubjects(dv?.rows ?? [], msDiv, symbolKey, splitsOf)));
   return out;
 }
 
