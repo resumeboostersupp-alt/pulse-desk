@@ -2,7 +2,7 @@
 // symbol checks; hourly ceilings per host; the board's kv copy only inside the database window.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { FAST_LANE, HourBudget, LaneClient, LaneOff, boardKvWriteDue, fastLaneOn, groupsFor, groupsOf, parseSymbols, sharedCache } from "./fast-lane.ts";
+import { FAST_LANE, HourBudget, LaneClient, LaneOff, boardKvWriteDue, fastLaneOn, groupsOf, parseSymbols, sharedCache } from "./fast-lane.ts";
 
 test("off unless REALTIME_FAST_LANE is exactly on", () => {
   assert.equal(fastLaneOn({}), false);
@@ -20,11 +20,12 @@ test("symbols are upper-cased, deduped and sorted; a bad one or too many is refu
   assert.equal(parseSymbols(Array.from({ length: FAST_LANE.group }, (_, i) => `S${i}`).join(","))?.length, FAST_LANE.group);
 });
 
-test("the browser's groups are the same whatever order the rows come in", () => {
-  const a = Array.from({ length: 45 }, (_, i) => `T${String(i).padStart(2, "0")}`);
-  const b = [...a].reverse();
-  assert.deepEqual(groupsOf(a), groupsOf(b));
+test("the browser's groups follow the page's order, each sorted, so the same list makes the same addresses", () => {
+  const a = Array.from({ length: 45 }, (_, i) => `T${String(44 - i).padStart(2, "0")}`);
+  assert.deepEqual(groupsOf(a), groupsOf([...a]));
   assert.deepEqual(groupsOf(a).map((g) => g.length), [20, 20, 5]);
+  assert.equal(groupsOf(a)[0].at(-1), "T44", "the first symbols asked for are in the first group");
+  assert.deepEqual(groupsOf(a)[0], [...groupsOf(a)[0]].sort());
   assert.deepEqual(groupsOf(["x", "bad sym", "X"]), [["X"]]);
 });
 
@@ -57,29 +58,38 @@ test("the board's kv copy is written only inside the database window, at most ev
   assert.equal(boardKvWriteDue(inside, inside - 10 * 60_000), true);
 });
 
-test("a round asks only the fixed groups that hold a wanted symbol, so the URLs repeat between rounds", () => {
-  const all = Array.from({ length: 45 }, (_, i) => `T${String(i).padStart(2, "0")}`);
-  assert.deepEqual(groupsFor(all, ["T41"]), [all.slice(40)]);
-  assert.deepEqual(groupsFor(all, ["T00", "T44"]).map((g) => g[0]), ["T00", "T40"]);
-  assert.deepEqual(groupsFor(all, ["NOPE"]), []);
+test("a list of 1,250 is priced once in 63 requests, whatever its order (it took 63 for each of seven rounds)", async () => {
+  const all = Array.from({ length: 1250 }, (_, i) => `S${(i * 7919) % 100_003}`);
+  const urls: string[] = [];
+  const asked: string[] = [];
+  const client = new LaneClient(async (url) => {
+    urls.push(url);
+    const s = new URL(url, "http://x").searchParams.get("s")!.split(",");
+    asked.push(...s);
+    return answer(200, { quotes: s.map((id) => ({ id })), fetchedAt: 5, missing: [], failed: [], refused: false });
+  });
+  for (let i = 0; i < all.length; i += 200) await client.snapshot(all.slice(i, i + 200));
+  assert.equal(urls.length, 63);
+  assert.deepEqual([...asked].sort(), [...all].sort(), "each symbol asked once, none twice");
+  assert.deepEqual([...asked.slice(0, 20)].sort(), [...all.slice(0, 20)].sort(), "the page's first symbols go out first");
 });
 
 type Call = { url: string };
 const answer = (status: number, body: unknown) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
 
 test("the browser merges group answers, keeps only wanted symbols, and marks a failed group's symbols failed", async () => {
-  const all = Array.from({ length: 30 }, (_, i) => `S${String(i).padStart(2, "0")}`);
+  const wanted = Array.from({ length: 21 }, (_, i) => `S${String(i).padStart(2, "0")}`);
   const calls: Call[] = [];
   const client = new LaneClient(async (url) => {
     calls.push({ url });
     const s = new URL(url, "http://x").searchParams.get("s")!.split(",");
     if (s[0] === "S20") return answer(500, {});
-    return answer(200, { quotes: s.map((id) => ({ id, price: 1 })), fetchedAt: 5, missing: [], failed: [], refused: false });
+    return answer(200, { quotes: [...s, "ZZ"].map((id) => ({ id, price: 1 })), fetchedAt: 5, missing: [], failed: [], refused: false });
   });
-  const snap = await client.snapshot<{ quotes: Array<{ id: string }>; fetchedAt: number; missing: string[]; failed: string[]; refused: boolean }>(all, ["S01", "S25"]);
+  const snap = await client.snapshot<{ quotes: Array<{ id: string }>; fetchedAt: number; missing: string[]; failed: string[]; refused: boolean }>(wanted);
   assert.equal(calls.length, 2);
-  assert.deepEqual(snap.quotes.map((q) => q.id), ["S01"]);
-  assert.deepEqual(snap.failed, ["S25"]);
+  assert.deepEqual(snap.quotes.map((q) => q.id), wanted.slice(0, 20));
+  assert.deepEqual(snap.failed, ["S20"]);
   assert.equal(snap.fetchedAt, 5);
 });
 
@@ -91,6 +101,6 @@ test("a fast_lane_off answer latches the lane off for the visit; the page then u
   });
   await assert.rejects(client.board("all"), LaneOff);
   assert.equal(client.off, true);
-  await assert.rejects(client.snapshot(["A"], ["A"]), LaneOff);
+  await assert.rejects(client.snapshot(["A"]), LaneOff);
   assert.equal(n, 1, "no second request once off");
 });

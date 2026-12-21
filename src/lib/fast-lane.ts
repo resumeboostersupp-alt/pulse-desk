@@ -3,7 +3,7 @@
 // path. Pure rules here (tested in fast-lane.test.ts); the route is src/routes/api/quotes.ts.
 //
 // - Off unless REALTIME_FAST_LANE=on: the page then keeps its old server-function reads.
-// - The browser asks in fixed groups of FAST_LANE.group sorted symbols, so two pages asking for the same rows hit the
+// - The browser asks in groups of FAST_LANE.group symbols, in its own order, so the same list opened again hits the
 //   same cached address (the edge keeps it s-maxage seconds and serves a stale copy while it refreshes).
 // - Each host the lane reads from has an hourly ceiling; past it the lane answers only what memory holds.
 // - The board's cross-instance copy in kv is written only inside the collector's database window (tick.ts
@@ -42,11 +42,17 @@ export function parseSymbols(raw: string | null): string[] | null {
   return list;
 }
 
-/** Fixed groups for the browser: sorted, then cut every FAST_LANE.group, so the same rows always make the same URLs. */
+/**
+ * The browser's groups: the wanted symbols in the order given (the page's own priority), cut every FAST_LANE.group and
+ * sorted inside each group. A list opened twice makes the same addresses, so the edge still shares its first answers.
+ * Until 2026-12-21 (tabs27) the page's whole list was sorted and cut instead: the 200 symbols of one round were spread
+ * over nearly every group of the Live tab's list, so each of its seven rounds asked for the whole list again and most of
+ * each answer was dropped (the live check's waterfall filled up at 165 quote requests a visit).
+ */
 export function groupsOf(symbols: readonly string[]): string[][] {
-  const list = [...new Set(symbols.map((s) => s.trim().toUpperCase()).filter((s) => SYMBOL.test(s)))].sort();
+  const list = [...new Set(symbols.map((s) => s.trim().toUpperCase()).filter((s) => SYMBOL.test(s)))];
   const out: string[][] = [];
-  for (let i = 0; i < list.length; i += FAST_LANE.group) out.push(list.slice(i, i + FAST_LANE.group));
+  for (let i = 0; i < list.length; i += FAST_LANE.group) out.push(list.slice(i, i + FAST_LANE.group).sort());
   return out;
 }
 
@@ -102,12 +108,6 @@ export function boardKvWriteDue(now: number, lastWrite: number | null): boolean 
   return tickWindowOpen(new Date(now)) && (lastWrite == null || now - lastWrite >= FAST_LANE.boardKvEveryMs);
 }
 
-/** The fixed groups (of the page's whole sorted list) that hold at least one wanted symbol: stable URLs between rounds. */
-export function groupsFor(all: readonly string[], wanted: readonly string[]): string[][] {
-  const want = new Set(wanted.map((s) => s.trim().toUpperCase()));
-  return groupsOf(all).filter((g) => g.some((s) => want.has(s)));
-}
-
 type FetchLike = (url: string, init?: { headers?: Record<string, string> }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
 type LaneSnapshot = { quotes: Array<{ id: string }>; fetchedAt: number; missing: string[]; failed: string[]; refused: boolean; viaAlpaca?: number };
 
@@ -139,11 +139,11 @@ export class LaneClient {
     return Array.isArray(rows) ? (rows as T[]) : [];
   }
   /**
-   * A snapshot for the wanted symbols, asked as the fixed groups of `all` that hold them, a few at a time, merged.
+   * A snapshot for the wanted symbols, asked in groups of FAST_LANE.group in the order given, a few at a time, merged.
    * A group that fails puts its wanted symbols in failed (asked again next round); a LaneOff stops the whole call.
    */
-  async snapshot<S extends LaneSnapshot>(all: readonly string[], wanted: readonly string[]): Promise<S> {
-    const groups = groupsFor(all, wanted);
+  async snapshot<S extends LaneSnapshot>(wanted: readonly string[]): Promise<S> {
+    const groups = groupsOf(wanted);
     const want = new Set(wanted.map((s) => s.toUpperCase()));
     const merged = { quotes: [] as S["quotes"], fetchedAt: 0, missing: [] as string[], failed: [] as string[], refused: false, viaAlpaca: 0 };
     let next = 0;

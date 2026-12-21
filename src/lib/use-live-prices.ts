@@ -110,14 +110,14 @@ function usePageVisible(): boolean {
 
 /**
  * One poll round's prices. With the fast lane on (REALTIME_FAST_LANE, fast-lane.ts) they come from GET /api/quotes in
- * fixed groups the edge shares between pages, and only a metal still missing its 5 PM ET close asks the POST, which is
+ * groups of 20 in the page's own order, and only a metal still missing its 5 PM ET close asks the POST, which is
  * the one path that reads the database; with it off (or once it answers fast_lane_off) the POST does everything.
  */
-async function pollSnapshot(all: readonly string[], targets: string[], hasBase: (id: string) => boolean): Promise<Snapshot> {
+async function pollSnapshot(targets: string[], hasBase: (id: string) => boolean): Promise<Snapshot> {
   const lane = sharedLane();
   if (lane && !lane.off) {
     try {
-      const snap = await lane.snapshot<Snapshot>(all, targets);
+      const snap = await lane.snapshot<Snapshot>(targets);
       const metals = targets.filter((id) => METAL_SYMBOL[id] && !hasBase(id));
       if (metals.length) {
         const withBases = await loadLiveSnapshot({ data: { symbols: metals } }).catch(() => null);
@@ -193,7 +193,7 @@ export function useLivePrices(symbols: readonly string[], coinIds: readonly stri
       if (!targets.length) return 0;
       for (const id of targets) lastPolled.current.set(id, now);
       try {
-        const snap = await pollSnapshot(all, targets, (id) => fixedBases.current.has(id));
+        const snap = await pollSnapshot(targets, (id) => fixedBases.current.has(id));
         // The answer is kept even when the list changed meanwhile (the price map outlives this effect). Before
         // 2026-12-07 it was dropped, while its symbols stayed marked as asked: on the Live tab, whose list grows a few
         // seconds after load, the futures, VIX, yield, oil and gold tiles then waited 30 s for the next round.
