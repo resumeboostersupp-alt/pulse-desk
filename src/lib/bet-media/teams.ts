@@ -94,6 +94,16 @@ export function leagueOf(eventId: string | null | undefined, title: string): Lea
   return null;
 }
 
+/** Each league's shortened cities with their pattern and full name, worked out once: the Bets boards spell 20,000 rows twice each a read. */
+const SHORT_CITIES = new Map<League, Array<{ city: string; re: RegExp; full: string }>>();
+for (const x of TEAMS) {
+  if (flat(x.city) === bareCity(x.city)) continue;
+  const esc = x.city.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const list = SHORT_CITIES.get(x.league) ?? [];
+  list.push({ city: x.city, re: new RegExp(`(^|[^A-Za-z])${esc}(?![A-Za-z])`, "g"), full: `${x.city.replace(/ (?:[A-Z]|WS)$/, "")} ${x.nick}` });
+  SHORT_CITIES.set(x.league, list);
+}
+
 /**
  * The exchange's shortened city for a team that shares its city ("Los Angeles C", "New York G", "Chicago WS") spelled
  * out with the team's name ("Los Angeles Clippers"), for display only (betsnext 2026-12-14, betsread2 item 2). The
@@ -105,11 +115,6 @@ export function spellCities(text: string, eventId: string | null | undefined, ti
   const league = leagueOf(eventId, title);
   if (!league) return text;
   let out = text;
-  for (const x of TEAMS) {
-    if (x.league !== league || flat(x.city) === bareCity(x.city)) continue;
-    const esc = x.city.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const full = `${x.city.replace(/ (?:[A-Z]|WS)$/, "")} ${x.nick}`;
-    out = out.replace(new RegExp(`(^|[^A-Za-z])${esc}(?![A-Za-z])`, "g"), (_m, pre: string) => `${pre}${full}`);
-  }
+  for (const x of SHORT_CITIES.get(league) ?? []) if (out.includes(x.city)) out = out.replace(x.re, (_m, pre: string) => `${pre}${x.full}`);
   return out;
 }

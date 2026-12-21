@@ -359,34 +359,33 @@ export function rawVerdicts(s: Stored, ctx: VerdictContext | null, now: number):
   return map;
 }
 
-const shownKept = new WeakMap<Map<string, Verdict>, { ladder: Map<string, ShownVerdict>; board: Map<string, ShownVerdict> }>();
-function shownBoth(s: Stored, ctx: VerdictContext | null, now: number) {
+type Shown = Map<string, ShownVerdict>;
+const shownKept = new WeakMap<Map<string, Verdict>, { ladders: ReturnType<typeof ladderEdges>; ladder?: Shown; board?: Shown }>();
+/**
+ * The verdicts as one of the two views shows them, each worked out once per shown board and only when asked: a page
+ * needs the board's, the ladder record's job the ladder's (tabs27; both were worked out on every first visit).
+ */
+function shownView(s: Stored, ctx: VerdictContext | null, now: number, view: "ladder" | "board"): Shown {
   const raw = rawVerdicts(s, ctx, now);
-  const k = shownKept.get(raw);
-  if (k) return k;
-  const byKey = new Map(s.rows.map((r) => [`${r.venue}|${r.id}`, r]));
+  let k = shownKept.get(raw);
   // bets6: ladder contradictions on each exchange (register 2026-12-19-bets6-ladder-forward), from the open rows.
-  const ladders = ladderEdges(s.rows.filter((r) => isOpen(r, now)), now);
-  const ladder = new Map<string, ShownVerdict>();
-  const board = new Map<string, ShownVerdict>();
+  if (!k) shownKept.set(raw, (k = { ladders: ladderEdges(s.rows.filter((r) => isOpen(r, now)), now) }));
+  const had = k[view];
+  if (had) return had;
   const forward = ctx?.record?.own?.history ?? null;
-  for (const [key, v] of raw) {
-    const r = byKey.get(key);
-    if (!r) {
-      ladder.set(key, v);
-      board.set(key, v);
-      continue;
-    }
-    ladder.set(key, shownVerdict(v, r, now, ladders.get(key) ?? null, ctx?.ladderLine ?? null));
+  const out: Shown = new Map();
+  for (const r of s.rows) {
+    const key = `${r.venue}|${r.id}`;
+    const v = raw.get(key);
+    if (!v) continue;
     // bets7: a BUY resting only on history at this price is NO BET unless 2026-12-20-bets7-history-v2-backtest passed
     // the market's hours to close (bets7.ts gateHistory); then the depth, fill and ladder rules as bets6 shows them.
     const recordOf = (kind: AnyEdgeKind) => recordLine(kind, ctx?.record, kind === "fair" ? (ctx?.refs.get(key) ?? null) : null, r.venue);
-    const gated = gateHistory(v, r, ctx?.historyGate ?? null, now, forward, recordOf, ctx?.v2Line ?? null);
-    board.set(key, shownVerdict(gated, r, now, ladders.get(key) ?? null, ctx?.ladderLine ?? null));
+    const said = view === "ladder" ? v : gateHistory(v, r, ctx?.historyGate ?? null, now, forward, recordOf, ctx?.v2Line ?? null);
+    out.set(key, shownVerdict(said, r, now, k.ladders.get(key) ?? null, ctx?.ladderLine ?? null));
   }
-  const both = { ladder, board };
-  shownKept.set(raw, both);
-  return both;
+  k[view] = out;
+  return out;
 }
 /**
  * bets6: the verdicts as the boards show them (bets6.ts shownVerdict): the registered verdict with the depth behind each
@@ -394,14 +393,14 @@ function shownBoth(s: Stored, ctx: VerdictContext | null, now: number) {
  * gateHistory). The "Bets only" view and its counts read this.
  */
 export function boardVerdicts(s: Stored, ctx: VerdictContext | null, now: number): Map<string, ShownVerdict> {
-  return shownBoth(s, ctx, now).board;
+  return shownView(s, ctx, now, "board");
 }
 /**
  * The bets6 view without the bets7 history gate: the ladder forward record (2026-12-19-bets6-ladder-forward) keeps
  * writing the ladder BUYs of the rule it registered (bet-verdict-job.server.ts).
  */
 export function ladderVerdicts(s: Stored, ctx: VerdictContext | null, now: number): Map<string, ShownVerdict> {
-  return shownBoth(s, ctx, now).ladder;
+  return shownView(s, ctx, now, "ladder");
 }
 
 async function decorate(rows: BoardBet[], s: Stored, moods?: ReadonlyMap<string, MoodChipIn>, verdicts?: ReadonlyMap<string, ShownVerdict>): Promise<BoardRowOut[]> {

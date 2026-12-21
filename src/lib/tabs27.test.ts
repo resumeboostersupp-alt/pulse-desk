@@ -30,3 +30,22 @@ test("NFL cards: games still to play come before finished ones, on both sub-tabs
   assert.match(comp("nfl-desk.tsx"), /\[\.\.\.inOrder\.toPlay, \.\.\.inOrder\.finished\]\.map/);
   assert.match(comp("desk.tsx"), /\[\.\.\.board\.games\.filter\(\(g\) => g\.state !== "post"\), \.\.\.board\.games\.filter\(\(g\) => g\.state === "post"\)\]\.map/);
 });
+
+test("the board's first-n lists equal the full sort, and shortened cities are spelled as before", async () => {
+  const { firstBy } = await import("./bets-board.ts");
+  let seed = 11;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) % 40;
+  for (let k = 0; k < 40; k++) {
+    const rows = Array.from({ length: k * 3 }, (_, i) => ({ v: rnd(), i }));
+    const order = (a: { v: number; i: number }, b: { v: number; i: number }) => b.v - a.v;
+    assert.deepEqual(firstBy(rows, order, 6), [...rows].sort(order).slice(0, 6), "ties keep the list's own order");
+  }
+  assert.deepEqual(firstBy([3, 1, 2], (a, b) => a - b, 0), []);
+  const { spellCities } = await import("./bet-media/teams.ts");
+  for (let k = 0; k < 2; k++) {
+    assert.equal(spellCities("Los Angeles L vs Los Angeles C", "KXNBAGAME-1"), "Los Angeles Lakers vs Los Angeles Clippers");
+    assert.equal(spellCities("Chicago WS wins", "KXMLBGAME-1"), "Chicago White Sox wins");
+    assert.equal(spellCities("Los Angeles Lakers", "KXNBAGAME-1"), "Los Angeles Lakers");
+    assert.equal(spellCities("Los Angeles L", "KXFED-1"), "Los Angeles L");
+  }
+});

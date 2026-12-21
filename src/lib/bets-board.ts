@@ -122,8 +122,18 @@ export function kalshiFeeCents(price: number | null, rate: number | null = null)
   return [1, 10, 100].map((contracts) => ({ contracts, cents: Math.round((kalshiOrderFee(price, contracts, kalshiRateOf(rate)) ?? 0) * 100) }));
 }
 
+/** tabs27: a board reads each row's close about ten times a visit and most rows share their event's; a parsed time is kept. */
+const PARSED = new Map<string, number>();
+export function msOf(iso: string): number {
+  let t = PARSED.get(iso);
+  if (t === undefined) {
+    if (PARSED.size >= 40_000) PARSED.clear();
+    PARSED.set(iso, (t = Date.parse(iso)));
+  }
+  return t;
+}
 const hoursTo = (iso: string | null, now: number): number | null => {
-  const t = iso ? Date.parse(iso) : NaN;
+  const t = iso ? msOf(iso) : NaN;
   return Number.isFinite(t) ? (t - now) / 3600000 : null;
 };
 
@@ -183,6 +193,20 @@ export type Lead = { movers: BoardBet[]; fresh: BoardBet[]; closing: BoardBet[];
 /** All but decided: the stored price is at or beyond 1.5¢ or 98.5¢ (a game that has ended and not yet settled). */
 export const allButDecided = (b: Pick<BoardBet, "price">): boolean => b.price != null && (b.price <= BOARD_RULE.settled + 1e-9 || b.price >= 1 - BOARD_RULE.settled - 1e-9);
 
+/** The first n of a list under an order, in one pass (a full sort of 12,000 markets for each list of six took most of the board's lead work). */
+export function firstBy<T>(rows: readonly T[], order: (a: T, b: T) => number, n: number): T[] {
+  const out: T[] = [];
+  if (n <= 0) return out;
+  for (const r of rows) {
+    if (out.length === n && order(r, out[n - 1]) >= 0) continue;
+    let i = out.length;
+    while (i > 0 && order(r, out[i - 1]) < 0) i -= 1;
+    out.splice(i, 0, r);
+    if (out.length > n) out.pop();
+  }
+  return out;
+}
+
 /**
  * The four lists each tab leads with, from open markets only:
  *  - movers: the largest day move (two points or more) on markets trading at least $500 a day, by the exchange's own figure,
@@ -196,23 +220,17 @@ export const allButDecided = (b: Pick<BoardBet, "price">): boolean => b.price !=
 export function leadLists(rows: BoardBet[], now: number, n: number = BOARD_RULE.lead): Lead {
   const open = rows.filter((b) => isOpen(b, now));
   const byId = (a: BoardBet, b: BoardBet) => (a.venue + a.id < b.venue + b.id ? -1 : a.venue + a.id > b.venue + b.id ? 1 : 0);
-  const movers = open
-    .filter((b) => b.changeDay != null && Math.abs(b.changeDay) >= BOARD_RULE.moverMin - 1e-9 && dollarsDay(b) >= BOARD_RULE.moverMinDollars && b.price != null && b.price > BOARD_RULE.moverDecided && b.price < 1 - BOARD_RULE.moverDecided && (spreadOf(b.bid, b.ask) ?? 0) <= BOARD_RULE.moverMaxSpread + 1e-9)
-    .sort((a, b) => Math.abs(b.changeDay as number) - Math.abs(a.changeDay as number) || byId(a, b))
-    .slice(0, n);
-  const fresh = open
-    .filter((b) => {
-      const h = hoursTo(b.listedAt, now);
-      return h != null && h <= 0 && h >= -BOARD_RULE.newHours;
-    })
-    .sort((a, b) => Date.parse(b.listedAt as string) - Date.parse(a.listedAt as string) || byId(a, b))
-    .slice(0, n);
+  const movers = firstBy(open.filter((b) => b.changeDay != null && Math.abs(b.changeDay) >= BOARD_RULE.moverMin - 1e-9 && dollarsDay(b) >= BOARD_RULE.moverMinDollars && b.price != null && b.price > BOARD_RULE.moverDecided && b.price < 1 - BOARD_RULE.moverDecided && (spreadOf(b.bid, b.ask) ?? 0) <= BOARD_RULE.moverMaxSpread + 1e-9), (a, b) => Math.abs(b.changeDay as number) - Math.abs(a.changeDay as number) || byId(a, b), n);
+  const opened = open.filter((b) => {
+    const h = hoursTo(b.listedAt, now);
+    return h != null && h <= 0 && h >= -BOARD_RULE.newHours;
+  });
+  const fresh = firstBy(opened, (a, b) => msOf(b.listedAt as string) - msOf(a.listedAt as string) || byId(a, b), n);
   const live = open.filter((b) => !allButDecided(b));
-  const closing = live
-    .filter((b) => passes(b, "closing", now, new Set(), new Set()))
-    .sort((a, b) => dollarsDay(b) - dollarsDay(a) || byId(a, b))
-    .slice(0, n);
-  const volume = [...live].sort((a, b) => dollarsDay(b) - dollarsDay(a) || byId(a, b)).slice(0, n);
+  const mostTraded = (a: BoardBet, b: BoardBet) => dollarsDay(b) - dollarsDay(a) || byId(a, b);
+  const none = new Set<string>();
+  const closing = firstBy(live.filter((b) => passes(b, "closing", now, none, none)), mostTraded, n);
+  const volume = firstBy(live, mostTraded, n);
   return { movers, fresh, closing, volume, setAside: open.length - live.length };
 }
 
