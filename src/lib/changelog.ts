@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "Trading days Yahoo leaves out are filled in",
+    changes: [
+      { kind: "fix", text: "Moves over 5, 20 or 60 days no longer count one day too many when Yahoo leaves a trading day out of its price history. The site fills the day from its own stored closes when it holds one, and leaves it missing when it does not." },
+      { kind: "fix", text: "A stock whose previous day is missing from Yahoo's answer now gets its row in the nightly scan the same night." },
+      { kind: "data", text: "Live tab: a sector's 5-day change is filled from a stored close when Yahoo leaves the day out. A dot marks it, and hovering names the source." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "Newer jobless claims and Treasury auctions, and dividends counted once",
     changes: [
       { kind: "data", text: "The weekly jobless claims card now shows the newest published weeks, with the source named beside each week the Labor Department's database does not hold yet." },
