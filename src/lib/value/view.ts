@@ -250,9 +250,16 @@ export const PRICE_BANDS = [
   { key: "200+", label: "$200 and up", lo: 200, hi: Infinity },
 ] as const;
 
-export type ValueQuery = { sort: ColumnKey; dir: "asc" | "desc"; sector: string; cap: string; price: string; quality: boolean; buy: boolean; buys: boolean; search: string; offset: number; limit: number };
+/** tabs26: the 52-week filter, with the same cut points as the column's coloured cells (range52.ts). */
+export const NEAR_BANDS = [
+  { key: "low", label: "Near its 52-week low" },
+  { key: "mid", label: "Between low and high" },
+  { key: "high", label: "Near its 52-week high" },
+] as const;
+
+export type ValueQuery = { sort: ColumnKey; dir: "asc" | "desc"; sector: string; cap: string; price: string; quality: boolean; buy: boolean; buys: boolean; /** tabs26: the close's place in its 52-week range: "low", "mid", "high" or "" (any). Only the SQL page reads it (screener_rows). */ near: string; search: string; offset: number; limit: number };
 /** Default order: BUY rows first, then the list's own order. */
-export const DEFAULT_QUERY: ValueQuery = { sort: "verdict", dir: "asc", sector: "", cap: "", price: "", quality: false, buy: false, buys: false, search: "", offset: 0, limit: 100 };
+export const DEFAULT_QUERY: ValueQuery = { sort: "verdict", dir: "asc", sector: "", cap: "", price: "", quality: false, buy: false, buys: false, near: "", search: "", offset: 0, limit: 100 };
 
 /** A page query from untrusted input: unknown sorts, bands and sizes fall back to the defaults. */
 export function cleanQuery(q: Partial<Record<keyof ValueQuery, unknown>> | null | undefined): ValueQuery {
@@ -266,6 +273,7 @@ export function cleanQuery(q: Partial<Record<keyof ValueQuery, unknown>> | null 
     sector: typeof x.sector === "string" ? x.sector.slice(0, 60) : "",
     cap: band(x.cap, CAP_BANDS), price: band(x.price, PRICE_BANDS),
     quality: x.quality === true, buy: x.buy === true, buys: x.buys === true,
+    near: band(x.near, NEAR_BANDS),
     search: typeof x.search === "string" ? x.search.trim().toUpperCase().slice(0, 40) : "",
     offset: n(x.offset, 0, 100_000, 0), limit: n(x.limit, 10, 200, 100),
   };

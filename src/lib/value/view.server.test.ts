@@ -69,6 +69,14 @@ test("the step builds the list, writes value_rows and the month's record once th
   assert.equal((await loadValuePage(sql, cleanQuery({ buys: true }))).total, 1);
   assert.deepEqual((await loadValuePage(sql, cleanQuery({ price: "u10" }))).rows.map((r) => r.s), ["CCC"]);
   assert.deepEqual((await loadValuePage(sql, cleanQuery({ sort: "pe", dir: "asc" }))).rows.map((r) => r.s), ["CCC", "AAA", "BBB", "DDD", "EEE"]); // P/E 8, 14.3, 16.7, 25, 33.3
+  // tabs26: the 52-week filter reads the Screener's stored place; a stock with no 52 weeks of closes is in no band.
+  for (const [s, place] of [["AAA", 0.05], ["BBB", 0.95], ["CCC", 0.5], ["DDD", null]] as const) {
+    await sql`insert into screener_rows (symbol, venue, exchange, kind, band, range52) values (${s}, 'x', 'x', 'stock', 'x', ${place})`;
+  }
+  assert.deepEqual((await loadValuePage(sql, cleanQuery({ near: "low" }))).rows.map((r) => r.s), ["AAA"]);
+  assert.deepEqual((await loadValuePage(sql, cleanQuery({ near: "mid" }))).rows.map((r) => r.s), ["CCC"]);
+  assert.deepEqual((await loadValuePage(sql, cleanQuery({ near: "high", price: "u10" }))).rows.map((r) => r.s), []);
+  assert.equal(cleanQuery({ near: "drop" }).near, "");
   const none = await sql`select count(*)::int as n from estimates where kind = 'value1-month'`;
   assert.equal(Number(none[0].n), 0, "no record from unsettled closes");
 

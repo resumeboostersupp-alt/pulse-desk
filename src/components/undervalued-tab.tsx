@@ -12,7 +12,7 @@ import type { Range52For } from "@/lib/range52.functions";
 import type { EarningsFor } from "@/lib/next-earnings.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { loadValue, loadValueForSymbol, type PastTest, type ValueFor, type ValueListRow, type ValueLoad, type ValueQuery, type Verdict } from "@/lib/value/value.functions";
-import { CAP_BANDS, CONTEXT_EMPTY, DEFAULT_QUERY, PRICE_BANDS, SOURCES, insiderEmpty, shortWhy, sparseHidden, type ColumnKey } from "@/lib/value/view";
+import { CAP_BANDS, CONTEXT_EMPTY, DEFAULT_QUERY, NEAR_BANDS, PRICE_BANDS, SOURCES, insiderEmpty, shortWhy, sparseHidden, type ColumnKey } from "@/lib/value/view";
 import { METHOD_WORDS, VALUE_ID, YIELD_KEYS, YIELD_WORDS, type Fig } from "@/lib/value/score";
 import { marketHref } from "@/lib/market-address";
 import { signedMinus } from "@/lib/signed-text";
@@ -182,6 +182,10 @@ export function UndervaluedTab() {
         <select className={sel} aria-label="Price" value={q.price} onChange={(e) => set({ price: e.target.value })}>
           <option value="">Any price</option>
           {PRICE_BANDS.map((b) => <option key={b.key} value={b.key}>{b.label}</option>)}
+        </select>
+        <select className={sel} aria-label="Place in its 52-week range" title="By the last close kept for the 52-week column. A stock without 52 weeks of stored closes is left out of all three." value={q.near} onChange={(e) => set({ near: e.target.value })}>
+          <option value="">Any 52-week place</option>
+          {NEAR_BANDS.map((b) => <option key={b.key} value={b.key}>{b.label}</option>)}
         </select>
         <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={q.quality} onChange={(e) => set({ quality: e.target.checked })} />Quality passes</label>
         <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={q.buy} onChange={(e) => set({ buy: e.target.checked })} />Signal is Buy</label>

@@ -383,7 +383,7 @@ async function testState(sql: Sql): Promise<ValueTest | null> {
 
 /** A page of the list: filters, order and a hundred rows, from value_rows. */
 export async function loadValuePage(sql: Sql, q: import("./view.ts").ValueQuery): Promise<ValuePage> {
-  const { SQL_COLUMN, CAP_BANDS, PRICE_BANDS } = await import("./view.ts");
+  const [{ SQL_COLUMN, CAP_BANDS, PRICE_BANDS }, { LOW_NEAR, HIGH_NEAR }] = await Promise.all([import("./view.ts"), import("../range52.ts")]);
   const meta = await kvGet<ValueViewMeta>(sql, VIEW_KEY).catch(() => null);
   const where: string[] = [];
   const args: unknown[] = [];
@@ -396,6 +396,11 @@ export async function loadValuePage(sql: Sql, q: import("./view.ts").ValueQuery)
   if (q.quality) where.push(`tier = 'passes'`);
   if (q.buy) where.push(`signal = 'buy'`);
   if (q.buys) where.push(`not_buy = 0`);
+  // tabs26: from the Screener's stored row, as the column beside it; a stock without 52 weeks of closes matches no band.
+  if (q.near) {
+    const place = q.near === "low" ? `s.range52 <= ${arg(LOW_NEAR)}` : q.near === "high" ? `s.range52 >= ${arg(HIGH_NEAR)}` : `s.range52 > ${arg(LOW_NEAR)} and s.range52 < ${arg(HIGH_NEAR)}`;
+    where.push(`exists (select 1 from screener_rows s where s.symbol = value_rows.symbol and ${place})`);
+  }
   if (q.search) where.push(`(symbol like ${arg(`%${q.search}%`)} or upper(name) like ${arg(`%${q.search}%`)})`);
   const w = where.length ? `where ${where.join(" and ")}` : "";
   // The sort column is from a fixed list (SQL_COLUMN), never from the request's text.
