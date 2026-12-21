@@ -7897,6 +7897,17 @@
       "kill": "Descriptive; nothing is judged.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-21-learn7-bets-mark-fill-study' (descriptive record, waiting for its read).",
       "entered": "2026-12-21 by the learn7 builder, before any code for it was written and before reading any of its data this round. Known before: learn6's audit (research/learn6/audit.md) and, for the challenger, the filings reader's status (139 of 5,488 companies read, SEC pause since 2026-12-20T08:03Z) and the deployed filings export's per-input coverage among the 112 covered stocks (read 2026-12-21 ~02:10Z to find the cause; it is not a result of either entry)."
+    },
+    {
+      "id": "2026-12-21-audit1-dividend-marks-impossible-excluded",
+      "registered": "2026-12-21",
+      "registeredAt": "2026-12-21T05:40Z",
+      "family": "dividends-2026-12-12",
+      "amends": "2026-12-12-dividend-portfolios-forward",
+      "change": "A dividend mark whose close is at or below zero, or whose trailing or forward yield is below 0% or above 50%, is left out of every arm (P1, P2, P3) and of benchmark A, by rule (src/lib/dividend-marks-rule.ts markImpossible, the same bounds as the data-status rule 'impossible' on dividend_marks written by dataaudit9 before any mark existed). Such marks stay in the table unchanged (marks are never rewritten); each cohort reports how many were left out and which. The cut test (2026-12-12-dividend-safety-cut-forward) is unchanged; its 'M1 for trailing yield alone' reports the same count. Nothing else changes.",
+      "why": "audit1's read of dividend_marks (2026-12-21 05:05Z, /api/collect?only=audit1&family=dividends): 18 of 2,096 marks of month 2026-12, all written before pipeline4's yield guard reached the Dividends table on 2026-12-20, have impossible yields: PARA 58,997% (payments on today's share basis after five reverse splits), SLTE 1,041% (a payment on its split day), AVZO 427%, VISN 398% (one-off payments), ABR 102%, IEP 86%, AD 62% (specials), OXLC 58%. The 2026-12 marks are the formation marks of the first cohort (holding month 2027-01), so P1 (highest trailing yield among unflagged payers) would have held them. No cohort has been formed and no holding-month return exists: the first holding month has not begun, and no outcome of either test has been read.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-12-dividend-portfolios-forward' (this amendment is part of it; its own mapping is entry '2026-12-21-audit1-dividend-marks-impossible-excluded').",
+      "entered": "2026-12-21 by the audit1 builder, alone in its commit, before the rule's code; no cohort, holding month or return of either dividend test has been computed or read."
     }
   ]
 }
