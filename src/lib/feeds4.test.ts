@@ -275,7 +275,9 @@ test("listing rules: volume bar, pegs, leveraged tokens, one coin one venue, a t
   assert.equal(left["no matching listed coin at that price"], 1);
 });
 
-test("the built list: no duplicates with the board, every coin over the bar, venue named, polled not streamed", () => {
+// pipeline6: a coin joins over the bar, then stays while its venue trades it (coin-keep.ts), so a kept coin may sit
+// under the bar on a quiet read.
+test("the built list: no duplicates with the board, coins over the bar or kept from earlier builds, venue named, polled not streamed", () => {
   const onBoard = new Set([...BOARD_COIN_IDS, ...MORE_COIN_ITEMS.filter((c) => c.venue === "coinbase" || c.venue === "kraken").map((c) => c.symbol)]);
   const ids = new Set<string>();
   const paprikaIds = new Set<string>();
@@ -285,11 +287,13 @@ test("the built list: no duplicates with the board, every coin over the bar, ven
     ids.add(id);
     paprikaIds.add(paprika);
     assert.equal(id, `${label}-USD`);
-    assert.ok(name.length > 0 && VENUE_ORDER.includes(venue) && pair.length > 2 && (quote === "USD" || quote === "USDT") && rank > 0 && vol >= MIN_VENUE_USD, id);
+    assert.ok(name.length > 0 && VENUE_ORDER.includes(venue) && pair.length > 2 && (quote === "USD" || quote === "USDT") && rank > 0 && vol >= 0, id);
     assert.ok(isPolledCoin(id) && !isKrakenCoin(id));
     assert.deepEqual(VENUE_PAIRS.get(id), { venue, pair, quote });
   }
   assert.ok(VENUE_COINS.length >= 30);
+  // 37 of 80 were over the bar on the 2026-12-21 rebuild (a Sunday's 24 hours): the rest were kept.
+  assert.ok(VENUE_COINS.filter((c) => c[8] >= MIN_VENUE_USD).length >= 20, "coins over the bar");
   const item = MORE_COIN_ITEMS.find((c) => c.symbol === VENUE_COINS[0][0])!;
   assert.match(item.name, /\((Bitstamp|OKX|Crypto\.com|KuCoin|Gate\.io)(, in USDT)?\)$/, "the venue is named on screen");
 });
