@@ -15,6 +15,7 @@ import { gunzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import * as W from "../src/lib/learn/wl-model.ts";
 import * as C from "../src/lib/learn/wl-challengers.ts";
+import * as J from "../src/lib/learn/fund-join.ts";
 import * as T from "./learn-wl-train.mjs";
 import { WORLD_SUFFIX } from "../src/lib/marketstack.ts";
 import { argv } from "node:process";
@@ -193,7 +194,7 @@ function marketSeries(panel) {
   return { at: (m) => Float64Array.from(q, (s) => C.pastPercentile(s, m)), used };
 }
 
-export function makeExtra(panel, caches, stores, fundNames) {
+export function makeExtra(panel, caches, stores, fundNames, fundJoin = "latest-row") {
   const { master } = panel;
   const mk = marketSeries(panel);
   const a2 = CH === "a2";
@@ -281,10 +282,8 @@ export function makeExtra(panel, caches, stores, fundNames) {
     // indMom63 and indRel63 are filled by the date hook (o + 6, o + 7)
     const fu = fund.get(id);
     if (fu && fundNames.length) {
-      let lo = 0, hi = fu.length;
-      while (lo < hi) { const md = (lo + hi) >> 1; if (fu[md][0] <= m) lo = md + 1; else hi = md; }
-      const r = fu[lo - 1];
-      if (r && m - r[0] <= S.fundMaxAge) fundNames.forEach((name, q) => { const v = Number(r[1][name]); if (r[1][name] != null && Number.isFinite(v)) out[o + 8 + q] = v; });
+      // learn7: the join is fund-join.ts pickFund; "latest-row" (the default) is the join the scored entries used.
+      J.pickFund(fu, m, fundNames, S.fundMaxAge, out, o + 8, fundJoin);
     }
     return out;
   };
