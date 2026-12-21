@@ -5,6 +5,7 @@ import { WANT_EVENT } from "@/lib/go-event";
 import type { Tab } from "@/lib/nav";
 import { ALL_VIEW, VIEWS_KEY, cardShownIn, VIEW_PARAM, digitView, foldsInAll, readRemembered, resolveView, viewForAnchor, viewForCard, viewWhenDefaultEmpty, viewsOf, openedByDefault, withRemembered, type ViewDef } from "@/lib/page-views";
 import { sectionSlug } from "@/lib/palette";
+import { firstView } from "@/lib/first-view";
 
 /**
  * One page pattern for every tab (nav2, 2026-12-08; owner: "have to scroll too much"). A tab's sections become
@@ -65,10 +66,10 @@ const storeGet = () => {
   }
 };
 
-export function PageViewsProvider({ tab, children, onChange }: { tab: Tab; children: ReactNode; onChange?: (tab: Tab, view: ViewDef | null) => void }) {
+export function PageViewsProvider({ tab, children, onChange, initialView = null }: { tab: Tab; children: ReactNode; onChange?: (tab: Tab, view: ViewDef | null) => void; /** tabs21: the address's ?v= as the server read it, so the server and the first paint draw the asked sub-tab (it was the default until the effect below ran at hydration, and a long default swapped out moved everything under it). */ initialView?: string | null }) {
   const def = viewsOf(tab);
   const views = def?.views ?? [];
-  const [state, setState] = useState<{ tab: Tab; key: string }>({ tab, key: def?.fallback ?? ALL_VIEW });
+  const [state, setState] = useState<{ tab: Tab; key: string }>(() => ({ tab, key: firstView(tab, initialView) }));
   // Whether the open sub-tab is there only because it is the default (nothing asked for it): only then may an empty
   // default give way to the tab's `whenEmpty` sub-tab.
   const byDefault = useRef(true);

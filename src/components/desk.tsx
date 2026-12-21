@@ -384,7 +384,7 @@ const TAB_FEEDS: Partial<Record<Tab, readonly FeedKey[]>> = {
   report: ["nfl", "screener", "record"],
 };
 
-export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
+export function Desk({ initialTab = "today", initialView = null }: { initialTab?: Tab; /** tabs21: the address's ?v=, drawn from the first paint. */ initialView?: string | null } = {}) {
   const fetchBoardFn = useServerFn(listBoard);
   // The fast lane's cached GET when it is switched on (fast-lane.ts); the server function otherwise.
   const fetchBoard = useCallback(async (): Promise<Quote[]> => {
@@ -1754,7 +1754,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
   const groupLabel = groupOf(menuIdOf(tab));
   return (
     <DeskLayoutProvider>
-    <PageViewsProvider tab={tab}>
+    <PageViewsProvider tab={tab} initialView={tab === initialTab ? initialView : null}>
     <div className="shell min-h-screen bg-bg text-fg" data-rail={rail ? "true" : "false"}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-ink">
         Skip to the page
@@ -2358,11 +2358,17 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                         {/* tabs10 (ux2 C leftover): on a phone the name block and the price each take the full width from the
                             first paint. They were sized by their content, so when the verdict line landed the name block
                             widened, the price no longer fitted beside it and dropped below (the page moved 105 to 239 px). */}
-                        <div className="mb-3 flex flex-wrap items-start justify-between gap-x-4 gap-y-2" data-market-header>
-                          <div className="w-full min-w-0 sm:w-auto">
+                        {/* tabs21: from the small width up the header is one row that never wraps: the name block takes
+                            the room left (sm:flex-1) and the price keeps its own (sm:shrink-0). The name block was sized by
+                            its content, so when the verdict line landed it widened and the price wrapped under it, and every
+                            block below moved (0.13-0.15 on the wide market pages, live check of 3b3698d7). The name row is
+                            one line at every width (a long name is cut, whole in its title): on a phone it wrapped when the
+                            name arrived with the board ("^GSPC" to "^GSPC S&P 500 index", +48 px). */}
+                        <div className="mb-3 flex flex-wrap items-start justify-between gap-x-4 gap-y-2 sm:flex-nowrap" data-market-header>
+                          <div className="w-full min-w-0 sm:w-auto sm:flex-1">
                             <p className="t-label text-muted">{marketKindWord(selected.kind, { symbol: selected.symbol, fund: fundHere })}</p>
-                            <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
-                              <h1 data-market-h1 className="text-2xl font-semibold tracking-tight">
+                            <div className="flex flex-nowrap items-center gap-x-1" data-market-name-row>
+                              <h1 data-market-h1 className="min-w-0 truncate text-2xl font-semibold tracking-tight" title={nameHere || undefined}>
                                 {selected.symbol}
                                 {fundLabel(selected.symbol, nameHere).toUpperCase() !== selected.symbol.toUpperCase() && <span className="ml-2 text-base font-normal text-muted">{fundLabel(selected.symbol, nameHere)}</span>}
                               </h1>
@@ -2372,12 +2378,12 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                                 aria-pressed={watch.some((item) => item.id === selected.id)}
                                 aria-label={watch.some((item) => item.id === selected.id) ? "Remove from watchlist" : "Add to watchlist"}
                                 title={watch.some((item) => item.id === selected.id) ? "Remove from watchlist" : "Add to watchlist"}
-                                className="ml-1 inline-grid h-11 w-11 place-items-center align-middle text-muted hover:text-primary sm:ml-2 sm:h-auto sm:w-auto"
+                                className="ml-1 inline-grid h-11 w-11 shrink-0 place-items-center align-middle text-muted hover:text-primary sm:ml-2 sm:h-auto sm:w-auto"
                               >
                                 <Star size={18} className={watch.some((item) => item.id === selected.id) ? "fill-primary text-primary" : ""} />
                               </button>
                               {holdings.some((h) => h.id === selected.id) ? (
-                                <button type="button" onClick={() => setTab("holdings")} className="ml-1 inline-flex min-h-11 items-center rounded-full border border-up/50 px-3 align-middle sm:ml-3 sm:min-h-0 sm:px-2.5 sm:py-0.5 text-xs font-normal text-up hover:bg-surface-2">
+                                <button type="button" onClick={() => setTab("holdings")} className="ml-1 inline-flex min-h-11 shrink-0 items-center rounded-full border border-up/50 px-3 align-middle sm:ml-3 sm:min-h-0 sm:px-2.5 sm:py-0.5 text-xs font-normal text-up hover:bg-surface-2">
                                   In your holdings →
                                 </button>
                               ) : (
@@ -2389,7 +2395,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                                     setTab("holdings");
                                   }}
                                   title="Adds it to your holdings at the current price. You can correct the price you paid there."
-                                  className="ml-1 inline-flex min-h-11 items-center rounded-full border border-border px-3 align-middle text-xs sm:ml-3 sm:min-h-0 sm:px-2.5 sm:py-0.5 font-normal text-muted hover:border-primary hover:text-primary disabled:opacity-50"
+                                  className="ml-1 inline-flex min-h-11 shrink-0 items-center rounded-full border border-border px-3 align-middle text-xs sm:ml-3 sm:min-h-0 sm:px-2.5 sm:py-0.5 font-normal text-muted hover:border-primary hover:text-primary disabled:opacity-50"
                                 >
                                   I hold this
                                 </button>
@@ -2407,7 +2413,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                               />
                             </div>
                           </div>
-                          <div className="w-full sm:w-auto"><TickerPrice market={selected} fallback={{ price: headPrice, asOf: headPrint?.asOf ?? null }} change={headPrice != null ? headChange : null} lastClose={seriesHere?.bars.at(-1)?.c ?? null} /></div>
+                          <div className="w-full sm:w-auto sm:shrink-0"><TickerPrice market={selected} fallback={{ price: headPrice, asOf: headPrint?.asOf ?? null }} change={headPrice != null ? headChange : null} lastClose={seriesHere?.bars.at(-1)?.c ?? null} /></div>
                         </div>
                         {/* stocks6: Marketstack's latest price (the plan's real-time part), with its time and source. */}
                         {selected.kind === "equity" && <MarketstackLiveLine symbol={selected.id} other={{ price: headPrice, asOf: headPrint?.asOf ?? null }} />}

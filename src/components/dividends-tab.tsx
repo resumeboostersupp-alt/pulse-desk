@@ -454,7 +454,10 @@ export function DividendsTab() {
   return (
     <div className="space-y-4">
       <KpiRow items={kpis} label="Dividends at a glance" at={view?.at ?? null} />
-      {load === undefined && <p className="text-sm text-muted">Loading…</p>}
+      {/* tabs21: the lists hold a screen while the table is read. The method section (2,842 px) sat under a one-line
+          "Loading…" in view and was pushed off the screen when the lists landed above it (0.49-0.53 of layout shift on
+          dividends/all, live check of 3b3698d7). */}
+      {load === undefined && <p className="min-h-[100dvh] text-sm text-muted" data-dividends-loading="">Loading…</p>}
       {load === null && <p className="text-sm text-muted">The dividend table did not load.</p>}
       {load && !view && <p className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">{load.unavailable ? `The table is not available right now: ${load.unavailable}` : "The table has not been built yet. The server reads each listing's dividend history from the first collector run after this tab was added, the most traded first (up to 16 a pass), and the table fills in from then."}</p>}
       {view && c && (

@@ -134,6 +134,10 @@ function SpikeCard({ item, onOpen, studyFloor, follow, read }: { item: SpikeItem
   );
 }
 
+
+/** tabs21: the answer line's height on a phone (about 287 px measured) and from the small width up, held while it is read. */
+export const SPIKES_ANSWER_HOLD = "min-h-[18rem] sm:min-h-[12.5rem]";
+
 export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name: string }) => void }) {
   const fetchSpikes = useServerFn(loadSpikes);
   // Stocks round 5: the last list drawn in this browser shows at once, marked with its time, until the fresh one lands.
@@ -170,8 +174,13 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
     <div className="space-y-4">
       <View k="today" className="space-y-4">
       <CopyNote at={stored.copyAt} failed={stored.failed} />
+      {/* tabs21: the answer line's room is held while the list is read, and the list holds a screen. The line landed
+          above the list (303 px on a phone) and the list grew 247 to 5,436 px in one frame, so the list, the research fold
+          and the Related links under it all moved (0.58-0.59 of layout shift on spikes/all, live check of 3b3698d7). */}
+      {!result && <div aria-hidden="true" className={`rounded-xl border border-border bg-bg ${SPIKES_ANSWER_HOLD}`} data-spikes-answer-hold="" />}
       {result?.day && (
         <AnswerLine
+          className={SPIKES_ANSWER_HOLD}
           trust={carries ? "passed" : "no edge"}
           sentence={
             biggest ? (
@@ -187,7 +196,7 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
           asOf={`the ${result.day} close`}
         />
       )}
-      <section className="rounded-xl border border-primary/40 bg-surface">
+      <section className={`rounded-xl border border-primary/40 bg-surface ${result ? "" : "min-h-[100dvh]"}`}>
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">Heavy-volume days{result?.day ? `, ${result.day} session` : ""}</h2>
           <p className="text-xs text-muted">

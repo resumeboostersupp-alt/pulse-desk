@@ -8,7 +8,7 @@ import { marketKindWord } from "@/lib/market-layout";
 import { useEffect, useMemo, useState, type ReactElement } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Link2, Plus, X } from "lucide-react";
-import { LiveQuote } from "@/components/ui/live-quote";
+import { LiveQuote, QuoteAge } from "@/components/ui/live-quote";
 import { fmtSignedPct as signedPct, toneOfText } from "@/components/ui/format";
 import { DAY_BASIS_WORDS, dayBasis } from "@/lib/day-basis";
 import { useStockCatalystList } from "@/components/catalysts";
@@ -109,8 +109,9 @@ export function TickerPrice({ market, fallback, change, lastClose }: { market: M
   const session = market.kind === "equity" ? sessionLabel(quote?.session) : null;
   return (
     <div className="text-right">
-      <p className="font-mono text-2xl">
-        <LiveQuote id={streamId} kind={market.kind} fallback={fallback} flash liveAge />
+      {/* tabs21: one line for the price and its change (never wraps), and the age on its own fixed line under it. */}
+      <p className="whitespace-nowrap font-mono text-2xl" data-ticker-price="">
+        <LiveQuote id={streamId} kind={market.kind} fallback={fallback} flash showAge={false} />
         {(() => {
           // Colour from the figure as written (a change that rounds to 0.00% is not a rise), and the basis named as the
           // row is measured (day-basis.ts: Yahoo and Kraken coins since 00:00 UTC, Coinbase and other exchanges over 24 hours; dataaudit4 M3, M6).
@@ -123,6 +124,7 @@ export function TickerPrice({ market, fallback, change, lastClose }: { market: M
           );
         })()}
       </p>
+      <QuoteAge id={streamId} kind={market.kind} fallback={fallback} className="h-4" />
       {/* Which source the price came from and whether the other live sources agree (feeds round 4, price-consensus.ts). */}
       <PriceCheck id={market.id} kind={market.kind} stream={quote} />
       {session && quote && lastClose ? (

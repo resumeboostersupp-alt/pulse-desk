@@ -307,7 +307,9 @@ export function SmallDealsTab() {
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted" data-testid="deals-band">Companies priced {BAND_WORDS}. Read from their own SEC filings.</p>
-      {data === undefined && <p className="text-sm text-muted">Loading…</p>}
+      {/* tabs21: the lists hold a screen while they are read: "How this tab works" sat under this line in view and was
+          pushed off the screen when the lists landed above it (0.39-0.45 of layout shift on deals/all, live check of 3b3698d7). */}
+      {data === undefined && <p className="min-h-[100dvh] text-sm text-muted" data-deals-loading="">Loading…</p>}
       {data === null && <p className="text-sm text-muted">The deals did not load.</p>}
       {data && !load && <p className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">The deals are not available right now: {data.unavailable}</p>}
       {load && <Status load={load} />}
