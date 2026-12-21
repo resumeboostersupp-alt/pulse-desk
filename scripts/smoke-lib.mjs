@@ -23,6 +23,23 @@ export const MARKETS = [
 
 /** A page still showing "Loading" this long after it was opened is a finding. */
 export const LOADING_LIMIT_MS = 15_000;
+
+/**
+ * accuracy2 (2026-12-21): lines that say how a price table is connected, not what it shows: the table's stream split
+ * (src/lib/stream-hub.ts tableSplitText), "85 of the 134 rows here ride the live stream; 49 are priced by the 15-second
+ * poll ..." becoming "All 134 rows here ride the live stream." as the browser's subscription fills. On 2026-12-21 that
+ * change was the last growth of futures/all, futures/prices and fx/prices (5.2-6.6 s) though every figure had drawn
+ * by about 3 s, so the settle rule leaves these lines out of the page's size (the probe's `size`). The page still shows
+ * the sentence and its figures are unchanged; only "the page is still changing" no longer waits on it.
+ */
+export const CONNECTION_LINE = /^(?:All [\d,]+ rows here ride the live stream\.|[\d,]+ of the [\d,]+ rows here ride the live stream; .*)$/;
+
+/** The probe's size of a page: its text without connection lines and blank lines, plus its element count less theirs. */
+export function settleSize(text, elements, connectionElements = 0) {
+  const kept = String(text ?? "").split("\n").map((l) => l.trim()).filter((l) => l && !CONNECTION_LINE.test(l));
+  return kept.join("\n").length + elements - connectionElements;
+}
+
 /**
  * cicd4 (2026-12-20): the Live check started by the deploy of 2bdb1b01 (run 50638155996) went red on one page only,
  * kalshi/opportunities ("still loading after 15 s" at both widths, 26.1 s and 15.3 s, mid-run), and a run a minute
