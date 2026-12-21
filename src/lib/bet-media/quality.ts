@@ -75,6 +75,10 @@ export const SOURCE_TIERS: readonly SourceRule[] = [
   { match: /cbs sports|sky sports|espn|sports illustrated|bleacher/, name: "sports outlets", tier: 2, why: "established sports outlets" },
   { match: /livemint|times of india|economic times|hindustan times|nikkei|south china morning post|globe and mail|sydney morning herald/, name: "national papers abroad", tier: 2, why: "established national papers" },
   { match: /techcrunch|the verge|ars technica|wired/, name: "technology press", tier: 2, why: "specialist technology sites" },
+  // media1 (2026-12-21): the three politics feeds added to the event cards (two wait for the owner).
+  { match: /pew research|pewresearch/, name: "Pew Research Center", tier: 2, why: "nonpartisan research centre; publishes its survey methods with each report" },
+  { match: /ballotpedia/, name: "Ballotpedia News", tier: 2, why: "nonpartisan elections and ballot-measure desk" },
+  { match: /emerson college polling|emersoncollegepolling/, name: "Emerson College Polling", tier: 2, why: "a pollster's own release: its own figures, with toplines and crosstabs published" },
 ];
 
 export type SourceRead = { tier: Tier | 0; name: string | null; official: boolean; why: string };

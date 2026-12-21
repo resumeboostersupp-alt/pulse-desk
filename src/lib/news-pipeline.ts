@@ -161,6 +161,10 @@ export const NEWS_REFUSED: ReadonlyArray<{ name: string; host: string; why: stri
   { name: "Electrek", host: "electrek.co", status: "terms", why: "robots.txt allows its feed, but no terms page was found (/terms-of-use answered 404)." },
   { name: "Commerce export controls (BIS) and CMS newsrooms", host: "www.bis.gov, www.cms.gov", status: "not found", why: "robots.txt read; neither newsroom offers a feed (each guessed feed address answered 404)." },
   { name: "Google News", host: "news.google.com", status: "existing reader", why: "Read only by the site's one Google News reader (outside/google-news.server.ts), whose answers are stored here as source google-news; not given a second reader." },
+  // media1 (2026-12-21)
+  { name: "Kraken blog: asset listings", host: "blog.kraken.com", status: "terms", why: "robots.txt allows and its listings feed answers (one item per new coin), but Kraken's terms, which bind anyone using its sites, forbid bots, scraping and making its content available to third parties without written consent. Not added." },
+  { name: "Finnhub company news", host: "finnhub.io", status: "terms", why: "The site has a free key, but Finnhub's terms make every listed plan personal use and forbid redistributing data or results derived from it: headlines may not be shown on a public page. Not built." },
+  { name: "Marketaux", host: "api.marketaux.com", status: "key", why: "Ticker-tagged news with a free key (MARKETAUX_API_TOKEN, about 100 requests a day); its terms page was not found at /terms, so display rules are unread. Owner decision before any key." },
 ];
 
 // ------------------------------------------------------------------ feed text

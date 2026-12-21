@@ -21,6 +21,7 @@
 export type RefusedHost = { host: string; scope: "everywhere" | "builder machine"; why: string; gate?: boolean; /** The day the host refused (YYYY-MM-DD), where a page states it. */ since?: string };
 
 export const REFUSED_HOSTS: readonly RefusedHost[] = [
+  { host: "centerforpolitics.org", scope: "builder machine", why: "robots.txt answered 403 with a bot check to a builder (media1, Sabato's Crystal Ball feed check); never read by the site", since: "2026-12-21" },
   { host: "www.geekwire.com", scope: "builder machine", why: "its terms page answered 403 to a builder (media7); never read by the site", since: "2026-12-20" },
   { host: "www.fiercebiotech.com", scope: "builder machine", why: "its home page answered 403 to a builder (media7); never read by the site", since: "2026-12-20" },
   { host: "gdeltproject.org", scope: "everywhere", why: "GDELT refused this site; coverage and tone come from the site's own news counts instead", gate: true },
