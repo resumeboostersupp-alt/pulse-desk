@@ -23,7 +23,7 @@ import {
   PASS_MS, PER_PASS, RETRY_FAILED_DAYS, SOURCE_YAHOO, SUMMARY_RULE, VIEW_KEY, VIEW_SHAPE, basisBroken, buildRow, chartUrl, classNames, formOf, dividendsNote, parseChart, readOrder, rhythm, summarise, viewCounts, withMissing,
   type DivEvent, type DivRow, type DivSummary, type DivView, type ListingInfo, type MonthBar, type Payment, type ReadState, type SecInput, type Structure,
 } from "./dividends.ts";
-import { missingPayments, oncePerPayment } from "./pipeline9/dividend-lists.ts";
+import { missingPayments, oncePerPayment, type Missing } from "./pipeline9/dividend-lists.ts";
 import { markRow, safety, safetyCols, type DividendMark } from "./dividend-safety.ts";
 
 const STATE_KEY = "dividends:state";
@@ -108,20 +108,21 @@ export async function resummarise(sql: Sql, limit = 60): Promise<number> {
 /** The figures a dividend guard read, as a quarantine sample (not the whole row). */
 const pickDivFigures = (r: DivRow) => ({ s: r.s, p: r.p, pDay: r.pDay, yT: r.yT, yF: r.yF, ttm: r.ttm, fwd: r.fwd, special: r.special, raisePct: r.raisePct, lastDay: r.lastDay, lastAmt: r.lastAmt, asOf: r.asOf });
 
-/** For each row, the ex-days of the year to its read that Marketstack's stored list holds and Yahoo's lacks. No request. */
-export async function missingFor(sql: Sql, rows: ReadonlyArray<Pick<DivRow, "s" | "asOf">>): Promise<Map<string, string[]>> {
-  const out = new Map<string, string[]>();
+/** For each row, the payments of the year to its read that Marketstack's stored list holds and Yahoo's lacks (pipeline9/dividend-lists.ts). No request. */
+export async function missingFor(sql: Sql, rows: ReadonlyArray<Pick<DivRow, "s" | "asOf">>): Promise<Map<string, Missing>> {
+  const out = new Map<string, Missing>();
   for (let i = 0; i < rows.length; i += 1000) {
     const part = rows.slice(i, i + 1000);
     const got = await sql.query<{ symbol: string; days: unknown; events: unknown }>(
       `select p.symbol, m.days, p.events from dividend_profiles p
-       join lateral (select jsonb_agg(d.ex_day::text) as days from marketstack_queue q join marketstack_dividends d on d.symbol = q.ms_symbol
+       join lateral (select jsonb_agg(jsonb_build_object('day', d.ex_day::text, 'amount', d.amount)) as days from marketstack_queue q join marketstack_dividends d on d.symbol = q.ms_symbol
          where q.symbol in (p.symbol, replace(p.symbol, '-', '.')) and d.ex_day > p.read_at::date - 366 and d.ex_day <= p.read_at::date and d.amount > 0) m on m.days is not null
        where p.ok and p.symbol = any($1::text[])`, [part.map((r) => r.s)]);
     const asOf = new Map(part.map((r) => [r.s, r.asOf]));
     for (const r of got) {
-      const miss = missingPayments(asJson<DivEvent[]>(r.events), asJson<string[]>(r.days), asOf.get(String(r.symbol))!);
-      if (miss.length) out.set(String(r.symbol), miss);
+      const ours = asJson<DivEvent[]>(r.events);
+      const miss = missingPayments(ours, asJson<DivEvent[]>(r.days), asOf.get(String(r.symbol))!, rhythm(ours));
+      if (miss) out.set(String(r.symbol), miss);
     }
   }
   return out;
@@ -166,8 +167,8 @@ export async function buildDividendsView(sql: Sql, nowMs: number = Date.now(), d
   }
   // pipeline9: payments of the year that Marketstack's stored list holds and this one lacks, named on the row. After the
   // marks and the guards, which read the row without them.
-  const lacking = await missingFor(sql, rows).catch(() => new Map<string, string[]>());
-  for (let k = 0; k < rows.length; k++) rows[k] = withMissing(rows[k], lacking.get(rows[k].s) ?? []);
+  const lacking = await missingFor(sql, rows).catch(() => new Map<string, Missing>());
+  for (let k = 0; k < rows.length; k++) rows[k] = withMissing(rows[k], lacking.get(rows[k].s) ?? null);
   rows.sort((a, b) => (b.yT ?? -1) - (a.yT ?? -1) || (a.s < b.s ? -1 : 1));
   const iso = (t: number | null) => (t != null && Number.isFinite(Number(t)) ? new Date(Number(t)).toISOString() : null);
   const view: DivView = { at: new Date(nowMs).toISOString(), shape: VIEW_SHAPE, day: quotes.day, rows, counts: viewCounts(rows, Object.keys(quotes.rows).length, read), oldestRead: iso(tot?.lo ?? null), newestRead: iso(tot?.hi ?? null) };

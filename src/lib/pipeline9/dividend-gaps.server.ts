@@ -22,5 +22,5 @@ export async function readDividendGaps(sql: Sql): Promise<Record<string, unknown
     }
   }
   const missing = await missingFor(sql, payers.map((p) => ({ s: p.symbol, asOf: p.day })));
-  return { payers: payers.length, repeats: { payers: repeats.length, payments: repeated, rows: repeats.slice(0, 100) }, missing: { payers: missing.size, payments: [...missing.values()].reduce((n, d) => n + d.length, 0), rows: [...missing].slice(0, 200).map(([symbol, days]) => ({ symbol, days })) } };
+  return { payers: payers.length, repeats: { payers: repeats.length, payments: repeated, rows: repeats.slice(0, 100) }, missing: { payers: missing.size, payments: [...missing.values()].reduce((n, d) => n + d.days.length, 0), shortLists: [...missing.values()].filter((m) => m.short).length, rows: [...missing].slice(0, 300).map(([symbol, m]) => ({ symbol, days: m.days, ...(m.short ? { short: m.short } : {}) })) } };
 }

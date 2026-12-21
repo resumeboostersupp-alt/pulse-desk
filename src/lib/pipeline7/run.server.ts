@@ -42,6 +42,7 @@ async function repair(sql: Sql, step: Exclude<Step, "e2e" | "foreign-days" | "pr
   if ((step === "remeasure" || step === "all") && now() < until) out.remeasure = await remeasureScan(sql, { apply, until, now, second });
   if (apply) {
     for (const [k, v] of Object.entries(out)) await keepRun(sql, k, v);
+    await (await import("../screen-all.server.ts")).forgetHistory(sql);
   }
   return out;
 }

@@ -28,7 +28,7 @@
 //   streak           complete calendar years in a row whose rate was above the year before. The store holds about
 //                    twelve years, so a streak that fills the window is shown as "N+".
 
-import { oncePerPayment } from "./pipeline9/dividend-lists.ts";
+import { oncePerPayment, type Missing } from "./pipeline9/dividend-lists.ts";
 
 export const DESCRIPTIVE = "A description of past payments and prices, not a tested signal: no registered test says any ranking here predicts future returns or a dividend's safety.";
 export const SOURCE_YAHOO = "Yahoo monthly chart, dividend and split events";
@@ -42,7 +42,7 @@ export const VIEW_KEY = "dividends-view";
  * Debt column of banks still read a bare dash hours after the change (live check of f096a103). Raise it with any new
  * row field the page reads.
  */
-export const VIEW_SHAPE = 3;
+export const VIEW_SHAPE = 4;
 
 export type DivEvent = { day: string; amount: number };
 export type MonthBar = { m: string; close: number };
@@ -473,9 +473,10 @@ export function summarise(input: { months: readonly MonthBar[]; events: readonly
 // ------------------------------------------------------------------ the table
 
 export type Structure = "Stock" | "ADR" | "Fund";
-export type TrapCode = "missing" | "price-fell" | "cut" | "late" | "gap" | "special" | "payout" | "extreme";
+export type TrapCode = "missing" | "short-list" | "price-fell" | "cut" | "late" | "gap" | "special" | "payout" | "extreme";
 export const TRAP_LABEL: Readonly<Record<TrapCode, string>> = {
   missing: "payment missing",
+  "short-list": "list incomplete",
   "price-fell": "price fell",
   cut: "payment cut",
   late: "payment overdue",
@@ -521,6 +522,8 @@ export type DivRow = {
   gap: [from: string, to: string] | null;
   /** Ex-days of the last twelve months that Marketstack's stored list holds and this list lacks (pipeline9). */
   missing?: string[];
+  /** The list as a whole is short: payments of the last twelve months it has, and those the two lists hold together (pipeline10 b). */
+  short?: { ours: number; both: number };
   traps: TrapCode[];
   /** The read day of the payments and returns, and the month the returns run through. */
   asOf: string; through: string | null;
@@ -647,19 +650,23 @@ export function traps(s: DivSummary, yT: number | null, info: ListingInfo): Trap
  * pipeline9: the row with the payments its list lacks named. A row read as overdue only because its newest payment is
  * the missing one loses that flag: the dividend was not stopped.
  */
-export function withMissing(row: DivRow, missing: readonly string[]): DivRow {
-  if (!missing.length) return row;
-  const paidSince = row.lastDay != null && missing[missing.length - 1] > row.lastDay;
-  return { ...row, missing: [...missing], traps: ["missing", ...row.traps.filter((t) => !(t === "late" && paidSince))] };
+export function withMissing(row: DivRow, missing: Missing | null): DivRow {
+  if (!missing?.days.length) return row;
+  const paidSince = row.lastDay != null && missing.days[missing.days.length - 1] > row.lastDay;
+  return { ...row, missing: [...missing.days], ...(missing.short ? { short: missing.short } : {}), traps: [missing.short ? "short-list" : "missing", ...row.traps.filter((t) => !(t === "late" && paidSince))] };
 }
 
 /** What a trap chip says in full, with the row's own figures. */
-export function trapText(code: TrapCode, row: Pick<DivRow, "yT" | "ttm" | "special" | "lastDay" | "poE" | "poF" | "poNote" | "gap" | "missing">, s?: Pick<DivSummary, "px12" | "cutPct"> | null): string {
+export function trapText(code: TrapCode, row: Pick<DivRow, "yT" | "ttm" | "special" | "lastDay" | "poE" | "poF" | "poNote" | "gap" | "missing" | "short">, s?: Pick<DivSummary, "px12" | "cutPct"> | null): string {
   const pct = (x: number | null | undefined, d = 0) => (x == null ? "–" : `${(x * 100).toFixed(d)}%`);
   switch (code) {
     case "missing": {
       const days = row.missing ?? [];
       return `Marketstack's stored list has ${days.length === 1 ? "a payment" : `${days.length} payments`} of the last twelve months (ex-dividend ${days.join(", ")}) that Yahoo's list lacks. Every figure here is worked from Yahoo's list, so the trailing yield may be too low.`;
+    }
+    case "short-list": {
+      const { ours, both } = row.short ?? { ours: 0, both: 0 };
+      return `Yahoo's list holds ${ours === 0 ? "none" : `only ${ours}`} of about ${both} payments of the last twelve months; Marketstack's stored list holds the rest. The yield, growth and streak here are worked from Yahoo's list, so do not rely on them for this payer.`;
     }
     case "price-fell": return `The yield is high partly because the price fell${s?.px12 != null ? ` ${pct(-s.px12)}` : ""} over the last twelve complete months. A falling price lifts a trailing yield without a cent more being paid.`;
     case "cut": return `The latest regular payment was${s?.cutPct != null ? ` ${pct(-s.cutPct)}` : ""} lower than the one before. The trailing yield still counts the larger payments.`;

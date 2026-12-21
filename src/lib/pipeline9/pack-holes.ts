@@ -1,6 +1,7 @@
 // pipeline9 (amendment 2026-12-21-pipeline9-holes-and-repeats, rule A): a session missing from a stock's stored closes
 // (universe_bars) filled from the site's daily closes (closes_daily). The nightly step only ever added the newest
-// session, so a hole stayed: VSH's 20-session move on 2026-12-18 started a session early (+5.76% for +6.35%). Pure.
+// session, so a hole stayed (ENJ's 2026-12-03, 12-04 and 12-10). VSH's 20-session move, first blamed on such a hole,
+// was not one: its pack holds one close, and the figure came from another kept copy (screen-all.server.ts). Pure.
 import { previousSession } from "../nyse-calendar.ts";
 import { PREV_AGREE, SPECIAL_CLOSURES } from "../prev-close.ts";
 import type { Pack } from "../screener-every.ts";

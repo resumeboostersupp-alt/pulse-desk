@@ -6,7 +6,7 @@ import { withDirectSales, type Auction } from "../outside/treasury-auctions.ts";
 import { sessionMissing } from "../prev-close.ts";
 import { centRounded, dividendCause, dividendSubjects } from "../reconcile/wider.ts";
 import { reconcileKind, symbolKey } from "../reconcile/reconcile.ts";
-import { missingPayments, oncePerPayment } from "./dividend-lists.ts";
+import { oncePerPayment, unmatchedPayments } from "./dividend-lists.ts";
 import { fillHoles, packApart, packHoles } from "./pack-holes.ts";
 import { withMissing, type DivRow } from "../dividends.ts";
 import { aliasImports, DB_STUB, migratedDb } from "../test-pglite.ts";
@@ -50,14 +50,15 @@ test("a payment listed on two sessions in a row is one payment, on the later day
   assert.equal(oncePerPayment(weekly).length, 5);
 });
 
+const paid = (days: string[]) => days.map((day) => ({ day, amount: 1 }));
 test("payments Yahoo's list lacks are named, and a payer is not called overdue for one", () => {
   const hmc = [{ day: "2025-03-28", amount: 0.68 }];
-  assert.deepEqual(missingPayments(hmc, ["2025-09-29", "2026-03-30", "2026-03-31", "2026-09-30"], "2026-12-20"), ["2026-03-31", "2026-09-30"], "older than a year is left out, and two ex-days a day apart are one payment");
-  assert.deepEqual(missingPayments([{ day: "2026-03-28", amount: 1 }], ["2026-03-31"], "2026-12-20"), []);
+  assert.deepEqual(unmatchedPayments(hmc, paid(["2025-09-29", "2026-03-30", "2026-03-31", "2026-09-30"]), "2026-12-20").map((e) => e.day), ["2026-03-31", "2026-09-30"], "older than a year is left out, and two ex-days a day apart are one payment");
+  assert.deepEqual(unmatchedPayments([{ day: "2026-03-28", amount: 1 }], paid(["2026-03-31"]), "2026-12-20"), []);
   const row = { lastDay: "2026-03-30", traps: ["late", "cut"] } as unknown as DivRow;
-  assert.deepEqual(withMissing(row, ["2026-09-30"]).traps, ["missing", "cut"]);
-  assert.deepEqual(withMissing(row, ["2026-01-05"]).traps, ["missing", "late", "cut"]);
-  assert.equal(withMissing(row, []), row);
+  assert.deepEqual(withMissing(row, { days: ["2026-09-30"] }).traps, ["missing", "cut"]);
+  assert.deepEqual(withMissing(row, { days: ["2026-01-05"] }).traps, ["missing", "late", "cut"]);
+  assert.equal(withMissing(row, null), row);
 });
 
 test("the nine unexplained dividend pairs: seven are settled, AU and ELPC stay unexplained", () => {
@@ -143,5 +144,5 @@ test("on the database: the pack-holes route counts and fills, the nightly scan s
   await put("BAP", [{ day: "2020-04-08", amount: 8.803 }, { day: "2020-04-09", amount: 8.803 }, { day: "2026-05-18", amount: 14.276 }]);
   const gaps = (await readDividendGaps(sql)) as { repeats: { rows: unknown }; missing: { rows: unknown } };
   assert.deepEqual(gaps.repeats.rows, [{ symbol: "BAP", dropped: ["2020-04-08"] }]);
-  assert.deepEqual(gaps.missing.rows, [{ symbol: "HMC", days: ["2026-03-30", "2026-09-30"] }]);
+  assert.deepEqual(gaps.missing.rows, [{ symbol: "HMC", days: ["2026-03-30", "2026-09-30"], short: { ours: 0, both: 2 } }]);
 });

@@ -51,7 +51,9 @@ async function kvPut(sql: Sql, key: string, value: unknown): Promise<void> {
 
 // ------------------------------------------------------------------ history-derived fields
 
-export type HistoryStore = { day: string | null; builtAt: string; rows: Record<string, Partial<Record<FieldId, number>>> };
+/** Raise it to have the kept copy worked out again once. 2: copies built before the scan rows were repaired (pipeline10 b). */
+export const HISTORY_RULE = 2;
+export type HistoryStore = { day: string | null; rule?: number; builtAt: string; rows: Record<string, Partial<Record<FieldId, number>>> };
 
 /**
  * Every scanned stock's fields as of the newest scanned close: the scan's own row for the day (close, moves, flags)
@@ -62,7 +64,7 @@ export type HistoryStore = { day: string | null; builtAt: string; rows: Record<s
 export async function computeHistory(sql: Sql, now = Date.now()): Promise<HistoryStore> {
   const [meta] = await sql<{ day: string | null }>`select max(day)::text as day from screen_days`;
   const day = meta?.day ? String(meta.day).slice(0, 10) : null;
-  if (!day) return { day: null, builtAt: new Date(now).toISOString(), rows: {} };
+  if (!day) return { day: null, rule: HISTORY_RULE, builtAt: new Date(now).toISOString(), rows: {} };
   const yearStart = `${day.slice(0, 4)}-01-01`;
   // pipeline7: the history fields (3 months, this year, 1-year high, RSI) come from the long store on today's share
   // basis (pipeline7/history-sql.ts); the scan's own row gives the close, the moves and the flags, as before.
@@ -125,7 +127,16 @@ export async function computeHistory(sql: Sql, now = Date.now()): Promise<Histor
     put("swing", n(r.swing));
     out[String(r.symbol)] = f;
   }
-  return { day, builtAt: new Date(now).toISOString(), rows: out };
+  return { day, rule: HISTORY_RULE, builtAt: new Date(now).toISOString(), rows: out };
+}
+
+/**
+ * pipeline10 b: the copy is kept per scanned day, so a repair of that day's scan rows never reached this tab (VSH's
+ * 20-session move on 2026-12-18 stayed +5.76% here after the scan row was measured again as +6.35%). A repair that
+ * writes forgets the copy; the next build works it out again.
+ */
+export async function forgetHistory(sql: Sql): Promise<void> {
+  await sql`delete from kv where key = ${HISTORY_KEY}`;
 }
 
 /** The kept history for the newest scanned day, or a fresh one (stored for the next visitor). */
@@ -133,7 +144,7 @@ export async function historyFields(sql: Sql, now = Date.now()): Promise<History
   const [meta] = await sql<{ day: string | null }>`select max(day)::text as day from screen_days`;
   const newest = meta?.day ? String(meta.day).slice(0, 10) : null;
   const kept = await kvGet<HistoryStore>(sql, HISTORY_KEY).catch(() => null);
-  if (kept?.value?.day && kept.value.day === newest) return kept.value;
+  if (kept?.value?.day && kept.value.day === newest && kept.value.rule === HISTORY_RULE) return kept.value;
   const fresh = await computeHistory(sql, now);
   if (fresh.day) await kvPut(sql, HISTORY_KEY, fresh).catch(() => undefined);
   return fresh;

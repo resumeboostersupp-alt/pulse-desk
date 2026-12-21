@@ -55,7 +55,10 @@ export async function fillPackHoles<T extends Item>(sql: Sql, items: readonly T[
 
 export async function repairPackHoles(sql: Sql, opts: { apply: boolean; symbols?: readonly string[]; until: number; now: () => number }): Promise<Record<string, unknown>> {
   const all = opts.symbols?.length ? [...opts.symbols] : (await sql.query<{ symbol: string }>("select distinct symbol from closes_daily where day > current_date - 14 order by symbol", [])).map((r) => String(r.symbol));
-  const out = { stocks: all.length, packs: 0, withHoles: 0, holes: 0, filledStocks: 0, filled: 0, apartStocks: 0, apart: 0, written: 0, stoppedEarly: false };
+  const out = { stocks: all.length, packs: 0, withHoles: 0, holes: 0, filledStocks: 0, filled: 0, apartStocks: 0, apart: 0, written: 0, stoppedEarly: false,
+    // pipeline10 b: packs under 21 closes whose stock has 21 or more recent ones in closes_daily. Expected: the scan's stocks
+    // are never read long into this store (universe-wide.server.ts seedList), and their page figures come from the scan.
+    shortPacks: 0, shortNoLongRead: 0 };
   const examples: Array<{ symbol: string; holes: string[]; filled: string[] }> = [];
   const apart: Array<{ symbol: string; day: string; pack: number; daily: number; marketstack?: number | null }> = [];
   for (let i = 0; i < all.length; i += 500) {
@@ -80,6 +83,10 @@ export async function repairPackHoles(sql: Sql, opts: { apply: boolean; symbols?
     const newest = items.reduce((a, x) => (x.pack.d[x.pack.d.length - 1] > a ? x.pack.d[x.pack.d.length - 1] : a), "");
     const daily = newest ? await dailyClosesFrom(sql, items.map((x) => x.symbol), addDays(newest, -45)) : new Map<string, Map<string, number>>();
     for (const x of items) {
+      if (x.pack.d.length < 21 && (daily.get(x.symbol)?.size ?? 0) >= 21) {
+        out.shortPacks++;
+        if (!x.longRead) out.shortNoLongRead++;
+      }
       const a = packApart(x.pack, daily.get(x.symbol) ?? new Map());
       if (!a.length) continue;
       out.apartStocks++;
