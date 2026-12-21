@@ -31,13 +31,19 @@ export type PriorInput = {
   now: number;
   /** Yahoo's own previous close for the quote. */
   yahooPrev: number | null | undefined;
+  /** accuracy2: the previous close Yahoo gave while this symbol's session still traded (sessionPrevOf), if kept. */
+  kept?: SessionPrev | null;
 };
 
-export function futuresPrior(x: PriorInput): { prior: number; from: "bars" | "yahoo"; day: string | null } | null {
+export function futuresPrior(x: PriorInput): { prior: number; from: "bars" | "yahoo" | "kept"; day: string | null } | null {
   const fallback = x.yahooPrev != null && Number.isFinite(x.yahooPrev) && x.yahooPrev > 0 ? { prior: x.yahooPrev, from: "yahoo" as const, day: null } : null;
   if (!(x.price > 0) || !Number.isFinite(x.priceAt)) return fallback;
   const session = futuresTradeDate(x.priceAt);
   if (futuresTradeDate(x.now) <= session) return fallback; // the session still trades: Yahoo's prior is the last settlement
+  // accuracy2: the settlement Yahoo gave as the previous close while this session traded is the same contract's, so it
+  // comes before the bars, whose close before the session is the old contract's across a roll.
+  const kept = x.kept;
+  if (kept && kept.session === session && Number.isFinite(kept.prev) && kept.prev > 0) return { prior: kept.prev, from: "kept", day: null };
   const byDay = new Map<string, number>();
   for (const b of x.bars) if (b && b.c > 0 && Number.isFinite(b.t)) byDay.set(futuresTradeDate(b.t), b.c);
   const own = byDay.get(session);
@@ -88,4 +94,58 @@ export const SINCE_LAST_TRADE = {
 /** The due futures (session over) whose change still rests on Yahoo's same-session figure: no settled prior was found. */
 export function sinceLastTradeOf(due: ReadonlySet<string>, settled: ReadonlyMap<string, number>): Set<string> {
   return new Set([...due].filter((symbol) => !settled.has(symbol)));
+}
+
+/**
+ * accuracy2 (2026-12-21): after a session ends, the close before it was taken from the daily bars, and across a contract
+ * roll that bar is the OLD contract's. The live check of Friday 2026-12-18 13:49 ET (run 50366114547, sessions
+ * trading, Yahoo's previous close = Thursday's settlement of the quoted contract) against Sunday 2026-12-20 17:52 ET
+ * (run 50691113709, every session over, the bars' prior) put 34 of 65 futures more than 0.3% apart, all in the
+ * December roll week: GC=F and MGC=F both 3,734.7 on Friday, but on Sunday GC=F kept 3,734.7 (-1.52%, right) while
+ * MGC=F's rolled bars gave 3,714.3 (-0.98%, wrong); CL=F's bars gave 81.51 (-1.01%) against Friday's 80.91 (-0.27%,
+ * right), and tabs13 then copied CL=F's onto MCL=F; ES=F +2.44% against +1.53%. The fix keeps, per symbol, the
+ * previous close Yahoo gives while the session still trades (constant through a session: the settlement before it,
+ * of the same contract) and uses it once the session is over. Pure; the store is futures-session-prev.server.ts.
+ */
+export type SessionPrev = { session: string; prev: number; at: number };
+export type SessionPrevs = Record<string, SessionPrev>;
+
+/** How long a kept entry is worth keeping: a session over a long weekend is at most four days back. */
+export const SESSION_PREV_KEEP_MS = 6 * 86_400_000;
+/**
+ * A print older than this is not taken: the market is halted or its own session has closed (ICE softs stop at 1:30 p.m.
+ * New York inside the 18:00-to-18:00 trade date), and Yahoo's previous close may already be the session's last trade.
+ * Yahoo's futures prints run about 10 minutes behind the exchange.
+ */
+export const SESSION_PREV_FRESH_MS = 20 * 60_000;
+
+/**
+ * The entry a quote gives while its session still trades: Yahoo's own previous close then (price / (1 + change)).
+ * Null once the session is over (Yahoo's previous close is then the same session's last trade), when the print is
+ * not fresh, or on unusable figures.
+ */
+export function sessionPrevOf(q: { price: number; change: number; asOf?: number | null } | null | undefined, now: number): SessionPrev | null {
+  if (!q || !(q.price > 0) || !Number.isFinite(q.change) || !(q.change > -1) || q.asOf == null || !Number.isFinite(q.asOf)) return null;
+  if (now - q.asOf > SESSION_PREV_FRESH_MS || q.asOf - now > 60_000) return null;
+  const session = futuresTradeDate(q.asOf);
+  if (futuresTradeDate(now) > session) return null;
+  const prev = q.price / (1 + q.change);
+  return Number.isFinite(prev) && prev > 0 ? { session, prev, at: q.asOf } : null;
+}
+
+/**
+ * Two stores merged: per symbol the later session wins, and within a session the FIRST read (the furthest from the
+ * session's end, when Yahoo's previous close turns into the session's own last trade). Old entries dropped.
+ */
+export function mergeSessionPrevs(a: SessionPrevs | null | undefined, b: SessionPrevs | null | undefined, now: number): SessionPrevs {
+  const out: SessionPrevs = {};
+  const cut = futuresTradeDate(now - SESSION_PREV_KEEP_MS);
+  for (const src of [a, b]) {
+    for (const [symbol, e] of Object.entries(src ?? {})) {
+      if (!e || typeof e.session !== "string" || !(e.prev > 0) || !Number.isFinite(e.at) || e.session < cut) continue;
+      const had = out[symbol];
+      if (!had || e.session > had.session || (e.session === had.session && e.at < had.at)) out[symbol] = { session: e.session, prev: e.prev, at: e.at };
+    }
+  }
+  return out;
 }

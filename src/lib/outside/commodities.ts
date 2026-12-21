@@ -14,7 +14,7 @@
 import { num } from "./feed-parse.ts";
 import { CFTC_DISAGGREGATED_DATASET } from "./cftc.ts";
 import { changesFrom, joinLastRoll, type Changes, type Close } from "../tab-extras.ts";
-import { futuresPrior } from "../futures-prior.ts";
+import { futuresPrior, type SessionPrevs } from "../futures-prior.ts";
 import { cleanBars } from "../price-quality.ts";
 
 export type CommodityGroup = "Energy" | "Metals" | "Grains & oilseeds" | "Softs" | "Livestock & dairy" | "Lumber";
@@ -458,11 +458,12 @@ export function parseSparkPrints(json: unknown): Map<string, SparkPrint> {
  * The previous close is the board's rule (futures-prior.ts): Yahoo's own, unless the session has settled, when it is the
  * bars' close before the session.
  */
-export function priceRows(closes: Map<string, Close[]>, prints?: ReadonlyMap<string, SparkPrint> | null, now: number = Date.now()): PriceRow[] {
+export function priceRows(closes: Map<string, Close[]>, prints?: ReadonlyMap<string, SparkPrint> | null, now: number = Date.now(), kept?: SessionPrevs | null): PriceRow[] {
   return COMMODITIES.map((c) => {
     const clean = cleanBars(closes.get(c.yahoo) ?? []).bars;
     const p = prints?.get(c.yahoo);
-    const prior = p && p.at != null ? futuresPrior({ bars: clean, price: p.price, priceAt: p.at, now, yahooPrev: p.prev }) : null;
+    // accuracy2: after the session, the previous close Yahoo gave while it traded (kept) comes before the bars.
+    const prior = p && p.at != null ? futuresPrior({ bars: clean, price: p.price, priceAt: p.at, now, yahooPrev: p.prev, kept: kept?.[c.yahoo] ?? null }) : null;
     const roll = p && prior ? joinLastRoll(clean, { price: p.price, change: p.price / prior.prior - 1 }) : null;
     const bars = roll?.join ? roll.bars : clean;
     const changes = changesFrom(bars);

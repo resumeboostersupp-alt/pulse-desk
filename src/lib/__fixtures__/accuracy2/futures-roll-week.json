@@ -1,0 +1,853 @@
+{
+"about": "accuracy2: the Futures price list as the live check read it. friday: run 50366114547 (2026-12-18, page read about 18:58Z; rows printed 1:48-1:49 PM ET, sessions trading, so 'Vs prior close' is against Yahoo's own previous close, the settlement before Friday's session). sunday: run 50691113709 (2026-12-20, about 22:53Z; every row last printed Friday by 4:59 PM ET, session over, so the change is against the board's after-session prior: the daily bars' close before the session, or a full-size contract's). Price and change as the page wrote them (two places of a percent); only rows read on both days and over on Sunday.",
+"fridayRead": "2026-12-18T18:49:00Z",
+"sundayPrinted": "2026-12-18T21:59:00Z",
+"sundayRead": "2026-12-20T22:53:00Z",
+"rows": [
+{
+"symbol": "6A=F",
+"friday": {
+"price": 0.6464,
+"change": 0.0033,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 0.6465,
+"change": 0.0028,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "6B=F",
+"friday": {
+"price": 1.28,
+"change": -0.0011,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 1.28,
+"change": -0.0002,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "6C=F",
+"friday": {
+"price": 0.6965,
+"change": 0.0017,
+"status": "Delayed by the exchange \u00b7 1:48 PM ET"
+},
+"sunday": {
+"price": 0.6963,
+"change": 0.004,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "6E=F",
+"friday": {
+"price": 1.07,
+"change": -0.0041,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 1.07,
+"change": -0.0014,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "6J=F",
+"friday": {
+"price": 0.0062,
+"change": -0.0008,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 0.0062,
+"change": 0.0032,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "6M=F",
+"friday": {
+"price": 0.0494,
+"change": -0.01,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 0.0494,
+"change": -0.013,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "6N=F",
+"friday": {
+"price": 0.5379,
+"change": 0.0026,
+"status": "Delayed by the exchange \u00b7 1:48 PM ET"
+},
+"sunday": {
+"price": 0.5379,
+"change": 0.0026,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "6S=F",
+"friday": {
+"price": 1.16,
+"change": -0.0017,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 1.16,
+"change": -0.0014,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "6Z=F",
+"friday": {
+"price": 0.056,
+"change": -0.0053,
+"status": "Delayed by the exchange \u00b7 1:46 PM ET"
+},
+"sunday": {
+"price": 0.0561,
+"change": -0.0084,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "BZ=F",
+"friday": {
+"price": 88.1,
+"change": 0.0044,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 87.8,
+"change": -0.0207,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "CL=F",
+"friday": {
+"price": 81.15,
+"change": 0.003,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 80.69,
+"change": -0.0101,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "CT=F",
+"friday": {
+"price": 91.6,
+"change": 0.0218,
+"status": "Streaming \u00b7 last trade 1:39 PM ET"
+},
+"sunday": {
+"price": 91.81,
+"change": 0.0241,
+"status": "Closed \u00b7 last Dec 18, 2:19 PM ET"
+}
+},
+{
+"symbol": "E7=F",
+"friday": {
+"price": 1.07,
+"change": -0.0042,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 1.07,
+"change": -0.0014,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "ES=F",
+"friday": {
+"price": 7361.25,
+"change": 0.0138,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 7372.0,
+"change": 0.0244,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "GC=F",
+"friday": {
+"price": 3673.1,
+"change": -0.0165,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 3677.9,
+"change": -0.0152,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "GF=F",
+"friday": {
+"price": 314.28,
+"change": 0.0067,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 312.83,
+"change": -0.014,
+"status": "Closed \u00b7 last Dec 18, 2:04 PM ET"
+}
+},
+{
+"symbol": "HE=F",
+"friday": {
+"price": 58.58,
+"change": 0.0125,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 58.38,
+"change": 0.0091,
+"status": "Closed \u00b7 last Dec 18, 2:04 PM ET"
+}
+},
+{
+"symbol": "HG=F",
+"friday": {
+"price": 5.46,
+"change": -0.0031,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 5.45,
+"change": 0.0072,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "HO=F",
+"friday": {
+"price": 3.36,
+"change": 0.0036,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 3.34,
+"change": -0.0027,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "J7=F",
+"friday": {
+"price": 0.0062,
+"change": -0.0006,
+"status": "Delayed by the exchange \u00b7 1:40 PM ET"
+},
+"sunday": {
+"price": 0.0062,
+"change": 0.0032,
+"status": "Closed \u00b7 last Dec 18, 4:44 PM ET"
+}
+},
+{
+"symbol": "KC=F",
+"friday": {
+"price": 287.25,
+"change": 0.0292,
+"status": "Closed \u00b7 last 1:29 PM ET"
+},
+"sunday": {
+"price": 279.3,
+"change": -0.0339,
+"status": "Closed \u00b7 last Dec 18, 1:29 PM ET"
+}
+},
+{
+"symbol": "KE=F",
+"friday": {
+"price": 599.25,
+"change": 0.0046,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 597.75,
+"change": 0.0021,
+"status": "Closed \u00b7 last Dec 18, 2:19 PM ET"
+}
+},
+{
+"symbol": "LBR=F",
+"friday": {
+"price": 526.0,
+"change": -0.015,
+"status": "Delayed by the exchange \u00b7 1:48 PM ET"
+},
+"sunday": {
+"price": 524.0,
+"change": -0.0187,
+"status": "Closed \u00b7 last Dec 18, 4:04 PM ET"
+}
+},
+{
+"symbol": "LE=F",
+"friday": {
+"price": 221.83,
+"change": 0.0122,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 221.43,
+"change": 0.0254,
+"status": "Closed \u00b7 last Dec 18, 2:04 PM ET"
+}
+},
+{
+"symbol": "M2K=F",
+"friday": {
+"price": 2708.1,
+"change": 0.007,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 2707.4,
+"change": 0.0138,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "M6A=F",
+"friday": {
+"price": 0.6464,
+"change": 0.0033,
+"status": "Delayed by the exchange \u00b7 1:47 PM ET"
+},
+"sunday": {
+"price": 0.6465,
+"change": 0.0034,
+"status": "Closed \u00b7 last Dec 18, 4:58 PM ET"
+}
+},
+{
+"symbol": "M6B=F",
+"friday": {
+"price": 1.28,
+"change": -0.001,
+"status": "Delayed by the exchange \u00b7 1:48 PM ET"
+},
+"sunday": {
+"price": 1.28,
+"change": -0.0006,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "M6E=F",
+"friday": {
+"price": 1.07,
+"change": -0.0043,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 1.07,
+"change": -0.0039,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "MCL=F",
+"friday": {
+"price": 81.15,
+"change": 0.003,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 80.69,
+"change": -0.0101,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "MES=F",
+"friday": {
+"price": 7362.0,
+"change": 0.0139,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 7372.0,
+"change": 0.0244,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "MGC=F",
+"friday": {
+"price": 3673.0,
+"change": -0.0165,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 3677.9,
+"change": -0.0098,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "MHG=F",
+"friday": {
+"price": 5.46,
+"change": -0.0031,
+"status": "Delayed by the exchange \u00b7 1:48 PM ET"
+},
+"sunday": {
+"price": 5.45,
+"change": 0.0072,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "MNQ=F",
+"friday": {
+"price": 28049.0,
+"change": 0.0138,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 28118.25,
+"change": 0.0267,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "MYM=F",
+"friday": {
+"price": 50015.0,
+"change": 0.0131,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 50003.0,
+"change": 0.0211,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "NG=F",
+"friday": {
+"price": 3.56,
+"change": -0.0141,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 3.57,
+"change": -0.01,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "NIY=F",
+"friday": {
+"price": 61660.0,
+"change": 0.0089,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 61465.0,
+"change": -0.0016,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "NKD=F",
+"friday": {
+"price": 61720.0,
+"change": 0.0079,
+"status": "Delayed by the exchange \u00b7 1:48 PM ET"
+},
+"sunday": {
+"price": 61550.0,
+"change": 0.0051,
+"status": "Closed \u00b7 last Dec 18, 4:58 PM ET"
+}
+},
+{
+"symbol": "NQ=F",
+"friday": {
+"price": 28049.25,
+"change": 0.0138,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 28118.25,
+"change": 0.0267,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "OJ=F",
+"friday": {
+"price": 129.0,
+"change": 0.0809,
+"status": "Closed \u00b7 last 1:38 PM ET"
+},
+"sunday": {
+"price": 128.95,
+"change": 0.0429,
+"status": "Closed \u00b7 last Dec 18, 1:59 PM ET"
+}
+},
+{
+"symbol": "PA=F",
+"friday": {
+"price": 920.0,
+"change": -0.0038,
+"status": "Delayed by the exchange \u00b7 1:48 PM ET"
+},
+"sunday": {
+"price": 918.3,
+"change": 0.0056,
+"status": "Closed \u00b7 last Dec 18, 4:57 PM ET"
+}
+},
+{
+"symbol": "PL=F",
+"friday": {
+"price": 1320.8,
+"change": 0.0011,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 1320.6,
+"change": 0.0006,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "QG=F",
+"friday": {
+"price": 3.56,
+"change": -0.0139,
+"status": "Delayed by the exchange \u00b7 1:48 PM ET"
+},
+"sunday": {
+"price": 3.57,
+"change": -0.0097,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "QM=F",
+"friday": {
+"price": 81.18,
+"change": 0.0034,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 80.7,
+"change": -0.0098,
+"status": "Closed \u00b7 last Dec 18, 4:56 PM ET"
+}
+},
+{
+"symbol": "RB=F",
+"friday": {
+"price": 2.47,
+"change": 0.0007,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 2.45,
+"change": -0.0039,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "RP=F",
+"friday": {
+"price": 0.8386,
+"change": -0.003,
+"status": "Delayed by the exchange \u00b7 1:48 PM ET"
+},
+"sunday": {
+"price": 0.8383,
+"change": -0.0012,
+"status": "Closed \u00b7 last Dec 18, 4:57 PM ET"
+}
+},
+{
+"symbol": "RTY=F",
+"friday": {
+"price": 2708.1,
+"change": 0.007,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 2707.4,
+"change": 0.0138,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "RY=F",
+"friday": {
+"price": 172.07,
+"change": -0.0031,
+"status": "Delayed by the exchange \u00b7 1:40 PM ET"
+},
+"sunday": {
+"price": 172.14,
+"change": -0.0027,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "SB=F",
+"friday": {
+"price": 17.76,
+"change": 0.0,
+"status": "Closed \u00b7 last 12:59 PM ET"
+},
+"sunday": {
+"price": 17.76,
+"change": 0.0,
+"status": "Closed \u00b7 last Dec 18, 12:59 PM ET"
+}
+},
+{
+"symbol": "SI=F",
+"friday": {
+"price": 43.05,
+"change": -0.0155,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 43.14,
+"change": -0.0042,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "SIL=F",
+"friday": {
+"price": 43.05,
+"change": -0.0155,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 43.14,
+"change": -0.0042,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "TN=F",
+"friday": {
+"price": 107.67,
+"change": -0.0006,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 107.7,
+"change": -0.0025,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "UB=F",
+"friday": {
+"price": 107.94,
+"change": -0.0014,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 107.97,
+"change": -0.0046,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "YM=F",
+"friday": {
+"price": 50014.0,
+"change": 0.0131,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 50003.0,
+"change": 0.0211,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "ZB=F",
+"friday": {
+"price": 106.44,
+"change": -0.0009,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 106.47,
+"change": -0.0058,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "ZC=F",
+"friday": {
+"price": 441.5,
+"change": 0.0,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 441.25,
+"change": -0.0006,
+"status": "Closed \u00b7 last Dec 18, 2:19 PM ET"
+}
+},
+{
+"symbol": "ZF=F",
+"friday": {
+"price": 104.43,
+"change": -0.0004,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 104.44,
+"change": -0.0019,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "ZL=F",
+"friday": {
+"price": 58.91,
+"change": 0.0065,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 59.04,
+"change": 0.0193,
+"status": "Closed \u00b7 last Dec 18, 2:19 PM ET"
+}
+},
+{
+"symbol": "ZM=F",
+"friday": {
+"price": 341.4,
+"change": 0.0176,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 341.0,
+"change": 0.0246,
+"status": "Closed \u00b7 last Dec 18, 2:19 PM ET"
+}
+},
+{
+"symbol": "ZN=F",
+"friday": {
+"price": 106.19,
+"change": -0.0006,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 106.2,
+"change": -0.0016,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "ZO=F",
+"friday": {
+"price": 353.25,
+"change": -0.0014,
+"status": "Delayed by the exchange \u00b7 1:48 PM ET"
+},
+"sunday": {
+"price": 354.25,
+"change": 0.0014,
+"status": "Closed \u00b7 last Dec 18, 2:19 PM ET"
+}
+},
+{
+"symbol": "ZQ=F",
+"friday": {
+"price": 95.47,
+"change": 0.0,
+"status": "Delayed by the exchange \u00b7 1:47 PM ET"
+},
+"sunday": {
+"price": 95.65,
+"change": -0.003,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "ZR=F",
+"friday": {
+"price": 19.71,
+"change": 0.0247,
+"status": "Delayed by the exchange \u00b7 1:48 PM ET"
+},
+"sunday": {
+"price": 19.85,
+"change": 0.0592,
+"status": "Closed \u00b7 last Dec 18, 2:19 PM ET"
+}
+},
+{
+"symbol": "ZS=F",
+"friday": {
+"price": 1269.75,
+"change": 0.0099,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 1269.0,
+"change": 0.0075,
+"status": "Closed \u00b7 last Dec 18, 2:19 PM ET"
+}
+},
+{
+"symbol": "ZT=F",
+"friday": {
+"price": 101.81,
+"change": -0.0005,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 101.82,
+"change": -0.0016,
+"status": "Closed \u00b7 last Dec 18, 4:59 PM ET"
+}
+},
+{
+"symbol": "ZW=F",
+"friday": {
+"price": 551.5,
+"change": -0.0018,
+"status": "Delayed by the exchange \u00b7 1:49 PM ET"
+},
+"sunday": {
+"price": 550.5,
+"change": -0.0036,
+"status": "Closed \u00b7 last Dec 18, 2:19 PM ET"
+}
+}
+]
+}
