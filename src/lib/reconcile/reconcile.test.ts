@@ -86,7 +86,7 @@ test("the store: every copy of a close and a day change across the stores, the s
   assert.deepEqual(k["day-change"].top.map((a) => a.subject), ["KO"], "KO: 1.01% on the day's closes, 3% on the scan");
   assert.deepEqual(k["close-second-source"].top.map((a) => [a.subject, a.copies.map((c) => c.value)]), [["BRK-B", [500, 510]]]);
   assert.deepEqual(k["index-day-change"].top.map((a) => a.subject), ["^HSI"]);
-  assert.deepEqual((await loadReconcile(sql))?.kinds.map((x) => x.kind), ["close", "day-change", "close-second-source", "index-day-change"]);
+  assert.deepEqual((await loadReconcile(sql))?.kinds.map((x) => x.kind), ["close", "day-change", "close-second-source", "index-day-change", "coin-close-second-source", "fx-second-source", "futures-second-source", "dividend-amount"]);
   assert.match(reconcileSentence(await loadReconcile(sql)), /apart past their tolerance/);
   assert.equal(RECONCILE_KEY, "reconcile:v1");
 });

@@ -4,6 +4,9 @@
 // row, overwritten) for Data status, and answered to the workflow, which opens one issue per kind newly apart.
 import { bySubject, reconcileKind, symbolKey, type KindResult, type ReconcileView, type Subject } from "./reconcile.ts";
 import { BACKDROP } from "../after-hours.ts";
+import { dividendSubjects, futuresSubjects, qualitySubjects, type AgreeLite, type DivLite, type MsDividend } from "./wider.ts";
+import type { PriceRow } from "../outside/commodities.ts";
+import type { SecondRow } from "../commodity-second.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 
@@ -133,7 +136,50 @@ export async function reconcile(sql: Sql, now: number = Date.now()): Promise<Rec
   const board = await kv<BoardCopy>(sql, "board-quotes:v1:all");
   const ah = await kv<AfterHours>(sql, "after-hours-scan");
   kinds.push(reconcileKind("index-day-change", indexChanges(board, ah)));
+  kinds.push(...(await wider(sql, notes, now)));
   return { at: new Date(now).toISOString(), day, kinds, notes };
+}
+
+/**
+ * pipeline5: coins, currencies, futures and dividends (reconcile/wider.ts). Stored copies only: the daily data-quality
+ * report (kv "data-quality"), the Commodities tab's kept Yahoo read (kv "feed:commod-prices") against Marketstack's
+ * stored commodity prices (marketstack_asof, newest ten days), and the Dividends tab's last payments (kv
+ * "dividends-view") against Marketstack's stored dividends on the same ex-days (marketstack_dividends). A store that
+ * cannot be read adds a note; a report older than three days is not compared (a stale pair agreeing proves nothing).
+ */
+async function wider(sql: Sql, notes: string[], now: number): Promise<KindResult[]> {
+  const out: KindResult[] = [];
+  const dq = await kv<{ at?: string; agreement?: { rows?: AgreeLite[] } }>(sql, "data-quality");
+  const dqFresh = dq?.at != null && now - Date.parse(dq.at) <= 3 * 86_400_000;
+  if (!dq) notes.push("no data-quality report stored (kv data-quality): coins and currencies not compared");
+  else if (!dqFresh) notes.push(`the data-quality report is from ${String(dq.at).slice(0, 10)}: coins and currencies not compared`);
+  const rows = dqFresh ? (dq?.agreement?.rows ?? []) : [];
+  out.push(reconcileKind("coin-close-second-source", qualitySubjects(rows, "coin")));
+  out.push(reconcileKind("fx-second-source", qualitySubjects(rows, "fx")));
+  const prices = await kv<{ data?: PriceRow[] | null }>(sql, "feed:commod-prices");
+  let ms: SecondRow[] = [];
+  try {
+    const since = new Date(now - 10 * 86_400_000).toISOString();
+    ms = (await sql.query<{ id: string; as_of: string; value: number }>(`select id, as_of::text as as_of, value from marketstack_asof where series = 'commodity' and as_of >= $1::timestamptz order by as_of desc limit 300`, [since]))
+      .map((r) => ({ id: String(r.id), asOf: new Date(r.as_of).toISOString(), value: Number(r.value) }))
+      .filter((r) => Number.isFinite(r.value) && Number.isFinite(Date.parse(r.asOf)));
+  } catch {
+    notes.push("marketstack_asof could not be read");
+  }
+  if (!prices?.data?.length) notes.push("no Commodities read stored (kv feed:commod-prices): futures not compared");
+  out.push(reconcileKind("futures-second-source", futuresSubjects(prices?.data ?? [], ms)));
+  const dv = await kv<{ rows?: DivLite[] }>(sql, "dividends-view");
+  const days = [...new Set((dv?.rows ?? []).map((r) => r.lastDay).filter((d): d is string => typeof d === "string" && /^\d{4}-\d{2}-\d{2}/.test(d)).map((d) => d.slice(0, 10)))];
+  let msDiv: MsDividend[] = [];
+  if (days.length) {
+    try {
+      msDiv = await sql.query<MsDividend>(`select symbol, ex_day::text as ex_day, amount from marketstack_dividends where ex_day = any($1::date[])`, [days]);
+    } catch {
+      notes.push("marketstack_dividends could not be read");
+    }
+  }
+  out.push(reconcileKind("dividend-amount", dividendSubjects(dv?.rows ?? [], msDiv, symbolKey)));
+  return out;
 }
 
 /** Runs the comparisons and keeps the result (one kv row, overwritten). */
