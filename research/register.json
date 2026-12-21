@@ -7954,6 +7954,28 @@
       "unchanged": "Every rule, input, cost, placebo, horizon, minimum, pass bar, judging date and verdict of both entries. No outcome of either record existed when this was entered (no session of either is graded).",
       "lookahead": "A retry reads only closes on or before the session (the same reader), at most a few sessions later and long before the 20-session outcome; the record keeps its session's close as the formation price, as before.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-21-signals1-empty-session-not-recorded' (amendment, running)."
+    },
+    {
+      "id": "2026-12-21-formulas1-sentiment4-session-close",
+      "registered": "2026-12-21",
+      "registeredAt": "2026-12-21T06:40Z",
+      "family": "sentiment4-2026-12-14",
+      "amends": "2026-12-14-sentiment4-event-study",
+      "change": "The event session is computed as the entry already says ('the first session whose close is after the first fetch'), with the real NYSE close: 16:00 New York time with daylight saving (21:00 UTC in winter, 20:00 UTC in summer) and 13:00 on a half day (src/lib/nyse-calendar.ts sessionCloseMs). The code had used 21:00 UTC on every day (src/lib/sentiment4/events.ts eventSession and the collection window in events.server.ts), so an item fetched between 13:00 and 16:00 New York time on a half day, or between 16:00 and 17:00 New York time in summer, would have been put on a session that had already closed: its h = 1 return would have measured the move before the news. Nothing else changes: kinds, stance, bands, horizons, cost, cells, pass rule and dates are as registered. Event days already written (sessions 2026-12-15 to 2026-12-19, all winter full days, where 21:00 UTC is the close) are kept unchanged and are identical under either rule.",
+      "why": "formulas1's audit of the site's time formulas (owner 2026-12-21: 'Let's also audit our formulas and implement any fixes we find'). The first session the old code would get wrong is the 2026-12-24 half day.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-14-sentiment4-event-study' (this amendment is part of it; its own mapping is entry '2026-12-21-formulas1-sentiment4-session-close').",
+      "entered": "2026-12-21 by the formulas1 builder, alone in its commit, before the code change; no outcome of the event study (no graded event day, tally or cell) was read."
+    },
+    {
+      "id": "2026-12-21-formulas1-cboe-sessions-calendar",
+      "registered": "2026-12-21",
+      "registeredAt": "2026-12-21T06:40Z",
+      "family": "bestbets-2026-12-12",
+      "amends": "2026-12-12-bestbets-outside-forward",
+      "change": "The Cboe outside reader (src/lib/outside/cboe.ts) counts the trading sessions to a question's close from the shared NYSE calendar: a market holiday adds nothing and a half day adds 210 of 390 minutes, as pm-edge.ts sessionsBetween has done since the math fix of 2026-12-07. Before, every weekday counted as a full session, so over a holiday week the expected move of the S&P 500 (VIX x sqrt(sessions / 252)) was too wide: 2026-12-21 16:00 to 2026-12-28 16:00 New York time read 5.0 sessions instead of 3.54, a range about 19% too wide, and the gauge chosen (VIX1D, VIX9D or VIX) could differ. The 'ends in a session not yet open' check also uses the day's real close. Cboe readings are already never written as scored marks of 2026-12-02-outside-forward (its amendment 1), so that test is unchanged. For this test, an outside-view row that rests on a Cboe reading is listed from the corrected reading from the deploy of this change; rows already written are kept unchanged. Nothing else changes.",
+      "why": "formulas1's audit of the site's formulas (owner 2026-12-21). Two copies of the same session count disagreed; this one was the copy without the calendar.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-12-bestbets-outside-forward' (this amendment is part of it; its own mapping is entry '2026-12-21-formulas1-cboe-sessions-calendar').",
+      "entered": "2026-12-21 by the formulas1 builder, alone in its commit, before the code change; no graded row of the Best bets record was read for it."
     }
   ]
 }
