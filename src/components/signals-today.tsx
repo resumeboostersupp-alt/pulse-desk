@@ -13,6 +13,10 @@ import { verdictWord } from "@/lib/rating-words";
 import { SinceCall } from "@/components/since-call";
 import { lineageNote } from "@/lib/lineage";
 import { SessionAsOf } from "@/components/ui/session-as-of";
+import { useCatalystIndex } from "@/components/catalysts";
+import { recordOfLite } from "@/lib/catalysts";
+import { newYorkNow } from "@/lib/nyse-calendar";
+import { reportSoon } from "@/lib/report-soon";
 
 type Kind = "equity" | "crypto" | "fx" | "futures";
 type Starred = { id: string; symbol: string; name: string; kind: Kind };
@@ -244,17 +248,24 @@ export function SignalsToday({ watch, onOpen }: { watch: readonly Starred[]; onO
     return { starred: starred.slice(0, 12), strongest: buys };
   }, [v, watch]);
 
-  const item = (x: SignalLite & { kind: Kind }) => (
+  // tabs25: a stock that reports soon says so beside its call: a BUY into a report is a different trade.
+  const idx = useCatalystIndex()?.index ?? null;
+  const reports = (x: { s: string; kind: Kind }) => (idx && x.kind === "equity" ? reportSoon(recordOfLite(x.s, idx.recs[x.s]).earnings, newYorkNow(Date.now()).day) : null);
+
+  const item = (x: SignalLite & { kind: Kind }) => {
+    const soon = reports(x);
+    return (
     <li key={x.s} className="flex min-w-0 items-start gap-2 py-1">
       <VerdictBadge size="sm" buy={isBuyCode(codeOf(x.r, x.v))} strength={isBuyCode(codeOf(x.r, x.v)) ? (codeOf(x.r, x.v) === 2 ? "strong" : "weak") : null} reason={x.reason || REASON_WORDS[codeOf(x.r, x.v)] || ""} sell={x.r === "sell"} />
       <button type="button" onClick={() => onOpen({ id: x.s, symbol: x.s, name: x.n, kind: x.kind })} className="min-w-0 text-left text-sm hover:text-primary" title={x.why || undefined}>
-        <span className="font-mono font-medium">{x.s}</span> <span className="text-muted">{x.n !== x.s ? x.n : ""}</span>
+        <span className="font-mono font-medium">{x.s}</span>{soon ? <span className="ml-1 whitespace-nowrap text-xs text-warn" title={soon.title} data-report-soon="">{soon.word}</span> : null} <span className="text-muted">{x.n !== x.s ? x.n : ""}</span>
         <span className="block truncate text-[11px] text-muted">Reading: {READING_WORDS[x.r]} · {x.note ?? (x.tested ? "Named by a rule whose test passed" : "Not tested yet")}</span>
         {/* tabs21: the close the reading was made on, and the move since once the stream has a newer print. */}
         <SinceCall symbol={x.s} kind={x.kind} close={x.close} day={x.day} />
       </button>
     </li>
-  );
+    );
+  };
 
   return (
     <section aria-label="Signals today" className="card mb-4 p-3" data-signals-today>

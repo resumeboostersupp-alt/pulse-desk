@@ -6279,7 +6279,8 @@ function BetterPickRule({ group }: { group: string }) {
 
 function PickScore({ group }: { group: string }) {
   const tallies = usePickTallies();
-  if (!tallies) return null;
+  // tabs25: its place is kept while the tallies are read; it used to appear above the record table and push it down.
+  if (!tallies) return <section aria-busy="true" className="min-h-[14rem] rounded-xl border border-border bg-surface px-5 py-4 text-sm text-muted" data-pick-score-hold="">Reading the score so far…</section>;
   const t = tallies.find((x) => x.group === group);
   const ahead = t && t.differed >= 30 && t.oursRightWhenDiffered > t.crowdRightWhenDiffered;
   return (

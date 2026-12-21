@@ -79,3 +79,15 @@ test("growth read after the session fills only the stocks whose stored row has n
   assert.equal(out[3], rows[3]);
   assert.deepEqual(growthFlags(null, null), { epsAccelerating: null, salesAccelerating: null, canslim: null, watchlistGrowth: null });
 });
+
+test("Signals today: a stock that reports within ten days says when; an old, far or missing date says nothing", async () => {
+  const { reportSoon } = await import("./report-soon.ts");
+  const e = (date: string, confirmed = true) => ({ date, timing: "after the close", confirmed });
+  assert.equal(reportSoon(e("2027-02-03"), "2027-02-03")?.word, "reports today");
+  assert.equal(reportSoon(e("2027-02-04"), "2027-02-03")?.word, "reports tomorrow");
+  assert.equal(reportSoon(e("2027-02-10", false), "2027-02-03")?.word, "reports Feb 10 (est.)");
+  assert.equal(reportSoon(e("2027-02-14"), "2027-02-03"), null);
+  assert.equal(reportSoon(e("2027-02-02"), "2027-02-03"), null);
+  assert.equal(reportSoon(null, "2027-02-03"), null);
+  assert.match(comp("signals-today.tsx"), /data-report-soon="">\{soon\.word\}/);
+});
