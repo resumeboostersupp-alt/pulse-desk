@@ -7941,6 +7941,19 @@
       "costs": "0.5% a round trip, 1% under $5 (the Screener records' rule).",
       "survivorship": "Forward from stored rows; delisted names are counted as left out, and their number is reported.",
       "runsWhere": "A later builder's read of screen_days and closes_daily (a store read in the DB window, or an export); no new writer, no collector step."
+    },
+    {
+      "id": "2026-12-21-signals1-empty-session-not-recorded",
+      "registered": "2026-12-21",
+      "registeredAt": "2026-12-21T06:02Z",
+      "family": "signals1-2026-12-21",
+      "amends": "2026-12-14-signals1-indicator-rule-forward and 2026-12-21-screener4-best-buys-forward: when a session's record row is written; changes no rule, pass bar, cost, horizon, judging date or verdict",
+      "defect": "Found by signals1's ratings audit (read 2026-12-21 06:01Z, /api/collect?show=signals1-day): every session of the indicator rule's forward record written so far, 2026-12-15, 12-16, 12-17 and 12-18, holds 0 stocks (quoted 0, rows []). SPY's 3-month closes were missing from every store at those closes (tabs8 found it: 18 of 2,478 read on 12-18), so the rule read no stock, and the row was written anyway with nothing in it. It is written once (on conflict do nothing) and the view's done-check never looks at it, so the session can never be recorded after SPY is back. The same shape can happen to the Best buys record (written once, from the day's BUY rows).",
+      "rule": "A session's record row is written only when the rule read at least 50% of the stocks it was given for that session (indicator rule: stocks with a close on the session; Best buys: at least one tradable BUY in the pool). Otherwise nothing is written for that session yet, the step's note says why, and the next run of the same step (same day, same code path, same closes on or before the session) tries again until the session's 20-session horizon is less than 15 sessions away, after which it is never written. The Signals today view's done-check also requires the session's record row (from 2026-12-15).",
+      "effective": "Rows already written stay exactly as written and are graded as written: the four empty sessions 2026-12-15..12-18 grade to no names (each record's own cell rule counts only sessions with names), and nothing is back-filled. From the first deploy carrying this entry, a session is recorded as above.",
+      "unchanged": "Every rule, input, cost, placebo, horizon, minimum, pass bar, judging date and verdict of both entries. No outcome of either record existed when this was entered (no session of either is graded).",
+      "lookahead": "A retry reads only closes on or before the session (the same reader), at most a few sessions later and long before the 20-session outcome; the record keeps its session's close as the formation price, as before.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-21-signals1-empty-session-not-recorded' (amendment, running)."
     }
   ]
 }
