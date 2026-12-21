@@ -91,3 +91,17 @@ test("fill audit, the store: counts the placeholder rows, screens each listing, 
   assert.deepEqual(a.screened.flagged.map((f) => [f.symbol, f.rows.length]), [["AKTS", 2]]);
   assert.deepEqual((await sql<{ n: number }>`select count(*)::int as n from closes_daily`)[0].n, before[0].n);
 });
+
+test("Marketstack dividends: two rows on one ex-day are stored as that day's cash summed (UBS 0.55 + 0.552 = 1.102, the tab's figure); an exact repeat counts once", async () => {
+  const { oneRowPerExDay, parseDividends } = await import("./marketstack.ts");
+  const rows = parseDividends({ data: [
+    { symbol: "UBS", date: "2026-04-21", dividend: 0.55, payment_date: "2026-04-24" },
+    { symbol: "UBS", date: "2026-04-21", dividend: 0.552, payment_date: "2026-04-24" },
+    { symbol: "UBS", date: "2026-04-21", dividend: 0.552, payment_date: "2026-04-24" },
+    { symbol: "UBS", date: "2025-04-15", dividend: 0.9, payment_date: "2025-04-17" },
+  ] });
+  const one = oneRowPerExDay(rows);
+  assert.deepEqual(one.map((r) => [r.exDay, r.amount]), [["2026-04-21", 1.102], ["2025-04-15", 0.9]]);
+  const k = reconcileKind("dividend-amount", dividendSubjects([{ s: "UBS", lastDay: "2026-04-21", lastAmt: 1.102 }], one.map((r) => ({ symbol: r.symbol, ex_day: r.exDay, amount: r.amount })), symbolKey));
+  assert.equal(k.apart, 0);
+});

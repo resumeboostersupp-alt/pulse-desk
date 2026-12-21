@@ -27,7 +27,7 @@ import { politeFetch } from "./polite-fetch.ts";
 import { claimRun, finishRun, holderName } from "./run-lock.ts";
 import {
   COMMODITIES, EMPTY_RUN_STOP, FIELDS, HARD_STOP, STOP_SHARE, HISTORY_TRIES, INDEX_WANTED, LANES, MAX_FUNDS_A_MONTH, MAX_INDEXES, MAX_ROWS, MAX_SYMBOLS, MS_HOST, MS_LABEL, MS_LICENCE, PACE_PAUSE_MS, PLANS, REFUSAL_PAUSE_MS, REQUEST_GAP_MS, SAMPLE_DAYS, SAMPLE_TICKERS, STEPS, WORLD_BONDS,
-  accuracyTable, askForms, cleanAdjusted, latestBySymbol, miscFigure, liveText, rtPerPass, msLabel, MS_UNCHECKED, flatRow, parseIntraday, type MsIntradayBar, benchmarkNames, capsFor, dayCapFor, laneDayFor, paceOf, requestsFor, cleanSymbol, compareTicker, costFromDrop, errorCodeOf, findMarketstackKey, gate, judge, keyLine, laneDayCap, liveVerdict, mergeState, newestStamp, miscRows, newState, olderBars, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, shapeOf, planBudget, progressText, rankQueue, refusalOf, sampleKey, settleCost, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
+  accuracyTable, askForms, cleanAdjusted, oneRowPerExDay, latestBySymbol, miscFigure, liveText, rtPerPass, msLabel, MS_UNCHECKED, flatRow, parseIntraday, type MsIntradayBar, benchmarkNames, capsFor, dayCapFor, laneDayFor, paceOf, requestsFor, cleanSymbol, compareTicker, costFromDrop, errorCodeOf, findMarketstackKey, gate, judge, keyLine, laneDayCap, liveVerdict, mergeState, newestStamp, miscRows, newState, olderBars, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, shapeOf, planBudget, progressText, rankQueue, refusalOf, sampleKey, settleCost, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
   type Accuracy, type Bar, type DirExchange, type Budget, type Caps, type CostModel, type Dividend, type Endpoint, type Field, type LaneId, type OtherSeries, type Pace, type Pack, type PlanId, type QueueSeed, type Shown, type Split, type State, type StepId, type TickerCheck,
 } from "./marketstack.ts";
 
@@ -602,7 +602,8 @@ async function storePack(sql: Sql, symbol: string, bars: readonly Bar[], bytes: 
 }
 async function storeEvents(sql: Sql, symbol: string, splits: readonly Split[], dividends: readonly Dividend[]): Promise<void> {
   const sp = [...new Map(splits.map((x) => [x.day, { ...x, symbol }])).values()];
-  const dv = [...new Map(dividends.map((x) => [x.exDay, { ...x, symbol }])).values()];
+  // pipeline6: two rows on one ex-day are one day's cash, summed (oneRowPerExDay), never the last one alone.
+  const dv = oneRowPerExDay(dividends).map((x) => ({ ...x, symbol }));
   if (sp.length) await sql`insert into marketstack_splits (symbol, day, factor, ratio) select r.symbol, r.day::date, r.factor, r.ratio from jsonb_to_recordset(${JSON.stringify(sp)}::jsonb) as r(symbol text, day text, factor float8, ratio text) on conflict (symbol, day) do update set factor = excluded.factor, ratio = excluded.ratio, read_at = now()`;
   if (dv.length) await sql`insert into marketstack_dividends (symbol, ex_day, amount, pay_day, record_day, declared_day, frequency) select r.symbol, r."exDay"::date, r.amount, r."payDay"::date, r."recordDay"::date, r."declaredDay"::date, r.frequency from jsonb_to_recordset(${JSON.stringify(dv)}::jsonb) as r(symbol text, "exDay" text, amount float8, "payDay" text, "recordDay" text, "declaredDay" text, frequency text) on conflict (symbol, ex_day) do update set amount = excluded.amount, pay_day = excluded.pay_day, record_day = excluded.record_day, declared_day = excluded.declared_day, frequency = excluded.frequency, read_at = now()`;
 }
