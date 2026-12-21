@@ -205,7 +205,14 @@ export async function writeRuleLines(sql: Sql, now: Date): Promise<RuleLine[]> {
         (select count(*)::int from estimates e2, jsonb_array_elements(e2.outcome->'names') n where e2.kind = ${kind} and e2.subject = 'stocks' and e2.outcome is not null and n->>1 = ${armKey} and (n->>2)::float8 > 0) as hits,
         avg((outcome->'arms'->${armKey}->>'mean')::float8) filter (where (outcome->'arms'->${armKey}->>'n')::int > 0) as mean
       from estimates where kind = ${kind} and subject = 'stocks' and outcome is not null`;
-    return { graded: Number(a?.sessions ?? 0), names: Number(a?.names ?? 0), hitRate: Number(a?.names ?? 0) ? Number(a.hits) / Number(a.names) : null, mean: a?.mean == null ? null : Number(a.mean) };
+    // signals1: the base rate beside the hit rate, from every graded name of the same record (all readings).
+    const [all] = await sql<{ n: number; hits: number }>`
+      select count(*)::int as n, count(*) filter (where (n->>2)::float8 > 0)::int as hits
+      from estimates e2, jsonb_array_elements(e2.outcome->'names') n where e2.kind = ${kind} and e2.subject = 'stocks' and e2.outcome is not null`;
+    return {
+      graded: Number(a?.sessions ?? 0), names: Number(a?.names ?? 0), hitRate: Number(a?.names ?? 0) ? Number(a.hits) / Number(a.names) : null, mean: a?.mean == null ? null : Number(a.mean),
+      baseRate: Number(all?.n ?? 0) ? Number(all.hits) / Number(all.n) : null,
+    };
   };
   const verdictOf = async (key: string) => {
     const [v] = await sql<{ verdict: string | null }>`select value->>'verdict' as verdict from kv where key = ${key}`.catch(() => []);

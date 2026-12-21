@@ -53,7 +53,8 @@ function formulaVerdict(f: Record<string, any>, fh: Array<Record<string, any>>):
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function bestBuysFormulaNote(r: Record<string, any> | null): string {
   if (!r || r.smoke) return "A combined best-buy formula is registered and not yet run; this list is ranked by evidence alone.";
-  if (r.formula?.forwardStarts) return "A combined best-buy formula passed its held-out test and is now tested forward, not yet proven; this list is still ranked by evidence alone until its forward record passes.";
+  // signals1: the pass was at 20 sessions only (not at 60), on today's listings; say so where it is shown.
+  if (r.formula?.forwardStarts) return "A combined best-buy formula passed its held-out test at 20 sessions (not at 60, and on today's listings only) and is now tested forward, not yet proven; this list is still ranked by evidence alone until its forward record passes (challenger 2026-12-21-signals1-best-buys-formula-challenger).";
   return `The combined best-buy formula did not pass its held-out test (${r.formula?.verdict ?? "no result"}), so this list stays ranked by evidence alone.`;
 }
 
