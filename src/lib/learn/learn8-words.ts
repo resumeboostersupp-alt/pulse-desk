@@ -27,12 +27,12 @@ export function tiesSaid(t: Any | null): string {
   return `The scored run ranked stocks that share one model chance by their place in the stock list; on an average date ${pc(t.ties.atCommonestChance, 0)} of the pool shared its commonest chance. On the same ${t.report.dates} dates (${t.report.from} to ${t.report.to}): ${parts.join("; ")}. These dates had been judged before, so this checks the first result and is no new evidence. The scored entry and the live record are unchanged.`;
 }
 
-const EDGE_NAMES: Record<string, string> = { SPLIT: "buying after a stock split", LATE: "avoiding companies late with earnings", OFFERING: "avoiding companies that file to sell shares", ACTIVIST: "buying after an activist takes a stake", "BOND-END": "long Treasury bonds over the last 4 sessions of a month", REBALANCE: "stocks against bonds over the last 4 sessions of a month" };
+const EDGE_NAMES: Record<string, string> = { SPLIT: "Buying after a stock split", LATE: "Avoiding companies late with earnings", OFFERING: "Avoiding companies that file to sell shares", ACTIVIST: "Buying after an activist takes a stake", "BOND-END": "Long Treasury bonds over the last 4 sessions of a month", REBALANCE: "Stocks against bonds over the last 4 sessions of a month" };
 
 export function edgesSaid(e: Any | null): string {
   if (!e) return NOT_YET;
-  const parts = (e.cells as Any[]).map((c) => `${EDGE_NAMES[c.id] ?? c.id} ${pc(c.holdout.mean)} a trade after costs in the later years (t ${num(c.holdout.t)}, ${c.holdout.n} ${c.unit}s): ${c.verdict}, ${c.why}`);
-  return `Six ideas, one correction over all six, today's listings only. ${parts.join("; ")}. ${e.survived.length ? "An idea that survived is now tested forward; it is not an edge until that passes." : "None survived, so nothing was added to any list."}`;
+  const parts = (e.cells as Any[]).map((c) => `${EDGE_NAMES[c.id] ?? c.id}: ${pc(c.holdout.mean)} a trade after costs in the later years (t ${num(c.holdout.t)}, ${c.holdout.n} ${c.unit}s); ${c.verdict} (${c.why})`);
+  return `Six ideas, one correction over all six, today's listings only. ${parts.join(". ")}. ${e.survived.length ? "An idea that survived is now tested forward; it is not an edge until that passes." : "None survived, so nothing was added to any list."}`;
 }
 
 export function basesSaid(b: Any | null): string {
