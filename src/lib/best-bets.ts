@@ -845,6 +845,18 @@ function leadOf(c: Cand): string {
 }
 
 /** Rows grouped under their event's heading, events in the order of their best row. Ranks stay the list's own. */
+/**
+ * accuracy2 (2026-12-21): the ranked rows drawn before "Show all": What to buy › Bets measured 35,130 px on a phone
+ * (live check 2026-12-20), most of it the forty rows of this list, each with its plain and its detailed reading. The
+ * order, the ranks and the rows written down as picks are unchanged; only how many are drawn until asked.
+ */
+export const BEST_SHOWN_FIRST = 10;
+
+/** The rows drawn: the first BEST_SHOWN_FIRST until the list is opened. Pure. */
+export function shownBestRows<T>(rows: readonly T[], all: boolean, first = BEST_SHOWN_FIRST): T[] {
+  return all ? [...rows] : rows.slice(0, first);
+}
+
 export function groupByEvent(rows: readonly BestBet[]): Array<{ eventKey: string; title: string; rows: BestBet[] }> {
   const out: Array<{ eventKey: string; title: string; rows: BestBet[] }> = [];
   const at = new Map<string, number>();

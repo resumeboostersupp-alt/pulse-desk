@@ -7,7 +7,7 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadBestBetDrawer, type BestBetDrawer } from "@/lib/best-bets.functions";
-import { BEST_BETS_RULE, REASON_LABEL, REASON_WHAT, glanceCost, groupByEvent, priceLine, rankingText, type BestBet, type BestBetsPart, type Leg, type ReasonType, type RuleSide, type SetAside } from "@/lib/best-bets";
+import { BEST_BETS_RULE, BEST_SHOWN_FIRST, REASON_LABEL, REASON_WHAT, glanceCost, groupByEvent, priceLine, rankingText, shownBestRows, type BestBet, type BestBetsPart, type Leg, type ReasonType, type RuleSide, type SetAside } from "@/lib/best-bets";
 import { Section } from "@/components/ui/section";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
@@ -176,6 +176,8 @@ function AsideList({ rows, total }: { rows: SetAside[]; total: number }) {
 /** The ranked list, its header, how it is ranked, and the fold of matched questions that are not the same bet. */
 export function BestBets({ part }: { part: BestBetsPart | undefined }) {
   const [open, setOpen] = useState<string | null>(null);
+  // accuracy2: the first BEST_SHOWN_FIRST rows until asked (the phone page was 35,130 px, mostly this list).
+  const [all, setAll] = useState(false);
   if (!part) {
     return (
       <Section id="best-bets" tone="accent" flush title="Best bets right now" what="One ranked list of outcomes, each with the best price after fees and the reason why.">
@@ -184,7 +186,7 @@ export function BestBets({ part }: { part: BestBetsPart | undefined }) {
     );
   }
   const h = part.header;
-  const groups = groupByEvent(part.rows);
+  const groups = groupByEvent(shownBestRows(part.rows, all));
   const at = open == null ? -1 : part.rows.findIndex((r) => r.key === open);
   const row = at >= 0 ? part.rows[at] : null;
   const tiles: Array<[string, number, string]> = [
@@ -232,6 +234,11 @@ export function BestBets({ part }: { part: BestBetsPart | undefined }) {
               </ol>
             </section>
           ))}
+          {part.rows.length > BEST_SHOWN_FIRST && (
+            <button type="button" className="min-h-11 w-full border-t border-border px-4 text-left text-xs text-primary hover:underline sm:min-h-8" onClick={() => setAll((a) => !a)}>
+              {all ? `Show the top ${BEST_SHOWN_FIRST}` : `Show all ${part.rows.length} rows (${part.rows.length - BEST_SHOWN_FIRST} more, lower ranked)`}
+            </button>
+          )}
           {part.total > part.rows.length && <p className="border-t border-border px-4 py-2 text-xs text-muted">The top {part.rows.length} of {part.total} rows that cleared a reason.</p>}
         </div>
       )}
