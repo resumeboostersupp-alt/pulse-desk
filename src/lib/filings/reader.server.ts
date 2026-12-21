@@ -25,6 +25,8 @@ export const SIZE_CAP_BYTES = 400 * 1024 * 1024;
 /** A served document whose features have not come back after this long is served again (at most three times). */
 const RESERVE_MS = 2 * 3600_000;
 const FACTS_AGAIN_MS = 90 * 86_400_000;
+/** Companies a facts call may take (lists plus facts is two or three requests each at 2 a second: about 40 in 50 s). */
+export const FACTS_PER_CALL = 40;
 const TABLES = ["filing_companies", "filing_queue", "filing_features", "filing_sections", "filing_changes", "filing_events"];
 
 export type Deps = {
@@ -293,7 +295,17 @@ export async function serveDocs(sql: Sql, deps: Deps = {}, only?: readonly strin
 
 export type FactsLine = { cik: string; symbol: string | null; compact: unknown; filings: Array<{ accession: string; form: string; filed: string; accepted_at: string | null; report_date: string | null }> };
 
-/** One call of the facts route: compact XBRL facts for companies whose pass-1 lists are read, newest need first. */
+/**
+ * One call of the facts route: compact XBRL facts, one companyfacts read a company, newest need first.
+ *
+ * learn7 (2026-12-21): a company's facts used to wait until the docs pass had reached it (its lists read), and the
+ * docs pass reads every 10-K, 10-Q and results release of a company before the next one, about 60 documents each. So
+ * after six days the figures (quality and value: F-score, gross profitability, accruals, asset growth, interest cover,
+ * debt to assets, share issuance) were stored for 110 of 5,488 companies. Now a company whose lists are not read yet has
+ * them read here first (the same readLists the docs pass uses, so the docs pass later skips that step), then its facts:
+ * two or three requests a company at the same pace instead of about sixty, so the figures reach every company in days.
+ * Companies whose lists are read come first; the rest follow in CIK order, as the docs pass would take them.
+ */
 export async function serveFacts(sql: Sql, deps: Deps = {}): Promise<DocsAnswer> {
   const now = deps.now ?? Date.now();
   const until = deps.until ?? Date.now() + CALL_MS;
@@ -307,15 +319,31 @@ export async function serveFacts(sql: Sql, deps: Deps = {}): Promise<DocsAnswer>
   const lines: string[] = [];
   let bytes = 0;
   let requests = 0;
+  let listed = 0;
   let stop = "";
   let isRefused = false;
+  const ctx: Ctx = { sql, now, text: deps.text ?? defaultText, json: async (u) => (requests++, json(u)), pace };
   try {
-    const due = await sql<{ cik: string; symbol: string | null }>`
-      select cik, symbol from filing_companies
-      where lists1_at is not null and (facts_at is null or facts_at < ${new Date(now - FACTS_AGAIN_MS).toISOString()}::timestamptz)
-      order by facts_at nulls first, cik limit 40`;
+    await enroll(sql);
+    // A company with no lists and pass 1 marked done had its lists fail in the docs pass: nothing to map facts to.
+    const due = await sql<{ cik: string; symbol: string | null; listed: boolean }>`
+      select cik, symbol, lists1_at is not null as listed from filing_companies
+      where (facts_at is null or facts_at < ${new Date(now - FACTS_AGAIN_MS).toISOString()}::timestamptz)
+        and not (lists1_at is null and pass1_done)
+      order by facts_at nulls first, (lists1_at is null), cik limit ${FACTS_PER_CALL}`;
     for (const c of due) {
       if (Date.now() >= until - 5_000 || bytes >= MAX_ANSWER_BYTES * 3) break;
+      if (!c.listed) {
+        const got = await readLists(ctx, c.cik, 1);
+        listed++;
+        await sql`update filing_companies set lists1_at = now() where cik = ${c.cik}`;
+        if (!got.ok) {
+          // As the docs pass does when a company's lists cannot be read.
+          await sql`update filing_companies set pass1_done = true, facts_at = now(), facts_status = 'none' where cik = ${c.cik}`;
+          continue;
+        }
+        if (Date.now() >= until - 5_000) break;
+      }
       await pace();
       requests++;
       const file = await json(`https://data.sec.gov/api/xbrl/companyfacts/CIK${cik10(c.cik)}.json`);
@@ -327,7 +355,7 @@ export async function serveFacts(sql: Sql, deps: Deps = {}): Promise<DocsAnswer>
       lines.push(line);
       bytes += line.length;
     }
-    stop = bytes >= MAX_ANSWER_BYTES * 3 ? "answer size" : due.length ? "out of time or list done" : "no company due";
+    stop = `${bytes >= MAX_ANSWER_BYTES * 3 ? "answer size" : due.length ? "out of time or list done" : "no company due"}${listed ? ` (lists read first for ${listed} companies)` : ""}`;
   } catch (e) {
     const r = await refused(sql, now, e);
     if (r) {
