@@ -499,10 +499,11 @@ export const DATASETS: readonly Dataset[] = [
     usedBy: "the Commodities tab's Weekly petroleum block and the crude, gasoline and heating oil cards, in place of EIA's history pages while those refuse", source: "api.eia.gov (EIA API v2, petroleum/stoc/wstk; read by macro-extra.server.ts)",
   },
   {
-    // sources3 (2026-12-20): the Macro tab's two EIA cards while api.eia.gov refuses (macro-extra.server.ts energyFred, stocksFred).
-    id: "macro-eia-fred", name: "Macro energy prices and stocks through FRED", what: "Regular gasoline, diesel, WTI, Brent and Henry Hub prices and US crude, gasoline and distillate stocks as FRED republishes EIA's series; read on a Macro view only while the EIA section beside each is not fresh",
-    tables: [], kv: ["macro-extra:energyFred", "macro-extra:stocksFred"], newest: "select max(at) as newest from kv where key in ('macro-extra:energyFred', 'macro-extra:stocksFred')", rule: { kind: "hours", hours: 240 },
-    usedBy: "the Macro tab's Energy prices and Oil and fuel in storage cards, in place of EIA's own figures while api.eia.gov does not answer", source: "api.stlouisfed.org (FRED API, the owner's key; GASREGW, GASDESW, DCOILWTICO, DCOILBRENTEU, DHHNGSP, WCESTUS1, WGTSTUS1, WDISTUS1)",
+    // sources3 (2026-12-20): the Macro tab's EIA prices card while api.eia.gov refuses (macro-extra.server.ts energyFred).
+    // accuracy2 (2026-12-21): the stocks part is gone; FRED carries none of EIA's weekly stocks.
+    id: "macro-eia-fred", name: "Macro energy prices through FRED", what: "Regular gasoline, diesel, WTI, Brent and Henry Hub prices as FRED republishes EIA's series; read on a Macro view only while the EIA prices section is not fresh",
+    tables: [], kv: ["macro-extra:energyFred"], newest: "select max(at) as newest from kv where key = 'macro-extra:energyFred'", rule: { kind: "hours", hours: 240 },
+    usedBy: "the Macro tab's Energy prices card, in place of EIA's own figures while api.eia.gov does not answer", source: "api.stlouisfed.org (FRED API, the owner's key; GASREGW, GASDESW, DCOILWTICO, DCOILBRENTEU, DHHNGSP)",
   },
   {
     // sources2 round 2 (2026-12-19): the outside as-of store (migration 0280), first filled by Coin Metrics.
