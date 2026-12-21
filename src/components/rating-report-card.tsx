@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadReportCard, type ReportCardAnswer } from "@/lib/learn/report-card.functions";
-import { betBoardWords, type CardRow, type Group } from "@/lib/learn/report-card";
+import { betBoardWords, pendingWords, type CardRow, type Group } from "@/lib/learn/report-card";
 import { fmtPct, fmtSigned } from "@/components/ui/format";
 import { learn5Results } from "@/lib/learn/learn5-results";
 import { learn5Robust } from "@/lib/learn/learn5-robust-results";
@@ -61,7 +61,7 @@ export function RatingReportCard({ group, venue }: { group?: Group; venue?: "kal
                     <span className="font-medium">{r.group}: {r.name}</span>
                     <span className="block text-[11px] text-muted">{r.horizon}; right means {r.hitMeans}; record {r.registerId} ({r.verdict})</span>
                     {r.describedOnly ? <span className="block text-[11px] text-muted">{r.describedOnly}</span> : null}
-                    {r.group === "Bets" ? <span className="block text-[11px] text-muted" data-card-words={r.id}>{betBoardWords(r)}</span> : null}
+                    {r.group === "Bets" ? <span className="block text-[11px] text-muted" data-card-words={r.id}>{betBoardWords(r)}{r.tooFew ? "" : pendingWords(r.pending)}</span> : null}
                     <Calibration r={r} />
                   </td>
                   {r.tooFew ? (

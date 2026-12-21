@@ -21,3 +21,16 @@ test("item 2: the owner route counts each kind's rows as written, graded, open, 
   assert.deepEqual([of("fair").written, of("fair").open, of("fair").waiting_result], [2, 1, 1]);
   assert.deepEqual([of("cross").written, of("cross").waiting_result, of("cross").waiting_other_leg], [1, 0, 1]);
 });
+
+test("item 2: the report card's bets rows say how many of each kind are written, still open and waiting for a result", async () => {
+  const sql = await migratedDb();
+  await sql.query(`insert into bet_verdicts (venue, id, kind, side, closes_at, price, fee, cost, edge) values
+    ('polymarket', 'F1', 'fair', 'no', now() + interval '20 days', 0.4, 0.02, 0.42, 0.05),
+    ('polymarket', 'F2', 'fair', 'yes', now() - interval '2 days', 0.4, 0.02, 0.42, 0.05)`);
+  const { buildReportCard } = await import("./learn/report-card.server.ts");
+  const card = await buildReportCard(sql, new Date());
+  const row = (id: string) => card.rows.find((r) => r.id === id)!;
+  assert.deepEqual(row("bets-polymarket-fair").pending, { written: 2, open: 1, waiting: 1 });
+  assert.match(row("bets-polymarket-fair").line, /^Too few graded yet: 0 close days graded\. 2 written: 1 still open, 1 closed and waiting for a result\.$/);
+  assert.match(row("bets-kalshi-cross").line, /None written yet: no market has shown this kind of BUY\.$/);
+});
