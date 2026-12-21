@@ -1,6 +1,7 @@
 // Gathers the feed monitors' inputs from the store (feed-monitors.ts) and keeps the report in kv "feed-monitors".
 // Store only: no outside request. Run by the feeds lane's warm step after each warm pass.
 import { MONITOR_KEY, runMonitors, SHAPE_ROWS_SQL, type MonitorInputs, type MonitorReport, type ShapeRow } from "./feed-monitors.ts";
+import { CONTENT_RULES, CONTENT_SQL, type ContentRow } from "./pipeline8/content-age.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 
@@ -25,7 +26,9 @@ export async function collectFeedMonitors(sql: Sql, now: number = Date.now()): P
   const deribit = (await kept(sql, "feed:deribit-oi-days"))?.data;
   const bfx = (await kept(sql, "feed:bitfinex-oi-days"))?.data as { BTC?: Array<{ day: string; coins: number }> } | null;
   const kp = ((await kept(sql, "hazards:swpc-kp"))?.data as { latest?: { kp?: number } | null } | null)?.latest?.kp ?? null;
+  const content = await sql.query<ContentRow>(CONTENT_SQL, [CONTENT_RULES.map((r) => r.key), CONTENT_RULES.map((r) => r.path)]).catch(() => []);
   const report = runMonitors({
+    content,
     now,
     shapes,
     previousShapes: prev?.shapes ?? {},

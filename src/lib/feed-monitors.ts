@@ -13,10 +13,14 @@
 //              against Kraken's BTC perpetual mark (a perpetual trades within a fraction of a percent of spot, so more
 //              than 1% apart is a stale or broken read); and BTC open interest in coins on Deribit and Bitfinex over the
 //              same week (venues differ, so only a sharp move on one with none on the other is flagged).
+//   content    the newest date inside a kept answer against the source's own cycle (pipeline8/content-age.ts): a source that
+//              answers on time with an old figure passes every check of when it was read.
 // The daily cross-checks of data-quality.ts (coins Coinbase vs Yahoo, stocks Alpaca vs Yahoo, currencies ECB vs Yahoo)
 // and the shown-price audit (Yahoo vs Coinbase, Pyth, ECB, Treasury) stay as they are; this adds the feed-level ones.
 
-export type MonitorKind = "shape" | "range" | "duplicate" | "gap" | "jump" | "agreement";
+import { contentFindings, type ContentRow } from "./pipeline8/content-age.ts";
+
+export type MonitorKind = "shape" | "range" | "duplicate" | "gap" | "jump" | "agreement" | "content";
 export type MonitorFinding = { id: string; feed: string; kind: MonitorKind; level: "green" | "amber"; text: string };
 export type MonitorReport = { at: string; findings: MonitorFinding[]; shapes: Record<string, string>; checked: number };
 export const MONITOR_KEY = "feed-monitors";
@@ -48,6 +52,8 @@ export type MonitorInputs = {
   bitfinexOi: ReadonlyArray<{ day: string; coins: number }>;
   /** hazards:swpc-kp data: the latest Kp. */
   kp: number | null;
+  /** The newest date inside each feed with a rule (pipeline8/content-age.ts). */
+  content?: readonly ContentRow[];
 };
 
 const fp = (r: ShapeRow) => `${r.type ?? "none"}:${r.fields ?? ""}`;
@@ -141,6 +147,7 @@ export function runMonitors(x: MonitorInputs): MonitorReport {
     const odd = (sharp(a.change) && flat(b.change)) || (sharp(b.change) && flat(a.change));
     out.push(odd ? amber("agree:oi", "feed:deribit-oi-days", "agreement", `BTC open interest over a week: Deribit ${pct(a.change)}, Bitfinex ${pct(b.change)}; a sharp move on one venue with none on the other is more often a bad read than a market.`) : green("agree:oi", "feed:deribit-oi-days", "agreement", `BTC open interest over a week: Deribit ${pct(a.change)}, Bitfinex ${pct(b.change)}.`));
   }
+  for (const f of contentFindings(x.content ?? [], x.now)) out.push((f.level === "amber" ? amber : green)(`content:${f.key}`, f.key, "content", f.text));
   return { at: new Date(x.now).toISOString(), findings: out, shapes, checked: x.shapes.length };
 }
 
