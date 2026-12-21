@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "Six new ideas for an edge tested: none held up",
+    changes: [
+      { kind: "data", text: "We searched for an edge you could use now: six new ideas (stock splits, late earnings, share offerings, activist stakes, month-end bonds, month-end rebalancing) were written down first and tested on past prices after costs. None held up, so none was added to a list." },
+      { kind: "model", text: "The best-buy formula was checked again with stocks that share one model chance treated as level. It keeps about three quarters of its past gain: 3.1% over 20 sessions against SPY after costs, not 4.2%. Over 60 sessions the gain is not clear enough to trust. It is still being tested forward, not proven." },
+      { kind: "data", text: "The stock model's detail now shows how often any stock went the same way on the same dates, for sells as well as buys, so you can tell a good call from an easy one." },
+      { kind: "fix", text: "Sources > Research says what the test of resting bet orders at the middle price found: no price band paid enough to trust." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "Every tab: steadier pages, shorter phone lists, and what moved on Undervalued",
     changes: [
       { kind: "fix", text: "Live prices fill in from the top of the list you are looking at, because the page asks for each price once instead of several times." },
