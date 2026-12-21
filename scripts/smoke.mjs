@@ -47,7 +47,7 @@ import { MOVED_VIEWS, viewsOf } from "../src/lib/page-views.ts";
 import { SITE_MAP } from "../src/lib/site-map.ts";
 import { refusedHost } from "../src/lib/ingest/refused-hosts.ts";
 import { FIGURES_PER_PAGE, SETTLE_MS, compareFigure } from "../src/lib/figure-check.ts";
-import { SITE, VIEWPORTS, LOADING_LIMIT_MS, buildTargets, swTargets, hostOf, isCancelled, parseAllowlist, summarize, forSite, markdown, buildMatches, linkProblems, shotFile, serverFnNames, needsRetry, withRetry, warmTargets } from "./smoke-lib.mjs";
+import { SITE, VIEWPORTS, LOADING_LIMIT_MS, CONNECTION_LINE, buildTargets, swTargets, hostOf, isCancelled, parseAllowlist, summarize, forSite, markdown, buildMatches, linkProblems, shotFile, serverFnNames, needsRetry, withRetry, warmTargets } from "./smoke-lib.mjs";
 
 const env = process.env;
 const base = (env.SMOKE_BASE || SITE).replace(/\/+$/, "");
@@ -100,8 +100,10 @@ const isRefused = (url) => {
   return h ? !!refusedHost(h, scope) : false;
 };
 
-// Read in the page: is there content yet, and what still says it is loading.
-const PROBE = () => {
+// Read in the page: is there content yet, and what still says it is loading. `rule` is smoke-lib's CONNECTION_LINE
+// (its source), so a line on how the table is connected does not count as the page still changing (accuracy2).
+const PROBE = (rule) => {
+  const connection = new RegExp(rule);
   const main = document.querySelector("main") ?? document.body;
   const text = main?.innerText ?? "";
   const visible = (el) => el.getClientRects().length > 0;
@@ -126,7 +128,11 @@ const PROBE = () => {
     const removed = prev.filter((l) => !has.has(l)).slice(0, 2).map((l) => l.slice(0, 70));
     if (added.length || removed.length) diff = { added, removed };
   }
-  return { content: text.length > 200 && !!document.querySelector("main h2, [data-page-header], main h1"), loading: [...new Set(loading)].slice(0, 10), size: text.length + document.querySelectorAll("main *").length, diff };
+  // The size the settle rule compares (smoke-lib settleSize, repeated here because this runs in the page).
+  let connectionEls = 0;
+  for (const el of main.querySelectorAll("p, span, div")) if (!el.children.length && connection.test((el.textContent ?? "").replace(/\s+/g, " ").trim())) connectionEls++;
+  const kept = lines.filter((l) => !connection.test(l));
+  return { content: text.length > 200 && !!document.querySelector("main h2, [data-page-header], main h1"), loading: [...new Set(loading)].slice(0, 10), size: kept.join("\n").length + document.querySelectorAll("main *").length - connectionEls, diff };
 };
 
 // The page's weight for the performance budget (smoke-lib PERF_BUDGET): words in main's DOM text, whether drawn or
@@ -681,7 +687,7 @@ async function loadOne(browser, target, vp, opts = {}) {
     let lastLoading = null;
     let lastGrew = null;
     while (Date.now() - t0 < LOADING_LIMIT_MS) {
-      last = await page.evaluate(PROBE).catch(() => null);
+      last = await page.evaluate(PROBE, CONNECTION_LINE.source).catch(() => null);
       if (last?.content && rec.firstContentMs == null) rec.firstContentMs = Date.now() - t0;
       // Settled: content, nothing saying it is loading, and the page no longer growing (tabs3: Explosive drew its
       // sub-tab bar and tables after the check had judged it at 4 s).
@@ -696,7 +702,7 @@ async function loadOne(browser, target, vp, opts = {}) {
       await page.waitForTimeout(500);
     }
     if (Date.now() - t0 >= LOADING_LIMIT_MS) {
-      last = await page.evaluate(PROBE).catch(() => null);
+      last = await page.evaluate(PROBE, CONNECTION_LINE.source).catch(() => null);
       if (last?.content && rec.firstContentMs == null) rec.firstContentMs = Date.now() - t0;
       rec.loadingAfterLimit = last?.loading ?? [];
     }

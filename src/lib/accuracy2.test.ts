@@ -167,3 +167,26 @@ test("the board reads the kept close after the session and keeps the market-hour
   const com = readFileSync(new URL("./outside/commodities.ts", import.meta.url), "utf8");
   assert.match(com, /kept: kept\?\.\[c\.yahoo\] \?\? null/);
 });
+
+test("item 5: the live check's settle rule leaves out the table's stream split, which says how rows are connected, not what they show", async () => {
+  const { CONNECTION_LINE, settleSize } = await import("../../scripts/smoke-lib.mjs");
+  const { tableSplitText } = await import("./stream-hub.ts");
+  const ids = Array.from({ length: 134 }, (_, i) => `F${i}`);
+  const partial = tableSplitText(ids, new Set(ids.slice(0, 85)));
+  const all = tableSplitText(ids, new Set(ids));
+  assert.match(partial, /^85 of the 134 rows here ride the live stream; 49 are priced by the 15-second poll/);
+  assert.equal(all, "All 134 rows here ride the live stream.");
+  assert.match(partial, CONNECTION_LINE);
+  assert.match(all, CONNECTION_LINE);
+  // As read on futures/all@phone at 5.2 s (live check 50696760744): only the sentence changed. Same size before and after.
+  const page = (note: string, price: string) => `Futures prices\n\nGC=F Gold futures\t${price}\t+0.41%\n\n${note}\n\nSignals firing on this page (6)`;
+  assert.equal(settleSize(page(partial, "3,692.90"), 900, 1), settleSize(page(all, "3,692.90"), 900, 1));
+  assert.equal(settleSize(page("", "3,692.90"), 899, 0), settleSize(page(all, "3,692.90"), 900, 1), "the sentence appearing does not count either");
+  // A figure that changes still counts, and so does any other line.
+  assert.notEqual(settleSize(page(all, "3,692.90"), 900, 1), settleSize(page(all, "3,693.10 x"), 900, 1));
+  assert.doesNotMatch("85 of the 134 rows rose today", CONNECTION_LINE);
+  assert.doesNotMatch("Gold futures: All 134 rows here ride the live stream.", CONNECTION_LINE, "only a line of its own");
+  const smoke = readFileSync(new URL("../../scripts/smoke.mjs", import.meta.url), "utf8");
+  assert.equal((smoke.match(/page\.evaluate\(PROBE, CONNECTION_LINE\.source\)/g) ?? []).length, 2);
+  assert.match(smoke, /size: kept\.join\("\\n"\)\.length \+ document\.querySelectorAll\("main \*"\)\.length - connectionEls/);
+});
