@@ -9,6 +9,7 @@ import { loadSentiment3, type S3Item, type S3View } from "@/lib/sentiment3.funct
 import { BLEND_TEST_ID, MEDIA_TEST_ID } from "@/lib/sentiment3";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
+import { PhoneList } from "@/components/ui/phone-list";
 import { Plain, TrustLine } from "@/components/plain/plain";
 import { plainSaying } from "@/lib/sentiment3-plain";
 import { Media6Features } from "@/components/media6-features";
@@ -81,7 +82,8 @@ export function SayingBlockView({ view }: { view: S3View }) {
         <div className="bg-surface px-4 py-3" data-saying-experts>
           <h4 className="t-label text-muted">Experts</h4>
           <Score value={e.blend.score} word={e.blend.score == null ? (live.length === 1 ? "one reading, no blend" : "no reading") : e.word} sub={`${live.length} of ${e.blend.parts.length} readings present · plain mean, each −100 to +100`} />
-          <ul className="mt-2">
+          {/* tabs28: a phone starts with the first two rows of each list; the scores above them are always whole. */}
+          <PhoneList first={2} total={e.blend.parts.length} noun="expert readings" className="mt-2">
             {e.blend.parts.map((p) => (
               <li key={p.key} className="border-t border-border py-2 first:border-t-0" data-saying-part={p.key}>
                 <div className="flex flex-wrap items-baseline gap-x-2">
@@ -94,17 +96,17 @@ export function SayingBlockView({ view }: { view: S3View }) {
                 <p className="mt-0.5 text-xs text-muted">{p.detail}</p>
               </li>
             ))}
-          </ul>
+          </PhoneList>
           {e.analysts.length > 0 && (
             <div className="mt-2">
               <p className="text-xs font-medium text-muted">Analyst actions that reached a headline</p>
-              <ul>{e.analysts.map((a) => <li key={a.url} className="py-1 text-sm"><a href={a.url} target="_blank" rel="noreferrer noopener" className="underline-offset-2 hover:underline">{a.text}</a> <span className="text-xs text-muted">· {a.outlet} · {day(a.at)}</span></li>)}</ul>
+              <PhoneList first={2} total={e.analysts.length} noun="analyst actions">{e.analysts.map((a) => <li key={a.url} className="py-1 text-sm"><a href={a.url} target="_blank" rel="noreferrer noopener" className="underline-offset-2 hover:underline">{a.text}</a> <span className="text-xs text-muted">· {a.outlet} · {day(a.at)}</span></li>)}</PhoneList>
             </div>
           )}
           {e.company.length > 0 && (
             <div className="mt-2">
               <p className="text-xs font-medium text-muted">The company itself (its own releases; in no score)</p>
-              <ul>{e.company.map((c) => <li key={c.url} className="py-1 text-sm"><a href={c.url} target="_blank" rel="noreferrer noopener" className="underline-offset-2 hover:underline">{c.title}</a> <span className="text-xs text-muted">· {day(c.at)}</span></li>)}</ul>
+              <PhoneList first={2} total={e.company.length} noun="company releases">{e.company.map((c) => <li key={c.url} className="py-1 text-sm"><a href={c.url} target="_blank" rel="noreferrer noopener" className="underline-offset-2 hover:underline">{c.title}</a> <span className="text-xs text-muted">· {day(c.at)}</span></li>)}</PhoneList>
             </div>
           )}
           {e.notRead.map((n) => <p key={n} className="mt-2 text-xs text-muted">{n}</p>)}
@@ -130,7 +132,7 @@ export function SayingBlockView({ view }: { view: S3View }) {
           {!m.gate.shown && <p className="mt-1 text-xs text-muted" data-saying-gate>No score is worded: {m.gate.why}. The counts and stories are shown as the rule read them.</p>}
           {m.ownVoiceLine && <p className="mt-1 text-sm" data-saying-own>{m.ownVoiceLine}</p>}
           {m.picks.length > 0 ? (
-            <ul className="mt-2">{m.picks.map((i) => <ItemLine key={i.url} item={i} />)}</ul>
+            <PhoneList first={2} total={m.picks.length} noun="stories" className="mt-2">{m.picks.map((i) => <ItemLine key={i.url} item={i} />)}</PhoneList>
           ) : (
             <p className="mt-2 text-sm text-muted" data-saying-empty>
               {view.matched ? `No independent story about ${view.name} is stored. Looked for: ${m.lookedFor}` : m.lookedFor}

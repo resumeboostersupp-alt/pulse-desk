@@ -9,6 +9,7 @@ import { loadEvidence, loadEvidenceCounts, type EvidenceCount, type EvidenceView
 import { CONFLUENCE_ID, CONTEXT_LABEL, CONTEXT_LINE, EVIDENCE_RULE, FAMILY_IDS, type Lean } from "@/lib/evidence";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
+import { PhoneList } from "@/components/ui/phone-list";
 import { SiteLink, TestLink } from "@/components/ui/site-link";
 import { Day, Plain, TrustLine } from "@/components/plain/plain";
 import { Term } from "@/components/plain/term";
@@ -55,6 +56,9 @@ function FamilyLine({ f }: { f: FamilyRow }) {
 export function EvidenceBlockView({ view }: { view: EvidenceView }) {
   const c = view.confluence;
   const t = view.tally;
+  // tabs28: the families that show something come first; a phone starts with three of the six.
+  const idle = (f: FamilyRow) => f.lean === "quiet" || f.lean === "unread";
+  const families = [...view.families.filter((f) => !idle(f)), ...view.families.filter(idle)];
   return (
     <section className="rounded-xl border border-border bg-surface" data-evidence-block aria-label={`What the evidence says about ${view.symbol}`}>
       <header className="px-4 pt-3">
@@ -68,7 +72,7 @@ export function EvidenceBlockView({ view }: { view: EvidenceView }) {
         {c.agree && <p className="mt-0.5 text-sm">{c.agree === "up" ? c.up : c.down} families point {c.agree} and none points the other way.</p>}
         {!view.inUniverse && view.day && <p className="mt-0.5 text-xs text-muted">This stock is not in the nightly scan, so the price family has nothing stored and it is not in the forward record.</p>}
       </header>
-      {view.families.length > 0 && <ul className="mt-2">{view.families.map((f) => <FamilyLine key={f.id} f={f} />)}</ul>}
+      {families.length > 0 && <PhoneList first={3} total={families.length} noun="kinds of evidence" className="mt-2">{families.map((f) => <FamilyLine key={f.id} f={f} />)}</PhoneList>}
       {view.beside.length > 0 && (
         <div className="border-t border-border px-4 py-2.5">
           <p className="t-label text-muted">Shown beside, not counted</p>
