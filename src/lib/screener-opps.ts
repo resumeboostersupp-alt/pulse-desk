@@ -34,7 +34,7 @@ export const PART_TEXT: Record<Part, { label: string; status: string }> = {
   rule: { label: "BUY reading", status: "not tested yet (the indicator rule's forward records, judged by 2027-06-30)" },
   value: { label: "Undervalued BUY", status: "forward record running (2026-12-14-value1-value-score-forward)" },
   insiders: { label: `${INSIDER_CLUSTER}+ insiders bought (90 days)`, status: "not tested on this site" },
-  laggard: { label: "On the likely-laggard list", status: "tested on history, not yet proven live (2026-12-20-learn2-laggard-forward)" },
+  laggard: { label: "On the likely-laggard list", status: "led its history test but did not pass it; live record running (2026-12-20-learn2-laggard-forward)" },
 };
 
 export function evidenceOf(x: OppInput): Opp {

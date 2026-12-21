@@ -22,7 +22,9 @@ export const PLACEBO_SEED = 20261220;
 export const PLACEBO_VOID_T = 3;
 export const MIN_NAMES = SETTINGS.minNamesA2;
 export const TOP = 0.1;
-export const WORDING = "Likely laggard: tested, not yet proven live";
+// learn6 item 5: the history test (2026-12-19-learn2-wl-trade-less-history) did not pass (this arm led it, t 2.10, but
+// failed Holm), so the words no longer say "tested" as if it had.
+export const WORDING = "Likely laggard: led its history test but did not pass it; live record running";
 export const WORDING_PASSED = "Likely laggard: passed live";
 
 const MIN_PRICE = WL.minPrice, MIN_DVOL = WL.minDollarVol, GAP = 10, EARN_WINDOW = SETTINGS.earnWindow, PEERS_MIN = SETTINGS.peersMin;

@@ -46,7 +46,7 @@ const CALIBRATED = nflGameResults.parts.find((p) => p.id === "B")?.pass === true
 function modelStanding(): string {
   const r = nflGameResults;
   if (MODEL_PASSED) return r.headline;
-  return `Being tested. On ${whole(r.games)} games from ${r.test[0]} to ${r.test[1]}, the betting market's win chances were better than this model's (log loss ${num(r.overall.market.logLoss, 3)} against ${num(r.overall.model.logLoss, 3)}; lower is better). So the model's figure is shown beside the market's for reference, never as a pick or an edge.`;
+  return `Tested: did not pass. On ${whole(r.games)} games from ${r.test[0]} to ${r.test[1]}, the betting market's win chances were better than this model's (log loss ${num(r.overall.market.logLoss, 3)} against ${num(r.overall.model.logLoss, 3)}; lower is better). So the model's figure is shown beside the market's for reference, never as a pick or an edge.`;
 }
 
 function PriceRow({ label, home, sub, tone = "" }: { label: string; home: number | null | undefined; sub?: React.ReactNode; tone?: string }) {

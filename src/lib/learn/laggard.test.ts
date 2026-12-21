@@ -124,7 +124,7 @@ test("a list is graded against SPY after its own costs; the judgement follows th
 });
 
 test("the warning words: never a buy or an order; gone once judged and not passed", () => {
-  assert.equal(G.warningWords(null), "Likely laggard: tested, not yet proven live");
+  assert.equal(G.warningWords(null), "Likely laggard: led its history test but did not pass it; live record running");
   assert.equal(G.warningWords("passed"), "Likely laggard: passed live");
   assert.equal(G.warningWords("did not pass"), null);
   assert.equal(G.warningWords("too few to tell"), null);

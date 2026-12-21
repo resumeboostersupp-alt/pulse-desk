@@ -171,7 +171,7 @@ export const SITE_MAP: Readonly<Record<string, readonly SiteSection[]>> = {
    "shows": "One learned score per stock, re-fitted each month-end."
   },
   {
-   "text": "Coins: most likely to make a big move, either way",
+   "text": "Coins ranked for a big move, either way (the coin test did not pass)",
    "level": 2,
    "shows": "The same kind of ranking for coins."
   },
