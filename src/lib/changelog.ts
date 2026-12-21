@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "Pages hold still while they load, and the buy lists say how far a price has moved since its call",
+    changes: [
+      { kind: "fix", text: "Market pages, Stocks' sub-tabs, Dividends, Deals, Heavy-volume days and Under $10 keep what you are reading in place while the rest loads: a link to a sub-tab now opens on it instead of drawing the default first, and a price's \"market closed\" stamp no longer wraps the header onto a second line." },
+      { kind: "feature", text: "Bets: a set that locks in money now says what that is worth a year and against Treasury bills for the time the money is tied up, so you can see when a lock-in earns less than cash." },
+      { kind: "feature", text: "Today's calls, Screener › Best buys and Undervalued show the close each reading was made on and, once the live stream has a newer price, the move since, so you can see whether a move already happened before you act on a call." },
+      { kind: "feature", text: "Bets, Live, Every market, catalysts, after hours, Best buys, Signals today, Heavy-volume days, Under $10 and Deals say where their main figure comes from, how it is worked out and when it was read, in the heading's hover note." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "The stock model re-checked on clean prices, a challenger that did not pass, and why the bets lose",
     changes: [
       { kind: "model", text: "Sources › Research: the stock model was checked again on price history after the new price screen. Its held-out record did not move (AUC 0.496 at 20 sessions before and after), and the refit's alarming −40.6% figure from the last round came from bad prices (+0.7% on screened prices). The model's weak record is the model's own, not bad data's." },
