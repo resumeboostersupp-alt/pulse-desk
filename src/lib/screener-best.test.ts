@@ -68,11 +68,11 @@ test("best buys page and report card: written once a session after it settles, g
   await sql`insert into screener_rows (symbol, name, venue, exchange, kind, band, close, day, verdict, liquidity, dollar_vol, insider_buys, in_scan, reason) values
     ('AGR', 'Agree Co', 'listed', 'nyse', 'stock', 'mid', 10, ${day}::date, 1, 'liquid', 5000000, 2, false, null),
     ('ALN', 'Alone Co', 'listed', 'nasdaq', 'stock', 'mid', 10, ${day}::date, 2, 'liquid', 9000000, null, true, null),
-    ('LNG', 'Long Co', 'listed', 'nasdaq', 'stock', 'mid', 10, ${day}::date, 1, 'liquid', 9000000, 3, false, ${`x ${OUTSIDE_RECORD_NOTE}`}),
+    ('ZLNG', 'Long Co', 'listed', 'nasdaq', 'stock', 'mid', 10, ${day}::date, 1, 'liquid', 9000000, 3, false, ${`x ${OUTSIDE_RECORD_NOTE}`}),
     ('TIN', 'Tiny Co', 'otc', 'otc', 'stock', 'nano', 1, ${day}::date, 1, 'very-thin', 20000, 4, false, null)`;
   const at = (sessionCloseMs(day) ?? 0) + 9 * 3600_000;
   const p = await bestPage(sql, at);
-  assert.deepEqual(p.rows.map((b) => b.symbol), ["AGR", "ALN", "LNG"]);
+  assert.deepEqual(p.rows.map((b) => b.symbol), ["AGR", "ALN", "ZLNG"]);
   assert.deepEqual(p.byTier, { a: 0, b: 3, c: 1 });
   assert.equal(p.card, null);
   assert.equal(await writeBest(sql, day, at - 2 * 3600_000), "", "waits 8 hours after the close");
@@ -84,7 +84,7 @@ test("best buys page and report card: written once a session after it settles, g
   await writePacks(sql, [
     { symbol: "AGR", pack: { d: days, c: [10, 10.5, 12, 13], v: [1, 1, 1, 1] }, longRead: day, reseed: false },
     { symbol: "ALN", pack: { d: days, c: [10, 10, 10.5, 11], v: [1, 1, 1, 1] }, longRead: day, reseed: false },
-    { symbol: "LNG", pack: { d: days, c: [10, 9, 9, 9], v: [1, 1, 1, 1] }, longRead: day, reseed: false },
+    { symbol: "ZLNG", pack: { d: days, c: [10, 9, 9, 9], v: [1, 1, 1, 1] }, longRead: day, reseed: false },
   ]);
   const run = await runScreenerGrade(sql, { now });
   assert.match(run.note, /best buys: 3 graded, 0 waiting/);

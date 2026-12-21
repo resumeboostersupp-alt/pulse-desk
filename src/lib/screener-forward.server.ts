@@ -42,6 +42,24 @@ export async function packCloses(sql: Sql, symbols: readonly string[], day: stri
   return out;
 }
 
+/**
+ * ratings2 (amendment 2026-12-21-ratings2-scan-stock-label-closes): the Opportunities, Best buys and learn5 formula labels. A $1B+
+ * stock's pack holds one close a night as traded and is not read again after a split, so it is labelled from closes_daily x
+ * adj_factor (null where that store lacks the day); every other listing from its own pack, as packCloses.
+ */
+export async function labelCloses(sql: Sql, symbols: readonly string[], day: string, h: string): Promise<Map<string, [number | null, number | null]>> {
+  const big = new Set((await import("./universe-data.ts")).universe.markets.map((m) => m.s));
+  const out = await packCloses(sql, symbols.filter((s) => !big.has(s)), day, h);
+  const scan = symbols.filter((s) => big.has(s));
+  for (const s of scan) out.set(s, [null, null]);
+  if (scan.length) {
+    for (const r of await sql<{ symbol: string; day: string; c: number }>`select symbol, day::text as day, close * adj_factor as c from closes_daily where symbol = any(${scan}::text[]) and day = any(${[day, h]}::date[])`) {
+      out.get(String(r.symbol))![String(r.day).slice(0, 10) === day ? 0 : 1] = Number(r.c);
+    }
+  }
+  return out;
+}
+
 export type GradeRun = { ok: true; graded: number; graded60: number; waiting: number; noSpy: number; judged: Judgement["verdict"] | null; note: string };
 
 export async function runScreenerGrade(sql: Sql, opts: { now?: Date; budgetMs?: number } = {}): Promise<GradeRun> {
@@ -99,7 +117,7 @@ export async function runScreenerGrade(sql: Sql, opts: { now?: Date; budgetMs?: 
   let opps: { graded: number; waiting: number; error?: string } = { graded: 0, waiting: 0 };
   try {
     const { gradeOppsRecords } = await import("./screener-opps.server.ts");
-    opps = await gradeOppsRecords(sql, { stored, until, today: now.toISOString().slice(0, 10), closesFor: (syms, a, b) => packCloses(sql, syms, a, b), spyFor: (days) => spyOn(sql, days) });
+    opps = await gradeOppsRecords(sql, { stored, until, today: now.toISOString().slice(0, 10), closesFor: (syms, a, b) => labelCloses(sql, syms, a, b), spyFor: (days) => spyOn(sql, days) });
   } catch (e) {
     opps = { graded: 0, waiting: 0, error: e instanceof Error ? e.message.slice(0, 80) : "unknown" }; // tried again on the next run
   }
@@ -108,7 +126,7 @@ export async function runScreenerGrade(sql: Sql, opts: { now?: Date; budgetMs?: 
   let best: { graded: number; waiting: number; error?: string } = { graded: 0, waiting: 0 };
   try {
     const b = await import("./screener-best.server.ts");
-    best = await b.gradeBestRecords(sql, { stored, until, today: now.toISOString().slice(0, 10), closesFor: (syms, a, c) => packCloses(sql, syms, a, c), spyFor: (days) => spyOn(sql, days) });
+    best = await b.gradeBestRecords(sql, { stored, until, today: now.toISOString().slice(0, 10), closesFor: (syms, a, c) => labelCloses(sql, syms, a, c), spyFor: (days) => spyOn(sql, days) });
     await b.writeRuleLines(sql, now);
   } catch (e) {
     best = { graded: 0, waiting: 0, error: e instanceof Error ? e.message.slice(0, 80) : "unknown" };

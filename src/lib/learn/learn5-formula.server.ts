@@ -128,9 +128,9 @@ export async function gradeFormulaRecords(sql: Sql, o: Deps): Promise<{ graded: 
 export async function runFormula(sql: Sql, now: Date = new Date()): Promise<string> {
   const wrote = await writeFormula(sql);
   if (!(await formulaWeights())) return wrote;
-  const { packCloses, spyOn } = await import("../screener-forward.server.ts");
+  const { labelCloses, spyOn } = await import("../screener-forward.server.ts");
   const [latest] = await sql<{ day: string | null }>`select max(day)::text as day from closes_daily where symbol = 'SPY'`;
   const stored = latest?.day ? String(latest.day).slice(0, 10) : null;
-  const g = await gradeFormulaRecords(sql, { stored, until: Date.now() + 30_000, today: now.toISOString().slice(0, 10), closesFor: (s, a, b) => packCloses(sql, s, a, b), spyFor: (d) => spyOn(sql, d) });
+  const g = await gradeFormulaRecords(sql, { stored, until: Date.now() + 30_000, today: now.toISOString().slice(0, 10), closesFor: (s, a, b) => labelCloses(sql, s, a, b), spyFor: (d) => spyOn(sql, d) });
   return `${wrote}; graded ${g.graded}, waiting ${g.waiting}`;
 }

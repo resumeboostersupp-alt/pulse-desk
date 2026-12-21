@@ -50,3 +50,18 @@ test("R3 the every-other-listing BUY's base rate is the liquid names it is chose
   const { ruleLineText } = await import("./screener-best.ts");
   assert.match(ruleLineText({ ...line, graded: 12 }), /base rate 50%: every name of \$1M\+ a day it read/);
 });
+
+test("R4 a $1B+ stock that splits inside the window is graded on split-adjusted closes (its pack never takes the split in)", async () => {
+  const sql = await migratedDb();
+  const { labelCloses, packCloses } = await import("./screener-forward.server.ts");
+  const { writePacks } = await import("./screener-every.server.ts");
+  const [a, h] = ["2026-12-21", "2027-01-20"];
+  // AAPL: 400 before a 2-for-1, 202 after it. One close a night goes into its pack as traded; closes_daily carries the factor.
+  await writePacks(sql, [{ symbol: "AAPL", pack: { d: [a, h], c: [400, 202], v: [1, 1] }, longRead: null, reseed: false }, { symbol: "ZZTINY", pack: { d: [a, h], c: [10, 11], v: [1, 1] }, longRead: a, reseed: false }]);
+  await sql`insert into closes_daily (symbol, day, close, adj_factor, source) values ('AAPL', ${a}::date, 400, 0.5, 'test'), ('AAPL', ${h}::date, 202, 1, 'test'), ('ZZTINY', ${a}::date, 99, 1, 'test')`;
+  const ret = (m: Map<string, [number | null, number | null]>, s: string) => m.get(s)![1]! / m.get(s)![0]! - 1;
+  assert.ok(ret(await packCloses(sql, ["AAPL"], a, h), "AAPL") < -0.49, "the pack alone reads -49.5%");
+  const got = await labelCloses(sql, ["AAPL", "ZZTINY"], a, h);
+  assert.ok(Math.abs(ret(got, "AAPL") - 0.01) < 1e-9, "split-adjusted: +1%");
+  assert.ok(Math.abs(ret(got, "ZZTINY") - 0.1) < 1e-9, "any other listing keeps its own pack");
+});
