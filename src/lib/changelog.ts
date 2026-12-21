@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "Betting prices refresh twice as often",
+    changes: [
+      { kind: "fix", text: "The Kalshi and Polymarket lists refresh on every half-hour run instead of about once an hour. Polymarket's most traded prices should be at most about half an hour old, and Kalshi's full list should come round in about two and a half hours instead of about five, unless an exchange is refusing us." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "The largest stocks' moves are back on the Screener",
     changes: [
       { kind: "fix", text: "Screener: the largest stocks (about 2,460 over $1B) get their day, 5-session and 20-session moves and × usual move back. An earlier update today emptied them, because their own saved history held only one close; the nightly scan's figures are now used where that history does not reach back, and a move nothing can give says why." },
