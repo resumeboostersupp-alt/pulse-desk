@@ -1,6 +1,6 @@
 # learn7 audit: formulas, next round (owner 2026-12-21: "Keep upgrading everything all tabs all data and all formulas")
 
-Builder learn7, branch builder/learn7, base origin/main at f7c0ef2a (learn6 live). Registered first, in one commit
+Builder learn7, branch builder/learn7, started from origin/main at f7c0ef2a (learn6 live), rebased onto 5181bd77 (tabs21) before delivery. Registered first, in one commit
 before any code or data read (research/register.json, 2026-12-21T02:38Z, commit cabd7f02):
 2026-12-21-learn7-quality-value-challenger and 2026-12-21-learn7-bets-mark-fill-study (described only, with its forward
 trigger fixed in the entry). No scored entry, verdict or pass bar was touched.
@@ -100,18 +100,18 @@ src/lib/bets-mark-fill.ts (pure), src/lib/bets-mark-fill.server.ts, read once th
 Done (nfl-desk.tsx is free): the NFL model's standing line now starts "Tested: did not pass." (its history test, part
 A, did not pass), not "Being tested.".
 
-For the integrator (desk.tsx is changed by tabs21 this round, so not edited here; line numbers on main f7c0ef2a):
+For the integrator (desk.tsx is changed by tabs21 this round, so not edited here; line numbers on main 5181bd77, after tabs21):
 
 | desk.tsx | Now | Should read | Why |
 |---|---|---|---|
-| 3143, Bitcoin card badge | `<Badge tone="scored">Range scored</Badge>` | `<Badge tone="none">Range scored; direction untested</Badge>` | the 80% range is scored, the "Closes above its open" chance has only a running forward record (2026-12-12-m5-btc15-forward); green should not stand over it |
-| 3151, the same card | `Closes above its open: N%` | `Closes above its open: N% (untested: record 2026-12-12-m5-btc15-forward running)` | cite its record |
+| 3149, Bitcoin card badge | `<Badge tone="scored">Range scored</Badge>` | `<Badge tone="none">Range scored; direction untested</Badge>` | the 80% range is scored, the "Closes above its open" chance has only a running forward record (2026-12-12-m5-btc15-forward); green should not stand over it |
+| 3158, the same card | `Closes above its open: N%` | `Closes above its open: N% (untested: record 2026-12-12-m5-btc15-forward running)` | cite its record |
 | 1669, 1689, 1698, 1699 (titles and their PartLoading names) | "Coins / Futures / Currencies / Commodities most likely to move big" | "Coins / Futures / Currencies / Commodities ranked for a big move (the test did not pass)" | 2026-12-08-explosive4-assets-history did not pass; learn6 already says this on What to buy's coins section |
 | 1708 | "Coins, futures and currencies: most likely to move big" | "Coins, futures and currencies ranked for a big move (the test did not pass)" | same |
 | 1666 | "Likely laggards (a sell-side warning, tested, not yet proven live)" | "Likely laggards (a sell-side warning: led its history test but did not pass it; live record running)" | laggard.ts WORDING after learn6 (2026-12-19-learn2-wl-trade-less-history did not pass) |
-| 3227, Today's "Next games" badge | `<Badge tone="scored">Picks scored</Badge>` | `<Badge tone="none">Described only</Badge>` | no register id stands behind the game picks shown there |
-| 7052, NFL players heading | "Likely best back, receiver and tight end in each game" | "Best back, receiver and tight end in each game, by a described-only projection" | no register id; the fold already says a pick is right about half the time |
-| 7125, "Top picks" with tone "act" | `headline: "Top picks", tone: "act"` | `headline: "Likeliest names (described only)", tone: "none"` | "act" draws it as a call; nothing registered backs it |
+| 3233, Today's "Next games" badge | `<Badge tone="scored">Picks scored</Badge>` | `<Badge tone="none">Described only</Badge>` | no register id stands behind the game picks shown there |
+| 7058, NFL players heading | "Likely best back, receiver and tight end in each game" | "Best back, receiver and tight end in each game, by a described-only projection" | no register id; the fold already says a pick is right about half the time |
+| 7131, "Top picks" with tone "act" | `headline: "Top picks", tone: "act"` | `headline: "Likeliest names (described only)", tone: "none"` | "act" draws it as a call; nothing registered backs it |
 
 I chose rewording over new forward records for the NFL picks: a forward record adds a test and words and takes a
 season to read; the honest words cost nothing. page-views.ts line 83's hint ("Likely best back ...") and site-map.ts's
