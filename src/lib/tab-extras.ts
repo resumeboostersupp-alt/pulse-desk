@@ -222,8 +222,8 @@ export function cotLine(plain: string, weeks: CotWeekLite[]): CotLine | null {
   return { plain, reportDate: last.date, net: last.largeSpecNet, share: last.netShareOfOpenInterest, change: near ? last.largeSpecNet - near.largeSpecNet : null, prevDate: near?.date ?? null };
 }
 
-/** Currencies whose policy rate the site reads (central-banks.ts for CAD, EUR, GBP; macro-markets.server.ts for USD from the New York Fed, and CHF, NOK, SEK, AUD). */
-export type RateCcy = "USD" | "EUR" | "GBP" | "CAD" | "CHF" | "NOK" | "SEK" | "AUD";
+/** Currencies whose policy rate the site reads (central-banks.ts for CAD, EUR, GBP; macro-markets.server.ts for USD from the New York Fed, and CHF, NOK, SEK, AUD; tabs27: JPY and NZD from the stored copy of the BIS policy-rate table, market-wide.server.ts). */
+export type RateCcy = "USD" | "EUR" | "GBP" | "CAD" | "CHF" | "NOK" | "SEK" | "AUD" | "JPY" | "NZD";
 export type PolicyRate = {
   ccy: RateCcy;
   bank: string;
@@ -236,6 +236,27 @@ export type PolicyRate = {
   /** The day the rate last changed, where the series shows it. */
   since?: string | null;
 };
+
+/** The banks whose rate comes from the BIS table: area code, currency, name. */
+const BIS_BANKS = [["JP", "JPY", "Bank of Japan"], ["NZ", "NZD", "Reserve Bank of New Zealand"]] as const;
+export const BIS_SOURCE = "Bank for International Settlements (central bank policy rates, updated weekly)";
+/**
+ * tabs27: the yen's and the New Zealand dollar's policy rates out of the BIS table the collector already keeps (the
+ * Macro tab shows it). The BIS updates it weekly, so a figure can be dated before the bank's latest announcement.
+ */
+export function bisRates(rows: ReadonlyArray<{ area: string; rate: number; asOf: string }> | null | undefined): Partial<Record<string, PolicyRate>> {
+  const out: Partial<Record<string, PolicyRate>> = {};
+  for (const [area, ccy, bank] of BIS_BANKS) {
+    const r = rows?.find((x) => x.area === area);
+    if (r && Number.isFinite(r.rate) && r.asOf) out[ccy] = { ccy, bank, rate: r.rate, label: "policy rate as the BIS lists it", date: r.asOf, source: BIS_SOURCE, url: "https://data.bis.org/topics/CBPOL" };
+  }
+  return out;
+}
+
+/** Why a BIS rate may be out of date: it is dated before the bank's last announcement day. Null for the banks' own services and when no date is known. */
+export function overtaken(r: Pick<PolicyRate, "date" | "source"> | null | undefined, lastAnnounced: string | null): string | null {
+  return r && r.source === BIS_SOURCE && lastAnnounced && r.date < lastAnnounced ? lastAnnounced : null;
+}
 
 /**
  * Where a policy rate's date comes from, in words. A daily level series repeats the rate every day, so its newest

@@ -2,12 +2,12 @@ import { useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import type { Quote } from "@/lib/market.functions";
 import { loadFxExtraView, type FxExtra as Extra } from "@/lib/tab-extras.functions";
-import { RATE_GAP_NOTE, withBoardBasis, ptsText, rateDateWords } from "@/lib/tab-extras";
+import { RATE_GAP_NOTE, withBoardBasis, overtaken, ptsText, rateDateWords } from "@/lib/tab-extras";
 import { ExtraTable, SourcesLine, useBoardItems } from "@/components/market-extra";
 import { MorePages, usePagedExtra } from "@/components/extra-pages";
 import { ReadAt } from "@/components/ui/read-at";
 import { FxMacro } from "@/components/macro-markets";
-import { nextMeeting } from "@/lib/macro-markets";
+import { lastMeeting, nextMeeting } from "@/lib/macro-markets";
 
 const day = (d: string) => {
   const t = Date.parse(`${d}T12:00:00Z`);
@@ -61,14 +61,15 @@ export function FxExtra({ board, onOpen }: { board: Quote[] | null | undefined; 
                 <div key={c} className="rounded-lg border border-border px-3 py-2" title={r ? `${r.bank}, ${r.label}; source ${r.source}` : undefined}>
                   <p className="text-xs text-muted">{c} policy rate</p>
                   <p className="font-mono text-base">{r ? `${r.rate.toFixed(2)}%` : "–"}</p>
-                  <p className="text-xs text-muted">{r ? rateDateWords(r, day) : c === "JPY" || c === "NZD" ? "no free reader wired" : ratesLate ? "still being read" : "not read just now"}</p>
+                  <p className="text-xs text-muted">{r ? rateDateWords(r, day) : ratesLate ? "still being read" : "not read just now"}</p>
+                  {overtaken(r, lastMeeting(c, now)) && <p className="text-xs text-down">dated before the {day(lastMeeting(c, now)!)} announcement, so no gap is worked out from it</p>}
                   <NextDecision ccy={c} now={now} />
                 </div>
               );
             })}
           </div>
           <p className="mt-1 text-xs text-muted">
-            Rates: the Bank of Canada (Valet), the ECB (Data Portal, deposit facility rate), the Bank of England (Bank Rate), the Fed&apos;s target range from the New York Fed (its middle used), the Swiss National Bank, Norges Bank, the Riksbank and the Reserve Bank of Australia, each from its own data service <ReadAt at={data.rates?.at} every="1 day" />. The site reads no policy rate for the yen or the New Zealand dollar, so their gaps say so. {RATE_GAP_NOTE}
+            Rates: the Bank of Canada (Valet), the ECB (Data Portal, deposit facility rate), the Bank of England (Bank Rate), the Fed&apos;s target range from the New York Fed (its middle used), the Swiss National Bank, Norges Bank, the Riksbank and the Reserve Bank of Australia, each from its own data service; the yen and the New Zealand dollar from the Bank for International Settlements&apos; table, which is updated weekly <ReadAt at={data.rates?.at} every="1 day" />. {RATE_GAP_NOTE}
           </p>
           <ExtraTable
             rows={tableRows}
@@ -83,7 +84,7 @@ export function FxExtra({ board, onOpen }: { board: Quote[] | null | undefined; 
                     {ptsText(r.gap.gap)} <span className="text-xs text-muted">{r.gap.base} over {r.gap.quote}</span>
                   </span>
                 ) : (
-                  <span className="text-xs text-muted" title={r.gap?.missing.length ? `No policy rate read for ${r.gap.missing.join(" or ")}` : undefined}>{r.gap?.missing.length ? `no ${r.gap.missing.join(" or ")} rate read` : "no policy rate read"}</span>
+                  <span className="text-xs text-muted" title={r.gap?.missing.length ? `No current policy rate for ${r.gap.missing.join(" or ")}` : undefined}>{r.gap?.missing.length ? `no current ${r.gap.missing.join(" or ")} rate` : "no policy rate read"}</span>
                 ),
             }, {
               head: "Realized vol 20d / 60d",

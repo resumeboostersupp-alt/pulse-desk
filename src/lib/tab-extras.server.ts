@@ -18,8 +18,8 @@ import { CFTC_LEGACY_DATASET, CFTC_PAGE, marketFor, parseCotRows } from "./outsi
 import { cleanBars } from "./price-quality.ts";
 import { fetchYieldYear, mergeRows, nyDay } from "./outside/treasury-yields.ts";
 import { BANK_NAME, fetchBank, lastChange, type BankData } from "./outside/central-banks.ts";
-import { cftcKey, changesFrom, joinLastRoll, cotLine, futuresGroup, parseCboeCloses, rateGap, sourceCheckOf, yieldCards, type Changes, type SourceCheck, type Close, type CotLine, type PolicyRate, type RateGap, type YieldCard } from "./tab-extras.ts";
-import { realizedVol } from "./macro-markets.ts";
+import { bisRates, cftcKey, changesFrom, overtaken, joinLastRoll, cotLine, futuresGroup, parseCboeCloses, rateGap, sourceCheckOf, yieldCards, type Changes, type SourceCheck, type Close, type CotLine, type PolicyRate, type RateGap, type YieldCard } from "./tab-extras.ts";
+import { lastMeeting, realizedVol } from "./macro-markets.ts";
 import { histReadings, type HistReadings } from "./explosive-history.ts";
 
 export type BoardItem = { id: string; symbol: string; name: string; feed: string };
@@ -81,7 +81,7 @@ export type Deps = {
   vixCsv?: () => Promise<string | null>;
   bank?: (bank: "boc" | "ecb" | "boe", now: number) => Promise<BankData | null>;
   fed?: () => Promise<{ date: string; lo: number; hi: number } | null>;
-  /** Policy rates beyond the three banks and the Fed (CHF, NOK, SEK, AUD), from macro-markets.server.ts. */
+  /** Policy rates beyond the three banks and the Fed (CHF, NOK, SEK, AUD, from macro-markets.server.ts; JPY and NZD from the kept BIS table). */
   moreRates?: (now: number) => Promise<Partial<Record<string, PolicyRate>>>;
   now?: () => number;
   /** Many Yahoo symbols' year of closes in batched reads (the default when `closes` is not given). */
@@ -301,6 +301,13 @@ const realMoreRates = async (): Promise<Partial<Record<string, PolicyRate>>> => 
   } catch {
     /* none */
   }
+  // tabs27: JPY and NZD from the BIS table the collector keeps (kv only, no request here).
+  try {
+    const { loadMarketWide } = await import("./market-wide.server.ts");
+    Object.assign(out, bisRates((await loadMarketWide()).rates));
+  } catch {
+    /* those two stay unread */
+  }
   return out;
 };
 
@@ -499,11 +506,13 @@ export async function loadFxExtra(input: { items: unknown }, deps: Deps = {}): P
   ]);
   const rates = pickRates(ratesOrLate === "late" ? "late" : ratesOrLate?.value ? { value: ratesOrLate.value, at: ratesOrLate.at } : null, kept, now);
   const value = rates?.value ?? {};
+  // tabs27: a BIS rate dated before the bank's last announcement is shown on its card, but no gap is worked out from it.
+  const current = Object.fromEntries(Object.entries(value).filter(([ccy, r]) => !overtaken(r, lastMeeting(ccy, now))));
   // Only a row with no closes needs to know why; the stored checks are read once for those.
   const checks = base.rows.some((r) => r.changes.closes === 0) ? await (deps.sourceChecks ?? realSourceChecks)().catch(() => ({}) as Record<string, SourceCheck>) : {};
   return {
     ...base,
-    rows: base.rows.map((r) => ({ ...r, gap: rateGap(r.feed, value), source: checks[r.feed] ?? null })),
+    rows: base.rows.map((r) => ({ ...r, gap: rateGap(r.feed, current), source: checks[r.feed] ?? null })),
     rates: rates?.value ? { value: rates.value, at: iso(rates.at) } : null,
     late: ratesOrLate === "late" ? ["rates"] : [],
   };

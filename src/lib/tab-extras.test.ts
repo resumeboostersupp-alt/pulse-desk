@@ -232,3 +232,17 @@ test("fx source check (server): one Yahoo chart request each, one at a time, sto
   const rows = await loadFxExtra({ items: [{ id: "USDAOA", symbol: "AOA", name: "Angolan kwanza", feed: "USDAOA=X" }] }, { now: () => NOW + 1, closes: async () => null, cot: fail, bank: fail, fed: fail, moreRates: fail, sourceChecks: async () => kept });
   assert.equal(rows.rows[0].source?.none, true);
 });
+
+test("tabs27: the yen and the New Zealand dollar take their rate from the kept BIS table; one dated before the bank's last announcement gives no gap", async () => {
+  const { bisRates, overtaken, BIS_SOURCE } = await import("./tab-extras.ts");
+  const got = bisRates([{ area: "US", rate: 4, asOf: "2026-12-10" }, { area: "JP", rate: 0.75, asOf: "2026-12-10" }]);
+  assert.deepEqual(Object.keys(got), ["JPY"], "an area the table lacks is not filled in");
+  assert.equal(got.JPY?.rate, 0.75);
+  assert.equal(got.JPY?.date, "2026-12-10");
+  assert.equal(got.JPY?.source, BIS_SOURCE);
+  assert.deepEqual(bisRates(null), {});
+  assert.equal(overtaken(got.JPY, "2026-12-18"), "2026-12-18");
+  assert.equal(overtaken(got.JPY, "2026-12-10"), null);
+  assert.equal(overtaken(got.JPY, null), null, "no calendar read: the rate's own date is all that is known");
+  assert.equal(overtaken({ date: "2026-12-01", source: "New York Fed" }, "2026-12-09"), null);
+});

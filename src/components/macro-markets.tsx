@@ -303,7 +303,7 @@ export function FxMacro({ rates }: { rates: FxExtra["rates"] | null | undefined 
               <tr key={c.ccy} className="border-b border-border/60">
                 <td className="py-1.5 pr-3 font-mono text-xs">{c.rank ?? DASH}</td>
                 <td className="py-1.5 pr-3"><span className="font-medium">{c.ccy}</span> <span className="text-xs text-muted">{c.x?.bank ?? CB_MEETINGS.find((b) => b.ccy === c.ccy)?.bank ?? ""}</span></td>
-                <td className="py-1.5 pr-3 text-right font-mono" title={c.x ? `${c.x.label}; ${c.x.source}` : "The site reads no policy rate for this currency"}>
+                <td className="py-1.5 pr-3 text-right font-mono" title={c.x ? `${c.x.label}; ${c.x.source}` : "No policy rate read for this currency just now"}>
                   {c.x ? `${c.x.rate.toFixed(2)}%` : DASH}
                   <span className="block text-[11px] text-muted">{c.x ? day(c.x.date) : "not read"}</span>
                 </td>
@@ -318,7 +318,7 @@ export function FxMacro({ rates }: { rates: FxExtra["rates"] | null | undefined 
       </div>
       <Fold summary="How this is worked out" hint="where each rate comes from and which are left out" className="mt-2" inset>
       <p className="text-xs text-muted">
-        Policy rates: the Fed&apos;s target range from the New York Fed (middle used), the ECB deposit facility rate, Bank Rate, the Bank of Canada&apos;s target, the SNB policy rate, Norges Bank&apos;s key policy rate, the Riksbank&apos;s policy rate and the RBA cash rate target, each from the bank&apos;s own data service <ReadAt at={rates?.at} every="1 day" />. No free reader is wired for the yen or the New Zealand dollar: “–”. A rate dated before the bank&apos;s latest announcement day is shown but left out of the ranking.
+        Policy rates: the Fed&apos;s target range from the New York Fed (middle used), the ECB deposit facility rate, Bank Rate, the Bank of Canada&apos;s target, the SNB policy rate, Norges Bank&apos;s key policy rate, the Riksbank&apos;s policy rate and the RBA cash rate target, each from the bank&apos;s own data service; the yen and the New Zealand dollar from the Bank for International Settlements&apos; weekly table <ReadAt at={rates?.at} every="1 day" />. A rate dated before the bank&apos;s latest announcement day is shown but left out of the ranking.
       </p>
       </Fold>
       <p className="mt-1 text-xs text-muted">Earning the rate gap (carry) has historically come with sharp reversals; the gap has not been tested here as a signal.</p>
