@@ -84,6 +84,34 @@ export function dividendSubjects(rows: readonly DivLite[] | null | undefined, ms
   return out;
 }
 
+/**
+ * audit1 (the pipeline6 run read at 2026-12-21 03:31Z: 296 of 1,999 dividends apart): Marketstack stores a dividend
+ * under a cent rounded to the cent (HBM 0.007 as 0.01, ABEV and AG 0.014 as 0.01, CIG-C 0.013539 as 0.01, SVM 0.013 as
+ * 0.01, GSM and VOXR 0.015 as 0.02, MTR 0.025 as 0.02, MMLP 0.005 as 0.01). Two copies that differ by no more than half a
+ * cent, the Marketstack one a whole number of cents, are the same payment: not a disagreement. Returns the rule's name.
+ */
+export function centRounded(s: Subject): string | null {
+  const [tab, ms] = [s.copies[0]?.value, s.copies[1]?.value];
+  if (!finitePos(tab) || !finitePos(ms)) return null;
+  const cents = ms * 100;
+  return Math.abs(cents - Math.round(cents)) < 1e-6 && Math.abs(ms - tab) <= 0.005 + 1e-9 ? "Marketstack's amount is the tab's rounded to the cent" : null;
+}
+
+/**
+ * audit1: the cause of a dividend pair still apart, read from the two amounts alone (the tab's first, Marketstack's on
+ * today's basis second). Named so the nightly result says which kind of disagreement each is; none is dropped.
+ */
+export function dividendCause(a: { copies: ReadonlyArray<{ value: number }> }): string {
+  const [tab, ms] = [a.copies[0]?.value, a.copies[1]?.value];
+  if (!finitePos(tab) || !finitePos(ms)) return "unexplained";
+  const r = tab / ms;
+  const big = Math.max(r, 1 / r);
+  if (Math.abs(r - 2) <= 0.03 || Math.abs(1 / r - 2) <= 0.03) return "one side has two payments of the ex-day, the other one";
+  if (big >= 2.9 && Math.abs(big - Math.round(big)) <= 0.02 * big) return "a whole-number ratio: a split one side's list does not hold";
+  if (ms / tab >= 0.6 && ms / tab < 0.98) return "Marketstack 2-40% lower: a foreign payer's net or other-currency amount";
+  return "unexplained";
+}
+
 /** The Commodities tab's kept read (kv "feed:commod-prices"): its data is { rows, spreads }; a bare row list is read as rows too. */
 export function commodRows(data: { rows?: PriceRow[] | null } | PriceRow[] | null | undefined): PriceRow[] {
   if (Array.isArray(data)) return data;

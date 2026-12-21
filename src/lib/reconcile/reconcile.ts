@@ -29,7 +29,16 @@ export const TOLERANCE: Readonly<Record<ReconcileKind, { rel?: number; abs?: num
 };
 
 export type Apart = { subject: string; day: string | null; copies: Copy[]; spread: number };
-export type KindResult = { kind: ReconcileKind; label: string; tolerance: string; compared: number; apart: number; top: Apart[] };
+export type KindResult = {
+  kind: ReconcileKind; label: string; tolerance: string; compared: number; apart: number; top: Apart[];
+  /** audit1: the subjects apart, counted by their named cause, with a few examples each (only when the kind names causes). */
+  causes?: Record<string, { n: number; examples: string[] }>;
+  /** audit1: subjects past the tolerance that a stated rule says agree (Marketstack's amount is the tab's rounded to the cent). */
+  agreedBy?: Record<string, number>;
+};
+
+/** audit1: a kind's own rules beyond the tolerance. `agrees` names why two copies past the tolerance are the same figure. */
+export type KindRules = { agrees?: (s: Subject) => string | null; causeOf?: (a: Apart) => string };
 
 /** How far apart the copies are in the kind's terms: a share of the larger value (rel) or a plain difference (abs). */
 export function spreadOf(kind: ReconcileKind, copies: readonly Copy[]): number {
@@ -43,21 +52,36 @@ export function spreadOf(kind: ReconcileKind, copies: readonly Copy[]): number {
 }
 
 /** The subjects of one kind compared (two or more copies) and those apart by more than the tolerance, widest first. */
-export function reconcileKind(kind: ReconcileKind, subjects: readonly Subject[], keep = 20): KindResult {
+export function reconcileKind(kind: ReconcileKind, subjects: readonly Subject[], keep = 20, rules: KindRules = {}): KindResult {
   const t = TOLERANCE[kind];
   const limit = t.abs ?? t.rel ?? 0;
   let compared = 0;
   const apart: Apart[] = [];
+  const agreedBy: Record<string, number> = {};
   for (const s of subjects) {
     const copies = s.copies.filter((c) => Number.isFinite(c.value));
     if (copies.length < 2) continue;
     compared++;
     const spread = spreadOf(kind, copies);
     // A hair over the limit from float rounding is not a disagreement.
-    if (spread > limit + 1e-9) apart.push({ subject: s.subject, day: s.day, copies, spread });
+    if (!(spread > limit + 1e-9)) continue;
+    const same = rules.agrees?.({ ...s, copies });
+    if (same) agreedBy[same] = (agreedBy[same] ?? 0) + 1;
+    else apart.push({ subject: s.subject, day: s.day, copies, spread });
   }
   apart.sort((a, b) => b.spread - a.spread || a.subject.localeCompare(b.subject));
-  return { kind, label: t.label, tolerance: t.words, compared, apart: apart.length, top: apart.slice(0, keep) };
+  const out: KindResult = { kind, label: t.label, tolerance: t.words, compared, apart: apart.length, top: apart.slice(0, keep) };
+  if (rules.agrees) out.agreedBy = agreedBy;
+  if (rules.causeOf) {
+    const causes: NonNullable<KindResult["causes"]> = {};
+    for (const a of apart) {
+      const c = (causes[rules.causeOf(a)] ??= { n: 0, examples: [] });
+      c.n++;
+      if (c.examples.length < 12) c.examples.push(`${a.subject} ${a.day ?? ""}: ${a.copies.map((x) => `${x.where} ${x.value}`).join(" / ")}`);
+    }
+    out.causes = causes;
+  }
+  return out;
 }
 
 /** Copies of one figure by subject, from several stores' maps (subject → value); a store without the subject adds nothing. */

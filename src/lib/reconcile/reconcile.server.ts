@@ -4,7 +4,7 @@
 // row, overwritten) for Data status, and answered to the workflow, which opens one issue per kind newly apart.
 import { bySubject, reconcileKind, symbolKey, type KindResult, type ReconcileView, type Subject } from "./reconcile.ts";
 import { BACKDROP } from "../after-hours.ts";
-import { commodRows, dividendSubjects, futuresSubjects, qualitySubjects, type AgreeLite, type DivLite, type MsDividend, type YSplit } from "./wider.ts";
+import { centRounded, commodRows, dividendCause, dividendSubjects, futuresSubjects, qualitySubjects, type AgreeLite, type DivLite, type MsDividend, type YSplit } from "./wider.ts";
 import type { PriceRow } from "../outside/commodities.ts";
 import type { SecondRow } from "../commodity-second.ts";
 
@@ -171,6 +171,12 @@ async function wider(sql: Sql, notes: string[], now: number): Promise<KindResult
   }
   if (!prices?.data?.length) notes.push("no Commodities read stored (kv feed:commod-prices): futures not compared");
   out.push(reconcileKind("futures-second-source", futuresSubjects(prices?.data ?? [], ms)));
+  out.push(await dividendKind(sql, notes));
+  return out;
+}
+
+/** The Dividends tab's last payments against Marketstack's on the same ex-days (pipeline5, pipeline6, audit1). `keep`: rows listed. */
+export async function dividendKind(sql: Sql, notes: string[], keep = 20): Promise<KindResult> {
   const dv = await kv<{ rows?: DivLite[] }>(sql, "dividends-view");
   const days = [...new Set((dv?.rows ?? []).map((r) => r.lastDay).filter((d): d is string => typeof d === "string" && /^\d{4}-\d{2}-\d{2}/.test(d)).map((d) => d.slice(0, 10)))];
   let msDiv: MsDividend[] = [];
@@ -196,8 +202,7 @@ async function wider(sql: Sql, notes: string[], now: number): Promise<KindResult
       notes.push("dividend_profiles could not be read: dividends compared as paid");
     }
   }
-  out.push(reconcileKind("dividend-amount", dividendSubjects(dv?.rows ?? [], msDiv, symbolKey, splitsOf)));
-  return out;
+  return reconcileKind("dividend-amount", dividendSubjects(dv?.rows ?? [], msDiv, symbolKey, splitsOf), keep, { agrees: centRounded, causeOf: dividendCause });
 }
 
 /** Runs the comparisons and keeps the result (one kv row, overwritten). */
