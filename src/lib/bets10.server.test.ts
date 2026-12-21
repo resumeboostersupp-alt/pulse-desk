@@ -76,3 +76,21 @@ test("item 1: the owner route splits closed, waiting verdicts by what the gradin
   assert.equal(of("kalshi", "pending")?.n, 1);
   assert.equal(r.waiting.reduce((s, x) => s + Number(x.n), 0), 6);
 });
+
+test("item 4: the cost to buy now is half the spread plus the one-contract taker fee, each side; null without a two-sided quote", async () => {
+  const { costNow, LEARN6_MAX_EDGE } = await import("./bets-board.ts");
+  const { takerFeeOne } = await import("./bets-strategy.ts");
+  const c = costNow("polymarket", 0.4, 0.44, 0.02)!;
+  assert.ok(Math.abs(c.yes - (0.02 + takerFeeOne("polymarket", 0.44, 0.02))) < 1e-12);
+  assert.ok(Math.abs(c.no - (0.02 + takerFeeOne("polymarket", 0.6, 0.02))) < 1e-12);
+  const k = costNow("kalshi", 0.3, 0.31, null)!;
+  assert.ok(Math.abs(k.yes - (0.005 + takerFeeOne("kalshi", 0.31, null))) < 1e-12);
+  assert.equal(costNow("polymarket", null, 0.4), null);
+  assert.equal(costNow("polymarket", 0.5, 0.4), null);
+  assert.equal(costNow("polymarket", 0, 0.4), null);
+  // The study's widest price error, read from its stored results file (rounded up to the tenth of a cent).
+  const { readFileSync } = await import("node:fs");
+  const why = JSON.parse(readFileSync(new URL("../../research/learn6/bets-why.json", import.meta.url), "utf8")) as { byPrice: Array<{ edge: number }> };
+  const widest = Math.max(...why.byPrice.map((b) => Math.abs(b.edge)));
+  assert.equal(LEARN6_MAX_EDGE, Math.ceil(widest * 1000) / 1000);
+});

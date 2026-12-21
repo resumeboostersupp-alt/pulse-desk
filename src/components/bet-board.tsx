@@ -10,7 +10,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadBigTrades, loadEventView, loadKalshiExchange, loadMarketBoard, loadMarketBook, loadMarketExtras, loadResolvedRecent, type Failed } from "@/lib/bets-board.functions";
 import { exchangeLine, tradeSummary, type ExchangeState } from "@/lib/kalshi-sources";
 import type { BoardRowOut, EventView, MarketBoard as Board, MarketBook, MarketExtras, ResolvedView } from "@/lib/bets-board.server";
-import { FILTERS, FILTER_NAMES, MIN_DOLLARS, SORTS, SORT_NAMES, SUBJECTS, WITHIN_HOURS, nearDollars, nearSentence, settleLine, type BoardFilter, type Depth } from "@/lib/bets-board";
+import { costNow, LEARN6_MAX_EDGE, FILTERS, FILTER_NAMES, MIN_DOLLARS, SORTS, SORT_NAMES, SUBJECTS, WITHIN_HOURS, nearDollars, nearSentence, settleLine, type BoardFilter, type Depth } from "@/lib/bets-board";
 import { loadSeries } from "@/lib/market.functions";
 import { loadIntraday } from "@/lib/intraday.functions";
 import { ladderFor, liveLadderChance, sigmaFromCloses, sigmaFromHourly, type LadderArm, type LadderInput } from "@/lib/pm-edge";
@@ -362,7 +362,8 @@ const DEPTH_TONE = { deep: "border-up/50 text-up", fair: "border-border text-fg/
  * bid and ask, and a depth word by a stated rule). Context only.
  */
 function LiquidityChip({ row }: { row: BoardRowOut }) {
-  const l = liquidityWords({ bid: row.bid, ask: row.ask, bidSize: row.bidSize, askSize: row.askSize, spreadAfterFees: row.spreadAfterFees });
+  // bets10: the fee is in the cost to buy beside it (CostNow), so the spread is said bare here.
+  const l = liquidityWords({ bid: row.bid, ask: row.ask, bidSize: row.bidSize, askSize: row.askSize, spreadAfterFees: null });
   if (!l) return <span>no quote</span>;
   return (
     <span className="inline-flex flex-wrap items-center gap-x-1.5" title={l.title}>
@@ -370,6 +371,25 @@ function LiquidityChip({ row }: { row: BoardRowOut }) {
       {l.resting ? <span className="hidden sm:inline">· {l.resting}</span> : null}
       <span className={`rounded-full border px-1.5 text-[11px] ${DEPTH_TONE[l.depth]}`}>{l.depth}</span>
     </span>
+  );
+}
+
+/**
+ * bets10: what buying one share now costs over the middle of the quote (half the spread plus the taker fee), beside the
+ * quote on every board line, so a reader sees when a question costs more than its price's own error has ever paid back
+ * (learn6: within LEARN6_MAX_EDGE in every price band). Context only; it names no side.
+ */
+function CostNow({ row }: { row: BoardRowOut }) {
+  const c = costNow(row.venue, row.bid, row.ask, row.feeRate);
+  if (!c) return null;
+  const title = `Buying Yes now costs ${cents(c.yes, 1)} a share over the middle of the quote (half the spread plus the taker fee at the ask); No costs ${cents(c.no, 1)}. Held to settlement, a side must win this much more often than its price says before it pays. In the site's study of 2026-12-21 (learn6), sides at every price won within ${cents(LEARN6_MAX_EDGE, 1)} of their marked price.`;
+  return (
+    <>
+      <span title={title}>
+        costs <span className="font-mono">{cents(Math.max(c.yes, c.no), 1)}</span> to buy
+      </span>
+      {" · "}
+    </>
   );
 }
 
@@ -391,7 +411,7 @@ function MarketLine({ row, open, onToggle, extra }: { row: BoardRowOut; open: bo
             price={row.price}
             showVenue={false}
             readAt={row.seenAt}
-            lead={<>{extra ? <>{extra} · </> : null}<span className="font-mono">{cents(row.bid)}/{cents(row.ask)}</span> · <LiquidityChip row={row} /></>}
+            lead={<>{extra ? <>{extra} · </> : null}<span className="font-mono">{cents(row.bid)}/{cents(row.ask)}</span> · <CostNow row={row} /><LiquidityChip row={row} /></>}
             extra={
               <>
                 <BetMoodChip mood={row.mood} />
