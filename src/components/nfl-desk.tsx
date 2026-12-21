@@ -9,6 +9,7 @@ import { NflTeamPage } from "@/components/nfl-team";
 import { InjuryNews } from "@/components/nfl-injury";
 import { loadNflDeskView, type Anchored, type Chip, type ExchangePrice, type Matchup, type NflDeskView, type Side, type Weather } from "@/lib/nfl-desk.functions";
 import { ANCHOR, ANCHORED_ID } from "@/lib/nfl-anchored";
+import { CLV_ID, clvLine } from "@/lib/nfl-clv";
 import { nflGameResults } from "@/lib/nfl-game-results";
 import { NflModelVsMarket } from "@/components/model-vs-market";
 import { MARKET_RECORD, NflAnswer, shortAnswer } from "@/components/nfl-answer";
@@ -367,6 +368,7 @@ function Record({ view }: { view: NflDeskView }) {
         {f ? (
           <p className="text-sm">
             {whole(f.written)} games written before kickoff; {whole(f.graded)} graded ({whole(f.withMarket)} with a market price). Log loss so far: model {num(f.modelLogLoss, 3)}, market {num(f.marketLogLoss, 3)}. Filling in: nothing is decided until {f.need} graded games or the end of the 2027 regular season.
+            {" "}<span title={`Register ${CLV_ID}`}>{clvLine(f.clv)}</span>
           </p>
         ) : (
           <p className="text-sm text-muted">The forward record could not be read just now.</p>
@@ -377,6 +379,7 @@ function Record({ view }: { view: NflDeskView }) {
           <div className="space-y-2">
             <p className="text-sm">
               {whole(view.anchoredForward.written)} games written before kickoff; {whole(view.anchoredForward.graded)} graded, {whole(view.anchoredForward.moved)} where it differed from the market. Log loss so far: market-anchored {num(view.anchoredForward.anchoredLogLoss, 3)}, market {num(view.anchoredForward.marketLogLoss, 3)}; Brier {num(view.anchoredForward.anchoredBrier, 3)} against {num(view.anchoredForward.marketBrier, 3)} (lower is better). Filling in: nothing is decided until {view.anchoredForward.need} graded games or {view.anchoredForward.judgeDate}.
+              {" "}<span title={`Register ${CLV_ID}`}>{clvLine(view.anchoredForward.clv)}</span>
             </p>
             {view.anchoredForward.graded > 0 && (
               <div className="overflow-x-auto">

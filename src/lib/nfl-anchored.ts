@@ -284,6 +284,8 @@ export type AnchoredTally = {
   need: number;
   judgeDate: string;
   bands: Band[];
+  /** accuracy2: closing-line value, described only (nfl-clv.ts). */
+  clv?: import("./nfl-clv.ts").ClvSummary;
 };
 
 type Graded = { row: AnchoredRow; y: number };

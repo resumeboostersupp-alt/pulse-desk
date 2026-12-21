@@ -10,6 +10,7 @@ import {
   eloChance, franchise, marketChance, played, predict, walk, weightedEpa, type Epa, type Features, type Fit, type Game, type QbRef, type TeamGame,
 } from "./nfl-game-model.ts";
 import { STADIUMS } from "./nfl-stadiums.ts";
+import type { ClvSummary } from "./nfl-clv.ts";
 import { signedMinus } from "./signed-text.ts";
 
 // ---------------------------------------------------------------- teams
@@ -240,8 +241,12 @@ export type NflCore = {
   matchups: Matchup[];
   teams: TeamView[];
   moved: Moved;
-  /** The season's played games, for grading the forward record: id, week, scores. */
-  results: Array<{ id: string; week: number; home: string; away: string; homeScore: number; awayScore: number }>;
+  /**
+   * The season's played games, for grading the forward record: id, week, scores. accuracy2: `close`, the home chance from
+   * the games file's two moneylines as read after the game (the closing line, margin removed proportionally), for the
+   * closing-line value of 2026-12-21-accuracy2-nfl-closing-line-value; absent from figures stored before it.
+   */
+  results: Array<{ id: string; week: number; home: string; away: string; homeScore: number; awayScore: number; close?: number | null }>;
   depthAt: string | null;
   injuryWeek: number | null;
   leftOut: string[];
@@ -457,7 +462,7 @@ export function buildCore(args: { games: Game[]; stats: TeamGame[]; injuries: In
     matchups,
     teams,
     moved: { week: lastPlayedWeek, elo, epa, lines, qb, injuries: inj },
-    results: seasonGames.filter(played).map((g) => ({ id: g.id, week: g.week, home: g.home, away: g.away, homeScore: g.homeScore!, awayScore: g.awayScore! })),
+    results: seasonGames.filter(played).map((g) => ({ id: g.id, week: g.week, home: g.home, away: g.away, homeScore: g.homeScore!, awayScore: g.awayScore!, close: marketChance(g.homeMl, g.awayMl) })),
     depthAt: depth?.at || null,
     injuryWeek: injuryWeeks.length ? Math.max(...injuryWeeks) : null,
     leftOut: args.leftOut ?? [],
@@ -600,7 +605,7 @@ export function forwardWrite(rows: Record<string, ForwardRow>, matchups: Matchup
   return changed;
 }
 
-export type ForwardTally = { written: number; graded: number; withMarket: number; ties: number; modelLogLoss: number | null; marketLogLoss: number | null; modelBrier: number | null; marketBrier: number | null; status: "filling in"; need: number };
+export type ForwardTally = { written: number; graded: number; withMarket: number; ties: number; modelLogLoss: number | null; marketLogLoss: number | null; modelBrier: number | null; marketBrier: number | null; status: "filling in"; need: number; /** accuracy2: closing-line value, described only (nfl-clv.ts). */ clv?: ClvSummary };
 
 const ll = (p: number, y: number) => {
   const q = Math.min(1 - 1e-6, Math.max(1e-6, p));

@@ -22,6 +22,7 @@ import {
   type BetRow, type DepthChart, type ExchangePrice, type ForwardRow, type ForwardTally, type Injury, type NflCore, type RowSink, type Weather,
 } from "./nfl-data.ts";
 import { nflGameResults } from "./nfl-game-results.ts";
+import { clvSummary } from "./nfl-clv.ts";
 import { anchoredFor, anchoredTally, anchoredWrite, type Anchored, type AnchoredRow, type AnchoredTally } from "./nfl-anchored.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
@@ -280,7 +281,10 @@ export async function recordNflForward(core: NflCore | null, prices: Record<stri
     store.at = now;
     if (changed) await writeKv(sql, FORWARD_KEY, store);
   }
-  return core ? forwardTally(store.rows, core.results) : null;
+  if (!core) return null;
+  // accuracy2: closing-line value of the model's leans (2026-12-21-accuracy2-nfl-closing-line-value), described only.
+  const clv = clvSummary("model", Object.values(store.rows).map((r) => ({ id: r.id, season: r.season, week: r.week, market: r.market.home, figure: r.model.home })), core.results);
+  return { ...forwardTally(store.rows, core.results), clv };
 }
 
 // ---------------------------------------------------------------- the market-anchored record (2026-12-06-nfl-game-anchored-forward)
@@ -305,7 +309,9 @@ export async function recordNflAnchored(core: NflCore | null, figures: Record<st
     store.at = now;
     if (changed) await writeKv(sql, ANCHORED_KEY, store);
   }
-  return core ? anchoredTally(store.rows, core.results) : null;
+  if (!core) return null;
+  const clv = clvSummary("anchored", Object.values(store.rows).map((r) => ({ id: r.id, season: r.season, week: r.week, market: r.market, figure: r.anchored })), core.results);
+  return { ...anchoredTally(store.rows, core.results), clv };
 }
 
 // ---------------------------------------------------------------- the whole desk
@@ -345,4 +351,30 @@ export async function collectNflDesk(sql?: Sql, now: number = Date.now()): Promi
   if (desk.core.note && /turned a request down/.test(desk.core.note)) return `${head}; paused for a day after a refusal by GitHub, last figures kept`;
   if (desk.core.note) return `${head}; last figures kept (the newest read timed out)`;
   return head;
+}
+
+// ---------------------------------------------------------------- closing-line value, read only (accuracy2)
+
+/**
+ * The closing-line value of both forward figures from the stored rows and the kept core (no outside request, no
+ * write): /api/jobs?nfl=clv. `closes` counts played games whose kept core carries a closing line (core figures stored
+ * before accuracy2 carry none until the next core read, at most six hours later).
+ */
+export async function readNflClv(deps: NflDeps = {}): Promise<{ coreAt: string | null; played: number; closes: number; model: import("./nfl-clv.ts").ClvSummary | null; anchored: import("./nfl-clv.ts").ClvSummary | null; placebo: { model: number; anchored: number } | null }> {
+  const sql = deps.sql ?? (await (await import("@/lib/db")).getSql());
+  const { clvPlacebo } = await import("./nfl-clv.ts");
+  const core = await readKv<Kept<NflCore>>(sql, CORE_KEY);
+  const results = core?.data?.results ?? [];
+  const fwd = (await readKv<ForwardStore>(sql, FORWARD_KEY))?.rows ?? {};
+  const anc = (await readKv<AnchoredStore>(sql, ANCHORED_KEY))?.rows ?? {};
+  const modelRows = Object.values(fwd).map((r) => ({ id: r.id, season: r.season, week: r.week, market: r.market.home, figure: r.model.home }));
+  const anchoredRows = Object.values(anc).map((r) => ({ id: r.id, season: r.season, week: r.week, market: r.market, figure: r.anchored }));
+  return {
+    coreAt: core?.at != null ? new Date(core.at).toISOString() : null,
+    played: results.length,
+    closes: results.filter((r) => r.close != null && Number.isFinite(r.close)).length,
+    model: core?.data ? clvSummary("model", modelRows, results) : null,
+    anchored: core?.data ? clvSummary("anchored", anchoredRows, results) : null,
+    placebo: core?.data ? { model: clvPlacebo(modelRows, results), anchored: clvPlacebo(anchoredRows, results) } : null,
+  };
 }
