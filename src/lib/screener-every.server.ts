@@ -391,13 +391,25 @@ export function rowOf(u: UniRow, ctx: Ctx, pack: Pack | null, scanDay: { day: st
     // which is left as it is); the page takes them from the same stock's stored closes counted in NYSE sessions
     // (sessionMoves) when those reach the scan's session, so a session missing from Yahoo's answer shows no day move
     // rather than a two-session one.
+    // ratings2: most scan stocks' packs hold only the sessions added since 2026-12-20 (AAPL's: 1 close), so a move the
+    // pack does not reach back for is the scan's own (the same session's). A pack that does reach back and lacks the
+    // close holds the move back. A move neither gives is empty with its reason.
     const own = fromPack?.day === scanDay.day ? fromPack : null;
-    const moves = own ? { ret1: round(own.ret1), ret5: round(own.ret5), ret20: round(own.ret20), z: own.ret1 == null ? null : scanDay.z } : { ret1: scanDay.ret1, ret5: scanDay.ret5, ret20: scanDay.ret20, z: scanDay.z };
+    const move = (k: number, mine: number | null, scans: number | null): number | null => {
+      if (own && mine != null) return round(mine);
+      let back = scanDay.day;
+      for (let i = 0; i < k; i++) back = previousSession(back);
+      return own && pack!.d[0] <= back ? null : fin(scans) ? scans : null;
+    };
+    const ret1 = move(1, own?.ret1 ?? null, scanDay.ret1);
+    const moves = { ret1, ret5: move(5, own?.ret5 ?? null, scanDay.ret5), ret20: move(20, own?.ret20 ?? null, scanDay.ret20), z: ret1 == null ? null : scanDay.z };
+    const unread = [ret1 == null && !own?.gap ? "day" : "", moves.ret5 == null ? "5-session" : "", moves.ret20 == null ? "20-session" : ""].filter(Boolean);
+    const moveWhy = [own?.gap ? gapText(own.gap) : "", unread.length ? `No ${unread.join(" and ")} move: no close is stored for the session it starts from.` : ""].filter(Boolean).join(" ");
     return {
       ...base, close: scanDay.close, day: scanDay.day, source: "scan", ...moves,
       rel_vol: round(relVol, 4), dollar_vol: round(dollars, 0), dv_basis: dvBasis, liquidity, high63: scanDay.high63, low63: scanDay.low63,
       verdict: code, reading, rank: round(rank, 6), bars: fromPack?.bars ?? 0,
-      why: own?.gap ? gapText(own.gap) : whyText({ bars: 999, source: "scan", inScan: true, hasVerdict: code != null, hasZ: true }),
+      why: [moveWhy, whyText({ bars: 999, source: "scan", inScan: true, hasVerdict: code != null, hasZ: true })].filter(Boolean).join(" ") || null,
       ...ev(scanDay.day), range52: round(scanDay.range52 ?? null, 4), high52: scanDay.high52 ?? null, reason: null,
     };
   }
@@ -875,6 +887,12 @@ export async function writeForward(sql: Sql, last: string, now: number): Promise
   if (close == null || now - close < FORWARD_SETTLE_MS) return "";
   const [had] = await sql<{ n: number }>`select count(*)::int as n from estimates where kind = ${FORWARD_KIND} and subject = 'stocks' and slot = ${last}`;
   if (Number(had?.n ?? 0)) return "";
+  // ratings2 (amendment 2026-12-21-ratings2-wide-unread-session): the row is written once, so a session the rule read
+  // for under half the listings it could read (SPY's closes missing) waits for the next lap instead of being kept empty.
+  const [{ recordReady }, { RULE }] = await Promise.all([import("./signals/today.server.ts"), import("./signals/asset-signal.ts")]);
+  const [can] = await sql<{ n: number; read: number }>`select count(*)::int as n, count(verdict)::int as read from screener_rows
+    where day = ${last}::date and not in_scan and kind in ('stock', 'adr') and bars >= ${RULE.minBars}`;
+  if (!recordReady(Number(can?.read ?? 0), Number(can?.n ?? 0))) return `; forward record waits: the rule read ${can?.read ?? 0} of ${can?.n ?? 0} listings it could read on ${last} (under half), so the next lap tries again`;
   const rows = await sql<{ symbol: string; reading: string; verdict: number; close: number; dollar_vol: number | null; liquidity: string | null }>`
     select symbol, reading, verdict, close, dollar_vol, liquidity from screener_rows
     where day = ${last}::date and not in_scan and verdict is not null and kind in ('stock', 'adr')

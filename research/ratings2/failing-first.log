@@ -1,0 +1,14 @@
+✖ H1 AAPL's real one-close pack: the row keeps the scan's own moves of that session (1.421541ms)
+✖ H1 a pack that reaches one move but not the others: its own day move, the scan's longer ones (0.579541ms)
+✖ H1 AHCO's real missing session (2026-12-07) is still held back: no day move, no × usual, and the reason (1.061833ms)
+✖ H1 a move neither source can give is empty with a reason, never a silent blank (0.112ms)
+✖ H2 a session the rule did not read is not written, and is tried again; once read it is written once with the same names (1186.645ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 0
+  AssertionError [ERR_ASSERTION]: ret1 read null, wanted 0.027469351747634763
+  AssertionError [ERR_ASSERTION]: ret5 read null, wanted -0.002628082090654016
+  AssertionError [ERR_ASSERTION]: ret20 read null, wanted 0.02
+  AssertionError [ERR_ASSERTION]: ret1 read null, wanted 0.027469351747634763
+  AssertionError [ERR_ASSERTION]: SPY missing: nothing read
+    actual: '; forward record written (0 names outside the scan)',
