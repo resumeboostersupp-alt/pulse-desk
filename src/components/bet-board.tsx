@@ -633,7 +633,7 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
   return (
     <LadderContext.Provider value={inputs}>
     <Panel label={`${name} markets now`}>
-      <PanelHeader eyebrow={`${name} · stored list ${board ? et(board.asOf) : "…"}`} title={venue === "both" ? "The same question on both exchanges" : `${name} markets now`}>
+      <PanelHeader lineage="bet-price" readAt={board ? et(board.asOf) : null} eyebrow={`${name} · stored list ${board ? et(board.asOf) : "…"}`} title={venue === "both" ? "The same question on both exchanges" : `${name} markets now`}>
         {venue === "both"
           ? "Every question stored on Kalshi and Polymarket whose question and outcome match word for word, widest gap after fees first. The two exchanges' rules are not compared here: open a market and read both before treating them as one bet."
           : <>What moved, what is new, what closes today and what trades most, read from {name}'s own list. Press a market for its quote, costs, chart and the same bet elsewhere.</>}

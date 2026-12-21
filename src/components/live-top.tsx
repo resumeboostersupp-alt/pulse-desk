@@ -222,7 +222,7 @@ export function LiveTopBlocks({ universe = [], children }: { universe?: readonly
   return (
     <div className="space-y-4">
       <Panel tone="accent" label="Market now">
-        <PanelHeader eyebrow="Live" title="What matters right now" tone="accent" as="h1">
+        <PanelHeader eyebrow="Live" title="What matters right now" tone="accent" as="h1" lineage="live-price">
           The clock, the big markets, today's dated events and the names you follow, first. The full monitor of every market is below.
         </PanelHeader>
         <ClockLine now={now} />

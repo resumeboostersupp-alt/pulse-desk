@@ -523,7 +523,7 @@ export function BetValuePage({ venue, onOpenTests, eventsExtra }: { venue: "kals
     <div className="space-y-4">
       <View k="opportunities" lazy>
       <Panel tone="accent" label="Today's opportunities">
-        <PanelHeader tone="accent" eyebrow={`${name} · stored list ${board ? et(board.asOf) : "…"}`} title="Today's opportunities">
+        <PanelHeader tone="accent" eyebrow={`${name} · stored list ${board ? et(board.asOf) : "…"}`} title="Today's opportunities" lineage="bet-price" readAt={board ? et(board.asOf) : null}>
           Where there may be value right now, from the stored list and the site's own record. Money that locks in comes first; the rest is context. Nothing here is a tested edge unless it says so, and nothing here places an order.
         </PanelHeader>
         {failed && <Status kind="error" onRetry={() => setAttempt((n) => n + 1)}>{failed}</Status>}

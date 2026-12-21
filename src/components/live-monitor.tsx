@@ -236,7 +236,7 @@ export function LiveMonitorPage({ extra, onOpen, after }: { extra?: Extra[]; onO
       <LiveTopBlocks universe={universe}>
       <View k="monitor" className="space-y-4">
       <Panel label="Live prices">
-        <PanelHeader eyebrow="Every market" title="Every market we watch, live">
+        <PanelHeader eyebrow="Every market" title="Every market we watch, live" lineage="live-price">
           {loading ? (
             <p>Loading the list of markets…</p>
           ) : error ? (

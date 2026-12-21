@@ -243,7 +243,7 @@ export function StockCatalystsCard({ symbol }: { symbol: string }) {
   const wide = view?.list.filter((c) => c.scope === "macro" || c.scope === "market") ?? [];
   return (
     <Panel label="Upcoming catalysts">
-      <PanelHeader eyebrow="Next 30 days" title="Upcoming catalysts">
+      <PanelHeader eyebrow="Next 30 days" title="Upcoming catalysts" lineage="earnings-date">
         {!load ? "Loading…" : load.unavailable ? <span className="text-down">{load.unavailable}</span> : view?.note ?? (view?.readAt ? `Company dates read ${new Date(view.readAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}.` : "This stock's own dates have not been read yet: –.")}
       </PanelHeader>
       {view && (

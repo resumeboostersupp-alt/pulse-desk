@@ -404,7 +404,7 @@ export function AfterHoursPanel({ prices }: { prices?: ReadonlyMap<string, LiveP
   }, []);
   return (
     <Panel label="After hours">
-      <PanelHeader eyebrow="Before the open" title="After-hours and pre-market movers">
+      <PanelHeader eyebrow="Before the open" title="After-hours and pre-market movers" lineage="live-price">
         Yahoo five-minute bars from the close to 20:00 and 04:00 to the open; IEX volume where read.
       </PanelHeader>
       <AfterHoursLead now={now} prices={prices} />
