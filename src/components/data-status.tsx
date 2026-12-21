@@ -199,6 +199,10 @@ export function DataStatusBlock() {
             </ul>
           </div>
         )}
+        {/* tabs24: the stores needing a look (about 1,740 px wide, 3,550 px on a phone) arrived under the heading and
+            pushed the coverage, live-check and feed lines off the screen (sources/status 0.42 wide, live check
+            50734319098); while the store is read, a screen's height is held for them. */}
+        {view === undefined && <div className="min-h-[100dvh]" data-status-held aria-hidden="true" />}
         {view && (
           <>
             {needs.length > 0 ? (

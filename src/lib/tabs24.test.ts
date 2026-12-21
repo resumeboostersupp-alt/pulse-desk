@@ -95,3 +95,19 @@ test("Everything folds the other sub-tabs on ten more tabs; the default is drawn
     assert.equal(foldsInAll(tab, other.key, other.key), false, `${tab}: its own sub-tab draws it`);
   }
 });
+
+// ---------------------------------------------------------------- holds for what loads late (live check 50734319098)
+// bets/all and polymarket/all 0.548 on a phone (the title and live line each grew a line: 52 px under the h1);
+// sources/status 0.42 wide (the stores needing a look arrived under the heading); model/all 0.35 wide (the scorecard's
+// one loading line became the register's table); exploder/research 0.41 on a phone (the trials list filled its card).
+
+test("the pages hold the place of what loads late: Bets' header lines, Data status, the Model scorecard, the trials card", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = (f: string) => readFileSync(new URL(`../components/${f}`, import.meta.url), "utf8");
+  assert.match(src("bets.tsx"), /<h1 className="mt-0\.5 min-h-16 text-2xl font-semibold tracking-tight sm:min-h-0">/);
+  assert.match(src("bets.tsx"), /<p className="mt-1 flex min-h-10 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted sm:min-h-0" suppressHydrationWarning>/);
+  assert.match(src("data-status.tsx"), /\{view === undefined && <div className="min-h-\[100dvh\]" data-status-held aria-hidden="true" \/>\}/);
+  assert.match(src("model-scorecard.tsx"), /<p className="mt-3 min-h-\[100dvh\] text-sm text-muted" data-scorecard-held>Loading the register…<\/p>/);
+  assert.match(src("free-sweep-2.tsx"), /\{feed === undefined && <p className=\{`text-sm text-muted \$\{hold \?\? ""\}`\}>Reading…<\/p>\}/);
+  assert.match(src("free-sweep-2.tsx"), /<Block feed=\{f\} hold="min-h-\[40rem\]">\n\s*\{\(d\) => \(\n\s*<div className="space-y-1">\n\s*<p className="text-sm">\n\s*<span className="font-mono font-semibold">\{num\(d\.total\)\}<\/span> trials due/);
+});

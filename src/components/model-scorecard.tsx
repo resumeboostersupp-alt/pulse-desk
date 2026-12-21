@@ -22,7 +22,9 @@ export function ModelScorecard({ tests }: { tests: RegisteredTest[] | null }) {
         Every model the site shows, in plain words. A model may be read as a forecast only where a test passed, and only for what that test checked. {SCORECARD.length} models, {tried} tests of them and their variants on history; the more variants of one idea are tried, the more likely one passes by luck, so each row says how many.
       </p>
       {!tests ? (
-        <p className="mt-3 text-sm text-muted">Loading the register…</p>
+        // tabs24: the register's table (about 1,850 px wide, 2,630 px on a phone) replaced this one line and pushed
+        // the rest of the Model page down (model/all 0.35 wide, live check 50734319098); the line holds a screen.
+        <p className="mt-3 min-h-[100dvh] text-sm text-muted" data-scorecard-held>Loading the register…</p>
       ) : (
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[40rem] text-left text-xs">

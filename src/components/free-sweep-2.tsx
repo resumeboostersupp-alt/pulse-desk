@@ -78,11 +78,12 @@ function Card({ title, children, credit, sources }: { title: string; children: R
 }
 
 /** One block of data: a heading, then the body when there is data, else a one-line status. */
-function Block<T>({ title, feed, children }: { title?: string; feed: FeedView<T> | null | undefined; children: (data: T) => ReactNode }) {
+/** `hold`: classes for the reading line that hold the place of what arrives (tabs24), e.g. a min height. */
+function Block<T>({ title, feed, children, hold }: { title?: string; feed: FeedView<T> | null | undefined; children: (data: T) => ReactNode; hold?: string }) {
   return (
     <div>
       {title && <h3 className="mb-1 text-sm font-medium">{title}</h3>}
-      {feed === undefined && <p className="text-sm text-muted">Reading…</p>}
+      {feed === undefined && <p className={`text-sm text-muted ${hold ?? ""}`}>Reading…</p>}
       {(feed === null || (feed && feed.data == null && !feed.off)) && <p className="text-sm text-muted">Could not be read just now.</p>}
       {feed?.off && <p className="text-sm text-muted">{feed.off}</p>}
       {feed?.data != null && children(feed.data)}
@@ -443,7 +444,9 @@ export function TrialsSweep2Card() {
   const f = pick(v, "trials");
   return (
     <Card title="Late-stage drug trials finishing soon" credit={CTGOV_CREDIT} sources={[{ name: "ClinicalTrials.gov", href: CTGOV_PAGE, feed: f, about: "Industry-led phase 3 trials whose primary completion date (when the main measurement on the last patient is taken) falls in the next 30 days, soonest first. Most dates are the sponsor's estimate and slip; results usually come weeks or months later. Sponsors are named as registered; many are private or foreign. Not matched to tickers." }]}>
-      <Block feed={f}>
+      {/* tabs24: "Reading…" became the trial list, filling the card to its 920 px cap and moving the page under it
+          (exploder/research 0.41 on a phone, live check 50734319098); the line holds most of the cap while read. */}
+      <Block feed={f} hold="min-h-[40rem]">
         {(d) => (
           <div className="space-y-1">
             <p className="text-sm">
