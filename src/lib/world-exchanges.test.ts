@@ -51,8 +51,11 @@ test("listed holidays: Hong Kong, Taipei and Mumbai only inside their lists' yea
   assert.equal(worldHoliday("HK", "2026-12-23"), false);
   assert.equal(worldHoliday("TW", "2027-02-02"), true); // settlement only, no trading
   assert.equal(worldHoliday("TW", "2027-02-01"), false); // the last trading day before the new year is a session
-  assert.equal(worldHoliday("TW", "2026-12-25"), null); // TWSE's list read covers 2027 only
-  assert.equal(holidayKnown("TW", "2026-12-25"), false);
+  // fresh1 (2026-12-21): the builder reads TWSE's own 2026 page as well, so Taipei's Constitution Day is a holiday.
+  assert.equal(worldHoliday("TW", "2026-12-25"), true);
+  assert.equal(holidayKnown("TW", "2026-12-25"), true);
+  assert.equal(worldHoliday("TW", "2025-12-25"), null); // before the list's years
+  assert.equal(holidayKnown("TW", "2025-12-25"), false);
   assert.equal(worldHoliday("NS", "2026-12-25"), true);
   assert.equal(worldHoliday("NS", "2027-01-26"), null); // NSE's list read covers 2026 only
 });
