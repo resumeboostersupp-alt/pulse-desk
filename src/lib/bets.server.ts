@@ -1750,7 +1750,7 @@ async function relatedGapsLive(sql: Sql, venueIn?: string, deadline = Date.now()
 
 /** The forward tally of buying "yes" at the asking price on bets priced 2 to 20, from the day after it was written down. */
 export type CheapYesTally = { since: string; settled: number; said: number; asked: number; came: number; result: number; se: number; t: number; needed: number };
-export type BetRecord = { venue: string; logged: number; bets: number; settled: number; waiting: number; since: string | null; bands: SureBand[]; cheapYes: CheapYesTally };
+export type BetRecord = { venue: string; logged: number; bets: number; settled: number; waiting: number; since: string | null; bands: SureBand[]; cheapYes: CheapYesTally; /** When these were counted (ISO); absent from a copy kept before tabs26. */ asOf?: string };
 
 /**
  * The forward record for one exchange: each settled bet counted once, at the
@@ -1758,27 +1758,26 @@ export type BetRecord = { venue: string; logged: number; bets: number; settled: 
  * however many days it was marked, so a long-running bet does not count many times.
  */
 export async function betRecord(sql: Sql, venue: string): Promise<BetRecord> {
-  const [counts] = await sql<{ logged: number; bets: number; since: string | null }>`
+  // tabs26: three reads side by side (they were four, one after the other; the cheap-yes marks are the same rows as the
+  // record's, from 2026-12-02 on, so they are picked out of it instead of read again).
+  const countsRead = sql<{ logged: number; bets: number; since: string | null }>`
     select count(*)::int as logged, count(distinct id)::int as bets, min(day)::text as since from bet_marks where venue = ${venue}`;
   // The question each bet is an outcome of, for the grouped standard error: the stored link, else the live list, else
   // (Kalshi) the event ticker, which is the market ticker without its last part. A bet with none is its own question.
-  const marks = await sql<{ price: number; bid: number; ask: number; yes: boolean; question: string | null }>`
-    select distinct on (m.id) m.price, m.bid, m.ask, r.yes,
+  const marksRead = sql<{ price: number; bid: number; ask: number; yes: boolean; forward: boolean; question: string | null }>`
+    select distinct on (m.id) m.price, m.bid, m.ask, r.yes, m.day >= date '2026-12-02' as forward,
       coalesce(e.event_id, b.event_id, case when m.venue = 'kalshi' and position('-' in m.id) > 0 then regexp_replace(m.id, '-[^-]*$', '') end) as question
     from bet_marks m join bet_results r on r.venue = m.venue and r.id = m.id
     left join bet_mark_events e on e.venue = m.venue and e.id = m.id
     left join bets b on b.venue = m.venue and b.id = m.id
     where m.venue = ${venue} and r.yes is not null and m.day <= (m.closes_at - interval '1 day')::date
     order by m.id, m.day desc`;
-  const [open] = await sql<{ n: number }>`
+  const openRead = sql<{ n: number }>`
     select count(distinct m.id)::int as n from bet_marks m where m.venue = ${venue} and not exists (select 1 from bet_results r where r.venue = m.venue and r.id = m.id)`;
+  const [[counts], marks, [open]] = await Promise.all([countsRead, marksRead, openRead]);
   const graded: GradedMark[] = marks.map((m) => ({ price: Number(m.price), bid: Number(m.bid), ask: Number(m.ask), yes: m.yes === true, question: m.question ?? null }));
   // Registered 2026-12-01 (cheap-yes-forward): only marks written from the day after count, so nothing already seen is in it.
-  const cheap = await sql<{ price: number; ask: number; yes: boolean }>`
-    select distinct on (m.id) m.price, m.ask, r.yes
-    from bet_marks m join bet_results r on r.venue = m.venue and r.id = m.id
-    where m.venue = ${venue} and r.yes is not null and m.day >= date '2026-12-02' and m.day <= (m.closes_at - interval '1 day')::date
-    order by m.id, m.day desc`;
+  const cheap = marks.filter((m) => m.forward === true);
   const scored = cheap.map((m) => ({ price: Number(m.price), ask: Number(m.ask), yes: m.yes === true })).filter((m) => m.price >= 0.02 && m.price <= 0.2 && m.ask > 0 && m.ask < 1);
   const n = scored.length;
   const results = scored.map((m) => (m.yes ? 1 : 0) - m.ask);

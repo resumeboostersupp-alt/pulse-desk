@@ -636,6 +636,7 @@ export type CongressPage = {
 
 type Built = { at: number; meta: CongressMeta; views: TradeView[]; scanned: ScannedView[] };
 let built: Built | null = null;
+let building: Promise<Built> | null = null;
 const BUILD_MS = 5 * 60_000;
 
 /** "sits on Financial Services; the site's map puts banks under it" from the overlapping seats and the stock's tags. */
@@ -651,13 +652,30 @@ function overlapPhrase(seats: Seat[], over: Set<string>, tags: Tag[]): string | 
 /** Every stored trade as page rows: the database's and the shipped record's (cached five minutes per server instance). */
 export async function buildViews(sql: Sql, now = Date.now()): Promise<Built> {
   if (built && now - built.at < BUILD_MS) return built;
-  const [legsKv, comKv, daysKv, indexKv, refusal, shipped] = await Promise.all([
+  // tabs26: a stock page asks for its member trades, its activity chip and its chart events at the same moment, and each
+  // built the whole record for itself on a cold server. They share one build.
+  if (building) return building;
+  const run = buildAll(sql, now);
+  building = run;
+  try {
+    return await run;
+  } finally {
+    if (building === run) building = null;
+  }
+}
+
+async function buildAll(sql: Sql, now: number): Promise<Built> {
+  // tabs26: every read that needs nothing from another goes out together; they went one after the other.
+  const [legsKv, comKv, daysKv, indexKv, refusal, shipped, trades, filings] = await Promise.all([
     readKv<StoredLegislators>(sql, LEGISLATORS_FEED),
     readKv<StoredCommittees>(sql, COMMITTEES_KEY),
     readKv<string[]>(sql, SEAT_DAYS_KEY),
     readKv<{ read: string }>(sql, INDEX_FEED),
     pausedHosts(sql, now),
     loadHistory(),
+    sql<Record<string, unknown>>`select * from congress_trades order by filing_date desc, doc_id desc, n asc limit 20000`,
+    sql<{ doc_id: string; year: number; status: string; rows: number; bioguide: string | null; filer_last: string; filer_first: string; state_dst: string; filing_date: unknown }>`
+      select doc_id, year, status, rows, bioguide, filer_last, filer_first, state_dst, filing_date from congress_filings`,
   ]);
   const legs = new Map((legsKv?.value.members ?? []).map((l) => [l.bioguide, l]));
   const names = new Map<string, string>(Object.entries(shipped?.committeeNames ?? {}));
@@ -667,14 +685,12 @@ export async function buildViews(sql: Sql, now = Date.now()): Promise<Built> {
     for (const s of c.subcommittees ?? []) names.set(`${c.thomas_id}${s.thomas_id}`, `${full}: ${s.name}`);
   }
   const days = daysKv?.value ?? [];
-  const snaps: SeatSnapshot[] = [];
-  for (const d of days) {
-    const s = await readKv<SeatSnapshot>(sql, `congress-seats:${d}`);
-    if (s) snaps.push(s.value);
-  }
+  // One read for every stored seat day (one is added each day the committees change), in the days' own order.
+  const seatRows = days.length ? await sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${days.map((d) => `congress-seats:${d}`)}::text[])` : [];
+  const seatBy = new Map(seatRows.map((r) => [r.key, asJson<SeatSnapshot>(r.value)]));
+  const snaps: SeatSnapshot[] = days.flatMap((d) => seatBy.get(`congress-seats:${d}`) ?? []);
   const { cheapUniverse } = await import("./cheap-universe-data.ts");
   const sectorOf = new Map(cheapUniverse.markets.map((m) => [m.s.toUpperCase(), { sec: m.sec, ind: m.ind }]));
-  const trades = await sql<Record<string, unknown>>`select * from congress_trades order by filing_date desc, doc_id desc, n asc limit 20000`;
   // dataaudit5 D6: splits after a trade's price was read put today's price on another share basis; the stored closes
   // are divided by those splits' factors (split-after.ts). Marketstack's stored splits and the Dividends tab's Yahoo
   // splits; a ticker in neither keeps its stored close (no split known).
@@ -698,8 +714,6 @@ export async function buildViews(sql: Sql, now = Date.now()): Promise<Built> {
     // no split store: the stored closes stand as read
   }
   const todayNy = newYorkNow(now).day;
-  const filings = await sql<{ doc_id: string; year: number; status: string; rows: number; bioguide: string | null; filer_last: string; filer_first: string; state_dst: string; filing_date: unknown }>`
-    select doc_id, year, status, rows, bioguide, filer_last, filer_first, state_dst, filing_date from congress_filings`;
   const yearOf = new Map(filings.map((f) => [f.doc_id, f.year]));
   type Raw = Record<string, unknown> & { who?: Who; why?: string | null; year?: number };
   const all: Array<{ t: Raw; source: "store" | "record" }> = [...trades.map((t) => ({ t: t as Raw, source: "store" as const })), ...record.map((h) => ({ t: h as unknown as Raw, source: "record" as const }))];
@@ -836,6 +850,7 @@ export async function buildViews(sql: Sql, now = Date.now()): Promise<Built> {
 /** Drops the cached rows (tests, and after a collector run). */
 export function forgetViews(): void {
   built = null;
+  building = null;
   summaryKept.clear();
   leanKept = null;
 }

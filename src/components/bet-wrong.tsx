@@ -10,6 +10,7 @@ import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { Chance } from "@/components/ui/chance";
 import { Fold } from "@/components/ui/fold";
+import { ReadAt } from "@/components/ui/read-at";
 import { Status } from "@/components/ui/status";
 import { fmtSignedPct } from "@/components/ui/format";
 
@@ -314,6 +315,7 @@ function PastPanel({ part, only }: { part: PastPart; only?: string }) {
           ) : (
             <span className="text-muted">This site's own record has no settled pick marked at {floor} or more yet.</span>
           )}
+          {part.asOf ? <> <ReadAt at={part.asOf} every="30 min" /></> : null}
         </p>
       </div>
       {rec.upsets.length > 0 && (

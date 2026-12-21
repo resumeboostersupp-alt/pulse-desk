@@ -32,6 +32,7 @@ import { chancePct, moveBesideLive, storedWhen } from "@/components/ui/bet-forma
 import { WrongRecord } from "@/components/bet-accuracy";
 import { LiveQuote } from "@/components/ui/live-quote";
 import { betUnderlying } from "@/lib/bet-underlying";
+import { ReadAt } from "@/components/ui/read-at";
 import { useShowFirst } from "@/components/ui/show-first";
 import { FIRST_ROWS } from "@/lib/show-first";
 
@@ -706,7 +707,7 @@ export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra }: { only
                     </table>
                   </div>
                   <p className="mt-2 text-xs text-muted">
-                    {record.settled.toLocaleString("en-US")} settled bets since {record.since}, each counted once at the last price written down at least a day before it closed; {record.waiting.toLocaleString("en-US")} more are waiting to settle.{Number.isFinite(Number(record.logged)) && Number.isFinite(Number(record.bets)) ? ` The record holds ${Number(record.logged).toLocaleString("en-US")} daily prices written down for ${Number(record.bets).toLocaleString("en-US")} bets (one price per bet per day).` : ""} "Result per share" is what buying the likelier side at that price made or lost on average. Near zero means the price was fair. The standard errors ("se") count the outcomes of one question as one draw, since one wins and the rest lose together; bets on different questions settling the same day can still move together, so read 2 se as a lean, not proof.
+                    {record.settled.toLocaleString("en-US")} settled bets since {record.since}, each counted once at the last price written down at least a day before it closed; {record.waiting.toLocaleString("en-US")} more are waiting to settle{record.asOf ? <> (counted <ReadAt at={record.asOf} every="30 min" />)</> : null}.{Number.isFinite(Number(record.logged)) && Number.isFinite(Number(record.bets)) ? ` The record holds ${Number(record.logged).toLocaleString("en-US")} daily prices written down for ${Number(record.bets).toLocaleString("en-US")} bets (one price per bet per day).` : ""} "Result per share" is what buying the likelier side at that price made or lost on average. Near zero means the price was fair. The standard errors ("se") count the outcomes of one question as one draw, since one wins and the rest lose together; bets on different questions settling the same day can still move together, so read 2 se as a lean, not proof.
                   </p>
                 </>
               )}

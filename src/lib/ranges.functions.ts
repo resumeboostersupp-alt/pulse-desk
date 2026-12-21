@@ -26,7 +26,28 @@ export type RangesNow = {
 const HOUR = 60 * 60 * 1000;
 let cache: { at: number; ttl: number; data: RangesNow } | null = null;
 
-export const loadRanges = createServerFn({ method: "GET" }).handler(async (): Promise<RangesNow> => rangesNow());
+/**
+ * tabs26: the ranges kept in kv for every server instance (stored-answer.server.ts). Each cold server read the whole daily
+ * history of every range market from Yahoo, one after the other, while a fund's page waited (up to 2.8 s in the live
+ * check). A range is issued from the last finished week or month and names its own dates, so an hour-old copy says the
+ * same thing; one older than six hours is not served. The answer keeps its own `checkedAt`.
+ */
+export const rangesAnswer = {
+  name: "ranges",
+  refreshMs: HOUR,
+  maxServeMs: 6 * HOUR,
+  compute: (): Promise<RangesNow> => rangesNow(),
+  keep: (d: RangesNow) => d.markets.length > 0,
+};
+
+export const loadRanges = createServerFn({ method: "GET" }).handler(async (): Promise<RangesNow> => {
+  try {
+    const { storedAnswer } = await import("@/lib/stored-answer.server");
+    return await storedAnswer(rangesAnswer);
+  } catch {
+    return rangesNow(); // no database on this host: read as before
+  }
+});
 
 async function readChart(symbol: string): Promise<YahooChart | null> {
   try {

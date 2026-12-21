@@ -17,7 +17,7 @@ export type LockedPart = {
   log: { lastAt: string | null; checks: number } | null;
 };
 export type DisagreePart = { rows: DisagreeRow[]; total: number; since: string | null; marks: number; usable: string[] };
-export type PastPart = { rates: VenueRates[]; record: UpsetTally; floor: number; atlasNote: string };
+export type PastPart = { rates: VenueRates[]; record: UpsetTally; floor: number; atlasNote: string; /** When the site's own record was counted (ISO). */ asOf?: string };
 export type WrongBoard = { venue: string | null; at: string; locked: Part<LockedPart>; disagree: Part<DisagreePart>; past: Part<PastPart> };
 
 /** Waits at most `ms` for a part, and turns a failure or a timeout into a plain sentence. */
@@ -99,6 +99,17 @@ async function pastPart(sql: Sql, venue: string | undefined): Promise<PastPart> 
   return { rates, record: upsetTally(graded, FLOOR, 20), floor: FLOOR, atlasNote: archiveAtlas.verdict.polymarket };
 }
 
+/**
+ * tabs26: the settled record changes only when the collector grades, and counting it reads the last mark of every settled
+ * bet, so one count is shared by every server for half an hour and shows the time it was made.
+ */
+export const PAST_KEEP_MS = 30 * 60_000;
+async function pastKept(sql: Sql, venue: string | undefined): Promise<PastPart> {
+  const { cachedRead } = await import("./store/cached-read.server.ts");
+  const got = await cachedRead(sql, `wrong-past:${venue ?? "both"}`, PAST_KEEP_MS, () => pastPart(sql, venue));
+  return { ...got.value, asOf: got.asOf };
+}
+
 /** One board per tab is kept this long, so opening the tab again does not ask the exchanges again. */
 const KEEP_MS = 90000;
 const kept = new Map<string, { at: number; p: Promise<WrongBoard> }>();
@@ -118,7 +129,7 @@ async function build(sql: Sql, venue: string | undefined): Promise<WrongBoard> {
   const [locked, disagree, past] = await Promise.all([
     part("The check for prices that contradict each other", 22000, () => lockedPart(sql, venue, started + 16000)),
     part("The forward record of outside sources", 15000, () => disagreePart(sql, venue)),
-    part("The record of past results", 12000, () => pastPart(sql, venue)),
+    part("The record of past results", 12000, () => pastKept(sql, venue)),
   ]);
   return { venue: venue ?? null, at: new Date().toISOString(), locked, disagree, past };
 }

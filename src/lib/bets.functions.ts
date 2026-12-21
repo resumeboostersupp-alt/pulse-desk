@@ -38,13 +38,29 @@ export const loadBets = createServerFn({ method: "POST" })
   });
 
 /** The forward record of backing the likelier side on one exchange. null when the database is not there. */
+/**
+ * tabs26: each exchange's record kept in kv for every server instance (stored-answer.server.ts). It changes only when the
+ * collector grades, yet every visit counted every stored mark again (2.3 to 6.3 s in the live check). The copy carries the
+ * time it was counted, which the page shows; one older than six hours is not served.
+ */
+export const betRecordAnswer = (venue: "kalshi" | "polymarket") => ({
+  name: `bet-record-${venue}`,
+  refreshMs: 30 * 60_000,
+  maxServeMs: 6 * 3600_000,
+  compute: async (): Promise<BetRecord> => {
+    const [{ getSql }, { betRecord }] = await Promise.all([import("@/lib/db"), import("@/lib/bets.server")]);
+    const asOf = new Date().toISOString();
+    return { ...(await betRecord(await getSql(), venue)), asOf };
+  },
+  keep: (d: BetRecord) => d.logged > 0,
+});
+
 export const loadBetRecord = createServerFn({ method: "POST" })
   .validator((input: { venue: string }) => input)
   .handler(async ({ data }): Promise<BetRecord | null> => {
     try {
-      const { getSql } = await import("@/lib/db");
-      const { betRecord } = await import("@/lib/bets.server");
-      return await betRecord(await getSql(), data.venue === "polymarket" ? "polymarket" : "kalshi");
+      const { storedAnswer } = await import("@/lib/stored-answer.server");
+      return await storedAnswer(betRecordAnswer(data.venue === "polymarket" ? "polymarket" : "kalshi"));
     } catch {
       return null;
     }
@@ -194,24 +210,30 @@ export const loadOutsideRecord = createServerFn({ method: "POST" }).handler(asyn
   }
 });
 
+type PicksBoardRead = Awaited<ReturnType<typeof import("@/lib/outside-ledger.server").picksBoard>>;
+/**
+ * tabs26: the board carries exchange quotes, so its kept copy is `priced`: never served past the ten minutes it always had.
+ * New is the refresh behind the answer from five minutes on, so a visitor in a busy spell no longer waits for a rebuild
+ * (2.9 to 5.1 s in the live check).
+ */
+export const betPicksAnswer = (venue: "kalshi" | "polymarket" | "both") => ({
+  name: `bet-picks-${venue}`,
+  refreshMs: 10 * 60_000,
+  priced: true,
+  compute: async (): Promise<PicksBoardRead> => {
+    const [{ getSql }, { picksBoard }] = await Promise.all([import("@/lib/db"), import("@/lib/outside-ledger.server")]);
+    return picksBoard(await getSql(), venue === "both" ? undefined : venue);
+  },
+});
+
 /** The likeliest winners and the bets an outside source says are priced wrong, for the top of the exchange tabs. */
 export const loadPicks = createServerFn({ method: "POST" })
   .validator((input: { venue?: string }) => input)
   .handler(async ({ data }) => {
     try {
-      const { getSql } = await import("@/lib/db");
-      const { picksBoard } = await import("@/lib/outside-ledger.server");
-      const sql = await getSql();
-      // Building this board reads up to 900 stored questions and took about 18 seconds a visit. Every quote on it is
-      // a stored one from lists refreshed about every half hour (the board states their time), so one build is kept
-      // for ten minutes and shared by every visitor.
-      const venue = data.venue === "kalshi" || data.venue === "polymarket" ? data.venue : "both";
-      const key = `bet-picks-board:${venue}`;
-      const [kept] = await sql<{ value: unknown; age: number }>`select value, extract(epoch from (now() - at)) / 60 as age from kv where key = ${key}`;
-      if (kept && Number(kept.age) < 10) return (typeof kept.value === "string" ? JSON.parse(kept.value) : kept.value) as Awaited<ReturnType<typeof picksBoard>>;
-      const board = await picksBoard(sql, data.venue);
-      await sql`insert into kv (key, value, at) values (${key}, ${JSON.stringify(board)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`.catch(() => undefined);
-      return board;
+      const { storedAnswer } = await import("@/lib/stored-answer.server");
+      // Building this board reads up to 900 stored questions. Every quote on it states its own time.
+      return await storedAnswer(betPicksAnswer(data.venue === "kalshi" || data.venue === "polymarket" ? data.venue : "both"));
     } catch {
       return null;
     }

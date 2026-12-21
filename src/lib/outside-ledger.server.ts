@@ -221,6 +221,9 @@ export async function picksBoard(sql: Sql, venueIn?: string): Promise<PicksBoard
   const { feeAt } = await import("@/lib/outside-ledger");
   const { predict } = await import("@/lib/predict");
   const rows: Awaited<ReturnType<typeof searchQuestions>>["rows"] = [];
+  // tabs26: the outside record needs nothing from the lists below, so it is read beside them, not after.
+  const recordRead = outsideRecord(sql);
+  recordRead.catch(() => undefined);
   // The stored lists' time: every quote on this board is a stored one, current only while that time is recent.
   let asOf: string | null = null;
   // The most traded questions, in order of trading; those with a clear favourite are kept below and shown surest first.
@@ -319,7 +322,7 @@ export async function picksBoard(sql: Sql, venueIn?: string): Promise<PicksBoard
     const quote = fresh ?? storedQuote({ bid: top?.bid ?? null, ask: top?.ask ?? null, bidSize: s?.bidSize, askSize: s?.askSize, closesAt: w.closesAt, readAt: stampIso(top?.readAt ?? null), feeRate: w.venue === "polymarket" ? s?.feeRate ?? null : undefined });
     winners[i] = { ...w, quote: { line: favouriteLine(w.venue, w.prediction.pick.yesSide ? "yes" : "no", quote, now), quote, close: closeInfo(quote.closeTime ?? w.closesAt, quote.eventTime), source: fresh ? "live" : "stored" } };
   }
-  const record = await outsideRecord(sql);
+  const record = await recordRead;
   const wrong = record.gaps
     .filter((g) => !venue || g.venue === venue)
     .map((g) => {
