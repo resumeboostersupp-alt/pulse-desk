@@ -272,10 +272,24 @@ export function topicTab(category: string, title = ""): "politics" | "economy" |
 
 // ------------------------------------------------------------------ statistics shared by the forward tests
 
-export type Stat = { n: number; clusters: number; mean: number | null; se: number | null; t: number | null };
+export type Stat = {
+  n: number;
+  clusters: number;
+  mean: number | null;
+  se: number | null;
+  t: number | null;
+  /** Set only when the rows carry outcomes and every one agrees; se is then at least `floor` (see clusteredMean). */
+  oneWay?: "won" | "lost";
+  floor?: number;
+};
 
-/** Mean of x with a standard error grouped by cluster (each cluster's summed residual; CR1 scaling). */
-export function clusteredMean(rows: Array<{ cluster: string; x: number }>): Stat {
+/**
+ * Mean of x with a standard error grouped by cluster (each cluster's summed residual; CR1 scaling). When every row
+ * carries its outcome (`won`) and price paid (`p`) and all outcomes agree, the residuals hold only the spread of prices
+ * paid, so the error is at least the coin-flip floor sqrt(p(1-p)/clusters) at the mean price (bets11; bets10 found a t
+ * of 38.5 on 18 markets that all won). Rows without outcomes read exactly as they always have.
+ */
+export function clusteredMean(rows: ReadonlyArray<{ cluster: string; x: number; won?: boolean; p?: number }>): Stat {
   const n = rows.length;
   if (!n) return { n: 0, clusters: 0, mean: null, se: null, t: null };
   const mean = rows.reduce((a, r) => a + r.x, 0) / n;
@@ -286,6 +300,13 @@ export function clusteredMean(rows: Array<{ cluster: string; x: number }>): Stat
   let ss = 0;
   for (const v of g.values()) ss += v * v;
   const se = Math.sqrt((G / (G - 1)) * ss) / n;
+  const first = rows[0].won;
+  if (first != null && rows.every((r) => r.won === first && r.p != null)) {
+    const p = rows.reduce((a, r) => a + (r.p as number), 0) / n;
+    const floor = Math.sqrt(Math.max(0, p * (1 - p)) / G);
+    const wide = Math.max(se, floor);
+    return { n, clusters: G, mean, se: wide, t: wide > 0 ? mean / wide : null, oneWay: first ? "won" : "lost", floor };
+  }
   return { n, clusters: G, mean, se, t: se > 0 ? mean / se : null };
 }
 

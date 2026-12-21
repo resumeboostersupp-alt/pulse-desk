@@ -19,6 +19,23 @@ const BUDGET_MS = 20000;
 /** Hours between refreshes. Prices on the page are as of the last one. */
 /** Half an hour. Polymarket's most traded events are re-read every time; Kalshi's whole list takes four or five passes, so about two and a half hours. */
 export const BETS_EVERY_HOURS = 0.5;
+/**
+ * bets11 (fresh1's finding): a refresh is skipped only while BOTH exchanges' newest stored rows are under twenty minutes
+ * old. The collector runs about every thirty minutes, so the old rule (the newest row of either exchange under thirty
+ * minutes) often found 29 minutes and skipped, and the lists refreshed about hourly. Twenty minutes is the refresh
+ * claim's own window (claim "bets-started"), so two runs inside one window still cannot both refresh.
+ */
+export const BETS_SKIP_HOURS = 20 / 60;
+export const BET_VENUES = ["kalshi", "polymarket"] as const;
+
+/** True when every exchange's newest stored row is younger than BETS_SKIP_HOURS (ages in hours, by venue). */
+export function betsFresh(ages: ReadonlyArray<{ venue: string; age: number | null }>, skipHours = BETS_SKIP_HOURS): boolean {
+  const by = new Map(ages.map((a) => [a.venue, a.age == null ? null : Number(a.age)]));
+  return BET_VENUES.every((v) => {
+    const a = by.get(v);
+    return a != null && Number.isFinite(a) && a < skipHours;
+  });
+}
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -237,8 +254,10 @@ export async function readSeriesFees(sql: Sql, deadline: number): Promise<number
 /** Refreshes the stored bets when the last refresh is old enough. Returns a line for the collector's log. */
 export async function refreshBets(sql: Sql, force = false, deadline = Date.now() + BUDGET_MS + 10000): Promise<string> {
   if (!force) {
-    const [last] = await sql<{ age: number | null }>`select extract(epoch from (now() - max(seen_at))) / 3600 as age from bets`;
-    if (last?.age != null && Number(last.age) < BETS_EVERY_HOURS) return "bets fresh";
+    // Per exchange: a list that is behind is refreshed even while the other is fresh. A Kalshi refusal still pauses
+    // Kalshi (loadRefusals below; its reads stop at once while it cools off), never worked around.
+    const ages = await sql<{ venue: string; age: number | null }>`select venue, extract(epoch from (now() - max(seen_at))) / 3600 as age from bets group by venue`;
+    if (betsFresh(ages)) return "bets fresh";
   }
   if (timeLeft(deadline) < 8000) return "bets refresh skipped: too little time left in this run";
   // If a refresh was cut off by the host before it could finish, do not start another on every run: one attempt
