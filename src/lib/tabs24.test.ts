@@ -154,3 +154,13 @@ test("52-week place: Undervalued's column reads the page's rows once and sits af
   assert.match(u, /<NextReport symbol=\{r\.s\} \/> \},\n\s*\{ key: null, group: "", label: "52-week place"/);
   assert.match(u, /<Range52s\.Provider value=\{places\}>/);
 });
+
+// ---------------------------------------------------------------- Dividends: the next report in the row's drawer
+// tabs23's list for Dividends, item 3: dividend decisions come with results; the drawer gave the next ex-day only.
+
+test("dividends: the drawer's facts add the company's next report, read for the open row only", async () => {
+  const { readFileSync } = await import("node:fs");
+  const d = readFileSync(new URL("../components/dividends-tab.tsx", import.meta.url), "utf8");
+  assert.match(d, /const earnings = useNextEarnings\(\[row\.s\]\);/);
+  assert.match(d, /\["Next ex-day", [^\n]+\n\s*\["Next report", <EarningsCell key="er" got=\{earnings\} symbol=\{row\.s\} \/>/);
+});

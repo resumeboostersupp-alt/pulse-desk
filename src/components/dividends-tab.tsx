@@ -12,6 +12,7 @@ import { CAP_BANDS, DESCRIPTIVE, figureChecksLast, FORM_LABEL, FORM_TEXT, NO_FIL
 import { View } from "@/components/ui/page-views";
 import { WindowedTable } from "@/components/ui/windowed-table";
 import { DetailDrawer } from "@/components/ui/detail-drawer";
+import { EarningsCell, useNextEarnings } from "@/components/ui/earnings-cell";
 import { CsvButton } from "@/components/ui/csv-button";
 import { KpiRow, type Kpi } from "@/components/ui/kpi-row";
 import { Pill } from "@/components/ui/pill";
@@ -273,6 +274,9 @@ function Detail({ row }: { row: DivRow }) {
     };
   }, [fetchDetail, row.s]);
   const s = d?.summary ?? null;
+  // tabs24: the company's next report beside its next ex-day (a dividend is raised, held or cut with the results), from
+  // the earnings dates the site stores; one read for the open row.
+  const earnings = useNextEarnings([row.s]);
   const facts: Array<[string, ReactNode, string?]> = [
     ["Trailing yield", row.basisBreak ? "not shown: a split since the read?" : lvl(row.yT, 2), row.basisBreak ? `The ${row.pDay} close of ${money(row.p)} is ${(row.basisBreak.readClose / row.p).toFixed(2)} times off the close at the read of ${row.basisBreak.readDay}; the payments on file are per the old share. It is read again first.` : `${money(row.ttm)} a share over the 365 days to ${row.asOf}, on the ${row.pDay} close of ${money(row.p)}`],
     ["Forward yield", row.basisBreak ? "not shown until the next read" : row.yF == null ? "no fixed rate" : lvl(row.yF, 2), row.fwd != null ? `${money(row.fwd)} a share a year at the latest regular payment` : undefined],
@@ -282,6 +286,7 @@ function Detail({ row }: { row: DivRow }) {
     ["Total return, 5 years", row.tr5 == null ? "–" : `${pct(row.tr5)} a year`, row.pr5 != null ? `price alone ${pct(row.pr5)} a year` : undefined],
     ["Total return, 10 years", row.tr10 == null ? "–" : `${pct(row.tr10)} a year`, row.pr10 != null ? `price alone ${pct(row.pr10)} a year` : undefined],
     ["Next ex-day", row.nextEst ? `~${row.nextEst}` : "–", "an estimate from past dates, not an announcement"],
+    ["Next report", <EarningsCell key="er" got={earnings} symbol={row.s} />, "a dividend is usually raised, held or cut with the results"],
   ];
   return (
     <div className="space-y-4">
