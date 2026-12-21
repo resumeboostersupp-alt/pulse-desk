@@ -155,7 +155,7 @@ test("formulas: the Dividends yields, returns per year, Undervalued's figures an
   const wrong = returnsPerYear({ s: "X", yT: null, pDay: "", through, pr5: 0.2, pr10: pr5, tr1: pr5 }, months, events);
   assert.deepEqual(wrong.map((g) => g?.ok), [false, true, false], "a price return not over five years, and a total return without the payments");
   // Undervalued: SUPN shown at 25.5% though the Dividends tab marks it extreme (before audit1 b), KO as its tab's figure.
-  const view = new Map([["SUPN", { ...off, yT: 8.13 / 31.91, traps: ["extreme" as const] }], ["KO", ko]]);
+  const view = new Map<string, import("./formulas.ts").ViewRow>([["SUPN", { ...off, yT: 8.13 / 31.91, traps: ["extreme"] }], ["KO", ko]]);
   const [vy, pe, vpx] = valueFigures([
     { symbol: "SUPN", day: "2026-12-18", close: 31.91, div_yield: 8.13 / 31.91, pe: 12, fwd_pe: null, market_value: 1e9, row_pe: 12 },
     { symbol: "KO", day: "2026-12-18", close: 70, div_yield: 2.04 / 70, pe: -3, fwd_pe: 20, market_value: 3e11, row_pe: -3 },
