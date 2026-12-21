@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "The full data sweep: 501 real errors found in 7.5 million rows, 301 fixed or kept out",
+    changes: [
+      { kind: "fix", text: "The nightly cross-check no longer counts a Marketstack dividend rounded to the cent as a disagreement (278 of 296), and names the cause of each one left, so \"apart\" on Data status means a real difference." },
+      { kind: "fix", text: "Undervalued no longer shows a dividend yield the Dividends tab marks to be checked (SUPN 25.5% from one payment, AD 57.5% from special distributions); a year with specials shows the regular yield." },
+      { kind: "data", text: "Eighteen impossible December dividend marks (PARA 58,997%) are left out of the monthly dividend portfolios, by a rule registered before any portfolio was formed." },
+      { kind: "data", text: "Every stored dataset can be checked row by row across its whole history (44 checks), and each tab's headline figures (dividend yields, returns per year, Undervalued's yield and P/E, best bets' fees and costs, the scan's returns and 3-month highs and lows) can be recomputed from their stored rows; three new hourly checks watch the scan store and the yields." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "Bet results arrive sooner, and every market line says what it costs to buy now",
     changes: [
       { kind: "fix", text: "Kalshi and Polymarket results reach the record hours sooner: a market still trading in the first day after its end date is checked again every two hours instead of six." },
