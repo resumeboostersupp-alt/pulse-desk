@@ -417,8 +417,11 @@ export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra }: { only
     <div className="space-y-4">
       <header className="px-1">
         <p className="text-xs font-semibold uppercase tracking-wider text-muted">{only ? VENUE[only] : "Both exchanges"}</p>
-        <h1 className="mt-0.5 text-2xl font-semibold tracking-tight">{questions ? `${questions.toLocaleString("en-US")} open questions${only ? ` on ${VENUE[only]}` : " across Kalshi and Polymarket"}` : "Open questions"}</h1>
-        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted" suppressHydrationWarning>
+        {/* tabs24: on a phone the count's title ("70,752 open questions across Kalshi and Polymarket") and the live line
+            each take two lines where "Open questions" and "Asking … for live prices…" took one, and the 52 px moved the
+            whole page (bets/all and polymarket/all 0.548 on a phone, live check 50734319098); both hold two lines there. */}
+        <h1 className="mt-0.5 min-h-16 text-2xl font-semibold tracking-tight sm:min-h-0">{questions ? `${questions.toLocaleString("en-US")} open questions${only ? ` on ${VENUE[only]}` : " across Kalshi and Polymarket"}` : "Open questions"}</h1>
+        <p className="mt-1 flex min-h-10 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted sm:min-h-0" suppressHydrationWarning>
           <span className={`inline-block h-2 w-2 shrink-0 rounded-full ${allLive ? "animate-pulse bg-up" : "bg-muted"}`} aria-hidden="true" />
           <span className="min-w-0 flex-1">{liveLine}</span>
         </p>
