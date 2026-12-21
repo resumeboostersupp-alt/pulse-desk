@@ -8452,6 +8452,21 @@
       "kill": "One test run. A failed idea is not retried here with other windows, thresholds or horizons.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-21-learn8-edge-scan'.",
       "entered": "2026-12-21 by the learn8 builder, before scripts/learn8.mjs existed and before any of its events were counted or returns read."
+    },
+    {
+      "id": "2026-12-21-learn8-edge-scan-early-look",
+      "registered": "2026-12-21",
+      "registeredAt": "2026-12-21T10:43Z",
+      "family": "learn8-edge-scan-2026-12-21",
+      "planItem": "owner 2026-12-21: \"Can we do a search to see if we have an current edges we can win with\" and \"Keep upgrading everything all tabs all data and all formulas\" (learn8-brief.md). Item 4.",
+      "amends": "2026-12-21-learn8-edge-scan",
+      "claim": "DISCLOSURE, no pass bar: the results of two of the six ideas in 2026-12-21-learn8-edge-scan (BOND-END and REBALANCE) were seen before that entry's count-only step.",
+      "what": "At 2026-12-21 10:42Z, after the entry was pushed (commit da68b4e8, 10:39Z), a test of the script on made-up stocks read the real SPY, IEF, TLT and BIL charts cached on the builder's machine and printed both ideas' results. The entry says counts are committed first and returns are read once, so its order was broken for these two. The four stock ideas read made-up prices in that test: nothing about them was seen.",
+      "seen": "BOND-END: train 115 months, mean +0.46%, t 3.25; holdout 119 months, mean +0.16%, t 1.23. REBALANCE: train 149 months, mean +0.65%, t 2.78; holdout 143 months, mean +0.03%, t 0.18. Neither clears the bar of t 2.0. The full output is research/learn8/edges-early-look.json.",
+      "rule": "Nothing in the entry changes: not the six ideas, their dates, costs, bar or the correction over six. The lines that compute these two are the ones that ran then; the only edit since is that a test run now uses made-up funds. The registered run scores both again with the other four, and its result stands even if it is the same to the last digit.",
+      "kill": "Neither idea is retried here with another window, cost or split.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-21-learn8-edge-scan-early-look' (descriptive record).",
+      "entered": "2026-12-21 by the learn8 builder, before the count-only run and the test run."
     }
   ]
 }
