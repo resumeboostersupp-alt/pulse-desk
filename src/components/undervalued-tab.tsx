@@ -4,6 +4,7 @@
 // row with one verdict, BUY or NOT A BUY, and its reason (src/lib/value/view.ts valueVerdict). Every figure carries its
 // date and source on hover, and a missing figure says why. The score and the verdict are not tested yet: a forward
 // record is registered (2026-12-14-value1-value-score-forward) and the page says so on one small line.
+import { SinceCall } from "@/components/since-call";
 import { useEffect, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadValue, loadValueForSymbol, type PastTest, type ValueFor, type ValueListRow, type ValueLoad, type ValueQuery, type Verdict } from "@/lib/value/value.functions";
@@ -66,7 +67,8 @@ const COLS: Col[] = [
   { key: "rank", group: "", label: "#", title: "The list's own order: quality passes, then unclear, then value trap risk; within each, value score high to low", cell: (r) => r.rank },
   { key: null, group: "", label: "Stock", title: "Opens the stock's page", cell: (r) => <a className="font-medium hover:underline" href={marketHref(r.s, "equity")} title={r.n}>{r.s}<span className="ml-1 hidden font-normal text-muted xl:inline">{r.n.slice(0, 24)}</span></a> },
   { key: "score", group: "Score", label: "Value score", title: "Valuation plus the momentum tilt, 0 to 100 (higher = cheaper on these measures). Not tested yet.", cell: (r) => <span title={`Valuation ${r.valuation}, tilt ${r.tilt > 0 ? "+" : ""}${r.tilt}`}>{r.score.toFixed(1)}</span> },
-  { key: "close", group: "", label: "Price", title: "The session close", cell: (r) => <span title={`The ${r.day} close; source: ${SOURCES.close}`}>${r.close.toFixed(2)}</span> },
+  // tabs21: under the close the score was worked on, the price now and the move since, once the stream has a newer print.
+  { key: "close", group: "", label: "Price", title: "The session close the score was worked on; under it, the price now and the move since when the stream has a newer print", cell: (r) => <><span title={`The ${r.day} close; source: ${SOURCES.close}`}>${r.close.toFixed(2)}</span><SinceCall symbol={r.s} kind="equity" close={r.close} day={r.day} compact /></> },
   { key: "marketValue", group: "", label: "Mkt value", title: "Close times the filed share count (split adjusted)", cell: (r) => <span title={secTitle(r, "Market value")}>{bn(r.marketValue)}</span> },
   { key: null, group: "", label: "Sector", title: "Nasdaq's sector for the listing", cell: (r) => <span className="text-muted">{r.sector || "–"}</span> },
   { key: "pe", group: "Valuation", label: "P/E", title: "Price over twelve months' earnings", cell: (r) => <F f={r.ratios.pe} show={(v) => v.toFixed(1)} title={secTitle(r, "P/E")} /> },

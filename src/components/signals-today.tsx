@@ -10,6 +10,7 @@ import { READING_WORDS, REASON_WORDS, isBuyCode, verdictRank, type Reading, type
 import { VerdictBadge } from "@/components/signal-card";
 import { marketHref, screenerHref } from "@/lib/market-address";
 import { verdictWord } from "@/lib/rating-words";
+import { SinceCall } from "@/components/since-call";
 
 type Kind = "equity" | "crypto" | "fx" | "futures";
 type Starred = { id: string; symbol: string; name: string; kind: Kind };
@@ -191,6 +192,7 @@ function SignalsTodayHolder({ starred }: { starred: number }) {
       <span className="min-w-0 text-sm">
         <span className="font-mono font-medium">XXXX</span> <span className="text-muted">Company name</span>
         <span className="block truncate text-[11px] text-muted">Reading: Buy signal · Not tested yet</span>
+        <span className="block truncate text-[11px] text-muted">Dec 18 close 12.10</span>
       </span>
     </li>
   );
@@ -246,6 +248,8 @@ export function SignalsToday({ watch, onOpen }: { watch: readonly Starred[]; onO
       <button type="button" onClick={() => onOpen({ id: x.s, symbol: x.s, name: x.n, kind: x.kind })} className="min-w-0 text-left text-sm hover:text-primary" title={x.why || undefined}>
         <span className="font-mono font-medium">{x.s}</span> <span className="text-muted">{x.n !== x.s ? x.n : ""}</span>
         <span className="block truncate text-[11px] text-muted">Reading: {READING_WORDS[x.r]} · {x.note ?? (x.tested ? "Named by a rule whose test passed" : "Not tested yet")}</span>
+        {/* tabs21: the close the reading was made on, and the move since once the stream has a newer print. */}
+        <SinceCall symbol={x.s} kind={x.kind} close={x.close} day={x.day} />
       </button>
     </li>
   );

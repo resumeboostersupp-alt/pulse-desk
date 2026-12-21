@@ -698,7 +698,32 @@ export function sitePick(card: Pick<EventCard, "venue" | "subject" | "title" | "
 }
 
 /** A set that locks in money, as the regular check keeps it (mispriced.ts LockedRow, the fields the cards read). */
-export type KeptLock = { kind: string; venue: string; title: string; legs: Array<{ event: string; url: string }>; profit: number; outlay: number; checkedAt: string; url: string; /** The outcomes' names, for a one-winner field. */ labels?: string[] };
+export type KeptLock = { kind: string; venue: string; title: string; legs: Array<{ event: string; url: string }>; profit: number; outlay: number; checkedAt: string; url: string; /** The outcomes' names, for a one-winner field. */ labels?: string[];
+  /** tabs21: days until the last bet closes (the money is tied up until then), and what the same outlay would earn in Treasury bills over them, as the regular check kept them; null or absent when not known. */
+  days?: number | null; cash?: number | null };
+
+/**
+ * tabs21 ("what's missing" on Bets): what a lock-in set is worth for the time the money is tied up. "$452 on $87,638"
+ * read as free money; it is 0.5% over two years, about a quarter of a percent a year, and Treasury bills would earn
+ * more on the same money. Uses only the regular check's own kept figures (days to the last close, its bill estimate).
+ */
+export function lockWorth(l: Pick<KeptLock, "profit" | "outlay" | "days" | "cash">): { text: string; beatsBills: boolean | null } {
+  const head = `locks in ${usd(l.profit)} on ${usd(l.outlay)} after fees`;
+  if (!(l.outlay > 0) || !(l.profit > 0)) return { text: head, beatsBills: null };
+  const pctTxt = (x: number) => `${x >= 0.1 ? (x * 100).toFixed(0) : (x * 100).toFixed(x >= 0.01 ? 1 : 2)}%`;
+  const share = l.profit / l.outlay;
+  const days = l.days != null && Number.isFinite(l.days) && l.days >= 0 ? Math.max(1, Math.round(l.days)) : null;
+  if (days == null) return { text: `${head} (${pctTxt(share)}; when it pays is not known)`, beatsBills: null };
+  const yearly = days >= 30 ? Math.pow(1 + share, 365 / days) - 1 : null;
+  const when = days >= 60 ? `${Math.round(days / 30.4)} months` : `${days} day${days === 1 ? "" : "s"}`;
+  let text = `${head}: ${pctTxt(share)} paid in about ${when}${yearly != null ? `, about ${pctTxt(yearly)} a year` : ""}`;
+  let beatsBills: boolean | null = null;
+  if (l.cash != null && Number.isFinite(l.cash) && l.cash >= 0) {
+    beatsBills = l.profit > l.cash;
+    text += `; Treasury bills would earn about ${usd(l.cash)} on the same money, ${beatsBills ? "less than this" : "more than this"}`;
+  }
+  return { text, beatsBills };
+}
 
 /**
  * Money on the table for one card: kept lock-in sets whose legs name this event on this exchange; cross-exchange gaps
@@ -712,7 +737,7 @@ export function moneyFor(card: Pick<EventCard, "venue" | "title" | "url" | "seen
     if (!venueOk || !l.legs.some((g) => g.event === card.title)) continue;
     // Nothing standing at the quote: a lock-in that rounds to $0.00 is not money on the table.
     if (!(l.profit >= 0.005) || !(l.outlay >= 0.005)) continue;
-    out.push({ kind: "lock-in set", text: `${l.kind === "cross" ? "A pair across the two exchanges" : "A set of this question's outcomes"} locks in ${usd(l.profit)} on ${usd(l.outlay)} after fees`, profit: l.profit, checkedAt: l.checkedAt, url: l.url || null });
+    out.push({ kind: "lock-in set", text: `${l.kind === "cross" ? "A pair across the two exchanges" : "A set of this question's outcomes"} ${lockWorth(l).text}`, profit: l.profit, checkedAt: l.checkedAt, url: l.url || null });
   }
   for (const o of outcomes) {
     if (o.other?.afterFees != null && o.other.afterFees > EPS) out.push({ kind: "cross gap", text: `"${o.label}": holding both sides across the exchanges pays ${fmtCents(o.other.afterFees)} a pair after fees, at the stored quotes`, profit: o.other.afterFees, checkedAt: card.seenAt, url: o.other.url || null });
@@ -855,7 +880,7 @@ export function opportunities(input: {
   const open = input.rows.filter((r) => venueOk(r.venue) && r.price != null && (!r.closesAt || Date.parse(r.closesAt) > input.now));
   const out: Opportunity[] = [];
   const locks = input.locks.filter((l) => venueOk(l.venue) && l.profit > 0).sort((a, b) => b.profit - a.profit).slice(0, per);
-  for (const l of locks) out.push({ kind: "lock-in set", title: l.title, detail: `locks in ${usd(l.profit)} on ${usd(l.outlay)} after fees`, venue: l.venue, url: l.url || null, at: l.checkedAt, value: l.profit });
+  for (const l of locks) out.push({ kind: "lock-in set", title: l.title, detail: lockWorth(l).text, venue: l.venue, url: l.url || null, at: l.checkedAt, value: l.profit });
   const otherFor = otherIndex(input.rows, input.matched);
   const gaps: Opportunity[] = [];
   for (const r of open) {
