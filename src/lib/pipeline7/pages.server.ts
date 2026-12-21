@@ -55,7 +55,8 @@ async function closesFor(sql: Sql, symbols: readonly string[], day: string): Pro
 
 type Check = { tab: string; run: (sql: Sql, ctx: Ctx) => Promise<Subjects> };
 type Subjects = Partial<Record<"page-close" | "page-move" | "page-ratio" | "page-count" | "page-cost", Array<Subject | null>>>;
-type Ctx = { day: string; seed: string; n: number };
+/** `blank`: per tab, moves shown empty that the stored closes can give, of the moves looked at. */
+type Ctx = { day: string; seed: string; n: number; blank: Record<string, { n: number; of: number; examples: string[] }> };
 
 /** One stock row's close, day move and 20-session move against the stored closes. */
 type StockFig = { symbol: string; day: string; close: number | null; ret1?: number | null; ret20?: number | null };
@@ -63,6 +64,16 @@ async function stockFigures(sql: Sql, tab: string, rows: readonly StockFig[], ct
   const c = await closesFor(sql, rows.map((r) => r.symbol), ctx.day);
   const closes: Array<Subject | null> = [];
   const moves: Array<Subject | null> = [];
+  // A move the tab carries but shows empty (null, not absent) while both stored closes are there.
+  const look = (what: string, shown: number | null | undefined, stored: number | null) => {
+    if (shown === undefined || stored == null) return;
+    const b = (ctx.blank[tab] ??= { n: 0, of: 0, examples: [] });
+    b.of++;
+    if (shown === null) {
+      b.n++;
+      if (b.examples.length < 3) b.examples.push(what);
+    }
+  };
   for (const r of rows) {
     const raw = c.raw.get(r.symbol);
     const adj = c.adj.get(r.symbol);
@@ -71,7 +82,9 @@ async function stockFigures(sql: Sql, tab: string, rows: readonly StockFig[], ct
     const wide = w && w.day === r.day ? w : null;
     closes.push(pair(r.symbol, r.day, tab, r.close, long ?? wide?.price, long != null ? "daily closes" : "wide daily read"));
     const day = adj?.has(r.day) ? dayMove(adj, r.day) : wide?.price != null && wide.prev != null && wide.prev > 0 ? wide.price / wide.prev - 1 : null;
+    look(`${r.symbol} day move`, r.ret1, day);
     moves.push(pair(`${r.symbol} day move`, r.day, tab, r.ret1, day, adj?.has(r.day) ? "daily closes" : "wide daily read"));
+    if (adj?.has(r.day)) look(`${r.symbol} 20-session move`, r.ret20, sessionMove(adj, r.day, 20));
     if (r.ret20 != null && adj?.has(r.day)) moves.push(pair(`${r.symbol} 20-session move`, r.day, tab, r.ret20, sessionMove(adj, r.day, 20), "daily closes"));
   }
   return { "page-close": closes, "page-move": moves };
@@ -202,7 +215,7 @@ export type PageRun = { kinds: KindResult[]; notes: string[]; sampled: Record<st
 export async function checkPages(sql: Sql, opts: { now?: number; perTab?: number; until?: number } = {}): Promise<PageRun> {
   const now = opts.now ?? Date.now();
   const day = lastClosedSession(now, 15);
-  const ctx: Ctx = { day, seed: new Date(now).toISOString().slice(0, 10), n: opts.perTab ?? PER_TAB };
+  const ctx: Ctx = { day, seed: new Date(now).toISOString().slice(0, 10), n: opts.perTab ?? PER_TAB, blank: {} };
   const subjects: Record<string, Subject[]> = {};
   const notes: string[] = [];
   const sampled: Record<string, number> = {};
@@ -225,6 +238,7 @@ export async function checkPages(sql: Sql, opts: { now?: number; perTab?: number
       notes.push(`page check: ${c.tab} could not be read (${error instanceof Error ? error.message.slice(0, 100) : "unknown"})`);
     }
   }
+  for (const [tab, b] of Object.entries(ctx.blank)) if (b.n) notes.push(`page check: ${tab} shows no figure for ${b.n} of ${b.of} moves the stored closes can give (${b.examples.join(", ")})`);
   const kinds = (["page-close", "page-move", "page-ratio", "page-count", "page-cost"] as const).filter((k) => subjects[k]?.length).map((k) => reconcileKind(k, subjects[k]));
   return { kinds, notes, sampled };
 }

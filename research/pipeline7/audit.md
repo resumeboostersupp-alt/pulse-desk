@@ -32,6 +32,8 @@ per kind newly apart:
 | Live now | stocks up and down |
 | Best bets | cost from each side's price and fee |
 
+A move a stock tab shows empty although both stored closes are there is named in the notes.
+
 It does not cover the weather, politics, sports, macro, crypto, currency or futures tabs. It samples: a clean night is not proof that every row is right.
 
 ## Checked and not changed

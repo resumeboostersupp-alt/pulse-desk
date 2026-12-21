@@ -118,6 +118,10 @@ test("page check: a planted wrong close and a move over the wrong days are found
   assert.deepEqual([kind("page-move").compared, kind("page-move").apart], [4, 1]);
   assert.match(kind("page-move").top[0].subject, /BADD 20-session move/);
   assert.ok(!r.notes.some((n) => /could not be read/.test(n)), r.notes.join("; "));
+  assert.ok(!r.notes.some((n) => /shows no figure/.test(n)));
+  // A move left empty though both closes are stored is named, not skipped (a scan stock's moves blanked, 2026-12-21).
+  await sql.query("update kv set value = $1::jsonb where key = 'screen-all'", [JSON.stringify({ day: "2026-12-18", rows: [{ s: "GOOD", k: "stock", f: { lastClose: at(good) } }] })]);
+  assert.match((await checkPages(sql, { now: NOW })).notes.join("; "), /Screen everything shows no figure for 2 of 2 moves the stored closes can give \(GOOD day move, GOOD 20-session move\)/);
 });
 
 test("Screen everything and the breadth counts across a 2-for-1 split (formulas1 L3, failing first: -48% over three months): read on one share basis, with a year of history", async () => {
