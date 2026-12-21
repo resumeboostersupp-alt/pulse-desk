@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "A missing dividend payment is flagged only when it is the company's own",
+    changes: [
+      { kind: "fix", text: "Dividends: \"payment missing\" now appears only when the amount and the date fit that company's own payments, so preferred-share dividends and spin-offs no longer raise it." },
+      { kind: "data", text: "Dividends: a payer whose whole list is short (Honda, Sony, Main Street Capital) now says \"list incomplete\", so you know not to rely on its yield." },
+      { kind: "fix", text: "Screen everything: moves are worked out again whenever the nightly scan is corrected. Vishay's 20-session move showed +5.8% where the right figure was +6.3%." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "What changed since your last look, and shorter waits",
     changes: [
       { kind: "feature", text: "Today: \"What changed\" now compares with your last look at the page: your starred markets first, then price flags, pick lists, evidence, tests, bet prices and House filings, each from the site's stored rows. The time of your last look is kept in your browser only." },
