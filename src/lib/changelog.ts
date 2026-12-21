@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "A day change is always measured from the session before",
+    changes: [
+      { kind: "fix", text: "A stock's day change is now always measured from the session before, so a two-day move can no longer show as one day's. TK, HL and NWL showed one for December 18." },
+      { kind: "fix", text: "When the price source leaves out a session, the day change uses the site's own stored close and says so, or stays empty and says why." },
+      { kind: "fix", text: "The sector funds' \"today\" and \"five days\" now count trading sessions, so you can compare them with each other." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "Six new ideas for an edge tested: none held up",
     changes: [
       { kind: "data", text: "We searched for an edge you could use now: six new ideas (stock splits, late earnings, share offerings, activist stakes, month-end bonds, month-end rebalancing) were written down first and tested on past prices after costs. None held up, so none was added to a list." },
