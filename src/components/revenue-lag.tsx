@@ -78,7 +78,7 @@ export function RevenueLag() {
         </p>
       </div>
       <div className="px-4 py-3">
-        {view === undefined && <p className="text-sm text-muted">Reading the latest filed revenue…</p>}
+        {view === undefined && <p className="min-h-[100dvh] text-sm text-muted">Reading the latest filed revenue…</p>}
         {view === null && <p className="text-sm text-muted">The filings could not be read just now.</p>}
         {view && (
           <>

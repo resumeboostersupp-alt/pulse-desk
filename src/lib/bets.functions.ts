@@ -129,6 +129,9 @@ export const loadQuestions = createServerFn({ method: "POST" })
     // pipeline2: one page of questions is a pass over every open bet (1.7 s a call, the costliest page statement on
     // 2026-12-19). The same page asked again within a minute on this instance is answered from memory; the bets
     // themselves change twice an hour. A watch list or a search is read fresh.
+    // tabs27: the board the verdicts below read (20,000 rows) is started now, beside the page's own pass, not after it.
+    // The same shared reads; a failure here is met again, and handled, where the verdicts are attached.
+    void import("@/lib/bets-board.server").then((m) => m.warmBoard(sql)).catch(() => undefined);
     const page = data && (data.q || data.keys)
       ? await searchQuestions(sql, data)
       : structuredClone((await cachedRead(sql, `questions:${JSON.stringify(data ?? {})}`, QUESTIONS_TTL_MS, () => searchQuestions(sql, data), Date.now(), { memoryOnly: true })).value); // a copy: the moods and verdicts below are written onto its rows

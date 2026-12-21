@@ -37,6 +37,8 @@ export type { SocketState };
 
 /** How often the fallback poll looks for symbols that need a price. */
 export const POLL_EVERY_MS = 15_000;
+/** A coin the socket has not priced this long after the page opens is asked for once from the exchange's summary. */
+export const COIN_FIRST_MS = 1_500;
 /** After first paint, symbols with no answer are asked again this soon. */
 export const FIRST_RETRY_MS = 3_000;
 /** Symbols in one poll call. The server splits them into Yahoo requests of 20. */
@@ -272,8 +274,9 @@ export function useLivePrices(symbols: readonly string[], coinIds: readonly stri
         // Try again next time.
       }
     };
-    // Give the socket a few seconds to send its first ticks before asking.
-    const first = window.setTimeout(() => void run(), 5_000);
+    // Give the socket a moment to send its first ticks before asking (tabs27: five seconds until 2026-12-21, so with a
+    // silent socket the Live strip's Bitcoin and Ether tiles read "no price yet" for over six).
+    const first = window.setTimeout(() => void run(), COIN_FIRST_MS);
     const id = window.setInterval(() => void run(), COIN_POLL_MS);
     return () => {
       cancelled = true;

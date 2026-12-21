@@ -49,3 +49,17 @@ test("the board's first-n lists equal the full sort, and shortened cities are sp
     assert.equal(spellCities("Los Angeles L", "KXFED-1"), "Los Angeles L");
   }
 });
+
+test("the parts the check after tabs26 saw move hold their place", () => {
+  assert.match(comp("econ-calendar.tsx"), /min-h-\[36rem\] text-sm text-muted">Reading the agency schedules/);
+  assert.match(comp("fed-money.tsx"), /href=\{NYFED_RATES_PAGE\} hold="min-h-\[40rem\]"/);
+  assert.match(comp("revenue-lag.tsx"), /min-h-\[100dvh\] text-sm text-muted">Reading the latest filed revenue/);
+  assert.match(comp("dividends-tab.tsx"), /onMethod \? "min-h-\[32\.5rem\] sm:min-h-\[3rem\]"/);
+  assert.match(comp("desk.tsx"), /min-h-\[44rem\] text-sm text-muted">Checking whether the S&P/);
+});
+
+test("Kalshi's questions start the board read beside their own query; a silent coin stream is made up for in 1.5 s", () => {
+  const fn = read("src/lib/bets.functions.ts");
+  assert.ok(fn.indexOf("m.warmBoard(sql)") > 0 && fn.indexOf("m.warmBoard(sql)") < fn.indexOf("const page = data && (data.q || data.keys)"));
+  assert.match(read("src/lib/use-live-prices.ts"), /export const COIN_FIRST_MS = 1_500;/);
+});

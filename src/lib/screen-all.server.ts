@@ -18,9 +18,17 @@ export const HISTORY_KEY = "screen-all-history";
 export const SNAPSHOT_KEY = "screen-all";
 export const MEMORY_MS = 10 * 60_000;
 export const KEPT_MS = 20 * 60_000;
+/**
+ * tabs27: a kept copy of the same session's scan older than KEPT_MS is shown at once, with its own build time, while one
+ * rebuild runs after the answer; past this age the visitor waits for the build (about 3 s), as before.
+ */
+export const LATE_MS = 2 * 3600_000;
+const LOCK = "screen-all";
 
 type BoardItem = { id: string; symbol: string; name: string; kind: string; group?: string; yahoo?: string };
 export type ScreenAllDeps = {
+  /** Tests: catches the rebuild that runs after a late copy was answered (default: the host's waitUntil). */
+  defer?: (p: Promise<unknown>) => void;
   now?: number;
   /** The board's markets (market.functions BOARD_MARKETS); tests pass their own. */
   board?: () => Promise<BoardItem[]>;
@@ -410,10 +418,19 @@ export async function loadSnapshotFrom(sql: Sql, deps: ScreenAllDeps = {}): Prom
     memory = { at: now, snap: kept.value };
     return { ...kept.value, from: "kept", buildMs: Date.now() - t0 };
   }
-  const snap = await buildSnapshot(sql, deps);
-  memory = { at: now, snap };
-  await kvPut(sql, SNAPSHOT_KEY, snap).catch(() => undefined);
-  return snap;
+  const build = async (): Promise<Snapshot> => {
+    const snap = await buildSnapshot(sql, deps);
+    memory = { at: now, snap };
+    await kvPut(sql, SNAPSHOT_KEY, snap).catch(() => undefined);
+    return snap;
+  };
+  const age = kept?.value?.builtAt ? now - Date.parse(kept.value.builtAt) : Infinity;
+  if (kept && age >= 0 && age < LATE_MS && kept.value.day === newest && Array.isArray(kept.value.rows)) {
+    const { takeAnswerLock, hostDefer } = await import("./stored-answer.server.ts");
+    if (await takeAnswerLock(sql, LOCK, now)) (deps.defer ?? hostDefer)(build());
+    return { ...kept.value, from: "kept", buildMs: Date.now() - t0 };
+  }
+  return build();
 }
 
 /**

@@ -1,9 +1,8 @@
 # tabs27 audit (2026-12-21)
 
-Every tab, next round. Base 2de56293 (tabs26 plus pipeline8). Evidence: the stored report of the live check after tabs25
-(18 of 522 loads over 0.1 layout shift; 69 after tabs24) and the timing route's Kalshi read of 10:03 UTC. The check after
-tabs26 had not arrived while this was built, so nothing here answers it. The site was not loaded in a browser: every
-expected result below is a prediction until the next live check.
+Every tab, next round. Base 2de56293 (tabs26 plus pipeline8). Evidence: the stored reports of the live checks after tabs25
+(18 of 522 loads over 0.1 layout shift) and tabs26 (run 50788296573, 9 of 522), and the timing route's Kalshi read of 10:03
+UTC. The site was not loaded in a browser: every expected result below is a prediction until the next live check.
 
 ## 1. Live: 1,250 prices were asked for again and again
 
@@ -14,6 +13,14 @@ the whole sorted list, so each of seven rounds asked for the whole list again: 1
 stops counting at 200). The wanted symbols are now cut in the page's own order, 20 at a time: 63 requests for 1,250 symbols
 (counted in fast-lane.test.ts), the ones on screen first.
 
+No release caused the step from 2.6 to 7.0 s. The requests were the same after tabs23 (166 seen), tabs24 (162), tabs25 (165)
+and tabs26 (166). What differs is the hour: the tabs24 check ran at about 08:00 UTC, before US pre-market opens, and its page
+went quiet at 2.1 s; the two later ones ran at 10:30 and 11:00 UTC, with the pre-market tables on the page. The last thing
+to land on them, at 6.3 s, was two tiles going from "no price yet" to a price. The check holds the coin streams silent, and
+the page waited five seconds before asking for the coins another way; that timing and the figure (45,136.25, -2.86%) fit
+the Bitcoin and Ether tiles, though the report does not name them. It now waits 1.5 s. A visitor whose coin stream works
+was not waiting for that.
+
 ## 2. The market board's work (Kalshi, Polymarket, Bets)
 
 Measured in production before: 1.97 s, 0.44 s of it in the database, on 20,000 rows. No quote is kept longer than before.
@@ -23,7 +30,20 @@ view was worked out on every page read though no page shows it (now only when it
 
 On this Mac, 20,000 made-up rows, 11 runs, twice: reading the rows 160 to 45 ms, building the first board 132 to 93 ms, and
 the whole answer is byte for byte the same. The share saved in production is not measured; read ?timing=kalshi again after
-the deploy. The questions pass (about 1.05 s of SQL) was not changed.
+the deploy. The questions pass (about 1.05 s of SQL) was not changed, but a page of questions used to start the board read
+only after it; the two now run side by side.
+
+## 2b. The pages that read slower after tabs26
+
+None traces to tabs26's kept copies or break-evens: in each, the same server call was as slow before tabs26.
+
+| page | the call | tabs23 | tabs24 | tabs25 | tabs26 | |
+|---|---|---|---|---|---|---|
+| screener/screen wide | the every-instrument list (loadScreenAll) | 3.1 s | 3.1 s | 0.6 s | 2.8 s | rebuilt while a visitor waits when nobody had come for 20 minutes. A copy of the same session under two hours old now shows at once with its build time, and is rebuilt after the answer |
+| kalshi/markets phone | the question list (loadQuestions) | 0.25 s | 4.2 s | 2.6 s | 4.4 s | section 2 |
+| kalshi/markets wide | same | 4.6 s | 4.9 s | 3.7 s | 3.8 s | same |
+| kalshi/opportunities phone | same | 4.2 s | no such call seen | no such call seen | 3.6 s | same |
+| markets:fund wide | about 107 calls, slowest 1.8 s | 2.3 s | 2.6 s | 1.7 s | 1.8 s | total 7.3, 8.0, 4.3, 5.9 s: inside its usual spread; not changed |
 
 ## 3. Layout shift
 
@@ -31,7 +51,13 @@ the deploy. The questions pass (about 1.05 s of SQL) was not changed.
 |---|---|---|
 | markets, markets:fund, phone | 0.161, 0.137 (tabs24), Signal card moves 26 px | the closed Marketstack facts row grew from 20 to 46 px; it is now drawn at full height from the first paint |
 | markets:stock phone | 0.177 | the same row, the price-check line landing late (20 px), the live-price line running to three lines (up to 52 px); each is now one fixed line that says why when it has no figure |
-| crypto/coins wide | 0.153 | the loading line had no height; it holds a screen |
+| crypto/coins wide | 0.154 | the loading line had no height; it holds a screen |
+| econ/calendar wide | 0.136 (0.001 after tabs25) | tabs26 did not change this list's place. The schedules' waiting line was 44 px and the list 585; it holds 36rem. It was missed before, most likely because the list arrived with the page |
+| econ/money wide | 0.149 | the overnight-rates block grew from 41 to 668 px; it holds 40rem |
+| setups/revenue wide | 0.241 | the answer was 38 px shorter than the box held for it, and everything below moved up; it now stands in that box. The filings list holds a screen |
+| setups/status, setups/all wide | 0.120, 0.115 | the S&P check's line (20 px) replaced a 704 px box; it holds that height |
+| dividends/method phone | 0.169 | the figures above the text (392 px) land later; their place is kept |
+| dividends/all wide | 0.118 | not fixed: the whole page moves 24 px at 1.5 s, and the report does not say what above it shrank |
 
 ## 4. Phone lists that start with their first rows
 
@@ -74,6 +100,8 @@ Updated: the tabs25 test pinned four markets in a lead list; it is two now.
 - fix: Live prices fill in from the top of the list you are looking at, because the page asks for each price once instead of several times.
 - feature: Undervalued shows how far each stock has moved on the list since the previous session and whether it has just passed or left the buy rule, so you can spot what is new. The first comparison appears with the next session's list.
 - feature: Currencies now has policy rates for the yen and the New Zealand dollar, so you can compare their rate gaps too; a rate older than the bank's last announcement is marked and gives no gap.
+- fix: Economy, Swing setups and Dividends should hold their place while their figures load.
 - fix: The Signal card on a market page should stay still while the lines above it load.
 - fix: On a phone, Bets, Buying windows, Under $10, NFL, Congress, Model and Screener lists start with their first rows and a button that says how many there are; NFL games still to play come first.
+- fix: The Screener's every-instrument list opens at once from the last copy, with the time it was built, instead of being rebuilt while you wait.
 - fix: The Kalshi and Polymarket boards take less work to build, with the same prices and the same read times.

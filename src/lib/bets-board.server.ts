@@ -527,6 +527,11 @@ export async function attachQuestionMoods(sql: Sql, rows: Array<{ venue: string;
   }
 }
 
+/** tabs27: starts the shared reads a page of questions needs after its own query (board, verdict context, moods). Never throws. */
+export async function warmBoard(sql: Sql, now = Date.now()): Promise<void> {
+  await Promise.allSettled([displayBoard(sql, now), verdictContext(sql, now), moodMap(sql, now)]);
+}
+
 /**
  * bets5: the verdict of each question on a page of the question list: the BUY with the largest edge among the
  * question's stored outcomes (a field's every outcome: e:EVENT; a single bet: b:ID), named; else NO BET with the

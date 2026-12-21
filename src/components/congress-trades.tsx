@@ -905,7 +905,7 @@ function StockDetail({ ticker, onMember, onOpen, onClose }: { ticker: string; on
               </thead>
               <tbody>
                 {s.members.map((m) => (
-                  <tr key={m.key} className={`border-t border-border align-top ${q ? "" : membersPhone.rowClass(i)}`}>
+                  <tr key={m.key} className="border-t border-border align-top">
                     <td className="py-1.5 pr-2">
                       {m.bioguide ? (
                         <button type="button" className="text-left underline decoration-dotted" onClick={() => onMember(m.bioguide!)}>
@@ -1314,7 +1314,7 @@ function SummaryViews({ view, ticker, member, onTicker, onMember, onOpen, onClos
               {list.slice(0, 250).map((m, i) => {
                 const r = m.bioguide ? congressMemberRecord.members[m.bioguide] ?? null : null;
                 return (
-                  <tr key={m.key} className="border-t border-border align-top">
+                  <tr key={m.key} className={`border-t border-border align-top ${q ? "" : membersPhone.rowClass(i)}`}>
                     <td className="py-1.5 pr-2">
                       {m.bioguide ? (
                         <button type="button" className="text-left font-medium underline decoration-dotted" onClick={() => onMember(m.bioguide!)}>

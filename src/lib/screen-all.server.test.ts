@@ -131,8 +131,23 @@ test("cached copies: memory, then the kept copy, then a rebuild; the cached answ
   assert.equal(fromKv.rows.length, first.rows.length);
   assert.ok(keptMs < 1500, `kept copy answered in ${keptMs} ms`);
   forgetSnapshot();
-  const stale = await loadSnapshotFrom(sql, { now: NOW + 25 * 60_000, board, verdicts });
-  assert.equal(stale.from, "built", "older than 20 minutes: rebuilt");
+  // tabs27: older than 20 minutes: the kept copy at once, with its own build time, and one rebuild after the answer.
+  const after: Array<Promise<unknown>> = [];
+  const late = { now: NOW + 25 * 60_000, board, verdicts, defer: (p: Promise<unknown>) => void after.push(p) };
+  const stale = await loadSnapshotFrom(sql, late);
+  assert.equal(stale.from, "kept");
+  assert.equal(stale.builtAt, first.builtAt, "it says when it was built");
+  forgetSnapshot();
+  await loadSnapshotFrom(sql, late);
+  assert.equal(after.length, 1, "one rebuild at a time");
+  await after[0];
+  forgetSnapshot();
+  const renewed = await loadSnapshotFrom(sql, { now: NOW + 26 * 60_000, board, verdicts });
+  assert.equal(renewed.from, "kept");
+  assert.notEqual(renewed.builtAt, first.builtAt, "the next visitor gets the rebuilt one");
+  forgetSnapshot();
+  const old = await loadSnapshotFrom(sql, { now: NOW + 5 * 3600_000, board, verdicts });
+  assert.equal(old.from, "built", "over two hours old: the visitor waits for the build");
   console.log(`# snapshot: ${first.rows.length} rows, built in ${buildMs} ms, kept copy read in ${keptMs} ms (PGLite)`);
 });
 

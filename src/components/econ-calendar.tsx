@@ -73,7 +73,7 @@ export function EconCalendar({ events }: { events: EconEvent[] | null }) {
         </p>
       </div>
       <div className="px-4 py-3">
-        {data === undefined && <p className="text-sm text-muted">Reading the agency schedules…</p>}
+        {data === undefined && <p className="min-h-[36rem] text-sm text-muted">Reading the agency schedules…</p>}
         {data === null && <p className="text-sm text-muted">– The schedules could not be read just now.</p>}
         {data?.schedules.note ? <p className="mb-2 text-xs text-muted">{data.schedules.note}</p> : null}
         {rows && rows.length === 0 && span === "week" && allRows && allRows.length > 0 && <p className="text-sm text-muted">No scheduled release falls in the rest of this week; {allRows.length} {allRows.length === 1 ? "falls" : "fall"} in the next 14 days.</p>}

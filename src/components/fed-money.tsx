@@ -115,7 +115,7 @@ export function FedMoneyCard() {
       title="Fed and money markets"
       intro="What overnight borrowing costs against the Fed's target, how much cash the Fed's balance sheet leaves in the banking system, and what banks are doing with deposits and loans. From the New York Fed and the Federal Reserve Board."
     >
-      <FeedBlock title="Overnight rates against the Fed's target range" feed={ny} href={NYFED_RATES_PAGE}>
+      <FeedBlock title="Overnight rates against the Fed's target range" feed={ny} href={NYFED_RATES_PAGE} hold="min-h-[40rem]">
         {(d) => {
           const r = d.rates;
           const s = policySpread(r);

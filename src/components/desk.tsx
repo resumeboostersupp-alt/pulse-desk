@@ -7560,7 +7560,7 @@ function BuyStatus({
   blocked: Setup[];
   onOpen: (s: Setup) => void;
 }) {
-  if (!market && !failed) return <p className="text-sm text-muted">Checking whether the S&P is above its 50-day.</p>;
+  if (!market && !failed) return <p className="min-h-[44rem] text-sm text-muted">Checking whether the S&P is above its 50-day.</p>;
   if (!market) {
     // The S&P series failed to load: say so rather than wait for ever (audit H6).
     return (
@@ -7671,13 +7671,16 @@ function Setups({
         <p className="mt-1 max-w-3xl text-sm text-muted">Which markets on the board match a pullback, a trend break or neither, read at each daily close. None of these patterns beat its own base rate when it was tested, so they describe a chart; they do not say what it does next.</p>
       </div>
       {!setups && !error && <div aria-hidden="true" className="min-h-[19rem] rounded-xl border border-border bg-bg sm:min-h-[10rem]" data-setups-answer-hold="" />}
+      {/* tabs27: the answer stands in the box held for it; it was 38 px shorter wide, and everything below moved up (0.24). */}
       {setups && (
+        <div className="sm:min-h-[10rem]">
         <AnswerLine
           trust={[testRow("pullTarget", "B")?.verdict, testRow("breakDrop", "B")?.verdict].every((v) => v === "no edge") ? "no edge" : "untested"}
           sentence={`${setups.length.toLocaleString("en-US")} markets scored: ${blocked.length + coinsBlocked.length} match the pullback pattern, ${(setups ?? []).filter((s) => s.stance === "exit").length} show a trend break and ${(setups ?? []).filter((s) => s.stance === "wait" && s.pattern !== "pullback").length} match neither. On names the rules were not built on, the pullback test read "${testRow("pullTarget", "B")?.verdict ?? "–"}" and the trend-break test "${testRow("breakDrop", "B")?.verdict ?? "–"}" against any day, so none of these is an up or down call.`}
           source="The site's daily pattern scan (Yahoo Finance daily closes); tests on ten years of daily prices"
           asOf={(() => { const d = (setups ?? []).map((s) => s.day).filter((x): x is string => !!x).sort().pop(); return d ? `the ${d} close` : null; })()}
         />
+        </div>
       )}
       <ViewBar />
       <View k="status" className="space-y-4">
