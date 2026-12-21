@@ -106,3 +106,13 @@ test("item 5: the betting pages hold the place of what loads late, so what follo
   assert.match(src("feed-panel.tsx"), /feed === undefined && <p className=\{`text-sm text-muted \$\{hold \?\? ""\}`\}>Reading…<\/p>/);
   assert.match(src("desk.tsx"), /<div className="min-h-\[28rem\] sm:min-h-\[18rem\]"><NflDesk \/><\/div>/);
 });
+
+test("item 2: the closing-line line says so when most leaned games read unmoved, and only then", async () => {
+  const { clvLine, clvSummary } = await import("./nfl-clv.ts");
+  const rows = [1, 2, 3, 4].map((i) => ({ id: `g${i}`, season: 2026, week: 14 + (i % 2), market: 0.5, figure: 0.6 }));
+  const still = clvSummary("model", rows, [{ id: "g1", close: 0.5 }, { id: "g2", close: 0.5 }, { id: "g3", close: 0.5 }, { id: "g4", close: 0.53 }]);
+  assert.equal(still.unmoved, 3);
+  assert.match(clvLine(still), /not at all in 3, .*\. Most read unmoved: nflverse's moneylines seldom change between the row's write and kickoff, so this says little yet\.$/);
+  const moved = clvSummary("model", rows, [{ id: "g1", close: 0.52 }, { id: "g2", close: 0.48 }, { id: "g3", close: 0.5 }, { id: "g4", close: 0.53 }]);
+  assert.doesNotMatch(clvLine(moved), /Most read unmoved/);
+});

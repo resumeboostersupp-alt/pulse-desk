@@ -135,5 +135,8 @@ export function clvLine(s: ClvSummary | null | undefined): string {
   if (!s.joined) return `${head}no game with a closing line yet.`;
   if (!s.leaned) return `${head}it leaned at least ${Math.round(CLV_RULE.lean * 100)} point off the market in none of ${s.joined} games.`;
   const pts = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(2)}`;
-  return `${head}it leaned at least ${Math.round(CLV_RULE.lean * 100)} point off the market in ${s.leaned} of ${s.joined} games; the line then moved its way in ${s.toward}, against it in ${s.against}, not at all in ${s.unmoved}, mean ${pts(s.mean ?? 0)} points${s.t != null ? ` (t ${s.t.toFixed(2)}, ${s.weeks} ${s.weeks === 1 ? "week" : "weeks"})` : ""}.`;
+  // bets10: when most leaned games read unmoved, the closing line in the games file is the line the row was written with
+  // (nflverse updates its moneylines seldom), so the figure says little either way; the line says so.
+  const still = s.unmoved * 2 > s.leaned ? ` Most read unmoved: nflverse's moneylines seldom change between the row's write and kickoff, so this says little yet.` : "";
+  return `${head}it leaned at least ${Math.round(CLV_RULE.lean * 100)} point off the market in ${s.leaned} of ${s.joined} games; the line then moved its way in ${s.toward}, against it in ${s.against}, not at all in ${s.unmoved}, mean ${pts(s.mean ?? 0)} points${s.t != null ? ` (t ${s.t.toFixed(2)}, ${s.weeks} ${s.weeks === 1 ? "week" : "weeks"})` : ""}.${still}`;
 }
