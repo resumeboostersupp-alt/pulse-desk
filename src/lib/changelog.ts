@@ -28,6 +28,17 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-21",
+    title: "Market pages and Options load their own figures first, and Best buys says when each company reports",
+    changes: [
+      { kind: "fix", text: "Market pages and Options draw their own figures first: the start-up reads for other tabs no longer hold them back, and a stock page no longer reads its breakout checklist, people-saying, attention and context cards a second time when the company's name arrives, so you see the page you opened without waiting for the others." },
+      { kind: "feature", text: "Screener › Best buys: each row says when the company next reports (\"Earnings Wed Mar 10 after close, in 9 days\"), from the earnings dates the site already stores, so you can see a buy that sits just before a report." },
+      { kind: "feature", text: "Best buys, Undervalued, Dividends, Heavy-volume days, Signals today, a stock's upcoming catalysts and Short interest say how fresh their main figure is, and turn amber when a newer close or read is due and missing, so you can tell a late list from today's." },
+      { kind: "fix", text: "Labels now say what their record is: the Bitcoin card's direction chance is untested, the big-move rankings for coins, futures, currencies and commodities did not pass their test, and the NFL picks are described only." },
+      { kind: "fix", text: "Today's board, the daily health check and Potential shortages hold their place while they load, so what sits under them no longer jumps off the screen." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "Pages hold still while they load, and the buy lists say how far a price has moved since its call",
     changes: [
       { kind: "fix", text: "Market pages, Stocks' sub-tabs, Dividends, Deals, Heavy-volume days and Under $10 keep what you are reading in place while the rest loads: a link to a sub-tab now opens on it instead of drawing the default first, and a price's \"market closed\" stamp no longer wraps the header onto a second line." },
