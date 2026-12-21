@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "Kalshi opens fast, a report card for every kind of bet, and the history backtests passed nothing",
+    changes: [
+      { kind: "fix", text: "Kalshi › Opportunities works its board out in a fraction of the time: the cards no longer reread New York's date thousands of times while sorting (3.9 s of a 6 s read on 2026-12-21)." },
+      { kind: "feature", text: "Bets › Record now opens with a report card of every kind of BUY the board writes (history, ladder, cross, fair), per exchange: graded count, hit rate against the price's own chance, cents after fees with t, and how many are still open or waiting. No kind has a proven edge yet, and none is called a plain BUY." },
+      { kind: "model", text: "The 2026-12-21 judgements are in: the history v2 and v3 backtests and the time-decay grid passed no band or cell, so no history BUY is shown and their forward records stay empty." },
+      { kind: "feature", text: "Politics shows the kept daily poll average (VoteHub, dated) beside each approval and generic-ballot question, and each group starts with its 25 most traded questions." },
+      { kind: "fix", text: "The strategy view's order-book depth now reads in contracts (\"1.4M / 1.3M contracts\")." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "Market pages hold still on phones, and Breakout fills its growth columns from filings already stored",
     changes: [
       { kind: "fix", text: "Market pages no longer jump down a line about two seconds after they open on a phone: the \"On this page\" row holds its place from the start." },
