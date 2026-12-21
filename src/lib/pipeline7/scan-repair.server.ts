@@ -96,12 +96,13 @@ export async function fillGaps(sql: Sql, opts: { apply: boolean; until?: number;
   return out;
 }
 
-export type RemeasureRun = { at: string; apply: boolean; stocks: number; rows: number; same: number; changed: number; written: number; added: number; addedWritten: number; apart: number; unmeasured: Record<string, number>; byWhy: Record<string, number>; examples: unknown[]; largest: unknown[]; third: ThirdSource; stoppedEarly: boolean };
+export type RemeasureRun = { at: string; /** Every row settled by a second source, with all three closes. */ second?: SecondSource[]; apply: boolean; stocks: number; rows: number; same: number; changed: number; written: number; added: number; addedWritten: number; apart: number; unmeasured: Record<string, number>; byWhy: Record<string, number>; examples: unknown[]; largest: unknown[]; third: ThirdSource; stoppedEarly: boolean };
+export type SecondSource = { symbol: string; day: string; scan: number; official: number; marketstack: number; ret1: [number, number] };
 /** Of the rows whose close changes and Marketstack holds a bar for: which close is nearer to Marketstack's (described only). */
 export type ThirdSource = { withBar: number; newNearer: number; oldNearer: number; tie: number; newEqual: number; oldEqual: number; oldNearerExamples: unknown[] };
 
 /** Every stored scan row measured again by NYSE session from closes_daily; rows whose figures differ are rewritten. */
-export async function remeasureScan(sql: Sql, opts: { apply: boolean; until?: number; now?: () => number } = { apply: false }): Promise<RemeasureRun> {
+export async function remeasureScan(sql: Sql, opts: { apply: boolean; until?: number; now?: () => number; /** pipeline8: rows 2% to 10% apart settled by Marketstack's bar (a run by hand only). */ second?: boolean } = { apply: false }): Promise<RemeasureRun> {
   const now = opts.now ?? Date.now;
   const until = opts.until ?? now() + 90_000;
   const [span] = await sql.query<{ lo: string | null }>("select min(day)::text as lo from screen_days");
@@ -130,7 +131,16 @@ export async function remeasureScan(sql: Sql, opts: { apply: boolean; until?: nu
     for (const s of part) {
       const rows = scanBy.get(s) ?? [];
       out.rows += rows.length;
-      const r = remeasure(closeBy.get(s) ?? [], rows);
+      let r = remeasure(closeBy.get(s) ?? [], rows);
+      if (opts.second && r.apart) {
+        const bars = await sql.query<{ day: string; close: number }>(
+          `select e.day::text as day, e.close from marketstack_queue q join marketstack_eod e on e.symbol = q.ms_symbol
+           where q.scope = 'us' and q.symbol = any($1::text[]) and e.day = any($2::date[])`, [[s, dotted(s)], rows.map((x) => x.day)]);
+        const ms = new Map(bars.map((b) => [String(b.day).slice(0, 10), Number(b.close)]));
+        const plain = new Set(r.changed.map((c) => c.day));
+        r = remeasure(closeBy.get(s) ?? [], rows, ms);
+        for (const c of r.changed) if (!plain.has(c.day)) (out.second ??= []).push({ symbol: s, day: c.day, scan: c.old.close, official: c.now.close, marketstack: ms.get(c.day)!, ret1: [c.old.ret1, c.now.ret1] });
+      }
       out.same += r.same;
       out.apart += r.apart;
       for (const u of r.unmeasured) {

@@ -140,11 +140,12 @@ const sessionBack = (day: string, n: number): string => {
 /**
  * One stock's stored scan rows against its closes_daily series (`series`, ascending: day, raw close, factor).
  * The series is read on today's basis (close * factor) for every ratio; the rewritten close is the stored raw close of
- * that day (the scan stores the close as read). A scan row whose close is more than BASIS_MAX_APART from the stored
+ * that day (the scan stores the close as read). With `second`, a row 2% to 10% apart is an early read, not another
+ * basis, when Marketstack's bar for the day equals the stored close and two of the stock's other rows agree. A scan row whose close is more than BASIS_MAX_APART from the stored
  * raw close is on another share basis or is another listing: it is not rewritten here (`apart`). A row that cannot
  * be measured by session (a session still missing) is left as stored (`unmeasured`).
  */
-export function remeasure(series: readonly StoredClose[], rows: readonly ScanRow[]): { changed: Remeasured[]; added: ScanRow[]; same: number; apart: number; unmeasured: Array<{ day: string; why: string }> } {
+export function remeasure(series: readonly StoredClose[], rows: readonly ScanRow[], second?: ReadonlyMap<string, number>): { changed: Remeasured[]; added: ScanRow[]; same: number; apart: number; unmeasured: Array<{ day: string; why: string }> } {
   const days = series.map((r) => r.day);
   const adj = series.map((r) => r.close * r.factor);
   const idx = new Map(days.map((d, i) => [d, i]));
@@ -152,6 +153,12 @@ export function remeasure(series: readonly StoredClose[], rows: readonly ScanRow
   const unmeasured: Array<{ day: string; why: string }> = [];
   let same = 0;
   let apart = 0;
+  // Amendment 2026-12-21-pipeline8-early-read-second-source: `second` is Marketstack's stored bar by day.
+  const agreeing = second ? rows.filter((r) => { const k = idx.get(r.day); return k != null && Math.abs(r.close / series[k].close - 1) <= SAME_BASIS; }).length : 0;
+  const earlyRead = (row: ScanRow, raw: number) => {
+    const s = second?.get(row.day);
+    return s != null && raw > 0 && agreeing >= NEIGHBOURS_AGREEING && Math.abs(s / raw - 1) <= SAME_BASIS && Math.abs(row.close / raw - 1) <= REWRITE_MAX_APART;
+  };
   for (const row of rows) {
     const i = idx.get(row.day);
     if (i == null) {
@@ -159,7 +166,7 @@ export function remeasure(series: readonly StoredClose[], rows: readonly ScanRow
       continue;
     }
     const raw = series[i].close;
-    if (!(raw > 0) || Math.abs(row.close / raw - 1) > BASIS_MAX_APART) {
+    if (!(raw > 0) || (Math.abs(row.close / raw - 1) > BASIS_MAX_APART && !earlyRead(row, raw))) {
       apart++;
       continue;
     }

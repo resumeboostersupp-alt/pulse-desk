@@ -2,6 +2,7 @@
 // nightly reconcile call. A repair writes only when asked (apply=1) and only in the database window (minutes 00-09 and
 // 30-39). The nightly call repairs only after a first run by hand has been applied and kept (kv "pipeline7-scan-repair"
 // field "applied"), so the first rewrite of stored rows is one a person chose and read.
+import { foreignDating } from "../pipeline8/foreign-dates.ts";
 import type { Sql } from "../db.ts";
 import { checkPages } from "./pages.server.ts";
 import { fillGaps, keepRun, readRepair, remeasureScan } from "./scan-repair.server.ts";
@@ -34,11 +35,11 @@ export async function foreignDays(sql: Sql): Promise<unknown> {
 }
 
 /** Splits first (they set the basis), then the missing closes, then the scan rows measured from both. */
-async function repair(sql: Sql, step: Exclude<Step, "e2e" | "foreign-days">, apply: boolean, until: number, now: () => number): Promise<Record<string, unknown>> {
+async function repair(sql: Sql, step: Exclude<Step, "e2e" | "foreign-days">, apply: boolean, until: number, now: () => number, second = false): Promise<Record<string, unknown>> {
   const out: Record<string, unknown> = {};
   if (step === "splits" || step === "all") out.splits = await fillSplits(sql, { apply, now });
   if ((step === "gaps" || step === "all") && now() < until) out.gaps = await fillGaps(sql, { apply, until, now });
-  if ((step === "remeasure" || step === "all") && now() < until) out.remeasure = await remeasureScan(sql, { apply, until, now });
+  if ((step === "remeasure" || step === "all") && now() < until) out.remeasure = await remeasureScan(sql, { apply, until, now, second });
   if (apply) {
     for (const [k, v] of Object.entries(out)) await keepRun(sql, k, v);
   }
@@ -54,10 +55,11 @@ export async function runPipeline7(sql: Sql, params: URLSearchParams, now: () =>
   const step = params.get("step") as Step | null;
   if (!step || !STEPS.includes(step)) return { error: `step must be one of ${STEPS.join(", ")}` };
   if (step === "e2e") return checkPages(sql, { now: now(), until: now() + 120_000 });
-  if (step === "foreign-days") return { step, rows: await foreignDays(sql) };
+  if (step === "foreign-days") return { step, rows: await foreignDays(sql), dated: await foreignDating(sql) };
   const apply = params.get("apply") === "1";
   if (apply && !inWindow(now())) return { error: "writes only in minutes 00-09 and 30-39 of the hour", wrote: false };
-  const out = await repair(sql, step, apply, now() + 200_000, now);
+  // pipeline8 (amendment 2026-12-21-pipeline8-early-read-second-source): only by hand, and only with this one step.
+  const out = await repair(sql, step, apply, now() + 200_000, now, step === "remeasure" && params.get("second") === "1");
   if (apply && step === "all") await keepRun(sql, "applied", { at: new Date(now()).toISOString() });
   return { apply, ...out };
 }
