@@ -7,8 +7,10 @@ import { useState, type ReactNode } from "react";
  */
 const CUT = {
   1: "max-sm:[&>*:nth-child(n+2)]:hidden",
+  2: "max-sm:[&>*:nth-child(n+3)]:hidden",
   3: "max-sm:[&>*:nth-child(n+4)]:hidden",
   4: "max-sm:[&>*:nth-child(n+5)]:hidden",
+  5: "max-sm:[&>*:nth-child(n+6)]:hidden",
   8: "max-sm:[&>*:nth-child(n+9)]:hidden",
   10: "max-sm:[&>*:nth-child(n+11)]:hidden",
 } as const;
@@ -29,5 +31,39 @@ export function PhoneList({ first, total, noun, className = "", children }: { fi
         </button>
       )}
     </>
+  );
+}
+
+/**
+ * tabs26: the same for a table's rows, any number of them first: put `rowClass(i)` on row i and `more` under the table.
+ * The class is styles.css's own `phone-cut`, not a Tailwind one: inside a WideTable the phone card's display rule beats
+ * a layered utility, so a "hidden" class there hides nothing.
+ */
+export function usePhoneRows(first: number, total: number, noun: string): { rowClass: (i: number) => string; more: ReactNode } {
+  const [all, setAll] = useState(false);
+  const cut = !all && total > first + 1;
+  return {
+    rowClass: (i) => (cut && i >= first ? "phone-cut" : ""),
+    more: cut ? (
+      <button type="button" onClick={() => setAll(true)} className="min-h-11 w-full px-3 text-left text-sm text-primary sm:hidden" data-phone-more="">
+        Show all {total.toLocaleString("en-US")} {noun}
+      </button>
+    ) : null,
+  };
+}
+
+/**
+ * tabs26: a part that a phone starts closed, as one line that says what it holds ("the table by chance said, 10 rows");
+ * a computer draws it as before. The part stays in the page, hidden by a class.
+ */
+export function PhoneFold({ holds, className = "", children }: { holds: string; className?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={className}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="min-h-11 w-full text-left text-sm text-primary sm:hidden" data-phone-more="">
+        {open ? "Hide" : "Show"} {holds}
+      </button>
+      <div className={open ? "" : "max-sm:hidden"}>{children}</div>
+    </div>
   );
 }

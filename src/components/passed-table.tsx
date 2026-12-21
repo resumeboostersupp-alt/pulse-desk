@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadRegister } from "@/lib/model.functions";
 import { passedHeadline, passedTable, type PassedRow, type PassedTable as Table } from "@/lib/passed-table";
 import { Fold } from "@/components/ui/fold";
+import { PhoneList } from "@/components/ui/phone-list";
 import { Pill } from "@/components/ui/pill";
 import { SiteLink, TestLink } from "@/components/ui/site-link";
 import { SIGNALS_REGISTRY } from "@/lib/signals/registry";
@@ -49,7 +50,7 @@ export function PassedTableView({ table }: { table: Table }) {
         <h2 className="text-sm font-medium">Every test that passed</h2>
         <p className="mt-1 max-w-3xl text-sm text-muted">{passedHeadline(table)}</p>
       </header>
-      {table.passed.length > 0 && <ul className="mt-2">{table.passed.map((r) => <Row key={r.id} r={r} />)}</ul>}
+      {table.passed.length > 0 && <PhoneList first={5} total={table.passed.length} noun="tests that passed" className="mt-2">{table.passed.map((r) => <Row key={r.id} r={r} />)}</PhoneList>}
       {table.part.length > 0 && (
         <Fold summary={`Passed in part (${table.part.length})`} hint="what passed and what did not" className="border-t border-border">
           <ul>{table.part.map((r) => <Row key={r.id} r={r} />)}</ul>

@@ -8,6 +8,7 @@ import { loadDigests, loadHoldsUp, type HoldsUpLine, type HoldsUpView } from "@/
 import { FIRST_DIGEST, type Digest } from "@/lib/proof-digest";
 import { stripLines, NO_CORRECTION } from "@/lib/holds-up";
 import { Fold } from "@/components/ui/fold";
+import { PhoneList } from "@/components/ui/phone-list";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { SiteLink, TestLink } from "@/components/ui/site-link";
 import { pageTitle, type Tab } from "@/lib/nav";
@@ -58,7 +59,7 @@ function Group({ title, hint, lines }: { title: string; hint: string; lines: Hol
     <div className="border-t border-border">
       <h3 className="px-4 pt-3 text-sm font-medium">{title}</h3>
       <p className="px-4 text-xs text-muted">{hint}</p>
-      {lines.length ? <ul className="mt-1">{lines.map((l) => <Line key={l.id} l={l} />)}</ul> : <p className="px-4 py-2 text-sm text-muted">None listed right now.</p>}
+      {lines.length ? <PhoneList first={2} total={lines.length} noun="readings here" className="mt-1">{lines.map((l) => <Line key={l.id} l={l} />)}</PhoneList> : <p className="px-4 py-2 text-sm text-muted">None listed right now.</p>}
     </div>
   );
 }

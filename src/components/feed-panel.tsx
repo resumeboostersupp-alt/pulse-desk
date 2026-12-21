@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { usePolledFeed } from "@/lib/use-visible-poll";
 import type { FeedView } from "@/lib/feed-cache.server";
+import { usePhoneRows } from "@/components/ui/phone-list";
 import { ReadAt } from "@/components/ui/read-at";
 
 // Shared pieces for the free-feed panels added 2026-12-05 (crypto-derivatives, bitcoin-network, polymarket-history,
@@ -93,7 +94,10 @@ export function FeedBlock<T>({ title, feed, href, children, extra, hold }: { tit
 }
 
 export function Table({ head, rows, min = 520 }: { head: string[]; rows: ReactNode[][]; min?: number }) {
+  // tabs26: a phone starts a long table with its first ten rows (futures/context stood at 17,196 px there).
+  const { rowClass, more } = usePhoneRows(10, rows.length, "rows");
   return (
+    <>
     <div className="overflow-x-auto">
       <table className="w-full text-left text-xs" style={{ minWidth: min }}>
         <thead className="text-muted">
@@ -105,7 +109,7 @@ export function Table({ head, rows, min = 520 }: { head: string[]; rows: ReactNo
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={i} className="border-t border-border">
+            <tr key={i} className={`border-t border-border ${rowClass(i)}`}>
               {r.map((c, j) => (
                 <td key={j} className={`py-1 pr-2 ${j > 0 ? "text-right font-mono" : ""}`}>{c}</td>
               ))}
@@ -114,5 +118,7 @@ export function Table({ head, rows, min = 520 }: { head: string[]; rows: ReactNo
         </tbody>
       </table>
     </div>
+    {more}
+    </>
   );
 }

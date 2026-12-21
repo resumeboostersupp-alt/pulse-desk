@@ -8,6 +8,7 @@ import type { PmEdgeView } from "@/lib/pm-edge.server";
 import type { EdgeWord } from "@/lib/pm-edge";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Fold } from "@/components/ui/fold";
+import { usePhoneRows } from "@/components/ui/phone-list";
 import { Status } from "@/components/ui/status";
 import { fmtSignedPct } from "@/components/ui/format";
 
@@ -39,6 +40,8 @@ export function PmEdgeTable() {
   const [view, setView] = useState<PmEdgeView | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  // tabs26: a phone starts with the first ten tests (the table stood at 11,573 px there).
+  const phone = usePhoneRows(10, view?.rows.length ?? 0, "tests");
   useEffect(() => {
     let live = true;
     read()
@@ -96,8 +99,8 @@ export function PmEdgeTable() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border align-top">
-                {view.rows.map((r) => (
-                  <tr key={r.id}>
+                {view.rows.map((r, i) => (
+                  <tr key={r.id} className={phone.rowClass(i)}>
                     <td className="py-2 pr-3">
                       <span className="block">{r.question}</span>
                       <span className="font-mono text-[11px] text-muted">{r.id}</span>
@@ -111,6 +114,7 @@ export function PmEdgeTable() {
               </tbody>
             </table>
           </div>
+          {phone.more}
           <Fold inset summary="Forward: each outside source against the quote, a day before the close" hint={`${view.forward.families.length} sources · from ${view.forward.from.slice(0, 10)}`}>
             <div className="space-y-2 px-3 py-2 text-sm">
               {view.forward.failed ? <p className="text-muted">{view.forward.failed}</p> : null}

@@ -52,3 +52,30 @@ test("the timing read sits behind the cron secret, in the database window, with 
   assert.match(jobs.slice(at, at + 1200), /tickWindowOpen\(new Date\(\)\)\) return[^\n]+409/);
   assert.match(read("src/lib/read-timing.server.ts"), /withoutOutside\(\(\) => timeStages/);
 });
+
+test("a phone's cut rows are hidden by a rule that beats the phone card's own, and the button says how many there are", () => {
+  const css = read("src/styles.css");
+  const card = css.indexOf(".wt-cards tbody > tr {\n    display: grid;");
+  const cut = css.indexOf(".wt-cards tbody > tr.phone-cut,\n  .phone-cut {\n    display: none;");
+  assert.ok(card > 0 && cut > card, "the cut comes after the card rule, outside every layer");
+  // No row inside a WideTable may be hidden with a Tailwind class: the card rule wins over it.
+  assert.doesNotMatch(read("src/components/bets-strategy.tsx"), /max-sm:hidden/);
+  const list = read("src/components/ui/phone-list.tsx");
+  assert.match(list, /const cut = !all && total > first \+ 1;/);
+  assert.match(list, /rowClass: \(i\) => \(cut && i >= first \? "phone-cut" : ""\)/);
+  assert.equal(list.match(/Show all \{total\.toLocaleString\("en-US"\)\} \{noun\}/g)?.length, 2);
+});
+
+test("Track record's scorecard belongs to Calls graded, so the other sub-tabs start at their own part", () => {
+  const desk = read("src/components/desk.tsx");
+  const page = desk.slice(desk.indexOf("function RecordPage("), desk.indexOf("function CollectorRuns("));
+  const bar = page.indexOf("<ViewBar />");
+  const calls = page.indexOf('<View k="calls" className="space-y-4">');
+  const card = page.indexOf("<CallScorecardPanel />");
+  const events = page.indexOf('<View k="events">');
+  assert.ok(bar > 0 && calls > bar && card > calls && page.indexOf("<BestBuysRecord />") > card && events > card);
+});
+
+test("the live check's tallest parts leave out what a closed fold hides", () => {
+  assert.match(read("scripts/smoke.mjs"), /\.filter\(\(el\) => \(el\.checkVisibility \? el\.checkVisibility\(\) : true\)\)\n\s*\.map\(\(el\) => \(\{ el, h: el\.getBoundingClientRect\(\)\.height \}\)\)/);
+});

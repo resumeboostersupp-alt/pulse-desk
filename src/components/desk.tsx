@@ -153,6 +153,7 @@ import { CoinDesk } from "@/components/coin-desk";
 import { CoinDrivers, CoinDriverStrip } from "@/components/coin-drivers";
 import { LadderCurve } from "@/components/ladder-curve";
 import { Fold } from "@/components/ui/fold";
+import { usePhoneRows } from "@/components/ui/phone-list";
 import { levelsWait } from "@/lib/levels-wait-results";
 import { levelsFill } from "@/lib/levels-fill-results";
 import { TodayReadings } from "@/components/today-readings";
@@ -6427,6 +6428,19 @@ function EconPicks({ event }: { event: EconEvent }) {
   );
 }
 
+/** tabs26: one exchange's busiest questions; a phone starts with the first four (each card is about 1,000 px there). */
+function PhoneFieldCards({ fields }: { fields: Field[] }) {
+  const { rowClass, more } = usePhoneRows(4, fields.length, "questions");
+  return (
+    <>
+      {fields.map((field, i) => (
+        <div key={field.id} className={rowClass(i)}><FieldCard field={field} /></div>
+      ))}
+      {more}
+    </>
+  );
+}
+
 function FieldCard({ field }: { field: Field }) {
   /** The outside source's own chance for one listed name, when it gave one. Shown beside the crowd's price; it moves nothing. */
   const sourceChance = (outcome: Field["outcomes"][number]): number | null => {
@@ -6577,16 +6591,12 @@ function PoliticsPage({ data, after }: { data: Politics | null; /** Parts the de
           ) : (
             !data.kalshi.length && <p className="text-sm text-down">Nothing loaded from Kalshi.</p>
           )}
-          {data.kalshi.map((field) => (
-            <FieldCard key={field.id} field={field} />
-          ))}
+          <PhoneFieldCards fields={data.kalshi} />
         </div>
         <div className="space-y-3">
           <h2 className="text-xs uppercase tracking-wider text-muted">Polymarket, busiest over the last 24 hours</h2>
           {!data.poly.length && <p className="text-sm text-down">Nothing loaded from Polymarket.</p>}
-          {data.poly.map((field) => (
-            <FieldCard key={field.id} field={field} />
-          ))}
+          <PhoneFieldCards fields={data.poly} />
         </div>
       </div>
       </View>
@@ -6818,8 +6828,6 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
   const voided = kinds.reduce((sum, row) => sum + row.voided, 0);
   return (
     <div className="space-y-4">
-      <Suspense fallback={<CallScorecardSkeletonLazy />}><CallScorecardPanel /></Suspense>
-      <BestBuysRecord />
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
         <p className="text-xs uppercase tracking-wider text-muted">Record</p>
         <h1 className="mt-1 text-2xl font-semibold">{graded.toLocaleString("en-US")} estimates graded, {waiting.toLocaleString("en-US")} waiting on their outcome</h1>
@@ -6869,6 +6877,10 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
       {/* tabs11 (owner 2026-12-20): "Do we have an edge?" moved to Proof › Tests (v=edge); ?tab=record&v=edge and #pm-edge redirect there (movedView). */}
 
       <View k="calls" className="space-y-4">
+      {/* tabs26: the scorecard and the best-buys record belong to this sub-tab. They stood above the sub-tabs, so on a
+          phone Event contracts, Price marks and Collector each began about 23,000 px down the page. */}
+      <Suspense fallback={<CallScorecardSkeletonLazy />}><CallScorecardPanel /></Suspense>
+      <BestBuysRecord />
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Metric
           label="Price points stored"

@@ -288,6 +288,13 @@ td.font-mono.text-down:not(.no-arrow)::before {
     border-radius: 0.75rem;
     background: var(--color-surface);
   }
+  /* tabs26: a row past the first few on a phone (phone-list.tsx usePhoneRows). It must be written here: the card rule
+     above is outside every layer, so a Tailwind "hidden" class on the row never won over it (the Record views' "first
+     12 markets" of tabs24 still drew all 60: weather/record 12,112 px in the live check after it). */
+  .wt-cards tbody > tr.phone-cut,
+  .phone-cut {
+    display: none;
+  }
   .wt-cards tbody > tr > td {
     padding: 0 !important;
     text-align: left !important;

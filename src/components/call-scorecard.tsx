@@ -7,6 +7,7 @@ import { MIN_FOR_BANDS, OVERDUE_GRACE_DAYS, type Calibration, type RecordLine, t
 import { SECTION_LABEL } from "@/lib/top-picks";
 import { Fold } from "@/components/ui/fold";
 import { fmtSigned } from "@/components/ui/format";
+import { PhoneFold, PhoneList, usePhoneRows } from "@/components/ui/phone-list";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { TestLink } from "@/components/ui/site-link";
 import { WideTable } from "@/components/ui/wide-table";
@@ -32,6 +33,7 @@ function CalibrationCard({ c }: { c: Calibration }) {
       <Plain className="simple-only mt-1" line={plainCalibration({ n: c.n, said: c.said, happened: c.happened, worstGap: c.worstGap, miss: c.brier, baseMiss: c.baseBrier, whose: c.whose, minForBands: MIN_FOR_BANDS, testId: c.registerId })} />
       <p className="detail-only mt-0.5 text-sm">{c.line}</p>
       {c.n >= MIN_FOR_BANDS && (
+        <PhoneFold holds={`what happened by chance said, ${c.bands.filter((b) => b.n > 0).length} rows`}>
         <WideTable className="mt-2 overflow-x-auto" ariaLabel={`Said versus happened: ${c.name}`}>
           <table className="w-full text-left text-xs">
             <thead className="uppercase tracking-wider text-muted">
@@ -56,15 +58,16 @@ function CalibrationCard({ c }: { c: Calibration }) {
             </tbody>
           </table>
         </WideTable>
+        </PhoneFold>
       )}
       <p className="mt-1 text-xs text-muted">The chance is of {c.of}. A <Term id="calibrated">well-set</Term> chance has "happened" close to "said" in every row of the table.</p>
     </li>
   );
 }
 
-function RecordRow({ r }: { r: RecordLine }) {
+function RecordRow({ r, cut = "" }: { r: RecordLine; cut?: string }) {
   return (
-    <tr className="border-t border-border align-top" data-record-state={r.state}>
+    <tr className={`border-t border-border align-top ${cut}`} data-record-state={r.state}>
       <td className="py-1.5 pr-3">
         <span className="font-mono">{r.kind}</span>
         {r.name && <span className="block text-muted">{r.name}</span>}
@@ -82,29 +85,38 @@ function RecordRow({ r }: { r: RecordLine }) {
   );
 }
 
+/** tabs26: a phone starts with the first five records (each is a card of about 290 px there); a computer shows every row. */
+function RecordsTable({ rows, label }: { rows: RecordLine[]; label: string }) {
+  const { rowClass, more } = usePhoneRows(5, rows.length, "records");
+  return (
+    <>
+      <WideTable className="overflow-x-auto" ariaLabel={label}>
+        <table className="w-full text-left text-xs">
+          <thead className="uppercase tracking-wider text-muted">
+            <tr>
+              <th className="py-1 pr-3 font-medium">Record</th>
+              <th className="py-1 pr-3 font-medium">State</th>
+              <th className="py-1 pr-3 text-right font-medium">Written</th>
+              <th className="py-1 pr-3 text-right font-medium">Outcomes in</th>
+              <th className="py-1 pr-3 text-right font-medium">Happened</th>
+              <th className="py-1 pr-3 text-right font-medium">Waiting</th>
+              <th className="py-1 pr-3 text-right font-medium">Overdue</th>
+              <th className="py-1 pr-3 text-right font-medium">Last written</th>
+              <th className="py-1 text-right font-medium">Last graded</th>
+            </tr>
+          </thead>
+          <tbody>{rows.map((r, i) => <RecordRow key={r.kind} r={r} cut={rowClass(i)} />)}</tbody>
+        </table>
+      </WideTable>
+      {more}
+    </>
+  );
+}
+
 export function CallScorecardView({ card }: { card: CallScorecard }) {
   const stalled = card.records.filter((r) => r.state === "not grading" || r.state === "behind" || r.state === "stopped");
   const rest = card.records.filter((r) => !stalled.includes(r));
-  const table = (rows: RecordLine[], label: string) => (
-    <WideTable className="overflow-x-auto" ariaLabel={label}>
-      <table className="w-full text-left text-xs">
-        <thead className="uppercase tracking-wider text-muted">
-          <tr>
-            <th className="py-1 pr-3 font-medium">Record</th>
-            <th className="py-1 pr-3 font-medium">State</th>
-            <th className="py-1 pr-3 text-right font-medium">Written</th>
-            <th className="py-1 pr-3 text-right font-medium">Outcomes in</th>
-            <th className="py-1 pr-3 text-right font-medium">Happened</th>
-            <th className="py-1 pr-3 text-right font-medium">Waiting</th>
-            <th className="py-1 pr-3 text-right font-medium">Overdue</th>
-            <th className="py-1 pr-3 text-right font-medium">Last written</th>
-            <th className="py-1 text-right font-medium">Last graded</th>
-          </tr>
-        </thead>
-        <tbody>{rows.map((r) => <RecordRow key={r.kind} r={r} />)}</tbody>
-      </table>
-    </WideTable>
-  );
+  const table = (rows: RecordLine[], label: string) => <RecordsTable rows={rows} label={label} />;
   return (
     <section className="rounded-xl border border-border bg-surface" data-call-scorecard aria-label="How our calls are doing">
       <header className="px-4 pt-4">
@@ -119,7 +131,7 @@ export function CallScorecardView({ card }: { card: CallScorecard }) {
       <div className="mt-3 border-t border-border">
         <p className="px-4 pt-3 text-sm font-medium">Said versus happened</p>
         <p className="px-4 text-xs text-muted">Only the records whose stored figure is a chance. Every other record keeps its score on its own page.</p>
-        <ul className="mt-1">{card.calibrations.map((c) => <CalibrationCard key={c.kind} c={c} />)}</ul>
+        <PhoneList first={3} total={card.calibrations.length} noun="records with a chance" className="mt-1">{card.calibrations.map((c) => <CalibrationCard key={c.kind} c={c} />)}</PhoneList>
       </div>
 
       {card.models5 && <Models5Scorecard m={card.models5} />}
@@ -173,14 +185,14 @@ export function CallScorecardView({ card }: { card: CallScorecard }) {
       {(card.kvRecords?.length ?? 0) > 0 && (
         <div className="border-t border-border px-4 py-3 text-sm">
           <p className="font-medium">Forward records kept outside the table above</p>
-          <ul className="mt-1 space-y-1.5">
+          <PhoneList first={3} total={card.kvRecords.length} noun="forward records" className="mt-1 space-y-1.5">
             {card.kvRecords.map((r) => (
               <li key={r.testId}>
                 <span className="font-medium">{r.name}</span> <span className="text-muted">· {r.state} · <TestLink id={r.testId}>its test</TestLink></span>
                 <span className="block text-muted">{r.line}</span>
               </li>
             ))}
-          </ul>
+          </PhoneList>
         </div>
       )}
 

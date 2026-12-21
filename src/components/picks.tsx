@@ -8,6 +8,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { CopyNote, useStoredRead } from "@/components/ui/stored-copy";
 import { CsvButton } from "@/components/ui/csv-button";
 import { Fold } from "@/components/ui/fold";
+import { usePhoneRows } from "@/components/ui/phone-list";
 import { Pill } from "@/components/ui/pill";
 import { NOW_HEADER_TITLE, NowCell } from "@/components/ui/now-cell";
 import { PicksHistory } from "@/components/picks-history";
@@ -251,8 +252,8 @@ function AvoidTable({ rows, asOf, ranked, engineVerdict, onOpen }: { rows: Avoid
 }
 
 // Defined once, outside the list: a row made inside the list was rebuilt on every redraw, which made the page jump.
-const NotLiveRow = ({ e, side, verdict, onOpen }: { e: ListEntry; side: "buy" | "avoid"; verdict: string; onOpen?: (pick: { symbol: string; name: string }) => void }) => (
-    <li className="flex flex-wrap items-baseline gap-x-3 border-t border-border py-1.5 text-sm">
+const NotLiveRow = ({ e, side, verdict, cut = "", onOpen }: { cut?: string; e: ListEntry; side: "buy" | "avoid"; verdict: string; onOpen?: (pick: { symbol: string; name: string }) => void }) => (
+    <li className={`flex flex-wrap items-baseline gap-x-3 border-t border-border py-1.5 text-sm ${cut}`}>
       <span className="w-full text-xs">{side === "buy" ? "Points up" : "Points down"}{verdict === "PASS ON HISTORY" ? "; that kind of pick passed its test." : ", but that kind of pick failed its test: no call."}</span>
       {onOpen ? (
         <SiteLink to={marketLink(e.symbol)} className="inline-flex min-h-11 items-center font-mono font-semibold text-primary no-underline hover:underline sm:min-h-0" title="Open the chart">{e.symbol}</SiteLink>
@@ -272,6 +273,9 @@ const NotLiveRow = ({ e, side, verdict, onOpen }: { e: ListEntry; side: "buy" | 
 function NotLiveLists({ r, onOpen }: { r: PicksResults; onOpen?: (pick: { symbol: string; name: string }) => void }) {
   // nav2: in a sub-tab each list scrolls inside its column (every name kept); "Everything" runs them full length.
   const dense = !usePageView().all;
+  // tabs26: on "Everything" a phone starts each list with its first eight names (picks/all stood at 18,559 px).
+  const buyRows = usePhoneRows(8, dense ? 0 : r.lastLists.buy.length, "names");
+  const avoidRows = usePhoneRows(8, dense ? 0 : r.lastLists.avoid.length, "names");
   const boxed = dense ? "mt-1 max-h-[65vh] overflow-auto rounded-lg border border-border px-2" : "mt-1";
   return (
     <section className="rounded-xl border border-border bg-surface p-4">
@@ -297,18 +301,20 @@ function NotLiveLists({ r, onOpen }: { r: PicksResults; onOpen?: (pick: { symbol
         <div>
           <h4 className="text-sm font-semibold">{r.buyHeading}</h4>
           <ul className={boxed} tabIndex={dense ? 0 : undefined} aria-label={dense ? `${r.buyHeading}, scrolls` : undefined}>
-            {r.lastLists.buy.map((e) => (
-              <NotLiveRow key={e.symbol} e={e} side="buy" verdict={r.verdicts.buy} onOpen={onOpen} />
+            {r.lastLists.buy.map((e, i) => (
+              <NotLiveRow key={e.symbol} e={e} cut={buyRows.rowClass(i)} side="buy" verdict={r.verdicts.buy} onOpen={onOpen} />
             ))}
           </ul>
+          {buyRows.more}
         </div>
         <div>
           <h4 className="text-sm font-semibold">What the model ranks lowest</h4>
           <ul className={boxed} tabIndex={dense ? 0 : undefined} aria-label={dense ? "What the model ranks lowest, scrolls" : undefined}>
-            {r.lastLists.avoid.map((e) => (
-              <NotLiveRow key={e.symbol} e={e} side="avoid" verdict={r.verdicts.avoid} onOpen={onOpen} />
+            {r.lastLists.avoid.map((e, i) => (
+              <NotLiveRow key={e.symbol} e={e} cut={avoidRows.rowClass(i)} side="avoid" verdict={r.verdicts.avoid} onOpen={onOpen} />
             ))}
           </ul>
+          {avoidRows.more}
         </div>
       </div>
     </section>

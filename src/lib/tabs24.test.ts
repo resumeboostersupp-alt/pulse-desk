@@ -222,7 +222,7 @@ test("record views: a phone draws the first 12 market cards and Show all; a comp
   const { readFileSync } = await import("node:fs");
   const b = readFileSync(new URL("../components/bets-strategy.tsx", import.meta.url), "utf8");
   assert.match(b, /export const QUALITY_PHONE_ROWS = 12;/);
-  assert.match(b, /className=\{`border-t border-border align-top \$\{i >= QUALITY_PHONE_ROWS && !all \? "max-sm:hidden" : ""\}`\}/);
+  assert.match(b, /className=\{`border-t border-border align-top \$\{i >= QUALITY_PHONE_ROWS && !all \? "phone-cut" : ""\}`\}/);
   assert.match(b, /rows\.length > QUALITY_PHONE_ROWS && \(\n\s*<button type="button" className="min-h-11 px-4 text-xs text-primary hover:underline sm:hidden"/);
   // The hook sits before the empty-list return, so the hook order never changes.
   const fn = b.slice(b.indexOf("function QualityTable("));

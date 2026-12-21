@@ -10,6 +10,7 @@ import { tableMap } from "@/lib/chance-table";
 import { TestLink } from "@/components/ui/site-link";
 import { WideTable } from "@/components/ui/wide-table";
 import { Fold } from "@/components/ui/fold";
+import { PhoneList, usePhoneRows } from "@/components/ui/phone-list";
 import { RECORD_RULE } from "@/lib/range-record";
 
 const in100 = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${(x * 100).toFixed(0)}`);
@@ -135,7 +136,7 @@ export function Models5Scorecard({ m }: { m: Models5Card }) {
       </WideTable>
       {m.ranges?.challenger && <p className="px-4 pt-1 text-xs text-muted">{m.ranges.challenger.line} The drawer's interval stays on screen: replacing it is the owner's decision.</p>}
 
-      <ul className="mt-2">
+      <PhoneList first={1} total={m.history.length} noun="range tests" className="mt-2">
         {m.history.map((h) => (
           <li key={h.id} className="border-t border-border px-4 py-3" data-models5-history={h.id}>
             <p className="text-sm font-medium">{h.name} <span className="font-normal text-muted">· <TestLink id={h.registerId}>its test</TestLink></span></p>
@@ -158,18 +159,18 @@ export function Models5Scorecard({ m }: { m: Models5Card }) {
             </Fold>
           </li>
         ))}
-      </ul>
+      </PhoneList>
       {m.stageB && m.stageB.history.length > 0 && (
         <div data-models5-stage-b>
           <p className="border-t border-border px-4 pt-3 text-sm font-medium">Where prices are heading: what was tried (stage B)</p>
-          <ul className="mt-1">
+          <PhoneList first={1} total={m.stageB.history.length} noun="tries" className="mt-1">
             {m.stageB.history.map((h) => (
               <li key={h.id} className="border-t border-border px-4 py-3" data-models5-stage-b-item={h.id}>
                 <p className="text-sm font-medium">{h.name} <span className="font-normal text-muted">· {h.verdict} · <TestLink id={h.registerId}>its test</TestLink></span></p>
                 <SaysMeansTrust className="mt-1" says={h.says} means={h.means} trust={h.trust} />
               </li>
             ))}
-          </ul>
+          </PhoneList>
           {m.stageB.record && (
             <p className="px-4 pb-3 text-xs text-muted">Live: {[...m.stageB.record.vol.map((v) => v.line), m.stageB.record.regime.line].join(" ")}</p>
           )}
@@ -178,7 +179,7 @@ export function Models5Scorecard({ m }: { m: Models5Card }) {
 
       <p className="border-t border-border px-4 pt-3 text-sm font-medium">Chances read through their own record</p>
       <p className="px-4 text-xs text-muted">"When it said 70 in 100, it happened x in 100 of N": each chance's registered history table, and the live test of reading the chance through it.</p>
-      <ul className="mt-1">
+      <PhoneList first={2} total={(m.chances?.chances.length ?? 1) + (m.chances?.notRunnable.length ?? 0)} noun="chances" className="mt-1">
         {(m.chances?.chances ?? []).map((c) => {
           const l = chanceLine(c);
           return (
@@ -191,7 +192,7 @@ export function Models5Scorecard({ m }: { m: Models5Card }) {
         })}
         {!m.chances && <li className="border-t border-border px-4 py-3 text-xs text-muted">The chance record has not run yet.</li>}
         {(m.chances?.notRunnable ?? []).map((x) => <li key={x.part} className="border-t border-border px-4 py-2 text-xs text-muted">Not run as written: <TestLink id={x.registerId}>{x.registerId}</TestLink>, part {x.part}. {x.why}</li>)}
-      </ul>
+      </PhoneList>
 
       {m.chances && (
         <div className="border-t border-border px-4 py-3" data-models5-btc>
@@ -219,6 +220,7 @@ export function Models5Scorecard({ m }: { m: Models5Card }) {
 
 /** Stage C: the model leaderboard, the champion / challenger rule and every decision so far. */
 export function ModelLeaderboard({ rows }: { rows: Board[] }) {
+  const { rowClass, more } = usePhoneRows(5, rows.length, "models");
   const below = rows.filter((r) => r.status === "below its baseline");
   return (
     <section id="leaderboard" className="border-t border-border" data-model-leaderboard>
@@ -239,8 +241,8 @@ export function ModelLeaderboard({ rows }: { rows: Board[] }) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
-              <tr key={r.id} className="border-t border-border align-top" data-leader={r.id} data-status={r.status}>
+            {rows.map((r, i) => (
+              <tr key={r.id} className={`border-t border-border align-top ${rowClass(i)}`} data-leader={r.id} data-status={r.status}>
                 <td className="py-1.5 pr-3">{r.name}<span className="block text-muted">{r.where}</span></td>
                 <td className="py-1.5 pr-3 text-muted">{r.version}</td>
                 <td className="py-1.5 pr-3">{r.role}</td>
@@ -254,6 +256,7 @@ export function ModelLeaderboard({ rows }: { rows: Board[] }) {
           </tbody>
         </table>
       </WideTable>
+      {more && <div className="px-4">{more}</div>}
       <Fold summary="The champion and challenger rule, and every decision so far" className="px-4 pb-3">
         <ol className="mt-1 list-decimal space-y-1 pl-5 text-sm">
           {CHAMPION_RULE.map((line) => <li key={line}>{line}</li>)}

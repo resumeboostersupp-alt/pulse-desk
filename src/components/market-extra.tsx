@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Quote } from "@/lib/market.functions";
 import type { ExtraRow } from "@/lib/tab-extras.functions";
 import { countText, emptyRowNote, levelText, pctText, rollJoinText } from "@/lib/tab-extras";
+import { usePhoneRows } from "@/components/ui/phone-list";
 import { ReadAt } from "@/components/ui/read-at";
 import { useSavedView } from "@/components/tabs-upgrade";
 import { sortBy } from "@/lib/tabs-upgrade";
@@ -84,6 +85,11 @@ export function ExtraTable({ rows, groups, extra, hideCot = false, name = "extra
   // Sorted within each group; missing figures go last whichever way.
   const shown = view.key === "group" ? found : sortBy(found, (r) => (view.key === "symbol" ? r.symbol : view.key === "group" ? null : r.changes[view.key]), view.dir);
   const present = groups.filter((g) => shown.some((r) => r.group === g));
+  // tabs26: a phone starts with the first ten markets as drawn; a group's heading goes with its first row. A search shows
+  // every match.
+  const drawn = present.flatMap((g) => shown.filter((r) => r.group === g));
+  const place = new Map(drawn.map((r, i) => [r.feed, i]));
+  const phone = usePhoneRows(10, q ? 0 : drawn.length, "markets");
   const head = (id: ExtraSort, label: string, right = true) => {
     const on = view.key === id;
     return (
@@ -129,12 +135,12 @@ export function ExtraTable({ rows, groups, extra, hideCot = false, name = "extra
           {present.map((g) => (
             <tbody key={g}>
               {groups.length > 1 && (
-                <tr>
+                <tr className={phone.rowClass(drawn.findIndex((r) => r.group === g))}>
                   <td colSpan={span} className="pt-3 pb-1 text-xs font-medium uppercase tracking-wider text-muted">{g}</td>
                 </tr>
               )}
               {shown.filter((r) => r.group === g).map((r) => (
-                <tr key={r.feed} className="border-b border-border/60">
+                <tr key={r.feed} className={`border-b border-border/60 ${phone.rowClass(place.get(r.feed) ?? 0)}`}>
                   <td className="py-1.5 pr-3">
                     {onOpen ? (
                       <button type="button" onClick={() => onOpen(r)} className="text-left hover:text-primary" title={`Open ${r.symbol} on the Chart`}>
@@ -165,6 +171,7 @@ export function ExtraTable({ rows, groups, extra, hideCot = false, name = "extra
           ))}
         </table>
       </div>
+      {phone.more}
       {cotThin && cotRows.length > 0 && (
         <p className="mt-2 text-xs text-muted">
           Large speculators, net (CFTC), for the only {cotRows.length === 1 ? "market here that has" : `${cotRows.length} markets here that have`} a matching contract:{" "}

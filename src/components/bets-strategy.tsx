@@ -96,7 +96,7 @@ function QualityTable({ rows, showVenue }: { rows: BoardRow[]; showVenue: boolea
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={`${r.venue}|${r.id}`} className={`border-t border-border align-top ${i >= QUALITY_PHONE_ROWS && !all ? "max-sm:hidden" : ""}`}>
+            <tr key={`${r.venue}|${r.id}`} className={`border-t border-border align-top ${i >= QUALITY_PHONE_ROWS && !all ? "phone-cut" : ""}`}>
               <td className="max-w-[300px] px-4 py-2">
                 {r.url ? <a href={r.url} target="_blank" rel="noreferrer" className="font-medium hover:text-primary hover:underline">{r.event}</a> : <span className="font-medium">{r.event}</span>}
                 <span className="block text-xs text-muted">{r.outcome !== r.event ? `${r.outcome} · ` : ""}{showVenue ? `${VENUE[r.venue] ?? r.venue} · ` : ""}seen at {et(r.seenAt)}, may be gone</span>

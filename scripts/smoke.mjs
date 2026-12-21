@@ -148,6 +148,9 @@ const WEIGHT = () => {
   let tallest = [];
   if (window.innerWidth < 640 && pageHeightPx > 12_000) {
     const blocks = [...main.querySelectorAll("section, [data-view], .desk-card, details, table, ul, ol")]
+      // tabs26: only what is drawn. A closed fold's contents keep their old height (content-visibility), so the Track
+      // record views were traced to two tables no reader saw.
+      .filter((el) => (el.checkVisibility ? el.checkVisibility() : true))
       .map((el) => ({ el, h: el.getBoundingClientRect().height }))
       .filter((b) => b.h >= 1_500);
     const deepest = blocks.filter((b) => !blocks.some((o) => o.el !== b.el && b.el.contains(o.el) && o.h >= b.h * 0.6));
