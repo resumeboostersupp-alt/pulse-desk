@@ -243,7 +243,9 @@ export function PoliticsSweepCard() {
   const v = useFeed(useServerFn(loadPoliticsSweepView));
   return (
     <Panel title="Big money moving on Polymarket politics" intro={`Trades of $${num(POLY_TRADE_FLOOR)} or more in the last 24 hours, in the five politics events with the most trading. Traders are not named.`}>
-      <FeedBlock title="Polymarket trade tape" feed={pick(v, "tape")} href="https://polymarket.com/politics">
+      {/* bets10 item 5: five events of large trades arrive about 1,200 px tall on a phone and 550 wide; held while read
+         (Politics › Big money: 0.31 of layout shift on a phone, live check 2026-12-21). */}
+      <FeedBlock title="Polymarket trade tape" feed={pick(v, "tape")} href="https://polymarket.com/politics" hold="min-h-[72rem] sm:min-h-[34rem]">
         {(d) => (
           <div className="space-y-3 text-sm">
             {!d.coversDay && <p className="text-xs text-muted">The trades read reach back {fix(d.hoursCovered, 1)} hours, not the whole day.</p>}

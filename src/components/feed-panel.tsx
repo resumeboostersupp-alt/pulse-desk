@@ -72,7 +72,7 @@ export function Panel({ title, intro, children }: { title: string; intro: ReactN
 }
 
 /** One source block: heading, source and read time, any note or switched-off text, then the body when there is data. */
-export function FeedBlock<T>({ title, feed, href, children, extra }: { title: string; feed: FeedView<T> | null | undefined; href?: string; children: (data: T) => ReactNode; extra?: ReactNode }) {
+export function FeedBlock<T>({ title, feed, href, children, extra, hold }: { title: string; feed: FeedView<T> | null | undefined; href?: string; children: (data: T) => ReactNode; extra?: ReactNode; /** bets10: classes holding the block's height while it reads (a long block pushed what follows when it arrived). */ hold?: string }) {
   return (
     <div>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -82,7 +82,7 @@ export function FeedBlock<T>({ title, feed, href, children, extra }: { title: st
           {feed?.readAt ? <> · <ReadAt at={feed.readAt} every={feed.everyMs} /></> : ""}
         </span>
       </div>
-      {feed === undefined && <p className="text-sm text-muted">Reading…</p>}
+      {feed === undefined && <p className={`text-sm text-muted ${hold ?? ""}`}>Reading…</p>}
       {feed === null && <p className="text-sm text-muted">Could not be read just now.</p>}
       {feed?.off && <p className="mt-1 text-sm text-muted">{feed.off}</p>}
       {feed?.note && <p className="mt-1 text-xs text-muted">{feed.note}</p>}

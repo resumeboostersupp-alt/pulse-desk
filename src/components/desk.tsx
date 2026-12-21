@@ -2139,7 +2139,9 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
           <>{failedNote([["macro", "macro readings"]])}<Macro readings={macro} after={<View k="activity"><MacroSweep2Card /></View>} /></>
         ) : tab === "nfl" ? (
           <>
-            <NflDesk />
+            {/* bets10 item 5: the matchups header draws from a one-line placeholder; its place is held so the view below
+               does not jump when it arrives (NFL › Players on a phone: 0.50 of layout shift, live check 2026-12-21). */}
+            <div className="min-h-[28rem] sm:min-h-[18rem]"><NflDesk /></div>
             <View k="players" className="mt-4">
               <Nfl board={nfl} error={nflError} />
             </View>

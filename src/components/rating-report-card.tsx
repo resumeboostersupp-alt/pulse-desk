@@ -2,10 +2,10 @@
 // graded forward record only, with the date its figures are from. Under its registered minimum a rating says "too few
 // graded yet" with the count. A rating that shows a chance adds its calibration: the chance shown beside how often it
 // came true, in bands. Read from one stored row; nothing is worked out here.
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadReportCard, type ReportCardAnswer } from "@/lib/learn/report-card.functions";
-import { betBoardWords, pendingWords, type CardRow, type Group } from "@/lib/learn/report-card";
+import { BET_KINDS, betBoardWords, pendingWords, type CardRow, type Group } from "@/lib/learn/report-card";
 import { fmtPct, fmtSigned } from "@/components/ui/format";
 import { learn5Results } from "@/lib/learn/learn5-results";
 import { learn5Robust } from "@/lib/learn/learn5-robust-results";
@@ -35,11 +35,15 @@ export function RatingReportCard({ group, venue }: { group?: Group; venue?: "kal
   useEffect(() => {
     ask().then(setGot).catch(() => setGot({ card: null, unavailable: "The store could not be reached just now." }));
   }, [ask]);
-  if (!got) return <p className="text-sm text-muted">Reading the report card…</p>;
-  const all = got.card;
+  const bets = group === "Bets";
+  // bets10 item 5: the Bets card used to draw one line while it read, then its table pushed the Strategy view below off
+  // the screen (Bets › Record on a phone: 0.30 of layout shift, live check 2026-12-21). It now draws its frame at once,
+  // and the table's place is held at about the height of its rows (BET_KINDS per exchange shown) until they arrive.
+  if (!got && !bets) return <p className="text-sm text-muted">Reading the report card…</p>;
+  const all = got?.card ?? null;
   const rows = all ? all.rows.filter((r) => (!group || r.group === group) && (!venue || r.id.startsWith(`bets-${venue}-`))) : [];
   const card = all ? { ...all, rows } : null;
-  const bets = group === "Bets";
+  const held = BET_KINDS.length * (venue ? 1 : 2);
   return (
     <section id={bets ? "bets-report-card" : "report-card"} className="scroll-mt-28 space-y-2 rounded-xl border border-border bg-surface px-4 py-4" data-report-card={group ?? "all"}>
       <h2 className="text-lg font-semibold">{bets ? "Report card: every kind of BUY on this board, from its own live record" : "Report card: every BUY and SELL rating, from its own live record"}</h2>
@@ -48,7 +52,9 @@ export function RatingReportCard({ group, venue }: { group?: Group; venue?: "kal
           ? "Each kind of BUY YES / BUY NO the board writes down before the market settles, graded at settlement after fees: how many, how often the side won against the chance its price implied, the mean result a share and its t (clustered by close day), and the price paid against how often it won. Under 100 graded or 20 close days a kind says too few graded yet and gives the count."
           : "Only each rating's own forward record counts here: calls written down before the outcome and graded later after costs. Nothing from a history test. Until a rating has its registered minimum graded, it says too few graded yet and gives the count."}
       </p>
-      {!card ? (
+      {!got ? (
+        <p className="min-h-[calc(var(--card-rows)*7rem)] text-sm text-muted sm:min-h-[calc(var(--card-rows)*3.75rem)]" style={{ "--card-rows": held } as CSSProperties} data-card-held={held}>Reading the report card…</p>
+      ) : !card ? (
         <p className="text-sm text-muted">{got.unavailable}</p>
       ) : (
         <div className="overflow-x-auto">

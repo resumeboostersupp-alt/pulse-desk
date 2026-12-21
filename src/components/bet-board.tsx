@@ -665,7 +665,10 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
           <button type="button" onClick={() => setAttempt((n) => n + 1)} className="ml-4 min-h-11 rounded-md border border-border px-3 text-sm text-primary">Try again</button>
         </div>
       )}
-      {!board && !failed && <Status kind="loading">Loading the stored {name} list…</Status>}
+      {/* bets10 item 5: the board arrives about 6,000 px tall, and drawn from a one-line placeholder it pushed the
+         crowd's favourites below it off the screen (Kalshi › Markets wide: 0.26 of layout shift, live check
+         2026-12-21). The placeholder holds a screen's height, so what follows starts below the fold. */}
+      {!board && !failed && <div className="min-h-[100dvh]" data-board-held><Status kind="loading">Loading the stored {name} list…</Status></div>}
       {board && (
         <div className={`space-y-3 px-3 py-3 sm:px-5 ${busy ? "opacity-70" : ""}`}>
           {venue !== "both" && (

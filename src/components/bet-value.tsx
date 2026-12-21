@@ -527,7 +527,9 @@ export function BetValuePage({ venue, onOpenTests, eventsExtra }: { venue: "kals
           Where there may be value right now, from the stored list and the site's own record. Money that locks in comes first; the rest is context. Nothing here is a tested edge unless it says so, and nothing here places an order.
         </PanelHeader>
         {failed && <Status kind="error" onRetry={() => setAttempt((n) => n + 1)}>{failed}</Status>}
-        {!board && !failed && <Status kind="loading">Reading the stored list and the record…</Status>}
+        {/* bets10 item 5: held at a screen's height while it reads (it arrives about 1,800 px tall on a wide screen and
+           pushed the folds below it off the screen: Bets wide 0.19 of layout shift, live check 2026-12-21). */}
+        {!board && !failed && <div className="min-h-[100dvh]" data-board-held><Status kind="loading">Reading the stored list and the record…</Status></div>}
         {board && (
           <div className={`space-y-3 px-3 py-3 sm:px-5 ${busy ? "opacity-70" : ""}`}>
             <div className="grid gap-3 lg:grid-cols-2">

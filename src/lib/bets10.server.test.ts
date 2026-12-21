@@ -94,3 +94,15 @@ test("item 4: the cost to buy now is half the spread plus the one-contract taker
   const widest = Math.max(...why.byPrice.map((b) => Math.abs(b.edge)));
   assert.equal(LEARN6_MAX_EDGE, Math.ceil(widest * 1000) / 1000);
 });
+
+test("item 5: the betting pages hold the place of what loads late, so what follows does not jump when it arrives", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = (f: string) => readFileSync(new URL(`../components/${f}`, import.meta.url), "utf8");
+  assert.match(src("bet-board.tsx"), /<div className="min-h-\[100dvh\]" data-board-held><Status kind="loading">Loading the stored \{name\} list…<\/Status><\/div>/);
+  assert.match(src("bet-value.tsx"), /<div className="min-h-\[100dvh\]" data-board-held><Status kind="loading">Reading the stored list and the record…<\/Status><\/div>/);
+  assert.match(src("rating-report-card.tsx"), /if \(!got && !bets\) return/);
+  assert.match(src("rating-report-card.tsx"), /data-card-held=\{held\}/);
+  assert.match(src("free-sweep.tsx"), /title="Polymarket trade tape"[^>]*hold="min-h-\[72rem\] sm:min-h-\[34rem\]"/);
+  assert.match(src("feed-panel.tsx"), /feed === undefined && <p className=\{`text-sm text-muted \$\{hold \?\? ""\}`\}>Reading…<\/p>/);
+  assert.match(src("desk.tsx"), /<div className="min-h-\[28rem\] sm:min-h-\[18rem\]"><NflDesk \/><\/div>/);
+});
