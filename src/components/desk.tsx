@@ -4,7 +4,7 @@ import { PartLoading, TabShell } from "@/components/tab-shell";
 import { afterPaint } from "@/lib/after-paint";
 import { TAB_SWITCH_EVENT } from "@/lib/version-check";
 import { withTick } from "@/lib/kpi";
-import { askedMarket, kindOfSymbol, type AskedMarket } from "@/lib/market-address";
+import { askedKind, askedMarket } from "@/lib/market-address";
 import { addressMarketUpdate, firstMarketUpdate, marketKey } from "@/lib/selected-market";
 import { forecastIssueNote } from "@/lib/display-text";
 import { CopyNote } from "@/components/ui/stored-copy";
@@ -1004,7 +1004,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
       const kind = params.get("k");
       if (id) {
         // The kind from ?k=, else from the symbol's shape; a new kind for the same id is taken too (debugall B2).
-        const k: AskedMarket["kind"] = kind === "crypto" || kind === "fx" || kind === "futures" || kind === "equity" ? kind : kindOfSymbol(id);
+        const k = askedKind(id, kind);
         setSelected(addressMarketUpdate(params, id, k));
       }
     };

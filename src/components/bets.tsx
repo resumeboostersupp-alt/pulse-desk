@@ -3,7 +3,7 @@ import { RatingReportCard } from "@/components/rating-report-card";
 import { nyTime } from "@/lib/feed-freshness";
 import { useServerFn } from "@tanstack/react-start";
 import { leaderOf, listLine, shutLast } from "@/lib/bets";
-import { loadBetGaps, loadBetRecord, loadLiveQuotes, loadQuestions, type QuestionsResult } from "@/lib/bets.functions";
+import { loadBetGaps, loadBetRecord, loadLiveQuotes, loadQuestionMarks, loadQuestions, type QuestionMarks, type QuestionsResult } from "@/lib/bets.functions";
 import { BetDetailPanel } from "@/components/bet-detail";
 import { VerdictBadge, VerdictLines } from "@/components/bet-verdict";
 import { BetFacts, BetMoodChip, BetMove } from "@/components/ui/bet-card-line";
@@ -54,7 +54,7 @@ const storedClock = (asOf: string | null) => storedWhen(asOf);
  */
 const NO_ROWS: QuestionRow[] = [];
 
-function Question({ row, rank, open, onToggle, watched, onWatch, showVenue = true, stored, shut = false, readAt, live = false }: { row: QuestionRow; rank: number | null; open: boolean; onToggle: (anchor: HTMLElement | null, close?: boolean) => void; watched: boolean; onWatch: () => void; showVenue?: boolean; stored: string | null; /** The exchange said just now that the shown outcome is not trading (betsnext2, debug2 B3). */ shut?: boolean; /** When the stored list was read (the row's price when it is not live). */ readAt: string | null; /** The shown outcome's price was asked of the exchange just now. */ live?: boolean }) {
+function Question({ row, pending = false, rank, open, onToggle, watched, onWatch, showVenue = true, stored, shut = false, readAt, live = false }: { row: QuestionRow; /** The verdict is still being read (tabs28). */ pending?: boolean; rank: number | null; open: boolean; onToggle: (anchor: HTMLElement | null, close?: boolean) => void; watched: boolean; onWatch: () => void; showVenue?: boolean; stored: string | null; /** The exchange said just now that the shown outcome is not trading (betsnext2, debug2 B3). */ shut?: boolean; /** When the stored list was read (the row's price when it is not live). */ readAt: string | null; /** The shown outcome's price was asked of the exchange just now. */ live?: boolean }) {
   const lead = leaderOf(row.top, row.exclusive);
   const field = row.exclusive && row.top.length > 1;
   const self = useRef<HTMLLIElement>(null);
@@ -109,8 +109,11 @@ function Question({ row, rank, open, onToggle, watched, onWatch, showVenue = tru
             {next.length > 0 && <span className="mt-0.5 block truncate text-[13px] text-muted">then {next.map((o) => `${o.outcome} ${chancePct(o.price)}`).join(", ")}</span>}
             {/* bets5: the question's verdict reason and tested record (the badge leads the right-hand column). */}
             <VerdictLines verdict={row.verdict} outcome={row.verdict?.outcome} className="mt-0.5" />
+            {pending && !row.verdict && <span className="mt-0.5 block min-h-8 text-xs text-muted sm:min-h-4" data-verdict-pending>Reading the verdict…</span>}
           </span>
           <VerdictBadge verdict={row.verdict} className="shrink-0" />
+          {/* tabs28: the badge's place, held while the verdict is read, so the row does not grow when it lands. */}
+          {pending && !row.verdict && <span aria-hidden="true" className="invisible shrink-0 rounded-md border px-2 py-0.5 text-base font-extrabold tracking-wide">NO BET</span>}
           {lead ? (
             <Chance
               pick={pick}
@@ -202,6 +205,10 @@ export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra }: { only
   const [offset, setOffset] = useState(0);
   const [minSure, setMinSure] = useState(0.7);
   const [result, setResult] = useState<QuestionsResult | null>(null);
+  // tabs28: the list no longer waits for its verdicts and moods: when this server did not hold them, they are asked for
+  // once the rows are on screen. "reading" until they answer; a failed read leaves the rows without a verdict, as before.
+  const fetchMarks = useServerFn(loadQuestionMarks);
+  const [marks, setMarks] = useState<{ reading: boolean; by: QuestionMarks }>({ reading: false, by: {} });
   // tabs16: a page of 50 questions draws its first 25 and "Show all 50" (Kalshi and Both exchanges › Questions were
   // 34,000 to 38,000 px tall on a phone).
   const { shown: questionRows, more: moreQuestions } = useShowFirst(result?.rows ?? NO_ROWS, FIRST_ROWS, "questions on this page");
@@ -321,6 +328,12 @@ export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra }: { only
         // visitor made starts afresh, since those prices were asked for other questions.
         if (visitorChange) lastLive.current = null;
         show(page, lastLive.current);
+        if (page.marksPending && page.rows.length) {
+          setMarks((m) => ({ reading: true, by: m.by }));
+          fetchMarks({ data: { rows: page.rows.map((row) => ({ venue: row.venue, key: row.key, ids: row.top.slice(0, 1).map((o) => String(o.id)) })) } })
+            .catch(() => null)
+            .then((by) => live && setMarks((m) => ({ reading: false, by: by ?? m.by })));
+        } else setMarks({ reading: false, by: {} });
         // The stored list decides what is shown; the prices beside it are then asked of the exchanges now.
         const ids = { kalshi: [] as string[], polymarket: [] as string[] };
         for (const row of page.rows) for (const o of row.top) (row.venue === "polymarket" ? ids.polymarket : ids.kalshi).push(o.id);
@@ -619,7 +632,8 @@ export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra }: { only
           {questionRows.map((row, index) => (
             <Question
               key={`${row.venue}-${row.key}`}
-              row={row}
+              row={row.verdict || !marks.by[`${row.venue}|${row.key}`] ? row : { ...row, ...marks.by[`${row.venue}|${row.key}`] }}
+              pending={marks.reading && !marks.by[`${row.venue}|${row.key}`]}
               rank={ranking && !watching ? offset + index + 1 : null}
               open={openKey === `${row.venue}|${row.key}`}
               onToggle={(anchor, close) => toggleOpen(`${row.venue}|${row.key}`, anchor, close)}

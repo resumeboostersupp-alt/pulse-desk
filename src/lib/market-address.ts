@@ -17,7 +17,19 @@ export function askedMarket(search: string, pathname = ""): AskedMarket | null {
   id = id.trim();
   if (!ID.test(id)) return null;
   const k = params.get("k");
-  return { id, symbol: params.get("sym") ?? id, name: params.get("n") ?? id, kind: k === "crypto" || k === "fx" || k === "futures" || k === "equity" ? k : kindOfSymbol(id), price: 0, change: 0 };
+  return { id, symbol: params.get("sym") ?? id, name: params.get("n") ?? id, kind: askedKind(id, k), price: 0, change: 0 };
+}
+
+/**
+ * The kind an address opens: its ?k=, else the symbol's shape. tabs28: "?k=equity" on an index or a Treasury yield is
+ * not taken: the page opened as the board's kind, then again as a stock, and asked for 60 company reads
+ * (earnings, filings, options) that no index has.
+ */
+export function askedKind(id: string, k: string | null): AskedMarket["kind"] {
+  const own = kindOfSymbol(id);
+  const index = own === "futures" && !id.toUpperCase().endsWith("=F");
+  if (k === "equity" && index) return own;
+  return k === "crypto" || k === "fx" || k === "futures" || k === "equity" ? k : own;
 }
 
 /**

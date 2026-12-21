@@ -607,6 +607,8 @@ export type CongressFilters = {
   fastOnly?: boolean;
   overlapOnly?: boolean;
   ticker?: string | null;
+  /** The stock page's own panel (tabs28): only this ticker's rows are read, so the page's filter lists and counts speak for them alone. */
+  panel?: boolean;
   amountMin?: number | null;
   from?: string | null;
   to?: string | null;
@@ -634,7 +636,9 @@ export type CongressPage = {
   leanAsOf: string;
 };
 
-type Built = { at: number; meta: CongressMeta; views: TradeView[]; scanned: ScannedView[] };
+/** `tickers`: set when only those stocks' rows were read (tickerViews); its meta and lists then speak for those rows alone. */
+type Built = { at: number; meta: CongressMeta; views: TradeView[]; scanned: ScannedView[]; tickers?: string[] };
+type FilingRow = { doc_id: string; year: number; status: string; rows: number; bioguide: string | null; filer_last: string; filer_first: string; state_dst: string; filing_date: unknown };
 let built: Built | null = null;
 let building: Promise<Built> | null = null;
 const BUILD_MS = 5 * 60_000;
@@ -664,7 +668,32 @@ export async function buildViews(sql: Sql, now = Date.now()): Promise<Built> {
   }
 }
 
-async function buildAll(sql: Sql, now: number): Promise<Built> {
+const scopedKept = new Map<string, { at: number; run: Promise<Built> }>();
+/** More stocks than this in one question (a list's chips) are answered from the whole record. */
+export const SCOPED_TICKERS_MAX = 5;
+
+/**
+ * tabs28: the rows of a few stocks. A stock's page asks three times for one stock (its trades, its 90-day line, its
+ * chart marks), and on a cold server each answer read and put together all 22,000 rows: 2.5 s at the median in the live
+ * check of 2026-12-21, the longest read on every market page. The whole record is used when this instance holds it.
+ */
+async function tickerViews(sql: Sql, tickers: string[], now: number): Promise<Built> {
+  if (built && now - built.at < BUILD_MS) return built;
+  const want = [...new Set(tickers.map((t) => t.trim().toUpperCase()).filter(Boolean))].sort();
+  if (!want.length || want.length > SCOPED_TICKERS_MAX) return buildViews(sql, now);
+  const key = want.join("|");
+  const kept = scopedKept.get(key);
+  if (kept && now - kept.at >= 0 && now - kept.at < BUILD_MS) return kept.run;
+  const run = buildAll(sql, now, want);
+  scopedKept.delete(key);
+  scopedKept.set(key, { at: now, run });
+  while (scopedKept.size > 40) scopedKept.delete(scopedKept.keys().next().value as string);
+  // A failed read is asked again, never kept.
+  run.catch(() => scopedKept.get(key)?.run === run && scopedKept.delete(key));
+  return run;
+}
+
+async function buildAll(sql: Sql, now: number, only?: string[]): Promise<Built> {
   // tabs26: every read that needs nothing from another goes out together; they went one after the other.
   const [legsKv, comKv, daysKv, indexKv, refusal, shipped, trades, filings] = await Promise.all([
     readKv<StoredLegislators>(sql, LEGISLATORS_FEED),
@@ -673,8 +702,14 @@ async function buildAll(sql: Sql, now: number): Promise<Built> {
     readKv<{ read: string }>(sql, INDEX_FEED),
     pausedHosts(sql, now),
     loadHistory(),
-    sql<Record<string, unknown>>`select * from congress_trades order by filing_date desc, doc_id desc, n asc limit 20000`,
-    sql<{ doc_id: string; year: number; status: string; rows: number; bioguide: string | null; filer_last: string; filer_first: string; state_dst: string; filing_date: unknown }>`
+    only
+      ? sql<Record<string, unknown>>`select * from congress_trades where ticker = any(${only}::text[]) order by filing_date desc, doc_id desc, n asc limit 20000`
+      : sql<Record<string, unknown>>`select * from congress_trades order by filing_date desc, doc_id desc, n asc limit 20000`,
+    only
+      ? sql<FilingRow>`
+      select doc_id, year, status, rows, bioguide, filer_last, filer_first, state_dst, filing_date from congress_filings
+       where doc_id in (select doc_id from congress_trades where ticker = any(${only}::text[]))`
+      : sql<FilingRow>`
       select doc_id, year, status, rows, bioguide, filer_last, filer_first, state_dst, filing_date from congress_filings`,
   ]);
   const legs = new Map((legsKv?.value.members ?? []).map((l) => [l.bioguide, l]));
@@ -694,9 +729,15 @@ async function buildAll(sql: Sql, now: number): Promise<Built> {
   // dataaudit5 D6: splits after a trade's price was read put today's price on another share basis; the stored closes
   // are divided by those splits' factors (split-after.ts). Marketstack's stored splits and the Dividends tab's Yahoo
   // splits; a ticker in neither keeps its stored close (no split known).
-  const dbDocs = new Set(trades.map((t) => String(t.doc_id)));
+  const shippedRows = !shipped ? [] : only ? historyRecords({ ...shipped, rows: shipped.rows.filter((r) => r[4] != null && only.includes(r[4])) }) : historyRecords(shipped);
+  // A report the database read wins whole, so a few stocks' record rows ask which of their reports it holds under any ticker.
+  const dbDocs = new Set(
+    only && shippedRows.length
+      ? (await sql<{ doc_id: string }>`select distinct doc_id from congress_trades where doc_id = any(${[...new Set(shippedRows.map((h) => h.doc_id))]}::text[])`).map((d) => d.doc_id)
+      : trades.map((t) => String(t.doc_id)),
+  );
   // The shipped record's rows for reports the database has not read (a report the database read wins).
-  const record: HistoryRecord[] = shipped ? historyRecords(shipped).filter((h) => !dbDocs.has(h.doc_id)) : [];
+  const record: HistoryRecord[] = shippedRows.filter((h) => !dbDocs.has(h.doc_id));
   const splitsOf = new Map<string, SplitEvent[]>();
   try {
     // dataaudit7 A4: the shipped record's tickers too (their closes are split-adjusted from the record's pricesTo day).
@@ -838,6 +879,8 @@ async function buildAll(sql: Sql, now: number): Promise<Built> {
       const leg = f.bioguide ? legs.get(f.bioguide) : null;
       return { docId: f.doc_id, member: leg?.full ?? `${f.filer_first} ${f.filer_last}`, state: f.state_dst, disclosed: dayOf(f.filing_date)!, status: f.status, pdf: ptrUrl(f.year, f.doc_id) };
     });
+  // Only the whole record is kept as the record, and only it lists the scanned reports.
+  if (only) return { at: now, meta, views, scanned: [], tickers: only };
   const seenScan = new Set(scannedDb.map((s) => s.docId));
   const scannedRecord: ScannedView[] = (shipped?.filings ?? [])
     .filter((f) => f[6] !== "t" && !seenScan.has(f[0]) && !dbDocs.has(f[0]))
@@ -851,6 +894,7 @@ async function buildAll(sql: Sql, now: number): Promise<Built> {
 export function forgetViews(): void {
   built = null;
   building = null;
+  scopedKept.clear();
   summaryKept.clear();
   leanKept = null;
 }
@@ -873,6 +917,11 @@ let leanKept: LeanBuilt | null = null;
 /** Every stock's score and every member's own reading as of today (New York), kept with the rows they came from. */
 function leanOf(b: Built, now: number): LeanBuilt {
   const asOf = nyDay(now);
+  // A few stocks' rows give those stocks' scores (each rests on its own stock's trades); never kept as everyone's.
+  if (b.tickers) {
+    const all = leanScores(leanRows(b.views), asOf);
+    return { built: b.at, asOf, all, by: new Map(all.map((s) => [s.ticker, s])), members: new Map(), rows: 0 };
+  }
   if (leanKept && leanKept.built === b.at && leanKept.asOf === asOf) return leanKept;
   const rows = leanRows(b.views);
   const all = leanScores(rows, asOf);
@@ -980,7 +1029,7 @@ export function whoSplit(views: ReadonlyArray<{ who: Who }>): WhoSplit {
 const nyYear = (ms: number) => Number(nyDay(ms).slice(0, 4));
 
 export async function loadCongressPageFrom(sql: Sql, f: CongressFilters, now = Date.now()): Promise<CongressPage> {
-  const b = await buildViews(sql, now);
+  const b = f.panel && f.ticker ? await tickerViews(sql, [f.ticker], now) : await buildViews(sql, now);
   const hits = filterViews(b.views, f);
   const offset = Math.max(0, Math.trunc(f.offset ?? 0));
   const limit = Math.min(200, Math.max(1, Math.trunc(f.limit ?? 60)));
@@ -1046,7 +1095,7 @@ export type CongressStock = {
 
 /** Every member who traded one stock: net buys and sales, first and last disclosure, and the marks for its chart. */
 export async function loadCongressStockFrom(sql: Sql, ticker: string, now = Date.now()): Promise<CongressStock> {
-  const b = await buildViews(sql, now);
+  const b = await tickerViews(sql, [ticker], now);
   const t = ticker.trim().toUpperCase();
   const rows = b.views.filter((v) => v.ticker === t);
   const by = new Map<string, StockMemberRow>();
@@ -1301,7 +1350,7 @@ export const WHO_GROUPS = WHO_ORDER;
 
 /** Per stock: distinct members buying and selling in the last `days` (default 90); null when nobody traded it. */
 export async function congressActivityFrom(sql: Sql, symbols: string[], days = 90, now = Date.now()): Promise<Record<string, StockActivity | null>> {
-  const b = await buildViews(sql, now);
+  const b = await tickerViews(sql, symbols, now);
   const today = nyDay(now);
   const want = [...new Set(symbols.map((s) => s.toUpperCase()))];
   const since = minusDays(today, days);

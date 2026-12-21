@@ -30,6 +30,7 @@ export const loadCongressTrades = createServerFn({ method: "GET" })
     fastOnly: input?.fastOnly === true,
     overlapOnly: input?.overlapOnly === true,
     ticker: str(input?.ticker, 12),
+    panel: input?.panel === true,
     amountMin: typeof input?.amountMin === "number" && Number.isFinite(input.amountMin) ? input.amountMin : null,
     from: day(input?.from),
     to: day(input?.to),

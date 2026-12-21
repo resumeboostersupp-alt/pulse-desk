@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import type { BetGaps, BetPage, BetQuery, BetRecord, QuestionPage } from "@/lib/bets.server";
+import type { BetGaps, BetPage, BetQuery, BetRecord, QuestionPage, QuestionRow } from "@/lib/bets.server";
 import type { BetDetail } from "@/lib/bet-detail.server";
 import type { MediaRead } from "@/lib/bet-media";
 import type { OutsideReads } from "@/lib/outside.server";
@@ -106,7 +106,7 @@ export const loadLiveQuotes = createServerFn({ method: "POST" })
     }
   });
 
-export type QuestionsResult = QuestionPage & { unavailable: string | null };
+export type QuestionsResult = QuestionPage & { unavailable: string | null; /** tabs28: the rows came without their verdicts and moods; loadQuestionMarks gives them. */ marksPending?: boolean };
 
 /** How long one page of questions is reused on one server instance. */
 const QUESTIONS_TTL_MS = 60_000;
@@ -129,17 +129,33 @@ export const loadQuestions = createServerFn({ method: "POST" })
     // pipeline2: one page of questions is a pass over every open bet (1.7 s a call, the costliest page statement on
     // 2026-12-19). The same page asked again within a minute on this instance is answered from memory; the bets
     // themselves change twice an hour. A watch list or a search is read fresh.
-    // tabs27: the board the verdicts below read (20,000 rows) is started now, beside the page's own pass, not after it.
-    // The same shared reads; a failure here is met again, and handled, where the verdicts are attached.
-    void import("@/lib/bets-board.server").then((m) => m.warmBoard(sql)).catch(() => undefined);
     const page = data && (data.q || data.keys)
       ? await searchQuestions(sql, data)
       : structuredClone((await cachedRead(sql, `questions:${JSON.stringify(data ?? {})}`, QUESTIONS_TTL_MS, () => searchQuestions(sql, data), Date.now(), { memoryOnly: true })).value); // a copy: the moods and verdicts below are written onto its rows
-    // bets4: each question's stored coverage mood (one shared read every five minutes; never fails the list).
-    await import("@/lib/bets-board.server").then((m) => m.attachQuestionMoods(sql, page.rows)).catch(() => undefined);
-    // bets5: each question's verdict, from the board's verdicts (shared reads; never fails the list).
-    await import("@/lib/bets-board.server").then((m) => m.attachQuestionVerdicts(sql, page.rows)).catch(() => undefined);
-    return { ...page, unavailable: null };
+    // bets4, bets5: each question's stored coverage mood and its verdict, from the board's shared reads. tabs28: only when
+    // this server holds them already; otherwise the list answers now and the page asks for them next (loadQuestionMarks).
+    const marked = await import("@/lib/bets-board.server").then((m) => m.attachMarksAtHand(sql, page.rows)).catch(() => false);
+    return { ...page, unavailable: null, marksPending: !marked };
+  });
+
+export type QuestionMarks = Record<string, Pick<QuestionRow, "mood" | "verdict">>;
+
+/** tabs28: the verdicts and coverage moods of the questions on screen, by "venue|key", when the list came without them. Null when they could not be read. */
+export const loadQuestionMarks = createServerFn({ method: "POST" })
+  .validator((input: { rows: Array<{ venue: string; key: string; ids: string[] }> }) => ({
+    rows: (Array.isArray(input?.rows) ? input.rows : []).slice(0, 60).map((r) => ({
+      venue: String(r?.venue ?? "").slice(0, 20),
+      key: String(r?.key ?? "").slice(0, 200),
+      top: (Array.isArray(r?.ids) ? r.ids : []).slice(0, 12).map((id) => ({ id: String(id).slice(0, 200) })),
+    })),
+  }))
+  .handler(async ({ data }): Promise<QuestionMarks | null> => {
+    try {
+      const [{ getSql }, { questionMarks }] = await Promise.all([import("@/lib/db"), import("@/lib/bets-board.server")]);
+      return await questionMarks(await getSql(), data.rows);
+    } catch {
+      return null;
+    }
   });
 
 /** One question in full, with live quotes, sizes, rules and a month of price. null when it is not in the stored list; a reason when the read failed. */

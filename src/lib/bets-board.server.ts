@@ -527,9 +527,35 @@ export async function attachQuestionMoods(sql: Sql, rows: Array<{ venue: string;
   }
 }
 
-/** tabs27: starts the shared reads a page of questions needs after its own query (board, verdict context, moods). Never throws. */
-export async function warmBoard(sql: Sql, now = Date.now()): Promise<void> {
-  await Promise.allSettled([displayBoard(sql, now), verdictContext(sql, now), moodMap(sql, now)]);
+/** How long a page of questions waits for its marks when this server already holds the board they are read from. */
+export const MARKS_WAIT_MS = 150;
+
+type MarkedRow = { venue: string; key: string; top: Array<{ id: string }>; mood?: MoodChipIn | null; verdict?: (ShownVerdict & { outcome: string | null }) | null };
+
+/**
+ * tabs28: puts the verdicts and moods on a page of questions only when they are at hand, and says whether it did. They
+ * are read from the whole board (20,000 bets, 70,000 record rows), which a server that does not hold it takes 2 to 4 s
+ * to put together; the list used to wait for that (4.6 s on Kalshi, live check of 2026-12-21, its own query 1.1 s).
+ * When they are not at hand the board is not started here either: the page asks for them next (questionMarks).
+ */
+export async function attachMarksAtHand(sql: Sql, rows: MarkedRow[], now = Date.now(), waitMs = MARKS_WAIT_MS): Promise<boolean> {
+  if (!rows.length) return true;
+  const k = kept.get(sql as object);
+  if (!k || now - k.at >= BOARD_KEPT_MS) return false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => (timer = setTimeout(() => resolve(null), waitMs)));
+  const marks = await Promise.race([questionMarks(sql, rows, now), late]);
+  clearTimeout(timer);
+  if (!marks) return false;
+  for (const r of rows) Object.assign(r, marks[`${r.venue}|${r.key}`]);
+  return true;
+}
+
+/** Each question's verdict and coverage mood, by "venue|key". Works on copies: the rows given are left as they are. */
+export async function questionMarks(sql: Sql, rows: ReadonlyArray<Pick<MarkedRow, "venue" | "key" | "top">>, now = Date.now()): Promise<Record<string, Pick<MarkedRow, "mood" | "verdict">>> {
+  const copies: MarkedRow[] = rows.map((r) => ({ venue: r.venue, key: r.key, top: r.top.map((o) => ({ id: o.id })) }));
+  await Promise.all([attachQuestionMoods(sql, copies, now), attachQuestionVerdicts(sql, copies, now)]);
+  return Object.fromEntries(copies.map((r) => [`${r.venue}|${r.key}`, { mood: r.mood ?? null, verdict: r.verdict ?? null }]));
 }
 
 /**

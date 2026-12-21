@@ -58,8 +58,8 @@ test("the parts the check after tabs26 saw move hold their place", () => {
   assert.match(comp("desk.tsx"), /min-h-\[44rem\] text-sm text-muted">Checking whether the S&P/);
 });
 
-test("Kalshi's questions start the board read beside their own query; a silent coin stream is made up for in 1.5 s", () => {
-  const fn = read("src/lib/bets.functions.ts");
-  assert.ok(fn.indexOf("m.warmBoard(sql)") > 0 && fn.indexOf("m.warmBoard(sql)") < fn.indexOf("const page = data && (data.q || data.keys)"));
+test("Kalshi's questions do not wait for the board; a silent coin stream is made up for in 1.5 s", () => {
+  // tabs28: the list no longer waits for the board at all (tabs28.test.ts), so there is nothing to start beside it.
+  assert.match(read("src/lib/bets.functions.ts"), /attachMarksAtHand\(sql, page\.rows\)/);
   assert.match(read("src/lib/use-live-prices.ts"), /export const COIN_FIRST_MS = 1_500;/);
 });

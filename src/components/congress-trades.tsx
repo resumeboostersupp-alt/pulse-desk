@@ -1696,7 +1696,7 @@ export function CongressLine({ symbol }: { symbol: string }) {
   const [all, setAll] = useState(false);
   useEffect(() => {
     let alive = true;
-    Promise.all([fetchTrades({ data: { ticker: symbol, limit: 100 } }).catch(() => null), fetchActivity({ data: { symbols: [symbol] } }).catch(() => null)]).then(([l, a]) => alive && setLoad({ symbol, l, a: a?.[symbol.toUpperCase()] ?? null }));
+    Promise.all([fetchTrades({ data: { ticker: symbol, limit: 100, panel: true } }).catch(() => null), fetchActivity({ data: { symbols: [symbol] } }).catch(() => null)]).then(([l, a]) => alive && setLoad({ symbol, l, a: a?.[symbol.toUpperCase()] ?? null }));
     return () => {
       alive = false;
     };

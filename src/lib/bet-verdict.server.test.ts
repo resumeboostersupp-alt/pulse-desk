@@ -138,3 +138,27 @@ test("the question list: each question carries its best buy among its outcomes, 
   assert.equal(rows[1].verdict?.call, "NO BET");
   assert.equal(rows[2].verdict, null, "a question not in the stored list gets no verdict");
 });
+
+test("tabs28: a page of questions answers without its verdicts when the board is not at hand, never half-marked, and gets the same ones next", async () => {
+  const { sql } = await db();
+  await seed(sql);
+  const { attachMarksAtHand, attachQuestionVerdicts, questionMarks, storedBoard } = await import("./bets-board.server.ts");
+  const page = () => [
+    { venue: "kalshi", key: "e:KE", top: [{ id: "K-PAIR" }] },
+    { venue: "kalshi", key: "b:K-GONE", top: [{ id: "K-GONE" }] },
+  ];
+  const cold = page();
+  assert.equal(await attachMarksAtHand(sql as never, cold as never), false);
+  assert.deepEqual(cold, page(), "left as they were");
+  const marks = await questionMarks(sql as never, cold as never);
+  const whole = page() as Array<ReturnType<typeof page>[number] & { verdict?: unknown }>;
+  await attachQuestionVerdicts(sql as never, whole as never);
+  assert.deepEqual(marks["kalshi|e:KE"].verdict, whole[0].verdict);
+  assert.equal(marks["kalshi|b:K-GONE"].verdict, null);
+  await storedBoard(sql as never);
+  const warm = page() as Array<ReturnType<typeof page>[number] & { verdict?: { call: string } | null }>;
+  assert.equal(await attachMarksAtHand(sql as never, warm as never, Date.now(), 10_000), true);
+  assert.equal(warm[0].verdict?.call, "BUY YES");
+  const slow = page();
+  assert.equal(await attachMarksAtHand(sql as never, slow as never, Date.now() + 10 * 60_000), false, "a board past its time is not at hand");
+});

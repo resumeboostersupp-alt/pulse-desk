@@ -129,3 +129,20 @@ test("a payer's yield against its own last five year-ends: only years with both 
   assert.equal(yieldAgainstOwnYears(null, years, ends, 2026), null);
   assert.equal(yieldAgainstOwnYears(0.05, years.slice(-3), ends, 2026), null, "two years are not a range");
 });
+
+test("an index never opens as a stock, whatever its address says; a stock and an explicit other kind still do as asked", async () => {
+  const { askedKind, askedMarket } = await import("./market-address.ts");
+  assert.equal(askedKind("^GSPC", "equity"), "futures");
+  assert.equal(askedKind("SPY", "equity"), "equity");
+  assert.equal(askedKind("AAPL", null), "equity");
+  assert.equal(askedKind("BTC-USD", "crypto"), "crypto");
+  assert.equal(askedMarket("?tab=markets&s=%5EGSPC&k=equity")?.kind, "futures");
+  assert.match(comp("desk.tsx"), /const k = askedKind\(id, kind\);/);
+});
+
+test("the question list says a verdict is being read and holds its badge's place until it lands", () => {
+  const b = comp("bets.tsx");
+  assert.match(b, /if \(page\.marksPending && page\.rows\.length\)/);
+  assert.match(b, /data-verdict-pending>Reading the verdict…/);
+  assert.match(b, /aria-hidden="true" className="invisible shrink-0/);
+});

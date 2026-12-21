@@ -10,6 +10,7 @@ import {
   INDEX_FEED,
   LEGISLATORS_FEED,
   buildViews,
+  congressActivityFrom,
   collectCongressTrades,
   fillSpyTrade,
   forgetViews,
@@ -120,6 +121,30 @@ test("a report the database read wins; the record fills the rest; stocks only by
   const paged = await loadCongressPageFrom(sql, { limit: 2, offset: 2 }, NOW);
   assert.equal(paged.rows.length, 2);
   assert.equal(paged.total, 4);
+  useHistory(null);
+});
+
+test("tabs28: one stock's page answers the same from its own rows as from the whole record", async () => {
+  useHistory(fakeRecord());
+  const sql = await dbWithReportA();
+  const ask = async (whole: boolean) => {
+    const out = [];
+    for (const t of ["AAPL", "MSFT", "NVDA", "ZZZZ"]) {
+      forgetViews();
+      if (whole) await buildViews(sql, NOW);
+      const page = await loadCongressPageFrom(sql, { ticker: t, limit: 100, panel: true }, NOW);
+      out.push({ t, rows: page.rows, total: page.total, split: page.split, leans: page.leans, year: page.thisYear, stock: await loadCongressStockFrom(sql, t, NOW), act: await congressActivityFrom(sql, [t], 90, NOW) });
+    }
+    return out;
+  };
+  const own = await ask(false);
+  assert.deepEqual(own, await ask(true));
+  assert.equal(own[0].total, 2, "AAPL: the database's row and report B's; report A's shipped copy is not counted twice");
+  // What a stock's rows left behind is never taken for the whole record.
+  forgetViews();
+  await loadCongressStockFrom(sql, "AAPL", NOW);
+  assert.equal((await loadCongressPageFrom(sql, {}, NOW)).total, 4);
+  assert.equal((await loadCongressPageFrom(sql, { ticker: "AAPL" }, NOW)).members.length > 1, true, "the tab's own ticker filter keeps every member in its list");
   useHistory(null);
 });
 
