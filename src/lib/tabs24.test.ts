@@ -77,3 +77,21 @@ test("report card: the whole card draws its frame at once and holds every row's 
   assert.ok(Math.abs(rows * 5 * 16 - 1770) / 1770 < 0.25, `wide hold ${rows * 80} px`);
   assert.ok(Math.abs(rows * 6.5 * 16 - 2330) / 2330 < 0.25, `phone hold ${rows * 104} px`);
 });
+
+// ---------------------------------------------------------------- Everything on ten more tabs
+// Live check 50734319098: options/all settled at 7.4 s wide (every sub-tab's reads in eight waves; Unusual alone 3.3 s),
+// events/all moved 0.37 wide as the news stream pushed the company headlines off the screen, and fx/all (27,982 px),
+// crypto/all (20,783), today/all (19,971), windows/all (19,663), macro/all (19,279), picks/all (18,682),
+// live/all (17,694) and swing/all (13,837) were over the 12,000 px phone budget.
+
+test("Everything folds the other sub-tabs on ten more tabs; the default is drawn and each sub-tab still draws itself", async () => {
+  const { viewsOf, foldsInAll, ALL_VIEW } = await import("./page-views.ts");
+  for (const tab of ["options", "events", "fx", "crypto", "today", "windows", "macro", "picks", "live", "swing"]) {
+    const def = viewsOf(tab)!;
+    assert.ok(def.foldInAll, `${tab} folds Everything`);
+    assert.equal(foldsInAll(tab, def.fallback, ALL_VIEW), false, `${tab}: its default is drawn`);
+    const other = def.views.find((v) => !v.key.split(" ").includes(def.fallback))!;
+    assert.equal(foldsInAll(tab, other.key, ALL_VIEW), true, `${tab}: ${other.key} folds`);
+    assert.equal(foldsInAll(tab, other.key, other.key), false, `${tab}: its own sub-tab draws it`);
+  }
+});

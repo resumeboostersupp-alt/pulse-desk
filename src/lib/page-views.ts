@@ -125,6 +125,8 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   },
   events: {
     fallback: "stream",
+    // tabs24: Everything was 23,136 px on a phone, 0.37 of layout shift wide (live check 50734319098); the other sub-tabs fold there.
+    foldInAll: true,
     views: [
       { key: "stream", label: "News stream", hint: "Press releases, regulators, markets and crypto news as they land", words: "stream press releases regulators latest" },
       { key: "company", label: "By company", hint: "Headlines by company and market", words: "company ticker headlines" },
@@ -135,6 +137,8 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   },
   macro: {
     fallback: "now",
+    // tabs24: Everything was 19,279 px on a phone (live check 50734319098); the other sub-tabs fold there.
+    foldInAll: true,
     views: [
       { key: "now", label: "States now", hint: "Where each indicator is now, and any state that held in both halves", words: "indicator now state held" },
       { key: "tests", label: "Every test", hint: "Every state against every market, with every test in figures", words: "state market test figures" },
@@ -231,6 +235,8 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   },
   windows: {
     fallback: "open",
+    // tabs24: Everything was 19,663 px on a phone (live check 50734319098); the other sub-tabs fold there.
+    foldInAll: true,
     views: [
       { key: "open", label: "Open windows", hint: "Every open buying window: list, cards or timeline, with filters", words: "open windows list cards timeline filters" },
       { key: "record", label: "Has this worked?", hint: "Has this worked so far? The page's own record", words: "record worked results" },
@@ -250,6 +256,8 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   },
   live: {
     fallback: "now",
+    // tabs24: Everything was 17,694 px on a phone, settled 7.9 s wide (live check 50734319098); the other sub-tabs fold there.
+    foldInAll: true,
     // tabs1 stage A: with the market shut, "Right now" has nothing to say; open on catalysts and movers instead.
     whenEmpty: "movers",
     views: [
@@ -270,6 +278,8 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   },
   picks: {
     fallback: "lists",
+    // tabs24: Everything was 18,682 px on a phone (live check 50734319098); the other sub-tabs fold there.
+    foldInAll: true,
     views: [
       { key: "lists", label: "The lists", hint: "What the model ranks highest and lowest this month", words: "highest lowest ranked lists month" },
       { key: "rules", label: "Buy and sell rules", hint: "Buy and sell rules, tested together", words: "buy sell rules stops balances" },
@@ -302,6 +312,8 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   },
   swing: {
     fallback: "ranking",
+    // tabs24: Everything was 13,837 px on a phone (live check 50734319098); the other sub-tabs fold there.
+    foldInAll: true,
     views: [
       { key: "ranking", label: "Ranking", hint: "The swing desk at a glance and the candidates by the combined model", words: "ranking combined model candidates desk" },
       { key: "setups", label: "Setups firing", hint: "Today's setups, the five scored setups, candidates that passed a test, and the untested watch list", words: "setups firing five scored passed watching untested pullback breakout gap" },
@@ -335,6 +347,8 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   },
   today: {
     fallback: "now",
+    // tabs24: Everything was 19,971 px on a phone (live check 50734319098); the other sub-tabs fold there.
+    foldInAll: true,
     views: [
       { key: "now", label: "Start here", hint: "What the tested rule says now, open buying windows, what to buy and bet on", words: "start rule holds buying windows buy bet" },
       { key: "since", label: "Since the close", hint: "Since the last close: futures and world markets, after-hours movers, squeeze watch, new explosive entries, coin drivers, catalysts, biggest bet moves", words: "since close overnight after hours premarket futures catalysts" },
@@ -418,6 +432,8 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   },
   crypto: {
     fallback: "prices",
+    // tabs24: Everything was 20,783 px on a phone (live check 50734319098); the other sub-tabs fold there.
+    foldInAll: true,
     views: [
       ...PRICE_VIEWS("coin"),
       { key: "sentiment", label: "Sentiment", hint: "What the experts and the media are saying about each name: scores, change, disagreement, coverage spikes", words: "sentiment experts media public analysts insiders options short news coverage disagree" },
@@ -443,6 +459,8 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   },
   fx: {
     fallback: "prices",
+    // tabs24: Everything was 27,982 px on a phone (live check 50734319098); the other sub-tabs fold there.
+    foldInAll: true,
     views: [
       ...PRICE_VIEWS("currency"),
       { key: "sentiment", label: "Sentiment", hint: "What the experts and the media are saying about each name: scores, change, disagreement, coverage spikes", words: "sentiment experts media public analysts insiders options short news coverage disagree" },
@@ -487,6 +505,8 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
   },
   options: {
     fallback: "unusual",
+    // tabs24: Everything was settled 7.4 s wide (every sub-tab's reads in eight waves), 13,847 px on a phone (live check 50734319098); the other sub-tabs fold there.
+    foldInAll: true,
     views: [
       { key: "unusual", label: "Unusual and big trades", hint: "Unusual options; big and unusual calls today", words: "unusual sweeps flow big calls" },
       { key: "chains", label: "Chains", hint: "Chain explorer and the option chain for any stock", words: "chain strikes expiries explorer" },
