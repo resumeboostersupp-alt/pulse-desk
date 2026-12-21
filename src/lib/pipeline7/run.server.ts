@@ -46,7 +46,11 @@ async function repair(sql: Sql, step: Exclude<Step, "e2e" | "foreign-days">, app
 }
 
 export async function runPipeline7(sql: Sql, params: URLSearchParams, now: () => number = Date.now): Promise<unknown> {
-  if (params.get("read") === "1") return readRepair(sql);
+  if (params.get("read") === "1") {
+    // The Undervalued list's build time: whether its rows were written by the code now deployed (no other route says).
+    const [v] = await sql.query<{ at: string | null; newest: string | null; n: number }>("select min(built_at)::text as at, max(built_at)::text as newest, count(*)::int as n from value_rows");
+    return { ...((await readRepair(sql)) as object), valueList: { oldestRow: v?.at ?? null, newestRow: v?.newest ?? null, rows: v?.n ?? 0 } };
+  }
   const step = params.get("step") as Step | null;
   if (!step || !STEPS.includes(step)) return { error: `step must be one of ${STEPS.join(", ")}` };
   if (step === "e2e") return checkPages(sql, { now: now(), until: now() + 120_000 });
