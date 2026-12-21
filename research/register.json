@@ -8274,6 +8274,18 @@
       ],
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-21-pipeline7-split-basis-nearer' (an amendment; no verdict of its own).",
       "entered": "2026-12-21 by the integrator, alone in its commit with its test-ledger mapping, before the code."
+    },
+    {
+      "id": "2026-12-21-ratings2-undervalued-sell-other-listings",
+      "registered": "2026-12-21",
+      "registeredAt": "2026-12-21T09:31Z",
+      "family": "ratings2-2026-12-21",
+      "amends": "2026-12-20-screener3-opportunities-forward and 2026-12-21-screener4-best-buys-forward: one agreeing reading (on the Undervalued list with a BUY verdict, +1). Changes no rule, order formula, cost, placebo, horizon, minimum, pass bar, judging date or verdict. 2026-12-14-value1-value-score-forward is not amended: its value score, its momentum tilt, its top fifth and its cohorts do not read this verdict.",
+      "defect": "Found by ratings2 on the live rows of session 2026-12-18 (read 2026-12-21 09:30Z): of the 24 Undervalued BUYs, three (CVGI, SCHL, DBI) are stocks the site's Signal card reads Sell. The Undervalued verdict is meant to be NOT A BUY when that card reads Sell, but it looks only at the $1B+ scan's stored readings, so for a stock outside that scan it printed 'no sell signal' without having looked.",
+      "rule": "For a stock outside the $1B+ scan the verdict also reads the Screener's stored reading of the same session (screener_rows, the reading its Signal card shows): Sell makes it NOT A BUY. The value score and its +5/-5 tilt still read the $1B+ scan's readings only, exactly as registered.",
+      "effect": "A name in either record is a BUY on the Screener that session, so it cannot be read Sell there the same session. The +1 can change only when the Undervalued list was last built on another session.",
+      "effective": "From the first deploy carrying this entry. Neither record held a session when this was entered (Opportunities starts 2026-12-21, Best buys 2026-12-22).",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-21-ratings2-undervalued-sell-other-listings' (amendment, running)."
     }
   ]
 }
