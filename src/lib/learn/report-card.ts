@@ -39,11 +39,12 @@ const STOCK_MIN = { sessions: 40, names: 500, unit: "sessions" };
 /**
  * bets9 item 3: every kind of BUY the Kalshi and Polymarket boards write to bet_verdicts, per exchange, each on its own
  * forward record: the bets5 kinds (history, cross, fair; 2026-12-14-bets5-verdict-forward), the bets6 ladder pairs
- * (2026-12-19-bets6-ladder-forward) and the bets8 v2 history BUYs the boards show (2026-12-20-bets8-history-v2-forward,
- * written only where the bets7 v2 backtest passed a band). Every bets record's own minimum is the bets5 bar: 100 graded
- * and 20 close days. The time-decay record (bets8) is shown on no page by its register entry, so it has no row.
+ * (2026-12-19-bets6-ladder-forward). Every bets record's own minimum is the bets5 bar: 100 graded and 20 close days.
+ * No row for the bets8 v2 history record (2026-12-20-bets8-history-v2-forward): it writes only where the bets7 v2
+ * backtest passed an hours band, and that backtest, judged once on 2026-12-21, passed none, so it never collects. No row
+ * for the time-decay record either: its register entry shows it on no page (and its grid passed no cell).
  */
-export const BET_KINDS = ["history", "ladder", "cross", "fair", "history-v2"] as const;
+export const BET_KINDS = ["history", "ladder", "cross", "fair"] as const;
 export type BetKind = (typeof BET_KINDS)[number];
 /** Pairs (two legs bought together) are graded on the dollar they pay back; single sides on the side's price. */
 export const BET_PAIR_KINDS: ReadonlySet<string> = new Set(["cross", "ladder"]);
@@ -52,7 +53,6 @@ const BET_RECORD: Record<BetKind, { registerId: string; what: string }> = {
   ladder: { registerId: "2026-12-19-bets6-ladder-forward", what: "ladder pair (two rungs that contradict each other)" },
   cross: { registerId: "2026-12-14-bets5-verdict-forward", what: "cross-exchange gap" },
   fair: { registerId: "2026-12-14-bets5-verdict-forward", what: "outside fair value" },
-  "history-v2": { registerId: "2026-12-20-bets8-history-v2-forward", what: "history v2 (only in an hours-to-close band its backtest passed)" },
 };
 function betCard(venue: "kalshi" | "polymarket", kind: BetKind): CardDef {
   const pair = BET_PAIR_KINDS.has(kind);
@@ -214,6 +214,6 @@ export function betBoardWords(r: Pick<CardRow, "id" | "verdict">): string {
   const yes = ratingWords(venue, "yes", { verdict });
   const no = ratingWords(venue, "no", { verdict });
   const said = yes.proven ? `${yes.word} / ${no.word}` : `${yes.word} / ${no.word} · ${yes.note}`;
-  if (kind === "history") return `On the boards: NO BET since 2026-12-20 (a history BUY shows only where the v2 backtest passed its hours band); written to this record as ${said}.`;
+  if (kind === "history") return `On the boards: NO BET since 2026-12-20 (a history BUY would show only in an hours band the v2 backtest passed, and it passed none on 2026-12-21); still written to this record as ${said}.`;
   return `On the boards: ${said}${yes.proven ? "" : ` (${verdict === "running" ? "its record is still running" : `its record: ${verdict}`})`}.`;
 }
