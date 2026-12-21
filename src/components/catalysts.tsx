@@ -34,6 +34,7 @@ import { catalystSizeResults } from "@/lib/catalyst-size-results";
 import { mathfixA } from "@/lib/mathfix-a-results";
 import { SIZE_FORWARD_ID, SIZE_HISTORY_ID, SIZE_UNTESTED, sizePartLines, expectedSize, impliedRatio, pctMove, rankBySize, type ForwardTally, type SizedEvent } from "@/lib/catalyst-size";
 import type { CatalystIndex } from "@/lib/catalysts.server";
+import { ReadAt } from "@/components/ui/read-at";
 
 // ------------------------------------------------------------------ the size score's standing
 
@@ -244,7 +245,7 @@ export function StockCatalystsCard({ symbol }: { symbol: string }) {
   return (
     <Panel label="Upcoming catalysts">
       <PanelHeader eyebrow="Next 30 days" title="Upcoming catalysts" lineage="earnings-date">
-        {!load ? "Loading…" : load.unavailable ? <span className="text-down">{load.unavailable}</span> : view?.note ?? (view?.readAt ? `Company dates read ${new Date(view.readAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}.` : "This stock's own dates have not been read yet: –.")}
+        {!load ? "Loading…" : load.unavailable ? <span className="text-down">{load.unavailable}</span> : view?.note ?? (view?.readAt ? <>Company dates <ReadAt at={view.readAt} every="3 days" from="earnings-date" />.</> : "This stock's own dates have not been read yet: –.")}
       </PanelHeader>
       {view && (
         <>

@@ -12,6 +12,7 @@ import { marketHref, screenerHref } from "@/lib/market-address";
 import { verdictWord } from "@/lib/rating-words";
 import { SinceCall } from "@/components/since-call";
 import { lineageNote } from "@/lib/lineage";
+import { SessionAsOf } from "@/components/ui/session-as-of";
 
 type Kind = "equity" | "crypto" | "fx" | "futures";
 type Starred = { id: string; symbol: string; name: string; kind: Kind };
@@ -277,6 +278,7 @@ export function SignalsToday({ watch, onOpen }: { watch: readonly Starred[]; onO
             </div>
           </div>
           <p className="mt-2 text-[11px] text-muted">
+            <SessionAsOf day={v.day} className="mr-1" />
             Stocks: {v.read.toLocaleString("en-US")} read on {v.day} ({v.counts.buy.toLocaleString("en-US")} buy, {v.counts.watch.toLocaleString("en-US")} watch, {v.counts.none.toLocaleString("en-US")} no signal, {v.counts.sell.toLocaleString("en-US")} sell), from {v.source}.
             {v.assets ? ` Coins and futures: ${v.assets.rows.length} read on ${v.assets.day}, from the daily charts the breakout check reads.` : " Coins and futures: no stored readings yet."} BUY means the indicator rule reads Buy, or a rule whose test passed picked it, and no Sell disagrees. Strong BUYs come first. The indicator rule is not tested yet (register 2026-12-14-signals1-indicator-rule-forward). These are readings, not orders.
           </p>

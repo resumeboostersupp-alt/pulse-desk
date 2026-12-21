@@ -4,7 +4,9 @@
 // worked out in the Screener's own grading job (screener-forward.server.ts runScreenerGrade, /api/jobs?screener=grade,
 // screener-grade.yml), never in the collector and never on a page load.
 import type { Sql } from "./db.ts";
-import { lastClosedSession, sessionCloseMs, sessionsBetween } from "./nyse-calendar.ts";
+import { lastClosedSession, newYorkNow, sessionCloseMs, sessionsBetween } from "./nyse-calendar.ts";
+import { readNextEarnings } from "./next-earnings.server.ts";
+import type { NextEarnings } from "./next-earnings.ts";
 import {
   BEST_FROM, BEST_HORIZONS, BEST_ID, BEST_JUDGED_AT, BEST_KIND, BEST_KIND_AT, bestIsDue, bestRecordOf, cellOf, gradeBest, judgeBest, rankBest, ruleLineText,
   type Best, type BestCard, type BestDetail, type BestHorizon, type BestInput, type BestOutcome, type RuleLine,
@@ -60,6 +62,10 @@ export type BestPage = {
   card: BestCard | null; valueAsOf: string | null; laggardAsOf: string | null;
   /** The combined best-buy formula's latest written session (2026-12-20-learn5-best-buy-formula): tested forward, not yet proven. */
   formula: { day: string; top: string[]; pool: number } | null;
+  /** tabs22: each shown row's stored next earnings date (next-earnings.ts); null when the read failed, absent for a company never read. */
+  earnings: Record<string, NextEarnings> | null;
+  /** The New York day the dates were judged against. */
+  today: string;
 };
 
 /** The page: the first 100 tradable names and the first 40 that are not, in the order. */
@@ -77,9 +83,13 @@ export async function bestPage(sql: Sql, now: number = Date.now()): Promise<Best
   const rules = of<{ at: string; rules: RuleLine[] }>(BEST_RULES_KEY);
   const [fx] = await sql<{ detail: unknown }>`select detail from estimates where kind = 'learn5-formula-day' and subject = 'stocks' order by slot desc limit 1`.catch(() => []);
   const fd = fx ? asJson<{ day: string; top: Array<[string, ...unknown[]]>; pool: unknown[] }>(fx.detail) : null;
+  const rows = ranked.filter((b) => b.tradable).slice(0, 100);
+  const hard = ranked.filter((b) => !b.tradable).slice(0, 40);
+  const today = newYorkNow(now).day;
+  const earnings = await readNextEarnings(sql, [...rows, ...hard].map((b) => b.symbol), today).catch(() => null);
   return {
     last, total: ranked.length, tradable: ranked.filter((b) => b.tradable).length, byTier,
-    rows: ranked.filter((b) => b.tradable).slice(0, 100), hard: ranked.filter((b) => !b.tradable).slice(0, 40),
+    rows, hard, earnings, today,
     rules: rules?.rules ?? [], rulesAt: rules?.at ?? null, passingNames: Object.fromEntries(got.names),
     card: of<BestCard>(BEST_CARD_KEY), valueAsOf: got.valueAsOf, laggardAsOf: got.laggardAsOf,
     formula: fd?.top?.length ? { day: fd.day, top: fd.top.map((r) => String(r[0])), pool: fd.pool?.length ?? 0 } : null,
