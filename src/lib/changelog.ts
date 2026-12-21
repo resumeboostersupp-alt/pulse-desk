@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "Weekly petroleum is filled again, and every commodity price is checked against a second source",
+    changes: [
+      { kind: "fix", text: "Commodities › Weekly petroleum shows EIA's own crude, gasoline and distillate stocks again (newest week and its change), from the Macro tab's kept copy of EIA's API, with the week, EIA's publication day, when the site got it and since when EIA has refused; the FRED backup is gone because FRED does not carry these series." },
+      { kind: "fix", text: "Commodities › Every market at a glance: the Curve word now describes the same months as its number (the month a year out), with the next month's shape named only when it reads the other way." },
+      { kind: "feature", text: "Commodities › Every market at a glance checks each last close against Marketstack's stored price for the same session and names the markets more than 0.5% apart." },
+      { kind: "fix", text: "Commodities › gold and silver cards: Spot and future shows Gold-API's spot, labelled as the backup with its read time, while the Pyth stream sends nothing." },
+      { kind: "fix", text: "Commodities: a source that refuses the site says since when on the sources list, and a row with a price but no changes says why." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "Kalshi opens fast, a report card for every kind of bet, and the history backtests passed nothing",
     changes: [
       { kind: "fix", text: "Kalshi › Opportunities works its board out in a fraction of the time: the cards no longer reread New York's date thousands of times while sorting (3.9 s of a 6 s read on 2026-12-21)." },

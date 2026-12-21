@@ -64,7 +64,6 @@ export const READ_CLOCKS: readonly ReadClock[] = [
   { key: "feed:commod-eia-petroleum", releases: [WPSR] },
   { key: "feed:commod-eia-days", releases: [WPSR] },
   { key: "feed:eia-weekly", releases: [WPSR] },
-  { key: "feed:commod-petroleum-fred", releases: [WPSR_FRED] },
   { key: "feed:commod-eia-gas", releases: [GAS_STORAGE] },
   { key: "feed:commod-cftc", releases: [COT] },
   { key: "feed:commod-real-yields", releases: [TSY_CURVES] },

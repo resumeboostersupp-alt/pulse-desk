@@ -238,7 +238,7 @@ export const FEED_RULES: readonly FeedRule[] = [
   v("feed:coin-daily:", 6 * HOUR, "one coin's daily candles, read by its page and once a day by the coin drivers step", true),
   v("feed:coin-network:", 12 * HOUR, "one coin's chain figures, read by its page and once a day by the coin drivers step", true),
   v("feed:polymarket-closed", HOUR, "17 exchange requests a read: read when the Bets page asks, so the exchange share stays with the lists and grading"),
-  v("feed:commod-petroleum-fred", 6 * HOUR, "EIA's weekly petroleum series through FRED (sources3): read by the Commodities feeds only while EIA's own copy is missing or over ten days old"),
+  r("feed:commod-petroleum-fred", 6 * HOUR, "Retired 2026-12-21 (commodities4): FRED carries none of the four series, so the read never filled; the tab shows the Macro tab's kept EIA copy. Was: EIA's weekly petroleum series through FRED (sources3): read by the Commodities feeds only while EIA's own copy is missing or over ten days old"),
   v("feed:news-moves", 30 * MIN, "the quotes of the symbols on the News page; the list is the page's own"),
   // ---- retired
   r("feed:bybit-positioning", 30 * MIN, "Bybit refused this site (2026-12-05); switched off, never asked"),
