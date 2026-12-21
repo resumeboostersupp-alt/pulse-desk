@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "The nightly check of figures reaches seven more kinds of tab",
+    changes: [
+      { kind: "data", text: "A nightly check works out figures on the weather, politics, sports, macro, crypto, currency and futures tabs again from stored data, and most graded calls' moves. Data status shows any that disagree." },
+      { kind: "fix", text: "The Sources page names a source that answers on time with an old figure." },
+      { kind: "fix", text: "Commodities: the headline price names its contract when it is not the first month of the curve." },
+      { kind: "fix", text: "The analysts' average target shows the day it was read, and the coin page shows when OKX's account ratio was read." },
+      { kind: "fix", text: "Correction to an entry earlier today, which named Tokyo, Seoul and Sydney: the site stores no closes from those markets. The dating rule covers closes in markets such as Shanghai, Shenzhen, Bangkok, Jakarta and Mumbai, by their own exchange's day." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "Faster Economy, stock and betting pages, and break-even prices on every bet line",
     changes: [
       { kind: "feature", text: "Every line on the Kalshi and Polymarket boards says the chance at which Yes or No breaks even after fees, so you can see at a glance how far from the price you would have to be right." },
