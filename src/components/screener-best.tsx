@@ -14,6 +14,9 @@ import { bestBuysFormulaNote } from "@/lib/learn/learn5-words";
 import { verdictWord } from "@/lib/rating-words";
 import { SinceCall } from "@/components/since-call";
 import { lineageNote } from "@/lib/lineage";
+import { earningsLine, type NextEarnings } from "@/lib/next-earnings";
+import { LEVEL_TEXT } from "@/lib/freshness";
+import { SessionAsOf } from "@/components/ui/session-as-of";
 
 const n = (x: number) => x.toLocaleString("en-US");
 const pct = (x: number | null) => fmtSignedPct(x, 2);
@@ -46,6 +49,8 @@ function Row({ b, i, view, onOpen }: { b: Best; i: number; view: BestPage; onOpe
           </span>
           {/* tabs21: the move since the close this BUY was read on, once the stream has a newer print. */}
           <SinceCall symbol={b.symbol} kind="equity" close={b.close} day={view.last} />
+          {/* tabs22: when the company next reports, from the stored earnings dates (one read for the page). */}
+          <EarningsNext e={view.earnings ? view.earnings[b.symbol] : undefined} known={view.earnings != null} today={view.today} />
         </span>
         <span className="text-right font-mono text-xs">
           <span className="block text-sm">{b.close.toFixed(b.close < 1 ? 4 : 2)}</span>
@@ -55,6 +60,16 @@ function Row({ b, i, view, onOpen }: { b: Best; i: number; view: BestPage; onOpe
         </span>
       </button>
     </li>
+  );
+}
+
+function EarningsNext({ e, known, today }: { e: NextEarnings | undefined; known: boolean; today: string | undefined }) {
+  if (!known || !today) return null;
+  const line = earningsLine(e ?? null, today, Date.now());
+  return (
+    <span className={`block text-[11px] ${LEVEL_TEXT[line.old ? "amber" : "fresh"]}`} title={line.title} data-best-earnings data-asof={line.old ? "amber" : "fresh"} suppressHydrationWarning>
+      {line.text}
+    </span>
   );
 }
 
@@ -88,7 +103,9 @@ export function BestBuys({ onOpen }: { onOpen: (symbol: string, name: string) =>
           {bestBuysFormulaNote(learn5Results)}
           {view.formula ? ` The formula's top ${view.formula.top.length} of ${n(view.formula.pool)} on ${view.formula.day} (tested forward, not yet proven): ${view.formula.top.join(", ")}.` : ""}
         </p>
+        {/* tabs22: whether this is the newest close due (amber a session behind). */}
         <p className="mt-1 text-xs text-muted" data-best-card-line>
+          <SessionAsOf day={view.last} className="mr-1" />
           <CardLine card={view.card} />
         </p>
         {view.rules.length > 0 && (

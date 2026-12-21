@@ -131,7 +131,9 @@ function ItemList({ items, redSince }: { items: DailyItem[]; redSince: Record<st
 export function HealthPanel({ className = "" }: { className?: string }) {
   const [view, retry] = useDailyHealth();
   const box = `rounded-lg border border-border bg-surface px-3 py-2 text-sm ${className}`;
-  if (view === undefined) return <p className={`${box} text-muted`}>Reading the daily health check…</p>;
+  // tabs22: the panel holds a screen while it is read: "Is the data current?" sat under this line and was pushed off when
+  // the 3,400 px result landed (0.41 of report/health's shift on a wide screen, live check 50717983861).
+  if (view === undefined) return <p className={`${box} min-h-[100dvh] text-muted`} data-health-loading="">Reading the daily health check…</p>;
   if (view === "failed")
     return (
       <p className={`${box} text-muted`}>

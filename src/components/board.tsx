@@ -352,6 +352,10 @@ export function BoardTab({ onOpen }: { onOpen?: (symbol: string, name: string | 
       </PageHeader>
       <ViewBar />
       <View k="signals" className="space-y-4">
+      {/* tabs22: the signals hold a screen while the board is read: "Alerts · Today's events" sat under them in view and
+          was pushed off the screen when 9,000 px of cards landed above it (0.37 of board/all's 0.52 on a phone, live check
+          50713420589). */}
+      {load === undefined && <p className="min-h-[100dvh] text-sm text-muted" data-board-loading="">Loading…</p>}
       {board && !board.signals.length && <p className="text-sm text-muted">No signal is on the board today.</p>}
       {board && board.signals.length > 0 && (() => {
         // Edge audit 2026-12-08: only a signal with a real edge after realistic costs is shown as a pick; the others

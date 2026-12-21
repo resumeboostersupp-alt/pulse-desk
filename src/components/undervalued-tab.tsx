@@ -14,6 +14,7 @@ import { marketHref } from "@/lib/market-address";
 import { signedMinus } from "@/lib/signed-text";
 import { ratingWords, verdictNote, verdictWord } from "@/lib/rating-words";
 import { lineageNote } from "@/lib/lineage";
+import { SessionAsOf } from "@/components/ui/session-as-of";
 
 // tabs20 item 1 (learn5 hand-over): the value score's top fifth reads plain BUY only once its own forward record passes
 // (rating-words.ts, board stocks-value); until then "LEANS UP", "not a proven edge".
@@ -140,6 +141,7 @@ export function UndervaluedTab() {
       <p className="text-[11px] text-muted" data-testid="value-not-tested">{testLine(page?.test)}</p>
       {meta && (
         <p className="text-xs text-muted" data-testid="value-asof" data-lineage="value-score" title={lineageNote("value-score", { readAt: meta.at })}>
+          <SessionAsOf day={meta.day} className="mr-1" />
           Prices are the {meta.day} close. {n0(meta.ranked)} stocks ranked of {n0(meta.listed)} listed with a close ({n0(meta.buys)} {VALUE_WORDS.word}; {n0(meta.tiers.passes)} quality passes, {n0(meta.tiers.unclear)} unclear, {n0(meta.tiers.trap)} value trap risk). SEC figures read between {meta.oldestSec?.slice(0, 10) ?? "–"} and {meta.newestSec?.slice(0, 10) ?? "–"}; own-history percentiles for {n0(meta.coverage.ownHistory)}; Signal reading {meta.signalDay === meta.day ? `for ${n0(meta.coverage.signal)}` : "not stored for this session, so no tilt"}. Built {meta.at.slice(0, 16).replace("T", " ")} UTC.
           {meta.reasons.length > 0 && <span title={meta.reasons.map(([w, n]) => `${n0(n)}: ${w}`).join("\n")}> {n0(meta.notRanked)} not ranked (hover for why).</span>}
         </p>

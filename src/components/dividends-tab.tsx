@@ -24,6 +24,7 @@ import { lineageNote } from "@/lib/lineage";
 import { dividendTrust } from "@/lib/plain/say-b";
 import { simpleColumns } from "@/lib/plain/reading-mode";
 import { PART_ORDER, partWhyWords, SAFETY_CUT_TEST, SAFETY_LACKS, SAFETY_MAX, SAFETY_PORTFOLIO_TEST, SAFETY_UNTESTED, safety } from "@/lib/dividend-safety";
+import { SessionAsOf } from "@/components/ui/session-as-of";
 
 const n0 = (x: number) => x.toLocaleString("en-US");
 const money = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `$${x.toFixed(x < 2 ? 3 : 2)}`);
@@ -463,6 +464,7 @@ export function DividendsTab() {
       {view && c && (
         <>
           <p className="text-xs text-muted" data-testid="dividends-asof" data-lineage="dividend-yield" title={lineageNote("dividend-yield", { readAt: view.newestRead ?? null })}>
+            <SessionAsOf day={view.day} className="mr-1" />
             Prices are the {view.day} close. Dividend payments are from {SOURCE_WORDS}, read between {view.oldestRead?.slice(0, 10) ?? "–"} and {view.newestRead?.slice(0, 10) ?? "–"} (a payer is read again every 14 days). {n0(c.read)} of {n0(c.listed)} listings have been read so far{c.read < c.listed ? "; the rest are waiting their turn, so a payer may be missing from the lists below" : ""}. Table built {view.at.slice(0, 16).replace("T", " ")} UTC. {DESCRIPTIVE}
           </p>
           <div className="flex flex-wrap items-center gap-2 text-xs" role="group" aria-label="Filters for every dividend list">

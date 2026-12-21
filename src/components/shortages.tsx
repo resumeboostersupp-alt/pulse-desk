@@ -175,7 +175,9 @@ const anchorOf = (id: string) => (/^[A-Z]+$/.test(id) && id !== "FERT" ? `commod
 
 export function Shortages() {
   const v = useFeed(useServerFn(loadShortagesFn), 10 * 60_000);
-  if (v === undefined) return <section className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">Reading stocks, curves, positioning and stored headlines…</section>;
+  // tabs22: holds a screen while read; "Who has moved with each commodity" sat under it and was pushed off when the list
+  // landed (0.38 wide, 0.22 phone of commodities/shortages, live check 50717983861).
+  if (v === undefined) return <section className="min-h-[100dvh] rounded-xl border border-border bg-surface p-4 text-sm text-muted" data-shortages-loading="">Reading stocks, curves, positioning and stored headlines…</section>;
   if (v === null) return <section className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">The shortage readings could not be read just now.</section>;
   return <ShortagesBody v={v} />;
 }
