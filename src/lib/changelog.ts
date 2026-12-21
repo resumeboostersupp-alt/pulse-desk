@@ -9,6 +9,21 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "What changed since your last look, and shorter waits",
+    changes: [
+      { kind: "feature", text: "Today: \"What changed\" now compares with your last look at the page: your starred markets first, then price flags, pick lists, evidence, tests, bet prices and House filings, each from the site's stored rows. The time of your last look is kept in your browser only." },
+      { kind: "feature", text: "Dividends: open a stock to see whether its yield is high or low against its own last five year-ends." },
+      { kind: "fix", text: "Kalshi and Bets questions show as soon as the list is read; each question's verdict follows a moment later, and the row says it is being read." },
+      { kind: "fix", text: "Kalshi, All questions: the list no longer works out each question's day about twenty times over." },
+      { kind: "fix", text: "Stock, fund and index pages no longer put together every politician's trades to show one stock's, which was among the longest waits on those pages." },
+      { kind: "fix", text: "A stock's page asks once for figures two of its cards share, and P/E, price to sales and price to book fill in even when the company's figures arrive before the price." },
+      { kind: "fix", text: "An index's page opens once, as an index, even from a link that calls it a stock." },
+      { kind: "fix", text: "Dividends, Everything: the page no longer jumps up as its row of sections arrives." },
+      { kind: "fix", text: "On a phone, a stock's page starts its long lists with their first rows and a button that says how many there are." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "Trading days Yahoo leaves out are filled in",
     changes: [
       { kind: "fix", text: "Moves over 5, 20 or 60 days no longer count one day too many when Yahoo leaves a trading day out of its price history. The site fills the day from its own stored closes when it holds one, and leaves it missing when it does not." },
