@@ -11,13 +11,16 @@
 //   Short interest     its reports       days to cover (short shares over average volume, floored at 1 as FINRA does)
 //   Live now           its kept breadth  how many scanned stocks rose and fell
 //   Best bets          its stored rows   cost, from each leg's price and fee
+//   and pipeline8's tab families (weather, politics, sports, macro and economy, crypto, currencies, futures and
+//   commodities) and each graded call's move (pipeline8/figures.server.ts).
 //
 // A tab that cannot be read adds a note, never a failure. The comparison close is closes_daily's official close
 // (adjusted on both sides alike, so only ratios and same-day closes are compared), or, for a listing the nightly scan
 // does not cover, the wide daily read's (universe_names) close and previous close.
 import type { Sql } from "../db.ts";
 import { lastClosedSession, previousSession } from "../nyse-calendar.ts";
-import { reconcileKind, type KindResult, type Subject } from "../reconcile/reconcile.ts";
+import { reconcileKind, type KindResult, type ReconcileKind, type Subject } from "../reconcile/reconcile.ts";
+import { FIGURE_CHECKS } from "../pipeline8/figures.server.ts";
 import { costOfLegs, dayMove, pair, PER_TAB, recountMoves, sampleRows, sessionMove, trailingPayments, type CloseMap } from "./pages.ts";
 
 const asJson = <T,>(v: unknown, fallback: T): T => {
@@ -54,7 +57,7 @@ async function closesFor(sql: Sql, symbols: readonly string[], day: string): Pro
 }
 
 type Check = { tab: string; run: (sql: Sql, ctx: Ctx) => Promise<Subjects> };
-type Subjects = Partial<Record<"page-close" | "page-move" | "page-ratio" | "page-count" | "page-cost", Array<Subject | null>>>;
+type Subjects = Partial<Record<ReconcileKind, Array<Subject | null>>>;
 /** `blank`: per tab, moves shown empty that the stored closes can give, of the moves looked at. */
 type Ctx = { day: string; seed: string; n: number; blank: Record<string, { n: number; of: number; examples: string[] }> };
 
@@ -211,6 +214,9 @@ const CHECKS: Check[] = [
 
 export type PageRun = { kinds: KindResult[]; notes: string[]; sampled: Record<string, number> };
 
+/** The kinds this check fills, in the order Data status lists them. */
+export const KINDS = ["page-close", "page-move", "page-ratio", "page-count", "page-cost", "tab-weather", "tab-politics", "tab-sports", "tab-macro", "tab-crypto", "tab-fx", "tab-futures", "call-move"] as const satisfies readonly ReconcileKind[];
+
 /** Every tab's sampled figures against their recompute, as reconcile kinds. Never throws. */
 export async function checkPages(sql: Sql, opts: { now?: number; perTab?: number; until?: number } = {}): Promise<PageRun> {
   const now = opts.now ?? Date.now();
@@ -219,7 +225,7 @@ export async function checkPages(sql: Sql, opts: { now?: number; perTab?: number
   const subjects: Record<string, Subject[]> = {};
   const notes: string[] = [];
   const sampled: Record<string, number> = {};
-  for (const c of CHECKS) {
+  for (const c of [...CHECKS, ...FIGURE_CHECKS]) {
     if (opts.until && Date.now() > opts.until) {
       notes.push(`page check: ${c.tab} not reached (time)`);
       continue;
@@ -239,6 +245,6 @@ export async function checkPages(sql: Sql, opts: { now?: number; perTab?: number
     }
   }
   for (const [tab, b] of Object.entries(ctx.blank)) if (b.n) notes.push(`page check: ${tab} shows no figure for ${b.n} of ${b.of} moves the stored closes can give (${b.examples.join(", ")})`);
-  const kinds = (["page-close", "page-move", "page-ratio", "page-count", "page-cost"] as const).filter((k) => subjects[k]?.length).map((k) => reconcileKind(k, subjects[k]));
+  const kinds = KINDS.filter((k) => subjects[k]?.length).map((k) => reconcileKind(k, subjects[k]));
   return { kinds, notes, sampled };
 }

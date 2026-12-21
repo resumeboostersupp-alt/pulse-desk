@@ -51,7 +51,10 @@ export const CHECKS: readonly Check[] = [
     bad: "select symbol, day::text as day, close, source, source as cause from closes_daily where close <= 0.001", scope: "select count(*)::int as n from closes_daily" }),
   c({ family: "prices", dataset: "closes_daily", kind: "step", id: "closes-step-no-cause", text: "day-on-day steps of 3x or more (raw closes, split factor applied) with no split or basis change stored within 3 days",
     bad: `with s as (select symbol, day, close * adj_factor as c, lag(close * adj_factor) over w as p, lag(day) over w as pday, volume from closes_daily window w as (partition by symbol order by day))
-      select s.symbol, s.pday::text as prev_day, s.day::text as day, s.p as prev, s.c as close, s.volume, case when coalesce(s.volume, 0) <= 0 then 'onto no volume' else 'on volume' end as cause
+      select s.symbol, s.pday::text as prev_day, s.day::text as day, s.p as prev, s.c as close, s.volume,
+        case when exists (select 1 from marketstack_splits m join marketstack_queue q on q.ms_symbol = m.symbol where q.symbol = s.symbol and m.factor <> 1 and m.day between s.pday - 3 and s.day + 3) then 'Marketstack lists a split'
+          when (select percentile_cont(0.5) within group (order by x.v) from (select n.close * n.adj_factor as v from closes_daily n where n.symbol = s.symbol and n.day > s.day order by n.day limit 5) x) / s.c between 0.5 and 2 then 'the new level held for the next sessions'
+          else 'came back within the next sessions' end as cause
       from s where s.p > 0 and ${stepped("s.c / s.p")} and not exists (select 1 from price_adjustments a where a.symbol = s.symbol and a.effective between s.pday - 3 and s.day + 3)`,
     scope: "select count(*)::int as n from closes_daily", review: true }),
   c({ family: "prices", dataset: "closes_daily", kind: "gaps", id: "closes-gaps", text: "sessions missing inside a stock's stored run of the last 60 sessions (a session every other stock has)",
@@ -64,16 +67,18 @@ export const CHECKS: readonly Check[] = [
     bad: `with top as (select max(day) as d from closes_daily), last as (select symbol, max(day) as d from closes_daily group by symbol), q as (select value->'rows' as r from kv where key = 'day-quotes')
       select l.symbol, l.d::text as newest from last l, top, q where l.d < top.d - 7 and q.r ? l.symbol`,
     scope: "select count(distinct symbol)::int as n from closes_daily" }),
-  c({ family: "prices", dataset: "closes_daily", kind: "cross-store", id: "closes-vs-screen", text: "closes_daily against screen_days on the same stock and session, more than 0.5% apart (every session, not only the newest)",
-    bad: `select s.symbol, s.day::text as day, s.close as scan, c.close * c.adj_factor as kept, c.close as raw, c.adj_factor, case when abs(s.close / c.close - 1) <= 0.005 then 'raw agrees, factor differs' else 'apart' end as cause
-      from screen_days s join closes_daily c on c.symbol = s.symbol and c.day = s.day where abs(s.close / (c.close * c.adj_factor) - 1) > 0.005`,
+  c({ family: "prices", dataset: "closes_daily", kind: "cross-store", id: "closes-vs-screen", text: "closes_daily against screen_days on the same stock and session, both on today's share basis (screen_days_adj, what every reader uses), more than 0.5% apart (every session, not only the newest)",
+    // pipeline8: the scan keeps a close as read, so SITM's six rows before its 3:1 split read three times closes_daily's
+    // while the view every reader uses agreed. A row whose stored close agrees but whose adjusted one does not is wrong for them.
+    bad: `select s.symbol, s.day::text as day, s.close as scan, s.close_adj as scan_today, c.close * c.adj_factor as kept, c.close as raw, c.adj_factor, case when abs(s.close / (c.close * c.adj_factor) - 1) <= 0.005 then 'already on the new basis, adjusted twice' when abs(s.close / c.close - 1) <= 0.005 then 'raw agrees, factor differs' else 'apart' end as cause
+      from screen_days_adj s join closes_daily c on c.symbol = s.symbol and c.day = s.day where abs(s.close_adj / (c.close * c.adj_factor) - 1) > 0.005`,
     scope: "select count(*)::int as n from screen_days s join closes_daily c on c.symbol = s.symbol and c.day = s.day" }),
   c({ family: "prices", dataset: "screen_days", kind: "day-boundary", id: "screen-not-session", text: "nightly scan rows dated on a weekend or an NYSE holiday",
     bad: `select symbol, day::text as day, close from screen_days where ${notSession("day")}`, scope: "select count(*)::int as n from screen_days" }),
   c({ family: "prices", dataset: "screen_days", kind: "impossible", id: "screen-impossible", text: "scan rows with a close at or below zero, a return at or below -100%, or a NaN",
     bad: "select symbol, day::text as day, close, ret1, ret5, ret20, z from screen_days where not (close > 0) or ret1 <= -1 or ret5 <= -1 or ret20 <= -1 or ret1 = 'NaN'::float8 or z = 'NaN'::float8", scope: "select count(*)::int as n from screen_days" }),
-  c({ family: "prices", dataset: "screen_days", kind: "cross-store", id: "screen-ret1", text: "the stored day return against the two stored closes it is made of (the previous session's row), more than 0.5 points apart",
-    bad: `with s as (select symbol, day, close, ret1, lag(close) over w as p, lag(day) over w as pday from screen_days window w as (partition by symbol order by day))
+  c({ family: "prices", dataset: "screen_days", kind: "cross-store", id: "screen-ret1", text: "the stored day return against the two stored closes it is made of (the previous session's row, both on today's share basis), more than 0.5 points apart",
+    bad: `with s as (select symbol, day, close_adj as close, ret1, lag(close_adj) over w as p, lag(day) over w as pday from screen_days_adj window w as (partition by symbol order by day))
       select symbol, pday::text as prev_day, day::text as day, p as prev, close, ret1, close / p - 1 as from_closes from s where p > 0 and day - pday <= 4 and abs((close / p - 1) - ret1) > 0.005`,
     scope: "select count(*)::int as n from screen_days" }),
   c({ family: "prices", dataset: "screen_days", kind: "step", id: "screen-step-no-cause", text: "scan day moves of over 100% or under -66% with no split or basis change stored within 3 days (every session)",
@@ -151,13 +156,14 @@ export const CHECKS: readonly Check[] = [
   c({ family: "fundamentals", dataset: "value_rows", kind: "cross-store", id: "value-vs-closes", text: "Undervalued's close against closes_daily on the build's session, more than 0.5% apart",
     bad: "select v.symbol, v.day::text as day, v.close, c.close as kept from value_rows v join closes_daily c on c.symbol = v.symbol and c.day = v.day where abs(v.close / c.close - 1) > 0.005",
     scope: "select count(*)::int as n from value_rows v join closes_daily c on c.symbol = v.symbol and c.day = v.day" }),
-  c({ family: "fundamentals", dataset: "short_interest_reports", kind: "cross-store", id: "short-previous", text: "a short interest report's previous figure against the same stock's report before it, more than 1% apart",
+  c({ family: "fundamentals", dataset: "short_interest_reports", kind: "cross-store", id: "short-previous", text: "a short interest report's previous figure against the same stock's report before it, more than 1% apart (FINRA corrected the earlier report; the site's change uses the newest report's own previous figure)",
     bad: `with s as (select symbol, settle_date, short_shares, previous_shares, lag(short_shares) over w as before, lag(settle_date) over w as bday from short_interest_reports window w as (partition by symbol order by settle_date))
       select symbol, bday::text as prior_day, settle_date::text as day, before, previous_shares from s where before > 0 and previous_shares is not null and settle_date - bday <= 20 and abs(previous_shares / before - 1) > 0.01`,
-    scope: "select count(*)::int as n from short_interest_reports where previous_shares is not null" }),
-  c({ family: "fundamentals", dataset: "short_interest_reports", kind: "impossible", id: "short-days-to-cover", text: "days to cover against shares short over average daily volume, more than 5% apart, or a settle date on a weekend",
+    scope: "select count(*)::int as n from short_interest_reports where previous_shares is not null", review: true }),
+  // pipeline8: FINRA prints 1.00 whenever a day's volume covers the shorts; without the floor this flagged 41,270 right rows of 112,055.
+  c({ family: "fundamentals", dataset: "short_interest_reports", kind: "impossible", id: "short-days-to-cover", text: "days to cover against shares short over average daily volume (at least 1, FINRA's floor), more than 5% apart, or a settle date on a weekend",
     bad: `select symbol, settle_date::text as day, short_shares, avg_daily_volume, days_to_cover, case when extract(isodow from settle_date) in (6, 7) then 'weekend' else 'days to cover' end as cause from short_interest_reports
-      where extract(isodow from settle_date) in (6, 7) or (avg_daily_volume > 0 and short_shares > 0 and days_to_cover > 0 and abs(days_to_cover / (short_shares / avg_daily_volume) - 1) > 0.05 and abs(days_to_cover - short_shares / avg_daily_volume) > 0.05)`,
+      where extract(isodow from settle_date) in (6, 7) or (avg_daily_volume > 0 and short_shares > 0 and days_to_cover > 0 and abs(days_to_cover / greatest(1, short_shares / avg_daily_volume) - 1) > 0.05 and abs(days_to_cover - greatest(1, short_shares / avg_daily_volume)) > 0.05)`,
     scope: "select count(*)::int as n from short_interest_reports" }),
   // ------------------------------------------------------------------------------------------------ bets
   c({ family: "bets", dataset: "bets", kind: "impossible", id: "bets-impossible", text: "open bets with a price, bid or ask outside 0 to 1, or a bid over the ask",
@@ -193,10 +199,14 @@ export const CHECKS: readonly Check[] = [
       select symbol, day::text as day, ret5, c / c5 - 1 as from5, ret20, c / c20 - 1 as from20, case when abs(ret5 - (c / c5 - 1)) > 0.005 then 'ret5' else 'ret20' end as cause
       from r where c5 > 0 and c20 > 0 and (abs(ret5 - (c / c5 - 1)) > 0.005 or abs(ret20 - (c / c20 - 1)) > 0.005)`,
     scope: "select count(*)::int as n from screen_days where day > current_date - 16" }),
-  c({ family: "formulas", dataset: "screen_days", kind: "cross-store", id: "f-breakout-63", text: "the scan's new 63-session high and low flags of the last 10 sessions against the 63 long daily closes ending that day",
-    bad: `with c as (select symbol, day, close * adj_factor as c, max(close * adj_factor) over w as hi, min(close * adj_factor) over w as lo, count(*) over w as n from closes_daily where day > current_date - 130 window w as (partition by symbol order by day rows between 62 preceding and current row))
+  // pipeline8: counted in sessions like the scan (screens.ts sessionMetrics); 63 stored rows reach past the 63rd session when one is missing.
+  c({ family: "formulas", dataset: "screen_days", kind: "cross-store", id: "f-breakout-63", text: "the scan's new 63-session high and low flags of the last 10 sessions against the long daily closes stored inside the 63 sessions ending that day",
+    bad: `with n as (select day, count(*) as k from closes_daily where day > current_date - 130 group by day),
+        sess as (select day, row_number() over (order by day) as i from n where k * 5 >= (select max(k) from n)),
+        c as (select d.symbol, d.day, q.i, d.close * d.adj_factor as c, max(d.close * d.adj_factor) over w as hi, min(d.close * d.adj_factor) over w as lo, min(q.i) over (partition by d.symbol) as i0
+          from closes_daily d join sess q on q.day = d.day window w as (partition by d.symbol order by q.i range between 62 preceding and current row))
       select s.symbol, s.day::text as day, s.high63, c.c >= c.hi as high_from_closes, s.low63, c.c <= c.lo as low_from_closes, case when s.high63 <> (c.c >= c.hi) then 'high' else 'low' end as cause
-      from screen_days s join c on c.symbol = s.symbol and c.day = s.day where s.day > current_date - 16 and c.n = 63 and (s.high63 <> (c.c >= c.hi) or s.low63 <> (c.c <= c.lo))`,
+      from screen_days s join c on c.symbol = s.symbol and c.day = s.day where s.day > current_date - 16 and c.i - c.i0 >= 62 and (s.high63 <> (c.c >= c.hi) or s.low63 <> (c.c <= c.lo))`,
     scope: "select count(*)::int as n from screen_days where day > current_date - 16" }),
 ];
 

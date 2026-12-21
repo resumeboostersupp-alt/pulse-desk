@@ -8,11 +8,14 @@
 
 export type ReconcileKind = "close" | "day-change" | "index-day-change" | "close-second-source" | "coin-close-second-source" | "fx-second-source" | "futures-second-source" | "dividend-amount"
   // pipeline7: what a tab shows, worked out again from the stored rows (pipeline7/pages.server.ts).
-  | "page-close" | "page-move" | "page-ratio" | "page-count" | "page-cost";
+  | "page-close" | "page-move" | "page-ratio" | "page-count" | "page-cost"
+  // pipeline8: the tabs pipeline7 did not cover, one kind per tab family (pipeline8/figures.ts), and each recorded call's graded move.
+  | "tab-weather" | "tab-politics" | "tab-sports" | "tab-macro" | "tab-crypto" | "tab-fx" | "tab-futures" | "call-move";
 
 /** A copy of one figure: where it is kept (a store, or the tab that reads it) and its value in the kind's unit. */
 export type Copy = { where: string; value: number };
-export type Subject = { subject: string; day: string | null; copies: Copy[] };
+/** `tol`: this figure's own tolerance, for a kind whose figures have different units (pipeline8); absent, the kind's. */
+export type Subject = { subject: string; day: string | null; copies: Copy[]; tol?: { rel?: number; abs?: number } };
 
 /**
  * How far apart two copies may be. `rel`: a share of the larger value; `abs`: in the figure's own unit (day changes
@@ -33,6 +36,15 @@ export const TOLERANCE: Readonly<Record<ReconcileKind, { rel?: number; abs?: num
   "page-ratio": { rel: 0.01, label: "Ratios shown on the stock tabs (P/E, dividend yield and payments, days to cover), worked out again from the stored figures", words: "within 1%" },
   "page-count": { rel: 0.03, label: "How many stocks rose and fell, recounted from the stored closes", words: "within 3%" },
   "page-cost": { rel: 0.001, label: "Best bets' cost, worked out again from each side's price and fee", words: "within 0.1%" },
+  // pipeline8: units differ inside a tab, so each figure carries its own tolerance (figures.ts); these are the words and the fallback.
+  "tab-weather": { rel: 0.01, label: "Weather: our centre and each contract's chance, worked out again from the forecast and its spread", words: "half a point of chance" },
+  "tab-politics": { rel: 0.01, label: "Politics: polling averages from the stored polls, and listed chances from the stored bid and ask", words: "0.2 points of chance, 0.01 of a polling point" },
+  "tab-sports": { rel: 0.01, label: "Sports: the favourites' record, counted again from the locked prices and final scores", words: "exact counts" },
+  "tab-macro": { rel: 0.01, label: "Macro and Economy: yields, claims, policy rates and changes, against a second source or the figures they are made of", words: "each figure's own rounding" },
+  "tab-crypto": { rel: 0.01, label: "Crypto: fund flows, open interest and shares, worked out again from the rows kept beside them", words: "each figure's own rounding; prices within 1%" },
+  "tab-fx": { rel: 0.01, label: "Currencies: the Fed's noon rates against the site's stored prices, and each change from its two rates", words: "rates within 0.6%, changes to their rounding" },
+  "tab-futures": { rel: 0.01, label: "Futures and Commodities: curves, spreads, ranges and changes, worked out again from the prices beside them", words: "each figure's own rounding; a price within 1% of a contract on its curve" },
+  "call-move": { abs: 0.01, label: "What a call did: each graded record's move, worked out again from the stored closes", words: "within 1 point" },
 };
 
 export type Apart = { subject: string; day: string | null; copies: Copy[]; spread: number };
@@ -70,8 +82,11 @@ export function reconcileKind(kind: ReconcileKind, subjects: readonly Subject[],
     if (copies.length < 2) continue;
     compared++;
     const spread = spreadOf(kind, copies);
+    const vs = copies.map((c) => c.value);
+    // A figure with its own absolute tolerance is judged in its own unit; `spread` stays the kind's, for the list's order.
+    const past = s.tol?.abs != null ? Math.max(...vs) - Math.min(...vs) > s.tol.abs + 1e-9 : spread > (s.tol?.rel ?? limit) + 1e-9;
     // A hair over the limit from float rounding is not a disagreement.
-    if (!(spread > limit + 1e-9)) continue;
+    if (!past) continue;
     const same = rules.agrees?.({ ...s, copies });
     if (same) agreedBy[same] = (agreedBy[same] ?? 0) + 1;
     else apart.push({ subject: s.subject, day: s.day, copies, spread });
