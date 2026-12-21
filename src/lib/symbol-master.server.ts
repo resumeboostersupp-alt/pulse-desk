@@ -257,10 +257,14 @@ export async function collectWideScan(sql: Sql, until: number, deps: WideDeps): 
     return `scan wide paused: ${YAHOO_HOST} answered ${(refused as YahooRefused).status}; not asked again today`;
   }
   if (!asked) return `scan wide skipped: out of time before the first round (${state.cursor} of ${candidates.length} done)`;
-  const next = mergeWide(state, slice.slice(0, asked), got, at, candidates.length);
+  // pipeline10: measured from the closes with the sessions the answer left out filled from the site's stores (the figures
+  // read 65 sessions back).
+  const { fillDropped, droppedNote } = await import("./pipeline10/dropped.server.ts");
+  const whole = await fillDropped(got, { sql, sessions: 70 });
+  const next = mergeWide(state, slice.slice(0, asked), whole.series, at, candidates.length);
   await writeKv(sql, WIDE_KEY, next);
   const left = Math.max(0, candidates.length - next.cursor);
-  return `scan wide ${next.cursor} of ${candidates.length} for ${next.day} (${next.measured} measured, ${next.flagged.length} flagged at $1+)${left ? `, about ${runsForPass(left)} more runs` : ", pass done"}`;
+  return `scan wide ${next.cursor} of ${candidates.length} for ${next.day} (${next.measured} measured, ${next.flagged.length} flagged at $1+)${left ? `, about ${runsForPass(left)} more runs` : ", pass done"}${droppedNote(whole.count)}`;
 }
 
 /** The wider scan's newest state, for the Stocks and Screener tabs. Null when nothing is stored or there is no database. */

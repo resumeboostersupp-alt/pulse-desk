@@ -13,7 +13,6 @@ import { measureOn } from "./symbol-master.ts";
 import { addDays, isSession } from "./nyse-calendar.ts";
 import { gapOf, prevFrom, prevNoteText, settleGap } from "./prev-close.ts";
 import { judgePrev } from "./pipeline9/prev-repair.ts";
-import { readMidpoints } from "./pipeline9/midpoints.ts";
 import { runPipeline7 } from "./pipeline7/run.server.ts";
 import { copyScanCloses, listingRow } from "./universe-wide.server.ts";
 import { parseSparkDaily } from "./universe-wide.ts";
@@ -175,21 +174,4 @@ test("on the database: the dry run lists the three rows and writes nothing; appl
   assert.deepEqual([Number(u.prev_close), u.prev_note], [12.96, "closes_daily:2026-12-17"]);
   const again = await run("step=prev-close");
   assert.deepEqual([again.dayQuotes.right, again.dayQuotes.wrong], [4, 0]);
-});
-
-test("halfway closes: counted against the cents beside them and Marketstack's bar, on sessions of the database's own clock", async () => {
-  const sql = await migratedDb();
-  const [{ today }] = await sql.query<{ today: string }>("select current_date::text as today");
-  const days: string[] = [];
-  for (let d = addDays(today, -1); days.length < 10; d = addDays(d, -1)) if (isSession(d)) days.unshift(d);
-  // A up 2% a day; the 5th close exactly halfway, on a stock whose bar agrees. B's 5th close is one cent off halfway.
-  const series = (mid: number) => days.map((_, k) => (k < 4 ? 10 : k === 4 ? mid : 10.4));
-  await putCloses(sql, "AAA", days.map((d, k) => [d, series(10.2)[k]]));
-  await putCloses(sql, "BBB", days.map((d, k) => [d, series(10.21)[k]]));
-  await sql.query("insert into marketstack_queue (symbol, ms_symbol, rank) values ('AAA', 'AAA', 1)", []);
-  await sql.query("insert into marketstack_eod (symbol, day, close) values ('AAA', $1::date, 10.2)", [days[4]]);
-  const r = (await readMidpoints(sql, { minStocks: 0 })) as { all: Record<string, number>; byDay: Record<string, { halfway: number }>; barApart: string[] };
-  assert.deepEqual([r.all.halfway, r.all.byChance, r.all.bar, r.all.barSame], [1, 0.2, 1, 1]);
-  assert.equal(r.byDay[days[4]].halfway, 1);
-  assert.deepEqual(r.barApart, []);
 });

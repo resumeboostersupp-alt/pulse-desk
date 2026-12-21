@@ -275,6 +275,11 @@ function Internals({ now, data, universe, prices }: { now: number; data: LiveNow
     SECTORS.map((s) => ({ id: s.id, label: s.label, today: (useLive ? prices.get(s.id)?.change : spark[s.id]?.today) ?? null, five: spark[s.id]?.five ?? null })),
     { today: useLive ? spyLive : spark.SPY?.today ?? null, five: spark.SPY?.five ?? null },
   );
+  // pipeline10: the change starts from a close Yahoo's answer left out; SPY's own counts too, as both sides use it.
+  const storedNote = (id: string, k: "today" | "five") => {
+    const from = [id, "SPY"].flatMap((s) => (spark[s]?.stored?.[k] ? [`${s}: ${spark[s].stored![k]}`] : []));
+    return from.length ? `${from.join("; ")}. Yahoo's daily answer left that session out.` : undefined;
+  };
   const cell = (label: string, value: React.ReactNode, sub: React.ReactNode) => (
     <div className="min-w-0 bg-surface px-3 py-2">
       <p className="truncate text-[11px] uppercase tracking-wider text-muted">{label}</p>
@@ -317,7 +322,7 @@ function Internals({ now, data, universe, prices }: { now: number; data: LiveNow
           </thead>
           <tbody className="divide-y divide-border">
             {rot.map((r) => (
-              <tr key={r.id}><td className="px-4 py-1 sm:px-5">{r.label} <span className="text-xs text-muted">{r.id}</span></td><td className={`px-2 py-1 text-right tabular-nums ${tone(r.today)}`}>{p2(r.today)}</td><td className={`px-2 py-1 text-right tabular-nums ${tone(r.five)}`}>{p2(r.five)}</td></tr>
+              <tr key={r.id}><td className="px-4 py-1 sm:px-5">{r.label} <span className="text-xs text-muted">{r.id}</span></td><td className={`px-2 py-1 text-right tabular-nums ${tone(r.today)}`} title={useLive ? undefined : storedNote(r.id, "today")}>{p2(r.today)}</td><td className={`px-2 py-1 text-right tabular-nums ${tone(r.five)}`} title={storedNote(r.id, "five")}>{p2(r.five)}{storedNote(r.id, "five") ? <span className="ml-0.5 text-muted">·</span> : null}</td></tr>
             ))}
           </tbody>
         </table>

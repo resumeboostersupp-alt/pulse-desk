@@ -29,7 +29,7 @@ const dotted = (s: string) => s.replace(/-/g, ".");
 export type GapRun = { at: string; apply: boolean; stocks: number; gaps: number; filled: number; written: number; left: Record<string, number>; examples: Array<{ symbol: string } & GapFill>; leftExamples: Array<{ symbol: string; day: string; why: string }> };
 
 /** closes_daily's sessions missing inside a stock's stored run, filled from Marketstack's stored bars where they check out. */
-export async function fillGaps(sql: Sql, opts: { apply: boolean; until?: number; now?: () => number; minStocks?: number } = { apply: false }): Promise<GapRun> {
+export async function fillGaps(sql: Sql, opts: { apply: boolean; until?: number; now?: () => number; minStocks?: number; /** pipeline10: by hand only, Marketstack's stored history too (sessions older than its daily rows). */ history?: boolean } = { apply: false }): Promise<GapRun> {
   const now = opts.now ?? Date.now;
   const from = (back: number) => new Date(now() - back * 86_400_000).toISOString().slice(0, 10);
   const minStocks = opts.minStocks ?? 500; // a day this many stocks have a close for is a session the store read
@@ -63,6 +63,11 @@ export async function fillGaps(sql: Sql, opts: { apply: boolean; until?: number;
       const m = msBy.get(site) ?? new Map<string, number>();
       m.set(String(r.day).slice(0, 10), Number(r.close));
       msBy.set(site, m);
+    }
+    if (opts.history) {
+      // The same source's own older bars; a day its daily rows hold keeps the daily row.
+      const { closes } = await (await import("../pipeline10/report.server.ts")).msHistory(sql, part, from(GAP_WINDOW_DAYS + 20), () => now() > until);
+      for (const [s, m] of closes) msBy.set(s, new Map([...m, ...(msBy.get(s) ?? [])]));
     }
     for (const s of part) {
       const series = (keptBy.get(s) ?? []).filter((r) => common.has(r.day));

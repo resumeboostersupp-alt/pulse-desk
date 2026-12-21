@@ -5,7 +5,7 @@
 //   ?only=audit1&family=symbols&s=A,B,…         one stock's rows in every price store, for judging a flagged step by a second source
 //   ?only=audit1&family=screener[&n=50][&s=A,B]  the Screener's rows recomputed from the stored closes, its screens, empty cells, ratings and inputs (ratings2)
 //   ?only=audit1&family=dividend-gaps           payments Yahoo lists twice, and payments of the year it lacks that Marketstack holds (pipeline9)
-//   ?only=audit1&family=midpoints               closes exactly halfway between the closes beside them, against chance and Marketstack (pipeline9)
+//   ?only=audit1&family=dropped-days[&history=1] sessions Yahoo's answer left out, against the line between their neighbours, and what they do to a move (pipeline10)
 // Store reads only (no outside request), nothing written; reached only through the secret-guarded /api/collect, and run
 // by a person inside the database window. Each check is its own statement: one that fails (a timeout) is reported with
 // its error and the rest still run.
@@ -102,7 +102,7 @@ export async function formulaReads(sql: Sql): Promise<FormulaResult[]> {
 export async function runAudit1(sql: Sql, params: URLSearchParams): Promise<unknown> {
   const family = params.get("family") ?? "";
   if (family === "symbols") return { at: new Date().toISOString(), rows: await symbolRows(sql, cleanSymbols(params.get("s"))) };
-  if (family === "midpoints") return { at: new Date().toISOString(), ...(await (await import("../pipeline9/midpoints.ts")).readMidpoints(sql)) };
+  if (family === "dropped-days") return { at: new Date().toISOString(), ...(await (await import("../pipeline10/report.server.ts")).readDroppedDays(sql, { history: params.get("history") === "1" })) };
   if (family === "dividend-gaps") return { at: new Date().toISOString(), ...(await (await import("../pipeline9/dividend-gaps.server.ts")).readDividendGaps(sql)) };
   if (family === "dividend-pairs") {
     const notes: string[] = [];
@@ -118,6 +118,6 @@ export async function runAudit1(sql: Sql, params: URLSearchParams): Promise<unkn
     const { screenerAudit } = await import("../ratings2/screener-audit.server.ts");
     return screenerAudit(sql, { n: Number(params.get("n") ?? 50) || 50, symbols: cleanSymbols(params.get("s")) });
   }
-  if (!(FAMILIES as readonly string[]).includes(family)) return { ok: false, error: `family must be one of ${[...FAMILIES, "dividend-pairs", "dividend-gaps", "symbols", "screener", "midpoints"].join(", ")}` };
+  if (!(FAMILIES as readonly string[]).includes(family)) return { ok: false, error: `family must be one of ${[...FAMILIES, "dividend-pairs", "dividend-gaps", "symbols", "screener", "dropped-days"].join(", ")}` };
   return runFamily(sql, family, { keep: Number(params.get("keep") ?? 8) || 8 });
 }

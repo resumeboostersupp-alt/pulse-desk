@@ -37,7 +37,7 @@ export function prevFrom(day: string, before: DayClose | null): { prev: number |
 }
 
 /** Weekdays the exchange stayed shut outside its own holiday rules (nyse-calendar.ts holds the rules only). */
-const SPECIAL_CLOSURES: ReadonlySet<string> = new Set(["2001-09-11", "2001-09-12", "2001-09-13", "2001-09-14", "2004-06-11", "2007-01-02", "2012-10-29", "2012-10-30", "2018-12-05", "2025-01-09"]);
+export const SPECIAL_CLOSURES: ReadonlySet<string> = new Set(["2001-09-11", "2001-09-12", "2001-09-13", "2001-09-14", "2004-06-11", "2007-01-02", "2012-10-29", "2012-10-30", "2018-12-05", "2025-01-09"]);
 
 /** The session before `day` when a daily bar of `day` follows one of an older session `before`; null when none is missing. */
 export function sessionMissing(before: string, day: string): string | null {

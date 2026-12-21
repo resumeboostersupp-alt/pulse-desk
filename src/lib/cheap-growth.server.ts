@@ -246,7 +246,8 @@ async function sparkSeries(symbols: string[]): Promise<Map<string, Dated>> {
     );
   }
   if (refused) throw refused;
-  return out;
+  // pipeline10: sessions Yahoo's answer left out, filled from the site's stored closes (pipeline10/dropped.ts).
+  return (await (await import("./pipeline10/dropped.server.ts")).fillDropped(out)).series;
 }
 
 // ------------------------------------------------------------------ stored state

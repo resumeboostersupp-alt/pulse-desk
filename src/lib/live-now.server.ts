@@ -16,7 +16,10 @@ import { HALT_KIND, reasonWords, nyClock } from "./halts.ts";
 import { PREMARKET_KEY, type PremarketScan } from "./premarket.ts";
 import { SECTORS } from "./live-top.ts";
 import { BIG_FLAG_WORDS, type BigFlag } from "./options-big.ts";
-import { parseIntraday, parseSpark, putCallOf, squeezeStage, storedBreadth, up20Of, type BreadthInput, type Intraday, type StoredBreadth } from "./live-now.ts";
+import { parseIntraday, parseSpark, putCallOf, squeezeStage, storedBreadth, up20Of, type BreadthInput, type Intraday, type SectorMove, type StoredBreadth } from "./live-now.ts";
+import { sparkDaily } from "./fund-trends.ts";
+import { closesOf } from "./pipeline10/dropped.ts";
+import { fillDropped } from "./pipeline10/dropped.server.ts";
 import { loadFeed, safeFeed, type FeedDeps, type FeedView } from "./feed-cache.server.ts";
 
 export const BREADTH_KEY = "live-now-breadth";
@@ -47,7 +50,7 @@ export type LiveNow = {
   intraday: FeedView<IntradayData>;
 };
 
-export type IntradayData = { charts: Intraday[]; sectors: Record<string, { last: number; today: number | null; five: number | null; at: number | null }> };
+export type IntradayData = { charts: Intraday[]; sectors: Record<string, SectorMove> };
 
 /** Breadth for the last stored session, from one grouped read of the stored daily closes (the last 366 calendar days). */
 export async function computeBreadth(sql: Sql): Promise<StoredBreadth | null> {
@@ -112,7 +115,10 @@ export function loadIntraday(deps: FeedDeps = {}): Promise<FeedView<IntradayData
             if (c) charts.push(c);
           }
           const ids = ["SPY", ...SECTORS.map((x) => x.id)];
-          const spark = parseSpark(await get(`https://${YAHOO_CHART_HOST}/v7/finance/spark?symbols=${ids.join(",")}&range=1mo&interval=1d`));
+          const answer = await get(`https://${YAHOO_CHART_HOST}/v7/finance/spark?symbols=${ids.join(",")}&range=1mo&interval=1d`);
+          // pipeline10: a session the answer left out (XLB's 2026-12-01 in the saved one) from the site's stored closes.
+          const daily = new Map([...sparkDaily(answer)].map(([s, d]) => [s, closesOf(d)]));
+          const spark = parseSpark(answer, (await fillDropped(daily, { sql: deps.sql, sessions: 6 })).series);
           if (!charts.length && !spark.size) return null;
           return { charts, sectors: Object.fromEntries(spark) };
         },

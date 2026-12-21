@@ -28,6 +28,15 @@ export async function fillPackHoles<T extends Item>(sql: Sql, items: readonly T[
   try {
     const oldest = want.flatMap((x) => holes.get(x.symbol)!).reduce((a, b) => (a < b ? a : b));
     const closes = await dailyClosesFrom(sql, want.map((x) => x.symbol), addDays(oldest, -14));
+    // pipeline10 (amendment 2026-12-21-pipeline10-dropped-days, rule 5): a listing outside closes_daily, from Marketstack's
+    // stored bars of the same days, under the same check on both sides of the hole.
+    const outside = want.filter((x) => !closes.has(x.symbol));
+    if (outside.length) {
+      const { storeCloses } = await import("../pipeline10/dropped.server.ts");
+      const { daysNeeded } = await import("../pipeline10/dropped.ts");
+      const ms = await storeCloses(sql, "marketstack_eod", new Map(outside.map((x) => [x.symbol, daysNeeded({ days: x.pack.d }, holes.get(x.symbol)!)]))).catch(() => new Map<string, Map<string, number>>());
+      for (const [s, c] of ms) closes.set(s, c);
+    }
     return {
       items: items.map((x) => {
         const c = closes.get(x.symbol);

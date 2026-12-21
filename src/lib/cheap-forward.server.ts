@@ -96,7 +96,7 @@ const unfinishedDay = (now: Date): string | null => {
 type SparkSeries = { days: string[]; closes: number[] };
 
 /** Daily closes with their dates, twenty symbols a request, five requests at a time. Throws Refused. Also read by the factor tilts (backdrop.server.ts), one request at a time. */
-export async function sparkSeries(symbols: string[], range: string): Promise<Map<string, SparkSeries>> {
+export async function sparkSeries(symbols: string[], range: string, opts: { /** false: a coarse first pass over the whole list, whose own charts are read next. */ fill?: boolean } = {}): Promise<Map<string, SparkSeries>> {
   const out = new Map<string, SparkSeries>();
   const chunks: string[][] = [];
   for (let i = 0; i < symbols.length; i += 20) chunks.push(symbols.slice(i, i + 20));
@@ -129,7 +129,9 @@ export async function sparkSeries(symbols: string[], range: string): Promise<Map
     }));
   }
   if (refused) throw refused;
-  return out;
+  if (opts.fill === false) return out;
+  // pipeline10: sessions Yahoo's answer left out, filled from the site's stored closes (pipeline10/dropped.ts).
+  return (await (await import("./pipeline10/dropped.server.ts")).fillDropped(out)).series;
 }
 
 /** Six months of daily closes and volumes for one stock. Throws Refused. */
@@ -183,7 +185,7 @@ export async function collectCheap(sql: Sql, options: { now?: Date; force?: bool
     if (!stage || stage.label !== label) {
       // Stage one: every listed stock's recent closes, to find the ones that could be cheap.
       const { cheapUniverse } = await import("@/lib/cheap-universe-data");
-      const spark = await sparkSeries(cheapUniverse.markets.map((m) => m.s), "3mo");
+      const spark = await sparkSeries(cheapUniverse.markets.map((m) => m.s), "3mo", { fill: false });
       let newest: string | null = null;
       const closes = new Map<string, number[]>();
       // A forced run during the session must not write today's unfinished bar as a close.

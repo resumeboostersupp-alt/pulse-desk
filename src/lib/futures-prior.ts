@@ -11,6 +11,7 @@
 // is the daily bar before the price's session, taken from the daily bars, provided the bars carry that session at the
 // price (within 0.5%: the bars and the quote are the same contract; corn's Friday bar on 2026-12-14 was still the
 // December contract at 427.25 against March's 444). Otherwise Yahoo's own previous close stands.
+import { sessionMissing } from "./prev-close.ts";
 
 const ET = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
 
@@ -50,6 +51,9 @@ export function futuresPrior(x: PriorInput): { prior: number; from: "bars" | "ya
   if (own == null || Math.abs(own / x.price - 1) > SAME_CONTRACT) return fallback;
   const before = [...byDay.keys()].filter((d) => d < session).sort().at(-1);
   if (!before) return fallback;
+  // pipeline10: Yahoo's daily answer can leave out a day (the saved one lacks corn's 2026-02-25), and the bar
+  // before is then two sessions old. No second store holds futures by contract, so Yahoo's own previous close stands.
+  if (sessionMissing(before, session)) return fallback;
   return { prior: byDay.get(before)!, from: "bars", day: before };
 }
 

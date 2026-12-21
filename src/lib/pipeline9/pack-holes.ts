@@ -2,23 +2,31 @@
 // (universe_bars) filled from the site's daily closes (closes_daily). The nightly step only ever added the newest
 // session, so a hole stayed: VSH's 20-session move on 2026-12-18 started a session early (+5.76% for +6.35%). Pure.
 import { previousSession } from "../nyse-calendar.ts";
-import { PREV_AGREE } from "../prev-close.ts";
+import { PREV_AGREE, SPECIAL_CLOSURES } from "../prev-close.ts";
 import type { Pack } from "../screener-every.ts";
 
 /** Sessions back from a pack's newest close that are looked at: past the 20-session move and its slack. */
 export const HOLE_SESSIONS = 30;
 
-/** Sessions with no close between two the pack holds, newest first. */
-export function packHoles(pack: Pack): string[] {
+/** previousSession, remembered: the same days are asked for thousands of stocks in one read. */
+const before = new Map<string, string>();
+function sessionBefore(day: string): string {
+  let d = before.get(day);
+  if (!d) before.set(day, (d = previousSession(day)));
+  return d;
+}
+
+/** Sessions with no close between two the pack holds, newest first, looking `sessions` back from its newest close. */
+export function packHoles(pack: Pick<Pack, "d"> & Partial<Pack>, sessions = HOLE_SESSIONS): string[] {
   const n = pack.d.length;
   if (n < 2) return [];
   const have = new Set(pack.d);
   const out: string[] = [];
   let d = pack.d[n - 1];
-  for (let k = 0; k < HOLE_SESSIONS; k++) {
-    d = previousSession(d);
+  for (let k = 0; k < sessions; k++) {
+    d = sessionBefore(d);
     if (d <= pack.d[0]) break;
-    if (!have.has(d)) out.push(d);
+    if (!have.has(d) && !SPECIAL_CLOSURES.has(d)) out.push(d);
   }
   return out;
 }

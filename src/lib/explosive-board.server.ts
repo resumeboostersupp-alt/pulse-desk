@@ -821,7 +821,8 @@ export async function spark(fetcher: Fetcher, symbols: readonly string[], range:
     });
     if (row.symbol && closes.length) out.set(row.symbol, { days, closes });
   }
-  return out;
+  // pipeline10: sessions Yahoo's answer left out, filled from the site's stored closes (pipeline10/dropped.ts).
+  return (await (await import("./pipeline10/dropped.server.ts")).fillDropped(out)).series;
 }
 
 /** Grades due session records, a few at a time, then refreshes the tally. */

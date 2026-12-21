@@ -10,7 +10,7 @@ export type BoardTrends = {
   day: string | null;
   rows: Record<string, BoardTrend>;
   unavailable: string | null;
-  /** The rows the scan does not cover (mostly funds), filled from Yahoo's daily closes: how many, to which close, and a pause note. */
+  /** The rows the scan does not cover (mostly funds), filled from Yahoo's daily closes: how many, to which close, and a note (a pause, or how many start from a stored close). */
   others?: { count: number; day: string | null; paused: string | null };
 };
 
@@ -25,7 +25,10 @@ const otherKept = new Map<string, { at: number; trend: import("@/lib/fund-trends
 let otherPausedDay: string | null = null;
 
 async function otherTrends(symbols: string[], now: number): Promise<{ trends: Map<string, import("@/lib/fund-trends").FundTrend>; paused: string | null }> {
-  const { sparkDaily, fundTrend } = await import("@/lib/fund-trends");
+  const { sparkDaily, fundTrend, usTrend } = await import("@/lib/fund-trends");
+  const { closesOf, usListing } = await import("@/lib/pipeline10/dropped");
+  const { fillDropped } = await import("@/lib/pipeline10/dropped.server");
+  const us = new Map<string, import("@/lib/pipeline10/dropped").Closes>();
   const { lastClosedSession } = await import("@/lib/nyse-calendar");
   const through = lastClosedSession(now);
   const today = new Date(now).toISOString().slice(0, 10);
@@ -57,6 +60,10 @@ async function otherTrends(symbols: string[], now: number): Promise<{ trends: Ma
         }
         if (!res.ok) return;
         for (const [sym, closes] of sparkDaily(await res.json())) {
+          if (usListing(sym)) {
+            us.set(sym, closesOf(closes));
+            continue;
+          }
           const trend = fundTrend(closes, through);
           trends.set(sym, trend);
           otherKept.set(sym, { at: now, trend });
@@ -64,11 +71,19 @@ async function otherTrends(symbols: string[], now: number): Promise<{ trends: Ma
       } catch { /* one batch can fail; its rows show "–" */ }
     }));
   }
+  // pipeline10: US rows are counted in sessions, a session Yahoo's answer left out taken from the site's stored closes.
+  for (const [sym, s] of (await fillDropped(us, { sessions: 21 })).series) {
+    const trend = usTrend(s, through);
+    trends.set(sym, trend);
+    otherKept.set(sym, { at: now, trend });
+  }
+  const stored = [...trends.values()].filter((t) => t.stored).length;
+  const storedNote = stored ? `${stored} of them start from the site's own stored close, for a session Yahoo's answer left out.` : null;
   if (refused != null) {
     otherPausedDay = today;
     return { trends, paused: `Yahoo answered ${refused}; the rest show – until tomorrow.` };
   }
-  return { trends, paused: null };
+  return { trends, paused: storedNote };
 }
 
 const KEEP_MS = 10 * 60_000;

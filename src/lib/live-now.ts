@@ -3,6 +3,7 @@
 // structure, put/call from the chains already read, sector rotation), the intraday SPY/QQQ chart with VWAP, the
 // explosive + Under $10 live strip and the crypto derivatives line. Nothing here reads a host or the database, so every
 // rule is tested with fixtures (src/lib/live-now.test.ts). Display only: nothing here feeds a score or a registered list.
+import { STORE_WORDS, type Closes } from "./pipeline10/dropped.ts";
 import { marketClock } from "./live-top.ts";
 import { easternToUtc } from "./outside/release-calendar.ts";
 import { newYorkNow, nextSession, previousSession } from "./nyse-calendar.ts";
@@ -232,9 +233,15 @@ export function vwapSeries(bars: readonly IntradayBar[]): Array<number | null> {
   });
 }
 
-/** Yahoo's v7 spark answer (daily closes) to today's and the 5-session change per symbol, from closes alone. */
-export function parseSpark(json: unknown): Map<string, { last: number; today: number | null; five: number | null; at: number | null }> {
-  const out = new Map<string, { last: number; today: number | null; five: number | null; at: number | null }>();
+/** A sector fund's changes. `stored`: a change measured from a close Yahoo's answer left out, with its day and the store it came from. */
+export type SectorMove = { last: number; today: number | null; five: number | null; at: number | null; stored?: { today?: string; five?: string } };
+
+/**
+ * Yahoo's v7 spark answer (daily closes) to today's and the 5-session change per symbol, from closes alone. `filled`
+ * (pipeline10): per symbol, the closes of sessions the answer left out, from the site's own stores.
+ */
+export function parseSpark(json: unknown, filled?: ReadonlyMap<string, Closes>): Map<string, SectorMove> {
+  const out = new Map<string, SectorMove>();
   const list = (json as { spark?: { result?: Array<{ symbol?: string; response?: Array<{ meta?: Record<string, unknown>; timestamp?: unknown; indicators?: { quote?: Array<{ close?: unknown }> } }> }> } } | null)?.spark?.result ?? [];
   for (const row of list) {
     const resp = row.response?.[0];
@@ -254,18 +261,21 @@ export function parseSpark(json: unknown): Map<string, { last: number; today: nu
     // pipeline9: counted in sessions, never in bars: a session missing from the answer gives no change, not a longer one.
     const newest: number = last;
     const day = newYorkNow(at).day;
-    const back = (n: number): number | null => {
+    const own = filled?.get(row.symbol);
+    const stored: NonNullable<SectorMove["stored"]> = {};
+    const back = (n: number, name: "today" | "five"): number | null => {
       let d = day;
       for (let k = 0; k < n; k++) d = previousSession(d);
-      const c = closes.get(d);
+      let c = closes.get(d);
+      if (c == null && own?.filled?.[d]) {
+        c = own.closes[own.days.indexOf(d)];
+        stored[name] = `${d} close from ${STORE_WORDS[own.filled[d]]}`;
+      }
       return c == null ? null : newest / c - 1;
     };
-    out.set(row.symbol, {
-      last,
-      today: back(1),
-      five: back(5),
-      at,
-    });
+    const today = back(1, "today");
+    const five = back(5, "five");
+    out.set(row.symbol, { last, today, five, at, ...(Object.keys(stored).length ? { stored } : {}) });
   }
   return out;
 }

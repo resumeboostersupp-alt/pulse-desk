@@ -2,9 +2,12 @@
 // few newer names: 336 of 1,132 rows showed "–" on 2026-12-07). Pure parts: Yahoo's batched spark answer to dated
 // daily closes, and the two changes from them. The reader lives in board-trends.functions.ts.
 // Descriptions of what already happened; none of this is a forecast or a tested signal.
+import { previousSession } from "./nyse-calendar.ts";
+import type { Closes } from "./pipeline10/dropped.ts";
+import { sessionMoves } from "./screener-every.ts";
 
 export type DatedCloses = { t: number[]; c: number[] };
-export type FundTrend = { ret5: number | null; ret20: number | null; day: string | null };
+export type FundTrend = { ret5: number | null; ret20: number | null; day: string | null; stored?: boolean };
 
 const finite = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 
@@ -52,6 +55,27 @@ export function fundTrend(d: DatedCloses | null | undefined, through: string | n
   const back = (k: number) => (n > k && d.c[n - 1 - k] > 0 ? last / d.c[n - 1 - k] - 1 : null);
   const day = d.t.length === n ? new Date(d.t[n - 1]).toISOString().slice(0, 10) : null;
   return { ret5: back(5), ret20: back(20), day };
+}
+
+/**
+ * pipeline10: the same two changes for a US listing, counted in NYSE sessions (screener-every.ts sessionMoves, the scan's
+ * rule), so a session Yahoo's answer left out never makes a 5-day change a 6-day one. `stored`: a change here starts
+ * from a close that came from one of the site's own stores.
+ */
+export function usTrend(s: Closes, through: string | null = null): FundTrend & { stored: boolean } {
+  const n = through ? s.days.filter((d) => d <= through).length : s.days.length;
+  const days = s.days.slice(0, n);
+  const m = sessionMoves(days, s.closes.slice(0, n));
+  const day = days[n - 1] ?? null;
+  let stored = false;
+  if (day && s.filled) {
+    let d = day;
+    for (let k = 1; k <= 20; k++) {
+      d = previousSession(d);
+      if ((k === 5 || k === 20) && s.filled[d]) stored = true;
+    }
+  }
+  return { ret5: m.ret5, ret20: m.ret20, day, stored };
 }
 
 /** The newest day among the trends, for the column's as-of line. */

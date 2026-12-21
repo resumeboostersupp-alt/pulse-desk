@@ -393,7 +393,11 @@ async function collectScreen(sql: Sql, force: boolean, until = Infinity): Promis
   // pipeline7: a session's figures are counted in NYSE sessions (screens.ts sessionMetrics), so a session missing from
   // Yahoo's answer gives that day no row (held back with its reason) instead of a day return spanning two sessions.
   const heldBack: Array<{ row: { symbol: string; day: string; close: number }; reason: string }> = [];
-  for (const [symbol, { closes, days }] of bars) {
+  // pipeline10: a session the answer left out (its close sits on the line between its neighbours) is taken from the
+  // site's stored closes, so the stock is measured tonight. closes_daily below is still written from the answer itself.
+  const { fillDropped, droppedNote } = await import("./pipeline10/dropped.server.ts");
+  const whole = await fillDropped(bars, { sql, sessions: 80 });
+  for (const [symbol, { closes, days }] of whole.series) {
     if (symbol === BENCH_SYMBOL && !universe.markets.some((m) => m.s === BENCH_SYMBOL)) continue; // long store only
     let end = days.length - 1;
     while (end >= 0 && days[end] > want) end--;
@@ -455,7 +459,7 @@ async function collectScreen(sql: Sql, force: boolean, until = Infinity): Promis
     }
   }
   const keptNote = split.basisMoved + split.apart ? ` (${split.basisMoved ? `${split.basisMoved} on another share basis` : ""}${split.basisMoved && split.apart ? ", " : ""}${split.apart ? `${split.apart} more than 10% apart` : ""} kept as stored)` : "";
-  return `scan stored ${rows.length} of ${universe.markets.length}${backfill.length ? `, ${backfill.length} earlier rows filled in or kept, ${split.rewrite.length} rewritten from the newer answer${keptNote}` : ""}${heldBack.length ? `, ${heldBack.length} days held back (a session missing from the answer)` : ""}${closesNote}`;
+  return `scan stored ${rows.length} of ${universe.markets.length}${backfill.length ? `, ${backfill.length} earlier rows filled in or kept, ${split.rewrite.length} rewritten from the newer answer${keptNote}` : ""}${heldBack.length ? `, ${heldBack.length} days held back (a session missing from the answer)` : ""}${droppedNote(whole.count)}${closesNote}`;
 }
 
 /** The ranking's note when it has nothing to do this run (fresh, waiting, or retrying later), else null: the download is due. */
@@ -588,7 +592,9 @@ async function gradePlays(sql: Sql, until = Infinity): Promise<string> {
   // restated for splits. Stored closes from different days cannot be compared that way:
   // a two-for-one split between them would look like a fall of half.
   const { universe } = await import("@/lib/universe-data");
-  const bars = await recentBars(universe.markets.map((m) => m.s), until);
+  const read = await recentBars(universe.markets.map((m) => m.s), until);
+  // pipeline10: a month-end close the answer left out is the stored one, not the close of the day before.
+  const bars = (await (await import("./pipeline10/dropped.server.ts")).fillDropped(read, { sql, sessions: 130 })).series;
   if (bars.size < 500) return "plays grading skipped: prices did not load";
   let done = 0;
   for (const row of ready) {
