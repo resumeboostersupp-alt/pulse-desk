@@ -9,6 +9,25 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-21",
+    title: "Honest error bars on the resting-quote study, and a second NFL closing line",
+    changes: [
+      { kind: "model", text: "The study of resting quotes at the mark no longer mistakes a run of one-sided results for an edge: where every market settled the same way, its error includes the chance of the other result. Nothing is claimed from it." },
+      { kind: "data", text: "The NFL desk also keeps each game's last Kalshi and Polymarket price before kickoff, a second closing line to check the two NFL forward figures against. It is recorded now and judged in January 2028." },
+    ],
+  },
+  {
+    date: "2026-12-21",
+    title: "Stock moves are counted by trading session, and figures are checked each night",
+    changes: [
+      { kind: "fix", text: "Stock moves are counted by trading session. When a session is missing, the day shows no move instead of a two-day one." },
+      { kind: "feature", text: "Screen everything has 3-month, year-to-date and 1-year-high figures from two years of closes, adjusted for splits, from the next session's scan on." },
+      { kind: "fix", text: "The Screener uses the newest stored close of each session." },
+      { kind: "fix", text: "Closes in Tokyo, Seoul, Sydney and other Asia-Pacific markets carry their own trading day." },
+      { kind: "data", text: "Each night, sampled figures on eight tabs are worked out again from the stored data, and Data status shows any that disagree." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: "Betting prices refresh twice as often",
     changes: [
       { kind: "fix", text: "The Kalshi and Polymarket lists refresh on every half-hour run instead of about once an hour. Polymarket's most traded prices should be at most about half an hour old, and Kalshi's full list should come round in about two and a half hours instead of about five, unless an exchange is refusing us." },
