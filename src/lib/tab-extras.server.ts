@@ -94,7 +94,29 @@ export type Deps = {
   board?: () => Promise<ReadonlyArray<{ id: string; feed?: string; price: number; change: number }>>;
   /** For tests: how long the answer waits for a slow side part (the central-bank rates) before going without it. */
   waitMs?: number;
+  /** The last built policy-rate set kept in kv (tabs24), or null. Default: kv key FX_RATES_KEY. */
+  keptRates?: () => Promise<KeptRates | null>;
+  /** Keeps a freshly built policy-rate set in kv (tabs24). */
+  keepRates?: (v: KeptRates) => Promise<void>;
 };
+
+/** A built policy-rate set and when it was read (ms). */
+export type KeptRates = { value: Partial<Record<string, PolicyRate>>; at: number };
+/** tabs24: the kv key of the last built set of central-bank policy rates. */
+export const FX_RATES_KEY = "fx-policy-rates";
+/** How old a kept set may be and still stand in for a late read (rates change only at meetings; each card shows its own date). */
+export const KEPT_RATES_MAX_MS = 7 * 24 * 60 * 60_000;
+
+/**
+ * tabs24: which rates the answer carries. The fresh read when it came in time; else the kept copy from kv when it is
+ * under KEPT_RATES_MAX_MS old (a cold server's first answer used to carry none: live check 50734319098, fx/context,
+ * "no USD or AED rate read" on every row, all nine banks "not read"); else none.
+ */
+export function pickRates(fresh: KeptRates | null | "late", kept: KeptRates | null, now: number): KeptRates | null {
+  if (fresh && fresh !== "late" && fresh.value && Object.keys(fresh.value).length) return fresh;
+  if (kept && kept.value && Object.keys(kept.value).length && now - kept.at >= 0 && now - kept.at <= KEPT_RATES_MAX_MS) return kept;
+  return null;
+}
 
 /**
  * How long Currencies in context waits for the central-bank rates before answering without them (tabs7, live check
@@ -432,7 +454,8 @@ export async function loadFxExtra(input: { items: unknown }, deps: Deps = {}): P
   const now = (deps.now ?? Date.now)();
   const items = clean(input?.items, "fx");
   const bank = deps.bank ?? realBank;
-  const [base, ratesOrLate] = await Promise.all([
+  const keep = deps.keepRates ?? realKeepRates;
+  const [base, ratesOrLate, kept] = await Promise.all([
     section(items, "fx", deps, now),
     within(memo("rates", DAY_MS, now, async () => {
       const [boc, ecb, boe, fed, more] = await Promise.all([bank("boc", now).catch(() => null), bank("ecb", now).catch(() => null), bank("boe", now).catch(() => null), (deps.fed ?? realFed)().catch(() => null), (deps.moreRates ?? realMoreRates)(now).catch(() => ({}) as Partial<Record<string, PolicyRate>>)]);
@@ -454,10 +477,14 @@ export async function loadFxExtra(input: { items: unknown }, deps: Deps = {}): P
       // The other banks' rates are shown whatever their date; the Currencies tab flags one older than the bank's last
       // announcement (macro-markets.ts carryTable) instead of hiding it, because these rates change only at meetings.
       for (const [ccy, r] of Object.entries(more ?? {})) if (r && out[ccy] == null) out[ccy] = r;
-      return Object.keys(out).length ? out : null;
+      if (!Object.keys(out).length) return null;
+      // tabs24: kept in kv, so the next cold server answers with these at once instead of none.
+      if (keep) await keep({ value: out, at: now }).catch(() => undefined);
+      return out;
     }).catch(() => null), deps.waitMs ?? RATES_WAIT_MS),
+    (deps.keptRates ?? realKeptRates)().catch(() => null),
   ]);
-  const rates = ratesOrLate === "late" ? null : ratesOrLate;
+  const rates = pickRates(ratesOrLate === "late" ? "late" : ratesOrLate?.value ? { value: ratesOrLate.value, at: ratesOrLate.at } : null, kept, now);
   const value = rates?.value ?? {};
   // Only a row with no closes needs to know why; the stored checks are read once for those.
   const checks = base.rows.some((r) => r.changes.closes === 0) ? await (deps.sourceChecks ?? realSourceChecks)().catch(() => ({}) as Record<string, SourceCheck>) : {};
@@ -518,6 +545,20 @@ export async function readFxSourceChecks(sql: KvSql): Promise<Record<string, Sou
   } catch {
     return {};
   }
+}
+async function realKeptRates(): Promise<KeptRates | null> {
+  if (typeof process === "undefined" || !process.env?.DATABASE_URL) return null;
+  const { getSql } = await import("./db.ts");
+  const sql = (await getSql()) as unknown as KvSql;
+  const [row] = await sql`select value from kv where key = ${FX_RATES_KEY}`;
+  const v = row?.value == null ? null : ((typeof row.value === "string" ? JSON.parse(row.value) : row.value) as { value?: KeptRates["value"]; at?: number });
+  return v?.value && typeof v.at === "number" ? { value: v.value, at: v.at } : null;
+}
+async function realKeepRates(v: KeptRates): Promise<void> {
+  if (typeof process === "undefined" || !process.env?.DATABASE_URL) return;
+  const { getSql } = await import("./db.ts");
+  const sql = (await getSql()) as unknown as KvSql;
+  await sql`insert into kv (key, value, at) values (${FX_RATES_KEY}, ${JSON.stringify(v)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
 }
 async function realSourceChecks(): Promise<Record<string, SourceCheck>> {
   if (typeof process === "undefined" || !process.env?.DATABASE_URL) return {};
