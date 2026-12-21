@@ -69,6 +69,23 @@ export async function opportunitiesPage(sql: Sql, now: number = Date.now()): Pro
   };
 }
 
+/**
+ * ratings2 (amendment 2026-12-21-ratings2-opportunities-unread-session): null when both halves of the Screener were read
+ * for the session (at least half of the $1B+ stocks, and of the other listings the rule can read), else what is missing.
+ * The Opportunities and Best buys records are written once, so a session read by halves waits for the next lap.
+ */
+export async function sessionUnread(sql: Sql, last: string): Promise<string | null> {
+  const [{ recordReady }, { RULE }] = await Promise.all([import("./signals/today.server.ts"), import("./signals/asset-signal.ts")]);
+  const [c] = await sql<{ big: number; big_read: number; rest: number; rest_read: number }>`
+    select count(*) filter (where in_scan)::int as big, count(*) filter (where in_scan and day = ${last}::date and verdict is not null)::int as big_read,
+      count(*) filter (where not in_scan and day = ${last}::date and (bars >= ${RULE.minBars} or verdict is not null))::int as rest,
+      count(*) filter (where not in_scan and day = ${last}::date and verdict is not null)::int as rest_read
+    from screener_rows where kind in ('stock', 'adr')`;
+  const [big, bigRead, rest, restRead] = [Number(c?.big ?? 0), Number(c?.big_read ?? 0), Number(c?.rest ?? 0), Number(c?.rest_read ?? 0)];
+  if (recordReady(bigRead, big) && recordReady(restRead, rest)) return null;
+  return `the rule read ${bigRead} of ${big} of the $1B+ stocks and ${restRead} of ${rest} other listings on ${last} (half of each is needed)`;
+}
+
 /** Once per session (the same settle rule as the screener2 record): every BUY with its evidence. On conflict nothing. */
 export async function writeOpps(sql: Sql, last: string, now: number): Promise<string> {
   const { FORWARD_FROM, FORWARD_SETTLE_MS } = await import("./screener-every.server.ts");
@@ -78,6 +95,8 @@ export async function writeOpps(sql: Sql, last: string, now: number): Promise<st
   if (close == null || now - close < FORWARD_SETTLE_MS) return "";
   const [had] = await sql<{ n: number }>`select count(*)::int as n from estimates where kind = ${OPPS_KIND} and subject = 'stocks' and slot = ${last}`;
   if (Number(had?.n ?? 0)) return "";
+  const unread = await sessionUnread(sql, last);
+  if (unread) return `; opportunities record waits: ${unread}`;
   // screener4: a BUY read on more than a year of closes or on Marketstack's history is outside the registered data.
   const { OUTSIDE_RECORD_NOTE } = await import("./screener-scan.ts");
   const list = rankOpps((await readOppInputs(sql, last)).inputs.filter((x) => x.day === last && !(x.reason ?? "").includes(OUTSIDE_RECORD_NOTE))).map(recordRowOf);

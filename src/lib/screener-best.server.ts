@@ -11,7 +11,7 @@ import {
   BEST_FROM, BEST_HORIZONS, BEST_ID, BEST_JUDGED_AT, BEST_KIND, BEST_KIND_AT, bestIsDue, bestRecordOf, cellOf, gradeBest, judgeBest, rankBest, ruleLineText,
   type Best, type BestCard, type BestDetail, type BestHorizon, type BestInput, type BestOutcome, type RuleLine,
 } from "./screener-best.ts";
-import { readOppInputs } from "./screener-opps.server.ts";
+import { readOppInputs, sessionUnread } from "./screener-opps.server.ts";
 import { neweyWestT, sessionAfter } from "./signals/forward.ts";
 
 export const BEST_CARD_KEY = "screener4-best-card";
@@ -110,6 +110,8 @@ export async function writeBest(sql: Sql, last: string, now: number): Promise<st
   if (close == null || now - close < FORWARD_SETTLE_MS) return "";
   const [had] = await sql<{ n: number }>`select count(*)::int as n from estimates where kind = ${BEST_KIND} and subject = 'stocks' and slot = ${last}`;
   if (Number(had?.n ?? 0)) return "";
+  const unread = await sessionUnread(sql, last);
+  if (unread) return `; best buys report card waits: ${unread}`;
   const got = await readBestInputs(sql, last);
   const d = bestRecordOf(last, rankBest(got.inputs.filter((x) => x.day === last)));
   // signals1 amendment (2026-12-21-signals1-empty-session-not-recorded): no tradable BUY read for the session means the
