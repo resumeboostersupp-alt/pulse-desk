@@ -14,6 +14,9 @@
 //   already-new     no jump in the site's closes, and Marketstack's as-traded closes jump by the split's size: a real
 //                   split, and the site's closes are already on the new basis (Yahoo's prices are adjusted for it)
 //   not-a-split     no jump of its size in either store: a distribution, a spin-off, or a wrong row in Marketstack's list
+//   no-step         no jump in the site's closes and no as-traded close to tell which: either the site's series is
+//                   already on the new basis (Yahoo re-read the history after the split) or it is not a split; the
+//                   site's figures read no false move either way
 //   unclear         too few closes around the day, or a jump that is neither clearly the split nor clearly none
 import { jumpSays } from "../pipeline7/splits.ts";
 
@@ -24,7 +27,7 @@ export const HOLD_SESSIONS = 5;
 export const HOLD_TOLERANCE = 0.3;
 
 export type Close = { day: string; close: number };
-export type Label = "shown-as-move" | "already-new" | "not-a-split" | "unclear";
+export type Label = "shown-as-move" | "already-new" | "not-a-split" | "no-step" | "unclear";
 export type Judged = { label: Label; why: string; jump: number | null; msJump: number | null; held: boolean | null };
 
 /** FNV-1a over "symbol|day": the sample's order, fixed by the rows alone (no clock, no random). */
@@ -71,7 +74,8 @@ export function judgeSplit(ratio: number, day: string, site: readonly Close[], m
   const msSays = m ? jumpSays(m.jump, ratio) : null;
   if (siteSays === "old" && held) return { label: "shown-as-move", why: `the site's closes jump ${s!.jump.toFixed(3)}x across it (the split is ${(1 / ratio).toFixed(3)}x) and hold`, jump, msJump, held };
   if (siteSays === "new" && msSays === "old") return { label: "already-new", why: `no jump in the site's closes (${s!.jump.toFixed(3)}x); Marketstack's as-traded closes jump ${m!.jump.toFixed(3)}x`, jump, msJump, held };
-  if (siteSays === "new" && (msSays === "new" || (!m && Math.abs(Math.log(ratio)) >= Math.log(2)))) return { label: "not-a-split", why: `no jump of the split's size in the site's closes (${s!.jump.toFixed(3)}x)${m ? ` nor in Marketstack's (${m.jump.toFixed(3)}x)` : ""}`, jump, msJump, held };
+  if (siteSays === "new" && msSays === "new") return { label: "not-a-split", why: `no jump of the split's size in the site's closes (${s!.jump.toFixed(3)}x) nor in Marketstack's as-traded closes (${m!.jump.toFixed(3)}x)`, jump, msJump, held };
+  if (siteSays === "new") return { label: "no-step", why: `no jump in the site's closes (${s!.jump.toFixed(3)}x) and no as-traded close to tell a re-based series from no split`, jump, msJump, held };
   if (!s) return { label: "unclear", why: "the site holds no close on one side of the day", jump, msJump, held };
   if (siteSays === "old") return { label: "unclear", why: `the site's closes jump ${s.jump.toFixed(3)}x across it but the level does not hold`, jump, msJump, held };
   return { label: "unclear", why: `a jump of ${s.jump.toFixed(3)}x is neither clearly the split nor clearly none`, jump, msJump, held };

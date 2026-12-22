@@ -1,11 +1,11 @@
 // datacheck2 items 2 and 3, on the real schema (PGlite with every migration): Marketstack's repeated payment is kept
 // in the store and marked, every reader takes it once; a payment over 25% of its month's close is judged by
-// Marketstack's list. Rows are the shapes of the standing check's 2026-12-22 22:00Z examples (BMW.XETRA 1.9 on
-// 2021-05-13 and 05-14; AD 23 on 2025-08-20 against a 53.83 close).
+// Marketstack's list. Rows are the shapes of the standing check's 2026-12-22 examples (BMW.XETRA 1.9 on 2021-05-13 and
+// 05-14, JKHY 0.55 on 2024-05-24 and 05-28; AD 23 on 2025-08-20 against a 53.83 close, its special after a sale).
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-test("a Marketstack payment stored on two ex-days is kept twice, marked once, and read once (failing first: 1 counted twice)", async () => {
+test("a Marketstack payment stored on two ex-days is kept twice, marked once, and read once (failing first: each counted twice)", async () => {
   const { aliasImports, migratedDb } = await import("../test-pglite.ts");
   aliasImports();
   const sql = await migratedDb();
@@ -16,13 +16,14 @@ test("a Marketstack payment stored on two ex-days is kept twice, marked once, an
     ('AD', '2025-08-20', 23, '2025-08-25', '2025-08-21', '2025-08-07'), ('AD', '2025-08-21', 23, null, null, null),
     ('WULF', '2023-03-01', 0.01, null, null, null)`;
   const marked = await sql<{ ex_day: string; repeat_of: string | null }>`select ex_day::text as ex_day, repeat_of::text as repeat_of from marketstack_dividends_once where symbol = 'BMW.XETRA' order by ex_day`;
-  // The copy with a pay day is kept; the bare one points at it. Nothing deleted.
+  // The earlier ex-day is kept; the later copy points at it. Nothing deleted.
   assert.deepEqual(marked.map((r) => [r.ex_day, r.repeat_of]), [["2021-05-13", null], ["2021-05-14", "2021-05-13"], ["2022-05-12", null]]);
   assert.equal((await sql<{ n: number }>`select count(*)::int as n from marketstack_dividends`)[0].n, 6);
-  // A tie keeps the later day (pipeline9's rule for Marketstack's own repeats).
-  await sql`insert into marketstack_dividends (symbol, ex_day, amount) values ('X.XETRA', '2023-06-01', 17.5), ('X.XETRA', '2023-06-02', 17.5)`;
-  const tie = await sql<{ ex_day: string; repeat_of: string | null }>`select ex_day::text as ex_day, repeat_of::text as repeat_of from marketstack_dividends_once where symbol = 'X.XETRA' order by ex_day`;
-  assert.deepEqual(tie.map((r) => [r.ex_day, r.repeat_of]), [["2023-06-01", "2023-06-02"], ["2023-06-02", null]]);
+  // JKHY 0.55 on 2024-05-24 and 05-28 (four days, over a weekend and a holiday): one payment. A weekly payer's
+  // equal payments a week apart are two.
+  await sql`insert into marketstack_dividends (symbol, ex_day, amount) values ('JKHY', '2024-05-24', 0.55), ('JKHY', '2024-05-28', 0.55), ('WK', '2024-05-01', 0.1), ('WK', '2024-05-08', 0.1)`;
+  const two = await sql<{ symbol: string; ex_day: string; repeat_of: string | null }>`select symbol, ex_day::text as ex_day, repeat_of::text as repeat_of from marketstack_dividends_once where symbol in ('JKHY', 'WK') order by symbol, ex_day`;
+  assert.deepEqual(two.map((r) => [r.symbol, r.ex_day, r.repeat_of]), [["JKHY", "2024-05-24", null], ["JKHY", "2024-05-28", "2024-05-24"], ["WK", "2024-05-01", null], ["WK", "2024-05-08", null]]);
 
   // The drawer's loader reads one row a payment.
   const { marketstackDividends } = await import("../marketstack.server.ts");

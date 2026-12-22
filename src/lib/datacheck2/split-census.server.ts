@@ -73,7 +73,7 @@ export async function splitCensus(sql: Sql, opts: { now: () => number; n?: numbe
     }
   }
   const count = (pred: (r: Record<string, unknown>) => boolean) => rows.filter(pred).length;
-  const labels: Label[] = ["shown-as-move", "already-new", "not-a-split", "unclear"];
+  const labels: Label[] = ["shown-as-move", "already-new", "not-a-split", "no-step", "unclear"];
   const byLabel = Object.fromEntries(labels.map((l) => [l, count((r) => r.label === l)]));
   const reverse = (r: Record<string, unknown>) => Number(r.ratio) < 1;
   return {
