@@ -51,3 +51,29 @@ test("a key that already has its year, or none, is left as it is", () => {
   assert.equal(rekeyed("", "A in 2028", null), "");
   assert.equal(rekeyed("a | b", "No year and no close", null), "a | b");
 });
+
+test("the route re-keys only open rows still on an old key, and a dry run writes nothing", async () => {
+  const { aliasImports, migratedDb } = await import("../test-pglite.ts");
+  aliasImports();
+  const sql = await migratedDb();
+  // A one-question pair both of whose bets close after 2028 began (open under the 120-days-ahead clock too).
+  const row = sample.rows.find((r) => !r[6] && r[2] > "2028" && r[5] > "2028")!;
+  const s = stored(row);
+  const ins = (venue: string, id: string, event: string, closes: string, key: string) =>
+    sql.query(`insert into bets (venue, id, event_id, event, outcome, closes_at, seen_at, url, match_key) values ($1, $2, 'E', $3, 'o', $4, now(), 'u', $5)`, [venue, id, event, closes, key]);
+  const far = "2028-05-30T14:00:00Z";
+  await ins("kalshi", "K0", s.k.event, s.k.closesAt!, s.k.matchKey);
+  await ins("polymarket", "P0", s.p.event, s.p.closesAt!, s.pOld);
+  await ins("polymarket", "P-settled", s.p.event, "2020-01-01T00:00:00Z", s.pOld);
+  await ins("polymarket", "P-new", "Some question in 2027", far, "a | b | y2027");
+  const { rekeyPairs } = await import("./rekey.server.ts");
+  const dry = await rekeyPairs(sql, { apply: false, now: () => Date.parse("2026-12-22T23:00:00Z") });
+  assert.deepEqual(dry.rekeyed, { kalshi: 0, polymarket: 1 });
+  assert.deepEqual(dry.pairs, { now: 0, after: 1 });
+  assert.equal(dry.wrote, 0);
+  assert.equal((await sql.query<{ match_key: string }>(`select match_key from bets where id = 'P0'`))[0].match_key, s.pOld);
+  const wet = await rekeyPairs(sql, { apply: true, now: () => Date.parse("2026-12-22T23:00:00Z") });
+  assert.equal(wet.wrote, 1);
+  const keys = await sql.query<{ id: string; match_key: string }>(`select id, match_key from bets order by id`);
+  assert.deepEqual(Object.fromEntries(keys.map((r) => [r.id, r.match_key])), { K0: s.k.matchKey, P0: s.p.matchKey, "P-new": "a | b | y2027", "P-settled": s.pOld });
+});
