@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-22",
+    title: "What the first half-hourly data check found, fixed",
+    changes: [
+      { kind: "fix", text: "The Screener's 20-session move, z-score and 63-session flags no longer flip each evening for a stock with a stock dividend or split that Yahoo's chart lacks (CBSH, EMBJ)." },
+      { kind: "fix", text: "A dividend Marketstack lists on two ex-days a session apart is counted once in the Dividends drawer, the ex-dividend calendar and the dividend checks." },
+      { kind: "data", text: "A payment over a quarter of its share price now says whether a second source lists it, so a real special can be told from a wrong row." },
+      { kind: "fix", text: "A quiet Polymarket question gets its Kalshi pair back once its stored key is brought up to date (a repair, run by hand)." },
+      { kind: "data", text: "A split no Yahoo list is stored for is no longer called a spin-off; a read-only census measures how many are real." },
+      { kind: "data", text: "A price jump that Marketstack's own closes show too is no longer listed as an unexplained step." },
+    ],
+  },
+  {
+    date: "2026-12-22",
     title: "Outside views on nearly every bet, and still no edge",
     changes: [
       { kind: "feature", text: "Bets priced under 2¢ or over 98¢ now show a base rate in the outside view column (of the settled bets priced like this one, the share that came true, with the count) instead of \"all but decided\", and a bet whose own kind has too few settled bets shows a pooled base rate; both are marked context, so almost every open bet (99.9%) now has an outside figure with its source." },
