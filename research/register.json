@@ -9068,6 +9068,22 @@
       "unchanged": "Every pass bar, verdict, horizon, label, cost and grader. The nightly scan's own rows (screen_days) and the Signal card's verdict are not changed. Stored closes are not changed.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-22-formulas2-uncertain-copy-and-sub-cent-rows' (running).",
       "entered": "2026-12-22 by the formulas2 builder, alone in its commit with its test-ledger mapping, before the code."
+    },
+    {
+      "id": "2026-12-22-formulas2-crowd-gap-clustered",
+      "registered": "2026-12-22",
+      "registeredAt": "2026-12-22T19:40Z",
+      "family": "formulas2-2026-12-22",
+      "kind": "descriptive",
+      "planItem": "formulas1 L2 (research/formulas1/audit.md): combine.ts combineTest's standard error treats the rungs of one event as independent; the brief (formulas2 item 1): 'write the correctly clustered figure as a NEW registered descriptive read beside the scored one; never re-score'.",
+      "claim": "None. A description, beside the scored entries, of how wide the crowd-combination gap's error is when the rungs of one event share one outcome.",
+      "data": "The same judged cases, the same learned share and temper and the same gaps as the scored crowd and props combination studies (scripts/backtest-crowd.mjs and the props study's script, combine.ts combineTest's judge half), each case tagged with its Kalshi event (event_ticker; for props, the game).",
+      "scorer": "src/lib/formulas2/clustered-gap.ts clusteredGap: the mean gap, the iid standard error (as combineTest) and the CR1 standard error clustered by event, sqrt(G/(G-1) x sum over events of (sum of the event's gaps - n_g x mean)^2) / N, and both t values.",
+      "words": "Shown, if at all, as 'Clustered by event, the gap is X give or take Y (t Z), beside the registered verdict, which stands.' No verdict word.",
+      "unchanged": "Every scored verdict of the crowd and props combination studies ('worse than the crowd', t 2.27 and 2.44; 'no different from the crowd'), their scorer combine.ts, bars and data. This read never re-scores them and never replaces their wording.",
+      "costs": "None: a recompute of stored or re-read cases. The crowd study's cases come from api.elections.kalshi.com, which refuses this Mac: the read runs only where the scored study ran (GitHub Actions), by the integrator's choice.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-22-formulas2-crowd-gap-clustered' (running: not yet read).",
+      "entered": "2026-12-22 by the formulas2 builder, alone in its commit with its test-ledger mapping, before the scorer's code."
     }
   ]
 }
