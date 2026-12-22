@@ -60,7 +60,7 @@ export async function bothListsSplits(sql: Sql, symbols: readonly string[]): Pro
 }
 
 /** Every split either list holds for these stocks, by site symbol (a step near any of them is not called a real move). */
-async function anyListSplits(sql: Sql, symbols: readonly string[]): Promise<Map<string, Split[]>> {
+export async function anyListSplits(sql: Sql, symbols: readonly string[]): Promise<Map<string, Split[]>> {
   const out = new Map<string, Split[]>();
   if (!symbols.length) return out;
   const site = (x: string) => String(x).replace(/\./g, "-");

@@ -23,3 +23,47 @@ test("moves lane: a listing with a large move that Marketstack does not yet hold
   assert.deepEqual(due.map((d) => [d.symbol, String(d.from).slice(0, 10)]), [["ABSI", "2026-12-15"], ["NBTX", "2026-12-18"], ["CDT", "2026-12-21"]]);
   assert.equal((await movesDue(sql, "2026-12-21", 1)).length, 1);
 });
+
+const { runPipeline7 } = await import("../pipeline7/run.server.ts");
+const { writePacks } = await import("../screener-every.server.ts");
+const { listingRow } = await import("../universe-wide.server.ts");
+const { previousSession } = await import("../nyse-calendar.ts");
+const sessionsTo = (last: string, n: number): string[] => {
+  const out = [last];
+  while (out.length < n) out.unshift(previousSession(out[0]));
+  return out;
+};
+
+test("price-checks: the dry run lists CDT's unlisted reverse split and MECPF's two copies, writes nothing; apply keeps the verdicts and the page shows no day change", async () => {
+  const sql = await migratedDb();
+  const NOW = Date.parse("2026-12-22T15:33:00Z");
+  const now = () => NOW;
+  const d = sessionsTo("2026-12-21", 12);
+  await writePacks(sql, [
+    { symbol: "CDT", pack: { d, c: [...d.slice(0, 11).map(() => 0.019), 1.35], v: [...d.slice(0, 11).map(() => 2_500_000), 40_000] }, longRead: null, reseed: false },
+    // MECPF: 0.006 until 12-11, 0.112 from 12-14 with the shares traded down 40x; the row still says 0.005 on 12-18.
+    { symbol: "MECPF", pack: { d: d.slice(0, 11), c: d.slice(0, 11).map((x) => (x < "2026-12-14" ? 0.006 : 0.112)), v: d.slice(0, 11).map((x) => (x < "2026-12-14" ? 400_000 : 10_000)) }, longRead: null, reseed: false },
+    { symbol: "FLAT", pack: { d, c: d.map(() => 10), v: d.map(() => 1000) }, longRead: null, reseed: false },
+  ]);
+  const uni = (s: string, price: number, prev: number | null, day: string, venue = "listed") =>
+    sql.query("insert into universe_names (symbol, ms_symbol, name, mic, venue, yahoo, price, prev_close, price_day, price_source) values ($1, $1, $1, 'XNAS', $5, $1, $2, $3, $4::date, 'yahoo-wide')", [s, price, prev, day, venue]);
+  await uni("CDT", 1.35, 0.019, "2026-12-21");
+  await uni("MECPF", 0.005, 0.007, "2026-12-18", "otc");
+  await uni("FLAT", 10, 10, "2026-12-21");
+  const dry = (await runPipeline7(sql, new URLSearchParams("step=price-checks"), now)) as { wrote: boolean; byVerdict: Record<string, number>; notAGain: string[]; copies: Array<{ symbol: string; verdict: string }>; stoppedEarly: boolean };
+  assert.equal(dry.wrote, false);
+  assert.equal(dry.stoppedEarly, false);
+  assert.deepEqual(dry.notAGain, ["CDT", "MECPF"]);
+  assert.deepEqual(dry.copies.map((c) => [c.symbol, c.verdict]), [["MECPF", "pack right"]]);
+  assert.equal((await sql.query("select 1 from kv where key = 'pipeline13-price-checks'")).length, 0);
+  // Before the apply the page already shows no day change for CDT (unchecked); after it, with the reason.
+  assert.equal((await listingRow(sql, "CDT", NOW))?.change, null);
+  const out = (await runPipeline7(sql, new URLSearchParams("step=price-checks&apply=1"), now)) as { wrote: boolean };
+  assert.equal(out.wrote, true);
+  const row = await listingRow(sql, "CDT", NOW);
+  assert.equal(row?.change, null);
+  assert.match(row?.changeNote ?? "", /reverse split no list holds yet/);
+  assert.equal((await listingRow(sql, "FLAT", NOW))?.change, 0);
+  const late = (await runPipeline7(sql, new URLSearchParams("step=price-checks&apply=1"), () => Date.parse("2026-12-22T15:45:00Z"))) as { error?: string };
+  assert.match(late.error ?? "", /writes only/);
+});

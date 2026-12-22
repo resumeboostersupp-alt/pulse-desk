@@ -13,6 +13,8 @@
 //            retry, no other client, no other host.
 //   rotate   no outside request: Marketstack's newest stored close onto rows no free source prices, and
 //            marketstack_queue.free_daily set, so Marketstack's catch-up rotation asks only for those.
+import { guardDayChange, type PriceChecks } from "./pipeline13/price-checks.ts";
+import { readPriceChecks } from "./pipeline13/price-checks.server.ts";
 import type { Sql } from "./db.ts";
 import { lastClosedSession, newYorkNow, sessionCloseMs, sessionsBetween } from "./nyse-calendar.ts";
 import { LONG_RANGE, SHORT_RANGE } from "./screener-every.ts";
@@ -525,15 +527,18 @@ async function displayGate(sql: Sql): Promise<{ shown: boolean; checked?: boolea
 
 type StoredRow = { symbol: string; name: string; venue: Venue; mic: string; country: string | null; price: number | null; prev_close: number | null; prev_note?: string | null; price_day: string | null; price_source: PriceSource | null; yahoo: string | null; yahoo_tries: number };
 const ROW_COLUMNS = "symbol, name, venue, mic, country, price, prev_close, prev_note, price_day::text as price_day, price_source, yahoo, yahoo_tries";
-function wideRowOf(r: StoredRow, g: { shown: boolean; checked?: boolean; every: number | null }, last: string): WideRow {
+function wideRowOf(r: StoredRow, g: { shown: boolean; checked?: boolean; every: number | null }, last: string, checks: PriceChecks | null = null): WideRow {
   const noFree = !r.yahoo || Number(r.yahoo_tries) >= YAHOO_TRIES;
   const day = r.price_day ? String(r.price_day).slice(0, 10) : null;
   const hidden = r.price_source === "marketstack" && !g.shown;
   const price = hidden || r.price == null ? null : Number(r.price);
-  const changeNote = price == null ? null : prevNoteText(r.prev_note);
+  // pipeline13: a move of more than 3x from the previous close that is not shown to be a real move (an unlisted reverse
+  // split: CDT 0.019 to 1.35 on 2026-12-21), or two copies of the day that disagree, leaves no day change, with why.
+  const guard = guardDayChange(r.symbol, price, r.prev_close == null ? null : Number(r.prev_close), day, checks);
+  const changeNote = price == null ? guard.note : (guard.note ?? prevNoteText(r.prev_note));
   return {
     symbol: r.symbol, name: r.name, venue: r.venue, mic: r.mic, country: r.country, price,
-    change: price != null && r.prev_close ? price / Number(r.prev_close) - 1 : null,
+    change: guard.change,
     changeNote,
     day: hidden ? null : day, source: hidden ? null : r.price_source, noFree,
     fresh: [freshnessText({ day, source: r.price_source, sessionsOld: day ? sessionsOld(day, last, sessionsBetween) : null, noFree, shown: g.shown, checked: g.checked ?? true, everySessions: g.every }), changeNote].filter(Boolean).join(" "),
@@ -550,7 +555,7 @@ export async function listingRow(sql: Sql, id: string, now: number = Date.now())
   if (!up) return null;
   const rows = await sql.query<StoredRow>(`select ${ROW_COLUMNS} from universe_names where symbol = $1 or symbol = $2 or ms_symbol = $1 order by (symbol = $1) desc limit 1`, [up, up.replace(/\./g, "-")]);
   if (!rows[0]) return null;
-  return wideRowOf(rows[0], await displayGate(sql), lastClosedSession(now, 15));
+  return wideRowOf(rows[0], await displayGate(sql), lastClosedSession(now, 15), await readPriceChecks(sql));
 }
 
 let countriesMemo: { at: number; rows: Array<{ country: string; n: number }>; counts: Record<string, number> } | null = null;
@@ -559,6 +564,7 @@ let countriesMemo: { at: number; rows: Array<{ country: string; n: number }>; co
 export async function wideDirectory(sql: Sql, input: Partial<Record<keyof WideQuery, unknown>> | null | undefined, now: number = Date.now()): Promise<WidePage> {
   const q = cleanWideQuery(input);
   const g = await displayGate(sql);
+  const checks = await readPriceChecks(sql);
   const last = lastClosedSession(now, 15);
   if (!countriesMemo || now - countriesMemo.at > 30 * 60_000) {
     const [rows, counts] = await Promise.all([
@@ -598,7 +604,7 @@ export async function wideDirectory(sql: Sql, input: Partial<Record<keyof WideQu
     params,
   );
   return {
-    rows: rows.map((r) => wideRowOf(r, g, last)),
+    rows: rows.map((r) => wideRowOf(r, g, last, checks)),
     total, page, pages, pageSize: q.pageSize, counts: countriesMemo.counts, countries: countriesMemo.rows, lastSession: last, everySessions: g.every,
   };
 }
