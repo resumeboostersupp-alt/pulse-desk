@@ -9,6 +9,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadAssetSignal, type AssetSignalAnswer } from "@/lib/signals/signal.functions";
 import { ModelRating } from "@/components/model-rating";
 import { LaggardWarning } from "@/components/laggard-warning";
+import { PhoneFold } from "@/components/ui/phone-list";
 import { learn8Bases } from "@/lib/learn/learn8-arms";
 import { cardHistoryLine } from "@/lib/learn/learn8-words";
 import { boardOfKind as boardOfMarketKind, ratingWords, type Board } from "@/lib/rating-words";
@@ -248,6 +249,11 @@ export function SignalCard({ kind, id, symbol, chartBars, chartSource }: { kind:
           ) : null}
         </div>
       </div>
+      {/* polish1 item 6: a phone starts with the verdict, the reading and its rule's record; the indicator chips and the
+          context readings (about 1,300 px of a 2,400 px card on a phone: six chips of about 145 px and the context cards)
+          are one line it opens. A computer draws them as before; the words stay in the page. */}
+      {read || answer?.context?.length ? (
+      <PhoneFold holds={`the ${read ? `${read.r.chips.length} indicators` : "indicators"}${answer?.context?.length ? ` and ${answer.context.length} context ${answer.context.length === 1 ? "reading" : "readings"}` : ""}`} className="mt-2 sm:mt-0">
       {read ? (
         <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3" aria-label="Indicators">
           {read.r.chips.map((c) => (
@@ -271,6 +277,8 @@ export function SignalCard({ kind, id, symbol, chartBars, chartSource }: { kind:
             ))}
           </ul>
         </div>
+      ) : null}
+      </PhoneFold>
       ) : null}
       <p className="mt-2 text-[11px] text-muted">
         {read ? <>Computed from {read.source}, {read.r.bars.toLocaleString("en-US")} daily closes through {read.r.asOf}; SPY from the site&apos;s stored closes{answer?.bench.length ? ` through ${answer.bench[answer.bench.length - 1].day}` : " (not stored, so no strength reading)"}. </> : null}

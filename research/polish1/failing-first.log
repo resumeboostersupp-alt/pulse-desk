@@ -23,3 +23,8 @@
 ✖ the weather, economy and props boards draw the note under their empty line
 ℹ pass 1
 ℹ fail 1
+
+## item 6, on the card before the fold
+✖ the Signal card folds its indicators and context on a phone, below the verdict and the rule's record (0.624458ms)
+ℹ pass 0
+ℹ fail 1
