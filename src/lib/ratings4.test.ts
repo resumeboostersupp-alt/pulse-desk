@@ -1,0 +1,107 @@
+// ratings4 (the fourth buy-ratings audit, 2026-12-22): failing-first tests on real rows. Run from
+// scripts/ratings4-suite.test.mjs. Fixtures: src/lib/__fixtures__/ratings4/ (read 2026-12-22 15:00Z in the database
+// window through the site's read-only routes; research/ratings4/ratings-audit.md says what each holds).
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { aliasImports, migratedDb } from "./test-pglite.ts";
+
+aliasImports();
+
+const fixture = (name: string) => JSON.parse(readFileSync(new URL(`./__fixtures__/ratings4/${name}`, import.meta.url), "utf8"));
+type Stored = { closes: Array<{ day: string; close: number; adj_factor: number }>; scan: Array<{ day: string; close: number }>; marketstack: Array<{ day: string; close: number }> };
+const union = fixture("union-stocks.json").rows as Record<string, Stored>;
+const series = (rows: ReadonlyArray<{ day: string; close: number; adj_factor?: number }>) => {
+  const s = [...rows].sort((a, b) => (a.day < b.day ? -1 : 1));
+  return { d: s.map((r) => r.day), c: s.map((r) => r.close * (r.adj_factor ?? 1)) };
+};
+
+// S1. The join of the scan's closes to the long store let the scan's as-traded close win on every day the two disagreed
+// with no clean change of share basis: SITM's four sessions before its 3-for-1 read three times too high, so the
+// Signal card's rule read a crash and said Sell (register 2026-12-22-ratings4-union-long-store-wins).
+test("S1: SITM, AIIR and MGRT's stored rows: every day the stores disagree takes the long store's close, and SITM has no split-sized fall", async () => {
+  const { unionSeries } = await import("./closes-daily.ts");
+  for (const s of ["SITM", "AIIR", "MGRT"]) {
+    const long = series(union[s].closes);
+    const u = unionSeries(series(union[s].scan), long);
+    assert.deepEqual(u.series.c, long.c, `${s}: the long store's closes on every day`);
+    assert.ok(u.count.disagree + u.count.rebased > 0, `${s}: the disagreements are still counted`);
+  }
+  const sitm = unionSeries(series(union.SITM.scan), series(union.SITM.closes)).series.c;
+  const worst = Math.min(...sitm.slice(1).map((c, i) => c / sitm[i] - 1));
+  assert.ok(worst > -0.15, `SITM's worst session ${worst}`);
+  // The third stored read agrees with the scan's as-traded closes before the split (Marketstack is as traded): the
+  // long store is the one on today's shares, which is what every reader of the joined series needs.
+  const ms = new Map(union.SITM.marketstack.map((r) => [r.day, r.close]));
+  assert.ok(Math.abs((ms.get("2026-12-04") ?? 0) / 424.311 - 1) < 0.001);
+});
+
+// B1. The check compared the page and the Screener only on BUY against not BUY, so SITM's Sell on the Screener against
+// "other" on its page counted as the same; a page's "not enough data" against a row with no reading counted as apart.
+// The model check named the model's raw call, which no page shows. Undervalued's BUY count had no explanation.
+test("B1: the Screener check matches the page by reason code, reads the model as shown, and explains the Undervalued BUY count", async () => {
+  const sql = await migratedDb();
+  const { writePacks } = await import("./screener-every.server.ts");
+  const { measurePack } = await import("./screener-every.ts");
+  const { runAudit1 } = await import("./audit1/audit1.server.ts");
+  const { previousSession } = await import("./nyse-calendar.ts");
+  const day = "2026-12-18";
+  const days = [day];
+  while (days.length < 260) days.unshift(previousSession(days[0]));
+  let x = 7;
+  const rnd = () => ((x = (x * 1103515245 + 12345) % 2147483648) / 2147483648);
+  const walk = (p: number, drift: number) => ({ d: days, c: days.map(() => (p *= 1 + drift + 0.02 * (rnd() + rnd() + rnd() - 1.5))), v: days.map(() => Math.round(1e6 * (0.5 + rnd()))) });
+  const spy = walk(400, 0.0003);
+  await sql`insert into closes_daily (symbol, day, close, source) select 'SPY', x.d::date, x.c, 'test' from unnest(${spy.d}::text[], ${spy.c}::float8[]) as x(d, c)`;
+  const spyBars = spy.d.map((d, i) => ({ day: d, close: spy.c[i], volume: null }));
+  const put = async (symbol: string, verdict: number | null, why: string | null, pack: { d: string[]; c: number[]; v: number[] } | null) => {
+    const m = pack ? measurePack(pack, spyBars) : null;
+    if (pack) await writePacks(sql, [{ symbol, pack, longRead: day, reseed: false }]);
+    await sql`insert into screener_rows (symbol, name, venue, exchange, kind, band, close, day, bars, verdict, reading, liquidity, dollar_vol, in_scan, why) values
+      (${symbol}, ${`${symbol} Inc`}, 'listed', 'nyse', 'stock', 'mid', ${m?.close ?? 10}, ${day}::date, ${m?.bars ?? 0}, ${verdict}, ${verdict == null ? null : verdict > 0 ? "buy" : "none"}, 'liquid', 5000000, false, ${why})`;
+    return m;
+  };
+  // A stock whose row carries another not-a-buy reason than its page works out.
+  const pack = walk(30, -0.002);
+  const m = measurePack(pack, spyBars);
+  const other = m.verdict === -1 ? -6 : -1;
+  await put("APART", m.verdict != null && m.verdict > 0 ? m.verdict : other, null, pack);
+  // A listing with too few closes: no reading on the row, "not enough data" on the page.
+  const short = { d: days.slice(-11), c: days.slice(-11).map((_, i) => 5 + i * 0.01), v: days.slice(-11).map(() => 1000) };
+  await put("THIN", null, "fewer than 30 stored sessions", short);
+  // Model: a Screener BUY the model shows as HOLD with a raw sell call, and one it shows as SELL.
+  await put("HELD", 1, null, null);
+  await put("SHOWNSELL", 2, null, null);
+  await sql`insert into kv (key, value, at) values ('learn1-ratings', ${JSON.stringify({ day, rows: { HELD: [0.4, 0, -1, null], SHOWNSELL: [0.3, -1, -1, null], OTHER: [0.5, 0, 0, null] } })}::jsonb, now())`;
+  // Undervalued: 10 rows, top fifth = 2. The two passing stocks are BUYs although one has the list's lowest score.
+  for (let i = 0; i < 10; i++) {
+    const tier = i < 2 ? "passes" : "unclear";
+    const score = i === 1 ? 5 : 90 - i;
+    const filed = i === 0 ? "2026-12-19" : "2026-11-01";
+    await sql`insert into value_rows (symbol, day, built_at, rank, not_buy, tier, score, valuation, close, market_value, row) values
+      (${`V${i}`}, ${day}::date, now(), ${i + 1}, ${i < 2 ? 0 : 1}, ${tier}, ${score}, ${score}, 10, 1e9, ${JSON.stringify({ asOf: { filed, secRead: i === 0 ? "2026-12-20T10:00:00Z" : "2026-12-01T10:00:00Z" } })}::jsonb)`;
+  }
+  await sql`insert into estimates (kind, subject, slot, due_at, quoted, detail) values ('value1-month', 'stocks', '2026-12', now(), 10, ${JSON.stringify({ day: "2026-12-18" })}::jsonb)`;
+  // Union: the tally names SITM; its stored rows are the real ones.
+  await sql`insert into kv (key, value, at) values ('closes-daily-union', ${JSON.stringify({ day, examples: ["SITM: 4 of 15 shared days differ; the scan's close was used"] })}::jsonb, now())`;
+  for (const r of union.SITM.scan) await sql`insert into screen_days (symbol, day, close, ret1, ret5, ret20, z, surge, plunge, high63, low63) values ('SITM', ${r.day}::date, ${r.close}, 0, 0, 0, 0, false, false, false, false) on conflict do nothing`;
+  for (const r of union.SITM.closes) await sql`insert into closes_daily (symbol, day, close, adj_factor, source) values ('SITM', ${r.day}::date, ${r.close}, ${r.adj_factor}, 'test') on conflict do nothing`;
+
+  const r = (await runAudit1(sql, new URLSearchParams("family=screener&s=APART,THIN,HELD,SHOWNSELL"))) as {
+    agree: { unionDays: Array<Record<string, unknown>>; page: { checked: number; sameCode: number; differ: Array<{ symbol: string; same: boolean; sameCode: boolean; rowWhy: unknown }> } };
+    ratings: { model: { shown: { shownSellHere: string[]; rawSellHere: number; notHold: number } }; under: { explain: Record<string, unknown> } };
+  };
+  const apart = r.agree.page.differ.find((d) => d.symbol === "APART");
+  assert.ok(apart && apart.sameCode === false, JSON.stringify(r.agree.page));
+  assert.ok(!r.agree.page.differ.some((d) => d.symbol === "THIN"), "no reading on the row and 'not enough data' on the page are the same");
+  assert.deepEqual(r.ratings.model.shown.shownSellHere, ["SHOWNSELL"]);
+  assert.equal(r.ratings.model.shown.rawSellHere, 2);
+  assert.equal(r.ratings.model.shown.notHold, 1);
+  const e = r.ratings.under.explain;
+  assert.equal(e.buys, 2);
+  assert.equal(e.top_fifth, 2);
+  assert.equal(e.buys_outside_top_fifth_by_score, 1, JSON.stringify(e));
+  assert.equal(e.buys_sec_read_after_cohort, 1);
+  assert.equal(e.buys_filed_after_day, 1);
+  assert.deepEqual(r.agree.unionDays.map((u) => u.day), ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"], JSON.stringify(r.agree.unionDays).slice(0, 400));
+});

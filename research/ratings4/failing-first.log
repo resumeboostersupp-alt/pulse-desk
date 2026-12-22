@@ -12,3 +12,12 @@
 ✖ failing tests:
 ✖ ratings4 S1: a disagreement that is not a clean split uses the long store's close, so SITM's split is not a crash (0.591458ms)
 ✖ ratings4 S1: a day only the scan holds, older than a day the long store won by a split-sized multiple, is put on that day's basis (1.992792ms)
+
+## S1 on real rows and B1, the Screener check (src/lib/ratings4.test.ts) on the base code
+✖ S1: SITM, AIIR and MGRT's stored rows: every day the stores disagree takes the long store's close, and SITM has no split-sized fall (3.043709ms)
+✖ B1: the Screener check matches the page by reason code, reads the model as shown, and explains the Undervalued BUY count (990.2215ms)
+✖ failing tests:
+✖ S1: SITM, AIIR and MGRT's stored rows: every day the stores disagree takes the long store's close, and SITM has no split-sized fall (3.043709ms)
+  AssertionError [ERR_ASSERTION]: AIIR: the long store's closes on every day
+✖ B1: the Screener check matches the page by reason code, reads the model as shown, and explains the Undervalued BUY count (990.2215ms)
+  AssertionError [ERR_ASSERTION]: {"checked":4,"sameBuy":1,"differ":[{"symbol":"THIN","row":null,"page":-7,"bars":11,"same":false},{"symbol":"HELD","row":1,"page":-7,"bars":0,"same":false},{"symbol":"SHOWNSELL","row":2,"page":-7,"bars":0,"same":false}],"rows":[{"symbol":"APART","row":-1,"page":-6,"bars":260,"same":true},{"symbol":"THIN","row":null,"page":-7,"bars":11,"same":false},{"symbol":"HELD","row":1,"page":-7,"bars":0,"same":false},{"symbol":"SHOWNSELL","row":2,"page":-7,"bars":0,"same":false}]}

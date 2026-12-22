@@ -1,0 +1,278 @@
+{
+ "read": "2026-12-22T15:00Z /api/collect?only=audit1&family=screener&n=200",
+ "day": "2026-12-21",
+ "ratings": {
+  "card": {
+   "day": "2026-12-21",
+   "both": 2359,
+   "differ": []
+  },
+  "under": {
+   "rows": 2310,
+   "day": "2026-12-21",
+   "both": 1579,
+   "signalDiffers": [],
+   "buyThere": 197,
+   "buyThereSellHere": [],
+   "tiers": [
+    {
+     "tier": "passes",
+     "not_buy": 0,
+     "n": 197,
+     "built": "2026-12-22 13:31:49.388+00"
+    },
+    {
+     "tier": "passes",
+     "not_buy": 1,
+     "n": 17,
+     "built": "2026-12-22 13:31:49.388+00"
+    },
+    {
+     "tier": "trap",
+     "not_buy": 1,
+     "n": 415,
+     "built": "2026-12-22 13:31:49.388+00"
+    },
+    {
+     "tier": "unclear",
+     "not_buy": 1,
+     "n": 1681,
+     "built": "2026-12-22 13:31:49.388+00"
+    }
+   ]
+  },
+  "model": {
+   "day": "2026-12-21",
+   "buysHereRatedSellThere": [
+    "CZR",
+    "IHS",
+    "MAIN"
+   ],
+   "buysHere": 180
+  },
+  "concentration": {
+   "tradableRead": 3581,
+   "tradableBuys": 242,
+   "read": {
+    "Consumer Discretionary": 654,
+    "Finance": 594,
+    "Health Care": 537,
+    "Technology": 454,
+    "Industrials": 416,
+    "none": 216,
+    "Real Estate": 157,
+    "Energy": 139,
+    "Utilities": 115,
+    "Basic Materials": 105,
+    "Consumer Staples": 85,
+    "Telecommunications": 58,
+    "Miscellaneous": 30,
+    "Other": 21
+   },
+   "buys": {
+    "Health Care": 65,
+    "Technology": 51,
+    "Consumer Discretionary": 50,
+    "Industrials": 33,
+    "none": 10,
+    "Real Estate": 9,
+    "Finance": 7,
+    "Telecommunications": 6,
+    "Utilities": 6,
+    "Consumer Staples": 2,
+    "Energy": 1,
+    "Basic Materials": 1,
+    "Miscellaneous": 1
+   },
+   "oneCompanyTwice": [
+    [
+     "LILA",
+     "LILAK"
+    ],
+    [
+     "BATRA",
+     "BATRK"
+    ],
+    [
+     "BH-A",
+     "BH"
+    ]
+   ]
+  }
+ },
+ "agree": {
+  "records": {
+   "screener2-wide-day": {
+    "rows": 3926,
+    "onScreener": 3926,
+    "buyBoth": 161,
+    "differ": []
+   },
+   "screener3-opps-day": {
+    "rows": 343,
+    "onScreener": 343,
+    "buyBoth": 343,
+    "differ": []
+   },
+   "signals1-day": {
+    "rows": 2397,
+    "onScreener": 2359,
+    "buyBoth": 182,
+    "differ": []
+   }
+  },
+  "bestTop": "no Best buys session written yet",
+  "union": {
+   "at": "2026-12-21 22:33:02.302996+00",
+   "day": "2026-12-21",
+   "agree": 49442,
+   "ranked": 2104,
+   "stocks": 2478,
+   "overlap": 49452,
+   "examples": [
+    "AIIR: 2 of 20 shared days differ; the scan's close was used",
+    "MGRT: 2 of 20 shared days differ; the scan's close was used",
+    "SITM: 6 of 19 shared days differ; the scan's close was used"
+   ],
+   "fromLong": 2469,
+   "rebasedDays": 0,
+   "disagreeDays": 10,
+   "rebasedStocks": 0,
+   "disagreeStocks": 3
+  },
+  "page": {
+   "checked": 16,
+   "sameBuy": 14,
+   "differ": [
+    {
+     "symbol": "RLBD",
+     "row": null,
+     "page": -7,
+     "bars": 11,
+     "same": false
+    },
+    {
+     "symbol": "BHAV",
+     "row": null,
+     "page": -7,
+     "bars": 171,
+     "same": false
+    }
+   ],
+   "rows": [
+    {
+     "symbol": "JENA",
+     "row": 1,
+     "page": 1,
+     "bars": 225,
+     "same": true
+    },
+    {
+     "symbol": "EMR",
+     "row": 1,
+     "page": 1,
+     "bars": 296,
+     "same": true
+    },
+    {
+     "symbol": "MBX",
+     "row": 2,
+     "page": 2,
+     "bars": 296,
+     "same": true
+    },
+    {
+     "symbol": "NTDOF",
+     "row": 2,
+     "page": 2,
+     "bars": 252,
+     "same": true
+    },
+    {
+     "symbol": "LOGC",
+     "row": 2,
+     "page": 2,
+     "bars": 243,
+     "same": true
+    },
+    {
+     "symbol": "RGCO",
+     "row": 1,
+     "page": 1,
+     "bars": 252,
+     "same": true
+    },
+    {
+     "symbol": "RDUFF",
+     "row": 2,
+     "page": 2,
+     "bars": 260,
+     "same": true
+    },
+    {
+     "symbol": "CLF",
+     "row": 1,
+     "page": 1,
+     "bars": 296,
+     "same": true
+    },
+    {
+     "symbol": "ALKEF",
+     "row": -3,
+     "page": -3,
+     "bars": 244,
+     "same": true
+    },
+    {
+     "symbol": "PRKR",
+     "row": -1,
+     "page": -1,
+     "bars": 260,
+     "same": true
+    },
+    {
+     "symbol": "RLBD",
+     "row": null,
+     "page": -7,
+     "bars": 11,
+     "same": false
+    },
+    {
+     "symbol": "PCAP",
+     "row": -3,
+     "page": -3,
+     "bars": 260,
+     "same": true
+    },
+    {
+     "symbol": "BHAV",
+     "row": null,
+     "page": -7,
+     "bars": 171,
+     "same": false
+    },
+    {
+     "symbol": "ERO",
+     "row": -3,
+     "page": -3,
+     "bars": 296,
+     "same": true
+    },
+    {
+     "symbol": "RACE",
+     "row": -6,
+     "page": -6,
+     "bars": 296,
+     "same": true
+    },
+    {
+     "symbol": "AGCO",
+     "row": -1,
+     "page": -1,
+     "bars": 296,
+     "same": true
+    }
+   ]
+  }
+ }
+}

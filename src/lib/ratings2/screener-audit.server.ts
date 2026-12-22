@@ -127,7 +127,23 @@ export async function screenerAudit(sql: Sql, o: { n?: number; symbols?: readonl
     }
     // ratings3: the Undervalued list by quality tier and verdict, so a change in its BUY count can be read to its cause.
     const tiers = await sql<Row>`select tier, not_buy, count(*)::int as n, min(built_at)::text as built from value_rows group by 1, 2 order by 1, 2`.catch(() => []);
-    Object.assign(under, { tiers });
+    // ratings4: why the BUY count moves. The list's order is quality tier first, then score, and BUY is the top fifth of
+    // that order, so while fewer stocks pass quality than a fifth of the list, every passing stock not read Sell is a
+    // BUY whatever its score. byScoreAlone: the BUYs' places when the list is ordered by value score alone. newlyRead:
+    // BUYs whose SEC copy was read after the monthly record's formation day (the count's growth from coverage).
+    // filedAfterDay: rows whose newest twelve-month figure was filed after the session the list is built for.
+    const [cohort] = await sql<{ day: string | null }>`select detail->>'day' as day from estimates where kind = 'value1-month' and subject = 'stocks' order by slot desc limit 1`.catch(() => []);
+    const explain = await sql<Row>`with r as (select symbol, not_buy, tier, score, rank, day, row->'asOf'->>'filed' as filed, row->'asOf'->>'secRead' as sec_read,
+        rank() over (order by score desc) as by_score, count(*) over () as n from value_rows)
+      select count(*) filter (where not_buy = 0)::int as buys, max(n)::int as n, ceil(max(n) / 5.0)::int as top_fifth,
+        count(*) filter (where tier = 'passes')::int as passes,
+        count(*) filter (where not_buy = 0 and by_score > ceil(n / 5.0))::int as buys_outside_top_fifth_by_score,
+        percentile_disc(0.5) within group (order by by_score) filter (where not_buy = 0) as buys_median_place_by_score,
+        min(score) filter (where not_buy = 0) as buys_lowest_score,
+        count(*) filter (where not_buy = 0 and sec_read::timestamptz > ${cohort?.day ?? "9999-12-31"}::date + 1)::int as buys_sec_read_after_cohort,
+        count(*) filter (where filed > day::text)::int as filed_after_day, count(*) filter (where not_buy = 0 and filed > day::text)::int as buys_filed_after_day
+      from r`.catch((e: unknown) => [{ error: e instanceof Error ? e.message.slice(0, 160) : "failed" }]);
+    Object.assign(under, { tiers, explain: { cohortDay: cohort?.day ?? null, ...(explain[0] ?? {}) } });
     const [wl] = await sql<{ slot: string; detail: unknown }>`select slot::text as slot, detail from estimates where kind = 'learn1-wl-day' and subject = 'stocks' order by slot desc limit 1`;
     const model = { day: dayOf(wl?.slot), buysHereRatedSellThere: [] as string[], buysHere: 0 };
     if (wl && model.day === last) for (const x of asJson<{ rows?: Array<[string, number, number, number]> }>(wl.detail).rows ?? []) {
@@ -136,6 +152,21 @@ export async function screenerAudit(sql: Sql, o: { n?: number; symbols?: readonl
       model.buysHere++;
       if (x[2] < 0 || x[3] < 0) model.buysHereRatedSellThere.push(String(x[0]));
     }
+    // ratings4: buysHereRatedSellThere above is the model's RAW call, which no page shows (every raw call is held to
+    // HOLD while its history test has not passed). What a visitor sees is the shown rating (kv learn1-ratings rows:
+    // [chance, shown code, raw code, chance5]): shownSellHere lists Screener BUYs the page shows as SELL or STRONG SELL.
+    const [lr] = await sql<{ value: unknown }>`select value from kv where key = 'learn1-ratings'`.catch(() => []);
+    const lv = lr ? asJson<{ day?: string; rows?: Record<string, [number, number, number, number | null]> }>(lr.value) : null;
+    const shown = { day: lv?.day ?? null, rated: 0, notHold: 0, shownSellHere: [] as string[], rawSellHere: 0 };
+    for (const [sym, x] of Object.entries(lv?.rows ?? {})) {
+      shown.rated++;
+      if (x[1] !== 0) shown.notHold++;
+      const r = by.get(sym);
+      if (!r || !(Number(r.verdict) > 0)) continue;
+      if (x[1] < 0) shown.shownSellHere.push(sym);
+      if (x[2] < 0) shown.rawSellHere++;
+    }
+    Object.assign(model, { shown });
     // Concentration: the tradable BUYs by sector against every tradable listing read, and one company listed twice.
     const liquid = rows.filter((r) => r.liquidity === "liquid");
     const count = (xs: readonly Row[]) => Object.fromEntries(Object.entries(xs.reduce<Record<string, number>>((a, r) => ((a[String(r.sector ?? "none")] = (a[String(r.sector ?? "none")] ?? 0) + 1), a), {})).sort((a, b) => b[1] - a[1]));
@@ -165,7 +196,7 @@ export async function screenerAudit(sql: Sql, o: { n?: number; symbols?: readonl
     const { isBuyCode, indicatorRead, indicatorRule, cardReading, verdictOf } = await import("../signals/asset-signal.ts");
     const { assetSignalFor } = await import("../signals/asset-signal.server.ts");
     const { fnv1a } = await import("../signals/forward.ts");
-    const rows = await sql<Row>`select symbol, verdict, reading, in_scan from screener_rows where day = ${last}::date and kind in ('stock', 'adr')`;
+    const rows = await sql<Row>`select symbol, verdict, reading, in_scan, why from screener_rows where day = ${last}::date and kind in ('stock', 'adr')`;
     const by = new Map(rows.map((r) => [String(r.symbol), r]));
     const rowBuy = (r: Row | undefined) => (r ? isBuyCode(r.verdict == null ? null : Number(r.verdict)) : null);
     const recs = await sql<{ kind: string; slot: string; detail: unknown }>`select kind, slot::text as slot, detail from estimates
@@ -200,7 +231,7 @@ export async function screenerAudit(sql: Sql, o: { n?: number; symbols?: readonl
           return [...order.filter((r) => rowBuy(r)).slice(0, 8), ...order.filter((r) => rowBuy(r) === false).slice(0, 8)].map((r) => String(r.symbol));
         })();
     const asOf = new Date(`${last}T23:59:00Z`);
-    const page: Array<{ symbol: string; row: number | null; page: number | null; bars: number; same: boolean }> = [];
+    const page: Array<{ symbol: string; row: number | null; page: number | null; bars: number; same: boolean; sameCode: boolean; rowWhy: unknown }> = [];
     for (const s of picked.slice(0, 16)) {
       const a = await assetSignalFor(sql, { kind: "equity", id: s }, asOf).catch(() => null);
       const read = a?.bars ? indicatorRead(a.bars, "equity", a.bench) : null;
@@ -208,14 +239,26 @@ export async function screenerAudit(sql: Sql, o: { n?: number; symbols?: readonl
       const v = a ? verdictOf(cardReading(rule, a.firing, a.ruleRecord), rule, read?.facts ?? null) : null;
       const row = by.get(s);
       const rv = row?.verdict == null ? null : Number(row.verdict);
-      page.push({ symbol: s, row: rv, page: v?.code ?? null, bars: a?.bars?.length ?? 0, same: v != null && rv != null && isBuyCode(v.code) === isBuyCode(rv) });
+      // ratings4: the page's "not enough data" (-7) and a Screener row with no reading say the same thing, and the
+      // reason code must match too (SITM on 2026-12-21: the row read Sell, -1, the page other, -6: both NOT A BUY).
+      const noneBoth = rv == null && v?.code === -7;
+      page.push({ symbol: s, row: rv, page: v?.code ?? null, bars: a?.bars?.length ?? 0, same: noneBoth || (v != null && rv != null && isBuyCode(v.code) === isBuyCode(rv)), sameCode: noneBoth || (v != null && rv === v.code), rowWhy: rv == null ? (row?.why ?? null) : null });
     }
     // The Signal card's closes are the scan's rows joined to closes_daily (closes-daily.ts unionSeries). Where the two
     // disagree and no clean change of share basis is found, the scan's own close wins: SITM on 2026-12-21 read Sell on
     // closes three times too high before its split. The join's own tally of such stocks, as last kept.
     const [u] = await sql<{ value: unknown; at: string }>`select value, at::text as at from kv where key = 'closes-daily-union'`.catch(() => []);
     const union = u ? { at: u.at, ...asJson<Record<string, unknown>>(u.value) } : null;
-    return { records, bestTop, union, page: { checked: page.length, sameBuy: page.filter((x) => x.same).length, differ: page.filter((x) => !x.same), rows: page } };
+    // ratings4 (register 2026-12-22-ratings4-union-long-store-wins): the stocks the tally names, each day the two stores
+    // disagree, with Marketstack's stored bar where it has the day. Since the amendment the long store's close is used.
+    const named = [...new Set(((union?.examples as string[] | undefined) ?? []).map((e) => e.split(":")[0]).filter((x) => /^[A-Z0-9.\-]{1,12}$/.test(x)))].slice(0, 8);
+    const unionDays = named.length
+      ? await sql<Row>`select s.symbol, s.day::text as day, s.close as scan, c.close * c.adj_factor as long, m.close as marketstack from screen_days s
+          join closes_daily c on c.symbol = s.symbol and c.day = s.day
+          left join marketstack_queue q on q.symbol = s.symbol left join marketstack_eod m on m.symbol = q.ms_symbol and m.day = s.day
+          where s.symbol = any(${named}::text[]) and s.day > ${last}::date - 60 and abs(ln(c.close * c.adj_factor / nullif(s.close, 0))) > 0.005 order by 1, 2`.catch((e: unknown) => [{ error: e instanceof Error ? e.message.slice(0, 160) : "failed" }])
+      : [];
+    return { records, bestTop, union, unionDays, page: { checked: page.length, sameBuy: page.filter((x) => x.same).length, sameCode: page.filter((x) => x.sameCode).length, differ: page.filter((x) => !x.same || !x.sameCode), rows: page } };
   };
 
   return { ok: true, at: new Date().toISOString(), family: "screener", day: last, spy: spyBars.length, sample: await part(sample), presets: await part(presets), empties: await part(empties), ratings: await part(ratings), inputs: await part(inputs), agree: await part(agree) };
