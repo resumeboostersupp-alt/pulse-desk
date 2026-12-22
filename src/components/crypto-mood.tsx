@@ -4,6 +4,7 @@ import { Fold } from "@/components/ui/fold";
 import { unreportedFunds, wholeDays } from "@/lib/outside/flow-days";
 import { SourceLine } from "@/components/feed-bits";
 import { loadCryptoMoodFn, type KeptCryptoMood as Mood } from "@/lib/macro-extra.functions";
+import { flowsResults } from "@/lib/sentiment5/flows-results";
 
 // Two outside readings the site already collects for its prediction-market cards, shown on the Crypto tab: a
 // published mood index and the daily money in and out of the US bitcoin funds. Facts from their named sources.
@@ -138,6 +139,11 @@ export function CryptoMood() {
                   </div>
                 </Fold>
                 <p className="mt-2 text-xs text-muted">These funds hold bitcoin and trade like shares; each reports every trading day how much money came in (+) or went out (−), in millions of dollars. Money in means the fund bought bitcoin. The figures come out after the US market closes and issuers sometimes revise a day. Ethereum funds are not covered.</p>
+                <p className="mt-1 text-xs text-muted" data-flows-test={flowsResults.status}>
+                  {flowsResults.status === "scored" && flowsResults.verdict
+                    ? `Tested on the funds' history (${flowsResults.registerId}, run ${flowsResults.generatedAt?.slice(0, 10) ?? DASH}): ${flowsResults.verdict}. ${flowsResults.headline.replace(/ Verdict: [^.]*\.$/, "")}`
+                    : `Not tested yet as a signal: written down on Dec 22, 2026 (${flowsResults.registerId}) to be run once on the funds' daily history from Jan 2024; until then these figures are context only.`}
+                </p>
               </>
             ) : (
               <p className="mt-2 text-sm text-muted">Not read yet: the site&apos;s collector reads it each half hour.</p>

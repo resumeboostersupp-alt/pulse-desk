@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-export const SUITE = ["src/lib/sentiment5/score.test.ts", "src/lib/sentiment5/audit.server.test.ts"];
+export const SUITE = ["src/lib/sentiment5/score.test.ts", "src/lib/sentiment5/audit.server.test.ts", "src/lib/sentiment5/flows.test.ts"];
 
 const childEnv = { ...process.env };
 delete childEnv.NODE_TEST_CONTEXT;
