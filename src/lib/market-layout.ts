@@ -25,7 +25,9 @@ export type MarketBlock =
 // its facts; the up-or-down line (no tested direction) follows "Where prices are heading".
 // signals1 (owner 2026-12-14: "We need to give buying signals and indicators that are easy to read"): the Signal card
 // sits right under the header on every market page, with its rule's record beside the reading.
-export const MARKET_ORDER: readonly MarketBlock[] = ["header", "signal", "facts", "range", "chart", "figures", "heading", "lead", "growth", "related", "parts"];
+// charts1 (owner 2026-12-22, "Please make the charts really good"; brief item 7, chart first): the chart sits right
+// under the facts row, so its span buttons and plot are the first thing under the price; the passed range follows it.
+export const MARKET_ORDER: readonly MarketBlock[] = ["header", "signal", "facts", "chart", "range", "figures", "heading", "lead", "growth", "related", "parts"];
 
 /**
  * The passed range a market page leads with: a stock's own conformal range (2026-12-12-m5-conformal-stocks-history),

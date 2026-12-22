@@ -6,10 +6,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { MARKET_ORDER, marketBlocks, rangeSourceFor } from "./market-layout.ts";
 
-test("the range comes after the header, the Signal card and the facts, before the chart; the up-or-down line after the heading block", () => {
-  assert.deepEqual(MARKET_ORDER, ["header", "signal", "facts", "range", "chart", "figures", "heading", "lead", "growth", "related", "parts"]);
+test("the range comes after the header, the Signal card, the facts and the chart (charts1: chart first); the up-or-down line after the heading block", () => {
+  assert.deepEqual(MARKET_ORDER, ["header", "signal", "facts", "chart", "range", "figures", "heading", "lead", "growth", "related", "parts"]);
   for (const kind of ["equity", "crypto", "fx", "futures"] as const) {
-    for (const fund of [false, true]) assert.deepEqual(marketBlocks(kind, { fund }).slice(0, 5), ["header", "signal", "facts", "range", "chart"], `${kind} fund=${fund}`);
+    for (const fund of [false, true]) assert.deepEqual(marketBlocks(kind, { fund }).slice(0, 5), ["header", "signal", "facts", "chart", "range"], `${kind} fund=${fund}`);
   }
   const stock = marketBlocks("equity", { fund: false });
   assert.ok(stock.indexOf("heading") < stock.indexOf("lead"));

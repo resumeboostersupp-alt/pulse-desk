@@ -338,3 +338,21 @@ export function withBreaks<R extends { t: number }>(rows: readonly R[], axis: Pi
 export function sessionCount(bars: readonly { t: number }[], tz: string): number {
   return new Set(bars.map((b) => localDay(b.t, tz))).size;
 }
+
+/** The drawn bar nearest a place on the axis (xs ascending); -1 with no bars. The crosshair's bar under the pointer. */
+export function nearestIndex(xs: readonly number[], v: number): number {
+  if (!xs.length) return -1;
+  let lo = 0;
+  let hi = xs.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (xs[mid] < v) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo > 0 && Math.abs(xs[lo - 1] - v) <= Math.abs(xs[lo] - v) ? lo - 1 : lo;
+}
+
+/** Which upper corner the crosshair's read-out takes: the half of the plot away from the pointer, so it never covers the bar it describes. */
+export function tipSide(px: number, left: number, width: number): "left" | "right" {
+  return px < left + width / 2 ? "right" : "left";
+}

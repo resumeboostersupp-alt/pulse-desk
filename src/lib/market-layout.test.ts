@@ -8,12 +8,12 @@ import { MARKET_ORDER, marketBlocks, marketKindWord, type MarketBlock } from "./
 
 const at = (list: readonly MarketBlock[], k: MarketBlock) => list.indexOf(k);
 
-test("one order for every kind: header, the Signal card (signals1), facts, the passed range (nextlevel), chart, key figures, then the evidence", () => {
-  assert.deepEqual(MARKET_ORDER.slice(0, 6), ["header", "signal", "facts", "range", "chart", "figures"]);
+test("one order for every kind: header, the Signal card (signals1), facts, the chart, the passed range (nextlevel; after the chart since charts1), key figures, then the evidence", () => {
+  assert.deepEqual(MARKET_ORDER.slice(0, 6), ["header", "signal", "facts", "chart", "range", "figures"]);
   for (const kind of ["equity", "crypto", "fx", "futures"] as const) {
     for (const fund of [false, true]) {
       const list = marketBlocks(kind, { fund });
-      assert.deepEqual(list.slice(0, 6), ["header", "signal", "facts", "range", "chart", "figures"], `${kind} fund=${fund}`);
+      assert.deepEqual(list.slice(0, 6), ["header", "signal", "facts", "chart", "range", "figures"], `${kind} fund=${fund}`);
       // Never out of the fixed order, never twice.
       const idx = list.map((k) => MARKET_ORDER.indexOf(k));
       assert.deepEqual([...idx].sort((a, b) => a - b), idx, `${kind} order`);

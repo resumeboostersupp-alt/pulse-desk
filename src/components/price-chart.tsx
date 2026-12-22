@@ -2,9 +2,10 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "rea
 import { LiveRangeNote } from "@/components/models5-lines";
 import { SURVIVOR_LIMIT } from "@/lib/models5-summary";
 import { useServerFn } from "@tanstack/react-start";
-import { Area, Bar, Cell, ComposedChart, Customized, Line, ReferenceArea, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, Bar, Cell, ComposedChart, Customized, Line, ReferenceArea, ReferenceDot, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from "recharts";
+import { Crosshair, PaneCursor, crosshairHandlers, scaleSpy, useHoverStore, type Spy } from "@/components/chart-crosshair";
 import { Fold } from "@/components/ui/fold";
-import { chartRows, hasOhlc, hasVolume, windowHighLow, type ChartBar, type ChartRow } from "@/lib/chart-rows";
+import { REL_VOL_BARS, chartRows, hasOhlc, hasVolume, windowHighLow, type ChartBar, type ChartRow } from "@/lib/chart-rows";
 import { classicPivots, fibonacci, regime, volumeProfile } from "@/lib/indicators";
 import { relativeLine, spanBarsFor, yearBarsOf, yearWindowLabel } from "@/lib/desk-figures";
 import { pctPlace } from "@/lib/ordinal";
@@ -84,6 +85,9 @@ const OVERLAYS: ReadonlyArray<{ id: OverlayId; label: string; group: "Averages" 
   { id: "vprofile", label: "Volume by price", group: "Levels", color: "var(--color-muted)" },
 ];
 
+/** charts1 item 7: the lower panes in the main control row; the rest sit under "More". */
+const FIRST_PANES: ReadonlySet<PaneId> = new Set<PaneId>(["rsi", "macd"]);
+
 const PANES: ReadonlyArray<{ id: PaneId; label: string }> = [
   { id: "rsi", label: "RSI 14" },
   { id: "stochRsi", label: "Stoch RSI" },
@@ -114,6 +118,11 @@ function aheadWords(ahead: readonly EventRow[]): string {
   return [...byDay.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([d, w]) => `${shortDay(d)} ${[...new Set(w)].join(" + ")}`).join(" · ");
 }
 const DASH = "–";
+/** The loading skeleton's 24 candle shapes (low and high, out of 100): a fixed gentle walk, the same on every page. */
+const SKELETON: ReadonlyArray<readonly [number, number]> = Array.from({ length: 24 }, (_, i) => {
+  const mid = 50 + Math.sin(i / 3) * 18 + i * 0.6;
+  return [mid - 8 - (i % 3) * 3, mid + 8 + (i % 4) * 2] as const;
+});
 
 const DAY_MS = 86400_000;
 const AHEAD_DAYS = 30;
@@ -321,7 +330,32 @@ export function PriceChart({
   const band = useVerdictBand(!ibars && showVerdict && rows.length ? bars : null, kind, verdictBench ?? null, rows.length ? rows[0].t : null);
   // ux1: the keyboard crosshair (arrow keys on the focused plot), as an index into the drawn rows.
   const [kbAt, setKbAt] = useState<number | null>(null);
-  useEffect(() => setKbAt(null), [symbol, spanIn, intra]);
+  // charts1 item 8: the crosshair keeps its own state (chart-crosshair.tsx), so moving the pointer never redraws the chart.
+  const hover = useHoverStore();
+  const plotSpy = useRef<Spy | null>(null);
+  const volSpy = useRef<Spy | null>(null);
+  const PlotSpy = useMemo(() => scaleSpy(plotSpy), []);
+  const VolSpy = useMemo(() => scaleSpy(volSpy), []);
+  const paneSpies = useRef(new Map<string, { ref: { current: Spy | null }; Comp: (props: unknown) => null }>());
+  const paneSpy = (id: string) => {
+    let e = paneSpies.current.get(id);
+    if (!e) {
+      const ref: { current: Spy | null } = { current: null };
+      e = { ref, Comp: scaleSpy(ref) };
+      paneSpies.current.set(id, e);
+    }
+    return e;
+  };
+  useEffect(() => {
+    setKbAt(null);
+    hover.set(null);
+  }, [symbol, spanIn, intra, hover]);
+  // The keyboard crosshair is the same crosshair, on the close of the bar it has reached.
+  useEffect(() => hover.set(kbAt == null ? null : { i: kbAt, y: null, touch: true }), [kbAt, hover]);
+  // charts1 item 9: the plot's width, so candles are drawn only where each has room (4 px a bar) and a line otherwise.
+  const [plotW, setPlotW] = useState(0);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreId = `more${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const rel = useMemo(() => (benchBars && showRel && !ibars ? relativeLine(bars as ChartBar[], benchBars as ChartBar[], span) : null), [bars, benchBars, span, showRel, ibars]);
   // Compare-with: the other market's close on the same day, scaled so its first shared day starts level with this price.
   const cmp = useMemo(() => {
@@ -357,7 +391,40 @@ export function PriceChart({
     const src: ReadonlyArray<{ c: number; v?: number | null }> = ibars ?? rows;
     return volumeProfile(src.map((r) => r.c), src.map((r) => r.v ?? null), 24);
   }, [rows, ibars, vol]);
-  const drawCandles = candles && ohlc && rows.length <= 400;
+  // charts1 item 6: each drawn bar's 20-bar average volume (the bars before it, the same mean as the read-out's "×
+  // its 20-bar average"), worked out on every loaded bar so a short window still has it from its first bar.
+  const volAvg = useMemo(() => {
+    if (!vol) return null;
+    const v = cbars.map((b) => (b.v != null && Number.isFinite(b.v) ? b.v : null));
+    const out: Array<number | null> = new Array(v.length).fill(null);
+    let sum = 0;
+    let have = 0;
+    for (let i = 0; i < v.length; i++) {
+      if (i >= REL_VOL_BARS) {
+        if (have === REL_VOL_BARS) out[i] = sum / REL_VOL_BARS;
+        const old = v[i - REL_VOL_BARS];
+        if (old != null) {
+          sum -= old;
+          have--;
+        }
+      }
+      if (v[i] != null) {
+        sum += v[i] as number;
+        have++;
+      }
+    }
+    return out.slice(-rows.length);
+  }, [vol, cbars, rows.length]);
+  // The volume pane's top: the 98th-percentile bar with a little room, so one closing-auction bar no longer flattens
+  // every other bar into the floor (the photo). A taller bar is cut at the top and marked; the read-out has its volume.
+  const volCap = useMemo(() => {
+    if (!vol) return null;
+    const vs = rows.map((r) => r.v).filter((x): x is number => x != null && x > 0).sort((a, b) => a - b);
+    if (!vs.length) return null;
+    const p98 = vs[Math.min(vs.length - 1, Math.floor(vs.length * 0.98))];
+    const avgMax = Math.max(0, ...(volAvg ?? []).map((x) => x ?? 0));
+    return Math.min(vs[vs.length - 1], Math.max(p98 * 1.15, avgMax * 1.6));
+  }, [vol, rows, volAvg]);
 
   // Rows the chart draws: the window, the benchmark line, and (when shown) the tested range's end point after the last bar.
   // charts1 items 1 and 2: the session axis. Nights, weekends and holidays take no room; a hole inside a session keeps
@@ -367,7 +434,7 @@ export function PriceChart({
     const base = rows.map((r, i) => {
       const c = coinRows?.get(new Date(r.t).toISOString().slice(0, 10));
       const ib = abars?.[abars.length - rows.length + i];
-      return { ...r, rel: rel?.[i] ?? null, cmp: cmp?.line[cmp.line.length - rows.length + i] ?? null, ...(c ? { cvdD: c.cvd ?? null, deltaD: c.delta ?? null, fundingD: c.funding ?? null, oiD: c.oi ?? null, etfD: c.etf ?? null } : {}), ...(ib ? { s: ib.s ?? null, live: ib.live ?? null, n: ib.n, lastT: ib.lastT } : {}) };
+      return { ...r, vAvg: volAvg?.[i] ?? null, rel: rel?.[i] ?? null, cmp: cmp?.line[cmp.line.length - rows.length + i] ?? null, ...(c ? { cvdD: c.cvd ?? null, deltaD: c.delta ?? null, fundingD: c.funding ?? null, oiD: c.oi ?? null, etfD: c.etf ?? null } : {}), ...(ib ? { s: ib.s ?? null, live: ib.live ?? null, n: ib.n, lastT: ib.lastT } : {}) };
     });
     const out = withBreaks(base, axis) as Array<{ t: number; x: number; [k: string]: unknown }>;
     if (showFan && own && rows.length && !ibars) {
@@ -383,9 +450,13 @@ export function PriceChart({
       out.push({ t: endT, x: axis.xOf(endT), fan80: [own.r80[0], own.r80[1]], fan50: [own.r50[0], own.r50[1]], target: own.target });
     }
     return out;
-  }, [rows, rel, cmp, showFan, own, coinRows, ibars, abars, axis]);
+  }, [rows, rel, cmp, showFan, own, coinRows, ibars, abars, axis, volAvg]);
   // The data row a drawn bar is on (the keyboard crosshair steps through bars; holes are not stops).
   const dataOfRow = useMemo(() => data.filter((r) => !r.gap && typeof r.c === "number"), [data]);
+  // A slot's width in pixels at the current size (the plot less its price axis), for the candles-or-line choice.
+  const slots = data.length ? Math.max(1, data[data.length - 1].x - data[0].x + 1.2) : 1;
+  const slotPx = plotW ? (plotW - 60) / slots : null;
+  const drawCandles = candles && ohlc && rows.length <= 400 && (slotPx == null || slotPx >= 4);
 
   const shownPanes = panes.filter((p) => ready(p));
   const visibleLines = OVERLAYS.filter((o) => isOn(o.id) && LINE_KEY[o.id]);
@@ -440,6 +511,15 @@ export function PriceChart({
   const [catHover, setCatHover] = useState<EventStack | null>(null);
   const [catPin, setCatPin] = useState<EventStack | null>(null);
   const plotRef = useRef<HTMLDivElement | null>(null);
+  const plotShown = rows.length > 0 && !loading && !error && !(intra && (intraday.loading || intraday.error));
+  useEffect(() => {
+    const el = plotRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver((list) => setPlotW(Math.round(list[0]?.contentRect.width ?? 0)));
+    ro.observe(el);
+    setPlotW(Math.round(el.clientWidth));
+    return () => ro.disconnect();
+  }, [plotShown]);
   // The flags take the pointer, so their layer must keep one identity across renders (a component made afresh each
   // render is unmounted and remounted, and a click that straddles a render is lost). The newest drawing code is kept
   // in a ref and called through one stable component.
@@ -500,9 +580,15 @@ export function PriceChart({
   // reused the holder's box for the plot, and the browser counted that box (a pulsing, composited one) as moving from
   // just under the sticky header to off the screen: 0.29-0.64 of layout shift on every market page in the live check of
   // 814ab6f6, while on a phone the chart was below the fold the whole time.
+  // charts1 item 9: while loading, faint candle shapes in the reserved height (a skeleton), the words over them.
   const holder = (text: ReactNode, tone: "muted" | "down", busy = false) => (
-    <div key="holder" data-chart-holder role={busy ? "status" : tone === "down" ? "alert" : undefined} aria-live={busy ? "polite" : undefined} className={`flex ${kind === "fx" ? "h-72" : "h-[21.5rem]"} w-full items-center justify-center rounded-xl border border-dashed border-border px-4 text-center text-sm ${tone === "down" ? "text-down" : "text-muted"} ${busy ? "bg-surface-2/60 motion-safe:animate-pulse" : ""}`}>
-      {text}
+    <div key="holder" data-chart-holder role={busy ? "status" : tone === "down" ? "alert" : undefined} aria-live={busy ? "polite" : undefined} className={`flex ${kind === "fx" ? "h-72" : "h-[21.5rem]"} relative w-full items-center justify-center overflow-hidden rounded-xl border border-dashed border-border px-4 text-center text-sm ${tone === "down" ? "text-down" : "text-muted"} ${busy ? "bg-surface-2/60 motion-safe:animate-pulse" : ""}`}>
+      {busy && (
+        <svg className="pointer-events-none absolute inset-x-4 bottom-8 top-6 h-[calc(100%-3.5rem)] w-[calc(100%-2rem)] text-muted" viewBox="0 0 240 100" preserveAspectRatio="none" aria-hidden="true">
+          {SKELETON.map(([lo, hi], i) => <rect key={i} x={i * 10 + 3} y={100 - hi} width={4} height={hi - lo} fill="currentColor" opacity={0.12} />)}
+        </svg>
+      )}
+      <span className="relative">{text}</span>
     </div>
   );
   if (intra && market && (intraday.loading || intraday.error || !rows.length))
@@ -543,6 +629,9 @@ export function PriceChart({
   // charts-a: the price axis reads "1.08" seven times on a currency's 1D (and "77, 77, 78, 78" on oil): enough decimals
   // for the drawn range that neighbouring ticks differ.
   const yd = rows.length ? tickDigits(Math.min(...rows.map((r) => r.l ?? r.c)), Math.max(...rows.map((r) => r.h ?? r.c)), 5) : 2;
+  // charts1 item 5: the price axis wide enough for its longest label and the newest-price tag (never clipped), the same
+  // width under every pane so their bars line up.
+  const yw = Math.max(52, Math.ceil(Math.max(num(Math.max(...rows.map((r) => r.h ?? r.c)), yd).length, num(last?.c, digits).length) * 6.4) + 12);
   // charts1 item 10: the summary reads the source's own bars (on an intraday span, the read before it is added up), so the
   // bar size changes none of its figures; a stock's 5D or 1M names the sessions it shows ("over 5 sessions"), not the
   // calendar days from its first bar to its last.
@@ -550,7 +639,29 @@ export function PriceChart({
   // On intraday bars the 52-week lines mean nothing; they are hidden.
   const shownFirst = OVERLAYS.filter((o) => o.first && !(intra && o.id === "hl52"));
   const shownMore = OVERLAYS.filter((o) => !o.first);
-  const moreOn = shownMore.filter((o) => on.has(o.id)).length;
+  const moreOn = shownMore.filter((o) => on.has(o.id)).length + panes.filter((p) => !FIRST_PANES.has(p) && PANES.some((x) => x.id === p)).length;
+  const timeOfRow = (i: number) => (rows[i] ? (intra ? `${timeText(rows[i].t, true)} ${zone.label}` : dayLabel(rows[i].t)) : "");
+  const stackHandlers = crosshairHandlers(hover, plotSpy, plotRef, axis.xs);
+
+  const paneChip = (p: (typeof PANES)[number]) => {
+    const short = shortOf(p.id);
+    const words = short ?? (intra ? null : testWords(p.id));
+    const active = panes.includes(p.id) && !short;
+    return (
+      <button key={p.id} type="button" onClick={() => togglePane(p.id)} aria-pressed={active} disabled={!!short} title={short ? `${p.label} needs ${needFor(p.id)} ${shownWord ?? "daily"} bars before its first value; this chart has ${barsHere}.` : undefined} className={`${chipClass(active)} disabled:cursor-not-allowed disabled:opacity-60`}>
+        {p.label}
+        {words && <span className="text-muted"> — {words}</span>}
+      </button>
+    );
+  };
+  const coinChip = (p: (typeof COIN_PANES)[number]) => {
+    const active = panes.includes(p.id);
+    return (
+      <button key={p.id} type="button" onClick={() => togglePane(p.id)} aria-pressed={active} className={chipClass(active)} title={UNTESTED}>
+        {p.label}
+      </button>
+    );
+  };
 
   const chip = (o: (typeof OVERLAYS)[number]) => {
     const short = shortOf(o.id);
@@ -628,30 +739,62 @@ export function PriceChart({
   };
 
   const sc = (props: unknown) => scalesOf(props, axis.xOf);
-  /** Candles (wick and body), drawn from the chart's own scales. */
+  /**
+   * Candles (wick and body), drawn from the chart's own scales. charts1 item 9: crisp at any size (the wick on a whole
+   * pixel, the body an odd number of pixels wide around it, 3 to 15 by the slot's width); every up candle is hollow and
+   * every down candle filled (owner 2026-12-14), since candles are drawn only where a slot has 4 px or more.
+   */
   const Candles = (props: unknown) => {
     const s = sc(props);
     if (!s) return null;
-    const w = Math.max(1, Math.min(14, s.slot * 0.7));
+    const w = Math.max(3, Math.min(15, 2 * Math.floor(s.slot * 0.36) + 1));
     return (
-      <g aria-hidden="true">
+      <g aria-hidden="true" shapeRendering="crispEdges">
         {rows.map((r) => {
-          const x = s.x(r.t);
+          const cx = Math.round(s.x(r.t)) + 0.5;
           const up = r.o != null && r.c >= r.o;
           const color = r.o != null ? (up ? "var(--color-up)" : "var(--color-down)") : "var(--color-muted)";
-          const top = s.y(Math.max(r.o ?? r.c, r.c));
-          const bot = s.y(Math.min(r.o ?? r.c, r.c));
-          const hollow = up && w >= 3;
-          // Owner 2026-12-14: up candles are hollow (outline only) and down candles filled, so the two read apart
-          // without colour. The wick is drawn above and below the body, never through a hollow body.
+          const top = Math.round(s.y(Math.max(r.o ?? r.c, r.c)));
+          const bot = Math.round(s.y(Math.min(r.o ?? r.c, r.c)));
+          const x0 = cx - w / 2;
+          // The wick is drawn above and below the body, never through a hollow body.
           return (
             <g key={r.t} opacity={onlySessions && !onlySessions.has(dayOfT(r.t)) ? 0.22 : 1}>
-              {r.h != null && <line x1={x} x2={x} y1={s.y(r.h)} y2={top} stroke={color} strokeWidth={1} />}
-              {r.l != null && <line x1={x} x2={x} y1={bot} y2={s.y(r.l)} stroke={color} strokeWidth={1} />}
-              {hollow ? <rect x={x - w / 2 + 0.5} y={top + 0.5} width={w - 1} height={Math.max(1, bot - top - 1)} fill="none" stroke={color} strokeWidth={1} /> : <rect x={x - w / 2} y={top} width={w} height={Math.max(1, bot - top)} fill={color} />}
+              {r.h != null && <line x1={cx} x2={cx} y1={Math.round(s.y(r.h))} y2={top} stroke={color} strokeWidth={1} />}
+              {r.l != null && <line x1={cx} x2={cx} y1={bot} y2={Math.round(s.y(r.l))} stroke={color} strokeWidth={1} />}
+              {up ? <rect x={x0 + 0.5} y={top + 0.5} width={w - 1} height={Math.max(1, bot - top - 1)} fill="none" stroke={color} strokeWidth={1} /> : <rect x={x0} y={top} width={w} height={Math.max(1, bot - top)} fill={color} />}
             </g>
           );
         })}
+      </g>
+    );
+  };
+
+  /**
+   * The newest price as a tag on the right axis (green when it is at or above the previous close, red below), with a
+   * faint line across; the previous close's words sit at the left end of its own line, away from the newest bars and
+   * the tag (the photo had them over the line and the price).
+   */
+  const PriceTags = (props: unknown) => {
+    const s = sc(props);
+    if (!s || !last) return null;
+    const right = s.left + s.width;
+    const yl = Math.round(s.y(last.c)) + 0.5;
+    const ref = prevClose ?? (intra ? null : (prevBar?.c ?? null));
+    const color = ref == null ? "var(--color-chart-price)" : last.c >= ref ? "var(--color-up)" : "var(--color-down)";
+    const prevText = prevClose != null ? `${prevWord} ${num(prevClose, digits)}` : null;
+    const yp = prevClose != null ? Math.round(s.y(prevClose)) + 0.5 : null;
+    return (
+      <g data-price-tag="">
+        <line x1={s.left} x2={right} y1={yl} y2={yl} stroke={color} strokeOpacity={0.55} strokeDasharray="1 3" shapeRendering="crispEdges" />
+        <rect x={right + 1} y={yl - 8.5} width={yw - 2} height={16} rx={2} fill={color} />
+        <text x={right + 4} y={yl + 3.5} fontSize={10} fill="var(--color-bg)" fontFamily="ui-monospace, monospace">{num(last.c, digits)}</text>
+        {prevText && yp != null && (
+          <g>
+            <rect x={s.left + 2} y={yp - 14} width={prevText.length * 5.3 + 8} height={12} rx={2} fill="var(--color-surface)" opacity={0.85} />
+            <text x={s.left + 6} y={yp - 5} fontSize={9} fill="var(--color-muted)">{prevText}</text>
+          </g>
+        )}
       </g>
     );
   };
@@ -729,15 +872,28 @@ export function PriceChart({
     );
   };
 
-  /** Volume bars coloured by an up or down close. */
+  /** Volume bars coloured by an up or down bar; one taller than the pane is cut at the top and marked by a short line. */
   const VolumeBars = (props: unknown) => {
     const s = sc(props);
     if (!s) return null;
-    const w = Math.max(1, Math.min(14, s.slot * 0.7));
-    const base = s.y(0);
+    const w = Math.max(1, Math.min(15, 2 * Math.floor(s.slot * 0.36) + 1));
+    const base = Math.round(s.y(0));
+    const top = s.top;
     return (
-      <g aria-hidden="true">
-        {rows.map((r) => (r.v != null && r.v > 0 ? <rect key={r.t} x={s.x(r.t) - w / 2} y={s.y(r.v)} width={w} height={Math.max(0, base - s.y(r.v))} fill={r.up ? "var(--color-up)" : "var(--color-down)"} opacity={typeof r.relVol === "number" && r.relVol >= 2 ? 0.95 : 0.45} /> : null))}
+      <g aria-hidden="true" shapeRendering="crispEdges">
+        {rows.map((r) => {
+          if (r.v == null || !(r.v > 0)) return null;
+          const x = Math.round(s.x(r.t)) + 0.5 - w / 2;
+          const cut = volCap != null && r.v > volCap;
+          const y = cut ? top : Math.round(s.y(r.v));
+          const fill = r.up ? "var(--color-up)" : "var(--color-down)";
+          return (
+            <g key={r.t}>
+              <rect x={x} y={y} width={w} height={Math.max(0, base - y)} fill={fill} opacity={typeof r.relVol === "number" && r.relVol >= 2 ? 0.95 : 0.5} />
+              {cut && <line x1={x - 1} x2={x + w + 1} y1={top + 0.5} y2={top + 0.5} stroke="var(--color-fg)" strokeWidth={1} />}
+            </g>
+          );
+        })}
       </g>
     );
   };
@@ -797,7 +953,6 @@ export function PriceChart({
   const xAxis = (show: boolean) => (
     <XAxis dataKey="x" type="number" scale="linear" domain={xDomain ?? ["dataMin", "dataMax"]} allowDataOverflow hide={!show} ticks={ticks.map((k) => k.x)} interval="preserveStartEnd" tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(x: number) => tickLabel.get(x) ?? ""} minTickGap={16} />
   );
-  const tipStyle = { cursor: { stroke: "var(--color-muted)", strokeDasharray: "3 3" } };
 
   const fanNote = own ? `Tested 12-month range from the ${own.setAt} month-end close: the darker band is the range that held about 5 times in 10 on history (${Math.round(((PT.halves[0].in50 + PT.halves[1].in50) / 2) * 100)}%), the lighter about 8 in 10 (${Math.round(((PT.halves[0].in80 + PT.halves[1].in80) / 2) * 100)}%), register 2026-12-02-price-target-12m. Only the end of ${own.forMonth} was tested; the straight edges between are drawn, not forecast.` : null;
 
@@ -831,6 +986,8 @@ export function PriceChart({
         )}
       </div>
 
+      {/* charts1 item 8: one stack (price, volume, lower panes) shares the crosshair: mouse, pen or touch (tap, then drag sideways). */}
+      <div data-chart-stack="" className="touch-pan-y" {...stackHandlers}>
       <div
         key="plot"
         className="relative h-72 w-full touch-pan-y rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
@@ -851,21 +1008,18 @@ export function PriceChart({
         }}
         onBlur={() => setKbAt(null)}
       >
-        {kbAt != null && dataOfRow[kbAt] && (
-          <div className="pointer-events-none absolute left-1 top-1 z-10">{tip({ active: true, payload: [{ payload: dataOfRow[kbAt] as Record<string, unknown> }] })}</div>
-        )}
         <p className="sr-only" aria-live="polite" aria-atomic="true">{kbAt != null && rows[kbAt] ? kbWords(rows[kbAt]) : ""}</p>
         {(catPin ?? catHover) && <CatalystCard stack={(catPin ?? catHover) as EventStack} left={(catPin ?? catHover)!.x} width={plotRef.current?.clientWidth ?? 320} pinned={!!catPin} onClose={() => setCatPin(null)} />}
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={data} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} syncId="price-chart" syncMethod="value">
+          <ComposedChart data={data} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
             {xAxis(!vol && !shownPanes.length)}
-            <YAxis scale={log ? "log" : "linear"} domain={["auto", "auto"]} allowDataOverflow={false} orientation="right" width={52} tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(v: number) => num(v, yd)} />
-            <Tooltip content={tip} {...tipStyle} wrapperStyle={catPin || catHover ? { visibility: "hidden" } : undefined} />
+            <YAxis scale={log ? "log" : "linear"} domain={["auto", "auto"]} allowDataOverflow={false} orientation="right" width={yw} tickCount={7} tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(v: number) => num(v, yd)} />
+            <Customized component={PlotSpy} />
             {bands.map((b) => (
               <ReferenceArea key={b.x1} x1={b.x1} x2={b.x2} ifOverflow="hidden" fill={b.s === "pre" ? "var(--color-series-blue)" : b.s === "post" ? "var(--color-series-purple)" : "var(--color-series-slate)"} fillOpacity={b.s === "overnight" ? 0.12 : 0.08} stroke="none" label={{ value: SESSION_NAME[b.s], position: "insideTopLeft", fontSize: 9, fill: "var(--color-muted)" }} />
             ))}
             {separators.map((x) => <ReferenceLine key={x} x={x} stroke="var(--color-border)" strokeDasharray="2 3" />)}
-            {prevClose != null && <ReferenceLine y={prevClose} stroke="var(--color-muted)" strokeDasharray="5 4" ifOverflow="extendDomain" label={{ value: `${prevWord} ${num(prevClose, digits)}`, position: "insideBottomRight", fontSize: 9, fill: "var(--color-muted)" }} />}
+            {prevClose != null && <ReferenceLine y={prevClose} stroke="var(--color-muted)" strokeDasharray="5 4" ifOverflow="extendDomain" />}
             {isOn("ichimoku") && <Area dataKey="cloud" stroke="none" fill="var(--color-series-periwinkle)" fillOpacity={0.15} isAnimationActive={false} connectNulls={false} />}
             {isOn("bollinger") && squeezeRuns.map((q) => <ReferenceArea key={`sq${q.from}`} x1={axis.xOf(q.from) - 0.5} x2={axis.xOf(q.to) + 0.5} ifOverflow="hidden" fill="var(--color-series-gold)" fillOpacity={0.14} stroke="none" />)}
             {isOn("bollinger") && <Area dataKey="bbBand" stroke="var(--color-series-gold)" strokeOpacity={0.5} strokeWidth={1} fill="var(--color-series-gold)" fillOpacity={0.08} isAnimationActive={false} />}
@@ -900,60 +1054,38 @@ export function PriceChart({
             {isOn("hl52") && hl52 && !intra && <ReferenceLine y={hl52.low} stroke="var(--color-down)" strokeDasharray="2 4" label={{ value: `${yearTag} low ${num(hl52.low, digits)}`, position: "insideBottomLeft", fontSize: 10, fill: "var(--color-muted)" }} />}
             {isOn("pivots") && pivots && (["r2", "r1", "p", "s1", "s2"] as const).map((k) => <ReferenceLine key={k} y={pivots[k]} stroke="var(--color-series-copper)" strokeOpacity={k === "p" ? 0.9 : 0.5} strokeDasharray="1 3" label={{ value: `${k.toUpperCase()} ${num(pivots[k], digits)}`, position: "insideRight", fontSize: 9, fill: "var(--color-muted)" }} />)}
             {isOn("fib") && fibs.map((f) => <ReferenceLine key={f.level} y={f.price} stroke="var(--color-series-khaki)" strokeOpacity={0.6} strokeDasharray="6 4" label={{ value: `${(f.level * 100).toFixed(1)}%`, position: "insideLeft", fontSize: 9, fill: "var(--color-muted)" }} />)}
-            {kbAt != null && rows[kbAt] && <ReferenceLine x={axis.xs[kbAt]} stroke="var(--color-fg)" strokeOpacity={0.5} strokeDasharray="3 3" />}
             {!intra && showVerdict && band.runs.length > 0 && <Customized component={VerdictBand} />}
             {(catRows.length > 0 || ahead.length > 0) && <Customized component={CatalystLayerStable} />}
             {liqMark && <Customized component={LiqMark} />}
+            <Customized component={PriceTags} />
           </ComposedChart>
         </ResponsiveContainer>
+        <Crosshair store={hover} spy={plotSpy} xs={axis.xs} ys={rows.map((r) => r.c)} tip={(i) => tip({ active: true, payload: [{ payload: dataOfRow[i] as Record<string, unknown> }] })} timeOf={!vol && !shownPanes.length ? timeOfRow : undefined} priceOf={(y) => (plotSpy.current?.y.invert ? num(plotSpy.current.y.invert(y), digits) : "")} axisWidth={yw} hidden={!!(catPin || catHover)} />
       </div>
 
       {vol && (
-        <div className="h-14 w-full" aria-label="Volume">
+        <div className="relative h-14 w-full" aria-label="Volume">
           <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={data} margin={{ top: 2, right: 4, left: 0, bottom: 0 }} syncId="price-chart" syncMethod="value">
+            <ComposedChart data={data} margin={{ top: 2, right: 4, left: 0, bottom: 0 }}>
               {xAxis(!shownPanes.length)}
-              <YAxis domain={[0, "dataMax"]} orientation="right" width={52} tick={{ fontSize: 9, fill: "var(--color-muted)" }} tickFormatter={(v: number) => big(v)} tickCount={2} />
-              <Tooltip content={() => null} {...tipStyle} />
+              <YAxis domain={[0, volCap ?? "dataMax"]} allowDataOverflow orientation="right" width={yw} tick={{ fontSize: 9, fill: "var(--color-muted)" }} tickFormatter={(v: number) => big(v)} tickCount={2} />
+              <Customized component={VolSpy} />
               <Line dataKey="v" stroke="none" dot={false} activeDot={false} isAnimationActive={false} />
               <Customized component={VolumeBars} />
+              <Line dataKey="vAvg" stroke="var(--color-fg)" strokeOpacity={0.55} strokeWidth={1} dot={false} activeDot={false} isAnimationActive={false} />
             </ComposedChart>
           </ResponsiveContainer>
+          <PaneCursor store={hover} spy={volSpy} xs={axis.xs} timeOf={!shownPanes.length ? timeOfRow : undefined} />
         </div>
       )}
 
-      {summary && <p className="mt-1.5 text-sm" data-chart-summary="">{summary}</p>}
-
-      <div className="mt-2 flex flex-wrap gap-2">
-        {isCoin && !intra &&
-          COIN_PANES.filter((p) => !p.btcOnly || coin?.coin === "BTC").map((p) => {
-            const active = panes.includes(p.id);
-            return (
-              <button key={p.id} type="button" onClick={() => togglePane(p.id)} aria-pressed={active} className={chipClass(active)} title={UNTESTED}>
-                {p.label}
-              </button>
-            );
-          })}
-        {PANES.map((p) => {
-          const short = shortOf(p.id);
-          const words = short ?? (intra ? null : testWords(p.id));
-          const active = panes.includes(p.id) && !short;
-          return (
-            <button key={p.id} type="button" onClick={() => togglePane(p.id)} aria-pressed={active} disabled={!!short} title={short ? `${p.label} needs ${needFor(p.id)} ${shownWord ?? "daily"} bars before its first value; this chart has ${barsHere}.` : undefined} className={`${chipClass(active)} disabled:cursor-not-allowed disabled:opacity-60`}>
-              {p.label}
-              {words && <span className="text-muted"> — {words}</span>}
-            </button>
-          );
-        })}
-      </div>
-
       {shownPanes.map((pane, k) => (
-        <div key={pane} className="mt-1 h-28 w-full" role="img" aria-label={`${[...PANES, ...COIN_PANES].find((p) => p.id === pane)?.label ?? pane} pane`}>
+        <div key={pane} className="relative mt-1 h-28 w-full" role="img" aria-label={`${[...PANES, ...COIN_PANES].find((p) => p.id === pane)?.label ?? pane} pane`}>
           <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }} syncId="price-chart" syncMethod="value">
+            <ComposedChart data={data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
               {xAxis(k === shownPanes.length - 1)}
-              <YAxis orientation="right" width={52} domain={pane === "rsi" || pane === "stochRsi" ? [0, 100] : pane === "adx" ? [0, "auto"] : ["auto", "auto"]} tick={{ fontSize: 9, fill: "var(--color-muted)" }} tickFormatter={(v: number) => (pane === "obv" || pane === "cvd" || pane === "oi" || pane === "etf" ? signedBig(v).replace(/^\+/, "") : pane === "funding" ? `${(v * 100).toFixed(3)}%` : pane === "bbands" ? `${Math.round(v * 100)}%` : num(v, pane === "macd" || pane === "atr" ? 2 : 0))} tickCount={3} />
-              <Tooltip content={() => null} {...tipStyle} />
+              <YAxis orientation="right" width={yw} domain={pane === "rsi" || pane === "stochRsi" ? [0, 100] : pane === "adx" ? [0, "auto"] : ["auto", "auto"]} tick={{ fontSize: 9, fill: "var(--color-muted)" }} tickFormatter={(v: number) => (pane === "obv" || pane === "cvd" || pane === "oi" || pane === "etf" ? signedBig(v).replace(/^\+/, "") : pane === "funding" ? `${(v * 100).toFixed(3)}%` : pane === "bbands" ? `${Math.round(v * 100)}%` : num(v, pane === "macd" || pane === "atr" ? 2 : 0))} tickCount={3} />
+              <Customized component={paneSpy(pane).Comp} />
               {pane === "rsi" && <ReferenceLine y={70} stroke="var(--color-down)" strokeDasharray="3 3" />}
               {pane === "rsi" && <ReferenceLine y={30} stroke="var(--color-up)" strokeDasharray="3 3" />}
               {pane === "rsi" && <Line dataKey="rsi" stroke="var(--color-primary)" dot={false} strokeWidth={1.25} isAnimationActive={false} />}
@@ -990,9 +1122,35 @@ export function PriceChart({
                   })}</Bar>}
             </ComposedChart>
           </ResponsiveContainer>
+          <PaneCursor store={hover} spy={paneSpy(pane).ref} xs={axis.xs} timeOf={k === shownPanes.length - 1 ? timeOfRow : undefined} />
         </div>
       ))}
+      </div>
 
+      {summary && <p className="mt-1.5 text-sm" data-chart-summary="">{summary}</p>}
+
+      {/* charts1 item 7: lines and panes in one compact row (the common ones, then "More"), the bars they run on said once. */}
+      <div className="mb-2 flex flex-wrap items-center gap-2" role="group" aria-label="Lines and panes">
+        <span className="font-mono text-xs text-muted" data-chart-bars="">{intra ? `On ${shownWord} bars:` : "Lines:"}</span>
+        {shownFirst.map(chip)}
+        {PANES.filter((p) => FIRST_PANES.has(p.id)).map(paneChip)}
+        {isCoin && !intra && COIN_PANES.filter((p) => !p.btcOnly || coin?.coin === "BTC").map(coinChip)}
+        <button type="button" onClick={() => setMoreOpen((v) => !v)} aria-expanded={moreOpen} aria-controls={moreId} className={chipClass(moreOpen)}>
+          More{moreOn ? ` · ${moreOn} on` : ""} {moreOpen ? "▴" : "▾"}
+        </button>
+      </div>
+      {moreOpen && (
+        <div id={moreId} className="mb-2 rounded-lg border border-border p-2">
+          {(["Averages", "Bands", "Levels"] as const).map((g) => (
+            <div key={g} className="mb-2">
+              <div className="mb-1 text-[11px] uppercase tracking-wider text-muted">{g}</div>
+              <div className="flex flex-wrap gap-2">{shownMore.filter((o) => o.group === g).map(chip)}</div>
+            </div>
+          ))}
+          <div className="text-[11px] uppercase tracking-wider text-muted">Lower panes (two at a time)</div>
+          <div className="mt-1 flex flex-wrap gap-2">{PANES.filter((p) => !FIRST_PANES.has(p.id)).map(paneChip)}</div>
+        </div>
+      )}
       {/* uiux7: the plot sits right under its span buttons; the regime chips, overlay switches and catalyst layers
           follow it (they were about 630 px of controls above the chart on a phone). */}
       <div className="mb-2 mt-2 flex flex-wrap items-center gap-2 text-xs">
@@ -1010,37 +1168,25 @@ export function PriceChart({
         <span className="text-[11px] text-muted">{UNTESTED}</span>
       </div>
 
-      <div className="mb-2 flex flex-wrap gap-2">
-        {intra && <span className="self-center font-mono text-xs text-muted" data-chart-bars="">Lines and panes on {shownWord} bars:</span>}
-        {shownFirst.map(chip)}
-      </div>
-      <Fold summary="More overlays" hint={moreOn ? `${moreOn} on` : `${shownMore.length} more`} className="mb-2" inset>
-        {(["Averages", "Bands", "Levels"] as const).map((g) => (
-          <div key={g} className="mb-2">
-            <div className="mb-1 text-[11px] uppercase tracking-wider text-muted">{g}</div>
-            <div className="flex flex-wrap gap-2">{shownMore.filter((o) => o.group === g).map(chip)}</div>
-          </div>
-        ))}
-      </Fold>
       <CatalystChips filter={filter} inWindow={catRows.length} className="mb-2" note={intra ? "On this intraday span a day's events sit on that day's first bar; the moves are still measured on daily closes." : null} />
 
       <p className="mt-2 font-mono text-xs text-muted">
-        {drawCandles ? "Candles: hollow green closed at or above its open, filled red below (very narrow candles are all filled)" : `Solid line: ${shownWord ?? "daily"} close`}
-        {vol ? ` · volume below, green on an up ${spec ? "bar" : "day"}; a bar at twice its 20-${spec ? "bar" : "day"} average or more is drawn darker` : ""}
+        {drawCandles ? `Candles (${shownWord ?? "daily"}): hollow green closed at or above its open, filled red below` : `Solid line: ${shownWord ?? "daily"} close`}
+        {vol ? ` · volume below, green on an up ${spec ? "bar" : "day"}, with its 20-${spec ? "bar" : "day"} average as a thin line; a bar at twice that average or more is drawn darker${volCap != null && rows.some((r) => r.v != null && r.v > volCap) ? ", and one taller than the pane is cut at the top (a short line marks it; the read-out has its volume)" : ""}` : ""}
         {isOn("bollinger") && squeezeRuns.length ? " · shaded gold: Bollinger squeeze (band width in the narrowest 20% of its own past year, the Swing tab's rule)" : ""}
         {isOn("bollinger") && breakMarks.length ? ` · ▲/▼: the band broke up or down after a squeeze (${breakMarks.length} in this window; tested as a buy rule with the trend and with 1.5x volume: no edge after costs)` : ""}
         {shownPanes.includes("bbands") ? " · Bollinger pane: %B (blue, right axis: 0% on the lower band, 100% on the upper) and bandwidth (gold, left axis: band gap over the 20-day average)" : ""}
         {spec?.live ? " · the newest bar moves with each streamed trade (volume only from fetched bars, so a bar built from trades shows none until the next read)" : ""}
-        {prevClose != null ? ` · dashed line: ${prevWord}` : ""}
+        {prevClose != null ? ` · dashed line: ${prevWord}` : ""} · tag on the right: the newest price
         {bands.length ? " · shaded: pre-market (blue), after hours (purple), overnight (grey)" : ""}
-        {separators.length ? " · dotted lines: day boundaries" : ""}
+        {separators.length ? " · dotted lines: a new trading day (nights, weekends and holidays take no room on the time axis)" : ""}
         {cmp && compare ? ` · orange: ${compare.label}, started level with the price (${compare.label} ${signedFixed(cmp.them * 100, 1)}% against ${signedFixed(cmp.own * 100, 1)}% over the shared days; a description, not a signal)` : ""}
         {showRel && rel ? ` · dashed purple: price relative to ${benchName ?? "the benchmark"}, started level with the price (rising means it did better)` : ""}
         {catRows.length ? ` · flags on the date axis: ${catRows.length} catalyst${catRows.length === 1 ? "" : "s"} in this window (a letter is the layer, a number several at one place; hover or tap for what happened; context, not signals)` : ""}
         {onlySessions ? " · the price is dimmed except on days with a switched-on catalyst" : ""}
         {!intra && showVerdict && band.runs.length ? ` · band along the foot: the BUY / NOT A BUY verdict replayed on each day (green BUY, grey NOT A BUY, red NOT A BUY on a sell reading; a triangle where it changed${band.changes.length > 40 ? `, left out here: ${band.changes.length} changes in this window` : ""})` : ""}
         {liqMark ? ` · triangle on the last bar: forced closes on OKX in the last ${liqMark.minutes} minutes (red down: longs closed more, green up: shorts)` : ""}
-        {candles && ohlc && rows.length > 400 ? (intra ? " · candles when the window has 400 bars or fewer" : " · candles from 1Y and shorter windows") : ""}. {intra ? "Last" : "Last close"} {num(last?.c, digits)}
+        {candles && ohlc && !drawCandles ? (rows.length > 400 ? " · candles from 1Y and shorter windows" : " · a line here: candles need 4 px a bar, and this window is too narrow for them") : ""}. {intra ? "Last" : "Last close"} {num(last?.c, digits)}
         {intra
           ? `${prevClose != null && last ? ` (${pctTxt(last.c / prevClose - 1, 2)} vs ${prevWord})` : ""}. ${rows.length} ${shownWord} bars${shownMs !== readMs && ibars ? `, each added up from the source's ${spec?.barWord} bars (${ibars.length} read)` : ""} from ${intraday.series?.source ?? "the source"}, times in ${zone.label}, nights and weekends left out of the time axis${intraday.series ? `, read ${timeText(intraday.series.readAt)}` : ""}${intraday.series?.badPrints ? `; ${intraday.series.badPrints} bad print${intraday.series.badPrints === 1 ? "" : "s"} left out` : ""}.`
           : `${prevBar ? (last?.noPrev ? ` (no day change: the chart has no bar for ${last.noPrev}, the session before)` : ` (${pctTxt(last?.chg, 2)} on the day)`) : ""}. Ten years of daily bars are loaded.`}

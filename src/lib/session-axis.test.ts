@@ -3,7 +3,7 @@
 // session axis, the bar-size rule, lines that never cross a hole, the indicators' minimum bars, and the summary's period.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BAR_RULE, NEEDS, aggregateBars, axisTicks, barRule, barWord, needFor, sessionAxis, sessionCount, withBreaks, type AxisBar } from "./session-axis.ts";
+import { BAR_RULE, NEEDS, aggregateBars, axisTicks, barRule, barWord, nearestIndex, needFor, sessionAxis, sessionCount, tipSide, withBreaks, type AxisBar } from "./session-axis.ts";
 import { adx, anchoredVwap, atr, bollinger, donchian, ema, ichimoku, macd, obv, rsi, sma, stochRsi } from "./indicators.ts";
 import { chartSummary } from "./chart-kit.ts";
 import { chartRows } from "./chart-rows.ts";
@@ -201,4 +201,16 @@ test("item 10: the summary's period is the sessions shown (it read 'over 6 days'
   const after = chartSummary(pts, { unit: "price", digits: 3, tz: TZ, sessions: sessionCount(raw, TZ) });
   assert.match(after ?? "", /over 5 sessions/);
   assert.equal(after?.replace("5 sessions", "6 days"), before, "only the period's words change: the move, the low and the high are the same");
+});
+
+test("item 8: the crosshair takes the nearest drawn bar (a hole is never a stop) and puts its read-out in the half away from the pointer", () => {
+  const xs = [0, 1, 2, 6, 7];
+  assert.equal(nearestIndex(xs, 1.4), 1);
+  assert.equal(nearestIndex(xs, 3.9), 2, "inside a hole: the bar before it, the nearer one");
+  assert.equal(nearestIndex(xs, 4.1), 3);
+  assert.equal(nearestIndex(xs, -3), 0);
+  assert.equal(nearestIndex(xs, 99), 4);
+  assert.equal(nearestIndex([], 1), -1);
+  assert.equal(tipSide(100, 0, 600), "right", "pointer on the left: the read-out on the right");
+  assert.equal(tipSide(500, 0, 600), "left");
 });
