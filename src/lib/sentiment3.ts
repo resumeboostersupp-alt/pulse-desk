@@ -74,6 +74,8 @@ export type S3View = {
     moves: NsMoves;
     /** media5: counted stories and distinct outlets behind the score, and the largest outlet's share. */
     spread: NsSpread;
+    /** sentiment5: the publish time of the newest counted story (display: the score's as-of), null with none. */
+    newestCounted?: string | null;
     /** "Mostly the company's own releases; independent coverage: 3." or null. */
     ownVoiceLine: string | null;
     lookedFor: string;
@@ -241,6 +243,7 @@ export function buildView(input: BuildIn): S3View {
       counts: { stored: inWindow.length, about: about.length, mention: inWindow.filter((i) => i.level === "mention").length, unrelated: inWindow.filter((i) => i.level === "unrelated").length, company: company.length, promoter: promoter.length, notCounted, independent: counted.length, last7: counted.filter((i) => now - Date.parse(i.at) <= WEIGHTS.recentDays * 86_400_000).length },
       moves,
       spread: spreadOf(inWindow.filter((i) => i.counted)),
+      newestCounted: counted.reduce<string | null>((m, i) => (m == null || Date.parse(i.at) > Date.parse(m) ? i.at : m), null),
       ownVoiceLine,
       lookedFor: input.lookedFor,
       publicNote: PUBLIC_NOTE,

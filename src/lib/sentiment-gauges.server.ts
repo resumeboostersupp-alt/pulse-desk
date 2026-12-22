@@ -205,7 +205,7 @@ export async function readSentimentDashboard(sql: Sql, deps: FeedDeps = {}): Pro
     umich: { s: mergeMonthly(res?.umichHistory ?? [], (umich.data?.months ?? []).filter((m) => m.sentiment != null).map((m) => [m.month, m.sentiment as number] as DayValue)), readAt: umich.readAt, note: umich.note },
     "sce-stocks": { s: sce.data ?? (res?.sceHistory as DayValue[] | undefined) ?? null, readAt: sce.readAt, note: sce.note },
   };
-  const gauges = GAUGES.map((g) => gaugeReading(g.id, series[g.id].s, series[g.id].readAt, res, series[g.id].note, g.cadence === "monthly" ? 120 : 500));
+  const gauges = GAUGES.map((g) => gaugeReading(g.id, series[g.id].s, series[g.id].readAt, res, series[g.id].note, g.cadence === "monthly" ? 120 : 500, now));
 
   const extras: ExtraReading[] = [];
   const st = stables.data;

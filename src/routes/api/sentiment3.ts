@@ -10,6 +10,10 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  stocks have a story (7 and 37 days), an independent one, a
 //                                                  sentiment level and a catalyst date; stories by source; the 25
 //                                                  most traded stocks with no story (kept 6 hours)
+//   /api/sentiment3?part=sources                   sentiment5's source audit, database window only (409 outside it):
+//                                                  per news source items, stories, undated items, tags and newest
+//                                                  times (37 days), bet_news (7 days), Yahoo company reads by age,
+//                                                  bet_media and bet_mood by age, each kept sentiment copy's time
 const KINDS = "equity|crypto|futures|fx";
 export const Route = createFileRoute("/api/sentiment3")({
   server: {
@@ -19,7 +23,7 @@ export const Route = createFileRoute("/api/sentiment3")({
         const limited = limitOutside(request, "/api/sentiment3");
         if (limited) return limited;
         const url = new URL(request.url);
-        const bad = checkQuery(url, { part: { pattern: /^(coverage|board|gaps)$/, says: "coverage, board or gaps" }, symbol: { pattern: /^[A-Za-z0-9^][A-Za-z0-9.=^-]{0,14}$/, says: "a symbol such as AAPL, BTC-USD, CL=F or EURUSD=X" }, kind: { pattern: new RegExp(`^(${KINDS})$`), says: KINDS.split("|").join(", ") } });
+        const bad = checkQuery(url, { part: { pattern: /^(coverage|board|gaps|sources)$/, says: "coverage, board, gaps or sources" }, symbol: { pattern: /^[A-Za-z0-9^][A-Za-z0-9.=^-]{0,14}$/, says: "a symbol such as AAPL, BTC-USD, CL=F or EURUSD=X" }, kind: { pattern: new RegExp(`^(${KINDS})$`), says: KINDS.split("|").join(", ") } });
         if (bad) return apiError("/api/sentiment3", 400, "bad_query", bad);
         try {
           const [{ getSql }, s3] = await Promise.all([import("@/lib/db"), import("@/lib/sentiment3.server")]);
@@ -29,6 +33,13 @@ export const Route = createFileRoute("/api/sentiment3")({
             const { loadSentimentBoard } = await import("@/lib/sentiment3-day.server");
             const board = await loadSentimentBoard(sql);
             return apiJson(request, "/api/sentiment3", { ok: true, part: "board", board }, { cache: { maxAgeS: 300, swrS: 900 }, asOf: board?.writtenAt ?? null, source: "the site's daily sentiment record (estimates kind sentiment3-day)" });
+          }
+          if (url.searchParams.get("part") === "sources") {
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return apiError("/api/sentiment3", 409, "outside_window", "The source audit reads the database only in its window (minutes 0-9 and 30-39).");
+            const { sentimentAudit } = await import("@/lib/sentiment5/audit.server");
+            const sources = await sentimentAudit(sql);
+            return apiJson(request, "/api/sentiment3", { ok: true, part: "sources", sources }, { cache: { maxAgeS: 600, swrS: 1200 }, asOf: sources.at, source: "the site's own stores (news_items, bet_news, kv, bet_media, bet_mood, sent_links, entity_sentiment_features)" });
           }
           if (url.searchParams.get("part") === "gaps") {
             const { coverageAudit } = await import("@/lib/media7/coverage.server");

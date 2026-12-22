@@ -57,6 +57,8 @@ const PAUSE_MS = 500;
 const MAX_READS_PER_RUN = 40;
 const BOTTOM_READS = 60;
 const EXTRA_READS = 40;
+/** sentiment5 (2026-12-22-sentiment5-inputs-fresh-and-matched, rule 1): after the order above, the largest stocks whose stored read is older than a day, oldest first, inside the same caps. */
+export const TAIL_RULE = Object.freeze({ size: 300, staleMs: 24 * 3600_000 });
 /** The card reads a stock again when its stored read is older than this. */
 export const CARD_STALE_MS = 12 * 3600_000;
 const SYMBOL = /^[A-Z]{1,5}(-[A-Z])?$/;
@@ -71,6 +73,8 @@ export type SentimentDeps = {
   gradable?: readonly string[];
   /** Display-only extra symbols to read (default: today's Under $10 flags). */
   extras?: readonly string[];
+  /** The largest stocks, biggest first (default: the $1 billion list by stored market value); the freshness tail's pool. */
+  largest?: readonly string[];
   names?: ReadonlyMap<string, string>;
   /** Stored FINRA readings (default: short-interest.server.ts readingsFor). */
   shortReadings?: (symbols: readonly string[]) => Promise<Map<string, { daysToCover: number | null; date: string; change: number | null }>>;
@@ -105,6 +109,27 @@ let gradableMemo: Promise<string[]> | null = null;
 function gradableStocks(): Promise<string[]> {
   gradableMemo ??= import("./universe-data.ts").then(({ universe }) => universe.markets.map((m) => m.s.toUpperCase()));
   return gradableMemo;
+}
+
+let largestMemo: Promise<string[]> | null = null;
+function largestStocks(): Promise<string[]> {
+  largestMemo ??= import("./universe-data.ts").then(({ universe }) => [...universe.markets].filter((m) => Number.isFinite(m.cap)).sort((a, b) => b.cap - a.cap).map((m) => m.s.toUpperCase()).filter((s) => SYMBOL.test(s)).slice(0, TAIL_RULE.size));
+  return largestMemo;
+}
+
+/** The freshness tail: of `largest`, those not already in `order` whose stored read is older than the rule's age (or missing), oldest first. Pure. */
+export function freshnessTail(largest: readonly string[], order: readonly string[], readAt: (s: string) => string | null, nowMs: number): string[] {
+  const inOrder = new Set(order);
+  const age = (s: string) => {
+    const t = Date.parse(readAt(s) ?? "");
+    return Number.isFinite(t) ? nowMs - t : Infinity;
+  };
+  return largest
+    .slice(0, TAIL_RULE.size)
+    .filter((s) => !inOrder.has(s) && age(s) > TAIL_RULE.staleMs)
+    .map((s, i) => ({ s, a: age(s), i }))
+    .sort((x, y) => y.a - x.a || x.i - y.i)
+    .map((x) => x.s);
 }
 
 async function lists(deps: SentimentDeps): Promise<{ listed: readonly string[]; gradable: readonly string[]; names: ReadonlyMap<string, string> }> {
@@ -238,7 +263,9 @@ export async function collectSentiment(sql: Sql, opts: { now?: Date; budgetMs?: 
   const bottom = all.filter((r) => r.fifth === "bottom" && gradableSet.has(r.symbol)).sort((a, b) => b.calls + b.puts - (a.calls + a.puts)).slice(0, BOTTOM_READS);
   const extras = (deps.extras ?? (await underTenFlags(sql))).filter((s) => SYMBOL.test(s)).slice(0, EXTRA_READS);
   const order = [...new Set([...candidates.map((r) => r.symbol), ...bottom.map((r) => r.symbol), ...extras])];
-  const media = await readMedia(sql, [...new Set([...order, ...all.filter((r) => r.fifth).map((r) => r.symbol)])]);
+  // A caller that supplies its own lists (the tests) reads no tail unless it supplies one too.
+  const largest = deps.largest ?? (deps.listed ? [] : await largestStocks());
+  const media = await readMedia(sql, [...new Set([...order, ...largest, ...all.filter((r) => r.fifth).map((r) => r.symbol)])]);
   const freshIn = (s: string) => {
     const rec = media.get(s);
     const t = rec ? Date.parse(rec.readAt) : NaN;
@@ -249,9 +276,13 @@ export async function collectSentiment(sql: Sql, opts: { now?: Date; budgetMs?: 
     const stop = await refused(sql);
     if (stop) notes.push(`headlines: ${RSS_HOST} refused on ${stop.at.slice(0, 10)}, not asked again until cleared`);
     else {
-      const todo = order.filter((s) => !freshIn(s));
+      const firstTodo = order.filter((s) => !freshIn(s));
+      const tail = freshnessTail(largest, order, (s) => media.get(s)?.readAt ?? null, nowMs);
+      const todo = [...firstTodo, ...tail];
+      const tailSet = new Set(tail);
       let read = 0;
       let failed = 0;
+      let tailRead = 0;
       for (const s of todo) {
         if (Date.now() - began + nowMs >= until || read + failed >= MAX_READS_PER_RUN) break;
         try {
@@ -259,6 +290,7 @@ export async function collectSentiment(sql: Sql, opts: { now?: Date; budgetMs?: 
           if (rec) {
             media.set(s, rec);
             read++;
+            if (tailSet.has(s)) tailRead++;
           } else failed++;
         } catch (error) {
           if (error instanceof Refused) {
@@ -270,7 +302,7 @@ export async function collectSentiment(sql: Sql, opts: { now?: Date; budgetMs?: 
         }
         await sleep(deps.pauseMs ?? PAUSE_MS);
       }
-      notes.push(`headlines read ${read}${failed ? `, ${failed} unanswered` : ""}, ${order.filter((s) => !freshIn(s)).length} left for ${occ.day}`);
+      notes.push(`headlines read ${read}${failed ? `, ${failed} unanswered` : ""}, ${order.filter((s) => !freshIn(s)).length} left for ${occ.day}; largest-stock tail ${tailRead} read, ${Math.max(0, tail.length - tailRead)} over a day old left`);
     }
   }
 

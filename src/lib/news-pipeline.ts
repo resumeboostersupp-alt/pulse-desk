@@ -369,7 +369,9 @@ const CASHTAG = /(^|[\s(])\$([A-Z]{1,5})(?![A-Za-z0-9])/g;
 export function tagTickers(title: string, body: string, feedTickers: RawItem["feedTickers"], index: NameIndex | null): TickerTag[] {
   const found = new Map<string, TickerTag>();
   const add = (symbol: string, confidence: Confidence, how: string) => {
-    const s = symbol.toUpperCase().replace(/\.$/, "");
+    // sentiment5 (2026-12-22-sentiment5-inputs-fresh-and-matched, rule 2): a class share is stored as the site writes it
+    // (BRK.B to BRK-B), so the readers that ask for "BRK-B" find it.
+    const s = symbol.toUpperCase().replace(/\.$/, "").replace(/^([A-Z]{1,4})\.([A-Z])$/, "$1-$2");
     const was = found.get(s);
     if (!was || (was.confidence === "medium" && confidence === "high")) found.set(s, { symbol: s, confidence, how });
   };

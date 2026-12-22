@@ -4,7 +4,7 @@ import { closeAfter } from "./test-pglite.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { Sql } from "./db.ts";
-import { collectSentiment, gradeSentiment, readSentiment, readSentimentCard, readSentimentToday, DAY_KIND, NEWS_PREFIX, SHARED_REFUSAL_KEY, TALLY_KEY, type Fetcher, type SentimentDeps } from "./sentiment.server.ts";
+import { collectSentiment, freshnessTail, gradeSentiment, readSentiment, readSentimentCard, readSentimentToday, DAY_KIND, NEWS_PREFIX, SHARED_REFUSAL_KEY, TALLY_KEY, type Fetcher, type SentimentDeps } from "./sentiment.server.ts";
 import { entryExit, type SentimentDay } from "./sentiment.ts";
 
 async function memoryDb(): Promise<Sql> {
@@ -172,4 +172,24 @@ test("the loaders read factors from the store; the card reads a stale stock once
   assert.match(refused.readNote ?? "", /refused/);
   const [stored] = await sql<{ n: number }>`select count(*)::int as n from kv where key like ${`${NEWS_PREFIX}%`}`;
   assert.equal(stored.n, 1);
+});
+
+// sentiment5 (2026-12-22-sentiment5-inputs-fresh-and-matched, rule 1): the largest stocks whose stored read is over a day
+// old are read AFTER the options lists, oldest first, inside the same caps; the session's record is unchanged.
+test("the freshness tail: after the lists, the largest stocks read over a day ago, oldest first, never before the record's candidates", async () => {
+  const now = Date.parse("2026-12-07T22:00:00.000Z");
+  const at = (h: number) => new Date(now - h * 3600_000).toISOString();
+  const reads: Record<string, string | null> = { BIGA: at(30), BIGB: at(2), BIGC: null, BIGD: at(80), QBX: at(100) };
+  assert.deepEqual(freshnessTail(["BIGA", "BIGB", "BIGC", "BIGD", "QBX"], ["QBX"], (s) => reads[s] ?? null, now), ["BIGC", "BIGD", "BIGA"]);
+
+  const sql = await memoryDb();
+  await storeOcc(sql, DAY, "2026-12-07T21:30:00.000Z");
+  await sql`insert into kv (key, value) values (${NEWS_PREFIX + "QAA"}, ${JSON.stringify({ readAt: at(3), items: [] })}::jsonb)`;
+  const calls: string[] = [];
+  const note = await collectSentiment(sql, { now: new Date(now), budgetMs: 60_000, deps: deps({ fetch: fakeFeed({ calls, at: new Date(now) }), largest: ["QAA", "QAB", "QBX"] }) });
+  // The ten top-fifth candidates first (QBX among them, so it is not read twice), then QAB; QAA was read 3 hours ago.
+  assert.deepEqual(calls.slice(0, 10).sort(), gradable.slice(30).sort());
+  assert.deepEqual(calls.slice(10), ["QAB"]);
+  assert.match(note, /test wrote 2026-12-07: 10 of 10 top-fifth read/);
+  assert.match(note, /largest-stock tail 1 read, 0 over a day old left/);
 });

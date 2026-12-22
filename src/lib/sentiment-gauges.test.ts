@@ -127,3 +127,22 @@ test("sources table: green on time, amber late, red after a refusal or never rea
   assert.equal(sourceRow({ ...base, readAt: "2026-12-07T10:00:00Z" }).nextRead, "2026-12-07T16:00:00.000Z");
   assert.ok(SOURCE_DECISIONS.some((d) => d.outcome === "refused") && SOURCE_DECISIONS.some((d) => d.outcome === "paid"));
 });
+
+// sentiment5: a zone (and so an "extreme fear" day) is read only from a current newest value.
+test("sentiment5: a gauge whose newest value is older than its cadence allows gives no zone and says why", async () => {
+  const { gaugeReading, STALE_DAYS } = await import("./sentiment-gauges.ts");
+  const days = Array.from({ length: 300 }, (_, i) => [new Date(Date.UTC(2030, 0, 1) + i * 86_400_000).toISOString().slice(0, 10), i === 299 ? 99 : 1 + (i % 7) / 10] as [string, number]);
+  const lastMs = Date.parse(`${days[299][0]}T00:00:00Z`);
+  const fresh = gaugeReading("vix9d-ratio", days, null, null, null, 400, lastMs + 2 * 86_400_000);
+  assert.equal(fresh.zone, "extreme fear");
+  assert.equal(fresh.stale, false);
+  const old = gaugeReading("vix9d-ratio", days, null, null, null, 400, lastMs + (STALE_DAYS.daily + 1) * 86_400_000);
+  assert.equal(old.zone, "–");
+  assert.equal(old.stale, true);
+  assert.match(old.note ?? "", /newest value is dated .* older than this gauge's 6-day limit/);
+  // Monthly series are dated by month; without a clock nothing is judged stale (the old behaviour).
+  const months = Array.from({ length: 40 }, (_, i) => [`${2027 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`, 50 + i] as [string, number]);
+  assert.equal(gaugeReading("umich", months, null, null).stale, false);
+  assert.equal(gaugeReading("umich", months, null, null, null, 120, Date.parse("2030-04-20T00:00:00Z")).stale, false);
+  assert.equal(gaugeReading("umich", months, null, null, null, 120, Date.parse("2030-08-01T00:00:00Z")).stale, true);
+});

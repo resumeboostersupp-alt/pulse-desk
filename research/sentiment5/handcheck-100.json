@@ -1,0 +1,705 @@
+{
+ "about": "sentiment5 hand check, 2026-12-22: 100 headlines the matcher called ABOUT the asset (store read 18:30Z, /api/sentiment3 asset views), drawn at random with seed 20261222, at most 7 per asset; label = whether the headline is about the asset, by hand.",
+ "rows": [
+  {
+   "n": 0,
+   "asset": "NVDA",
+   "title": "Wedbush sends a blunt signal to Nvidia stock investors",
+   "outlet": "TheStreet",
+   "about": true
+  },
+  {
+   "n": 1,
+   "asset": "ETH-USD",
+   "title": "Bitmine Immersion Technologies (BMNR) annonce que ses avoirs en ETH atteignent 6,109 millions de jetons et que ses avoirs totaux en cryptomonnaies et en liquidités et titres négociables s'élèvent à 9,5 milliards de dollars",
+   "outlet": "press-release wire",
+   "about": true
+  },
+  {
+   "n": 2,
+   "asset": "TSLA",
+   "title": "Is a Tesla/SpaceX Mega-Merger Imminent?",
+   "outlet": "Nasdaq.com (syndicated)",
+   "about": true
+  },
+  {
+   "n": 3,
+   "asset": "NVDA",
+   "title": "What Should NVIDIA Corporation Investors Know After 4.34% Stock Drop? The Law Offices of Frank R. Cruz Outlines Securities Fraud Class Action Lead Plaintiff Deadline",
+   "outlet": "third-party release",
+   "about": true
+  },
+  {
+   "n": 4,
+   "asset": "GC=F",
+   "title": "i-80 Gold Announces Feasibility Study Results for the Cove Underground Project in Nevada, Establishing High-Grade Maiden Reserves and Future Refractory Feed for the Lone Tree Autoclave",
+   "outlet": "press-release wire",
+   "about": false
+  },
+  {
+   "n": 5,
+   "asset": "TSLA",
+   "title": "“The Bid That Carried This Stock for Six Weeks Is Gone”: Tesla Sinks 11% in a Month as SpaceX Talks End",
+   "outlet": "stock-pick and templated-screen sites",
+   "about": true
+  },
+  {
+   "n": 6,
+   "asset": "CL=F",
+   "title": "LV Petroleum Puts Foodservice at the Center of Its 2027 Growth Strategy",
+   "outlet": "press-release wire",
+   "about": false
+  },
+  {
+   "n": 7,
+   "asset": "GC=F",
+   "title": "Priest Ranch Earns Double Gold at the 2027 Rodeo Uncorked! International Wine Competition",
+   "outlet": "press-release wire",
+   "about": false
+  },
+  {
+   "n": 8,
+   "asset": "BTC-USD",
+   "title": "Why Lyn Alden Sees Bitcoin Beating 5% Treasuries",
+   "outlet": "Benzinga",
+   "about": true
+  },
+  {
+   "n": 9,
+   "asset": "EURUSD=X",
+   "title": "ORION RESOURCE PARTNERS ANNOUNCES EQUITY INVESTMENT IN EURO MANGANESE INC.",
+   "outlet": "press-release wire",
+   "about": false
+  },
+  {
+   "n": 10,
+   "asset": "SOL-USD",
+   "title": "BlackRock Crypto Chief Sets 'High Bar' for XRP, Solana ETFs",
+   "outlet": "Benzinga",
+   "about": true
+  },
+  {
+   "n": 11,
+   "asset": "ETH-USD",
+   "title": "Ethereum developers dump 20 Hegota proposals to prioritize post-quantum security",
+   "outlet": "The Block",
+   "about": true
+  },
+  {
+   "n": 12,
+   "asset": "ZC=F",
+   "title": "Why a Baltic blockade won't stop Russia's grain exports",
+   "outlet": "LRT",
+   "about": true
+  },
+  {
+   "n": 13,
+   "asset": "AMZN",
+   "title": "Jim Cramer cuts to the chase with Amazon stock investors",
+   "outlet": "TheStreet",
+   "about": true
+  },
+  {
+   "n": 14,
+   "asset": "TSLA",
+   "title": "Tesla Stock-Split Watch: It's Been More Than 4 Years Since the Last One. Here's What Would Have to Happen for the Next.",
+   "outlet": "The Motley Fool",
+   "about": true
+  },
+  {
+   "n": 15,
+   "asset": "AMZN",
+   "title": "Is Buying Amazon Stock Now a Brilliant Move or a Disaster Waiting to Happen?",
+   "outlet": "The Motley Fool",
+   "about": true
+  },
+  {
+   "n": 16,
+   "asset": "PLTR",
+   "title": "Is Palantir Technologies (PLTR) a Buy as Wall Street Analysts Look Optimistic?",
+   "outlet": "Nasdaq.com (syndicated)",
+   "about": true
+  },
+  {
+   "n": 17,
+   "asset": "EURUSD=X",
+   "title": "ECB updates macroprudential policy strategy for banking sector focusing on build-up of releasable capital buffers",
+   "outlet": "European Central Bank",
+   "about": true
+  },
+  {
+   "n": 18,
+   "asset": "PLTR",
+   "title": "Palantir Expands Zeta Partnership To Help Businesses Train and Own Their AI Models",
+   "outlet": "Benzinga",
+   "about": true
+  },
+  {
+   "n": 19,
+   "asset": "PFE",
+   "title": "Pfizer faces margin pressure as key drugs lose exclusivity, UBS says",
+   "outlet": "Investor's Business Daily",
+   "about": true
+  },
+  {
+   "n": 20,
+   "asset": "ETH-USD",
+   "title": "Bitcoin and Ethereum’s quantum race will heat up in 2027. Here’s what insiders expect",
+   "outlet": "CoinDesk",
+   "about": true
+  },
+  {
+   "n": 21,
+   "asset": "AAPL",
+   "title": "What's Going On With Apple Stock Tuesday?",
+   "outlet": "Benzinga",
+   "about": true
+  },
+  {
+   "n": 22,
+   "asset": "AAPL",
+   "title": "Apple Crushed the Rest of the &quot;Magnificent Seven&quot; This Year. Could It Do the Same in 2027?",
+   "outlet": "The Motley Fool",
+   "about": true
+  },
+  {
+   "n": 23,
+   "asset": "ETH-USD",
+   "title": "Ethereum Foundation researchers found a ‘much more devastating’ attack on elliptic curve cryptography, Justin Drake says",
+   "outlet": "The Block",
+   "about": true
+  },
+  {
+   "n": 24,
+   "asset": "NG=F",
+   "title": "TotalEnergies Advances Papua LNG With 15-Year Marubeni Supply Deal",
+   "outlet": "Nasdaq.com (syndicated)",
+   "about": true
+  },
+  {
+   "n": 25,
+   "asset": "NVDA",
+   "title": "What's Going On With NVIDIA Stock Wednesday?",
+   "outlet": "Benzinga",
+   "about": true
+  },
+  {
+   "n": 26,
+   "asset": "GC=F",
+   "title": "Global War on Terrorism Memorial Foundation Welcomes Gold Star Spouse and Army Veteran Haley Uthlaut to Operation Jawbreaker Fellowship Program",
+   "outlet": "press-release wire",
+   "about": false
+  },
+  {
+   "n": 27,
+   "asset": "PFE",
+   "title": "Eli Lilly's Latest Clinical Win Is Surprisingly Good News for Pfizer",
+   "outlet": "The Motley Fool",
+   "about": true
+  },
+  {
+   "n": 28,
+   "asset": "ZC=F",
+   "title": "How to navigate grain markets as Black Sea conflict continues",
+   "outlet": "Farmers Weekly",
+   "about": true
+  },
+  {
+   "n": 29,
+   "asset": "EURUSD=X",
+   "title": "European Alpine Property Report 2026/27 von RealAdvisor: Gleiche Pisten, 67 % günstiger: Für 1 Million Euro bekommt man 41 m² in St. Moritz oder 225 m² in den französischen Alpen.",
+   "outlet": "press-release wire",
+   "about": false
+  },
+  {
+   "n": 30,
+   "asset": "NVDA",
+   "title": "What Does NVIDIA Corporation's 4.34% Stock Drop Mean for Investors? The Law Offices of Howard G. Smith Outlines Securities Fraud Class Action Lead Plaintiff Deadline",
+   "outlet": "third-party release",
+   "about": true
+  },
+  {
+   "n": 31,
+   "asset": "BTC-USD",
+   "title": "13 Years Ago, a Bitcoin Meme Was Born: Who Is Still HODLing?",
+   "outlet": "Decrypt",
+   "about": true
+  },
+  {
+   "n": 32,
+   "asset": "NVDA",
+   "title": "Why Is NVIDIA Stock Falling Tuesday?",
+   "outlet": "Benzinga",
+   "about": true
+  },
+  {
+   "n": 33,
+   "asset": "PLTR",
+   "title": "Cathie Wood Sells Nvidia and Palantir, Keeps Buying Kratos, a Drone Stock Down 75%",
+   "outlet": "24/7 Wall St.",
+   "about": true
+  },
+  {
+   "n": 34,
+   "asset": "ZC=F",
+   "title": "'Everything was lost': El Salvador drought wipes out corn crops for over 13,000 households",
+   "outlet": "The Cool Down",
+   "about": true
+  },
+  {
+   "n": 35,
+   "asset": "PFE",
+   "title": "Pfizer Offers the Highest Dividend Yield in Big Pharma. Here's How Much $10,000 Invested Pays You.",
+   "outlet": "The Motley Fool",
+   "about": true
+  },
+  {
+   "n": 36,
+   "asset": "PFE",
+   "title": "Pfizer Targets 2027 ELREXFIO Label Expansion After Two Phase 3 Trial Wins",
+   "outlet": "stock-pick and templated-screen sites",
+   "about": true
+  },
+  {
+   "n": 37,
+   "asset": "PLTR",
+   "title": "Palantir Is Down 13% From Its High. Here's the Price at Which I'd Buy",
+   "outlet": "The Motley Fool",
+   "about": true
+  },
+  {
+   "n": 38,
+   "asset": "AMZN",
+   "title": "What's Going On With Amazon Stock Thursday?",
+   "outlet": "Benzinga",
+   "about": true
+  },
+  {
+   "n": 39,
+   "asset": "AAPL",
+   "title": "Apple Rose Nearly 30% in 2026. Can It Repeat in 2027?",
+   "outlet": "The Motley Fool",
+   "about": true
+  },
+  {
+   "n": 40,
+   "asset": "BTC-USD",
+   "title": "Four dormant Bitcoin addresses move nearly $92 million in BTC for the first time in over a decade",
+   "outlet": "The Block",
+   "about": true
+  },
+  {
+   "n": 41,
+   "asset": "SOL-USD",
+   "title": "DeFi Development extends Solana buying streak to 13 weeks as DFDV shares fall",
+   "outlet": "The Block",
+   "about": true
+  },
+  {
+   "n": 42,
+   "asset": "XOM",
+   "title": "Prediction: Here’s What ExxonMobil Stock Will Look Like in 5 Years",
+   "outlet": "The Motley Fool",
+   "about": true
+  },
+  {
+   "n": 43,
+   "asset": "ETH-USD",
+   "title": "Bitmine Immersion Technologies (BMNR) maakt bekend dat zijn ETH-bezit 6,10 miljoen tokens bedraagt en dat de totale waarde van zijn cryptobezittingen, liquide middelen en verhandelbare effecten 9,5 miljard dollar bedraagt",
+   "outlet": "press-release wire",
+   "about": true
+  },
+  {
+   "n": 44,
+   "asset": "TSLA",
+   "title": "Tesla Stock Dropped After the SpaceX Merger Was Called Off. It's Still Overvalued.",
+   "outlet": "The Motley Fool",
+   "about": true
+  },
+  {
+   "n": 45,
+   "asset": "GC=F",
+   "title": "U.S. GoldMining Drills New Gold Mineralization at the Mammoth Target Area, 3 km North of Whistler Deposit, Alaska",
+   "outlet": "press-release wire",
+   "about": false
+  },
+  {
+   "n": 46,
+   "asset": "PFE",
+   "title": "Pfizer stock drops nearly 5% on 2027 warning, dragging healthcare sector down",
+   "outlet": "Yahoo Finance",
+   "about": true
+  },
+  {
+   "n": 47,
+   "asset": "NG=F",
+   "title": "National Fuel Gas Supply Corporation; Notice of Application and Establishing Intervention Deadline",
+   "outlet": "Federal Register",
+   "about": false
+  },
+  {
+   "n": 48,
+   "asset": "NG=F",
+   "title": "Natural Gas Is the Bright Spot in This Winter's Home Heating Budget",
+   "outlet": "press-release wire",
+   "about": true
+  },
+  {
+   "n": 49,
+   "asset": "AAPL",
+   "title": "Prediction: Alphabet Will Pass Apple as the World's Most Valuable Company by This Date",
+   "outlet": "The Motley Fool",
+   "about": true
+  },
+  {
+   "n": 50,
+   "asset": "XOM",
+   "title": "Exxon Mobil Holdings (XOM) Stock Moves -1.50%: What You Should Know",
+   "outlet": "Nasdaq.com (syndicated)",
+   "about": true
+  },
+  {
+   "n": 51,
+   "asset": "ETH-USD",
+   "title": "Bitmine Immersion Technologies (BMNR) gibt bekannt, dass sich der ETH-Bestand auf 6,116 Millionen Token beläuft und die Gesamtbestände an Kryptowährungen sowie an Barmitteln und marktfähigen Wertpapieren 9,8 Milliarden US-Dollar betragen",
+   "outlet": "press-release wire",
+   "about": true
+  },
+  {
+   "n": 52,
+   "asset": "BTC-USD",
+   "title": "Bitcoin developers clash over Hashstone quantum upgrade as Waystone co-author warns of ‘systemic risk’",
+   "outlet": "The Block",
+   "about": true
+  },
+  {
+   "n": 53,
+   "asset": "JPM",
+   "title": "JPMorgan Unveils Plans For Pyramid-Shaped London Headquarters",
+   "outlet": "RTTNews",
+   "about": true
+  },
+  {
+   "n": 54,
+   "asset": "ETH-USD",
+   "title": "Tom Lee’s BitMine Adds 6,548 ETH, Reaches 5% Supply Target",
+   "outlet": "Benzinga",
+   "about": true
+  },
+  {
+   "n": 55,
+   "asset": "NVDA",
+   "title": "NVDA ALERT: Hagens Berman Updates NVIDIA Corporation (NASDAQ: NVDA) Investors on New Reporting Regarding Extended Payment Terms Amid Securities Class Action and Regulatory Scrutiny",
+   "outlet": "third-party release",
+   "about": true
+  },
+  {
+   "n": 56,
+   "asset": "AAPL",
+   "title": "Apple Is Up 29% So Far This Year. Is It a Buy Heading Into 2027?",
+   "outlet": "The Motley Fool",
+   "about": true
+  },
+  {
+   "n": 57,
+   "asset": "XOM",
+   "title": "XLE Trailed Exxon Over 20 Years, But Beat SLB",
+   "outlet": "stock-pick and templated-screen sites",
+   "about": true
+  },
+  {
+   "n": 58,
+   "asset": "PFE",
+   "title": "FDA Accepts Pfizer's Filing for Expanded Use of Litfulo in Vitiligo",
+   "outlet": "Nasdaq.com (syndicated)",
+   "about": true
+  },
+  {
+   "n": 59,
+   "asset": "ZC=F",
+   "title": "El Niño threatens Brazil’s crops as record grain harvest looms",
+   "outlet": "All about feed",
+   "about": true
+  },
+  {
+   "n": 60,
+   "asset": "NG=F",
+   "title": "Robinson Energy Welcomes Final Investment Decision on the US$13.85 Billion Papua LNG Project",
+   "outlet": "press-release wire",
+   "about": true
+  },
+  {
+   "n": 61,
+   "asset": "NVDA",
+   "title": "Lumana Brings Real-Time AI Video Intelligence to Physical Retail with NVIDIA Technologies",
+   "outlet": "press-release wire",
+   "about": false
+  },
+  {
+   "n": 62,
+   "asset": "SOL-USD",
+   "title": "Solana’s Anatoly Yakovenko says Q1 target for post-quantum finality ‘pretty easy’",
+   "outlet": "The Block",
+   "about": true
+  },
+  {
+   "n": 63,
+   "asset": "BTC-USD",
+   "title": "Bitcoin Down 64% as Report Cites US Military Experimenting With Node",
+   "outlet": "Benzinga",
+   "about": true
+  },
+  {
+   "n": 64,
+   "asset": "BTC-USD",
+   "title": "Anthony Scaramucci Refuses to Sell Bitcoin: 'I'm Going Down With the Ship'",
+   "outlet": "Benzinga",
+   "about": true
+  },
+  {
+   "n": 65,
+   "asset": "PFE",
+   "title": "Pfizer Falls 3% as Goldman, Morgan Stanley Cut Targets to $24 After Soft 2027 Outlook",
+   "outlet": "stock-pick and templated-screen sites",
+   "about": true
+  },
+  {
+   "n": 66,
+   "asset": "AMZN",
+   "title": "Amazon loses NYC delivery fight, warns of potential $5 fee",
+   "outlet": "TheStreet",
+   "about": true
+  },
+  {
+   "n": 67,
+   "asset": "XOM",
+   "title": "Exxon Mobil Stocks Move Lower After Signing Iraq Term Sheet for Majnoon Oilfield",
+   "outlet": "Yahoo Finance",
+   "about": true
+  },
+  {
+   "n": 68,
+   "asset": "SOL-USD",
+   "title": "Solana on track to ‘smash’ its post-quantum security deadlines, Anza CEO says",
+   "outlet": "The Block",
+   "about": true
+  },
+  {
+   "n": 69,
+   "asset": "TSLA",
+   "title": "SpaceX Could Make This AI Stock a Huge Winner Too (Hint: It's Not Tesla)",
+   "outlet": "The Motley Fool",
+   "about": false
+  },
+  {
+   "n": 70,
+   "asset": "ZC=F",
+   "title": "UK grain prices recover as tight supplies and Black Sea disruption support market",
+   "outlet": "The Scottish Farmer",
+   "about": true
+  },
+  {
+   "n": 71,
+   "asset": "XOM",
+   "title": "ExxonMobil Weighs Cepu Block Exit as Pertamina Eyes its Stake",
+   "outlet": "Nasdaq.com (syndicated)",
+   "about": true
+  },
+  {
+   "n": 72,
+   "asset": "JPM",
+   "title": "JPMorgan Chase & Co. Raises 2027 Expense Outlook to $117 Billion as Investment Plans Grow",
+   "outlet": "Nasdaq.com (syndicated)",
+   "about": true
+  },
+  {
+   "n": 73,
+   "asset": "JPM",
+   "title": "Is It Worth Investing in JPMorgan Chase & Co. (JPM) Based on Wall Street's Bullish Views?",
+   "outlet": "Nasdaq.com (syndicated)",
+   "about": true
+  },
+  {
+   "n": 74,
+   "asset": "JPM",
+   "title": "JPMorgan Chase & Co. Elects Paul Ryan to its Board of Directors",
+   "outlet": "Nasdaq.com (syndicated)",
+   "about": true
+  },
+  {
+   "n": 75,
+   "asset": "TSLA",
+   "title": "“Fake News”: Musk Attacks Merger Report. And Now Tesla’s Slide Has Shrunk the Gap That Killed the SpaceX Deal",
+   "outlet": "stock-pick and templated-screen sites",
+   "about": true
+  },
+  {
+   "n": 76,
+   "asset": "JPM",
+   "title": "JPMorganChase Elects Former Speaker Paul Ryan To Its Board",
+   "outlet": "RTTNews",
+   "about": true
+  },
+  {
+   "n": 77,
+   "asset": "NG=F",
+   "title": "Amperon Expands Beyond Power with Natural Gas Demand Forecasting",
+   "outlet": "press-release wire",
+   "about": false
+  },
+  {
+   "n": 78,
+   "asset": "ZC=F",
+   "title": "The Philippines has imported a new record-high volume of rice, with import levels closing five million metric tons as the country’s staple grain production continues to suffer from El Niño. https://tinyurl.com/5n8bjfc2",
+   "outlet": "Facebook",
+   "about": false
+  },
+  {
+   "n": 79,
+   "asset": "XOM",
+   "title": "Exxon Plans to Spend Up to $30 Billion in 2027 and Still Buy Back $20 Billion in Shares. Can the Cash Cover Both?",
+   "outlet": "The Motley Fool",
+   "about": true
+  },
+  {
+   "n": 80,
+   "asset": "AAPL",
+   "title": "From $1,000 to More Than $12,000 in a Decade: Apple’s Run Continues, With Shares Up More Than 20% in 2026",
+   "outlet": "24/7 Wall St.",
+   "about": true
+  },
+  {
+   "n": 81,
+   "asset": "PLTR",
+   "title": "Palantir Technologies (PLTR) Unveils Sovereign AI Tools At AIPCon 12",
+   "outlet": "Yahoo Finance",
+   "about": true
+  },
+  {
+   "n": 82,
+   "asset": "SOL-USD",
+   "title": "Solana Recruits Coinbase, Mastercard and Stripe for a 60-Member Quantum Defense Squad",
+   "outlet": "Decrypt",
+   "about": true
+  },
+  {
+   "n": 83,
+   "asset": "JPM",
+   "title": "JPMorgan Chase & Co. (JPM) Falls More Steeply Than Broader Market: What Investors Need to Know",
+   "outlet": "Nasdaq.com (syndicated)",
+   "about": true
+  },
+  {
+   "n": 84,
+   "asset": "EURUSD=X",
+   "title": "Statement from Fabio Panetta, Chair of the BIS Board, on the confirmation of Pablo Hernández de Cos as European Central Bank President",
+   "outlet": "Bank for International Settlements",
+   "about": true
+  },
+  {
+   "n": 85,
+   "asset": "JPM",
+   "title": "JPMorgan Shares Trade at a Premium: Is the Valuation Justified?",
+   "outlet": "Nasdaq.com (syndicated)",
+   "about": true
+  },
+  {
+   "n": 86,
+   "asset": "PLTR",
+   "title": "Here's What Would Get Me off the Sidelines on Palantir Stock",
+   "outlet": "The Motley Fool",
+   "about": true
+  },
+  {
+   "n": 87,
+   "asset": "EURUSD=X",
+   "title": "Decisions taken by the Governing Council of the ECB (in addition to decisions setting interest rates)",
+   "outlet": "European Central Bank",
+   "about": true
+  },
+  {
+   "n": 88,
+   "asset": "AMZN",
+   "title": "Amazon CEO Andy Jassy Warns ‘We Don’t Know How to Operate That Way’ as NYC Shoppers Face a Possible $5 Fee Under Mamdani-Backed Delivery Bill",
+   "outlet": "Benzinga",
+   "about": true
+  },
+  {
+   "n": 89,
+   "asset": "GC=F",
+   "title": "Gold House Labs Crosses $10M Deployment Goal in Backing the Next Generation of Asian Pacific Creatives",
+   "outlet": "press-release wire",
+   "about": false
+  },
+  {
+   "n": 90,
+   "asset": "EURUSD=X",
+   "title": "ECB wage tracker at 2.7% in 2027",
+   "outlet": "European Central Bank",
+   "about": true
+  },
+  {
+   "n": 91,
+   "asset": "PLTR",
+   "title": "What's Going On With Palantir Technologies Stock Tuesday?",
+   "outlet": "Benzinga",
+   "about": true
+  },
+  {
+   "n": 92,
+   "asset": "GC=F",
+   "title": "1911 GOLD PROVIDES UPDATE ON BROKERED LIFE OFFERING",
+   "outlet": "press-release wire",
+   "about": false
+  },
+  {
+   "n": 93,
+   "asset": "XOM",
+   "title": "ExxonMobil Reaches Final Investment Decision on Papua LNG",
+   "outlet": "Yahoo Finance",
+   "about": true
+  },
+  {
+   "n": 94,
+   "asset": "BTC-USD",
+   "title": "Bitcoin Double Bottom Points to $61,400 if $40,000 Holds: Bitrue",
+   "outlet": "Benzinga",
+   "about": true
+  },
+  {
+   "n": 95,
+   "asset": "NG=F",
+   "title": "AEPC Releases New ICF Study Finding Infrastructure Constraints and Delivery Costs, Not Wellhead Natural Gas Prices, Are a Main Driver of Energy Bills",
+   "outlet": "press-release wire",
+   "about": true
+  },
+  {
+   "n": 96,
+   "asset": "AMZN",
+   "title": "Amazon Stock Is Down 9% From Its High. Here's the Price at Which I'd Buy.",
+   "outlet": "The Motley Fool",
+   "about": true
+  },
+  {
+   "n": 97,
+   "asset": "SOL-USD",
+   "title": "Solana aims to get ahead of quantum threats, with Mastercard, Stripe, Coinbase on board",
+   "outlet": "CoinDesk",
+   "about": true
+  },
+  {
+   "n": 98,
+   "asset": "GC=F",
+   "title": "A Gold View of the Blue Planet",
+   "outlet": "NASA",
+   "about": false
+  },
+  {
+   "n": 99,
+   "asset": "NG=F",
+   "title": "bpx energy and SOCAR reach agreements for US natural gas development",
+   "outlet": "press-release wire",
+   "about": true
+  }
+ ]
+}

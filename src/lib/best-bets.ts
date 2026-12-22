@@ -57,6 +57,8 @@ export const BEST_BETS_RULE = Object.freeze({
   ageCap: 0.06,
   /** A day's move this large with no matched story stored is a divergence. */
   moveNoNews: 0.05,
+  /** sentiment5 (2026-12-22-sentiment5-inputs-fresh-and-matched, rule 3): an event's media reading older than this counts as no reading (the bets step rewrites it every 30 minutes). */
+  mediaMaxMinutes: 120,
   /** "The price has not moved": under this in a day while the headlines' stance moved. */
   flat: 0.01,
   /** A divergence needs this many dollars traded in the day and a quote no wider than this. */
@@ -394,7 +396,13 @@ const sizeWords = (l: Leg) => (l.size != null ? `about ${Math.round(l.size).toLo
 
 export type PairIn = { key: string; kalshi: Fact; polymarket: Fact };
 export type OutsideIn = { venue: VenueId; eventId: string; read: Pick<OutsideSummary, "rows" | "state"> };
-export type MediaIn = { state: string; n7: number; stance: Array<{ outcomeId: string | null; balance: StanceBalance }> };
+export type MediaIn = { state: string; n7: number; stance: Array<{ outcomeId: string | null; balance: StanceBalance }>; /** When the reading was written (bet_media.at); missing or older than the rule's limit counts as no reading. */ at?: string | null };
+
+/** Whether an event's media reading is too old (or undated) to tell "no news" from "not looked". */
+export function mediaStale(m: Pick<MediaIn, "at">, now: number): boolean {
+  const t = Date.parse(m.at ?? "");
+  return !Number.isFinite(t) || now - t > BEST_BETS_RULE.mediaMaxMinutes * 60_000;
+}
 export type LockIn = { kind: string; venue: string; title: string; legs: Array<{ event: string; url: string }>; labels?: string[]; profit: number; outlay: number; checkedAt: string; url: string };
 export type Paths = ReadonlyMap<string, ReadonlyArray<readonly [number, number]>>;
 
@@ -735,7 +743,7 @@ export function buildBestBets(input: BestBetsInput, now: number): BestBetsPart {
   for (const f of input.moved) {
     if (f.price == null || !twoSided(f) || (f.ask as number) - (f.bid as number) > R.maxSpread || f.dollarsDay < R.minDollars) continue;
     const m = input.media.get(fk(f.venue, f.eventId || f.id));
-    if (!m) continue; // No reading stored for the event: "no news" cannot be told from "not looked".
+    if (!m || mediaStale(m, now)) continue; // No reading stored for the event, or an old one: "no news" cannot be told from "not looked".
     const move = f.changeDay;
     const st = m.stance.find((s) => s.outcomeId === f.id)?.balance ?? null;
     let side: "yes" | "no" | null = null;

@@ -133,10 +133,10 @@ export async function buildBest(sql: Sql, flags: readonly BetRow[], now: number)
   const media = new Map<string, MediaIn>();
   const events = [...new Map(moved.map((f) => [`${f.venue}|${f.eventId || f.id}`, [f.venue, f.eventId || f.id] as const])).values()];
   if (events.length) {
-    for (const r of await safe(sql.query(`select m.venue, m.event_id, m.read from bet_media m join unnest($1::text[], $2::text[]) as k(venue, event_id) on m.venue = k.venue and m.event_id = k.event_id`, [events.map((e) => e[0]), events.map((e) => e[1])]) as Promise<Row[]>, [] as Row[])) {
+    for (const r of await safe(sql.query(`select m.venue, m.event_id, m.read, m.at from bet_media m join unnest($1::text[], $2::text[]) as k(venue, event_id) on m.venue = k.venue and m.event_id = k.event_id`, [events.map((e) => e[0]), events.map((e) => e[1])]) as Promise<Row[]>, [] as Row[])) {
       const read = asJson<MediaRead>(r.read);
       if (!read || read.v !== 1) continue;
-      media.set(`${r.venue}|${r.event_id}`, { state: read.state, n7: Number(read.n7) || 0, stance: (read.stance ?? []).map((s) => ({ outcomeId: s.outcomeId ?? null, balance: s.balance })) });
+      media.set(`${r.venue}|${r.event_id}`, { state: read.state, n7: Number(read.n7) || 0, stance: (read.stance ?? []).map((s) => ({ outcomeId: s.outcomeId ?? null, balance: s.balance })), at: r.at == null ? null : new Date(r.at as string).toISOString() });
     }
   }
   // What each listing's stored price path did, for the age allowance. The list's own snaps only (src 'list'): the hot

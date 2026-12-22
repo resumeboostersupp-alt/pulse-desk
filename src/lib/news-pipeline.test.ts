@@ -115,6 +115,12 @@ test("exchange-and-ticker patterns and cashtags are high; a cashtag the listings
   assert.deepEqual(tagTickers("x", "(NASDAQ: ZIPTAX; ZIPTMX)", [], INDEX), []);
 });
 
+test("sentiment5: a dotted class share is stored as the site writes it (BRK.B to BRK-B); a plain ticker is unchanged", () => {
+  const t = tagTickers("Berkshire buys", "<p>Berkshire Hathaway Inc. (NYSE: BRK.B) and Foo Inc. (NYSE: FOO) said</p>", [], INDEX);
+  assert.deepEqual(t.map((x) => x.symbol).sort(), ["BRK-B", "FOO"]);
+  assert.deepEqual(tagTickers("x", "", [{ symbol: "BF.B", exchange: "NYSE" }], INDEX).map((x) => x.symbol), ["BF-B"]);
+});
+
 test("exact company names are medium; a one-word name needs its suffix or a company word after it", () => {
   const by = (title: string, body = "") => tagTickers(title, body, [], INDEX).map((t) => `${t.symbol}:${t.confidence}`);
   assert.deepEqual(by("Vail Resorts and Telluride extend partnership"), ["MTN:medium"]);

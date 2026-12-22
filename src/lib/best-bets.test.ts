@@ -239,7 +239,7 @@ test("ranking: lock-ins, then outside-view gaps, then model flags, then savings,
       outside: [{ venue: "kalshi", eventId: "FED", read: { state: "same", rows: [sameRow("fed", "reference", "RATE", 0.5)] } }],
       flags: [flag({ nearEdge: 0.3 })],
       moved: [mover],
-      media: new Map([["polymarket|BILL", { state: "none", n7: 0, stance: [] }]]),
+      media: new Map([["polymarket|BILL", { state: "none", n7: 0, stance: [], at: new Date(NOW - 20 * 60_000).toISOString() }]]),
       facts: new Map([["kalshi|RATE", f], ["kalshi|BTC", btc], ["polymarket|MOVE", mover]]) as never,
     }),
     NOW,
@@ -265,12 +265,18 @@ test("a move with no stored media reading is not called a move without news; a s
   assert.equal(buildBestBets(input({ moved: [mover] }), NOW).rows.length, 0);
   const flat = { ...mover, changeDay: 0.002 };
   const balance = { now: { yes: 6, no: 1, neutral: 2, n: 9 }, prior: { yes: 1, no: 3, neutral: 2, n: 6 }, capped: 0, word: "leans yes" as const, trend: "more toward yes" as const, reliable: true, line: "" };
-  const part = buildBestBets(input({ moved: [flat], media: new Map([["polymarket|BILL", { state: "coverage", n7: 9, stance: [{ outcomeId: "MOVE", balance }] }]]) }), NOW);
+  const part = buildBestBets(input({ moved: [flat], media: new Map([["polymarket|BILL", { state: "coverage", n7: 9, stance: [{ outcomeId: "MOVE", balance }], at: new Date(NOW - 20 * 60_000).toISOString() }]]) }), NOW);
   assert.equal(part.rows.length, 1);
   assert.equal(part.rows[0].leg.side, "yes");
   assert.match(part.rows[0].reason.sentence, /Matched headlines moved toward yes \(6 for yes, 1 for no, 2 neither in 7 days; 1, 3, 2 the week before\)/);
+  // sentiment5: a reading over 2 hours old (or undated) is no reading: neither sub-rule lists from it.
+  const old = (at: string | null) => new Map([["polymarket|BILL", { state: "coverage", n7: 9, stance: [{ outcomeId: "MOVE", balance }], at }]]);
+  assert.equal(buildBestBets(input({ moved: [flat], media: old(new Date(NOW - 121 * 60_000).toISOString()) }), NOW).rows.length, 0);
+  assert.equal(buildBestBets(input({ moved: [flat], media: old(null) }), NOW).rows.length, 0);
+  assert.equal(buildBestBets(input({ moved: [mover], media: new Map([["polymarket|BILL", { state: "none", n7: 0, stance: [], at: new Date(NOW - 3 * 3600_000).toISOString() }]]) }), NOW).rows.length, 0);
+  assert.equal(buildBestBets(input({ moved: [flat], media: old(new Date(NOW - 119 * 60_000).toISOString()) }), NOW).rows.length, 1);
   // An unreliable stance reading names nothing.
-  assert.equal(buildBestBets(input({ moved: [flat], media: new Map([["polymarket|BILL", { state: "coverage", n7: 9, stance: [{ outcomeId: "MOVE", balance: { ...balance, reliable: false } }] }]]) }), NOW).rows.length, 0);
+  assert.equal(buildBestBets(input({ moved: [flat], media: new Map([["polymarket|BILL", { state: "coverage", n7: 9, stance: [{ outcomeId: "MOVE", balance: { ...balance, reliable: false } }], at: new Date(NOW - 20 * 60_000).toISOString() }]]) }), NOW).rows.length, 0);
 });
 
 test("one outcome and side is one row: the stronger reason stands and the weaker is listed under it", () => {

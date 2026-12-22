@@ -14,6 +14,7 @@ import { Plain, TrustLine } from "@/components/plain/plain";
 import { plainSaying } from "@/lib/sentiment3-plain";
 import { Media6Features } from "@/components/media6-features";
 import { NewsSentimentLine } from "@/components/news-sentiment-line";
+import { viewEvidence } from "@/lib/sentiment5/score";
 
 const TOPIC: Record<string, string> = { earnings: "Earnings", guidance: "Guidance", analyst: "Analyst action", legal: "Legal or regulatory", product: "Product", deal: "Deal or contract", financing: "Financing", management: "Management", macro: "Macro", supply: "Supply", security: "Security", holders: "Holders and flows", "price move": "Price move" };
 const day = (iso: string | null) => (iso ? new Date(iso.length <= 10 ? `${iso}T12:00:00Z` : iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "–");
@@ -66,6 +67,9 @@ export function SayingBlockView({ view }: { view: S3View }) {
   const staleReaders = view.readers.filter((r) => r.stale);
   // Plain reading: what it says, what it means, how much to trust it (both scores are untested forward tests).
   const line = plainSaying(view);
+  // sentiment5: the media score's as-of (its newest counted story), stale guard and tested status.
+  const ev = viewEvidence(view);
+  const staleMedia = ev.n > 0 && ev.fresh.stale;
   return (
     <section className="rounded-xl border border-border bg-surface" data-saying-block aria-label={`What people are saying about ${view.name}`}>
       <header className="px-4 pt-3">
@@ -116,7 +120,7 @@ export function SayingBlockView({ view }: { view: S3View }) {
           <h4 className="t-label text-muted">Public and media</h4>
           <Score
             value={m.gate.shown ? m.score.score : null}
-            word={m.word}
+            word={staleMedia ? "stale: mostly older news" : m.word}
             sub={`${m.counts.independent} independent stor${m.counts.independent === 1 ? "y" : "ies"} from ${m.score.outlets} outlet${m.score.outlets === 1 ? "" : "s"} in 37 days`}
           />
           {m.score.counted > 0 && (
@@ -127,7 +131,7 @@ export function SayingBlockView({ view }: { view: S3View }) {
               {m.gate.shown && m.score.capped ? " One outlet was held to 40% of the weight." : ""}
             </p>
           )}
-          {m.moves && <NewsSentimentLine score={m.score.score} moves={m.moves} spread={m.spread} worded={m.gate.shown} testId={MEDIA_TEST_ID} />}
+          {m.moves && <NewsSentimentLine score={m.score.score} moves={m.moves} spread={m.spread} worded={m.gate.shown} testId={MEDIA_TEST_ID} evidence={ev} />}
           <Media6Features features={view.features} />
           {!m.gate.shown && <p className="mt-1 text-xs text-muted" data-saying-gate>No score is worded: {m.gate.why}. The counts and stories are shown as the rule read them.</p>}
           {m.ownVoiceLine && <p className="mt-1 text-sm" data-saying-own>{m.ownVoiceLine}</p>}

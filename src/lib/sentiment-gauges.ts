@@ -290,7 +290,12 @@ export type GaugeReading = {
   unit: GaugeDef["unit"];
   note: string | null;
   verdict: GaugeVerdictLine;
+  /** sentiment5: the newest value is older than its cadence allows (STALE_DAYS), so no zone is given from it. */
+  stale?: boolean;
 };
+
+/** sentiment5: how old a gauge's newest value may be (calendar days from its own date) before no zone is given. Daily: a long weekend and a late print; monthly (dated to the month's first day, published within about six weeks): one missed release. */
+export const STALE_DAYS: Record<GaugeCadence, number> = { daily: 6, crypto: 3, monthly: 75 };
 
 /** Zone words from a percentile and the gauge's fear side: deciles are extremes, the outer quarters fear or greed. */
 export function zoneOf(pct: number | null, fear: FearSide): GaugeReading["zone"] {
@@ -302,13 +307,18 @@ export function zoneOf(pct: number | null, fear: FearSide): GaugeReading["zone"]
 const MIN_HISTORY: Record<GaugeCadence, number> = { daily: 60, crypto: 60, monthly: 24 };
 
 /** A gauge's card from its kept series (oldest first). The newest value is ranked against the earlier ones. */
-export function gaugeReading(id: GaugeId, series: readonly DayValue[] | null | undefined, readAt: string | null, results: ResultsLike, note: string | null = null, keep = 400): GaugeReading {
+export function gaugeReading(id: GaugeId, series: readonly DayValue[] | null | undefined, readAt: string | null, results: ResultsLike, note: string | null = null, keep = 400, now?: number): GaugeReading {
   const def = gaugeDef(id);
   const s = [...(series ?? [])].filter((x) => Number.isFinite(x[1])).sort((a, b) => (a[0] < b[0] ? -1 : 1));
   const last = s.length ? s[s.length - 1] : null;
   const window = def.cadence === "monthly" ? GAUGE_RULE.monthlyWindow : def.cadence === "crypto" ? GAUGE_RULE.cryptoWindow : GAUGE_RULE.dailyWindow;
   const prior = s.slice(Math.max(0, s.length - 1 - window), s.length - 1).map((x) => x[1]);
   const pct = last && prior.length >= MIN_HISTORY[def.cadence] ? percentileOf(prior, last[1]) : null;
+  // sentiment5: a zone (and an "extreme fear" firing) is read from the newest value only while that value is current.
+  const dated = last ? (last[0].length === 7 ? `${last[0]}-01` : last[0].slice(0, 10)) : null;
+  const ageDays = dated && now != null ? (now - Date.parse(`${dated}T00:00:00Z`)) / 86_400_000 : null;
+  const stale = ageDays != null && Number.isFinite(ageDays) && ageDays > STALE_DAYS[def.cadence];
+  const staleNote = stale && last ? `The newest value is dated ${last[0].slice(0, 10)}, older than this gauge's ${STALE_DAYS[def.cadence]}-day limit, so no zone is given from it.` : null;
   return {
     id,
     name: def.name,
@@ -317,15 +327,16 @@ export function gaugeReading(id: GaugeId, series: readonly DayValue[] | null | u
     readAt,
     pct,
     historyN: prior.length,
-    zone: zoneOf(pct, def.fear),
+    zone: stale ? "–" : zoneOf(pct, def.fear),
     history: s.slice(-keep),
     source: def.source,
     page: def.page,
     licence: def.licence,
     what: def.what,
     unit: def.unit,
-    note: note ?? (last && pct == null ? `Only ${prior.length} earlier readings kept; a percentile needs ${MIN_HISTORY[def.cadence]}.` : null),
+    note: staleNote ?? note ?? (last && pct == null ? `Only ${prior.length} earlier readings kept; a percentile needs ${MIN_HISTORY[def.cadence]}.` : null),
     verdict: verdictLine(id, results),
+    stale,
   };
 }
 
