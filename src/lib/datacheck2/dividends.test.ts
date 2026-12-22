@@ -49,6 +49,7 @@ test("a 3x step Marketstack's as-traded closes show too is a real move, not coun
   const sql = await migratedDb();
   await sql`insert into marketstack_queue (symbol, ms_symbol, rank) values ('ABVX', 'ABVX', 1), ('KRSA', 'KRSA', 2)`;
   await sql`insert into closes_daily (symbol, day, close, source) values ('ABVX', '2025-07-22', 10, 'yahoo'), ('ABVX', '2025-07-23', 68.6, 'yahoo'), ('KRSA', '2026-03-31', 10.85, 'yahoo'), ('KRSA', '2026-04-01', 44.66, 'yahoo')`;
+  // ABVX's closes are the standing check's 22:30Z example; its Marketstack closes are set by hand to the same move (not read).
   await sql`insert into marketstack_eod (symbol, day, close) values ('ABVX', '2025-07-22', 10.02), ('ABVX', '2025-07-23', 68.7)`;
   const { runFamily } = await import("../audit1/audit1.server.ts");
   const c = (await runFamily(sql, "prices")).checks.find((x) => x.id === "closes-step-no-cause")!;
