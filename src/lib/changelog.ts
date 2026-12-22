@@ -9,6 +9,22 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-22",
+    title: "Every rating shows its evidence beside its word",
+    changes: [
+      { kind: "fix", text: "Every stock rating (Signal card, Screener, Opportunities, Best buys, Undervalued, model, list cells, Deals, the price chart) now carries one evidence line beside its word: how many live calls are graded (none yet), when the first grade is due, and how the same rule did on past dates against any stock. You can see at a glance that a LEANS UP is not a proven edge, and when it will first be measured." },
+      { kind: "fix", text: "Opportunities and Best buys: the chips read \"LEANS UP reading\" and \"Undervalued LEANS UP\" instead of a plain BUY the ratings' records do not support." },
+      { kind: "fix", text: "Undervalued: beside the count, the list now says when its BUYs are every stock whose quality passes (fewer pass than a fifth of the list), so a rising count reads as more filings read, not more stocks getting cheap." },
+      { kind: "feature", text: "Claude and ChatGPT tools: get_stock now returns the stock's ratings as the pages show them (Signal card or Every stock, Undervalued, model), each with its evidence line and source." },
+      { kind: "fix", text: "A stock whose newest close jumped more than threefold with no second source (most often a reverse split not yet on file) is no longer rated or shown as a huge day move on the Signal card, Every stock, Opportunities or Best buys; the row says why, and the stock is rated again once a later close is stored." },
+      { kind: "model", text: "Two challengers to the Signal card's BUY are now recorded each session (BUYs not on the likely-laggard list, and BUYs whose price history is complete and undisputed), written down with their pass bar before any result, so you can later see whether either beats the plain BUY; neither changes a rating unless you choose it." },
+      { kind: "fix", text: "Signal card, Screener and Signals today: a stock whose stored closes disagree with the long store no longer reads its split as a crash; SITM read Sell on 12-21 because four sessions before its 3-for-1 were three times too high. You can trust a Sell after a split." },
+      { kind: "data", text: "Screener check: page and Screener are now held to the same reason, not only to BUY or not, and a page's \"not enough data\" beside a row with no reading counts as the same answer." },
+      { kind: "data", text: "Screener check: the model is read as the page shows it (HOLD for every stock while its history test stands as failed), so a raw model sell no page shows is no longer reported as a clash." },
+      { kind: "data", text: "Screener check: the Undervalued list's BUY count is explained from its own rows (how many BUYs only quality puts in the top fifth, how many companies' filings were read since the month's record, how many figures were filed after the session)." },
+    ],
+  },
+  {
+    date: "2026-12-22",
     title: "Macro refreshes on its own every half hour",
     changes: [
       { kind: "fix", text: "The Macro tab's outside figures (inflation nowcast, yields, central banks, mortgage rates, air travel, Treasury auctions, release dates) are read by the site's own collector every half hour, so they are no longer as old as the last visit; before, a quiet night left them seven hours old." },
