@@ -14,6 +14,7 @@
 //   4. READINGS SHOWN WITH NO FORWARD RECORD: listed, so their absence from the tables above is not read as a pass.
 //
 // Pure: no database, no clock. call-scorecard.server.ts reads the rows.
+import { gatedHost } from "./ingest/refused-hosts.ts";
 
 export type ChanceKind = {
   kind: string;
@@ -144,12 +145,15 @@ export function stateOf(r: KindRow, now: number): RecordState {
 }
 
 /** Which stored pause, and which collector step, a record depends on. Only links read in the code; others get the plain line. */
-export const KIND_LINKS: Readonly<Record<string, { pause?: string; steps?: readonly string[]; note?: string; held?: string }>> = {
+export const KIND_LINKS: Readonly<Record<string, { pause?: string; steps?: readonly string[]; note?: string; held?: string; /** A gated refused host the record's grader reads (ingest/refused-hosts.ts): the line says since when, from the list, not from a kv write date. */ refused?: string }>> = {
   // models9 live read (2026-12-14): the top-scorer rows were "not grading" with "the database does not say why", though
   // the grader says why in code (ledger.server.ts gradeNfl): no allowed source gives the players' lines since ESPN refused.
   // nfl2 (2026-12-20): graded again, from nflverse's box scores (the season record); the rows held since 2026-12-08 are graded on the first run.
   "nfl-top": { steps: ["grade nfl"], note: "Graded from nflverse's box scores (the season record nfl-season.yml keeps), by the rule used before 2026-12-08; it waited from 2026-12-08 to 2026-12-20 for an allowed box-score source." },
-  "earnings-beat": { pause: "analyst-insider-refusal", note: "Graded from Nasdaq's reported results (earnings-outlook.server.ts)." },
+  // bets13 (2026-12-22): the record said "held off since 2026-12-21", the date the gate's own answer last re-wrote the
+  // pause; the host refused on 2026-12-08 and is gated. The refused list's own date is used now.
+  "earnings-beat": { pause: "analyst-insider-refusal", refused: "api.nasdaq.com", note: "Graded from Nasdaq's reported results (earnings-outlook.server.ts)." },
+  "coverage-spike-day": { note: "Graded from closes_daily 1 and 5 sessions after each record's write by its own daily job (/api/jobs?mode=bets13-coverage-grade, signals1-grade.yml, write window), not by the collector; judged once at 120 counted days or on 2027-12-31 (register 2026-12-08-coverage-spike-forward)." },
   "analyst-insider": { pause: "analyst-insider-refusal" },
   "analyst-target": { pause: "analyst-insider-refusal" },
   "cheap-growth-base": { pause: "cheap-growth-refusal", steps: ["grade cheap growth"] },
@@ -203,12 +207,14 @@ export function whyOf(r: KindRow, state: RecordState, pauses: readonly PauseLite
     const late = days(r.oldestOverdue, now);
     parts.push(`${r.overdue.toLocaleString("en-US")} ${r.overdue === 1 ? "row is" : "rows are"} past due${late != null ? `, the oldest by ${Math.floor(late)} days` : ""}; ${r.lastGraded ? `the last grade was on ${r.lastGraded.slice(0, 10)}` : "none has ever been graded"}.`);
   }
-  const pause = link?.pause ? pauses.find((p) => p.key === link.pause) : null;
+  const gate = link?.refused ? gatedHost(link.refused) : null;
+  if (gate) parts.push(`Not grading: source refused since ${gate.since ?? "an earlier day"} (${gate.host}); it is not asked again, and the site never switches to another host on a refusal.`);
+  const pause = !gate && link?.pause ? pauses.find((p) => p.key === link.pause) : null;
   if (pause) parts.push(`Its source is held off: ${pause.source} (since ${pause.at.slice(0, 10)}; the site stopped asking after a refusal and waits for the owner).`);
   const skips = (link?.steps ?? []).map((s) => skipped.find((x) => x.step === s)).filter((x): x is SkippedStep => !!x);
   for (const s of skips) parts.push(`Its step "${s.step}" was skipped for want of time in ${s.times} of the last ${runs} collector runs.`);
   if (link?.held) parts.push(link.held);
-  else if (!pause && !skips.length) parts.push(link?.steps?.length ? `Its step (${link.steps.join(", ")}) was not skipped for time in the last ${runs} runs; the database does not say why it is behind.` : "The database does not say why: no stored pause or skipped step is linked to this record.");
+  else if (!pause && !gate && !skips.length) parts.push(link?.steps?.length ? `Its step (${link.steps.join(", ")}) was not skipped for time in the last ${runs} runs; the database does not say why it is behind.` : "The database does not say why: no stored pause or skipped step is linked to this record.");
   return parts.join(" ");
 }
 

@@ -93,7 +93,7 @@ test("state: overdue with no recent grade is 'not grading'; with a recent one 'b
   const stalled = row({ kind: "earnings-beat", overdue: 12, oldestOverdue: ago(20.5), lastGraded: ago(15) });
   const pauses = [{ key: "analyst-insider-refusal", source: PAUSE_KEYS["analyst-insider-refusal"].source, at: ago(16) }];
   const why = whyOf(stalled, "not grading", pauses, [], 40, NOW)!;
-  assert.match(why, /^12 rows are past due, the oldest by 20 days; the last grade was on 2026-11-27\. Its source is held off: Nasdaq analyst forecasts, insider trades and analysts' targets \(since 2026-11-26;/);
+  assert.match(why, /^12 rows are past due, the oldest by 20 days; the last grade was on 2026-11-27\. Not grading: source refused since 2026-12-08 \(api\.nasdaq\.com\); it is not asked again/, "bets13: the refused list's date, not the pause row's");
   assert.doesNotMatch(why, /does not say why/);
 
   const skipped = whyOf(row({ kind: "squeeze-watch-day", overdue: 3, oldestOverdue: ago(6), lastGraded: null }), "not grading", [], [{ step: "grade squeeze watch", times: 7 }], 40, NOW)!;
@@ -134,7 +134,7 @@ test("the scorecard read: counts, overdue, bands and the collector's skipped ste
   const card = await callScorecard(sql, NOW);
   const eb = card.records.find((r) => r.kind === "earnings-beat")!;
   assert.deepEqual([eb.written, eb.closed, eb.scored, eb.hits, eb.waiting, eb.overdue, eb.state], [68, 60, 60, 45, 8, 8, "not grading"]);
-  assert.match(eb.why!, /8 rows are past due, the oldest by 10 days; the last grade was on 2026-11-27\. Its source is held off: Nasdaq analyst forecasts/);
+  assert.match(eb.why!, /8 rows are past due, the oldest by 10 days; the last grade was on 2026-11-27\. Not grading: source refused since 2026-12-08/);
   assert.equal(card.records[0].kind, "earnings-beat", "what is not grading comes first");
   const cd = card.records.find((r) => r.kind === "confluence-day")!;
   assert.deepEqual([cd.written, cd.closed, cd.scored, cd.waiting, cd.overdue, cd.state], [2, 1, 0, 1, 0, "grading"]);

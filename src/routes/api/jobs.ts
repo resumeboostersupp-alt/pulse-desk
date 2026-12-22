@@ -767,6 +767,26 @@ export const Route = createFileRoute("/api/jobs")({
             const r = await runCollectorTail(await getSql());
             return Response.json({ ...r, ok: r.ok !== false }, { headers: { "cache-control": "no-store" } });
           }
+          if (modeArg === "bets13-maker") {
+            // bets13: the recorder of 2026-12-08-kalshi-dear-maker-tapes-forward (rules: 2026-12-22-bets13-kalshi-dear-
+            // maker-recorder-rules). Paper orders are stored rows only; nothing can place an order. Inside the write window
+            // only; bets-grade.yml calls it after the hot quotes and before grading. dry=1 reads the store only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, ran: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { runMakerJob }] = await Promise.all([import("@/lib/db"), import("@/lib/bets13/maker.server")]);
+            const sql = await getSql();
+            const run = await runMakerJob(sql, { dry: params.get("dry") === "1", budgetMs: 20_000 });
+            await (await import("@/lib/net-meter")).flushNetMeter(sql).catch(() => 0);
+            return Response.json(run, { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "bets13-coverage-grade") {
+            // bets13: the grader of 2026-12-08-coverage-spike-forward (readings: 2026-12-22-bets13-coverage-spike-grader-
+            // readings). Store only, inside the write window only; signals1-grade.yml calls it. dry=1 writes nothing.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, ran: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { runCoverageGrade }] = await Promise.all([import("@/lib/db"), import("@/lib/bets13/coverage-grade.server")]);
+            return Response.json(await runCoverageGrade(await getSql(), { dry: params.get("dry") === "1" }), { headers: { "cache-control": "no-store" } });
+          }
           if (modeArg === "bets-grade") {
             // The Kalshi and Polymarket grading job alone, up to 50 s, inside the write window only (bets-grade.yml calls it).
             const [{ getSql }, { runBetsGradeJob }] = await Promise.all([import("@/lib/db"), import("@/lib/bets.server")]);

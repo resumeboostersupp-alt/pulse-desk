@@ -579,6 +579,9 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: {
               -- happened to sit in another record. Same queue and pace; no new grading step.
               union all select venue, id, closes_at from bet_verdicts where graded_at is null and closes_at > now() - interval '200 days'
               union all select other_venue, other_id, closes_at from bet_verdicts where graded_at is null and other_id is not null and closes_at > now() - interval '200 days'
+              -- bets13 2026-12-22: every market the Kalshi 91-99c maker test holds a paper order on is owed a result too
+              -- (maker_markets, migration 0348), settled from bet_results as its entry says. Same queue and pace.
+              union all select 'kalshi', ticker, close_at from maker_markets where close_at > now() - interval '200 days'
               -- bestbets 2026-12-12: every listing a written "Best bets right now" row names is owed a result too
               -- (both legs of a lock-in, and the other exchange's listing of a price saving), or the row could never be graded.
               union all select l.venue, l.id, e.due_at from estimates e

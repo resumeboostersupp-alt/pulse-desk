@@ -5,6 +5,7 @@ name: Signals grading (signals1)
 # (/api/jobs?mode=signals1-grade, up to 40 s) reads only the store: the recorded readings (estimates kind signals1-day)
 # and closes_daily 20 trading days later. It is not a collector step and takes nothing from the grade lane. When the
 # entry is due (2027-06-30, or 60 graded sessions) the job writes the judgement once into kv signals1-forward-verdict.
+# bets13 (2026-12-22): a second call grades the news coverage-spike record (/api/jobs?mode=bets13-coverage-grade).
 # 22:03 UTC: after the US close is stored by the nightly scan, inside the :00-:10 window.
 # bets7 (2026-12-20): a start GitHub makes late (best effort) no longer does nothing: the run waits for minutes 0 to 6 of
 # the next half hour (scripts/wait-db-window.sh, as bets-grade.yml and bets5-verdicts.yml since bets6). This job runs
@@ -46,3 +47,10 @@ jobs:
             echo "- HTTP $code: $(jq -r '.note // .why // "no answer"' run.json 2>/dev/null)"
           } >> "$GITHUB_STEP_SUMMARY"
           case "$code" in 200|409) ;; *) echo "::error::signals1-grade answered HTTP $code (200 or 409 expected)"; exit 1 ;; esac
+          # bets13: the coverage-spike record's grader (register 2026-12-08-coverage-spike-forward), store only, same window.
+          code=$(curl -sS -o cov.json -w "%{http_code}" --max-time 60 -A "github-actions-bets13-coverage-grade" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=bets13-coverage-grade" || echo 000)
+          echo "coverage grade: HTTP $code"; head -c 1000 cov.json 2>/dev/null; echo
+          echo "- coverage spikes, HTTP $code: $(jq -r '.note // .why // "no answer"' cov.json 2>/dev/null)" >> "$GITHUB_STEP_SUMMARY"
+          case "$code" in 200|409) ;; *) echo "::error::bets13-coverage-grade answered HTTP $code (200 or 409 expected)"; exit 1 ;; esac

@@ -53,6 +53,15 @@ jobs:
           echo "$(date -u +%H:%M) hot quotes (HTTP $code): $(jq -r '.note // "no note"' hot.json 2>/dev/null)" >> hot.txt
           bad=0
           case "$code" in 200|409) ;; *) echo "::error::bets-hot answered HTTP $code (200 or 409 expected)"; bad=1 ;; esac
+          # bets13: the Kalshi 91-99c maker test's paper-order recorder (stored rows only; no order is ever placed), one
+          # call of up to 20 s, after the hot quotes and before grading, so the site's jobs never ask Kalshi at once.
+          code=$(curl -sS -o maker.json -w "%{http_code}" --max-time 40 -A "github-actions-bets13-maker" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=bets13-maker" || echo 000)
+          echo "maker paper: HTTP $code"
+          head -c 600 maker.json 2>/dev/null; echo
+          echo "$(date -u +%H:%M) maker paper (HTTP $code): $(jq -r '.note // "no note"' maker.json 2>/dev/null)" >> hot.txt
+          case "$code" in 200|409) ;; *) echo "::error::bets13-maker answered HTTP $code (200 or 409 expected)"; bad=1 ;; esac
           calls=0
           while [ $calls -lt 3 ] && [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -lt 6 ]; do
             code=$(curl -sS -o run.json -w "%{http_code}" --max-time 70 -A "github-actions-bets-grade" \

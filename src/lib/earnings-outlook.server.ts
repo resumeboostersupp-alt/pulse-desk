@@ -54,6 +54,14 @@ async function get(url: string, fetchImpl: Fetcher): Promise<Got> {
   }
 }
 
+/**
+ * The line every surface of the earnings-beat record shows while its source is refused (bets13): since when, what is
+ * stored and waiting, and that the site does not switch hosts on a refusal. Pure.
+ */
+export function earningsHeldNote(since: string | null, f: { graded: number; open: number }): string {
+  return `Not grading: source refused since ${since ?? "an earlier day"} (Nasdaq's earnings pages refused this site's server, and the site does not ask again or switch to another source). ${f.open} stored ${f.open === 1 ? "chance waits" : "chances wait"} to be graded, ${f.graded} graded; no new chance is worked out until the owner allows a source.`;
+}
+
 async function forwardTally(sql: Sql | null): Promise<EarningsOutlook["forward"]> {
   if (!sql) return { graded: 0, hits: 0, open: 0 };
   try {
@@ -101,6 +109,13 @@ export async function loadEarningsOutlook(symbolIn: string, now: Date = new Date
   let stored: Stored | null = sql ? ((await readKv<Stored>(sql, key).catch(() => null))?.value ?? null) : null;
   if (stored && (t - Date.parse(stored.at) >= DAY || stored.forecasts === undefined)) stored = null;
   if (!stored) {
+    // bets13 (2026-12-22): the host is on the gated refused list (refused the deployed server on 2026-12-08). The gate
+    // answers for it, so asking only wrote a new refusal record with that day's date (the Track record then said "since
+    // 2026-12-21"). Now nothing is asked or written, and every surface says since when the source has refused.
+    if (fetchImpl === fetch) {
+      const gate = (await import("./ingest/refused-hosts.ts")).gatedHost(new URL(API).host);
+      if (gate) return { ...blank("paused", earningsHeldNote(gate.since ?? null, await forwardTally(sql))), forward: await forwardTally(sql) };
+    }
     if (sql) {
       const refusal = await readKv<{ at?: string }>(sql, NASDAQ_REFUSAL).catch(() => null);
       const at = refusal?.value?.at ? Date.parse(refusal.value.at) : NaN;
@@ -137,7 +152,8 @@ export async function gradeEarningsBeat(sql: Sql, now: Date = new Date(), fetchI
   // the host, so it is listed with the other standing refusals.
   const host = new URL(API).host;
   if (due.length && fetchImpl === fetch && (await import("./ingest/refused-hosts.ts")).gatedHost(host)) {
-    return `grade earnings beat stopped: ${host} refused and is not asked again until the owner clears it; ${due.length} due and not graded`;
+    const gate = (await import("./ingest/refused-hosts.ts")).gatedHost(host);
+    return `grade earnings beat stopped: not grading: source refused since ${gate?.since ?? "an earlier day"} (${host}); not asked again until the owner clears it, and never switched to another host; ${due.length} due and not graded`;
   }
   for (const row of due) {
     await sql`delete from kv where key = ${`earnings-outlook:${row.subject}`}`;

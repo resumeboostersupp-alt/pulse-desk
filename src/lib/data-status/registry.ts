@@ -625,6 +625,11 @@ export const OPS_TABLES: Readonly<Record<string, string>> = {
   bet_rules: "the start of the settlement rule of each paired bet and each bet traded in the last day, refreshed by the bets run: shown beside the pair and as the one-sentence \"how it settles\" on a board card",
   bet_grade_checks: "when the grading job last asked each closed bet's exchange and what it answered (bookkeeping): judged by /api/health's bets grading finding",
   catalyst_filings: "the catalyst identifier's filing history; its filings step is off by default: judged by that step's collector note",
+  // bets13 (2026-12-22): the Kalshi 91-99c maker test's own paper record (register 2026-12-08-kalshi-dear-maker-tapes-forward).
+  maker_orders: "a forward record (2026-12-08-kalshi-dear-maker-tapes-forward): one paper order a row, a stored row only, never sent; judged by kv bets13-maker-status",
+  maker_markets: "the maker test's markets and where each tape read stands (bookkeeping): judged by kv bets13-maker-status",
+  maker_tape: "each maker-test market's trade tape, read once after its close, the fills' evidence: judged by kv bets13-maker-status",
+  maker_series_fees: "each H9 series' published Kalshi fee schedule by New York day, the maker test's fee basis: judged by kv bets13-maker-status",
 };
 
 // ---------------------------------------------------------------- judging
