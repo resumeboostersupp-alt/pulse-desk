@@ -8757,6 +8757,42 @@
       "mustAlsoReport": "as in 2026-12-21-pipeline7-scan-store-by-session: each covered test also states how many of its rows fall on a rewritten, filled or added stock-session (kept with the old figures in kv 'pipeline7-scan-repair').",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-21-pipeline11-share-basis' (an amendment of the covered entries; no verdict of its own).",
       "entered": "2026-12-21 by the pipeline11 builder, alone in its commit with its test-ledger mapping, before the code."
+    },
+    {
+      "id": "2026-12-22-pipeline12-same-day-shares",
+      "registered": "2026-12-22",
+      "registeredAt": "2026-12-22T14:25Z",
+      "family": "pipeline12-2026-12-22",
+      "amends": "the ELIGIBLE line of 2026-12-14-value1-value-score-forward (\"a market value (close x the newest filed share count, multiplied by any split stored after that count's date)\"), and through the Undervalued list's rows the covered entries below. Changes no pass rule, line, cost, placebo, horizon, cell, multiple-testing family or judging date, and not the grading rule of 2026-12-20-value1-value-score-forward-december-marks (its FORMATION VALUE keeps every stored split, as registered).",
+      "owner": "\"Can we keep going thru our data and make sure there are no errors to make sure we're achieving maximum accuracy\" and \"We must ensure no staleness\" (2026-12-22).",
+      "defect": [
+        "The split lists (Yahoo's, which the Dividends reader stores in dividend_profiles; Marketstack's marketstack_splits; and price_adjustments, which the splits step writes from them) also hold spin-offs and distributions, listed as splits with the price ratio of the day. The splits step's dry run of 2026-12-22 (p11-splits.json, applied) holds CMCSA 1.067 (2026-01-05), FNF 1.037 (2025-12-17), MOD 1.086 (2026-10-02), SPGI 1.057 (2026-07-01), TR 1.03 (2026-03-05), SCCO 1.008 and 1.01, BKT 1.008, UL 0.888 and RGC 38.",
+        "Dividing older closes by them matches Yahoo's adjusted closes, so moves are right. But a spin-off adds no share: a filed share count dated before one, multiplied by its ratio, overstates the market value by the ratio (6.7% for CMCSA), and every yield and P/E worked from it. A stock dividend (CBSH's 5% each December, TR's 3%) does add shares, and a listed ratio alone does not say which of the two it is."
+      ],
+      "rule": [
+        "1. A listed ratio is a split when it or its inverse is a whole number up to 1,000 (2-for-1, 38-for-1, 1-for-75) or a ratio of two whole numbers from 2 to 10 (3-for-2, 5-for-4, 8-for-9), in full or written to three decimals as Marketstack writes it (0.167). Any other listed ratio is a share change of unknown kind (src/lib/pipeline12/share-change.ts isShareSplit). Read 2026-12-22: Yahoo writes real splits in full (BKT 0.3333333) and price-ratio entries to three decimals (CMCSA 1.067, UL 0.888).",
+        "2. The market value is the close times the filed share count brought to the close's own day through the splits after the count's date only.",
+        "3. When a share change of unknown kind lies after the count's date, the stock has no market value for that session: it is not ELIGIBLE, and the list says why (\"a share change listed as a split after the share count's date ... has a ratio no split has\"). It becomes eligible again with the first share count filed after the change.",
+        "4. Unchanged: the own-history points (month closes Yahoo adjusted by the same list, multiplied back through the same list), the class-safe count check, and the forward P/E's \"a split since the forecast was read\"."
+      ],
+      "coversNamed": [
+        "2026-12-14-value1-value-score-forward",
+        "2026-12-20-value1-value-score-forward-december-marks",
+        "2026-12-20-value1-value-score-forward-common-shares-only",
+        "2026-12-20-screener3-opportunities-forward",
+        "2026-12-21-screener4-best-buys-forward",
+        "2026-12-21-ratings2-undervalued-sell-other-listings",
+        "2026-12-21-learn8-rating-base-rates"
+      ],
+      "coversByCode": [
+        "src/lib/value/score.ts",
+        "src/lib/pipeline12/share-change.ts"
+      ],
+      "effective": "the first Undervalued build after this code is deployed. No recorded list, mark, entry or grade is rewritten or re-scored; a list already built for a session keeps its rows.",
+      "unchanged": "every rule, line, band, benchmark, cost, pass bar and judging date of the covered entries, and every other rule and reporting duty of the amended ones. No covered test's result was read for this amendment.",
+      "mustAlsoReport": "when a covered record is judged: how many of its sessions were formed before this amendment took effect, and which names of those sessions had a share change of unknown kind after their share count's date (GET /api/collect?only=pipeline7&step=share-changes lists them).",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-22-pipeline12-same-day-shares' (an amendment of the covered entries; no verdict of its own).",
+      "entered": "2026-12-22 by the pipeline12 builder, alone in its commit with its test-ledger mapping, before the code."
     }
   ]
 }
