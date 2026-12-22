@@ -1,0 +1,11 @@
+2026-12-22T19:08:13.130Z GET https://www.tftc.io/bitcoin-etf-flows/data.json -> 200, 216221 bytes
+2026-12-22T19:08:13.139Z TFTC: 755 sessions, 2024-01-11 to 2026-12-21, 345 without assets
+2026-12-22T19:08:13.314Z GET https://api.exchange.coinbase.com/products/BTC-USD/candles?… -> 200, 18504 bytes
+2026-12-22T19:08:14.696Z GET https://api.exchange.coinbase.com/products/BTC-USD/candles?… -> 200, 19001 bytes
+2026-12-22T19:08:15.784Z GET https://api.exchange.coinbase.com/products/BTC-USD/candles?… -> 200, 18638 bytes
+2026-12-22T19:08:16.977Z GET https://api.exchange.coinbase.com/products/BTC-USD/candles?… -> 200, 11504 bytes
+2026-12-22T19:08:17.978Z Coinbase: 1086 daily closes, 2024-01-01 to 2026-12-21
+2026-12-22T19:08:18.019Z H5: n 156, windows 33, IC 0.120, NW t 0.99, halves 0.066 / 0.183, top fifth -0.60% (n 28) vs all -0.78%, placebo 0.125, p 1.60e-1: NO EDGE
+2026-12-22T19:08:18.019Z H20: n 145, windows 11, IC 0.371, NW t 1.80, halves 0.248 / 0.626, top fifth 0.54% (n 27) vs all -4.59%, placebo 0.14, p 3.62e-2: TOO FEW TO TELL
+2026-12-22T19:08:18.019Z described: flows against the past 5 days' return IC 0.642 (n 159); H5 IC by year 2026 0.120 (n 156)
+2026-12-22T19:08:18.020Z US spot bitcoin fund flows over 5 sessions (share of the funds' assets) against bitcoin's next 5 days: IC 0.120, Newey-West t 0.99 over 156 days (33 separate 5-day windows); top fifth of flow days -0.60% after 0.2% against -0.78% on all days. Flows against the PAST 5 days: IC 0.642. Verdict: did not pass.

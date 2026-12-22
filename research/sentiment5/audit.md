@@ -131,6 +131,15 @@ records are graded on it.
   - Bars: NW t >= 2.4, IC > 0 in both halves, top fifth beats all days after 0.2%, placebo <= 5% of 200 shifts, at
     least 30 non-overlapping windows. Counted in the whole-register BH family.
   - Expected answer: no edge.
+- **Scored once, 2026-12-22, GitHub Actions run 51144804906 at commit 9f466306: did not pass.**
+  - H5: IC 0.120, NW t 0.99 over 156 days (33 windows). Halves 0.066 and 0.183. Top fifth -0.60% after costs against
+    -0.78% on all days. Placebo 12.5%. Verdict NO EDGE.
+  - H20: IC 0.371, t 1.80, 11 windows. Verdict TOO FEW TO TELL.
+  - Described only: flows against the PAST 5 days give IC 0.642. The flows follow the price more than they lead it.
+  - Why so few rows: 345 of TFTC's 755 sessions carry no fund-asset total. Per the registration those sessions were
+    skipped, not filled, so after the 250-value warm-up only 2026 remains. This is not re-run with other knobs. Any
+    longer test would be a new entry, with assets taken from a source that has them.
+  - The Crypto tab's flow figure (bitbo.io) now carries this verdict line.
 - **Amendment:** 2026-12-22-sentiment5-inputs-fresh-and-matched (above).
 - Not registered, and why:
   - de-duplicated story counts with publish times: sentiment4-asset-ic S2/S3 and media6-entity-features-forward
@@ -158,4 +167,5 @@ print:
 - fix: Best bets' "price moved with no news" reason no longer fires when the site's news reading for that question is over 2 hours old.
 - fix: Every news sentiment score says when its newest counted story was published, and a score whose newest story is over a week old (three days for coins) is marked stale instead of worded as a lean.
 - fix: A fear gauge whose newest value is days old no longer shows a zone such as "extreme fear".
+- model: The bitcoin fund-flow figures on the Crypto tab were tested once on their history: five sessions of money in did not rank bitcoin's next five days (did not pass); the tab says so.
 - feature: One line beside every news score says how many stories and outlets it rests on, its as-of time and its tested status with the dates.
