@@ -9,6 +9,19 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-22",
+    title: "One-day price spikes no longer set highs, lows or ratings",
+    changes: [
+      { kind: "fix", text: "A one-day price spike that no second source confirms (a close more than 3 times above or below the days either side, undone the next day) no longer sets a stock's 52-week high or low, its range, its usual move or its rating on the Screener, the Signal card, Screen everything and the Live tab's highs and lows." },
+      { kind: "fix", text: "Market pages' daily charts and volatility leave out a one-day spike of 3 times or more, the same rule as the Screener, instead of only 5 times or more." },
+      { kind: "data", text: "The price check now keeps which one-day spikes another store also holds, so a confirmed spike stays in the figures." },
+      { kind: "fix", text: "Every stock and the stock page say when two stored copies of a stock's price disagree with nothing to settle them (GLTR 151.70 against 15.17), and show no move or rating from either." },
+      { kind: "fix", text: "A stock under a cent no longer shows a percentage move, since one price step there is more than 1% of the price (0.0001 to 0.0002 read +100%)." },
+      { kind: "fix", text: "A bookmaker's price between -100 and +100 is no longer read as odds on the props board." },
+      { kind: "model", text: "The crowd-combination studies get a second, descriptive error clustered by event beside their registered verdict, which stands." },
+    ],
+  },
+  {
+    date: "2026-12-22",
     title: "New edge tests registered before any result",
     changes: [
       { kind: "model", text: "Five new tests are written down with their pass bars before any result is read: a forward reading of selling the likely-laggard list short for 120 sessions (the nearest miss so far), ten checks that try to break it, dividend starts and raises, and whether bitcoin fund flows predict bitcoin's next week. None changes a page until it is graded." },
