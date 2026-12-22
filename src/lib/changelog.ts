@@ -9,6 +9,43 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-22",
+    title: "Leftovers fixed: fees, pauses, ages and health",
+    changes: [
+      { kind: "fix", text: "The standing data check no longer calls a kept set's fee or a fee-free Kalshi series' zero fee wrong: it judges each Kalshi leg at its series' published rate and names that rate, so a red fee reading is a real one." },
+      { kind: "feature", text: "When a sampled table starts to disagree with its stored rows, or the standing check stops, the header's Health pill turns red and the Health alert opens an issue, so a broken table reaches you without waiting for an audit." },
+      { kind: "fix", text: "The weather, economy and props boards say when they are empty because Kalshi paused the site after a refusal, and until when, so an empty board is not mistaken for no markets." },
+      { kind: "data", text: "The bets health counts the Kalshi 91-99¢ test's closed markets among the bets waiting for a result, so a stuck one shows on the health page." },
+      { kind: "fix", text: "Track record says which job grades the buying windows, value, Screener best-day, top picks, challenger and ratings6 records, so a stalled one points to where to look." },
+      { kind: "fix", text: "The props book, Senate trades, model health, service levels and weather forward record show how old their stored figures are, so you can tell a stale table at a glance." },
+      { kind: "feature", text: "On a phone, the Signal card at the top of each market page opens with its verdict and record; the six indicators are one tap away, so the chart is reached sooner." },
+      { kind: "fix", text: "The live check measures the Live monitor's settle by its prices, not by its ticking count of fresh markets." },
+    ],
+  },
+  {
+    date: "2026-12-22",
+    title: "Headline matching measured honestly",
+    changes: [
+      { kind: "fix", text: "Commodity and currency pages now publish how often \"about this asset\" is really right on the headlines the site stores: 47% for commodities and 10% for currencies (574 hand-labelled headlines), not the 97% and 100% shown before." },
+      { kind: "feature", text: "A fund that holds one market (gold, silver, oil, gas, Treasuries, the S&P 500 or a currency) now reads that market's headlines on its page, as well as its own." },
+      { kind: "fix", text: "A story with no publish time no longer makes a sentiment score look newer than it is; the evidence line says how many were left out of the as-of." },
+      { kind: "data", text: "Federal Register notices are dated at the site's first sight of them instead of being stored as undated." },
+      { kind: "data", text: "The News tab's headline board and the five largest coins' trade tapes are now kept fresh by the collector every half hour, so they no longer depend on someone opening the page." },
+      { kind: "data", text: "The news source audit now shows each feed's last good read, any pause after a refusal, and its lag without the archive a feed sends on its first read." },
+      { kind: "fix", text: "The Mastodon hashtag table on the sentiment gauges has row headers for screen readers." },
+    ],
+  },
+  {
+    date: "2026-12-22",
+    title: "An outside view on almost every bet, labelled by its record",
+    changes: [
+      { kind: "feature", text: "The outside view column on the Kalshi, Polymarket and both-exchanges boards now shows a figure for almost every bet: another venue or a forecast where one prices the same question, otherwise a base rate (of the settled bets priced like this one in the same series or kind of question, the share that came true, with the count), and an even split as a floor for a field with nothing else; hover lists every view with its source, age, count, rule and record." },
+      { kind: "model", text: "Base rates were scored once against the market's own price on 81,428 settled bets, walk-forward (registered first): the market was more accurate in every kind of question with enough bets (Brier 0.1655 against 0.1674), so every outside figure is shown as \"context\" and no gap is drawn as a reason to disagree with the price." },
+      { kind: "feature", text: "Each bet's panel has one \"Outside view\" row under its four-cell summary, folding open to every view and its record." },
+      { kind: "data", text: "A daily forward record of each open bet's outside view beside its price is kept from now on, to be graded when the bets settle (first judged 2027-03-22)." },
+    ],
+  },
+  {
+    date: "2026-12-22",
     title: "Tables checked against their data every half hour",
     changes: [
       { kind: "fix", text: "A question on Kalshi and one on Polymarket are paired only when they cover the same year, so \"Who will Trump pardon in 2027?\" is no longer set against \"before 2027\", and you can trust a both-exchanges gap to be the same bet." },
