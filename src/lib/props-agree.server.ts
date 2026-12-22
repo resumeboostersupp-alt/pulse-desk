@@ -128,20 +128,33 @@ export async function collectPropsAgree(sql: Sql, now = Date.now(), deps: AgreeD
   }
 }
 
-/** Grading: each written ticker's settlement from the exchange, read from six hours after kickoff. */
+/**
+ * Grading: each written ticker's settlement from the exchange, read from six hours after kickoff. bets12
+ * (kalshi-grade-pace.ts): a unit asked within the hour waits, and Kalshi's own wait signal ends the run's asking as a
+ * step cut short, not a failure.
+ */
 export async function gradePropsAgree(sql: Sql, deps: { kalshi?: (path: string) => Promise<unknown>; now?: number } = {}, limit = 40): Promise<string> {
   try {
     const now = deps.now ?? Date.now();
+    const { askedBefore, kalshiWaitReason, partialNote } = await import("./kalshi-grade-pace.ts");
     const open = await sql<{ id: number; ticker: string; due_at: string }>`
       select id, detail->>'ticker' as ticker, due_at::text as due_at from estimates
       where kind = ${AGREE_KIND} and graded_at is null and due_at < ${new Date(now).toISOString()}::timestamptz
+        and (outcome->>'checkedAt' is null or (outcome->>'checkedAt')::timestamptz < ${askedBefore(now)}::timestamptz)
       order by outcome->>'checkedAt' nulls first, due_at limit ${limit}`;
     if (!open.length) return "props agree graded 0 (nothing due)";
     const get = deps.kalshi ?? (async (path: string) => (await import("@/lib/odds.functions")).kalshi(path));
     let graded = 0;
     for (const row of open) {
       if (!row.ticker) continue;
-      const data = (await get(`/markets/${encodeURIComponent(row.ticker)}`)) as { market?: { result?: string; status?: string } };
+      let data: { market?: { result?: string; status?: string } };
+      try {
+        data = (await get(`/markets/${encodeURIComponent(row.ticker)}`)) as typeof data;
+      } catch (error) {
+        const wait = kalshiWaitReason(error);
+        if (wait) return partialNote("props agree", graded, wait);
+        throw error;
+      }
       const result = String(data.market?.result ?? "");
       const settled = result === "yes" || result === "no";
       const stale = now - Date.parse(row.due_at) > 14 * 86400_000;

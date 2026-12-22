@@ -1,0 +1,93 @@
+// bets12: the props graders' pacing (kalshi-grade-pace.ts). Cause: the props-agree grader asked Kalshi about every open
+// unit on every run and a Kalshi 429 read as "grading failed" for a new reason on /api/health. In-memory Postgres, a
+// fake exchange; no network. Times are relative to the clock, so the suite runs the same 120 days ahead.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { aliasImports, migratedDb } from "./test-pglite.ts";
+import { noteState, splitFailures } from "./collector-budget.ts";
+import { GRADE_ASK_GAP_MS, kalshiWaitReason, partialNote } from "./kalshi-grade-pace.ts";
+
+const now = Date.now();
+const iso = (ms: number) => new Date(ms).toISOString();
+
+async function seeded(kind: "props-agree" | "props-book", tickers: string[]) {
+  const sql = await migratedDb();
+  for (const [i, t] of tickers.entries()) {
+    await sql`insert into estimates (kind, subject, slot, due_at, quoted, detail) values (${kind}, ${`s${i}`}, 'unit', ${iso(now - 86400_000)}::timestamptz, 0.5, ${JSON.stringify({ ticker: t })}::jsonb)`;
+  }
+  return sql;
+}
+
+test("Kalshi's own wait signals are named; anything else is not", () => {
+  assert.equal(kalshiWaitReason(new Error("Kalshi 429")), "Kalshi asked us to wait (429)");
+  assert.equal(kalshiWaitReason(new Error("Kalshi is cooling off after a refusal")), "Kalshi is cooling off");
+  assert.equal(kalshiWaitReason(new Error("Kalshi queue is full")), "Kalshi's queue was full");
+  assert.equal(kalshiWaitReason(new Error("Kalshi 500")), null);
+  assert.equal(kalshiWaitReason(new Error("relation does not exist")), null);
+});
+
+test("the partial note is a step cut short on /api/health, not a failure for a new reason", () => {
+  const note = partialNote("props agree", 0, "Kalshi asked us to wait (429)");
+  assert.equal(noteState(note), "degraded");
+  assert.deepEqual(splitFailures(`${note} (3.1 s)`).fresh, []);
+  // The note the deployed collector kept at 14:39Z on 2026-12-22, before this change: a new failure.
+  assert.equal(splitFailures("props agree grading failed: Kalshi 429 (3.1 s)").fresh.length, 1);
+});
+
+test("props agree: a 429 part-way keeps what was graded and says partial; a unit asked within the hour is not asked again", async () => {
+  aliasImports();
+  const { gradePropsAgree } = await import("./props-agree.server.ts");
+  const sql = await seeded("props-agree", ["A", "B", "C"]);
+  const asked: string[] = [];
+  const refusing = async (path: string) => {
+    asked.push(path);
+    if (asked.length === 2) throw new Error("Kalshi 429");
+    return { market: { result: "yes", status: "settled" } };
+  };
+  const note = await gradePropsAgree(sql, { now, kalshi: refusing });
+  assert.equal(note, "props agree graded 1; partial: Kalshi asked us to wait (429), the rest wait for the next run");
+  assert.equal(noteState(note), "degraded");
+  // B and C were never answered, so both are asked next run; A is graded.
+  const waiting = async (path: string) => {
+    asked.push(path);
+    return { market: { result: "", status: "active" } };
+  };
+  asked.length = 0;
+  assert.equal(await gradePropsAgree(sql, { now: now + 60_000, kalshi: waiting }), "props agree graded 0");
+  assert.equal(asked.length, 2);
+  // Both were checked a minute ago: within the hour nobody is asked.
+  asked.length = 0;
+  assert.equal(await gradePropsAgree(sql, { now: now + 30 * 60_000, kalshi: waiting }), "props agree graded 0 (nothing due)");
+  assert.equal(asked.length, 0);
+  // After the gap they are asked again.
+  assert.equal(await gradePropsAgree(sql, { now: now + 60_000 + GRADE_ASK_GAP_MS + 1000, kalshi: waiting }), "props agree graded 0");
+  assert.equal(asked.length, 2);
+  // Any other error still reads as failed.
+  const broken = async () => {
+    throw new Error("Kalshi 500");
+  };
+  assert.match(await gradePropsAgree(sql, { now: now + 3 * GRADE_ASK_GAP_MS, kalshi: broken }), /^props agree grading failed: Kalshi 500$/);
+});
+
+test("props-book: the same rule", async () => {
+  aliasImports();
+  const { gradePropsBookLine } = await import("./props-book-line.server.ts");
+  const sql = await seeded("props-book", ["X", "Y"]);
+  const cooling = async () => {
+    throw new Error("Kalshi is cooling off after a refusal");
+  };
+  const note = await gradePropsBookLine(sql, 40, { now, kalshi: cooling });
+  assert.equal(note, "props-book graded 0; partial: Kalshi is cooling off, the rest wait for the next run");
+  assert.deepEqual(splitFailures(note).fresh, []);
+  let asks = 0;
+  const waiting = async () => {
+    asks += 1;
+    return { market: { result: "" } };
+  };
+  assert.equal(await gradePropsBookLine(sql, 40, { now, kalshi: waiting }), "props-book graded 0");
+  assert.equal(asks, 2);
+  assert.equal(await gradePropsBookLine(sql, 40, { now: now + 10 * 60_000, kalshi: waiting }), "props-book graded 0");
+  assert.equal(asks, 2, "asked within the hour: not asked again");
+  const settled = async () => ({ market: { result: "no", status: "settled" } });
+  assert.equal(await gradePropsBookLine(sql, 40, { now: now + GRADE_ASK_GAP_MS + 60_000, kalshi: settled }), "props-book graded 2");
+});

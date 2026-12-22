@@ -162,24 +162,36 @@ export async function collectPropsBookLine(sql: Sql, now = Date.now()): Promise<
  * and "no" are recorded as they settled (a player who did not play settles as the exchange says). A ticker still
  * unsettled 14 days after its game is closed as "unsettled" and never scored. At most `limit` tickers a run.
  */
-export async function gradePropsBookLine(sql: Sql, limit = 40): Promise<string> {
+export async function gradePropsBookLine(sql: Sql, limit = 40, deps: { kalshi?: (path: string) => Promise<unknown>; now?: number } = {}): Promise<string> {
   try {
-    // Least recently checked first, so tickers that are slow to settle cannot hold up the rest of the queue.
-    const open = await sql<{ ticker: string; due_at: string }>`select detail->>'ticker' as ticker, min(due_at) as due_at from estimates where kind = 'props-book' and graded_at is null and due_at < now() group by 1 order by max(outcome->>'checkedAt') nulls first, 2 limit ${limit}`;
+    const now = deps.now ?? Date.now();
+    const { askedBefore, kalshiWaitReason, partialNote } = await import("./kalshi-grade-pace.ts");
+    const get = deps.kalshi ?? kalshiGet;
+    // Least recently checked first, so tickers that are slow to settle cannot hold up the rest of the queue. bets12
+    // (kalshi-grade-pace.ts): a ticker asked within the hour waits; Kalshi's own wait signal ends the asking, cut short.
+    const open = await sql<{ ticker: string; due_at: string }>`select detail->>'ticker' as ticker, min(due_at) as due_at from estimates where kind = 'props-book' and graded_at is null and due_at < ${new Date(now).toISOString()}::timestamptz group by 1
+      having max(outcome->>'checkedAt') is null or max(outcome->>'checkedAt')::timestamptz < ${askedBefore(now)}::timestamptz order by max(outcome->>'checkedAt') nulls first, 2 limit ${limit}`;
     let graded = 0;
     for (const row of open) {
       if (!row.ticker) continue;
-      const data = (await kalshiGet(`/markets/${encodeURIComponent(row.ticker)}`)) as { market?: { result?: string; status?: string } };
+      let data: { market?: { result?: string; status?: string } };
+      try {
+        data = (await get(`/markets/${encodeURIComponent(row.ticker)}`)) as typeof data;
+      } catch (error) {
+        const wait = kalshiWaitReason(error);
+        if (wait) return partialNote("props-book", graded, wait);
+        throw error;
+      }
       const result = String(data.market?.result ?? "");
       const settled = result === "yes" || result === "no";
-      const stale = Date.now() - Date.parse(row.due_at) > 14 * 86400000;
+      const stale = now - Date.parse(row.due_at) > 14 * 86400000;
       if (!settled && !stale) {
-        const checked = JSON.stringify({ result: null, checkedAt: new Date().toISOString() });
+        const checked = JSON.stringify({ result: null, checkedAt: new Date(now).toISOString() });
         await sql`update estimates set outcome = ${checked}::jsonb where kind = 'props-book' and graded_at is null and detail->>'ticker' = ${row.ticker}`;
         continue;
       }
       const outcome = JSON.stringify({ result: settled ? result : "unsettled", status: data.market?.status ?? null });
-      await sql`update estimates set graded_at = now(), hit = ${settled ? result === "yes" : null}, outcome = ${outcome}::jsonb where kind = 'props-book' and graded_at is null and detail->>'ticker' = ${row.ticker}`;
+      await sql`update estimates set graded_at = ${new Date(now).toISOString()}::timestamptz, hit = ${settled ? result === "yes" : null}, outcome = ${outcome}::jsonb where kind = 'props-book' and graded_at is null and detail->>'ticker' = ${row.ticker}`;
       graded += 1;
     }
     return `props-book graded ${graded}`;
