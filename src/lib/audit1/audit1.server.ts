@@ -11,7 +11,7 @@
 // its error and the rest still run.
 import type { Sql } from "../db.ts";
 import { checkSql, checksOf, FAMILIES, type CheckResult } from "./checks.ts";
-import { bestBetFigures, dividendYields, returnsPerYear, valueFigures, type BestDetail, type DivEvent, type FormulaResult, type MonthBar, type ValueRowLite, type ViewRow } from "./formulas.ts";
+import { bestBetFigures, dividendYields, returnsPerYear, valueFigures, type BestDetail, type SeriesFeeLite, type DivEvent, type FormulaResult, type MonthBar, type ValueRowLite, type ViewRow } from "./formulas.ts";
 
 export type FamilyRun = { at: string; family: string; checks: CheckResult[]; stoppedEarly: boolean; totals: { checks: number; checked: number; bad: number } };
 
@@ -95,7 +95,9 @@ export async function formulaReads(sql: Sql): Promise<FormulaResult[]> {
   const value = await sql.query<ValueRowLite>("select symbol, day::text as day, close, div_yield, pe, fwd_pe, market_value, (row->'ratios'->'pe'->>'value')::float8 as row_pe from value_rows");
   out.push(...valueFigures(value, new Map(rows.map((r) => [r.s, r])), quotes));
   const best = await sql.query<{ subject: string; slot: string; detail: unknown }>("select subject, slot, detail from estimates where kind = 'best-bet' and made_at > now() - interval '14 days'");
-  out.push(...bestBetFigures(best.map((b) => ({ subject: b.subject, slot: b.slot, detail: asJson<BestDetail>(b.detail, {}) }))));
+  // polish1: each Kalshi leg is judged at its series' stored fee (the rate its row was costed at), named in the example.
+  const seriesFees = (await kv<Record<string, SeriesFeeLite>>("kalshi-series-fees")) ?? {};
+  out.push(...bestBetFigures(best.map((b) => ({ subject: b.subject, slot: b.slot, detail: asJson<BestDetail>(b.detail, {}) })), seriesFees));
   return out;
 }
 

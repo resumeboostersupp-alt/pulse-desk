@@ -1,0 +1,8 @@
+## item 1, before the fix (builder/polish1 on datacheck1's head)
+✖ a kept set's legs are not judged against a per-contract fee: their fees are inside the set's outlay (0.840667ms)
+✖ a Kalshi leg is judged at its series' stored rate: 0 on a fee-free series is right, 0 at 7% is wrong (0.531042ms)
+ℹ pass 0
+ℹ fail 2
+✖ failing tests:
+✖ a kept set's legs are not judged against a per-contract fee: their fees are inside the set's outlay (0.840667ms)
+✖ a Kalshi leg is judged at its series' stored rate: 0 on a fee-free series is right, 0 at 7% is wrong (0.531042ms)
