@@ -67,3 +67,17 @@ test("P4 the newest-close jump: the Screener and the directory act at the same e
     assert.equal(guardDayChange("X", price, prev, LAST, null).change == null, acts, `guardDayChange ${prev} -> ${price}`);
   }
 });
+
+test("L2's descriptive read (clustered-gap.ts): two events of two rungs each, worked by hand", async () => {
+  const { clusteredGap } = await import("./clustered-gap.ts");
+  // Gaps 1, 3 (event A) and -1, 1 (event B): mean 1; iid se sqrt(((0+4+4+0)/3)/4) = 0.8165;
+  // CR1: event sums 4 and 0, minus 2 x 1 each: 2 and -2; sqrt(2/1 x 8) / 4 = 1.
+  const r = clusteredGap([{ gap: 1, event: "A" }, { gap: 3, event: "A" }, { gap: -1, event: "B" }, { gap: 1, event: "B" }]);
+  assert.equal(r.gap, 1);
+  assert.ok(Math.abs(r.iidSe! - Math.sqrt(8 / 3 / 4)) < 1e-12);
+  assert.ok(Math.abs(r.clusteredSe! - 1) < 1e-12);
+  assert.equal(r.events, 2);
+  // One rung per event: CR1 is the iid error times sqrt(G/(G-1)) x sqrt((n-1)/n) = the iid error when n = G.
+  const one = clusteredGap([1, 3, -1, 1].map((gap, i) => ({ gap, event: String(i) })));
+  assert.ok(Math.abs(one.clusteredSe! - one.iidSe!) < 1e-12);
+});
