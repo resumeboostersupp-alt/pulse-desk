@@ -34,3 +34,11 @@
 ✖ the service levels and the weather forward record carry their newest stored time (0.369ms)
 ℹ pass 0
 ℹ fail 2
+
+## item 7, before the fix
+✖ a closed maker market with no result is counted as waiting on Kalshi; a settled one is not (5748.316208ms)
+ℹ pass 0
+ℹ fail 1
+✖ failing tests:
+✖ a closed maker market with no result is counted as waiting on Kalshi; a settled one is not (5748.316208ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
