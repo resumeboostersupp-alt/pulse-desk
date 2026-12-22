@@ -9036,6 +9036,38 @@
       "effective": "the first Screener build and Signal card read on the deployed code; rows already written are never rewritten.",
       "unchanged": "Every pass bar, verdict, horizon, label, cost and grader. The nightly scan's own rows (screen_days, screens.ts metricsAt, which registered tests read) are not changed. Screen everything's history fields and the Live tab's breadth (pipeline7/history-sql.ts) take the same rule; they are display and no entry scores them. Stored closes are not changed.",
       "entered": "2026-12-22 by the formulas2 builder, alone in its commit, before the code."
+    },
+    {
+      "id": "2026-12-22-formulas2-uncertain-copy-and-sub-cent-rows",
+      "registered": "2026-12-22",
+      "registeredAt": "2026-12-22T19:10Z",
+      "family": "formulas2-2026-12-22",
+      "kind": "amendment",
+      "amends": "the Every stock rows (screener-every.server.ts rowOf) that the covered entries below read their formation from: a stock whose two stored Yahoo copies of the session disagree unsettled, and a move between closes under a cent. Changes no pass rule, line, cost, placebo, horizon, cell, multiple-testing family, judging date or scorer.",
+      "owner": "\"Let's continue auditing our formulas and data for weaknesses and upgrade them\" (2026-12-22).",
+      "defect": [
+        "pipeline13's census (2026-12-22 11:32Z) holds two stocks whose every-stock row and Screener pack disagree more than 3x for the same session with nothing to settle them: GLTR (151.70 against 15.17) and MECPF (0.005 against 0.11), verdict 'uncertain'. The directory and the listing page say so (pipeline13), but the Every stock row still showed GLTR's moves and rating from one of the two copies, and the stock page showed the price with no word of it. skipForRatings was written for this and never wired.",
+        "Quotes under $1 move in steps of $0.0001. Under a cent one step is more than 1% of the price and at $0.0001 it is 100%: pipeline12's census held 657 one-tick spikes under a cent, and a stock moving 0.0001 to 0.0002 led Every stock's day movers at +100%."
+      ],
+      "rule": [
+        "1. A stock whose kept price-checks copy verdict is 'uncertain' shows its close with pipeline13's sentence (copyNote) and no day, 5- or 20-session move, x usual, 52-week or 63-day reading, rating or rank (screener-every.server.ts rowOf). The stock page shows the same sentence beside the price.",
+        "2. A day, 5- or 20-session move whose start or end close is under $0.01 is not shown, with the reason (src/lib/formulas2/ticks.ts subCentNote); the close and the rating are unchanged. The directory and the listing page's day change take the same floor (pipeline13 guardDayChange)."
+      ],
+      "coversNamed": [
+        "2026-12-20-screener2-wide-indicator-forward",
+        "2026-12-20-screener3-opportunities-forward",
+        "2026-12-21-screener4-best-buys-forward",
+        "2026-12-22-ratings4-buy-challengers-forward"
+      ],
+      "coversByCode": [
+        "src/lib/screener-every.server.ts",
+        "src/lib/formulas2/ticks.ts",
+        "src/lib/pipeline13/price-checks.ts"
+      ],
+      "effective": "the first Screener build on the deployed code; rows already written are never rewritten.",
+      "unchanged": "Every pass bar, verdict, horizon, label, cost and grader. The nightly scan's own rows (screen_days) and the Signal card's verdict are not changed. Stored closes are not changed.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-22-formulas2-uncertain-copy-and-sub-cent-rows' (running).",
+      "entered": "2026-12-22 by the formulas2 builder, alone in its commit with its test-ledger mapping, before the code."
     }
   ]
 }
