@@ -11,6 +11,10 @@ export async function barSpikes(sql: Sql, opts: { until: number; now: () => numb
   const { readPacks } = await import("../screener-every.server.ts");
   const all = (await sql.query<{ symbol: string }>("select symbol from universe_bars order by symbol", [])).map((r) => String(r.symbol));
   const found: Array<{ symbol: string } & Spike> = [];
+  // The every-stock row's own close beside the pack's close of the same day (MECPF 2026-12-18: the row 0.005, the
+  // pack 0.11; GLTR: 151.7 against 15.17). Two Yahoo copies of one session more than 3x apart.
+  const uni = new Map((await sql.query<{ symbol: string; day: string; price: number }>("select symbol, price_day::text as day, price from universe_names where price > 0 and price_day is not null", [])).map((r) => [String(r.symbol), { day: String(r.day).slice(0, 10), price: Number(r.price) }]));
+  const apart: Array<{ symbol: string; day: string; row: number; pack: number; times: number }> = [];
   let read = 0;
   let stoppedEarly = false;
   for (let i = 0; i < all.length; i += 1000) {
@@ -22,6 +26,10 @@ export async function barSpikes(sql: Sql, opts: { until: number; now: () => numb
     for (const [symbol, p] of packs) {
       read++;
       for (const s of spikesOf(p.pack.d, p.pack.c)) found.push({ symbol, ...s });
+      const u = uni.get(symbol);
+      const k = u ? p.pack.d.lastIndexOf(u.day) : -1;
+      const c = k >= 0 ? p.pack.c[k] : null;
+      if (u && c != null && c > 0 && Math.max(c / u.price, u.price / c) > SPIKE) apart.push({ symbol, day: u.day, row: u.price, pack: c, times: Math.round(Math.max(c / u.price, u.price / c) * 10) / 10 });
     }
   }
   // The same day in the two other stores.
@@ -60,5 +68,6 @@ export async function barSpikes(sql: Sql, opts: { until: number; now: () => numb
     subCent: rows.filter((r) => r.subCent).length,
     rows: rows.sort((a, b) => b.times - a.times).slice(0, LIST),
     shown,
+    rowVsPack: { rule: `the every-stock row's close (universe_names) and the pack's close of the same day more than ${SPIKE}x apart`, count: apart.length, rows: apart.sort((a, b) => b.times - a.times).slice(0, LIST) },
   };
 }

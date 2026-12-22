@@ -157,6 +157,7 @@ export function CompanyFundamentals({ symbol, price }: { symbol: string; price: 
             <Figure label="Net debt" value={money(d.latest?.netDebt)} gloss={`debt minus cash${d.latest ? ` at ${day(d.latest.end)}` : ""}; negative means more cash than debt`} />
           </div>
           {usePrice == null && <p className="mt-2 text-xs text-muted">No share price is to hand, so the figures that need one show {DASH}.</p>}
+          {usePrice != null && v.basisNote && <p className="mt-2 text-xs text-muted">{v.basisNote}</p>}
           {ttm && ttm.basis ? (
             <p className="mt-3 text-sm">
               Last twelve months to {day(ttm.end)} ({ttm.basis === "four quarters" ? "the last four quarters added up" : "the last fiscal year, because four quarters in a row are not on file"}): revenue <span className="font-mono">{money(ttm.revenue)}</span>, net income <span className="font-mono">{money(ttm.netIncome)}</span>, profit a share <span className="font-mono">{perShare(ttm.eps)}</span>, free cash flow <span className="font-mono">{money(ttm.freeCashFlow)}</span>.

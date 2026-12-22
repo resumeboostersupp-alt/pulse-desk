@@ -7,7 +7,8 @@
 // (market.functions.ts loadGrowth); sec.gov refuses the machine this was written on, so no live answer was seen here.
 import { REVENUE_TAGS, daysBetween, quarterlyRevenue, type Fact } from "../feed-math.ts";
 import { secHeaders } from "./sec-contact.ts";
-import { classSafeShares, splitMultiple, usableShares, type ShareCount, type Split } from "../value/score.ts";
+import { classSafeShares, usableShares, type ShareCount, type Split } from "../value/score.ts";
+import { shareSpan, unknownText } from "../pipeline12/share-change.ts";
 
 export class SecRefused extends Error {
   status: number;
@@ -516,6 +517,8 @@ export type Valuation = {
   marketValue: number | null;
   /** The share count the market value is on (classSafeShares: a one-class cover count is replaced by the diluted average). */
   shares?: ShareCount | null;
+  /** pipeline12: why the market value or the P/E is empty when a listed share change of unknown kind is in the way. */
+  basisNote?: string | null;
   /** Price over the last twelve months' profit a share; over sales; over stockholders' equity; free cash flow over market value. */
   priceToEarnings: Ratio;
   priceToSales: Ratio;
@@ -538,11 +541,17 @@ const ratio = (a: number | null | undefined, b: number | null | undefined): Rati
 export function valuation(f: Fundamentals | null | undefined, price: number | null | undefined, splits: readonly Split[] = [], today: string = new Date().toISOString().slice(0, 10)): Valuation {
   const p = okNum(price) && price > 0 ? price : null;
   const counted = usableShares(classSafeShares(f, splits));
-  const shares = counted ? counted.value * splitMultiple(splits, counted.asOf, today) : null;
+  // pipeline12 (amendment 2026-12-22-pipeline12-same-day-shares): the count and the profit a share are brought to the
+  // price's day through the listed splits only. A listed change of unknown kind (a spin-off or a stock dividend: CMCSA
+  // 1.067) after the count's date leaves no market value, and one after the filing leaves no P/E; `basisNote` says why.
+  const span = counted ? shareSpan(splits, counted.asOf, today) : null;
+  const shares = counted && span && !span.unknown.length ? counted.value * span.multiple : null;
   const marketValue = p != null && shares != null ? p * shares : null;
-  const eps = okNum(f?.ttm.eps) ? (f!.ttm.eps as number) / (f!.filed ? splitMultiple(splits, f!.filed, today) : 1) : f?.ttm.eps;
+  const epsSpan = f?.filed ? shareSpan(splits, f.filed, today) : null;
+  const eps = epsSpan?.unknown.length ? null : okNum(f?.ttm.eps) ? (f!.ttm.eps as number) / (epsSpan?.multiple ?? 1) : f?.ttm.eps;
+  const notes = [counted && span?.unknown.length ? `No market value: ${unknownText(span.unknown, `the share count's date (${counted.asOf})`)}.` : null, f?.filed && epsSpan?.unknown.length ? `No P/E: ${unknownText(epsSpan.unknown, `the newest filing (${f.filed})`)}.` : null].filter((x): x is string => !!x);
   return {
-    price: p, marketValue, shares: counted,
+    price: p, marketValue, shares: counted, basisNote: notes.length ? notes.join(" ") : null,
     priceToEarnings: ratio(p, eps),
     priceToSales: ratio(marketValue, f?.ttm.revenue),
     priceToBook: ratio(marketValue, f?.latest?.equity),

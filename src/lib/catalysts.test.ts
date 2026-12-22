@@ -39,14 +39,21 @@ test("market calendar: December 2026 has quad witching and the S&P rebalance on 
   assert.deepEqual(on("2027-01-01"), ["market-holiday"]);
 });
 
-test("the BLS hand table covers the next 60 days for CPI, jobs and PPI (extend it from BLS's schedule when this fails)", () => {
+test("BLS dates past the hand table come from FRED's stored copy; the table wins where both hold a month (pipeline12)", async () => {
+  const { blsFromFred, blsKnownThrough } = await import("./catalysts.ts");
   const today = new Date().toISOString().slice(0, 10);
-  const horizon = addDays(today, 60);
-  for (const kind of ["cpi", "jobs", "ppi"] as const) {
-    const last = BLS_TABLE.filter((r) => r.kind === kind).map((r) => r.date).sort().at(-1)!;
-    assert.ok(last >= horizon, `${kind}: the table ends ${last}, before ${horizon}`);
-  }
-  // No gap of more than 40 days between releases of a kind.
+  const last = BLS_TABLE.filter((r) => r.kind === "cpi").map((r) => r.date).sort().at(-1)!;
+  // FRED's answer shape (sources3 loadBlsDates keeps { dates: { cpi: [...] } }): one month the table holds, two after it.
+  const later = [addDays(last, 33), addDays(last, 61)];
+  const stored = blsFromFred({ cpi: [last, ...later] });
+  assert.equal(stored.length, 3);
+  assert.match(stored[1].at, /T1[23]:30:00\.000Z$/, "8:30 AM in New York");
+  const list = macroCatalysts(last < today ? today : addDays(last, -1), 120, stored).filter((c) => c.kind === "cpi");
+  assert.equal(list.filter((c) => c.date === last).length, 1, "the table's row only, not a second from FRED");
+  for (const d of later) assert.ok(list.some((c) => c.date === d && /FRED/.test(c.source)), d);
+  assert.equal(blsKnownThrough(stored).cpi, later[1]);
+  assert.equal(blsKnownThrough([]).cpi, last);
+  // No gap of more than 40 days between releases of a kind in the hand table.
   for (const kind of ["cpi", "jobs", "ppi"] as const) {
     const d = BLS_TABLE.filter((r) => r.kind === kind).map((r) => Date.parse(r.date)).sort((a, b) => a - b);
     for (let i = 1; i < d.length; i++) assert.ok(d[i] - d[i - 1] <= 40 * 86400000, `${kind} gap before ${new Date(d[i]).toISOString().slice(0, 10)}`);

@@ -51,3 +51,47 @@ test("a second store's close of the spike's day says whether the bar is the Scre
   assert.equal(judgeSpike(s, 0.15), "both");
   assert.equal(judgeSpike(s, null), "unchecked");
 });
+
+test("basis groups: a split's earlier sessions form one group; noise days under the bar do not", async () => {
+  const { stepsOf, seenBy } = await import("./basis.ts");
+  const rows = [
+    ...["d1", "d2", "d3"].map((day) => ({ symbol: "SITM", day, r: 3.0001 })),
+    { symbol: "SITM", day: "d4", r: 1.0001 },
+    { symbol: "NOISE", day: "d1", r: 1.01 },
+  ];
+  const s = stepsOf(rows, 2);
+  assert.deepEqual(s.map((x) => [x.symbol, x.ratio, x.sessions, x.from, x.to]), [["SITM", 3.0001, 3, "d1", "d3"]]);
+  assert.ok(seenBy({ symbol: "SITM", day: "d5", factor: 1 / 3, list: "x" }, s));
+  assert.equal(seenBy({ symbol: "SITM", day: "d0", factor: 3, list: "x" }, s), null, "a group after the split's day is not that split");
+});
+
+test("share changes: whole and small ratios are splits; the spin-offs and stock dividends of p11-splits are not", async () => {
+  const { isShareSplit } = await import("./share-change.ts");
+  for (const r of [2, 3, 38, 0.5, 1 / 6, 0.167, 0.013, 1 / 75, 1.5, 1.25, 4 / 3, 1.333, 8 / 9, 0.889, 0.2, 5, 0.3333333333333333]) assert.ok(isShareSplit(r), `split ${r}`);
+  for (const r of [1.067, 1.037, 1.086, 1.057, 1.03, 1.05, 1.008, 1.01, 1.241, 1.328, 6.665, 1.323, 0.888, 1.385, 1.04]) assert.ok(!isShareSplit(r), `not a split ${r}`);
+});
+
+test("CMCSA (failing first: the 1.067 spin-off of 2026-01-05 multiplied a 2025 count, 6.7% too high): no market value, and why", async () => {
+  const { marketValue, marketValueOnDay } = await import("../value/score.ts");
+  const splits = [{ day: "2026-01-05", ratio: 1.067 }];
+  assert.ok(Math.abs(marketValue(30, 3.7e9, "2025-10-20", splits, "2026-12-18")! - 30 * 3.7e9 * 1.067) < 1, "the registered graders' rule is unchanged");
+  const r = marketValueOnDay(30, 3.7e9, "2025-10-20", splits, "2026-12-18");
+  assert.equal(r.value, null);
+  assert.match(r.why!, /1\.067 on 2026-01-05/);
+  assert.equal(marketValueOnDay(30, 3.7e9, "2026-01-20", splits, "2026-12-18").value, 30 * 3.7e9, "a count dated after it is the day's count");
+  // A real split and Marketstack's copy of it: once, with the fuller ratio.
+  assert.ok(Math.abs(marketValueOnDay(14, 6e6, "2026-06-30", [{ day: "2026-10-08", ratio: 0.167 }, { day: "2026-10-08", ratio: 1 / 6 }], "2026-12-18").value! - 14e6) < 1e-3);
+});
+
+test("the company page's valuation: no market value or P/E across a listed change of unknown kind, with the note", async () => {
+  const { valuation } = await import("../outside/sec-facts.ts");
+  const f = { shares: { value: 1e6, asOf: "2025-10-20", basis: "cover page" }, quarters: [], years: [], filed: "2025-10-30", ttm: { end: "2025-09-30", eps: 2, revenue: 1e8, netIncome: 2e6, freeCashFlow: 1e6, basis: "four quarters" }, latest: { equity: 5e7 } } as never;
+  const v = valuation(f, 40, [{ day: "2026-01-05", ratio: 1.067 }], "2026-12-18");
+  assert.equal(v.marketValue, null);
+  assert.equal(v.priceToEarnings.value, null);
+  assert.match(v.basisNote ?? "", /No market value: .*No P\/E: /);
+  const w = valuation(f, 40, [{ day: "2026-01-05", ratio: 2 }], "2026-12-18");
+  assert.equal(w.marketValue, 40 * 2e6);
+  assert.equal(w.priceToEarnings.value, 40);
+  assert.equal(w.basisNote, null);
+});

@@ -18,6 +18,7 @@
 import type { Fundamentals } from "../outside/sec-facts.ts";
 import type { ValueFacts, ValueYear } from "./facts.ts";
 import { oneEach } from "../pipeline11/same-split.ts";
+import { shareSpan, unknownText } from "../pipeline12/share-change.ts";
 
 export const VALUE_ID = "2026-12-14-value1-value-score-forward";
 
@@ -86,6 +87,21 @@ export function splitMultiple(splits: readonly Split[], after: string, through: 
 export function marketValue(close: number | null, shares: number | null, sharesAt: string | null, splits: readonly Split[], day: string): number | null {
   if (!ok(close) || close <= 0 || !ok(shares) || shares <= 0 || !sharesAt) return null;
   return close * shares * splitMultiple(splits, sharesAt, day);
+}
+
+/**
+ * pipeline12 (amendment 2026-12-22-pipeline12-same-day-shares): the market value on the close's own day. The filed
+ * count is brought to that day through the listed SPLITS after its date only (pipeline12/share-change.ts). A spin-off
+ * or distribution listed as a split (CMCSA 1.067) adds no share; a stock dividend (CBSH 1.05) does, and by its ratio the
+ * two cannot be told apart, so a listed change of that kind after the count's date leaves no market value, and says so.
+ * `marketValue` above (every listed ratio) stays as the registered graders read it, and for month closes that Yahoo
+ * adjusted by the same list.
+ */
+export function marketValueOnDay(close: number | null, shares: number | null, sharesAt: string | null, splits: readonly Split[], day: string): { value: number | null; why: string | null } {
+  if (!ok(close) || close <= 0 || !ok(shares) || shares <= 0 || !sharesAt) return { value: null, why: null };
+  const span = shareSpan(splits, sharesAt, day);
+  if (span.unknown.length) return { value: null, why: unknownText(span.unknown, `the share count's date (${sharesAt})`) };
+  return { value: close * shares * span.multiple, why: null };
 }
 
 /** A cover-page or balance-sheet count below this share of the diluted average (same share basis) is read as one share class. */
@@ -230,8 +246,9 @@ export function figuresOf(x: ValueInput): { row: Omit<ValueRow, "sectorPct" | "p
   if (!ok(f.ttm.revenue) || f.ttm.revenue <= 0) return { s: x.s, why: "no revenue in the last twelve months" };
   const counted = classSafeShares(f, x.splits);
   const shares = usableShares(counted);
-  const mv = marketValue(x.close, shares?.value ?? null, shares?.asOf ?? null, x.splits, x.day);
-  if (mv == null) return { s: x.s, why: counted && counted.value == null ? `no share count to value it on: ${counted.why}` : "no filed share count, so no market value" };
+  const onDay = marketValueOnDay(x.close, shares?.value ?? null, shares?.asOf ?? null, x.splits, x.day);
+  const mv = onDay.value;
+  if (mv == null) return { s: x.s, why: onDay.why ? `no market value: ${onDay.why}` : counted && counted.value == null ? `no share count to value it on: ${counted.why}` : "no filed share count, so no market value" };
   const finance = x.sector === VALUE_RULE.financeSector;
   const bal = f.latest;
   // Enterprise value from the newest balance sheet. A company that files no debt figure is read as having none (the

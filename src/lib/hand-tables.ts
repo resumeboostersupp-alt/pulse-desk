@@ -22,7 +22,8 @@ const DAY = 86_400_000;
 const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T12:00:00Z`) + n * DAY).toISOString().slice(0, 10);
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / DAY);
 
-export type HandTable = { id: string; label: string; failsOn: string; todo: string };
+/** `after`: what happens on `failsOn` (default: its test turns CI red). */
+export type HandTable = { id: string; label: string; failsOn: string; todo: string; after?: string };
 export type HandTableItem = { id: string; level: "green" | "amber" | "red"; text: string; todo: string; failsOn: string };
 
 /** The day each table's test first fails on the real calendar. */
@@ -40,6 +41,6 @@ export function handTableItems(today: string, tables: HandTable[] = handTables()
     const left = daysBetween(today, t.failsOn);
     const level = left <= RED_DAYS ? "red" : left <= WARN_DAYS ? "amber" : "green";
     const when = left > 0 ? `in ${left} day${left === 1 ? "" : "s"} (${t.failsOn})` : `since ${t.failsOn}`;
-    return { id: t.id, level, failsOn: t.failsOn, todo: t.todo, text: `${t.label[0].toUpperCase()}${t.label.slice(1)} need${left > 0 ? "s" : "ed"} re-reading: its test turns CI red ${when}.` };
+    return { id: t.id, level, failsOn: t.failsOn, todo: t.todo, text: `${t.label[0].toUpperCase()}${t.label.slice(1)} need${left > 0 ? "s" : "ed"} re-reading: ${t.after ?? "its test turns CI red"} ${when}.` };
   });
 }

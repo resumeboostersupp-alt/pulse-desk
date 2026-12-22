@@ -233,7 +233,35 @@ export function marketCatalysts(from: string, days = WINDOW_DAYS): Catalyst[] {
   return out;
 }
 
-export type StoredRelease = { kind: "gdp" | "pce" | "census" | "auction"; title: string; at: string; source: string; url: string | null };
+export type StoredRelease = { kind: "gdp" | "pce" | "census" | "auction" | "cpi" | "jobs" | "ppi"; title: string; at: string; source: string; url: string | null };
+
+/**
+ * pipeline12 (brief item 4): CPI, jobs and PPI dates past the hand table, from FRED's copy of BLS's schedule, which the
+ * site already reads every 12 hours with its own key (kv feed:bls-dates-fred, sources3.server.ts loadBlsDates; FRED
+ * gives up to six dates ahead per release). www.bls.gov itself is refused and never asked. Pure: the dates in, rows out.
+ */
+export const BLS_FRED_SOURCE = "FRED's copy of the BLS release schedule (api.stlouisfed.org); the time is BLS's standing 8:30 AM ET";
+export function blsFromFred(dates: Partial<Record<string, string[]>> | null | undefined): StoredRelease[] {
+  const out: StoredRelease[] = [];
+  for (const kind of ["cpi", "jobs", "ppi"] as const) {
+    const name = kind === "cpi" ? "Consumer prices (CPI)" : kind === "jobs" ? "Jobs report (employment situation)" : "Producer prices (PPI)";
+    for (const d of dates?.[kind] ?? []) if (/^\d{4}-\d{2}-\d{2}$/.test(d)) out.push({ kind, title: name, at: new Date(easternToUtcMs(d, 8, 30)).toISOString(), source: BLS_FRED_SOURCE, url: kind === "cpi" ? "https://fred.stlouisfed.org/release?rid=10" : kind === "jobs" ? "https://fred.stlouisfed.org/release?rid=50" : "https://fred.stlouisfed.org/release?rid=46" });
+  }
+  return out;
+}
+/** 8:30 in New York on `day`, in ms (EST or EDT by the US rule: second Sunday of March to first Sunday of November). */
+function easternToUtcMs(day: string, h: number, m: number): number {
+  const y = Number(day.slice(0, 4));
+  const sunday = (month: number, nth: number) => { const first = new Date(Date.UTC(y, month, 1)).getUTCDay(); return 1 + ((7 - first) % 7) + 7 * (nth - 1); };
+  const start = `${y}-03-${String(sunday(2, 2)).padStart(2, "0")}`, end = `${y}-11-${String(sunday(10, 1)).padStart(2, "0")}`;
+  const offset = day >= start && day < end ? 4 : 5;
+  return Date.parse(`${day}T00:00:00Z`) + (h + offset) * 3_600_000 + m * 60_000;
+}
+/** The last CPI, jobs and PPI date the lists know, from the hand table and the stored FRED rows. */
+export function blsKnownThrough(stored: readonly StoredRelease[] = []): Record<"cpi" | "jobs" | "ppi", string | null> {
+  const last = (k: "cpi" | "jobs" | "ppi") => [...BLS_TABLE.filter((r) => r.kind === k).map((r) => r.date), ...stored.filter((r) => r.kind === k).map((r) => easternParts(r.at).day)].sort().at(-1) ?? null;
+  return { cpi: last("cpi"), jobs: last("jobs"), ppi: last("ppi") };
+}
 
 /** New York day and "h:mm AM ET" of a UTC moment. */
 export function easternParts(iso: string): { day: string; time: string } {
@@ -265,6 +293,8 @@ export function macroCatalysts(from: string, days = WINDOW_DAYS, stored: readonl
   for (const s of stored) {
     const { day, time } = easternParts(s.at);
     if (!inWindow(day, from, to)) continue;
+    // A FRED date the hand table already holds (within 5 days: the same month's release) is the table's row.
+    if ((s.kind === "cpi" || s.kind === "jobs" || s.kind === "ppi") && BLS_TABLE.some((r) => r.kind === s.kind && Math.abs(Date.parse(r.date) - Date.parse(day)) <= 5 * 86_400_000)) continue;
     out.push({ kind: s.kind, scope: "macro", title: s.title, date: day, time, confidence: "scheduled", source: s.source, url: s.url });
   }
   return out;

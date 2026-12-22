@@ -6,7 +6,7 @@ import { handTableItems, handTables, RED_DAYS, WARN_DAYS } from "./hand-tables.t
 
 test("each table's fail day matches its own test's rule", () => {
   const t = Object.fromEntries(handTables().map((x) => [x.id, x.failsOn]));
-  assert.equal(t.network, "2027-02-05", "TABLE_CHECKED 2026-12-06 + 61 days (the test allows 60)");
+  assert.equal(t.network, "2027-02-21", "TABLE_CHECKED 2026-12-22 + 61 days (rows say \"not re-checked\" after 60)");
   assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(t.bls));
 });
 

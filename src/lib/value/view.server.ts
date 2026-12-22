@@ -262,12 +262,15 @@ export async function buildValueView(sql: Sql, deps: BuildDeps = {}): Promise<Va
   const { rows: ranked, notRanked: scoredOut } = rankValue(inputs);
   const notRanked = [...notCommon, ...scoredOut];
   const { splitMultiple, classSafeShares, usableShares } = await import("./score.ts");
+  const { shareSpan } = await import("../pipeline12/share-change.ts");
   const rows: ValueListRow[] = ranked.map((r, i) => {
     const inp = inputs.find((x) => x.s === r.s)!;
     const t = ctx.target.get(r.s);
     const tg = targetOf(t ?? null, r.close, !!t && splitMultiple(inp.splits, String(t.readAt).slice(0, 10), day) !== 1);
     const counted = usableShares(classSafeShares(inp.fund, inp.splits));
-    const sharesOut = counted ? counted.value * splitMultiple(inp.splits, counted.asOf, day) : null;
+    // pipeline12: the count on the day's shares through the splits only; a listed change of unknown kind leaves none.
+    const span = counted ? shareSpan(inp.splits, counted.asOf, day) : null;
+    const sharesOut = counted && span && !span.unknown.length ? counted.value * span.multiple : null;
     const mood = ctx.mood?.rows.get(r.s);
     const c: ValueContext = {
       target: tg.target, targetWhy: tg.why,

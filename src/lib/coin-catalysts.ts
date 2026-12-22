@@ -2,9 +2,10 @@
 // A coin has no earnings, dividends or splits; what moves on a date is the network itself (upgrades, hard forks, the
 // Bitcoin halving), derivatives expiries, and the market-wide macro days. No network, no database.
 //
-//   network      NETWORK_UPGRADES: a hand-entered table, each row with its source, read 2026-12-06. Rows whose date
-//                is a developer target and not locked are marked "estimated". The test in coin-catalysts.test.ts fails
-//                when the table's last-checked day is more than 60 days old, so it is re-read before it goes stale.
+//   network      NETWORK_UPGRADES: a hand-entered table, each row with its source, read TABLE_CHECKED. Rows whose date
+//                is a developer target and not locked are marked "estimated". More than 60 days after TABLE_CHECKED
+//                each row says so and reads "estimated" (pipeline12; no test fails on the calendar any more), and
+//                /api/health's hand:network item asks for a re-read before then (hand-tables.ts).
 //   halving      computed from the Bitcoin block height (mempool.space): every 210,000 blocks; ten minutes a block is
 //                the protocol's target, so the date is an estimate.
 //   derivatives  Deribit monthly expiries (last Friday of each month, 08:00 UTC; March, June, September and December
@@ -20,7 +21,21 @@ import { macroCatalysts, lastFriday, daysAway, type Confidence } from "./catalys
 import { addDays, isSession, previousSession } from "./nyse-calendar.ts";
 
 export const COIN_CATALYST_DAYS = 90;
-export const TABLE_CHECKED = "2026-12-06";
+/**
+ * pipeline12 (2026-12-22): the ETH rows were re-read on ethereum.org/roadmap/glamsterdam (mainnet "January 26, 2027 ·
+ * Date not yet confirmed"; it still lists the Hoodi fork of 2026-12-15 as the next milestone, so whether that fork went
+ * cleanly is not known from it). solana.com answered 429 and was not asked again; its one row (Alpenglow, 2026-10-21)
+ * is past and outside every window shown.
+ */
+export const TABLE_CHECKED = "2026-12-22";
+/** Days after TABLE_CHECKED from which each network row says plainly that it was not re-checked (no failing test). */
+export const STALE_AFTER_DAYS = 60;
+
+/** The plain dating a network row carries once the table is older than STALE_AFTER_DAYS on `day`, else null. */
+export function staleTableText(day: string): string | null {
+  const age = Math.round((Date.parse(`${day}T12:00:00Z`) - Date.parse(`${TABLE_CHECKED}T12:00:00Z`)) / 86_400_000);
+  return age > STALE_AFTER_DAYS ? `Not re-checked since ${TABLE_CHECKED} (${age} days): the date may have moved.` : null;
+}
 
 export type CoinCatalystKind = "network-upgrade" | "testnet-upgrade" | "halving" | "deribit-quarterly" | "deribit-monthly" | "cme-expiry" | "token-unlock" | "etf-decision" | "fomc" | "cpi" | "jobs";
 export type CoinCatalystScope = "network" | "derivatives" | "market-wide";
@@ -142,7 +157,8 @@ export function coinCatalysts(coin: string, from: string, opts: { days?: number;
   const out: CoinCatalyst[] = [];
   for (const u of NETWORK_UPGRADES) {
     if (u.coin !== c || !inWindow(u.date, from, to)) continue;
-    out.push({ kind: u.kind, scope: "network", coin: c, title: `${u.coin} ${u.name}`, date: u.date, time: u.time, confidence: u.confidence, source: u.source, url: u.url, detail: u.detail ?? null });
+    const stale = staleTableText(from);
+    out.push({ kind: u.kind, scope: "network", coin: c, title: `${u.coin} ${u.name}`, date: u.date, time: u.time, confidence: stale ? "estimated" : u.confidence, source: `${u.source} (read ${TABLE_CHECKED})`, url: u.url, detail: stale ? `${stale}${u.detail ? ` ${u.detail}` : ""}` : (u.detail ?? null) });
   }
   if (c === "BTC") {
     const h = halvingCountdown(opts.height ?? null, opts.nowMs ?? Date.parse(`${from}T12:00:00Z`));

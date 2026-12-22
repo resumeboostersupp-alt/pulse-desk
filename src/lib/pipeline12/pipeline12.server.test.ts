@@ -64,9 +64,46 @@ test("bar-spikes lists a pack close more than 3x from both neighbours and says t
   const c = [0.007, 0.007, 0.006, 0.007, 0.007, 0.007, 0.154, 0.005];
   await writePacks(sql, [{ symbol: "MECPF", pack: { d, c, v: d.map(() => 1000) }, longRead: null, reseed: false }, { symbol: "FLAT", pack: { d, c: d.map(() => 5), v: d.map(() => 1000) }, longRead: null, reseed: false }]);
   await sql.query("insert into closes_daily (symbol, day, close, source) values ('MECPF', '2026-12-17', 0.006, 'yahoo-spark')");
+  await uni(sql, "FLAT", 0.5, 5, d[7]);
   const r = (await runPipeline7(sql, new URLSearchParams("step=bar-spikes&s=MECPF"), now)) as { packs: number; spikes: number; rows: Array<{ symbol: string; day: string; close: number; verdict: string; subCent: boolean }>; shown: Record<string, unknown> };
   assert.equal(r.packs, 2);
   assert.equal(r.spikes, 1);
   assert.deepEqual([r.rows[0].symbol, r.rows[0].day, r.rows[0].close, r.rows[0].verdict], ["MECPF", "2026-12-17", 0.154, "bad bar"]);
   assert.ok(Array.isArray(r.shown.MECPF));
+  const rv = (r as unknown as { rowVsPack: { count: number; rows: Array<{ symbol: string; times: number }> } }).rowVsPack;
+  assert.deepEqual(rv.rows.map((x) => [x.symbol, x.times]), [["FLAT", 10]], "the row's 0.5 against the pack's 5 on the same day");
+});
+
+test("step=basis sees a split inside its window (failing first: one ratio over the whole window, so 0 stocks) and says what it compared", async () => {
+  const sql = await migratedDb();
+  const d = sessionsTo("2026-12-18", 30);
+  const split = d[15];
+  // A 1-for-6 on d[15]: closes_daily keeps as-traded closes times adj_factor 6 before it; Marketstack is as traded.
+  for (const [i, day] of d.entries()) {
+    const before = i < 15;
+    await sql.query("insert into closes_daily (symbol, day, close, adj_factor, source) values ('MINX', $1::date, $2, $3, 'yahoo-spark'), ('FLAT', $1::date, 10, 1, 'yahoo-spark')", [day, before ? 2.33 : 14, before ? 6 : 1]);
+    await sql.query("insert into marketstack_eod (symbol, day, close, volume) values ('MINX', $1::date, $2, 1000), ('FLAT', $1::date, 10, 1000)", [day, before ? 2.33 : 14]);
+  }
+  await sql.query("insert into marketstack_queue (symbol, ms_symbol, rank) values ('MINX', 'MINX', 1), ('FLAT', 'FLAT', 2)");
+  await sql.query("insert into price_adjustments (symbol, effective, factor, kind) values ('MINX', $1::date, 6, 'split')", [split]);
+  const r = (await runPipeline7(sql, new URLSearchParams("step=basis"), () => Date.parse("2026-12-19T06:44:00Z"))) as Record<string, { compared?: { stocks: number; sessions: number }; nothing?: string; rows?: Array<{ symbol: string; ratio: number; sessions: number; to: string }> }> & { recordedSplits: { seen: Array<{ symbol: string; by: string[] }>; unseen: unknown[] } };
+  const ms = r["Marketstack as traded / long store on today's basis"];
+  assert.deepEqual(ms.compared, { stocks: 2, sessions: 60, first: d[0], last: d[29] });
+  assert.deepEqual(ms.rows!.map((x) => [x.symbol, x.ratio, x.sessions, x.to]), [["MINX", 0.16667, 15, d[14]]]);
+  assert.deepEqual(r.recordedSplits.seen.map((s) => [s.symbol, s.by]), [["MINX", ["m/c"]]]);
+  assert.equal(r.recordedSplits.unseen.length, 0);
+  const scan = r["scan rows as read (screen_days_adj) / long store on today's basis (closes_daily x adj_factor)"];
+  assert.equal(scan.compared!.sessions, 0);
+  assert.match(scan.nothing ?? "", /no stock-session is held by both stores/);
+});
+
+test("step=share-changes lists a spin-off ratio across a kept share count, and leaves a real split out", async () => {
+  const sql = await migratedDb();
+  await sql.query("insert into marketstack_splits (symbol, day, factor) values ('CMCSA', '2026-01-05', 1.067), ('APH', '2026-09-03', 2)");
+  await sql.query("insert into kv (key, value, at) values ('sec-fundamentals:CMCSA', $1::jsonb, now())", [JSON.stringify({ data: { shares: { value: 3.7e9, asOf: "2025-10-20" }, filed: "2025-10-30" } })]);
+  const r = (await runPipeline7(sql, new URLSearchParams("step=share-changes"), now)) as { stocks: number; marketValueWithheld: string[]; peWithheld: string[]; rows: Array<{ symbol: string; countAsOf: string }> };
+  assert.equal(r.stocks, 1);
+  assert.deepEqual(r.marketValueWithheld, ["CMCSA"]);
+  assert.deepEqual(r.peWithheld, ["CMCSA"]);
+  assert.equal(r.rows[0].countAsOf, "2025-10-20");
 });

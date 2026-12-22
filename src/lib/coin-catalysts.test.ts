@@ -7,9 +7,18 @@ import * as C from "./coin-catalysts.ts";
 
 const TODAY = new Date().toISOString().slice(0, 10);
 
-test("the network table was checked within the last 60 days (re-read it before it goes stale)", () => {
-  const age = (Date.parse(`${TODAY}T00:00:00Z`) - Date.parse(`${C.TABLE_CHECKED}T00:00:00Z`)) / 86400_000;
-  assert.ok(age <= 60, `NETWORK_UPGRADES last checked ${C.TABLE_CHECKED}: re-read the sources and update TABLE_CHECKED`);
+test("past 60 days from its check the network table says so on each row instead of failing (pipeline12)", () => {
+  const late = new Date(Date.parse(`${C.TABLE_CHECKED}T12:00:00Z`) + 61 * 86400_000).toISOString().slice(0, 10);
+  assert.equal(C.staleTableText(C.TABLE_CHECKED), null);
+  assert.match(C.staleTableText(late) ?? "", new RegExp(`^Not re-checked since ${C.TABLE_CHECKED} \\(61 days\\)`));
+  const fresh = C.coinCatalysts("ETH", "2026-12-22", { days: 90 }).find((x) => x.kind === "network-upgrade")!;
+  assert.match(fresh.source, /\(read 2026-12-22\)$/);
+  assert.equal(fresh.confidence, "estimated", "Glamsterdam mainnet is pencilled, not locked (ethereum.org, read 2026-12-22)");
+  const ahead = C.NETWORK_UPGRADES.find((u) => u.date > late);
+  if (ahead) {
+    const row = C.coinCatalysts(ahead.coin, late, { days: 400 }).find((x) => x.scope === "network" && x.date === ahead.date)!;
+    assert.match(row.detail ?? "", /^Not re-checked since/);
+  }
 });
 
 test("every checked coin's next 90 days either lists a network event or says none is known", () => {

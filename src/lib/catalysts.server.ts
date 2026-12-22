@@ -40,6 +40,7 @@ import {
   type DividendRead,
   type EarningsRead,
   type StoredRelease,
+  blsFromFred,
   emptyRecord,
   liteOf,
   type Lite,
@@ -329,6 +330,9 @@ async function readMacro(sql: Sql, f: Fetcher, now: number, nasdaqOk: boolean, g
     const { easternToUtc } = await import("./outside/release-calendar.ts");
     macro.releases.push({ kind: "auction", title: `${a.term} Treasury ${a.kind} auction${a.reopening ? " (reopening)" : ""}`, at: new Date(easternToUtc(a.auctionDate, hour, Number(m))).toISOString(), source: "US Treasury (fiscaldata.treasury.gov)", url: "https://fiscaldata.treasury.gov/datasets/treasury-securities-auctions-data/" });
   }
+  // pipeline12: CPI, jobs and PPI dates past the hand table, from the FRED copy the site already keeps (no request here).
+  const fred = await kvGet<{ data?: { dates?: Partial<Record<string, string[]>> } | null }>(sql, "feed:bls-dates-fred").catch(() => null);
+  for (const r of blsFromFred(fred?.data?.dates)) if (r.at >= macro.at) macro.releases.push(r);
   let refused: Refused | null = null;
   if (nasdaqOk) {
     try {
