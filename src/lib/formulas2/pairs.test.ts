@@ -81,3 +81,14 @@ test("L2's descriptive read (clustered-gap.ts): two events of two rungs each, wo
   const one = clusteredGap([1, 3, -1, 1].map((gap, i) => ({ gap, event: String(i) })));
   assert.ok(Math.abs(one.clusteredSe! - one.iidSe!) < 1e-12);
 });
+
+test("L7 nit (props-book-line decimalOf): an American price between -100 and +100 is no price, so the prop is left out instead of read at 1.5", async () => {
+  const { parseBookProps } = await import("../props-book-line.ts");
+  const body = (over: string, under: string) => [{ events: [{ displayGroups: [{ markets: [{ key: "2W-OU", status: "O", period: { description: "Game", live: false }, description: "Total Rushing Yards - Blake Corum (LAR)", outcomes: [
+    { type: "O", status: "O", price: { handicap: "45.5", american: over } },
+    { type: "U", status: "O", price: { handicap: "45.5", american: under } },
+  ] }] }] }] }];
+  assert.equal(parseBookProps(body("-115", "-105"))[0].overDec, 1 + 100 / 115);
+  assert.deepEqual(parseBookProps(body("+50", "-105")), [], "before: +50 read as 1.5 (a 67% chance)");
+  assert.equal(parseBookProps(body("EVEN", "-120"))[0].overDec, 2);
+});

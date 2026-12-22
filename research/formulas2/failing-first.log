@@ -3,3 +3,6 @@ F1 measurePack 4x spike 100 sessions back: range52 before 0.021458658087625627, 
 F1 measurePack spike on the session before the newest: ret1 before null, expected null
 F2 Screen everything, 4x spike 30 sessions back in the long store: off52 before -0.7473443223443224, expected 0; rsi14 before 100, expected 100; breadth highs before 0, expected 1
 F3 price-quality cleanBars 10,10,40,10,10: dropped before [], expected [40]
+F4 props-book-line +50: before [1.5], expected []
+F5 guardDayChange MECPF 0.007 -> 0.005: before change -0.2857142857142857, expected null (under a cent)
+F5 guardDayChange 0.0001 -> 0.0002: before change 1, expected null

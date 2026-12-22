@@ -53,6 +53,76 @@ would have put Monday 12-21's Asian sessions on Sunday 12-20). One Shenzhen row 
 older row, not a bar of the new rule. Mumbai's 15 "one behind" are the session before, read before Mumbai's close in.
 Marketstack holds none of these listings' days (`compared` 0), so a second-store check of the dates is not possible.
 
+## Part b
+
+Registered first, each alone with its test-ledger line: amendment `2026-12-22-formulas2-uncertain-copy-and-sub-cent-rows`
+(8d5c6b7d) and the descriptive read `2026-12-22-formulas2-crowd-gap-clustered` (99e78f81).
+
+### W2. Two price copies that disagree, shown without a word outside the directory
+
+| | |
+|---|---|
+| Where | screener-every.server.ts rowOf (Every stock, and the lists built from its rows: Movers, Opportunities, Best buys), market.functions.ts loadSeries and desk.tsx (the stock page's price line) |
+| Reached | GLTR (every-stock row 151.70 against the pack's 15.17 on 12-18, 10x) and MECPF (0.005 against 0.11, 22x), both "uncertain" in pipeline13's census of 11:32Z. pipeline13 put the sentence on the directory and the listing page; skipForRatings was written for the other readers and never wired (grep: no caller) |
+| Error | Every stock showed GLTR's day, 5- and 20-session moves, 52-week range and rating from one of the two copies; the stock page showed the chart's price with no doubt said |
+| Fix | rowOf: a stock with an uncertain copy keeps its close and shows pipeline13's sentence, with no move, range, 63-day flag, rating or rank. The stock page shows the same sentence beside the price. Read from the same kept census |
+| Test | formulas2.test.ts "Every stock rows (rowOf)": GLTR's case shows a move before, none after, and the sentence |
+
+### W3. Percentage moves on a $0.0001 step
+
+| | |
+|---|---|
+| Where | the directory and the listing page's day change (pipeline13 guardDayChange), Every stock's day, 5- and 20-session moves (rowOf) |
+| Reached | 657 of pipeline12's spikes are under a cent; any stock under a cent. 0.0001 to 0.0002 is +100% and passed every guard (2x is under the 3x jump bar); MECPF's -28.6% (0.007 to 0.005) is two steps |
+| Fix | src/lib/formulas2/ticks.ts: a move whose either end is under $0.01 is not shown; the reason gives one step's share of the price (FINRA's $0.0001 minimum increment under $1). The close and the rating stay |
+| Test | formulas2.test.ts "the sub-cent floor"; failing first F5 (0.0001 -> 0.0002 read +100%; MECPF read -28.6%) |
+
+### Cross-runtime pairs (brief item 4)
+
+| Pair | Where | Agree? | Test |
+|---|---|---|---|
+| Spike rule, TypeScript and SQL | spikes.ts spikeDaysOut / SPIKE_FREE_SQL (Screen everything, breadth) | yes, on SITM's closes with IHPCF's dip, an exact-3x close, a 3.01x one and a two-day run | pairs P1 |
+| Screener bars and market-page bad prints | packBars / price-quality cleanBars | were 3x-with-stretch against 5x inclusive; now the same days (cleanBars made strict, 3x) | pairs P2 |
+| 52-week range, pack and long store | range52Of / scanRowsOf (SQL) | disagreed once the pack side left spikes out; the SQL side now takes the same rule; agree to 1e-9 | pairs P3 |
+| Newest-close jump | ratings4 newestJump / pipeline13 guardDayChange | yes: both act over 3x and not at exactly 3x, either way | pairs P4 |
+| 52-week reading on the chip, header and Screener | asset-signal, ticker-header, screen-all | differ by design (dataaudit11: three readings of the same words) | owner item, unchanged |
+| RSI | screen-all rsiFrom and signals.ts rsiAt (simple), indicators.ts rsi (Wilder) | differ by design, each labelled | choice, unchanged |
+| Day move | screener-every sessionMoves (sessions) / screens.ts metricsAt (stored bars) | differ only over a missing session; metricsAt is read by registered tests | choice, unchanged |
+
+### formulas1 L1, L2, L7
+
+- L1 (nfl-game-model CR0): owner item, unchanged.
+- L2 (combine.ts iid error): the clustered figure is registered as a NEW descriptive read beside the scored one, with its
+  scorer (clustered-gap.ts, hand-worked in pairs.test.ts). Not read: its cases come from api.elections.kalshi.com, which
+  refuses this Mac; it can run only where the scored study ran (GitHub Actions), by the integrator's choice. The scored
+  verdicts stand.
+- L7: fixed the display ones: props-book-line decimalOf took "+50" as 1.5 (a 67% chance; failing first F4), now no
+  price; nfl-role-news's comment says CR1. Left as registered or nil-effect: the four Newey-West Bartlett weights,
+  catalysts5 liftInterval index, calibration bucket ties, signals.ts MACD seed (display, the Reads tab; dataaudit11 rated it low; not measured here),
+  exploder-forward's holiday list (registered).
+
+### Owner items (listed, not changed)
+
+- Annualisation (dataaudit11): portfolio.ts yearly swing uses the population sd (n) where the rest use the sample sd
+  (n-1): 0.2% on 252 days. Cboe's expected move scales by sessions/252 where the VIX convention is calendar days/365
+  (within 1-2%). Every realised volatility scales by sqrt(252), not by the sessions actually held; FX by sqrt(260),
+  coins by sqrt(365). Dividend growth and profit growth compound (CAGR); lock-in returns compound to a year (labelled).
+- The three 52-week readings (closes over 365 days, intraday over 252 bars, closes over 252 bars).
+- L1: CR0 vs CR1 for the NFL forward entries before their judge dates.
+
+### Currency, units and time (checked, not changed)
+
+- A foreign listing's close is shown "(local currency)" (universe-wide.ts). Dividend yields read the payment and the
+  price from the same Yahoo answer, so the same currency, except listings quoted in pence and paid in pounds: pipeline7
+  found six foreign payers whose amounts look like other-currency or net figures. Left: no stored third source says
+  which unit each payment is in.
+- ADR ratios: a market value from an SEC cover-page share count (ordinary shares) times the ADR's price is off by the
+  ADR ratio. No stored source holds ADR ratios; classSafeShares' 4x tolerance catches only large ones. Left: an owner
+  decision on a source.
+- "As of": market.functions' asOf is the newest bar's own time, not the read time; the directory's age is counted in
+  NYSE sessions (formulas1 F2). Day boundaries: Asia-Pacific bars on their own exchange's day (L4, proved above); US
+  stocks on the New York day (formulas1 F3, pipeline7). Not swept file by file this round.
+
 ## Dry-run routes (read only)
 
 1. `?only=pipeline7&step=spike-reach` (up to 200 s): `packsWithSpike`, `spikeDaysLeftOut`, `figuresReached` per field
@@ -69,3 +139,30 @@ Marketstack holds none of these listings' days (`compared` 0), so a second-store
 - fix: A one-day price spike that no second source confirms (a close more than 3 times above or below the days either side, undone the next day) no longer sets a stock's 52-week high or low, its range, its usual move or its rating on the Screener, the Signal card, Screen everything and the Live tab's highs and lows. (fix)
 - fix: Market pages' daily charts and volatility leave out a one-day spike of 3 times or more, the same rule as the Screener, instead of only 5 times or more. (fix)
 - data: The price check now keeps which one-day spikes another store also holds, so a confirmed spike stays in the figures. (data)
+- fix: Every stock and the stock page say when two stored copies of a stock's price disagree with nothing to settle them (GLTR 151.70 against 15.17), and show no move or rating from either. (fix)
+- fix: A stock under a cent no longer shows a percentage move, since one price step there is more than 1% of the price (0.0001 to 0.0002 read +100%). (fix)
+- fix: A bookmaker's price between -100 and +100 is no longer read as odds on the props board. (fix)
+- model: The crowd-combination studies get a second, descriptive error clustered by event beside their registered verdict, which stands. (model)
+
+## Not verified
+
+- Nothing has run on the deployed server: the reach counts, the census's confirmed spikes, the GLTR/MECPF lines on
+  Every stock and the stock page, and the sub-cent floor on live rows are verified by tests only.
+- The stock page's sentence (desk.tsx) was not seen in a browser (no browser on this Mac).
+- The L2 clustered read has not been run (refused host from this Mac).
+- The machine was loaded: ux1.test.ts's 3-second replay budget failed once under the clock-ahead run (3,041 ms) and
+  passed alone; not touched by this round.
+
+## Left, and why
+
+- ratings5 and bets12 rows of the inventory: not on main when written.
+- Pence/pound dividends and ADR ratios: no stored source to settle them (above).
+- A census of spikes that only the long store holds: the reach route counts them; a confirmation list of their own
+  would need a second store for the scan stocks' long history (Marketstack's moves pass may give it).
+
+## Deliberately skipped (low value)
+
+- A shared statistics module for the agreeing copies (formulas1's reason stands).
+- Re-deriving registered scorers (challengers, the NFL CR0, Newey-West copies): registered, and their verdicts cannot move.
+- A per-page "as of" sweep: formulas1 and pipeline7 fixed the stamps found; no new one was seen.
+

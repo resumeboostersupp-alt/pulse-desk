@@ -51,7 +51,8 @@ const decimalOf = (price: Record<string, unknown> | undefined): number | null =>
   if (Number.isFinite(d) && d > 1) return d;
   const a = String(price?.american ?? "").trim().toUpperCase();
   const n = a === "EVEN" ? 100 : Number(a);
-  if (!Number.isFinite(n) || n === 0) return null;
+  // formulas2 (formulas1 L7): American odds are +100 or more, or -100 or less (EVEN is +100); between them is no price.
+  if (!Number.isFinite(n) || Math.abs(n) < 100) return null;
   return n > 0 ? 1 + n / 100 : 1 + 100 / -n;
 };
 

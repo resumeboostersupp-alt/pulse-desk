@@ -419,7 +419,7 @@ export function baselineOf(games: UsageGame[], before: number): { snap: number; 
 /** Signed change: next minus baseline for "bigger", baseline minus next for "smaller". */
 export const signed = (claim: "bigger" | "smaller", next: number, base: number) => (claim === "bigger" ? next - base : base - next);
 
-/** Mean and t with a standard error clustered by `cluster` (CR0, small-sample factor G/(G-1)). */
+/** Mean and t with a standard error clustered by `cluster` (CR1: CR0 with the small-sample factor G/(G-1)). */
 export function clusteredT(values: number[], clusters: Array<string | number>): { mean: number | null; se: number | null; t: number | null; n: number; groups: number } {
   const n = values.length;
   if (!n) return { mean: null, se: null, t: null, n: 0, groups: 0 };
