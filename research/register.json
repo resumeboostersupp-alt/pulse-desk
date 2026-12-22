@@ -9000,6 +9000,42 @@
       "judgeOn": "the first successful run",
       "testLedger": "src/lib/test-ledger.ts entry \"2026-12-22-sentiment5-btc-fund-flows-history\" (not yet run until the results file is scored).",
       "entered": "sentiment5 builder, before the scorer, the workflow or any flow-to-return figure existed; this builder made no TFTC or Coinbase read."
+    },
+    {
+      "id": "2026-12-22-formulas2-one-session-spike-not-a-price",
+      "registered": "2026-12-22",
+      "registeredAt": "2026-12-22T18:20Z",
+      "family": "formulas2-2026-12-22",
+      "kind": "amendment",
+      "amends": "the bars the Screener's row, the market page's Signal card and the Screener audit measure a stock outside the nightly scan from (screener-every.ts packBars / measurePack), and, through those bars, the formation readings of the covered entries below. Changes no pass rule, line, cost, placebo, horizon, cell, multiple-testing family, judging date or scorer.",
+      "owner": "\"Let's continue auditing our formulas and data for weaknesses and upgrade them\" (2026-12-22).",
+      "defect": [
+        "pipeline12's census of 2026-12-22 10:30Z (?only=pipeline7&step=bar-spikes, 24,543 Screener packs, stoppedEarly false) found 1,741 stored closes more than 3x above or below both neighbouring closes: 1,688 with no second store holding the day, 9 that another store shows too, 44 newest bars (ratings4's newest-jump rule). 657 are under a cent.",
+        "packBars left out only a stretch that opens with a 5x step and comes back within 25% (marketstack.ts badRunDays), so a 3x-5x one-session spike, or a larger one whose next close does not come back that close (180 of the 500 largest), stayed in the bars: it set the 52-week range and 'at a 52-week high', the 63-day high and low, the usual move behind x usual and the indicator facts the verdict reads. Hand-worked: a 4x spike 100 sessions back put a close near the walk's top at 2% of its 52-week range instead of 81% (research/formulas2/failing-first.log)."
+      ],
+      "rule": [
+        "1. A stored close more than 3x above both neighbouring closes, or below both, with a close after it (pipeline12/bar-spikes.ts spikesOf, interior bars only) is left out of the bars every figure is measured from (src/lib/formulas2/spikes.ts spikeDaysOut), after the existing stretch and bad-print filters.",
+        "2. It stays when another store holds the same close for that session: the price-checks census (?only=pipeline7&step=price-checks, kv pipeline13-price-checks spikesConfirmed) lists such days by pipeline12's own spike verdict 'another store shows it too' (closes_daily x adj_factor or Marketstack's bar within 1.5x of the spike and not within 3x of both neighbours). Before the census is applied the list is empty and every spike is left out.",
+        "3. The newest close is not covered: it stays ratings4's newest-jump rule (2026-12-22-ratings4-newest-jump-not-rated).",
+        "4. A day move whose previous session is a left-out spike is empty, with that reason (screener-every.ts gapText)."
+      ],
+      "coversNamed": [
+        "2026-12-14-signals1-indicator-rule-forward",
+        "2026-12-20-screener2-wide-indicator-forward",
+        "2026-12-20-screener3-opportunities-forward",
+        "2026-12-21-screener4-best-buys-forward",
+        "2026-12-21-signals1-indicator-forward",
+        "2026-12-22-ratings4-buy-challengers-forward"
+      ],
+      "coversByCode": [
+        "src/lib/formulas2/spikes.ts",
+        "src/lib/screener-every.ts",
+        "src/lib/screener-every.server.ts",
+        "src/lib/signals/asset-signal.server.ts"
+      ],
+      "effective": "the first Screener build and Signal card read on the deployed code; rows already written are never rewritten.",
+      "unchanged": "Every pass bar, verdict, horizon, label, cost and grader. The nightly scan's own rows (screen_days, screens.ts metricsAt, which registered tests read) are not changed. Screen everything's history fields and the Live tab's breadth (pipeline7/history-sql.ts) take the same rule; they are display and no entry scores them. Stored closes are not changed.",
+      "entered": "2026-12-22 by the formulas2 builder, alone in its commit, before the code."
     }
   ]
 }
