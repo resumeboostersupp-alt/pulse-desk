@@ -9,6 +9,30 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-22",
+    title: "Sentiment says how fresh it is and what it rests on",
+    changes: [
+      { kind: "fix", text: "Large stocks' company headlines are re-read when a day old, so a stock page's news score no longer rests on stories a week or more old." },
+      { kind: "fix", text: "Headlines about class shares such as Berkshire Hathaway B now reach their pages (they were stored as BRK.B and the pages ask for BRK-B)." },
+      { kind: "fix", text: "Best bets' \"price moved with no news\" reason no longer fires when the site's news reading for that question is over 2 hours old." },
+      { kind: "fix", text: "Every news sentiment score says when its newest counted story was published, and a score whose newest story is over a week old (three days for coins) is marked stale instead of worded as a lean." },
+      { kind: "fix", text: "A fear gauge whose newest value is days old no longer shows a zone such as \"extreme fear\"." },
+      { kind: "model", text: "The bitcoin fund-flow figures on the Crypto tab were tested once on their history: five sessions of money in did not rank bitcoin's next five days (did not pass); the tab says so." },
+      { kind: "feature", text: "One line beside every news score says how many stories and outlets it rests on, its as-of time and its tested status with the dates." },
+    ],
+  },
+  {
+    date: "2026-12-22",
+    title: "Our nearest edge broke under attack",
+    changes: [
+      { kind: "model", text: "The likely-laggard short, our nearest miss, was attacked with ten checks written down first; it broke under realistic borrow costs and did not work before 2016, so it stays \"did not survive\"." },
+      { kind: "data", text: "Four dividend ideas (first dividends, raises of 10% or more) were tested after costs against the whole register's false-discovery check; none survived." },
+      { kind: "feature", text: "The likely-laggard lists are now also read as a short, forward, against random names of the same day; the first result is due in mid-2027." },
+      { kind: "feature", text: "The insider-buying clusters record now has its grader, which says when the SEC Form 4 store behind it is stale instead of showing zero." },
+      { kind: "fix", text: "What works lists the attack's breaks and the dividend results from the run's own file." },
+    ],
+  },
+  {
+    date: "2026-12-22",
     title: "One-day price spikes no longer set highs, lows or ratings",
     changes: [
       { kind: "fix", text: "A one-day price spike that no second source confirms (a close more than 3 times above or below the days either side, undone the next day) no longer sets a stock's 52-week high or low, its range, its usual move or its rating on the Screener, the Signal card, Screen everything and the Live tab's highs and lows." },
