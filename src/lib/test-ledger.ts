@@ -1925,13 +1925,14 @@ export const LEDGER: Record<string, LedgerSource> = {
     exportName: null,
     fields: [],
     name: "An edge search, six cells: the likely-laggard list sold short after borrow (20, 60, 120 sessions), spin-off parents (120, 250) and listing-rule notices sold short (60), each after costs, against the whole register's false-discovery check",
-    read: async () => {
+    read: async (): Promise<Outcome> => {
       const f = (await import("./ratings5/edge-results.ts")).ratings5EdgeRun;
       if (!f) return { registerId: "2026-12-22-ratings5-edge-family", verdict: "not yet run" as const, said: "Written down in advance; not yet run." };
       const cs = f.cells as Array<{ id: string; verdict: string; why: string; later: { mean: number | null; t: number | null; n: number } }>;
       const said = cs.map((c) => `${c.id}: ${c.later.mean == null ? "no later result" : `${(c.later.mean * 100).toFixed(2)}% after costs (t ${c.later.t}, ${c.later.n} later periods)`}, ${c.verdict} (${c.why})`).join("; ");
       const passed = cs.filter((c) => c.verdict === "survives").map((c) => c.id);
-      const not = cs.filter((c) => c.verdict !== "survives").map((c) => c.id);
+      const notVerdicts = [...new Set(cs.filter((c) => c.verdict !== "survives").map((c) => c.verdict))];
+      const not = notVerdicts.map((v) => ({ verdict: v, items: cs.filter((c) => c.verdict === v).map((c) => c.id) }));
       return { registerId: "2026-12-22-ratings5-edge-family", verdict: passed.length ? ("passed in part" as const) : ("did not pass" as const), said: `${passed.length ? "Survived on history; a forward test decides before anything is shown. " : "No cell survived, so nothing is shown as an edge. "}${said}. The whole-register correction counted ${f.family?.m} cells.`, ...(passed.length ? { parts: { passed, not } } : {}) };
     },
   },

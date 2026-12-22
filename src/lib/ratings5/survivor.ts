@@ -3,7 +3,7 @@
 // totals only. Print filter and fallen rule as register family tiingo-2026-12-09; rules as scripts/rule-sweep-lib.mjs and
 // src/lib/cheap-screen.ts armBTop. Each universe (every sampled name, survivors only) is ranked on its own, as each test
 // would have been run on it.
-import { readings, RULES, monthCuts, WINDOW } from "../../../scripts/rule-sweep-lib.mjs";
+import { readings, RULES, monthCuts, WINDOW, type Readings, type Rule } from "../../../scripts/rule-sweep-lib.mjs";
 import { armBTop } from "../cheap-screen.ts";
 import { printFilter } from "../tiingo-research.ts";
 import { neweyWest } from "../learn/wl-model.ts";
@@ -81,11 +81,11 @@ type Period = { key: string; groups: Record<Group, { all: number | null; surv: n
 const mean = (xs: readonly number[]): number | null => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
 /** One universe's monthly flags: the four rules on its own cuts. */
-function monthlyFlags(rows: Array<{ q: number; r: Record<string, number | null>; next: number }>): Record<string, number[]> {
+function monthlyFlags(rows: Array<{ q: number; r: Readings; next: number }>): Record<string, number[]> {
   const cuts = monthCuts(rows.map((x) => x.r));
   const out: Record<string, number[]> = {};
   for (const id of MONTHLY_RULES) {
-    const rule = RULES.find((x: { id: string }) => x.id === id);
+    const rule = RULES.find((x: Rule) => x.id === id) as Rule;
     out[id] = rows.filter((x) => rule.test(x.r, cuts)).map((x) => x.next);
   }
   return out;
@@ -97,7 +97,7 @@ export function monthlyPeriods(series: ReadonlyArray<Series5 & { breaks: Set<num
   const out: Period[] = [];
   for (let e = WINDOW - 1; e + 1 < ends.length; e++) {
     if (ends[e].month < S5.monthlyFrom) continue;
-    const rows: Array<{ q: number; alive: boolean; r: Record<string, number | null>; next: number }> = [];
+    const rows: Array<{ q: number; alive: boolean; r: Readings; next: number }> = [];
     series.forEach((s, q) => {
       const ix: number[] = [];
       for (let k = e - (WINDOW - 1); k <= e; k++) { const j = lastAtOrBefore(s, ends[k].m, k > 0 ? ends[k - 1].m : -1); if (j < 0) return; ix.push(j); }
@@ -121,11 +121,11 @@ export function monthlyPeriods(series: ReadonlyArray<Series5 & { breaks: Set<num
   return out;
 }
 
-function monthlyFlagsStopped(rows: Array<{ q: number; alive: boolean; r: Record<string, number | null> }>, series: ReadonlyArray<Series5>): Record<(typeof MONTHLY_RULES)[number], number | null> {
+function monthlyFlagsStopped(rows: Array<{ q: number; alive: boolean; r: Readings }>, series: ReadonlyArray<Series5>): Record<(typeof MONTHLY_RULES)[number], number | null> {
   const cuts = monthCuts(rows.map((x) => x.r));
   const out = {} as Record<(typeof MONTHLY_RULES)[number], number | null>;
   for (const id of MONTHLY_RULES) {
-    const rule = RULES.find((x: { id: string }) => x.id === id);
+    const rule = RULES.find((x: Rule) => x.id === id) as Rule;
     const f = rows.filter((x) => rule.test(x.r, cuts));
     out[id] = f.length ? f.filter((x) => !series[x.q].alive).length / f.length : null;
   }
