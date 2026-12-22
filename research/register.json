@@ -9177,6 +9177,46 @@
       "insiderCluster": "2026-12-22-ratings5-insider-cluster-forward, unchanged. Its grader (src/lib/ratings6/insider-grade.ts and .server.ts, /api/jobs?mode=ratings6-insider-grade, write window only) forms clusters exactly as its formation (src/lib/ratings5/edge.ts isPurchase and clustersOf, already shipped) from insider_trades joined to sec_filings.accepted_at, from the stored rows at each run (insert-only, so a later run sees the same rows plus newer ones; a cluster's known time is computed from first_seen and accepted_at, never from the run time). The registration names 'closes from the learn export (closes_daily and Marketstack)'; the live grader reads closes_daily close x adj_factor only (the learn export's closes_daily part), and a cluster whose stock has no closes_daily row on its firing session is unlabelled and counted. NYSE sessions are SPY's stored closes_daily days. The baseline 'every eligible stock in the export on the same session' is every closes_daily symbol with a close of $1 or more and median 20-session dollar volume of $1M or more on that session, excluding foreign listings. Each graded cluster is stored once (estimates kind 'ratings6-insider-cluster', slot = symbol and firing day, on conflict nothing; graded at 20 and 60 sessions); the record is kept in kv ratings6-insider-record and judged once when due into kv ratings6-insider-verdict.",
       "kalshiMaker": "2026-12-08-kalshi-dear-maker-tapes-forward, unchanged. Its rule needs a paper resting order written at the best bid before any later trade is read, from the quotes the site stores (bet_ticks) and fills from the trade tapes (bet_trades). Whether ratings6 builds the recorder, or why not, is stated in its audit (research/ratings6/edge-audit.md); if built, the choices it fixes are written in a further entry before its first paper order.",
       "entered": "2026-12-22 by the ratings6 builder, before the graders were written."
+    },
+    {
+      "id": "2026-12-22-sentiment5-inputs-fresh-and-matched",
+      "registered": "2026-12-22",
+      "registeredAt": "2026-12-22T19:20Z",
+      "family": "sentiment5-2026-12-22",
+      "kind": "amendment",
+      "planItem": "owner 2026-12-22 (sentiment5 brief items 1 and 3: fix stale, page-view-only or unmatched sources; wherever sentiment feeds a rating, a pick or a model, check it is as of the decision time and stale-guarded).",
+      "defect": [
+        "Read 2026-12-22 18:30Z from /api/sentiment3 (store reads only). STALE: the Yahoo per-company headline feed (kv sentiment-news:<SYM>) is read by the collector only for that session's options lists (the top fifth by call share, the bottom fifth's 60 most traded, the Under $10 flags) and otherwise only when someone opens a stock's card. Of 1,531 stored reads, 295 were under 48 hours old; the stock page flagged the feed stale for AMZN, NVDA, JPM, PFE, PLTR, TSLA and XOM. JPM's newest stored story of any kind was 267 hours old.",
+        "UNMATCHED: news_items tags class shares in the exchanges' dotted form (EXCH_PATTERN and Benzinga's ticker links: 'BRK.B'), while every reader asks with the site's dashed symbol ('BRK-B'). /api/sentiment3?part=gaps listed BRK-B, the sixth most traded stock, as having no stored headline in 37 days.",
+        "NOT STALE-GUARDED: Best bets' divergence reason (2026-12-12-bestbets-divergence-forward) takes an event's bet_media reading whatever its age. D1 reads 'no story matched in 7 days' from it, so a media step that stopped would read as 'no news' on every moved question. The bets step rewrites bet_media every 30 minutes."
+      ],
+      "rule": [
+        "1. From this entry's deploy, the collector's Yahoo step reads a TAIL after its existing order (unchanged, read first): the 300 largest stocks of the $1 billion list by stored market value whose stored read is more than 24 hours old, oldest read first, inside the step's existing caps (40 reads and 20 s a run, its window, one host, the shared refusal record). No other host or client.",
+        "2. From the deploy, tagTickers writes a dotted class-share ticker (one to four letters, a dot, one letter) in the site's dashed form (BRK.B to BRK-B). Rows already stored are not rewritten; they leave the 37-day windows by 2027-01-29.",
+        "3. From the deploy, an event's bet_media reading older than 2 hours at the picks run counts as no reading for the divergence reason (best-bets.ts), so neither D1 nor D2 can list from it; the list's other reasons are unchanged."
+      ],
+      "coversNamed": [
+        "2026-12-06-sentiment-agreement-forward",
+        "2026-12-12-sentiment3-media-score-forward",
+        "2026-12-12-sentiment3-expert-blend-forward",
+        "2026-12-13-sentiment3-disagreement-forward",
+        "2026-12-13-sentiment3-analyst-trend-forward",
+        "2026-12-13-sentiment3-priced-in-forward",
+        "2026-12-12-confluence-forward",
+        "2026-12-14-sentiment4-asset-ic",
+        "2026-12-14-sentiment4-event-study",
+        "2026-12-14-media6-entity-features-forward",
+        "2026-12-12-bestbets-divergence-forward"
+      ],
+      "coversByCode": [
+        "src/lib/sentiment.server.ts",
+        "src/lib/news-pipeline.ts",
+        "src/lib/best-bets.ts",
+        "src/lib/best-bets.server.ts"
+      ],
+      "unchanged": "Every pass bar, verdict, horizon, label, cost, cell and judging date. Rows already written are never rewritten. 2026-12-06-sentiment-agreement-forward's record is formed from its own candidates, which are still read first under the same caps; the tail only reaches stocks after them. The covered records read the tail's fresher headlines and the dashed tags as better inputs from the deploy on; the frozen confluence-v1 rule (evidence.ts) is not edited, and its news family still judges freshness by the time the feed was read (its registered rule).",
+      "testLedger": "src/lib/test-ledger.ts entry \"2026-12-22-sentiment5-inputs-fresh-and-matched\" (running: an amendment; the covered entries keep their own rows).",
+      "entered": "sentiment5 builder, before the code of rules 1 to 3 was written; no outcome of any covered entry was read."
     }
   ]
 }
