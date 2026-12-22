@@ -251,7 +251,7 @@ export async function screenerAudit(sql: Sql, o: { n?: number; symbols?: readonl
     const union = u ? { at: u.at, ...asJson<Record<string, unknown>>(u.value) } : null;
     // ratings4 (register 2026-12-22-ratings4-union-long-store-wins): the stocks the tally names, each day the two stores
     // disagree, with Marketstack's stored bar where it has the day. Since the amendment the long store's close is used.
-    const named = [...new Set(((union?.examples as string[] | undefined) ?? []).map((e) => e.split(":")[0]).filter((x) => /^[A-Z0-9.\-]{1,12}$/.test(x)))].slice(0, 8);
+    const named = [...new Set((((union as { examples?: unknown } | null)?.examples as string[] | undefined) ?? []).map((e) => e.split(":")[0]).filter((x) => /^[A-Z0-9.\-]{1,12}$/.test(x)))].slice(0, 8);
     const unionDays = named.length
       ? await sql<Row>`select s.symbol, s.day::text as day, s.close as scan, c.close * c.adj_factor as long, m.close as marketstack from screen_days s
           join closes_daily c on c.symbol = s.symbol and c.day = s.day
