@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { ReadAt } from "@/components/ui/read-at";
 import { loadWeatherForward, type WeatherForwardLoad } from "@/lib/weather-forward.functions";
 import { loadWeatherForwardLog, type WeatherForwardDay } from "@/lib/model.functions";
 import { END_DATE, FORWARD_STATIONS, MIN_DATES, MIN_STATION_DAYS, MISS_NEAR, VOICE_NAMES, type MissLine, type Tally, type VoiceScore } from "@/lib/weather-forward";
@@ -273,6 +274,7 @@ export function WeatherForwardRecord() {
         {record.admitted} settled station-days counted, {record.pending} waiting for the day's report
         {record.excluded.length ? `, ${leftOut} left out (${record.excluded.slice(0, 3).map((e) => `${e.reason}: ${e.count}`).join("; ")})` : ""}.
         {stopped.length ? ` Stopped asking ${stopped.join(" and ")} after it refused this site.` : ""}
+        {load.result.newestAt ? <> <ReadAt prefix="Newest row written " at={load.result.newestAt} every="1 day" /></> : null}
       </p>
       <Fold summary="The log's own counts" hint="lines stored, days left out and why, and any source that refused" className="mt-3" inset>
         <p className="text-xs text-muted">

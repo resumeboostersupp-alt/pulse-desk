@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { ReadAt } from "@/components/ui/read-at";
 import { loadSloView, type SloView } from "@/lib/slo.functions";
 import { WINDOW_DAYS } from "@/lib/slo";
 
@@ -26,6 +27,7 @@ export function SloPanel() {
       <p className="font-medium">
         <span className={`mr-2 inline-block h-2.5 w-2.5 rounded-full align-middle ${view ? DOT[view.level] : "bg-muted"}`} aria-hidden="true" />
         Service levels, last {WINDOW_DAYS} days{view === undefined ? ": reading…" : view === null ? ": could not be read just now." : ""}
+        {view?.at ? <ReadAt prefix="newest sample " at={view.at} className="ml-2 font-normal" /> : null}
       </p>
       {view && (
         <table className="mt-1 w-full text-xs">

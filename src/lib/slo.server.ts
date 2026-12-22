@@ -31,12 +31,13 @@ export async function writeFreshSampleIfDue(sql: Sql, sample: SloSample | null, 
 }
 
 /** The last WINDOW_DAYS of samples, judged. Null when the store could not be read. */
-export async function sloBlock(sql: Sql, now: number): Promise<ReturnType<typeof judgeSlos> | null> {
+export async function sloBlock(sql: Sql, now: number): Promise<(ReturnType<typeof judgeSlos> & { at: string | null }) | null> {
   try {
     const since = new Date(now - WINDOW_DAYS * 86_400_000).toISOString();
     const rows = await sql<{ ms: number; sli: string; good: number; total: number }>`select (extract(epoch from at) * 1000)::bigint as ms, sli, good, total from slo_samples where at > ${since} order by at`;
     const samples: SloSample[] = rows.map((r) => ({ at: Number(r.ms), sli: r.sli as SloId, good: Number(r.good), total: Number(r.total) }));
-    return judgeSlos(samples, now);
+    // polish1: the newest sample's time, so the panel shows its as-of from the stored rows.
+    return { ...judgeSlos(samples, now), at: rows.length ? new Date(Number(rows[rows.length - 1].ms)).toISOString() : null };
   } catch {
     return null;
   }

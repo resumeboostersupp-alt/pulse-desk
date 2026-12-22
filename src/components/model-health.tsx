@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadModelHealth, type ModelHealthView } from "@/lib/model-health.functions";
 import { Fold } from "@/components/ui/fold";
+import { ReadAt } from "@/components/ui/read-at";
 
 const LEVEL_STYLE: Record<string, string> = { red: "text-down", amber: "text-primary", green: "text-muted" };
 const LEVEL_WORDS: Record<string, string> = { red: "look now", amber: "watch", green: "fine" };
@@ -27,6 +28,7 @@ export function ModelHealthBlock() {
       <p className="mb-2 text-xs text-muted">
         Every model and rule the site grades: its history test's verdict against its live record (a model whose live record fell below its baseline is marked), how far its said chances sit from what happened, and whether a reading stopped being written or one of its inputs is not fresh. Built from the Track record's stored grades and the data-status check; nothing is scored here.
       </p>
+      {view && <ReadAt prefix="Built from the stored grades " at={view.at} className="mb-1 block" />}
       {view && (
         <div className="max-h-[32rem] overflow-auto">
           <table className="w-full min-w-[44rem] text-left text-xs">

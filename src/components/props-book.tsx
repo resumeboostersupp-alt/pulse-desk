@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { ReadAt } from "@/components/ui/read-at";
 import { loadPropsStored, type PropsBookPair, type PropsStored } from "@/lib/props-book.functions";
 import { propsGate } from "@/lib/props-gate-results";
 import { propsSportsbookLine } from "@/lib/props-sportsbook-line-results";
@@ -127,6 +128,7 @@ export function PropsBook({ className = "" }: { className?: string }) {
         <>
           <p className="mt-2 text-sm">
             Stored so far: {whole(book.counts.rows)} readings of {whole(book.counts.units)} player lines{book.counts.firstAt ? `, from ${stamp(book.counts.firstAt)} to ${stamp(book.counts.lastAt)}` : ""}.{" "}
+            {book.counts.lastAt ? <ReadAt prefix="Newest reading " at={book.counts.lastAt} className="mr-1" /> : null}
             <span className="text-muted">
               After their games: {whole(book.counts.yes)} settled yes (the player reached the number), {whole(book.counts.no)} settled no, {whole(book.counts.unsettled)} never settled, {whole(book.counts.waiting)} still waiting.
             </span>

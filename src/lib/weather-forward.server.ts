@@ -318,7 +318,7 @@ export async function settleWeatherForward(now = Date.now()): Promise<string> {
 
 // ---------------------------------------------------------------- the record
 
-export type WeatherForwardResult = { record: ForwardRecord; refusals: Record<string, string>; /** tabs11: each forecast's miss in degrees. */ misses?: ReturnType<typeof forecastMisses> };
+export type WeatherForwardResult = { record: ForwardRecord; refusals: Record<string, string>; /** tabs11: each forecast's miss in degrees. */ misses?: ReturnType<typeof forecastMisses>; /** polish1: when the newest stored row was written (its as-of). */ newestAt?: string | null };
 
 /** Every forward row, scored exactly as the register entry says. */
 export async function loadWeatherForwardRecord(now = Date.now()): Promise<WeatherForwardResult> {
@@ -345,7 +345,8 @@ export async function loadWeatherForwardRecord(now = Date.now()): Promise<Weathe
       disagrees: o && typeof o.disagrees === "boolean" ? o.disagrees : undefined,
     };
   });
-  return { record: forwardRecord(parsed, new Date(now).toISOString().slice(0, 10)), refusals: await refusedHosts(sql), misses: forecastMisses(parsed) };
+  const newestAt = parsed.reduce<string | null>((m, r) => (r.madeAt && (!m || r.madeAt > m) ? r.madeAt : m), null);
+  return { record: forwardRecord(parsed, new Date(now).toISOString().slice(0, 10)), refusals: await refusedHosts(sql), misses: forecastMisses(parsed), newestAt };
 }
 
 // ---------------------------------------------------------------- the day-by-day log, for the page

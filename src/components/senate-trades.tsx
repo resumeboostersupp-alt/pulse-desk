@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
+import { ReadAt } from "@/components/ui/read-at";
 import { loadSenateTrades, type SenatePage } from "@/lib/congress-trades.functions";
 import { LAW_LINE, UNTESTED_LINE } from "@/lib/congress-trades";
 
@@ -27,7 +28,7 @@ export function SenateTrades() {
             <p className="text-xs text-muted">{page.line}</p>
             {page.held ? <p className="text-xs text-warn">{page.held}</p> : null}
             <p className="text-xs text-muted">
-              {page.filings.listed.toLocaleString("en-US")} reports listed ({page.filings.read.toLocaleString("en-US")} e-filed read, {page.filings.pending.toLocaleString("en-US")} waiting, {page.filings.paper.toLocaleString("en-US")} paper){page.listedAt ? `; list last read ${page.listedAt.slice(0, 10)}` : "; not read yet"}.
+              {page.filings.listed.toLocaleString("en-US")} reports listed ({page.filings.read.toLocaleString("en-US")} e-filed read, {page.filings.pending.toLocaleString("en-US")} waiting, {page.filings.paper.toLocaleString("en-US")} paper){page.listedAt ? <>; list last read <ReadAt at={page.listedAt} every="1 day" /></> : "; not read yet"}.
             </p>
             {n === 0 ? <p className="text-xs text-muted">No Senate transaction is stored yet: the first is read on the job's first run after deploy.</p> : (
               <div className="overflow-x-auto">
