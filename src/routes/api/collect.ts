@@ -46,6 +46,19 @@ export const Route = createFileRoute("/api/collect")({
             const { getSql } = await import("@/lib/db");
             return Response.json(await (await import("@/lib/bets12-pairs.server")).readPairs(await getSql()), { headers: { "cache-control": "no-store" } });
           }
+          // datacheck1: the standing data check (datacheck1/standing.server.ts): a rotating sample of the tables recomputed
+          // from their stored rows by the audits' own code, and the page answers' ages. Read only and in the database
+          // window only; &apply=1 writes its one kv row (datacheck1:standing), which /api/health reads. &checks=a,b runs
+          // named checks instead of the half hour's rotation.
+          if (params.get("only") === "datacheck") {
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, why: "outside the database window" }, { status: 409 });
+            const { getSql } = await import("@/lib/db");
+            const { STANDING_CHECKS } = await import("@/lib/datacheck1/standing");
+            const named = (params.get("checks") ?? "").split(",").map((x) => x.trim()).filter((x): x is (typeof STANDING_CHECKS)[number] | "answers" => x === "answers" || (STANDING_CHECKS as readonly string[]).includes(x));
+            const r = await (await import("@/lib/datacheck1/standing.server")).runStanding(await getSql(), { apply: params.get("apply") === "1", only: named });
+            return Response.json({ ok: true, ...r }, { headers: { "cache-control": "no-store" } });
+          }
           if (params.get("only") === "db-explain") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/db-health.server")).explainHot(await getSql())); }
           // pipeline3 stage B: the one-time reclaim of marketstack_tickers' space (owner yes 2026-12-20, reclaim.ts). Runs
           // only in minutes 5 to 9 of a half hour and only until it has succeeded once; the answer carries the sizes.
