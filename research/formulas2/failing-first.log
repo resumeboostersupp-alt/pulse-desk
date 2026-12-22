@@ -2,3 +2,4 @@
 F1 measurePack 4x spike 100 sessions back: range52 before 0.021458658087625627, expected 0.8057285180572864; z before 1.2571984074721319, expected 1.2571984074721319; high63 false vs false
 F1 measurePack spike on the session before the newest: ret1 before null, expected null
 F2 Screen everything, 4x spike 30 sessions back in the long store: off52 before -0.7473443223443224, expected 0; rsi14 before 100, expected 100; breadth highs before 0, expected 1
+F3 price-quality cleanBars 10,10,40,10,10: dropped before [], expected [40]

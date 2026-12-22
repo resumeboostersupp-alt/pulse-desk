@@ -150,3 +150,12 @@ test("L3 on SITM's stored rows (3-for-1 on 2026-12-07, read 2026-12-22 18:00Z): 
     assert.ok(Math.abs(f.rsi14! - 57.6087) < 0.01, `${path}: RSI ${f.rsi14}`);
   }
 });
+
+test("the market pages' daily bars (price-quality cleanBars): a 4x one-day spike is a bad print, as on the Screener; a step stays", async () => {
+  const { cleanBars } = await import("../price-quality.ts");
+  const bars = (cs: number[]) => cs.map((c, i) => ({ t: i * 86_400_000, c }));
+  assert.deepEqual(cleanBars(bars([10, 10, 40, 10, 10])).dropped.map((d) => d.c), [40], "dropped (the 5x bar before formulas2 kept it)");
+  assert.deepEqual(cleanBars(bars([10, 10, 2.5, 10, 10])).dropped.map((d) => d.c), [2.5]);
+  assert.equal(cleanBars(bars([10, 10, 40, 40, 40])).dropped.length, 0, "a step stays");
+  assert.equal(cleanBars(bars([10, 10, 40, 10, 10]), { splits: [86_400_000] }).dropped.length, 0, "beside a reported split it stays");
+});

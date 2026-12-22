@@ -6,7 +6,7 @@
 // - a close that is missing, not a number, zero or below: dropped;
 // - two rows with the same timestamp: the later row in the answer is kept (Yahoo repeats the running day's row);
 // - rows out of time order: put back in order;
-// - a close five times or more (or a fifth or less) of BOTH neighbouring closes, with no split between them: dropped.
+// - a close three times or more (or a third or less) of BOTH neighbouring closes, with no split between them: dropped.
 //   A real jump stays, because the next close stays near it; a one-day spike that comes straight back does not.
 //   Yahoo's "close" is already split-adjusted, so a split only matters when the answer itself reports one there.
 // - a high under the close or a low over it is bounded by the close; a high or low of zero or below is ignored.
@@ -15,6 +15,8 @@
 // exactly (src/lib/ranges.ts, src/lib/stock-ranges-live.ts, exploder, breakout, price-target) and the scored
 // collectors keep their own parsers, so their recorded results do not move (docs/feed-freshness.md).
 
+import { SPIKE } from "./pipeline12/bar-spikes.ts";
+
 /** o (open, inside the high-low range) and v (volume) are present when the source gave them; the chart draws candles and volume from them. */
 export type CleanBar = { t: number; c: number; h?: number; l?: number; o?: number; v?: number };
 /** Splits and dividends the source reported with the bars: time (ms), and the split ratio (new shares per old) or the cash amount. */
@@ -22,8 +24,12 @@ export type BarEvents = { splits: Array<{ t: number; ratio: number }>; dividends
 export type DroppedBar = { t: number; c: number | null; why: "not a price" | "repeated time" | "spike" };
 export type Cleaned<T> = { bars: T[]; dropped: DroppedBar[]; reordered: boolean };
 
-/** How far from both neighbours a close must be, as a ratio, to be called a bad print. */
-export const SPIKE_RATIO = 5;
+/**
+ * How far from both neighbours a close must be, as a ratio, to be called a bad print. formulas2: 3, the one rule every
+ * high, low, range and usual move on the site reads (formulas2/spikes.ts; pipeline12's census of 2026-12-22 found 1,688
+ * unconfirmed one-session spikes over 3x in the Screener's own Yahoo store, which a 5x bar left in).
+ */
+export const SPIKE_RATIO = SPIKE;
 
 const finitePos = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x) && x > 0;
 
