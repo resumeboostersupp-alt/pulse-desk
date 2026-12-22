@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-22",
+    title: "Bet picks show their after-fee record",
+    changes: [
+      { kind: "fix", text: "The site's health check no longer turns red when Kalshi asks the props graders to wait: they stop and pick up on the next run, and they ask Kalshi only about props not checked in the last hour. You can trust a red health check to mean something new broke." },
+      { kind: "feature", text: "Each likeliest winner on the Kalshi and Polymarket tabs now says whether buying at its price has been tested and what sides at that price have made after the fee, in place of how often they came true before the fee." },
+      { kind: "data", text: "The health check now says how old each exchange's oldest open row is, so you can see how far round Kalshi's list has come, not only when its last part was read." },
+      { kind: "data", text: "A new read counts the questions matched across Kalshi and Polymarket and flags pairs whose close dates or prices are far apart, with a fixed sample of 50 to check by hand." },
+    ],
+  },
+  {
+    date: "2026-12-22",
     title: "Six more edge ideas tested: none passed",
     changes: [
       { kind: "data", text: "Six more edge ideas tested on past prices after costs (likely laggards sold short at 20, 60 and 120 sessions; spin-off parents at 120 and 250; listing-rule notices sold short): none passed, so nothing is shown as an edge." },
