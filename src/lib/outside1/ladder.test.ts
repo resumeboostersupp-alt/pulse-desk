@@ -185,3 +185,46 @@ test("the board and the panel read the ladder: the column, the panel's one row, 
   // The four-cell summary is kept.
   for (const cell of ["1 · Market's pick", "Cheapest after fees", "2 · Our record at this price", "3 · Site's pick"]) assert.ok(src.includes(`<dt className={DT}>${cell}</dt>`), cell);
 });
+
+test("outside2: a side under 2¢ or over 98¢ and a class under the bar get the registered additions, as context", async () => {
+  const { extendedRate, ladderOf: lo } = await import("./ladder.ts");
+  // 40 settled bets priced 1¢ in one series: the Yes sides sit under 2¢ (1 won), the No sides over 98¢.
+  const marks = series("KXX", 40, 0.01, 1);
+  const t = buildBaseRates(marks, iso(base + 60 * DAY));
+  const lo1 = extendedRate(t, "kalshi", "KXX-99-B1", "Climate and Weather", 0.015)!;
+  assert.equal(lo1.level, "extreme");
+  assert.equal(lo1.chance, 1 / 40);
+  assert.match(lo1.rule, /^Of 40 settled Kalshi KXX sides priced under 2¢ \(40 questions\), 1 won\.$/);
+  assert.equal(extendedRate(t, "kalshi", "KXX-99-B1", "Climate and Weather", 0.99)!.chance, 39 / 40);
+  // A priced 2-98¢ side whose own class has a figure gets no addition.
+  const many = buildBaseRates(series("KXA", 40, 0.25, 11), iso(base + 60 * DAY));
+  assert.equal(extendedRate(many, "kalshi", "KXA-1-B1", "Climate and Weather", 0.25), null);
+  // A Polymarket weather side has no class on Polymarket: the pooled class (both exchanges, same family) gives it.
+  const pooled = extendedRate(many, "polymarket", "123", "Weather", 0.25)!;
+  assert.equal(pooled.level, "pooled");
+  assert.equal(pooled.chance, 11 / 40);
+  const input: LadderInputs = { venue: "kalshi", family: "weather", outcome: { id: "KXX-99-B1", label: "Yes", price: 0.015, category: "Climate and Weather" }, view: null, rates: t, field: null, passes: () => ({ passes: true, line: "passes" }), added: (l) => `added ${l}`, now: base + 61 * DAY };
+  const l = lo(input);
+  assert.equal(l.best?.id, "c");
+  assert.equal(l.best?.level, "extreme");
+  // Context whatever version 1's record says: no gap, the added record line.
+  assert.equal(l.best?.record, "context");
+  assert.equal(l.best?.recordLine, "added extreme");
+  assert.equal(l.gap, null);
+  assert.equal(l.none, null);
+});
+
+test("outside2: stale marks: a kept table over 24 hours old, a stored view whose every source is past 72 hours", () => {
+  const t = buildBaseRates(series("KXA", 40, 0.25, 11), iso(base + 50 * DAY));
+  const at = (h: number) => Date.parse(t.at) + h * 3600_000;
+  const input = (now: number, view: LadderInputs["view"] = null): LadderInputs => ({ venue: "kalshi", family: "weather", outcome: { id: "KXA-99-B1", label: "Yes", price: 0.25, category: "Climate and Weather" }, view, rates: t, field: null, passes: () => ({ passes: false, line: "context" }), now });
+  assert.equal(ladderOf(input(at(6))).best?.stale, false);
+  const old = ladderOf(input(at(30)));
+  assert.equal(old.best?.stale, true);
+  assert.match(ladderChip(old), / · stale$/);
+  assert.match(old.best!.rule, /Stale: the table was worked out 30 hours ago/);
+  const v = ladderOf(input(at(1), { chance: 0.3, sources: 2, at: iso(at(1)), cost: 0.02, beyond: false, proxies: 0, stale: 2 }));
+  assert.equal(v.best?.id, "a");
+  assert.equal(v.best?.stale, true);
+  assert.equal(ladderOf(input(at(1), { chance: 0.3, sources: 2, at: iso(at(1)), cost: 0.02, beyond: false, proxies: 0, stale: 1 })).best?.stale, false);
+});

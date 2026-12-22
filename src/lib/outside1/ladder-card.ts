@@ -6,7 +6,7 @@ import type { EventCard } from "../bet-value.ts";
 import type { ViewRow } from "../bet-outside/view-board.ts";
 import { costOf } from "../bet-outside/outside-view.ts";
 import { familyOf, ladderOf, type BaseRates, type Ladder } from "./ladder.ts";
-import { passesFor } from "./ladder-record.ts";
+import { addedRecordLine, passesFor } from "./ladder-record.ts";
 
 export function cardLadder(c: Pick<EventCard, "venue" | "title" | "exclusive" | "outcomes" | "outcomeCount" | "pick">, row: ViewRow | undefined, rates: BaseRates | null, categoryOf: (id: string) => string, now: number): Ladder {
   const viewed = row && row.chance != null && row.sources > 0 ? c.outcomes.find((o) => o.id === row.outcomeId) : undefined;
@@ -26,10 +26,11 @@ export function cardLadder(c: Pick<EventCard, "venue" | "title" | "exclusive" | 
     venue: c.venue,
     family: familyOf(category, c.title),
     outcome: f ? { id: f.id, label: f.label, price: f.price, category } : null,
-    view: viewed && row ? { chance: row.chance, sources: row.sources, at: row.at, cost: row.cost, beyond: row.beyond, proxies: row.proxies } : null,
+    view: viewed && row ? { chance: row.chance, sources: row.sources, at: row.at, cost: row.cost, beyond: row.beyond, proxies: row.proxies, stale: row.stale } : null,
     rates,
     field: c.exclusive && c.outcomeCount >= 2 ? { n: c.outcomeCount } : null,
     passes: passesFor,
+    added: addedRecordLine,
     cost: f ? (sign) => costOf(c.venue, { id: f.id, label: f.label, price: f.price, bid: f.bid, ask: f.ask }, sign).cost : undefined,
     now,
   });

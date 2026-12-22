@@ -8,7 +8,7 @@
 //                  the registered grade (printed, never stored here)
 import type { Sql } from "../db.ts";
 import { FAMILIES, LADDER_IDS, LADDER_VERSION, buildBaseRates, familyOf, ladderOf, rateOf, scoreCells, type BaseRates, type Family, type Ladder, type LadderMark, type RateCell, type Unit } from "./ladder.ts";
-import { passesFor } from "./ladder-record.ts";
+import { addedRecordLine, passesFor } from "./ladder-record.ts";
 
 const num = (x: unknown) => (x == null || !Number.isFinite(Number(x)) ? null : Number(x));
 export const RATES_KEY = "bet-base-rates:v1";
@@ -87,6 +87,7 @@ export function eventLadder(e: LadderEvent, view: ViewLite | undefined, rates: B
     rates,
     field: e.exclusive ? { n: e.outcomes.length } : null,
     passes: passesFor,
+    added: addedRecordLine,
     now,
   });
   return { ladder, family, focus };

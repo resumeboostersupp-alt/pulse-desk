@@ -8,11 +8,12 @@ import { CORPUS_RULE, blind, candidates, drawCorpus, type CorpusEvent } from "./
 export async function readCorpus(sql: Sql, now = Date.now()): Promise<Record<string, unknown>> {
   const [{ storedBoard }, { storedCrowds }, { CROWD_MATCH_VERSION }] = await Promise.all([import("../bets-board.server.ts"), import("../bet-outside/outside.server.ts"), import("../bet-outside/crowd-match.ts")]);
   const s = await storedBoard(sql, now);
-  const groups = new Map<string, CorpusEvent & { outcomes: Array<CorpusEvent["outcomes"][number]> }>();
+  type Group = CorpusEvent & { outcomes: Array<CorpusEvent["outcomes"][number]> };
+  const groups = new Map<string, Group>();
   for (const r of s.rows) {
     if (r.closesAt && Date.parse(r.closesAt) <= now) continue;
     const k = `${r.venue}|${r.eventId || r.id}`;
-    const g = groups.get(k) ?? { venue: r.venue, eventId: r.eventId || r.id, title: r.event, closesAt: r.closesAt ?? null, outcomes: [] };
+    const g: Group = groups.get(k) ?? { venue: r.venue, eventId: r.eventId || r.id, title: r.event, closesAt: r.closesAt ?? null, outcomes: [] };
     // The board pairs the two exchanges only on keys it counts as matched (one row a side).
     g.outcomes.push({ id: r.id, label: r.outcome || r.event, matchKey: r.matchKey && s.matched.has(r.matchKey) ? r.matchKey : "" });
     if (r.closesAt && (!g.closesAt || r.closesAt < g.closesAt)) g.closesAt = r.closesAt;

@@ -418,6 +418,8 @@ export type LadderInputs = {
   field: { n: number } | null;
   /** The registered records: which (rung, family) cells pass. Absent: nothing has been scored, so every rung is context. */
   passes: (rung: Rung["id"], family: Family) => { passes: boolean; line: string };
+  /** outside2: the record line of an added base rate (ladder-record.ts addedRecordLine); without it a fixed line. */
+  added?: (level: "extreme" | "pooled") => string;
   /** What it costs to act on a gap of this sign here (outside-view.ts costOf); without it no gap is shown. */
   cost?: (sign: 1 | -1) => number | null;
   now: number;
@@ -446,7 +448,7 @@ export function ladderOf(x: LadderInputs): Ladder {
       const stale = ageHours != null && ageHours > STALE_RATES_HOURS;
       const extra = b.level === "extreme" || b.level === "pooled";
       // The registered additions are context whatever their verdicts (display rules c and d); version 1 keeps its record.
-      const line = b.chance == null ? "Under the bar: no figure to lean on." : extra ? addedRecord(b.level as "extreme" | "pooled") : r.line;
+      const line = b.chance == null ? "Under the bar: no figure to lean on." : extra ? (x.added ?? addedRecord)(b.level as "extreme" | "pooled") : r.line;
       rungs.push({ id: "c", name: "base rate", chance: b.chance, n: b.n, asOf: x.rates?.at ?? null, ageHours, rule: `${b.rule}${stale ? ` Stale: the table was worked out ${Math.round(ageHours! / 24) >= 2 ? `${Math.round(ageHours! / 24)} days` : `${Math.round(ageHours!)} hours`} ago (it is rebuilt at least every six hours).` : ""}`, record: b.chance != null && !extra && r.passes ? "passes" : "context", recordLine: line, stale, level: b.level });
     }
   }

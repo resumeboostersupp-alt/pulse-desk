@@ -63,3 +63,12 @@ test("why the stored outside view alone leaves an event empty", () => {
   assert.equal(L.beforeReason({ ...v, chance: 0.4, sources: 1, weight: 0.2 }), "source stale or too thin");
   assert.equal(L.beforeReason({ ...v, chance: 0.4, sources: 1, weight: 0.8 }), null);
 });
+
+test("outside2: a forward row whose base figure is a registered addition is written as version 2", async () => {
+  const { buildBaseRates } = await import("./ladder.ts");
+  const marks = Array.from({ length: 80 }, (_, i) => ({ venue: "kalshi", id: `KXHIGHNY-${i}-B${i}`, question: `KXHIGHNY-${i}`, category: "Climate and Weather", day: "2026-12-01", closesAt: "2026-12-02T12:00:00.000Z", price: i % 2 ? 0.25 : 0.01, yes: i < 3 }));
+  const t = buildBaseRates(marks, "2026-12-22T10:00:00.000Z");
+  const ev = (id: string, price: number): Parameters<typeof L.forwardRows>[0][number] => ({ venue: "kalshi", eventId: id, title: "Highest temperature in NYC", category: "Climate and Weather", closesAt: "2026-12-23T23:00:00Z", exclusive: false, outcomes: [{ id: `${id}-B1`, label: "Yes", price, bid: price, ask: price, feeRate: null, category: "Climate and Weather" }] });
+  const rows = L.forwardRows([ev("KXHIGHNY-A", 0.005), ev("KXHIGHNY-B", 0.25)], new Map(), t, Date.parse("2026-12-22T12:00:00Z"));
+  assert.deepEqual(rows.map((r) => [r.event_id, r.version]), [["KXHIGHNY-A", 2], ["KXHIGHNY-B", 1]]);
+});
