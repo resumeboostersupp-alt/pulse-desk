@@ -17,3 +17,9 @@
 ✖ the live-price count on Live › Monitor does not hold the settle; other counts still do (1.440916ms)
 ℹ pass 0
 ℹ fail 1
+
+## item 3, before the boards drew the note (exchange-pause.ts written first)
+✔ a running Kalshi pause gives the line with its start and end; an ended one or another host gives none
+✖ the weather, economy and props boards draw the note under their empty line
+ℹ pass 1
+ℹ fail 1

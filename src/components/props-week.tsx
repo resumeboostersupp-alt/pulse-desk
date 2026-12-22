@@ -16,6 +16,7 @@ import { AGREE_REGISTER_ID, DEF_WORDS, bookAge, matchupWord, modelLabel, roughWe
 import { gameFor, rowContext, type BoardRow, type RowContext } from "@/lib/props-rows";
 import { ROLE_NEWS_UNTESTED, RoleNewsResearch, roleArrow, roleWhen } from "@/components/nfl-desk";
 import { SPEAKER_SHORT, isCoach, paraphrase, type RoleItem } from "@/lib/nfl-role-news";
+import { ExchangePauseNote } from "@/components/ui/exchange-pause-note";
 
 // The props page's lead: this week's games, then every player line in one sortable table with its context chips
 // (usage trend, matchup rank, weather, injuries) and a player card on tap. Every figure names its source and age;
@@ -358,7 +359,12 @@ export function PropsWeek({ board }: { board: PropBoard | null }) {
       </section>
 
       {!board && <p className="min-h-[100dvh] text-sm text-muted">Loading open prop contracts…</p>}
-      {board && !board.games.length && <p className="text-sm text-muted">No game that has yet to kick off has prop contracts with a tight quote right now.</p>}
+      {board && !board.games.length && (
+        <>
+          <p className="text-sm text-muted">No game that has yet to kick off has prop contracts with a tight quote right now.</p>
+          <ExchangePauseNote className="mt-1" />
+        </>
+      )}
 
       {games.length > 0 && (
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">

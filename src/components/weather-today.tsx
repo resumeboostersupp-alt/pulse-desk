@@ -4,6 +4,7 @@ import { loadWeatherLiveView } from "@/lib/weather-live.functions";
 import { RUNG_WORDS, rungState } from "@/lib/weather-rungs";
 import { UNTESTED, dash, useFeed, when } from "@/components/feed-panel";
 import { ReadAt } from "@/components/ui/read-at";
+import { ExchangePauseNote } from "@/components/ui/exchange-pause-note";
 import { VerdictLines } from "@/components/verdict-line";
 
 const pc = (p: number | null | undefined) => (p == null || !Number.isFinite(p) ? dash : `${Math.round(p * 100)}%`);
@@ -33,7 +34,12 @@ export function WeatherToday({ cities }: { cities: WeatherCity[] | null }) {
       </div>
       {live === undefined && <p className="px-4 py-3 text-sm text-muted">Reading today's station reports…</p>}
       {live === null && <p className="px-4 py-3 text-sm text-muted">– The station reports could not be read just now, so no rung is marked.</p>}
-      {today.length === 0 && <p className="px-4 py-3 text-sm text-muted">– No station has an open contract for today's climate day right now (the next day's ladders are in the cards below).</p>}
+      {today.length === 0 && (
+        <>
+          <p className="px-4 py-3 text-sm text-muted">– No station has an open contract for today's climate day right now (the next day's ladders are in the cards below).</p>
+          <ExchangePauseNote className="px-4 pb-3" />
+        </>
+      )}
       <div className="grid grid-cols-1 gap-x-6 lg:grid-cols-2">
         {today.map(({ c, d }) => {
           const m = live?.stations.find((s) => s.station === c.station)?.metar ?? null;

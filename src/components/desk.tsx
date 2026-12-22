@@ -154,6 +154,7 @@ import { CoinDrivers, CoinDriverStrip } from "@/components/coin-drivers";
 import { LadderCurve } from "@/components/ladder-curve";
 import { Fold } from "@/components/ui/fold";
 import { PhoneFold, PhoneList, usePhoneRows } from "@/components/ui/phone-list";
+import { ExchangePauseNote } from "@/components/ui/exchange-pause-note";
 import { levelsWait } from "@/lib/levels-wait-results";
 import { levelsFill } from "@/lib/levels-fill-results";
 import { TodayReadings } from "@/components/today-readings";
@@ -6213,7 +6214,12 @@ function Economy({ events, after }: { events: EconEvent[] | null; /** Parts the 
         </p>
       )}
       {!events && <p className="text-sm text-muted">Loading the next releases…</p>}
-      {events && !events.length && <p className="text-sm text-muted">No economic release is open for trading right now, or the calendar did not load (a note above says so when it failed).</p>}
+      {events && !events.length && (
+        <>
+          <p className="text-sm text-muted">No economic release is open for trading right now, or the calendar did not load (a note above says so when it failed).</p>
+          <ExchangePauseNote className="mt-1" />
+        </>
+      )}
       {shown.length > 0 ? <BetterPickRule group="Economy" /> : null}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {shown.map((event) => (
