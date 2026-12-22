@@ -82,7 +82,14 @@ export function snapshotHash(part: SnapshotPart, body: Record<string, unknown>):
   return createHash("sha256").update(part).update(JSON.stringify(rest)).digest("hex");
 }
 
-export type StoreResult = { part: SnapshotPart; stored: boolean; why: string; savedAt: string | null; source?: string };
+/**
+ * tabs30: `nothingNew` marks a valid copy that stored nothing because the newest stored one is as new or the same;
+ * `storedAt` and `ageHours` say how old the copy the pages now read is, and `stale` that it is past its part's rhythm
+ * (macro: two days; its runner keeps the old time when any FRED series did not answer, so "nothing new" can last).
+ */
+export type StoreResult = { part: SnapshotPart; stored: boolean; why: string; savedAt: string | null; source?: string; nothingNew?: boolean; storedAt?: string; ageHours?: number; stale?: boolean };
+/** How old the newest stored copy of a part may be before a run that stores nothing says it is stale. */
+export const STALE_HOURS: Partial<Record<SnapshotPart, number>> = { macro: 48 };
 
 /** Stores one copy when it is valid, newer than the newest stored copy and its content changed. Counts only. */
 export async function storeSnapshot(sql: Sql, part: SnapshotPart, body: unknown, source: string): Promise<StoreResult> {
@@ -92,10 +99,23 @@ export async function storeSnapshot(sql: Sql, part: SnapshotPart, body: unknown,
   const savedAt = new Date(Date.parse(String(stampOf(part, copy)))).toISOString();
   const hash = snapshotHash(part, copy);
   const [newest] = await sql<{ saved_at: string | Date; hash: string }>`select saved_at, hash from saved_snapshots where part = ${part} order by saved_at desc limit 1`;
-  if (newest && Date.parse(String(newest.saved_at instanceof Date ? newest.saved_at.toISOString() : newest.saved_at)) >= Date.parse(savedAt)) {
-    return { part, stored: false, why: "not stored: older than the stored copy", savedAt, source };
+  const storedMs = newest ? Date.parse(String(newest.saved_at instanceof Date ? newest.saved_at.toISOString() : newest.saved_at)) : NaN;
+  const age = () => {
+    const ageHours = Math.round(((Date.now() - storedMs) / 3_600_000) * 10) / 10;
+    const limit = STALE_HOURS[part];
+    return { nothingNew: true, storedAt: new Date(storedMs).toISOString(), ageHours, stale: limit != null && ageHours > limit };
+  };
+  if (newest && storedMs >= Date.parse(savedAt)) {
+    const a = age();
+    const sameTime = storedMs === Date.parse(savedAt);
+    // tabs30: this used to read "older than the stored copy" and the job passed, for days on end, storing nothing.
+    const why = `nothing new stored: this copy is ${sameTime ? "stamped with the stored copy's own time" : "older than the stored copy"}${part === "macro" && sameTime ? " (the runner keeps the old time when any series did not answer)" : ""}; the pages read the copy from ${a.storedAt}, ${a.ageHours} h old${a.stale ? `, past its ${STALE_HOURS[part]} h rhythm` : ""}`;
+    return { part, stored: false, why, savedAt, source, ...a };
   }
-  if (newest && newest.hash === hash) return { part, stored: false, why: "not stored: unchanged since the stored copy", savedAt, source };
+  if (newest && newest.hash === hash) {
+    const a = age();
+    return { part, stored: false, why: `nothing new stored: unchanged since the stored copy (stored ${a.storedAt}, ${a.ageHours} h ago)`, savedAt, source, ...a };
+  }
   await sql`insert into saved_snapshots (part, saved_at, source, hash, body) values (${part}, ${savedAt}, ${source}, ${hash}, ${JSON.stringify(copy)}::jsonb)`;
   return { part, stored: true, why: "stored", savedAt, source };
 }

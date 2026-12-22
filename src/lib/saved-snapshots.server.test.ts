@@ -112,3 +112,17 @@ test("runSaveSnapshot stores the live read, else the kept copy, and says which",
   const boom = await snap.runSaveSnapshot(db.sql, "explosive", { readLive: async () => { throw new Error("db timeout"); } });
   assert.equal(boom.source, "kept copy");
 });
+
+test("tabs30: a macro copy stamped with the stored copy's own time stores nothing and says how old the stored one is", async () => {
+  // Relative to the clock, so the clock-ahead run reads the same: a copy taken three days ago.
+  const taken = new Date(Date.now() - 72 * 3_600_000).toISOString();
+  await db.sql`delete from saved_snapshots where part = 'macro'`; // the earlier tests' copies are dated in 2026-12
+  const first = await snap.storeSnapshot(db.sql, "macro", macro(taken), "actions runner");
+  assert.equal(first.stored, true);
+  // The runner keeps takenAt when any series did not answer, so the next run sends the same time with new points.
+  const again = await snap.storeSnapshot(db.sql, "macro", macro(taken, 2), "actions runner");
+  assert.deepEqual([again.stored, again.nothingNew, again.stale], [false, true, true]);
+  assert.ok(again.ageHours! >= 71 && again.ageHours! <= 73, String(again.ageHours));
+  assert.match(again.why, /^nothing new stored: .*own time .*did not answer.*past its 48 h rhythm/);
+  assert.doesNotMatch(again.why, /unchanged/);
+});

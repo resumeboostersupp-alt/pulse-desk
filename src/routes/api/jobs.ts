@@ -208,7 +208,7 @@ export const Route = createFileRoute("/api/jobs")({
           try {
             const [{ getSql }, { storeSnapshot }] = await Promise.all([import("@/lib/db"), import("@/lib/saved-snapshots.server")]);
             const r = await storeSnapshot(await getSql(), "macro", body, "actions runner");
-            return Response.json({ ok: r.stored || /unchanged|older/.test(r.why), ...r }, { status: r.why.startsWith("not stored: ") && !/unchanged|older/.test(r.why) ? 400 : 200 });
+            return Response.json({ ok: r.stored || r.nothingNew === true, ...r }, { status: r.why.startsWith("not stored: ") ? 400 : 200 });
           } catch (error) {
             return Response.json({ ok: false, error: error instanceof Error ? `${error.name}: ${error.message}` : String(error) }, { status: 500 });
           }
@@ -229,7 +229,7 @@ export const Route = createFileRoute("/api/jobs")({
           try {
             const [{ getSql }, { storeSnapshot }] = await Promise.all([import("@/lib/db"), import("@/lib/saved-snapshots.server")]);
             const r = await storeSnapshot(await getSql(), "nfl-season", body, "actions runner");
-            return Response.json({ ok: r.stored || /unchanged|older/.test(r.why), ...r }, { status: r.why.startsWith("not stored: ") && !/unchanged|older/.test(r.why) ? 400 : 200 });
+            return Response.json({ ok: r.stored || r.nothingNew === true, ...r }, { status: r.why.startsWith("not stored: ") ? 400 : 200 });
           } catch (error) {
             return Response.json({ ok: false, error: error instanceof Error ? `${error.name}: ${error.message}` : String(error) }, { status: 500 });
           }
@@ -555,7 +555,7 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, { runSaveSnapshot }] = await Promise.all([import("@/lib/db"), import("@/lib/saved-snapshots.server")]);
             const r = await runSaveSnapshot(await getSql(), part);
             // Counts and reasons only: the workflow's log is public.
-            return Response.json({ ok: r.stored || /unchanged|older/.test(r.why), ...r }, { headers: { "cache-control": "no-store" } });
+            return Response.json({ ok: r.stored || r.nothingNew === true, ...r }, { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "smalldeals-run") {
             // The small-deals reader alone, up to 50 s, inside the write window only (smalldeals-backfill.yml calls it).
