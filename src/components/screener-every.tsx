@@ -11,6 +11,11 @@ import { VerdictBadge } from "@/components/signal-card";
 import { fmtSignedPct, toneOfText } from "@/components/ui/format";
 import { Fold } from "@/components/ui/fold";
 import { verdictWord } from "@/lib/rating-words";
+import { learn8Bases } from "@/lib/learn/learn8-arms";
+import { ruleHistoryShort } from "@/lib/learn/learn8-words";
+
+/** ratings3: the rule's past record beside any stock's (learn8's stored run), in place of "not tested yet". */
+const RULE_PAST = ruleHistoryShort(learn8Bases);
 
 const DASH = "–";
 const n = (x: number | null | undefined) => (x == null ? DASH : x.toLocaleString("en-US"));
@@ -238,7 +243,7 @@ export function EveryStock({ onOpen }: { onOpen: (symbol: string, name: string) 
         )}
         <Fold summary="How this list works" hint="what is in it, how each figure is measured, what BUY means here" className="mt-2" inset>
           <p className="text-xs text-muted">
-            Every US listing (US exchanges and US OTC markets) the site holds a close for: the $1B+ nightly scan, the wider scan of every other listed common stock and ADR, and every listing the whole-universe step prices each session (Yahoo&apos;s daily read; Marketstack in rotation for what Yahoo does not carry{ok?.everySessions ? `, about every ${ok.everySessions} sessions` : ""}). Each row is measured on its own stored closes only, as of its own close: the day move, 5 and 20 sessions, × usual move and 3-month highs and lows with the nightly scan&apos;s arithmetic (64 closes needed), volume × usual (20 sessions of stored volume), and BUY / NOT A BUY with the Signal card&apos;s rule (210 closes and SPY&apos;s 3 months needed). A stock outside the $1B+ scan is read with the same rule; the rule is not tested yet (judged by {INDICATOR_JUDGED_BY}), on any stock. A row that cannot be measured says why. Dollars a day is the median of the stored sessions&apos; close × volume (one session until five are stored); under $1M a day is marked thin, and a BUY there is shown muted and ranked below every BUY on a liquid stock: a small order can move such a price a long way. Size is the company value from the site&apos;s two stock lists ($1B+ and $100M+) when they were built; a listing on neither is under &quot;Under $100M or not known&quot;. Not advice.
+            Every US listing (US exchanges and US OTC markets) the site holds a close for: the $1B+ nightly scan, the wider scan of every other listed common stock and ADR, and every listing the whole-universe step prices each session (Yahoo&apos;s daily read; Marketstack in rotation for what Yahoo does not carry{ok?.everySessions ? `, about every ${ok.everySessions} sessions` : ""}). Each row is measured on its own stored closes only, as of its own close: the day move, 5 and 20 sessions, × usual move and 3-month highs and lows with the nightly scan&apos;s arithmetic (64 closes needed), volume × usual (20 sessions of stored volume), and BUY / NOT A BUY with the Signal card&apos;s rule (210 closes and SPY&apos;s 3 months needed). A stock outside the $1B+ scan is read with the same rule; its live record is judged by {INDICATOR_JUDGED_BY}{RULE_PAST ? `, and ${RULE_PAST}` : ""}. A row that cannot be measured says why. Dollars a day is the median of the stored sessions&apos; close × volume (one session until five are stored); under $1M a day is marked thin, and a BUY there is shown muted and ranked below every BUY on a liquid stock: a small order can move such a price a long way. Size is the company value from the site&apos;s two stock lists ($1B+ and $100M+) when they were built; a listing on neither is under &quot;Under $100M or not known&quot;. Not advice.
           </p>
           {c?.columns && (
             <p className="mt-2 text-xs text-muted" data-every-columns>

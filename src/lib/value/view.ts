@@ -5,6 +5,7 @@ import { REASON_WORDS, isBuyCode } from "../signals/asset-signal.ts";
 import { nextSession } from "../nyse-calendar.ts";
 import { VALUE_ID, fifths, type ValueRow } from "./score.ts";
 import { shortOverCount } from "../guards/jumps.ts";
+import { ratingWords } from "../rating-words.ts";
 
 /** Context beside a row. None of it is part of the score; each carries its own date and source. */
 export type ValueContext = {
@@ -66,7 +67,9 @@ export function valueVerdict(r: Pick<ValueRow, "quality" | "signal" | "score">, 
   if (r.quality.tier === "unclear") return { buy: false, reason: "quality unclear", line: `Not a buy: quality not shown to pass (${r.quality.why.join("; ")}).` };
   if (r.signal === "sell" || card === -1) return { buy: false, reason: "sell signal", line: `Not a buy: the Signal card reads ${REASON_WORDS[-1]}.` };
   if (!top) return { buy: false, reason: "not cheap enough", line: `Not a buy: ranked ${rank} of ${n}, outside the top fifth (top ${topBand(n)}).` };
-  return { buy: true, reason: "buy", line: `Buy: ranked ${rank} of ${n} (top fifth), quality passes${r.signal === "buy" ? ", indicator rule reads Buy" : r.signal == null && card == null ? ", and the Signal card has no reading of it" : ", no sell signal"}. Value score ${r.score}.` };
+  // ratings3: the line beside the badge used a plain "Buy" while the badge itself leans up (its forward record runs).
+  const w = ratingWords("stocks-value", "buy");
+  return { buy: true, reason: "buy", line: `${w.proven ? "Buy" : w.phrase.charAt(0).toUpperCase() + w.phrase.slice(1)}: ranked ${rank} of ${n} (top fifth), quality passes${r.signal === "buy" ? ", indicator rule reads Buy" : r.signal == null && card == null ? ", and the Signal card has no reading of it" : ", no sell signal"}. Value score ${r.score}.` };
 }
 export const verdictMissing = (why: string): Verdict => ({ buy: false, reason: "missing data", line: `Not a buy: missing data (${why}).` });
 

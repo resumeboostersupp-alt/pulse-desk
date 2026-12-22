@@ -65,3 +65,11 @@ export function cardHistoryLine(b: Any | null, reading: "buy" | "strong" | "sell
   const verdict = !clear ? "no clear difference, so no edge is shown" : x.hit > x.base ? "a clear gap on past dates, described only and not a verdict" : "worse than any stock";
   return `On past dates (${String(x.from).slice(0, 7)} to ${String(x.to).slice(0, 7)}, ${Number(x.n).toLocaleString("en-US")} cases, today's listings only) ${what} ${pc(x.hit, 1)} of the time; any stock on the same dates ${pc(x.base, 1)}: ${verdict} (${IDS8.bases}).`;
 }
+
+/** The same, short, for the Screener's note on its BUY column: "on past dates ... its BUYs beat SPY ... 41.2% of the time, any stock 40.7%". */
+export function ruleHistoryShort(b: Any | null, h = 20): string | null {
+  const x = ((b?.ratings ?? []) as Any[]).find((r) => r.rating === "Signal card BUY" && r.h === h);
+  if (!x || !(x.n > 0) || x.hit == null || x.base == null) return null;
+  const clear = x.gapT != null && Math.abs(x.gapT) >= 2;
+  return `on past dates (${String(x.from).slice(0, 7)} to ${String(x.to).slice(0, 7)}, today's listings) its BUYs beat SPY after costs over ${h} sessions ${pc(x.hit, 1)} of the time, any stock ${pc(x.base, 1)}${clear ? "" : ": no edge shown"}`;
+}

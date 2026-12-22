@@ -1,0 +1,13 @@
+# ratings3 failing-first: src/lib/ratings3.test.ts run against base 1f898c54 (tabs29), 2026-12-22T13:43Z
+✖ W1: the Signal card shows the rule's past record beside any stock's, from learn8's stored run (6.930958ms)
+✖ D1: the Explosive board's record names the sessions graded before the dropped days were filled (real rows) (36.469208ms)
+✖ A3: the Screener check works out each sampled stock's page verdict and holds each record against its rows (2859.095875ms)
+ℹ pass 0
+ℹ fail 3
+✖ failing tests:
+✖ W1: the Signal card shows the rule's past record beside any stock's, from learn8's stored run (6.930958ms)
+  TypeError: cardHistoryLine is not a function
+✖ D1: the Explosive board's record names the sessions graded before the dropped days were filled (real rows) (36.469208ms)
+  TypeError: gradedBeforeFill is not a function
+✖ A3: the Screener check works out each sampled stock's page verdict and holds each record against its rows (2859.095875ms)
+  TypeError: Cannot read properties of undefined (reading 'includes')

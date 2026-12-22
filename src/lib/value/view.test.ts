@@ -12,7 +12,8 @@ test("verdict: BUY only in the top fifth, with quality passing and no sell signa
   assert.equal(topBand(10), 2);
   const buy = valueVerdict(r("passes", "buy"), 3, 11);
   assert.equal(buy.buy, true);
-  assert.match(buy.line, /^Buy: ranked 3 of 11 \(top fifth\), quality passes, indicator rule reads Buy/);
+  // ratings3: the list's own words, not a plain "Buy", while its forward record runs.
+  assert.match(buy.line, /^Leans up, not a proven edge: ranked 3 of 11 \(top fifth\), quality passes, indicator rule reads Buy/);
   assert.equal(valueVerdict(r("passes"), 1, 11).buy, true);
   const notCheap = valueVerdict(r("passes"), 4, 11);
   assert.deepEqual([notCheap.buy, notCheap.reason], [false, "not cheap enough"]);

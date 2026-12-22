@@ -17,6 +17,11 @@ import { useCatalystIndex } from "@/components/catalysts";
 import { recordOfLite } from "@/lib/catalysts";
 import { newYorkNow } from "@/lib/nyse-calendar";
 import { reportSoon } from "@/lib/report-soon";
+import { learn8Bases } from "@/lib/learn/learn8-arms";
+import { ruleHistoryShort } from "@/lib/learn/learn8-words";
+
+/** ratings3: the indicator rule's past record beside any stock's (learn8's stored run). */
+const RULE_PAST = ruleHistoryShort(learn8Bases);
 
 type Kind = "equity" | "crypto" | "fx" | "futures";
 type Starred = { id: string; symbol: string; name: string; kind: Kind };
@@ -217,7 +222,7 @@ function SignalsTodayHolder({ starred }: { starred: number }) {
           </div>
         </div>
         <p className="mt-2 text-[11px] text-muted">
-          Stocks: the count read on the last stored day (how many buy, watch, no signal and sell), from the stored daily closes. Coins and futures: the count read that day, from the daily charts the breakout check reads. BUY means the indicator rule reads Buy, or a rule whose test passed picked it, and no Sell disagrees. Strong BUYs come first. The indicator rule is not tested yet (register 2026-12-14-signals1-indicator-rule-forward). These are readings, not orders.
+          Stocks: the count read on the last stored day (how many buy, watch, no signal and sell), from the stored daily closes. Coins and futures: the count read that day, from the daily charts the breakout check reads. BUY means the indicator rule reads Buy, or a rule whose test passed picked it, and no Sell disagrees. Strong BUYs come first. The indicator rule's live record is not judged yet (register 2026-12-14-signals1-indicator-rule-forward){RULE_PAST ? `; ${RULE_PAST}` : ""}. These are readings, not orders.
         </p>
       </div>
     </div>
@@ -291,7 +296,7 @@ export function SignalsToday({ watch, onOpen }: { watch: readonly Starred[]; onO
           <p className="mt-2 text-[11px] text-muted">
             <SessionAsOf day={v.day} className="mr-1" />
             Stocks: {v.read.toLocaleString("en-US")} read on {v.day} ({v.counts.buy.toLocaleString("en-US")} buy, {v.counts.watch.toLocaleString("en-US")} watch, {v.counts.none.toLocaleString("en-US")} no signal, {v.counts.sell.toLocaleString("en-US")} sell), from {v.source}.
-            {v.assets ? ` Coins and futures: ${v.assets.rows.length} read on ${v.assets.day}, from the daily charts the breakout check reads.` : " Coins and futures: no stored readings yet."} BUY means the indicator rule reads Buy, or a rule whose test passed picked it, and no Sell disagrees. Strong BUYs come first. The indicator rule is not tested yet (register 2026-12-14-signals1-indicator-rule-forward). These are readings, not orders.
+            {v.assets ? ` Coins and futures: ${v.assets.rows.length} read on ${v.assets.day}, from the daily charts the breakout check reads.` : " Coins and futures: no stored readings yet."} BUY means the indicator rule reads Buy, or a rule whose test passed picked it, and no Sell disagrees. Strong BUYs come first. The indicator rule's live record is not judged yet (register 2026-12-14-signals1-indicator-rule-forward){RULE_PAST ? `; ${RULE_PAST}` : ""}. These are readings, not orders.
           </p>
         </>
       )}

@@ -125,6 +125,9 @@ export async function screenerAudit(sql: Sql, o: { n?: number; symbols?: readonl
       under.both++;
       if (v.signal !== r.reading) under.signalDiffers.push(String(v.symbol));
     }
+    // ratings3: the Undervalued list by quality tier and verdict, so a change in its BUY count can be read to its cause.
+    const tiers = await sql<Row>`select tier, not_buy, count(*)::int as n, min(built_at)::text as built from value_rows group by 1, 2 order by 1, 2`.catch(() => []);
+    Object.assign(under, { tiers });
     const [wl] = await sql<{ slot: string; detail: unknown }>`select slot::text as slot, detail from estimates where kind = 'learn1-wl-day' and subject = 'stocks' order by slot desc limit 1`;
     const model = { day: dayOf(wl?.slot), buysHereRatedSellThere: [] as string[], buysHere: 0 };
     if (wl && model.day === last) for (const x of asJson<{ rows?: Array<[string, number, number, number]> }>(wl.detail).rows ?? []) {
