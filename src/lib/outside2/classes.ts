@@ -41,7 +41,7 @@ export const CANDIDATES = ["coarse", "horizon", "field", "horizon+field"] as con
 export type Candidate = (typeof CANDIDATES)[number];
 
 /** One settled bet's stored marks, as the score script assembles them from bet_marks, bet_results and bet_mark_events. */
-export type SettledBet = { venue: string; id: string; question: string; category: string; closesAt: string; yes: boolean; marks: ReadonlyArray<{ day: string; price: number; field: number }> };
+export type SettledBet = { venue: string; id: string; question: string; category: string; closesAt: string; yes: boolean; marks: ReadonlyArray<{ day: string; price: number; field: number; /** outside3: carried to the unit unread (the edge check's quote); changes no figure. */ ref?: unknown }> };
 
 const DAY = 86400_000;
 const dayNo = (d: string) => Math.round(Date.parse(`${d}T00:00:00Z`) / DAY);
@@ -179,6 +179,8 @@ export type ClassUnit = {
   stale: Record<Candidate, number> | null;
   extreme: number | null;
   pooled: number | null;
+  /** outside3: the mark's own ref, passed through unread. */
+  ref?: unknown;
 };
 
 /**
@@ -188,7 +190,7 @@ export type ClassUnit = {
  * question that day, counted over every stored mark (settled or not), passed in on each mark.
  */
 export function classUnits(bets: readonly SettledBet[]): { units: ClassUnit[]; counts: { bets: number; marks: number; units: number; noFigure: number } } {
-  type Prepared = { closeMs: number; graded: Mark | null; fine: Array<{ day: string; mark: Mark }> };
+  type Prepared = { closeMs: number; graded: Mark | null; fine: Array<{ day: string; mark: Mark; ref?: unknown }> };
   const prep: Prepared[] = [];
   let marks = 0;
   for (const b of bets) {
@@ -206,7 +208,7 @@ export function classUnits(bets: readonly SettledBet[]): { units: ClassUnit[]; c
       const x = mk(m);
       if (seen.has(x.h)) continue;
       seen.add(x.h);
-      fine.push({ day: m.day, mark: x });
+      fine.push({ day: m.day, mark: x, ref: m.ref });
     }
     prep.push({ closeMs, graded: ok[0] ? mk(ok[0]) : null, fine });
   }
@@ -229,7 +231,7 @@ export function classUnits(bets: readonly SettledBet[]): { units: ClassUnit[]; c
     const m = u.mark;
     const f = figures(fresh, m, m.price);
     const s = figures(stale, m, m.price);
-    const unit: ClassUnit = { family: m.family, question: m.question, day: u.day, h: m.h, market: m.price, y: m.yes ? 1 : 0, base: f?.base ?? null, adj: f?.adj ?? null, stale: s?.base ?? null, extreme: extreme(fresh, m, m.price), pooled: pooled(fresh, m, m.price) };
+    const unit: ClassUnit = { family: m.family, question: m.question, day: u.day, h: m.h, market: m.price, y: m.yes ? 1 : 0, base: f?.base ?? null, adj: f?.adj ?? null, stale: s?.base ?? null, extreme: extreme(fresh, m, m.price), pooled: pooled(fresh, m, m.price), ...(u.ref !== undefined ? { ref: u.ref } : {}) };
     if (!unit.base && unit.extreme == null && unit.pooled == null) noFigure++;
     units.push(unit);
   }
