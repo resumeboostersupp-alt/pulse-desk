@@ -58,7 +58,14 @@ export function yearlyStockDividend(s: Split, yahoo: readonly Split[]): string[]
  * (amendment 2026-12-21-pipeline11-share-basis rule 4): the same size includes Marketstack's three-decimal rounding
  * (sameRatio), the ratio kept is Yahoo's full one, and one split Marketstack lists twice within five days is one.
  */
-export function confirmedSplits(ms: readonly Split[], yahoo: readonly Split[]): { confirmed: Array<Split & { how?: string }>; unconfirmed: Array<Split & { why: string }> } {
+export const NO_YAHOO_LIST = "no Yahoo split list stored for the stock (Yahoo's list is read with a dividend payer's profile only)";
+export const NOT_IN_YAHOO_LIST = "not in Yahoo's split list (a spin-off or distribution, not a split)";
+/**
+ * `listStored` (datacheck2 item 8): whether a Yahoo split list is stored for the stock at all. dividend_profiles holds
+ * one only for a dividend payer, so a non-payer's empty list says nothing of its splits (AAOG's 1-for-50 of 2026-12-09
+ * was called a spin-off). Left out: the list is taken as stored, as before.
+ */
+export function confirmedSplits(ms: readonly Split[], yahoo: readonly Split[], opts: { listStored?: boolean } = {}): { confirmed: Array<Split & { how?: string }>; unconfirmed: Array<Split & { why: string }> } {
   const confirmed: Array<Split & { how?: string }> = [];
   const unconfirmed: Array<Split & { why: string }> = [];
   for (const s of oneEach(ms.filter((x) => x.ratio > 0 && Math.abs(Math.log(x.ratio)) >= 1e-6), (x) => x.ratio, (x, ratio) => ({ ...x, ratio }), 5)) {
@@ -69,7 +76,7 @@ export function confirmedSplits(ms: readonly Split[], yahoo: readonly Split[]): 
     }
     const yearly = yearlyStockDividend(s, yahoo);
     if (yearly) confirmed.push({ day: s.day, ratio: s.ratio, how: `a yearly stock dividend: Yahoo lists the same ratio near the same date in ${yearly.join(", ")}` });
-    else unconfirmed.push({ ...s, why: yahoo.some((x) => daysApart(x.day, s.day) <= SPLIT_DAYS_APART) ? "Yahoo lists a split of another size" : "not in Yahoo's split list (a spin-off or distribution, not a split)" });
+    else unconfirmed.push({ ...s, why: yahoo.some((x) => daysApart(x.day, s.day) <= SPLIT_DAYS_APART) ? "Yahoo lists a split of another size" : opts.listStored === false ? NO_YAHOO_LIST : NOT_IN_YAHOO_LIST });
   }
   return { confirmed, unconfirmed };
 }

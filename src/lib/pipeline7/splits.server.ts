@@ -70,7 +70,7 @@ export async function fillSplits(sql: Sql, opts: { apply: boolean; now?: () => n
   const adds: Adjustment[] = [];
   const closeFixes: Array<{ symbol: string; before: string; factor: number }> = [];
   for (const [symbol, e] of bySym) {
-    const c = confirmedSplits(e.splits, yahoo.get(symbol) ?? []);
+    const c = confirmedSplits(e.splits, yahoo.get(symbol) ?? [], { listStored: yahoo.has(symbol) });
     for (const u of c.unconfirmed) {
       out.unconfirmed[u.why] = (out.unconfirmed[u.why] ?? 0) + 1;
       const near = (yahoo.get(symbol) ?? []).filter((y) => Math.abs(Date.parse(`${y.day}T00:00:00Z`) - Date.parse(`${u.day}T00:00:00Z`)) <= 4 * 86_400_000).map((y) => Number(y.ratio));

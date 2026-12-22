@@ -11,3 +11,5 @@
   AssertionError [ERR_ASSERTION]: ret20 -0.14433557332093738 against the long store's -0.10155235198698431
 ✖ EMBJ: a 4-for-1 the chart did not apply reads as -1.6%, not -75% (0.979208ms)
   AssertionError [ERR_ASSERTION]: got -0.749777721326051
+== item 8, main confirmedSplits on a non-payer (no Yahoo list stored), AAOG 0.02 on 2026-12-09:
+[{"day":"2026-12-09","ratio":0.02,"why":"not in Yahoo's split list (a spin-off or distribution, not a split)"}]   (want: no Yahoo split list stored)
