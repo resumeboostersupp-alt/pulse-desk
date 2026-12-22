@@ -6,11 +6,15 @@ import { cost6 } from "./study.ts";
 
 export const IC = {
   registerId: "2026-12-22-ratings5-insider-cluster-forward",
+  /** SHA-256 of JSON.stringify(the register entry); graders.test.ts fails CI if the entry changes, so a changed entry never reaches the deployed grader. */
+  entrySha256: "608d67bd79ee3792b3457593643ae574302645567dda9b5fbf659e0c7fda1917",
   kind: "ratings6-insider-cluster",
   recordKey: "ratings6-insider-record",
   verdictKey: "ratings6-insider-verdict",
   /** Clusters firing on sessions after this day count (registered 2026-12-22 16:31Z, before that session's close: that session is left out, the cautious reading). */
   firstAllowed: "2026-12-22",
+  /** The Form 4 store counts as stale when its newest row was first seen more than this many days ago. */
+  staleAfterDays: 3,
   horizons: [20, 60] as const,
   minClose: 1,
   minDollarVolume: 1e6,

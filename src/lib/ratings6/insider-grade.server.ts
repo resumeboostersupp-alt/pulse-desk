@@ -36,7 +36,7 @@ async function netsAt(sql: Sql, k: string, end: string, days20: readonly string[
   return rows.filter((r) => !foreign(r.symbol));
 }
 
-export async function runInsiderGrade(sql: Sql, opts: { now?: Date; dry?: boolean; budgetMs?: number } = {}): Promise<{ ok: true; dry: boolean; clusters: number; newClusters: number; labelled: number; waiting: number; record: G.CellRecord[]; judged: string | null; note: string }> {
+export async function runInsiderGrade(sql: Sql, opts: { now?: Date; dry?: boolean; budgetMs?: number } = {}): Promise<{ ok: true; dry: boolean; source: { newestFirstSeen: string | null; rowsLast7Days: number; namesLast7Days: number; stale: boolean }; clusters: number; newClusters: number; labelled: number; waiting: number; record: G.CellRecord[]; judged: string | null; note: string }> {
   const now = opts.now ?? new Date();
   const until = Date.now() + (opts.budgetMs ?? 30_000);
   const sessions = (await sql<{ day: string }>`select day::text as day from closes_daily where symbol = 'SPY' and day >= '2026-06-01' order by day`).map((r) => r.day.slice(0, 10));
@@ -45,6 +45,16 @@ export async function runInsiderGrade(sql: Sql, opts: { now?: Date; dry?: boolea
     select t.symbol, t.owner, t.code, t.plan, t.shares, t.price, t.trade_day, t.filed, f.accepted_at, t.first_seen
     from insider_trades t left join sec_filings f on f.accession = t.accession
     where t.code = 'P' and t.trade_day >= '2026-06-01'`;
+  // The source: insider_trades, kept from the SEC's own Form 4 files by the company page's insider panel
+  // (insider-filings.server.ts, server side, view-driven: a company nobody opened is not read). Not the Nasdaq
+  // analyst-insider rows. A stale source is said, never read as a quiet zero.
+  const [fresh] = await sql<{ newest: unknown; rows7: number; names7: number }>`
+    select max(first_seen) as newest, count(*) filter (where first_seen > now() - interval '7 days')::int as rows7,
+      count(distinct symbol) filter (where first_seen > now() - interval '7 days')::int as names7 from insider_trades`;
+  const newest = fresh?.newest ? dayOf(fresh.newest) : null;
+  const staleDays = newest ? Math.floor((now.getTime() - Date.parse(`${newest}T00:00:00Z`)) / 86_400_000) : null;
+  const stale = staleDays == null || staleDays > G.IC.staleAfterDays;
+  const source = { newestFirstSeen: newest, rowsLast7Days: fresh?.rows7 ?? 0, namesLast7Days: fresh?.names7 ?? 0, stale };
   const by = new Map<string, Purchase[]>();
   for (const r of rows) {
     const s = r.symbol.toUpperCase();
@@ -108,7 +118,7 @@ export async function runInsiderGrade(sql: Sql, opts: { now?: Date; dry?: boolea
   const record = [G.cellRecord(outs, "C20"), G.cellRecord(outs, "C60")];
   let judged: string | null = null;
   if (!opts.dry) {
-    await sql`insert into kv (key, value, at) values (${G.IC.recordKey}, ${JSON.stringify({ at: now.toISOString(), clusters: all.length, unlabelledOrIneligible: left, waiting, cells: record })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+    await sql`insert into kv (key, value, at) values (${G.IC.recordKey}, ${JSON.stringify({ at: now.toISOString(), source, clusters: all.length, unlabelledOrIneligible: left, waiting, cells: record })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
     const today = now.toISOString().slice(0, 10);
     const [done] = await sql<{ value: unknown }>`select value from kv where key = ${G.IC.verdictKey}`;
     const graded60 = outs.filter((o) => o.h60 != null).length;
@@ -118,5 +128,6 @@ export async function runInsiderGrade(sql: Sql, opts: { now?: Date; dry?: boolea
       judged = j.cells.map((x) => `${x.cell} ${x.verdict}`).join("; ");
     }
   }
-  return { ok: true, dry: !!opts.dry, clusters: all.length, newClusters, labelled, waiting, record, judged, note: `insider clusters: ${all.length} fired after ${G.IC.firstAllowed} (${newClusters} new), ${labelled} label(s) ${opts.dry ? "would be written" : "written"}, ${waiting} waiting${judged ? `; judged once: ${judged}` : ""}` };
+  const staleNote = stale ? `no clusters collected: source stale since ${newest ?? "never (no Form 4 row stored)"}; ` : "";
+  return { ok: true, dry: !!opts.dry, source, clusters: all.length, newClusters, labelled, waiting, record, judged, note: `${staleNote}insider clusters: ${all.length} fired after ${G.IC.firstAllowed} (${newClusters} new), ${labelled} label(s) ${opts.dry ? "would be written" : "written"}, ${waiting} waiting${judged ? `; judged once: ${judged}` : ""}` };
 }

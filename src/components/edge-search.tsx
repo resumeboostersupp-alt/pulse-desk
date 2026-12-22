@@ -1,8 +1,9 @@
-// "Every idea we searched for an edge": learn8's edge scan and ratings5's edge family, one line per idea, worded by
+// "Every idea we searched for an edge": learn8's edge scan, ratings5's edge family and ratings6's attack and dividend family, one line per idea, worded by
 // src/lib/ratings5/words.ts from the runs' own results files. Nothing is shown as an edge here: an idea that survived
 // its history test still needs its forward test. No orders, sizing or advice.
 import { learn8Edges } from "@/lib/learn/learn8-arms";
 import { ratings5EdgeRun } from "@/lib/ratings5/edge-results";
+import { ratings6Run } from "@/lib/ratings6/results";
 import { searchHeadline, searchRows, type SearchRow } from "@/lib/ratings5/words";
 import { TestLink } from "@/components/ui/site-link";
 import { Fold } from "@/components/ui/fold";
@@ -16,7 +17,7 @@ const ORDER: ReadonlyArray<{ group: SearchRow["group"]; title: string; note: str
 ];
 
 export function EdgeSearch() {
-  const rows = searchRows(learn8Edges, ratings5EdgeRun);
+  const rows = searchRows(learn8Edges, ratings5EdgeRun, ratings6Run);
   return (
     <section id="edge-search" className="rounded-xl border border-border bg-surface">
       <div className="border-b border-border px-4 py-3">

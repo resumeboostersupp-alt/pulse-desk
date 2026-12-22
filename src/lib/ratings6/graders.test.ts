@@ -67,3 +67,15 @@ test("insider clusters: nets, month-clustered t, the record and the judgement", 
   assert.equal(G.isDue("2027-06-01", 150), true);
   assert.equal(G.isDue("2027-06-01", 149), false);
 });
+
+test("both graders are pinned to their register entries: a changed entry fails here before any run", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { createHash } = await import("node:crypto");
+  const r = JSON.parse(readFileSync(new URL("../../../research/register.json", import.meta.url), "utf8"));
+  const es: Array<{ id: string }> = Array.isArray(r) ? r : (r.entries ?? r.register);
+  for (const g of [L.LS, G.IC]) {
+    const e = es.find((x) => x.id === g.registerId);
+    assert.ok(e, g.registerId);
+    assert.equal(createHash("sha256").update(JSON.stringify(e)).digest("hex"), g.entrySha256, g.registerId);
+  }
+});

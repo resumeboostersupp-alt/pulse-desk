@@ -42,3 +42,17 @@ test("the page component types no figure and no plain BUY", () => {
   assert.doesNotMatch(src, /\bBUY\b/);
   assert.match(src, /searchRows\(/);
 });
+
+test("ratings6: the attack's breaks and the dividend cells are worded from their own run; nothing reads as an edge", async () => {
+  const { ratings6Run } = await import("../ratings6/results.ts");
+  const rows = searchRows(learn8Edges, ratings5EdgeRun, ratings6Run);
+  const lag = rows.find((r) => r.id === "LAG-SHORT-120")!;
+  if (ratings6Run?.attack?.verdict === "broken") assert.match(lag.line, /it broke on /);
+  const div = rows.filter((r) => r.registerId === "2026-12-22-ratings6-dividend-family");
+  assert.equal(div.length, 4);
+  assert.ok(rows.every((r) => r.group !== "survived, forward test needed"));
+  assert.equal(rows.filter((r) => r.group === "forward record").length, 2);
+  const noRun = searchRows(learn8Edges, ratings5EdgeRun, null);
+  assert.ok(noRun.filter((r) => r.registerId === "2026-12-22-ratings6-dividend-family").every((r) => r.group === "not yet run"));
+  assert.match(noRun.find((r) => r.id === "LAG-SHORT-120")!.line, /not run yet/);
+});

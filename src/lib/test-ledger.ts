@@ -1944,8 +1944,33 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-22-formulas2-crowd-gap-clustered": { file: null, exportName: null, fields: [], name: "Description: the crowd-combination gap with its error clustered by event, beside the scored studies", read: async () => ({ registerId: "2026-12-22-formulas2-crowd-gap-clustered", verdict: "running", said: "A description, not a test: the same gaps as the scored crowd and props studies, with a standard error that counts the rungs of one event as one outcome. Not read yet. The scored verdicts stand as registered." }) },
   // ratings6 (2026-12-22, owner "Do two more buy ratings audits. The goal is to Find edges", the second): registered before any outcome.
   "2026-12-22-ratings6-lag-short-forward": { file: null, exportName: null, fields: [], name: "Whether the borrowable names of each monthly likely-laggard list, sold short against SPY for 120 sessions after costs and borrow, beat the same short on random names of the same list day (forward)", read: async () => ({ registerId: "2026-12-22-ratings6-lag-short-forward", verdict: "running", said: "Written down before any list exists: it reads the monthly likely-laggard lists from January 2027 on, 120 sessions later. Judged once at 24 graded lists or on 2029-12-31; nothing is graded yet, and nothing is shown as a sell or an edge." }) },
-  "2026-12-22-ratings6-lag-short-attack": { file: null, exportName: null, fields: [], name: "An adversarial check of the likely-laggard short's history result (ten ways it could break: rebuilt code, inputs known in time, overlapping windows, harsher costs and borrow, one stock or month, larger names, another period)", read: async () => ({ registerId: "2026-12-22-ratings6-lag-short-attack", verdict: "not yet run", said: "Written down in advance with its ten break rules; not run yet. It cannot make the short pass: only its forward test can." }) },
-  "2026-12-22-ratings6-dividend-family": { file: null, exportName: null, fields: [], name: "An edge search, four cells: buying at the ex-dividend close after a first dividend in two years (120, 250 sessions) or a raise of 10% or more (60, 120), after costs, against SPY and any stock that day, with the whole register's false-discovery check", read: async () => ({ registerId: "2026-12-22-ratings6-dividend-family", verdict: "not yet run", said: "Written down in advance; not run yet." }) },
+  "2026-12-22-ratings6-lag-short-attack": {
+    file: "src/lib/ratings6/results.ts",
+    exportName: "ratings6Attack",
+    fields: ["registerId", "verdict", "checks"],
+    name: "An adversarial check of the likely-laggard short's history result (ten ways it could break: rebuilt code, inputs known in time, overlapping windows, harsher costs and borrow, one stock or month, larger names, another period)",
+    read: async (): Promise<Outcome> => {
+      const a = (await import("./ratings6/results.ts")).ratings6Attack;
+      if (!a) return { registerId: "2026-12-22-ratings6-lag-short-attack", verdict: "not yet run" as const, said: "Written down in advance with its ten break rules; not run yet. It cannot make the short pass: only its forward test can." };
+      const cs = a.checks as Array<{ check: string; broke: boolean; value: number | null; note: string }>;
+      const broke = cs.filter((c) => c.broke).map((c) => `${c.check} (${c.note})`);
+      return { registerId: "2026-12-22-ratings6-lag-short-attack", verdict: "did not pass" as const, said: a.verdict === "broken" ? `The short broke under ${broke.length} of its registered checks: ${broke.join("; ")}. It stays 'did not survive' (ratings5); only its forward reading can change that.` : "None of the ten checks broke it, which is not a pass: it stays 'did not survive' (ratings5) until its forward reading is judged." };
+    },
+  },
+  "2026-12-22-ratings6-dividend-family": {
+    file: "src/lib/ratings6/results.ts",
+    exportName: "ratings6Dividends",
+    fields: ["registerId", "cells", "family"],
+    name: "An edge search, four cells: buying at the ex-dividend close after a first dividend in two years (120, 250 sessions) or a raise of 10% or more (60, 120), after costs, against SPY and any stock that day, with the whole register's false-discovery check",
+    read: async (): Promise<Outcome> => {
+      const f = (await import("./ratings6/results.ts")).ratings6Dividends;
+      if (!f) return { registerId: "2026-12-22-ratings6-dividend-family", verdict: "not yet run" as const, said: "Written down in advance; not run yet." };
+      const cs = f.cells as Array<{ id: string; verdict: string; why: string; later: { mean: number | null; t: number | null; n: number } }>;
+      const said = cs.map((c) => `${c.id}: ${c.later.mean == null ? "no later result" : `${(c.later.mean * 100).toFixed(2)}% after costs (t ${c.later.t}, ${c.later.n} later periods)`}, ${c.verdict} (${c.why})`).join("; ");
+      const passed = cs.filter((c) => c.verdict === "survives").map((c) => c.id);
+      return { registerId: "2026-12-22-ratings6-dividend-family", verdict: passed.length ? ("passed in part" as const) : ("did not pass" as const), said: `${passed.length ? "Survived on history; a forward test decides before anything is shown. " : "No cell survived, so nothing is shown as an edge. "}${said}. The earlier period (1995-2009) held no event the run could score, so every cell missed its earlier-period condition. The whole-register correction counted ${f.family?.m} cells.` };
+    },
+  },
   "2026-12-22-ratings6-forward-graders": { file: null, exportName: null, fields: [], name: "How the insider-cluster grader and the Kalshi maker recorder read their registered rules (procedural)", read: async () => ({ registerId: "2026-12-22-ratings6-forward-graders", verdict: "descriptive record", said: "A procedural record with no pass or fail: which stored rows the graders read, written before the code. No bar or verdict changes." }) },
 };
 

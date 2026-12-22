@@ -5,6 +5,8 @@ import { nw6, pUpper, mean6 } from "./study.ts";
 
 export const LS = {
   registerId: "2026-12-22-ratings6-lag-short-forward",
+  /** SHA-256 of JSON.stringify(the register entry); graders.test.ts fails CI if the entry changes, so a changed entry never reaches the deployed grader. */
+  entrySha256: "744a8562f0942330f2c172811deebf074c85620ce411bcece2426b5629a07c19",
   kind: "ratings6-lag-short",
   recordKey: "ratings6-lag-short-record",
   verdictKey: "ratings6-lag-short-verdict",
