@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-22",
+    title: "Six more edge ideas tested: none passed",
+    changes: [
+      { kind: "data", text: "Six more edge ideas tested on past prices after costs (likely laggards sold short at 20, 60 and 120 sessions; spin-off parents at 120 and 250; listing-rule notices sold short): none passed, so nothing is shown as an edge." },
+      { kind: "feature", text: "What works lists every idea searched for an edge (12 tested, none survived), with each one's later result after costs and a link to its test." },
+      { kind: "model", text: "One jump rule: the ratings, the price checks and the research test bed all treat a close more than 3x from the one before as unconfirmed." },
+      { kind: "data", text: "A forward record of three or more insiders buying within 10 sessions starts today; the first result can exist around 2027-03-22." },
+    ],
+  },
+  {
+    date: "2026-12-22",
     title: "Faster Live prices and shorter pages on a phone",
     changes: [
       { kind: "fix", text: "The Live tab prices its thousand stocks in two quick rounds instead of five slow ones." },
