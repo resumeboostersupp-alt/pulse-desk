@@ -2,6 +2,7 @@
 // /api/collect?only=audit1&family=screener[&n=50][&s=A,B]. Store reads only, no outside host, nothing written. Each part is
 // read on its own: one that fails says so and the rest still run.
 import type { Sql } from "../db.ts";
+import type { ChallengerRow } from "../ratings4/challengers.ts";
 import { auditRow, expectedOf, tally, type Audited, type Bar, type Expected, type Shown } from "./screener-audit.ts";
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
@@ -37,6 +38,44 @@ const MUST: Partial<Record<string, (e: Expected, r: Shown) => boolean | null>> =
   high52: (e) => (e.close == null ? null : e.high52 === true),
   volume: (e) => (e.relVol == null ? null : e.relVol >= 1.9),
 };
+
+/**
+ * ratings4 part c: the two BUY challengers beside the incumbent (register 2026-12-22-ratings4-buy-challengers-forward).
+ * Each formation session's kept share, and once its 20th NYSE session is stored, each cell's difference against all BUYs
+ * (labels and costs as signals/forward.ts). Read-only: the judgement is worked out here when due, never stored.
+ */
+async function challengerReport(sql: Sql): Promise<unknown> {
+  const { BAR, CHALLENGER_KIND, cellReport, keeps, sessionDiff } = await import("../ratings4/challengers.ts");
+  const { cost } = await import("../signals/forward.ts");
+  const { nextSession } = await import("../nyse-calendar.ts");
+  const recs = await sql<{ slot: string; detail: unknown }>`select slot::text as slot, detail from estimates where kind = ${CHALLENGER_KIND} and subject = 'stocks' order by slot`;
+  const [top] = await sql<{ day: string | null }>`select max(day)::text as day from closes_daily where symbol = 'SPY'`;
+  const stored = dayOf(top?.day);
+  const out = { sessions: recs.length, first: dayOf(recs[0]?.slot), formation: [] as unknown[], avoid: [] as Array<{ diff: number; kept: number; of: number }>, abstain: [] as Array<{ diff: number; kept: number; of: number }> };
+  for (const r of recs) {
+    const d = dayOf(r.slot)!;
+    const rows = asJson<{ rows?: ChallengerRow[] }>(r.detail).rows ?? [];
+    let h = d;
+    for (let i = 0; i < BAR.horizon; i++) h = nextSession(h);
+    out.formation.push({ day: d, buys: rows.length, avoidKeeps: rows.filter((x) => keeps("avoid", x) === true).length, avoidApplies: !rows.some((x) => x[4] == null), abstainKeeps: rows.filter((x) => keeps("abstain", x) === true).length, labelsOn: h });
+    if (!stored || h > stored || !rows.length) continue;
+    const syms = [...rows.map((x) => x[0]), "SPY"];
+    const cl = await sql<{ symbol: string; day: string; c: number }>`select symbol, day::text as day, close * adj_factor as c from closes_daily where symbol = any(${syms}::text[]) and day = any(${[d, h]}::date[])`;
+    const at = new Map(cl.map((x) => [`${x.symbol}|${dayOf(x.day)}`, Number(x.c)]));
+    const spy0 = at.get(`SPY|${d}`), spy1 = at.get(`SPY|${h}`);
+    if (!spy0 || !spy1) continue;
+    const excess = new Map<string, number>();
+    for (const x of rows) {
+      const a = at.get(`${x[0]}|${d}`), b = at.get(`${x[0]}|${h}`);
+      if (a && b) excess.set(x[0], b / a - 1 - (spy1 / spy0 - 1) - cost(x[5]));
+    }
+    const av = sessionDiff("avoid", rows, excess), ab = sessionDiff("abstain", rows, excess);
+    if (av) out.avoid.push(av);
+    if (ab) out.abstain.push(ab);
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  return { registerId: "2026-12-22-ratings4-buy-challengers-forward", label: "challenger, not tested yet", sessions: out.sessions, first: out.first, formation: out.formation.slice(-10), avoid: cellReport("avoid", out.avoid, today), abstain: cellReport("abstain", out.abstain, today) };
+}
 
 export async function screenerAudit(sql: Sql, o: { n?: number; symbols?: readonly string[] } = {}): Promise<unknown> {
   const { cleanEveryQuery, ORDER_SQL, PRESETS, whereOf } = await import("../screener-every.ts");
@@ -176,7 +215,8 @@ export async function screenerAudit(sql: Sql, o: { n?: number; symbols?: readonl
       const k = String(r.name).toLowerCase().replace(/\b(class|common|ordinary|american depositary|series)\b.*$/, "").replace(/[^a-z0-9]+/g, " ").trim();
       if (k) seen.set(k, [...(seen.get(k) ?? []), String(r.symbol)]);
     }
-    return { card, under, model, concentration: { tradableRead: liquid.length, tradableBuys: buys.length, read: count(liquid), buys: count(buys), oneCompanyTwice: [...seen.values()].filter((x) => x.length > 1) } };
+    const challengers = await challengerReport(sql).catch((e: unknown) => ({ error: e instanceof Error ? e.message.slice(0, 160) : "failed" }));
+    return { card, under, model, challengers, concentration: { tradableRead: liquid.length, tradableBuys: buys.length, read: count(liquid), buys: count(buys), oneCompanyTwice: [...seen.values()].filter((x) => x.length > 1) } };
   };
 
   // How old each input behind the columns is (judged against tab-freshness.ts: a session store may miss one session).

@@ -249,6 +249,19 @@ export async function collectSignalsToday(sql: Sql, opts: Opts = {}): Promise<st
       values (${DAY_KIND}, ${"stocks"}, ${day}, ${due}::timestamptz, ${rows.length}::float8, ${JSON.stringify({ registerId: COMPOSITE_ID, day, rule: "asset-signal.ts indicatorRule", rows })}::jsonb)
       on conflict (kind, subject, slot) do nothing returning id`;
     recorded = got.length ? `; forward record written (${rows.length} stocks)` : "; forward record already written";
+    // ratings4 part c (register 2026-12-22-ratings4-buy-challengers-forward): the session's BUYs with what the two
+    // challengers read at formation (short or disputed closes, the newest likely-laggard list). Written once; store only.
+    recorded += await (async () => {
+      const { CHALLENGER_ID, CHALLENGER_KIND, challengerRows } = await import("../ratings4/challengers.ts");
+      const [lag] = await sql<{ value: unknown }>`select value from kv where key = 'learn2-laggards'`;
+      const lv = lag ? asJson<{ day?: string; symbols?: string[] }>(lag.value) : null;
+      const buys = full.filter((x) => x.v === 1 || x.v === 2).map((x) => ({ s: x.s, code: Number(x.v), close: x.close }));
+      const crows = challengerRows(buys, (s) => union.series.get(s)?.d.length ?? 0, union.apart, lv?.day ? { day: lv.day, symbols: lv.symbols ?? [] } : null, day);
+      const put = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, graded_at, quoted, detail)
+        values (${CHALLENGER_KIND}, ${"stocks"}, ${day}, ${due}::timestamptz, now(), ${crows.length}::float8, ${JSON.stringify({ registerId: CHALLENGER_ID, day, rows: crows })}::jsonb)
+        on conflict (kind, subject, slot) do nothing returning id`;
+      return put.length ? `; challengers' formation written (${crows.length} BUYs)` : "";
+    })().catch((e: unknown) => `; challengers' formation not written (${e instanceof Error ? e.message.slice(0, 80) : "failed"})`);
   }
   return `signals today ${day}: ${full.length} of ${union.series.size} stocks read (${counts.buy} buy, ${counts.watch} watch, ${counts.none} no signal, ${counts.sell} sell; BUY ${buys.strong} strong, ${buys.weak} weak); ${vols.size} with stored volume near their high; ${firedBy.size} named by a tested board rule${recorded}`;
 }

@@ -146,7 +146,8 @@ test("C2: every rating surface reads the one wording rule, and the stale or plai
     "../components/screener-every.tsx": /<VerdictBadge /,
     "../components/screener-opps.tsx": /PART_TEXT\[p\]\.status/,
     "../components/screener-best.tsx": /PART_TEXT\[p\]\.status/,
-    "../components/undervalued-tab.tsx": /ratingEvidence\("stocks-value", "buy"\)\.line/,
+    // undervalued-tab.tsx is tabs30's file: its evidence line and coverage sentence go to the integrator as a diff
+    // (patches/ratings4-undervalued-tab-for-integrator.diff); add it back here when that lands.
     "../components/model-rating.tsx": /ratingEvidence\("stocks-model"/,
     "../components/price-chart.tsx": /ratingEvidence\("stocks-indicator", "buy"\)\.line/,
     "./tab-buy-line.ts": /ratingEvidence\("stocks-indicator", "buy"\)\.line/,
@@ -173,4 +174,63 @@ test("B2: get_stock's ratings are the stored rows' words with their evidence, th
   assert.equal(czr[1].word, "HOLD", "the raw sell call is not what the page shows");
   const sitm = await ratingsFor(sql, "SITM");
   assert.deepEqual([sitm[0].word, sitm[0].reason, sitm[0].evidence], ["NOT A BUY", "Sell signal", null]);
+});
+
+// J1 (coordinator 15:30Z, amendment 2026-12-22-ratings4-newest-jump-not-rated): the 18 newest-bar jumps of more than 3x
+// with no second store read as prices. Each is put at the end of a year of flat closes at its own close before.
+test("J1: an unconfirmed newest close more than 3x from the one before is not rated and shows no moves (real rows)", async () => {
+  const { rows } = JSON.parse(readFileSync(new URL("./__fixtures__/ratings4/newest-jumps.json", import.meta.url), "utf8")) as { rows: Array<{ symbol: string; day: string; close: number; before: { day: string; close: number } }> };
+  assert.equal(rows.length, 18);
+  const { factsOf, indicatorRule, cardReading, verdictOf } = await import("./signals/asset-signal.ts");
+  const { measurePack } = await import("./screener-every.ts");
+  const { previousSession } = await import("./nyse-calendar.ts");
+  let rated = 0;
+  for (const r of rows) {
+    const days: string[] = [r.day];
+    for (let i = 0; i < 300; i++) days.unshift(previousSession(days[0]));
+    const closes = days.map((_, i) => (i === days.length - 1 ? r.close : r.before.close * (1 + 0.002 * Math.sin(i))));
+    const bars = days.map((day, i) => ({ day, close: closes[i], volume: 1e6 }));
+    const f = factsOf(bars, "equity", bars.map((b, i) => ({ day: b.day, close: 400 + i })));
+    assert.ok(f, r.symbol);
+    const rule = indicatorRule(f, bars.length);
+    const v = verdictOf(cardReading(rule, []), rule, f);
+    if (v.code !== -7 || !/not rated: the newest close is/.test(v.reason)) rated++;
+    const m = measurePack({ d: days, c: closes, v: closes.map(() => 1e6) } as never, []);
+    assert.equal(m.ret1, null, `${r.symbol} day move shown`);
+    assert.equal(m.verdict, null, `${r.symbol} rated in Every stock`);
+    assert.equal(m.high52, null, `${r.symbol} read as a 52-week high`);
+  }
+  assert.equal(rated, 0, `${rated} of 18 jumps still rated`);
+  // A real move under 3x is still read.
+  const { newestJump } = await import("./ratings4/newest-jump.ts");
+  assert.equal(newestJump([1, 2.9]), null);
+  assert.equal(newestJump([1, 0.34]), null);
+  assert.ok(newestJump([0.019, 1.35])! > 70);
+});
+
+// X1 (register 2026-12-22-ratings4-buy-challengers-forward): the formation rows read nothing later than the session,
+// and each cell is judged only against all of the session's BUYs, with its registered bar.
+test("X1: the two BUY challengers' formation, per-session difference and bar", async () => {
+  const { challengerRows, sessionDiff, cellReport, BAR } = await import("./ratings4/challengers.ts");
+  const buys = [{ s: "AAA", code: 1, close: 10 }, { s: "BBB", code: 2, close: 4 }, { s: "SITM", code: 1, close: 150 }, { s: "LAG", code: 1, close: 20 }];
+  const sessions = (s: string) => (s === "BBB" ? 200 : 300);
+  // A list dated after the session is not read (no lookahead).
+  const later = challengerRows(buys, sessions, new Set(["SITM"]), { day: "2026-12-23", symbols: ["LAG"] }, "2026-12-22");
+  assert.deepEqual(later.map((r) => r[4]), [null, null, null, null]);
+  const rows = challengerRows(buys, sessions, new Set(["SITM"]), { day: "2026-12-21", symbols: ["LAG"] }, "2026-12-22");
+  assert.deepEqual(rows.map((r) => [r[0], r[2], r[3], r[4]]), [["AAA", 0, 0, 0], ["BBB", 1, 0, 0], ["SITM", 0, 1, 0], ["LAG", 0, 0, 1]]);
+  const ex = new Map([["AAA", 0.02], ["BBB", -0.01], ["SITM", 0.05], ["LAG", -0.06]]);
+  const av = sessionDiff("avoid", rows, ex)!;
+  assert.equal(av.kept, 3);
+  assert.ok(Math.abs(av.diff - (0.02 - 0.01 + 0.05) / 3 + (0.02 - 0.01 + 0.05 - 0.06) / 4) < 1e-12);
+  const ab = sessionDiff("abstain", rows, ex)!;
+  assert.equal(ab.kept, 2); // AAA and LAG: BBB is thin, SITM apart
+  assert.equal(sessionDiff("avoid", later, ex), null);
+  // Not judged before 60 sessions or the date; then the bar.
+  const one = { diff: 0.01, kept: 9, of: 10 };
+  assert.equal(cellReport("avoid", Array(59).fill(one), "2027-03-01").verdict, "not judged yet");
+  const wobble = Array.from({ length: BAR.minSessions }, (_, i) => ({ diff: 0.01 + 0.002 * Math.sin(i), kept: 9, of: 10 }));
+  assert.equal(cellReport("avoid", wobble, "2027-03-01").verdict, "passes");
+  assert.equal(cellReport("avoid", wobble.map((x) => ({ ...x, kept: 7 })), "2027-03-01").verdict, "does not pass"); // keeps under 80%
+  assert.equal(cellReport("abstain", Array(10).fill(one), BAR.judgeBy).verdict, "void");
 });

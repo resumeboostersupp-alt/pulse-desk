@@ -147,7 +147,7 @@ const toSeries = (r: Agg): Series => ({ d: (r.d ?? []).map((x) => String(x).slic
  * Every stock's closes over the WINDOW_DAYS up to `day`: the scan's stored closes and the long store's, as one
  * series a stock (closes-daily.ts). Grading does not read this: it keeps its registered basis (screen_days alone).
  */
-export async function loadUnion(sql: Sql, day: string): Promise<{ series: Map<string, Series>; report: UnionReport; longRead: boolean }> {
+export async function loadUnion(sql: Sql, day: string): Promise<{ series: Map<string, Series>; report: UnionReport; longRead: boolean; apart: Set<string> }> {
   const scan = await sql<Agg>`
     select symbol, array_agg(day::text order by day) as d, array_agg(close order by day) as c
     from screen_days where day > ${day}::date - ${WINDOW_DAYS}::int and day <= ${day}::date group by symbol`;
@@ -163,16 +163,19 @@ export async function loadUnion(sql: Sql, day: string): Promise<{ series: Map<st
   const longBy = new Map(long.map((r) => [r.symbol, toSeries(r)]));
   const report = emptyReport();
   const series = new Map<string, Series>();
+  // ratings4: the stocks with a day the two stores disagreed or a change of basis in the window (the ABSTAIN challenger).
+  const apart = new Set<string>();
   for (const r of scan) {
     const l = longBy.get(r.symbol);
     const u = unionSeries(toSeries(r), l);
     addToReport(report, r.symbol, u.count, !!l);
+    if (u.count.disagree || u.count.rebased) apart.add(r.symbol);
     series.set(r.symbol, u.series);
     longBy.delete(r.symbol);
   }
   // A stock the long store has and the scan does not (not scanned on any day of the window): its long closes alone.
   for (const [symbol, l] of longBy) series.set(symbol, unionSeries(null, l).series);
-  return { series, report, longRead };
+  return { series, report, longRead, apart };
 }
 
 export async function keepReport(sql: Sql, day: string, report: UnionReport, ranked: number | null = null): Promise<void> {
