@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-22",
+    title: "Buy ratings show their own record instead of \"not tested\"",
+    changes: [
+      { kind: "fix", text: "Signal card: a stock's BUY or SELL now shows how the same rule did on past dates beside any stock (its BUYs beat the S&P 500 fund 41.2% of the time, against 40.7% for any stock), so you can see it is not an edge yet instead of just \"not tested\"." },
+      { kind: "fix", text: "Screener and Signals today: the note on the BUY reading gives that past record too, in place of \"not tested yet\"." },
+      { kind: "fix", text: "Stock page, Value: the line beside the badge now reads \"Leans up, not a proven edge\", as the badge does, not \"Buy\"." },
+      { kind: "data", text: "Explosive board: the record names the two sessions graded before the site filled the days Yahoo's price history leaves out, so you know which results might count one day too many." },
+    ],
+  },
+  {
+    date: "2026-12-22",
     title: "Splits, stock dividends and no-trade days handled on one share basis",
     changes: [
       { kind: "fix", text: "A stock's rows from before a recorded split are kept on the share count of their own day, so the price chart and moves no longer show a split as a fall (SITM)." },
