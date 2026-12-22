@@ -67,15 +67,24 @@ const monthOf = (iso: string | null | undefined) => {
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const FACT = "A published fact, not this site's forecast. It has not been tested here as a signal.";
 
-/** The line under a card's title: when the figures shown were read, and whether they are kept ones. */
+/** What a failed read got back, in words: "no answer" for a timeout or a dropped connection, else its HTTP status. */
+const failedWhat = (status: number | null | undefined) => (status ? `answered HTTP ${status}` : "did not answer");
+
+/**
+ * The line under a card's title: when the figures shown were read, and, for kept ones past their refresh time, why
+ * (tabs30). A page view never asks a source; the collector reads each section every half hour when it is due.
+ */
 function ReadLine({ meta, at }: { meta?: SectionMeta | null; at?: string | null }) {
-  if (meta?.asking) {
-    return <p className="text-xs text-muted">{meta.readAt ? `Kept figures, read ${moment(meta.readAt)}. The source is being asked again now.` : "Nothing kept yet. The source is being asked now."}</p>;
-  }
-  if (meta?.state === "stored") {
+  if (meta?.state === "stored" || (meta?.state === "none" && meta.due)) {
+    const why = meta.pausedUntil
+      ? null // PauseLine says it
+      : meta.failedAt
+        ? `The source ${failedWhat(meta.failedStatus)} when last asked, ${moment(meta.failedAt)}.`
+        : "Due for a new read; the collector asks again within half an hour.";
     return (
       <p className="text-xs text-down">
-        The source did not answer this time; showing the figures read {moment(meta.readAt)}.
+        {meta.readAt ? <>Kept figures, read {moment(meta.readAt)}{meta.everyMs ? ` (read every ${everyText(meta.everyMs)} when the source answers)` : ""}.</> : "Nothing has been read yet."}
+        {why ? ` ${why}` : ""}
       </p>
     );
   }
@@ -83,6 +92,9 @@ function ReadLine({ meta, at }: { meta?: SectionMeta | null; at?: string | null 
   const when = meta?.readAt ?? at ?? null;
   return <p className="text-xs text-muted">{when ? <ReadAt at={when} every={meta?.everyMs} /> : `Read ${DASH}`}</p>;
 }
+
+/** "30 min", "3 h". */
+const everyText = (ms: number) => (ms < 3_600_000 ? `${Math.round(ms / 60_000)} min` : `${Math.round(ms / 3_600_000)} h`);
 
 function PauseLine({ meta, host }: { meta?: SectionMeta | null; host: string }) {
   if (!meta?.pausedUntil) return null;
@@ -498,7 +510,7 @@ export function MacroExtraSection() {
             )}
           </Card>
 
-          <Card title="Gasoline, US national average" source="AAA" page={data.gas?.page} meta={meta?.gas} period={data.gas?.asOf ? day(data.gas.asOf) : DASH}>
+          <Card title="Gasoline, US national average" source="AAA" page={data.gas?.page} meta={data.gas ? meta?.gas : null} period={data.gas?.asOf ? day(data.gas.asOf) : DASH}>
             {data.gas ? (
               <>
                 <p>
@@ -510,7 +522,7 @@ export function MacroExtraSection() {
                 <p className="mt-2 text-xs text-muted">AAA's daily average of pump prices across the country.</p>
               </>
             ) : (
-              <NotRead what="AAA's page" />
+              <p className="text-sm text-muted">AAA refuses automated reads of its page, so its daily average is not shown. EIA's weekly average for regular gasoline is in the energy prices card.</p>
             )}
           </Card>
 

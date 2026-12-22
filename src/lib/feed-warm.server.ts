@@ -34,6 +34,9 @@ export const WARM_JOBS: Readonly<Record<string, WarmJob>> = {
   "weather sweep": { budgetMs: 12_000, run: async (d) => (await import("./free-sweep.server.ts")).loadWeatherSweep(d) },
   teleconnections: { budgetMs: 10_000, run: async (d) => (await import("./free-sweep-2.server.ts")).loadTeleconnections(d) },
   snow: { budgetMs: 10_000, run: async (d) => (await import("./free-sweep-2.server.ts")).loadSnow(d) },
+  // tabs30: the Macro tab's outside sections; each due one asks its source once (9 s fence each, side by side; FRED's
+  // energy copy after them), so 40 s covers the worst case.
+  "macro extra": { budgetMs: 40_000, run: async (d) => (await import("./macro-extra.server.ts")).collectMacroExtra(d.now) },
   "rates extra": { budgetMs: 14_000, run: async (d) => (await import("./rates-extra.server.ts")).loadRatesExtra(d.now, { sql: d.sql, budgetMs: 12_000 }) },
   "activity index": { budgetMs: 14_000, run: async (d) => (await import("./activity-index.server.ts")).loadActivityIndex(d.now, { sql: d.sql, budgetMs: 12_000 }) },
   "market wide": { budgetMs: 22_000, run: async (d) => (await import("./market-wide.server.ts")).collectMarketWide(d.now, { sql: d.sql, budgetMs: 20_000 }) },

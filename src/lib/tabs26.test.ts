@@ -103,7 +103,8 @@ test("a page's congress reads share one build, and stale kept answers are dated,
   const congress = read("src/lib/congress-trades.server.ts");
   assert.match(congress, /if \(building\) return building;/);
   assert.match(read("src/lib/bets.functions.ts"), /name: `bet-picks-\$\{venue\}`,\n  refreshMs: 10 \* 60_000,\n  priced: true,/, "exchange quotes are never served past the ten minutes they had");
-  assert.match(read("src/components/macro-extra.tsx"), /Kept figures, read \$\{moment\(meta\.readAt\)\}\. The source is being asked again now\./);
+  // tabs30: a page view no longer asks; the kept figures are dated and say why they were not read again.
+  assert.match(read("src/components/macro-extra.tsx"), /Kept figures, read \{moment\(meta\.readAt\)\}/);
   assert.match(read("src/components/bets.tsx"), /counted <ReadAt at=\{record\.asOf\} every="30 min" \/>/);
 });
 

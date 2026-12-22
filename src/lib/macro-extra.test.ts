@@ -9,6 +9,7 @@ import {
   loadCryptoMood,
   loadMacroExtra,
   loadMacroExtraPage,
+  collectMacroExtra,
   memoryStore,
   parseEiaStocks,
   PAUSE_MS,
@@ -399,39 +400,47 @@ test("sources3: while EIA refuses, the Energy prices come from FRED's copy, labe
   assert.equal(none.stocks, null);
 });
 
-test("tabs26: a page gets the kept copy at once, marked as kept with its own read time; the source is asked after the answer", async () => {
+test("tabs30: a page gets the kept copy and asks no source; the collector reads what is due", async () => {
   resetMacroExtraForTests();
   const store = memoryStore();
-  await loadMacroExtra(NOW, fakeDeps({}, store));
-  resetMacroExtraForTests();
+  await collectMacroExtra(NOW, fakeDeps({}, store));
   const later = NOW + HOUR; // past the half-hour sections, inside the slow ones
-  const calls: Record<string, number> = {};
-  const deferred: Array<Promise<unknown>> = [];
-  const data = await loadMacroExtraPage(later, fakeDeps(calls, store), (p) => void deferred.push(p));
+  const pageCalls: Record<string, number> = {};
+  const data = await loadMacroExtraPage(later, fakeDeps(pageCalls, store));
+  assert.deepEqual(Object.keys(pageCalls).filter((k) => k !== "fomc"), [], "a page view asks no source");
   assert.equal(data.tsa!.length, 7, "the kept figures are shown");
-  assert.deepEqual([data.meta.tsa.state, data.meta.tsa.readAt, data.meta.tsa.asking], ["stored", new Date(NOW).toISOString(), true], "never called fresh, and dated when it was read");
-  assert.deepEqual([data.meta.bls.state, data.meta.bls.asking], ["fresh", undefined], "a section inside its refresh time is as before");
-  assert.equal(deferred.length, 1, "one full read behind the answer");
-  await deferred[0];
+  assert.deepEqual([data.meta.tsa.state, data.meta.tsa.readAt, data.meta.tsa.due, data.meta.tsa.asking], ["stored", new Date(NOW).toISOString(), true, undefined], "never called fresh, and dated when it was read");
+  assert.deepEqual([data.meta.bls.state, data.meta.bls.due], ["fresh", undefined], "a section inside its refresh time is as before");
+  const calls: Record<string, number> = {};
+  const note = await collectMacroExtra(later, fakeDeps(calls, store));
   assert.equal(calls.tsa, 1);
   assert.equal(calls.bls, undefined, "a section that is not due is not asked");
-  const again = await loadMacroExtraPage(later + 15_000, fakeDeps({}, store), () => assert.fail("nothing left to ask"));
-  assert.deepEqual([again.meta.tsa.state, again.meta.tsa.readAt, again.meta.tsa.asking], ["fresh", new Date(later).toISOString(), undefined]);
+  assert.match(note, /^macro extra: \d+ fresh/);
+  const kept = store.data.get(storeKey("tsa")) as { at?: unknown; readAt?: unknown };
+  assert.equal(kept.at, later, "the kept copy carries its read time in ms for the warm step and the feeds health page");
+  const again = await loadMacroExtraPage(later + 15_000, fakeDeps({}, store));
+  assert.deepEqual([again.meta.tsa.state, again.meta.tsa.readAt, again.meta.tsa.due], ["fresh", new Date(later).toISOString(), undefined]);
 });
 
-test("tabs26: with nothing kept the page waits for the full read; a source that then fails leaves the old date and says so", async () => {
+test("tabs30: with nothing kept a page still asks nothing; a failed collector read is named with its status", async () => {
   resetMacroExtraForTests();
   const store = memoryStore();
-  const first = await loadMacroExtraPage(NOW, fakeDeps({}, store), () => assert.fail("read in the foreground"));
-  assert.equal(first.meta.tsa.state, "fresh");
-  resetMacroExtraForTests();
-  const later = NOW + HOUR;
-  const deferred: Array<Promise<unknown>> = [];
-  const failing = { ...fakeDeps({}, store), tsa: async () => { throw new Error("down"); } };
-  await loadMacroExtraPage(later, failing, (p) => void deferred.push(p));
-  await deferred[0];
-  const again = await loadMacroExtraPage(later + 15_000, failing, () => assert.fail("not asked twice in half an hour"));
-  assert.deepEqual([again.meta.tsa.state, again.meta.tsa.readAt, again.meta.tsa.asking], ["stored", new Date(NOW).toISOString(), undefined]);
+  const calls: Record<string, number> = {};
+  const first = await loadMacroExtraPage(NOW, fakeDeps(calls, store));
+  assert.deepEqual(Object.keys(calls).filter((k) => k !== "fomc"), []);
+  assert.deepEqual([first.meta.tsa.state, first.meta.tsa.due, first.tsa], ["none", true, null]);
+  await collectMacroExtra(NOW, fakeDeps({}, store));
+  const later = NOW + 4 * HOUR;
+  const refusing = { ...fakeDeps({}, store), claims: async () => ({ status: 503, weeks: [] }) };
+  await collectMacroExtra(later, refusing);
+  const page = await loadMacroExtraPage(later + 60_000, fakeDeps({}, store));
+  assert.deepEqual([page.meta.claims.state, page.meta.claims.readAt, page.meta.claims.failedAt, page.meta.claims.failedStatus], ["stored", new Date(NOW).toISOString(), new Date(later).toISOString(), 503]);
+  const blocked = { ...fakeDeps({}, store), claims: async () => ({ status: 403, weeks: [] }) };
+  await collectMacroExtra(later + 3 * HOUR, blocked);
+  const kept = store.data.get(storeKey("claims")) as { pausedAt?: unknown; readAt?: unknown };
+  assert.deepEqual([kept.readAt, kept.pausedAt], [new Date(NOW).toISOString(), later + 3 * HOUR], "a refusal marks the kept copy paused and keeps its read time");
+  const paused = await loadMacroExtraPage(later + 3 * HOUR + 60_000, fakeDeps({}, store));
+  assert.equal(paused.meta.claims.pauseWhy, "refused");
 });
 
 test("pipeline9: the claims and auctions sections add the newer rows the site already reads, inside the kept copy", async () => {

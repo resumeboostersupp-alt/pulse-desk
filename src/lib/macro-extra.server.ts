@@ -37,7 +37,6 @@ import { nextBeaReleases, nextClaimsRelease, NO_BLS_SCHEDULE, type ClaimsRelease
 import type { OutsideReader } from "./outside/types.ts";
 import { fetchFng, FNG_PAGE, type FngDay } from "./outside/crypto-sentiment.ts";
 import { fetchFlows, FLOWS_URL, type FlowDay } from "./outside/etf-flows.ts";
-import { hostDefer } from "./stored-answer.server.ts";
 
 /** How long one reader may take before its section falls back to what is kept. */
 export const SECTION_TIMEOUT_MS = 9000;
@@ -371,8 +370,14 @@ export type SectionMeta = {
   pauseWhy: "refused" | "limit" | null;
   /** The section's refresh time (FRESH_MS), so the page's as-of line can say when it is late (fresh1). */
   everyMs?: number;
-  /** tabs26: past its refresh time and its source is being asked now, after this answer; what is shown is the kept copy. */
+  /** tabs26: past its refresh time and its source is being asked now, after this answer; what is shown is the kept copy.
+   *  tabs30: no longer set. A page view never asks a source; the collector does (collectMacroExtra). */
   asking?: true;
+  /** tabs30: past its refresh time; the collector's next read (every half hour) asks its source again. */
+  due?: true;
+  /** tabs30: the collector's last read of this section that failed (ISO), and the HTTP status it got (0: no answer). */
+  failedAt?: string | null;
+  failedStatus?: number | null;
 };
 
 type SectionData = {
@@ -655,24 +660,34 @@ async function gather(now: number, deps: MacroExtraDeps, keptOnly = false): Prom
     const from = (state: SectionMeta["state"], readAt: string | null): SectionMeta => ({ state, readAt, pausedUntil: pause?.until ?? null, pauseWhy: pause?.why ?? null, everyMs: FRESH_MS[key] });
     const oldData = (old?.data ?? null) as SectionData[K] | null;
     if (old && Math.abs(now - Date.parse(old.readAt)) < FRESH_MS[key]) return { data: oldData, meta: from("fresh", old.readAt) };
-    if (pause) return { data: oldData, meta: from(old ? "stored" : "none", old?.readAt ?? null) };
-    if (host) {
-      // A failed attempt inside the last two hours: leave the host alone and show what is kept.
-      const tried = (kv.get(triedKey(key)) as { at?: unknown } | null)?.at;
-      const triedAt = typeof tried === "string" ? Date.parse(tried) : NaN;
-      if (Number.isFinite(triedAt) && now - triedAt >= 0 && now - triedAt < RETRY_MS) return { data: oldData, meta: from(old ? "stored" : "none", old?.readAt ?? null) };
-    }
-    if (keptOnly) return { data: oldData, meta: { ...from(old ? "stored" : "none", old?.readAt ?? null), asking: true } };
+    const tried = host ? (kv.get(triedKey(key)) as { at?: unknown; status?: unknown } | null) : null;
+    const triedAt = typeof tried?.at === "string" ? Date.parse(tried.at) : NaN;
+    const triedStatus = typeof tried?.status === "number" && Number.isFinite(tried.status) ? tried.status : null;
+    // tabs30: a kept copy past its refresh time, with why: paused, the last failed read and its status, or just due.
+    const kept = (): SectionMeta => ({
+      ...from(old ? "stored" : "none", old?.readAt ?? null),
+      due: true,
+      ...(Number.isFinite(triedAt) && (!old || triedAt > Date.parse(old.readAt)) ? { failedAt: new Date(triedAt).toISOString(), failedStatus: triedStatus } : {}),
+    });
+    if (pause) return { data: oldData, meta: kept() };
+    // A failed attempt inside the last two hours: leave the host alone and show what is kept.
+    if (host && Number.isFinite(triedAt) && now - triedAt >= 0 && now - triedAt < RETRY_MS) return { data: oldData, meta: kept() };
+    // tabs30: a page view asks no source. The collector's warm step (collectMacroExtra) reads every section when due.
+    if (keptOnly) return { data: oldData, meta: kept() };
     // Fenced a second time as a whole, so a mistake in the shaping above cannot take the others down.
     const got = await fenced(run, ms * 2 + 1000);
-    if (host && got?.data == null) await keep(triedKey(key), { at: new Date(now).toISOString() });
+    // tabs30: the status is kept with the time, so the card and timing=calendar can say why the read failed.
+    if (host && got?.data == null) await keep(triedKey(key), { at: new Date(now).toISOString(), status: typeof got?.status === "number" && Number.isFinite(got.status) ? got.status : 0 });
     if (host && got && ((finite(got.status) && isStopStatus(got.status)) || got.limit)) {
       pause = { until: new Date(now + PAUSE_MS).toISOString(), why: got.limit ? "limit" : "refused" };
       await keep(pauseKey(host), pause);
+      // tabs30: the kept copy says so too (feed-cadence.ts reads "pausedAt"), so the health page names it paused, not late.
+      if (old && got?.data == null) await keep(storeKey(key), { v: STORE_VERSION, readAt: old.readAt, at: Date.parse(old.readAt), data: old.data, pausedAt: now });
     }
     if (got?.data != null) {
       const readAt = new Date(now).toISOString();
-      await keep(storeKey(key), { v: STORE_VERSION, readAt, data: got.data });
+      // tabs30: `at` (ms) is the read time the collector's warm step and the feeds health page read (feed-cadence.ts).
+      await keep(storeKey(key), { v: STORE_VERSION, readAt, at: now, data: got.data });
       return { data: got.data, meta: from("fresh", readAt) };
     }
     return { data: oldData, meta: from(old ? "stored" : "none", old?.readAt ?? null) };
@@ -784,19 +799,33 @@ export async function loadMacroExtra(now: number = Date.now(), deps: MacroExtraD
 }
 
 /**
- * tabs26: the answer a page waits for. Nothing outside is asked while the visitor waits: every section comes from its
- * kept copy with the time it was read, and when any is past its refresh time all the due ones are asked once, after
- * the answer (the host's waitUntil); the page asks again shortly and gets them. A kept copy is never called fresh: it
- * is marked "stored" and `asking`. With nothing kept at all the full read is waited for, as before. (The live check
- * timed the full read at 4.2 to 4.3 s on Economy › Calendar, the slowest answer of that page.)
+ * The answer a page waits for (tabs26; tabs30: never a page view's read). Every section comes from its kept copy with
+ * the time it was read; a copy past its refresh time is marked "stored" and `due`, with the pause or failed read that
+ * explains it. No outside source is asked, during the answer or after it: the collector's warm step reads them
+ * (collectMacroExtra, every half hour). Before tabs30 a stale copy started a full read behind the answer, so the
+ * figures were as fresh as the last visit: 7 hours old on 2026-12-22 at 13:30 UTC after a night with no visits.
  */
-export async function loadMacroExtraPage(now: number = Date.now(), deps: MacroExtraDeps = REAL, defer: (p: Promise<unknown>) => void = hostDefer): Promise<MacroExtra> {
-  if (kept && Math.abs(now - kept.at) < KEEP_MS) return kept.data;
-  const data = await gather(now, deps, true);
-  if (!SECTION_KEYS.some((key) => data[key] != null)) return loadMacroExtra(now, deps);
-  if (!SECTION_KEYS.some((key) => data.meta[key].asking)) kept = { at: now, data };
-  else if (!inFlight) defer(loadMacroExtra(now, deps));
-  return data;
+export async function loadMacroExtraPage(now: number = Date.now(), deps: MacroExtraDeps = REAL): Promise<MacroExtra> {
+  return gather(now, deps, true);
+}
+
+/**
+ * tabs30: the collector's read (feed-warm.server.ts job "macro extra", feeds lane, every half hour in the database
+ * window): every section past its refresh time asks its source once, under the same pause and retry rules as before.
+ * Returns one line for the run log.
+ */
+export async function collectMacroExtra(now: number = Date.now(), deps: MacroExtraDeps = REAL): Promise<string> {
+  resetMemoryForCollect();
+  const data = await loadMacroExtra(now, deps);
+  const by = (state: SectionMeta["state"]) => SECTION_KEYS.filter((k) => data.meta[k].state === state);
+  const stored = by("stored");
+  const none = by("none");
+  return `macro extra: ${by("fresh").length} fresh${stored.length ? `, kept (not read): ${stored.join(", ")}` : ""}${none.length ? `, never read: ${none.join(", ")}` : ""}`;
+}
+
+/** The collector must not be answered from an instance's half-hour memory: it is there to read. */
+function resetMemoryForCollect(): void {
+  kept = null;
 }
 
 // ---------------------------------------------------------------------------------------------------------------

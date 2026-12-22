@@ -52,7 +52,7 @@ function congressStages(now: number): Stage[] {
   ];
 }
 
-export type CalendarSection = { section: string; readAt: string | null; ageMinutes: number | null; everyMinutes: number; stale: boolean; bytes: number; /** tabs29: the newest period the kept figures cover, where the section has one. */ newest?: string };
+export type CalendarSection = { section: string; readAt: string | null; ageMinutes: number | null; everyMinutes: number; stale: boolean; bytes: number; /** tabs29: the newest period the kept figures cover, where the section has one. */ newest?: string; /** tabs30: why a stale section was not read: its host's pause, and the collector's last failed read with its status. */ pausedUntil?: string | null; pauseWhy?: string | null; failedAt?: string | null; failedStatus?: number | null };
 
 /** The Economy calendar's kept sections: how old each is and whether the next visit would ask its source again. */
 async function calendarSections(sql: Sql, now: number): Promise<CalendarSection[]> {
@@ -68,7 +68,14 @@ async function calendarSections(sql: Sql, now: number): Promise<CalendarSection[
     const newest = newestOf(v?.data);
     const readAt = typeof v?.readAt === "string" ? v.readAt : null;
     const age = readAt ? now - Date.parse(readAt) : null;
-    return { section, readAt, ageMinutes: age == null ? null : Math.round(age / 60_000), everyMinutes: Math.round(M.FRESH_MS[section] / 60_000), stale: age == null || age >= M.FRESH_MS[section], bytes: v ? JSON.stringify(v).length : 0, ...(newest ? { newest } : {}) };
+    const host = M.SECTION_HOST[section];
+    const pause = host ? (by.get(M.pauseKey(host)) as { until?: unknown; why?: unknown } | undefined) : undefined;
+    const tried = by.get(M.triedKey(section)) as { at?: unknown; status?: unknown } | undefined;
+    const why = {
+      ...(typeof pause?.until === "string" && Date.parse(pause.until) > now ? { pausedUntil: pause.until, pauseWhy: typeof pause.why === "string" ? pause.why : null } : {}),
+      ...(typeof tried?.at === "string" ? { failedAt: tried.at, failedStatus: typeof tried.status === "number" ? tried.status : null } : {}),
+    };
+    return { section, readAt, ageMinutes: age == null ? null : Math.round(age / 60_000), everyMinutes: Math.round(M.FRESH_MS[section] / 60_000), stale: age == null || age >= M.FRESH_MS[section], bytes: v ? JSON.stringify(v).length : 0, ...(newest ? { newest } : {}), ...why };
   });
 }
 

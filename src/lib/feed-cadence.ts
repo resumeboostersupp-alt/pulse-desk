@@ -141,9 +141,10 @@ function judgeBase(row: FeedRow, now: number): FeedCheck {
 }
 
 /** The section stores of feed-store.server.ts (runSections), which keep the same "at" and "every" per section. */
-export const SECTION_PREFIXES = ["activity-index:", "rates-extra:", "hazards:", "weather-live:", "market-wide:", "nass-qs:"] as const;
+// tabs30: "macro-extra:" (macro-extra.server.ts keeps "at" since then; its ":tried:" marks are not copies).
+export const SECTION_PREFIXES = ["activity-index:", "rates-extra:", "hazards:", "weather-live:", "market-wide:", "nass-qs:", "macro-extra:"] as const;
 /** A kept feed copy: a "feed:" key, or a section store's key that is not one of its host pauses. */
-export const isFeedKey = (key: string) => key.startsWith("feed:") || (SECTION_PREFIXES.some((p) => key.startsWith(p)) && !key.includes(":pause:"));
+export const isFeedKey = (key: string) => key.startsWith("feed:") || (SECTION_PREFIXES.some((p) => key.startsWith(p)) && !key.includes(":pause:") && !key.includes(":tried:"));
 
 /** The warmed feeds a rule names that have no kv copy at all: late, never read. */
 function missingWarmed(seen: ReadonlySet<string>): FeedCheck[] {
@@ -212,4 +213,4 @@ export function feedsSentence(v: Pick<FeedVerdict, "counts" | "total"> & Partial
 }
 
 /** The kv read behind judgeFeeds: only the small fields, never the feeds' data. */
-export const FEED_ROWS_SQL = `select key, jsonb_build_object('at', value->'at', 'every', value->'every', 'pausedAt', value->'pausedAt', 'failures', value->'failures', 'emptyReads', value->'emptyReads', 'rowAt', (extract(epoch from at) * 1000)::bigint) as value from kv where (key like 'feed:%' or ${SECTION_PREFIXES.map((p) => `key like '${p}%'`).join(" or ")}) and key not like '%:pause:%' order by key`;
+export const FEED_ROWS_SQL = `select key, jsonb_build_object('at', value->'at', 'every', value->'every', 'pausedAt', value->'pausedAt', 'failures', value->'failures', 'emptyReads', value->'emptyReads', 'rowAt', (extract(epoch from at) * 1000)::bigint) as value from kv where (key like 'feed:%' or ${SECTION_PREFIXES.map((p) => `key like '${p}%'`).join(" or ")}) and key not like '%:pause:%' and key not like '%:tried:%' order by key`;

@@ -101,6 +101,22 @@ export const FEED_RULES: readonly FeedRule[] = [
   w("nass-qs:stocks", 72 * HOUR, "nass", ["quickstats.nass.usda.gov"], "feeds", "read by the nass quick stats step"),
   w("nass-qs:herds", 24 * HOUR, "nass", ["quickstats.nass.usda.gov"], "feeds", "read by the nass quick stats step"),
   w("feed:econ-calendar", 12 * HOUR, "econ calendar", ["apps.bea.gov", "www.census.gov"]),
+  // tabs30 (2026-12-22, owner: "We must ensure no staleness"): the Macro tab's outside sections (macro-extra.server.ts),
+  // read by the collector, never by a page view. Before, only a visit asked, so a night with no visit left every one of
+  // them 7 hours old. Cadence = the section's FRESH_MS. AAA's gas page is refused for good and has no rule.
+  w("macro-extra:nowcast", 30 * MIN, "macro extra", ["www.clevelandfed.org"]),
+  w("macro-extra:bls", 6 * HOUR, "macro extra", ["api.bls.gov"]),
+  w("macro-extra:claims", 3 * HOUR, "macro extra", ["oui.doleta.gov", "api.stlouisfed.org"]),
+  w("macro-extra:yields", 30 * MIN, "macro extra", ["home.treasury.gov"]),
+  w("macro-extra:banks", 30 * MIN, "macro extra", ["www.bankofcanada.ca", "data-api.ecb.europa.eu", "www.bankofengland.co.uk"]),
+  w("macro-extra:boe", 30 * MIN, "macro extra", ["www.bankofengland.co.uk"]),
+  w("macro-extra:mortgage", 30 * MIN, "macro extra", ["www.freddiemac.com"]),
+  w("macro-extra:tsa", 30 * MIN, "macro extra", ["www.tsa.gov"]),
+  w("macro-extra:eia", 3 * HOUR, "macro extra", ["api.eia.gov"]),
+  w("macro-extra:stocks", 6 * HOUR, "macro extra", ["api.eia.gov"]),
+  w("macro-extra:auctions", 2 * HOUR, "macro extra", ["api.fiscaldata.treasury.gov"]),
+  w("macro-extra:releases", 6 * HOUR, "macro extra", ["apps.bea.gov"]),
+  v("macro-extra:energyFred", 3 * HOUR, "FRED's copy of EIA's prices, read by the macro extra job only while EIA's own are not fresh"),
   // fresh1 (2026-12-14): every half hour (was 2 hours): the futures move all day; 7 requests a read (6 Yahoo, 1 NY Fed).
   w("feed:fed-path", 30 * MIN, "fed path", [...YAHOO, "markets.newyorkfed.org"]),
   w("feed:chicagofed", 12 * HOUR, "economy extras", ["api.data.chicagofed.org"]),
