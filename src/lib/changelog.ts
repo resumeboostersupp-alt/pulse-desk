@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-22",
+    title: "Repairs can be undone, and market values ignore spin-offs",
+    changes: [
+      { kind: "fix", text: "A wrong previous close written by a repair can be put back from a kept record, so MECPF's day change reads -28.6% again instead of -96.8%." },
+      { kind: "data", text: "Every repair of a previous close now keeps the value it replaced, so any later correction can be undone exactly." },
+      { kind: "fix", text: "The share-basis check now finds stocks whose stored prices are on different share counts around a split (MIN, SENEB, SITM, EMBJ), and says what it compared." },
+      { kind: "fix", text: "A company's market value and P/E no longer count a spin-off as new shares; when a spin-off or stock dividend falls after the newest filed share count, the figure is left empty and says why." },
+      { kind: "data", text: "CPI, jobs report and PPI dates past the hand table now come from FRED's copy of the official schedule, so the calendars keep showing them." },
+      { kind: "data", text: "The coin network upgrade dates were re-read (Ethereum's Glamsterdam is still pencilled for 26 January 2027, not confirmed), and each row now says when it was last checked." },
+    ],
+  },
+  {
+    date: "2026-12-22",
     title: "Buy ratings show their own record instead of \"not tested\"",
     changes: [
       { kind: "fix", text: "Signal card: a stock's BUY or SELL now shows how the same rule did on past dates beside any stock (its BUYs beat the S&P 500 fund 41.2% of the time, against 40.7% for any stock), so you can see it is not an edge yet instead of just \"not tested\"." },
