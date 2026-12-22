@@ -1,4 +1,5 @@
-// Hand-kept tables with a date on them (jobs1, 2026-12-20). Two tests fail on purpose when a table needs re-reading
+// Hand-kept tables with a date on them (jobs1, 2026-12-20; pipeline12: their tests no longer fail on the calendar,
+// FRED fills BLS dates past the table and network rows date themselves). Two tests used to fail when a table needed re-reading
 // (the clock-ahead job lists them as reminders, scripts/clock-ahead-run.mjs REMINDERS): left alone they would turn
 // main's CI red on that day with no warning. Each is a /api/health item instead, well before the day:
 //   amber from WARN_DAYS before the test would fail, red from RED_DAYS before (one GitHub issue to the owner), with
@@ -31,8 +32,8 @@ export function handTables(): HandTable[] {
   const kinds = ["cpi", "jobs", "ppi"] as const;
   const ends = kinds.map((k) => BLS_TABLE.filter((r) => r.kind === k).map((r) => r.date).sort().at(-1) ?? "1970-01-01").sort();
   return [
-    { id: "bls", label: "the BLS release dates (CPI, jobs, PPI)", failsOn: addDays(ends[0], -BLS_AHEAD_DAYS + 1), todo: `Extend BLS_TABLE in src/lib/catalysts.ts from BLS's published release schedule (it ends ${ends[0]} for the first kind to run out); www.bls.gov is refused from the site, so a person copies the dates. docs/OWNER-RUNBOOK.md, "Hand-kept tables".` },
-    { id: "network", label: "the coin network upgrade table", failsOn: addDays(TABLE_CHECKED, NETWORK_MAX_AGE_DAYS + 1), todo: `Re-read each row of NETWORK_UPGRADES in src/lib/coin-catalysts.ts from its cited source and set TABLE_CHECKED (last ${TABLE_CHECKED}). docs/OWNER-RUNBOOK.md, "Hand-kept tables".` },
+    { id: "bls", label: "the BLS release dates (CPI, jobs, PPI)", failsOn: addDays(ends[0], -BLS_AHEAD_DAYS + 1), todo: `Extend BLS_TABLE in src/lib/catalysts.ts from BLS's published release schedule (it ends ${ends[0]} for the first kind to run out); www.bls.gov is refused from the site, so a person copies the dates. docs/OWNER-RUNBOOK.md, "Hand-kept tables".`, after: "past the table the CPI, jobs and PPI dates rest on FRED's stored copy alone (feed:bls-dates-fred)" },
+    { id: "network", label: "the coin network upgrade table", failsOn: addDays(TABLE_CHECKED, NETWORK_MAX_AGE_DAYS + 1), todo: `Re-read each row of NETWORK_UPGRADES in src/lib/coin-catalysts.ts from its cited source and set TABLE_CHECKED (last ${TABLE_CHECKED}). docs/OWNER-RUNBOOK.md, "Hand-kept tables".`, after: "its rows say \"not re-checked\" and read as estimated" },
   ];
 }
 
