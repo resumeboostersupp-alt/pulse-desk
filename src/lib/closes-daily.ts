@@ -19,11 +19,12 @@
 // that has it; the swing steps take volume from their own chart reads, as before.
 //
 // THE UNION a reader sees (unionSeries): stored scan closes (screen_days) and closes_daily by day. Where both have
-// the day and agree (within AGREE), the scan's close is used. Where they disagree, the scan's close still wins
-// unless the disagreement is a change of share basis: the scan's rows from the oldest shared day up to some day all
-// sit at one common multiple of the long store's, and the rows after it agree. Then those days use the long store's
-// adjusted close, which is the scan's own close put on today's shares (using the raw scan close there would put a
-// false split-sized jump in the series). Every disagreement is counted either way.
+// the day and agree (within AGREE), the scan's close is used. Where they disagree, the long store's adjusted close is
+// used (ratings4, register 2026-12-22-ratings4-union-long-store-wins): it is kept on today's shares against each
+// night's chart, and pipeline7 found it holds the official close where the scan kept an early read. Before 2026-12-22
+// the scan's as-traded close won unless the disagreement was a clean change of share basis, so SITM's rows before its
+// 3-for-1 read as a fall from 424 to 130. A day only the scan holds, older than a shared day the long store won at a
+// split-sized multiple, is put on that basis too (no false split-sized step). Every disagreement is counted.
 
 /** Sessions a stock gets in the first pass of a fill (enough for the 430-day windows the readers use). */
 export const FIRST_PASS_SESSIONS = 300;
@@ -141,19 +142,36 @@ export function unionSeries(scan: Series | null | undefined, long: Series | null
       count.multiple = g;
     }
   }
+  // The multiple each scan day was put on: a clean change's common one, or a disagreeing day's own (the long store wins).
+  const putOn = new Map<number, number>();
   for (const x of shared) {
-    if (useLong.has(x.i)) count.rebased++;
-    else if (off(x.m, 1) <= AGREE) count.agree++;
-    else count.disagree++;
+    if (useLong.has(x.i)) {
+      count.rebased++;
+      putOn.set(x.i, count.multiple!);
+    } else if (off(x.m, 1) <= AGREE) count.agree++;
+    else {
+      count.disagree++;
+      putOn.set(x.i, x.m);
+    }
   }
   const out = new Map<string, number>(longAt);
-  let lastRebased = -1;
-  for (const i of useLong) lastRebased = Math.max(lastRebased, i);
+  // A scan-only day takes the multiple of the next later shared day when the long store won there at a split-sized one.
+  const nextShared: number[] = new Array(s.d.length).fill(-1);
+  let next = -1;
+  const sharedAt = new Set(shared.map((x) => x.i));
+  for (let i = s.d.length - 1; i >= 0; i--) {
+    nextShared[i] = next;
+    if (sharedAt.has(i)) next = i;
+  }
   s.d.forEach((d, i) => {
-    if (useLong.has(i) || !(s.c[i] > 0)) return;
-    // A scan day the long store lacks, older than a change of basis, is put on the same basis as its neighbours.
-    const rebase = count.multiple != null && !longAt.has(d) && i < lastRebased;
-    out.set(d, rebase ? s.c[i] * count.multiple! : s.c[i]);
+    if (putOn.has(i) || !(s.c[i] > 0)) return;
+    if (longAt.has(d)) {
+      out.set(d, s.c[i]);
+      return;
+    }
+    const j = nextShared[i];
+    const m = j >= 0 ? putOn.get(j) : undefined;
+    out.set(d, m != null && off(m, 1) >= BASIS_MIN ? s.c[i] * m : s.c[i]);
   });
   const days = [...out.keys()].sort();
   return { series: { d: days, c: days.map((d) => out.get(d)!) }, count };
@@ -176,7 +194,7 @@ export function addToReport(report: UnionReport, symbol: string, count: UnionCou
   if (count.disagree) {
     report.disagreeStocks++;
     report.disagreeDays += count.disagree;
-    if (report.examples.length < 8) report.examples.push(`${symbol}: ${count.disagree} of ${count.overlap} shared days differ; the scan's close was used`);
+    if (report.examples.length < 8) report.examples.push(`${symbol}: ${count.disagree} of ${count.overlap} shared days differ; the long store's close was used`);
   }
 }
 
@@ -185,7 +203,7 @@ export function unionNote(r: UnionReport | null): string {
   if (!r || (!r.rebasedStocks && !r.disagreeStocks)) return "";
   const parts: string[] = [];
   if (r.rebasedStocks) parts.push(`${r.rebasedStocks} put on today's share basis`);
-  if (r.disagreeStocks) parts.push(`${r.disagreeStocks} with a stored close that differs from the long store (scan close used)`);
+  if (r.disagreeStocks) parts.push(`${r.disagreeStocks} with a stored close that differs from the long store (long store's close used)`);
   return `; stored closes: ${parts.join(", ")}`;
 }
 

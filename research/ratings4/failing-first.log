@@ -1,0 +1,14 @@
+# ratings4 failing-first log (each test run on the base code before its fix)
+
+## S1 union (src/lib/closes-daily.test.ts) on e2dce29e + amendment, before the fix
+✔ chart -> rows: one a day, oldest first, nothing after the session, no empty or negative bars (2.0925ms)
+✔ what to write: the newest 300 sessions first, the older rows newest first, only what is missing (0.670792ms)
+✔ the split case: a later chart at a common multiple of the stored rows changes the basis; noise and oddities do not (0.324875ms)
+✔ the union: the long store fills the days the scan lacks, the scan's close is used where both agree (0.224083ms)
+✔ the union, split case: scan rows stored before a split are put on today's shares; a lone disagreement keeps the scan's close (0.217916ms)
+✔ the notes: the health line, and a fill that carries over reads as waiting, not as a fault (0.320625ms)
+✖ ratings4 S1: a disagreement that is not a clean split uses the long store's close, so SITM's split is not a crash (0.591458ms)
+✖ ratings4 S1: a day only the scan holds, older than a day the long store won by a split-sized multiple, is put on that day's basis (1.992792ms)
+✖ failing tests:
+✖ ratings4 S1: a disagreement that is not a clean split uses the long store's close, so SITM's split is not a crash (0.591458ms)
+✖ ratings4 S1: a day only the scan holds, older than a day the long store won by a split-sized multiple, is put on that day's basis (1.992792ms)
