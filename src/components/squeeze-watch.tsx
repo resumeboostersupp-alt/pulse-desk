@@ -128,7 +128,7 @@ function EvidenceTable({ lines }: { lines: EvidenceLine[] }) {
       <tbody>
         {lines.map((l) => (
           <tr key={l.key} className="border-t border-border align-top">
-            <td className="py-0.5 pr-2 text-muted">{l.label}</td>
+            <th scope="row" className="text-left font-normal py-0.5 pr-2 text-muted" style={{ verticalAlign: "top" }}>{l.label}</th>
             <td className={`py-0.5 pr-2 ${l.tone === "for" ? "text-up" : l.tone === "missing" ? "text-muted" : ""}`}>{l.value}</td>
             <td className="py-0.5 pr-2 text-muted">{l.source}{l.asOf ? `, ${l.asOf}` : ""}</td>
             <td className="py-0.5 text-muted">{l.inScore ? "in v2 score" : "context, untested"}</td>

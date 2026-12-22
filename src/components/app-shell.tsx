@@ -165,7 +165,7 @@ export function AppFooter({ onSources, children }: { onSources: () => void; chil
       <div className="mx-auto flex max-w-[var(--page-max)] flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <p>
           <span className="font-medium text-fg">Pulse Desk</span> · Figures from public data feeds, each shown with its source and time ·{" "}
-          <button type="button" onClick={onSources} className="underline decoration-border-strong underline-offset-2 hover:text-fg">
+          <button type="button" onClick={onSources} className="inline-flex min-h-11 items-center underline decoration-border-strong underline-offset-2 hover:text-fg sm:min-h-0">
             Sources
           </button>
         </p>

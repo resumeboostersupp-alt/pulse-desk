@@ -30,7 +30,7 @@ function Stress({ v }: { v: MarketWideView }) {
             <tbody>
               {FSI_PARTS.map((p) => (
                 <tr key={p} className="border-t border-border">
-                  <td className="py-1 pr-2">{p}</td>
+                  <th scope="row" className="text-left font-normal py-1 pr-2">{p}</th>
                   <td className="py-1 text-right font-mono">{ok(f.parts[p]) ? signed(f.parts[p], 2) : "–"}</td>
                 </tr>
               ))}

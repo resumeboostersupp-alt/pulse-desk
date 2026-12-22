@@ -198,3 +198,52 @@ Changelog lines:
 - fix: A bet's price, fee and payout on both exchanges are now one small table instead of sentences. (uiux3-a)
 - fix: A bet's news section says its count once and links its test with one chip instead of printing test ids. (uiux3-a)
 - fix: Gaps under 1¢ a pair no longer lead a bet's panel; they are smaller than one price tick and are listed in its details. (uiux3-a)
+
+## Part b: accessibility
+
+Measurable checks only. "Scan" is src/lib/a11y-scan.ts (every component's syntax tree; run by uiux3.test.ts, so a new
+break fails with its file and line); "before" is the same scan over origin/main's src/components (331 files).
+
+| Check | How measured | Before | After | Left |
+|---|---|---|---|---|
+| Contrast of the colour tokens | WCAG ratio of each text token on each surface, both themes, with alpha (research tools/contrast.py) | every base token at or above 4.5:1 (lowest: down on surface-3 4.72 dark, up on surface-3 4.54 light) | unchanged | – |
+| Faded text (opacity-40..70, text-muted/NN) outside a loading or disabled state | scan | 17 sites, plus drivers-panel's "Context" text-muted/80 held in an object | 0 (desk.tsx's loose-quote rows fixed once formulas2 landed on main) | – |
+| | why it matters | muted at 70% is 4.31:1 dark, 3.18:1 light; at 40% 2.15 / 1.83 | the faded rows keep their cue as grayscale in the muted colour (4.5:1 or more) | |
+| Click-only rows (a row or box whose click is its action, with no key) | scan | 5 (plus options-unusual's folding rows, which the scan passed for their inner button) | 0 (desk.tsx's other-picks rows fixed once formulas2 landed) | – |
+| | fix | | the rows get a tab stop (first row 0, the rest -1: table-keys' arrows move between them), and table-keys' Enter presses a row marked aria-expanded or data-row-click itself; before, Enter pressed the row's first link (the ticker), so "fold open" or "open the card" had no key | |
+| Tables with no header cell | scan | 9 | 1 | sentiment-gauges.tsx:151 (sentiment5's surface) |
+| | fix | | each label column is a row header (th scope="row"), drawn as before (left, normal weight) | |
+| Controls without a name | live check, every load (unnamed) | 0 | 0 | – |
+| Icon-only buttons without a label | scan (symbol-only text) | 0 | 0 | – |
+| Tap targets under 44 px on a phone | live check, phone loads (layout.taps) | 6,063 of 40,154 (15.1%) | expected under 2,000: min-h-9 and min-h-10 links and buttons (117 uses) are 44 px on a touch screen; the footer's Sources button (49 x 20 on every phone page) is 44 px | inline text links inside sentences (WCAG exempts them); the 13 px native checkboxes |
+| Focus visible | source: outline-none sites | 5, each covered by the unlayered focus ring or a focus target (main, drawer, palette input) | unchanged | – |
+| Reduced motion | source: animations without motion-safe | 9, all covered by the global prefers-reduced-motion rule (0.01 ms, one iteration) | unchanged | – |
+
+## What the live check should show after part b
+
+- layout.taps.small on phone loads well down from 6,063, and the footer's Sources button gone from every page's examples.
+- unnamed still 0.
+- Nothing moves on a computer: the 44 px rule is (pointer: coarse) only; the header cells draw as the cells did.
+
+## Not verified (part b)
+
+- The 44 px count is expected, not measured: the live check's phone viewport emulates touch, so the rule should apply,
+  but nothing was loaded here.
+- Screen-reader output for the new row headers and row tab stops was not heard; the markup follows the ARIA table pattern.
+- grayscale on a red or green row (catalysts past days, weather out rows, explosive late rows) keeps the text readable;
+  whether it reads as "past" as clearly as the fade did is a judgement for a screenshot.
+
+## Deliberately skipped (low value)
+
+- Glossary fold: every dotted word links into it; a fold would hide the link targets.
+- Rewording the 300+ hand-written age phrases into ReadAt: datacheck1's freshness work owns ages, and a mass rename risks guard literals.
+- Retry buttons on the 170 "could not be read" lines: needs useFeed to re-read; failures are rare.
+- Units on 6 of 28 chart y axes: changes each chart's width, and cannot be looked at from here.
+- Checkbox size (13 px native inputs): few, and each sits inside a larger label.
+
+## Changelog lines (part b)
+
+- fix: Faded rows and counts in seventeen places are now drawn in the muted colour, so they stay readable at the site's contrast floor. (uiux3-b)
+- fix: Rows that open or fold on a click (unusual options, NFL props, the learned score's list, the stock rule's other picks, screen history, sortable tables) can now be reached and opened from the keyboard. (uiux3-b)
+- fix: Eight tables now mark their label column as row headers, so a screen reader names each row. (uiux3-b)
+- fix: On a phone, small buttons and links and the footer's Sources button are now 44 px tall, easier to tap. (uiux3-b)

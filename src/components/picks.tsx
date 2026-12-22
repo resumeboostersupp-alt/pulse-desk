@@ -809,9 +809,9 @@ export function PicksView({ load, onOpen }: { load: PicksLoad | null | undefined
                     </tr>
                   </thead>
                   <tbody className="font-mono">
-                    {shownBuy.map(({ p, n }) => {
+                    {shownBuy.map(({ p, n }, ri) => {
                       return (
-                        <tr key={p.symbol} onClick={onOpen ? () => onOpen({ symbol: p.symbol, name: p.name }) : undefined} title={onOpen ? "Open the chart" : undefined} className={`border-t border-border ${onOpen ? "cursor-pointer hover:bg-surface-2" : ""} ${hits[p.symbol] ? "text-down" : ""}`}>
+                        <tr key={p.symbol} onClick={onOpen ? () => onOpen({ symbol: p.symbol, name: p.name }) : undefined} tabIndex={onOpen ? (ri === 0 ? 0 : -1) : undefined} data-row-click={onOpen ? "" : undefined} title={onOpen ? "Open the chart" : undefined} className={`border-t border-border ${onOpen ? "cursor-pointer hover:bg-surface-2" : ""} ${hits[p.symbol] ? "text-down" : ""}`}>
                           <td className="sticky left-0 bg-surface py-1.5 pr-2">{p.symbol}{hits[p.symbol] ? <span className="ml-1 font-sans">stop hit</span> : null}<TiltChip symbol={p.symbol} className="ml-1" /></td>
                           <td className="px-2 py-1.5 font-sans"><SignalCellView cell={read.cells.get(p.symbol)} notRead={read.notRead.get(p.symbol)} /></td>
                           <td className="px-2 py-1.5 text-right">{placeText(p.place)}</td>

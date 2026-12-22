@@ -21,7 +21,7 @@ function MoneyMarket({ v }: { v: RatesExtraView }) {
             const a = rows[0];
             return (
               <tr key={k} className="border-t border-border">
-                <td className="py-1 pr-2">{RATE_NAMES[k]}</td>
+                <th scope="row" className="text-left font-normal py-1 pr-2">{RATE_NAMES[k]}</th>
                 <td className="py-1 pr-2 text-right font-mono">{a ? `${fixed(a.rate, 2)}%` : "–"}</td>
                 <td className="py-1 pr-2 text-right text-xs text-muted">{a ? day(a.date) : "–"}</td>
                 <td className="py-1 text-right text-xs text-muted">{bp(a?.rate, rows[1]?.rate)} on the day before</td>
@@ -62,25 +62,25 @@ function Cash({ v }: { v: RatesExtraView }) {
       <table className="w-full text-left text-sm">
         <tbody>
           <tr className="border-t border-border">
-            <td className="py-1 pr-2">Treasury's cash account at the Fed (TGA)</td>
+            <th scope="row" className="text-left font-normal py-1 pr-2">Treasury's cash account at the Fed (TGA)</th>
             <td className="py-1 pr-2 text-right font-mono">{tga ? bn(tga.latest.value) : "–"}</td>
             <td className="py-1 pr-2 text-right text-xs text-muted">{tga ? day(tga.latest.date) : "–"}</td>
             <td className="py-1 text-right text-xs text-muted">{tga ? <>{change(tga, tga.weekAgo)} in a week, {change(tga, tga.monthAgo)} in a month</> : "–"}</td>
           </tr>
           <tr className="border-t border-border">
-            <td className="py-1 pr-2">Total public debt</td>
+            <th scope="row" className="text-left font-normal py-1 pr-2">Total public debt</th>
             <td className="py-1 pr-2 text-right font-mono">{debt ? bn(debt.latest.value) : "–"}</td>
             <td className="py-1 pr-2 text-right text-xs text-muted">{debt ? day(debt.latest.date) : "–"}</td>
             <td className="py-1 text-right text-xs text-muted">{debt ? <>{change(debt, debt.monthAgo)} in a month; held by the public {bn(debt.heldByPublicBn)}</> : "–"}</td>
           </tr>
           <tr className="border-t border-border">
-            <td className="py-1 pr-2">Federal deficit, {mts?.month ? `${mts.month.month} (latest month)` : "latest month"}</td>
+            <th scope="row" className="text-left font-normal py-1 pr-2">Federal deficit, {mts?.month ? `${mts.month.month} (latest month)` : "latest month"}</th>
             <td className="py-1 pr-2 text-right font-mono">{mts?.month ? bn(mts.month.deficitBn) : "–"}</td>
             <td className="py-1 pr-2 text-right text-xs text-muted">{mts ? day(mts.asOf) : "–"}</td>
             <td className="py-1 text-right text-xs text-muted">{mts?.sameMonthLastYear ? `${bn(mts.sameMonthLastYear.deficitBn)} a year earlier` : "–"}</td>
           </tr>
           <tr className="border-t border-border">
-            <td className="py-1 pr-2">Deficit, {mts?.fiscalYear ?? "this fiscal year"} to date</td>
+            <th scope="row" className="text-left font-normal py-1 pr-2">Deficit, {mts?.fiscalYear ?? "this fiscal year"} to date</th>
             <td className="py-1 pr-2 text-right font-mono">{mts?.yearToDate ? bn(mts.yearToDate.deficitBn) : "–"}</td>
             <td className="py-1 pr-2 text-right text-xs text-muted" />
             <td className="py-1 text-right text-xs text-muted">{mts?.priorFiscalYear ? `${bn(mts.priorFiscalYear.deficitBn)} in the whole of the year before` : "–"}</td>

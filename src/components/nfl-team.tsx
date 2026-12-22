@@ -61,7 +61,7 @@ export function NflTeamPage({ core, team, onClose, onTeam, onGame }: { core: Nfl
             <tbody>
               {rows.map(([label, v, r, title]) => (
                 <tr key={label} className="border-t border-border" title={title}>
-                  <td className="py-1 pr-2">{label}</td>
+                  <th scope="row" className="text-left font-normal py-1 pr-2">{label}</th>
                   <td className="py-1 pr-2 text-right font-mono">{epa(v)}</td>
                   <td className="py-1 text-right font-mono text-muted">{ord(r)}</td>
                 </tr>

@@ -1015,6 +1015,16 @@ main tbody > tr:focus-visible {
     min-height: 2.75rem;
   }
 }
+/*
+ * uiux3: on a touch screen a control drawn 36 or 40 px tall (min-h-9, min-h-10: 117 uses in the components) is
+ * 44 px, the site's own tap size. 15.1% of the controls on the phone loads were under 44 px (6,063 of 40,154, live check
+ * after tabs31). Links and buttons only; a computer is unchanged.
+ */
+@media (pointer: coarse) {
+  :where(main, header, footer, aside, nav) :where(a, button, summary, [role="tab"]):where(.min-h-9, .min-h-10) {
+    min-height: 2.75rem;
+  }
+}
 .desk-card[hidden],
 [data-view][hidden] {
   display: none !important;

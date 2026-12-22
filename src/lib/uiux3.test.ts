@@ -89,3 +89,35 @@ test("bet panel: the media and sentiment sections say each fact once and print n
   assert.match(o, /<Fold summary="Why each source is here"/);
   assert.match(src("components/bet-outside-view.tsx"), /\{compact \? \(\s*<Fold summary=\{`How the \$\{pct\(v\.chance\)\} is made`\}/);
 });
+
+// Part b: accessibility. The scan reads every component's syntax tree (a11y-scan.ts). Before this round, on the same
+// scan: 5 click-only rows, 9 tables with no header cell, 17 faded-text sites. What is left sits in sentiment5's surface
+// (sentiment-gauges.tsx) and is written down for the integrator in the audit; desk.tsx's two were fixed once formulas2 landed.
+test("accessibility scan: no click without a key, no table without a header cell, no faded text outside the noted files", async () => {
+  const { scanComponents } = await import("./a11y-scan.ts");
+  const r = scanComponents(new URL("../..", import.meta.url).pathname);
+  assert.ok(r.files > 300, `scanned ${r.files} files`);
+  const known = /^src\/components\/sentiment-gauges\.tsx:/;
+  assert.deepEqual(r.clickNoKey.filter((x) => !known.test(x)), []);
+  assert.deepEqual(r.tableNoTh.filter((x) => !known.test(x)), []);
+  assert.deepEqual(r.fadedText.filter((x) => !known.test(x)), []);
+});
+
+test("Enter on a focused row that folds open or opens a card presses the row itself, not its first link", () => {
+  const keys = src("components/ui/table-keys.ts");
+  assert.match(keys, /const own = row\.hasAttribute\("aria-expanded"\) \|\| row\.hasAttribute\("data-row-click"\);/);
+  assert.match(keys, /const go = own \? null : row\.querySelector/);
+  for (const [f, mark] of [
+    ["components/options-unusual.tsx", 'aria-expanded={open === key} tabIndex={ri === 0 ? 0 : -1}'],
+    ["components/props-week.tsx", "aria-expanded={isOpen} tabIndex={ri === 0 ? 0 : -1}"],
+    ["components/picks.tsx", 'tabIndex={onOpen ? (ri === 0 ? 0 : -1) : undefined} data-row-click'],
+    ["components/screen-history.tsx", 'tabIndex={ri === 0 ? 0 : -1} data-row-click=""'],
+    ["components/ui/data-table.tsx", 'tabIndex={onRowClick ? (ri === 0 ? 0 : -1) : undefined} data-row-click'],
+  ]) assert.ok(src(f).includes(mark), f);
+});
+
+test("touch screens: 36 and 40 px links and buttons are 44 px; the footer's Sources button is 44 px on a phone", () => {
+  const css = src("styles.css");
+  assert.match(css, /@media \(pointer: coarse\) \{\s*:where\(main, header, footer, aside, nav\) :where\(a, button, summary, \[role="tab"\]\):where\(\.min-h-9, \.min-h-10\) \{\s*min-height: 2\.75rem;/);
+  assert.match(src("components/app-shell.tsx"), /onClick=\{onSources\} className="inline-flex min-h-11 items-center[^"]*sm:min-h-0"/);
+});

@@ -57,7 +57,7 @@ export function WeatherToday({ cities }: { cities: WeatherCity[] | null }) {
                     {d!.rows.map((r) => {
                       const st = rungState(r.strike ?? null, c.kind, extreme);
                       return (
-                        <tr key={r.ticker} className={`border-t border-border ${st === "out" ? "opacity-50" : ""}`}>
+                        <tr key={r.ticker} className={`border-t border-border ${st === "out" ? "text-muted grayscale" : ""}`}>
                           <td className="py-0.5 pr-2 font-sans">{r.label}</td>
                           <td className="py-0.5 pr-2 text-right">{r.loose ? "about " : ""}{pc(r.crowd)}</td>
                           <td className="py-0.5 pr-2 text-right text-muted">{pc(r.ours)}</td>

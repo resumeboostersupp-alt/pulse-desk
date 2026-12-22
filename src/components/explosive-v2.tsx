@@ -106,7 +106,7 @@ function Checklist({ c, asOf, eligible }: { c: V2Card; asOf: string | null; elig
 function Card({ c, asOf, eligible, onOpen, squeeze }: { c: V2Card; asOf: string | null; eligible: number; onOpen?: Open; squeeze: ReturnType<typeof useSqueezeMap> }) {
   const late = c.stage6 === 5 || c.stage6 === 6;
   return (
-    <li className={`rounded-lg border border-border p-3 ${late ? "opacity-60" : ""}`}>
+    <li className={`rounded-lg border border-border p-3 ${late ? "text-muted grayscale" : ""}`}>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className="font-semibold hover:underline" onClick={() => onOpen?.({ id: c.symbol, name: c.name, kind: "equity" })}>
           {c.symbol}

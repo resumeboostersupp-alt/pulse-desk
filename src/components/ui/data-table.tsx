@@ -91,8 +91,8 @@ export function DataTable<R>({
             </tr>
           </thead>
           <tbody>
-            {sorted.map((row) => (
-              <tr key={rowKey(row)} onClick={onRowClick ? () => onRowClick(row) : undefined} className={onRowClick ? "cursor-pointer" : ""}>
+            {sorted.map((row, ri) => (
+              <tr key={rowKey(row)} onClick={onRowClick ? () => onRowClick(row) : undefined} tabIndex={onRowClick ? (ri === 0 ? 0 : -1) : undefined} data-row-click={onRowClick ? "" : undefined} className={onRowClick ? "cursor-pointer" : ""}>
                 {shownCols.map((c) => {
                   const v = c.cell ? c.cell(row) : c.sort ? String(c.sort(row) ?? "–") : null;
                   return (

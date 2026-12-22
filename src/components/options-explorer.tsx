@@ -233,7 +233,7 @@ export function OptionsExplorer({ initial }: { initial?: string }) {
                 }}
                 className={`min-h-9 shrink-0 rounded-md border px-2 text-xs ${s.expiry === chosen ? "border-primary bg-primary text-primary-ink" : "border-border hover:bg-surface-2"}`}
               >
-                {day(s.expiry)} <span className="opacity-70">{s.dte}d</span>
+                {day(s.expiry)} <span>{s.dte}d</span>
               </button>
             ))}
           </div>

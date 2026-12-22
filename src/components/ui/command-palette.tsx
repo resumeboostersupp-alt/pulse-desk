@@ -308,7 +308,7 @@ export function CommandPalette({
                           aria-pressed={pin}
                           aria-label={pin ? `Unpin ${e.title}` : `Pin ${e.title}`}
                           title={pin ? "Unpin" : "Pin to the top of the menu"}
-                          className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg ${pin ? "text-primary" : "text-muted/70 hover:text-fg"}`}
+                          className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg ${pin ? "text-primary" : "text-muted hover:text-fg"}`}
                         >
                           <Pin size={14} aria-hidden="true" className={pin ? "fill-current" : ""} />
                         </button>

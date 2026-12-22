@@ -179,7 +179,7 @@ export function OptionsChain({ symbol: fixed, pickable = false }: { symbol?: str
                 }}
                 className={`min-h-9 rounded-md border px-2 text-xs ${e.expiry === view.expiry ? "border-primary bg-primary text-primary-ink" : "border-border hover:bg-surface-2"}`}
               >
-                {day(e.expiry)} <span className="opacity-70">{e.dte}d</span>
+                {day(e.expiry)} <span>{e.dte}d</span>
               </button>
             ))}
           </div>

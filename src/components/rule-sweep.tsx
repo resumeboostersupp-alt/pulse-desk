@@ -39,7 +39,7 @@ export function RuleFlagLines({ rules }: { rules: RuleFlags | null | undefined }
             <tbody>
               {rules.readings.map((r) => (
                 <tr key={r.label} className="border-t border-border">
-                  <td className="py-1 pr-2 text-muted">{r.label}</td>
+                  <th scope="row" className="text-left font-normal py-1 pr-2 text-muted">{r.label}</th>
                   <td className="py-1 pr-2 text-right font-mono">{r.value}</td>
                   <td className="py-1 text-right text-xs text-muted">{r.place ?? ""}</td>
                 </tr>

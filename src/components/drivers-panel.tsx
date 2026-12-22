@@ -114,7 +114,7 @@ const TAG_STYLE: Record<Reading["tag"]["word"], string> = {
   "Tested: no edge": "border-border text-muted",
   "Tested: points the other way": "border-down/50 text-down",
   "Being tested": "border-dashed border-primary/40 text-primary/80",
-  Context: "border-transparent text-muted/80",
+  Context: "border-transparent text-muted",
   Untested: "border-border text-muted",
 };
 

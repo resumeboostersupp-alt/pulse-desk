@@ -406,7 +406,7 @@ export function PropsWeek({ board }: { board: PropBoard | null }) {
                 </tr>
               </thead>
               <tbody className="font-mono text-xs">
-                {shown.map((r) => {
+                {shown.map((r, ri) => {
                   const share = shareOf(r);
                   const m = r.ctx.matchup;
                   const word = matchupWord(m?.rank ?? null, m?.teams ?? 0);
@@ -415,7 +415,7 @@ export function PropsWeek({ board }: { board: PropBoard | null }) {
                   const status = r.ctx.player?.status;
                   return (
                     <Fragment key={id}>
-                      <tr className={`cursor-pointer border-t border-border align-top hover:bg-surface-2 ${isOpen ? "bg-surface-2" : ""}`} onClick={() => setOpen(isOpen ? null : id)} aria-expanded={isOpen}>
+                      <tr className={`cursor-pointer border-t border-border align-top hover:bg-surface-2 ${isOpen ? "bg-surface-2" : ""}`} onClick={() => setOpen(isOpen ? null : id)} aria-expanded={isOpen} tabIndex={ri === 0 ? 0 : -1}>
                         <td className="px-2 py-2 font-sans">
                           <span className="font-medium">{r.player}</span>
                           <span className="block text-[11px] text-muted">{[r.ctx.team, r.ctx.player?.pos].filter(Boolean).join(" · ") || "–"} · {r.gameLabel} · <span suppressHydrationWarning>{kickoffText(r.when)}</span></span>

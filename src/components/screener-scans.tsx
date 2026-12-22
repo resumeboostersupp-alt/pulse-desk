@@ -23,7 +23,7 @@ function Line({ r, right, note, onOpen }: { r: ScanRow; right: string; note?: st
   const thin = r.liquidity === "thin" || r.liquidity === "very-thin";
   return (
     <li>
-      <button type="button" onClick={() => onOpen(r.symbol, r.name)} className={`grid w-full grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 px-4 py-2 text-left hover:bg-surface-2 ${thin ? "opacity-70" : ""}`} data-scan-row={r.symbol}>
+      <button type="button" onClick={() => onOpen(r.symbol, r.name)} className={`grid w-full grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 px-4 py-2 text-left hover:bg-surface-2 ${thin ? "text-muted grayscale" : ""}`} data-scan-row={r.symbol}>
         <span className="min-w-0">
           <span className="font-mono text-sm">{r.symbol}</span>
           <span className="ml-2 inline-block max-w-full truncate align-bottom text-xs text-muted">{r.name}</span>

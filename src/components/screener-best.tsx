@@ -144,7 +144,7 @@ export function BestBuys({ onOpen }: { onOpen: (symbol: string, name: string) =>
           <button type="button" onClick={() => setShowHard((x) => !x)} aria-expanded={showHard} className="min-h-11 w-full px-4 text-left text-xs text-muted">
             {showHard ? "Hide" : "Show"} {n(view.total - view.tradable)} BUYs that are hard to trade{view.total - view.tradable > view.hard.length ? `: the first ${view.hard.length}` : ""}
           </button>
-          {showHard && <PhoneList as="ol" first={8} total={view.hard.length} noun="hard to trade" className="divide-y divide-border opacity-70">{view.hard.map((b, i) => <Row key={b.symbol} b={b} i={i} view={view} onOpen={onOpen} />)}</PhoneList>}
+          {showHard && <PhoneList as="ol" first={8} total={view.hard.length} noun="hard to trade" className="divide-y divide-border text-muted grayscale">{view.hard.map((b, i) => <Row key={b.symbol} b={b} i={i} view={view} onOpen={onOpen} />)}</PhoneList>}
         </div>
       )}
     </section>

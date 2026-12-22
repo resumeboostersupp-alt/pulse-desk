@@ -23,7 +23,10 @@ export function onTableKey(event: KeyboardEvent): void {
   const onRow = target === row;
   if (event.key === "Enter") {
     if (!onRow) return; // a focused link or button inside the row opens by itself
-    const go = row.querySelector<HTMLElement>("a[href], button:not([disabled])");
+    // uiux3: a row whose own click is its action (it folds open, or opens a card: aria-expanded or data-row-click) is
+    // pressed itself; Enter used to press its first link instead (the ticker), so the row's own action had no key.
+    const own = row.hasAttribute("aria-expanded") || row.hasAttribute("data-row-click");
+    const go = own ? null : row.querySelector<HTMLElement>("a[href], button:not([disabled])");
     event.preventDefault();
     (go ?? row).click();
     return;

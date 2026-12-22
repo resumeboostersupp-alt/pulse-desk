@@ -92,8 +92,8 @@ export function ScreenHistory() {
                   </tr>
                 </thead>
                 <tbody className="font-mono">
-                  {whole.rows.map((row) => (
-                    <tr key={row.symbol} className="cursor-pointer border-t border-border hover:bg-surface-2" onClick={() => { setQuery(row.symbol); look(row.symbol); }}>
+                  {whole.rows.map((row, ri) => (
+                    <tr key={row.symbol} className="cursor-pointer border-t border-border hover:bg-surface-2" tabIndex={ri === 0 ? 0 : -1} data-row-click="" onClick={() => { setQuery(row.symbol); look(row.symbol); }}>
                       <td className="py-1.5 pr-2 font-sans">
                         <span className="font-mono text-sm">{row.symbol}</span>
                         {row.name ? <span className="ml-2 text-muted">{row.name}</span> : null}

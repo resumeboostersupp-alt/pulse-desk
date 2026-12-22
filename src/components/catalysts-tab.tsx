@@ -207,7 +207,7 @@ function CalendarGrid({ rows, from, onOpen }: { rows: UpcomingRow[]; from: strin
           {weeks.map((w) => (
             <tr key={w[0].day} className="align-top">
               {w.map((c) => (
-                <td key={c.day} className={`h-20 border border-border p-1 ${c.day < from ? "opacity-40" : ""}`}>
+                <td key={c.day} className={`h-20 border border-border p-1 ${c.day < from ? "text-muted grayscale" : ""}`}>
                   <div className="font-mono text-muted">{c.day.slice(5)}</div>
                   {c.rows.slice(0, 6).map((r) => (
                     <div key={r.symbol + r.kind} className="truncate" title={`${r.symbol}: ${KIND_LABEL[r.kind]}. ${r.history.long}`}>

@@ -177,12 +177,12 @@ function UnusualTable({ rows, view, live, sortBy, fresh, onName, readAt, lead = 
           </tr>
         </thead>
         <tbody>
-          {sorted.slice(0, 150).map((r) => {
+          {sorted.slice(0, 150).map((r, ri) => {
             const key = `${r.id}${r.to}`;
             const isNew = fresh != null && r.to > fresh;
             return (
               <Fragment key={key}>
-                <tr className={`cursor-pointer border-t border-border align-top hover:bg-surface-2 ${isNew ? "bg-primary/10" : ""}`} onClick={() => setOpen((o) => (o === key ? null : key))} aria-expanded={open === key}>
+                <tr className={`cursor-pointer border-t border-border align-top hover:bg-surface-2 ${isNew ? "bg-primary/10" : ""}`} onClick={() => setOpen((o) => (o === key ? null : key))} aria-expanded={open === key} tabIndex={ri === 0 ? 0 : -1}>
                   <td className="py-1 pr-2 text-xs text-muted">
                     {isNew && <span className="mr-1 font-semibold text-primary">new</span>}
                     {r.from ? `${when(r.from)}–` : "open–"}

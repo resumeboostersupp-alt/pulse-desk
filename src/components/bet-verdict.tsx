@@ -29,7 +29,7 @@ export function VerdictBadge({ verdict, className = "", venue = "kalshi" }: { ve
   return (
     <span
       data-verdict-late={greyed ? "1" : undefined}
-      className={`verdict ${buy ? "verdict-buy" : "verdict-none"} inline-flex items-center whitespace-nowrap rounded-md border px-2 py-0.5 text-base font-extrabold tracking-wide ${buy ? TONE.buy : TONE.none} ${greyed ? "opacity-70" : ""} ${className}`}
+      className={`verdict ${buy ? "verdict-buy" : "verdict-none"} inline-flex items-center whitespace-nowrap rounded-md border px-2 py-0.5 text-base font-extrabold tracking-wide ${buy ? TONE.buy : TONE.none} ${greyed ? "grayscale" : ""} ${className}`}
       data-proven={w ? (w.proven ? "1" : "0") : undefined}
       title={`${w ? w.phrase : verdict.call}${greyed ? ` on a quote past its ${SHOW_RULE.cadenceMin}-minute re-read: wait for the next read` : ""}: ${verdict.reason}. Rule registered before any outcome as ${VERDICT_ID}. Never a stake, a size or an order.${w && !w.proven ? ` Not a proven edge: ${w.why}.` : ""}`}
     >

@@ -31,7 +31,7 @@ function Parts({ o }: { o: Opp }) {
 
 function List({ rows, onOpen, muted }: { rows: Opp[]; onOpen: (symbol: string, name: string) => void; muted?: boolean }) {
   return (
-    <PhoneList as="ol" first={8} total={rows.length} noun="BUYs" className={`divide-y divide-border ${muted ? "opacity-70" : ""}`}>
+    <PhoneList as="ol" first={8} total={rows.length} noun="BUYs" className={`divide-y divide-border ${muted ? "text-muted grayscale" : ""}`}>
       {rows.map((o, i) => (
         <li key={o.symbol}>
           <button type="button" onClick={() => onOpen(o.symbol, o.name)} className="grid w-full grid-cols-[2rem_minmax(0,1fr)_auto] items-baseline gap-3 px-4 py-2 text-left hover:bg-surface-2" data-opp-row={o.symbol}>

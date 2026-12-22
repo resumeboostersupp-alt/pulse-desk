@@ -5218,7 +5218,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
                 </thead>
                 <tbody className="font-mono">
                   {other.map((pick, i) => (
-                    <tr key={pick.symbol} className="cursor-pointer border-t border-border hover:bg-surface-2" onClick={() => onOpen(pick)}>
+                    <tr key={pick.symbol} className="cursor-pointer border-t border-border hover:bg-surface-2" tabIndex={i === 0 ? 0 : -1} data-row-click="" onClick={() => onOpen(pick)}>
                       <td className="py-1.5 pr-2 text-right text-muted">{pick.rank ?? i + 1}</td>
                       <td className="px-2 py-1.5 font-sans"><span className="font-mono text-sm">{pick.symbol}</span> <span className="text-muted">{pick.name}</span></td>
                       <td className="px-2 py-1.5 font-sans text-muted">{pick.sector || "–"}</td>
@@ -6027,7 +6027,7 @@ function WeatherPage({ cities, after }: { cities: WeatherCity[] | null; /** Part
                       </thead>
                       <tbody className="font-mono text-xs">
                         {forecast.rows.map((row) => (
-                          <tr key={row.ticker} className={`border-t border-border ${row.loose ? "opacity-50" : ""}`}>
+                          <tr key={row.ticker} className={`border-t border-border ${row.loose ? "text-muted grayscale" : ""}`}>
                             <td className="py-1.5 pr-3 font-sans">{row.label}{row.loose ? <span className="ml-1 text-[10px] text-muted">loose quote</span> : null}</td>
                             <td className={`py-1.5 pr-3 text-right ${row === crowdTop ? "text-primary" : ""}`} title={row.loose ? "The bid and the ask are far apart, so this is a rough figure (the last trade, kept inside the quote), not an agreed price. It is never used as a pick." : undefined}>{row.loose ? "about " : ""}{crowdPct(row.crowd)}</td>
                             <td className={`py-1.5 text-right ${row === oursTop ? "text-fg" : "text-muted"}`}>{row.ours == null ? "—" : crowdPct(row.ours)}</td>

@@ -737,12 +737,12 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
           </div>}
           <div>
             <div role="group" aria-label="Subject" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 py-1">
-              <button type="button" aria-pressed={!subject} onClick={() => { setSubject(""); setOffset(0); }} className={chip(!subject)}>All <span className="ml-1 font-mono text-xs opacity-70">{allN.toLocaleString("en-US")}</span></button>
+              <button type="button" aria-pressed={!subject} onClick={() => { setSubject(""); setOffset(0); }} className={chip(!subject)}>All <span className="ml-1 font-mono text-xs">{allN.toLocaleString("en-US")}</span></button>
               {SUBJECTS.map((s) => {
                 const n = board.subjects.find((c) => c.subject === s)?.n ?? 0;
                 return (
                   <button key={s} type="button" aria-pressed={subject === s} onClick={() => { setSubject(s); setOffset(0); }} className={chip(subject === s)}>
-                    {s} <span className="ml-1 font-mono text-xs opacity-70">{n.toLocaleString("en-US")}</span>
+                    {s} <span className="ml-1 font-mono text-xs">{n.toLocaleString("en-US")}</span>
                   </button>
                 );
               })}
@@ -750,12 +750,12 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
             <div role="group" aria-label="Filter" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 py-1">
               {/* bets5: only the markets whose verdict is BUY YES or BUY NO, largest edge after fees first. */}
               <button type="button" aria-pressed={betsOnly} onClick={() => { const on = !betsOnly; setBetsOnly(on); setSort(on ? "edge" : venue === "both" ? "gap" : "volume"); setOffset(0); }} className={`${chip(betsOnly)} font-semibold`} title={`Markets whose verdict is BUY YES or BUY NO (rule ${VERDICT_ID}), largest edge after fees first`}>
-                Bets only <span className="ml-1 font-mono text-xs opacity-70">{(subject ? board.bets?.bySubject[subject] ?? 0 : board.bets?.total ?? 0).toLocaleString("en-US")}</span>
+                Bets only <span className="ml-1 font-mono text-xs">{(subject ? board.bets?.bySubject[subject] ?? 0 : board.bets?.total ?? 0).toLocaleString("en-US")}</span>
               </button>
               <button type="button" aria-pressed={!filter} onClick={() => { setFilter(""); setOffset(0); }} className={chip(!filter)}>No filter</button>
               {FILTERS.map((f) => (
                 <button key={f} type="button" aria-pressed={filter === f} onClick={() => { setFilter(f); setOffset(0); }} className={chip(filter === f)}>
-                  {FILTER_NAMES[f]} <span className="ml-1 font-mono text-xs opacity-70">{filterN(f).toLocaleString("en-US")}</span>
+                  {FILTER_NAMES[f]} <span className="ml-1 font-mono text-xs">{filterN(f).toLocaleString("en-US")}</span>
                 </button>
               ))}
             </div>

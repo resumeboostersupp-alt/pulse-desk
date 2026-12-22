@@ -374,7 +374,7 @@ export function FxMacro({ rates }: { rates: FxExtra["rates"] | null | undefined 
             <tbody>
               {CB_MEETINGS.map((b) => (
                 <tr key={b.ccy} className="border-b border-border/60 align-top">
-                  <td className="py-1.5 pr-3"><span className="font-medium">{b.ccy}</span> <span className="text-muted">{b.bank}</span></td>
+                  <th scope="row" className="text-left font-normal py-1.5 pr-3" style={{ verticalAlign: "top" }}><span className="font-medium">{b.ccy}</span> <span className="text-muted">{b.bank}</span></th>
                   <td className="py-1.5 pr-3">{b.decisions.length ? b.decisions.filter((d) => d >= nyToday(now)).map((d) => day(d)).join(", ") || DASH : `${DASH} (${b.missing ?? "none published"})`}</td>
                   <td className="py-1.5 pr-3 text-muted"><a href={b.source} {...ext}>source</a>, read {day(b.checked)}{b.through ? `; covers to ${day(b.through)}` : ""}</td>
                 </tr>

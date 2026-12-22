@@ -266,7 +266,7 @@ function RecordCard({ view }: { view: SportsSlateView }) {
                   <tbody className="font-mono text-xs">
                     {s.bands.filter((b) => b.n).map((b) => (
                       <tr key={b.from} className="border-t border-border">
-                        <td className="py-1 pr-3 font-sans">{Math.round(b.from * 100)}–{Math.round(b.to * 100)}%</td>
+                        <th scope="row" className="text-left font-normal py-1 pr-3 font-sans">{Math.round(b.from * 100)}–{Math.round(b.to * 100)}%</th>
                         <td className="py-1 text-right">{b.n} games · priced {pct(b.said)} · won {pct(b.won)}</td>
                       </tr>
                     ))}
