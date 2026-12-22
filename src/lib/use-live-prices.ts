@@ -189,9 +189,9 @@ export function useLivePrices(symbols: readonly string[], coinIds: readonly stri
     let cancelled = false;
     let running = false;
     const entries = () => all.map((id) => ({ id, kind: kindOf(id, false) }));
-    const round = async (): Promise<number> => {
+    const round = async (limit = POLL_BATCH): Promise<number> => {
       const now = Date.now();
-      const targets = pollTargets(entries(), states.current, lastPolled.current, (id, kind) => marketOpen(kind, now, windows.current.get(id)), now, POLL_BATCH);
+      const targets = pollTargets(entries(), states.current, lastPolled.current, (id, kind) => marketOpen(kind, now, windows.current.get(id)), now, limit);
       if (!targets.length) return 0;
       for (const id of targets) lastPolled.current.set(id, now);
       try {
@@ -226,9 +226,13 @@ export function useLivePrices(symbols: readonly string[], coinIds: readonly stri
       if (running) return;
       running = true;
       try {
-        // First paint: keep going, one batch at a time, until every symbol has been asked once.
-        let rounds = firstPaint ? Math.ceil(all.length / POLL_BATCH) : 1;
-        while (rounds-- > 0 && !cancelled) if (!(await round())) break;
+        // First paint: the first batch (the page's own priority: tiles and the top rows), then everything else in one
+        // round. tabs31: until 2026-12-22 the rest went 200 at a time, one round after another, so the Live tab's
+        // 1,001 stocks took five rounds (about 3.2 s of quote requests after the first) and its lead's counts changed
+        // with each one; now the tail's groups share the lane's workers in one round and the counts change twice.
+        if (firstPaint) {
+          if ((await round()) && !cancelled) await round(all.length);
+        } else await round();
       } finally {
         running = false;
       }

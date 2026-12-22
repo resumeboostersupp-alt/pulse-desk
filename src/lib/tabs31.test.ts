@@ -1,0 +1,81 @@
+// tabs31: every tab, back end to front end (run by scripts/tabs31-suite.test.mjs).
+import { aliasImports, DB_STUB, migratedDb } from "./test-pglite.ts";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+aliasImports({ "@/lib/db": DB_STUB });
+const useDb = (sql: unknown) => void ((globalThis as { __testSql__?: unknown }).__testSql__ = sql);
+const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
+
+test("live: the fast lane keeps eight quote requests in flight, and every group is still asked once", async () => {
+  const { LaneClient, LANE_PARALLEL, FAST_LANE } = await import("./fast-lane.ts");
+  assert.equal(LANE_PARALLEL, 8);
+  let inFlight = 0;
+  let most = 0;
+  const asked: string[] = [];
+  const lane = new LaneClient(async (url) => {
+    asked.push(url);
+    inFlight++;
+    most = Math.max(most, inFlight);
+    await new Promise((r) => setTimeout(r, 5));
+    inFlight--;
+    const s = decodeURIComponent(url.split("s=")[1] ?? "").split(",");
+    return { ok: true, status: 200, json: async () => ({ quotes: s.map((id) => ({ id })), fetchedAt: 1, missing: [], failed: [], refused: false }) };
+  });
+  const wanted = Array.from({ length: 1001 }, (_, i) => `S${i}`);
+  const snap = await lane.snapshot<{ quotes: Array<{ id: string }>; fetchedAt: number; missing: string[]; failed: string[]; refused: boolean }>(wanted);
+  assert.equal(most, 8);
+  assert.equal(asked.length, Math.ceil(1001 / FAST_LANE.group));
+  assert.equal(new Set(snap.quotes.map((q) => q.id)).size, 1001);
+});
+
+test("live: first paint asks the first batch, then the whole rest in one round (not five rounds of 200)", () => {
+  const src = read("src/lib/use-live-prices.ts");
+  assert.match(src, /if \(\(await round\(\)\) && !cancelled\) await round\(all\.length\);/);
+  assert.ok(!/Math\.ceil\(all\.length \/ POLL_BATCH\)/.test(src), "no round-by-round first paint");
+});
+
+test("markets: the store-wide voice mix is counted once per server for ten minutes, the daily record counts its own window", async () => {
+  const S = await import("./sentiment3.server.ts");
+  S.forgetStoreMix();
+  const db = await migratedDb();
+  useDb(db);
+  const now = Date.parse("2026-12-22T15:00:00Z");
+  await db.query(`insert into news_items (id, source, lane, url, title, title_norm, fetched, tickers, cluster) values ('a', 'benzinga', 'markets', 'https://www.benzinga.com/x', 'Apple rises', 'apple rises', $1, '{AAPL}', 'c1')`, [new Date(now - 3_600_000).toISOString()]);
+  let counts = 0;
+  const sql = new Proxy(db, {
+    apply(target, self, args: [TemplateStringsArray, ...unknown[]]) {
+      if (args[0].join("?").includes("group by source")) counts++;
+      return Reflect.apply(target as never, self, args);
+    },
+  }) as typeof db;
+  const a = await S.sentiment3For(sql, { symbol: "AAPL", kind: "equity", name: "Apple" }, now);
+  const b = await S.sentiment3For(sql, { symbol: "MSFT", kind: "equity", name: "Microsoft" }, now + 60_000);
+  assert.equal(counts, 1, "the second page view reuses the first count");
+  assert.match(a?.limits?.[0] ?? "", /^Of the 1 stories the site stored in the last 37 days/);
+  assert.equal(b?.limits?.[0], a?.limits?.[0]);
+  await S.sentiment3For(sql, { symbol: "AAPL", kind: "equity", name: "Apple" }, now + S.STORE_MIX_KEEP_MS);
+  assert.equal(counts, 2, "counted again once ten minutes have passed");
+  await S.sentiment3For(sql, { symbol: "AAPL", kind: "equity", name: "Apple" }, now - 86_400_000);
+  assert.equal(counts, 3, "a read as of an earlier time never takes a later count");
+  await S.equityViews(sql, [{ symbol: "AAPL", name: "Apple" }], now + 120_000);
+  assert.equal(counts, 4, "the daily record counts its own window");
+  S.forgetStoreMix();
+});
+
+test("markets: the timing read measures each kind of market page's slow stored reads, and changes nothing", async () => {
+  const { readTiming, TIMING_PAGES } = await import("./read-timing.server.ts");
+  assert.ok(TIMING_PAGES.includes("market"));
+  const sql = await migratedDb();
+  useDb(sql);
+  const r = await readTiming(sql, "market", "AAPL", Date.parse("2026-12-22T15:00:00Z"));
+  assert.equal(r.symbol, "AAPL");
+  assert.deepEqual(
+    r.stages.map((s) => s.stage),
+    ["what people are saying, AAPL", "what people are saying, AAPL again (shared parts in memory)", "what people are saying, the S&P 500", "what people are saying, bitcoin", "what people are saying, crude oil", "coin desk, bitcoin", "coin drivers, bitcoin", "asset context, AAPL (outside sources refused here)"],
+  );
+  assert.deepEqual(r.stages.map((s) => s.failed), r.stages.map(() => null), JSON.stringify(r.stages.map((s) => s.failed)));
+  assert.ok(r.stages.every((s) => s.skippedWrites >= 0));
+  assert.match(read("src/routes/api/jobs.ts"), /T\.TIMING_PAGES\.find/);
+});

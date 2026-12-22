@@ -80,7 +80,7 @@ async function sentiment3View(sql: Sql, ask: S3Ask, now = Date.now()): Promise<S
   let name = String(ask.name ?? "").trim();
   let lookedFor = "";
 
-  const [newest, mix] = await Promise.all([safe(sql<{ at: string | null }>`select max(fetched)::text as at from news_items`, []), storeMix(sql, since, names)]);
+  const [newest, mix] = await Promise.all([safe(sql<{ at: string | null }>`select max(fetched)::text as at from news_items`, []), storeMix(sql, since, names, now)]);
   readers.push(reader("News store (the site's own feed readers)", newest[0]?.at ? new Date(newest[0].at).toISOString() : null, now, 6, "press wires, Nasdaq.com by ticker, Benzinga, CNBC, crypto trade press, agencies"));
 
   if (kind === "equity") {
@@ -154,8 +154,28 @@ async function sentiment3View(sql: Sql, ask: S3Ask, now = Date.now()): Promise<S
   return buildView({ symbol, kind, name, raw, experts, crowd, notRead, readers, lookedFor, now, mix, reader: ask.reader });
 }
 
+/**
+ * tabs31: the store-wide mix is the same for every market page and moves slowly over a 37-day window, yet each page
+ * view counted every stored story of the window again. One server keeps its count this long.
+ */
+export const STORE_MIX_KEEP_MS = 10 * 60_000;
+/** Per database handle, so a test's own database never reads another's count. */
+let mixMemo = new WeakMap<object, { at: number; value: StoreMix }>();
+/** Tests: forget the kept counts. */
+export function forgetStoreMix(): void {
+  mixMemo = new WeakMap();
+}
+
 /** Who speaks in the whole store over the window, counted per feed (one grouped count; a feed's voice is its outlet's). */
-async function storeMix(sql: Sql, since: string, names: ReadonlyMap<string, string>): Promise<StoreMix | null> {
+async function storeMix(sql: Sql, since: string, names: ReadonlyMap<string, string>, now = Date.now()): Promise<StoreMix | null> {
+  const kept = mixMemo.get(sql);
+  if (kept && now - kept.at >= 0 && now - kept.at < STORE_MIX_KEEP_MS) return kept.value;
+  const value = await countStoreMix(sql, since, names);
+  if (value) mixMemo.set(sql, { at: now, value });
+  return value;
+}
+
+async function countStoreMix(sql: Sql, since: string, names: ReadonlyMap<string, string>): Promise<StoreMix | null> {
   const rows = await safe(sql<{ source: string; url: string; n: number }>`select source, min(url) as url, count(*)::int as n from news_items where fetched > ${since}::timestamptz group by source`, []);
   if (!rows.length) return null;
   let stories = 0, own = 0, media = 0;
@@ -265,7 +285,8 @@ export async function equityViews(sql: Sql, list: ReadonlyArray<{ symbol: string
   const names = await sourceNames();
   const [newest, mix, store] = await Promise.all([
     safe(sql<{ at: string | null }>`select max(fetched)::text as at from news_items`, []),
-    storeMix(sql, since, names),
+    // The daily record may be read as of an earlier close: its window's own count, never the page's kept one.
+    countStoreMix(sql, since, names),
     loadEquityStore(sql, list.map((l) => l.symbol), since, now, evidenceAt),
   ]);
   const readers = [reader("News store (the site's own feed readers)", newest[0]?.at ? new Date(newest[0].at).toISOString() : null, now, 6, "press wires, Nasdaq.com by ticker, Benzinga, CNBC, crypto trade press, agencies")];

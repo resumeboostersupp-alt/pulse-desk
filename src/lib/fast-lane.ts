@@ -111,6 +111,9 @@ export function boardKvWriteDue(now: number, lastWrite: number | null): boolean 
 type FetchLike = (url: string, init?: { headers?: Record<string, string> }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
 type LaneSnapshot = { quotes: Array<{ id: string }>; fetchedAt: number; missing: string[]; failed: string[]; refused: boolean; viaAlpaca?: number };
 
+/** Quote requests one page keeps in flight at once (tabs31: was 4). */
+export const LANE_PARALLEL = 8;
+
 /** Thrown when the server says the lane is off: the page then uses its server functions for the rest of the visit. */
 export class LaneOff extends Error {}
 
@@ -119,7 +122,12 @@ export class LaneClient {
   off = false;
   private fetcher: FetchLike;
   private parallel: number;
-  constructor(fetcher: FetchLike, parallel = 4) {
+  /**
+   * tabs31: eight quote requests at a time (was four). The Live tab's first paint asks about 60 groups of 20; at four
+   * the live check's waterfall ran 15 waves of about 150 ms. The number of requests, and so of outside reads, is the
+   * same; each group is still one edge-shared address under the same hourly ceilings.
+   */
+  constructor(fetcher: FetchLike, parallel = LANE_PARALLEL) {
     this.fetcher = fetcher;
     this.parallel = parallel;
   }

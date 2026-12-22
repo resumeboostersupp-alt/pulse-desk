@@ -1,10 +1,10 @@
-// tabs26: the pages a timing read can measure (GET /api/jobs?timing=stock|calendar|kalshi|polymarket|today|congress, cron
+// tabs26: the pages a timing read can measure (GET /api/jobs?timing=stock|calendar|kalshi|polymarket|today|congress|market, cron
 // secret, database window only). Each stage is the page's own loader; outside requests are refused and nothing is written.
 import type { Sql } from "./db.ts";
 import { withoutOutside } from "./no-outside.ts";
 import { timeStages, type StageNote } from "./read-timing.ts";
 
-export const TIMING_PAGES = ["stock", "calendar", "kalshi", "polymarket", "today", "congress"] as const;
+export const TIMING_PAGES = ["stock", "calendar", "kalshi", "polymarket", "today", "congress", "market"] as const;
 export type TimingPage = (typeof TIMING_PAGES)[number];
 type Stage = { stage: string; run: (sql: Sql) => Promise<unknown> };
 
@@ -52,6 +52,25 @@ function congressStages(now: number): Stage[] {
   ];
 }
 
+/**
+ * tabs31: the Markets pages' slowest stored reads in the live check after tabs29 (index, coin, future and stock pages
+ * settled at 5 to 6 s): "What people are saying" for each kind of market (0.9 s median, 4.3 s at worst), the coin
+ * page's desk and drivers (1.6 s each) and the asset context (2.6 s on the coin page). The symbol is the stock's.
+ */
+function marketStages(symbol: string, now: number): Stage[] {
+  const s3 = (sym: string, kind: string) => async (sql: Sql) => (await import("./sentiment3.server.ts")).sentiment3For(sql, { symbol: sym, kind: kind as never, name: null, reader: "rules-v4" }, now);
+  return [
+    { stage: `what people are saying, ${symbol}`, run: s3(symbol, "equity") },
+    { stage: `what people are saying, ${symbol} again (shared parts in memory)`, run: s3(symbol, "equity") },
+    { stage: "what people are saying, the S&P 500", run: s3("^GSPC", "equity") },
+    { stage: "what people are saying, bitcoin", run: s3("BTC-USD", "crypto") },
+    { stage: "what people are saying, crude oil", run: s3("CL=F", "futures") },
+    { stage: "coin desk, bitcoin", run: async (sql) => (await import("./coin-desk.server.ts")).loadCoinDesk("BTC-USD", { sql: sql as never, now }) },
+    { stage: "coin drivers, bitcoin", run: async (sql) => (await import("./crypto-drivers.server.ts")).loadCoinDrivers("BTC-USD", { sql: sql as never, now }) },
+    { stage: `asset context, ${symbol} (outside sources refused here)`, run: async () => (await import("./asset-context.server.ts")).loadAssetContext({ symbol, kind: "equity", name: symbol, price: null }, now) },
+  ];
+}
+
 export type CalendarSection = { section: string; readAt: string | null; ageMinutes: number | null; everyMinutes: number; stale: boolean; bytes: number; /** tabs29: the newest period the kept figures cover, where the section has one. */ newest?: string; /** tabs30: why a stale section was not read: its host's pause, and the collector's last failed read with its status. */ pausedUntil?: string | null; pauseWhy?: string | null; failedAt?: string | null; failedStatus?: number | null };
 
 /** The Economy calendar's kept sections: how old each is and whether the next visit would ask its source again. */
@@ -96,8 +115,9 @@ export async function readTiming(sql: Sql, page: TimingPage, symbolIn: string, n
     : page === "calendar" ? [{ stage: "kept sections", run: async (s) => void (sections = await calendarSections(s, now)) }, { stage: "kept central-bank rates", run: async (s) => void (rates = await keptBisRates(s, now)) }]
     : page === "today" ? todayStages(now, (r) => void (lists = r))
     : page === "congress" ? congressStages(now)
+    : page === "market" ? marketStages(symbol, now)
     : betStages(page);
   const r = await withoutOutside(() => timeStages(sql, stages));
   if (!r.ok) throw r.error;
-  return { ok: true, page, symbol: page === "stock" ? symbol : null, at: new Date(now).toISOString(), stages: r.value, ...(sections ? { sections } : {}), ...(lists ? { lists } : {}), ...(rates ? { rates } : {}), outsideRefused: r.refused };
+  return { ok: true, page, symbol: page === "stock" || page === "market" ? symbol : null, at: new Date(now).toISOString(), stages: r.value, ...(sections ? { sections } : {}), ...(lists ? { lists } : {}), ...(rates ? { rates } : {}), outsideRefused: r.refused };
 }
