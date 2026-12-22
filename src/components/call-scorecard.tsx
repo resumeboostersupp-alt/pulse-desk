@@ -134,8 +134,14 @@ export function CallScorecardView({ card }: { card: CallScorecard }) {
         <PhoneList first={3} total={card.calibrations.length} noun="records with a chance" className="mt-1">{card.calibrations.map((c) => <CalibrationCard key={c.kind} c={c} />)}</PhoneList>
       </div>
 
-      {card.models5 && <Models5Scorecard m={card.models5} />}
-      {card.models5?.leaderboard && card.models5.leaderboard.length > 0 && <ModelLeaderboard rows={card.models5.leaderboard} />}
+      {/* tabs31: the model records (ranges, chances, bitcoin, weather, the leaderboard) made Track record 18,219 px tall on
+          a phone; a phone starts them as one line that says what they hold, and the records table under them is reached. */}
+      {card.models5 && (
+        <PhoneFold holds={`the model records: ranges, chances${card.models5.leaderboard?.length ? `, the leaderboard of ${card.models5.leaderboard.length} models` : ""}`} className="max-sm:border-t max-sm:border-border max-sm:px-4">
+          <Models5Scorecard m={card.models5} />
+          {card.models5.leaderboard && card.models5.leaderboard.length > 0 && <ModelLeaderboard rows={card.models5.leaderboard} />}
+        </PhoneFold>
+      )}
 
       <div className="border-t border-border px-4 py-3">
         <p className="text-sm font-medium">Not grading, behind or stopped: {stalled.length}</p>

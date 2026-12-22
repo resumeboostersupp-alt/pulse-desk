@@ -100,6 +100,27 @@ test("kalshi: the exchange notice is a kept answer the collector warms, and says
   assert.ok(!/^import(?!\s+type)[^\n]*\.server/m.test(read("src/lib/bets-board.functions.ts")), "the page functions' file reaches a server file only inside a handler");
 });
 
+test("phones: Track record's model records, Shortages' long lists, the trades list and Everything's price lists start short", async () => {
+  const card = read("src/components/call-scorecard.tsx");
+  assert.match(card, /<PhoneFold holds=\{`the model records: ranges, chances/);
+  assert.ok(card.indexOf("<PhoneFold holds={`the model records") < card.indexOf("<Models5Scorecard m={card.models5} />"), "the model records sit inside the phone fold");
+  const sh = read("src/components/shortages.tsx");
+  assert.match(sh, /<PhoneList as="ol" first=\{4\} total=\{flagged\.length\}[^>]*open=\{linked\}>/);
+  assert.match(sh, /<PhoneList first=\{3\} total=\{v\.limited\.length\}/);
+  assert.match(sh, /setLinked\(\/\^#\(commod\|shortage\)-\/\.test\(window\.location\.hash\)\)/, "a link to a row opens the short list");
+  const { PHONE_ROWS } = await import("./tabs2-a.ts");
+  assert.equal(PHONE_ROWS, 8);
+  const wt = read("src/components/ui/windowed-table.tsx");
+  assert.match(wt, /const phoneBoxed = !win\.on && rows\.length > 25 && pageView\.all;/);
+  assert.match(wt, /max-sm:max-h-\[72vh\] max-sm:overflow-auto/);
+});
+
+test("markets: the outside-sources card says what failed and when it is asked again, and a figure with no time says so", () => {
+  const c = read("src/components/asset-context.tsx");
+  assert.match(c, /The outside sources did not load: the server sent no answer for \{symbol\}\. They are asked again when this page is next opened/);
+  assert.match(c, /r\.asOf \? when\(r\.asOf\) : "the source gives no time for this figure"/);
+});
+
 test("after tabs30's live check: bet lines stack on a phone, halts and weather ladders start short, a ticking age is not a change", async () => {
   const b = read("src/components/bet-board.tsx");
   assert.match(b, /className="flex min-h-14 w-full flex-col items-start gap-1 px-3 py-2 text-left sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-4"/, "price and verdict under the question on a phone");

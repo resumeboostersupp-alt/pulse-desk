@@ -34,9 +34,9 @@ test("1. Options: the banner leads the Unusual list and the filters sit behind o
 });
 
 test("2. Politicians' trades: a phone shows the first rows, then the rest on request", () => {
-  assert.equal(PHONE_ROWS, 20);
-  assert.equal(phoneHidden(19, false), false);
-  assert.equal(phoneHidden(20, false), true);
+  assert.equal(PHONE_ROWS, 8, "tabs31: 8 (was 20)");
+  assert.equal(phoneHidden(7, false), false);
+  assert.equal(phoneHidden(8, false), true);
   assert.equal(phoneHidden(50, true), false);
   const ui = src("../components/congress-trades.tsx");
   assert.match(ui, /phoneHidden\(i, expanded\) \? "max-sm:hidden" : ""/);

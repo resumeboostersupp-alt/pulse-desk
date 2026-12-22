@@ -158,7 +158,8 @@ export function AssetContext({ symbol, kind, name, price, id, streamId, closes, 
     <section className="rounded-xl border border-border bg-surface p-4">
       <h2 className="text-lg font-semibold">What outside sources say</h2>
       {view === undefined && <p className="mt-2 text-sm text-muted">{ready ? "Asking the outside sources…" : "Waiting for a price."}</p>}
-      {view === null && <p className="mt-2 text-sm text-muted">The outside sources did not load.</p>}
+      {/* tabs31: the failed state says what failed and when it is asked again (it said only "did not load"). */}
+      {view === null && <p className="mt-2 text-sm text-muted">The outside sources did not load: the server sent no answer for {symbol}. They are asked again when this page is next opened; the price and chart above do not depend on them.</p>}
       {empty && <p className="mt-2 text-sm text-muted">None of the site's outside sources has anything on record for this one.</p>}
       {view && <Exchanges view={view} />}
       {view && view.reads.length > 0 && (
@@ -171,7 +172,7 @@ export function AssetContext({ symbol, kind, name, price, id, streamId, closes, 
                 <a className="underline" href={r.url} target="_blank" rel="noreferrer">
                   {r.source}
                 </a>
-                , {when(r.asOf)}.
+                , {r.asOf ? when(r.asOf) : "the source gives no time for this figure"}.
               </span>
             </li>
           ))}

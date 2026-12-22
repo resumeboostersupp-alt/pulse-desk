@@ -27,8 +27,8 @@ export const dayWords = (day: string): string => `${MONTHS[Number(day.slice(5, 7
 
 // ------------------------------------------------------------------ 2. Politicians' trades: rows on a phone
 
-/** Rows a phone shows before "Show the rest of this page". */
-export const PHONE_ROWS = 20;
+/** Rows a phone shows before "Show the rest of this page". tabs31: 8 (was 20; the 20 trade cards alone were 7,098 px of a 14,378 px phone page). */
+export const PHONE_ROWS = 8;
 /** Whether row `i` is hidden on a phone until the reader asks for the rest. */
 export const phoneHidden = (i: number, expanded: boolean): boolean => !expanded && i >= PHONE_ROWS;
 

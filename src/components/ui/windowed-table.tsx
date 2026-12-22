@@ -13,8 +13,11 @@ export function WindowedTable<R>({ rows, head, renderRow, colSpan, tableClass = 
   // Crypto price lists ran 11 to 17 screens); "Everything" keeps the page-length list.
   const pageView = usePageView(); // called on every render (debugall C2)
   const boxed = !win.on && rows.length > 25 && !pageView.all;
+  // tabs31: on "Everything" a phone boxes it too (Currencies › Everything was 15,495 px tall on a phone, Crypto 13,514);
+  // a computer keeps the page-length list there.
+  const phoneBoxed = !win.on && rows.length > 25 && pageView.all;
   return (
-    <div ref={win.box} className={win.on ? "max-h-[80vh] overflow-auto" : boxed ? "max-h-[72vh] overflow-auto" : boxClass} tabIndex={win.on || boxed ? 0 : undefined} aria-label={win.on ? `${label ?? "Table"}: ${rows.length.toLocaleString("en-US")} rows, scrolls` : undefined}>
+    <div ref={win.box} className={win.on ? "max-h-[80vh] overflow-auto" : boxed ? "max-h-[72vh] overflow-auto" : phoneBoxed ? `${boxClass} max-sm:max-h-[72vh] max-sm:overflow-auto` : boxClass} tabIndex={win.on || boxed || phoneBoxed ? 0 : undefined} aria-label={win.on ? `${label ?? "Table"}: ${rows.length.toLocaleString("en-US")} rows, scrolls` : undefined}>
       <table className={tableClass}>
         {head}
         <tbody>

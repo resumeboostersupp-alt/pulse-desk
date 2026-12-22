@@ -1,6 +1,7 @@
 import { useServerFn } from "@tanstack/react-start";
 import { useFeed, when, day, dash } from "@/components/feed-panel";
 import { Fold } from "@/components/ui/fold";
+import { PhoneList } from "@/components/ui/phone-list";
 import { UntestedChip } from "@/components/ui/untested-chip";
 import { loadShortagesFn, type MineralDepth, type ShortagesView } from "@/lib/shortages.functions";
 import { COMMODITY_COMPANIES } from "@/lib/commodity-companies-data";
@@ -184,6 +185,9 @@ export function Shortages() {
 
 /** The section from a loaded view (split out so it can be drawn without a server). */
 export function ShortagesBody({ v }: { v: ShortagesView }) {
+  // tabs31: a link to one commodity's row (#commod-… or #shortage-…) opens the phone's short lists, so the row it names is drawn.
+  const [linked, setLinked] = useState(false);
+  useEffect(() => setLinked(/^#(commod|shortage)-/.test(window.location.hash)), []);
   const levelled = v.rows.filter((r) => r.level != null);
   const unlevelled = v.rows.filter((r) => r.level == null);
   const count = (l: Level) => levelled.filter((r) => r.level === l).length;
@@ -234,11 +238,12 @@ export function ShortagesBody({ v }: { v: ShortagesView }) {
         </div>
       )}
       {flagged.length > 0 && (
-        <ol className="space-y-2">
+        // tabs31: every flagged commodity drawn open made this page 16,006 px tall on a phone; a phone starts with four.
+        <PhoneList as="ol" first={4} total={flagged.length} noun="commodities reading tightening or worse" className="space-y-2" open={linked}>
           {flagged.map((r, i) => (
             <Row key={r.id} row={r} rank={i + 1} weights={v.weights} anchor={anchorOf(r.id)} />
           ))}
-        </ol>
+        </PhoneList>
       )}
       {normal.length > 0 && (
         <Fold lazy summary={`Reading normal (${normal.length})`} hint="ranked, with every part" className="rounded-lg border border-border bg-bg">
@@ -263,11 +268,11 @@ export function ShortagesBody({ v }: { v: ShortagesView }) {
         <p className="text-xs text-muted">
           These have no future the site reads and no free stock figure, so they are not ranked beside the markets above. What is on file is how much the US imports, who mines it, export controls, and for a few a monthly world price. That says how exposed supply is, not that it is short today.
         </p>
-        <ul className="space-y-2">
+        <PhoneList first={3} total={v.limited.length} noun="minerals and fertiliser" className="space-y-2">
           {v.limited.map((r) => (
             <Row key={r.id} row={r} rank={null} weights={v.weights} depth={v.minerals?.[r.id]} />
           ))}
-        </ul>
+        </PhoneList>
       </div>
       <Fold lazy summary="How the score is made, and how far to trust it" className="rounded-lg border border-border bg-bg">
         <div className="space-y-2 text-xs text-muted">
