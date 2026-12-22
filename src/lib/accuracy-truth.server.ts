@@ -45,8 +45,8 @@ export async function runTruth(sql: Sql, now: number = Date.now()): Promise<Trut
       }
       try {
         const ev = await sql<{ symbol: string; day: string; dividend: number | null; split: number | null }>`
-          select symbol, ex_day::text as day, amount as dividend, null::float8 as split from marketstack_dividends
-            where symbol = any(${symbols}::text[]) and ex_day >= (now() at time zone 'America/New_York')::date - 10
+          select symbol, ex_day::text as day, amount as dividend, null::float8 as split from marketstack_dividends_once
+            where repeat_of is null and symbol = any(${symbols}::text[]) and ex_day >= (now() at time zone 'America/New_York')::date - 10
           union all
           select symbol, day::text as day, null::float8, factor from marketstack_splits
             where symbol = any(${symbols}::text[]) and day >= (now() at time zone 'America/New_York')::date - 10`;

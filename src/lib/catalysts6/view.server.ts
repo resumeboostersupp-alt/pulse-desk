@@ -35,7 +35,7 @@ export async function moreEvents(sql: Sql, a: { today: string; until: string; ha
   // ex-dividend
   const { marketstackShown } = await import("../marketstack.server.ts");
   const divGate = await marketstackShown(sql, "dividend").catch(() => ({ shown: false, why: "Marketstack's state was not read" }));
-  const declared = (await sql<{ symbol: string; ex_day: unknown; amount: number | null; pay_day: unknown; declared_day: unknown }>`select symbol, ex_day, amount, pay_day, declared_day from marketstack_dividends where ex_day >= ${a.today}::date and ex_day <= ${a.until}::date`.catch(() => []))
+  const declared = (await sql<{ symbol: string; ex_day: unknown; amount: number | null; pay_day: unknown; declared_day: unknown }>`select symbol, ex_day, amount, pay_day, declared_day from marketstack_dividends_once where repeat_of is null and ex_day >= ${a.today}::date and ex_day <= ${a.until}::date`.catch(() => []))
     .map((r) => ({ symbol: siteSymbol(r.symbol.toUpperCase(), a.listed), exDay: dayStr(r.ex_day), amount: r.amount == null ? null : Number(r.amount), payDay: r.pay_day ? dayStr(r.pay_day) : null, declaredDay: r.declared_day ? dayStr(r.declared_day) : null }));
   const [dv] = await sql<{ value: unknown; at: unknown }>`select value, at from kv where key = 'dividends-view'`.catch(() => []);
   const divView = dv ? asJson<{ rows?: DividendEstimate[] }>(dv.value) : null;

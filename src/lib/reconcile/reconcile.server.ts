@@ -234,7 +234,7 @@ export async function dividendKind(sql: Sql, notes: string[], keep = 20): Promis
   let msDiv: MsDividend[] = [];
   if (days.length) {
     try {
-      msDiv = await sql.query<MsDividend>(`select symbol, ex_day::text as ex_day, amount from marketstack_dividends where ex_day = any($1::date[])`, [days]);
+      msDiv = await sql.query<MsDividend>(`select symbol, ex_day::text as ex_day, amount from marketstack_dividends_once where repeat_of is null and ex_day = any($1::date[])`, [days]);
     } catch {
       notes.push("marketstack_dividends could not be read");
     }

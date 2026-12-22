@@ -128,8 +128,17 @@ export const CHECKS: readonly Check[] = [
   c({ family: "dividends", dataset: "dividend_profiles", kind: "units", id: "div-currency", text: "dividend listings Yahoo quotes in a currency other than US dollars (their amounts and yields are in that currency)",
     bad: "select symbol, currency, payer, currency as cause from dividend_profiles where ok and currency is not null and currency <> 'USD'", scope: "select count(*)::int as n from dividend_profiles where ok" }),
   c({ family: "dividends", dataset: "dividend_profiles", kind: "units", id: "div-event-yield", text: "single dividend payments over 25% of the month's close they were paid in (a unit, currency or share-basis error unless a real special)",
-    bad: `select p.symbol, e->>'day' as day, (e->>'amount')::float8 as amount, m.close, (e->>'amount')::float8 / m.close as share, p.currency as cause from dividend_profiles p cross join lateral jsonb_array_elements(p.events) e
-      join lateral (select (b->>'close')::float8 as close from jsonb_array_elements(p.months) b where b->>'m' = left(e->>'day', 7) limit 1) m on true where p.ok and m.close > 0 and (e->>'amount')::float8 / m.close > 0.25`,
+    // datacheck2 item 3: each one judged by Marketstack's stored list (a second source), within 10 days of its ex-day.
+    bad: `with x as (select p.symbol, e->>'day' as day, (e->>'amount')::float8 as amount, m.close, (e->>'amount')::float8 / m.close as share, p.currency from dividend_profiles p cross join lateral jsonb_array_elements(p.events) e
+      join lateral (select (b->>'close')::float8 as close from jsonb_array_elements(p.months) b where b->>'m' = left(e->>'day', 7) limit 1) m on true where p.ok and m.close > 0 and (e->>'amount')::float8 / m.close > 0.25)
+      select x.symbol, x.day, x.amount, x.close, x.share, x.currency, ms.amount as ms_amount, ms.ex_day as ms_day,
+        case when coalesce(x.currency, 'USD') <> 'USD' then 'not US dollars'
+          when ms.amount is not null and abs(ms.amount / x.amount - 1) <= 0.02 then 'Marketstack lists the same payment (a real special)'
+          when ms.amount is not null then 'Marketstack lists another amount'
+          when exists (select 1 from marketstack_queue q join marketstack_dividends d on d.symbol = q.ms_symbol where q.symbol in (x.symbol, replace(x.symbol, '-', '.'))) then 'Marketstack lists no payment within 10 days'
+          else 'no second source' end as cause
+      from x left join lateral (select d.amount, d.ex_day::text as ex_day from marketstack_queue q join marketstack_dividends_once d on d.symbol = q.ms_symbol and d.repeat_of is null
+          where q.symbol in (x.symbol, replace(x.symbol, '-', '.')) and abs(d.ex_day - x.day::date) <= 10 order by abs(d.amount / x.amount - 1) limit 1) ms on true`,
     scope: "select coalesce(sum(jsonb_array_length(events)), 0)::int as n from dividend_profiles where ok", review: true }),
   c({ family: "dividends", dataset: "dividend_profiles", kind: "duplicates", id: "div-event-duplicate", text: "two dividend events of one listing on the same day",
     bad: "select p.symbol, e->>'day' as day, count(*)::int as times from dividend_profiles p cross join lateral jsonb_array_elements(p.events) e where p.ok group by p.symbol, e->>'day' having count(*) > 1",
@@ -142,8 +151,10 @@ export const CHECKS: readonly Check[] = [
   c({ family: "dividends", dataset: "marketstack_dividends", kind: "impossible", id: "ms-div-dates", text: "Marketstack dividends paid before their ex-day by more than 7 days, or declared after it",
     bad: "select symbol, ex_day::text as ex_day, amount, pay_day::text as pay_day, declared_day::text as declared_day, case when declared_day > ex_day then 'declared after ex-day' else 'paid before ex-day' end as cause from marketstack_dividends where pay_day < ex_day - 7 or declared_day > ex_day",
     scope: "select count(*)::int as n from marketstack_dividends" }),
-  c({ family: "dividends", dataset: "marketstack_dividends", kind: "duplicates", id: "ms-div-near-duplicate", text: "one Marketstack payment stored on two ex-days within 4 days with the same amount",
-    bad: "select a.symbol, a.ex_day::text as ex_day, b.ex_day::text as other_day, a.amount from marketstack_dividends a join marketstack_dividends b on a.symbol = b.symbol and b.ex_day > a.ex_day and b.ex_day - a.ex_day <= 4 and abs(a.amount / b.amount - 1) < 0.001",
+  c({ family: "dividends", dataset: "marketstack_dividends", kind: "duplicates", id: "ms-div-near-duplicate", text: "one Marketstack payment a reader takes twice (two kept ex-days within 4 days with the same amount; a stored repeat is marked, never deleted)",
+    // datacheck2 item 2: counted as a reader takes them (marketstack_dividends_once, migration 0350, keeps one copy and
+    // marks the other with repeat_of); the stored rows stay. On main this counted the stored pairs: 496 on 2026-12-22.
+    bad: "select a.symbol, a.ex_day::text as ex_day, b.ex_day::text as other_day, a.amount from marketstack_dividends_once a join marketstack_dividends_once b on a.symbol = b.symbol and b.ex_day > a.ex_day and b.ex_day - a.ex_day <= 4 and abs(a.amount / b.amount - 1) < 0.001 where a.repeat_of is null and b.repeat_of is null",
     scope: "select count(*)::int as n from marketstack_dividends" }),
   c({ family: "dividends", dataset: "dividend_marks", kind: "impossible", id: "marks-impossible", text: "dividend marks of every month with a close at or below zero or a yield below 0% or over 50% (read by two registered tests: reported, never rewritten)",
     bad: "select month, symbol, close, yield_t, yield_f, kind as cause from dividend_marks where close <= 0 or yield_t < 0 or yield_t > 0.5 or yield_f < 0 or yield_f > 0.5", scope: "select count(*)::int as n from dividend_marks" }),

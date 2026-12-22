@@ -115,7 +115,7 @@ export async function missingFor(sql: Sql, rows: ReadonlyArray<Pick<DivRow, "s" 
     const part = rows.slice(i, i + 1000);
     const got = await sql.query<{ symbol: string; days: unknown; events: unknown }>(
       `select p.symbol, m.days, p.events from dividend_profiles p
-       join lateral (select jsonb_agg(jsonb_build_object('day', d.ex_day::text, 'amount', d.amount)) as days from marketstack_queue q join marketstack_dividends d on d.symbol = q.ms_symbol
+       join lateral (select jsonb_agg(jsonb_build_object('day', d.ex_day::text, 'amount', d.amount)) as days from marketstack_queue q join marketstack_dividends_once d on d.symbol = q.ms_symbol and d.repeat_of is null
          where q.symbol in (p.symbol, replace(p.symbol, '-', '.')) and d.ex_day > p.read_at::date - 366 and d.ex_day <= p.read_at::date and d.amount > 0) m on m.days is not null
        where p.ok and p.symbol = any($1::text[])`, [part.map((r) => r.s)]);
     const asOf = new Map(part.map((r) => [r.s, r.asOf]));

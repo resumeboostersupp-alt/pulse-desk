@@ -13,3 +13,5 @@
   AssertionError [ERR_ASSERTION]: got -0.749777721326051
 == item 8, main confirmedSplits on a non-payer (no Yahoo list stored), AAOG 0.02 on 2026-12-09:
 [{"day":"2026-12-09","ratio":0.02,"why":"not in Yahoo's split list (a spin-off or distribution, not a split)"}]   (want: no Yahoo split list stored)
+== item 2, main SQL on the same rows: MAIN check rows: 2 ; main drawer loader rows for BMW.XETRA: [{"ex_day":"2021-05-14","amount":1.9},{"ex_day":"2021-05-13","amount":1.9}]
+== item 2, dividends.test.ts on main: fails at the first read (relation marketstack_dividends_once does not exist)
