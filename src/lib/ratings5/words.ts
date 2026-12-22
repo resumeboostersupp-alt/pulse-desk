@@ -29,7 +29,8 @@ function cellLine(c: any, laterWord: string, unit: string): string {
   const net = pct(c?.later?.mean ?? c?.holdout?.mean);
   const t = c?.later?.t ?? c?.holdout?.t;
   const n = c?.later?.n ?? c?.holdout?.n;
-  const head = net == null ? "No later result" : `${laterWord}: ${net} a trade after costs on average (t ${t ?? "–"}, ${n} ${unit})`;
+  const tw = typeof t === "number" ? t.toFixed(2) : "–";
+  const head = net == null ? "No later result" : `${laterWord}: ${net} a trade${c?.side === "sell" ? " as a short" : ""} after costs on average (t ${tw}, ${n} ${unit})`;
   return `${head}. ${c?.why ? `${String(c.why).charAt(0).toUpperCase()}${String(c.why).slice(1)}.` : ""}`.trim();
 }
 
@@ -54,5 +55,5 @@ export function searchHeadline(rows: readonly SearchRow[]): string {
   const tested = rows.filter((r) => r.group === "failed" || r.group === "too few" || r.group === "survived, forward test needed");
   const surv = rows.filter((r) => r.group === "survived, forward test needed");
   const pending = rows.filter((r) => r.group === "not yet run");
-  return `${tested.length} idea${tested.length === 1 ? "" : "s"} tested on past prices after costs, ${surv.length} survived${surv.length ? " and wait for a forward test before anything is shown as an edge" : ""}${pending.length ? `; ${pending.length} more written down and not run yet` : ""}.`;
+  return `${tested.length} idea${tested.length === 1 ? "" : "s"} tested on past prices after costs, ${surv.length ? surv.length : "none"} survived${surv.length ? " and wait for a forward test before anything is shown as an edge" : ""}${pending.length ? `; ${pending.length} more written down and not run yet` : ""}.`;
 }

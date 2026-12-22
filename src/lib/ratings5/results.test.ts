@@ -13,6 +13,13 @@ test("learn8's six ideas read as tried and failed, ratings5's as their run says,
   assert.equal(rows.filter((r) => r.registerId === "2026-12-22-ratings5-edge-family").length, 6);
   assert.equal(rows.at(-1)?.group, "forward record");
   if (!ratings5EdgeRun) assert.ok(rows.filter((r) => r.registerId === "2026-12-22-ratings5-edge-family").every((r) => r.group === "not yet run"));
+  else {
+    // the one run (2026-12-22): no cell survived, so no row says survived and the headline says none did
+    assert.equal(ratings5EdgeRun.survived.length, 0);
+    assert.ok(rows.every((r) => r.group !== "survived, forward test needed"));
+    assert.match(searchHeadline(rows), /none survived/);
+    assert.match(rows.find((r) => r.id === "LAG-SHORT-120")!.line, /as a short after costs/);
+  }
   assert.match(searchHeadline(rows), /tested on past prices after costs/);
 });
 

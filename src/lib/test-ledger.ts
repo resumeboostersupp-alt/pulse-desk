@@ -1920,10 +1920,9 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-22-ratings4-newest-jump-not-rated": { file: null, exportName: null, fields: [], name: "Amendment: a stock whose newest close is more than 3x from the one before, unconfirmed, is not rated and shows no moves until a later close", read: async () => ({ registerId: "2026-12-22-ratings4-newest-jump-not-rated", verdict: "running", said: "A newest close more than 3x above or below the close before, with no second store for the day, is read as a likely reverse split or bad bar: the Signal card, Every stock and the forward records do not rate it, and its moves are not shown, until a later close is stored. No row written before is changed." }) },
   // ratings5 (2026-12-22, owner "Do two more buy ratings audits. The goal is to Find edges"): registered before any outcome.
   "2026-12-22-ratings5-edge-family": {
-    // the results file is null until the one Actions run lands; the file mapping is set in the same commit as the results
-    file: null,
-    exportName: null,
-    fields: [],
+    file: "src/lib/ratings5/edge-results.ts",
+    exportName: "ratings5EdgeRun",
+    fields: ["registerId", "cells", "survived", "family"],
     name: "An edge search, six cells: the likely-laggard list sold short after borrow (20, 60, 120 sessions), spin-off parents (120, 250) and listing-rule notices sold short (60), each after costs, against the whole register's false-discovery check",
     read: async (): Promise<Outcome> => {
       const f = (await import("./ratings5/edge-results.ts")).ratings5EdgeRun;
