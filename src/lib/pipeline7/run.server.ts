@@ -8,7 +8,7 @@ import { checkPages } from "./pages.server.ts";
 import { fillGaps, keepRun, readRepair, remeasureScan } from "./scan-repair.server.ts";
 import { fillSplits } from "./splits.server.ts";
 
-export const STEPS = ["splits", "gaps", "remeasure", "all", "e2e", "foreign-days", "prev-close", "pack-holes", "carried", "basis", "prev-undo", "bar-spikes", "share-changes", "price-checks"] as const;
+export const STEPS = ["splits", "gaps", "remeasure", "all", "e2e", "foreign-days", "prev-close", "pack-holes", "carried", "basis", "prev-undo", "bar-spikes", "share-changes", "price-checks", "spike-reach"] as const;
 export type Step = (typeof STEPS)[number];
 
 /** Minutes 00-09 and 30-39 of each hour: the only minutes the database is written in bulk. */
@@ -41,7 +41,7 @@ export function wroteRows(out: Record<string, unknown>): number {
 }
 
 /** Splits first (they set the basis), then the missing closes, then the scan rows measured from both. */
-async function repair(sql: Sql, step: Exclude<Step, "e2e" | "foreign-days" | "prev-close" | "pack-holes" | "carried" | "basis" | "prev-undo" | "bar-spikes" | "share-changes" | "price-checks">, apply: boolean, until: number, now: () => number, second = false, history = false): Promise<Record<string, unknown>> {
+async function repair(sql: Sql, step: Exclude<Step, "e2e" | "foreign-days" | "prev-close" | "pack-holes" | "carried" | "basis" | "prev-undo" | "bar-spikes" | "share-changes" | "price-checks" | "spike-reach">, apply: boolean, until: number, now: () => number, second = false, history = false): Promise<Record<string, unknown>> {
   const out: Record<string, unknown> = {};
   if (step === "splits" || step === "all") out.splits = await fillSplits(sql, { apply, now, until });
   if ((step === "gaps" || step === "all") && now() < until) out.gaps = await fillGaps(sql, { apply, until, now, history });
@@ -70,6 +70,11 @@ export async function runPipeline7(sql: Sql, params: URLSearchParams, now: () =>
   if (step === "basis") return { step, ...((await (await import("../pipeline11/basis.server.ts")).basisCensus(sql, { now, days: Number(params.get("days")) || undefined })) as object) };
   // pipeline12: read only, every Screener stored close more than 3x away from both its neighbours (MECPF 2026-12-17).
   if (step === "bar-spikes") return { step, ...((await (await import("../pipeline12/bar-spikes.server.ts")).barSpikes(sql, { until: now() + 200_000, now, symbols: symbolsOf(params) })) as object) };
+  // formulas2: read only, how many one-session spikes reach a figure the pages show, and by how much.
+  if (step === "spike-reach") {
+    const { lastClosedSession } = await import("../nyse-calendar.ts");
+    return { step, ...(await (await import("../formulas2/spike-reach.server.ts")).spikeReach(sql, { until: now() + 200_000, now, last: lastClosedSession(now(), 15) })) };
+  }
   // pipeline12: read only, every listed "split" no split has the ratio of, and the figures that now leave it out.
   if (step === "share-changes") return { step, ...(await (await import("../pipeline12/share-census.server.ts")).shareChangeCensus(sql, { now })) };
   if (step === "foreign-days") return { step, rows: await foreignDays(sql), dated: await foreignDating(sql) };

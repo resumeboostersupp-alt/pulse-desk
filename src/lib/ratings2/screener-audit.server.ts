@@ -15,7 +15,9 @@ async function barsFor(sql: Sql, rows: ReadonlyArray<{ symbol: string; inScan: b
   const { readPacks } = await import("../screener-every.server.ts");
   const { packBars } = await import("../screener-every.ts");
   const packs = await readPacks(sql, rows.filter((r) => !r.inScan).map((r) => r.symbol));
-  for (const [s, p] of packs) out.set(s, { bars: packBars(p.pack).map((b) => ({ day: b.day, close: b.close, volume: b.volume ?? null })), from: "pack" });
+  // formulas2: the same one-session spikes left out as the row's own build (formulas2/spikes.ts).
+  const confirmed = (await (await import("../pipeline13/price-checks.server.ts")).readPriceChecks(sql))?.spikesConfirmed ?? {};
+  for (const [s, p] of packs) out.set(s, { bars: packBars(p.pack, confirmed[s]).map((b) => ({ day: b.day, close: b.close, volume: b.volume ?? null })), from: "pack" });
   const big = rows.filter((r) => r.inScan).map((r) => r.symbol);
   for (const r of await sql<{ symbol: string; d: string[]; c: number[] }>`select symbol, array_agg(day::text order by day) as d, array_agg(close * adj_factor order by day) as c from closes_daily
     where symbol = any(${big}::text[]) and day > current_date - 800 group by symbol`) out.set(String(r.symbol), { bars: r.d.map((day, i) => ({ day: String(day).slice(0, 10), close: Number(r.c[i]), volume: null })), from: "closes_daily" });

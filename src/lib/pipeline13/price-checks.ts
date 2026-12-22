@@ -67,7 +67,16 @@ export function judgeCopies(symbol: string, a: CopyInput): Copies {
   return { ...base, verdict: "uncertain", why: `${seen}${a.packJump ? `; the pack's step on ${a.packJump.day} is ${a.packJump.verdict}` : ""}` };
 }
 
-export type PriceChecks = { at: string; rule: string; jumps: Record<string, Jump>; copies: Record<string, Copies> };
+export type PriceChecks = {
+  at: string;
+  rule: string;
+  jumps: Record<string, Jump>;
+  copies: Record<string, Copies>;
+  /** formulas2: per symbol, the days of one-session spikes another store holds too; every other spike is left out of the figures (formulas2/spikes.ts). */
+  spikesConfirmed?: Record<string, string[]>;
+  /** formulas2: how many one-session spikes the census found, and how many another store confirmed. */
+  spikeCount?: { found: number; confirmed: number };
+};
 
 /** The day change a page may show from a row's price and previous close, with the reason when it may not. Pure. */
 export function guardDayChange(symbol: string, price: number | null, prev: number | null, day: string | null, checks: PriceChecks | null): { change: number | null; note: string | null } {

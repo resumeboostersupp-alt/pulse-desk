@@ -6,6 +6,8 @@
 // the ratings read: a jump that is not a real move shows no day change and is never counted as a gain.
 import type { Sql } from "../db.ts";
 import { addDays, sessionsBetween } from "../nyse-calendar.ts";
+import { otherStores } from "../pipeline12/bar-spikes.server.ts";
+import { spikeVerdict, spikesOf, type Spike } from "../pipeline12/bar-spikes.ts";
 import { JUMP, PRICE_CHECKS_KEY, judgeCopies, judgeJump, type Copies, type Jump, type PriceChecks } from "./price-checks.ts";
 
 /** How many of a pack's newest bars are looked at for a level step. */
@@ -33,6 +35,7 @@ export async function priceChecks(sql: Sql, opts: { apply: boolean; now: () => n
   const uni = new Map((await sql.query<{ symbol: string; day: string; price: number; prev: number | null }>("select symbol, price_day::text as day, price, prev_close as prev from universe_names where price > 0 and price_day is not null", [])).map((r) => [String(r.symbol), { day: String(r.day).slice(0, 10), price: Number(r.price), prev: r.prev == null ? null : Number(r.prev) }]));
   const cands = new Map<string, { day: string; before: number; after: number; volAfter: number | null; volBefore: Array<number | null>; from: "pack" | "row" }>();
   const pairs: Array<{ symbol: string; day: string; row: number; pack: number }> = [];
+  const spikes: Array<{ symbol: string } & Spike> = [];
   let read = 0;
   let stoppedEarly = false;
   for (let i = 0; i < all.length; i += 1000) {
@@ -41,6 +44,8 @@ export async function priceChecks(sql: Sql, opts: { apply: boolean; now: () => n
     for (const [symbol, p] of packs) {
       read++;
       const { d, c, v } = p.pack;
+      // formulas2: the interior one-session spikes, judged against the other stores below.
+      for (const sp of spikesOf(d, c)) if (sp.after != null) spikes.push({ symbol, ...sp });
       const st = newestStep(d, c);
       if (st) cands.set(symbol, { day: d[st.k], before: c[st.k - 1], after: c[st.k], volAfter: v[st.k] ?? null, volBefore: v.slice(Math.max(0, st.k - 5), st.k), from: "pack" });
       const u = uni.get(symbol);
@@ -72,10 +77,15 @@ export async function priceChecks(sql: Sql, opts: { apply: boolean; now: () => n
     const j = jumps[p.symbol];
     copies[p.symbol] = judgeCopies(p.symbol, { day: p.day, row: p.row, pack: p.pack, others, packJump: j && j.from === "pack" ? j : null });
   }
+  // formulas2: a spike another store holds too is confirmed and stays in the figures; every other is left out of them.
+  const other = await otherStores(sql, spikes);
+  const spikesConfirmed: Record<string, string[]> = {};
+  for (const sp of spikes) if (spikeVerdict(sp, other.get(`${sp.symbol} ${sp.day}`) ?? {}) === "another store shows it too") (spikesConfirmed[sp.symbol] ??= []).push(sp.day);
+  const spikeCount = { found: spikes.length, confirmed: Object.values(spikesConfirmed).reduce((s, d) => s + d.length, 0) };
   const list = Object.entries(jumps).map(([symbol, j]) => ({ symbol, ...j }));
   const by: Record<string, number> = {};
   for (const j of list) by[j.verdict] = (by[j.verdict] ?? 0) + 1;
-  const kept: PriceChecks = { at: new Date(opts.now()).toISOString(), rule: `a close more than ${JUMP}x from the one before (the newest ${STEP_BARS} bars of each pack, and each every-stock row against its previous close), and two copies of one day more than ${JUMP}x apart`, jumps: Object.fromEntries(list.map((x) => [x.symbol, { day: x.day, before: x.before, after: x.after, times: x.times, verdict: x.verdict, why: x.why, shareVolRatio: x.shareVolRatio, moneyRatio: x.moneyRatio }])), copies };
+  const kept: PriceChecks = { at: new Date(opts.now()).toISOString(), rule: `a close more than ${JUMP}x from the one before (the newest ${STEP_BARS} bars of each pack, and each every-stock row against its previous close), and two copies of one day more than ${JUMP}x apart`, jumps: Object.fromEntries(list.map((x) => [x.symbol, { day: x.day, before: x.before, after: x.after, times: x.times, verdict: x.verdict, why: x.why, shareVolRatio: x.shareVolRatio, moneyRatio: x.moneyRatio }])), copies, spikesConfirmed, spikeCount };
   let wrote = false;
   if (opts.apply) {
     await sql.query("insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at", [PRICE_CHECKS_KEY, JSON.stringify(kept)]);
@@ -83,7 +93,7 @@ export async function priceChecks(sql: Sql, opts: { apply: boolean; now: () => n
   }
   return {
     rule: kept.rule, apply: opts.apply, wrote, packs: all.length, read, stoppedEarly,
-    jumps: list.length, byVerdict: by,
+    jumps: list.length, byVerdict: by, spikes: spikeCount, spikesConfirmed,
     notAGain: list.filter((j) => j.verdict !== "real move").map((j) => j.symbol).sort(),
     rows: list.sort((a, b) => b.times - a.times).slice(0, LIST),
     copies: Object.values(copies),

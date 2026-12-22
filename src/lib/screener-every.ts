@@ -24,6 +24,7 @@ import { cleanBars, cardReading, factsOf, indicatorRule, verdictOf, verdictRank,
 import { metricsAt } from "./screens.ts";
 import { verdictWord } from "./rating-words.ts";
 import { badRunDays } from "./marketstack.ts";
+import { SPIKE, spikeDaysOut } from "./formulas2/spikes.ts";
 import { previousSession } from "./nyse-calendar.ts";
 
 // ------------------------------------------------------------------ the stored pack of closes
@@ -244,6 +245,8 @@ export function shownRank(code: VerdictCode | null, reading: Reading | null, sco
 export type Measured = {
   /** ratings4: the newest close over the one before when more than 3x either way (newest-jump.ts): no moves, no rating. */
   jump?: number | null;
+  /** formulas2: the days of one-session spikes left out of every figure (formulas2/spikes.ts), when there are any. */
+  spikes?: string[];
   close: number | null;
   day: string | null;
   ret1: number | null;
@@ -301,10 +304,18 @@ export function sessionMoves(days: readonly string[], closes: readonly number[])
  * (dataaudit11 M2), then cleaned. The Screener's row and a market page's Signal card both read a stock outside the
  * nightly scan through this (tabs10: one reading per stock site-wide).
  */
-export function packBars(pack: Pack | null): DayBar[] {
-  if (!pack || !pack.d.length) return [];
+export function packBars(pack: Pack | null, confirmedSpikes: readonly string[] = []): DayBar[] {
+  return packParts(pack, confirmedSpikes).bars;
+}
+/** packBars, with the days of the one-session spikes it left out. */
+export function packParts(pack: Pack | null, confirmedSpikes: readonly string[] = []): { bars: DayBar[]; spikes: string[] } {
+  if (!pack || !pack.d.length) return { bars: [], spikes: [] };
   const bad = badRunDays(pack.d.map((d, i) => ({ day: d, close: pack.c[i] })));
-  return cleanBars(pack.d.map((d, i) => ({ day: d, close: pack.c[i], volume: pack.v[i] ?? null })).filter((b) => !bad.has(b.day)));
+  const base = cleanBars(pack.d.map((d, i) => ({ day: d, close: pack.c[i], volume: pack.v[i] ?? null })).filter((b) => !bad.has(b.day)));
+  // formulas2: then a one-session spike (3x from both neighbours, undone the next session) that no other store confirms
+  // (formulas2/spikes.ts): it would set the 52-week and 63-day high or low and the usual move.
+  const out = spikeDaysOut(base.map((b) => b.day), base.map((b) => b.close), confirmedSpikes);
+  return { bars: out.size ? base.filter((b) => !out.has(b.day)) : base, spikes: [...out] };
 }
 
 /** The span a 52-week reading needs: the oldest close at least this many days before the newest (52 weeks less a week of holidays and gaps). */
@@ -333,10 +344,10 @@ export function range52Of(days: readonly string[], closes: readonly number[]): {
 }
 
 /** The figures of one listing's stored closes, read as of its newest close. `spy`: SPY's daily closes. */
-export function measurePack(pack: Pack | null, spy: readonly DayBar[]): Measured {
+export function measurePack(pack: Pack | null, spy: readonly DayBar[], confirmedSpikes: readonly string[] = []): Measured {
   const empty: Measured = { close: null, day: null, ret1: null, ret5: null, ret20: null, z: null, relVol: null, high63: null, low63: null, verdict: null, reading: null, score: 0, bars: 0, range52: null, high52: null, reason: null, gap: null };
   if (!pack || !pack.d.length) return empty;
-  const bars = packBars(pack);
+  const { bars, spikes } = packParts(pack, confirmedSpikes);
   const n = bars.length;
   if (!n) return empty;
   const closes = bars.map((b) => b.close);
@@ -345,7 +356,7 @@ export function measurePack(pack: Pack | null, spy: readonly DayBar[]): Measured
   // signals1: the moves are counted in NYSE sessions, never in stored bars (sessionMoves): a session missing from the
   // stored closes no longer makes a "day move" span two sessions (audit1: AADX 2026-12-17 read +2.8% for +1.4%).
   const mv = sessionMoves(days, closes);
-  const out: Measured = { ...empty, close: closes[t], day: days[t], bars: n, ret1: mv.ret1, ret5: mv.ret5, ret20: mv.ret20, gap: mv.gap };
+  const out: Measured = { ...empty, close: closes[t], day: days[t], bars: n, ret1: mv.ret1, ret5: mv.ret5, ret20: mv.ret20, gap: mv.gap, ...(spikes.length ? { spikes } : {}) };
   // ratings4: an unconfirmed jump of more than 3x on the newest close: no moves and no rating (it would lead Movers and
   // Explosive as a gain of thousands of percent, and the 52-week high and 63-day presets as a breakout). The close is shown.
   const jump = newestJump(closes);
@@ -391,7 +402,10 @@ export function whyText(a: { bars: number; source: string | null; inScan: boolea
 }
 
 /** signals1: why a row shows no day move although it has a close (the session before it is not stored). */
-export const gapText = (missing: string) => `No close stored for ${missing}, the session before the newest close, so the day move and × usual are not shown (they would span two sessions).`;
+export const gapText = (missing: string, spike = false) =>
+  spike
+    ? `The close of ${missing}, the session before the newest close, is a one-session spike (over ${SPIKE}x both neighbours, undone the next session, and no second store holds it), so it is left out and the day move and × usual are not shown (they would span two sessions).`
+    : `No close stored for ${missing}, the session before the newest close, so the day move and × usual are not shown (they would span two sessions).`;
 
 export const FLAT_TEXT = "No × usual: the price did not move in the 20 sessions before, so there is no usual move to compare with.";
 /** ratings2: the moves a row leaves empty although it has a close, in words (never a silent blank). */

@@ -45,3 +45,10 @@ export function judgeSpike(s: Spike, other: number | null | undefined): "bad bar
   if (nearBefore && nearAfter) return "bad bar";
   return t(other, s.close) <= 1.5 ? "both" : "unchecked";
 }
+
+export type SpikeVerdict = "bad bar" | "another store shows it too" | "newest bar, not yet undone" | "no second store holds the day";
+/** One spike's verdict from both other stores' closes of its day (formulas2: only "another store shows it too" is kept in the figures). */
+export function spikeVerdict(s: Spike, other: { long?: number; ms?: number }): SpikeVerdict {
+  const long = judgeSpike(s, other.long), ms = judgeSpike(s, other.ms);
+  return long === "bad bar" || ms === "bad bar" ? "bad bar" : long === "both" || ms === "both" ? "another store shows it too" : s.after == null ? "newest bar, not yet undone" : "no second store holds the day";
+}

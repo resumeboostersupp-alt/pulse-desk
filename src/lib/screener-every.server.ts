@@ -223,6 +223,8 @@ type Ctx = {
   dir: Map<string, { letter: string; code: string; etf: boolean; name: string }>;
   signals: { day: string | null; all: Record<string, [Reading, number, VerdictCode?]> };
   spikes: { day: string | null; ratio: Map<string, number> };
+  /** formulas2: per symbol, the one-session spikes another store confirms (kv pipeline13-price-checks); every other is left out. */
+  confirmedSpikes?: Record<string, string[]>;
   spy: DayBar[];
   gate: { shown: boolean; every: number | null };
 };
@@ -255,6 +257,7 @@ async function context(sql: Sql, deps: BuildDeps, now: number): Promise<Ctx> {
   const dir = new Map(rows.map((t) => [pageSymbol(t[0]), { name: t[1], letter: t[2], code: t[3], etf: t[4] === 1 }]));
   const sig = await kvGet<{ day?: string; all?: Record<string, [Reading, number, VerdictCode?]> }>(sql, "signals1-today");
   const sp = await kvGet<{ day?: string; rows?: Array<{ symbol: string; volumeRatio?: number }> }>(sql, "spikes");
+  const confirmedSpikes = (await (await import("./pipeline13/price-checks.server.ts")).readPriceChecks(sql))?.spikesConfirmed ?? {};
   let spy: DayBar[] = [];
   try {
     spy = await (await import("./signals/today.server.ts")).spyBench(sql, [], last);
@@ -281,6 +284,7 @@ async function context(sql: Sql, deps: BuildDeps, now: number): Promise<Ctx> {
     dir,
     signals: { day: sig?.day ?? null, all: sig?.all ?? {} },
     spikes: { day: sp?.day ?? null, ratio: new Map((sp?.rows ?? []).filter((r) => fin(r.volumeRatio)).map((r) => [r.symbol, r.volumeRatio!])) },
+    confirmedSpikes,
     spy,
     gate,
   };
@@ -392,7 +396,7 @@ export function rowOf(u: UniRow, ctx: Ctx, pack: Pack | null, scanDay: { day: st
     const code = (sig?.[2] ?? null) as VerdictCode | null;
     const reading = (sig?.[0] ?? null) as Reading | null;
     const spike = ctx.spikes.day === scanDay.day ? ctx.spikes.ratio.get(u.symbol) : undefined;
-    const fromPack = pack ? measurePack(pack, []) : null;
+    const fromPack = pack ? measurePack(pack, [], ctx.confirmedSpikes?.[u.symbol]) : null;
     const relVol = fin(spike) ? spike : fromPack?.day === scanDay.day ? fromPack.relVol : null;
     // The stored rank already orders by the verdict; a thin BUY is moved under the liquid ones (display only).
     const rank = sig ? ((code === 1 || code === 2) && liquidity && liquidity !== "liquid" ? 3 + (sig[1] - 4) / 10 : sig[1]) : null;
@@ -426,7 +430,7 @@ export function rowOf(u: UniRow, ctx: Ctx, pack: Pack | null, scanDay: { day: st
     const ret1 = jumped ? null : move(1, own?.ret1 ?? null, scanDay.ret1);
     const moves = jumped ? { ret1: null, ret5: null, ret20: null, z: null } : { ret1, ret5: move(5, own?.ret5 ?? null, scanDay.ret5), ret20: move(20, own?.ret20 ?? null, scanDay.ret20), z: ret1 == null ? null : scanDay.z };
     const unread = [ret1 == null && !own?.gap ? "day" : "", moves.ret5 == null ? "5-session" : "", moves.ret20 == null ? "20-session" : ""].filter(Boolean);
-    const moveWhy = jumped ? jumpWhy(jumped) : [own?.gap ? gapText(own.gap) : "", movesText(unread)].filter(Boolean).join(" ");
+    const moveWhy = jumped ? jumpWhy(jumped) : [own?.gap ? gapText(own.gap, !!own.spikes?.includes(own.gap)) : "", movesText(unread)].filter(Boolean).join(" ");
     return {
       ...base, close: scanDay.close, day: scanDay.day, source: "scan", ...moves,
       rel_vol: round(relVol, 4), dollar_vol: round(dollars, 0), dv_basis: dvBasis, liquidity, high63: scanDay.high63, low63: scanDay.low63,
@@ -438,7 +442,7 @@ export function rowOf(u: UniRow, ctx: Ctx, pack: Pack | null, scanDay: { day: st
   if (hidden && !pack) return null;
   // The store's own read of the session wins over the history's earlier one (withNewestRead).
   const newest = u.price_source === "marketstack" ? { pack, moved: false } : withNewestRead(pack, uDay, u.price == null ? null : Number(u.price), u.prev_close == null ? null : Number(u.prev_close));
-  const m = measurePack(newest.pack, ctx.spy);
+  const m = measurePack(newest.pack, ctx.spy, ctx.confirmedSpikes?.[u.symbol]);
   const close = !hidden && u.price != null ? Number(u.price) : m.close;
   const day = !hidden && uDay ? uDay : m.day;
   if (close == null || !(close > 0) || !day) return null;
@@ -448,7 +452,7 @@ export function rowOf(u: UniRow, ctx: Ctx, pack: Pack | null, scanDay: { day: st
       ...base, close: m.close, day: m.day, source: u.price_source ?? "yahoo-wide", ret1: round(m.ret1), ret5: round(m.ret5), ret20: round(m.ret20), z: round(m.z, 4),
       rel_vol: round(m.relVol, 4), dollar_vol: round(dollars, 0), dv_basis: dvBasis, liquidity, high63: m.high63, low63: m.low63,
       verdict: m.verdict, reading: m.reading, rank: round(rank, 6), bars: m.bars,
-      why: [m.jump ? jumpWhy(m.jump) : whyText({ bars: m.bars, source: u.price_source, inScan: false, hasVerdict: m.verdict != null, hasZ: m.z != null || m.high63 != null, everySessions: ctx.gate.every, firstDay: pack?.d[0] ?? null, day: m.day }), m.gap ? gapText(m.gap) : null,
+      why: [m.jump ? jumpWhy(m.jump) : whyText({ bars: m.bars, source: u.price_source, inScan: false, hasVerdict: m.verdict != null, hasZ: m.z != null || m.high63 != null, everySessions: ctx.gate.every, firstDay: pack?.d[0] ?? null, day: m.day }), m.gap ? gapText(m.gap, !!m.spikes?.includes(m.gap)) : null,
         // ratings2: a move that the number of stored closes would allow, and a missing session holds back.
         m.jump ? null : movesText([m.ret5 == null && m.bars > 5 ? "5-session" : "", m.ret20 == null && m.bars > 20 ? "20-session" : ""].filter(Boolean)),
         m.z == null && m.ret1 != null && m.high63 != null ? FLAT_TEXT : null].filter(Boolean).join(" ") || null,

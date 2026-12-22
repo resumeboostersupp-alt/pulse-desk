@@ -45,7 +45,9 @@ async function screenerBars(sql: Sql, symbol: string, today: string): Promise<Da
   const [u] = await sql<{ price: number | null; prev_close: number | null; day: string | null }>`
     select price, prev_close, price_day::text as day from universe_names where symbol = ${screenerSymbol(symbol)} and price_source is distinct from 'marketstack'`.catch(() => []);
   const n = withNewestRead(got.get(screenerSymbol(symbol))?.pack ?? null, u?.day ? String(u.day).slice(0, 10) : null, u?.price == null ? null : Number(u.price), u?.prev_close == null ? null : Number(u.prev_close));
-  return n.moved ? [] : packBars(n.pack).filter((b) => b.day <= today);
+  // formulas2: the same one-session spikes left out as on the Screener's row (formulas2/spikes.ts).
+  const confirmed = (await (await import("../pipeline13/price-checks.server.ts")).readPriceChecks(sql))?.spikesConfirmed?.[screenerSymbol(symbol)];
+  return n.moved ? [] : packBars(n.pack, confirmed).filter((b) => b.day <= today);
 }
 
 async function stockBars(sql: Sql, symbol: string, today: string): Promise<{ bars: DayBar[]; source: "store" | "screener" }> {
