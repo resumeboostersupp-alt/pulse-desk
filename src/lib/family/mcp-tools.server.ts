@@ -62,7 +62,7 @@ export const FAMILY_TOOLS: Tool[] = [
   {
     name: "get_stock",
     title: "Stock details",
-    description: `Everything Pulse Desk shows for one US-listed stock: latest price and change, stored facts (halts, short interest, analyst and insider notes, options activity, which lists it is on), options-implied move, SEC fundamentals, insider filings, the options lean (being tested, not used in any score) and which of the site's tests apply to it with their verdicts. ${READ_ONLY}`,
+    description: `Everything Pulse Desk shows for one US-listed stock: latest price and change, stored facts (halts, short interest, analyst and insider notes, options activity, which lists it is on), its ratings with their evidence (Signal card or Every stock, Undervalued, model), options-implied move, SEC fundamentals, insider filings, the options lean (being tested, not used in any score) and which of the site's tests apply to it with their verdicts. ${READ_ONLY}`,
     inputSchema: { type: "object", properties: { symbol: { type: "string", description: "Ticker, e.g. AAPL." } }, required: ["symbol"], additionalProperties: false },
     run: async (args) => {
       const symbol = symbolArg(args);
@@ -87,6 +87,8 @@ export const FAMILY_TOOLS: Tool[] = [
         fundamentals: async () => (await import("@/lib/company-fundamentals.functions")).loadCompanyFundamentals({ data: { symbol, price } }),
         insiderFilings: async () => (await import("@/lib/insider-filings.functions")).loadInsiderFilingsView({ data: { symbol } }),
         optionsLean: async () => (await import("@/lib/options-lean.functions")).loadOptionsLeanView({ data: { symbol } }),
+        // ratings4: the stock's own ratings as the pages show them, each with its evidence line (rating-evidence.ts).
+        ratings: async () => (await import("@/lib/rating-tool.server")).ratingsFor(await (await import("@/lib/db")).getSql(), symbol),
         tests: async () => {
           const { testedAbout } = await import("@/lib/market-card");
           return testedAbout({ id: symbol, symbol, name, kind: "equity" }).map((r) => ({ id: r.id, asked: r.asked, found: r.found, verdict: r.pill, passed: r.pass }));
@@ -98,6 +100,7 @@ export const FAMILY_TOOLS: Tool[] = [
           ...(found ? [] : [`${symbol} is not in Pulse Desk's lists; figures may be missing.`]),
           ...(quote ? [] : ["The price could not be read just now."]),
           "optionsLean is being tested, not used in any score.",
+          "ratings: each rating's word as the site shows it, with its evidence line; pass the evidence on with the word. LEANS UP means the rating's record has not passed: not a proven edge.",
           UNTESTED,
           ...failedNote(failed),
         ],

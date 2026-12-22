@@ -7,6 +7,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadModelRating, type ModelRatingAnswer } from "@/lib/learn/rating.functions";
 import { agreement, type Rating } from "@/lib/learn/wl-model";
 import { modelRatingWords } from "@/lib/rating-words";
+import { ratingEvidence } from "@/lib/rating-evidence";
 
 const TONE: Record<string, string> = {
   "STRONG BUY": "border-up bg-up/15 text-up",
@@ -40,7 +41,7 @@ export function ModelRating({ symbol, passingRuleBuy }: { symbol: string; passin
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs text-muted">Model rating:</span>
         <span className={`rounded border px-2 py-0.5 text-base font-bold tracking-wide ${TONE[rating] ?? TONE.HOLD}`} data-model-proven={words.note ? "0" : undefined}>{words.word}</span>
-        {words.note ? <span className="text-xs text-muted">{words.note}</span> : null}
+        {words.note ? <span className="text-xs text-muted" data-evidence="" title={ratingEvidence("stocks-model", /SELL/.test(rating) ? "sell" : "buy").line}>{words.note}</span> : null}
         {agree ? <span className={`text-xs font-semibold ${agree === "confirmed" ? "text-up" : "text-warn"}`}>{agree === "confirmed" ? "confirmed by a tested rule" : "mixed: a tested rule disagrees"}</span> : null}
         <button
           type="button"

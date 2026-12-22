@@ -67,7 +67,7 @@ const SORTS: Array<[SortKey, string, string]> = [
   ["tested", "Tested signals", "Rows with a signal that passed on history first: options calls-heavy (top fifth) and the high tight flag."],
   ["move", "Day move", "The session's change, largest rise first."],
   ["growth", "Revenue growth", "Latest quarter's revenue against the same quarter a year before, highest first."],
-  ["signal", "Signal", "BUY or NOT A BUY after the last stored close: BUY first, strong before weak, then the rest. Not tested yet unless the stock's page says otherwise."],
+  ["signal", "Signal", "BUY or NOT A BUY after the last stored close: BUY first, strong before weak, then the rest. A BUY's record is beside it (hover the word)."],
 ];
 
 function useBoard(): { load: BoardLoad | null; savedAt: string | null; problem: string | null; loading: boolean; copyAt: number | null } {
@@ -233,7 +233,7 @@ function StockTable({ rows, onOpen, signals }: { rows: BoardRow[]; onOpen?: Open
             <th className={th} colSpan={2}>Stock</th>
             <th className={th}>Price</th>
             <th className={th}>Day</th>
-            <th className={th} title="The stored Signal reading after the last stored close (signals1). Not tested yet unless the stock's page says otherwise.">Signal</th>
+            <th className={th} title="The stored Signal reading after the last stored close (signals1). A BUY's record is beside it (hover the word).">Signal</th>
             <th className={th} title="Open against the previous close (from the daily chart).">Gap</th>
             <th className={th} title="Volume against its 50-session average (chart), or against the stored listing volumes (marked s).">Volume vs usual</th>
             <th className={th}>Setup</th>

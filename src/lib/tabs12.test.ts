@@ -34,7 +34,8 @@ test("the first line of Crypto, Commodities and Small deals: BUYs strongest firs
   assert.equal(buySentence(s, "coins", 1), `2 of these coins read ${W} today (ETH and 1 more), 1 of them strong; 1 NOT A BUY, 1 not read.`);
   assert.equal(buySentence(buySummary(["CL=F"], cells), "commodities"), `None of these commodities reads ${W} today; 1 NOT A BUY.`);
   assert.equal(buySentence(buySummary([], cells), "deal stocks"), "No deal stocks listed yet.");
-  assert.match(BUY_RECORD_WORDS, /not tested yet; its forward record is being kept \(register 2026-12-14-signals1-indicator-rule-forward\)/);
+  // ratings4: the rule's record from rating-evidence.ts (n, when the first grade is due, the past record), with its register id.
+  assert.match(BUY_RECORD_WORDS, /^Leans up, not a proven edge: no live call graded yet \(n = 0\); the first grade (is|was) due \d{4}-\d{2}-\d{2}.*Register 2026-12-14-signals1-indicator-rule-forward\./);
 });
 
 test("Crypto, Commodities and Small deals open on that line; Crypto's figures row holds its place while the board is read", () => {

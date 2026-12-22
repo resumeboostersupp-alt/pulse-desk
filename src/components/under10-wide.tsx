@@ -74,7 +74,7 @@ export function Under10Wide() {
     { key: "n", label: "Name", numeric: false, value: (r) => r.n },
     { key: "p", label: "Price", numeric: true, right: true, value: (r) => r.p, title: `The last regular-session close on the list's day; under it, now: ${NOW_HEADER_TITLE}` },
     { key: "chg", label: "Day", numeric: true, right: true, value: (r) => r.chg, title: "That session's close against the close before it" },
-    { key: "sig", label: "Signal", numeric: true, value: (r) => signalCells.cells.get(r.s)?.rank ?? null, title: "BUY or NOT A BUY after the last stored close, with the strength or the reason. Sorts BUY first, strong before weak. Not tested yet unless the stock's page says otherwise." },
+    { key: "sig", label: "Signal", numeric: true, value: (r) => signalCells.cells.get(r.s)?.rank ?? null, title: "BUY or NOT A BUY after the last stored close, with the strength or the reason. Sorts BUY first, strong before weak. A BUY's record is beside it (hover the word)." },
     { key: "dv", label: "Dollar volume", numeric: true, right: true, value: (r) => r.dv, title: "That session's close times its volume on every US exchange" },
     { key: "yoy", label: "Revenue growth", numeric: true, right: true, value: (r) => r.yoy, title: "The latest filed quarter's revenue against the same quarter a year earlier" },
     { key: "pGrow", label: "Growth to continue", numeric: true, value: (r) => r.pGrow, title: "The card's reading of whether revenue growth continues, with its test badge. Sorts by the chance that next quarter beats a year ago." },

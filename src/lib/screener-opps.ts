@@ -16,6 +16,7 @@
 //              volume is the only tradability measure; the page says so.
 //   ORDER      tradable first, then evidence (high first), then usual dollar volume (high first), then symbol.
 import { fnv1a } from "./signals/forward.ts";
+import { ratingEvidence } from "./rating-evidence.ts";
 
 export const OPPS_ID = "2026-12-20-screener3-opportunities-forward";
 export const OPPS_KIND = "screener3-opps-day";
@@ -31,8 +32,9 @@ export type Opp = OppInput & { evidence: number; parts: Part[]; tradable: boolea
 
 /** What each reading is and how far it is tested (shown beside it on the page). */
 export const PART_TEXT: Record<Part, { label: string; status: string }> = {
-  rule: { label: "BUY reading", status: "not tested yet (the indicator rule's forward records, judged by 2027-06-30)" },
-  value: { label: "Undervalued BUY", status: "forward record running (2026-12-14-value1-value-score-forward)" },
+  // ratings4: the words and the record come from rating-evidence.ts, so a chip never says plain BUY for an unproven rating.
+  rule: { label: `${ratingEvidence("stocks-indicator", "buy").word} reading`, status: ratingEvidence("stocks-indicator", "buy").line },
+  value: { label: `Undervalued ${ratingEvidence("stocks-value", "buy").word}`, status: ratingEvidence("stocks-value", "buy").line },
   insiders: { label: `${INSIDER_CLUSTER}+ insiders bought (90 days)`, status: "not tested on this site" },
   laggard: { label: "On the likely-laggard list", status: "led its history test but did not pass it; live record running (2026-12-20-learn2-laggard-forward)" },
 };

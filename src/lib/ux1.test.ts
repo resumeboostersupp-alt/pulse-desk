@@ -159,7 +159,8 @@ test("stage B: the chart draws the band, its marks, a keyboard crosshair and a s
   assert.match(src, /aria-live="polite"/);
   assert.match(src, /touch-pan-y/);
   // The honest note: replayed, board rules not replayed, not tested yet.
-  assert.match(src, /the Signal card's tested board rules are not replayed\. The rule is not tested yet/);
+  // ratings4: the rule's record now comes from rating-evidence.ts (live n, first grade, past record), not "not tested yet".
+  assert.match(src, /the Signal card's tested board rules are not replayed\. \{kind === "equity" \? ratingEvidence\("stocks-indicator", "buy"\)\.line/);
   assert.match(source("desk.tsx"), /verdictBench=\{spyBars\}/);
 });
 

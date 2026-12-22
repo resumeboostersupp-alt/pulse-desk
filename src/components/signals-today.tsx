@@ -135,7 +135,7 @@ export function SignalCellView({ cell, notRead }: { cell: SignalCell | undefined
   if (!cell) return <span className="text-xs text-muted" title="Not read: too few stored daily closes, or not in the stored readings.">–</span>;
   const buy = isBuyCode(cell.code);
   return (
-    <span title={`Reading: ${READING_WORDS[cell.reading]} on ${cell.day}${cell.why ? `. ${cell.why}` : ""} Not tested yet unless the card on its page says otherwise.`}>
+    <span title={`Reading: ${READING_WORDS[cell.reading]} on ${cell.day}${cell.why ? `. ${cell.why}` : ""}`}>
       <VerdictBadge size="sm" buy={buy} strength={buy ? (cell.code === 2 ? "strong" : "weak") : null} reason={cell.reason} sell={cell.code === -1} />
     </span>
   );

@@ -105,3 +105,72 @@ test("B1: the Screener check matches the page by reason code, reads the model as
   assert.equal(e.buys_filed_after_day, 1);
   assert.deepEqual(r.agree.unionDays.map((u) => u.day), ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"], JSON.stringify(r.agree.unionDays).slice(0, 400));
 });
+
+// C1. The wording rule, written once (rating-evidence.ts): every stock rating's word comes with its evidence line (the
+// live n and the newest grade's date, or when the first grade is due, and the past record where learn8 measured one).
+test("C1: every stock board's word has an evidence line with n and a date, and no unproven rating reads plain BUY", async () => {
+  const { RECORD_CLOCK, ratingEvidence, valueCoverageClause } = await import("./rating-evidence.ts");
+  for (const board of Object.keys(RECORD_CLOCK) as Array<keyof typeof RECORD_CLOCK>) {
+    for (const call of ["buy", "sell"] as const) {
+      const e = ratingEvidence(board, call, { today: "2026-12-22" });
+      assert.equal(e.proven, false, `${board} has not passed`);
+      assert.ok(!/^(BUY|SELL|STRONG BUY)$/.test(e.word), `${board}: ${e.word}`);
+      assert.match(e.line, /^Leans (up|down), not a proven edge: no live call graded yet \(n = 0\)/);
+      if (RECORD_CLOCK[board].first) assert.match(e.line, /first grade is due \d{4}-\d{2}-\d{2} \(\d+ sessions after \d{4}-\d{2}-\d{2}\)/, board);
+    }
+  }
+  // The dates are the records' own: 20 NYSE sessions after the Signal card's first session with names.
+  assert.equal(ratingEvidence("stocks-indicator", "buy", { today: "2026-12-22" }).due, "2027-01-21");
+  // Past the due date with no tally read, it says "was due" rather than promising a date gone by.
+  assert.match(ratingEvidence("stocks-indicator", "buy", { today: "2027-02-01" }).line, /first grade was due 2027-01-21/);
+  // With a tally, the n, the date and the hit rate against the base rate, and still "not a proven edge".
+  const live = ratingEvidence("stocks-best", "buy", { live: { graded: 50, hit: 0.46, base: 0.41, asOf: "2027-01-29" } });
+  assert.match(live.line, /^Leans up, not a proven edge: live record n = 50 graded to 2027-01-29: 46\.0% went its way after costs, any stock 41\.0%; not judged yet\.$/);
+  // The Signal card's past record, from learn8's stored run (41.2% against 40.7%).
+  assert.match(ratingEvidence("stocks-indicator", "buy").line, /41\.2% of the time, any stock 40\.7%: no edge shown/);
+  // Undervalued: while fewer stocks pass quality than a fifth of the list, the count follows the filings read.
+  assert.match(valueCoverageClause(214, 2310), /^Only 214 stocks pass quality, fewer than the top fifth's 462 places/);
+  assert.equal(valueCoverageClause(500, 2310), "");
+});
+
+// C2. No surface prints a stock rating word without its evidence: each surface that shows one either takes its words
+// from rating-evidence.ts or draws the shared badge (signal-card.tsx VerdictBadge), which carries the evidence line.
+test("C2: every rating surface reads the one wording rule, and the stale or plain words are gone", () => {
+  const src = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
+  const badge = src("../components/signal-card.tsx");
+  assert.match(badge, /const ev = board\.startsWith\("stocks-"\) \? ratingEvidence\(board as StockBoard, "buy"/);
+  assert.match(badge, /title=\{buy \? \(ev \? ev\.line :/);
+  const SURFACES: Record<string, RegExp> = {
+    "../components/signal-card.tsx": /ratingEvidence\(/,
+    "../components/signals-today.tsx": /<VerdictBadge /,
+    "../components/screener-every.tsx": /<VerdictBadge /,
+    "../components/screener-opps.tsx": /PART_TEXT\[p\]\.status/,
+    "../components/screener-best.tsx": /PART_TEXT\[p\]\.status/,
+    "../components/undervalued-tab.tsx": /ratingEvidence\("stocks-value", "buy"\)\.line/,
+    "../components/model-rating.tsx": /ratingEvidence\("stocks-model"/,
+    "../components/price-chart.tsx": /ratingEvidence\("stocks-indicator", "buy"\)\.line/,
+    "./tab-buy-line.ts": /ratingEvidence\("stocks-indicator", "buy"\)\.line/,
+    "./screener-opps.ts": /ratingEvidence\("stocks-value", "buy"\)\.line/,
+    "./family/mcp-tools.server.ts": /rating-tool\.server/,
+  };
+  for (const [file, must] of Object.entries(SURFACES)) assert.match(src(file), must, file);
+  const STALE = [/label: "BUY reading"/, /label: "Undervalued BUY"/, /Not tested yet unless/, /The rule is not tested yet \(register/];
+  for (const file of [...Object.keys(SURFACES), "../components/under10-wide.tsx", "../components/explosive-board.tsx"]) for (const re of STALE) assert.doesNotMatch(src(file), re, `${file}: ${re}`);
+});
+
+// B2. The Claude and ChatGPT tools said "everything Pulse Desk shows for one stock" and carried none of its ratings.
+test("B2: get_stock's ratings are the stored rows' words with their evidence, the same as the pages", async () => {
+  const sql = await migratedDb();
+  const { ratingsFor } = await import("./rating-tool.server.ts");
+  await sql`insert into screener_rows (symbol, name, venue, exchange, kind, band, close, day, bars, verdict, reading, liquidity, dollar_vol, in_scan) values
+    ('CZR', 'Caesars', 'listed', 'nasdaq', 'stock', 'mid', 30, '2026-12-21'::date, 296, 1, 'buy', 'liquid', 9e7, true),
+    ('SITM', 'SiTime', 'listed', 'nasdaq', 'stock', 'mid', 172.34, '2026-12-21'::date, 296, -1, 'sell', 'liquid', 9e7, true)`;
+  await sql`insert into kv (key, value, at) values ('learn1-ratings', ${JSON.stringify({ day: "2026-12-21", rows: { CZR: [0.4325, 0, -1, null] } })}::jsonb, now())`;
+  const czr = await ratingsFor(sql, "CZR");
+  assert.equal(czr[0].word, "LEANS UP");
+  assert.match(czr[0].evidence ?? "", /^Leans up, not a proven edge: no live call graded yet \(n = 0\)/);
+  assert.equal(czr[1].rating, "Model rating");
+  assert.equal(czr[1].word, "HOLD", "the raw sell call is not what the page shows");
+  const sitm = await ratingsFor(sql, "SITM");
+  assert.deepEqual([sitm[0].word, sitm[0].reason, sitm[0].evidence], ["NOT A BUY", "Sell signal", null]);
+});

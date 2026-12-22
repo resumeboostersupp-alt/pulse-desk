@@ -29,6 +29,7 @@ import { axisMonth, chartSummary, tickDigits } from "@/lib/chart-kit";
 import { useVerdictBand, type BandState } from "@/lib/signals/use-verdict-band";
 import { historyLine } from "@/lib/signals/verdict-history";
 import { boardOfKind, verdictWord } from "@/lib/rating-words";
+import { ratingEvidence } from "@/lib/rating-evidence";
 import { sharedPageRead } from "@/lib/shared-read";
 
 // The stock, coin or fund page's price chart: candles or a close line, overlays, a volume pane, up to two lower indicator
@@ -988,7 +989,7 @@ export function PriceChart({
       </p>
       {!intra && showVerdict && band.runs.length > 0 && (
         <p className="mt-1 text-xs text-muted" data-verdict-history="">
-          BUY history in this window: {historyLine({ points: band.points, runs: band.runs, changes: band.changes }, verdictWord(boardOfKind(kind), true)) ?? "the rule could not be read on any day"}{band.pending ? " (still working back through the days…)" : ""}. Each day is the indicator rule (trend, MACD, RSI, strength against SPY) read on that day's closes only, so no day sees a later price; the Signal card's tested board rules are not replayed. The rule is not tested yet (register 2026-12-14-signals1-indicator-rule-forward): this is where it read BUY, not how BUY days turned out.
+          BUY history in this window: {historyLine({ points: band.points, runs: band.runs, changes: band.changes }, verdictWord(boardOfKind(kind), true)) ?? "the rule could not be read on any day"}{band.pending ? " (still working back through the days…)" : ""}. Each day is the indicator rule (trend, MACD, RSI, strength against SPY) read on that day's closes only, so no day sees a later price; the Signal card's tested board rules are not replayed. {kind === "equity" ? ratingEvidence("stocks-indicator", "buy").line : "Its live record is not judged yet (register 2026-12-14-signals1-indicator-rule-forward)."} This is where it read BUY, not how BUY days turned out.
         </p>
       )}
       {showFan && fanNote && <p className="mt-1 text-xs text-muted">{fanNote} {SURVIVOR_LIMIT}</p>}

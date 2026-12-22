@@ -12,6 +12,7 @@ import { LaggardWarning } from "@/components/laggard-warning";
 import { learn8Bases } from "@/lib/learn/learn8-arms";
 import { cardHistoryLine } from "@/lib/learn/learn8-words";
 import { boardOfKind as boardOfMarketKind, ratingWords, type Board } from "@/lib/rating-words";
+import { ratingEvidence, type StockBoard } from "@/lib/rating-evidence";
 import {
   COMPOSITE_ID, READING_LIGHT, READING_WORDS, cardReading, untested, indicatorRead, indicatorRule, recordLine, recordPasses, verdictOf,
   type Chip, type DayBar, type Light, type MarketKind, type Reading, type RuleRecord,
@@ -35,8 +36,10 @@ export function VerdictBadge({ buy, strength, reason, sell = false, size = "lg",
   const tone = buy ? "border-up bg-up/10 text-up" : sell ? "border-down/60 text-down" : "border-border text-muted";
   const big = size === "lg";
   const w = ratingWords(board, "buy", { passingRule });
+  // ratings4: a stock's buy word carries its evidence line (rating-evidence.ts): live n, the first grade's date, the past record.
+  const ev = board.startsWith("stocks-") ? ratingEvidence(board as StockBoard, "buy", { passingRule, strong: strength === "strong" }) : null;
   return (
-    <span data-verdict={buy ? "buy" : "not-a-buy"} data-proven={buy ? (w.proven ? "1" : "0") : undefined} className={`inline-flex flex-col ${big ? "" : "leading-tight"}`} title={buy ? `${w.phrase}: ${w.why}.` : undefined}>
+    <span data-verdict={buy ? "buy" : "not-a-buy"} data-proven={buy ? (w.proven ? "1" : "0") : undefined} data-evidence={buy && ev ? "" : undefined} className={`inline-flex flex-col ${big ? "" : "leading-tight"}`} title={buy ? (ev ? ev.line : `${w.phrase}: ${w.why}.`) : undefined}>
       <span className={`verdict ${buy ? "verdict-buy" : sell ? "verdict-sell" : "verdict-none"} inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border-2 font-extrabold tracking-wide ${tone} ${big ? "px-3 py-1 text-2xl" : "px-1.5 py-0 text-sm"}`}>
         {buy ? w.word : "NOT A BUY"}
         {buy && strength ? <span className={`font-semibold ${big ? "text-sm" : "text-[10px]"}`}>{strength}</span> : null}

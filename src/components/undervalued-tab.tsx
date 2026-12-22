@@ -19,6 +19,7 @@ import { METHOD_WORDS, VALUE_ID, YIELD_KEYS, YIELD_WORDS, type Fig } from "@/lib
 import { marketHref } from "@/lib/market-address";
 import { signedMinus } from "@/lib/signed-text";
 import { ratingWords, verdictNote, verdictWord } from "@/lib/rating-words";
+import { ratingEvidence, valueCoverageClause } from "@/lib/rating-evidence";
 import { lineageNote } from "@/lib/lineage";
 import { SessionAsOf } from "@/components/ui/session-as-of";
 
@@ -48,7 +49,8 @@ export function VerdictBadge({ v, big = false }: { v: Verdict; big?: boolean }) 
   return (
     <span
       data-testid="value-verdict"
-      title={v.buy ? `${v.line} ${VALUE_WORDS.phrase}: ${VALUE_WORDS.why}.` : v.line}
+      title={v.buy ? `${v.line} ${ratingEvidence("stocks-value", "buy").line}` : v.line}
+      data-evidence={v.buy ? "" : undefined}
       data-proven={v.buy ? (VALUE_WORDS.proven ? "1" : "0") : undefined}
       className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-semibold ${big ? "text-sm" : "text-xs"} ${v.buy ? "border-up/50 bg-up/10 text-up" : "border-border text-muted"}`}
     >
@@ -192,7 +194,7 @@ export function UndervaluedTab() {
       {meta && (
         <p className="min-h-[8.75rem] text-xs text-muted sm:min-h-[3.75rem]" data-testid="value-asof" data-lineage="value-score" title={lineageNote("value-score", { readAt: meta.at })}>
           <SessionAsOf day={meta.day} className="mr-1" />
-          Prices are the {meta.day} close. {n0(meta.ranked)} stocks ranked of {n0(meta.listed)} listed with a close ({n0(meta.buys)} {VALUE_WORDS.word}; {n0(meta.tiers.passes)} quality passes, {n0(meta.tiers.unclear)} unclear, {n0(meta.tiers.trap)} value trap risk). SEC figures read between {meta.oldestSec?.slice(0, 10) ?? "–"} and {meta.newestSec?.slice(0, 10) ?? "–"}; own-history percentiles for {n0(meta.coverage.ownHistory)}; Signal reading {meta.signalDay === meta.day ? `for ${n0(meta.coverage.signal)}` : `for the ${meta.day} close is not in yet (${meta.signalDay ? `the newest is the ${meta.signalDay} one` : "none is stored"}), so no tilt`}. Built {meta.at.slice(0, 16).replace("T", " ")} UTC.
+          Prices are the {meta.day} close. {n0(meta.ranked)} stocks ranked of {n0(meta.listed)} listed with a close ({n0(meta.buys)} {VALUE_WORDS.word}; {n0(meta.tiers.passes)} quality passes, {n0(meta.tiers.unclear)} unclear, {n0(meta.tiers.trap)} value trap risk). {valueCoverageClause(meta.tiers.passes, meta.ranked)} SEC figures read between {meta.oldestSec?.slice(0, 10) ?? "–"} and {meta.newestSec?.slice(0, 10) ?? "–"}; own-history percentiles for {n0(meta.coverage.ownHistory)}; Signal reading {meta.signalDay === meta.day ? `for ${n0(meta.coverage.signal)}` : `for the ${meta.day} close is not in yet (${meta.signalDay ? `the newest is the ${meta.signalDay} one` : "none is stored"}), so no tilt`}. Built {meta.at.slice(0, 16).replace("T", " ")} UTC.
           {meta.reasons.length > 0 && <span title={meta.reasons.map(([w, n]) => `${n0(n)}: ${w}`).join("\n")}> {n0(meta.notRanked)} not ranked (hover for why).</span>}
         </p>
       )}
