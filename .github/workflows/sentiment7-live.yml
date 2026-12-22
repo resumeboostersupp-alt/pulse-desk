@@ -1,0 +1,44 @@
+name: News tone live record
+
+# sentiment7 (2026-12-22): writes the live record of the news tone each market page shows, once a session after the
+# close, and grades it five sessions later (register 2026-12-22-sentiment7-live-record), on its own, never in the
+# collector's grade lane. One call to the site's job (/api/sentiment7?mode=live, up to about 4 minutes) inside the
+# database's write window; the second run of the evening only grades (the record is written once). Store only: the
+# site asks no outside host for it. The answer is counts and one line; nothing else is printed (the log is public).
+on:
+  schedule:
+    - cron: "33 21 * * 1-5"
+    - cron: "3 23 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sentiment7-live
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    # Up to 30 minutes' wait for the window, one call of up to 5 minutes, slack.
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            scripts
+      - name: Write and grade while the write window is open (one call)
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          waited=$(bash scripts/wait-db-window.sh 0 4)
+          echo "waited ${waited}s for the write window, now $(date -u +%H:%M:%S)"
+          code=$(curl -sS -o run.json -w "%{http_code}" --max-time 295 -A "github-actions-sentiment7-live" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/sentiment7?mode=live" || echo 000)
+          echo "HTTP $code"
+          jq -c '{ok, graded, status, note}' run.json 2>/dev/null || head -c 600 run.json
+          { echo "## News tone live record"; echo "- HTTP $code: $(jq -r '.note // "no note"' run.json 2>/dev/null)"; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" != "200" ] && [ "$code" != "409" ]; then echo "::error::the job answered HTTP $code"; exit 1; fi
+          if [ "$code" = "200" ] && [ "$(jq -r '.ok' run.json)" != "true" ]; then echo "::error::the job answered ok:false"; exit 1; fi
