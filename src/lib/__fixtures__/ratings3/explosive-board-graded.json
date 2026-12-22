@@ -1,0 +1,115 @@
+{
+ "read": "/api/collect?show=explosive-board-day&limit=60 at 2026-12-22T13:30Z (ratings3); arm and panel cut to counts",
+ "rows": [
+  {
+   "slot": "2026-12-07",
+   "made_at": "2026-12-08T04:11:39",
+   "version": "board-v1",
+   "writtenAt": "2026-12-08T04:11:19.391Z",
+   "gradedAt": "2026-12-15T21:46:57.135Z",
+   "arm": 65,
+   "armHits": 4,
+   "panel": 454,
+   "panelHits": 14
+  },
+  {
+   "slot": "2026-12-09",
+   "made_at": "2026-12-10T07:01:57",
+   "version": "board-v2",
+   "writtenAt": "2026-12-10T07:01:52.633Z",
+   "gradedAt": "2026-12-17T21:46:56.632Z",
+   "arm": 35,
+   "armHits": 3,
+   "panel": 462,
+   "panelHits": 14
+  },
+  {
+   "slot": "2026-12-10",
+   "made_at": "2026-12-11T07:02:30",
+   "version": "board-v2",
+   "writtenAt": "2026-12-11T07:02:12.404Z",
+   "gradedAt": "2026-12-18T21:46:41.204Z",
+   "arm": 37,
+   "armHits": 4,
+   "panel": 454,
+   "panelHits": 18
+  },
+  {
+   "slot": "2026-12-11",
+   "made_at": "2026-12-12T06:02:18",
+   "version": "board-v2",
+   "writtenAt": "2026-12-12T06:02:13.194Z",
+   "gradedAt": "2026-12-21T21:46:29.089Z",
+   "arm": 51,
+   "armHits": 3,
+   "panel": 477,
+   "panelHits": 16
+  },
+  {
+   "slot": "2026-12-14",
+   "made_at": "2026-12-15T08:01:32",
+   "version": "board-v2",
+   "writtenAt": "2026-12-15T08:01:28.839Z",
+   "gradedAt": null,
+   "arm": 37,
+   "armHits": null,
+   "panel": null,
+   "panelHits": null
+  },
+  {
+   "slot": "2026-12-15",
+   "made_at": "2026-12-16T06:02:28",
+   "version": "board-v2",
+   "writtenAt": "2026-12-16T06:02:08.943Z",
+   "gradedAt": null,
+   "arm": 18,
+   "armHits": null,
+   "panel": null,
+   "panelHits": null
+  },
+  {
+   "slot": "2026-12-16",
+   "made_at": "2026-12-17T07:31:57",
+   "version": "board-v2",
+   "writtenAt": "2026-12-17T07:31:38.552Z",
+   "gradedAt": null,
+   "arm": 39,
+   "armHits": null,
+   "panel": null,
+   "panelHits": null
+  },
+  {
+   "slot": "2026-12-17",
+   "made_at": "2026-12-18T06:02:40",
+   "version": "board-v2",
+   "writtenAt": "2026-12-18T06:02:33.508Z",
+   "gradedAt": null,
+   "arm": 23,
+   "armHits": null,
+   "panel": null,
+   "panelHits": null
+  },
+  {
+   "slot": "2026-12-18",
+   "made_at": "2026-12-19T06:31:49",
+   "version": "board-v2",
+   "writtenAt": "2026-12-19T06:31:42.012Z",
+   "gradedAt": null,
+   "arm": 47,
+   "armHits": null,
+   "panel": null,
+   "panelHits": null
+  },
+  {
+   "slot": "2026-12-21",
+   "made_at": "2026-12-22T08:02:01",
+   "version": "board-v2",
+   "writtenAt": "2026-12-22T08:01:42.985Z",
+   "gradedAt": null,
+   "arm": 41,
+   "armHits": null,
+   "panel": null,
+   "panelHits": null
+  }
+ ]
+}

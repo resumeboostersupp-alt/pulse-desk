@@ -9,6 +9,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadAssetSignal, type AssetSignalAnswer } from "@/lib/signals/signal.functions";
 import { ModelRating } from "@/components/model-rating";
 import { LaggardWarning } from "@/components/laggard-warning";
+import { learn8Bases } from "@/lib/learn/learn8-arms";
+import { cardHistoryLine } from "@/lib/learn/learn8-words";
 import { boardOfKind as boardOfMarketKind, ratingWords, type Board } from "@/lib/rating-words";
 import {
   COMPOSITE_ID, READING_LIGHT, READING_WORDS, cardReading, untested, indicatorRead, indicatorRule, recordLine, recordPasses, verdictOf,
@@ -206,12 +208,17 @@ export function SignalCard({ kind, id, symbol, chartBars, chartSource }: { kind:
     );
   }
   const stored = answer?.stored ?? null;
+  // ratings3: the indicator rule's BUY or SELL beside what any stock did on the same past dates (learn8), on a stock.
+  const history = kind === "equity" && card.record.registerId === COMPOSITE_ID && (card.reading === "buy" || card.reading === "sell")
+    ? cardHistoryLine(learn8Bases, card.reading === "sell" ? "sell" : card.verdict.strength === "strong" ? "strong" : "buy")
+    : null;
   return (
     <section id="signal" aria-label="Signal" className="card mb-4 scroll-mt-28 p-3" data-signal-card={card.reading}>
       {head}
       <div className="mb-2" data-signal-verdict={card.verdict.buy ? "buy" : "not-a-buy"}>
         <VerdictBadge buy={card.verdict.buy} strength={card.verdict.strength} reason={card.verdict.reason} sell={card.reading === "sell"} board={boardOfKind(kind)} passingRule={card.verdict.buy && recordPasses(card.record)} />
         <p className="mt-1 text-[11px] text-muted">{card.verdict.honesty}</p>
+        {history ? <p className="mt-0.5 text-[11px] text-muted" data-rule-history>{history}</p> : null}
         {kind === "equity" ? <ModelRating symbol={id} passingRuleBuy={card.verdict.buy && recordPasses(card.record)} /> : null}
         {kind === "equity" ? <LaggardWarning symbol={id} /> : null}
       </div>

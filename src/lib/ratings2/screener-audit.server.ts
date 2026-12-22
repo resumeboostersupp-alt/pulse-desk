@@ -154,5 +154,61 @@ export async function screenerAudit(sql: Sql, o: { n?: number; symbols?: readonl
       where kind = any(${["signals1-day", "screener2-wide-day", "screener3-opps-day", "screener4-best-day", "learn1-wl-day", "learn5-formula-day", "learn2-laggard-list", "value1-month"]}::text[]) group by kind order by kind`,
   });
 
-  return { ok: true, at: new Date().toISOString(), family: "screener", day: last, spy: spyBars.length, sample: await part(sample), presets: await part(presets), empties: await part(empties), ratings: await part(ratings), inputs: await part(inputs) };
+  // ratings3: one stock's rating in three places. (1) Each forward record of the newest session against the Screener
+  // rows it was taken from; (2) the Best buys record's top ten against the BUYs of its own session; (3) the stock's own
+  // page: its Signal card worked out on the server exactly as the page does (assetSignalFor, then the same pure steps),
+  // as of the row's session, for up to 16 rows (8 BUYs, 8 others) drawn by hash, or the symbols asked for.
+  const agree = async () => {
+    const { isBuyCode, indicatorRead, indicatorRule, cardReading, verdictOf } = await import("../signals/asset-signal.ts");
+    const { assetSignalFor } = await import("../signals/asset-signal.server.ts");
+    const { fnv1a } = await import("../signals/forward.ts");
+    const rows = await sql<Row>`select symbol, verdict, reading, in_scan from screener_rows where day = ${last}::date and kind in ('stock', 'adr')`;
+    const by = new Map(rows.map((r) => [String(r.symbol), r]));
+    const rowBuy = (r: Row | undefined) => (r ? isBuyCode(r.verdict == null ? null : Number(r.verdict)) : null);
+    const recs = await sql<{ kind: string; slot: string; detail: unknown }>`select kind, slot::text as slot, detail from estimates
+      where kind = any(${["signals1-day", "screener2-wide-day", "screener3-opps-day"]}::text[]) and subject = 'stocks' and slot = ${last}`;
+    const records: Record<string, { rows: number; onScreener: number; buyBoth: number; differ: string[] }> = {};
+    for (const r of recs) {
+      const list = asJson<{ rows?: unknown[][] }>(r.detail).rows ?? [];
+      const t = { rows: list.length, onScreener: 0, buyBoth: 0, differ: [] as string[] };
+      for (const x of list) {
+        const row = by.get(String(x[0]));
+        if (!row) continue;
+        t.onScreener++;
+        // signals1-day: [symbol, reading, ...]; screener2-wide-day: [symbol, reading, verdict, ...]; screener3-opps-day: every row is a BUY.
+        const recBuy = r.kind === "screener3-opps-day" ? true : r.kind === "screener2-wide-day" ? isBuyCode(Number(x[2])) : x[1] === "buy";
+        if (recBuy && rowBuy(row)) t.buyBoth++;
+        if (recBuy !== rowBuy(row)) t.differ.push(String(x[0]));
+      }
+      records[r.kind] = { ...t, differ: t.differ.slice(0, 20) };
+    }
+    const [best] = await sql<{ slot: string; detail: unknown }>`select slot::text as slot, detail from estimates where kind = 'screener4-best-day' and subject = 'stocks' order by slot desc limit 1`;
+    let bestTop: unknown = "no Best buys session written yet";
+    if (best) {
+      const top = (asJson<{ top?: unknown[][] }>(best.detail).top ?? []).map((x) => String(x[0]));
+      const same = await sql<Row>`select symbol, verdict from screener_rows where day = ${dayOf(best.slot)}::date and symbol = any(${top}::text[])`;
+      const of = new Map(same.map((r) => [String(r.symbol), r]));
+      bestTop = { day: dayOf(best.slot), top: top.length, buyOnScreener: top.filter((x) => rowBuy(of.get(x))).length, notBuy: top.filter((x) => rowBuy(of.get(x)) === false), notFound: top.filter((x) => !of.has(x)) };
+    }
+    const picked = o.symbols?.length
+      ? [...o.symbols]
+      : (() => {
+          const order = [...rows].sort((a, b) => fnv1a(`${String(a.symbol)}|${last}`) - fnv1a(`${String(b.symbol)}|${last}`));
+          return [...order.filter((r) => rowBuy(r)).slice(0, 8), ...order.filter((r) => rowBuy(r) === false).slice(0, 8)].map((r) => String(r.symbol));
+        })();
+    const asOf = new Date(`${last}T23:59:00Z`);
+    const page: Array<{ symbol: string; row: number | null; page: number | null; bars: number; same: boolean }> = [];
+    for (const s of picked.slice(0, 16)) {
+      const a = await assetSignalFor(sql, { kind: "equity", id: s }, asOf).catch(() => null);
+      const read = a?.bars ? indicatorRead(a.bars, "equity", a.bench) : null;
+      const rule = read ? indicatorRule(read.facts, read.bars) : null;
+      const v = a ? verdictOf(cardReading(rule, a.firing, a.ruleRecord), rule, read?.facts ?? null) : null;
+      const row = by.get(s);
+      const rv = row?.verdict == null ? null : Number(row.verdict);
+      page.push({ symbol: s, row: rv, page: v?.code ?? null, bars: a?.bars?.length ?? 0, same: v != null && rv != null && isBuyCode(v.code) === isBuyCode(rv) });
+    }
+    return { records, bestTop, page: { checked: page.length, sameBuy: page.filter((x) => x.same).length, differ: page.filter((x) => !x.same), rows: page } };
+  };
+
+  return { ok: true, at: new Date().toISOString(), family: "screener", day: last, spy: spyBars.length, sample: await part(sample), presets: await part(presets), empties: await part(empties), ratings: await part(ratings), inputs: await part(inputs), agree: await part(agree) };
 }

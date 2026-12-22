@@ -49,3 +49,19 @@ export function learn8Lines(t: Any | null, b: Any | null, e: Any | null): Learn5
     { id: IDS8.bases, title: "Each rating beside what any stock did", verdict: b ? "described only, changes no verdict" : "not yet run", said: basesSaid(b) },
   ];
 }
+
+/**
+ * ratings3: the Signal card's indicator rule on past dates, beside any stock on the same dates (learn8's base rates),
+ * for the reading the card shows. The card said "not tested yet" with nothing more, while learn8 had measured its BUYs
+ * and SELLs within a point of any stock. Null when the run has no figure for that reading.
+ */
+export function cardHistoryLine(b: Any | null, reading: "buy" | "strong" | "sell", h = 20): string | null {
+  const name = reading === "sell" ? "Signal card SELL" : reading === "strong" ? "Signal card STRONG BUY" : "Signal card BUY";
+  const x = ((b?.ratings ?? []) as Any[]).find((r) => r.rating === name && r.h === h);
+  if (!x || !(x.n > 0) || x.hit == null || x.base == null) return null;
+  const what = reading === "sell" ? `its SELLs trailed SPY by more than costs over ${h} sessions` : `its ${reading === "strong" ? "strong BUYs" : "BUYs"} beat SPY after costs over ${h} sessions`;
+  // The run's own t of the date-by-date gap decides the words; no threshold of this file's own.
+  const clear = x.gapT != null && Math.abs(x.gapT) >= 2;
+  const verdict = !clear ? "no clear difference, so no edge is shown" : x.hit > x.base ? "a clear gap on past dates, described only and not a verdict" : "worse than any stock";
+  return `On past dates (${String(x.from).slice(0, 7)} to ${String(x.to).slice(0, 7)}, ${Number(x.n).toLocaleString("en-US")} cases, today's listings only) ${what} ${pc(x.hit, 1)} of the time; any stock on the same dates ${pc(x.base, 1)}: ${verdict} (${IDS8.bases}).`;
+}

@@ -876,7 +876,32 @@ export type BoardTally = {
   verdict: "COLLECTING" | "PASS" | "NO EDGE" | "TOO FEW TO TELL" | "VOID";
   note: string;
   skipped: Array<{ day: string; why: string }>;
+  /**
+   * ratings3: graded sessions whose outcome was read before the site filled the sessions Yahoo's batched daily answer
+   * leaves out (DROPPED_DAYS_FILLED_AT). Their 5-session window could be one session long; they stay graded as stored.
+   * Absent on a tally stored before this field existed.
+   */
+  gradedBeforeFill?: string[];
 };
+
+/**
+ * When the sessions Yahoo's batched daily answer (v7 spark) leaves out began to be filled from stored closes at every
+ * reader, and the scan rows were measured again: research/pipeline10/audit.md, amendment 2026-12-21-pipeline10-dropped-days
+ * (1,363 scan rows re-measured at 2026-12-21 14:03 UTC).
+ */
+export const DROPPED_DAYS_FILLED_AT = "2026-12-21T14:03:00.000Z";
+export const DROPPED_DAYS_ID = "2026-12-21-pipeline10-dropped-days";
+
+/** The graded sessions read before the fill, oldest first. */
+export const gradedBeforeFill = (days: ReadonlyArray<{ rec: BoardDay; out: DayOutcome | null }>): string[] =>
+  days.filter((d) => d.out != null && Date.parse(d.out.gradedAt) < Date.parse(DROPPED_DAYS_FILLED_AT)).map((d) => d.rec.day).sort();
+
+/** One sentence for the record's table, or null when every graded session was read after the fill. */
+export function beforeFillNote(t: Pick<BoardTally, "gradedBeforeFill">): string | null {
+  const xs = t.gradedBeforeFill ?? [];
+  if (!xs.length) return null;
+  return `${xs.length === 1 ? "Session" : "Sessions"} ${xs.join(", ")} ${xs.length === 1 ? "was" : "were"} graded before ${DROPPED_DAYS_FILLED_AT.slice(0, 10)} ${DROPPED_DAYS_FILLED_AT.slice(11, 16)} UTC, from Yahoo's daily answer before the site filled the days it leaves out, so a 5-session window there may have run one session long. ${xs.length === 1 ? "It is" : "They are"} kept as graded (${DROPPED_DAYS_ID}).`;
+}
 
 const emptyRate = (): ClassRate => ({ n: 0, hits: 0, runs: 0 });
 
@@ -938,7 +963,7 @@ export function boardTally(days: ReadonlyArray<{ rec: BoardDay; out: DayOutcome 
     }
   }
   void armAssetDays;
-  return { registerId: BOARD.registerId, asOf: today, written: days.length, graded: graded.length, counted: series.length, armStockSessions, bands, assets, judged, verdict, note, skipped: skipped.slice(-20) };
+  return { registerId: BOARD.registerId, asOf: today, written: days.length, graded: graded.length, counted: series.length, armStockSessions, bands, assets, judged, verdict, note, skipped: skipped.slice(-20), gradedBeforeFill: gradedBeforeFill(days) };
 }
 
 /** The due time of a session record: after the 5th session's close, with a day's slack for the feed. */

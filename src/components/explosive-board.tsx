@@ -19,7 +19,7 @@ import { loadExplosiveBoardView, type ExplosiveBoardLoad } from "@/lib/explosive
 import type { BoardLoad, ExplosiveBoard as Board } from "@/lib/explosive-board.server";
 import { readSavedExplosive } from "@/lib/saved-explosive";
 import { savedLabel } from "@/lib/saved-under-10";
-import { ASSET_LINES, BAND_WORDS, BANDS, BOARD, CLASS_WORDS, NOT_ADVICE, UNTESTED, dash, filterRows, sortRows, tiltWords, type AssetClass, type AssetRead, type Band, type BoardRow, type BoardTally, type SortKey as BoardSortKey } from "@/lib/explosive-board";
+import { ASSET_LINES, BAND_WORDS, BANDS, BOARD, CLASS_WORDS, NOT_ADVICE, UNTESTED, beforeFillNote, dash, filterRows, sortRows, tiltWords, type AssetClass, type AssetRead, type Band, type BoardRow, type BoardTally, type SortKey as BoardSortKey } from "@/lib/explosive-board";
 import { BuysOnlyToggle, SignalCellView, StockLinks, buysOnly, bySignal, useSignalCells } from "@/components/signals-today";
 
 import { explosiveH1, explosiveH5Daily, explosiveH6, explosiveH8History } from "@/lib/explosive-results";
@@ -496,6 +496,7 @@ function Tally({ tally }: { tally: BoardTally | null }) {
             </table>
           </div>
           {tally.skipped.length > 0 && <p className="text-xs text-muted">Not counted: {tally.skipped.map((s) => `${s.day} (${s.why})`).join("; ")}.</p>}
+          {beforeFillNote(tally) ? <p className="text-xs text-muted" data-before-fill>{beforeFillNote(tally)}</p> : null}
         </>
       )}
     </div>
