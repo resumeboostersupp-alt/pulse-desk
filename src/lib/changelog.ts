@@ -8,6 +8,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2026-12-23",
+    title: "No news tone where headline matching is unreliable",
+    changes: [
+      { kind: "feature", text: "Commodity, currency, index and rates pages no longer show a news tone, because headline matching for them is right less than 80% of the time; you see the stories and the reason instead." },
+      { kind: "feature", text: "A stock's or coin's news block now names each other reading (options, short interest, crowd price, analysts) as agreeing or disagreeing with the news tone, instead of averaging them away." },
+      { kind: "data", text: "A stock whose news came mostly from Nasdaq.com's ticker feed now says that source has stopped and its stories leave the window by about January 20, 2027." },
+      { kind: "model", text: "The news tone each page shows is now written down every session and graded five sessions later, so you can check from January 5, 2027 whether it ever led the price." },
+    ],
+  },
+  {
     date: "2026-12-22",
     title: "What the first half-hourly data check found, fixed",
     changes: [
