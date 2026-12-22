@@ -123,6 +123,17 @@ export function healthItems(body: unknown, httpStatus: number | null = null): He
     const level = asLevel(h.level);
     if (level && level !== "green") out.push({ id: `hand:${text(h.id)}`, group: "jobs", level, text: text(h.text), todo: text(h.todo) || GROUP_TODO.jobs });
   }
+  // polish1: the standing data check (datacheck1, standing.ts judgeStanding). Each red item (a sampled table whose
+  // disagreements with its stored rows rose since the last reading, or no run for six hours) is its own red item, so the
+  // Health alert opens its issue; standing disagreements (already in an audit) are one amber item; green when all agreed.
+  const dc = obj(b.dataCheck);
+  if (dc) {
+    const reds = arr(dc.items).filter((i) => i.level === "red");
+    const todo = "The standing data check (Standing data check workflow, /api/collect?only=datacheck) recomputes a sample of the site's tables from their stored rows each half hour: its last run's summary names the table and three examples. A table that started to disagree is a new break: find the change that moved it. If the check stopped, open its workflow in GitHub Actions.";
+    for (const r of reds) out.push({ id: `datacheck:${text(r.id)}`, group: "quality", level: "red", text: text(r.text), todo });
+    const level = asLevel(dc.level) ?? "amber";
+    if (!reds.length) out.push({ id: "datacheck", group: "quality", level: level === "red" ? "amber" : level, text: text(dc.text), todo });
+  }
   return out;
 }
 

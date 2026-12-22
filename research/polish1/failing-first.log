@@ -6,3 +6,9 @@
 ✖ failing tests:
 ✖ a kept set's legs are not judged against a per-contract fee: their fees are inside the set's outlay (0.840667ms)
 ✖ a Kalshi leg is judged at its series' stored rate: 0 on a fee-free series is right, 0 at 7% is wrong (0.531042ms)
+
+## item 4, before the fix
+✖ disagreements that rose since the last reading are a red health item, and fail the alert (9.47075ms)
+✖ no run for six hours is red; standing disagreements are one amber item that never fails the alert (0.46375ms)
+ℹ pass 0
+ℹ fail 2
