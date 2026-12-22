@@ -249,7 +249,7 @@ test("the probe keeps facts, not prices, and never the key", async () => {
 
 test("no page, component or server function reads the Tiingo store", () => {
   const src = fileURLToPath(new URL("../", import.meta.url));
-  const allowed = new Set(["lib/tiingo-research.ts", "lib/tiingo-research.server.ts", "lib/tiingo-research.test.ts", "lib/ledger.server.ts", "routes/api/jobs.ts", "routes/api/health.ts", "lib/outside/tiingo.ts", "lib/outside/tiingo.test.ts", "lib/data-status/registry.ts", "lib/data-status/run.server.ts", "lib/learn/wl-survivor.server.ts"]); // row counts only: no Tiingo figure is shown; wl-survivor.server.ts is the registered scorer of 2026-12-19-learn1-wl-challenger-b-survivorship (totals only, never a ticker, price or chart)
+  const allowed = new Set(["lib/tiingo-research.ts", "lib/tiingo-research.server.ts", "lib/tiingo-research.test.ts", "lib/ledger.server.ts", "routes/api/jobs.ts", "routes/api/health.ts", "lib/outside/tiingo.ts", "lib/outside/tiingo.test.ts", "lib/data-status/registry.ts", "lib/data-status/run.server.ts", "lib/learn/wl-survivor.server.ts", "lib/ratings5/survivor.ts", "lib/ratings5/survivor.server.ts"]); // row counts only: no Tiingo figure is shown; wl-survivor.server.ts is the registered scorer of 2026-12-19-learn1-wl-challenger-b-survivorship and ratings5/survivor*.ts of 2026-12-22-ratings5-survivorship-measure (totals only, never a ticker, price or chart)
   const hits: string[] = [];
   const walk = (dir: string) => {
     for (const name of readdirSync(dir)) {
