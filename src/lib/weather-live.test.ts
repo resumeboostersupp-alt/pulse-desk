@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { parseCf6, parseCliDetail } from "./outside/nws-climate.ts";
 import { climateDayStart, cToF, metarDay } from "./outside/metar.ts";
 import { parseNceiDaily } from "./outside/ncei-daily.ts";
-import { loadWeatherLive } from "./weather-live.server.ts";
+import { loadWeatherLive, NCEI_KEEP_DAYS, NCEI_WINDOW_DAYS, newestDays } from "./weather-live.server.ts";
 import { FORWARD_STATIONS } from "./weather-forward.ts";
 
 const fx = (name: string) => readFileSync(new URL(`./__fixtures__/${name}`, import.meta.url), "utf8");
@@ -131,4 +131,29 @@ test("the loader: caches each section, keeps old figures on a failure, and pause
   assert.equal(weatherGovAsked(), n, "paused for a day: not asked again");
   await loadWeatherLive(now + 30 * 3600_000, { sql, fetch, stations });
   assert.ok(weatherGovAsked() > n, "asked again after a day");
+});
+
+test("pipeline13: NCEI's archive 16 days behind still reads (the window reaches back far enough) and keeps the newest days", async () => {
+  // 2026-12-22: the archive's newest day was 12-06. The old 14-day window (12-08 to 12-22) came back [] and every read failed.
+  assert.ok(NCEI_WINDOW_DAYS >= 30);
+  const sql = await memory();
+  const stations = FORWARD_STATIONS.filter((s) => s.station === "KNYC");
+  const now = Date.parse("2026-12-22T15:00:00Z");
+  let asked = "";
+  const rows = Array.from({ length: 20 }, (_, i) => ({ DATE: new Date(Date.parse("2026-11-17T00:00:00Z") + i * 86_400_000).toISOString().slice(0, 10), STATION: "USW00094728", TMAX: String(40 + i), TMIN: "30" }));
+  const fetch = async (url: string) => {
+    const host = new URL(url).host;
+    if (host === "www.ncei.noaa.gov") {
+      asked = url;
+      const start = new URL(url).searchParams.get("startDate") ?? "";
+      return ok(rows.filter((r) => r.DATE >= start));
+    }
+    return new Response("", { status: 500 });
+  };
+  const v = await loadWeatherLive(now, { sql, fetch, stations });
+  assert.match(asked, /startDate=2026-10-23/);
+  assert.equal(v.stations[0].ncei.length, NCEI_KEEP_DAYS);
+  assert.equal(v.stations[0].ncei[0].date, "2026-12-06");
+  assert.equal(v.meta.ncei.note, null);
+  assert.deepEqual(newestDays({ A: [{ date: "b", high: 1, low: 1, precip: null, snow: null }, { date: "a", high: 1, low: 1, precip: null, snow: null }] }, 1).A.map((d) => d.date), ["b"]);
 });

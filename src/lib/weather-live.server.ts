@@ -17,6 +17,15 @@ export const WEATHER_LIVE_PREFIX = "weather-live";
 const MIN = 60_000;
 export const WEATHER_LIVE_FRESH = { cli: 60 * MIN, cf6: 180 * MIN, metar: 10 * MIN, ncei: 360 * MIN };
 
+/** How far back the NCEI request reaches: the archive can lag more than two weeks (16 days on 2026-12-22). */
+export const NCEI_WINDOW_DAYS = 60;
+/** Days kept per station from that answer, newest first (what the archive fold shows). */
+export const NCEI_KEEP_DAYS = 14;
+/** The newest `keep` days of each station (rows arrive newest first from parseNceiDaily). Pure. */
+export function newestDays(byId: Record<string, NceiDay[]>, keep: number): Record<string, NceiDay[]> {
+  return Object.fromEntries(Object.entries(byId).map(([id, days]) => [id, days.slice(0, keep)]));
+}
+
 export type SectionMeta = { readAt: string | null; note: string | null };
 export type WeatherLiveStation = {
   station: string;
@@ -82,7 +91,10 @@ export function weatherLiveSections(stations: ForwardStation[] = FORWARD_STATION
       freshMs: WEATHER_LIVE_FRESH.ncei,
       read: async (get: Getter, now: number) => {
         const end = isoDay(now);
-        const byId = parseNceiDaily(await get.json(nceiDailyUrl(ids, addDaysIso(end, -14), end)));
+        // pipeline13: NCEI's archive ran 16 days behind on 2026-12-22 (newest day 12-06, read from this Mac). A 14-day
+        // window then held no row at all, every read came back empty and was counted failed, so the section stayed on
+        // its 12-20 copy and read late. The window reaches back NCEI_WINDOW_DAYS; the newest NCEI_KEEP_DAYS days found are kept.
+        const byId = newestDays(parseNceiDaily(await get.json(nceiDailyUrl(ids, addDaysIso(end, -NCEI_WINDOW_DAYS), end))), NCEI_KEEP_DAYS);
         return Object.keys(byId).length ? byId : null;
       },
     } satisfies Section<Record<string, NceiDay[]>>,

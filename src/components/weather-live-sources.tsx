@@ -68,10 +68,18 @@ function MonthSoFar({ s }: { s: WeatherLiveStation }) {
   );
 }
 
+/** How far the archive's newest day is behind today (UTC days), from the stored row itself. */
+function behindText(date: string): string {
+  const t = Date.parse(`${date}T00:00:00Z`);
+  if (!Number.isFinite(t)) return "the archive runs days behind";
+  const n = Math.floor((Date.now() - t) / 86_400_000);
+  return n <= 1 ? "the archive is current" : `${n} days behind today (NOAA's archive lags)`;
+}
+
 function Archive({ s }: { s: WeatherLiveStation }) {
   if (!s.ncei.length) return null;
   return (
-    <Fold summary="Official daily archive (NOAA GHCN-Daily)" hint={`newest day ${day(s.ncei[0].date)}; usually a few days behind`} className="mt-2" inset>
+    <Fold summary="Official daily archive (NOAA GHCN-Daily)" hint={`newest day ${day(s.ncei[0].date)}; ${behindText(s.ncei[0].date)}`} className="mt-2" inset>
       <div className="overflow-x-auto px-3 pb-3">
         <table className="w-full min-w-[360px] text-left text-xs">
           <thead className="text-muted">
