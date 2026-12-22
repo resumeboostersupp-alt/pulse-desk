@@ -198,10 +198,42 @@ export async function warmAnswer<T>(spec: AnswerSpec<T>, deps: AnswerDeps & { ea
   try {
     const data = await readAndStore(sql, spec, clock);
     await releaseLock(sql, spec.name);
-    return spec.keep && !spec.keep(data) ? `${spec.name} empty (old copy kept)` : `${spec.name} stored`;
+    if (spec.keep && !spec.keep(data)) {
+      const why = spec.priced ? await exchangePauseWords(clock()) : null;
+      return why ? `${spec.name} empty: ${why} (old copy kept)` : `${spec.name} empty (old copy kept)`;
+    }
+    return `${spec.name} stored`;
   } catch {
     // The error's own words are left out: a host's "fetch failed" would mark the whole collector run as failed.
     return `${spec.name} not read (old copy kept)`;
+  }
+}
+
+const hhmm = (ms: number) => new Date(ms).toISOString().slice(11, 16);
+
+/**
+ * datacheck1: why a priced answer came back empty, when the reason is an exchange's pause. The collector run of 17:08Z
+ * on 2026-12-22 (the Watch's run 51118664345) said "weather empty (old copy kept), economy empty (old copy kept), props
+ * empty (old copy kept)" and nothing more: Kalshi had refused (the same run's crowd step: "Kalshi could not be read for:
+ * Rates, Inflation, Jobs, Fuel, NBA, NFL"; props-book: "Kalshi is cooling off after a refusal"), so every Kalshi ask of
+ * the three boards threw at once and each board read as empty. The note now names the pause and when it ends; "paused"
+ * makes the step a step cut short (collector-budget.ts noteState), not a fault with no cause. null when no exchange is
+ * paused on this server.
+ */
+export async function exchangePauseWords(now: number): Promise<string | null> {
+  try {
+    const { pausesNow, keyHost, EXCHANGE_HOST } = await import("./bets-guard.ts");
+    const hosts = new Map<string, { at: number; until: number }>();
+    for (const [key, p] of Object.entries(pausesNow(now))) {
+      const host = keyHost(key);
+      if (!EXCHANGE_HOST.test(host)) continue;
+      const was = hosts.get(host);
+      if (!was || p.until > was.until) hosts.set(host, p);
+    }
+    if (!hosts.size) return null;
+    return [...hosts].map(([host, p]) => `${/kalshi/i.test(host) ? "Kalshi" : "Polymarket"} paused after a refusal at ${hhmm(p.at)} UTC, until ${hhmm(p.until)} UTC`).join("; ");
+  } catch {
+    return null;
   }
 }
 

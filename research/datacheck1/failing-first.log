@@ -23,3 +23,11 @@
 ℹ pass 1
 ℹ fail 1
 ✖ failing tests:
+
+## 4. empty page answers name the exchange pause (main's stored-answer.server.ts)
+✖ a priced board read as empty while Kalshi is paused names the pause, and the run reads it as cut short (62.440416ms)
+ℹ pass 1
+ℹ fail 1
+✖ failing tests:
+✖ a priced board read as empty while Kalshi is paused names the pause, and the run reads it as cut short (62.440416ms)
+  + actual - expected
