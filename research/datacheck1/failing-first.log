@@ -8,3 +8,12 @@
   +   'Who will Trump pardon in 2027? (Grants before Jan 1, 2028) / Jensen Huang',
   +   'Where will Putin and Zelenskyy next meet? (Before Dec 31, 2028) / Finland',
   +   'Where will Putin and Zelenskyy next meet? (Before Dec 31, 2028) / United States'
+
+## 2. feeds judged by readAt (main's feed-cadence.ts)
+✖ a Macro section kept with readAt only is judged by that time, not as never read (12.583917ms)
+✖ the feeds read selects readAt beside at (0.269208ms)
+ℹ pass 0
+ℹ fail 2
+✖ failing tests:
+✖ a Macro section kept with readAt only is judged by that time, not as never read (12.583917ms)
+✖ the feeds read selects readAt beside at (0.269208ms)

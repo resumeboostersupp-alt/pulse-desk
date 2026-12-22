@@ -84,7 +84,7 @@ export function monitorOf(row: FeedRow, now: number): FeedMonitor {
   const c = judgeBase(row, now);
   const rule = ruleFor(row.key);
   const v = asObject(row.value) ?? {};
-  const at = num(v.at);
+  const at = num(v.at) ?? readAtMs(v);
   const pausedAt = num(v.pausedAt);
   const everyMs = c.everyHours != null ? c.everyHours * HOUR : null;
   const due = at != null && at > 0 && everyMs != null ? at + everyMs : null;
@@ -102,6 +102,16 @@ export function monitorOf(row: FeedRow, now: number): FeedMonitor {
   return { status: "late", reason: `${why} It is read again on the next collector run.`, nextTry: null };
 }
 
+/**
+ * datacheck1: a section copy kept before its store wrote "at" (the Macro sections before tabs30, 12-22) carries only
+ * "readAt", an ISO time. Read as no time at all, /api/feeds called macro-extra:bls, releases, claims, eia and stocks
+ * "never read successfully" at 19:30Z although each had been read (bls at 13:32, eia on 12-18). Null when absent.
+ */
+function readAtMs(v: Record<string, unknown>): number | null {
+  const t = typeof v.readAt === "string" ? Date.parse(v.readAt) : NaN;
+  return Number.isFinite(t) && t > 0 ? t : null;
+}
+
 function judgeBase(row: FeedRow, now: number): FeedCheck {
   const v = asObject(row.value) ?? {};
   const rule = ruleFor(row.key);
@@ -109,7 +119,7 @@ function judgeBase(row: FeedRow, now: number): FeedCheck {
   const cls: FeedCls = rule ? rule.cls : stepLimit != null ? "step" : "unlisted";
   // A step's copy may carry its time as an ISO string, or only as the row's own write time (rowAt, FEED_ROWS_SQL).
   const isoAt = typeof v.at === "string" && Number.isFinite(Date.parse(v.at)) ? Date.parse(v.at) : null;
-  const at = cls === "step" ? (num(v.at) ?? isoAt ?? num(v.rowAt)) : num(v.at);
+  const at = cls === "step" ? (num(v.at) ?? isoAt ?? num(v.rowAt)) : (num(v.at) ?? readAtMs(v));
   // A warmed feed is held to its warmed cadence; the others to the "every" their reader stored (or their rule's).
   const every = rule?.cls === "warmed" ? warmedCadenceMs(rule) : (num(v.every) ?? rule?.everyMs ?? null);
   const pausedAt = num(v.pausedAt);
@@ -213,4 +223,4 @@ export function feedsSentence(v: Pick<FeedVerdict, "counts" | "total"> & Partial
 }
 
 /** The kv read behind judgeFeeds: only the small fields, never the feeds' data. */
-export const FEED_ROWS_SQL = `select key, jsonb_build_object('at', value->'at', 'every', value->'every', 'pausedAt', value->'pausedAt', 'failures', value->'failures', 'emptyReads', value->'emptyReads', 'rowAt', (extract(epoch from at) * 1000)::bigint) as value from kv where (key like 'feed:%' or ${SECTION_PREFIXES.map((p) => `key like '${p}%'`).join(" or ")}) and key not like '%:pause:%' and key not like '%:tried:%' order by key`;
+export const FEED_ROWS_SQL = `select key, jsonb_build_object('at', value->'at', 'readAt', value->'readAt', 'every', value->'every', 'pausedAt', value->'pausedAt', 'failures', value->'failures', 'emptyReads', value->'emptyReads', 'rowAt', (extract(epoch from at) * 1000)::bigint) as value from kv where (key like 'feed:%' or ${SECTION_PREFIXES.map((p) => `key like '${p}%'`).join(" or ")}) and key not like '%:pause:%' and key not like '%:tried:%' order by key`;
