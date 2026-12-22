@@ -22,7 +22,7 @@ function RelationBadge({ r }: { r: OutsideRow }) {
   );
 }
 
-function Row({ r, priceOf }: { r: OutsideRow; priceOf?: (outcomeId: string) => number | null }) {
+function Row({ r, priceOf, compact = false }: { r: OutsideRow; priceOf?: (outcomeId: string) => number | null; compact?: boolean }) {
   const pairs = r.pairs.slice(0, 4);
   return (
     <li className="py-1.5">
@@ -56,11 +56,18 @@ function Row({ r, priceOf }: { r: OutsideRow; priceOf?: (outcomeId: string) => n
           </span>
         )}
       </p>
+      {/* uiux3: on a card the row is the source, its figures and their time; why it is here is in the "Why each source is here" fold. */}
+      {compact ? (
+        <p className="mt-0.5 text-[12px] text-muted" suppressHydrationWarning>
+          {r.traders != null ? `${r.traders.toLocaleString("en-US")} traders · ` : ""}figure from {when(r.asOf)}
+        </p>
+      ) : (
       <p className="mt-0.5 text-[12px] text-muted" suppressHydrationWarning>
         {r.why}
         {r.kind === "crowd" && r.relation === "same" ? `: "${r.question}"` : ""}. {r.note ? `${r.note[0].toUpperCase()}${r.note.slice(1)}` : ""}
         {r.traders != null ? `, ${r.traders.toLocaleString("en-US")} traders` : ""} · figure from {when(r.asOf)}
       </p>
+      )}
     </li>
   );
 }
@@ -83,9 +90,21 @@ export function OutsideStored({ outside: o, compact = false, heading, priceOf }:
       {top.length > 0 && (
         <ul className="mt-1 divide-y divide-border text-[13px]">
           {top.map((r, i) => (
-            <Row key={`${r.source}-${r.url}-${i}`} r={r} priceOf={priceOf} />
+            <Row key={`${r.source}-${r.url}-${i}`} r={r} priceOf={priceOf} compact={compact} />
           ))}
         </ul>
+      )}
+      {compact && top.length > 0 && (
+        <Fold summary="Why each source is here" className="-mx-4">
+          <ul className="space-y-1 px-4 pb-2 text-[12px] text-muted">
+            {top.map((r, i) => (
+              <li key={`${r.source}-${r.url}-${i}`}>
+                <span className="font-medium text-fg">{r.sourceName}</span>: {r.why}
+                {r.kind === "crowd" && r.relation === "same" ? `: "${r.question}"` : ""}. {r.note ? `${r.note[0].toUpperCase()}${r.note.slice(1)}` : ""}
+              </li>
+            ))}
+          </ul>
+        </Fold>
       )}
       {rest.length > 0 && (
         <Fold summary={`${rest.length} more outside ${rest.length === 1 ? "source" : "sources"}`} className="-mx-4">
@@ -98,7 +117,7 @@ export function OutsideStored({ outside: o, compact = false, heading, priceOf }:
       )}
       {o.state === "proxy" && o.whyNone && !compact && <p className="mt-1 text-[12px] text-muted">{o.whyNone}</p>}
       {compact ? (
-        <p className="mt-1 text-[11px] text-muted">{o.familyLabel}. A proxy is a different bet and is never averaged in. Context only, not a signal.</p>
+        <p className="mt-1 text-[11px] text-muted">{o.familyLabel}. A related question ("proxy") is a different bet and is never averaged in. Context only, not a signal.</p>
       ) : (
         <p className="mt-1 text-[11px] text-muted" suppressHydrationWarning>
           {o.familyLabel}: an outside figure can come from {o.where.join("; ")}.

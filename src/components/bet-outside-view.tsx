@@ -177,10 +177,29 @@ export function OutsideViewSection({ view: v, voices, heading = "Does the outsid
       {voices && <VoicesBlock voices={voices} reliable={v.media?.reliable ?? true} />}
       {v.stale.length > 0 && <p className="mt-0.5 text-[12px] text-muted">Stale: {v.stale.join("; ")}. A stale figure counts for little ({OUTSIDE_VIEW_RULE.recencyOld} of its weight) and is marked.</p>}
       {v.media && <p className="mt-1 text-[12px]">{v.media.line}{v.mediaBeside ? ` ${v.mediaBeside}` : ""} <span className="text-muted">Stance is counted beside the number, never inside it.</span></p>}
-      {sources && (compact ? <Fold summary={`How the ${pct(v.chance)} is made: ${v.n} ${v.n === 1 ? "source" : "sources"} and their weights`} className="-mx-4"><div className="px-4 pb-2">{sources}</div></Fold> : <div className="mt-1">{sources}</div>)}
+      {/* uiux3: on a card the sources, the related questions beside it and the weights are one fold; the page keeps them open. */}
+      {compact ? (
+        <Fold summary={`How the ${pct(v.chance)} is made`} hint={`${v.n} ${v.n === 1 ? "source" : "sources"}${v.proxies.length ? `; ${v.proxies.length} related ${v.proxies.length === 1 ? "question" : "questions"} beside it` : ""}`} className="-mx-4">
+          <div className="px-0 pb-1">
+            {sources}
+            {v.proxies.length > 0 && (
+        <p className="mt-1 text-[12px] text-muted">
+          Related questions beside it, not counted in the figure: {v.proxies.slice(0, 2).map((p, i) => (
+            <span key={`${p.name}-${i}`}>{i > 0 ? "; " : ""}{p.name}'s "{p.question}"{p.chance != null ? ` at ${pct(p.chance)}` : ""} (a proxy: a different bet)</span>
+          ))}.
+        </p>
+      )}
+            <p className="mt-1 text-[11px] text-muted">
+        Weights were fixed before any outcome was read: the other exchange {OUTSIDE_VIEW_RULE.kind.exchange}, a forecast or model {OUTSIDE_VIEW_RULE.kind.reference} ({OUTSIDE_VIEW_RULE.kind.referencePassed} once its test passed), a real-money crowd {OUTSIDE_VIEW_RULE.kind.crowdReal}, a play-money crowd {OUTSIDE_VIEW_RULE.kind.crowdPlay}; less for an old figure or few traders. Not advice and not a pick: {UNTESTED.replace(/^Untested: /, "")}
+      </p>
+          </div>
+        </Fold>
+      ) : (
+        <>
+          {sources && <div className="mt-1">{sources}</div>}
       {v.proxies.length > 0 && (
         <p className="mt-1 text-[12px] text-muted">
-          Beside it, not counted: {v.proxies.slice(0, 2).map((p, i) => (
+          Related questions beside it, not counted in the figure: {v.proxies.slice(0, 2).map((p, i) => (
             <span key={`${p.name}-${i}`}>{i > 0 ? "; " : ""}{p.name}'s "{p.question}"{p.chance != null ? ` at ${pct(p.chance)}` : ""} (a proxy: a different bet)</span>
           ))}.
         </p>
@@ -188,6 +207,8 @@ export function OutsideViewSection({ view: v, voices, heading = "Does the outsid
       <p className="mt-1 text-[11px] text-muted">
         Weights were fixed before any outcome was read: the other exchange {OUTSIDE_VIEW_RULE.kind.exchange}, a forecast or model {OUTSIDE_VIEW_RULE.kind.reference} ({OUTSIDE_VIEW_RULE.kind.referencePassed} once its test passed), a real-money crowd {OUTSIDE_VIEW_RULE.kind.crowdReal}, a play-money crowd {OUTSIDE_VIEW_RULE.kind.crowdPlay}; less for an old figure or few traders. Not advice and not a pick: {UNTESTED.replace(/^Untested: /, "")}
       </p>
+        </>
+      )}
     </section>
   );
 }

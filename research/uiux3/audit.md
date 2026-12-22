@@ -157,3 +157,44 @@ badges/evidence: Pill 228 VerdictBadge 14 TrustLine 16 AnswerLine 21 FamilyBadge
 - fix: On a phone, the likeliest-winners list on the bet pages starts with four and Screen everything with ten rows a page, each with "Show all". (uiux3-a)
 - fix: Economy › World keeps its place while the OECD figures load, so the page no longer jumps. (uiux3-a)
 - fix: Seven empty boxes that showed only a dash now say why in one line. (uiux3-a)
+
+## Part a, added: one bet's panel (owner 12-22, a photo: "We also need to improve this ui per bet")
+
+The panel is the event card that opens from a Kalshi, Polymarket or Kalshi vs Polymarket row (bet-value.tsx Card), with
+sections 4 and 5 from bet-media-sections.tsx and the outside readings from bet-outside-stored.tsx and
+bet-outside-view.tsx. bets13's branch changes none of these files (it touches research/register.json and
+test-ledger.ts only); no running builder changes them. mood-line.tsx is sentiment5's: not edited; the card now passes
+its existing `compact` flag, which already leaves out its "Test:" and "Also tested:" lines.
+
+| What the photo showed | Change |
+|---|---|
+| A wall of text; the answer buried | The top is a summary of four cells: 1 · Market's pick (outcome and chance), Cheapest after fees (cents, which exchange), 2 · Our record at this price (the after-fee result per share, settled count, beat / fell short / about even), 3 · Site's pick (or "None"). Then one "No edge:" line with "Do we have an edge?". |
+| Price, fee and payout in sentences | A small table for the pick: exchange, price, fee, with fee, what $1 pays back, both exchanges where the same question is on both, "cheaper" marked; one line under it with the break-even chance. |
+| The same coverage fact three or four times | One count line: the coverage count when something is counted, the reading's own summary when not. The mood line shows only when there is a mood (its "no matched coverage" line repeated the count); the stance line only when there are stories to weigh. The summary, the usual day, tone and stance notes sit in "How coverage is read". |
+| Raw test ids in the text | One chip, "Tested: not judged yet", links the current matcher's test; the five ids are in its title. The site's pick links its test ("passed") instead of printing the id. The mood line's ids are left out through its compact form. |
+| "Money on the table: +0.1¢ a pair" on top | Money leads the card only from MONEY_SHOWN = 1¢ a pair: both exchanges quote in whole cents, so a smaller gap is less than one tick and one tick on either side erases it before both orders are in; the stored quote can be minutes old. Lock-in sets from the regular check always lead. Smaller items are listed in the card's fold, with their time and "may be gone". |
+| "This event's usual is 0.0 a day", "Tier 2", "Proxies are not counted", "paired by the board, word for word" | "It usually gets almost no stories (0.0 a day on average)"; source badges read Official / Top outlet / Established / Minor source (definitions kept in the title); "Related questions beside it, not counted in the figure"; on the card an outside row is its source, figures and time, and why it is there (including the pairing rule) is in "Why each source is here". |
+| Market sentiment as one paragraph | The four figures (open interest, volume against usual, top of the book, price and news) are a small table; each "not known yet" keeps its reason in one line under it. |
+
+Every evidence line stays: the verdict badge with its reason and record (VerdictLines), the record's full sentence
+(interval, luck count), the favourite caveat (edge ledger 2026-12-08), the per-dollar line, "read both exchanges' rules"
+and the site's pick with its after-fee edge are in "The card in full sentences". No figure changes: the with-fee price is
+the pick's break-even, and $1 pays back 1 over it, as the per-dollar line already said.
+
+Height, estimated from the code's blocks for the photo's question (a one-winner field, 6 outcomes, on both exchanges, a
+0.1¢ gap, one story in 30 days, one outside source; research tools height.py; not rendered):
+
+| Width | Before | After |
+|---|---|---|
+| Phone (375 px) | about 2,700 px | about 1,830 px |
+| Wide (drawer 736 px) | about 1,810 px | about 1,440 px |
+
+On a phone the first 812 px now hold the question, the summary, the no-edge line and the price table; before, they held
+the header, the 0.1¢ money line and the start of the market's pick.
+
+Changelog lines:
+
+- feature: Each bet's panel now opens with a summary: the market's pick, the cheapest price after fees, our record at that price and the site's pick, with one plain "no edge" line. (uiux3-a)
+- fix: A bet's price, fee and payout on both exchanges are now one small table instead of sentences. (uiux3-a)
+- fix: A bet's news section says its count once and links its test with one chip instead of printing test ids. (uiux3-a)
+- fix: Gaps under 1¢ a pair no longer lead a bet's panel; they are smaller than one price tick and are listed in its details. (uiux3-a)

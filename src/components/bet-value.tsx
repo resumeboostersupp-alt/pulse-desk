@@ -21,6 +21,7 @@ import { Fold } from "@/components/ui/fold";
 import { Status } from "@/components/ui/status";
 import { closesText } from "@/components/ui/bet-format";
 import { MediaSection, ReadingChip, SentimentSection } from "@/components/bet-media-sections";
+import { TestLink } from "@/components/ui/site-link";
 import { FEW_SOURCES, coverageChipText, coverageWords, gameWhenText } from "@/lib/plain/say-b";
 import { betHeadline, perDollar } from "@/lib/plain/bet-line";
 import { ViewChip } from "@/components/bet-outside-view";
@@ -93,10 +94,39 @@ function recordSentence(venue: string, r: { cell: RecordCell; pooled: boolean },
   return c.verdict === "beat" ? `${head} ${res}: beat the price after fees in our record. Not a tested edge${luck && luck.read ? `: ${luck.beat} of the ${luck.read} price bands read here beat the price, where about ${luck.byLuck.toFixed(1)} would by luck alone, with no correction for checking so many` : ""}.` : c.verdict === "short" ? `${head} ${res}: fell short of the price after fees.` : `${head} ${res}: about even with the price after fees.`;
 }
 
+/**
+ * uiux3 (owner 2026-12-22, a photo of one bet's panel: "We also need to improve this ui per bet"): money on the table is
+ * shown at the top only from MONEY_SHOWN a pair. Both exchanges quote in whole cents, so a gap under 1¢ a pair is smaller
+ * than one tick: one tick on either side erases it before both orders are in, and the stored quote can be minutes old.
+ * A lock-in set from the regular check is always shown (its own check already needs $0.005 standing, and it carries the
+ * Treasury-bill comparison). Smaller items stay on the card, in a fold. Display only: no figure changes.
+ */
+export const MONEY_SHOWN = 0.01;
+export const moneyShown = (m: { kind: string; profit: number }) => m.kind === "lock-in set" || m.profit >= MONEY_SHOWN;
+
+/** The record at this price in one line: the after-fee result, how many settled, and the reading. The full sentence is in the card's fold. */
+function recordShort(r: { cell: RecordCell; pooled: boolean }): string {
+  const c = r.cell;
+  if (c.verdict === "too few") return `Too few settled to read (${c.n})`;
+  const word = c.verdict === "beat" ? "beat the price" : c.verdict === "short" ? "fell short of the price" : "about even with the price";
+  return `${fmtCents(c.result)} a share after fees on ${c.n.toLocaleString("en-US")} settled: ${word}${r.pooled ? " (every subject)" : ""}`;
+}
+
+const TH = "px-2 py-1 text-right font-normal";
+const DT = "text-[11px] font-semibold uppercase tracking-wider text-muted";
+
 function Card({ card, paths, reading, onEdge, showVenue, luck, verdict }: { card: EventCard; paths: ValueBoard["paths"]; reading: ValueBoard["readings"][string] | undefined; onEdge?: () => void; showVenue: boolean; luck?: { read: number; beat: number; byLuck: number }; verdict?: CardVerdict | null }) {
   const p = card.pick;
   const otherVenue = card.venue === "kalshi" ? "Polymarket" : "Kalshi";
   const anyOther = card.outcomes.some((o) => o.other);
+  const money = card.money.filter(moneyShown);
+  const small = card.money.filter((m) => !moneyShown(m));
+  // The price with its fee is the break-even chance (bet-value.ts MarketPick.breakEven); $1 pays back 1 / that, as perDollar.
+  const cost = p?.breakEven ?? null;
+  // The pick's price on each exchange, with the fee: this exchange's from the pick, the other's from the cheaper-of-two.
+  const otherCost = p?.best ? (p.best.venue === card.venue ? p.best.other.cost : p.best.cost) : null;
+  const cheapest = p?.best ? p.best.venue : cost != null ? card.venue : null;
+  const pays = (c: number | null) => (c != null && c > 0 && c < 1 ? `$${(1 / c).toFixed(2)}` : "–");
   return (
     <article className="min-w-0 rounded-xl border border-border bg-bg">
       <header className="border-b border-border px-4 py-3">
@@ -121,23 +151,75 @@ function Card({ card, paths, reading, onEdge, showVenue, luck, verdict }: { card
             <VerdictLines verdict={verdict} outcome={verdict.outcome} className="min-w-0 pt-0.5" />
           </div>
         ) : null}
-        {p ? (
-          <p className="mt-1 text-sm leading-snug text-fg/90" suppressHydrationWarning>
-            {betHeadline(p, { exclusive: card.exclusive, when: lower(gameWhenText(card.venue, card.eventId, card.closesAt, Date.now()) ?? closesText(card.closesAt)) })}
+        {/* uiux3: the summary. The question's answer in four cells, then one "no edge" line; sentences live in the fold below. */}
+        <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
+          <div className="min-w-0">
+            <dt className={DT}>1 · Market's pick</dt>
+            {p ? (
+              <dd className="mt-0.5">
+                <span className="font-semibold">{p.label}</span> <span className="font-mono">{pct(p.chance)}</span>
+                {p.line && <span className="block truncate text-[12px] text-muted" title={p.line}>on "{p.line}"</span>}
+              </dd>
+            ) : (
+              <dd className="mt-0.5 text-[13px] text-muted">{card.partial ? card.partial.line : "No price for any outcome right now."}</dd>
+            )}
+          </div>
+          <div className="min-w-0">
+            <dt className={DT}>Cheapest after fees</dt>
+            <dd className="mt-0.5">
+              {cheapest && p ? (
+                <>
+                  <span className="font-mono">{cents1(p.best ? p.best.cost : cost)}</span> <span className="text-[12px] text-muted">on {VENUE[cheapest]}</span>
+                </>
+              ) : (
+                <span className="text-[13px] text-muted">{p ? "Nobody is selling it right now" : "–"}</span>
+              )}
+            </dd>
+          </div>
+          <div className="min-w-0">
+            <dt className={DT}>2 · Our record at this price</dt>
+            <dd className={`mt-0.5 text-[13px] ${card.record?.cell.verdict === "beat" ? "text-up" : card.record?.cell.verdict === "short" ? "text-down" : ""}`}>
+              {card.record ? recordShort(card.record) : p ? "No settled bets priced like this yet" : "–"}
+            </dd>
+          </div>
+          <div className="min-w-0">
+            <dt className={DT}>3 · Site's pick</dt>
+            <dd className="mt-0.5 text-[13px]">
+              {card.site.state === "pick" ? (
+                <>
+                  <span className="font-semibold text-up">{card.site.label}</span>: {fmtCents(card.site.edge)} a share after fees in its test (<TestLink id={card.site.testId}>passed</TestLink>)
+                </>
+              ) : card.site.state === "model" ? (
+                <>
+                  {card.site.note} (<TestLink id={card.site.testId}>its test</TestLink>)
+                </>
+              ) : (
+                "None"
+              )}
+            </dd>
+          </div>
+        </dl>
+        {card.site.state !== "pick" && (
+          <p className="mt-2 rounded-md bg-surface-2 px-2 py-1 text-[13px]">
+            <span className="font-medium">No edge:</span> no test here beat the market on this kind of question, so its price is the best estimate.{" "}
+            {onEdge && (
+              <button type="button" onClick={onEdge} className="inline min-h-0 text-primary hover:underline">
+                Do we have an edge?
+              </button>
+            )}
           </p>
-        ) : null}
-        {reading && (
+        )}
+        {reading?.view && (
           <p className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            <ReadingChip reading={reading} />
             <ViewChip view={reading.view} />
           </p>
         )}
       </header>
-      {card.money.length > 0 && (
+      {money.length > 0 && (
         <div className="border-b border-border bg-up/10 px-4 py-2 text-sm">
           <p className="text-xs font-semibold uppercase tracking-wider text-up">Money on the table</p>
           <ul className="mt-1 space-y-1">
-            {card.money.slice(0, 3).map((m, i) => (
+            {money.slice(0, 3).map((m, i) => (
               <li key={`${m.kind}-${i}`} suppressHydrationWarning>
                 {m.text}.{" "}
                 <span className="text-xs text-muted">
@@ -149,55 +231,41 @@ function Card({ card, paths, reading, onEdge, showVenue, luck, verdict }: { card
         </div>
       )}
       <div className="space-y-3 px-4 py-3 text-sm">
-        <section aria-label="The market's pick">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted">1 · Market's pick</p>
-          {p ? (
-            <>
-              <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
-                <span className="text-lg font-semibold">{p.label}</span>
-                {p.line && <span className="text-muted">on "{p.line}"</span>}
-                <span className="font-mono text-lg">{pct(p.chance)}</span>
-                <Pill title="The highest-priced outcome is the crowd's estimate. Buying the favourite has not beaten the price after costs in any test here (edge ledger, 2026-12-08).">the market's own favourite, not an edge</Pill>
-              </p>
-              <p className="mt-0.5 text-[13px] text-muted">
-                {p.breakEven != null ? (
-                  <>
-                    Costs {cents1(p.ask)} plus a {cents1(p.fee)} fee on {VENUE[card.venue]}: it pays only if its true chance is above <span className="text-fg">{pct(p.breakEven)}</span>.
-                    {perDollar(p.ask, p.fee) ? <span className="block text-fg/80">{perDollar(p.ask, p.fee)}</span> : null}
-                    {p.best ? (p.best.venue !== card.venue ? <> Cheaper on {VENUE[p.best.venue]}: {cents1(p.best.cost)} with its fee ({VENUE[p.best.other.venue]} {cents1(p.best.other.cost)}); read both exchanges' rules first.</> : <> {otherVenue} asks {cents1(p.best.other.cost)} with its fee, more than here.</>) : null}
-                  </>
-                ) : (
-                  "Nobody is selling it right now, so there is no price to work from."
+        {p && cost != null && (
+          <div className="-mx-4 overflow-x-auto">
+            <table className="w-full min-w-[20rem] text-left text-[13px] tabular-nums">
+              <caption className="px-4 pb-1 text-left text-xs text-muted">{p.label}{p.line ? ` on "${p.line}"` : ""}, one share; read both exchanges' rules before comparing.</caption>
+              <thead className="text-xs text-muted">
+                <tr>
+                  <th scope="col" className="px-4 py-1 font-normal">Exchange</th>
+                  <th scope="col" className={TH}>Price</th>
+                  <th scope="col" className={TH}>Fee</th>
+                  <th scope="col" className={TH}>With fee</th>
+                  <th scope="col" className="px-4 py-1 text-right font-normal" title="What $1 on it pays back if it is right; nothing if it is wrong.">$1 pays back</th>
+                </tr>
+              </thead>
+              <tbody className="font-mono">
+                <tr className="border-t border-border">
+                  <th scope="row" className="px-4 py-1 text-left font-sans font-normal">{VENUE[card.venue]}{cheapest === card.venue && otherCost != null ? " · cheaper" : ""}</th>
+                  <td className="px-2 py-1 text-right">{cents1(p.ask)}</td>
+                  <td className="px-2 py-1 text-right">{cents1(p.fee)}</td>
+                  <td className="px-2 py-1 text-right">{cents1(cost)}</td>
+                  <td className="px-4 py-1 text-right">{pays(cost)}</td>
+                </tr>
+                {otherCost != null && (
+                  <tr className="border-t border-border">
+                    <th scope="row" className="px-4 py-1 text-left font-sans font-normal">{otherVenue}{cheapest !== card.venue ? " · cheaper" : ""}</th>
+                    <td className="px-2 py-1 text-right text-muted" title="The other exchange's price and fee are kept together">–</td>
+                    <td className="px-2 py-1 text-right text-muted">–</td>
+                    <td className="px-2 py-1 text-right">{cents1(otherCost)}</td>
+                    <td className="px-4 py-1 text-right">{pays(otherCost)}</td>
+                  </tr>
                 )}
-              </p>
-            </>
-          ) : (
-            <p className="mt-0.5 text-muted">{card.partial ? card.partial.line : "No price for any outcome right now."}</p>
-          )}
-        </section>
-        <section aria-label="Our record at this price">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted">2 · Our record at this price</p>
-          <p className="mt-0.5 text-[13px]">{card.record ? recordSentence(card.venue, card.record, luck) : p ? "No settled bets priced like this in our record yet." : "–"}</p>
-        </section>
-        <section aria-label="The site's pick">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted">3 · Site's pick</p>
-          {card.site.state === "pick" ? (
-            <p className="mt-0.5">
-              <span className="font-semibold text-up">{card.site.label}</span> is the outcome we'd expect: {fmtCents(card.site.edge)} a share after fees in its registered test ({card.site.note}; test {card.site.testId}).
-            </p>
-          ) : card.site.state === "model" ? (
-            <p className="mt-0.5">{card.site.note} (test {card.site.testId})</p>
-          ) : (
-            <p className="mt-0.5 text-[13px]">
-              <span className="font-medium">No pick:</span> none of our tests beat the market on this kind of question; the market's pick is the best estimate we have.{" "}
-              {onEdge && (
-                <button type="button" onClick={onEdge} className="inline min-h-0 text-primary hover:underline">
-                  Do we have an edge?
-                </button>
-              )}
-            </p>
-          )}
-        </section>
+              </tbody>
+            </table>
+            <p className="px-4 text-[12px] text-muted">It pays only if its true chance is above {pct(p.breakEven)}.</p>
+          </div>
+        )}
         <MediaSection media={reading?.media} focusId={reading?.view?.outcomeId} />
         <SentimentSection reading={reading} />
         <div className="-mx-4 overflow-x-auto">
@@ -217,7 +285,7 @@ function Card({ card, paths, reading, onEdge, showVenue, luck, verdict }: { card
                 <tr key={o.id} className="border-t border-border align-middle">
                   <td className="max-w-[12rem] truncate px-4 py-1" title={o.label}>{o.label}</td>
                   <td className="px-2 py-1 text-right font-mono" title={`bid ${cents(o.bid)} · ask ${cents(o.ask)}`}>{cents(o.price)}</td>
-                  {anyOther && <td className="px-2 py-1 text-right font-mono" title={o.other ? `bid ${cents(o.other.bid)} · ask ${cents(o.other.ask)}; both sides after fees ${o.other.afterFees == null ? "–" : fmtCents(o.other.afterFees)} a pair` : "Not listed word for word"}>{o.other ? cents(o.other.price) : "–"}</td>}
+                  {anyOther && <td className="px-2 py-1 text-right font-mono" title={o.other ? `bid ${cents(o.other.bid)} · ask ${cents(o.other.ask)}; both sides after fees ${o.other.afterFees == null ? "–" : fmtCents(o.other.afterFees)} a pair` : "Not on the other exchange"}>{o.other ? cents(o.other.price) : "–"}</td>}
                   <td className="px-2 py-1">{o.id ? <Path points={paths[`${card.venue}|${o.id}`]} /> : null}</td>
                   <td className="px-4 py-1 text-right"><BetMove venue={card.venue} change={o.changeDay} /></td>
                 </tr>
@@ -226,6 +294,30 @@ function Card({ card, paths, reading, onEdge, showVenue, luck, verdict }: { card
           </table>
         </div>
         {card.outcomeCount > card.outcomes.length && <p className="text-xs text-muted">The top {card.outcomes.length} of {card.outcomeCount} {card.exclusive ? "outcomes" : "lines"}; the full list is under "Every open question".</p>}
+        <Fold summary="The card in full sentences" hint="the record, the price and the caveats" className="-mx-4">
+          <div className="space-y-1.5 text-[13px]" suppressHydrationWarning>
+            {p && betHeadline(p, { exclusive: card.exclusive, when: lower(gameWhenText(card.venue, card.eventId, card.closesAt, Date.now()) ?? closesText(card.closesAt)) }) ? <p>{betHeadline(p, { exclusive: card.exclusive, when: lower(gameWhenText(card.venue, card.eventId, card.closesAt, Date.now()) ?? closesText(card.closesAt)) })}</p> : null}
+            {p && <p className="text-muted">The market's own favourite, not an edge: buying the favourite has not beaten the price after costs in any test here (edge ledger, 2026-12-08).</p>}
+            {p && p.breakEven != null && (
+              <p>
+                Costs {cents1(p.ask)} plus a {cents1(p.fee)} fee on {VENUE[card.venue]}: it pays only if its true chance is above {pct(p.breakEven)}. {perDollar(p.ask, p.fee) ?? ""}
+                {p.best ? (p.best.venue !== card.venue ? ` Cheaper on ${VENUE[p.best.venue]}: ${cents1(p.best.cost)} with its fee (${VENUE[p.best.other.venue]} ${cents1(p.best.other.cost)}); read both exchanges' rules first.` : ` ${otherVenue} asks ${cents1(p.best.other.cost)} with its fee, more than here.`) : ""}
+              </p>
+            )}
+            <p>Our record at this price: {card.record ? recordSentence(card.venue, card.record, luck) : p ? "No settled bets priced like this in our record yet." : "–"}</p>
+            {card.site.state === "pick" && <p>Site's pick: {card.site.label} is the outcome we'd expect, {fmtCents(card.site.edge)} a share after fees in its registered test ({card.site.note}).</p>}
+            {small.length > 0 && (
+              <div>
+                <p className="font-medium">Under 1¢ a pair after fees (smaller than one price tick, so not shown at the top)</p>
+                <ul className="space-y-0.5 text-muted">
+                  {small.slice(0, 3).map((m, i) => (
+                    <li key={`${m.kind}-${i}`}>{m.text}. Stored {et(m.checkedAt)}; may be gone; sizes may be small.</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </Fold>
         <p className="text-[11px] text-muted" suppressHydrationWarning>Stored quote {et(card.seenAt)}. Prices are the chance in cents; 24h is the day's move in points.</p>
       </div>
     </article>

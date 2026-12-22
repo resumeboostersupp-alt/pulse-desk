@@ -49,3 +49,43 @@ test("the bet tabs' own explainer is not a second control named 'How to read thi
   assert.match(ui, /How these prices are read/);
   assert.doesNotMatch(ui, />\s*How to read this page\s*</);
 });
+
+// The bet panel (owner 12-22, a photo of one bet's panel: "We also need to improve this ui per bet"): a summary on top,
+// figures in small tables, each fact said once, no test id in the reading text, money under 1¢ a pair folded.
+test("bet panel: summary of four cells and one no-edge line; the full sentences in one fold", () => {
+  const v = src("components/bet-value.tsx");
+  for (const k of ["1 · Market's pick", "Cheapest after fees", "2 · Our record at this price", "3 · Site's pick"]) assert.ok(v.includes(`<dt className={DT}>${k}</dt>`), k);
+  assert.match(v, /<span className="font-medium">No edge:<\/span> no test here beat the market on this kind of question/);
+  assert.match(v, /<Fold summary="The card in full sentences"/);
+  // Every evidence line stays: the record sentence, the favourite caveat, the break-even and both exchanges' prices.
+  assert.match(v, /Our record at this price: \{card\.record \? recordSentence\(card\.venue, card\.record, luck\)/);
+  assert.match(v, /The market's own favourite, not an edge/);
+  assert.match(v, /read both exchanges' rules before comparing/);
+  assert.match(v, /<VerdictLines verdict=\{verdict\}/);
+  // The site's pick names its test by a link, never an id in the text.
+  assert.doesNotMatch(v, /test \{card\.site\.testId\}/);
+});
+
+test("bet panel: money on the table leads only from 1¢ a pair (one price tick); lock-in sets always", async () => {
+  const v = src("components/bet-value.tsx");
+  assert.match(v, /export const MONEY_SHOWN = 0\.01;/);
+  assert.match(v, /export const moneyShown = \(m: \{ kind: string; profit: number \}\) => m\.kind === "lock-in set" \|\| m\.profit >= MONEY_SHOWN;/);
+  assert.match(v, /const money = card\.money\.filter\(moneyShown\);/);
+  assert.match(v, /Under 1¢ a pair after fees/);
+});
+
+test("bet panel: the media and sentiment sections say each fact once and print no test id in their text", () => {
+  const m = src("components/bet-media-sections.tsx");
+  // One count line: the summary only when nothing is counted; the coverage count when something is.
+  assert.match(m, /!counted \? \(\s*<>\s*<p className="mt-0\.5 text-\[13px\] text-muted">\{m\.summary\}<\/p>/);
+  assert.match(m, /\{m\.mood && <MoodLine mood=\{m\.mood\} state=\{m\.state\} compact \/>\}/);
+  assert.match(m, /stance && stance\.balance\.word !== "none"/);
+  assert.match(m, /<TestedChip id=\{MEDIA_TESTS\[MEDIA_TESTS\.length - 1\]\} title=\{TEST_NOTE\} \/>/);
+  assert.doesNotMatch(m, /\{TEST_NOTE\}\s*<\/p>/, "the test ids are not in the reading text");
+  assert.doesNotMatch(m, /This event's usual is/);
+  assert.match(m, /const TIER_WORD: Record<number, string> = \{ 1: "Top outlet", 2: "Established", 3: "Minor source" \};/);
+  assert.match(m, /\["Volume against usual", /);
+  const o = src("components/bet-outside-stored.tsx");
+  assert.match(o, /<Fold summary="Why each source is here"/);
+  assert.match(src("components/bet-outside-view.tsx"), /\{compact \? \(\s*<Fold summary=\{`How the \$\{pct\(v\.chance\)\} is made`\}/);
+});
