@@ -44,6 +44,27 @@ The same rule now applies to every kind. Coins, currencies, futures and dividend
 store was missing; they now also carry `nothing` when they compare 0. The page checks (pipeline7/pages.server.ts)
 used to drop a kind with no sample; they now keep it with its reason.
 
+### SRPT, EAI and MECPF: previous closes taken from an older session? (prev-close check of 2026-12-22)
+
+No bars were lost. The day-quotes reader already gives no older close: since pipeline9 a missing session before
+becomes a "gap" note, settled from the stored closes or left empty (day-listing.ts `prevFrom`, prev-close.server.ts).
+The check itself was wrong. Yahoo gives the previous close to the cent, while closes_daily keeps more places.
+SRPT's previous close 13.80 is its 2026-12-18 close of 13.795 rounded. The check accepts only an exact match
+(1e-5), so it looked for an older session holding exactly 13.80 and found 2026-12-10. EAI is the same: 18.07 is 12-18's
+18.065, which matched 12-14's 18.07. The 9 rows counted "apart" in the same read (BGC 10.69 against 10.685, SLM, HBNB,
+LAMR, MORN, NKTR, SBAC, SNEX, VEON) are the same half cent. These were not runs of sessions on one line, and the
+answer did hold the session before. The day changes shown were off only by the rounding: SRPT -1.449% against -1.414%.
+
+MECPF is another case, and the applied "fix" probably made it worse. The row closed 0.005 on 12-18 with a previous
+close of 0.007. universe_bars holds 0.154 for 12-17, 22 times higher, so the correction made the day -96.8% instead
+of -28.6%. The 0.154 looks like a bad bar or another listing in the pack. The integrator should look at MECPF's
+every-stock row and put back 0.007 if the pack's bar is wrong.
+
+The fix is in pipeline9/prev-repair.ts `judgePrev`. A previous close within half a cent of the stored close of the
+session before is right. A stored close more than 1.45 times away from the row's own close, and further from it
+than the shown previous close, is "apart" and never used to correct the row. TK's real two-session close (pipeline9)
+is still found.
+
 ## What changed, file by file
 
 - `src/lib/pipeline11/same-split.ts`: `sameRatio`, `oneEach`. Used by `split-after.ts`, `value/score.ts` and `pipeline7/splits.ts`.
@@ -124,3 +145,4 @@ SKYD 2-for-1 (10-14), IESC 2-for-1 (08-24) and CBSH 5% (12-01).
 - fix: After a split, the Screener's usual volume and volume ratio are on the new share count.
 - fix: After the stored rows are repaired, the breadth card, the squeeze list and the Explosive closes view are worked out again from the corrected rows.
 - fix: A nightly cross-check that compared nothing now says so and why, instead of reading as all agreeing.
+- fix: The previous-close check no longer calls a close given to the cent wrong, and never takes a stored close that is far from the day's own price to correct it.

@@ -181,3 +181,16 @@ test("wroteRows: the kept copies are forgotten only when a repair wrote a row", 
   assert.equal(wroteRows({ splits: { scan: { written: 0 }, closes: { rowsChanged: 0 } }, gaps: { written: 0 }, remeasure: { written: 0, addedWritten: 0 } }), 0);
   assert.equal(wroteRows({ gaps: { written: 2 }, remeasure: { written: 3, addedWritten: 1 } }), 6);
 });
+
+test("prev-close check (failing first: SRPT and EAI called wrong, MECPF 'corrected' to -96.8%): a previous close to the cent is right, a far stored close does not correct", async () => {
+  const { judgePrev } = await import("../pipeline9/prev-repair.ts");
+  const srpt = judgePrev({ symbol: "SRPT", day: "2026-12-21", close: 13.6, prev: 13.8 }, [{ store: "closes_daily", closes: new Map([["2026-12-18", 13.795], ["2026-12-10", 13.8]]) }]);
+  assert.deepEqual(srpt, { is: "right" });
+  const eai = judgePrev({ symbol: "EAI", day: "2026-12-21", close: 18.17, prev: 18.07 }, [{ store: "closes_daily", closes: new Map([["2026-12-18", 18.065], ["2026-12-14", 18.07]]) }]);
+  assert.deepEqual(eai, { is: "right" });
+  const mecpf = judgePrev({ symbol: "MECPF", day: "2026-12-18", close: 0.005, prev: 0.007 }, [{ store: "universe_bars", closes: new Map([["2026-12-17", 0.154], ["2026-12-09", 0.007]]) }]);
+  assert.equal(mecpf.is, "apart");
+  // A real two-session previous close is still found: 12.55 of 12-16 where 12-17 is stored at 12.96 (TK, pipeline9).
+  const tk = judgePrev({ symbol: "TK", day: "2026-12-18", close: 13.37, prev: 12.55 }, [{ store: "closes_daily", closes: new Map([["2026-12-17", 12.96], ["2026-12-16", 12.55]]) }]);
+  assert.equal(tk.is, "wrong");
+});

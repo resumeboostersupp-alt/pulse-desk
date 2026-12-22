@@ -28,6 +28,16 @@ export function olderSessions(day: string): { want: string; older: string[] } {
 }
 
 const same = (a: number, b: number | undefined): boolean => b != null && b > 0 && Math.abs(a / b - 1) <= SAME_CLOSE;
+/**
+ * pipeline11: Yahoo gives the previous close to the cent (13.80) where the stored close keeps more places (13.795).
+ * Within half a cent it is the same close. Read 2026-12-22: SRPT's 13.80 against the stored 13.795 of 2026-12-18 was
+ * called "wrong" because the 2026-12-10 close was 13.80 to the cent; EAI the same (18.07 against 18.065); nine more
+ * rows (BGC 10.69 against 10.685, SLM, LAMR and others) were counted "apart" for the same half cent.
+ */
+export const HALF_CENT = 0.005 + 1e-9;
+const toTheCent = (a: number, b: number | undefined): boolean => b != null && b > 0 && Math.abs(a - b) <= HALF_CENT;
+/** A stored close of the session before this far from the row's own close (either way) is not used to correct it. */
+export const STEP_LIMIT = 1.45;
 
 export function judgePrev(row: PrevRow, stores: readonly StoreBars[]): PrevVerdict {
   const { want, older } = olderSessions(row.day);
@@ -40,7 +50,13 @@ export function judgePrev(row: PrevRow, stores: readonly StoreBars[]): PrevVerdi
       if (from) sawOlder = true;
       continue;
     }
-    if (same(row.prev, w)) return { is: "right" };
+    if (same(row.prev, w) || toTheCent(row.prev, w)) return { is: "right" };
+    // pipeline11: MECPF 2026-12-18 closed 0.005; universe_bars holds 0.154 for 12-17, so the "correction" made the day
+    // -96.8% instead of -28.6%. A stored close a step that large from the row's own close is not trusted to correct it.
+    if (from && Math.abs(Math.log(row.close / w)) > Math.log(STEP_LIMIT) && Math.abs(Math.log(row.close / w)) > Math.abs(Math.log(row.close / row.prev))) {
+      apart ??= { is: "apart", want, stored: w };
+      continue;
+    }
     if (from) return { is: "wrong", want, prev: w, from, store: s.store };
     apart ??= { is: "apart", want, stored: w };
   }
