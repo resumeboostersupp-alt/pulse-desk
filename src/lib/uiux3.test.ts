@@ -91,16 +91,15 @@ test("bet panel: the media and sentiment sections say each fact once and print n
 });
 
 // Part b: accessibility. The scan reads every component's syntax tree (a11y-scan.ts). Before this round, on the same
-// scan: 5 click-only rows, 9 tables with no header cell, 17 faded-text sites. What is left sits in sentiment5's surface
-// (sentiment-gauges.tsx) and is written down for the integrator in the audit; desk.tsx's two were fixed once formulas2 landed.
-test("accessibility scan: no click without a key, no table without a header cell, no faded text outside the noted files", async () => {
+// scan: 5 click-only rows, 9 tables with no header cell, 17 faded-text sites. desk.tsx's two were fixed once formulas2
+// landed; the last one, sentiment-gauges.tsx's Mastodon table, was given row headers by sentiment6, so nothing is excepted.
+test("accessibility scan: no click without a key, no table without a header cell, no faded text", async () => {
   const { scanComponents } = await import("./a11y-scan.ts");
   const r = scanComponents(new URL("../..", import.meta.url).pathname);
   assert.ok(r.files > 300, `scanned ${r.files} files`);
-  const known = /^src\/components\/sentiment-gauges\.tsx:/;
-  assert.deepEqual(r.clickNoKey.filter((x) => !known.test(x)), []);
-  assert.deepEqual(r.tableNoTh.filter((x) => !known.test(x)), []);
-  assert.deepEqual(r.fadedText.filter((x) => !known.test(x)), []);
+  assert.deepEqual(r.clickNoKey, []);
+  assert.deepEqual(r.tableNoTh, []);
+  assert.deepEqual(r.fadedText, []);
 });
 
 test("Enter on a focused row that folds open or opens a card presses the row itself, not its first link", () => {
