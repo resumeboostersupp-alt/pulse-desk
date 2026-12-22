@@ -21,3 +21,14 @@
   AssertionError [ERR_ASSERTION]: AIIR: the long store's closes on every day
 ✖ B1: the Screener check matches the page by reason code, reads the model as shown, and explains the Undervalued BUY count (990.2215ms)
   AssertionError [ERR_ASSERTION]: {"checked":4,"sameBuy":1,"differ":[{"symbol":"THIN","row":null,"page":-7,"bars":11,"same":false},{"symbol":"HELD","row":1,"page":-7,"bars":0,"same":false},{"symbol":"SHOWNSELL","row":2,"page":-7,"bars":0,"same":false}],"rows":[{"symbol":"APART","row":-1,"page":-6,"bars":260,"same":true},{"symbol":"THIN","row":null,"page":-7,"bars":11,"same":false},{"symbol":"HELD","row":1,"page":-7,"bars":0,"same":false},{"symbol":"SHOWNSELL","row":2,"page":-7,"bars":0,"same":false}]}
+
+## C1, C2, B2 (src/lib/ratings4.test.ts) on the base code
+C1 and B2: rating-evidence.ts and rating-tool.server.ts do not exist on e2dce29e (import fails). C2's stale words, on the base files:
+src/lib/screener-opps.ts:34:label: "BUY reading"
+src/lib/screener-opps.ts:35:label: "Undervalued BUY"
+src/components/signals-today.tsx:138:Not tested yet unless
+src/components/under10-wide.tsx:77:Not tested yet unless
+src/components/explosive-board.tsx:70:Not tested yet unless
+src/components/explosive-board.tsx:236:Not tested yet unless
+src/components/price-chart.tsx:991:The rule is not tested yet (register
+src/lib/tab-buy-line.ts:40:indicator rule is not tested yet
