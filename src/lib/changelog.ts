@@ -9,6 +9,19 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-22",
+    title: "Macro refreshes on its own every half hour",
+    changes: [
+      { kind: "fix", text: "The Macro tab's outside figures (inflation nowcast, yields, central banks, mortgage rates, air travel, Treasury auctions, release dates) are read by the site's own collector every half hour, so they are no longer as old as the last visit; before, a quiet night left them seven hours old." },
+      { kind: "fix", text: "A Macro card showing older figures now says when they were read, how often they should be, and why they are still old: the source refusing (until when), the last failed read and its answer, or a read due within half an hour." },
+      { kind: "data", text: "The Macro tab's sections count on the health page like every other kept feed, so a late or refused one shows there." },
+      { kind: "fix", text: "The weekday Macro snapshot job says when it stored nothing new and how old the kept copy is, instead of passing as \"older than the stored copy\"." },
+      { kind: "fix", text: "Undervalued, Macro, Weather and Futures no longer jump as their first lines and the funds table arrive." },
+      { kind: "fix", text: "On a phone, the Screener's new buys and movers and the Kalshi picks start with their first rows and a \"Show all\"." },
+      { kind: "fix", text: "Weather's station reports answer in about two seconds at most; a slow source shows its last copy with its time instead of holding the page for ten." },
+    ],
+  },
+  {
+    date: "2026-12-22",
     title: "Repairs can be undone, and market values ignore spin-offs",
     changes: [
       { kind: "fix", text: "A wrong previous close written by a repair can be put back from a kept record, so MECPF's day change reads -28.6% again instead of -96.8%." },
