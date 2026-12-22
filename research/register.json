@@ -8793,6 +8793,48 @@
       "mustAlsoReport": "when a covered record is judged: how many of its sessions were formed before this amendment took effect, and which names of those sessions had a share change of unknown kind after their share count's date (GET /api/collect?only=pipeline7&step=share-changes lists them).",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-22-pipeline12-same-day-shares' (an amendment of the covered entries; no verdict of its own).",
       "entered": "2026-12-22 by the pipeline12 builder, alone in its commit with its test-ledger mapping, before the code."
+    },
+    {
+      "id": "2026-12-22-ratings4-union-long-store-wins",
+      "registered": "2026-12-22",
+      "registeredAt": "2026-12-22T15:12Z",
+      "family": "ratings4-2026-12-22",
+      "amends": "the union rule of src/lib/closes-daily.ts unionSeries (closesfill 2026-12-08, kept under rules 3 and 4 of 2026-12-21-pipeline7-scan-store-by-session and 2026-12-21-pipeline11-share-basis): which close a reader of the joined series (closes-daily.server.ts loadUnion) uses on a day the scan store and the long store disagree, and through it the covered entries below. Changes no pass rule, line, cost, placebo, horizon, cell, multiple-testing family or judging date. Grading does not read the union (it keeps its registered basis), so no grade changes.",
+      "owner": "\"We need accurate buy ratings. Continue auditing everything from top to bottom and implement upgrades that fix any of the weaknesses you find\" (2026-12-22).",
+      "defect": [
+        "Read from the stores on 2026-12-22 15:00Z (GET /api/collect?only=audit1&family=symbols&s=SITM,AIIR,MGRT and &family=screener&n=200), before any code.",
+        "The union's own tally kept for 2026-12-21 (kv closes-daily-union): 3 of 2,478 stocks, 10 of 49,452 shared days, where the two stores disagree with no clean change of share basis, and on every one of them the scan's as-traded close was used: AIIR 2 of 20 days, MGRT 2 of 20, SITM 6 of 19.",
+        "SITM: the scan holds 463.5, 452.799, 472.5 and 424.311 for 2026-12-01 to 2026-12-04 (before its 3-for-1 of 2026-12-07); the long store holds 154.5, 150.933, 157.5 and 141.437 on today's shares. Two scan rows on today's basis (2026-11-24, 2026-11-25, pipeline11 defect A) break the clean-change test, so the series falls from 424 to 130 in a session. The Screener row and the signals1-day record for 2026-12-21 read SITM Sell; the same rule on the long store alone reads other, and the stock page, which reads the long store, shows reason code -6 (other) while the Screener shows -1 (Sell).",
+        "AIIR 2026-12-01 (scan 6.315, long 6.46) and MGRT 2026-12-03 and 2026-12-04 (scan 132.2 and 130, long 135.8 and 132.83): no third stored source holds those days. pipeline7 found that the scan kept closes read before the official close (BRK-A 2026-11-30) where the long store, and Marketstack, held the official one, and its remeasure takes the long store's close as the reference."
+      ],
+      "rule": [
+        "1. Unchanged: where the two stores agree within 0.5%, the scan's close; a clean change of share basis (the oldest shared days at one common multiple, every later shared day agreeing) uses the long store's adjusted close on those days.",
+        "2. New: any other shared day where the two disagree by more than 0.5% uses the long store's adjusted close (close x adj_factor), which basisChange keeps on today's shares against each night's chart. The day is still counted as a disagreement (UnionCount.disagree) and the report's example says the long store's close was used.",
+        "3. New: a day only the scan holds, older than a shared day on which the long store's close was used, is multiplied by that later shared day's multiple (long / scan) when the multiple is a change of basis (2% or more off 1), so the series has no false split-sized step; otherwise it is kept as stored. Under rule 1's clean change this is the existing rebase.",
+        "4. Days only the long store holds, and the newest session, are as before."
+      ],
+      "coversNamed": [
+        "2026-12-14-signals1-indicator-rule-forward",
+        "2026-12-21-signals1-indicator-forward",
+        "2026-12-20-screener2-wide-indicator-forward",
+        "2026-12-20-screener3-opportunities-forward",
+        "2026-12-21-screener4-best-buys-forward",
+        "2026-12-14-value1-value-score-forward",
+        "2026-12-14-learn1-wl-model-forward",
+        "2026-12-20-learn2-laggard-forward",
+        "2026-12-08-swing-setups-forward",
+        "2026-12-08-sw2-ensemble-forward",
+        "2026-12-14-explosive-closes-only"
+      ],
+      "coversByCode": [
+        "src/lib/closes-daily.ts",
+        "src/lib/closes-daily.server.ts"
+      ],
+      "effective": "the first run of each covered reader after this code is deployed. No recorded session, list, pick, grade or verdict is rewritten or re-scored: the signals1-day record of 2026-12-21 keeps SITM as a sell, as written.",
+      "unchanged": "every rule, line, band, benchmark, cost, pass bar and judging date of the covered entries. No covered test's result was read for this amendment (none of the buy records has a graded forward session).",
+      "mustAlsoReport": "when a covered record is judged: how many of its sessions were formed before this amendment took effect, and on those sessions which names had a day where the scan's close was used against a disagreeing long store (kv closes-daily-union examples as kept each night; on 2026-12-21: AIIR, MGRT, SITM).",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-22-ratings4-union-long-store-wins' (an amendment of the covered entries; no verdict of its own).",
+      "entered": "2026-12-22 by the ratings4 builder, alone in its commit with its test-ledger mapping, before the code."
     }
   ]
 }
