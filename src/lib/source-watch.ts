@@ -432,7 +432,7 @@ export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   "feed:commod-curve": H72, "feed:commod-prices": H72, "feed:commod-sensitivity": H72, "feed:cpc-outlooks": H72, "feed:nhc-two": H72,
   "feed:sweep-kraken-oi": H72, "feed:sweep-okx-putcall": H72, "feed:sweep2-house-floor": H72, "feed:tftc-etf-flows": H72,
   "feed:sweep2-llama-defi": H72, "feed:sweep2-llama-stables": H72, "feed:openfda": H72,
-  "feed:coin-drivers-fng": H72, "feed:coin-drivers-stables": H72, "feed:coin-drivers-macro": H72, "feed:coin-eth-supply": H72,
+  "feed:crypto-mood-fng": H48, "feed:crypto-mood-flows": H72, "feed:coin-drivers-fng": H72, "feed:coin-drivers-stables": H72, "feed:coin-drivers-macro": H72, "feed:coin-eth-supply": H72,
   "feed:macro-fin-curve": H72,
   // daily releases (weekends and holidays allowed)
   "feed:chicagofed": D4, "feed:commod-real-yields": D4, "feed:commod-season": D4, "feed:nyfed-swaps": D4,

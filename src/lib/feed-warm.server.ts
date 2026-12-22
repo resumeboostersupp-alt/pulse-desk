@@ -78,6 +78,7 @@ export const WARM_JOBS: Readonly<Record<string, WarmJob>> = {
   "coin supply": { budgetMs: 10_000, run: async (d) => (await import("./coin-desk.server.ts")).loadSupply(d) },
   "bitcoin network": { budgetMs: 10_000, run: async (d) => (await import("./bitcoin-network.server.ts")).loadBitcoinNetwork(d) },
   "etf flows": { budgetMs: 10_000, run: async (d) => (await import("./bitcoin-network.server.ts")).loadEtfFlows(d) },
+  "crypto mood": { budgetMs: 12_000, run: async (d) => (await import("./crypto-mood.server.ts")).collectCryptoMood(d) },
   "coin drivers": { budgetMs: 12_000, run: async (d) => { const m = await import("./crypto-drivers.server.ts"); return ALL([m.loadFngHistory(d), m.loadStablesChart(d), m.loadEthSupply(d)]); } },
   "coin drivers macro": { budgetMs: 12_000, run: async (d) => (await import("./crypto-drivers.server.ts")).loadMacroDaily(d) },
   "crypto sweep": { budgetMs: 12_000, run: async (d) => (await import("./free-sweep.server.ts")).loadCryptoSweep(d) },

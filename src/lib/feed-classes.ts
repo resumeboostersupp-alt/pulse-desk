@@ -175,6 +175,9 @@ export const FEED_RULES: readonly FeedRule[] = [
   w("feed:mempool-network", 15 * MIN, "bitcoin network", ["mempool.space"]),
   w("feed:tftc-etf-flows", 3 * HOUR, "etf flows", ["www.tftc.io"]),
   w("feed:coin-drivers-fng", 6 * HOUR, "coin drivers", ["api.alternative.me"]),
+  // pipeline13 (2026-12-22): the Crypto tab's mood block, read by the collector, never by a page view (crypto-mood.server.ts).
+  w("feed:crypto-mood-fng", HOUR, "crypto mood", ["api.alternative.me"]),
+  w("feed:crypto-mood-flows", HOUR, "crypto mood", ["bitbo.io"]),
   w("feed:coin-drivers-stables", 12 * HOUR, "coin drivers", ["stablecoins.llama.fi"]),
   w("feed:coin-drivers-macro", 6 * HOUR, "coin drivers macro", YAHOO, "feeds", "read by the coin drivers day step too"),
   w("feed:coin-eth-supply", 6 * HOUR, "coin drivers", ["ultrasound.money"]),

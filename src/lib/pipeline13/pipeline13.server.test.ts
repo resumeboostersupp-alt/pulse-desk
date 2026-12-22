@@ -67,3 +67,33 @@ test("price-checks: the dry run lists CDT's unlisted reverse split and MECPF's t
   const late = (await runPipeline7(sql, new URLSearchParams("step=price-checks&apply=1"), () => Date.parse("2026-12-22T15:45:00Z"))) as { error?: string };
   assert.match(late.error ?? "", /writes only/);
 });
+
+const { collectCryptoMood, loadCryptoMoodKept, MOOD_FNG_KEY } = await import("../crypto-mood.server.ts");
+const { expectedCadenceMs, FEED_RULES } = await import("../feed-classes.ts");
+
+test("crypto mood: a page view reads the kept copies and asks no host; the collector writes them; both are warmed feeds", async () => {
+  const sql = await migratedDb();
+  const NOW = Date.parse("2026-12-22T15:37:00Z");
+  const asked: string[] = [];
+  const fetch = (async (url: string) => {
+    asked.push(new URL(url).host);
+    if (url.includes("alternative.me")) return new Response(JSON.stringify({ data: [{ value: "31", value_classification: "Fear", timestamp: String(Math.floor(NOW / 1000) - 3600) }] }), { status: 200, headers: { "content-type": "application/json" } });
+    return new Response("<html></html>", { status: 200, headers: { "content-type": "text/html" } });
+  }) as typeof globalThis.fetch;
+  const before = await loadCryptoMoodKept(NOW, { sql, fetch });
+  assert.equal(asked.length, 0, "a page view asks neither host");
+  assert.equal(before.fng, null);
+  assert.match(before.meta.fng.note ?? "", /collector reads them/);
+  const line = await collectCryptoMood({ sql, fetch, now: NOW });
+  assert.deepEqual([...new Set(asked)].sort(), ["api.alternative.me", "bitbo.io"]);
+  assert.match(line, /^crypto mood: fear and greed read 2026-12-22T15:37Z/);
+  const after = await loadCryptoMoodKept(NOW + 60_000, { sql, fetch });
+  assert.equal(after.fng?.days[0].value, 31);
+  assert.equal(after.meta.fng.readAt, new Date(NOW).toISOString());
+  assert.equal(asked.length, 2, "still no request from the page");
+  assert.equal((await sql.query("select 1 from kv where key = $1", [MOOD_FNG_KEY])).length, 1);
+  for (const k of ["feed:crypto-mood-fng", "feed:crypto-mood-flows"]) {
+    assert.equal(FEED_RULES.find((r) => r.key === k)?.cls, "warmed");
+    assert.equal(expectedCadenceMs(k), 3_600_000);
+  }
+});

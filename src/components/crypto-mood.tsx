@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { unreportedFunds, wholeDays } from "@/lib/outside/flow-days";
-import { loadCryptoMoodFn, type CryptoMood as Mood } from "@/lib/macro-extra.functions";
+import { SourceLine } from "@/components/feed-bits";
+import { loadCryptoMoodFn, type KeptCryptoMood as Mood } from "@/lib/macro-extra.functions";
 
 // Two outside readings the site already collects for its prediction-market cards, shown on the Crypto tab: a
 // published mood index and the daily money in and out of the US bitcoin funds. Facts from their named sources.
@@ -50,15 +51,13 @@ export function CryptoMood() {
           Two published readings, each from its named source. They are facts about the recent past, not this site's forecast, and neither has been tested here as a signal. The mood index is mostly Bitcoin's own recent price moves restated, and fund flows tend to follow the price as much as lead it.
         </p>
       </div>
-      {data === undefined && <p className="px-4 py-4 text-sm text-muted">Reading the outside sources…</p>}
+      {data === undefined && <p className="px-4 py-4 text-sm text-muted">Reading the kept copies…</p>}
       {data === null && <p className="px-4 py-4 text-sm text-down">The outside readings did not load.</p>}
       {data && (
         <div className="grid grid-cols-1 gap-3 px-4 py-3 lg:grid-cols-2">
           <div className="rounded-xl border border-border bg-bg px-4 py-3">
             <h3 className="text-sm font-medium">Crypto Fear and Greed Index</h3>
-            <p className="text-xs text-muted">
-              Source: {fng ? <a href={fng.page} target="_blank" rel="noreferrer" className="hover:text-primary hover:underline">alternative.me</a> : "alternative.me"}
-            </p>
+            <SourceLine source="alternative.me" href="https://alternative.me/crypto/fear-and-greed-index/" readAt={data.meta.fng.readAt} every={data.meta.fng.everyMs} note={data.meta.fng.note} />
             {fng && today ? (
               <>
                 <p className="mt-2">
@@ -90,15 +89,13 @@ export function CryptoMood() {
                 <p className="mt-2 text-xs text-muted">One number a day from 0 (extreme fear) to 100 (extreme greed), built by alternative.me from Bitcoin's recent swings and momentum, trading volume, social-media activity, Bitcoin's share of the crypto market and search trends. A description of mood, not a forecast of price.</p>
               </>
             ) : (
-              <p className="mt-2 text-sm text-muted">Not read this time.</p>
+              <p className="mt-2 text-sm text-muted">Not read yet: the site&apos;s collector reads it each half hour.</p>
             )}
           </div>
 
           <div className="rounded-xl border border-border bg-bg px-4 py-3">
             <h3 className="text-sm font-medium">Money into and out of the US bitcoin funds</h3>
-            <p className="text-xs text-muted">
-              Source: {flows ? <a href={flows.page} target="_blank" rel="noreferrer" className="hover:text-primary hover:underline">bitbo.io (BitcoinTreasuries.com)</a> : "bitbo.io (BitcoinTreasuries.com)"}
-            </p>
+            <SourceLine source="bitbo.io (BitcoinTreasuries.com)" href="https://bitbo.io/treasuries/etf-flows/" readAt={data.meta.flows.readAt} every={data.meta.flows.everyMs} note={data.meta.flows.note} />
             {flows && flowDays[0] ? (
               <>
                 <p className="mt-2">
@@ -143,7 +140,7 @@ export function CryptoMood() {
                 <p className="mt-2 text-xs text-muted">These funds hold bitcoin and trade like shares; each reports every trading day how much money came in (+) or went out (−), in millions of dollars. Money in means the fund bought bitcoin. The figures come out after the US market closes and issuers sometimes revise a day. Ethereum funds are not covered.</p>
               </>
             ) : (
-              <p className="mt-2 text-sm text-muted">Not read this time.</p>
+              <p className="mt-2 text-sm text-muted">Not read yet: the site&apos;s collector reads it each half hour.</p>
             )}
           </div>
         </div>

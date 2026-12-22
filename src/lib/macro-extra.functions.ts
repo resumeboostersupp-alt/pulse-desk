@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
-import type { CryptoMood, MacroExtra } from "@/lib/macro-extra.server";
+import type { MacroExtra } from "@/lib/macro-extra.server";
+import type { KeptCryptoMood } from "@/lib/crypto-mood.server";
 
+export type { KeptCryptoMood, MoodMeta } from "@/lib/crypto-mood.server";
 export type { BankLine, BlsLine, CryptoMood, EiaLine, KeyState, MacroExtra, NowcastRow, SectionKey, SectionMeta, StockLine, YieldLine } from "@/lib/macro-extra.server";
 export type { Auction, AuctionsView } from "@/lib/outside/treasury-auctions";
 export type { ClaimsRelease, ReleaseLine } from "@/lib/outside/release-times";
@@ -16,10 +18,11 @@ export const loadMacroExtraFn = createServerFn({ method: "GET" }).handler(async 
 });
 
 /** Outside readings for the Crypto tab: the fear and greed index and the US bitcoin funds' daily flows. */
-export const loadCryptoMoodFn = createServerFn({ method: "GET" }).handler(async (): Promise<CryptoMood | null> => {
+// pipeline13: from the kept copies the collector writes (crypto-mood.server.ts); a page view asks neither host.
+export const loadCryptoMoodFn = createServerFn({ method: "GET" }).handler(async (): Promise<KeptCryptoMood | null> => {
   try {
-    const { loadCryptoMood } = await import("@/lib/macro-extra.server");
-    return await loadCryptoMood(Date.now());
+    const { loadCryptoMoodKept } = await import("@/lib/crypto-mood.server");
+    return await loadCryptoMoodKept(Date.now());
   } catch {
     return null;
   }
