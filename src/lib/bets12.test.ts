@@ -91,3 +91,26 @@ test("props-book: the same rule", async () => {
   const settled = async () => ({ market: { result: "no", status: "settled" } });
   assert.equal(await gradePropsBookLine(sql, 40, { now: now + GRADE_ASK_GAP_MS + 60_000, kalshi: settled }), "props-book graded 2");
 });
+
+test("pairs: the stored lists' Kalshi-Polymarket pairs, flagged for the hand check, read on the real schema", async () => {
+  aliasImports();
+  const { readPairs } = await import("./bets12-pairs.server.ts");
+  const sql = await migratedDb();
+  const day = 86400_000;
+  const add = async (venue: string, id: string, key: string, closes: number, price: number) =>
+    sql`insert into bets (venue, id, event_id, event, outcome, category, price, match_key, closes_at, seen_at) values (${venue}, ${id}, ${`e-${id}`}, 'Q', 'O', '', ${price}, ${key}, ${iso(closes)}::timestamptz, now())`;
+  await add("kalshi", "K1", "fed cut | yes", now + 10 * day, 0.4);
+  await add("polymarket", "P1", "fed cut | yes", now + 10 * day + 3600_000, 0.42);
+  await add("kalshi", "K2", "gdp above 3 | yes", now + 5 * day, 0.3);
+  await add("polymarket", "P2", "gdp above 3 | yes", now + 40 * day, 0.7);
+  await add("kalshi", "K3", "x | y", now - day, 0.5); // closed: left out
+  await add("polymarket", "P3", "x | y", now + day, 0.5);
+  await add("kalshi", "K4", "", now + day, 0.5); // no key: never paired
+  const r = (await readPairs(sql)) as { summary: { pairs: number; clean: number; flagged: Record<string, number> }; open: Record<string, number>; sample: Array<{ kalshi: string; flags: string[] }> };
+  assert.equal(r.summary.pairs, 2);
+  assert.equal(r.summary.clean, 1);
+  assert.equal(r.summary.flagged["closes apart"], 1);
+  assert.equal(r.summary.flagged["prices apart"], 1);
+  assert.deepEqual(r.sample.find((x) => x.kalshi === "K2")?.flags, ["closes apart", "prices apart"]);
+  assert.equal(r.open.kalshi, 3);
+});

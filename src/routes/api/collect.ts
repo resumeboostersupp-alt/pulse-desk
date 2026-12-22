@@ -38,6 +38,14 @@ export const Route = createFileRoute("/api/collect")({
             const facts = await (await import("@/lib/db-health.server")).readDbFacts(await getSql());
             return Response.json({ items: (await import("@/lib/db-health")).judgeDb(facts), facts });
           }
+          // bets12: the Kalshi-Polymarket pairs the stored lists make, their flags and a fixed 50 for the hand check;
+          // read only, database window only (bets12-pairs.server.ts).
+          if (params.get("only") === "bets12-pairs") {
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, why: "outside the database window" }, { status: 409 });
+            const { getSql } = await import("@/lib/db");
+            return Response.json(await (await import("@/lib/bets12-pairs.server")).readPairs(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
           if (params.get("only") === "db-explain") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/db-health.server")).explainHot(await getSql())); }
           // pipeline3 stage B: the one-time reclaim of marketstack_tickers' space (owner yes 2026-12-20, reclaim.ts). Runs
           // only in minutes 5 to 9 of a half hour and only until it has succeeded once; the answer carries the sizes.
