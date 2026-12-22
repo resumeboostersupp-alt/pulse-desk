@@ -259,6 +259,81 @@ Each rating comes with its evidence line and its source. A caveat tells the agen
 - fix: Undervalued: beside the count, the list now says when its BUYs are every stock whose quality passes (fewer pass than a fifth of the list), so a rising count reads as more filings read, not more stocks getting cheap.
 - feature: Claude and ChatGPT tools: get_stock now returns the stock's ratings as the pages show them (Signal card or Every stock, Undervalued, model), each with its evidence line and source.
 
+
+## A6. Newest-bar jumps over 3x (coordinator, 15:30Z bar-spikes read)
+
+**What was wrong.** The bar-spikes step found 44 newest bars more than 3x from the close before. The fixture holds the 18
+named rows, for example CDT 0.019 to 1.35 and RETO 0.1275 to 6.66. None has a second store for the day. Such a bar is
+likely a reverse split no split list holds yet, or a bad bar.
+
+Read 15:31Z (audit1 screener s=):
+- CDT, QNME, OLB and AICOF read "watch" and ORGS "no signal" on that bar, and an Every stock row shows a day move in
+  the thousands of percent.
+- None of them is a BUY. None is in the 2026-12-21 signals1-day record or the explosive4-day record (read 15:32Z), so
+  no graded row is affected so far.
+
+**What changed** (amendment `2026-12-22-ratings4-newest-jump-not-rated`, committed alone before the code). Such a stock
+is not rated (code -7, with the reason on the row), and the Every stock row shows no day, 5-session or 20-session move,
+no 52-week high and no 63-day high, until a later close is stored.
+- It covers the Signal card, Signals today, list cells, the signals1 forward record and Every stock (and so
+  Opportunities and Best buys).
+- A recorded split confirms the bar (EMBJ's 4-for-1 keeps its move).
+- Test J1 checks the 18 real rows (failing-first.log: "SLMUF day move shown" on the base code).
+
+**Not changed, and why.** The day listing's `chg` (explosive board, Under $10 wide, listing movers) is
+pipeline13's area. The explosive board's formation is registered, so changing it needs its own amendment. Both are
+written down in `patches/ratings4-to-pipeline13.md`.
+
+**Read route after deploy.** `GET /api/collect?only=audit1&family=screener&s=CDT,QNME,OLB,AICOF,ORGS` (a read-only
+route). It should print `agree.page.rows`:
+- page -7 for each, with `rowWhy` beginning "Not rated and no moves shown: the newest close is";
+- `sameCode` true;
+- `row` null, until a later close is stored.
+
+## Part c: challengers (D and 6)
+
+**Registered before any outcome:** `2026-12-22-ratings4-buy-challengers-forward`, committed alone, before the code.
+It has two cells, each judged against all of the same session's Signal card BUYs. The labels and costs are the
+incumbent's: 20 sessions, against SPY, 0.5% under $5 and otherwise 0.2%.
+- **AVOID:** the BUYs not on the newest likely-laggard list. This tests the one strong past pattern, the laggard list,
+  used as stocks to avoid. It runs only on sessions after a list exists (the first is 2027-01-04).
+- **ABSTAIN:** the BUYs whose closes were neither thin (under 252 sessions) nor apart (stores disagreed, or a basis
+  change, in the window).
+- **Bar:** at least 60 graded sessions, a mean difference above 0, a Newey-West t (lag 19) of 2.0 or more, and the cell
+  keeping at least 80% of the BUYs. Holm over the two cells. Judged once, at 60 sessions or on 2027-06-30. Void under
+  20 sessions.
+- **Expected answer, written down first:** no difference in either cell.
+
+Formation is written by the collector step "signals today" from the first session after deploy (estimates kind
+`ratings4-challenger-day`, closed rows, written once). It reads only what that step holds for the session.
+
+The Screener check reports the cells beside the incumbent as `ratings.challengers`, labelled "challenger, not tested
+yet". Nothing changes on a page. A challenger replaces the incumbent only if the owner chooses it after it passes.
+
+**Not registered, with reasons:**
+- **Best buys with fair ties:** Best buys already breaks ties by dollar volume under its own registered entry. A second
+  ordering rule needs a held-out history run, which needs Actions (cicd2's area). Left.
+- **Filings facts:** none of the routes I read measures filings-facts coverage, so I can't show the 30% gate is met
+  (214 of 2,310 ranked stocks pass quality, but that is not coverage). Not registered; left.
+- **Learn8-style held-out history for the challengers:** needs a workflow run with the archive (cicd2/integrator).
+  The forward record above is the test that can be run from here.
+
+**D findings (fairness of the measured records):**
+- **Overlapping windows.** The 20-session records over 113 dates give about 28 independent windows, not 39,049. The
+  laggard's 120-session record gives about 4.7. The evidence line now says "today's listings only", and the t's are
+  Newey-West. Learn8's verdicts are not changed (register rule).
+- **Survivorship.** Learn8's history is built from today's listings only, so stocks that delisted are missing. That
+  biases a buy record up. The line says so; it cannot be fixed without delisted closes, which no allowed source gives.
+- **Lookahead.** The Undervalued list for D is built on D+1, so a filing made on D+1 enters it (A3). Every forward
+  record writes its formation before its outcome, and the challengers read nothing after the session (test X1).
+- **Costs:** included in every forward label (0.2% / 0.5%).
+- **Ties:** Signal card ranks are ties broken by symbol, but no record grades the rank, so the ties do not bias a
+  record.
+
+**Changelog lines (part c and A6):**
+- fix: A stock whose newest close jumped more than threefold with no second source (most often a reverse split not yet on file) is no longer rated or shown as a huge day move on the Signal card, Every stock, Opportunities or Best buys; the row says why, and the stock is rated again once a later close is stored.
+- model: Two challengers to the Signal card's BUY are now recorded each session (BUYs not on the likely-laggard list, and BUYs whose price history is complete and undisputed), written down with their pass bar before any result, so you can later see whether either beats the plain BUY; neither changes a rating unless you choose it.
+
 ## Read routes for the integrator (part a; all read-only, inside the window, after the deploy)
 
 1. **`/api/collect?only=audit1&family=screener&n=200`**

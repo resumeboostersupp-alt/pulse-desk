@@ -146,8 +146,7 @@ test("C2: every rating surface reads the one wording rule, and the stale or plai
     "../components/screener-every.tsx": /<VerdictBadge /,
     "../components/screener-opps.tsx": /PART_TEXT\[p\]\.status/,
     "../components/screener-best.tsx": /PART_TEXT\[p\]\.status/,
-    // undervalued-tab.tsx is tabs30's file: its evidence line and coverage sentence go to the integrator as a diff
-    // (patches/ratings4-undervalued-tab-for-integrator.diff); add it back here when that lands.
+    "../components/undervalued-tab.tsx": /ratingEvidence\("stocks-value", "buy"\)\.line/,
     "../components/model-rating.tsx": /ratingEvidence\("stocks-model"/,
     "../components/price-chart.tsx": /ratingEvidence\("stocks-indicator", "buy"\)\.line/,
     "./tab-buy-line.ts": /ratingEvidence\("stocks-indicator", "buy"\)\.line/,
