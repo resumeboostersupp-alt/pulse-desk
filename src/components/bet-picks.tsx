@@ -171,7 +171,13 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
                       {p.modelDisagrees && <span>a model disagrees</span>}
                     </span>
                     {w.quote && w.quote.quote && <FavouriteQuote venue={w.venue} rq={w.quote} now={now} />}
-                    {audit && audit.kind === "audit" && <span className="mt-1 block text-[13px] text-muted">Picks priced like this came true {(audit.came * 100).toFixed(0)} times in 100 ({audit.band.n.toLocaleString("en-US")} settled {VENUE[w.venue]} bets).</span>}
+                    {/* bets12: the pick's one line, its tested status and its price band's result after the fee (bet-evidence.ts). A board
+                       kept before it still shows how often picks priced like this came true. */}
+                    {w.tested ? (
+                      <span className="mt-1 block text-[13px] text-muted" data-pick-tested="">{w.tested}</span>
+                    ) : audit && audit.kind === "audit" ? (
+                      <span className="mt-1 block text-[13px] text-muted">Picks priced like this came true {(audit.came * 100).toFixed(0)} times in 100 ({audit.band.n.toLocaleString("en-US")} settled {VENUE[w.venue]} bets), before the fee; untested as an edge.</span>
+                    ) : null}
                     {record && record.kind === "atlas" && <span className="mt-1 block text-[13px] text-muted" suppressHydrationWarning>Kalshi's record: {record.sentence}.</span>}
                   </button>
                   {open === id && (

@@ -114,3 +114,45 @@ test("pairs: the stored lists' Kalshi-Polymarket pairs, flagged for the hand che
   assert.deepEqual(r.sample.find((x) => x.kalshi === "K2")?.flags, ["closes apart", "prices apart"]);
   assert.equal(r.open.kalshi, 3);
 });
+
+test("a pick's one line: status first, then its band's result after the fee, never firmer than the test", async () => {
+  const { pickEvidenceLine } = await import("./bet-evidence.ts");
+  const { bandOf } = await import("./bet-value.ts");
+  const band = bandOf(0.93);
+  const cell = (subject: string, n: number, result: number, verdict: string) => ({ venue: "kalshi", subject, band, n, questions: n, won: 0.9, wonLo: 0.88, wonHi: 0.92, price: 0.93, paid: 0.94, result, resultLo: result - 0.01, resultHi: result + 0.01, verdict, from: null, to: null });
+  const rec = (state: string, cells: unknown[], passed: unknown[] = []) => ({ cells, a: { state, judgeOn: "2027-06-30", passed } }) as never;
+  const sports = cell("Sports", 412, -0.011, "short");
+  const all = cell("All", 3412, -0.008, "short");
+  assert.match(pickEvidenceLine(rec("collecting", [sports, all]), "kalshi", "Sports", 0.93), /^Untested as an edge: its price-band test is collecting, judged 2027-06-30\. Our record: sides priced .* on Kalshi Sports made −1\.1¢ a share after the fee on 412 settled\.$/);
+  // Too few in its own subject: the exchange's every-subject cell.
+  assert.match(pickEvidenceLine(rec("collecting", [cell("Sports", 5, 0.2, "too few"), all]), "kalshi", "Sports", 0.93), /on Kalshi made −0\.8¢ a share after the fee on 3,412 settled/);
+  assert.match(pickEvidenceLine(rec("collecting", []), "kalshi", "Sports", 0.93), /no settled side priced .* on Kalshi in our record yet/);
+  assert.match(pickEvidenceLine(null, "kalshi", "Sports", 0.93), /^Untested as an edge/);
+  // Passed elsewhere is not passed here.
+  assert.match(pickEvidenceLine(rec("passed", [sports], [{ venue: "kalshi", subject: "Politics", band }]), "kalshi", "Sports", 0.93), /^Tested: did not pass in its price band/);
+  assert.match(pickEvidenceLine(rec("passed", [sports], [{ venue: "kalshi", subject: "Sports", band }]), "kalshi", "Sports", 0.93), /^Tested: passed in its price band/);
+  assert.match(pickEvidenceLine(rec("too few to tell", [sports]), "kalshi", "Sports", 0.93), /^Tested: too few to tell/);
+});
+
+test("no bet surface names a market's pick without its tested line, and none hard-codes one", async () => {
+  const { readFileSync, readdirSync } = await import("node:fs");
+  const dir = new URL("../components/", import.meta.url);
+  const files = readdirSync(dir).filter((f) => f.endsWith(".tsx"));
+  const naming = files.filter((f) => /Market's pick:/.test(readFileSync(new URL(f, dir), "utf8")) || />1 · Market's pick</.test(readFileSync(new URL(f, dir), "utf8")));
+  assert.deepEqual(naming.sort(), ["bet-picks.tsx", "bet-value.tsx"], "a new surface naming a pick must be added here with its line");
+  const picks = readFileSync(new URL("bet-picks.tsx", dir), "utf8");
+  assert.match(picks, /w\.tested \?/, "the likeliest winners print the pick's line");
+  assert.match(picks, /before the fee; untested as an edge/, "an older kept board still says what its figure is");
+  const value = readFileSync(new URL("bet-value.tsx", dir), "utf8");
+  assert.match(value, /Our record at this price/);
+  assert.match(value, /a share after fees/);
+  assert.match(value, /3 · Site's pick/);
+  // The verdict badge never stands alone: every file that draws a bets VerdictBadge also prints the record line.
+  for (const f of files) {
+    const src = readFileSync(new URL(f, dir), "utf8");
+    if (!/<VerdictBadge verdict=/.test(src)) continue;
+    assert.ok(/<VerdictLines verdict=|verdict\.record/.test(src), `${f} draws a bets verdict without its record line`);
+  }
+  const ledger = readFileSync(new URL("../lib/outside-ledger.server.ts", import.meta.url), "utf8");
+  assert.match(ledger, /pickEvidenceLine\(/);
+});

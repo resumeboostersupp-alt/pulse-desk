@@ -178,6 +178,11 @@ export type Pick = {
   url: string;
   closesAt: string | null;
   /**
+   * bets12: the pick's tested status and its price band's result after the fee, in one line (bet-evidence.ts), from
+   * the kept value record. Absent from boards kept before bets12, or when that record could not be read.
+   */
+  tested?: string | null;
+  /**
    * The prediction for the question, built by the same engine as the prediction box on the question itself
    * (src/lib/predict.ts): the pick, its chance, its quote, what a dollar returns if right after the fee, the
    * evidence (forward-record sources from the last two days, the audited band) and the confidence tier.
@@ -321,6 +326,19 @@ export async function picksBoard(sql: Sql, venueIn?: string): Promise<PicksBoard
     const s = sizes.get(k);
     const quote = fresh ?? storedQuote({ bid: top?.bid ?? null, ask: top?.ask ?? null, bidSize: s?.bidSize, askSize: s?.askSize, closesAt: w.closesAt, readAt: stampIso(top?.readAt ?? null), feeRate: w.venue === "polymarket" ? s?.feeRate ?? null : undefined });
     winners[i] = { ...w, quote: { line: favouriteLine(w.venue, w.prediction.pick.yesSide ? "yes" : "no", quote, now), quote, close: closeInfo(quote.closeTime ?? w.closesAt, quote.eventTime), source: fresh ? "live" : "stored" } };
+  }
+  // bets12: each pick's one line (tested status, then its band's result after the fee), from the kept value record.
+  try {
+    const [{ valueRecord }, { pickEvidenceLine }, { subjectOf }] = await Promise.all([import("@/lib/bet-value.server"), import("@/lib/bet-evidence"), import("@/lib/bets-board")]);
+    const rec = await valueRecord(sql);
+    // The winners were copied above (quotes), so the inputs map is read by venue and key, not by object.
+    const categoryOf = new Map<string, string>([...inputs].map(([p, inp]): [string, string] => [`${p.venue}|${p.key}`, inp.category ?? ""]));
+    for (let i = 0; i < winners.length; i++) {
+      const w = winners[i];
+      winners[i] = { ...w, tested: pickEvidenceLine(rec, w.venue, subjectOf(categoryOf.get(`${w.venue}|${w.key}`) ?? "", w.title), w.prediction.price) };
+    }
+  } catch {
+    /* the picks keep no line; the page says the record could not be read */
   }
   const record = await recordRead;
   const wrong = record.gaps
