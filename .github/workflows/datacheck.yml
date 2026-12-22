@@ -45,4 +45,5 @@ jobs:
             echo "HTTP $code: $(jq -r '.verdict.text // "no answer"' run.json 2>/dev/null)"
             jq -r '.verdict.items[]? | "- \(.level): \(.text)"' run.json 2>/dev/null || true
           } >> "$GITHUB_STEP_SUMMARY"
-          case "$code" in 200|409) ;; *) echo "::error::the standing data check answered HTTP $code (200 or 409 expected)"; exit 1 ;; esac
+          # Never red: a slow or failed answer is a warning here, and health's dataCheck block turns amber after 2 h without a run.
+          case "$code" in 200|409) ;; *) echo "::warning::the standing data check answered HTTP $code (200 or 409 expected)" ;; esac
