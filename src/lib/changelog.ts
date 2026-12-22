@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-22",
+    title: "Outside views on nearly every bet, and still no edge",
+    changes: [
+      { kind: "feature", text: "Bets priced under 2¢ or over 98¢ now show a base rate in the outside view column (of the settled bets priced like this one, the share that came true, with the count) instead of \"all but decided\", and a bet whose own kind has too few settled bets shows a pooled base rate; both are marked context, so almost every open bet (99.9%) now has an outside figure with its source." },
+      { kind: "model", text: "Finer base rates (by days to close or by how many outcomes a field lists), the price corrected by how such prices settled, base rates for nearly decided bets and pooled classes were each tested once against the market's own price on settled bets, the rule fixed on the earlier half (registered first): none matched or beat the market, so every outside figure stays context and no gap is drawn." },
+      { kind: "fix", text: "An outside figure is marked stale when its base-rate table is more than a day old, or when every source behind another venue's or a forecast's figure is more than three days old." },
+      { kind: "data", text: "The cross-venue matchers can now be measured: a read-only route draws a fixed, hash-ordered sample of candidate pairs for hand labelling (the matchers are unchanged until it is measured)." },
+    ],
+  },
+  {
+    date: "2026-12-22",
     title: "Leftovers fixed: fees, pauses, ages and health",
     changes: [
       { kind: "fix", text: "The standing data check no longer calls a kept set's fee or a fee-free Kalshi series' zero fee wrong: it judges each Kalshi leg at its series' published rate and names that rate, so a red fee reading is a real one." },
