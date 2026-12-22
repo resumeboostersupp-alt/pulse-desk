@@ -22,12 +22,12 @@
 import { gunzipSync, gzipSync } from "node:zlib";
 import type { Sql } from "./db.ts";
 import { periods, providerStops } from "./ingest/quota.ts";
-import { addDays, closeMinuteOf, isMarketOpen, lastClosedSession, newYorkNow, previousSession, sessionsBetween } from "./nyse-calendar.ts";
+import { addDays, closeMinuteOf, isMarketOpen, isSession, lastClosedSession, newYorkNow, previousSession, sessionsBetween } from "./nyse-calendar.ts";
 import { politeFetch } from "./polite-fetch.ts";
 import { claimRun, finishRun, holderName } from "./run-lock.ts";
 import {
   COMMODITIES, EMPTY_RUN_STOP, FIELDS, HARD_STOP, STOP_SHARE, HISTORY_TRIES, INDEX_WANTED, LANES, MAX_FUNDS_A_MONTH, MAX_INDEXES, MAX_ROWS, MAX_SYMBOLS, MS_HOST, MS_LABEL, MS_LICENCE, PACE_PAUSE_MS, PLANS, REFUSAL_PAUSE_MS, REQUEST_GAP_MS, SAMPLE_DAYS, SAMPLE_TICKERS, STEPS, WORLD_BONDS,
-  accuracyTable, askForms, cleanAdjusted, oneRowPerExDay, latestBySymbol, miscFigure, liveText, rtPerPass, msLabel, MS_UNCHECKED, flatRow, parseIntraday, type MsIntradayBar, benchmarkNames, capsFor, dayCapFor, laneDayFor, paceOf, requestsFor, cleanSymbol, compareTicker, costFromDrop, errorCodeOf, findMarketstackKey, gate, judge, keyLine, laneDayCap, liveVerdict, mergeState, newestStamp, miscRows, newState, olderBars, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, shapeOf, planBudget, progressText, rankQueue, refusalOf, sampleKey, settleCost, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
+  accuracyTable, askForms, cleanAdjusted, oneRowPerExDay, latestBySymbol, miscFigure, liveText, rtPerPass, msLabel, MS_UNCHECKED, flatRow, parseIntraday, type MsIntradayBar, benchmarkNames, capsFor, dayCapFor, laneDayFor, historyDayFor, paceOf, requestsFor, cleanSymbol, compareTicker, costFromDrop, errorCodeOf, findMarketstackKey, gate, judge, keyLine, laneDayCap, liveVerdict, mergeState, newestStamp, miscRows, newState, olderBars, packBars, pagination, parseDividends, parseEod, parseExchanges, parseSplits, parseTickers, shapeOf, planBudget, progressText, rankQueue, refusalOf, sampleKey, settleCost, toMs, unitsFor, unpackBars, urls, usageFromHeaders, withKey,
   type Accuracy, type Bar, type DirExchange, type Budget, type Caps, type CostModel, type Dividend, type Endpoint, type Field, type LaneId, type OtherSeries, type Pace, type Pack, type PlanId, type QueueSeed, type Shown, type Split, type State, type StepId, type TickerCheck,
 } from "./marketstack.ts";
 
@@ -236,7 +236,20 @@ async function ask(c: Ctx, endpoint: Endpoint, lane: LaneId, url: string, symbol
   if (!key) return { kind: "failed", why: "no key found" };
   const units = unitsFor(endpoint, symbols, s.cost);
   const laneMonth = c.budget.lanes[lane];
-  const take = await takeUnits(sql, { caps: { ...capsFor(s.plan), perDay: c.dayCap }, plan: s.plan, lane, laneMonth, laneDay: laneDayFor(lane, laneMonth, c.budget.phase, c.dayCap), units, now });
+  let laneDay = laneDayFor(lane, laneMonth, c.budget.phase, c.dayCap);
+  if (lane === "history" && c.budget.phase === "backfill") {
+    // pipeline13: history waits for what the closes, the rotation, the later tabs' stores, the pages' reads and the
+    // realtime pass have still to spend today (historyDayFor); none of their shares changes.
+    const p = periods(now);
+    const rows = await sql<{ id: string; used: number }>`select id, used from api_quota where win = 'day' and period = ${p.day} and (id = 'marketstack' or id like 'marketstack:%')`.catch(() => null);
+    if (rows) {
+      const usedToday = Object.fromEntries(LANES.map((l) => [l, Number(rows.find((r) => r.id === `marketstack:${l}`)?.used ?? 0)])) as Record<LaneId, number>;
+      const h = historyDayFor({ laneMonth, dayCap: c.dayCap, lanes: c.budget.lanes, usedToday, usedTodayAll: Number(rows.find((r) => r.id === "marketstack")?.used ?? 0), sessionDay: isSession(dayOf(now)), hourUtc: new Date(now).getUTCHours() });
+      if (usedToday.history + units > h.day) return { kind: "quota", why: `today's history share is spent (${h.kept.toLocaleString("en-US")} of today's cap kept for the closes, the rotation and the realtime pass)` };
+      laneDay = Math.max(1, h.day);
+    }
+  }
+  const take = await takeUnits(sql, { caps: { ...capsFor(s.plan), perDay: c.dayCap }, plan: s.plan, lane, laneMonth, laneDay, units, now });
   if (!take.ok) return { kind: "quota", why: take.why ?? "quota" };
   c.made++;
   c.units += units;
@@ -539,22 +552,55 @@ function matcher(batch: ReadonlyArray<{ symbol: string; ms_symbol: string }>, fo
   };
 }
 
-async function eodLane(c: Ctx, until: number, lane: "daily" | "catchup", target: string): Promise<{ asked: number; rows: number; stop: string | null }> {
+/**
+ * pipeline13: the listings a second source is wanted for, that the daily group and the rotation do not reach. Remeasure,
+ * reconcile and the big-move check compare a large one-session move with Marketstack's bar of the same sessions, but a
+ * listing a free source prices daily is skipped by the rotation (free_daily), so outside the 469 most-traded names
+ * Marketstack's newest bar stopped at 2026-12-11 for ABSI, NBTX and HEPS (pipeline12) and their rows stayed held. Each
+ * session, the US listings with a move past the step guard (screen_days ret1 at or past +45% or -31%) in the last
+ * MOVE_SESSIONS sessions, or whose every-stock row is more than 3x from its previous close, are asked in the daily
+ * lane's share (counted as "daily"), at most MOVE_NAMES a session, back to the session before the move.
+ */
+export const MOVE_SESSIONS = 15;
+export const MOVE_NAMES = 150;
+export async function movesDue(sql: Sql, target: string, limit: number): Promise<Array<{ symbol: string; ms_symbol: string; eod_day: string | null; scope?: string; from?: string }>> {
+  const since = stepBack(target, MOVE_SESSIONS);
+  return sql<{ symbol: string; ms_symbol: string; eod_day: string | null; scope?: string; from?: string }>`
+    with moved as (
+      select replace(symbol, '-', '.') as symbol, min(day) as day from screen_days where day > ${since}::date and (ret1 >= 0.45 or ret1 <= -0.3103) group by 1
+      union all
+      select replace(symbol, '-', '.'), price_day from universe_names where price_day > ${since}::date and price > 0 and prev_close > 0 and (price / prev_close > 3 or prev_close / price > 3)
+    ), m as (select symbol, min(day) as day from moved group by symbol)
+    select q.symbol, q.ms_symbol, q.scope, q.eod_day::text as eod_day, m.day::text as "from" from marketstack_queue q join m on m.symbol = q.symbol
+    where q.scope = 'us' and q.rank < 1000000 and (q.eod_asked is null or q.eod_asked < ${target}::date) and (q.eod_day is null or q.eod_day < ${target}::date)
+    order by m.day, q.rank limit ${limit}`.catch(() => []);
+}
+
+async function eodLane(c: Ctx, until: number, kind: "daily" | "catchup" | "moves", target: string): Promise<{ asked: number; rows: number; stop: string | null }> {
   const { s, sql, deps, budget } = c;
   const now = deps.now ?? Date.now;
+  const lane: "daily" | "catchup" = kind === "catchup" ? "catchup" : "daily";
   const every = lane === "daily" ? 1 : Math.max(1, budget.catchupEverySessions ?? 1);
   const cutoff = lane === "daily" ? stepBack(target, 1) : stepBack(target, every);
+  let movesLeft = MOVE_NAMES;
   let asked = 0;
   let stored = 0;
   let stop: string | null = null;
   while (until - now() >= STEP_FLOOR_MS) {
-    const due = lane === "daily"
+    if (kind === "moves" && movesLeft <= 0) break;
+    const due = kind === "moves"
+      ? await movesDue(sql, target, Math.min(MAX_SYMBOLS, movesLeft))
+      : lane === "daily"
       ? await sql<{ symbol: string; ms_symbol: string; eod_day: string | null; scope?: string }>`select symbol, ms_symbol, scope, eod_day::text as eod_day from marketstack_queue where ((scope = 'world' and rank = 0) or (scope = 'us' and rank <= ${budget.dailyNames})) and (eod_asked is null or eod_asked <= ${cutoff}::date) order by rank, symbol limit ${MAX_SYMBOLS}`
       : await sql<{ symbol: string; ms_symbol: string; eod_day: string | null; scope?: string }>`select symbol, ms_symbol, scope, eod_day::text as eod_day from marketstack_queue where ((scope = 'us' and rank > ${budget.dailyNames}) or (scope = 'world' and rank > 0)) and rank < 1000000 and not free_daily and (eod_asked is null or eod_asked <= ${cutoff}::date) order by eod_asked nulls first, rank limit ${MAX_SYMBOLS}`;
     if (!due.length) break;
     // The window: back to the oldest stored day among them, never more than 7 sessions (daily) or the lane's turn.
     const oldest = due.map((d) => d.eod_day?.slice(0, 10)).filter((d): d is string => !!d).sort()[0];
-    const sessions = Math.max(1, Math.min(lane === "daily" ? 7 : Math.max(every, 5), oldest ? sessionsBetween(oldest, target) : lane === "daily" ? 5 : every));
+    // A moved listing is asked back to the session before its move (and never more than MOVE_SESSIONS + 1).
+    const moveFrom = kind === "moves" ? due.map((d) => d.from?.slice(0, 10)).filter((d): d is string => !!d).sort()[0] : undefined;
+    const sessions = kind === "moves"
+      ? Math.max(2, Math.min(MOVE_SESSIONS + 1, moveFrom ? sessionsBetween(moveFrom, target) + 2 : 5))
+      : Math.max(1, Math.min(lane === "daily" ? 7 : Math.max(every, 5), oldest ? sessionsBetween(oldest, target) : lane === "daily" ? 5 : every));
     // Foreign listings go in a request of their own: an answer row that names only "SAP" must never be read as the US listing.
     const foreign = due[0].scope === "world";
     const batch = due.filter((d) => (d.scope === "world") === foreign).slice(0, Math.max(1, Math.min(MAX_SYMBOLS, Math.floor(MAX_ROWS / (sessions + 1)))));
@@ -576,6 +622,7 @@ async function eodLane(c: Ctx, until: number, lane: "daily" | "catchup", target:
     }
     // Asked for this session whether or not a row came back: a name is never asked twice for one session.
     await sql`update marketstack_queue set eod_asked = ${target}::date where symbol = any(${batch.map((b) => b.symbol)}::text[])`;
+    if (kind === "moves") movesLeft -= batch.length;
     await saveState(sql, s, now());
   }
   return { asked, rows: stored, stop };
@@ -586,9 +633,11 @@ async function stepEod(c: Ctx, until: number): Promise<string | null> {
   // Six hours after the close: the provider's end-of-day rows are in, and a row asked for is the finished session's.
   const target = lastClosedSession((c.deps.now ?? Date.now)(), 360);
   const a = await eodLane(c, until, "daily", target);
-  const b = a.stop || !c.budget.catchupNames ? { asked: 0, rows: 0, stop: null } : await eodLane(c, until, "catchup", target);
-  if (!a.asked && !b.asked && !a.stop && !b.stop) return null;
-  return `end of day ${target}: ${a.asked} most-traded and foreign names asked (${a.rows} rows)${b.asked ? `, ${b.asked} others in turn (${b.rows} rows)` : ""}${a.stop || b.stop ? `; ${a.stop ?? b.stop}` : ""}`;
+  // pipeline13: the listings with a large move that neither group reaches, before the rotation (see movesDue).
+  const m = a.stop ? { asked: 0, rows: 0, stop: null } : await eodLane(c, until, "moves", target);
+  const b = a.stop || m.stop || !c.budget.catchupNames ? { asked: 0, rows: 0, stop: null } : await eodLane(c, until, "catchup", target);
+  if (!a.asked && !b.asked && !m.asked && !a.stop && !b.stop && !m.stop) return null;
+  return `end of day ${target}: ${a.asked} most-traded and foreign names asked (${a.rows} rows)${m.asked ? `, ${m.asked} with a large move for the second source (${m.rows} rows)` : ""}${b.asked ? `, ${b.asked} others in turn (${b.rows} rows)` : ""}${a.stop || m.stop || b.stop ? `; ${a.stop ?? m.stop ?? b.stop}` : ""}`;
 }
 
 // ---------------------------------------------------------------- 15 years of history, one ticker at a time

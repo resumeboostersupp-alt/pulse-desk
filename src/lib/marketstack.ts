@@ -255,6 +255,28 @@ export const laneDayCap = (laneMonth: number): number => Math.max(1, Math.ceil(l
 export const laneDayFor = (lane: LaneId, laneMonth: number, phase: Budget["phase"], dayCap: number): number =>
   (lane === "history" && phase === "backfill") || lane === "directory" ? Math.max(1, Math.min(laneMonth, dayCap)) : lane === "probe" ? laneMonth : laneDayCap(laneMonth);
 
+/**
+ * pipeline13 (2026-12-22, owner: "We must ensure no staleness"): the lanes whose share of today history may not take.
+ * Read 15:30 UTC on 12-22: today's cap of 5,197 was spent by about 05:15 UTC, almost all by history (it may take the
+ * whole day while it is fetched, laneDayFor), which runs overnight before the closes are due (six hours after the
+ * close). So the closes of the most-traded names waited ("end of day 2026-12-21: 0 most-traded ... asked; waits:
+ * today's cap of 5,197 is reached") and the 1-minute pass made 0 requests all month (realtime 0 of 11,640). Nothing in
+ * the allocation changes: each lane keeps the share planBudget gives it; history only waits for what those lanes have
+ * still to spend today. The realtime share is kept on a session day until the close; from 22:00 UTC nothing is kept,
+ * so whatever the day's lanes left is still spent by history before the day ends.
+ */
+export const KEPT_FROM_HISTORY: readonly LaneId[] = ["daily", "catchup", "misc", "live", "realtime"];
+export const RELEASE_HOUR_UTC = 22;
+export function historyDayFor(a: { laneMonth: number; dayCap: number; lanes: Record<LaneId, number>; usedToday: Partial<Record<LaneId, number>>; usedTodayAll: number; sessionDay: boolean; hourUtc: number }): { day: number; kept: number } {
+  const used = (l: LaneId) => Math.max(0, Math.floor(a.usedToday[l] ?? 0));
+  const kept = a.hourUtc >= RELEASE_HOUR_UTC ? 0 : KEPT_FROM_HISTORY.reduce((sum, l) => {
+    if (l === "realtime" && (!a.sessionDay || a.hourUtc >= 21)) return sum;
+    return sum + Math.max(0, laneDayCap(a.lanes[l] ?? 0) - used(l));
+  }, 0);
+  const others = Math.max(0, a.usedTodayAll - used("history"));
+  return { day: Math.max(0, Math.min(a.laneMonth, a.dayCap - others - kept)), kept };
+}
+
 /** Today's and the month's use against the stop, where the month ends, and when the history is done. */
 export type Pace = { usedToday: number; dayCap: number; usedMonth: number; stop: number; daysLeft: number; projected: number; projectedAtPace: number; historyDone: number; historyOf: number; historyTickersADay: number; historyDays: number | null; historyDay: string | null; onCourse: boolean; text: string };
 export function paceOf(a: { now: number; usedMonth: number; usedToday: number; budget: Budget; history: { stored: number; empty: number; failed: number; todo: number | null }; providerLeft?: number | null; /** Today's cap as the server set it (todayCap); else computed here. */ dayCap?: number }): Pace {
