@@ -86,11 +86,42 @@ const wordsOf = (text: string) =>
  * "VP nominee", or "run" and "win", are different bets and must not be paired. Games are left out, because
  * their prices move by the minute and a stored price from one exchange cannot be set against the other's.
  */
-export function matchKey(question: string, outcome: string): string {
+export function matchKey(question: string, outcome: string, period = ""): string {
   if (/\bvs\.?(\s|$)/i.test(question)) return "";
   const q = wordsOf(question);
   const o = wordsOf(outcome);
-  return q && o && q !== o ? `${q} | ${o}` : "";
+  return q && o && q !== o ? `${q} | ${o}${period ? ` | y${period}` : ""}` : "";
+}
+
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+/** New York is five hours behind UTC in winter: a close at 04:59 UTC on 1 January is the last minute of 31 December there. */
+const ET_SHIFT_MS = 5 * 3600_000;
+
+/**
+ * datacheck1 (2026-12-22): the year a question's window ends in, so that the same words over different years are not
+ * one bet. matchKey drops "in", "before" and "by" as filler, so "Who will Trump pardon in 2027? (Grants before Jan 1,
+ * 2028)" and "Who will Trump pardon before 2027?" made one key, and Kalshi's "Where will Putin and Zelenskyy next meet?
+ * (Before Dec 31, 2028)" paired with Polymarket's question that ends on 31 December 2027 (bets12-pairs hand check, 4 of
+ * the 50 sampled pairs). In order: the last "before/by <date>" the text states (its last covered day's year: "before Jan
+ * 1, 2028" is 2027, "before 2027" is 2026); else the year the text names ("2026-27 season" is 2027; several: the last);
+ * else the year of the close in New York; else "". Pure.
+ */
+export function periodYear(text: string, closesAt: string | null | undefined): string {
+  const t = String(text ?? "");
+  const deadlines = [...t.matchAll(/\b(before|by)\s+(?:([a-z]{3})[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+)?(20\d\d)\b/gi)];
+  const last = deadlines.at(-1);
+  if (last) {
+    const year = Number(last[4]);
+    const month = last[2] ? MONTHS.indexOf(last[2].toLowerCase()) : -1;
+    if (last[2] && month < 0) return String(year);
+    if (month < 0) return String(year - 1);
+    const day = Date.UTC(year, month, Number(last[3]));
+    return String(new Date(last[1].toLowerCase() === "before" ? day - 86400_000 : day).getUTCFullYear());
+  }
+  const years = [...t.replace(/\b(20\d\d)\s*[-/–]\s*(\d\d)\b/g, (_, a: string, b: string) => `${a.slice(0, 2)}${b}`).matchAll(/\b(20\d\d)\b/g)].map((m) => Number(m[1]));
+  if (years.length) return String(Math.max(...years));
+  const c = closesAt ? Date.parse(closesAt) : NaN;
+  return Number.isFinite(c) ? String(new Date(c - ET_SHIFT_MS).getUTCFullYear()) : "";
 }
 
 const RUNG_UNITS: Record<string, number> = { k: 1e3, thousand: 1e3, m: 1e6, mm: 1e6, million: 1e6, b: 1e9, bn: 1e9, billion: 1e9, t: 1e12, trillion: 1e12 };
@@ -274,7 +305,7 @@ export function fromKalshi(event: KalshiEvent): Bet[] {
         : `https://kalshi.com/markets/${String(event.series_ticker ?? event.event_ticker).toLowerCase()}`,
       exclusive: event.mutually_exclusive === true,
       other: "",
-      matchKey: matchKey(title, label),
+      matchKey: matchKey(title, label, periodYear(`${title} ${clean(event.sub_title, 60)}`, when(m.close_time))),
       bidSize: bid != null && bid > 0 ? num(m.yes_bid_size_fp) : null,
       askSize: ask != null && ask < 1 ? num(m.yes_ask_size_fp) : null,
       feeRate: null,
@@ -358,7 +389,7 @@ export function fromPolymarket(event: PolyEvent): Bet[] {
       // Polymarket marks winner-take-all groups this way.
       exclusive: event.negRisk === true,
       other: named ? second : "",
-      matchKey: named || label === title ? "" : matchKey(title, label),
+      matchKey: named || label === title ? "" : matchKey(title, label, periodYear(title, when(m.endDate) ?? when(event.endDate))),
       bidSize: null,
       askSize: null,
       feeRate: polymarketFeeRate(m),

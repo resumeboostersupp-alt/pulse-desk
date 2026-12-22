@@ -1,0 +1,10 @@
+## 1. pairing (main's bets.ts, pairs.test.ts first test)
+✖ the 50 hand-checked pairs: the four over another year no longer pair, the 46 one-question pairs still do (44.175916ms)
+ℹ pass 0
+ℹ fail 1
+✖ failing tests:
+✖ the 50 hand-checked pairs: the four over another year no longer pair, the 46 one-question pairs still do (44.175916ms)
+  +   'Where will Putin and Zelenskyy next meet? (Before Dec 31, 2028) / Hungary',
+  +   'Who will Trump pardon in 2027? (Grants before Jan 1, 2028) / Jensen Huang',
+  +   'Where will Putin and Zelenskyy next meet? (Before Dec 31, 2028) / Finland',
+  +   'Where will Putin and Zelenskyy next meet? (Before Dec 31, 2028) / United States'

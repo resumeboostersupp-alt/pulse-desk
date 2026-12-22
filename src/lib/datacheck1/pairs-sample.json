@@ -1,0 +1,456 @@
+{
+"readAt": "2026-12-22T19:30:06.746Z",
+"note": "bets12-pairs read 2026-12-22 19:30Z: the fixed 50 for the hand check (event, outcome, close on each exchange) and the hand check's verdict: true = a different question (another year)",
+"rows": [
+[
+"Next French presidential election winner? (In 2027)",
+"\u00c9ric Zemmour",
+"2028-05-30T14:00:00Z",
+"French Presidential Election Winner",
+"\u00c9ric Zemmour",
+"2027-04-19T03:59:00Z",
+false
+],
+[
+"Where will Putin and Zelenskyy next meet? (Before Dec 31, 2028)",
+"Hungary",
+"2028-12-31T04:59:00Z",
+"Where will Putin and Zelenskyy meet next?",
+"Hungary",
+"2028-01-01T04:59:00Z",
+true
+],
+[
+"2028 Democratic presidential nominee (In 2028)",
+"Kamala Harris",
+"2028-11-07T15:00:00Z",
+"Democratic Presidential Nominee 2028",
+"Kamala Harris",
+"2028-11-08T04:59:00Z",
+false
+],
+[
+"Minnesota Democratic Senate nominee? (2027) (Minnesota (D))",
+"Ilhan Omar",
+"2027-11-02T14:00:00Z",
+"2027 Minnesota Senate Democratic Nominee",
+"Ilhan Omar",
+"2027-08-11T03:59:00Z",
+false
+],
+[
+"2028 Republican presidential nominee (In 2028)",
+"Erika Kirk",
+"2028-11-07T15:00:00Z",
+"Republican Presidential Nominee 2028",
+"Erika Kirk",
+"2028-11-08T04:59:00Z",
+false
+],
+[
+"2028 Republican presidential nominee (In 2028)",
+"Doug Burgum",
+"2028-11-07T15:00:00Z",
+"Republican Presidential Nominee 2028",
+"Doug Burgum",
+"2028-11-08T04:59:00Z",
+false
+],
+[
+"2027 Nobel Peace Prize winner (In 2027)",
+"Jimmy Lai",
+"2027-12-31T15:00:00Z",
+"Nobel Peace Prize Winner 2027",
+"Jimmy Lai",
+"2028-04-01T03:59:00Z",
+false
+],
+[
+"2028 Democratic presidential nominee (In 2028)",
+"Barack Obama",
+"2028-11-07T15:00:00Z",
+"Democratic Presidential Nominee 2028",
+"Barack Obama",
+"2028-11-08T04:59:00Z",
+false
+],
+[
+"NHL Ted Lindsay Award (2026-27 NHL season)",
+"Cole Caufield",
+"2027-07-07T14:00:00Z",
+"NHL Ted Lindsay Award Winner",
+"Cole Caufield",
+"2027-07-01T03:59:00Z",
+false
+],
+[
+"2027 French Presidential Election: who will be on the ballot? (Before Jun 30, 2027)",
+"\u00c9douard Philippe",
+"2027-06-30T14:00:00Z",
+"2027 French Presidential Election: who will be on the ballot?",
+"\u00c9douard Philippe",
+"2027-04-18T23:59:00Z",
+false
+],
+[
+"Which bills will become law in 2026? (Before Jan 1, 2027)",
+"NO FAKES Act",
+"2027-01-01T15:00:00Z",
+"Which bills will become law in 2026?",
+"NO FAKES Act",
+"2026-12-31T00:00:00Z",
+false
+],
+[
+"2028 Republican presidential nominee (In 2028)",
+"Mike Johnson",
+"2028-11-07T15:00:00Z",
+"Republican Presidential Nominee 2028",
+"Mike Johnson",
+"2028-11-08T04:59:00Z",
+false
+],
+[
+"2028 Republican VP nominee (In 2028)",
+"Vivek Ramaswamy",
+"2028-11-07T15:00:00Z",
+"Republican VP Nominee 2028",
+"Vivek Ramaswamy",
+"2028-11-08T04:59:00Z",
+false
+],
+[
+"2028 Republican VP nominee (In 2028)",
+"Byron Donalds",
+"2028-11-07T15:00:00Z",
+"Republican VP Nominee 2028",
+"Byron Donalds",
+"2028-11-08T04:59:00Z",
+false
+],
+[
+"2028 Democratic presidential nominee (In 2028)",
+"Andy Beshear",
+"2028-11-07T15:00:00Z",
+"Democratic Presidential Nominee 2028",
+"Andy Beshear",
+"2028-11-08T04:59:00Z",
+false
+],
+[
+"2027 French Presidential Election: who will be on the ballot? (Before Jun 30, 2027)",
+"Teddy Riner",
+"2027-06-30T14:00:00Z",
+"2027 French Presidential Election: who will be on the ballot?",
+"Teddy Riner",
+"2027-04-18T23:59:00Z",
+false
+],
+[
+"Miyazaki gubernatorial election winner? (in 2026)",
+"Shunji Kono",
+"2027-12-27T15:00:00Z",
+"Miyazaki Gubernatorial Election Winner",
+"Shunji Kono",
+"2026-12-28T04:59:00Z",
+false
+],
+[
+"NHL Ted Lindsay Award (2026-27 NHL season)",
+"Connor Bedard",
+"2027-07-07T14:00:00Z",
+"NHL Ted Lindsay Award Winner",
+"Connor Bedard",
+"2027-07-01T03:59:00Z",
+false
+],
+[
+"2028 Republican VP nominee (In 2028)",
+"Thomas Massie",
+"2028-11-07T15:00:00Z",
+"Republican VP Nominee 2028",
+"Thomas Massie",
+"2028-11-08T04:59:00Z",
+false
+],
+[
+"Next French presidential election winner? (In 2027)",
+"Michel Barnier",
+"2028-05-30T14:00:00Z",
+"French Presidential Election Winner",
+"Michel Barnier",
+"2027-04-19T03:59:00Z",
+false
+],
+[
+"Who will leave the Trump administration before 2028? (Before Jan 1, 2028)",
+"Lee Zeldin",
+"2028-01-01T04:59:00Z",
+"Who will leave Trump Administration before 2028?",
+"Lee Zeldin",
+"2028-01-01T04:59:00Z",
+false
+],
+[
+"Who will leave the Trump administration before 2028? (Before Jan 1, 2028)",
+"Tom Homan",
+"2028-01-01T04:59:00Z",
+"Who will leave Trump Administration before 2028?",
+"Tom Homan",
+"2028-01-01T04:59:00Z",
+false
+],
+[
+"2028 Democratic presidential nominee (In 2028)",
+"Adam Hamilton",
+"2028-11-07T15:00:00Z",
+"Democratic Presidential Nominee 2028",
+"Adam Hamilton",
+"2028-11-07T00:00:00Z",
+false
+],
+[
+"2027 Nobel Peace Prize winner (In 2027)",
+"Pope Leo XIV",
+"2027-12-31T15:00:00Z",
+"Nobel Peace Prize Winner 2027",
+"Pope Leo XIV",
+"2028-04-01T03:59:00Z",
+false
+],
+[
+"NHL Ted Lindsay Award (2026-27 NHL season)",
+"Martin Necas",
+"2027-07-07T14:00:00Z",
+"NHL Ted Lindsay Award Winner",
+"Martin Necas",
+"2027-07-01T03:59:00Z",
+false
+],
+[
+"Who will Trump pardon in 2027? (Grants before Jan 1, 2028)",
+"Jensen Huang",
+"2028-01-01T15:00:00Z",
+"Who will Trump pardon before 2027?",
+"Jensen Huang",
+"2027-01-01T04:59:00Z",
+true
+],
+[
+"Who will win the Ballon d'Or in 2027? (In 2027)",
+"Desire Doue",
+"2027-12-31T04:59:00Z",
+"Ballon d'Or Winner 2027",
+"Desire Doue",
+"2028-01-01T04:59:00Z",
+false
+],
+[
+"Next French presidential election winner? (In 2027)",
+"Xavier Bertrand",
+"2028-05-30T14:00:00Z",
+"French Presidential Election Winner",
+"Xavier Bertrand",
+"2027-04-19T03:59:00Z",
+false
+],
+[
+"Next French presidential election winner? (In 2027)",
+"Val\u00e9rie P\u00e9cresse",
+"2028-05-30T14:00:00Z",
+"French Presidential Election Winner",
+"Val\u00e9rie P\u00e9cresse",
+"2027-04-19T03:59:00Z",
+false
+],
+[
+"2028 Democratic presidential nominee (In 2028)",
+"Andrew Yang",
+"2028-11-07T15:00:00Z",
+"Democratic Presidential Nominee 2028",
+"Andrew Yang",
+"2028-11-08T04:59:00Z",
+false
+],
+[
+"2028 Democratic presidential nominee (In 2028)",
+"John Fetterman",
+"2028-11-07T15:00:00Z",
+"Democratic Presidential Nominee 2028",
+"John Fetterman",
+"2028-11-08T04:59:00Z",
+false
+],
+[
+"Which bills will become law in 2026? (Before Jan 1, 2027)",
+"Critical-minerals stockpile",
+"2027-01-01T15:00:00Z",
+"Which bills will become law in 2026?",
+"Critical-minerals stockpile",
+"2027-01-01T04:59:00Z",
+false
+],
+[
+"2028 Republican presidential nominee (In 2028)",
+"Candace Owens",
+"2028-11-07T15:00:00Z",
+"Republican Presidential Nominee 2028",
+"Candace Owens",
+"2028-11-08T04:59:00Z",
+false
+],
+[
+"Minnesota Democratic Senate nominee? (2027) (Minnesota (D))",
+"Will Stancil",
+"2027-11-02T14:00:00Z",
+"2027 Minnesota Senate Democratic Nominee",
+"Will Stancil",
+"2027-08-11T03:59:00Z",
+false
+],
+[
+"2028 Republican VP nominee (In 2028)",
+"Josh Hawley",
+"2028-11-07T15:00:00Z",
+"Republican VP Nominee 2028",
+"Josh Hawley",
+"2028-11-08T04:59:00Z",
+false
+],
+[
+"2028 Republican presidential nominee (In 2028)",
+"Byron Donalds",
+"2028-11-07T15:00:00Z",
+"Republican Presidential Nominee 2028",
+"Byron Donalds",
+"2028-11-08T04:59:00Z",
+false
+],
+[
+"Eurovision Winner 2027 (In 2027)",
+"Albania",
+"2027-12-31T15:00:00Z",
+"Eurovision Winner 2027",
+"Albania",
+"2027-05-16T03:59:00Z",
+false
+],
+[
+"Next French presidential election winner? (In 2027)",
+"Christine Lagarde",
+"2028-05-30T14:00:00Z",
+"French Presidential Election Winner",
+"Christine Lagarde",
+"2027-04-19T03:59:00Z",
+false
+],
+[
+"Next French presidential election winner? (In 2027)",
+"Marine Le Pen",
+"2028-05-30T14:00:00Z",
+"French Presidential Election Winner",
+"Marine Le Pen",
+"2027-04-19T03:59:00Z",
+false
+],
+[
+"2028 Republican presidential nominee (In 2028)",
+"Eric Trump",
+"2028-11-07T15:00:00Z",
+"Republican Presidential Nominee 2028",
+"Eric Trump",
+"2028-11-08T04:59:00Z",
+false
+],
+[
+"2028 Republican presidential nominee (In 2028)",
+"Marco Rubio",
+"2028-11-07T15:00:00Z",
+"Republican Presidential Nominee 2028",
+"Marco Rubio",
+"2028-11-08T04:59:00Z",
+false
+],
+[
+"Eurovision Winner 2027 (In 2027)",
+"Croatia",
+"2027-12-31T15:00:00Z",
+"Eurovision Winner 2027",
+"Croatia",
+"2027-05-16T03:59:00Z",
+false
+],
+[
+"NHL Ted Lindsay Award (2026-27 NHL season)",
+"Tim Stutzle",
+"2027-07-07T14:00:00Z",
+"NHL Ted Lindsay Award Winner",
+"Tim Stutzle",
+"2027-07-01T03:59:00Z",
+false
+],
+[
+"Where will Putin and Zelenskyy next meet? (Before Dec 31, 2028)",
+"Finland",
+"2028-12-31T04:59:00Z",
+"Where will Putin and Zelenskyy meet next?",
+"Finland",
+"2028-01-01T04:59:00Z",
+true
+],
+[
+"Where will Putin and Zelenskyy next meet? (Before Dec 31, 2028)",
+"United States",
+"2028-12-31T04:59:00Z",
+"Where will Putin and Zelenskyy meet next?",
+"United States",
+"2028-01-01T04:59:00Z",
+true
+],
+[
+"2027 French Presidential Election: who will be on the ballot? (Before Jun 30, 2027)",
+"Rapha\u00ebl Glucksmann",
+"2027-06-30T14:00:00Z",
+"2027 French Presidential Election: who will be on the ballot?",
+"Rapha\u00ebl Glucksmann",
+"2027-04-18T23:59:00Z",
+false
+],
+[
+"2028 Democratic presidential nominee (In 2028)",
+"Josh Shapiro",
+"2028-11-07T15:00:00Z",
+"Democratic Presidential Nominee 2028",
+"Josh Shapiro",
+"2028-11-08T04:59:00Z",
+false
+],
+[
+"2027 French Presidential Election: who will be on the ballot? (Before Jun 30, 2027)",
+"Fran\u00e7ois Hollande",
+"2027-06-30T14:00:00Z",
+"2027 French Presidential Election: who will be on the ballot?",
+"Fran\u00e7ois Hollande",
+"2027-04-18T23:59:00Z",
+false
+],
+[
+"2028 Democratic presidential nominee (In 2028)",
+"Elissa Slotkin",
+"2028-11-07T15:00:00Z",
+"Democratic Presidential Nominee 2028",
+"Elissa Slotkin",
+"2028-11-08T04:59:00Z",
+false
+],
+[
+"Next French presidential election winner? (In 2027)",
+"Mathilde Panot",
+"2028-05-30T14:00:00Z",
+"French Presidential Election Winner",
+"Mathilde Panot",
+"2027-04-19T03:59:00Z",
+false
+]
+]
+}

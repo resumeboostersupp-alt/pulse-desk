@@ -32,7 +32,8 @@ test("a Kalshi event becomes one bet per quoted market", () => {
   assert.equal(bets[0].volumeDay, 12);
   // The link ends in the event's own code. The series alone opens whichever event is listed first.
   assert.equal(bets[0].url, "https://kalshi.com/markets/kxelonmars/will-elon-musk-visit-mars-in-his-lifetime/kxelonmars-99");
-  assert.equal(bets[0].matchKey, "elon his lifetime mars musk visit | mars");
+  // datacheck1: the key ends with the year the question's window ends in ("Before 2099": its last day is in 2098).
+  assert.equal(bets[0].matchKey, "elon his lifetime mars musk visit | mars | y2098");
   assert.equal(bets[0].closesAt, "2099-08-01T04:59:00.000Z");
   assert.equal(bets[0].exclusive, false);
 });
