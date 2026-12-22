@@ -1,0 +1,47 @@
+name: sentiment5 fund flows history test
+
+# Scores register 2026-12-22-sentiment5-btc-fund-flows-history once (registered and pushed before this file, its scorer
+# or any flow-to-return figure existed). Reads two public hosts once each: TFTC's data.json (CC BY 4.0) and Coinbase
+# Exchange's BTC-USD daily candles. Reads nothing from the site and writes nothing to it; no secret is used. The result
+# is the "sentiment5-flows" artifact (flows-results.ts and flows-run.log, aggregates only), committed by hand.
+# Runs when its own inputs change on the sentiment5 builder branch. No schedule.
+on:
+  push:
+    branches: [builder/sentiment5]
+    paths:
+      - .github/workflows/sentiment5-flows.yml
+      - scripts/sentiment5-flows.mjs
+      - src/lib/sentiment5/flows.ts
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sentiment5-flows
+  cancel-in-progress: false
+
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: The arithmetic's own tests first
+        run: node --experimental-strip-types --test src/lib/sentiment5/flows.test.ts
+      - name: Score once
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          git rev-parse HEAD > "$RUNNER_TEMP/out/commit.txt"
+          node --experimental-strip-types scripts/sentiment5-flows.mjs "$RUNNER_TEMP/out/flows-results.ts" "$RUNNER_TEMP/out/flows-run.log"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: sentiment5-flows
+          retention-days: 90
+          path: |
+            ${{ runner.temp }}/out/flows-results.ts
+            ${{ runner.temp }}/out/flows-run.log
+            ${{ runner.temp }}/out/commit.txt
