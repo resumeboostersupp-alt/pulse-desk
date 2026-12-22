@@ -111,7 +111,7 @@ test("the forward record: once a day from 12:00 UTC, never rewritten, only event
     await sql.query(`insert into bet_outside (venue, event_id, read) values ('kalshi', 'KXJAN', $1::jsonb)`, [JSON.stringify({ v: 1, at: new Date(noon).toISOString(), state: "same", rows: [row("polymarket", "exchange", "KXJAN-CUT", 0.3, noon), row("polymarket", "exchange", "KXJAN-HOLD", 0.65, noon)], consensus: null, family: "fed", why: null, checked: { crowdMarkets: 0, crowdSources: [], crowdAt: null } })]);
 
     assert.match(await writeViewMarks(sql, [], Date.parse("2026-12-14T11:59:00Z")), /wait for 12:00 UTC/);
-    assert.match(await writeOutsideViews(sql, { now: noon }), /1 view marks for 2026-12-14$/);
+    assert.match(await writeOutsideViews(sql, { now: noon, ladder: false }), /1 view marks for 2026-12-14$/);
     const [m] = (await sql.query(`select * from bet_view_marks`)) as Array<Record<string, unknown>>;
     assert.equal(m.outcome_id, "KXJAN-HOLD", "the registered focus: the first outcome in price order that a source prices");
     assert.equal(m.version, 1);
@@ -120,10 +120,10 @@ test("the forward record: once a day from 12:00 UTC, never rewritten, only event
     assert.equal((m.sources as Array<{ source: string }>)[0].source, "polymarket");
     // A later run the same day writes nothing and changes nothing.
     await sql.query(`update bet_outside set read = jsonb_set(read, '{rows,1,pairs,0,chance}', '0.99')`);
-    assert.match(await writeOutsideViews(sql, { now: noon + 3600_000 }), /view marks written today \(1\)$/);
+    assert.match(await writeOutsideViews(sql, { now: noon + 3600_000, ladder: false }), /view marks written today \(1\)$/);
     assert.equal(((await sql.query(`select chance from bet_view_marks`)) as Array<{ chance: number }>)[0].chance, 0.65);
     // The next day: a new row.
-    assert.match(await writeOutsideViews(sql, { now: noon + 86400_000 }), /1 view marks for 2026-12-15$/);
+    assert.match(await writeOutsideViews(sql, { now: noon + 86400_000, ladder: false }), /1 view marks for 2026-12-15$/);
 
     // Judgement: nothing before the date; once on it; never again.
     assert.equal(await judgeViewTests(sql, Date.parse("2026-12-30T12:00:00Z")), "view tests: nothing to judge yet");

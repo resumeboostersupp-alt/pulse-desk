@@ -112,7 +112,7 @@ test("the step writes one row per event with outside evidence, the board sorts a
     const before = await valueBoard(sql, { venue: "kalshi", hasView: true });
     assert.equal(before.cards.length, 0);
     assert.match(before.viewSummary.line, /No outside-view record is stored yet/);
-    assert.match(await writeOutsideViews(sql, { now: NOW }), /^outside views: 2 of 4 events have outside evidence \(1 with an outside view, 1 with coverage, 1 gaps beyond fees and spread\); (view marks wait for 12:00 UTC|\d+ view marks for \d{4}-\d\d-\d\d|view marks written today \(\d+\))$/);
+    assert.match(await writeOutsideViews(sql, { now: NOW, ladder: false }), /^outside views: 2 of 4 events have outside evidence \(1 with an outside view, 1 with coverage, 1 gaps beyond fees and spread\); (view marks wait for 12:00 UTC|\d+ view marks for \d{4}-\d\d-\d\d|view marks written today \(\d+\))$/);
     const rows = await viewRows(sql, "kalshi");
     assert.deepEqual([...rows.keys()].sort(), ["kalshi|KXCUT", "kalshi|KXPROXY"]);
     const cut = rows.get("kalshi|KXCUT")!;
@@ -148,7 +148,7 @@ test("the step writes one row per event with outside evidence, the board sorts a
     assert.equal((await valueBoard(sql, { venue: "kalshi", sort: "drop table" })).sort, "default", "an unknown order is the default");
     // An event that loses its evidence loses its row; a closed event too.
     await sql.query(`delete from bet_outside where event_id = 'KXPROXY'`);
-    assert.match(await writeOutsideViews(sql, { now: NOW + 1000 }), /^outside views: 1 of 4 events/);
+    assert.match(await writeOutsideViews(sql, { now: NOW + 1000, ladder: false }), /^outside views: 1 of 4 events/);
     assert.deepEqual([...(await viewRows(sql)).keys()], ["kalshi|KXCUT"]);
     assert.equal(calls.length, 0, "neither the step nor the page asks an outside host");
   } finally {

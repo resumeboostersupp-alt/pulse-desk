@@ -46,7 +46,7 @@ const COLS = "venue, event_id, at, version, outcome_id, label, market, chance, g
  * Rewrite bet_outside_view from the stored outside rows, the stored media readings and the stored prices. One row per
  * open event with any outside evidence; rows of events that no longer have any (or have closed) are removed.
  */
-export async function writeOutsideViews(sql: Sql, deps: { now?: number; open?: typeof openEventsPriced } = {}): Promise<string> {
+export async function writeOutsideViews(sql: Sql, deps: { now?: number; open?: typeof openEventsPriced; /** false: leave the ladder's forward record out (tests of this step alone). */ ladder?: boolean } = {}): Promise<string> {
   const now = deps.now ?? Date.now();
   const at = new Date(now).toISOString();
   const [events, outside, media] = await Promise.all([
@@ -89,7 +89,9 @@ export async function writeOutsideViews(sql: Sql, deps: { now?: number; open?: t
   await sql.query(`delete from bet_outside_view where at < $1::timestamptz`, [at]);
   const withView = rows.filter((r) => r.chance != null && r.sources > 0).length;
   const marks = await writeViewMarks(sql, marked, now).catch((e: unknown) => `view marks failed: ${e instanceof Error ? e.message : "unknown"}`);
-  return `outside views: ${rows.length} of ${events.length} events have outside evidence (${withView} with an outside view, ${rows.filter((r) => r.coverage7 > 0).length} with coverage, ${rows.filter((r) => r.beyond).length} gaps beyond fees and spread); ${marks}`;
+  // outside1: the ladder's forward record (2026-12-22-outside1-ladder-forward), once a day from 12:00 UTC, after the rows above.
+  const ladder = deps.ladder === false ? "" : `; ${await import("../outside1/ladder.server.ts").then((m) => m.writeLadderMarks(sql, now)).catch((e: unknown) => `ladder marks failed: ${e instanceof Error ? e.message : "unknown"}`)}`;
+  return `outside views: ${rows.length} of ${events.length} events have outside evidence (${withView} with an outside view, ${rows.filter((r) => r.coverage7 > 0).length} with coverage, ${rows.filter((r) => r.beyond).length} gaps beyond fees and spread); ${marks}${ladder}`;
 }
 
 /** Every stored row, by "venue|eventId". A few hundred small rows; an absent table or an empty one reads as no rows. */

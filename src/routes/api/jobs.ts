@@ -936,6 +936,21 @@ export const Route = createFileRoute("/api/jobs")({
             if ("error" in page) return Response.json({ ok: false, error: page.error }, { status: 500 });
             return Response.json({ ok: true, ...page }, noStore);
           }
+          const o1 = params.get("outside1");
+          if (o1) {
+            // outside1: read only, database window only. inventory: every open event by family, its outside view before
+            // (the stored one alone) and after (the ladder), and why there is none; rates: the base-rate table worked out
+            // now and not kept; forward: the ladder's forward record and, from its judge date, its grade (printed only).
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, why: "outside the database window" }, { status: 409 });
+            const [{ getSql }, L] = await Promise.all([import("@/lib/db"), import("@/lib/outside1/ladder.server")]);
+            const sql = await getSql();
+            const noStore = { headers: { "cache-control": "no-store" } };
+            if (o1 === "inventory") return Response.json(await L.readInventory(sql), noStore);
+            if (o1 === "rates") return Response.json(await L.readRatesDry(sql), noStore);
+            if (o1 === "forward") return Response.json(await L.readForward(sql), noStore);
+            return Response.json({ ok: false, error: "outside1 is one of inventory, rates, forward" }, { status: 400 });
+          }
           const infra = params.get("infra");
           if (infra) {
             // infra-a (2026-12-14): whether Yahoo has any daily history for the currencies with none stored (7 requests).

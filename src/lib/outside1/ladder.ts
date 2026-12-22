@@ -405,3 +405,21 @@ export function ladderChip(l: Pick<Ladder, "best" | "none" | "gap">): string {
   const head = b.id === "a" ? (b.n === 1 ? "elsewhere" : `${b.n} sources`) : b.name;
   return `${head} ${pct} · ${tail}`;
 }
+
+const ageWords = (h: number | null) => (h == null ? null : h < 1 ? `${Math.max(1, Math.round(h * 60))} min old` : h < 48 ? `${Math.round(h)} h old` : `${Math.round(h / 24)} days old`);
+
+/** One rung in one line, for the hover and the panel's list: figure, source, age, n, rule, record. */
+export function rungLine(r: Rung): string {
+  const fig = r.chance == null ? "no figure" : `${Math.round(r.chance * 100)}%`;
+  const age = ageWords(r.ageHours);
+  const n = r.id === "c" ? `n ${r.n?.toLocaleString("en-US")} sides` : r.id === "a" ? `${r.n} ${r.n === 1 ? "source" : "sources"}` : `${r.n} outcomes`;
+  return `${r.name[0].toUpperCase()}${r.name.slice(1)}: ${fig} (${[n, age].filter(Boolean).join(", ")}). ${r.rule} ${r.recordLine}`;
+}
+
+/** The hover of the board cell: every rung, then what the cell's wording means. */
+export function ladderTitle(l: Ladder): string {
+  const head = l.label ? `Outside views of "${l.label}"${l.market != null ? ` (the market: ${Math.round(l.market * 100)}%)` : ""}:` : "Outside views:";
+  if (!l.rungs.length) return `${head} none. ${l.none ?? ""}`.trim();
+  const tail = l.gap != null ? "The gap is shown because this view's own record matches or beats the market and the gap is larger than the cost to act." : "Shown as context: no view here has a record on settled questions that matches or beats the market, so no gap is drawn and none is a pick.";
+  return `${head}\n${l.rungs.map(rungLine).join("\n")}\n${tail}`;
+}

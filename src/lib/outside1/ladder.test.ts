@@ -139,3 +139,13 @@ test("the card's ladder: best rung first, context unless its record passes, neve
   assert.equal(few.none, "few settled, n=12");
   assert.equal(ladderOf(inputs({ outcome: { id: "KXA-1", label: "x", price: 0.99, category: "" } })).none, "priced under 2¢ or over 98¢: all but decided");
 });
+
+test("the hover lists every rung with its record, and says why no gap is drawn", async () => {
+  const { ladderTitle } = await import("./ladder.ts");
+  const l = ladderOf(inputs({ view: { chance: 0.23, sources: 2, at: "2026-12-22T12:00:00Z", cost: 0.02, beyond: true, proxies: 0 } }));
+  const t = ladderTitle(l);
+  assert.match(t, /^Outside views of "45 to 46°" \(the market: 21%\):\n2 venues and forecasts: 23% \(2 sources, 2 h old\)\. The same question/);
+  assert.match(t, /\nBase rate: 28% \(n 40 sides, 2 h old\)\. Of 40 settled Kalshi KXA sides priced 20-30¢/);
+  assert.match(t, /Shown as context: no view here has a record/);
+  assert.equal(ladderTitle(ladderOf(inputs({ rates: null }))), 'Outside views of "45 to 46°" (the market: 21%): none. the base rates have not been worked out yet');
+});

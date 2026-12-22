@@ -132,8 +132,11 @@ export type ValueRecord = {
 };
 
 /** Works out the record and both forward tests from the database. Reads only; exported for the PGLite test. */
-export async function computeValueRecord(sql: Sql, now = Date.now()): Promise<ValueRecord> {
-  const marks = marksOf((await sql.query(RECORD_SQL)) as unknown as Array<Record<string, unknown>>);
+export async function computeValueRecord(sql: Sql, now = Date.now(), onRaw?: (raw: Array<Record<string, unknown>>) => void): Promise<ValueRecord> {
+  const raw = (await sql.query(RECORD_SQL)) as unknown as Array<Record<string, unknown>>;
+  // outside1: the ladder's base rates are worked out from these same rows (no query of their own).
+  onRaw?.(raw);
+  const marks = marksOf(raw);
   const aMarks = marksOf((await sql.query(TEST_A_SQL)) as unknown as Array<Record<string, unknown>>);
   const late: LateRow[] = ((await sql.query(LATE_SQL)) as unknown as Array<Record<string, unknown>>).flatMap((r) => {
     const price = num(r.entry_price);
@@ -152,7 +155,15 @@ const isRecord = (x: unknown): x is ValueRecord => x != null && typeof x === "ob
 /** The record and the forward tests, kept in kv for six hours; one caller works them out again, the rest read the copy. */
 export async function valueRecord(sql: Sql): Promise<ValueRecord> {
   const { keptOrRun } = await import("@/lib/bets.server");
-  return keptOrRun(sql, "bet-value-record", RECORD_KEPT_MS, isRecord, () => computeValueRecord(sql));
+  return keptOrRun(sql, "bet-value-record", RECORD_KEPT_MS, isRecord, async () => {
+    let raw: Array<Record<string, unknown>> = [];
+    const rec = await computeValueRecord(sql, Date.now(), (r) => {
+      raw = r;
+    });
+    // outside1: the base-rate table, kept beside the record each time the record is worked out again.
+    await import("@/lib/outside1/ladder.server").then((m) => m.keepRatesFrom(sql, raw)).catch(() => undefined);
+    return rec;
+  });
 }
 
 // ------------------------------------------------------------------ kept checks (kv only: never re-run from a page)
@@ -292,6 +303,10 @@ export type ValueBoard = {
   viewSummary: import("@/lib/bet-outside/view-board").BoardViewSummary;
   /** The stored outside-view row of each card on the page that has one, by card key: the figures the board sorts and filters by. */
   viewRows: Record<string, import("@/lib/bet-outside/view-board").ViewRow>;
+  /** outside1: the outside-view ladder of each card on the page (best rung first, each with its record), by card key. Absent from an older server. */
+  ladders?: Record<string, import("@/lib/outside1/ladder").Ladder>;
+  /** outside1: the best rung of every event in scope, counted: another venue or forecast, a base rate, an even split, few settled, none. */
+  ladderCounts?: { a: number; c: number; d: number; few: number; none: number; passing: number };
   sort: import("@/lib/bet-outside/view-board").ViewSort;
   filter: import("@/lib/bet-outside/view-board").ViewFilter & { coverage?: "few" | "enough" };
   /** betsmedia4: events in scope by good stories about the question (the 0 / 1-2 / 3-5 / 6+ buckets); null when the coverage filter is off. */
@@ -378,6 +393,8 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now(), timi
   const vbP = import("@/lib/bet-outside/view-board");
   const storedP = time("outside views", import("@/lib/bet-outside/view.server").then((m) => m.viewRows(sql, venue === "both" ? undefined : venue)).catch(() => new Map<string, import("@/lib/bet-outside/view-board").ViewRow>()));
   const countsP = coverage ? time("story counts", storyCounts(sql)) : Promise.resolve(null);
+  // outside1: the base-rate table the record keeps beside itself (kv; never worked out from a page).
+  const ratesP = time("base rates", import("@/lib/outside1/ladder.server").then((m) => m.keptRates(sql)).catch(() => null));
   // bets5: every question's verdict from the board's verdicts (one context read per five minutes, no query after).
   const ctxP = time("verdict context", import("@/lib/bet-verdict.server").then((m) => m.verdictContext(sql, now)).catch(() => null));
   // The hour-ago price from the site's own path (Kalshi gives no hour move).
@@ -410,6 +427,22 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now(), timi
   const kept = betsOn ? sorted.filter(isBuy).sort((a, b) => (verdictOf.get(b.key)?.edge ?? -Infinity) - (verdictOf.get(a.key)?.edge ?? -Infinity)) : sorted;
   const offset = Math.max(0, Math.min(Math.floor(Number(q.offset) || 0), Math.max(0, kept.length - 1)));
   const cards = kept.slice(offset, offset + VALUE_PAGE);
+  // outside1: each event's outside-view ladder (no query: the stored rows, the kept base rates and the cards).
+  at = Date.now();
+  const [{ cardLadder }, rates] = await Promise.all([import("@/lib/outside1/ladder-card"), ratesP]);
+  const catOf = new Map(rows.map((r) => [`${r.venue}|${r.id}`, r.category ?? ""]));
+  const ladderOfCard = (c: EventCard) => cardLadder(c, stored.get(c.key), rates, (id) => catOf.get(`${c.venue}|${id}`) ?? "", now);
+  const ladderCounts = { a: 0, c: 0, d: 0, few: 0, none: 0, passing: 0 };
+  for (const c of inScope) {
+    const l = ladderOfCard(c);
+    if (l.best) {
+      ladderCounts[l.best.id === "b" ? "a" : l.best.id]++;
+      if (l.best.record === "passes") ladderCounts.passing++;
+    } else if (l.none?.startsWith("few settled")) ladderCounts.few++;
+    else ladderCounts.none++;
+  }
+  const ladders = Object.fromEntries(cards.map((c) => [c.key, ladderOfCard(c)]));
+  if (timings) timings["ladders (no query)"] = Date.now() - at;
   // The cards' 24-hour paths.
   const hourAgo = new Map<string, number>();
   for (const r of await hourP) {
@@ -460,6 +493,8 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now(), timi
     mediaSummary,
     viewSummary,
     viewRows: Object.fromEntries(cards.flatMap((c) => (stored.has(c.key) ? [[c.key, stored.get(c.key)!]] : []))),
+    ladders,
+    ladderCounts,
     sort,
     filter: coverage ? { ...filter, coverage } : filter,
     coverageCounts,
