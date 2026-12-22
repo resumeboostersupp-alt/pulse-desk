@@ -427,7 +427,7 @@ export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   "feed:noaa-tides": H48, "feed:nws-afd": H48, "feed:nws-alerts": H48, "feed:okx-positioning": H48,
   "feed:polymarket-history": H48, "feed:sweep-paprika": H48, "feed:sweep-poly-politics": H48,
   "feed:sweep2-deribit-basis": H48, "feed:sweep2-okx-liq": H48,
-  "feed:fed-path": H48, "feed:news-moves": H48, "feed:politics-history": H48,
+  "feed:fed-path": H48, "feed:news-moves": H48, "feed:news-board": H48, "feed:politics-history": H48,
   // every few hours
   "feed:commod-curve": H72, "feed:commod-prices": H72, "feed:commod-sensitivity": H72, "feed:cpc-outlooks": H72, "feed:nhc-two": H72,
   "feed:sweep-kraken-oi": H72, "feed:sweep-okx-putcall": H72, "feed:sweep2-house-floor": H72, "feed:tftc-etf-flows": H72,

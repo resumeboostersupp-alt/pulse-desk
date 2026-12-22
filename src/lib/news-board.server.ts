@@ -199,6 +199,12 @@ export type NewsBoardDeps = {
   now?: number;
   /** For tests: the keyed helpers (they keep their own allowance per process). */
   keyed?: { guardian?: typeof guardianHeadlines; nyt?: typeof nytHeadlines; gnews?: typeof gnewsHeadlines };
+  /**
+   * sentiment6: which readers to ask. "keyless" (the collector's kept copy: BBC, CNBC, Bing, Hacker News), "keyed" (the
+   * Guardian, NYT and GNews searches, which keep their own daily allowance and are asked by the page view only), or
+   * "all" (the default, as before).
+   */
+  only?: "all" | "keyless" | "keyed";
 };
 
 async function getText(f: typeof fetch, url: string, headers: Record<string, string>): Promise<string | null> {
@@ -245,13 +251,16 @@ export async function loadNewsBoardData(deps: NewsBoardDeps = {}): Promise<NewsB
     sources.push({ id, name, host, status: got == null ? "failed" : got > 0 ? "read" : "empty", count: got ?? 0, note: got == null ? "did not answer" : got > 0 ? `${got} headline${got === 1 ? "" : "s"}${okNote}` : "answered with no headlines", at });
   };
 
+  const only = deps.only ?? "all";
+  const keyless = only !== "keyed";
   const [listed, bbc, cnbc, bing, hn] = await Promise.all([
     (deps.listed ?? defaultListed)().catch(() => [] as ListedName[]),
-    getText(f, BBC, { "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" }),
-    getText(f, CNBC, RSS_HEADERS),
-    Promise.all(TOPIC_QUERIES.map(async ([topic, q]) => ({ topic, xml: await getText(f, bingUrl(q), RSS_HEADERS) }))),
-    getText(f, hnUrl(now), { "User-Agent": "PulseDesk/1.0", Accept: "application/json" }),
+    keyless ? getText(f, BBC, { "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" }) : null,
+    keyless ? getText(f, CNBC, RSS_HEADERS) : null,
+    keyless ? Promise.all(TOPIC_QUERIES.map(async ([topic, q]) => ({ topic, xml: await getText(f, bingUrl(q), RSS_HEADERS) }))) : [],
+    keyless ? getText(f, hnUrl(now), { "User-Agent": "PulseDesk/1.0", Accept: "application/json" }) : null,
   ]);
+  if (keyless) {
 
   const bbcItems = bbc == null ? null : safe(() => parseBbc(bbc));
   for (const item of bbcItems ?? []) raw.push({ item, via: "BBC Business" });
@@ -283,6 +292,7 @@ export async function loadNewsBoardData(deps: NewsBoardDeps = {}): Promise<NewsB
   }
   for (const item of hnItems ?? []) raw.push({ item, via: "Hacker News", hint: "technology" });
   status("hn", "Hacker News (stories over 100 points, last two days)", "hn.algolia.com", hnItems ? hnItems.length : null);
+  }
 
   // The keyed searches: one topic after another, so each provider's own pace rule decides how many go out now.
   const keyedList: Array<[string, string, string, string, typeof guardianHeadlines]> = [
@@ -291,7 +301,7 @@ export async function loadNewsBoardData(deps: NewsBoardDeps = {}): Promise<NewsB
     ["gnews", "GNews", "gnews.io", GNEWS_ENV, keyed.gnews],
   ];
   await Promise.all(
-    keyedList.map(async ([id, name, host, envName, read]) => {
+    (only === "keyless" ? [] : keyedList).map(async ([id, name, host, envName, read]) => {
       if (!String(env[envName] ?? "").trim()) {
         sources.push({ id, name, host, status: "no-key", count: 0, note: `not read: ${envName} is not set`, at });
         return;
@@ -316,6 +326,58 @@ export async function loadNewsBoardData(deps: NewsBoardDeps = {}): Promise<NewsB
     });
   return { at, items: dedupe(items).slice(0, 400), sources, companies: patterns.length };
 }
+
+/** sentiment6: the collector's kept copy of the keyless readers and the page's keyed searches, as one board. */
+export function mergeBoards(kept: NewsBoard, live: NewsBoard): NewsBoard {
+  return { at: kept.at, items: dedupe([...kept.items, ...live.items]).slice(0, 400), sources: [...kept.sources, ...live.sources], companies: Math.max(kept.companies, live.companies) };
+}
+
+/** The News tab board's kept copy: written by the collector's warm step, read by page views from the store only. */
+export const NEWS_BOARD_KEY = "feed:news-board";
+export const NEWS_BOARD_EVERY_MS = 30 * 60_000;
+
+/**
+ * A fetch for loadNewsBoardData that goes through a kept feed's getter. The board's own reader swallows errors, so a
+ * refusal is kept in `refused` and rethrown by the caller once the board is read: the feed then pauses as every kept
+ * feed does after a refusal, and no host is asked again on the next run.
+ */
+export function fetchVia(get: (url: string, init?: { headers?: Record<string, string>; as?: "text" }) => Promise<unknown | null>, refused: { first: unknown }, isRefusal: (e: unknown) => boolean): typeof fetch {
+  return (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+    try {
+      const text = await get(url, { headers: (init?.headers ?? {}) as Record<string, string>, as: "text" });
+      return typeof text === "string" ? new Response(text, { status: 200 }) : new Response(null, { status: 502 });
+    } catch (e) {
+      if (refused.first == null && isRefusal(e)) refused.first = e;
+      throw e;
+    }
+  }) as typeof fetch;
+}
+
+/**
+ * The keyless half of the board, kept in kv for NEWS_BOARD_EVERY_MS. The collector reads it (warm step "news board");
+ * a page view passes storeOnly and never asks these hosts itself while a copy is kept.
+ */
+export async function loadNewsBoardKept(deps: { now?: number; storeOnly?: boolean; sql?: unknown; fetch?: typeof fetch } = {}): Promise<{ data: NewsBoard | null; readAt: string | null; note: string | null }> {
+  const { loadFeed, FeedRefused } = await import("./feed-cache.server.ts");
+  const now = deps.now ?? Date.now();
+  const v = await loadFeed<NewsBoard>(
+    {
+      key: NEWS_BOARD_KEY, source: "The News tab's headline readers", refreshMs: NEWS_BOARD_EVERY_MS, budgetMs: 25_000, timeoutMs: 8000,
+      read: async (get) => {
+        const refused: { first: unknown } = { first: null };
+        const b = await loadNewsBoardData({ now, only: "keyless", fetch: fetchVia(get as never, refused, (e) => e instanceof FeedRefused) });
+        if (refused.first) throw refused.first;
+        return b.items.length ? b : null;
+      },
+    },
+    { now, ...(deps.storeOnly ? { storeOnly: true } : {}), ...(deps.sql ? { sql: deps.sql as never } : {}), ...(deps.fetch ? { fetch: deps.fetch } : {}) },
+  );
+  return { data: v.data, readAt: v.readAt, note: v.note };
+}
+
+/** A kept copy older than this is not shown by a page view: the page reads every reader itself, as before. */
+export const NEWS_BOARD_STALE_MS = 2 * NEWS_BOARD_EVERY_MS + 15 * 60_000;
 
 function safe<T>(f: () => T[]): T[] {
   try {

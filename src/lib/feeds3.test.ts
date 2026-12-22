@@ -92,14 +92,14 @@ test("feed check: a warmed feed is judged by its rule even with no stored cadenc
 test("feed check: on-view feeds are judged when viewed; unlisted and retired keys never reach the header's counts", () => {
   const rows = [
     { key: "feed:coin-tape:ALGO", value: { at: NOW - 3 * H, every: MIN } },
-    { key: "feed:coin-tape:ETH", value: { at: NOW - 3 * H, every: MIN, failures: 4 } },
+    { key: "feed:coin-tape:ADA", value: { at: NOW - 3 * H, every: MIN, failures: 4 } },
     { key: "feed:some-old-thing", value: { at: NOW - 30 * H } },
     { key: "feed:bybit-positioning", value: { at: NOW - 300 * H, every: 30 * MIN } },
   ];
   const v = judgeFeeds(rows, NOW);
   assert.equal(v.feeds.find((f) => f.key === "feed:coin-tape:ALGO")?.state, "ok", "three hours old is fine for a tape nobody opened");
   assert.equal(v.onView.failing, 1);
-  assert.ok(v.problems.some((p) => p.key === "feed:coin-tape:ETH" && p.cls === "on-view"));
+  assert.ok(v.problems.some((p) => p.key === "feed:coin-tape:ADA" && p.cls === "on-view"));
   assert.ok(!v.problems.some((p) => p.key === "feed:coin-tape:ALGO"));
   assert.equal(v.unlisted, 1);
   assert.ok(!v.feeds.some((f) => f.key === "feed:bybit-positioning"), "retired keys are left out");

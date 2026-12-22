@@ -12,7 +12,13 @@ export const loadNewsBoard = createServerFn({ method: "GET" }).handler(async ():
   try {
     const now = Date.now();
     if (!kept || now - kept.at >= KEEP_MS) {
-      const value = import("@/lib/news-board.server").then((m) => m.loadNewsBoardData({ now }));
+      // sentiment6: the keyless readers come from the collector's kept copy (no request from a page view); the keyed
+      // searches keep their own allowance and are asked here. With no kept copy yet, every reader is asked, as before.
+      const value = import("@/lib/news-board.server").then(async (m) => {
+        const kept = await m.loadNewsBoardKept({ now, storeOnly: true }).catch(() => null);
+        if (!kept?.data || !kept.readAt || now - Date.parse(kept.readAt) > m.NEWS_BOARD_STALE_MS) return m.loadNewsBoardData({ now });
+        return m.mergeBoards(kept.data, await m.loadNewsBoardData({ now, only: "keyed" }));
+      });
       kept = { at: now, value };
       value.catch(() => {
         if (kept?.value === value) kept = null;

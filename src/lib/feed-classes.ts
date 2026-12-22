@@ -51,6 +51,9 @@ export const LIVE_TARGET = 0.99;
 /** How many half-hour samples the always-live monitor keeps (24 hours). */
 export const LIVE_SAMPLES = 48;
 
+/** sentiment6: the coins whose tapes the collector keeps (the largest by market value); every other coin's tape is on view. */
+export const WARM_TAPE_COINS = ["BTC", "ETH", "SOL", "XRP", "DOGE"] as const;
+
 const w = (key: string, everyMs: number, job: string, hosts: readonly string[], lane: WarmLane = "feeds", why?: string): FeedRule => ({ key, cls: "warmed", everyMs, job, hosts, lane, ...(why ? { why } : {}) });
 const v = (key: string, everyMs: number, why: string, prefix = false): FeedRule => ({ key, cls: "on-view", everyMs, why, ...(prefix ? { prefix } : {}) });
 const r = (key: string, everyMs: number, why: string): FeedRule => ({ key, cls: "retired", everyMs, why });
@@ -251,6 +254,10 @@ export const FEED_RULES: readonly FeedRule[] = [
   w("feed:politics-history", 3 * HOUR, "politics history", PM, "bets"),
   w("feed:sweep-poly-politics", HOUR, "politics sweep", PM, "bets"),
   w("feed:polymarket-big-trades", 15 * MIN, "polymarket big trades", PM, "bets"),
+  // sentiment6: the News tab board (its keyless readers; the keyed searches stay with the page view) and the five largest
+  // coins' tapes are kept by the collector, so a page view needs no request and the copy is judged by its cadence.
+  w("feed:news-board", 30 * MIN, "news board", ["feeds.bbci.co.uk", "hn.algolia.com", "search.cnbc.com", "www.bing.com"]),
+  ...WARM_TAPE_COINS.map((c) => w(`feed:coin-tape:${c}`, MIN, "coin tapes", ["api.exchange.coinbase.com"], "feeds", "a largest coin's tape: kept by the collector every half hour; its page still reads through after a minute")),
   // ---- on view: per symbol, or the page's own question
   v("feed:coin-tape:", MIN, "one coin's trade tape, read when its page is open", true),
   v("feed:coin-history:", 30 * MIN, "one coin's OKX history, read when its page is open", true),

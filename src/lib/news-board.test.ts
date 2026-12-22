@@ -2,7 +2,7 @@
 //   node --experimental-strip-types --test src/lib/news-board.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dedupe, filterItems, groupByTopic, loadNewsBoardData, namePatterns, nearSame, normTitle, parseBbc, symbolsIn, topicOf, type NewsItem } from "./news-board.server.ts";
+import { dedupe, fetchVia, filterItems, groupByTopic, loadNewsBoardData, mergeBoards, namePatterns, nearSame, normTitle, parseBbc, symbolsIn, topicOf, type NewsItem } from "./news-board.server.ts";
 
 const item = (over: Partial<NewsItem>): NewsItem => ({ title: "t", url: "https://a.example/1", outlet: "X", via: "X", date: "2026-12-05T10:00:00.000Z", topic: "other", symbols: [], ...over });
 
@@ -95,4 +95,44 @@ test("loader: a keyed reader with a key is asked through its own helper", async 
   assert.equal(g?.count, 4);
   assert.equal(board.items.find((i) => i.title === "Story on politics")?.topic, "politics");
   assert.ok(!JSON.stringify(board).includes("k".repeat(20)));
+});
+
+test("sentiment6: the kept copy reads the keyless readers only, the page adds the keyed searches, and the two merge into one board", async () => {
+  const asked: string[] = [];
+  const fakeFetch = (async (input: string | URL | Request) => {
+    asked.push(new URL(String(input)).hostname);
+    return new Response(`<item><title>Stocks slide on Wall Street</title><link>https://www.bbc.co.uk/news/a</link><pubDate>Fri, 05 Dec 2026 11:00:00 GMT</pubDate></item>`, { status: 200 });
+  }) as typeof fetch;
+  const keyedCalls: string[] = [];
+  const fake = async (q: string) => {
+    keyedCalls.push(q);
+    return [{ title: `Story on ${q}`, outlet: "The Guardian", url: `https://www.theguardian.com/${q.replace(/\s/g, "-")}`, date: "2026-12-05T10:00:00Z" }];
+  };
+  const env = { GUARDIAN_API_KEY: "k".repeat(20) };
+  const now = Date.parse("2026-12-05T12:00:00Z");
+  const kept = await loadNewsBoardData({ fetch: fakeFetch, env, keyed: { guardian: fake }, listed: async () => [], now, only: "keyless" });
+  assert.equal(keyedCalls.length, 0, "the collector's copy never spends a keyed allowance");
+  assert.ok(asked.length > 0);
+  assert.deepEqual(kept.sources.map((s) => s.id).sort(), ["bbc", "bing", "cnbc", "hn"]);
+  asked.length = 0;
+  const live = await loadNewsBoardData({ fetch: fakeFetch, env, keyed: { guardian: fake }, listed: async () => [], now, only: "keyed" });
+  assert.deepEqual(asked, [], "a page view with a kept copy asks no keyless host");
+  assert.equal(keyedCalls.length, 4);
+  const board = mergeBoards(kept, live);
+  assert.equal(board.at, kept.at);
+  assert.ok(board.items.some((i) => i.title === "Stocks slide on Wall Street") && board.items.some((i) => i.title === "Story on politics"));
+  assert.equal(board.sources.length, kept.sources.length + live.sources.length);
+});
+
+test("sentiment6: a refusal seen through the kept feed's getter is kept for the caller to rethrow, so the feed pauses", async () => {
+  class Refused extends Error {}
+  const refused: { first: unknown } = { first: null };
+  const f = fetchVia(async (url) => {
+    if (url.includes("bing")) throw new Refused("403");
+    return url.includes("none") ? null : "<rss/>";
+  }, refused, (e) => e instanceof Refused);
+  assert.equal(await (await f("https://feeds.bbci.co.uk/x")).text(), "<rss/>");
+  assert.equal((await f("https://none.example/")).status, 502);
+  await assert.rejects(f("https://www.bing.com/news"));
+  assert.ok(refused.first instanceof Refused);
 });
