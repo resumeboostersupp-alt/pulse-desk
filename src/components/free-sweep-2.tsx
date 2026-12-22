@@ -255,7 +255,7 @@ export function FuturesSweep2Card() {
         { name: "Deribit dated futures", href: DERIBIT_FUT_PAGE, feed: basis, about: "Each dated future's mark price against Deribit's index. Annualised premium = premium × 365 ÷ days left, shown from a week out (shorter ones swing too much). One venue." },
       ]}
     >
-      <Block title="Leveraged funds and asset managers" feed={tff}>
+      <Block title="Leveraged funds and asset managers" feed={tff} hold="min-h-[17rem]">
         {(d) => (
           <div className="space-y-1">
             <p className="text-xs text-muted">Report of {day(d.date)}.</p>

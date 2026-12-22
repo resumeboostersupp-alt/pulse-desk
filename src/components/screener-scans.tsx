@@ -2,6 +2,7 @@
 // New BUYs and BUYs dropped since the session before, the session's movers from the board's stored prices, the
 // pre-market and after-hours movers from their scans' stored views, and every scan's timing and coverage judged now (red
 // when late or shrunk). Store only; rules in screener-scan.ts. None of these lists is a BUY claim of its own.
+import { PhoneList } from "@/components/ui/phone-list";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadScans } from "@/lib/screener-every.functions";
@@ -72,7 +73,8 @@ export function ScansToday({ onOpen }: { onOpen: (symbol: string, name: string) 
         </h2>
         {view.added.length ? (
           <Fold summary={`New ${BW} today (${n(view.added.length)})`} open>
-            <ol className="divide-y divide-border">{view.added.slice(0, 200).map((r) => <Line key={r.symbol} r={r} right={r.close == null ? "–" : `$${r.close.toFixed(2)}`} note={r.reason} onOpen={onOpen} />)}</ol>
+            {/* tabs30: 200 rows open on a phone made this page 36,962 px tall (was 12,628); a phone starts with ten. */}
+            <PhoneList as="ol" first={10} total={Math.min(200, view.added.length)} noun={BW} className="divide-y divide-border">{view.added.slice(0, 200).map((r) => <Line key={r.symbol} r={r} right={r.close == null ? "–" : `$${r.close.toFixed(2)}`} note={r.reason} onOpen={onOpen} />)}</PhoneList>
           </Fold>
         ) : null}
         {view.dropped.length ? (
@@ -86,11 +88,11 @@ export function ScansToday({ onOpen }: { onOpen: (symbol: string, name: string) 
           {view.session.open ? "Moving now" : `Movers in the ${view.session.day} session`}: {n(view.session.movers.length)} of {n(view.session.priced)} stocks with stored prices · newest price {time(view.session.at)}
         </h2>
         <p className="px-4 pt-2 text-[11px] text-muted">From the board&apos;s stored prices (read every collector pass during the session), against each stock&apos;s prior close: a gap of 3% or twice its usual day at the open, a move of twice its usual day, or a new 52-week closing high carried higher. Descriptive only, never a BUY of its own.</p>
-        <ol className="divide-y divide-border">
+        <PhoneList as="ol" first={10} total={view.session.movers.length} noun="movers" className="divide-y divide-border">
           {view.session.movers.map((m) => (
             <Line key={m.symbol} r={m} right={`${pct(m.move)}${m.mult != null ? ` · ${m.mult.toFixed(1)}×` : ""}`} note={m.flags.map((f) => MOVER_TEXT[f]).join("; ")} onOpen={onOpen} />
           ))}
-        </ol>
+        </PhoneList>
       </div>
       <div className="rounded-xl border border-border bg-surface">
         <h2 className="border-b border-border px-4 py-3 text-sm font-medium">Before the open ({view.premarket.day ?? "none stored"}, read {time(view.premarket.at)}) and after hours (from the {view.afterHours.ref ?? "–"} close, read {time(view.afterHours.at)})</h2>

@@ -122,3 +122,15 @@ test("what lands above other parts holds its place while it loads (live check 50
   for (const n of ["Short squeeze watch", "Chain explorer"]) assert.ok(desk.includes(`<PartLoading name="${n}" screen />`), n);
   assert.match(c("dividends-tab.tsx"), /\{!onMethod && \(\s*<div className="flex flex-wrap items-center gap-2 text-xs" role="group" aria-label="Filters/);
 });
+
+test("tabs30: the leads that landed late hold their place, long lists start short on a phone, Weather waits 2 s at most", () => {
+  const u = read("src/components/undervalued-tab.tsx");
+  assert.match(u, /const fresh = p0\?\.meta \? valueLead\(/, "the Undervalued lead is worked out in the same render as the list");
+  assert.doesNotMatch(u, /setLead\(valueLead/);
+  assert.match(read("src/components/proof-tabs.tsx"), /data-macro-lead-hold/);
+  assert.match(read("src/components/bet-tab-leads.tsx"), /data-weather-lead-hold/);
+  assert.match(read("src/components/free-sweep-2.tsx"), /feed=\{tff\} hold="min-h-\[17rem\]"/);
+  assert.match(read("src/components/screener-scans.tsx"), /<PhoneList as="ol" first=\{10\} total=\{Math\.min\(200, view\.added\.length\)\}/);
+  assert.match(read("src/components/bet-board.tsx"), /<PhoneList first=\{3\} total=\{board\.picks\.rows\.length\} noun="picks"/);
+  assert.match(read("src/lib/weather-live.functions.ts"), /PAGE_BUDGET_MS = 2_000;[\s\S]*loadWeatherLive\(Date\.now\(\), \{ budgetMs: PAGE_BUDGET_MS \}\)/);
+});

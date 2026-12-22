@@ -101,7 +101,10 @@ export function EconLead({ events }: { events: GlanceEvent[] | null }) {
 
 export function MacroLead(props: MacroLeadInput) {
   const lead = macroLead(props);
-  return <AnswerLine trust={lead.trust} sentence={lead.sentence} source="FRED (St. Louis Fed) and Yahoo Finance daily closes, each with its publication delay" asOf={lead.asOf ? `newest reading ${dayWords(lead.asOf)}` : null} />;
+  // tabs30: the loading line was one line and the answer two or more, so everything under it moved down 23 px when the
+  // readings landed (0.128 of layout shift on macro/all, tabs29b live check). Both keep the answer's usual height.
+  const sentence = <span className="block min-h-[5.75rem] sm:min-h-[2.875rem]" data-macro-lead-hold="">{lead.sentence}</span>;
+  return <AnswerLine trust={lead.trust} sentence={sentence} source="FRED (St. Louis Fed) and Yahoo Finance daily closes, each with its publication delay" asOf={lead.asOf ? `newest reading ${dayWords(lead.asOf)}` : null} />;
 }
 
 // ------------------------------------------------------------------ Holdings: add one from the page

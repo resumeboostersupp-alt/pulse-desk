@@ -27,8 +27,10 @@ export function WeatherLead({ cities }: { cities: WeatherCity[] | null }) {
       }
       source="Kalshi prices; Open-Meteo models; the Weather Service"
       asOf={readAt ? stamp(readAt) : null}
+      // tabs30: this line arrived with the cities, 64 px under the sentence, and pushed the page down (weather/all wide,
+      // 0.096 of layout shift in the tabs29b live check); its place is held, and it never ends shorter than that.
       extra={
-        cities == null ? null : gaps.length ? (
+        <span className="block min-h-[4rem] sm:min-h-[3rem]" data-weather-lead-hold="">{cities == null ? null : gaps.length ? (
           <>
             <span className="font-medium text-fg">Where our forecast and the crowd differ most, next open day</span> (context, not a signal: where they differed in the past the crowd was right more often):{" "}
             {gaps.map((g, i) => (
@@ -41,7 +43,7 @@ export function WeatherLead({ cities }: { cities: WeatherCity[] | null }) {
           </>
         ) : (
           "Our forecast and the crowd favour the same range at every station on the next open day."
-        )
+        )}</span>
       }
     />
   );

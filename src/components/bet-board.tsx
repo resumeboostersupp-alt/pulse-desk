@@ -716,11 +716,12 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
           {venue !== "both" && <div className="rounded-xl border border-border px-3 py-2 sm:px-4">
             <p className="text-sm font-semibold">The site's tested picks</p>
             {board.picks.rows.length ? (
-              <ul className="divide-y divide-border">
+              // tabs30: every pick drawn on a phone made Kalshi › Markets 13,834 px tall (was 8,991); a phone starts with three.
+              <PhoneList first={3} total={board.picks.rows.length} noun="picks" className="divide-y divide-border" open={!!openId?.startsWith("pick|")}>
                 {board.picks.rows.map((r) => (
                   <MarketLine key={`pick-${r.id}`} row={r} open={openId === `pick|${r.id}`} onToggle={() => setOpenId(openId === `pick|${r.id}` ? null : `pick|${r.id}`)} />
                 ))}
-              </ul>
+              </PhoneList>
             ) : (
               <p className="text-sm"><span className="font-medium">Untested.</span> <span className="text-muted">No test of picking {name} markets has passed, so the site picks nothing here. The price is the best estimate available.</span></p>
             )}

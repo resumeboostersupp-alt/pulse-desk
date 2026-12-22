@@ -160,11 +160,15 @@ export function UndervaluedTab() {
     };
   }, [fetchPage, q]);
   // tabs29: the first screen's answer, from the list in its own order; it stays while a filter is on.
-  const [lead, setLead] = useState<string | null>(null);
+  // tabs30: worked out in the same render as the list (it was set one effect later, so for one frame the lead's held
+  // place was let go and taken back: 0.136 of layout shift wide, 0.152 on a phone, in both tabs29 live checks).
+  const p0 = q === DEFAULT_QUERY ? load?.page : null;
+  const fresh = p0?.meta ? valueLead(p0.rows[0] ?? null, { count: p0.meta.buys, word: VALUE_WORDS.word }, p0.meta.ranked, p0.meta.day) : null;
+  const [keptLead, setKeptLead] = useState<string | null>(null);
   useEffect(() => {
-    const p = load?.page;
-    if (q === DEFAULT_QUERY && p?.meta) setLead(valueLead(p.rows[0] ?? null, { count: p.meta.buys, word: VALUE_WORDS.word }, p.meta.ranked, p.meta.day));
-  }, [load, q]);
+    if (fresh) setKeptLead(fresh);
+  }, [fresh]);
+  const lead = fresh ?? keptLead;
   const set = (patch: Partial<ValueQuery>) => setQ((x) => ({ ...x, offset: 0, ...patch }));
   const page = load?.page ?? null;
   const meta = page?.meta ?? null;
