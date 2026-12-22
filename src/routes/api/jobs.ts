@@ -58,6 +58,11 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=learn2-laggards                learn2: the month's likely-laggard list (register 2026-12-20-learn2-laggard-forward,
 //                                                 frozen model src/lib/learn/laggard-model.ts) into estimates and kv
 //                                                 learn2-laggards; write window only (learn2-laggards.yml).
+//   /api/jobs?mode=ratings6-lag-short-grade[&dry=1]  ratings6: the likely-laggard lists' 120-session short reading
+//                                                 (2026-12-22-ratings6-lag-short-forward; kv ratings6-lag-short-record);
+//                                                 write window only (learn2-laggards.yml). dry=1 writes nothing.
+//   /api/jobs?mode=ratings6-insider-grade[&dry=1]    ratings6: the insider-cluster forward record's grader
+//                                                 (2026-12-22-ratings5-insider-cluster-forward; kv ratings6-insider-record).
 //   /api/jobs?mode=learn2-laggard-grade           learn2: grades each list 120 sessions on against SPY, keeps the live record
 //                                                 (kv learn2-laggard-record) and judges once when due; write window only.
 //   /api/jobs?mode=learn1-ratings                 learn1: every scanned stock's winners and losers rating (the shipped model,
@@ -729,6 +734,20 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, { runReportCard }] = await Promise.all([import("@/lib/db"), import("@/lib/learn/report-card.server")]);
             return Response.json(await runReportCard(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "ratings6-lag-short-grade" || modeArg === "ratings6-insider-grade") {
+            // ratings6 item 2: the forward graders of 2026-12-22-ratings6-lag-short-forward (the likely-laggard lists'
+            // short reading) and 2026-12-22-ratings5-insider-cluster-forward. Store only; inside the write window only
+            // (learn2-laggards.yml); dry=1 computes the same and writes nothing.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const { getSql } = await import("@/lib/db");
+            const sql = await getSql();
+            const dry = params.get("dry") === "1";
+            const out = modeArg === "ratings6-lag-short-grade"
+              ? await (await import("@/lib/ratings6/lag-short.server")).runLagShortGrade(sql, { dry, budgetMs: 30_000 })
+              : await (await import("@/lib/ratings6/insider-grade.server")).runInsiderGrade(sql, { dry, budgetMs: 40_000 });
+            return Response.json(out, { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "learn2-laggard-grade" || modeArg === "learn2-laggards") {
             // learn2 stage 2: the likely-laggard list (2026-12-20-learn2-laggard-forward): grade each list 120 sessions on

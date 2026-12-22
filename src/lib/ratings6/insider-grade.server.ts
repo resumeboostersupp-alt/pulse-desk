@@ -1,0 +1,122 @@
+// ratings6: the job of 2026-12-22-ratings5-insider-cluster-forward (/api/jobs?mode=ratings6-insider-grade, write
+// window only; dry=1 writes nothing). Store only, no outside host. Each run forms the clusters again from the stored,
+// insert-only Form 4 rows (ratings5's isPurchase and clustersOf, unchanged), writes each new cluster once (estimates kind
+// ratings6-insider-cluster, subject = symbol, slot = firing session; on conflict nothing), labels it at 20 and 60
+// sessions from closes_daily when those closes are stored, keeps the record in kv ratings6-insider-record, and judges
+// once when due into kv ratings6-insider-verdict.
+import type { Sql } from "../db.ts";
+import { reactionSession } from "../history/digest.ts";
+import { nextSession } from "../nyse-calendar.ts";
+import { WORLD_SUFFIX } from "../marketstack.ts";
+import { clustersOf, type Purchase } from "../ratings5/edge.ts";
+import * as G from "./insider-grade.ts";
+
+const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
+const msOf = (v: unknown): number => (v instanceof Date ? v.getTime() : v ? Date.parse(String(v)) : Number.NaN);
+const dayOf = (v: unknown): string => String(v instanceof Date ? v.toISOString() : v).slice(0, 10);
+const foreign = (s: string) => { const m = /\.([A-Z]{4,5})$/.exec(s.toUpperCase()); return m != null && m[1] in WORLD_SUFFIX; };
+
+/** A purchase's known session: the first session whose close is after the later of its acceptance (else the day after its filing) and its storage. */
+export function knownSession(accepted: unknown, filed: unknown, firstSeen: unknown): string {
+  const a = msOf(accepted), f = msOf(firstSeen);
+  const fromAccept = Number.isFinite(a) ? reactionSession(a) : nextSession(dayOf(filed));
+  const fromSeen = Number.isFinite(f) ? reactionSession(f) : fromAccept;
+  return fromAccept > fromSeen ? fromAccept : fromSeen;
+}
+
+type Detail = { registerId: string; symbol: string; day: string; close: number | null; dv: number | null; cost: number | null; why: string | null };
+
+/** Every eligible US closes_daily name's net from session k over h sessions (the registered baseline), and one stock's own. */
+async function netsAt(sql: Sql, k: string, end: string, days20: readonly string[]) {
+  const rows = await sql<{ symbol: string; c0: number; raw: number; c1: number | null; dv: number | null }>`
+    with a as (select symbol, close * adj_factor as c0, close as raw from closes_daily where day = ${k}::date),
+         b as (select symbol, close * adj_factor as c1 from closes_daily where day = ${end}::date),
+         v as (select symbol, percentile_cont(0.5) within group (order by close * coalesce(volume, 0)) as dv from closes_daily where day = any(${days20 as string[]}::date[]) group by symbol)
+    select a.symbol, a.c0, a.raw, b.c1, v.dv from a left join b using (symbol) left join v using (symbol)`;
+  return rows.filter((r) => !foreign(r.symbol));
+}
+
+export async function runInsiderGrade(sql: Sql, opts: { now?: Date; dry?: boolean; budgetMs?: number } = {}): Promise<{ ok: true; dry: boolean; clusters: number; newClusters: number; labelled: number; waiting: number; record: G.CellRecord[]; judged: string | null; note: string }> {
+  const now = opts.now ?? new Date();
+  const until = Date.now() + (opts.budgetMs ?? 30_000);
+  const sessions = (await sql<{ day: string }>`select day::text as day from closes_daily where symbol = 'SPY' and day >= '2026-06-01' order by day`).map((r) => r.day.slice(0, 10));
+  const stored = sessions.at(-1) ?? null;
+  const rows = await sql<{ symbol: string; owner: string; code: string; plan: boolean | null; shares: number | null; price: number | null; trade_day: unknown; filed: unknown; accepted_at: unknown; first_seen: unknown }>`
+    select t.symbol, t.owner, t.code, t.plan, t.shares, t.price, t.trade_day, t.filed, f.accepted_at, t.first_seen
+    from insider_trades t left join sec_filings f on f.accession = t.accession
+    where t.code = 'P' and t.trade_day >= '2026-06-01'`;
+  const by = new Map<string, Purchase[]>();
+  for (const r of rows) {
+    const s = r.symbol.toUpperCase();
+    if (foreign(s) || !r.trade_day) continue;
+    const p: Purchase = { symbol: s, owner: r.owner ?? "", code: r.code, plan: r.plan, shares: r.shares == null ? null : Number(r.shares), price: r.price == null ? null : Number(r.price), tradeDay: dayOf(r.trade_day), knownSession: knownSession(r.accepted_at, r.filed, r.first_seen) };
+    const a = by.get(s);
+    if (a) a.push(p); else by.set(s, [p]);
+  }
+  const fired: Array<{ symbol: string; day: string }> = [];
+  for (const [s, ps] of by) for (const day of clustersOf(ps, sessions, G.IC.firstAllowed)) fired.push({ symbol: s, day });
+  const have = await sql<{ subject: string; slot: string; detail: unknown; outcome: unknown }>`select subject, slot, detail, outcome from estimates where kind = ${G.IC.kind}`;
+  const known = new Map(have.map((r) => [`${r.subject}|${r.slot}`, r]));
+  let newClusters = 0, labelled = 0, waiting = 0, left = 0;
+  const outs: G.ClusterOutcome[] = [];
+  const all = [...fired].sort((a, b) => (a.day < b.day ? -1 : 1));
+  for (const c of all) {
+    if (Date.now() > until) break;
+    const key = `${c.symbol}|${c.day}`;
+    const idx = sessions.indexOf(c.day);
+    const row = known.get(key);
+    let detail = row ? asJson<Detail>(row.detail) : null;
+    if (!detail) {
+      const days20 = sessions.slice(Math.max(0, idx - 19), idx + 1);
+      const [me] = await sql<{ raw: number; dv: number | null }>`select (select close from closes_daily where symbol = ${c.symbol} and day = ${c.day}::date) as raw,
+        (select percentile_cont(0.5) within group (order by close * coalesce(volume, 0)) from closes_daily where symbol = ${c.symbol} and day = any(${days20}::date[])) as dv`;
+      const close = me?.raw == null ? null : Number(me.raw), dv = me?.dv == null ? null : Number(me.dv);
+      const why = close == null ? "no closes_daily row on its firing session (unlabelled, counted)" : !G.eligible(close, dv ?? 0) ? "ineligible: close under $1 or median dollar volume under $1M" : null;
+      detail = { registerId: G.IC.registerId, symbol: c.symbol, day: c.day, close, dv, cost: close == null || dv == null ? null : G.costOf(close, dv), why };
+      if (!opts.dry) await sql`insert into estimates (kind, subject, slot, due_at, quoted, detail)
+        values (${G.IC.kind}, ${c.symbol}, ${c.day}, ${new Date(Date.parse(`${sessions[idx] ?? c.day}T21:00:00Z`) + 90 * 86_400_000).toISOString()}::timestamptz, ${close}::float8, ${JSON.stringify(detail)}::jsonb)
+        on conflict (kind, subject, slot) do nothing`;
+      newClusters++;
+    }
+    const prev = row?.outcome ? asJson<G.ClusterOutcome>(row.outcome) : null;
+    const out: G.ClusterOutcome = prev ?? { symbol: c.symbol, day: c.day, close: detail.close ?? 0, dv: detail.dv ?? 0, cost: detail.cost ?? 0, h20: null, h60: null };
+    if (detail.why) { left++; continue; }
+    let changed = false;
+    for (const h of G.IC.horizons) {
+      const k2 = h === 20 ? "h20" : "h60";
+      if (out[k2]) continue;
+      const end = sessions[idx + h];
+      if (!end || !stored || end > stored) { waiting++; continue; }
+      const days20 = sessions.slice(Math.max(0, idx - 19), idx + 1);
+      const nets = await netsAt(sql, c.day, end, days20);
+      const spy = nets.find((r) => r.symbol === "SPY");
+      const me = nets.find((r) => r.symbol === c.symbol);
+      if (!spy?.c1 || !me?.c1) { waiting++; continue; }
+      const base: number[] = [];
+      for (const r of nets) {
+        if (r.symbol === "SPY" || r.c1 == null || r.dv == null || !G.eligible(Number(r.raw), Number(r.dv))) continue;
+        base.push(G.netOf(Number(r.c0), Number(r.c1), Number(spy.c0), Number(spy.c1), G.costOf(Number(r.raw), Number(r.dv))));
+      }
+      out[k2] = { net: G.netOf(Number(me.c0), Number(me.c1), Number(spy.c0), Number(spy.c1), detail.cost ?? 0.01), base: base.length ? base.reduce((a, b) => a + b, 0) / base.length : null };
+      changed = true;
+      labelled++;
+    }
+    if (changed && !opts.dry) await sql`update estimates set outcome = ${JSON.stringify(out)}::jsonb, graded_at = ${out.h20 && out.h60 ? now.toISOString() : null}::timestamptz, hit = ${out.h60 ? out.h60.net > 0 : null}
+      where kind = ${G.IC.kind} and subject = ${c.symbol} and slot = ${c.day}`;
+    outs.push(out);
+  }
+  const record = [G.cellRecord(outs, "C20"), G.cellRecord(outs, "C60")];
+  let judged: string | null = null;
+  if (!opts.dry) {
+    await sql`insert into kv (key, value, at) values (${G.IC.recordKey}, ${JSON.stringify({ at: now.toISOString(), clusters: all.length, unlabelledOrIneligible: left, waiting, cells: record })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+    const today = now.toISOString().slice(0, 10);
+    const [done] = await sql<{ value: unknown }>`select value from kv where key = ${G.IC.verdictKey}`;
+    const graded60 = outs.filter((o) => o.h60 != null).length;
+    if (!done && G.isDue(today, graded60)) {
+      const j = { registerId: G.IC.registerId, judgedOn: today, cells: [G.judgeCell(outs, "C20"), G.judgeCell(outs, "C60")] };
+      await sql`insert into kv (key, value, at) values (${G.IC.verdictKey}, ${JSON.stringify(j)}::jsonb, now()) on conflict (key) do nothing`;
+      judged = j.cells.map((x) => `${x.cell} ${x.verdict}`).join("; ");
+    }
+  }
+  return { ok: true, dry: !!opts.dry, clusters: all.length, newClusters, labelled, waiting, record, judged, note: `insider clusters: ${all.length} fired after ${G.IC.firstAllowed} (${newClusters} new), ${labelled} label(s) ${opts.dry ? "would be written" : "written"}, ${waiting} waiting${judged ? `; judged once: ${judged}` : ""}` };
+}

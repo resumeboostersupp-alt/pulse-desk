@@ -8,6 +8,8 @@ name: learn2 likely laggards
 # first eight minutes of a half hour): 23:33 UTC after the nightly scan, and 13:33 UTC to catch a missed evening.
 # A start GitHub makes late waits for minutes 0 to 6 of the next half hour (scripts/wait-db-window.sh, as bets7 did for
 # the other less-than-hourly jobs); rt2's clock does not restart this job, so without the wait a late start lost the run.
+# ratings6 added two store-only graders to the same call list: the lists' 120-session short reading
+# (2026-12-22-ratings6-lag-short-forward) and the insider-cluster forward record (2026-12-22-ratings5-insider-cluster-forward).
 on:
   schedule:
     - cron: "33 23 * * 1-5"
@@ -39,7 +41,7 @@ jobs:
           echo "waited ${waited}s for the write window, now $(date -u +%H:%M:%S)"
           echo "## learn2 likely laggards" >> "$GITHUB_STEP_SUMMARY"
           bad=0
-          for mode in learn2-laggard-grade learn2-laggards; do
+          for mode in learn2-laggard-grade learn2-laggards ratings6-lag-short-grade ratings6-insider-grade; do
             code=$(curl -sS -o run.json -w "%{http_code}" --max-time 90 -A "github-actions-learn2-laggards" \
               -H "Authorization: Bearer $CRON_SECRET" \
               "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=$mode" || echo 000)
