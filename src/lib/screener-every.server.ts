@@ -10,6 +10,8 @@
 //   page         loadEveryStock: one page of screener_rows, filtered and sorted on indexed columns.
 //   census       /api/jobs?screener=census: every distinct US listing with a stored close, by store and by the day of
 //                that close (the hand-back's "count first"). Reads the big stores once; never on a page.
+import { subCentNote } from "./formulas2/ticks.ts";
+import { SPIKE_FREE_SQL, SPIKE_OK_WITH } from "./formulas2/spikes.ts";
 import { jumpWhy, newestJump } from "./ratings4/newest-jump.ts";
 import { gunzipSync, gzipSync } from "node:zlib";
 import type { Sql } from "./db.ts";
@@ -225,6 +227,8 @@ type Ctx = {
   spikes: { day: string | null; ratio: Map<string, number> };
   /** formulas2: per symbol, the one-session spikes another store confirms (kv pipeline13-price-checks); every other is left out. */
   confirmedSpikes?: Record<string, string[]>;
+  /** formulas2: per symbol, the sentence for two stored copies that disagree unsettled (pipeline13 copyNote). */
+  uncertainCopies?: Record<string, string>;
   spy: DayBar[];
   gate: { shown: boolean; every: number | null };
 };
@@ -257,7 +261,10 @@ async function context(sql: Sql, deps: BuildDeps, now: number): Promise<Ctx> {
   const dir = new Map(rows.map((t) => [pageSymbol(t[0]), { name: t[1], letter: t[2], code: t[3], etf: t[4] === 1 }]));
   const sig = await kvGet<{ day?: string; all?: Record<string, [Reading, number, VerdictCode?]> }>(sql, "signals1-today");
   const sp = await kvGet<{ day?: string; rows?: Array<{ symbol: string; volumeRatio?: number }> }>(sql, "spikes");
-  const confirmedSpikes = (await (await import("./pipeline13/price-checks.server.ts")).readPriceChecks(sql))?.spikesConfirmed ?? {};
+  const checks = await (await import("./pipeline13/price-checks.server.ts")).readPriceChecks(sql);
+  const confirmedSpikes = checks?.spikesConfirmed ?? {};
+  const { copyNote } = await import("./pipeline13/price-checks.ts");
+  const uncertainCopies = Object.fromEntries(Object.values(checks?.copies ?? {}).filter((c) => c.verdict === "uncertain").map((c) => [c.symbol, copyNote(c)]));
   let spy: DayBar[] = [];
   try {
     spy = await (await import("./signals/today.server.ts")).spyBench(sql, [], last);
@@ -285,6 +292,7 @@ async function context(sql: Sql, deps: BuildDeps, now: number): Promise<Ctx> {
     signals: { day: sig?.day ?? null, all: sig?.all ?? {} },
     spikes: { day: sp?.day ?? null, ratio: new Map((sp?.rows ?? []).filter((r) => fin(r.volumeRatio)).map((r) => [r.symbol, r.volumeRatio!])) },
     confirmedSpikes,
+    uncertainCopies,
     spy,
     gate,
   };
@@ -349,8 +357,26 @@ export type BuiltRow = {
   earnings_day: string | null; earnings_asof: string | null; si_dtc: number | null; si_day: string | null; insider_buys: number | null; insider_day: string | null; reason: string | null;
 };
 
-/** One listing's row from what is stored. Null when the row has no close a page may show. */
+/**
+ * One listing's row from what is stored. Null when the row has no close a page may show.
+ * formulas2: a stock whose two stored Yahoo copies of the session disagree and cannot be settled (pipeline13's kept
+ * census, GLTR 151.70 against 15.17 on 2026-12-18) shows its close with that sentence, and no move, range or rating.
+ */
 export function rowOf(u: UniRow, ctx: Ctx, pack: Pack | null, scanDay: { day: string; close: number; ret1: number; ret5: number; ret20: number; z: number | null; high63: boolean; low63: boolean; range52?: number | null; high52?: boolean | null; split?: ScanSplit | null } | null, msDollars: number | null): BuiltRow | null {
+  const r = rowOfBase(u, ctx, pack, scanDay, msDollars);
+  if (!r) return r;
+  const note = ctx.uncertainCopies?.[u.symbol];
+  if (note) return { ...r, ret1: null, ret5: null, ret20: null, z: null, range52: null, high52: null, high63: null, low63: null, verdict: null, reading: null, rank: null, why: [note, r.why].filter(Boolean).join(" ") };
+  // formulas2: no percentage move between closes under a cent (formulas2/ticks.ts); the close and the rating stay.
+  const close = r.close;
+  if (close == null) return r;
+  const start = (m: number | null) => (m == null || !(1 + m > 0) ? null : close / (1 + m));
+  const tick = [r.ret1, r.ret5, r.ret20].map((m) => (m == null ? null : subCentNote(start(m), close)));
+  if (!tick.some(Boolean)) return r;
+  return { ...r, ret1: tick[0] ? null : r.ret1, ret5: tick[1] ? null : r.ret5, ret20: tick[2] ? null : r.ret20, z: tick[0] ? null : r.z, why: [tick.find(Boolean), r.why].filter(Boolean).join(" ") };
+}
+
+function rowOfBase(u: UniRow, ctx: Ctx, pack: Pack | null, scanDay: { day: string; close: number; ret1: number; ret5: number; ret20: number; z: number | null; high63: boolean; low63: boolean; range52?: number | null; high52?: boolean | null; split?: ScanSplit | null } | null, msDollars: number | null): BuiltRow | null {
   const hidden = u.price_source === "marketstack" && !ctx.gate.shown;
   const uDay = dayText(u.price_day);
   const d = ctx.dir.get(u.symbol);
@@ -594,9 +620,15 @@ export async function scanRowsOf(sql: Sql, symbols: readonly string[], last: str
   // close since `last` - 364 days, read only when the closes reach back RANGE52_SPAN_DAYS.
   const r52 = new Map<string, { range52: number | null; high52: boolean | null }>();
   try {
-    for (const x of await sql<{ symbol: string; first: string; lo: number; hi: number; cl: number }>`
-      select symbol, min(day)::text as first, min(c) filter (where day > ${last}::date - 364) as lo, max(c) filter (where day > ${last}::date - 364) as hi, (array_agg(c order by day desc))[1] as cl
-      from (select symbol, day, close * adj_factor as c from closes_daily where symbol = any(${[...symbols]}::text[]) and day > ${last}::date - 372 and day <= ${last}::date) x group by symbol`) {
+    // formulas2: the same one-session spike rule as a pack's range (formulas2/spikes.ts), so the two agree.
+    for (const x of await sql.query<{ symbol: string; first: string; lo: number; hi: number; cl: number }>(
+      `with ${SPIKE_OK_WITH},
+      raw as (select symbol, day, close * adj_factor as close from closes_daily where symbol = any($1::text[]) and day > $2::date - 372 and day <= $2::date),
+      x as ${SPIKE_FREE_SQL("raw")}
+      select symbol, min(day)::text as first, min(close) filter (where day > $2::date - 364) as lo, max(close) filter (where day > $2::date - 364) as hi, (array_agg(close order by day desc))[1] as cl
+      from x group by symbol`,
+      [[...symbols], last],
+    )) {
       const lo = num(x.lo);
       const hi = num(x.hi);
       const cl = num(x.cl);

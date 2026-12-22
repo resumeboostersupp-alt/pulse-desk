@@ -63,6 +63,8 @@ export type Series = Quote & {
   events?: BarEvents | null;
   /** Recent bars that moved over 40% with no split or dividend, not yet confirmed by a second read (price-quality.ts). */
   unconfirmed?: Array<{ t: number; move: number }>;
+  /** formulas2: the stored Yahoo copies of the newest session disagree and nothing settles which is right (pipeline13), in words. */
+  uncertain?: string;
   /** What Yahoo's chart answer says about the listing (the same read as the bars; Yahoo only). The ticker header shows it. */
   meta?: SeriesMeta | null;
 };
@@ -894,9 +896,24 @@ export const loadSeries = createServerFn({ method: "POST" })
         olderFrom = null;
       }
     }
+    // formulas2: two stored Yahoo copies of this stock's session that disagree and cannot be settled (pipeline13's kept
+    // census, GLTR 151.70 against 15.17): the page says so beside the price, as the directory and listing pages do.
+    const uncertain = data.kind === "equity" ? await uncertainCopy(data.id) : null;
     // asOf is the newest bar's own time (the session's open for a stock's running day), never the time of this read.
-    return { id: data.id, symbol: data.symbol, name: data.name, kind: data.kind, price: parsed.price, change: parsed.change, asOf: parsed.asOf, bars: parsed.bars, badPrints: parsed.badPrints ?? 0, timezone: "timezone" in parsed && typeof parsed.timezone === "string" ? parsed.timezone : null, events: "events" in parsed ? ((parsed.events as BarEvents | undefined) ?? null) : null, unconfirmed, meta: "meta" in parsed ? ((parsed.meta as SeriesMeta | null | undefined) ?? null) : null, ...(olderFrom ? { olderFrom } : {}), ...(onlyMarketstack ? { onlySource: onlyLabel } : {}), source: onlyMarketstack ? onlyLabel : kraken ? "Kraken daily candles" : unchecked ? "Coinbase daily candles" : "Yahoo daily chart" };
+    return { ...(uncertain ? { uncertain } : {}), id: data.id, symbol: data.symbol, name: data.name, kind: data.kind, price: parsed.price, change: parsed.change, asOf: parsed.asOf, bars: parsed.bars, badPrints: parsed.badPrints ?? 0, timezone: "timezone" in parsed && typeof parsed.timezone === "string" ? parsed.timezone : null, events: "events" in parsed ? ((parsed.events as BarEvents | undefined) ?? null) : null, unconfirmed, meta: "meta" in parsed ? ((parsed.meta as SeriesMeta | null | undefined) ?? null) : null, ...(olderFrom ? { olderFrom } : {}), ...(onlyMarketstack ? { onlySource: onlyLabel } : {}), source: onlyMarketstack ? onlyLabel : kraken ? "Kraken daily candles" : unchecked ? "Coinbase daily candles" : "Yahoo daily chart" };
   });
+
+/** The kept census's sentence for a stock whose two Yahoo copies disagree unsettled, or null. Never throws. */
+async function uncertainCopy(id: string): Promise<string | null> {
+  try {
+    const { getSql } = await import("@/lib/db");
+    const [{ readPriceChecks }, { copyNote }] = await Promise.all([import("@/lib/pipeline13/price-checks.server"), import("@/lib/pipeline13/price-checks")]);
+    const c = (await readPriceChecks(await getSql()))?.copies[id.toUpperCase().replace(/\./g, "-")];
+    return c && c.verdict === "uncertain" ? copyNote(c) : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * The big-move hold (price-quality.ts bigMoveHolds): a recent bar that moved over 40% with no split or dividend is

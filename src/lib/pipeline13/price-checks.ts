@@ -13,6 +13,8 @@
 //   - anything else is uncertain.
 // Only "real move" counts as a move. Every other verdict leaves no day change and no gain, with the reason, and the
 // stock is skipped by anything that ranks it on the jump.
+import { subCentNote } from "../formulas2/ticks.ts";
+
 export const JUMP = 3;
 export const PRICE_CHECKS_KEY = "pipeline13-price-checks";
 
@@ -83,6 +85,9 @@ export function guardDayChange(symbol: string, price: number | null, prev: numbe
   const copy = checks?.copies[symbol];
   if (copy && copy.verdict === "uncertain") return { change: null, note: copyNote(copy) };
   if (price == null || !(prev != null && prev > 0) || !(price > 0)) return { change: null, note: null };
+  // formulas2: under a cent one price step is more than 1% of the price (formulas2/ticks.ts).
+  const tick = subCentNote(prev, price);
+  if (tick) return { change: null, note: tick };
   const r = price / prev;
   if (r <= JUMP && r >= 1 / JUMP) return { change: r - 1, note: null };
   const j = checks?.jumps[symbol];

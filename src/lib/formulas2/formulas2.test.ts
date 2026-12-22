@@ -159,3 +159,44 @@ test("the market pages' daily bars (price-quality cleanBars): a 4x one-day spike
   assert.equal(cleanBars(bars([10, 10, 40, 40, 40])).dropped.length, 0, "a step stays");
   assert.equal(cleanBars(bars([10, 10, 40, 10, 10]), { splits: [86_400_000] }).dropped.length, 0, "beside a reported split it stays");
 });
+
+test("the sub-cent floor (ticks.ts): no percentage move when either close is under a cent; the reason names the step's share of the price", async () => {
+  const { subCentNote } = await import("./ticks.ts");
+  const { guardDayChange } = await import("../pipeline13/price-checks.ts");
+  // One step at a hundredth of a cent: +100%.
+  assert.match(subCentNote(0.0001, 0.0002)!, /one price step of \$0\.0001 is 100% of the price/);
+  // MECPF's every-stock row (0.007 to 0.005, read 2026-12-22): -28.6% was shown; one step there is 2% of the price.
+  assert.match(subCentNote(0.007, 0.005)!, /is 2% of the price/);
+  assert.equal(subCentNote(0.01, 0.02), null, "a cent and up is shown");
+  assert.equal(subCentNote(null, 0.002), null, "no move to floor");
+  const g = guardDayChange("MECPF", 0.005, 0.007, "2026-12-18", null);
+  assert.equal(g.change, null);
+  assert.match(g.note!, /^No percentage move: a close is under a cent \(0\.007 to 0\.005\)/);
+  assert.ok(Math.abs(guardDayChange("AAPL", 337.76, 328.73, "2026-12-18", null).change! - (337.76 / 328.73 - 1)) < 1e-12);
+});
+
+test("Every stock rows (rowOf): two copies that disagree unsettled show the sentence and no move or rating; a sub-cent row shows no move", async () => {
+  const { rowOf } = await import("../screener-every.server.ts");
+  const { copyNote } = await import("../pipeline13/price-checks.ts");
+  type Args = Parameters<typeof rowOf>;
+  const days = sessionsTo(LAST, 30);
+  const ctx = (s: string, extra: Record<string, unknown> = {}) => ({
+    last: LAST, scan: new Set<string>(), caps: new Map(), listsDay: null, earnings: { asof: null, next: new Map() }, shorts: new Map(), insiders: new Map(),
+    secRead: new Map(), dir: new Map(), signals: { day: null, all: {} }, spikes: { day: null, ratio: new Map() }, spy: [], gate: { shown: true, every: 56 }, ...extra,
+  }) as unknown as Args[1];
+  const uni = (s: string, price: number, prev: number): Args[0] => ({ symbol: s, name: s, mic: "ARCX", venue: "listed", price, prev_close: prev, price_day: LAST, price_source: "yahoo-wide" });
+  // GLTR as read 2026-12-22: the row 151.70 (prev 154.23), the pack 15.0-16.2.
+  const pack = { d: days, c: days.map((_, i) => 15 + (i % 5) * 0.25), v: days.map(() => 1000) };
+  const copy = { symbol: "GLTR", day: LAST, row: 151.7, pack: 15.17, times: 10, verdict: "uncertain" as const, why: "no other store holds the stock near that day" };
+  const plain = rowOf(uni("GLTR", 151.7, 154.23), ctx("GLTR"), pack, null, null)!;
+  assert.ok(plain.ret1 != null, "before: a move is shown");
+  const r = rowOf(uni("GLTR", 151.7, 154.23), ctx("GLTR", { uncertainCopies: { GLTR: copyNote(copy) } }), pack, null, null)!;
+  assert.deepEqual([r.ret1, r.ret5, r.ret20, r.verdict, r.reading, r.range52], [null, null, null, null, null, null]);
+  assert.match(r.why!, /^Uncertain price: two Yahoo copies of 2026-12-18 disagree 10x \(151\.7 on the every-stock list, 15\.17 in the Screener's daily store\)/);
+  // A sub-cent listing: the close is shown, the moves are not.
+  const cents = { d: days, c: days.map((_, i) => (i % 2 ? 0.0002 : 0.0001)), v: days.map(() => 1000) };
+  const s = rowOf(uni("SUBC", 0.0002, 0.0001), ctx("SUBC"), cents, null, null)!;
+  assert.equal(s.close, 0.0002);
+  assert.equal(s.ret1, null);
+  assert.match(s.why!, /No percentage move: a close is under a cent/);
+});

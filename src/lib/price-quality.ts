@@ -6,7 +6,7 @@
 // - a close that is missing, not a number, zero or below: dropped;
 // - two rows with the same timestamp: the later row in the answer is kept (Yahoo repeats the running day's row);
 // - rows out of time order: put back in order;
-// - a close three times or more (or a third or less) of BOTH neighbouring closes, with no split between them: dropped.
+// - a close more than three times (or under a third) of BOTH neighbouring closes, with no split between them: dropped.
 //   A real jump stays, because the next close stays near it; a one-day spike that comes straight back does not.
 //   Yahoo's "close" is already split-adjusted, so a split only matters when the answer itself reports one there.
 // - a high under the close or a low over it is bounded by the close; a high or low of zero or below is ignored.
@@ -70,8 +70,8 @@ export function cleanBars<T extends { t: number; c: number }>(input: readonly T[
     if (before && after) {
       const a = bar.c / before.c;
       const b = bar.c / after.c;
-      const high = a >= ratio && b >= ratio;
-      const low = a <= 1 / ratio && b <= 1 / ratio;
+      const high = a > ratio && b > ratio; // formulas2: over the ratio, as spikesOf counts
+      const low = a < 1 / ratio && b < 1 / ratio;
       if ((high || low) && !nearSplit(before.t, after.t)) {
         dropped.push({ t: bar.t, c: bar.c, why: "spike" });
         continue;
