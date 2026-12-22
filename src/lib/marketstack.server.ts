@@ -588,7 +588,8 @@ async function eodLane(c: Ctx, until: number, kind: "daily" | "catchup" | "moves
   let stop: string | null = null;
   while (until - now() >= STEP_FLOOR_MS) {
     if (kind === "moves" && movesLeft <= 0) break;
-    const due = kind === "moves"
+    type Due = { symbol: string; ms_symbol: string; eod_day: string | null; scope?: string; from?: string };
+    const due: Due[] = kind === "moves"
       ? await movesDue(sql, target, Math.min(MAX_SYMBOLS, movesLeft))
       : lane === "daily"
       ? await sql<{ symbol: string; ms_symbol: string; eod_day: string | null; scope?: string }>`select symbol, ms_symbol, scope, eod_day::text as eod_day from marketstack_queue where ((scope = 'world' and rank = 0) or (scope = 'us' and rank <= ${budget.dailyNames})) and (eod_asked is null or eod_asked <= ${cutoff}::date) order by rank, symbol limit ${MAX_SYMBOLS}`

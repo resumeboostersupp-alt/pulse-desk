@@ -75,7 +75,7 @@ export async function priceChecks(sql: Sql, opts: { apply: boolean; now: () => n
   const list = Object.entries(jumps).map(([symbol, j]) => ({ symbol, ...j }));
   const by: Record<string, number> = {};
   for (const j of list) by[j.verdict] = (by[j.verdict] ?? 0) + 1;
-  const kept: PriceChecks = { at: new Date(opts.now()).toISOString(), rule: `a close more than ${JUMP}x from the one before (the newest ${STEP_BARS} bars of each pack, and each every-stock row against its previous close), and two copies of one day more than ${JUMP}x apart`, jumps: Object.fromEntries(list.map(({ symbol, from: _f, ...j }) => [symbol, j])), copies };
+  const kept: PriceChecks = { at: new Date(opts.now()).toISOString(), rule: `a close more than ${JUMP}x from the one before (the newest ${STEP_BARS} bars of each pack, and each every-stock row against its previous close), and two copies of one day more than ${JUMP}x apart`, jumps: Object.fromEntries(list.map((x) => [x.symbol, { day: x.day, before: x.before, after: x.after, times: x.times, verdict: x.verdict, why: x.why, shareVolRatio: x.shareVolRatio, moneyRatio: x.moneyRatio }])), copies };
   let wrote = false;
   if (opts.apply) {
     await sql.query("insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at", [PRICE_CHECKS_KEY, JSON.stringify(kept)]);
