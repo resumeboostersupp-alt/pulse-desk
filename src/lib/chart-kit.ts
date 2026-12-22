@@ -47,6 +47,9 @@ export type SummaryOpts = {
   moveSuffix?: string;
   /** The zone for intraday times; days are read in UTC (the stores keep a day as its UTC date). */
   tz?: string;
+  /** charts1: a multi-day intraday chart on a session axis says how many trading days it shows ("over 5 sessions"), not
+   *  the calendar time from its first bar to its last (a Wednesday-to-Tuesday 5D read "over 6 days"). */
+  sessions?: number;
 };
 
 function dayText(t: number, refYear: number): string {
@@ -77,7 +80,7 @@ export function chartSummary(raw: ReadonlyArray<Pt>, o: SummaryOpts): string | n
   const intraday = span < DAY && !!o.tz;
   const refYear = new Date(last.t).getUTCFullYear();
   const when = (t: number) => (intraday ? `at ${timeText(t, o.tz!)}` : `on ${dayText(t, refYear)}`);
-  const over = spanWords(span);
+  const over = o.sessions != null && o.sessions > 1 ? plural(o.sessions, "session") : spanWords(span);
   const digits = o.digits ?? 2;
   const fixed = (v: number) => v.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
   const num = (v: number) => (v < 0 ? `-${o.prefix ?? ""}${fixed(Math.abs(v))}` : `${o.prefix ?? ""}${fixed(v)}`);
