@@ -63,3 +63,19 @@ test("a bet mood's evidence: none when its stories are not on the card; else as 
   assert.equal(e.sources, 2);
   assert.equal(moodEvidence({ n: 1, at: ago(0), evidence: [{ at: ago(200), outlet: "A" }] }, NOW)!.fresh.stale, true);
 });
+
+test("sentiment6: an undated counted story never sets the as-of; the line says how many were left out", async () => {
+  const { viewEvidence } = await import("./score.ts");
+  // The undated story was first seen 1 hour ago; the newest dated one is 9 hours old: the as-of is 9 hours.
+  const view = { kind: "futures" as const, cls: "commodity", at: new Date(NOW).toISOString(), media: { counts: { independent: 3, undated: 1 }, score: { outlets: 3 }, all: [{ at: ago(1), counted: true, undated: true }, { at: ago(9), counted: true }, { at: ago(20), counted: true }] } };
+  const e = viewEvidence(view);
+  assert.equal(e.fresh.ageHours, 9);
+  assert.equal(e.undated, 1);
+  assert.equal(e.undatedNote, "1 counted story has no publish time and is left out of the as-of.");
+  assert.match(e.line, /\(published 9 hours ago\)\. 1 counted story has no publish time and is left out of the as-of\. Not tested yet/);
+  // All undated: no as-of at all, so the score is stale and no lean is worded.
+  const all = evidence("commodity", { n: 2, sources: 2, newestAt: null, undated: 2 }, NOW);
+  assert.equal(all.fresh.stale, true);
+  assert.equal(all.undatedNote, "2 counted stories have no publish time and are left out of the as-of.");
+  assert.equal(evidence("stock", { n: 3, sources: 2, newestAt: ago(2) }, NOW).undatedNote, "");
+});

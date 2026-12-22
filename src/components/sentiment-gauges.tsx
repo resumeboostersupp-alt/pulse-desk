@@ -152,7 +152,7 @@ export function SentimentGauges({ compact = false }: { compact?: boolean }) {
                 <tbody>
                   {view.attention.map((a) => (
                     <tr key={a.tag} className="border-t border-border">
-                      <td className="py-1 pr-2 font-mono">#{a.tag}</td>
+                      <th scope="row" className="py-1 pr-2 text-left font-mono font-normal">#{a.tag}</th>
                       <td className="py-1 pr-2 text-right font-mono">{a.n24}{a.capped ? "+" : ""}</td>
                       <td className="py-1 pr-2">{a.accel.label}</td>
                       <td className="py-1 text-muted">{ok(a.accel.z) ? `z ${a.accel.z.toFixed(1)}, usual ${a.accel.usual?.toFixed(1)}` : (a.accel.why ?? "–")}</td>

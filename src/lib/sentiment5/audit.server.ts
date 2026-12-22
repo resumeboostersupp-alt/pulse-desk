@@ -19,7 +19,11 @@ const safe = <T,>(p: Promise<T>, fallback: T): Promise<T> => p.catch(() => fallb
 
 export const AUDIT_FEEDS = ["feed:sentiment-vix", "feed:sentiment-sce", "feed:sentiment-mastodon", "sentiment-putcall", "feed:crypto-mood-fng", "feed:crypto-mood-flows", "feed:tftc-etf-flows", "feed:coin-drivers-fng", "feed:deribit-vol", "feed:macro-cftc-tff", "feed:commod-cftc", "news-sources-state", "bet-media-summary", "sentiment-today", "coverage-spikes"] as const;
 
-type SourceRow = { source: string; items: number; stories: number; undated: number; stockTagged: number; coinTagged: number; newestPublished: string | null; newestSeen: string | null; lagP50Hours: number | null };
+type SourceRow = { source: string; items: number; stories: number; undated: number; stockTagged: number; coinTagged: number; newestPublished: string | null; newestSeen: string | null; lagP50Hours: number | null;
+  /** sentiment6: items published more than a day before the source's first item of the window was seen (a backlog stored on a read that found the feed's older entries), and the median lag of the rest. */
+  backlog?: number; lagNewP50Hours?: number | null };
+/** sentiment6: the news step's own state per source (kv news-sources-state) and any host pause it keeps (news-sources-refusals; a pause there is for good until cleared). */
+type NewsState = { source: string; lastTry: string | null; lastOk: string | null; note: string | null; paused: { host: string; at: string | null; status: number | null; why: string | null } | null };
 
 export type SentimentAudit = {
   at: string;
@@ -31,12 +35,14 @@ export type SentimentAudit = {
   links7d: number | null;
   features: { newestAsOf: string | null; rows1d: number | null };
   kept: Array<{ key: string; at: string | null; ageHours: number | null }>;
+  /** sentiment6 */
+  newsState?: NewsState[];
 };
 
 export async function sentimentAudit(sql: Sql, now: number = Date.now(), largest?: readonly string[]): Promise<SentimentAudit> {
   const since37 = new Date(now - 37 * 24 * HOUR).toISOString();
   const since7 = new Date(now - 7 * 24 * HOUR).toISOString();
-  const [news, bet, yahoo, media, mood, links, feat, kept] = await Promise.all([
+  const [news, bet, yahoo, media, mood, links, feat, kept, fresh, state] = await Promise.all([
     safe(sql<{ source: string; items: number; stories: number; undated: number; stock: number; coin: number; np: unknown; ns: unknown; lag: number | null }>`
       select source, count(*)::int as items, count(distinct cluster)::int as stories, count(*) filter (where published is null)::int as undated,
         count(*) filter (where cardinality(tickers) > 0)::int as stock, count(*) filter (where cardinality(coins) > 0)::int as coin,
@@ -53,6 +59,13 @@ export async function sentimentAudit(sql: Sql, now: number = Date.now(), largest
     safe(sql<{ n: number }>`select count(*)::int as n from sent_links where first_seen > ${since7}::timestamptz`, []),
     safe(sql<{ newest: unknown; n: number }>`select max(as_of) as newest, count(*) filter (where as_of > ${new Date(now - 24 * HOUR).toISOString()}::timestamptz)::int as n from entity_sentiment_features`, []),
     safe(sql<{ key: string; at: unknown; value: unknown }>`select key, at, case when jsonb_typeof(value) = 'object' then jsonb_build_object('at', value->'at') else null end as value from kv where key = any(${[...AUDIT_FEEDS]}::text[])`, []),
+    // sentiment6: the lag without the backlog a read finds the first time (cfpb's p50 of 3,064 hours is its archive).
+    safe(sql<{ source: string; backlog: number; lag: number | null }>`
+      with w as (select source, published, fetched, min(fetched) over (partition by source) as first from news_items where fetched > ${since37}::timestamptz)
+      select source, count(*) filter (where published < first - interval '1 day')::int as backlog,
+        percentile_cont(0.5) within group (order by extract(epoch from (fetched - published)) / 3600) filter (where published >= first - interval '1 day') as lag
+      from w group by source`, []),
+    safe(sql<{ key: string; value: unknown }>`select key, value from kv where key in ('news-sources-state', 'news-sources-refusals')`, []),
   ]);
   const age = (t: string | null) => {
     const ms = Date.parse(t ?? "");
@@ -65,9 +78,19 @@ export async function sentimentAudit(sql: Sql, now: number = Date.now(), largest
     const inner = v && typeof v.at === "number" ? new Date(v.at).toISOString() : v && typeof v.at === "string" ? iso(v.at) : null;
     return inner ?? iso(r.at);
   };
+  const freshBy = new Map(fresh.map((r) => [r.source, r]));
+  const round1 = (x: unknown) => (x == null ? null : Math.round(Number(x) * 10) / 10);
+  const stateOf = asJson<Record<string, { lastTry?: string; lastOk?: string; note?: string }> | null>(state.find((r) => r.key === "news-sources-state")?.value ?? null) ?? {};
+  const pauses = asJson<Record<string, { status?: number; at?: string; why?: string; source?: string }> | null>(state.find((r) => r.key === "news-sources-refusals")?.value ?? null) ?? {};
+  const { NEWS_SOURCES } = await import("../news-pipeline.ts");
+  const newsState: NewsState[] = NEWS_SOURCES.map((src) => {
+    const st = stateOf[src.id] ?? {};
+    const p = pauses[src.host];
+    return { source: src.id, lastTry: st.lastTry ?? null, lastOk: st.lastOk ?? null, note: st.note ?? null, paused: p ? { host: src.host, at: p.at ?? null, status: p.status ?? null, why: p.why ?? null } : null };
+  });
   return {
     at: new Date(now).toISOString(),
-    news: news.map((r) => ({ source: r.source, items: r.items, stories: r.stories, undated: r.undated, stockTagged: r.stock, coinTagged: r.coin, newestPublished: iso(r.np), newestSeen: iso(r.ns), lagP50Hours: r.lag == null ? null : Math.round(Number(r.lag) * 10) / 10 })),
+    news: news.map((r) => ({ source: r.source, items: r.items, stories: r.stories, undated: r.undated, stockTagged: r.stock, coinTagged: r.coin, newestPublished: iso(r.np), newestSeen: iso(r.ns), lagP50Hours: round1(r.lag), backlog: freshBy.get(r.source)?.backlog ?? 0, lagNewP50Hours: round1(freshBy.get(r.source)?.lag ?? null) })),
     betNews: bet.map((r) => ({ source: r.source, items: r.items, undated: r.undated, newestPublished: iso(r.np), newestSeen: iso(r.ns), lagP50Hours: r.lag == null ? null : Math.round(Number(r.lag) * 10) / 10 })),
     yahoo: {
       stored: yahoo.length,
@@ -86,5 +109,6 @@ export async function sentimentAudit(sql: Sql, now: number = Date.now(), largest
       const at = r ? keptAt(r) : null;
       return { key, at, ageHours: at ? Math.round((age(at) / HOUR) * 10) / 10 : null };
     }),
+    newsState,
   };
 }

@@ -36,11 +36,11 @@ const reader = (name: string, readAt: string | null, now: number, staleHours: nu
   return { name, readAt, ageHours: age == null ? null : Math.round(age * 10) / 10, stale: age == null || age > staleHours, note };
 };
 
-type NewsRow = { source: string; url: string; title: string; snippet: string | null; at: string };
+type NewsRow = { source: string; url: string; title: string; snippet: string | null; at: string; undated?: boolean };
 /** The outlet a stored row names: Google News rows (media5) keep the reporting outlet in the snippet, "Reported by X." */
 export const rowOutlet = (r: { source: string; snippet: string | null }, names: ReadonlyMap<string, string>): string =>
   (r.source === "google-news" ? /^Reported by (.{2,80})\.$/.exec(String(r.snippet ?? ""))?.[1] : undefined) ?? names.get(r.source) ?? r.source;
-const toRaw = (rows: NewsRow[], names: ReadonlyMap<string, string>): RawHeadline[] => rows.map((r) => ({ title: r.title, snippet: r.source === "google-news" ? null : r.snippet, url: r.url, at: new Date(r.at).toISOString(), outlet: rowOutlet(r, names), source: r.source }));
+const toRaw = (rows: NewsRow[], names: ReadonlyMap<string, string>): RawHeadline[] => rows.map((r) => ({ title: r.title, snippet: r.source === "google-news" ? null : r.snippet, url: r.url, at: new Date(r.at).toISOString(), outlet: rowOutlet(r, names), source: r.source, ...(r.undated ? { undated: true } : {}) }));
 
 async function sourceNames(): Promise<ReadonlyMap<string, string>> {
   const { NEWS_SOURCE_NAMES } = await import("./news-pipeline.ts");
@@ -95,7 +95,7 @@ async function sentiment3View(sql: Sql, ask: S3Ask, now = Date.now()): Promise<S
   } else if (kind === "crypto") {
     const coin = symbol.replace(/^X:/, "").replace(/[-/]?(USD|USDT|USDC)$/, "");
     const [rows, funding, etf, okx, tff] = await Promise.all([
-      safe(sql<NewsRow>`select source, url, title, left(snippet, 300) as snippet, coalesce(published, fetched)::text as at from news_items where coins @> array[${coin}]::text[] and fetched > ${since}::timestamptz order by coalesce(published, fetched) desc limit 200`, []),
+      safe(sql<NewsRow>`select source, url, title, left(snippet, 300) as snippet, coalesce(published, fetched)::text as at, (published is null) as undated from news_items where coins @> array[${coin}]::text[] and fetched > ${since}::timestamptz order by coalesce(published, fetched) desc limit 200`, []),
       kvGet<Feed<{ focus?: Array<{ coin: string; venues: Array<{ rate8h: number }> }> }>>(sql, "feed:hyperliquid-funding"),
       coin === "BTC" ? kvGet<Feed<{ days?: Array<{ date: string; net: number }> }>>(sql, "feed:tftc-etf-flows") : Promise.resolve(null),
       kvGet<Feed<Array<{ coin: string; day: string | null; ratio: number | null; ratioWeekAgo: number | null }>>>(sql, "feed:okx-positioning"),
@@ -122,7 +122,7 @@ async function sentiment3View(sql: Sql, ask: S3Ask, now = Date.now()): Promise<S
     if (id && entity) {
       const words = macroWords(symbol).slice(0, 24).map((w) => `%${w.replace(/[%_]/g, "")}%`);
       const [rows, shock] = await Promise.all([
-        safe(sql<NewsRow>`select source, url, title, left(snippet, 300) as snippet, coalesce(published, fetched)::text as at from news_items where fetched > ${since}::timestamptz and title ilike any(${words}::text[]) order by coalesce(published, fetched) desc limit 400`, []),
+        safe(sql<NewsRow>`select source, url, title, left(snippet, 300) as snippet, coalesce(published, fetched)::text as at, (published is null) as undated from news_items where fetched > ${since}::timestamptz and title ilike any(${words}::text[]) order by coalesce(published, fetched) desc limit 400`, []),
         kvGet<{ items?: Array<{ title: string; outlet: string; url: string; at: string; via: string; ids: string[] }>; lastRun?: string | null }>(sql, "supply-shock-store"),
       ]);
       raw.push(...toRaw(rows, names));
@@ -207,7 +207,7 @@ export type EquityStore = {
 export async function loadEquityStore(sql: Sql, symbols: readonly string[], since: string, now: number, evidenceAt = now): Promise<EquityStore> {
   const want = [...new Set(symbols.map((s) => s.toUpperCase()))];
   const [rows, yahoo, si, form4, dayRow] = await Promise.all([
-    safe(sql<NewsRow & { tickers: string[] }>`select source, url, title, left(snippet, 300) as snippet, coalesce(published, fetched)::text as at, tickers from news_items where tickers && ${want}::text[] and fetched > ${since}::timestamptz order by coalesce(published, fetched) desc limit ${Math.max(200, want.length * 60)}`, []),
+    safe(sql<NewsRow & { tickers: string[] }>`select source, url, title, left(snippet, 300) as snippet, coalesce(published, fetched)::text as at, (published is null) as undated, tickers from news_items where tickers && ${want}::text[] and fetched > ${since}::timestamptz order by coalesce(published, fetched) desc limit ${Math.max(200, want.length * 60)}`, []),
     safe(sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${want.flatMap((s) => [`sentiment-news:${s}`, `cheap-growth-news:${s}`])}::text[])`, []),
     safe(import("./short-interest.server.ts").then((m) => m.readingsFor(want)), new Map()),
     safe(sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${want.map((s) => `sec-form4:${s}`)}::text[])`, []),

@@ -54,3 +54,24 @@ test("the audit counts each source's items, stories, undated items and tags, and
   assert.equal(a.kept.find((k) => k.key === "feed:tftc-etf-flows")!.ageHours, 2);
   assert.equal(a.kept.find((k) => k.key === "feed:sentiment-vix")!.at, null, "a missing copy says so, not a guess");
 });
+
+test("sentiment6: the lag leaves out the backlog a first read stores, and each source's step state and host pause are listed", async () => {
+  const { sql, exec } = await memoryDb();
+  // cfpb's first read in the window stored two archive items months old; later items arrive within hours.
+  await exec(`insert into news_items values
+    ('1','cfpb-news','u','t','${at(3000)}','${at(400)}','{}','{}','a'),
+    ('2','cfpb-news','u','t','${at(2500)}','${at(400)}','{}','{}','b'),
+    ('3','cfpb-news','u','t','${at(300)}','${at(298)}','{}','{}','c'),
+    ('4','cfpb-news','u','t','${at(100)}','${at(96)}','{}','{}','d');
+    insert into kv (key, value) values ('news-sources-state', '{"coindesk":{"lastTry":"${at(1)}","lastOk":"${at(270)}","note":"answered 403"}}'),
+      ('news-sources-refusals', '{"www.coindesk.com":{"status":403,"at":"${at(270)}","why":"answered 403","source":"coindesk"}}');`);
+  const a = await sentimentAudit(sql, NOW, []);
+  const c = a.news.find((r) => r.source === "cfpb-news")!;
+  assert.equal(c.backlog, 2);
+  assert.equal(c.lagNewP50Hours, 3);
+  assert.ok((c.lagP50Hours ?? 0) > 1000, "the old figure still includes the archive");
+  const cd = a.newsState!.find((s) => s.source === "coindesk")!;
+  assert.deepEqual(cd.paused, { host: "www.coindesk.com", at: at(270), status: 403, why: "answered 403" });
+  assert.equal(cd.note, "answered 403");
+  assert.equal(a.newsState!.find((s) => s.source === "prnewswire")!.paused, null);
+});

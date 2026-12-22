@@ -20,6 +20,7 @@ import {
   perDay,
   bumpDay,
   publishedOrNull,
+  dayStampAt,
   refusalOf,
   rotate,
   snippetOf,
@@ -282,4 +283,21 @@ test("the press-events record: session means first, t over sessions, judged only
   assert.equal(tally.judged, true, "120 graded offering rows reach the 100-row judgement");
   assert.equal(tally.cells.find((c) => c.kind === "fda" && c.h === 20)!.verdict, "running");
   assert.equal(eventTally(rows.slice(0, 30), 10).judged, false);
+});
+
+test("sentiment6: a Federal Register day stamp read before its noon stamp is dated at the fetch, never later; other times unchanged", () => {
+  const fetched = Date.parse("2026-12-19T10:31:18.802Z");
+  assert.equal(dayStampAt("2026-12-19T12:00:00.000Z", fetched), "2026-12-19T10:31:18.802Z");
+  // Listed ahead of its publication day (public inspection): dated at the fetch.
+  assert.equal(dayStampAt("2026-12-21T12:00:00.000Z", fetched), "2026-12-19T10:31:18.802Z");
+  assert.equal(dayStampAt("2026-12-18T12:00:00.000Z", fetched), "2026-12-18T12:00:00.000Z");
+  assert.equal(dayStampAt("2027-02-01T12:00:00.000Z", fetched), "2027-02-01T12:00:00.000Z");
+  assert.equal(dayStampAt("2026-12-19T15:00:00.000Z", fetched), "2026-12-19T15:00:00.000Z");
+  assert.equal(dayStampAt(null, fetched), null);
+  const doc = { title: "Rule naming Apple Inc. in a market notice", url: "https://www.federalregister.gov/d/2026-1", published: "2026-12-19T12:00:00.000Z", body: "", feedTickers: [], keepAlways: true };
+  const fed = NEWS_SOURCES.find((s) => s.id === "federal-register")!;
+  assert.equal(normalise(doc, fed, null, fetched)?.published, "2026-12-19T10:31:18.802Z");
+  // Feeds with full times are not touched: an RSS time after the fetch is still not believed.
+  const rss = NEWS_SOURCES.find((s) => s.format === "rss")!;
+  assert.equal(normalise({ ...doc, keepAlways: false }, rss, null, fetched)?.published, null);
 });

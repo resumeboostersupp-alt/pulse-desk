@@ -601,6 +601,20 @@ export function publishedOrNull(published: string | null, fetchedMs: number): st
   return new Date(t).toISOString();
 }
 
+/**
+ * sentiment6: the Federal Register gives a publication DAY only (parseFedReg stamps it 12:00 UTC). Read before noon UTC on
+ * that day (or a document listed ahead of its publication day), the stamp was after the fetch, so publishedOrNull dropped
+ * it: 144 of its 151 stored items were undated on 2026-12-22. A day stamp at most three days after the fetch is moved back
+ * to the fetch time, so the item is dated no later than the site first saw it (no lookahead). Any other value is unchanged.
+ */
+export function dayStampAt(published: string | null, fetchedMs: number): string | null {
+  if (!published || !/^\d{4}-\d{2}-\d{2}T12:00:00\.000Z$/.test(published)) return published;
+  const t = Date.parse(published);
+  if (!Number.isFinite(t) || t <= fetchedMs) return published;
+  // The list also carries documents filed for public inspection ahead of their publication day (up to two days ahead).
+  return t - fetchedMs <= 3 * 86400_000 ? new Date(fetchedMs).toISOString() : published;
+}
+
 /** One feed item made into a stored row. Returns null for a Federal Register document that names no company and is not a market rule. */
 export function normalise(raw: RawItem & { keepAlways?: boolean }, source: NewsSource, index: NameIndex | null, fetchedMs: number): NewsRow | null {
   const tags = tagTickers(raw.title, raw.body, raw.feedTickers, index);
@@ -622,7 +636,7 @@ export function normalise(raw: RawItem & { keepAlways?: boolean }, source: NewsS
     title: raw.title.slice(0, 400),
     titleNorm: normTitle(raw.title),
     snippet,
-    published: publishedOrNull(raw.published, fetchedMs),
+    published: publishedOrNull(source.format === "fedreg" ? dayStampAt(raw.published, fetchedMs) : raw.published, fetchedMs),
     fetched: new Date(fetchedMs).toISOString(),
     tickers: tags.map((t) => t.symbol),
     tags,

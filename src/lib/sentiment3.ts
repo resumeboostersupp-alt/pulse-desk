@@ -28,7 +28,7 @@ export const BLEND_TEST_ID = "2026-12-12-sentiment3-expert-blend-forward";
 export const MEDIA_TEST_ID = "2026-12-12-sentiment3-media-score-forward";
 
 export type S3Kind = "equity" | "crypto" | "futures" | "fx";
-export type RawHeadline = { title: string; snippet?: string | null; url: string; at: string; outlet: string; source: string; alsoOn?: string[] };
+export type RawHeadline = { title: string; snippet?: string | null; url: string; at: string; outlet: string; source: string; alsoOn?: string[]; /** sentiment6: the feed gave no publish time; `at` is when the site first saw it. */ undated?: boolean };
 export type S3Item = {
   title: string;
   url: string;
@@ -49,6 +49,8 @@ export type S3Item = {
   analystDir: 1 | -1 | 0 | null;
   alsoOn: string[];
   counted: boolean;
+  /** sentiment6: no publish time was stored (`at` is the first sight); never the score's as-of. */
+  undated?: boolean;
 };
 export type ReaderState = { name: string; readAt: string | null; ageHours: number | null; stale: boolean; note: string };
 export type S3View = {
@@ -69,12 +71,12 @@ export type S3View = {
     word: string;
     picks: S3Item[];
     all: S3Item[];
-    counts: { stored: number; about: number; mention: number; unrelated: number; company: number; promoter: number; notCounted: number; independent: number; /** Counted stories in the last 7 days. */ last7: number };
+    counts: { stored: number; about: number; mention: number; unrelated: number; company: number; promoter: number; notCounted: number; independent: number; /** Counted stories in the last 7 days. */ last7: number; /** sentiment6: counted stories with no publish time, left out of the as-of. */ undated?: number };
     /** media5: the score as it stood 24 hours and 7 days ago, from the stories published by then (same rules). */
     moves: NsMoves;
     /** media5: counted stories and distinct outlets behind the score, and the largest outlet's share. */
     spread: NsSpread;
-    /** sentiment5: the publish time of the newest counted story (display: the score's as-of), null with none. */
+    /** sentiment5: the publish time of the newest counted story (display: the score's as-of), null with none. sentiment6: an undated story never sets it. */
     newestCounted?: string | null;
     /** "Mostly the company's own releases; independent coverage: 3." or null. */
     ownVoiceLine: string | null;
@@ -152,6 +154,7 @@ export function readItems(raw: readonly RawHeadline[], entity: EntityProfile, cl
       alsoOn: [...new Set([...(r.alsoOn ?? [])])].slice(0, 6),
       counted: false,
     };
+    if (r.undated) item.undated = true;
     item.counted = countsAsMedia({ tier: item.tier, voice: item.voice, level: item.level });
     out.push(item);
   }
@@ -240,10 +243,11 @@ export function buildView(input: BuildIn): S3View {
       word: score.score == null ? (score.counted === 0 ? "no independent coverage" : "too few to score") : gate.shown ? leanWord(score.score) : "unclear",
       picks: pickInformative(counted.length ? counted : about.filter((i) => i.voice === "media"), 5),
       all: inWindow.slice(0, 60),
-      counts: { stored: inWindow.length, about: about.length, mention: inWindow.filter((i) => i.level === "mention").length, unrelated: inWindow.filter((i) => i.level === "unrelated").length, company: company.length, promoter: promoter.length, notCounted, independent: counted.length, last7: counted.filter((i) => now - Date.parse(i.at) <= WEIGHTS.recentDays * 86_400_000).length },
+      counts: { stored: inWindow.length, about: about.length, mention: inWindow.filter((i) => i.level === "mention").length, unrelated: inWindow.filter((i) => i.level === "unrelated").length, company: company.length, promoter: promoter.length, notCounted, independent: counted.length, last7: counted.filter((i) => now - Date.parse(i.at) <= WEIGHTS.recentDays * 86_400_000).length, undated: counted.filter((i) => i.undated).length },
       moves,
       spread: spreadOf(inWindow.filter((i) => i.counted)),
-      newestCounted: counted.reduce<string | null>((m, i) => (m == null || Date.parse(i.at) > Date.parse(m) ? i.at : m), null),
+      // sentiment6: a story with no publish time never sets the as-of (its time is the site's first sight of it).
+      newestCounted: counted.filter((i) => !i.undated).reduce<string | null>((m, i) => (m == null || Date.parse(i.at) > Date.parse(m) ? i.at : m), null),
       ownVoiceLine,
       lookedFor: input.lookedFor,
       publicNote: PUBLIC_NOTE,

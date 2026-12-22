@@ -11,12 +11,12 @@ export function NewsSentimentLine({ score, moves, spread, worded = true, testId,
     <div className={`${compact ? "mt-1" : "mt-2"} text-xs`} data-news-sentiment>
       <p>
         <span className="font-medium">News and sentiment: </span>
-        {stale ? evidence!.asOf : worded && moves ? movesLine(score, moves) : "No lean is worded for this kind of asset yet; the counts are shown."}{" "}
+        {stale ? `${evidence!.asOf}${evidence!.undatedNote ? ` ${evidence!.undatedNote}` : ""}` : worded && moves ? movesLine(score, moves) : "No lean is worded for this kind of asset yet; the counts are shown."}{" "}
         <span className="ml-1 inline-block rounded border border-border px-1 py-px align-[1px] text-[10px] font-medium uppercase tracking-wide text-muted" title="Whether the lean matches the next move is a registered test that has not been judged: until it passes, this is context, not a call.">
           {NS_STATUS}
         </span>
       </p>
-      {spread && <p className="text-muted">{spreadLine(spread)}{evidence && !stale && evidence.n > 0 ? ` ${evidence.asOf}` : ""}</p>}
+      {spread && <p className="text-muted">{spreadLine(spread)}{evidence && !stale && evidence.n > 0 ? ` ${evidence.asOf}${evidence.undatedNote ? ` ${evidence.undatedNote}` : ""}` : ""}</p>}
       {evidence && <p className="text-[11px] text-muted" data-sentiment-evidence>{evidence.tested}</p>}
       {!compact && (
         <p className="text-[11px] text-muted">

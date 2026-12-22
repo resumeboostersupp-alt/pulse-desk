@@ -94,24 +94,27 @@ export function testLine(cls: S5Class, graded?: number | null): string {
   return `Not tested yet: a forward record since ${dayWords(r.firstRecord)} (${r.test});${n} first grades from ${dayWords(r.firstGrade)}, judged ${dayWords(r.judgeOn)}.`;
 }
 
-export type Evidence5 = { cls: S5Class; n: number; sources: number; fresh: Freshness; /** "10 counted stories from 5 outlets." */ count: string; /** freshLine */ asOf: string; /** testLine */ tested: string; /** All three, in that order. */ line: string };
+export type Evidence5 = { cls: S5Class; n: number; sources: number; /** sentiment6: counted stories with no publish time, left out of the as-of, and the sentence that says so ("" with none). */ undated: number; undatedNote: string; fresh: Freshness; /** "10 counted stories from 5 outlets." */ count: string; /** freshLine */ asOf: string; /** testLine */ tested: string; /** All three, in that order. */ line: string };
 
 /** The one evidence line: n of counted stories, distinct outlets, the as-of and its age, the tested status. */
-export function evidence(cls: S5Class, a: { n: number; sources: number; newestAt: string | null | undefined; graded?: number | null }, now: number): Evidence5 {
+export function evidence(cls: S5Class, a: { n: number; sources: number; newestAt: string | null | undefined; graded?: number | null; undated?: number }, now: number): Evidence5 {
   const fresh = freshness(cls, a.newestAt, now);
+  const undated = Math.max(0, Math.min(a.n, a.undated ?? 0));
+  // sentiment6: a counted story with no publish time is counted in the score but never sets its as-of; the line says how many.
+  const undatedNote = undated ? `${undated} counted stor${undated === 1 ? "y has" : "ies have"} no publish time and ${undated === 1 ? "is" : "are"} left out of the as-of.` : "";
   const count = `${a.n} counted stor${a.n === 1 ? "y" : "ies"} from ${a.sources} outlet${a.sources === 1 ? "" : "s"}.`;
   const asOf = freshLine(fresh);
   const tested = testLine(cls, a.graded);
-  return { cls, n: a.n, sources: a.sources, fresh, count, asOf, tested, line: `${count} ${asOf} ${tested}` };
+  return { cls, n: a.n, sources: a.sources, undated, undatedNote, fresh, count, asOf, tested, line: `${count} ${asOf}${undatedNote ? ` ${undatedNote}` : ""} ${tested}` };
 }
 
-type ViewLike = { kind: "equity" | "crypto" | "futures" | "fx"; cls?: string | null; at: string; media: { counts: { independent: number }; score: { outlets: number }; newestCounted?: string | null; all: ReadonlyArray<{ at: string; counted: boolean }> } };
+type ViewLike = { kind: "equity" | "crypto" | "futures" | "fx"; cls?: string | null; at: string; media: { counts: { independent: number; undated?: number }; score: { outlets: number }; newestCounted?: string | null; all: ReadonlyArray<{ at: string; counted: boolean; undated?: boolean }> } };
 
 /** The evidence of a market page's stored view (sentiment3's S3View), judged at the view's own time. */
 export function viewEvidence(view: ViewLike, fund = false): Evidence5 {
   const m = view.media;
-  const newestAt = m.newestCounted !== undefined ? m.newestCounted : m.all.filter((i) => i.counted).reduce<string | null>((a, i) => (a == null || Date.parse(i.at) > Date.parse(a) ? i.at : a), null);
-  return evidence(classOfAsset(view.kind, view.cls, fund), { n: m.counts.independent, sources: m.score.outlets, newestAt }, Date.parse(view.at));
+  const newestAt = m.newestCounted !== undefined ? m.newestCounted : m.all.filter((i) => i.counted && !i.undated).reduce<string | null>((a, i) => (a == null || Date.parse(i.at) > Date.parse(a) ? i.at : a), null);
+  return evidence(classOfAsset(view.kind, view.cls, fund), { n: m.counts.independent, sources: m.score.outlets, newestAt, undated: m.counts.undated ?? 0 }, Date.parse(view.at));
 }
 
 type MoodLike = { n: number; at: string; evidence: ReadonlyArray<{ at: string; outlet: string }>; spread?: { sources: number } | null };
