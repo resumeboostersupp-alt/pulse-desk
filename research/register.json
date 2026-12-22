@@ -8851,6 +8851,33 @@
       "unchanged": "Every incumbent rule, record, word, pass bar and verdict: 2026-12-14-signals1-indicator-rule-forward and 2026-12-20-learn2-laggard-forward are read, never changed.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-22-ratings4-buy-challengers-forward' (running).",
       "entered": "2026-12-22 by the ratings4 builder, alone in its commit with its test-ledger mapping, before the code and before any outcome (no session of it exists)."
+    },
+    {
+      "id": "2026-12-22-ratings4-newest-jump-not-rated",
+      "registered": "2026-12-22",
+      "registeredAt": "2026-12-22T15:45Z",
+      "family": "ratings4-2026-12-22",
+      "kind": "amendment",
+      "planItem": "coordinator 2026-12-22 15:30Z: the bar-spikes read found 44 newest bars more than 3x from the close before (CDT 0.019 -> 1.35, RETO 0.1275 -> 6.66, QNME 0.057 -> 2.91, OLB 0.117 -> 2.72, TRNR, MTEK, SXTC, ORGS; none with a second store for the day): 'make the ratings skip a stock whose newest bar is an unconfirmed jump over 3x, and say why on the page'.",
+      "defect": "A newest close more than 3x above or below the one before, with no second store for the day, is far more often a reverse split no split list holds yet, or a bad bar, than a real move. The indicator rule and the card read it as a price: on 2026-12-21, CDT, QNME, OLB and AICOF read 'watch' and ORGS 'no signal' on such a bar (read 15:31Z, audit1 screener s=), and an Every stock row shows the jump as a day move of thousands of percent. None of the 18 named newest-bar jumps is in the 2026-12-21 signals1-day record or the explosive4-day record (read 15:32Z), so no registered row written so far is affected.",
+      "rule": "From this entry's deploy: (1) asset-signal.ts factsOf sets facts.jump when the newest close over the one before is above 3 or below 1/3 (ratings4/newest-jump.ts); indicatorRule returns null and verdictOf returns code -7 (not enough data) with the reason 'not rated: the newest close is Nx the close before and no second store confirms it ...'. (2) Every stock rows (screener-every measurePack and the row builder) show no day, 5- or 20-session move and no 52-week or 63-day high for that bar, with the same reason in the row's why. (3) The stock is read again once a later close is stored; repairing the copies and the split verdicts is pipeline13's.",
+      "coversNamed": [
+        "signals1-indicator-rule-forward",
+        "2026-12-21-signals1-indicator-forward",
+        "screener2-wide",
+        "screener3-opps",
+        "screener4-best",
+        "2026-12-22-ratings4-buy-challengers-forward"
+      ],
+      "coversByCode": [
+        "src/lib/signals/asset-signal.ts",
+        "src/lib/screener-every.ts",
+        "src/lib/screener-every.server.ts",
+        "src/lib/ratings4/newest-jump.ts"
+      ],
+      "unchanged": "Every pass bar, verdict, horizon, label and cost. Rows already written are never rewritten. The explosive board's selection (explosive-closes-only) and the day listing's moves are not changed here (pipeline13 and the integrator).",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-22-ratings4-newest-jump-not-rated' (running).",
+      "entered": "2026-12-22 by the ratings4 builder, alone in its commit with its test-ledger mapping, before the code."
     }
   ]
 }
