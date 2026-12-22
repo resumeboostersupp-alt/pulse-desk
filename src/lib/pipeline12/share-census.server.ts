@@ -24,7 +24,7 @@ export async function shareChangeCensus(sql: Sql, opts: { now: () => number; day
   }
   const symbols = [...by.keys()].sort();
   const { secSymbol } = await import("../company-fundamentals.server.ts");
-  const keyOf = new Map(symbols.map((s) => [`sec-fundamentals:${secSymbol(s) ?? s}`, s] as const));
+  const keyOf = new Map<string, string>(symbols.map((s) => [`sec-fundamentals:${secSymbol(s) ?? s}`, s] as const));
   const keys = [...keyOf.keys()];
   const kept = new Map<string, { asOf: string | null; filed: string | null }>();
   if (keys.length) {
