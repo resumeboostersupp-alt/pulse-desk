@@ -4,6 +4,7 @@
 //
 // Every figure shown is a number the facts hold; a missing one reads "–", never NaN, undefined or Invalid Date.
 import { noteState, splitFailures } from "./collector-budget.ts";
+import { gatedHost } from "./ingest/refused-hosts.ts";
 import { closesLine } from "./closes-daily.ts";
 import { RUN_LIMIT_MIN, PRICE_LIMIT_MIN } from "./health.ts";
 import { lastClosedSession, previousSession, weekdaysBetween } from "./nyse-calendar.ts";
@@ -174,6 +175,13 @@ export const CADENCE_HOURS: Record<string, number> = {
   "picks-list": 35 * 24,
   "model-portfolio": 35 * 24,
 };
+/**
+ * datacheck1 (ratings4's note, 12-22): kinds whose only source is a host the site no longer asks (ingest/refused-hosts.ts
+ * gate). analyst-insider reads Nasdaq's analyst and insider pages; api.nasdaq.com refused the server on 2026-12-08 and is
+ * not asked again until the owner clears it. Its record ageing past the cadence is that standing refusal, already written
+ * down, not a new break: amber with the refusal named, never red for the age alone. Backlog and voids still count.
+ */
+export const KIND_SOURCE_HOST: Record<string, string> = { "analyst-insider": "api.nasdaq.com" };
 /** Kinds written only in the NFL season (September to the Super Bowl in February). */
 export const NFL_KINDS = new Set(["nfl-top", "game"]);
 export const NFL_CADENCE_HOURS = 10 * 24;
@@ -398,8 +406,10 @@ export function judgeDaily(f: DailyFacts): DailyHealth {
     const parts: string[] = [];
     if (limit != null) {
       const stale = age == null || age > limit;
-      levels.push(stale ? (age != null && age > 3 * limit ? "red" : "amber") : "green");
+      const refused = stale && KIND_SOURCE_HOST[k.kind] ? gatedHost(KIND_SOURCE_HOST[k.kind]) : null;
+      levels.push(stale ? (refused ? "amber" : age != null && age > 3 * limit ? "red" : "amber") : "green");
       parts.push(age == null ? "nothing written yet" : `newest row ${ageText(age)} old (should be under ${ageText(limit)})`);
+      if (refused) parts.push(`its source ${refused.host} refused this site${refused.since ? ` on ${refused.since}` : ""} and is not asked again until the owner clears it: a known refusal, not a new break`);
     } else parts.push(age == null ? "nothing written yet" : `newest row ${ageText(age)} old`);
     levels.push(overdue > OVERDUE_RED ? "red" : overdue > OVERDUE_AMBER ? "amber" : "green");
     if (overdue) parts.push(`${overdue} past due by over 3 days and not graded`);

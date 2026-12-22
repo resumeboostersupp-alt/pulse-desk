@@ -17,3 +17,9 @@
 ✖ failing tests:
 ✖ a Macro section kept with readAt only is judged by that time, not as never read (12.583917ms)
 ✖ the feeds read selects readAt beside at (0.269208ms)
+
+## 3. analyst-insider refusal (main's health-daily.ts)
+✖ a record held by a gated host's refusal is amber and says so; any other stale record is still red (4.973667ms)
+ℹ pass 1
+ℹ fail 1
+✖ failing tests:
