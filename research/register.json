@@ -9308,6 +9308,42 @@
       "costs": "None to act. One small row per open event per day (a few thousand rows a day).",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-22-outside1-ladder-forward' (running).",
       "entered": "2026-12-22 by the outside1 builder, with the history entry, before the recorder exists and before any outcome was read."
+    },
+    {
+      "id": "2026-12-22-sentiment6-matching-and-asof",
+      "registered": "2026-12-22",
+      "registeredAt": "2026-12-22T20:27Z",
+      "family": "sentiment6-2026-12-22",
+      "kind": "amendment",
+      "planItem": "owner 2026-12-22 (\"Do two more sentiment rounds after this one\"; sentiment6 brief items 1 to 3: a labelled corpus of at least 300 real stored headlines before any matcher patch, funds mapped, page-view-only copies kept by the collector, undated items left out of the as-of).",
+      "defect": [
+        "MATCHING: sentiment5's hand check (research/sentiment5/handcheck-100.json, 100 headlines the rules v1 called ABOUT their asset, 18:30Z store read) found gold 0 of 7 (company names that contain 'Gold': i-80 Gold, 1911 Gold, U.S. GoldMining, Gold House Labs; 'Gold Star'; a wine's 'Double Gold'; NASA's 'A Gold View'), natural gas 5 of 7, EUR/USD 4 of 6 ('Euro Manganese', a property report priced in euros). Seven cases are too few to patch from (the corpus-first rule).",
+        "FUNDS: a fund's market page (GLD, SLV, USO, UNG, TLT, SPY, QQQ ...) is read with the company matcher on the fund's own name and only the headlines tagged with its ticker, so GLD's page never reads gold news. relevance.ts already maps GLD to gold (MACRO_ALIAS), but no reader of a fund page uses it.",
+        "AS OF: news_items.published is null when a feed gives no believable time; readers then use the time the site first saw the item (coalesce(published, fetched)). Such an item can set a score's as-of time and make an old story look new."
+      ],
+      "rule": [
+        "1. CORPUS FIRST. Pool: every item the store-only asset views of /api/sentiment3 (database window only) listed for the commodity and currency rows of relevance.ts MACRO, in sentiment5's 18:30Z read of 2026-12-22 and sentiment6's reads of the same day; one item per (asset, url). Draw: per asset, items sorted by sha256('sentiment6|' + asset + '|' + url) ascending, the first 24; at least 300 in all (if fewer, the next 6 per asset in the same order). Split: the held-out third is the items with int(sha256('holdout|' + url)[0:8], 16) mod 3 = 0. Each item labelled by hand ABOUT the asset or NOT, with a one-line reason, from the headline and the stored summary's first 200 characters alone, before either rules version's level is looked at. Kept in research/sentiment6/corpus.json.",
+        "2. RELEVANCE_VERSION 2 changes only the rows of MACRO (commodities, indexes, currencies, rates) and their shared phrase lists; the company and coin matchers are not changed. It is written from the other two-thirds (training) only. Measured once on the held-out third against v1: precision and recall of ABOUT, pooled over commodities and currencies and per asset where it has 5 or more held-out items. It ships only if held-out pooled precision is at least 0.85 and at least v1's + 0.10, and held-out pooled recall is at least v1's - 0.05; otherwise v1 stays and the result is reported. Either way the numbers are reported, and the held-out third is not used to change v2 after it is measured.",
+        "3. FUNDS. A fund whose holding is one MACRO row (fixed here, written as FUND_UNDERLYING in relevance.ts: gold GLD IAU GLDM SGOL AAAU BAR; silver SLV SIVR; crude oil USO USL; Brent BNO; natural gas UNG UNL; copper CPER; platinum PPLT; palladium PALL; corn CORN; wheat WEAT; soybeans SOYB; Treasury notes and bonds TLT IEF SHY IEI TLH GOVT EDV VGLT VGIT SPTL; US stocks SPY VOO IVV SPLG RSP VTI QQQ QQQM DIA IWM; the dollar UUP; the euro FXE; the yen FXY; the pound FXB; the Swiss franc FXF; the Canadian dollar FXC; the Australian dollar FXA) is read on its market page as that row: its stored headlines are the row's plus those tagged with the fund's ticker, and a headline is ABOUT the fund when the row's matcher or the fund's own name or ticker names it. A sector fund with no MACRO row keeps the company matcher on its name. The daily sentiment record (sentiment3-day, equityViews) is NOT changed: it keeps reading funds as before.",
+        "4. UNDATED ITEMS. A stored item with no publish time (news_items.published null) never sets a score's as-of time or its freshness (sentiment5/score.ts); the evidence line says how many counted stories were left out of the as-of for that reason. The score's arithmetic (which stories count and their weights) is unchanged.",
+        "5. KEPT COPIES. The News tab board and the five top coins' trade tapes get kept copies written by the collector's warm step, judged by feed-cadence like every warmed feed; pages read the kept copy. No test reads them."
+      ],
+      "coversNamed": [
+        "2026-12-12-sentiment3-media-score-forward",
+        "2026-12-12-sentiment3-expert-blend-forward",
+        "2026-12-13-sentiment3-disagreement-forward",
+        "2026-12-13-sentiment3-priced-in-forward",
+        "2026-12-14-sentiment4-asset-ic"
+      ],
+      "coversByCode": [
+        "src/lib/sentiment-core/relevance.ts",
+        "src/lib/sentiment3.server.ts",
+        "src/lib/sentiment3.ts",
+        "src/lib/sentiment5/score.ts"
+      ],
+      "unchanged": "Every pass bar, verdict, horizon, cell, cost, label and judging date of the covered entries. Rows already written are never rewritten. The company and coin matchers, the stance rules, the outlet tiers and the aggregate (sentiment-core/aggregate.ts) are not edited. The daily record's stocks and funds (equityViews) read exactly as before; only its futures and currency rows read v2, from the deploy on, and only if rule 2's bar is met. The frozen confluence-v1 rule (evidence.ts) is not edited. media6's features are not edited.",
+      "testLedger": "src/lib/test-ledger.ts entry \"2026-12-22-sentiment6-matching-and-asof\" (running: an amendment; the covered entries keep their own rows).",
+      "entered": "sentiment6 builder, before the corpus was labelled and before any matcher, fund, as-of or kept-copy code was written; no outcome of any covered entry was read."
     }
   ]
 }
