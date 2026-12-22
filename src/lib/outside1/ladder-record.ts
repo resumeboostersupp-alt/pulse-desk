@@ -16,9 +16,11 @@ export function baseRateRecord(family: Family): { passes: boolean; line: string 
   if (status !== "scored") return { passes: false, line: "Not scored yet (history test 2026-12-22-outside1-ladder-history): context until it is." };
   const c = cells.find((x) => x.family === family);
   if (!c) return { passes: false, line: "No scored cell for this family: context." };
-  const b = (x: number | null) => (x == null ? "–" : x.toFixed(3));
+  const b = (x: number | null) => (x == null ? "–" : x.toFixed(4));
   const passes = c.verdict === "beats the market" || c.verdict === "matches the market";
-  return { passes, line: `${FAMILY_WORD[family]}: base rate ${c.verdict} on ${c.n.toLocaleString("en-US")} settled bets (Brier ${b(c.brierRung)} against the market's ${b(c.brierMarket)}, lower is better)${passes ? "" : ": shown as context"}.` };
+  const word: Record<string, string> = { "beats the market": "beat the market", "matches the market": "matched the market", "does not match the market": "did not match the market", "too few to tell": "too few settled bets to tell" };
+  if (c.verdict === "too few to tell") return { passes: false, line: `Record (${FAMILY_WORD[family]}): too few settled bets to tell (${c.n.toLocaleString("en-US")}; a verdict needs 300 from 50 questions), so it is context.` };
+  return { passes, line: `Record (${FAMILY_WORD[family]}): the base rate ${word[c.verdict] ?? c.verdict} on ${c.n.toLocaleString("en-US")} settled bets (Brier ${b(c.brierRung)} against the market's ${b(c.brierMarket)}; lower is better)${passes ? "" : ", so it is context"}.` };
 }
 
 export function passesFor(rung: Rung["id"], family: Family): { passes: boolean; line: string } {

@@ -150,7 +150,7 @@ export function forwardRows(events: readonly LadderEvent[], views: ReadonlyMap<s
   return out;
 }
 
-export async function writeLadderMarks(sql: Pick<Sql, "query">, now = Date.now(), deps: { events?: LadderEvent[]; views?: ReadonlyMap<string, ViewLite>; rates?: BaseRates | null } = {}): Promise<string> {
+export async function writeLadderMarks(sql: Pick<Sql, "query">, now = Date.now(), deps: { events?: readonly LadderEvent[]; views?: ReadonlyMap<string, ViewLite>; rates?: BaseRates | null } = {}): Promise<string> {
   const d = new Date(now);
   if (d.getUTCHours() < 12) return "ladder marks wait for 12:00 UTC";
   const day = d.toISOString().slice(0, 10);

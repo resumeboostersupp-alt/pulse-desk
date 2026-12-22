@@ -1988,7 +1988,21 @@ export const LEDGER: Record<string, LedgerSource> = {
     },
   },
   "2026-12-22-ratings6-forward-graders": { file: null, exportName: null, fields: [], name: "How the insider-cluster grader and the Kalshi maker recorder read their registered rules (procedural)", read: async () => ({ registerId: "2026-12-22-ratings6-forward-graders", verdict: "descriptive record", said: "A procedural record with no pass or fail: which stored rows the graders read, written before the code. No bar or verdict changes." }) },
-  "2026-12-22-outside1-ladder-history": { file: null, exportName: null, fields: [], name: "Whether a base rate from the site's own settled questions (same series or family, same price band) forecasts a bet as well as its market price", read: async () => ({ registerId: "2026-12-22-outside1-ladder-history", verdict: "not yet run", said: "Written down before any stored row was read: of the settled sides priced in the same ten-cent band, in the same Kalshi series or else the same family, the share that won, scored walk-forward against the market's own price (Brier, log loss, calibration, both halves) in nine cells, with the false-discovery step across the whole register. Expected: the market is better, so every base rate is shown as context." }) },
+  "2026-12-22-outside1-ladder-history": {
+    file: "src/lib/outside1/ladder-results.ts",
+    exportName: "ladderHistory",
+    name: "Whether a base rate from the site's own settled questions (same series or family, same price band) forecasts a bet as well as its market price",
+    fields: ["registerId", "status", "cells.*.verdict"],
+    read: async () => {
+      const r = (await import("./outside1/ladder-results.ts")).ladderHistory as unknown as { registerId: string; status: string; cells: ReadonlyArray<{ family: string; n: number; verdict: string; brierMarket: number | null; brierRung: number | null }> };
+      if (r.status !== "scored") return { registerId: r.registerId, verdict: "not yet run" as const, said: "Written down before any stored row was read; not scored yet. Until it is, every base rate on the bets boards is context." };
+      const all = r.cells.find((c) => c.family === "all");
+      const ok = r.cells.filter((c) => c.verdict === "beats the market" || c.verdict === "matches the market").map((c) => c.family);
+      const b = (x: number | null | undefined) => (x == null ? "–" : x.toFixed(4));
+      const said = `Scored once on ${all?.n.toLocaleString("en-US") ?? 0} settled bets, walk-forward: the market's Brier ${b(all?.brierMarket)}, the base rate's ${b(all?.brierRung)} (lower is better). ${ok.length ? `Matches or beats the market in ${ok.join(", ")}; context elsewhere.` : "The base rate does not match the market in any family with enough settled bets (too few in the rest), so every base rate is shown as context, never as a gap or a pick."}`;
+      return { registerId: r.registerId, verdict: ok.length ? ("passed in part" as const) : ("did not pass" as const), said };
+    },
+  },
   "2026-12-22-outside1-ladder-forward": { file: null, exportName: null, fields: [], name: "Whether each outside view the bets board shows (another venue or forecast, a base rate) forecasts the outcome as well as the market price, graded forward", read: async () => ({ registerId: "2026-12-22-outside1-ladder-forward", verdict: "running", said: "A forward record: once a day each open event's outside view (best rung, the stored outside view, the base rate) beside the market price, graded when the bet settles. Judged once on 2027-03-22, again only for cells then too small on 2027-06-30. Expected: the market is better." }) },
 };
 
