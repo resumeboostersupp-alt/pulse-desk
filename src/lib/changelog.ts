@@ -8,6 +8,20 @@ export type Release = { date: string; title: string; changes: Change[] };
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2026-12-22",
+    title: "Each tab opens with one sentence that answers its question",
+    changes: [
+      { kind: "feature", text: "Today opens with what the markets are doing: the S&P 500 fund and Bitcoin against their 50-day averages, and the biggest stock and coin moves." },
+      { kind: "feature", text: "Undervalued, Dividends, Options, News, Live, Swing, NFL, Politics, Politicians' trades and the bets boards each open with one sentence that answers the tab's question, from the figures on the page." },
+      { kind: "fix", text: "Politicians' trades opens from a kept answer, at most three hours old, so a visit no longer waits while the whole record since 2022 is put together." },
+      { kind: "fix", text: "Stocks shows the stored 5- and 20-day changes at once and says \"reading\u2026\" on the rows still being read; every row was blank for up to eight seconds." },
+      { kind: "fix", text: "Today's \"What changed since your last look\" finds the two days it compares without reading every price ever written down, so it stays quick as the record grows." },
+      { kind: "fix", text: "Swing says which close its list is from and turns amber when a newer one is due; it could not before." },
+      { kind: "fix", text: "Prices, records and closes say when they are from on Today, Stocks, Crypto, Currencies, Futures, Commodities and Record, not when the page was read." },
+      { kind: "fix", text: "The government-backed companies and Swing pages no longer jump as their figures arrive." },
+    ],
+  },
+  {
     date: "2026-12-21",
     title: "A missing dividend payment is flagged only when it is the company's own",
     changes: [
