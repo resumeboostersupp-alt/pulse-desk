@@ -49,13 +49,17 @@ export const CHECKS: readonly Check[] = [
     bad: "select symbol, day::text as day, close, source from closes_daily where day > current_date + 1", scope: "select count(*)::int as n from closes_daily" }),
   c({ family: "prices", dataset: "closes_daily", kind: "impossible", id: "closes-placeholder", text: "daily closes at or under $0.001 (a placeholder, not a price)",
     bad: "select symbol, day::text as day, close, source, source as cause from closes_daily where close <= 0.001", scope: "select count(*)::int as n from closes_daily" }),
-  c({ family: "prices", dataset: "closes_daily", kind: "step", id: "closes-step-no-cause", text: "day-on-day steps of 3x or more (raw closes, split factor applied) with no split or basis change stored within 3 days",
+  c({ family: "prices", dataset: "closes_daily", kind: "step", id: "closes-step-no-cause", text: "day-on-day steps of 3x or more (raw closes, split factor applied) with no split or basis change stored within 3 days and no second store showing the same move",
     bad: `with s as (select symbol, day, close * adj_factor as c, lag(close * adj_factor) over w as p, lag(day) over w as pday, volume from closes_daily window w as (partition by symbol order by day))
       select s.symbol, s.pday::text as prev_day, s.day::text as day, s.p as prev, s.c as close, s.volume,
         case when exists (select 1 from marketstack_splits m join marketstack_queue q on q.ms_symbol = m.symbol where q.symbol = s.symbol and m.factor <> 1 and m.day between s.pday - 3 and s.day + 3) then 'Marketstack lists a split'
           when (select percentile_cont(0.5) within group (order by x.v) from (select n.close * n.adj_factor as v from closes_daily n where n.symbol = s.symbol and n.day > s.day order by n.day limit 5) x) / s.c between 0.5 and 2 then 'the new level held for the next sessions'
           else 'came back within the next sessions' end as cause
-      from s where s.p > 0 and ${stepped("s.c / s.p")} and not exists (select 1 from price_adjustments a where a.symbol = s.symbol and a.effective between s.pday - 3 and s.day + 3)`,
+      from s where s.p > 0 and ${stepped("s.c / s.p")} and not exists (select 1 from price_adjustments a where a.symbol = s.symbol and a.effective between s.pday - 3 and s.day + 3)
+        -- datacheck2 item 5: a step a second store shows too (Marketstack's as-traded closes of the same two sessions
+        -- move by the same size, within 2% in logs) is a real move, not a fault (ABVX +586% on 2025-07-23, trial data).
+        and not exists (select 1 from marketstack_queue q join marketstack_eod e1 on e1.symbol = q.ms_symbol and e1.day = s.pday join marketstack_eod e2 on e2.symbol = q.ms_symbol and e2.day = s.day
+          where q.symbol in (s.symbol, replace(s.symbol, '-', '.')) and e1.close > 0 and e2.close > 0 and abs(ln(e2.close / e1.close) - ln(s.c / s.p)) <= 0.02)`,
     scope: "select count(*)::int as n from closes_daily", review: true }),
   c({ family: "prices", dataset: "closes_daily", kind: "gaps", id: "closes-gaps", text: "sessions missing inside a stock's stored run of the last 60 sessions (a session every other stock has)",
     bad: `with sess as (select day from closes_daily where day > current_date - 90 group by day having count(*) > 500),

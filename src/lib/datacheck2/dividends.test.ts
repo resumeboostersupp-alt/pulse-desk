@@ -42,3 +42,17 @@ test("a Marketstack payment stored on two ex-days is kept twice, marked once, an
   assert.equal(by["div-event-yield"].bad, 2);
   assert.deepEqual(by["div-event-yield"].causes, { "Marketstack lists the same payment (a real special)": 1, "Marketstack lists no payment within 10 days": 1 });
 });
+
+test("a 3x step Marketstack's as-traded closes show too is a real move, not counted (ABVX 2025-07-23)", async () => {
+  const { aliasImports, migratedDb } = await import("../test-pglite.ts");
+  aliasImports();
+  const sql = await migratedDb();
+  await sql`insert into marketstack_queue (symbol, ms_symbol, rank) values ('ABVX', 'ABVX', 1), ('KRSA', 'KRSA', 2)`;
+  await sql`insert into closes_daily (symbol, day, close, source) values ('ABVX', '2025-07-22', 10, 'yahoo'), ('ABVX', '2025-07-23', 68.6, 'yahoo'), ('KRSA', '2026-03-31', 10.85, 'yahoo'), ('KRSA', '2026-04-01', 44.66, 'yahoo')`;
+  await sql`insert into marketstack_eod (symbol, day, close) values ('ABVX', '2025-07-22', 10.02), ('ABVX', '2025-07-23', 68.7)`;
+  const { runFamily } = await import("../audit1/audit1.server.ts");
+  const c = (await runFamily(sql, "prices")).checks.find((x) => x.id === "closes-step-no-cause")!;
+  assert.equal(c.error, undefined);
+  assert.equal(c.bad, 1, "KRSA only: no second store holds its two sessions");
+  assert.equal((c.examples[0] as { symbol: string }).symbol, "KRSA");
+});
