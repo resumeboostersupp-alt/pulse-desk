@@ -99,3 +99,19 @@ test("kalshi: the exchange notice is a kept answer the collector warms, and says
   assert.match(read("src/components/bet-board.tsx"), /Kalshi's status as read \{et\(state\.readAt\)\}; read again within half an hour\./);
   assert.ok(!/^import(?!\s+type)[^\n]*\.server/m.test(read("src/lib/bets-board.functions.ts")), "the page functions' file reaches a server file only inside a handler");
 });
+
+test("after tabs30's live check: bet lines stack on a phone, halts and weather ladders start short, a ticking age is not a change", async () => {
+  const b = read("src/components/bet-board.tsx");
+  assert.match(b, /className="flex min-h-14 w-full flex-col items-start gap-1 px-3 py-2 text-left sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-4"/, "price and verdict under the question on a phone");
+  const h = read("src/components/halts.tsx");
+  assert.match(h, /const phone = usePhoneRows\(8, rows\.length, "halts shown here"\);/);
+  assert.match(h, /\{phone\.more \? <div className="max-sm:hidden">\{more\}<\/div> : more\}/, "never two buttons at once on a phone");
+  const d = read("src/components/desk.tsx");
+  assert.match(d, /\{split\.open\.slice\(0, 1\)\.map\(dayBlock\)\}/);
+  assert.match(d, /<PhoneFold holds=\{`the next \$\{split\.open\.length - 1 === 1/);
+  const { settleSize, TICK_AGE } = await import("../../scripts/smoke-lib.mjs");
+  assert.equal(settleSize("Gold\nlive · 9 s ago", 3), settleSize("Gold\nlive · 10 s ago", 3));
+  assert.notEqual(settleSize("Gold\nlive · 2 min ago", 3), settleSize("Gold\nlive · 10 s ago", 3), "a minute label is still a change");
+  assert.notEqual(settleSize("637 up", 3), settleSize("1637 up", 3), "a count is still a change");
+  assert.ok(read("scripts/smoke.mjs").includes(`.replace(/${TICK_AGE.source}/g, "# s ago")`), "the page's probe measures the same way");
+});

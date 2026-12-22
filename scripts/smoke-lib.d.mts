@@ -4,6 +4,8 @@ export const VIEWPORTS: Array<{ name: string; width: number; height: number }>;
 export const MARKETS: Array<{ kind: string; id: string; k: string }>;
 export const LOADING_LIMIT_MS: number;
 export const CONNECTION_LINE: RegExp;
+/** tabs31: a live age under a minute ("9 s ago"); the settle size ignores its digits. */
+export const TICK_AGE: RegExp;
 export function settleSize(text: unknown, elements: number, connectionElements?: number): number;
 export const SLOW_FIRST_CONTENT_MS: number;
 export type Finding = { where: string; kind: string; text: string };

@@ -6,6 +6,7 @@ import { loadHaltsBoard, type HaltRow, type HaltsLoad } from "@/lib/halts.functi
 import { clockWords, dayWords, reasonWords, type HaltGroup } from "@/lib/halts";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
+import { usePhoneRows } from "@/components/ui/phone-list";
 
 /** The feed's reason codes fall into these rough groups; the words are this site's, not the exchange's. */
 const GROUP_WORDS: Record<HaltGroup, string> = {
@@ -78,6 +79,9 @@ const when = (iso: string) => new Date(iso).toLocaleString("en-US", { timeZone: 
 function HaltTable({ rows: all, showDay }: { rows: HaltRow[]; showDay: boolean }) {
   // tabs16: the first 25 halts and "Show all N" (a 108-halt day made the Premarket page 40,000 px tall on a phone).
   const { shown: rows, more } = useShowFirst(all, FIRST_ROWS, "halts");
+  // tabs31: on a phone each halt wraps to about 450 px, so 25 of them made Screener › Premarket 17,514 px tall during a
+  // busy session (6,960 at 14:28 UTC, before most of the day's halts); a phone starts with eight.
+  const phone = usePhoneRows(8, rows.length, "halts shown here");
   return (
     <div className="mt-3 overflow-x-auto">
       <table className="w-full text-sm">
@@ -91,8 +95,8 @@ function HaltTable({ rows: all, showDay }: { rows: HaltRow[]; showDay: boolean }
           </tr>
         </thead>
         <tbody>
-          {rows.map((h) => (
-            <tr key={`${h.symbol}|${h.haltDate}T${h.haltTime}`} className="border-t border-border align-top">
+          {rows.map((h, i) => (
+            <tr key={`${h.symbol}|${h.haltDate}T${h.haltTime}`} className={`border-t border-border align-top ${phone.rowClass(i)}`}>
               <td className="py-1.5 pr-3 font-mono whitespace-nowrap">{showDay ? `${h.haltDate} ` : ""}{clockWords(h.haltTime)}</td>
               <td className="py-1.5 pr-3">
                 <div className="flex flex-wrap items-center gap-2">
@@ -119,7 +123,8 @@ function HaltTable({ rows: all, showDay }: { rows: HaltRow[]; showDay: boolean }
           ))}
         </tbody>
       </table>
-      {more}
+      {phone.more}
+      {phone.more ? <div className="max-sm:hidden">{more}</div> : more}
     </div>
   );
 }

@@ -404,8 +404,11 @@ function CostNow({ row }: { row: BoardRowOut }) {
 function MarketLine({ row, open, onToggle, extra }: { row: BoardRowOut; open: boolean; onToggle: () => void; extra?: ReactNode }) {
   return (
     <li className={open ? "bg-surface-2/40" : ""}>
-      <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-h-14 w-full items-center justify-between gap-3 px-3 py-2 text-left sm:px-4">
-        <span className="min-w-0">
+      {/* tabs31: on a phone the price and verdict sit under the question, not beside it. The verdict badge does not wrap
+          ("LEANS YES · not a proven edge" is wider than half a phone), so beside it the question was squeezed to a word a
+          line: three picks made an 8,432 px list on Kalshi › Markets, and the both-exchanges lists 6,700-6,900 px each. */}
+      <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-h-14 w-full flex-col items-start gap-1 px-3 py-2 text-left sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-4">
+        <span className="min-w-0 max-sm:w-full">
           <span className="block text-sm leading-snug">{label(row)}</span>
           {/* One card layout (betsnext2): when, traded in 24h, the price's age in the same words as the question list and
              the event list; the board's own figures (quote, spread, open interest, the gap) lead and follow. */}
@@ -431,7 +434,7 @@ function MarketLine({ row, open, onToggle, extra }: { row: BoardRowOut; open: bo
           {/* bets5: the verdict's reason, and for a buy its tested record (the badge is on the right). */}
           <VerdictLines verdict={row.verdict} className="mt-0.5" />
         </span>
-        <span className="shrink-0 text-right">
+        <span className="shrink-0 max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-3 sm:text-right">
           <VerdictBadge verdict={row.verdict} className="mb-0.5" />
           <span className="block font-mono text-sm">Yes {cents(row.price)}</span>
           {row.changeDay != null && Math.abs(row.changeDay) >= 0.005 ? <BetMove className="block text-xs" venue={row.venue} change={row.changeDay} suffix="today" /> : null}

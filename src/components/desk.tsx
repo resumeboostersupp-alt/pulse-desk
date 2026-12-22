@@ -153,7 +153,7 @@ import { CoinDesk } from "@/components/coin-desk";
 import { CoinDrivers, CoinDriverStrip } from "@/components/coin-drivers";
 import { LadderCurve } from "@/components/ladder-curve";
 import { Fold } from "@/components/ui/fold";
-import { PhoneList, usePhoneRows } from "@/components/ui/phone-list";
+import { PhoneFold, PhoneList, usePhoneRows } from "@/components/ui/phone-list";
 import { levelsWait } from "@/lib/levels-wait-results";
 import { levelsFill } from "@/lib/levels-fill-results";
 import { TodayReadings } from "@/components/today-readings";
@@ -6056,7 +6056,14 @@ function WeatherPage({ cities, after }: { cities: WeatherCity[] | null; /** Part
             const split = splitDecided(city.days);
             return (
               <>
-                {split.open.map(dayBlock)}
+                {/* tabs31: a station's next open days drawn in full made Weather › Ladders 16,186 px tall on a phone once
+                    Kalshi listed the next day (10,810 before); a phone starts with the nearest open day. */}
+                {split.open.slice(0, 1).map(dayBlock)}
+                {split.open.length > 1 && (
+                  <PhoneFold holds={`the next ${split.open.length - 1 === 1 ? "open day's ladder" : `${split.open.length - 1} open days' ladders`}`} className="max-sm:px-4">
+                    {split.open.slice(1).map(dayBlock)}
+                  </PhoneFold>
+                )}
                 {split.decided.map((forecast) => (
                   <Fold key={forecast.eventId} summary={`${forecast.day}: all but decided`} hint="the crowd can see the thermometer; nothing left to forecast" className="border-b border-border px-4 py-2 last:border-0">
                     {dayBlock(forecast)}

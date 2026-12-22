@@ -128,11 +128,11 @@ const PROBE = (rule) => {
     const removed = prev.filter((l) => !has.has(l)).slice(0, 2).map((l) => l.slice(0, 70));
     if (added.length || removed.length) diff = { added, removed };
   }
-  // The size the settle rule compares (smoke-lib settleSize, repeated here because this runs in the page).
+  // The size the settle rule compares (smoke-lib settleSize and TICK_AGE, repeated here because this runs in the page).
   let connectionEls = 0;
   for (const el of main.querySelectorAll("p, span, div")) if (!el.children.length && connection.test((el.textContent ?? "").replace(/\s+/g, " ").trim())) connectionEls++;
   const kept = lines.filter((l) => !connection.test(l));
-  return { content: text.length > 200 && !!document.querySelector("main h2, [data-page-header], main h1"), loading: [...new Set(loading)].slice(0, 10), size: kept.join("\n").length + document.querySelectorAll("main *").length - connectionEls, diff };
+  return { content: text.length > 200 && !!document.querySelector("main h2, [data-page-header], main h1"), loading: [...new Set(loading)].slice(0, 10), size: kept.join("\n").replace(/\b\d{1,2} s ago\b/g, "# s ago").length + document.querySelectorAll("main *").length - connectionEls, diff };
 };
 
 // The page's weight for the performance budget (smoke-lib PERF_BUDGET): words in main's DOM text, whether drawn or

@@ -188,7 +188,8 @@ test("item 5: the live check's settle rule leaves out the table's stream split, 
   assert.doesNotMatch("Gold futures: All 134 rows here ride the live stream.", CONNECTION_LINE, "only a line of its own");
   const smoke = readFileSync(new URL("../../scripts/smoke.mjs", import.meta.url), "utf8");
   assert.equal((smoke.match(/page\.evaluate\(PROBE, CONNECTION_LINE\.source\)/g) ?? []).length, 2);
-  assert.match(smoke, /size: kept\.join\("\\n"\)\.length \+ document\.querySelectorAll\("main \*"\)\.length - connectionEls/);
+  // tabs31: the probe also ignores ticking "N s ago" digits (smoke-lib TICK_AGE).
+  assert.match(smoke, /size: kept\.join\("\\n"\)\.replace\(\/\\b\\d\{1,2\} s ago\\b\/g, "# s ago"\)\.length \+ document\.querySelectorAll\("main \*"\)\.length - connectionEls/);
 });
 
 test("item 6: Best bets draws its top ten ranked rows until opened, the order and the ranks unchanged", async () => {

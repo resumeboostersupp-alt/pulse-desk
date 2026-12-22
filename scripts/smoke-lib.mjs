@@ -34,10 +34,17 @@ export const LOADING_LIMIT_MS = 15_000;
  */
 export const CONNECTION_LINE = /^(?:All [\d,]+ rows here ride the live stream\.|[\d,]+ of the [\d,]+ rows here ride the live stream; .*)$/;
 
+/**
+ * tabs31: a live age under a minute ("live · 9 s ago", "Gold-API · 10 s ago") ticks every second, and its length changes
+ * at ten seconds, so Live settled when a label turned "10 s ago" (live/all phone 9.4 s with its prices in by 3.1 s, the
+ * live check after tabs30). The size ignores those digits; any other change still counts.
+ */
+export const TICK_AGE = /\b\d{1,2} s ago\b/g;
+
 /** The probe's size of a page: its text without connection lines and blank lines, plus its element count less theirs. */
 export function settleSize(text, elements, connectionElements = 0) {
   const kept = String(text ?? "").split("\n").map((l) => l.trim()).filter((l) => l && !CONNECTION_LINE.test(l));
-  return kept.join("\n").length + elements - connectionElements;
+  return kept.join("\n").replace(TICK_AGE, "# s ago").length + elements - connectionElements;
 }
 
 /**
