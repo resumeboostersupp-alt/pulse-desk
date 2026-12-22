@@ -16,5 +16,11 @@
     "package": "better-auth",
     "reason": "Device login is not configured and Better Auth's endpoints are never served (no /api/auth/* route; VITE_AUTH_ENABLED is false).",
     "until": "2027-03-19"
+  },
+  {
+    "id": "GHSA-q747-mqgr-4gh7",
+    "package": "better-auth",
+    "reason": "The phone-number plugin is not configured (no phoneNumber in src) and Better Auth's endpoints are never served (no /api/auth/* route; VITE_AUTH_ENABLED is false).",
+    "until": "2027-03-19"
   }
 ]
