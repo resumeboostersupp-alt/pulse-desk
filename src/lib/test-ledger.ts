@@ -1719,12 +1719,10 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-14-media6-scorer": { file: null, exportName: null, fields: [], name: "Whether a reader aimed at the part of a headline about the asset (a Loughran-McDonald word-list reader or a licensed FinBERT-type model) reads its stance better than the rules, on newly labelled headlines", read: async () => ({ registerId: "2026-12-14-media6-scorer", verdict: "did not pass", said: "Run once on 2026-12-14 (media6-eval workflow, run 49370989956) on 323 newly hand-labelled headlines: the reader chosen on the development set (the rules on the asset's part of the headline) scored macro-F1 0.589 against the rules' 0.598, short of the 0.628 needed; the best word-list reader 0.614 and the best model reader 0.528. The rules are kept. Stored in research/media6-data/scorer-check-1.json." }) },
   // media7 (2026-12-20): the run-up into a company's stated FDA decision date, written down before any row or close.
   "2026-12-22-sentiment5-btc-fund-flows-history": {
-    // The results file is src/lib/sentiment5/flows-results.ts. It is named here (file, exportName "flowsResults", fields
-    // registerId, status, headline) when its line is added to results-files.ts, which another builder is changing now.
-    file: null,
-    exportName: null,
+    file: "src/lib/sentiment5/flows-results.ts",
+    exportName: "flowsResults",
     name: "Whether money going into the US spot bitcoin funds over five sessions, as a share of their assets, ranks bitcoin's next 5 and 20 days after costs",
-    fields: [],
+    fields: ["registerId", "status", "headline"],
     read: async () => {
       const r = (await import("./sentiment5/flows-results.ts")).flowsResults;
       if (r.status !== "scored" || !r.verdict) return { registerId: r.registerId, verdict: "not yet run", said: `${r.headline} Until it is scored, the fund-flow figures on the Crypto tab are context, not a tested signal.` };
