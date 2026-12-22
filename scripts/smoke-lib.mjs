@@ -41,10 +41,17 @@ export const CONNECTION_LINE = /^(?:All [\d,]+ rows here ride the live stream\.|
  */
 export const TICK_AGE = /\b\d{1,2} s ago\b/g;
 
+/**
+ * polish1: Live › Monitor's "750 of 1,384 markets have a price less than a minute old right now" moves with the clock as
+ * prices age past a minute (live/monitor wide settled at 6.1 s when it turned 739 at 5.6 s; its quotes ended at 4.3 s:
+ * uiux3). The size ignores that count's digits (not the number watched); any other count still counts.
+ */
+export const LIVE_COUNT = /\b\d[\d,]*(?= of [\d,]+ markets have a price less than a minute old\b| have a price less than a minute old\b)/g;
+
 /** The probe's size of a page: its text without connection lines and blank lines, plus its element count less theirs. */
 export function settleSize(text, elements, connectionElements = 0) {
   const kept = String(text ?? "").split("\n").map((l) => l.trim()).filter((l) => l && !CONNECTION_LINE.test(l));
-  return kept.join("\n").replace(TICK_AGE, "# s ago").length + elements - connectionElements;
+  return kept.join("\n").replace(TICK_AGE, "# s ago").replace(LIVE_COUNT, "#").length + elements - connectionElements;
 }
 
 /**

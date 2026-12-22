@@ -12,3 +12,8 @@
 ✖ no run for six hours is red; standing disagreements are one amber item that never fails the alert (0.46375ms)
 ℹ pass 0
 ℹ fail 2
+
+## item 5, before the fix
+✖ the live-price count on Live › Monitor does not hold the settle; other counts still do (1.440916ms)
+ℹ pass 0
+ℹ fail 1
