@@ -10,6 +10,7 @@
 //   page         loadEveryStock: one page of screener_rows, filtered and sorted on indexed columns.
 //   census       /api/jobs?screener=census: every distinct US listing with a stored close, by store and by the day of
 //                that close (the hand-back's "count first"). Reads the big stores once; never on a page.
+import { jumpWhy, newestJump } from "./ratings4/newest-jump.ts";
 import { gunzipSync, gzipSync } from "node:zlib";
 import type { Sql } from "./db.ts";
 import { lastClosedSession, previousSession, sessionsBetween } from "./nyse-calendar.ts";
@@ -419,10 +420,13 @@ export function rowOf(u: UniRow, ctx: Ctx, pack: Pack | null, scanDay: { day: st
       for (let i = 0; i < k; i++) back = previousSession(back);
       return own && pack!.d[0] <= back ? null : fin(scans) ? scans : null;
     };
-    const ret1 = move(1, own?.ret1 ?? null, scanDay.ret1);
-    const moves = { ret1, ret5: move(5, own?.ret5 ?? null, scanDay.ret5), ret20: move(20, own?.ret20 ?? null, scanDay.ret20), z: ret1 == null ? null : scanDay.z };
+    // ratings4: an unconfirmed jump of more than 3x on the session's close shows no move (the scan's own is the same bar).
+    // A split recorded in the window (price_adjustments) is the second source that confirms such a bar (EMBJ's 4-for-1).
+    const jumped = split ? null : own?.jump ?? null;
+    const ret1 = jumped ? null : move(1, own?.ret1 ?? null, scanDay.ret1);
+    const moves = jumped ? { ret1: null, ret5: null, ret20: null, z: null } : { ret1, ret5: move(5, own?.ret5 ?? null, scanDay.ret5), ret20: move(20, own?.ret20 ?? null, scanDay.ret20), z: ret1 == null ? null : scanDay.z };
     const unread = [ret1 == null && !own?.gap ? "day" : "", moves.ret5 == null ? "5-session" : "", moves.ret20 == null ? "20-session" : ""].filter(Boolean);
-    const moveWhy = [own?.gap ? gapText(own.gap) : "", movesText(unread)].filter(Boolean).join(" ");
+    const moveWhy = jumped ? jumpWhy(jumped) : [own?.gap ? gapText(own.gap) : "", movesText(unread)].filter(Boolean).join(" ");
     return {
       ...base, close: scanDay.close, day: scanDay.day, source: "scan", ...moves,
       rel_vol: round(relVol, 4), dollar_vol: round(dollars, 0), dv_basis: dvBasis, liquidity, high63: scanDay.high63, low63: scanDay.low63,
@@ -444,21 +448,24 @@ export function rowOf(u: UniRow, ctx: Ctx, pack: Pack | null, scanDay: { day: st
       ...base, close: m.close, day: m.day, source: u.price_source ?? "yahoo-wide", ret1: round(m.ret1), ret5: round(m.ret5), ret20: round(m.ret20), z: round(m.z, 4),
       rel_vol: round(m.relVol, 4), dollar_vol: round(dollars, 0), dv_basis: dvBasis, liquidity, high63: m.high63, low63: m.low63,
       verdict: m.verdict, reading: m.reading, rank: round(rank, 6), bars: m.bars,
-      why: [whyText({ bars: m.bars, source: u.price_source, inScan: false, hasVerdict: m.verdict != null, hasZ: m.z != null || m.high63 != null, everySessions: ctx.gate.every, firstDay: pack?.d[0] ?? null, day: m.day }), m.gap ? gapText(m.gap) : null,
+      why: [m.jump ? jumpWhy(m.jump) : whyText({ bars: m.bars, source: u.price_source, inScan: false, hasVerdict: m.verdict != null, hasZ: m.z != null || m.high63 != null, everySessions: ctx.gate.every, firstDay: pack?.d[0] ?? null, day: m.day }), m.gap ? gapText(m.gap) : null,
         // ratings2: a move that the number of stored closes would allow, and a missing session holds back.
-        movesText([m.ret5 == null && m.bars > 5 ? "5-session" : "", m.ret20 == null && m.bars > 20 ? "20-session" : ""].filter(Boolean)),
+        m.jump ? null : movesText([m.ret5 == null && m.bars > 5 ? "5-session" : "", m.ret20 == null && m.bars > 20 ? "20-session" : ""].filter(Boolean)),
         m.z == null && m.ret1 != null && m.high63 != null ? FLAT_TEXT : null].filter(Boolean).join(" ") || null,
       ...ev(m.day), range52: round(m.range52, 4), high52: m.high52, reason: m.reason && outsideRecord(pack) ? `${m.reason} ${OUTSIDE_RECORD_NOTE}` : m.reason,
     };
   }
   // The newest close is later than the stored history: its day move only, from the close before it when stored.
-  const ret1 = u.prev_close && Number(u.prev_close) > 0 ? close / Number(u.prev_close) - 1 : null;
+  const ret0 = u.prev_close && Number(u.prev_close) > 0 ? close / Number(u.prev_close) - 1 : null;
+  // ratings4: a day move of more than 3x either way from the stored previous close is not shown (unconfirmed jump).
+  const jumped = ret0 != null && newestJump([Number(u.prev_close), close]) != null;
+  const ret1 = jumped ? null : ret0;
   const prevText = prevNoteText(u.prev_note);
   const dayWords = ret1 == null ? "no move is shown" : "only its day move is shown";
   return {
     ...base, close, day, source: u.price_source, ret1: round(ret1), ret5: null, ret20: null, z: null,
     rel_vol: null, dollar_vol: round(dollars, 0), dv_basis: dvBasis, liquidity, high63: null, low63: null, verdict: null, reading: null, rank: null, bars: m.bars,
-    why: [newest.moved ? `The stored daily history is on another share basis (a split); ${ret1 == null ? "no move" : "only the day move"} is shown until it is read again.` : m.day ? `Daily history stops at ${m.day}; the newest close is later, so ${dayWords}.` : whyText({ bars: 0, source: u.price_source, inScan: false, hasVerdict: false, hasZ: false, everySessions: ctx.gate.every }), prevText].filter(Boolean).join(" "),
+    why: [jumped ? jumpWhy(close / Number(u.prev_close)) : null, newest.moved ? `The stored daily history is on another share basis (a split); ${ret1 == null ? "no move" : "only the day move"} is shown until it is read again.` : m.day ? `Daily history stops at ${m.day}; the newest close is later, so ${dayWords}.` : whyText({ bars: 0, source: u.price_source, inScan: false, hasVerdict: false, hasZ: false, everySessions: ctx.gate.every }), prevText].filter(Boolean).join(" "),
     ...ev(day), range52: null, high52: null, reason: null,
   };
 }

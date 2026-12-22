@@ -32,3 +32,8 @@ src/components/explosive-board.tsx:70:Not tested yet unless
 src/components/explosive-board.tsx:236:Not tested yet unless
 src/components/price-chart.tsx:991:The rule is not tested yet (register
 src/lib/tab-buy-line.ts:40:indicator rule is not tested yet
+
+## J1 (newest-bar jump), base = afcfa809 asset-signal.ts + screener-every.ts, 2026-12-22T15:36:35Z
+ℹ pass 0
+ℹ fail 1
+  AssertionError [ERR_ASSERTION]: SLMUF day move shown

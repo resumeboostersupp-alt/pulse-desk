@@ -1,0 +1,239 @@
+{
+ "read": "bar-spikes step, 2026-12-22T15:30Z (pipeline12 read, newest-bar rows)",
+ "rows": [
+  {
+   "symbol": "SLMUF",
+   "day": "2026-12-21",
+   "close": 2.156,
+   "before": {
+    "day": "2026-12-18",
+    "close": 0.001
+   },
+   "times": 2156,
+   "longStore": null,
+   "marketstack": null,
+   "verdict": "newest bar, not yet undone"
+  },
+  {
+   "symbol": "MTEKW",
+   "day": "2026-12-21",
+   "close": 0.4,
+   "before": {
+    "day": "2026-12-17",
+    "close": 0.0034
+   },
+   "times": 117.6,
+   "longStore": null,
+   "marketstack": null,
+   "verdict": "newest bar, not yet undone"
+  },
+  {
+   "symbol": "PPTL",
+   "day": "2026-12-14",
+   "close": 0.0001,
+   "before": {
+    "day": "2026-11-25",
+    "close": 1e-06
+   },
+   "times": 100,
+   "longStore": null,
+   "marketstack": null,
+   "verdict": "newest bar, not yet undone"
+  },
+  {
+   "symbol": "CTBG",
+   "day": "2026-12-21",
+   "close": 0.015,
+   "before": {
+    "day": "2026-12-18",
+    "close": 0.0002
+   },
+   "times": 75,
+   "longStore": null,
+   "marketstack": null,
+   "verdict": "newest bar, not yet undone"
+  },
+  {
+   "symbol": "ZHCLF",
+   "day": "2026-12-21",
+   "close": 0.002,
+   "before": {
+    "day": "2026-12-18",
+    "close": 0.15
+   },
+   "times": 75,
+   "longStore": null,
+   "marketstack": null,
+   "verdict": "newest bar, not yet undone"
+  },
+  {
+   "symbol": "CDT",
+   "day": "2026-12-21",
+   "close": 1.35,
+   "before": {
+    "day": "2026-12-18",
+    "close": 0.019
+   },
+   "times": 71.1,
+   "longStore": null,
+   "marketstack": null,
+   "verdict": "newest bar, not yet undone"
+  },
+  {
+   "symbol": "RETO",
+   "day": "2026-12-21",
+   "close": 6.66,
+   "before": {
+    "day": "2026-12-18",
+    "close": 0.1275
+   },
+   "times": 52.2,
+   "longStore": null,
+   "marketstack": null,
+   "verdict": "newest bar, not yet undone"
+  },
+  {
+   "symbol": "QNME",
+   "day": "2026-12-21",
+   "close": 2.91,
+   "before": {
+    "day": "2026-12-18",
+    "close": 0.057
+   },
+   "times": 51.1,
+   "longStore": null,
+   "marketstack": null,
+   "verdict": "newest bar, not yet undone"
+  },
+  {
+   "symbol": "SXTC",
+   "day": "2026-12-21",
+   "close": 0.709,
+   "before": {
+    "day": "2026-12-18",
+    "close": 0.0252
+   },
+   "times": 28.1,
+   "longStore": null,
+   "marketstack": null,
+   "verdict": "newest bar, not yet undone"
+  },
+  {
+   "symbol": "DMIFF",
+   "day": "2026-12-21",
+   "close": 0.0001,
+   "before": {
+    "day": "2026-12-18",
+    "close": 0.0025
+   },
+   "times": 25,
+   "longStore": null,
+   "marketstack": null,
+   "verdict": "newest bar, not yet undone"
+  },
+  {
+   "symbol": "OLB",
+   "day": "2026-12-21",
+   "close": 2.72,
+   "before": {
+    "day": "2026-12-18",
+    "close": 0.1171
+   },
+   "times": 23.2,
+   "longStore": null,
+   "marketstack": null,
+   "verdict": "newest bar, not yet undone"
+  },
+  {
+   "symbol": "VRSEF",
+   "day": "2026-12-21",
+   "close": 0.0411,
+   "before": {
+    "day": "2026-12-18",
+    "close": 0.0019
+   },
+   "times": 21.6,
+   "longStore": null,
+   "marketstack": null,
+   "verdict": "newest bar, not yet undone"
+  },
+  {
+   "symbol": "PMDRF",
+   "day": "2026-12-21",
+   "close": 0.001,
+   "before": {
+    "day": "2026-12-18",
+    "close": 0.021
+   },
+   "times": 21,
+   "longStore": null,
+   "marketstack": null,
+   "verdict": "newest bar, not yet undone"
+  },
+  {
+   "symbol": "TRNR",
+   "day": "2026-12-21",
+   "close": 1.48,
+   "before": {
+    "day": "2026-12-18",
+    "close": 0.079
+   },
+   "times": 18.7,
+   "longStore": null,
+   "marketstack": null,
+   "verdict": "newest bar, not yet undone"
+  },
+  {
+   "symbol": "MTEK",
+   "day": "2026-12-21",
+   "close": 1.95,
+   "before": {
+    "day": "2026-12-18",
+    "close": 0.1098
+   },
+   "times": 17.8,
+   "longStore": null,
+   "marketstack": null,
+   "verdict": "newest bar, not yet undone"
+  },
+  {
+   "symbol": "AICOF",
+   "day": "2026-12-21",
+   "close": 0.0016,
+   "before": {
+    "day": "2026-12-18",
+    "close": 0.0001
+   },
+   "times": 16,
+   "longStore": null,
+   "marketstack": null,
+   "verdict": "newest bar, not yet undone"
+  },
+  {
+   "symbol": "JNHMF",
+   "day": "2026-12-18",
+   "close": 0.001,
+   "before": {
+    "day": "2026-12-17",
+    "close": 0.014
+   },
+   "times": 14,
+   "longStore": null,
+   "marketstack": null,
+   "verdict": "newest bar, not yet undone"
+  },
+  {
+   "symbol": "ORGS",
+   "day": "2026-12-21",
+   "close": 0.28,
+   "before": {
+    "day": "2026-12-18",
+    "close": 0.02
+   },
+   "times": 14,
+   "longStore": null,
+   "marketstack": null,
+   "verdict": "newest bar, not yet undone"
+  }
+ ]
+}

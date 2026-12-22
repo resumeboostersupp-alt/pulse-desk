@@ -19,6 +19,7 @@
 //     sessions, 5 needed), else one session's. A BUY on a thinly traded name is shown muted and ranked below every BUY
 //     on a liquid one, because a price that trades $50,000 a day can move a long way on one order.
 // Where a figure cannot be read, the row says why in words (whyText).
+import { newestJump } from "./ratings4/newest-jump.ts";
 import { cleanBars, cardReading, factsOf, indicatorRule, verdictOf, verdictRank, type DayBar, type Reading, type VerdictCode } from "./signals/asset-signal.ts";
 import { metricsAt } from "./screens.ts";
 import { verdictWord } from "./rating-words.ts";
@@ -241,6 +242,8 @@ export function shownRank(code: VerdictCode | null, reading: Reading | null, sco
 // ------------------------------------------------------------------ one row's figures
 
 export type Measured = {
+  /** ratings4: the newest close over the one before when more than 3x either way (newest-jump.ts): no moves, no rating. */
+  jump?: number | null;
   close: number | null;
   day: string | null;
   ret1: number | null;
@@ -343,6 +346,12 @@ export function measurePack(pack: Pack | null, spy: readonly DayBar[]): Measured
   // stored closes no longer makes a "day move" span two sessions (audit1: AADX 2026-12-17 read +2.8% for +1.4%).
   const mv = sessionMoves(days, closes);
   const out: Measured = { ...empty, close: closes[t], day: days[t], bars: n, ret1: mv.ret1, ret5: mv.ret5, ret20: mv.ret20, gap: mv.gap };
+  // ratings4: an unconfirmed jump of more than 3x on the newest close: no moves and no rating (it would lead Movers and
+  // Explosive as a gain of thousands of percent, and the 52-week high and 63-day presets as a breakout). The close is shown.
+  const jump = newestJump(closes);
+  if (jump) {
+    return { ...out, jump, ret1: null, ret5: null, ret20: null, gap: null };
+  }
   const r52 = range52Of(days, closes);
   out.range52 = r52.range52;
   out.high52 = r52.high52;

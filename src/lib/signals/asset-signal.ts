@@ -11,6 +11,7 @@
 //      until its forward record is judged. Its thresholds are fixed here and in the register entry; never re-tune them.
 //
 // Words: a reading says what the rule says and how it has done. No orders, no sizes.
+import { jumpReason, newestJump } from "../ratings4/newest-jump.ts";
 import { macd, rsi, sma } from "../indicators.ts";
 
 export type DayBar = { day: string; close: number; volume?: number | null };
@@ -46,6 +47,8 @@ export const RULE = {
 export type Cross = { kind: "golden" | "death"; day: string };
 export type Facts = {
   close: number;
+  /** ratings4: the newest close over the one before when more than 3x either way (ratings4/newest-jump.ts); the stock is not rated. */
+  jump?: number | null;
   sma50: number | null;
   sma200: number | null;
   trend: "up" | "down" | "mixed" | null;
@@ -195,6 +198,7 @@ export function factsOf(input: readonly DayBar[], kind: MarketKind, bench: reado
   const benchRet3m = benchClean.length ? returnOver(benchClean, asOf, RULE.strengthDays) : null;
   return {
     close,
+    jump: newestJump(closes),
     sma50: a,
     sma200: b,
     trend,
@@ -293,6 +297,7 @@ export type RuleReading = { reading: Reading; why: string; /** Ranks readings of
  * Null: fewer than 210 closes, or no 3-month comparison with SPY (the rule is not read).
  */
 export function indicatorRule(f: Facts, bars: number): RuleReading | null {
+  if (f.jump) return null; // ratings4: an unconfirmed jump of more than 3x on the newest close is not read
   if (bars < RULE.minBars || f.trend == null || f.rsi == null || f.macdUp == null || f.rel3m == null) return null;
   const rsiV = f.rsi;
   if (f.trend === "up" && f.macdUp && rsiV >= RULE.rsiBuy[0] && rsiV <= RULE.rsiBuy[1] && f.rel3m > 0)
@@ -583,6 +588,8 @@ export function honestyLine(r: RuleRecord): string {
 /** The binary verdict for a card reading. `rule` and `facts` give the strength and the watch reason. */
 export function verdictOf(card: CardReading, rule: RuleReading | null, facts: Facts | null): Verdict {
   const honesty = honestyLine(card.record);
+  // ratings4: an unconfirmed jump of more than 3x on the newest close is not rated, whatever a rule read.
+  if (facts?.jump) return { buy: false, word: "NOT A BUY", strength: null, code: -7, reason: jumpReason(facts.jump), reading: card.reading, honesty };
   if (card.reading === "buy") {
     const strong = rule?.reading === "buy" && strongBuy(facts);
     return { buy: true, word: "BUY", strength: strong ? "strong" : "weak", code: strong ? 2 : 1, reason: "", reading: "buy", honesty };
