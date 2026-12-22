@@ -54,10 +54,15 @@ export type KindResult = {
   causes?: Record<string, { n: number; examples: string[] }>;
   /** audit1: subjects past the tolerance that a stated rule says agree (Marketstack's amount is the tab's rounded to the cent). */
   agreedBy?: Record<string, number>;
+  /**
+   * pipeline11: set when nothing was compared, and why (the copies were not there, or never met). A kind that compares
+   * nothing has checked nothing: it is never read as agreeing (reconcileSentence names it).
+   */
+  nothing?: string;
 };
 
 /** audit1: a kind's own rules beyond the tolerance. `agrees` names why two copies past the tolerance are the same figure. */
-export type KindRules = { agrees?: (s: Subject) => string | null; causeOf?: (a: Apart) => string };
+export type KindRules = { agrees?: (s: Subject) => string | null; causeOf?: (a: Apart) => string; /** pipeline11: why nothing was compared, when the caller knows. */ nothing?: string | null };
 
 /** How far apart the copies are in the kind's terms: a share of the larger value (rel) or a plain difference (abs). */
 export function spreadOf(kind: ReconcileKind, copies: readonly Copy[]): number {
@@ -93,6 +98,7 @@ export function reconcileKind(kind: ReconcileKind, subjects: readonly Subject[],
   }
   apart.sort((a, b) => b.spread - a.spread || a.subject.localeCompare(b.subject));
   const out: KindResult = { kind, label: t.label, tolerance: t.words, compared, apart: apart.length, top: apart.slice(0, keep) };
+  if (compared === 0) out.nothing = rules.nothing ?? (subjects.length ? `${subjects.length} subject${subjects.length === 1 ? "" : "s"} read, none with two copies to compare` : "no subject had a copy in both stores");
   if (rules.agrees) out.agreedBy = agreedBy;
   if (rules.causeOf) {
     const causes: NonNullable<KindResult["causes"]> = {};
@@ -130,7 +136,11 @@ export function reconcileSentence(v: ReconcileView | null): string {
   if (!v) return "No reconciliation stored yet: the nightly job writes one after its first run.";
   const bad = v.kinds.filter((k) => k.apart > 0);
   const n = v.kinds.reduce((a, k) => a + k.compared, 0);
+  // pipeline11: a kind that compared nothing checked nothing, so it is named and never counted as agreeing.
+  const blind = v.kinds.filter((k) => k.compared === 0);
+  const none = blind.length ? ` Compared nothing: ${blind.map((k) => `${k.label.toLowerCase()} (${k.nothing ?? "no copies to compare"})`).join("; ")}.` : "";
+  const when = v.at.slice(0, 16).replace("T", " ");
   return bad.length
-    ? `${v.at.slice(0, 16).replace("T", " ")} UTC: ${n.toLocaleString("en-US")} figures compared; apart past their tolerance: ${bad.map((k) => `${k.label.toLowerCase()} ${k.apart}`).join("; ")}.`
-    : `${v.at.slice(0, 16).replace("T", " ")} UTC: ${n.toLocaleString("en-US")} figures compared across stores; every copy agrees within its tolerance.`;
+    ? `${when} UTC: ${n.toLocaleString("en-US")} figures compared; apart past their tolerance: ${bad.map((k) => `${k.label.toLowerCase()} ${k.apart}`).join("; ")}.${none}`
+    : `${when} UTC: ${n.toLocaleString("en-US")} figures compared across stores; every copy compared agrees within its tolerance.${none}`;
 }

@@ -70,6 +70,7 @@ test("tolerances: closes by share, changes by points; float noise at the limit i
 test("the store: every copy of a close and a day change across the stores, the second source, the index changes; kept in kv for Data status", async () => {
   const sql = await migratedDb();
   const { runReconcile, loadReconcile, RECONCILE_KEY } = await import("./reconcile.server.ts");
+  const { KINDS: PAGE_KINDS } = await import("../pipeline7/pages.server.ts");
   const day = "2026-12-18";
   const put = (key: string, value: unknown) => sql`insert into kv (key, value, at) values (${key}, ${JSON.stringify(value)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = now()`;
   await put("day-quotes", { day, rows: { AAPL: [250, 248, 1e7], "BRK-B": [500, 500, 1e5], KO: [70, 69.3, 1e6] } });
@@ -86,7 +87,7 @@ test("the store: every copy of a close and a day change across the stores, the s
   assert.deepEqual(k["day-change"].top.map((a) => a.subject), ["KO"], "KO: 1.01% on the day's closes, 3% on the scan");
   assert.deepEqual(k["close-second-source"].top.map((a) => [a.subject, a.copies.map((c) => c.value)]), [["BRK-B", [500, 510]]]);
   assert.deepEqual(k["index-day-change"].top.map((a) => a.subject), ["^HSI"]);
-  assert.deepEqual((await loadReconcile(sql))?.kinds.map((x) => x.kind), ["close", "day-change", "close-second-source", "index-day-change", "coin-close-second-source", "fx-second-source", "futures-second-source", "dividend-amount"]);
+  assert.deepEqual((await loadReconcile(sql))?.kinds.map((x) => x.kind), ["close", "day-change", "close-second-source", "index-day-change", "coin-close-second-source", "fx-second-source", "futures-second-source", "dividend-amount", ...PAGE_KINDS]);
   assert.match(reconcileSentence(await loadReconcile(sql)), /apart past their tolerance/);
   assert.equal(RECONCILE_KEY, "reconcile:v1");
 });

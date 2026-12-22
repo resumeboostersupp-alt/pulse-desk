@@ -5,7 +5,9 @@
 // Each run's changes are kept in kv "pipeline7-scan-repair" (every rewritten row with its old and new figures), so any
 // registered test covered by amendment 2026-12-21-pipeline7-scan-store-by-session can count its rows on a changed row.
 import type { Sql } from "../db.ts";
-import { gapFills, remeasure, type GapFill, type ScanRow, type StoredClose } from "./scan-repair.ts";
+import { classifySteps, gapFills, remeasure, stepDays, type GapFill, type RemeasureOpts, type ScanRow, type StepVerdict, type StoredClose } from "./scan-repair.ts";
+import { previousSession } from "../nyse-calendar.ts";
+import { confirmedSplits, type Split } from "./splits.ts";
 
 export const REPAIR_KEY = "pipeline7-scan-repair";
 /** The fill's own source name in closes_daily, so every filled row is traceable (and never mistaken for Yahoo's). */
@@ -14,6 +16,14 @@ export const GAP_SOURCE = "marketstack-gap";
 export const GAP_WINDOW_DAYS = 120;
 /** At most this many rewritten rows are kept in the record (newest runs first). The first run changes about 7,900. */
 export const KEEP_CHANGES = 20_000;
+/** pipeline11: Marketstack history packs read at most this many a remeasure run (for steps its daily bars do not hold). */
+export const STEP_HISTORY_READS = 40;
+/** The 64 sessions before a stock's first scan row: the oldest day a step can hold a row back from. */
+const sessionFloor = (day: string): string => {
+  let d = day;
+  for (let k = 0; k < 64; k++) d = previousSession(d);
+  return d;
+};
 
 const asJson = <T,>(v: unknown, fallback: T): T => {
   if (v == null) return fallback;
@@ -26,7 +36,50 @@ const asJson = <T,>(v: unknown, fallback: T): T => {
 };
 const dotted = (s: string) => s.replace(/-/g, ".");
 
-export type GapRun = { at: string; apply: boolean; stocks: number; gaps: number; filled: number; written: number; left: Record<string, number>; examples: Array<{ symbol: string } & GapFill>; leftExamples: Array<{ symbol: string; day: string; why: string }> };
+/**
+ * The splits both stored lists hold for these stocks (pipeline7/splits.ts confirmedSplits: Yahoo's ratio, Marketstack's
+ * day), by site symbol. Read only.
+ */
+export async function bothListsSplits(sql: Sql, symbols: readonly string[]): Promise<Map<string, Split[]>> {
+  const out = new Map<string, Split[]>();
+  if (!symbols.length) return out;
+  const site = (x: string) => String(x).replace(/\./g, "-");
+  const ms = await sql.query<{ symbol: string; day: string; factor: number }>(
+    "select q.symbol, s.day::text as day, s.factor from marketstack_queue q join marketstack_splits s on s.symbol = q.ms_symbol where q.scope = 'us' and q.symbol = any($1::text[]) and s.factor > 0",
+    [[...new Set([...symbols, ...symbols.map(dotted)])]],
+  );
+  const yahoo = await sql.query<{ symbol: string; splits: unknown }>("select symbol, splits from dividend_profiles where symbol = any($1::text[])", [[...symbols]]);
+  const yBy = new Map(yahoo.map((r) => [String(r.symbol), asJson<Split[]>(r.splits, []).filter((x) => x && typeof x.day === "string" && Number(x.ratio) > 0).map((x) => ({ day: String(x.day).slice(0, 10), ratio: Number(x.ratio) }))]));
+  const msBy = new Map<string, Split[]>();
+  for (const r of ms) msBy.set(site(r.symbol), [...(msBy.get(site(r.symbol)) ?? []), { day: String(r.day).slice(0, 10), ratio: Number(r.factor) }]);
+  for (const [s, list] of msBy) {
+    const c = confirmedSplits(list, yBy.get(s) ?? []).confirmed;
+    if (c.length) out.set(s, c.map((x) => ({ day: x.day, ratio: x.ratio })));
+  }
+  return out;
+}
+
+/** Every split either list holds for these stocks, by site symbol (a step near any of them is not called a real move). */
+async function anyListSplits(sql: Sql, symbols: readonly string[]): Promise<Map<string, Split[]>> {
+  const out = new Map<string, Split[]>();
+  if (!symbols.length) return out;
+  const site = (x: string) => String(x).replace(/\./g, "-");
+  for (const r of await sql.query<{ symbol: string; day: string; factor: number }>(
+    "select q.symbol, s.day::text as day, s.factor from marketstack_queue q join marketstack_splits s on s.symbol = q.ms_symbol where q.scope = 'us' and q.symbol = any($1::text[]) and s.factor > 0",
+    [[...new Set([...symbols, ...symbols.map(dotted)])]],
+  )) out.set(site(r.symbol), [...(out.get(site(r.symbol)) ?? []), { day: String(r.day).slice(0, 10), ratio: Number(r.factor) }]);
+  for (const r of await sql.query<{ symbol: string; splits: unknown }>("select symbol, splits from dividend_profiles where symbol = any($1::text[])", [[...symbols]])) {
+    const list = asJson<Split[]>(r.splits, []).filter((x) => x && typeof x.day === "string" && Number(x.ratio) > 0).map((x) => ({ day: String(x.day).slice(0, 10), ratio: Number(x.ratio) }));
+    out.set(String(r.symbol), [...(out.get(String(r.symbol)) ?? []), ...list]);
+  }
+  return out;
+}
+
+export type GapRun = { at: string; apply: boolean; stocks: number; gaps: number; filled: number; written: number; left: Record<string, number>; examples: Array<{ symbol: string } & GapFill>; leftExamples: Array<{ symbol: string; day: string; why: string }>;
+  /** pipeline11 rule 3: fills checked through a split both lists hold (Marketstack's close times the multiple). */
+  throughSplit: Array<{ symbol: string; day: string; close: number; multiple: number }>;
+  /** pipeline11 rule 7: fills on a day Marketstack shows no trade (stored with volume 0). */
+  noTrade: number };
 
 /** closes_daily's sessions missing inside a stock's stored run, filled from Marketstack's stored bars where they check out. */
 export async function fillGaps(sql: Sql, opts: { apply: boolean; until?: number; now?: () => number; minStocks?: number; /** pipeline10: by hand only, Marketstack's stored history too (sessions older than its daily rows). */ history?: boolean } = { apply: false }): Promise<GapRun> {
@@ -41,7 +94,7 @@ export async function fillGaps(sql: Sql, opts: { apply: boolean; until?: number;
     [from(GAP_WINDOW_DAYS), minStocks],
   );
   const common = new Set((await sql.query<{ day: string }>(`select day::text as day from closes_daily where day > $1::date group by day having count(*) > $2`, [from(GAP_WINDOW_DAYS), minStocks])).map((r) => String(r.day).slice(0, 10)));
-  const out: GapRun = { at: new Date(now()).toISOString(), apply: opts.apply, stocks: holes.length, gaps: 0, filled: 0, written: 0, left: {}, examples: [], leftExamples: [] };
+  const out: GapRun = { at: new Date(now()).toISOString(), apply: opts.apply, stocks: holes.length, gaps: 0, filled: 0, written: 0, left: {}, examples: [], leftExamples: [], throughSplit: [], noTrade: 0 };
   const writes: Array<{ symbol: string } & GapFill> = [];
   const symbols = holes.map((h) => String(h.symbol));
   for (let i = 0; i < symbols.length && now() < until; i += 200) {
@@ -50,19 +103,25 @@ export async function fillGaps(sql: Sql, opts: { apply: boolean; until?: number;
       `select symbol, day::text as day, close, adj_factor from closes_daily where symbol = any($1::text[]) and day > $2::date order by symbol, day`,
       [part, from(GAP_WINDOW_DAYS + 20)],
     );
-    const ms = await sql.query<{ symbol: string; day: string; close: number }>(
-      `select q.symbol, e.day::text as day, e.close from marketstack_queue q join marketstack_eod e on e.symbol = q.ms_symbol
+    const ms = await sql.query<{ symbol: string; day: string; close: number; volume: number | null }>(
+      `select q.symbol, e.day::text as day, e.close, e.volume from marketstack_queue q join marketstack_eod e on e.symbol = q.ms_symbol
        where q.scope = 'us' and q.symbol = any($1::text[]) and e.day > $2::date`,
       [[...part, ...part.map(dotted)], from(GAP_WINDOW_DAYS + 20)],
     );
+    // pipeline11 rule 3: the splits both lists hold, so as-traded bars can be checked on today's basis.
+    const splitsBy = await bothListsSplits(sql, part);
     const keptBy = new Map<string, StoredClose[]>();
     for (const r of kept) keptBy.set(String(r.symbol), [...(keptBy.get(String(r.symbol)) ?? []), { day: String(r.day).slice(0, 10), close: Number(r.close), factor: Number(r.adj_factor) }]);
     const msBy = new Map<string, Map<string, number>>();
+    const volBy = new Map<string, Map<string, number | null>>();
     for (const r of ms) {
       const site = String(r.symbol).replace(/\./g, "-");
       const m = msBy.get(site) ?? new Map<string, number>();
       m.set(String(r.day).slice(0, 10), Number(r.close));
       msBy.set(site, m);
+      const v = volBy.get(site) ?? new Map<string, number | null>();
+      v.set(String(r.day).slice(0, 10), r.volume == null ? null : Number(r.volume));
+      volBy.set(site, v);
     }
     if (opts.history) {
       // The same source's own older bars; a day its daily rows hold keeps the daily row.
@@ -71,7 +130,11 @@ export async function fillGaps(sql: Sql, opts: { apply: boolean; until?: number;
     }
     for (const s of part) {
       const series = (keptBy.get(s) ?? []).filter((r) => common.has(r.day));
-      const g = gapFills(series, msBy.get(s) ?? new Map(), common);
+      const g = gapFills(series, msBy.get(s) ?? new Map(), common, { splits: splitsBy.get(s) ?? [], volume: volBy.get(s) ?? new Map() });
+      for (const f of g.fill) {
+        if (f.through) out.throughSplit.push({ symbol: s, day: f.day, close: f.close, multiple: f.through });
+        if (f.volume === 0) out.noTrade++;
+      }
       out.gaps += g.fill.length + g.left.length;
       out.filled += g.fill.length;
       for (const f of g.fill) writes.push({ symbol: s, ...f });
@@ -90,9 +153,9 @@ export async function fillGaps(sql: Sql, opts: { apply: boolean; until?: number;
     if (door.good.length) {
       const got = await sql.query<{ day: string }>(
         `insert into closes_daily (symbol, day, close, volume, adj_factor, source, read_at)
-         select t.s, t.d::date, t.c, null, t.f, $5, now() from unnest($1::text[], $2::text[], $3::float8[], $4::float8[]) as t(s, d, c, f)
+         select t.s, t.d::date, t.c, t.v, t.f, $5, now() from unnest($1::text[], $2::text[], $3::float8[], $4::float8[], $6::float8[]) as t(s, d, c, f, v)
          on conflict (symbol, day) do nothing returning day::text as day`,
-        [door.good.map((r) => r.symbol), door.good.map((r) => r.day), door.good.map((r) => r.close), door.good.map((r) => r.factor), GAP_SOURCE],
+        [door.good.map((r) => r.symbol), door.good.map((r) => r.day), door.good.map((r) => r.close), door.good.map((r) => r.factor), GAP_SOURCE, door.good.map((r) => (r.volume === 0 ? 0 : null))],
       );
       out.written = got.length;
     }
@@ -101,7 +164,7 @@ export async function fillGaps(sql: Sql, opts: { apply: boolean; until?: number;
   return out;
 }
 
-export type RemeasureRun = { at: string; /** Every row settled by a second source, with all three closes. */ second?: SecondSource[]; apply: boolean; stocks: number; rows: number; same: number; changed: number; written: number; added: number; addedWritten: number; apart: number; unmeasured: Record<string, number>; byWhy: Record<string, number>; examples: unknown[]; largest: unknown[]; third: ThirdSource; stoppedEarly: boolean };
+export type RemeasureRun = { at: string; /** pipeline11 rule 2: every large one-session move inside a stock's scan rows, judged. */ steps: Array<{ symbol: string; rowsHeld: number; rowsStillHeld: number } & StepVerdict>; /** Every row settled by a second source, with all three closes. */ second?: SecondSource[]; apply: boolean; stocks: number; rows: number; same: number; changed: number; written: number; added: number; addedWritten: number; apart: number; unmeasured: Record<string, number>; byWhy: Record<string, number>; examples: unknown[]; largest: unknown[]; third: ThirdSource; stoppedEarly: boolean };
 export type SecondSource = { symbol: string; day: string; scan: number; official: number; marketstack: number; ret1: [number, number] };
 /** Of the rows whose close changes and Marketstack holds a bar for: which close is nearer to Marketstack's (described only). */
 export type ThirdSource = { withBar: number; newNearer: number; oldNearer: number; tie: number; newEqual: number; oldEqual: number; oldNearerExamples: unknown[] };
@@ -111,7 +174,8 @@ export async function remeasureScan(sql: Sql, opts: { apply: boolean; until?: nu
   const now = opts.now ?? Date.now;
   const until = opts.until ?? now() + 90_000;
   const [span] = await sql.query<{ lo: string | null }>("select min(day)::text as lo from screen_days");
-  const out: RemeasureRun = { at: new Date(now()).toISOString(), apply: opts.apply, stocks: 0, rows: 0, same: 0, changed: 0, written: 0, added: 0, addedWritten: 0, apart: 0, unmeasured: {}, byWhy: {}, examples: [], largest: [], third: { withBar: 0, newNearer: 0, oldNearer: 0, tie: 0, newEqual: 0, oldEqual: 0, oldNearerExamples: [] }, stoppedEarly: false };
+  let historyReads = 0;
+  const out: RemeasureRun = { at: new Date(now()).toISOString(), steps: [], apply: opts.apply, stocks: 0, rows: 0, same: 0, changed: 0, written: 0, added: 0, addedWritten: 0, apart: 0, unmeasured: {}, byWhy: {}, examples: [], largest: [], third: { withBar: 0, newNearer: 0, oldNearer: 0, tie: 0, newEqual: 0, oldEqual: 0, oldNearerExamples: [] }, stoppedEarly: false };
   if (!span?.lo) return out;
   const lo = String(span.lo).slice(0, 10);
   const symbols = (await sql.query<{ symbol: string }>("select distinct symbol from screen_days order by symbol")).map((r) => String(r.symbol));
@@ -129,6 +193,11 @@ export async function remeasureScan(sql: Sql, opts: { apply: boolean; until?: nu
       // 100 sessions before the oldest scan row: sessionMetrics reads 65 sessions back.
       sql.query<{ symbol: string; day: string; close: number; adj_factor: number }>("select symbol, day::text as day, close, adj_factor from closes_daily where symbol = any($1::text[]) and day >= $2::date - 150 order by symbol, day", [part, lo]),
     ]);
+    // pipeline11 rule 1: the recorded splits screen_days_adj reads the rows through.
+    const adjustBy = new Map<string, Array<{ effective: string; factor: number }>>();
+    for (const a of await sql.query<{ symbol: string; effective: string; factor: number }>("select symbol, effective::text as effective, factor from price_adjustments where symbol = any($1::text[])", [part]).catch(() => [] as Array<{ symbol: string; effective: string; factor: number }>)) {
+      adjustBy.set(String(a.symbol), [...(adjustBy.get(String(a.symbol)) ?? []), { effective: String(a.effective).slice(0, 10), factor: Number(a.factor) }]);
+    }
     const scanBy = new Map<string, ScanRow[]>();
     for (const r of scan) scanBy.set(String(r.symbol), [...(scanBy.get(String(r.symbol)) ?? []), { day: String(r.day).slice(0, 10), close: Number(r.close), ret1: Number(r.ret1), ret5: Number(r.ret5), ret20: Number(r.ret20), z: r.z == null ? null : Number(r.z), surge: !!r.surge, plunge: !!r.plunge, high63: !!r.high63, low63: !!r.low63 }]);
     const closeBy = new Map<string, StoredClose[]>();
@@ -136,14 +205,39 @@ export async function remeasureScan(sql: Sql, opts: { apply: boolean; until?: nu
     for (const s of part) {
       const rows = scanBy.get(s) ?? [];
       out.rows += rows.length;
-      let r = remeasure(closeBy.get(s) ?? [], rows);
+      const ropts: RemeasureOpts = { adjust: adjustBy.get(s) ?? [] };
+      let r = remeasure(closeBy.get(s) ?? [], rows, undefined, ropts);
+      // pipeline11 rule 2: the large one-session moves that held rows back, each checked against Marketstack's closes
+      // of the same two sessions and both split lists; a move shown real no longer holds the rows back.
+      const held = r.unmeasured.filter((u) => u.why.startsWith("a one-session move")).length;
+      if (held) {
+        const series = closeBy.get(s) ?? [];
+        const steps = stepDays(series).filter((x) => x.day >= sessionFloor(rows[0].day));
+        const want = [...new Set(steps.flatMap((x) => [x.prevDay, x.day]))];
+        const bars = await sql.query<{ day: string; close: number }>(
+          `select e.day::text as day, e.close from marketstack_queue q join marketstack_eod e on e.symbol = q.ms_symbol
+           where q.scope = 'us' and q.symbol = any($1::text[]) and e.day = any($2::date[])`, [[s, dotted(s)], want]);
+        const ms = new Map(bars.map((b) => [String(b.day).slice(0, 10), Number(b.close)]));
+        if (want.some((d) => !ms.has(d)) && historyReads < STEP_HISTORY_READS && now() < until) {
+          historyReads++;
+          const { msHistory } = await import("../pipeline10/report.server.ts");
+          const first = want.reduce((x, y) => (x < y ? x : y));
+          const h = await msHistory(sql, [s], new Date(Date.parse(`${first}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10));
+          for (const [d, c] of h.closes.get(s) ?? []) if (!ms.has(d)) ms.set(d, c);
+        }
+        const judged = classifySteps(steps, ms, (await anyListSplits(sql, [s])).get(s) ?? []);
+        const real = new Set(judged.filter((j) => j.verdict === "real").map((j) => j.day));
+        if (real.size) r = remeasure(series, rows, undefined, { ...ropts, real });
+        const still = r.unmeasured.filter((u) => u.why.startsWith("a one-session move")).length;
+        for (const j of judged) out.steps.push({ symbol: s, ...j, rowsHeld: held, rowsStillHeld: still });
+      }
       if (opts.second && r.apart) {
         const bars = await sql.query<{ day: string; close: number }>(
           `select e.day::text as day, e.close from marketstack_queue q join marketstack_eod e on e.symbol = q.ms_symbol
            where q.scope = 'us' and q.symbol = any($1::text[]) and e.day = any($2::date[])`, [[s, dotted(s)], rows.map((x) => x.day)]);
         const ms = new Map(bars.map((b) => [String(b.day).slice(0, 10), Number(b.close)]));
         const plain = new Set(r.changed.map((c) => c.day));
-        r = remeasure(closeBy.get(s) ?? [], rows, ms);
+        r = remeasure(closeBy.get(s) ?? [], rows, ms, { adjust: ropts.adjust, real: ropts.real });
         for (const c of r.changed) if (!plain.has(c.day)) (out.second ??= []).push({ symbol: s, day: c.day, scan: c.old.close, official: c.now.close, marketstack: ms.get(c.day)!, ret1: [c.old.ret1, c.now.ret1] });
       }
       out.same += r.same;

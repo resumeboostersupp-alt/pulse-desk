@@ -13,6 +13,7 @@
 //      confirmSplit tolerance) and be clearly nearer to it than to no jump (jumpSays), and only for splits of at least LARGE_SPLIT (a small stock dividend is inside a day's
 //      move).
 import { JUMP_TOLERANCE, ratioText, type Adjustment } from "../price-adjustments.ts";
+import { oneEach, sameRatio } from "../pipeline11/same-split.ts";
 
 export const SPLIT_DAYS_APART = 4;
 export const RATIO_AGREE = 0.01;
@@ -27,14 +28,47 @@ export type Row = { day: string; close: number };
 const daysApart = (a: string, b: string) => Math.abs(Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86_400_000;
 const near = (a: number, b: number, tol: number) => a > 0 && b > 0 && Math.abs(Math.log(a / b)) <= tol;
 
-/** Marketstack's splits that Yahoo's list confirms, with the day both agree on (Marketstack's ex-day). */
-export function confirmedSplits(ms: readonly Split[], yahoo: readonly Split[]): { confirmed: Split[]; unconfirmed: Array<Split & { why: string }> } {
-  const confirmed: Split[] = [];
+/** pipeline11 rule 5: a yearly stock dividend Yahoo's list lacks this year counts when it holds the same ratio this many earlier years. */
+export const YEARLY_DIVIDEND_YEARS = 2;
+/** ... within this many calendar days of the same date in those years. */
+export const YEARLY_DIVIDEND_DAYS = 14;
+/** ... for a ratio from 1% to 20% more shares. */
+export const YEARLY_DIVIDEND_MIN = 1.01;
+export const YEARLY_DIVIDEND_MAX = 1.2;
+
+/**
+ * A Marketstack stock dividend Yahoo's list holds in earlier years on about the same date with the same ratio, and in
+ * the year before this one too (CBSH: 5% every December; Yahoo holds 2020, 2021, 2024 and 2025, not 2026-12-01).
+ */
+export function yearlyStockDividend(s: Split, yahoo: readonly Split[]): string[] | null {
+  if (!(s.ratio >= YEARLY_DIVIDEND_MIN && s.ratio <= YEARLY_DIVIDEND_MAX)) return null;
+  const year = Number(s.day.slice(0, 4));
+  const years = new Set<number>();
+  for (const y of yahoo) {
+    const yy = Number(y.day.slice(0, 4));
+    if (!(yy < year) || !sameRatio(y.ratio, s.ratio)) continue;
+    if (daysApart(`${year}${y.day.slice(4, 10)}`, s.day) <= YEARLY_DIVIDEND_DAYS) years.add(yy);
+  }
+  if (years.size < YEARLY_DIVIDEND_YEARS || !years.has(year - 1)) return null;
+  return [...years].sort().map(String);
+}
+
+/**
+ * Marketstack's splits that Yahoo's list confirms, with the day both agree on (Marketstack's ex-day). pipeline11
+ * (amendment 2026-12-21-pipeline11-share-basis rule 4): the same size includes Marketstack's three-decimal rounding
+ * (sameRatio), the ratio kept is Yahoo's full one, and one split Marketstack lists twice within five days is one.
+ */
+export function confirmedSplits(ms: readonly Split[], yahoo: readonly Split[]): { confirmed: Array<Split & { how?: string }>; unconfirmed: Array<Split & { why: string }> } {
+  const confirmed: Array<Split & { how?: string }> = [];
   const unconfirmed: Array<Split & { why: string }> = [];
-  for (const s of ms) {
-    if (!(s.ratio > 0) || Math.abs(Math.log(s.ratio)) < 1e-6) continue;
-    const y = yahoo.find((x) => daysApart(x.day, s.day) <= SPLIT_DAYS_APART && near(x.ratio, s.ratio, RATIO_AGREE));
-    if (y) confirmed.push({ day: s.day, ratio: s.ratio });
+  for (const s of oneEach(ms.filter((x) => x.ratio > 0 && Math.abs(Math.log(x.ratio)) >= 1e-6), (x) => x.ratio, (x, ratio) => ({ ...x, ratio }), 5)) {
+    const y = yahoo.find((x) => daysApart(x.day, s.day) <= SPLIT_DAYS_APART && sameRatio(x.ratio, s.ratio));
+    if (y) {
+      confirmed.push({ day: s.day, ratio: y.ratio });
+      continue;
+    }
+    const yearly = yearlyStockDividend(s, yahoo);
+    if (yearly) confirmed.push({ day: s.day, ratio: s.ratio, how: `a yearly stock dividend: Yahoo lists the same ratio near the same date in ${yearly.join(", ")}` });
     else unconfirmed.push({ ...s, why: yahoo.some((x) => daysApart(x.day, s.day) <= SPLIT_DAYS_APART) ? "Yahoo lists a split of another size" : "not in Yahoo's split list (a spin-off or distribution, not a split)" });
   }
   return { confirmed, unconfirmed };
@@ -82,9 +116,9 @@ export function basisOf(split: Split, onToday: Row, later: number, msRaw: number
 }
 
 /** The price_adjustments row a confirmed split is, when the scan store's rows before it are on the old basis. */
-export function adjustmentOf(symbol: string, split: Split, basis: BasisVerdict, effective: string): Adjustment | null {
+export function adjustmentOf(symbol: string, split: Split & { how?: string }, basis: BasisVerdict, effective: string): Adjustment | null {
   if (basis.verdict !== "old") return null;
-  return { symbol, effective, factor: 1 / split.ratio, kind: "split", ratio: ratioText(split.ratio), source: `Marketstack split confirmed by Yahoo's split list; ${basis.how}` };
+  return { symbol, effective, factor: 1 / split.ratio, kind: "split", ratio: ratioText(split.ratio), source: `Marketstack split confirmed by ${split.how ?? "Yahoo's split list"}; ${basis.how}` };
 }
 
 /**

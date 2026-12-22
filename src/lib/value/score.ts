@@ -17,6 +17,7 @@
 // Words: "ranked cheap on these measures", never a promise. No orders, no position sizes.
 import type { Fundamentals } from "../outside/sec-facts.ts";
 import type { ValueFacts, ValueYear } from "./facts.ts";
+import { oneEach } from "../pipeline11/same-split.ts";
 
 export const VALUE_ID = "2026-12-14-value1-value-score-forward";
 
@@ -74,14 +75,10 @@ export type Split = { day: string; ratio: number };
  * (two stores can date the same split a day apart).
  */
 export function splitMultiple(splits: readonly Split[], after: string, through: string): number {
-  const seen: Split[] = [];
   let m = 1;
-  for (const s of [...splits].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0))) {
-    if (!s || !ok(s.ratio) || s.ratio <= 0 || typeof s.day !== "string") continue;
-    if (seen.some((x) => Math.abs(daysBetween(x.day, s.day)) <= 3 && Math.abs(x.ratio / s.ratio - 1) < 0.01)) continue;
-    seen.push(s);
-    if (s.day > after && s.day <= through) m *= s.ratio;
-  }
+  // pipeline11 (amendment 2026-12-21-pipeline11-share-basis rule 4): the same split includes Marketstack's three-decimal
+  // rounding of Yahoo's ratio (0.013 and 0.0133333 are 2.5% apart), and the fuller ratio is used.
+  for (const s of oneEach(splits.filter((x) => x && ok(x.ratio) && x.ratio > 0 && typeof x.day === "string"), (x) => x.ratio, (x, ratio) => ({ ...x, ratio }), 3)) if (s.day > after && s.day <= through) m *= s.ratio;
   return m;
 }
 

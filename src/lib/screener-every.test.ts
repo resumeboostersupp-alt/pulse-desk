@@ -38,10 +38,11 @@ test("packs merge on their days; a short answer on another share basis is not me
   const split = mergePack(old, { d: ["2026-12-16", "2026-12-17", "2026-12-18"], c: [110, 120, 130] }, { long: false });
   assert.equal(split.reseed, true);
   assert.deepEqual(split.pack, old);
-  // A long answer replaces the stored closes outright and keeps the volumes by day.
+  // A long answer replaces the stored closes outright and keeps the volumes by day, on the new shares (pipeline11:
+  // a 1-for-10 leaves a tenth of the shares, so 300 old shares are 30 new ones; before, 300 was kept as it was).
   const long = mergePack(old, { d: ["2026-12-16", "2026-12-17", "2026-12-18"], c: [110, 120, 130] }, { long: true });
   assert.equal(long.reseed, false);
-  assert.deepEqual(long.pack, { d: ["2026-12-16", "2026-12-17", "2026-12-18"], c: [110, 120, 130], v: [null, 300, null] });
+  assert.deepEqual(long.pack, { d: ["2026-12-16", "2026-12-17", "2026-12-18"], c: [110, 120, 130], v: [null, 30, null] });
 });
 
 test("a pack keeps about 400 calendar days behind its newest close", () => {

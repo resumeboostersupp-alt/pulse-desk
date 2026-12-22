@@ -98,7 +98,21 @@ export function mergePack(old: Pack | null, got: { d: readonly string[]; c: read
     gaps.sort((a, b) => a - b);
     const median = gaps.length ? gaps[gaps.length >> 1] : 0;
     const disagree = median > BASIS_TOLERANCE;
-    old.d.forEach((d, i) => vols.set(d, old.v[i] ?? null));
+    // pipeline11 (amendment 2026-12-21-pipeline11-share-basis rule 8): a long answer on another share basis replaces
+    // the closes, so the volumes kept beside them are put on the new shares too: times the old close over the new
+    // (the median of that ratio on the days both hold). Kept as they were, after a 3-for-1 each old day's volume read a
+    // third of its new-share count, the usual volume a third too low and the volume ratio three times too high.
+    let volScale = 1;
+    if (disagree && opts.long) {
+      const r: number[] = [];
+      got.d.forEach((d, i) => {
+        const k = oldAt.get(d);
+        if (k != null && old.c[k] > 0 && got.c[i] > 0) r.push(old.c[k] / got.c[i]);
+      });
+      r.sort((a, b) => a - b);
+      if (r.length) volScale = r[r.length >> 1];
+    }
+    old.d.forEach((d, i) => vols.set(d, ok(old.v[i]) ? (old.v[i] as number) * volScale : null));
     if (disagree && !opts.long) return { pack: old, reseed: true };
     if (!disagree) old.d.forEach((d, i) => closes.set(d, old.c[i]));
     else replaced = true;

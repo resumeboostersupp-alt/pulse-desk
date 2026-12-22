@@ -8,7 +8,7 @@ import { checkPages } from "./pages.server.ts";
 import { fillGaps, keepRun, readRepair, remeasureScan } from "./scan-repair.server.ts";
 import { fillSplits } from "./splits.server.ts";
 
-export const STEPS = ["splits", "gaps", "remeasure", "all", "e2e", "foreign-days", "prev-close", "pack-holes"] as const;
+export const STEPS = ["splits", "gaps", "remeasure", "all", "e2e", "foreign-days", "prev-close", "pack-holes", "carried", "basis"] as const;
 export type Step = (typeof STEPS)[number];
 
 /** Minutes 00-09 and 30-39 of each hour: the only minutes the database is written in bulk. */
@@ -34,15 +34,22 @@ export async function foreignDays(sql: Sql): Promise<unknown> {
     from m group by suffix order by stored desc`, []);
 }
 
+/** How many stored rows a repair run wrote, from its parts' own counts. */
+export function wroteRows(out: Record<string, unknown>): number {
+  const r = out as { splits?: { scan?: { written?: number }; closes?: { rowsChanged?: number } }; gaps?: { written?: number }; remeasure?: { written?: number; addedWritten?: number } };
+  return (r.splits?.scan?.written ?? 0) + (r.splits?.closes?.rowsChanged ?? 0) + (r.gaps?.written ?? 0) + (r.remeasure?.written ?? 0) + (r.remeasure?.addedWritten ?? 0);
+}
+
 /** Splits first (they set the basis), then the missing closes, then the scan rows measured from both. */
-async function repair(sql: Sql, step: Exclude<Step, "e2e" | "foreign-days" | "prev-close" | "pack-holes">, apply: boolean, until: number, now: () => number, second = false, history = false): Promise<Record<string, unknown>> {
+async function repair(sql: Sql, step: Exclude<Step, "e2e" | "foreign-days" | "prev-close" | "pack-holes" | "carried" | "basis">, apply: boolean, until: number, now: () => number, second = false, history = false): Promise<Record<string, unknown>> {
   const out: Record<string, unknown> = {};
-  if (step === "splits" || step === "all") out.splits = await fillSplits(sql, { apply, now });
+  if (step === "splits" || step === "all") out.splits = await fillSplits(sql, { apply, now, until });
   if ((step === "gaps" || step === "all") && now() < until) out.gaps = await fillGaps(sql, { apply, until, now, history });
   if ((step === "remeasure" || step === "all") && now() < until) out.remeasure = await remeasureScan(sql, { apply, until, now, second });
   if (apply) {
     for (const [k, v] of Object.entries(out)) await keepRun(sql, k, v);
-    await (await import("../screen-all.server.ts")).forgetHistory(sql);
+    // pipeline11: every kept copy built from these rows is forgotten in one place when the repair wrote any row.
+    if (wroteRows(out)) out.forgotten = await (await import("../pipeline11/kept-copies.server.ts")).forgetKeptCopies(sql);
   }
   return out;
 }
@@ -56,6 +63,8 @@ export async function runPipeline7(sql: Sql, params: URLSearchParams, now: () =>
   const step = params.get("step") as Step | null;
   if (!step || !STEPS.includes(step)) return { error: `step must be one of ${STEPS.join(", ")}` };
   if (step === "e2e") return checkPages(sql, { now: now(), until: now() + 120_000 });
+  // pipeline11: read only, every stock whose stores differ by a steady ratio (another share basis).
+  if (step === "basis") return { step, ...((await (await import("../pipeline11/basis.server.ts")).basisCensus(sql)) as object) };
   if (step === "foreign-days") return { step, rows: await foreignDays(sql), dated: await foreignDating(sql) };
   const apply = params.get("apply") === "1";
   if (apply && !inWindow(now())) return { error: "writes only in minutes 00-09 and 30-39 of the hour", wrote: false };
@@ -66,6 +75,8 @@ export async function runPipeline7(sql: Sql, params: URLSearchParams, now: () =>
     const symbols = (params.get("s") ?? "").toUpperCase().split(",").map((x) => x.trim()).filter((x) => /^[A-Z0-9.-]{1,12}$/.test(x)).slice(0, 50);
     return { step, apply, ...(await (await import("../pipeline9/pack-holes.server.ts")).repairPackHoles(sql, { apply, symbols, until: now() + 200_000, now })) };
   }
+  // pipeline11: filled closes on a day with no trade, marked with volume 0 (a dry run unless apply=1; by hand only).
+  if (step === "carried") return { step, ...(await (await import("../pipeline11/carried.server.ts")).markCarried(sql, { apply })) };
   // pipeline8 (amendment 2026-12-21-pipeline8-early-read-second-source): only by hand, and only with this one step.
   const out = await repair(sql, step, apply, now() + 200_000, now, step === "remeasure" && params.get("second") === "1", step === "gaps" && params.get("history") === "1");
   if (apply && step === "all") await keepRun(sql, "applied", { at: new Date(now()).toISOString() });

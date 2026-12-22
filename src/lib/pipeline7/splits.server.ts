@@ -2,7 +2,7 @@
 // closes_daily's adj_factor where the long store never applied them (EMBJ's 4-for-1 of 2026-11-16 read as a 76% fall).
 // Rules: splits.ts. Store reads and writes only; no outside request. Without apply nothing is written.
 import type { Sql } from "../db.ts";
-import { adjustmentOf, around, basisOf, confirmedSplits, effectiveDay, type Row, type Split } from "./splits.ts";
+import { adjustmentOf, around, basisOf, confirmedSplits, effectiveDay, jumpSays, LARGE_SPLIT, type Row, type Split } from "./splits.ts";
 import type { Adjustment } from "../price-adjustments.ts";
 
 /** Calendar days of splits looked at: closes_daily's readers' window (two years and a little). */
@@ -13,6 +13,9 @@ export const SPLIT_WINDOW_DAYS = 800;
  * applied to closes_daily here only once it is this many calendar days old.
  */
 export const CLOSES_WAIT_DAYS = 14;
+/** pipeline11: Marketstack history packs (about 150 kB each) read at most this many a run. */
+export const HISTORY_READS = 60;
+const addDaysIso = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const asJson = <T,>(v: unknown, fallback: T): T => {
   if (v == null) return fallback;
   if (typeof v !== "string") return v as T;
@@ -29,6 +32,12 @@ export type SplitRun = {
   msSplits: number;
   confirmed: number;
   unconfirmed: Record<string, number>;
+  /** pipeline11: every split not recorded, by name (symbol, listed day, Marketstack's ratio, Yahoo's ratios near it). */
+  notRecorded: Array<{ symbol: string; day: string; ratio: number; yahoo: number[]; why: string }>;
+  /** pipeline11: yearly stock dividends Yahoo's list lacks this year, confirmed by its earlier years (rule 5). */
+  yearly: Array<{ symbol: string; day: string; ratio: number; how: string }>;
+  /** pipeline11: splits whose basis needed Marketstack's stored history for the session before, and stocks read. */
+  historyRead: number;
   scan: { recorded: number; already: number; newBasis: number; noRowBefore: number; unclear: number; written: number };
   closes: { recent: number; applied: number; already: number; unclear: number; rowsChanged: number };
   /** Every split a run applies (or would), to closes_daily or the scan store: read by hand before the first write. */
@@ -36,9 +45,9 @@ export type SplitRun = {
   examples: unknown[];
 };
 
-export async function fillSplits(sql: Sql, opts: { apply: boolean; now?: () => number } = { apply: false }): Promise<SplitRun> {
+export async function fillSplits(sql: Sql, opts: { apply: boolean; now?: () => number; /** pipeline11: stop reading history packs past this time. */ until?: number } = { apply: false }): Promise<SplitRun> {
   const now = opts.now ?? Date.now;
-  const out: SplitRun = { at: new Date(now()).toISOString(), apply: opts.apply, msSplits: 0, confirmed: 0, unconfirmed: {}, scan: { recorded: 0, already: 0, newBasis: 0, noRowBefore: 0, unclear: 0, written: 0 }, closes: { recent: 0, applied: 0, already: 0, unclear: 0, rowsChanged: 0 }, applied: [], examples: [] };
+  const out: SplitRun = { at: new Date(now()).toISOString(), apply: opts.apply, msSplits: 0, confirmed: 0, unconfirmed: {}, notRecorded: [], yearly: [], historyRead: 0, scan: { recorded: 0, already: 0, newBasis: 0, noRowBefore: 0, unclear: 0, written: 0 }, closes: { recent: 0, applied: 0, already: 0, unclear: 0, rowsChanged: 0 }, applied: [], examples: [] };
   const ms = await sql.query<{ symbol: string; ms_symbol: string; day: string; factor: number }>(
     `select q.symbol, q.ms_symbol, s.day::text as day, s.factor from marketstack_queue q join marketstack_splits s on s.symbol = q.ms_symbol
      where q.scope = 'us' and s.day > $1::date order by q.symbol, s.day desc`,
@@ -62,7 +71,12 @@ export async function fillSplits(sql: Sql, opts: { apply: boolean; now?: () => n
   const closeFixes: Array<{ symbol: string; before: string; factor: number }> = [];
   for (const [symbol, e] of bySym) {
     const c = confirmedSplits(e.splits, yahoo.get(symbol) ?? []);
-    for (const u of c.unconfirmed) out.unconfirmed[u.why] = (out.unconfirmed[u.why] ?? 0) + 1;
+    for (const u of c.unconfirmed) {
+      out.unconfirmed[u.why] = (out.unconfirmed[u.why] ?? 0) + 1;
+      const near = (yahoo.get(symbol) ?? []).filter((y) => Math.abs(Date.parse(`${y.day}T00:00:00Z`) - Date.parse(`${u.day}T00:00:00Z`)) <= 4 * 86_400_000).map((y) => Number(y.ratio));
+      out.notRecorded.push({ symbol, day: u.day, ratio: u.ratio, yahoo: near, why: u.why });
+    }
+    for (const y of c.confirmed) if (y.how) out.yearly.push({ symbol, day: y.day, ratio: y.ratio, how: y.how });
     if (!c.confirmed.length) continue;
     out.confirmed += c.confirmed.length;
     const days = c.confirmed.map((s) => s.day);
@@ -77,6 +91,21 @@ export async function fillSplits(sql: Sql, opts: { apply: boolean; now?: () => n
     const scan: Row[] = scanRows.map((r) => ({ day: String(r.day).slice(0, 10), close: Number(r.close) }));
     // closes_daily as its readers take it (close * adj_factor), kept in step as splits are applied newest first.
     const closes = closeRows.map((r) => ({ day: String(r.day).slice(0, 10), close: Number(r.close) * Number(r.adj_factor) }));
+    // pipeline11 rule 6: the as-traded close of the session before a split, from Marketstack's stored history when its
+    // daily bars do not hold it (most of the splits left "unclear": no bar for the session before).
+    const lacks = c.confirmed.some((s) => {
+      return [scan, closes].some((rows) => {
+        const a = around(rows, s.day);
+        // Only where the stored jump cannot settle it: a small split, or a jump that is clearly neither reading.
+        return a.before != null && !msAt.has(a.before.day) && (Math.abs(Math.log(s.ratio)) < LARGE_SPLIT || !a.after || jumpSays(a.after.close / a.before.close, s.ratio) == null);
+      });
+    });
+    if (lacks && out.historyRead < HISTORY_READS && now() < (opts.until ?? Infinity)) {
+      const { msHistory } = await import("../pipeline10/report.server.ts");
+      const h = await msHistory(sql, [symbol], new Date(Date.parse(`${lo}T00:00:00Z`) - 15 * 86_400_000).toISOString().slice(0, 10));
+      out.historyRead++;
+      for (const [d, c2] of h.closes.get(symbol) ?? []) if (!msAt.has(d) && d <= addDaysIso(hi, 14)) msAt.set(d, c2);
+    }
     let later = 1;
     for (const s of [...c.confirmed].sort((a, b) => (a.day > b.day ? -1 : 1))) {
       // The scan store: raw rows; the reader applies every recorded factor after a row's day (screen_days_adj).

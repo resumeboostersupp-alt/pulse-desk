@@ -65,7 +65,9 @@ test("a planted error is found in each family that has a stored second answer", 
 test("an empty store compares nothing and says so per tab; every kind the check fills has its tolerance and words", async () => {
   const sql = await migratedDb();
   const r = await checkPages(sql, { now: NOW });
-  assert.deepEqual(r.kinds, []);
+  // pipeline11: every kind is kept with nothing compared and says so (it was dropped, so the run read as clean).
+  assert.deepEqual(r.kinds.map((k) => k.kind), [...KINDS]);
+  for (const k of r.kinds) assert.ok(k.compared === 0 && k.nothing, k.kind);
   for (const t of ["Weather", "Politics", "Sports", "Macro and Economy", "Crypto", "Currencies", "Futures and Commodities", "Calls since they were made"]) assert.ok(r.notes.includes(`page check: ${t} gave no figure to compare`), `${t}: ${r.notes.join("; ")}`);
   for (const k of KINDS) assert.ok(TOLERANCE[k].label && TOLERANCE[k].words, k);
 });

@@ -43,18 +43,69 @@ function chunks<T>(xs: readonly T[], n: number): T[][] {
  * 2026-12-18 NQ=F read +2.67% on the board and -0.01% in the backdrop, two different windows (tabs19 item 0).
  */
 export function indexChanges(board: BoardCopy | null, ah: AfterHours | null): Subject[] {
-  if (!board?.rows || !ah?.backdrop) return [];
+  return indexChangesRead(board, ah).subjects;
+}
+
+/**
+ * pipeline11: indexChanges with the reason when it compares nothing, so a pair of stores that no longer meet reads as
+ * blind and says which side is missing or how far apart the two reads are (the board's copy is written only when
+ * someone views the page, tabs17), never as clean. Pure.
+ */
+export function indexChangesRead(board: BoardCopy | null, ah: AfterHours | null): { subjects: Subject[]; nothing: string | null } {
+  const iso = (ms: number | null | undefined) => (ms != null && Number.isFinite(ms) ? new Date(ms).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "no time");
+  if (!board?.rows) return { subjects: [], nothing: "no board copy stored (kv board-quotes:v1:all; only a page view writes it)" };
+  if (!ah?.backdrop) return { subjects: [], nothing: "no overnight backdrop stored (kv after-hours-scan)" };
   const out: Subject[] = [];
+  const missed: string[] = [];
+  let lines = 0;
   for (const b of ah.backdrop) {
-    if (b.move == null || b.lastAt == null) continue;
     const basis = b.basis ?? BACKDROP.find((d) => d.id === b.id)?.basis;
     if (basis !== "day change") continue;
+    lines++;
+    if (b.move == null || b.lastAt == null) {
+      missed.push(`${b.id}: no move in the backdrop`);
+      continue;
+    }
     const q = board.rows.find((r) => r.id === b.id || r.symbol === b.id);
     const at = q?.asOf ?? board.at;
-    if (!q || q.change == null || !Number.isFinite(q.change) || Math.abs(at - b.lastAt) > 2 * 3_600_000) continue;
+    if (!q || q.change == null || !Number.isFinite(q.change)) {
+      missed.push(`${b.id}: not on the board copy`);
+      continue;
+    }
+    if (Math.abs(at - b.lastAt) > 2 * 3_600_000) {
+      missed.push(`${b.id}: board ${iso(at)}, backdrop ${iso(b.lastAt)}`);
+      continue;
+    }
     out.push({ subject: b.id, day: new Date(b.lastAt).toISOString().slice(0, 10), copies: [{ where: "board", value: q.change }, { where: "overnight backdrop", value: b.move }] });
   }
-  return out;
+  if (out.length) return { subjects: out, nothing: null };
+  if (!lines) return { subjects: [], nothing: "the backdrop holds no index day-change line" };
+  return { subjects: [], nothing: `the two copies never met (board copy read ${iso(board.at)}): ${missed.slice(0, 6).join("; ")}` };
+}
+
+/**
+ * pipeline11: the board's index rows from every kept copy (kv board-quotes:v1:all and the per-kind copies a page asks
+ * for, board-quotes:v1:futures among them), each row from the newest copy that holds it. Only "all" was read: on
+ * 2026-12-22 the newest copy was the stocks' alone (1,935 quotes, all equity, Data status' feed check), so the indexes
+ * came from an older whole-board copy, if any. A row without its own trade time takes its copy's read time.
+ */
+export async function boardCopies(sql: Sql): Promise<BoardCopy | null> {
+  const rows = await sql.query<{ key: string; value: unknown }>("select key, value from kv where key like 'board-quotes:v1:%'", []).catch(() => [] as Array<{ key: string; value: unknown }>);
+  return mergeBoards(rows.map((r) => asJson<BoardCopy>(r.value)));
+}
+
+/** Pure: each row from the newest copy holding it; null when no copy has rows. */
+export function mergeBoards(copies: ReadonlyArray<BoardCopy | null>): BoardCopy | null {
+  const by = new Map<string, BoardCopy["rows"][number]>();
+  let at = -Infinity;
+  for (const c of [...copies].filter((x): x is BoardCopy => !!x && Array.isArray(x.rows) && Number.isFinite(x.at)).sort((a, b) => a.at - b.at)) {
+    at = Math.max(at, c.at);
+    for (const r of c.rows) {
+      const id = r?.id ?? r?.symbol;
+      if (id) by.set(id, { ...r, asOf: r.asOf ?? c.at });
+    }
+  }
+  return by.size ? { at, rows: [...by.values()] } : null;
 }
 
 /** Every comparison over the stored copies; never throws (a store that cannot be read adds a note, not a failure). */
@@ -133,9 +184,10 @@ export async function reconcile(sql: Sql, now: number = Date.now()): Promise<Rec
     const yahoo = new Map([...dqClose].filter(([s]) => msClose.has(s)));
     kinds.push(reconcileKind("close-second-source", bySubject(day, [{ where: "Yahoo (day's closes)", values: yahoo }, { where: "Marketstack", values: msClose }])));
   } else notes.push("no day's closes stored (kv day-quotes)");
-  const board = await kv<BoardCopy>(sql, "board-quotes:v1:all");
+  const board = await boardCopies(sql);
   const ah = await kv<AfterHours>(sql, "after-hours-scan");
-  kinds.push(reconcileKind("index-day-change", indexChanges(board, ah)));
+  const idx = indexChangesRead(board, ah);
+  kinds.push(reconcileKind("index-day-change", idx.subjects, 20, { nothing: idx.nothing }));
   kinds.push(...(await wider(sql, notes, now)));
   return { at: new Date(now).toISOString(), day, kinds, notes };
 }

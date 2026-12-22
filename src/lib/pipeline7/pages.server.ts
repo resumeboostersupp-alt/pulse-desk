@@ -245,6 +245,7 @@ export async function checkPages(sql: Sql, opts: { now?: number; perTab?: number
     }
   }
   for (const [tab, b] of Object.entries(ctx.blank)) if (b.n) notes.push(`page check: ${tab} shows no figure for ${b.n} of ${b.of} moves the stored closes can give (${b.examples.join(", ")})`);
-  const kinds = KINDS.filter((k) => subjects[k]?.length).map((k) => reconcileKind(k, subjects[k]));
+  // pipeline11: a kind with nothing to compare is kept and says so (it checked nothing; it is not a clean check).
+  const kinds = KINDS.map((k) => reconcileKind(k, subjects[k] ?? [], 20, { nothing: subjects[k]?.length ? null : "no figure of this kind was sampled on this run (the notes say which tab gave none)" }));
   return { kinds, notes, sampled };
 }

@@ -3,6 +3,7 @@
 // read. A split after that day puts today's price on another basis: "since the trade" on a 2-for-1 would read -50%.
 // The stored close is divided by the product of the split factors that took effect after the read and by today.
 // Pure: tested in dataaudit5.test.ts.
+import { oneEach } from "./pipeline11/same-split.ts";
 
 export type SplitEvent = { day: string; factor: number };
 
@@ -11,16 +12,10 @@ export function splitFactorAfter(splits: readonly SplitEvent[] | null | undefine
   if (!splits?.length || !readDay) return 1;
   let f = 1;
   // dataaudit6 G1: two stores can date the same split a day or two apart (Marketstack's ex-date, a Yahoo timestamp):
-  // the same factor within SAME_SPLIT_DAYS of one already seen is that split again, not a second one.
-  const seen: SplitEvent[] = [];
-  const dayMs = (d: string) => Date.parse(`${d}T00:00:00Z`);
-  const ok = splits.filter((s) => s && typeof s.day === "string" && Number.isFinite(s.factor) && s.factor > 0 && s.factor !== 1).slice().sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
-  for (const s of ok) {
-    // The earliest dating of a split stands (Marketstack's is the ex-date); a later twin is skipped.
-    if (seen.some((x) => Math.abs(x.factor - s.factor) < 1e-9 && Math.abs(dayMs(x.day) - dayMs(s.day)) <= SAME_SPLIT_DAYS * 86_400_000)) continue;
-    seen.push(s);
-    if (s.day > readDay && s.day <= today) f *= s.factor;
-  }
+  // the same factor within SAME_SPLIT_DAYS of one already seen is that split again, not a second one. pipeline11: the
+  // same factor includes Marketstack's three-decimal rounding of Yahoo's (0.167 and 0.1666667), and the fuller one is used.
+  const ok = splits.filter((s) => s && typeof s.day === "string" && Number.isFinite(s.factor) && s.factor > 0 && s.factor !== 1);
+  for (const s of oneEach(ok, (x) => x.factor, (x, factor) => ({ ...x, factor }), SAME_SPLIT_DAYS)) if (s.day > readDay && s.day <= today) f *= s.factor;
   return f;
 }
 
