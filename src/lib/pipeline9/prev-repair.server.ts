@@ -5,6 +5,7 @@
 // built row stays); `alsoShown` lists where the old change still stands until the next session replaces it.
 import type { Sql } from "../db.ts";
 import type { DayQuote } from "../day-listing.ts";
+import { LOG_KEEP, LOG_KEY, type RepairEntry } from "../pipeline12/prev-undo.ts";
 import { addVerdict, emptyTally, judgePrev, olderSessions, type PrevRow, type PrevTally, type StoreBars } from "./prev-repair.ts";
 
 const asJson = <T,>(v: unknown): T | null => (v == null ? null : typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
@@ -53,6 +54,16 @@ async function alsoShown(sql: Sql, symbols: readonly string[], from: string): Pr
   };
 }
 
+/** pipeline12: every universe_names previous close this repair replaced, kept (newest LOG_KEEP) so it can be put back. */
+export async function keepRepairs(sql: Sql, entries: readonly RepairEntry[]): Promise<number> {
+  if (!entries.length) return 0;
+  const [row] = await sql.query<{ value: unknown }>("select value from kv where key = $1", [LOG_KEY]);
+  const old = asJson<{ entries?: RepairEntry[] }>(row?.value) ?? {};
+  const kept = [...(old.entries ?? []), ...entries].slice(-LOG_KEEP);
+  await sql.query("insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at", [LOG_KEY, JSON.stringify({ ...old, entries: kept })]);
+  return entries.length;
+}
+
 export async function repairPrevCloses(sql: Sql, opts: { apply: boolean; until?: number; now?: () => number }): Promise<Record<string, unknown>> {
   const now = opts.now ?? Date.now;
   const until = opts.until ?? now() + 200_000;
@@ -70,17 +81,24 @@ export async function repairPrevCloses(sql: Sql, opts: { apply: boolean; until?:
   const everyStock = await judge(sql, uni, until, now);
   const symbols = [...new Set([...dayQuotes.fixes, ...everyStock.fixes].map((f) => f.symbol))];
   const wrote = { dayQuotes: 0, everyStock: 0 };
+  let logged = 0;
   if (opts.apply && day && dayQuotes.fixes.length) {
     const patch = Object.fromEntries(dayQuotes.fixes.map((f) => [f.symbol, [f.close, f.now, quotes!.rows![f.symbol][2], `${f.store}:${f.nowOf}`]]));
     const got = await sql.query<{ key: string }>("update kv set value = jsonb_build_object('day', value->'day', 'at', $2::text, 'rows', (value->'rows') || $3::jsonb), at = now() where key = 'day-quotes' and value->>'day' = $1 returning key", [day, new Date(now()).toISOString(), JSON.stringify(patch)]);
     if (got.length) wrote.dayQuotes = dayQuotes.fixes.length;
   }
   if (opts.apply && everyStock.fixes.length) {
-    const got = await sql.query<{ symbol: string }>(
-      `update universe_names u set prev_close = r.now, prev_note = r.note from jsonb_to_recordset($1::jsonb) as r(symbol text, day date, prev float8, now float8, note text)
-       where u.symbol = r.symbol and u.price_day = r.day and u.prev_close = r.prev returning u.symbol`,
+    // pipeline12: the row's note before the write is read in the same statement (the FROM side sees the old row), so
+    // the log below keeps what was replaced and step=prev-undo can put it back.
+    const got = await sql.query<{ symbol: string; old_note: string | null }>(
+      `update universe_names u set prev_close = r.now, prev_note = r.note
+       from (select r.*, o.prev_note as old_note from jsonb_to_recordset($1::jsonb) as r(symbol text, day date, prev float8, now float8, note text) join universe_names o on o.symbol = r.symbol) r
+       where u.symbol = r.symbol and u.price_day = r.day and u.prev_close = r.prev returning u.symbol, r.old_note`,
       [JSON.stringify(everyStock.fixes.map((f) => ({ symbol: f.symbol, day: f.day, prev: f.prev, now: f.now, note: `${f.store}:${f.nowOf}` })))]);
     wrote.everyStock = got.length;
+    const oldNote = new Map(got.map((g) => [String(g.symbol), g.old_note ?? null]));
+    const at = new Date(now()).toISOString();
+    logged = await keepRepairs(sql, everyStock.fixes.filter((f) => oldNote.has(f.symbol)).map((f): RepairEntry => ({ symbol: f.symbol, day: f.day, was: f.prev, wasOf: f.prevOf, wasNote: oldNote.get(f.symbol) ?? null, now: f.now, nowOf: f.nowOf, store: f.store, at, from: "log" })));
   }
-  return { at: new Date(now()).toISOString(), day, dayQuotes, everyStock, wrote, alsoShown: await alsoShown(sql, symbols, from) };
+  return { at: new Date(now()).toISOString(), day, dayQuotes, everyStock, wrote, logged, alsoShown: await alsoShown(sql, symbols, from) };
 }
