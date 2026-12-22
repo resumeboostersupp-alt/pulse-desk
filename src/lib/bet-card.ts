@@ -64,6 +64,24 @@ export function freshWords(at: string | null | undefined, now = Date.now(), live
   return `read ${new Date(t).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" })}`;
 }
 
+/** datacheck1: a stored row older than this is past its list's rhythm by more than a lap, and says why. */
+export const QUIET_AFTER_MS = 2 * 3600_000;
+
+/**
+ * datacheck1 (bets12 at 18:30Z on 2026-12-22: Polymarket's oldest open row 2,877 minutes old): why a stored row is
+ * older than the half hour its list is re-read in, or null. Polymarket's list re-reads only the 600 events most traded
+ * in the last day each refresh (bets.server.ts polymarketBets), so a quieter question keeps its last read, two days
+ * old and more; Kalshi's list comes round in parts, so a row waits for its part. The age itself is the row's ReadAt.
+ */
+export function quietWords(venue: string, at: string | null | undefined, now = Date.now()): { text: string; title: string } | null {
+  if (!at) return null;
+  const t = parseStamp(at);
+  if (!Number.isFinite(t) || now - t < QUIET_AFTER_MS) return null;
+  return venue === "polymarket"
+    ? { text: "quiet: not re-read", title: "Each half hour the site re-reads only Polymarket's 600 most traded events; this quieter question keeps the price read at the time shown until it is among them again. Press it for the live quote." }
+    : { text: "waiting for its part of the list", title: "Kalshi's list of every open market is re-read in parts, a few hours a lap; this row keeps the price read at the time shown until its part comes round. Press it for the live quote." };
+}
+
 /**
  * A market past its closing time that is still listed: Polymarket keeps trading a question past its scheduled end until
  * it resolves; Kalshi's waits to settle. null while it is before its close (or has none).

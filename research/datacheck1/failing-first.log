@@ -31,3 +31,9 @@
 ✖ failing tests:
 ✖ a priced board read as empty while Kalshi is paused names the pause, and the run reads it as cut short (62.440416ms)
   + actual - expected
+
+## 5. a quiet bet row says why it is old (main's bet-card.ts, bet-card-line.tsx)
+✖ a Polymarket row read 2,877 minutes ago says it is a quiet question not re-read; a fresh one says nothing (1.335333ms)
+✖ the facts line every bet row uses draws the reason beside the read time (1.009334ms)
+ℹ pass 0
+ℹ fail 2

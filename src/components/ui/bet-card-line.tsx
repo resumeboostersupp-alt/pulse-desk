@@ -1,7 +1,7 @@
 // One card layout for every bet row (betsnext2, betsread2 item 3): the facts line and the day's move, drawn the same way
 // on the question list, the market board and the event list, on both exchanges. Words from src/lib/bet-card.ts.
 import type { ReactNode } from "react";
-import { MOOD_TEST_ID, freshWords, parseStamp, moodChip, moveWords, stateWords, volumeWords, type MoodChipIn } from "@/lib/bet-card";
+import { MOOD_TEST_ID, freshWords, parseStamp, moodChip, moveWords, quietWords, stateWords, volumeWords, type MoodChipIn } from "@/lib/bet-card";
 import { closesText } from "@/components/ui/bet-format";
 import { ReadAt } from "@/components/ui/read-at";
 import { gameWhenText } from "@/lib/plain/say-b";
@@ -49,6 +49,7 @@ export function BetFacts({ venue, eventKey, closesAt, volumeDay, price, dollarsD
   const past = stateWords(venue, closesAt, now);
   const when = past ?? gameWhenText(venue, eventKey, closesAt, now) ?? closesText(closesAt, now);
   const fresh = freshWords(readAt ?? null, now, live);
+  const quiet = live ? null : quietWords(venue, readAt ?? null, now);
   return (
     <span className={`flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] leading-snug text-muted ${className}`} suppressHydrationWarning>
       {lead ? <span className="min-w-0">{lead}</span> : null}
@@ -63,10 +64,11 @@ export function BetFacts({ venue, eventKey, closesAt, volumeDay, price, dollarsD
         </>
       ) : null}
       {fresh ? (
-        <span className={`rounded bg-surface-2 px-1 text-xs ${live ? "text-up" : "text-muted"}`} title={live ? "The price was asked of the exchange just now" : "When the exchange's price shown here was read; the stored list is re-read every half hour, the most traded more often"} suppressHydrationWarning>
+        <span className={`rounded bg-surface-2 px-1 text-xs ${live ? "text-up" : "text-muted"}`} title={live ? "The price was asked of the exchange just now" : venue === "polymarket" ? "When Polymarket's price shown here was read; each half hour the site re-reads Polymarket's 600 most traded events, so a quieter question can be older" : "When the exchange's price shown here was read; the stored list is re-read every half hour, the most traded more often"} suppressHydrationWarning>
           {live || !readAt ? fresh : <ReadAt at={parseStamp(readAt)} every="30 min" />}
         </span>
       ) : null}
+      {quiet ? <span className="text-xs text-muted" title={quiet.title} data-quiet-row="" suppressHydrationWarning>{quiet.text}</span> : null}
       {extra}
     </span>
   );
