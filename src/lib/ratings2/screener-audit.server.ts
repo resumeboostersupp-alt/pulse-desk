@@ -210,7 +210,12 @@ export async function screenerAudit(sql: Sql, o: { n?: number; symbols?: readonl
       const rv = row?.verdict == null ? null : Number(row.verdict);
       page.push({ symbol: s, row: rv, page: v?.code ?? null, bars: a?.bars?.length ?? 0, same: v != null && rv != null && isBuyCode(v.code) === isBuyCode(rv) });
     }
-    return { records, bestTop, page: { checked: page.length, sameBuy: page.filter((x) => x.same).length, differ: page.filter((x) => !x.same), rows: page } };
+    // The Signal card's closes are the scan's rows joined to closes_daily (closes-daily.ts unionSeries). Where the two
+    // disagree and no clean change of share basis is found, the scan's own close wins: SITM on 2026-12-21 read Sell on
+    // closes three times too high before its split. The join's own tally of such stocks, as last kept.
+    const [u] = await sql<{ value: unknown; at: string }>`select value, at::text as at from kv where key = 'closes-daily-union'`.catch(() => []);
+    const union = u ? { at: u.at, ...asJson<Record<string, unknown>>(u.value) } : null;
+    return { records, bestTop, union, page: { checked: page.length, sameBuy: page.filter((x) => x.same).length, differ: page.filter((x) => !x.same), rows: page } };
   };
 
   return { ok: true, at: new Date().toISOString(), family: "screener", day: last, spy: spyBars.length, sample: await part(sample), presets: await part(presets), empties: await part(empties), ratings: await part(ratings), inputs: await part(inputs), agree: await part(agree) };
