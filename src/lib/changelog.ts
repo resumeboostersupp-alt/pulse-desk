@@ -9,6 +9,36 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-22",
+    title: "The Kalshi resting-buy test starts recording",
+    changes: [
+      { kind: "feature", text: "The Kalshi 91-99¢ resting-buy test, the one bets idea that passed in part on history, now records a paper order every New York afternoon and grades it from the trade tape after each close, so it can finally reach a verdict." },
+      { kind: "feature", text: "The news coverage-spike record is now graded every day from stored closes, so its 1- and 5-session result fills in instead of sitting overdue." },
+      { kind: "fix", text: "The earnings-beat record now says \"not grading: source refused since 2026-12-08\" on the stock page and the Track record, in place of a wrong date and \"for a day\", and the stock page no longer asks the refused source." },
+      { kind: "data", text: "Every forward record marked waiting was checked for a grader and a schedule; the only two without one (coverage spikes and the Kalshi maker test) now have them." },
+    ],
+  },
+  {
+    date: "2026-12-22",
+    title: "A bet's panel opens with a summary",
+    changes: [
+      { kind: "feature", text: "Today's first-visit guide is now one line you open, so the day's signals are on the first screen of a phone." },
+      { kind: "fix", text: "While a page loads it now says what it is for, instead of showing its name twice." },
+      { kind: "fix", text: "A market page draws its closed tabs after the open one, so its chart and first figures arrive sooner." },
+      { kind: "fix", text: "On a phone, the likeliest-winners list on the bet pages starts with four and Screen everything with ten rows a page, each with \"Show all\"." },
+      { kind: "fix", text: "Economy › World keeps its place while the OECD figures load, so the page no longer jumps." },
+      { kind: "fix", text: "Seven empty boxes that showed only a dash now say why in one line." },
+      { kind: "feature", text: "Each bet's panel now opens with a summary: the market's pick, the cheapest price after fees, our record at that price and the site's pick, with one plain \"no edge\" line." },
+      { kind: "fix", text: "A bet's price, fee and payout on both exchanges are now one small table instead of sentences." },
+      { kind: "fix", text: "A bet's news section says its count once and links its test with one chip instead of printing test ids." },
+      { kind: "fix", text: "Gaps under 1¢ a pair no longer lead a bet's panel; they are smaller than one price tick and are listed in its details." },
+      { kind: "fix", text: "Faded rows and counts in seventeen places are now drawn in the muted colour, so they stay readable at the site's contrast floor." },
+      { kind: "fix", text: "Rows that open or fold on a click (unusual options, NFL props, the learned score's list, the stock rule's other picks, screen history, sortable tables) can now be reached and opened from the keyboard." },
+      { kind: "fix", text: "Eight tables now mark their label column as row headers, so a screen reader names each row." },
+      { kind: "fix", text: "On a phone, small buttons and links and the footer's Sources button are now 44 px tall, easier to tap." },
+    ],
+  },
+  {
+    date: "2026-12-22",
     title: "Sentiment says how fresh it is and what it rests on",
     changes: [
       { kind: "fix", text: "Large stocks' company headlines are re-read when a day old, so a stock page's news score no longer rests on stories a week or more old." },
