@@ -91,12 +91,28 @@ function sides(m: Pick<LadderMark, "price" | "yes">): Array<{ band: number; won:
   return out;
 }
 
+/** The sides of a settled bet priced under 2 cents ("lo") or over 98 ("hi"). */
+function extremeSides(m: Pick<LadderMark, "price" | "yes">): Array<{ end: "lo" | "hi"; won: boolean }> {
+  const out: Array<{ end: "lo" | "hi"; won: boolean }> = [];
+  for (const [p, won] of [[m.price, m.yes], [1 - m.price, !m.yes]] as const) {
+    if (!Number.isFinite(p)) continue;
+    if (p < LADDER_RULE.priceLow - 1e-9) out.push({ end: "lo", won });
+    else if (p > LADDER_RULE.priceHigh + 1e-9) out.push({ end: "hi", won });
+  }
+  return out;
+}
+
 /** Counts with questions as sets while building; frozen into RateCell. */
 class Acc {
   m = new Map<string, { n: number; won: number; qs: Set<string> }>();
   add(m: LadderMark) {
     const s = seriesOf(m.venue, m.id);
     const f = familyOf(m.category);
+    // outside2 (register 2026-12-22-outside2-class-history, display rules c and d): the kept table also counts the
+    // sides priced under 2 or over 98 cents, and two pooled classes for where a coarse class is under the bar. The
+    // version 1 lookup never reads these keys.
+    for (const x of extremeSides(m)) for (const k of [s ? `${m.venue}|xs|${s}|${x.end}` : null, `${m.venue}|xf|${f}|${x.end}`]) if (k) this.put(k, x.won, m.question);
+    for (const x of sides(m)) for (const k of [`*|f|${f}|${x.band}`, `${m.venue}|a|${x.band}`]) this.put(k, x.won, m.question);
     for (const x of sides(m)) {
       for (const k of [s ? keyS(m.venue, s, x.band) : null, keyF(m.venue, f, x.band)]) {
         if (!k) continue;
@@ -107,6 +123,13 @@ class Acc {
         this.m.set(k, c);
       }
     }
+  }
+  put(k: string, won: boolean, q: string) {
+    const c = this.m.get(k) ?? { n: 0, won: 0, qs: new Set<string>() };
+    c.n++;
+    if (won) c.won++;
+    c.qs.add(q);
+    this.m.set(k, c);
   }
   get(k: string): RateCell | null {
     const c = this.m.get(k);
@@ -129,7 +152,7 @@ export type BaseRate = {
   chance: number | null;
   n: number;
   questions: number;
-  level: "series" | "family";
+  level: "series" | "family" | "extreme" | "pooled";
   /** The series ticker or the family word. */
   name: string;
   band: number;
@@ -164,6 +187,39 @@ export function lookupRate(get: (k: string) => RateCell | null | undefined, venu
 }
 
 export const rateOf = (t: BaseRates | null | undefined, venue: string, id: string, category: string, price: number | null) => (t ? lookupRate((k) => t.cells[k], venue, id, category, price) : null);
+
+/**
+ * outside2 (register 2026-12-22-outside2-class-history, display rules c and d; context whatever the verdicts): where the
+ * version 1 class gives no figure, (c) a side priced under 2 or over 98 cents gets the share won of the settled sides
+ * priced like it (the series at the bar, else the family), and (d) a class under the bar gets the pooled class (both
+ * exchanges' same family and band at the bar, else this exchange's every family in that band). Null when neither holds.
+ */
+export function extendedRate(t: BaseRates | null | undefined, venue: string, id: string, category: string, price: number | null): BaseRate | null {
+  if (!t || price == null || !Number.isFinite(price)) return null;
+  const get = (k: string) => t.cells[k];
+  const series = seriesOf(venue, id);
+  const family = familyOf(category);
+  const venueWord = venue === "kalshi" ? "Kalshi" : venue === "polymarket" ? "Polymarket" : venue;
+  const n = (x: number) => x.toLocaleString("en-US");
+  const say = (c: RateCell, cls: string) => `Of ${n(c.n)} ${cls} (${n(c.q)} questions), ${n(c.won)} won.`;
+  const band = bandOf(price);
+  if (band < 0) {
+    const end = price < LADDER_RULE.priceLow ? "lo" : "hi";
+    const words = end === "lo" ? "under 2¢" : "over 98¢";
+    const s = series ? get(`${venue}|xs|${series}|${end}`) : undefined;
+    const f = get(`${venue}|xf|${family}|${end}`);
+    const pick = enough(s) ? { c: s!, name: series! } : enough(f) ? { c: f!, name: FAMILY_WORD[family] } : null;
+    if (!pick) return null;
+    return { chance: pick.c.won / pick.c.n, n: pick.c.n, questions: pick.c.q, level: "extreme", name: pick.name, band, rule: say(pick.c, `settled ${venueWord} ${pick.name} sides priced ${words}`) };
+  }
+  const v1 = lookupRate(get, venue, id, category, price);
+  if (v1 && v1.chance != null) return null;
+  const both = get(`*|f|${family}|${band}`);
+  const all = get(`${venue}|a|${band}`);
+  const pick = enough(both) ? { c: both!, cls: `settled ${FAMILY_WORD[family]} sides on either exchange priced ${bandWords(band)}`, name: `${FAMILY_WORD[family]}, both exchanges` } : enough(all) ? { c: all!, cls: `settled ${venueWord} sides of every kind priced ${bandWords(band)}`, name: `every ${venueWord} family` } : null;
+  if (!pick) return null;
+  return { chance: pick.c.won / pick.c.n, n: pick.c.n, questions: pick.c.q, level: "pooled", name: pick.name, band, rule: `${v1 ? `This class has too few settled sides (${v1.n}), so a pooled one: ` : ""}${say(pick.c, pick.cls)}` };
+}
 
 /** Benjamini-Hochberg adjusted p values (step-up, monotone), same order as given. */
 export function bhAdjust(ps: readonly number[]): number[] {
@@ -311,6 +367,14 @@ export function registerFamily(m: number, survivors: number, laterEntries: numbe
 
 // ------------------------------------------------------------------ the ladder on one card (display)
 
+/** outside2 display rule e: a kept base-rate table older than this is marked stale (it is rebuilt at least every six hours). */
+export const STALE_RATES_HOURS = 24;
+
+/** The record line of the registered additions (outside2 display rules c and d): context, with what their test said. */
+export function addedRecord(level: "extreme" | "pooled"): string {
+  return level === "extreme" ? "A base rate for nearly decided bets (registered 2026-12-22-outside2-class-history, Q4): context, never a gap unless its test beats the market." : "A pooled class where this one has too few settled sides (registered 2026-12-22-outside2-class-history, Q5): context, never a gap unless its test passes.";
+}
+
 export type Rung = {
   id: "a" | "b" | "c" | "d";
   /** "Polymarket", "NWS forecast", "base rate", "even split". */
@@ -324,6 +388,10 @@ export type Rung = {
   /** Its registered record: "passes" lets the gap be shown; anything else is context. */
   record: "passes" | "context";
   recordLine: string;
+  /** outside2: the figure is past its age rule (base rates: the kept table over 24 hours old; another venue or forecast: every same-question source over the card's 72 hours). */
+  stale?: boolean;
+  /** outside2: rung c's class kind: the version 1 class, or the registered additions (extreme bands, pooled class). */
+  level?: BaseRate["level"];
 };
 
 export type Ladder = {
@@ -344,7 +412,7 @@ export type LadderInputs = {
   family: Family;
   outcome: { id: string; label: string; price: number | null; category: string } | null;
   /** The stored outside view (rungs a and b together, outside-view.ts) when one prices this outcome. */
-  view: { chance: number | null; sources: number; at: string | null; cost: number | null; beyond: boolean; proxies: number } | null;
+  view: { chance: number | null; sources: number; at: string | null; cost: number | null; beyond: boolean; proxies: number; stale?: number } | null;
   rates: BaseRates | null;
   /** A one-winner field and how many outcomes it lists. */
   field: { n: number } | null;
@@ -366,13 +434,20 @@ export function ladderOf(x: LadderInputs): Ladder {
   const rec = (id: Rung["id"]) => x.passes(id, x.family);
   if (x.view && x.view.chance != null && x.view.sources > 0) {
     const r = rec("a");
-    rungs.push({ id: "a", name: x.view.sources === 1 ? "another venue or forecast" : `${x.view.sources} venues and forecasts`, chance: x.view.chance, n: x.view.sources, asOf: x.view.at, ageHours: age(x.view.at, x.now), rule: "The same question priced elsewhere (paired word for word) or a forecast worked out for this outcome, weighted by kind, recency and liquidity (outside-view.ts, version 1).", record: r.passes ? "passes" : "context", recordLine: r.line });
+    const stale = (x.view.stale ?? 0) >= x.view.sources;
+    rungs.push({ id: "a", name: x.view.sources === 1 ? "another venue or forecast" : `${x.view.sources} venues and forecasts`, chance: x.view.chance, n: x.view.sources, asOf: x.view.at, ageHours: age(x.view.at, x.now), rule: `The same question priced elsewhere (paired word for word) or a forecast worked out for this outcome, weighted by kind, recency and liquidity (outside-view.ts, version 1).${stale ? ` Stale: ${x.view.sources === 1 ? "its source is" : "every source is"} more than 72 hours old.` : ""}`, record: r.passes ? "passes" : "context", recordLine: r.line, stale });
   }
   if (o) {
-    const b = rateOf(x.rates, x.venue, o.id, o.category, o.price);
+    const v1 = rateOf(x.rates, x.venue, o.id, o.category, o.price);
+    const b = v1 && v1.chance != null ? v1 : (extendedRate(x.rates, x.venue, o.id, o.category, o.price) ?? v1);
     if (b) {
       const r = rec("c");
-      rungs.push({ id: "c", name: "base rate", chance: b.chance, n: b.n, asOf: x.rates?.at ?? null, ageHours: age(x.rates?.at ?? null, x.now), rule: b.rule, record: b.chance != null && r.passes ? "passes" : "context", recordLine: b.chance == null ? "Under the bar: no figure to lean on." : r.line });
+      const ageHours = age(x.rates?.at ?? null, x.now);
+      const stale = ageHours != null && ageHours > STALE_RATES_HOURS;
+      const extra = b.level === "extreme" || b.level === "pooled";
+      // The registered additions are context whatever their verdicts (display rules c and d); version 1 keeps its record.
+      const line = b.chance == null ? "Under the bar: no figure to lean on." : extra ? addedRecord(b.level as "extreme" | "pooled") : r.line;
+      rungs.push({ id: "c", name: "base rate", chance: b.chance, n: b.n, asOf: x.rates?.at ?? null, ageHours, rule: `${b.rule}${stale ? ` Stale: the table was worked out ${Math.round(ageHours! / 24) >= 2 ? `${Math.round(ageHours! / 24)} days` : `${Math.round(ageHours!)} hours`} ago (it is rebuilt at least every six hours).` : ""}`, record: b.chance != null && !extra && r.passes ? "passes" : "context", recordLine: line, stale, level: b.level });
     }
   }
   if (x.field && x.field.n >= 2 && !rungs.some((r) => r.chance != null)) {
@@ -403,7 +478,7 @@ export function ladderChip(l: Pick<Ladder, "best" | "none" | "gap">): string {
   const pct = `${Math.round(b.chance * 100)}%`;
   const tail = b.id === "c" ? `n ${b.n?.toLocaleString("en-US")}` : b.id === "d" ? "floor" : b.ageHours == null ? `${b.n} src` : b.ageHours < 1 ? `${Math.max(1, Math.round(b.ageHours * 60))} min` : b.ageHours < 48 ? `${Math.round(b.ageHours)} h` : `${Math.round(b.ageHours / 24)} d`;
   const head = b.id === "a" ? (b.n === 1 ? "elsewhere" : `${b.n} sources`) : b.name;
-  return `${head} ${pct} · ${tail}`;
+  return `${head} ${pct} · ${tail}${b.stale ? " · stale" : ""}`;
 }
 
 const ageWords = (h: number | null) => (h == null ? null : h < 1 ? `${Math.max(1, Math.round(h * 60))} min old` : h < 48 ? `${Math.round(h)} h old` : `${Math.round(h / 24)} days old`);

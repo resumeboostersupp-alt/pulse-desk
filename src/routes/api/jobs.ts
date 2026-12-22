@@ -951,6 +951,17 @@ export const Route = createFileRoute("/api/jobs")({
             if (o1 === "forward") return Response.json(await L.readForward(sql), noStore);
             return Response.json({ ok: false, error: "outside1 is one of inventory, rates, forward" }, { status: 400 });
           }
+          const o2 = params.get("outside2");
+          if (o2) {
+            // outside2 (register 2026-12-22-outside2-matcher-corpus): read only, database window only. corpus: the
+            // hash-drawn candidate pairs of the cross-venue matchers with both wordings and the matchers' verdicts, and the
+            // blind labelling list; from the stored board and the stored crowd markets, no outside request, no write.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, why: "outside the database window" }, { status: 409 });
+            if (o2 !== "corpus") return Response.json({ ok: false, error: "outside2 is corpus" }, { status: 400 });
+            const [{ getSql }, C] = await Promise.all([import("@/lib/db"), import("@/lib/outside2/corpus.server")]);
+            return Response.json(await C.readCorpus(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
           const infra = params.get("infra");
           if (infra) {
             // infra-a (2026-12-14): whether Yahoo has any daily history for the currencies with none stored (7 requests).

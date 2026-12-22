@@ -83,7 +83,7 @@ export function eventLadder(e: LadderEvent, view: ViewLite | undefined, rates: B
     venue: e.venue,
     family,
     outcome: focus ? { id: focus.id, label: focus.label, price: focus.price, category: focus.category } : null,
-    view: view && focus && view.outcomeId === focus.id ? { chance: view.chance, sources: view.sources, at: view.at, cost: view.cost, beyond: view.beyond, proxies: view.proxies } : null,
+    view: view && focus && view.outcomeId === focus.id ? { chance: view.chance, sources: view.sources, at: view.at, cost: view.cost, beyond: view.beyond, proxies: view.proxies, stale: view.stale } : null,
     rates,
     field: e.exclusive ? { n: e.outcomes.length } : null,
     passes: passesFor,
@@ -145,7 +145,10 @@ export function forwardRows(events: readonly LadderEvent[], views: ReadonlyMap<s
     const c = ladder.rungs.find((r) => r.id === "c");
     const a = ladder.rungs.find((r) => r.id === "a");
     const d = ladder.rungs.find((r) => r.id === "d");
-    out.push({ venue: e.venue, event_id: e.eventId, version: LADDER_VERSION, family, closes_at: e.closesAt, outcome_id: focus.id, price: focus.price, bid: focus.bid, ask: focus.ask, fee_rate: focus.feeRate, best: ladder.best.id, best_chance: ladder.best.chance, view_chance: a?.chance ?? null, view_n: a?.n ?? null, base_chance: c?.chance ?? null, base_n: c?.n ?? null, base_class: c ? c.rule.slice(0, 200) : null, even_chance: d?.chance ?? null });
+    // outside2 (register 2026-12-22-outside2-ladder-forward-versions): a row whose base figure comes from a class version 1
+    // does not have (the extreme bands, the pooled class) is written as version 2, never graded with version 1's rows.
+    const version = c?.level === "extreme" || c?.level === "pooled" ? 2 : LADDER_VERSION;
+    out.push({ venue: e.venue, event_id: e.eventId, version, family, closes_at: e.closesAt, outcome_id: focus.id, price: focus.price, bid: focus.bid, ask: focus.ask, fee_rate: focus.feeRate, best: ladder.best.id, best_chance: ladder.best.chance, view_chance: a?.chance ?? null, view_n: a?.n ?? null, base_chance: c?.chance ?? null, base_n: c?.n ?? null, base_class: c ? c.rule.slice(0, 200) : null, even_chance: d?.chance ?? null });
   }
   return out;
 }
