@@ -149,3 +149,39 @@ test("the hover lists every rung with its record, and says why no gap is drawn",
   assert.match(t, /Shown as context: no view here has a record/);
   assert.equal(ladderTitle(ladderOf(inputs({ rates: null }))), 'Outside views of "45 to 46°" (the market: 21%): none. the base rates have not been worked out yet');
 });
+
+test("the header's ladder sentence", async () => {
+  const { ladderCountsLine } = await import("./ladder.ts");
+  assert.equal(ladderCountsLine({ a: 40, c: 3900, d: 300, few: 500, none: 98, passing: 0 }), "Outside views: 4,240 of 4,838 open events have one (40 another venue or forecast, 3,900 a base rate, 300 an even split); 500 have too few settled questions to give one and 98 have none. All are context: none rests on a record that matches the market.");
+});
+
+test("a board card's ladder: the view's outcome when another venue prices it, else the market's pick side", async () => {
+  const { cardLadder } = await import("./ladder-card.ts");
+  const rates = buildBaseRates(series("KXA", 40, 0.25, 11), "2026-12-22T12:00:00Z");
+  const outcomes = [{ id: "KXA-99-B1", label: "45 to 46°", price: 0.21, bid: 0.2, ask: 0.22, volumeDay: 10, changeDay: null, changeHour: null, other: null }];
+  const card = { venue: "kalshi" as const, title: "Highest temperature", exclusive: false, outcomeCount: 1, outcomes, pick: { label: "No", line: "45 to 46°", side: "no" as const, marketId: "KXA-99-B1", chance: 0.79 } } as unknown as Parameters<typeof cardLadder>[0];
+  const now = Date.parse("2026-12-22T14:00:00Z");
+  // The pick is No at 79¢: the base rate of sides priced 70-80¢ (the No sides of the 40 settled bets: 29 won).
+  const l = cardLadder(card, undefined, rates, () => "Climate and Weather", now);
+  assert.equal(l.best!.id, "c");
+  assert.equal(l.label, "No");
+  assert.equal(l.best!.chance, 29 / 40);
+  assert.equal(l.gap, null);
+  const row = { venue: "kalshi", eventId: "E", at: "2026-12-22T13:00:00Z", outcomeId: "KXA-99-B1", label: "45 to 46°", market: 0.21, chance: 0.3, gap: 0.09, cost: 0.02, spread: null, sources: 1, proxies: 0, weight: 1, verdict: "higher" as const, beyond: true, stale: 0, coverage7: 0, stanceYes: 0, stanceNo: 0, stanceNeutral: 0, stanceWord: "none" as const };
+  const v = cardLadder(card, row, rates, () => "Climate and Weather", now);
+  assert.equal(v.best!.id, "a");
+  assert.equal(v.label, "45 to 46°");
+  // Untested: shown as context, so no gap even though the old rule called it beyond fees and spread.
+  assert.equal(v.best!.record, "context");
+  assert.equal(v.gap, null);
+});
+
+test("the board and the panel read the ladder: the column, the panel's one row, context without a gap", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../../components/bet-value.tsx", import.meta.url), "utf8");
+  assert.match(src, /<OutsideCell row=\{row\} ladder=\{ladder\} \/>/);
+  assert.match(src, /if \(ladder\.gap == null\) return <span className="text-muted"> · context<\/span>;/);
+  assert.match(src, /<span className=\{DT\}>Outside view<\/span>/);
+  // The four-cell summary is kept.
+  for (const cell of ["1 · Market's pick", "Cheapest after fees", "2 · Our record at this price", "3 · Site's pick"]) assert.ok(src.includes(`<dt className={DT}>${cell}</dt>`), cell);
+});

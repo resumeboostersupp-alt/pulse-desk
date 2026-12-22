@@ -306,7 +306,7 @@ export type ValueBoard = {
   /** outside1: the outside-view ladder of each card on the page (best rung first, each with its record), by card key. Absent from an older server. */
   ladders?: Record<string, import("@/lib/outside1/ladder").Ladder>;
   /** outside1: the best rung of every event in scope, counted: another venue or forecast, a base rate, an even split, few settled, none. */
-  ladderCounts?: { a: number; c: number; d: number; few: number; none: number; passing: number };
+  ladderCounts?: import("@/lib/outside1/ladder").LadderCounts;
   sort: import("@/lib/bet-outside/view-board").ViewSort;
   filter: import("@/lib/bet-outside/view-board").ViewFilter & { coverage?: "few" | "enough" };
   /** betsmedia4: events in scope by good stories about the question (the 0 / 1-2 / 3-5 / 6+ buckets); null when the coverage filter is off. */

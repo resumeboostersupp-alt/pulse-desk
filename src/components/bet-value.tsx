@@ -28,6 +28,7 @@ import { ViewChip } from "@/components/bet-outside-view";
 import { SORT_WORD, VIEW_SORTS, type ViewRow, type ViewSort } from "@/lib/bet-outside/view-board";
 import { OUTSIDE_VIEW_TESTS } from "@/lib/bet-outside/outside-view";
 import { STANCE_MEASURED } from "@/lib/bet-media/stance";
+import { ladderChip, ladderCountsLine, ladderTitle, rungLine, type Ladder } from "@/lib/outside1/ladder";
 import { READING_STALE_HOURS } from "@/lib/bet-media/read";
 import { RowList } from "@/components/ui/detail-drawer";
 import { View, requestView, usePageView } from "@/components/ui/page-views";
@@ -115,7 +116,7 @@ function recordShort(r: { cell: RecordCell; pooled: boolean }): string {
 const TH = "px-2 py-1 text-right font-normal";
 const DT = "text-[11px] font-semibold uppercase tracking-wider text-muted";
 
-function Card({ card, paths, reading, onEdge, showVenue, luck, verdict }: { card: EventCard; paths: ValueBoard["paths"]; reading: ValueBoard["readings"][string] | undefined; onEdge?: () => void; showVenue: boolean; luck?: { read: number; beat: number; byLuck: number }; verdict?: CardVerdict | null }) {
+function Card({ card, paths, reading, onEdge, showVenue, luck, verdict, ladder }: { card: EventCard; paths: ValueBoard["paths"]; reading: ValueBoard["readings"][string] | undefined; onEdge?: () => void; showVenue: boolean; luck?: { read: number; beat: number; byLuck: number }; verdict?: CardVerdict | null; ladder?: Ladder }) {
   const p = card.pick;
   const otherVenue = card.venue === "kalshi" ? "Polymarket" : "Kalshi";
   const anyOther = card.outcomes.some((o) => o.other);
@@ -209,11 +210,13 @@ function Card({ card, paths, reading, onEdge, showVenue, luck, verdict }: { card
             )}
           </p>
         )}
-        {reading?.view && (
+        {ladder ? (
+          <LadderRow ladder={ladder} />
+        ) : reading?.view ? (
           <p className="mt-1.5 flex flex-wrap items-center gap-1.5">
             <ViewChip view={reading.view} />
           </p>
-        )}
+        ) : null}
       </header>
       {money.length > 0 && (
         <div className="border-b border-border bg-up/10 px-4 py-2 text-sm">
@@ -338,17 +341,59 @@ export const EVENT_GRID = "lg:grid lg:grid-cols-[minmax(0,1fr)_9rem_6.5rem_minma
 
 /** The outside-evidence summary sentence. uiux7 C: drawn under the five figures from 640 px; on a phone it sits inside
  * the "How the outside columns are made" fold, so the first event is not a screen down. Same words in both places. */
-function ViewSummaryLine({ vs, className = "" }: { vs: NonNullable<ValueBoard["viewSummary"]>; className?: string }) {
+function ViewSummaryLine({ vs, lc, className = "" }: { vs: NonNullable<ValueBoard["viewSummary"]>; lc?: ValueBoard["ladderCounts"]; className?: string }) {
   return (
     <p className={`text-[12px] text-muted ${className}`} suppressHydrationWarning>
+                  {lc ? `${ladderCountsLine(lc)} ` : ""}
                   {vs.line}
-                  {vs.meanGap != null ? ` The average gap where there is an outside view is ${(vs.meanGap * 100).toFixed(1)} points.` : ""}
-                  {vs.at ? ` Stored ${et(vs.at)}${Date.now() - Date.parse(vs.at) > READING_STALE_HOURS * 3600_000 ? ` (stale: ${Math.round((Date.now() - Date.parse(vs.at)) / 3600_000)} hours old; the bets run normally rewrites it every half hour)` : ""}.` : ""} Every gap is untested (test <span className="font-mono">{OUTSIDE_VIEW_TESTS.forward}</span>); none is a pick.
+                  {!lc && vs.meanGap != null ? ` The average gap where there is an outside view is ${(vs.meanGap * 100).toFixed(1)} points.` : ""}
+                  {vs.at ? ` Stored ${et(vs.at)}${Date.now() - Date.parse(vs.at) > READING_STALE_HOURS * 3600_000 ? ` (stale: ${Math.round((Date.now() - Date.parse(vs.at)) / 3600_000)} hours old; the bets run normally rewrites it every half hour)` : ""}.` : ""}
+                  {lc ? null : <> Every gap is untested (test <span className="font-mono">{OUTSIDE_VIEW_TESTS.forward}</span>); none is a pick.</>}
                 </p>
   );
 }
 
-function OutsideCell({ row }: { row: ViewRow | undefined }) {
+/** outside1: the gap in points when the best view's record passes; else the word "context", muted. */
+function LadderGap({ ladder }: { ladder: Ladder }) {
+  if (ladder.gap == null) return <span className="text-muted"> · context</span>;
+  const g = Math.round(ladder.gap * 100);
+  return <span className="text-primary"> · {g > 0 ? "+" : g < 0 ? "−" : ""}{Math.abs(g)} pts</span>;
+}
+
+/** outside1: the board's outside-view column from the ladder: the best view's figure and short source, the rest on hover. */
+function LadderCell({ ladder }: { ladder: Ladder }) {
+  const b = ladder.best;
+  if (!b) return <span className="text-[11px] text-muted" title={ladderTitle(ladder)}>{ladder.none ?? "no outside evidence"}</span>;
+  return (
+    <span className={`block truncate whitespace-nowrap text-[12px] tabular-nums ${ladder.gap != null ? "text-fg" : "text-muted"}`} title={ladderTitle(ladder)}>
+      {ladderChip(ladder)}
+      <LadderGap ladder={ladder} />
+    </span>
+  );
+}
+
+/** outside1: one row under the panel's four-cell summary: the best outside view, and every view in a fold. */
+function LadderRow({ ladder }: { ladder: Ladder }) {
+  return (
+    <details className="mt-1.5 text-[13px]">
+      <summary className="cursor-pointer list-none">
+        <span className={DT}>Outside view</span> <span className={ladder.best && ladder.gap != null ? "" : "text-muted"}>{ladder.best ? ladderChip(ladder) : ladder.none ?? "no outside evidence"}</span>
+        {ladder.best ? <LadderGap ladder={ladder} /> : null}
+        {ladder.rungs.length ? <span className="text-[12px] text-primary"> · {ladder.rungs.length === 1 ? "how it is made" : `all ${ladder.rungs.length} views`}</span> : null}
+      </summary>
+      {ladder.rungs.length ? (
+        <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[12px] text-muted">
+          {ladder.rungs.map((r) => (
+            <li key={r.id}>{rungLine(r)}</li>
+          ))}
+        </ul>
+      ) : null}
+    </details>
+  );
+}
+
+function OutsideCell({ row, ladder }: { row: ViewRow | undefined; ladder?: Ladder }) {
+  if (ladder) return <LadderCell ladder={ladder} />;
   if (!row) return <span className="text-[11px] text-muted" title="No other venue or stored forecast prices this question, no related question was found elsewhere, and no matched story is stored.">no outside evidence</span>;
   const has = row.chance != null && row.sources > 0;
   const gap = row.gap == null ? null : Math.round(row.gap * 100);
@@ -454,7 +499,7 @@ function CoverageChip({ media: m }: { media: ValueBoard["readings"][string]["med
   );
 }
 
-function EventLine({ card, reading, row, showVenue, verdict }: { card: EventCard; reading: ValueBoard["readings"][string] | undefined; row?: ViewRow; showVenue: boolean; verdict?: CardVerdict | null }) {
+function EventLine({ card, reading, row, showVenue, verdict, ladder }: { card: EventCard; reading: ValueBoard["readings"][string] | undefined; row?: ViewRow; showVenue: boolean; verdict?: CardVerdict | null; ladder?: Ladder }) {
   const p = card.pick;
   const move = p ? card.outcomes.find((o) => o.label === p.label)?.changeDay : null;
   return (
@@ -488,7 +533,7 @@ function EventLine({ card, reading, row, showVenue, verdict }: { card: EventCard
         />
         <VerdictLines verdict={verdict} outcome={verdict?.outcome} />
       </span>
-      <span className="hidden min-w-0 text-right text-[13px] lg:block"><OutsideCell row={row} /></span>
+      <span className="hidden min-w-0 text-right text-[13px] lg:block"><OutsideCell row={row} ladder={ladder} /></span>
       <span className="hidden min-w-0 text-right lg:block"><MediaCell row={row} /></span>
       <span className="flex shrink-0 flex-col items-end gap-0.5 sm:flex-row sm:items-baseline sm:gap-2 lg:contents">
         {p ? (
@@ -694,7 +739,7 @@ export function BetValuePage({ venue, onOpenTests, eventsExtra }: { venue: "kals
                     </div>
                   ))}
                 </dl>
-                <ViewSummaryLine vs={board.viewSummary} className="mt-1 hidden sm:block" />
+                <ViewSummaryLine vs={board.viewSummary} lc={board.ladderCounts} className="mt-1 hidden sm:block" />
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                   <label className="flex min-h-11 items-center gap-1.5 text-sm text-muted">
                     Order
@@ -728,10 +773,10 @@ export function BetValuePage({ venue, onOpenTests, eventsExtra }: { venue: "kals
                 </div>
                 <Fold inset summary="How the outside columns are made" hint="weights, stance check, what is untested">
                   <div className="space-y-2 text-xs text-muted">
-                    <ViewSummaryLine vs={board.viewSummary} className="sm:hidden" />
+                    <ViewSummaryLine vs={board.viewSummary} lc={board.ladderCounts} className="sm:hidden" />
                     <p>Outside view: a weighted average of the sources that price the SAME outcome (the other exchange 1.0; a stored forecast or model 0.6, or 1.0 once its own test has passed; a real-money crowd such as PredictIt 0.7; a play-money crowd such as Manifold 0.4; each cut for an old figure or few traders). A related but different question (a proxy) is shown on the card and never counted. The gap is the outside view minus the market's stored chance; "larger than fees and spread" means larger than the distance to the stored ask or bid plus the exchange's fee, and, with two or more sources, larger than how far apart the sources are.</p>
                     <p>Media stance: each matched headline is read by fixed rules as supporting yes, supporting no or neutral toward the card's outcome. On a held-out sample of {STANCE_MEASURED.holdout.pairs} hand-labelled pairs the rules were right {Math.round(STANCE_MEASURED.holdout.accuracy * 100)} times in 100; "supports yes" was right about {Math.round((STANCE_MEASURED.holdout.yes.precision ?? 0) * 10)} times in 10 on {STANCE_MEASURED.holdout.yes.called} calls, "supports no" about {Math.round((STANCE_MEASURED.holdout.no.precision ?? 0) * 10)} times in 10 on {STANCE_MEASURED.holdout.no.called}. One person labelled every pair and both samples come from the same weeks of news, so expect less on other weeks. One outlet counts at most twice; an official source or a party's own release is not counted as media.</p>
-                    <p>The columns come from a record rewritten by each bets run (about every half hour), so a card opened a little later can show a slightly different figure than its line. A card with no same-question source, no proxy and no matched story reads "no outside evidence": that is most of the board, and it means nothing was found, not that the market is right.</p>
+                    <p>The outside view column shows the best kind that has a figure: another venue or a stored forecast; else a base rate (settled sides on this exchange priced in the same ten-cent band, same Kalshi series or else family: the share that won; "few settled" under 30); else, for a one-winner field, the even split, a floor. Hover for each view's source, age, count, rule and record. A gap is drawn only where that kind's record on settled questions matches the market; otherwise "context", never a pick.</p>
                   </div>
                 </Fold>
               </div>
@@ -746,14 +791,14 @@ export function BetValuePage({ venue, onOpenTests, eventsExtra }: { venue: "kals
                   rowKey={(c) => c.key}
                   title={(c) => c.title}
                   eyebrow={(c) => `${c.subject} · ${VENUE[c.venue]}`}
-                  summary={(c) => <EventLine card={c} reading={board.readings?.[c.key]} row={board.viewRows?.[c.key]} showVenue={venue === "both"} verdict={board.verdicts?.[c.key]} />}
-                  detail={(c) => <Card card={c} paths={board.paths} reading={board.readings?.[c.key]} onEdge={onEdge} showVenue={venue === "both"} luck={luck} verdict={board.verdicts?.[c.key]} />}
+                  summary={(c) => <EventLine card={c} reading={board.readings?.[c.key]} row={board.viewRows?.[c.key]} showVenue={venue === "both"} verdict={board.verdicts?.[c.key]} ladder={board.ladders?.[c.key]} />}
+                  detail={(c) => <Card card={c} paths={board.paths} reading={board.readings?.[c.key]} onEdge={onEdge} showVenue={venue === "both"} luck={luck} verdict={board.verdicts?.[c.key]} ladder={board.ladders?.[c.key]} />}
                 />
               </>
             ) : board.cards.length ? (
               <div className="grid gap-3 xl:grid-cols-2">
                 {board.cards.map((c) => (
-                  <Card key={c.key} card={c} paths={board.paths} reading={board.readings?.[c.key]} onEdge={onEdge} showVenue={venue === "both"} luck={luck} verdict={board.verdicts?.[c.key]} />
+                  <Card key={c.key} card={c} paths={board.paths} reading={board.readings?.[c.key]} onEdge={onEdge} showVenue={venue === "both"} luck={luck} verdict={board.verdicts?.[c.key]} ladder={board.ladders?.[c.key]} />
                 ))}
               </div>
             ) : (

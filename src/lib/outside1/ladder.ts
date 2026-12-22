@@ -423,3 +423,13 @@ export function ladderTitle(l: Ladder): string {
   const tail = l.gap != null ? "The gap is shown because this view's own record matches or beats the market and the gap is larger than the cost to act." : "Shown as context: no view here has a record on settled questions that matches or beats the market, so no gap is drawn and none is a pick.";
   return `${head}\n${l.rungs.map(rungLine).join("\n")}\n${tail}`;
 }
+
+export type LadderCounts = { a: number; c: number; d: number; few: number; none: number; passing: number };
+
+/** The board header's one sentence on the ladder across every event in scope. */
+export function ladderCountsLine(lc: LadderCounts): string {
+  const n = (x: number) => x.toLocaleString("en-US");
+  const total = lc.a + lc.c + lc.d + lc.few + lc.none;
+  const have = lc.a + lc.c + lc.d;
+  return `Outside views: ${n(have)} of ${n(total)} open events have one (${n(lc.a)} another venue or forecast, ${n(lc.c)} a base rate, ${n(lc.d)} an even split); ${n(lc.few)} have too few settled questions to give one and ${n(lc.none)} have none. ${lc.passing ? `${n(lc.passing)} rest on a record that matches or beats the market.` : "All are context: none rests on a record that matches the market."}`;
+}
