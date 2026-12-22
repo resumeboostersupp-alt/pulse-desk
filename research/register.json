@@ -9665,6 +9665,26 @@
       "mustAlsoReport": "Stories dropped for a missing quote on either side, the quote ages at P0, the number of stories per event (a few events can carry most stories), that stances come from one model and claim version, and that no fee is taken (this is not a trade).",
       "display": "research/sentiment7/audit.md and the route's answer; no page claim.",
       "testLedger": "src/lib/test-ledger.ts entry \"2026-12-22-sentiment7-bet-stance-lead-or-follow\" (descriptive record)."
+    },
+    {
+      "id": "2026-12-22-sentiment7-corpus-pool-widened",
+      "registered": "2026-12-22",
+      "registeredAt": "2026-12-22T22:32Z",
+      "family": "sentiment7-2026-12-22",
+      "kind": "amendment",
+      "amends": "2026-12-22-sentiment7-no-lean-and-v3",
+      "planItem": "sentiment7 brief item 6: a fresh corpus of at least 600 headlines, a new hash salt and a new held-out third, measured once.",
+      "defect": [
+        "Rule 3's pool (the store-only asset views of the 41 MACRO rows, plus sentiment5's and sentiment6's reads, less sentiment6's corpus) gave 404 fresh items at the 22:30Z read of 2026-12-22, under the 600 the brief requires. The views list only the newest 60 stored headlines of each row (sentiment3.ts buildView, media.all), while each row's own store query reads up to 400 in 37 days; 15 rows sit at the 60 cap, and in two hours only 11 new items reached the views. Only counts of the pool were looked at: no headline was labelled, and no rules version's level was read."
+      ],
+      "rule": [
+        "1. The pool of rule 3 also takes the answers of a new read-only route, /api/sentiment3?part=corpus&symbol=<row> (database window only; 409 outside it), which lists, for one MACRO row, the stored headlines its own store query returns (title, url, outlet, publish time; newest first, at most 400, 37 days) with NO rules fields (no level, stance or match reason). It is read once per row by this builder after it deploys, inside one or two windows. Everything else in rule 3 is unchanged: one item per (asset, url), sentiment6's urls excluded, the draw by sha256('sentiment7|' + asset + '|' + url) with the first 20 per asset and then rounds of 4 until 600, the held-out third by sha256('sentiment7-holdout|' + url), labels by hand from the headline alone before any level is looked at.",
+        "2. Rules 4 and 5 (v3 written from the train two-thirds and sentiment6's corpus, measured once on the held-out third with the unchanged bar; the figures the page uses) wait for that corpus. Until then RELEVANCE_MEASURED stays as sentiment6 left it, and rule 1 (the no-lean rule) reads those figures: commodity, fx, index and rates show no tone.",
+        "3. If the route has not deployed by 2026-12-29, the corpus is drawn from the asset-view reads alone, its size is reported against the 600, and v3 is measured on it under the same bar."
+      ],
+      "unchanged": "The no-lean rule, its bar (0.80 on 30 clean labels), the agreement display, the live record and both descriptive reads, and every other entry's pass bars, verdicts and records.",
+      "testLedger": "src/lib/test-ledger.ts entry \"2026-12-22-sentiment7-corpus-pool-widened\" (running: an amendment).",
+      "entered": "sentiment7 builder at the time above, after one pool read (counts only) and before any label or any v3 measurement."
     }
   ]
 }
