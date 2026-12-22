@@ -53,6 +53,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  when due (kv learn1-wl-verdict); write window only (learn1-ratings.yml).
 //   /api/jobs?mode=learn1-survivor[&restart=1]    learn1: one step of the survivorship check on the Tiingo store (totals only,
 //                                                  kv learn1-survivor); write window only (learn1-ratings.yml, input survivor).
+//   /api/jobs?mode=ratings5-survivor               ratings5: the survivorship measurement on the Tiingo store, once (totals only,
+//                                                  kv ratings5-survivor; a later call returns them); write window only.
 //   /api/jobs?mode=learn2-laggards                learn2: the month's likely-laggard list (register 2026-12-20-learn2-laggard-forward,
 //                                                 frozen model src/lib/learn/laggard-model.ts) into estimates and kv
 //                                                 learn2-laggards; write window only (learn2-laggards.yml).
@@ -699,6 +701,17 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, { runSurvivor }] = await Promise.all([import("@/lib/db"), import("@/lib/learn/wl-survivor.server")]);
             return Response.json(await runSurvivor(await getSql(), { budgetMs: 40_000, restart: params.get("restart") === "1" }), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "ratings5-survivor") {
+            // ratings5 item 2: the survivorship measurement (2026-12-22-ratings5-survivorship-measure), the Tiingo store's
+            // registered scorer: totals only, kept once in kv ratings5-survivor (a later call returns them, touching
+            // nothing). Inside the write window only (ratings5-survivor.yml, dispatched by the integrator).
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { runSurvivor5, readSurvivor5 }] = await Promise.all([import("@/lib/db"), import("@/lib/ratings5/survivor.server")]);
+            const sql = await getSql();
+            const step = await runSurvivor5(sql);
+            return Response.json({ ...step, totals: await readSurvivor5(sql) }, { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "learn1-ratings") {
             // learn1: every scanned stock's winners and losers rating from the store, once per stored session, and the

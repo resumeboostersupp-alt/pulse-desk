@@ -16,6 +16,7 @@ import { Fold } from "@/components/ui/fold";
 import { WideTable } from "@/components/ui/wide-table";
 import { WorksLead } from "@/components/proof-tabs";
 import { EdgeSummary } from "@/components/edge-summary";
+import { EdgeSearch } from "@/components/edge-search";
 import { ModelAuditFold } from "@/components/model-audit-fold";
 import { PassedTablePanel } from "@/components/passed-table";
 import { HoldsUpPanel, WeeklyDigestPanel } from "@/components/holds-up";
@@ -85,6 +86,8 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
       <WorksLead now={now} />
 
       <EdgeSummary />
+
+      <EdgeSearch />
 
       <ModelAuditFold />
 
