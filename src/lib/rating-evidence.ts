@@ -70,7 +70,7 @@ export function historyClause(board: StockBoard, call: Call, strong = false, bas
   const way = call === "sell" ? "trailed SPY" : "beat SPY";
   const clear = x.gapT != null && Math.abs(x.gapT) >= 2 && (x.hit > x.base);
   const scan = board === "stocks-wide" ? " on $1B+ stocks" : "";
-  return `on past dates${scan} (${String(x.from).slice(0, 7)} to ${String(x.to).slice(0, 7)}) its calls ${way} after costs over ${h} sessions ${pc(x.hit)} of the time, any stock ${pc(x.base)}${clear ? " (a gap on past dates, overlapping windows; not a verdict)" : ": no edge shown"}`;
+  return `on past dates${scan} (${String(x.from).slice(0, 7)} to ${String(x.to).slice(0, 7)}, today's listings only) its calls ${way} after costs over ${h} sessions ${pc(x.hit)} of the time, any stock ${pc(x.base)}${clear ? " (a gap on past dates, overlapping windows; not a verdict)" : ": no edge shown"}`;
 }
 
 /**
