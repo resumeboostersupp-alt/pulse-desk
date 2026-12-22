@@ -38,7 +38,7 @@ test("item 1: on a session axis a night or a weekend takes no room: each day's f
     assert.equal(ax.xs[ax.xs.indexOf(first) - 1], first - 1, `${DAYS[k]} opens one slot after the close before`);
   }
   // Friday 16:00 to Monday 9:30 (65.5 hours) sits inside one half slot.
-  const friLast = bars.findLastIndex((b) => b.t < open("2026-12-21"));
+  const friLast = bars.filter((b) => b.t < open("2026-12-21")).length - 1;
   const sat = Date.parse("2026-12-19T17:00:00Z");
   assert.ok(ax.xOf(sat) > ax.xs[friLast] && ax.xOf(sat) <= ax.xs[friLast] + 0.5, "the weekend is a separator, not a stretch");
   assert.equal(ax.xOf(bars[100].t), ax.xs[100], "a bar's own time is its place");
@@ -80,7 +80,7 @@ test("item 2: a hole inside a session breaks every line; the step from one sessi
   const g = gaps[0] as Record<string, unknown>;
   for (const k of ["c", "sma20", "sma50", "ema9", "vwap", "bbUpper", "rsi"]) assert.equal(g[k], undefined, `${k} is never filled at a hole`);
   // Every plotted price row keeps its own figures: the axis moves bars, never changes them.
-  const priced = plotted.filter((r) => !("gap" in r)) as Array<{ t: number; c: number; sma20: unknown }>;
+  const priced = plotted.filter((r) => !("gap" in r)) as unknown as Array<{ t: number; c: number; sma20: unknown }>;
   assert.deepEqual(priced.map((r) => [r.t, r.c, r.sma20]), rows.map((r) => [r.t, r.c, r.sma20]));
   const xs = plotted.map((r) => r.x);
   assert.deepEqual([...xs].sort((a, b) => a - b), xs, "rows run left to right");

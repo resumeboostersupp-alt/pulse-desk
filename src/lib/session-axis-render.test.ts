@@ -3,11 +3,17 @@
 // average's line at a hole inside a session and draws no stretch of line across a night or a weekend.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createElement as h } from "react";
+import { createElement as h, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ComposedChart, Line, XAxis, YAxis } from "recharts";
+import { ComposedChart, Line as RLine, XAxis as RXAxis, YAxis as RYAxis } from "recharts";
 import { sessionAxis, withBreaks, type AxisBar } from "./session-axis.ts";
 import { chartRows } from "./chart-rows.ts";
+
+// Recharts' class components carry default props TypeScript will not match to createElement's overloads; plain props here.
+type Any = ComponentType<Record<string, unknown>>;
+const XAxis = RXAxis as unknown as Any;
+const YAxis = RYAxis as unknown as Any;
+const Line = RLine as unknown as Any;
 
 const MIN = 60_000;
 const TZ = "America/New_York";
