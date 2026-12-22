@@ -9,7 +9,7 @@
 //   kv feed:commod-cftc, feed:macro-cftc-tff, feed:hyperliquid-funding, feed:tftc-etf-flows, feed:okx-positioning
 // A reader that is stale or has nothing is named with its age on the block; it is never silently dropped.
 import type { Sql } from "@/lib/db";
-import { macroId, macroWords, outletOf, STANCE_MEASURED, RELEVANCE_MEASURED, type ExpertPart } from "./sentiment-core/index.ts";
+import { fundUnderlying, macroEntity, macroId, macroWords, outletOf, STANCE_MEASURED, RELEVANCE_MEASURED, type ExpertPart } from "./sentiment-core/index.ts";
 import { buildView, classOf, type BuildIn, type StoreMix, cotPart, entityFor, etfPart, fundingPart, insiderPart, optionsPart, shortPart, type RawHeadline, type ReaderState, type S3Kind, type S3View } from "./sentiment3.ts";
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
@@ -91,7 +91,20 @@ async function sentiment3View(sql: Sql, ask: S3Ask, now = Date.now()): Promise<S
       const listed = await safe(import("./news-pipeline.server.ts").then((m) => m.listingIndex()), null);
       name = listed?.index.info.get(symbol)?.name ?? listed?.index.info.get(sym)?.name ?? (store.si.get(symbol)?.name as string | undefined) ?? name ?? symbol;
     }
-    return buildView({ ...(await assembleEquity(symbol, name, store, names, readers, now, mix)), reader: ask.reader });
+    const built = await assembleEquity(symbol, name, store, names, readers, now, mix);
+    // sentiment6 (register rule 3): a fund that holds one market is read as that market on its page, plus the stories
+    // tagged with its own ticker. The daily record (equityViews) keeps the company matcher.
+    const row = fundUnderlying(symbol);
+    const holds = row ? macroEntity(row) : null;
+    if (row && holds) {
+      const words = macroWords(row).slice(0, 24).map((w) => `%${w.replace(/[%_]/g, "")}%`);
+      const rows = await safe(sql<NewsRow>`select source, url, title, left(snippet, 300) as snippet, coalesce(published, fetched)::text as at, (published is null) as undated from news_items where fetched > ${since}::timestamptz and title ilike any(${words}::text[]) order by coalesce(published, fetched) desc limit 400`, []);
+      const seen = new Set(built.raw.map((r) => r.url));
+      for (const r of toRaw(rows, names)) if (!seen.has(r.url)) { seen.add(r.url); built.raw.push(r); }
+      built.lookedFor = `${symbol} holds ${holds.short}, so this reads the stored headlines of the last ${WINDOW_DAYS} days whose title names ${holds.short} (as that market's own page does) and the stories tagged ${symbol}. The news store is built for companies and coins, so coverage of ${holds.short} is whatever those feeds happened to carry.`;
+      return buildView({ ...built, fund: row, reader: ask.reader });
+    }
+    return buildView({ ...built, reader: ask.reader });
   } else if (kind === "crypto") {
     const coin = symbol.replace(/^X:/, "").replace(/[-/]?(USD|USDT|USDC)$/, "");
     const [rows, funding, etf, okx, tff] = await Promise.all([

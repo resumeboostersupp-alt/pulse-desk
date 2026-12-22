@@ -228,6 +228,44 @@ export function macroWords(symbol: string): string[] {
   return [...words];
 }
 
+/**
+ * sentiment6 (register 2026-12-22-sentiment6-matching-and-asof rule 3): funds that hold one commodity, Treasuries, a
+ * broad US stock index or one currency, and the MACRO row whose headlines move them. A mapped fund's page reads its
+ * row's headlines as well as those tagged with its own ticker. Sector funds are not here: they keep the company matcher.
+ * The daily record (equityViews) does not use this.
+ */
+export const FUND_UNDERLYING: Readonly<Record<string, string>> = {
+  GLD: "GC=F", IAU: "GC=F", GLDM: "GC=F", SGOL: "GC=F", AAAU: "GC=F", BAR: "GC=F",
+  SLV: "SI=F", SIVR: "SI=F",
+  USO: "CL=F", USL: "CL=F", BNO: "BZ=F",
+  UNG: "NG=F", UNL: "NG=F",
+  CPER: "HG=F", PPLT: "PL=F", PALL: "PA=F",
+  CORN: "ZC=F", WEAT: "ZW=F", SOYB: "ZS=F",
+  TLT: "ZN=F", IEF: "ZN=F", SHY: "ZN=F", IEI: "ZN=F", TLH: "ZN=F", GOVT: "ZN=F", EDV: "ZN=F", VGLT: "ZN=F", VGIT: "ZN=F", SPTL: "ZN=F",
+  SPY: "ES=F", VOO: "ES=F", IVV: "ES=F", SPLG: "ES=F", RSP: "ES=F", VTI: "ES=F", QQQ: "ES=F", QQQM: "ES=F", DIA: "ES=F", IWM: "ES=F",
+  UUP: "DX-Y.NYB", FXE: "EURUSD=X", FXY: "JPY=X", FXB: "GBPUSD=X", FXF: "CHF=X", FXC: "CAD=X", FXA: "AUDUSD=X",
+};
+
+/** The MACRO row a fund's page reads, or null for a fund (or stock) that keeps the company matcher. */
+export function fundUnderlying(symbol: string): string | null {
+  return FUND_UNDERLYING[String(symbol ?? "").trim().toUpperCase()] ?? null;
+}
+
+/**
+ * A mapped fund's profile: about when a headline names the row's asset (by the row's own rules, so a commodity fund's
+ * headlines are read exactly as its commodity's page reads them) or the fund itself, by its ticker or its name.
+ */
+export function fundEntity(symbol: string, name: string): EntityProfile | null {
+  const row = fundUnderlying(symbol);
+  const m = row ? macroEntity(row) : null;
+  if (!m) return null;
+  // The ticker's own patterns, and the fund's full name; never the family's first word ("Invesco", "SPDR").
+  const own = companyEntity(symbol, symbol).res;
+  const full = tidy(String(name ?? "")).replace(/\s*\(.*?\)\s*/g, " ").trim();
+  if (full.split(" ").length >= 2 && full.toUpperCase() !== String(symbol).toUpperCase()) own.push(new RegExp(`(?<![A-Za-z0-9])${escapeRe(full)}(?![A-Za-z0-9])`, "i"));
+  return { ...m, id: String(symbol).toUpperCase(), res: [...m.res, ...own] };
+}
+
 /** The profile of a future, an index or a currency, or null when the site has no alias list for it (the page then says so). */
 export function macroEntity(symbol: string): EntityProfile | null {
   const id = macroId(symbol);

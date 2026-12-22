@@ -142,3 +142,23 @@ test("plain reading: what it says, what it means and how much to trust it, in sh
   assert.equal(lines[1].scale?.pos ?? null, null);
   assert.ok(lines[0].scale?.pos != null);
 });
+
+test("sentiment6: a fund that holds one market is read on its page as that market, and only when the page asks for it", () => {
+  const raw = [
+    h("Gold climbs to a record as the dollar slides", "Reuters", "board:reuters", 1),
+    h("Gold prices ease after the Fed holds rates", "CNBC", "cnbc", 2),
+    h("GLD sees its biggest inflow in a year", "Bloomberg", "board:bloomberg", 3),
+    h("Acme Robotics wins Army contract", "Reuters", "board:reuters", 1),
+  ];
+  const fund = { ...base, symbol: "GLD", name: "SPDR Gold Shares", raw, experts: [] };
+  const page = buildView({ ...fund, fund: "GC=F" });
+  assert.equal(page.cls, "commodity", "read as gold, so the page's measured lines are the commodity figures");
+  assert.deepEqual(page.tracks, { row: "GC=F", short: "gold" });
+  assert.equal(page.media.counts.about, 3, "two gold headlines and the fund's own ticker");
+  assert.equal(page.media.all.find((i) => /Acme/.test(i.title))?.level, "unrelated");
+  // The daily record never passes `fund`, so it keeps the company matcher.
+  const record = buildView(fund);
+  assert.equal(record.cls, "equity");
+  assert.equal(record.tracks, undefined);
+  assert.ok(record.media.counts.about < 3);
+});

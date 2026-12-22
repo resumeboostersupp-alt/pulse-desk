@@ -18,7 +18,7 @@ import { stanceGateV4, stanceOfV4, STANCE_V4_MEASURED } from "./media7/stance-v4
  * behind five forward records (SENTIMENT3_VERSION 1) keep v3, the version those records name. */
 export type S3Reader = "rules-v3" | "rules-v4";
 import {
-  aggregate, analystActionOf, analystActionText, blendExperts, coinEntity, companyEntity, countsAsMedia, disagreement, foldSyndicated, leanWord, macroEntity, outletOf, pickInformative, relevanceOf,
+  aggregate, analystActionOf, analystActionText, blendExperts, coinEntity, companyEntity, countsAsMedia, disagreement, foldSyndicated, fundEntity, leanWord, macroEntity, outletOf, pickInformative, relevanceOf,
   RELEVANCE_MEASURED, STANCE_MEASURED, stanceGate, stanceOf, TIER_WORD, topicsOf, VOICE_WORD, WEIGHTS,
   type AssetClass, type Disagreement, type EntityProfile, type ExpertPart, type ExpertScore, type Gate, type Level, type MediaScore, type Stance, type Tier, type Topic, type Voice,
 } from "./sentiment-core/index.ts";
@@ -64,6 +64,8 @@ export type S3View = {
   at: string;
   /** False when the site has no name list for this asset, so no headline can be matched to it. */
   matched: boolean;
+  /** sentiment6: a fund read as the market it holds (register rule 3): that market's row and its short name. */
+  tracks?: { row: string; short: string };
   media: {
     score: MediaScore;
     /** Whether the lean is worded (the class's stance rule cleared the bar), and why or why not. */
@@ -187,12 +189,13 @@ export function storeLimits(mix: StoreMix | null, kind: S3Kind): string[] {
   return out;
 }
 
-export type BuildIn = { symbol: string; kind: S3Kind; name: string; raw: RawHeadline[]; experts: ExpertPart[]; crowd?: ExpertPart[]; notRead: string[]; readers: ReaderState[]; lookedFor: string; now: number; mix?: StoreMix | null; reader?: S3Reader };
+export type BuildIn = { symbol: string; kind: S3Kind; name: string; /** sentiment6: a fund's page reads its holding's row (pages only, never the daily record). */ fund?: string; raw: RawHeadline[]; experts: ExpertPart[]; crowd?: ExpertPart[]; notRead: string[]; readers: ReaderState[]; lookedFor: string; now: number; mix?: StoreMix | null; reader?: S3Reader };
 
 export function buildView(input: BuildIn): S3View {
   const { symbol, kind, name, now } = input;
-  const cls = classOf(kind, symbol);
-  const entity = entityFor(kind, symbol, name);
+  const fund = kind === "equity" && input.fund ? fundEntity(symbol, name) : null;
+  const cls = fund ? fund.cls : classOf(kind, symbol);
+  const entity = fund ?? entityFor(kind, symbol, name);
   const rd: S3Reader = input.reader ?? "rules-v3";
   const all = entity ? readItems(input.raw, entity, cls, rd) : [];
   const windowMs = WEIGHTS.windowDays * 86_400_000;
@@ -237,6 +240,7 @@ export function buildView(input: BuildIn): S3View {
     name,
     at: new Date(now).toISOString(),
     matched: !!entity,
+    ...(fund && input.fund ? { tracks: { row: input.fund, short: fund.short } } : {}),
     media: {
       score,
       gate,

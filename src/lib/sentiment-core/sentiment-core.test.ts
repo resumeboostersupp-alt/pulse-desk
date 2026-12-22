@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   aggregate, analystActionOf, analystActionText, blendExperts, classGate, clausesOf, coinEntity, companyEntity, countsAsMedia, disagreement, foldSyndicated, hitsIn, lex, macroEntity,
-  makeStance, outletOf, pickInformative, relevanceOf, RELEVANCE_MEASURED, sameStory, scoreLabels, STANCE_MEASURED, stanceGate, stanceOf, syndicationKey, topicsOf, WEIGHTS, type ReadItem,
+  FUND_UNDERLYING, fundEntity, fundUnderlying, makeStance, outletOf, pickInformative, relevanceOf, RELEVANCE_MEASURED, sameStory, scoreLabels, STANCE_MEASURED, stanceGate, stanceOf, syndicationKey, topicsOf, WEIGHTS, type ReadItem,
 } from "./index.ts";
 import { sourceOf } from "../bet-media/quality.ts";
 import * as betCues from "../bet-media/cues.ts";
@@ -237,4 +237,15 @@ test("regression floors on the halves the rules were tuned on (not a claim of ac
     assert.ok(stanceScore(split, "commodity").accuracy! >= 0.85, `${split} commodity stance`);
     assert.ok(stanceScore(split, "equity").wrongWay <= 2);
   }
+});
+
+test("sentiment6: the fund map points only at rows the rules have, and a fund is matched by its ticker and full name, never its family's word", () => {
+  for (const [fund, row] of Object.entries(FUND_UNDERLYING)) assert.ok(macroEntity(row), `${fund} -> ${row} has a row`);
+  for (const sector of ["XLE", "XLK", "GDX", "SMH", "HYG"]) assert.equal(fundUnderlying(sector), null, `${sector} keeps the company matcher`);
+  const uup = fundEntity("UUP", "Invesco DB US Dollar Index Bullish Fund")!;
+  assert.equal(uup.cls, "fx");
+  assert.equal(relevanceOf("Invesco names a new chief executive", "", uup).level, "unrelated");
+  assert.equal(relevanceOf("Dollar slides as traders price in rate cuts", "", uup).level, "about");
+  assert.equal(relevanceOf("UUP draws record inflows", "", uup).level, "about");
+  assert.equal(fundEntity("ACME", "Acme Robotics"), null);
 });
