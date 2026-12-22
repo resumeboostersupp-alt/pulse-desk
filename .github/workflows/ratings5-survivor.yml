@@ -1,0 +1,38 @@
+name: ratings5 survivorship measurement
+
+# ratings5 (register 2026-12-22-ratings5-survivorship-measure): one call to /api/jobs?mode=ratings5-survivor inside the
+# database's write window. The deployed server reads the Tiingo research store and keeps the totals only (kv
+# ratings5-survivor, inserted once; a later call returns the kept totals and changes nothing). Dispatch only: the
+# integrator runs it once after the route is deployed. No schedule.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ratings5-survivor
+  cancel-in-progress: false
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            scripts
+      - name: The one measurement call
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          echo "## ratings5 survivorship measurement" >> "$GITHUB_STEP_SUMMARY"
+          waited=$(bash scripts/wait-db-window.sh 0 5)
+          echo "waited ${waited}s for the write window, now $(date -u +%H:%M:%S)"
+          code=$(curl -sS -o run.json -w "%{http_code}" --max-time 290 -A "github-actions-ratings5-survivor" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=ratings5-survivor" || echo 000)
+          echo "HTTP $code"; head -c 4000 run.json 2>/dev/null; echo
+          echo "- HTTP $code: $(jq -c '{ok, note, kept: (.totals != null)}' run.json 2>/dev/null)" >> "$GITHUB_STEP_SUMMARY"
+          case "$code" in 200|409) ;; *) echo "::error::ratings5-survivor answered HTTP $code (200 or 409 expected)"; exit 1 ;; esac
