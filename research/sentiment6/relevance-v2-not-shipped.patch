@@ -1,0 +1,142 @@
+diff --git a/src/lib/sentiment-core/relevance.ts b/src/lib/sentiment-core/relevance.ts
+index 5587aa02..45ec16ab 100644
+--- a/src/lib/sentiment-core/relevance.ts
++++ b/src/lib/sentiment-core/relevance.ts
+@@ -13,7 +13,14 @@
+ // (figures in sentiment-core.test.ts); RELEVANCE_VERSION names the rules.
+ import { escapeRe, tidy } from "./text.ts";
+ 
+-export const RELEVANCE_VERSION = 1;
++/**
++ * 1: sentiment3 (2026-12-12). 2: sentiment6 (2026-12-22, register 2026-12-22-sentiment6-matching-and-asof): the rows of
++ * MACRO only (futures, indexes, currencies, rates) also skip a word that is part of a name (a company, a person, a
++ * commercial bank, an award), a sum of money, a company's own mining project or deal, a product recall, research and
++ * consumer goods; a generic "grain" that names another crop; a currency named only as the reason another asset moved.
++ * Company and coin matching are unchanged. Written from the train two-thirds of research/sentiment6/corpus.json.
++ */
++export const RELEVANCE_VERSION = 2;
+ /** How much of a stored summary is read (the labelled set keeps the same amount). */
+ export const SNIPPET_USE = 200;
+ 
+@@ -30,6 +37,10 @@ export type EntityProfile = {
+   not: RegExp | null;
+   /** Phrases that name the asset only as a venue or a business around it ("Solana-based", "Bitcoin ATM"): a mention. */
+   beside: RegExp | null;
++  /** v2, MACRO rows only: why the match at `at` is not the asset (a name, a sum of money), or null when it is. */
++  named?: (text: string, at: number, hit: string) => string | null;
++  /** v2, MACRO rows only: why the whole headline is not about the asset (a recall, an award, research), or null. */
++  gate?: (title: string, hit: string) => string | null;
+ };
+ export type RelevanceRead = { level: Level; why: string; matched: string | null; at: number };
+ 
+@@ -228,12 +239,86 @@ export function macroWords(symbol: string): string[] {
+   return [...words];
+ }
+ 
++// ------------------------------------------------------------------ v2: names, sums, deals (MACRO rows only)
++
++/** Verbs a company's own release puts right after its name ("1911 Gold Provides", "Copper Secures", "Team Milk Welcomes"). */
++const PR_VERB = "(?:Announces|Announced|Provides|Reports|Reported|Completes|Completed|Closes|Closed|Grants|Secures|Signs|Appoints|Names|Welcomes|Celebrates|Launches|Expands|Opens|Issues|Receives|Files|Enters|Acquires|Joins|Partners|Crosses|Declares|Elects|elects|Delivers|Continues|Brews|Earns|Unveils|Introduces|Hosts|Adds|Selects|Debuts|Releases|Commences|Begins|Confirms|Updates|Is a|to Acquire|to Speak|Open|Announce|Launch|Partner|Team Up)";
++/** A capitalised token of a name: a word, a number, "&", "'O'". */
++const NAME_TOKEN = "(?:['’]?[A-Z0-9][\\w&.'’-]*|&)";
++const NAME_AFTER = new RegExp(`^(?:\\s+${NAME_TOKEN}){0,3}?\\s+(?:${PR_VERB})\\b`);
++const TICKER_AFTER = new RegExp(`^(?:\\s+${NAME_TOKEN}){0,3}?\\s*\\((?:[A-Za-z ]+:\\s*)?[A-Z]{1,5}(?:[.-][A-Z])?\\)`);
++const SUFFIX_AFTER = new RegExp(`^(?:\\s+${NAME_TOKEN}){0,2}?\\s+(?:Corp(?:oration)?|Inc|Ltd|Limited|Group|Holdings|Labs|Co|Company|Mining|Resources|Metals|Minerals|Royalty|Board|Council|Association|LLC|LP|plc|Bank)\\b\\.?`);
++/** The asset word inside a mining company's own project, deposit, drill result or financing ("Copper-Gold Intercepts", "Silver Stream"). */
++const PROJECT_AFTER = /^(?:-[A-Z][a-z]+)?(?:\s+[A-Z][\w-]*){0,1}\s+(?:Project|Projects|project|projects|Intercepts|intercepts|Drill|Drilling|drill|drilling|Exploration|exploration|Deposit|deposit|Property|Claims|Targets|PEA|Feasibility|Stream|stream|Royalty|Discovery|Portfolio|portfolio|development|Development|restart at|Expansion|expansion|Operations|operations|Bet|bet|World)\b/;
++const DEPOSIT_PAIR = /^-(?:Gold|Silver|Copper|Zinc|Nickel|Moly|Cobalt|Lead)\b|(?:Gold|Silver|Copper|Zinc|Nickel)-$/;
++/** A sum of money ("multimillion-dollar", "$1-billion", "72 Billionen US-Dollar", "1,1 milliard de yuans"). */
++const SUM_BEFORE = /(?:\d[\d.,]*\s*(?:-|\s)?(?:thousand|million|billion|trillion|mln|bln|bn|Millionen|Milliarden|Billionen|milliards?|millions?|millones|mil)?|million|billion|trillion|multimillion|multibillion|Million|Billion|Trillion|Multimillion|Multibillion)[\s-]*(?:US[\s-]?|U\.S\.\s)?$/;
++/** The asset word right after an appointment verb is a person ("Names Sterling Jackson"). */
++const PERSON_BEFORE = /\b(?:Names|Appoints|Hires|Welcomes|Promotes|names|appoints|hires|welcomes|promotes|elects)\s+$/;
++/** A central bank named inside a commercial bank's name ("Royal Bank of Canada"). */
++const BANK_NAME_BEFORE = /(?:^|[^\w])[A-Z][a-z]+\s+$/;
++/** A central bank's data release, not its policy ("Bank of Japan Accounts", "BOJ Current Account Balances", "ECB wage tracker"). */
++const DATA_AFTER = /^(?:'s)?\s+(?:Accounts?|Current Account|Balances?|Holdings|Statistics|Survey|wage tracker|Wage Tracker|balance sheet|Balance Sheet)\b/;
++
++/** v2: why the match is part of a name or a sum, not the asset; null when it is the asset. */
++export function macroNamed(text: string, at: number, hit: string, cls: AssetClass): string | null {
++  const before = text.slice(0, at);
++  const after = text.slice(at + hit.length);
++  const proper = /^[A-Z]/.test(hit);
++  if (proper && NAME_AFTER.test(after) && (at === 0 || /[A-Z0-9'’]\S*\s+$/.test(before) || /^\s+(?:['’]?[A-Z0-9])/.test(after) || NAME_AFTER.exec(after)![0].trim().split(/\s+/).length === 1)) return "part of a company's name (a release's verb follows)";
++  if (proper && TICKER_AFTER.test(after)) return "part of a listed company's name";
++  if (proper && SUFFIX_AFTER.test(after)) return "part of an organisation's name";
++  if (PERSON_BEFORE.test(before)) return "a person's name";
++  if (cls === "commodity" && (PROJECT_AFTER.test(after) || DEPOSIT_PAIR.test(after) || DEPOSIT_PAIR.test(before))) return "a company's own project, deposit or deal";
++  if (cls === "fx" && SUM_BEFORE.test(before)) return "a sum of money";
++  if (cls === "fx" && /^bank of /i.test(hit) && BANK_NAME_BEFORE.test(before)) return "a commercial bank's name";
++  if (cls === "fx" && DATA_AFTER.test(after)) return "a central bank's data release";
++  return null;
++}
++
++/** v2: headlines whose subject is never a commodity market, whatever word they share with it. */
++const RECALL = /\brecall(?:s|ed|ing)?\b|\bundeclared\b/i;
++const AWARD = /\b(?:awards?|awarded|award-winning|medal|honou?rs|finalists?|shortlisted|preseleccionada|Auszeichnung|certification|platinum status|wins? (?:gold|silver)|double gold|gold medal|silver medal)\b/i;
++const RESEARCH = /\b(?:genes?|genetic|genome|sequencing|scientists?|nanoparticles?)\b/i;
++const CONSUMER = /\b(?:recipes?|franchise|franchisee|restaurants?|menu|caf[eé]s?|equipment|habit|decaf\w*|brand|grand opening)\b/i;
++/** A company buying, merging or financing ("First Majestic to Acquire Endeavour Silver", "Franco-Nevada ... Silver Stream"). */
++const DEAL = /\b(?:to acquire|acquisition of|acquires|merger|takeover|buyout|offering|private placement|bought deal|stock options|options grant|grant of options)\b/i;
++
++export function macroGate(title: string, cls: AssetClass): string | null {
++  if (cls !== "commodity") return null;
++  if (RECALL.test(title)) return "a product recall";
++  if (AWARD.test(title)) return "an award";
++  if (RESEARCH.test(title)) return "research on crops or materials";
++  if (CONSUMER.test(title)) return "a consumer product or shop";
++  if (DEAL.test(title)) return "a company's deal or financing";
++  return null;
++}
++
++/** v2: crops a generic "grain" can mean; when the headline names one of them and not the row's own crop, "grain" is that crop. */
++const OTHER_GRAIN = /\b(?:rice|barley|sorghum|millet|oats)\b/i;
++const GENERIC_GRAIN = /^grains?$/i;
++
++/** The crop words of the rows whose matcher also takes a generic "grain". */
++const ROW_CROP: Record<string, string> = { "ZC=F": "corn|maize", "ZW=F": "wheat", "KE=F": "wheat" };
++
+ /** The profile of a future, an index or a currency, or null when the site has no alias list for it (the page then says so). */
+ export function macroEntity(symbol: string): EntityProfile | null {
+   const id = macroId(symbol);
+   const row = id ? MACRO[id] : undefined;
+   if (!row || !id) return null;
+-  return { id: symbol, cls: row.cls, short: row.short, res: [new RegExp(`(?<![A-Za-z0-9])(?:${row.about})(?![A-Za-z0-9])`, "i")], not: new RegExp(`${NOT_COMMODITY}${row.not ? `|\\b(?:${row.not})\\b` : ""}`, "i"), beside: row.cls === "commodity" ? /\b(?:mining|mines|metals|resources|minerals|exploration|gold fields) (?:corp|inc|ltd|limited|plc)\b|\((?:TSX|TSXV|ASX|CSE|LSE|NYSE|NASDAQ)\s*:/i : null };
++  const cls = row.cls;
++  return {
++    id: symbol, cls, short: row.short, res: [new RegExp(`(?<![A-Za-z0-9])(?:${row.about})(?![A-Za-z0-9])`, "i")], not: new RegExp(`${NOT_COMMODITY}${row.not ? `|\\b(?:${row.not})\\b` : ""}`, "i"), beside: cls === "commodity" ? /\b(?:mining|mines|metals|resources|minerals|exploration|gold fields) (?:corp|inc|ltd|limited|plc)\b|\((?:TSX|TSXV|ASX|CSE|LSE|NYSE|NASDAQ)\s*:/i : null,
++    // v2: a word that is part of a name or a sum is skipped, so a later match in the headline can still count.
++    named: (text, at, hit) => {
++      const why = macroNamed(text, at, hit, cls);
++      if (why) return why;
++      // A generic "grain" in a headline that names another crop and not this row's own is that crop.
++      if (GENERIC_GRAIN.test(hit.trim()) && OTHER_GRAIN.test(text) && !new RegExp(`\\b(?:${ROW_CROP[id] ?? "corn|maize|wheat"})\\b`, "i").test(text)) return "grain that names another crop";
++      return null;
++    },
++    gate: (title) => macroGate(title, cls),
++  };
+ }
+ 
+ // ------------------------------------------------------------------ the reading
+@@ -265,6 +350,7 @@ function find(text: string, e: EntityProfile): { at: number; text: string } | nu
+         const n = new RegExp(e.not.source, e.not.flags.replace("g", "")).exec(around);
+         if (n) continue;
+       }
++      if (e.named && e.named(text, m.index, m[0])) continue;
+       if (!best || m.index < best.at) best = { at: m.index, text: m[0].trim() };
+       break;
+     }
+@@ -305,7 +391,14 @@ export function relevanceOf(titleIn: string, snippetIn: string | null | undefine
+     const first = OTHER_STOCK_FIRST.exec(title);
+     if (first && first.index + first[0].length <= hit.at) return m(`the headline is about ${first[1].trim()}'s stock`);
+   }
++  if (e.gate) {
++    const g = e.gate(title, hit.text);
++    if (g) return m(`the headline is ${g}`);
++  }
++  if (e.named && (e.cls === "fx" || e.cls === "commodity") && COIN_FIRST.test(before)) return m("a coin is named first: the coin is the subject");
+   if (e.cls === "fx" && find(title, MACRO_INDEX) && !/\b(?:dollar|greenback|euro|yen|sterling|pound|franc|yuan|peso|currenc(?:y|ies))\b/i.test(title)) return m("only as the reason given for a move in stocks");
+   return { level: "about", why: how, matched: hit.text, at: hit.at };
+ }
++/** v2: a coin named before the currency: the coin is the subject ("Bitcoin Dips to $44K as Strong Dollar ..."). */
++const COIN_FIRST = /\b(?:bitcoin|btc|ether|ethereum|crypto|solana|xrp)\b/i;
+ const MACRO_INDEX: EntityProfile = { id: "ES=F", cls: "index", short: "US stocks", res: [new RegExp(`(?<![A-Za-z0-9])(?:${MACRO["ES=F"].about})(?![A-Za-z0-9])`, "i")], not: null, beside: null };

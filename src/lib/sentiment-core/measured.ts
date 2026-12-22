@@ -9,8 +9,16 @@
 //                  read and the word lists widened, so it stopped being a clean test.
 //   fresh (140)    drawn after the rules were final and labelled before the rules ran on them: stocks and coins only
 //                  (no commodity, index or currency headlines were left in the harvest). THE FIGURES BELOW.
-// Commodities, indexes and currencies therefore have no clean test of the final rules; their first-pass holdout
-// figure is kept, and all three stay under the bar or under the minimum count.
+// Commodities, indexes and currencies therefore had no clean test of the final rules; their first-pass holdout
+// figure was kept, and all three stay under the bar or under the minimum count.
+//
+// sentiment6 (2026-12-22): RELEVANCE for commodities and currencies is now the clean figure from
+// research/sentiment6/corpus.json: 574 stored headlines the store-only commodity and currency views listed, drawn by
+// hash and labelled by hand before any rules version ran on them. The first-pass figure (97% on 48) was far too kind:
+// on what the store actually serves, "about" is right under half the time for commodities, because company names
+// ("1911 Gold", "Southern Copper", "Beef 'O' Brady's"), awards and products share the words. A stricter rules version
+// was written from two-thirds of the corpus and missed its registered bar on the held-out third (62% against 85%), so
+// it did not ship (research/sentiment6/audit.md). sentiment-core.test.ts recomputes these two from the corpus.
 import { classGate, type Gate } from "./evaluate.ts";
 import type { AssetClass } from "./relevance.ts";
 
@@ -26,13 +34,13 @@ export const STANCE_MEASURED: Record<AssetClass, Measured> = {
   rates: { pairs: 0, accuracy: null, wrongWay: 0, leanCalls: 0, leanRight: 0, from: "none" },
 };
 
-/** Relevance: precision and recall of "about" on the fresh pairs (stocks, coins); first-pass holdout for the rest. */
+/** Relevance: precision and recall of "about" on headlines labelled before the rules ran on them (stocks and coins: the sentiment3 fresh pairs; commodities and currencies: the sentiment6 corpus); first-pass holdout for indexes. */
 export const RELEVANCE_MEASURED: Record<AssetClass, { pairs: number; precision: number | null; recall: number | null; from: Measured["from"] }> = {
   equity: { pairs: 95, precision: 0.966, recall: 0.933, from: "fresh" },
   crypto: { pairs: 45, precision: 0.824, recall: 0.966, from: "fresh" },
-  commodity: { pairs: 48, precision: 0.974, recall: 1, from: "holdout first pass" },
+  commodity: { pairs: 394, precision: 0.473, recall: 0.967, from: "fresh" },
   index: { pairs: 11, precision: 0.833, recall: 1, from: "holdout first pass" },
-  fx: { pairs: 10, precision: 1, recall: 1, from: "holdout first pass" },
+  fx: { pairs: 180, precision: 0.1, recall: 1, from: "fresh" },
   rates: { pairs: 0, precision: null, recall: null, from: "none" },
 };
 

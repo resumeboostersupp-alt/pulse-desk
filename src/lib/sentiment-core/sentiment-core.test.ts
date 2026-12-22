@@ -208,6 +208,17 @@ test("MEASURED, fresh pairs (labelled before the rules ran on them): the figures
   }
 });
 
+test("sentiment6: commodity and currency relevance is the clean figure from the hand-labelled corpus of stored headlines", () => {
+  const corpus = JSON.parse(readFileSync(fileURLToPath(new URL("../../../research/sentiment6/corpus.json", import.meta.url)), "utf8")) as { rows: { asset: string; cls: "commodity" | "fx"; title: string; about: boolean }[] };
+  assert.equal(corpus.rows.length, 574);
+  for (const cls of ["commodity", "fx"] as const) {
+    const rows = corpus.rows.filter((r) => r.cls === cls).map((r) => ({ truth: r.about ? ("about" as const) : ("not" as const), said: relevanceOf(r.title, "", macroEntity(r.asset)!).level === "about" ? ("about" as const) : ("not" as const) }));
+    const r = scoreLabels(["about", "not"] as const, rows);
+    assert.deepEqual([r.pairs, r.by.about.precision, r.by.about.recall], [RELEVANCE_MEASURED[cls].pairs, RELEVANCE_MEASURED[cls].precision, RELEVANCE_MEASURED[cls].recall], `relevance ${cls}`);
+    assert.equal(RELEVANCE_MEASURED[cls].from, "fresh");
+  }
+});
+
 test("the gate: no class clears the bar today, so no media lean is worded as a lean", () => {
   assert.equal(stanceGate("equity").shown, false);
   assert.match(stanceGate("equity").why, /67% of 30/);
