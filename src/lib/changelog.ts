@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-22",
+    title: "The second price source catches up, and doubtful jumps are not counted as gains",
+    changes: [
+      { kind: "fix", text: "The Marketstack reader no longer spends the whole day's allowance on old history overnight, so the most-traded stocks' closes and the 1-minute prices for starred stocks and BUY rows are read again each day. (fix)" },
+      { kind: "data", text: "Stocks with a large one-day move are now checked against Marketstack's own closes within a session, so a big move can be confirmed instead of being held for weeks (ABSI, NBTX, HEPS). (data)" },
+      { kind: "fix", text: "A price that jumps more than 3 times in a day without a listed split (a reverse split, as with CDT) no longer shows as a huge day gain; the stock page says why. (fix)" },
+      { kind: "data", text: "Two copies of a stock's price that disagree (GLTR 151.70 against 15.17) are listed with a verdict from the other stores and the shares traded, and an unsettled one is shown as uncertain with both figures. (data)" },
+      { kind: "fix", text: "NOAA's official daily weather archive is read again: it runs about two weeks behind, and the reader looked only at the last 14 days. (fix)" },
+      { kind: "fix", text: "The Crypto tab's fear-and-greed index and bitcoin fund flows are kept by the site's collector and show when they were read, instead of being fetched on each visit. (fix)" },
+    ],
+  },
+  {
+    date: "2026-12-22",
     title: "Every rating shows its evidence beside its word",
     changes: [
       { kind: "fix", text: "Every stock rating (Signal card, Screener, Opportunities, Best buys, Undervalued, model, list cells, Deals, the price chart) now carries one evidence line beside its word: how many live calls are graded (none yet), when the first grade is due, and how the same rule did on past dates against any stock. You can see at a glance that a LEANS UP is not a proven edge, and when it will first be measured." },
