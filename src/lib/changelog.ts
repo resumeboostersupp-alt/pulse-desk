@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-22",
+    title: "Tables checked against their data every half hour",
+    changes: [
+      { kind: "fix", text: "A question on Kalshi and one on Polymarket are paired only when they cover the same year, so \"Who will Trump pardon in 2027?\" is no longer set against \"before 2027\", and you can trust a both-exchanges gap to be the same bet." },
+      { kind: "fix", text: "The health page no longer calls five Macro sections \"never read\": it gives the time each was last read, so a late one shows how late." },
+      { kind: "fix", text: "The analyst and insider record shows amber with Nasdaq's refusal named instead of red, so a red health check means a new break." },
+      { kind: "data", text: "When Kalshi pauses the site after a refusal, the collector's note says the weather, economy and props boards are empty for that reason and until when." },
+      { kind: "fix", text: "A Kalshi or Polymarket price more than two hours old now says why on its row (a quiet Polymarket question is not re-read each half hour), so you know an old price is old." },
+      { kind: "feature", text: "A standing check recomputes a sample of the site's tables from their stored rows every half hour and turns the health page red when one starts to disagree, instead of waiting for the next audit." },
+    ],
+  },
+  {
+    date: "2026-12-22",
     title: "The Kalshi resting-buy test starts recording",
     changes: [
       { kind: "feature", text: "The Kalshi 91-99¢ resting-buy test, the one bets idea that passed in part on history, now records a paper order every New York afternoon and grades it from the trade tape after each close, so it can finally reach a verdict." },
