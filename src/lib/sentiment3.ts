@@ -19,8 +19,8 @@ import { stanceGateV4, stanceOfV4, STANCE_V4_MEASURED } from "./media7/stance-v4
 export type S3Reader = "rules-v3" | "rules-v4";
 import {
   aggregate, analystActionOf, analystActionText, blendExperts, coinEntity, companyEntity, countsAsMedia, disagreement, foldSyndicated, fundEntity, leanWord, macroEntity, outletOf, pickInformative, relevanceOf,
-  RELEVANCE_MEASURED, STANCE_MEASURED, stanceGate, stanceOf, TIER_WORD, topicsOf, VOICE_WORD, WEIGHTS,
-  type AssetClass, type Disagreement, type EntityProfile, type ExpertPart, type ExpertScore, type Gate, type Level, type MediaScore, type Stance, type Tier, type Topic, type Voice,
+  RELEVANCE_MEASURED, STANCE_MEASURED, stanceGate, stanceOf, TIER_WORD, toneGate, topicsOf, VOICE_WORD, WEIGHTS,
+  type AssetClass, type ToneGate, type Disagreement, type EntityProfile, type ExpertPart, type ExpertScore, type Gate, type Level, type MediaScore, type Stance, type Tier, type Topic, type Voice,
 } from "./sentiment-core/index.ts";
 
 export const SENTIMENT3_VERSION = 1;
@@ -68,8 +68,12 @@ export type S3View = {
   tracks?: { row: string; short: string };
   media: {
     score: MediaScore;
-    /** Whether the lean is worded (the class's stance rule cleared the bar), and why or why not. */
+    /** Whether the lean is worded (the class's stance rule cleared the bar, and sentiment7's no-lean rule lets the class show a tone), and why or why not. */
     gate: Gate;
+    /** sentiment7 (register 2026-12-22-sentiment7-no-lean-and-v3 rule 1): whether this class shows any tone at all; when not, `line` replaces every lean, count by lean, move and stance chip (absent on views stored before it). */
+    tone?: ToneGate;
+    /** sentiment7 (rule 7): said when more than half of the counted stories came from a feed the site no longer reads. */
+    stopped?: string | null;
     word: string;
     picks: S3Item[];
     all: S3Item[];
@@ -175,6 +179,27 @@ export function measuredLines(cls: AssetClass, reader: S3Reader = "rules-v3"): {
   };
 }
 
+/**
+ * sentiment7 (register 2026-12-22-sentiment7-no-lean-and-v3 rule 7): Nasdaq.com's per-ticker feed has refused the
+ * site's reader since 2026-12-14, so its stored stories leave the 37-day window by about 2027-01-20 and a stock that
+ * leaned on it will show fewer stories, then none. Said when more than half of the counted stories came from it.
+ */
+export const STOPPED_SOURCES: Record<string, { name: string; since: string; goneBy: string }> = {
+  "nasdaq-ticker": { name: "Nasdaq.com's news by ticker", since: "2026-12-14", goneBy: "2027-01-20" },
+};
+export function stoppedSourceLine(raw: ReadonlyArray<Pick<RawHeadline, "url" | "source">>, countedUrls: readonly string[]): string | null {
+  if (!countedUrls.length) return null;
+  const bySource = new Map(raw.map((r) => [r.url, r.source]));
+  for (const [id, s] of Object.entries(STOPPED_SOURCES)) {
+    const n = countedUrls.filter((u) => bySource.get(u) === id).length;
+    if (n * 2 > countedUrls.length) {
+      const day = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+      return `${n} of the ${countedUrls.length} counted stories came from ${s.name}, which has not answered the site's reader since ${day(s.since)}. Its stories leave the 37-day window by about ${day(s.goneBy)}, so this stock will show fewer stories, then none, unless another source covers it.`;
+    }
+  }
+  return null;
+}
+
 export type StoreMix = { stories: number; own: number; media: number; windowDays: number };
 
 /** The store-wide limits line: the share of stored stories that are companies' own (or paid) releases, from a count of the store itself. */
@@ -202,7 +227,10 @@ export function buildView(input: BuildIn): S3View {
   // dataaudit10 F1: nothing published after `now` (a record read as of a past close must not see later stories).
   const inWindow = all.filter((i) => now - Date.parse(i.at) <= windowMs && Date.parse(i.at) <= now);
   const score = aggregate(inWindow.map((i) => ({ at: i.at, tier: i.tier, voice: i.voice, group: i.outlet, level: i.level, stance: i.stance, topics: i.topics })), now);
-  const gate = rd === "rules-v4" ? stanceGateV4(cls) : stanceGate(cls);
+  // sentiment7: the no-lean rule first (headline matching under 80% on clean hand labels: no tone at all), then the stance gate.
+  const tone = toneGate(cls);
+  const stanceG = rd === "rules-v4" ? stanceGateV4(cls) : stanceGate(cls);
+  const gate: Gate = tone.shown ? stanceG : { shown: false, why: tone.why };
   // media5: the same score as it stood 24 hours and 7 days ago, from the stories published by then.
   const scoreAt = (t: number) => aggregate(all.filter((i) => Date.parse(i.at) <= t).map((i) => ({ at: i.at, tier: i.tier, voice: i.voice, group: i.outlet, level: i.level, stance: i.stance, topics: i.topics })), t).score;
   const moves: NsMoves = { d1: moveOf(score.score, scoreAt(now - 86_400_000)), d7: moveOf(score.score, scoreAt(now - 7 * 86_400_000)) };
@@ -229,8 +257,9 @@ export function buildView(input: BuildIn): S3View {
   const blend = blendExperts(parts);
   const mediaForCompare = gate.shown ? score.score : null;
   const d = disagreement(blend.score, mediaForCompare);
-  const dis: Disagreement = !gate.shown && score.score != null ? { kind: blend.score == null ? "none" : "one-sided", line: `Not judged: the media lean is not worded for this kind of asset yet (${gate.why}).${blend.score != null ? ` Experts read ${leanWord(blend.score)}.` : ""}` } : d;
+  const dis: Disagreement = !tone.shown && score.score != null ? { kind: blend.score == null ? "none" : "one-sided", line: `Not judged: ${tone.line}${blend.score != null ? ` Experts read ${leanWord(blend.score)}.` : ""}` } : !gate.shown && score.score != null ? { kind: blend.score == null ? "none" : "one-sided", line: `Not judged: the media lean is not worded for this kind of asset yet (${gate.why}).${blend.score != null ? ` Experts read ${leanWord(blend.score)}.` : ""}` } : d;
   const m = measuredLines(cls, rd);
+  const stopped = stoppedSourceLine(input.raw, counted.map((i) => i.url));
   return {
     version: SENTIMENT3_VERSION,
     reader: rd,
@@ -244,7 +273,9 @@ export function buildView(input: BuildIn): S3View {
     media: {
       score,
       gate,
-      word: score.score == null ? (score.counted === 0 ? "no independent coverage" : "too few to score") : gate.shown ? leanWord(score.score) : "unclear",
+      tone,
+      stopped,
+      word: score.score == null ? (score.counted === 0 ? "no independent coverage" : "too few to score") : !tone.shown ? "no tone shown" : gate.shown ? leanWord(score.score) : "unclear",
       picks: pickInformative(counted.length ? counted : about.filter((i) => i.voice === "media"), 5),
       all: inWindow.slice(0, 60),
       counts: { stored: inWindow.length, about: about.length, mention: inWindow.filter((i) => i.level === "mention").length, unrelated: inWindow.filter((i) => i.level === "unrelated").length, company: company.length, promoter: promoter.length, notCounted, independent: counted.length, last7: counted.filter((i) => now - Date.parse(i.at) <= WEIGHTS.recentDays * 86_400_000).length, undated: counted.filter((i) => i.undated).length },

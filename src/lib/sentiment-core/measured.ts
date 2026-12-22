@@ -48,3 +48,23 @@ export const RELEVANCE_MEASURED: Record<AssetClass, { pairs: number; precision: 
 export function stanceGate(cls: AssetClass): Gate {
   return classGate(STANCE_MEASURED[cls]);
 }
+
+/**
+ * sentiment7 (register 2026-12-22-sentiment7-no-lean-and-v3 rule 1): the NO-LEAN RULE. A class shows a media tone only
+ * when its "about this asset" precision was measured on headlines labelled before the rule ran on them, on at least
+ * 30 of them, at 80% or more. Otherwise the page shows no lean at all (no score, word, counts by lean, move, stance
+ * chip or comparison): only the stories and the sentence in `line`. Display only; no record changes.
+ */
+export const TONE_BAR = 0.8;
+export const TONE_MIN_PAIRS = 30;
+export type ToneGate = Gate & { /** The sentence the page shows in place of the tone ("" when shown). */ line: string; precision: number | null };
+export function toneGate(cls: AssetClass): ToneGate {
+  const r = RELEVANCE_MEASURED[cls];
+  if (!r || r.from !== "fresh" || r.pairs < TONE_MIN_PAIRS || r.precision == null) {
+    const why = "headline matching has not been checked on hand-labelled headlines for this market";
+    return { shown: false, why, line: "Headline matching has not been checked on hand-labelled headlines for this market; no tone is shown.", precision: r?.precision ?? null };
+  }
+  const pct = Math.round(r.precision * 100);
+  if (r.precision < TONE_BAR) return { shown: false, why: `headline matching is right only ${pct}% of the time for this market`, line: `Headline matching is right only ${pct}% of the time for this market; no tone is shown.`, precision: r.precision };
+  return { shown: true, why: `headline matching is right ${pct}% of the time on ${r.pairs} hand-labelled headlines`, line: "", precision: r.precision };
+}

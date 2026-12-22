@@ -293,7 +293,7 @@ export async function assembleEquity(symbol: string, name: string, store: Equity
 }
 
 /** Many stocks at once (the daily record): one store read, then one view per stock. Names come from the caller. */
-export async function equityViews(sql: Sql, list: ReadonlyArray<{ symbol: string; name: string }>, now = Date.now(), evidenceAt = now): Promise<S3View[]> {
+export async function equityViews(sql: Sql, list: ReadonlyArray<{ symbol: string; name: string }>, now = Date.now(), evidenceAt = now, /** sentiment7: the live record reads as the pages do (v4); the daily record keeps the default (v3). */ stanceReader?: import("./sentiment3.ts").S3Reader): Promise<S3View[]> {
   const since = new Date(now - WINDOW_DAYS * DAY).toISOString();
   const names = await sourceNames();
   const [newest, mix, store] = await Promise.all([
@@ -304,8 +304,24 @@ export async function equityViews(sql: Sql, list: ReadonlyArray<{ symbol: string
   ]);
   const readers = [reader("News store (the site's own feed readers)", newest[0]?.at ? new Date(newest[0].at).toISOString() : null, now, 6, "press wires, Nasdaq.com by ticker, Benzinga, CNBC, crypto trade press, agencies")];
   const out: S3View[] = [];
-  for (const l of list) out.push(buildView(await assembleEquity(l.symbol.toUpperCase(), l.name || l.symbol, store, names, readers, now, mix)));
+  for (const l of list) out.push(buildView({ ...(await assembleEquity(l.symbol.toUpperCase(), l.name || l.symbol, store, names, readers, now, mix)), ...(stanceReader ? { reader: stanceReader } : {}) }));
   return out;
+}
+
+/**
+ * sentiment7 (register 2026-12-22-sentiment7-corpus-pool-widened): one MACRO row's stored headlines exactly as its own
+ * store query returns them (newest first, at most 400, 37 days), with NO rules fields (no level, stance or match
+ * reason), so a hand-labelled corpus can be drawn from more than the 60 a page lists. Read only.
+ */
+export async function corpusRows(sql: Sql, symbolIn: string, now = Date.now()): Promise<{ row: string; cls: string; items: Array<{ title: string; url: string; outlet: string; at: string }> } | null> {
+  const id = macroId(String(symbolIn ?? "").trim().toUpperCase());
+  const e = id ? macroEntity(id) : null;
+  if (!id || !e) return null;
+  const since = new Date(now - WINDOW_DAYS * DAY).toISOString();
+  const names = await sourceNames();
+  const words = macroWords(id).slice(0, 24).map((w) => `%${w.replace(/[%_]/g, "")}%`);
+  const rows = await sql<NewsRow>`select source, url, title, left(snippet, 300) as snippet, coalesce(published, fetched)::text as at, (published is null) as undated from news_items where fetched > ${since}::timestamptz and title ilike any(${words}::text[]) order by coalesce(published, fetched) desc limit 400`;
+  return { row: id, cls: e.cls, items: toRaw(rows, names).map((r) => ({ title: r.title.replace(/\s+/g, " ").trim().slice(0, 240), url: r.url, outlet: r.outlet, at: r.at })) };
 }
 
 // ---------------------------------------------------------------- whole-store coverage (/api/sentiment3?part=coverage)

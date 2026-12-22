@@ -29,10 +29,13 @@ function Body({ symbol, kind, name }: { symbol: string; kind: "futures" | "fx" |
   const m = state.view?.media;
   if (!m) return <p className="text-xs text-muted">The site has no name list for {name}, so no headline can be matched to it.</p>;
   const items = m.picks.length ? m.picks : m.all.filter((i) => i.level === "about").slice(0, 5);
+  // sentiment7 (no-lean rule): a market whose headline matching is under the bar shows no tone, no stance per story.
+  const noTone = m.tone && !m.tone.shown ? m.tone.line : null;
   return (
     <div data-news-sentiment-fold>
-      <NewsSentimentLine score={m.score.score} moves={m.moves} spread={m.spread} worded={m.gate.shown} testId={MEDIA_TEST_ID} compact evidence={state.view ? viewEvidence(state.view) : null} />
-      <Media6Features features={state.view?.features} compact />
+      <NewsSentimentLine score={m.score.score} moves={m.moves} spread={m.spread} worded={m.gate.shown} testId={MEDIA_TEST_ID} compact evidence={state.view ? viewEvidence(state.view) : null} noTone={noTone} />
+      {!noTone && <Media6Features features={state.view?.features} compact />}
+      {m.stopped && <p className="mt-1 text-xs text-muted" data-news-stopped>{m.stopped}</p>}
       {items.length ? (
         <ul className="mt-2">
           {items.slice(0, 5).map((i) => (
@@ -41,7 +44,7 @@ function Body({ symbol, kind, name }: { symbol: string; kind: "futures" | "fx" |
                 {i.title}
               </a>
               <span className="block text-[11px] text-muted">
-                {i.outlet} · {day(i.at)} · {i.stance} · matched: {i.levelWhy}
+                {i.outlet} · {day(i.at)}{noTone ? "" : ` · ${i.stance}`} · matched: {i.levelWhy}
               </span>
             </li>
           ))}
@@ -55,7 +58,7 @@ function Body({ symbol, kind, name }: { symbol: string; kind: "futures" | "fx" |
 
 export function NewsSentimentFold({ symbol, kind, name }: { symbol: string; kind: "futures" | "fx" | "crypto" | "equity"; name: string }) {
   return (
-    <Fold summary="News and sentiment" hint="stored headlines, lean, 24 h and 7 d change" lazy inset>
+    <Fold summary="News and sentiment" hint="stored headlines, and their lean where matching is checked" lazy inset>
       <Body symbol={symbol} kind={kind} name={name} />
     </Fold>
   );

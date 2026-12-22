@@ -32,6 +32,7 @@ const POLICY: Record<string, Policy> = {
   "/api/pyth-token": "same-origin",
   "/api/quotes": "limited",
   "/api/sentiment3": "limited",
+  "/api/sentiment7": "cron-secret",
   "/api/smalldeals": "limited",
   "/api/snapshot": "limited",
   "/api/sources": "limited",

@@ -8,6 +8,14 @@ import { S3_RULE, S3_TESTS, type LeanShare, type S3Class } from "@/lib/sentiment
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 import { PartLoading } from "@/components/tab-shell";
+import { macroEntity } from "@/lib/sentiment-core/relevance";
+import { toneGate } from "@/lib/sentiment-core/measured";
+
+/** sentiment7 (no-lean rule): the line a board row shows in place of its media score when its market's headline matching is under the bar, or null. */
+const noToneOf = (symbol: string, cls: S3Class): string | null => {
+  const g = toneGate(cls === "e" ? "equity" : cls === "c" ? "crypto" : macroEntity(symbol)?.cls ?? "commodity");
+  return g.shown ? null : g.line;
+};
 
 type Load = { board: S3BoardView | null; unavailable: string | null };
 let shared: Promise<Load> | null = null;
@@ -135,7 +143,7 @@ export function SentimentBoard({ list, onOpen }: { list: BoardList; onOpen?: (sy
                 </td>
                 <td className="px-2 py-1.5">{r.expert == null ? <span className="text-xs text-muted">{r.parts === 1 ? "one reading" : "none"}</span> : <Pill tone={tone(r.expert)} title={`${r.parts} readings blended`}>{signed(r.expert)}</Pill>}</td>
                 {anyChange && <td className="px-2 py-1.5 text-xs">{r.expertChange == null ? <span className="text-muted">–</span> : signed(r.expertChange)}</td>}
-                <td className="px-2 py-1.5">{r.media == null ? <span className="text-xs text-muted">{r.counted ? "too few" : "no coverage"}</span> : r.mediaShown ? <Pill tone={tone(r.media)}>{signed(r.media)}</Pill> : <span className="text-xs text-muted" title={`Raw reading ${signed(r.media)}, not worded: the stance rule is under the bar for this kind of asset`}>unclear</span>}</td>
+                <td className="px-2 py-1.5">{r.media == null ? <span className="text-xs text-muted">{r.counted ? "too few" : "no coverage"}</span> : noToneOf(r.symbol, r.cls) ? <span className="text-xs text-muted" title={noToneOf(r.symbol, r.cls)!} data-s3-no-tone>no tone shown</span> : r.mediaShown ? <Pill tone={tone(r.media)}>{signed(r.media)}</Pill> : <span className="text-xs text-muted" title={`Raw reading ${signed(r.media)}, not worded: the stance rule is under the bar for this kind of asset`}>unclear</span>}</td>
                 <td className="px-2 py-1.5 text-xs">{r.counted} <span className="text-muted">({r.last7})</span></td>
                 <td className="px-2 py-1.5 text-xs">
                   {[r.turningPositive ? "experts turning positive" : null, r.disagree ? "disagree" : null, r.spike ? "coverage spike" : null, r.under10 && list === "stocks" ? "under $10" : null].filter(Boolean).join(" · ") || <span className="text-muted" title="No flag raised for this name">none</span>}

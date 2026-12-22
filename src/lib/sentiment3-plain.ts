@@ -33,6 +33,8 @@ function mediaSays(v: SayingIn): string {
   const m = v.media;
   const n = m.counts.independent;
   if (!v.matched) return "The site has no name list for this asset, so no story can be matched to it.";
+  // sentiment7 (no-lean rule): a market whose headline matching is under the bar is given no tone at all.
+  if (m.tone && !m.tone.shown) return n > 0 ? `News outlets wrote ${stories(n)} in 37 days. ${m.tone.line}` : "No independent news story about it is stored.";
   if (m.gate.shown && m.score.score != null) return `News outlets ${leanPhrase(m.word)}, across ${stories(n)} in 37 days.`;
   if (n > 0) return `News outlets wrote ${stories(n)} in 37 days. Our rule does not read their lean well enough yet to say it.`;
   return "No independent news story about it is stored.";

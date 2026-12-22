@@ -15,6 +15,7 @@ import { plainSaying } from "@/lib/sentiment3-plain";
 import { Media6Features } from "@/components/media6-features";
 import { NewsSentimentLine } from "@/components/news-sentiment-line";
 import { viewEvidence } from "@/lib/sentiment5/score";
+import { agreementForView } from "@/lib/sentiment7/agreement";
 
 const TOPIC: Record<string, string> = { earnings: "Earnings", guidance: "Guidance", analyst: "Analyst action", legal: "Legal or regulatory", product: "Product", deal: "Deal or contract", financing: "Financing", management: "Management", macro: "Macro", supply: "Supply", security: "Security", holders: "Holders and flows", "price move": "Price move" };
 const day = (iso: string | null) => (iso ? new Date(iso.length <= 10 ? `${iso}T12:00:00Z` : iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "–");
@@ -28,7 +29,7 @@ function StanceChip({ item }: { item: S3Item }) {
   return <Pill tone={t} dot title={hover}>{item.stance}</Pill>;
 }
 
-function ItemLine({ item, showLevel = false }: { item: S3Item; showLevel?: boolean }) {
+function ItemLine({ item, showLevel = false, noTone = false }: { item: S3Item; showLevel?: boolean; /** sentiment7: no stance chip on a market whose headline matching is under the bar. */ noTone?: boolean }) {
   const topic = item.topics.find((t) => t !== "price move") ?? item.topics[0];
   return (
     <li className="border-t border-border py-2 first:border-t-0" data-saying-item>
@@ -37,7 +38,7 @@ function ItemLine({ item, showLevel = false }: { item: S3Item; showLevel?: boole
         <span>{item.outlet}</span>
         <span title={item.voice === "media" ? `Outlet tier: ${item.tierWord}` : "Not media: shown, never counted in the media score"}>· {item.tierWord}</span>
         <span>· {day(item.at)}</span>
-        {item.level === "about" && <StanceChip item={item} />}
+        {item.level === "about" && !noTone && <StanceChip item={item} />}
         {topic && <span className="rounded border border-border px-1.5 py-0.5">{TOPIC[topic] ?? topic}</span>}
         {item.analyst && <span>· {item.analyst}</span>}
         {item.alsoOn.length > 0 && <span title={item.alsoOn.join(", ")}>· also on {item.alsoOn.length} other{item.alsoOn.length === 1 ? "" : "s"}</span>}
@@ -70,6 +71,10 @@ export function SayingBlockView({ view }: { view: S3View }) {
   // sentiment5: the media score's as-of (its newest counted story), stale guard and tested status.
   const ev = viewEvidence(view);
   const staleMedia = ev.n > 0 && ev.fresh.stale;
+  // sentiment7 (no-lean rule): a market whose headline matching is under the bar shows no tone at all, only its stories.
+  const noTone = m.tone && !m.tone.shown ? m.tone.line : null;
+  // sentiment7: each other reading named against the media score, agreeing or disagreeing, never averaged.
+  const agree = agreementForView(view);
   return (
     <section className="rounded-xl border border-border bg-surface" data-saying-block aria-label={`What people are saying about ${view.name}`}>
       <header className="px-4 pt-3">
@@ -80,7 +85,7 @@ export function SayingBlockView({ view }: { view: S3View }) {
         </div>
         <ul className="mt-1 text-xs text-muted" data-saying-limits>{view.limits.map((l) => <li key={l}>{l}</li>)}</ul>
         <Plain line={line} compact className="simple-only mt-2" />
-        <p className="mt-1 text-sm" data-saying-disagree><span className="font-medium">Where they disagree: </span>{view.disagreement.line}</p>
+        <p className="mt-1 text-sm" data-saying-disagree><span className="font-medium">Against the other readings: </span>{agree.line}</p>
       </header>
       <div className="mt-3 grid gap-px border-t border-border bg-border md:grid-cols-2">
         <div className="bg-surface px-4 py-3" data-saying-experts>
@@ -120,10 +125,10 @@ export function SayingBlockView({ view }: { view: S3View }) {
           <h4 className="t-label text-muted">Public and media</h4>
           <Score
             value={m.gate.shown ? m.score.score : null}
-            word={staleMedia ? "stale: mostly older news" : m.word}
+            word={noTone ? "no tone shown" : staleMedia ? "stale: mostly older news" : m.word}
             sub={`${m.counts.independent} independent stor${m.counts.independent === 1 ? "y" : "ies"} from ${m.score.outlets} outlet${m.score.outlets === 1 ? "" : "s"} in 37 days`}
           />
-          {m.score.counted > 0 && (
+          {m.score.counted > 0 && !noTone && (
             <p className="mt-1 text-sm">
               The rule reads <span className="text-up">{m.score.up} leaning up</span>, <span className="text-down">{m.score.down} leaning down</span>, {m.score.flat} with no lean.
               {m.gate.shown && trend ? ` Last 7 days ${signed(trend.recent)} against ${signed(trend.prior)} in the 30 before (${signed(trend.change)}).` : ""}
@@ -131,12 +136,14 @@ export function SayingBlockView({ view }: { view: S3View }) {
               {m.gate.shown && m.score.capped ? " One outlet was held to 40% of the weight." : ""}
             </p>
           )}
-          {m.moves && <NewsSentimentLine score={m.score.score} moves={m.moves} spread={m.spread} worded={m.gate.shown} testId={MEDIA_TEST_ID} evidence={ev} />}
-          <Media6Features features={view.features} />
-          {!m.gate.shown && <p className="mt-1 text-xs text-muted" data-saying-gate>No score is worded: {m.gate.why}. The counts and stories are shown as the rule read them.</p>}
+          {m.moves && <NewsSentimentLine score={m.score.score} moves={m.moves} spread={m.spread} worded={m.gate.shown} testId={MEDIA_TEST_ID} evidence={ev} noTone={noTone} />}
+          {noTone && !m.moves && <p className="mt-1 text-xs text-muted" data-saying-gate>{noTone}</p>}
+          {!noTone && <Media6Features features={view.features} />}
+          {m.stopped && <p className="mt-1 text-xs text-muted" data-saying-stopped>{m.stopped}</p>}
+          {!m.gate.shown && !noTone && <p className="mt-1 text-xs text-muted" data-saying-gate>No score is worded: {m.gate.why}. The counts and stories are shown as the rule read them.</p>}
           {m.ownVoiceLine && <p className="mt-1 text-sm" data-saying-own>{m.ownVoiceLine}</p>}
           {m.picks.length > 0 ? (
-            <PhoneList first={2} total={m.picks.length} noun="stories" className="mt-2">{m.picks.map((i) => <ItemLine key={i.url} item={i} />)}</PhoneList>
+            <PhoneList first={2} total={m.picks.length} noun="stories" className="mt-2">{m.picks.map((i) => <ItemLine key={i.url} item={i} noTone={!!noTone} />)}</PhoneList>
           ) : (
             <p className="mt-2 text-sm text-muted" data-saying-empty>
               {view.matched ? `No independent story about ${view.name} is stored. Looked for: ${m.lookedFor}` : m.lookedFor}
@@ -159,7 +166,7 @@ export function SayingBlockView({ view }: { view: S3View }) {
           Of {m.counts.stored} stored: {m.counts.about} about it, {m.counts.mention} only mention it, {m.counts.unrelated} do not name it. Of those about it: {m.counts.independent} counted, {m.counts.company} the company's own releases, {m.counts.promoter} paid third-party releases, {m.counts.notCounted} from stock-pick and templated sites (shown, never counted).
         </p>
         <p className="mt-1 text-xs text-muted">Score: counted stories weigh 1.0, 0.6 or 0.3 by outlet tier, halve every 7 days, and no outlet with two or more stories carries over 40%; under three counted stories there is no score. {view.measured.stance} {view.measured.relevance} One labeller; 40 pairs are marked for the owner to spot-check.</p>
-        {m.all.length > 0 && <ul className="mt-2">{m.all.map((i) => <ItemLine key={`${i.url}|${i.title}`} item={i} showLevel />)}</ul>}
+        {m.all.length > 0 && <ul className="mt-2">{m.all.map((i) => <ItemLine key={`${i.url}|${i.title}`} item={i} showLevel noTone={!!noTone} />)}</ul>}
         <ul className="mt-2 text-xs text-muted">{view.readers.map((r) => <li key={r.name}>{r.name}: {r.readAt ? `last read ${age(r.ageHours)}` : "never read"}. {r.note}.</li>)}</ul>
       </Fold>
     </section>

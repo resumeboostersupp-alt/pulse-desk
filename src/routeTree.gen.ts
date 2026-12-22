@@ -23,6 +23,7 @@ import { Route as ApiPushAlertsRouteImport } from './routes/api/push-alerts'
 import { Route as ApiPythTokenRouteImport } from './routes/api/pyth-token'
 import { Route as ApiQuotesRouteImport } from './routes/api/quotes'
 import { Route as ApiSentiment3RouteImport } from './routes/api/sentiment3'
+import { Route as ApiSentiment7RouteImport } from './routes/api/sentiment7'
 import { Route as ApiSmalldealsRouteImport } from './routes/api/smalldeals'
 import { Route as ApiSnapshotRouteImport } from './routes/api/snapshot'
 import { Route as ApiSourcesRouteImport } from './routes/api/sources'
@@ -101,6 +102,11 @@ const ApiSentiment3Route = ApiSentiment3RouteImport.update({
   path: '/api/sentiment3',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSentiment7Route = ApiSentiment7RouteImport.update({
+  id: '/api/sentiment7',
+  path: '/api/sentiment7',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSmalldealsRoute = ApiSmalldealsRouteImport.update({
   id: '/api/smalldeals',
   path: '/api/smalldeals',
@@ -151,6 +157,7 @@ export interface FileRoutesByFullPath {
   '/api/pyth-token': typeof ApiPythTokenRoute
   '/api/quotes': typeof ApiQuotesRoute
   '/api/sentiment3': typeof ApiSentiment3Route
+  '/api/sentiment7': typeof ApiSentiment7Route
   '/api/smalldeals': typeof ApiSmalldealsRoute
   '/api/snapshot': typeof ApiSnapshotRoute
   '/api/sources': typeof ApiSourcesRoute
@@ -174,6 +181,7 @@ export interface FileRoutesByTo {
   '/api/pyth-token': typeof ApiPythTokenRoute
   '/api/quotes': typeof ApiQuotesRoute
   '/api/sentiment3': typeof ApiSentiment3Route
+  '/api/sentiment7': typeof ApiSentiment7Route
   '/api/smalldeals': typeof ApiSmalldealsRoute
   '/api/snapshot': typeof ApiSnapshotRoute
   '/api/sources': typeof ApiSourcesRoute
@@ -198,6 +206,7 @@ export interface FileRoutesById {
   '/api/pyth-token': typeof ApiPythTokenRoute
   '/api/quotes': typeof ApiQuotesRoute
   '/api/sentiment3': typeof ApiSentiment3Route
+  '/api/sentiment7': typeof ApiSentiment7Route
   '/api/smalldeals': typeof ApiSmalldealsRoute
   '/api/snapshot': typeof ApiSnapshotRoute
   '/api/sources': typeof ApiSourcesRoute
@@ -223,6 +232,7 @@ export interface FileRouteTypes {
     | '/api/pyth-token'
     | '/api/quotes'
     | '/api/sentiment3'
+    | '/api/sentiment7'
     | '/api/smalldeals'
     | '/api/snapshot'
     | '/api/sources'
@@ -246,6 +256,7 @@ export interface FileRouteTypes {
     | '/api/pyth-token'
     | '/api/quotes'
     | '/api/sentiment3'
+    | '/api/sentiment7'
     | '/api/smalldeals'
     | '/api/snapshot'
     | '/api/sources'
@@ -269,6 +280,7 @@ export interface FileRouteTypes {
     | '/api/pyth-token'
     | '/api/quotes'
     | '/api/sentiment3'
+    | '/api/sentiment7'
     | '/api/smalldeals'
     | '/api/snapshot'
     | '/api/sources'
@@ -293,6 +305,7 @@ export interface RootRouteChildren {
   ApiPythTokenRoute: typeof ApiPythTokenRoute
   ApiQuotesRoute: typeof ApiQuotesRoute
   ApiSentiment3Route: typeof ApiSentiment3Route
+  ApiSentiment7Route: typeof ApiSentiment7Route
   ApiSmalldealsRoute: typeof ApiSmalldealsRoute
   ApiSnapshotRoute: typeof ApiSnapshotRoute
   ApiSourcesRoute: typeof ApiSourcesRoute
@@ -402,6 +415,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSentiment3RouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/sentiment7': {
+      id: '/api/sentiment7'
+      path: '/api/sentiment7'
+      fullPath: '/api/sentiment7'
+      preLoaderRoute: typeof ApiSentiment7RouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/smalldeals': {
       id: '/api/smalldeals'
       path: '/api/smalldeals'
@@ -480,6 +500,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPythTokenRoute: ApiPythTokenRoute,
   ApiQuotesRoute: ApiQuotesRoute,
   ApiSentiment3Route: ApiSentiment3Route,
+  ApiSentiment7Route: ApiSentiment7Route,
   ApiSmalldealsRoute: ApiSmalldealsRoute,
   ApiSnapshotRoute: ApiSnapshotRoute,
   ApiSourcesRoute: ApiSourcesRoute,
