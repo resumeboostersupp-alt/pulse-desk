@@ -10,6 +10,7 @@ export const WORKFLOW_SCHEDULES: WorkflowSchedule[] = [
   { workflow: "Bets history backtest (bets7)", file: "bets7-history.yml", crons: ["41 0,6,12,18 * * *"] },
   { workflow: "Watch", file: "collect.yml", crons: ["7,37 * * * *"] },
   { workflow: "Crypto developer activity", file: "crypto-dev.yml", crons: ["1 0,6,12,18 * * *"] },
+  { workflow: "Standing data check", file: "datacheck.yml", crons: ["4,34 * * * *"] },
   { workflow: "Database health", file: "db-health.yml", crons: ["50 13 * * *"] },
   { workflow: "Explosive board saved copy", file: "explosive-snapshot.yml", crons: ["40 23 * * 1-5","55 13 * * 1-5"] },
   { workflow: "Filings features", file: "filings-features.yml", crons: ["56,26 * * * *"] },

@@ -1,0 +1,48 @@
+name: Standing data check
+
+# datacheck1 (owner 2026-12-22: "make sure all of our data doesn't have any bugs and is showing in real time and all
+# tables and charts are correct"): each half hour, inside the database window, the site recomputes a rotating sample of
+# its tables from the stored rows they are made of (audit1's row checks and formulas, the Screener audit, the pairs read)
+# and checks the stored page answers' ages (/api/collect?only=datacheck&apply=1, src/lib/datacheck1/standing.server.ts).
+# It writes one kv row, datacheck1:standing, that /api/health's dataCheck block reads: red when a table's disagreements
+# with its rows rose since its last reading. A disagreement never fails this job (the health check carries it); only an
+# answer other than 200 or 409 (outside the window) does.
+on:
+  schedule:
+    - cron: "4,34 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: datacheck
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    # Up to 30 minutes' wait for the window, up to about 3 minutes in it, slack.
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            scripts
+      - name: One standing check in the next database window
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          waited=$(bash scripts/wait-db-window.sh 0 5)
+          echo "waited ${waited}s, now $(date -u +%H:%M:%S)"
+          code=$(curl -sS -o run.json -w "%{http_code}" --max-time 240 -A "github-actions-datacheck" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/collect?only=datacheck&apply=1" || echo 000)
+          echo "HTTP $code"
+          jq -c '{ran, wrote, level: .verdict.level, text: .verdict.text, items: [.verdict.items[]? | .text]}' run.json 2>/dev/null || head -c 800 run.json
+          {
+            echo "## Standing data check"
+            echo "HTTP $code: $(jq -r '.verdict.text // "no answer"' run.json 2>/dev/null)"
+            jq -r '.verdict.items[]? | "- \(.level): \(.text)"' run.json 2>/dev/null || true
+          } >> "$GITHUB_STEP_SUMMARY"
+          case "$code" in 200|409) ;; *) echo "::error::the standing data check answered HTTP $code (200 or 409 expected)"; exit 1 ;; esac
