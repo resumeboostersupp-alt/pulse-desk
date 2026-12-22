@@ -9,6 +9,22 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-22",
+    title: "Faster Live prices and shorter pages on a phone",
+    changes: [
+      { kind: "fix", text: "The Live tab prices its thousand stocks in two quick rounds instead of five slow ones." },
+      { kind: "fix", text: "\"What people are saying\" on the Markets pages no longer recounts the whole news store on every view." },
+      { kind: "fix", text: "Kalshi's exchange notice is kept and refreshed by the site's collector, and says when Kalshi's status was read." },
+      { kind: "data", text: "A new timing read measures the Markets pages' slowest stored reads." },
+      { kind: "fix", text: "On a phone, a bet's price and verdict sit under its question, so Kalshi, Polymarket and both-exchanges market lists no longer stretch a question to one word a line." },
+      { kind: "fix", text: "On a phone, Screener › Premarket starts its trading halts with eight and Weather › Ladders shows each station's nearest open day first." },
+      { kind: "fix", text: "The live check no longer counts a ticking \"seconds ago\" label as the page still changing, so Live's load times measure its prices." },
+      { kind: "fix", text: "On a phone, Track record starts its model records as one line." },
+      { kind: "fix", text: "On a phone, Potential shortages, Politicians' trades and the price lists on \"Everything\" start short, with \"Show all\"." },
+      { kind: "fix", text: "When a Markets page's outside sources fail to load, the card says what failed and when they are asked again." },
+    ],
+  },
+  {
+    date: "2026-12-22",
     title: "The second price source catches up, and doubtful jumps are not counted as gains",
     changes: [
       { kind: "fix", text: "The Marketstack reader no longer spends the whole day's allowance on old history overnight, so the most-traded stocks' closes and the 1-minute prices for starred stocks and BUY rows are read again each day. (fix)" },
