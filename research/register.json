@@ -9776,6 +9776,23 @@
       "expected": "Every cell 'too few to tell' for weeks: the first rows were written 2026-12-22 and most bets settle later.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-22-outside3-live-record-display' (an amendment; no verdict of its own).",
       "entered": "2026-12-22 by the outside3 builder, after reading only the forward record's size (/api/jobs?outside1=forward, 2026-12-22T23:34Z: 1,216 version 1 marks, one day) and no outcome."
+    },
+    {
+      "id": "2026-12-22-outside3-v3-measure",
+      "registered": "2026-12-22",
+      "registeredAt": "2026-12-22T23:47Z",
+      "family": "outside3-2026-12-22",
+      "amends": "2026-12-22-outside2-matcher-corpus (with 2026-12-22-outside3-corpus-as-drawn)",
+      "planItem": "owner 2026-12-22: 'Can we come up with a better way to come up with logical and accurate outside views and display them', then 'Do two more outside view rounds' (outside3, the second of the two). Brief item 0: a version 3 only at the registered bar, measured once on the held-out third.",
+      "change": [
+        "FIXES HOW VERSION 3 IS MEASURED, after the working thirds were labelled and joined and BEFORE any pair of third 0 is labelled. The pass rule, bar, label meanings and the single measurement stay exactly as registered.",
+        "1. Version 3 is the crowd matcher only (src/lib/outside3/crowd-match-v3.ts, matchCrowdV3): version 2 on wordings put through four rewrites, each from a working-third pair: 'America' reads as 'US' (not 'American', not inside a name such as 'SAVE America Act'); beside 'impeach' the word 'House' is dropped (not 'White House'); 'Wil' is 'Will'; 'Jensen' is 'Jensen Huang'. The exchange matcher (stored match keys) has no version 3: its version is measured as stored.",
+        "2. Its verdict on a corpus pair (src/lib/outside3/corpus-v3.ts v3Says): version 2's stored verdict when the rewrites change none of the pair's shown wordings; else version 3 run on the shown wordings (the corpus shows 12 outcomes and answers per side, without ids, so outcomes beyond the 12 are not seen by that re-run).",
+        "3. The working thirds (96 crowd pairs labelled; recorded before third 0 is labelled): version 2 30 true pairs, 6 false pairs, 6 misses; version 3 34, 6, 2. Of version 2's 6 false pairs there, 4 pair an outcome beyond the 12 the labelling file shows (the label rule then says 'proxy'), 1 is a real false pair (an Iran nuclear test against the US striking Iran) and 1 a wording judged unclear. Labels stay as written; the measurement on third 0 also reports, not judged, how many false pairs pair an outcome the labelling file did not show."
+      ],
+      "expected": "On third 0: version 2's crowd precision near or above 0.95 except for pairs whose outcome the file did not show; version 3 finds a few more true pairs; it is adopted only if it meets every part of the registered bar.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-22-outside3-v3-measure' (an amendment; no verdict of its own).",
+      "entered": "2026-12-22 by the outside3 builder, after labelling and joining thirds 1 and 2 only, before any pair of third 0 was labelled."
     }
   ]
 }
