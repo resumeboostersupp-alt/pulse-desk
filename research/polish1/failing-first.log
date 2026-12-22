@@ -42,3 +42,9 @@
 ✖ failing tests:
 ✖ a closed maker market with no result is counted as waiting on Kalshi; a settled one is not (5748.316208ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+## item 8, before the fix
+✖ each kind has a line naming its grader, and a stall never reads 'the database does not say why' (0.5095ms)
+✖ a record graded by its own job says so in its why line (no collector step to be skipped) (9.861375ms)
+ℹ pass 0
+ℹ fail 2

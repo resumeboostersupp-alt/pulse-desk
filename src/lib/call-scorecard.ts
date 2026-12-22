@@ -153,6 +153,14 @@ export const KIND_LINKS: Readonly<Record<string, { pause?: string; steps?: reado
   // bets13 (2026-12-22): the record said "held off since 2026-12-21", the date the gate's own answer last re-wrote the
   // pause; the host refused on 2026-12-08 and is gated. The refused list's own date is used now.
   "earnings-beat": { pause: "analyst-insider-refusal", refused: "api.nasdaq.com", note: "Graded from Nasdaq's reported results (earnings-outlook.server.ts)." },
+  // polish1 (bets13's trace of every grader, research/bets13/audit.md): the kinds that had no line, so a stall read "the database does not say why".
+  "buying-window": { steps: ["buying windows"], held: "Graded inside the collector step \"buying windows\" (buying-windows.server.ts gradeDue, stocks lane); after a Yahoo refusal that step holds for a day, and its grades wait with it." },
+  "value1-month": { note: "Graded from stored closes by its own daily job (/api/jobs?mode=value1-grade, value1-grade.yml at 23:03, write window), not by the collector." },
+  "screener4-best-day": { note: "Graded by the Screener's daily grading job (/api/jobs?screener=grade, screener-grade.yml at 13:03, write window), inside its shared 40-second budget after the wide and Opportunities records, not by the collector." },
+  pick: { steps: ["bets"], held: "Graded inside the collector's bets step (top-picks.server.ts gradeTopPicks, at most every ten minutes), from the exchanges' settlements; a Kalshi pause stops it with the rest of the bets lane." },
+  "ratings4-challenger-day": { held: "Each row is written already closed by the \"signals today\" step and judged only when the challenger report is read (ratings2 challengerReport); there is no per-row grader, so a past-due row here means a row was written open." },
+  "ratings6-lag-short": { note: "Graded from closes_daily 120 sessions after each monthly laggard list by its own job (/api/jobs?mode=ratings6-lag-short-grade, run by learn2-laggards.yml, write window), not by the collector; nothing is due before the first list of January 2027." },
+  "ratings6-insider-cluster": { note: "Graded from closes_daily by its own job (/api/jobs?mode=ratings6-insider-grade, run by learn2-laggards.yml, write window), not by the collector." },
   "coverage-spike-day": { note: "Graded from closes_daily 1 and 5 sessions after each record's write by its own daily job (/api/jobs?mode=bets13-coverage-grade, signals1-grade.yml, write window), not by the collector; judged once at 120 counted days or on 2027-12-31 (register 2026-12-08-coverage-spike-forward)." },
   "analyst-insider": { pause: "analyst-insider-refusal" },
   "analyst-target": { pause: "analyst-insider-refusal" },
@@ -214,6 +222,8 @@ export function whyOf(r: KindRow, state: RecordState, pauses: readonly PauseLite
   const skips = (link?.steps ?? []).map((s) => skipped.find((x) => x.step === s)).filter((x): x is SkippedStep => !!x);
   for (const s of skips) parts.push(`Its step "${s.step}" was skipped for want of time in ${s.times} of the last ${runs} collector runs.`);
   if (link?.held) parts.push(link.held);
+  // polish1: a record graded by its own job (a note and no collector step) says which job, and where its runs are read.
+  else if (!pause && !gate && !skips.length && link?.note && !link.steps?.length) parts.push(`${link.note} That job's runs are in GitHub Actions, not in the collector's notes: its last run says whether it ran.`);
   else if (!pause && !gate && !skips.length) parts.push(link?.steps?.length ? `Its step (${link.steps.join(", ")}) was not skipped for time in the last ${runs} runs; the database does not say why it is behind.` : "The database does not say why: no stored pause or skipped step is linked to this record.");
   return parts.join(" ");
 }
