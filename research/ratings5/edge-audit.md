@@ -4,7 +4,8 @@ Owner, 2026-12-22: "Do two more buy ratings audits. The goal is to Find edges". 
 
 **Answer: no edge survived.** Six cells were written down with their pass bars, the whole-register false-discovery
 check and their power before any outcome was read (register commit c2f82003, pushed 16:37Z; the scorer came after it
-in 06f45068). Each was scored once (Actions run 51113481724 on builder/ratings5-run at cf318a2d, 17:11Z). None passed.
+in 06f45068; both are kept on builder/ratings5-run, whose head cf318a2d ran; the rebase onto main renamed them
+c0012325 and 98b419ad). Each was scored once (Actions run 51113481724 on builder/ratings5-run at cf318a2d, 17:11Z). None passed.
 Nothing is shown as an edge. The nearest miss is shorting the likely-laggard list for 120 sessions. It gained 4.27%
 per list after borrow against SPY in the later period (t 3.53), but the bar for one survivor among 608 cells is
 p ≤ 0.000082. Its p was 0.00021, so it does not pass (BH-adjusted 0.063).
