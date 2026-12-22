@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-22",
+    title: "New edge tests registered before any result",
+    changes: [
+      { kind: "model", text: "Five new tests are written down with their pass bars before any result is read: a forward reading of selling the likely-laggard list short for 120 sessions (the nearest miss so far), ten checks that try to break it, dividend starts and raises, and whether bitcoin fund flows predict bitcoin's next week. None changes a page until it is graded." },
+    ],
+  },
+  {
+    date: "2026-12-22",
     title: "Bet picks show their after-fee record",
     changes: [
       { kind: "fix", text: "The site's health check no longer turns red when Kalshi asks the props graders to wait: they stop and pick up on the next run, and they ask Kalshi only about props not checked in the last hour. You can trust a red health check to mean something new broke." },
