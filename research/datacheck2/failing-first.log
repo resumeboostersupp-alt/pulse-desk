@@ -1,0 +1,13 @@
+== item 1, scan-basis.test.ts with the scan's rule on main (chart as read):
+✖ CBSH: the scan's 20-session move is measured through the stock dividend the long store records (2.145083ms)
+✖ EMBJ: a 4-for-1 the chart did not apply reads as -1.6%, not -75% (0.979208ms)
+✔ a chart Yahoo already re-based for a split it lists is used as it is (0.831125ms)
+✔ no stored factor, or a close the store holds otherwise: the chart as read (0.226458ms)
+✔ the newest close (the row's own day) keeps its value, so a scan row's close is the close as read (0.163791ms)
+ℹ pass 3
+ℹ fail 2
+✖ failing tests:
+✖ CBSH: the scan's 20-session move is measured through the stock dividend the long store records (2.145083ms)
+  AssertionError [ERR_ASSERTION]: ret20 -0.14433557332093738 against the long store's -0.10155235198698431
+✖ EMBJ: a 4-for-1 the chart did not apply reads as -1.6%, not -75% (0.979208ms)
+  AssertionError [ERR_ASSERTION]: got -0.749777721326051

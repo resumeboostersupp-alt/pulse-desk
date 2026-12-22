@@ -397,19 +397,31 @@ async function collectScreen(sql: Sql, force: boolean, until = Infinity): Promis
   // site's stored closes, so the stock is measured tonight. closes_daily below is still written from the answer itself.
   const { fillDropped, droppedNote } = await import("./pipeline10/dropped.server.ts");
   const whole = await fillDropped(bars, { sql, sessions: 80 });
+  // datacheck2: the figures are measured on the long store's share basis (closes_daily close * adj_factor), the rule
+  // pipeline7's remeasure and the standing check use, so a share change Yahoo's chart lacks (CBSH's 5% stock dividend,
+  // EMBJ's 4-for-1) no longer flips the Screener's 5- and 20-session moves each night. Only rows with a factor are read.
+  const { onStoreBasis } = await import("./datacheck2/scan-basis.ts");
+  const factorBy = new Map<string, Array<{ day: string; close: number; factor: number }>>();
+  for (const r of await sql<{ symbol: string; day: string; close: number; adj_factor: number }>`select symbol, day::text as day, close, adj_factor from closes_daily where adj_factor <> 1 and day > ${want}::date - 130`.catch(() => [])) {
+    const list = factorBy.get(String(r.symbol)) ?? [];
+    list.push({ day: String(r.day).slice(0, 10), close: Number(r.close), factor: Number(r.adj_factor) });
+    factorBy.set(String(r.symbol), list);
+  }
   for (const [symbol, { closes, days }] of whole.series) {
     if (symbol === BENCH_SYMBOL && !universe.markets.some((m) => m.s === BENCH_SYMBOL)) continue; // long store only
     let end = days.length - 1;
     while (end >= 0 && days[end] > want) end--;
+    const measured = onStoreBasis(days, closes, factorBy.get(symbol));
     for (let k = Math.max(0, end - 9); k <= end; k++) {
       // sessionMetrics reads closes[0..k] only.
-      const { m, why } = sessionMetrics(closes, days, k);
+      const { m, why } = sessionMetrics(measured, days, k);
       if (!m) {
         if (why && k >= 63) heldBack.push({ row: { symbol, day: days[k], close: closes[k] }, reason: `screen day not measured: ${why}` });
         continue;
       }
       const flags = Object.fromEntries(SCREENS.map((screen) => [screen.id, screen.flag(m)])) as Record<ScreenId, boolean>;
-      (k === end ? rows : backfill).push([symbol, days[k], m.close, m.ret1, m.ret5, m.ret20, m.z, flags.surge, flags.plunge, flags.high, flags.low]);
+      // The row keeps the close as read (its own day's basis); only the figures are on the long store's basis.
+      (k === end ? rows : backfill).push([symbol, days[k], closes[k], m.ret1, m.ret5, m.ret20, m.z, flags.surge, flags.plunge, flags.high, flags.low]);
     }
   }
   const casts = ["", "::date", "::float8", "::float8", "::float8", "::float8", "::float8", "::boolean", "::boolean", "::boolean", "::boolean"];
