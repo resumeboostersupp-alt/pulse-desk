@@ -308,7 +308,7 @@ export function OptionsSweep2Card() {
       <Block feed={tff}>
         {(d) => {
           const rows = d.rows.filter((r) => r.group === "vol" || r.group === "equity");
-          return rows.length ? <Table head={tffHead} rows={rows.map(tffRow)} min={720} /> : <p className="text-sm text-muted">–</p>;
+          return rows.length ? <Table head={tffHead} rows={rows.map(tffRow)} min={720} /> : <p className="text-sm text-muted">– The CFTC's latest report held no volatility or equity-index rows.</p>;
         }}
       </Block>
     </Card>

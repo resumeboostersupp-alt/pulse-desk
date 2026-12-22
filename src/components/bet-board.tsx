@@ -499,7 +499,7 @@ function ResolvedFold({ venue }: { venue: "kalshi" | "polymarket" }) {
             <div>
               <p className="font-medium">Polymarket's own list of closed markets <span className="font-normal text-muted">· Brier {brierText(v!.exchangeBrier)} · read {et(v!.exchangeReadAt)}</span></p>
               {v!.exchangeNote ? <p className="text-xs text-muted">{v!.exchangeNote}</p> : null}
-              {v!.exchange.length ? list(v!.exchange) : <p className="text-muted">–</p>}
+              {v!.exchange.length ? list(v!.exchange) : <p className="text-muted">– Polymarket's closed list held no market for the last 7 days in this read.</p>}
             </div>
           )}
           <p className="text-xs text-muted">Brier is the average of (price − result)², where the result is 1 for Yes and 0 for No: 0 is perfect, 0.25 is what a flat 50¢ on everything scores. Descriptive only, from the markets listed; it grades no pick and is not a test.</p>
@@ -532,7 +532,7 @@ function BigTradesFold() {
                 </li>
               ))}
             </ul>
-          ) : <p className="text-muted">–</p>}
+          ) : <p className="text-muted">{v!.data ? "– No trade of $10,000 or more in the stretch the list covered." : "–"}</p>}
           <p className="text-xs text-muted">From Polymarket's public trades list, read {et(v!.readAt)}{v!.data && v!.data.covers < 24 ? `; the list reached back only ${v!.data.covers.toFixed(1)} hours, so these are the largest of that stretch` : ""}. Wallets are left out. Facts only: following large trades is under a forward test that has not decided.</p>
         </div>
       )}

@@ -121,7 +121,7 @@ function PlayerCard({ row, view }: { row: Row; view: PropsContextPayload["contex
               {DEF_WORDS[m.stat]} given up per game: <span className="font-mono text-fg">{one(m.perGame)}</span> this season ({ord(m.rank)} most of {m.teams}), <span className="font-mono text-fg">{one(m.last4)}</span> over its last 4; {ok(m.ratio) ? `${m.ratio.toFixed(2)}× the league average` : "league ratio –"}. Touchdowns to the position: {one(m.tdPerGame)} a game ({ord(m.tdRank)}). {m.games} games.
             </p>
           ) : (
-            <p className="text-muted">–</p>
+            <p className="text-muted">– No defence figures for this matchup.</p>
           )}
           {view?.defence && row.ctx.opp && p?.pos === "QB" && <p className="text-muted">Passing yards allowed to quarterbacks: {one(view.defence[row.ctx.opp]?.QB?.season.passYds)} a game ({ord(view.defence[row.ctx.opp]?.QB?.rank.passYds)}).</p>}
         </div>

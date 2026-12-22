@@ -19,7 +19,7 @@ export function Sweep3EconomyCard() {
       <FeedBlock title="The banking industry, quarter by quarter" feed={fdic} href={FDIC_PAGE}>
         {(d) => {
           const ind = d.industry;
-          if (!ind) return <p className="text-sm text-muted">–</p>;
+          if (!ind) return <p className="text-sm text-muted">– The FDIC's answer held no industry totals this time.</p>;
           const row = (label: string, pick: (q: IndustryQuarter) => number | null) => [
             label,
             money(pick(ind.latest)),
@@ -46,7 +46,7 @@ export function Sweep3EconomyCard() {
           d.failures?.length ? (
             <Table head={["Bank", "Place", "Closed", "Assets", "Estimated cost to the fund"]} rows={d.failures.map((f) => [f.name, `${f.city}, ${f.state}`, day(f.date), money(f.assets), money(f.cost)])} />
           ) : (
-            <p className="text-sm text-muted">–</p>
+            <p className="text-sm text-muted">– The FDIC's answer listed no recent bank failures.</p>
           )
         }
       </FeedBlock>
