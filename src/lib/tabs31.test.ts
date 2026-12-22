@@ -79,3 +79,23 @@ test("markets: the timing read measures each kind of market page's slow stored r
   assert.ok(r.stages.every((s) => s.skippedWrites >= 0));
   assert.match(read("src/routes/api/jobs.ts"), /T\.TIMING_PAGES\.find/);
 });
+
+test("kalshi: the exchange notice is a kept answer the collector warms, and says when Kalshi's status was read", async () => {
+  const { kalshiExchangeAnswer } = await import("./bets-board.functions.ts");
+  const { storedAnswerWithState } = await import("./stored-answer.server.ts");
+  assert.equal(kalshiExchangeAnswer.refreshMs, 30 * 60_000, "no older than the thirty minutes each server kept it before");
+  assert.ok(kalshiExchangeAnswer.maxServeMs <= 6 * 3600_000 && kalshiExchangeAnswer.keep(null) === false);
+  assert.match(read("src/lib/page-answers.server.ts"), /bb\.kalshiExchangeAnswer/);
+  const sql = await migratedDb();
+  let asked = 0;
+  const state = { exchangeActive: true, tradingActive: false, resumesAt: null, maintenance: [], announcements: [], readAt: "2026-12-22T15:00:00.000Z" };
+  const spec = { ...kalshiExchangeAnswer, compute: async () => (asked++, state) };
+  let clock = Date.parse("2026-12-22T15:00:00Z");
+  const deps = { sql, clock: () => clock, defer: () => undefined };
+  assert.equal((await storedAnswerWithState(spec, deps)).state, "inline");
+  clock += 10 * 60_000;
+  const second = await storedAnswerWithState(spec, deps);
+  assert.deepEqual([second.state, asked, (second.data as typeof state).readAt], ["fresh", 1, state.readAt]);
+  assert.match(read("src/components/bet-board.tsx"), /Kalshi's status as read \{et\(state\.readAt\)\}; read again within half an hour\./);
+  assert.ok(!/^import(?!\s+type)[^\n]*\.server/m.test(read("src/lib/bets-board.functions.ts")), "the page functions' file reaches a server file only inside a handler");
+});

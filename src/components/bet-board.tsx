@@ -554,7 +554,7 @@ function ExchangeNotice() {
   if (!line && !state.announcements.length) return null;
   return (
     <div className="border-b border-border px-4 py-2 text-sm sm:px-5" suppressHydrationWarning>
-      {line ? <p>{line.charAt(0).toUpperCase() + line.slice(1)}.</p> : null}
+      {line ? <p>{line.charAt(0).toUpperCase() + line.slice(1)}. <span className="text-muted">Kalshi's status as read {et(state.readAt)}; read again within half an hour.</span></p> : null}
       {state.announcements.length > 0 && (
         <Fold inset summary="Kalshi's announcements" hint={`${state.announcements.length} active`}>
           <ul className="space-y-1 text-xs">

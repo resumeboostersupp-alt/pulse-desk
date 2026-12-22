@@ -85,10 +85,24 @@ export const loadBigTrades = createServerFn({ method: "POST" }).handler(async ()
 });
 
 /** Kalshi's exchange status, maintenance windows and announcements, kept thirty minutes. null when Kalshi did not answer. */
+/**
+ * tabs31: Kalshi's exchange status kept in kv for every server instance (stored-answer.server.ts) and warmed by the
+ * collector's page answers step. Each cold server asked Kalshi three times while the visitor waited (0.95 s in every
+ * live check after tabs27). It was kept thirty minutes per server before, so it is no older than it was; the notice
+ * says when it was read. A copy older than six hours is not served.
+ */
+export const kalshiExchangeAnswer = {
+  name: "kalshi-exchange",
+  refreshMs: 30 * 60_000,
+  maxServeMs: 6 * 3600_000,
+  compute: async () => (await import("@/lib/kalshi-exchange.server")).kalshiExchange(),
+  keep: (d: unknown) => d != null,
+};
+
 export const loadKalshiExchange = createServerFn({ method: "GET" }).handler(async () => {
   try {
-    const { kalshiExchange } = await import("@/lib/kalshi-exchange.server");
-    return await kalshiExchange();
+    const { storedAnswer } = await import("@/lib/stored-answer.server");
+    return await storedAnswer(kalshiExchangeAnswer);
   } catch {
     return null;
   }
