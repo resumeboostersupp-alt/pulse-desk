@@ -16,3 +16,4 @@
 == item 2, main SQL on the same rows: MAIN check rows: 2 ; main drawer loader rows for BMW.XETRA: [{"ex_day":"2021-05-14","amount":1.9},{"ex_day":"2021-05-13","amount":1.9}]
 == item 2, dividends.test.ts on main: fails at the first read (relation marketstack_dividends_once does not exist)
 == item 5, closes-step-no-cause on main with ABVX (Marketstack shows the same +586%) and KRSA (no second store): main's SQL counts both (2); want 1
+== item 4, rekey.test.ts: with Kalshi on the new key and Polymarket on the old, the 50 sample pairs make 0 pairs (main has no re-key: they stay 0 until each Polymarket row is read again); re-keyed: 46

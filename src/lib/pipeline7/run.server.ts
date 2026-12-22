@@ -8,7 +8,7 @@ import { checkPages } from "./pages.server.ts";
 import { fillGaps, keepRun, readRepair, remeasureScan } from "./scan-repair.server.ts";
 import { fillSplits } from "./splits.server.ts";
 
-export const STEPS = ["splits", "gaps", "remeasure", "all", "e2e", "foreign-days", "prev-close", "pack-holes", "carried", "basis", "prev-undo", "bar-spikes", "share-changes", "price-checks", "spike-reach", "split-census"] as const;
+export const STEPS = ["splits", "gaps", "remeasure", "all", "e2e", "foreign-days", "prev-close", "pack-holes", "carried", "basis", "prev-undo", "bar-spikes", "share-changes", "price-checks", "spike-reach", "split-census", "rekey-pairs"] as const;
 export type Step = (typeof STEPS)[number];
 
 /** Minutes 00-09 and 30-39 of each hour: the only minutes the database is written in bulk. */
@@ -41,7 +41,7 @@ export function wroteRows(out: Record<string, unknown>): number {
 }
 
 /** Splits first (they set the basis), then the missing closes, then the scan rows measured from both. */
-async function repair(sql: Sql, step: Exclude<Step, "e2e" | "foreign-days" | "prev-close" | "pack-holes" | "carried" | "basis" | "prev-undo" | "bar-spikes" | "share-changes" | "price-checks" | "spike-reach" | "split-census">, apply: boolean, until: number, now: () => number, second = false, history = false): Promise<Record<string, unknown>> {
+async function repair(sql: Sql, step: Exclude<Step, "e2e" | "foreign-days" | "prev-close" | "pack-holes" | "carried" | "basis" | "prev-undo" | "bar-spikes" | "share-changes" | "price-checks" | "spike-reach" | "split-census" | "rekey-pairs">, apply: boolean, until: number, now: () => number, second = false, history = false): Promise<Record<string, unknown>> {
   const out: Record<string, unknown> = {};
   if (step === "splits" || step === "all") out.splits = await fillSplits(sql, { apply, now, until });
   if ((step === "gaps" || step === "all") && now() < until) out.gaps = await fillGaps(sql, { apply, until, now, history });
@@ -82,6 +82,8 @@ export async function runPipeline7(sql: Sql, params: URLSearchParams, now: () =>
   if (step === "foreign-days") return { step, rows: await foreignDays(sql), dated: await foreignDating(sql) };
   const apply = params.get("apply") === "1";
   if (apply && !inWindow(now())) return { error: "writes only in minutes 00-09 and 30-39 of the hour", wrote: false };
+  // datacheck2: the open bets rows still on a key written before datacheck1, re-keyed from their own stored words (a dry run unless apply=1).
+  if (step === "rekey-pairs") return { step, ...(await (await import("../datacheck2/rekey.server.ts")).rekeyPairs(sql, { apply, now })) };
   // pipeline13: conflicting copies and unexplained jumps; apply keeps the verdicts in kv only (pages and ratings read them).
   if (step === "price-checks") return { step, ...(await (await import("../pipeline13/price-checks.server.ts")).priceChecks(sql, { apply, now, until: now() + 200_000 })) };
   // pipeline9: stored previous closes that are not the close of the session before (a dry run unless apply=1; by hand only).
