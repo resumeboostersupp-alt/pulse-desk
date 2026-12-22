@@ -9,6 +9,22 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-22",
+    title: "Splits, stock dividends and no-trade days handled on one share basis",
+    changes: [
+      { kind: "fix", text: "A stock's rows from before a recorded split are kept on the share count of their own day, so the price chart and moves no longer show a split as a fall (SITM)." },
+      { kind: "fix", text: "A gap in a stock's daily closes beside a split is filled from the second price source on the same share basis, so MIN and SENEB have no missing days." },
+      { kind: "fix", text: "A split that both price sources list is counted once everywhere, so the Congress tab's \"since the trade\" and the value list's market value are right after a reverse split." },
+      { kind: "data", text: "A yearly stock dividend (CBSH's 5% each December) is applied to the stored closes like a split, so its day move reads the real change." },
+      { kind: "data", text: "A large one-day move that the second price source shows too is treated as a real move, and every such move is listed with its reason." },
+      { kind: "data", text: "A day with no trade, filled with the last price, is marked as no trade, so it is never read as one." },
+      { kind: "fix", text: "After a split, the Screener's usual volume and volume ratio are on the new share count." },
+      { kind: "fix", text: "After the stored rows are repaired, the breadth card, the squeeze list and the Explosive closes view are worked out again from the corrected rows." },
+      { kind: "fix", text: "A nightly cross-check that compared nothing now says so and why, instead of reading as all agreeing." },
+      { kind: "fix", text: "The previous-close check no longer calls a close given to the cent wrong, and never takes a stored close that is far from the day's own price to correct it." },
+    ],
+  },
+  {
+    date: "2026-12-22",
     title: "Each tab opens with one sentence that answers its question",
     changes: [
       { kind: "feature", text: "Today opens with what the markets are doing: the S&P 500 fund and Bitcoin against their 50-day averages, and the biggest stock and coin moves." },
