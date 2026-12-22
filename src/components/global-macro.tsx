@@ -75,12 +75,19 @@ function LatestTable({ rows, unit, prevLabel }: { rows: LatestRow[]; unit: strin
   );
 }
 
+/**
+ * uiux3: each block holds about its drawn height while the OECD read is out. The three arrived together from one-line
+ * "Reading…" placeholders and pushed the rest of Economy › World down: 0.089 of layout shift at 1440 px (0.002 a run
+ * before; live check after tabs31: the leading-indicator block 41 → 504 px, the card 235 → 1,305 px).
+ */
+const WORLD_HOLD = { cli: "min-h-[30rem]", table: "min-h-[18rem]" } as const;
+
 export function WorldEconomyCard() {
   const v = useFeed(useServerFn(loadWorldEconomyView), 30 * 60_000);
   const oecd = v === undefined ? undefined : v === null ? null : v.oecd;
   return (
     <Panel title="World economy" intro="The OECD's leading indicators, unemployment and inflation for the big economies, read from the OECD's own data API. Monthly figures, each with its month.">
-      <FeedBlock title="Composite leading indicators (amplitude adjusted)" feed={oecd} href={OECD_CLI_PAGE}>
+      <FeedBlock title="Composite leading indicators (amplitude adjusted)" feed={oecd} href={OECD_CLI_PAGE} hold={WORLD_HOLD.cli}>
         {(d) => (
           <div className="space-y-1">
             <CliTable rows={d.cli} />
@@ -90,10 +97,10 @@ export function WorldEconomyCard() {
           </div>
         )}
       </FeedBlock>
-      <FeedBlock title="Unemployment rate (harmonised, seasonally adjusted)" feed={oecd} href={OECD_UNE_PAGE}>
+      <FeedBlock title="Unemployment rate (harmonised, seasonally adjusted)" feed={oecd} href={OECD_UNE_PAGE} hold={WORLD_HOLD.table}>
         {(d) => <LatestTable rows={d.unemployment} unit="%" prevLabel="Month before" />}
       </FeedBlock>
-      <FeedBlock title="Consumer prices, change on a year earlier" feed={oecd} href={OECD_CPI_PAGE}>
+      <FeedBlock title="Consumer prices, change on a year earlier" feed={oecd} href={OECD_CPI_PAGE} hold={WORLD_HOLD.table}>
         {(d) => (
           <div className="space-y-1">
             <LatestTable rows={d.cpi} unit="%" prevLabel="Month before" />

@@ -19,10 +19,11 @@ test("shell keys are real page ids", () => {
   for (const k of Object.keys(TAB_SHELL)) assert.ok((TAB_IDS as string[]).includes(k), k);
 });
 
-test("a page without its own shell gets a plain one named after it", () => {
+test("a page without its own shell says what it is for in the menu's words, not its name again (uiux3)", () => {
   const s = shellFor("weather", "Weather bets");
-  assert.equal(s.question, "Weather bets");
+  assert.equal(s.question, "Temperature bets against forecasts");
   assert.deepEqual(s.sections, []);
+  for (const id of TAB_IDS) assert.notEqual(shellFor(id, "Same name").question, "Same name", id);
 });
 
 test("firstTab: the address's page is the first page drawn", () => {

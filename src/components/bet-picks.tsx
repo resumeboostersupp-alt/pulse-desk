@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { PhoneList } from "@/components/ui/phone-list";
 import { useServerFn } from "@tanstack/react-start";
 import { loadPicks } from "@/lib/bets.functions";
 import { BetDetailPanel } from "@/components/bet-detail";
@@ -131,7 +132,9 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
         {winners.length === 0 ? (
           <Status kind="empty">{listed.length ? "Every favourite is hidden by the switches above." : "No heavily traded question closing within a month has a clear favourite right now."}</Status>
         ) : (
-          <ul className="divide-y divide-border">
+          // uiux3: a phone starts with the four surest favourites and "Show all": drawn whole, the list was 8,171 px of
+          // Polymarket › Movers and markets (16,235 px, live check after tabs31). A computer draws every card as before.
+          <PhoneList first={4} total={winners.length} noun="favourites" className="divide-y divide-border">
             {winners.map((w) => {
               const id = `${w.venue}|${w.key}`;
               const p = w.prediction;
@@ -188,7 +191,7 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
                 </li>
               );
             })}
-          </ul>
+          </PhoneList>
         )}
         <p className="border-t border-border px-4 py-3 text-sm text-muted sm:px-5">
           The return is what a dollar earns buying the favourite at the asking price, after {only === "kalshi" ? "Kalshi's taker fee (on a 100-contract order: the fee rounds up per order)" : only === "polymarket" ? "the market's own listed fee (the highest listed rate where it could not be read)" : "each exchange's taker fee"}, if the favourite wins; it is not what to expect. The break-even is the ask plus the fee: the favourite makes money on average only if its true chance is higher, and the only estimate of that chance here is the price itself.

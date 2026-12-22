@@ -7,7 +7,7 @@
  * The sections are the page's own top-level headings (src/lib/site-map.ts, read 2026-12-08), shortened to the ones a
  * reader looks for first.
  */
-import { resolveTab, type Tab } from "./nav.ts";
+import { navItem, resolveTab, type Tab } from "./nav.ts";
 
 export type TabShellSpec = {
   /** The question the page answers, in plain words. */
@@ -44,9 +44,12 @@ export const TAB_SHELL: Readonly<Partial<Record<Tab, TabShellSpec>>> = {
   picks: { question: "What does the one learned score say about every stock this month?", sections: ["Picks: one learned score", "The picks model's record on history", "Buy and sell rules, tested together"], loading: "this month's scores and the model's record", shape: "rows" },
 };
 
-/** The shell for a page; a page with none gets a plain one named after the page. */
+/**
+ * The shell for a page. uiux3: a page with no shell of its own says what it is for in the menu's own words (nav.ts's
+ * hint), not its name a second time: 30 pages' first paint read "Kalshi / Kalshi" or "Glossary / Glossary".
+ */
 export function shellFor(tab: Tab, label: string): TabShellSpec {
-  return TAB_SHELL[tab] ?? { question: label, sections: [], loading: "this page", shape: "rows" };
+  return TAB_SHELL[tab] ?? { question: navItem(tab)?.hint ?? label, sections: [], loading: "this page", shape: "rows" };
 }
 
 /** "Loading this week's list, the board, drivers and the squeeze watch…" */

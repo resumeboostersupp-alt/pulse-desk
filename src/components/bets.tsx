@@ -443,8 +443,10 @@ export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra }: { only
           <button type="button" onClick={openGaps} className="min-h-11 rounded-full border border-primary/50 px-4 text-sm font-medium text-primary hover:bg-primary/10">
             Is the market wrong? See the proof ↓
           </button>
+          {/* uiux3: named for what it opens; "How to read this page" is the strip above it on every tab, and two controls with
+              one name opened different things. */}
           <button type="button" onClick={() => setHowOpen((open) => !open)} aria-expanded={howOpen} aria-controls="bet-how" className="min-h-11 rounded-full border border-border px-4 text-sm text-muted hover:text-fg">
-            How to read this page
+            How these prices are read
           </button>
         </div>
         {howOpen && (

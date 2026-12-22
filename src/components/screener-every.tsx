@@ -2,6 +2,7 @@
 // screener"). Every US listing the site holds a close for, a page at a time from the server (screener_rows), each row
 // with the day of its close, so an OTC name priced weeks ago says so. Store only; the rules are in screener-every.ts.
 import { useEffect, useRef, useState } from "react";
+import { PhoneList } from "@/components/ui/phone-list";
 import { useServerFn } from "@tanstack/react-start";
 import { loadEveryCsv, loadEveryStock } from "@/lib/screener-every.functions";
 import { ADDRESS_PARAM, BAND_LABEL, EARNINGS_SOON_DAYS, EVERY_START as START, EXCHANGE_NAME, KIND_LABEL, LIQUIDITY_LABEL, PRESETS, UNUSUAL_VOLUME, decodeEveryFilters as decodeFilters, encodeEveryFilters as encodeFilters, presetOn, ratingStatus, topReasons, type EveryFilters as Filters, type EveryQuery, type FlagId, type SortId } from "@/lib/screener-every";
@@ -298,22 +299,28 @@ export function EveryStock({ onOpen }: { onOpen: (symbol: string, name: string) 
           <p className="px-4 pt-2 text-xs text-muted">
             {n(ok.total)} match · page {ok.page} of {n(ok.pages)}
           </p>
-          <ul className={`divide-y divide-border ${loading ? "opacity-60" : ""}`}>
+          {/* uiux3: a phone starts each page of 50 with its first ten rows and "Show all"; the 50 rows were 11,259 px of
+              Screener › Screen everything (13,619 px, live check after tabs31). The pager follows once the rows are open,
+              so a phone never shows two "more" buttons at once. A computer is unchanged. */}
+          <PhoneList key={ok.page} first={10} total={ok.rows.length} noun="on this page" className={`divide-y divide-border ${loading ? "opacity-60" : ""}`}
+            after={
+              <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-2">
+                <button type="button" disabled={ok.page <= 1} onClick={() => setPage(ok.page - 1)} className="min-h-11 rounded-md border border-border px-3 text-xs disabled:opacity-40 sm:min-h-9">
+                  Previous
+                </button>
+                <span className="text-xs text-muted">
+                  Page {ok.page} of {n(ok.pages)}
+                </span>
+                <button type="button" disabled={ok.page >= ok.pages} onClick={() => setPage(ok.page + 1)} className="min-h-11 rounded-md border border-border px-3 text-xs disabled:opacity-40 sm:min-h-9">
+                  Next
+                </button>
+              </div>
+            }
+          >
             {ok.rows.map((row) => (
               <Row key={row.symbol} row={row} last={ok.last} onOpen={onOpen} />
             ))}
-          </ul>
-          <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-2">
-            <button type="button" disabled={ok.page <= 1} onClick={() => setPage(ok.page - 1)} className="min-h-9 rounded-md border border-border px-3 text-xs disabled:opacity-40">
-              Previous
-            </button>
-            <span className="text-xs text-muted">
-              Page {ok.page} of {n(ok.pages)}
-            </span>
-            <button type="button" disabled={ok.page >= ok.pages} onClick={() => setPage(ok.page + 1)} className="min-h-9 rounded-md border border-border px-3 text-xs disabled:opacity-40">
-              Next
-            </button>
-          </div>
+          </PhoneList>
         </>
       )}
     </section>

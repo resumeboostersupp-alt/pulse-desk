@@ -26,25 +26,32 @@ export function NewHere() {
     document.documentElement.setAttribute(NEW_HERE_CLOSED_ATTR, "");
     setShown(false);
   };
+  // uiux3: one line, closed, on the first screen. Open, the five steps filled a phone's whole first screen (812 px) and a
+  // third of a wide one, so Today's answer ("Signals today") started below the fold for every first visit (live check
+  // after tabs31, today/now). The steps and the note are unchanged inside; the summary is one line at every width, so
+  // nothing under it moves when the page's script runs.
   return (
-    <section aria-labelledby="new-here-title" className="mb-4 rounded-lg border border-primary/40 bg-surface px-4 py-3" data-new-here="">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="new-here-title" className="t-h3">New here? Start with these five things</h2>
-        <button type="button" onClick={close} className="min-h-9 text-xs text-muted hover:text-fg">
+    <section aria-labelledby="new-here-title" className="mb-4 rounded-lg border border-primary/40 bg-surface px-4 py-1" data-new-here="">
+      <details>
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
+          <span aria-hidden="true" className="fold-chev text-muted">›</span>
+          <h2 id="new-here-title" className="min-w-0 flex-1 text-sm font-semibold">New here? Start with these five things</h2>
+        </summary>
+        <ol className="mt-1 list-decimal space-y-2 pl-5 text-sm">
+          {NEW_HERE.map((s) => (
+            <li key={s.title}>
+              <span className="font-medium">{s.title}.</span> {s.what} <span className="text-muted">{s.why}</span>{" "}
+              <SiteLink to={{ tab: s.tab }} className="whitespace-nowrap text-primary">
+                {s.link} →
+              </SiteLink>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-2 text-xs text-muted">Nothing on this site is advice. It does not know your money, your goals or your risk.</p>
+        <button type="button" onClick={close} className="mb-2 mt-1 min-h-11 text-xs text-muted hover:text-fg">
           Close this guide
         </button>
-      </div>
-      <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm">
-        {NEW_HERE.map((s) => (
-          <li key={s.title}>
-            <span className="font-medium">{s.title}.</span> {s.what} <span className="text-muted">{s.why}</span>{" "}
-            <SiteLink to={{ tab: s.tab }} className="whitespace-nowrap text-primary">
-              {s.link} →
-            </SiteLink>
-          </li>
-        ))}
-      </ol>
-      <p className="mt-2 text-xs text-muted">Nothing on this site is advice. It does not know your money, your goals or your risk.</p>
+      </details>
     </section>
   );
 }
