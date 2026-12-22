@@ -135,7 +135,9 @@ async function healthGet(request: Request): Promise<Response> {
           const exchanges = Object.fromEntries(
             VENUES.map((venue) => {
               const v = picture.venues[venue];
-              return [venue, { fresh: listFresh(picture, venue), ageMin: v.newestAgeMin == null ? null : Math.round(v.newestAgeMin), open: v.open, level: worst(findings.filter((f) => f.venue === venue)) }];
+              // bets12: the oldest open row's age beside the newest, so a list read in parts (Kalshi's, about 2.5 h a lap)
+              // shows how far round it has come, not only that its last part was read.
+              return [venue, { fresh: listFresh(picture, venue), ageMin: v.newestAgeMin == null ? null : Math.round(v.newestAgeMin), oldestAgeMin: v.oldestAgeMin == null ? null : Math.round(v.oldestAgeMin), seen: { m30: v.seen30, m120: v.seen120, m1440: v.seen1440 }, open: v.open, level: worst(findings.filter((f) => f.venue === venue)) }];
             }),
           );
           for (const venue of VENUES) {
