@@ -9,6 +9,19 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Data audit, round 5: lanes stop only for new failures, true fee rounding, gap list after real fees",
+    changes: [
+      { kind: "fix", text: "The collector lanes no longer report a failure because Nasdaq refused the site on 12-08 (a standing refusal already decided); only a new failure stops them." },
+      { kind: "fix", text: "A lane now lists a step as skipped only when it did not run, and counts each step's outside requests on their own, so the health page's lane figures are true." },
+      { kind: "fix", text: "The gaps list no longer shows a one-winner question as locking in money when each exchange's own fee, rounded as the exchange rounds it, leaves nothing." },
+      { kind: "fix", text: "Polymarket's fee at an exact half-cent rounds up as the exchange's rule does." },
+      { kind: "data", text: "The health page's count of bets waiting on this site's grading now includes the bets a family member tracks and the best bets' legs, as the grading queue does." },
+      { kind: "fix", text: "Nine more pages show a plain sentence instead of a raw error when their data cannot be read." },
+      { kind: "data", text: "New read-only checks recompute the cross-exchange gap and the field gaps after fees two ways, and replay the lanes' stored runs for the re-enable decision." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Tabs, round 5: live check green again, 27 more tables aligned, frozen row names on phones, shorter phone pages",
     changes: [
       { kind: "fix", text: "The daily site check no longer fails over its own changelog, which quotes the word \"Infinity\"; a broken figure such as \"Infinity%\" is still caught." },
