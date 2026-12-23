@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SAY, differsYesNo, stackRanges, stackYesNo, topRange } from "./stack.ts";
+import { PRICE_PICK, SAY, differsYesNo, ownCallWord, sayFor, stackRanges, stackYesNo, topRange, weatherShownPick } from "./stack.ts";
 
 test("at weight 0 the mix is exactly the crowd's chance; each page shows the site's own call", () => {
   assert.equal(stackYesNo(0.62, 0.2, 0), 0.62);
   assert.equal(stackYesNo(0.62, null, 0.4), 0.62);
   assert.deepEqual(stackRanges([0.5, 0.3, 0.2], [0.1, 0.1, 0.8], 0), [0.5, 0.3, 0.2]);
-  for (const s of Object.values(SAY)) assert.equal(s.b, 1, "our pick is the site's own call on every page (amendment 1)");
+  for (const [group, s] of Object.entries(SAY)) assert.equal(s.b, PRICE_PICK[group] ? 0 : 1, `${group}: our pick is the site's own call (amendment 1) except where the owner chose the price`);
 });
 
 test("a weight moves the chance part of the way, and all the way at 1", () => {
@@ -24,4 +24,39 @@ test("a pick is named as different only past the registered margins", () => {
   assert.equal(differsYesNo(0.7, 0.6), false);
   assert.deepEqual(topRange([0.4, 0.38, 0.22], [0.39, 0.4, 0.21]), { crowdTop: 0, shownTop: 0 });
   assert.deepEqual(topRange([0.4, 0.38, 0.22], [0.35, 0.45, 0.2]), { crowdTop: 0, shownTop: 1 });
+});
+
+test("ownerdec1: Weather's pick follows the exchange price from 2026-12-23; the other pages keep their own call", () => {
+  assert.deepEqual(sayFor("Weather"), { b: 0, test: "owner decision, 2026-12-23: the exchange price", since: "2026-12-23" });
+  for (const g of ["Props", "Economy", "Politics", "NFL"]) assert.equal(sayFor(g).b, 1, g);
+  // With b = 0 the stacked chance is the crowd's whatever the forecast says.
+  assert.equal(stackYesNo(0.31, 0.9, sayFor("Weather").b), 0.31);
+  assert.deepEqual(stackRanges([0.5, 0.3, 0.2], [0.1, 0.1, 0.8], sayFor("Weather").b), [0.5, 0.3, 0.2]);
+  assert.equal(PRICE_PICK.Weather.line, "Our pick for weather follows the exchange price: our own forecast has been less accurate live (Brier 0.125 vs 0.101), owner decision 2026-12-23");
+  assert.equal(ownCallWord("Weather"), "our forecast");
+  assert.equal(ownCallWord("Props"), "our pick");
+});
+
+test("ownerdec1: the Weather card's pick is the crowd's range, with our forecast as context and the plain line", () => {
+  const pct = (p: number) => `${Math.round(p * 100)}%`;
+  const crowd = { label: "40° to 41°", crowd: 0.42 };
+  const differ = weatherShownPick(crowd, { label: "42° to 43°", ours: 0.37 }, false, pct);
+  assert.equal(differ.ours, "40° to 41°");
+  assert.equal(differ.differs, false);
+  assert.equal(differ.oursSub, "the exchange price's, 42%; our forecast: 42° to 43°, 37%");
+  assert.equal(differ.note, PRICE_PICK.Weather.line);
+  assert.equal(weatherShownPick(crowd, null, false, pct).oursSub, "the exchange price's, 42%; we have no forecast for this day");
+  const settled = weatherShownPick(crowd, { label: "42° to 43°", ours: 0.37 }, true, pct);
+  assert.equal(settled.ours, "40° to 41°");
+  assert.equal(settled.note, null);
+});
+
+test("ownerdec1: the Weather page shows the price-following pick and still shows our forecast beside it", async () => {
+  const { readFileSync } = await import("node:fs");
+  const desk = readFileSync(new URL("../components/desk.tsx", import.meta.url), "utf8");
+  assert.match(desk, /weatherShownPick\(crowdTop, oursTop\?\.ours != null/);
+  assert.doesNotMatch(desk, /Our pick below is still our own forecast/);
+  // The forecast stays on the card: its centre line and the table's "Ours" column.
+  assert.match(desk, /ours \{temp\(forecast\.center\)\}/);
+  assert.match(desk, /row\.ours == null \? "—" : crowdPct\(row\.ours\)/);
 });
