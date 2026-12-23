@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Does a story's stance lead a bet's price? No, after costs",
+    changes: [
+      { kind: "model", text: "The registered test of whether a bet story's stance leads the price was scored once on stored history: buying the side the story leans to at the next quote after the site scored it and selling a day later lost 4.68¢ a contract on Kalshi after the spread and both fees (1,151 trades on 397 events, clustered t −3.20, both halves negative). It did not pass; Polymarket had too few events to tell. The forward record starts with stories scored from 2026-12-24." },
+      { kind: "fix", text: "The stance test's scorer first matched no stored stance because the model's name lacked its version tag; an amendment was registered before the fix and the history was scored once on the 7,320 real stances." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Cleaner price charts: regular hours first, readable axes, a bar legend",
     changes: [
       { kind: "feature", text: "A stock's 1D chart now shows the regular session by default; \"Extended hours\" adds pre-market and after hours as faint 30-minute bars, so the day's trading fills the chart instead of 40% sparse dashes." },
