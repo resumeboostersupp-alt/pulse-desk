@@ -136,6 +136,7 @@ export const RESULTS_FILES: Record<string, () => Promise<Record<string, unknown>
   "src/lib/nfl-role-news-results.ts": () => import("./nfl-role-news-results.ts"),
   "src/lib/signals-family-results.ts": () => import("./signals-family-results.ts"),
   "src/lib/models4-results.ts": () => import("./models4-results.ts"),
+  "src/lib/models8-results.ts": () => import("./models8-results.ts"),
   "src/lib/models4-signals-results.ts": () => import("./models4-signals-results.ts"),
   "src/lib/squeeze-v3-results.ts": () => import("./squeeze-v3-results.ts"),
 };
