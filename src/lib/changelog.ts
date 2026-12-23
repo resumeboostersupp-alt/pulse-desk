@@ -9,6 +9,19 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Price charts on a real charting engine: zoom, pan and indicator panes",
+    changes: [
+      { kind: "feature", text: "Every market page's price chart is now drawn by TradingView's charting engine on one canvas: sharper candles, a crosshair across price, volume and panes, and the same session axis, bar sizes and figures as before." },
+      { kind: "feature", text: "You can drag the price chart to look back, zoom with a pinch or ctrl-scroll, and return with \"Show the whole window\"; on a long span, zooming in turns the line into candles." },
+      { kind: "feature", text: "RSI, MACD, ATR, ADX, OBV, Stoch RSI and Bollinger %B open as panes under the price, each with its own scale." },
+      { kind: "feature", text: "On a phone the price chart is taller, a swipe moves through time, and a tap shows the crosshair, which you can then slide along the bars." },
+      { kind: "feature", text: "Every price chart has a table of the bars it draws, for screen readers and for checking a figure." },
+      { kind: "feature", text: "The live page's SPY and QQQ charts and the market explorer's history now use the same chart engine and look as every market page." },
+      { kind: "fix", text: "The volume and indicator scales show their own units (200K, RSI 80) rather than price decimals." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Does a story's stance lead a bet's price? A fair test",
     changes: [
       { kind: "model", text: "Whether buying the side a bet story leans to pays after the spread and fees is now a registered test: scored once on the stored history and kept as a daily forward record, so you can see whether the news stance ever beat the price instead of guessing." },
