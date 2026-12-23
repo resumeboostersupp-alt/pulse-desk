@@ -118,3 +118,17 @@ test("key shots: a tall section is brought under whatever stays pinned at the to
   assert.match(shots, /const stuck = cs\.position === "fixed" \|\| Math\.abs\(r\.top - \(parseFloat\(cs\.top\) \|\| 0\)\) <= 1;/);
   assert.match(shots, /window\.scrollBy\(0, -\(Math\.max\(0, \.\.\.pinned\.map\(\(e\) => e\.getBoundingClientRect\(\)\.bottom\)\) \+ 8\)\);/);
 });
+
+test("the squeeze watch's main table: figures right-aligned, the stock's name frozen while the row scrolls", () => {
+  const sq = comp("squeeze-watch.tsx");
+  const t = sq.slice(sq.indexOf("function SqueezeTable("), sq.indexOf("function Chances("));
+  assert.match(t, /const thR = `\$\{th\} text-right`;/);
+  for (const head of [">Price<", ">Days to cover<", ">Short % of shares<", ">Short-sale volume \(5 files\)<"]) {
+    const l = t.split("\n").find((x) => x.includes(head))!;
+    assert.match(l, /className=\{thR\}/, head);
+  }
+  assert.equal((t.match(/className=\{thR\}/g) ?? []).length, 7);
+  assert.equal((t.match(/py-1\.5 pr-3 text-right tabular-nums/g) ?? []).length, 7);
+  assert.match(t, /<th className=\{`\$\{th\} sticky left-0 z-10 bg-surface`\} colSpan=\{2\}>Stock<\/th>/);
+  assert.match(t, /<td className="sticky left-0 z-10 bg-surface py-1\.5 pr-3">\n\s*<button type="button" className="text-left font-semibold hover:underline"/);
+});
