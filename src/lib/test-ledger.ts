@@ -1128,7 +1128,19 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-12-sw2-ensemble-forward-v2": { file: null, exportName: null, fields: [], name: "The combined swing ranking's list without narrow-range stocks, from the same written sessions", read: async () => ({ registerId: "2026-12-12-sw2-ensemble-forward-v2", verdict: "running", said: "A second forward record on the first record's own written sessions (from 2026-12-14): stocks whose ATR is under 1% of their price are left out and the next-ranked stocks move up; the same trade, cost and pass rule; judged at 60 graded sessions or on 2027-12-31. The table on screen changes only if it passes." }) },
   "2026-12-08-sig-07-earnings-realized-vs-implied": { ...notYetRun("2026-12-08-sig-07-earnings-realized-vs-implied"), name: "Whether earnings moves beat the options-implied move in the catalyst-size score's top third" },
   "2026-12-08-sig-10-earnings-announcement-premium": { ...notYetRun("2026-12-08-sig-10-earnings-announcement-premium"), name: "Whether stocks with a scheduled report beat others from 5 sessions before to the session after" },
-  "2026-12-08-sig-12-finra-short-volume": { ...notYetRun("2026-12-08-sig-12-finra-short-volume"), name: "Whether unusually high FINRA short-sale volume is followed by weaker 5-session returns" },
+  // sig2: scored by scripts/backtest-sig12-shortvol.mjs with the choices of 2026-12-23-sig2-sig12-scoring-choices.
+  "2026-12-08-sig-12-finra-short-volume": {
+    file: "src/lib/sig2/sig12-results.ts",
+    exportName: "sig12Results",
+    fields: ["registerId", "status", "verdict", "headline", "why"],
+    name: "Whether unusually high FINRA short-sale volume is followed by weaker 5-session returns",
+    read: async () => {
+      const r = (await import("./sig2/sig12-results.ts")).sig12Results;
+      const v = r.verdict as string;
+      if (!["passed", "did not pass", "too few to tell", "void"].includes(v)) throw new Error(`sig-12 verdict "${v}" is not one of the script's words`);
+      return { registerId: r.registerId, verdict: v as Verdict, said: words(r.headline, r.why) };
+    },
+  },
   "2026-12-08-sig-14-weekly-industry-adj-reversal": { ...notYetRun("2026-12-08-sig-14-weekly-industry-adj-reversal"), name: "Whether last week's biggest losers against their sector rebound the next week after costs" },
   "2026-12-08-sig-24-dividend-initiations": { ...notYetRun("2026-12-08-sig-24-dividend-initiations"), name: "Whether a first dividend after two years without one is followed by higher returns" },
   // Signals family 2026-12-08 (signals2 builder): 25 designs from research/signal-catalog-2026-12-08.md, registered

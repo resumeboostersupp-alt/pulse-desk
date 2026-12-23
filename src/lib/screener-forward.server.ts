@@ -9,6 +9,7 @@
 // window closes, keeps the live record (kv screener2-wide-record), and when the entry is due writes the judgement ONCE
 // (kv screener2-wide-verdict) and never again.
 import type { Sql } from "./db.ts";
+import { dropSplitLabels, labelMap, type LabelMap } from "./sig2/pack-splits.ts";
 import { sessionsBetween } from "./nyse-calendar.ts";
 import { readPacks } from "./screener-every.server.ts";
 import {
@@ -26,8 +27,12 @@ export async function spyOn(sql: Sql, days: readonly string[]): Promise<Map<stri
   return new Map(rows.map((r) => [String(r.day).slice(0, 10), Number(r.c)]));
 }
 
-/** symbol -> [close on `day`, close on `h`] from each name's own pack (null where the pack lacks that day). */
-export async function packCloses(sql: Sql, symbols: readonly string[], day: string, h: string): Promise<Map<string, [number | null, number | null]>> {
+/**
+ * symbol -> [close on `day`, close on `h`] from each name's own pack (null where the pack lacks that day). sig2 (register
+ * 2026-12-23-sig2-pack-label-splits): a pack is never re-based after a split, so a name with a stored split after `day`
+ * and on or before `h` gets no `h` close (never a +900% label from a reverse split); the map's `split` names them.
+ */
+export async function packCloses(sql: Sql, symbols: readonly string[], day: string, h: string): Promise<LabelMap> {
   const out = new Map<string, [number | null, number | null]>();
   for (let i = 0; i < symbols.length; i += 1000) {
     const part = symbols.slice(i, i + 1000);
@@ -39,7 +44,9 @@ export async function packCloses(sql: Sql, symbols: readonly string[], day: stri
       out.set(s, [a >= 0 ? p!.c[a] : null, b >= 0 ? p!.c[b] : null]);
     }
   }
-  return out;
+  const { storedSplits } = await import("./sig2/pack-splits.server.ts");
+  const got = dropSplitLabels(out, symbols.length ? await storedSplits(sql, symbols, day, h) : new Map(), day, h);
+  return labelMap(got.closes, got.split);
 }
 
 /**
@@ -47,7 +54,7 @@ export async function packCloses(sql: Sql, symbols: readonly string[], day: stri
  * stock's pack holds one close a night as traded and is not read again after a split, so it is labelled from closes_daily x
  * adj_factor (null where that store lacks the day); every other listing from its own pack, as packCloses.
  */
-export async function labelCloses(sql: Sql, symbols: readonly string[], day: string, h: string): Promise<Map<string, [number | null, number | null]>> {
+export async function labelCloses(sql: Sql, symbols: readonly string[], day: string, h: string): Promise<LabelMap> {
   const big = new Set((await import("./universe-data.ts")).universe.markets.map((m) => m.s));
   const out = await packCloses(sql, symbols.filter((s) => !big.has(s)), day, h);
   const scan = symbols.filter((s) => big.has(s));
@@ -79,9 +86,12 @@ export async function runScreenerGrade(sql: Sql, opts: { now?: Date; budgetMs?: 
     const h = sessionAfter(d.day, horizon);
     if (!stored || h > stored) return "wait";
     const closes = await packCloses(sql, d.rows.map((r) => r[0]), d.day, h);
-    if (!readyToGrade(d.rows, closes, sessionsBetween(h, stored))) return "wait";
+    if (!readyToGrade(d.rows, closes, sessionsBetween(h, stored), closes.split)) return "wait";
     const spy = await spyOn(sql, [d.day, h]);
-    return gradeSession(d.day, d.rows, closes, [spy.get(d.day) ?? null, spy.get(h) ?? null], horizon) ?? "nospy";
+    const out = gradeSession(d.day, d.rows, closes, [spy.get(d.day) ?? null, spy.get(h) ?? null], horizon);
+    // sig2: the names a split left unlabelled, counted and named (2026-12-23-sig2-pack-label-splits).
+    if (out && closes.split?.length) out.splitUnlabelled = closes.split;
+    return out ?? "nospy";
   };
   for (const row of all) {
     if (Date.now() > until) break;

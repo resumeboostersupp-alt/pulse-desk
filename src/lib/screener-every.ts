@@ -219,6 +219,17 @@ export function liquidityOf(dollars: number | null | undefined): Liquidity | nul
   if (!ok(dollars) || dollars < 0) return null;
   return dollars < VERY_THIN_DOLLARS ? "very-thin" : dollars < THIN_DOLLARS ? "thin" : "liquid";
 }
+/**
+ * sig2 (register 2026-12-23-sig2-liquid-five-volumes): "liquid" needs a usual figure (the median of 5 or more stored
+ * sessions). A one-session figure (the pack's newest session with fewer than 5 stored, or Marketstack's queue figure)
+ * that would read liquid is unknown (null): one heavy session, often the very session a BUY fires on, does not make a
+ * thin name tradable. Thin and very thin stand from any figure.
+ */
+export function liquidityFor(dollars: number | null | undefined, basis: string | null | undefined): Liquidity | null {
+  const l = liquidityOf(dollars);
+  return l === "liquid" && basis !== "usual" ? null : l;
+}
+
 /** The usual dollar volume: median of the last 20 stored sessions' close × volume (5 needed), else the newest one. */
 export function dollarVolume(pack: Pack | null): { value: number | null; basis: "usual" | "session" | null } {
   if (!pack) return { value: null, basis: null };

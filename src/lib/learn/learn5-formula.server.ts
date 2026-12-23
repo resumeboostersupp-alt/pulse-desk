@@ -11,6 +11,7 @@
 // registered list: the top tenth by the frozen model's sell score). Weights are the run's, read from its results file.
 import type { Sql } from "../db.ts";
 import { sessionsBetween } from "../nyse-calendar.ts";
+import { decidedShare, type LabelMap } from "../sig2/pack-splits.ts";
 import { neweyWestT, sessionAfter } from "../signals/forward.ts";
 import {
   FORMULA_CARD_KEY, FORMULA_KIND, FORMULA_KIND_AT, F, IDS, formulaCellOf, formulaIsDue, formulaRecordOf, gradeFormula, judgeFormula,
@@ -97,11 +98,13 @@ export async function gradeFormulaRecords(sql: Sql, o: Deps): Promise<{ graded: 
       if (!detail?.top) break;
       const syms = [...new Set([...detail.top.map((r) => r[0]), ...detail.pool.map((r) => r[0])])];
       const closes = await o.closesFor(syms, day, hd);
-      const labelled = detail.top.filter((r) => (closes.get(r[0])?.[1] ?? 0) > 0).length;
-      if (detail.top.length && labelled / detail.top.length < 0.9 && sessionsBetween(hd, o.stored) < 3) { waiting++; continue; }
+      // sig2 (2026-12-23-sig2-pack-label-splits): a name left out only by a split counts as decided for the wait.
+      const split = ((closes as LabelMap).split ?? []).filter((s) => detail!.top.some((r) => r[0] === s));
+      if (detail.top.length && decidedShare(detail.top.map((r) => r[0]), closes, split) < 0.9 && sessionsBetween(hd, o.stored) < 3) { waiting++; continue; }
       const spy = await o.spyFor([day, hd]);
       const out = gradeFormula(detail, h, hd, closes, [spy.get(day) ?? null, spy.get(hd) ?? null]);
       if (!out) { waiting++; continue; }
+      if (split.length) out.splitUnlabelled = split;
       await sql`insert into estimates (kind, subject, slot, due_at, graded_at, quoted, outcome, detail)
         values (${FORMULA_KIND_AT[h]}, 'stocks', ${day}, now(), now(), ${out.top.mean}, ${JSON.stringify(out)}::jsonb, ${JSON.stringify({ registerId: IDS.formula, day, horizon: h })}::jsonb)
         on conflict (kind, subject, slot) do nothing`;

@@ -4,7 +4,10 @@
 // grading job (screener-forward.server.ts), never in the collector.
 import type { Sql } from "./db.ts";
 import { lastClosedSession, sessionsBetween } from "./nyse-calendar.ts";
-import { OPPS_ID, OPPS_KIND, gradeOpps, rankOpps, recordRowOf, summariseOpps, type Opp, type OppInput, type OppOutcome, type OppRecordRow, type OppsSummary } from "./screener-opps.ts";
+import { decidedShare, type LabelMap } from "./sig2/pack-splits.ts";
+import { readUnlabelledLast } from "./sig2/unlabelled.server.ts";
+import type { UnlabelledLast } from "./sig2/unlabelled.ts";
+import { OPPS_ID, OPPS_KIND, gradeOpps, oppCost, rankOpps, recordRowOf, summariseOpps, type Opp, type OppInput, type OppOutcome, type OppRecordRow, type OppsSummary } from "./screener-opps.ts";
 import { neweyWestT, sessionAfter } from "./signals/forward.ts";
 
 export const OPPS_RECORD_KEY = "screener3-opps-record";
@@ -113,7 +116,11 @@ export async function writeOpps(sql: Sql, last: string, now: number): Promise<st
  */
 export async function gradeOppsRecords(
   sql: Sql,
-  opts: { stored: string | null; until: number; today: string; closesFor: (symbols: readonly string[], a: string, b: string) => Promise<Map<string, [number | null, number | null]>>; spyFor: (days: readonly string[]) => Promise<Map<string, number>> },
+  opts: {
+    stored: string | null; until: number; today: string; closesFor: (symbols: readonly string[], a: string, b: string) => Promise<Map<string, [number | null, number | null]>>; spyFor: (days: readonly string[]) => Promise<Map<string, number>>;
+    /** sig2: the last-close read of unlabelled names (tests inject it); default: the store. */
+    lastFor?: (names: ReadonlyArray<readonly [string, number]>, day: string, h: string) => Promise<UnlabelledLast[]>;
+  },
 ): Promise<{ graded: number; waiting: number }> {
   const all = await sql<{ id: number; slot: string; graded: boolean; outcome: unknown }>`
     select id, slot::text as slot, graded_at is not null as graded, outcome from estimates where kind = ${OPPS_KIND} and subject = 'stocks' order by slot`;
@@ -130,8 +137,9 @@ export async function gradeOppsRecords(
     const [d] = await sql<{ detail: unknown }>`select detail from estimates where id = ${row.id}`;
     const rows = d ? (asJson<{ rows?: OppRecordRow[] }>(d.detail).rows ?? []) : [];
     const closes = await opts.closesFor(rows.map((r) => r[0]), day, h);
-    const have = rows.filter((r) => (closes.get(r[0])?.[1] ?? 0) > 0).length;
-    if (rows.length && have / rows.length < 0.95 && sessionsBetween(h, opts.stored) < 3) {
+    // sig2 (2026-12-23-sig2-pack-label-splits): a name left out only by a split counts as decided for the wait.
+    const split = (closes as LabelMap).split ?? [];
+    if (rows.length && decidedShare(rows.map((r) => r[0]), closes, split) < 0.95 && sessionsBetween(h, opts.stored) < 3) {
       waiting++;
       continue;
     }
@@ -141,6 +149,11 @@ export async function gradeOppsRecords(
       waiting++;
       continue;
     }
+    if (split.length) out.splitUnlabelled = split;
+    // sig2 (descriptive, 2026-12-23-sig2-unlabelled-last-close-read): tradable names with no horizon close, not split.
+    const sp = new Set(split);
+    const unl = rows.filter((r) => r[4] === "liquid" && !sp.has(r[0]) && !((closes.get(r[0])?.[0] ?? 0) > 0 && (closes.get(r[0])?.[1] ?? 0) > 0)).map((r) => [r[0], r[3]] as const);
+    if (unl.length) out.unlabelledLast = await (opts.lastFor ?? ((n, a, b) => readUnlabelledLast(sql, n, a, b, oppCost)))(unl, day, h).catch(() => []);
     await sql`update estimates set graded_at = now(), hit = null, outcome = ${JSON.stringify(out)}::jsonb where id = ${row.id} and graded_at is null`;
     row.graded = true;
     row.outcome = out;

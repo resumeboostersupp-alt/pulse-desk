@@ -8,6 +8,7 @@ import { ruleSweepResults as R } from "@/lib/rule-sweep-results";
 import { wordIs } from "@/lib/verdict-words";
 import { RULE_CAVEATS, SURVIVOR_PRONE, type RuleFlags } from "@/lib/rule-flags";
 import { fmtPct } from "@/components/ui/format";
+import { correctionSentence } from "@/lib/sig1/correction";
 
 const pc = (x: number | null, d = 1) => (x == null ? "–" : fmtPct(x, d));
 const share = (x: number | null) => (x == null ? "–" : `${Math.round(x * 100)}%`);
@@ -50,7 +51,7 @@ export function RuleFlagLines({ rules }: { rules: RuleFlags | null | undefined }
         </Fold>
       )}
       <p className="mt-1 text-xs text-muted">
-        {R.rules.length} rules were tested together; {passed.length} cleared the bar{sellPassed === 0 ? ", and no sell rule did, so the site names no sell targets from rules" : ""}. Passed on history only; flags are not yet proven forward. {RULE_CAVEATS[0]}
+        {R.rules.length} rules were tested together; {passed.length} cleared the bar{sellPassed === 0 ? ", and no sell rule did, so the site names no sell targets from rules" : ""}. Passed on history only; flags are not yet proven forward.{correctionSentence(R.registerId)} {RULE_CAVEATS[0]}
       </p>
     </div>
   );

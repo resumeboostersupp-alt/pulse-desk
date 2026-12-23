@@ -144,6 +144,8 @@ export type FormulaOutcome = {
   registerId: string; day: string; horizon: number; horizonDay: string; spy: number;
   top: { n: number; mean: number | null; meanBeforeCosts: number | null; hits: number };
   placebo: { n: number; mean: number | null }; unlabelled: number; names: Array<[string, number]>;
+  /** sig2: names of the top left unlabelled because a stored split falls between the two closes (2026-12-23-sig2-pack-label-splits). */
+  splitUnlabelled?: string[];
 };
 
 /** One session at one horizon: each name's return minus SPY's over the same sessions minus its round trip. Placebo: as

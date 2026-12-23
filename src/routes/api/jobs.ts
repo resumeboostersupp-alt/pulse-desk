@@ -61,6 +61,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=ratings6-lag-short-grade[&dry=1]  ratings6: the likely-laggard lists' 120-session short reading
 //                                                 (2026-12-22-ratings6-lag-short-forward; kv ratings6-lag-short-record);
 //                                                 write window only (learn2-laggards.yml). dry=1 writes nothing.
+//   /api/jobs?mode=sig2-dv-coverage               sig2: counts of stocks holding 10 of 20 stored dollar volumes ($1M a day);
+//                                                 read-only, database window only.
 //   /api/jobs?mode=ratings6-insider-grade[&dry=1]    ratings6: the insider-cluster forward record's grader
 //                                                 (2026-12-22-ratings5-insider-cluster-forward; kv ratings6-insider-record).
 //   /api/jobs?mode=learn2-laggard-grade           learn2: grades each list 120 sessions on against SPY, keeps the live record
@@ -741,6 +743,14 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, { runReportCard }] = await Promise.all([import("@/lib/db"), import("@/lib/learn/report-card.server")]);
             return Response.json(await runReportCard(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "sig2-dv-coverage") {
+            // sig2: how many stocks hold the stored dollar volumes the likely-laggard list and the insider-cluster grader
+            // need (10 of 20 sessions, $1M a day). Read-only counts, never a list; inside the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { dvCoverage }] = await Promise.all([import("@/lib/db"), import("@/lib/sig2/dv-coverage.server")]);
+            return Response.json(await dvCoverage(await getSql()), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "ratings6-lag-short-grade" || modeArg === "ratings6-insider-grade") {
             // ratings6 item 2: the forward graders of 2026-12-22-ratings6-lag-short-forward (the likely-laggard lists'

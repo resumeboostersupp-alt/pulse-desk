@@ -21,6 +21,8 @@
 import { fnv1a } from "./signals/forward.ts";
 import { evidenceOf, oppCost, type Opp, type OppInput } from "./screener-opps.ts";
 import { OUTSIDE_RECORD_NOTE } from "./screener-scan.ts";
+import { unlabelledOf } from "./screener-opps.ts";
+import type { UnlabelledLast, UnlabelledTally } from "./sig2/unlabelled.ts";
 
 export const BEST_ID = "2026-12-21-screener4-best-buys-forward";
 export const BEST_KIND = "screener4-best-day";
@@ -52,6 +54,20 @@ export type Best = Opp & { tier: Tier; passing: string[]; recordId: string; why:
 
 export const tierOf = (x: BestInput): Tier => (x.passing.length ? "a" : (x.reason ?? "").includes(OUTSIDE_RECORD_NOTE) ? "c" : "b");
 const TIER_ORDER: Record<Tier, number> = { a: 0, b: 1, c: 2 };
+
+/**
+ * sig2 (register 2026-12-23-sig2-best-tier-a-session): the NYSE session a board list or ratings view was read for: a
+ * YYYY-MM-DD as it is, a timestamp as the last session closed by then; null when missing or unreadable.
+ */
+export function firingSession(asOf: string | null | undefined, lastClosed: (ms: number) => string): string | null {
+  if (typeof asOf !== "string" || !asOf) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(asOf)) return asOf;
+  const ms = Date.parse(asOf);
+  return Number.isFinite(ms) ? lastClosed(ms) : null;
+}
+
+/** A passing rule's firings count for a BUY of session `day` only when read for that session (tier A's session check). */
+export const passingFor = (firings: ReadonlyArray<{ id: string; day: string | null }>, day: string): string[] => [...new Set(firings.filter((f) => f.day === day).map((f) => f.id))];
 
 /** The registered record the row's BUY belongs to (the rule behind it). */
 export function recordIdOf(x: BestInput, tier: Tier): string {
@@ -105,6 +121,10 @@ export type BestOutcome = {
   unlabelled: number;
   /** Per labelled name of the top: [symbol, excess after costs]. */
   names: Array<[string, number]>;
+  /** sig2: names of the top left unlabelled because a stored split falls between the two closes (2026-12-23-sig2-pack-label-splits). */
+  splitUnlabelled?: string[];
+  /** sig2 (descriptive, 2026-12-23-sig2-unlabelled-last-close-read): the top's other unlabelled names to their last stored close. */
+  unlabelledLast?: UnlabelledLast[];
 };
 const mean = (xs: readonly number[]) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null);
 const r6 = (x: number) => Math.round(x * 1e6) / 1e6;
@@ -146,7 +166,11 @@ export function gradeBest(d: BestDetail, horizon: BestHorizon, horizonDay: strin
   };
 }
 
-export type BestCell = { sessions: number; names: number; hitRate: number | null; mean: number | null; meanBeforeCosts: number | null; t: number | null; placebo: number | null; placeboT: number | null };
+export type BestCell = {
+  sessions: number; names: number; hitRate: number | null; mean: number | null; meanBeforeCosts: number | null; t: number | null; placebo: number | null; placeboT: number | null;
+  /** sig2 (descriptive, never judged): the top's names left unlabelled, those a split left out, and the others' last-close read. */
+  unlabelled?: UnlabelledTally;
+};
 export type BestCard = {
   registerId: string; written: number; firstDay: string | null;
   cells: Record<BestHorizon, BestCell>;
@@ -171,6 +195,7 @@ export function cellOf(outs: readonly BestOutcome[], nwT: (xs: readonly number[]
   return {
     sessions: xs.length, names, hitRate: names ? live.reduce((s, o) => s + o.top.hits, 0) / names : null, mean: mean(xs),
     meanBeforeCosts: mean(live.map((o) => o.top.meanBeforeCosts).filter((x): x is number => x != null)), t: nwT(xs, lag), placebo: mean(p), placeboT: nwT(p, lag),
+    unlabelled: unlabelledOf(outs),
   };
 }
 

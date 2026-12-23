@@ -182,7 +182,7 @@ export function InsiderFilings({ symbol }: { symbol: string }) {
       <div className="mt-3 space-y-1 text-xs text-muted">
         <p>Many officer sales are scheduled long in advance under a trading plan, or are shares handed back to cover tax when an award pays out. Neither says anything about what the officer thinks of the price.</p>
         <p>Figures are as filed and can be corrected by a later amended filing; amended filings (Form 4/A) are not read here. A trade reported by two related filers can be counted twice.</p>
-        <p>No test on this site has shown that insider trades predict the price. They are not used in any pick or ranking here.</p>
+        <p>No test on this site has shown that insider trades predict the price. Two or more insiders buying in the open market adds one point to a stock&apos;s order in the Screener&apos;s Opportunities and Best buys; that reading is untested.</p>
         <p>Not advice.</p>
       </div>
     </section>

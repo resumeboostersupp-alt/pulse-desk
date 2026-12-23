@@ -194,9 +194,14 @@ test("Every stock rows (rowOf): two copies that disagree unsettled show the sent
   assert.deepEqual([r.ret1, r.ret5, r.ret20, r.verdict, r.reading, r.range52], [null, null, null, null, null, null]);
   assert.match(r.why!, /^Uncertain price: two Yahoo copies of 2026-12-18 disagree 10x \(151\.7 on the every-stock list, 15\.17 in the Screener's daily store\)/);
   // A sub-cent listing: the close is shown, the moves are not.
-  const cents = { d: days, c: days.map((_, i) => (i % 2 ? 0.0002 : 0.0001)), v: days.map(() => 1000) };
-  const s = rowOf(uni("SUBC", 0.0002, 0.0001), ctx("SUBC"), cents, null, null)!;
-  assert.equal(s.close, 0.0002);
+  const cents = { d: days, c: days.map((_, i) => (i % 2 ? 0.006 : 0.005)), v: days.map(() => 1000) };
+  const s = rowOf(uni("SUBC", 0.006, 0.005), ctx("SUBC"), cents, null, null)!;
+  assert.equal(s.close, 0.006);
   assert.equal(s.ret1, null);
   assert.match(s.why!, /No percentage move: a close is under a cent/);
+  // sig2 (audit15's rule): at $0.001 or less the close is a placeholder, so no price, move or reading is shown at all.
+  const dust = { d: days, c: days.map((_, i) => (i % 2 ? 0.0002 : 0.0001)), v: days.map(() => 1000) };
+  const z = rowOf(uni("DUST", 0.0002, 0.0001), ctx("DUST"), dust, null, null)!;
+  assert.deepEqual([z.close, z.ret1, z.verdict, z.liquidity], [null, null, null, null]);
+  assert.match(z.why!, /\$0\.001 or less/);
 });
