@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { loadNfl } from "@/lib/nfl.functions";
 import { kalshi } from "@/lib/odds.functions";
-import { nameKey, withCursor } from "@/lib/odds";
-import { logFor, notStarted, PROP_INFO, PROP_STATS, parseProp, parsePropEvent, propChance, recalibrate, statOf, type PlayerLog, type PropStat } from "@/lib/props";
+import { nameKey } from "@/lib/odds";
+import { logFor, notStarted, PROP_INFO, PROP_STATS, PROPS_PAGES, propsMarketsPath, parseProp, parsePropEvent, propChance, recalibrate, statOf, type PlayerLog, type PropStat } from "@/lib/props";
 import { propsResults } from "@/lib/props-results";
 
 export type PropRow = {
@@ -91,10 +91,11 @@ async function readProps(): Promise<PropBoard> {
     const markets: KMarket[] = [];
     let cursor = "";
     // A full slate runs to a few thousand contracts a stat. Stopping early left whole games out and could cut a player's ladder in two.
-    for (let page = 0; page < 20; page++) {
+    for (let page = 0; page < PROPS_PAGES; page++) {
       try {
-        // The place in the list is passed encoded (audit M7): a raw "+", "/" or "=" broke the next page.
-        const data = (await kalshi(withCursor(`/markets?series_ticker=${PROP_INFO[stat].series}&status=open&limit=200`, cursor))) as { markets?: KMarket[]; cursor?: string };
+        // The place in the list is passed encoded (audit M7): a raw "+", "/" or "=" broke the next page. audit14: a
+        // thousand contracts a page (props.ts PROPS_PAGE), not 200.
+        const data = (await kalshi(propsMarketsPath(PROP_INFO[stat].series, cursor))) as { markets?: KMarket[]; cursor?: string };
         markets.push(...(data.markets ?? []));
         cursor = data.cursor ?? "";
         if (!cursor) break;

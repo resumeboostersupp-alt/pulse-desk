@@ -3,10 +3,22 @@
 // scoring script and the live page.
 import { phi } from "./events.ts";
 import type { GameRec, Line } from "./nfl-model.ts";
-import { nameKey } from "./odds.ts";
+import { nameKey, withCursor } from "./odds.ts";
 
 export type PropStat = "rush" | "recyds" | "rec";
 export const PROP_STATS: PropStat[] = ["rush", "recyds", "rec"];
+
+/**
+ * audit14: contracts a page when the props board walks a series' open markets. Kalshi's markets list takes up to 1,000
+ * a page (the 91-99c maker test walks series the same way: bets13/maker.server.ts). At 200 a page a full slate of a few
+ * thousand contracts a stat took 10 to 20 requests a stat, three stats a read, on every ten-minute refresh, and a
+ * slate past 4,000 contracts was cut at the 20-page stop and kept for one minute only (a partial read), so it was asked
+ * again a minute later. Same contracts, same order, same pause between pages: about a fifth of the requests.
+ */
+export const PROPS_PAGE = 1000;
+/** The page cap: 20 pages of PROPS_PAGE contracts. */
+export const PROPS_PAGES = 20;
+export const propsMarketsPath = (series: string, cursor: string | null | undefined) => withCursor(`/markets?series_ticker=${series}&status=open&limit=${PROPS_PAGE}`, cursor);
 
 export const PROP_INFO: Record<PropStat, { series: string; label: string; unit: string; cv: number }> = {
   // cv is how far a typical player's games stray from his own average, as a
