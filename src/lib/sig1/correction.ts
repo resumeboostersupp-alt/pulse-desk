@@ -9,7 +9,7 @@ export function correctionOf(registerId: string): Correction {
   const e = m6RegisterFdr.perEntry.find((x) => x.registerId === registerId);
   if (!e) return { state: "not counted", adjustedP: null };
   const state = e.word === "survives the whole-register correction" ? "survives" : e.word === "does not survive the whole-register correction" ? "does not survive" : "no readable p";
-  return { state, adjustedP: typeof e.bestBh === "number" ? e.bestBh : e.bestBh == null ? null : Number(e.bestBh) };
+  return { state, adjustedP: e.bestBh == null ? null : Number(e.bestBh) };
 }
 
 /** The short word for a history pass: plain "passed" only when it survives the correction. */
