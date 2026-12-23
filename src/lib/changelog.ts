@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Weakness round 2: quiet view checked on every page, bet chance inputs timed, refused-source waste named",
+    changes: [
+      { kind: "fix", text: "The site's automatic page check no longer fails over a company whose name starts with \"Infinity\" (it used to read Infinity Natural Resources as a broken number and send an alarm); a real \"Infinity\" in a figure is still caught." },
+      { kind: "fix", text: "A page opened with ?quiet=1 now sets its quiet-view cookie once instead of twice." },
+      { kind: "feature", text: "Every deploy's check now opens every page in the quiet view and warns about any page that shows nothing or reaches another site." },
+      { kind: "data", text: "Each bet-chance record written from today says when its exchange price was read, and each Props record says how many NFL weeks of results its model had, so a later check can tell stale inputs from a worse model." },
+      { kind: "model", text: "A new registered test asks whether the bet-story trade pays when bought with a resting order instead of paying the spread, written down before its scorer ran; the props model's gap to the price was checked against stale box scores and is the same with current ones." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Tabs, round 4: track record never stuck loading, full phone bar labels, lighter first load, clearer tables",
     changes: [
       { kind: "fix", text: "Track record says when its read failed, with a Try again button, instead of \"Loading the record…\" forever." },
