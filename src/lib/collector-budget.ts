@@ -48,7 +48,10 @@ export const HEAVY_STEPS: Record<string, { floorMs: number; ceilingMs: number }>
   spikes: { floorMs: 20_000, ceilingMs: 45_000 },
   // gradeCrowd checks its deadline before every ticker and carries the rest to the next run, so it needs no floor of its
   // own: a 15 s floor skipped it 12 times in a week when a few seconds would have graded some (2026-12-08).
-  "grade crowd": { floorMs: STEP_FLOOR_MS, ceilingMs: 40_000 },
+  // audit13 2026-12-23: 20 s, was 40 s. It asks in lists of 60 (kalshi-grade-pace.ts readSettlements): at most 5
+  // requests for 300 tickers, where 60 one-ticker requests took 24 s of every run (db-audit 2026-12-23 05:00Z: median
+  // 24 s, the slowest collector step in total time, 7,660 s over 341 runs).
+  "grade crowd": { floorMs: STEP_FLOOR_MS, ceilingMs: 20_000 },
   options: { floorMs: 15_000, ceilingMs: 40_000 },
   // The wider scan (symbol-master.server.ts): a slice of the listed stocks outside the $1B+ list each run; it starts no
   // round of reads that could pass this ceiling, and the rest waits for the next run.

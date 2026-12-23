@@ -400,7 +400,7 @@ export function backoffWindows(failures: number): number {
  * store reads only (5 s). The job runs keep each step's real time, and health names any grading step over its bound.
  */
 export const GRADE_MAX_MS: Readonly<Record<string, number>> = {
-  "grade crowd": 40_000, "grade exams": 15_000, "settle weather forward": 15_000, "grade props book": 15_000,
+  "grade crowd": 20_000, "grade exams": 15_000, "settle weather forward": 15_000, "grade props book": 15_000,
   "grade btc": 15_000, "grade nfl": 5_000, "grade entries": 30_000, "grade dfs": 20_000, "grade nfl role news": 5_000, "grade nfl injury": 5_000,
   "grade props agree": 15_000, "grade after hours": 15_000, "grade news events": 5_000, "grade supply shock": 5_000,
   "grade cheap": 15_000, "grade exploder forward": 15_000, "grade explosive direction": 5_000, "grade congress lean": 4_000, "grade roll-clean direction": 5_000,

@@ -9,7 +9,7 @@ import { GAP_PAIRS_SQL } from "@/lib/bet-gap-sql";
 import { ladderFee, legFee } from "@/lib/bets-strategy";
 import { cashEarned, ruleFlags, rulesDiffer, walkPair, type Leg, type Level, type Step } from "@/lib/gap-math";
 import { fieldComplete, fieldLocked, findDeadlinePairs, findFieldYes, findThresholdPairs, pairLocked, type LockedRow, type StoredBet } from "@/lib/mispriced";
-import { asOfFor, BET_FIELDS_STATE_KEY, cleanBets, emptyRead, FIELD_RULE_SQL, eventsRead, fieldsDue, fieldsFresh, isBetFieldsState, type BetFieldsState, EXCHANGE_HOST, exchangeRefusals, getJson as fetchJson, gradeChecks, gradeRows, isCover, recheckSql, isRefusal, kalshiStep, keptPause, keyHost, mayPrunePass, notePause, openOnExchange, parseKept, pastCeiling, pausesNow, polymarketGradeUrl, readKalshiMarkets, readPolymarketMarkets, staleListedIds, timeLeft } from "@/lib/bets-guard";
+import { asOfFor, BET_FIELDS_STATE_KEY, cleanBets, emptyRead, FIELD_RULE_SQL, eventsRead, fieldsDue, fieldsFresh, isBetFieldsState, type BetFieldsState, EXCHANGE_HOST, exchangeRefusals, getJson as fetchJson, gradeChecks, gradeRows, isCover, overdueSql, recheckSql, isRefusal, kalshiStep, keptPause, keyHost, mayPrunePass, notePause, openOnExchange, parseKept, pastCeiling, pausesNow, polymarketGradeUrl, readKalshiMarkets, readPolymarketMarkets, staleListedIds, timeLeft } from "@/lib/bets-guard";
 import { flushCounts, type Share } from "@/lib/exchange-pacer";
 
 const KALSHI = "https://api.elections.kalshi.com/trade-api/v2";
@@ -551,6 +551,9 @@ async function markBets(sql: Sql): Promise<string> {
  * after its real close and the exchange does not say it is still trading. A ceiling void is asked about again once a
  * week while it is inside the 200 days, and replaced if a result appears.
  */
+/** audit13: places a run, per exchange, given first to bets already waiting on this site's grading, oldest first. */
+export const LATE_FIRST_PER_VENUE = 100;
+
 export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: { perVenue?: number } = {}): Promise<string> {
   const perVenue = Math.max(1, Math.min(300, Math.round(opts.perVenue ?? 300)));
   // Each exchange gets its own share of the queue, so bets one exchange will not answer about cannot fill it.
@@ -558,10 +561,17 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: {
   // first, then the longest ago; a bet the exchange says is pending waits an hour, one it says still trades six hours
   // (RECHECK_HOURS; bets10: two hours while inside a day of its own close, FRESH_OPEN). The order used to be random, so a
   // bet could go unasked for many runs by chance.
+  // audit13 2026-12-23: the first LATE_FIRST_PER_VENUE places of each exchange go to the bets already waiting on this
+  // site (overdueSql: the very rule /api/health's "waits on this site's grading" counts), oldest close first; the rest
+  // keep the order above. With never-asked bets taken newest close first, a never-asked bet that closed days ago
+  // waited behind every newer one on every run the queue was full (76 on Kalshi, the oldest closed 20 days ago, while
+  // 10,513 were graded in a day). Same 300 a run, same batches and pace.
+  const lateSql = overdueSql("c", "coalesce(b.closes_at, g.marked)");
   const due = (await sql.query(`
     select venue, id, closes < now() - interval '14 days' as old, to_char(closes at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as closes_at from (
-      select g.venue, g.id, coalesce(b.closes_at, g.marked) as closes,
-        row_number() over (partition by g.venue order by c.asked_at asc nulls first, coalesce(b.closes_at, g.marked) desc) as n
+     select u.*, row_number() over (partition by u.venue order by (u.late and u.nl <= $2) desc, case when u.late and u.nl <= $2 then u.nl end asc, u.asked_at asc nulls first, u.closes desc) as n from (
+      select g.venue, g.id, coalesce(b.closes_at, g.marked) as closes, c.asked_at, ${lateSql} as late,
+        row_number() over (partition by g.venue, ${lateSql} order by coalesce(b.closes_at, g.marked) asc) as nl
       from (
         select m.venue, m.id, max(m.closes_at) as marked
         from (select venue, id, closes_at from bet_marks where closes_at > now() - interval '200 days'
@@ -595,8 +605,8 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: {
       left join bet_grade_checks c on c.venue = g.venue and c.id = g.id
       where coalesce(b.closes_at, g.marked) < now() - interval '2 hours'
         and coalesce(b.closes_at, g.marked) > now() - interval '200 days'
-        and (c.asked_at is null or c.asked_at <= now() - (${recheckSql("c.verdict", "c.closes_at")}))) t
-    where n <= $1`, [perVenue])) as Array<{ venue: string; id: string; old: boolean; closes_at: string | null }>;
+        and (c.asked_at is null or c.asked_at <= now() - (${recheckSql("c.verdict", "c.closes_at")}))) u) t
+    where n <= $1`, [perVenue, LATE_FIRST_PER_VENUE])) as Array<{ venue: string; id: string; old: boolean; closes_at: string | null }>;
   if (!due.length) return "no closed bets to grade";
   await loadRefusals(sql);
   const read = emptyRead();
@@ -830,7 +840,7 @@ export function forgetSeriesRates(): void {
  * Kalshi's fee rate for each market: seven cents on the dollar of price times one less price, times the
  * multiplier its series publishes. Read once per series and kept; the standard rate when it cannot be read.
  */
-async function kalshiRates(tickers: string[], deadline = Date.now() + 10000): Promise<Map<string, number>> {
+export async function kalshiRates(tickers: string[], deadline = Date.now() + 10000): Promise<Map<string, number>> {
   const out = new Map<string, number>();
   let asked = 0;
   let refused = false;
