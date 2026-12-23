@@ -26,6 +26,7 @@ import { verdictWord } from "./rating-words.ts";
 import { badRunDays } from "./marketstack.ts";
 import { SPIKE, spikeDaysOut } from "./formulas2/spikes.ts";
 import { previousSession } from "./nyse-calendar.ts";
+import { tagReason } from "./sig1/reason-parts.ts";
 
 // ------------------------------------------------------------------ the stored pack of closes
 
@@ -652,7 +653,8 @@ export function topReasons(r: { verdict: number | null; reason: string | null; w
   if (r.high52) extra.push("closed at its 52-week high");
   if ((r.relVol ?? 0) >= UNUSUAL_VOLUME) extra.push(`volume ${r.relVol!.toFixed(1)}× usual`);
   const cap = (x: string) => `${x.charAt(0).toUpperCase()}${x.slice(1)}`;
-  return [...parts, ...extra].slice(0, 3).map(cap);
+  // sig1: each indicator part carries its own tested result (trend, MACD and RSI each: no edge alone).
+  return [...parts, ...extra].slice(0, 3).map(cap).map(tagReason);
 }
 
 // ------------------------------------------------------------------ the page's screens and address (screener3)

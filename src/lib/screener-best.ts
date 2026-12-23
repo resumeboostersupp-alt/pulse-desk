@@ -153,6 +153,14 @@ export type BestCard = {
   verdict: { verdict: "passed" | "did not pass" | "too few to tell" | "void"; judgedOn: string; cell: BestCell } | null;
 };
 
+/**
+ * sig1: whether a cell's Newey-West t may be shown. Sessions overlap: a 60-session window graded on 10 sessions is one
+ * window counted ten times, and the Bartlett weights at lag h - 1 cut to n - 1 then barely widen the error, so a t read
+ * that early is not a t. Shown only from twice the horizon in graded sessions (the judged 20-session cell's own
+ * judgement is untouched: it is read once, at 40 sessions or more, as registered).
+ */
+export const showT = (sessions: number, horizon: number): boolean => sessions >= 2 * horizon;
+
 /** One horizon over its graded sessions: the mean of per-session means, its Newey-West t (lag horizon - 1). */
 export function cellOf(outs: readonly BestOutcome[], nwT: (xs: readonly number[], lag: number) => number | null): BestCell {
   const live = outs.filter((o) => o.top.n > 0 && o.top.mean != null);
