@@ -202,7 +202,8 @@ async function collectCrowd(sql: Sql): Promise<string> {
     }
   }
   await writeEstimates(sql, rows);
-  const missed = unreadNote("Kalshi", unread);
+  const { pausedFor } = await import("@/lib/bets-guard");
+  const missed = unreadNote("Kalshi", unread, pausedFor("https://api.elections.kalshi.com/trade-api/v2/markets"));
   return `crowd ${rows.length}${missed ? `; ${missed}` : ""}`;
 }
 

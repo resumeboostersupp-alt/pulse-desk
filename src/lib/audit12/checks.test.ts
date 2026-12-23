@@ -23,3 +23,26 @@ test("insider-bad-rows lists the rows the Insider trades card leaves out, each w
   for (const col of ["accession", "symbol", "shares", "price", "cause"]) assert.match(c.bad, new RegExp(`\\b${col}\\b`));
   assert.match(c.bad, /price < 0 or shares <= 0/);
 });
+
+test("the crowd step's note while Kalshi cools off after a refusal is a step cut short, not a new failure", async () => {
+  const { unreadNote } = await import("../board-reads.ts");
+  const { noteState, splitFailures } = await import("../collector-budget.ts");
+  const groups = ["Rates", "Inflation", "Jobs", "Fuel", "NBA", "NFL"];
+  // main: the same words whether Kalshi failed or was not asked, so /api/health named "crowd" a new failure
+  const failed = `crowd 105; ${unreadNote("Kalshi", groups)}`;
+  assert.equal(noteState(failed), "failed");
+  const cooling = `crowd 105; ${unreadNote("Kalshi", groups, true)}`;
+  assert.equal(noteState(cooling), "degraded");
+  assert.deepEqual(splitFailures(cooling).fresh, []);
+  assert.equal(unreadNote("Kalshi", [], true), "");
+});
+
+test("props-book's writer, stopped by Kalshi's wait signal, reads as cut short", async () => {
+  const { noteState } = await import("../collector-budget.ts");
+  const { kalshiWaitReason } = await import("../kalshi-grade-pace.ts");
+  const wait = kalshiWaitReason(new Error("Kalshi is cooling off after a refusal"));
+  assert.equal(noteState(`props-book partial: ${wait}, the rest wait for the next run`), "degraded");
+  assert.equal(noteState("props-book failed: Kalshi is cooling off after a refusal"), "failed");
+  const fs = await import("node:fs");
+  assert.match(fs.readFileSync(new URL("../props-book-line.server.ts", import.meta.url), "utf8"), /props-book partial: \$\{wait\}/);
+});

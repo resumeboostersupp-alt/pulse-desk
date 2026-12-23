@@ -153,6 +153,11 @@ export async function collectPropsBookLine(sql: Sql, now = Date.now()): Promise<
     }
     return `props-book ${pairs} pairs in ${games} games${notes.length ? ` (${notes.slice(0, 3).join("; ")})` : ""}`;
   } catch (error) {
+    // audit12: Kalshi's own wait signal (a 429, the cooling-off pause after one, a full queue) is a run cut short, as
+    // the graders already say (kalshi-grade-pace.ts); each game's rows are written as it is read, so nothing is lost.
+    const { kalshiWaitReason } = await import("./kalshi-grade-pace.ts");
+    const wait = kalshiWaitReason(error);
+    if (wait) return `props-book partial: ${wait}, the rest wait for the next run`;
     return `props-book failed: ${error instanceof Error ? error.message : "unknown"}`;
   }
 }
