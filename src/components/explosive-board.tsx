@@ -24,6 +24,7 @@ import { BuysOnlyToggle, SignalCellView, StockLinks, buysOnly, bySignal, useSign
 
 import { explosiveH1, explosiveH5Daily, explosiveH6, explosiveH8History } from "@/lib/explosive-results";
 import { breakoutResults } from "@/lib/breakout-results";
+import { correctionSentence, passWord } from "@/lib/sig1/correction";
 import { optionsLeanResults } from "@/lib/options-lean-results";
 import { optionsEvidenceFrom } from "@/lib/sentiment";
 import { LABEL_WORDS } from "@/lib/explosive-rules";
@@ -64,7 +65,7 @@ type SortKey = BoardSortKey | "signal";
 
 const SORTS: Array<[SortKey, string, string]> = [
   ["lined", "Ingredients lined up", "Most of fuel, spark and confirmation first (the registered arm is all three)."],
-  ["tested", "Tested signals", "Rows with a signal that passed on history first: options calls-heavy (top fifth) and the high tight flag."],
+  ["tested", "Tested signals", "Rows with a signal that passed part of a history test first: options calls-heavy (top fifth, before costs only) and the high tight flag. Neither pass survives the site-wide check for chance passes."],
   ["move", "Day move", "The session's change, largest rise first."],
   ["growth", "Revenue growth", "Latest quarter's revenue against the same quarter a year before, highest first."],
   ["signal", "Signal", "BUY or NOT A BUY after the last stored close: BUY first, strong before weak, then the rest. A BUY's record is beside it (hover the word)."],
@@ -160,7 +161,7 @@ export function ExplosiveBoard({ onOpen }: { onOpen?: Open }) {
         <Fold summary="How a row is read" hint="method, lines and sources" lazy>
           <Method board={board} />
         </Fold>
-        <Fold summary="What the research found" hint="H1, H5, H6 fail · H8 inconclusive · two signals passed" lazy>
+        <Fold summary="What the research found" hint={`H1, H5, H6 fail · H8 inconclusive · two signals passed in part${[OPTIONS_WORD, HTF_WORD].every((w) => w.includes("not after correction")) ? ", not after correction" : ""}`} lazy>
           <Verdicts />
         </Fold>
         <Fold summary="The forward test" hint={load?.tally ? load.tally.verdict.toLowerCase() : "collecting from the first session"} lazy>
@@ -264,8 +265,8 @@ function StockTable({ rows, onOpen, signals }: { rows: BoardRow[]; onOpen?: Open
               <td className="py-1.5 pr-3">
                 <PartsPill r={r} />
                 <div className="mt-0.5 flex flex-wrap gap-1">
-                  {r.tested.includes("callsTopFifth") && <Pill tone="accent" title={OPTIONS_TESTED}>calls-heavy · tested</Pill>}
-                  {r.tested.includes("highTightFlag") && <Pill tone="accent" title={HTF_TESTED}>high tight flag · tested</Pill>}
+                  {r.tested.includes("callsTopFifth") && <Pill tone="accent" title={OPTIONS_TESTED}>calls-heavy · {OPTIONS_WORD}</Pill>}
+                  {r.tested.includes("highTightFlag") && <Pill tone="accent" title={HTF_TESTED}>high tight flag · {HTF_WORD}</Pill>}
                   {!r.charted && <span className="text-muted" title="Not on this session's chart shortlist: gap, 52-week high and chart setups are not read.">no chart</span>}
                 </div>
                 {r.fromHigh != null && <div className="text-muted">{r.fromHigh >= 0 ? "at its 52-wk high" : `${pct(-r.fromHigh)} below 52-wk high`}</div>}
@@ -330,10 +331,14 @@ function Sentiment({ r }: { r: BoardRow }) {
 
 const OPTIONS_EV = optionsEvidenceFrom(optionsLeanResults);
 const OPTIONS_TESTED = OPTIONS_EV
-  ? `Options calls-heavy (top fifth by call share): ${OPTIONS_EV.passed20 ? "passed" : "did not pass"} at 20 sessions on history (${OPTIONS_EV.from} to ${OPTIONS_EV.to}), on the site's list of US stocks worth $100 million or more at any price, today's listings only${OPTIONS_EV.afterCost === false ? "; it did not clear the 0.5% round-trip cost check" : ""}. Register ${OPTIONS_EV.registerId}.`
+  ? `Options calls-heavy (top fifth by call share): ${OPTIONS_EV.passed20 ? "passed" : "did not pass"} at 20 sessions on history (${OPTIONS_EV.from} to ${OPTIONS_EV.to}), on the site's list of US stocks worth $100 million or more at any price, today's listings only${OPTIONS_EV.afterCost === false ? "; it did not clear the 0.5% round-trip cost check" : ""}.${correctionSentence(OPTIONS_EV.registerId)} Register ${OPTIONS_EV.registerId}.`
   : "Options calls-heavy: the history test's results file was not read.";
 const HTF_PASSED = breakoutResults.passed.some((p) => p.kind === "equity" && p.id === "highTightFlag");
-const HTF_TESTED = `High tight flag: ${HTF_PASSED ? "passed" : "did not pass"} on stocks in the breakout history (today's listings, five years); it did not beat the average there.`;
+const HTF_TESTED = `High tight flag: ${HTF_PASSED ? "passed" : "did not pass"} on stocks in the breakout history (today's listings, five years); it did not beat the average there.${HTF_PASSED ? correctionSentence(breakoutResults.registerId) : ""}`;
+// sig1/sig2: a history pass is shown as a plain "passed" only when it survives the whole-register correction; the options
+// cell passed before costs only, so it is a pass in part.
+const OPTIONS_WORD = OPTIONS_EV?.passed20 ? passWord(OPTIONS_EV.registerId, OPTIONS_EV.afterCost === false) : "not passed";
+const HTF_WORD = HTF_PASSED ? passWord(breakoutResults.registerId, true) : "not passed";
 
 function Assets({ assets, builtAt, onOpen }: { assets: AssetRead[]; builtAt: string; onOpen?: Open }) {
   const classes: AssetClass[] = ["coin", "commodity", "currency"];
@@ -433,11 +438,11 @@ function Verdicts() {
         </div>
       ))}
       <div>
-        <span className="font-medium">Options calls-heavy, 20 sessions:</span> <Pill tone="accent">{OPTIONS_EV?.passed20 ? "passed" : "not passed"}</Pill>
+        <span className="font-medium">Options calls-heavy, 20 sessions:</span> <Pill tone="accent">{OPTIONS_WORD}</Pill>
         <p className="text-xs text-muted">{OPTIONS_TESTED}</p>
       </div>
       <div>
-        <span className="font-medium">High tight flag on stocks:</span> <Pill tone="accent">{HTF_PASSED ? "passed" : "not passed"}</Pill>
+        <span className="font-medium">High tight flag on stocks:</span> <Pill tone="accent">{HTF_WORD}</Pill>
         <p className="text-xs text-muted">{HTF_TESTED}</p>
       </div>
       <p className="text-xs text-muted">The ingredients failed one at a time; whether they work together is what the forward test below asks.</p>

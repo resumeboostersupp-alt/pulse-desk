@@ -15,11 +15,12 @@ import { SPIKE_FREE_SQL, SPIKE_OK_WITH } from "./formulas2/spikes.ts";
 import { jumpWhy, newestJump } from "./ratings4/newest-jump.ts";
 import { gunzipSync, gzipSync } from "node:zlib";
 import type { Sql } from "./db.ts";
+import { isPlaceholderClose, PLACEHOLDER_NOTE } from "./universe-wide.ts";
 import { lastClosedSession, previousSession, sessionsBetween } from "./nyse-calendar.ts";
 import { prevNoteText } from "./prev-close.ts";
 import type { DayBar, Reading, VerdictCode } from "./signals/asset-signal.ts";
 import {
-  FLAT_TEXT, LEFT_OUT_TEXT, MOVE_AS_OF_SLACK, movesText, sessionMoves, LONG_RANGE, ORDER_SQL, RANGE52_SPAN_DAYS, readingText, SHORT_RANGE, addDay, bandOf, cleanEveryQuery, dollarVolume, exchangeOf, kindOf, leftOutReason, liquidityOf, measurePack, mergePack, normaliseSymbol, parseSparkSeries, shownRank, whereOf, withNewestRead, whyText, gapText,
+  FLAT_TEXT, LEFT_OUT_TEXT, MOVE_AS_OF_SLACK, movesText, sessionMoves, LONG_RANGE, ORDER_SQL, RANGE52_SPAN_DAYS, readingText, SHORT_RANGE, addDay, bandOf, cleanEveryQuery, dollarVolume, exchangeOf, kindOf, leftOutReason, liquidityFor, measurePack, mergePack, normaliseSymbol, parseSparkSeries, shownRank, whereOf, withNewestRead, whyText, gapText,
   type Band, type EveryQuery, type ExchangeId, type Kind, type LeftOut, type Liquidity, type Pack,
 } from "./screener-every.ts";
 import { OUTSIDE_RECORD_NOTE, outsideRecord, sectorOfSic } from "./screener-scan.ts";
@@ -429,7 +430,7 @@ function rowOfBase(u: UniRow, ctx: Ctx, pack: Pack | null, scanDay: { day: strin
   const dv = dollarVolume(pack);
   const dollars = dv.value ?? msDollars;
   const dvBasis = dv.value != null ? dv.basis : msDollars != null ? "marketstack" : null;
-  const liquidity = liquidityOf(dollars);
+  const liquidity = liquidityFor(dollars, dvBasis);
   if (inScan && scanDay) {
     // The nightly scan's own row and the Signal card's own verdict for the same session.
     const sig = ctx.signals.day === scanDay.day ? ctx.signals.all[u.symbol] : undefined;
@@ -486,6 +487,15 @@ function rowOfBase(u: UniRow, ctx: Ctx, pack: Pack | null, scanDay: { day: strin
   const close = !hidden && u.price != null ? Number(u.price) : m.close;
   const day = !hidden && uDay ? uDay : m.day;
   if (close == null || !(close > 0) || !day) return null;
+  // audit15/sig2: a stored close of $0.001 or less is a source placeholder (universe-wide.ts PLACEHOLDER_CLOSE): the row
+  // is kept, with no price, move, volume figure or reading, and says why (a real close after one is no 249,900% move).
+  if (isPlaceholderClose(close) || isPlaceholderClose(m.close)) {
+    return {
+      ...base, close: null, day, source: u.price_source, ret1: null, ret5: null, ret20: null, z: null,
+      rel_vol: null, dollar_vol: null, dv_basis: null, liquidity: null, high63: null, low63: null, verdict: null, reading: null, rank: null, bars: m.bars,
+      why: PLACEHOLDER_NOTE, ...ev(day), range52: null, high52: null, reason: null,
+    };
+  }
   if (m.day && m.day >= day && !newest.moved) {
     const rank = shownRank(m.verdict, m.reading, m.score, liquidity);
     return {

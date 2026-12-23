@@ -7,6 +7,8 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadOpportunities } from "@/lib/screener-every.functions";
 import { PART_TEXT, OPPS_JUDGE_ON, type Opp, type Part } from "@/lib/screener-opps";
+import { RECORD_SHOW_MIN } from "@/lib/screener-best";
+import { unlabelledWords } from "@/lib/sig2/unlabelled";
 import type { OppsPage } from "@/lib/screener-opps.server";
 import { LIQUIDITY_LABEL, type Liquidity } from "@/lib/screener-every";
 import { fmtSignedPct } from "@/components/ui/format";
@@ -85,8 +87,10 @@ export function Opportunities({ onOpen }: { onOpen: (symbol: string, name: strin
         <p className="mt-1 text-xs text-muted" data-opps-record>
           {r?.verdict
             ? `Record (register 2026-12-20-screener3-opportunities-forward): ${r.verdict}, ${r.sessions} sessions; agreeing BUYs ${pct(r.diff)} a name over 20 sessions against BUYs alone, after costs${r.t != null ? ` (t ${r.t.toFixed(1)})` : ""}.`
+            : r && r.graded && r.graded < RECORD_SHOW_MIN
+              ? `Record so far: ${r.graded} session${r.graded === 1 ? "" : "s"} graded, too few to show figures yet (from ${RECORD_SHOW_MIN} sessions, 20 sessions on, against SPY after costs).`
             : r && r.graded
-              ? `Record so far (not judged until ${OPPS_JUDGE_ON} or 60 sessions): ${r.graded} sessions graded; agreeing BUYs ${pct(r.agree)} vs SPY after costs over 20 sessions, BUYs alone ${pct(r.alone)}, difference ${pct(r.diff)}${r.t != null ? ` (t ${r.t.toFixed(1)})` : ""}.`
+              ? `Record so far (not judged until ${OPPS_JUDGE_ON} or 60 sessions): ${r.graded} sessions graded; agreeing BUYs ${pct(r.agree)} vs SPY after costs over 20 sessions, BUYs alone ${pct(r.alone)}, difference ${pct(r.diff)}${r.t != null ? ` (t ${r.t.toFixed(1)})` : ""}.${unlabelledWords(r.unlabelled) ? ` ${unlabelledWords(r.unlabelled)}` : ""}`
               : view.recordWritten
                 ? `Record: ${view.recordWritten} session${view.recordWritten === 1 ? "" : "s"} written, none graded yet; the first grade is after the ${view.firstGradeDay} close (20 sessions on, against SPY after costs).`
                 : "Record: the first session is written after the 2026-12-21 close and graded 20 sessions later against SPY after costs."}

@@ -17,6 +17,7 @@
 //   ORDER      tradable first, then evidence (high first), then usual dollar volume (high first), then symbol.
 import { fnv1a } from "./signals/forward.ts";
 import { ratingEvidence } from "./rating-evidence.ts";
+import type { UnlabelledLast, UnlabelledTally } from "./sig2/unlabelled.ts";
 
 export const OPPS_ID = "2026-12-20-screener3-opportunities-forward";
 export const OPPS_KIND = "screener3-opps-day";
@@ -67,6 +68,10 @@ export type OppOutcome = {
   /** agree minus alone this session (null when either group is empty): the judged series. */
   diff: number | null;
   thin: { n: number; mean: number | null };
+  /** sig2: names left unlabelled because a stored split falls between the two closes (2026-12-23-sig2-pack-label-splits). */
+  splitUnlabelled?: string[];
+  /** sig2 (descriptive, 2026-12-23-sig2-unlabelled-last-close-read): tradable unlabelled names to their last stored close. */
+  unlabelledLast?: UnlabelledLast[];
 };
 const mean = (xs: readonly number[]) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null);
 
@@ -116,7 +121,15 @@ export type OppsSummary = {
   sessions: number; graded: number; agreeNames: number; aloneNames: number;
   diff: number | null; t: number | null; agree: number | null; alone: number | null; thin: number | null; placeboT: number | null;
   verdict: "passed" | "did not pass" | "too few to tell" | "void" | null;
+  /** sig2 (descriptive): names the graded sessions left unlabelled, those a split left out, and how many had a last close, with their mean. */
+  unlabelled?: UnlabelledTally;
 };
+
+/** sig2 (descriptive, never judged): the unlabelled names across graded outcomes. */
+export function unlabelledOf(outcomes: ReadonlyArray<{ unlabelled: number; splitUnlabelled?: string[]; unlabelledLast?: UnlabelledLast[] }>): UnlabelledTally {
+  const last = outcomes.flatMap((o) => o.unlabelledLast ?? []);
+  return { n: outcomes.reduce((s, o) => s + o.unlabelled, 0), split: outcomes.reduce((s, o) => s + (o.splitUnlabelled?.length ?? 0), 0), last: last.length, mean: mean(last.map((r) => r[2])) };
+}
 
 /** The running figures, and the verdict once due (on or after OPPS_JUDGE_ON, or at OPPS_JUDGE_AT graded sessions). */
 export function summariseOpps(outcomes: readonly OppOutcome[], today: string, nwT: (xs: readonly number[], lag: number) => number | null): OppsSummary {
@@ -138,5 +151,6 @@ export function summariseOpps(outcomes: readonly OppOutcome[], today: string, nw
   return {
     sessions: both.length, graded: outcomes.length, agreeNames, aloneNames: outcomes.reduce((s, o) => s + o.alone.n, 0),
     diff: m, t, agree: avg((o) => o.agree.mean), alone: avg((o) => o.alone.mean), thin: avg((o) => o.thin.mean), placeboT, verdict,
+    unlabelled: unlabelledOf(outcomes),
   };
 }

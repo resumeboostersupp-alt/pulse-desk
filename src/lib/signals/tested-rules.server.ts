@@ -44,8 +44,9 @@ export async function testedRulesFiring(sql: Sql): Promise<Map<string, FiringRul
   const record = wlRuleRecord(verdict ? asJson<Verdict>(verdict.value) : null, WL_FORWARD_ID);
   const ratings = rows.find((r) => r.key === RATINGS_KEY);
   if (record && ratings) {
-    const view = asJson<{ rows: Record<string, [number, number, number, number | null]> }>(ratings.value);
-    for (const [s, r] of Object.entries(view.rows ?? {})) if (r[2] > 0) out.set(s, [...(out.get(s) ?? []), { id: WL_RULE_ID, name: WL_RULE_NAME, record }]);
+    const view = asJson<{ day?: string; rows: Record<string, [number, number, number, number | null]> }>(ratings.value);
+    const day = typeof view.day === "string" ? view.day.slice(0, 10) : undefined;
+    for (const [s, r] of Object.entries(view.rows ?? {})) if (r[2] > 0) out.set(s, [...(out.get(s) ?? []), { id: WL_RULE_ID, name: WL_RULE_NAME, record, ...(day ? { day } : {}) }]);
   }
   return out;
 }

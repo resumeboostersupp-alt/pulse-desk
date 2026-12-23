@@ -1,0 +1,22 @@
+# sig2 failing-first: src/lib/sig2/sig2.test.ts (first 9 tests) run against the code before this round's src changes (the new sig2 modules present). 2026-12-23.
+✔ splits: a split after the session and on or before the horizon day leaves the name unlabelled; others are kept (0.822334ms)
+✔ splits: both stores are read (Marketstack by its own spelling or the queue's, Yahoo's list), only inside the window (3534.6295ms)
+✖ unlabelled names: the excess to the last stored close after cost is read; a name with no close after the session is not (10.610541ms)
+✖ FINRA short volume (sig-12 script): z uses the stock's own 60 sessions before t, deciles need 100 names, weeks are ISO weeks (0.96775ms)
+✖ Best buys: a name left out by a split is counted and named, and does not hold the session's grade back (1264.535667ms)
+✖ Opportunities: a tradable name with no horizon close is read to its last stored close, described only (752.089ms)
+✖ liquid needs a usual figure: one heavy session does not make a name tradable; thin stands from any figure (0.8645ms)
+✖ Best buys tier A: a passing rule's firing counts only for a BUY of the session it was read for (0.098542ms)
+✖ a $0.0001 placeholder close is no price, no move and no reading on the every-stock list (3.733792ms)
+ℹ pass 2
+ℹ fail 7
+# the failures' first lines, in order:
+  TypeError: unlabelledOf is not a function
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'scripts/backtest-sig12-shortvol.mjs' imported from src/lib/sig2/sig2.test.ts
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+    actual: undefined,
+    expected: [ 'REV' ],
+  TypeError: Cannot read properties of undefined (reading 'map')
+  TypeError: liquidityFor is not a function
+  TypeError: firingSession is not a function
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /isPlaceholderClose\(close\) \|\| isPlaceholderClose\(m\.close\)/. Input:

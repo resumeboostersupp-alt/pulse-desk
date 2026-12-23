@@ -8,10 +8,14 @@ import { lastClosedSession, newYorkNow, sessionCloseMs, sessionsBetween } from "
 import { readNextEarnings } from "./next-earnings.server.ts";
 import type { NextEarnings } from "./next-earnings.ts";
 import {
-  BEST_FROM, BEST_HORIZONS, BEST_ID, BEST_JUDGED_AT, BEST_KIND, BEST_KIND_AT, bestIsDue, bestRecordOf, cellOf, gradeBest, judgeBest, rankBest, ruleLineText,
+  BEST_FROM, BEST_HORIZONS, BEST_ID, BEST_JUDGED_AT, BEST_KIND, BEST_KIND_AT, bestIsDue, bestRecordOf, cellOf, firingSession, gradeBest, judgeBest, passingFor, rankBest, ruleLineText,
   type Best, type BestCard, type BestDetail, type BestHorizon, type BestInput, type BestOutcome, type RuleLine,
 } from "./screener-best.ts";
 import { readOppInputs, sessionUnread } from "./screener-opps.server.ts";
+import { oppCost } from "./screener-opps.ts";
+import { decidedShare, type LabelMap } from "./sig2/pack-splits.ts";
+import { readUnlabelledLast } from "./sig2/unlabelled.server.ts";
+import type { UnlabelledLast } from "./sig2/unlabelled.ts";
 import { neweyWestT, sessionAfter } from "./signals/forward.ts";
 
 export const BEST_CARD_KEY = "screener4-best-card";
@@ -19,11 +23,14 @@ export const BEST_RULES_KEY = "screener4-best-rules";
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 const page = (x: string) => x.replace(/\./g, "-");
 
-/** symbol -> the passing rules (register ids) that picked it today: tested board rules and active learned rules. */
-export async function passingRules(sql: Sql): Promise<{ by: Map<string, string[]>; names: Map<string, { name: string; line: string }>; boardAt: string | null }> {
-  const by = new Map<string, string[]>();
+/**
+ * symbol -> the passing rules (register ids) that picked it, each with the session it was read for: tested board rules
+ * and active learned rules. sig2: the session lets a firing count only for a BUY of that session (firingSession).
+ */
+export async function passingRules(sql: Sql): Promise<{ by: Map<string, Array<{ id: string; day: string | null }>>; names: Map<string, { name: string; line: string }>; boardAt: string | null }> {
+  const by = new Map<string, Array<{ id: string; day: string | null }>>();
   const names = new Map<string, { name: string; line: string }>();
-  const add = (s: string, id: string) => by.set(page(s), [...new Set([...(by.get(page(s)) ?? []), id])]);
+  const add = (s: string, id: string, day: string | null) => by.set(page(s), [...(by.get(page(s)) ?? []), { id, day }]);
   const [{ readBoardLite }, { BOARD_MARKET_RULES, boardRuleRecord }, { recordPasses, recordLine }] = await Promise.all([
     import("./signals/strip.server.ts"), import("./signals/records.ts"), import("./signals/asset-signal.ts"),
   ]);
@@ -33,14 +40,15 @@ export async function passingRules(sql: Sql): Promise<{ by: Map<string, string[]
     const r = boardRuleRecord(sig.id);
     if (!r || !recordPasses(r.record)) continue;
     names.set(r.record.registerId, { name: r.name, line: recordLine(r.record) });
-    for (const f of sig.firings ?? []) add(String(f.symbol), r.record.registerId);
+    const day = firingSession(sig.asOf, (ms) => lastClosedSession(ms, 15));
+    for (const f of sig.firings ?? []) add(String(f.symbol), r.record.registerId, day);
   }
   const learned = await (await import("./signals/tested-rules.server.ts")).testedRulesFiring(sql).catch(() => new Map());
-  for (const [s, rules] of learned as Map<string, Array<{ name: string; record: import("./signals/asset-signal.ts").RuleRecord }>>) {
+  for (const [s, rules] of learned as Map<string, Array<{ name: string; record: import("./signals/asset-signal.ts").RuleRecord; day?: string }>>) {
     for (const f of rules) {
       if (!recordPasses(f.record)) continue;
       names.set(f.record.registerId, { name: f.name, line: recordLine(f.record) });
-      add(s, f.record.registerId);
+      add(s, f.record.registerId, f.day ?? null);
     }
   }
   return { by, names, boardAt: board?.at ?? null };
@@ -48,9 +56,10 @@ export async function passingRules(sql: Sql): Promise<{ by: Map<string, string[]
 
 export async function readBestInputs(sql: Sql, last: string): Promise<{ inputs: BestInput[]; names: Map<string, { name: string; line: string }>; valueAsOf: string | null; laggardAsOf: string | null; boardAt: string | null }> {
   const [got, pass] = await Promise.all([readOppInputs(sql, last), passingRules(sql)]);
-  // A board rule names a $1B+ scan stock on the board's own session; it counts only for a BUY on that session's close.
+  // A board rule names a $1B+ scan stock on the board's own session; it counts only for a BUY on that session's close
+  // (sig2, register 2026-12-23-sig2-best-tier-a-session: checked, not assumed).
   return {
-    inputs: got.inputs.map((x) => ({ ...x, passing: x.inScan ? pass.by.get(x.symbol) ?? [] : [] })),
+    inputs: got.inputs.map((x) => ({ ...x, passing: x.inScan ? passingFor(pass.by.get(x.symbol) ?? [], x.day) : [] })),
     names: pass.names, valueAsOf: got.valueAsOf, laggardAsOf: got.laggardAsOf, boardAt: pass.boardAt,
   };
 }
@@ -128,6 +137,8 @@ type Deps = {
   stored: string | null; until: number; today: string;
   closesFor: (symbols: readonly string[], a: string, b: string) => Promise<Map<string, [number | null, number | null]>>;
   spyFor: (days: readonly string[]) => Promise<Map<string, number>>;
+  /** sig2: the last-close read of unlabelled names (tests inject it); default: the store. */
+  lastFor?: (names: ReadonlyArray<readonly [string, number]>, day: string, h: string) => Promise<UnlabelledLast[]>;
 };
 
 /**
@@ -159,9 +170,10 @@ export async function gradeBestRecords(sql: Sql, o: Deps): Promise<{ graded: num
       if (!detail?.top) break;
       const syms = [...new Set([...detail.top.map((r) => r[0]), ...detail.pool.map((r) => r[0])])];
       const closes = await o.closesFor(syms, day, hd);
-      const labelled = detail.top.filter((r) => (closes.get(r[0])?.[1] ?? 0) > 0).length;
       // sig1 (register 2026-12-23-sig1-insider-evidence-known-by-close): wait for 95% of the names, as Opportunities does.
-      if (detail.top.length && labelled / detail.top.length < 0.95 && sessionsBetween(hd, o.stored) < 3) {
+      // sig2 (2026-12-23-sig2-pack-label-splits): a name left out only by a split counts as decided.
+      const split = ((closes as LabelMap).split ?? []).filter((s) => detail!.top.some((r) => r[0] === s));
+      if (detail.top.length && decidedShare(detail.top.map((r) => r[0]), closes, split) < 0.95 && sessionsBetween(hd, o.stored) < 3) {
         waiting++;
         continue;
       }
@@ -171,6 +183,11 @@ export async function gradeBestRecords(sql: Sql, o: Deps): Promise<{ graded: num
         waiting++;
         continue;
       }
+      if (split.length) out.splitUnlabelled = split;
+      // sig2 (descriptive, 2026-12-23-sig2-unlabelled-last-close-read): the top's other unlabelled names.
+      const sp = new Set(split);
+      const unl = detail.top.filter((r) => !sp.has(r[0]) && !((closes.get(r[0])?.[0] ?? 0) > 0 && (closes.get(r[0])?.[1] ?? 0) > 0)).map((r) => [r[0], r[3]] as const);
+      if (unl.length) out.unlabelledLast = await (o.lastFor ?? ((n, a, b) => readUnlabelledLast(sql, n, a, b, oppCost)))(unl, day, hd).catch(() => []);
       await sql`insert into estimates (kind, subject, slot, due_at, graded_at, quoted, outcome, detail)
         values (${BEST_KIND_AT[h]}, 'stocks', ${day}, now(), now(), ${out.top.mean}, ${JSON.stringify(out)}::jsonb, ${JSON.stringify({ registerId: BEST_ID, day, horizon: h })}::jsonb)
         on conflict (kind, subject, slot) do nothing`;

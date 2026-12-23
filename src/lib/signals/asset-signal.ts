@@ -350,7 +350,11 @@ export function recordLine(r: RuleRecord): string {
 }
 
 /** A tested rule from Today's board that fires for this market. */
-export type FiringRule = { id: string; name: string; record: RuleRecord };
+export type FiringRule = {
+  id: string; name: string; record: RuleRecord;
+  /** sig2: the session the firing was read for (a learned rule: its ratings view's day), when known. */
+  day?: string;
+};
 
 export type CardReading = {
   reading: Reading;

@@ -57,6 +57,8 @@ export type SessionOutcome = {
   placebo: ArmTally;
   /** Per labelled name: [symbol, arm, excess after costs] (the judge and any audit recompute from these). */
   names: Array<[string, ArmId, number]>;
+  /** sig2: names left unlabelled because a stored split falls between the two closes (2026-12-23-sig2-pack-label-splits). */
+  splitUnlabelled?: string[];
 };
 
 const isBuy = (r: RecordRow) => r[1] === "buy" || r[2] === 1 || r[2] === 2;
@@ -70,12 +72,14 @@ export function armOf(r: RecordRow): ArmId {
 const mean = (xs: readonly number[]) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null);
 
 /** Whether a recorded session may be graded now: READY_SHARE of the names hold both closes, or the horizon is old. */
-export function readyToGrade(rows: readonly RecordRow[], closes: ReadonlyMap<string, [number | null, number | null]>, sessionsPastHorizon: number): boolean {
+export function readyToGrade(rows: readonly RecordRow[], closes: ReadonlyMap<string, [number | null, number | null]>, sessionsPastHorizon: number, split: readonly string[] = []): boolean {
   if (sessionsPastHorizon >= GIVE_UP_SESSIONS || !rows.length) return true;
   let have = 0;
+  // sig2 (2026-12-23-sig2-pack-label-splits): a name left out only by a split is decided, so it does not hold the wait.
+  const sp = new Set(split);
   for (const [s] of rows) {
     const c = closes.get(s);
-    if (c && c[0]! > 0 && c[1]! > 0) have++;
+    if (sp.has(s) || (c && c[0]! > 0 && c[1]! > 0)) have++;
   }
   return have / rows.length >= READY_SHARE;
 }
