@@ -73,6 +73,7 @@ export const RESULTS_FILES: Record<string, () => Promise<Record<string, unknown>
   "src/lib/sentiment5/flows-results.ts": () => import("./sentiment5/flows-results.ts"),
   "src/lib/outside1/ladder-results.ts": () => import("./outside1/ladder-results.ts"),
   "src/lib/bets14/results.ts": () => import("./bets14/results.ts"),
+  "src/lib/weak2/input-age-results.ts": () => import("./weak2/input-age-results.ts"),
   "src/lib/outside2/class-results.ts": () => import("./outside2/class-results.ts"),
   "src/lib/outside3/edge-results.ts": () => import("./outside3/edge-results.ts"),
   "src/lib/revgrowth-results.ts": () => import("./revgrowth-results.ts"),

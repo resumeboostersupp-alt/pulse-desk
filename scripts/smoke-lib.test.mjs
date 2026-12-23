@@ -26,6 +26,10 @@ test("text problems: NaN, undefined, Invalid Date, Infinity, [object Object]; no
   assert.deepEqual(textProblems("ratio -Infinity x").map((p) => p.id), ["Infinity"]);
   assert.deepEqual(textProblems("value [object Object]").map((p) => p.id), ["[object Object]"]);
   assert.deepEqual(textProblems("Nanny stocks, undefinedness, InfinityWard, nan-tagged, null hypothesis"), []);
+  // weak2: company names that start with the word (the live check's four red runs of 2026-12-22/23, exploder/drivers)
+  assert.deepEqual(textProblems("▸ INR Infinity Natural Resources Inc. $11.22 +0.5%"), []);
+  assert.deepEqual(textProblems("Infinity Pharmaceuticals, Infinity Q Capital"), []);
+  for (const leak of ["up Infinity% today", "$Infinity", "ratio Infinity x", "gain Infinity", "Infinity days left", "(Infinity)"]) assert.deepEqual(textProblems(leak).map((p) => p.id), ["Infinity"], leak);
   assert.ok(textProblems("x".repeat(100) + " NaN " + "y".repeat(100))[0].sample.length < 100);
 });
 

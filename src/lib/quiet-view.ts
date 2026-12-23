@@ -69,7 +69,10 @@ export function quietDecision(url: string, cookieHeader: string | null | undefin
  */
 export function applyQuietView(url: string, cookieHeader: string | null | undefined, headers: Headers): boolean {
   const d = quietDecision(url, cookieHeader);
-  if (d.setCookie) headers.append("set-cookie", d.setCookie);
+  // weak2: the middleware can pass one answer through twice (the deployed ?quiet=1 answer of 2026-12-23 09:00Z carried
+  // two identical pd_quiet cookies): the cookie is added once.
+  const already = typeof headers.getSetCookie === "function" ? headers.getSetCookie() : (headers.get("set-cookie") ?? "").split(/,\s*(?=[^;=\s]+=)/);
+  if (d.setCookie && !already.includes(d.setCookie)) headers.append("set-cookie", d.setCookie);
   if (!d.quiet) return false;
   if (!(headers.get("content-security-policy") ?? "").includes("connect-src 'self';")) headers.append("content-security-policy", QUIET_CSP);
   headers.set("cache-control", "private, no-store");
