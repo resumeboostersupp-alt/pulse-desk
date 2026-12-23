@@ -9,6 +9,22 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Buy signals, round 1: two empty records repaired, overstated labels corrected",
+    changes: [
+      { kind: "fix", text: "The likely-laggard list could never have been written: it looked for trading volume in a store that keeps none, so every month would have read \"0 eligible\". It now uses the stored volumes, so the list, and the records and the best-buy formula that read it, can start in January." },
+      { kind: "fix", text: "Insider clusters are no longer all marked ineligible for the same missing volume, so their record can label clusters among stocks that trade $1M a day." },
+      { kind: "fix", text: "Opportunities and Best buys count an insider purchase only once it was public by that day's close, and no longer count a filing with no named insider." },
+      { kind: "fix", text: "Breakout pills, buying windows, the commodity direction chip and the options lean no longer say \"passed\" for history passes that do not survive the site-wide check for chance passes; they say so plainly." },
+      { kind: "fix", text: "The monthly stocks list says its model failed its history tests, instead of \"untested\"." },
+      { kind: "fix", text: "The squeeze summary now leads with the finding that matters: no edge against stocks that swing as much." },
+      { kind: "fix", text: "The reasons beside a BUY say that the trend, MACD and RSI parts each showed no edge on their own." },
+      { kind: "fix", text: "The Best buys record shows its t only once enough sessions are graded for overlapping windows to matter less, and gives the random-10 baseline beside its figures." },
+      { kind: "model", text: "The model rating's chance now shows how often any stock beat SPY on the same dates (41%), so a 60% reads against the right baseline." },
+      { kind: "fix", text: "The Screener's insider column says \"none filed\" only from a filing list read in the last 30 days." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Weakness round 1: a quiet view, key-page screenshots each deploy, guards against bad merges",
     changes: [
       { kind: "feature", text: "Add ?quiet=1 to any page address and that browser session opens no connection to any other site (no live streams, no outside scripts): prices come from the site's own reads, so the desk can be viewed from a network an exchange refuses." },
