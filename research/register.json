@@ -9954,6 +9954,51 @@
         "4. The kill clause and margins of the rule are unchanged. Weather's b returns to a positive value only through a later registered weather test that passes, or a later owner decision recorded as an amendment here."
       ],
       "why": "Live record read by models8 (2026-12-23-models8-live-scorecard-read): on 868 graded Weather rows the site's own forecast scored Brier 0.125 against the price's 0.101 (day-clustered t 4.2), and the fitted weight on it in 2026-12-23-models8-bet-pick-pooled-held-out was 0. The owner decided the shown pick should follow the price. Recorded before any page shows the change, so the date of the switch is visible."
+    },
+    {
+      "id": "2026-12-23-sig1-laggard-dollar-volume",
+      "registered": "2026-12-23",
+      "registeredAt": "2026-12-23T07:14Z",
+      "family": "sig1-2026-12-23",
+      "planItem": "owner 2026-12-23: \"Can we audit our buy signals and indicators 20 times as well\" (sig1, round 1 of 20, break-it checks). Amendment, entered before any list exists.",
+      "amends": "2026-12-20-learn2-laggard-forward (and so the records that read its lists: 2026-12-22-ratings6-lag-short-forward, the laggard part of 2026-12-20-screener3-opportunities-forward and 2026-12-21-screener4-best-buys-forward, the learn5 formula's veto and 2026-12-21-signals1-best-buys-formula-challenger): where the live list reads each stock's daily volume for the registered 'median 20-session dollar volume' eligibility and cost. Changes no model, input, horizon, cost rule, pass bar, judging date or verdict.",
+      "defect": "The entry names 'closes_daily volume' as the live volume input. closes_daily never stores a volume: every writer inserts null (closes-daily.server.ts, marketstack.server.ts; migrations/0075 says 'volume null from the spark feed'), and one writes 0 for carried rows. learn/laggard.ts liveRows reads a missing volume as 0, so every stock's median dollar volume is 0, no stock is eligible, and every monthly list would be recorded as skipped ('only 0 eligible names'), from the first list (January 2027) on. The unit test that 'live inputs equal the history code's' passes because it hands the code volumes the live store does not have. Found by reading code; no list has been written (the first is due on the first stored session of 2027-01).",
+      "rule": "Each session's dollar volume is a stored close times a stored volume of the SAME row and source, so no share-basis mix is possible: (1) Marketstack's stored daily rows (marketstack_eod close x volume, volume not null); (2) where that store holds fewer than 10 of the 20 sessions, the Screener's stored packs (universe_bars: the nightly scans' close x session volume), when they hold more. A session with no stored volume is MISSING, never 0. The median is taken over the stored sessions among the 20 sessions ending on the list day; a stock with fewer than 10 stored is not eligible ('volume not stored'). The same median feeds the registered cost rule. History is unchanged (its export has every volume, and the history code path gets no override).",
+      "effective": "From the first list written after a deploy carrying this entry (no list exists before it).",
+      "unchanged": "The frozen model lg-1, its 16 inputs, the $1 and $1M thresholds, the 300-name minimum, the top tenth, costs, the 120-session horizon, grading, placebo, pass bar and judging date.",
+      "lookahead": "Only rows dated on or before the list day are read; Marketstack and the packs store each session once it closes.",
+      "expected": "Lists are written (at least 300 eligible names) instead of being skipped; no outcome is predicted.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-23-sig1-laggard-dollar-volume' (amendment, running)."
+    },
+    {
+      "id": "2026-12-23-sig1-insider-cluster-dollar-volume",
+      "registered": "2026-12-23",
+      "registeredAt": "2026-12-23T07:14Z",
+      "family": "sig1-2026-12-23",
+      "planItem": "sig1 round 1 break-it checks. Amendment, entered before any cluster has a label (the first 20-session label is due about 2027-01-22).",
+      "amends": "2026-12-22-ratings5-insider-cluster-forward (grader src/lib/ratings6/insider-grade.server.ts): where the registered eligibility ('median 20-session dollar volume of $1M or more') and the same-session baseline read volume.",
+      "defect": "The grader takes the median of close x coalesce(volume, 0) from closes_daily, whose volume is always null, so every cluster is written 'ineligible: close under $1 or median dollar volume under $1M' and is never labelled, and the baseline of eligible names is always empty. The record would end void (fewer than 40 graded) with nothing measured.",
+      "rule": "Dollar volume as in 2026-12-23-sig1-laggard-dollar-volume (same row and source, Marketstack's stored rows, else the Screener's packs; median over the stored sessions among the 20 ending on the firing session; under 10 stored: not eligible, said as 'volume not stored'). The baseline's names use the same rule. A cluster already written as ineligible ONLY because of the zero volume (its stored dv is 0 or null and its close is $1 or more) and with no label yet is decided again once with this rule; its firing session, close and formation price stay as written. No outcome exists for any such row: eligibility is decided from data on or before the firing session, before any label.",
+      "effective": "From the first grader run after a deploy carrying this entry.",
+      "unchanged": "isPurchase, clustersOf, the known-session timing, horizons, costs, cells, BH, pass bar and judging date.",
+      "lookahead": "As the rule: only rows dated on or before the firing session.",
+      "expected": "Clusters among $1M-a-day names are labelled instead of all being ineligible; no outcome is predicted.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-23-sig1-insider-cluster-dollar-volume' (amendment, running)."
+    },
+    {
+      "id": "2026-12-23-sig1-insider-evidence-known-by-close",
+      "registered": "2026-12-23",
+      "registeredAt": "2026-12-23T07:14Z",
+      "family": "sig1-2026-12-23",
+      "planItem": "sig1 round 1 break-it checks (look-ahead). Amendment, entered before any session of either record is graded (the first 5-session Best buys label is due about 2026-12-30).",
+      "amends": "2026-12-20-screener3-opportunities-forward and 2026-12-21-screener4-best-buys-forward: the 'insiders' reading (2 or more distinct insiders with an open-market purchase, Form 4 code P, dated in the 90 days to the close), and Best buys' wait for late labels.",
+      "defect": "(1) Look-ahead: purchases were counted by trade day only, and the record is written at least 8 hours after the close, so a Form 4 the SEC accepted after the session's close (or stored by the site later) could add +1 evidence to that session and move a name into the recorded top 10 before the market had seen the filing. ratings5's insider record already times purchases by when they were known (knownSession). (2) An empty owner (the column's default '') counted as an insider. (3) Best buys graded a session as soon as 9 of 10 names had a horizon close (a share of 0.9 is not under its 0.9 wait), while the Opportunities grader it was registered to match waits for 95%.",
+      "rule": "(1) A purchase counts for session S only when its known session (the later of the session after its SEC acceptance time, else the session after its filing day, and the session after the site first stored it; src/lib/ratings6/insider-grade.server.ts knownSession) is on or before S. (2) An empty owner is not an insider. (3) Best buys waits while fewer than 95% of the top's names are labelled, for up to 3 sessions past the horizon, as Opportunities does.",
+      "effective": "Sessions written after a deploy carrying this entry. Rows already written (2026-12-21, 12-22 and any before the deploy) stay as written and are graded as written.",
+      "unchanged": "Every other reading, the tiers, order, costs, horizons, placebo, pass bars and judging dates.",
+      "lookahead": "This removes it; nothing after the session's close is read for the formation.",
+      "expected": "A few names a session lose one point of evidence; no outcome is predicted.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-23-sig1-insider-evidence-known-by-close' (amendment, running)."
     }
   ]
 }
