@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type PlayPick = { symbol: string; name: string; sector: string; cap: number; score: number; rank?: number; up12?: boolean | null; month1?: number | null; /** Also in the top tenth over six months. */ six?: boolean; /** Month-ends running on the lead list, this one included. Capped at 13. */ months?: number };
 export type PlayLists = {
@@ -25,7 +26,7 @@ export const playsAnswer = {
 
 export const loadPlays = createServerFn({ method: "GET" }).handler(async (): Promise<PlaysResult> => {
   const { storedAnswer } = await import("@/lib/stored-answer.server");
-  return storedAnswer(playsAnswer).catch((error) => ({ plays: null, updatedAt: null, record: null, unavailable: error instanceof Error ? error.message : "The database did not answer." }));
+  return storedAnswer(playsAnswer).catch((error) => ({ plays: null, updatedAt: null, record: null, unavailable: plainUnavailable(error, "The database did not answer.", "plays.functions.ts") }));
 });
 
 async function readPlays(): Promise<PlaysResult> {
@@ -43,6 +44,6 @@ async function readPlays(): Promise<PlaysResult> {
     const value = rows[0]?.value;
     return { plays: value ? (typeof value === "string" ? (JSON.parse(value) as PlayLists) : value) : null, updatedAt: rows[0]?.at ?? null, record: graded[0] ?? null, unavailable: null };
   } catch (error) {
-    return { plays: null, updatedAt: null, record: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { plays: null, updatedAt: null, record: null, unavailable: plainUnavailable(error, "The database did not answer.", "plays.functions.ts") };
   }
 }

@@ -70,7 +70,8 @@ test("no server function returns a raw error message as its unavailable text", (
   const raw = /unavailable:\s*(?:`[^`]*\$\{)?\s*(?:error|e|err)\s+instanceof\s+Error\s*\?\s*(?:error|e|err)\.message/;
   // Files other rounds own this round (audit15 leaves them to their own builders; listed so the list can only shrink),
   // and the four status readers whose detail the Site status page shows the owner on purpose.
-  const LEFT = new Set(["health-daily.functions.ts", "live-check.functions.ts", "accuracy-check.functions.ts", "actions-runs.functions.ts", "signal.functions.ts", "strip.functions.ts", "rating.functions.ts", "report-card.functions.ts", "top-picks.functions.ts", "plays.functions.ts", "screener.functions.ts", "value.functions.ts", "picks.functions.ts"]);
+  // audit16 swept the nine other rounds' files (signal, strip, rating, report-card, top-picks, plays, screener, value, picks).
+  const LEFT = new Set(["health-daily.functions.ts", "live-check.functions.ts", "accuracy-check.functions.ts", "actions-runs.functions.ts"]);
   const bad = files.filter((f) => raw.test(readFileSync(f, "utf8")) && !LEFT.has(f.split("/").pop() as string));
   assert.deepEqual(bad.map((f) => f.slice(root.length)), []);
 });

@@ -1,6 +1,7 @@
 // bets12: the props graders' pacing (kalshi-grade-pace.ts). Cause: the props-agree grader asked Kalshi about every open
 // unit on every run and a Kalshi 429 read as "grading failed" for a new reason on /api/health. In-memory Postgres, a
 // fake exchange; no network. Times are relative to the clock, so the suite runs the same 120 days ahead.
+import "../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { aliasImports, migratedDb } from "./test-pglite.ts";

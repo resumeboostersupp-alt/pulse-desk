@@ -1,5 +1,6 @@
 // pipeline6 (owner 2026-12-21: "Keep upgrading everything all tabs all data and all formulas"). Every time is injected
 // (relative to a fixed NOW), so the suite reads the same under scripts/clock-ahead.mjs.
+import "../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { commodRows, dividendSubjects, onTodaysBasis } from "./reconcile/wider.ts";

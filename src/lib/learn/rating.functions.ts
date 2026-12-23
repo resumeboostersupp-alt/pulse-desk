@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { plainUnavailable } from "../plain-unavailable.ts";
 
 /**
  * learn1: a stock's winners and losers rating for its Signal card. One kv read (learn1-ratings, written once a session
@@ -62,7 +63,7 @@ export const loadModelRating = createServerFn({ method: "POST" })
       if (!passed) details.push(`The chance itself is not shown: in held-out tests it was no better than the share of all stocks that beat SPY (Brier ${rep.brier?.toFixed(4) ?? "–"} vs ${rep.brierBase?.toFixed(4) ?? "–"}).`);
       return { ...empty, day: view.day, rating: shown, heldBack: held, heldBackWhy: why, chance20: passed ? row[0] : null, chance5: passed ? row[3] : null, details };
     } catch (e) {
-      return { ...empty, unavailable: `The ratings could not be read (${e instanceof Error ? e.message.slice(0, 80) : "error"}).` };
+      return { ...empty, unavailable: plainUnavailable(e, "The ratings could not be read.", "rating.functions.ts") };
     }
   });
 
@@ -225,6 +226,6 @@ export const loadResearch = createServerFn({ method: "GET" }).handler(async (): 
       ...s2,
     };
   } catch (e) {
-    return { results: null, live: null, verdict: null, unavailable: `Could not be read (${e instanceof Error ? e.message.slice(0, 80) : "error"}).` };
+    return { results: null, live: null, verdict: null, unavailable: plainUnavailable(e, "Could not be read.", "rating.functions.ts") };
   }
 });

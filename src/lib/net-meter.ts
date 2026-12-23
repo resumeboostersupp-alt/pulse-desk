@@ -55,6 +55,28 @@ function callerNow(): string {
     return "unknown";
   }
 }
+// audit16 (2026-12-23): a lane step's own requests. The lanes run as five calls at once, and the host may answer
+// several of them in one instance, so "this instance's counts before and after a step" (the lanes' first way) also
+// counted the other lanes' and the pages' requests: on 2026-12-23 the health page listed 13 hosts "reached by a step
+// the lane map does not list for it", among them Kalshi under "sec figures" (74) and "warm feeds" (44), hosts only the
+// bets lane asks. A scope is the step's own tally, carried with its async work (run-lane.server.ts keeps it in an
+// AsyncLocalStorage), and taken when a request starts, as the caller is.
+/** A step's own requests and refusals per host. */
+export type ScopeTally = Map<string, { requests: number; refusals: number }>;
+const SCOPE = Symbol.for("pulse-desk.net-meter.scope");
+type ScopeSource = () => ScopeTally | null;
+/** Set by the lane runner; null to clear. Without one no request is counted in a scope. */
+export function setScopeSource(fn: ScopeSource | null): void {
+  (globalThis as Record<symbol, unknown>)[SCOPE] = fn ?? undefined;
+}
+function scopeNow(): ScopeTally | null {
+  const fn = (globalThis as Record<symbol, unknown>)[SCOPE] as ScopeSource | undefined;
+  try {
+    return (fn && fn()) || null;
+  } catch {
+    return null;
+  }
+}
 const tidy = (v: string, max: number) => v.toLowerCase().replace(/[^a-z0-9_.-]+/g, "").slice(0, max);
 /** The caller's name for an incoming request address: short, fixed in form, nothing from the query but one job switch. */
 export function callerOf(address: string): string {
@@ -133,8 +155,14 @@ export class NetMeter {
   }
 
   /** A request that left the instance, with its answer's status (null: no answer, a timeout or network error). */
-  noteRequest(host: string, status: number | null, challenge = false, caller: string | null = null): void {
+  noteRequest(host: string, status: number | null, challenge = false, caller: string | null = null, scope: ScopeTally | null = null): void {
     if (host && (challenge || (status != null && REFUSAL_STATUSES.has(status)))) this.lastRefusal.set(host, { status, challenge, at: this.clock() });
+    if (host && scope) {
+      const u = scope.get(host) ?? { requests: 0, refusals: 0 };
+      u.requests++;
+      if (challenge || (status != null && REFUSAL_STATUSES.has(status))) u.refusals++;
+      scope.set(host, u);
+    }
     if (host && caller) {
       const hour = hourOf(this.clock());
       const key = `${hour}|${host}|${caller}`;
@@ -225,6 +253,7 @@ export function meteredFetch(inner: typeof fetch, meter: NetMeter): typeof fetch
       return Promise.resolve(new Response("", { status: 403, headers: { [GATE_HEADER]: "personal-use-terms", "content-type": "text/plain" } }));
     }
     const caller = host ? callerNow() : null;
+    const scope = host ? scopeNow() : null;
     const turn = host ? (hostGate()?.(host, init?.signal ?? (typeof input === "object" && "signal" in input ? (input as Request).signal : null)) ?? null) : null;
     if (turn) {
       return turn.then((t) => {
@@ -240,13 +269,13 @@ export function meteredFetch(inner: typeof fetch, meter: NetMeter): typeof fetch
         return sent.then(
           (res) => {
             t.release();
-            meter.noteRequest(host, res.status, isChallenge(res), caller);
+            meter.noteRequest(host, res.status, isChallenge(res), caller, scope);
             meter.noteHeaders(host, res.headers);
             return res;
           },
           (e) => {
             t.release();
-            meter.noteRequest(host, null, false, caller);
+            meter.noteRequest(host, null, false, caller, scope);
             throw e;
           },
         );
@@ -256,12 +285,12 @@ export function meteredFetch(inner: typeof fetch, meter: NetMeter): typeof fetch
     if (!host) return p;
     return p.then(
       (res) => {
-        meter.noteRequest(host, res.status, isChallenge(res), caller);
+        meter.noteRequest(host, res.status, isChallenge(res), caller, scope);
         meter.noteHeaders(host, res.headers);
         return res;
       },
       (e) => {
-        meter.noteRequest(host, null, false, caller);
+        meter.noteRequest(host, null, false, caller, scope);
         throw e;
       },
     );

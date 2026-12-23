@@ -1,6 +1,7 @@
 // The drivers view on the wire: shared catalysts sent once, rows rebuilt exactly. No network, no database.
 //
 //   node --experimental-strip-types --test src/lib/drivers-pack.test.ts
+import "../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { packDriversView, unpackDriversView } from "./drivers-pack.ts";

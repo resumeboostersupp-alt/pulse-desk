@@ -1,6 +1,7 @@
 // audit13 (round 2 of 5 of the owner's "Audit everything. Data formulas and edges and upgrade any weakenesses"): the
 // data items. Pure or in-memory; no network. Dates are relative to the clock, so the suite runs the same 120 days on.
 //   node --experimental-strip-types --test src/lib/audit13/data.test.ts
+import "../../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { aliasImports } from "../test-pglite.ts";

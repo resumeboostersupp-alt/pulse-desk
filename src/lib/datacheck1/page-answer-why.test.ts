@@ -3,6 +3,7 @@
 // threw "Kalshi is cooling off after a refusal", and each board read as empty with no cause named. A priced answer that
 // comes back empty while an exchange is paused now says so, and the note reads as a step cut short. Failing first: on
 // main's stored-answer.server.ts the note names no cause. PGLite, no network.
+import "../../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { aliasImports, DB_STUB, migratedDb } from "../test-pglite.ts";

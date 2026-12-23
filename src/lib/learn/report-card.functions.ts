@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { ReportCard } from "./report-card.ts";
+import { plainUnavailable } from "../plain-unavailable.ts";
 
 /**
  * learn5 item 1: the report card of every BUY and SELL rating, one kv row (learn5-report-card) kept by the
@@ -13,6 +14,6 @@ export const loadReportCard = createServerFn({ method: "GET" }).handler(async ()
     const card = await readReportCard(await getSql());
     return { card, unavailable: card ? null : "The report card has not been written yet: the nightly ratings job writes it after the grades." };
   } catch (e) {
-    return { card: null, unavailable: `Could not be read (${e instanceof Error ? e.message.slice(0, 80) : "error"}).` };
+    return { card: null, unavailable: plainUnavailable(e, "Could not be read.", "report-card.functions.ts") };
   }
 });

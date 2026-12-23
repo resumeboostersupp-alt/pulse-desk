@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { StripView } from "@/lib/signals/strip.server";
 import { isStripTab } from "@/lib/signals/registry";
+import { plainUnavailable } from "../plain-unavailable.ts";
 
 export type { StripRow, StripView } from "@/lib/signals/strip.server";
 
@@ -20,6 +21,6 @@ export const loadSignalsStrip = createServerFn({ method: "GET" })
       };
       return { view: await stripFor(data.tab, { readBoard: () => readBoardLite(sql), register }), unavailable: null };
     } catch (error) {
-      return { view: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+      return { view: null, unavailable: plainUnavailable(error, "The database did not answer.", "strip.functions.ts") };
     }
   });

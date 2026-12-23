@@ -1,6 +1,7 @@
 // pipeline9: a day change is measured from the session before, never from an older close. The three real rows of session
 // 2026-12-18 (TK, HL, NWL), the store that settles a missing session, the copies in every-stock and the repair by hand.
 //   node --experimental-strip-types --test src/lib/prev-close.test.ts
+import "../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { aliasImports, DB_STUB, migratedDb } from "./test-pglite.ts";

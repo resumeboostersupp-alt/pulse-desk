@@ -2,6 +2,7 @@
 // references and flags are written once and never edited, the page's picture is one kv row, and nothing here asks an
 // exchange or an outside source anything.
 //   node --experimental-strip-types --test src/lib/bet-models/reference.server.test.ts
+import "../../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import test from "node:test";
 import assert from "node:assert/strict";
 import { aliasImports, migratedDb } from "../test-pglite.ts";

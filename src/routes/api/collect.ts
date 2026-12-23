@@ -83,6 +83,8 @@ export const Route = createFileRoute("/api/collect")({
           if (params.get("only") === "day-quotes-audit") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/fill-audit.server")).auditDayQuotesStore(await getSql())); }
           // audit1: read-only row checks over every stored dataset, one family a call (audit1/checks.ts).
           if (params.get("only") === "audit1") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/audit1/audit1.server")).runAudit1(await getSql(), params)); }
+          // audit16: the stored lane windows replayed through today's verdict rule; the integrator's re-enable check (read-only).
+          if (params.get("only") === "lanes-check") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/jobs/lanes-check.server")).lanesCheck(await getSql(), { windows: Number(params.get("windows") ?? 4) || 4 })); }
           if (params.get("only") === "db-audit") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/db-audit.server")).auditDatabase(await getSql())); }
           // The owner's single retry of OCC after a refusal (see retryOccOnce): one read, a new refusal is recorded again.
           if (params.get("only") === "occ-retry") {

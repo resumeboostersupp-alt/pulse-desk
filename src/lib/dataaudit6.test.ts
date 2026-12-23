@@ -1,6 +1,7 @@
 // dataaudit6 (owner 2026-12-14: "Run a third one also on data and formulas"). A third builder tries to BREAK what
 // dataaudit4 and dataaudit5 fixed and picks up what they left open. Failing-first tests, one per finding
 // (~/.config/pulse-desk/research/dataaudit6-findings.md, copied into research/ on delivery).
+import "../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { splitFactorAfter } from "./split-after.ts";

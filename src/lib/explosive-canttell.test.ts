@@ -1,5 +1,6 @@
 // The "too many Can't tell" round on the Explosive tab's assets list (2026-12-07): data gaps read from the history the
 // site already holds, the figures checked against their sources, the tested model kept inside its registered list.
+import "../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { assetSentence, directionOf, fromCoins, fromExtra, futuresClass, inDirectionUniverse, isUnusual, leadOrder, moveMultiple, notReadWhy, reasonCounts, withHistories, type AssetRow } from "./explosive-assets.ts";

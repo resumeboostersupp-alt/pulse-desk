@@ -237,6 +237,12 @@ export type ExchangeRequests = {
   dayByShare: Record<Share, number>;
   /** audit13: the last day's requests by share and endpoint shape (pathShape), most first, at most 15. */
   dayByPath: Array<{ share: string; path: string; n: number }>;
+  /**
+   * audit16: the last day's requests that carry an endpoint shape at all (every shape, not only the 15 listed). Below
+   * `day` while counts written before audit13's shapes are still inside the day: at 12:30Z on 2026-12-23 Kalshi's 15
+   * shapes held 1,184 of 5,908 requests, so dayByPath was not yet a day's picture. Equal to `day` once it is.
+   */
+  dayPathed: number;
   refusedHour: number;
   refusedDay: number;
   skippedDay: number;
@@ -256,7 +262,7 @@ export function sumCounts(rows: KeptCounts[], now: number): Record<Exchange, Exc
   for (const ex of ["kalshi", "polymarket"] as Exchange[]) {
     const plans = Object.values(PLANS).filter((p) => p.exchange === ex);
     out[ex] = {
-      exchange: ex, hour: 0, day: 0, dayByShare: { lists: 0, grading: 0, live: 0, trades: 0, other: 0 }, dayByPath: [], refusedHour: 0, refusedDay: 0, skippedDay: 0, peakPerSec: 0,
+      exchange: ex, hour: 0, day: 0, dayByShare: { lists: 0, grading: 0, live: 0, trades: 0, other: 0 }, dayByPath: [], dayPathed: 0, refusedHour: 0, refusedDay: 0, skippedDay: 0, peakPerSec: 0,
       allowedPerSec: ex === "kalshi" ? PLANS["api.elections.kalshi.com"].ratePerSec : Math.min(...plans.map((p) => p.ratePerSec)),
       publishedPerSec: ex === "kalshi" ? PLANS["api.elections.kalshi.com"].publishedPerSec : Math.min(...plans.map((p) => p.publishedPerSec ?? Infinity)),
       lastRefusalAt: null, lastRetryAfterSec: null, lastRefusalWhere: null,
@@ -280,7 +286,11 @@ export function sumCounts(rows: KeptCounts[], now: number): Record<Exchange, Exc
         o.refusedDay += Number(t.refused) || 0;
         if (inHour) o.refusedHour += Number(t.refused) || 0;
         o.skippedDay += Number(t.skipped) || 0;
-        for (const [k, n] of Object.entries(t)) if (k.startsWith("@")) byPath.set(`${ex}|${k}`, (byPath.get(`${ex}|${k}`) ?? 0) + (Number(n) || 0));
+        for (const [k, n] of Object.entries(t)) {
+          if (!k.startsWith("@")) continue;
+          byPath.set(`${ex}|${k}`, (byPath.get(`${ex}|${k}`) ?? 0) + (Number(n) || 0));
+          o.dayPathed += Number(n) || 0;
+        }
         perBucket.set(`${ex}|${start}`, (perBucket.get(`${ex}|${start}`) ?? 0) + sent);
       }
     }

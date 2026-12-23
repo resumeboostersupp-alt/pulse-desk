@@ -1,4 +1,5 @@
 // tabs31: every tab, back end to front end (run by scripts/tabs31-suite.test.mjs).
+import "../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import { aliasImports, DB_STUB, migratedDb } from "./test-pglite.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

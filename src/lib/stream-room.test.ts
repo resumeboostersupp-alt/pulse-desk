@@ -1,6 +1,7 @@
 // Every row on screen streams even when the board fills the stream's room (realtime stage A, 2026-12-13): a Now cell
 // or LiveQuote on any page asks for its symbol without a priority, and unlisted symbols claim room before every board
 // row (stream-client.ts setPriority); the board's rows past the room fall to the 15-second poll, its other kinds first.
+import "../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { FLUSH_MS, StreamClient, type SocketLike } from "./stream-client.ts";

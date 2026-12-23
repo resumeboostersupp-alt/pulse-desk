@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { TopPicksView } from "@/lib/top-picks.server";
 import type { RiskItem } from "@/lib/top-picks";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 /**
  * The "What to buy and bet on" page (picks round 2026-12-08): one read of the picture the collector's picks step keeps.
@@ -25,7 +26,7 @@ export const loadTopPicks = createServerFn({ method: "GET" }).handler(async (): 
     }
     return { view: read.view, unavailable: null };
   } catch (error) {
-    return { view: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { view: null, unavailable: plainUnavailable(error, "The database did not answer.", "top-picks.functions.ts") };
   }
 });
 
@@ -37,6 +38,6 @@ export const loadRiskStrip = createServerFn({ method: "POST" })
       const [{ getSql }, { riskStripFor }] = await Promise.all([import("@/lib/db"), import("@/lib/top-picks.server")]);
       return { items: await riskStripFor(await getSql(), String(data?.symbol ?? "")), unavailable: null };
     } catch (error) {
-      return { items: [], unavailable: error instanceof Error ? error.message : "The database did not answer." };
+      return { items: [], unavailable: plainUnavailable(error, "The database did not answer.", "top-picks.functions.ts") };
     }
   });

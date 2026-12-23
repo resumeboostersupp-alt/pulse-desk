@@ -10,7 +10,11 @@
 const LOCAL = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 const realFetch = globalThis.fetch;
 
-/** The host a fetch input names, or "" when it cannot be read. */
+/**
+ * The host a fetch input names, or "" when it cannot be read.
+ * @param {any} input
+ * @returns {string}
+ */
 export function hostOfInput(input) {
   try {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input && typeof input.url === "string" ? input.url : String(input);
@@ -20,9 +24,17 @@ export function hostOfInput(input) {
   }
 }
 
-/** Every request seen by the guard and refused, for a test that wants to assert none was tried. */
+/**
+ * Every request seen by the guard and refused, for a test that wants to assert none was tried.
+ * @type {string[]}
+ */
 export const refusedByGuard = [];
 
+/**
+ * @param {any} input
+ * @param {any} [init]
+ * @returns {Promise<Response>}
+ */
 export function guardedFetch(input, init) {
   const host = hostOfInput(input);
   if (LOCAL.has(host) && typeof realFetch === "function") return realFetch(input, init);

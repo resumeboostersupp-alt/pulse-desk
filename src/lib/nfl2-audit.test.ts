@@ -1,5 +1,6 @@
 // nfl2 accuracy audit (2026-12-20): fixes to figures the NFL tab shows, each found against nflverse or a second source.
 //   node --experimental-strip-types --test src/lib/nfl2-audit.test.ts
+import "../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { clockHour, localHour } from "./nfl-anchored.ts";

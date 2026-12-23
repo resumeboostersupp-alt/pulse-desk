@@ -1,5 +1,6 @@
 // The reference chance per kind of question, the mismatch rule and the forward record, on made-up figures.
 //   node --experimental-strip-types --test src/lib/bet-models/bet-models.test.ts
+import "../../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

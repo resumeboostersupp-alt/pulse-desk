@@ -2,6 +2,7 @@
 // a date, grading signed excess against the same-session average, and the 5-stock floor. No network, no database.
 //
 //   node --experimental-strip-types --test src/lib/drivers-readings.server.test.ts
+import "../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { dueAt, gradeReadings, keyOf, MIN_FLAGGED, type ReadingsDay } from "./drivers-readings.server.ts";

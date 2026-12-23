@@ -1,5 +1,6 @@
 // media5: the shared Google News reader. Pure rules here; the database side in google-news.server.test.ts.
 //   node --experimental-strip-types --test src/lib/outside/google-news.test.ts src/lib/outside/google-news.server.test.ts
+import "../../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseFeed } from "../bet-media.ts";

@@ -2,6 +2,7 @@
 // against the base rate and momentum. No network, no database.
 //
 //   node --experimental-strip-types --test src/lib/drivers.server.test.ts
+import "../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { aliasImports, DB_STUB } from "./test-pglite.ts";

@@ -1,3 +1,4 @@
+import "../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BOARD_COINS, MAX_SYMBOLS, answersFor, monitorItems, pool, rankCoinProducts, readSpark } from "./live-monitor.functions.ts";

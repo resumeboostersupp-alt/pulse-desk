@@ -3,6 +3,7 @@
 // now read from Yahoo's daily chart with the SAME rule and SPY comparison as a future, or says why it cannot be; each run
 // stores what it cost. In-memory database; no network.
 //   node --experimental-strip-types --test src/lib/signals/world-indexes.server.test.ts
+import "../../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

@@ -1,4 +1,5 @@
 // tabs25: places held while pages load, phone lists, the kept policy rates' short wait. Reads the sources; no network.
+import "../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";

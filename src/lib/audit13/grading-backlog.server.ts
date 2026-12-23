@@ -15,7 +15,7 @@
 // Store reads only: no exchange is asked, nothing is written. Reached through the secret-guarded
 // GET /api/jobs?bets=grading-backlog[&venue=kalshi|polymarket][&limit=N], in the database window.
 import type { Sql } from "../db.ts";
-import { overdueSql, recheckSql } from "../bets-guard.ts";
+import { BEST_BET_LEGS_SQL, overdueSql, recheckSql } from "../bets-guard.ts";
 
 /** The same window /api/health counts in (bets-health.server.ts WAIT_WINDOW_DAYS). */
 export const BACKLOG_WINDOW_DAYS = 45;
@@ -81,13 +81,15 @@ export function backlogSql(): string {
       union all select other_venue, other_id, closes_at, 'bet_verdicts' from bet_verdicts where graded_at is null and other_id is not null and closes_at > now() - interval '${w} days'
       union all select 'kalshi', ticker, close_at, 'maker_markets' from maker_markets where close_at > now() - interval '${w} days'
       union all select venue, id, closes_at, 'tracked_bets' from tracked_bets where closes_at > now() - interval '${w} days'
+      -- audit16: health now counts these two as gradeBets takes them (bets-health.server.ts waitingSql).
+      union all select b.venue, b.id, b.due_at, 'best-bet' from (${BEST_BET_LEGS_SQL(w)}) b
     ),
     g as (
       select m.venue, m.id,
-        min(m.closes_at) filter (where m.closes_at < now() - interval '2 hours' and m.rec <> 'tracked_bets') as earliest_past,
+        min(m.closes_at) filter (where m.closes_at < now() - interval '2 hours') as earliest_past,
         min(m.closes_at) as earliest, max(m.closes_at) as latest,
         array_agg(distinct m.rec order by m.rec) as recs,
-        bool_or(m.rec <> 'tracked_bets') as health_counts
+        true as health_counts
       from m
       where not exists (select 1 from bet_results r where r.venue = m.venue and r.id = m.id)
       group by m.venue, m.id
