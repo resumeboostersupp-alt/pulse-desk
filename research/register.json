@@ -10085,6 +10085,86 @@
       "passRule": "None: descriptive. It decides nothing and changes no verdict, pick, weight or page.",
       "display": "Not shown on a page; research/weak2/audit.md quotes it with the read time and n.",
       "testLedger": "src/lib/test-ledger.ts (descriptive record)."
+    },
+    {
+      "id": "2026-12-23-sig2-pack-label-splits",
+      "registered": "2026-12-23",
+      "registeredAt": "2026-12-23T12:11Z",
+      "family": "sig2-2026-12-23",
+      "planItem": "owner 2026-12-23: \"Can we audit our buy signals and indicators 20 times as well\" (sig2, round 2 of 20, from sig1's next-round item 1). Amendment, entered before any session of the affected records is graded (the first 5-session Best buys label is due about 2026-12-30, the first 20-session labels about 2027-01-20).",
+      "amends": "The pack-based labels of 2026-12-20-screener2-wide-indicator-forward (and its 60-session description 2026-12-20-screener3-wide-60-describe), 2026-12-20-screener3-opportunities-forward, 2026-12-21-screener4-best-buys-forward and 2026-12-20-learn5-best-buy-formula: the listings outside the $1B+ scan, labelled from each name's own stored pack (screener-forward.server.ts packCloses / labelCloses). The $1B+ scan stocks (closes_daily x adj_factor) are unchanged.",
+      "defect": "A pack stores one close a session as traded and is never re-based after a split, so a session pair that spans a split compares closes on two share bases: a 1-for-10 reverse split reads about +900%, a 2-for-1 split about -50%. No label checks for a split. Found by reading code (sig1 break-it check); no label exists yet.",
+      "rule": "A name is UNLABELLED-BY-SPLIT for a session pair (day, horizon day) when a split with a factor other than 1 is stored for it with an effective day after `day` and on or before the horizon day, in either store: marketstack_splits (matched by the queue's Marketstack symbol, or the symbol's Marketstack spelling) or Yahoo's list in dividend_profiles.splits. Such a name gets no horizon close: it is left out of every mean, hit rate and placebo of that session, exactly as a name with no stored close, and it is counted and named in the session's outcome (splitUnlabelled). A name left out only by a split does not hold the session's grading back (it counts as decided for the 90% and 95% waits). No factor is applied to a pack close: a store can date a split a day or two apart, and an unlabelled name cannot read a false gain.",
+      "effective": "Every grading run after a deploy carrying this entry. No label of any of these records existed when it was entered.",
+      "unchanged": "Formation, the recorded rows, the order, tiers, costs, horizons, placebos, pass bars and judging dates, and the $1B+ scan labels.",
+      "lookahead": "None added: splits are read only to drop a label, never to form a pick.",
+      "expected": "A few names a month are unlabelled by a split; no outcome is predicted.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-23-sig2-pack-label-splits' (amendment, running)."
+    },
+    {
+      "id": "2026-12-23-sig2-liquid-five-volumes",
+      "registered": "2026-12-23",
+      "registeredAt": "2026-12-23T12:11Z",
+      "family": "sig2-2026-12-23",
+      "planItem": "sig2 round 2 (sig1's next-round item 5). Amendment, entered before any session of the affected records is graded.",
+      "amends": "The 'liquid' reading ($1M a day or more of usual dollar volume) that 2026-12-20-screener2-wide-indicator-forward (its buyLiquid arm and the liquid base rate), 2026-12-20-screener3-opportunities-forward and 2026-12-21-screener4-best-buys-forward (TRADABLE, and so the recorded top and the placebo pool) and 2026-12-20-learn5-best-buy-formula read from screener_rows.liquidity (screener-every.ts dollarVolume, screener-every.server.ts rowOf).",
+      "defect": "The usual dollar volume is the median of the last 20 stored sessions' close x volume when 5 or more are stored, but with 1 to 4 stored it is the newest session alone, and with none it is Marketstack's queue figure, also one session. One heavy session (often the very session a BUY fires on) makes a thin name 'liquid'. The 08:32Z census of 2026-12-23 read 23,440 packs with a volume and only 2,622 with 5 or more.",
+      "rule": "A name is 'liquid' only when its dollar volume is a usual figure: the median of 5 or more stored sessions. A one-session figure (the pack's newest session with fewer than 5 stored, or Marketstack's queue figure) that would read 'liquid' is recorded as unknown (liquidity null, dv basis kept), so the name is not tradable and is not in the liquid arm or the liquid base rate. A one-session figure under $1M still reads thin or very thin. The dollar figure itself is stored as before.",
+      "effective": "Rows built, and sessions recorded, after a deploy carrying this entry. Sessions already recorded keep the liquidity they were written with and are graded as written.",
+      "unchanged": "The $1M and very-thin lines, the 20-session median, the indicator rule, evidence, order, costs, horizons, placebos, pass bars and judging dates.",
+      "lookahead": "None: only volumes stored on or before the session are read.",
+      "expected": "Fewer names count as tradable until packs hold 5 volumes (one is added each session since 2026-12-18); no outcome is predicted.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-23-sig2-liquid-five-volumes' (amendment, running)."
+    },
+    {
+      "id": "2026-12-23-sig2-best-tier-a-session",
+      "registered": "2026-12-23",
+      "registeredAt": "2026-12-23T12:11Z",
+      "family": "sig2-2026-12-23",
+      "planItem": "sig2 round 2 (sig1's next-round item 6). Amendment, entered while tier A is empty (no rule behind a BUY has passed), so it changes no recorded row.",
+      "amends": "2026-12-21-screener4-best-buys-forward, TIER A ('rule passed'): which firings of a passing board rule or active learned rule count for a BUY.",
+      "defect": "screener-best.server.ts readBestInputs counts every firing on Today's board and every learned-rule firing for a $1B+ BUY, whatever session the board list or the ratings view was built for. The code's own comment says a firing counts only for a BUY on that session's close, but nothing checks it: a stale board would move a name into tier A on a later session's record.",
+      "rule": "A board firing counts for a BUY of session S only when its signal's asOf is S (a date), or a timestamp whose last closed NYSE session is S. A learned-rule firing counts only when the ratings view's day is S. A firing with no asOf or no day does not count.",
+      "effective": "Sessions recorded after a deploy carrying this entry. Every session recorded before it had an empty tier A.",
+      "unchanged": "Tiers B and C, the order inside tiers, the record, costs, horizons, placebo, pass bar and judging date.",
+      "lookahead": "Removes one: a firing from after the session cannot count for it.",
+      "expected": "Tier A stays empty while no rule has passed; no outcome is predicted.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-23-sig2-best-tier-a-session' (amendment, running)."
+    },
+    {
+      "id": "2026-12-23-sig2-unlabelled-last-close-read",
+      "registered": "2026-12-23",
+      "registeredAt": "2026-12-23T12:11Z",
+      "family": "sig2-2026-12-23",
+      "planItem": "sig2 round 2 (sig1's next-round item 3, survivorship). A descriptive read, entered before any session of these records is graded. It decides nothing and changes no verdict.",
+      "describes": "2026-12-21-screener4-best-buys-forward and 2026-12-20-screener3-opportunities-forward: the names each graded session leaves unlabelled (no stored close on the horizon day: a delisting, a halt, a stale feed, or a split under 2026-12-23-sig2-pack-label-splits).",
+      "why": "The shown hit rates count labelled names only. A name that delists after a bad run drops out of the record, so the hit rate can look better than buying every recorded name did (survivorship).",
+      "read": "For each graded session and horizon, each unlabelled name of the recorded top (Best buys) or of the AGREE and ALONE groups (Opportunities), except names unlabelled by a split: its last stored close on or before the horizon day (its pack, or closes_daily x adj_factor for a $1B+ scan stock) and the excess over SPY from the session's close to that day, after the record's own cost. Written once with the session's outcome (unlabelledLast: symbol, last day, excess). The card and record line show the count of unlabelled names and their mean excess to the last close, beside the hit rate. Never part of a mean, hit rate, t, placebo or judgement.",
+      "expected": "Descriptive record; no verdict.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-23-sig2-unlabelled-last-close-read' (descriptive record)."
+    },
+    {
+      "id": "2026-12-23-sig2-sig12-scoring-choices",
+      "registered": "2026-12-23",
+      "registeredAt": "2026-12-23T12:11Z",
+      "family": "signals-2026-12-08",
+      "planItem": "sig2 round 2 (sig1's next-round item 8: FINRA short-volume share). The choices 2026-12-08-sig-12-finra-short-volume leaves to its script, fixed before the script (scripts/backtest-sig12-shortvol.mjs) reads any outcome. The script reads only files already on this machine: FINRA's daily short-sale volume files fetched once in 2026-12 (data/cache/squeeze-shortvol, 2021-05 on; FINRA's equity data terms allow personal non-commercial use, research/api-audit-2026-12-08.md) and the daily Yahoo bars the squeeze tests read (scripts/backtest-squeeze.mjs loadStocks). No request is made.",
+      "amends": "2026-12-08-sig-12-finra-short-volume: procedure only. Its claim, labels, costs, pass rule, placebo, kill clause and family are unchanged.",
+      "choices": [
+        "Share = short volume / total volume of FINRA's consolidated file for the session (total above 0). z on session t = (share_t - mean) / sd over the stock's own shares on the 60 FINRA sessions before t; 50 of the 60 needed and sd above 0.",
+        "Universe on t: a bar on t, close of $1 or more, mean 20-session dollar volume (close x volume, loadStocks dv20) of $5M or more, and bars on the next six NYSE sessions with no gap. The $300M floor cannot be applied: the cache holds no point-in-time share counts. Reported as a caveat.",
+        "Label: close(t+6) / close(t+1) - 1 (the file for t is published after the close; entry at the t+1 close), Yahoo's split-adjusted closes.",
+        "Deciles of z among the names with a z on t, at least 100 names; the bottom tenth (lowest z) minus the top tenth. Net = gross - 1.0% (0.5% round trip on each leg). Long-only: mean of the bottom tenth - the same-date mean of every eligible name - 0.5%.",
+        "Weekly non-overlapping inference: one formation a week, the first FINRA session of each ISO week, so the 5-session windows never overlap. t = mean / (sd / sqrt(weeks)) per half.",
+        "Halves by formation date: 2021-07-01..2023-09-30 and 2023-10-01..2025-11-30 (the entry's). Weeks after 2025-11 are not used.",
+        "Family primary p: the larger of the two halves' two-sided normal p (both must hold), as the family's other scripts (scripts/backtest-signals-family.mjs).",
+        "Placebo: z shuffled across the names with a z within each formation date (mulberry32, seed 20261223 + path), 200 paths; VOID as the entry.",
+        "Kill clause: the bars are today's listings only (no delisted names can be joined), so the result is 'history, survivors only' and cannot pass: a met bar is written 'did not pass' with that reason.",
+        "Also reported, described only: 1 and 20 sessions (20 with Newey-West lag 3), price bands (under $5, $5-$20, $20 or more; the bottom-minus-top among the decile names in the band), the long-only bottom tenth, and the deflated Sharpe ratio of the weekly net spread with N = 500 (the whole-register count of parts, m6-register-fdr m) and trial-Sharpe variance 1 / weeks. FINRA's weekly ATS share is not in the cache and is not fetched: said so.",
+        "Whole-register correction (BH at 5% over the register's parts): the primary p is set beside the stored correction (src/lib/m6-register-fdr-results.ts, m = 500) as one more part (m = 501). A p above 0.05 cannot survive; a p of 0.05 or less is written 'needs the correction re-run' (the stored correction file is not regenerated here)."
+      ],
+      "expected": "No edge (the entry's own power note plans for a fail; survivors only cannot pass).",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-23-sig2-sig12-scoring-choices' (procedure, descriptive record); the score is entry '2026-12-08-sig-12-finra-short-volume'."
     }
   ]
 }
