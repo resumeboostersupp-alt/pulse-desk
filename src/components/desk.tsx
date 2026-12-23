@@ -29,9 +29,6 @@ import { arrowOf } from "@/components/ui/answer-line-text";
 import { AnswerLine } from "@/components/ui/answer-line";
 import { bookLead } from "@/lib/markets-lead";
 import { PatternMatchLine, PatternThumbs } from "@/components/patterns-extra";
-import { ScreenerTable } from "@/components/screener-table";
-import { ScreenAll } from "@/components/screen-all";
-import { EveryStock } from "@/components/screener-every";
 import { Opportunities } from "@/components/screener-opps";
 import { BestBuys, BestBuysRecord } from "@/components/screener-best";
 import { ScansToday } from "@/components/screener-scans";
@@ -83,7 +80,6 @@ import { bandLabel } from "@/lib/events";
 import { loadRecord, type RecordResult, type RecordRow } from "@/lib/ledger.functions";
 import { loadPickRecord, type PickTally } from "@/lib/ledger.functions";
 import { betterPick, betterPickRuleLine } from "@/lib/pick-record";
-import { WeatherForwardRecord } from "@/components/weather-forward-record";
 import { YEARLY_BASIS } from "@/lib/model-portfolio";
 import { PriceTarget } from "@/components/price-target";
 import { StockFactsCard } from "@/components/stock-facts";
@@ -94,8 +90,6 @@ import { TiltChip } from "@/components/tilt-chip";
 import { EntryOpenClose } from "@/components/entry-open-close";
 import { EntrySpread } from "@/components/entry-spread";
 import { EntryEarnings } from "@/components/entry-earnings";
-import { CheapStocks } from "@/components/cheap-stocks";
-import { OptionsActivity } from "@/components/options-activity";
 import { BigCallsToday, OptionsFlowCard } from "@/components/options-flow";
 import { OptionsLeanCard, OptionsLeanTabEvidence } from "@/components/options-lean";
 import { SentimentCard, SentimentToday } from "@/components/sentiment";
@@ -105,7 +99,6 @@ import { StockCatalystIds } from "@/components/catalyst-id-chips";
 import { Halts } from "@/components/halts";
 import { ShortInterestSection } from "@/components/short-interest";
 import { AnalystInsider } from "@/components/analyst-insider";
-import { LiveMonitorPage } from "@/components/live-monitor";
 import { FeedFailedNote } from "@/components/tabs-upgrade";
 import { findBoardRow, liveKindToQuoteKind, readSavedView, showingLine, type FeedFailures } from "@/lib/tabs-upgrade";
 import { pickLine } from "@/lib/pick-record";
@@ -128,7 +121,6 @@ import { ReadingModeRoot, ReadingSwitch } from "@/components/plain/reading";
 import { HOW_TO_READ } from "@/lib/plain/how-to-read";
 import { BADGE_EVENT, navBadges, nyDay, type AlertsToday } from "@/lib/nav-badges";
 import { SourcesPage } from "@/components/sources";
-import { SpikesPanel } from "@/components/spikes";
 import { StatusStrip } from "@/components/status-strip";
 import { ActionBoard } from "@/components/action-board";
 import { MarketCard } from "@/components/market-card";
@@ -188,7 +180,6 @@ import { macroResults, type MacroRow } from "@/lib/macro-results";
 import { loadNfl, type NflBoard, type NflPick } from "@/lib/nfl.functions";
 import { POSITIONS, type Pos } from "@/lib/nfl-model";
 import { ScreenHistory } from "@/components/screen-history";
-import { MacroExtraSection } from "@/components/macro-extra";
 import { WeatherLiveSources } from "@/components/weather-live-sources";
 import { Hazards } from "@/components/hazards";
 import { RatesExtra } from "@/components/rates-extra";
@@ -203,7 +194,6 @@ import { AiAttention } from "@/components/ai-attention";
 import { HealthSignals } from "@/components/health-signals";
 import { CensusIndicators, CropProgress, FilmCalendar, CollegeFootball, FinraOtcWeekly } from "@/components/keyed-sources";
 import { CryptoMood } from "@/components/crypto-mood";
-import { CryptoBoard } from "@/components/crypto-board";
 import { CoinDevCard, CryptoDevTable, CryptoGlanceCard } from "@/components/crypto-dev";
 import { ListedDirectory } from "@/components/listed-directory";
 import { ListingClose, WideDirectory } from "@/components/wide-directory";
@@ -212,7 +202,6 @@ import { MarketstackFacts, MarketstackMarkets } from "@/components/marketstack-v
 import { WideScanSection } from "@/components/coverage";
 import { futuresPageNote } from "@/lib/market-lists";
 import { listingCurrency } from "@/lib/world-exchanges";
-import { SportsSlate } from "@/components/sports-slate";
 import { PriceAt } from "@/components/ui/price-at";
 import { LiveQuote, StreamStatusLine } from "@/components/ui/live-quote";
 import { NowCell } from "@/components/ui/now-cell";
@@ -228,17 +217,13 @@ import { FilingsPanel } from "@/components/filings-panel";
 import { InsiderFilings } from "@/components/insider-filings";
 import { CongressChip, CongressLine, CongressToday, CongressTradesTab } from "@/components/congress-trades";
 import { PmEdgeTable } from "@/components/pm-edge";
-import { NflverseUsage } from "@/components/nflverse-usage";
 import { WeatherNormals } from "@/components/weather-normals";
 import { FuturesExtra } from "@/components/futures-extra";
-import { Commodities } from "@/components/commodities";
-import { StrategicMaterials } from "@/components/strategic";
 import { FxExtra } from "@/components/fx-extra";
 import { FuturesMacro, WhatMoves } from "@/components/macro-markets";
 import { HoldingsExtra } from "@/components/holdings-extra";
 import { NewsByTicker } from "@/components/news-by-ticker";
 import { WeatherToday } from "@/components/weather-today";
-import { EconCalendar } from "@/components/econ-calendar";
 import { PoliticsGroups } from "@/components/politics-groups";
 import { NewsBoard } from "@/components/news-board";
 import { AssetNews, NewsStream } from "@/components/news-stream";
@@ -264,7 +249,6 @@ import { loadBoardTrends, loadSinceDay, type BoardTrends, type SinceDay } from "
 import { TabLead } from "@/components/ui/tab-lead";
 import { todayLead } from "@/lib/tab-leads";
 import { changeSince, groupAverages, printAge, rangeSourceText, rangeStats, relativeChange, byShownGap, gapsAtLeast, shownGapPts, signedPct, widestShownGap, sortQuotes, yearBarsOf, yearWindowLabel, type SortKey } from "@/lib/desk-figures";
-import { PropsBook } from "@/components/props-book";
 import { loadRecordExtra, type RecordExtra } from "@/lib/record-extra.functions";
 import { readWithin } from "@/components/client-watch";
 import { BOARD_DEADLINE_MS, FEED_DEADLINE_MS, failedWords } from "@/lib/deadline";
@@ -289,6 +273,25 @@ const BetsPage = lazy(() => import("@/components/bets").then((m) => ({ default: 
 const NflDesk = lazy(() => import("@/components/nfl-desk").then((m) => ({ default: m.NflDesk })));
 const PropsWeek = lazy(() => import("@/components/props-week").then((m) => ({ default: m.PropsWeek })));
 const ChangelogPage = lazy(() => import("@/components/changelog").then((m) => ({ default: m.ChangelogPage })));
+// tabs33 (speed): sixteen more parts drawn on one tab each (Under $10, Commodities, Strategic, Live movers, Options,
+// Screener's tables, Economy's calendar and published figures, coins, NFL usage, Spikes, Sports, props, the weather
+// record) are fetched when their tab opens, not with every page's first load (research/tabs33/audit.md, part 4).
+const CheapStocks = lazy(() => import("@/components/cheap-stocks").then((x) => ({ default: x.CheapStocks })));
+const Commodities = lazy(() => import("@/components/commodities").then((x) => ({ default: x.Commodities })));
+const StrategicMaterials = lazy(() => import("@/components/strategic").then((x) => ({ default: x.StrategicMaterials })));
+const LiveMonitorPage = lazy(() => import("@/components/live-monitor").then((x) => ({ default: x.LiveMonitorPage })));
+const OptionsActivity = lazy(() => import("@/components/options-activity").then((x) => ({ default: x.OptionsActivity })));
+const ScreenAll = lazy(() => import("@/components/screen-all").then((x) => ({ default: x.ScreenAll })));
+const EveryStock = lazy(() => import("@/components/screener-every").then((x) => ({ default: x.EveryStock })));
+const MacroExtraSection = lazy(() => import("@/components/macro-extra").then((x) => ({ default: x.MacroExtraSection })));
+const CryptoBoard = lazy(() => import("@/components/crypto-board").then((x) => ({ default: x.CryptoBoard })));
+const EconCalendar = lazy(() => import("@/components/econ-calendar").then((x) => ({ default: x.EconCalendar })));
+const NflverseUsage = lazy(() => import("@/components/nflverse-usage").then((x) => ({ default: x.NflverseUsage })));
+const SpikesPanel = lazy(() => import("@/components/spikes").then((x) => ({ default: x.SpikesPanel })));
+const SportsSlate = lazy(() => import("@/components/sports-slate").then((x) => ({ default: x.SportsSlate })));
+const PropsBook = lazy(() => import("@/components/props-book").then((x) => ({ default: x.PropsBook })));
+const WeatherForwardRecord = lazy(() => import("@/components/weather-forward-record").then((x) => ({ default: x.WeatherForwardRecord })));
+const ScreenerTable = lazy(() => import("@/components/screener-table").then((x) => ({ default: x.ScreenerTable })));
 const Under10Wide = lazy(() => import("@/components/under10-wide").then((m) => ({ default: m.Under10Wide })));
 const Under10Today = lazy(() => import("@/components/under10-today").then((m) => ({ default: m.Under10Today })));
 const GrowthCardFor = lazy(() => import("@/components/growth-card").then((m) => ({ default: m.GrowthCardFor })));
@@ -643,6 +646,8 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
   const boardRef = useRef<Quote[] | null>(null);
   boardRef.current = board;
   const [boardError, setBoardError] = useState<string | null>(null);
+  // tabs33: when the board's read failed, so the failed-board line can say at what time (and offer Try again).
+  const [boardFailedAt, setBoardFailedAt] = useState<number | null>(null);
   const [selected, setSelected] = useState<Quote | null>(null);
   // The buying window a card was opened from, so the chart can shade its zone (cleared when another market is opened).
   const [windowZone, setWindowZone] = useState<{ id: string; zone: WindowZone } | null>(null);
@@ -952,6 +957,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
       note(`Prices ${rows.length}`);
     } catch (err) {
       setBoardError(err instanceof Error ? err.message : "Could not load markets");
+      setBoardFailedAt(Date.now());
       note("Prices failed");
     } finally {
       setBusy(false);
@@ -1132,6 +1138,19 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
     if (row) openMarket(row);
   };
   const failedNote = (feeds: ReadonlyArray<readonly [FeedKey, string]>) => <FeedFailedNote failures={feedFailed} feeds={feeds} onRetry={(key) => retryFeed.current(key as FeedKey)} />;
+  // tabs33: the price board asked again on its own (Try again), without the whole page's refresh of every feed.
+  const retryBoard = () => {
+    setBoardError(null);
+    setBoardFailedAt(null);
+    void readWithin(fetchBoard(), "The price board", BOARD_DEADLINE_MS)
+      .then((rows) => takeBoard(rows))
+      .catch((err) => {
+        setBoardError(err instanceof Error ? err.message : "Could not load markets");
+        setBoardFailedAt(Date.now());
+      });
+  };
+  /** The failed price board's line with Try again (Today's tiles, the price lists, the market list); nothing otherwise. */
+  const boardNote = boardError && boardFailedAt != null && !board ? <FeedFailedNote failures={{ board: { at: boardFailedAt, why: boardError } }} feeds={[["board", "price board"]]} onRetry={retryBoard} /> : null;
   const openWindow = (symbol: string, name: string | null, kind: string, zone: WindowZone | null) => {
     const k = (kind === "futures" || kind === "crypto" || kind === "fx" ? kind : "equity") as Quote["kind"];
     openMarket({ id: symbol, symbol: k === "crypto" ? symbol.replace(/-USD$/, "") : symbol, name: name ?? symbol, kind: k, price: 0, change: 0 });
@@ -1736,7 +1755,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
         </button>
         <CryptoGlanceCard />
       </>) },
-      { tab: "crypto", id: "coins", title: "Every coin on Coinbase and Binance", cap: true, node: <CryptoBoard /> },
+      { tab: "crypto", id: "coins", title: "Every coin on Coinbase and Binance", cap: true, node: <Suspense fallback={<PartLoading name="Every coin" rows={8} />}><CryptoBoard /></Suspense> },
       { tab: "crypto", id: "sweep2", title: "More crypto readings", node: <CryptoSweep2Card /> },
       { tab: "crypto", id: "more", title: "More data: network, derivatives, the whole market", pinnable: false, node: (
         <Fold summary="More data" hint="network, derivatives and the whole crypto market" className="rounded-xl border border-border bg-surface">
@@ -1781,7 +1800,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
       ) },
       // Under $10: the lists themselves are never capped or shortened (owner); the cards under them can be.
       { tab: "cheap", id: "today", title: "Today's 10", node: <Suspense fallback={<PartLoading name="Today's 10" rows={8} screen />}><Under10Today onOpen={openBreakout} /></Suspense> },
-      { tab: "cheap", id: "lists", title: "Under $10 lists", node: <CheapStocks afterGrowth={<BackdropStrip />} /> },
+      { tab: "cheap", id: "lists", title: "Under $10 lists", node: <Suspense fallback={<PartLoading name="Under $10 lists" rows={8} screen />}><CheapStocks afterGrowth={<BackdropStrip />} /></Suspense> },
       { tab: "cheap", id: "bigmove", title: "Under $10: most likely to move big", cap: true, node: <Suspense fallback={<PartLoading name="Under $10: most likely to move big" rows={8} />}><BigMoveList groups={["stocks"]} band="under10" onOpenStock={openBreakout} /></Suspense> },
       { tab: "cheap", id: "drivers", title: "What's pushing these stocks", cap: true, node: <Suspense fallback={<PartLoading name="What's pushing these stocks" />}><DriversBoard list="under10" onOpen={openBreakout} /></Suspense> },
       { tab: "cheap", id: "squeeze", title: "Short squeeze watch", cap: true, node: <Suspense fallback={<PartLoading name="Short squeeze watch" screen />}><SqueezeWatch list="under10" onOpen={openBreakout} /></Suspense> },
@@ -1792,7 +1811,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
       { tab: "options", id: "explorer", title: "Chain explorer", node: <Suspense fallback={<PartLoading name="Chain explorer" screen />}><OptionsExplorer /></Suspense> },
       { tab: "options", id: "bigcalls", title: "Big and unusual calls today", cap: true, node: <BigCallsToday /> },
       { tab: "options", id: "chain", title: "Option chain", cap: true, node: <Suspense fallback={<PartLoading name="Option chain" />}><OptionsChain pickable /></Suspense> },
-      { tab: "options", id: "activity", title: "Options activity", cap: true, node: <OptionsActivity /> },
+      { tab: "options", id: "activity", title: "Options activity", cap: true, node: <Suspense fallback={<PartLoading name="Options activity" rows={8} />}><OptionsActivity /></Suspense> },
       { tab: "options", id: "research", title: "Research behind this tab", pinnable: false, node: (
         <Fold summary="Research behind this tab" hint="how the options lean was tested" className="rounded-xl border border-border bg-surface">
           <OptionsLeanTabEvidence />
@@ -1957,21 +1976,26 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
         <header ref={headRef} className="sticky top-0 z-20 border-b border-border bg-bg/85 backdrop-blur-md">
           <div className="flex h-14 items-center gap-2 px-3 sm:px-4 lg:gap-3 lg:px-6">
             {/* Where you are: group › page. */}
-            <nav aria-label="Breadcrumb" className="crumb hidden lg:flex">
+            {/* tabs33: the breadcrumb is clipped and its page name cut with an ellipsis when the row is full; it used to
+                draw past its box, under the search box, which in turn covered the market chip ("d · Opens today…"). */}
+            <nav aria-label="Breadcrumb" className="crumb hidden overflow-hidden lg:flex">
               <span className="text-muted">{groupLabel}</span>
               <ChevronRight size={13} aria-hidden="true" className="shrink-0 text-muted" />
               {/* tabs1: group › family › part, for a part of a merged tab. */}
               {familyOf(tab) ? (<><span className="text-muted">{familyOf(tab)!.label}</span><ChevronRight size={13} aria-hidden="true" className="shrink-0 text-muted" /></>) : null}
-              <span className="truncate font-medium text-fg" aria-current="page">{tabLabel}</span>
+              <span className="min-w-0 truncate font-medium text-fg" aria-current="page" title={tabLabel}>{tabLabel}</span>
               {/* nav2: tab › sub-tab. */}
               <ViewCrumb>{(label) => (<span className="hidden min-w-0 items-center gap-1.5 min-[1680px]:flex"><ChevronRight size={13} aria-hidden="true" className="shrink-0 text-muted" /><span className="truncate text-muted">{label}</span></span>)}</ViewCrumb>
             </nav>
-            <div className="min-w-0 flex-1 lg:mx-auto lg:max-w-md">
+            {/* tabs33: the box kept its flex-1 shrink, and between a long breadcrumb and the status chips it was cut to
+                "S" at 1440 px (Stock prices); it keeps room for one word and says "Search" until the long label and the ⌘K mark fit (the side column's box shows ⌘K);
+                from 1024 to 1279 px it is the search icon alone. */}
+            <div className="min-w-0 flex-1 lg:mx-auto lg:max-w-md lg:max-xl:flex-none xl:min-w-[7.5rem]">
               {/* Round 4: the header's box and ⌘K open one palette: markets, pages, sections, tests, sources, changes. */}
-              <button type="button" onClick={openPalette} aria-label="Search markets, pages, sections, tests and sources" className="relative flex min-h-11 w-full items-center rounded-lg border border-border bg-surface py-2 pl-9 pr-14 text-left text-sm text-muted hover:border-border-strong">
+              <button type="button" onClick={openPalette} aria-label="Search markets, pages, sections, tests and sources" className="relative flex min-h-11 w-full items-center rounded-lg border border-border bg-surface py-2 pl-9 pr-3 text-left text-sm text-muted hover:border-border-strong lg:max-xl:w-11 lg:max-xl:pr-0 2xl:pr-14">
                 <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-                <span className="truncate"><span className="sm:hidden">Search</span><span className="hidden sm:inline">Search a ticker, page, section, test or source</span></span>
-                <kbd aria-hidden="true" suppressHydrationWarning className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-border px-1 font-mono text-[11px] text-muted sm:block">{isMac ? "⌘K" : "Ctrl K"}</kbd>
+                <span className="truncate lg:max-xl:sr-only"><span className="2xl:hidden">Search</span><span className="hidden 2xl:inline">Search a ticker, page, section, test or source</span></span>
+                <kbd aria-hidden="true" suppressHydrationWarning className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-border px-1 font-mono text-[11px] text-muted 2xl:block">{isMac ? "⌘K" : "Ctrl K"}</kbd>
               </button>
             </div>
             <HeaderStatus checkedAt={checkedAt} streaming={liveIds.length} connecting={!liveIds.length && stocksOpen && tape !== "down"} health={health} feedTotal={feedTotal} />
@@ -2062,12 +2086,14 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
         {DESK_BAR.has(tab) && viewsOf(tab) ? <ViewBar /> : null}
         {/* Plain reading stage C: a five-step guide for a first visit, closed for good with one click. */}
         {tab === "today" && <NewHere />}
-        {/* signals1: the current readings, starred markets first, each opening its page. */}
-        {tab === "today" && <SignalsToday watch={watch} onOpen={(m) => openMarket({ id: m.id, symbol: m.symbol, name: m.name, kind: m.kind, price: 0, change: 0 })} />}
         {tab === "today" && (
           <Today
             board={board}
             boardError={boardError}
+            boardNote={boardNote}
+            // signals1: the current readings, starred markets first, each opening its page. tabs33: drawn under Today's
+            // heading and lead (it stood above them, with the heading's held lead an empty band below it).
+            signals={<SignalsToday watch={watch} onOpen={(m) => openMarket({ id: m.id, symbol: m.symbol, name: m.name, kind: m.kind, price: 0, change: 0 })} />}
             record={record}
             recordFailed={recordFailed}
             screener={screener}
@@ -2097,6 +2123,8 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
 
         {tab === "equity" || tab === "futures" || tab === "crypto" || tab === "fx" ? (
           <>
+            {/* tabs33: a failed price list says so at the top, with Try again. */}
+            {boardNote}
             {/* UI round 5: the page's figures at a glance, from the board this page already loads. */}
             <KpiRow className="mb-4" label={`${assetPage[tab].title} at a glance`} items={boardKpis(tab, board, openMarket)} hold={!board && !boardError ? 6 : 0} holdSubs={3} at={boardAt} every="1 min" live={tab === "crypto" && socket === "live"} />
             {tab === "crypto" && (
@@ -2152,12 +2180,12 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
           </section>
         ) : tab === "commodities" ? (
           <>
-            <Commodities movers={<DeskGrid tab="commodities">{cardsOf("commodities")}</DeskGrid>} />
+            <Suspense fallback={<PartLoading name="Commodities" rows={8} screen />}><Commodities movers={<DeskGrid tab="commodities">{cardsOf("commodities")}</DeskGrid>} /></Suspense>
             {/* stocks6: Marketstack's commodity prices, index levels and government bond yields. */}
             <MarketstackMarkets compact />
           </>
         ) : tab === "strategic" ? (
-          <StrategicMaterials />
+          <Suspense fallback={<PartLoading name="Strategic materials" rows={8} screen />}><StrategicMaterials /></Suspense>
         ) : tab === "events" ? (
           <div className="space-y-4">
             {failedNote([["events", "headline feed"]])}
@@ -2184,7 +2212,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
             <View k="more" className="mt-4">
             <Fold summary="More data" hint="player usage, college football, quarterback ratings" className="rounded-xl border border-border bg-surface">
               <div className="space-y-4">
-                <NflverseUsage />
+                <Suspense fallback={<PartLoading name="How much each player was used" rows={8} />}><NflverseUsage /></Suspense>
                 <CollegeFootball />
                 <NflSweepCard />
               </div>
@@ -2212,7 +2240,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
             </>} />
           </>
         ) : tab === "sports" ? (
-          <SportsSlate />
+          <Suspense fallback={<PartLoading name="Sports" rows={8} screen />}><SportsSlate /></Suspense>
         ) : tab === "props" ? (
           <>
             <ViewBar />
@@ -2223,7 +2251,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
           <>
             {failedNote([["economy", "economic calendar"], ["events", "headline feed"]])}
             <Economy events={economy} after={<>
-              <View k="calendar"><EconCalendar events={economy} /></View>
+              <View k="calendar"><Suspense fallback={<PartLoading name="Economic calendar" rows={8} />}><EconCalendar events={economy} /></Suspense></View>
               <View k="record"><BetsStrategy tab="economy" onOpenTests={() => go("report")} /></View>
             </>} />
           </>
@@ -2320,7 +2348,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
         ) : tab === "buy" ? (
           <Suspense fallback={<PartLoading name="What to buy and bet on" rows={8} />}><TopPicksTab /></Suspense>
         ) : tab === "spikes" ? (
-          <SpikesPanel onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })} />
+          <Suspense fallback={<PartLoading name="Spikes" rows={8} screen />}><SpikesPanel onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })} /></Suspense>
         ) : tab === "challenge" ? (
           <Suspense fallback={<PartLoading name="$1K challenge" rows={8} screen />}><ChallengePage onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })} /></Suspense>
         ) : tab === "record" ? (
@@ -2367,7 +2395,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
                   className="min-h-11 w-full rounded-md border border-border bg-bg px-3 py-2 text-sm"
                 />
               </div>
-              {boardError && <p className="px-4 py-6 text-sm text-down">{boardError}</p>}
+              {boardError ? <div className="px-3 pt-3">{boardNote ?? <p className="py-3 text-sm text-down">{boardError}</p>}</div> : null}
               {!board && !boardError && <p className="px-4 py-6 text-sm text-muted">Loading public quotes…</p>}
               {board && shownQuotes.length === 0 && <p className="px-4 py-6 text-sm text-muted">No symbol matches.</p>}
               <div className="max-h-[70vh] overflow-auto">
@@ -2824,7 +2852,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
         {/* Live stays mounted once opened, hidden on other tabs, so its connections survive a tab switch (audit M23). */}
         {liveSeen && (
           <div hidden={tab !== "live" || shell}>
-            <LiveMonitorPage onOpen={openFromLive} after={<LiveSweep2Card />} />
+            <Suspense fallback={<PartLoading name="Live movers" rows={8} screen />}><LiveMonitorPage onOpen={openFromLive} after={<LiveSweep2Card />} /></Suspense>
           </div>
         )}
         </div>
@@ -3048,6 +3076,8 @@ function QuoteRow({ symbol, name, price, change, onClick, asOf, now, stream }: {
 function Today({
   board,
   boardError,
+  boardNote,
+  signals,
   record,
   recordFailed,
   screener,
@@ -3079,6 +3109,10 @@ function Today({
   board: Quote[] | null;
   /** Why the price board did not load (clientwatch: shown instead of "Loading prices…" for good). */
   boardError?: string | null;
+  /** tabs33: the failed price board's line with Try again, drawn in place of the five tiles. */
+  boardNote?: ReactNode;
+  /** tabs33: "Signals today", drawn under the heading. */
+  signals?: ReactNode;
   record: RecordResult | null;
   /** Why the track record did not load (clientwatch). */
   recordFailed?: string | null;
@@ -3159,13 +3193,18 @@ function Today({
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Today</h1>
-        <TabLead className="mt-1" hold text={todayText} />
+        {/* tabs33: the lead's place is held only while the board is being read; once it has answered (or failed) with no
+            sentence to give, the held place was an empty band under the heading. */}
+        <TabLead className="mt-1" hold={!board && !boardError} text={todayText} />
       </div>
+
+      {signals ? <div className="[&>section]:mb-0">{signals}</div> : null}
 
       {/* nextlevel bet 1 (proof builder, 2026-12-14): the 3-line "What holds up" strip leads Today (owner yes). */}
       <ProofStrip />
 
-      <ul aria-label="Market strip" className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-card)] border border-border bg-border sm:grid-cols-3 lg:grid-cols-5 max-sm:[&>li:last-child]:col-span-2">
+      {/* tabs33: a failed board drew five tiles of bare dashes and "not on the board"; it says so once, with Try again. */}
+      {boardNote ?? <ul aria-label="Market strip" className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-card)] border border-border bg-border sm:grid-cols-3 lg:grid-cols-5 max-sm:[&>li:last-child]:col-span-2">
         {strip.map((item) => {
           const has = !!item.quote && item.quote.price > 0;
           // tabs29: every tile says how old its price is. SPY's and Bitcoin's showed the 50-day state in its place; they
@@ -3174,6 +3213,15 @@ function Today({
           const with50 = item.id === "SPY" || item.id === "BTC-USD";
           const line50 = item.hasBars ? (item.vs50 == null ? "50-day: –" : `${item.vs50 >= 0 ? "Above" : "Below"} 50-day ${signedPct(item.vs50)}`) : "\u00a0";
           const full = `${item.hasBars && item.vs50 != null ? `${item.vs50 >= 0 ? "above" : "below"} its 50-day average (${signedPct(item.vs50)}); ` : ""}${age}`;
+          // tabs33: a board that answered without this market drew three rows of dashes; the tile says it in one line.
+          if (board && !has) {
+            return (
+              <li key={item.id} className="min-w-0 bg-surface px-3 py-2.5" data-tile-missing="">
+                <span className="t-label block truncate">{item.label}</span>
+                <span className="mt-1 block text-xs text-muted">No price on the board just now</span>
+              </li>
+            );
+          }
           return (
             <li key={item.id} className="min-w-0 bg-surface">
               <button type="button" disabled={!item.quote} onClick={() => item.quote && onOpen(item.quote)} title={`${item.label}: ${full}`} className="block w-full px-3 py-2.5 text-left transition-colors hover:bg-surface-2 disabled:hover:bg-surface">
@@ -3189,7 +3237,7 @@ function Today({
             </li>
           );
         })}
-      </ul>
+      </ul>}
 
       <ViewBar />
       <DeskGrid tab="today">
@@ -3991,7 +4039,7 @@ function PriceBook({
           <h1 className="text-2xl font-semibold leading-tight tracking-tight">{title}</h1>
           <p className="mt-1 max-w-3xl text-sm text-muted">
             {/* tabs32: a list that failed to load said "0 names" (and "Download 0 (CSV)"), as if the market had no names. */}
-            {loading ? `Reading prices. ${blurb}` : !total && error && !query ? `The price list could not be read just now: reloading the page, or the refresh button at the top right, asks again. ${blurb}` : `${total} names. ${blurb}`}
+            {loading ? `Reading prices. ${blurb}` : !total && error && !query ? `The price list could not be read just now. ${blurb}` : `${total} names. ${blurb}`}
           </p>
           {/* assets2-c: where the US session stands, from the exchange calendar (holidays and half days included). */}
           {kind === "equity" ? <SessionLine className="mt-1" /> : null}
@@ -4056,7 +4104,7 @@ function PriceBook({
               {sectorList.map((x) => <option key={x} value={x}>{x}</option>)}
             </select>
           )}
-          <span className={loading ? "invisible" : undefined} aria-hidden={loading ? "true" : undefined}><CsvButton name={`${kind === "equity" ? "stock" : kind}-prices`} header={["symbol", "name", "sector", "price", "change_vs_prior_close", "move_5d", "move_20d", "next_earnings", "print_time_utc"]} rows={csvRows} /></span>
+          <span className={loading || (error && !total) ? "invisible" : undefined} aria-hidden={loading || (error && !total) ? "true" : undefined}><CsvButton name={`${kind === "equity" ? "stock" : kind}-prices`} header={["symbol", "name", "sector", "price", "change_vs_prior_close", "move_5d", "move_20d", "next_earnings", "print_time_utc"]} rows={csvRows} /></span>
         </div>
       </div>
       <Fold summary="How these prices update" hint="live feeds and timing" className="mt-3" inset>
@@ -4715,13 +4763,13 @@ function Screener({ result, onOpen, onOpenAny, breakout, failed = false }: { res
       </section>
 
       <ViewBar />
-      <View k="every"><EveryStock onOpen={(symbol, name) => onOpen({ s: symbol, n: name, sec: "", ind: "", cap: 0 }, 0, 0)} /></View>
+      <View k="every"><Suspense fallback={<PartLoading name="Every listed stock" rows={8} />}><EveryStock onOpen={(symbol, name) => onOpen({ s: symbol, n: name, sec: "", ind: "", cap: 0 }, 0, 0)} /></Suspense></View>
       <View k="opportunities" className="space-y-4"><BestBuys onOpen={(symbol, name) => onOpen({ s: symbol, n: name, sec: "", ind: "", cap: 0 }, 0, 0)} /><Opportunities onOpen={(symbol, name) => onOpen({ s: symbol, n: name, sec: "", ind: "", cap: 0 }, 0, 0)} /></View>
-      <View k="screen"><ScreenAll onOpen={onOpenAny} /></View>
+      <View k="screen"><Suspense fallback={<PartLoading name="Screen everything" rows={8} />}><ScreenAll onOpen={onOpenAny} /></Suspense></View>
 
       {breakout && <View k="breakout">{breakout}</View>}
 
-      <View k="unusual" className="space-y-4"><ScansToday onOpen={(symbol, name) => onOpen({ s: symbol, n: name, sec: "", ind: "", cap: 0 }, 0, 0)} />{scanHeader}<ScreenerTable result={result} onOpen={(market) => onOpen(market, 0, 0)} /></View>
+      <View k="unusual" className="space-y-4"><ScansToday onOpen={(symbol, name) => onOpen({ s: symbol, n: name, sec: "", ind: "", cap: 0 }, 0, 0)} />{scanHeader}<Suspense fallback={<PartLoading name="Unusual moves" rows={8} />}><ScreenerTable result={result} onOpen={(market) => onOpen(market, 0, 0)} /></Suspense></View>
 
       <View k="premarket" className="space-y-4">
       <PremarketSection premarket={result.premarket} names={result.names} onOpen={onOpen} />
@@ -6115,7 +6163,7 @@ function WeatherPage({ cities, after }: { cities: WeatherCity[] | null; /** Part
       </View>
       <View k="record" className="space-y-4">
       <PickScore group="Weather" />
-      <WeatherForwardRecord />
+      <Suspense fallback={<PartLoading name="Weather forward record" rows={8} />}><WeatherForwardRecord /></Suspense>
       <WeatherPickTables />
       </View>
       <View k="more" className="space-y-4">
@@ -6173,7 +6221,7 @@ function PropsPage({ board }: { board: PropBoard | null }) {
         {board && board.throughWeek > 0 && <p className="mt-2 text-xs text-muted">Player histories run through week {board.throughWeek}. {board.contracts.toLocaleString("en-US")} contracts with a tight quote are open.</p>}
       </section>
       <PickScore group="Props" />
-      <PropsBook />
+      <Suspense fallback={<PartLoading name="Player props" rows={8} />}><PropsBook /></Suspense>
     </div>
   );
 }
@@ -7573,7 +7621,7 @@ function Macro({ readings, after }: { readings: MacroReading[] | null; /** Parts
       </section>
       </View>
 
-      <View k="published"><MacroExtraSection /></View>
+      <View k="published"><Suspense fallback={<PartLoading name="Published figures" rows={8} />}><MacroExtraSection /></Suspense></View>
       <View k="money" className="space-y-4">
       <RatesExtra />
       <MarketWide />

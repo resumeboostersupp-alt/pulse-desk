@@ -23,7 +23,8 @@ test("the Signal card's readings lead with label and value; the line is one line
 test("a read that failed says so instead of an empty list or Loading… for good", () => {
   const desk = comp("desk.tsx");
   // The price lists: "0 names" only when the read worked.
-  assert.match(desk, /!total && error && !query \? `The price list could not be read just now: reloading the page, or the refresh button at the top right, asks again\. \$\{blurb\}`/);
+  // tabs33: the Try again button sits on the failed-board line above the list, so the list's own words stay short.
+  assert.match(desk, /!total && error && !query \? `The price list could not be read just now\. \$\{blurb\}`/);
   // Today's board: a failed read (null) is not "not worked out yet".
   assert.match(comp("board.tsx"), /load === null \? "The board could not be read just now; reloading the page asks again\." : "The board has not been worked out yet\."/);
   // Catalysts: a failed request sets `unavailable`, which every panel already shows.

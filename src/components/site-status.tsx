@@ -30,9 +30,16 @@ export function useHealthAnswer(): { items: HealthItem[]; body: HealthBody | nul
   return got;
 }
 
+/** Rows each "what fixes it" group shows on a phone before its "Show N more" button (the class above hides the third on). */
+export const PHONE_ROWS = 2;
+/** A "what fixes it" line longer than this is cut to two lines on a phone until its group is opened. */
+export const PHONE_FIX_CHARS = 90;
+
 const DOT: Record<string, string> = { red: "bg-down", amber: "bg-primary", green: "bg-up" };
 
 function Row({ r }: { r: StatusRow }) {
+  // tabs33: an owner decision's reason (often six lines on a phone) is cut to two there until tapped.
+  const [whole, setWhole] = useState(false);
   return (
     <li className="flex gap-2 py-1.5 text-sm" data-status-item={r.id}>
       <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${DOT[r.level] ?? "bg-muted"}`} aria-hidden="true" />
@@ -42,10 +49,17 @@ function Row({ r }: { r: StatusRow }) {
         {r.since ? <span className="whitespace-nowrap text-xs text-muted"> · how long: {r.since}</span> : null}
         <span className="ml-1 font-mono text-[11px] text-muted">{r.id}</span>
         {r.ack ? (
-          <span className="mt-0.5 block text-xs">
-            <span className="text-muted">Owner decision: </span>
-            {r.ack.reason} <span className="text-muted">(acknowledged until {r.ack.expires})</span>
-          </span>
+          <>
+            <span className={`mt-0.5 block text-xs ${whole ? "" : "max-sm:line-clamp-2"}`} data-status-ack="">
+              <span className="text-muted">Owner decision (until {r.ack.expires}): </span>
+              {r.ack.reason}
+            </span>
+            {whole ? null : (
+              <button type="button" onClick={() => setWhole(true)} className="min-h-11 text-xs text-primary underline underline-offset-2 sm:hidden">
+                Read the whole decision
+              </button>
+            )}
+          </>
         ) : null}
       </span>
     </li>
@@ -56,16 +70,24 @@ function Row({ r }: { r: StatusRow }) {
 function ByFix<T>({ rows, fix, children }: { rows: readonly T[]; fix: (r: T) => string; children: (r: T) => ReactNode }) {
   const groups = new Map<string, T[]>();
   for (const r of rows) groups.set(fix(r), [...(groups.get(fix(r)) ?? []), r]);
+  // tabs33: on a phone each group shows its first PHONE_ROWS rows and two lines of what fixes them, with a button for the rest (the panel was 3,176 px
+  // tall at 360 px with the live answer of 2026-12-23 04:00 UTC); a computer shows every row.
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   return (
     <div className="divide-y divide-border">
       {[...groups].map(([todo, list]) => (
         <div key={todo} className="py-1.5">
-          <ul>{list.map(children)}</ul>
+          <ul className={open.has(todo) ? undefined : "max-sm:[&>li:nth-child(n+3)]:hidden"} data-status-group="">{list.map(children)}</ul>
           {todo ? (
-            <p className="ml-4 text-xs">
+            <p className={`ml-4 text-xs ${open.has(todo) ? "" : "max-sm:line-clamp-2"}`}>
               <span className="text-muted">What fixes {list.length === 1 ? "it" : `these ${list.length}`}: </span>
               {todo}
             </p>
+          ) : null}
+          {(list.length > PHONE_ROWS || todo.length > PHONE_FIX_CHARS) && !open.has(todo) ? (
+            <button type="button" onClick={() => setOpen((cur) => new Set([...cur, todo]))} className="ml-4 min-h-11 text-xs text-primary underline underline-offset-2 sm:hidden" data-status-more="">
+              {list.length > PHONE_ROWS ? `Show ${list.length - PHONE_ROWS} more and what fixes them` : "Show what fixes it"}
+            </button>
           ) : null}
         </div>
       ))}

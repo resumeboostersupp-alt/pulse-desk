@@ -289,12 +289,22 @@ export function SignalCard({ kind, id, symbol, chartBars, chartSource }: { kind:
       ) : null}
       </PhoneFold>
       ) : null}
-      <p className="mt-2 text-[11px] text-muted">
-        {read ? <>Computed from {read.source}, {read.r.bars.toLocaleString("en-US")} daily closes through {read.r.asOf}; SPY from the site&apos;s stored closes{answer?.bench.length ? ` through ${answer.bench[answer.bench.length - 1].day}` : " (not stored, so no strength reading)"}. </> : null}
-        {answer?.boardAt ? <>Today&apos;s board was worked out {answer.boardAt.slice(0, 16).replace("T", " ")} UTC. </> : null}
-        {stored ? <>The nightly stored reading for {stored.s} ({stored.day}) was {READING_WORDS[stored.r]}. </> : null}
-        These are rule readings and their records, not orders: the site gives no sizes and no instructions.
-      </p>
+      {/* tabs33: the sources took three lines under the readings on every market page; they are one line that opens.
+          The line that these are readings, not orders, stays open. */}
+      {read || answer?.boardAt || stored ? (
+        <details className="group mt-2 text-[11px] text-muted" data-signal-sources="">
+          <summary className="flex min-h-6 cursor-pointer list-none items-center gap-1 [&::-webkit-details-marker]:hidden">
+            <span aria-hidden="true" className="inline-block transition-transform group-open:rotate-90">›</span>
+            <span className="min-w-0 truncate">Sources{read ? `: ${read.r.bars.toLocaleString("en-US")} daily closes through ${read.r.asOf}` : ""}{answer?.boardAt ? ` · board ${answer.boardAt.slice(0, 16).replace("T", " ")} UTC` : ""}</span>
+          </summary>
+          <p className="mt-0.5">
+            {read ? <>Computed from {read.source}, {read.r.bars.toLocaleString("en-US")} daily closes through {read.r.asOf}; SPY from the site&apos;s stored closes{answer?.bench.length ? ` through ${answer.bench[answer.bench.length - 1].day}` : " (not stored, so no strength reading)"}. </> : null}
+            {answer?.boardAt ? <>Today&apos;s board was worked out {answer.boardAt.slice(0, 16).replace("T", " ")} UTC. </> : null}
+            {stored ? <>The nightly stored reading for {stored.s} ({stored.day}) was {READING_WORDS[stored.r]}. </> : null}
+          </p>
+        </details>
+      ) : null}
+      <p className="mt-1 text-[11px] text-muted">These are rule readings and their records, not orders: the site gives no sizes and no instructions.</p>
     </section>
   );
 }

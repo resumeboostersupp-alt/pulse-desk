@@ -13,7 +13,7 @@ test("the price book's header has one shape before and after the board: its titl
   assert.match(head, /<div className="w-full" data-book-head="">/);
   assert.match(head, /min-h-\[10rem\] sm:min-h-\[3\.75rem\]" data-book-lead="">/);
   assert.match(head, /disabled=\{!sectorList\.length\}/, "the sector list is drawn before its sectors are known");
-  assert.match(head, /<span className=\{loading \? "invisible" : undefined\}[^>]*><CsvButton /, "the CSV button's place is kept");
+  assert.match(head, /<span className=\{loading( \|\| \(error && !total\))? \? "invisible" : undefined\}[^>]*><CsvButton /, "the CSV button's place is kept");
   assert.doesNotMatch(head, /streamNote/, "the changing stream note is in the fold, not above the table");
   assert.match(desk, /data-stream-note="">\{streamNote\}/);
 });
