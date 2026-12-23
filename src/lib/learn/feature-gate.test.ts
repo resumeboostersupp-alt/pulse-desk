@@ -54,7 +54,7 @@ test("the insider reader leaves out exactly the rows the registry's row rules co
   const reader = fs.readFileSync(new URL("../signals/context.server.ts", import.meta.url), "utf8");
   assert.ok(reader.includes(`and not coalesce(${G.INSIDER_BAD_ROW_SQL}, false)`), "context.server.ts filters with INSIDER_BAD_ROW_SQL");
   const { DATASETS } = await import("../data-status/registry.ts");
-  const d = DATASETS.find((x: { id: string }) => x.id === "insider-trades") as { validity: Array<{ id: string; sql: string }> };
+  const d = DATASETS.find((x: { id: string }) => x.id === "insider-trades") as unknown as { validity: Array<{ id: string; sql: string }> };
   for (const id of G.ROW_RULES.insiderTrades) {
     const rule = d.validity.find((v) => v.id === id);
     assert.ok(rule, id);
