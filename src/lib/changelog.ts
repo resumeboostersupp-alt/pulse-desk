@@ -9,6 +9,20 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Data audit, round 3: weather cards hold their corrections, health counts like the grader, fewer outside requests",
+    changes: [
+      { kind: "fix", text: "The weather cards keep their station correction when the forecast service refuses, so their chance no longer falls back to the uncorrected model." },
+      { kind: "fix", text: "The weather board keeps its forecast for an hour and backs off for half an hour when refused, so fewer cards go blank." },
+      { kind: "data", text: "The weather board asks the forecast, exchange and Weather Service a few thousand fewer times a day." },
+      { kind: "data", text: "Each weather record row now shows when its forecast and correction were read." },
+      { kind: "fix", text: "The health page counts a bet as waiting on the site's grading only once its last close has passed, as the grader does." },
+      { kind: "fix", text: "The daily check no longer calls the weekly World Bank and Our World in Data sources stale." },
+      { kind: "data", text: "A new check recomputes the bet cards' base rates from the settled record and names any mismatch." },
+      { kind: "data", text: "The player-props board reads the exchange in about a fifth of the requests and no longer cuts a large slate short." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Weather pick follows the price; collector lanes can run safely",
     changes: [
       { kind: "feature", text: "Weather's \"Our pick\" now follows the exchange price, because our own forecast has been less accurate live (miss score 0.125 against the price's 0.101); our forecast is still shown beside it, labelled as ours." },
