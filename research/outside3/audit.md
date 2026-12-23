@@ -62,7 +62,7 @@ Read at 2026-12-22 23:34:46Z (/api/jobs?outside1=forward): 1,216 version-1 marks
 
 ## 4. The edge check (scored once)
 
-Fresh read, one window: bet_mark_events, bet_results, bet_marks through /api/jobs?backup=page (scripts/outside1-read.mjs), 2026-12-23 00:00:10Z to 00:00:29Z, kept outside the repository: 109,855 event rows, 122,913 result rows, 287,434 mark rows. Units built as outside2 built them (122,819 settled bets, 117,916 scored, 133,480 bet-days from 2026-11-30 to 2026-12-21); the later half (after 2026-12-10) has 66,828. The family: 689 p values (m6's cells, one per later register entry, outside1's 18 and outside2's 32 as stored, these 12).
+Fresh read, one window: bet_mark_events, bet_results, bet_marks through /api/jobs?backup=page (scripts/outside1-read.mjs), 2026-12-23 00:00:10Z to 00:00:29Z, kept outside the repository: 109,855 event rows, 122,913 result rows, 287,434 mark rows. Units built as outside2 built them (122,819 settled bets, 117,916 scored, 133,480 bet-days from 2026-11-30 to 2026-12-21); the later half (after 2026-12-10) has 66,828. The family: 689 p values (m6's cells, one per later register entry, outside1's 18 and outside2's 32 as stored, these 12). It was built from the register on this branch at scoring time (459 entries); sentiment7's five entries, registered on main at 22:26Z, landed only at the rebase afterwards. With them the family is 694, five more cells at p = 1; every adjusted p here is already 1, so no verdict can change, and the stored result is not re-scored.
 
 Result (src/lib/outside3/edge-results.ts): did not pass. No edge in any cell; the adjusted p is 1 in all 12.
 
