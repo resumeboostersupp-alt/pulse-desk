@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Bet-story trades entered within the hour: scored once",
+    changes: [
+      { kind: "model", text: "The bet-story stance trade entered at the first exchange price within an hour, instead of next day, was scored once on stored history as registered: too few to tell. Only 20 Kalshi trades and 5 Polymarket trades had a two-sided price that soon; on those, Kalshi lost 3.9 cents a contract after costs (0.1 cents before costs, 4.0 cents of costs). The forward record keeps running." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Weakness round 2: quiet view checked on every page, bet chance inputs timed, refused-source waste named",
     changes: [
       { kind: "fix", text: "The site's automatic page check no longer fails over a company whose name starts with \"Infinity\" (it used to read Infinity Natural Resources as a broken number and send an alarm); a real \"Infinity\" in a figure is still caught." },
