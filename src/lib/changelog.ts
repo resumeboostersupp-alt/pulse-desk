@@ -9,6 +9,22 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Tabs, round 4: track record never stuck loading, full phone bar labels, lighter first load, clearer tables",
+    changes: [
+      { kind: "fix", text: "Track record says when its read failed, with a Try again button, instead of \"Loading the record…\" forever." },
+      { kind: "fix", text: "On a phone, the bottom bar's fifth button names the open page whole (\"Explosive\", \"Swing\", \"Record\") instead of cutting it." },
+      { kind: "fix", text: "Every page's first load is about a tenth lighter: the stored research results, the sweep cards, the politics groups and the weather pick tables load only when their tab opens." },
+      { kind: "fix", text: "The Currencies and Futures change table says once, in words, why a row has no figures, instead of a dash in every cell, and keeps the market's name in view when scrolled sideways on a phone." },
+      { kind: "fix", text: "On a phone, Today's signal lists stay inside the screen: long names wrap and the reading line is cut inside the card." },
+      { kind: "fix", text: "On a phone, a table card shows a long column name whole instead of cutting it after a few words (Track record's scorecard among others)." },
+      { kind: "fix", text: "Figures line up on the right in 40 more tables (the research tables, What passed, the bet tables, the $1K test and the model portfolio), so they can be compared down a column." },
+      { kind: "fix", text: "On a phone, Board alerts start with 8 events and the Screener with 15 cards, each with a Show all, so the pages are thousands of pixels shorter." },
+      { kind: "feature", text: "What to buy's server read reports how long it took, and the daily live check records it, so a slow read can be traced to its step." },
+      { kind: "fix", text: "The daily key shots photograph the Kalshi bet panel (the shot opened a view without one) and Track record's scorecard from its heading." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Data audit, round 4: no placeholder prices, plain failed-read lines everywhere, fewer Kalshi requests, a second check on bet card figures",
     changes: [
       { kind: "fix", text: "The every-stock list no longer shows a $0.0001 placeholder close as a price or a day change; it says why the price is left out." },
