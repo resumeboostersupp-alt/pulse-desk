@@ -351,7 +351,7 @@ export function BoardTab({ onOpen }: { onOpen?: (symbol: string, name: string | 
         </p>
         {/* fresh1: the board's session as a chip, amber when a newer close is due and the board was not rebuilt. */}
         {board || load === undefined ? <p className="mt-1"><SessionAsOf day={board?.day} hold /></p> : null}
-        <p className="mt-1 text-xs">{board ? `Worked out ${when(board.at)}.` : load === undefined ? "Loading…" : load?.unavailable ? `Not available: ${load.unavailable}` : "The board has not been worked out yet."}</p>
+        <p className="mt-1 text-xs">{board ? `Worked out ${when(board.at)}.` : load === undefined ? "Loading…" : load?.unavailable ? `Not available: ${load.unavailable}` : load === null ? "The board could not be read just now; reloading the page asks again." : "The board has not been worked out yet."}</p>
       </PageHeader>
       <ViewBar />
       <View k="signals" className="space-y-4">

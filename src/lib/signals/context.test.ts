@@ -70,5 +70,6 @@ test("context never reaches the reading: cardReading takes no context, and the c
   assert.doesNotMatch(src, /context/i, "the pure reading module never reads the context chips");
   const card = readFileSync(new URL("../../components/signal-card.tsx", import.meta.url), "utf8");
   assert.match(card, /Context \(not part of the reading\)/);
-  assert.match(card, /Not tested yet as a signal\. From \{c\.source\}/);
+  // tabs32: the line moved into the reading cell's fold, as a template string (still on every context cell).
+  assert.match(card, /Not tested yet as a signal\. From \$?\{c\.source\}/);
 });

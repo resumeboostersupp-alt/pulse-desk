@@ -55,14 +55,16 @@ export function judgeHealth(f: HealthFacts): Health {
     if (!split || (!split.fresh.length && !split.standing.length)) {
       checks.push({ id: "steps", ok: f.runOk, text: f.runOk ? "Its last run finished every step." : "A step failed in its last run. The Record tab shows which." });
     } else {
-      const n = split.fresh.length;
+      // tabs32: count steps, not failure notes. One step can fail twice in a run's note ("props-book" for two exchanges),
+      // and "3 steps failed ...: crowd, props-book" named two (owner's header 2026-12-22).
+      const n = new Set(split.fresh.map((x) => x.step)).size;
       checks.push(
         n
           ? { id: "steps", ok: false, text: `${n} ${n === 1 ? "step" : "steps"} failed in its last run for a new reason: ${names(split.fresh)}. The Record tab shows the notes.` }
           : { id: "steps", ok: true, text: "Its last run finished every step it may run." },
       );
       if (split.standing.length) {
-        const k = split.standing.length;
+        const k = new Set(split.standing.map((x) => x.step)).size;
         const hosts = [...new Set(split.standing.map((x) => x.host))].join(", ");
         checks.push({ id: STANDING_ID, ok: true, text: `${k} ${k === 1 ? "step is" : "steps are"} held by a standing refusal (${hosts}; not asked again until the owner clears it): ${names(split.standing)}.` });
       }

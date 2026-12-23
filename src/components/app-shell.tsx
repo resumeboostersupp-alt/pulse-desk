@@ -7,6 +7,7 @@ import { FEED_SOURCES } from "@/lib/feed-sources";
 import { SiteLink } from "@/components/ui/site-link";
 import { sourceAnchor } from "@/lib/palette";
 import { useStreamDelay } from "@/lib/use-stream-delay";
+import { chipLabel } from "@/lib/site-status";
 
 /**
  * The app shell's pieces (UI/UX round 3, 2026-12-07: "look like an enterprise grade platform"): the header's status
@@ -67,7 +68,11 @@ export function HeaderStatus({ checkedAt, streaming, connecting, health, feedTot
   const now = useTick();
   const clock = marketClock(now);
   const failed = health.filter((line) => line.endsWith("failed"));
-  const chip = feedChip(useSiteHealth());
+  const siteHealth = useSiteHealth();
+  const chip = feedChip(siteHealth);
+  // tabs32: a failing check no longer hides the late feeds behind it ("1 check failing · 3 late").
+  const lateFeeds = siteHealth && typeof siteHealth === "object" ? Math.max(0, Math.round(Number(siteHealth.feeds?.counts?.late) || 0)) : 0;
+  const chipWords = chipLabel(chip.label, lateFeeds);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -111,15 +116,22 @@ export function HeaderStatus({ checkedAt, streaming, connecting, health, feedTot
         )}
       </span>
       <div ref={box} className="relative">
-        <button type="button" className="status-chip" aria-expanded={open} onClick={() => setOpen((o) => !o)} title={chip.title || "The site's health check"}>
+        <button type="button" className="status-chip" aria-expanded={open} onClick={() => setOpen((o) => !o)} title={chip.title || "The site's health check"} data-feed-chip={chipWords}>
           <span aria-hidden="true" className={`h-2 w-2 rounded-full ${DOT[chip.tone]}`} />
-          <span className={chip.tone === "down" ? "font-medium text-down" : chip.tone === "warn" ? "font-medium text-warn" : undefined}>{chip.label}</span>
+          <span className={chip.tone === "down" ? "font-medium text-down" : chip.tone === "warn" ? "font-medium text-warn" : undefined}>{chipWords}</span>
         </button>
         {open && (
           <div role="dialog" aria-label="Feed health" onClick={(e) => (e.target as HTMLElement).closest("a") && setOpen(false)} className="absolute right-0 top-[calc(100%+6px)] z-40 max-h-[60vh] w-80 overflow-y-auto rounded-lg border border-border-strong bg-surface p-3 shadow-[var(--shadow-pop)]">
             <p className="t-label mb-1">The site's feeds</p>
             <p className="mb-2 text-xs text-muted">{chip.title || "Reading the site's health check…"}</p>
             {chip.tone !== "up" && <p className="mb-2 text-xs">{CHIP_HELP[chip.tone]}</p>}
+            {chip.tone !== "up" && (
+              <p className="mb-2 text-xs">
+                <SiteLink to={{ tab: "report", view: "health", anchor: "site-status" }} className="font-medium text-primary">
+                  Each one: how long, what fixes it ›
+                </SiteLink>
+              </p>
+            )}
             {chip.lines.length > 0 && (
               <ul className="mb-3 space-y-1.5">
                 {chip.lines.map((line) => {

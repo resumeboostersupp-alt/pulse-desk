@@ -74,21 +74,37 @@ function RecordText({ record }: { record: RuleRecord }) {
   );
 }
 
-function ChipBox({ chip, record }: { chip: Chip; record: RuleRecord | null }) {
-  const l = LIGHT[chip.light];
-  const tested = record?.tested ? `Its direction was tested: ${record.verdict} (hit ${Math.round((record.hit ?? 0) * 100)}% vs ${Math.round((record.baseHit ?? 0) * 100)}% base rate, ${record.horizon}).` : "Not tested yet as a signal.";
+/**
+ * tabs32 (owner 2026-12-22, a photo of CCL's Signal card: each reading was a paragraph, "Insider trades: off" over five
+ * lines of why): one reading cell, the answer first. The label and the value lead; the reading's one line sits under
+ * them cut to one line, and opening it (a native <details>, so keyboard and screen readers work as they do for every
+ * fold) shows the whole line and the record or source line. Nothing is dropped: every word is still in the page.
+ */
+function ReadingCell({ id, kind, light, label, value, line, note, asOf, valueTone }: { id: string; kind: "chip" | "context"; light: Light | null; label: string; value: string; line: string; note: string; asOf?: string | null; valueTone?: string }) {
+  const l = light ? LIGHT[light] : null;
   return (
-    <li className={`rounded-lg border ${l.edge} bg-surface px-3 py-2`} data-chip={chip.id} data-light={chip.light}>
+    <li className={`rounded-lg border ${l ? l.edge : "border-border"} bg-surface px-3 py-2`} {...(kind === "chip" ? { "data-chip": id, "data-light": light ?? undefined } : { "data-context": id })}>
       <p className="flex items-center gap-1.5 text-xs text-muted">
-        <span className={`h-2 w-2 shrink-0 rounded-full ${l.dot}`} aria-hidden="true" />
-        <span>{chip.label}</span>
-        <span className="sr-only">: {l.word}</span>
+        {l ? <span className={`h-2 w-2 shrink-0 rounded-full ${l.dot}`} aria-hidden="true" /> : null}
+        <span className="min-w-0 truncate">{label}</span>
+        {l ? <span className="sr-only">: {l.word}</span> : null}
+        {asOf ? <span className="ml-auto shrink-0 text-[11px]" title={`As of ${asOf}`}>{asOf}</span> : null}
       </p>
-      <p className={`mt-0.5 text-sm font-semibold ${l.text}`}>{chip.value}</p>
-      <p className="mt-0.5 text-xs leading-snug">{chip.line}</p>
-      <p className="mt-0.5 text-[11px] leading-snug text-muted">{tested}</p>
+      <p className={`mt-0.5 text-sm font-semibold ${valueTone ?? (l ? l.text : "")}`} data-reading-value="">{value}</p>
+      <details className="group mt-0.5" data-reading-fold="">
+        <summary className="flex cursor-pointer list-none items-start gap-1 text-xs leading-snug marker:hidden [&::-webkit-details-marker]:hidden" title={line}>
+          <span className="min-w-0 flex-1 truncate group-open:whitespace-normal">{line}</span>
+          <span aria-hidden="true" className="shrink-0 text-muted group-open:rotate-90">›</span>
+        </summary>
+        <p className="mt-0.5 text-[11px] leading-snug text-muted">{note}</p>
+      </details>
     </li>
   );
+}
+
+function ChipBox({ chip, record }: { chip: Chip; record: RuleRecord | null }) {
+  const tested = record?.tested ? `Its direction was tested: ${record.verdict} (hit ${Math.round((record.hit ?? 0) * 100)}% vs ${Math.round((record.baseHit ?? 0) * 100)}% base rate, ${record.horizon}).` : "Not tested yet as a signal.";
+  return <ReadingCell id={chip.id} kind="chip" light={chip.light} label={chip.label} value={chip.value} line={chip.line} note={tested} />;
 }
 
 type ChartBar = { t: number; c: number; v?: number };
@@ -266,14 +282,7 @@ export function SignalCard({ kind, id, symbol, chartBars, chartSource }: { kind:
           <p className="text-xs font-semibold text-muted">Context (not part of the reading)</p>
           <ul className="mt-1 grid gap-2 sm:grid-cols-2 lg:grid-cols-3" aria-label="Context">
             {answer.context.map((c) => (
-              <li key={c.id} className="rounded-lg border border-border bg-surface px-3 py-2" data-context={c.id}>
-                <p className="text-xs text-muted">{c.label}</p>
-                <p className="mt-0.5 text-sm font-semibold">{c.value}</p>
-                <p className="mt-0.5 text-xs leading-snug">{c.line}</p>
-                <p className="mt-0.5 text-[11px] leading-snug text-muted">
-                  Not tested yet as a signal. From {c.source}{c.asOf ? `, as of ${c.asOf}` : ""}.
-                </p>
-              </li>
+              <ReadingCell key={c.id} id={c.id} kind="context" light={null} label={c.label} value={c.value} line={c.line} asOf={c.asOf} note={`Not tested yet as a signal. From ${c.source}${c.asOf ? `, as of ${c.asOf}` : ""}.`} />
             ))}
           </ul>
         </div>

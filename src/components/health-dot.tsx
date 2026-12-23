@@ -5,6 +5,9 @@ import { loadDailyHealthView, type DailyHealthView } from "@/lib/health-daily.fu
 import { GROUP_TITLE, type DailyItem, type ItemGroup, type Level } from "@/lib/health-daily";
 import { Fold } from "@/components/ui/fold";
 import { DAILY_VERDICT_LIMIT_HOURS, lateCheckWord } from "@/lib/health";
+import { dailyGroups } from "@/lib/site-status";
+import { ACK_FILE, SITE_STATUS_ANCHOR, todayUtc } from "@/components/site-status";
+import { SiteLink } from "@/components/ui/site-link";
 
 // The daily health check's stored result, for the page: a status dot for the Desk header (green, amber or red, linked
 // to the Tests tab) and a panel listing every item for the Tests tab. Both read only the result the daily job stored
@@ -64,8 +67,11 @@ export function HealthDot({ onOpen, className = "" }: { onOpen?: () => void; cla
   const stale = age == null || !(age <= 30);
   const level: Level | null = health && isLevel(health.level) ? (stale && health.level === "green" ? "amber" : health.level) : null;
   const items = (health && Array.isArray(health.items) ? health.items : []).filter((i) => i && isLevel(i.level) && typeof i.text === "string");
-  const red = items.filter((i) => i.level === "red");
-  const amber = items.filter((i) => i.level === "amber");
+  // tabs32: a red item an owner decision covers ("daily:<id>" in scripts/health-alert-ack.json) is not one "to fix".
+  const split = dailyGroups(items, ACK_FILE, todayUtc());
+  const red = split.toFix;
+  const amber = split.amber;
+  const waiting = split.waiting;
   const label = view === undefined ? "Daily check: reading…" : !level ? "Daily check: no result stored" : `Daily check: ${LOOK[level].word.toLowerCase()}${stale ? " (last result over a day old)" : ""}`;
   // The word on the chip says how many things are wrong, not only that something is.
   const late = level ? lateCheckWord(age) : null;
@@ -85,7 +91,7 @@ export function HealthDot({ onOpen, className = "" }: { onOpen?: () => void; cla
           <p className="mb-2 text-xs text-muted">
             {!health
               ? "No result is stored yet; it is written once a day at 13:40 UTC."
-              : `${red.length} red, ${amber.length} amber, checked ${when(health.at)}${stale ? " (over a day ago: the daily job missed a run)" : ""}. Red items fail the daily job, which emails the owner; nothing for a reader to do. Figures a red item names may be missing or stale where they show.`}
+              : `${red.length} red, ${amber.length} amber, checked ${when(health.at)}${stale ? " (over a day ago: the daily job missed a run)" : ""}. A red item fails the Health alert, which emails the owner. Figures a red item names may be missing or stale where they show.`}
           </p>
           {shown.length > 0 ? (
             <ItemList items={shown} redSince={health?.redSince && typeof health.redSince === "object" ? health.redSince : {}} />
@@ -93,6 +99,10 @@ export function HealthDot({ onOpen, className = "" }: { onOpen?: () => void; cla
             <p className="text-xs text-muted">No item is red or amber.</p>
           ) : null}
           {red.length + amber.length > shown.length && <p className="mt-1 text-xs text-muted">and {red.length + amber.length - shown.length} more.</p>}
+          {waiting.length > 0 && <p className="mt-1 text-xs text-muted">{waiting.length} more {waiting.length === 1 ? "waits" : "wait"} on an owner decision: {waiting.map((w) => w.text).join(" ")}</p>}
+          <SiteLink to={{ tab: "report", view: "health", anchor: SITE_STATUS_ANCHOR }} className="mt-2 flex min-h-9 items-center text-xs font-medium text-primary">
+            Everything the header counts: how long, what fixes it ›
+          </SiteLink>
           {onOpen && (
             <button
               type="button"

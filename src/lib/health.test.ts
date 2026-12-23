@@ -70,3 +70,12 @@ test("a once-a-day verdict past 36 hours is a fault, and the header chip says it
   assert.equal(lateCheckWord(113), "Check is 5 days old", "the chip said '1 to fix' from a five-day-old result");
   assert.equal(lateCheckWord(null), null);
 });
+
+// tabs32 (owner's header 2026-12-22): "3 steps failed in its last run for a new reason: crowd, props-book" named two
+// steps. The count is of steps, so one step failing twice in the note is one step.
+test("the steps check counts each failed step once", () => {
+  const note = "crowd failed: timeout (3.0 s) · props-book failed: Kalshi 500 (1.0 s) · props-book failed: Polymarket 500 (1.0 s)";
+  const h = judgeHealth({ ...good, runOk: false, runNote: note });
+  const text = h.checks.find((c) => c.id === "steps")?.text ?? "";
+  assert.match(text, /^2 steps failed in its last run for a new reason: crowd, props-book\./);
+});

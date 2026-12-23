@@ -32,11 +32,14 @@ const pc = (x: number | null | undefined, d = 0) => (x == null ? "–" : `${(x *
 const pc1 = (x: number | null | undefined) => (x == null ? "–" : Math.abs(x) < 0.1 ? `${(x * 100).toFixed(1)}%` : `${Math.round(x * 100)}%`);
 const KINDS: CompanyKind[] = ["earnings", "fda-decision", "trial", "index-change", "lockup", "ipo", "split", "ex-dividend"];
 
-function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []): T | undefined {
+/** What a failed read leaves (tabs32): the views' data fields are absent and `unavailable` says so, instead of "Loading…" for good. */
+export const CATALYSTS_READ_FAILED = "The catalysts read did not answer just now; reloading the page asks again.";
+function useLoad<T extends { unavailable?: string | null }>(fn: () => Promise<T>, deps: unknown[] = []): T | undefined {
   const [got, setGot] = useState<T | undefined>(undefined);
   useEffect(() => {
     let cancel = false;
-    void fn().then((v) => !cancel && setGot(v)).catch(() => undefined);
+    // tabs32: a failed request left every panel of the tab on "Loading…" (local walk with no data); it now says it failed.
+    void fn().then((v) => !cancel && setGot(v)).catch(() => !cancel && setGot({ unavailable: CATALYSTS_READ_FAILED } as T));
     return () => { cancel = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);

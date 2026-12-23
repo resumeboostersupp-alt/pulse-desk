@@ -71,6 +71,7 @@ import { STRIP_TABS } from "@/lib/recent-strip";
 import { isMarketOpen, lastClosedSession, newYorkNow, sessionsBetween, weekdaysBetween } from "@/lib/nyse-calendar";
 import { RUN_LIMIT_MIN } from "@/lib/health";
 import { HealthDot, HealthPanel } from "@/components/health-dot";
+import { SiteStatusPanel } from "@/components/site-status";
 import { HealthPill } from "@/components/health-pill";
 import { backtest, type TestRow } from "@/lib/backtest-results";
 import { estimateBtc } from "@/lib/btc-estimate";
@@ -82,9 +83,7 @@ import { loadRecord, type RecordResult, type RecordRow } from "@/lib/ledger.func
 import { loadPickRecord, type PickTally } from "@/lib/ledger.functions";
 import { betterPick, betterPickRuleLine } from "@/lib/pick-record";
 import { WeatherForwardRecord } from "@/components/weather-forward-record";
-import { ModelPortfolio } from "@/components/model-portfolio";
 import { YEARLY_BASIS } from "@/lib/model-portfolio";
-import { Picks } from "@/components/picks";
 import { PriceTarget } from "@/components/price-target";
 import { StockFactsCard } from "@/components/stock-facts";
 import { EarningsOutlook, NoEarnings } from "@/components/earnings-outlook";
@@ -121,20 +120,14 @@ import { signalResults } from "@/lib/signal-results";
 import { fundTrendResults } from "@/lib/fund-trend-results";
 import { loadPlays, type PlaysResult } from "@/lib/plays.functions";
 import { addHolding as addHoldingTo, parseHoldings, type Holding } from "@/lib/holdings";
-import { HoldingsPage } from "@/components/holdings";
-import { ChangelogPage } from "@/components/changelog";
 import { GlossaryPage } from "@/components/plain/glossary-page";
 import { HowToRead } from "@/components/plain/plain";
 import { NewHere } from "@/components/plain/new-here";
 import { ReadingModeRoot, ReadingSwitch } from "@/components/plain/reading";
 import { HOW_TO_READ } from "@/lib/plain/how-to-read";
-import { CHANGELOG } from "@/lib/changelog";
 import { BADGE_EVENT, navBadges, nyDay, type AlertsToday } from "@/lib/nav-badges";
-import { ChallengePage } from "@/components/challenge";
 import { SourcesPage } from "@/components/sources";
-import { ModelPage } from "@/components/model-page";
 import { SpikesPanel } from "@/components/spikes";
-import { WorksPage } from "@/components/works";
 import { StatusStrip } from "@/components/status-strip";
 import { ActionBoard } from "@/components/action-board";
 import { MarketCard } from "@/components/market-card";
@@ -165,7 +158,6 @@ import { HOME_EVENT, HOME_KEY, canBeHome, homeTabOf } from "@/lib/home-tab";
 import { WatchSync } from "@/components/watch-sync";
 import { MyDay } from "@/components/my-day";
 import { WATCH_EVENT } from "@/components/watch-star";
-import { BetsPage } from "@/components/bets";
 import { Panel, PanelLink } from "@/components/ui/panel";
 import { PageHeader } from "@/components/ui/page-header";
 import { BackToTop, Boxed, DefaultIsEmpty, PageViewsProvider, View, ViewBar, ViewCrumb, requestView, usePageView } from "@/components/ui/page-views";
@@ -219,7 +211,6 @@ import { MarketstackFacts, MarketstackMarkets } from "@/components/marketstack-v
 import { WideScanSection } from "@/components/coverage";
 import { futuresPageNote } from "@/lib/market-lists";
 import { listingCurrency } from "@/lib/world-exchanges";
-import { NflDesk } from "@/components/nfl-desk";
 import { SportsSlate } from "@/components/sports-slate";
 import { PriceAt } from "@/components/ui/price-at";
 import { LiveQuote, StreamStatusLine } from "@/components/ui/live-quote";
@@ -273,7 +264,6 @@ import { TabLead } from "@/components/ui/tab-lead";
 import { todayLead } from "@/lib/tab-leads";
 import { changeSince, groupAverages, printAge, rangeSourceText, rangeStats, relativeChange, byShownGap, gapsAtLeast, shownGapPts, signedPct, widestShownGap, sortQuotes, yearBarsOf, yearWindowLabel, type SortKey } from "@/lib/desk-figures";
 import { PropsBook } from "@/components/props-book";
-import { PropsWeek } from "@/components/props-week";
 import { loadRecordExtra, type RecordExtra } from "@/lib/record-extra.functions";
 import { readWithin } from "@/components/client-watch";
 import { BOARD_DEADLINE_MS, FEED_DEADLINE_MS, failedWords } from "@/lib/deadline";
@@ -285,6 +275,19 @@ import { roomToLevel } from "@/lib/portfolio-readings";
 /** tabs11: the 34 world stock indexes are read by their own collector step ("signals world"); until an index's first reading is stored (or when its reason is missing), the cell says so instead of a bare dash. */
 const WORLD_INDEX_NOT_READ = "No stored reading yet: the world-index step reads each index once a session after the close. Its market page reads the rule from the chart's own daily closes.";
 // The exploder study is large and only read when its tab opens (audit L15).
+// tabs32 (speed): each of these pages is drawn on its own tab only, so its code is fetched when that tab opens, not
+// with every page's first load (a like-for-like bundle of desk.tsx: research/tabs32/audit.md, part 4). The changelog's
+// 900 KB list is read after the first paint for the sidebar's "new today" mark (below).
+const ModelPortfolio = lazy(() => import("@/components/model-portfolio").then((m) => ({ default: m.ModelPortfolio })));
+const Picks = lazy(() => import("@/components/picks").then((m) => ({ default: m.Picks })));
+const HoldingsPage = lazy(() => import("@/components/holdings").then((m) => ({ default: m.HoldingsPage })));
+const ChallengePage = lazy(() => import("@/components/challenge").then((m) => ({ default: m.ChallengePage })));
+const ModelPage = lazy(() => import("@/components/model-page").then((m) => ({ default: m.ModelPage })));
+const WorksPage = lazy(() => import("@/components/works").then((m) => ({ default: m.WorksPage })));
+const BetsPage = lazy(() => import("@/components/bets").then((m) => ({ default: m.BetsPage })));
+const NflDesk = lazy(() => import("@/components/nfl-desk").then((m) => ({ default: m.NflDesk })));
+const PropsWeek = lazy(() => import("@/components/props-week").then((m) => ({ default: m.PropsWeek })));
+const ChangelogPage = lazy(() => import("@/components/changelog").then((m) => ({ default: m.ChangelogPage })));
 const Under10Wide = lazy(() => import("@/components/under10-wide").then((m) => ({ default: m.Under10Wide })));
 const Under10Today = lazy(() => import("@/components/under10-today").then((m) => ({ default: m.Under10Today })));
 const GrowthCardFor = lazy(() => import("@/components/growth-card").then((m) => ({ default: m.GrowthCardFor })));
@@ -385,6 +388,9 @@ const TAB_FEEDS: Partial<Record<Tab, readonly FeedKey[]>> = {
   econ: ["economy", "events"],
   politics: ["politics"],
   live: ["screener"],
+  // tabs32: the Screener tab read its own scan only after the price board and two rounds of other tabs' feeds (live
+  // check after tabs31: screener/unusual settled at 4.75 s); it now starts with the board, as every other tab's own feed.
+  screener: ["screener"],
   record: ["record"],
   setups: ["setups", "spy"],
   report: ["nfl", "screener", "record"],
@@ -772,9 +778,14 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
       }),
       screener: () => held(fetchScreener()).then((found) => {
         setScreener(found);
+        answered("screener");
         if (found.board) keepCopy("screener", found);
         note(found.board ? `Screener ${found.board.scanned}` : "Screener: no database");
-      }).catch(() => note("Screener failed")),
+      }).catch((err) => {
+        // tabs32: recorded as a failed feed, so the Screener tab says so (with Try again) instead of "Loading…" for good.
+        failed("screener")(err);
+        note("Screener failed");
+      }),
       nfl: () => (async () => {
         try {
           setNflError(null);
@@ -840,9 +851,13 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
       }),
       plays: () => held(fetchPlays()).then((result) => {
         setPlays(result);
+        answered("plays");
         if (result.plays) keepCopy("plays", result);
         note(result.plays ? `Plays ${result.plays.stocks}` : "Plays: none yet");
-      }).catch(() => note("Plays failed")),
+      }).catch((err) => {
+        failed("plays")(err);
+        note("Plays failed");
+      }),
       portfolio: () => held(fetchPortfolio()).then((now) => {
         setPortfolio(now);
         note(now ? "Portfolio" : "Portfolio failed");
@@ -1592,7 +1607,16 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
       window.removeEventListener(BADGE_EVENT, onAlerts);
     };
   }, []);
-  const badges = useMemo(() => navBadges({ today: nyToday, alerts: alertsToday, releases: CHANGELOG }), [nyToday, alertsToday]);
+  // tabs32: the changelog (about 900 KB of text) was in every page's first load only for this count; it is read after.
+  const [releaseDates, setReleaseDates] = useState<ReadonlyArray<{ date: string }>>([]);
+  useEffect(() => {
+    let alive = true;
+    void import("@/lib/changelog").then((m) => alive && setReleaseDates(m.CHANGELOG.map((r) => ({ date: r.date })))).catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const badges = useMemo(() => navBadges({ today: nyToday, alerts: alertsToday, releases: releaseDates }), [nyToday, alertsToday, releaseDates]);
   /** One page in the side column: the page button, and a pin that shows on hover (always, once pinned). */
   /** `asMenu`: the entry stands for its whole family (tabs1): it opens the part used last and is current on any part. */
   const navEntry = (item: FinderItem, withHint: boolean, asMenu = false) => {
@@ -2151,7 +2175,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
           <>
             {/* bets10 item 5: the matchups header draws from a one-line placeholder; its place is held so the view below
                does not jump when it arrives (NFL › Players on a phone: 0.50 of layout shift, live check 2026-12-21). */}
-            <NflHold><NflDesk /></NflHold>
+            <Suspense fallback={<PartLoading name="NFL" rows={8} screen />}><NflHold><NflDesk /></NflHold></Suspense>
             <View k="players" className="mt-4">
               <Nfl board={nfl} error={nflError} />
             </View>
@@ -2169,8 +2193,10 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
         ) : tab === "plays" ? (
           <>
           <div className="mb-2"><CopyNote at={copies.plays ?? null} /></div>
+          {failedNote([["plays", "stored rankings"]])}
           <PlaysPage
             result={plays}
+            failed={!plays && !!feedFailed.plays}
             onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })}
           />
           </>
@@ -2189,7 +2215,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
         ) : tab === "props" ? (
           <>
             <ViewBar />
-            <View k="week"><PropsWeek board={props} /></View>
+            <View k="week"><Suspense fallback={<PartLoading name="NFL props this week" rows={8} screen />}><PropsWeek board={props} /></Suspense></View>
             <View k="model" className="mt-4"><PropsPage board={props} /></View>
           </>
         ) : tab === "econ" ? (
@@ -2205,7 +2231,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
         ) : tab === "picks" ? (
           <>
             <BackdropStrip />
-            <Picks onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })} />
+            <Suspense fallback={<PartLoading name="Model picks score" rows={8} screen />}><Picks onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })} /></Suspense>
           </>
         ) : tab === "exploder" ? (
           // Stocks round 5 (owner screenshot: the body blank while it loaded): each part waits for its own code under its
@@ -2226,7 +2252,9 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
           <>
           <BackdropStrip />
           <div className="mb-2"><CopyNote at={copies.screener ?? null} /></div>
+          {failedNote([["screener", "stock scan"]])}
           <Screener
+            failed={!screener && !!feedFailed.screener}
             breakout={<Suspense fallback={<PartLoading name="Breakout watchlist" />}><BreakoutWatchlist onOpen={openBreakout} /></Suspense>}
             result={screener}
             onOpen={(market, price, change) => {
@@ -2243,6 +2271,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
           <>
           <BackdropStrip />
           {holdingNote && <p className="mb-3 text-sm text-down">{holdingNote}</p>}
+          <Suspense fallback={<PartLoading name="My holdings" rows={8} screen />}>
           <HoldingsPage
             holdings={holdings}
             board={board ?? []}
@@ -2255,27 +2284,28 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
             onRemove={(id) => saveHoldings((cur) => cur.filter((h) => h.id !== id))}
             onOpen={(holding) => openMarket({ id: holding.id, symbol: holding.symbol, name: holding.name, kind: holding.kind as Quote["kind"], price: 0, change: 0 })}
           />
+          </Suspense>
           <HoldingsExtra holdings={holdings} board={board ?? []} />
           </>
         ) : tab === "desk" ? (
           <MyDesk cards={deskCards} board={board ?? []} starred={watch} onOpen={(q) => openMarket(q as Quote)} onGo={go} />
         ) : tab === "changelog" ? (
-          <ChangelogPage />
+          <Suspense fallback={<PartLoading name="Changelog" rows={8} screen />}><ChangelogPage /></Suspense>
         ) : tab === "glossary" ? (
           <GlossaryPage />
         ) : tab === "model" ? (
-          <ModelPage />
+          <Suspense fallback={<PartLoading name="How the model works" rows={8} screen />}><ModelPage /></Suspense>
         ) : tab === "sources" ? (
           <SourcesPage />
         ) : tab === "bets" ? (
           // bets4: the coverage mood board belongs to the Events sub-tab and mounts with it (live check page weight).
-          <BetsPage onOpenTests={() => go("report")} eventsExtra={<div className="mt-4"><Suspense fallback={<PartLoading name="Coverage mood across bets" rows={6} />}><BetMoodBoard /></Suspense></div>} />
+          <Suspense fallback={<PartLoading name="Kalshi vs Polymarket" rows={8} screen />}><BetsPage onOpenTests={() => go("report")} eventsExtra={<div className="mt-4"><Suspense fallback={<PartLoading name="Coverage mood across bets" rows={6} />}><BetMoodBoard /></Suspense></div>} /></Suspense>
         ) : tab === "kalshi" ? (
-          <BetsPage key="kalshi" only="kalshi" onOpenTests={() => go("report")} />
+          <Suspense fallback={<PartLoading name="Kalshi" rows={8} screen />}><BetsPage key="kalshi" only="kalshi" onOpenTests={() => go("report")} /></Suspense>
         ) : tab === "polymarket" ? (
-          <BetsPage key="polymarket" only="polymarket" onOpenTests={() => go("report")} recordExtra={<div className="mt-4"><PolymarketHistory /></div>} />
+          <Suspense fallback={<PartLoading name="Polymarket" rows={8} screen />}><BetsPage key="polymarket" only="polymarket" onOpenTests={() => go("report")} recordExtra={<div className="mt-4"><PolymarketHistory /></div>} /></Suspense>
         ) : tab === "works" ? (
-          <WorksPage now={portfolio} onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })} />
+          <Suspense fallback={<PartLoading name="What passed a test" rows={8} screen />}><WorksPage now={portfolio} onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })} /></Suspense>
         ) : tab === "catalysts" ? (
           <Suspense fallback={<PartLoading name="Catalysts" rows={8} />}><CatalystsTab onOpen={(s) => openMarket({ id: s, symbol: s, name: s, kind: "equity", price: 0, change: 0 })} /></Suspense>
         ) : tab === "deals" ? (
@@ -2291,7 +2321,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
         ) : tab === "spikes" ? (
           <SpikesPanel onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })} />
         ) : tab === "challenge" ? (
-          <ChallengePage onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })} />
+          <Suspense fallback={<PartLoading name="$1K challenge" rows={8} screen />}><ChallengePage onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })} /></Suspense>
         ) : tab === "record" ? (
           <RecordPage record={record} />
         ) : tab === "setups" ? (
@@ -3958,7 +3988,8 @@ function PriceBook({
         <div className="w-full" data-book-head="">
           <h1 className="text-2xl font-semibold leading-tight tracking-tight">{title}</h1>
           <p className="mt-1 max-w-3xl text-sm text-muted">
-            {loading ? `Reading prices. ${blurb}` : `${total} names. ${blurb}`}
+            {/* tabs32: a list that failed to load said "0 names" (and "Download 0 (CSV)"), as if the market had no names. */}
+            {loading ? `Reading prices. ${blurb}` : !total && error && !query ? `The price list could not be read just now: reloading the page, or the refresh button at the top right, asks again. ${blurb}` : `${total} names. ${blurb}`}
           </p>
           {/* assets2-c: where the US session stands, from the exchange calendar (holidays and half days included). */}
           {kind === "equity" ? <SessionLine className="mt-1" /> : null}
@@ -4440,6 +4471,7 @@ function Report({ record, screener, nfl, checkedAt }: { record: RecordResult | n
       {/* tabs11: moved here from Track record, so "Every test ... on the Tests tab" (Bets) lands on the edge table it names. */}
       <View k="edge"><PmEdgeTable /></View>
       <View k="health" className="space-y-4">
+      <SiteStatusPanel />
       <HealthPanel />
       <DataChecks record={record} screener={screener} nfl={nfl} checkedAt={checkedAt} />
       </View>
@@ -4569,7 +4601,7 @@ function PremarketSection({ premarket, names, onOpen }: { premarket: ScreenerRes
 }
 
 type ScreenSort = "size" | "z" | "d1" | "d5" | "d20" | "volume";
-function Screener({ result, onOpen, onOpenAny, breakout }: { result: ScreenerResult | null; onOpen: (market: Found, price: number, change: number) => void; onOpenAny: (row: SnapRow) => void; /** The breakout watchlist, drawn by the desk; it sits in its own sub-tab (nav2). */ breakout?: ReactNode }) {
+function Screener({ result, onOpen, onOpenAny, breakout, failed = false }: { result: ScreenerResult | null; /** tabs32: the scan's read failed (the note above says when and why), so it is not "Loading…" for good. */ failed?: boolean; onOpen: (market: Found, price: number, change: number) => void; onOpenAny: (row: SnapRow) => void; /** The breakout watchlist, drawn by the desk; it sits in its own sub-tab (nav2). */ breakout?: ReactNode }) {
   const [order, setOrder] = useState<ScreenSort>("size");
   // The heavy-volume list for the same session, so a flagged row can show its volume against usual (one stored read).
   const fetchSpikes = useServerFn(loadSpikes);
@@ -4585,7 +4617,7 @@ function Screener({ result, onOpen, onOpenAny, breakout }: { result: ScreenerRes
       alive = false;
     };
   }, [fetchSpikes, fetchEvery]);
-  if (!result) return <>{breakout}<p className="mt-4 text-sm text-muted">Loading the latest scan…</p></>;
+  if (!result) return <>{breakout}<p className="mt-4 text-sm text-muted">{failed ? "The latest scan did not load; the line above says why, with a button to ask again." : "Loading the latest scan…"}</p></>;
   const board = result.board;
   const volumeOf = new Map(spikes?.day && spikes.day === board?.day ? spikes.rows.map((r) => [r.symbol, r.volumeRatio]) : []);
   const sortRow = (a: ScreenRow, b: ScreenRow) => {
@@ -4891,7 +4923,7 @@ function variableChecks(): Array<{ name: string; found: string; used: "used" | "
   return out;
 }
 
-function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pick: { symbol: string; name: string }) => void }) {
+function PlaysPage({ result, onOpen, failed = false }: { result: PlaysResult | null; /** tabs32: the rankings' read failed: say so instead of "Loading candidates…" for good. */ failed?: boolean; onOpen: (pick: { symbol: string; name: string }) => void }) {
   const [sector, setSector] = useState("All");
   const [size, setSize] = useState(0);
   const [order, setOrder] = useState<"strength" | "size">("strength");
@@ -5101,7 +5133,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
             </select>
           </div>
         </div>
-        {!result && <p className="px-4 py-6 text-sm text-muted">Loading candidates…</p>}
+        {!result && <p className="px-4 py-6 text-sm text-muted">{failed ? "The stored rankings did not load; the line above says why, with a button to ask again." : "Loading candidates…"}</p>}
         {result?.unavailable && <p className="px-4 py-6 text-sm text-down">The stored rankings could not be read: {result.unavailable}</p>}
         {result && !result.unavailable && !all.length && <p className="px-4 py-6 text-sm text-muted">No ranking stored yet. The first arrives with the next run after the US close.</p>}
         {all.length > 0 && !list.length && <p className="px-4 py-6 text-sm text-muted">No candidate matches those filters.</p>}
@@ -5669,8 +5701,8 @@ function PortfolioPage({ now, onOpen }: { now: PortfolioNow | null | undefined; 
     <div className="space-y-4">
       <ViewBar />
       <View k="stock" className="space-y-4">
-      <ModelPortfolio />
-      </View>
+<Suspense fallback={<PartLoading name="Model portfolio" rows={8} screen />}>      <ModelPortfolio />
+</Suspense>      </View>
       <View k="rules" className="space-y-4">
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">
