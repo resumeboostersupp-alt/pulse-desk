@@ -9,6 +9,23 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Data audit, round 2: bets graded sooner, earnings dates further ahead, fewer false voids",
+    changes: [
+      { kind: "fix", text: "The crowd record's Kalshi bets are graded in batches, so past-due rows are reached in a few runs instead of" },
+      { kind: "fix", text: "The props graders no longer fail a whole run on one ticker Kalshi does not list; that ticker waits." },
+      { kind: "fix", text: "Bets waiting longest on the site's grading are graded first." },
+      { kind: "feature", text: "The site can list every bet it counts as waiting on its own grading, with why it is still waiting." },
+      { kind: "data", text: "The site's Kalshi request counts now name the busiest kinds of request, and grading reads are counted as grading." },
+      { kind: "data", text: "Earnings dates are read six months ahead and kept 120 days, so a report about four months out shows on the header." },
+      { kind: "fix", text: "Five forward records that stopped turn amber on the daily check and name the source that refused them." },
+      { kind: "fix", text: "Drivers, Explosive board and options-base day records are no longer counted as voided." },
+      { kind: "fix", text: "Catalyst events for class shares such as BRK.B are graded from their stored closes." },
+      { kind: "fix", text: "The daily check's stale-feed count no longer counts coin pages nobody opened as stopped feeds." },
+      { kind: "data", text: "A new check recomputes the ticker header's figures from the stored closes and names any mismatch." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "How good are our predictions? A scorecard, and three upgrades that did not win",
     changes: [
       { kind: "model", text: "The Track record tab now has “How good are our predictions?”: every chance the site shows, scored against the simplest figure it has to beat. The site's own chance on Kalshi and Polymarket cards has been less accurate than the price (3,602 questions), so read the price first." },
