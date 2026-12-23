@@ -34,3 +34,23 @@ test("item 3: a company that has just reported keeps its next date ~95 days ahea
   const far = calendarFromAlphaVantage([{ symbol: "FAR", reportDate: weekday(now + 150 * DAY), fiscalDateEnding: null, estimate: null, currency: "USD", timing: "-" }], today, new Date(now).toISOString());
   assert.equal(calendarHits(far, today).get("FAR"), undefined);
 });
+
+test("item 5: five records with no cadence read amber at 14 to 19 days without a row, with the refusal named where it holds them", async () => {
+  const { judgeDaily } = await import("../health-daily.ts");
+  const facts = (forward: unknown[]) =>
+    ({ now: Date.now(), collector: { lastFinishedAgeMin: 12, runs: [], started: 0, tickMs: 300_000 }, stores: {}, forward, sources: { watch: null, watchAgeHours: null, pauses: [], keysSet: [], keysSetBefore: [] }, results: { files: [], registerIds: [], ledgerIds: [], macroTakenAt: null }, tabs: [] }) as unknown as Parameters<typeof judgeDaily>[0];
+  // The ages the daily check stored at 2026-12-23 05:00Z.
+  const seen: Record<string, number> = { "options-card-day": 14, "unusual-cluster-day": 15, "revgrowth-est": 14, "cheap-growth-e": 18, "cheap-growth-g": 8, exam: 19 };
+  const h = judgeDaily(facts(Object.entries(seen).map(([kind, d]) => ({ kind, newestAgeHours: d * 24, overdue: 0, voided7: 0, graded7: 0 }))));
+  const item = (k: string) => h.items.find((i) => i.id === `kind-${k}`)!;
+  for (const k of ["options-card-day", "unusual-cluster-day", "cheap-growth-e"]) {
+    assert.equal(item(k).level, "amber", item(k).text);
+    assert.match(item(k).text, /api\.nasdaq\.com refused this site/);
+  }
+  assert.equal(item("cheap-growth-g").level, "green", "8 days is inside the arm's two weeks");
+  assert.equal(item("revgrowth-est").level, "green", "14 days is inside a quarter's three weeks");
+  assert.equal(item("exam").level, "amber", item("exam").text);
+  assert.doesNotMatch(item("exam").text, /refused/, "the exam record has no gated source: its age is its own");
+  // A fresh row is green.
+  assert.equal(judgeDaily(facts([{ kind: "options-card-day", newestAgeHours: 20, overdue: 0, voided7: 0, graded7: 0 }])).items.find((i) => i.id === "kind-options-card-day")!.level, "green");
+});

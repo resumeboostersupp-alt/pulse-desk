@@ -177,6 +177,21 @@ export const CADENCE_HOURS: Record<string, number> = {
   "big-calls-base": 100,
   "big-calls-event": 100,
   "earnings-beat": 7 * 24,
+  // audit13: five more records with no cadence read green at 14 to 19 days without a row (daily check 2026-12-23
+  // 05:00Z). The options card and unusual-cluster days are written from the options flow step's chains, whose only
+  // reader is api.nasdaq.com (options-unusual.server.ts: "NO NEW READER"); the revenue-continuation estimates and the
+  // cheap-growth G and E arms from the cheap-growth step's company figures, also read from api.nasdaq.com
+  // (cheap-growth.server.ts). Both steps are held by its refusal of 2026-12-08, so each reads amber with the refusal
+  // named. G and E write only for companies with a clear signal and fresh figures (base, N and the flip arm write every
+  // session from the stored figures), so they are given two weeks; revenue continuation, one estimate per company and
+  // reported quarter, three. The exam record has a weekly cadence by its own rules (exam-ledger.server.ts: one mortgage
+  // read a survey week, one gas event a week) and no gated source: eight days, so 19 days without a row reads amber.
+  "options-card-day": 100,
+  "unusual-cluster-day": 100,
+  "revgrowth-est": 21 * 24,
+  "cheap-growth-g": 14 * 24,
+  "cheap-growth-e": 14 * 24,
+  exam: 8 * 24,
   "exploder-week": 9 * 24,
   "exploder-pick": 9 * 24,
   "picks-list": 35 * 24,
@@ -188,7 +203,7 @@ export const CADENCE_HOURS: Record<string, number> = {
  * not asked again until the owner clears it. Its record ageing past the cadence is that standing refusal, already written
  * down, not a new break: amber with the refusal named, never red for the age alone. Backlog and voids still count.
  */
-export const KIND_SOURCE_HOST: Record<string, string> = { "analyst-insider": "api.nasdaq.com", "analyst-target": "api.nasdaq.com", "big-calls-base": "api.nasdaq.com", "big-calls-event": "api.nasdaq.com", "earnings-beat": "api.nasdaq.com" };
+export const KIND_SOURCE_HOST: Record<string, string> = { "analyst-insider": "api.nasdaq.com", "analyst-target": "api.nasdaq.com", "big-calls-base": "api.nasdaq.com", "big-calls-event": "api.nasdaq.com", "earnings-beat": "api.nasdaq.com", "options-card-day": "api.nasdaq.com", "unusual-cluster-day": "api.nasdaq.com", "revgrowth-est": "api.nasdaq.com", "cheap-growth-g": "api.nasdaq.com", "cheap-growth-e": "api.nasdaq.com" };
 /** Kinds written only in the NFL season (September to the Super Bowl in February). */
 export const NFL_KINDS = new Set(["nfl-top", "game"]);
 export const NFL_CADENCE_HOURS = 10 * 24;
