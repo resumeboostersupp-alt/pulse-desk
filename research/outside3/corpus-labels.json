@@ -1,0 +1,2422 @@
+{
+ "registerId": "2026-12-22-outside3-corpus-as-drawn",
+ "corpus": "2026-12-22-outside2-matcher-corpus (read 2026-12-22 23:31Z, 345 pairs)",
+ "labelledBlind": "from the blind file (both wordings, up to 12 outcomes or answers a side; no matcher verdict); working thirds 1 and 2 first, then version 3 written, then third 0",
+ "labels": [
+  {
+   "pairId": "polymarket|85704|predictit|9129",
+   "third": 1,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "DeSantis run: ours before 2027 (and DeSantis not among the outcomes shown), theirs before June 2027"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPIMPEACHCOUNT-29JAN20|manifold|l50gEPp5sC",
+   "third": 1,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "ours: impeached at least 3 times; theirs: impeached and removed"
+  },
+  {
+   "pairId": "polymarket|964598|manifold|QhcIO8CgnA",
+   "third": 1,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "Claude 6 released by Dec 31, 2026 = released in 2026"
+  },
+  {
+   "pairId": "kalshi|KXCANAL-29|manifold|6uO800d2zh",
+   "third": 1,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "Panama Canal: ours during the term (Jan 20, 2029); theirs no deadline, closes Dec 2029"
+  },
+  {
+   "pairId": "kalshi|KXALIENS-27|manifold|SzSuIPsR60",
+   "third": 1,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "aliens confirmed before Jan 1, 2027 = before 2027"
+  },
+  {
+   "pairId": "kalshi|KXSPACEXMARS-30|manifold|uFIH8WIGYuWfKzqIAt4F",
+   "third": 1,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "SpaceX lands on Mars before 2030 = by 2030 (closes Jan 1, 2030)"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPPARDON-27JAN01|predictit|9145",
+   "third": 1,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "pardon Musk: ours in 2026, theirs before 2028"
+  },
+  {
+   "pairId": "kalshi|KXIMPEACH|manifold|PQCQLUnIPl",
+   "third": 1,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "House impeaches Trump before Feb 1, 2027 = before February 2027"
+  },
+  {
+   "pairId": "polymarket|798125|predictit|8570",
+   "third": 1,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "Ossoff run before 2028: Ossoff not among the outcomes shown"
+  },
+  {
+   "pairId": "kalshi|KXPUTINUSA-26SEP21|manifold|Q2Ilz5Zyug",
+   "third": 1,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "Putin visits the US before Jan 1, 2027 = in 2026"
+  },
+  {
+   "pairId": "kalshi|KXGOVTSHUTDOWN-27MAR20|manifold|yEPcS6Qgzd",
+   "third": 1,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "shutdown: ours on Mar 20, 2027; theirs before January 2027"
+  },
+  {
+   "pairId": "polymarket|79222|manifold|NO2ZUzOcOg",
+   "third": 1,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "ours: Iran gets a nuclear weapon; theirs: the US uses one on Iran"
+  },
+  {
+   "pairId": "polymarket|79987|manifold|07Y0K0ibLQ2Q3i6QAgBE",
+   "third": 1,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "Le Pen wins the 2027 French presidential election: same outcome"
+  },
+  {
+   "pairId": "kalshi|KXPRESRUN-27JAN01|predictit|9193",
+   "third": 2,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "Massie run: ours in 2026, theirs before 2028"
+  },
+  {
+   "pairId": "kalshi|KXVPRESNOMR-28|predictit|8800",
+   "third": 2,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "2028 Republican VP nominee: shared outcomes (Rubio, Youngkin)"
+  },
+  {
+   "pairId": "kalshi|KXNEXTSPEAKER-31|predictit|9090",
+   "third": 2,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "next Speaker: Jeffries in both; theirs no deadline, ours a 2031 backstop"
+  },
+  {
+   "pairId": "kalshi|KXGOPIMPEACHTRUMP-28|manifold|AAsQNcO6Sq",
+   "third": 2,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "House Republican votes to impeach: ours before Jul 1, 2027, theirs in 2027"
+  },
+  {
+   "pairId": "kalshi|KXINSURRECTION-29|manifold|zqQ0yIshlN",
+   "third": 2,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "Insurrection Act: ours outcomes before 2027 or 2028, theirs during the second term"
+  },
+  {
+   "pairId": "kalshi|KXPRESRUN-27MAR01|manifold|0IssnZtud5",
+   "third": 2,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "presidential run: ours before Mar 2027, theirs before 2028"
+  },
+  {
+   "pairId": "polymarket|1309907|manifold|PQCQLUnIPl",
+   "third": 2,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "ours: impeached and removed; theirs: impeached only"
+  },
+  {
+   "pairId": "polymarket|1309907|manifold|l50gEPp5sC",
+   "third": 2,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "impeached and removed: ours by dates in 2027, theirs during the second term"
+  },
+  {
+   "pairId": "kalshi|KXPRESRUN-27JAN01|manifold|0IssnZtud5",
+   "third": 2,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "presidential run: ours in 2026, theirs before 2028"
+  },
+  {
+   "pairId": "kalshi|KXPRESRUN-27FEB01|manifold|IgR9cAsQPz",
+   "third": 2,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "Ro Khanna run: ours before Feb 1, 2027, theirs before 2027"
+  },
+  {
+   "pairId": "polymarket|30829|manifold|vrDkEvmgqw1VcmU4OgYF",
+   "third": 2,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "Newsom is the 2028 Democratic nominee: same outcome"
+  },
+  {
+   "pairId": "polymarket|281145|manifold|x0N5kcbmFRaaxlj49kzO",
+   "third": 2,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "ours: China invades Taiwan; theirs: attempts to invade (criteria may differ)"
+  },
+  {
+   "pairId": "kalshi|KXFRPRESBALLOT-27JUN30|polymarket|407284",
+   "third": 1,
+   "kind": "exchange",
+   "label": "same",
+   "reason": "on the 2027 French ballot: Hollande and Asselineau in both"
+  },
+  {
+   "pairId": "kalshi|KXHEGSETHIMPEACHARTICLES-27JAN01|predictit|9093",
+   "third": 1,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "Hegseth impeached on at least 1 article before Jan 1, 2027 = impeached in 2026"
+  },
+  {
+   "pairId": "polymarket|1563568|predictit|8648",
+   "third": 1,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "Rubio visits Cuba: ours dates in 2027 only, theirs in 2026"
+  },
+  {
+   "pairId": "kalshi|KXOSSOFFRUN-28|predictit|8570",
+   "third": 1,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "Ossoff run: ours before Apr 1, 2027, theirs before 2028"
+  },
+  {
+   "pairId": "polymarket|143443|manifold|0NPg0LPUhE",
+   "third": 1,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "Maduro is Venezuela's leader at the end of 2026: same outcome"
+  },
+  {
+   "pairId": "polymarket|352344|predictit|9093",
+   "third": 1,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "Hegseth impeached by Dec 31, 2026 = in 2026"
+  },
+  {
+   "pairId": "polymarket|1525565|manifold|q2CZUhn500",
+   "third": 1,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "US invades Iran: ours dates in 2027, theirs before the end of 2026"
+  },
+  {
+   "pairId": "kalshi|KXELECTIONBILL|manifold|5yZQChN2n5",
+   "third": 1,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "ours the SAVE America Act, theirs the SAVE Act (possibly another bill)"
+  },
+  {
+   "pairId": "polymarket|798125|predictit|9129",
+   "third": 2,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "DeSantis run: ours before 2028, theirs before June 2027"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPREMOVE|manifold|PQCQLUnIPl",
+   "third": 2,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "ours: impeached and removed; theirs: impeached only"
+  },
+  {
+   "pairId": "kalshi|KXBILLS|polymarket|227701",
+   "third": 2,
+   "kind": "exchange",
+   "label": "same",
+   "reason": "bills becoming law in 2026: Export-control chip security in both"
+  },
+  {
+   "pairId": "kalshi|KXPRESNOMR-28|manifold|hiRcR5pUO2DMzYsBJYne",
+   "third": 2,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "Donald J. Trump is the 2028 Republican nominee: same outcome"
+  },
+  {
+   "pairId": "kalshi|KXACQANNOUNCEANNUAL-28JAN01|manifold|6Pg5LCPLss",
+   "third": 2,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "acquisitions: ours before 2028, theirs in 2026"
+  },
+  {
+   "pairId": "kalshi|KXFRENCHPRES-27|predictit|8766",
+   "third": 2,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "next French presidential election winner: shared outcomes"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPREMOVE|manifold|l50gEPp5sC",
+   "third": 2,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "impeached and removed before Jan 20, 2029 = during the second term"
+  },
+  {
+   "pairId": "polymarket|486199|manifold|EzZLpOlLCg",
+   "third": 2,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "Russia-Ukraine ceasefire by Dec 31, 2026 = in 2026"
+  },
+  {
+   "pairId": "kalshi|KXBTCY-27JAN0100|manifold|Q29chPCq2d",
+   "third": 2,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "Bitcoin at the end of 2026: ours 45,000-49,999, theirs 42k-47k"
+  },
+  {
+   "pairId": "kalshi|KXHEGSETHIMPEACH-27JUL01|predictit|9093",
+   "third": 2,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "Hegseth impeached: ours before Apr or Jul 2027, theirs in 2026"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPADMINLEAVE-28JAN01|manifold|dyPsChAzt0",
+   "third": 2,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "leaves the administration: ours before 2028, theirs in 2026"
+  },
+  {
+   "pairId": "kalshi|KXJENSENOUT-26|manifold|5Ulz8A6IR5",
+   "third": 2,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "Jensen Huang out as NVIDIA CEO in 2026 = ceases to be CEO before the end of 2026"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPPARDON-27JAN01|manifold|k4kmbc5vz2",
+   "third": 2,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "pardon SBF: ours in 2026, theirs no deadline (closes 2029)"
+  },
+  {
+   "pairId": "polymarket|31875|manifold|hiRcR5pUO2DMzYsBJYne",
+   "third": 2,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "Trump as 2028 Republican nominee: not among our outcomes shown"
+  },
+  {
+   "pairId": "kalshi|KXDPRESPRIMARY-28SC|predictit|9142",
+   "third": 1,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "South Carolina Democratic primary: no outcome shown on both sides"
+  },
+  {
+   "pairId": "kalshi|KXTIMECEO-2026|polymarket|1490550",
+   "third": 1,
+   "kind": "exchange",
+   "label": "same",
+   "reason": "TIME CEO of the Year 2026: shared outcomes (Amodei, Altman, Huang, Musk)"
+  },
+  {
+   "pairId": "kalshi|GOVPARTYMO-28|predictit|9152",
+   "third": 1,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "Missouri governor 2028: Republican in both"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPPARDON-27JAN01|manifold|OAOzugOlQz",
+   "third": 1,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "pardon Jensen Huang: ours in 2026, theirs by Jan 2029"
+  },
+  {
+   "pairId": "kalshi|KXGREENLAND-29|manifold|y9RAdPnhOp",
+   "third": 1,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "Greenland: ours buy part, theirs buy or acquire part"
+  },
+  {
+   "pairId": "kalshi|KXPRESRUN-27MAY01|manifold|0IssnZtud5",
+   "third": 1,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "presidential run: ours before May 2027, theirs before 2028"
+  },
+  {
+   "pairId": "kalshi|KXGOPIMPEACHTRUMP-28|manifold|nzzscn8ICs",
+   "third": 1,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "House Republican votes to impeach: ours before Jul 1, 2027, theirs in 2026"
+  },
+  {
+   "pairId": "polymarket|160366|manifold|EQtdtSLuph",
+   "third": 2,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "US declares war on Iran by Dec 31, 2026 = before the end of 2026"
+  },
+  {
+   "pairId": "kalshi|KXPRESRUN-27JUN01|manifold|0IssnZtud5",
+   "third": 2,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "presidential run: ours before Jun 2027, theirs before 2028"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPOUT27-27|manifold|zSt6UZRAsO",
+   "third": 2,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "complement: ours Trump out before 2027, theirs Trump president on Dec 31, 2026"
+  },
+  {
+   "pairId": "polymarket|31875|manifold|LRSjGExRJoDvWisY6nWq",
+   "third": 2,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "DeSantis is the 2028 Republican nominee: DeSantis among our outcomes"
+  },
+  {
+   "pairId": "polymarket|83804|manifold|k4kmbc5vz2",
+   "third": 2,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "pardon SBF: ours before 2027, theirs no deadline"
+  },
+  {
+   "pairId": "polymarket|1309907|manifold|ElZZnh6CNU",
+   "third": 2,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "ours: impeached and removed; theirs: impeached only"
+  },
+  {
+   "pairId": "kalshi|KXIMPEACH-29|manifold|ElZZnh6CNU",
+   "third": 2,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "impeached before Jan 20, 2029 = during the second term"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPREMOVE|manifold|ElZZnh6CNU",
+   "third": 2,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "ours: impeached and removed; theirs: impeached only"
+  },
+  {
+   "pairId": "polymarket|455875|manifold|nAqNZEZsLN",
+   "third": 2,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "Strait of Hormuz traffic normal by Dec 31: the same question mirrored"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPPARDON-27JAN01|predictit|9147",
+   "third": 1,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "pardon Jensen Huang: ours in 2026, theirs before 2028"
+  },
+  {
+   "pairId": "polymarket|90177|manifold|SzSuIPsR60",
+   "third": 1,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "aliens confirmed by Dec 31, 2026 = before 2027"
+  },
+  {
+   "pairId": "polymarket|83804|manifold|ZpQRs0Uq2O",
+   "third": 1,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "pardon Maxwell: ours before 2027, theirs no deadline"
+  },
+  {
+   "pairId": "kalshi|KXPRESNOMR-28|manifold|BQIrpU74mtDaSXKVxuWg",
+   "third": 1,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "DeSantis as nominee: not among our outcomes shown"
+  },
+  {
+   "pairId": "polymarket|85704|manifold|0IssnZtud5",
+   "third": 1,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "presidential run: ours before 2027, theirs before 2028"
+  },
+  {
+   "pairId": "kalshi|KXPRESNOMR-28|predictit|8152",
+   "third": 1,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "2028 Republican nomination: shared outcomes (Vance, Rubio, McEntee)"
+  },
+  {
+   "pairId": "kalshi|KXFRENCHPRES-27|polymarket|79987",
+   "third": 1,
+   "kind": "exchange",
+   "label": "same",
+   "reason": "French presidential election winner: shared outcomes"
+  },
+  {
+   "pairId": "polymarket|68543|manifold|NII0slqg2N",
+   "third": 1,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "OpenAI IPO by Dec 31, 2026 = before 2027"
+  },
+  {
+   "pairId": "kalshi|KXHODGE-32|manifold|0sUNqQthAS",
+   "third": 1,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "ours Hodge Conjecture resolved, theirs solved (a disproof may differ)"
+  },
+  {
+   "pairId": "kalshi|KXDESANTISRUN-28|predictit|9129",
+   "third": 1,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "DeSantis announces before Jun 1, 2027 = before June 2027"
+  },
+  {
+   "pairId": "kalshi|KXIMPEACH|manifold|Pqqzp8lIL2",
+   "third": 2,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "House impeaches before Jan 1, 2027 = by the House in 2026"
+  },
+  {
+   "pairId": "kalshi|KXVPRESNOMD-28|predictit|8799",
+   "third": 2,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "2028 Democratic VP nominee: shared outcomes"
+  },
+  {
+   "pairId": "kalshi|KXOMARCITIZENSHIP-27|manifold|0hRzlQ0hI5",
+   "third": 2,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "ours citizenship revoked, theirs loses citizenship (renouncing counts)"
+  },
+  {
+   "pairId": "polymarket|73969|manifold|zSt6UZRAsO",
+   "third": 2,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "complement: ours Trump out before 2027, theirs Trump president on Dec 31, 2026"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPENDORSE28-28MAR01|predictit|9137",
+   "third": 2,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "Trump's 2028 endorsement: no outcome shown on both sides"
+  },
+  {
+   "pairId": "polymarket|83804|predictit|9147",
+   "third": 2,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "pardon Jensen Huang: ours before 2027, theirs before 2028"
+  },
+  {
+   "pairId": "polymarket|34348|manifold|PQCQLUnIPl",
+   "third": 2,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "Trump impeached: ours by Dec 31, 2026 (no Jan 31 outcome), theirs before February 2027"
+  },
+  {
+   "pairId": "kalshi|MOON|manifold|WBGcPNoLrB7vZkPFLris",
+   "third": 2,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "ours NASA lands on the moon, theirs a crewed landing"
+  },
+  {
+   "pairId": "polymarket|1178436|predictit|9159",
+   "third": 1,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "French first round winner: Le Pen and Melenchon in both"
+  },
+  {
+   "pairId": "kalshi|KXBESHEARRUN-28|predictit|9151",
+   "third": 1,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "Beshear announces before Jan 1, 2027 = before 2027"
+  },
+  {
+   "pairId": "kalshi|KXSAVEACT-27|manifold|5yZQChN2n5",
+   "third": 1,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "SAVE Act: ours before Jan 4, 2027, theirs by the end of 2026"
+  },
+  {
+   "pairId": "polymarket|31195|manifold|KqP2478cF3ptZ1TTaDOI",
+   "third": 1,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "complement and another date: ours Putin out by 2026/2027 dates, theirs Putin president at the end of 2027"
+  },
+  {
+   "pairId": "polymarket|73871|predictit|8707",
+   "third": 1,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "Trump meets Pope Leo XIV in 2026: same outcome"
+  },
+  {
+   "pairId": "kalshi|KXPRESNOMR-28|manifold|LRSjGExRJoDvWisY6nWq",
+   "third": 1,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "DeSantis as nominee: not among our outcomes shown"
+  },
+  {
+   "pairId": "kalshi|KXIMPEACH|manifold|ElZZnh6CNU",
+   "third": 1,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "House impeaches: our outcomes end Jan 1, 2028, theirs during the second term"
+  },
+  {
+   "pairId": "polymarket|90177|manifold|lEzIAQz2pL",
+   "third": 1,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "aliens confirmed by Dec 31, 2026 = before 2027"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPPARDONS-29JAN21|manifold|OAOzugOlQz",
+   "third": 2,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "pardon Jensen Huang before Jan 21, 2029 = no deadline, closes Jan 20, 2029 (term end)"
+  },
+  {
+   "pairId": "kalshi|KXFRENCHPRES-27|manifold|ZOpjhyLi9if4TBD4LHd4",
+   "third": 2,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "Le Pen wins the 2027 French presidential election"
+  },
+  {
+   "pairId": "polymarket|79987|predictit|8766",
+   "third": 2,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "next French presidential election winner: shared outcomes"
+  },
+  {
+   "pairId": "polymarket|68543|manifold|RPNylZcpZg",
+   "third": 2,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "OpenAI IPO: our outcomes end Jun 30, 2027, theirs before 2028"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPCOUNTRIES-28JAN01|manifold|l9PAPIhUS6",
+   "third": 2,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "countries Trump visits: ours 2027, theirs 2026"
+  },
+  {
+   "pairId": "kalshi|KXKHANNARUN-28|manifold|IgR9cAsQPz",
+   "third": 2,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "Ro Khanna run: ours before Feb 1, 2027, theirs before 2027"
+  },
+  {
+   "pairId": "polymarket|31195|manifold|eEISnKDDU8x9b5k108sK",
+   "third": 2,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "complement and another date: ours Putin out by 2026/2027 dates, theirs Putin president at the end of 2027"
+  },
+  {
+   "pairId": "kalshi|KXALIENS-27|manifold|lEzIAQz2pL",
+   "third": 2,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "aliens confirmed before Jan 1, 2027 = before 2027"
+  },
+  {
+   "pairId": "polymarket|34044|manifold|x0N5kcbmFRaaxlj49kzO",
+   "third": 2,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "China invades Taiwan: ours by the end of 2026, theirs by the end of 2027"
+  },
+  {
+   "pairId": "kalshi|KXDST-27JAN01|predictit|8881",
+   "third": 2,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "ours DST becomes permanent, theirs enacted (taking effect may differ)"
+  },
+  {
+   "pairId": "kalshi|KXHEGSETHOUT-26APR|manifold|uRRdhCEgs6",
+   "third": 2,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "complement: ours Hegseth out before 2027, theirs Hegseth Secretary on Dec 31, 2026"
+  },
+  {
+   "pairId": "kalshi|KXITFWMATCH-26DEC23GLUDOG|polymarket|1597144",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different players (Glushkova vs Dogan against Karadzhaeva vs Dogan)"
+  },
+  {
+   "pairId": "kalshi|KXTRUTHSOCIALD-26DEC22|manifold|L0HfVzQdZvXIWjv93Pfu",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXMARTIAL-29JAN20|manifold|ZpQRs0Uq2O",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "polymarket|745118|manifold|RChOONslh8",
+   "third": 0,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "Millennium Prize: ours CMI declares a problem solved, theirs a problem solved (criteria differ)"
+  },
+  {
+   "pairId": "kalshi|KXENGAGEMENTWOODSTRUMP-26|manifold|5cmCRKoOmoDMGC4JR8Cz",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXOSCARNOMPIC-27|polymarket|1450713",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "Oscar nominees against the Critics Choice winner"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPCOUNTRIES-27JAN01|manifold|QPhcZ9Lglp",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXVPRESNOMD-28|predictit|8153",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "VP nominee against presidential nomination"
+  },
+  {
+   "pairId": "kalshi|KXSENATEIAR-28|polymarket|1410721",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different states and parties"
+  },
+  {
+   "pairId": "kalshi|KXPANAMAWEEKLY-26DEC27|manifold|6uO800d2zh",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXHIGHCHI-26DEC23|polymarket|1595269",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different cities"
+  },
+  {
+   "pairId": "kalshi|KXNFLTEAMTOTAL-26DEC27ARINO|polymarket|1568650",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNFLDRAFTQB-27P1|polymarket|202857",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXWINDSPEEDSFO-27DEC26|polymarket|1596120",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNBATOTAL-26DEC22DALGSW|polymarket|1526764",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNBAONE3PT-27|manifold|zg5ICcdA9A",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXWCCAREERGOALS-KMBAPPE|manifold|Bm7kH3U4D2ygJg0RuDto",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "polymarket|233098|manifold|ZPAtYBYScwMglMD1MUYg",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPHUANGMEET-27JAN01|manifold|6Ndqlu0g2z",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPLEPENENDORSE-27MAY02|manifold|AtgySSZ0ll",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXJOINJENSENHUANG-27JAN|polymarket|1603080",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "polymarket|1188318|manifold|Lu59yyl0RL",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different Oscar categories"
+  },
+  {
+   "pairId": "kalshi|KXDPRESPRIMARY-28AL|predictit|9135",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXSTATE51-29|manifold|AAqOARCp9I",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNFLGAME-27JAN03BUFMIA|polymarket|1526769",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPVH-26DEC25|manifold|ULPSEU5PAR",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXPARDONSYEAR-26DEC|predictit|8479",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPRESIGN|predictit|8559",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNFLTEAMTOTAL-26DEC28NYGDET|polymarket|1568650",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "polymarket|73897|manifold|9900A5APz8",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPADMINLEAVE-28JAN01|polymarket|233098",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "polymarket|34349|manifold|ElZZnh6CNU",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPENDORSE28-28MAR01|predictit|8486",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPIMPEACHCOUNT-29JAN20|manifold|x6F1bvQOl2G1n4j9s0XA",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNHLSPREAD-26DEC22NJNYR|polymarket|1526798",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUTHAPIBLOCK-INT27|manifold|bJ9C3VYCe54rtOlvOqpK",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXCLAUDE-MYTH|manifold|cc5SnN5St2",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different Anthropic models"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPPOPE-28DEC|manifold|RRdPn5pcp9",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "polymarket|428400|manifold|ufJuCPDgNlWBVs4rOPbA",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPACTD-26DEC22|manifold|NIJtAIiooUNgqSy1fvhb",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNBA3PT-26DEC22TORWAS|polymarket|1579868",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNCAAMBSPREAD-26DEC22HARVSMC|polymarket|1526785",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNCAAFSPREAD-26DEC22TOLGASO|polymarket|1526795",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPGOLFM-26DEC31|manifold|h0g2N0cqIN",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNHLSPREAD-26DEC22LAMIN|polymarket|1543129",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPACTD-26DEC22|polymarket|73871",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KX250DOLLARBILL-27|manifold|QPhcZ9Lglp",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXMILLENNIUM-25|manifold|yuOEOql59l",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "next prize award against a fourth problem solved"
+  },
+  {
+   "pairId": "kalshi|KXHIGHTOKC-26DEC23|polymarket|1595260",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXHIGHLAX-26DEC22|polymarket|1600785",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXCABLEAVE-26DEC05|manifold|IlLU9AN2pL",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNCAAMB1HTOTAL-26DEC22OAKMSU|manifold|BetSXeRHXok6VdfPtkp8",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXEGYPLSPREAD-26DEC23ZAMGAI|polymarket|1526747",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNCAAMBTOTAL-26DEC22CSBUSD|polymarket|1526767",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different teams"
+  },
+  {
+   "pairId": "kalshi|KXHIGHTSATX-26DEC23|polymarket|1600377",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNHLPTS-26DEC22VGKANA|polymarket|1579873",
+   "third": 0,
+   "kind": "exchange",
+   "label": "proxy",
+   "reason": "same game, another bet: player points against the match winner"
+  },
+  {
+   "pairId": "kalshi|KXUST30AM-26DEC31|polymarket|956932",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "30-year yield against the 5-year"
+  },
+  {
+   "pairId": "kalshi|KXHIGHTSFO-26DEC23|polymarket|1595293",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNCAAMBSPREAD-26DEC22ELONRAD|polymarket|1526839",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPELSAYEDMEET-27FEB01|manifold|XWkzBjm1HKka94JFe3JQ",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPENDORSEMENTS-26DEC25|manifold|2AgIOARO5d",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNCAAMB1HSPREAD-26DEC22PROVVILL|polymarket|1526795",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNFLGAME-26DEC27SFKC|polymarket|1593467",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXIDNSLSPREAD-26DEC23PBABPI|polymarket|1543127",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPMEETING-28JAN01|manifold|hICgLq6SEP",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "polymarket|1309907|manifold|ylqnIdASnA",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXHIGHMIA-26DEC22|polymarket|1600399",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXCALLIMPEACHRCONGRESS-26|manifold|4ix9x0phd4",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "polymarket|1566032|manifold|tyNgzgQQQc",
+   "third": 0,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "same film, another figure: domestic gross against the opening-weekend record"
+  },
+  {
+   "pairId": "kalshi|KXNEXTSTATE-29|manifold|ARzlN2p8lP",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNBA1H-26DEC22DALGSW|polymarket|1526764",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXFTACOUNTRIES-27|manifold|2yqtNq9AdN",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNBAPTSPROT-26DEC22DALGSW|polymarket|1526792",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNFLSPREAD-26DEC27CARPIT|polymarket|1526747",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNCAAMBSPREAD-26DEC22NECAL|polymarket|1526839",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "polymarket|25487|manifold|NIlsOpzZuI",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXGOPIMPEACHTRUMP-28|manifold|y9RAdPnhOp",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNCAAMBSPREAD-26DEC22CREIXAV|polymarket|1526781",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXHIGHTSFO-26DEC22|polymarket|1595285",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "polymarket|1470158|manifold|b1l9MpgwD9MuswKndmHh",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNCAAMBSPREAD-26DEC22MRSTCIN|polymarket|1526781",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNFLPASSYDSPROT-26DEC26CININD|polymarket|1526817",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNCAAMBSPREAD-26DEC22MVSUOSU|polymarket|1526795",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNCAAMBSPREAD-26DEC23SJUHALL|polymarket|1526764",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNFLSBOUTCOME-27|polymarket|202857",
+   "third": 0,
+   "kind": "exchange",
+   "label": "proxy",
+   "reason": "same season, another scope: a final pairing against the champion"
+  },
+  {
+   "pairId": "kalshi|KXFRPRES1RDEPT1ST-27HAUTEGARONNE-1|predictit|9114",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXSMITHSONIAN-27JAN01|manifold|R5PcsuunlA",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNCAAMBSPREAD-26DEC22USWUNT|polymarket|1543127",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "polymarket|1508353|manifold|w4J9KHSmMrXBILsbOHHZ",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "P vs BQP against P vs NP"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPBEARCASECOMBO-27DEC|manifold|QZttq5QASP",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPBALLROOM|manifold|IdSquLE0g9",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPVH-26DEC25|manifold|zSt6UZRAsO",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXANTHROPICMILLENNIUM-27|manifold|5EyEO0nZRu",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "an Anthropic solution against every problem solved"
+  },
+  {
+   "pairId": "kalshi|KXOSCARNOMVISUAL-27|manifold|Lu59yyl0RL",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different Oscar categories"
+  },
+  {
+   "pairId": "kalshi|KXNETFLIXTOPVIEWSTV-26DEC28|polymarket|1584191",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPBEARCASECOMBO-27DEC|manifold|AtFME96xyYes2Y7OQlJT",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNCAAMBSPREAD-26DEC23UNMBSU|polymarket|1526795",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXLOWTNYC-26DEC23|polymarket|1595299",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPDIVIDEND-27|manifold|zSt6UZRAsO",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNBAASTPROT-26DEC22DALGSW|polymarket|1526767",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRYFIREPOWELL-26MAY12|predictit|9172",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXLOWTPHX-26DEC22|polymarket|1595299",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNFLRECYDS-26DEC25LARSEA|polymarket|1543130",
+   "third": 0,
+   "kind": "exchange",
+   "label": "proxy",
+   "reason": "same game, another bet: receiving yards against the spread"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPCOUNTRIES-28JAN01|manifold|uuqRUbInM3ihNmTcdOEA",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXSTATE51-29|polymarket|1309907",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXSTATE51-29|manifold|ylqnIdASnA",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXHIGHNY-26DEC23|polymarket|1600416",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNCAAMBSPREAD-26DEC22COLGCLEM|polymarket|1526798",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "polymarket|34348|manifold|NIJtAIiooUNgqSy1fvhb",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXMSREV-26Q4|polymarket|1507881",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXHEGSETHIMPEACHVOTES-26NOV06|predictit|9088",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNFLOT-26DEC24HOUPHI|polymarket|1526747",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "polymarket|73871|manifold|x1vGmNdu3QCURmxwQPVw",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXPRESRUN-27MAR01|manifold|m0zcn2ekzx",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNHLSPREAD-26DEC22WPGNSH|polymarket|1526781",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPHUANGMEET-27JAN01|manifold|2stuCstdL6",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUTHAPIBLOCK-INT27|manifold|8pChESlsRh",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPACT-26DEC20|predictit|9137",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPNUMSTATES-26DEC01|manifold|lNOSqLhcQQ",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNBA4QSPREAD-26DEC22DALGSW|polymarket|1526795",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNCAAMBSPREAD-26DEC22EVANVALP|polymarket|1543127",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPACT-26DEC20|manifold|pTRtUNRJvUWNBOYajdub",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "polymarket|31875|manifold|QU26Quz6cg",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXSUPERBOWLWHITEHOUSE|polymarket|315364",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXCODINGMODEL-26DEC|polymarket|556382",
+   "third": 0,
+   "kind": "exchange",
+   "label": "proxy",
+   "reason": "ours the best coding model, theirs the best AI model overall"
+  },
+  {
+   "pairId": "kalshi|KXNEXTCOMMSDIR-29JAN|manifold|cRI7oy4KlvcrlYgdtbMZ",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXHIGHPHIL-26DEC22|polymarket|1595268",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNCAAFSPREAD-27JAN01BYUUGA|polymarket|1526764",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPCOUNTRIES-28JAN01|manifold|zqQ0yIshlN",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXGOOGSHARE-26DEC28|polymarket|1584201",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPLEPENENDORSE-27MAY02|manifold|k4kmbc5vz2",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXAOCRUN-28|polymarket|85704",
+   "third": 0,
+   "kind": "exchange",
+   "label": "proxy",
+   "reason": "Ocasio-Cortez run: ours dates from May 2027, theirs before 2027, and she is not among their outcomes shown"
+  },
+  {
+   "pairId": "kalshi|KXRTICKET-28NOV07|manifold|znIdu0Atyn",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNHLSPREAD-26DEC22CGYDAL|polymarket|1526747",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNEWSOMRUN-28|predictit|8688",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different people"
+  },
+  {
+   "pairId": "kalshi|KXNBAECFQUAL-27|polymarket|634482",
+   "third": 0,
+   "kind": "exchange",
+   "label": "proxy",
+   "reason": "ours reaching the conference finals, theirs winning the conference"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPFIRECOOK-27|manifold|IURCOsRgAn",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXHIGHLAX-26DEC22|polymarket|1595298",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXHIGHTEWR-26DEC23|polymarket|1600377",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXVHAPRPOTUS-26DEC25|manifold|2pUncIzcEC",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXOSCARSUPACTR-27|manifold|yuxLUWU5xprMVj5xdO51",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPRESIGN|manifold|5cmCRKoOmoDMGC4JR8Cz",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXEUROLEAGUESPREAD-26DEC221430RMAVIB|polymarket|1526749",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXDOTA2TOTALMAPS-26DEC221400Z10V|polymarket|1598655",
+   "third": 0,
+   "kind": "exchange",
+   "label": "proxy",
+   "reason": "same match, another bet: total maps against the game 2 winner"
+  },
+  {
+   "pairId": "kalshi|KXEOWEEK-26DEC26|polymarket|1584148",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPAPPROVE-26DEC23|manifold|xsY2QP8l0DzoabHP5BUN",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "polymarket|1470158|manifold|6ClMFaiYOl5eH93go89v",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXEUROLEAGUESPREAD-26DEC221400FCBASV|polymarket|1571929",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXEFTA2CHALLENGE-27|manifold|l9PAPIhUS6",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "polymarket|1526767|manifold|AlhlQQqsIy",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPGOLFM-26DEC31|manifold|SZsB1qAWRIePvv49d51f",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXBILLSSIGNED-26DEC|predictit|8559",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXPOILIEVREOUT-26FEB15|manifold|lSq65gdA9N",
+   "third": 0,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "Poilievre out: ours before Jul 1, 2027, theirs by the end of 2026"
+  },
+  {
+   "pairId": "polymarket|1427707|manifold|Fu06rW7W4z8Uqabxm3MB",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXEPSTEIN-27JAN01|manifold|4ix9x0phd4",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNBAPTSLEADER-26DEC22DALGSW|polymarket|1536711",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPADMINLEAVE-27JUL01|manifold|IlLU9AN2pL",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXHIGHLAX-26DEC23|polymarket|1600375",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPACT-26DEC20|manifold|AR0C5UCcSI",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXLOWTORL-26DEC22|polymarket|1595299",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPACT-26DEC20|manifold|QtchLp6Sqy",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXFTACOUNTRIES-27|manifold|kEtMSv0B0RbV5x4fRPhZ",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXOSCARNOMPIC-27|manifold|yQSu6LIq6I",
+   "third": 0,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "Oscar Best Picture nominees: their answers are not shown, so no outcome can be paired"
+  },
+  {
+   "pairId": "kalshi|KXHIGHAUS-26DEC23|polymarket|1595283",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXFTACOUNTRIES-27|manifold|tydcQPIPQU",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPENDORSEMENTS-26DEC25|manifold|R5PcsuunlA",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNCAAF1H-26DEC26ILLUNC|polymarket|1526793",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXSMITHSONIAN-27JAN01|predictit|8457",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUTHSOCIAL-26DEC26|predictit|9190",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "polymarket|1596121|manifold|OT9THV4AtcSgnFQPHh1c",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPREMOVE|manifold|UdpQUNAO6O",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNCAAMBGAME-26DEC22USTSTAN|polymarket|1601795",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPAPPROVALBELOW-26DEC31|manifold|QPhcZ9Lglp",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUTHAPIBLOCK-INT27|manifold|55Ln5ZZyCI",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPVH-26DEC25|predictit|8818",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXLIGAPORTUGAL1HTOTAL-26DEC22SPOEST|polymarket|1598961",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different matches"
+  },
+  {
+   "pairId": "kalshi|KXUNAMBNOM-28|manifold|pNOUQAuIAs",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXDPRESPRIMARY-28IA|manifold|vrDkEvmgqw1VcmU4OgYF",
+   "third": 0,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "ours the Iowa caucus winner, theirs the national nominee"
+  },
+  {
+   "pairId": "kalshi|KXTRADEDEALCUBA-27|polymarket|73871",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXFTACOUNTRIES-27|manifold|qm2w9f9mb2",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXXRP-26DEC2517|manifold|zgdydzyz0n",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPAPPROVE-26DEC23|manifold|L0HfVzQdZvXIWjv93Pfu",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXHIGHTTTN-26DEC22|polymarket|1600376",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNBASPREAD-26DEC22DALGSW|polymarket|1543130",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNEXTPRESSECPERM-29JAN20|manifold|80eiak0rdx",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXEBASKETBALLGAME-26DEC221526MICKSHAQ|polymarket|1532535",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different games"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPCOUNTRIES-27JAN01|manifold|CIsh2zUqpC",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNFLPASSTDS-26DEC24HOUPHI|polymarket|1526747",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXSENATENOM-UTD-28|polymarket|1410721",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXLOWTMIN-26DEC22|polymarket|1595299",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNEXTCOMMSDIR-29JAN|manifold|QtchLp6Sqy",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXMARTIAL-29JAN20|polymarket|1585130",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNCAAMBSPREAD-26DEC22CMUARK|polymarket|1526839",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXDJTATTACKWARSH-26DEC|manifold|AR0C5UCcSI",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXAAAGASCDDE-26DEC23|manifold|CcO65U0n5P",
+   "third": 0,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "ours Delaware's daily gas price move, theirs the US average's December high"
+  },
+  {
+   "pairId": "polymarket|118172|manifold|2pUncIzcEC",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPCHINA-26NOV19|manifold|LE809g9qCS",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXNCAAMB1HSPREAD-26DEC22SIUDRKE|polymarket|1526750",
+   "third": 0,
+   "kind": "exchange",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPOFFICIALFIRST-29|predictit|9137",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPACT-26DEC20|manifold|8z0qdh0Euy",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "different subject or event"
+  },
+  {
+   "pairId": "kalshi|KXPRESRUN-27MAR01|predictit|8669",
+   "third": 0,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "Buttigieg run: ours before Mar 2027, theirs before 2028"
+  },
+  {
+   "pairId": "polymarket|1488034|manifold|Q29chPCq2d",
+   "third": 0,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "Bitcoin: ours December price touches, theirs an end-of-year range"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPADMINLEAVE-27JUL01|manifold|dyPsChAzt0",
+   "third": 0,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "leaves the administration: ours before Jul 2027, theirs in 2026"
+  },
+  {
+   "pairId": "polymarket|1508201|manifold|CZp52czdQL",
+   "third": 0,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "largest company: ours end of January 2027, theirs end of 2026"
+  },
+  {
+   "pairId": "kalshi|KXHEGSETHIMPEACH-27JUL01|manifold|OQP5UhqN8L",
+   "third": 0,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "Hegseth impeached: ours before Apr or Jul 2027, theirs in 2026"
+  },
+  {
+   "pairId": "kalshi|KXPRESNOMD-28|predictit|8153",
+   "third": 0,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "2028 Democratic nominee: shared outcomes (Ossoff, Khanna, Harris)"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPPARDON-27JAN01|predictit|8549",
+   "third": 0,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "pardon Elon Musk before Jan 1, 2027 = in 2026"
+  },
+  {
+   "pairId": "polymarket|31875|manifold|BQIrpU74mtDaSXKVxuWg",
+   "third": 0,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "DeSantis is the 2028 Republican nominee: DeSantis among our outcomes"
+  },
+  {
+   "pairId": "kalshi|KXFRENCHPRES-27|manifold|07Y0K0ibLQ2Q3i6QAgBE",
+   "third": 0,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "Le Pen wins the 2027 French presidential election"
+  },
+  {
+   "pairId": "kalshi|KXPRESRUN-27FEB01|manifold|0IssnZtud5",
+   "third": 0,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "presidential run: ours before Feb 2027, theirs before 2028"
+  },
+  {
+   "pairId": "polymarket|330222|manifold|uRRdhCEgs6",
+   "third": 0,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "complement: ours Hegseth out by Dec 31, 2026, theirs Hegseth Secretary on Dec 31, 2026"
+  },
+  {
+   "pairId": "kalshi|KXPRESNOMD-28|manifold|vrDkEvmgqw1VcmU4OgYF",
+   "third": 0,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "Newsom as nominee: not among our outcomes shown"
+  },
+  {
+   "pairId": "polymarket|73130|manifold|q2CZUhn500",
+   "third": 0,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "US invades Iran before 2027 = before the end of 2026"
+  },
+  {
+   "pairId": "polymarket|158505|manifold|9cN6yR8nCq",
+   "third": 0,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "Clarity Act signed into law in 2026, both"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPMEETING-27JAN01|predictit|9125",
+   "third": 0,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "Trump meets Kim Jong Un in 2026: same outcome"
+  },
+  {
+   "pairId": "kalshi|GOVPARTYLA-27|predictit|9100",
+   "third": 0,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "Louisiana governor 2027: ours Republican, theirs only Democratic shown, no outcome on both sides"
+  },
+  {
+   "pairId": "kalshi|KXGOVTSHUTLENGTH-27JAN01|manifold|yEPcS6Qgzd",
+   "third": 0,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "shutdown: ours in 2027, theirs before January 2027"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPOUT27-27|manifold|6LthAAANUO",
+   "third": 0,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "complement and another date: ours Trump out before 2027/2028, theirs president on Dec 31, 2028"
+  },
+  {
+   "pairId": "polymarket|31195|manifold|8qsUDe6fWAryzU8709aR",
+   "third": 0,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "complement: ours Putin out by Dec 31, 2026, theirs Putin president at the end of 2026"
+  },
+  {
+   "pairId": "kalshi|KXPRESRUN-27JUN01|predictit|9129",
+   "third": 0,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "DeSantis announces before Jun 1, 2027 = before June 2027"
+  },
+  {
+   "pairId": "polymarket|83804|manifold|OAOzugOlQz",
+   "third": 0,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "pardon Jensen Huang: ours before 2027, theirs no deadline"
+  },
+  {
+   "pairId": "polymarket|1507543|manifold|CZp52czdQL",
+   "third": 0,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "largest company: ours end of 2027, theirs end of 2026"
+  },
+  {
+   "pairId": "kalshi|KXPNP-32|manifold|glLUlst5IU",
+   "third": 0,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "P vs NP: ours before 2028, theirs by Nov 20, 2027"
+  },
+  {
+   "pairId": "kalshi|KXCRYPTOSTRUCTURE-26JAN|manifold|9cN6yR8nCq",
+   "third": 0,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "Clarity Act becomes law before Jan 1, 2027 = signed into law in 2026"
+  },
+  {
+   "pairId": "kalshi|KXIMPEACH|predictit|8461",
+   "third": 0,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "House impeaches Trump before Jan 1, 2027 = their answer 'Before 2027'"
+  },
+  {
+   "pairId": "kalshi|KXCHICAGOMAYOR-27|predictit|9112",
+   "third": 0,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "2027 Chicago mayor: Brandon Johnson in both"
+  },
+  {
+   "pairId": "kalshi|KXHORMUZNORM-26MAR17|manifold|nAqNZEZsLN",
+   "third": 0,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "Hormuz normal before 2027: ours by Kalshi's transit-call count, theirs a mirror of another venue's rule (criteria may differ)"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPMEETING-27JAN01|predictit|8707",
+   "third": 0,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "Trump meets Pope Leo XIV in 2026: same outcome"
+  },
+  {
+   "pairId": "polymarket|30829|predictit|8153",
+   "third": 0,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "2028 Democratic nominee: shared outcomes"
+  },
+  {
+   "pairId": "kalshi|KXIMPEACH-29|manifold|l50gEPp5sC",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "ours impeached only; theirs impeached and removed"
+  },
+  {
+   "pairId": "kalshi|KXINSURRECTION-29|manifold|nNLlU0tdQh",
+   "third": 0,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "Insurrection Act before Jan 1, 2027 = by the end of 2026"
+  },
+  {
+   "pairId": "kalshi|KXOPENAICEOCHANGE-26|manifold|7f4WjccHH6yD42cot2Ep",
+   "third": 0,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "complement: ours Altman replaced before 2027, theirs Altman still CEO at the end of 2026"
+  },
+  {
+   "pairId": "polymarket|34348|manifold|l50gEPp5sC",
+   "third": 0,
+   "kind": "crowd",
+   "label": "different",
+   "reason": "ours impeached only; theirs impeached and removed"
+  },
+  {
+   "pairId": "polymarket|73871|predictit|9125",
+   "third": 0,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "Trump meets Kim Jong Un in 2026: same outcome"
+  },
+  {
+   "pairId": "polymarket|79987|manifold|ZOpjhyLi9if4TBD4LHd4",
+   "third": 0,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "Le Pen wins the 2027 French presidential election"
+  },
+  {
+   "pairId": "polymarket|31875|predictit|8152",
+   "third": 0,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "2028 Republican nomination: shared outcomes"
+  },
+  {
+   "pairId": "polymarket|34348|manifold|ElZZnh6CNU",
+   "third": 0,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "Trump impeached: our outcomes end Dec 31, 2027, theirs during the second term"
+  },
+  {
+   "pairId": "polymarket|1448088|manifold|5Ulz8A6IR5",
+   "third": 0,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "Jensen Huang out as CEO by Dec 31, 2026 = ceases to be CEO before the end of 2026"
+  },
+  {
+   "pairId": "kalshi|KXPNP-32|manifold|h2gUn9h5Ou",
+   "third": 0,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "P vs NP: ours before 2028, theirs by the end of 2026"
+  },
+  {
+   "pairId": "polymarket|89502|manifold|Q29chPCq2d",
+   "third": 0,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "Bitcoin: ours 2026 price touches, theirs an end-of-year range"
+  },
+  {
+   "pairId": "polymarket|798125|predictit|9151",
+   "third": 0,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "Beshear run: not among our outcomes shown, and ours before 2028 against theirs before 2027"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPPARDON-27JAN01|manifold|ZpQRs0Uq2O",
+   "third": 0,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "pardon Maxwell: ours in 2026 (not among the outcomes shown), theirs no deadline"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPPARDONS-29JAN21|predictit|9147",
+   "third": 0,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "pardon Jensen Huang: ours before Jan 21, 2029, theirs before 2028"
+  },
+  {
+   "pairId": "kalshi|KXTRUMPCOUNTRIES-28JAN01|manifold|dCp2qtgcgI",
+   "third": 0,
+   "kind": "crowd",
+   "label": "proxy",
+   "reason": "countries Trump visits: ours 2027, theirs 2026"
+  },
+  {
+   "pairId": "polymarket|352344|manifold|OQP5UhqN8L",
+   "third": 0,
+   "kind": "crowd",
+   "label": "same",
+   "reason": "Hegseth impeached by Dec 31, 2026 = by the House in 2026"
+  }
+ ]
+}

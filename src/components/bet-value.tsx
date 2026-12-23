@@ -379,6 +379,7 @@ function LadderRow({ ladder }: { ladder: Ladder }) {
       <summary className="cursor-pointer list-none">
         <span className={DT}>Outside view</span> <span className={ladder.best && ladder.gap != null ? "" : "text-muted"}>{ladder.best ? ladderChip(ladder) : ladder.none ?? "no outside evidence"}</span>
         {ladder.best ? <LadderGap ladder={ladder} /> : null}
+        {ladder.disagree ? <span className="text-[12px] text-muted"> · views disagree</span> : null}
         {ladder.rungs.length ? <span className="text-[12px] text-primary"> · {ladder.rungs.length === 1 ? "how it is made" : `all ${ladder.rungs.length} views`}</span> : null}
       </summary>
       {ladder.rungs.length ? (
@@ -386,6 +387,7 @@ function LadderRow({ ladder }: { ladder: Ladder }) {
           {ladder.rungs.map((r) => (
             <li key={r.id}>{rungLine(r)}</li>
           ))}
+          {ladder.disagree ? <li>{ladder.disagree}</li> : null}
         </ul>
       ) : null}
     </details>

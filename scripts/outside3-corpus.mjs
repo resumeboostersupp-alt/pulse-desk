@@ -11,7 +11,7 @@ if (!corpusPath || !labelPaths.length) throw new Error("usage: outside3-corpus.m
 const C = await import("../src/lib/outside2/corpus.ts");
 const V = await import("../src/lib/outside3/corpus-v3.ts");
 const corpus = JSON.parse(readFileSync(corpusPath, "utf8"));
-const rows = labelPaths.flatMap((p) => JSON.parse(readFileSync(p, "utf8")));
+const rows = labelPaths.flatMap((p) => { const j = JSON.parse(readFileSync(p, "utf8")); return Array.isArray(j) ? j : j.labels; }); // research/outside3/corpus-labels.json, or the label lists
 const labels = new Map(rows.map((x) => [x.pairId, x.label]));
 const out = { labelledInAll: labels.size, byLabel: {}, thirds: {} };
 for (const r of rows) out.byLabel[`${r.kind} ${r.label}`] = (out.byLabel[`${r.kind} ${r.label}`] ?? 0) + 1;

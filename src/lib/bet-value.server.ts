@@ -395,6 +395,8 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now(), timi
   const countsP = coverage ? time("story counts", storyCounts(sql)) : Promise.resolve(null);
   // outside1: the base-rate table the record keeps beside itself (kv; never worked out from a page).
   const ratesP = time("base rates", import("@/lib/outside1/ladder.server").then((m) => m.keptRates(sql)).catch(() => null));
+  // outside3: the outside views' live forward record, kept ten minutes per server; the cards' rung folds read it.
+  const liveP = time("ladder live record", import("@/lib/outside3/record.server").then(async (m) => m.liveLines(await m.liveRecordCached(sql))).catch(() => null));
   // bets5: every question's verdict from the board's verdicts (one context read per five minutes, no query after).
   const ctxP = time("verdict context", import("@/lib/bet-verdict.server").then((m) => m.verdictContext(sql, now)).catch(() => null));
   // The hour-ago price from the site's own path (Kalshi gives no hour move).
@@ -441,7 +443,15 @@ export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now(), timi
     } else if (l.none?.startsWith("few settled")) ladderCounts.few++;
     else ladderCounts.none++;
   }
-  const ladders = Object.fromEntries(cards.map((c) => [c.key, ladderOfCard(c)]));
+  // Never held up by it: past 1.5 seconds the cards go without their live lines this time.
+  const lines = await Promise.race([liveP, new Promise<null>((r) => setTimeout(() => r(null), 1500))]);
+  const ladders = Object.fromEntries(
+    cards.map((c) => {
+      const l = ladderOfCard(c);
+      const fam = l.family ? lines?.[l.family] : undefined;
+      return [c.key, fam ? { ...l, rungs: l.rungs.map((r) => ({ ...r, liveLine: fam[r.id === "b" ? "a" : r.id] })) } : l];
+    }),
+  );
   if (timings) timings["ladders (no query)"] = Date.now() - at;
   // The cards' 24-hour paths.
   const hourAgo = new Map<string, number>();

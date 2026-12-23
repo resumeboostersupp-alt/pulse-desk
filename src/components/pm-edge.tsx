@@ -10,7 +10,9 @@ import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Fold } from "@/components/ui/fold";
 import { usePhoneRows } from "@/components/ui/phone-list";
 import { Status } from "@/components/ui/status";
-import { fmtSignedPct } from "@/components/ui/format";
+import { fmtSigned, fmtSignedPct } from "@/components/ui/format";
+import type { LiveRecord } from "@/lib/outside3/record";
+import { FAMILY_WORD } from "@/lib/outside1/ladder";
 
 const isFailed = (x: unknown): x is PmEdgeFailed => x != null && typeof x === "object" && typeof (x as PmEdgeFailed).failed === "string";
 
@@ -177,6 +179,7 @@ export function PmEdgeTable() {
               </div>
             </Fold>
           )}
+          {view.live ? <LiveRecordFold live={view.live} /> : null}
           <Fold inset summary="Site data beside a price: what has been tested" hint={`${view.pairs.filter((p) => p.status === "not testable yet").length} not testable yet`}>
             <ul className="divide-y divide-border px-3 py-1 text-sm">
               {view.pairs.map((p) => (
@@ -191,5 +194,45 @@ export function PmEdgeTable() {
         </div>
       )}
     </Panel>
+  );
+}
+
+const VIEW_WORD = { a: "Another venue or forecast", c: "Base rate", d: "Even split" } as const;
+
+/** outside3 (register 2026-12-22-outside3-live-record-display): the outside views' daily record, per view and kind of question. */
+function LiveRecordFold({ live }: { live: LiveRecord }) {
+  const shown = live.cells.filter((c) => c.events > 0 || c.family === "all");
+  const span = live.first ? (live.first === live.last ? `on ${live.first}` : `${live.first} to ${live.last}`) : "no rows yet";
+  return (
+    <Fold inset summary="Forward: each outside view's daily record, by kind of question" hint={`${live.rows.toLocaleString("en-US")} marks · ${span}`}>
+      <div className="space-y-2 px-3 py-2 text-sm">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[560px] text-left text-xs">
+            <caption className="sr-only">Each outside view's forward record: events marked, events settled, the dates, and whether there are enough to tell</caption>
+            <thead className="text-muted">
+              <tr className="border-b border-border">
+                <th scope="col" className="py-1 pr-2 font-medium">View</th>
+                <th scope="col" className="py-1 pr-2 font-medium">Kind of question</th>
+                <th scope="col" className="py-1 pr-2 font-medium">Settled of marked</th>
+                <th scope="col" className="py-1 pr-2 font-medium">First marked</th>
+                <th scope="col" className="py-1 font-medium">State</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border font-mono">
+              {shown.map((c) => (
+                <tr key={`${c.rung}|${c.family}`}>
+                  <td className="py-1 pr-2 font-sans">{VIEW_WORD[c.rung]}</td>
+                  <td className="py-1 pr-2 font-sans">{c.family === "all" ? "All" : FAMILY_WORD[c.family]}</td>
+                  <td className="py-1 pr-2">{c.settled.toLocaleString("en-US")} of {c.events.toLocaleString("en-US")}</td>
+                  <td className="py-1 pr-2">{c.first ? (c.first === c.last ? c.first : `${c.first} to ${c.last}`) : "–"}</td>
+                  <td className="py-1 font-sans">{c.state === "running" && c.running ? `running: ${fmtSigned(c.running.diff, 4)} Brier against the market, not the verdict` : c.state}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="text-xs text-muted">Register 2026-12-22-outside1-ladder-forward: once a day each open bet's outside views beside its price, each bet counted once at its first mark, graded when it settles. "Too few to tell" until a view has 300 settled bets from 50 questions in that kind of question; judged once on {live.judgeOn}, again only for cells then too small on {live.lastOn}. Even splits are a floor and are never scored.{live.later.rows ? ` ${live.later.rows.toLocaleString("en-US")} marks written by a later ladder version (${live.later.events.toLocaleString("en-US")} bets) are graded on their own.` : ""}</p>
+      </div>
+    </Fold>
   );
 }

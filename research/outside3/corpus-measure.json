@@ -1,0 +1,182 @@
+{
+ "labelledInAll": 345,
+ "byLabel": {
+  "crowd proxy": 84,
+  "crowd different": 114,
+  "crowd same": 55,
+  "exchange same": 4,
+  "exchange different": 81,
+  "exchange proxy": 7
+ },
+ "thirds": {
+  "0 (held out)": {
+   "crowd": {
+    "pairs": 157,
+    "drawn": {
+     "same": 18,
+     "proxy": 27,
+     "rest": 112
+    },
+    "v2": {
+     "labelled": 157,
+     "truePairs": 16,
+     "falsePairs": 2,
+     "misses": 3,
+     "precision": 0.889,
+     "recall": 0.842,
+     "weighted": {
+      "precision": 0.889,
+      "recall": 0.832
+     }
+    },
+    "v3": {
+     "labelled": 157,
+     "truePairs": 16,
+     "falsePairs": 2,
+     "misses": 3,
+     "precision": 0.889,
+     "recall": 0.842,
+     "weighted": {
+      "precision": 0.889,
+      "recall": 0.832
+     }
+    },
+    "falsePairsOnUnshownOutcome": 1,
+    "missesByStratum": {
+     "same": 0,
+     "proxy": 3,
+     "rest": 0
+    },
+    "missesWithAYearOnOneSide": 3,
+    "missList": [
+     "Will the Clarity Act become law? (Before Jan 1, 2028) || CLARITY Act signed into law in 2026?",
+     "Will the House impeach Trump? (Before 2029) || When will the House impeach Trump again?",
+     "Pete Hegseth impeached by...? || Will Pete Hegseth be impeached by the house in 2026?"
+    ],
+    "falseList": [
+     "2028 Democratic presidential nominee (In 2028) || Will Gavin Newsom be the Democratic party nominee for president in 2028?",
+     "When will traffic at the Strait of Hormuz return to normal? (Transit calls) || Strait of Hormuz traffic returns to normal by December 31? [Polymarket]"
+    ]
+   },
+   "exchange": {
+    "pairs": 88,
+    "drawn": {
+     "same": 0,
+     "proxy": 0,
+     "rest": 88
+    },
+    "v2": {
+     "labelled": 88,
+     "truePairs": 0,
+     "falsePairs": 0,
+     "misses": 0,
+     "precision": null,
+     "recall": null,
+     "weighted": {
+      "precision": null,
+      "recall": null
+     }
+    },
+    "v3": null,
+    "falsePairsOnUnshownOutcome": 0,
+    "missesByStratum": {
+     "same": 0,
+     "proxy": 0,
+     "rest": 0
+    },
+    "missesWithAYearOnOneSide": 0,
+    "missList": [],
+    "falseList": []
+   }
+  },
+  "1 and 2 (working)": {
+   "crowd": {
+    "pairs": 96,
+    "drawn": {
+     "same": 36,
+     "proxy": 60,
+     "rest": 0
+    },
+    "v2": {
+     "labelled": 96,
+     "truePairs": 30,
+     "falsePairs": 6,
+     "misses": 6,
+     "precision": 0.833,
+     "recall": 0.833,
+     "weighted": {
+      "precision": 0.833,
+      "recall": 0.838
+     }
+    },
+    "v3": {
+     "labelled": 96,
+     "truePairs": 34,
+     "falsePairs": 6,
+     "misses": 2,
+     "precision": 0.85,
+     "recall": 0.944,
+     "weighted": {
+      "precision": 0.849,
+      "recall": 0.946
+     }
+    },
+    "falsePairsOnUnshownOutcome": 4,
+    "missesByStratum": {
+     "same": 0,
+     "proxy": 6,
+     "rest": 0
+    },
+    "missesWithAYearOnOneSide": 4,
+    "missList": [
+     "Will SpaceX land anything successfully on Mars before 2030? (Before 2030) || Will SpaceX land anything on Mars by 2030?",
+     "Will the House impeach Trump? (Before 2029) || Will Trump be impeached before February 2027",
+     "How many articles will Pete Hegseth be impeached on? (Before Jan 1, 2027) || Will Pete Hegseth be impeached in 2026?",
+     "Jensen out as NVIDIA CEO? (In 2026) || Will Jensen Huang cease to be CEO of Nvidia again before the end of 2026?",
+     "Will the US officially declare war on Iran by...? || Will America declare war on Iran before the end of 2026",
+     "Will the House impeach Trump? (Before 2029) || Wil Trump be impeached by the House in 2026?"
+    ],
+    "falseList": [
+     "Who will announce Presidential run before 2028? || Will Jon Ossoff announce a run for President before 2028?",
+     "Iran Nuke before 2027? || us nukes Iran in 2026",
+     "Republican Presidential Nominee 2028 || Will Donald Trump be the Republican party nominee in the 2028 US presidential election?",
+     "2028 Republican presidential nominee (In 2028) || Will Ron DeSantis be the Republican nominee for president in 2028?",
+     "When will the Hodge Conjecture be resolved? (Before 2032) || Hodge Conjecture solved by EOY?",
+     "2028 Republican presidential nominee (In 2028) || Will Ron Desantis be the Republican nominee for president in 2028?"
+    ]
+   },
+   "exchange": {
+    "pairs": 4,
+    "drawn": {
+     "same": 4,
+     "proxy": 0,
+     "rest": 0
+    },
+    "v2": {
+     "labelled": 4,
+     "truePairs": 4,
+     "falsePairs": 0,
+     "misses": 0,
+     "precision": 1,
+     "recall": 1,
+     "weighted": {
+      "precision": 1,
+      "recall": 1
+     }
+    },
+    "v3": null,
+    "falsePairsOnUnshownOutcome": 0,
+    "missesByStratum": {
+     "same": 0,
+     "proxy": 0,
+     "rest": 0
+    },
+    "missesWithAYearOnOneSide": 0,
+    "missList": [],
+    "falseList": []
+   }
+  }
+ },
+ "v3Adopted": false,
+ "rule": "version 3 replaces version 2 only if on third 0 its precision is at least 0.95, it has no more false pairs than version 2, at least as many true pairs and at least one more; at least 300 labelled pairs in all"
+}

@@ -962,6 +962,17 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, C] = await Promise.all([import("@/lib/db"), import("@/lib/outside2/corpus.server")]);
             return Response.json(await C.readCorpus(await getSql()), { headers: { "cache-control": "no-store" } });
           }
+          const o3 = params.get("outside3");
+          if (o3) {
+            // outside3 (registers 2026-12-22-outside3-live-record-display and -disagreement): read only, database window
+            // only. record: the outside views' forward record per view and kind of question, the disagreement test's
+            // units so far and, from its judge date, its grade (printed only; no write).
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, why: "outside the database window" }, { status: 409 });
+            if (o3 !== "record") return Response.json({ ok: false, error: "outside3 is record" }, { status: 400 });
+            const [{ getSql }, R] = await Promise.all([import("@/lib/db"), import("@/lib/outside3/record.server")]);
+            return Response.json(await R.readRecord(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
           const infra = params.get("infra");
           if (infra) {
             // infra-a (2026-12-14): whether Yahoo has any daily history for the currencies with none stored (7 requests).

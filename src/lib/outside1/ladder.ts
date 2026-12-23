@@ -392,6 +392,8 @@ export type Rung = {
   stale?: boolean;
   /** outside2: rung c's class kind: the version 1 class, or the registered additions (extreme bands, pooled class). */
   level?: BaseRate["level"];
+  /** outside3: the rung's live forward record in its family (outside3/record.ts liveLine), when it was read. */
+  liveLine?: string;
 };
 
 export type Ladder = {
@@ -405,6 +407,10 @@ export type Ladder = {
   gap: number | null;
   /** Why there is no figure, when no rung has one. */
   none: string | null;
+  /** outside3: the card's family (ladder-card.ts). */
+  family?: Family;
+  /** outside3 (register 2026-12-22-outside3-disagreement): the plain sentence when rungs a/b and c disagree by more than their own error. */
+  disagree?: string;
 };
 
 export type LadderInputs = {
@@ -490,7 +496,7 @@ export function rungLine(r: Rung): string {
   const fig = r.chance == null ? "no figure" : `${Math.round(r.chance * 100)}%`;
   const age = ageWords(r.ageHours);
   const n = r.id === "c" ? `n ${r.n?.toLocaleString("en-US")} sides` : r.id === "a" ? `${r.n} ${r.n === 1 ? "source" : "sources"}` : `${r.n} outcomes`;
-  return `${r.name[0].toUpperCase()}${r.name.slice(1)}: ${fig} (${[n, age].filter(Boolean).join(", ")}). ${r.rule} ${r.recordLine}`;
+  return `${r.name[0].toUpperCase()}${r.name.slice(1)}: ${fig} (${[n, age].filter(Boolean).join(", ")}). ${r.rule} ${r.recordLine}${r.liveLine ? ` ${r.liveLine}` : ""}`;
 }
 
 /** The hover of the board cell: every rung, then what the cell's wording means. */
@@ -498,7 +504,7 @@ export function ladderTitle(l: Ladder): string {
   const head = l.label ? `Outside views of "${l.label}"${l.market != null ? ` (the market: ${Math.round(l.market * 100)}%)` : ""}:` : "Outside views:";
   if (!l.rungs.length) return `${head} none. ${l.none ?? ""}`.trim();
   const tail = l.gap != null ? "The gap is shown because this view's own record matches or beats the market and the gap is larger than the cost to act." : "Shown as context: no view here has a record on settled questions that matches or beats the market, so no gap is drawn and none is a pick.";
-  return `${head}\n${l.rungs.map(rungLine).join("\n")}\n${tail}`;
+  return `${head}\n${l.rungs.map(rungLine).join("\n")}${l.disagree ? `\n${l.disagree}` : ""}\n${tail}`;
 }
 
 export type LadderCounts = { a: number; c: number; d: number; few: number; none: number; passing: number };

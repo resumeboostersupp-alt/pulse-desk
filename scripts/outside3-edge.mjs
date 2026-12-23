@@ -11,7 +11,6 @@ const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const dir = process.argv[2];
 if (!dir) throw new Error("usage: outside3-edge.mjs <dir>");
 const C = await import("../src/lib/outside2/classes.ts");
-const L = await import("../src/lib/outside1/ladder.ts");
 const E = await import("../src/lib/outside3/edge.ts");
 const { m6RegisterFdr } = await import("../src/lib/m6-register-fdr-results.ts");
 const { ladderHistory } = await import("../src/lib/outside1/ladder-results.ts");
@@ -47,15 +46,10 @@ for await (const m of rows("bet_marks")) {
 }
 const settled = [...bets.values()].map((b) => ({ ...b, marks: b.marks.map((m) => ({ day: m.day, price: m.price, field: field.get(`${b.venue}|${m.q}|${m.day}`)?.size ?? 1, ref: m.ref })) }));
 const { units, counts } = C.classUnits(settled);
-// The whole-register family, built as outside2 built it, plus outside2's own 32 p values as stored.
+// The whole-register family, built as outside2 built it, plus outside2's own 32 p values as stored (family.ts).
 const reg = JSON.parse(readFileSync(here("../research/register.json"), "utf8")).entries;
-const own = reg.filter((e) => e.family === "outside2-2026-12-22" || e.family === "outside3-2026-12-22").length;
-const later = Math.max(0, reg.length - m6RegisterFdr.registerEntries - 1 - own);
-const o1 = ladderHistory.cells.flatMap((c) => [c.pMatch ?? 1, c.pBeat ?? 1]);
-const h = classHistory;
-const o2 = [h.q1.p ?? 1, ...h.q3.map((c) => c.p ?? 1), h.q4.p ?? 1, h.q5.match ?? 1, h.q5.beat ?? 1, h.q6.p ?? 1, ...h.q2.flatMap((c) => [c.pMatch ?? 1, c.pBeat ?? 1])];
-if (o2.length !== 32) throw new Error(`outside2 p values: ${o2.length}, expected 32`);
-const others = [...L.registerFamily(m6RegisterFdr.m, m6RegisterFdr.bhSurvivors.length, later), ...o1, ...o2];
+const F = await import("../src/lib/outside3/family.ts");
+const others = F.familyOthers({ entries: reg, m6: m6RegisterFdr, outside1: ladderHistory.cells, outside2: classHistory });
 const res = E.scoreEdge(units, others);
 const found = res.cells.filter((c) => c.verdict === "edge found");
 const out = {

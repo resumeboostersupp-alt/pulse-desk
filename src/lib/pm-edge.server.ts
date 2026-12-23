@@ -14,6 +14,8 @@ export type PmEdgeView = {
   outside: { since: string | null; needed: number; sources: OutsideTally[] } | null;
   forward: { id: string; from: string; families: FamilyScore[]; rows: number; failed: string | null };
   pairs: DataPair[];
+  /** outside3 (register 2026-12-22-outside3-live-record-display): the outside views' forward record per view and kind of question. */
+  live?: import("@/lib/outside3/record").LiveRecord | null;
 };
 
 const KEEP_MS = 10 * 60_000;
@@ -63,7 +65,8 @@ async function read(sql: Sql, now: number, deps: PmEdgeDeps): Promise<PmEdgeView
   } catch {
     failed = "The forward rows could not be read just now.";
   }
-  return { readAt: new Date(now).toISOString(), rows, counts, outside, forward: { id: FORWARD_ID, from: FORWARD_FROM, families, rows: n, failed }, pairs: DATA_PAIRS };
+  const live = await import("@/lib/outside3/record.server").then((m) => m.liveRecordCached(sql, now)).catch(() => null);
+  return { readAt: new Date(now).toISOString(), rows, counts, outside, forward: { id: FORWARD_ID, from: FORWARD_FROM, families, rows: n, failed }, pairs: DATA_PAIRS, live };
 }
 
 export function pmEdge(sql: Sql, now = Date.now(), deps: PmEdgeDeps = {}): Promise<PmEdgeView> {
