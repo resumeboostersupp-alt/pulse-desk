@@ -354,7 +354,10 @@ function CallSummary({ rows }: { rows: SqueezeViewRow[] }) {
       <span className="text-muted">
         {RB.status !== "scored"
           ? "The rebuilt score has not been scored on history yet, so every answer is description only."
-          : tested
+          : tested && VM && VM.jumpVerdict !== "PASS ON HISTORY"
+            ? // sig1: the registered display rule (2026-12-14-m8-squeeze-rebuilt-vol-matched) leads, as squeezeCall's rows do.
+              `How far to trust it: not as a tested call. The rebuilt score passed against all stocks (${REBUILT_ID}), but not against stocks that swing as much. ${volMatchedLine(VM)} So every "likely" here is a description.`
+            : tested
             ? `How far to trust it: the rebuilt score passed its history test (${REBUILT_ID}): ${RB.answer} ${placeboLine(RB, mathfixA.squeezePlacebo)} ${volMatchedLine(VM)}`
             : `How far to trust it: not as a forecast. The rebuilt score failed its history test (${REBUILT_ID}, ${RB.verdict}): ${RB.answer} Every "likely" here is a description.`}
       </span>

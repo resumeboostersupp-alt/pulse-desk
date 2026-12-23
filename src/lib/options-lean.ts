@@ -9,6 +9,7 @@
 // Data: OCC's daily volume per underlying, stored by the collector (estimates kind "options-day", one row per
 // session; src/lib/options-activity.server.ts). Standard products only; contracts, not shares. OCC does not say who
 // bought, or whether a trade opened or closed a position.
+import { correctionSentence } from "./sig1/correction.ts";
 import { OPTIONS_RULE } from "./options-activity.ts";
 import { signedFixed } from "./signed-text.ts";
 
@@ -118,7 +119,12 @@ export function leanEvidence(history: LeanHistoryRead, published: ShortSignalRea
   const pub = published.length
     ? `Two published option signals scored here on complete data since ${published[0].from.slice(0, 4)} (${published.map((p) => p.id).join(", ")}): ${published.map((p) => p.verdict).every((v) => v === "no edge seen") ? "no edge seen" : published.map((p) => `${p.id} ${p.verdict}`).join(", ")}.`
     : "";
-  const hist = history ? history.siteSentence : "The two-year history test of options lean has not been run yet.";
+  // sig1: the stored sentence says a cell "cleared the bar"; that cell failed after costs (usable false) and the entry
+  // does not survive the whole-register correction, so the line says both rather than reading as a pass.
+  const unusable = history ? history.cells.filter((c) => c.pass && !c.usable) : [];
+  const hist = history
+    ? `${history.siteSentence}${unusable.length ? ` ${unusable.length === 1 ? "That cell did" : "Those cells did"} not hold after trading costs, so ${unusable.length === 1 ? "it is" : "they are"} not usable.${correctionSentence(history.registerId)}` : ""}`
+    : "The two-year history test of options lean has not been run yet.";
   const fwd = forward && forward.length ? ` The forward test of unusual one-sided days is ${forward.every((a) => a.status === "collecting") ? "still collecting" : forward.map((a) => `${a.arm}s: ${a.status.toLowerCase()}`).join(", ")}.` : "";
   return { status: `${hist} ${pub}${fwd}`.replace(/\s+/g, " ").trim(), callsPassed, putsPassed, history, published, forward };
 }

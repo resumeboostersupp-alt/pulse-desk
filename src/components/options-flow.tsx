@@ -413,7 +413,7 @@ function NasdaqBigCalls() {
             ) : (
               <p className="mt-1 text-xs text-muted">Nothing graded yet: the first outcomes are due about 21 trading days after 2026-12-07.</p>
             )}
-            <p className="mt-1 text-xs text-muted">Related verdicts: OCC's call share in the top fifth passed on 20 sessions of history (2026-12-05-options-lean-history); the unusual one-sided day forward test (2026-12-02-options-unusual-forward) is running. No advice, sizing or orders.</p>
+            <p className="mt-1 text-xs text-muted">Related verdicts: OCC's call share in the top fifth passed on 20 sessions of history before costs, not after them, and not after the whole-register correction (2026-12-05-options-lean-history); the unusual one-sided day forward test (2026-12-02-options-unusual-forward) is running. No advice, sizing or orders.</p>
           </Fold>
         </>
       )}

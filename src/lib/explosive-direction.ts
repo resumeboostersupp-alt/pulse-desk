@@ -5,6 +5,7 @@
 // conditioned on the list's own unusual-move rule. Pure arithmetic: no network, no database, no clock.
 // scripts/backtest-explosive-direction.mjs scores history with it; the Explosive tab's assets list reads each row's
 // readings with it, so the page and the test use the same lines. Nothing here is advice.
+import { correctionSentence } from "./sig1/correction.ts";
 import { dailySd, mom12_1, ret, rvolAt, type AssetReading, type Bars } from "./explosive-v3.ts";
 import { percentileOf } from "./sentiment-gauges.ts";
 
@@ -493,7 +494,7 @@ export function rowLead(cls: DirClass, t: Tally, isEvent: boolean, vote: DirMode
         word: call > 0 ? "Up" : "Down",
         tone: call > 0 ? "up" : "down",
         trust: "passed",
-        line: `${p > 0.5 ? "The move is more likely to carry on" : "The move is more likely to turn back"} over the next ${days(cls, lg.cell.h)} (chance it carries on ${Math.round(p * 100)} in 100). This model was right ${in100(lg.cell.model.hit)} on held-out months${always != null ? ` ('always up' was right ${in100(always)})` : ""} (${LOGIT_ID}). A small edge, not a promise.`,
+        line: `${p > 0.5 ? "The move is more likely to carry on" : "The move is more likely to turn back"} over the next ${days(cls, lg.cell.h)} (chance it carries on ${Math.round(p * 100)} in 100). This model was right ${in100(lg.cell.model.hit)} on held-out months${always != null ? ` ('always up' was right ${in100(always)})` : ""} (${LOGIT_ID}): it passed in part, for this class and horizon only.${correctionSentence(LOGIT_ID)} A small edge, not a promise.`,
         reason: "passed",
         short: `right ${in100(lg.cell.model.hit)} on held-out months, ${days(cls, lg.cell.h)}`,
       };

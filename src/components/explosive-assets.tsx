@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { passWord } from "@/lib/sig1/correction";
 import { useServerFn } from "@tanstack/react-start";
 import type { Quote } from "@/lib/market.functions";
 import { loadFuturesExtraView, loadFxExtraView, type FuturesExtra, type FxExtra } from "@/lib/tab-extras.functions";
@@ -256,7 +257,7 @@ export function ExplosiveAssets({ board, onOpenCoin, onOpenBoard }: { board: Quo
                     {lead.tone === "up" ? "▲ " : lead.tone === "down" ? "▼ " : ""}
                     {lead.word}
                   </span>
-                  {lead.trust === "passed" && <span className="ml-1 whitespace-nowrap rounded border border-up/50 px-1 text-xs text-up">passed a test</span>}
+                  {lead.trust === "passed" && <span className="ml-1 whitespace-nowrap rounded border border-up/50 px-1 text-xs text-up" title={`${passWord(LOGIT_ID, true)}: see the line below`}>{passWord(LOGIT_ID, true)}</span>}
                   <span className="mt-0.5 block max-w-[22rem] text-xs text-muted">{lead.trust === "passed" ? lead.line : lead.short}</span>
                 </td>
                 <td className="px-2 py-1.5" data-card="wide">

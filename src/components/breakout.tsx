@@ -7,6 +7,7 @@ import { loadBreakoutChecklistFor, loadBreakoutRadarBoard, type BreakoutRadarVie
 import { shareRead } from "@/lib/share-read";
 import { loadExploderForwardBoard, type ExploderForwardLoad } from "@/lib/exploder-forward.functions";
 import { breakoutResults } from "@/lib/breakout-results";
+import { passWord } from "@/lib/sig1/correction";
 import { NOT_A_FORECAST, RULES, STAGE_WORDS, UNTESTED, dash, pctText, signedPct, timesText, type RuleId } from "@/lib/breakout-rules";
 import { UNTESTED_FLAGS, UNTESTED_WORDS, VOLUME_NOTE, growthLine, growthWhy, type FlagId, type ListKind, type RadarRow } from "@/lib/breakout-forward";
 import { KIND_WORDS, RULE_VERSION, breakoutCount, passedRules, ruleStatus, sharpWords, tripped, type RuleStatus } from "@/lib/breakout-status";
@@ -100,7 +101,7 @@ export function BreakoutChecklist({ id, kind, name }: { id: string; kind: string
             {passed.length ? (
               <p className="detail-only text-sm">
                 <span className="font-medium">{RULE_VERSION}: </span>
-                {bc?.count == null ? dash : `${bc.count} of ${bc.of}`} passed {passed.length === 1 ? "rule" : "rules"} tripped now. <span className="text-muted">Shown beside the frozen exploder score, never blended into it.</span>
+                {bc?.count == null ? dash : `${bc.count} of ${bc.of}`} {passed.length === 1 ? "rule" : "rules"} that passed on history tripped now ({passWord(breakoutResults.registerId)}: the pass could be one of the chance passes across the site's tests). <span className="text-muted">Shown beside the frozen exploder score, never blended into it.</span>
               </p>
             ) : (
               <p className="text-xs text-muted">No breakout rule passed its history test for {KIND_WORDS[k].toLowerCase()}, so none counts toward any score here.</p>
@@ -254,14 +255,14 @@ export function ExplosionRadar({ onOpen }: { onOpen?: (row: { id: string; name: 
                   </button>
                   <span className="min-w-0 truncate text-muted">{r.name}</span>
                   <span className="font-mono text-xs">{money(r.close)}</span>
-                  {bc.of > 0 && <Pill tone={(bc.count ?? 0) > 0 ? "accent" : "muted"} title={`${RULE_VERSION}: passed rules tripped now`}>{bc.count == null ? dash : `${bc.count} of ${bc.of} passed`}</Pill>}
+                  {bc.of > 0 && <Pill tone={(bc.count ?? 0) > 0 ? "accent" : "muted"} title={`${RULE_VERSION}: passed rules tripped now`}>{bc.count == null ? dash : `${bc.count} of ${bc.of} passed on history`}</Pill>}
                 </div>
                 <IngredientLine list={ing} />
                 <ul className="flex flex-wrap gap-1.5">
                   {trips.map((s) => (
                     <li key={s.id}>
                       <Pill tone={s.state === "pass" ? "accent" : "muted"} title={`${s.statusText}${s.hitRate != null ? ` On history: sharp rise ${pctText(s.hitRate)}, none ${pctText(s.falseAlarm)}, base ${pctText(s.baseRate)}.` : ""}`}>
-                        {s.label}: {s.state === "pass" ? "passed" : s.state === "untested" ? "untested" : s.state === "too-few" ? "too few" : s.state === "not-read" ? "not tested" : "no edge"}
+                        {s.label}: {s.pill ?? (s.state === "pass" ? "passed" : s.state === "untested" ? "untested" : s.state === "too-few" ? "too few" : s.state === "not-read" ? "not tested" : "no edge")}
                         {s.hitRate != null ? ` · ${pctText(s.hitRate, 0)} vs ${pctText(s.baseRate, 0)}` : ""}
                       </Pill>
                     </li>
