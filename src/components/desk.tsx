@@ -151,6 +151,7 @@ import { PhoneFold, PhoneList, usePhoneRows } from "@/components/ui/phone-list";
 import { ExchangePauseNote } from "@/components/ui/exchange-pause-note";
 import { levelsWait } from "@/lib/levels-wait-results";
 import { levelsFill } from "@/lib/levels-fill-results";
+import { ownCallWord, PRICE_PICK, weatherShownPick } from "@/lib/stack";
 import { TodayReadings } from "@/components/today-readings";
 import { BoardTab, ForwardScoreboard } from "@/components/board";
 import { BuyingWindowsTab, BuyingWindowsToday, type WindowZone } from "@/components/buying-windows";
@@ -5955,7 +5956,7 @@ function WeatherPage({ cities, after }: { cities: WeatherCity[] | null; /** Part
       <View k="record" className="space-y-4">
       <Fold summary="How our pick has done" hint="tested on the past" inset>
         <p className="text-sm text-muted">
-          Tested on the past: on {pickPast.days} station-days from {pickPast.span}, each priced a day and a half ahead, our forecast's likeliest range was right {pickPast.ours} times and the crowd's favourite {pickPast.crowd}. It was behind at every station and in every month. Our pick below is still our own forecast, as that is what the pick means; this is how it has done.
+          Tested on the past: on {pickPast.days} station-days from {pickPast.span}, each priced a day and a half ahead, our forecast's likeliest range was right {pickPast.ours} times and the crowd's favourite {pickPast.crowd}. It was behind at every station and in every month. Since {PRICE_PICK.Weather.since} our pick below follows the exchange price (owner decision); this is how our own forecast has done.
         </p>
       </Fold>
       <Fold summary="Charts: model against market" hint="calibration and the running log-loss gap" inset>
@@ -6042,15 +6043,11 @@ function WeatherPage({ cities, after }: { cities: WeatherCity[] | null; /** Part
                   </p>
                   {crowdTop && (
                     <div className="mt-2">
-                      <PickPair
-                        group="Weather"
-                        crowd={crowdTop.label}
-                        crowdSub={`${crowdPct(crowdTop.crowd)} at today's prices`}
-                        ours={forecast.settled || oursTop?.ours == null ? crowdTop.label : oursTop.label}
-                        oursSub={forecast.settled ? "the crowd's: the day is all but decided, so there is nothing left to forecast" : oursTop?.ours == null ? "the crowd's: we have no forecast for this day" : `${crowdPct(oursTop.ours)} by our corrected three-model forecast`}
-                        differs={!forecast.settled && oursTop?.ours != null && oursTop !== crowdTop}
-                        note={!forecast.settled && oursTop?.ours != null && oursTop !== crowdTop ? "We and the crowd differ here. The crowd pick moves with today's prices; ours is our forecast of where the day ends. So far, where the two have differed, the crowd has been right more often (the score is at the top of the page)." : undefined}
-                      />
+                      {/* ownerdec1 (owner decision 2026-12-23): the pick is the exchange price's range; our forecast is context (stack.ts). */}
+                      {(() => {
+                        const shown = weatherShownPick(crowdTop, oursTop?.ours != null ? { label: oursTop.label, ours: oursTop.ours } : null, forecast.settled, crowdPct);
+                        return <PickPair group="Weather" crowd={crowdTop.label} crowdSub={`${crowdPct(crowdTop.crowd)} at today's prices`} ours={shown.ours} oursSub={shown.oursSub} differs={shown.differs} note={shown.note ?? undefined} />;
+                      })()}
                     </div>
                   )}
                   <div className="overflow-x-auto">
@@ -6356,7 +6353,7 @@ function PickScore({ group }: { group: string }) {
   const ahead = t && t.differed >= 30 && t.oursRightWhenDiffered > t.crowdRightWhenDiffered;
   return (
     <section className={`rounded-xl border bg-surface px-5 py-4 ${ahead ? "border-primary/60" : "border-border"}`}>
-      <p className="text-xs uppercase tracking-wider text-muted">Score so far: crowd pick against our pick</p>
+      <p className="text-xs uppercase tracking-wider text-muted">Score so far: crowd pick against {ownCallWord(group)}</p>
       {t && t.events > 0 && (
         <div className="mt-2 grid grid-cols-2 gap-2 sm:max-w-md">
           <div className="rounded-lg border border-border px-3 py-2">
@@ -6364,7 +6361,7 @@ function PickScore({ group }: { group: string }) {
             <p className="font-mono text-lg text-primary">{Math.round((100 * t.crowdRight) / t.events)}%</p>
           </div>
           <div className="rounded-lg border border-border px-3 py-2">
-            <p className="text-xs text-muted">Our pick right</p>
+            <p className="text-xs text-muted">{ownCallWord(group).replace(/^./, (ch) => ch.toUpperCase())} right</p>
             <p className="font-mono text-lg text-fg">{Math.round((100 * t.oursRight) / t.events)}%</p>
           </div>
         </div>
