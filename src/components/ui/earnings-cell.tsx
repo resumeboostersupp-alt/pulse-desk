@@ -41,3 +41,20 @@ export function EarningsCell({ got, symbol, line = false }: { got: EarningsFor |
     </span>
   );
 }
+
+/**
+ * audit12 (owner's photo, CCL 2026-12-22: "Next earnings: –"): the ticker header's chip when no report falls in the next
+ * 30 days. The header's chip list reads the catalyst index, which keeps 45 days, so a company that had just reported
+ * (CCL reports in late December) showed a bare dash, as if the date were missing. It now says what is stored: the next
+ * date with how far off it is, "none on the calendar ahead" with the day it was read, or "not read".
+ */
+export function NextEarningsChip({ symbol }: { symbol: string }) {
+  const got = useNextEarnings(symbol ? [symbol] : []);
+  if (got === undefined || !got || "unavailable" in got) return <span className="rounded-full border border-border px-2 py-0.5 text-muted">Next earnings: –</span>;
+  const full = earningsLine(got.earnings[symbol] ?? null, got.today, Date.now());
+  return (
+    <span className={`rounded-full border border-border px-2 py-0.5 ${full.old ? LEVEL_TEXT.amber : "text-muted"}`} title={full.title} data-next-earnings="" suppressHydrationWarning>
+      {full.text.replace(/^Earnings:? /, "Next earnings: ")}
+    </span>
+  );
+}

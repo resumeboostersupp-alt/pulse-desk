@@ -38,7 +38,7 @@ export function earningsLine(e: NextEarnings | null | undefined, today: string, 
   const ageDays = Number.isFinite(readMs) ? Math.floor((now - readMs) / 86_400_000) : null;
   const read = Number.isFinite(readMs) ? `${MONTHS[new Date(readMs).getUTCMonth()]} ${new Date(readMs).getUTCDate()}` : "an unknown day";
   const old = ageDays == null || ageDays > EARNINGS_OLD_DAYS;
-  const title = `Stored earnings date, read ${read}${ageDays != null ? ` (${ageDays} day${ageDays === 1 ? "" : "s"} ago)` : ""}; Nasdaq's per-stock date and earnings calendar. Not advice.`;
+  const title = `Stored earnings date, read ${read}${ageDays != null ? ` (${ageDays} day${ageDays === 1 ? "" : "s"} ago)` : ""}; the site's catalysts store (Alpha Vantage's earnings calendar since Nasdaq refused the site on 2026-12-08). Not advice.`;
   if (!e.date) return { text: `Earnings: none on the calendar ahead (read ${read})`, old, title };
   const d = new Date(dayMs(e.date));
   const days = Math.round((dayMs(e.date) - dayMs(today)) / 86_400_000);

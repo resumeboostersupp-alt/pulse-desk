@@ -12,6 +12,7 @@ import { LiveQuote, QuoteAge } from "@/components/ui/live-quote";
 import { fmtSignedPct as signedPct, toneOfText } from "@/components/ui/format";
 import { DAY_BASIS_WORDS, dayBasis } from "@/lib/day-basis";
 import { useStockCatalystList } from "@/components/catalysts";
+import { NextEarningsChip } from "@/components/ui/earnings-cell";
 import { useCoinDesk } from "@/components/coin-desk";
 import { useStockFacts } from "@/components/stock-facts";
 import { loadSeries, type Series, type SeriesMeta } from "@/lib/market.functions";
@@ -283,7 +284,7 @@ export function TickerStrip({ market, bars, meta, livePrice, liveAt, profile, co
             {c.time ? `, ${c.time}` : ""}
           </span>
         ))}
-        {isStock && !cat.loading && !chips.length && <span className="rounded-full border border-border px-2 py-0.5 text-muted">Next earnings: {DASH}</span>}
+        {isStock && !cat.loading && !chips.some((c) => c.kind === "earnings") && <NextEarningsChip symbol={market.symbol.toUpperCase()} />}
         <button type="button" onClick={share} className="inline-flex min-h-9 items-center gap-1 rounded-full border border-border px-2 text-muted hover:border-primary hover:text-primary sm:min-h-0 sm:py-0.5" title="Copy a link that opens this market on this page.">
           <Link2 size={12} aria-hidden="true" /> {copied ? "Link copied" : "Share"}
         </button>
