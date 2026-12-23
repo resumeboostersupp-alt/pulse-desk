@@ -35,7 +35,7 @@ export async function contextChipsFor(sql: Sql, kind: string, symbols: readonly 
   const chips = moodChips(mood);
   if (kind !== "equity") return chips;
   const sym = names[0];
-  const [short, insider, senate, cover, status] = await Promise.all([
+  const [short, insider, senate, cover, status, senateHeld] = await Promise.all([
     sql<{ settle: string; shares: number | null; previous: number | null; dtc: number | null }>`
       select settle_date::text as settle, short_shares as shares, previous_shares as previous, days_to_cover as dtc
       from short_interest_reports where symbol = ${sym} order by settle_date desc limit 1`
@@ -64,9 +64,14 @@ export async function contextChipsFor(sql: Sql, kind: string, symbols: readonly 
       where dataset = any(${[...GATED_DATASETS]}::text[]) and checked_at > now() - interval '2 days' order by dataset, checked_at desc`
       .then((rs) => new Map(rs.map((r): [string, StatusRow] => [r.dataset, { dataset: r.dataset, state: r.state, checkedAt: r.checked_at instanceof Date ? r.checked_at.toISOString() : String(r.checked_at), findings: asJson<StatusRow["findings"]>(r.findings) ?? [] }])))
       .catch(() => new Map<string, StatusRow>()),
+    // audit12: the Senate reader's hold (senate-trades.server.ts SENATE_REFUSAL_KEY). eFD answered 403 on 2026-12-15 and
+    // the reader has asked nothing since, so "none in a year" is only true up to that day.
+    sql<{ at: string | null }>`select value->>'at' as at from kv where key = 'senate-refusal'`
+      .then(([r]) => (r?.at ? String(r.at).slice(0, 10) : null))
+      .catch(() => null),
   ]);
   const now = Date.now();
   const gated = (c: ContextChip, g: ReturnType<typeof gateOf>): ContextChip =>
     !g.on ? { ...c, value: "off", line: offLine(g), asOf: null } : g.notes.length ? { ...c, line: `${c.line} Note: ${g.notes.join("; ")}.` } : c;
-  return [...chips, gated(shortChip(short), gateOf("shortInterest", status, now)), gated(insiderChip(insider, today, cover), gateOf("insiderTrades", status, now)), senateChip(senate, today)];
+  return [...chips, gated(shortChip(short), gateOf("shortInterest", status, now)), gated(insiderChip(insider, today, cover), gateOf("insiderTrades", status, now)), senateChip(senate, today, senateHeld)];
 }

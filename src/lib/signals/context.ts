@@ -90,7 +90,12 @@ export function insiderChip(rows: readonly InsiderRow[], today: string, cover: I
 
 export type SenateRow = { filed: string; tx: string | null };
 /** Senators' reported trades in this stock filed in the last 365 days (amounts are ranges, so only counts are shown). */
-export function senateChip(rows: readonly SenateRow[], today: string): ContextChip {
+export function senateChip(rows: readonly SenateRow[], today: string, heldSince: string | null = null): ContextChip {
+  const chip = senateChipOf(rows, today);
+  // audit12: while the Senate reader is held after a refusal, nothing filed since is stored: the line says up to when.
+  return heldSince ? { ...chip, line: `${chip.line} Reports filed after ${heldSince} are not stored: the Senate's site refused the reader that day and it waits for the owner.` } : chip;
+}
+function senateChipOf(rows: readonly SenateRow[], today: string): ContextChip {
   const src = "the site's stored Senate periodic transaction reports";
   const since = new Date(Date.parse(`${today}T00:00:00Z`) - 365 * 86_400_000).toISOString().slice(0, 10);
   const xs = rows.filter((r) => r.filed >= since);

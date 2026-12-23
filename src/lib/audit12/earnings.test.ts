@@ -24,3 +24,13 @@ test("the header uses the stored-date chip whenever no earnings is in its 30-day
   assert.doesNotMatch(src, /Next earnings: \{DASH\}/);
   assert.doesNotMatch(earningsLine({ date: null, timing: null, confirmed: false, readAt: "2030-12-20T12:00:00Z" }, today, 0).title, /Nasdaq's per-stock date/);
 });
+
+test("the Senate trades chip says up to when it is true while the Senate reader is held", async () => {
+  const { senateChip } = await import("../signals/context.ts");
+  const plain = senateChip([], "2030-12-22");
+  assert.equal(plain.value, "none in a year");
+  assert.doesNotMatch(plain.line, /not stored/);
+  const held = senateChip([], "2030-12-22", "2030-12-15");
+  assert.equal(held.value, "none in a year");
+  assert.match(held.line, /Reports filed after 2030-12-15 are not stored/);
+});
