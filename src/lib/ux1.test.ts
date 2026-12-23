@@ -150,8 +150,10 @@ test("stage B: the band reads the same finished days as the Signal card (today's
 test("stage B: the chart draws the band, its marks, a keyboard crosshair and a spoken line", () => {
   const src = source("price-chart.tsx");
   assert.match(src, /useVerdictBand\(!ibars && showVerdict && rows\.length \? bars : null, kind, verdictBench \?\? null/);
-  assert.match(src, /<Customized component=\{VerdictBand\} \/>/);
-  assert.match(src, /band\.changes\.length <= 40 \? band\.changes : \[\]/);
+  // charts2: the band is drawn by the chart engine's layer from the plot (price-plot.ts), at most 40 change marks.
+  assert.match(src, /verdict: !intra && showVerdict \? \{ runs: band\.runs, changes: band\.changes \} : null/);
+  const plot = readFileSync(new URL("./price-plot.ts", import.meta.url), "utf8");
+  assert.match(plot, /inp\.verdict\.changes\.length <= 40 \? inp\.verdict\.changes : \[\]/);
   assert.match(src, /\["Verdict that day \(replayed\)"/);
   // Keyboard: the plot takes focus; arrows, Home, End and Escape move or clear the crosshair; a live region speaks it.
   assert.match(src, /tabIndex=\{0\}/);

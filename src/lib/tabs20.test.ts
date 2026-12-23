@@ -132,7 +132,10 @@ test("item 4: the chart's plot is a new box, never the loading holder restyled",
   const pc = src("src/components/price-chart.tsx");
   // the holder and the plot carry different keys, so React mounts the plot instead of reusing the holder's box
   assert.match(pc, /<div key="holder" data-chart-holder role=/);
-  assert.match(pc, /<div\s+key="plot"\s+className="relative h-72 w-full/);
+  assert.match(pc, /<div\s+key="plot"\s+className="relative w-full/);
+  // charts2: the plot's height is the holder's (21.5rem with a volume pane, h-72 without; price-plot.test.ts checks the px)
+  assert.match(pc, /style=\{\{ height: plotPx \}\}/);
+  assert.match(pc, /const plotPx = plotHeight\(\{ vol, panes: shownPanes\.length \}\);/);
   // every loading, failed and empty state draws through the one holder
   assert.equal((pc.match(/className=\{`flex \$\{kind === "fx" \? "h-72" : "h-\[21\.5rem\]"\}/g) ?? []).length, 1);
 });

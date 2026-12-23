@@ -1,0 +1,15 @@
+Pulse Desk includes third-party software distributed under its own licence.
+
+lightweight-charts 5.4.0 (https://github.com/tradingview/lightweight-charts)
+Licensed under the Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+Its NOTICE file reads:
+
+  TradingView Lightweight Charts™
+  Copyright (c) 2025 TradingView, Inc. https://www.tradingview.com/
+
+The price charts keep the library's attribution link to https://www.tradingview.com/ (the small TradingView logo
+in the chart's lower left corner), and the "How these lines are drawn" fold under each price chart names the
+library, its licence and links to tradingview.com.
+
+fancy-canvas 2.1.0 (https://github.com/tradingview/fancy-canvas), used by lightweight-charts, is licensed under
+the MIT License (TradingView, Inc.).

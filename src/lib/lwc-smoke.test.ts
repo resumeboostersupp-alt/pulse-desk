@@ -1,0 +1,62 @@
+// node --experimental-strip-types --test src/lib/lwc-smoke.test.ts
+// charts2 item 8: the chart engine itself, run on a stand-in page (fake-dom.ts: elements, events and a canvas that
+// records its calls, no browser): a fixture plot makes a chart, lays out its panes, paints candles, levels and the
+// attribution link, answers the crosshair with the drawn bar under it, and is removed cleanly.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { installFakeDom, type FakeElement } from "./fake-dom.ts";
+
+test("item 8: a fixture plot draws on the engine's canvases: panes, candles, the previous close, the TradingView link", async () => {
+  const dom = installFakeDom({ width: 720, height: 344 });
+  let made: { remove(): void } | null = null;
+  try {
+    const { PlotEngine } = await import("./lwc-apply.ts");
+    const { pricePlot } = await import("./price-plot.ts");
+    const { PAL, fixtureInput } = await import("./price-plot.fixture.ts");
+    const box = dom.doc.createElement("div") as unknown as FakeElement;
+    box.box = { width: 720, height: 344 };
+    dom.doc.body.appendChild(box);
+    const hovers: unknown[] = [];
+    const geos: Array<{ width: number; height: number; barPx: number }> = [];
+    const engine = new PlotEngine(box as unknown as HTMLElement, { onHover: (h) => hovers.push(h), onGeo: (g) => geos.push(g) });
+    made = engine;
+    const spec = pricePlot(fixtureInput(), PAL, { pan: false });
+    engine.apply(spec);
+    await dom.pump(8);
+    assert.equal(engine.chart.panes().length, 2, "price and volume panes");
+    const canvases = box.all().filter((e) => e.tagName === "CANVAS");
+    assert.ok(canvases.length >= 4, `canvases: ${canvases.length}`);
+    const calls = canvases.flatMap((c) => c.log);
+    assert.ok(calls.some(([m]) => m === "fillRect"), "something is painted");
+    // The candles in the site's colours (filled down bodies; up and down wicks), the grid and the newest-price tag.
+    const fills = new Set(calls.filter(([m]) => m === "fillStyle").map(([, v]) => String(v).toLowerCase()));
+    const strokes = new Set(calls.filter(([m]) => m === "strokeStyle").map(([, v]) => String(v).toLowerCase()));
+    const seen = new Set([...fills, ...strokes]);
+    for (const k of ["up", "down"] as const) assert.ok(seen.has(PAL[k].toLowerCase()), `${k} candles drawn (${[...seen].join(" ")})`);
+    // The page's own layer (DecorLayer): the dotted line between sessions, in the border token.
+    assert.ok(seen.has(PAL.border.toLowerCase()), "the session separators are drawn");
+    assert.ok(calls.some(([m, d]) => m === "setLineDash" && Array.isArray(d) && d.length === 2), "dotted");
+    // The attribution link the licence asks for: an anchor to tradingview.com inside the chart.
+    const link = box.all().find((e) => e.tagName === "A");
+    assert.ok(link, "the TradingView attribution link is drawn");
+    assert.match(String((link as unknown as { href: string }).href), /^https:\/\/www\.tradingview\.com\//);
+    // The geometry the page's overlays use: the price pane's size and a bar's width.
+    assert.ok(geos.length >= 1);
+    const g = geos[geos.length - 1];
+    assert.ok(g.width > 0 && g.height > 0, JSON.stringify(g));
+    // The keyboard crosshair on the newest bar, then cleared.
+    engine.crosshairAt(spec.slots.filter((s) => s.row != null).length - 1);
+    engine.crosshairAt(null);
+    // A second spec of the same view keeps the series (new data in place), a new shape rebuilds them.
+    engine.apply(pricePlot(fixtureInput({ candles: false }), PAL, { pan: false }));
+    await dom.pump(2);
+    engine.remove();
+    made = null;
+    await dom.pump(2);
+    assert.equal(box.children.length, 0, "the chart's elements are removed with it");
+  } finally {
+    if (made) made.remove();
+    await dom.pump(2);
+    dom.undo();
+  }
+});

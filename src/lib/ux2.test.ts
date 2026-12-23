@@ -108,14 +108,17 @@ test("stage A: no component draws a raw colour (hex, rgb(), or a Tailwind palett
 });
 
 test("stage A: the price chart draws the accent line over a gradient fill, one gradient id per chart", () => {
+  // charts2: the chart engine draws the fill. The price is an area series in the price token, its fill a gradient of
+  // that token from 28% to nothing; each chart is its own canvas, so no gradient id is shared between charts on a page.
+  const plot = read("lib/price-plot.ts");
+  assert.match(plot, /series\.push\(\{ id: "price", type: "area", pane: 0, data: lineData\(slots, rows, value\("c"\)\), color: tok\("chart-price", only \? 0\.25 : 1\), top: tok\("chart-price", only \? 0\.08 : 0\.28\), bottom: tok\("chart-price", 0\)/);
+  assert.match(read("lib/lwc-apply.ts"), /chart\.addSeries\(AreaSeries, \{ \.\.\.common, lineColor: s\.color, topColor: s\.top, bottomColor: s\.bottom/);
   const chart = read("components/price-chart.tsx");
-  assert.match(chart, /const priceFill = `pf\$\{useId\(\)\.replace\(/);
-  assert.match(chart, /<linearGradient id=\{priceFill\} x1="0" y1="0" x2="0" y2="1">/);
-  assert.match(chart, /<Area dataKey="c" type="linear" stroke="var\(--color-chart-price\)"[^>]*fill=\{`url\(#\$\{priceFill\}\)`\}/);
   // The accent belongs to the price: the 20-day average moved off it.
   assert.match(chart, /\{ id: "sma20", label: "SMA 20", group: "Averages", color: "var\(--color-series-amber\)", first: true \}/);
-  assert.doesNotMatch(chart, /dataKey="c" stroke="var\(--color-fg\)"/);
-  // Every chart's grid reads the grid token.
+  assert.doesNotMatch(plot, /value\("c"\)\), color: tok\("fg"/);
+  // Every chart's grid reads the grid token (the price chart's through its palette).
+  assert.match(plot, /grid: pal\["chart-grid"\]/);
   assert.match(read("components/ui/chart-frame.tsx"), /export const chartGrid = \{ stroke: "var\(--color-chart-grid\)", vertical: false \}/);
   assert.match(css, /\.recharts-cartesian-grid line \{\s*stroke: var\(--color-chart-grid\);/);
 });

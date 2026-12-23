@@ -1,22 +1,19 @@
 // node --experimental-strip-types --test src/lib/session-axis-render.test.ts
-// charts1 item 2, drawn: the chart library (Recharts, rendered to markup on the server here, fixture bars only) breaks an
-// average's line at a hole inside a session and draws no stretch of line across a night or a weekend.
+// charts1 item 2, drawn: the chart engine breaks an average's line at a hole inside a session and draws no stretch of
+// line across a night or a weekend. charts2 moved the price chart from Recharts to TradingView's lightweight-charts, so
+// this now draws with that engine (on fake-dom.ts's stand-in page and recording canvas, fixture bars only) and reads the
+// line's stretches from the canvas calls, where charts1 read them from Recharts' SVG path.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createElement as h, type ComponentType } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { ComposedChart, Line as RLine, XAxis as RXAxis, YAxis as RYAxis } from "recharts";
 import { sessionAxis, withBreaks, type AxisBar } from "./session-axis.ts";
 import { chartRows } from "./chart-rows.ts";
-
-// Recharts' class components carry default props TypeScript will not match to createElement's overloads; plain props here.
-type Any = ComponentType<Record<string, unknown>>;
-const XAxis = RXAxis as unknown as Any;
-const YAxis = RYAxis as unknown as Any;
-const Line = RLine as unknown as Any;
+import { installFakeDom, type CanvasLog, type FakeElement } from "./fake-dom.ts";
+import { lineData, slotsOf, type PlotRow } from "./lwc-adapter.ts";
 
 const MIN = 60_000;
 const TZ = "America/New_York";
+const LINE = "#ffaa00";
+const WIDTH = 600;
 function session(d: string, skip: readonly number[] = []): AxisBar[] {
   const out: AxisBar[] = [];
   for (let i = 0; i < 13; i++) {
@@ -27,47 +24,99 @@ function session(d: string, skip: readonly number[] = []): AxisBar[] {
   return out;
 }
 
-/** The SMA 5 line's drawn segments: one "M" (move) per unbroken stretch, and the widest step between two of its points. */
-function drawn(data: ReadonlyArray<Record<string, unknown>>, width = 600) {
-  const xs = data.map((r) => r.x as number);
-  const svg = renderToStaticMarkup(
-    h(ComposedChart, { width, height: 200, data: data as Array<Record<string, unknown>>, margin: { top: 0, right: 0, left: 0, bottom: 0 } },
-      h(XAxis, { dataKey: "x", type: "number", scale: "linear", domain: [Math.min(...xs) - 0.5, Math.max(...xs) + 0.5], hide: true }),
-      h(YAxis, { hide: true, domain: ["auto", "auto"] }),
-      h(Line, { dataKey: "sma5", isAnimationActive: false, dot: false })),
-  );
-  const d = /recharts-line-curve" d="([^"]+)"/.exec(svg);
-  assert.ok(d, "the line is drawn");
-  const path = d[1];
-  const moves = (path.match(/M/g) ?? []).length;
-  const pts = [...path.matchAll(/[ML]\s*([\d.]+)[ ,]([\d.]+)/g)].map((m) => Number(m[1]));
-  let widest = 0;
-  for (let i = 1; i < pts.length; i++) widest = Math.max(widest, pts[i] - pts[i - 1]);
-  return { moves, widest, slot: width / (Math.max(...xs) - Math.min(...xs) + 1) };
+/**
+ * The line's visible stretches, from the canvas calls: the engine strokes one path per run of points of one colour
+ * (a stretch hidden at a hole is stroked "transparent"), so runs in the line's colour that meet end to start are one
+ * stretch. Each frame draws the line again; the same stretch drawn twice is counted once. x in css px.
+ */
+function strokes(log: CanvasLog, ratio: number): number[][][] {
+  const segs: number[][][] = [];
+  let style = "";
+  let path: number[][] = [];
+  let subs: number[][][] = [];
+  for (const [m, ...a] of log) {
+    if (m === "strokeStyle") style = String(a[0]).toLowerCase();
+    else if (m === "beginPath") (path = []), (subs = []);
+    else if (m === "moveTo") (path = [[Number(a[0]) / ratio, Number(a[1])]]), subs.push(path);
+    else if (m === "lineTo") path.push([Number(a[0]) / ratio, Number(a[1])]);
+    else if (m === "stroke" && style === LINE) segs.push(...subs.filter((q) => q.length > 1));
+  }
+  const runs: number[][][] = [];
+  for (const q of segs) {
+    const last = runs[runs.length - 1];
+    const end = last?.[last.length - 1];
+    if (end && end[0] === q[0][0] && end[1] === q[0][1]) last.push(...q.slice(1));
+    else runs.push([...q]);
+  }
+  const seen = new Set<string>();
+  return runs.filter((r) => {
+    const k = JSON.stringify(r);
+    return seen.has(k) ? false : (seen.add(k), true);
+  });
+}
+
+/** The SMA 5 line drawn by the engine: its visible stretches and the widest step between two of its points. */
+async function drawn(data: readonly PlotRow[], o: { sessions: boolean; join?: boolean }) {
+  const dom = installFakeDom({ width: WIDTH, height: 200 });
+  try {
+    const { createChart, LineSeries } = await import("lightweight-charts");
+    const box = dom.doc.createElement("div") as unknown as FakeElement;
+    box.box = { width: WIDTH, height: 200 };
+    dom.doc.body.appendChild(box);
+    const chart = createChart(box as unknown as HTMLElement, { autoSize: true, layout: { attributionLogo: false }, rightPriceScale: { visible: false }, timeScale: { visible: false, fixLeftEdge: true, fixRightEdge: true } });
+    const series = chart.addSeries(LineSeries, { color: LINE, lineWidth: 1, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false });
+    const slots = o.sessions ? slotsOf(data, { barMs: 30 * MIN, tz: TZ, weekdays: true }) : timeSlots(data);
+    const rows = data.filter((r) => !r.gap);
+    series.setData(lineData(slots, rows, (r) => r.sma5, { join: o.join }) as never);
+    chart.timeScale().fitContent();
+    await dom.pump(8);
+    const log = box.all().filter((e) => e.tagName === "CANVAS").flatMap((c) => c.log);
+    const lines = strokes(log, 2);
+    chart.remove();
+    await dom.pump(2);
+    let widest = 0;
+    for (const s of lines) for (let i = 1; i < s.length; i++) widest = Math.max(widest, s[i][0] - s[i - 1][0]);
+    return { moves: lines.length, widest, slot: WIDTH / slots.length };
+  } finally {
+    dom.undo();
+  }
+}
+
+/** The old way (before charts1): one place per minute of clock time, so a weekend is hundreds of empty places wide. */
+function timeSlots(data: readonly PlotRow[]) {
+  const rows = data.filter((r) => !r.gap);
+  const out: Array<{ time: number; row: number | null }> = [];
+  const first = rows[0].t;
+  rows.forEach((r, i) => {
+    const want = Math.round((r.t - first) / (30 * MIN));
+    while (out.length < want) out.push({ time: Math.floor((first + out.length * 30 * MIN) / 1000), row: null });
+    out.push({ time: Math.floor(r.t / 1000), row: i });
+  });
+  return out;
 }
 
 const withSma5 = (bars: AxisBar[]) => chartRows(bars, bars.length).map((r, i, all) => ({ ...r, sma5: i >= 4 ? all.slice(i - 4, i + 1).reduce((s, x) => s + x.c, 0) / 5 : null }));
 
-test("a hole inside a session: the line stops at it and starts again after it", () => {
+test("a hole inside a session: the line stops at it and starts again after it", async () => {
   const bars = [...session("2026-12-17", [7, 8]), ...session("2026-12-18")];
   const rows = withSma5(bars);
   const ax = sessionAxis(rows, { barMs: 30 * MIN, tz: TZ, weekdays: true });
-  const { moves } = drawn(withBreaks(rows, ax) as Array<Record<string, unknown>>);
+  const { moves } = await drawn(withBreaks(rows, ax) as PlotRow[], { sessions: true });
   assert.equal(moves, 2, "two drawn stretches, none across the hole");
-  // Without the empty row the library joins the two bars either side of the hole: the bridge item 2 is about.
-  const bridged = drawn(rows.map((r, i) => ({ ...r, x: ax.xs[i] })));
+  // Joined (the line not hidden before the hole), the engine draws across it: the bridge item 2 is about.
+  const bridged = await drawn(withBreaks(rows, ax) as PlotRow[], { sessions: true, join: true });
   assert.equal(bridged.moves, 1);
 });
 
-test("a weekend: no stretch of the line is wider than one slot (the photo's flat lines across closed time are gone)", () => {
+test("a weekend: no stretch of the line is wider than one slot (the photo's flat lines across closed time are gone)", async () => {
   const bars = [...session("2026-12-18"), ...session("2026-12-21")];
   const rows = withSma5(bars);
   const ax = sessionAxis(rows, { barMs: 30 * MIN, tz: TZ, weekdays: true });
-  const { moves, widest, slot } = drawn(withBreaks(rows, ax) as Array<Record<string, unknown>>);
+  const { moves, widest, slot } = await drawn(withBreaks(rows, ax) as PlotRow[], { sessions: true });
   assert.equal(moves, 1);
-  assert.ok(widest <= slot * 1.01, `widest step ${widest.toFixed(1)} px against a ${slot.toFixed(1)} px slot`);
-  // On the old time axis the Friday-to-Monday step took most of the width.
-  const byTime = rows.map((r) => ({ ...r, x: r.t / (30 * MIN) }));
-  const old = drawn(byTime);
-  assert.ok(old.widest > 600 * 0.5, `the old weekend step was ${old.widest.toFixed(0)} of 600 px`);
+  assert.ok(widest <= slot * 1.05, `widest step ${widest.toFixed(1)} px against a ${slot.toFixed(1)} px slot`);
+  // On a clock-time axis, joined as the old chart drew it, the Friday-to-Monday step takes most of the width.
+  const old = await drawn(rows.map((r, i) => ({ ...r, x: i })) as PlotRow[], { sessions: false, join: true });
+  assert.equal(old.moves, 1);
+  assert.ok(old.widest > WIDTH * 0.5, `the old weekend step was ${old.widest.toFixed(0)} of ${WIDTH} px`);
 });

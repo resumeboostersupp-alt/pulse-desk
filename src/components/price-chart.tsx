@@ -1,9 +1,12 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { LiveRangeNote } from "@/components/models5-lines";
 import { SURVIVOR_LIMIT } from "@/lib/models5-summary";
 import { useServerFn } from "@tanstack/react-start";
-import { Area, Bar, Cell, ComposedChart, Customized, Line, ReferenceArea, ReferenceDot, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from "recharts";
-import { Crosshair, PaneCursor, crosshairHandlers, scaleSpy, useHoverStore, type Spy } from "@/components/chart-crosshair";
+import { ReadOut, useGeoStore, useHoverStore, useStoreValue, type GeoStore } from "@/components/chart-crosshair";
+import type { PlotHover } from "@/lib/lwc-spec";
+import { usePalette, tokenOf, type ChartToken } from "@/lib/chart-palette";
+import { big, num, plotHeight, pricePlot, signedBig, type PaneOn } from "@/lib/price-plot";
+import { plotLabel } from "@/lib/lwc-adapter";
 import { Fold } from "@/components/ui/fold";
 import { REL_VOL_BARS, chartRows, hasOhlc, hasVolume, windowHighLow, type ChartBar, type ChartRow } from "@/lib/chart-rows";
 import { classicPivots, fibonacci, regime, volumeProfile } from "@/lib/indicators";
@@ -20,19 +23,23 @@ import { useCoinDesk } from "@/components/coin-desk";
 import { COIN_KIND_WORD } from "@/lib/coin-catalysts";
 import { coinPaneRows } from "@/lib/coin-chart";
 import { CatalystCard, CatalystChips, CatalystMarks, CatalystTable, useCatalystFilter } from "@/components/chart-catalysts";
-import { COIN_KIND_GROUP, GROUPS, STOCK_KIND_GROUP, aheadRows, catalystSessions, dayOfT, eventOfCatalyst, eventOfCoinCatalyst, placeIntraday, stackRows, type ChartEvent, type EventRow, type EventStack } from "@/lib/chart-catalysts";
+import { COIN_KIND_GROUP, GROUPS, STOCK_KIND_GROUP, aheadRows, catalystSessions, dayOfT, eventOfCatalyst, eventOfCoinCatalyst, placeIntraday, stackRows, stackTone, type ChartEvent, type EventRow, type EventStack } from "@/lib/chart-catalysts";
 import { INTRADAY_SPANS, SESSION_NAME, SPAN_SPEC, SPAN_STORE_KEY, barWordOf, initialSpan, liveBadge, previousSessionClose, zoneFor, type IntradaySpan } from "@/lib/intraday";
-import { aggregateBars, axisTicks, barRule, barWord, needFor, sessionAxis, sessionCount, withBreaks } from "@/lib/session-axis";
+import { aggregateBars, barRule, barWord, needFor, sessionAxis, sessionCount, withBreaks } from "@/lib/session-axis";
 import { useIntraday } from "@/lib/use-intraday";
 import { ytdBars } from "@/lib/ticker-header";
 import { fmtSignedPct } from "@/components/ui/format";
 import { signedFixed } from "@/lib/signed-text";
 import { chartSummary, tickDigits } from "@/lib/chart-kit";
-import { useVerdictBand, type BandState } from "@/lib/signals/use-verdict-band";
+import { useVerdictBand } from "@/lib/signals/use-verdict-band";
 import { historyLine } from "@/lib/signals/verdict-history";
 import { boardOfKind, verdictWord } from "@/lib/rating-words";
 import { ratingEvidence } from "@/lib/rating-evidence";
 import { sharedPageRead } from "@/lib/shared-read";
+
+// charts2: the plot is drawn by TradingView's lightweight-charts (canvas), loaded only where a chart renders and only in
+// a browser (src/components/lwc-plot.tsx); what it draws is built in src/lib/price-plot.ts from the rows worked out here.
+const LwcPlot = lazy(() => import("@/components/lwc-plot"));
 
 // The stock, coin or fund page's price chart: candles or a close line, overlays, a volume pane, up to two lower indicator
 // panes, the tested 12-month range where one exists, splits and dividends, and a regime label. A coin's chart is built
@@ -109,8 +116,6 @@ const COIN_PANES: ReadonlyArray<{ id: CoinPaneId; label: string; btcOnly?: boole
 const LINE_KEY: Partial<Record<OverlayId, string>> = { sma20: "sma20", sma50: "sma50", sma100: "sma100", sma200: "sma200", ema9: "ema9", ema21: "ema21", ema50: "ema50", ema200: "ema200", vwap: "vwap" };
 
 const UNTESTED = "Untested — shown as context, not used in any score.";
-const BAND_FILL: Record<BandState, string> = { buy: "var(--color-up)", sell: "var(--color-down)", not: "var(--color-muted)", none: "transparent" };
-const BAND_OPACITY: Record<BandState, number> = { buy: 0.85, sell: 0.75, not: 0.3, none: 0 };
 /** "Thu, Dec 17 Earnings · Wed, Dec 16 Fed decision + CPI": the flags ahead in words, one entry per day. */
 function aheadWords(ahead: readonly EventRow[]): string {
   const byDay = new Map<string, string[]>();
@@ -139,27 +144,10 @@ function testWords(id: OverlayId | PaneId): string | null {
   return m.verdict === "PASS" ? "tested: passed" : m.verdict === "VOID" ? "tested: void" : "tested: no edge";
 }
 
-const num = (x: unknown, d = 2): string => (typeof x === "number" && Number.isFinite(x) ? x.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }) : DASH);
 const priceDigits = (p: number) => (p >= 1000 ? 0 : p >= 20 ? 2 : p >= 1 ? 3 : 5);
 const pctTxt = (x: number | null | undefined, d = 1) => fmtSignedPct(x, d, DASH);
-const big = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? DASH : Math.abs(x) >= 1e9 ? `${(x / 1e9).toFixed(2)}B` : Math.abs(x) >= 1e6 ? `${(x / 1e6).toFixed(2)}M` : Math.abs(x) >= 1e3 ? `${(x / 1e3).toFixed(1)}K` : x.toFixed(0));
-const signedBig = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? `${x < 0 ? "−" : "+"}${big(Math.abs(x))}` : DASH);
 const dayLabel = (t: number) => new Date(t).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
 const monthEnd = (month: string) => Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0, 12);
-
-type Scales = { x: (t: number) => number; y: (v: number) => number; left: number; top: number; width: number; height: number; /** One slot of the session axis in pixels. */ slot: number };
-/**
- * Recharts 2 hands a Customized child its axes' scales; this reads them without leaning on its internal types. charts1:
- * the x axis is the session axis (a bar's place, not its time), so `x` takes a time and places it through `xOf`.
- */
-function scalesOf(props: unknown, xOf: (t: number) => number): Scales | null {
-  const p = props as { xAxisMap?: Record<string, { scale?: (v: number) => number }>; yAxisMap?: Record<string, { scale?: (v: number) => number }>; offset?: { left: number; top: number; width: number; height: number } };
-  const xa = p.xAxisMap ? Object.values(p.xAxisMap)[0] : undefined;
-  const ya = p.yAxisMap ? Object.values(p.yAxisMap)[0] : undefined;
-  if (!xa?.scale || !ya?.scale || !p.offset) return null;
-  const xs = xa.scale;
-  return { x: (t: number) => xs(xOf(t)), y: ya.scale, ...p.offset, slot: Math.abs(xs(1) - xs(0)) || 1 };
-}
 
 const chipClass = (on: boolean) => `min-h-11 rounded-md border px-2 py-1 text-left font-mono text-xs sm:min-h-0 ${on ? "border-primary text-fg" : "border-border text-muted"}`;
 
@@ -210,8 +198,12 @@ export function PriceChart({
   /** ux1: SPY's daily bars, for replaying the BUY / NOT A BUY verdict on each past day (the rule compares with SPY). */
   verdictBench?: readonly ChartBar[] | null;
 }) {
-  // ux2: the gradient under the price line, one id per chart so two charts on a page never share a fill.
-  const priceFill = `pf${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  // charts2 item 4: the canvas's colours, read from the site's tokens for the current theme (null on the server).
+  const palette = usePalette();
+  // charts2: the plot is drawn only in a browser, after the first paint (the server and the first paint draw the skeleton
+  // in the same reserved height, so nothing moves when the chart arrives).
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const [on, setOn] = useState<Set<OverlayId>>(() => new Set<OverlayId>(["sma20", "sma50"]));
   const span = spanBarsOf(spanIn, bars, kind);
   // charts-d: up to two lower panes at once (RSI with MACD, say); a third choice drops the oldest. Off by default.
@@ -332,26 +324,14 @@ export function PriceChart({
   const [kbAt, setKbAt] = useState<number | null>(null);
   // charts1 item 8: the crosshair keeps its own state (chart-crosshair.tsx), so moving the pointer never redraws the chart.
   const hover = useHoverStore();
-  const plotSpy = useRef<Spy | null>(null);
-  const volSpy = useRef<Spy | null>(null);
-  const PlotSpy = useMemo(() => scaleSpy(plotSpy), []);
-  const VolSpy = useMemo(() => scaleSpy(volSpy), []);
-  const paneSpies = useRef(new Map<string, { ref: { current: Spy | null }; Comp: (props: unknown) => null }>());
-  const paneSpy = (id: string) => {
-    let e = paneSpies.current.get(id);
-    if (!e) {
-      const ref: { current: Spy | null } = { current: null };
-      e = { ref, Comp: scaleSpy(ref) };
-      paneSpies.current.set(id, e);
-    }
-    return e;
-  };
+  // charts2: the plot's geometry (bumped on every resize), for the catalyst flags drawn over the canvas.
+  const geo = useGeoStore();
   useEffect(() => {
     setKbAt(null);
     hover.set(null);
   }, [symbol, spanIn, intra, hover]);
   // The keyboard crosshair is the same crosshair, on the close of the bar it has reached.
-  useEffect(() => hover.set(kbAt == null ? null : { i: kbAt, y: null, touch: true }), [kbAt, hover]);
+  useEffect(() => hover.set(kbAt == null ? null : { i: kbAt, y: null, x: null, touch: true, objectId: null }), [kbAt, hover]);
   // charts1 item 9: the plot's width, so candles are drawn only where each has room (4 px a bar) and a line otherwise.
   const [plotW, setPlotW] = useState(0);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -520,14 +500,12 @@ export function PriceChart({
     setPlotW(Math.round(el.clientWidth));
     return () => ro.disconnect();
   }, [plotShown]);
-  // The flags take the pointer, so their layer must keep one identity across renders (a component made afresh each
-  // render is unmounted and remounted, and a click that straddles a render is lost). The newest drawing code is kept
-  // in a ref and called through one stable component.
-  const layerDraw = useRef<(props: unknown) => ReactNode>(() => null);
-  const CatalystLayerStable = useMemo(() => (props: unknown) => layerDraw.current(props), []);
+  // charts2: a catalyst's ring on the price (a marker on the canvas) under the pointer; the card shows it as for a flag.
+  const [ringHover, setRingHover] = useState<EventStack | null>(null);
   useEffect(() => {
     setCatHover(null);
     setCatPin(null);
+    setRingHover(null);
   }, [symbol, spanIn, intra, filter.selected]);
   // Pre-market, after hours and overnight runs of drawn bars, shaded, in places on the session axis.
   const bands = useMemo(() => {
@@ -544,8 +522,6 @@ export function PriceChart({
   }, [abars, data, intraday.series?.sessions]);
   // charts1: a thin line before each trading day's first bar, where the closed time was taken out (every multi-day intraday span).
   const separators = useMemo(() => (abars ? axis.sessions.slice(1).map((x) => x.x - 0.5) : []), [abars, axis]);
-  const ticks = useMemo(() => axisTicks(rows, axis, { span: intra ?? "daily", tz: intra ? zone.tz : "UTC", max: 8 }), [rows, axis, intra, zone.tz]);
-  const tickLabel = useMemo(() => new Map(ticks.map((k) => [k.x, k.label])), [ticks]);
   // charts-d: 5D draws the newest day's previous session close too, read from its own 5-minute bars (1D's comes with the read).
   const prev5 = useMemo(() => (intra === "5D" && ibars ? previousSessionClose(ibars, zone.tz) : null), [intra, ibars, zone.tz]);
   const prevClose = intra === "1D" ? (intraday.series?.prevClose ?? null) : (prev5?.c ?? null);
@@ -640,8 +616,6 @@ export function PriceChart({
   const shownFirst = OVERLAYS.filter((o) => o.first && !(intra && o.id === "hl52"));
   const shownMore = OVERLAYS.filter((o) => !o.first);
   const moreOn = shownMore.filter((o) => on.has(o.id)).length + panes.filter((p) => !FIRST_PANES.has(p) && PANES.some((x) => x.id === p)).length;
-  const timeOfRow = (i: number) => (rows[i] ? (intra ? `${timeText(rows[i].t, true)} ${zone.label}` : dayLabel(rows[i].t)) : "");
-  const stackHandlers = crosshairHandlers(hover, plotSpy, plotRef, axis.xs);
 
   const paneChip = (p: (typeof PANES)[number]) => {
     const short = shortOf(p.id);
@@ -677,7 +651,7 @@ export function PriceChart({
   };
 
   /** One crosshair read-out with every value on screen. */
-  const tip = ({ active, payload }: { active?: boolean; payload?: Array<{ payload?: Record<string, unknown> }> }) => {
+  const tip = ({ active, payload }: { active?: boolean; payload?: Array<{ payload?: Record<string, unknown> }> }, objectId: string | null = null) => {
     const r = payload?.[0]?.payload;
     if (!active || !r || r.gap) return null;
     const lines: Array<[string, ReactNode]> = [];
@@ -714,6 +688,8 @@ export function PriceChart({
       lines.push(["Tested range, 8 in 10", `${num((r.fan80 as number[])[0], digits)} – ${num((r.fan80 as number[])[1], digits)}`]);
       lines.push(["Tested range, 5 in 10", `${num((r.fan50 as number[])[0], digits)} – ${num((r.fan50 as number[])[1], digits)}`]);
     }
+    // charts2: the forced-closes mark on the newest bar, under the pointer (it was the mark's own hover text).
+    if (objectId === "liq" && liqMark) lines.push(["Forced closes", `OKX ${liqMark.coin}-USDT perpetual, the last ${liqMark.count} over ${liqMark.minutes} minutes (newest ${new Date(liqMark.newest).toISOString().slice(11, 16)} UTC): longs ${big(liqMark.longUsd)}, shorts ${big(liqMark.shortUsd)}. ${UNTESTED}`]);
     return (
       <div className="max-w-[18rem] rounded-lg border border-border bg-surface px-2 py-1.5 text-[11px] shadow">
         <div className="mb-1 text-muted">{intra ? `${timeText(r.t as number, true)} ${zone.label}${r.s && r.s !== "regular" ? ` · ${SESSION_NAME[r.s as "pre" | "post" | "overnight"]}` : ""}${r.live ? " · built from live trades" : ""}` : dayLabel(r.t as number)}</div>
@@ -738,220 +714,86 @@ export function PriceChart({
     return `${when}: ${px}, ${r.noPrev ? `no day change: no bar for ${r.noPrev}` : `change ${pctTxt(r.chg, 2)}`}${vol && r.v != null ? `, volume ${big(r.v)}` : ""}${verdict}.`;
   };
 
-  const sc = (props: unknown) => scalesOf(props, axis.xOf);
-  /**
-   * Candles (wick and body), drawn from the chart's own scales. charts1 item 9: crisp at any size (the wick on a whole
-   * pixel, the body an odd number of pixels wide around it, 3 to 15 by the slot's width); every up candle is hollow and
-   * every down candle filled (owner 2026-12-14), since candles are drawn only where a slot has 4 px or more.
-   */
-  const Candles = (props: unknown) => {
-    const s = sc(props);
-    if (!s) return null;
-    const w = Math.max(3, Math.min(15, 2 * Math.floor(s.slot * 0.36) + 1));
-    return (
-      <g aria-hidden="true" shapeRendering="crispEdges">
-        {rows.map((r) => {
-          const cx = Math.round(s.x(r.t)) + 0.5;
-          const up = r.o != null && r.c >= r.o;
-          const color = r.o != null ? (up ? "var(--color-up)" : "var(--color-down)") : "var(--color-muted)";
-          const top = Math.round(s.y(Math.max(r.o ?? r.c, r.c)));
-          const bot = Math.round(s.y(Math.min(r.o ?? r.c, r.c)));
-          const x0 = cx - w / 2;
-          // The wick is drawn above and below the body, never through a hollow body.
-          return (
-            <g key={r.t} opacity={onlySessions && !onlySessions.has(dayOfT(r.t)) ? 0.22 : 1}>
-              {r.h != null && <line x1={cx} x2={cx} y1={Math.round(s.y(r.h))} y2={top} stroke={color} strokeWidth={1} />}
-              {r.l != null && <line x1={cx} x2={cx} y1={bot} y2={Math.round(s.y(r.l))} stroke={color} strokeWidth={1} />}
-              {up ? <rect x={x0 + 0.5} y={top + 0.5} width={w - 1} height={Math.max(1, bot - top - 1)} fill="none" stroke={color} strokeWidth={1} /> : <rect x={x0} y={top} width={w} height={Math.max(1, bot - top)} fill={color} />}
-            </g>
-          );
-        })}
-      </g>
-    );
+  // charts2: the plot for the chart engine (src/lib/price-plot.ts): the rows above, placed on charts1's session axis.
+  const x0 = data.length ? data[0].x : 0;
+  const placeOf = (t: number) => axis.xOf(t) - x0;
+  const ringRows = new Map<number, EventRow[]>();
+  for (const r of pastMarks) ringRows.set(r.t, [...(ringRows.get(r.t) ?? []), r]);
+  const plotSpec =
+    palette && mounted
+      ? pricePlot(
+          {
+            key: `${symbol}|${intra ?? spanIn}|${shownMs ?? "daily"}`,
+            data,
+            barMs: intra ? shownMs : null,
+            tz: intra ? zone.tz : null,
+            weekdays: kind !== "crypto",
+            span: intra ?? "daily",
+            zoneLabel: zone.label,
+            until: xDomain ? xDomain[1] - 0.6 : null,
+            candles: drawCandles,
+            log,
+            yd,
+            lines: visibleLines.map((o) => ({ id: o.id, key: LINE_KEY[o.id]!, color: tokenOf(o.color) ?? "muted", width: o.id === "sma20" ? 2 : 1 })),
+            bollinger: isOn("bollinger"),
+            donchian: isOn("donchian"),
+            ichimoku: isOn("ichimoku"),
+            squeezeRuns,
+            breakMarks,
+            cmp: !!cmp,
+            rel: !!(showRel && rel),
+            fan: showFan && own && rows.length && !ibars ? { startT: Math.max(monthEnd(own.setAt), rows[0].t), endX: axis.xOf(monthEnd(own.forMonth)), setClose: own.setClose, r80: [own.r80[0], own.r80[1]], r50: [own.r50[0], own.r50[1]] } : null,
+            windowZone: windowZone && !intra ? windowZone : null,
+            hl52: isOn("hl52") && hl52 && !intra ? { high: hl52.high, low: hl52.low, tag: yearTag } : null,
+            pivots: isOn("pivots") ? pivots : null,
+            fibs: isOn("fib") ? fibs : [],
+            prevClose: prevClose != null ? { price: prevClose, words: `${prevWord} ${num(prevClose, digits)}` } : null,
+            last: last ? { price: last.c, ref: prevClose ?? (intra ? null : (prevBar?.c ?? null)), digits } : null,
+            profile: isOn("vprofile") ? profile : [],
+            verdict: !intra && showVerdict ? { runs: band.runs, changes: band.changes } : null,
+            ahead: ahead.length ? { text: `next ${AHEAD_DAYS} days` } : null,
+            sessionBands: bands,
+            sessionNames: SESSION_NAME,
+            separators,
+            vol: vol ? { cap: volCap, barWord: spec ? "bar" : "day" } : null,
+            panes: shownPanes as PaneOn[],
+            onlyDays: onlySessions,
+            dayOf: dayOfT,
+            liq: liqMark ? { longs: liqMark.longUsd >= liqMark.shortUsd } : null,
+            rings: [...ringRows.entries()].map(([t, list]) => ({ t, tone: stackTone({ rows: list }) as ChartToken, id: `cat:${t}` })),
+          },
+          palette,
+          { pan: false },
+        )
+      : null;
+  const plotPx = plotHeight({ vol, panes: shownPanes.length });
+  const onPlotHover = (h: PlotHover) => {
+    hover.set(h);
+    // A catalyst's ring under the pointer opens its card, as its flag does.
+    const id = h?.objectId ?? null;
+    const t = id && id.startsWith("cat:") ? Number(id.slice(4)) : null;
+    if (t == null) {
+      if (ringHover) setRingHover(null);
+      return;
+    }
+    if (ringHover?.t === t) return;
+    const g = geo.get();
+    const list = ringRows.get(t);
+    if (list && g) setRingHover({ t, x: (g.xAt(placeOf(t)) ?? 0) + g.left, rows: list, future: false });
   };
-
-  /**
-   * The newest price as a tag on the right axis (green when it is at or above the previous close, red below), with a
-   * faint line across; the previous close's words sit at the left end of its own line, away from the newest bars and
-   * the tag (the photo had them over the line and the price).
-   */
-  const PriceTags = (props: unknown) => {
-    const s = sc(props);
-    if (!s || !last) return null;
-    const right = s.left + s.width;
-    const yl = Math.round(s.y(last.c)) + 0.5;
-    const ref = prevClose ?? (intra ? null : (prevBar?.c ?? null));
-    const color = ref == null ? "var(--color-chart-price)" : last.c >= ref ? "var(--color-up)" : "var(--color-down)";
-    const prevText = prevClose != null ? `${prevWord} ${num(prevClose, digits)}` : null;
-    const yp = prevClose != null ? Math.round(s.y(prevClose)) + 0.5 : null;
-    return (
-      <g data-price-tag="">
-        <line x1={s.left} x2={right} y1={yl} y2={yl} stroke={color} strokeOpacity={0.55} strokeDasharray="1 3" shapeRendering="crispEdges" />
-        <rect x={right + 1} y={yl - 8.5} width={yw - 2} height={16} rx={2} fill={color} />
-        <text x={right + 4} y={yl + 3.5} fontSize={10} fill="var(--color-bg)" fontFamily="ui-monospace, monospace">{num(last.c, digits)}</text>
-        {prevText && yp != null && (
-          <g>
-            <rect x={s.left + 2} y={yp - 14} width={prevText.length * 5.3 + 8} height={12} rx={2} fill="var(--color-surface)" opacity={0.85} />
-            <text x={s.left + 6} y={yp - 5} fontSize={9} fill="var(--color-muted)">{prevText}</text>
-          </g>
-        )}
-      </g>
-    );
+  const onRing = (id: string) => {
+    const t = id.startsWith("cat:") ? Number(id.slice(4)) : null;
+    const list = t == null ? undefined : ringRows.get(t);
+    const g = geo.get();
+    if (t == null || !list || !g) return;
+    const st: EventStack = { t, x: (g.xAt(placeOf(t)) ?? 0) + g.left, rows: list, future: false };
+    setCatPin((cur) => (cur && cur.t === st.t ? null : st));
   };
-
-  /** Volume by price at the right edge: each slice's bar length is its share of the largest slice. */
-  const Profile = (props: unknown) => {
-    const s = sc(props);
-    if (!s || !profile.length) return null;
-    const maxV = Math.max(...profile.map((p) => p.volume));
-    if (!(maxV > 0)) return null;
-    const room = s.width * 0.22;
-    const right = s.left + s.width;
-    return (
-      <g aria-hidden="true">
-        {profile.map((p) => {
-          const y1 = s.y(p.hi);
-          const y2 = s.y(p.lo);
-          const len = (p.volume / maxV) * room;
-          return <rect key={p.lo} x={right - len} y={Math.min(y1, y2)} width={len} height={Math.max(1, Math.abs(y2 - y1) - 1)} fill="var(--color-muted)" opacity={0.18} />;
-        })}
-      </g>
-    );
-  };
-
-  /**
-   * The catalyst layers: the shaded "next 30 days" with the flags ahead, the past flags with a ring on the price line,
-   * and (with "only days with a catalyst" on a line chart) the day's own stretch of the line redrawn at full strength.
-   */
-  const closeAt = new Map(rows.map((r, i) => [r.t, i]));
-  layerDraw.current = (props: unknown) => {
-    const s = sc(props);
-    if (!s || !rows.length) return null;
-    const x0 = s.x(rows[rows.length - 1].t);
-    const x1 = s.left + s.width;
-    const stacks = stackRows(catRows, s.x);
-    const active = (catPin ?? catHover)?.t ?? null;
-    return (
-      <g>
-        {ahead.length > 0 && x1 > x0 && <rect x={x0} y={s.top} width={x1 - x0} height={s.height} fill="var(--color-primary)" opacity={0.04} aria-hidden="true" />}
-        {ahead.length > 0 && x1 - x0 > 60 && <text x={x1 - 4} y={s.top + 10} textAnchor="end" fontSize={9} fill="var(--color-muted)">next {AHEAD_DAYS} days</text>}
-        {onlySessions && !drawCandles && (
-          <g aria-hidden="true">
-            {rows.map((r, i) => (i > 0 && onlySessions.has(dayOfT(r.t)) ? <line key={r.t} x1={s.x(rows[i - 1].t)} y1={s.y(rows[i - 1].c)} x2={s.x(r.t)} y2={s.y(r.c)} stroke="var(--color-chart-price)" strokeWidth={2.25} strokeLinecap="round" /> : null))}
-          </g>
-        )}
-        <CatalystMarks
-          stacks={stacks}
-          top={s.top}
-          height={s.height}
-          yOf={(st) => {
-            const i = closeAt.get(st.t);
-            return i == null ? null : s.y(rows[i].c);
-          }}
-          active={active}
-          onHover={(st) => setCatHover(st)}
-          onPin={(st) => setCatPin((cur) => (cur && cur.t === st.t && cur.future === st.future ? null : st))}
-        />
-      </g>
-    );
-  };
-
-  /** Forced closes on the newest bar: a downward triangle for longs closed, upward for shorts, sized by the larger side. */
-  const LiqMark = (props: unknown) => {
-    const s = sc(props);
-    if (!s || !liqMark || !rows.length) return null;
-    const r = rows[rows.length - 1];
-    const x = s.x(r.t);
-    const longs = liqMark.longUsd >= liqMark.shortUsd;
-    const y = longs ? s.y(r.l ?? r.c) + 10 : s.y(r.h ?? r.c) - 10;
-    return (
-      <g>
-        <title>{`Forced closes, OKX ${liqMark.coin}-USDT perpetual, the last ${liqMark.count} over ${liqMark.minutes} minutes (newest ${new Date(liqMark.newest).toISOString().slice(11, 16)} UTC): longs ${big(liqMark.longUsd)}, shorts ${big(liqMark.shortUsd)}. ${UNTESTED}`}</title>
-        <path d={longs ? `M${x - 5},${y - 4} h10 l-5,8 z` : `M${x - 5},${y + 4} h10 l-5,-8 z`} fill={longs ? "var(--color-down)" : "var(--color-up)"} />
-      </g>
-    );
-  };
-
-  /** Volume bars coloured by an up or down bar; one taller than the pane is cut at the top and marked by a short line. */
-  const VolumeBars = (props: unknown) => {
-    const s = sc(props);
-    if (!s) return null;
-    const w = Math.max(1, Math.min(15, 2 * Math.floor(s.slot * 0.36) + 1));
-    const base = Math.round(s.y(0));
-    const top = s.top;
-    return (
-      <g aria-hidden="true" shapeRendering="crispEdges">
-        {rows.map((r) => {
-          if (r.v == null || !(r.v > 0)) return null;
-          const x = Math.round(s.x(r.t)) + 0.5 - w / 2;
-          const cut = volCap != null && r.v > volCap;
-          const y = cut ? top : Math.round(s.y(r.v));
-          const fill = r.up ? "var(--color-up)" : "var(--color-down)";
-          return (
-            <g key={r.t}>
-              <rect x={x} y={y} width={w} height={Math.max(0, base - y)} fill={fill} opacity={typeof r.relVol === "number" && r.relVol >= 2 ? 0.95 : 0.5} />
-              {cut && <line x1={x - 1} x2={x + w + 1} y1={top + 0.5} y2={top + 0.5} stroke="var(--color-fg)" strokeWidth={1} />}
-            </g>
-          );
-        })}
-      </g>
-    );
-  };
-
-  const MacdBars = (props: unknown) => {
-    const s = sc(props);
-    if (!s) return null;
-    const w = Math.max(1, Math.min(10, s.slot * 0.6));
-    const zero = s.y(0);
-    return (
-      <g aria-hidden="true">
-        {rows.map((r) => {
-          const h = r.macdHist as number | null;
-          if (h == null) return null;
-          const y = s.y(h);
-          return <rect key={r.t} x={s.x(r.t) - w / 2} y={Math.min(y, zero)} width={w} height={Math.abs(zero - y)} fill={h >= 0 ? "var(--color-up)" : "var(--color-down)"} opacity={0.6} />;
-        })}
-      </g>
-    );
-  };
-
-  /**
-   * ux1: the verdict band along the foot of the price plot: green where the indicator rule read BUY, red on a sell
-   * reading, grey on any other NOT A BUY, nothing where the rule could not be read; a triangle where it changed
-   * (up: to BUY, down: to NOT A BUY), left out when the window holds more changes than can be told apart.
-   */
-  const tOfDay = new Map(rows.map((r) => [dayOfT(r.t), r.t]));
-  const VerdictBand = (props: unknown) => {
-    const s = sc(props);
-    if (!s || !band.runs.length) return null;
-    const half = Math.max(0.5, s.slot / 2);
-    const y = s.top + s.height - 6;
-    const marks = band.changes.length <= 40 ? band.changes : [];
-    return (
-      <g aria-hidden="true" data-verdict-band="">
-        {band.runs.map((run) => {
-          if (run.state === "none") return null;
-          const a = tOfDay.get(run.from);
-          const b = tOfDay.get(run.to);
-          if (a == null || b == null) return null;
-          const x0 = s.x(a) - half;
-          const x1 = s.x(b) + half;
-          return <rect key={run.from} x={x0} y={y} width={Math.max(1, x1 - x0)} height={6} fill={BAND_FILL[run.state]} opacity={BAND_OPACITY[run.state]} />;
-        })}
-        {marks.map((c) => {
-          const t = tOfDay.get(c.day);
-          if (t == null) return null;
-          const x = s.x(t);
-          return c.to === "buy" ? <path key={c.day} d={`M${x - 4},${y - 2} h8 l-4,-7 z`} fill="var(--color-up)" /> : <path key={c.day} d={`M${x - 4},${y - 9} h8 l-4,7 z`} fill="var(--color-muted)" />;
-        })}
-      </g>
-    );
-  };
-
-  // charts1 item 5: the session axis's own labels (hours on 1D, each trading day's start on 5D and 1M, weeks, months
-  // or years on the daily spans), each on a bar's place, never a mid-session hour.
-  const xAxis = (show: boolean) => (
-    <XAxis dataKey="x" type="number" scale="linear" domain={xDomain ?? ["dataMin", "dataMax"]} allowDataOverflow hide={!show} ticks={ticks.map((k) => k.x)} interval="preserveStartEnd" tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(x: number) => tickLabel.get(x) ?? ""} minTickGap={16} />
+  const card = catPin ?? catHover ?? ringHover;
+  const skeleton = (
+    <svg className="pointer-events-none absolute inset-x-4 bottom-8 top-6 h-[calc(100%-3.5rem)] w-[calc(100%-2rem)] text-muted" viewBox="0 0 240 100" preserveAspectRatio="none" aria-hidden="true" data-chart-skeleton="">
+      {SKELETON.map(([lo, hi], i) => <rect key={i} x={i * 10 + 3} y={100 - hi} width={4} height={hi - lo} fill="currentColor" opacity={0.12} />)}
+    </svg>
   );
 
   const fanNote = own ? `Tested 12-month range from the ${own.setAt} month-end close: the darker band is the range that held about 5 times in 10 on history (${Math.round(((PT.halves[0].in50 + PT.halves[1].in50) / 2) * 100)}%), the lighter about 8 in 10 (${Math.round(((PT.halves[0].in80 + PT.halves[1].in80) / 2) * 100)}%), register 2026-12-02-price-target-12m. Only the end of ${own.forMonth} was tested; the straight edges between are drawn, not forecast.` : null;
@@ -986,16 +828,18 @@ export function PriceChart({
         )}
       </div>
 
-      {/* charts1 item 8: one stack (price, volume, lower panes) shares the crosshair: mouse, pen or touch (tap, then drag sideways). */}
-      <div data-chart-stack="" className="touch-pan-y" {...stackHandlers}>
+      {/* charts2: one canvas (price, volume, lower panes) on the chart engine, sharing one crosshair: mouse, pen, touch
+          (a tap shows it, a sideways drag moves it, an up-and-down drag scrolls the page) and the keyboard. */}
+      <div data-chart-stack="" className="touch-pan-y">
       <div
         key="plot"
-        className="relative h-72 w-full touch-pan-y rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        className="relative w-full touch-pan-y rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        style={{ height: plotPx }}
         ref={plotRef}
         role="group"
         tabIndex={0}
         aria-roledescription="chart"
-        aria-label={`${symbol} price chart${summary ? `: ${summary}` : ""}. Left and right arrows step through the ${intra ? "bars" : "days"}; Home and End jump to the first and last; Escape leaves.`}
+        aria-label={`${plotLabel(symbol, { bars: rows.length, barWord: shownWord ?? "daily", sessions: ibars && intra !== "1D" ? sessionCount(ibars, zone.tz) : null, summary })} Left and right arrows step through the ${intra ? "bars" : "days"}; Home and End jump to the first and last; Escape leaves. The bars are also in the table under the chart.`}
         onKeyDown={(e) => {
           const n = rows.length;
           if (!n) return;
@@ -1009,122 +853,18 @@ export function PriceChart({
         onBlur={() => setKbAt(null)}
       >
         <p className="sr-only" aria-live="polite" aria-atomic="true">{kbAt != null && rows[kbAt] ? kbWords(rows[kbAt]) : ""}</p>
-        {(catPin ?? catHover) && <CatalystCard stack={(catPin ?? catHover) as EventStack} left={(catPin ?? catHover)!.x} width={plotRef.current?.clientWidth ?? 320} pinned={!!catPin} onClose={() => setCatPin(null)} />}
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={data} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
-            {xAxis(!vol && !shownPanes.length)}
-            <YAxis scale={log ? "log" : "linear"} domain={["auto", "auto"]} allowDataOverflow={false} orientation="right" width={yw} tickCount={7} tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(v: number) => num(v, yd)} />
-            <Customized component={PlotSpy} />
-            {bands.map((b) => (
-              <ReferenceArea key={b.x1} x1={b.x1} x2={b.x2} ifOverflow="hidden" fill={b.s === "pre" ? "var(--color-series-blue)" : b.s === "post" ? "var(--color-series-purple)" : "var(--color-series-slate)"} fillOpacity={b.s === "overnight" ? 0.12 : 0.08} stroke="none" label={{ value: SESSION_NAME[b.s], position: "insideTopLeft", fontSize: 9, fill: "var(--color-muted)" }} />
-            ))}
-            {separators.map((x) => <ReferenceLine key={x} x={x} stroke="var(--color-border)" strokeDasharray="2 3" />)}
-            {prevClose != null && <ReferenceLine y={prevClose} stroke="var(--color-muted)" strokeDasharray="5 4" ifOverflow="extendDomain" />}
-            {isOn("ichimoku") && <Area dataKey="cloud" stroke="none" fill="var(--color-series-periwinkle)" fillOpacity={0.15} isAnimationActive={false} connectNulls={false} />}
-            {isOn("bollinger") && squeezeRuns.map((q) => <ReferenceArea key={`sq${q.from}`} x1={axis.xOf(q.from) - 0.5} x2={axis.xOf(q.to) + 0.5} ifOverflow="hidden" fill="var(--color-series-gold)" fillOpacity={0.14} stroke="none" />)}
-            {isOn("bollinger") && <Area dataKey="bbBand" stroke="var(--color-series-gold)" strokeOpacity={0.5} strokeWidth={1} fill="var(--color-series-gold)" fillOpacity={0.08} isAnimationActive={false} />}
-            {isOn("bollinger") && breakMarks.map((m) => <ReferenceDot key={`bk${m.t}`} x={axis.xOf(m.t)} y={m.c} r={4} ifOverflow="hidden" fill={m.up ? "var(--color-up)" : "var(--color-down)"} stroke="var(--color-surface)" strokeWidth={1} label={{ value: m.up ? "▲" : "▼", position: m.up ? "top" : "bottom", fontSize: 10, fill: m.up ? "var(--color-up)" : "var(--color-down)" }} />)}
-            {showFan && own && <Area dataKey="fan80" stroke="var(--color-primary)" strokeOpacity={0.5} strokeDasharray="4 3" fill="var(--color-primary)" fillOpacity={0.08} connectNulls isAnimationActive={false} />}
-            {showFan && own && <Area dataKey="fan50" stroke="var(--color-primary)" strokeOpacity={0.7} fill="var(--color-primary)" fillOpacity={0.16} connectNulls isAnimationActive={false} />}
-            {isOn("vprofile") && profile.length > 0 && <Customized component={Profile} />}
-            {isOn("donchian") && <Line dataKey="dcUpper" stroke="var(--color-series-teal)" dot={false} strokeWidth={1} isAnimationActive={false} />}
-            {isOn("donchian") && <Line dataKey="dcLower" stroke="var(--color-series-teal)" dot={false} strokeWidth={1} isAnimationActive={false} />}
-            {isOn("ichimoku") && <Line dataKey="tenkan" stroke="var(--color-series-coral)" dot={false} strokeWidth={1} isAnimationActive={false} />}
-            {isOn("ichimoku") && <Line dataKey="kijun" stroke="var(--color-series-periwinkle)" dot={false} strokeWidth={1} isAnimationActive={false} />}
-            {visibleLines.map((o) => (
-              <Line key={o.id} dataKey={LINE_KEY[o.id]} stroke={o.color} dot={false} strokeWidth={o.id === "sma20" ? 1.5 : 1} isAnimationActive={false} />
-            ))}
-            {cmp && <Line dataKey="cmp" stroke="var(--color-series-orange)" dot={false} strokeWidth={1.5} connectNulls isAnimationActive={false} />}
-            {showRel && rel && <Line dataKey="rel" stroke="var(--color-series-purple)" dot={false} strokeWidth={1.25} strokeDasharray="4 3" connectNulls isAnimationActive={false} />}
-            {/* Invisible high and low lines give the price axis its range when candles (drawn by hand) replace the line. */}
-            {drawCandles && <Line dataKey="h" stroke="transparent" dot={false} activeDot={false} isAnimationActive={false} />}
-            {drawCandles && <Line dataKey="l" stroke="transparent" dot={false} activeDot={false} isAnimationActive={false} />}
-            {!drawCandles && (
-              <defs>
-                <linearGradient id={priceFill} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" style={{ stopColor: "var(--color-chart-price)", stopOpacity: onlySessions ? 0.08 : 0.28 }} />
-                  <stop offset="100%" style={{ stopColor: "var(--color-chart-price)", stopOpacity: 0 }} />
-                </linearGradient>
-              </defs>
-            )}
-            {drawCandles ? <Customized component={Candles} /> : <Area dataKey="c" type="linear" stroke="var(--color-chart-price)" strokeOpacity={onlySessions ? 0.25 : 1} fill={`url(#${priceFill})`} dot={false} strokeWidth={1.75} isAnimationActive={false} />}
-            {windowZone && !intra && <ReferenceArea y1={windowZone.low} y2={windowZone.past} ifOverflow="extendDomain" fill="var(--color-up)" fillOpacity={0.1} stroke="none" label={{ value: `${windowZone.label}: ${num(windowZone.low, digits)}–${num(windowZone.past, digits)}`, position: "insideTopRight", fontSize: 10, fill: "var(--color-muted)" }} />}
-            {windowZone && !intra && <ReferenceLine y={windowZone.anchor} stroke="var(--color-up)" strokeOpacity={0.6} strokeDasharray="4 3" />}
-            {isOn("hl52") && hl52 && !intra && <ReferenceLine y={hl52.high} stroke="var(--color-up)" strokeDasharray="2 4" label={{ value: `${yearTag} high ${num(hl52.high, digits)}`, position: "insideTopLeft", fontSize: 10, fill: "var(--color-muted)" }} />}
-            {isOn("hl52") && hl52 && !intra && <ReferenceLine y={hl52.low} stroke="var(--color-down)" strokeDasharray="2 4" label={{ value: `${yearTag} low ${num(hl52.low, digits)}`, position: "insideBottomLeft", fontSize: 10, fill: "var(--color-muted)" }} />}
-            {isOn("pivots") && pivots && (["r2", "r1", "p", "s1", "s2"] as const).map((k) => <ReferenceLine key={k} y={pivots[k]} stroke="var(--color-series-copper)" strokeOpacity={k === "p" ? 0.9 : 0.5} strokeDasharray="1 3" label={{ value: `${k.toUpperCase()} ${num(pivots[k], digits)}`, position: "insideRight", fontSize: 9, fill: "var(--color-muted)" }} />)}
-            {isOn("fib") && fibs.map((f) => <ReferenceLine key={f.level} y={f.price} stroke="var(--color-series-khaki)" strokeOpacity={0.6} strokeDasharray="6 4" label={{ value: `${(f.level * 100).toFixed(1)}%`, position: "insideLeft", fontSize: 9, fill: "var(--color-muted)" }} />)}
-            {!intra && showVerdict && band.runs.length > 0 && <Customized component={VerdictBand} />}
-            {(catRows.length > 0 || ahead.length > 0) && <Customized component={CatalystLayerStable} />}
-            {liqMark && <Customized component={LiqMark} />}
-            <Customized component={PriceTags} />
-          </ComposedChart>
-        </ResponsiveContainer>
-        <Crosshair store={hover} spy={plotSpy} xs={axis.xs} ys={rows.map((r) => r.c)} tip={(i) => tip({ active: true, payload: [{ payload: dataOfRow[i] as Record<string, unknown> }] })} timeOf={!vol && !shownPanes.length ? timeOfRow : undefined} priceOf={(y) => (plotSpy.current?.y.invert ? num(plotSpy.current.y.invert(y), digits) : "")} axisWidth={yw} hidden={!!(catPin || catHover)} />
+        {plotSpec ? (
+          <Suspense fallback={skeleton}>
+            <LwcPlot spec={plotSpec} className="h-full w-full" hoverAt={kbAt} onHover={onPlotHover} onGeo={geo.set} onClickObject={onRing}>
+              <FlagLayer geo={geo} rows={catRows} placeOf={placeOf} active={card?.t ?? null} onHover={(st) => setCatHover(st)} onPin={(st) => setCatPin((cur) => (cur && cur.t === st.t && cur.future === st.future ? null : st))} />
+              <ReadOut store={hover} tip={(i, id) => tip({ active: true, payload: [{ payload: dataOfRow[i] as Record<string, unknown> }] }, id)} width={plotW} axisWidth={yw} hidden={!!card} />
+              {card && <CatalystCard stack={card} left={card.x} width={plotRef.current?.clientWidth ?? 320} pinned={!!catPin} onClose={() => setCatPin(null)} />}
+            </LwcPlot>
+          </Suspense>
+        ) : (
+          skeleton
+        )}
       </div>
-
-      {vol && (
-        <div className="relative h-14 w-full" aria-label="Volume">
-          <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={data} margin={{ top: 2, right: 4, left: 0, bottom: 0 }}>
-              {xAxis(!shownPanes.length)}
-              <YAxis domain={[0, volCap ?? "dataMax"]} allowDataOverflow orientation="right" width={yw} tick={{ fontSize: 9, fill: "var(--color-muted)" }} tickFormatter={(v: number) => big(v)} tickCount={2} />
-              <Customized component={VolSpy} />
-              <Line dataKey="v" stroke="none" dot={false} activeDot={false} isAnimationActive={false} />
-              <Customized component={VolumeBars} />
-              <Line dataKey="vAvg" stroke="var(--color-fg)" strokeOpacity={0.55} strokeWidth={1} dot={false} activeDot={false} isAnimationActive={false} />
-            </ComposedChart>
-          </ResponsiveContainer>
-          <PaneCursor store={hover} spy={volSpy} xs={axis.xs} timeOf={!shownPanes.length ? timeOfRow : undefined} />
-        </div>
-      )}
-
-      {shownPanes.map((pane, k) => (
-        <div key={pane} className="relative mt-1 h-28 w-full" role="img" aria-label={`${[...PANES, ...COIN_PANES].find((p) => p.id === pane)?.label ?? pane} pane`}>
-          <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
-              {xAxis(k === shownPanes.length - 1)}
-              <YAxis orientation="right" width={yw} domain={pane === "rsi" || pane === "stochRsi" ? [0, 100] : pane === "adx" ? [0, "auto"] : ["auto", "auto"]} tick={{ fontSize: 9, fill: "var(--color-muted)" }} tickFormatter={(v: number) => (pane === "obv" || pane === "cvd" || pane === "oi" || pane === "etf" ? signedBig(v).replace(/^\+/, "") : pane === "funding" ? `${(v * 100).toFixed(3)}%` : pane === "bbands" ? `${Math.round(v * 100)}%` : num(v, pane === "macd" || pane === "atr" ? 2 : 0))} tickCount={3} />
-              <Customized component={paneSpy(pane).Comp} />
-              {pane === "rsi" && <ReferenceLine y={70} stroke="var(--color-down)" strokeDasharray="3 3" />}
-              {pane === "rsi" && <ReferenceLine y={30} stroke="var(--color-up)" strokeDasharray="3 3" />}
-              {pane === "rsi" && <Line dataKey="rsi" stroke="var(--color-primary)" dot={false} strokeWidth={1.25} isAnimationActive={false} />}
-              {pane === "stochRsi" && <ReferenceLine y={80} stroke="var(--color-down)" strokeDasharray="3 3" />}
-              {pane === "stochRsi" && <ReferenceLine y={20} stroke="var(--color-up)" strokeDasharray="3 3" />}
-              {pane === "stochRsi" && <Line dataKey="stochK" stroke="var(--color-primary)" dot={false} strokeWidth={1.25} isAnimationActive={false} />}
-              {pane === "stochRsi" && <Line dataKey="stochD" stroke="var(--color-series-purple)" dot={false} strokeWidth={1} isAnimationActive={false} />}
-              {pane === "macd" && <ReferenceLine y={0} stroke="var(--color-border)" />}
-              {pane === "macd" && <Customized component={MacdBars} />}
-              {pane === "macd" && <Line dataKey="macd" stroke="var(--color-primary)" dot={false} strokeWidth={1.25} isAnimationActive={false} />}
-              {pane === "macd" && <Line dataKey="macdSignal" stroke="var(--color-series-purple)" dot={false} strokeWidth={1} isAnimationActive={false} />}
-              {pane === "atr" && <Line dataKey="atr" stroke="var(--color-primary)" dot={false} strokeWidth={1.25} isAnimationActive={false} />}
-              {pane === "adx" && <ReferenceLine y={25} stroke="var(--color-border)" strokeDasharray="3 3" />}
-              {pane === "adx" && <Line dataKey="adx" stroke="var(--color-fg)" dot={false} strokeWidth={1.25} isAnimationActive={false} />}
-              {pane === "adx" && <Line dataKey="plusDI" stroke="var(--color-up)" dot={false} strokeWidth={1} isAnimationActive={false} />}
-              {pane === "adx" && <Line dataKey="minusDI" stroke="var(--color-down)" dot={false} strokeWidth={1} isAnimationActive={false} />}
-              {pane === "obv" && <Line dataKey="obv" stroke="var(--color-primary)" dot={false} strokeWidth={1.25} isAnimationActive={false} />}
-              {pane === "bbands" && <YAxis yAxisId="bw" orientation="left" width={40} domain={[0, "auto"]} tick={{ fontSize: 9, fill: "var(--color-series-gold)" }} tickFormatter={(v: number) => `${(v * 100).toFixed(0)}%`} tickCount={3} />}
-              {pane === "bbands" && <ReferenceLine y={1} stroke="var(--color-up)" strokeDasharray="3 3" />}
-              {pane === "bbands" && <ReferenceLine y={0} stroke="var(--color-down)" strokeDasharray="3 3" />}
-              {pane === "bbands" && squeezeRuns.map((q) => <ReferenceArea key={`psq${q.from}`} x1={axis.xOf(q.from) - 0.5} x2={axis.xOf(q.to) + 0.5} ifOverflow="hidden" fill="var(--color-series-gold)" fillOpacity={0.14} stroke="none" />)}
-              {pane === "bbands" && <Line dataKey="bbPctB" stroke="var(--color-primary)" dot={false} strokeWidth={1.25} isAnimationActive={false} />}
-              {pane === "bbands" && <Line yAxisId="bw" dataKey="bbWidth" stroke="var(--color-series-gold)" dot={false} strokeWidth={1.25} isAnimationActive={false} />}
-              {pane === "cvd" && <ReferenceLine y={0} stroke="var(--color-border)" />}
-              {pane === "cvd" && <Line dataKey="cvdD" stroke="var(--color-primary)" dot={false} strokeWidth={1.25} connectNulls={false} isAnimationActive={false} />}
-              {pane === "funding" && <ReferenceLine y={0.0001} stroke="var(--color-down)" strokeDasharray="3 3" label={{ value: "H8 line 0.01%", position: "insideTopLeft", fontSize: 9, fill: "var(--color-muted)" }} />}
-              {pane === "funding" && <ReferenceLine y={0} stroke="var(--color-border)" />}
-              {pane === "funding" && <Line dataKey="fundingD" stroke="var(--color-primary)" dot={false} strokeWidth={1.25} connectNulls={false} isAnimationActive={false} />}
-              {pane === "oi" && <Line dataKey="oiD" stroke="var(--color-primary)" dot={false} strokeWidth={1.25} connectNulls={false} isAnimationActive={false} />}
-              {pane === "etf" && <ReferenceLine y={0} stroke="var(--color-border)" />}
-              {pane === "etf" && <Bar dataKey="etfD" isAnimationActive={false}>{data.map((r, i) => {
-                    const x = (r as Record<string, unknown>).etfD;
-                    return <Cell key={i} fill={typeof x === "number" && x < 0 ? "var(--color-down)" : "var(--color-up)"} />;
-                  })}</Bar>}
-            </ComposedChart>
-          </ResponsiveContainer>
-          <PaneCursor store={hover} spy={paneSpy(pane).ref} xs={axis.xs} timeOf={k === shownPanes.length - 1 ? timeOfRow : undefined} />
-        </div>
-      ))}
       </div>
 
       {summary && <p className="mt-1.5 text-sm" data-chart-summary="">{summary}</p>}
@@ -1208,6 +948,10 @@ export function PriceChart({
         </p>
       )}
       <CatalystTable rows={catRows} symbol={symbol} windowWords={intra ? `${intra} span` : undefined} className="mt-2" />
+      {/* charts2 item 5: every drawn bar as a table, for screen readers and anyone who wants the figures (built only when opened). */}
+      <Fold lazy summary="The bars as a table" hint={`${rows.length} ${shownWord ?? "daily"} bars`} className="mt-2" inset>
+        <BarTable rows={rows} ohlc={ohlc} vol={vol} when={(t) => (intra ? `${timeText(t, true)} ${zone.label}` : dayLabel(t))} digits={digits} caption={`${symbol}: each ${shownWord ?? "daily"} bar drawn on the chart, the newest first`} />
+      </Fold>
 
       <Fold lazy summary="How these lines are drawn, and what was tested" hint="method" className="mt-2" inset>
         <ul className="list-disc space-y-1 pl-5 text-xs">
@@ -1232,9 +976,74 @@ export function PriceChart({
           <li>
             Catalysts: each chip is a layer of dated events read from what the site already has stored (no request leaves the site when this page opens). A chip with nothing stored for this asset is drawn disabled and says why. Most stores are short or partial (the newest 8-K only, the newest 12 Form 4 filings, 60 days of halts, six short interest reports, 180 days of headlines), so an empty stretch is not a quiet history; each live chip's hover text says what its record covers. Big-move days are computed from the bars on this chart: a close at least twice the root-mean-square of the prior 60 daily moves. A flag's two moves are what followed that one event; no typical move per event type is shown, because no registered study of them exists yet. Flags are context, not signals.
           </li>
+          <li>
+            The chart is drawn with TradingView Lightweight Charts™ (Apache License 2.0; copyright TradingView, Inc.,{" "}
+            <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">tradingview.com</a>). Every bar, line and level on it is the site's own figure, worked out as described above.
+          </li>
           <li>Not advice: no line here says to buy, sell or how much.</li>
         </ul>
       </Fold>
+    </div>
+  );
+}
+
+/**
+ * The catalyst flags along the price pane's foot (charts1's flags, unchanged: a letter per layer, a number for several,
+ * keyboard-reachable, hover or tap for the card), drawn over the canvas at the engine's own places, so they follow the
+ * plot when it is resized.
+ */
+function FlagLayer({ geo, rows, placeOf, active, onHover, onPin }: { geo: GeoStore; rows: readonly EventRow[]; placeOf: (t: number) => number; active: number | null; onHover: (s: EventStack | null) => void; onPin: (s: EventStack) => void }) {
+  const g = useStoreValue(geo, null);
+  if (!g || !rows.length) return null;
+  const stacks = stackRows(rows, (t) => {
+    const x = g.xAt(placeOf(t));
+    return x == null ? Number.NaN : x + g.left;
+  });
+  return (
+    <svg className="pointer-events-none absolute left-0 top-0 z-[5] overflow-visible" width={g.left + g.width} height={g.height} data-chart-flags="">
+      <g style={{ pointerEvents: "auto" }}>
+        <CatalystMarks stacks={stacks} top={0} height={g.height} active={active} onHover={onHover} onPin={onPin} />
+      </g>
+    </svg>
+  );
+}
+
+/** The table under the chart (charts2 item 5): the drawn bars, the newest first, at most the newest 500. */
+const TABLE_MAX = 500;
+function BarTable({ rows, ohlc, vol, when, digits, caption }: { rows: readonly ChartRow[]; ohlc: boolean; vol: boolean; when: (t: number) => string; digits: number; caption: string }) {
+  const shown = rows.slice(-TABLE_MAX).reverse();
+  return (
+    <div className="max-h-96 overflow-auto">
+      <table className="w-full text-xs">
+        <caption className="mb-1 text-left text-muted">
+          {caption}
+          {rows.length > TABLE_MAX ? ` (the newest ${TABLE_MAX} of ${rows.length})` : ""}.
+        </caption>
+        <thead>
+          <tr className="text-left text-muted">
+            <th scope="col" className="py-1 pr-2 font-normal">When</th>
+            {ohlc && <th scope="col" className="py-1 pr-2 text-right font-normal">Open</th>}
+            {ohlc && <th scope="col" className="py-1 pr-2 text-right font-normal">High</th>}
+            {ohlc && <th scope="col" className="py-1 pr-2 text-right font-normal">Low</th>}
+            <th scope="col" className="py-1 pr-2 text-right font-normal">Close</th>
+            <th scope="col" className="py-1 pr-2 text-right font-normal">Change</th>
+            {vol && <th scope="col" className="py-1 text-right font-normal">Volume</th>}
+          </tr>
+        </thead>
+        <tbody className="font-mono">
+          {shown.map((r) => (
+            <tr key={r.t} className="border-t border-border">
+              <th scope="row" className="py-0.5 pr-2 text-left font-normal">{when(r.t)}</th>
+              {ohlc && <td className="py-0.5 pr-2 text-right">{num(r.o, digits)}</td>}
+              {ohlc && <td className="py-0.5 pr-2 text-right">{num(r.h, digits)}</td>}
+              {ohlc && <td className="py-0.5 pr-2 text-right">{num(r.l, digits)}</td>}
+              <td className="py-0.5 pr-2 text-right">{num(r.c, digits)}</td>
+              <td className="py-0.5 pr-2 text-right">{r.noPrev ? DASH : pctTxt(r.chg, 2)}</td>
+              {vol && <td className="py-0.5 text-right">{big(r.v)}</td>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
