@@ -9938,6 +9938,22 @@
       "passRule": "None: descriptive.",
       "display": "The scorecard shows these figures with the read time, n and this id; each kind's line links to its own registered test, whose verdict is unchanged.",
       "testLedger": "src/lib/test-ledger.ts (descriptive record)."
+    },
+    {
+      "id": "2026-12-23-ownerdec1-weather-pick-price-amendment",
+      "registered": "2026-12-23",
+      "registeredAt": "2026-12-23T06:01Z",
+      "family": "ownerdec1-2026-12-23",
+      "amends": "2026-12-02-our-pick-rule",
+      "planItem": "Owner decision 2026-12-23 (\"Yes on 1 and 2\"), item 1: on Weather the pick the site shows is the exchange price, not the site's own weather forecast. Put to the owner by models8 (research/models8/audit.md, next round item 1).",
+      "change": [
+        "CHANGES WHICH PICK THE WEATHER PAGE SHOWS AS 'OUR PICK', from ledger rows written on or after this entry's deploy. Nothing about any other page, any test's unit, data, statistic, pass bar, verdict or judging date changes.",
+        "1. Weather's weight b in the rule's stack (src/lib/stack.ts SAY) goes from 1 (amendment 1, the owner's definition of 2026-12-02) to 0, so the Weather 'Our pick' is the crowd's likeliest range at the exchange's price. The other pages keep b = 1.",
+        "2. The site's own weather forecast is still computed, stored as 'ours' on every crowd ledger row exactly as before, and shown beside the pick as 'our forecast' context. Every registered test and forward record that reads the stored own-forecast rows (2026-12-02-weather-corrected-pick-hit, 2026-12-02-weather-forward-nbm, 2026-12-23-models8-challengers-forward, 2026-12-23-models8-live-scorecard-read and the rest) reads them unchanged.",
+        "3. The rule's own record stays honest by the field it already keeps: each crowd row stores b at write time, so Weather rows written before the change keep b = 1 (shown pick = our forecast) and rows written after it carry b = 0 (shown pick = the crowd's). The score panel's 'shown pick right' (src/lib/pick-record.ts shownRight) counts each row by the pick shown when it was written, and the page says from which date the shown pick changed.",
+        "4. The kill clause and margins of the rule are unchanged. Weather's b returns to a positive value only through a later registered weather test that passes, or a later owner decision recorded as an amendment here."
+      ],
+      "why": "Live record read by models8 (2026-12-23-models8-live-scorecard-read): on 868 graded Weather rows the site's own forecast scored Brier 0.125 against the price's 0.101 (day-clustered t 4.2), and the fitted weight on it in 2026-12-23-models8-bet-pick-pooled-held-out was 0. The owner decided the shown pick should follow the price. Recorded before any page shows the change, so the date of the switch is visible."
     }
   ]
 }
