@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "How good are our predictions? A scorecard, and three upgrades that did not win",
+    changes: [
+      { kind: "model", text: "The Track record tab now has “How good are our predictions?”: every chance the site shows, scored against the simplest figure it has to beat. The site's own chance on Kalshi and Polymarket cards has been less accurate than the price (3,602 questions), so read the price first." },
+      { kind: "model", text: "Three upgrades to the shown chances were tested on eight days they were not fitted on, and none beat the current one by its bar, so nothing shown changed. They keep a forward record, judged 2027-02-15." },
+      { kind: "model", text: "The winners and losers chance now has a registered check against the plain share of stocks that beat SPY, judged with its live record." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Tabs, round 1: a Site status page, shorter signal cards, faster first load",
     changes: [
       { kind: "fix", text: "The header's Health chip counts the red items that fail the site's health alert; an item waiting on an owner decision is listed apart with the reason and the day it expires, so \"13 red\" with one such item now reads \"12 red\"." },
