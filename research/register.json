@@ -10085,6 +10085,20 @@
       "passRule": "None: descriptive. It decides nothing and changes no verdict, pick, weight or page.",
       "display": "Not shown on a page; research/weak2/audit.md quotes it with the read time and n.",
       "testLedger": "src/lib/test-ledger.ts (descriptive record)."
+    },
+    {
+      "id": "2026-12-23-audit16-gap-sightings-field-fee",
+      "registered": "2026-12-23",
+      "registeredAt": "2026-12-23T13:10Z",
+      "planItem": "audit16 formulas (the cross-exchange gap after fees). Amendment to a descriptive record (no pass or fail).",
+      "amends": "2026-12-06-h10-gap-sightings: which one-winner fields the regular gap check counts as locking in money (gap_log kind 'field', copied to arb_sightings).",
+      "defect": "The entry says a sighting locks in money 'after each exchange's own fee', with 'Polymarket's fee each market's own listed rate'. The field check charged Kalshi's rate x p x (1 - p) unrounded and Polymarket nothing (stored list), and the rate unrounded on both (live check); Kalshi rounds each order's fee up to the cent, so a field of ten 11-cent Kalshi bids showed about 3 cents a set left over where the published fees leave none.",
+      "rule": "A field's fee is the sum over its outcomes of a No at one dollar less the bid, one contract each, at that outcome's own rate, rounded as each exchange rounds an order (src/lib/bets-strategy.ts fieldFee, the legFee the cross pairs and ladders already use). A field is logged only when its live bids add to more than one dollar plus that fee. Cross pairs and ladders are unchanged.",
+      "effective": "Checks after a deploy carrying this entry. Spells already written stay as written.",
+      "unchanged": "Every other kind, the check's cadence, the spell rule, the table and the 2027-03-06 reading.",
+      "lookahead": "None: the fee is the one the exchange would charge at the prices seen.",
+      "expected": "Fewer field spells (the ones that never locked in money after the published fee); no outcome is predicted.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-23-audit16-gap-sightings-field-fee' (amendment, descriptive)."
     }
   ]
 }
