@@ -9,6 +9,21 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Tabs, round 1: a Site status page, shorter signal cards, faster first load",
+    changes: [
+      { kind: "fix", text: "The header's Health chip counts the red items that fail the site's health alert; an item waiting on an owner decision is listed apart with the reason and the day it expires, so \"13 red\" with one such item now reads \"12 red\"." },
+      { kind: "feature", text: "Tests › Health starts with \"What the header's chips count\": every red item, late feed and owner decision behind the header's three chips, how long each has lasted in its own words, and what fixes it, grouped; each chip's list links to it." },
+      { kind: "fix", text: "The feed chip names late feeds beside a failing check (\"1 check failing · 3 late\"), and a late feed whose source is refusing the site says so." },
+      { kind: "fix", text: "The health check counts failed collector steps once each (\"2 steps failed: crowd, props-book\", not 3)." },
+      { kind: "fix", text: "The daily check chip's \"to fix\" count leaves out items waiting on an owner decision and names them." },
+      { kind: "feature", text: "On every market page the Signal card's indicator and context readings lead with their value; each one-line reason opens to its full text and record, so the card is about a third shorter." },
+      { kind: "fix", text: "When a price list, Today's board, Catalysts, the Screener or Top-ranked stocks cannot be read, the page says so and how to ask again, instead of \"0 names\", \"not worked out yet\" or \"Loading…\" that never ends." },
+      { kind: "fix", text: "The Screener tab reads its own scan together with the price board instead of after other tabs' feeds." },
+      { kind: "fix", text: "Every page's first load is lighter: ten pages drawn on one tab each, and the changelog, are fetched when needed (about two-thirds of the main code chunk in a like-for-like local measure)." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Data audit, round 1: cards stay on, refusals named, health tells the truth",
     changes: [
       { kind: "fix", text: "The Insider trades card no longer switches off because one stored row breaks a rule. That row is left out and" },
