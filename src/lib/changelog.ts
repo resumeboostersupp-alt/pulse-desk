@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Does a story's stance lead a bet's price? A fair test",
+    changes: [
+      { kind: "model", text: "Whether buying the side a bet story leans to pays after the spread and fees is now a registered test: scored once on the stored history and kept as a daily forward record, so you can see whether the news stance ever beat the price instead of guessing." },
+      { kind: "feature", text: "Each bet card's news row now says what buying the side a story leans to has made after the spread and fees, with the test's state and dates, and never as a pick." },
+      { kind: "feature", text: "\"Do we have an edge?\" lists the bet-stance trade's history and forward tests with their verdicts." },
+      { kind: "data", text: "A new paper record (no orders) writes one trade per event, outcome and day on a story's stance and grades it a day later on the bets grading job." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Outside views: where they disagree, and their live record",
     changes: [
       { kind: "feature", text: "Bet cards now say when another venue and the base rate disagree by more than their own error, showing both figures without averaging them." },
