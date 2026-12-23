@@ -9,6 +9,19 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Data audit, round 4: no placeholder prices, plain failed-read lines everywhere, fewer Kalshi requests, a second check on bet card figures",
+    changes: [
+      { kind: "fix", text: "The every-stock list no longer shows a $0.0001 placeholder close as a price or a day change; it says why the price is left out." },
+      { kind: "fix", text: "A page that cannot read its data now shows a plain sentence instead of the raw error; the detail goes to the server log." },
+      { kind: "data", text: "The outside-sources record reads each Kalshi question with one request instead of three, so the site asks Kalshi about a thousand fewer times a day." },
+      { kind: "data", text: "The grading backlog check now shows whether the health page's \"waiting on us\" count agrees with the grading queue." },
+      { kind: "data", text: "A new check recomputes the bet cards' record at each price and their break-even with the exchanges' published fees and names any mismatch." },
+      { kind: "data", text: "The edge page's verdicts and lines are now checked against a fresh build from the results files." },
+      { kind: "fix", text: "Tests can no longer reach a real outside host from a builder's machine without failing." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Buy signals, round 1: two empty records repaired, overstated labels corrected",
     changes: [
       { kind: "fix", text: "The likely-laggard list could never have been written: it looked for trading volume in a store that keeps none, so every month would have read \"0 eligible\". It now uses the stored volumes, so the list, and the records and the best-buy formula that read it, can start in January." },
