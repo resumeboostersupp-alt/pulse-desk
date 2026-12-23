@@ -104,6 +104,16 @@ jobs:
           SMOKE_PLAYWRIGHT: ${{ runner.temp }}/pw
           KEY_OUT: live-check/key-shots
         run: node scripts/key-shots.mjs || echo "::warning title=Key-page screenshots::the screenshot step did not finish"
+      # weak2 (2026-12-23): one quiet load (?quiet=1) of every page at 1440 px, judged on what it asked of other hosts and
+      # whether it drew anything; photographed only when not clean. Type stripping reads the page list in src/lib/nav.ts.
+      - name: Quiet view of every page (judges nothing)
+        if: always() && (github.event.inputs.only == '' || github.event.inputs.only == null)
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          SMOKE_PLAYWRIGHT: ${{ runner.temp }}/pw
+          KEY_OUT: live-check/key-shots
+        run: node --experimental-strip-types scripts/quiet-sweep.mjs || echo "::warning title=Quiet view::the quiet sweep did not finish"
       # enterprise1 (2026-12-19): the deploy guard (rules: scripts/deploy-guard-lib.mjs). On a deploy of main only: pages
       # the build before drew that this build breaks (not loading, an HTTP error, "Something went wrong", never started,
       # blank) on Today or on 3 or more pages are loaded once more; still broken, production is rolled back to the
