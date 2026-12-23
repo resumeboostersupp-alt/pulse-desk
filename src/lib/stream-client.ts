@@ -24,6 +24,7 @@
 //
 // The socket factory and timers are injected so the manager is tested without a network (stream-client.test.ts).
 
+import { isQuietView } from "./quiet-view.ts";
 import { readFrame } from "./live-feed.ts";
 import { BACKOFF, afterClose, kindOfFeedSymbol, openByClock, readCoinbaseFrame, type SocketHealth } from "./live-hub.ts";
 import { isMarketOpen } from "./nyse-calendar.ts";
@@ -1028,6 +1029,8 @@ function browserGate(): SocketGate | undefined {
 /** The tab's one client, created on first use in the browser; null on the server. */
 export function sharedStreamClient(): StreamClient | null {
   if (typeof window === "undefined" || typeof WebSocket === "undefined") return null;
+  // weak1: the quiet view (?quiet=1, src/lib/quiet-view.ts) opens no outside socket; callers draw the server's reads.
+  if (isQuietView()) return null;
   if (shared) return shared;
   const client = new StreamClient({
     open: (url, protocols) => (protocols ? new WebSocket(url, protocols) : new WebSocket(url)) as unknown as SocketLike,

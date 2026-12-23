@@ -10,6 +10,7 @@
 import { readAccessConfig } from "../../src/lib/family/access.server";
 import { familyGate } from "../../src/lib/family/gate.server";
 import { applySecurityHeaders } from "../../src/lib/security-headers";
+import { applyQuietView } from "../../src/lib/quiet-view";
 
 interface GateEvent {
   req: Request;
@@ -18,10 +19,12 @@ interface GateEvent {
 
 const ROBOTS = "noindex, nofollow";
 
-function withHeaders(response: Response, gated: boolean): Response {
+function withHeaders(response: Response, gated: boolean, req?: Request): Response {
   const apply = (headers: Headers) => {
     headers.set("x-robots-tag", ROBOTS);
     applySecurityHeaders(headers);
+    // weak1: the quiet view (?quiet=1 or its session cookie) enforces a site-only policy (src/lib/quiet-view.ts).
+    if (req) applyQuietView(req.url, req.headers.get("cookie"), headers);
     if (gated) {
       const cc = headers.get("cache-control") ?? "";
       if (!cc || /public|s-maxage/i.test(cc)) headers.set("cache-control", "private, no-store");
@@ -48,10 +51,13 @@ export default async function familyGateMiddleware(event: GateEvent, next: () =>
     config,
     sql: async () => (await import("../../src/lib/db")).getSql(),
   });
-  if ("response" in outcome) return withHeaders(outcome.response, false);
+  if ("response" in outcome) return withHeaders(outcome.response, false, event.req);
   // For a handler that returns a plain value rather than a Response, h3 merges these into what it builds.
   event.res?.headers?.set("x-robots-tag", ROBOTS);
-  if (event.res?.headers) applySecurityHeaders(event.res.headers);
+  if (event.res?.headers) {
+    applySecurityHeaders(event.res.headers);
+    applyQuietView(event.req.url, event.req.headers.get("cookie"), event.res.headers);
+  }
   const result = await next();
-  return result instanceof Response ? withHeaders(result, outcome.gated) : result;
+  return result instanceof Response ? withHeaders(result, outcome.gated, event.req) : result;
 }
