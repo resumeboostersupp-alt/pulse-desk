@@ -240,6 +240,22 @@ export const FEED_BOARD_AMBER_HOURS = 72;
 export const FEED_OPTIONS_AMBER_WEEKDAYS = 1;
 export const FEED_OPTIONS_RED_WEEKDAYS = 3;
 export const FEED_STORE_AMBER_DAYS = 7;
+
+/**
+ * When a kept copy (kv feed:*) last read figures, in ms, or null. Most kept copies (feed-cache.server.ts) carry a
+ * number "at"; the listed-stock directory (symbol-master.server.ts) carries an ISO "builtAt" (debug 2026-12-07); the
+ * heartbeat rows of the model sources (World Bank, Our World in Data, SEC history), the news pipeline's four groups and
+ * the NFL injury reader write "at" as an ISO string (audit14 2026-12-23): those read as never read, so the daily check
+ * named model-worldbank and model-owid as stale though the collector reads them weekly ("model sources: all fresh").
+ */
+export function feedStoreAt(v: { at?: unknown; builtAt?: unknown } | null | undefined): number | null {
+  const iso = (x: unknown) => (typeof x === "string" ? Date.parse(x) : NaN);
+  if (typeof v?.at === "number" && Number.isFinite(v.at)) return v.at;
+  const at = iso(v?.at);
+  if (Number.isFinite(at)) return at;
+  const built = iso(v?.builtAt);
+  return Number.isFinite(built) ? built : null;
+}
 const FEED_KIND_NAME: Record<PriceKind, string> = { equity: "Stock and fund", crypto: "Coin", fx: "Currency", futures: "Futures, index and yield" };
 
 /** The per-feed staleness items. Pure. */
