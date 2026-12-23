@@ -34,6 +34,10 @@ test("the partial note is a step cut short on /api/health, not a failure for a n
   assert.equal(splitFailures("props agree grading failed: Kalshi 429 (3.1 s)").fresh.length, 1);
 });
 
+// audit13: the graders ask in lists of 60 (readSettlements), so a mock answers a list: every asked ticker with `market`.
+const listed = (path: string) => decodeURIComponent(new URL(`https://x${path}`).searchParams.get("tickers") ?? "").split(",").filter(Boolean);
+const answerAll = (market: object) => async (path: string) => ({ markets: listed(path).map((ticker) => ({ ticker, ...market })) });
+
 test("props agree: a 429 part-way keeps what was graded and says partial; a unit asked within the hour is not asked again", async () => {
   aliasImports();
   const { gradePropsAgree } = await import("./props-agree.server.ts");
@@ -41,32 +45,45 @@ test("props agree: a 429 part-way keeps what was graded and says partial; a unit
   const asked: string[] = [];
   const refusing = async (path: string) => {
     asked.push(path);
-    if (asked.length === 2) throw new Error("Kalshi 429");
-    return { market: { result: "yes", status: "settled" } };
+    throw new Error("Kalshi 429");
   };
   const note = await gradePropsAgree(sql, { now, kalshi: refusing });
-  assert.equal(note, "props agree graded 1; partial: Kalshi asked us to wait (429), the rest wait for the next run");
+  assert.equal(note, "props agree graded 0; partial: Kalshi asked us to wait (429), the rest wait for the next run");
   assert.equal(noteState(note), "degraded");
-  // B and C were never answered, so both are asked next run; A is graded.
+  assert.equal(asked.length, 1, "three tickers, one request");
+  // None was answered, so all three are asked next run, in one request.
+  const waitingAnswer = answerAll({ result: "", status: "active" });
   const waiting = async (path: string) => {
     asked.push(path);
-    return { market: { result: "", status: "active" } };
+    return waitingAnswer(path);
   };
   asked.length = 0;
   assert.equal(await gradePropsAgree(sql, { now: now + 60_000, kalshi: waiting }), "props agree graded 0");
-  assert.equal(asked.length, 2);
-  // Both were checked a minute ago: within the hour nobody is asked.
+  assert.equal(asked.length, 1);
+  assert.deepEqual(listed(asked[0]).sort(), ["A", "B", "C"]);
+  // All were checked a minute ago: within the hour nobody is asked.
   asked.length = 0;
   assert.equal(await gradePropsAgree(sql, { now: now + 30 * 60_000, kalshi: waiting }), "props agree graded 0 (nothing due)");
   assert.equal(asked.length, 0);
   // After the gap they are asked again.
   assert.equal(await gradePropsAgree(sql, { now: now + 60_000 + GRADE_ASK_GAP_MS + 1000, kalshi: waiting }), "props agree graded 0");
-  assert.equal(asked.length, 2);
+  assert.equal(asked.length, 1);
   // Any other error still reads as failed.
   const broken = async () => {
     throw new Error("Kalshi 500");
   };
   assert.match(await gradePropsAgree(sql, { now: now + 3 * GRADE_ASK_GAP_MS, kalshi: broken }), /^props agree grading failed: Kalshi 500$/);
+});
+
+test("props agree: a ticker left out of Kalshi's list is checked and waits; it no longer fails the run (audit13)", async () => {
+  aliasImports();
+  const { gradePropsAgree } = await import("./props-agree.server.ts");
+  const sql = await seeded("props-agree", ["GONE", "KEPT"]);
+  const only = async () => ({ markets: [{ ticker: "KEPT", result: "yes", status: "settled" }] });
+  assert.equal(await gradePropsAgree(sql, { now, kalshi: only }), "props agree graded 1");
+  const [gone] = await sql<{ graded_at: string | null; checked: string | null }>`select graded_at, outcome->>'checkedAt' as checked from estimates where detail->>'ticker' = 'GONE'`;
+  assert.equal(gone.graded_at, null);
+  assert.ok(gone.checked, "checked, so it waits an hour behind the others");
 });
 
 test("props-book: the same rule", async () => {
@@ -80,16 +97,16 @@ test("props-book: the same rule", async () => {
   assert.equal(note, "props-book graded 0; partial: Kalshi is cooling off, the rest wait for the next run");
   assert.deepEqual(splitFailures(note).fresh, []);
   let asks = 0;
-  const waiting = async () => {
+  const waitingAnswer = answerAll({ result: "" });
+  const waiting = async (path: string) => {
     asks += 1;
-    return { market: { result: "" } };
+    return waitingAnswer(path);
   };
   assert.equal(await gradePropsBookLine(sql, 40, { now, kalshi: waiting }), "props-book graded 0");
-  assert.equal(asks, 2);
+  assert.equal(asks, 1, "two tickers, one request");
   assert.equal(await gradePropsBookLine(sql, 40, { now: now + 10 * 60_000, kalshi: waiting }), "props-book graded 0");
-  assert.equal(asks, 2, "asked within the hour: not asked again");
-  const settled = async () => ({ market: { result: "no", status: "settled" } });
-  assert.equal(await gradePropsBookLine(sql, 40, { now: now + GRADE_ASK_GAP_MS + 60_000, kalshi: settled }), "props-book graded 2");
+  assert.equal(asks, 1, "asked within the hour: not asked again");
+  assert.equal(await gradePropsBookLine(sql, 40, { now: now + GRADE_ASK_GAP_MS + 60_000, kalshi: answerAll({ result: "no", status: "settled" }) }), "props-book graded 2");
 });
 
 test("pairs: the stored lists' Kalshi-Polymarket pairs, flagged for the hand check, read on the real schema", async () => {

@@ -217,13 +217,15 @@ test("the forward record: units only for week 14 on, 1 to 26 hours out; frozen a
   assert.match(await gradePropsAgree(sql, { now, kalshi: async () => ({}) }), /nothing due/);
   const results: Record<string, unknown> = { "KXNFLRECYDS-26DEC13KCLAR-RR60": { market: { result: "yes", status: "settled" } }, "KXNFLREC-26DEC13KCLAR-FR5": { market: { result: "", status: "closed" } }, "KXNFLRSHYDS-26DEC13KCLAR-NK40": { market: { result: "no" } } };
   const asked: string[] = [];
+  // audit13: the due tickers are asked in one list (GET /markets?tickers=...).
+  const listed = (path: string) => decodeURIComponent(new URL(`https://x${path}`).searchParams.get("tickers") ?? "").split(",").filter(Boolean);
   const kalshi = async (path: string) => {
     asked.push(path);
-    return results[decodeURIComponent(path.split("/").pop()!)] ?? {};
+    return { markets: listed(path).filter((t) => results[t]).map((t) => ({ ticker: t, ...(results[t] as { market: object }).market })) };
   };
   assert.equal(await gradePropsAgree(sql, { now: after, kalshi }), "props agree graded 2");
-  assert.equal(asked.length, 3);
-  assert.equal(await gradePropsAgree(sql, { now: after + 15 * 86400_000, kalshi: async () => ({ market: { result: "" } }) }), "props agree graded 1", "unsettled after 14 days is closed");
+  assert.equal(asked.length, 1, "three tickers, one request");
+  assert.equal(await gradePropsAgree(sql, { now: after + 15 * 86400_000, kalshi: async (path: string) => ({ markets: listed(path).map((ticker) => ({ ticker, result: "" })) }) }), "props agree graded 1", "unsettled after 14 days is closed");
   const tally = await agreeTally(sql);
   assert.deepEqual([tally.units, tally.agree, tally.up, tally.down, tally.graded, tally.gradedAgree], [3, 1, 1, 0, 3, 1]);
   const [hit] = await sql<{ hit: boolean }>`select hit from estimates where kind = 'props-agree' and subject like '%rising receiver'`;

@@ -32,3 +32,67 @@ export function askedBefore(now: number): string {
 export function partialNote(step: string, graded: number, reason: string): string {
   return `${step} graded ${graded}; partial: ${reason}, the rest wait for the next run`;
 }
+
+// audit13 2026-12-23: the three graders that read Kalshi settlements one market at a time (the crowd record in
+// ledger.server.ts, props agree, props-book) ask for them in lists instead. GET /markets?tickers=a,b,c answers up to
+// 100 markets in one request (the bets grader, bets.server.ts gradeBets, has asked this way since 2026-12-07 and grades
+// about 10,000 a day with it). Cause found: the crowd grader sent one GET /markets/{ticker} per ticker, 60 a run, and
+// only ever reached the 60 oldest open tickers (400 rows ordered by due date; the hour-gap memory lives in one server
+// process and is lost on a cold start), so 156 crowd rows were past due by over 3 days while the same 60 were asked
+// again run after run; and a ticker Kalshi no longer serves (404) failed the whole props run. One request now asks
+// what sixty did. The exchange is never asked faster: every request still takes its turn in the same pacer.
+
+/** Tickers in one settlement request (the bets grader's batch; well under the 100 a reply holds and the URL limit). */
+export const SETTLE_TICKERS_PER_ASK = 60;
+
+/** What a settlement read uses of a Kalshi market. */
+export type SettleMarket = { ticker?: string; result?: string; status?: string; expiration_value?: string };
+
+/** The Kalshi path that asks for these tickers' markets in one request. */
+export const settlePath = (tickers: string[]): string => `/markets?limit=100&tickers=${tickers.map(encodeURIComponent).join(",")}`;
+
+export type SettleRead = {
+  /** Each answered ticker's market. A ticker asked but left out of the reply is in `asked` and not here: no answer. */
+  markets: Map<string, SettleMarket>;
+  /** Tickers in a batch the exchange answered. */
+  asked: Set<string>;
+  /** Requests sent. */
+  requests: number;
+  /** The error that stopped the asking (a refusal, a pause, a failed request), or null. */
+  error: unknown;
+  /** True when the time ran out before every batch was asked. */
+  outOfTime: boolean;
+};
+
+/**
+ * Asks Kalshi for every ticker's market, SETTLE_TICKERS_PER_ASK a request, in order, through `get` (a paced reader that
+ * takes a path and throws on a refusal or a failed request). Stops at the first error or when `until` passes, and
+ * returns what it has. Never throws.
+ */
+export async function readSettlements(get: (path: string) => Promise<unknown>, tickers: string[], until = Infinity, now: () => number = Date.now): Promise<SettleRead> {
+  const out: SettleRead = { markets: new Map(), asked: new Set(), requests: 0, error: null, outOfTime: false };
+  const list = [...new Set(tickers.filter((t) => typeof t === "string" && t))];
+  for (let i = 0; i < list.length; i += SETTLE_TICKERS_PER_ASK) {
+    if (now() > until) {
+      out.outOfTime = true;
+      break;
+    }
+    const batch = list.slice(i, i + SETTLE_TICKERS_PER_ASK);
+    let body: unknown;
+    try {
+      out.requests += 1;
+      body = await get(settlePath(batch));
+    } catch (error) {
+      out.error = error;
+      break;
+    }
+    const wanted = new Set(batch);
+    const markets = (body as { markets?: unknown } | null)?.markets;
+    for (const m of Array.isArray(markets) ? markets : []) {
+      const t = (m as SettleMarket | null)?.ticker;
+      if (typeof t === "string" && wanted.has(t)) out.markets.set(t, m as SettleMarket);
+    }
+    for (const t of batch) out.asked.add(t);
+  }
+  return out;
+}

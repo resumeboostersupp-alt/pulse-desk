@@ -34,16 +34,16 @@ import { SCREENS, SCREEN_HORIZON, sessionMetrics, type ScreenId } from "@/lib/sc
 
 const UA = { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" };
 
-async function kalshiGate(url: string): Promise<void> {
+async function kalshiGate(url: string, share: "grading" | "other" = "other"): Promise<void> {
   if (!url.includes("kalshi.com")) return;
   const { hostTurn, refusedSince, hostOf } = await import("@/lib/bets-guard");
   if (refusedSince(hostOf(url)) != null) throw new Error("Upstream cooling off after a refusal");
-  if (!(await hostTurn(url, 8000))) throw new Error("Upstream queue is full");
+  if (!(await hostTurn(url, 8000, share))) throw new Error("Upstream queue is full");
 }
 
-async function getJson(url: string, ms = 15000): Promise<unknown> {
+async function getJson(url: string, ms = 15000, share: "grading" | "other" = "other"): Promise<unknown> {
   // Kalshi requests take their turn in the site-wide queue and respect a refusal's cooling-off time.
-  await kalshiGate(url);
+  await kalshiGate(url, share);
   const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(ms) });
   if ((res.status === 429 || res.status === 403) && url.includes("kalshi.com")) (await import("@/lib/bets-guard")).noteRefusal(new URL(url).host);
   if (!res.ok) throw new Error(`Upstream ${res.status}`);
@@ -731,52 +731,49 @@ function boxLines(summary: Box): Line[] {
 const crowdAskedAt = new Map<string, number>();
 const CROWD_ASK_GAP_MS = 3600_000;
 
-/** Reads each closed contract's result from the exchange. Slowly: it allows only a modest request rate. */
+/**
+ * The most open crowd rows one run reads, and the most distinct tickers it asks about (CROWD_TICKERS_PER_RUN / 60
+ * requests). audit13: was 400 rows and 60 tickers, one request each.
+ */
+export const CROWD_ROWS_PER_RUN = 1500;
+export const CROWD_TICKERS_PER_RUN = 300;
+
+/**
+ * Reads each closed contract's result from the exchange, CROWD_TICKERS_PER_RUN tickers a run in lists of 60
+ * (kalshi-grade-pace.ts readSettlements). audit13: one GET /markets/{ticker} per ticker reached only the 60 oldest
+ * open tickers a run; the same tickers, when still unsettled, came back first on every run whose server process had
+ * no memory of asking them, and newer rows waited (156 crowd rows over 3 days past due, 2026-12-22).
+ */
 export async function gradeCrowd(sql: Sql, until = Infinity): Promise<string> {
-  const open = await openOf(sql, "crowd", 400);
+  const open = await openOf(sql, "crowd", CROWD_ROWS_PER_RUN);
   if (!open.length) return "crowd graded 0";
   let done = 0;
   let voided = 0;
-  let stopped = false;
   const now = Date.now();
   for (const [ticker, at] of crowdAskedAt) if (now - at >= CROWD_ASK_GAP_MS) crowdAskedAt.delete(ticker);
-  const tickers = [...new Set(open.map((row) => row.subject))].filter((ticker) => !crowdAskedAt.has(ticker)).slice(0, 60);
-  let outOfTime = false;
-  for (const ticker of tickers) {
-    // The run's share for this step is spent: the rest wait for the next run (audit C1).
-    if (Date.now() > until) {
-      outOfTime = true;
-      break;
+  const tickers = [...new Set(open.map((row) => row.subject))].filter((ticker) => !crowdAskedAt.has(ticker)).slice(0, CROWD_TICKERS_PER_RUN);
+  const { readSettlements } = await import("@/lib/kalshi-grade-pace");
+  const read = await readSettlements((path) => getJson(`https://api.elections.kalshi.com/trade-api/v2${path}`, 15000, "grading"), tickers, until);
+  for (const ticker of read.asked) crowdAskedAt.set(ticker, Date.now());
+  for (const row of open) {
+    if (!read.asked.has(row.subject)) continue;
+    // A ticker left out of an answered list says nothing: no settlement, asked again after the hour.
+    const market = read.markets.get(row.subject);
+    const verdict = crowdSettlement({ failed: false, market, dueAt: row.due_at });
+    if (!verdict.settle) continue;
+    if (verdict.hit == null) {
+      // Void only when Kalshi itself said void, or the row is past the long ceiling and Kalshi does not say it is trading.
+      await settle(sql, row.id, null, { result: market?.result ?? null, unsettled: true, reason: verdict.reason ?? null });
+      voided += 1;
+      continue;
     }
-    let market: { result?: string; status?: string; expiration_value?: string } | undefined;
-    let failed = false;
-    try {
-      market = ((await getJson(`https://api.elections.kalshi.com/trade-api/v2/markets/${encodeURIComponent(ticker)}`)) as { market?: typeof market }).market;
-    } catch {
-      failed = true;
-    }
-    // A failed request (a refusal, cooling off, a full queue, a timeout) is no answer: nothing is settled, and the
-    // run stops asking, since the next ticker would meet the same refusal (audit C3).
-    if (failed) {
-      stopped = true;
-      break;
-    }
-    crowdAskedAt.set(ticker, Date.now());
-    await new Promise((resolve) => setTimeout(resolve, 150));
-    for (const row of open.filter((r) => r.subject === ticker)) {
-      const verdict = crowdSettlement({ failed, market, dueAt: row.due_at });
-      if (!verdict.settle) continue;
-      if (verdict.hit == null) {
-        // Void only when Kalshi itself said void, or the row is past the long ceiling and Kalshi does not say it is trading.
-        await settle(sql, row.id, null, { result: market?.result ?? null, unsettled: true, reason: verdict.reason ?? null });
-        voided += 1;
-        continue;
-      }
-      await settle(sql, row.id, verdict.hit, { result: market?.result ?? null, value: market?.expiration_value ?? null });
-      done += 1;
-    }
+    await settle(sql, row.id, verdict.hit, { result: market?.result ?? null, value: market?.expiration_value ?? null });
+    done += 1;
   }
-  return `crowd graded ${done}${voided ? `, ${voided} void` : ""}${stopped ? "; stopped: Kalshi did not answer" : ""}${outOfTime ? "; the rest wait: out of time" : ""}`;
+  // A failed request (a refusal, cooling off, a full queue, a timeout) is no answer: the run stops asking, since the
+  // next list would meet the same refusal (audit C3).
+  const stopped = read.error != null;
+  return `crowd graded ${done}${voided ? `, ${voided} void` : ""}${stopped ? "; stopped: Kalshi did not answer" : ""}${read.outOfTime ? "; the rest wait: out of time" : ""}`;
 }
 
 const NFL_VOID_DAYS = 7;
