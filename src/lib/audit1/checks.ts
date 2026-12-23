@@ -6,6 +6,9 @@
 // written. The data-status registry's validity rules check the newest session every hour; these check the whole
 // history, so a bad row kept from before a guard existed is counted too.
 import { NYSE_HOLIDAYS } from "../nyse-calendar.ts";
+import { REREAD_PAYER_DAYS } from "../dividends.ts";
+/** audit12: days past a payer's due re-read before its profile counts as stale (a pass reads 16 listings, most traded first). */
+export const PROFILE_SLACK_DAYS = 3;
 
 /** The brief's kinds of check (research/audit1/results.md groups by these). */
 export type CheckKind = "impossible" | "step" | "units" | "duplicates" | "gaps" | "stale" | "cross-store" | "share-basis" | "day-boundary";
@@ -150,8 +153,12 @@ export const CHECKS: readonly Check[] = [
   c({ family: "dividends", dataset: "dividend_profiles", kind: "impossible", id: "div-event-impossible", text: "dividend events at or below zero, dated after 400 days from now, or not a date",
     bad: "select p.symbol, e->>'day' as day, e->>'amount' as amount from dividend_profiles p cross join lateral jsonb_array_elements(p.events) e where p.ok and (coalesce((e->>'amount')::float8, 0) <= 0 or (e->>'day') !~ '^\\d{4}-\\d{2}-\\d{2}$' or (e->>'day') > to_char(current_date + 400, 'YYYY-MM-DD'))",
     scope: "select coalesce(sum(jsonb_array_length(events)), 0)::int as n from dividend_profiles where ok" }),
-  c({ family: "dividends", dataset: "dividend_profiles", kind: "stale", id: "div-profile-stale", text: "payers whose profile was last read more than 10 days ago",
-    bad: "select symbol, read_at::text as read_at from dividend_profiles where ok and payer and read_at < now() - interval '10 days'", scope: "select count(*)::int as n from dividend_profiles where ok and payer" }),
+  // audit12: the reader re-reads a payer REREAD_PAYER_DAYS (14) after its last read (dividends.ts readOrder), so a 10-day
+  // bar counted every payer between day 10 and day 14 as stale by design: 59 at 02:30Z and 67 at 03:35Z on 2026-12-23
+  // (TMUS and UNH read 12-13), rising each half hour and red on /api/health as "new". The bar is the reader's own
+  // re-read time plus PROFILE_SLACK_DAYS, so a payer counts only when its due re-read has not happened.
+  c({ family: "dividends", dataset: "dividend_profiles", kind: "stale", id: "div-profile-stale", text: `payers whose profile is past its ${REREAD_PAYER_DAYS}-day re-read by more than ${PROFILE_SLACK_DAYS} days`,
+    bad: `select symbol, read_at::text as read_at from dividend_profiles where ok and payer and read_at < now() - interval '${REREAD_PAYER_DAYS + PROFILE_SLACK_DAYS} days'`, scope: "select count(*)::int as n from dividend_profiles where ok and payer" }),
   c({ family: "dividends", dataset: "marketstack_dividends", kind: "impossible", id: "ms-div-dates", text: "Marketstack dividends paid before their ex-day by more than 7 days, or declared after it",
     bad: "select symbol, ex_day::text as ex_day, amount, pay_day::text as pay_day, declared_day::text as declared_day, case when declared_day > ex_day then 'declared after ex-day' else 'paid before ex-day' end as cause from marketstack_dividends where pay_day < ex_day - 7 or declared_day > ex_day",
     scope: "select count(*)::int as n from marketstack_dividends" }),
