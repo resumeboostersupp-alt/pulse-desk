@@ -5,3 +5,12 @@ branch: pass 1
 ## src/lib/learn/feature-gate.test.ts (insider row rule is a note)
 main:   the new test fails: g.on false (the card is switched off by one row)
 branch: pass 5
+## src/lib/audit12/forward.test.ts
+main:   analyst-target, big-calls-base, big-calls-event, earnings-beat at 14 days read green (no cadence)
+branch: amber with "api.nasdaq.com refused this site"
+## src/lib/audit12/checks.test.ts
+main:   div-profile-stale bar 10 days (< the 14-day re-read); crowd note "Kalshi could not be read for: ..." is "failed"
+branch: pass 4
+## run of 70 files (touched tests, every test that greps a changed file, test-list, test-figures, test-ledger)
+normal:       643 tests, 642 pass, 1 fail: ux1 "ten years of daily closes replay in well under a second" (3.9 s, timing only under load; passes alone, 18 of 18)
+clock-ahead:  643 tests, 643 pass
