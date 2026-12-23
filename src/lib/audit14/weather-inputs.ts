@@ -2,7 +2,8 @@
 //
 // The bet cards' own Weather chance is made of three inputs read on every board refresh (about 100 a day): the
 // three-model forecast (api.open-meteo.com), the station's recent misses from the forecasts made the day before
-// (previous-runs-api.open-meteo.com, 21 days back) and Kalshi's list of the series' open events. None of them changes
+// (previous-runs-api.open-meteo.com, 21 days back), Kalshi's list of the series' open events and the Weather Service's
+// own figure for the day (api.weather.gov, 14 grid reads a refresh). None of them changes
 // that often: the models publish new runs a few times a day, the misses change once a day (only finished days count)
 // and a new event is listed once a day. Read every time, Open-Meteo answered 429 to 67 of 732 forecast reads and 78 of
 // 721 previous-runs reads in a day (/api/health?detail=1 network, 2026-12-23 06:00Z). A refused forecast left the
@@ -18,8 +19,8 @@
 export type Kept<T> = { at: number; value: T };
 
 /** How long each input is used without asking again, and how long a kept copy may stand in for a failed read. */
-export const KEEP_MS = { forecast: 60 * 60_000, misses: 6 * 3600_000, events: 60 * 60_000 } as const;
-export const STALE_MS = { forecast: 6 * 3600_000, misses: 48 * 3600_000, events: 3 * 3600_000 } as const;
+export const KEEP_MS = { forecast: 60 * 60_000, misses: 6 * 3600_000, events: 60 * 60_000, nws: 60 * 60_000 } as const;
+export const STALE_MS = { forecast: 6 * 3600_000, misses: 48 * 3600_000, events: 3 * 3600_000, nws: 6 * 3600_000 } as const;
 /** After a 403 or 429, the board leaves that host alone this long. */
 export const COOL_MS = 30 * 60_000;
 
@@ -84,7 +85,7 @@ export async function keptRead<T>(
 
 /** The board's kept inputs, one kv row: per series, the three inputs; per host, until when it is left alone. */
 export type BoardInputs = {
-  cities: Record<string, { forecast?: Kept<Record<string, number[]>>; misses?: Kept<number[]>; events?: Kept<string[]> }>;
+  cities: Record<string, { forecast?: Kept<Record<string, number[]>>; misses?: Kept<number[]>; events?: Kept<string[]>; /** The Weather Service's figure, by station day. */ nws?: Record<string, Kept<number>> }>;
   cool: Record<string, number>;
 };
 
@@ -108,6 +109,12 @@ export function reviveInputs(raw: unknown): BoardInputs {
       if (kept(city.forecast) && typeof city.forecast.value === "object") v.forecast = city.forecast as Kept<Record<string, number[]>>;
       if (kept(city.misses) && Array.isArray(city.misses.value)) v.misses = city.misses as Kept<number[]>;
       if (kept(city.events) && Array.isArray(city.events.value)) v.events = city.events as Kept<string[]>;
+      if (city.nws && typeof city.nws === "object") {
+        const byDay = Object.entries(city.nws as Record<string, unknown>).filter((e): e is [string, Kept<number>] => kept(e[1]) && fin((e[1] as Kept<unknown>).value));
+        // Only the six newest station days are kept, so the row does not grow.
+        const recent = byDay.filter(([d]) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort(([a], [b]) => (a < b ? 1 : -1)).slice(0, 6);
+        if (recent.length) v.nws = Object.fromEntries(recent);
+      }
       out.cities[s] = v;
     }
   }

@@ -233,7 +233,12 @@ async function readCity(c: number, readAt: string, ask: (path: string) => Promis
       rows.push({ label: (m.yes_sub_title ?? "Contract").replace(/\*\*/g, ""), crowd: quote.p, ours, oursRaw, ticker: m.ticker, closes: m.close_time ?? null, loose: quote.loose || undefined, strike: { type: m.strike_type ?? null, floor: m.floor_strike ?? null, cap: m.cap_strike ?? null } });
     }
     if (!rows.length) return null;
-    const nws = await gridTemps(lat, lon, day).then((t) => (kind === "high" ? t.high : t.low)).catch(() => null);
+    // audit14: the Weather Service's figure is kept an hour per station and day (its grid is updated about hourly);
+    // a failed read (gridTemps answers null) falls back to the kept figure up to six hours old.
+    const nwsKept = kept.nws?.[day];
+    const nwsRead = await keptRead<number | null>("nws", nwsKept, now, { ok: (v) => v != null }, () => gridTemps(lat, lon, day).then((t) => (kind === "high" ? t.high : t.low)).catch(() => null));
+    const nws = nwsRead.value ?? null;
+    if (nwsRead.next && nwsRead.next.value != null) (kept.nws ??= {})[day] = nwsRead.next as { at: number; value: number };
     return { eventId, day, closes: rows[0].closes, nws, settled: topMid >= 0.9, center, ensemble, members: values.length, rows };
   }));
   city.days = days.filter((d): d is WeatherDay => d != null);
