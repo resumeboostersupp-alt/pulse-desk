@@ -327,16 +327,16 @@ function TwoRuns({ history }: { history: ModelLoad["history"] }) {
           <thead className="text-xs text-muted">
             <tr>
               <th className="py-1 pr-3 font-medium"></th>
-              <th className="py-1 pr-3 font-medium">First run</th>
-              <th className="py-1 font-medium">Second run (of record)</th>
+              <th className="py-1 pr-3 font-medium text-right">First run</th>
+              <th className="py-1 font-medium text-right">Second run (of record)</th>
             </tr>
           </thead>
           <tbody>
             {rows.map(([label, a, b]) => (
               <tr key={label} className="border-t border-border">
                 <td className="py-1 pr-3 text-muted">{label}</td>
-                <td className="py-1 pr-3 tabular-nums">{a}</td>
-                <td className="py-1 tabular-nums">{b}</td>
+                <td className="py-1 pr-3 tabular-nums text-right">{a}</td>
+                <td className="py-1 tabular-nums text-right">{b}</td>
               </tr>
             ))}
           </tbody>

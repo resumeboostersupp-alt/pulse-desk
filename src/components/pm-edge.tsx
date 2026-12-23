@@ -128,7 +128,7 @@ export function PmEdgeTable() {
                         <th scope="col" className="py-1 pr-2 font-medium">Source</th>
                         <th scope="col" className="py-1 pr-2 font-medium">Settled questions</th>
                         <th scope="col" className="py-1 pr-2 font-medium">Log loss: source / quote</th>
-                        <th scope="col" className="py-1 pr-2 font-medium">Paper trades after fee</th>
+                        <th scope="col" className="py-1 pr-2 font-medium text-right">Paper trades after fee</th>
                         <th scope="col" className="py-1 font-medium">State</th>
                       </tr>
                     </thead>
@@ -138,7 +138,7 @@ export function PmEdgeTable() {
                           <td className="py-1 pr-2 font-sans">{f.family}</td>
                           <td className="py-1 pr-2">{f.events} of 100 ({f.rows} written)</td>
                           <td className="py-1 pr-2">{num(f.sourceLoss)} / {num(f.midLoss)}{f.gapT != null ? ` (t ${f.gapT.toFixed(1)})` : ""}</td>
-                          <td className="py-1 pr-2">{f.trades ? `${f.trades}: ${pct(f.tradeMean)} a dollar${f.tradeT != null ? `, t ${f.tradeT.toFixed(1)}` : ""}` : "–"}</td>
+                          <td className="py-1 pr-2 text-right">{f.trades ? `${f.trades}: ${pct(f.tradeMean)} a dollar${f.tradeT != null ? `, t ${f.tradeT.toFixed(1)}` : ""}` : "–"}</td>
                           <td className="py-1 font-sans">{f.verdict}</td>
                         </tr>
                       ))}
@@ -158,8 +158,8 @@ export function PmEdgeTable() {
                   <thead className="text-muted">
                     <tr className="border-b border-border">
                       <th scope="col" className="py-1 pr-2 font-medium">Source</th>
-                      <th scope="col" className="py-1 pr-2 font-medium">Settled blocks</th>
-                      <th scope="col" className="py-1 pr-2 font-medium">Mean a dollar (t)</th>
+                      <th scope="col" className="py-1 pr-2 font-medium text-right">Settled blocks</th>
+                      <th scope="col" className="py-1 pr-2 font-medium text-right">Mean a dollar (t)</th>
                       <th scope="col" className="py-1 pr-2 font-medium">Log loss: source / quote</th>
                       <th scope="col" className="py-1 font-medium">State</th>
                     </tr>
@@ -168,8 +168,8 @@ export function PmEdgeTable() {
                     {view.outside.sources.map((s) => (
                       <tr key={s.source}>
                         <td className="py-1 pr-2 font-sans">{s.name}</td>
-                        <td className="py-1 pr-2">{s.blocks} of {view.outside!.needed}</td>
-                        <td className="py-1 pr-2">{s.entries ? `${pct(s.mean)} (${s.t.toFixed(1)})` : "–"}</td>
+                        <td className="py-1 pr-2 text-right">{s.blocks} of {view.outside!.needed}</td>
+                        <td className="py-1 pr-2 text-right">{s.entries ? `${pct(s.mean)} (${s.t.toFixed(1)})` : "–"}</td>
                         <td className="py-1 pr-2">{num(s.sourceLoss)} / {num(s.priceLoss)}</td>
                         <td className="py-1 font-sans">{s.verdict}</td>
                       </tr>
@@ -213,8 +213,8 @@ function LiveRecordFold({ live }: { live: LiveRecord }) {
               <tr className="border-b border-border">
                 <th scope="col" className="py-1 pr-2 font-medium">View</th>
                 <th scope="col" className="py-1 pr-2 font-medium">Kind of question</th>
-                <th scope="col" className="py-1 pr-2 font-medium">Settled of marked</th>
-                <th scope="col" className="py-1 pr-2 font-medium">First marked</th>
+                <th scope="col" className="py-1 pr-2 font-medium text-right">Settled of marked</th>
+                <th scope="col" className="py-1 pr-2 font-medium text-right">First marked</th>
                 <th scope="col" className="py-1 font-medium">State</th>
               </tr>
             </thead>
@@ -223,8 +223,8 @@ function LiveRecordFold({ live }: { live: LiveRecord }) {
                 <tr key={`${c.rung}|${c.family}`}>
                   <td className="py-1 pr-2 font-sans">{VIEW_WORD[c.rung]}</td>
                   <td className="py-1 pr-2 font-sans">{c.family === "all" ? "All" : FAMILY_WORD[c.family]}</td>
-                  <td className="py-1 pr-2">{c.settled.toLocaleString("en-US")} of {c.events.toLocaleString("en-US")}</td>
-                  <td className="py-1 pr-2">{c.first ? (c.first === c.last ? c.first : `${c.first} to ${c.last}`) : "–"}</td>
+                  <td className="py-1 pr-2 text-right">{c.settled.toLocaleString("en-US")} of {c.events.toLocaleString("en-US")}</td>
+                  <td className="py-1 pr-2 text-right">{c.first ? (c.first === c.last ? c.first : `${c.first} to ${c.last}`) : "–"}</td>
                   <td className="py-1 font-sans">{c.state === "running" && c.running ? `running: ${fmtSigned(c.running.diff, 4)} Brier against the market, not the verdict` : c.state}</td>
                 </tr>
               ))}

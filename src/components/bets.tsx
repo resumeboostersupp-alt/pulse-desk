@@ -700,20 +700,20 @@ export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra }: { only
                       <thead className="text-xs uppercase tracking-wider text-muted">
                         <tr>
                           <th className="px-4 py-2 font-medium">Crowd's chance for the likelier side</th>
-                          <th className="px-2 py-2 font-medium">Settled bets</th>
-                          <th className="px-2 py-2 font-medium">Price said</th>
-                          <th className="px-2 py-2 font-medium">It won</th>
-                          <th className="px-4 py-2 font-medium">Result per share, before fees</th>
+                          <th className="px-2 py-2 font-medium text-right">Settled bets</th>
+                          <th className="px-2 py-2 font-medium text-right">Price said</th>
+                          <th className="px-2 py-2 font-medium text-right">It won</th>
+                          <th className="px-4 py-2 font-medium text-right">Result per share, before fees</th>
                         </tr>
                       </thead>
                       <tbody className="font-mono text-xs">
                         {record.bands.map((band) => (
                           <tr key={band.from} className="border-t border-border">
                             <td className="px-4 py-1.5">{Math.round(band.from * 100)} to {Math.min(100, Math.round(band.to * 100))} in 100</td>
-                            <td className="px-2 py-1.5">{band.n.toLocaleString("en-US")}</td>
-                            <td className="px-2 py-1.5">{band.n ? `${(band.said * 100).toFixed(1)}%` : "—"}</td>
-                            <td className="px-2 py-1.5">{band.n ? `${(band.right * 100).toFixed(1)}%` : "—"}</td>
-                            <td className={`px-4 py-1.5 ${band.n < 30 ? "text-muted" : band.t >= 2 ? "text-up" : band.t <= -2 ? "text-down" : ""}`}>
+                            <td className="px-2 py-1.5 text-right">{band.n.toLocaleString("en-US")}</td>
+                            <td className="px-2 py-1.5 text-right">{band.n ? `${(band.said * 100).toFixed(1)}%` : "—"}</td>
+                            <td className="px-2 py-1.5 text-right">{band.n ? `${(band.right * 100).toFixed(1)}%` : "—"}</td>
+                            <td className={`px-4 py-1.5 ${band.n < 30 ? "text-muted" : band.t >= 2 ? "text-up" : band.t <= -2 ? "text-down" : ""} text-right`}>
                               {band.n ? `${band.result >= 0 ? "+" : "−"}${Math.abs(band.result * 100).toFixed(1)}¢` : "—"}
                               {band.n >= 30 ? <span className="text-muted"> ({band.t.toFixed(1)} se{band.questions != null && band.questions < band.n ? `, ${band.questions.toLocaleString("en-US")} questions` : ""})</span> : band.n ? <span className="font-sans text-muted"> too few to read</span> : null}
                             </td>
@@ -737,11 +737,11 @@ export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra }: { only
                   <thead className="text-xs uppercase tracking-wider text-muted">
                     <tr>
                       <th className="px-4 py-2 font-medium">Crowd's chance for the favourite</th>
-                      <th className="px-2 py-2 font-medium">Settled bets</th>
-                      <th className="px-2 py-2 font-medium">Price said</th>
-                      <th className="px-2 py-2 font-medium">It won</th>
-                      <th className="px-2 py-2 font-medium">Per share, first half</th>
-                      <th className="px-2 py-2 font-medium">Second half</th>
+                      <th className="px-2 py-2 font-medium text-right">Settled bets</th>
+                      <th className="px-2 py-2 font-medium text-right">Price said</th>
+                      <th className="px-2 py-2 font-medium text-right">It won</th>
+                      <th className="px-2 py-2 font-medium text-right">Per share, first half</th>
+                      <th className="px-2 py-2 font-medium text-right">Second half</th>
                       <th className="px-4 py-2 font-medium">Verdict</th>
                     </tr>
                   </thead>
@@ -749,11 +749,11 @@ export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra }: { only
                     {betsBacktest[only].bands.map((band) => (
                       <tr key={band.from} className="border-t border-border">
                         <td className="px-4 py-1.5">{Math.round(band.from * 100)} to {Math.min(100, Math.round(band.to * 100))} in 100</td>
-                        <td className="px-2 py-1.5">{band.all.n}</td>
-                        <td className="px-2 py-1.5">{(band.all.said * 100).toFixed(1)}%</td>
-                        <td className="px-2 py-1.5">{(band.all.right * 100).toFixed(1)}%</td>
-                        <td className="px-2 py-1.5">{band.first.result >= 0 ? "+" : "−"}{Math.abs(band.first.result * 100).toFixed(1)}¢ <span className="text-muted">({band.first.t.toFixed(1)} se)</span></td>
-                        <td className="px-2 py-1.5">{band.second.result >= 0 ? "+" : "−"}{Math.abs(band.second.result * 100).toFixed(1)}¢ <span className="text-muted">({band.second.t.toFixed(1)} se)</span></td>
+                        <td className="px-2 py-1.5 text-right">{band.all.n}</td>
+                        <td className="px-2 py-1.5 text-right">{(band.all.said * 100).toFixed(1)}%</td>
+                        <td className="px-2 py-1.5 text-right">{(band.all.right * 100).toFixed(1)}%</td>
+                        <td className="px-2 py-1.5 text-right">{band.first.result >= 0 ? "+" : "−"}{Math.abs(band.first.result * 100).toFixed(1)}¢ <span className="text-muted">({band.first.t.toFixed(1)} se)</span></td>
+                        <td className="px-2 py-1.5 text-right">{band.second.result >= 0 ? "+" : "−"}{Math.abs(band.second.result * 100).toFixed(1)}¢ <span className="text-muted">({band.second.t.toFixed(1)} se)</span></td>
                         <td className={`px-4 py-1.5 font-sans ${band.verdict === "paid" ? "text-up" : band.verdict === "cost" ? "text-down" : "text-muted"}`}>{band.verdict === "paid" ? "Paid" : band.verdict === "cost" ? "Lost money" : band.verdict === "fair" ? "Did not pay" : "Too few to read"}</td>
                       </tr>
                     ))}
@@ -785,9 +785,9 @@ export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra }: { only
                   <thead className="text-xs uppercase tracking-wider text-muted">
                     <tr>
                       <th className="px-4 py-2 font-medium">Priced at</th>
-                      <th className="px-2 py-2 font-medium">Average price</th>
-                      <th className="px-2 py-2 font-medium">Settled yes</th>
-                      <th className="px-4 py-2 font-medium">Contracts</th>
+                      <th className="px-2 py-2 font-medium text-right">Average price</th>
+                      <th className="px-2 py-2 font-medium text-right">Settled yes</th>
+                      <th className="px-4 py-2 font-medium text-right">Contracts</th>
                     </tr>
                   </thead>
                   <tbody className="font-mono text-xs">
@@ -795,9 +795,9 @@ export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra }: { only
                       band.n ? (
                         <tr key={band.band} className="border-t border-border">
                           <td className="px-4 py-1.5">{Math.round(PRICE_BANDS[band.band][0] * 100)} to {Math.min(100, Math.round(PRICE_BANDS[band.band][1] * 100))}¢</td>
-                          <td className="px-2 py-1.5">{((band.price ?? 0) * 100).toFixed(1)}¢</td>
-                          <td className="px-2 py-1.5">{((100 * band.yes) / band.n).toFixed(1)}%{band.n < 30 ? " (too few to read)" : ""}</td>
-                          <td className="px-4 py-1.5 text-muted">{band.n}</td>
+                          <td className="px-2 py-1.5 text-right">{((band.price ?? 0) * 100).toFixed(1)}¢</td>
+                          <td className="px-2 py-1.5 text-right">{((100 * band.yes) / band.n).toFixed(1)}%{band.n < 30 ? " (too few to read)" : ""}</td>
+                          <td className="px-4 py-1.5 text-muted text-right">{band.n}</td>
                         </tr>
                       ) : null,
                     )}

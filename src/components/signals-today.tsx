@@ -212,11 +212,11 @@ function SignalsTodayHolder({ starred }: { starred: number }) {
       <p role="status" className="absolute inset-x-0 top-8 z-[1] text-center text-sm text-muted">Reading the stored readings…</p>
       <div className="invisible" aria-hidden="true" data-signals-holder>
         <div className="mt-2 grid gap-3 md:grid-cols-2">
-          <div>
+          <div className="min-w-0">
             <h3 className="text-sm font-semibold">Your starred markets</h3>
             {starred ? <ul className="divide-y divide-border">{Array.from({ length: starred }, (_, i) => row(i))}</ul> : <p className="mt-1 text-xs text-muted">Star a market (the ☆ on its page) to see its reading here first.</p>}
           </div>
-          <div>
+          <div className="min-w-0">
             <h3 className="text-sm font-semibold">Today&apos;s {verdictWord("stocks-indicator", true)} calls, strongest first</h3>
             <ul className="divide-y divide-border">{Array.from({ length: 12 }, (_, i) => row(i))}</ul>
           </div>
@@ -283,12 +283,14 @@ export function SignalsToday({ watch, onOpen }: { watch: readonly Starred[]; onO
         <SignalsTodayHolder starred={Math.min(12, watch.length)} />
       ) : (
         <>
+          {/* tabs35: each column may shrink below its longest line (min-w-0); the one-line "Reading: …" rows are cut with an
+              ellipsis inside the card instead of widening it past a phone's screen (live check key shot, Today at 375 px). */}
           <div className="mt-2 grid gap-3 md:grid-cols-2">
-            <div>
+            <div className="min-w-0">
               <h3 className="text-sm font-semibold">Your starred markets</h3>
               {rows.starred.length ? <ul className="divide-y divide-border">{rows.starred.map(item)}</ul> : <p className="mt-1 text-xs text-muted">{watch.length ? "None of your starred markets has a stored reading yet." : "Star a market (the ☆ on its page) to see its reading here first."}</p>}
             </div>
-            <div>
+            <div className="min-w-0">
               <h3 className="text-sm font-semibold">Today&apos;s {verdictWord("stocks-indicator", true)} calls, strongest first</h3>
               {rows.strongest.length ? <ul className="divide-y divide-border">{rows.strongest.map(item)}</ul> : <p className="mt-1 text-xs text-muted">No {verdictWord("stocks-indicator", true)} call on the last stored trading day.</p>}
             </div>
