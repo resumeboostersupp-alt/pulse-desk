@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Weakness round 1: a quiet view, key-page screenshots each deploy, guards against bad merges",
+    changes: [
+      { kind: "feature", text: "Add ?quiet=1 to any page address and that browser session opens no connection to any other site (no live streams, no outside scripts): prices come from the site's own reads, so the desk can be viewed from a network an exchange refuses." },
+      { kind: "fix", text: "Every deploy's live check now photographs CCL at 1 day and 5 days, Today, a Kalshi bet panel, Site status, the Track record scorecard and the Screener at desktop and phone width, and checks the quiet view opens nothing outside, so you can see each deploy without opening the site." },
+      { kind: "fix", text: "Three new guards stop the commonest broken builds: a quick type check of only the changed files before a push, a test that no file carries merge-conflict markers, and a test that no registered test was decided on zero rows." },
+      { kind: "model", text: "A new registered test asks whether the bet-story stance trade pays when entered within an hour instead of the next day, written down before its scorer existed, with its forward record from 2026-12-24." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Tabs, round 3: no outside script on every page, instant coin prices, plain failed-read lines",
     changes: [
       { kind: "fix", text: "Pages no longer load a script from grok.com on every visit (the hosting template's banner, never shown or documented): no outside host hears about a page view and every page fetches one script fewer." },
