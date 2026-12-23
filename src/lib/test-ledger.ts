@@ -2084,9 +2084,48 @@ export const LEDGER: Record<string, LedgerSource> = {
     },
   },
   // models8 (2026-12-23, owner "Can we upgrade our prediction modeling"): challengers to the shown chances, registered before any held-out outcome was read.
-  "2026-12-23-models8-bet-pick-pooled-held-out": { file: null, exportName: null, fields: [], name: "Whether the bet cards' own chance scores better when mixed toward the price by a weight fitted on the earlier period (held-out)", read: async () => ({ registerId: "2026-12-23-models8-bet-pick-pooled-held-out", verdict: "not yet run", said: "Registered 2026-12-23 before any held-out outcome was read. Fitted on rows due before 2026-12-15, judged once on rows due 2026-12-15 to 2026-12-22. Expected: no improvement over the current chance." }) },
-  "2026-12-23-models8-bet-pick-recalibrated-held-out": { file: null, exportName: null, fields: [], name: "Whether the bet cards' own chance scores better after a shrunk recalibration fitted on the earlier period (held-out)", read: async () => ({ registerId: "2026-12-23-models8-bet-pick-recalibrated-held-out", verdict: "not yet run", said: "Registered 2026-12-23 before any held-out outcome was read. Same rows and periods as the pooled entry. Expected: no improvement over the current chance." }) },
-  "2026-12-23-models8-btc15-recalibrated-held-out": { file: null, exportName: null, fields: [], name: "Whether the Bitcoin 15-minute chance scores better after a shrunk recalibration fitted on the earlier period (held-out)", read: async () => ({ registerId: "2026-12-23-models8-btc15-recalibrated-held-out", verdict: "not yet run", said: "Registered 2026-12-23 before any held-out outcome was read. Fitted on windows due before 2026-12-15, judged once on windows due 2026-12-15 to 2026-12-22. Expected: no improvement over the current chance." }) },
+  "2026-12-23-models8-bet-pick-pooled-held-out": {
+    // The results file is written by scripts/models8-score.mjs from one saved estimates read (the bets14 pattern: not listed
+    // as `file`, since its one export holds three entries under held.*); its registerId and verdict word are checked here.
+    file: null, exportName: null, fields: [], name: "Whether the bet cards' own chance scores better when mixed toward the price by a weight fitted on the earlier period (held-out)",
+    read: async () => {
+      const r = (await import("./models8-results.ts")).models8Results;
+      const c = r?.held?.pooled;
+      if (!c) return { registerId: "2026-12-23-models8-bet-pick-pooled-held-out", verdict: "not yet run" as const, said: "Registered 2026-12-23 before any held-out outcome was read. Fitted on rows due before 2026-12-15, judged once on rows due 2026-12-15 to 2026-12-22. Expected: no improvement over the current chance." };
+      if (c.registerId !== "2026-12-23-models8-bet-pick-pooled-held-out" || !["passed", "did not pass", "too few to tell"].includes(c.verdict)) throw new Error(`models8 pooled verdict "${String(c.verdict)}" is not one of the script's words`);
+      const b = c.result?.brier;
+      const said = b ? `Held-out ${c.result.n} rows over ${c.result.days} days: miss score ${b.challenger.toFixed(3)} against ${b.current.toFixed(3)} for the current chance (t ${c.result.vsCurrent.t?.toFixed(2) ?? "–"}, whole-register adjusted p ${c.adjustedP?.toFixed(2) ?? "–"}).${c.failed?.length ? ` Missed: ${c.failed.join("; ")}.` : ""}` : "Scored.";
+      return { registerId: "2026-12-23-models8-bet-pick-pooled-held-out", verdict: c.verdict, said };
+    },
+  },
+  "2026-12-23-models8-bet-pick-recalibrated-held-out": {
+    // The results file is written by scripts/models8-score.mjs from one saved estimates read (the bets14 pattern: not listed
+    // as `file`, since its one export holds three entries under held.*); its registerId and verdict word are checked here.
+    file: null, exportName: null, fields: [], name: "Whether the bet cards' own chance scores better after a shrunk recalibration fitted on the earlier period (held-out)",
+    read: async () => {
+      const r = (await import("./models8-results.ts")).models8Results;
+      const c = r?.held?.recalibrated;
+      if (!c) return { registerId: "2026-12-23-models8-bet-pick-recalibrated-held-out", verdict: "not yet run" as const, said: "Registered 2026-12-23 before any held-out outcome was read. Same rows and periods as the pooled entry. Expected: no improvement over the current chance." };
+      if (c.registerId !== "2026-12-23-models8-bet-pick-recalibrated-held-out" || !["passed", "did not pass", "too few to tell"].includes(c.verdict)) throw new Error(`models8 recalibrated verdict "${String(c.verdict)}" is not one of the script's words`);
+      const b = c.result?.brier;
+      const said = b ? `Held-out ${c.result.n} rows over ${c.result.days} days: miss score ${b.challenger.toFixed(3)} against ${b.current.toFixed(3)} for the current chance (t ${c.result.vsCurrent.t?.toFixed(2) ?? "–"}, whole-register adjusted p ${c.adjustedP?.toFixed(2) ?? "–"}).${c.failed?.length ? ` Missed: ${c.failed.join("; ")}.` : ""}` : "Scored.";
+      return { registerId: "2026-12-23-models8-bet-pick-recalibrated-held-out", verdict: c.verdict, said };
+    },
+  },
+  "2026-12-23-models8-btc15-recalibrated-held-out": {
+    // The results file is written by scripts/models8-score.mjs from one saved estimates read (the bets14 pattern: not listed
+    // as `file`, since its one export holds three entries under held.*); its registerId and verdict word are checked here.
+    file: null, exportName: null, fields: [], name: "Whether the Bitcoin 15-minute chance scores better after a shrunk recalibration fitted on the earlier period (held-out)",
+    read: async () => {
+      const r = (await import("./models8-results.ts")).models8Results;
+      const c = r?.held?.btc15;
+      if (!c) return { registerId: "2026-12-23-models8-btc15-recalibrated-held-out", verdict: "not yet run" as const, said: "Registered 2026-12-23 before any held-out outcome was read. Fitted on windows due before 2026-12-15, judged once on windows due 2026-12-15 to 2026-12-22. Expected: no improvement over the current chance." };
+      if (c.registerId !== "2026-12-23-models8-btc15-recalibrated-held-out" || !["passed", "did not pass", "too few to tell"].includes(c.verdict)) throw new Error(`models8 btc15 verdict "${String(c.verdict)}" is not one of the script's words`);
+      const b = c.result?.brier;
+      const said = b ? `Held-out ${c.result.n} rows over ${c.result.days} days: miss score ${b.challenger.toFixed(3)} against ${b.current.toFixed(3)} for the current chance (t ${c.result.vsCurrent.t?.toFixed(2) ?? "–"}, whole-register adjusted p ${c.adjustedP?.toFixed(2) ?? "–"}).${c.failed?.length ? ` Missed: ${c.failed.join("; ")}.` : ""}` : "Scored.";
+      return { registerId: "2026-12-23-models8-btc15-recalibrated-held-out", verdict: c.verdict, said };
+    },
+  },
   "2026-12-23-models8-challengers-forward": { file: null, exportName: null, fields: [], name: "The three models8 challengers, parameters frozen, against their current models on rows made after registration (forward)", read: async () => ({ registerId: "2026-12-23-models8-challengers-forward", verdict: "running", said: "A forward record computed from stored rows made from 2026-12-23T06:00Z (no new writer). Judged once on 2027-02-15; counts only until then." }) },
   "2026-12-23-models8-wl-chance-shrunk-forward": { file: null, exportName: null, fields: [], name: "Whether the winners and losers model's shown chance beats the plain base rate on its live record (forward)", read: async () => ({ registerId: "2026-12-23-models8-wl-chance-shrunk-forward", verdict: "running", said: "A forward comparison on the parent's own labelled rows (2026-12-14-learn1-wl-model-forward), judged with the parent at 60 closed sessions or on 2027-06-30. Nothing graded yet." }) },
   "2026-12-23-models8-live-scorecard-read": { file: null, exportName: null, fields: [], name: "One dated read of every shown chance's and range's live record (descriptive)", read: async () => ({ registerId: "2026-12-23-models8-live-scorecard-read", verdict: "descriptive record", said: "Graded rows, Brier and log loss against each record's natural baseline, reliability bands and range coverage, with day-clustered errors; decides nothing and changes no verdict." }) },
