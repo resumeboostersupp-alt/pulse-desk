@@ -1,4 +1,5 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useTrackRecord } from "@/components/models8-scorecard";
 import { ProofStrip } from "@/components/holds-up";
 import { PartLoading, TabShell } from "@/components/tab-shell";
 import { afterPaint } from "@/lib/after-paint";
@@ -3091,6 +3092,7 @@ function Today({
   onGo: (tab: Tab) => void;
   onOpen: (quote: Quote) => void;
 }) {
+  const track = useTrackRecord();
   const now = useNow();
   const rec = record?.record ?? null;
   const levels = rec ? [...rec.entry, ...rec.exit] : [];
@@ -3234,7 +3236,7 @@ function Today({
               <ul className="mt-3 space-y-1 font-mono text-xs text-muted">
                 <li>80% range {fmt(est.low)} to {fmt(est.high)}</li>
                 <li>
-                  Closes above its open: <span className={est.pAbove >= 0.5 ? "text-up" : "text-down"}>{Math.round(est.pAbove * 100)}%</span> <span className="text-muted">(untested: record 2026-12-12-m5-btc15-forward running)</span>
+                  Closes above its open: <span className={est.pAbove >= 0.5 ? "text-up" : "text-down"} title={track("btc15") ?? undefined}>{Math.round(est.pAbove * 100)}%</span> <span className="text-muted">(untested: record 2026-12-12-m5-btc15-forward running)</span>
                 </li>
               </ul>
             </>
@@ -4212,6 +4214,7 @@ function bestReads(cards: BoardCard[]) {
 }
 
 function CallBoard({ cards }: { cards: BoardCard[] | null }) {
+  const track = useTrackRecord();
   if (!cards) return <p className="text-sm text-muted">Loading crowd prices and the record model…</p>;
   if (!cards.length) return <p className="text-sm text-muted">Event prices did not load.</p>;
   const groups = ["Climate", "PredictIt", "Rates", "Inflation", "Jobs", "Fuel", "NFL", "NBA"];
@@ -4265,7 +4268,7 @@ function CallBoard({ cards }: { cards: BoardCard[] | null }) {
                         </span>
                         <span className="w-12 text-right font-mono text-sm text-up">{crowdPct(row.crowd)}</span>
                         {row.ours != null && (
-                          <span className="w-16 text-right font-mono text-xs text-muted" title="What 81 ensemble forecasts say">
+                          <span className="w-16 text-right font-mono text-xs text-muted" title={["What 81 ensemble forecasts say.", track(`crowd-ours:${group}`) ?? track("crowd-ours")].filter(Boolean).join(" ")}>
                             ours {crowdPct(row.ours)}
                           </span>
                         )}
@@ -4498,6 +4501,7 @@ function Report({ record, screener, nfl, checkedAt }: { record: RecordResult | n
 }
 
 function BtcCard({ price, pulse }: { price: number | null; pulse: BtcPulse | null }) {
+  const track = useTrackRecord();
   const now = useNow();
   const live = price ?? pulse?.last ?? null;
   const settle = pulse ? Date.parse(pulse.settle) : null;
@@ -4533,7 +4537,7 @@ function BtcCard({ price, pulse }: { price: number | null; pulse: BtcPulse | nul
             </div>
             <div>
               <p className="text-xs uppercase tracking-wider text-muted">Closes above its open</p>
-              <p className={`font-mono text-lg ${est.pAbove >= 0.5 ? "text-up" : "text-down"}`}>{Math.round(est.pAbove * 100)}%</p>
+              <p className={`font-mono text-lg ${est.pAbove >= 0.5 ? "text-up" : "text-down"}`} title={track("btc15") ?? undefined}>{Math.round(est.pAbove * 100)}%</p>
             </div>
           </div>
           <p className="mt-3 text-sm">
