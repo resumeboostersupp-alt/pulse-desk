@@ -359,6 +359,9 @@ export function closeWaitOver(after: string, through: string): boolean {
   return d <= through;
 }
 
+/** audit13: a symbol as closes_daily keeps it (Yahoo's spelling: a class share with a dash, BRK-B). */
+export const closesSymbol = (symbol: string): string => symbol.replace(/\./g, "-");
+
 /** Grades each event once from its last row before the event day; earlier rows closed as superseded. */
 export async function gradeCalendarForward(sql: Sql, nowMs = Date.now()): Promise<string> {
   const through = lastClosedSession(nowMs);
@@ -376,8 +379,10 @@ export async function gradeCalendarForward(sql: Sql, nowMs = Date.now()): Promis
     if (after > through) continue;
     const before = previousSession(date);
     const last = list.filter((r) => r.slot.split(":")[0] < date).sort((a, b) => a.slot.localeCompare(b.slot)).pop();
-    const cs = await sql<{ day: string; close: number }>`select day::text as day, close * adj_factor as close from closes_daily where symbol = ${symbol} and day in (${before}::date, ${after}::date)`;
-    const at = (d: string) => cs.find((c) => c.day === d)?.close ?? null;
+    // audit13: the calendar spells a class share with a dot (BRK.B), closes_daily with Yahoo's dash (BRK-B); both are
+    // read, the calendar's spelling first, so such an event is graded instead of closed as "no close around it".
+    const cs = await sql<{ day: string; close: number; symbol: string }>`select day::text as day, close * adj_factor as close, symbol from closes_daily where symbol in (${symbol}, ${closesSymbol(symbol)}) and day in (${before}::date, ${after}::date)`;
+    const at = (d: string) => (cs.find((c) => c.day === d && c.symbol === symbol) ?? cs.find((c) => c.day === d))?.close ?? null;
     const a = at(before), b = at(after);
     const move = a && b ? Math.abs(Math.log(b / a)) : null;
     // jobs1 (2026-12-20): closes_daily gets a session's close from the NIGHTLY scan, but this grader runs from 16:15 New
