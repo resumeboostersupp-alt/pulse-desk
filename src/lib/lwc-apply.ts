@@ -44,6 +44,10 @@ const DASH: Record<Dash, LineStyle> = { solid: LineStyle.Solid, dot: LineStyle.D
 export const PRICE = "price";
 
 type Draw = Parameters<IPrimitivePaneRenderer["draw"]>[0];
+/** charts3: the legend's rows of coloured words, and the box behind them. */
+export type LegendRows = { bg: string; rows: ReadonlyArray<ReadonlyArray<{ text: string; color: string }>> };
+/** charts3: the size of the words the engine writes on the plot (axes, labels, the legend), in CSS px. */
+export const TEXT_PX = 12;
 type Entry = { spec: SeriesSpec; api: ISeriesApi<SeriesType> };
 
 /** One canvas layer per pane: shaded stretches, bands, the levels' words, the verdict band, volume by price, cut marks. */
@@ -52,6 +56,8 @@ export class DecorLayer implements ISeriesPrimitive<Time> {
   private readonly views: readonly IPrimitivePaneView[];
   private decor: DecorSpec;
   private font: string;
+  /** charts3: the legend's words (the price pane's layer only), worked out at each draw. */
+  legend: (() => LegendRows | null) | null = null;
   constructor(decor: DecorSpec, font: string) {
     this.decor = decor;
     this.font = font;
@@ -63,6 +69,10 @@ export class DecorLayer implements ISeriesPrimitive<Time> {
   set(decor: DecorSpec, font: string) {
     this.decor = decor;
     this.font = font;
+    this.param?.requestUpdate();
+  }
+  /** Draw again (the legend follows the crosshair). */
+  refresh() {
     this.param?.requestUpdate();
   }
   attached(p: SeriesAttachedParameter<Time>) {
@@ -88,6 +98,14 @@ export class DecorLayer implements ISeriesPrimitive<Time> {
       const slotPx = Math.max(1, Math.abs((xAt(1) ?? 1) - (xAt(0) ?? 0)));
       c.save();
       if (layer === "back") {
+        if (d.watermark) {
+          c.fillStyle = d.watermark.color;
+          c.font = `600 ${Math.round(Math.min(72, Math.max(28, H / vr / 5)) * vr)}px ${this.font}`;
+          c.textAlign = "center";
+          c.textBaseline = "middle";
+          c.fillText(d.watermark.text, W / 2, H / 2);
+          c.textAlign = "left";
+        }
         for (const b of d.vbands ?? []) {
           const a = xAt(b.from);
           const z = xAt(b.to);
@@ -96,11 +114,14 @@ export class DecorLayer implements ISeriesPrimitive<Time> {
           const x1 = Math.round(Math.max(a, z) * hr);
           c.fillStyle = b.color;
           c.fillRect(x0, 0, Math.max(1, x1 - x0), H);
-          if (b.label && x1 - x0 > 40 * hr) {
-            c.fillStyle = b.labelColor ?? b.color;
-            c.font = font(9);
-            c.textBaseline = "top";
-            c.fillText(b.label, x0 + 3 * hr, 3 * vr);
+          if (b.label) {
+            // charts3: the name once, at the stretch's foot (the legend holds the top), only where it fits.
+            c.font = font(11);
+            if (c.measureText(b.label).width + 8 * hr < x1 - x0) {
+              c.fillStyle = b.labelColor ?? b.color;
+              c.textBaseline = "bottom";
+              c.fillText(b.label, x0 + 4 * hr, H - 4 * vr);
+            }
           }
         }
         for (const b of d.ybands ?? []) {
@@ -113,7 +134,7 @@ export class DecorLayer implements ISeriesPrimitive<Time> {
           c.fillRect(0, y0, W, Math.max(1, y1 - y0));
           if (b.label) {
             c.fillStyle = b.labelColor ?? b.color;
-            c.font = font(10);
+            c.font = font(11);
             c.textAlign = "right";
             c.textBaseline = "top";
             c.fillText(b.label, W - 4 * hr, y0 + 2 * vr);
@@ -173,7 +194,7 @@ export class DecorLayer implements ISeriesPrimitive<Time> {
           c.setLineDash([]);
           if (l.label) {
             c.fillStyle = l.labelColor ?? l.color;
-            c.font = font(9);
+            c.font = font(11);
             c.textBaseline = "top";
             c.fillText(l.label, px + 3 * hr, 3 * vr);
           }
@@ -193,7 +214,7 @@ export class DecorLayer implements ISeriesPrimitive<Time> {
           const x = xAt(d.corner.from);
           if (x != null && W - x * hr > 60 * hr) {
             c.fillStyle = d.corner.color;
-            c.font = font(9);
+            c.font = font(11);
             c.textAlign = "right";
             c.textBaseline = "top";
             c.fillText(d.corner.text, W - 4 * hr, 3 * vr);
@@ -203,14 +224,14 @@ export class DecorLayer implements ISeriesPrimitive<Time> {
         for (const t of d.texts ?? []) {
           const y = yAt(t.price);
           if (y == null) continue;
-          c.font = font(9);
+          c.font = font(11);
           const w = c.measureText(t.text).width;
-          const top = t.below ? y * vr + 2 * vr : y * vr - 14 * vr;
+          const top = t.below ? y * vr + 2 * vr : y * vr - 17 * vr;
           c.fillStyle = t.bg;
-          c.fillRect(2 * hr, top, w + 8 * hr, 12 * vr);
+          c.fillRect(2 * hr, top, w + 8 * hr, 15 * vr);
           c.fillStyle = t.color;
           c.textBaseline = "middle";
-          c.fillText(t.text, 6 * hr, top + 6 * vr);
+          c.fillText(t.text, 6 * hr, top + 7.5 * vr);
         }
         if (d.foot) {
           const y = H - 6 * vr;
@@ -242,6 +263,37 @@ export class DecorLayer implements ISeriesPrimitive<Time> {
           const w = Math.max(3, Math.min(15, slotPx * 0.72));
           c.fillStyle = m.color;
           c.fillRect(Math.round((x - w / 2 - 1) * hr), 0, Math.round((w + 2) * hr), Math.max(1, Math.round(vr)));
+        }
+        const lg = this.legend?.();
+        if (lg && lg.rows.length) {
+          // charts3: the legend at the top left, one row for the bar and one for the lines, wrapped to the pane.
+          c.font = font(TEXT_PX);
+          c.textBaseline = "middle";
+          const gap = 10 * hr;
+          const lineH = 17 * vr;
+          const placed: Array<{ x: number; y: number; text: string; color: string }> = [];
+          let y = 6 * vr + lineH / 2;
+          let right = 0;
+          for (const row of lg.rows) {
+            let x = 8 * hr;
+            for (const seg of row) {
+              const w = c.measureText(seg.text).width;
+              if (x > 8 * hr && x + w > W - 8 * hr) {
+                x = 8 * hr;
+                y += lineH;
+              }
+              placed.push({ x, y, text: seg.text, color: seg.color });
+              x += w + gap;
+              right = Math.max(right, x);
+            }
+            y += lineH;
+          }
+          c.fillStyle = lg.bg;
+          c.fillRect(4 * hr, 4 * vr, Math.min(W - 8 * hr, right - gap + 8 * hr), y - lineH / 2 - 2 * vr);
+          for (const q of placed) {
+            c.fillStyle = q.color;
+            c.fillText(q.text, q.x, q.y);
+          }
         }
       }
       c.restore();
@@ -294,10 +346,11 @@ export class PlotEngine {
     this.events = events;
     this.chart = createChart(box, {
       autoSize: true,
-      layout: { attributionLogo: true, background: { color: "transparent" }, fontSize: 10, panes: { enableResize: false } },
+      layout: { attributionLogo: true, background: { color: "transparent" }, fontSize: TEXT_PX, panes: { enableResize: false } },
       grid: { vertLines: { visible: false } },
       crosshair: { mode: CrosshairMode.Normal, vertLine: { style: LineStyle.Dashed, width: 1 }, horzLine: { style: LineStyle.Dashed, width: 1 } },
-      rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.08, bottom: 0.12 } },
+      // charts3: room at the top for the legend; the scale at least 64 px wide so the newest-price tag never shifts it.
+      rightPriceScale: { borderVisible: false, minimumWidth: 64, scaleMargins: { top: 0.16, bottom: 0.08 } },
       timeScale: { borderVisible: false, fixLeftEdge: true, fixRightEdge: true, minBarSpacing: 0.05, lockVisibleTimeRangeOnResize: true },
       trackingMode: { exitMode: TrackingModeExitMode.OnNextTap },
       handleScroll: false,
@@ -323,6 +376,7 @@ export class PlotEngine {
   private readonly move = (p: MouseEventParams<Time>) => {
     if (!this.spec) return;
     const i = rowAtLogical(this.spec.slots, p.logical ?? null);
+    this.legendAt(p.point && p.logical != null ? Math.round(p.logical) : null);
     const id = p.hoveredInfo?.objectId;
     this.events.onHover(i < 0 || !p.point ? null : { i, y: p.paneIndex === 0 ? p.point.y : null, x: p.point.x, touch: false, objectId: typeof id === "string" ? id : null });
   };
@@ -361,8 +415,13 @@ export class PlotEngine {
     if (!s) return;
     const panes = this.chart.panes();
     const plot = Math.max(1, this.box.clientHeight - this.chart.timeScale().height());
-    const fixed = s.panes.slice(1).reduce((n, p) => n + p.height, 0);
-    s.panes.forEach((p, k) => panes[k]?.setStretchFactor(k === 0 ? Math.max(120, plot - fixed) : p.height));
+    // charts3: a pane with a share (the volume pane) keeps that part of the plot when it is more than its own px.
+    const px = s.panes.map((p) => Math.max(p.height, Math.round((p.share ?? 0) * plot)));
+    const fixed = px.slice(1).reduce((n, h) => n + h, 0);
+    s.panes.forEach((_p, k) => panes[k]?.setStretchFactor(k === 0 ? Math.max(120, plot - fixed) : px[k]));
+    // charts3: the legend's two rows (about 44 px) and a level's words under them stay clear of the bars at any height.
+    const pricePx = Math.max(120, plot - fixed);
+    if (s.legend) this.chart.priceScale("right", 0).applyOptions({ scaleMargins: { top: Math.min(0.3, Math.max(0.1, 66 / pricePx)), bottom: 0.08 } });
   }
 
   /** Draws a spec: options and colours, then series, scales, levels, markers and layers (in place while the shape holds). */
@@ -415,7 +474,9 @@ export class PlotEngine {
         if (s.pane !== k) continue;
         const ends = s.type === "line" && s.scale === "left" ? p.left?.range : p.range;
         const extra = k === 0 ? spec.extend : [];
-        this.entries.get(s.id)!.api.applyOptions({ autoscaleInfoProvider: (base: () => AutoscaleInfo | null) => widen(base(), ends ?? null, extra) });
+        // charts3: the faint pre-market and after-hours bars never set the range (the regular session does).
+        const noScale = (s.type === "candles" || s.type === "line") && s.noScale;
+        this.entries.get(s.id)!.api.applyOptions({ autoscaleInfoProvider: noScale ? () => null : (base: () => AutoscaleInfo | null) => widen(base(), ends ?? null, extra) });
       }
       if (k > 0) c.priceScale("right", k).applyOptions({ borderVisible: false, scaleMargins: { top: 0.12, bottom: p.range?.[0] === 0 && p.height < 80 ? 0 : 0.08 } });
       if (p.left) c.priceScale("left", k).applyOptions({ visible: true, borderVisible: false, scaleMargins: { top: 0.12, bottom: 0.08 } });
@@ -447,11 +508,57 @@ export class PlotEngine {
         this.layers.set(k, { api, layer });
       }
     });
+    const top = this.layers.get(0)?.layer;
+    if (top) top.legend = spec.legend ? () => this.legendRows() : null;
     // A new symbol, span or bar size shows the whole window; new bars of the same view keep it where it is.
     if (keep) c.timeScale().setVisibleLogicalRange(keep);
     else c.timeScale().fitContent();
     this.viewKey = spec.key;
     this.geo();
+  }
+
+  private legendSlot: number | null = null;
+
+  /** charts3: the legend follows the crosshair's slot, or shows the newest bar (null). */
+  private legendAt(slot: number | null) {
+    if (slot === this.legendSlot) return;
+    this.legendSlot = slot;
+    this.layers.get(0)?.layer.refresh();
+  }
+
+  /** The legend's words for the slot under the crosshair (or the newest bar): read from the series the engine draws. */
+  legendRows(): LegendRows | null {
+    const s = this.spec;
+    const lg = s?.legend;
+    if (!s || !lg) return null;
+    let slot = this.legendSlot;
+    if (slot == null || slot < 0 || slot >= s.slots.length || s.slots[slot].row == null) {
+      slot = null;
+      for (let k = s.slots.length - 1; k >= 0; k--) if (s.slots[k].row != null) {
+        slot = k;
+        break;
+      }
+    }
+    if (slot == null) return null;
+    const point = (id: string) => this.entries.get(id)?.spec.data[slot as number] as { open?: number; high?: number; low?: number; close?: number; value?: number } | undefined;
+    const fmt = lg.price;
+    const bar = [point(PRICE), point("ext")].find((p) => p && (p.close != null || p.value != null));
+    const head: Array<{ text: string; color: string }> = [{ text: lg.title, color: lg.muted }];
+    if (bar?.close != null && lg.ohlc && bar.open != null) {
+      const col = bar.close >= bar.open ? lg.up : lg.down;
+      for (const [k, v] of [["O", bar.open], ["H", bar.high], ["L", bar.low], ["C", bar.close]] as const) head.push({ text: `${k} ${v == null ? "–" : fmt(v)}`, color: col });
+    } else if (bar) head.push({ text: `C ${fmt((bar.close ?? bar.value) as number)}`, color: lg.text });
+    if (lg.volume) {
+      const v = point(lg.volume)?.value;
+      const vs = this.entries.get(lg.volume)?.spec;
+      const vf = (vs && s.panes[vs.pane]?.format) ?? String;
+      head.push({ text: `Vol ${v == null ? "–" : vf(v)}`, color: lg.muted });
+    }
+    const lines = lg.items.flatMap((it) => {
+      const v = point(it.series)?.value;
+      return this.entries.has(it.series) ? [{ text: `${it.label} ${v == null || !Number.isFinite(v) ? "–" : fmt(v)}`, color: it.color }] : [];
+    });
+    return { bg: s.colors.surface.startsWith("#") ? `${s.colors.surface}d9` : s.colors.surface, rows: lines.length ? [head, lines] : [head] };
   }
 
   private pan = false;
@@ -500,12 +607,19 @@ export class PlotEngine {
     if (!price || !s) return;
     if (i == null) {
       this.chart.clearCrosshairPosition();
+      this.legendAt(null);
       return;
     }
     const slot = s.slots.findIndex((x) => x.row === i);
-    const point = price.spec.data[slot] as { close?: number; value?: number } | undefined;
+    this.legendAt(slot >= 0 ? slot : null);
+    // A pre-market or after-hours bar is on its own series (charts3).
+    const own = [price, this.entries.get("ext")].find((e) => {
+      const p = e?.spec.data[slot] as { close?: number; value?: number } | undefined;
+      return p?.close != null || p?.value != null;
+    });
+    const point = own?.spec.data[slot] as { close?: number; value?: number } | undefined;
     const v = point?.close ?? point?.value;
-    if (slot >= 0 && v != null) this.chart.setCrosshairPosition(v, s.slots[slot].time as Time, price.api);
+    if (own && slot >= 0 && v != null) this.chart.setCrosshairPosition(v, s.slots[slot].time as Time, own.api);
   }
 
   /** The drawn bar under a point `x` px from the box's left edge, or -1. */

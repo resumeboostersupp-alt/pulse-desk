@@ -111,7 +111,7 @@ test("stage A: the price chart draws the accent line over a gradient fill, one g
   // charts2: the chart engine draws the fill. The price is an area series in the price token, its fill a gradient of
   // that token from 28% to nothing; each chart is its own canvas, so no gradient id is shared between charts on a page.
   const plot = read("lib/price-plot.ts");
-  assert.match(plot, /series\.push\(\{ id: "price", type: "area", pane: 0, data: lineData\(slots, rows, value\("c"\)\), color: tok\("chart-price", only \? 0\.25 : 1\), top: tok\("chart-price", only \? 0\.08 : 0\.28\), bottom: tok\("chart-price", 0\)/);
+  assert.match(plot, /series\.push\(\{ id: "price", type: "area", pane: 0, data: lineData\(slots, regRows, value\("c"\)\), color: tok\("chart-price", only \? 0\.25 : 1\), top: tok\("chart-price", only \? 0\.08 : 0\.28\), bottom: tok\("chart-price", 0\)/);
   assert.match(read("lib/lwc-apply.ts"), /chart\.addSeries\(AreaSeries, \{ \.\.\.common, lineColor: s\.color, topColor: s\.top, bottomColor: s\.bottom/);
   const chart = read("components/price-chart.tsx");
   // The accent belongs to the price: the 20-day average moved off it.
@@ -262,7 +262,7 @@ test("stage C: the chart's span buttons sit in the same one row while loading, f
   assert.doesNotMatch(chart, /<div className="mb-2 flex flex-wrap gap-2">\{spanButtons\}<\/div>/);
   // A currency has no volume pane, so its holder is the plot's height alone. charts2-b: on a phone the plot is 6rem
   // taller (the price pane takes it), and so is the holder.
-  assert.match(chart, /kind === "fx" \? "h-\[24rem\] sm:h-72" : "h-\[27\.5rem\] sm:h-\[21\.5rem\]"/);
+  assert.match(chart, /kind === "fx" \? "h-\[24rem\] sm:h-72 lg:h-\[26rem\]" : "h-\[27\.5rem\] sm:h-\[21\.5rem\] lg:h-\[29\.5rem\]"/);
   assert.match(chart, /className="relative h-\[calc\(var\(--plot-h\)\+6rem\)\] w-full touch-pan-y rounded-md sm:h-\[var\(--plot-h\)\]/);
 });
 

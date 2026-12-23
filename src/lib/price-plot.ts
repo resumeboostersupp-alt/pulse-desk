@@ -7,7 +7,7 @@
 // 52-week lines, pivots, Fibonacci levels, the buying window's zone, the tested range, the squeeze and its breaks, the
 // verdict band, session shading, a dotted line at each new trading day, and the shaded days ahead.
 import { aheadSlots, candleData, histData, lineData, rowSlots, slotsOf, withAlpha, HIDDEN, type PlotRow, type Slot } from "./lwc-adapter.ts";
-import type { DecorSpec, LevelSpec, MarkerSpec, PaneSpec, PlotColors, PlotSpec, SeriesSpec } from "./lwc-spec.ts";
+import type { DecorSpec, LegendSpec, LevelSpec, MarkerSpec, PaneSpec, PlotColors, PlotSpec, SeriesSpec } from "./lwc-spec.ts";
 import type { ChartToken, Palette } from "./chart-palette.ts";
 
 const DASH = "–";
@@ -17,7 +17,7 @@ export const num = (x: unknown, d = 2): string => (typeof x === "number" && Numb
 export const big = (x: number | null | undefined): string => (x == null || !Number.isFinite(x) ? DASH : Math.abs(x) >= 1e9 ? `${(x / 1e9).toFixed(2)}B` : Math.abs(x) >= 1e6 ? `${(x / 1e6).toFixed(2)}M` : Math.abs(x) >= 1e3 ? `${(x / 1e3).toFixed(1)}K` : x.toFixed(0));
 export const signedBig = (x: unknown): string => (typeof x === "number" && Number.isFinite(x) ? `${x < 0 ? "−" : "+"}${big(Math.abs(x))}` : DASH);
 
-export type LineOn = { id: string; key: string; color: ChartToken; width: 1 | 2; dash?: "dash" | "dot" };
+export type LineOn = { id: string; key: string; color: ChartToken; width: 1 | 2; dash?: "dash" | "dot"; /** charts3: its name in the legend ("SMA 20"). */ label?: string };
 export type PaneOn = "rsi" | "stochRsi" | "macd" | "atr" | "adx" | "obv" | "bbands" | "cvd" | "funding" | "oi" | "etf";
 export type SessionBand = { x1: number; x2: number; s: "pre" | "post" | "overnight" };
 
@@ -72,6 +72,10 @@ export type PricePlotInput = {
   rings: ReadonlyArray<{ t: number; tone: ChartToken; id: string }>;
   /** Events on the time axis (the day's economic releases on the live page): a dotted line at the bar with its words. */
   events?: ReadonlyArray<{ t: number; text: string }>;
+  /** charts3: the symbol drawn faintly in the middle of the price pane. */
+  watermark?: string;
+  /** charts3: the legend's title ("CCL · 5-minute"); no legend without it. */
+  legendTitle?: string;
 };
 
 /**
@@ -119,6 +123,10 @@ export function basicPlotInput(o: Pick<PricePlotInput, "key" | "data" | "barMs" 
 export const BAND: Readonly<Record<"buy" | "sell" | "not", { token: ChartToken; alpha: number }>> = { buy: { token: "up", alpha: 0.85 }, sell: { token: "down", alpha: 0.75 }, not: { token: "muted", alpha: 0.3 } };
 /** The heights (px) of the volume pane and of each lower pane, and the price pane's own. */
 export const PANE_PX = { price: 264, volume: 56, lower: 112, axis: 24 } as const;
+/** charts3: the volume pane keeps at least a fifth of the plot's height (it was 56 px of a 472 px desktop plot). */
+export const VOLUME_SHARE = 0.2;
+/** charts3: how faint pre-market and after-hours bars are drawn, against the regular session's. */
+export const EXT_ALPHA = 0.42;
 
 const paneFormat = (p: PaneOn): ((v: number) => string) =>
   p === "obv" || p === "cvd" || p === "oi" || p === "etf" ? (v) => signedBig(v).replace(/^\+/, "") : p === "funding" ? (v) => `${(v * 100).toFixed(3)}%` : p === "bbands" ? (v) => `${Math.round(v * 100)}%` : (v) => num(v, p === "macd" || p === "atr" ? 2 : 0);
@@ -144,7 +152,8 @@ export function pricePlot(inp: PricePlotInput, pal: Palette, o: { pan: boolean }
     const i = rowAtT.get(t);
     return i == null ? null : slotOf[i];
   };
-  const priceFmt = (v: number) => num(v, inp.yd);
+  // charts3: the axis keeps at least the newest price's decimals (up to 2), so the newest-price tag never rounds ("31.5" for 31.46).
+  const priceFmt = (v: number) => num(v, Math.max(inp.yd, Math.min(inp.last?.digits ?? 2, 2)));
   const series: SeriesSpec[] = [];
   const levels: LevelSpec[] = [];
   const markers: MarkerSpec[] = [];
@@ -182,10 +191,19 @@ export function pricePlot(inp: PricePlotInput, pal: Palette, o: { pan: boolean }
     series.push({ id: "tenkan", type: "line", pane: 0, data: lineData(slots, rows, value("tenkan")), color: tok("series-coral"), width: 1 });
     series.push({ id: "kijun", type: "line", pane: 0, data: lineData(slots, rows, value("kijun")), color: tok("series-periwinkle"), width: 1 });
   }
-  for (const l of inp.lines) series.push({ id: l.id, type: "line", pane: 0, data: lineData(slots, rows, value(l.key)), color: tok(l.color), width: l.width, ...(l.dash ? { dash: l.dash } : {}) });
+  // charts3: the averages and VWAP never stretch the price scale (an average far from the bars after a gap would squash them).
+  for (const l of inp.lines) series.push({ id: l.id, type: "line", pane: 0, data: lineData(slots, rows, value(l.key)), color: tok(l.color), width: l.width, noScale: true, ...(l.dash ? { dash: l.dash } : {}) });
   if (inp.cmp) series.push({ id: "cmp", type: "line", pane: 0, data: lineData(slots, rows, value("cmp"), { join: true }), color: tok("series-orange"), width: 2 });
   if (inp.rel) series.push({ id: "rel", type: "line", pane: 0, data: lineData(slots, rows, value("rel"), { join: true }), color: tok("series-purple"), width: 1, dash: "dash" });
 
+  // charts3: pre-market and after-hours bars (shown with "Extended hours") are their own faint series, left out of the
+  // price scale's range, so the regular session sets the range and its candles keep their full colour.
+  const isExt = (r: Record<string, unknown>) => typeof r.s === "string" && r.s !== "regular";
+  const anyExt = rows.some(isExt);
+  const regRows = anyExt ? rows.map((r) => (isExt(r) ? { ...r, c: null } : r)) : rows;
+  const extRows = anyExt ? rows.map((r) => (isExt(r) ? r : { ...r, c: null })) : [];
+  if (anyExt && inp.candles) series.push({ id: "ext", type: "candles", pane: 0, data: candleData(slots, extRows), up: tok("up", EXT_ALPHA), down: tok("down", EXT_ALPHA), noScale: true });
+  else if (anyExt) series.push({ id: "ext", type: "line", pane: 0, data: lineData(slots, extRows, value("c")), color: tok("chart-price", EXT_ALPHA), width: 1, noScale: true });
   const only = inp.onlyDays;
   const dimmed = (r: Record<string, unknown>) => !!only && !only.has(inp.dayOf(r.t as number));
   if (inp.candles) {
@@ -193,12 +211,12 @@ export function pricePlot(inp: PricePlotInput, pal: Palette, o: { pan: boolean }
       id: "price",
       type: "candles",
       pane: 0,
-      data: candleData(slots, rows, { dim: only ? (r) => (dimmed(r) ? { color: tok((r.c as number) >= ((r.o as number | null) ?? (r.c as number)) ? "up" : "down", 0.22), wick: tok((r.c as number) >= ((r.o as number | null) ?? (r.c as number)) ? "up" : "down", 0.22) } : null) : undefined }),
+      data: candleData(slots, regRows, { dim: only ? (r) => (dimmed(r) ? { color: tok((r.c as number) >= ((r.o as number | null) ?? (r.c as number)) ? "up" : "down", 0.22), wick: tok((r.c as number) >= ((r.o as number | null) ?? (r.c as number)) ? "up" : "down", 0.22) } : null) : undefined }),
       up: tok("up"),
       down: tok("down"),
     });
   } else {
-    series.push({ id: "price", type: "area", pane: 0, data: lineData(slots, rows, value("c")), color: tok("chart-price", only ? 0.25 : 1), top: tok("chart-price", only ? 0.08 : 0.28), bottom: tok("chart-price", 0), width: 2 });
+    series.push({ id: "price", type: "area", pane: 0, data: lineData(slots, regRows, value("c")), color: tok("chart-price", only ? 0.25 : 1), top: tok("chart-price", only ? 0.08 : 0.28), bottom: tok("chart-price", 0), width: 2 });
     // "Only days with a catalyst": each of those days' stretch of the line again at full strength.
     if (only)
       series.push({ id: "bright", type: "line", pane: 0, data: lineData(slots, rows, value("c"), { color: (_r, i) => (rows[i + 1] && only.has(inp.dayOf(rows[i + 1].t)) ? undefined : HIDDEN) }), color: tok("chart-price"), width: 2 });
@@ -231,13 +249,16 @@ export function pricePlot(inp: PricePlotInput, pal: Palette, o: { pan: boolean }
   // The newest price: a tag on the price axis, green at or above what it is judged against, red below.
   if (inp.last) {
     const color = inp.last.ref == null ? tok("chart-price") : inp.last.price >= inp.last.ref ? tok("up") : tok("down");
-    levels.push({ pane: 0, price: inp.last.price, color: withAlpha(color, 0.55), dash: "sparse", axis: true, axisColor: color, axisText: tok("bg") });
+    levels.push({ pane: 0, price: inp.last.price, color: withAlpha(color, 0.8), dash: "dot", axis: true, axisColor: color, axisText: tok("bg") });
+    // charts3: the scale keeps the newest price in view (a faint after-hours bar may set it outside the regular range).
+    extend.push(inp.last.price);
   }
   if (texts.length) decor.texts = texts;
 
   // Shaded stretches and the day lines.
   const vbands: NonNullable<DecorSpec["vbands"]>[number][] = [];
-  for (const b of inp.sessionBands) vbands.push({ from: at(b.x1), to: at(b.x2), color: tok(b.s === "pre" ? "series-blue" : b.s === "post" ? "series-purple" : "series-slate", b.s === "overnight" ? 0.12 : 0.08), label: inp.sessionNames[b.s], labelColor: tok("muted") });
+  // charts3: one low-contrast stretch per run (price-view.ts sessionRuns), its name once at its top left.
+  for (const b of inp.sessionBands) vbands.push({ from: at(b.x1), to: at(b.x2), color: tok(b.s === "overnight" ? "series-slate" : "muted", b.s === "overnight" ? 0.1 : 0.07), label: inp.sessionNames[b.s], labelColor: tok("muted") });
   if (inp.bollinger) for (const q of inp.squeezeRuns) {
     const a = placeOfT(q.from);
     const z = placeOfT(q.to);
@@ -296,8 +317,8 @@ export function pricePlot(inp: PricePlotInput, pal: Palette, o: { pan: boolean }
   if (inp.vol) {
     const k = panes.length;
     const cap = inp.vol.cap;
-    panes.push({ height: PANE_PX.volume, format: (v) => big(v), range: [0, cap], label: "Volume", decor: { cuts: cap == null ? [] : rows.flatMap((r, i) => (typeof r.v === "number" && r.v > cap ? [{ at: slotOf[i], color: tok("fg") }] : [])) } });
-    series.push({ id: "volume", type: "hist", pane: k, data: histData(slots, rows, (r) => (typeof r.v === "number" && r.v > 0 ? { value: r.v, color: tok(r.up ? "up" : "down", typeof r.relVol === "number" && r.relVol >= 2 ? 0.95 : 0.5) } : null)), color: tok("muted") });
+    panes.push({ height: PANE_PX.volume, share: VOLUME_SHARE, format: (v) => big(v), range: [0, cap], label: "Volume", decor: { cuts: cap == null ? [] : rows.flatMap((r, i) => (typeof r.v === "number" && r.v > cap ? [{ at: slotOf[i], color: tok("fg") }] : [])) } });
+    series.push({ id: "volume", type: "hist", pane: k, data: histData(slots, rows, (r) => (typeof r.v === "number" && r.v > 0 ? { value: r.v, color: tok(r.up ? "up" : "down", isExt(r) ? 0.28 : typeof r.relVol === "number" && r.relVol >= 2 ? 0.95 : 0.5) } : null)), color: tok("muted") });
     series.push({ id: "vAvg", type: "line", pane: k, data: lineData(slots, rows, value("vAvg")), color: tok("fg", 0.55), width: 1 });
   }
   for (const p of inp.panes) {
@@ -356,7 +377,24 @@ export function pricePlot(inp: PricePlotInput, pal: Palette, o: { pan: boolean }
     }
     panes.push(pane);
   }
-  return { key: inp.key, slots, span: inp.span, intraday: inp.barMs != null, zoneLabel: inp.zoneLabel, log: inp.log, panes, series, levels, markers, extend, colors: plotColors(pal), pan: o.pan };
+  if (inp.watermark) decor.watermark = { text: inp.watermark, color: tok("fg", pal.scheme === "light" ? 0.05 : 0.04) };
+  const legend: LegendSpec | undefined = inp.legendTitle
+    ? {
+        title: inp.legendTitle,
+        ohlc: inp.candles,
+        volume: inp.vol ? "volume" : null,
+        items: [
+          ...inp.lines.map((l) => ({ series: l.id, label: l.label ?? l.id, color: tok(l.color) })),
+          ...(inp.cmp ? [{ series: "cmp", label: "Compare", color: tok("series-orange") }] : []),
+        ],
+        text: tok("fg"),
+        muted: tok("muted"),
+        up: tok("up"),
+        down: tok("down"),
+        price: (v) => num(v, inp.last?.digits ?? inp.yd),
+      }
+    : undefined;
+  return { key: inp.key, slots, span: inp.span, intraday: inp.barMs != null, zoneLabel: inp.zoneLabel, log: inp.log, panes, series, levels, markers, extend, colors: plotColors(pal), pan: o.pan, ...(legend ? { legend } : {}) };
 }
 
 /** The plot's height in px: the price pane, the volume pane when there is one, each lower pane, and the time axis. */

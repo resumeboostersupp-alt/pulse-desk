@@ -8,7 +8,7 @@ import { usePalette, tokenOf, type ChartToken } from "@/lib/chart-palette";
 import { big, num, plotHeight, pricePlot, signedBig, type PaneOn } from "@/lib/price-plot";
 import { plotLabel } from "@/lib/lwc-adapter";
 import { Fold } from "@/components/ui/fold";
-import { REL_VOL_BARS, chartRows, hasOhlc, hasVolume, windowHighLow, type ChartBar, type ChartRow } from "@/lib/chart-rows";
+import { chartRows, hasOhlc, hasVolume, windowHighLow, type ChartBar, type ChartRow } from "@/lib/chart-rows";
 import { classicPivots, fibonacci, regime, volumeProfile } from "@/lib/indicators";
 import { relativeLine, spanBarsFor, yearBarsOf, yearWindowLabel } from "@/lib/desk-figures";
 import { pctPlace } from "@/lib/ordinal";
@@ -27,6 +27,9 @@ import { COIN_KIND_GROUP, GROUPS, STOCK_KIND_GROUP, aheadRows, catalystSessions,
 import { INTRADAY_SPANS, SESSION_NAME, SPAN_SPEC, SPAN_STORE_KEY, barWordOf, initialSpan, liveBadge, previousSessionClose, zoneFor, type IntradaySpan } from "@/lib/intraday";
 import { aggregateBars, barRule, barWord, needFor, sessionAxis, sessionCount, withBreaks } from "@/lib/session-axis";
 import { useIntraday } from "@/lib/use-intraday";
+import { loadIntraday } from "@/lib/intraday.functions";
+import type { IntradayBar } from "@/lib/intraday";
+import { EXT_STORE_KEY, WARM_SPAN, extendedMs, hasExtended, intradayRows, regularOnly, sessionRuns, volumeAverage, volumeCap, warmBars } from "@/lib/price-view";
 import { ytdBars } from "@/lib/ticker-header";
 import { fmtSignedPct } from "@/components/ui/format";
 import { signedFixed } from "@/lib/signed-text";
@@ -259,22 +262,43 @@ export function PriceChart({
     new Date(t).toLocaleString("en-US", { timeZone: zone.tz, hour: "numeric", minute: "2-digit", ...(withDay ? { weekday: "short", month: "short", day: "numeric" } : {}) });
   const badge = intra && spec?.live ? liveBadge(intraday.tick?.receivedAt ?? null, intraday.tick?.asOf ?? (intraday.bars.at(-1)?.t ?? null), clock, intraday.tick?.source ?? null, (t) => `${timeText(t)} ${zone.label}`) : null;
   const ibars = intra && market ? intraday.bars : null;
+  // charts3 item 1: a stock's 1D opens on the regular session; "Extended hours" adds pre-market and after hours, drawn
+  // faint in 30-minute bars (the viewer's choice is kept). Coins, currencies and futures have no session to cut.
+  const [extended, setExtended] = useState(false);
+  useEffect(() => {
+    try {
+      setExtended(window.localStorage.getItem(EXT_STORE_KEY) === "1");
+    } catch { /* storage off */ }
+  }, []);
+  const toggleExtended = () =>
+    setExtended((v) => {
+      try {
+        window.localStorage.setItem(EXT_STORE_KEY, v ? "0" : "1");
+      } catch { /* storage off */ }
+      return !v;
+    });
+  const sessionsRead = !!(intra && intraday.series?.sessions && ibars && hasExtended(ibars));
+  const showExt = sessionsRead && extended;
+  // charts3 item 3: the averages' warm-up, the next span's read before the first shown bar.
+  const warmRead = useWarmRead(market && intra ? { id: market.id, kind } : null, intra);
   // charts1 item 3: the read's bars added up into the span's drawn bar (session-axis.ts BAR_RULE: 5D draws 30-minute
   // bars from the 5-minute read). The page's figures (summary, last price, previous close) still come from `ibars`.
   const readMs = spec?.barMs ?? null;
   const shownMs = intra && readMs ? barRule(intra, kind, readMs) : null;
   const shownWord = shownMs ? barWord(shownMs) : null;
-  const abars = useMemo(() => (ibars && readMs && shownMs ? aggregateBars(ibars, shownMs, readMs, zone.tz) : null), [ibars, readMs, shownMs, zone.tz]);
+  const extMs = intra && intraday.series ? extendedMs(intra, intraday.series.sessions) : undefined;
+  const abars = useMemo(() => (ibars && readMs && shownMs ? aggregateBars(sessionsRead && !showExt ? regularOnly(ibars) : ibars, shownMs, readMs, zone.tz, extMs) : null), [ibars, readMs, shownMs, zone.tz, extMs, sessionsRead, showExt]);
+  const warm = useMemo(() => (abars && shownMs && warmRead ? warmBars(warmRead.bars, { firstT: abars[0]?.t ?? null, ms: shownMs, readMs: warmRead.readMs, tz: zone.tz }) : []), [abars, shownMs, warmRead, zone.tz]);
   const cbars: readonly ChartBar[] = abars ?? bars;
   const cspan = abars ? abars.length : span;
   // charts1 item 4: an indicator is drawn only when the bars it runs on (every drawn bar of an intraday read; the whole
   // daily history, since daily indicators are worked out before the window is cut) reach its need; else its chip says so.
-  const barsHere = cbars.length;
+  const barsHere = cbars.length + warm.length;
   const ready = (id: string) => {
     const n = needFor(id);
     return n == null || barsHere >= n;
   };
-  const shortOf = (id: string) => (ready(id) ? null : `needs ${needFor(id)} bars, has ${barsHere}`);
+  const shortOf = (id: string) => (ready(id) ? null : `needs ${needFor(id)} bars`);
   const isOn = (id: OverlayId) => on.has(id) && ready(id);
   const toggle = (id: OverlayId) =>
     setOn((cur) => {
@@ -316,7 +340,7 @@ export function PriceChart({
   const vol = useMemo(() => hasVolume(cbars.slice(-cspan)), [cbars, cspan]);
   // pipeline9: a US listing's daily bars are counted by NYSE session, so a missing one is named, not stepped over.
   const usDaily = kind === "equity" && !ibars && !/[.^=]/.test(symbol);
-  const rows = useMemo(() => chartRows(cbars, cspan, { usSessions: usDaily }), [cbars, cspan, usDaily]);
+  const rows = useMemo(() => (abars ? intradayRows(abars, warm) : chartRows(cbars, cspan, { usSessions: usDaily })), [abars, warm, cbars, cspan, usDaily]);
   // ux1: the verdict replayed on each day of the window (a band under the price, with a mark where it changed).
   const [showVerdict, setShowVerdict] = useState(true);
   const band = useVerdictBand(!ibars && showVerdict && rows.length ? bars : null, kind, verdictBench ?? null, rows.length ? rows[0].t : null);
@@ -358,6 +382,9 @@ export function PriceChart({
   const yearTag = yearWindowLabel(Math.min(bars.length, yearBars), yearBars, isCoin ? "day" : "session").replace("52-week", "52w");
   const winHL = useMemo(() => windowHighLow(cbars, cspan), [cbars, cspan]);
   const last = rows.at(-1) ?? null;
+  // charts3: the newest read bar (on an intraday span it can be after hours, left out of a regular-session chart); the
+  // page's "Last" figure reads it, as before.
+  const newest = ibars?.at(-1) ?? null;
   const prevBar = cbars.length > 1 ? cbars[cbars.length - 2] : null;
   const pivots = useMemo(() => {
     // The last finished session: the newest bar's high, low and close.
@@ -373,43 +400,16 @@ export function PriceChart({
   }, [rows, ibars, vol]);
   // charts1 item 6: each drawn bar's 20-bar average volume (the bars before it, the same mean as the read-out's "×
   // its 20-bar average"), worked out on every loaded bar so a short window still has it from its first bar.
-  const volAvg = useMemo(() => {
-    if (!vol) return null;
-    const v = cbars.map((b) => (b.v != null && Number.isFinite(b.v) ? b.v : null));
-    const out: Array<number | null> = new Array(v.length).fill(null);
-    let sum = 0;
-    let have = 0;
-    for (let i = 0; i < v.length; i++) {
-      if (i >= REL_VOL_BARS) {
-        if (have === REL_VOL_BARS) out[i] = sum / REL_VOL_BARS;
-        const old = v[i - REL_VOL_BARS];
-        if (old != null) {
-          sum -= old;
-          have--;
-        }
-      }
-      if (v[i] != null) {
-        sum += v[i] as number;
-        have++;
-      }
-    }
-    return out.slice(-rows.length);
-  }, [vol, cbars, rows.length]);
-  // The volume pane's top: the 98th-percentile bar with a little room, so one closing-auction bar no longer flattens
-  // every other bar into the floor (the photo). A taller bar is cut at the top and marked; the read-out has its volume.
-  const volCap = useMemo(() => {
-    if (!vol) return null;
-    const vs = rows.map((r) => r.v).filter((x): x is number => x != null && x > 0).sort((a, b) => a - b);
-    if (!vs.length) return null;
-    const p98 = vs[Math.min(vs.length - 1, Math.floor(vs.length * 0.98))];
-    const avgMax = Math.max(0, ...(volAvg ?? []).map((x) => x ?? 0));
-    return Math.min(vs[vs.length - 1], Math.max(p98 * 1.15, avgMax * 1.6));
-  }, [vol, rows, volAvg]);
+  const volAvg = useMemo(() => (vol ? volumeAverage(abars ? [...warm, ...abars] : cbars, rows.length) : null), [vol, abars, warm, cbars, rows.length]);
+  // The volume pane's top (charts3 item 4, price-view.ts volumeCap): the 95th-percentile bar with room, so the
+  // closing auction and the opening minutes no longer flatten every other bar into the floor (the photo). A taller bar
+  // is cut at the top and marked; the read-out and the legend have its volume.
+  const volCap = useMemo(() => (vol ? volumeCap(rows.map((r) => r.v), volAvg ?? []) : null), [vol, rows, volAvg]);
 
   // Rows the chart draws: the window, the benchmark line, and (when shown) the tested range's end point after the last bar.
   // charts1 items 1 and 2: the session axis. Nights, weekends and holidays take no room; a hole inside a session keeps
   // its slot and every line breaks there (withBreaks), so no average is drawn across time with no bars.
-  const axis = useMemo(() => sessionAxis(rows, { barMs: shownMs, tz: intra ? zone.tz : "UTC", weekdays: kind !== "crypto", missing: rows.map((r) => !!r.noPrev) }), [rows, shownMs, intra, zone.tz, kind]);
+  const axis = useMemo(() => sessionAxis(abars ?? rows, { barMs: shownMs, tz: intra ? zone.tz : "UTC", weekdays: kind !== "crypto", missing: rows.map((r) => !!r.noPrev), extMs }), [abars, rows, shownMs, intra, zone.tz, kind, extMs]);
   const data = useMemo(() => {
     const base = rows.map((r, i) => {
       const c = coinRows?.get(new Date(r.t).toISOString().slice(0, 10));
@@ -511,18 +511,8 @@ export function PriceChart({
     setRingHover(null);
   }, [symbol, spanIn, intra, filter.selected]);
   // Pre-market, after hours and overnight runs of drawn bars, shaded, in places on the session axis.
-  const bands = useMemo(() => {
-    const out: Array<{ x1: number; x2: number; s: "pre" | "post" | "overnight" }> = [];
-    if (!abars || !intraday.series?.sessions) return out;
-    for (const r of data) {
-      const s = r.s as string | null | undefined;
-      if (r.gap || !s || s === "regular") continue;
-      const cur = out[out.length - 1];
-      if (cur && cur.s === s && r.x - cur.x2 <= 1.5) cur.x2 = r.x + 0.5;
-      else out.push({ x1: r.x - 0.5, x2: r.x + 0.5, s: s as "pre" | "post" | "overnight" });
-    }
-    return out;
-  }, [abars, data, intraday.series?.sessions]);
+  // charts3 item 2: one shaded stretch per run (price-view.ts sessionRuns), never a stripe per bar.
+  const bands = useMemo(() => (abars && intraday.series?.sessions ? sessionRuns(data, zone.tz) : []), [abars, data, intraday.series?.sessions, zone.tz]);
   // charts1: a thin line before each trading day's first bar, where the closed time was taken out (every multi-day intraday span).
   const separators = useMemo(() => (abars ? axis.sessions.slice(1).map((x) => x.x - 0.5) : []), [abars, axis]);
   // charts-d: 5D draws the newest day's previous session close too, read from its own 5-minute bars (1D's comes with the read).
@@ -561,7 +551,7 @@ export function PriceChart({
   // 814ab6f6, while on a phone the chart was below the fold the whole time.
   // charts1 item 9: while loading, faint candle shapes in the reserved height (a skeleton), the words over them.
   const holder = (text: ReactNode, tone: "muted" | "down", busy = false) => (
-    <div key="holder" data-chart-holder role={busy ? "status" : tone === "down" ? "alert" : undefined} aria-live={busy ? "polite" : undefined} className={`flex ${kind === "fx" ? "h-[24rem] sm:h-72" : "h-[27.5rem] sm:h-[21.5rem]"} relative w-full items-center justify-center overflow-hidden rounded-xl border border-dashed border-border px-4 text-center text-sm ${tone === "down" ? "text-down" : "text-muted"} ${busy ? "bg-surface-2/60 motion-safe:animate-pulse" : ""}`}>
+    <div key="holder" data-chart-holder role={busy ? "status" : tone === "down" ? "alert" : undefined} aria-live={busy ? "polite" : undefined} className={`flex ${kind === "fx" ? "h-[24rem] sm:h-72 lg:h-[26rem]" : "h-[27.5rem] sm:h-[21.5rem] lg:h-[29.5rem]"} relative w-full items-center justify-center overflow-hidden rounded-xl border border-dashed border-border px-4 text-center text-sm ${tone === "down" ? "text-down" : "text-muted"} ${busy ? "bg-surface-2/60 motion-safe:animate-pulse" : ""}`}>
       {busy && (
         <svg className="pointer-events-none absolute inset-x-4 bottom-8 top-6 h-[calc(100%-3.5rem)] w-[calc(100%-2rem)] text-muted" viewBox="0 0 240 100" preserveAspectRatio="none" aria-hidden="true">
           {SKELETON.map(([lo, hi], i) => <rect key={i} x={i * 10 + 3} y={100 - hi} width={4} height={hi - lo} fill="currentColor" opacity={0.12} />)}
@@ -659,11 +649,9 @@ export function PriceChart({
     if (!active || !r || r.gap) return null;
     const lines: Array<[string, ReactNode]> = [];
     if (typeof r.c === "number") {
-      if (ohlc) lines.push(["O / H / L / C", `${num(r.o, digits)} / ${num(r.h, digits)} / ${num(r.l, digits)} / ${num(r.c, digits)}`]);
-      else lines.push(["Close", num(r.c, digits)]);
+      // charts3: the bar's open, high, low, close and each line's value are in the legend along the plot's top.
       lines.push(["Change", typeof r.noPrev === "string" ? `no bar for ${r.noPrev}, the session before` : pctTxt(r.chg as number | null, 2)]);
       if (vol) lines.push(["Volume", `${big(r.v as number | null)}${typeof r.relVol === "number" ? ` (${r.relVol.toFixed(1)}× its 20-${spec ? "bar" : "day"} average)` : ""}`]);
-      for (const o of visibleLines) lines.push([o.label, num(r[LINE_KEY[o.id]!], digits)]);
       if (isOn("bollinger")) lines.push(["Bollinger", `${num(r.bbLower, digits)} – ${num(r.bbUpper, digits)}`]);
       if (isOn("bollinger") && !intra && typeof r.bbPct === "number") lines.push(["Band width", `${r.bbSqueeze ? "squeeze: " : ""}wider than ${Math.round(r.bbPct * 100)}% of its past year`]);
       if (isOn("donchian")) lines.push(["Donchian", `${num(r.dcLower, digits)} – ${num(r.dcUpper, digits)}`]);
@@ -737,7 +725,9 @@ export function PriceChart({
             candles: drawCandles,
             log,
             yd,
-            lines: visibleLines.map((o) => ({ id: o.id, key: LINE_KEY[o.id]!, color: tokenOf(o.color) ?? "muted", width: o.id === "sma20" ? 2 : 1 })),
+            lines: visibleLines.map((o) => ({ id: o.id, key: LINE_KEY[o.id]!, color: tokenOf(o.color) ?? "muted", width: o.id === "sma20" ? 2 : 1, label: o.label })),
+            watermark: symbol,
+            legendTitle: `${symbol} · ${shownWord ?? "daily"}`,
             bollinger: isOn("bollinger"),
             donchian: isOn("donchian"),
             ichimoku: isOn("ichimoku"),
@@ -806,14 +796,25 @@ export function PriceChart({
       {/* uiux7 C: one row on a phone that scrolls sideways (it wrapped onto four rows of 44 px buttons above the plot). */}
       <div className={SPAN_ROW}>
         {spanButtons}
+        {/* charts3 item 6: one toolbar: the spans, then how the price is drawn, then what is shown. */}
+        <span aria-hidden="true" className="mx-0.5 hidden w-px self-stretch bg-border sm:inline-block" />
         {ohlc && (
-          <button type="button" onClick={() => setCandles((v) => !v)} aria-pressed={candles} className={chipClass(candles)}>
-            {candles ? "Candles" : "Line"}
+          <div role="group" aria-label="Draw the price as" className="inline-flex overflow-hidden rounded-md border border-border">
+            {([[true, "Candles"], [false, "Line"]] as const).map(([v, word]) => (
+              <button key={word} type="button" onClick={() => setCandles(v)} aria-pressed={candles === v} className={`min-h-11 px-2 py-1 font-mono text-xs sm:min-h-0 ${candles === v ? "bg-surface-2 text-fg" : "text-muted"}`}>
+                {word}
+              </button>
+            ))}
+          </div>
+        )}
+        <button type="button" onClick={() => setLog((v) => !v)} aria-pressed={log} className={chipClass(log)} title="Log scale: equal moves in percent take equal height">
+          Log scale
+        </button>
+        {sessionsRead && (
+          <button type="button" onClick={toggleExtended} aria-pressed={showExt} className={chipClass(showExt)} title="Pre-market (from 4:00 AM ET) and after hours (to 8:00 PM ET), drawn faint in 30-minute bars; the price scale follows the regular session">
+            Extended hours
           </button>
         )}
-        <button type="button" onClick={() => setLog((v) => !v)} aria-pressed={log} className={chipClass(log)}>
-          {log ? "Log scale" : "Linear scale"}
-        </button>
         {!intra && (
           <button type="button" onClick={() => setShowVerdict((v) => !v)} aria-pressed={showVerdict} className={chipClass(showVerdict)} title="The BUY / NOT A BUY verdict replayed on each day: a band along the foot of the chart">
             BUY history
@@ -836,7 +837,7 @@ export function PriceChart({
       <div data-chart-stack="" className="touch-pan-y">
       <div
         key="plot"
-        className="relative h-[calc(var(--plot-h)+6rem)] w-full touch-pan-y rounded-md sm:h-[var(--plot-h)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        className="relative h-[calc(var(--plot-h)+6rem)] w-full touch-pan-y rounded-md sm:h-[var(--plot-h)] lg:h-[calc(var(--plot-h)+8rem)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         style={{ "--plot-h": `${plotPx}px` } as CSSProperties}
         ref={plotRef}
         role="group"
@@ -860,7 +861,7 @@ export function PriceChart({
           <Suspense fallback={skeleton}>
             <LwcPlot spec={plotSpec} className="h-full w-full" hoverAt={kbAt} onHover={onPlotHover} onGeo={geo.set} onClickObject={onRing}>
               <FlagLayer geo={geo} rows={catRows} placeOf={placeOf} active={card?.t ?? null} onHover={(st) => setCatHover(st)} onPin={(st) => setCatPin((cur) => (cur && cur.t === st.t && cur.future === st.future ? null : st))} />
-              <ReadOut store={hover} tip={(i, id) => tip({ active: true, payload: [{ payload: dataOfRow[i] as Record<string, unknown> }] }, id)} width={plotW} axisWidth={yw} hidden={!!card} />
+              <ReadOut store={hover} tip={(i, id) => tip({ active: true, payload: [{ payload: dataOfRow[i] as Record<string, unknown> }] }, id)} width={plotW} axisWidth={yw} hidden={!!card} top={44} />
               {card && <CatalystCard stack={card} left={card.x} width={plotRef.current?.clientWidth ?? 320} pinned={!!catPin} onClose={() => setCatPin(null)} />}
             </LwcPlot>
           </Suspense>
@@ -921,7 +922,7 @@ export function PriceChart({
         {shownPanes.includes("bbands") ? " · Bollinger pane: %B (blue, right axis: 0% on the lower band, 100% on the upper) and bandwidth (gold, left axis: band gap over the 20-day average)" : ""}
         {spec?.live ? " · the newest bar moves with each streamed trade (volume only from fetched bars, so a bar built from trades shows none until the next read)" : ""}
         {prevClose != null ? ` · dashed line: ${prevWord}` : ""} · tag on the right: the newest price
-        {bands.length ? " · shaded: pre-market (blue), after hours (purple), overnight (grey)" : ""}
+        {bands.length ? " · shaded and faint: pre-market and after hours, in 30-minute bars (the price scale follows the regular session, so a far print can sit past its edge)" : ""}
         {separators.length ? " · dotted lines: a new trading day (nights, weekends and holidays take no room on the time axis)" : ""}
         {cmp && compare ? ` · orange: ${compare.label}, started level with the price (${compare.label} ${signedFixed(cmp.them * 100, 1)}% against ${signedFixed(cmp.own * 100, 1)}% over the shared days; a description, not a signal)` : ""}
         {showRel && rel ? ` · dashed purple: price relative to ${benchName ?? "the benchmark"}, started level with the price (rising means it did better)` : ""}
@@ -929,9 +930,9 @@ export function PriceChart({
         {onlySessions ? " · the price is dimmed except on days with a switched-on catalyst" : ""}
         {!intra && showVerdict && band.runs.length ? ` · band along the foot: the BUY / NOT A BUY verdict replayed on each day (green BUY, grey NOT A BUY, red NOT A BUY on a sell reading; a triangle where it changed${band.changes.length > 40 ? `, left out here: ${band.changes.length} changes in this window` : ""})` : ""}
         {liqMark ? ` · triangle on the last bar: forced closes on OKX in the last ${liqMark.minutes} minutes (red down: longs closed more, green up: shorts)` : ""}
-        {candles && ohlc && !drawCandles ? (rows.length > 400 ? " · candles from 1Y and shorter windows" : " · a line here: candles need 4 px a bar, and this window is too narrow for them") : ""}. {intra ? "Last" : "Last close"} {num(last?.c, digits)}
+        {candles && ohlc && !drawCandles ? (rows.length > 400 ? " · candles from 1Y and shorter windows" : " · a line here: candles need 4 px a bar, and this window is too narrow for them") : ""}. {intra ? "Last" : "Last close"} {num(newest?.c ?? last?.c, digits)}{intra && newest && newest.s && newest.s !== "regular" && !showExt ? ` (${SESSION_NAME[newest.s].toLowerCase()}, not drawn: "Extended hours" shows it)` : ""}
         {intra
-          ? `${prevClose != null && last ? ` (${pctTxt(last.c / prevClose - 1, 2)} vs ${prevWord})` : ""}. ${rows.length} ${shownWord} bars${shownMs !== readMs && ibars ? `, each added up from the source's ${spec?.barWord} bars (${ibars.length} read)` : ""} from ${intraday.series?.source ?? "the source"}, times in ${zone.label}, nights and weekends left out of the time axis${intraday.series ? `, read ${timeText(intraday.series.readAt)}` : ""}${intraday.series?.badPrints ? `; ${intraday.series.badPrints} bad print${intraday.series.badPrints === 1 ? "" : "s"} left out` : ""}.`
+          ? `${prevClose != null && last ? ` (${pctTxt((newest?.c ?? last.c) / prevClose - 1, 2)} vs ${prevWord})` : ""}. ${rows.length} ${shownWord} bars${shownMs !== readMs && ibars ? `, each added up from the source's ${spec?.barWord} bars (${ibars.length} read)` : ""} from ${intraday.series?.source ?? "the source"}, times in ${zone.label}, nights and weekends left out of the time axis${intraday.series ? `, read ${timeText(intraday.series.readAt)}` : ""}${intraday.series?.badPrints ? `; ${intraday.series.badPrints} bad print${intraday.series.badPrints === 1 ? "" : "s"} left out` : ""}.`
           : `${prevBar ? (last?.noPrev ? ` (no day change: the chart has no bar for ${last.noPrev}, the session before)` : ` (${pctTxt(last?.chg, 2)} on the day)`) : ""}. Ten years of daily bars are loaded.`}
       </p>
       {!intra && showVerdict && band.runs.length > 0 && (
@@ -974,7 +975,7 @@ export function PriceChart({
             </li>
           )}
           <li>
-            Intraday spans: 1D reads 1-minute bars and draws 5-minute ones (15-minute for coins, currencies and futures, which trade around the clock; stocks and funds include pre-market from 4:00 AM and after hours to 8:00 PM ET, shaded; Yahoo gives no overnight bars, so overnight trades appear only as they stream), 5D reads 5-minute bars and draws 30-minute ones (1-hour around the clock), 1M reads 30-minute bars (hourly for coins: Coinbase has no 30-minute candles) and draws 1-hour ones (4-hour around the clock). A drawn bar adds up the bars read inside it (first open, highest high, lowest low, last close, summed volume) and never spans two days or the pre-market, regular and after-hours parts; the summary line, the last price and the previous close are read from the bars before they are added up. The time axis is a session axis: nights, weekends and holidays take no room (a thin line marks each new day), and a missing bar inside a session leaves its slot empty with every line broken there, never drawn across it. Stocks, funds, futures and currencies read Yahoo; coins read Coinbase's candles, in UTC. On 1D and 5D each streamed trade (Yahoo, Coinbase or Pyth, whichever is newer) moves the newest bar's high, low and close, and a trade past the bar's end starts the next bar; a trade older than the newest bar is ignored, and a price five times or a fifth of the last close is treated as a bad print. The bars are read again every minute on 1D (every two on 5D) and the fresh read replaces the built ones. Averages, bands, VWAP (from the window's first bar) and the lower panes are computed on the drawn bars themselves, and one is drawn only when the chart has the bars it needs (SMA 200 needs 200, MACD 34, RSI 15; its chip says so otherwise); the 52-week lines, the tested range and catalyst flags need daily history and are hidden. The register's tests were run on daily bars, so none of them applies here.
+            Intraday spans: 1D reads 1-minute bars and draws 5-minute ones (15-minute for coins, currencies and futures, which trade around the clock; a stock's 1D shows the regular session, and "Extended hours" adds pre-market from 4:00 AM and after hours to 8:00 PM ET, shaded and faint, added up into 30-minute bars and left out of the price scale's range; Yahoo gives no overnight bars, so overnight trades appear only as they stream), 5D reads 5-minute bars and draws 30-minute ones (1-hour around the clock), 1M reads 30-minute bars (hourly for coins: Coinbase has no 30-minute candles) and draws 1-hour ones (4-hour around the clock). A drawn bar adds up the bars read inside it (first open, highest high, lowest low, last close, summed volume) and never spans two days or the pre-market, regular and after-hours parts; the summary line, the last price and the previous close are read from the bars before they are added up. The time axis is a session axis: nights, weekends and holidays take no room (a thin line marks each new day), and a missing bar inside a session leaves its slot empty with every line broken there, never drawn across it. Stocks, funds, futures and currencies read Yahoo; coins read Coinbase's candles, in UTC. On 1D and 5D each streamed trade (Yahoo, Coinbase or Pyth, whichever is newer) moves the newest bar's high, low and close, and a trade past the bar's end starts the next bar; a trade older than the newest bar is ignored, and a price five times or a fifth of the last close is treated as a bad print. The bars are read again every minute on 1D (every two on 5D) and the fresh read replaces the built ones. Averages, bands, VWAP (from the window's first bar) and the lower panes are computed on the drawn bars themselves, on the regular session only, with the sessions before the window in front of them (the 5D read's 5-minute bars before a 1D, the 1M read's 30-minute bars before a 5D, added up the same way), so an average is drawn from the first bar; one is drawn only when the chart has the bars it needs (SMA 200 needs 200, MACD 34, RSI 15; its chip says so otherwise); the 52-week lines, the tested range and catalyst flags need daily history and are hidden. The register's tests were run on daily bars, so none of them applies here.
           </li>
           <li>
             Catalysts: each chip is a layer of dated events read from what the site already has stored (no request leaves the site when this page opens). A chip with nothing stored for this asset is drawn disabled and says why. Most stores are short or partial (the newest 8-K only, the newest 12 Form 4 filings, 60 days of halts, six short interest reports, 180 days of headlines), so an empty stretch is not a quiet history; each live chip's hover text says what its record covers. Big-move days are computed from the bars on this chart: a close at least twice the root-mean-square of the prior 60 daily moves. A flag's two moves are what followed that one event; no typical move per event type is shown, because no registered study of them exists yet. Flags are context, not signals.
@@ -988,6 +989,39 @@ export function PriceChart({
       </Fold>
     </div>
   );
+}
+
+/**
+ * charts3 item 3: the next span's read (5D before a 1D, 1M before a 5D), for the averages' warm-up. The server keeps one
+ * read for every viewer (2 and 10 minutes); this asks once and again every ten minutes. No read, no warm-up: the
+ * averages then start at their 20th bar, as before.
+ */
+function useWarmRead(market: { id: string; kind: "equity" | "crypto" | "fx" | "futures" } | null, intra: IntradaySpan | null): { bars: IntradayBar[]; readMs: number } | null {
+  const fetchIntraday = useServerFn(loadIntraday);
+  const span = intra === "1D" || intra === "5D" ? WARM_SPAN[intra] : null;
+  const id = market?.id ?? null;
+  const kind = market?.kind ?? null;
+  const key = `${id}|${kind}|${span}`;
+  const [got, setGot] = useState<{ key: string; bars: IntradayBar[]; readMs: number } | null>(null);
+  useEffect(() => {
+    if (!id || !kind || !span) return;
+    let alive = true;
+    const go = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      fetchIntraday({ data: { id, kind, span } })
+        .then((r) => {
+          if (alive && !("error" in r)) setGot({ key: `${id}|${kind}|${span}`, bars: r.bars, readMs: r.barMs });
+        })
+        .catch(() => undefined);
+    };
+    go();
+    const t = window.setInterval(go, 10 * 60_000);
+    return () => {
+      alive = false;
+      window.clearInterval(t);
+    };
+  }, [fetchIntraday, id, kind, span]);
+  return got && got.key === key ? got : null;
 }
 
 /**

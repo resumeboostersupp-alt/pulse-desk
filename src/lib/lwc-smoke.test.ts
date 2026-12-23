@@ -111,3 +111,45 @@ test("charts2-b item 1: pan and zoom: drag, wheel and pinch on; a zoom shows the
     dom.undo();
   }
 });
+
+test("charts3 item 6: the legend draws the newest bar's figures and each line's value, then the hovered bar's", async () => {
+  const dom = installFakeDom({ width: 720, height: 344 });
+  let made: { remove(): void } | null = null;
+  try {
+    const { PlotEngine } = await import("./lwc-apply.ts");
+    const { pricePlot, num } = await import("./price-plot.ts");
+    const { PAL, fixtureInput } = await import("./price-plot.fixture.ts");
+    const box = dom.doc.createElement("div") as unknown as FakeElement;
+    box.box = { width: 720, height: 344 };
+    dom.doc.body.appendChild(box);
+    const engine = new PlotEngine(box as unknown as HTMLElement, { onHover: () => {} });
+    made = engine;
+    const inp = fixtureInput({ legendTitle: "CAL · 30-minute", watermark: "CAL", lines: [{ id: "sma20", key: "sma20", color: "series-amber", width: 2, label: "SMA 20" }] });
+    const spec = pricePlot(inp, PAL, { pan: false });
+    engine.apply(spec);
+    await dom.pump(8);
+    const rows = inp.data.filter((r) => !r.gap) as Array<Record<string, number>>;
+    const lastRow = rows[rows.length - 1];
+    const words = (lg: ReturnType<typeof engine.legendRows>) => (lg?.rows ?? []).map((r) => r.map((x) => x.text).join(" "));
+    const now = words(engine.legendRows());
+    assert.equal(now[0], `CAL · 30-minute O ${num(lastRow.o, 3)} H ${num(lastRow.h, 3)} L ${num(lastRow.l, 3)} C ${num(lastRow.c, 3)} Vol ${(lastRow.v / 1e3).toFixed(1)}K`);
+    assert.equal(now[1], `SMA 20 ${num(lastRow.sma20, 3)}`);
+    // Each line's words are in its own colour.
+    assert.equal(engine.legendRows()?.rows[1][0].color, PAL["series-amber"]);
+    // Drawn on the canvas, with the watermark.
+    const texts = box.all().filter((e) => e.tagName === "CANVAS").flatMap((c) => c.log).filter(([m]) => m === "fillText").map(([, t]) => String(t));
+    assert.ok(texts.includes("CAL · 30-minute"), texts.join("|"));
+    assert.ok(texts.includes("CAL"), "the watermark");
+    // The keyboard crosshair on bar 10: the legend follows it.
+    engine.crosshairAt(10);
+    assert.match(words(engine.legendRows())[0], new RegExp(`C ${num(rows[10].c, 3).replace(".", "\\.")} `));
+    engine.crosshairAt(null);
+    assert.equal(words(engine.legendRows())[0], now[0]);
+    engine.remove();
+    made = null;
+  } finally {
+    if (made) made.remove();
+    await dom.pump(2);
+    dom.undo();
+  }
+});

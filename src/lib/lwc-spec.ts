@@ -7,9 +7,9 @@ import type { CandlePoint, HistPoint, LinePoint, Slot, Whitespace } from "./lwc-
 export type Dash = "solid" | "dot" | "dash" | "wide" | "sparse";
 
 export type SeriesSpec =
-  | { id: string; type: "candles"; pane: number; data: ReadonlyArray<CandlePoint | Whitespace>; up: string; down: string }
+  | { id: string; type: "candles"; pane: number; data: ReadonlyArray<CandlePoint | Whitespace>; up: string; down: string; noScale?: boolean }
   | { id: string; type: "area"; pane: number; data: ReadonlyArray<LinePoint | Whitespace>; color: string; top: string; bottom: string; width: number }
-  | { id: string; type: "line"; pane: number; data: ReadonlyArray<LinePoint | Whitespace>; color: string; width: number; dash?: Dash; scale?: "left" | "right"; marker?: boolean }
+  | { id: string; type: "line"; pane: number; data: ReadonlyArray<LinePoint | Whitespace>; color: string; width: number; dash?: Dash; scale?: "left" | "right"; marker?: boolean; noScale?: boolean }
   | { id: string; type: "hist"; pane: number; data: ReadonlyArray<HistPoint | Whitespace>; color: string };
 
 /** A level across a pane (previous close, 52-week lines, pivots, the RSI 70 and 30 lines), with its value on the axis when `axis`. */
@@ -38,6 +38,27 @@ export type DecorSpec = {
   cuts?: ReadonlyArray<{ at: number; color: string }>;
   /** Words at the top right of the pane (the days ahead). */
   corner?: { text: string; color: string; from: number };
+  /** charts3: the symbol, large and faint, in the middle of the pane. */
+  watermark?: { text: string; color: string };
+};
+
+/**
+ * charts3: the legend along the price pane's top left: the hovered bar's (or the newest bar's) open, high, low, close
+ * and volume, then each drawn line's value in its own colour. Read by the engine from the series it draws, so it
+ * follows the crosshair without redrawing the page.
+ */
+export type LegendSpec = {
+  title: string;
+  /** Which series has the bars ("price") and which the volume. */
+  ohlc: boolean;
+  volume: string | null;
+  items: ReadonlyArray<{ series: string; label: string; color: string }>;
+  text: string;
+  muted: string;
+  up: string;
+  down: string;
+  /** A price in the legend, at the page's price digits (the axis may round to fewer). */
+  price: (v: number) => string;
 };
 
 export type PaneSpec = {
@@ -48,6 +69,8 @@ export type PaneSpec = {
   range?: readonly [number | null, number | null];
   /** A second scale on the left with its own format (the Bollinger pane's bandwidth). */
   left?: { format: (v: number) => string; range?: readonly [number | null, number | null] };
+  /** charts3: a share of the plot's height this pane keeps at least (the volume pane: a fifth), above `height`. */
+  share?: number;
   label: string;
   decor?: DecorSpec;
 };
@@ -71,6 +94,8 @@ export type PlotSpec = {
   colors: PlotColors;
   /** charts2-b: pan and zoom (mouse wheel, pinch, drag) with kinetic scroll on touch. */
   pan: boolean;
+  /** charts3: the legend along the top left of the price pane. */
+  legend?: LegendSpec;
 };
 
 /** Where the pointer (or the keyboard, or a finger) has put the crosshair: the drawn bar, the pointer's place in the plot (px), and the id of a marker under it. */

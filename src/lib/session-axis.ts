@@ -76,8 +76,11 @@ export type AggBar = AxisBar & {
  * so an hour bar is 9:30-10:30 like the exchange's own), or the day's first bar when it has no regular one. A bucket
  * with no read bar is not drawn (no bar is made up). `ms` equal to the read's bar returns the bars unchanged.
  */
-export function aggregateBars(bars: readonly AxisBar[], ms: number, readMs: number, tz: string): AggBar[] {
-  if (!(ms > readMs)) return bars.map((b) => ({ ...b, n: 1, lastT: b.t }));
+export function aggregateBars(bars: readonly AxisBar[], ms: number, readMs: number, tz: string, extMs?: number): AggBar[] {
+  // charts3: pre-market and after hours can be added up into a coarser bar (`extMs`, 30 minutes on a stock's 1D), so
+  // their few prints take a few slots instead of 40% of the width; the regular session keeps `ms`.
+  const msOf = (s: AxisBar["s"]) => (extMs != null && extMs > ms && s != null && s !== "regular" ? extMs : ms);
+  if (!(ms > readMs) && !(extMs != null && extMs > readMs && bars.some((b) => b.s != null && b.s !== "regular"))) return bars.map((b) => ({ ...b, n: 1, lastT: b.t }));
   // Each day's anchor: its first regular bar, or its first bar when it has none.
   const anchor = new Map<string, number>();
   const firstAny = new Map<string, number>();
@@ -94,7 +97,8 @@ export function aggregateBars(bars: readonly AxisBar[], ms: number, readMs: numb
     if (!(Number.isFinite(b.c) && b.c > 0)) continue;
     const d = localDay(b.t, tz);
     const a = anchor.get(d) ?? firstAny.get(d) ?? b.t;
-    const k = Math.floor((b.t - a) / ms);
+    const m = msOf(b.s);
+    const k = Math.floor((b.t - a) / m);
     const p = `${d}|${b.s ?? ""}`;
     if (p !== part) {
       part = p;
@@ -115,7 +119,7 @@ export function aggregateBars(bars: readonly AxisBar[], ms: number, readMs: numb
     key = kk;
     // A part's first bucket can start before the part does (after hours from 16:00 on an hour anchored at 9:30): it
     // starts at the part's first read bar, so no bar is dated before any of its trades.
-    const bar: AggBar = { t: Math.max(a + k * ms, partStart), c: b.c, o: b.o ?? b.c, h: b.h ?? b.c, l: b.l ?? b.c, n: 1, lastT: b.t };
+    const bar: AggBar = { t: Math.max(a + k * m, partStart), c: b.c, o: b.o ?? b.c, h: b.h ?? b.c, l: b.l ?? b.c, n: 1, lastT: b.t };
     if (b.v != null) bar.v = b.v;
     if (b.s) bar.s = b.s;
     if (b.live) bar.live = true;
@@ -145,7 +149,10 @@ export type Axis = {
  * empty slot. Times past the last bar (the next 30 days of catalysts, the 12-month range's end) are placed one slot a
  * weekday for markets that close at weekends, one a day for coins.
  */
-export function sessionAxis(bars: readonly { t: number }[], o: { barMs: number | null; tz: string; weekdays: boolean; missing?: readonly boolean[] }): Axis {
+export function sessionAxis(bars: readonly { t: number; s?: AxisBar["s"] | null }[], o: { barMs: number | null; tz: string; weekdays: boolean; missing?: readonly boolean[]; extMs?: number | null }): Axis {
+  // charts3: a coarser pre-market or after-hours bar (aggregateBars' extMs) is one slot long, so the step after it is
+  // counted in its own length.
+  const msAt = (i: number): number | null => (o.barMs && o.extMs && bars[i].s != null && bars[i].s !== "regular" ? Math.max(o.barMs, o.extMs) : o.barMs);
   const xs: number[] = [];
   const holes: number[] = [];
   const sessions: Axis["sessions"] = [];
@@ -157,7 +164,7 @@ export function sessionAxis(bars: readonly { t: number }[], o: { barMs: number |
     if (i > 0) {
       const sameDay = day === days[i - 1];
       let step = 1;
-      if (o.barMs && sameDay) step = Math.max(1, Math.round((t - bars[i - 1].t) / o.barMs));
+      if (o.barMs && sameDay) step = Math.max(1, Math.round((t - bars[i - 1].t) / (msAt(i - 1) as number)));
       if (!o.barMs && o.missing?.[i]) step = 2;
       for (let k = 1; k < step; k++) holes.push(x + k);
       x += step;

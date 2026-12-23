@@ -59,12 +59,12 @@ export function useStoreFact<T, R extends string | number | boolean | null>(stor
  * The read-out for the bar under the crosshair: `tip(i, objectId)` is its content (objectId: a marker under the pointer,
  * such as the forced-closes mark). It takes the upper corner away from the pointer; `axisWidth` keeps it off the price axis.
  */
-export function ReadOut({ store, tip, width, axisWidth, hidden }: { store: HoverStore; tip: (i: number, objectId: string | null) => ReactNode; width: number; axisWidth: number; hidden?: boolean }) {
+export function ReadOut({ store, tip, width, axisWidth, hidden, top = 4 }: { store: HoverStore; tip: (i: number, objectId: string | null) => ReactNode; width: number; axisWidth: number; hidden?: boolean; /** charts3: px from the plot's top (under the legend). */ top?: number }) {
   const h = useStoreValue(store, null);
   if (!h || hidden || h.i < 0) return null;
   const side = h.x == null ? "right" : tipSide(h.x, 0, Math.max(1, width - axisWidth));
   return (
-    <div className="pointer-events-none absolute top-1 z-10" style={side === "right" ? { right: axisWidth + 4 } : { left: 4 }} aria-hidden="true" data-crosshair="">
+    <div className="pointer-events-none absolute z-10" style={side === "right" ? { right: axisWidth + 4, top } : { left: 4, top }} aria-hidden="true" data-crosshair="">
       {tip(h.i, h.objectId)}
     </div>
   );
