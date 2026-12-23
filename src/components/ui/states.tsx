@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { readFailedText } from "@/lib/tabs34/read-failed";
 
 /**
  * Loading, empty and failed, said the same way on every tab (UI/UX round 2, 2026-12-07).
@@ -54,6 +55,20 @@ export function EmptyState({ title, reason, next, action, className = "" }: { ti
       )}
       {action && <div className="mt-2">{action}</div>}
     </div>
+  );
+}
+
+/**
+ * tabs34: the one line every list shows when its read failed, instead of an empty state that says nothing is built yet
+ * ("Today's 10 is not built yet: The database did not answer."). The server's own words, often a raw error, go in the
+ * hover title, not the text. Words: readFailedText (src/lib/tabs34/read-failed.ts).
+ */
+export function ReadFailed({ what, detail, className = "" }: { what: string; detail?: string | null; className?: string }) {
+  return (
+    <p role="status" data-read-failed="" title={detail ?? undefined} className={`text-sm text-muted ${className}`}>
+      <span aria-hidden="true" className="mr-1 text-down">!</span>
+      {readFailedText(what)}
+    </p>
   );
 }
 

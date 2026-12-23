@@ -110,7 +110,7 @@ test("Enter on a focused row that folds open or opens a card presses the row its
     ["components/options-unusual.tsx", 'aria-expanded={open === key} tabIndex={ri === 0 ? 0 : -1}'],
     ["components/props-week.tsx", "aria-expanded={isOpen} tabIndex={ri === 0 ? 0 : -1}"],
     ["components/picks.tsx", 'tabIndex={onOpen ? (ri === 0 ? 0 : -1) : undefined} data-row-click'],
-    ["components/screen-history.tsx", 'tabIndex={ri === 0 ? 0 : -1} data-row-click=""'],
+    ["components/screen-history-body.tsx", 'tabIndex={ri === 0 ? 0 : -1} data-row-click=""'],
     ["components/ui/data-table.tsx", 'tabIndex={onRowClick ? (ri === 0 ? 0 : -1) : undefined} data-row-click'],
   ]) assert.ok(src(f).includes(mark), f);
 });

@@ -29,7 +29,7 @@ const LONG_DEBT: Readonly<Record<string, number>> = {
   "picks-history.tsx": 1,
   "spikes.tsx": 1,
   "options-flow.tsx": 1,
-  "revenue-lag.tsx": 1,
+  "revenue-lag-body.tsx": 1,
   "works.tsx": 3,
 };
 

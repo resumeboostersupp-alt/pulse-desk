@@ -14,7 +14,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { CopyNote, useStoredRead } from "@/components/ui/stored-copy";
 import { useUrlState } from "@/components/ui/use-url-state";
 import { CsvButton } from "@/components/ui/csv-button";
-import { Skeleton } from "@/components/ui/states";
+import { ReadFailed, Skeleton } from "@/components/ui/states";
 import { loadExplosiveBoardView, type ExplosiveBoardLoad } from "@/lib/explosive-board.functions";
 import type { BoardLoad, ExplosiveBoard as Board } from "@/lib/explosive-board.server";
 import { readSavedExplosive } from "@/lib/saved-explosive";
@@ -129,7 +129,8 @@ export function ExplosiveBoard({ onOpen }: { onOpen?: Open }) {
           {loading ? (
             <Skeleton rows={8} label="Loading the board" />
           ) : !board ? (
-            <p className="text-sm text-muted">No board has been built yet{problem ? ` (${problem})` : ""}. It is built after each session's close.</p>
+            // tabs34: a failed read said "No board has been built yet (The database did not answer.)".
+            problem ? <ReadFailed what="The board" detail={problem} /> : <p className="text-sm text-muted">No board has been built yet. It is built after each session&apos;s close.</p>
           ) : (
             <>
               {savedAt && <p className="mb-2 text-xs text-muted">{savedLabel(savedAt)}: the database did not answer.</p>}

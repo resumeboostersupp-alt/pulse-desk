@@ -8,7 +8,7 @@ import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 import { dayCloseAt } from "@/lib/display-text";
 import { LiveQuote } from "@/components/ui/live-quote";
-import { EmptyState, Skeleton } from "@/components/ui/states";
+import { EmptyState, ReadFailed, Skeleton } from "@/components/ui/states";
 import { Day, Plain, TrustLine } from "@/components/plain/plain";
 import { Terms } from "@/components/plain/term";
 import { BIG_MOVE_WHAT, plainBigMove } from "@/lib/plain/say";
@@ -137,7 +137,9 @@ export function BigMoveList({ groups = ["stocks", "coins", "futures"], classes, 
     });
   }, [load, groups, classes, band]);
   if (loading) return <Skeleton rows={6} label="Loading the big-move list" />;
-  if (!load?.view) return <EmptyState title="The big-move list is not built yet" reason={load?.unavailable ?? "The collector builds it after each session's reads."} />;
+  // tabs34: a failed read said "The big-move list is not built yet" with the error as its reason.
+  if (!load?.view && load?.unavailable) return <ReadFailed what="The big-move list" detail={load.unavailable} />;
+  if (!load?.view) return <EmptyState title="The big-move list is not built yet" reason="The collector builds it after each session's reads." />;
   const tally = load.tally;
   return (
     <div className="space-y-4">

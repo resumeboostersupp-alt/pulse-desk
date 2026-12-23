@@ -243,7 +243,7 @@ export function Under10Wide() {
             onClose={() => setOpen(null)}
             onStep={(by) => setOpen(shown[Math.min(shown.length - 1, Math.max(0, at + by))].s)}
           >
-            <SetupSummary row={openRow} x={setups.get(openRow.s)} view={setupLoad.view} />
+            <SetupSummary row={openRow} x={setups.get(openRow.s)} view={setupLoad.view} unavailable={setupLoad.unavailable} />
             <GrowthCardFor key={openRow.s} symbol={openRow.s} name={openRow.n} heading={false} />
             <p className="mt-2 text-xs text-muted">
               <a href={marketHref(openRow.s)} className="underline decoration-border underline-offset-2 hover:text-fg hover:decoration-fg">Open {openRow.s}&apos;s page</a> for its chart, filings, options and news. {NO_LIVE_RECORD[0].toUpperCase()}{NO_LIVE_RECORD.slice(1)}.

@@ -9,6 +9,7 @@ import { explosiveClosesOnly } from "@/lib/explosive-closes-results";
 import { inHundred } from "@/lib/explosive4";
 import { Fold } from "@/components/ui/fold";
 import { Pill } from "@/components/ui/pill";
+import { ReadFailed } from "@/components/ui/states";
 
 const H = explosiveClosesOnly.history;
 const pc = (x: number | null | undefined) => (x == null ? "–" : `${(x * 100).toFixed(1)}%`);
@@ -32,7 +33,8 @@ function Body() {
         a live record that starts with the {CLOSES_FIRST_DAY} close, so it does not replace the list above.
       </p>
       {load === undefined ? <p className="text-muted">Loading…</p> : null}
-      {load === null || (load && !view) ? <p className="text-muted">{load?.unavailable ?? "Nothing is stored yet: the new step writes its first list after the next stored session."}</p> : null}
+      {/* tabs34: a failed read (load null) said "Nothing is stored yet". */}
+      {load === null || (load && !view && load.unavailable) ? <ReadFailed what="The closes-only list" detail={load?.unavailable ?? null} className="text-xs" /> : load && !view ? <p className="text-muted">Nothing is stored yet: the new step writes its first list after the next stored session.</p> : null}
       {view ? (
         <>
           <p className="font-semibold">Highest chances of a 25% move either way within 10 trading days, {view.day} close ({view.scored.toLocaleString("en-US")} stocks scored):</p>

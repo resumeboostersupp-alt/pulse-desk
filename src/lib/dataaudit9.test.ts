@@ -303,5 +303,5 @@ test("H1b: the Positions table's since-paid reads the splits on file after the d
   assert.ok(Math.abs((positionRows([{ ...h[0], since: undefined }], prices, splits, "2026-12-14")[0].sincePaid as number) + 0.45) < 1e-12);
   const server = readFileSync("src/lib/holdings-extra.server.ts", "utf8");
   assert.match(server, /from marketstack_splits where symbol = any\(\$\{symbols\}::text\[\]\)/);
-  assert.match(readFileSync("src/components/holdings-extra.tsx", "utf8"), /\(sym\) => extra\?\.rows\[sym\]\?\.splits/);
+  assert.match(readFileSync("src/components/holdings-extra-body.tsx", "utf8"), /\(sym\) => extra\?\.rows\[sym\]\?\.splits/);
 });

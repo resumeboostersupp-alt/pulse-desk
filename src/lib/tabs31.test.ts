@@ -124,7 +124,7 @@ test("markets: the outside-sources card says what failed and when it is asked ag
 test("after tabs30's live check: bet lines stack on a phone, halts and weather ladders start short, a ticking age is not a change", async () => {
   const b = read("src/components/bet-board.tsx");
   assert.match(b, /className="flex min-h-14 w-full flex-col items-start gap-1 px-3 py-2 text-left sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-4"/, "price and verdict under the question on a phone");
-  const h = read("src/components/halts.tsx");
+  const h = read("src/components/halts-body.tsx");
   assert.match(h, /const phone = usePhoneRows\(8, rows\.length, "halts shown here"\);/);
   assert.match(h, /\{phone\.more \? <div className="max-sm:hidden">\{more\}<\/div> : more\}/, "never two buttons at once on a phone");
   const d = read("src/components/desk.tsx");

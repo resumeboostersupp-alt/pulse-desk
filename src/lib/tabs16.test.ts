@@ -50,7 +50,7 @@ test("the opportunities board shows its kept copy first and asks for a full read
 });
 
 test("long phone pages draw their top first: halts, a page of questions, buying windows, each commodity group", () => {
-  assert.match(src("components/halts.tsx"), /useShowFirst\(all, FIRST_ROWS, "halts"\)/);
+  assert.match(src("components/halts-body.tsx"), /useShowFirst\(all, FIRST_ROWS, "halts"\)/);
   assert.match(src("components/bets.tsx"), /useShowFirst\(result\?\.rows \?\? NO_ROWS, FIRST_ROWS, "questions on this page"\)/);
   assert.match(src("components/bets.tsx"), /\{questionRows\.map\(\(row, index\) =>/);
   const windows = src("components/buying-windows.tsx");
@@ -92,5 +92,5 @@ test("tabs19: Breakout, Strategic and the other leftover columns write the true 
     assert.equal(text, want);
     assert.deepEqual(cellProblems(text), [], `${text} passes the display spec`);
   }
-  for (const f of ["components/options-chain.tsx", "components/options-explorer.tsx", "components/entry-spread.tsx", "components/undervalued-tab.tsx", "components/short-interest.tsx", "components/commodity-companies.tsx"]) assert.match(src(f), /signedMinus\(/, `${f} writes signs with signedMinus`);
+  for (const f of ["components/options-chain.tsx", "components/options-explorer.tsx", "components/entry-spread-body.tsx", "components/undervalued-tab.tsx", "components/short-interest.tsx", "components/commodity-companies.tsx"]) assert.match(src(f), /signedMinus\(/, `${f} writes signs with signedMinus`);
 });

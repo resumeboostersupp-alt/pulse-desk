@@ -116,7 +116,7 @@ test("what lands above other parts holds its place while it loads (live check 50
   assert.match(c("explosive-v2.tsx"), /\{loading && <li className="min-h-\[100dvh\]/);
   assert.match(c("bet-value.tsx"), /\{!board && !failed && <div className="min-h-\[100dvh\]" data-events-held=""/);
   assert.match(c("fx-extra.tsx"), /\{!key && <p className="mt-2 min-h-\[100dvh\]/);
-  for (const f of ["rates-extra.tsx", "market-wide.tsx"]) assert.match(c(f), /view === undefined \? "min-h-\[100dvh\]" : undefined/);
+  for (const f of ["rates-extra-body.tsx", "market-wide.tsx"]) assert.match(c(f), /view === undefined \? "min-h-\[100dvh\]" : undefined/);
   assert.match(c("model-page.tsx"), /register === undefined \? <div className="max-sm:min-h-\[49rem\]"/);
   const desk = c("desk.tsx");
   for (const n of ["Short squeeze watch", "Chain explorer"]) assert.ok(desk.includes(`<PartLoading name="${n}" screen />`), n);

@@ -96,7 +96,7 @@ test("an empty answer names no quiet list, and a first visit says what the next 
 });
 
 test("a stock page asks once for what two of its cards read", () => {
-  for (const f of ["ticker-header.tsx", "company-fundamentals.tsx"]) assert.match(comp(f), /sharedPageRead\(`fundamentals:/, f);
+  for (const f of ["ticker-header.tsx", "company-fundamentals-body.tsx"]) assert.match(comp(f), /sharedPageRead\(`fundamentals:/, f);
   assert.equal(comp("stock-facts.tsx").match(/sharedPageRead\(`stock-facts:/g)?.length, 2);
   assert.match(comp("options-unusual.tsx"), /sharedPageRead\(`options-card:\$\{symbol\}`/);
   for (const f of ["desk.tsx", "drivers-panel.tsx"]) assert.match(comp(f), /sharedPageRead\("macro-readings"/, f);

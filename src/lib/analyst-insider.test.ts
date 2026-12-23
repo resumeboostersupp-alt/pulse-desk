@@ -308,7 +308,7 @@ test("review: every reader-facing sentence avoids advice and prediction words", 
   texts.push(noteFor(readingFor(snap("2026-12-02", MOMENTUM, quiet))));
   const s = buildSnapshot({ symbol: "XYZ", day: "2026-12-02", firstSeen: "2026-12-02T21:00:00Z", momentum: parseMomentum(NONE), insider: parseInsider(NONE), seenBefore: new Set() })!;
   texts.push(noteFor(readingFor(s)));
-  const source = readFileSync(fileURLToPath(new URL("../components/analyst-insider.tsx", import.meta.url)), "utf8");
+  const source = readFileSync(fileURLToPath(new URL("../components/analyst-insider-body.tsx", import.meta.url)), "utf8");
   for (const t of [...texts, source]) {
     assert.doesNotMatch(t, /\bshould\b|\bsignal|bullish|bearish|\bpredict|\bwill (rise|fall|go)|\bconsensus\b|\bEPS\b|\bmomentum\b(?![-"])|\bn\/a\b/i, t.slice(0, 80));
   }

@@ -32,6 +32,7 @@ import { loadCoinSnapshot, loadLiveSnapshot, type Snapshot } from "@/lib/live-mo
 import { LaneOff, sharedLane } from "@/lib/fast-lane";
 import { METAL_SYMBOL } from "@/lib/metal-base";
 import { sharedStreamClient } from "@/lib/stream-client";
+import { seedCoinsFromBoard } from "@/lib/tabs34/coin-seed";
 
 export type { SocketState };
 
@@ -249,6 +250,22 @@ export function useLivePrices(symbols: readonly string[], coinIds: readonly stri
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [symKey, visible]);
 
+  // tabs34: a coin's first price comes from the page's price board (the same stored read every tab starts with), so the
+  // Live tab's Bitcoin and Ether tiles are not "–" for the 3 s the socket or the summary take (live check 04:42: 3.3 s).
+  // Price and trade time only: the board's change is from Yahoo's previous close, not the tiles' 24 hours, so the
+  // change waits for Coinbase. A streamed tick or the summary replaces it as soon as it is newer.
+  useEffect(() => {
+    if (!visible || !coins.length) return;
+    const lane = sharedLane();
+    if (!lane) return;
+    const seed = (rows: readonly unknown[]) => {
+      const at = Date.now();
+      if (seedCoinsFromBoard(rows, coins, states.current, at)) dirty.current = true;
+    };
+    if (lane.lastBoard) seed(lane.lastBoard.rows);
+    return lane.onBoard(seed);
+  }, [coins, visible]);
+
   // Coins with no recent tick: Coinbase's 24-hour summary, one request for all.
   useEffect(() => {
     if (!visible || !coins.length) return;
@@ -257,7 +274,8 @@ export function useLivePrices(symbols: readonly string[], coinIds: readonly stri
       const now = Date.now();
       const need = coins.filter((id) => {
         const s = states.current.get(id);
-        return !s || s.asOf == null || now - s.asOf > LIVE_MS;
+        // tabs34: a price seeded from the board has no 24-hour base yet; the summary supplies it.
+        return !s || s.asOf == null || now - s.asOf > LIVE_MS || s.base == null;
       });
       if (!need.length) return;
       try {

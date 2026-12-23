@@ -4552,4 +4552,6 @@ export const SITE_MAP: Readonly<Record<string, readonly SiteSection[]>> = {
 };
 
 /** Each page's headings as plain text, for the palette. */
-export const SITE_SECTIONS: Readonly<Record<string, readonly string[]>> = Object.fromEntries(Object.entries(SITE_MAP).map(([id, list]) => [id, list.map((s) => s.text)]));
+// tabs34: one week's NFL matchups ("MIN at NE") and one day's weather stations ("Chicago Midway, daily high") are that
+// read's data, not sections: the command palette does not offer them (datedHeading in tab-finder-logic.ts).
+export const SITE_SECTIONS: Readonly<Record<string, readonly string[]>> = Object.fromEntries(Object.entries(SITE_MAP).map(([id, list]) => [id, list.map((s) => s.text).filter((t) => !/^[A-Z]{2,4} at [A-Z]{2,4}(division game)?$|^[A-Z][^,]{2,60}, daily (high|low)$/.test(t.replace(/\s+/g, " ").trim()))]));

@@ -27,7 +27,7 @@ import { CopyNote, useStoredRead } from "@/components/ui/stored-copy";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 import { LiveQuote } from "@/components/ui/live-quote";
-import { EmptyState, Skeleton } from "@/components/ui/states";
+import { EmptyState, ReadFailed, Skeleton } from "@/components/ui/states";
 import { Plain } from "@/components/plain/plain";
 import { plainBigMove } from "@/lib/plain/say";
 
@@ -151,7 +151,9 @@ export function ExplosiveToday({ onOpen }: { onOpen?: OpenStock }) {
   // The deals and tightest-Bollinger facts for the rows on screen (the first 60 when the whole list is open).
   const context = useTodayContext(rows.slice(0, all ? 60 : 10).map((r) => r.id));
   if (loading) return <Skeleton rows={6} label="Loading today's list" className="min-h-[100dvh]" />;
-  if (!view || !view.rows.length) return <EmptyState title="Today's list is not built yet" reason={load?.unavailable ?? view?.note ?? "The collector builds it after each session's reads."} />;
+  // tabs34: a failed read said "Today's list is not built yet" with the error as its reason.
+  if (!view && load?.unavailable) return <ReadFailed what="Today's list" detail={load.unavailable} />;
+  if (!view || !view.rows.length) return <EmptyState title="Today's list is not built yet" reason={view?.note ?? "The collector builds it after each session's reads."} />;
   const filtered = filters.minDollars > 0 || filters.minPrice > 0 || filters.hideUnread;
   const shown = all ? rows : rows.slice(0, 10);
   const under10 = view.rows.slice(0, 10).filter((r) => r.price < 10).length;

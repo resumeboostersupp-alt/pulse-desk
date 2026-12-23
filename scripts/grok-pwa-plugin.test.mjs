@@ -25,16 +25,18 @@ test("injects before </head>", () => {
   const out = injectGrokPwaHead("<html><head><title>x</title></head><body></body></html>");
   assert.match(out, /rel="manifest"/);
   assert.match(out, /apple-touch-icon/);
-  assert.match(out, /grok-app-builder\/extensions\.js/);
+  // tabs34: the grok.com banner script is never added (a third-party request on every load).
+  assert.doesNotMatch(out, /grok-app-builder\/extensions\.js/);
+  assert.doesNotMatch(out, /grok\.com/);
   assert.ok(out.indexOf("manifest") < out.indexOf("</head>"));
 });
 
-test("injects the extensions script without a project id", () => {
+test("adds no extensions script and no project tags without a project id", () => {
   const out = injectGrokPwaHead("<html><head></head></html>", {
     appName: "Demo",
     projectId: "",
   });
-  assert.match(out, /src="https:\/\/grok\.com\/grok-app-builder\/extensions\.js" defer/);
+  assert.doesNotMatch(out, /extensions\.js/);
   assert.doesNotMatch(out, /grok-project-id/);
   assert.doesNotMatch(out, /data-project-id/);
   assert.doesNotMatch(out, /property="grok:app_id"/);
@@ -46,7 +48,7 @@ test("injects project id on the script and meta when provided", () => {
     projectId: "proj-123",
   });
   assert.match(out, /name="grok-project-id" content="proj-123"/);
-  assert.match(out, /data-project-id="proj-123"/);
+  assert.doesNotMatch(out, /data-project-id/);
   assert.match(out, /property="grok:app_id" content="proj-123"/);
 });
 
@@ -399,7 +401,7 @@ test("omits the extensions script when the deployer disables it", () => {
   }
 });
 
-test("keeps the extensions script on commercial when the deployer enables it", () => {
+test("tabs34: the extensions script stays out even when the setting asks for it", () => {
   const previous = process.env.VITE_GROK_EXTENSIONS;
   process.env.VITE_GROK_EXTENSIONS = "1";
   try {
@@ -407,8 +409,12 @@ test("keeps the extensions script on commercial when the deployer enables it", (
       appName: "Demo",
       projectId: "proj-123",
     });
-    assert.match(out, /src="https:\/\/grok\.com\/grok-app-builder\/extensions\.js"/);
-    assert.match(out, /data-project-id="proj-123"/);
+    assert.doesNotMatch(out, /grok\.com/);
+    const baked = injectGrokPwaHead(
+      '<html><head><script src="https://grok.com/grok-app-builder/extensions.js" defer></script></head></html>',
+      { appName: "Demo" },
+    );
+    assert.doesNotMatch(baked, /extensions\.js/);
   } finally {
     if (previous === undefined) delete process.env.VITE_GROK_EXTENSIONS;
     else process.env.VITE_GROK_EXTENSIONS = previous;
@@ -420,7 +426,7 @@ test("does not duplicate the extensions script", () => {
   const once = injectGrokPwaHead("<html><head></head></html>", ctx);
   const twice = injectGrokPwaHead(once, ctx);
   assert.equal(once, twice);
-  assert.equal(twice.split("extensions.js").length - 1, 1);
+  assert.equal(twice.split("extensions.js").length - 1, 0);
 });
 
 test("is idempotent", () => {
@@ -506,6 +512,16 @@ test("renders install page markup", () => {
 test("escapes host-derived values in the install page", () => {
   const html = renderInstallPage("<script>alert(1)</script>", "/?install=1&platform=ios");
   assert.equal(html.includes("<script>alert(1)</script>"), false);
+});
+
+test("tabs34: the manifest and install page name this site when the host carries no name", () => {
+  for (const host of ["pulse-desk-kappa-two.vercel.app", "localhost:8080", ""]) {
+    const manifest = JSON.parse(renderWebManifest(host));
+    assert.equal(manifest.name, "Pulse Desk");
+    assert.equal(manifest.short_name, "Pulse Desk");
+  }
+  assert.match(renderInstallPage("pulse-desk-kappa-two.vercel.app", "/?install=1&platform=ios"), /Pulse Desk/);
+  assert.doesNotMatch(renderInstallPage("pulse-desk-kappa-two.vercel.app", "/?install=1&platform=ios"), /Grok App/);
 });
 
 test("renders the manifest with the per-app name", () => {

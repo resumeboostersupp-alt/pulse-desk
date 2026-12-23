@@ -142,6 +142,16 @@ export function usableHeading(text: string): boolean {
   return true;
 }
 
+/**
+ * tabs34: a heading that names one week's or one day's data, so a site map must not keep it: an NFL matchup ("MIN at
+ * NE", "NO at CARdivision game") or a weather station's ladder ("Chicago Midway, daily high"). Same rule as the live
+ * check's datedHeading (scripts/smoke-lib.mjs) and the site map's SITE_SECTIONS.
+ */
+export function datedHeading(text: string): boolean {
+  const t = text.replace(/\s+/g, " ").trim();
+  return /^[A-Z]{2,4} at [A-Z]{2,4}(division game)?$/.test(t) || /^[A-Z][^,]{2,60}, daily (high|low)$/.test(t);
+}
+
 /** How well a heading inside a page matches the typed words: every typed word must start a word of the heading. */
 export function sectionScore(heading: string, query: string): number {
   const q = norm(query);

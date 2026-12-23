@@ -53,7 +53,7 @@ test("the board's first-n lists equal the full sort, and shortened cities are sp
 test("the parts the check after tabs26 saw move hold their place", () => {
   assert.match(comp("econ-calendar.tsx"), /min-h-\[36rem\] text-sm text-muted">Reading the agency schedules/);
   assert.match(comp("fed-money.tsx"), /href=\{NYFED_RATES_PAGE\} hold="min-h-\[40rem\]"/);
-  assert.match(comp("revenue-lag.tsx"), /min-h-\[100dvh\] text-sm text-muted">Reading the latest filed revenue/);
+  assert.match(comp("revenue-lag-body.tsx"), /min-h-\[100dvh\] text-sm text-muted">Reading the latest filed revenue/);
   assert.match(comp("dividends-tab.tsx"), /onMethod \? "min-h-\[32\.5rem\] sm:min-h-\[3rem\]"/);
   assert.match(comp("desk.tsx"), /min-h-\[44rem\] text-sm text-muted">Checking whether the S&P/);
 });
