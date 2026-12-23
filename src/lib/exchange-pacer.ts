@@ -151,7 +151,7 @@ export async function takeTurn(url: string, share: Share = "other", maxWaitMs = 
   }
   const { wait } = reserve(host, share, now);
   // Counted when the turn is taken: every caller that takes a turn sends its request straight after.
-  count(host, share, "sent", now);
+  count(host, share, "sent", now, pathShape(url));
   if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
   return true;
 }
@@ -168,15 +168,35 @@ export function forgetPacer(): void {
 
 /** Ten-minute buckets. */
 export const BUCKET_MS = 10 * 60_000;
-type Tally = Partial<Record<Share | "refused" | "skipped", number>>;
+/** Shares, refusals and skips by name; audit13: also each request's endpoint shape, under "@<share> <shape>". */
+type Tally = Partial<Record<Share | "refused" | "skipped", number>> & { [path: `@${string}`]: number | undefined };
 /** bucket start (ms) -> exchange -> tally */
 const buckets = new Map<number, Partial<Record<Exchange, Tally>>>();
 const lastRetry = new Map<Exchange, { at: number; sec: number | null; key: string }>();
 
 export type Outcome = "sent" | "refused" | "skipped";
 
+/**
+ * audit13: a request's endpoint with its ids taken out ("/markets/*", "/markets?tickers", "/series/*",
+ * "/events?series_ticker"), so the day's requests can be told apart within a share. 6,380 of Kalshi's 7,498 requests on
+ * 2026-12-22 were "other" and nothing said what they were. The ids are never kept.
+ */
+export function pathShape(url: string): string {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return "?";
+  }
+  const parts = u.pathname.replace(/^\/trade-api\/v2/, "").split("/").filter(Boolean);
+  const NAMED = new Set(["markets", "events", "series", "exchange", "orderbook", "candlesticks", "trades", "books", "book", "prices-history", "status", "schedule", "announcements", "historical", "v2", "api", "milestones", "multivariate_event_collections", "structured_targets"]);
+  const path = parts.map((x) => (NAMED.has(x) ? x : "*")).join("/");
+  const keys = ["tickers", "event_ticker", "series_ticker", "id", "cursor", "status"].filter((k) => u.searchParams.has(k));
+  return `/${path}${keys.length ? `?${keys.slice(0, 2).join("&")}` : ""}`.slice(0, 60);
+}
+
 /** Counts one request (sent), one refusal, or one request not sent because its share had no turn soon enough. */
-export function count(host: string, share: Share, outcome: Outcome, now = Date.now()): void {
+export function count(host: string, share: Share, outcome: Outcome, now = Date.now(), path?: string): void {
   const ex = exchangeOfHost(host);
   if (!ex) return;
   const b = Math.floor(now / BUCKET_MS) * BUCKET_MS;
@@ -184,6 +204,10 @@ export function count(host: string, share: Share, outcome: Outcome, now = Date.n
   const t = (bucket[ex] ??= {});
   const k = outcome === "sent" ? share : outcome;
   t[k] = (t[k] ?? 0) + 1;
+  if (outcome === "sent" && path) {
+    const pk = `@${share} ${path}` as const;
+    t[pk] = (t[pk] ?? 0) + 1;
+  }
   buckets.set(b, bucket);
   for (const old of buckets.keys()) if (old < b - 26 * 3600_000) buckets.delete(old);
 }
@@ -211,6 +235,8 @@ export type ExchangeRequests = {
   hour: number;
   day: number;
   dayByShare: Record<Share, number>;
+  /** audit13: the last day's requests by share and endpoint shape (pathShape), most first, at most 15. */
+  dayByPath: Array<{ share: string; path: string; n: number }>;
   refusedHour: number;
   refusedDay: number;
   skippedDay: number;
@@ -230,13 +256,14 @@ export function sumCounts(rows: KeptCounts[], now: number): Record<Exchange, Exc
   for (const ex of ["kalshi", "polymarket"] as Exchange[]) {
     const plans = Object.values(PLANS).filter((p) => p.exchange === ex);
     out[ex] = {
-      exchange: ex, hour: 0, day: 0, dayByShare: { lists: 0, grading: 0, live: 0, trades: 0, other: 0 }, refusedHour: 0, refusedDay: 0, skippedDay: 0, peakPerSec: 0,
+      exchange: ex, hour: 0, day: 0, dayByShare: { lists: 0, grading: 0, live: 0, trades: 0, other: 0 }, dayByPath: [], refusedHour: 0, refusedDay: 0, skippedDay: 0, peakPerSec: 0,
       allowedPerSec: ex === "kalshi" ? PLANS["api.elections.kalshi.com"].ratePerSec : Math.min(...plans.map((p) => p.ratePerSec)),
       publishedPerSec: ex === "kalshi" ? PLANS["api.elections.kalshi.com"].publishedPerSec : Math.min(...plans.map((p) => p.publishedPerSec ?? Infinity)),
       lastRefusalAt: null, lastRetryAfterSec: null, lastRefusalWhere: null,
     };
   }
   const perBucket = new Map<string, number>();
+  const byPath = new Map<string, number>();
   for (const row of rows) {
     for (const [b, byEx] of Object.entries(row.buckets ?? {})) {
       const start = Number(b);
@@ -253,6 +280,7 @@ export function sumCounts(rows: KeptCounts[], now: number): Record<Exchange, Exc
         o.refusedDay += Number(t.refused) || 0;
         if (inHour) o.refusedHour += Number(t.refused) || 0;
         o.skippedDay += Number(t.skipped) || 0;
+        for (const [k, n] of Object.entries(t)) if (k.startsWith("@")) byPath.set(`${ex}|${k}`, (byPath.get(`${ex}|${k}`) ?? 0) + (Number(n) || 0));
         perBucket.set(`${ex}|${start}`, (perBucket.get(`${ex}|${start}`) ?? 0) + sent);
       }
     }
@@ -264,6 +292,11 @@ export function sumCounts(rows: KeptCounts[], now: number): Record<Exchange, Exc
       o.lastRetryAfterSec = typeof r.sec === "number" ? r.sec : null;
       o.lastRefusalWhere = typeof r.key === "string" ? r.key : null;
     }
+  }
+  for (const [k, n] of [...byPath.entries()].sort((a, b) => b[1] - a[1])) {
+    const [ex, key] = [k.slice(0, k.indexOf("|")) as Exchange, k.slice(k.indexOf("|") + 2)];
+    const space = key.indexOf(" ");
+    if (out[ex] && out[ex].dayByPath.length < 15) out[ex].dayByPath.push({ share: key.slice(0, space), path: key.slice(space + 1), n });
   }
   for (const [k, n] of perBucket) {
     const ex = k.split("|")[0] as Exchange;

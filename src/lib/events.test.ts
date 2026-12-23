@@ -131,8 +131,13 @@ test("C3/M5: gradeCrowd settles only from Kalshi's own answer, voids only at the
     "C-TRADING": { result: "", status: "active" },
     "C-VOID": { result: "void", status: "finalized" },
   };
-  const answer = (url: string) => Response.json({ market: markets[decodeURIComponent(url.split("/markets/")[1] ?? "")] ?? null });
+  // audit13: asked in one list (GET /markets?tickers=...), not one request per ticker.
+  const answer = (url: string) => {
+    const tickers = decodeURIComponent(new URL(url).searchParams.get("tickers") ?? "").split(",").filter(Boolean);
+    return Response.json({ markets: tickers.filter((t) => markets[t]).map((t) => ({ ticker: t, ...(markets[t] as object) })) });
+  };
   const first = await withFetch(answer, () => mod.gradeCrowd(sql));
+  assert.equal(first.asked.length, 1, "five tickers, one request");
   assert.equal(first.result, "crowd graded 1, 2 void");
   assert.equal((await graded("C-YES")).hit, true);
   assert.equal((await graded("C-RECENT")).graded_at, null, "no yes or no 20 days on is not a void");
@@ -154,7 +159,7 @@ test("C3: a refused request settles nothing and stops the run, even for rows pas
     assert.equal(run.asked.length, 1, "the run stops at the first refusal");
     assert.match(run.result, /stopped: Kalshi did not answer/);
     // While Kalshi is cooling off, the next run asks nothing and still settles nothing.
-    const cooling = await withFetch(() => Response.json({ market: { result: "", status: "closed" } }), () => mod.gradeCrowd(sql));
+    const cooling = await withFetch(() => Response.json({ markets: [] }), () => mod.gradeCrowd(sql));
     assert.deepEqual(cooling.asked, []);
   } finally {
     guard.forgetRefusals();

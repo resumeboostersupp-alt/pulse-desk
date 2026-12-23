@@ -800,6 +800,32 @@ export async function runBetsHotJob(sql: Sql, nowMs = Date.now()): Promise<HotJo
 /** Kalshi's fee on one contract bought at this price, rounded up to the cent as an order is (audit M12). */
 
 const seriesRate = new Map<string, number>();
+/** audit13: series whose fee the kv store (readSeriesFees, SERIES_FEES_KEY) already holds, even as "not costed" (null). */
+const seriesKnown = new Set<string>();
+let seriesSeededAt = 0;
+/**
+ * audit13: fills kalshiRates' memory from the fees readSeriesFees keeps in kv (3,000 series, re-read weekly), at most
+ * once an hour per server process. Before, every cold process re-asked Kalshi GET /series/{s} for up to 12 series per
+ * call, three calls a gap pass (the live pair check, the field check, the related gaps), for fees the store already had.
+ */
+export async function seedSeriesRates(sql: Sql, now = Date.now()): Promise<number> {
+  if (now - seriesSeededAt < 3600_000) return 0;
+  seriesSeededAt = now;
+  const kept = await storedSeriesFees(sql).catch(() => ({}) as Record<string, SeriesFee>);
+  let n = 0;
+  for (const [series, fee] of Object.entries(kept)) {
+    if (typeof fee?.r === "number" && Number.isFinite(fee.r)) seriesRate.set(series, fee.r);
+    seriesKnown.add(series);
+    n += 1;
+  }
+  return n;
+}
+/** For tests: forget the kept series fees. */
+export function forgetSeriesRates(): void {
+  seriesRate.clear();
+  seriesKnown.clear();
+  seriesSeededAt = 0;
+}
 /**
  * Kalshi's fee rate for each market: seven cents on the dollar of price times one less price, times the
  * multiplier its series publishes. Read once per series and kept; the standard rate when it cannot be read.
@@ -810,7 +836,7 @@ async function kalshiRates(tickers: string[], deadline = Date.now() + 10000): Pr
   let refused = false;
   for (const ticker of tickers) {
     const series = ticker.split("-")[0];
-    if (!seriesRate.has(series) && asked < 12 && !refused && timeLeft(deadline) > 1500) {
+    if (!seriesRate.has(series) && !seriesKnown.has(series) && asked < 12 && !refused && timeLeft(deadline) > 1500) {
       asked += 1;
       const { status, body } = await getJson(`${KALSHI}/series/${encodeURIComponent(series)}`, Math.min(5000, timeLeft(deadline)));
       if (status === 429 || status === 403) refused = true;
@@ -1410,6 +1436,7 @@ export async function betGaps(sql: Sql, deadline = Date.now() + 40000): Promise<
   const ladder = await ladderGaps(sql, Math.min(deadline, Date.now() + 12000)).catch(() => ({ gaps: [] as LadderGap[], checked: 0 }));
   const listed = cross.slice(0, 60);
   const cash = await cashRate(sql).catch(() => null);
+  await seedSeriesRates(sql).catch(() => 0);
   const live = await checkLive(listed, cash, deadline - 6000).catch((error: unknown) => ({ at: null, checked: 0, note: error instanceof Error ? error.message : "The live check failed." }));
   await checkFields(fields.filter((field) => field.ids.length <= 60).slice(0, 12), deadline).catch(() => undefined);
   await saveRefusals(sql);
@@ -1586,6 +1613,7 @@ async function relatedGapsLive(sql: Sql, venueIn?: string, deadline = Date.now()
   const out: RelatedGaps = { rows: [], looked: { deadlineGroups: 0, thresholdGroups: 0, fields: 0 }, stored: 0, asked: 0, setAside: 0, incomplete: 0, liveAt: null, note: "" };
   try {
     await loadRefusals(sql);
+    await seedSeriesRates(sql).catch(() => 0);
     const rows = await sql<Record<string, unknown>>`
       select venue, id, event_id, event, outcome, exclusive, bid, ask, url, to_char(closes_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as closes_at
       from bets

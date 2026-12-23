@@ -136,35 +136,35 @@ export async function collectPropsAgree(sql: Sql, now = Date.now(), deps: AgreeD
 export async function gradePropsAgree(sql: Sql, deps: { kalshi?: (path: string) => Promise<unknown>; now?: number } = {}, limit = 40): Promise<string> {
   try {
     const now = deps.now ?? Date.now();
-    const { askedBefore, kalshiWaitReason, partialNote } = await import("./kalshi-grade-pace.ts");
+    const { askedBefore, kalshiWaitReason, partialNote, readSettlements } = await import("./kalshi-grade-pace.ts");
     const open = await sql<{ id: number; ticker: string; due_at: string }>`
       select id, detail->>'ticker' as ticker, due_at::text as due_at from estimates
       where kind = ${AGREE_KIND} and graded_at is null and due_at < ${new Date(now).toISOString()}::timestamptz
         and (outcome->>'checkedAt' is null or (outcome->>'checkedAt')::timestamptz < ${askedBefore(now)}::timestamptz)
       order by outcome->>'checkedAt' nulls first, due_at limit ${limit}`;
     if (!open.length) return "props agree graded 0 (nothing due)";
-    const get = deps.kalshi ?? (async (path: string) => (await import("@/lib/odds.functions")).kalshi(path));
+    const get = deps.kalshi ?? (async (path: string) => (await import("@/lib/odds.functions")).kalshi(path, "grading"));
+    // audit13: every due ticker in lists of 60 (kalshi-grade-pace.ts readSettlements), not one request each.
+    const read = await readSettlements(get, open.map((row) => row.ticker).filter(Boolean));
     let graded = 0;
     for (const row of open) {
-      if (!row.ticker) continue;
-      let data: { market?: { result?: string; status?: string } };
-      try {
-        data = (await get(`/markets/${encodeURIComponent(row.ticker)}`)) as typeof data;
-      } catch (error) {
-        const wait = kalshiWaitReason(error);
-        if (wait) return partialNote("props agree", graded, wait);
-        throw error;
-      }
-      const result = String(data.market?.result ?? "");
+      if (!row.ticker || !read.asked.has(row.ticker)) continue;
+      const market = read.markets.get(row.ticker);
+      const result = String(market?.result ?? "");
       const settled = result === "yes" || result === "no";
       const stale = now - Date.parse(row.due_at) > 14 * 86400_000;
       if (!settled && !stale) {
         await sql`update estimates set outcome = ${JSON.stringify({ result: null, checkedAt: new Date(now).toISOString() })}::jsonb where id = ${row.id}`;
         continue;
       }
-      const outcome = JSON.stringify({ result: settled ? result : "unsettled", status: data.market?.status ?? null });
+      const outcome = JSON.stringify({ result: settled ? result : "unsettled", status: market?.status ?? null });
       await sql`update estimates set graded_at = ${new Date(now).toISOString()}::timestamptz, hit = ${settled ? result === "yes" : null}, outcome = ${outcome}::jsonb where id = ${row.id}`;
       graded += 1;
+    }
+    if (read.error != null) {
+      const wait = kalshiWaitReason(read.error);
+      if (wait) return partialNote("props agree", graded, wait);
+      throw read.error;
     }
     return `props agree graded ${graded}`;
   } catch (error) {

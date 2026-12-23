@@ -67,16 +67,17 @@ const KALSHI = "https://api.elections.kalshi.com/trade-api/v2";
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** One request at a time, with a pause. The exchange answers 429 above a modest rate. */
-export async function kalshi(path: string): Promise<unknown> {
+export async function kalshi(path: string, share: "grading" | "other" = "other"): Promise<unknown> {
   // Every request to Kalshi from this site takes its turn in one queue, and a refusal is not retried: the exchange
   // is left alone until the cooling-off time has passed.
   // The pause after a refusal is what Kalshi asks for in Retry-After, else the cooling-off time (bets-guard).
   const { hostTurn, noteRefused, pausedFor } = await import("@/lib/bets-guard");
   const url = `${KALSHI}${path}`;
   if (pausedFor(url)) throw new Error("Kalshi is cooling off after a refusal");
-  if (!(await hostTurn(url, 8000))) throw new Error("Kalshi queue is full");
+  // audit13: a settlement read names its share ("grading"), so the pacer's counts say what the requests were for.
+  if (!(await hostTurn(url, 8000, share))) throw new Error("Kalshi queue is full");
   const res = await fetch(url, { headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" }, signal: AbortSignal.timeout(15000) });
-  noteRefused(url, res.status, res.headers.get("retry-after"));
+  noteRefused(url, res.status, res.headers.get("retry-after"), share);
   if (!res.ok) throw new Error(`Kalshi ${res.status}`);
   return res.json();
 }
