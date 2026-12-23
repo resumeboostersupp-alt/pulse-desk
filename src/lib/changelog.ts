@@ -9,6 +9,22 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Buy signals, round 2: split-safe grades, stricter liquid test, one more idea tested (no edge)",
+    changes: [
+      { kind: "fix", text: "A stock split can no longer show as a huge gain or loss in the Screener's Best buys and Opportunities records. A name whose two prices span a split is left out of that day's grade and named." },
+      { kind: "fix", text: "Liquid\" in the Screener now needs a typical $1M a day over at least five stored sessions. One busy day no longer makes a thinly traded stock count as tradable." },
+      { kind: "model", text: "Best buys only lets a tested rule lift a stock into its top tier when the rule fired on that same session." },
+      { kind: "feature", text: "The Best buys and Opportunities records now say how many names have no closing price on the grading day, and how those did up to their last price. This is shown beside the hit rate and is not part of it." },
+      { kind: "fix", text: "The insider filings page no longer says insider buying is unused. Two or more insiders buying adds a point in Opportunities and Best buys, and that is untested." },
+      { kind: "fix", text: "The Opportunities record waits for 10 graded sessions before showing figures, as Best buys does." },
+      { kind: "fix", text: "The explosive board's \"tested\" pills now say \"passed in part, not after correction\", the same as the rest of the site." },
+      { kind: "fix", text: "Listings with a $0.0001 placeholder price no longer show a price, moves or a BUY reading in the every-stock list." },
+      { kind: "fix", text: "The buy and sell rule flags on a stock's price-target card now say their test does not survive the site-wide check for chance passes." },
+      { kind: "data", text: "FINRA's daily short-sale volume was tested as a 5-day signal on history. There was no edge before costs, and the test's own check came back void, so it is not used anywhere." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Bet-story trades entered within the hour: scored once",
     changes: [
       { kind: "model", text: "The bet-story stance trade entered at the first exchange price within an hour, instead of next day, was scored once on stored history as registered: too few to tell. Only 20 Kalshi trades and 5 Polymarket trades had a two-sided price that soon; on those, Kalshi lost 3.9 cents a contract after costs (0.1 cents before costs, 4.0 cents of costs). The forward record keeps running." },
