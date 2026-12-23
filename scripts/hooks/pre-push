@@ -1,0 +1,7 @@
+#!/bin/sh
+# weak1 (W5): a narrow typecheck of the changed TypeScript files (tests included) and the conflict-marker check before
+# a push. Opt in per worktree with: git config --worktree core.hooksPath scripts/hooks (needs extensions.worktreeConfig).
+root=$(git rev-parse --show-toplevel) || exit 1
+cd "$root" || exit 1
+node --test scripts/conflict-markers.test.mjs || { echo "pre-push: conflict markers are committed"; exit 1; }
+node scripts/narrow-tsc.mjs || { echo "pre-push: the narrow typecheck failed"; exit 1; }
