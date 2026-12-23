@@ -16,6 +16,7 @@ import { Media6Features } from "@/components/media6-features";
 import { NewsSentimentLine } from "@/components/news-sentiment-line";
 import { viewEvidence } from "@/lib/sentiment5/score";
 import { agreementForView } from "@/lib/sentiment7/agreement";
+import { ReadFailed } from "@/components/ui/states";
 
 const TOPIC: Record<string, string> = { earnings: "Earnings", guidance: "Guidance", analyst: "Analyst action", legal: "Legal or regulatory", product: "Product", deal: "Deal or contract", financing: "Financing", management: "Management", macro: "Macro", supply: "Supply", security: "Security", holders: "Holders and flows", "price move": "Price move" };
 const day = (iso: string | null) => (iso ? new Date(iso.length <= 10 ? `${iso}T12:00:00Z` : iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "–");
@@ -188,6 +189,6 @@ export function SayingBlock({ symbol, kind, name }: { symbol: string; kind: stri
     };
   }, [key, load, symbol, kind, name]);
   if (!state || state.key !== key) return null;
-  if (state.unavailable) return <p className="rounded-xl border border-border bg-surface px-4 py-3 text-sm text-muted" data-saying-block>What people are saying: not available just now ({state.unavailable}).</p>;
+  if (state.unavailable) return <div className="rounded-xl border border-border bg-surface px-4 py-3" data-saying-block><ReadFailed what="What people are saying" detail={state.unavailable} /></div>;
   return state.view ? <SayingBlockView view={state.view} /> : null;
 }

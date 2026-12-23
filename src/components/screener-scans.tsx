@@ -11,6 +11,7 @@ import { MOVER_TEXT } from "@/lib/screener-scan";
 import { fmtSignedPct } from "@/components/ui/format";
 import { Fold } from "@/components/ui/fold";
 import { verdictNote, verdictWord } from "@/lib/rating-words";
+import { ReadFailed } from "@/components/ui/states";
 
 const n = (x: number) => x.toLocaleString("en-US");
 const pct = (x: number | null) => fmtSignedPct(x, 1);
@@ -53,7 +54,7 @@ export function ScansToday({ onOpen }: { onOpen: (symbol: string, name: string) 
   }, []);
   // tabs26: holds a screen; the scans landed above the flag tables and pushed them off it (0.16 wide, live check 50776002164).
   if (!view) return <p className="min-h-[100dvh] px-4 py-4 text-sm text-muted" data-scans-held="">Loading today&apos;s scans…</p>;
-  if ("unavailable" in view) return <p className="px-4 py-4 text-sm text-muted">The scans could not be read: {view.unavailable}</p>;
+  if ("unavailable" in view) return <ReadFailed what="The scans" detail={view.unavailable} className="px-4 py-4" />;
   const red = view.health.filter((h) => h.state === "late" || h.state === "shrunk");
   return (
     <section className="space-y-3" data-scans-today>

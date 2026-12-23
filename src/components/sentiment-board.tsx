@@ -10,6 +10,7 @@ import { Fold } from "@/components/ui/fold";
 import { PartLoading } from "@/components/tab-shell";
 import { macroEntity } from "@/lib/sentiment-core/relevance";
 import { toneGate } from "@/lib/sentiment-core/measured";
+import { ReadFailed } from "@/components/ui/states";
 
 /** sentiment7 (no-lean rule): the line a board row shows in place of its media score when its market's headline matching is under the bar, or null. */
 const noToneOf = (symbol: string, cls: S3Class): string | null => {
@@ -75,7 +76,7 @@ export function SentimentBoard({ list, onOpen }: { list: BoardList; onOpen?: (sy
   // tabs11: the same grey rows as the part's own fallback while the record loads, so the page does not shrink to one
   // line and grow back (equity/sentiment moved 0.41 on 2026-12-20).
   if (!state) return <PartLoading name="What people are saying" rows={8} />;
-  if (state.unavailable) return <p className="text-sm text-muted">Sentiment: not available just now ({state.unavailable}).</p>;
+  if (state.unavailable) return <ReadFailed what="What people are saying" detail={state.unavailable} />;
   const b = state.board;
   if (!b) return <p className="text-sm text-muted" data-s3-board-empty>{EMPTY_NOTE}</p>;
   const mediaShown = rows.some((r) => r.mediaShown);
@@ -188,7 +189,7 @@ function Lean({ s, was }: { s: LeanShare; was: LeanShare | null }) {
 export function TodaySentiment() {
   const state = useBoard();
   if (!state) return null;
-  if (state.unavailable) return <p className="text-sm text-muted">Sentiment: not available just now ({state.unavailable}).</p>;
+  if (state.unavailable) return <ReadFailed what="The sentiment summary" detail={state.unavailable} />;
   const b = state.board;
   if (!b) return <p className="text-sm text-muted">{EMPTY_NOTE}</p>;
   const s = b.summary;

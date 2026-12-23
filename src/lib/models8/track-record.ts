@@ -24,6 +24,23 @@ export function standing(r: Pick<LiveRow, "n" | "days" | "brier" | "tVsBaseline"
   return { word: "close", text: `no clear difference from ${r.baseline}` };
 }
 
+/**
+ * tabs34: the scorecard's answer in one line, from the rows' own standings (no figure of its own): how many shown chances
+ * beat the figure they have to beat, did worse, show no clear difference, or have too few graded rows to tell.
+ */
+export function scorecardLead(rows: ReadonlyArray<Pick<LiveRow, "n" | "days" | "brier" | "tVsBaseline" | "baseline">>): string {
+  const n = { better: 0, worse: 0, close: 0, few: 0 };
+  for (const r of rows) n[standing(r).word]++;
+  const parts = [
+    n.better ? `${n.better} beat the figure they have to beat` : null,
+    n.worse ? `${n.worse} did worse than it` : null,
+    n.close ? `${n.close} show no clear difference` : null,
+    n.few ? `${n.few} have too few graded rows to tell` : null,
+  ].filter(Boolean);
+  if (!rows.length) return "No chance shown on the site has graded rows yet.";
+  return `Of the ${rows.length} chances the site shows: ${parts.join(", ")}.`;
+}
+
 /** The largest said-versus-happened gap among bands with at least 30 rows, in points. */
 export function worstGap(bands: readonly Band[]): number | null {
   const solid = bands.filter((b) => b.n >= 30 && b.said != null && b.happened != null);

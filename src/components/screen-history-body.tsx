@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { loadSymbolScan, loadWholeScan, type SymbolHistory, type WholeScan } from "@/lib/screen-history.functions";
 import { fmtSigned, fmtSignedPct } from "@/components/ui/format";
+import { ReadFailed } from "@/components/ui/states";
 
 // Everything the daily scan stored, not only the stocks it flagged. Display only: the flags are the scan's own,
 // read back as written. A flag says something measurable happened; the Screener's own tests found no edge in any of them.
@@ -67,7 +68,7 @@ export function ScreenHistory() {
       <div className="px-4 py-3">
         {whole === undefined && <p className="text-sm text-muted">Loading the stored scan…</p>}
         {whole === null && <p className="text-sm text-down">The stored scan did not load.</p>}
-        {whole && whole.unavailable && <p className="text-sm text-down">The stored scan could not be read. {whole.unavailable}</p>}
+        {whole && whole.unavailable && <ReadFailed what="The stored scan" detail={whole.unavailable} />}
         {whole && !whole.unavailable && !whole.day && <p className="text-sm text-muted">No scan is stored yet.</p>}
         {whole && whole.day && (
           <Fold
@@ -130,7 +131,7 @@ export function ScreenHistory() {
           </button>
         </form>
         {failed && <p className="mt-2 text-sm text-down">That lookup did not load. Try again.</p>}
-        {history && history.unavailable && <p className="mt-2 text-sm text-down">The stored days could not be read. {history.unavailable}</p>}
+        {history && history.unavailable && <ReadFailed what="The stored days" detail={history.unavailable} className="mt-2" />}
         {history && !history.unavailable && !history.days.length && <p className="mt-2 text-sm text-muted">Nothing is stored for {history.symbol || "that symbol"}. Only stocks on the scan's list (US-listed, $1 billion or more) are measured.</p>}
         {history && history.days.length > 0 && (
           <div className="mt-3">
