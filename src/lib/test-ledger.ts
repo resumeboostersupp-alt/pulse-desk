@@ -2057,11 +2057,10 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-23-bets14-stance-model-key-amendment": { file: null, exportName: null, fields: [], name: "Amendment: the bets14 stance scorer reads the stored model key (procedural)", read: async () => ({ registerId: "2026-12-23-bets14-stance-model-key-amendment", verdict: "descriptive record", said: "The scorer's model filter lacked the stored key's #c1 claim suffix and matched no row; any history answer written before the fix was computed on zero rows and is void. The history is scored once under bets14-stance-history-v2; the test itself is unchanged." }) },
   // bets14 (2026-12-23, owner "Find edges" / "Let's continue upgrading our bet tabs"): a bet story's stance as a trade after costs, registered before any return was read.
   "2026-12-23-bets14-stance-first-seen-history": {
-    // The results file is written by scripts/bets14-results.mjs from the job's kept answer; it is not listed as `file`
-    // until the integrator adds it to results-files.ts (outside3 changes that file this round).
-    file: null,
-    exportName: null,
-    fields: [],
+    // The results file is written by scripts/bets14-results.mjs from the job's kept answer (kv bets14-stance-history-v2).
+    file: "src/lib/bets14/results.ts",
+    exportName: "bets14History",
+    fields: ["registerId", "status", "verdict", "headline"],
     name: "Whether buying the side a bet story leans to, at the first quote after the site scored it, and selling a day later pays after the spread and fees (stored history)",
     read: async (): Promise<Outcome> => {
       const h = (await import("./bets14/results.ts")).bets14History;
