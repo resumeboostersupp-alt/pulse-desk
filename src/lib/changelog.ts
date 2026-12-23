@@ -9,6 +9,19 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Tabs, round 5: live check green again, 27 more tables aligned, frozen row names on phones, shorter phone pages",
+    changes: [
+      { kind: "fix", text: "The daily site check no longer fails over its own changelog, which quotes the word \"Infinity\"; a broken figure such as \"Infinity%\" is still caught." },
+      { kind: "fix", text: "Figures line up on the right in 27 more tables (the squeeze watch, picks history, the model portfolio, the report card, the explosive research and the spikes tables among them), so they can be compared down a column." },
+      { kind: "fix", text: "On a phone, wide research tables and the squeeze watch keep each row's name in view while the figures scroll sideways." },
+      { kind: "fix", text: "On a phone, the site health panel starts with its red items and the first ambers, with a Show all, so the rest of the page is a few screens down instead of a dozen." },
+      { kind: "fix", text: "On a phone, Track record's prediction table starts with 4 rows, Economic releases with the next 5 and the rating report card with 6, each with a Show all." },
+      { kind: "fix", text: "The quiet view's note is one short line on a phone and no longer covers a line of the page." },
+      { kind: "fix", text: "The daily key-page photos are taken even when a click on the page misses (the miss is written beside the photo), and a tall section is photographed with its heading clear of the top bars." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Buy signals, round 2: split-safe grades, stricter liquid test, one more idea tested (no edge)",
     changes: [
       { kind: "fix", text: "A stock split can no longer show as a huge gain or loss in the Screener's Best buys and Opportunities records. A name whose two prices span a split is left out of that day's grade and named." },
