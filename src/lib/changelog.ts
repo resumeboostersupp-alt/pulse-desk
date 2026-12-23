@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Price charts skip closed hours and use readable bars",
+    changes: [
+      { kind: "feature", text: "Every market page's price chart now draws trading sessions side by side, so nights and weekends no longer take most of a 5D chart and no line is drawn across closed time." },
+      { kind: "feature", text: "Intraday charts choose a readable bar for each span (5D shows 30-minute candles instead of 400 five-minute ones) and say the bar size once above the chips." },
+      { kind: "fix", text: "An indicator that needs more bars than the chart has (SMA 200 on a 5D chart) is no longer drawn as a stub; its chip says how many bars it needs." },
+      { kind: "fix", text: "A stock's 5D and 1M summary now names the sessions shown (\"over 5 sessions\") instead of the calendar days from the first bar to the last." },
+      { kind: "feature", text: "The price chart has a crosshair with the price and time on the axes, a tag with the newest price, and a read-out that never covers the bar it describes; it works by touch on a phone." },
+      { kind: "feature", text: "The chart now sits right under the price and its facts, above the range block, with its lines and panes in one row and a volume pane that shows its average." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "No news tone where headline matching is unreliable",
     changes: [
       { kind: "feature", text: "Commodity, currency, index and rates pages no longer show a news tone, because headline matching for them is right less than 80% of the time; you see the stories and the reason instead." },
