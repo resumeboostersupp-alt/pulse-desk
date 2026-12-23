@@ -9,6 +9,21 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Tabs, round 3: no outside script on every page, instant coin prices, plain failed-read lines",
+    changes: [
+      { kind: "fix", text: "Pages no longer load a script from grok.com on every visit (the hosting template's banner, never shown or documented): no outside host hears about a page view and every page fetches one script fewer." },
+      { kind: "fix", text: "Added to a phone's home screen, the site is named Pulse Desk instead of \"Grok App\"." },
+      { kind: "fix", text: "On Live, Bitcoin's and Ether's tiles show their price the moment the page opens, from the price board every tab already reads, instead of a dash until the coin feed answers." },
+      { kind: "fix", text: "A list whose read failed says so in one line everywhere (\"… could not be read just now; reloading the page asks again.\") instead of \"not built yet\" or a raw server error, on the Cheap, Explosive, Swing, Screener, sentiment and stock pages." },
+      { kind: "fix", text: "Thirteen parts drawn on one tab each (sentiment gauges, hazards, crypto mood, the listed directory, the entry spread table, analysts and insiders, halts, revenue lag, rates, holdings, insider filings, company figures, the screen history) load when their tab opens, so every other page's first load is lighter." },
+      { kind: "fix", text: "The command palette no longer offers one week's NFL games or one day's weather stations as sections." },
+      { kind: "fix", text: "Crypto's \"What people are saying\" leaves out the Experts column when no coin has an expert reading, instead of \"none\" in every row." },
+      { kind: "feature", text: "Track record's \"How good are our predictions?\" opens with its answer (how many shown chances beat the figure they have to beat, did worse, or have too few graded rows), with the verdict as the second column." },
+      { kind: "fix", text: "On a phone, Site status starts with the five stores that most need a look, and lists late scheduled checks alone with the on-time ones folded." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Data audit, round 3: weather cards hold their corrections, health counts like the grader, fewer outside requests",
     changes: [
       { kind: "fix", text: "The weather cards keep their station correction when the forecast service refuses, so their chance no longer falls back to the uncorrected model." },
