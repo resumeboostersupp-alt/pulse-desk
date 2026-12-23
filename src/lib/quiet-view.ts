@@ -67,11 +67,16 @@ export function quietDecision(url: string, cookieHeader: string | null | undefin
  * Server half: on a quiet request, adds the enforced quiet policy (appended, so a route's own policy still applies:
  * the browser enforces every policy it is sent), sets the cookie and keeps the answer out of every shared cache.
  */
-export function applyQuietView(url: string, cookieHeader: string | null | undefined, headers: Headers): boolean {
+export function applyQuietView(url: string, cookieHeader: string | null | undefined, headers: Headers, alsoSentWith: ReadonlyArray<Headers | null | undefined> = []): boolean {
   const d = quietDecision(url, cookieHeader);
   // weak2: the middleware can pass one answer through twice (the deployed ?quiet=1 answer of 2026-12-23 09:00Z carried
   // two identical pd_quiet cookies): the cookie is added once.
-  const already = typeof headers.getSetCookie === "function" ? headers.getSetCookie() : (headers.get("set-cookie") ?? "").split(/,\s*(?=[^;=\s]+=)/);
+  // weak3: still two on the deployed eeb557b4 at 13:30Z. The middleware sets the cookie on the event's headers before
+  // the handler and again on the handler's own Response, and h3 appends the event's set-cookie lines to that Response.
+  // Two Headers objects, so the check above never saw the first. alsoSentWith names headers that will be merged into
+  // this answer; a cookie already set there is not added again.
+  const setCookiesOf = (h: Headers) => (typeof h.getSetCookie === "function" ? h.getSetCookie() : (h.get("set-cookie") ?? "").split(/,\s*(?=[^;=\s]+=)/));
+  const already = [headers, ...alsoSentWith].flatMap((h) => (h ? setCookiesOf(h) : []));
   if (d.setCookie && !already.includes(d.setCookie)) headers.append("set-cookie", d.setCookie);
   if (!d.quiet) return false;
   if (!(headers.get("content-security-policy") ?? "").includes("connect-src 'self';")) headers.append("content-security-policy", QUIET_CSP);

@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { QUIET_BLANK_CHARS, quietTabShots, sweepMarkdown, sweepVerdict } from "./quiet-sweep-lib.mjs";
+import { QUIET_BLANK_CHARS, policyReports, quietTabShots, sweepMarkdown, sweepVerdict } from "./quiet-sweep-lib.mjs";
 
 const clean = (tab, extra = {}) => ({ tab, outsideHosts: {}, socketsHeld: [], cspRefusals: [], note: true, cspHeader: true, textChars: 5000, file: null, error: null, ...extra });
 
@@ -40,4 +40,28 @@ test("every tab in the nav is swept, and the live check runs the sweep as a sile
   assert.match(step, /continue-on-error: true/);
   assert.match(step, /node --experimental-strip-types scripts\/quiet-sweep\.mjs \|\| echo "::warning title=Quiet view::/);
   assert.doesNotMatch(step, /exit 1/);
+});
+
+// weak3: the text every page of live check 51338110528 carried once (49 of 49 quiet pages), in the old string shape.
+const EVAL = "Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: \"script-src 'self' 'unsafe-inline' https://grok.com";
+
+test("weak3: policy reports are counted per kind and source; the old string records still count, with no location", () => {
+  const before = policyReports([clean("today", { cspRefusals: [EVAL] }), clean("kalshi", { cspRefusals: [EVAL] }), clean("record")]);
+  assert.deepEqual(before, { pages: 2, of: 3, kinds: [{ kind: "eval", source: "(no location)", n: 2 }] });
+  const traced = policyReports([
+    clean("today", { cspRefusals: [{ text: EVAL, at: "https://site.example/assets/index-AbC123.js?v=1:3:9001" }] }),
+    clean("bets", { cspRefusals: [{ text: "Refused to connect to 'wss://ws.kraken.com/' because it violates connect-src", at: "https://site.example/assets/stream-x.js:1:20" }] }),
+  ]);
+  assert.deepEqual(traced.kinds, [{ kind: "connect", source: "stream-x.js", n: 1 }, { kind: "eval", source: "index-AbC123.js", n: 1 }]);
+  assert.deepEqual(policyReports([clean("a"), clean("b")]), { pages: 0, of: 2, kinds: [] });
+  assert.match(sweepMarkdown([clean("today", { cspRefusals: [EVAL] }), clean("b")]), /Policy reports: 1 of 2 pages \(eval from \(no location\) ×1\)\./);
+  assert.match(sweepMarkdown([clean("today")]), /Policy reports: 0 of 1 pages\./);
+  // A report alone never makes a page dirty: the verdict is unchanged.
+  assert.equal(sweepVerdict(clean("today", { cspRefusals: [{ text: EVAL, at: "" }] })).clean, true);
+});
+
+test("weak3: the sweep keeps each report's location (the console message's script and line)", () => {
+  const src = readFileSync(new URL("./quiet-sweep.mjs", import.meta.url), "utf8");
+  assert.match(src, /m\.location\(\)/);
+  assert.match(src, /cspRefusals\.push\(\{ text: t\.slice\(0, 200\), at:/);
 });

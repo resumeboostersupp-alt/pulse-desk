@@ -18,6 +18,10 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                   (register 2026-12-23-weak2-stance-maker-entry-history and -forward), scored once
 //                                   into its own kv key (src/lib/weak2/maker-entry.server.ts). Not scheduled; the
 //                                   forward part refuses before 2027-06-30.
+//   /api/bets14?mode=stance-ticks&dry=1   weak3 (2026-12-23): counts only. How many places the strategy step's two quote
+//                                   requests have free, and how many bet-story markets would fill them with the switch
+//                                   on (src/lib/weak3/stance-ticks.ts). Nothing is asked of any exchange and nothing is
+//                                   written; without dry=1 it refuses (the switch is a code change, not a call).
 // The same secret as /api/collect: with CRON_SECRET set, the caller must send it as a bearer token; without it the
 // route runs only in development.
 export const Route = createFileRoute("/api/bets14")({
@@ -32,13 +36,18 @@ export const Route = createFileRoute("/api/bets14")({
         const headers = { "cache-control": "no-store" };
         const url = new URL(request.url);
         const mode = url.searchParams.get("mode");
-        if (mode !== "stance" && mode !== "fast-entry" && mode !== "maker-entry") return Response.json({ ok: false, error: "mode is stance, fast-entry or maker-entry" }, { status: 400, headers });
+        if (mode !== "stance" && mode !== "fast-entry" && mode !== "maker-entry" && mode !== "stance-ticks") return Response.json({ ok: false, error: "mode is stance, fast-entry, maker-entry or stance-ticks" }, { status: 400, headers });
+        if (mode === "stance-ticks" && url.searchParams.get("dry") !== "1") return Response.json({ ok: false, error: "stance-ticks is a dry count only: add dry=1" }, { status: 400, headers });
         const { tickWindowOpen } = await import("@/lib/tick-window");
         if (!tickWindowOpen(new Date())) return Response.json({ ok: false, ran: false, note: "outside the database window" }, { status: 409, headers });
         try {
           if (mode === "fast-entry") {
             const [{ getSql }, { runFastEntry }] = await Promise.all([import("@/lib/db"), import("@/lib/weak1/fast-entry.server")]);
             return Response.json(await runFastEntry(await getSql(), { dry: url.searchParams.get("dry") === "1", part: url.searchParams.get("part") === "forward" ? "forward" : "history" }), { headers });
+          }
+          if (mode === "stance-ticks") {
+            const [{ getSql }, { stanceTicksDry }, { PAIRS_PER_RUN }] = await Promise.all([import("@/lib/db"), import("@/lib/weak3/stance-ticks.server"), import("@/lib/bets-strategy.server")]);
+            return Response.json(await stanceTicksDry(await getSql(), PAIRS_PER_RUN), { headers });
           }
           if (mode === "maker-entry") {
             const [{ getSql }, { runMakerEntry }] = await Promise.all([import("@/lib/db"), import("@/lib/weak2/maker-entry.server")]);

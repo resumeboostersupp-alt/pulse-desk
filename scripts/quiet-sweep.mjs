@@ -50,7 +50,11 @@ async function load(browser, shot, vp) {
   const page = await context.newPage();
   page.on("console", (m) => {
     const t = m.text();
-    if (CSP_REFUSAL.test(t) && rec.cspRefusals.length < 10) rec.cspRefusals.push(t.slice(0, 200));
+    // weak3: with the script that asked (the console message's location), so a report can be traced to its source.
+    if (CSP_REFUSAL.test(t) && rec.cspRefusals.length < 10) {
+      const loc = typeof m.location === "function" ? m.location() : null;
+      rec.cspRefusals.push({ text: t.slice(0, 200), at: loc?.url ? `${loc.url}:${loc.lineNumber ?? 0}:${loc.columnNumber ?? 0}` : "" });
+    }
   });
   try {
     const res = await page.goto(`${base}${shot.path}`, { waitUntil: "domcontentloaded", timeout: 60_000 });
