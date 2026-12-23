@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { AnalystInsiderBoard } from "@/lib/analyst-insider.server";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { AnalystInsiderBoard, AnalystInsiderRow } from "@/lib/analyst-insider.server";
 
@@ -15,7 +16,7 @@ export const loadAnalystInsiderBoard = createServerFn({ method: "GET" }).handler
     const { loadAnalystInsider } = await import("@/lib/analyst-insider.server");
     return { board: await loadAnalystInsider(), unavailable: null };
   } catch (error) {
-    return { board: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { board: null, unavailable: plainUnavailable(error, "The database did not answer.", "analyst-insider.functions.ts") };
   }
 });
 

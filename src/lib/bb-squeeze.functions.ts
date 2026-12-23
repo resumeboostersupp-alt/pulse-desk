@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { BbView } from "@/lib/bb-squeeze";
 import type { BbAssetsStore } from "@/lib/catboll/bb-assets";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 /**
  * The Swing setups tab's "Tightest Bollinger bands" list: one kv read per page view, precomputed after each stored
@@ -20,6 +21,6 @@ export const loadBbSqueeze = createServerFn({ method: "GET" }).handler(async ():
     kept = { at: Date.now(), value };
     return value;
   } catch (e) {
-    return { view: null, unavailable: `The stored list could not be read (${e instanceof Error ? e.message.slice(0, 80) : "error"}).` };
+    return { view: null, unavailable: plainUnavailable(e, "The stored list could not be read.", "bb-squeeze.functions.ts") };
   }
 });

@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { ModelSourcesStatus } from "@/lib/sec-history.server";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { ModelSourcesStatus } from "@/lib/sec-history.server";
 
@@ -15,6 +16,6 @@ export const loadModelSources = createServerFn({ method: "GET" }).handler(async 
     const [{ getSql }, { readModelSourcesStatus }] = await Promise.all([import("@/lib/db"), import("@/lib/sec-history.server")]);
     return { status: await readModelSourcesStatus(await getSql()), unavailable: null };
   } catch (error) {
-    return { status: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { status: null, unavailable: plainUnavailable(error, "The database did not answer.", "model-sources.functions.ts") };
   }
 });

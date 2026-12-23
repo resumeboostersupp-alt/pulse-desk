@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { CheapBreakoutView } from "@/lib/cheap-breakout.server";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { CheapBreakoutView, BreakoutRow, RuleWord } from "@/lib/cheap-breakout.server";
 
@@ -15,6 +16,6 @@ export const loadCheapBreakoutBoard = createServerFn({ method: "GET" }).handler(
     const { loadCheapBreakout } = await import("@/lib/cheap-breakout.server");
     return { view: await loadCheapBreakout(), unavailable: null };
   } catch (error) {
-    return { view: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { view: null, unavailable: plainUnavailable(error, "The database did not answer.", "cheap-breakout.functions.ts") };
   }
 });

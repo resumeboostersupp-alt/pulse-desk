@@ -188,6 +188,17 @@ export function parseSparkDaily(json: unknown, nowMs: number = Date.now()): Map<
   return out;
 }
 
+// ------------------------------------------------------------------ placeholder closes (audit15)
+/**
+ * A stored close at or under this many dollars is kept out of every listing figure (audit15). The standing check
+ * universe-impossible counted 2,207 listings, nearly all Marketstack OTC rows at $0.0001: at that level the source's
+ * placeholder and a real sub-tenth-of-a-cent print cannot be told apart, and one such close turned a day change into
+ * thousands of percent and filled the bottom of the price filter. The stored row is not changed; pages leave it out.
+ */
+export const PLACEHOLDER_CLOSE = 0.001;
+export const isPlaceholderClose = (p: number | null | undefined): boolean => p != null && Number.isFinite(Number(p)) && Number(p) <= PLACEHOLDER_CLOSE;
+export const PLACEHOLDER_NOTE = "Its stored close is $0.001 or less, which this site does not show: at that level the source's placeholder and a real trade cannot be told apart.";
+
 // ------------------------------------------------------------------ a price's age in words
 export type PriceSource = "yahoo-scan" | "yahoo-wide" | "marketstack";
 export const SOURCE_LABEL: Record<PriceSource, string> = { "yahoo-scan": "Yahoo, nightly scan", "yahoo-wide": "Yahoo, daily read", marketstack: "Marketstack, end of day" };

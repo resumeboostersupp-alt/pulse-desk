@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { HoldsUpView } from "@/lib/holds-up";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { HoldsUpView, HoldsUpLine, RetiredSignal } from "@/lib/holds-up";
 
@@ -29,7 +30,7 @@ export const loadHoldsUp = createServerFn({ method: "GET" }).handler(async (): P
     const kept = await storedAnswer(holdsUpAnswer);
     return { view: kept.view, unavailable: null, at: kept.at ?? null };
   } catch (error) {
-    return { view: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { view: null, unavailable: plainUnavailable(error, "The database did not answer.", "holds-up.functions.ts") };
   }
 });
 
@@ -39,6 +40,6 @@ export const loadDigests = createServerFn({ method: "GET" }).handler(async (): P
     const [{ getSql }, { readDigests }] = await Promise.all([import("@/lib/db"), import("@/lib/proof-digest.server")]);
     return { digests: await readDigests(await getSql()), unavailable: null };
   } catch (error) {
-    return { digests: [], unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { digests: [], unavailable: plainUnavailable(error, "The database did not answer.", "holds-up.functions.ts") };
   }
 });

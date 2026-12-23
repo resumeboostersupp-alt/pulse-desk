@@ -23,7 +23,7 @@ import { settleRows } from "./prev-close.server.ts";
 import { DEEP_RANGE } from "./screener-scan.ts";
 import { readPacks, storeSparkPacks, wantsLong, type StoredPack } from "./screener-every.server.ts";
 import {
-  YAHOO_BATCH, YAHOO_DAILY_MAX, YAHOO_TRIES, buildUniverse, cleanWideQuery, freshnessText, parseSparkDaily, sessionsOld, venueCounts,
+  PLACEHOLDER_CLOSE, PLACEHOLDER_NOTE, YAHOO_BATCH, YAHOO_DAILY_MAX, YAHOO_TRIES, buildUniverse, cleanWideQuery, freshnessText, isPlaceholderClose, parseSparkDaily, sessionsOld, venueCounts,
   type DailyClose, type DirTickerRow, type PriceSource, type Venue, type WideQuery,
 } from "./universe-wide.ts";
 
@@ -531,11 +531,15 @@ function wideRowOf(r: StoredRow, g: { shown: boolean; checked?: boolean; every: 
   const noFree = !r.yahoo || Number(r.yahoo_tries) >= YAHOO_TRIES;
   const day = r.price_day ? String(r.price_day).slice(0, 10) : null;
   const hidden = r.price_source === "marketstack" && !g.shown;
-  const price = hidden || r.price == null ? null : Number(r.price);
+  // audit15: a placeholder-level close (universe-impossible, 2,207 rows) is left out like a hidden one, with why.
+  const placeholder = !hidden && isPlaceholderClose(r.price == null ? null : Number(r.price));
+  const price = hidden || placeholder || r.price == null ? null : Number(r.price);
   // pipeline13: a move of more than 3x from the previous close that is not shown to be a real move (an unlisted reverse
   // split: CDT 0.019 to 1.35 on 2026-12-21), or two copies of the day that disagree, leaves no day change, with why.
-  const guard = guardDayChange(r.symbol, price, r.prev_close == null ? null : Number(r.prev_close), day, checks);
-  const changeNote = price == null ? guard.note : (guard.note ?? prevNoteText(r.prev_note));
+  // audit15: nor is a placeholder-level previous close a base for a day change (it read as thousands of percent).
+  const prev = r.prev_close == null || isPlaceholderClose(Number(r.prev_close)) ? null : Number(r.prev_close);
+  const guard = guardDayChange(r.symbol, price, prev, day, checks);
+  const changeNote = placeholder ? PLACEHOLDER_NOTE : price == null ? guard.note : (guard.note ?? prevNoteText(r.prev_note));
   return {
     symbol: r.symbol, name: r.name, venue: r.venue, mic: r.mic, country: r.country, price,
     change: guard.change,
@@ -576,7 +580,8 @@ export async function wideDirectory(sql: Sql, input: Partial<Record<keyof WideQu
   const text = q.q.toLowerCase();
   const upper = q.q.toUpperCase();
   // The price filter reads only prices a page may show (a Marketstack close only once it has passed its comparison).
-  const shownPrice = g.shown ? "price" : "case when price_source = 'marketstack' then null else price end";
+  // audit15: a placeholder-level close (PLACEHOLDER_CLOSE) is never a price a filter reads.
+  const shownPrice = g.shown ? `case when price <= ${PLACEHOLDER_CLOSE} then null else price end` : `case when price_source = 'marketstack' or price <= ${PLACEHOLDER_CLOSE} then null else price end`;
   const where: string[] = [];
   const params: unknown[] = [];
   const p = (v: unknown) => {

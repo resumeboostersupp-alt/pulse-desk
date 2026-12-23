@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { ExplosiveForwardView } from "@/lib/explosive-forward.server";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { ExplosiveForwardView } from "@/lib/explosive-forward.server";
 export type { Tally } from "@/lib/explosive-forward";
@@ -15,6 +16,6 @@ export const loadExplosiveForwardBoard = createServerFn({ method: "GET" }).handl
     const { loadExplosiveForward } = await import("@/lib/explosive-forward.server");
     return { view: await loadExplosiveForward(), unavailable: null };
   } catch (error) {
-    return { view: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { view: null, unavailable: plainUnavailable(error, "The database did not answer.", "explosive.functions.ts") };
   }
 });

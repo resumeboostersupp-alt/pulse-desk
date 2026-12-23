@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { GrowthBoard } from "@/lib/cheap-growth.server";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { GrowthBoard, GrowthNoteData, GrowthRow } from "@/lib/cheap-growth.server";
 
@@ -17,6 +18,6 @@ export const loadCheapGrowthBoard = createServerFn({ method: "GET" }).handler(as
     const { loadCheapGrowth } = await import("@/lib/cheap-growth.server");
     return { board: await loadCheapGrowth(), unavailable: null };
   } catch (error) {
-    return { board: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { board: null, unavailable: plainUnavailable(error, "The database did not answer.", "cheap-growth.functions.ts") };
   }
 });

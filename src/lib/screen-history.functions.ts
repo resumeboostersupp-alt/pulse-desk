@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 // Read-only views of the `screen_days` table: every stock the daily scan measured, not only the ones it flagged.
 // Nothing here writes, grades or ranks anything; the flags are shown exactly as the scan stored them.
@@ -45,7 +46,7 @@ export const loadWholeScan = createServerFn({ method: "GET" }).handler(async ():
       unavailable: null,
     };
   } catch (error) {
-    return { day: null, scanned: 0, rows: [], unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { day: null, scanned: 0, rows: [], unavailable: plainUnavailable(error, "The database did not answer.", "screen-history.functions.ts") };
   }
 });
 
@@ -71,6 +72,6 @@ export const loadSymbolScan = createServerFn({ method: "POST" })
         unavailable: null,
       };
     } catch (error) {
-      return { symbol, name: "", industry: "", days: [], unavailable: error instanceof Error ? error.message : "The database did not answer." };
+      return { symbol, name: "", industry: "", days: [], unavailable: plainUnavailable(error, "The database did not answer.", "screen-history.functions.ts") };
     }
   });

@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { SqueezeLoad, SqueezeViewRow } from "@/lib/squeeze.server";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { SqueezeLoad, SqueezeView, SqueezeViewRow } from "@/lib/squeeze.server";
 
@@ -15,7 +16,7 @@ export const loadSqueezeWatchView = createServerFn({ method: "GET" }).handler(as
     const [{ getSql }, { readSqueezeView }] = await Promise.all([import("@/lib/db"), import("@/lib/squeeze.server")]);
     return { load: await readSqueezeView(await getSql()), unavailable: null };
   } catch (error) {
-    return { load: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { load: null, unavailable: plainUnavailable(error, "The database did not answer.", "squeeze.functions.ts") };
   }
 });
 
@@ -30,6 +31,6 @@ export const loadSqueezeForStock = createServerFn({ method: "POST" })
       const [{ getSql }, { readSqueezeFor }] = await Promise.all([import("@/lib/db"), import("@/lib/squeeze.server")]);
       return { ...(await readSqueezeFor(await getSql(), data.symbol)), unavailable: null };
     } catch (error) {
-      return { row: null, siDate: null, day: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+      return { row: null, siDate: null, day: null, unavailable: plainUnavailable(error, "The database did not answer.", "squeeze.functions.ts") };
     }
   });

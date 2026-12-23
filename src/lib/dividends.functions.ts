@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { DivView } from "@/lib/dividends";
 import type { DividendDetail } from "@/lib/dividends.server";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { DivRow, DivView } from "@/lib/dividends";
 export type { DividendDetail } from "@/lib/dividends.server";
@@ -16,7 +17,7 @@ export const loadDividends = createServerFn({ method: "GET" }).handler(async ():
     const { loadDividendsView } = await import("@/lib/dividends.server");
     return { view: await loadDividendsView(), unavailable: null };
   } catch (error) {
-    return { view: null, unavailable: error instanceof Error ? error.message.slice(0, 160) : "The database did not answer." };
+    return { view: null, unavailable: plainUnavailable(error, "The database did not answer.", "dividends.functions.ts") };
   }
 });
 

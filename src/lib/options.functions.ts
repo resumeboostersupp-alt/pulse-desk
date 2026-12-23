@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { OptionsBoard } from "@/lib/options-activity.server";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { OptionsBoard, BoardRow, BoardCache } from "@/lib/options-activity.server";
 
@@ -11,7 +12,7 @@ export const loadOptions = createServerFn({ method: "GET" }).handler(async (): P
     const { loadOptionsBoard } = await import("@/lib/options-activity.server");
     return { board: await loadOptionsBoard(), unavailable: null };
   } catch (error) {
-    return { board: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { board: null, unavailable: plainUnavailable(error, "The database did not answer.", "options.functions.ts") };
   }
 });
 

@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import type { DriversView } from "@/lib/drivers.server";
 import type { DriverInput } from "@/lib/drivers-live";
 import { unpackDriversView, type PackedDriversView } from "@/lib/drivers-pack";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { DriversView } from "@/lib/drivers.server";
 
@@ -29,7 +30,7 @@ export const loadDriversView = createServerFn({ method: "POST" })
       const [page, tally] = await Promise.all([m.loadDriversPage(sql, data.list), m.readDriversTally(sql).catch(() => null)]);
       return { view: page.view, tally, unavailable: null };
     } catch (error) {
-      return { view: null, tally: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+      return { view: null, tally: null, unavailable: plainUnavailable(error, "The database did not answer.", "drivers.functions.ts") };
     }
   });
 
@@ -45,6 +46,6 @@ export const loadDriversForStock = createServerFn({ method: "POST" })
       const r = await readDriversStock(await getSql(), data.symbol);
       return { input: r.input, notes: r.notes, unavailable: null };
     } catch (error) {
-      return { input: null, notes: [], unavailable: error instanceof Error ? error.message : "The database did not answer." };
+      return { input: null, notes: [], unavailable: plainUnavailable(error, "The database did not answer.", "drivers.functions.ts") };
     }
   });

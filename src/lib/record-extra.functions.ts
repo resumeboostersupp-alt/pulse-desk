@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { PRICE_BANDS } from "@/lib/events";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 // Read-only views for the Record page of things the collector already stores and the page did not show: the settled
 // crowd contracts split by the page they came from, the ones closed without a score, the newest settled rows in full,
@@ -43,7 +44,7 @@ export const loadRecordExtra = createServerFn({ method: "GET" }).handler(async (
   try {
     sql = await (await import("@/lib/db")).getSql();
   } catch (error) {
-    return { crowd: null, marks: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { crowd: null, marks: null, unavailable: plainUnavailable(error, "The database did not answer.", "record-extra.functions.ts") };
   }
   let crowd: RecordExtra["crowd"] = null;
   try {

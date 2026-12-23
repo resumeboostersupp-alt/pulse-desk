@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { WhatChanged } from "@/lib/what-changed";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { WhatChanged } from "@/lib/what-changed";
 
@@ -9,7 +10,7 @@ export const loadWhatChanged = createServerFn({ method: "GET" }).handler(async (
     const [{ getSql }, { whatChanged }] = await Promise.all([import("@/lib/db"), import("@/lib/what-changed.server")]);
     return { changed: await whatChanged(await getSql()), unavailable: null };
   } catch (error) {
-    return { changed: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { changed: null, unavailable: plainUnavailable(error, "The database did not answer.", "what-changed.functions.ts") };
   }
 });
 
@@ -29,6 +30,6 @@ export const loadChangedSince = createServerFn({ method: "POST" })
       const [{ getSql }, { changedSince }] = await Promise.all([import("@/lib/db"), import("@/lib/what-changed.server")]);
       return { changed: await changedSince(await getSql(), data.since, data.symbols, now), unavailable: null };
     } catch (error) {
-      return { changed: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+      return { changed: null, unavailable: plainUnavailable(error, "The database did not answer.", "what-changed.functions.ts") };
     }
   });

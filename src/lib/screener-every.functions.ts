@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { EveryPage } from "@/lib/screener-every.server";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 // The Screener's "Every stock" view (screener2): one page of every US listing with a stored close, filtered and sorted
 // on the server (screener_rows). Store only: no outside request.
@@ -10,7 +11,7 @@ export const loadEveryStock = createServerFn({ method: "POST" })
       const [{ getSql }, e] = await Promise.all([import("@/lib/db"), import("@/lib/screener-every.server")]);
       return await e.everyStockPage(await getSql(), data);
     } catch (error) {
-      return { unavailable: error instanceof Error ? error.message.slice(0, 160) : "The database did not answer." };
+      return { unavailable: plainUnavailable(error, "The database did not answer.", "screener-every.functions.ts") };
     }
   });
 
@@ -34,7 +35,7 @@ export const loadEveryCsv = createServerFn({ method: "POST" })
       const [{ getSql }, e] = await Promise.all([import("@/lib/db"), import("@/lib/screener-every.server")]);
       return await e.everyStockCsv(await getSql(), data);
     } catch (error) {
-      return { unavailable: error instanceof Error ? error.message.slice(0, 160) : "The database did not answer." };
+      return { unavailable: plainUnavailable(error, "The database did not answer.", "screener-every.functions.ts") };
     }
   });
 
@@ -44,7 +45,7 @@ export const loadOpportunities = createServerFn({ method: "GET" }).handler(async
     const [{ getSql }, o] = await Promise.all([import("@/lib/db"), import("@/lib/screener-opps.server")]);
     return await o.opportunitiesPage(await getSql());
   } catch (error) {
-    return { unavailable: error instanceof Error ? error.message.slice(0, 160) : "The database did not answer." };
+    return { unavailable: plainUnavailable(error, "The database did not answer.", "screener-every.functions.ts") };
   }
 });
 
@@ -55,7 +56,7 @@ export const loadScans = createServerFn({ method: "GET" }).handler(async (): Pro
     const [{ getSql }, s] = await Promise.all([import("@/lib/db"), import("@/lib/screener-scan.server")]);
     return await s.scansPage(await getSql());
   } catch (error) {
-    return { unavailable: error instanceof Error ? error.message.slice(0, 160) : "The database did not answer." };
+    return { unavailable: plainUnavailable(error, "The database did not answer.", "screener-every.functions.ts") };
   }
 });
 
@@ -65,7 +66,7 @@ export const loadBestBuys = createServerFn({ method: "GET" }).handler(async (): 
     const [{ getSql }, b] = await Promise.all([import("@/lib/db"), import("@/lib/screener-best.server")]);
     return await b.bestPage(await getSql());
   } catch (error) {
-    return { unavailable: error instanceof Error ? error.message.slice(0, 160) : "The database did not answer." };
+    return { unavailable: plainUnavailable(error, "The database did not answer.", "screener-every.functions.ts") };
   }
 });
 
@@ -74,6 +75,6 @@ export const loadBestCard = createServerFn({ method: "GET" }).handler(async (): 
     const [{ getSql }, b] = await Promise.all([import("@/lib/db"), import("@/lib/screener-best.server")]);
     return await b.readBestCard(await getSql());
   } catch (error) {
-    return { unavailable: error instanceof Error ? error.message.slice(0, 160) : "The database did not answer." };
+    return { unavailable: plainUnavailable(error, "The database did not answer.", "screener-every.functions.ts") };
   }
 });

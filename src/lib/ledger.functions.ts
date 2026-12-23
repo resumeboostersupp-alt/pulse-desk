@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { TrackRecord } from "@/lib/ledger.server";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { TrackRecord, RecordRow } from "@/lib/ledger.server";
 
@@ -11,7 +12,7 @@ export const loadRecord = createServerFn({ method: "GET" }).handler(async (): Pr
     const { trackRecord } = await import("@/lib/ledger.server");
     return { record: await trackRecord(), unavailable: null };
   } catch (error) {
-    return { record: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { record: null, unavailable: plainUnavailable(error, "The database did not answer.", "ledger.functions.ts") };
   }
 });
 

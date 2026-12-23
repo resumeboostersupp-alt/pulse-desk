@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { S3View } from "@/lib/sentiment3";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { S3View, S3Item } from "@/lib/sentiment3";
 
@@ -13,7 +14,7 @@ export const loadSentiment3 = createServerFn({ method: "POST" })
       const [{ getSql }, { sentiment3For }] = await Promise.all([import("@/lib/db"), import("@/lib/sentiment3.server")]);
       return { view: await sentiment3For(await getSql(), { symbol: String(data?.symbol ?? ""), kind, name: data?.name ?? null, reader: "rules-v4" }), unavailable: null };
     } catch (error) {
-      return { view: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+      return { view: null, unavailable: plainUnavailable(error, "The database did not answer.", "sentiment3.functions.ts") };
     }
   });
 
@@ -25,6 +26,6 @@ export const loadSentiment3Board = createServerFn({ method: "GET" }).handler(asy
     const [{ getSql }, { loadSentimentBoard }] = await Promise.all([import("@/lib/db"), import("@/lib/sentiment3-day.server")]);
     return { board: await loadSentimentBoard(await getSql()), unavailable: null };
   } catch (error) {
-    return { board: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { board: null, unavailable: plainUnavailable(error, "The database did not answer.", "sentiment3.functions.ts") };
   }
 });

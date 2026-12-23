@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { WideView } from "@/lib/under10-wide";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { WideRow, WideView } from "@/lib/under10-wide";
 
@@ -15,6 +16,6 @@ export const loadUnder10Wide = createServerFn({ method: "GET" }).handler(async (
     const { loadWideView } = await import("@/lib/under10-wide.server");
     return { view: await loadWideView(), unavailable: null };
   } catch (error) {
-    return { view: null, unavailable: error instanceof Error ? error.message.slice(0, 160) : "The database did not answer." };
+    return { view: null, unavailable: plainUnavailable(error, "The database did not answer.", "under10-wide.functions.ts") };
   }
 });

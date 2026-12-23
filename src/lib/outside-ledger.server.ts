@@ -66,7 +66,8 @@ export async function markOutside(sql: Sql, deadline = Date.now() + 30000): Prom
     const prior = (await sql.query(`select distinct venue, event_id from outside_seen where event_id = any($1::text[])`, [keys])) as unknown as Array<{ venue: string; event_id: string }>;
     for (const r of prior) everRead.add(seenKey(r.venue, r.event_id));
   }
-  // Each Kalshi question costs that exchange two requests, and Kalshi refuses bursts: only a few are read per run.
+  // Each Kalshi question costs that exchange one request (audit15: the page-only extras, a month of candles and the
+  // book, are no longer read for it), and Kalshi refuses bursts: only a few are read per run.
   // Polymarket questions fill the rest of the run. Kalshi questions left out keep their turn for a later run.
   let kalshiTaken = 0;
   const picked = orderOutside(rows, seenToday, everRead, Date.now(), PER_RUN * 3)

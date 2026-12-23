@@ -244,7 +244,11 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
       const rule = byId.get(lead.id) ?? list[0];
       out.rules = [rule?.rules_primary, rule?.rules_secondary].filter((x) => typeof x === "string" && x).join(" ").slice(0, 1500);
       // The month of price is extra: if it fails, the quotes above still stand.
-      if (timeLeft(deadline) > 2000) {
+      // audit15: read only when a person opens the question (withMarks). The collector's outside record (outside-ledger
+      // markOutside, 10 Kalshi questions a run) uses the quotes, rules and close alone, and these two extras were about
+      // two thirds of its Kalshi requests, the largest named part of Kalshi's "other" share (dayByPath 07:10Z:
+      // orderbook 32, tickers 30, candlesticks 20 of 156 counted).
+      if (withMarks && timeLeft(deadline) > 2000) {
         const series = String(first.event_id).split("-")[0];
         // The leader's book rides along with its month of candles (one more request, read at open only): money near the best price.
         const [candles, book] = await Promise.all([

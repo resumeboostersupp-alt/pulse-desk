@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { CheapBoard } from "@/lib/cheap-forward.server";
 import type { CheapStocksResults } from "@/lib/cheap-stocks-results";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { CheapBoard, CheapRow } from "@/lib/cheap-forward.server";
 
@@ -18,6 +19,6 @@ export const loadCheapBoard = createServerFn({ method: "GET" }).handler(async ()
     const { loadCheapRecord } = await import("@/lib/cheap-forward.server");
     return { board: await loadCheapRecord(), unavailable: null, history };
   } catch (error) {
-    return { board: null, unavailable: error instanceof Error ? error.message : "The database did not answer.", history };
+    return { board: null, unavailable: plainUnavailable(error, "The database did not answer.", "cheap.functions.ts"), history };
   }
 });

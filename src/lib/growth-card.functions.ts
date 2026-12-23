@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { GrowthCard } from "@/lib/growth-card.server";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { GrowthCard } from "@/lib/growth-card.server";
 
@@ -21,6 +22,6 @@ export const loadGrowthCard = createServerFn({ method: "POST" })
       const { growthCardFor } = await import("@/lib/growth-card.server");
       return { card: await growthCardFor(data.symbol, { name: data.name }), unavailable: null };
     } catch (error) {
-      return { card: null, unavailable: error instanceof Error ? error.message.slice(0, 160) : "The database did not answer." };
+      return { card: null, unavailable: plainUnavailable(error, "The database did not answer.", "growth-card.functions.ts") };
     }
   });
