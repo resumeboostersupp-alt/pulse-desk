@@ -191,13 +191,13 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
               <thead className="text-[11px] uppercase tracking-wider text-muted">
                 <tr className="border-b border-border">
                   <th className="px-4 py-2 font-medium">{account.rule === "funds" ? "Fund" : "Stock"}</th>
-                  <th className="px-2 py-2 font-medium">Shares</th>
-                  <th className="px-2 py-2 font-medium">Paid</th>
-                  <th className="px-2 py-2 font-medium">Last close{result?.pricedAt ? ` (${result.pricedAt})` : ""}</th>
+                  <th className="px-2 py-2 font-medium text-right">Shares</th>
+                  <th className="px-2 py-2 font-medium text-right">Paid</th>
+                  <th className="px-2 py-2 font-medium text-right">Last close{result?.pricedAt ? ` (${result.pricedAt})` : ""}</th>
                   <th className="px-2 py-2 font-medium" title={`${NOW_HEADER_TITLE} Worth and Change use the last close.`}>Now</th>
-                  <th className="px-2 py-2 font-medium">Worth</th>
-                  <th className="px-2 py-2 font-medium">Share</th>
-                  <th className="px-4 py-2 font-medium">Change</th>
+                  <th className="px-2 py-2 font-medium text-right">Worth</th>
+                  <th className="px-2 py-2 font-medium text-right">Share</th>
+                  <th className="px-4 py-2 font-medium text-right">Change</th>
                 </tr>
               </thead>
               <tbody className="font-mono text-xs">
@@ -209,13 +209,13 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
                       </button>
                       {account.rule !== "funds" && <StockFactsFor symbol={h.symbol} className="mt-1 max-w-md whitespace-normal font-sans" />}
                     </td>
-                    <td className="px-2 py-2">{h.shares.toFixed(4)}</td>
-                    <td className="px-2 py-2">{money(h.paid)}</td>
-                    <td className="px-2 py-2">{money(h.price)}</td>
+                    <td className="px-2 py-2 text-right">{h.shares.toFixed(4)}</td>
+                    <td className="px-2 py-2 text-right">{money(h.paid)}</td>
+                    <td className="px-2 py-2 text-right">{money(h.price)}</td>
                     <td className="px-2 py-2 font-sans"><NowCell id={h.symbol} /></td>
-                    <td className="px-2 py-2">{money(h.value)}</td>
-                    <td className="px-2 py-2">{holdingsTotal > 0 && Number.isFinite(h.value) ? `${((h.value / holdingsTotal) * 100).toFixed(1)}%` : "–"}</td>
-                    <td className={`px-4 py-2 ${toneOfText(h.paid > 0 && Number.isFinite(h.price) ? signed(h.price / h.paid - 1) : "–")}`}>{h.paid > 0 && Number.isFinite(h.price) ? signed(h.price / h.paid - 1) : "–"}</td>
+                    <td className="px-2 py-2 text-right">{money(h.value)}</td>
+                    <td className="px-2 py-2 text-right">{holdingsTotal > 0 && Number.isFinite(h.value) ? `${((h.value / holdingsTotal) * 100).toFixed(1)}%` : "–"}</td>
+                    <td className={`px-4 py-2 ${toneOfText(h.paid > 0 && Number.isFinite(h.price) ? signed(h.price / h.paid - 1) : "–")} text-right`}>{h.paid > 0 && Number.isFinite(h.price) ? signed(h.price / h.paid - 1) : "–"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -471,11 +471,11 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
             <thead className="text-[11px] uppercase tracking-wider text-muted">
               <tr className="border-b border-border">
                 <th className="px-4 py-2 font-medium">Holds</th>
-                <th className="px-2 py-2 font-medium">$1,000 became</th>
-                <th className="px-2 py-2 font-medium">A year</th>
-                <th className="px-2 py-2 font-medium">Worst fall</th>
-                <th className="px-2 py-2 font-medium">Losing years</th>
-                <th className="px-2 py-2 font-medium">Against the list, each half</th>
+                <th className="px-2 py-2 font-medium text-right">$1,000 became</th>
+                <th className="px-2 py-2 font-medium text-right">A year</th>
+                <th className="px-2 py-2 font-medium text-right">Worst fall</th>
+                <th className="px-2 py-2 font-medium text-right">Losing years</th>
+                <th className="px-2 py-2 font-medium text-right">Against the list, each half</th>
                 <th className="px-4 py-2 font-medium">Verdict</th>
               </tr>
             </thead>
@@ -483,11 +483,11 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
               {challengeResults.narrow.map((row) => (
                 <tr key={row.id} className="border-t border-border">
                   <td className="px-4 py-2 font-sans">{row.label} <span className="text-muted">(about {row.size} stocks)</span>{row.id === "top5" ? <span className="ml-2 rounded-full border border-primary/50 px-2 py-0.5 text-[10px] uppercase tracking-wider text-primary">In use</span> : null}</td>
-                  <td className="px-2 py-2">{money(row.final, 0)}</td>
-                  <td className="px-2 py-2">{(row.yearly * 100).toFixed(1)}%</td>
-                  <td className="px-2 py-2 text-down">{signed(row.worstFall, 0)}</td>
-                  <td className="px-2 py-2">{row.downYears} of {row.years}</td>
-                  <td className="px-2 py-2">{signed(row.first.gap, 2)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span>, {signed(row.second.gap, 2)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
+                  <td className="px-2 py-2 text-right">{money(row.final, 0)}</td>
+                  <td className="px-2 py-2 text-right">{(row.yearly * 100).toFixed(1)}%</td>
+                  <td className="px-2 py-2 text-down text-right">{signed(row.worstFall, 0)}</td>
+                  <td className="px-2 py-2 text-right">{row.downYears} of {row.years}</td>
+                  <td className="px-2 py-2 text-right">{signed(row.first.gap, 2)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span>, {signed(row.second.gap, 2)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
                   <td className={`px-4 py-2 font-sans ${row.better ? "text-up" : "text-muted"}`}>{row.better ? "better in both halves" : "did not clear the bar"}</td>
                 </tr>
               ))}

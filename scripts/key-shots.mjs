@@ -59,11 +59,16 @@ async function shoot(browser, shot, vp) {
       await page.waitForTimeout(6_000);
     }
     if (shot.open) {
-      await page.locator(`${shot.open}:visible`).first().click({ timeout: 10_000 });
+      // tabs35: a panel's rows arrive with the view's own read (the Bets events board), later than a chart's buttons.
+      await page.locator(`${shot.open}:visible`).first().click({ timeout: 20_000 });
       await page.waitForTimeout(3_000);
     }
     if (shot.scrollTo) {
-      await page.locator(shot.scrollTo).first().scrollIntoViewIfNeeded({ timeout: 15_000 });
+      const target = page.locator(shot.scrollTo).first();
+      await target.scrollIntoViewIfNeeded({ timeout: 15_000 });
+      // tabs35: a section taller than the screen was brought in at its middle (the scorecard's photo of run 51283696475
+      // showed table rows, not its heading and answer line); its top goes to the top, below the sticky header and tabs.
+      await target.evaluate((el) => { el.scrollIntoView({ block: "start" }); window.scrollBy(0, -140); }).catch(() => {});
       await page.waitForTimeout(1_500);
     }
     if (shot.quiet) rec.note = (await page.locator("[data-quiet-note]").count()) > 0;

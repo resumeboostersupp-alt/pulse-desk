@@ -111,3 +111,31 @@ test("What to buy's read says how it went: the kept picture or a rebuild, timed 
   assert.match(fn, /setResponseHeader\("Server-Timing", picksTimingHeader\(read, dbMs\)\)/);
   assert.match(src("scripts/smoke.mjs"), /entry\.serverTiming = String\(st\)\.slice\(0, 200\)/);
 });
+
+test("key shots: the Kalshi bet panel opens on the Events view, where the rows with a panel are; a tall section's photo starts at its top", async () => {
+  const { KEY_SHOTS } = await import("../../../scripts/key-shots-lib.mjs");
+  const kalshi = (KEY_SHOTS as Array<{ id: string; path: string; open?: string }>).find((s) => s.id === "kalshi-bet-panel");
+  assert.equal(kalshi?.path, "/?tab=kalshi&v=events");
+  // The Events view draws RowList, whose row buttons open the panel (aria-haspopup="dialog").
+  const value = comp("bet-value.tsx");
+  assert.ok(value.indexOf('<View k="events"') >= 0 && value.indexOf("<RowList", value.indexOf('<View k="events"')) > 0);
+  assert.match(comp("ui/detail-drawer.tsx"), /className="row-item" aria-haspopup="dialog"/);
+  const shots = src("scripts/key-shots.mjs");
+  assert.match(shots, /el\.scrollIntoView\(\{ block: "start" \}\); window\.scrollBy\(0, -140\);/);
+  assert.match(shots, /\.click\(\{ timeout: 20_000 \}\)/);
+});
+
+test("Today's signal lists: each column may shrink, so a long one-line row is cut inside the card on a phone", () => {
+  const today = comp("signals-today.tsx");
+  const cols = today.match(/<div className="min-w-0">\s*<h3 className="text-sm font-semibold">(Your starred markets|Today&apos;s)/g) ?? [];
+  assert.equal(cols.length, 4, "both columns, in the list and in its placeholder");
+});
+
+test("figure columns are right-aligned in the tables that had none (desk research tables, What passed, bet tables)", () => {
+  // Header and cell of each figure column carry text-right; text columns (verdicts, names) stay left.
+  const count = (f: string) => (comp(f).match(/<th\b[^>]*text-right/g) ?? []).length;
+  const floor: Record<string, number> = { "desk.tsx": 111, "works.tsx": 31, "bets.tsx": 12, "bet-gaps.tsx": 18, "bets-strategy.tsx": 13, "challenge.tsx": 19, "macro-markets.tsx": 8, "pm-edge.tsx": 5, "model-portfolio.tsx": 16 };
+  for (const [f, n] of Object.entries(floor)) assert.ok(count(f) >= n, `${f}: ${count(f)} right-aligned headers, expected at least ${n}`);
+  // A verdict column stays left: the macro test table's Verdict header has no text-right.
+  assert.match(comp("desk.tsx"), /<th className="py-1 font-medium">Verdict<\/th>/);
+});
