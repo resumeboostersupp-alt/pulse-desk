@@ -324,6 +324,20 @@ td.font-mono.text-down:not(.no-arrow)::before {
     font-weight: 400;
     color: var(--color-muted);
   }
+  /* tabs35: a long column name wraps onto the lines wide-table.tsx counted (data-label-lines), and the figure sits
+     below them, so the card says the whole name instead of cutting it after a few words. */
+  .wt-cards tbody > tr > td[data-label-lines]:not(:first-child)::after {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+  .wt-cards tbody > tr > td[data-label-lines="2"]:not(:first-child) {
+    padding-top: 2.25rem !important;
+  }
+  .wt-cards tbody > tr > td[data-label-lines="3"]:not(:first-child) {
+    padding-top: 3.25rem !important;
+  }
   .wt-cards.wt-capped.wt-many tbody > tr > :nth-child(n + 5) {
     display: none;
   }
