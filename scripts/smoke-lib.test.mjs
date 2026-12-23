@@ -359,3 +359,33 @@ test("tabs14: a shrink past the three largest changes still reaches the shift's 
   const s = shiftSummary([{ target: "markets:coin", viewport: "phone", shift: 0.9, resized }]);
   assert.deepEqual(s.worst[0].resized.map((x) => x.what), ["div.g1", "div.g2", "div.g3", "div.holder"]);
 });
+
+import { datedHeading, wantedSections, missingAfterHeld } from "./smoke-lib.mjs";
+import { readFileSync } from "node:fs";
+
+test("tabs33: a heading that was one week's data in the site map is not wanted; the rest are", () => {
+  for (const t of ["MIN at NE", "NO at CARdivision game", "HOU at WSH", "Chicago Midway, daily high", "New York Central Park, daily low"]) assert.equal(datedHeading(t), true, t);
+  for (const t of ["Track record", "Where things stand", "Cold-air patterns and snow cover", "The blend against the normal", "Kalshi and Polymarket: biggest day moves", "Is the market wrong?"]) assert.equal(datedHeading(t), false, t);
+  const list = [{ text: "How to read this page", level: 0 }, { text: "Track record", level: 2 }, { text: "MIN at NE", level: 2 }, { text: "A sub-heading", level: 3 }];
+  assert.deepEqual(wantedSections(list), ["Track record"]);
+  assert.deepEqual(wantedSections(undefined), []);
+});
+
+test("tabs33: a section found once the held parts are open is not missing; one still absent is", () => {
+  assert.deepEqual(missingAfterHeld(["Squeeze watch", "Coin drivers", "Track record"], ["Squeeze watch", "  Coin   drivers "]), ["Track record"]);
+  assert.deepEqual(missingAfterHeld(["A"], null), ["A"]);
+});
+
+test("tabs33: what an opened held part logs is a soft finding of its own; the measured load is judged as before", () => {
+  const base = { target: "x/all", viewport: "wide", status: 200, consoleErrors: [], pageErrors: [], failedRequests: [], refusedTried: [], loadingAfterLimit: [], text: "x".repeat(500), textLength: 500, firstContentMs: 900, alerts: [], emptyStates: [] };
+  const j = judgeLoad({ ...base, missingSections: ["Track record"], heldNoise: ["HTTP 500 https://example.test/_serverFn/x"] });
+  assert.equal(j.hard.length, 0);
+  assert.deepEqual(j.soft.map((f) => f.kind).sort(), ["held-part", "missing-section"]);
+  // The live check opens the held parts last, after every measure, and keeps their errors apart.
+  const smoke = readFileSync(new URL("./smoke.mjs", import.meta.url), "utf8");
+  const at = smoke.indexOf("rec.heldOpened = held");
+  assert.ok(at > smoke.indexOf("await clickThrough(page, rec, target)"), "after the click-through");
+  assert.ok(at > smoke.indexOf("rec.layout = await page.evaluate(LAYOUT)"), "after the layout and shift measures");
+  assert.match(smoke, /const want = wantedSections\(SITE_MAP\[target\.tab\]\);/);
+  assert.match(smoke, /const lists = \["consoleErrors", "pageErrors", "failedRequests"\];/);
+});

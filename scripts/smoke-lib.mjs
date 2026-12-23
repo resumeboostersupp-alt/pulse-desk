@@ -496,6 +496,7 @@ export function judgeLoad(rec) {
   for (const u of rec.outside429 ?? []) add(soft, "outside-429", `an outside host answered 429 and was not asked again this run: ${u}`);
   for (const e of rec.emptyStates ?? []) add(soft, "empty", `a section is empty: ${e}`);
   for (const s of rec.missingSections ?? []) add(soft, "missing-section", `a section the site map lists is not on the page: ${s}`);
+  for (const e of rec.heldNoise ?? []) add(soft, "held-part", `a part opened from its "Show …" button on Everything: ${e}`);
   for (const t of completenessFindings(rec)) add(soft, "incomplete", t);
   for (const t of judgeClicks(rec.clicks)) add(hard, "control", t);
   for (const d of rec.deadLinks ?? []) add(hard, "dead-link", `"${d.text}" → ${d.href}: ${d.why}`);
@@ -878,4 +879,33 @@ export function shiftSummary(records) {
   const at = (q) => (vals.length ? vals[Math.min(vals.length - 1, Math.floor(q * vals.length))] : null);
   const worst = rows.filter((r) => r.shift > 0).sort((a, b) => b.shift - a.shift || a.where.localeCompare(b.where)).slice(0, 10);
   return { loads: vals.length, median: at(0.5), p95: at(0.95), over: vals.filter((v) => v > 0.1).length, worst };
+}
+
+// ------------------------------------------------------------------ tabs33: the site map's sections on Everything
+// The live check listed 215 "missing-section" findings on the wide Everything views (run 51247411556, 2026-12-23). Two
+// causes, neither a missing section: (1) a tab that folds Everything (foldsInAll, page-views.ts) draws each part but its
+// default as a one-line "Show …" button until opened, so its headings are not in the page yet; the check now opens them
+// before it reads the headings; (2) the site map (generated 2026-12-14) kept headings that are that day's data: NFL
+// matchups ("MIN at NE", "NO at CARdivision game") and weather stations ("Chicago Midway, daily high"). Those are left
+// out of the list the check wants.
+
+/** A site-map heading that names one week's or one day's data, so it cannot be expected on the page later. */
+export function datedHeading(text) {
+  const t = String(text ?? "").replace(/\s+/g, " ").trim();
+  // An NFL or college matchup: "MIN at NE", "LAC at LVdivision game", "HOU at WSH".
+  if (/^[A-Z]{2,4} at [A-Z]{2,4}(division game)?$/.test(t)) return true;
+  // A weather settlement station's ladder: "Chicago Midway, daily high", "New York Central Park, daily low".
+  if (/^[A-Z][^,]{2,60}, daily (high|low)$/.test(t)) return true;
+  return false;
+}
+
+/** The level-2 headings the site map lists for a page that the check can expect on its Everything view. */
+export function wantedSections(list) {
+  return (list ?? []).filter((s) => s.level === 2 && !datedHeading(s.text)).map((s) => s.text);
+}
+
+/** What is still missing once the held parts are open: `want` against the headings read after opening them. */
+export function missingAfterHeld(want, h2After) {
+  const have = new Set((h2After ?? []).map((h) => String(h).replace(/\s+/g, " ").trim()));
+  return (want ?? []).filter((w) => !have.has(w));
 }

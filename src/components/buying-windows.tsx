@@ -95,10 +95,14 @@ export function useBuyingWindows(): WindowsLoad | null | undefined {
   return useBuyingWindowsRead().load;
 }
 
+export const WINDOWS_READ_FAILED = "The buying windows could not be read just now; reloading the page asks again.";
+
 /** The windows with this browser's last copy shown first (stocks round 5): undefined while nothing is in hand. */
 function useBuyingWindowsRead(): { load: WindowsLoad | null | undefined; copyAt: number | null } {
   const fetchIt = useServerFn(loadBuyingWindowsView);
   const r = useStoredRead<WindowsLoad>("buying-windows", () => fetchIt(), (l) => !!l?.store && !l.unavailable);
+  // tabs33: a read that failed (with no kept copy) said "No windows are stored yet." on this tab and on Today's card.
+  if (!r.value && !r.loading && r.failed) return { load: { store: null, unavailable: WINDOWS_READ_FAILED }, copyAt: null };
   return { load: r.value ?? (r.loading ? undefined : null), copyAt: r.copyAt };
 }
 

@@ -47,7 +47,7 @@ import { MOVED_VIEWS, viewsOf } from "../src/lib/page-views.ts";
 import { SITE_MAP } from "../src/lib/site-map.ts";
 import { refusedHost } from "../src/lib/ingest/refused-hosts.ts";
 import { FIGURES_PER_PAGE, SETTLE_MS, compareFigure } from "../src/lib/figure-check.ts";
-import { SITE, VIEWPORTS, LOADING_LIMIT_MS, CONNECTION_LINE, buildTargets, swTargets, hostOf, isCancelled, parseAllowlist, summarize, forSite, markdown, buildMatches, linkProblems, shotFile, serverFnNames, needsRetry, withRetry, warmTargets } from "./smoke-lib.mjs";
+import { SITE, VIEWPORTS, LOADING_LIMIT_MS, CONNECTION_LINE, buildTargets, swTargets, hostOf, isCancelled, parseAllowlist, summarize, forSite, markdown, buildMatches, linkProblems, shotFile, serverFnNames, needsRetry, withRetry, warmTargets, wantedSections, missingAfterHeld } from "./smoke-lib.mjs";
 
 const env = process.env;
 const base = (env.SMOKE_BASE || SITE).replace(/\/+$/, "");
@@ -334,6 +334,8 @@ const FINAL = () => {
 };
 
 const clicksOn = env.SMOKE_CLICKS !== "0";
+/** tabs33: how long the parts held behind "Show …" on Everything get to draw their headings once opened. */
+const HELD_WAIT_MS = 4_000;
 const isDefaultView = (t) => t.tab === "markets" || t.view === null || t.view === viewsOf(t.tab)?.fallback;
 
 // Every link in the page's main column, the page's address and its element ids (for the dead-link check).
@@ -742,7 +744,8 @@ async function loadOne(browser, target, vp, opts = {}) {
     Object.assign(rec, { text: fin.text, textLength: fin.textLength, errorBoundary: fin.errorBoundary, alerts: fin.alerts, emptyStates: fin.emptyStates, tables: fin.tables, slots: fin.slots, loose: fin.loose });
     // Headings the generated site map lists for the page, checked on its full view at the wide width only.
     if (vp.name === "wide" && target.tab !== "markets" && (target.view === "all" || target.view === null)) {
-      const want = (SITE_MAP[target.tab] ?? []).filter((s) => s.level === 2).map((s) => s.text);
+      // tabs33: a heading that was one week's data in the generated map (an NFL matchup, a weather station) is not wanted.
+      const want = wantedSections(SITE_MAP[target.tab]);
       rec.missingSections = want.filter((w) => !fin.h2.includes(w));
     }
     // Whether the page started (React hydrated) and whether the stale bar showed. `started` is judged only where the
@@ -784,6 +787,22 @@ async function loadOne(browser, target, vp, opts = {}) {
       await page.screenshot({ path: join(outDir, "shots", shot), fullPage: false }).then(() => (rec.shot = `shots/${shot}`)).catch(() => {});
     }
     if (clicksOn && !opts.sw && !opts.warm && vp.name === "wide" && isDefaultView(target)) await clickThrough(page, rec, target);
+    // tabs33: on a tab that folds Everything, each part but the default is a "Show …" button (a card, a folded rail)
+    // until opened, so its headings were reported missing (215 findings in run 51247411556). Last, after every measure above: open them all,
+    // give them HELD_WAIT_MS to draw, and read the headings again. A heading still absent is a real finding.
+    if (rec.missingSections?.length) {
+      // What the opened parts log or fail is kept apart (soft, "held-part"): the measured load above stays as it was.
+      const lists = ["consoleErrors", "pageErrors", "failedRequests"];
+      const before = Object.fromEntries(lists.map((k) => [k, rec[k]?.length ?? 0]));
+      const held = await page.$$eval('main [data-deferred] > button, main .desk-card > .desk-rail button[aria-expanded="false"]', (buttons) => buttons.map((b) => (b.click(), 1)).length).catch(() => 0);
+      rec.heldOpened = held;
+      if (held) {
+        await page.waitForTimeout(HELD_WAIT_MS);
+        const after = await page.evaluate(() => [...(document.querySelector("main") ?? document.body).querySelectorAll("h2")].map((el) => (el.textContent ?? "").replace(/\s+/g, " ").trim())).catch(() => null);
+        if (after) rec.missingSections = missingAfterHeld(rec.missingSections, after);
+      }
+      rec.heldNoise = lists.flatMap((k) => (Array.isArray(rec[k]) ? rec[k].splice(before[k]) : []).map((e) => (typeof e === "string" ? e : `${e?.status ? `HTTP ${e.status}` : e?.error ?? "failed"} ${e?.url ?? ""}`)));
+    }
   } catch (err) {
     rec.navError = String(err?.message ?? err).split("\n")[0].slice(0, 200);
   } finally {

@@ -558,8 +558,10 @@ export function Swing2Record() {
 /** The forward record of the ranking: every written list, graded at its window's end. */
 export function Swing2Track() {
   const ask = useServerFn(loadSwing2);
-  const { value, loading } = useStoredRead<Swing2Answer>("swing2", () => ask(), (v) => !v.unavailable);
+  const { value, loading, failed } = useStoredRead<Swing2Answer>("swing2", () => ask(), (v) => !v.unavailable);
   if (loading && !value) return <Skeleton rows={4} label="Loading the ranking's record" />;
+  // tabs33: a read that failed (or a store that did not answer) said "No list written yet."
+  if ((failed && !value) || (value?.unavailable && !value.track?.length)) return <p className="p-4 text-sm text-muted" data-read-failed="">The ranking&apos;s record could not be read just now{value?.unavailable ? ` (${value.unavailable})` : ""}; reloading the page asks again.</p>;
   const track = value?.track ?? [];
   const t = value?.tally;
   if (!track.length) return <div className="p-4"><EmptyState title="No list written yet." reason={`The record starts with the first list after the tab ships: each session's top ${R2.top} are written before any later close exists and graded after ${R2.hold} sessions. Judged at ${JUDGE_SESSIONS} graded sessions.`} /></div>;

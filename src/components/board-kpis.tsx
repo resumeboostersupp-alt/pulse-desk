@@ -40,7 +40,7 @@ export function boardKpis(kind: Quote["kind"], board: readonly Quote[] | null, o
   if (b.priced) {
     out.push({ key: "breadth", label: kind === "crypto" ? "Coins up / down today" : "Names up / down today", value: `${b.up.toLocaleString("en-US")} up · ${b.down.toLocaleString("en-US")} down`, sub: breadthLine(b), title: `${b.up} up, ${b.down} down, ${b.flat} unchanged of ${b.priced} priced on this page${kind === "crypto" ? " (each coin as its source counts the day: priced from Yahoo or Kraken, since 00:00 UTC; from Coinbase or another exchange, over the last 24 hours)" : " (against the prior close)"}.` });
     out.push({ key: "median", label: "Middle move", value: fmtPct(b.median, 2), sub: "half moved more, half less", title: "The median day move of every priced row: one wild mover does not drag it, as it would an average." });
-    if (out.length < 6 && b.best) out.push({ key: "best", label: "Biggest rise", value: b.best.symbol, change: b.best.change, sub: b.worst ? `Biggest fall ${b.worst.symbol} ${fmtPct(b.worst.change, 1)}` : undefined, onClick: () => onOpen(b.best as Quote), title: "Moves past ±90% are left out of this tile (a bad print or a split, not a move)." });
+    if (out.length < 6 && b.best) out.push({ key: "best", label: "Biggest rise", value: b.best.symbol, change: b.best.change, sub: b.worst ? `Biggest fall ${b.worst.symbol} ${fmtPct(b.worst.change, 2)}` : undefined, onClick: () => onOpen(b.best as Quote), title: "Moves past ±90% are left out of this tile (a bad print or a split, not a move)." });
   }
   return out.slice(0, 6);
 }
