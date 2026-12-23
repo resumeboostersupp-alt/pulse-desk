@@ -190,6 +190,9 @@ it.
   src/lib/results-files.ts take appends only, so keep both sides.
 - Family BH (models4-signals-results.ts familyBh) and the whole-register correction (m6-register-fdr-results.ts) are not
   regenerated here. Section 4 has the recomputed family BH: no entry passes.
+- src/lib/formulas2/formulas2.test.ts: its sub-cent row used $0.0002, which audit15's placeholder rule (now applied on
+  the every-stock list, upgrade 8) no longer shows. The sub-cent case now uses $0.006, and $0.0002 is asserted as a
+  placeholder (no price, move, reading or liquidity). CI shard 1 caught this on the first push.
 - src/lib/changelog.ts: the lines are below.
 
 ## 9. Ranked next-round list
