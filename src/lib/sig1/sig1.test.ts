@@ -87,7 +87,7 @@ test("insider evidence: a purchase counts for a session only when known by its c
   const rows = [
     { symbol: "X", owner: "Jane Roe", tradeDay: "2026-12-01", knownSession: knownSession("2026-12-02T21:00:00Z", "2026-12-02", "2026-12-03T00:00:00Z") },
     { symbol: "X", owner: "John Doe", tradeDay: "2026-11-20", knownSession: knownSession(null, "2026-11-21", "2026-11-25T00:00:00Z") },
-    // Accepted at 18:30 ET on the 18th, after the close: known on the 19th, so not for the 18th's record.
+    // Accepted at 18:30 ET on the 18th, after the close: known on the 21st (the next session), so not for the 18th's record.
     { symbol: "X", owner: "Late Filer", tradeDay: "2026-12-17", knownSession: knownSession("2026-12-18T23:30:00Z", "2026-12-18", "2026-12-18T23:31:00Z") },
     { symbol: "X", owner: " ", tradeDay: "2026-12-10", knownSession: "2026-12-11" },
     { symbol: "Y", owner: "Old", tradeDay: "2026-09-01", knownSession: "2026-09-02" },
@@ -96,5 +96,5 @@ test("insider evidence: a purchase counts for a session only when known by its c
   // Before (trade day only, count(distinct owner)): X read 4 insiders, one known only after the close and one empty.
   assert.deepEqual(got.get("X"), { n: 2, day: "2026-12-01" });
   assert.equal(got.has("Y"), false);
-  assert.equal(insidersKnownBy(rows, "2026-12-19", "2026-09-20").get("X")?.n, 3);
+  assert.equal(insidersKnownBy(rows, "2026-12-21", "2026-09-22").get("X")?.n, 3);
 });
