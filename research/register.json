@@ -10179,6 +10179,64 @@
       "lookahead": "None: the fee is the one the exchange would charge at the prices seen.",
       "expected": "Fewer field spells (the ones that never locked in money after the published fee); no outcome is predicted.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-23-audit16-gap-sightings-field-fee' (amendment, descriptive)."
+    },
+    {
+      "id": "2026-12-23-sig3-record-liquidity-basis",
+      "registered": "2026-12-23",
+      "registeredAt": "2026-12-23T13:48Z",
+      "family": "sig3-2026-12-23",
+      "planItem": "sig3 round 3 (sig2's next-round item 5): store the basis of each recorded name's liquidity, so 'liquid' can be audited after the fact. A descriptive addition, entered before any session of these records is graded. It decides nothing.",
+      "describes": "2026-12-20-screener3-opportunities-forward, 2026-12-21-screener4-best-buys-forward and 2026-12-20-learn5-best-buy-formula: what each recorded name's tradable reading rested on.",
+      "why": "sig2 (2026-12-23-sig2-liquid-five-volumes) made 'liquid' need the median of 5 or more stored sessions, but the recorded rows keep only the label, so a later round cannot count how many recorded names rested on one session, on Marketstack's queue figure or on a usual figure.",
+      "read": "Each recorded name of a session written after a deploy carrying this entry also stores the dollar volume its liquidity was read from (rounded to the dollar) and its basis, copied from the Screener's row (screener_rows.dollar_vol and dv_basis): 'usual' (the median of 5 or more stored sessions), 'session' (the newest stored session when fewer than 5 are stored), 'marketstack' (Marketstack's queue figure) or none. Appended after the existing columns, so every grader reads the rows exactly as before. Never part of a label, mean, hit rate, t, placebo or judgement.",
+      "unchanged": "The readings, tiers, order, costs, horizons, placebo, pass bars and judging dates. Rows written before the deploy stay as written, without the basis.",
+      "expected": "Descriptive record; no verdict. Expected: every recorded name read 'liquid' has basis 'usual' (sig2's rule), and the share of 'session' bases falls as the packs fill.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-23-sig3-record-liquidity-basis' (descriptive record)."
+    },
+    {
+      "id": "2026-12-23-sig3-tier-a-board-sessions",
+      "registered": "2026-12-23",
+      "registeredAt": "2026-12-23T13:48Z",
+      "family": "sig3-2026-12-23",
+      "planItem": "sig3 round 3 (sig2's next-round item 6, and break-it check 4 of this round). Amendment to the session rule of 2026-12-23-sig2-best-tier-a-session, entered while tier A is empty (no board rule passes: every board rule reads 'no edge', 'edge before costs only' or 'not tested yet' in the edge ledger), so it changes no recorded row.",
+      "amends": "2026-12-21-screener4-best-buys-forward, TIER A, as amended by 2026-12-23-sig2-best-tier-a-session: the session two of Today's board lists are read for.",
+      "defect": "(1) The earnings-record list (three straight beats, reporting in the next 14 days) stamps its asOf with the UTC calendar day of the board build (board.server.ts readLists: now.toISOString().slice(0, 10)). That is a session only by chance: from 00:00Z to the next close it names the next calendar day, and on a weekend no session at all, so a passing earnings rule would count for the wrong BUY session or for none. Its 14-day window also starts at the UTC day, so from 19:00 ET a company reporting that New York day drops out. (2) The options top-fifth list's asOf is the OCC volume day D. OCC's file for D is public only after D's close, and its registered history test (2026-12-05-options-lean-history, scripts/backtest-options-lean.mjs: entryDay = nextSession(day)) entered on the session after D. Under the sig2 rule the list counts for a BUY of session D, graded from D's close: a look-ahead of one session against both the data's publication and its own test.",
+      "rule": "(1) The earnings-record list is read for the last NYSE session closed (15 minutes' settle) at the board build time, and its 14-day window starts at the New York calendar day of the build. (2) The options top-fifth list for OCC day D counts for a BUY of the next NYSE session after D only. Every other board list and the learned rules keep the sig2 rule.",
+      "effective": "Sessions recorded after a deploy carrying this entry. Every session recorded before it had an empty tier A.",
+      "unchanged": "Tiers B and C, the order inside tiers, the record, costs, horizons, placebo, pass bar and judging date. The board's display of each list is unchanged apart from the earnings list's window starting at the New York day.",
+      "lookahead": "Removes one (the options list before its file was public).",
+      "expected": "Tier A stays empty while no board rule passes; no outcome is predicted.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-23-sig3-tier-a-board-sessions' (amendment, running)."
+    },
+    {
+      "id": "2026-12-23-sig3-laggard-list-in-force",
+      "registered": "2026-12-23",
+      "registeredAt": "2026-12-23T13:48Z",
+      "family": "sig3-2026-12-23",
+      "planItem": "sig3 round 3 (brief item 5, the as-of audit of every signal input). Amendment entered before any likely-laggard list exists (the first is for the first stored session of January 2027), so it changes no recorded row.",
+      "amends": "2026-12-20-screener3-opportunities-forward (the laggard part, -1), 2026-12-21-screener4-best-buys-forward (the same part) and 2026-12-20-learn5-best-buy-formula (the laggard veto): which monthly list a session reads.",
+      "defect": "screener-opps.server.ts readOppInputs, which all three records call with their session, reads the newest stored list whatever the session ('order by slot desc limit 1'). A session recorded or re-read after the next month's list is written (a record that waited for its reads, or the formula's latest rated session) would take a list built on a later close.",
+      "rule": "A session S reads the newest stored likely-laggard list whose slot (the first stored session of its month) is on or before S. A skipped list is read as now (no laggard names, and the formula writes nothing that session).",
+      "effective": "Sessions recorded after a deploy carrying this entry. No list existed when this was entered.",
+      "unchanged": "The list itself, its universe, its K rule, the part's weight, every other part, costs, horizons, placebo, pass bars and judging dates.",
+      "lookahead": "Removes one: a list built after the session cannot count for it.",
+      "expected": "No recorded session changes until a session is recorded after the next month's list exists; no outcome is predicted.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-23-sig3-laggard-list-in-force' (amendment, running)."
+    },
+    {
+      "id": "2026-12-23-sig3-squeeze-si-known-by-close",
+      "registered": "2026-12-23",
+      "registeredAt": "2026-12-23T13:48Z",
+      "family": "sig3-2026-12-23",
+      "planItem": "sig3 round 3 (brief item 5, the as-of audit: short interest). Amendment to three running forward records, entered before any of their sessions is judged. Recorded sessions stay as written.",
+      "amends": "2026-12-07-squeeze-watch-forward, 2026-12-07-squeeze-v2-forward and 2026-12-08-squeeze-v3-forward: which FINRA short-interest report a session's record reads.",
+      "defect": "The records of session D are written from 20:20Z on D to 13:30Z on the next session, from the newest fully read settlement date at the write time (squeeze.server.ts buildSqueezeView via short-interest.server.ts newestStoredRows). FINRA publishes a report after the close of its publication day, and the site first sees it then, so on each publication day the record of D can read a report the market did not have at D's close, while every outcome is measured from D's close. The history tests waited 8 sessions after the settlement date (scripts/backtest-squeeze.mjs PUBLISH_LAG); the forward records did not hold to the close. The record stores no settlement date, so affected sessions cannot be named afterwards.",
+      "rule": "The record of session D reads the newest fully read settlement date whose first-seen time (the site's own first read, kept in the short-interest index) is at or before D's NYSE close, and the report before that one as 'prior' (squeeze-v2's days-to-cover change). When the newest report was first seen after the close, the record is built from those two earlier reports. The page keeps showing the newest report. Each record also stores the settlement date and first-seen time it read.",
+      "effective": "Sessions recorded after a deploy carrying this entry.",
+      "unchanged": "The scores, frozen models, parts, thresholds, labels, horizons, costs, read rules and judging rules of all three records.",
+      "lookahead": "Removes one: a short-interest report published after D's close cannot count for D.",
+      "expected": "On most sessions nothing changes (the newest report was seen before the close). On a publication day the record reads the earlier report. No outcome is predicted.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-23-sig3-squeeze-si-known-by-close' (amendment, running)."
     }
   ]
 }
