@@ -6,6 +6,10 @@ import assert from "node:assert/strict";
 import { feedStoreAt } from "../health-daily.ts";
 
 const now = Date.now();
+// No test here asks any host: anything that tries fails loudly instead of going out.
+globalThis.fetch = (async (input: string | URL) => {
+  throw new Error(`no real network in this test: ${String(input).slice(0, 80)}`);
+}) as typeof fetch;
 const hoursAgo = (h: number) => new Date(now - h * 3600_000).toISOString();
 
 test("feedStoreAt: a number, an ISO string 'at' (model sources, news groups, NFL injury heartbeats) and an ISO builtAt all read", () => {

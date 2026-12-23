@@ -7,6 +7,12 @@ import { COOL_MS, InputRefused, KEEP_MS, STALE_MS, keptRead, pruneCool, reviveIn
 
 const now = Date.now();
 
+// No test here may reach a real host (Kalshi and others refuse this machine): every board test installs its own fake
+// network, and anything outside one fails loudly instead of going out.
+globalThis.fetch = (async (input: string | URL) => {
+  throw new Error(`no real network in this test: ${String(input).slice(0, 80)}`);
+}) as typeof fetch;
+
 test("keptRead: a young copy is used without asking; an old one is read again and kept", async () => {
   let asked = 0;
   const read = async () => (asked++, [1, 2, 3]);
@@ -142,11 +148,18 @@ test("the board: a second read inside the hour asks Open-Meteo and Kalshi's even
 
 test("the board: an hour-old forecast refused with 429 is replaced by the kept copy, and Open-Meteo is not asked again while it cools", async () => {
   const { w, guard, sql } = await board();
-  // Age the kept forecast past its hour (the row from the test above, or a fresh one).
-  await w.weatherAnswer.compute();
+  // A kept row read on the fake network (never the real one), then aged past its hour.
+  const ok = network();
+  const real = globalThis.fetch;
+  globalThis.fetch = ok.fake;
+  try {
+    guard.forgetTurns();
+    await w.weatherAnswer.compute();
+  } finally {
+    globalThis.fetch = real;
+  }
   await sql.query(`update kv set value = jsonb_set(value, '{cities}', (select jsonb_object_agg(k, jsonb_set(v, '{forecast,at}', to_jsonb(($1)::float8))) from jsonb_each(value->'cities') as e(k, v))) where key = 'weather-board-inputs'`, [now - KEEP_MS.forecast - 60_000]);
   const net = network({ meteoStatus: () => 429 });
-  const real = globalThis.fetch;
   globalThis.fetch = net.fake;
   try {
     guard.forgetTurns();
