@@ -92,6 +92,18 @@ jobs:
           SMOKE_POST: ${{ github.event.inputs.only && '0' || '1' }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: node --experimental-strip-types scripts/smoke.mjs
+      # weak1 (2026-12-23): the key pages photographed at 1440 and 375 px (CCL 1D and 5D, Today, a Kalshi bet panel,
+      # Site status, the Track record scorecard, the Screener) and two quiet-view loads (?quiet=1) that must open no
+      # outside connection, into live-check/key-shots/ (kept with the report below). One load at a time; outside
+      # requests refused and sockets held in the browser. Never changes the verdict: a dirty quiet load is a warning.
+      - name: Key-page screenshots and the quiet view (judges nothing)
+        if: always() && (github.event.inputs.only == '' || github.event.inputs.only == null)
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          SMOKE_PLAYWRIGHT: ${{ runner.temp }}/pw
+          KEY_OUT: live-check/key-shots
+        run: node scripts/key-shots.mjs || echo "::warning title=Key-page screenshots::the screenshot step did not finish"
       # enterprise1 (2026-12-19): the deploy guard (rules: scripts/deploy-guard-lib.mjs). On a deploy of main only: pages
       # the build before drew that this build breaks (not loading, an HTTP error, "Something went wrong", never started,
       # blank) on Today or on 3 or more pages are loaded once more; still broken, production is rolled back to the
