@@ -229,7 +229,10 @@ const TEXT_RULES = [
   { id: "NaN", re: /(?<![\w-])NaN(?![\w-])/ },
   { id: "undefined", re: /(?<![\w-])undefined(?![\w-])/ },
   { id: "Invalid Date", re: /Invalid Date/ },
-  { id: "Infinity", re: /(?<![\w-])-?Infinity(?![\w-])/ },
+  // weak2 (2026-12-23): a capitalised word after it is a name, not a leaked number ("Infinity Natural Resources Inc."
+  // turned four live checks red on 12-22/23 from the drivers list); a broken figure reads "Infinity%", "$Infinity",
+  // "Infinity x" or ends the text.
+  { id: "Infinity", re: /(?<![\w-])-?Infinity(?![\w-])(?!\s+[A-Z])/ },
   { id: "[object Object]", re: /\[object Object\]/ },
 ];
 
