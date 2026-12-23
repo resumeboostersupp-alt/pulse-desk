@@ -152,9 +152,12 @@ test("the backlog list: every bet health counts as on us, with its records' clos
   assert.equal(b.counts[0].onUs, 3);
   assert.deepEqual(b.counts[0].byQueue, { "in the queue": 2, "latest close ahead": 1 });
   assert.equal(b.rows[0].id, "K-MOVED", "oldest close first");
-  // The same three are what /api/health counts.
+  // audit14: /api/health counts by the latest close, as the queue takes a bet, so the one whose latest close is ahead
+  // is not "on us": health's count is the backlog's rows less its "latest close ahead" ones.
   const { betsPicture } = await import("../bets-health.server.ts");
-  assert.equal((await betsPicture(sql)).venues.kalshi.waitingOnUs, 3);
+  const picture = await betsPicture(sql);
+  assert.equal(picture.venues.kalshi.waitingOnUs, 2);
+  assert.equal(picture.venues.kalshi.waitingOnUs, b.counts[0].onUs - (b.counts[0].byQueue["latest close ahead"] ?? 0));
 });
 
 test("series fees: kalshiRates asks Kalshi only for series the kv store does not hold", async () => {

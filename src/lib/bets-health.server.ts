@@ -222,7 +222,10 @@ export async function betsPicture(sql: Sql): Promise<BetsPicture> {
          from (
            select g.venue, g.id, coalesce(b.closes_at, g.closed) as closed
            from (
-             select m.venue, m.id, min(m.closes_at) as closed
+             -- audit14 2026-12-23: by the LATEST close any record wrote, as gradeBets takes a bet (max(m.closes_at)):
+             -- by the earliest, a bet whose later mark's close is still ahead read as "on us" while the queue rightly
+             -- waited (audit13's backlog route names them "latest close ahead").
+             select m.venue, m.id, max(m.closes_at) as closed
              from (select venue, id, closes_at from bet_marks where closes_at > now() - interval '${WAIT_WINDOW_DAYS} days'
                    union all select venue, id, closes_at from outside_marks where closes_at > now() - interval '${WAIT_WINDOW_DAYS} days'
                    union all select venue, id, closes_at from bet_refs where closes_at > now() - interval '${WAIT_WINDOW_DAYS} days'
@@ -232,10 +235,9 @@ export async function betsPicture(sql: Sql): Promise<BetsPicture> {
                    union all select other_venue, other_id, closes_at from bet_verdicts where graded_at is null and other_id is not null and closes_at > now() - interval '${WAIT_WINDOW_DAYS} days'
                    -- polish1: the Kalshi 91-99c maker test's markets are in gradeBets's queue too (bets13, maker_markets).
                    union all select 'kalshi', ticker, close_at from maker_markets where close_at > now() - interval '${WAIT_WINDOW_DAYS} days') m
-             where m.closes_at < now() - interval '2 hours'
-               and not exists (select 1 from bet_results r where r.venue = m.venue and r.id = m.id)
              group by m.venue, m.id) g
-           left join bets b on b.venue = g.venue and b.id = g.id) t
+           left join bets b on b.venue = g.venue and b.id = g.id
+           where not exists (select 1 from bet_results r where r.venue = g.venue and r.id = g.id)) t
          left join bet_grade_checks c on c.venue = t.venue and c.id = t.id
          where t.closed < now() - interval '2 hours'
          group by t.venue`,
