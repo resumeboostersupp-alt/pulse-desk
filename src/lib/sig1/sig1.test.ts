@@ -98,3 +98,42 @@ test("insider evidence: a purchase counts for a session only when known by its c
   assert.equal(got.has("Y"), false);
   assert.equal(insidersKnownBy(rows, "2026-12-21", "2026-09-22").get("X")?.n, 3);
 });
+
+test("insider column: 'none filed' only from a Form 4 list read in the 30 days to the close", async () => {
+  const { insiderZeroOk } = await import("../screener-every.server.ts");
+  assert.equal(insiderZeroOk("2026-12-16", "2026-12-22"), true);
+  assert.equal(insiderZeroOk("2026-11-22", "2026-12-22"), true);
+  assert.equal(insiderZeroOk("2026-08-14", "2026-12-22"), false);
+});
+
+test("the shown words agree with the register: the picks engine's history tests did not pass; the passes now worded 'not after correction' do not survive it", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { verdictFor } = await import("../test-ledger.ts");
+  const { PICKS_ENGINE_HISTORY, wording } = await import("../top-picks.ts");
+  const { correctionOf, passWord } = await import("./correction.ts");
+  const reg = JSON.parse(readFileSync(new URL("../../../research/register.json", import.meta.url), "utf8")).entries;
+  for (const id of PICKS_ENGINE_HISTORY) assert.equal((await verdictFor(id, reg)).verdict, "did not pass", id);
+  assert.match(wording("stocks", "collecting").text, /did not pass its history tests/);
+  for (const id of ["2026-12-05-breakout-rules-history", "2026-12-02-rule-sweep", "2026-12-07-explosive-direction-logit-history", "2026-12-05-options-lean-history"]) {
+    assert.equal(correctionOf(id).state, "does not survive", id);
+    assert.match(passWord(id), /not after correction/);
+  }
+  assert.equal(correctionOf("2026-12-02-cheap-stock-jump").state, "survives");
+  assert.equal(passWord("2026-12-02-cheap-stock-jump"), "passed");
+});
+
+test("reasons: the trend, MACD and RSI parts carry their own no-edge result; other reasons are unchanged", async () => {
+  const { tagReason, partVerdict } = await import("./reason-parts.ts");
+  assert.equal(partVerdict("MACD above its signal"), "no edge");
+  assert.equal(tagReason("Uptrend (price above its 50- and 200-day averages)"), "Uptrend (price above its 50- and 200-day averages; no edge alone)");
+  assert.equal(tagReason("RSI 61"), "RSI 61 (no edge alone)");
+  assert.equal(tagReason("3 insiders bought in 90 days"), "3 insiders bought in 90 days");
+});
+
+test("Best buys: a t is shown only from twice the horizon in graded sessions", async () => {
+  const { showT } = await import("../screener-best.ts");
+  assert.equal(showT(10, 20), false);
+  assert.equal(showT(40, 20), true);
+  assert.equal(showT(59, 60), false);
+  assert.equal(showT(10, 5), true);
+});
