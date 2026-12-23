@@ -602,6 +602,8 @@ export const OPS_TABLES: Readonly<Record<string, string>> = {
   slo_samples: "the service levels' samples (enterprise1): judged by /api/health's slo block and shown as Service levels",
   job_runs: "the lanes' run log: judged by /api/health's jobs block",
   host_state: "per-host pauses: judged by the source watch",
+  host_lease: "one reader per shared host across the collector's lanes (ownerdec1): the lease and its counts, shown in the health jobs block",
+  host_lease_wait: "the queue for a shared host's lease across the lanes (ownerdec1): rows live seconds, never read as data",
   api_tally: "the request tally: shown as the request budgets",
   api_tally_callers: "the request tally by caller (infra-b): shown in the System section and on health",
   person_watch: "a signed-in family member's private watchlist copy (reach): personal settings, not a dataset",
