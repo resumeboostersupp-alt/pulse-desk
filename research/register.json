@@ -9829,6 +9829,21 @@
       "display": "The news row and 'Do we have an edge?' show the running tally with 'not tested yet', the first grade date and the judging date; a side is named only when this entry and the history entry both pass, and then as 'the stance pointed this way', never as an order or a size.",
       "barNote": "Registered with the history entry, before any unit existed in code or in the store.",
       "testLedger": "src/lib/test-ledger.ts entry \"2026-12-23-bets14-stance-first-seen-forward\" (running)."
+    },
+    {
+      "id": "2026-12-23-bets14-stance-model-key-amendment",
+      "registered": "2026-12-23",
+      "registeredAt": "2026-12-23T02:05Z",
+      "family": "bets14-2026-12-23",
+      "amends": "2026-12-23-bets14-stance-first-seen-history and 2026-12-23-bets14-stance-first-seen-forward",
+      "planItem": "integrator, after the post-deploy dry read at 2026-12-23T01:30Z returned 0 yes/no stances while the descriptive read of the same store (2026-12-22-sentiment7-bet-stance-lead-or-follow) counted 1,016 nonzero rows.",
+      "change": [
+        "FIXES WHICH STORED ROWS THE TWO ENTRIES READ. Nothing about the unit, entry, exit, costs, cells, statistics, pass bar, expected answer or judging date changes.",
+        "1. The stored stance rows name their model as the site's model key, 'MoritzLaurer/deberta-v3-base-zeroshot-v2.0@8e7e5af5983a#c1' (src/lib/sentiment4/model-config.ts modelKey: model, '@', the first 12 characters of the revision, '#c' and the claim version). The scorer filtered on the same string without '#c1', so it matched no row. It now filters on the full stored key.",
+        "2. Any history answer written under kv 'bets14-stance-history' before this amendment was computed on zero rows: no stance, quote or return was read. It is kept as written and marked void here, and the history is scored once under kv 'bets14-stance-history-v2'. That second write is the only scoring of the registered history test.",
+        "3. The forward record had written no row (it starts with stories scored on or after 2026-12-24T00:00Z), so it is unaffected apart from reading the right rows."
+      ],
+      "why": "A filter that matches nothing is a broken read, not a result. Recorded before the corrected scorer runs, so the fix is visible and dated."
     }
   ]
 }
