@@ -134,7 +134,8 @@ test("wording: firm buy or bet words only after the section's test passed (and, 
     assert.equal(w.firm, false, s);
     assert.equal(w.badge, "Untested");
     assert.match(w.text, /^Our lean/);
-    assert.match(w.text, /untested/);
+    // sig1: the stocks list names its model's failed history tests instead of "untested".
+    assert.match(w.text, s === "stocks" ? /did not pass its history tests/ : /untested/);
     assert.doesNotMatch(w.text, /^(Bet|Buy)\b/);
     assert.doesNotMatch(wording(s, "no edge", row).text, /^(Bet|Buy|Our lean)/);
     assert.equal(wording(s, "too few to tell", row).firm, false);
