@@ -12,6 +12,7 @@ import { Pill, type PillTone } from "@/components/ui/pill";
 import { TestLink } from "@/components/ui/site-link";
 import { WideTable } from "@/components/ui/wide-table";
 import { ModelLeaderboard, Models5Scorecard } from "@/components/models5-scorecard";
+import { Models8Scorecard } from "@/components/models8-scorecard";
 import { Plain } from "@/components/plain/plain";
 import { Term } from "@/components/plain/term";
 import { plainCalibration } from "@/lib/plain/say";
@@ -133,6 +134,9 @@ export function CallScorecardView({ card }: { card: CallScorecard }) {
         <p className="px-4 text-xs text-muted">Only the records whose stored figure is a chance. Every other record keeps its score on its own page.</p>
         <PhoneList first={3} total={card.calibrations.length} noun="records with a chance" className="mt-1">{card.calibrations.map((c) => <CalibrationCard key={c.kind} c={c} />)}</PhoneList>
       </div>
+
+      {/* models8: every shown chance against the figure it has to beat, from one dated read, and this round's upgrades tried. */}
+      <Models8Scorecard />
 
       {/* tabs31: the model records (ranges, chances, bitcoin, weather, the leaderboard) made Track record 18,219 px tall on
           a phone; a phone starts them as one line that says what they hold, and the records table under them is reached. */}
