@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Cleaner price charts: regular hours first, readable axes, a bar legend",
+    changes: [
+      { kind: "feature", text: "A stock's 1D chart now shows the regular session by default; \"Extended hours\" adds pre-market and after hours as faint 30-minute bars, so the day's trading fills the chart instead of 40% sparse dashes." },
+      { kind: "fix", text: "Moving averages on 1D and 5D charts are drawn from the first bar, warmed up on the sessions before, and no longer start in the pre-market." },
+      { kind: "fix", text: "The volume pane is no longer flattened by the closing auction: its scale stops under it (the tall bar is marked) and the pane keeps a fifth of the chart." },
+      { kind: "feature", text: "Price charts have a legend with the hovered bar's open, high, low, close and volume and each line's value, larger axis words, and a taller plot on wide screens." },
+      { kind: "fix", text: "The price scale follows the regular session, so after-hours prints no longer stretch it, and the newest-price tag shows the price's decimals." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Price charts on a real charting engine: zoom, pan and indicator panes",
     changes: [
       { kind: "feature", text: "Every market page's price chart is now drawn by TradingView's charting engine on one canvas: sharper candles, a crosshair across price, volume and panes, and the same session axis, bar sizes and figures as before." },
