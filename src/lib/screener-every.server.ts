@@ -299,6 +299,12 @@ async function context(sql: Sql, deps: BuildDeps, now: number): Promise<Ctx> {
 }
 
 /** screener3: the earnings calendar, short interest and insider purchases, each read once a build call (store only). */
+/** sig1: how old a Form 4 list read may be to say "none filed in the 90 days". */
+export const INSIDER_READ_MAX_DAYS = 30;
+const daysBefore = (d: string, n: number) => new Date(Date.parse(`${d.slice(0, 10)}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
+/** sig1: whether a Form 4 list read on `readDay` may say "none filed" for the row's close `closeDay`. */
+export const insiderZeroOk = (readDay: string, closeDay: string | null): boolean => readDay >= daysBefore(closeDay ?? readDay, INSIDER_READ_MAX_DAYS);
+
 async function eventStores(sql: Sql, last: string): Promise<Pick<Ctx, "earnings" | "shorts" | "insiders" | "secRead">> {
   const page = (x: string) => x.replace(/\./g, "-");
   const earnings: Ctx["earnings"] = { asof: null, next: new Map() };
@@ -405,7 +411,9 @@ function rowOfBase(u: UniRow, ctx: Ctx, pack: Pack | null, scanDay: { day: strin
       earnings_asof: ctx.earnings.asof,
       si_dtc: si ? round(si.dtc, 2) : null, si_day: si?.day ?? null,
       // screener4: 0 when the company's Form 4 list was read and holds no open-market purchase in 90 days; null when never read.
-      insider_buys: ins?.n ?? (sec ? 0 : null), insider_day: ins?.day ?? null,
+      // sig1: 0 ("none filed") only from a Form 4 list read in the last 30 days; an older read cannot speak for the
+      // 90 days to this close (the reader is view-driven: a page opened in August is not December's answer).
+      insider_buys: ins?.n ?? (sec && insiderZeroOk(sec.day, day) ? 0 : null), insider_day: ins?.day ?? null,
     };
   };
   const base = {
