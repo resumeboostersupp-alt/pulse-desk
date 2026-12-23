@@ -59,3 +59,25 @@ test("health's wait on our grading: by the latest close any record wrote, as gra
   assert.equal(k.waiting, 2, "K-PAST and K-LISTED");
   assert.equal(k.waitingOnUs, 2);
 });
+
+test("the props board walks Kalshi's open props at a thousand contracts a page: a 3,000-contract slate is 3 requests, not 15", async () => {
+  const { PROPS_PAGE, PROPS_PAGES, propsMarketsPath } = await import("../props.ts");
+  assert.equal(PROPS_PAGE, 1000);
+  assert.equal(propsMarketsPath("KXNFLRSHYDS", null), "/markets?series_ticker=KXNFLRSHYDS&status=open&limit=1000");
+  assert.equal(propsMarketsPath("KXNFLRSHYDS", "a+b/c="), "/markets?series_ticker=KXNFLRSHYDS&status=open&limit=1000&cursor=a%2Bb%2Fc%3D");
+  // The walk as readProps does it, on a fake list of 3,000 contracts with cursors.
+  const walk = (total: number, page: number) => {
+    let asked = 0;
+    let at = 0;
+    for (let p = 0; p < PROPS_PAGES; p++) {
+      asked++;
+      at += page;
+      if (at >= total) break;
+    }
+    return { asked, read: Math.min(total, at) };
+  };
+  assert.deepEqual(walk(3000, PROPS_PAGE), { asked: 3, read: 3000 });
+  assert.deepEqual(walk(3000, 200), { asked: 15, read: 3000 }, "before: 200 a page");
+  assert.deepEqual(walk(5000, 200), { asked: 20, read: 4000 }, "before: a slate past 4,000 was cut (a partial read, asked again a minute later)");
+  assert.deepEqual(walk(5000, PROPS_PAGE), { asked: 5, read: 5000 });
+});
