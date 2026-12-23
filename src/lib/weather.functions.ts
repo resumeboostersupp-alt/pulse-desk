@@ -4,6 +4,7 @@ import { eventKey } from "@/lib/feed-math";
 import { eventDay, gridTemps, stationDays } from "@/lib/market.functions";
 import { kalshi } from "@/lib/odds.functions";
 import { stdZone } from "@/lib/weather-forward";
+import { BOARD_INPUTS_KEY, InputRefused, keptRead, pruneCool, reviveInputs, type BoardInputs, type KeptRead } from "@/lib/audit14/weather-inputs";
 
 /** `loose` marks a range whose bid and ask are far apart: its figure is a rough middle, not an agreed price. */
 export type WeatherRow = { label: string; crowd: number; ours: number | null; /** The plain three-model average's chance, before the station correction (forward record 2026-12-14-weather-correction-cli-forward). */ oursRaw?: number | null; ticker: string; closes: string | null; loose?: boolean; /** The contract's own strike, for the observed-so-far check on the page (display only). */ strike?: { type: string | null; floor: number | null; cap: number | null } };
@@ -43,6 +44,11 @@ export type WeatherCity = {
   readAt: string;
   /** Set when Kalshi did not answer for this city just now, so its contracts are missing, not absent (audit H3). */
   failed: string | null;
+  /**
+   * audit14: when each slow input was read (ISO) and how it was had: "read" now, "kept" (young enough, not asked),
+   * "stale" (the read failed or the host was cooling off, an older copy stood in) or "none".
+   */
+  inputs?: { forecastAt: string | null; forecast: KeptRead<unknown>["source"]; correctionAt: string | null; correction: KeptRead<unknown>["source"]; eventsAt: string | null; events: KeptRead<unknown>["source"] };
 };
 
 // The last figure is the station's standard-time offset (hours behind UTC), the same as the weather forward log's.
@@ -64,9 +70,17 @@ type KMarket = { ticker?: string; yes_sub_title?: string; yes_bid_dollars?: stri
 
 async function json(url: string, ms = 15000): Promise<unknown> {
   const res = await fetch(url, { headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" }, signal: AbortSignal.timeout(ms) });
+  // audit14: a refusal is told apart, so the board leaves that host alone for a while (weather-inputs.ts COOL_MS).
+  if (res.status === 403 || res.status === 429) {
+    await res.body?.cancel().catch(() => undefined);
+    throw new InputRefused(new URL(url).host, res.status);
+  }
   if (!res.ok) throw new Error(`Upstream ${res.status}`);
   return res.json();
 }
+
+const FORECAST_HOST = "api.open-meteo.com";
+const RUNS_HOST = "previous-runs-api.open-meteo.com";
 
 // Three separate weather models. Their average, corrected for the station's
 // recent misses, scored best on settled contracts (see scripts/backtest-crowd.mjs).
@@ -77,10 +91,11 @@ const MODELS = ["gfs_seamless", "ecmwf_ifs025", "icon_seamless"];
  * year, because Kalshi settles on the climate report's day, which does not move with daylight saving (audit M3). With
  * the local clock ("auto") the hour from midnight to 1 a.m. daylight time fell in the wrong day from March to November.
  */
-async function modelsByDay(lat: number, lon: number, kind: "high" | "low", stdOffset: number): Promise<Map<string, number[]>> {
+async function modelsByDay(lat: number, lon: number, kind: "high" | "low", stdOffset: number): Promise<Record<string, number[]>> {
   const field = kind === "high" ? "temperature_2m_max" : "temperature_2m_min";
-  const out = new Map<string, number[]>();
-  try {
+  const out: Record<string, number[]> = {};
+  // audit14: a failed read throws (it used to answer an empty map), so a kept forecast can stand in for it.
+  {
     const data = (await json(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=${field}&models=${MODELS.join(",")}&temperature_unit=fahrenheit&timezone=${encodeURIComponent(stdZone(stdOffset))}&forecast_days=4`)) as { daily?: Record<string, Array<number | string | null>> };
     const days = (data.daily?.time ?? []) as string[];
     days.forEach((day, at) => {
@@ -90,9 +105,9 @@ async function modelsByDay(lat: number, lon: number, kind: "high" | "low", stdOf
         if (typeof value === "number" && Number.isFinite(value)) values.push(value);
       }
       // The blend is only the blend when all three models answered.
-      if (values.length === MODELS.length) out.set(day, values);
+      if (values.length === MODELS.length) out[day] = values;
     });
-  } catch { /* the page still shows the crowd */ }
+  }
   return out;
 }
 
@@ -101,7 +116,9 @@ async function modelsByDay(lat: number, lon: number, kind: "high" | "low", stdOf
  * day-ahead blend lately. This is the correction that was scored.
  */
 async function stationMisses(lat: number, lon: number, station: string, kind: "high" | "low", stdOffset: number): Promise<number[]> {
-  try {
+  // audit14: a failed previous-runs read throws (it used to answer no misses, which silently dropped the correction),
+  // so the kept misses can stand in for it.
+  {
     // Hours are grouped into the station's standard-time days, the days the climate report covers (audit M3).
     const [runs, official] = await Promise.all([
       json(`https://previous-runs-api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m_previous_day1&models=${MODELS.join(",")}&temperature_unit=fahrenheit&timezone=${encodeURIComponent(stdZone(stdOffset))}&past_days=21&forecast_days=1`) as Promise<{ hourly?: Record<string, Array<number | string | null>> }>,
@@ -137,8 +154,6 @@ async function stationMisses(lat: number, lon: number, station: string, kind: "h
       misses.push(seen[kind] - blend);
     }
     return misses;
-  } catch {
-    return [];
   }
 }
 
@@ -155,21 +170,40 @@ const strikeOrder = (m: KMarket) => m.floor_strike ?? (m.cap_strike != null ? m.
 
 
 /** One city: its forecast inputs, its open contracts for the next two days, and the Weather Service's figure. */
-async function readCity(c: number, readAt: string, ask: (path: string) => Promise<unknown>): Promise<WeatherCity> {
+async function readCity(c: number, readAt: string, ask: (path: string) => Promise<unknown>, inputs: BoardInputs): Promise<WeatherCity> {
   const [series, lat, lon, kind, place, station, stdOffset] = CITIES[c];
-  // The models, the station's record and the exchange are asked at the same time (audit L11).
-  const [members, misses, listed] = await Promise.all([
-    modelsByDay(lat, lon, kind, stdOffset),
-    stationMisses(lat, lon, station, kind, stdOffset),
-    ask(`/events?status=open&series_ticker=${series}&limit=8`).then(
-      (got) => ({ events: (got as { events?: Array<{ event_ticker?: string }> }).events ?? [], error: null as string | null }),
-      (error: unknown) => ({ events: [] as Array<{ event_ticker?: string }>, error: error instanceof Error ? error.message : "Kalshi did not answer" }),
-    ),
+  const now = Date.parse(readAt);
+  const kept = (inputs.cities[series] ??= {});
+  const cooling = (host: string) => inputs.cool[host] ?? null;
+  const noteCool = (host: string, r: KeptRead<unknown>) => {
+    if (r.coolUntil) inputs.cool[host] = Math.max(inputs.cool[host] ?? 0, r.coolUntil);
+  };
+  // The models, the station's record and the exchange are asked at the same time (audit L11). audit14: each slow input
+  // is kept between reads (weather-inputs.ts); the markets' prices below are still read every time.
+  const [forecastRead, missesRead, eventsRead] = await Promise.all([
+    keptRead("forecast", kept.forecast, now, { coolingUntil: cooling(FORECAST_HOST), ok: (v) => Object.keys(v).length > 0 }, () => modelsByDay(lat, lon, kind, stdOffset)),
+    keptRead("misses", kept.misses, now, { coolingUntil: cooling(RUNS_HOST), ok: (v) => v.length >= 7 }, () => stationMisses(lat, lon, station, kind, stdOffset)),
+    keptRead("events", kept.events, now, { ok: (v) => v.length > 0 }, async () =>
+      ((await ask(`/events?status=open&series_ticker=${series}&limit=8`)) as { events?: Array<{ event_ticker?: string }> }).events?.map((e) => e.event_ticker).filter((id): id is string => !!id) ?? []),
   ]);
+  noteCool(FORECAST_HOST, forecastRead);
+  noteCool(RUNS_HOST, missesRead);
+  kept.forecast = forecastRead.next;
+  kept.misses = missesRead.next;
+  kept.events = eventsRead.next;
+  const members = new Map(Object.entries(forecastRead.value ?? {}));
+  const misses = missesRead.value ?? [];
+  const listed: { events: Array<{ event_ticker?: string }>; error: string | null } = eventsRead.value
+    ? { events: eventsRead.value.map((event_ticker) => ({ event_ticker })), error: null }
+    : { events: [], error: eventsRead.error ?? "Kalshi did not answer" };
+  const iso = (t: number | null) => (t == null ? null : new Date(t).toISOString());
   const sample = misses.length;
   const shift = sample >= 7 ? misses.reduce((a, b) => a + b, 0) / sample : null;
   const spread = shift != null ? Math.max(1, Math.sqrt(misses.reduce((a, b) => a + (b - shift) ** 2, 0) / (sample - 1))) : null;
-  const city: WeatherCity = { series, place, station, kind, shift, spread, sample, within2: misses.filter((m) => Math.abs(m) <= 2).length, days: [], stdOffset, today: standardDay(stdOffset, Date.parse(readAt)), readAt, failed: listed.error };
+  const city: WeatherCity = {
+    series, place, station, kind, shift, spread, sample, within2: misses.filter((m) => Math.abs(m) <= 2).length, days: [], stdOffset, today: standardDay(stdOffset, Date.parse(readAt)), readAt, failed: listed.error,
+    inputs: { forecastAt: iso(forecastRead.at), forecast: forecastRead.source, correctionAt: iso(missesRead.at), correction: missesRead.source, eventsAt: iso(eventsRead.at), events: eventsRead.source },
+  };
   if (listed.error) return city;
   const ids = listed.events.map((e) => e.event_ticker).filter((id): id is string => !!id).sort((a, b) => eventKey(a) - eventKey(b)).slice(0, 2);
   const days = await Promise.all(ids.map(async (eventId): Promise<WeatherDay | null> => {
@@ -235,6 +269,21 @@ async function readWeather(): Promise<WeatherCity[]> {
     line = turn.catch(() => undefined);
     return turn;
   };
-  const out = await Promise.all(CITIES.map((_, c) => readCity(c, readAt, ask)));
+  // audit14: the slow inputs kept between reads (weather-inputs.ts), one kv row; without the store every input is read.
+  const sql = await import("@/lib/db").then((m) => m.getSql()).catch(() => null);
+  let inputs = reviveInputs(null);
+  if (sql) {
+    try {
+      const [row] = await sql<{ value: unknown }>`select value from kv where key = ${BOARD_INPUTS_KEY}`;
+      inputs = reviveInputs(typeof row?.value === "string" ? JSON.parse(row.value) : row?.value);
+    } catch { /* read every input */ }
+  }
+  inputs.cool = pruneCool(inputs.cool, Date.parse(readAt));
+  const out = await Promise.all(CITIES.map((_, c) => readCity(c, readAt, ask, inputs)));
+  if (sql) {
+    try {
+      await sql`insert into kv (key, value, at) values (${BOARD_INPUTS_KEY}, ${JSON.stringify(inputs)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+    } catch { /* kept next time */ }
+  }
   return out;
 }
