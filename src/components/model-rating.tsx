@@ -8,6 +8,13 @@ import { loadModelRating, type ModelRatingAnswer } from "@/lib/learn/rating.func
 import { agreement, type Rating } from "@/lib/learn/wl-model";
 import { modelRatingWords } from "@/lib/rating-words";
 import { ratingEvidence } from "@/lib/rating-evidence";
+import { learn8Bases } from "@/lib/learn/learn8-arms";
+/**
+ * sig1: the chance's base rate. learn8's date-matched base (2026-12-21-learn8-rating-base-rates): the share of every
+ * scan stock read on the same dates that beat SPY after costs over 20 sessions. A chance shown with no base reads like
+ * a forecast; most stocks do not beat SPY after costs.
+ */
+const ANY_STOCK_20 = ((learn8Bases?.ratings ?? []) as Array<{ rating: string; h: number; base: number | null; from: string | null; to: string | null }>).filter((r) => r.rating === "Signal card BUY" && r.h === 20 && r.base != null && r.from && r.to).map((r) => ({ base: r.base!, from: r.from!, to: r.to! }))[0] ?? null;
 
 const TONE: Record<string, string> = {
   "STRONG BUY": "border-up bg-up/15 text-up",
@@ -56,7 +63,7 @@ export function ModelRating({ symbol, passingRuleBuy }: { symbol: string; passin
       </div>
       {got.chance20 != null ? (
         <p className="mt-0.5 text-xs text-muted">
-          {Math.round(got.chance20 * 100)}% chance to beat SPY over 20 sessions after costs · its history test did not pass; live record running · {got.day}
+          {Math.round(got.chance20 * 100)}% chance to beat SPY over 20 sessions after costs{ANY_STOCK_20 ? ` (any stock read on the same dates did ${Math.round(ANY_STOCK_20.base * 100)}% of the time, ${ANY_STOCK_20.from.slice(0, 7)} to ${ANY_STOCK_20.to.slice(0, 7)})` : ""} · its history test did not pass; live record running · {got.day}
         </p>
       ) : null}
       {open ? (

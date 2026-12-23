@@ -68,10 +68,10 @@ import { Pill, type PillTone } from "@/components/ui/pill";
 import { WatchStar, type WatchKind } from "@/components/watch-star";
 import { EarningsWindowChip, useCatalystIndex } from "@/components/catalysts";
 import { macroCatalysts } from "@/lib/catalysts";
+import { Boxed, View as Sub, ViewBar, usePageView } from "@/components/ui/page-views";
 import { correctionOf } from "@/lib/sig1/correction";
 /** sig1: the lean-up windows come from 2026-12-02-rule-sweep, whose pass does not survive the whole-register correction. */
 const SWEEP_UNSURE = correctionOf("2026-12-02-rule-sweep").state !== "survives";
-import { Boxed, View as Sub, ViewBar, usePageView } from "@/components/ui/page-views";
 
 export type WindowZone = { low: number; top: number; past: number; anchor: number; label: string };
 export type OpenWindow = (symbol: string, name: string | null, kind: WatchKind, zone: WindowZone | null) => void;
