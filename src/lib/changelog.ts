@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Outside views: where they disagree, and their live record",
+    changes: [
+      { kind: "feature", text: "Bet cards now say when another venue and the base rate disagree by more than their own error, showing both figures without averaging them." },
+      { kind: "feature", text: "\"Do we have an edge?\" and each outside view's fold now show the view's live daily record, with dates, and \"too few to tell\" until it is big enough." },
+      { kind: "data", text: "The cross-venue matcher was measured on a held-out sample labelled blind: 89% precise, 84% recall; a new version did no better and was not adopted." },
+      { kind: "model", text: "A registered check found no edge in trading where a base rate disagrees with the price by more than fees and spread." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Price charts skip closed hours and use readable bars",
     changes: [
       { kind: "feature", text: "Every market page's price chart now draws trading sessions side by side, so nights and weekends no longer take most of a 5D chart and no line is drawn across closed time." },
