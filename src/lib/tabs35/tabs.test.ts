@@ -120,7 +120,8 @@ test("key shots: the Kalshi bet panel opens on the Events view, where the rows w
   assert.ok(value.indexOf('<View k="events"') >= 0 && value.indexOf("<RowList", value.indexOf('<View k="events"')) > 0);
   assert.match(comp("ui/detail-drawer.tsx"), /className="row-item" aria-haspopup="dialog"/);
   const shots = src("scripts/key-shots.mjs");
-  assert.match(shots, /el\.scrollIntoView\(\{ block: "start" \}\); window\.scrollBy\(0, -140\);/);
+  // tabs36: the offset under the pinned bars is measured on the page (see src/lib/tabs36/tabs.test.ts).
+  assert.match(shots, /el\.scrollIntoView\(\{ block: "start" \}\);/);
   assert.match(shots, /\.click\(\{ timeout: 20_000 \}\)/);
 });
 

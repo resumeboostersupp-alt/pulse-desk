@@ -6326,7 +6326,9 @@ function Economy({ events, after }: { events: EconEvent[] | null; /** Parts the 
         </>
       )}
       {shown.length > 0 ? <BetterPickRule group="Economy" /> : null}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      {/* tabs36: econ/releases was 12,098 px on a phone, 11,082 of it these cards (live check 51334381440). A phone starts
+          with the next 5 releases in time order, then "Show all"; a computer draws every card. */}
+      <PhoneList as="div" first={5} open={findWords.length > 0} total={shown.length} noun="releases" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {shown.map((event) => (
           <section key={event.id} className="rounded-xl border border-border bg-surface">
             <div className="border-b border-border px-4 py-3">
@@ -6350,7 +6352,7 @@ function Economy({ events, after }: { events: EconEvent[] | null; /** Parts the 
             </div>
           </section>
         ))}
-      </div>
+      </PhoneList>
       {week && !findWords.length && events && events.length > 0 && !shown.length && <p className="text-sm text-muted">No release with a posted time falls in the next seven days.</p>}
       </View>
       <View k="record"><PickScore group="Economy" /></View>

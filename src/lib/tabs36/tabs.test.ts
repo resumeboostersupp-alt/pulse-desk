@@ -92,3 +92,29 @@ test("the quiet note: one short line on a phone, a spacer so the page end clears
   // weak1's key-shot check finds the note by this attribute.
   assert.match(q, /data-quiet-note\n/);
 });
+
+test("long phone pages: econ releases start with 5, Track record's scorecard with 4 rows, the report card with 6 ratings", () => {
+  const desk = comp("desk.tsx");
+  assert.match(desk, /<PhoneList as="div" first=\{5\} open=\{findWords\.length > 0\} total=\{shown\.length\} noun="releases" className="grid grid-cols-1 gap-4 lg:grid-cols-2">/);
+  const m8 = comp("models8-scorecard.tsx");
+  assert.match(m8, /usePhoneRows\(4, rows\.length \+ \(res\?\.ranges\.length \?\? 0\), "chances and ranges"\)/);
+  assert.match(m8, /rowClass\(i\)/);
+  assert.match(m8, /rowClass\(rows\.length \+ k\)/);
+  // The hook runs before the early return, so the hook order never changes between renders.
+  assert.ok(m8.indexOf("usePhoneRows(4") < m8.indexOf("if (!res) return null;"));
+  assert.match(m8, /<\/WideTable>\n\s*\{more\}/);
+  const rc = comp("rating-report-card.tsx");
+  assert.match(rc, /usePhoneRows\(bets \? 99 : 6, rows\.length, "ratings"\)/);
+  assert.match(rc, /className=\{`border-t border-border align-top \$\{rowClass\(i\)\}`\} data-card-row=\{r\.id\}/);
+  // phone-cut hides a row only on a phone (styles.css, inside the max-width 639px block).
+  const css = src("src/styles.css");
+  const at = css.indexOf(".phone-cut {");
+  assert.ok(at > css.lastIndexOf("@media (max-width: 639px)", at) && css.lastIndexOf("@media (max-width: 639px)", at) > css.lastIndexOf("}\n}", at));
+});
+
+test("key shots: a tall section is brought under whatever stays pinned at the top, measured on the page", () => {
+  const shots = src("scripts/key-shots.mjs");
+  assert.doesNotMatch(shots, /window\.scrollBy\(0, -140\)/);
+  assert.match(shots, /const stuck = cs\.position === "fixed" \|\| Math\.abs\(r\.top - \(parseFloat\(cs\.top\) \|\| 0\)\) <= 1;/);
+  assert.match(shots, /window\.scrollBy\(0, -\(Math\.max\(0, \.\.\.pinned\.map\(\(e\) => e\.getBoundingClientRect\(\)\.bottom\)\) \+ 8\)\);/);
+});
