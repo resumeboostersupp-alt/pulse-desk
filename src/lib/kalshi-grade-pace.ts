@@ -36,10 +36,10 @@ export function partialNote(step: string, graded: number, reason: string): strin
 // audit13 2026-12-23: the three graders that read Kalshi settlements one market at a time (the crowd record in
 // ledger.server.ts, props agree, props-book) ask for them in lists instead. GET /markets?tickers=a,b,c answers up to
 // 100 markets in one request (the bets grader, bets.server.ts gradeBets, has asked this way since 2026-12-07 and grades
-// about 10,000 a day with it). Cause found: the crowd grader sent one GET /markets/{ticker} per ticker, 60 a run, and
-// only ever reached the 60 oldest open tickers (400 rows ordered by due date; the hour-gap memory lives in one server
-// process and is lost on a cold start), so 156 crowd rows were past due by over 3 days while the same 60 were asked
-// again run after run; and a ticker Kalshi no longer serves (404) failed the whole props run. One request now asks
+// about 10,000 a day with it). What the code showed: the crowd grader sent one GET /markets/{ticker} per ticker, at
+// most 60 a run, over only the 400 oldest open rows (its hour-gap memory lives in one server process and is lost on a
+// cold start), which fits the 156 crowd rows past due by over 3 days read on 2026-12-23 and the step's median 24 s;
+// and a ticker Kalshi no longer serves (404) failed the whole props run. One request now asks
 // what sixty did. The exchange is never asked faster: every request still takes its turn in the same pacer.
 
 /** Tickers in one settlement request (the bets grader's batch; well under the 100 a reply holds and the URL limit). */
