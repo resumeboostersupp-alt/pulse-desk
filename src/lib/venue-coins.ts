@@ -144,8 +144,34 @@ export function venueCandlesUrl(venue: CoinVenue, pair: string): string {
   return `https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair=${p}&interval=1d&limit=365`;
 }
 
-/** A venue's daily candles, oldest first, one a UTC day (a repeated day keeps the later copy). [] on an odd shape. */
-export function parseVenueCandles(venue: CoinVenue, json: unknown): VenueBar[] {
+/** Bar sizes every one of the venues offers, for the intraday spans: minutes to [OKX, KuCoin, Gate, Bitstamp seconds, Crypto.com]. */
+const VENUE_INTERVAL: Record<5 | 30 | 240, { okx: string; kucoin: string; gate: string; bitstamp: number; cryptocom: string }> = {
+  5: { okx: "5m", kucoin: "5min", gate: "5m", bitstamp: 300, cryptocom: "5m" },
+  30: { okx: "30m", kucoin: "30min", gate: "30m", bitstamp: 1800, cryptocom: "30m" },
+  240: { okx: "4Hutc", kucoin: "4hour", gate: "4h", bitstamp: 14400, cryptocom: "4h" },
+};
+export type VenueBarMinutes = keyof typeof VENUE_INTERVAL;
+
+/** The venue's candles address for a pair at 5-minute, 30-minute or 4-hour bars: the newest `count` bars (300 at most) ending at `now`. */
+export function venueIntradayUrl(venue: CoinVenue, pair: string, minutes: VenueBarMinutes, now: number, count = 300): string {
+  const p = encodeURIComponent(pair);
+  const iv = VENUE_INTERVAL[minutes];
+  const n = Math.max(1, Math.min(300, Math.floor(count)));
+  if (venue === "bitstamp") return `https://www.bitstamp.net/api/v2/ohlc/${p}/?step=${iv.bitstamp}&limit=${n}`;
+  if (venue === "okx") return `https://www.okx.com/api/v5/market/candles?instId=${p}&bar=${iv.okx}&limit=${n}`;
+  if (venue === "cryptocom") return `https://api.crypto.com/exchange/v1/public/get-candlestick?instrument_name=${p}&timeframe=${iv.cryptocom}&count=${n}`;
+  if (venue === "kucoin") {
+    const end = Math.floor(now / 1000) + 60;
+    return `https://api.kucoin.com/api/v1/market/candles?type=${iv.kucoin}&symbol=${p}&startAt=${end - n * minutes * 60}&endAt=${end}`;
+  }
+  return `https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair=${p}&interval=${iv.gate}&limit=${n}`;
+}
+
+/**
+ * A venue's candles, oldest first, one a bucket (a repeated bucket keeps the later copy). [] on an odd shape.
+ * The bucket is a UTC day for the daily chart; the intraday chart passes its bar length.
+ */
+export function parseVenueCandles(venue: CoinVenue, json: unknown, bucketMs = 86_400_000): VenueBar[] {
   const rows: Array<[t: unknown, o: unknown, h: unknown, l: unknown, c: unknown, v: unknown]> = [];
   try {
     if (venue === "bitstamp") {
@@ -167,7 +193,7 @@ export function parseVenueCandles(venue: CoinVenue, json: unknown): VenueBar[] {
   }
   const byDay = new Map<number, VenueBar>();
   for (const [t, o, h, l, c, v] of rows) {
-    const time = typeof t === "number" && Number.isFinite(t) ? Math.floor(t / 86_400_000) * 86_400_000 : NaN;
+    const time = typeof t === "number" && Number.isFinite(t) ? Math.floor(t / bucketMs) * bucketMs : NaN;
     const close = num(c);
     if (!Number.isFinite(time) || close == null) continue;
     const hi = Math.max(num(h) ?? close, close);

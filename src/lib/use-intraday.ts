@@ -46,6 +46,8 @@ export function useIntraday(market: { id: string; kind: MarketKind; streamId: st
   const refetch = useRef<() => void>(() => undefined);
   const lastTick = useRef(0);
   const lastBackfill = useRef(0);
+  // The bar length of the read on screen (a coin off Coinbase reads 5-minute bars on 1D), so a streamed tick lands in a bar of that length.
+  const readBarMs = useRef<number | null>(null);
   const id = market?.id ?? null;
   const kind = market?.kind ?? null;
   const streamId = market?.streamId ?? null;
@@ -62,6 +64,7 @@ export function useIntraday(market: { id: string; kind: MarketKind; streamId: st
   useEffect(() => {
     live.current = { bars: [], lastTickAt: 0 };
     tick.current = null;
+    readBarMs.current = null;
     setSeries(null);
     setError(null);
     if (!id || !kind || !span) return;
@@ -79,6 +82,7 @@ export function useIntraday(market: { id: string; kind: MarketKind; streamId: st
           }
           const built = live.current.bars.filter((b) => b.live);
           live.current = { bars: reconcile(r.bars, built), lastTickAt: live.current.lastTickAt };
+          readBarMs.current = r.barMs;
           setError(null);
           setSeries(r);
         })
@@ -117,7 +121,7 @@ export function useIntraday(market: { id: string; kind: MarketKind; streamId: st
           refetch.current();
         }
         lastTick.current = q.receivedAt;
-        const next = applyTick(live.current, { price: q.price, asOf: q.asOf, session: q.session }, barMs);
+        const next = applyTick(live.current, { price: q.price, asOf: q.asOf, session: q.session }, readBarMs.current ?? barMs);
         tick.current = { receivedAt: q.receivedAt, asOf: q.asOf, source: SOURCE_WORD[q.source] ?? q.source };
         if (next !== live.current) live.current = next;
         repaint();

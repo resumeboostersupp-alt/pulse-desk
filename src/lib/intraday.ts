@@ -17,7 +17,7 @@ export type MarketKind = "equity" | "crypto" | "fx" | "futures";
 /** The trading session a bar (or tick) belongs to. Regular hours for anything without sessions (coins, currencies, futures). */
 export type IntraSession = "pre" | "regular" | "post" | "overnight";
 export type IntradayBar = { t: number; c: number; o?: number; h?: number; l?: number; v?: number; s?: IntraSession; /** Built in this browser from streamed ticks, not yet confirmed by a fetched bar. */ live?: boolean };
-export type IntradaySource = "Yahoo" | "Coinbase" | "Marketstack";
+export type IntradaySource = "Yahoo" | "Coinbase" | "Marketstack" | "Kraken" | "OKX" | "KuCoin" | "Gate.io" | "Bitstamp" | "Crypto.com";
 
 export type SpanSpec = {
   /** One bar's length, ms. */
@@ -182,6 +182,49 @@ export function coinbaseWindows(span: IntradaySpan, now: number, sinceT?: number
 
 export function coinbaseCandleUrl(id: string, span: IntradaySpan, w: { start: string; end: string }): string {
   return `https://api.exchange.coinbase.com/products/${encodeURIComponent(id)}/candles?granularity=${SPAN_SPEC[span].coinbaseGranularity}&start=${encodeURIComponent(w.start)}&end=${encodeURIComponent(w.end)}`;
+}
+
+// ------------------------------------------------------------------ coins Coinbase does not carry
+
+/**
+ * A coin read from Kraken or a further exchange (OKX, KuCoin, Gate.io, Bitstamp, Crypto.com): the bar size, in
+ * minutes, that covers each span's window in one request of 300 bars at most (every one of those venues offers
+ * 5-minute, 30-minute and 4-hour bars). Coinbase 404s for these coins, so their intraday chart reads their own venue.
+ */
+export const OFF_COINBASE_MINUTES: Record<IntradaySpan, 5 | 30 | 240> = { "1D": 5, "5D": 30, "1M": 240 };
+
+/** Kraken's OHLC address at a span's bar size (it answers the newest 720 bars). */
+export function krakenIntradayUrl(pair: string, span: IntradaySpan): string {
+  return `https://api.kraken.com/0/public/OHLC?pair=${encodeURIComponent(pair)}&interval=${OFF_COINBASE_MINUTES[span]}`;
+}
+
+/** Kraken OHLC rows ([time s, open, high, low, close, vwap, volume, count], oldest first; numbers as strings). */
+export function parseKrakenOhlc(raw: unknown): { bars: IntradayBar[]; dropped: DroppedBar[] } {
+  const rows = Object.entries((raw as { result?: Record<string, unknown> })?.result ?? {}).find(([key]) => key !== "last")?.[1];
+  if (!Array.isArray(rows)) return { bars: [], dropped: [] };
+  return ohlcBars((rows as unknown[]).filter(Array.isArray).map((row) => {
+    const [t, o, h, l, c, , v] = (row as Array<string | number>).map(Number);
+    return { t: t * 1000, o, h, l, c, v };
+  }));
+}
+
+/** Rows of numbers (NaN or null where a venue sent none) to cleaned bars, oldest first. */
+export function ohlcBars(rows: ReadonlyArray<{ t: number; o: number | null; h: number | null; l: number | null; c: number; v: number | null }>): { bars: IntradayBar[]; dropped: DroppedBar[] } {
+  const out: IntradayBar[] = [];
+  for (const r of rows) {
+    if (!Number.isFinite(r.t) || !(r.c > 0)) continue;
+    const bar: IntradayBar = { t: r.t, c: r.c };
+    if (r.h != null && r.l != null && r.h > 0 && r.l > 0) {
+      bar.h = Math.max(r.h, r.c);
+      bar.l = Math.min(r.l, r.c);
+      if (r.o != null && r.o > 0) bar.o = Math.min(bar.h, Math.max(bar.l, r.o));
+    }
+    if (r.v != null && Number.isFinite(r.v) && r.v >= 0) bar.v = r.v;
+    out.push(bar);
+  }
+  out.sort((a, b) => a.t - b.t);
+  const cleaned = cleanBars(out);
+  return { bars: cleaned.bars, dropped: cleaned.dropped };
 }
 
 /** Old bars and a newer read of the same series: the newer read wins wherever both have a bar; bars before `fromT` are cut. */

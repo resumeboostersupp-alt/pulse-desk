@@ -4,9 +4,11 @@
 // viewer of this server: 30 s for 1D, 2 min for 5D, 10 min for 1M. A refusal (403, 418, 429, 451 or an HTML
 // challenge) pauses that host for these reads until the next UTC day; no other host is asked instead.
 import { createServerFn } from "@tanstack/react-start";
-import { ADDED_FX } from "@/lib/market-lists";
+import { ADDED_FX, KRAKEN_PAIRS, VENUE_PAIRS } from "@/lib/market-lists";
+import { VENUE_NAME, venueIntradayUrl } from "@/lib/venue-coins";
 import { yahooFxSymbol } from "@/lib/market-address";
 import {
+  OFF_COINBASE_MINUTES,
   SPAN_SPEC,
   badPrintCount,
   SPARK_CACHE_MS,
@@ -17,6 +19,9 @@ import {
   intradayKey,
   isIntradaySpan,
   isRefusalStatus,
+  krakenIntradayUrl,
+  ohlcBars,
+  parseKrakenOhlc,
   mergeBars,
   parseCoinbaseCandles,
   parseSpark,
@@ -105,15 +110,39 @@ async function readCoinbase(id: string, span: IntradaySpan, now: number, kept: {
   return { id, span, source: "Coinbase", bars, barMs: spec.coinbaseGranularity * 1000, prevClose: span === "1D" ? (first.o ?? first.c) : null, prevCloseWord: "24 hours ago", timezone: "UTC", readAt: now, badPrints, sessions: false };
 }
 
+/** A coin's intraday series from bars its own venue sent: the span's window cut, the first bar's open as "24 hours ago". */
+function offCoinbaseSeries(id: string, span: IntradaySpan, source: IntradaySource, got: { bars: IntradayBar[]; dropped: Parameters<typeof badPrintCount>[0] }, now: number): IntradaySeries {
+  const bars = got.bars.filter((b) => b.t >= now - SPAN_SPEC[span].coinWindowMs);
+  if (!bars.length) throw new Error(`${source} sent no candles for this coin`);
+  const first = bars[0];
+  return { id, span, source, bars, barMs: OFF_COINBASE_MINUTES[span] * 60_000, prevClose: span === "1D" ? (first.o ?? first.c) : null, prevCloseWord: "24 hours ago", timezone: "UTC", readAt: now, badPrints: badPrintCount(got.dropped), sessions: false };
+}
+
+/** A Kraken coin's candles (Coinbase does not carry it): one request, 5-minute, 30-minute or 4-hour bars by span. */
+async function readKraken(id: string, pair: string, span: IntradaySpan, now: number): Promise<IntradaySeries> {
+  return offCoinbaseSeries(id, span, "Kraken", parseKrakenOhlc(await getJson(krakenIntradayUrl(pair, span))), now);
+}
+
+/** A coin from a further exchange: that venue's own candles through its polite reader (one request, 300 bars at most). */
+async function readVenue(id: string, v: { venue: import("@/lib/venue-coins").CoinVenue; pair: string }, span: IntradaySpan, now: number): Promise<IntradaySeries> {
+  const minutes = OFF_COINBASE_MINUTES[span];
+  const count = Math.ceil(SPAN_SPEC[span].coinWindowMs / (minutes * 60_000)) + 2;
+  const { venueReader } = await import("@/lib/venue-coins.server");
+  const raw = await venueReader.venueCandlesAt(v.venue, venueIntradayUrl(v.venue, v.pair, minutes, now, count), minutes * 60_000);
+  return offCoinbaseSeries(id, span, VENUE_NAME[v.venue] as IntradaySource, ohlcBars(raw), now);
+}
+
 export async function intradaySeries(id: string, kind: MarketKind, span: IntradaySpan): Promise<IntradaySeries> {
-  const source: IntradaySource = kind === "crypto" ? "Coinbase" : "Yahoo";
+  const venue = kind === "crypto" ? VENUE_PAIRS.get(id) : undefined;
+  const kraken = kind === "crypto" && !venue ? KRAKEN_PAIRS.get(id) : undefined;
+  const source: IntradaySource = venue ? (VENUE_NAME[venue.venue] as IntradaySource) : kraken ? "Kraken" : kind === "crypto" ? "Coinbase" : "Yahoo";
   const key = intradayKey(source, id, span);
   const now = Date.now();
   const hit = cache.fresh(key, span, now);
   if (hit) return hit;
   return cache.share(key, async () => {
     const at = Date.now();
-    const value = source === "Coinbase" ? await readCoinbase(id, span, at, cache.any(key)) : await readYahoo(id, kind, span, at);
+    const value = venue ? await readVenue(id, venue, span, at) : kraken ? await readKraken(id, kraken.pair, span, at) : source === "Coinbase" ? await readCoinbase(id, span, at, cache.any(key)) : await readYahoo(id, kind, span, at);
     cache.set(key, value, at);
     return value;
   });

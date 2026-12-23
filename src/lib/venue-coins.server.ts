@@ -92,8 +92,14 @@ export function makeVenueReader(fetchFn?: Fetch, clock: () => number = Date.now)
     return bars.length ? bars : kept?.bars ?? [];
   }
 
+  /** Candles from any of the venue's candle addresses, bucketed at `bucketMs` (the intraday chart). Not kept here: the caller keeps its own read. [] when the venue did not answer or is paused. */
+  async function venueCandlesAt(venue: CoinVenue, url: string, bucketMs: number): Promise<VenueBar[]> {
+    const json = await get(venue, url, 12_000);
+    return json == null ? [] : parseVenueCandles(venue, json, bucketMs);
+  }
+
   const pausedVenues = (): Array<{ venue: CoinVenue; host: string; since: string }> => [...paused].filter(([, at]) => clock() - at < PAUSE_MS).map(([venue, at]) => ({ venue, host: VENUE_HOST[venue], since: new Date(at).toISOString() }));
-  return { venueTicks, venueDay, venueBars, pausedVenues };
+  return { venueTicks, venueDay, venueBars, venueCandlesAt, pausedVenues };
 }
 
 export const venueReader = makeVenueReader();

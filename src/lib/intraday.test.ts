@@ -293,3 +293,22 @@ test("backfillDue: a silence longer than two bars, at most once a bar; never on 
   assert.equal(backfillDue(1_000_000, 1_000_000 + 5 * bar, 1_000_000 + 5 * bar - 30_000, bar), false, "one backfill a bar");
   assert.equal(backfillDue(1_000_000, 1_000_000 + 5 * bar, 1_000_000 + 4 * bar - 1, bar), true);
 });
+
+test("a coin Coinbase does not carry reads its own venue at a bar size one request covers", async () => {
+  const { OFF_COINBASE_MINUTES, krakenIntradayUrl, parseKrakenOhlc, ohlcBars, SPAN_SPEC: S } = await import("./intraday.ts");
+  const { venueIntradayUrl, parseVenueCandles, VENUE_ORDER } = await import("./venue-coins.ts");
+  for (const span of ["1D", "5D", "1M"] as const) assert.ok(S[span].coinWindowMs / (OFF_COINBASE_MINUTES[span] * 60_000) + 2 <= 300, span);
+  assert.equal(krakenIntradayUrl("XDGUSD", "1D"), "https://api.kraken.com/0/public/OHLC?pair=XDGUSD&interval=5");
+  const k = parseKrakenOhlc({ error: [], result: { XDGUSD: [[1700000000, "0.10", "0.12", "0.09", "0.11", "0.1", "500", 3], [1700000300, "0.11", "0.13", "0.11", "0.12", "0.1", "700", 4]], last: 1700000300 } });
+  assert.deepEqual(k.bars.map((b) => [b.t, b.o, b.h, b.l, b.c, b.v]), [[1700000000000, 0.1, 0.12, 0.09, 0.11, 500], [1700000300000, 0.11, 0.13, 0.11, 0.12, 700]]);
+  assert.deepEqual(parseKrakenOhlc({ error: ["EQuery:Unknown asset pair"] }).bars, []);
+  const now = 1_700_000_600_000;
+  for (const v of VENUE_ORDER) assert.match(venueIntradayUrl(v, "BGSC-USDT", 5, now, 290), /^https:\/\/[a-z.]+\//, v);
+  assert.match(venueIntradayUrl("okx", "BGSC-USDT", 240, now), /bar=4Hutc&limit=300$/);
+  assert.match(venueIntradayUrl("kucoin", "BGSC-USDT", 5, now, 290), /type=5min&symbol=BGSC-USDT&startAt=1699913660&endAt=1700000660$/);
+  // KuCoin rows are [time s, open, close, high, low, volume], newest first; 5-minute buckets must stay 5-minute bars.
+  const rows = parseVenueCandles("kucoin", { data: [["1700000100", "0.0011", "0.0012", "0.0013", "0.0011", "9"], ["1699999800", "0.0010", "0.0011", "0.0012", "0.0009", "5"]] }, 300_000);
+  assert.deepEqual(rows.map((r) => r.t), [1699999800000, 1700000100000]);
+  assert.equal(parseVenueCandles("kucoin", { data: [["1700000100", "1", "1", "1", "1", "1"], ["1699999800", "1", "1", "1", "1", "1"]] }).length, 1);
+  assert.deepEqual(ohlcBars(rows).bars.map((b) => b.c), [0.0011, 0.0012]);
+});
