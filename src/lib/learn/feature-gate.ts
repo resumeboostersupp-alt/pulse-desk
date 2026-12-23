@@ -14,11 +14,20 @@ export const FEATURE_INPUTS = {
 } as const;
 export type GatedFeature = keyof typeof FEATURE_INPUTS;
 export const GATED_DATASETS: readonly string[] = [...new Set(Object.values(FEATURE_INPUTS).flat())];
+/**
+ * audit12 (owner 2026-12-22, photo of CCL: "Insider trades off" for one row out of the whole table): validity rules
+ * whose bad rows the feature's own reader leaves out, row by row (`BAD_ROW_SQL`, the same predicate the rule counts).
+ * A red finding of one of these rules does not switch the feature off: the card is built without those rows and its
+ * line says how many the check found. A rule not listed here still switches its feature off.
+ */
+export const ROW_RULES: Readonly<Record<GatedFeature, readonly string[]>> = { shortInterest: [], insiderTrades: ["negative", "after-filing"] };
+/** The rows the insider reader leaves out: the registry's "negative" and "after-filing" rules (registry.ts), as one predicate. */
+export const INSIDER_BAD_ROW_SQL = "(price < 0 or shares <= 0 or trade_day > coalesce(filed, current_date) + 1 or trade_day > current_date + 1)";
 /** A judgement older than this is unknown. */
 export const GATE_MAX_AGE_HOURS = 24;
 const OFF_STATES = new Set(["stopped", "empty"]);
 
-export type StatusRow = { dataset: string; state: string; checkedAt: string; findings: ReadonlyArray<{ level?: string; text?: string }> };
+export type StatusRow = { dataset: string; state: string; checkedAt: string; findings: ReadonlyArray<{ id?: string; level?: string; text?: string; bad?: number }> };
 export type Gate = { feature: GatedFeature; on: boolean; known: boolean; reasons: string[]; notes: string[] };
 
 export function gateOf(feature: GatedFeature, rows: ReadonlyMap<string, StatusRow>, nowMs: number): Gate {
@@ -30,7 +39,14 @@ export function gateOf(feature: GatedFeature, rows: ReadonlyMap<string, StatusRo
     if (!r || !(age <= GATE_MAX_AGE_HOURS)) { known = false; continue; }
     if (OFF_STATES.has(r.state)) reasons.push(`its data (${id}) is ${r.state}`);
     else if (r.state === "late") notes.push(`its data (${id}) is running late`);
-    for (const f of r.findings) if (f.level === "red") reasons.push(`its data (${id}) has ${f.text ?? "rows that break a rule"}`);
+    for (const f of r.findings) {
+      if (f.level !== "red") continue;
+      // The stored finding's text starts with its count ("1 insider trades with ..."; registry.ts judgeDataset).
+      const n = typeof f.bad === "number" && Number.isFinite(f.bad) ? f.bad : Number(/^([\d,]+) /.exec(f.text ?? "")?.[1]?.replace(/,/g, "") ?? NaN);
+      if (Number.isFinite(n) && n <= 0) continue;
+      if (f.id && ROW_RULES[feature].includes(f.id)) notes.push(`the site's data check found ${f.text ?? "rows that break a rule"}; ${n === 1 ? "that row is" : "those rows are"} left out here`);
+      else reasons.push(`its data (${id}) has ${f.text ?? "rows that break a rule"}`);
+    }
   }
   return { feature, on: reasons.length === 0, known, reasons, notes };
 }

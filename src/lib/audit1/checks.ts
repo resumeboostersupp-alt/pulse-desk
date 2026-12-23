@@ -163,6 +163,12 @@ export const CHECKS: readonly Check[] = [
   c({ family: "dividends", dataset: "dividend_marks", kind: "impossible", id: "marks-impossible", text: "dividend marks of every month with a close at or below zero or a yield below 0% or over 50% (read by two registered tests: reported, never rewritten)",
     bad: "select month, symbol, close, yield_t, yield_f, kind as cause from dividend_marks where close <= 0 or yield_t < 0 or yield_t > 0.5 or yield_f < 0 or yield_f > 0.5", scope: "select count(*)::int as n from dividend_marks" }),
   // ------------------------------------------------------------------------------------------------ fundamentals
+  // audit12: the insider rows the data check's "negative" and "after-filing" rules count, each with its filing, so the
+  // row the owner's photo names (CCL, 2026-12-22: "1 insider trades with a negative price or a share count at or below
+  // zero") can be read and judged: a parser fault or a real filing. The Signal card leaves these rows out (feature-gate.ts).
+  c({ family: "fundamentals", dataset: "insider_trades", kind: "impossible", id: "insider-bad-rows", text: "insider trades the card leaves out: a negative price, a share count at or below zero, or a trade dated after its filing or in the future",
+    bad: "select symbol, accession, seq, filed::text as filed, trade_day::text as trade_day, code, shares, price, owned_after, first_seen::text as first_seen, case when price < 0 then 'negative price' when shares < 0 then 'negative shares' when shares = 0 then 'zero shares' else 'dated after its filing' end as cause from insider_trades where price < 0 or shares <= 0 or trade_day > coalesce(filed, current_date) + 1 or trade_day > current_date + 1 order by first_seen desc",
+    scope: "select count(*)::int as n from insider_trades" }),
   c({ family: "fundamentals", dataset: "value_rows", kind: "impossible", id: "value-impossible", text: "Undervalued rows with a close or size at or below zero, a yield or short share outside 0 to 100%, or a quality score outside 0 to 9",
     bad: "select symbol, close, market_value, div_yield, short_pct, fscore, case when close <= 0 or market_value <= 0 then 'close or size' when div_yield < 0 or div_yield > 1 then 'yield' when short_pct < 0 or short_pct > 1 then 'short share' else 'fscore' end as cause from value_rows where close <= 0 or market_value <= 0 or div_yield < 0 or div_yield > 1 or short_pct < 0 or short_pct > 1 or fscore < 0 or fscore > 9",
     scope: "select count(*)::int as n from value_rows" }),

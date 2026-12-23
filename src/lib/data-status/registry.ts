@@ -271,6 +271,10 @@ export const DATASETS: readonly Dataset[] = [
     validity: [
       { id: "after-filing", text: "insider trades dated after the filing that reports them, or in the future", sql: "select count(*)::int as bad from insider_trades where trade_day > coalesce(filed, current_date) + 1 or trade_day > current_date + 1" },
       { id: "negative", text: "insider trades with a negative price or a share count at or below zero", sql: "select count(*)::int as bad from insider_trades where price < 0 or shares <= 0" },
+      // audit12: the parser (outside/sec-form4.ts) stores no negative figure, so a row this rule finds is a filing that
+      // reports zero shares on a line, or a row kept from before that guard. The Signal card leaves such rows out
+      // (learn/feature-gate.ts ROW_RULES) instead of switching off; each one is listed by
+      // /api/collect?only=audit1&family=fundamentals (insider-bad-rows).
     ],
     usedBy: "the J2 join view (insider_short_join); nothing on a page yet", source: "SEC Form 4 documents, as the insider-filings reader reads them",
   },

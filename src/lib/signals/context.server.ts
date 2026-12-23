@@ -43,7 +43,11 @@ export async function contextChipsFor(sql: Sql, kind: string, symbols: readonly 
       .catch(() => null),
     sql<{ filed: string; code: string; shares: number | null; price: number | null }>`
       select filed::text as filed, code, shares, price from insider_trades
-      where symbol = ${sym} and filed >= ${today}::date - 400 order by filed desc limit 400`
+      where symbol = ${sym} and filed >= ${today}::date - 400
+        -- audit12: the rows the data check's insider rules count (feature-gate.ts INSIDER_BAD_ROW_SQL) are left out here,
+        -- so one bad row no longer switches the whole card off.
+        and not coalesce((price < 0 or shares <= 0 or trade_day > coalesce(filed, current_date) + 1 or trade_day > current_date + 1), false)
+      order by filed desc limit 400`
       .then((rs): InsiderRow[] => rs.map((r) => ({ filed: String(r.filed).slice(0, 10), code: r.code, shares: r.shares == null ? null : Number(r.shares), price: r.price == null ? null : Number(r.price) })))
       .catch(() => [] as InsiderRow[]),
     sql<{ filed: string; tx: string | null }>`
