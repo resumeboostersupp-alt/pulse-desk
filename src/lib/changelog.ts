@@ -9,6 +9,22 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Tabs, round 2: cleaner Today and header, honest failed reads, lighter first load",
+    changes: [
+      { kind: "feature", text: "Today opens with its heading and the day's sentence, then Signals today, with no empty band under the heading when prices are missing." },
+      { kind: "fix", text: "When the price board cannot be read, Today, the four price lists and the market list say so in one line with a Try again button that asks for the prices alone; a market missing from the board says \"No price on the board just now\" instead of rows of dashes." },
+      { kind: "fix", text: "The header's breadcrumb no longer runs under the search box and the search box no longer covers the market chip at 1024 to 1440 px." },
+      { kind: "fix", text: "On a phone, Tests › Health's site status shows two items and two lines of what fixes them per group, with the rest a tap away (about a quarter shorter)." },
+      { kind: "fix", text: "On a phone, the Glossary shows three words a group until opened; search, jump links and links to a word open the group (the page is about half as long)." },
+      { kind: "fix", text: "The Signal card's sources are one line that opens; the line that these are readings, not orders, stays." },
+      { kind: "fix", text: "Sixteen parts drawn on one tab each (Under $10 lists, Commodities, Strategic, Live movers, Options, the Screener's tables, Economy's calendar and figures, every coin, NFL usage, Spikes, Sports, props, the weather record) load when their tab opens, so every other page's first load is lighter." },
+      { kind: "fix", text: "The live check opens the parts held behind \"Show …\" on Everything before it judges which sections are missing, and no longer expects one week's NFL games or weather stations, so its \"things to look at\" count is real." },
+      { kind: "fix", text: "Buying windows (and Today's card) and the swing ranking's record say when their read failed, instead of \"No windows are stored yet.\" or \"No list written yet.\"." },
+      { kind: "fix", text: "The price pages' \"Biggest fall\" tile gives its move with two decimals, as the rest of the page." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Data audit, round 2: bets graded sooner, earnings dates further ahead, fewer false voids",
     changes: [
       { kind: "fix", text: "The crowd record's Kalshi bets are graded in batches, so past-due rows are reached in a few runs instead of" },
