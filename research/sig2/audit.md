@@ -1,8 +1,8 @@
 # sig2: buy signals and indicators audit, round 2 of 20 (2026-12-23)
 
 Owner, 2026-12-23: "Can we audit our buy signals and indicators 20 times as well". This is round 2 of the signals
-track. Brief: sig2-brief.md, from sig1's ranked list. Branch `builder/sig2`, from refs/remotes/origin/main df8c4fa0
-("audit15-a changelog", with sig1 merged under it). Not advice: no orders, no sizing.
+track. Brief: sig2-brief.md, from sig1's ranked list. Branch `builder/sig2`, rebased onto refs/remotes/origin/main eeb557b4
+(sig1, audit15, tabs35 and weak2 merged). Not advice: no orders, no sizing.
 
 Reads: inside two windows, through read-only routes with the cron secret. The answers are kept outside the repo.
 - 08:32Z: `/api/jobs?scorecard=1` and `/api/jobs?screener=census`.

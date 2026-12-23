@@ -32,6 +32,9 @@ export type PropBoard = {
   readAt?: string;
   /** Stats whose contract list failed or stopped part way, so some of their ladders may be missing (audit H3). */
   partial?: PropStat[];
+  /** weak2: when the season record the model read was built, and which copy it was (nfl-season.server.ts), so each ledger row can say how old its inputs were. */
+  seasonBuiltAt?: string;
+  seasonFrom?: "database" | "file";
 };
 
 type KMarket = { ticker?: string; event_ticker?: string; title?: string; yes_sub_title?: string; yes_bid_dollars?: string; yes_ask_dollars?: string; close_time?: string };
@@ -155,6 +158,8 @@ async function readProps(): Promise<PropBoard> {
     throughWeek: nflSeason.throughWeek,
     readAt,
     partial,
+    seasonBuiltAt: nflSeason.builtAt,
+    seasonFrom: nflSeason.from,
   };
   return board;
 }

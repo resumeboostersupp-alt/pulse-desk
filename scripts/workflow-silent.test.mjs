@@ -22,6 +22,7 @@ export const ALLOWED = {
     "continue-on-error: The last finished run's report (for the completeness trend; none is fine)": "an input for the trend; the first run has none",
     "continue-on-error: Warm the slow routes (judges nothing)": "a warm-up; the next step judges every page",
     "continue-on-error: Key-page screenshots and the quiet view (judges nothing)": "photos for the integrator (weak1); the quiet-view check is a ::warning:: until a few runs are clean, the step before judges every page",
+    "continue-on-error: Quiet view of every page (judges nothing)": "weak2: a quiet load of every page, ::warning:: lines until a few runs are clean; the smoke step before judges every page",
     "continue-on-error: Deploy guard, before the check (puts this deploy live when an earlier rollback paused production)": "the guard needs Vercel keys the repository does not hold (owner decision); the check's own verdict stands",
     "continue-on-error: Deploy guard, judge the new build": "same: the guard is advisory until the Vercel keys exist",
     "continue-on-error: Deploy guard, load the newly broken pages again": "same",

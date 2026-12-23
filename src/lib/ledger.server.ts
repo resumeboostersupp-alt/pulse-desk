@@ -143,6 +143,10 @@ async function collectNfl(sql: Sql): Promise<string> {
 async function collectCrowd(sql: Sql): Promise<string> {
   // Climate cards are skipped below, so they are not built (apiaudit 2026-12-08: ~60 wasted requests a run).
   // A Kalshi group whose read failed is named in the note (betsnext2, debugall C1), not counted as "no markets".
+  // weak2 (W3): every crowd row says when its price was read (priceAt) and, where the model has a slower input, how old
+  // that input was, so a later read can rule stale inputs in or out per group (register 2026-12-23-weak2-bet-input-age-read
+  // found no group storing the price's read time and props' season record stuck at week 12 from 12-01 to 12-20).
+  const boardAt = new Date().toISOString();
   const { cards, unread } = await buildBoardRead({ climate: false });
   const { unreadNote } = await import("@/lib/board-reads");
   const day = new Date().toISOString().slice(0, 10);
@@ -156,7 +160,7 @@ async function collectCrowd(sql: Sql): Promise<string> {
       const due = new Date(Date.parse(row.closes) + 2 * 3600 * 1000).toISOString();
       const hoursLeft = Math.round((Date.parse(row.closes) - Date.now()) / 3600000);
       if (hoursLeft < 0) continue;
-      rows.push(["crowd", row.ticker, day, due, row.crowd, JSON.stringify({ group: card.group, title: card.title, label: row.label, ours: row.ours ?? null, hoursLeft, b: sayFor(card.group).b })]);
+      rows.push(["crowd", row.ticker, day, due, row.crowd, JSON.stringify({ group: card.group, title: card.title, label: row.label, ours: row.ours ?? null, hoursLeft, b: sayFor(card.group).b, priceAt: boardAt })]);
     }
   }
   // Economic and political contracts, when they settle soon enough to be worth a daily row.
@@ -167,7 +171,7 @@ async function collectCrowd(sql: Sql): Promise<string> {
     for (const row of event.rows) {
       if (!soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
       // A ladder of "above X" rungs is not one-winner: its card's pick is the middle, so no row of it is scored as a pick (audit C4).
-      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Economy", title: event.title, label: row.label, ours: row.ours ?? null, hoursLeft: hoursTo(row.closes!), b: sayFor("Economy").b, oneWinner: !event.ladder })]);
+      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Economy", title: event.title, label: row.label, ours: row.ours ?? null, hoursLeft: hoursTo(row.closes!), b: sayFor("Economy").b, oneWinner: !event.ladder, priceAt: event.readAt ?? null })]);
     }
   }
   for (const city of await loadWeather().catch(() => [])) {
@@ -180,7 +184,7 @@ async function collectCrowd(sql: Sql): Promise<string> {
         // Only an agreed price is written down for grading; a wide quote is not one. audit14: each row names when its
         // forecast and its station correction were read (the board keeps both between reads: audit14/weather-inputs.ts).
         if (row.loose || !soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
-        rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Weather", title: `${city.place} ${city.kind}, ${forecast.day}`, label: row.label, ours: row.ours, oursRaw: row.oursRaw ?? null, correctedBy: city.shift != null ? "cli-store" : null, forecastAt: city.inputs?.forecastAt ?? null, correctionAt: city.inputs?.correctionAt ?? null, hoursLeft: hoursTo(row.closes!), b: sayFor("Weather").b, oneWinner: true })]);
+        rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Weather", title: `${city.place} ${city.kind}, ${forecast.day}`, label: row.label, ours: row.ours, oursRaw: row.oursRaw ?? null, correctedBy: city.shift != null ? "cli-store" : null, forecastAt: city.inputs?.forecastAt ?? null, correctionAt: city.inputs?.correctionAt ?? null, hoursLeft: hoursTo(row.closes!), b: sayFor("Weather").b, oneWinner: true, priceAt: city.readAt ?? null })]);
       }
     }
   }
@@ -188,7 +192,7 @@ async function collectCrowd(sql: Sql): Promise<string> {
   for (const game of props?.games ?? []) {
     for (const row of game.rows) {
       if (!soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
-      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, hoursLeft: hoursTo(row.closes!), b: sayFor("Props").b })]);
+      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, hoursLeft: hoursTo(row.closes!), b: sayFor("Props").b, priceAt: props?.readAt ?? null, throughWeek: props?.throughWeek ?? null, seasonAt: props?.seasonBuiltAt ?? null, seasonFrom: props?.seasonFrom ?? null })]);
     }
   }
   const politics = await loadPolitics().catch(() => null);
@@ -199,7 +203,7 @@ async function collectCrowd(sql: Sql): Promise<string> {
       if (!soon(closes)) continue;
       if (!outcome.ticker || !(outcome.p > 0 && outcome.p < 1)) continue;
       // Ours is the named source's own chance for this outcome; a set of separate yes/no questions is not one-winner (audit C4).
-      rows.push(["crowd", outcome.ticker, day, dueOf(closes!), outcome.p, JSON.stringify({ group: "Politics", title: field.title, label: outcome.name, ours: field.sourceChances?.[outcome.ticker] ?? null, hoursLeft: hoursTo(closes!), b: sayFor("Politics").b, oneWinner: field.exclusive === true })]);
+      rows.push(["crowd", outcome.ticker, day, dueOf(closes!), outcome.p, JSON.stringify({ group: "Politics", title: field.title, label: outcome.name, ours: field.sourceChances?.[outcome.ticker] ?? null, hoursLeft: hoursTo(closes!), b: sayFor("Politics").b, oneWinner: field.exclusive === true, priceAt: politics?.readAt ?? null })]);
     }
   }
   await writeEstimates(sql, rows);
