@@ -1,0 +1,14 @@
+✖ the list: none before January 2027, then the month's first session's list, written once (5718.805667ms)
+✔ grading: once, 120 sessions on, against SPY after each name's own cost; the record is kept (2679.799958ms)
+✖ sig1: with the live store's shape (no volume in closes_daily) and no other stored volume, no stock is eligible; Marketstack's rows or the packs make it eligible (6256.545875ms)
+ℹ pass 1
+ℹ fail 2
+✖ failing tests:
+✖ the list: none before January 2027, then the month's first session's list, written once (5718.805667ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /likely-laggard list 2027-01-04: 33 of 330 eligible/. Input:
+    actual: 'no list for 2027-01-04: only 0 eligible names; recorded as skipped',
+    expected: /likely-laggard list 2027-01-04: 33 of 330 eligible/,
+✖ sig1: with the live store's shape (no volume in closes_daily) and no other stored volume, no stock is eligible; Marketstack's rows or the packs make it eligible (6256.545875ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /only 130 eligible names|of 130 eligible/. Input:
+    actual: 'no list for 2027-02-01: only 0 eligible names; recorded as skipped',
+    expected: /only 130 eligible names|of 130 eligible/,

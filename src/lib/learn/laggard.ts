@@ -29,7 +29,12 @@ export const WORDING_PASSED = "Likely laggard: passed live";
 
 const MIN_PRICE = WL.minPrice, MIN_DVOL = WL.minDollarVol, GAP = 10, EARN_WINDOW = SETTINGS.earnWindow, PEERS_MIN = SETTINGS.peersMin;
 
-export type LiveSeries = { d: readonly string[]; c: readonly number[]; v: ReadonlyArray<number | null> };
+/**
+ * `dvol` (sig1, register 2026-12-23-sig1-laggard-dollar-volume): the live job's median 20-session dollar volume from
+ * stored rows that carry a volume (closes_daily carries none); null = not enough stored, so not eligible. When it is
+ * given, `v` is not read. The history code path never sets it.
+ */
+export type LiveSeries = { d: readonly string[]; c: readonly number[]; v: ReadonlyArray<number | null>; dvol?: number | null };
 export type LiveInput = {
   day: string;
   /** Each stock's stored closes and volumes, oldest first, through `day` (adjusted closes). */
@@ -75,10 +80,14 @@ export function liveRows(inp: LiveInput): LiveRow[] {
     if (d[t] !== inp.day || !(c[t] >= MIN_PRICE)) continue;
     const mi = (k: number) => mIdx.get(d[k]) ?? -1;
     if (mi(t - (WINDOW - 1)) < m - (WINDOW - 1) - GAP) continue;
-    const dv: number[] = [];
-    for (let i = t - 19; i <= t; i++) dv.push(c[i] * v[i]);
-    dv.sort((a, b) => a - b);
-    const dvol = (dv[9] + dv[10]) / 2;
+    let dvol: number;
+    if (s0.dvol !== undefined) dvol = s0.dvol ?? NaN;
+    else {
+      const dv: number[] = [];
+      for (let i = t - 19; i <= t; i++) dv.push(c[i] * v[i]);
+      dv.sort((a, b) => a - b);
+      dvol = (dv[9] + dv[10]) / 2;
+    }
     if (!(dvol >= MIN_DVOL)) continue;
     const spyAt = (k: number) => { const q = mi(k); return q >= 0 ? inp.spy.c[q] : NaN; };
     const sp = Array.from({ length: WINDOW }, (_, k) => spyAt(t - (WINDOW - 1) + k));
