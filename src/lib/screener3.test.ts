@@ -207,8 +207,11 @@ test("columns from the stores, each with its day: sector, 52-week range, next ea
   await writePacks(sql, [{ symbol: "MIDL", pack: { d, c, v: d.map(() => 100_000) }, longRead: "2026-12-18", reseed: false }]);
   await sql`insert into kv (key, value) values ('catalysts-calendar', ${JSON.stringify({ readAt: "2026-12-18T10:00:00Z", days: { "2026-12-18": { at: "2026-12-18T10:00:00Z", ok: true, rows: [["MIDL", "a", null, null]] }, "2027-01-22": { at: "2026-12-18T10:00:00Z", ok: true, rows: [["MIDL", "b", "Dec 2026", 0.4]] } } })}::jsonb)`;
   await sql`insert into short_interest_reports (settle_date, symbol, short_shares, days_to_cover) values ('2026-12-12', 'MIDL', 1000000, 3.25), ('2026-11-26', 'MIDL', 900000, 2.5)`;
-  await sql`insert into insider_trades (accession, seq, symbol, owner, trade_day, code, acquired, shares, price) values
-    ('a1', 1, 'MIDL', 'Jane Roe', '2026-12-01', 'P', true, 1000, 40), ('a2', 1, 'MIDL', 'John Doe', '2026-11-20', 'P', true, 500, 39), ('a3', 1, 'MIDL', 'Jane Roe', '2026-12-02', 'S', false, 100, 41)`;
+  // sig1 (register 2026-12-23-sig1-insider-evidence-known-by-close): stored (first_seen) before the close they count for;
+  // a purchase the site first stored after the 12-18 close (a4) and one with no owner (a5) do not count.
+  await sql`insert into insider_trades (accession, seq, symbol, owner, trade_day, code, acquired, shares, price, first_seen) values
+    ('a1', 1, 'MIDL', 'Jane Roe', '2026-12-01', 'P', true, 1000, 40, '2026-12-03T00:00:00Z'), ('a2', 1, 'MIDL', 'John Doe', '2026-11-20', 'P', true, 500, 39, '2026-12-03T00:00:00Z'), ('a3', 1, 'MIDL', 'Jane Roe', '2026-12-02', 'S', false, 100, 41, '2026-12-03T00:00:00Z'),
+    ('a4', 1, 'MIDL', 'Late Filer', '2026-12-17', 'P', true, 1000, 46, '2026-12-18T23:30:00Z'), ('a5', 1, 'MIDL', '', '2026-12-10', 'P', true, 1000, 45, '2026-12-11T00:00:00Z')`;
   const deps = { now: () => NOW, markets: [], small: [{ s: "MIDL", n: "Middle Inc", cap: 800, sec: "Health Care", ind: "Medical Devices" }], listsBuiltAt: "2026-11-29T00:00:00Z", directory: [["MIDL", "Middle Inc", "Q", "s", 0]] as Array<readonly [string, string, string, string, 0 | 1]>, gate: { shown: true, every: 56 } };
   await buildScreenerRows(sql, { until: NOW + 100_000, deps });
   const page = await everyStockPage(sql, { q: "MIDL" }, NOW);

@@ -160,7 +160,8 @@ export async function gradeBestRecords(sql: Sql, o: Deps): Promise<{ graded: num
       const syms = [...new Set([...detail.top.map((r) => r[0]), ...detail.pool.map((r) => r[0])])];
       const closes = await o.closesFor(syms, day, hd);
       const labelled = detail.top.filter((r) => (closes.get(r[0])?.[1] ?? 0) > 0).length;
-      if (detail.top.length && labelled / detail.top.length < 0.9 && sessionsBetween(hd, o.stored) < 3) {
+      // sig1 (register 2026-12-23-sig1-insider-evidence-known-by-close): wait for 95% of the names, as Opportunities does.
+      if (detail.top.length && labelled / detail.top.length < 0.95 && sessionsBetween(hd, o.stored) < 3) {
         waiting++;
         continue;
       }

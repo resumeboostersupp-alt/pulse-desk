@@ -324,9 +324,15 @@ async function eventStores(sql: Sql, last: string): Promise<Pick<Ctx, "earnings"
   }
   const insiders: Ctx["insiders"] = new Map();
   try {
-    for (const r of await sql<{ symbol: string; n: number; day: string }>`
-      select symbol, count(distinct owner)::int as n, max(trade_day)::text as day from insider_trades
-      where code = 'P' and coalesce(acquired, true) and trade_day > ${last}::date - 90 and trade_day <= ${last}::date group by symbol`) insiders.set(page(String(r.symbol)), { n: Number(r.n), day: String(r.day).slice(0, 10) });
+    // sig1 (register 2026-12-23-sig1-insider-evidence-known-by-close): only purchases known by the close count.
+    const rows = await sql<{ symbol: string; owner: string | null; trade_day: unknown; filed: unknown; accepted_at: unknown; first_seen: unknown }>`
+      select t.symbol, t.owner, t.trade_day, t.filed, f.accepted_at, t.first_seen from insider_trades t left join sec_filings f on f.accession = t.accession
+      where t.code = 'P' and coalesce(t.acquired, true) and t.trade_day > ${last}::date - 90 and t.trade_day <= ${last}::date`;
+    const [{ knownSession }, { insidersKnownBy }] = await Promise.all([import("./ratings6/insider-grade.server.ts"), import("./sig1/insider-known.ts")]);
+    const day = (v: unknown) => String(v instanceof Date ? v.toISOString() : v).slice(0, 10);
+    const from = new Date(Date.parse(`${last}T00:00:00Z`) - 90 * 86_400_000).toISOString().slice(0, 10);
+    const known = insidersKnownBy(rows.map((r) => ({ symbol: page(String(r.symbol)), owner: r.owner, tradeDay: day(r.trade_day), knownSession: knownSession(r.accepted_at, r.filed ?? r.trade_day, r.first_seen) })), last, from);
+    for (const [s, v] of known) insiders.set(s, v);
   } catch {
     /* no filings */
   }
