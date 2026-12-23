@@ -25,6 +25,7 @@ import { STANCE_BAR, STANCE_MEASURED } from "@/lib/bet-media/stance";
 import { MoodLine } from "@/components/mood-line";
 import { coverageWords } from "@/lib/plain/say-b";
 import { TestLink } from "@/components/ui/site-link";
+import { StanceRecordLine } from "@/components/stance-record-line";
 
 // uiux3 (owner 12-22: "We also need to improve this ui per bet"): the reading text names no test id. One chip says the
 // state and links the current matcher's test; the five ids stay in its title and in TEST_NOTE (chip titles).
@@ -213,6 +214,7 @@ export function MediaSection({ media: m, heading = true, focusId }: { media: Med
               <span className="font-medium">Stance toward {stance.outcomeId == null ? "Yes" : `"${stance.label}"`}:</span> {stance.balance.line}
             </p>
           )}
+          {stance && stance.balance.word !== "none" && <StanceRecordLine />}
           <ul className="mt-1 divide-y divide-border">
             {m.shown.map((a) => (
               <Headline key={a.url} a={a} focusId={tagFor} reliable={reliable} />

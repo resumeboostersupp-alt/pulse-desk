@@ -1,0 +1,38 @@
+import { createFileRoute } from "@tanstack/react-router";
+
+// bets14 (2026-12-23): the bet-stance trade after costs (register 2026-12-23-bets14-stance-first-seen-history and
+// -forward). Its own job route and its own function (function-limits.ts JOB_ROUTES), called by
+// .github/workflows/bets-grade.yml inside the database's write window after the maker recorder; never the collector's
+// grade lane.
+//   /api/bets14?mode=stance         scores the stored history once (kv bets14-stance-history, never rewritten), writes
+//                                   and grades the forward record's paper rows (bet_stance_paper, stored rows only:
+//                                   nothing can place an order) and keeps the running tally. Store only: no outside
+//                                   host is asked. 409 outside the window.
+//   /api/bets14?mode=stance&dry=1   reads only and prints counts; no return is computed and nothing is written.
+// The same secret as /api/collect: with CRON_SECRET set, the caller must send it as a bearer token; without it the
+// route runs only in development.
+export const Route = createFileRoute("/api/bets14")({
+  server: {
+    handlers: {
+      GET: async ({ request }) => {
+        const secret = process.env.CRON_SECRET;
+        const sent = request.headers.get("authorization");
+        if (secret ? sent !== `Bearer ${secret}` : process.env.NODE_ENV === "production") {
+          return new Response("Not allowed", { status: 401 });
+        }
+        const headers = { "cache-control": "no-store" };
+        const url = new URL(request.url);
+        if (url.searchParams.get("mode") !== "stance") return Response.json({ ok: false, error: "mode is stance" }, { status: 400, headers });
+        const { tickWindowOpen } = await import("@/lib/tick-window");
+        if (!tickWindowOpen(new Date())) return Response.json({ ok: false, ran: false, note: "outside the database window" }, { status: 409, headers });
+        try {
+          const [{ getSql }, { runStanceJob }] = await Promise.all([import("@/lib/db"), import("@/lib/bets14/stance-edge.server")]);
+          return Response.json(await runStanceJob(await getSql(), { dry: url.searchParams.get("dry") === "1" }), { headers });
+        } catch (error) {
+          // Only an authorized caller reaches this, so the reason is safe to return.
+          return Response.json({ ok: false, note: `bets14 stance could not run: ${error instanceof Error ? error.message : "unknown"}` }, { status: 500, headers });
+        }
+      },
+    },
+  },
+});

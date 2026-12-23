@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiIndexRouteImport } from './routes/api/index'
 import { Route as ApiAlertsFeedRouteImport } from './routes/api/alerts-feed'
+import { Route as ApiBets14RouteImport } from './routes/api/bets14'
 import { Route as ApiClientErrorsRouteImport } from './routes/api/client-errors'
 import { Route as ApiCollectRouteImport } from './routes/api/collect'
 import { Route as ApiFeedsRouteImport } from './routes/api/feeds'
@@ -45,6 +46,11 @@ const ApiIndexRoute = ApiIndexRouteImport.update({
 const ApiAlertsFeedRoute = ApiAlertsFeedRouteImport.update({
   id: '/api/alerts-feed',
   path: '/api/alerts-feed',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBets14Route = ApiBets14RouteImport.update({
+  id: '/api/bets14',
+  path: '/api/bets14',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiClientErrorsRoute = ApiClientErrorsRouteImport.update({
@@ -146,6 +152,7 @@ const ApiHealthDailyRoute = ApiHealthDailyRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/alerts-feed': typeof ApiAlertsFeedRoute
+  '/api/bets14': typeof ApiBets14Route
   '/api/client-errors': typeof ApiClientErrorsRoute
   '/api/collect': typeof ApiCollectRoute
   '/api/feeds': typeof ApiFeedsRoute
@@ -170,6 +177,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/alerts-feed': typeof ApiAlertsFeedRoute
+  '/api/bets14': typeof ApiBets14Route
   '/api/client-errors': typeof ApiClientErrorsRoute
   '/api/collect': typeof ApiCollectRoute
   '/api/feeds': typeof ApiFeedsRoute
@@ -195,6 +203,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/api/alerts-feed': typeof ApiAlertsFeedRoute
+  '/api/bets14': typeof ApiBets14Route
   '/api/client-errors': typeof ApiClientErrorsRoute
   '/api/collect': typeof ApiCollectRoute
   '/api/feeds': typeof ApiFeedsRoute
@@ -221,6 +230,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/api/alerts-feed'
+    | '/api/bets14'
     | '/api/client-errors'
     | '/api/collect'
     | '/api/feeds'
@@ -245,6 +255,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/api/alerts-feed'
+    | '/api/bets14'
     | '/api/client-errors'
     | '/api/collect'
     | '/api/feeds'
@@ -269,6 +280,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/api/alerts-feed'
+    | '/api/bets14'
     | '/api/client-errors'
     | '/api/collect'
     | '/api/feeds'
@@ -294,6 +306,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiAlertsFeedRoute: typeof ApiAlertsFeedRoute
+  ApiBets14Route: typeof ApiBets14Route
   ApiClientErrorsRoute: typeof ApiClientErrorsRoute
   ApiCollectRoute: typeof ApiCollectRoute
   ApiFeedsRoute: typeof ApiFeedsRoute
@@ -336,6 +349,13 @@ declare module '@tanstack/react-router' {
       path: '/api/alerts-feed'
       fullPath: '/api/alerts-feed'
       preLoaderRoute: typeof ApiAlertsFeedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/bets14': {
+      id: '/api/bets14'
+      path: '/api/bets14'
+      fullPath: '/api/bets14'
+      preLoaderRoute: typeof ApiBets14RouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/client-errors': {
@@ -489,6 +509,7 @@ const ApiHealthRouteWithChildren = ApiHealthRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiAlertsFeedRoute: ApiAlertsFeedRoute,
+  ApiBets14Route: ApiBets14Route,
   ApiClientErrorsRoute: ApiClientErrorsRoute,
   ApiCollectRoute: ApiCollectRoute,
   ApiFeedsRoute: ApiFeedsRoute,

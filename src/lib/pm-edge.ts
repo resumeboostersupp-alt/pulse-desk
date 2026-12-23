@@ -57,6 +57,8 @@ export const PM_TESTS: PmTest[] = [
   { id: "2026-12-07-pm-source-vs-mid-forward", question: "Does any source the site reads beat the quote's middle a day before the close, after fees?", against: "the quote's middle (log loss), and the ask after fees", settles: "100 to 300 settled questions per source, or 2027-12-31", kind: "forward" },
   { id: "2026-12-08-favourite-longshot-bands-forward", question: "In some exchange, subject and price band, does buying a side at the ask pay after the fee? (favourite-longshot lean)", against: "the ask, after fees", settles: "2027-06-30", kind: "forward" },
   { id: "2026-12-08-late-favourite-drift-forward", question: "Does the favourite's price rise over the last day by more than the spread and two fees?", against: "the ask 24 hours out and the bid 1-4 hours out, after fees", settles: "2027-06-30", kind: "forward" },
+  { id: "2026-12-23-bets14-stance-first-seen-history", question: "Does buying the side a news story leans to, a day at a time, pay after the spread and fees? (stored history)", against: "the ask in and the bid out, after both fees", settles: "scored once on the stored history after deploy", kind: "history" },
+  { id: "2026-12-23-bets14-stance-first-seen-forward", question: "Does buying the side a news story leans to, a day at a time, pay after the spread and fees, going forward?", against: "the ask in and the bid out, after both fees", settles: "2027-06-30", kind: "forward" },
 ];
 
 /** The plain word on a chip, from a ledger verdict. */

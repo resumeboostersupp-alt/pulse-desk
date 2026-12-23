@@ -2055,8 +2055,34 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-22-outside3-live-record-display": { file: null, exportName: null, fields: [], name: "Amendment: the outside views' forward record is shown as it fills, per view and kind of question (procedural)", read: async () => ({ registerId: "2026-12-22-outside3-live-record-display", verdict: "descriptive record", said: "Shows the daily outside-view record's counts and dates per view and kind of question, with 'too few to tell' until a cell has 300 settled events from 50 questions; nothing of the forward test changes and the display decides nothing." }) },
   "2026-12-22-outside3-v3-measure": { file: null, exportName: null, fields: [], name: "Amendment: how the crowd matcher's version 3 is measured on the held-out third (procedural)", read: async () => ({ registerId: "2026-12-22-outside3-v3-measure", verdict: "descriptive record", said: "Fixed before the held-out third was labelled: version 3 is version 2 on four rewritten wordings, taken from the working thirds; on a pair whose shown words the rewrites leave alone it gives version 2's own verdict. The bar is unchanged." }) },
   // bets14 (2026-12-23, owner "Find edges" / "Let's continue upgrading our bet tabs"): a bet story's stance as a trade after costs, registered before any return was read.
-  "2026-12-23-bets14-stance-first-seen-history": { file: null, exportName: null, fields: [], name: "Whether buying the side a bet story leans to, at the first quote after the site scored it, and selling a day later pays after the spread and fees (stored history)", read: async () => ({ registerId: "2026-12-23-bets14-stance-first-seen-history", verdict: "not yet run", said: "Registered 2026-12-23 before any return was read. Scored once on the stored stances and quotes by the site's job after deploy; Kalshi is the primary cell. Expected: no edge after costs." }) },
-  "2026-12-23-bets14-stance-first-seen-forward": { file: null, exportName: null, fields: [], name: "Whether buying the side a bet story leans to, at the first quote after the site scored it, and selling a day later pays after the spread and fees (forward)", read: async () => ({ registerId: "2026-12-23-bets14-stance-first-seen-forward", verdict: "running", said: "A forward record of stored paper rows (no order is placed) from stories the site first scores on or after 2026-12-24. Judged once on 2027-06-30; nothing judged yet." }) },
+  "2026-12-23-bets14-stance-first-seen-history": {
+    // The results file is written by scripts/bets14-results.mjs from the job's kept answer; it is not listed as `file`
+    // until the integrator adds it to results-files.ts (outside3 changes that file this round).
+    file: null,
+    exportName: null,
+    fields: [],
+    name: "Whether buying the side a bet story leans to, at the first quote after the site scored it, and selling a day later pays after the spread and fees (stored history)",
+    read: async (): Promise<Outcome> => {
+      const h = (await import("./bets14/results.ts")).bets14History;
+      if (!h) return { registerId: "2026-12-23-bets14-stance-first-seen-history", verdict: "not yet run" as const, said: "Registered 2026-12-23 before any return was read. Scored once on the stored stances and quotes by the site's job after deploy; Kalshi is the primary cell. Expected: no edge after costs." };
+      const words = ["passed", "did not pass", "too few to tell", "void"];
+      if (h.registerId !== "2026-12-23-bets14-stance-first-seen-history" || !words.includes(h.verdict)) throw new Error(`bets14 history verdict "${String(h.verdict)}" is not one of the script's words`);
+      return { registerId: h.registerId, verdict: h.verdict as "passed" | "did not pass" | "too few to tell" | "void", said: String(h.headline) };
+    },
+  },
+  "2026-12-23-bets14-stance-first-seen-forward": {
+    file: null,
+    exportName: null,
+    fields: [],
+    name: "Whether buying the side a bet story leans to, at the first quote after the site scored it, and selling a day later pays after the spread and fees (forward)",
+    read: async (): Promise<Outcome> => {
+      const f = (await import("./bets14/results.ts")).bets14Forward;
+      if (!f) return { registerId: "2026-12-23-bets14-stance-first-seen-forward", verdict: "running" as const, said: "A forward record of stored paper rows (no order is placed) from stories the site first scores on or after 2026-12-24, graded a day after each entry on the bets grading job. Judged once on 2027-06-30; nothing judged yet." };
+      const words = ["passed", "did not pass", "too few to tell", "void"];
+      if (f.registerId !== "2026-12-23-bets14-stance-first-seen-forward" || !words.includes(f.verdict)) throw new Error(`bets14 forward verdict "${String(f.verdict)}" is not one of the script's words`);
+      return { registerId: f.registerId, verdict: f.verdict as "passed" | "did not pass" | "too few to tell" | "void", said: String(f.headline) };
+    },
+  },
 };
 
 /** A models5 range history test: one part per horizon, each with the script's own verdict. */

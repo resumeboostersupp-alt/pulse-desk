@@ -76,6 +76,18 @@ jobs:
             # Nothing left to ask, or an exchange refused: stop until the next window.
             if jq -r '.note' run.json 2>/dev/null | grep -qE "no closed bets to grade|refused"; then break; fi
           done
+          # bets14: the bet-stance trade's record (stored rows only; no order is ever placed): scores the stored history
+          # once, then writes and grades the forward paper rows. Store only, one call, after grading and still inside the
+          # window. A bad answer is a warning, not a red run.
+          if [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -lt 8 ]; then
+            code=$(curl -sS -o stance.json -w "%{http_code}" --max-time 60 -A "github-actions-bets14-stance" \
+              -H "Authorization: Bearer $CRON_SECRET" \
+              "https://pulse-desk-kappa-two.vercel.app/api/bets14?mode=stance" || echo 000)
+            echo "stance record: HTTP $code"
+            head -c 600 stance.json 2>/dev/null; echo
+            echo "$(date -u +%H:%M) stance record (HTTP $code): $(jq -r '.note // "no note"' stance.json 2>/dev/null)" >> hot.txt
+            case "$code" in 200|409) ;; *) echo "::warning::bets14 stance answered HTTP $code (200 or 409 expected)" ;; esac
+          fi
           [ "$bad" = 0 ]
       - name: Summary
         if: always()

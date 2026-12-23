@@ -20,6 +20,7 @@ type Policy =
 const POLICY: Record<string, Policy> = {
   "/api": "limited",
   "/api/alerts-feed": "own-token",
+  "/api/bets14": "cron-secret",
   "/api/client-errors": "own-limit",
   "/api/collect": "cron-secret",
   "/api/feeds": "limited",

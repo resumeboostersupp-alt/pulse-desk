@@ -631,6 +631,8 @@ export const OPS_TABLES: Readonly<Record<string, string>> = {
   maker_markets: "the maker test's markets and where each tape read stands (bookkeeping): judged by kv bets13-maker-status",
   maker_tape: "each maker-test market's trade tape, read once after its close, the fills' evidence: judged by kv bets13-maker-status",
   maker_series_fees: "each H9 series' published Kalshi fee schedule by New York day, the maker test's fee basis: judged by kv bets13-maker-status",
+  // bets14 (2026-12-23): the bet-stance trade's own paper record (register 2026-12-23-bets14-stance-first-seen-forward).
+  bet_stance_paper: "a forward record (2026-12-23-bets14-stance-first-seen-forward): one paper trade per event, outcome and day on a bet story's stance, a stored row only, never sent: judged by kv bets14-stance-tally",
 };
 
 // ---------------------------------------------------------------- judging

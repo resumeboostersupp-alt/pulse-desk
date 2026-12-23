@@ -26,7 +26,7 @@ export const FUNCTION_MAX_MS = FUNCTION_MAX_SECONDS * 1000;
  * :41 Marketstack job ran (/api/jobs and /api/tick); the run at 15:52, between job windows, settled Today in 2–6 s.
  * A route listed here keeps its address; only the instance that answers it changes.
  */
-export const JOB_ROUTES = ["/api/jobs", "/api/tick", "/api/collect", "/api/health/daily", "/api/sources", "/api/sentiment7"] as const;
+export const JOB_ROUTES = ["/api/jobs", "/api/tick", "/api/collect", "/api/health/daily", "/api/sources", "/api/sentiment7", "/api/bets14"] as const;
 
 /** Kept back from the host's limit for answering, the last database writes and a slow cold start. */
 export const FUNCTION_SAFETY_MS = 30_000;
