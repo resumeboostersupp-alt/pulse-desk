@@ -96,6 +96,11 @@ function network(opts: { meteoStatus?: () => number } = {}) {
       const ev = url.searchParams.get("event_ticker") ?? "";
       return Response.json({ markets: [{ ticker: `${ev}-B50.5`, yes_sub_title: "50° to 51°", yes_bid_dollars: "0.30", yes_ask_dollars: "0.34", last_price_dollars: "0.32", close_time: new Date(now + 2 * 86400_000).toISOString(), strike_type: "between", floor_strike: 50, cap_strike: 51 }] });
     }
+    if (url.host === "api.weather.gov" && url.pathname.startsWith("/points/")) return Response.json({ properties: { forecastGridData: `https://api.weather.gov/gridpoints/T${url.pathname.slice(8)}` } });
+    if (url.host === "api.weather.gov" && url.pathname.startsWith("/gridpoints/")) {
+      const values = [0, 1, 2, 3].map((d) => ({ validTime: `${day(d)}T12:00:00+00:00/PT12H`, value: 10 }));
+      return Response.json({ properties: { maxTemperature: { values }, minTemperature: { values } } });
+    }
     return new Response("not here", { status: 404 });
   }) as typeof fetch;
   return { asked, fake };
@@ -116,11 +121,16 @@ test("the board: a second read inside the hour asks Open-Meteo and Kalshi's even
     const prices1 = count("/markets");
     assert.ok(prices1 >= 7);
     assert.ok(first.every((c) => c.inputs?.forecast === "read" && c.days[0]?.rows[0]?.ours != null));
+    const grids1 = count("api.weather.gov/gridpoints");
+    assert.ok(grids1 >= 7, `the Weather Service's grid is read (${grids1})`);
+    assert.ok(first.every((c) => c.days[0]?.nws === 50), "10 °C is 50 °F");
     net.asked.length = 0;
     const second = await w.weatherAnswer.compute();
     assert.equal(count("api.open-meteo.com"), 0, "no forecast asked again inside the hour");
     assert.equal(count("/events"), 0);
     assert.equal(count("/markets"), prices1, "prices are read every time");
+    assert.equal(count("api.weather.gov/gridpoints"), 0, "the Weather Service's figure is kept an hour");
+    assert.ok(second.every((c) => c.days[0]?.nws === 50));
     assert.ok(second.every((c) => c.inputs?.forecast === "kept" && c.inputs.events === "kept"));
     assert.deepEqual(second.map((c) => c.days[0]?.rows[0]?.ours), first.map((c) => c.days[0]?.rows[0]?.ours), "the same chance from the kept forecast");
     const [row] = await sql<{ value: { cities: Record<string, unknown> } }>`select value from kv where key = 'weather-board-inputs'`;
