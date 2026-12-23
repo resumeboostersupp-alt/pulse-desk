@@ -142,9 +142,9 @@ test("S2 each row's top three reasons and its record status", async () => {
   const { topReasons, ratingStatus, SCAN_RECORD_ID, WIDE_RECORD_ID } = await import("./screener-every.ts");
   const { OUTSIDE_RECORD_NOTE } = await import("./screener-scan.ts");
   const why = "Uptrend (price above its 50- and 200-day averages), MACD above its signal, RSI 55, and stronger than SPY over 3 months.";
-  assert.deepEqual(topReasons({ verdict: 2, reason: why, why: null }), ["Uptrend (price above its 50- and 200-day averages)", "MACD above its signal", "Stronger than SPY over 3 months"]);
+  assert.deepEqual(topReasons({ verdict: 2, reason: why, why: null }), ["Uptrend (price above its 50- and 200-day averages; no edge alone)", "MACD above its signal (no edge alone)", "Stronger than SPY over 3 months"]);
   assert.deepEqual(topReasons({ verdict: 2, reason: `${why} ${OUTSIDE_RECORD_NOTE}`, why: null, insider_buys: 3 }).length, 3);
-  assert.deepEqual(topReasons({ verdict: -3, reason: "Not lined up for a buy or sell reading, but: RSI 25 (oversold).", why: null, high52: true }), ["RSI 25 (oversold)", "Closed at its 52-week high"]);
+  assert.deepEqual(topReasons({ verdict: -3, reason: "Not lined up for a buy or sell reading, but: RSI 25 (oversold).", why: null, high52: true }), ["RSI 25 (oversold; no edge alone)", "Closed at its 52-week high"]);
   assert.deepEqual(topReasons({ verdict: null, reason: null, why: "120 daily closes stored: the BUY rule needs 210 (and 3 months of SPY)." }), ["120 daily closes stored: the BUY rule needs 210 (and 3 months of SPY)."]);
   assert.equal(ratingStatus({ verdict: 2, inScan: true, reason: why }).registerId, SCAN_RECORD_ID);
   assert.equal(ratingStatus({ verdict: 1, inScan: false, reason: why }).registerId, WIDE_RECORD_ID);

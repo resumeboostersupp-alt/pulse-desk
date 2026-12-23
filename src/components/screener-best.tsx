@@ -5,7 +5,7 @@ import { PhoneList } from "@/components/ui/phone-list";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadBestBuys, loadBestCard } from "@/lib/screener-every.functions";
-import { BEST_FROM, BEST_ID, BEST_JUDGE_ON, BEST_TOP, RECORD_SHOW_MIN, TIER_TEXT, noPassedRuleNote, type Best, type BestCard, type BestHorizon, type Tier } from "@/lib/screener-best";
+import { BEST_FROM, BEST_ID, BEST_JUDGE_ON, BEST_TOP, RECORD_SHOW_MIN, TIER_TEXT, showT, noPassedRuleNote, type Best, type BestCard, type BestHorizon, type Tier } from "@/lib/screener-best";
 import type { BestPage } from "@/lib/screener-best.server";
 import { PART_TEXT } from "@/lib/screener-opps";
 import { LIQUIDITY_LABEL, ratingStatus, topReasons, type Liquidity } from "@/lib/screener-every";
@@ -158,7 +158,7 @@ function CardLine({ card }: { card: BestCard | null }) {
   return (
     <>
       Tested forward, not yet proven ({BEST_ID}, judged at 20 sessions by {BEST_JUDGE_ON} or 60 graded sessions): {n(card.written)} session{card.written === 1 ? "" : "s"} written;{" "}
-      {c.sessions < RECORD_SHOW_MIN ? `${c.sessions} graded at 20 sessions, too few graded yet.` : `${c.sessions} graded, ${c.hitRate != null ? `${Math.round(c.hitRate * 100)}% of names beat SPY, ` : ""}${pct(c.mean)} a name after costs.`}
+      {c.sessions < RECORD_SHOW_MIN ? `${c.sessions} graded at 20 sessions, too few graded yet.` : `${c.sessions} graded, ${c.hitRate != null ? `${Math.round(c.hitRate * 100)}% of names beat SPY, ` : ""}${pct(c.mean)} a name after costs${c.placebo != null ? ` (10 drawn at random from the same BUYs: ${pct(c.placebo)})` : ""}.`}
     </>
   );
 }
@@ -202,7 +202,7 @@ export function BestBuysRecord() {
                   <td className="py-1 pr-3 text-right">{n(x.sessions)}</td>
                   <td className="py-1 pr-3 text-right">{n(x.names)}</td>
                   <td className="py-1 pr-3 text-right">{few || x.hitRate == null ? "–" : `${Math.round(x.hitRate * 100)}%`}</td>
-                  <td className="py-1 pr-3 text-right">{few ? "too few graded yet" : `${pct(x.mean)}${x.t != null ? ` (t ${x.t.toFixed(1)})` : ""}`}</td>
+                  <td className="py-1 pr-3 text-right">{few ? "too few graded yet" : `${pct(x.mean)}${x.t != null && showT(x.sessions, h) ? ` (t ${x.t.toFixed(1)})` : x.t != null ? " (t from " + 2 * h + " sessions: windows overlap)" : ""}`}</td>
                   <td className="py-1 text-right">{few ? "–" : pct(x.placebo)}</td>
                 </tr>
               );
