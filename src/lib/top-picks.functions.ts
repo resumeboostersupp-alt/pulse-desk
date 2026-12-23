@@ -10,8 +10,20 @@ export type TopPicksLoad = { view: TopPicksView | null; unavailable: string | nu
 
 export const loadTopPicks = createServerFn({ method: "GET" }).handler(async (): Promise<TopPicksLoad> => {
   try {
-    const [{ getSql }, { readTopPicks }] = await Promise.all([import("@/lib/db"), import("@/lib/top-picks.server")]);
-    return { view: await readTopPicks(await getSql()), unavailable: null };
+    const [{ getSql }, { readTopPicksTimed, picksTimingHeader }] = await Promise.all([import("@/lib/db"), import("@/lib/top-picks.server")]);
+    const t0 = performance.now();
+    const sql = await getSql();
+    const dbMs = performance.now() - t0;
+    const read = await readTopPicksTimed(sql);
+    // tabs35: how the read went (kept picture or a rebuild, and the time of each step), in a Server-Timing header the
+    // live check keeps per request. No figure on the page changes.
+    try {
+      const { setResponseHeader } = await import("@tanstack/react-start/server");
+      setResponseHeader("Server-Timing", picksTimingHeader(read, dbMs));
+    } catch {
+      /* no response to add a header to (a test calling the handler) */
+    }
+    return { view: read.view, unavailable: null };
   } catch (error) {
     return { view: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
   }

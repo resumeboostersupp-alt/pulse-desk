@@ -3,6 +3,7 @@
 // kv rows the collector's "board" step keeps (src/lib/board.server.ts); this page works nothing out. Method details
 // sit in closed folds. No advice, no sizing, no orders.
 import { SessionAsOf } from "@/components/ui/session-as-of";
+import { PhoneList } from "@/components/ui/phone-list";
 import { View, ViewBar } from "@/components/ui/page-views";
 import { TestLink } from "@/components/ui/site-link";
 import { useEffect, useState } from "react";
@@ -211,7 +212,9 @@ export function AlertsSection() {
               {view.day} · worked out {when(view.at)} · {count(view.counts?.board)} board, {count(view.counts?.move)} big moves, {count(view.counts?.sentiment)} flips · {view.watched.length} for your watchlist
             </p>
             {events.length ? (
-              <ul className="mt-2 divide-y divide-border">
+              // tabs35: a phone starts with the first eight events (watched first) and "Show all"; the whole list made
+              // board/all 13,376 px tall on a phone in the live check (this list alone 9,519 px).
+              <PhoneList first={8} total={events.length} noun="events" className="mt-2 divide-y divide-border">
                 {events.map((e) => (
                   <li key={e.id} className="flex items-start gap-2 py-2">
                     <span className="pt-0.5">
@@ -225,7 +228,7 @@ export function AlertsSection() {
                     </span>
                   </li>
                 ))}
-              </ul>
+              </PhoneList>
             ) : (
               <p className="mt-2 text-sm text-muted">Nothing today.</p>
             )}

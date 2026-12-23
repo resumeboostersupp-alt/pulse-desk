@@ -508,9 +508,30 @@ export async function runTopPicks(sql: Sql, now = Date.now()): Promise<string> {
 
 /** The page's read: the kept picture; built on the spot (nothing written) when none is kept yet or it is over an hour old. */
 export async function readTopPicks(sql: Sql, now = Date.now()): Promise<TopPicksView> {
+  return (await readTopPicksTimed(sql, now)).view;
+}
+
+/**
+ * tabs35: the same read, saying which way it went and how long each step took, so a slow What to buy page (buy/record
+ * settled at 4.3-6.5 s in the live check) can be told apart: a kept picture read in milliseconds, or a rebuild.
+ * `clock` is injected by tests.
+ */
+export async function readTopPicksTimed(sql: Sql, now = Date.now(), clock: () => number = () => performance.now()): Promise<{ view: TopPicksView; source: "kept" | "built"; keptMs: number; buildMs: number | null }> {
+  const t0 = clock();
   const kept = await kvGet<TopPicksView>(sql, VIEW_KEY).catch(() => null);
-  if (kept?.value?.v === 1 && kept.value.best && kept.at && now - Date.parse(kept.at) < 3600_000) return kept.value;
-  return (await buildView(sql, now)).view;
+  const keptMs = clock() - t0;
+  if (kept?.value?.v === 1 && kept.value.best && kept.at && now - Date.parse(kept.at) < 3600_000) return { view: kept.value, source: "kept", keptMs, buildMs: null };
+  const t1 = clock();
+  const view = (await buildView(sql, now)).view;
+  return { view, source: "built", keptMs, buildMs: clock() - t1 };
+}
+
+/** A Server-Timing header value for that read: "kv;dur=4.1, build;desc=\"built\";dur=2310.0" (shown in a browser's tools, kept by the live check). */
+export function picksTimingHeader(read: { source: "kept" | "built"; keptMs: number; buildMs: number | null }, dbMs: number): string {
+  const ms = (x: number) => (Number.isFinite(x) && x >= 0 ? x : 0).toFixed(1);
+  const parts = [`db;dur=${ms(dbMs)}`, `kv;desc="${read.source}";dur=${ms(read.keptMs)}`];
+  if (read.buildMs != null) parts.push(`build;dur=${ms(read.buildMs)}`);
+  return parts.join(", ");
 }
 
 /** The market page's strip for one stock: the same stored facts, a 10-session window. */

@@ -680,8 +680,16 @@ async function loadOne(browser, target, vp, opts = {}) {
     if (!q) return;
     reqAt.delete(r);
     const list = (rec.siteReqs ??= []);
+    const end = Date.now() - t0;
     // tabs15: a stock page makes 80+ reads; the cap hid the late ones (the Breakout checklist's, ~10 s in).
-    if (list.length < 200) list.push({ ...q, end: Date.now() - t0 });
+    if (list.length >= 200) return;
+    const entry = { ...q, end };
+    list.push(entry);
+    // tabs35: a read that times its own steps (What to buy: kept picture or rebuild) says so in Server-Timing; kept here.
+    r.response().then((res) => {
+      const st = res?.headers()["server-timing"];
+      if (st) entry.serverTiming = String(st).slice(0, 200);
+    }).catch(() => {});
   });
   try {
     if (opts.sw) {

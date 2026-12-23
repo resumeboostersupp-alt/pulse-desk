@@ -112,8 +112,10 @@ export function presetChange(store: PresetDays, name: string, day: string, membe
 export const PHONE_EXTRA = ["ret20", "driversAgree", "ahMove", "squeezeScore", "dtc", "pilePct", "catalystIn"] as const;
 export type PhoneExtra = (typeof PHONE_EXTRA)[number];
 export const PHONE_COL_KEY = "pulse-desk-screener-phone-column";
-/** How many rows a phone draws before "Show more" (each adds as many again). */
+/** How many rows each "Show more" adds on a phone (the first draw is PHONE_FIRST). */
 export const PHONE_PAGE = 40;
+/** tabs35: a phone starts with the top 15 rows (40 cards made Unusual moves 13,310 px tall in the live check); each "Show more" adds PHONE_PAGE. */
+export const PHONE_FIRST = 15;
 
 export function phoneColumnOf(text: string | null | undefined): PhoneExtra {
   return (PHONE_EXTRA as readonly string[]).includes(text ?? "") ? (text as PhoneExtra) : "ret20";
