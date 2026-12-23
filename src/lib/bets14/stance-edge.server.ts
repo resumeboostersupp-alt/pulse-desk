@@ -4,7 +4,7 @@
 // row is a stored row only. Served by /api/bets14?mode=stance (bets-grade.yml, after the maker recorder).
 //
 // Each call:
-//   1. HISTORY, once: when kv bets14-stance-history is empty, scores every unit with T before the registration time
+//   1. HISTORY, once: when kv bets14-stance-history-v2 is empty (v1 was written on zero rows: amendment 2026-12-23-bets14-stance-model-key-amendment), scores every unit with T before the registration time
 //      whose exit is known, and keeps the answer there (written once, never rewritten). Later calls return the kept one.
 //   2. FORWARD: writes a paper row for each unit with T from 2026-12-24 whose entry quote is stored (or its drop
 //      reason), grades open rows once their exit is stored or their market settled, and keeps a running tally (kv
@@ -13,7 +13,7 @@
 import type { Sql } from "@/lib/db";
 import { CLAIM_VERSION, IDS, MODEL, RULE, dayOf, firstQuote, scoreAll, scoreCell, tradeOf, unitKey, unitsOf, type CellScore, type Quote, type QuoteFrom, type Scored, type StanceRow, type Trade, type Unit } from "./stance-edge.ts";
 
-export const KEYS = { history: "bets14-stance-history", tally: "bets14-stance-tally", judged: "bets14-stance-forward-judged" } as const;
+export const KEYS = { history: "bets14-stance-history-v2", tally: "bets14-stance-tally", judged: "bets14-stance-forward-judged" } as const;
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 const num = (x: unknown): number | null => (x == null || x === "" || !Number.isFinite(Number(x)) ? null : Number(x));

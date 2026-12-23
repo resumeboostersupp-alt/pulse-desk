@@ -12,7 +12,8 @@
 import { feeAt } from "../outside-ledger.ts";
 
 export const IDS = { history: "2026-12-23-bets14-stance-first-seen-history", forward: "2026-12-23-bets14-stance-first-seen-forward" } as const;
-export const MODEL = "MoritzLaurer/deberta-v3-base-zeroshot-v2.0@8e7e5af5983a";
+/** The stored model key (sentiment4 modelKey: model@revision12#c<claim version>); amendment 2026-12-23-bets14-stance-model-key-amendment. */
+export const MODEL = "MoritzLaurer/deberta-v3-base-zeroshot-v2.0@8e7e5af5983a#c1";
 export const CLAIM_VERSION = 1;
 const H = 3_600_000;
 export const RULE = {
@@ -348,7 +349,7 @@ export function scoreAll(units: readonly Unit[], quotesOf: (venue: string, outco
 // ------------------------------------------------------------------ the line on the bet card and the edge table
 
 type Short = { units: number; events: number; meanCents: number | null; t: number | null };
-/** The kept history answer as the cards read it (kv bets14-stance-history), structurally. */
+/** The kept history answer as the cards read it (kv bets14-stance-history-v2), structurally. */
 export type KeptHistory = { scoredAt: string; scored: { cells: ReadonlyArray<Short & { cell: string }> } };
 /** The forward tally (kv bets14-stance-tally), structurally. */
 export type KeptTally = { graded: number; waiting: number; kalshi: Short | null; firstGrade: string | null; judgeOn: string };

@@ -4,7 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 // -forward). Its own job route and its own function (function-limits.ts JOB_ROUTES), called by
 // .github/workflows/bets-grade.yml inside the database's write window after the maker recorder; never the collector's
 // grade lane.
-//   /api/bets14?mode=stance         scores the stored history once (kv bets14-stance-history, never rewritten), writes
+//   /api/bets14?mode=stance         scores the stored history once (kv bets14-stance-history-v2, never rewritten), writes
 //                                   and grades the forward record's paper rows (bet_stance_paper, stored rows only:
 //                                   nothing can place an order) and keeps the running tally. Store only: no outside
 //                                   host is asked. 409 outside the window.

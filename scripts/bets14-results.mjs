@@ -1,7 +1,7 @@
 // bets14: turns the job's kept answer into src/lib/bets14/results.ts, with the whole-register correction applied
 // (register 2026-12-23-bets14-stance-first-seen-history and -forward). No network: committed files and the saved answer.
 //
-//   node --experimental-strip-types scripts/bets14-results.mjs history answer.json   (the job's answer or kv bets14-stance-history)
+//   node --experimental-strip-types scripts/bets14-results.mjs history answer.json   (the job's answer or kv bets14-stance-history-v2)
 //   node --experimental-strip-types scripts/bets14-results.mjs forward judged.json   (kv bets14-stance-forward-judged)
 //
 // The correction is Benjamini-Hochberg at q = 0.05 over the whole register as 2026-12-22-ratings5-edge-family defines
@@ -58,7 +58,7 @@ export function resultOf(kind, answer, others, family = (own) => ({ m: others.le
     family: { m: fam.m, q: Q },
     cells: out,
     dropped: kind === "history" ? answer.scored.dropped : answer.dropped,
-    source: kind === "history" ? "kv bets14-stance-history" : "kv bets14-stance-forward-judged",
+    source: kind === "history" ? "kv bets14-stance-history-v2" : "kv bets14-stance-forward-judged",
     at: kind === "history" ? answer.scoredAt : answer.judgedAt,
   };
 }
