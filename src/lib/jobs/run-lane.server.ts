@@ -25,8 +25,10 @@ import { BETS_STEP, hostOwner, hostsOf, laneStepDeadline, laneSteps, laneWindowO
 import { claimJob, finishJob, inBackoff, LANE_LEASE_MS, noteRefusals, pausedHosts, recentFailures, skipJob, type HostUse, type JobStatus } from "./job-runs.ts";
 
 export type JobsMode = { lanes: boolean; grading: "collector" | "lanes"; at?: string; by?: string };
-// Off until the shared quotes job (backend plan phase 3) lands: five lanes at once would call Yahoo from up to five
-// places together, against the one-reader-per-host rule. Switch on with /api/jobs?mode=lanes-on (coordinator, 2026-12-08).
+// Off until switched on with /api/jobs?mode=lanes-on: five lanes at once would call Yahoo from up to five places together,
+// against the one-reader-per-host rule (coordinator, 2026-12-08). ownerdec1 (owner 2026-12-23, "Yes on 1 and 2"): every
+// request a lane sends to a host in SHARED_HOSTS now takes that host's lease across the lanes first (host-lease.server.ts),
+// so the owner's yes can be carried out by the integrator's mode switch; the default stays off until then.
 export const DEFAULT_MODE: JobsMode = { lanes: false, grading: "collector" };
 const MODE_KEY = "jobs-mode";
 
@@ -99,6 +101,9 @@ export async function runLane(lane: Lane, opts: { source: string; force?: boolea
   const sql = await getSql();
   const mode = await readJobsMode(sql);
   if (!mode.lanes) return { ...base, note: "the lanes are off (jobs-mode); the single collector runs every step" };
+  const leases = await import("./host-lease.server.ts");
+  // Never without the cross-lane host lock (migration 0352): a lane that cannot read it does not claim its window.
+  if (!(await leases.leaseTablesReady(sql))) return { ...base, note: "the host lock's tables are missing (migration 0352): the lane did not run" };
   const holder = hostHolder(lane, opts.source);
   if (!(await claimJob(sql, { job: `lane:${lane}`, slot, lane, holder, leaseMs: LANE_LEASE_MS }))) return { ...base, note: "this lane already ran in this window" };
   await sql`insert into collector_runs (ok, ms, note) values (true, 0, 'started')`.catch(() => undefined);
@@ -188,14 +193,20 @@ export async function runLane(lane: Lane, opts: { source: string; force?: boolea
   };
 
   let ok = false;
+  let lock: import("./host-lease.server.ts").LeaseStats | null = null;
   try {
-    for (const name of order) await runOne(name);
+    lock = (
+      await leases.withHostLeases(sql, holder, deadline, async () => {
+        for (const name of order) await runOne(name);
+      })
+    ).stats;
   } finally {
     ok = runState(stepNotes, threw) !== "failed";
     const ms = Date.now() - started;
+    if (lock) notes.push(leases.leaseNote(lock));
     if (shadowed) notes.push(`${shadowed} grading step${shadowed > 1 ? "s" : ""} on the single collector this week (shadow comparison)`);
     await sql`insert into collector_runs (ok, ms, note) values (${ok}, ${ms}, ${notes.join(" · ")})`.catch(() => undefined);
-    const summary = `${order.length - shadowed} steps${skipped.length ? `; skipped: ${skipped.join(", ")}` : "; none skipped"}${shadowed ? `; ${shadowed} grading steps on the single collector (shadow week)` : ""}`;
+    const summary = `${order.length - shadowed} steps${skipped.length ? `; skipped: ${skipped.join(", ")}` : "; none skipped"}${shadowed ? `; ${shadowed} grading steps on the single collector (shadow week)` : ""}${lock ? `; ${leases.leaseNote(lock)}` : ""}`;
     await finishJob(sql, { job: `lane:${lane}`, slot, holder, status: runState(stepNotes, threw), ms, note: summary }).catch(() => undefined);
     // The request tally (apiaudit) is written while the database is awake anyway.
     await flushNetMeter(sql).catch(() => 0);

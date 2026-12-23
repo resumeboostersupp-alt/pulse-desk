@@ -12,8 +12,10 @@ export type ShadowRow = { windows: number; wouldSkip: number; firstSlot: string 
 export type UndeclaredRow = { job: string; host: string; requests: number };
 export type PausedRow = { host: string; until: string; lastStatus: number | null };
 export type JobsMode = { lanes: boolean; grading: "collector" | "lanes"; at?: string };
+/** A shared host's lease row (migration 0352, host-lease.server.ts): counts since `since`. */
+export type HostLockRow = { host: string; holder: string | null; held: boolean; requests: number; waitedMs: number; maxWaitMs: number; timeouts: number; takeovers: number; since: string; lastStart: string | null };
 
-export type JobsInput = { mode: JobsMode; last: LaneLastRow[]; week: LaneWeekRow[]; grading: StepTimeRow[]; shadow: ShadowRow; undeclared: UndeclaredRow[]; paused: PausedRow[] };
+export type JobsInput = { mode: JobsMode; last: LaneLastRow[]; week: LaneWeekRow[]; grading: StepTimeRow[]; shadow: ShadowRow; undeclared: UndeclaredRow[]; paused: PausedRow[]; locks?: HostLockRow[] | null };
 
 export type JobsBlock = {
   level: "green" | "amber";
@@ -24,6 +26,8 @@ export type JobsBlock = {
   shadow: { windows: number; wouldSkip: number; since: string | null; readyToSwitch: boolean };
   undeclaredHosts: UndeclaredRow[];
   pausedHosts: PausedRow[];
+  /** ownerdec1: one reader per shared host across the lanes. null: the lease tables are missing (migration 0352). */
+  hostLocks: { rows: number; requests: number; takeovers: number; timeouts: number; hosts: HostLockRow[] } | null;
 };
 
 /** Step names a lane's summary note lists as skipped ("…; skipped: scan, plays; …"). */
@@ -64,8 +68,13 @@ export function judgeJobs(input: JobsInput, now: number): JobsBlock {
   const days = since ? (now - Date.parse(since)) / 86_400_000 : 0;
   const readyToSwitch = input.mode.grading === "collector" && days >= SHADOW_DAYS && input.shadow.wouldSkip === 0 && input.shadow.windows > 0;
   if (input.shadow.wouldSkip > 0) problems.push(`the lane plan would have skipped a grading step in ${input.shadow.wouldSkip} of ${input.shadow.windows} shadow windows`);
+  const locks = input.locks === undefined ? [] : input.locks;
+  if (input.mode.lanes && locks == null) problems.push("the host lock's tables are missing (migration 0352), so no lane runs");
+  const takeovers = (locks ?? []).reduce((a, r) => a + Number(r.takeovers || 0), 0);
+  if (input.mode.lanes && takeovers > 0) problems.push(`a shared host's lease ran out under a request ${takeovers} time${takeovers > 1 ? "s" : ""} (two lanes may have overlapped)`);
   if (input.undeclared.length) problems.push(`${new Set(input.undeclared.map((u) => u.host)).size} host(s) reached by a step that the lane map does not list for it`);
   const level = problems.length ? "amber" : "green";
   const modeText = !input.mode.lanes ? "Lanes are off: the single collector runs every step." : input.mode.grading === "collector" ? `Five lanes run the collecting steps; grading stays on the single collector for the shadow week (${input.shadow.windows} windows compared${readyToSwitch ? ", ready to switch" : ""}).` : "Five lanes run every step, grading first in each.";
-  return { level, text: problems.length ? `${modeText} Watch: ${problems.join("; ")}.` : modeText, mode: input.mode, lanes, grading: { starved, overBound }, shadow: { windows: input.shadow.windows, wouldSkip: input.shadow.wouldSkip, since, readyToSwitch }, undeclaredHosts: input.undeclared, pausedHosts: input.paused };
+  return { level, text: problems.length ? `${modeText} Watch: ${problems.join("; ")}.` : modeText, mode: input.mode, lanes, grading: { starved, overBound }, shadow: { windows: input.shadow.windows, wouldSkip: input.shadow.wouldSkip, since, readyToSwitch }, undeclaredHosts: input.undeclared, pausedHosts: input.paused,
+    hostLocks: locks == null ? null : { rows: locks.length, requests: locks.reduce((a, r) => a + Number(r.requests || 0), 0), takeovers, timeouts: locks.reduce((a, r) => a + Number(r.timeouts || 0), 0), hosts: locks.slice(0, 40) } };
 }
