@@ -138,3 +138,17 @@ test("figure columns are right-aligned in the tables that had none (desk researc
   // A verdict column stays left: the macro test table's Verdict header has no text-right.
   assert.match(comp("desk.tsx"), /<th className="py-1 font-medium">Verdict<\/th>/);
 });
+
+test("phone cards: a long column name gets the lines it needs above its figure instead of one cut line", async () => {
+  const { labelLines } = await import("./card-label.ts");
+  assert.equal(labelLines("Graded"), 1);
+  assert.equal(labelLines("Their government money"), 1, "22 characters fit one line of a 375 px card column");
+  assert.equal(labelLines("Miss score, ours vs that figure"), 2);
+  assert.equal(labelLines("Against the figure it has to beat"), 2);
+  assert.equal(labelLines("A column name long enough to need more than three lines of the small type"), 3);
+  const wide = comp("ui/wide-table.tsx");
+  assert.match(wide, /cell\.setAttribute\("data-label-lines", String\(lines\)\)/);
+  const css = src("src/styles.css");
+  assert.match(css, /td\[data-label-lines="2"\]:not\(:first-child\) \{\s*padding-top: 2\.25rem !important;/);
+  assert.match(css, /td\[data-label-lines\]:not\(:first-child\)::after \{\s*white-space: normal;/);
+});
