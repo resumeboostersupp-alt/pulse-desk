@@ -20,7 +20,7 @@ import { EXTRAS_CAP, cashWords, extrasToFetch, flagCounts, flagHistory, flagHist
 import { fmtSignedPct, toneOfText } from "@/components/ui/format";
 import { SignalCellView, useSignalCells } from "@/components/signals-today";
 import {
-  NO_COLUMN_FILTERS, PHONE_COL_KEY, PHONE_EXTRA, PHONE_PAGE, PRESET_DAYS_KEY, columnFiltersOn, parsePresetColumns, parsePresetDays, passesColumns, phoneColumnOf, presetChange, rememberPresetDay,
+  NO_COLUMN_FILTERS, PHONE_COL_KEY, PHONE_EXTRA, PHONE_FIRST, PHONE_PAGE, PRESET_DAYS_KEY, columnFiltersOn, parsePresetColumns, parsePresetDays, passesColumns, phoneColumnOf, presetChange, rememberPresetDay,
   type ColumnFilters, type PhoneExtra, type PresetDays,
 } from "@/lib/screener-columns";
 
@@ -131,7 +131,7 @@ export function ScreenerTable({ result, onOpen }: { result: ScreenerResult; onOp
   // and each preset's members on the scan days this browser saw (for new today / dropped today).
   const [columns, setColumns] = useState<ColumnFilters>(NO_COLUMN_FILTERS);
   const [phoneCol, setPhoneCol] = useState<PhoneExtra>("ret20");
-  const [phoneMax, setPhoneMax] = useState(PHONE_PAGE);
+  const [phoneMax, setPhoneMax] = useState(PHONE_FIRST);
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [presetDays, setPresetDays] = useState<PresetDays>({});
   useEffect(() => {

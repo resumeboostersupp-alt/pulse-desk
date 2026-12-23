@@ -203,9 +203,9 @@ export function FuturesMacro({ board }: { board: Quote[] | null | undefined }) {
               <tr className="border-b border-border text-left text-xs text-muted">
                 <th className="py-1.5 pr-3 font-medium">Market</th>
                 <th className="py-1.5 pr-3 font-medium">Session (New York time)</th>
-                <th className="py-1.5 pr-3 font-medium">Last quote</th>
-                <th className="py-1.5 pr-3 font-medium">Next vs front contract</th>
-                <th className="py-1.5 pr-3 font-medium">Positioning (CFTC)</th>
+                <th className="py-1.5 pr-3 font-medium text-right">Last quote</th>
+                <th className="py-1.5 pr-3 font-medium text-right">Next vs front contract</th>
+                <th className="py-1.5 pr-3 font-medium text-right">Positioning (CFTC)</th>
               </tr>
             </thead>
             {groups.map((g) => (
@@ -224,12 +224,12 @@ export function FuturesMacro({ board }: { board: Quote[] | null | undefined }) {
                           <span className="font-medium">{r.symbol}</span> <span className="text-xs text-muted">{r.name}</span>
                         </td>
                         <td className={`py-1.5 pr-3 text-xs ${s.open ? "text-up" : "text-muted"}`}>{s.text}</td>
-                        <td className={`py-1.5 pr-3 text-xs ${age.state === "late" ? "text-down" : "text-muted"}`} title={age.text}>
+                        <td className={`py-1.5 pr-3 text-xs ${age.state === "late" ? "text-down" : "text-muted"} text-right`} title={age.text}>
                           {nyTime(r.asOf ?? null, now)}
                           {age.state === "late" ? " · late" : ""}
                         </td>
-                        <td className="py-1.5 pr-3"><CurveCell c={curveFor(r.id, v)} id={r.id} /></td>
-                        <td className="py-1.5 pr-3"><PosCell p={positioningFor(r.id, v, now)} id={r.id} v={v} now={now} /></td>
+                        <td className="py-1.5 pr-3 text-right"><CurveCell c={curveFor(r.id, v)} id={r.id} /></td>
+                        <td className="py-1.5 pr-3 text-right"><PosCell p={positioningFor(r.id, v, now)} id={r.id} v={v} now={now} /></td>
                       </tr>
                     );
                   })}
@@ -331,9 +331,9 @@ export function FxMacro({ rates }: { rates: FxExtra["rates"] | null | undefined 
             <thead>
               <tr className="border-b border-border text-left text-xs text-muted">
                 <th className="py-1.5 pr-3 font-medium">Future</th>
-                <th className="py-1.5 pr-3 font-medium">Leveraged funds, net</th>
-                <th className="py-1.5 pr-3 font-medium">Place in about three years</th>
-                <th className="py-1.5 pr-3 font-medium">Asset managers, net</th>
+                <th className="py-1.5 pr-3 font-medium text-right">Leveraged funds, net</th>
+                <th className="py-1.5 pr-3 font-medium text-right">Place in about three years</th>
+                <th className="py-1.5 pr-3 font-medium text-right">Asset managers, net</th>
               </tr>
             </thead>
             <tbody>
@@ -345,7 +345,7 @@ export function FxMacro({ rates }: { rates: FxExtra["rates"] | null | undefined 
                 return (
                   <tr key={ccy} className="border-b border-border/60">
                     <td className="py-1.5 pr-3"><span className="font-medium">{ccy}</span> <span className="text-xs text-muted">{root ? finFuture(root)?.plain : FX_ONLY_TFF.find((f) => f.ccy === ccy)?.plain}</span></td>
-                    <td className="py-1.5 pr-3">
+                    <td className="py-1.5 pr-3 text-right">
                       {p ? (
                         <>
                           <span className={`font-mono ${tone(p.net)}`}>{signedCount(p.net)}</span> <span className="font-mono text-xs text-muted">({signedCount(p.change)} wk)</span>
@@ -355,8 +355,8 @@ export function FxMacro({ rates }: { rates: FxExtra["rates"] | null | undefined 
                         <span className="text-muted">{DASH}</span>
                       )}
                     </td>
-                    <td className="py-1.5 pr-3 text-xs">{p ? percentileText(p.percentile, p.weeks) : DASH}</td>
-                    <td className="py-1.5 pr-3 font-mono text-xs">{t && p ? `${signedCount(t.amNet)} (${signedCount(t.amChange)} wk)` : DASH}</td>
+                    <td className="py-1.5 pr-3 text-xs text-right">{p ? percentileText(p.percentile, p.weeks) : DASH}</td>
+                    <td className="py-1.5 pr-3 font-mono text-xs text-right">{t && p ? `${signedCount(t.amNet)} (${signedCount(t.amChange)} wk)` : DASH}</td>
                   </tr>
                 );
               })}

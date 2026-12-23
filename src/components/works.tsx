@@ -117,14 +117,14 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
                 <tr className="border-b border-border">
                   <th className="px-4 py-2 font-medium">Fund</th>
                   <th className="px-2 py-2 font-medium">Reading</th>
-                  <th className="px-2 py-2 font-medium">Last close</th>
-                  <th className="px-2 py-2 font-medium">Exit line</th>
-                  <th className="px-2 py-2 font-medium">Room above the line</th>
-                  <th className="px-2 py-2 font-medium">Next check</th>
+                  <th className="px-2 py-2 font-medium text-right">Last close</th>
+                  <th className="px-2 py-2 font-medium text-right">Exit line</th>
+                  <th className="px-2 py-2 font-medium text-right">Room above the line</th>
+                  <th className="px-2 py-2 font-medium text-right">Next check</th>
                   <th className="px-2 py-2 font-medium">Last change</th>
                   <th className="px-2 py-2 font-medium">Pullback day?</th>
-                  <th className="px-2 py-2 font-medium">Equal amounts</th>
-                  <th className="px-4 py-2 font-medium">Equal risk</th>
+                  <th className="px-2 py-2 font-medium text-right">Equal amounts</th>
+                  <th className="px-4 py-2 font-medium text-right">Equal risk</th>
                 </tr>
               </thead>
               <tbody className="font-mono text-xs">
@@ -140,17 +140,17 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
                         </button>
                       </td>
                       <td className={`px-2 py-2 font-sans ${fund.up === false ? "text-down" : fund.up ? "text-up" : "text-muted"}`}>{fund.up === false ? "Out: in cash" : fund.up ? "Held" : "Held, too new to read"}</td>
-                      <td className="px-2 py-2">{money(fund.price)}</td>
-                      <td className="px-2 py-2">{level ? money(level) : "–"}</td>
-                      <td className={`px-2 py-2 ${room == null ? "text-muted" : room >= 0 ? "text-up" : "text-down"}`}>
+                      <td className="px-2 py-2 text-right">{money(fund.price)}</td>
+                      <td className="px-2 py-2 text-right">{level ? money(level) : "–"}</td>
+                      <td className={`px-2 py-2 ${room == null ? "text-muted" : room >= 0 ? "text-up" : "text-down"} text-right`}>
                         {room == null || !Number.isFinite(room) ? "–" : `${room >= 0 ? "▲" : "▼"} ${signed(room)}`}
                         {room != null && fund.up != null && (fund.up ? room < 0 : room >= 0) ? <span className="block font-sans text-[11px] text-muted">{fund.up ? "would go out" : "would come in"} if the month ended now</span> : null}
                       </td>
-                      <td className="whitespace-nowrap px-2 py-2">{fund.checkOn || "–"}</td>
+                      <td className="whitespace-nowrap px-2 py-2 text-right">{fund.checkOn || "–"}</td>
                       <td className="whitespace-nowrap px-2 py-2 font-sans">{fund.switched ? <><span className={fund.switched.to === "in" ? "text-up" : "text-down"}>{fund.switched.to === "in" ? "In" : "Out"}</span> <span className="font-mono text-muted">{fund.switched.day}</span></> : "–"}</td>
                       <td className="px-2 py-2 font-sans text-muted">{!fund.dip ? "–" : fund.dip.above && fund.dip.low ? "Yes" : `No: ${fund.dip.above ? "above" : "below"} its 200-session average, ${fund.dip.low ? "at" : "not at"} a ten-session low`}</td>
-                      <td className="px-2 py-2">{trendNow ? pct(trendNow.weights[fund.symbol] ?? 0) : "—"}</td>
-                      <td className="px-4 py-2">{parityNow ? pct(parityNow.weights[fund.symbol] ?? 0) : "—"}</td>
+                      <td className="px-2 py-2 text-right">{trendNow ? pct(trendNow.weights[fund.symbol] ?? 0) : "—"}</td>
+                      <td className="px-4 py-2 text-right">{parityNow ? pct(parityNow.weights[fund.symbol] ?? 0) : "—"}</td>
                     </tr>
                   );
                 })}
@@ -247,24 +247,24 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
             <thead className="text-[11px] uppercase tracking-wider text-muted">
               <tr className="border-b border-border">
                 <th className="px-4 py-2 font-medium">A fund is held while it is</th>
-                <th className="px-2 py-2 font-medium">A year</th>
-                <th className="px-2 py-2 font-medium">Worst fall</th>
-                <th className="px-2 py-2 font-medium">Worst fall, each half</th>
-                <th className="px-2 py-2 font-medium">Return per unit of swing</th>
-                <th className="px-2 py-2 font-medium">Invested</th>
-                <th className="px-4 py-2 font-medium">Switches a year</th>
+                <th className="px-2 py-2 font-medium text-right">A year</th>
+                <th className="px-2 py-2 font-medium text-right">Worst fall</th>
+                <th className="px-2 py-2 font-medium text-right">Worst fall, each half</th>
+                <th className="px-2 py-2 font-medium text-right">Return per unit of swing</th>
+                <th className="px-2 py-2 font-medium text-right">Invested</th>
+                <th className="px-4 py-2 font-medium text-right">Switches a year</th>
               </tr>
             </thead>
             <tbody className="font-mono text-xs">
               {fundTrendResults.rows.map((row) => (
                 <tr key={row.id} className={`border-t border-border ${row.id === "always" ? "text-muted" : ""}`}>
                   <td className="px-4 py-2 font-sans">{row.label}{row.id === "ma10" ? <span className="ml-2 rounded-full border border-primary/50 px-2 py-0.5 text-[10px] uppercase tracking-wider text-primary">In use</span> : null}</td>
-                  <td className="px-2 py-2">{pct(row.all.yearly, 1)}</td>
-                  <td className="px-2 py-2 text-down">{signed(row.all.worstFall, 0)}</td>
-                  <td className="px-2 py-2">{signed(row.first.worstFall, 0)}, {signed(row.second.worstFall, 0)}</td>
-                  <td className="px-2 py-2">{row.all.ratio.toFixed(2)}</td>
-                  <td className="px-2 py-2">{pct(row.invested)}</td>
-                  <td className="px-4 py-2">{row.switchesPerYear.toFixed(0)}</td>
+                  <td className="px-2 py-2 text-right">{pct(row.all.yearly, 1)}</td>
+                  <td className="px-2 py-2 text-down text-right">{signed(row.all.worstFall, 0)}</td>
+                  <td className="px-2 py-2 text-right">{signed(row.first.worstFall, 0)}, {signed(row.second.worstFall, 0)}</td>
+                  <td className="px-2 py-2 text-right">{row.all.ratio.toFixed(2)}</td>
+                  <td className="px-2 py-2 text-right">{pct(row.invested)}</td>
+                  <td className="px-4 py-2 text-right">{row.switchesPerYear.toFixed(0)}</td>
                 </tr>
               ))}
             </tbody>
@@ -327,24 +327,24 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
             <thead className="text-[11px] uppercase tracking-wider text-muted">
               <tr>
                 <th className="px-4 py-2 font-medium">Sample</th>
-                <th className="px-2 py-2 font-medium">Pullback days</th>
-                <th className="px-2 py-2 font-medium">Next 20 trading days</th>
-                <th className="px-2 py-2 font-medium">Any uptrend day</th>
-                <th className="px-2 py-2 font-medium">Gap</th>
-                <th className="px-2 py-2 font-medium">Could have detected</th>
-                <th className="px-4 py-2 font-medium">The withdrawn measure said</th>
+                <th className="px-2 py-2 font-medium text-right">Pullback days</th>
+                <th className="px-2 py-2 font-medium text-right">Next 20 trading days</th>
+                <th className="px-2 py-2 font-medium text-right">Any uptrend day</th>
+                <th className="px-2 py-2 font-medium text-right">Gap</th>
+                <th className="px-2 py-2 font-medium text-right">Could have detected</th>
+                <th className="px-4 py-2 font-medium text-right">The withdrawn measure said</th>
               </tr>
             </thead>
             <tbody className="font-mono text-xs">
               {pullbackRepeat.samples.map((sample) => (
                 <tr key={sample.id} className="border-t border-border">
                   <td className="px-4 py-1.5 font-sans">{sample.label} <span className="text-muted">{sample.from?.slice(0, 4)} to {sample.to?.slice(0, 4)}</span></td>
-                  <td className="px-2 py-1.5">{sample.whole.pullbackDays.toLocaleString("en-US")}</td>
-                  <td className="px-2 py-1.5">{signed(sample.whole.pullbackMean, 2)}</td>
-                  <td className="px-2 py-1.5">{signed(sample.whole.uptrendMean, 2)}</td>
-                  <td className="px-2 py-1.5">{signed(sample.whole.gap, 2)} <span className="text-muted">({sample.whole.t.toFixed(1)} se)</span></td>
-                  <td className="px-2 py-1.5">{signed(sample.whole.need, 2)}</td>
-                  <td className="px-4 py-1.5 text-muted">{signed(sample.faulty.gap, 2)} ({sample.faulty.t.toFixed(1)} se)</td>
+                  <td className="px-2 py-1.5 text-right">{sample.whole.pullbackDays.toLocaleString("en-US")}</td>
+                  <td className="px-2 py-1.5 text-right">{signed(sample.whole.pullbackMean, 2)}</td>
+                  <td className="px-2 py-1.5 text-right">{signed(sample.whole.uptrendMean, 2)}</td>
+                  <td className="px-2 py-1.5 text-right">{signed(sample.whole.gap, 2)} <span className="text-muted">({sample.whole.t.toFixed(1)} se)</span></td>
+                  <td className="px-2 py-1.5 text-right">{signed(sample.whole.need, 2)}</td>
+                  <td className="px-4 py-1.5 text-muted text-right">{signed(sample.faulty.gap, 2)} ({sample.faulty.t.toFixed(1)} se)</td>
                 </tr>
               ))}
             </tbody>
@@ -358,22 +358,22 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
             <thead className="text-[11px] uppercase tracking-wider text-muted">
               <tr>
                 <th className="px-4 py-2 font-medium">Way out</th>
-                <th className="px-2 py-2 font-medium">First half, a year</th>
-                <th className="px-2 py-2 font-medium">Worst fall</th>
-                <th className="px-2 py-2 font-medium">Second half, a year</th>
-                <th className="px-2 py-2 font-medium">Worst fall</th>
-                <th className="px-4 py-2 font-medium">Switches a fund a year</th>
+                <th className="px-2 py-2 font-medium text-right">First half, a year</th>
+                <th className="px-2 py-2 font-medium text-right">Worst fall</th>
+                <th className="px-2 py-2 font-medium text-right">Second half, a year</th>
+                <th className="px-2 py-2 font-medium text-right">Worst fall</th>
+                <th className="px-4 py-2 font-medium text-right">Switches a fund a year</th>
               </tr>
             </thead>
             <tbody className="font-mono text-xs">
               {fundTiming.exits.map((exit) => (
                 <tr key={exit.id} className={`border-t border-border ${exit.id === "monthly" ? "bg-primary/10" : ""}`}>
                   <td className="px-4 py-1.5 font-sans">{exit.label}</td>
-                  <td className="px-2 py-1.5">{signed(exit.first.yearly)}</td>
-                  <td className="px-2 py-1.5">{signed(exit.first.worst, 0)}</td>
-                  <td className="px-2 py-1.5">{signed(exit.second.yearly)}</td>
-                  <td className="px-2 py-1.5">{signed(exit.second.worst, 0)}</td>
-                  <td className="px-4 py-1.5">{exit.whole.switchesPerFundYear.toFixed(1)}</td>
+                  <td className="px-2 py-1.5 text-right">{signed(exit.first.yearly)}</td>
+                  <td className="px-2 py-1.5 text-right">{signed(exit.first.worst, 0)}</td>
+                  <td className="px-2 py-1.5 text-right">{signed(exit.second.yearly)}</td>
+                  <td className="px-2 py-1.5 text-right">{signed(exit.second.worst, 0)}</td>
+                  <td className="px-4 py-1.5 text-right">{exit.whole.switchesPerFundYear.toFixed(1)}</td>
                 </tr>
               ))}
             </tbody>
@@ -423,9 +423,9 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
             <thead className="text-[11px] uppercase tracking-wider text-muted">
               <tr>
                 <th className="px-4 py-2 font-medium">Signal</th>
-                <th className="px-2 py-2 font-medium">First half, a month</th>
-                <th className="px-2 py-2 font-medium">Second half, a month</th>
-                <th className="px-2 py-2 font-medium">Needed in each</th>
+                <th className="px-2 py-2 font-medium text-right">First half, a month</th>
+                <th className="px-2 py-2 font-medium text-right">Second half, a month</th>
+                <th className="px-2 py-2 font-medium text-right">Needed in each</th>
                 <th className="px-4 py-2 font-medium">Verdict</th>
               </tr>
             </thead>
@@ -433,9 +433,9 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
               {shortSignalResults.rows.map((row) => (
                 <tr key={row.id} className="border-t border-border">
                   <td className="px-4 py-1.5">{row.what}</td>
-                  <td className="px-2 py-1.5 font-mono">{signed(row.sized.first.gap, 2)} <span className="text-muted">({row.sized.first.t.toFixed(1)} se)</span></td>
-                  <td className="px-2 py-1.5 font-mono">{signed(row.sized.second.gap, 2)} <span className="text-muted">({row.sized.second.t.toFixed(1)} se)</span></td>
-                  <td className="px-2 py-1.5 font-mono text-muted">{signed(Math.max(row.sized.first.needed, row.sized.second.needed), 2)}</td>
+                  <td className="px-2 py-1.5 font-mono text-right">{signed(row.sized.first.gap, 2)} <span className="text-muted">({row.sized.first.t.toFixed(1)} se)</span></td>
+                  <td className="px-2 py-1.5 font-mono text-right">{signed(row.sized.second.gap, 2)} <span className="text-muted">({row.sized.second.t.toFixed(1)} se)</span></td>
+                  <td className="px-2 py-1.5 font-mono text-muted text-right">{signed(Math.max(row.sized.first.needed, row.sized.second.needed), 2)}</td>
                   <td className={`px-4 py-1.5 ${row.verdict === "usable" ? "text-up" : "text-muted"}`}>{row.verdict === "usable" ? "Usable" : row.verdict === "real but not usable" ? "Real, not usable" : "No edge seen"}</td>
                 </tr>
               ))}
@@ -546,11 +546,11 @@ function MarketHistoryResearch() {
               <thead className="text-[11px] uppercase tracking-wider text-muted">
                 <tr>
                   <th className="px-4 py-2 font-medium">Check</th>
-                  <th className="px-2 py-2 font-medium">Before 2006</th>
-                  <th className="px-2 py-2 font-medium">Halves</th>
-                  <th className="px-2 py-2 font-medium">p</th>
-                  <th className="px-2 py-2 font-medium">Since</th>
-                  <th className="px-2 py-2 font-medium">Events</th>
+                  <th className="px-2 py-2 font-medium text-right">Before 2006</th>
+                  <th className="px-2 py-2 font-medium text-right">Halves</th>
+                  <th className="px-2 py-2 font-medium text-right">p</th>
+                  <th className="px-2 py-2 font-medium text-right">Since</th>
+                  <th className="px-2 py-2 font-medium text-right">Events</th>
                   <th className="px-4 py-2 font-medium">Verdict</th>
                 </tr>
               </thead>
@@ -558,11 +558,11 @@ function MarketHistoryResearch() {
                 {e.cells.map((c) => (
                   <tr key={c.id} className="border-t border-border">
                     <td className="px-4 py-1.5">{c.label}</td>
-                    <td className="px-2 py-1.5 font-mono">{historyFigure(q.key, c, "discover")} <span className="text-muted">(t {c.discover.t?.toFixed(1) ?? "–"})</span></td>
-                    <td className="px-2 py-1.5 font-mono text-muted">{q.key === "leadLag" ? `${Math.sign(c.first.d ?? 0) >= 0 ? "+" : "−"} / ${Math.sign(c.second.d ?? 0) >= 0 ? "+" : "−"}` : `${historyPct(c.first.d, 2)} / ${historyPct(c.second.d, 2)}`}</td>
-                    <td className="px-2 py-1.5 font-mono text-muted">{c.placeboP?.toFixed(3) ?? "–"}</td>
-                    <td className="px-2 py-1.5 font-mono">{historyFigure(q.key, c, "heldOut")} <span className="text-muted">(t {c.heldOut.t?.toFixed(1) ?? "–"})</span></td>
-                    <td className="px-2 py-1.5 font-mono text-muted">{c.discover.episodes}</td>
+                    <td className="px-2 py-1.5 font-mono text-right">{historyFigure(q.key, c, "discover")} <span className="text-muted">(t {c.discover.t?.toFixed(1) ?? "–"})</span></td>
+                    <td className="px-2 py-1.5 font-mono text-muted text-right">{q.key === "leadLag" ? `${Math.sign(c.first.d ?? 0) >= 0 ? "+" : "−"} / ${Math.sign(c.second.d ?? 0) >= 0 ? "+" : "−"}` : `${historyPct(c.first.d, 2)} / ${historyPct(c.second.d, 2)}`}</td>
+                    <td className="px-2 py-1.5 font-mono text-muted text-right">{c.placeboP?.toFixed(3) ?? "–"}</td>
+                    <td className="px-2 py-1.5 font-mono text-right">{historyFigure(q.key, c, "heldOut")} <span className="text-muted">(t {c.heldOut.t?.toFixed(1) ?? "–"})</span></td>
+                    <td className="px-2 py-1.5 font-mono text-muted text-right">{c.discover.episodes}</td>
                     <td className={`px-4 py-1.5 ${c.verdict === "passed" ? "text-up" : "text-muted"}`}>{c.verdict}{c.direction && c.verdict === "passed" ? ` (${c.direction})` : ""}</td>
                   </tr>
                 ))}

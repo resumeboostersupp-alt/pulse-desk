@@ -6,6 +6,7 @@ import { usePhoneRows } from "@/components/ui/phone-list";
 import { ReadAt } from "@/components/ui/read-at";
 import { useSavedView } from "@/components/tabs-upgrade";
 import { sortBy } from "@/lib/tabs-upgrade";
+import { rowGap } from "@/lib/tabs35/extra-rows";
 
 /** The columns the extra tables sort on (tabs upgrade 2026-12-07); "group" keeps the board's order within each group. */
 const EXTRA_SORTS = ["group", "symbol", "price", "d1", "w1", "m1", "y1"] as const;
@@ -115,10 +116,11 @@ export function ExtraTable({ rows, groups, extra, hideCot = false, name = "extra
           )}
         </span>
       </div>
+      {/* tabs35: the market column stays in view while the figures scroll sideways on a phone (the table is 760 px wide). */}
       <div className="mt-3 overflow-x-auto">
         <table className="w-full min-w-[760px] text-sm">
           <thead>
-            <tr className="border-b border-border text-left text-xs text-muted">
+            <tr className="border-b border-border text-left text-xs text-muted [&>th:first-child]:sticky [&>th:first-child]:left-0 [&>th:first-child]:z-10 [&>th:first-child]:bg-surface">
               {head("symbol", "Market", false)}
               {head("price", "Last close")}
               {head("d1", "1 day")}
@@ -139,9 +141,15 @@ export function ExtraTable({ rows, groups, extra, hideCot = false, name = "extra
                   <td colSpan={span} className="pt-3 pb-1 text-xs font-medium uppercase tracking-wider text-muted">{g}</td>
                 </tr>
               )}
-              {shown.filter((r) => r.group === g).map((r) => (
+              {shown.filter((r) => r.group === g).map((r) => {
+                // tabs35: a row whose later figures are not given says why once, in one cell across them, not a dash in each.
+                const gap = rowGap(r.changes, r.source);
+                const changeCells = [r.changes.d1, r.changes.w1, r.changes.m1, r.changes.y1].map((x, i) => (
+                  <td key={i} className={`py-1.5 pr-3 text-right font-mono ${tone(x)}`}>{pctText(x)}</td>
+                ));
+                return (
                 <tr key={r.feed} className={`border-b border-border/60 ${phone.rowClass(place.get(r.feed) ?? 0)}`}>
-                  <td className="py-1.5 pr-3">
+                  <td className="sticky left-0 z-10 bg-surface py-1.5 pr-3">
                     {onOpen ? (
                       <button type="button" onClick={() => onOpen(r)} className="text-left hover:text-primary" title={`Open ${r.symbol} on the Chart`}>
                         <span className="font-medium">{r.symbol}</span> <span className="text-xs text-muted">{r.name}</span>
@@ -151,22 +159,31 @@ export function ExtraTable({ rows, groups, extra, hideCot = false, name = "extra
                         <span className="font-medium">{r.symbol}</span> <span className="text-xs text-muted">{r.name}</span>
                       </>
                     )}
-                    {r.changes.barOff && <span className="block text-xs text-muted" title="The newest daily bar for this market is more than 2% from the live price, so the changes that rest on the bars are not shown.">daily bar disagrees with the live price</span>}
-                    {r.changes.d1From === "board" && <span className="block text-xs text-muted" title="The day change is the price list's own, against the exchange's previous close. The daily history jumps at its last step (a futures contract roll, or a currency history at another level than its quote), so the week, month, year and 52-week figures that rest on it are not shown.">daily history jumps: day change from the price list</span>}
+                    {r.changes.barOff && !gap && <span className="block text-xs text-muted" title="The newest daily bar for this market is more than 2% from the live price, so the changes that rest on the bars are not shown.">daily bar disagrees with the live price</span>}
+                    {r.changes.d1From === "board" && !gap && <span className="block text-xs text-muted" title="The day change is the price list's own, against the exchange's previous close. The daily history jumps at its last step (a futures contract roll, or a currency history at another level than its quote), so the week, month, year and 52-week figures that rest on it are not shown.">daily history jumps: day change from the price list</span>}
                     {rollJoinText(r.changes.rollJoin) && <span className="block text-xs text-muted" title="Yahoo's continuous future moved to the next contract at its newest daily bar. Every earlier close is scaled by the gap between the old contract's last close and the new one's previous close at the exchange, so the week, month, year and 52-week figures measure moves, not the jump between two contracts. The 52-week low and high are on that joined scale.">{rollJoinText(r.changes.rollJoin)}</span>}
-                    {emptyRowNote(r.changes, r.source) && <span className="block text-xs text-muted">{emptyRowNote(r.changes, r.source)}</span>}
+                    {!gap && emptyRowNote(r.changes, r.source) && <span className="block text-xs text-muted">{emptyRowNote(r.changes, r.source)}</span>}
                   </td>
-                  <td className="py-1.5 pr-3 text-right font-mono">{levelText(r.changes.price)}</td>
-                  {[r.changes.d1, r.changes.w1, r.changes.m1, r.changes.y1].map((x, i) => (
-                    <td key={i} className={`py-1.5 pr-3 text-right font-mono ${tone(x)}`}>{pctText(x)}</td>
-                  ))}
-                  <td className="py-1.5 pr-3"><Place row={r} /></td>
+                  {gap?.from === "price" ? null : <td className="py-1.5 pr-3 text-right font-mono">{levelText(r.changes.price)}</td>}
+                  {gap ? (
+                    <>
+                      {gap.from === "w1" ? changeCells[0] : null}
+                      <td colSpan={gap.span} className="py-1.5 pr-3 text-xs text-muted" data-row-gap={gap.from}>{gap.why}</td>
+                      {gap.place ? <td className="py-1.5 pr-3"><Place row={r} /></td> : null}
+                    </>
+                  ) : (
+                    <>
+                      {changeCells}
+                      <td className="py-1.5 pr-3"><Place row={r} /></td>
+                    </>
+                  )}
                   {!noCot && <td className="py-1.5 pr-3"><Cot row={r} /></td>}
                   {extras.map((e) => (
                     <td key={e.head} className="py-1.5 pr-3">{e.cell(r)}</td>
                   ))}
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           ))}
         </table>

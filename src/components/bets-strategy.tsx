@@ -83,15 +83,15 @@ function QualityTable({ rows, showVenue }: { rows: BoardRow[]; showVenue: boolea
         <thead className="text-xs text-muted">
           <tr>
             <th className="px-4 py-2 font-medium">Market</th>
-            <th className="px-2 py-2 font-medium">Bid / ask</th>
-            <th className="px-2 py-2 font-medium">Spread <InfoPop label="What the spread is">Ask less bid.</InfoPop></th>
-            <th className="px-2 py-2 font-medium">Round trip, fees in <InfoPop label="What round trip means">Buying at the ask and selling at the bid, with a one-contract taker fee each way.</InfoPop></th>
-            <th className="px-2 py-2 font-medium">Depth <InfoPop label="What depth means">Contracts standing at the best bid and ask, where the listing publishes them.</InfoPop></th>
-            <th className="px-2 py-2 font-medium">Traded, last 24 h</th>
-            <th className="px-2 py-2 font-medium">Closes in</th>
+            <th className="px-2 py-2 font-medium text-right">Bid / ask</th>
+            <th className="px-2 py-2 font-medium text-right">Spread <InfoPop label="What the spread is">Ask less bid.</InfoPop></th>
+            <th className="px-2 py-2 font-medium text-right">Round trip, fees in <InfoPop label="What round trip means">Buying at the ask and selling at the bid, with a one-contract taker fee each way.</InfoPop></th>
+            <th className="px-2 py-2 font-medium text-right">Depth <InfoPop label="What depth means">Contracts standing at the best bid and ask, where the listing publishes them.</InfoPop></th>
+            <th className="px-2 py-2 font-medium text-right">Traded, last 24 h</th>
+            <th className="px-2 py-2 font-medium text-right">Closes in</th>
             <th className="px-2 py-2 font-medium">Settles by</th>
             <th className="px-2 py-2 font-medium">Warnings</th>
-            <th className="px-4 py-2 font-medium">Model edge</th>
+            <th className="px-4 py-2 font-medium text-right">Model edge</th>
           </tr>
         </thead>
         <tbody>
@@ -101,15 +101,15 @@ function QualityTable({ rows, showVenue }: { rows: BoardRow[]; showVenue: boolea
                 {r.url ? <a href={r.url} target="_blank" rel="noreferrer" className="font-medium hover:text-primary hover:underline">{r.event}</a> : <span className="font-medium">{r.event}</span>}
                 <span className="block text-xs text-muted">{r.outcome !== r.event ? `${r.outcome} · ` : ""}{showVenue ? `${VENUE[r.venue] ?? r.venue} · ` : ""}seen at {et(r.seenAt)}, may be gone</span>
               </td>
-              <td className="px-2 py-2 font-mono text-xs">{cents(r.bid)} / {cents(r.ask)}</td>
-              <td className={`px-2 py-2 font-mono text-xs ${r.quality.spreadC != null && r.quality.spreadC >= QUALITY_FILTER.minSpreadC && r.quality.spreadC <= QUALITY_FILTER.maxSpreadC ? "" : "text-muted"}`}>{r.quality.spreadC == null ? <span className="font-sans" title={ONE_SIDED_TITLE}>one-sided</span> : `${r.quality.spreadC}¢`}</td>
-              <td className="px-2 py-2 font-mono text-xs">{r.quality.roundTripC == null ? <span className="font-sans text-muted" title={ONE_SIDED_TITLE}>one-sided</span> : `${r.quality.roundTripC}¢`}</td>
-              <td className="px-2 py-2 font-mono text-xs">{r.quality.depthBid == null && r.quality.depthAsk == null ? <span className="font-sans text-muted">{r.venue === "polymarket" ? "not in listing" : "–"}</span> : `${contractsText(r.quality.depthBid)} / ${contractsText(r.quality.depthAsk)} contracts`}</td>
-              <td className="px-2 py-2 font-mono text-xs">{r.quality.dayDollarsApprox ? "≈" : ""}{dollars(r.quality.dayDollars)}</td>
-              <td className="px-2 py-2 font-mono text-xs">{hoursText(r.quality.hoursToClose)}</td>
+              <td className="px-2 py-2 font-mono text-xs text-right">{cents(r.bid)} / {cents(r.ask)}</td>
+              <td className={`px-2 py-2 font-mono text-xs ${r.quality.spreadC != null && r.quality.spreadC >= QUALITY_FILTER.minSpreadC && r.quality.spreadC <= QUALITY_FILTER.maxSpreadC ? "" : "text-muted"} text-right`}>{r.quality.spreadC == null ? <span className="font-sans" title={ONE_SIDED_TITLE}>one-sided</span> : `${r.quality.spreadC}¢`}</td>
+              <td className="px-2 py-2 font-mono text-xs text-right">{r.quality.roundTripC == null ? <span className="font-sans text-muted" title={ONE_SIDED_TITLE}>one-sided</span> : `${r.quality.roundTripC}¢`}</td>
+              <td className="px-2 py-2 font-mono text-xs text-right">{r.quality.depthBid == null && r.quality.depthAsk == null ? <span className="font-sans text-muted">{r.venue === "polymarket" ? "not in listing" : "–"}</span> : `${contractsText(r.quality.depthBid)} / ${contractsText(r.quality.depthAsk)} contracts`}</td>
+              <td className="px-2 py-2 font-mono text-xs text-right">{r.quality.dayDollarsApprox ? "≈" : ""}{dollars(r.quality.dayDollars)}</td>
+              <td className="px-2 py-2 font-mono text-xs text-right">{hoursText(r.quality.hoursToClose)}</td>
               <td className="max-w-[160px] px-2 py-2 text-xs">{r.quality.settles || <span className="text-muted">not named</span>}</td>
               <td className="max-w-[180px] px-2 py-2 text-xs">{r.flags.length ? r.flags.map((f) => <span key={f.text} className={`mb-0.5 block ${f.kind === "jump" ? "text-down" : ""}`}>{f.text}</span>) : <span className="text-muted">none</span>}</td>
-              <td className="max-w-[220px] px-4 py-2 text-xs">
+              <td className="max-w-[220px] px-4 py-2 text-xs text-right">
                 {r.edge.state === "tested" ? (
                   <span>
                     {r.edge.source}: {Math.round((r.edge.side === "yes" ? r.edge.chance : 1 - r.edge.chance) * 100)} in 100 for "{r.edge.side}" at {cents(r.edge.price)}; after the fee {signed(r.edge.edge)}
@@ -146,24 +146,24 @@ function H10Block({ board }: { board: StrategyBoard }) {
             <thead className="text-xs uppercase tracking-wider text-muted">
               <tr>
                 <th className="px-4 py-2 font-medium">Kind</th>
-                <th className="px-2 py-2 font-medium">Spells</th>
-                <th className="px-2 py-2 font-medium">Seen at one check only</th>
-                <th className="px-2 py-2 font-medium">Median open</th>
-                <th className="px-2 py-2 font-medium">90th pct</th>
-                <th className="px-2 py-2 font-medium">Longest</th>
-                <th className="px-4 py-2 font-medium">Dollars locked in, median / total</th>
+                <th className="px-2 py-2 font-medium text-right">Spells</th>
+                <th className="px-2 py-2 font-medium text-right">Seen at one check only</th>
+                <th className="px-2 py-2 font-medium text-right">Median open</th>
+                <th className="px-2 py-2 font-medium text-right">90th pct</th>
+                <th className="px-2 py-2 font-medium text-right">Longest</th>
+                <th className="px-4 py-2 font-medium text-right">Dollars locked in, median / total</th>
               </tr>
             </thead>
             <tbody className="font-mono text-xs">
               {t.rows.map((r) => (
                 <tr key={r.kind} className="border-t border-border">
                   <td className="px-4 py-1.5 font-sans">{KIND[r.kind] ?? r.kind}</td>
-                  <td className="px-2 py-1.5">{r.spells}</td>
-                  <td className="px-2 py-1.5">{r.seenOnce}</td>
-                  <td className="px-2 py-1.5">{r.medianMinutes == null ? "–" : `${Math.round(r.medianMinutes)} min`}</td>
-                  <td className="px-2 py-1.5">{r.p90Minutes == null ? "–" : `${Math.round(r.p90Minutes)} min`}</td>
-                  <td className="px-2 py-1.5">{r.longestMinutes == null ? "–" : `${Math.round(r.longestMinutes)} min`}</td>
-                  <td className="px-4 py-1.5">{r.medianProfit == null ? "–" : `$${r.medianProfit.toFixed(2)}`} / ${r.totalProfit.toFixed(2)}</td>
+                  <td className="px-2 py-1.5 text-right">{r.spells}</td>
+                  <td className="px-2 py-1.5 text-right">{r.seenOnce}</td>
+                  <td className="px-2 py-1.5 text-right">{r.medianMinutes == null ? "–" : `${Math.round(r.medianMinutes)} min`}</td>
+                  <td className="px-2 py-1.5 text-right">{r.p90Minutes == null ? "–" : `${Math.round(r.p90Minutes)} min`}</td>
+                  <td className="px-2 py-1.5 text-right">{r.longestMinutes == null ? "–" : `${Math.round(r.longestMinutes)} min`}</td>
+                  <td className="px-4 py-1.5 text-right">{r.medianProfit == null ? "–" : `$${r.medianProfit.toFixed(2)}`} / ${r.totalProfit.toFixed(2)}</td>
                 </tr>
               ))}
             </tbody>

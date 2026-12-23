@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { sameColumns, type SameColumn } from "@/components/ui/same-columns";
 import { useReadingMode } from "@/components/plain/reading";
 import { SIMPLE_MAX_COLUMNS } from "@/lib/plain/reading-mode";
+import { labelLines } from "@/lib/tabs35/card-label";
 
 /**
  * Columns shown by default: six on a computer; on a phone card, a table of five columns or fewer shows them all, a
@@ -53,6 +54,11 @@ export function WideTable({ children, className = "", ariaLabel, full = false, k
       for (const tr of bodyRows) {
         [...tr.children].forEach((cell, i) => {
           if (heads[i] && cell.getAttribute("data-label") !== heads[i]) cell.setAttribute("data-label", heads[i]);
+          // tabs35: a long column name takes the lines it needs above its figure on a phone card (styles.css), instead
+          // of one line cut short ("Against the figure it h…", Track record's scorecard in the live check's key shot).
+          const lines = heads[i] ? labelLines(heads[i]) : 1;
+          if (lines > 1) cell.setAttribute("data-label-lines", String(lines));
+          else cell.removeAttribute("data-label-lines");
         });
       }
       setTall(bodyRows.length > 25);

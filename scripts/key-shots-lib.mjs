@@ -15,7 +15,9 @@ export const KEY_SHOTS = [
   { id: "ccl-1d", path: "/?tab=markets&s=CCL&k=equity", click: "1D" },
   { id: "ccl-5d", path: "/?tab=markets&s=CCL&k=equity", click: "5D" },
   { id: "today", path: "/" },
-  { id: "kalshi-bet-panel", path: "/?tab=kalshi", open: 'main button[aria-haspopup="dialog"]' },
+  // tabs35: the rows that open a bet's panel are on the Events view (bet-value.tsx RowList); Kalshi opens on
+  // Opportunities, which has none, so the first live check of this list (run 51283696475) timed out on both widths.
+  { id: "kalshi-bet-panel", path: "/?tab=kalshi&v=events", open: 'main button[aria-haspopup="dialog"]' },
   { id: "site-status", path: "/?tab=sources&v=status" },
   { id: "track-record-scorecard", path: "/?tab=record&v=calls", scrollTo: "#how-good-are-our-predictions" },
   { id: "screener", path: "/?tab=screener" },

@@ -2,6 +2,7 @@ import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useS
 import { useTrackRecord } from "@/components/models8-scorecard";
 import { ProofStrip } from "@/components/holds-up";
 import { PartLoading, TabShell } from "@/components/tab-shell";
+import { Skeleton } from "@/components/ui/states";
 import { afterPaint } from "@/lib/after-paint";
 import { TAB_SWITCH_EVENT } from "@/lib/version-check";
 import { withTick } from "@/lib/kpi";
@@ -75,7 +76,8 @@ import { backtest, type TestRow } from "@/lib/backtest-results";
 import { estimateBtc } from "@/lib/btc-estimate";
 import { entryVerdict } from "@/lib/entry";
 import { crowdResults } from "@/lib/crowd-results";
-import { entryResults } from "@/lib/entry-results";
+import type { EntryResults } from "@/lib/entry-results";
+import { useLoaded } from "@/components/use-loaded";
 import { bandLabel } from "@/lib/events";
 import { loadRecord, type RecordResult, type RecordRow } from "@/lib/ledger.functions";
 import { loadPickRecord, type PickTally } from "@/lib/ledger.functions";
@@ -100,6 +102,7 @@ import { Halts } from "@/components/halts";
 import { ShortInterestSection } from "@/components/short-interest";
 import { AnalystInsider } from "@/components/analyst-insider";
 import { FeedFailedNote } from "@/components/tabs-upgrade";
+import { barLabel } from "@/lib/tabs35/bar-label";
 import { findBoardRow, liveKindToQuoteKind, readSavedView, showingLine, type FeedFailures } from "@/lib/tabs-upgrade";
 import { pickLine } from "@/lib/pick-record";
 import { loadEconomy, loadPolitics, type CardReadFull, type EconEvent, type Field, type Politics } from "@/lib/odds.functions";
@@ -177,7 +180,7 @@ import { trendResults } from "@/lib/trend-results";
 import { MACRO_STATES, MACRO_TARGETS } from "@/lib/macro";
 import { loadMacro, type MacroReading } from "@/lib/macro.functions";
 import { sharedPageRead } from "@/lib/shared-read";
-import { macroResults, type MacroRow } from "@/lib/macro-results";
+import type { MacroResults, MacroRow } from "@/lib/macro-results";
 import { loadNfl, type NflBoard, type NflPick } from "@/lib/nfl.functions";
 import { POSITIONS, type Pos } from "@/lib/nfl-model";
 import { ScreenHistory } from "@/components/screen-history";
@@ -225,11 +228,11 @@ import { FuturesMacro, WhatMoves } from "@/components/macro-markets";
 import { HoldingsExtra } from "@/components/holdings-extra";
 import { NewsByTicker } from "@/components/news-by-ticker";
 import { WeatherToday } from "@/components/weather-today";
-import { PoliticsGroups } from "@/components/politics-groups";
+import { PoliticsGroups } from "@/components/tabs35-doors";
 import { NewsBoard } from "@/components/news-board";
 import { AssetNews, NewsStream } from "@/components/news-stream";
 import { RevenueLag } from "@/components/revenue-lag";
-import { WeatherPickTables } from "@/components/weather-pick-tables";
+import { WeatherPickTables } from "@/components/tabs35-doors";
 import { weatherPick } from "@/lib/weather-pick-results";
 import { ReadAt } from "@/components/ui/read-at";
 import { EconomyExtras } from "@/components/economy-extras";
@@ -239,9 +242,10 @@ import { WeatherOutlooks } from "@/components/weather-outlooks";
 import { PoliticsLead, WeatherLead } from "@/components/bet-tab-leads";
 import { crowdFavourite } from "@/lib/bet-tab-leads";
 import { LaggardList } from "@/components/laggard-warning";
-import { CryptoSweep2Card, EconomySweep2Card, FuturesSweep2Card, FxSweep2Card, LiveSweep2Card, MacroSweep2Card, NflSweep2Card, OptionsSweep2Card, PoliticsSweep2Card, StocksSweep2Card, TodaySweep2Card, TrialsSweep2Card, WeatherSweep2Card } from "@/components/free-sweep-2";
+// tabs35: the free-sweep cards, Politics' groups and the Weather pick's tables load when a view draws them (tabs35-doors.tsx).
+import { CryptoSweep2Card, EconomySweep2Card, FuturesSweep2Card, FxSweep2Card, LiveSweep2Card, MacroSweep2Card, NflSweep2Card, OptionsSweep2Card, PoliticsSweep2Card, StocksSweep2Card, TodaySweep2Card, TrialsSweep2Card, WeatherSweep2Card } from "@/components/tabs35-doors";
 import { BetsStrategy } from "@/components/bets-strategy";
-import { CheapSweepCard, CryptoSweepCard, EconomySweepCard, FuturesSweepCard, FxSweepCard, NflSweepCard, OptionsSweepCard, PoliticsSweepCard, WeatherSweepCard } from "@/components/free-sweep";
+import { CheapSweepCard, CryptoSweepCard, EconomySweepCard, FuturesSweepCard, FxSweepCard, NflSweepCard, OptionsSweepCard, PoliticsSweepCard, WeatherSweepCard } from "@/components/tabs35-doors";
 import { Sweep3EconomyCard } from "@/components/sweep3";
 import { FedMoneyCard } from "@/components/fed-money";
 import { WorldEconomyCard } from "@/components/global-macro";
@@ -771,9 +775,12 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
       record: () => held(fetchRecord()).then((result) => {
         setRecord(result);
         setRecordFailed(null);
+        answered("record");
         note(result.record ? "Record" : "Record: no database");
       }).catch((err: unknown) => {
         setRecordFailed(failedWords(err, "The track record could not be read just now."));
+        // tabs35: recorded as a failed feed too, so Track record says so with Try again instead of "Loading the record…" for good.
+        failed("record")(err);
         note("Record failed");
       }),
       pulse: () => held(fetchPulse()).then((row) => {
@@ -2353,7 +2360,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
         ) : tab === "challenge" ? (
           <Suspense fallback={<PartLoading name="$1K challenge" rows={8} screen />}><ChallengePage onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })} /></Suspense>
         ) : tab === "record" ? (
-          <RecordPage record={record} />
+          <RecordPage record={record} failed={failedNote([["record", "track record"]])} />
         ) : tab === "setups" ? (
           <>
           <BackdropStrip />
@@ -2880,7 +2887,11 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
           <li>
             <button type="button" onClick={() => setMoreOpen((open) => !open)} aria-expanded={moreOpen} aria-controls="more-sheet" className={`flex h-16 w-full flex-col items-center justify-center gap-1 text-xs ${moreOpen || !PRIMARY.some((item) => item.id === menuIdOf(tab)) ? "font-semibold text-primary" : "text-muted hover:text-fg"}`}>
               <span className={`grid h-7 w-12 place-items-center rounded-full ${moreOpen || !PRIMARY.some((item) => item.id === menuIdOf(tab)) ? "bg-primary/15" : ""}`}>{moreOpen ? <X size={19} aria-hidden="true" /> : <LayoutGrid size={19} aria-hidden="true" />}</span>
-              {!moreOpen && !PRIMARY.some((item) => item.id === menuIdOf(tab)) ? <span className="max-w-full truncate px-1">{NAV.flatMap((group) => group.items).find((item) => item.id === tab)?.label ?? "More"}</span> : "More"}
+              {!moreOpen && !PRIMARY.some((item) => item.id === menuIdOf(tab)) ? (() => {
+                // tabs35: a short name chosen per page (bar-label.ts) instead of the page's own name cut mid-word ("Swing s…").
+                const page = NAV.flatMap((group) => group.items).find((item) => item.id === tab);
+                return page ? <span className="max-w-full truncate px-1" title={page.label}><span aria-hidden="true">{barLabel(page.id, page.label)}</span><span className="sr-only">{page.label}, more pages</span></span> : "More";
+              })() : "More"}
             </button>
           </li>
         </ul>
@@ -3544,10 +3555,10 @@ function TrendTests() {
             <tr>
               <th className="py-1 pr-3 font-medium">Class</th>
               <th className="py-1 pr-3 font-medium">Rule</th>
-              <th className="py-1 pr-3 font-medium">Gap, first half</th>
-              <th className="py-1 pr-3 font-medium">Gap, second half</th>
-              <th className="py-1 pr-3 font-medium">Always: a year / worst fall</th>
-              <th className="py-1 pr-3 font-medium">Trend: a year / worst fall</th>
+              <th className="py-1 pr-3 font-medium text-right">Gap, first half</th>
+              <th className="py-1 pr-3 font-medium text-right">Gap, second half</th>
+              <th className="py-1 pr-3 font-medium text-right">Always: a year / worst fall</th>
+              <th className="py-1 pr-3 font-medium text-right">Trend: a year / worst fall</th>
               <th className="py-1 font-medium">Verdict</th>
             </tr>
           </thead>
@@ -3556,10 +3567,10 @@ function TrendTests() {
               <tr key={`${row.kind}-${row.rule}`} className="border-t border-border">
                 <td className="py-2 pr-3 font-sans">{KIND_NAME[row.kind] ?? row.kind} ({row.names})</td>
                 <td className="py-2 pr-3 font-sans text-muted">{label(row.rule)}</td>
-                <td className="py-2 pr-3">{pc(row.first.gap)} ({row.first.t.toFixed(1)} se)</td>
-                <td className="py-2 pr-3">{pc(row.second.gap)} ({row.second.t.toFixed(1)} se)</td>
-                <td className="py-2 pr-3">{pc(row.always.yearly, 0)} / {pc(row.always.worstFall, 0)}</td>
-                <td className="py-2 pr-3">{pc(row.trend.yearly, 0)} / {pc(row.trend.worstFall, 0)}</td>
+                <td className="py-2 pr-3 text-right">{pc(row.first.gap)} ({row.first.t.toFixed(1)} se)</td>
+                <td className="py-2 pr-3 text-right">{pc(row.second.gap)} ({row.second.t.toFixed(1)} se)</td>
+                <td className="py-2 pr-3 text-right">{pc(row.always.yearly, 0)} / {pc(row.always.worstFall, 0)}</td>
+                <td className="py-2 pr-3 text-right">{pc(row.trend.yearly, 0)} / {pc(row.trend.worstFall, 0)}</td>
                 <td className={`py-2 font-sans ${row.verdict.startsWith("holds") ? "text-up" : "text-muted"}`}>{row.verdict}</td>
               </tr>
             ))}
@@ -3593,18 +3604,18 @@ function CrowdTests() {
           <thead className="text-xs uppercase tracking-wider text-muted">
             <tr>
               <th className="py-1 pr-3 font-medium">Priced</th>
-              <th className="py-1 pr-3 font-medium">Average price</th>
-              <th className="py-1 pr-3 font-medium">Happened</th>
-              <th className="py-1 font-medium">Contracts</th>
+              <th className="py-1 pr-3 font-medium text-right">Average price</th>
+              <th className="py-1 pr-3 font-medium text-right">Happened</th>
+              <th className="py-1 font-medium text-right">Contracts</th>
             </tr>
           </thead>
           <tbody className="font-mono text-xs">
             {crowdResults.bands.map((band) => (
               <tr key={band.band} className="border-t border-border">
                 <td className="py-2 pr-3">{bandLabel(band.band)}</td>
-                <td className="py-2 pr-3">{pc(band.price)}</td>
-                <td className="py-2 pr-3 text-primary">{band.n ? pc(band.yes / band.n) : "—"}</td>
-                <td className="py-2">{band.n.toLocaleString("en-US")}</td>
+                <td className="py-2 pr-3 text-right">{pc(band.price)}</td>
+                <td className="py-2 pr-3 text-primary text-right">{band.n ? pc(band.yes / band.n) : "—"}</td>
+                <td className="py-2 text-right">{band.n.toLocaleString("en-US")}</td>
               </tr>
             ))}
           </tbody>
@@ -3618,7 +3629,18 @@ function CrowdTests() {
   );
 }
 
+// tabs35: the stored entry and macro results (100 kB of generated figures) are read when their part draws, not in every
+// page's first load (use-loaded.ts). Module-level loaders, so every part shares one import.
+const loadEntryResults = () => import("@/lib/entry-results");
+const loadMacroResults = () => import("@/lib/macro-results");
+
 function EntryTests() {
+  const entry = useLoaded(loadEntryResults);
+  if (!entry) return <Skeleton rows={8} label="Loading the price-level tests" className="min-h-96 rounded-xl border border-border bg-surface px-5 py-4" />;
+  return <EntryTestsBody entryResults={entry.entryResults} />;
+}
+
+function EntryTestsBody({ entryResults }: { entryResults: EntryResults }) {
   const pc = (x: number, digits = 1) => truePct(x, digits);
   return (
     <section className="rounded-xl border border-border bg-surface px-5 py-4">
@@ -3634,11 +3656,11 @@ function EntryTests() {
           <thead className="text-xs uppercase tracking-wider text-muted">
             <tr>
               <th className="py-1 pr-3 font-medium">Class</th>
-              <th className="py-1 pr-3 font-medium">Quoted</th>
-              <th className="py-1 pr-3 font-medium">Filled</th>
-              <th className="py-1 pr-3 font-medium">Cases</th>
-              <th className="py-1 pr-3 font-medium">Discount when filled</th>
-              <th className="py-1 pr-3 font-medium">Waiting vs buying at once</th>
+              <th className="py-1 pr-3 font-medium text-right">Quoted</th>
+              <th className="py-1 pr-3 font-medium text-right">Filled</th>
+              <th className="py-1 pr-3 font-medium text-right">Cases</th>
+              <th className="py-1 pr-3 font-medium text-right">Discount when filled</th>
+              <th className="py-1 pr-3 font-medium text-right">Waiting vs buying at once</th>
               <th className="py-1 font-medium">Verdict</th>
             </tr>
           </thead>
@@ -3649,11 +3671,11 @@ function EntryTests() {
                 return (
                   <tr key={`${cls.kind}-${row.odds}`} className="border-t border-border">
                     <td className="py-2 pr-3 font-sans">{KIND_NAME[cls.kind] ?? cls.kind} ({cls.names})</td>
-                    <td className="py-2 pr-3">{pc(row.odds, 0)}</td>
-                    <td className="py-2 pr-3 text-primary">{pc(row.fills.hits / Math.max(1, row.fills.n))}</td>
-                    <td className="py-2 pr-3">{row.fills.n.toLocaleString("en-US")}</td>
-                    <td className="py-2 pr-3">{pc(row.discount, 2)}</td>
-                    <td className="py-2 pr-3">{row.improvement >= 0 ? "+" : "−"}{pc(Math.abs(row.improvement), 2)} ± {pc(row.improvementSe, 2)}</td>
+                    <td className="py-2 pr-3 text-right">{pc(row.odds, 0)}</td>
+                    <td className="py-2 pr-3 text-primary text-right">{pc(row.fills.hits / Math.max(1, row.fills.n))}</td>
+                    <td className="py-2 pr-3 text-right">{row.fills.n.toLocaleString("en-US")}</td>
+                    <td className="py-2 pr-3 text-right">{pc(row.discount, 2)}</td>
+                    <td className="py-2 pr-3 text-right">{row.improvement >= 0 ? "+" : "−"}{pc(Math.abs(row.improvement), 2)} ± {pc(row.improvementSe, 2)}</td>
                     <td className={`py-2 font-sans ${verdict === "pays" ? "text-up" : verdict === "costs" ? "text-down" : "text-muted"}`}>waiting {verdict === "no difference" ? "made no difference" : verdict}</td>
                   </tr>
                 );
@@ -3680,25 +3702,25 @@ function EntryTests() {
           <thead className="text-xs uppercase tracking-wider text-muted">
             <tr>
               <th className="py-1 pr-3 font-medium">Class</th>
-              <th className="py-1 pr-3 font-medium">Exit 75 / 50 / 25 traded</th>
-              <th className="py-1 pr-3 font-medium">Tight: target / stop first</th>
-              <th className="py-1 pr-3 font-medium">Reach</th>
-              <th className="py-1 pr-3 font-medium">Wide</th>
-              <th className="py-1 font-medium">Holding averaged</th>
+              <th className="py-1 pr-3 text-right font-medium">Exit 75 / 50 / 25 traded</th>
+              <th className="py-1 pr-3 text-right font-medium">Tight: target / stop first</th>
+              <th className="py-1 pr-3 text-right font-medium">Reach</th>
+              <th className="py-1 pr-3 text-right font-medium">Wide</th>
+              <th className="py-1 text-right font-medium">Holding averaged</th>
             </tr>
           </thead>
           <tbody className="font-mono text-xs">
             {entryResults.classes.map((cls) => (
               <tr key={cls.kind} className="border-t border-border">
                 <td className="py-2 pr-3 font-sans">{KIND_NAME[cls.kind] ?? cls.kind}</td>
-                <td className="py-2 pr-3 text-primary">{cls.exits.map((row) => pc(row.fills.hits / Math.max(1, row.fills.n))).join(" / ")}</td>
+                <td className="py-2 pr-3 text-right text-primary">{cls.exits.map((row) => pc(row.fills.hits / Math.max(1, row.fills.n))).join(" / ")}</td>
                 {cls.plans.map((plan) => (
-                  <td key={plan.id} className="py-2 pr-3">
+                  <td key={plan.id} className="py-2 pr-3 text-right">
                     {pc(plan.target.hits / Math.max(1, plan.target.n), 0)} / {pc(plan.stop.hits / Math.max(1, plan.stop.n), 0)}
                     <span className="text-muted"> (learned {pc(plan.learned.target, 0)} / {pc(plan.learned.stop, 0)})</span>
                   </td>
                 ))}
-                <td className="py-2">{cls.hold >= 0 ? "+" : "−"}{pc(Math.abs(cls.hold), 2)}</td>
+                <td className="py-2 text-right">{cls.hold >= 0 ? "+" : "−"}{pc(Math.abs(cls.hold), 2)}</td>
               </tr>
             ))}
           </tbody>
@@ -4393,10 +4415,10 @@ function StatsContext() {
               <th className="py-1 pr-3 font-medium">Group</th>
               <th className="py-1 pr-3 font-medium">State</th>
               <th className="py-1 pr-3 font-medium">Question</th>
-              <th className="py-1 pr-3 font-medium">Result</th>
-              <th className="py-1 pr-3 font-medium">Cases</th>
-              <th className="py-1 pr-3 font-medium">95% range</th>
-              <th className="py-1 pr-3 font-medium">Any day</th>
+              <th className="py-1 pr-3 font-medium text-right">Result</th>
+              <th className="py-1 pr-3 font-medium text-right">Cases</th>
+              <th className="py-1 pr-3 font-medium text-right">95% range</th>
+              <th className="py-1 pr-3 font-medium text-right">Any day</th>
               <th className="py-1 font-medium">Verdict</th>
             </tr>
           </thead>
@@ -4406,10 +4428,10 @@ function StatsContext() {
                 <td className="py-2 pr-3">{row.group}</td>
                 <td className="py-2 pr-3 font-sans">{row.label}</td>
                 <td className="py-2 pr-3 font-sans text-muted">{row.question}</td>
-                <td className="py-2 pr-3">{pct1(row.rate)}</td>
-                <td className="py-2 pr-3">{row.n.toLocaleString("en-US")}</td>
-                <td className="py-2 pr-3">{pct1(row.low)} to {pct1(row.high)}</td>
-                <td className="py-2 pr-3">{pct1(row.baseRate)}</td>
+                <td className="py-2 pr-3 text-right">{pct1(row.rate)}</td>
+                <td className="py-2 pr-3 text-right">{row.n.toLocaleString("en-US")}</td>
+                <td className="py-2 pr-3 text-right">{pct1(row.low)} to {pct1(row.high)}</td>
+                <td className="py-2 pr-3 text-right">{pct1(row.baseRate)}</td>
                 <td className={`py-2 font-sans ${row.verdict.startsWith("beats") ? "text-up" : "text-muted"}`}>{row.verdict}</td>
               </tr>
             ))}
@@ -4444,18 +4466,18 @@ function PropsTests() {
           <thead className="text-xs uppercase tracking-wider text-muted">
             <tr>
               <th className="py-1 pr-3 font-medium">Raw model said</th>
-              <th className="py-1 pr-3 font-medium">On average</th>
-              <th className="py-1 pr-3 font-medium">Happened</th>
-              <th className="py-1 font-medium">Contracts</th>
+              <th className="py-1 pr-3 font-medium text-right">On average</th>
+              <th className="py-1 pr-3 font-medium text-right">Happened</th>
+              <th className="py-1 font-medium text-right">Contracts</th>
             </tr>
           </thead>
           <tbody className="font-mono text-xs">
             {r.all.bands.map((band) => (
               <tr key={band.band} className="border-t border-border">
                 <td className="py-2 pr-3">{bandLabel(band.band)}</td>
-                <td className="py-2 pr-3">{pc(band.said)}</td>
-                <td className="py-2 pr-3 text-primary">{band.n ? pc(band.yes / band.n) : "—"}</td>
-                <td className="py-2">{band.n.toLocaleString("en-US")}</td>
+                <td className="py-2 pr-3 text-right">{pc(band.said)}</td>
+                <td className="py-2 pr-3 text-primary text-right">{band.n ? pc(band.yes / band.n) : "—"}</td>
+                <td className="py-2 text-right">{band.n.toLocaleString("en-US")}</td>
               </tr>
             ))}
           </tbody>
@@ -4472,6 +4494,7 @@ function PropsTests() {
 }
 
 function DataChecks({ record, screener, nfl, checkedAt }: { record: RecordResult | null; screener: ScreenerResult | null; nfl: NflBoard | null; checkedAt: number | null }) {
+  const entryResults = useLoaded(loadEntryResults)?.entryResults ?? null;
   const age = (iso: string | null | undefined) => (iso ? (Date.now() - Date.parse(iso)) / 86400000 : null);
   const days = (n: number | null) => (n == null ? "unknown" : n < 1 ? "today" : `${Math.round(n)} day${Math.round(n) === 1 ? "" : "s"} ago`);
   const lastRun = record?.record?.runs[0]?.at;
@@ -4484,7 +4507,8 @@ function DataChecks({ record, screener, nfl, checkedAt }: { record: RecordResult
     { what: "NFL box scores against the exchange", state: `${propsResults.boxScoreAgreement.checked - propsResults.boxScoreAgreement.disagree} of ${propsResults.boxScoreAgreement.checked.toLocaleString("en-US")} settlements agree`, ok: propsResults.boxScoreAgreement.disagree === 0 },
     { what: "Stock list", state: `built ${days(age(screener?.universe.builtAt))}`, ok: (age(screener?.universe.builtAt) ?? 99) < 45 },
     { what: "Stock scan", state: screener?.board?.day ? `latest session ${screener.board.day}, ${screener.board.scanned.toLocaleString("en-US")} stocks` : "none stored", ok: (age(screener?.board?.day) ?? 99) < 5 },
-    { what: "Entry and exit scoring", state: `run ${days(age(entryResults.generatedAt))}`, ok: (age(entryResults.generatedAt) ?? 99) < 45 },
+    // tabs35: while the stored results are still arriving the row says so; it is not counted as needing attention.
+    { what: "Entry and exit scoring", state: entryResults ? `run ${days(age(entryResults.generatedAt))}` : "reading…", ok: !entryResults || (age(entryResults.generatedAt) ?? 99) < 45 },
     { what: "Weather crowd scoring", state: `run ${days(age(crowdResults.generatedAt))}`, ok: (age(crowdResults.generatedAt) ?? 99) < 45 },
     { what: "Props scoring", state: `run ${days(age(propsResults.generatedAt))}, through week ${propsResults.throughWeek}`, ok: (age(propsResults.generatedAt) ?? 99) < 10 },
     { what: "Trend and pattern scoring", state: `run ${days(age(trendResults.generatedAt))}`, ok: (age(trendResults.generatedAt) ?? 99) < 45 },
@@ -5337,11 +5361,11 @@ function PlaysPage({ result, onOpen, failed = false }: { result: PlaysResult | n
                 <thead className="text-xs uppercase tracking-wider text-muted">
                   <tr className="border-b border-border">
                     <th className="px-4 py-2 font-medium">Years and weighting</th>
-                    <th className="px-2 py-2 font-medium">Edge, first half</th>
-                    <th className="px-2 py-2 font-medium">Second half</th>
-                    <th className="px-2 py-2 font-medium">Last 5 years</th>
-                    <th className="px-2 py-2 font-medium">Top tenth, a year</th>
-                    <th className="px-2 py-2 font-medium">Average, a year</th>
+                    <th className="px-2 py-2 font-medium text-right">Edge, first half</th>
+                    <th className="px-2 py-2 font-medium text-right">Second half</th>
+                    <th className="px-2 py-2 font-medium text-right">Last 5 years</th>
+                    <th className="px-2 py-2 font-medium text-right">Top tenth, a year</th>
+                    <th className="px-2 py-2 font-medium text-right">Average, a year</th>
                     <th className="px-4 py-2 font-medium">Verdict</th>
                   </tr>
                 </thead>
@@ -5352,11 +5376,11 @@ function PlaysPage({ result, onOpen, failed = false }: { result: PlaysResult | n
                         {row.spanLabel}
                         <span className="block text-xs text-muted">{row.weightLabel}. {row.from} to {row.to}.</span>
                       </td>
-                      <td className="px-2 py-2">{pc(row.first.gap, 2)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
-                      <td className="px-2 py-2">{pc(row.second.gap, 2)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
-                      <td className="px-2 py-2">{pc(row.recent.gap, 2)} <span className="text-muted">({row.recent.t.toFixed(1)} se)</span></td>
-                      <td className="px-2 py-2">{pc(row.top.yearly, 1)}</td>
-                      <td className="px-2 py-2 text-muted">{pc(row.average.yearly, 1)}</td>
+                      <td className="px-2 py-2 text-right">{pc(row.first.gap, 2)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
+                      <td className="px-2 py-2 text-right">{pc(row.second.gap, 2)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
+                      <td className="px-2 py-2 text-right">{pc(row.recent.gap, 2)} <span className="text-muted">({row.recent.t.toFixed(1)} se)</span></td>
+                      <td className="px-2 py-2 text-right">{pc(row.top.yearly, 1)}</td>
+                      <td className="px-2 py-2 text-muted text-right">{pc(row.average.yearly, 1)}</td>
                       <td className={`px-4 py-2 font-sans ${row.verdict.startsWith("holds") ? "text-up" : "text-muted"}`}>{row.verdict}</td>
                     </tr>
                   ))}
@@ -5391,11 +5415,11 @@ function PlaysPage({ result, onOpen, failed = false }: { result: PlaysResult | n
                 <thead className="text-xs uppercase tracking-wider text-muted">
                   <tr className="border-b border-border">
                     <th className="px-4 py-2 font-medium">Rule</th>
-                    <th className="px-2 py-2 font-medium">Since 2001, each half</th>
+                    <th className="px-2 py-2 font-medium text-right">Since 2001, each half</th>
                     <th className="px-2 py-2 font-medium">Verdict</th>
-                    <th className="px-2 py-2 font-medium">Whole record, each half</th>
+                    <th className="px-2 py-2 font-medium text-right">Whole record, each half</th>
                     <th className="px-2 py-2 font-medium">Verdict</th>
-                    <th className="px-2 py-2 font-medium">Last 5 years</th>
+                    <th className="px-2 py-2 font-medium text-right">Last 5 years</th>
                     <th className="px-4 py-2 font-medium">Weighted by size</th>
                   </tr>
                 </thead>
@@ -5413,11 +5437,11 @@ function PlaysPage({ result, onOpen, failed = false }: { result: PlaysResult | n
                           {rule.label}
                           <span className="block text-xs text-muted">{rule.blurb} {rule.need === "filings" ? "Needs company filings to rank." : "Can be ranked from prices."}</span>
                         </td>
-                        <td className="px-2 py-2">{ours ? <>{pc(ours.first.gap, 2)} <span className="text-muted">({ours.first.t.toFixed(1)})</span>, {pc(ours.second.gap, 2)} <span className="text-muted">({ours.second.t.toFixed(1)})</span></> : "—"}</td>
+                        <td className="px-2 py-2 text-right">{ours ? <>{pc(ours.first.gap, 2)} <span className="text-muted">({ours.first.t.toFixed(1)})</span>, {pc(ours.second.gap, 2)} <span className="text-muted">({ours.second.t.toFixed(1)})</span></> : "—"}</td>
                         <td className={`px-2 py-2 font-sans ${tone(ours?.verdict)}`}>{short(ours?.verdict)}</td>
-                        <td className="px-2 py-2">{all ? <>{pc(all.first.gap, 2)} <span className="text-muted">({all.first.t.toFixed(1)})</span>, {pc(all.second.gap, 2)} <span className="text-muted">({all.second.t.toFixed(1)})</span><span className="block text-xs text-muted">from {all.from.slice(0, 4)}</span></> : "—"}</td>
+                        <td className="px-2 py-2 text-right">{all ? <>{pc(all.first.gap, 2)} <span className="text-muted">({all.first.t.toFixed(1)})</span>, {pc(all.second.gap, 2)} <span className="text-muted">({all.second.t.toFixed(1)})</span><span className="block text-xs text-muted">from {all.from.slice(0, 4)}</span></> : "—"}</td>
                         <td className={`px-2 py-2 font-sans ${tone(all?.verdict)}`}>{short(all?.verdict)}</td>
-                        <td className="px-2 py-2">{ours ? pc(ours.recent.gap, 2) : "—"}</td>
+                        <td className="px-2 py-2 text-right">{ours ? pc(ours.recent.gap, 2) : "—"}</td>
                         <td className="px-4 py-2 font-sans text-muted">{sized.map((row) => short(row?.verdict)).join(" since 2001, ")} overall</td>
                       </tr>
                     );
@@ -5445,9 +5469,9 @@ function PlaysPage({ result, onOpen, failed = false }: { result: PlaysResult | n
                 <thead className="text-xs uppercase tracking-wider text-muted">
                   <tr className="border-b border-border">
                     <th className="px-4 py-2 font-medium">Signal</th>
-                    <th className="px-2 py-2 font-medium">Weighted by size, each half</th>
-                    <th className="px-2 py-2 font-medium">Smallest edge it could have shown</th>
-                    <th className="px-2 py-2 font-medium">Every stock equal, each half</th>
+                    <th className="px-2 py-2 font-medium text-right">Weighted by size, each half</th>
+                    <th className="px-2 py-2 font-medium text-right">Smallest edge it could have shown</th>
+                    <th className="px-2 py-2 font-medium text-right">Every stock equal, each half</th>
                     <th className="px-4 py-2 font-medium">Verdict</th>
                   </tr>
                 </thead>
@@ -5461,9 +5485,9 @@ function PlaysPage({ result, onOpen, failed = false }: { result: PlaysResult | n
                           {row.id === "composite" ? "All eight together" : row.id}
                           <span className="block text-xs text-muted">{row.what}</span>
                         </td>
-                        <td className="px-2 py-2">{cell(row.sized)}</td>
-                        <td className="px-2 py-2">about {(needed * 100).toFixed(0)}% a year</td>
-                        <td className="px-2 py-2">{cell(row.equal)}</td>
+                        <td className="px-2 py-2 text-right">{cell(row.sized)}</td>
+                        <td className="px-2 py-2 text-right">about {(needed * 100).toFixed(0)}% a year</td>
+                        <td className="px-2 py-2 text-right">{cell(row.equal)}</td>
                         <td className={`px-4 py-2 font-sans ${row.verdict === "usable" ? "text-up" : "text-muted"}`}>{row.verdict}</td>
                       </tr>
                     );
@@ -5525,11 +5549,11 @@ function PlaysPage({ result, onOpen, failed = false }: { result: PlaysResult | n
                 <thead className="text-xs uppercase tracking-wider text-muted">
                   <tr className="border-b border-border">
                     <th className="px-4 py-2 font-medium">Exit</th>
-                    <th className="px-2 py-2 font-medium">Typical hold</th>
-                    <th className="px-2 py-2 font-medium">Edge, first half</th>
-                    <th className="px-2 py-2 font-medium">Second half</th>
-                    <th className="px-2 py-2 font-medium">Last 5 years</th>
-                    <th className="px-2 py-2 font-medium">A year / worst fall</th>
+                    <th className="px-2 py-2 font-medium text-right">Typical hold</th>
+                    <th className="px-2 py-2 font-medium text-right">Edge, first half</th>
+                    <th className="px-2 py-2 font-medium text-right">Second half</th>
+                    <th className="px-2 py-2 font-medium text-right">Last 5 years</th>
+                    <th className="px-2 py-2 font-medium text-right">A year / worst fall</th>
                     <th className="px-4 py-2 font-medium">Verdict</th>
                   </tr>
                 </thead>
@@ -5540,11 +5564,11 @@ function PlaysPage({ result, onOpen, failed = false }: { result: PlaysResult | n
                         {row.label}
                         <span className="block text-xs text-muted">{row.blurb} About {row.size} held at a time.</span>
                       </td>
-                      <td className="px-2 py-2">{row.medianStay} months <span className="text-muted">(mean {row.meanStay.toFixed(1)})</span></td>
-                      <td className="px-2 py-2">{pc(row.first.gap, 2)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
-                      <td className="px-2 py-2">{pc(row.second.gap, 2)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
-                      <td className="px-2 py-2">{pc(row.recent.gap, 2)} <span className="text-muted">({row.recent.t.toFixed(1)} se)</span></td>
-                      <td className="px-2 py-2">{pc(row.yearly, 0)} / {pc(row.worstFall, 0)}</td>
+                      <td className="px-2 py-2 text-right">{row.medianStay} months <span className="text-muted">(mean {row.meanStay.toFixed(1)})</span></td>
+                      <td className="px-2 py-2 text-right">{pc(row.first.gap, 2)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
+                      <td className="px-2 py-2 text-right">{pc(row.second.gap, 2)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
+                      <td className="px-2 py-2 text-right">{pc(row.recent.gap, 2)} <span className="text-muted">({row.recent.t.toFixed(1)} se)</span></td>
+                      <td className="px-2 py-2 text-right">{pc(row.yearly, 0)} / {pc(row.worstFall, 0)}</td>
                       <td className={`px-4 py-2 font-sans ${row.holds ? "text-up" : "text-muted"}`}>{row.holds ? "holds in both halves" : "edge lost"}</td>
                     </tr>
                   ))}
@@ -5568,9 +5592,9 @@ function PlaysPage({ result, onOpen, failed = false }: { result: PlaysResult | n
                 <thead className="text-xs uppercase tracking-wider text-muted">
                   <tr className="border-b border-border">
                     <th className="px-4 py-2 font-medium">Group</th>
-                    <th className="px-2 py-2 font-medium">Against the average, first half</th>
-                    <th className="px-2 py-2 font-medium">Second half</th>
-                    <th className="px-2 py-2 font-medium">Last 5 years</th>
+                    <th className="px-2 py-2 font-medium text-right">Against the average, first half</th>
+                    <th className="px-2 py-2 font-medium text-right">Second half</th>
+                    <th className="px-2 py-2 font-medium text-right">Last 5 years</th>
                     <th className="px-4 py-2 font-medium">Verdict</th>
                   </tr>
                 </thead>
@@ -5581,9 +5605,9 @@ function PlaysPage({ result, onOpen, failed = false }: { result: PlaysResult | n
                         {row.label}
                         <span className="block text-xs text-muted">{row.blurb} About {row.size.toLocaleString("en-US")} stocks.</span>
                       </td>
-                      <td className="px-2 py-2">{pc(row.first.gap, 2)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
-                      <td className="px-2 py-2">{pc(row.second.gap, 2)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
-                      <td className="px-2 py-2">{pc(row.recent.gap, 2)} <span className="text-muted">({row.recent.t.toFixed(1)} se)</span></td>
+                      <td className="px-2 py-2 text-right">{pc(row.first.gap, 2)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
+                      <td className="px-2 py-2 text-right">{pc(row.second.gap, 2)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
+                      <td className="px-2 py-2 text-right">{pc(row.recent.gap, 2)} <span className="text-muted">({row.recent.t.toFixed(1)} se)</span></td>
                       <td className="px-4 py-2 font-sans text-muted">{row.verdict}</td>
                     </tr>
                   ))}
@@ -5610,11 +5634,11 @@ function PlaysPage({ result, onOpen, failed = false }: { result: PlaysResult | n
                 <thead className="text-xs uppercase tracking-wider text-muted">
                   <tr className="border-b border-border">
                     <th className="px-4 py-2 font-medium">Kept</th>
-                    <th className="px-2 py-2 font-medium">Against the list, first half</th>
-                    <th className="px-2 py-2 font-medium">Second half</th>
-                    <th className="px-2 py-2 font-medium">Last 5 years</th>
-                    <th className="px-2 py-2 font-medium">A year / swing / worst fall</th>
-                    <th className="px-2 py-2 font-medium">Return per unit of swing</th>
+                    <th className="px-2 py-2 font-medium text-right">Against the list, first half</th>
+                    <th className="px-2 py-2 font-medium text-right">Second half</th>
+                    <th className="px-2 py-2 font-medium text-right">Last 5 years</th>
+                    <th className="px-2 py-2 font-medium text-right">A year / swing / worst fall</th>
+                    <th className="px-2 py-2 font-medium text-right">Return per unit of swing</th>
                     <th className="px-4 py-2 font-medium">Verdict</th>
                   </tr>
                 </thead>
@@ -5625,22 +5649,22 @@ function PlaysPage({ result, onOpen, failed = false }: { result: PlaysResult | n
                         {row.label}
                         <span className="block text-xs text-muted">{row.blurb} About {row.size} stocks.</span>
                       </td>
-                      <td className="px-2 py-2">{pc(row.first.gap, 2)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
-                      <td className="px-2 py-2">{pc(row.second.gap, 2)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
-                      <td className="px-2 py-2">{row.recent[0] ? <>{pc(row.recent[0].gap, 2)} <span className="text-muted">({row.recent[0].t.toFixed(1)} se)</span></> : "—"}</td>
-                      <td className="px-2 py-2">{pc(row.kept.yearly, 0)} / {(row.kept.swing * 100).toFixed(0)}% / {pc(row.kept.worstFall, 0)}</td>
-                      <td className="px-2 py-2">{(row.kept.yearly / row.kept.swing).toFixed(2)}</td>
+                      <td className="px-2 py-2 text-right">{pc(row.first.gap, 2)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
+                      <td className="px-2 py-2 text-right">{pc(row.second.gap, 2)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
+                      <td className="px-2 py-2 text-right">{row.recent[0] ? <>{pc(row.recent[0].gap, 2)} <span className="text-muted">({row.recent[0].t.toFixed(1)} se)</span></> : "—"}</td>
+                      <td className="px-2 py-2 text-right">{pc(row.kept.yearly, 0)} / {(row.kept.swing * 100).toFixed(0)}% / {pc(row.kept.worstFall, 0)}</td>
+                      <td className="px-2 py-2 text-right">{(row.kept.yearly / row.kept.swing).toFixed(2)}</td>
                       <td className={`px-4 py-2 font-sans ${row.verdict.startsWith("better") ? "text-up" : row.verdict.startsWith("worse") ? "text-down" : "text-muted"}`}>{row.verdict}</td>
                     </tr>
                   ))}
                   {playsCompare.rows[0] && (
                     <tr className="border-t border-border text-muted">
                       <td className="px-4 py-2 font-sans">The whole list</td>
-                      <td className="px-2 py-2">—</td>
-                      <td className="px-2 py-2">—</td>
-                      <td className="px-2 py-2">—</td>
-                      <td className="px-2 py-2">{pc(playsCompare.rows[0].list.yearly, 0)} / {(playsCompare.rows[0].list.swing * 100).toFixed(0)}% / {pc(playsCompare.rows[0].list.worstFall, 0)}</td>
-                      <td className="px-2 py-2">{(playsCompare.rows[0].list.yearly / playsCompare.rows[0].list.swing).toFixed(2)}</td>
+                      <td className="px-2 py-2 text-right">—</td>
+                      <td className="px-2 py-2 text-right">—</td>
+                      <td className="px-2 py-2 text-right">—</td>
+                      <td className="px-2 py-2 text-right">{pc(playsCompare.rows[0].list.yearly, 0)} / {(playsCompare.rows[0].list.swing * 100).toFixed(0)}% / {pc(playsCompare.rows[0].list.worstFall, 0)}</td>
+                      <td className="px-2 py-2 text-right">{(playsCompare.rows[0].list.yearly / playsCompare.rows[0].list.swing).toFixed(2)}</td>
                       <td className="px-4 py-2 font-sans">the yardstick</td>
                     </tr>
                   )}
@@ -5692,11 +5716,11 @@ function PlaysPage({ result, onOpen, failed = false }: { result: PlaysResult | n
                 <thead className="text-xs uppercase tracking-wider text-muted">
                   <tr className="border-b border-border">
                     <th className="px-4 py-2 font-medium">Rule</th>
-                    <th className="px-2 py-2 font-medium">Edge, first half</th>
-                    <th className="px-2 py-2 font-medium">Edge, second half</th>
-                    <th className="px-2 py-2 font-medium">Beat the average</th>
-                    <th className="px-2 py-2 font-medium">Top tenth: a year / worst fall</th>
-                    <th className="px-2 py-2 font-medium">Every stock</th>
+                    <th className="px-2 py-2 font-medium text-right">Edge, first half</th>
+                    <th className="px-2 py-2 font-medium text-right">Edge, second half</th>
+                    <th className="px-2 py-2 font-medium text-right">Beat the average</th>
+                    <th className="px-2 py-2 font-medium text-right">Top tenth: a year / worst fall</th>
+                    <th className="px-2 py-2 font-medium text-right">Every stock</th>
                     <th className="px-4 py-2 font-medium">Verdict</th>
                   </tr>
                 </thead>
@@ -5709,11 +5733,11 @@ function PlaysPage({ result, onOpen, failed = false }: { result: PlaysResult | n
                           {f?.label ?? (row.id === "momentum+sectors" ? "Twelve-month winners, spread across sectors" : "Twelve-month winners, market in an uptrend")}
                           <span className="block text-xs text-muted">{f?.blurb ?? (row.id === "momentum+sectors" ? "The top tenth inside each sector, so the list is not all one industry." : "The same rule, held only while the average stock is above its ten-month average.")}</span>
                         </td>
-                        <td className="px-2 py-2">{pc(row.first.gap)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
-                        <td className="px-2 py-2">{pc(row.second.gap)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
-                        <td className="px-2 py-2">{Math.round(row.winMonths * 100)}% of months</td>
-                        <td className="px-2 py-2">{pc(row.top.yearly, 0)} / {pc(row.top.worstFall, 0)}</td>
-                        <td className="px-2 py-2 text-muted">{pc(row.all.yearly, 0)} / {pc(row.all.worstFall, 0)}</td>
+                        <td className="px-2 py-2 text-right">{pc(row.first.gap)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
+                        <td className="px-2 py-2 text-right">{pc(row.second.gap)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
+                        <td className="px-2 py-2 text-right">{Math.round(row.winMonths * 100)}% of months</td>
+                        <td className="px-2 py-2 text-right">{pc(row.top.yearly, 0)} / {pc(row.top.worstFall, 0)}</td>
+                        <td className="px-2 py-2 text-muted text-right">{pc(row.all.yearly, 0)} / {pc(row.all.worstFall, 0)}</td>
                         <td className={`px-4 py-2 font-sans ${row.verdict.startsWith("holds") ? "text-up" : "text-muted"}`}>{row.verdict}</td>
                       </tr>
                     );
@@ -5895,11 +5919,11 @@ function PortfolioPage({ now, onOpen }: { now: PortfolioNow | null | undefined; 
             <thead className="text-xs uppercase tracking-wider text-muted">
               <tr className="border-b border-border">
                 <th className="px-4 py-2 font-medium">Rule</th>
-                <th className="px-2 py-2 font-medium">A year</th>
-                <th className="px-2 py-2 font-medium">Swing</th>
-                <th className="px-2 py-2 font-medium">Worst fall</th>
-                <th className="px-2 py-2 font-medium">Ratio: all / 1st / 2nd</th>
-                <th className="px-2 py-2 font-medium">Invested</th>
+                <th className="px-2 py-2 font-medium text-right">A year</th>
+                <th className="px-2 py-2 font-medium text-right">Swing</th>
+                <th className="px-2 py-2 font-medium text-right">Worst fall</th>
+                <th className="px-2 py-2 font-medium text-right">Ratio: all / 1st / 2nd</th>
+                <th className="px-2 py-2 font-medium text-right">Invested</th>
                 <th className="px-4 py-2 font-medium">Against 60/40</th>
               </tr>
             </thead>
@@ -5912,11 +5936,11 @@ function PortfolioPage({ now, onOpen }: { now: PortfolioNow | null | undefined; 
                       {rule?.label}
                       <span className="block text-xs text-muted">{rule?.blurb}</span>
                     </td>
-                    <td className="px-2 py-2">{pc(row.all.yearly)}</td>
-                    <td className="px-2 py-2">{pc(row.all.swing)}</td>
-                    <td className="px-2 py-2 text-down">{pc(row.all.worstFall, 0)}</td>
-                    <td className="px-2 py-2">{row.all.ratio.toFixed(2)} / {row.first.ratio.toFixed(2)} / {row.second.ratio.toFixed(2)}</td>
-                    <td className="px-2 py-2 text-muted">{pc(row.invested, 0)}</td>
+                    <td className="px-2 py-2 text-right">{pc(row.all.yearly)}</td>
+                    <td className="px-2 py-2 text-right">{pc(row.all.swing)}</td>
+                    <td className="px-2 py-2 text-down text-right">{pc(row.all.worstFall, 0)}</td>
+                    <td className="px-2 py-2 text-right">{row.all.ratio.toFixed(2)} / {row.first.ratio.toFixed(2)} / {row.second.ratio.toFixed(2)}</td>
+                    <td className="px-2 py-2 text-muted text-right">{pc(row.invested, 0)}</td>
                     <td className={`px-4 py-2 font-sans ${row.verdict.startsWith("better") ? "text-up" : "text-muted"}`}>{row.verdict}</td>
                   </tr>
                 );
@@ -6731,20 +6755,20 @@ function RecordTable({ rows, quotedHead }: { rows: RecordRow[]; quotedHead: stri
         <thead className="text-xs uppercase tracking-wider text-muted">
           <tr className="border-b border-border">
             <th className="px-4 py-2 font-medium">What</th>
-            <th className="px-4 py-2 font-medium">{quotedHead}</th>
-            <th className="px-4 py-2 font-medium">Happened</th>
-            <th className="px-4 py-2 font-medium">Graded</th>
-            <th className="px-4 py-2 font-medium">Waiting</th>
+            <th className="px-4 py-2 font-medium text-right">{quotedHead}</th>
+            <th className="px-4 py-2 font-medium text-right">Happened</th>
+            <th className="px-4 py-2 font-medium text-right">Graded</th>
+            <th className="px-4 py-2 font-medium text-right">Waiting</th>
           </tr>
         </thead>
         <tbody className="font-mono text-xs">
           {rows.map((row, i) => (
             <tr key={`${row.group}-${row.label}`} className={`border-t border-border ${i >= RECORD_PHONE_ROWS && !allRows ? "max-sm:hidden" : ""}`}>
               <td className="px-4 py-2 font-sans">{row.group === "nfl" ? POSITION_NAME[row.label as Pos] ?? row.label : `${KIND_NAME[row.group] ?? row.group}, ${row.label}`}</td>
-              <td className="px-4 py-2 text-muted">{row.quoted != null ? `${Math.round(row.quoted * 100)}%` : "best in game"}</td>
-              <td className="px-4 py-2 text-primary">{share(row.hits, row.graded)}</td>
-              <td className="px-4 py-2">{row.graded.toLocaleString("en-US")}</td>
-              <td className="px-4 py-2 text-muted">{row.pending.toLocaleString("en-US")}</td>
+              <td className="px-4 py-2 text-muted text-right">{row.quoted != null ? `${Math.round(row.quoted * 100)}%` : "best in game"}</td>
+              <td className="px-4 py-2 text-primary text-right">{share(row.hits, row.graded)}</td>
+              <td className="px-4 py-2 text-right">{row.graded.toLocaleString("en-US")}</td>
+              <td className="px-4 py-2 text-muted text-right">{row.pending.toLocaleString("en-US")}</td>
             </tr>
           ))}
         </tbody>
@@ -6920,8 +6944,8 @@ function PriceMarks() {
   );
 }
 
-function RecordPage({ record: result }: { record: RecordResult | null }) {
-  if (!result) return <p className="text-sm text-muted">Loading the record…</p>;
+function RecordPage({ record: result, failed }: { record: RecordResult | null; /** tabs35: the failed read's line with Try again; null while the read is out or answered. */ failed?: ReactNode }) {
+  if (!result) return failed ? <>{failed}</> : <p className="text-sm text-muted">Loading the record…</p>;
   if (!result.record) {
     return (
       <section className="rounded-xl border border-down/40 bg-surface px-5 py-5">
@@ -7055,18 +7079,18 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
               <thead className="text-xs uppercase tracking-wider text-muted">
                 <tr className="border-b border-border">
                   <th className="px-4 py-2 font-medium">Priced</th>
-                  <th className="px-4 py-2 font-medium">Average price</th>
-                  <th className="px-4 py-2 font-medium">Happened</th>
-                  <th className="px-4 py-2 font-medium">Daily prices</th>
+                  <th className="px-4 py-2 font-medium text-right">Average price</th>
+                  <th className="px-4 py-2 font-medium text-right">Happened</th>
+                  <th className="px-4 py-2 font-medium text-right">Daily prices</th>
                 </tr>
               </thead>
               <tbody className="font-mono text-xs">
                 {record.crowd.bands.filter((band) => band.n).map((band) => (
                   <tr key={band.band} className="border-t border-border">
                     <td className="px-4 py-2">{bandLabel(band.band)}</td>
-                    <td className="px-4 py-2 text-muted">{band.price != null ? `${(band.price * 100).toFixed(1)}%` : "–"}</td>
-                    <td className="px-4 py-2 text-primary">{share(band.yes, band.n)}</td>
-                    <td className="px-4 py-2">{band.n.toLocaleString("en-US")}</td>
+                    <td className="px-4 py-2 text-muted text-right">{band.price != null ? `${(band.price * 100).toFixed(1)}%` : "–"}</td>
+                    <td className="px-4 py-2 text-primary text-right">{share(band.yes, band.n)}</td>
+                    <td className="px-4 py-2 text-right">{band.n.toLocaleString("en-US")}</td>
                   </tr>
                 ))}
               </tbody>
@@ -7365,20 +7389,20 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
               <thead className="text-xs uppercase tracking-wider text-muted">
                 <tr className="border-b border-border">
                   <th className="px-4 py-2 font-medium">Position</th>
-                  <th className="px-4 py-2 font-medium">Was the best</th>
-                  <th className="px-4 py-2 font-medium">In the top two</th>
-                  <th className="px-4 py-2 font-medium">Picking at random</th>
-                  <th className="px-4 py-2 font-medium">Games</th>
+                  <th className="px-4 py-2 font-medium text-right">Was the best</th>
+                  <th className="px-4 py-2 font-medium text-right">In the top two</th>
+                  <th className="px-4 py-2 font-medium text-right">Picking at random</th>
+                  <th className="px-4 py-2 font-medium text-right">Games</th>
                 </tr>
               </thead>
               <tbody className="font-mono text-xs">
                 {POSITIONS.map((p) => (
                   <tr key={p} className="border-t border-border">
                     <td className="px-4 py-2 font-sans">{POSITION_NAME[p]}</td>
-                    <td className="px-4 py-2 text-primary">{share(used.top1[p])}</td>
-                    <td className="px-4 py-2">{share(used.top2[p])}</td>
-                    <td className="px-4 py-2 text-muted">{Math.round(scores.random1[p] * 100)}% / {Math.round(scores.random2[p] * 100)}%</td>
-                    <td className="px-4 py-2 text-muted">{used.top1[p].n}</td>
+                    <td className="px-4 py-2 text-primary text-right">{share(used.top1[p])}</td>
+                    <td className="px-4 py-2 text-right">{share(used.top2[p])}</td>
+                    <td className="px-4 py-2 text-muted text-right">{Math.round(scores.random1[p] * 100)}% / {Math.round(scores.random2[p] * 100)}%</td>
+                    <td className="px-4 py-2 text-muted text-right">{used.top1[p].n}</td>
                   </tr>
                 ))}
               </tbody>
@@ -7437,7 +7461,13 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
   );
 }
 
-function Macro({ readings, after }: { readings: MacroReading[] | null; /** Parts the desk adds to this page; drawn inside the page's column so the sub-tab bar keeps following (nav2b). */ after?: ReactNode }) {
+function Macro(props: { readings: MacroReading[] | null; /** Parts the desk adds to this page; drawn inside the page's column so the sub-tab bar keeps following (nav2b). */ after?: ReactNode }) {
+  const results = useLoaded(loadMacroResults);
+  if (!results) return <Skeleton rows={10} label="Loading the macro tests" className="min-h-96" />;
+  return <MacroBody {...props} macroResults={results.macroResults} />;
+}
+
+function MacroBody({ readings, after, macroResults }: { readings: MacroReading[] | null; after?: ReactNode; macroResults: MacroResults }) {
   const byKey = new Map<string, MacroRow>(macroResults.rows.map((row) => [`${row.state}|${row.target}`, row]));
   const kept = macroResults.rows.filter((row) => row.verdict.includes("both halves"));
   const onNow = new Set((readings ?? []).flatMap((reading) => reading.states.filter((state) => state.on).map((state) => state.id)));
