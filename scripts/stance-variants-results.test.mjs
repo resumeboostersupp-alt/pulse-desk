@@ -19,22 +19,25 @@ test("a variant's answer becomes its results object; the Kalshi cell decides; th
   assert.throws(() => resultOf("fast", answer, () => ({ m: 1, adjusted: [1, 1] })), /not the kept fast history answer/);
 });
 
-test("until scored, the file is null and the ledger rows stay file: null; the script wires each row when it writes it", async () => {
-  const f = await import("../src/lib/weak2/stance-variants-results.ts").catch(() => null);
-  if (f) {
-    assert.equal(f.weak1FastHistory, null);
-    assert.equal(f.weak2MakerHistory, null);
-  }
+test("each variant's ledger row stays file: null until its score is written; the script wires each row when it writes it, once", async () => {
+  const f = await import("../src/lib/weak2/stance-variants-results.ts");
   const ledger = readFileSync(new URL("../src/lib/test-ledger.ts", import.meta.url), "utf8");
-  let wired = ledger;
-  for (const kind of Object.keys(VARIANTS)) wired = wireLedger(wired, kind);
-  for (const v of Object.values(VARIANTS)) {
-    assert.match(ledger, new RegExp(`"${v.id}": \\{ file: null`), "the registered row is untouched until the score is written");
-    assert.match(wired, new RegExp(`"${v.id}": \\{\\n\\s*// [^\\n]*\\n\\s*file: "src/lib/weak2/stance-variants-results\\.ts",\\n\\s*exportName: "${v.exportName}"`));
+  const wiredRe = (v) => new RegExp(`"${v.id}": \\{\\n\\s*// [^\\n]*\\n\\s*file: "src/lib/weak2/stance-variants-results\\.ts",\\n\\s*exportName: "${v.exportName}"`);
+  let wired = ledger, unscored = 0;
+  for (const [kind, v] of Object.entries(VARIANTS)) {
+    if (f[v.exportName] == null) {
+      unscored++;
+      assert.match(ledger, new RegExp(`"${v.id}": \\{ file: null`), "the registered row is untouched until the score is written");
+      wired = wireLedger(wired, kind);
+    } else {
+      assert.equal(f[v.exportName].registerId, v.id, "a scored answer carries its own register id");
+      assert.match(ledger, wiredRe(v), "a scored variant's row is wired to the results file");
+    }
+    assert.match(wired, wiredRe(v));
     assert.match(wired, new RegExp(`\\(await import\\("\\./weak2/stance-variants-results\\.ts"\\)\\)\\.${v.exportName};`));
+    assert.throws(() => wireLedger(wired, kind), /not in its registered one-line form/, "a wired row is never rewritten");
   }
-  assert.throws(() => wireLedger(wired, "maker"), /not in its registered one-line form/, "a wired row is never rewritten");
-  assert.equal(wired.split("\n").length - ledger.split("\n").length, 26, "each one-line row becomes fourteen lines");
+  assert.equal(wired.split("\n").length - ledger.split("\n").length, 13 * unscored, "each one-line row becomes fourteen lines");
   const files = readFileSync(new URL("../src/lib/results-files.ts", import.meta.url), "utf8");
   const once = listResultsFile(files);
   assert.equal(listResultsFile(once), once);
