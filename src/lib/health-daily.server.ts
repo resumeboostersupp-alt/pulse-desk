@@ -75,7 +75,17 @@ export const FORWARD_CLOSED_BY_DESIGN = `(coalesce(outcome->>'ungraded', '') lik
  * (outcome.rows, non-empty) and an NFL injury case where the ranking and the depth chart agree (outcome.kind "case",
  * nothing to score). These are gradings, not voids.
  */
-export const FORWARD_GRADED_WITHOUT_HIT = `(case when jsonb_typeof(outcome->'rows') = 'array' then jsonb_array_length(outcome->'rows') > 0 else false end or coalesce(outcome->>'kind', '') = 'case')`;
+/**
+ * audit13 2026-12-23: the day records graded whole, with the result in the outcome and the hit column left empty by
+ * design: the drivers record (drivers.server.ts: {n, gainBase, gainMom, ys, ps}), the Explosive board's day
+ * (explosive-board.server.ts: {gradedAt, arm, panel, assets}) and the options activity base (options-activity.server.ts:
+ * {n, mean, missing, rets}). Their real voids say so in the outcome ({gaveUp} past 30 days; {noPrice} with no price
+ * read). Every graded day of the three was counted as voided: "drivers-day: 4 of 4 graded in the last week were
+ * voided", explosive-board-day 4 of 4, opt-base 5 of 5 (daily check 2026-12-23 05:00Z).
+ */
+export const DAY_RECORD_KINDS = ["drivers-day", "explosive-board-day", "opt-base"] as const;
+export const FORWARD_GRADED_WITHOUT_HIT = `(case when jsonb_typeof(outcome->'rows') = 'array' then jsonb_array_length(outcome->'rows') > 0 else false end or coalesce(outcome->>'kind', '') = 'case'
+  or (kind in (${DAY_RECORD_KINDS.map((k) => `'${k}'`).join(", ")}) and outcome is not null and not (outcome ? 'gaveUp' or outcome ? 'noPrice')))`;
 
 async function safe<T>(work: () => Promise<T>, fallback: T): Promise<T> {
   try {

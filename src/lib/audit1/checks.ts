@@ -211,6 +211,17 @@ export const CHECKS: readonly Check[] = [
     bad: "select id, kind, subject, slot, due_at::text as due_at, graded_at::text as graded_at, kind as cause from estimates where graded_at is not null and hit is not null and graded_at < due_at - interval '1 hour'", scope: "select count(*)::int as n from estimates where graded_at is not null", review: true }),
   c({ family: "ledger", dataset: "estimates", kind: "impossible", id: "estimates-quoted", text: "forward readings with a quoted price at or below zero or NaN",
     bad: "select id, kind, subject, slot, quoted, kind as cause from estimates where quoted is not null and (not (quoted > 0) or quoted = 'NaN'::float8)", scope: "select count(*)::int as n from estimates where quoted is not null" }),
+  // audit13: c5-cal closed 34 of 142 events of a week as "date moved or no close around it" (daily check 2026-12-23).
+  // The grader reads closes_daily by the calendar's spelling (BRK.B), the store keeps Yahoo's (BRK-B): fixed for new
+  // gradings in catalysts5/calendar.server.ts. This lists each such row of the last 30 days with its cause, so the rest
+  // can be told apart: the stock has no stored closes at all (outside the stored list), or a close is missing that day.
+  c({ family: "ledger", dataset: "estimates", kind: "gaps", id: "c5-cal-voids", text: "catalyst calendar events of the last 30 days closed as not gradable (no close the session before or after), by cause",
+    bad: `select e.id, e.subject, e.slot, split_part(e.slot, ':', 3) as event_kind,
+        case when e.subject like '%.%' and exists (select 1 from closes_daily d where d.symbol = replace(e.subject, '.', '-') and d.day between split_part(e.slot, ':', 2)::date - 10 and split_part(e.slot, ':', 2)::date + 10) then 'stored under a dash (class share)'
+             when not exists (select 1 from closes_daily d where d.symbol = e.subject and d.day between split_part(e.slot, ':', 2)::date - 10 and split_part(e.slot, ':', 2)::date + 10) then 'no stored closes for the stock'
+             else 'a close missing beside the date' end as cause
+      from estimates e where e.kind = 'c5-cal' and e.graded_at > now() - interval '30 days' and e.outcome->>'ungraded' = 'date moved or no close around it'`,
+    scope: "select count(*)::int as n from estimates where kind = 'c5-cal' and graded_at > now() - interval '30 days'" }),
   // ------------------------------------------------------------------------------------------------ formulas (SQL recomputes; the rest in formulas.ts)
   // Counted in sessions, as sessionMetrics counts them (2026-12-21): the first version went back 5 and 20 stored rows, so
   // a stock with one session missing (AEG) read a session too far back and the check called right figures wrong. A
