@@ -65,9 +65,9 @@ export function RatingReportCard({ group, venue }: { group?: Group; venue?: "kal
         <p className="text-sm text-muted">{got.unavailable}</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left text-xs">
+          <table className="first-frozen w-full min-w-[640px] text-left text-xs">
             <thead className="text-muted">
-              <tr><th className="py-1 pr-2">Rating</th><th className="py-1 pr-2">Graded</th><th className="py-1 pr-2">Right</th><th className="py-1 pr-2">After costs vs benchmark</th><th className="py-1 pr-2">t</th><th className="py-1">Figures from</th></tr>
+              <tr><th className="py-1 pr-2">Rating</th><th className="py-1 pr-2 text-right">Graded</th><th className="py-1 pr-2 text-right">Right</th><th className="py-1 pr-2 text-right">After costs vs benchmark</th><th className="py-1 pr-2 text-right">t</th><th className="py-1">Figures from</th></tr>
             </thead>
             <tbody>
               {card.rows.map((r) => (
@@ -83,10 +83,10 @@ export function RatingReportCard({ group, venue }: { group?: Group; venue?: "kal
                     <td className="py-1.5 pr-2 text-muted" colSpan={4}>{r.line}</td>
                   ) : (
                     <>
-                      <td className="py-1.5 pr-2">{r.sessions.toLocaleString("en-US")} / {r.names.toLocaleString("en-US")}</td>
-                      <td className="py-1.5 pr-2">{pc(r.hitRate)}{r.implied != null ? <span className="text-muted"> vs {pc(r.implied)} implied</span> : null}</td>
-                      <td className={`py-1.5 pr-2 ${r.mean == null ? "" : r.mean > 0 ? "text-up" : "text-down"}`}>{signed(r.mean, r.group === "Bets")}{r.group === "Bets" ? " a share" : ` vs ${r.benchmark}`}</td>
-                      <td className="py-1.5 pr-2">{r.t == null ? "–" : r.t.toFixed(1)}</td>
+                      <td className="py-1.5 pr-2 text-right">{r.sessions.toLocaleString("en-US")} / {r.names.toLocaleString("en-US")}</td>
+                      <td className="py-1.5 pr-2 text-right">{pc(r.hitRate)}{r.implied != null ? <span className="text-muted"> vs {pc(r.implied)} implied</span> : null}</td>
+                      <td className={`py-1.5 pr-2 text-right ${r.mean == null ? "" : r.mean > 0 ? "text-up" : "text-down"}`}>{signed(r.mean, r.group === "Bets")}{r.group === "Bets" ? " a share" : ` vs ${r.benchmark}`}</td>
+                      <td className="py-1.5 pr-2 text-right">{r.t == null ? "–" : r.t.toFixed(1)}</td>
                     </>
                   )}
                   <td className="py-1.5 text-muted">{r.lastDay && !r.lastDay.startsWith("s") ? `${r.firstDay} to ${r.lastDay}` : "–"}<span className="block">read {r.asOf.slice(0, 16).replace("T", " ")} UTC</span></td>

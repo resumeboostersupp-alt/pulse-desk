@@ -8,6 +8,7 @@ import { DAILY_VERDICT_LIMIT_HOURS, lateCheckWord } from "@/lib/health";
 import { dailyGroups } from "@/lib/site-status";
 import { ACK_FILE, SITE_STATUS_ANCHOR, todayUtc } from "@/components/site-status";
 import { SiteLink } from "@/components/ui/site-link";
+import { PhoneList } from "@/components/ui/phone-list";
 
 // The daily health check's stored result, for the page: a status dot for the Desk header (green, amber or red, linked
 // to the Tests tab) and a panel listing every item for the Tests tab. Both read only the result the daily job stored
@@ -121,10 +122,8 @@ export function HealthDot({ onOpen, className = "" }: { onOpen?: () => void; cla
   );
 }
 
-function ItemList({ items, redSince }: { items: DailyItem[]; redSince: Record<string, string> }) {
-  return (
-    <ul className="space-y-1">
-      {items.map((i) => (
+function ItemList({ items, redSince, phone = false }: { items: DailyItem[]; redSince: Record<string, string>; /** tabs36: a phone starts with the reds and the first ambers. */ phone?: boolean }) {
+  const rows = items.map((i) => (
         <li key={i.id} className="flex gap-2">
           <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${LOOK[i.level]?.dot ?? "bg-muted"}`} aria-hidden="true" />
           <span>
@@ -133,8 +132,16 @@ function ItemList({ items, redSince }: { items: DailyItem[]; redSince: Record<st
             {i.level === "red" && redSince[i.id] ? <span className="text-xs text-muted"> Red since {redSince[i.id]}.</span> : null}
           </span>
         </li>
-      ))}
-    </ul>
+      ));
+  // tabs36: the red-and-amber list was 11,052 px of report/health's 14,550 px on a phone (live check 51329525211), so the
+  // site-status panel and the data checks under it began a dozen screens down. A phone starts with the first 8 (reds
+  // first: every red shows when there are up to 10), then "Show all"; a computer draws every item as before.
+  if (!phone) return <ul className="space-y-1">{rows}</ul>;
+  const reds = items.filter((i) => i.level === "red").length;
+  return (
+    <PhoneList first={reds > 8 ? 10 : 8} open={reds > 10} total={items.length} noun="red and amber items" className="space-y-1">
+      {rows}
+    </PhoneList>
   );
 }
 
@@ -172,7 +179,7 @@ export function HealthPanel({ className = "" }: { className?: string }) {
       <p className="mt-1 text-xs text-muted">Read from the database once a day; a red item fails the daily job, which emails the owner. Nothing here is a prediction.</p>
       {urgent.length > 0 ? (
         <div className="mt-2">
-          <ItemList items={[...urgent].sort((a, b) => (a.level === b.level ? 0 : a.level === "red" ? -1 : 1))} redSince={redSince} />
+          <ItemList items={[...urgent].sort((a, b) => (a.level === b.level ? 0 : a.level === "red" ? -1 : 1))} redSince={redSince} phone />
         </div>
       ) : (
         <p className="mt-2 text-xs text-muted">No item is red or amber.</p>

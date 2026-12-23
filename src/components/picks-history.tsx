@@ -51,15 +51,15 @@ function PeriodRow({ label, b, buy }: { label: string; b: SideBlock; buy: boolea
           {b.from} to {b.to}, {b.months} months
         </span>
       </td>
-      <td className="py-1.5 pr-3">{pc(b.list.yearly)} / {pc(b.average.yearly)}</td>
-      <td className="py-1.5 pr-3">{pc(b.hitRate, 0)}</td>
-      <td className="py-1.5 pr-3 text-down">{fallText(b.list.worstFall)} / {fallText(b.average.worstFall)}</td>
-      <td className="py-1.5 pr-3">{pc(b.list.swing, 0)} / {pc(b.average.swing, 0)}</td>
-      <td className="py-1.5 pr-3">{pc(b.ahead, 0)}</td>
-      <td className="py-1.5 pr-3">{b.tradesPerYear.toFixed(0)}</td>
-      <td className="py-1.5 pr-3">{monthsText(b.holding.median)}</td>
-      {buy && <td className="py-1.5 pr-3">{pc(b.doubleCost?.list.yearly)}</td>}
-      <td className="py-1.5">{tText(b.gap.t)}</td>
+      <td className="py-1.5 pr-3 text-right">{pc(b.list.yearly)} / {pc(b.average.yearly)}</td>
+      <td className="py-1.5 pr-3 text-right">{pc(b.hitRate, 0)}</td>
+      <td className="py-1.5 pr-3 text-down text-right">{fallText(b.list.worstFall)} / {fallText(b.average.worstFall)}</td>
+      <td className="py-1.5 pr-3 text-right">{pc(b.list.swing, 0)} / {pc(b.average.swing, 0)}</td>
+      <td className="py-1.5 pr-3 text-right">{pc(b.ahead, 0)}</td>
+      <td className="py-1.5 pr-3 text-right">{b.tradesPerYear.toFixed(0)}</td>
+      <td className="py-1.5 pr-3 text-right">{monthsText(b.holding.median)}</td>
+      {buy && <td className="py-1.5 pr-3 text-right">{pc(b.doubleCost?.list.yearly)}</td>}
+      <td className="py-1.5 text-right">{tText(b.gap.t)}</td>
     </tr>
   );
 }
@@ -101,19 +101,19 @@ function SideRecord({ s, title }: { s: SideResult; title: string }) {
         )}
       </ul>
       <div className="mt-3 overflow-x-auto">
-        <table className="w-full min-w-[52rem] text-left font-mono text-xs">
+        <table className="first-frozen w-full min-w-[52rem] text-left font-mono text-xs">
           <thead className="uppercase tracking-wider text-muted">
             <tr>
               <th className="py-1 pr-3 font-sans font-medium">Period</th>
-              <th className="py-1 pr-3 font-sans font-medium">A year: list / average</th>
-              <th className="py-1 pr-3 font-sans font-medium">{buy ? "Picks that beat it" : "Named that trailed"}</th>
-              <th className="py-1 pr-3 font-sans font-medium">Worst fall</th>
-              <th className="py-1 pr-3 font-sans font-medium">Swing</th>
-              <th className="py-1 pr-3 font-sans font-medium">Months {buy ? "ahead" : "behind"}</th>
-              <th className="py-1 pr-3 font-sans font-medium">Trades a year</th>
-              <th className="py-1 pr-3 font-sans font-medium">Median time on the list</th>
-              {buy && <th className="py-1 pr-3 font-sans font-medium">A year at double cost</th>}
-              <th className="py-1 font-sans font-medium">Standard errors</th>
+              <th className="py-1 pr-3 font-sans font-medium text-right">A year: list / average</th>
+              <th className="py-1 pr-3 font-sans font-medium text-right">{buy ? "Picks that beat it" : "Named that trailed"}</th>
+              <th className="py-1 pr-3 font-sans font-medium text-right">Worst fall</th>
+              <th className="py-1 pr-3 font-sans font-medium text-right">Swing</th>
+              <th className="py-1 pr-3 font-sans font-medium text-right">Months {buy ? "ahead" : "behind"}</th>
+              <th className="py-1 pr-3 font-sans font-medium text-right">Trades a year</th>
+              <th className="py-1 pr-3 font-sans font-medium text-right">Median time on the list</th>
+              {buy && <th className="py-1 pr-3 font-sans font-medium text-right">A year at double cost</th>}
+              <th className="py-1 font-sans font-medium text-right">Standard errors</th>
             </tr>
           </thead>
           <tbody>
@@ -141,19 +141,19 @@ function Singles({ r }: { r: PicksResults }) {
           <thead className="text-muted">
             <tr>
               <th className="py-1 pr-3 font-medium">Reading</th>
-              <th className="py-1 pr-3 font-medium">Highest-ranked: gap, std errors by half</th>
-              <th className="py-1 font-medium">Lowest-ranked: gap, std errors by half</th>
+              <th className="py-1 pr-3 font-medium text-right">Highest-ranked: gap, std errors by half</th>
+              <th className="py-1 font-medium text-right">Lowest-ranked: gap, std errors by half</th>
             </tr>
           </thead>
           <tbody className="font-mono">
             {r.singles.map((s) => (
               <tr key={s.id} className="border-t border-border">
                 <td className="py-1 pr-3 font-sans">{s.label}</td>
-                <td className="py-1 pr-3">
+                <td className="py-1 pr-3 text-right">
                   {pc(s.buyGap, 2)}, {tText(s.buyFirstT)} and {tText(s.buySecondT)}
                   {s.buyClears ? " (clears)" : ""}
                 </td>
-                <td className="py-1">
+                <td className="py-1 text-right">
                   {pc(s.avoidGap, 2)}, {tText(s.avoidFirstT)} and {tText(s.avoidSecondT)}
                   {s.avoidClears ? " (clears)" : ""}
                 </td>
@@ -161,10 +161,10 @@ function Singles({ r }: { r: PicksResults }) {
             ))}
             <tr className="border-t border-border font-semibold">
               <td className="py-1 pr-3 font-sans">All nine together</td>
-              <td className="py-1 pr-3">
+              <td className="py-1 pr-3 text-right">
                 {pc(buyAll, 2)}, {r.buy ? `${tText(r.buy.first.gap.t)} and ${tText(r.buy.second.gap.t)}` : "n/a"}
               </td>
-              <td className="py-1">
+              <td className="py-1 text-right">
                 {pc(avoidAll, 2)}, {r.avoid ? `${tText(r.avoid.first.gap.t)} and ${tText(r.avoid.second.gap.t)}` : "n/a"}
               </td>
             </tr>

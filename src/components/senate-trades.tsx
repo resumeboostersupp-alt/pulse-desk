@@ -34,7 +34,7 @@ export function SenateTrades() {
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[760px] text-left text-sm">
                   <thead className="text-xs text-muted">
-                    <tr><th scope="col" className="py-1 pr-2">Filed</th><th scope="col" className="py-1 pr-2">Senator</th><th scope="col" className="py-1 pr-2">Traded</th><th scope="col" className="py-1 pr-2">Owner</th><th scope="col" className="py-1 pr-2">Ticker</th><th scope="col" className="py-1 pr-2">Asset</th><th scope="col" className="py-1 pr-2">Type</th><th scope="col" className="py-1 pr-2">Amount</th></tr>
+                    <tr><th scope="col" className="py-1 pr-2">Filed</th><th scope="col" className="py-1 pr-2">Senator</th><th scope="col" className="py-1 pr-2">Traded</th><th scope="col" className="py-1 pr-2">Owner</th><th scope="col" className="py-1 pr-2">Ticker</th><th scope="col" className="py-1 pr-2">Asset</th><th scope="col" className="py-1 pr-2">Type</th><th scope="col" className="py-1 pr-2 text-right">Amount</th></tr>
                   </thead>
                   <tbody>
                     {page.trades.map((t) => (
@@ -46,7 +46,7 @@ export function SenateTrades() {
                         <td className="py-1 pr-2 font-mono">{t.ticker ?? "none given"}</td>
                         <td className="py-1 pr-2">{t.asset} <span className="text-xs text-muted">({t.assetType})</span></td>
                         <td className="py-1 pr-2">{t.tx ? TX[t.tx] ?? t.tx : "not stated"}</td>
-                        <td className="py-1 pr-2 tabular-nums">{t.amount ?? "not stated"}</td>
+                        <td className="py-1 pr-2 text-right tabular-nums">{t.amount ?? "not stated"}</td>
                       </tr>
                     ))}
                   </tbody>

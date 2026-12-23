@@ -355,12 +355,12 @@ export function BreakoutWatchlist({ onOpen }: { onOpen?: (row: { id: string; nam
               <thead className="text-muted">
                 <tr>
                   <th className="py-1 pr-3 font-medium">Stock</th>
-                  <th className="py-1 pr-3 font-medium">Close</th>
-                  <th className="py-1 pr-3 font-medium" title={NOW_HEADER_TITLE}>Now</th>
-                  <th className="py-1 pr-3 font-medium" title="Last close against the highest intraday high of the past 252 sessions">From year's intraday high</th>
-                  <th className="py-1 pr-3 font-medium">Strength rank</th>
-                  {!noEps && <th className="py-1 pr-3 font-medium">EPS on a year ago</th>}
-                  {!noSales && <th className="py-1 pr-3 font-medium">Sales on a year ago</th>}
+                  <th className="py-1 pr-3 font-medium text-right">Close</th>
+                  <th className="py-1 pr-3 font-medium text-right" title={NOW_HEADER_TITLE}>Now</th>
+                  <th className="py-1 pr-3 font-medium text-right" title="Last close against the highest intraday high of the past 252 sessions">From year's intraday high</th>
+                  <th className="py-1 pr-3 font-medium text-right">Strength rank</th>
+                  {!noEps && <th className="py-1 pr-3 font-medium text-right">EPS on a year ago</th>}
+                  {!noSales && <th className="py-1 pr-3 font-medium text-right">Sales on a year ago</th>}
                   <th className="py-1 pr-3 font-medium">Growth leg</th>
                 </tr>
               </thead>
@@ -372,12 +372,12 @@ export function BreakoutWatchlist({ onOpen }: { onOpen?: (row: { id: string; nam
                         {r.id}
                       </button>
                     </td>
-                    <td className="py-1 pr-3 font-mono">{money(r.close)}</td>
-                    <td className="py-1 pr-3"><NowCell id={r.id} kind={r.kind} /></td>
-                    <td className="py-1 pr-3">{pctText(r.high252 && r.close ? r.close / r.high252 - 1 : null)}</td>
-                    <td className="py-1 pr-3">{r.rsPercentile == null ? dash : Math.round(r.rsPercentile)}</td>
-                    {!noEps && <td className="py-1 pr-3"><GrowthCell x={r.extras} v={r.extras?.growth?.epsYoy[0]} /></td>}
-                    {!noSales && <td className="py-1 pr-3"><GrowthCell x={r.extras} v={r.extras?.growth?.salesYoy[0]} /></td>}
+                    <td className="py-1 pr-3 font-mono text-right">{money(r.close)}</td>
+                    <td className="py-1 pr-3 text-right"><NowCell id={r.id} kind={r.kind} /></td>
+                    <td className="py-1 pr-3 text-right">{pctText(r.high252 && r.close ? r.close / r.high252 - 1 : null)}</td>
+                    <td className="py-1 pr-3 text-right">{r.rsPercentile == null ? dash : Math.round(r.rsPercentile)}</td>
+                    {!noEps && <td className="py-1 pr-3 text-right"><GrowthCell x={r.extras} v={r.extras?.growth?.epsYoy[0]} /></td>}
+                    {!noSales && <td className="py-1 pr-3 text-right"><GrowthCell x={r.extras} v={r.extras?.growth?.salesYoy[0]} /></td>}
                     <td className="py-1 pr-3">{r.flags.canslim == null ? <GrowthCell x={r.extras} v={null} /> : r.flags.canslim ? "met (untested)" : "not met"}</td>
                   </tr>
                 ))}

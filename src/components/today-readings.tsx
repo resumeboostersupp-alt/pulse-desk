@@ -207,7 +207,7 @@ export function TodayReadings({
             <thead className="text-xs uppercase tracking-wider text-muted">
               <tr className="border-b border-border">
                 <th className="px-4 py-2 font-medium">Held or watched</th>
-                <th className="px-2 py-2 font-medium">Price</th>
+                <th className="px-2 py-2 font-medium text-right">Price</th>
                 <th className="px-2 py-2 font-medium">Trend</th>
                 <th className="px-4 py-2 font-medium">Strongest-tenth list</th>
               </tr>
@@ -222,7 +222,7 @@ export function TodayReadings({
                       {row.item.held && <span className="rounded-full border border-border px-1.5 py-0.5 text-xs text-muted">Held</span>}
                     </button>
                   </td>
-                  <td className="px-2 py-2 font-mono">
+                  <td className="px-2 py-2 font-mono text-right">
                     {(() => {
                       // The board's price, followed by the shared stream while the row is on screen.
                       const q = board?.find((quote) => quote.id === row.item.id);

@@ -120,7 +120,7 @@ export function ExplosiveV3() {
 
         <Fold summary="Can anything tell the risers from the fallers? (the downside filter test)" lazy>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px]">
+            <table className="[&_th:nth-child(n+3)]:text-right [&_td:nth-child(n+3)]:text-right w-full min-w-[560px]">
               <thead className="text-left text-muted">
                 <tr><th className="pr-2">Filter on the top tenth</th><th className="pr-2">How far to trust it</th><th className="pr-2" title="Early years, top tenth by the old score: with the filter on, rose 25% / fell 25% within 10 sessions">With it: rose / fell</th><th title="Same, filter off">Without: rose / fell</th></tr>
               </thead>
@@ -142,7 +142,7 @@ export function ExplosiveV3() {
         <Fold summary="By market mood, by size, and the other horizons" lazy>
           <div className="space-y-2 overflow-x-auto">
             {up ? (
-              <table className="w-full min-w-[520px]">
+              <table className="[&_th:not(:first-child)]:text-right [&_td:not(:first-child)]:text-right w-full min-w-[520px]">
                 <thead className="text-left text-muted"><tr><th className="pr-2">Market mood</th><th className="pr-2">Dates</th><th className="pr-2">v3 top 20 rose / fell 25%</th><th>Any stock rose / fell</th></tr></thead>
                 <tbody>
                   {up.top20ByRegime.map((g) => (
@@ -156,7 +156,7 @@ export function ExplosiveV3() {
                 </tbody>
               </table>
             ) : null}
-            <table className="w-full min-w-[520px]">
+            <table className="[&_th:not(:first-child)]:text-right [&_td:not(:first-child)]:text-right w-full min-w-[520px]">
               <thead className="text-left text-muted"><tr><th className="pr-2">Size</th><th className="pr-2">Next day up / down</th><th>Within 90 sessions up / down</th></tr></thead>
               <tbody>
                 {R.horizons.map((h) => (

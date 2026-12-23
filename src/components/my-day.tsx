@@ -121,7 +121,7 @@ function StockRows({ view, onOpenSymbol }: { view: MyDayView; onOpenSymbol?: (sy
           <thead className="text-xs text-muted">
             <tr>
               <th className="py-1 pr-3 font-normal">Market</th>
-              <th className="py-1 pr-3 font-normal">Last close</th>
+              <th className="py-1 pr-3 font-normal text-right">Last close</th>
               <th className="py-1 pr-3 font-normal">
                 Tested range <Pill tone="accent" title={`${view.rangeTest.words} Register ${view.rangeTest.id}.`}>Tested</Pill>
               </th>
@@ -140,7 +140,7 @@ function StockRows({ view, onOpenSymbol }: { view: MyDayView; onOpenSymbol?: (sy
                     <span className="font-medium">{s.symbol}</span>
                   )}
                 </td>
-                <td className="py-1.5 pr-3 tabular-nums">
+                <td className="py-1.5 pr-3 tabular-nums text-right">
                   {s.last ? (
                     <>
                       {price(s.last.close)} <span className={tone(s.last.move)}>{pct(s.last.move)}</span>

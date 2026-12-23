@@ -8,7 +8,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { SITE, hostOf } from "./smoke-lib.mjs";
-import { CSP_REFUSAL, KEY_SHOTS, KEY_VIEWPORTS, keyShotsMarkdown, quietVerdict, shotName } from "./key-shots-lib.mjs";
+import { CSP_REFUSAL, KEY_SHOTS, KEY_VIEWPORTS, keyShotsMarkdown, quietVerdict, runStep, shotName } from "./key-shots-lib.mjs";
 
 const env = process.env;
 const base = (env.SMOKE_BASE || SITE).replace(/\/+$/, "");
@@ -50,26 +50,28 @@ async function shoot(browser, shot, vp) {
     if (CSP_REFUSAL.test(t) && rec.cspRefusals.length < 10) rec.cspRefusals.push(t.slice(0, 200));
   });
   try {
-    const res = await page.goto(`${base}${shot.path}`, { waitUntil: "domcontentloaded", timeout: 60_000 });
-    if (shot.quiet) rec.cspHeader = /connect-src 'self';/.test((await res?.allHeaders())?.["content-security-policy"] ?? "");
+    let res = null;
+    // tabs36: a load that times out may still have drawn the page; the photo shows what it drew.
+    await runStep(rec, "load", async () => { res = await page.goto(`${base}${shot.path}`, { waitUntil: "domcontentloaded", timeout: 60_000 }); });
+    if (shot.quiet && res) rec.cspHeader = /connect-src 'self';/.test((await res.allHeaders())?.["content-security-policy"] ?? "");
     await page.waitForFunction(() => (document.querySelector("main")?.innerText ?? "").length > 200, null, { timeout: 30_000 }).catch(() => {});
     await page.waitForTimeout(6_000);
+    // tabs36: each step may miss without losing the photo; a miss is in rec.missed and the summary's note column.
     if (shot.click) {
-      await page.getByRole("button", { name: shot.click, exact: true }).first().click({ timeout: 10_000 });
-      await page.waitForTimeout(6_000);
+      if (await runStep(rec, `click "${shot.click}"`, () => page.getByRole("button", { name: shot.click, exact: true }).first().click({ timeout: 10_000 }))) await page.waitForTimeout(6_000);
     }
     if (shot.open) {
       // tabs35: a panel's rows arrive with the view's own read (the Bets events board), later than a chart's buttons.
-      await page.locator(`${shot.open}:visible`).first().click({ timeout: 20_000 });
-      await page.waitForTimeout(3_000);
+      if (await runStep(rec, `open ${shot.open}`, () => page.locator(`${shot.open}:visible`).first().click({ timeout: 20_000 }))) await page.waitForTimeout(3_000);
     }
     if (shot.scrollTo) {
       const target = page.locator(shot.scrollTo).first();
-      await target.scrollIntoViewIfNeeded({ timeout: 15_000 });
       // tabs35: a section taller than the screen was brought in at its middle (the scorecard's photo of run 51283696475
       // showed table rows, not its heading and answer line); its top goes to the top, below the sticky header and tabs.
-      await target.evaluate((el) => { el.scrollIntoView({ block: "start" }); window.scrollBy(0, -140); }).catch(() => {});
-      await page.waitForTimeout(1_500);
+      if (await runStep(rec, `scroll to ${shot.scrollTo}`, () => target.scrollIntoViewIfNeeded({ timeout: 15_000 }))) {
+        await target.evaluate((el) => { el.scrollIntoView({ block: "start" }); window.scrollBy(0, -140); }).catch(() => {});
+        await page.waitForTimeout(1_500);
+      }
     }
     if (shot.quiet) rec.note = (await page.locator("[data-quiet-note]").count()) > 0;
     const file = shotName(shot, vp.name);
@@ -90,7 +92,7 @@ for (const shot of KEY_SHOTS) for (const vp of KEY_VIEWPORTS) {
   const rec = await shoot(browser, shot, vp);
   records.push(rec);
   const q = rec.quiet ? quietVerdict(rec) : null;
-  console.log(`${rec.error ? "!!" : "ok"} ${rec.id}@${rec.viewport} ${rec.file ?? rec.error}${q ? ` quiet ${q.clean ? "clean" : q.problems.join("; ")}` : ""}`);
+  console.log(`${rec.error ? "!!" : rec.missed ? "~~" : "ok"} ${rec.id}@${rec.viewport} ${rec.file ?? rec.error}${rec.missed ? ` (missed: ${rec.missed.map((m) => m.step).join(", ")})` : ""}${q ? ` quiet ${q.clean ? "clean" : q.problems.join("; ")}` : ""}`);
   if (q && !q.clean) console.log(`::warning title=Quiet view::${rec.id}@${rec.viewport}: ${q.problems.join("; ")}`);
 }
 await browser.close();

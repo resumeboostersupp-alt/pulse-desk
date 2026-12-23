@@ -233,11 +233,11 @@ function BlockLine({ label, b }: { label: string; b: Block }) {
           {b.from} to {b.to}, {b.months} months
         </span>
       </td>
-      <td className="py-1.5 pr-3">{pc(b.portfolio.yearly)} / {pc(b.yardstick.yearly)}</td>
-      <td className="py-1.5 pr-3">{pc(b.portfolio.swing)} / {pc(b.yardstick.swing)}</td>
-      <td className="py-1.5 pr-3 text-down">{pc(b.portfolio.worstFall, 0)} / {pc(b.yardstick.worstFall, 0)}</td>
-      <td className="py-1.5 pr-3">{pc(b.ahead, 0)}</td>
-      <td className="py-1.5">{b.gap.t.toFixed(1)}</td>
+      <td className="py-1.5 pr-3 text-right">{pc(b.portfolio.yearly)} / {pc(b.yardstick.yearly)}</td>
+      <td className="py-1.5 pr-3 text-right">{pc(b.portfolio.swing)} / {pc(b.yardstick.swing)}</td>
+      <td className="py-1.5 pr-3 text-down text-right">{pc(b.portfolio.worstFall, 0)} / {pc(b.yardstick.worstFall, 0)}</td>
+      <td className="py-1.5 pr-3 text-right">{pc(b.ahead, 0)}</td>
+      <td className="py-1.5 text-right">{b.gap.t.toFixed(1)}</td>
     </tr>
   );
 }
@@ -411,15 +411,15 @@ function FirstRun({ first }: { first: ModelLoad["firstHistory"] }) {
       </p>
       {run && (
         <div className="mt-2 overflow-x-auto">
-          <table className="w-full min-w-[36rem] text-left font-mono text-xs">
+          <table className="first-frozen w-full min-w-[36rem] text-left font-mono text-xs">
             <thead className="uppercase tracking-wider text-muted">
               <tr>
                 <th className="py-1 pr-3 font-sans font-medium">Period</th>
-                <th className="py-1 pr-3 font-sans font-medium">A year (month × 12): rule / every stock</th>
-                <th className="py-1 pr-3 font-sans font-medium">Swing</th>
-                <th className="py-1 pr-3 font-sans font-medium">Worst fall</th>
-                <th className="py-1 pr-3 font-sans font-medium">Months ahead</th>
-                <th className="py-1 font-sans font-medium">Std errors</th>
+                <th className="py-1 pr-3 font-sans font-medium text-right">A year (month × 12): rule / every stock</th>
+                <th className="py-1 pr-3 font-sans font-medium text-right">Swing</th>
+                <th className="py-1 pr-3 font-sans font-medium text-right">Worst fall</th>
+                <th className="py-1 pr-3 font-sans font-medium text-right">Months ahead</th>
+                <th className="py-1 font-sans font-medium text-right">Std errors</th>
               </tr>
             </thead>
             <tbody>
@@ -597,15 +597,15 @@ export function ModelPortfolio({ live }: { live?: LivePrices }) {
                   <li>{history.survivorNote}</li>
                 </ul>
                 <div className="mt-3 overflow-x-auto">
-                  <table className="w-full min-w-[36rem] text-left font-mono text-xs">
+                  <table className="first-frozen w-full min-w-[36rem] text-left font-mono text-xs">
                     <thead className="uppercase tracking-wider text-muted">
                       <tr>
                         <th className="py-1 pr-3 font-sans font-medium">Period</th>
-                        <th className="py-1 pr-3 font-sans font-medium">A year (month × 12): rule / every stock</th>
-                        <th className="py-1 pr-3 font-sans font-medium">Swing</th>
-                        <th className="py-1 pr-3 font-sans font-medium">Worst fall</th>
-                        <th className="py-1 pr-3 font-sans font-medium">Months ahead</th>
-                        <th className="py-1 font-sans font-medium">Std errors</th>
+                        <th className="py-1 pr-3 font-sans font-medium text-right">A year (month × 12): rule / every stock</th>
+                        <th className="py-1 pr-3 font-sans font-medium text-right">Swing</th>
+                        <th className="py-1 pr-3 font-sans font-medium text-right">Worst fall</th>
+                        <th className="py-1 pr-3 font-sans font-medium text-right">Months ahead</th>
+                        <th className="py-1 font-sans font-medium text-right">Std errors</th>
                       </tr>
                     </thead>
                     <tbody>

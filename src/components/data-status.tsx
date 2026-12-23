@@ -442,7 +442,7 @@ export function DataStatusBlock() {
               <thead className="sticky top-0 bg-surface text-muted">
                 <tr>
                   <th className="py-1 pr-2 font-medium">Store</th>
-                  <th className="py-1 pr-2 font-medium">Size</th>
+                  <th className="py-1 pr-2 font-medium text-right">Size</th>
                   <th className="py-1 pr-2 font-medium">Kept today</th>
                   <th className="py-1 pr-2 font-medium">Proposed</th>
                 </tr>
@@ -451,7 +451,7 @@ export function DataStatusBlock() {
                 {view.sizes.map((r) => (
                   <tr key={r.name} className="border-t border-border align-top">
                     <td className="py-1 pr-2">{r.name}</td>
-                    <td className="py-1 pr-2 tabular-nums">
+                    <td className="py-1 pr-2 tabular-nums text-right">
                       {r.size}
                       {r.projected && <div className="text-muted">{r.projected}</div>}
                     </td>

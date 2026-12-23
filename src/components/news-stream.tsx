@@ -266,8 +266,8 @@ export function NewsStream() {
                 <thead className="text-muted">
                   <tr>
                     <th className="py-1 pr-2 font-medium">Source</th>
-                    <th className="py-1 pr-2 font-medium">Last read</th>
-                    <th className="py-1 pr-2 font-medium">New items a day</th>
+                    <th className="py-1 pr-2 font-medium text-right">Last read</th>
+                    <th className="py-1 pr-2 font-medium text-right">New items a day</th>
                     <th className="py-1 pr-2 font-medium">Status</th>
                     <th className="py-1 pr-2 font-medium">Note and terms</th>
                   </tr>
@@ -280,8 +280,8 @@ export function NewsStream() {
                         <br />
                         <span className="text-muted">{s.host} · {LANE_WORD[s.lane]}</span>
                       </td>
-                      <td className="py-1 pr-2 align-top font-mono">{s.lastRead ? since(s.lastRead, now) : "–"}</td>
-                      <td className="py-1 pr-2 align-top font-mono">{s.perDay == null ? "–" : s.perDay.toFixed(s.perDay < 10 ? 1 : 0)}</td>
+                      <td className="py-1 pr-2 align-top font-mono text-right">{s.lastRead ? since(s.lastRead, now) : "–"}</td>
+                      <td className="py-1 pr-2 align-top font-mono text-right">{s.perDay == null ? "–" : s.perDay.toFixed(s.perDay < 10 ? 1 : 0)}</td>
                       <td className="py-1 pr-2 align-top">{s.status}</td>
                       <td className="py-1 pr-2 align-top text-muted">
                         {s.note}

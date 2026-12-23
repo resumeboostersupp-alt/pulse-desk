@@ -70,10 +70,10 @@ function CaseView({ c }: { c: BenefitCase }) {
           <thead className="text-left text-muted">
             <tr>
               <th className="py-1 pr-2 font-normal">Who gains</th>
-              <th className="py-1 pr-2 font-normal">Snaps now → with him out</th>
-              <th className="py-1 pr-2 font-normal">Targets + carries</th>
-              <th className="py-1 pr-2 font-normal">Lead share</th>
-              <th className="py-1 pr-2 font-normal">Gain</th>
+              <th className="py-1 pr-2 font-normal text-right">Snaps now → with him out</th>
+              <th className="py-1 pr-2 font-normal text-right">Targets + carries</th>
+              <th className="py-1 pr-2 font-normal text-right">Lead share</th>
+              <th className="py-1 pr-2 font-normal text-right">Gain</th>
               <th className="py-1 font-normal">Basis</th>
             </tr>
           </thead>
@@ -86,10 +86,10 @@ function CaseView({ c }: { c: BenefitCase }) {
                     <span className={e.key === c.top ? "font-medium" : ""}>{e.name}</span> <span className="text-muted">{e.pos}{e.fromDepth ? " · next on depth chart" : ""}</span>
                     {e.key === c.top && <span className="text-up"> · most to gain</span>}
                   </td>
-                  <td className="py-1 pr-2 tabular-nums">{share(e.before.snap)} → {share(e.after.snap)}</td>
-                  <td className="py-1 pr-2 tabular-nums">{share(e.before.opp)} → {share(e.after.opp)}</td>
-                  <td className="py-1 pr-2 tabular-nums">{l.label} {share(l.before)} → {share(l.after)}</td>
-                  <td className={`py-1 pr-2 tabular-nums ${e.gain != null && Math.round(e.gain * 100) > 0 ? "text-up" : "text-muted"}`}>{pts(e.gain)}</td>
+                  <td className="py-1 pr-2 tabular-nums text-right">{share(e.before.snap)} → {share(e.after.snap)}</td>
+                  <td className="py-1 pr-2 tabular-nums text-right">{share(e.before.opp)} → {share(e.after.opp)}</td>
+                  <td className="py-1 pr-2 tabular-nums text-right">{l.label} {share(l.before)} → {share(l.after)}</td>
+                  <td className={`py-1 pr-2 tabular-nums ${e.gain != null && Math.round(e.gain * 100) > 0 ? "text-up" : "text-muted"} text-right`}>{pts(e.gain)}</td>
                   <td className="py-1 text-muted">{basisWords(e)}</td>
                 </tr>
               );
@@ -114,8 +114,8 @@ function ReportTable({ rows, reportWeek, reserveWeek }: { rows: InjuryRow[]; rep
             <th className="py-1 pr-2 font-normal">Status</th>
             <th className="py-1 pr-2 font-normal" title="The practice word on each day the site read nflverse's report (it posts each day's report overnight)">Practice</th>
             <th className="py-1 pr-2 font-normal">Injury</th>
-            <th className="py-1 pr-2 font-normal" title="His share of the team's snaps so far this season, in games he played">Snaps so far</th>
-            <th className="py-1 font-normal" title="His share of the team's targets plus carries so far (backs, receivers, tight ends, quarterbacks)">Targets + carries</th>
+            <th className="py-1 pr-2 font-normal text-right" title="His share of the team's snaps so far this season, in games he played">Snaps so far</th>
+            <th className="py-1 font-normal text-right" title="His share of the team's targets plus carries so far (backs, receivers, tight ends, quarterbacks)">Targets + carries</th>
           </tr>
         </thead>
         <tbody>
@@ -133,8 +133,8 @@ function ReportTable({ rows, reportWeek, reserveWeek }: { rows: InjuryRow[]; rep
               </td>
               <td className="py-1 pr-2">{trailWords(r.trail, r.practice)}</td>
               <td className="py-1 pr-2">{r.injury || "–"}</td>
-              <td className="py-1 pr-2 tabular-nums">{share(r.snap)}</td>
-              <td className="py-1 tabular-nums">{share(r.opp)}</td>
+              <td className="py-1 pr-2 tabular-nums text-right">{share(r.snap)}</td>
+              <td className="py-1 tabular-nums text-right">{share(r.opp)}</td>
             </tr>
           ))}
         </tbody>

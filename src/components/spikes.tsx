@@ -284,15 +284,15 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
           <p className="text-xs text-muted">Nothing scored here tells a lasting move from a fake one on the day it happens.</p>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="first-frozen w-full text-left text-sm">
             <thead className="text-[11px] uppercase tracking-wider text-muted">
               <tr className="border-b border-border">
                 <th className="px-4 py-2 font-medium">Kind of day</th>
-                <th className="px-2 py-2 font-medium">Cases</th>
-                <th className="px-2 py-2 font-medium">Held, a week on</th>
-                <th className="px-2 py-2 font-medium">Held, a month on</th>
-                <th className="px-2 py-2 font-medium">After, a week</th>
-                <th className="px-2 py-2 font-medium">After, a month</th>
+                <th className="px-2 py-2 font-medium text-right">Cases</th>
+                <th className="px-2 py-2 font-medium text-right">Held, a week on</th>
+                <th className="px-2 py-2 font-medium text-right">Held, a month on</th>
+                <th className="px-2 py-2 font-medium text-right">After, a week</th>
+                <th className="px-2 py-2 font-medium text-right">After, a month</th>
                 <th className="px-4 py-2 font-medium">Further move</th>
               </tr>
             </thead>
@@ -312,11 +312,11 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
                       {kind.label}
                       <span className="block text-[11px] text-muted">{kind.blurb}</span>
                     </td>
-                    <td className="px-2 py-2">{(week.first.n + week.second.n).toLocaleString("en-US")}</td>
-                    <td className="px-2 py-2">{keptText(kind.id, 5)}</td>
-                    <td className="px-2 py-2">{keptText(kind.id, 20)}</td>
-                    <td className="px-2 py-2">{signed(week.first.mean, 2)}, {signed(week.second.mean, 2)}</td>
-                    <td className="px-2 py-2">{signed(month.first.mean, 2)}, {signed(month.second.mean, 2)}</td>
+                    <td className="px-2 py-2 text-right">{(week.first.n + week.second.n).toLocaleString("en-US")}</td>
+                    <td className="px-2 py-2 text-right">{keptText(kind.id, 5)}</td>
+                    <td className="px-2 py-2 text-right">{keptText(kind.id, 20)}</td>
+                    <td className="px-2 py-2 text-right">{signed(week.first.mean, 2)}, {signed(week.second.mean, 2)}</td>
+                    <td className="px-2 py-2 text-right">{signed(month.first.mean, 2)}, {signed(month.second.mean, 2)}</td>
                     <td className={`px-4 py-2 font-sans ${week.verdict === "no pattern" && month.verdict === "no pattern" ? "text-muted" : "text-fg"}`}>{week.verdict === month.verdict ? week.verdict : `${week.verdict} (week), ${month.verdict} (month)`}</td>
                   </tr>
                 );
