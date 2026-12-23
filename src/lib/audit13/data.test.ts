@@ -87,3 +87,22 @@ test("item 6: a class share's catalyst event is graded from the close stored und
   assert.equal(row.hit, false, "a 3% move is not a 25% move");
   assert.ok(Math.abs((row.outcome.move ?? 0) - Math.log(1.03)) < 1e-9);
 });
+
+test("item 8: a coin page's kept copy that nobody opened is counted apart; a named feed past its max age still reads amber", async () => {
+  const { judgeDaily, isItemCopy } = await import("../health-daily.ts");
+  const now = Date.now();
+  const base = { now, collector: { lastFinishedAgeMin: 12, runs: [], started: 0, tickMs: 300_000 }, stores: {}, forward: [], sources: { watch: null, watchAgeHours: null, pauses: [], keysSet: [], keysSetBefore: [] }, results: { files: [], registerIds: [], ledgerIds: [], macroTakenAt: null }, tabs: [] };
+  const feedsItem = (stores: unknown[]) => judgeDaily({ ...base, feeds: { board: null, optionsAt: now, stores } } as unknown as Parameters<typeof judgeDaily>[0]).items.find((i) => i.id === "feed-stores")!;
+  const old = now - 20 * DAY;
+  const coins = [{ key: "feed:coin-daily:FIDA", at: old, paused: false }, { key: "feed:coin-daily:ALLO", at: old, paused: false }, { key: "feed:coin-network:AUCTION", at: old, paused: false }];
+  const named = { key: "feed:model-worldbank", at: now - DAY, paused: false, limitHours: 960 };
+  const onlyCoins = feedsItem([...coins, named]);
+  assert.equal(onlyCoins.level, "green", onlyCoins.text);
+  assert.match(onlyCoins.text, /4 kept-copy feeds: every named feed read inside its max age; 3 single-item copies not refreshed for 7 days/);
+  const stopped = feedsItem([...coins, { ...named, at: now - 50 * DAY }]);
+  assert.equal(stopped.level, "amber");
+  assert.match(stopped.text, /1 with no figures read inside their own max age \(source-watch\.ts\) \(model-worldbank\)/);
+  assert.equal(isItemCopy({ key: "feed:coin-daily:FIDA" }), true);
+  assert.equal(isItemCopy({ key: "feed:okx-positioning" }), false);
+  assert.equal(isItemCopy({ key: "feed:coin-daily:BTC", limitHours: 48 }), false, "an item with its own rule is judged by it");
+});
