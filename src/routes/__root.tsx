@@ -9,7 +9,7 @@ import { STALE_BUILD_HEAD_SCRIPT } from "@/lib/stale-build";
 import { clientErrorHeadScript } from "@/lib/client-errors";
 import { BUILD_ID } from "@/lib/build-id";
 import { ClientWatch } from "@/components/client-watch";
-import { Analytics } from "@vercel/analytics/react";
+import { QuietNote, SiteAnalytics } from "@/components/quiet-note";
 import appCss from "../styles.css?url";
 import { NEW_HERE_HEAD_SCRIPT } from "@/lib/plain/new-here";
 import geistLatin from "../assets/fonts/geist-latin.woff2?url";
@@ -56,8 +56,10 @@ export const Route = createRootRoute({
           <Outlet />
         </AuthProvider>
         <FamilyBadge />
-        {/* Vercel Web Analytics (owner 2026-12-14): page views only, read in the Vercel dashboard. */}
-        <Analytics />
+        <QuietNote />
+        {/* Vercel Web Analytics (owner 2026-12-14): page views only, read in the Vercel dashboard. Not in the quiet
+            view (weak1, src/lib/quiet-view.ts): those loads are the desk's own checks, not visitors. */}
+        <SiteAnalytics />
         <Scripts />
       </body>
     </html>
