@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Weather pick follows the price; collector lanes can run safely",
+    changes: [
+      { kind: "feature", text: "Weather's \"Our pick\" now follows the exchange price, because our own forecast has been less accurate live (miss score 0.125 against the price's 0.101); our forecast is still shown beside it, labelled as ours." },
+      { kind: "fix", text: "The collector's five lanes can be switched on without breaking the one-reader-per-host rule: a host several lanes use (Yahoo first) is asked by one lane at a time, in turn, at its published pace, so the skipped-for-time steps can run without any host seeing more than one reader." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Tabs, round 2: cleaner Today and header, honest failed reads, lighter first load",
     changes: [
       { kind: "feature", text: "Today opens with its heading and the day's sentence, then Signals today, with no empty band under the heading when prices are missing." },
