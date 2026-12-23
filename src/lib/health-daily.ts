@@ -170,6 +170,13 @@ export const CADENCE_HOURS: Record<string, number> = {
   halt: 100,
   "opt-base": 100,
   "analyst-insider": 100,
+  // audit12: four records whose only source is api.nasdaq.com had no cadence, so "newest row 14 days old" read green on
+  // the daily check while nothing had been written since the refusal of 2026-12-08. Each is held to a cadence now, and
+  // KIND_SOURCE_HOST names the refusal, so each reads amber with the reason: a dead record shown as one.
+  "analyst-target": 100,
+  "big-calls-base": 100,
+  "big-calls-event": 100,
+  "earnings-beat": 7 * 24,
   "exploder-week": 9 * 24,
   "exploder-pick": 9 * 24,
   "picks-list": 35 * 24,
@@ -181,7 +188,7 @@ export const CADENCE_HOURS: Record<string, number> = {
  * not asked again until the owner clears it. Its record ageing past the cadence is that standing refusal, already written
  * down, not a new break: amber with the refusal named, never red for the age alone. Backlog and voids still count.
  */
-export const KIND_SOURCE_HOST: Record<string, string> = { "analyst-insider": "api.nasdaq.com" };
+export const KIND_SOURCE_HOST: Record<string, string> = { "analyst-insider": "api.nasdaq.com", "analyst-target": "api.nasdaq.com", "big-calls-base": "api.nasdaq.com", "big-calls-event": "api.nasdaq.com", "earnings-beat": "api.nasdaq.com" };
 /** Kinds written only in the NFL season (September to the Super Bowl in February). */
 export const NFL_KINDS = new Set(["nfl-top", "game"]);
 export const NFL_CADENCE_HOURS = 10 * 24;
