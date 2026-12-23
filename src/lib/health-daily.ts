@@ -280,18 +280,28 @@ export function judgeFeeds(feeds: FeedFacts | undefined, now: number): DailyItem
     add("feed-options", level, `The options collector last stored chains ${ageText((now - feeds.optionsAt) / 3600_000)} ago (${plural(days, "weekday")}).`);
   }
   const stores = Array.isArray(feeds.stores) ? feeds.stores : [];
-  const old = stores.filter((x) => x.at == null || !Number.isFinite(x.at) || now - x.at > (typeof x.limitHours === "number" && x.limitHours > 0 ? x.limitHours * 3600_000 : FEED_STORE_AMBER_DAYS * 86400_000));
+  const stale = stores.filter((x) => x.at == null || !Number.isFinite(x.at) || now - x.at > (typeof x.limitHours === "number" && x.limitHours > 0 ? x.limitHours * 3600_000 : FEED_STORE_AMBER_DAYS * 86400_000));
+  // audit13: one coin's copy (feed:coin-daily:FIDA, feed:coin-history:<coin>, ...) is written when someone opens that
+  // coin and read again only then, so a coin nobody opened for a week is a copy kept for the next visit, not a feed
+  // that stopped. They made up most of "75 with no figures read inside their own max age" (2026-12-23) and hid the
+  // named feeds that did stop. They are counted apart; the collector's warmed coins are judged on /api/feeds.
+  const old = stale.filter((x) => !isItemCopy(x));
+  const itemCopies = stale.filter((x) => isItemCopy(x));
   const paused = stores.filter((x) => x.paused);
   const label = (k: string) => k.replace(/^feed:/, "");
+  const itemsText = itemCopies.length ? `; ${plural(itemCopies.length, "single-item copy", "single-item copies")} not refreshed for ${FEED_STORE_AMBER_DAYS} days (one coin's page, read only when someone opens it)` : "";
   add(
     "feed-stores",
     old.length || paused.length ? "amber" : "green",
     stores.length
-      ? `${plural(stores.length, "kept-copy feed")}: ${old.length ? `${old.length} with no figures read ${old.some((x) => typeof x.limitHours === "number") ? "inside their own max age (source-watch.ts)" : `for ${FEED_STORE_AMBER_DAYS} days`} (${old.slice(0, 5).map((x) => label(x.key)).join(", ")}${old.length > 5 ? " and others" : ""})` : `all read in the last ${FEED_STORE_AMBER_DAYS} days`}${paused.length ? `; ${paused.length} paused after a refusal (${paused.slice(0, 5).map((x) => label(x.key)).join(", ")})` : ""}.`
+      ? `${plural(stores.length, "kept-copy feed")}: ${old.length ? `${old.length} with no figures read ${old.some((x) => typeof x.limitHours === "number") ? "inside their own max age (source-watch.ts)" : `for ${FEED_STORE_AMBER_DAYS} days`} (${old.slice(0, 5).map((x) => label(x.key)).join(", ")}${old.length > 5 ? " and others" : ""})` : `every named feed read inside its max age`}${itemsText}${paused.length ? `; ${paused.length} paused after a refusal (${paused.slice(0, 5).map((x) => label(x.key)).join(", ")})` : ""}.`
       : "No kept-copy feed is stored yet.",
   );
   return items;
 }
+
+/** audit13: a copy of one item's page (feed:<name>:<item>, e.g. feed:coin-daily:FIDA) with no max-age rule of its own. */
+export const isItemCopy = (x: { key: string; limitHours?: number }): boolean => /^feed:[^:]+:./.test(x.key) && !(typeof x.limitHours === "number" && x.limitHours > 0);
 
 /** A tab loader slower than this is amber. */
 export const TAB_SLOW_MS = 15_000;
