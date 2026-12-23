@@ -49,15 +49,17 @@ export async function runLaggards(sql: Sql, opts: { now?: Date; model?: G.Frozen
   spy.c = spyRows.filter((r) => r.day.slice(0, 10) <= day).map((r) => Number(r.c));
   const { loadUnion } = await import("../closes-daily.server.ts");
   const union = await loadUnion(sql, day);
-  const vols = await sql<{ symbol: string; d: string[]; v: Array<number | null> }>`
-    select symbol, array_agg(day::text order by day) as d, array_agg(volume order by day) as v
-    from closes_daily where day > ${day}::date - 40 and day <= ${day}::date group by symbol`;
-  const volBy = new Map(vols.map((r) => [r.symbol, new Map(r.d.map((d, i) => [d.slice(0, 10), r.v[i] == null ? null : Number(r.v[i])]))]));
+  // sig1 (register 2026-12-23-sig1-laggard-dollar-volume): closes_daily stores no volume, so the median 20-session
+  // dollar volume comes from stored rows that carry one (Marketstack's daily rows, else the Screener's packs), each a
+  // close and a volume of the same row; under 10 of the 20 sessions stored is not eligible.
+  const days20 = spy.d.slice(-20);
+  const cand = [...union.series].filter(([s, ser]) => s !== "SPY" && !foreign(s) && ser.d.length >= WINDOW).map(([s]) => s);
+  const { storedDollarVolumes } = await import("../sig1/dollar-volume.server.ts");
+  const dvs = await storedDollarVolumes(sql, cand, days20);
   const series = new Map<string, G.LiveSeries>();
-  for (const [s, ser] of union.series) {
-    if (s === "SPY" || foreign(s) || ser.d.length < WINDOW) continue;
-    const vb = volBy.get(s);
-    series.set(s, { d: ser.d, c: ser.c, v: ser.d.map((d) => vb?.get(d.slice(0, 10)) ?? null) });
+  for (const s of cand) {
+    const ser = union.series.get(s)!;
+    series.set(s, { d: ser.d, c: ser.c, v: ser.d.map(() => null), dvol: dvs.get(s)?.dv ?? null });
   }
   const { loadReported } = await import("../financials-fresh.server.ts");
   const rep = await loadReported(sql);

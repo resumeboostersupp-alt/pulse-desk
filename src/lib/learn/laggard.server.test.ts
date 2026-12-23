@@ -25,12 +25,23 @@ const MODEL: import("./laggard.ts").Frozen = {
   exMap: { x: [0.3, 0.45, 0.55, 0.7], p: [-0.06, -0.01, 0.01, 0.06], n: 4 },
 };
 
-async function insertCloses(sql: Awaited<ReturnType<typeof migratedDb>>, rows: Array<[string, string, number, number]>) {
+async function insertCloses(sql: Awaited<ReturnType<typeof migratedDb>>, rows: Array<[string, string, number, number | null]>) {
   for (let i = 0; i < rows.length; i += 20_000) {
     const part = rows.slice(i, i + 20_000);
     await sql`insert into closes_daily (symbol, day, close, volume, adj_factor, source) select t.s, t.d::date, t.c, t.v, 1, 'test' from unnest(${part.map((r) => r[0])}::text[], ${part.map((r) => r[1])}::text[], ${part.map((r) => r[2])}::float8[], ${part.map((r) => r[3])}::float8[]) as t(s, d, c, v)`;
   }
 }
+
+// sig1 (register 2026-12-23-sig1-laggard-dollar-volume): closes_daily never stores a volume live (its writers insert
+// null), so these tests store closes there with a null volume, as the live store does, and the session volumes in
+// Marketstack's daily rows, which is where the live list now reads them.
+async function insertMs(sql: Awaited<ReturnType<typeof migratedDb>>, rows: Array<[string, string, number, number]>) {
+  for (let i = 0; i < rows.length; i += 20_000) {
+    const part = rows.slice(i, i + 20_000);
+    await sql`insert into marketstack_eod (symbol, day, close, volume) select t.s, t.d::date, t.c, t.v from unnest(${part.map((r) => r[0])}::text[], ${part.map((r) => r[1])}::text[], ${part.map((r) => r[2])}::float8[], ${part.map((r) => r[3])}::float8[]) as t(s, d, c, v) on conflict do nothing`;
+  }
+}
+const liveShape = (rows: Array<[string, string, number, number]>) => rows.map((r): [string, string, number, number | null] => [r[0], r[1], r[2], null]);
 
 test("the list: none before January 2027, then the month's first session's list, written once", async () => {
   const sql = await migratedDb();
@@ -44,11 +55,12 @@ test("the list: none before January 2027, then the month's first session's list,
     days.forEach((d, i) => rows.push([`T${String(j).padStart(3, "0")}`, d, 30 * Math.exp(drift * i) * (1 + ((i * 7 + j) % 5) * 0.002), 2e5]));
   }
   // Before the start: the latest stored session is in 2026.
-  await insertCloses(sql, rows.filter((r) => r[1] < "2027-01-01"));
+  await insertCloses(sql, liveShape(rows.filter((r) => r[1] < "2027-01-01")));
+  await insertMs(sql, rows.filter((r) => r[1] > "2026-11-20"));
   assert.match((await L.runLaggards(sql, { model: MODEL })).note, /no list before 2027-01-01/);
-  await insertCloses(sql, rows.filter((r) => r[1] === first));
+  await insertCloses(sql, liveShape(rows.filter((r) => r[1] === first)));
   assert.match((await L.runLaggards(sql, { model: MODEL })).note, /written once the next session is stored/);
-  await insertCloses(sql, rows.filter((r) => r[1] > first));
+  await insertCloses(sql, liveShape(rows.filter((r) => r[1] > first)));
   const run = await L.runLaggards(sql, { model: MODEL });
   assert.equal(run.ok, true, run.note);
   assert.match(run.note, /likely-laggard list 2027-01-04: 33 of 330 eligible/);
@@ -94,4 +106,30 @@ test("grading: once, 120 sessions on, against SPY after each name's own cost; th
   assert.equal(read.record?.lists, 1);
   assert.equal(read.verdict, null);
   assert.match(G.recordLine(read.record!), /^1 list graded: trailed SPY by 11\.8% over 120 sessions after costs/);
+});
+
+test("sig1: with the live store's shape (no volume in closes_daily) and no other stored volume, no stock is eligible; Marketstack's rows or the packs make it eligible", async () => {
+  const sql = await migratedDb();
+  const first = "2027-01-04";
+  const days = [...sessionsTo(first, 280), nextSession(first)];
+  const rows: Array<[string, string, number, number]> = [];
+  days.forEach((d, i) => rows.push(["SPY", d, 400 * 1.0003 ** i, 5e7]));
+  for (let j = 0; j < 330; j++) days.forEach((d, i) => rows.push([`T${String(j).padStart(3, "0")}`, d, 30 * (1 + ((i * 7 + j) % 5) * 0.002), 2e5]));
+  await insertCloses(sql, liveShape(rows));
+  const none = await L.runLaggards(sql, { model: MODEL });
+  assert.match(none.note, /only 0 eligible names/);
+  // That month is recorded as skipped (written once); the next month reads Marketstack's volumes.
+  const feb = "2027-02-01";
+  const more = [...sessionsTo(feb, 25).filter((d) => d > first), nextSession(feb)];
+  const rows2: Array<[string, string, number, number]> = [];
+  more.forEach((d, i) => { rows2.push(["SPY", d, 410 * 1.0003 ** i, 5e7]); for (let j = 0; j < 330; j++) rows2.push([`T${String(j).padStart(3, "0")}`, d, 30 * (1 + ((i * 3 + j) % 5) * 0.002), 2e5]); });
+  await insertCloses(sql, liveShape(rows2.filter((r) => r[1] > nextSession(first))));
+  // 9 stored sessions of 20 is too few; 12 is enough (median of 30 x 200,000 = $6M a day).
+  const ms = rows2.filter((r) => r[0] !== "SPY" && r[1] <= feb);
+  const last12 = new Set(more.filter((d) => d <= feb).slice(-12));
+  await insertMs(sql, ms.filter((r) => last12.has(r[1]) && Number(r[0].slice(1)) < 200).filter((r) => [...last12].indexOf(r[1]) >= 3));
+  await insertMs(sql, ms.filter((r) => last12.has(r[1]) && Number(r[0].slice(1)) >= 200));
+  const run = await L.runLaggards(sql, { model: MODEL });
+  assert.equal(run.ok, true, run.note);
+  assert.match(run.note, /only 130 eligible names|of 130 eligible/);
 });

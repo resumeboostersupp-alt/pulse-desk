@@ -10,6 +10,7 @@ import { nextSession } from "../nyse-calendar.ts";
 import { WORLD_SUFFIX } from "../marketstack.ts";
 import { clustersOf, type Purchase } from "../ratings5/edge.ts";
 import * as G from "./insider-grade.ts";
+import { storedDollarVolumes } from "../sig1/dollar-volume.server.ts";
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 const msOf = (v: unknown): number => (v instanceof Date ? v.getTime() : v ? Date.parse(String(v)) : Number.NaN);
@@ -24,17 +25,26 @@ export function knownSession(accepted: unknown, filed: unknown, firstSeen: unkno
   return fromAccept > fromSeen ? fromAccept : fromSeen;
 }
 
-type Detail = { registerId: string; symbol: string; day: string; close: number | null; dv: number | null; cost: number | null; why: string | null };
+type Detail = { registerId: string; symbol: string; day: string; close: number | null; dv: number | null; cost: number | null; why: string | null; /** sig1: decided again once with the stored dollar volume. */ redecided?: boolean };
 
 /** Every eligible US closes_daily name's net from session k over h sessions (the registered baseline), and one stock's own. */
 async function netsAt(sql: Sql, k: string, end: string, days20: readonly string[]) {
-  const rows = await sql<{ symbol: string; c0: number; raw: number; c1: number | null; dv: number | null }>`
+  const rows = await sql<{ symbol: string; c0: number; raw: number; c1: number | null }>`
     with a as (select symbol, close * adj_factor as c0, close as raw from closes_daily where day = ${k}::date),
-         b as (select symbol, close * adj_factor as c1 from closes_daily where day = ${end}::date),
-         v as (select symbol, percentile_cont(0.5) within group (order by close * coalesce(volume, 0)) as dv from closes_daily where day = any(${days20 as string[]}::date[]) group by symbol)
-    select a.symbol, a.c0, a.raw, b.c1, v.dv from a left join b using (symbol) left join v using (symbol)`;
-  return rows.filter((r) => !foreign(r.symbol));
+         b as (select symbol, close * adj_factor as c1 from closes_daily where day = ${end}::date)
+    select a.symbol, a.c0, a.raw, b.c1 from a left join b using (symbol)`;
+  const kept = rows.filter((r) => !foreign(r.symbol));
+  // sig1 (register 2026-12-23-sig1-insider-cluster-dollar-volume): closes_daily stores no volume, so the baseline's
+  // dollar volumes come from stored rows that carry one (dollar-volume.server.ts), as the clusters' own do.
+  const dvs = await storedDollarVolumes(sql, kept.map((r) => r.symbol), days20);
+  return kept.map((r) => ({ ...r, dv: dvs.get(r.symbol)?.dv ?? null }));
 }
+
+/** The text a cluster gets when its close or stored dollar volume is under the registered floor. */
+export const INELIGIBLE = "ineligible: close under $1 or median dollar volume under $1M";
+/** sig1: a row written ineligible only because closes_daily's volume read as 0 (close $1 or more, dv 0 or none), with no label yet. */
+export const ineligibleByZeroVolume = (d: { why: string | null; close: number | null; dv: number | null; redecided?: boolean } | null, outcome: unknown): boolean =>
+  d != null && !d.redecided && d.why === INELIGIBLE && d.close != null && d.close >= 1 && (d.dv == null || d.dv === 0) && outcome == null;
 
 export async function runInsiderGrade(sql: Sql, opts: { now?: Date; dry?: boolean; budgetMs?: number } = {}): Promise<{ ok: true; dry: boolean; source: { newestFirstSeen: string | null; rowsLast7Days: number; namesLast7Days: number; stale: boolean }; clusters: number; newClusters: number; labelled: number; waiting: number; record: G.CellRecord[]; judged: string | null; note: string }> {
   const now = opts.now ?? new Date();
@@ -67,7 +77,7 @@ export async function runInsiderGrade(sql: Sql, opts: { now?: Date; dry?: boolea
   for (const [s, ps] of by) for (const day of clustersOf(ps, sessions, G.IC.firstAllowed)) fired.push({ symbol: s, day });
   const have = await sql<{ subject: string; slot: string; detail: unknown; outcome: unknown }>`select subject, slot, detail, outcome from estimates where kind = ${G.IC.kind}`;
   const known = new Map(have.map((r) => [`${r.subject}|${r.slot}`, r]));
-  let newClusters = 0, labelled = 0, waiting = 0, left = 0;
+  let newClusters = 0, labelled = 0, waiting = 0, left = 0, redecided = 0;
   const outs: G.ClusterOutcome[] = [];
   const all = [...fired].sort((a, b) => (a.day < b.day ? -1 : 1));
   for (const c of all) {
@@ -76,17 +86,24 @@ export async function runInsiderGrade(sql: Sql, opts: { now?: Date; dry?: boolea
     const idx = sessions.indexOf(c.day);
     const row = known.get(key);
     let detail = row ? asJson<Detail>(row.detail) : null;
+    const days20 = sessions.slice(Math.max(0, idx - 19), idx + 1);
     if (!detail) {
-      const days20 = sessions.slice(Math.max(0, idx - 19), idx + 1);
-      const [me] = await sql<{ raw: number; dv: number | null }>`select (select close from closes_daily where symbol = ${c.symbol} and day = ${c.day}::date) as raw,
-        (select percentile_cont(0.5) within group (order by close * coalesce(volume, 0)) from closes_daily where symbol = ${c.symbol} and day = any(${days20}::date[])) as dv`;
-      const close = me?.raw == null ? null : Number(me.raw), dv = me?.dv == null ? null : Number(me.dv);
-      const why = close == null ? "no closes_daily row on its firing session (unlabelled, counted)" : !G.eligible(close, dv ?? 0) ? "ineligible: close under $1 or median dollar volume under $1M" : null;
+      const [me] = await sql<{ raw: number }>`select close as raw from closes_daily where symbol = ${c.symbol} and day = ${c.day}::date`;
+      const close = me?.raw == null ? null : Number(me.raw);
+      const dv = close == null ? null : (await storedDollarVolumes(sql, [c.symbol], days20)).get(c.symbol)?.dv ?? null;
+      const why = close == null ? "no closes_daily row on its firing session (unlabelled, counted)" : !G.eligible(close, dv ?? 0) ? INELIGIBLE : null;
       detail = { registerId: G.IC.registerId, symbol: c.symbol, day: c.day, close, dv, cost: close == null || dv == null ? null : G.costOf(close, dv), why };
       if (!opts.dry) await sql`insert into estimates (kind, subject, slot, due_at, quoted, detail)
         values (${G.IC.kind}, ${c.symbol}, ${c.day}, ${new Date(Date.parse(`${sessions[idx] ?? c.day}T21:00:00Z`) + 90 * 86_400_000).toISOString()}::timestamptz, ${close}::float8, ${JSON.stringify(detail)}::jsonb)
         on conflict (kind, subject, slot) do nothing`;
       newClusters++;
+    } else if (ineligibleByZeroVolume(detail, row?.outcome)) {
+      // sig1: decided again once, with the stored dollar volume; firing session, close and price stay as written.
+      const dv = (await storedDollarVolumes(sql, [c.symbol], days20)).get(c.symbol)?.dv ?? null;
+      const why = G.eligible(detail.close!, dv ?? 0) ? null : INELIGIBLE;
+      detail = { ...detail, dv, redecided: true, cost: dv == null ? null : G.costOf(detail.close!, dv), why };
+      if (!opts.dry) await sql`update estimates set detail = ${JSON.stringify(detail)}::jsonb where kind = ${G.IC.kind} and subject = ${c.symbol} and slot = ${c.day} and outcome is null`;
+      redecided++;
     }
     const prev = row?.outcome ? asJson<G.ClusterOutcome>(row.outcome) : null;
     const out: G.ClusterOutcome = prev ?? { symbol: c.symbol, day: c.day, close: detail.close ?? 0, dv: detail.dv ?? 0, cost: detail.cost ?? 0, h20: null, h60: null };
@@ -97,7 +114,6 @@ export async function runInsiderGrade(sql: Sql, opts: { now?: Date; dry?: boolea
       if (out[k2]) continue;
       const end = sessions[idx + h];
       if (!end || !stored || end > stored) { waiting++; continue; }
-      const days20 = sessions.slice(Math.max(0, idx - 19), idx + 1);
       const nets = await netsAt(sql, c.day, end, days20);
       const spy = nets.find((r) => r.symbol === "SPY");
       const me = nets.find((r) => r.symbol === c.symbol);
@@ -129,5 +145,5 @@ export async function runInsiderGrade(sql: Sql, opts: { now?: Date; dry?: boolea
     }
   }
   const staleNote = stale ? `no clusters collected: source stale since ${newest ?? "never (no Form 4 row stored)"}; ` : "";
-  return { ok: true, dry: !!opts.dry, source, clusters: all.length, newClusters, labelled, waiting, record, judged, note: `${staleNote}insider clusters: ${all.length} fired after ${G.IC.firstAllowed} (${newClusters} new), ${labelled} label(s) ${opts.dry ? "would be written" : "written"}, ${waiting} waiting${judged ? `; judged once: ${judged}` : ""}` };
+  return { ok: true, dry: !!opts.dry, source, clusters: all.length, newClusters, labelled, waiting, record, judged, note: `${staleNote}insider clusters: ${all.length} fired after ${G.IC.firstAllowed} (${newClusters} new${redecided ? `, ${redecided} decided again with stored dollar volume` : ""}), ${labelled} label(s) ${opts.dry ? "would be written" : "written"}, ${waiting} waiting${judged ? `; judged once: ${judged}` : ""}` };
 }
