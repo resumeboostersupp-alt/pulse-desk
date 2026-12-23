@@ -9,6 +9,21 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Data audit, round 1: cards stay on, refusals named, health tells the truth",
+    changes: [
+      { kind: "fix", text: "The Insider trades card no longer switches off because one stored row breaks a rule. That row is left out and" },
+      { kind: "data", text: "The site's data check can now list each insider row it rejects, with its filing, so a bad row can be traced to" },
+      { kind: "fix", text: "The Macro tab's EIA sections are counted as paused, not late, while EIA refuses the site. The header's late-feed" },
+      { kind: "fix", text: "The dividend-profile check counts a payer as stale only once its 14-day re-read is three days overdue. It no" },
+      { kind: "fix", text: "When Kalshi asks the site to wait, the crowd record and the props-book writer read as cut short, not failed. The" },
+      { kind: "feature", text: "A stock's header now says when the company next reports, or that no date is on the calendar ahead (with the" },
+      { kind: "fix", text: "The earnings date's source line names Alpha Vantage's calendar, which the site has used since Nasdaq refused it" },
+      { kind: "fix", text: "The Senate trades card says reports filed after 2026-12-15 are not stored while the Senate's site refuses the" },
+      { kind: "fix", text: "Four forward records that have had no row since Nasdaq's refusal now show amber on the daily check, with the" },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Does a story's stance lead a bet's price? No, after costs",
     changes: [
       { kind: "model", text: "The registered test of whether a bet story's stance leads the price was scored once on stored history: buying the side the story leans to at the next quote after the site scored it and selling a day later lost 4.68¢ a contract on Kalshi after the spread and both fees (1,151 trades on 397 events, clustered t −3.20, both halves negative). It did not pass; Polymarket had too few events to tell. The forward record starts with stories scored from 2026-12-24." },
