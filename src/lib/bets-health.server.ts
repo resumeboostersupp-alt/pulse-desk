@@ -237,7 +237,9 @@ export async function betsPicture(sql: Sql): Promise<BetsPicture> {
                    union all select 'kalshi', ticker, close_at from maker_markets where close_at > now() - interval '${WAIT_WINDOW_DAYS} days') m
              group by m.venue, m.id) g
            left join bets b on b.venue = g.venue and b.id = g.id
-           where not exists (select 1 from bet_results r where r.venue = g.venue and r.id = g.id)) t
+           -- the close filter first, so the result lookup runs only for bets whose latest close has passed
+           where coalesce(b.closes_at, g.closed) < now() - interval '2 hours'
+             and not exists (select 1 from bet_results r where r.venue = g.venue and r.id = g.id)) t
          left join bet_grade_checks c on c.venue = t.venue and c.id = t.id
          where t.closed < now() - interval '2 hours'
          group by t.venue`,
