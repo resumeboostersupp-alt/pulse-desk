@@ -7,6 +7,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadReportCard, type ReportCardAnswer } from "@/lib/learn/report-card.functions";
 import { BET_KINDS, CARDS, betBoardWords, pendingWords, type CardRow, type Group } from "@/lib/learn/report-card";
 import { fmtPct, fmtSigned } from "@/components/ui/format";
+import { usePhoneRows } from "@/components/ui/phone-list";
 import { learn5Results } from "@/lib/learn/learn5-results";
 import { learn5Robust } from "@/lib/learn/learn5-robust-results";
 import { learn5Lines, robustLine } from "@/lib/learn/learn5-words";
@@ -51,6 +52,10 @@ export function RatingReportCard({ group, venue }: { group?: Group; venue?: "kal
   const rows = all ? all.rows.filter((r) => (!group || r.group === group) && (!venue || r.id.startsWith(`bets-${venue}-`))) : [];
   const card = all ? { ...all, rows } : null;
   const held = bets ? BET_KINDS.length * (venue ? 1 : 2) : heldRows(group);
+  // tabs36: the whole card was 3,174 px of sources/research's 13,000 on a phone (live check 51334381440), so the round's
+  // tested upgrades under it began far down. A phone starts with the first 6 ratings, then "Show all"; a computer draws
+  // every row. The Bets card (one group) is short and keeps every row.
+  const { rowClass, more } = usePhoneRows(bets ? 99 : 6, rows.length, "ratings");
   return (
     <section id={bets ? "bets-report-card" : "report-card"} className="scroll-mt-28 space-y-2 rounded-xl border border-border bg-surface px-4 py-4" data-report-card={group ?? "all"}>
       <h2 className="text-lg font-semibold">{bets ? "Report card: every kind of BUY on this board, from its own live record" : "Report card: every BUY and SELL rating, from its own live record"}</h2>
@@ -70,8 +75,8 @@ export function RatingReportCard({ group, venue }: { group?: Group; venue?: "kal
               <tr><th className="py-1 pr-2">Rating</th><th className="py-1 pr-2 text-right">Graded</th><th className="py-1 pr-2 text-right">Right</th><th className="py-1 pr-2 text-right">After costs vs benchmark</th><th className="py-1 pr-2 text-right">t</th><th className="py-1">Figures from</th></tr>
             </thead>
             <tbody>
-              {card.rows.map((r) => (
-                <tr key={r.id} className="border-t border-border align-top" data-card-row={r.id} data-card-too-few={r.tooFew ? "1" : undefined}>
+              {card.rows.map((r, i) => (
+                <tr key={r.id} className={`border-t border-border align-top ${rowClass(i)}`} data-card-row={r.id} data-card-too-few={r.tooFew ? "1" : undefined}>
                   <td className="py-1.5 pr-2">
                     <span className="font-medium">{r.group}: {r.name}</span>
                     <span className="block text-[11px] text-muted">{r.horizon}; right means {r.hitMeans}; record {r.registerId} ({r.verdict})</span>
@@ -94,6 +99,7 @@ export function RatingReportCard({ group, venue }: { group?: Group; venue?: "kal
               ))}
             </tbody>
           </table>
+          {more}
           {card.notes.length ? <p className="mt-1 text-[11px] text-muted">{card.notes.join(" ")}</p> : null}
         </div>
       )}

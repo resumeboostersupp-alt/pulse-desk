@@ -69,7 +69,13 @@ async function shoot(browser, shot, vp) {
       // tabs35: a section taller than the screen was brought in at its middle (the scorecard's photo of run 51283696475
       // showed table rows, not its heading and answer line); its top goes to the top, below the sticky header and tabs.
       if (await runStep(rec, `scroll to ${shot.scrollTo}`, () => target.scrollIntoViewIfNeeded({ timeout: 15_000 }))) {
-        await target.evaluate((el) => { el.scrollIntoView({ block: "start" }); window.scrollBy(0, -140); }).catch(() => {});
+        // tabs36: a fixed 140 px left the heading under the phone's two tab rows (run 51334381440: 158 px of sticky bars);
+        // the offset is now the lowest bottom edge of whatever stays pinned at the top, plus a little room.
+        await target.evaluate((el) => {
+          el.scrollIntoView({ block: "start" });
+          const pinned = [...document.querySelectorAll("body *")].filter((e) => { const cs = getComputedStyle(e); if (cs.position !== "sticky" && cs.position !== "fixed") return false; if (el.contains(e)) return false; const r = e.getBoundingClientRect(); const stuck = cs.position === "fixed" || Math.abs(r.top - (parseFloat(cs.top) || 0)) <= 1; return stuck && r.top >= 0 && r.top < 240 && r.height > 0 && r.height < 160 && r.width > window.innerWidth / 2; });
+          window.scrollBy(0, -(Math.max(0, ...pinned.map((e) => e.getBoundingClientRect().bottom)) + 8));
+        }).catch(() => {});
         await page.waitForTimeout(1_500);
       }
     }

@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { TestLink } from "@/components/ui/site-link";
 import { WideTable } from "@/components/ui/wide-table";
+import { usePhoneRows } from "@/components/ui/phone-list";
 import { challengerLines, scorecardLead, scorecardRows, standing, trackLine, worstGap, type Band, type Results } from "@/lib/models8/track-record";
 
 let cache: Promise<Results | null> | null = null;
@@ -50,8 +51,12 @@ const TONE = { better: "text-up", worse: "text-down", close: "text-fg", few: "te
 
 export function Models8Scorecard() {
   const res = useResults();
+  const rows = res ? scorecardRows(res) : [];
+  // tabs36: on a phone each row is a card of about 200 px, and the eight chances plus the ranges made this table 2,496 px
+  // of Track record's 13,021 (live check 51334381440). A phone starts with the first 4 (the lead line above already
+  // gives the count that beat, lost and were too few), then "Show all"; a computer draws every row.
+  const { rowClass, more } = usePhoneRows(4, rows.length + (res?.ranges.length ?? 0), "chances and ranges");
   if (!res) return null;
-  const rows = scorecardRows(res);
   const asOf = (res.readAt ?? "").slice(0, 16).replace("T", " ");
   return (
     <section id="how-good-are-our-predictions" className="border-t border-border px-4 py-3" aria-label="How good are our predictions?">
@@ -73,11 +78,11 @@ export function Models8Scorecard() {
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => {
+            {rows.map((r, i) => {
               const s = standing(r);
               const gap = worstGap(r.bands);
               return (
-                <tr key={r.kind} className="border-t border-border align-top" data-m8-row={r.kind}>
+                <tr key={r.kind} className={`border-t border-border align-top ${rowClass(i)}`} data-m8-row={r.kind}>
                   <td className="py-1.5 pr-3">{r.name}</td>
                   <td className={`py-1.5 pr-3 ${TONE[s.word]}`}>{r.baseline}: {s.text}</td>
                   <td className="py-1.5 pr-3 text-right font-mono">{int(r.n)}<span className="block text-muted">{r.from} to {r.to}</span></td>
@@ -86,8 +91,8 @@ export function Models8Scorecard() {
                 </tr>
               );
             })}
-            {res.ranges.map((g) => (
-              <tr key={`${g.model}-${g.horizon}`} className="border-t border-border align-top">
+            {res.ranges.map((g, k) => (
+              <tr key={`${g.model}-${g.horizon}`} className={`border-t border-border align-top ${rowClass(rows.length + k)}`}>
                 <td className="py-1.5 pr-3">Range said to hold {Math.round(g.stated * 100)} in 100 ({g.model}, {g.horizon})</td>
                 <td className="py-1.5 pr-3 text-muted">{g.n < 100 ? `too few to tell (${g.periods} period${g.periods === 1 ? "" : "s"})` : `${g.periods} periods`}</td>
                 <td className="py-1.5 pr-3 text-right font-mono">{int(g.n)}</td>
@@ -97,6 +102,7 @@ export function Models8Scorecard() {
           </tbody>
         </table>
       </WideTable>
+      {more}
       <p className="mt-3 text-xs font-medium">Upgrades tried this round (judged once on 2026-12-15 to 2026-12-22, fitted on the days before)</p>
       <ul className="mt-1 space-y-1 text-xs">
         {challengerLines(res).map((c) => (
