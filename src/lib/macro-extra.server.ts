@@ -29,7 +29,7 @@ import { fetchPmms, type PmmsRow } from "./outside/mortgage-rates.ts";
 import { loadAaa, PAGE_URL as GAS_PAGE, type AaaNational } from "./outside/gas-prices.ts";
 import { fetchTsa, type Day } from "./outside/tsa.ts";
 import { nextFomcDecision, readReleaseCalendar, type FomcDecision } from "./outside/release-calendar.ts";
-import { ENV as EIA_ENV, loadEiaSeries, SERIES as EIA_SERIES, type EiaPoint, type EiaSeriesId } from "./outside/eia-energy.ts";
+import { ENV as EIA_ENV, eiaStopStatus, loadEiaSeries, SERIES as EIA_SERIES, type EiaPoint, type EiaSeriesId } from "./outside/eia-energy.ts";
 import { envKey, isStopStatus } from "./outside/env-key.ts";
 import { ENV_ALIASES } from "./outside/env-alias.ts";
 import { auctionsView, fetchAuctions, withDirectSales, type Auction, type AuctionsView, type DirectSale } from "./outside/treasury-auctions.ts";
@@ -303,6 +303,8 @@ export type MacroExtraDeps = {
   tsa: (now: number) => Promise<Day[]>;
   fomc: (now: number) => FomcDecision | null;
   eia: (id: EiaSeriesId, now: number) => Promise<EiaPoint[] | null>;
+  /** audit12: the status that stopped the EIA reader (eia-energy.ts eiaStopStatus), so the section pauses on a refusal. */
+  eiaStatus?: () => number | null;
   /** Weekly stocks in one request; null when no key is set. */
   stocks: (now: number) => Promise<StocksBatch | null>;
   auctions: (now: number) => Promise<{ status: number; rows: Auction[] | null }>;
@@ -331,6 +333,7 @@ const REAL: MacroExtraDeps = {
   tsa: fetchTsa,
   fomc: nextFomcDecision,
   eia: (id, now) => loadEiaSeries(id, now),
+  eiaStatus: () => eiaStopStatus(),
   stocks: fetchEiaStocks,
   auctions: fetchAuctions,
   directSales: async () => {
@@ -611,7 +614,11 @@ async function gather(now: number, deps: MacroExtraDeps, keptOnly = false): Prom
         return { id, name: def.name, unit: def.unit, page: def.page, latest: points?.[0] ?? null, prior: points?.[1] ?? null };
       }),
     );
-    return { data: lines.some((line) => line.latest) ? lines : null };
+    // audit12: the EIA reader keeps its refusal to itself (it returns null); without the status the section never paused,
+    // and the header counted macro-extra:eia "late" for days while api.eia.gov answered 403 (source watch, since 12-19).
+    const data = lines.some((line) => line.latest) ? lines : null;
+    const status = data ? undefined : (deps.eiaStatus?.() ?? undefined);
+    return { data, ...(status != null ? { status } : {}) };
   };
 
   const stocks = async (): Promise<Reading<SectionData["stocks"]>> => {
@@ -669,7 +676,14 @@ async function gather(now: number, deps: MacroExtraDeps, keptOnly = false): Prom
       due: true,
       ...(Number.isFinite(triedAt) && (!old || triedAt > Date.parse(old.readAt)) ? { failedAt: new Date(triedAt).toISOString(), failedStatus: triedStatus } : {}),
     });
-    if (pause) return { data: oldData, meta: kept() };
+    if (pause) {
+      // audit12: a copy kept while its host is paused says so (feed-cadence.ts reads "pausedAt"), so the header counts it
+      // paused, not late, for the whole pause and not only the run that wrote it.
+      const since = Date.parse(pause.until) - PAUSE_MS;
+      const marked = Number((kv.get(storeKey(key)) as { pausedAt?: unknown } | null)?.pausedAt);
+      if (!keptOnly && old && host && Number.isFinite(since) && !(Number.isFinite(marked) && marked >= since)) await keep(storeKey(key), { v: STORE_VERSION, readAt: old.readAt, at: Date.parse(old.readAt), data: old.data, pausedAt: since });
+      return { data: oldData, meta: kept() };
+    }
     // A failed attempt inside the last two hours: leave the host alone and show what is kept.
     if (host && Number.isFinite(triedAt) && now - triedAt >= 0 && now - triedAt < RETRY_MS) return { data: oldData, meta: kept() };
     // tabs30: a page view asks no source. The collector's warm step (collectMacroExtra) reads every section when due.

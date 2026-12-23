@@ -210,6 +210,9 @@ const failed = new Map<EiaSeriesId, number>();
 const pending = new Map<EiaSeriesId, Promise<EiaPoint[] | null>>();
 const FAIL_MS = 15 * 60_000;
 let stopped = false;
+let stopStatus: number | null = null;
+/** audit12: the refusal status that stopped this server's EIA reads (null while it reads), so a caller can pause and say so. */
+export const eiaStopStatus = (): number | null => (stopped ? stopStatus : null);
 
 /** Test hook: forget the cache and the stop flag. */
 export function resetEiaForTests(): void {
@@ -217,6 +220,7 @@ export function resetEiaForTests(): void {
   failed.clear();
   pending.clear();
   stopped = false;
+  stopStatus = null;
 }
 
 /** One series, newest first. Null with no key, after a 429/403, or on any failure. Never throws. */
@@ -238,6 +242,7 @@ export async function loadEiaSeries(id: EiaSeriesId, now: number, fetcher: typeo
       const res = await fetcher(req);
       if (isStopStatus(res.status)) {
         stopped = true;
+        stopStatus = res.status;
         return null;
       }
       const points = res.status === 200 ? parseEiaResponse(await res.json(), def.series) : null;

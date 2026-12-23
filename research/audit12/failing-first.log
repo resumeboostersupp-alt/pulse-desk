@@ -1,0 +1,7 @@
+# audit12 failing-first log: each new test run against refs/remotes/origin/main's code (the fix's files reverted), then the branch.
+## src/lib/audit12/feeds.test.ts (EIA section pause)
+main:   fail 1 — AssertionError: the EIA host is paused after the price reader's 403
+branch: pass 1
+## src/lib/learn/feature-gate.test.ts (insider row rule is a note)
+main:   the new test fails: g.on false (the card is switched off by one row)
+branch: pass 5
