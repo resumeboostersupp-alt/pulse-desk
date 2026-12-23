@@ -100,8 +100,11 @@ test("the host's published gap holds across lanes (Coinbase: 250 ms between star
   await Promise.all([lane("grade"), lane("feeds")]);
   const at = host.starts.filter((s) => s.host === "api.exchange.coinbase.com").map((s) => s.at);
   assert.equal(at.length, 4);
-  // The gap is kept by the database's clock; 10 ms of slack for the two clocks' reads.
-  for (let i = 1; i < at.length; i++) assert.ok(at[i] - at[i - 1] >= 240, `starts ${at[i] - at[i - 1]} ms apart`);
+  // The gap is kept on the database's clock when each lease is taken; the fake host sees the starts after a statement
+  // and a few awaits each, which a loaded machine stretches by tens of ms either way (237 ms seen under load), so the
+  // bound here is 200 ms. Without the gap the four starts come about 5 ms apart.
+  for (let i = 1; i < at.length; i++) assert.ok(at[i] - at[i - 1] >= 200, `starts ${at[i] - at[i - 1]} ms apart`);
+  assert.ok(at[3] - at[0] >= 3 * 230, `three gaps took ${at[3] - at[0]} ms`);
 });
 
 test("a request still in flight is aborted before its lease runs out, so the next lane never starts beside it", async () => {
