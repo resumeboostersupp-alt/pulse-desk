@@ -68,6 +68,9 @@ import { Pill, type PillTone } from "@/components/ui/pill";
 import { WatchStar, type WatchKind } from "@/components/watch-star";
 import { EarningsWindowChip, useCatalystIndex } from "@/components/catalysts";
 import { macroCatalysts } from "@/lib/catalysts";
+import { correctionOf } from "@/lib/sig1/correction";
+/** sig1: the lean-up windows come from 2026-12-02-rule-sweep, whose pass does not survive the whole-register correction. */
+const SWEEP_UNSURE = correctionOf("2026-12-02-rule-sweep").state !== "survives";
 import { Boxed, View as Sub, ViewBar, usePageView } from "@/components/ui/page-views";
 
 export type WindowZone = { low: number; top: number; past: number; anchor: number; label: string };
@@ -654,7 +657,7 @@ function Headline({ all, store }: { all: readonly Card[]; store: WindowsStore })
       sentence={
         <span className="font-medium">
           {up > 0
-            ? `${up} open window${up === 1 ? "" : "s"} lean${up === 1 ? "s" : ""} up: in the past, what these signals picked beat the average stock after costs${upUnconfirmed === up ? ", but only on a history of companies that still trade today (not yet confirmed with the ones that failed)" : upUnconfirmed > 0 ? ` (${upUnconfirmed} of them only on a history of companies that still trade today)` : ""}, though any single pick often did not.`
+            ? `${up} open window${up === 1 ? "" : "s"} lean${up === 1 ? "s" : ""} up: in the past, what these signals picked beat the average stock after costs${upUnconfirmed === up ? ", but only on a history of companies that still trade today (not yet confirmed with the ones that failed)" : upUnconfirmed > 0 ? ` (${upUnconfirmed} of them only on a history of companies that still trade today)` : ""}, though any single pick often did not${SWEEP_UNSURE ? ", and the test behind it does not survive the whole-register correction" : ""}.`
             : "No open window leans up right now: none of the signals naming something today has a test that found a higher average return after costs."}
         </span>
       }
@@ -666,7 +669,7 @@ function Headline({ all, store }: { all: readonly Card[]; store: WindowsStore })
             </span>
           )}
           <span className="block text-sm">
-            How far to trust it: every window comes from a test that passed on past data. The page's own forward record has {ended ? `${ended} ended window${ended === 1 ? "" : "s"}` : "no ended windows yet"} and decides nothing until 200, so past data is all there is. Not advice: no orders, no sizes. As of the close on {shortDate(store.day)}.
+            How far to trust it: every window comes from a test that passed on past data{SWEEP_UNSURE ? ", but the lean-up rules' test (2026-12-02-rule-sweep) does not survive the whole-register correction for every idea the site has tested, so those passes could be chance" : ""}. The page's own forward record has {ended ? `${ended} ended window${ended === 1 ? "" : "s"}` : "no ended windows yet"} and decides nothing until 200, so past data is all there is. Not advice: no orders, no sizes. As of the close on {shortDate(store.day)}.
           </span>
         </>
       }

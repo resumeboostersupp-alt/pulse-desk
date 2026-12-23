@@ -247,6 +247,9 @@ export function snapshotDue(now: number, pictureAt: string | null, doneDay: stri
 // ------------------------------------------------------------------ wording: firm only after a registered test passed
 
 export type SectionState = "collecting" | "passed" | "no edge" | "too few to tell";
+/** sig1: the history tests of the picks engine behind the monthly stocks list; each did not pass (sig1.test.ts pins it). */
+export const PICKS_ENGINE_HISTORY = ["2026-12-02-picks-engine", "2026-12-07-picks-engine-harness", "2026-12-07-picks-boosted-trees-holdout"] as const;
+
 export type Wording = { firm: boolean; text: string; badge: "Passed" | "Untested" | "Did not pass" | "Too few to tell" };
 
 const cents = (x: number) => `${Math.round(x * 100)}¢`;
@@ -264,7 +267,9 @@ export function wording(section: Section, state: SectionState, row?: { side?: "y
     if (!row?.side) return { firm: false, badge, text: "No lean: no price to compare" };
     return firm && row.cost != null ? { firm, badge, text: `Bet ${side} at ${cents(row.cost)} or better` } : { firm: false, badge: state === "passed" && !firm ? "Untested" : badge, text: `Our lean: ${side} (untested)` };
   }
-  if (section === "stocks") return firm ? { firm, badge, text: "Buy and hold for the month" } : { firm: false, badge, text: "Our lean: own for the month (untested)" };
+  // sig1: the picks engine behind the monthly stocks list did not pass its history tests (PICKS_ENGINE_HISTORY and the
+  // harness and boosted-trees retests), so its row says so rather than "untested" while the live check collects.
+  if (section === "stocks") return firm ? { firm, badge, text: "Buy and hold for the month" } : { firm: false, badge, text: "Our lean: own for the month (the model did not pass its history tests; live check pending)" };
   const move = section === "movers" ? "25%+ within 10 sessions" : "its 2-sigma move within 10 days";
   // The model behind a movers list can have passed its own history test while this list's forward record is still
   // collecting: say both, so the row agrees with the model's own page ("passed on history · live check pending").

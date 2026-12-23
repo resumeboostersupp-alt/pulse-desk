@@ -3,6 +3,7 @@
 // rules only, as the dated rule version "breakout-count 2026-12-05", shown beside the frozen exploder score and never
 // blended into it.
 import { breakoutResults } from "./breakout-results.ts";
+import { correctionSentence, passWord } from "./sig1/correction.ts";
 import type { BreakoutResults, ResultKind, RuleResult } from "./breakout-results-types.ts";
 import { RULE_BY_ID, UNTESTED, type RuleId } from "./breakout-rules.ts";
 import { UNTESTED_FLAGS, UNTESTED_WORDS, type FlagId, type ForwardTally, type RadarRow, type UntestedFlag } from "./breakout-forward.ts";
@@ -16,6 +17,8 @@ export type RuleStatus = {
   words: string;
   /** "pass" (history PASS), "no-edge", "too-few", "void", "untested", "not-read" (the rule does not apply here). */
   state: "pass" | "no-edge" | "too-few" | "void" | "untested" | "not-read";
+  /** sig1: the pill word for a tested rule: "passed" only when the pass survives the whole-register correction. */
+  pill?: string;
   statusText: string;
   tone: "accent" | "muted" | "down";
   /** Pooled over both halves of history: how often a sharp rise followed, how often it did not, the base. */
@@ -76,7 +79,7 @@ export function ruleStatus(id: FlagId, kind: ResultKind, tally: ForwardTally | n
   const state: RuleStatus["state"] = r.verdict === "PASS" ? "pass" : r.verdict === "TOO FEW" ? "too-few" : r.verdict === "VOID" ? "void" : "no-edge";
   const statusText =
     state === "pass"
-      ? `Passed on history (${results.registerId}): came before sharp rises more often than stocks that swing as hard${r.beatAverage ? ", and beat the average" : ", but did not beat the average return"}. Being tested forward.`
+      ? `Passed on history (${results.registerId}): came before sharp rises more often than stocks that swing as hard${r.beatAverage ? ", and beat the average" : ", but did not beat the average return"}.${correctionSentence(results.registerId)} Being tested forward.`
       : state === "too-few"
         ? "Too few cases on history to judge."
         : state === "void"
@@ -89,6 +92,7 @@ export function ruleStatus(id: FlagId, kind: ResultKind, tally: ForwardTally | n
     words: def.words,
     state,
     statusText,
+    pill: state === "pass" ? passWord(results.registerId) : state === "too-few" ? "too few" : state === "void" ? "void" : "no edge",
     tone: state === "pass" ? "accent" : "muted",
     hitRate: hit,
     falseAlarm: hit == null ? null : 1 - hit,
