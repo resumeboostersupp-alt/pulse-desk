@@ -29,6 +29,9 @@ test("text problems: NaN, undefined, Invalid Date, Infinity, [object Object]; no
   // weak2: company names that start with the word (the live check's four red runs of 2026-12-22/23, exploder/drivers)
   assert.deepEqual(textProblems("▸ INR Infinity Natural Resources Inc. $11.22 +0.5%"), []);
   assert.deepEqual(textProblems("Infinity Pharmaceuticals, Infinity Q Capital"), []);
+  // tabs36: the word in quotation marks (the changelog's own line about this rule, live check 51338110528) is spared.
+  assert.deepEqual(textProblems('a company whose name starts with "Infinity" (it used to read Infinity Natural Resources'), []);
+  assert.deepEqual(textProblems("the word “Infinity” and 'Infinity' and ‘Infinity’"), []);
   for (const leak of ["up Infinity% today", "$Infinity", "ratio Infinity x", "gain Infinity", "Infinity days left", "(Infinity)"]) assert.deepEqual(textProblems(leak).map((p) => p.id), ["Infinity"], leak);
   assert.ok(textProblems("x".repeat(100) + " NaN " + "y".repeat(100))[0].sample.length < 100);
 });

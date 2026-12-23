@@ -232,7 +232,9 @@ const TEXT_RULES = [
   // weak2 (2026-12-23): a capitalised word after it is a name, not a leaked number ("Infinity Natural Resources Inc."
   // turned four live checks red on 12-22/23 from the drivers list); a broken figure reads "Infinity%", "$Infinity",
   // "Infinity x" or ends the text.
-  { id: "Infinity", re: /(?<![\w-])-?Infinity(?![\w-])(?!\s+[A-Z])/ },
+  // tabs36: a word in quotation marks is the word being talked about, not a figure: weak2's own changelog line (starts
+  // with "Infinity") turned the live check of eeb557b4 red on changelog@phone and @wide (run 51338110528).
+  { id: "Infinity", re: /(?<![\w"“‘'-])-?Infinity(?![\w"”’'-])(?!\s+[A-Z])/ },
   { id: "[object Object]", re: /\[object Object\]/ },
 ];
 
