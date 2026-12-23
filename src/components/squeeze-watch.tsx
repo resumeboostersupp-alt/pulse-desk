@@ -474,21 +474,23 @@ function AlertSwitches() {
 function SqueezeTable({ rows, list, onOpen, sources }: { rows: SqueezeViewRow[]; list: ListId; onOpen?: Open; sources: SqueezeView["sources"] | null }) {
   if (!rows.length) return <p className="mt-3 text-sm text-muted">No stock on this list is on the squeeze watch this trading day.</p>;
   const th = "py-1 pr-3 font-medium align-bottom";
+  // tabs36: figures right-aligned; the stock's name stays in view while the 1,240 px row scrolls sideways on a phone.
+  const thR = `${th} text-right`;
   return (
     <div className="mt-3 overflow-x-auto">
-      <table className="w-full min-w-[1240px] text-left text-xs">
+      <table className="w-full min-w-[1240px] text-left text-xs" data-squeeze-table="">
         <thead className="text-muted">
           <tr>
-            <th className={th} colSpan={2}>Stock</th>
-            <th className={th} title={`The stored close and its day; under it, now: ${NOW_HEADER_TITLE}`}>Price</th>
+            <th className={`${th} sticky left-0 z-10 bg-surface`} colSpan={2}>Stock</th>
+            <th className={thR} title={`The stored close and its day; under it, now: ${NOW_HEADER_TITLE}`}>Price</th>
             <th className={th} title={`The rebuilt score's answer (${REBUILT_ID}); the ⓘ on each row has every input.`}>Short squeeze</th>
-            <th className={th} title="FINRA consolidated short interest, by settlement date: reported positions, never estimates.">Shares short (reported)</th>
-            <th className={th}>Days to cover</th>
-            <th className={th} title="Shares sold short (FINRA) over shares outstanding (SEC). Short interest over float is not read (no free float figure).">Short % of shares</th>
-            <th className={th} title="FINRA daily short-sale volume over total volume, last 5 files: trading flow, NOT outstanding short positions.">Short-sale volume (5 files)</th>
-            {list === "under10" && <th className={th} title="Shares outstanding (SEC) and its change over about a year; share-offering papers (S-1, S-3, 424B) in the last year. Dilution is the #1 risk for cheap stocks.">Shares out · dilution</th>}
+            <th className={thR} title="FINRA consolidated short interest, by settlement date: reported positions, never estimates.">Shares short (reported)</th>
+            <th className={thR}>Days to cover</th>
+            <th className={thR} title="Shares sold short (FINRA) over shares outstanding (SEC). Short interest over float is not read (no free float figure).">Short % of shares</th>
+            <th className={thR} title="FINRA daily short-sale volume over total volume, last 5 files: trading flow, NOT outstanding short positions.">Short-sale volume (5 files)</th>
+            {list === "under10" && <th className={thR} title="Shares outstanding (SEC) and its change over about a year; share-offering papers (S-1, S-3, 424B) in the last year. Dilution is the #1 risk for cheap stocks.">Shares out · dilution</th>}
             <th className={th}>Stages (of 5)</th>
-            <th className={th} title="Setup score 0–6 (history entry's ARM A); the 100-point stage weights are the builder's table, untested on their own.">Score</th>
+            <th className={thR} title="Setup score 0–6 (history entry's ARM A); the 100-point stage weights are the builder's table, untested on their own.">Score</th>
             <th className={th} title="Calibrated chance where the history test passed for the target; else the band's past rate (description).">Chances (v1)</th>
             <th className={th} title={`Squeeze-v2 (${V2_HISTORY_ID}): the stage badge, v2's chance for each target whose v2 history test passed ("untested" otherwise), and every evidence line with its source and date. Squeeze-v3 (${V3_HISTORY_ID}) below it: which way, shown as a lean only if its direction test passed.`}>Squeeze-v2 · v3</th>
             <th className={th}>Next catalyst</th>
@@ -498,11 +500,11 @@ function SqueezeTable({ rows, list, onOpen, sources }: { rows: SqueezeViewRow[];
           {rows.map((r) => (
             <tr key={r.s} className={`border-t border-border align-top ${r.watch ? "bg-primary/5" : ""}`}>
               <td className="py-1.5 pr-1"><WatchStar symbol={r.s} name={r.name ?? r.s} kind="equity" /></td>
-              <td className="py-1.5 pr-3">
+              <td className="sticky left-0 z-10 bg-surface py-1.5 pr-3">
                 <button type="button" className="text-left font-semibold hover:underline" onClick={() => onOpen?.({ id: r.s, name: r.name ?? r.s, kind: "equity" })}>{r.s}</button>
                 <div className="max-w-[160px] truncate text-muted">{r.name ?? dash}</div>
               </td>
-              <td className="py-1.5 pr-3 tabular-nums">{priceTxt(r.price)}<div className="text-muted">{r.day ?? dash}</div><NowCell id={r.s} inline className="block whitespace-nowrap" /></td>
+              <td className="py-1.5 pr-3 text-right tabular-nums">{priceTxt(r.price)}<div className="text-muted">{r.day ?? dash}</div><NowCell id={r.s} inline className="block whitespace-nowrap" /></td>
               <td className="min-w-[150px] py-1.5 pr-3">
                 <span className="inline-flex items-center gap-1">
                   <CallText c={callOf(r)} />
@@ -511,21 +513,21 @@ function SqueezeTable({ rows, list, onOpen, sources }: { rows: SqueezeViewRow[];
                   </InfoPop>
                 </span>
               </td>
-              <td className="py-1.5 pr-3 tabular-nums">
+              <td className="py-1.5 pr-3 text-right tabular-nums">
                 {r.si ? sharesTxt(r.si.shares) : dash} <span className="text-fg" data-si-change title="Shown in a neutral colour (owner 2026-12-14): more shares short is neither good nor bad news by itself.">{signed(r.si?.change)}</span>
                 <div className="text-muted">{r.si ? `settled ${r.si.settlement}; seen ${dayOf(r.si.firstSeen)}` : "no FINRA row"}</div>
               </td>
-              <td className="py-1.5 pr-3 tabular-nums">{num(r.si?.daysToCover) ? r.si!.daysToCover!.toFixed(1) : dash}<div className="text-muted">{num(r.inputs.dtcRank) ? `${pctPlace(r.inputs.dtcRank)} pct` : ""}</div></td>
-              <td className="py-1.5 pr-3 tabular-nums">{pct(r.siPctOut)}</td>
-              <td className="py-1.5 pr-3 tabular-nums">{r.shortVolShare ? pct(r.shortVolShare.share, 0) : dash}<div className="text-muted">{r.shortVolShare ? "flow, not shorts held" : ""}</div></td>
+              <td className="py-1.5 pr-3 text-right tabular-nums">{num(r.si?.daysToCover) ? r.si!.daysToCover!.toFixed(1) : dash}<div className="text-muted">{num(r.inputs.dtcRank) ? `${pctPlace(r.inputs.dtcRank)} pct` : ""}</div></td>
+              <td className="py-1.5 pr-3 text-right tabular-nums">{pct(r.siPctOut)}</td>
+              <td className="py-1.5 pr-3 text-right tabular-nums">{r.shortVolShare ? pct(r.shortVolShare.share, 0) : dash}<div className="text-muted">{r.shortVolShare ? "flow, not shorts held" : ""}</div></td>
               {list === "under10" && (
-                <td className="py-1.5 pr-3 tabular-nums">
+                <td className="py-1.5 pr-3 text-right tabular-nums">
                   {sharesTxt(r.sharesOut?.value)} <span className={num(r.dilution?.growth) && r.dilution!.growth! >= 0.2 ? "text-down" : "text-muted"}>{signed(r.dilution?.growth)}</span>
                   <div className={r.dilution?.offerings365 ? "text-down" : "text-muted"}>{r.dilution?.offerings365 == null ? `offerings ${dash}` : r.dilution.offerings365 ? `${r.dilution.offerings365} offering paper(s), 1 yr` : "no offering papers, 1 yr"}</div>
                 </td>
               )}
               <td className="max-w-[200px] py-1.5 pr-3"><StagePlain r={r} /></td>
-              <td className="py-1.5 pr-3 tabular-nums">
+              <td className="py-1.5 pr-3 text-right tabular-nums">
                 {num(r.score) ? r.score.toFixed(1) : dash}
                 <div className="text-muted" title="This site's 100-point table built on the five squeeze stages; points whose data cannot be read (borrow fee, utilization, float) score 0.">{Math.round(r.points)} / 100 pts</div>
               </td>
