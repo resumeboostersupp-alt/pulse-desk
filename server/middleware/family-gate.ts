@@ -19,12 +19,14 @@ interface GateEvent {
 
 const ROBOTS = "noindex, nofollow";
 
-function withHeaders(response: Response, gated: boolean, req?: Request): Response {
+function withHeaders(response: Response, gated: boolean, req?: Request, eventHeaders?: Headers): Response {
   const apply = (headers: Headers) => {
     headers.set("x-robots-tag", ROBOTS);
     applySecurityHeaders(headers);
     // weak1: the quiet view (?quiet=1 or its session cookie) enforces a site-only policy (src/lib/quiet-view.ts).
-    if (req) applyQuietView(req.url, req.headers.get("cookie"), headers);
+    // weak3: the event's headers (set below, before the handler) are merged into this answer by h3, so a quiet cookie
+    // already set there is not set twice.
+    if (req) applyQuietView(req.url, req.headers.get("cookie"), headers, [eventHeaders]);
     if (gated) {
       const cc = headers.get("cache-control") ?? "";
       if (!cc || /public|s-maxage/i.test(cc)) headers.set("cache-control", "private, no-store");
@@ -59,5 +61,5 @@ export default async function familyGateMiddleware(event: GateEvent, next: () =>
     applyQuietView(event.req.url, event.req.headers.get("cookie"), event.res.headers);
   }
   const result = await next();
-  return result instanceof Response ? withHeaders(result, outcome.gated, event.req) : result;
+  return result instanceof Response ? withHeaders(result, outcome.gated, event.req, event.res?.headers) : result;
 }

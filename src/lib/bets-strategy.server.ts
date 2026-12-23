@@ -102,7 +102,13 @@ export async function h10(sql: Sql): Promise<H10Table> {
 // ------------------------------------------------------------------ the collector step
 
 export type Fetcher = (url: string, init?: { timeoutMs?: number }) => Promise<Got>;
-export type StrategyDeps = { get: Fetcher; related: (sql: Sql) => Promise<{ rows: LockedRow[]; note: string }>; now: () => number };
+export type StrategyDeps = {
+  get: Fetcher;
+  related: (sql: Sql) => Promise<{ rows: LockedRow[]; note: string }>;
+  now: () => number;
+  /** weak3: quote the bet stories' markets in the requests' free places (src/lib/weak3/stance-ticks.ts); default STANCE_TICKS_ON. */
+  stanceTicks?: boolean;
+};
 
 const defaultDeps = (): StrategyDeps => ({
   get: (url, init) => guardedGet(url, init),
@@ -204,8 +210,15 @@ export async function collectStrategy(sql: Sql, deadline = Date.now() + 30000, d
       pairOf.set(`polymarket|${p.p}`, p.key);
     }
     const ticks: Array<{ venue: string; id: string; bid: number | null; ask: number | null; bid_size: number | null; ask_size: number | null; pair: string }> = [];
+    // weak3 (W2): with the switch on, the free places of the two quote requests below carry the markets the bet stories
+    // named (entry hour first); off, nothing changes. Never a new request: the same one per exchange.
+    const { STANCE_TICKS_ON, fillFreePlaces } = await import("./weak3/stance-ticks.ts");
+    const story = (deps.stanceTicks ?? STANCE_TICKS_ON) ? await import("./weak3/stance-ticks.server.ts").then((m) => m.readStanceMarkets(sql, now)).catch(() => null) : null;
     // Kalshi: one request for every ticker.
-    const kIds = [...new Set([...pairs.map((p) => p.k), ...tracked.kalshi])].filter((id) => /^[A-Za-z0-9._-]{1,80}$/.test(id)).slice(0, 100);
+    const kBase = [...new Set([...pairs.map((p) => p.k), ...tracked.kalshi])].filter((id) => /^[A-Za-z0-9._-]{1,80}$/.test(id)).slice(0, 100);
+    // Only into a request that goes anyway: with no pair and no tracked market, no request is made for story markets alone.
+    const kStory = story && kBase.length ? fillFreePlaces(kBase, story.kalshi, now) : [];
+    const kIds = [...kBase, ...kStory];
     if (kIds.length) {
       const got = await get(`${KALSHI}/markets?limit=100&tickers=${kIds.map(encodeURIComponent).join(",")}`);
       for (const m of ((got?.body as { markets?: Array<Record<string, unknown>> } | null)?.markets ?? [])) {
@@ -215,7 +228,9 @@ export async function collectStrategy(sql: Sql, deadline = Date.now() + 30000, d
       }
     }
     // Polymarket: one request for every market; it also gives each market's condition id for the trade tape.
-    const pIds = [...new Set([...pairs.map((p) => p.p), ...tracked.polymarket.map((t) => t.id)])].filter((id) => /^[A-Za-z0-9._-]{1,80}$/.test(id)).slice(0, 100);
+    const pBase = [...new Set([...pairs.map((p) => p.p), ...tracked.polymarket.map((t) => t.id)])].filter((id) => /^[A-Za-z0-9._-]{1,80}$/.test(id)).slice(0, 100);
+    const pStory = story && pBase.length ? fillFreePlaces(pBase, story.polymarket, now) : [];
+    const pIds = [...pBase, ...pStory];
     const condition = new Map<string, string>();
     if (pIds.length) {
       const got = await get(`${GAMMA}/markets?limit=100&${pIds.map((id) => `id=${encodeURIComponent(id)}`).join("&")}`);
@@ -269,7 +284,8 @@ export async function collectStrategy(sql: Sql, deadline = Date.now() + 30000, d
     if (deadline - deps.now() > 6000 && (await claimTurn(sql, "strategy-status-run", 180))) await kvSet(sql, "strategy-status", await forwardStatus(sql, deps.now()));
     await sql.query(`delete from bet_ticks where at < now() - make_interval(days => ${KEEP_DAYS})`);
     await sql.query(`delete from bet_trades where at < now() - make_interval(days => ${KEEP_DAYS})`);
-    return `strategy: ${ticks.length} quotes (${pairs.length} pairs), ${trades.length} trades${related}${notes.length ? `; ${notes.join("; ")}` : ""}`;
+    const storyNote = story ? `, ${kStory.length + pStory.length} story markets in free places` : "";
+    return `strategy: ${ticks.length} quotes (${pairs.length} pairs${storyNote}), ${trades.length} trades${related}${notes.length ? `; ${notes.join("; ")}` : ""}`;
   } catch (error) {
     return `strategy failed: ${error instanceof Error ? error.message : "unknown"}`;
   }

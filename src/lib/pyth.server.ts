@@ -39,16 +39,69 @@ export function readTokenAnswer(body: unknown, now: number): BrowserToken | null
   return { token: b.access_token, expiresAt: Number.isFinite(at) ? at : now + TOKEN_TTL_S * 1000 };
 }
 
+/**
+ * weak3 (W4, 2026-12-23): one token shared by every server instance through kv, behind PYTH_SHARED_TOKEN_ON (false =
+ * today's behaviour: one token per instance). Health counted 811 mints a day on api:pyth-token although one instance
+ * needs at most about 110 (a 15-minute token replaced 2 minutes early); the rest are new instances each minting their
+ * own. The shared copy is read and written ONLY inside the database window (src/lib/tick-window.ts, minutes :00-:09
+ * and :30-:39), so the route never wakes the database outside it (the free compute quota ran out on 2026-12-05 when a
+ * pinger kept it awake); outside the window an instance mints as today. The kv value is the same short-lived browser
+ * token every visitor's page already receives; the key itself is never stored.
+ */
+export const PYTH_SHARED_TOKEN_ON = false;
+export const PYTH_SHARED_KEY = "pyth-browser-token";
+
+export type SharedStore = { get: () => Promise<BrowserToken | null>; put: (t: BrowserToken) => Promise<void> };
+
+/** The kv store of the shared token, or null outside the database window. Never throws: a failed read is a miss. */
+export async function sharedTokenStore(now: number): Promise<SharedStore | null> {
+  const { tickWindowOpen } = await import("./tick-window.ts");
+  if (!tickWindowOpen(new Date(now))) return null;
+  try {
+    const { getSql } = await import("./db.ts");
+    const sql = await getSql();
+    return {
+      get: async () => {
+        try {
+          const [row] = (await sql.query(`select value from kv where key = $1`, [PYTH_SHARED_KEY])) as unknown as Array<{ value: unknown }>;
+          const v = (typeof row?.value === "string" ? JSON.parse(row.value) : row?.value) as { token?: unknown; expiresAt?: unknown } | undefined;
+          return typeof v?.token === "string" && v.token && typeof v.expiresAt === "number" ? { token: v.token, expiresAt: v.expiresAt } : null;
+        } catch {
+          return null;
+        }
+      },
+      put: async (t) => {
+        try {
+          await sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`, [PYTH_SHARED_KEY, JSON.stringify(t)]);
+        } catch {
+          // A failed write only means the next instance mints its own, as today.
+        }
+      },
+    };
+  } catch {
+    return null;
+  }
+}
+
 /** The token handed to browsers: the cached one while it has over two minutes left, else a new one. Null with no key. */
-export async function browserToken(opts: { now?: number; fetch?: Fetch } = {}): Promise<BrowserToken | null> {
+export async function browserToken(opts: { now?: number; fetch?: Fetch; shared?: boolean; store?: (now: number) => Promise<SharedStore | null> } = {}): Promise<BrowserToken | null> {
   const now = opts.now ?? Date.now();
   if (cached && cached.expiresAt - now > TOKEN_MARGIN_MS) return cached;
   const k = key();
   if (!k) return null;
   if (inflight) return inflight;
   const f = opts.fetch ?? fetch;
+  const useShared = opts.shared ?? PYTH_SHARED_TOKEN_ON;
   inflight = (async () => {
+    const store = useShared ? await (opts.store ?? sharedTokenStore)(now).catch(() => null) : null;
     try {
+      if (store) {
+        const kept = await store.get();
+        if (kept && kept.expiresAt - now > TOKEN_MARGIN_MS) {
+          cached = kept;
+          return kept;
+        }
+      }
       const res = await f(PYTH_TOKEN_URL, {
         method: "POST",
         headers: { Authorization: `Bearer ${k}`, "Content-Type": "application/json" },
@@ -58,6 +111,7 @@ export async function browserToken(opts: { now?: number; fetch?: Fetch } = {}): 
       if (!res.ok) return null;
       const t = readTokenAnswer(await res.json(), now);
       if (t) cached = t;
+      if (t && store) await store.put(t);
       return t;
     } catch {
       return null;

@@ -1,3 +1,5 @@
+// weak3: first, so zod never probes for eval (src/lib/zod-jitless.ts).
+import "@/lib/zod-jitless";
 import { createRouter } from "@tanstack/react-router";
 import { AppErrorComponent } from "@/lib/error-component";
 import { previewPathRewrite } from "@/lib/preview-path-prefix";
