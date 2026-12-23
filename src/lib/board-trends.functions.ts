@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 // The Stocks page's 5- and 20-day change columns and its sector groups. Both come from what the site already stores:
 // the daily scan's `screen_days` rows (ret5, ret20, measured at that day's close) and the stock universe's sector.
@@ -135,7 +136,7 @@ export const loadBoardTrends = createServerFn({ method: "POST" })
       }
       return { day: kept.day, rows: out, unavailable: null, others, ...(toRead ? { toRead } : {}) };
     } catch (error) {
-      return { day: null, rows: {}, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+      return { day: null, rows: {}, unavailable: plainUnavailable(error, "The database did not answer.", "board-trends.functions.ts") };
     }
   });
 
@@ -169,6 +170,6 @@ export const loadSinceDay = createServerFn({ method: "POST" })
       }
       return { day: last, rows: out, unavailable: null };
     } catch (error) {
-      return { day: null, rows: {}, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+      return { day: null, rows: {}, unavailable: plainUnavailable(error, "The database did not answer.", "board-trends.functions.ts") };
     }
   });

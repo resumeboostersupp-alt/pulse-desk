@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { V2View } from "@/lib/explosive-v2.server";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { V2Card, V2StripRow, V2View } from "@/lib/explosive-v2.server";
 
@@ -14,6 +15,6 @@ export const loadExplosiveV2View = createServerFn({ method: "GET" }).handler(asy
     const { loadExplosiveV2 } = await import("@/lib/explosive-v2.server");
     return { view: await loadExplosiveV2(), unavailable: null };
   } catch (error) {
-    return { view: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { view: null, unavailable: plainUnavailable(error, "The database did not answer.", "explosive-v2.functions.ts") };
   }
 });

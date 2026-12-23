@@ -108,7 +108,8 @@ export const LATE_SQL = `select venue, id, event_id, category, to_char(entry_at 
 
 const num = (x: unknown): number | null => (x == null || !Number.isFinite(Number(x)) ? null : Number(x));
 
-function marksOf(raw: Array<Record<string, unknown>>): GradedMark[] {
+/** The record rows as graded marks (exported for audit15's recompute). */
+export function marksOf(raw: Array<Record<string, unknown>>): GradedMark[] {
   const out: GradedMark[] = [];
   for (const r of raw) {
     const price = num(r.price);

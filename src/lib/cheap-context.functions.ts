@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { CheapContextView } from "@/lib/cheap-context.server";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { CheapContextView } from "@/lib/cheap-context.server";
 
@@ -17,6 +18,6 @@ export const loadCheapContextBoard = createServerFn({ method: "GET" }).handler(a
     const { loadCheapContext } = await import("@/lib/cheap-context.server");
     return { view: await loadCheapContext(), unavailable: null };
   } catch (error) {
-    return { view: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { view: null, unavailable: plainUnavailable(error, "The database did not answer.", "cheap-context.functions.ts") };
   }
 });

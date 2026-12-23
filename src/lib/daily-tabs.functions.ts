@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { Follow } from "@/lib/daily-tabs";
 import { newYorkNow } from "@/lib/nyse-calendar";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 // Server reads for the Screener table, Volume spikes follow-through, Patterns thumbnails and Holdings at a glance.
 // The first two read the site's own store only (kv + screen_days); thumbnails read Yahoo's spark feed, the same
@@ -95,7 +96,7 @@ export const loadSpikeFollow = createServerFn({ method: "GET" }).handler(async (
     followKept = { at: Date.now(), value };
     return value;
   } catch (error) {
-    return { follow: {}, days: 0, first: null, last: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { follow: {}, days: 0, first: null, last: null, unavailable: plainUnavailable(error, "The database did not answer.", "daily-tabs.functions.ts") };
   }
 });
 

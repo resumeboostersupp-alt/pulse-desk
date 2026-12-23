@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { Account } from "@/lib/challenge";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type ChallengeResult = {
   account: Account | null;
@@ -40,6 +41,6 @@ export const loadChallenge = createServerFn({ method: "GET" }).handler(async ():
       .sort((a, b) => b.value - a.value);
     return { account, holdings, value: holdings.reduce((sum, h) => sum + h.value, account.cash), pricedAt, updatedAt: rows[0]?.at ?? null, unavailable: null };
   } catch (error) {
-    return { account: null, holdings: [], value: null, pricedAt: null, updatedAt: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { account: null, holdings: [], value: null, pricedAt: null, updatedAt: null, unavailable: plainUnavailable(error, "The database did not answer.", "challenge.functions.ts") };
   }
 });

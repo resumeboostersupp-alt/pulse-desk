@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import type { ModelBoard } from "@/lib/model-portfolio.server";
 import type { ModelPortfolioResults } from "@/lib/model-portfolio";
 import type { ModelPortfolioMonthlyResults } from "@/lib/model-portfolio-monthly-results";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { ModelBoard, LiveHolding, LiveSell, LiveBuy } from "@/lib/model-portfolio.server";
 
@@ -20,6 +21,6 @@ export const loadModelBoard = createServerFn({ method: "GET" }).handler(async ()
     const { loadModelPortfolio } = await import("@/lib/model-portfolio.server");
     return { board: await loadModelPortfolio(), unavailable: null, history, firstHistory };
   } catch (error) {
-    return { board: null, unavailable: error instanceof Error ? error.message : "The database did not answer.", history, firstHistory };
+    return { board: null, unavailable: plainUnavailable(error, "The database did not answer.", "model-portfolio.functions.ts"), history, firstHistory };
   }
 });

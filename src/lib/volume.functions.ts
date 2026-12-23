@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { studyFloorOf } from "@/lib/volume";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type SpikeItem = { symbol: string; name: string; sector: string; cap: number; ret1: number; z: number; volumeRatio: number; closeAt: number; close: number; kinds: string[]; volume?: number; avgVolume?: number; /** The stock's move over the next stored session, once it exists. */ next?: { day: string; ret1: number } | null };
 export type SpikesResult = {
@@ -56,6 +57,6 @@ export const loadSpikes = createServerFn({ method: "GET" }).handler(async (): Pr
       previous,
     };
   } catch (error) {
-    return { day: null, checked: 0, rows: [], unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { day: null, checked: 0, rows: [], unavailable: plainUnavailable(error, "The database did not answer.", "volume.functions.ts") };
   }
 });

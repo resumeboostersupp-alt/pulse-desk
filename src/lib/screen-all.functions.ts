@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { Snapshot } from "@/lib/screen-all";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 // The Screener's "every instrument" list: one cached snapshot of the stored fields (screen-all.server.ts). Store reads
 // only; live prices are read on the page from the shared stream.
@@ -11,7 +12,7 @@ export const loadScreenAll = createServerFn({ method: "GET" }).handler(async ():
     const [{ getSql }, { loadSnapshotFrom }] = await Promise.all([import("@/lib/db"), import("@/lib/screen-all.server")]);
     return await loadSnapshotFrom(await getSql());
   } catch (error) {
-    return { unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { unavailable: plainUnavailable(error, "The database did not answer.", "screen-all.functions.ts") };
   }
 });
 

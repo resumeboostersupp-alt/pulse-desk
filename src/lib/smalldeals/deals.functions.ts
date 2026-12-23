@@ -4,6 +4,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { DealsLoad } from "@/lib/smalldeals/view.server";
 import type { DealRow } from "@/lib/smalldeals/deals-view";
+import { plainUnavailable } from "../plain-unavailable.ts";
 
 export type { DealRow } from "@/lib/smalldeals/deals-view";
 export type SmallDealsLoad = { load: DealsLoad | null; unavailable: string | null };
@@ -14,7 +15,7 @@ export const loadSmallDeals = createServerFn({ method: "GET" }).handler(async ()
     const { loadDeals } = await import("@/lib/smalldeals/view.server");
     return { load: await loadDeals(await getSql()), unavailable: null };
   } catch (error) {
-    return { load: null, unavailable: error instanceof Error ? error.message.slice(0, 160) : "The database did not answer." };
+    return { load: null, unavailable: plainUnavailable(error, "The database did not answer.", "deals.functions.ts") };
   }
 });
 

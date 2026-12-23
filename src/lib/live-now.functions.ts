@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { LiveNow } from "@/lib/live-now.server";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { LiveNow, LiveHalt, LiveFlow, IntradayData } from "@/lib/live-now.server";
 
@@ -9,6 +10,6 @@ export const loadLiveNowFn = createServerFn({ method: "GET" }).handler(async ():
     const [{ getSql }, { loadLiveNow }] = await Promise.all([import("@/lib/db"), import("@/lib/live-now.server")]);
     return { now: await loadLiveNow(await getSql()), unavailable: null };
   } catch (error) {
-    return { now: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { now: null, unavailable: plainUnavailable(error, "The database did not answer.", "live-now.functions.ts") };
   }
 });

@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { IdIndex, StockIds } from "@/lib/catalyst-id.server";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { IdChip, IdIndex, StockIds } from "@/lib/catalyst-id.server";
 
@@ -9,7 +10,7 @@ export const loadCatalystIdIndex = createServerFn({ method: "GET" }).handler(asy
     const { catalystIndex } = await import("@/lib/catalyst-id.server");
     return { index: await catalystIndex(), unavailable: null };
   } catch (error) {
-    return { index: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { index: null, unavailable: plainUnavailable(error, "The database did not answer.", "catalyst-id.functions.ts") };
   }
 });
 
@@ -21,7 +22,7 @@ export const loadStockCatalystIds = createServerFn({ method: "POST" })
       const [{ getSql }, { stockCatalystIds }] = await Promise.all([import("@/lib/db"), import("@/lib/catalyst-id.server")]);
       return { ids: await stockCatalystIds(await getSql(), String(data?.symbol ?? "")), unavailable: null };
     } catch (error) {
-      return { ids: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+      return { ids: null, unavailable: plainUnavailable(error, "The database did not answer.", "catalyst-id.functions.ts") };
     }
   });
 

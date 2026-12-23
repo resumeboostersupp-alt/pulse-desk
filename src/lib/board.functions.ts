@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { AlertsView, BoardStore } from "@/lib/board.server";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { AlertsView, BoardSignal, BoardStore, Firing } from "@/lib/board.server";
 export type { AlertEvent, ForwardRecord, ScoreRow } from "@/lib/board";
@@ -15,7 +16,7 @@ export const loadBoardView = createServerFn({ method: "GET" }).handler(async ():
     const [{ getSql }, { loadBoardToday }] = await Promise.all([import("@/lib/db"), import("@/lib/board.server")]);
     return { board: await loadBoardToday(await getSql()), unavailable: null };
   } catch (error) {
-    return { board: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { board: null, unavailable: plainUnavailable(error, "The database did not answer.", "board.functions.ts") };
   }
 });
 

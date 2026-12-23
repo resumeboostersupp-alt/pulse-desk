@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { HaltsBoard } from "@/lib/halts.server";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { HaltsBoard, HaltRow } from "@/lib/halts.server";
 
@@ -11,7 +12,7 @@ export const loadHaltsBoard = createServerFn({ method: "GET" }).handler(async ()
     const { loadHalts } = await import("@/lib/halts.server");
     return { board: await loadHalts(), unavailable: null };
   } catch (error) {
-    return { board: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { board: null, unavailable: plainUnavailable(error, "The database did not answer.", "halts.functions.ts") };
   }
 });
 

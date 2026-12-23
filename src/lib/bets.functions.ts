@@ -4,6 +4,7 @@ import type { BetDetail } from "@/lib/bet-detail.server";
 import type { MediaRead } from "@/lib/bet-media";
 import type { OutsideReads } from "@/lib/outside.server";
 import type { OutsideRecord } from "@/lib/outside-record";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type BetsResult = BetPage & { unavailable: string | null };
 
@@ -31,7 +32,7 @@ export const loadBets = createServerFn({ method: "POST" })
       const { getSql } = await import("@/lib/db");
       sql = await getSql();
     } catch (error) {
-      return { rows: [], total: 0, asOf: null, cover: null, counts: [], categories: [], unavailable: error instanceof Error ? error.message : "The database did not answer." };
+      return { rows: [], total: 0, asOf: null, cover: null, counts: [], categories: [], unavailable: plainUnavailable(error, "The database did not answer.", "bets.functions.ts") };
     }
     const { searchBets } = await import("@/lib/bets.server");
     return { ...(await searchBets(sql, data)), unavailable: null };
@@ -123,7 +124,7 @@ export const loadQuestions = createServerFn({ method: "POST" })
       const { getSql } = await import("@/lib/db");
       sql = await getSql();
     } catch (error) {
-      return { rows: [], total: 0, asOf: null, cover: null, counts: [], categories: [], unavailable: error instanceof Error ? error.message : "The database did not answer." };
+      return { rows: [], total: 0, asOf: null, cover: null, counts: [], categories: [], unavailable: plainUnavailable(error, "The database did not answer.", "bets.functions.ts") };
     }
     const [{ searchQuestions }, { cachedRead }] = await Promise.all([import("@/lib/bets.server"), import("@/lib/store/cached-read.server")]);
     // pipeline2: one page of questions is a pass over every open bet (1.7 s a call, the costliest page statement on

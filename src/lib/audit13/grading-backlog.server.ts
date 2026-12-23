@@ -37,10 +37,32 @@ export type BacklogRow = {
 export type Backlog = {
   at: string;
   /** Per exchange: how many bets health counts as on us, and how many for each queue state. */
-  counts: Array<{ venue: string; onUs: number; byQueue: Record<string, number>; oldestClose: string | null }>;
+  counts: Array<{ venue: string; onUs: number; byQueue: Record<string, number>; oldestClose: string | null; health?: HealthAgreement }>;
   rows: BacklogRow[];
   note: string;
 };
+
+/**
+ * audit15: /api/health's own "waiting on us" figure read beside the rows. Since audit14 health counts a bet by its
+ * latest close, as gradeBets takes it, so health's figure should equal these rows less those "latest close ahead".
+ * `agrees` false names a rule the two no longer share (audit14 found one: earliest against latest close).
+ */
+export type HealthAgreement = { waitingOnUs: number; expected: number; agrees: boolean };
+
+/** Adds health's figure to each exchange's counts (an exchange only health counts gets a row of its own). Pure. */
+export function withHealth(b: Backlog, health: ReadonlyArray<{ venue: string; on_us: unknown }>, venue = ""): Backlog {
+  const counts = [...b.counts];
+  for (const h of health) {
+    if (venue && h.venue !== venue) continue;
+    if (!counts.some((c) => c.venue === h.venue) && Number(h.on_us) > 0) counts.push({ venue: h.venue, onUs: 0, byQueue: {}, oldestClose: null });
+  }
+  for (const c of counts) {
+    const waitingOnUs = Number(health.find((h) => h.venue === c.venue)?.on_us ?? 0) || 0;
+    const expected = c.onUs - (c.byQueue["latest close ahead"] ?? 0);
+    c.health = { waitingOnUs, expected, agrees: waitingOnUs === expected };
+  }
+  return { ...b, counts };
+}
 
 const iso = (col: string) => `to_char(${col} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')`;
 
@@ -125,5 +147,9 @@ export async function readBacklog(sql: Sql, opts: { venue?: string; limit?: numb
   const venue = opts.venue === "kalshi" || opts.venue === "polymarket" ? opts.venue : "";
   const limit = Math.max(1, Math.min(500, Math.round(opts.limit ?? 200)));
   const raw = (await sql.query(backlogSql(), [venue])) as unknown as Array<Record<string, unknown>>;
-  return foldBacklog(raw, limit);
+  const folded = foldBacklog(raw, limit);
+  // audit15: health's own figure, by its own SQL, so a rule the two stop sharing shows here as agrees: false.
+  const { waitingSql } = await import("../bets-health.server.ts");
+  const health = (await sql.query(waitingSql()).catch(() => null)) as Array<{ venue: string; on_us: unknown }> | null;
+  return health ? withHealth(folded, health, venue) : folded;
 }

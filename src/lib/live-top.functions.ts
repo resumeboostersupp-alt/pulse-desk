@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { LiveTop } from "@/lib/live-top.server";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { LiveTop, BetMove } from "@/lib/live-top.server";
 
@@ -9,6 +10,6 @@ export const loadLiveTopFn = createServerFn({ method: "GET" }).handler(async ():
     const [{ getSql }, { loadLiveTop }] = await Promise.all([import("@/lib/db"), import("@/lib/live-top.server")]);
     return { top: await loadLiveTop(await getSql()), unavailable: null };
   } catch (error) {
-    return { top: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { top: null, unavailable: plainUnavailable(error, "The database did not answer.", "live-top.functions.ts") };
   }
 });

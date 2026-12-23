@@ -2,6 +2,7 @@
 // page, from the dates the site already keeps (kv catalysts:<SYMBOL>; next-earnings.server.ts). No new source.
 import { createServerFn } from "@tanstack/react-start";
 import type { NextEarnings } from "@/lib/next-earnings";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type EarningsFor = { today: string; earnings: Record<string, NextEarnings> } | { unavailable: string };
 
@@ -16,6 +17,6 @@ export const loadNextEarnings = createServerFn({ method: "POST" })
       const today = newYorkNow(Date.now()).day;
       return { today, earnings: await readNextEarnings(await getSql(), data.symbols, today) };
     } catch (error) {
-      return { unavailable: error instanceof Error ? error.message.slice(0, 160) : "The database did not answer." };
+      return { unavailable: plainUnavailable(error, "The database did not answer.", "next-earnings.functions.ts") };
     }
   });

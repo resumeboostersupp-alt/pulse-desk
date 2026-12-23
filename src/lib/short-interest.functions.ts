@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { ShortInterestLoad } from "@/lib/short-interest.server";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { ShortInterestLoad } from "@/lib/short-interest.server";
 export type { Reading, SiBoard } from "@/lib/short-interest";
@@ -16,7 +17,7 @@ export const loadShortInterestBoard = createServerFn({ method: "GET" }).handler(
     const { loadShortInterest } = await import("@/lib/short-interest.server");
     return { load: await loadShortInterest(), unavailable: null };
   } catch (error) {
-    return { load: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { load: null, unavailable: plainUnavailable(error, "The database did not answer.", "short-interest.functions.ts") };
   }
 });
 

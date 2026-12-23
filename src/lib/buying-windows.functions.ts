@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { WindowFacts, WindowsStore } from "@/lib/buying-windows.server";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { WindowFacts, WindowsStore } from "@/lib/buying-windows.server";
 
@@ -15,6 +16,6 @@ export const loadBuyingWindowsView = createServerFn({ method: "GET" }).handler(a
     const why = store ? await loadWindowFacts(sql, store).catch(() => null) : null;
     return { store, unavailable: null, why };
   } catch (error) {
-    return { store: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { store: null, unavailable: plainUnavailable(error, "The database did not answer.", "buying-windows.functions.ts") };
   }
 });

@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { ChainLoad } from "@/lib/options-chain.server";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { ChainLoad, ChainView } from "@/lib/options-chain.server";
 
@@ -15,6 +16,6 @@ export const loadOptionChain = createServerFn({ method: "GET" })
       const { loadChainView } = await import("@/lib/options-chain.server");
       return await loadChainView(data.symbol, data.expiry);
     } catch (error) {
-      return { view: null, unavailable: error instanceof Error ? error.message : "The chain could not be read." };
+      return { view: null, unavailable: plainUnavailable(error, "The chain could not be read.", "options-chain.functions.ts") };
     }
   });

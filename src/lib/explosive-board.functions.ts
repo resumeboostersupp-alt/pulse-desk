@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { BoardLoad } from "@/lib/explosive-board.server";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { BoardLoad, ExplosiveBoard } from "@/lib/explosive-board.server";
 
@@ -15,6 +16,6 @@ export const loadExplosiveBoardView = createServerFn({ method: "GET" }).handler(
     const { loadExplosiveBoard } = await import("@/lib/explosive-board.server");
     return { load: await loadExplosiveBoard(), unavailable: null };
   } catch (error) {
-    return { load: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { load: null, unavailable: plainUnavailable(error, "The database did not answer.", "explosive-board.functions.ts") };
   }
 });

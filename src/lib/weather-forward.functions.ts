@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { WeatherForwardResult } from "@/lib/weather-forward.server";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { WeatherForwardResult } from "@/lib/weather-forward.server";
 
@@ -11,6 +12,6 @@ export const loadWeatherForward = createServerFn({ method: "GET" }).handler(asyn
     const { loadWeatherForwardRecord } = await import("@/lib/weather-forward.server");
     return { result: await loadWeatherForwardRecord(), unavailable: null };
   } catch (error) {
-    return { result: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { result: null, unavailable: plainUnavailable(error, "The database did not answer.", "weather-forward.functions.ts") };
   }
 });

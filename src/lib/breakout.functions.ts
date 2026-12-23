@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { BreakoutRadarView, ChecklistView } from "@/lib/breakout-forward.server";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { BreakoutRadarView, ChecklistView, RadarStore } from "@/lib/breakout-forward.server";
 
@@ -15,7 +16,7 @@ export const loadBreakoutRadarBoard = createServerFn({ method: "GET" }).handler(
     const { loadBreakoutRadar } = await import("@/lib/breakout-forward.server");
     return { view: await loadBreakoutRadar(), unavailable: null };
   } catch (error) {
-    return { view: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { view: null, unavailable: plainUnavailable(error, "The database did not answer.", "breakout.functions.ts") };
   }
 });
 
@@ -39,6 +40,6 @@ export const loadBreakoutChecklistFor = createServerFn({ method: "POST" })
       const { loadBreakoutChecklist } = await import("@/lib/breakout-forward.server");
       return { view: await loadBreakoutChecklist(data.id, data.kind as "equity" | "crypto" | "futures", data.name), unavailable: null };
     } catch (error) {
-      return { view: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+      return { view: null, unavailable: plainUnavailable(error, "The database did not answer.", "breakout.functions.ts") };
     }
   });

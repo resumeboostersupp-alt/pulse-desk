@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { EvidenceCount, EvidenceView } from "@/lib/evidence.server";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { EvidenceCount, EvidenceView, FamilyRow, BesideLine } from "@/lib/evidence.server";
 
@@ -11,7 +12,7 @@ export const loadEvidence = createServerFn({ method: "POST" })
       const [{ getSql }, { evidenceFor }] = await Promise.all([import("@/lib/db"), import("@/lib/evidence.server")]);
       return { view: await evidenceFor(await getSql(), String(data?.symbol ?? "")), unavailable: null };
     } catch (error) {
-      return { view: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+      return { view: null, unavailable: plainUnavailable(error, "The database did not answer.", "evidence.functions.ts") };
     }
   });
 

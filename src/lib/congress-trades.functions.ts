@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { CongressBuy, CongressFilters, CongressLean, CongressMember, CongressPage, CongressStock, CongressSummary, LeanFilters } from "@/lib/congress-trades.server";
 import type { StockActivity } from "@/lib/congress-signals";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { CongressBuy, CongressFilters, CongressPage, CongressSummary, TradeView, SeatView, ScannedView, CongressMeta, CongressStock, CongressMember, MostTraded, MemberRow, LateRow, StockMemberRow } from "@/lib/congress-trades.server";
 export type { StockActivity, StockSum, MemberSum, GroupSum, Cluster } from "@/lib/congress-signals";
@@ -62,7 +63,7 @@ export const loadCongressTrades = createServerFn({ method: "GET" })
       const { loadCongressPageFrom } = await import("@/lib/congress-trades.server");
       return { page: await loadCongressPageFrom(await getSql(), data), unavailable: null };
     } catch (error) {
-      return { page: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+      return { page: null, unavailable: plainUnavailable(error, "The database did not answer.", "congress-trades.functions.ts") };
     }
   });
 
@@ -102,7 +103,7 @@ export const loadCongressSummary = createServerFn({ method: "GET" })
       const { loadCongressSummaryFrom } = await import("@/lib/congress-trades.server");
       return { summary: await loadCongressSummaryFrom(await getSql(), { days: data.days }), unavailable: null };
     } catch (error) {
-      return { summary: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+      return { summary: null, unavailable: plainUnavailable(error, "The database did not answer.", "congress-trades.functions.ts") };
     }
   });
 
@@ -131,7 +132,7 @@ export const loadCongressStock = createServerFn({ method: "GET" })
       const { loadCongressStockFrom } = await import("@/lib/congress-trades.server");
       return { stock: await loadCongressStockFrom(await getSql(), data.ticker), unavailable: null };
     } catch (error) {
-      return { stock: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+      return { stock: null, unavailable: plainUnavailable(error, "The database did not answer.", "congress-trades.functions.ts") };
     }
   });
 
@@ -168,7 +169,7 @@ export const loadCongressLean = createServerFn({ method: "GET" })
       const { loadCongressLeanFrom } = await import("@/lib/congress-trades.server");
       return { lean: await loadCongressLeanFrom(await getSql(), data), unavailable: null };
     } catch (error) {
-      return { lean: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+      return { lean: null, unavailable: plainUnavailable(error, "The database did not answer.", "congress-trades.functions.ts") };
     }
   });
 

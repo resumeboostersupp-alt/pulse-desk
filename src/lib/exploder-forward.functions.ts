@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { ExploderForwardBoard } from "@/lib/exploder-forward.server";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { ExploderForwardBoard, ExploderForwardPick } from "@/lib/exploder-forward.server";
 
@@ -16,6 +17,6 @@ export const loadExploderForwardBoard = createServerFn({ method: "GET" }).handle
     const { loadExploderForward } = await import("@/lib/exploder-forward.server");
     return { board: await loadExploderForward(), unavailable: null };
   } catch (error) {
-    return { board: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { board: null, unavailable: plainUnavailable(error, "The database did not answer.", "exploder-forward.functions.ts") };
   }
 });

@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { ExamRecord } from "@/lib/exam-ledger.server";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { ExamRecord } from "@/lib/exam-ledger.server";
 export type { ExamSummary } from "@/lib/exam-ledger";
@@ -10,6 +11,6 @@ export const loadExams = createServerFn({ method: "GET" }).handler(async (): Pro
     const { loadExamRecord } = await import("@/lib/exam-ledger.server");
     return await loadExamRecord();
   } catch (error) {
-    return { summaries: [], unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    return { summaries: [], unavailable: plainUnavailable(error, "The database did not answer.", "exam-ledger.functions.ts") };
   }
 });

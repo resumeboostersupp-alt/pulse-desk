@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { OpensSummary } from "@/lib/tab-opens";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 // The tab-open counter's two calls (nextlevel bet 5 part 1). Counts only; see src/lib/tab-opens.ts.
 
@@ -21,7 +22,7 @@ export const postTabOpens = createServerFn({ method: "POST" })
       return { stored: rows.length, unavailable: null };
     } catch (error) {
       // The database did not answer: the browser keeps its counts and sends them again later.
-      return { stored: 0, unavailable: error instanceof Error ? error.message.slice(0, 160) : "The database did not answer." };
+      return { stored: 0, unavailable: plainUnavailable(error, "The database did not answer.", "tab-opens.functions.ts") };
     }
   });
 
@@ -35,6 +36,6 @@ export const loadTabOpens = createServerFn({ method: "GET" }).handler(async (): 
     const rows = (await sql.query(`select to_char(day, 'YYYY-MM-DD') as day, tab, view, opens::int as n from tab_opens where day >= current_date - $1::int`, [OPENS_KEEP_DAYS + 1])) as unknown as Array<{ day: string; tab: string; view: string; n: number }>;
     return { summary: summarizeOpens(rows.map((r) => ({ ...r, n: Number(r.n) })), Date.now()), unavailable: null };
   } catch (error) {
-    return { summary: null, unavailable: error instanceof Error ? error.message.slice(0, 160) : "The database did not answer." };
+    return { summary: null, unavailable: plainUnavailable(error, "The database did not answer.", "tab-opens.functions.ts") };
   }
 });

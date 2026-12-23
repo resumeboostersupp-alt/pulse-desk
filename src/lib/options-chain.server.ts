@@ -13,6 +13,7 @@ import { isMarketOpen } from "@/lib/nyse-calendar";
 import { AlpacaRefused, alpacaKeys, fetchStockSnapshots } from "@/lib/outside/alpaca";
 import { ALPACA_TRADING_HOST, fetchChainPages, fetchOpenInterest, OPTIONS_FEED_LABEL, withOpenInterest, type LiveContract } from "@/lib/outside/alpaca-options";
 import { expiriesOf, termStructure, type TermPoint } from "@/lib/options-chain";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 const PAUSE_KEY = "options-alpaca-pause";
 const OI_PAUSE_KEY = "options-alpaca-oi-pause";
@@ -116,7 +117,7 @@ export async function loadChainView(rawSymbol: string, rawExpiry: string | null,
         }
       } catch (error) {
         if (error instanceof AlpacaRefused) await notePause(sql, PAUSE_KEY, error.status, now);
-        if (!overview) return { view: null, unavailable: error instanceof Error ? error.message : "Alpaca did not answer." };
+        if (!overview) return { view: null, unavailable: plainUnavailable(error, "Alpaca did not answer.", "options-chain.server.ts") };
       }
     }
   }
