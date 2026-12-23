@@ -2,6 +2,7 @@
 // stores: the board, the alert events and the scoreboard it keeps, and the one-row reads the pages make. No network.
 //
 //   node --experimental-strip-types --test src/lib/board.server.test.ts
+import "../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

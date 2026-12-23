@@ -1,4 +1,5 @@
 // tabs24: every tab, next round. Each block names the live-check row it answers.
+import "../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

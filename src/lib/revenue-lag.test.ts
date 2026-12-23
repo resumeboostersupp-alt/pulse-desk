@@ -1,3 +1,4 @@
+import "../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import { closeAfter } from "./test-pglite.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";

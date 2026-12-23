@@ -1,6 +1,7 @@
 // Tabs upgrade 2026-12-07: the pure helpers (thumbnails from the stored scan, opening rows on the Chart, failed-feed
 // lines, "showing N of M", sorting, saved views), the batched Futures and Currencies reads, and the Model page's
 // connection-report plan. No network: every reader is a fake.
+import "../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { failedFeedLine, findBoardRow, liveKindToQuoteKind, readSavedView, showingLine, sortBy, thumbCloses, thumbsToAsk, THUMB_SESSIONS } from "./tabs-upgrade.ts";

@@ -1,3 +1,4 @@
+import "../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CHECK_MS, CONNECT_TIMEOUT_MS, FLUSH_MS, IDLE_CLOSE_MS, StreamClient, STREAM_URLS, type SocketLike } from "./stream-client.ts";

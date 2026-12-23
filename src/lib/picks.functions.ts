@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { PicksBoard } from "@/lib/picks.server";
 import type { PicksResults } from "@/lib/picks-engine";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { PicksBoard, PicksState, BuyPick, AvoidPick, PickReading, PickNote, StopHit, NamedSell, NamedBuy, PicksRecord, PicksTally, Judgement } from "@/lib/picks.server";
 
@@ -18,6 +19,6 @@ export const loadPicksBoard = createServerFn({ method: "GET" }).handler(async ()
     const { loadPicks } = await import("@/lib/picks.server");
     return { board: await loadPicks(), unavailable: null, history };
   } catch (error) {
-    return { board: null, unavailable: error instanceof Error ? error.message : "The database did not answer.", history };
+    return { board: null, unavailable: plainUnavailable(error, "The database did not answer.", "picks.functions.ts"), history };
   }
 });

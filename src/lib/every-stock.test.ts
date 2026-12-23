@@ -1,6 +1,7 @@
 // Every stock and asset on the board (owner 2026-12-07: "We need live tickers on everything. Fix this and add every
 // stock and asset"): the widened Stocks board, Toronto listings and their session, the stream's priority order and the
 // stream/poll wording. No network.
+import "../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { aliasImports } from "./test-pglite.ts";

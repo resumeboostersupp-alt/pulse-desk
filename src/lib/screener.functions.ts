@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import type { ScreenBoard } from "@/lib/ledger.server";
 import type { PremarketScan } from "@/lib/premarket";
 import type { WideScanSummary } from "@/lib/symbol-master";
+import { plainUnavailable } from "./plain-unavailable.ts";
 
 export type { ScreenBoard, ScreenRow, ScreenTally } from "@/lib/ledger.server";
 
@@ -35,7 +36,7 @@ export const loadScreener = createServerFn({ method: "GET" }).handler(async (): 
     for (const market of universe.markets) if (wanted.has(market.s)) names[market.s] = market;
     return { board, unavailable: null, names, universe: size, premarket, wide };
   } catch (error) {
-    return { board: null, unavailable: error instanceof Error ? error.message : "The database did not answer.", names: {}, universe: size, premarket: { scan: null, connected: false }, wide: null };
+    return { board: null, unavailable: plainUnavailable(error, "The database did not answer.", "screener.functions.ts"), names: {}, universe: size, premarket: { scan: null, connected: false }, wide: null };
   }
 });
 

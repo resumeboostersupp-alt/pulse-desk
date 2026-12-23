@@ -2,6 +2,7 @@
 // in the store and marked, every reader takes it once; a payment over 25% of its month's close is judged by
 // Marketstack's list. Rows are the shapes of the standing check's 2026-12-22 examples (BMW.XETRA 1.9 on 2021-05-13 and
 // 05-14, JKHY 0.55 on 2024-05-24 and 05-28; AD 23 on 2025-08-20 against a 53.83 close, its special after a sale).
+import "../../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

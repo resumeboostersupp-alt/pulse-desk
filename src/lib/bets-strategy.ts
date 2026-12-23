@@ -70,7 +70,34 @@ export function legFee(venue: string, p: number, rate: number | null | undefined
   if (!(p > 0 && p < 1) || !(contracts > 0)) return 0;
   if (venue === "kalshi") return (kalshiOrderFee(p, contracts, kalshiRateOf(rate)) ?? 0) / contracts;
   const r = typeof rate === "number" && Number.isFinite(rate) ? (rate > 0 && rate < 1 ? rate : 0) : POLY_RATE_CEILING;
-  return Math.round(contracts * r * p * (1 - p) * 1e5) / 1e5 / contracts;
+  // audit16: a hair added before rounding, as kalshiOrderFee takes one off before rounding up, so that an exact half
+  // (rate 0.05 at 3.7c: 0.178155 on 100 contracts) rounds up as the published rule and the database do, not down because
+  // floating point holds it as 17815.4999999. The live value check named 6 of 4,000 quotes off by 1e-7 a share on 12-23.
+  return Math.round(contracts * r * p * (1 - p) * 1e5 + 1e-6) / 1e5 / contracts;
+}
+
+/**
+ * audit16: the gap list's cross pair from both stored quotes (bets.server.ts betGaps): "yes" where it is cheaper to buy,
+ * "no" on the other at one dollar less its bid, and what is left after both legs' fees, each a one-contract order at its
+ * own market's rate (legFee). At most one way has a gap above zero (the two gaps add to minus both spreads), so the way
+ * with the bigger gap before fees is also the better one after them. Pure; the gap recompute check calls it.
+ */
+export function crossLegs(kBid: number, kAsk: number, kRate: number | null | undefined, pBid: number, pAsk: number, pRate: number | null | undefined): { cheap: "kalshi" | "polymarket"; gap: number; net: number } {
+  const cheap = pBid - kAsk >= kBid - pAsk ? "kalshi" : "polymarket";
+  const gap = cheap === "kalshi" ? pBid - kAsk : kBid - pAsk;
+  const net = gap - (cheap === "kalshi" ? legFee("kalshi", kAsk, kRate) + legFee("polymarket", 1 - pBid, pRate) : legFee("kalshi", 1 - kBid, kRate) + legFee("polymarket", pAsk, pRate));
+  return { cheap, gap, net };
+}
+
+/**
+ * audit16: the fee of betting against every outcome of a one-winner question: a No on each at one dollar less its bid,
+ * `contracts` each, at each outcome's own rate (legFee: Kalshi's order fee rounded up to the cent, Polymarket's listed
+ * rate, the 5% ceiling when not stored). Before, the stored list charged Kalshi's rate unrounded and Polymarket nothing,
+ * and the live check charged the rate unrounded on both: a field of ten 11-cent bids showed 3 cents a set left over
+ * where the published fees leave none.
+ */
+export function fieldFee(venue: string, legs: ReadonlyArray<{ bid: number; rate: number | null | undefined }>, contracts = 1): number {
+  return legs.reduce((sum, leg) => sum + (leg.bid > 0 && leg.bid < 1 ? legFee(venue, 1 - leg.bid, leg.rate, contracts) : 0), 0);
 }
 
 /**

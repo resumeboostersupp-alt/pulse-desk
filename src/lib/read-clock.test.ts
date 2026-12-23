@@ -2,6 +2,7 @@
 // feed loaders and the collector's warm step.
 //
 //   node --experimental-strip-types --test src/lib/read-clock.test.ts
+import "../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { READ_CLOCKS, RELEASE_EVERY_MS, readClockFor, readEveryMs, releaseWindowOpen } from "./read-clock.ts";

@@ -4,7 +4,7 @@
 // judge the picture are in src/lib/bets-health.ts.
 import type { Sql } from "@/lib/db";
 import { COUNTS_KEY_PREFIX, isKeptCounts, sumCounts } from "@/lib/exchange-pacer";
-import { parseKept, isCover, keptPause, keyHost, overdueSql, FIELD_RULE_SQL, BET_FIELDS_STATE_KEY, fieldsFresh, isBetFieldsState } from "@/lib/bets-guard";
+import { parseKept, isCover, keptPause, keyHost, overdueSql, BEST_BET_LEGS_SQL, FIELD_RULE_SQL, BET_FIELDS_STATE_KEY, fieldsFresh, isBetFieldsState } from "@/lib/bets-guard";
 import { VENUES, venueOfHost, type BetsPicture, type CollectorNote, type ObservationRow, type SourceRow, type Venue, type VenuePicture } from "@/lib/bets-health";
 
 /** How far back the grading queue is counted: past the two-week void rule and the broken line of fifteen days. */
@@ -196,7 +196,11 @@ export function waitingSql(): string {
                    union all select venue, id, closes_at from bet_verdicts where graded_at is null and closes_at > now() - interval '${WAIT_WINDOW_DAYS} days'
                    union all select other_venue, other_id, closes_at from bet_verdicts where graded_at is null and other_id is not null and closes_at > now() - interval '${WAIT_WINDOW_DAYS} days'
                    -- polish1: the Kalshi 91-99c maker test's markets are in gradeBets's queue too (bets13, maker_markets).
-                   union all select 'kalshi', ticker, close_at from maker_markets where close_at > now() - interval '${WAIT_WINDOW_DAYS} days') m
+                   union all select 'kalshi', ticker, close_at from maker_markets where close_at > now() - interval '${WAIT_WINDOW_DAYS} days'
+                   -- audit16: the two sources gradeBets takes that this count left out (gradeBets's own SQL, bets.server.ts):
+                   -- the bets a family member tracks by hand, and both legs (and the other listing) of a written best bet.
+                   union all select venue, id, closes_at from tracked_bets where closes_at > now() - interval '${WAIT_WINDOW_DAYS} days'
+                   union all ${BEST_BET_LEGS_SQL(WAIT_WINDOW_DAYS)}) m
              group by m.venue, m.id) g
            left join bets b on b.venue = g.venue and b.id = g.id
            -- the close filter first, so the result lookup runs only for bets whose latest close has passed

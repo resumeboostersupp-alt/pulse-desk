@@ -4,8 +4,8 @@
 //   1. scripts/no-real-fetch.mjs, a preload that makes any request to a host other than this machine throw (used by
 //      the audit15 suite's children; any builder can run tests with NODE_OPTIONS="--import ./scripts/no-real-fetch.mjs");
 //   2. this file: a src test that imports a module calling fetch (a reader) must replace fetch (globalThis.fetch = …,
-//      mock.method(globalThis, "fetch"), an injected fetch or getter) or load the preload. The tests that did not on
-//      2026-12-23 are listed in KNOWN (most import a reader only for its pure helpers); the list may only shrink.
+//      mock.method(globalThis, "fetch"), an injected fetch or getter) or load the preload. The 50 tests that did not on
+//      2026-12-23 import the preload first since audit16; KNOWN is empty and may never grow.
 // Static, no network, a second or so.
 import assert from "node:assert/strict";
 import { execSync } from "node:child_process";
@@ -16,59 +16,11 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 
-/** Tests that imported a reader without a fake network on 2026-12-23. Remove a line when its test gets one; never add. */
-export const KNOWN = [
-  "src/lib/asset-context.test.ts",
-  "src/lib/audit13/data.test.ts",
-  "src/lib/bet-media/recall-v4.test.ts",
-  "src/lib/bet-models/bet-models.test.ts",
-  "src/lib/bet-models/reference.server.test.ts",
-  "src/lib/bets12.test.ts",
-  "src/lib/board.server.test.ts",
-  "src/lib/catalysts6/calendar6.test.ts",
-  "src/lib/commodities3.test.ts",
-  "src/lib/dataaudit4.test.ts",
-  "src/lib/dataaudit6.server.test.ts",
-  "src/lib/dataaudit6.test.ts",
-  "src/lib/datacheck1/page-answer-why.test.ts",
-  "src/lib/datacheck2/dividends.test.ts",
-  "src/lib/drivers-pack.test.ts",
-  "src/lib/drivers-readings.server.test.ts",
-  "src/lib/drivers.server.test.ts",
-  "src/lib/every-stock.test.ts",
-  "src/lib/exchange-board.test.ts",
-  "src/lib/explosive-assets.test.ts",
-  "src/lib/explosive-canttell.test.ts",
-  "src/lib/explosive-direction-forward.server.test.ts",
-  "src/lib/fast-lane.test.ts",
-  "src/lib/live-bridge.test.ts",
-  "src/lib/live-monitor.test.ts",
-  "src/lib/nfl2-audit.test.ts",
-  "src/lib/outside-observe.test.ts",
-  "src/lib/outside/deribit-options.test.ts",
-  "src/lib/outside/deribit.test.ts",
-  "src/lib/outside/gdpnow.test.ts",
-  "src/lib/outside/google-news.test.ts",
-  "src/lib/outside/hackernews.test.ts",
-  "src/lib/pipeline6.test.ts",
-  "src/lib/prev-close.test.ts",
-  "src/lib/price-audit.test.ts",
-  "src/lib/read-clock.test.ts",
-  "src/lib/revenue-lag.test.ts",
-  "src/lib/roll-clean-direction.server.test.ts",
-  "src/lib/roll-clean-direction.test.ts",
-  "src/lib/sec-history.test.ts",
-  "src/lib/signals/world-indexes.server.test.ts",
-  "src/lib/stream-client.test.ts",
-  "src/lib/stream-robust.test.ts",
-  "src/lib/stream-room.test.ts",
-  "src/lib/tabs-upgrade.test.ts",
-  "src/lib/tabs24.test.ts",
-  "src/lib/tabs25.test.ts",
-  "src/lib/tabs31.test.ts",
-  "src/lib/tabs34/tabs.test.ts",
-  "src/lib/tabs7.test.ts",
-];
+/**
+ * Tests that imported a reader without a fake network on 2026-12-23 (50 then). audit16 gave every one the guard as
+ * its first import (import ".../scripts/no-real-fetch.mjs"), so the list is empty; it may never grow.
+ */
+export const KNOWN = [];
 
 const STUBBED = /globalThis\.fetch\s*=|mock\.method\(\s*globalThis\s*,\s*["']fetch|no-real-fetch|fetchImpl|fetcher|\bget\s*:|\bfetch\s*:|\bfetch\s*=/;
 

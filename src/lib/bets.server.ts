@@ -6,7 +6,7 @@ import { spellCities } from "@/lib/bet-media/teams";
 import { rungOf, easierOf, type Rung, quoteOf, kalshiSeriesRate, applySeriesFees, fromKalshi, fromPolymarket, polymarketFeeRate, sureRecord, type Bet, type GradedMark, type SureBand } from "@/lib/bets";
 import type { Sql } from "@/lib/db";
 import { GAP_PAIRS_SQL } from "@/lib/bet-gap-sql";
-import { ladderFee, legFee } from "@/lib/bets-strategy";
+import { crossLegs, fieldFee, ladderFee } from "@/lib/bets-strategy";
 import { cashEarned, ruleFlags, rulesDiffer, walkPair, type Leg, type Level, type Step } from "@/lib/gap-math";
 import { fieldComplete, fieldLocked, findDeadlinePairs, findFieldYes, findThresholdPairs, pairLocked, type LockedRow, type StoredBet } from "@/lib/mispriced";
 import { asOfFor, BET_FIELDS_STATE_KEY, cleanBets, emptyRead, FIELD_RULE_SQL, eventsRead, fieldsDue, fieldsFresh, isBetFieldsState, type BetFieldsState, EXCHANGE_HOST, exchangeRefusals, getJson as fetchJson, gradeChecks, gradeRows, isCover, overdueSql, recheckSql, isRefusal, kalshiStep, keptPause, keyHost, mayPrunePass, notePause, openOnExchange, parseKept, pastCeiling, pausesNow, polymarketGradeUrl, readKalshiMarkets, readPolymarketMarkets, staleListedIds, timeLeft } from "@/lib/bets-guard";
@@ -1058,7 +1058,8 @@ async function checkFields(fields: FieldGap[], deadline = Date.now() + 15000): P
     if (!legs.length || legs.some((leg) => !leg)) continue;
     const held = (legs as Array<{ bid: number | null; size: number | null; rate: number }>).filter((leg) => leg.bid != null) as Array<{ bid: number; size: number | null; rate: number }>;
     const bids = held.reduce((sum, leg) => sum + leg.bid, 0);
-    const fees = held.reduce((sum, leg) => sum + leg.rate * leg.bid * (1 - leg.bid), 0);
+    // audit16: the published fee per venue (fieldFee: Kalshi's order fee rounded up to the cent), one contract a leg.
+    const fees = fieldFee(field.venue, held);
     const sizes = held.map((leg) => leg.size);
     field.live = { legs: held.length, bids, fees, net: bids - 1 - fees, outlay: held.length - bids + fees, sets: sizes.length && sizes.every((x) => x != null) ? Math.floor(Math.min(...(sizes as number[]))) : null };
   }
@@ -1392,9 +1393,10 @@ export async function betGaps(sql: Sql, deadline = Date.now() + 40000): Promise<
     const kAsk = Number(row.k_ask);
     const pBid = Number(row.p_bid);
     const pAsk = Number(row.p_ask);
-    // "Yes" where it is cheaper to buy, "no" on the other at one dollar less its bid.
-    const cheap = pBid - kAsk >= kBid - pAsk ? "kalshi" : "polymarket";
-    const gap = cheap === "kalshi" ? pBid - kAsk : kBid - pAsk;
+    // "Yes" where it is cheaper to buy, "no" on the other at one dollar less its bid (bets-strategy.ts crossLegs, audit16).
+    const kRate = row.k_rate == null ? null : Number(row.k_rate);
+    const pRate = row.p_rate == null ? null : Number(row.p_rate);
+    const { cheap, gap, net } = crossLegs(kBid, kAsk, kRate, pBid, pAsk, pRate);
     if (!(gap > 0)) continue;
     if (gap > SAME_BET_LIMIT) {
       tooWide += 1;
@@ -1402,9 +1404,6 @@ export async function betGaps(sql: Sql, deadline = Date.now() + 40000): Promise<
     }
     // Both legs' fees, each one-contract order at its own market's rate (dataaudit9 stage B): Kalshi's series rate on its
     // side, Polymarket's listed rate on the other (before, Polymarket's leg was free and Kalshi's always 0.07).
-    const kRate = row.k_rate == null ? null : Number(row.k_rate);
-    const pRate = row.p_rate == null ? null : Number(row.p_rate);
-    const net = gap - (cheap === "kalshi" ? legFee("kalshi", kAsk, kRate) + legFee("polymarket", 1 - pBid, pRate) : legFee("kalshi", 1 - kBid, kRate) + legFee("polymarket", pAsk, pRate));
     const years = Number.isFinite(Number(row.years)) ? Math.max(1 / 365, Number(row.years)) : null;
     cross.push({
       question: String(row.k_event ?? ""),
@@ -1428,7 +1427,7 @@ export async function betGaps(sql: Sql, deadline = Date.now() + 40000): Promise<
   cross.sort((a, b) => b.net - a.net);
   const fieldRows = await sql<Record<string, unknown>>`
     select venue, max(event) as event, max(url) as url, count(*)::int as outcomes, sum(coalesce(bid, 0)) as bids, array_agg(id) as ids,
-      sum(case when venue = 'kalshi' and bid is not null then coalesce(fee_rate, 0.07) * bid * (1 - bid) else 0 end) as fee,
+      array_agg(bid order by id) filter (where bid is not null) as leg_bids, array_agg(fee_rate order by id) filter (where bid is not null) as leg_rates,
       sum(coalesce(volume_day, 0)) as vol, to_char(min(closes_at) at time zone 'UTC', 'YYYY-MM-DD') as closes
     from bets
     where exclusive and seen_at > now() - interval '12 hours' and closes_at > now() + interval '1 day' and event !~* '\\mvs\\.?\\M'
@@ -1437,7 +1436,11 @@ export async function betGaps(sql: Sql, deadline = Date.now() + 40000): Promise<
   const fields: FieldGap[] = fieldRows
     .map((row) => {
       const bids = Number(row.bids) || 0;
-      return { venue: String(row.venue), event: String(row.event ?? ""), url: String(row.url ?? ""), outcomes: Number(row.outcomes) || 0, bids, gap: bids - 1, net: bids - 1 - (Number(row.fee) || 0), volumeDay: Number(row.vol) || 0, closesAt: (row.closes as string) ?? null, ids: Array.isArray(row.ids) ? (row.ids as unknown[]).map(String) : [], live: null };
+      // audit16: each venue's published fee on a No at one less each bid (bets-strategy.ts fieldFee), not Kalshi's rate unrounded and Polymarket free.
+      const legBids = Array.isArray(row.leg_bids) ? (row.leg_bids as unknown[]).map(Number) : [];
+      const legRates = Array.isArray(row.leg_rates) ? (row.leg_rates as unknown[]).map((r) => (r == null ? null : Number(r))) : [];
+      const fee = fieldFee(String(row.venue), legBids.map((bid, i) => ({ bid, rate: legRates[i] ?? null })));
+      return { venue: String(row.venue), event: String(row.event ?? ""), url: String(row.url ?? ""), outcomes: Number(row.outcomes) || 0, bids, gap: bids - 1, net: bids - 1 - fee, volumeDay: Number(row.vol) || 0, closesAt: (row.closes as string) ?? null, ids: Array.isArray(row.ids) ? (row.ids as unknown[]).map(String) : [], live: null };
     })
     .filter((field) => field.gap > 0.005)
     .sort((a, b) => b.net - a.net)

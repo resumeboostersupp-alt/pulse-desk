@@ -2,6 +2,7 @@
 // move sizes around a company's own results, filing links and the week view. Synthetic inputs only.
 //
 //   node --experimental-strip-types --test src/lib/catalysts6/calendar6.test.ts
+import "../../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {

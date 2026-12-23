@@ -2,6 +2,7 @@
 // in-memory Postgres (PGLite, every migration applied) and fake readers. No network.
 //
 //   node --experimental-strip-types --test src/lib/roll-clean-direction.server.test.ts
+import "../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { migratedDb } from "./test-pglite.ts";

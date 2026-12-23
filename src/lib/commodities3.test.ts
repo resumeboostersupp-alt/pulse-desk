@@ -7,6 +7,7 @@
 // the exchange's previous close for March 444 (+0.45% on the day); the bars said +4.39%. 24 of the 60 markets had a
 // previous bar more than half a point from the exchange's previous close (equity index, metals, grains, softs, FX: the
 // December contracts' roll week). The rule held every period back; the fix joins the two contracts at the roll.
+import "../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import test from "node:test";
 import assert from "node:assert/strict";
 import { joinLastRoll, withBoardBasis, ROLL_JOIN_LIMIT, type Close } from "./tab-extras.ts";

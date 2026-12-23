@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { ValueFor, ValuePage } from "@/lib/value/view.server";
 import type { ValueQuery } from "@/lib/value/view";
+import { plainUnavailable } from "../plain-unavailable.ts";
 
 export type { ValueFor, ValuePage, ValuePrevious, ValueTest, ValueViewMeta } from "@/lib/value/view.server";
 export type { ValueListRow, ValueQuery, Verdict } from "@/lib/value/view";
@@ -36,7 +37,7 @@ export const loadValue = createServerFn({ method: "POST" })
       const [{ getSql }, { loadValuePage }, { cleanQuery }] = await Promise.all([import("@/lib/db"), import("@/lib/value/view.server"), import("@/lib/value/view")]);
       return { page: await loadValuePage(await getSql(), cleanQuery(data)), tests, unavailable: null };
     } catch (error) {
-      return { page: null, tests, unavailable: error instanceof Error ? error.message.slice(0, 160) : "The database did not answer." };
+      return { page: null, tests, unavailable: plainUnavailable(error, "The database did not answer.", "value.functions.ts") };
     }
   });
 

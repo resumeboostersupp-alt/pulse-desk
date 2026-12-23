@@ -1,3 +1,4 @@
+import "../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { bridgeLivePrices, socketSummary, stateOfQuote } from "./live-bridge.ts";

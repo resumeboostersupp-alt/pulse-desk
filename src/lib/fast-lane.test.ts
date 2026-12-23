@@ -1,5 +1,6 @@
 // The fast lane's rules (assets2-a): off unless switched on; fixed sorted groups so the edge cache is shared; strict
 // symbol checks; hourly ceilings per host; the board's kv copy only inside the database window.
+import "../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { FAST_LANE, HourBudget, LaneClient, LaneOff, boardKvWriteDue, fastLaneOn, groupsOf, parseSymbols, sharedCache } from "./fast-lane.ts";

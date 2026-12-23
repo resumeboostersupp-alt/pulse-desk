@@ -8,6 +8,7 @@
 //   ?only=audit1&family=header[&s=A,B,…]         audit13: the ticker header's figures by its own function and by plain SQL from the stored closes
 //   ?only=audit1&family=rates                    audit14: the bet cards' base-rate rung by its own function and by plain SQL from the record rows
 //   ?only=audit1&family=value                    audit15: the bet cards' record at each price and the quotes' break-even, by the site's functions and by plain SQL
+//   ?only=audit1&family=gap                      audit16: the cross-exchange gap and the one-winner fields after fees, both ways
 //   ?only=audit1&family=dropped-days[&history=1] sessions Yahoo's answer left out, against the line between their neighbours, and what they do to a move (pipeline10)
 // Store reads only (no outside request), nothing written; reached only through the secret-guarded /api/collect, and run
 // by a person inside the database window. Each check is its own statement: one that fails (a timeout) is reported with
@@ -122,11 +123,13 @@ export async function runAudit1(sql: Sql, params: URLSearchParams): Promise<unkn
   // audit13: the ticker header's figures recomputed two ways from the stored closes (audit13/header-recompute.ts).
   if (family === "rates") return (await import("../audit14/rates-recompute.server.ts")).readRatesCheck(sql);
   if (family === "value") return (await import("../audit15/value-recompute.server.ts")).readValueCheck(sql);
+  // audit16: the cross-exchange gap and the one-winner fields after fees, by the site's functions and by plain SQL.
+  if (family === "gap") return (await import("../audit16/gap-recompute.server.ts")).readGapCheck(sql);
   if (family === "header") return (await import("../audit13/header-recompute.server.ts")).readHeaderChecks(sql, cleanSymbols(params.get("s") ?? "CCL,AAPL,NVDA,BRK-B,XOM"));
   if (family === "screener") {
     const { screenerAudit } = await import("../ratings2/screener-audit.server.ts");
     return screenerAudit(sql, { n: Number(params.get("n") ?? 50) || 50, symbols: cleanSymbols(params.get("s")) });
   }
-  if (!(FAMILIES as readonly string[]).includes(family)) return { ok: false, error: `family must be one of ${[...FAMILIES, "dividend-pairs", "dividend-gaps", "symbols", "screener", "dropped-days", "header", "rates", "value"].join(", ")}` };
+  if (!(FAMILIES as readonly string[]).includes(family)) return { ok: false, error: `family must be one of ${[...FAMILIES, "dividend-pairs", "dividend-gaps", "symbols", "screener", "dropped-days", "header", "rates", "value", "gap"].join(", ")}` };
   return runFamily(sql, family, { keep: Number(params.get("keep") ?? 8) || 8 });
 }

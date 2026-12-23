@@ -8,7 +8,8 @@
 //  3. runs each step exactly as the single collector does (collectorSteps, planStep, the heavy steps' idle checks,
 //     timedNote), against laneStepDeadline: the lane's 270 s, less the exchanges' reserve for the bets lane's
 //     collecting steps;
-//  4. after each step writes its row: status from the note's own words (noteState), time, the hosts it was seen to reach
+//  4. after each step writes its row: status from the note's own words (lane-verdict.ts: a standing refusal is
+//     degraded, not failed), time, the hosts it was seen to reach
 //     (this instance's request meter, before and after; a host jobs/lanes.ts does not list for it is marked
 //     undeclared), and the refusals into host_state;
 //  5. writes one collector_runs row like the single collector's ("via lane <name> …"), so the Record tab, the daily
@@ -19,8 +20,10 @@
 // default, owner D9's shadow week) leaves every grading step on the single collector, run alone by /api/tick before the
 // lanes, and replays those runs through the lane plan (shadow:grading rows); grading="lanes" moves them into the lanes.
 import { getSql, type Sql } from "../db.ts";
-import { noteState, isGradingStep, planStep, runState, timedNote } from "../collector-budget.ts";
-import { netMeter, flushNetMeter } from "../net-meter.ts";
+import { isGradingStep, planStep, timedNote } from "../collector-budget.ts";
+import { laneVerdict, verdictWords, type LaneStepNote } from "./lane-verdict.ts";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { netMeter, flushNetMeter, setScopeSource, type ScopeTally } from "../net-meter.ts";
 import { BETS_STEP, hostOwner, hostsOf, laneStepDeadline, laneSteps, laneWindowOpen, LANE_MS, shadowGradeCompare, windowSlot, type Lane } from "./lanes.ts";
 import { claimJob, finishJob, inBackoff, LANE_LEASE_MS, noteRefusals, pausedHosts, recentFailures, skipJob, type HostUse, type JobStatus } from "./job-runs.ts";
 
@@ -73,22 +76,18 @@ export type LaneReport = { lane: Lane; ran: boolean; ok: boolean | null; ms: num
 
 const hostHolder = (lane: string, source: string) => `lane ${lane} ${source.replace(/[^a-z0-9 -]/gi, "").slice(0, 30)}@${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 
-/** Requests and refusals per host on this instance's meter (net-meter.ts). */
-function meterSnapshot(): Map<string, HostUse> {
-  const out = new Map<string, HostUse>();
-  for (const [host, t] of netMeter().instance) out.set(host, { requests: t.requests, refusals: t.refusals });
-  return out;
-}
+// audit16: each step's requests are counted in its own scope (net-meter.ts ScopeTally), carried with the step's async
+// work, so a lane sharing an instance with other lanes or pages counts only what its step sent.
+const stepScope = new AsyncLocalStorage<ScopeTally>();
+setScopeSource(() => stepScope.getStore() ?? null);
 
-function meterDiff(before: Map<string, HostUse>, step: string): Record<string, HostUse> {
+/** A step's hosts from its own scope, each marked undeclared when jobs/lanes.ts does not list it for the step. */
+export function scopeHosts(used: ScopeTally, step: string): Record<string, HostUse> {
   const declared = new Set(hostsOf(step));
   const out: Record<string, HostUse> = {};
-  for (const [host, t] of netMeter().instance) {
-    const b = before.get(host) ?? { requests: 0, refusals: 0 };
-    const requests = t.requests - b.requests;
-    const refusals = t.refusals - b.refusals;
-    if (requests <= 0 && refusals <= 0) continue;
-    out[host] = declared.has(host) ? { requests, refusals } : { requests, refusals, undeclared: true };
+  for (const [host, u] of used) {
+    if (u.requests <= 0 && u.refusals <= 0) continue;
+    out[host] = declared.has(host) ? { requests: u.requests, refusals: u.refusals } : { requests: u.requests, refusals: u.refusals, undeclared: true };
   }
   return out;
 }
@@ -112,7 +111,9 @@ export async function runLane(lane: Lane, opts: { source: string; force?: boolea
   const { steps, idle } = collectorSteps(sql, {});
   const order = laneSteps(lane, Object.keys(steps));
   const notes: string[] = [`via lane ${lane} (${opts.source})`];
-  const stepNotes: string[] = [];
+  // audit16: each step's note, whether it ran and whether it threw, judged together by laneVerdict at the end.
+  const stepNotes: LaneStepNote[] = [];
+  /** Steps that sat this window out for a reason other than time (a back-off after thrown runs, already run). */
   const skipped: string[] = [];
   let threw = false;
   let shadowed = 0;
@@ -134,7 +135,7 @@ export async function runLane(lane: Lane, opts: { source: string; force?: boolea
     if (!isGradingStep(name) && inBackoff(last, slot)) {
       const note = `${name} skipped: waiting after ${last!.attempt} failed run${last!.attempt > 1 ? "s" : ""} in a row (retried in a later window)`;
       skipped.push(name);
-      stepNotes.push(note);
+      stepNotes.push({ name, note, ran: false });
       notes.push(note);
       await skipJob(sql, { job: name, slot, lane, note, attempt: last!.attempt }).catch(() => undefined);
       return;
@@ -143,16 +144,16 @@ export async function runLane(lane: Lane, opts: { source: string; force?: boolea
     if (!(await claimJob(sql, { job: name, slot, lane, holder: stepHolder, leaseMs: Math.max(30_000, deadline - t0 + 60_000) }).catch(() => false))) {
       const note = `${name} skipped: already run in this window`;
       skipped.push(name);
-      stepNotes.push(note);
+      stepNotes.push({ name, note, ran: false });
       notes.push(note);
       return;
     }
-    const before = meterSnapshot();
+    const used: ScopeTally = new Map();
     let note: string;
     let thrown = false;
     let plan = planStep(name, t0, until);
     if (!plan.run && idle[name] && planStep(name, t0, until, { idle: true }).run) {
-      const quiet = await idle[name]().catch(() => null);
+      const quiet = await stepScope.run(used, () => idle[name]()).catch(() => null);
       if (quiet != null) plan = { run: false, note: quiet };
       else plan = planStep(name, Date.now(), until);
     }
@@ -160,7 +161,8 @@ export async function runLane(lane: Lane, opts: { source: string; force?: boolea
       note = plan.note;
     } else {
       try {
-        note = name === BETS_STEP ? (await runBets(false, Math.min(Date.now() + BETS_RUN_MS, deadline))).note : await steps[name](plan.until);
+        const stepUntil = plan.until;
+        note = await stepScope.run(used, () => (name === BETS_STEP ? runBets(false, Math.min(Date.now() + BETS_RUN_MS, deadline)).then((r) => r.note) : steps[name](stepUntil)));
       } catch (error) {
         thrown = true;
         threw = true;
@@ -168,10 +170,10 @@ export async function runLane(lane: Lane, opts: { source: string; force?: boolea
       }
     }
     const ms = Date.now() - t0;
-    if (/out of time/.test(note)) skipped.push(name);
-    stepNotes.push(note);
+    // audit16: "skipped" is decided by laneVerdict (a step that did not run), not by "out of time" anywhere in a note.
+    stepNotes.push({ name, note, ran: plan.run, threw: thrown });
     notes.push(plan.run ? timedNote(note, ms) : note);
-    const hosts = meterDiff(before, name);
+    const hosts = scopeHosts(used, name);
     // host_state (migration 0048): refusals seen in this step, one row per host. Read only beside the old rules this week.
     const refused = Object.entries(hosts).filter(([, u]) => u.refusals > 0);
     if (refused.length) {
@@ -179,7 +181,8 @@ export async function runLane(lane: Lane, opts: { source: string; force?: boolea
       await noteRefusals(sql, refused.map(([host, u]) => ({ host, owner: hostOwner(host), status: seen.get(host)?.status ?? null, challenge: seen.get(host)?.challenge ?? false, count: u.refusals }))).catch(() => undefined);
     }
     const wouldPause = hostsOf(name).filter((h) => paused.has(h));
-    const status: JobStatus = thrown ? "failed" : noteState(note);
+    // A step held only by a standing refusal (a gated host) is degraded, as the lane is (lane-verdict.ts).
+    const status: JobStatus = thrown ? "failed" : laneVerdict([{ name, note, ran: plan.run }]).status;
     await finishJob(sql, {
       job: name,
       slot,
@@ -193,6 +196,7 @@ export async function runLane(lane: Lane, opts: { source: string; force?: boolea
   };
 
   let ok = false;
+  let verdict = laneVerdict([]);
   let lock: import("./host-lease.server.ts").LeaseStats | null = null;
   try {
     lock = (
@@ -201,17 +205,20 @@ export async function runLane(lane: Lane, opts: { source: string; force?: boolea
       })
     ).stats;
   } finally {
-    ok = runState(stepNotes, threw) !== "failed";
+    verdict = laneVerdict(stepNotes, threw);
+    ok = verdict.status !== "failed";
+    if (verdict.held.length) notes.push(`held by a standing refusal, not a failure: ${verdict.held.map((h) => h.step).join(", ")}`);
     const ms = Date.now() - started;
     if (lock) notes.push(leases.leaseNote(lock));
     if (shadowed) notes.push(`${shadowed} grading step${shadowed > 1 ? "s" : ""} on the single collector this week (shadow comparison)`);
     await sql`insert into collector_runs (ok, ms, note) values (${ok}, ${ms}, ${notes.join(" · ")})`.catch(() => undefined);
-    const summary = `${order.length - shadowed} steps${skipped.length ? `; skipped: ${skipped.join(", ")}` : "; none skipped"}${shadowed ? `; ${shadowed} grading steps on the single collector (shadow week)` : ""}${lock ? `; ${leases.leaseNote(lock)}` : ""}`;
-    await finishJob(sql, { job: `lane:${lane}`, slot, holder, status: runState(stepNotes, threw), ms, note: summary }).catch(() => undefined);
+    const allSkipped = [...skipped, ...verdict.skipped];
+    const summary = `${order.length - shadowed} steps; ${verdictWords({ ...verdict, skipped: allSkipped })}${shadowed ? `; ${shadowed} grading steps on the single collector (shadow week)` : ""}${lock ? `; ${leases.leaseNote(lock)}` : ""}`;
+    await finishJob(sql, { job: `lane:${lane}`, slot, holder, status: verdict.status, ms, note: summary }).catch(() => undefined);
     // The request tally (apiaudit) is written while the database is awake anyway.
     await flushNetMeter(sql).catch(() => 0);
   }
-  return { lane, ran: true, ok, ms: Date.now() - started, slot, notes, skipped };
+  return { lane, ran: true, ok, ms: Date.now() - started, slot, notes, skipped: [...skipped, ...verdict.skipped] };
 }
 
 /**

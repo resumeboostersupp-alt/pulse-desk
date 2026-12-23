@@ -682,3 +682,11 @@ export function parseKey(key: unknown): { field: boolean; id: string } | null {
   if (!m || !m[2].trim()) return null;
   return { field: m[1] === "e", id: m[2] };
 }
+
+/**
+ * audit16: the listings a written "Best bets right now" row names (both legs, and the other exchange's listing), as
+ * gradeBets reads them into its queue (bets.server.ts), with the row's due time as their close: venue, id, closes_at.
+ */
+export const BEST_BET_LEGS_SQL = (days: number) => `select l.venue, l.id, e.due_at from estimates e
+                cross join lateral jsonb_to_recordset(coalesce(e.detail->'legs', '[]'::jsonb) || case when e.detail->'other' is null or jsonb_typeof(e.detail->'other') <> 'object' then '[]'::jsonb else jsonb_build_array(e.detail->'other') end) as l(venue text, id text)
+                where e.kind = 'best-bet' and e.graded_at is null and e.due_at > now() - interval '${days} days' and l.id <> ''`;

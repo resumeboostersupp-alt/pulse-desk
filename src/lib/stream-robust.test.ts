@@ -1,6 +1,7 @@
 // The price streams must come back on their own (owner 2026-12-13, after a photo of every feed reading "down,
 // reconnecting"): sleep and wake, the network dropping and returning, a socket that opens and then says nothing, a venue
 // that keeps refusing, and all four feeds down at once. Fake sockets and injected timers; no network.
+import "../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CHECK_MS, CONNECT_TIMEOUT_MS, FLUSH_MS, RETRY_NOW_MIN_MS, SILENT_MS, SILENT_RESTARTS, StreamClient, STREAM_URLS, type SocketLike } from "./stream-client.ts";

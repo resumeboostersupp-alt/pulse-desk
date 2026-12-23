@@ -1,5 +1,6 @@
 // The shown-price audit's comparator and tolerances (latency round 2026-12-07). Pure, no network.
 //   node --experimental-strip-types --test src/lib/price-audit.test.ts
+import "../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { AUDIT_TOLERANCE, barAt, checkChangeBase, checkDelayLabel, compareFix, comparePrice, compareYield, judgeAudit, shownLabel, type Shown } from "./price-audit.ts";

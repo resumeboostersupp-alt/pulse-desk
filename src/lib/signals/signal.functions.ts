@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { AssetSignalLoad } from "@/lib/signals/asset-signal.server";
 import type { TodayView } from "@/lib/signals/today.server";
+import { plainUnavailable } from "../plain-unavailable.ts";
 
 /**
  * signals1: a market page's Signal card (stored closes, today's board, each rule's record) and the "Signals today" view
@@ -27,7 +28,7 @@ export const loadAssetSignal = createServerFn({ method: "POST" })
       return value;
     } catch (e) {
       const { COMPOSITE_ID, untested } = await import("@/lib/signals/asset-signal");
-      return { bars: null, barsSource: null, bench: [], firing: [], boardAt: null, ruleRecord: untested(COMPOSITE_ID, "20 trading days"), chipRecords: {}, stored: null, context: [], unavailable: `The store could not be read (${e instanceof Error ? e.message.slice(0, 80) : "error"}).` };
+      return { bars: null, barsSource: null, bench: [], firing: [], boardAt: null, ruleRecord: untested(COMPOSITE_ID, "20 trading days"), chipRecords: {}, stored: null, context: [], unavailable: plainUnavailable(e, "The store could not be read.", "signal.functions.ts") };
     }
   });
 
@@ -42,7 +43,7 @@ export const loadWideReadings = createServerFn({ method: "POST" })
       const [{ getSql }, { wideReadings }] = await Promise.all([import("@/lib/db"), import("@/lib/signals/wide-cells.server")]);
       return await wideReadings(await getSql(), data.symbols);
     } catch (e) {
-      return { rows: {}, notRead: {}, unavailable: `The Screener's readings could not be read (${e instanceof Error ? e.message.slice(0, 80) : "error"}).` };
+      return { rows: {}, notRead: {}, unavailable: plainUnavailable(e, "The Screener's readings could not be read.", "signal.functions.ts") };
     }
   });
 
@@ -56,6 +57,6 @@ export const loadSignalsToday = createServerFn({ method: "GET" }).handler(async 
     today = { at: Date.now(), value };
     return value;
   } catch (e) {
-    return { view: null, unavailable: `The stored view could not be read (${e instanceof Error ? e.message.slice(0, 80) : "error"}).` };
+    return { view: null, unavailable: plainUnavailable(e, "The stored view could not be read.", "signal.functions.ts") };
   }
 });

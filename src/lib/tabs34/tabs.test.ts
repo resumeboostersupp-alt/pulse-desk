@@ -1,6 +1,7 @@
 // tabs34, round 3 of the tab track (owner 2026-12-23: "do that at least 5 times and make sure you get meaningful
 // upgrades each time"). Pure functions where there is one; source checks for page changes that have none. The local
 // walk (research/tabs34/audit.md) shows each one drawn.
+import "../../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";

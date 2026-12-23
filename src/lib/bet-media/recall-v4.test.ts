@@ -1,5 +1,6 @@
 // Matcher version 4 (betsmedia4): what it adds is checked on a labelled set of the pairs it newly shows, and what it
 // keeps is checked on the 300 live pairs of 2026-12-12. node --experimental-strip-types --test src/lib/bet-media/recall-v4.test.ts
+import "../../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

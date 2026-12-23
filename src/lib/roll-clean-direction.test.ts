@@ -2,6 +2,7 @@
 // No database, no network.
 //
 //   node --experimental-strip-types --test src/lib/roll-clean-direction.test.ts
+import "../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { binomTail, dayFactor, gradeRollDay, rollCheck, rollCleanEvent, rollCleanSd, rollRows, rollTally, H, ROLL_ID, SD_MIN, type RollDay, type RollRow } from "./roll-clean-direction.server.ts";
