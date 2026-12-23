@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { TestLink } from "@/components/ui/site-link";
 import { WideTable } from "@/components/ui/wide-table";
-import { challengerLines, scorecardRows, standing, trackLine, worstGap, type Band, type Results } from "@/lib/models8/track-record";
+import { challengerLines, scorecardLead, scorecardRows, standing, trackLine, worstGap, type Band, type Results } from "@/lib/models8/track-record";
 
 let cache: Promise<Results | null> | null = null;
 const loadResults = () => (cache ??= import("@/lib/models8-results").then((m) => (m.models8Results as Results | null) ?? null).catch(() => null));
@@ -56,6 +56,8 @@ export function Models8Scorecard() {
   return (
     <section id="how-good-are-our-predictions" className="border-t border-border px-4 py-3" aria-label="How good are our predictions?">
       <p className="text-sm font-medium">How good are our predictions?</p>
+      {/* tabs34: the answer first, from the rows' own standings; the table under it says which and by how much. */}
+      <p className="text-sm" data-m8-lead="">{scorecardLead(rows)}</p>
       <p className="max-w-3xl text-xs text-muted">
         Each chance the site shows, against the simplest figure it has to beat, on rows graded after their outcome. A lower miss score is better. One read, {asOf} UTC; <TestLink id="2026-12-23-models8-live-scorecard-read">how it was read</TestLink>. A registered test keeps its own verdict.
       </p>
@@ -64,9 +66,9 @@ export function Models8Scorecard() {
           <thead className="uppercase tracking-wider text-muted">
             <tr>
               <th className="py-1 pr-3 font-medium">Chance</th>
+              <th className="py-1 pr-3 font-medium">Against the figure it has to beat</th>
               <th className="py-1 pr-3 text-right font-medium">Graded</th>
-              <th className="py-1 pr-3 text-right font-medium">Miss score</th>
-              <th className="py-1 pr-3 font-medium">Against</th>
+              <th className="py-1 pr-3 text-right font-medium">Miss score, ours vs that figure</th>
               <th className="py-1 pr-3 font-medium">Said vs happened</th>
             </tr>
           </thead>
@@ -77,9 +79,9 @@ export function Models8Scorecard() {
               return (
                 <tr key={r.kind} className="border-t border-border align-top" data-m8-row={r.kind}>
                   <td className="py-1.5 pr-3">{r.name}</td>
+                  <td className={`py-1.5 pr-3 ${TONE[s.word]}`}>{r.baseline}: {s.text}</td>
                   <td className="py-1.5 pr-3 text-right font-mono">{int(r.n)}<span className="block text-muted">{r.from} to {r.to}</span></td>
                   <td className="py-1.5 pr-3 text-right font-mono">{r.brier ? `${r.brier.model.toFixed(3)} vs ${r.brier.baseline.toFixed(3)}` : "–"}</td>
-                  <td className={`py-1.5 pr-3 ${TONE[s.word]}`}>{r.baseline}: {s.text}</td>
                   <td className="py-1.5 pr-3"><Calibration bands={r.bands} />{gap != null && <span className="block text-muted">widest gap {Math.round(gap)} points</span>}</td>
                 </tr>
               );
@@ -87,9 +89,9 @@ export function Models8Scorecard() {
             {res.ranges.map((g) => (
               <tr key={`${g.model}-${g.horizon}`} className="border-t border-border align-top">
                 <td className="py-1.5 pr-3">Range said to hold {Math.round(g.stated * 100)} in 100 ({g.model}, {g.horizon})</td>
+                <td className="py-1.5 pr-3 text-muted">{g.n < 100 ? `too few to tell (${g.periods} period${g.periods === 1 ? "" : "s"})` : `${g.periods} periods`}</td>
                 <td className="py-1.5 pr-3 text-right font-mono">{int(g.n)}</td>
-                <td className="py-1.5 pr-3 text-right font-mono">{g.held == null ? "–" : `held ${Math.round(g.held * 100)} in 100`}</td>
-                <td className="py-1.5 pr-3 text-muted" colSpan={2}>{g.n < 100 ? `too few to tell (${g.periods} period${g.periods === 1 ? "" : "s"})` : `${g.periods} periods`}</td>
+                <td className="py-1.5 pr-3 text-right font-mono" colSpan={2}>{g.held == null ? "–" : `held ${Math.round(g.held * 100)} in 100`}</td>
               </tr>
             ))}
           </tbody>

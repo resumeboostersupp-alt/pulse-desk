@@ -11,6 +11,7 @@ import type { OppsPage } from "@/lib/screener-opps.server";
 import { LIQUIDITY_LABEL, type Liquidity } from "@/lib/screener-every";
 import { fmtSignedPct } from "@/components/ui/format";
 import { verdictWord } from "@/lib/rating-words";
+import { ReadFailed } from "@/components/ui/states";
 
 const n = (x: number) => x.toLocaleString("en-US");
 const pct = (x: number | null) => fmtSignedPct(x, 2);
@@ -70,7 +71,7 @@ export function Opportunities({ onOpen }: { onOpen: (symbol: string, name: strin
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   if (!view) return <p className="px-4 py-4 text-sm text-muted">Loading today&apos;s BUYs…</p>;
-  if ("unavailable" in view) return <p className="px-4 py-4 text-sm text-muted">The list could not be read: {view.unavailable}</p>;
+  if ("unavailable" in view) return <ReadFailed what="The list" detail={view.unavailable} className="px-4 py-4" />;
   const r = view.record;
   return (
     <section className="rounded-xl border border-border bg-surface" data-opportunities>

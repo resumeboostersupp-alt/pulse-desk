@@ -8,6 +8,7 @@ import { msText } from "@/lib/freshness-chain";
 import { useServerFn } from "@tanstack/react-start";
 import { loadDataStatusView, loadSystemView, type DataStatusView, type StatusViewRow, type SystemView } from "@/lib/data-status/status.functions";
 import { Fold } from "@/components/ui/fold";
+import { PhoneList } from "@/components/ui/phone-list";
 import { LiveCheckLine } from "@/components/live-check-line";
 import { SloPanel } from "@/components/slo-panel";
 import { ActionsRunsLine } from "@/components/actions-runs-line";
@@ -206,11 +207,13 @@ export function DataStatusBlock() {
         {view && (
           <>
             {needs.length > 0 ? (
-              <ul className="divide-y divide-border">
+              // tabs34: sources/status was 13,722 px on a phone (live check 04:42); a phone starts with the five
+              // stores most in need (the list is sorted worst first) and the rest a tap away; a computer draws all.
+              <PhoneList first={5} total={needs.length} noun="stores that need a look" className="divide-y divide-border">
                 {needs.map((r) => (
                   <Row key={r.id} r={r} />
                 ))}
-              </ul>
+              </PhoneList>
             ) : (
               <p className="px-4 py-3 text-sm text-muted">Every dataset is fresh and no validity rule found anything.</p>
             )}
@@ -264,13 +267,27 @@ export function DataStatusBlock() {
             The site's checks on itself: {lateMen.length ? `${lateMen.length} late` : "all on time"}
           </p>
           <p className="mt-0.5 text-xs text-muted">Each job that writes a verdict or a saved copy on a schedule, and how old its last one is. A late one shows amber on the health check; it never turns the site's status red, because a job that runs elsewhere cannot be mended by the collector.</p>
-          <ul className="mt-1 space-y-0.5 text-xs">
-            {view.deadMen.map((c) => (
-              <li key={c.id} className={c.ok ? "text-muted" : "text-primary"}>
-                {c.text}
-              </li>
-            ))}
-          </ul>
+          {/* tabs34: the late ones first and alone; the jobs on time (most of the list, every day) wait behind one line. */}
+          {lateMen.length > 0 && (
+            <ul className="mt-1 space-y-0.5 text-xs" data-late-checks="">
+              {lateMen.map((c) => (
+                <li key={c.id} className="text-primary">
+                  {c.text}
+                </li>
+              ))}
+            </ul>
+          )}
+          {view.deadMen.length > lateMen.length && (
+            <Fold summary="On time" hint={`${view.deadMen.length - lateMen.length} checks`} className="mt-1">
+              <ul className="space-y-0.5 text-xs">
+                {view.deadMen.filter((c) => c.ok).map((c) => (
+                  <li key={c.id} className="text-muted">
+                    {c.text}
+                  </li>
+                ))}
+              </ul>
+            </Fold>
+          )}
         </div>
       )}
 

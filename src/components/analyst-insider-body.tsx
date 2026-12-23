@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Pill } from "@/components/ui/pill";
 import { loadAnalystInsiderBoard, type AnalystInsiderLoad, type AnalystInsiderRow } from "@/lib/analyst-insider.functions";
+import { ReadFailed } from "@/components/ui/states";
 
 // This section is rendered in the Screener tab. Nasdaq's terms limit its pages to personal, non-commercial use, which
 // is an owner decision that stands behind showing it there.
@@ -203,7 +204,7 @@ export function AnalystInsider() {
 
       {load === undefined && <p className="mt-3 text-sm text-muted">Loading.</p>}
       {load === null && <p className="mt-3 text-sm text-muted">This could not be loaded just now.</p>}
-      {load && !board && <p className="mt-3 text-sm text-muted">Not available here: {load.unavailable}</p>}
+      {load && !board && <ReadFailed what="Analysts and insiders" detail={load.unavailable} className="mt-3" />}
       {board?.refusal && (
         <p className="mt-3 text-sm text-down">
           Nasdaq turned this site away on {dayName(board.refusal.at.slice(0, 10))}, so these figures are no longer being updated.
