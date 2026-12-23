@@ -10,16 +10,24 @@ export function QuietNote() {
     if (isQuietView()) setOff(quietOffHref(window.location.pathname, window.location.search));
   }, []);
   if (!off) return null;
+  // tabs36: on a phone the note was two lines over the last line of the page above the bottom bar (key shot
+  // quiet-today@phone, run 51329525211). A phone now gets one short line, and a spacer of the same height at the end of
+  // the page, so the last line can always be scrolled clear of it. The full sentence stays the note's title on a phone.
   return (
-    <p
-      data-quiet-note
-      className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-2 z-50 rounded-md lg:bottom-2 border border-border bg-bg/90 px-2 py-1 text-[11px] text-muted shadow-sm backdrop-blur"
-    >
-      Quiet view: no live streams; prices are the site's own reads.{" "}
-      <a href={off} className="underline underline-offset-2 hover:text-fg">
-        End
-      </a>
-    </p>
+    <>
+      <div aria-hidden="true" data-quiet-spacer="" className="h-10 lg:hidden" />
+      <p
+        data-quiet-note
+        title="Quiet view: no live streams; prices are the site's own reads."
+        className="fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] right-2 z-50 whitespace-nowrap rounded-md lg:bottom-2 border border-border bg-bg/90 px-2 py-0.5 text-[11px] text-muted shadow-sm backdrop-blur"
+      >
+        <span className="sm:hidden">Quiet view, no live streams. </span>
+        <span className="max-sm:hidden">Quiet view: no live streams; prices are the site's own reads. </span>
+        <a href={off} className="underline underline-offset-2 hover:text-fg">
+          End
+        </a>
+      </p>
+    </>
   );
 }
 

@@ -195,7 +195,7 @@ function StageTable() {
         <b>Lead time:</b> of {L.starts.toLocaleString("en-US")} starts of a +25% move (10 sessions), {pct(L.ledShare)} were preceded by Accumulation or Pre-breakout (median lead {L.medianLead ?? dash} sessions, 75th percentile {L.p75Lead ?? dash}), while {pct(L.stage23Share)} of all stock-sessions sit in those stages. A session in them was followed by a move start within 10 sessions {pct(L.stage23FollowedShare)} of the time, against {pct(L.anyFollowedShare)} for any session. On this history the early stages came before moves less often than chance, not more.
       </p>
       <WideTable className="overflow-x-auto">
-      <table className="w-full min-w-[620px]">
+      <table className="first-frozen [&_th:not(:first-child)]:text-right [&_td:not(:first-child)]:text-right w-full min-w-[620px]">
         <thead className="text-left text-muted"><tr><th>Stage</th><th>Size</th><th>n</th>{[3, 7, 14, 30].map((h) => <th key={h}>{h} sessions up / down</th>)}<th>Median worst fall (30)</th></tr></thead>
         <tbody>
           {LR.stages.map((r) => (
@@ -218,7 +218,7 @@ function StageTable() {
 function MetricsTable() {
   return (
     <div className="overflow-x-auto text-xs">
-      <table className="w-full min-w-[620px]">
+      <table className="first-frozen [&_th:not(:first-child)]:text-right [&_td:not(:first-child)]:text-right w-full min-w-[620px]">
         <thead className="text-left text-muted"><tr><th>Target</th><th>Model</th><th>Precision @10</th><th>@20</th><th>Recall @20</th><th>PR-AUC</th><th>Top 10 after costs (10 sessions, vs all)</th><th>Worst fall</th></tr></thead>
         <tbody>
           {LR.metrics.flatMap((m) => (["v1", "v2"] as const).map((k) => (

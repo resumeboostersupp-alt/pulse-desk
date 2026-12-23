@@ -35,3 +35,22 @@ test("the live check runs it after the page loads, never failing the job, inside
   assert.match(step, /continue-on-error: true/);
   assert.match(step, /KEY_OUT: live-check\/key-shots/);
 });
+
+test("tabs36: a step that misses is written down and the photo is still taken", async () => {
+  const { runStep, shotNote } = await import("./key-shots-lib.mjs");
+  const rec = { id: "kalshi-bet-panel", viewport: "phone", quiet: false };
+  const done = [];
+  assert.equal(await runStep(rec, "load", async () => done.push("load")), true);
+  assert.equal(await runStep(rec, "open main button", async () => { throw new Error("locator.click: Timeout 20000ms exceeded.\nCall log: ..."); }), false);
+  // The photo step after the miss still runs (key-shots.mjs takes it whatever runStep answered).
+  done.push("photo");
+  assert.deepEqual(done, ["load", "photo"]);
+  assert.deepEqual(rec.missed, [{ step: "open main button", error: "locator.click: Timeout 20000ms exceeded." }]);
+  assert.equal(shotNote(rec), "missed open main button: locator.click: Timeout 20000ms exceeded.");
+  assert.match(keyShotsMarkdown([{ ...rec, file: "kalshi-bet-panel@phone.png", outsideHosts: {}, socketsHeld: [] }]), /kalshi-bet-panel@phone\.png \| none \| none \| missed open main button/);
+  // The script itself: no step is awaited bare inside the photo's try, so none can throw past the screenshot.
+  const src = readFileSync(new URL("./key-shots.mjs", import.meta.url), "utf8");
+  const body = src.slice(src.indexOf("async function shoot"), src.indexOf("page.screenshot"));
+  for (const bare of [/^\s*await page\.goto/m, /^\s*await page\.getByRole\([^)]*\)[^;]*\.click/m, /^\s*await page\.locator\([^;]*\.click/m, /^\s*await target\.scrollIntoViewIfNeeded/m]) assert.doesNotMatch(body, bare);
+  assert.equal((body.match(/runStep\(rec, /g) ?? []).length, 4);
+});

@@ -7100,18 +7100,18 @@ function RecordPage({ record: result, failed }: { record: RecordResult | null; /
                 <thead className="text-xs uppercase tracking-wider text-muted">
                   <tr className="border-b border-border">
                     <th className="px-4 py-2 font-medium">Last price before close</th>
-                    <th className="px-4 py-2 font-medium">Average price</th>
-                    <th className="px-4 py-2 font-medium">Happened</th>
-                    <th className="px-4 py-2 font-medium">Contracts</th>
+                    <th className="px-4 py-2 font-medium text-right">Average price</th>
+                    <th className="px-4 py-2 font-medium text-right">Happened</th>
+                    <th className="px-4 py-2 font-medium text-right">Contracts</th>
                   </tr>
                 </thead>
                 <tbody className="font-mono text-xs">
                   {record.crowd.lastBands.filter((band) => band.n).map((band) => (
                     <tr key={band.band} className="border-t border-border">
                       <td className="px-4 py-2">{bandLabel(band.band)}</td>
-                      <td className="px-4 py-2 text-muted">{band.price != null ? `${(band.price * 100).toFixed(1)}%` : "–"}</td>
-                      <td className="px-4 py-2 text-primary">{share(band.yes, band.n)}</td>
-                      <td className="px-4 py-2">{band.n.toLocaleString("en-US")}</td>
+                      <td className="px-4 py-2 text-muted text-right">{band.price != null ? `${(band.price * 100).toFixed(1)}%` : "–"}</td>
+                      <td className="px-4 py-2 text-primary text-right">{share(band.yes, band.n)}</td>
+                      <td className="px-4 py-2 text-right">{band.n.toLocaleString("en-US")}</td>
                     </tr>
                   ))}
                 </tbody>

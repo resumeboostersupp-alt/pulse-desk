@@ -67,8 +67,8 @@ export function SpikeFollowTable({ follow }: { follow: SpikeFollowLoad | null })
         <thead>
           <tr className="border-b border-border text-left text-muted">
             <th scope="col" className="px-4 py-2 font-medium">Kind</th>
-            <th scope="col" className="px-2 py-2 font-medium">Graded</th>
-            <th scope="col" className="px-2 py-2 font-medium">Rose over 5 trading days</th>
+            <th scope="col" className="px-2 py-2 font-medium text-right">Graded</th>
+            <th scope="col" className="px-2 py-2 font-medium text-right">Rose over 5 trading days</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
@@ -77,8 +77,8 @@ export function SpikeFollowTable({ follow }: { follow: SpikeFollowLoad | null })
             return (
               <tr key={k.id}>
                 <td className="px-4 py-1.5">{k.label}</td>
-                <td className="px-2 font-mono">{f?.n ?? 0}</td>
-                <td className="px-2 font-mono">{f?.in100 != null ? `${f.in100} in 100` : f?.n ? `${f.up} of ${f.n} (too few for a rate)` : DASH}</td>
+                <td className="px-2 text-right font-mono">{f?.n ?? 0}</td>
+                <td className="px-2 font-mono text-right">{f?.in100 != null ? `${f.in100} in 100` : f?.n ? `${f.up} of ${f.n} (too few for a rate)` : DASH}</td>
               </tr>
             );
           })}

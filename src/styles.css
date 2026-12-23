@@ -462,6 +462,16 @@ thead.uppercase {
     box-shadow: inset 0 -1px 0 var(--color-border);
   }
 }
+/*
+ * tabs36: a plain research table wider than a phone (min-width 36 to 52rem) keeps its row names in view while its
+ * figures scroll sideways, as WideTable does from 640px up. Every width: a computer never scrolls these.
+ */
+.first-frozen > :is(thead, tbody) > tr > :first-child:not([colspan]) {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background-color: var(--color-surface);
+}
 /* A column whose every row says the same thing is said once above the table (see WideTable) and hidden from rows. */
 .wt-cards [data-wt-same] {
   display: none !important;

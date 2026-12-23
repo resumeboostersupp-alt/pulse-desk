@@ -596,15 +596,15 @@ function HistoryFindings() {
       <p>{h.headline}</p>
       <p className="text-muted">{h.answer}</p>
       <WideTable className="overflow-x-auto">
-        <table className="w-full min-w-[720px] text-left text-xs">
+        <table className="first-frozen w-full min-w-[720px] text-left text-xs">
           <thead className="text-muted">
             <tr>
               <th className="py-1 pr-3">Arm · target</th>
-              <th className="py-1 pr-3" title="Brier score: 0 is perfect, lower is better"><Term id="miss-score">Miss score</Term>: score · base rate · days to cover</th>
-              <th className="py-1 pr-3">Gain vs base (t)</th>
-              <th className="py-1 pr-3">Gain vs days to cover (t)</th>
-              <th className="py-1 pr-3">BH p</th>
-              <th className="py-1 pr-3">Calibration slope</th>
+              <th className="py-1 pr-3 text-right" title="Brier score: 0 is perfect, lower is better"><Term id="miss-score">Miss score</Term>: score · base rate · days to cover</th>
+              <th className="py-1 pr-3 text-right">Gain vs base (t)</th>
+              <th className="py-1 pr-3 text-right">Gain vs days to cover (t)</th>
+              <th className="py-1 pr-3 text-right">BH p</th>
+              <th className="py-1 pr-3 text-right">Calibration slope</th>
               <th className="py-1 pr-3">Verdict</th>
             </tr>
           </thead>
@@ -612,11 +612,11 @@ function HistoryFindings() {
             {h.pairs.map((p) => (
               <tr key={`${p.arm}${p.target}`} className="border-t border-border">
                 <td className="py-1 pr-3">{p.arm === "A" ? "Setup score" : "100-pt weights"} · {words(p.target)}</td>
-                <td className="py-1 pr-3 tabular-nums">{p.brier.arm?.toFixed(5)} · {p.brier.base?.toFixed(5)} · {p.brier.dtc?.toFixed(5)}</td>
-                <td className="py-1 pr-3 tabular-nums">{small(p.gainBase.mean)} ({p.gainBase.t ?? dash})</td>
-                <td className="py-1 pr-3 tabular-nums">{small(p.gainDtc.mean)} ({p.gainDtc.t ?? dash})</td>
-                <td className="py-1 pr-3 tabular-nums">{p.bhP ?? dash}</td>
-                <td className="py-1 pr-3 tabular-nums">{p.calibration.slope ?? dash}</td>
+                <td className="py-1 pr-3 tabular-nums text-right">{p.brier.arm?.toFixed(5)} · {p.brier.base?.toFixed(5)} · {p.brier.dtc?.toFixed(5)}</td>
+                <td className="py-1 pr-3 tabular-nums text-right">{small(p.gainBase.mean)} ({p.gainBase.t ?? dash})</td>
+                <td className="py-1 pr-3 tabular-nums text-right">{small(p.gainDtc.mean)} ({p.gainDtc.t ?? dash})</td>
+                <td className="py-1 pr-3 tabular-nums text-right">{p.bhP ?? dash}</td>
+                <td className="py-1 pr-3 tabular-nums text-right">{p.calibration.slope ?? dash}</td>
                 <td className="py-1 pr-3" title={p.why}>{p.verdict}</td>
               </tr>
             ))}
@@ -625,30 +625,30 @@ function HistoryFindings() {
       </WideTable>
       <p className="text-xs text-muted">Bands of the setup score, all {h.coverage.stockDates.toLocaleString("en-US")} stock-dates ({h.coverage.from} to {h.coverage.to}), description only:</p>
       <WideTable className="overflow-x-auto">
-        <table className="w-full min-w-[720px] text-left text-xs">
+        <table className="first-frozen w-full min-w-[720px] text-left text-xs">
           <thead className="text-muted">
             <tr>
               <th className="py-1 pr-3">Score band</th>
-              <th className="py-1 pr-3">n</th>
+              <th className="py-1 pr-3 text-right">n</th>
               {TARGETS.map((t) => (
-                <th key={t.id} className="py-1 pr-3">{t.words}</th>
+                <th key={t.id} className="py-1 pr-3 text-right">{t.words}</th>
               ))}
-              <th className="py-1 pr-3">SQUEEZE in 10</th>
-              <th className="py-1 pr-3">Best / worst close in 10 (median)</th>
-              <th className="py-1 pr-3">10-trading-day excess after costs (t)</th>
+              <th className="py-1 pr-3 text-right">SQUEEZE in 10</th>
+              <th className="py-1 pr-3 text-right">Best / worst close in 10 (median)</th>
+              <th className="py-1 pr-3 text-right">10-trading-day excess after costs (t)</th>
             </tr>
           </thead>
           <tbody>
             {h.bands.filter((b) => b.arm === "A").map((b) => (
               <tr key={b.band} className="border-t border-border">
                 <td className="py-1 pr-3">{BAND_A_WORDS[b.band as keyof typeof BAND_A_WORDS] ?? b.words}</td>
-                <td className="py-1 pr-3 tabular-nums">{b.n.toLocaleString("en-US")}</td>
+                <td className="py-1 pr-3 tabular-nums text-right">{b.n.toLocaleString("en-US")}</td>
                 {b.rates.map((x, k) => (
-                  <td key={k} className="py-1 pr-3 tabular-nums">{inHundred(x)}</td>
+                  <td key={k} className="py-1 pr-3 tabular-nums text-right">{inHundred(x)}</td>
                 ))}
-                <td className="py-1 pr-3 tabular-nums">{pct(b.squeeze10)}</td>
-                <td className="py-1 pr-3 tabular-nums">{signed(b.mfe.median, 1)} / {signed(b.mae.median, 1)}</td>
-                <td className="py-1 pr-3 tabular-nums">{signed(b.excessAfterCost.mean, 2)} ({b.excessAfterCost.t ?? dash})</td>
+                <td className="py-1 pr-3 tabular-nums text-right">{pct(b.squeeze10)}</td>
+                <td className="py-1 pr-3 tabular-nums text-right">{signed(b.mfe.median, 1)} / {signed(b.mae.median, 1)}</td>
+                <td className="py-1 pr-3 tabular-nums text-right">{signed(b.excessAfterCost.mean, 2)} ({b.excessAfterCost.t ?? dash})</td>
               </tr>
             ))}
           </tbody>
@@ -687,16 +687,16 @@ function V2Findings() {
       <p>{h.headline}</p>
       <p className="text-muted">{h.answer}</p>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[860px] text-left text-xs">
+        <table className="first-frozen w-full min-w-[860px] text-left text-xs">
           <thead className="text-muted">
             <tr>
               <th className="py-1 pr-3">Target</th>
-              <th className="py-1 pr-3" title="Brier score: 0 is perfect, lower is better"><Term id="miss-score">Miss score</Term>: v2 · v1 · base rate</th>
-              <th className="py-1 pr-3">Gain vs v1 (t)</th>
-              <th className="py-1 pr-3">Gain vs base (t)</th>
-              <th className="py-1 pr-3">BH p</th>
-              <th className="py-1 pr-3">Calibration slope</th>
-              <th className="py-1 pr-3" title="Mean share of each date's 20 highest-ranked stocks that reached the target (precision), and the share of the date's hits they held (recall).">Top 20 a date: v2 · v1 · all (recall v2 · v1)</th>
+              <th className="py-1 pr-3 text-right" title="Brier score: 0 is perfect, lower is better"><Term id="miss-score">Miss score</Term>: v2 · v1 · base rate</th>
+              <th className="py-1 pr-3 text-right">Gain vs v1 (t)</th>
+              <th className="py-1 pr-3 text-right">Gain vs base (t)</th>
+              <th className="py-1 pr-3 text-right">BH p</th>
+              <th className="py-1 pr-3 text-right">Calibration slope</th>
+              <th className="py-1 pr-3 text-right" title="Mean share of each date's 20 highest-ranked stocks that reached the target (precision), and the share of the date's hits they held (recall).">Top 20 a date: v2 · v1 · all (recall v2 · v1)</th>
               <th className="py-1 pr-3">Verdict</th>
             </tr>
           </thead>
@@ -704,12 +704,12 @@ function V2Findings() {
             {h.targets.map((t) => (
               <tr key={t.target} className="border-t border-border">
                 <td className="py-1 pr-3">{words(t.target)}</td>
-                <td className="py-1 pr-3 tabular-nums">{t.brier.v2?.toFixed(5)} · {t.brier.v1?.toFixed(5)} · {t.brier.base?.toFixed(5)}</td>
-                <td className="py-1 pr-3 tabular-nums">{small(t.gainV1.mean)} ({t.gainV1.t ?? dash})</td>
-                <td className="py-1 pr-3 tabular-nums">{small(t.gainBase.mean)} ({t.gainBase.t ?? dash})</td>
-                <td className="py-1 pr-3 tabular-nums">{t.bhP ?? dash}</td>
-                <td className="py-1 pr-3 tabular-nums">{t.calibration.slope ?? dash}</td>
-                <td className="py-1 pr-3 tabular-nums">{pct(t.top20.v2)} · {pct(t.top20.v1)} · {pct(t.top20.base)} ({pct(t.top20.recallV2)} · {pct(t.top20.recallV1)})</td>
+                <td className="py-1 pr-3 tabular-nums text-right">{t.brier.v2?.toFixed(5)} · {t.brier.v1?.toFixed(5)} · {t.brier.base?.toFixed(5)}</td>
+                <td className="py-1 pr-3 tabular-nums text-right">{small(t.gainV1.mean)} ({t.gainV1.t ?? dash})</td>
+                <td className="py-1 pr-3 tabular-nums text-right">{small(t.gainBase.mean)} ({t.gainBase.t ?? dash})</td>
+                <td className="py-1 pr-3 tabular-nums text-right">{t.bhP ?? dash}</td>
+                <td className="py-1 pr-3 tabular-nums text-right">{t.calibration.slope ?? dash}</td>
+                <td className="py-1 pr-3 tabular-nums text-right">{pct(t.top20.v2)} · {pct(t.top20.v1)} · {pct(t.top20.base)} ({pct(t.top20.recallV2)} · {pct(t.top20.recallV1)})</td>
                 <td className="py-1 pr-3" title={t.why}>{t.verdict}</td>
               </tr>
             ))}

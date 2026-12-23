@@ -46,12 +46,36 @@ export function quietVerdict(rec) {
   return { clean: problems.length === 0, problems, refusedInBrowser: (rec.cspRefusals ?? []).length };
 }
 
+/**
+ * tabs36 (weak2's W1 item): one step of a shot (the button press, the panel click, the scroll), run so that a step
+ * that misses is written down and the photo is still taken. Before, a missed click threw past the photo, so the record
+ * of run 51283696475 showed nothing of what the Kalshi page drew. Returns true when the step ran.
+ */
+export async function runStep(rec, step, fn) {
+  try {
+    await fn();
+    return true;
+  } catch (e) {
+    (rec.missed ??= []).push({ step, error: String(e?.message ?? e).split("\n")[0].slice(0, 160) });
+    return false;
+  }
+}
+
+/** The note column: the quiet verdict, the steps that missed (the photo then shows the page without them), or the error. */
+export function shotNote(r) {
+  const q = r.quiet ? quietVerdict(r) : null;
+  const parts = [];
+  if (q) parts.push(q.clean ? "quiet: clean" : `quiet: ${q.problems.join("; ")}`);
+  for (const m of r.missed ?? []) parts.push(`missed ${m.step}: ${m.error}`);
+  if (r.error) parts.push(r.error);
+  return parts.join("; ");
+}
+
 /** One line per shot for the job summary. */
 export function keyShotsMarkdown(records) {
   const lines = ["## Key-page screenshots (weak1)", "", "| page | width | file | outside asked | sockets | note |", "|---|---|---|---|---|---|"];
   for (const r of records) {
-    const q = r.quiet ? quietVerdict(r) : null;
-    lines.push(`| ${r.id} | ${r.viewport} | ${r.file ?? "(no photo)"} | ${Object.keys(r.outsideHosts ?? {}).join(", ") || "none"} | ${(r.socketsHeld ?? []).join(", ") || "none"} | ${q ? (q.clean ? "quiet: clean" : `quiet: ${q.problems.join("; ")}`) : r.error ?? ""} |`);
+    lines.push(`| ${r.id} | ${r.viewport} | ${r.file ?? "(no photo)"} | ${Object.keys(r.outsideHosts ?? {}).join(", ") || "none"} | ${(r.socketsHeld ?? []).join(", ") || "none"} | ${shotNote(r)} |`);
   }
   return `${lines.join("\n")}\n`;
 }

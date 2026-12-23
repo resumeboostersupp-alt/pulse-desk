@@ -62,34 +62,34 @@ function Grade({ h }: { h: string }) {
 function RowsTable({ rows, eventLabel }: { rows: HRow[]; eventLabel: string }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[640px] text-left text-xs">
+      <table className="first-frozen w-full min-w-[640px] text-left text-xs">
         <thead className="text-muted">
           <tr>
             <th className="py-1 pr-3 font-medium">Group</th>
-            <th className="py-1 pr-3 font-medium">n</th>
-            <th className="py-1 pr-3 font-medium" title={eventLabel}>Hit rate</th>
-            <th className="py-1 pr-3 font-medium">Base</th>
-            <th className="py-1 pr-3 font-medium">Lift</th>
-            <th className="py-1 pr-3 font-medium">Recall</th>
-            <th className="py-1 pr-3 font-medium">Excess (t)</th>
-            <th className="py-1 pr-3 font-medium">Mean after costs</th>
-            <th className="py-1 pr-3 font-medium">Median after costs</th>
-            <th className="py-1 pr-3 font-medium">Worst fall</th>
+            <th className="py-1 pr-3 font-medium text-right">n</th>
+            <th className="py-1 pr-3 font-medium text-right" title={eventLabel}>Hit rate</th>
+            <th className="py-1 pr-3 font-medium text-right">Base</th>
+            <th className="py-1 pr-3 font-medium text-right">Lift</th>
+            <th className="py-1 pr-3 font-medium text-right">Recall</th>
+            <th className="py-1 pr-3 font-medium text-right">Excess (t)</th>
+            <th className="py-1 pr-3 font-medium text-right">Mean after costs</th>
+            <th className="py-1 pr-3 font-medium text-right">Median after costs</th>
+            <th className="py-1 pr-3 font-medium text-right">Worst fall</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.label} className="border-t border-border">
               <td className="py-1 pr-3">{r.label}{r.anecdotal ? <span className="text-muted"> (anecdotal)</span> : null}</td>
-              <td className="py-1 pr-3 tabular-nums">{r.n.toLocaleString("en-US")}</td>
-              <td className="py-1 pr-3 tabular-nums">{pct(r.hitRate)}</td>
-              <td className="py-1 pr-3 tabular-nums">{pct(r.baseRate)}</td>
-              <td className="py-1 pr-3 tabular-nums">{times(r.lift)}</td>
-              <td className="py-1 pr-3 tabular-nums">{pct(r.recall)}</td>
-              <td className="py-1 pr-3 tabular-nums">{signed(r.meanExcess)}{r.t != null ? ` (${r.t.toFixed(1)})` : ""}</td>
-              <td className="py-1 pr-3 tabular-nums">{signed(r.meanAfterCost)}</td>
-              <td className="py-1 pr-3 tabular-nums">{signed(r.medianAfterCost)}</td>
-              <td className="py-1 pr-3 tabular-nums">{signed(r.worstDrawdown)}</td>
+              <td className="py-1 pr-3 tabular-nums text-right">{r.n.toLocaleString("en-US")}</td>
+              <td className="py-1 pr-3 tabular-nums text-right">{pct(r.hitRate)}</td>
+              <td className="py-1 pr-3 tabular-nums text-right">{pct(r.baseRate)}</td>
+              <td className="py-1 pr-3 tabular-nums text-right">{times(r.lift)}</td>
+              <td className="py-1 pr-3 tabular-nums text-right">{pct(r.recall)}</td>
+              <td className="py-1 pr-3 tabular-nums text-right">{signed(r.meanExcess)}{r.t != null ? ` (${r.t.toFixed(1)})` : ""}</td>
+              <td className="py-1 pr-3 tabular-nums text-right">{signed(r.meanAfterCost)}</td>
+              <td className="py-1 pr-3 tabular-nums text-right">{signed(r.medianAfterCost)}</td>
+              <td className="py-1 pr-3 tabular-nums text-right">{signed(r.worstDrawdown)}</td>
             </tr>
           ))}
         </tbody>

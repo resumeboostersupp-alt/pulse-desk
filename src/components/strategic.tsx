@@ -409,7 +409,7 @@ export function StrategicMaterials() {
                   <th className="px-2 py-2 font-medium">Material</th>
                   <th className="px-2 py-2 font-medium">US imports</th>
                   <th className="px-2 py-2 font-medium">Backed companies</th>
-                  <th className="px-2 py-2 font-medium">Their government money</th>
+                  <th className="px-2 py-2 font-medium text-right">Their government money</th>
                   <th className="px-2 py-2 font-medium">Top producer</th>
                   <th className="px-2 py-2 font-medium">Export controls</th>
                 </tr>
@@ -430,7 +430,7 @@ export function StrategicMaterials() {
                       <td className="px-2 py-2">
                         {m.companies} <span className="text-xs text-muted">({m.tickers.join(", ")})</span>
                       </td>
-                      <td className="px-2 py-2">{usdShort(m.money)}</td>
+                      <td className="px-2 py-2 text-right">{usdShort(m.money)}</td>
                       <td className="px-2 py-2 text-xs">{imp.topProducer ?? <span className="text-muted" title="The USGS summary the table reads gives no production figures for this material">not published by USGS</span>}</td>
                       <td className="px-2 py-2 text-xs">{[imp.chinaControl, imp.otherControl].filter(Boolean).join("; ") || <span className="text-muted" title="No export ban or licence rule for this material in the sources the table reads">none found in the sources read</span>}</td>
                     </tr>
