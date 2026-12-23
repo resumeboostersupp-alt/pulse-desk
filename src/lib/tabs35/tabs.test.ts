@@ -112,10 +112,9 @@ test("What to buy's read says how it went: the kept picture or a rebuild, timed 
   assert.match(src("scripts/smoke.mjs"), /entry\.serverTiming = String\(st\)\.slice\(0, 200\)/);
 });
 
-test("key shots: the Kalshi bet panel opens on the Events view, where the rows with a panel are; a tall section's photo starts at its top", async () => {
-  const { KEY_SHOTS } = await import("../../../scripts/key-shots-lib.mjs");
-  const kalshi = (KEY_SHOTS as Array<{ id: string; path: string; open?: string }>).find((s) => s.id === "kalshi-bet-panel");
-  assert.equal(kalshi?.path, "/?tab=kalshi&v=events");
+test("key shots: the Kalshi bet panel opens on the Events view, where the rows with a panel are; a tall section's photo starts at its top", () => {
+  // Read as text: the list's module is plain JavaScript without types, and a typed import would type-check it.
+  assert.match(src("scripts/key-shots-lib.mjs"), /\{ id: "kalshi-bet-panel", path: "\/\?tab=kalshi&v=events", open: 'main button\[aria-haspopup="dialog"\]' \}/);
   // The Events view draws RowList, whose row buttons open the panel (aria-haspopup="dialog").
   const value = comp("bet-value.tsx");
   assert.ok(value.indexOf('<View k="events"') >= 0 && value.indexOf("<RowList", value.indexOf('<View k="events"')) > 0);
