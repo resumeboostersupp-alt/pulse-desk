@@ -9,6 +9,10 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                   nothing can place an order) and keeps the running tally. Store only: no outside
 //                                   host is asked. 409 outside the window.
 //   /api/bets14?mode=stance&dry=1   reads only and prints counts; no return is computed and nothing is written.
+//   /api/bets14?mode=fast-entry[&part=history|forward][&dry=1]   weak1 (2026-12-23): the same trade entered at the first
+//                                   tick within 60 minutes (register 2026-12-23-weak1-stance-fast-entry-history and
+//                                   -forward), scored once into its own kv key (src/lib/weak1/fast-entry.server.ts). Not
+//                                   scheduled; the forward part refuses before 2027-06-30.
 // The same secret as /api/collect: with CRON_SECRET set, the caller must send it as a bearer token; without it the
 // route runs only in development.
 export const Route = createFileRoute("/api/bets14")({
@@ -22,10 +26,15 @@ export const Route = createFileRoute("/api/bets14")({
         }
         const headers = { "cache-control": "no-store" };
         const url = new URL(request.url);
-        if (url.searchParams.get("mode") !== "stance") return Response.json({ ok: false, error: "mode is stance" }, { status: 400, headers });
+        const mode = url.searchParams.get("mode");
+        if (mode !== "stance" && mode !== "fast-entry") return Response.json({ ok: false, error: "mode is stance or fast-entry" }, { status: 400, headers });
         const { tickWindowOpen } = await import("@/lib/tick-window");
         if (!tickWindowOpen(new Date())) return Response.json({ ok: false, ran: false, note: "outside the database window" }, { status: 409, headers });
         try {
+          if (mode === "fast-entry") {
+            const [{ getSql }, { runFastEntry }] = await Promise.all([import("@/lib/db"), import("@/lib/weak1/fast-entry.server")]);
+            return Response.json(await runFastEntry(await getSql(), { dry: url.searchParams.get("dry") === "1", part: url.searchParams.get("part") === "forward" ? "forward" : "history" }), { headers });
+          }
           const [{ getSql }, { runStanceJob }] = await Promise.all([import("@/lib/db"), import("@/lib/bets14/stance-edge.server")]);
           return Response.json(await runStanceJob(await getSql(), { dry: url.searchParams.get("dry") === "1" }), { headers });
         } catch (error) {
