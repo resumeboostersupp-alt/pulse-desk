@@ -15,7 +15,12 @@ export function changedTsFiles(nameStatus) {
   return [...out].sort();
 }
 
-/** A tsconfig that extends the project's and checks only `files` (and their imports). */
+/**
+ * A tsconfig that extends the project's and checks only `files` (and their imports). A file route's path and its
+ * `server` handlers are typed by the generated route tree, so a changed file under src/routes/ brings
+ * src/routeTree.gen.ts in (about a minute: it imports every route); without it a correct route reads as an error.
+ */
 export function narrowConfig(files) {
-  return { extends: "./tsconfig.json", compilerOptions: { noEmit: true, incremental: false }, include: [], files };
+  const withTree = files.some((f) => f.startsWith("src/routes/") && f !== "src/routes/__root.tsx") && !files.includes("src/routeTree.gen.ts");
+  return { extends: "./tsconfig.json", compilerOptions: { noEmit: true, incremental: false }, include: [], files: withTree ? [...files, "src/routeTree.gen.ts"] : files };
 }

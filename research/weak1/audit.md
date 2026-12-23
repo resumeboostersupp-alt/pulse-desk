@@ -157,7 +157,7 @@ pyth.dourolabs.app gets 598 token requests a day for a price host that refuses e
 
 10. **Narrow typecheck before a push** (scripts/narrow-tsc.mjs, scripts/narrow-tsc-lib.mjs, scripts/hooks/pre-push): the
     changed .ts/.tsx files against refs/remotes/origin/main, tests included, with a throwaway tsconfig extending the
-    project's; waits for any other typecheck; under nice. Proven: on this branch 7 files, exit 0 in 4 s; with a planted
+    project's; waits for any other typecheck; under nice. Proven: on this branch 13 files, exit 0 in 62 s (a changed file route brings in the generated route tree, without which a correct route reads as an error: found on this branch's /api/bets14 change); without a route, 7 files in 4 s; with a planted
     `const bad: number = "x"` in a test file, exit 2 naming the line. The hook is opt-in per worktree (no git config is
     written for you).
 11. **No committed conflict markers** (scripts/conflict-markers.test.mjs, in `npm test`): git grep for opening markers,
