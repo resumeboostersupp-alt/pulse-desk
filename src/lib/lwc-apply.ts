@@ -171,6 +171,12 @@ export class DecorLayer implements ISeriesPrimitive<Time> {
           c.lineTo(px, H);
           c.stroke();
           c.setLineDash([]);
+          if (l.label) {
+            c.fillStyle = l.labelColor ?? l.color;
+            c.font = font(9);
+            c.textBaseline = "top";
+            c.fillText(l.label, px + 3 * hr, 3 * vr);
+          }
         }
         if (d.profile) {
           const room = W * 0.22;
@@ -301,7 +307,14 @@ export class PlotEngine {
     this.chart.subscribeClick(this.click);
     this.chart.timeScale().subscribeVisibleLogicalRangeChange(this.geo);
     this.chart.timeScale().subscribeSizeChange(this.resized);
+    // The box's height changes too (a pane switched on, a phone turned): the price pane takes the difference.
+    if (typeof ResizeObserver !== "undefined") {
+      this.boxWatch = new ResizeObserver(this.resized);
+      this.boxWatch.observe(box);
+    }
   }
+
+  private boxWatch: ResizeObserver | null = null;
 
   setEvents(events: PlotEvents) {
     this.events = events;
@@ -329,7 +342,11 @@ export class PlotEngine {
       const ts = this.chart.timeScale();
       const size = this.chart.paneSize(0);
       const xAt = (place: number) => placePx(place, (s) => ts.logicalToCoordinate(s as Logical));
-      this.events.onGeo({ left: leftOf(this.chart), xAt, yAt: (v) => price.priceToCoordinate(v), height: size.height, width: size.width, barPx: Math.abs((xAt(1) ?? 0) - (xAt(0) ?? 0)), version: ++this.version });
+      const r = ts.getVisibleLogicalRange();
+      const n = this.spec?.slots.length ?? 0;
+      // The whole window shows slots 0 to n - 1 (half a slot either side); a pan or zoom leaves part of it out.
+      const zoomed = !!r && n > 1 && (r.from > 0.5 || r.to < n - 1.5);
+      this.events.onGeo({ left: leftOf(this.chart), xAt, yAt: (v) => price.priceToCoordinate(v), height: size.height, width: size.width, barPx: Math.abs((xAt(1) ?? 0) - (xAt(0) ?? 0)), version: ++this.version, zoomed });
     });
   };
 
@@ -359,8 +376,10 @@ export class PlotEngine {
       crosshair: { vertLine: { color: col.cross, labelBackgroundColor: col.crossLabel }, horzLine: { color: col.cross, labelBackgroundColor: col.crossLabel } },
       rightPriceScale: { mode: spec.log ? PriceScaleMode.Logarithmic : PriceScaleMode.Normal },
       timeScale: { timeVisible: spec.intraday, secondsVisible: false, rightOffset: spec.intraday ? 1 : 0, tickMarkFormatter: (t: Time, k: number) => tickLabel(t as number, k as MarkKind, spec.span) },
-      localization: { timeFormatter: (t: Time) => crosshairTime(t as number, spec.intraday, spec.zoneLabel), priceFormatter: spec.panes[0]?.format },
+      // No priceFormatter here: it would override every pane's own (volume in K and M, RSI in whole numbers).
+      localization: { timeFormatter: (t: Time) => crosshairTime(t as number, spec.intraday, spec.zoneLabel) },
     });
+    this.setPan(spec.pan);
     const keep = this.viewKey === spec.key ? c.timeScale().getVisibleLogicalRange() : null;
     const nextShape = shapeOf(spec);
     if (nextShape !== this.shape) {
@@ -435,6 +454,45 @@ export class PlotEngine {
     this.geo();
   }
 
+  private pan = false;
+  private reading = false;
+
+  /**
+   * charts2-b: pan and zoom. A mouse drags the plot sideways and zooms with the wheel (the page's own wheel filter, in
+   * lwc-plot.tsx, lets an up-and-down wheel scroll the page and passes a pinch or a sideways swipe); a finger drags it
+   * sideways with kinetic scroll and pinches to zoom; an up-and-down drag always scrolls the page. While a finger reads
+   * the crosshair (after a tap) a sideways drag moves the crosshair instead.
+   */
+  setPan(on: boolean) {
+    this.pan = on;
+    const drag = on && !this.reading;
+    this.chart.applyOptions({
+      handleScroll: { mouseWheel: on, pressedMouseMove: on, horzTouchDrag: drag, vertTouchDrag: false },
+      handleScale: { mouseWheel: on, pinch: on, axisPressedMouseMove: { time: on, price: false }, axisDoubleClickReset: { time: on, price: false } },
+      kineticScroll: { touch: on, mouse: false },
+    });
+  }
+
+  /** A finger reading the crosshair: sideways drags move it rather than the plot. */
+  setReading(on: boolean) {
+    if (this.reading === on) return;
+    this.reading = on;
+    this.setPan(this.pan);
+  }
+
+  get isReading() {
+    return this.reading;
+  }
+
+  get canPan() {
+    return this.pan;
+  }
+
+  /** Back to the whole window. */
+  reset() {
+    this.chart.timeScale().fitContent();
+  }
+
   /** The crosshair on drawn bar i's close (the keyboard, a finger), or cleared. */
   crosshairAt(i: number | null) {
     const price = this.entries.get(PRICE);
@@ -462,6 +520,7 @@ export class PlotEngine {
     this.chart.unsubscribeClick(this.click);
     this.chart.timeScale().unsubscribeVisibleLogicalRangeChange(this.geo);
     this.chart.timeScale().unsubscribeSizeChange(this.resized);
+    this.boxWatch?.disconnect();
     this.chart.remove();
   }
 }

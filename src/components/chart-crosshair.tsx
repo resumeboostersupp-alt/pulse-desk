@@ -50,6 +50,11 @@ export function useStoreValue<T>(store: Store<T>, server: T): T {
   return useSyncExternalStore(store.subscribe, store.get, () => server);
 }
 
+/** One fact read from a store (a primitive): the component redraws only when that fact changes, not on every set. */
+export function useStoreFact<T, R extends string | number | boolean | null>(store: Store<T>, pick: (v: T) => R, server: R): R {
+  return useSyncExternalStore(store.subscribe, () => pick(store.get()), () => server);
+}
+
 /**
  * The read-out for the bar under the crosshair: `tip(i, objectId)` is its content (objectId: a marker under the pointer,
  * such as the forced-closes mark). It takes the upper corner away from the pointer; `axisWidth` keeps it off the price axis.

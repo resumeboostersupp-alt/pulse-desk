@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { PriceLineChart, TipBox } from "@/components/price-line-chart";
+import { basicPlotInput } from "@/lib/price-plot";
 import { Fold } from "@/components/ui/fold";
 import { loadMsxCoverage, loadMsxCsv, loadMsxCsvAllowed, loadMsxExchanges, loadMsxFunds, loadMsxMarkets, loadMsxSearch, loadMsxSeries, loadMsxTicker } from "@/lib/ms-explorer.functions";
 
@@ -178,24 +179,24 @@ function SeriesChart({ points, unit = "close" }: { points: Array<{ t: number; v:
     const step = Math.max(1, Math.ceil(shown.length / 1500));
     return step === 1 ? shown : shown.filter((_, i) => i % step === 0 || i === shown.length - 1);
   }, [points, range]);
-  if (!points.length) return <p className="text-xs text-muted">No stored points to draw.</p>;
   const day = (t: number) => new Date(t).toISOString().slice(0, 10);
+  // charts2-b: drawn by the price chart's engine (one engine, one look): the stored closes as the price line, one place
+  // per stored point, the axis in days.
+  const input = useMemo(() => {
+    const top = data.reduce((m, p) => Math.max(m, p.v), 0);
+    return basicPlotInput({ key: `${range}`, data: data.map((p, i) => ({ t: p.t, x: i, c: p.v })), barMs: null, tz: null, span: "daily", zoneLabel: "UTC", log, yd: top >= 1000 ? 0 : top >= 1 ? 2 : 4 });
+  }, [data, log, range]);
+  if (!points.length) return <p className="text-xs text-muted">No stored points to draw.</p>;
+  const first = data[0];
+  const last = data[data.length - 1];
+  const summary = first && last ? `${unit} from ${px(first.v)} on ${day(first.t)} to ${px(last.v)} on ${day(last.t)}, ${data.length} points${log ? ", log scale" : ""}.` : "No points in this range.";
   return (
     <div>
       <div className="flex flex-wrap gap-1">
         {RANGES.map(([k, d]) => <button key={k} type="button" className={`min-h-9 rounded-full border px-3 text-xs ${on(range === d)}`} aria-pressed={range === d} onClick={() => setRange(d)}>{k}</button>)}
         <button type="button" className={`min-h-9 rounded-full border px-3 text-xs ${on(log)}`} aria-pressed={log} onClick={() => setLog(!log)}>{log ? "Log scale" : "Linear scale"}</button>
       </div>
-      <div className="mt-1 h-64 w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-            <XAxis dataKey="t" type="number" domain={["dataMin", "dataMax"]} tickFormatter={day} tick={{ fontSize: 10, fill: "var(--color-muted)" }} minTickGap={50} />
-            <YAxis dataKey="v" scale={log ? "log" : "linear"} domain={["auto", "auto"]} tick={{ fontSize: 10, fill: "var(--color-muted)" }} width={56} tickFormatter={(v: number) => px(v)} orientation="right" />
-            <Tooltip labelFormatter={(t) => day(Number(t))} formatter={(v) => [px(Number(v)), unit]} contentStyle={{ background: "var(--color-surface)", border: "1px solid var(--color-border)", fontSize: 12 }} />
-            <Line type="linear" dataKey="v" stroke="var(--color-chart-price)" dot={false} strokeWidth={1.5} isAnimationActive={false} />
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
+      <PriceLineChart input={input} className="mt-1 h-64" label={`Stored ${summary}`} tip={(i) => (data[i] ? <TipBox head={day(data[i].t)} lines={[[unit, px(data[i].v)]]} /> : null)} />
     </div>
   );
 }

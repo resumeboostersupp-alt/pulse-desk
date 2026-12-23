@@ -5,7 +5,9 @@
 // shading and day lines), each figure the row's own, every colour a site token, and the panes' sizes and scales.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { BAND, PANE_PX, big, num, plotHeight, pricePlot, type PricePlotInput } from "./price-plot.ts";
 import { CHART_TOKENS, CHART_VARS, tokenOf } from "./chart-palette.ts";
 import { HIDDEN, chartTime, type LinePoint } from "./lwc-adapter.ts";
@@ -196,4 +198,53 @@ test("the drawn figures' words: prices and volumes as the chart's read-out write
   assert.equal(num(null), "–");
   assert.equal(big(12_345), "12.3K");
   assert.equal(big(2_500_000_000), "2.50B");
+});
+
+test("charts2-b item 7: the live page's SPY chart on the same builder: VWAP dashed, the previous close, a release mark ahead", async () => {
+  const { basicPlotInput } = await import("./price-plot.ts");
+  const FIVE = 5 * 60_000;
+  const open = Date.parse("2026-12-18T14:30:00Z");
+  const rows = Array.from({ length: 30 }, (_, i) => ({ t: open + i * FIVE, x: i, c: 600 + i * 0.1, vwap: 600 + i * 0.05 }));
+  const end = open + 77 * FIVE;
+  const spec = pricePlot(basicPlotInput({ key: "SPY", data: rows, barMs: FIVE, tz: TZ, span: "1D", zoneLabel: "ET", until: 29 + 47, lines: [{ id: "vwap", key: "vwap", color: "primary", width: 1, dash: "dash" }], prevClose: { price: 599, words: "previous close 599.00" }, events: [{ t: open - 60 * 60_000, text: "CPI" }, { t: open + 40 * FIVE, text: "Fed minutes" }, { t: end + 10 * FIVE, text: "Later" }] }), PAL, { pan: true });
+  assert.equal(spec.slots.length, 30 + 47, "the axis runs to the session's end");
+  assert.equal(spec.pan, true);
+  const vwap = spec.series.find((s) => s.id === "vwap");
+  assert.ok(vwap && vwap.type === "line" && vwap.dash === "dash" && tokenAt(vwap.color) === "primary");
+  assert.ok(spec.levels.some((l) => l.price === 599));
+  const v = spec.panes[0].decor?.vlines ?? [];
+  assert.deepEqual(v.map((l) => [l.at, l.label]), [[0, "CPI"], [40, "Fed minutes"]], "a release before the open marks the first bar; one past the end is not drawn");
+  assert.equal(spec.series.find((s) => s.id === "price")?.type, "area", "a line, not candles");
+});
+
+test("charts2-b item 7: a stored close history: one place per point, log scale when asked, no volume pane", async () => {
+  const { basicPlotInput } = await import("./price-plot.ts");
+  const day = 86_400_000;
+  const pts = Array.from({ length: 50 }, (_, i) => ({ t: Date.parse("2020-01-01T00:00:00Z") + i * 7 * day, x: i, c: 10 * 1.02 ** i }));
+  const spec = pricePlot(basicPlotInput({ key: "0", data: pts, barMs: null, tz: null, span: "daily", zoneLabel: "UTC", log: true }), PAL, { pan: true });
+  assert.equal(spec.slots.length, 50);
+  assert.equal(spec.log, true);
+  assert.equal(spec.panes.length, 1);
+  assert.equal(spec.levels.length, 0);
+});
+
+test("charts2-b item 7: every price-over-time chart on the market pages draws with the one engine", () => {
+  for (const f of ["components/ms-explorer.tsx", "components/live-now.tsx"]) {
+    const src = readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+    assert.doesNotMatch(src, /from "recharts"/, f);
+    assert.match(src, /<PriceLineChart/, f);
+  }
+  const line = readFileSync(new URL("../components/price-line-chart.tsx", import.meta.url), "utf8");
+  assert.match(line, /pricePlot\(input, palette, \{ pan: true \}\)/);
+  assert.match(line, /const LwcPlot = lazy\(\(\) => import\("@\/components\/lwc-plot"\)\);/);
+  // Only the engine module imports the library, only the lazily loaded plot imports the engine (never on a page without
+  // a chart, never on the server).
+  const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
+  const root = fileURLToPath(new URL("..", import.meta.url));
+  const code = walk(root).filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f));
+  assert.deepEqual(code.filter((f) => /from "lightweight-charts"/.test(readFileSync(f, "utf8"))).map((f) => f.slice(root.length)), ["lib/lwc-apply.ts"]);
+  assert.deepEqual(code.filter((f) => /from "@\/lib\/lwc-apply"|from "\.\/lwc-apply(\.ts)?"/.test(readFileSync(f, "utf8"))).map((f) => f.slice(root.length)), ["components/lwc-plot.tsx"]);
+  assert.deepEqual(code.filter((f) => /from "@\/components\/lwc-plot"/.test(readFileSync(f, "utf8"))).map((f) => f.slice(root.length)), []);
+  const pc = readFileSync(new URL("../components/price-chart.tsx", import.meta.url), "utf8");
+  assert.match(pc, /const LwcPlot = lazy\(\(\) => import\("@\/components\/lwc-plot"\)\);/);
 });

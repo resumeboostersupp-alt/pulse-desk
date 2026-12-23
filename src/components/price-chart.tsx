@@ -1,8 +1,8 @@
-import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { LiveRangeNote } from "@/components/models5-lines";
 import { SURVIVOR_LIMIT } from "@/lib/models5-summary";
 import { useServerFn } from "@tanstack/react-start";
-import { ReadOut, useGeoStore, useHoverStore, useStoreValue, type GeoStore } from "@/components/chart-crosshair";
+import { ReadOut, useGeoStore, useHoverStore, useStoreFact, useStoreValue, type GeoStore } from "@/components/chart-crosshair";
 import type { PlotHover } from "@/lib/lwc-spec";
 import { usePalette, tokenOf, type ChartToken } from "@/lib/chart-palette";
 import { big, num, plotHeight, pricePlot, signedBig, type PaneOn } from "@/lib/price-plot";
@@ -436,7 +436,10 @@ export function PriceChart({
   // A slot's width in pixels at the current size (the plot less its price axis), for the candles-or-line choice.
   const slots = data.length ? Math.max(1, data[data.length - 1].x - data[0].x + 1.2) : 1;
   const slotPx = plotW ? (plotW - 60) / slots : null;
-  const drawCandles = candles && ohlc && rows.length <= 400 && (slotPx == null || slotPx >= 4);
+  // charts2-b: zoomed in, candles draw wherever the zoom gives each bar 4 px (a 2-year line becomes candles); the whole
+  // window keeps charts1's rule (at most 400 bars, 4 px a slot).
+  const zoomFits = useStoreFact(geo, (g) => (g && g.zoomed ? g.barPx >= 4 : null), null);
+  const drawCandles = candles && ohlc && (zoomFits ?? (rows.length <= 400 && (slotPx == null || slotPx >= 4)));
 
   const shownPanes = panes.filter((p) => ready(p));
   const visibleLines = OVERLAYS.filter((o) => isOn(o.id) && LINE_KEY[o.id]);
@@ -558,7 +561,7 @@ export function PriceChart({
   // 814ab6f6, while on a phone the chart was below the fold the whole time.
   // charts1 item 9: while loading, faint candle shapes in the reserved height (a skeleton), the words over them.
   const holder = (text: ReactNode, tone: "muted" | "down", busy = false) => (
-    <div key="holder" data-chart-holder role={busy ? "status" : tone === "down" ? "alert" : undefined} aria-live={busy ? "polite" : undefined} className={`flex ${kind === "fx" ? "h-72" : "h-[21.5rem]"} relative w-full items-center justify-center overflow-hidden rounded-xl border border-dashed border-border px-4 text-center text-sm ${tone === "down" ? "text-down" : "text-muted"} ${busy ? "bg-surface-2/60 motion-safe:animate-pulse" : ""}`}>
+    <div key="holder" data-chart-holder role={busy ? "status" : tone === "down" ? "alert" : undefined} aria-live={busy ? "polite" : undefined} className={`flex ${kind === "fx" ? "h-[24rem] sm:h-72" : "h-[27.5rem] sm:h-[21.5rem]"} relative w-full items-center justify-center overflow-hidden rounded-xl border border-dashed border-border px-4 text-center text-sm ${tone === "down" ? "text-down" : "text-muted"} ${busy ? "bg-surface-2/60 motion-safe:animate-pulse" : ""}`}>
       {busy && (
         <svg className="pointer-events-none absolute inset-x-4 bottom-8 top-6 h-[calc(100%-3.5rem)] w-[calc(100%-2rem)] text-muted" viewBox="0 0 240 100" preserveAspectRatio="none" aria-hidden="true">
           {SKELETON.map(([lo, hi], i) => <rect key={i} x={i * 10 + 3} y={100 - hi} width={4} height={hi - lo} fill="currentColor" opacity={0.12} />)}
@@ -763,7 +766,7 @@ export function PriceChart({
             rings: [...ringRows.entries()].map(([t, list]) => ({ t, tone: stackTone({ rows: list }) as ChartToken, id: `cat:${t}` })),
           },
           palette,
-          { pan: false },
+          { pan: true },
         )
       : null;
   const plotPx = plotHeight({ vol, panes: shownPanes.length });
@@ -833,8 +836,8 @@ export function PriceChart({
       <div data-chart-stack="" className="touch-pan-y">
       <div
         key="plot"
-        className="relative w-full touch-pan-y rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        style={{ height: plotPx }}
+        className="relative h-[calc(var(--plot-h)+6rem)] w-full touch-pan-y rounded-md sm:h-[var(--plot-h)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        style={{ "--plot-h": `${plotPx}px` } as CSSProperties}
         ref={plotRef}
         role="group"
         tabIndex={0}

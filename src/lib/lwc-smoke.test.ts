@@ -60,3 +60,54 @@ test("item 8: a fixture plot draws on the engine's canvases: panes, candles, the
     dom.undo();
   }
 });
+
+test("charts2-b item 1: pan and zoom: drag, wheel and pinch on; a zoom shows the reset; a finger reading the crosshair stops the drag", async () => {
+  const dom = installFakeDom({ width: 720, height: 344 });
+  let made: { remove(): void } | null = null;
+  try {
+    const { PlotEngine } = await import("./lwc-apply.ts");
+    const { pricePlot } = await import("./price-plot.ts");
+    const { PAL, fixtureInput } = await import("./price-plot.fixture.ts");
+    const box = dom.doc.createElement("div") as unknown as FakeElement;
+    box.box = { width: 720, height: 344 };
+    dom.doc.body.appendChild(box);
+    const geos: Array<{ zoomed: boolean; barPx: number }> = [];
+    const engine = new PlotEngine(box as unknown as HTMLElement, { onHover: () => {}, onGeo: (g) => geos.push(g) });
+    made = engine;
+    engine.apply(pricePlot(fixtureInput(), PAL, { pan: true }));
+    await dom.pump(6);
+    // The engine's options as it keeps them (each a set of switches once given as one).
+    type Opts = { handleScroll: Record<string, unknown>; handleScale: Record<string, unknown>; kineticScroll: Record<string, unknown> };
+    const opts = () => engine.chart.options() as unknown as Opts;
+    const o = opts();
+    assert.equal(o.handleScroll.pressedMouseMove, true);
+    assert.equal(o.handleScroll.horzTouchDrag, true);
+    assert.equal(o.handleScroll.vertTouchDrag, false, "an up-and-down drag scrolls the page");
+    assert.equal(o.handleScale.pinch, true);
+    assert.equal(o.handleScale.mouseWheel, true);
+    assert.equal(o.kineticScroll.touch, true);
+    assert.equal(geos.at(-1)?.zoomed, false, "the whole window at first");
+    const wide = geos.at(-1)!.barPx;
+    engine.chart.timeScale().setVisibleLogicalRange({ from: 40, to: 64 });
+    await dom.pump(4);
+    assert.equal(geos.at(-1)?.zoomed, true, "zoomed: the reset button shows");
+    assert.ok(geos.at(-1)!.barPx > wide * 2, "each bar has more room");
+    engine.setReading(true);
+    assert.equal(opts().handleScroll.horzTouchDrag, false, "reading: a sideways drag moves the crosshair");
+    engine.setReading(false);
+    assert.equal(opts().handleScroll.horzTouchDrag, true);
+    engine.reset();
+    await dom.pump(4);
+    assert.equal(geos.at(-1)?.zoomed, false, "reset: the whole window again");
+    // Without pan (the price chart's part-a behaviour), nothing moves the plot.
+    engine.apply(pricePlot(fixtureInput(), PAL, { pan: false }));
+    assert.equal(opts().handleScroll.pressedMouseMove, false);
+    engine.remove();
+    made = null;
+    await dom.pump(2);
+  } finally {
+    if (made) made.remove();
+    await dom.pump(2);
+    dom.undo();
+  }
+});

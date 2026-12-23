@@ -17,7 +17,7 @@ export const num = (x: unknown, d = 2): string => (typeof x === "number" && Numb
 export const big = (x: number | null | undefined): string => (x == null || !Number.isFinite(x) ? DASH : Math.abs(x) >= 1e9 ? `${(x / 1e9).toFixed(2)}B` : Math.abs(x) >= 1e6 ? `${(x / 1e6).toFixed(2)}M` : Math.abs(x) >= 1e3 ? `${(x / 1e3).toFixed(1)}K` : x.toFixed(0));
 export const signedBig = (x: unknown): string => (typeof x === "number" && Number.isFinite(x) ? `${x < 0 ? "−" : "+"}${big(Math.abs(x))}` : DASH);
 
-export type LineOn = { id: string; key: string; color: ChartToken; width: 1 | 2 };
+export type LineOn = { id: string; key: string; color: ChartToken; width: 1 | 2; dash?: "dash" | "dot" };
 export type PaneOn = "rsi" | "stochRsi" | "macd" | "atr" | "adx" | "obv" | "bbands" | "cvd" | "funding" | "oi" | "etf";
 export type SessionBand = { x1: number; x2: number; s: "pre" | "post" | "overnight" };
 
@@ -70,7 +70,51 @@ export type PricePlotInput = {
   liq: { longs: boolean } | null;
   /** Past catalysts' rings on the price: their bar's time and colour token. */
   rings: ReadonlyArray<{ t: number; tone: ChartToken; id: string }>;
+  /** Events on the time axis (the day's economic releases on the live page): a dotted line at the bar with its words. */
+  events?: ReadonlyArray<{ t: number; text: string }>;
 };
+
+/**
+ * A plain price-over-time plot's input (the live page's SPY and QQQ, a stored close history): the price chart's own
+ * drawing with only what is given switched on, so every price chart on the site has one engine and one look.
+ */
+export function basicPlotInput(o: Pick<PricePlotInput, "key" | "data" | "barMs" | "tz" | "span" | "zoneLabel"> & Partial<PricePlotInput>): PricePlotInput {
+  return {
+    weekdays: true,
+    until: null,
+    candles: false,
+    log: false,
+    yd: 2,
+    lines: [],
+    bollinger: false,
+    donchian: false,
+    ichimoku: false,
+    squeezeRuns: [],
+    breakMarks: [],
+    cmp: false,
+    rel: false,
+    fan: null,
+    windowZone: null,
+    hl52: null,
+    pivots: null,
+    fibs: [],
+    prevClose: null,
+    last: null,
+    profile: [],
+    verdict: null,
+    ahead: null,
+    sessionBands: [],
+    sessionNames: { pre: "Pre-market", post: "After hours", overnight: "Overnight" },
+    separators: [],
+    vol: null,
+    panes: [],
+    onlyDays: null,
+    dayOf: (t) => new Date(t).toISOString().slice(0, 10),
+    liq: null,
+    rings: [],
+    ...o,
+  };
+}
 
 export const BAND: Readonly<Record<"buy" | "sell" | "not", { token: ChartToken; alpha: number }>> = { buy: { token: "up", alpha: 0.85 }, sell: { token: "down", alpha: 0.75 }, not: { token: "muted", alpha: 0.3 } };
 /** The heights (px) of the volume pane and of each lower pane, and the price pane's own. */
@@ -138,7 +182,7 @@ export function pricePlot(inp: PricePlotInput, pal: Palette, o: { pan: boolean }
     series.push({ id: "tenkan", type: "line", pane: 0, data: lineData(slots, rows, value("tenkan")), color: tok("series-coral"), width: 1 });
     series.push({ id: "kijun", type: "line", pane: 0, data: lineData(slots, rows, value("kijun")), color: tok("series-periwinkle"), width: 1 });
   }
-  for (const l of inp.lines) series.push({ id: l.id, type: "line", pane: 0, data: lineData(slots, rows, value(l.key)), color: tok(l.color), width: l.width });
+  for (const l of inp.lines) series.push({ id: l.id, type: "line", pane: 0, data: lineData(slots, rows, value(l.key)), color: tok(l.color), width: l.width, ...(l.dash ? { dash: l.dash } : {}) });
   if (inp.cmp) series.push({ id: "cmp", type: "line", pane: 0, data: lineData(slots, rows, value("cmp"), { join: true }), color: tok("series-orange"), width: 2 });
   if (inp.rel) series.push({ id: "rel", type: "line", pane: 0, data: lineData(slots, rows, value("rel"), { join: true }), color: tok("series-purple"), width: 1, dash: "dash" });
 
@@ -204,7 +248,16 @@ export function pricePlot(inp: PricePlotInput, pal: Palette, o: { pan: boolean }
     decor.corner = { text: inp.ahead.text, color: tok("muted"), from: at(lastX) };
   }
   if (vbands.length) decor.vbands = vbands;
-  if (inp.separators.length) decor.vlines = inp.separators.map((x) => ({ at: at(x), color: tok("border") }));
+  const vlines: NonNullable<DecorSpec["vlines"]>[number][] = inp.separators.map((x) => ({ at: at(x), color: tok("border") }));
+  for (const e of inp.events ?? []) {
+    // An event between bars sits at the next bar's place (a release at 8:30 before a 9:30 open: the first bar).
+    // One after the newest bar sits in the slots ahead, a bar apart (the rest of today's session on the live page).
+    const i = rows.findIndex((r) => r.t >= e.t);
+    const ahead = i < 0 && inp.barMs && rows.length ? slotOf[rows.length - 1] + (e.t - rows[rows.length - 1].t) / inp.barMs : null;
+    const place = i >= 0 ? slotOf[i] : ahead != null && ahead <= slots.length - 1 ? ahead : null;
+    if (place != null) vlines.push({ at: place, color: tok("primary", 0.7), label: e.text, labelColor: tok("muted") });
+  }
+  if (vlines.length) decor.vlines = vlines;
   if (inp.verdict && inp.verdict.runs.length) {
     const byDay = new Map(rows.map((r, i) => [inp.dayOf(r.t), slotOf[i]]));
     decor.foot = {

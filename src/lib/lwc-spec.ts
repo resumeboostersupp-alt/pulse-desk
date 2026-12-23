@@ -22,7 +22,8 @@ export type DecorSpec = {
   /** Full-height shaded stretches (pre-market, after hours, the squeeze, the days ahead), with a label at the top left. */
   vbands?: ReadonlyArray<{ from: number; to: number; color: string; label?: string; labelColor?: string }>;
   /** Thin vertical lines (a new trading day). */
-  vlines?: ReadonlyArray<{ at: number; color: string }>;
+  /** A dotted line at a place: between sessions (no words), or at an event such as an economic release (its words at the top). */
+  vlines?: ReadonlyArray<{ at: number; color: string; label?: string; labelColor?: string }>;
   /** A band between two edges (Bollinger, the Ichimoku cloud, the tested range); a null point breaks it. */
   fills?: ReadonlyArray<{ pts: ReadonlyArray<{ at: number; lo: number; hi: number } | null>; color: string; edge?: string; edgeDash?: boolean }>;
   /** A price band across the pane (the buying window's zone), with words at its top right. */
@@ -90,4 +91,6 @@ export type PlotGeo = {
   barPx: number;
   /** Bumped on every pan, zoom or resize. */
   version: number;
+  /** charts2-b: the view is panned or zoomed away from the whole window (the reset button shows). */
+  zoomed: boolean;
 };

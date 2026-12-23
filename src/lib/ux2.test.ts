@@ -260,8 +260,10 @@ test("stage C: the chart's span buttons sit in the same one row while loading, f
   const chart = read("components/price-chart.tsx");
   assert.equal((chart.match(/<div className=\{SPAN_ROW\}>/g) ?? []).length, 3);
   assert.doesNotMatch(chart, /<div className="mb-2 flex flex-wrap gap-2">\{spanButtons\}<\/div>/);
-  // A currency has no volume pane, so its holder is the plot's height alone.
-  assert.match(chart, /kind === "fx" \? "h-72" : "h-\[21\.5rem\]"/);
+  // A currency has no volume pane, so its holder is the plot's height alone. charts2-b: on a phone the plot is 6rem
+  // taller (the price pane takes it), and so is the holder.
+  assert.match(chart, /kind === "fx" \? "h-\[24rem\] sm:h-72" : "h-\[27\.5rem\] sm:h-\[21\.5rem\]"/);
+  assert.match(chart, /className="relative h-\[calc\(var\(--plot-h\)\+6rem\)\] w-full touch-pan-y rounded-md sm:h-\[var\(--plot-h\)\]/);
 });
 
 test("stage C: Track record's scorecard and every wide table take their final room before the first paint", () => {

@@ -10,7 +10,8 @@ import { chartSummary } from "@/lib/chart-kit";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { allBlank } from "@/lib/table-columns";
 import { useServerFn } from "@tanstack/react-start";
-import { ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { PriceLineChart, TipBox } from "@/components/price-line-chart";
+import { basicPlotInput } from "@/lib/price-plot";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Fold } from "@/components/ui/fold";
 import { Pill } from "@/components/ui/pill";
@@ -334,6 +335,9 @@ function Internals({ now, data, universe, prices }: { now: number; data: LiveNow
 
 // ------------------------------------------------------------------ 4. intraday charts
 
+/** The live page's bars are five minutes long. */
+const FIVE_MIN = 5 * 60_000;
+
 function IntradayCharts({ now, data, releases }: { now: number; data: LiveNow | null; releases: ReadonlyArray<{ at: number; title: string }> }) {
   const feed = data?.intraday;
   const charts = feed?.data?.charts ?? [];
@@ -364,19 +368,25 @@ function IntradayCharts({ now, data, releases }: { now: number; data: LiveNow | 
           return (
             <div key={s} className="min-w-0 bg-surface px-2 py-2">
               <p className="px-2 text-sm"><strong>{s}</strong> <span className="tabular-nums">{price(last.c)}</span> <span className={`tabular-nums ${tone(chg)}`}>{p2(chg)}</span> <span className="text-xs text-muted">VWAP {price(lastVw)} · {lastVw != null ? (last.c >= lastVw ? "above" : "below") : "–"} · last bar {new Date(last.t).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} ET</span></p>
-              <div className="h-40 w-full" role="group" aria-label={`${s} today with its VWAP: ${chartSummary(rows.map((r) => ({ t: r.t, v: r.c })), { unit: "price", tz: "America/New_York" }) ?? "too few bars"}`}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <ComposedChart data={rows} margin={{ top: 6, right: 4, left: 0, bottom: 0 }}>
-                    <XAxis dataKey="t" type="number" scale="time" domain={[lo, hi]} tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(t: number) => etTime(t)} minTickGap={40} />
-                    <YAxis domain={["auto", "auto"]} orientation="right" width={44} tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(v: number) => v.toFixed(0)} />
-                    <Tooltip labelFormatter={(t) => `${etTime(Number(t))} ET`} formatter={(v) => (typeof v === "number" ? v.toFixed(2) : String(v))} contentStyle={{ background: "var(--color-surface)", border: "1px solid var(--color-border)", fontSize: 12 }} />
-                    {c.prevClose != null && <ReferenceLine y={c.prevClose} stroke="var(--color-muted)" strokeDasharray="3 3" />}
-                    {marks.map((m, i) => <ReferenceLine key={i} x={m.at} stroke="var(--color-primary)" strokeDasharray="2 3" label={{ value: m.title.slice(0, 14), position: "insideTopLeft", fontSize: 9, fill: "var(--color-muted)" }} />)}
-                    <Line dataKey="c" name="Price" stroke="var(--color-chart-price)" dot={false} strokeWidth={1.5} isAnimationActive={false} />
-                    <Line dataKey="vwap" name="VWAP" stroke="var(--color-primary)" dot={false} strokeWidth={1.25} strokeDasharray="4 2" isAnimationActive={false} connectNulls />
-                  </ComposedChart>
-                </ResponsiveContainer>
-              </div>
+              <PriceLineChart
+                className="h-40"
+                label={`${s} today with its VWAP: ${chartSummary(rows.map((r) => ({ t: r.t, v: r.c })), { unit: "price", tz: "America/New_York" }) ?? "too few bars"}`}
+                input={basicPlotInput({
+                  key: s,
+                  data: rows.map((r, i) => ({ t: r.t, x: i, c: r.c, vwap: r.vwap })),
+                  barMs: FIVE_MIN,
+                  tz: "America/New_York",
+                  span: "1D",
+                  zoneLabel: "ET",
+                  // The axis runs to the session's end, so the rest of today is room ahead, as before.
+                  until: rows.length - 1 + Math.max(0, Math.round((hi - last.t) / FIVE_MIN)),
+                  lines: [{ id: "vwap", key: "vwap", color: "primary", width: 1, dash: "dash" }],
+                  prevClose: c.prevClose != null ? { price: c.prevClose, words: `previous close ${price(c.prevClose)}` } : null,
+                  last: { price: last.c, ref: c.prevClose ?? null, digits: 2 },
+                  events: marks.map((m) => ({ t: m.at, text: m.title.slice(0, 14) })),
+                })}
+                tip={(i) => (rows[i] ? <TipBox head={`${etTime(rows[i].t)} ET`} lines={[["Price", rows[i].c.toFixed(2)], ["VWAP", rows[i].vwap != null ? rows[i].vwap!.toFixed(2) : "–"]]} /> : null)}
+              />
             </div>
           );
         })}
