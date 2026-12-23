@@ -85,6 +85,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 bets5-verdict-record, -judged, bets6-ladder-record, bets7-history-v2,
 //                                                 -judged, bets8-forward-record) and the graded verdicts grouped by exchange,
 //                                                 kind, subject, price band and hours to close. Touches no outside host.
+//   /api/jobs?bets=grading-backlog[&venue=kalshi|polymarket][&limit=N]   audit13: read only. Each bet /api/health counts as
+//                                                 waiting on this site's grading, its records' closes, the grading queue's
+//                                                 memory and why the queue would or would not take it (grading-backlog.server.ts).
 //   /api/jobs?bets=mark-fill                     learn7: read only. The described-only mark-fill study (bets-mark-fill.ts): paper
 //                                                 quotes at the mark filled by the stored tapes, held to settlement after the
 //                                                 maker fee, by exchange and price band. Touches no outside host.
@@ -460,6 +463,10 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, { readMarkFillInputs }, { markFillFloorRead }] = await Promise.all([import("@/lib/db"), import("@/lib/bets-mark-fill.server"), import("@/lib/bets11-mark-fill")]);
             const { ticks, trades, results } = await readMarkFillInputs(await getSql());
             return Response.json({ ok: true, ...markFillFloorRead(ticks, trades, results), readAt: new Date().toISOString() }, { headers: { "cache-control": "no-store" } });
+          }
+          if (params.get("bets") === "grading-backlog") {
+            const [{ getSql }, { readBacklog }] = await Promise.all([import("@/lib/db"), import("@/lib/audit13/grading-backlog.server")]);
+            return Response.json({ ok: true, ...(await readBacklog(await getSql(), { venue: params.get("venue") ?? undefined, limit: Number(params.get("limit") ?? 200) || 200 })) }, { headers: { "cache-control": "no-store" } });
           }
           if (params.get("bets") === "record") {
             // bets8: the bets forward records for the owner, builders and the integrator, read only (kv rows and one

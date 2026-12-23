@@ -91,11 +91,12 @@ test("the grading queue: never asked first, then the longest ago; pending waits 
   const real = globalThis.fetch;
   globalThis.fetch = fakeExchange(asked, {});
   try {
-    // One a venue: the never-asked Kalshi bet goes before the one asked four hours ago.
+    // One a venue. audit13: both wait on this site (never asked for 2 h past due; "missing" asked 4 h ago), so the
+    // older close goes first; before, the never-asked one always went first, however new.
     await server.gradeBets(sql, Date.now() + 20000, { perVenue: 1 });
     const k1 = asked.filter((u) => u.includes("kalshi.com"));
     assert.equal(k1.length, 1);
-    assert.ok(k1[0].includes("K-NEVER") && !k1[0].includes("K-OLDASK"), k1[0]);
+    assert.ok(k1[0].includes("K-OLDASK") && !k1[0].includes("K-NEVER"), k1[0]);
     asked.length = 0;
     await server.gradeBets(sql, Date.now() + 20000);
   } finally {
