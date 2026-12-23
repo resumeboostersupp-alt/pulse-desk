@@ -27,7 +27,7 @@ test("market pages and Buying windows: the method and detail folds that held mos
     ["catalysts.tsx", /<Fold lazy summary="How catalysts are found/],
     ["chart-catalysts.tsx", /<Fold lazy summary="Catalysts in this window"/],
     ["price-chart.tsx", /<Fold lazy summary="How these lines are drawn/],
-    ["insider-filings.tsx", /<Fold lazy summary=\{`Every transaction in these filings/],
+    ["insider-filings-body.tsx", /<Fold lazy summary=\{`Every transaction in these filings/],
     ["after-hours.tsx", /<Fold lazy summary="How this is read" hint="sources and tests"/],
     ["market-card.tsx", /<Fold lazy summary="What has been tested about this"/],
     ["sentiment.tsx", /<Fold lazy summary="How sentiment is read"/],

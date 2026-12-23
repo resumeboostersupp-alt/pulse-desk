@@ -13,7 +13,7 @@ import { trustFor } from "@/lib/plain/trust";
 import { useStoredRead, CopyNote } from "@/components/ui/stored-copy";
 import { Pill } from "@/components/ui/pill";
 import { LiveQuote } from "@/components/ui/live-quote";
-import { EmptyState, Skeleton } from "@/components/ui/states";
+import { EmptyState, ReadFailed, Skeleton } from "@/components/ui/states";
 import { Plain } from "@/components/plain/plain";
 import { SymbolCatalystTypeChip } from "@/components/catalyst-id-chips";
 import { AMBER } from "@/components/growth-row";
@@ -77,7 +77,9 @@ export function Under10Today({ onOpen }: { onOpen?: OpenStock }) {
   const view = load?.view ?? null;
   const context = useTodayContext((view?.rows ?? []).map((r) => r.s));
   if (loading) return <Skeleton rows={6} label="Loading today's 10" className="min-h-[100dvh]" />;
-  if (!view || !view.rows.length) return <EmptyState title="Today's 10 is not built yet" reason={load?.unavailable ?? "The record writes the day's picks after each session's close."} />;
+  // tabs34: a failed read said "Today's 10 is not built yet" with the error as its reason.
+  if (!view && load?.unavailable) return <ReadFailed what="Today's 10" detail={load.unavailable} />;
+  if (!view || !view.rows.length) return <EmptyState title="Today's 10 is not built yet" reason="The record writes the day's picks after each session's close." />;
   const intro = {
     says: `The 10 stocks from $1 to $10 with the strongest rise over the last 20 trading days${view.day ? `, at the ${view.day} close` : ""}. This rule's picks rose 30% more often than other cheap stocks on past data. They also fell 30% more often.`,
     means: "A big swing is more likely here than in other cheap stocks, and it can go either way. Most picks did not rise 30%; the typical one ended a little lower.",

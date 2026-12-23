@@ -153,12 +153,12 @@ export function stripInstallParams(url) {
 
 export function renderInstallPageHtml(template, { host, url } = {}) {
   return String(template)
-    .replaceAll("{{APP_NAME}}", escapeHtml(appNameFromHost(host)))
+    .replaceAll("{{APP_NAME}}", escapeHtml(siteAppName(host)))
     .replaceAll("{{APP_URL}}", escapeHtml(stripInstallParams(url)));
 }
 
 export function renderWebManifest(hostHeader) {
-  const name = appNameFromHost(hostHeader);
+  const name = siteAppName(hostHeader);
   return JSON.stringify(
     {
       name,
@@ -207,9 +207,18 @@ export function readGrokProjectId() {
   return String(fromProcess ?? "").trim();
 }
 
+// tabs34: Pulse Desk never loads the hosting template's "Created with Grok" banner script. It was a third-party
+// request (grok.com) on every page load (522 of 522 loads in the live check), the site never showed or documented
+// the banner, and it sent each visit to an outside host. The setting no longer turns it on; any baked copy is stripped.
 export function readGrokExtensionsEnabled() {
-  const fromProcess = typeof process !== "undefined" ? process.env?.VITE_GROK_EXTENSIONS : "";
-  return String(fromProcess ?? "").trim() !== "0";
+  return false;
+}
+
+// tabs34: the installed app's name (home screen, install page) when the host does not carry one: this site's own.
+export const SITE_APP_NAME = "Pulse Desk";
+function siteAppName(hostHeader) {
+  const fromHost = appNameFromHost(hostHeader);
+  return fromHost === DEFAULT_APP_NAME ? SITE_APP_NAME : fromHost;
 }
 
 export function readXCreator() {

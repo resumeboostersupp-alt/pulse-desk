@@ -15,7 +15,7 @@
 import { createRequire } from "node:module";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { NAV } from "../src/lib/nav.ts";
-import { usableHeading } from "../src/components/ui/tab-finder-logic.ts";
+import { datedHeading, usableHeading } from "../src/components/ui/tab-finder-logic.ts";
 
 // ------------------------------------------------------------------ feed keys and their sources, from the code
 const feeds = {};
@@ -119,7 +119,7 @@ for (const id of pages) {
   });
   const seen = new Set();
   map[id] = raw
-    .filter((h) => usableHeading(h.text) && !seen.has(h.text) && seen.add(h.text))
+    .filter((h) => usableHeading(h.text) && !datedHeading(h.text) && !seen.has(h.text) && seen.add(h.text))
     .slice(0, 60)
     .map((h) => ({ text: h.text, level: h.tag === "H2" ? 2 : h.tag === "H3" ? 3 : 0, ...(h.tag === "H2" && h.shows && !/(…|\.\.\.)$/.test(h.shows) ? { shows: h.shows.replace(/[−+-]?\$?\d[\d,.]*%?/g, "#") } : {}) }));
   console.log(id, map[id].length);
@@ -137,7 +137,9 @@ export const SITE_MAP_READ = ${JSON.stringify(day)};
 export const SITE_MAP: Readonly<Record<string, readonly SiteSection[]>> = ${JSON.stringify(map, null, 1)};
 
 /** Each page's headings as plain text, for the palette. */
-export const SITE_SECTIONS: Readonly<Record<string, readonly string[]>> = Object.fromEntries(Object.entries(SITE_MAP).map(([id, list]) => [id, list.map((s) => s.text)]));
+// tabs34: one week's NFL matchups ("MIN at NE") and one day's weather stations ("Chicago Midway, daily high") are that
+// read's data, not sections: the command palette does not offer them (datedHeading in tab-finder-logic.ts).
+export const SITE_SECTIONS: Readonly<Record<string, readonly string[]>> = Object.fromEntries(Object.entries(SITE_MAP).map(([id, list]) => [id, list.map((s) => s.text).filter((t) => !/^[A-Z]{2,4} at [A-Z]{2,4}(division game)?$|^[A-Z][^,]{2,60}, daily (high|low)$/.test(t.replace(/\\s+/g, " ").trim()))]));
 `;
 writeFileSync(new URL("../src/lib/site-map.ts", import.meta.url), body);
 console.log("wrote src/lib/site-map.ts", Object.keys(map).length, "pages");

@@ -10,7 +10,7 @@ import { summedRun } from "@/lib/display-text";
 import { Section } from "@/components/ui/section";
 import { Pill } from "@/components/ui/pill";
 import { NOW_HEADER_TITLE, NowCell } from "@/components/ui/now-cell";
-import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
+import { EmptyState, ErrorState, ReadFailed, Skeleton } from "@/components/ui/states";
 import { CsvButton } from "@/components/ui/csv-button";
 import { CopyNote, useStoredRead } from "@/components/ui/stored-copy";
 import { useUrlState, useUrlText } from "@/components/ui/use-url-state";
@@ -568,7 +568,7 @@ export function SwingTab() {
         <h3 className="t-h3 px-4 pt-3">The ranking's top 20</h3>
         <Swing2Track />
         <h3 className="t-h3 px-4 pt-3">The five scored setups</h3>
-        <TrackRecord answer={value} loading={firstLoad} />
+        <TrackRecord answer={value} loading={firstLoad} failed={failed} />
       </Section>
       </View>
 
@@ -592,9 +592,11 @@ export function SwingTab() {
   );
 }
 
-function TrackRecord({ answer, loading }: { answer: SwingAnswer | null; loading: boolean }) {
+function TrackRecord({ answer, loading, failed = false }: { answer: SwingAnswer | null; loading: boolean; failed?: boolean }) {
   if (loading) return <Skeleton rows={4} label="Loading the track record" />;
   const track = answer?.track ?? [];
+  // tabs34: a failed read said "No candidate written yet."
+  if (!track.length && ((failed && !answer) || answer?.unavailable)) return <div className="p-4"><ReadFailed what="The track record" detail={answer?.unavailable ?? null} /></div>;
   const tally = answer?.tally;
   if (!track.length) return <div className="p-4"><EmptyState title="No candidate written yet." reason="The record starts with the first list after the tab ships; each session's candidates are written before any later close exists and graded after their window (5 to 20 sessions)." /></div>;
   return (

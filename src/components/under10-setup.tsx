@@ -12,6 +12,7 @@ import {
 } from "@/lib/under10-setup";
 import type { WideRow } from "@/lib/under10-wide";
 import { useStoredRead } from "@/components/ui/stored-copy";
+import { ReadFailed } from "@/components/ui/states";
 import { Pill } from "@/components/ui/pill";
 import { SymbolCatalystTypeChip } from "@/components/catalyst-id-chips";
 import { AMBER } from "@/components/growth-row";
@@ -94,7 +95,9 @@ export function SetupCell({ x }: { x: ScreenRow | undefined }) {
 }
 
 /** The drawer's one screen: what it is, three strongest facts, three biggest risks, the next report, every part. */
-export function SetupSummary({ row, x, view }: { row: WideRow; x: ScreenRow | undefined; view: SetupView | null }) {
+export function SetupSummary({ row, x, view, unavailable = null }: { row: WideRow; x: ScreenRow | undefined; view: SetupView | null; unavailable?: string | null }) {
+  // tabs34: a failed read said "The setup parts are not built yet".
+  if (!view && unavailable) return <ReadFailed what="The setup parts" detail={unavailable} className="text-xs" />;
   if (!view) return <p className="text-xs text-muted">The setup parts are not built yet: they are built on the server from the stored list.</p>;
   if (!x) return null;
   const s: Setup = x.setup;

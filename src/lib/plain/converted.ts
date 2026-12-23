@@ -26,7 +26,7 @@ export const CONVERTED = [
   "spikes-extra.tsx",
   "drivers-panel.tsx",
   "options-flow.tsx",
-  "revenue-lag.tsx",
+  "revenue-lag-body.tsx",
   "today-digest.tsx",
   "top-picks.tsx",
   "what-changed.tsx",

@@ -141,10 +141,26 @@ export class LaneClient {
     if (!res.ok) throw new Error(`fast lane ${res.status}`);
     return res.json();
   }
+  /**
+   * tabs34: the last whole board this page read, and who wants to hear of the next one. The Live tab's coin tiles take
+   * their first price from it (useLivePrices) instead of showing "–" until Coinbase's socket or summary answers.
+   */
+  lastBoard: { rows: readonly unknown[]; at: number } | null = null;
+  private boardListeners = new Set<(rows: readonly unknown[]) => void>();
+  /** Calls fn with each whole board read from now on; returns the unsubscribe. */
+  onBoard(fn: (rows: readonly unknown[]) => void): () => void {
+    this.boardListeners.add(fn);
+    return () => void this.boardListeners.delete(fn);
+  }
   /** The board's rows for one kind or all. */
   async board<T>(kind: string | null): Promise<T[]> {
     const rows = await this.get(`/api/quotes?board=${kind ?? "all"}`);
-    return Array.isArray(rows) ? (rows as T[]) : [];
+    const list = Array.isArray(rows) ? (rows as T[]) : [];
+    if (kind == null && list.length) {
+      this.lastBoard = { rows: list, at: Date.now() };
+      for (const fn of [...this.boardListeners]) fn(list);
+    }
+    return list;
   }
   /**
    * A snapshot for the wanted symbols, asked in groups of FAST_LANE.group in the order given, a few at a time, merged.

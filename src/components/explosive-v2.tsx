@@ -17,6 +17,7 @@ import { DaySpark } from "@/components/day-spark";
 import { CatalystChip } from "@/components/catalysts";
 import { SqueezeChips, useSqueezeMap } from "@/components/squeeze-watch";
 import { fmtPct } from "@/components/ui/format";
+import { readFailedText } from "@/lib/tabs34/read-failed";
 
 // explosive-v2 on the Explosive tab (owner 2026-12-07: "upgrade how we can identify assets and stocks that are about to
 // explode"). Register entries 2026-12-07-explosive-v2-history (verdicts below, read from the generated results file)
@@ -281,7 +282,7 @@ export function ExplosiveV2({ onOpen }: { onOpen?: Open }) {
               <option value="all">Any sector</option>
               {sectors.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
-            <span className="min-h-8 basis-full text-muted sm:min-h-4">{view?.day ? `List of the close of ${view.day}: ${view.covered.toLocaleString("en-US")} of ${view.eligible.toLocaleString("en-US")} eligible stocks read; prices live.` : loading ? "Loading this week's list…" : load?.unavailable ?? "No weekly v2 list written yet: the first is written with the exploder forward test's next weekly read."}</span>
+            <span className="min-h-8 basis-full text-muted sm:min-h-4">{view?.day ? `List of the close of ${view.day}: ${view.covered.toLocaleString("en-US")} of ${view.eligible.toLocaleString("en-US")} eligible stocks read; prices live.` : loading ? "Loading this week's list…" : load?.unavailable ? readFailedText("This week's list") : "No weekly v2 list written yet: the first is written with the exploder forward test's next weekly read."}</span>
           </div>
           <CopyNote at={copyAt} failed={failed} />
           {kind === "coins" ? (
