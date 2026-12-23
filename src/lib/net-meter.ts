@@ -80,6 +80,20 @@ export function callerOf(address: string): string {
   return "page";
 }
 
+// ------------------------------------------------------------------- one reader per shared host (ownerdec1, 2026-12-23)
+// While a collector lane runs, a request to a host several lanes reach first takes that host's turn across the lanes
+// (jobs/host-lease.server.ts installs the gate; this module stays free of server-only imports). No gate, or a host it
+// does not lease: the request goes out exactly as before.
+/** A turn on a host: send with `signal` and call `release` once the answer's headers arrive; or no turn, and why. */
+export type HostTurn = { ok: true; signal: AbortSignal; release: () => void } | { ok: false; reason: string };
+export type HostGate = (host: string, signal: AbortSignal | null) => Promise<HostTurn> | null;
+const HOST_GATE = Symbol.for("pulse-desk.net-meter.host-gate");
+/** Installs (or with null removes) the gate every metered request to an http(s) host asks first. */
+export function setHostGate(fn: HostGate | null): void {
+  (globalThis as Record<symbol, unknown>)[HOST_GATE] = fn ?? undefined;
+}
+const hostGate = (): HostGate | undefined => (globalThis as Record<symbol, unknown>)[HOST_GATE] as HostGate | undefined;
+
 /** Header pairs a provider uses to report its own quota use (remaining, used). */
 const QUOTA_HEADERS: Readonly<Record<string, { remaining: string; used: string }>> = {
   "api.the-odds-api.com": { remaining: "x-requests-remaining", used: "x-requests-used" },
@@ -211,6 +225,33 @@ export function meteredFetch(inner: typeof fetch, meter: NetMeter): typeof fetch
       return Promise.resolve(new Response("", { status: 403, headers: { [GATE_HEADER]: "personal-use-terms", "content-type": "text/plain" } }));
     }
     const caller = host ? callerNow() : null;
+    const turn = host ? (hostGate()?.(host, init?.signal ?? (typeof input === "object" && "signal" in input ? (input as Request).signal : null)) ?? null) : null;
+    if (turn) {
+      return turn.then((t) => {
+        // No turn: nothing was sent, so nothing is counted as a request; the caller sees a timeout (never retried).
+        if (!t.ok) throw new DOMException(t.reason, "TimeoutError");
+        let sent: Promise<Response>;
+        try {
+          sent = inner(input, { ...init, signal: t.signal });
+        } catch (e) {
+          t.release();
+          throw e;
+        }
+        return sent.then(
+          (res) => {
+            t.release();
+            meter.noteRequest(host, res.status, isChallenge(res), caller);
+            meter.noteHeaders(host, res.headers);
+            return res;
+          },
+          (e) => {
+            t.release();
+            meter.noteRequest(host, null, false, caller);
+            throw e;
+          },
+        );
+      });
+    }
     const p = inner(input, init);
     if (!host) return p;
     return p.then(

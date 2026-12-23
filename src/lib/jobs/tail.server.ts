@@ -46,7 +46,11 @@ export async function runCollectorTail(sql: Sql, opts: { now?: number; force?: b
   if (free && (await claimRun(sql, { key: TAIL_LOCK_KEY, holder }))) {
     try {
       const { runCollector } = await import("../ledger.server.ts");
-      report = await runCollector({ source: `${TAIL_SOURCE} of ${slot}: ran ${asked.join(", ")}`, only: (name) => asked.includes(name), deadline: started + TICK_MS - 5_000 });
+      const run = () => runCollector({ source: `${TAIL_SOURCE} of ${slot}: ran ${asked.join(", ")}`, only: (name) => asked.includes(name), deadline: started + TICK_MS - 5_000 });
+      // ownerdec1: with the lanes on, the tail can run beside them, so its shared-host requests take the host lock too.
+      const { readJobsMode } = await import("./run-lane.server.ts");
+      const lanesOn = (await readJobsMode(sql).catch(() => null))?.lanes === true;
+      report = lanesOn ? (await (await import("./host-lease.server.ts")).withHostLeases(sql, holder, started + TICK_MS, run)).value : await run();
     } finally {
       await finishRun(sql, holder, TAIL_LOCK_KEY).catch(() => undefined);
     }

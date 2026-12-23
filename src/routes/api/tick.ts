@@ -41,8 +41,11 @@ async function laneNudge(request: Request, started: number, source: string): Pro
   if (!thenLanes && !(await jobs.lanesAlive(sql).catch(() => false))) return null;
   if (mode.grading === "collector") {
     const [{ runIfDue }, { isGradingStep }] = await Promise.all([import("@/lib/ledger.server"), import("@/lib/collector-budget")]);
-    // The grading steps alone keep the whole nudge (no exchanges' reserve: the bets lane runs the exchanges).
-    const result = await runIfDue(`${source}, grading only (lanes run the rest)`, 25, started, { only: isGradingStep, reserveMs: 0 });
+    // The grading steps alone keep the whole nudge (no exchanges' reserve: the bets lane runs the exchanges). With the
+    // lanes on they can run beside a lane, so their shared-host requests take the host lock too (ownerdec1).
+    const { withHostLeases } = await import("@/lib/jobs/host-lease.server");
+    const { TICK_MS } = await import("@/lib/function-limits");
+    const { value: result } = await withHostLeases(sql, `collector grading@${started}-${Math.floor(Math.random() * 1e6)}`, started + TICK_MS, () => runIfDue(`${source}, grading only (lanes run the rest)`, 25, started, { only: isGradingStep, reserveMs: 0 }));
     const shadow = result.report?.steps ? await jobs.recordShadowGrading(sql, result.report.steps, started) : null;
     await flushTally();
     return Response.json({ ran: result.ran, ok: result.report?.ok ?? null, lanes: true, grading: "collector", shadow });
