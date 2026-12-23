@@ -37,7 +37,7 @@ export type LiveCell = { rung: RungKey; family: Family | "all"; events: number; 
 export type LiveRecord = { readAt: string; version: number; rows: number; first: string | null; last: string | null; later: { rows: number; events: number }; cells: LiveCell[]; judgeOn: string; lastOn: string };
 
 const famOf = (f: string): Family => ((FAMILIES as readonly string[]).includes(f) ? (f as Family) : "other");
-const colOf = (r: RungKey) => (r === "a" ? "view_chance" : r === "c" ? "base_chance" : "even_chance") as const;
+const colOf = (r: RungKey): "view_chance" | "base_chance" | "even_chance" => (r === "a" ? "view_chance" : r === "c" ? "base_chance" : "even_chance");
 
 /** The live record of version 1 rows, per rung and family (and all families). Each event once, at its first mark with that rung's figure. */
 export function liveCells(rows: readonly RecordRow[], now: number, version = 1, totals?: { rows: number; first: string | null; last: string | null; later: { rows: number; events: number } }): LiveRecord {

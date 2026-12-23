@@ -13,12 +13,10 @@ test("a trade only where the gap is larger than the fee and the spread", () => {
   const u = unit({});
   assert.equal(tradeOf(u, 0.43), null);
   const yes = tradeOf(u, 0.6);
-  assert.ok(yes && yes !== "no quote");
+  if (!yes || yes === "no quote") throw new Error("expected a Yes trade");
   const fee = feePerShare("kalshi", 0.42, null);
-  if (yes && yes !== "no quote") {
-    assert.equal(yes.side, "yes");
-    assert.ok(Math.abs(yes.ret - (1 - 0.42 - fee)) < 1e-12);
-  }
+  assert.equal(yes.side, "yes");
+  assert.ok(Math.abs(yes.ret - (1 - 0.42 - fee)) < 1e-12);
   const no = tradeOf({ ...u, y: 1 }, 0.2);
   assert.ok(no && no !== "no quote" && no.side === "no" && no.ret < 0);
   assert.equal(tradeOf(unit({ bid: null }), 0.9), "no quote");
