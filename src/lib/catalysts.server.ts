@@ -405,15 +405,21 @@ const AV_EVERY_MS = 20 * 3600_000;
 export const AV_TRY_KEY = "catalysts-calendar-av-try";
 /** Days of Alpha Vantage's calendar kept (its "3month" horizon): catalysts6/calendar6.ts. */
 export { AV_HORIZON_DAYS };
+/**
+ * audit13: days of Alpha Vantage's 6-month calendar kept in the store. A quarter is 91 days and a report can come a
+ * few weeks later than the last one did; 120 covers the next report of a company that has just reported.
+ */
+export const EARNINGS_STORE_DAYS = 120;
 export type AvCalendarRow = { symbol: string; reportDate: string; fiscalDateEnding: string | null; estimate: number | null; currency: string; timing: "b" | "a" | "-" };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** Alpha Vantage's calendar as the day-keyed store: every weekday in the window gets a parsed read (an empty one too). */
 export function calendarFromAlphaVantage(rows: readonly AvCalendarRow[], today: string, nowIso: string): CalendarStore {
   const days: CalendarStore["days"] = {};
-  // Its whole 3-month horizon is kept (catalysts6: the Catalysts tab shows 90 days); the list pages still read 45 days
-  // (liteOf) and calendarThrough still walks 45.
-  for (const d of calendarDays(today, AV_HORIZON_DAYS)) days[d] = { at: nowIso, ok: true, rows: [] };
+  // EARNINGS_STORE_DAYS of it are kept (audit13: 120, was the 3-month 92), so each company's record and its ticker
+  // header carry the next report a whole quarter ahead; the Catalysts tab still shows 90 days (its own `until`), the
+  // list pages still read 45 days (liteOf) and calendarThrough still walks 45.
+  for (const d of calendarDays(today, EARNINGS_STORE_DAYS)) days[d] = { at: nowIso, ok: true, rows: [] };
   for (const r of rows) {
     const day = days[r.reportDate];
     // Dollar reporters only (the estimate is shown as dollars a share); a weekend or holiday date is outside the store.

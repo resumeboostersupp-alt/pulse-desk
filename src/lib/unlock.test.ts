@@ -354,7 +354,7 @@ test("Alpha Vantage calendar: read with a byte-order mark; no key, a notice inst
     const ok = await earningsCalendarRead(NOW);
     assert.equal(ok.why, null);
     assert.deepEqual(ok.rows!.map((r) => [r.symbol, r.reportDate, r.timing]), [["AAPL", "2027-01-28", "a"], ["FOO", "2027-02-02", "-"]]);
-    assert.match(f.urls[0], /function=EARNINGS_CALENDAR&horizon=3month/);
+    assert.match(f.urls[0], /function=EARNINGS_CALENDAR&horizon=6month/, "audit13: six months, so a company that just reported shows its next date");
     f.restore();
   } finally {
     resetAlphaVantage();

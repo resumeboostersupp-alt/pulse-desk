@@ -300,18 +300,22 @@ export async function delistedAsOf(date?: string, now = Date.now()): Promise<Del
 }
 
 /**
- * Every company expected to report in the next three months (one request; kept 20 hours in this process, and the
+ * Every company expected to report in the next six months (audit13; was three; one request; kept 20 hours in this process, and the
  * caller keeps its own stamp so a new server instance does not ask again). Null with no key, on failure, over budget
  * or when the answer is not the calendar; [] is never returned for a failed read.
  */
 export async function earningsCalendar(now = Date.now()): Promise<CalendarEntry[] | null> {
   return (await earningsCalendarRead(now)).rows;
 }
-const CAL_KEY = "EARNINGS_CALENDAR:3month";
+// audit13 2026-12-23: the 6-month horizon, not 3: a company that has just reported (Carnival on 2026-12-19) reports
+// next about 95 days later, past the 3-month answer, so its header said "none on the calendar ahead". Still ONE request
+// at most every 20 hours; the answer is about twice as long.
+export const EARNINGS_CALENDAR_HORIZON = "6month";
+const CAL_KEY = `EARNINGS_CALENDAR:${EARNINGS_CALENDAR_HORIZON}`;
 /** The calendar with the plain reason when it could not be read (never a key or the provider's own message). */
 export async function earningsCalendarRead(now = Date.now()): Promise<{ rows: CalendarEntry[] | null; why: string | null }> {
   try {
-    const csv = await call(CAL_KEY, { function: "EARNINGS_CALENDAR", horizon: "3month" }, 20 * 3600_000, now, false, true);
+    const csv = await call(CAL_KEY, { function: "EARNINGS_CALENDAR", horizon: EARNINGS_CALENDAR_HORIZON }, 20 * 3600_000, now, false, true);
     if (typeof csv !== "string") return { rows: null, why: lastOutcome(CAL_KEY) ?? "no answer" };
     const rows = parseEarningsCalendar(csv);
     if (rows.length) return { rows, why: null };
