@@ -177,7 +177,8 @@ export async function gradePropsBookLine(sql: Sql, limit = 40, deps: { kalshi?: 
     const open = await sql<{ ticker: string; due_at: string }>`select detail->>'ticker' as ticker, min(due_at) as due_at from estimates where kind = 'props-book' and graded_at is null and due_at < ${new Date(now).toISOString()}::timestamptz group by 1
       having max(outcome->>'checkedAt') is null or max(outcome->>'checkedAt')::timestamptz < ${askedBefore(now)}::timestamptz order by max(outcome->>'checkedAt') nulls first, 2 limit ${limit}`;
     // audit13: every due ticker in lists of 60 (kalshi-grade-pace.ts readSettlements), not one request each.
-    const read = await readSettlements(get, open.map((row) => row.ticker).filter(Boolean));
+    // weak5: one shared grading wait (kalshi-grade-pace.ts): the real reader follows a wait another grader met this run.
+    const read = await readSettlements(get, open.map((row) => row.ticker).filter(Boolean), Infinity, Date.now, { step: "grade props book", follow: !deps.kalshi });
     let graded = 0;
     for (const row of open) {
       if (!row.ticker || !read.asked.has(row.ticker)) continue;

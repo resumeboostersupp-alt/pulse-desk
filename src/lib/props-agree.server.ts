@@ -145,7 +145,8 @@ export async function gradePropsAgree(sql: Sql, deps: { kalshi?: (path: string) 
     if (!open.length) return "props agree graded 0 (nothing due)";
     const get = deps.kalshi ?? (async (path: string) => (await import("@/lib/odds.functions")).kalshi(path, "grading"));
     // audit13: every due ticker in lists of 60 (kalshi-grade-pace.ts readSettlements), not one request each.
-    const read = await readSettlements(get, open.map((row) => row.ticker).filter(Boolean));
+    // weak5: one shared grading wait (kalshi-grade-pace.ts): the real reader follows a wait another grader met this run.
+    const read = await readSettlements(get, open.map((row) => row.ticker).filter(Boolean), Infinity, Date.now, { step: "grade props agree", follow: !deps.kalshi });
     let graded = 0;
     for (const row of open) {
       if (!row.ticker || !read.asked.has(row.ticker)) continue;

@@ -132,6 +132,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?marketstack=plan&name=basic|professional|business   which plan the cap is 80% of (never above 97,000).
 //   /api/jobs?marketstack=cost&name=symbol|request                 how a request for several symbols is counted.
 //   /api/jobs?marketstack=step&name=directory|eod|history|misc|accuracy|fill|realtime&on=1|0   one part on or off.
+//   /api/jobs?runs=graders                        weak5: the Kalshi graders' notes of the last 48 hours by cause (clean, wait,
+//                                                  followed, fault) and the runs where two or more stopped (reads only).
 //   /api/jobs?runs=failures                       weak3: the collector runs of the last 48 hours that failed for a new reason
 //                                                  (standing refusals left out), each with its step and note. Reads only.
 //   /api/jobs?timing=stock|calendar|kalshi|polymarket|today|congress[&symbol=AAPL]   tabs26: what the page's stored reads cost: each
@@ -975,6 +977,12 @@ export const Route = createFileRoute("/api/jobs")({
               return Response.json({ ok: !!r.state, reset: r.reset, toRead: r.state?.queue.histTodo ?? null, steps: r.state?.steps ?? null, text: r.state ? `${r.reset} tickers called empty or failed are back in the history queue, in today's spelling; the reasons kept so far are cleared` : "never switched on" });
             }
             return Response.json({ ok: false, error: "marketstack is one of probe, probe-live, run, status, asof, plan, cost, step, display, clear, accuracy-again, history-again" }, { status: 400 });
+          }
+          if (params.get("runs") === "graders") {
+            // weak5 (W5): the Kalshi graders' causes over the last 48 hours of stored runs (reads only).
+            const [{ getSql }, gc] = await Promise.all([import("@/lib/db"), import("@/lib/weak5/grader-causes")]);
+            const rows = (await (await getSql()).query(gc.GRADER_RUNS_SQL)) as unknown as Array<{ at: string; note: string | null }>;
+            return Response.json({ ok: true, ...gc.graderCauses(rows) }, { headers: { "cache-control": "no-store" } });
           }
           if (params.get("runs") === "failures") {
             // weak3 (W5): the last 48 hours of collector runs that failed for a new reason, step and note each (reads only).
