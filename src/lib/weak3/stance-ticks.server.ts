@@ -3,16 +3,32 @@
 import type { Sql } from "@/lib/db";
 import { strictPairsSql } from "../bet-gap-sql.ts";
 import { CLAIM_VERSION, MODEL } from "../bets14/stance-edge.ts";
-import { fillFreePlaces, placesNote, STANCE_MARKETS_COUNT_SQL, STANCE_MARKETS_SQL, STANCE_TICK_HOURS, STANCE_TICKS_ON, type StanceMarket } from "./stance-ticks.ts";
+import { fillFreePlaces, MISSES_KEY, placesNote, STANCE_MARKETS_COUNT_SQL, STANCE_MARKETS_SQL, STANCE_TICK_HOURS, STANCE_TICKS_ON, type MissStore, type StanceMarket } from "./stance-ticks.ts";
+
+/** weak7: the strategy step's miss record (kv stance-ticks-misses), or null. */
+export async function readMisses(sql: Sql): Promise<MissStore | null> {
+  try {
+    const [row] = (await sql.query(`select value from kv where key = $1`, [MISSES_KEY])) as unknown as Array<{ value: unknown }>;
+    const v = typeof row?.value === "string" ? JSON.parse(row.value) : row?.value;
+    return v && typeof v === "object" ? (v as MissStore) : null;
+  } catch {
+    return null;
+  }
+}
 
 /** The story markets seen in the last STANCE_TICK_HOURS, per venue, newest story first. */
 export async function readStanceMarkets(sql: Sql, now: number): Promise<{ kalshi: StanceMarket[]; polymarket: StanceMarket[] }> {
-  const rows = (await sql.query(STANCE_MARKETS_SQL, [MODEL, CLAIM_VERSION, new Date(now - STANCE_TICK_HOURS * 3_600_000).toISOString()])) as unknown as Array<{ venue: string; id: string; known: number | string | null; ticked?: boolean | null; exit_quoted?: boolean | null }>;
+  const rows = (await sql.query(STANCE_MARKETS_SQL, [MODEL, CLAIM_VERSION, new Date(now - STANCE_TICK_HOURS * 3_600_000).toISOString()])) as unknown as Array<{ venue: string; id: string; known: number | string | null; ticked?: boolean | null; exit_quoted?: boolean | null; entry_ms?: number | string | null }>;
+  const misses = await readMisses(sql);
   const out = { kalshi: [] as StanceMarket[], polymarket: [] as StanceMarket[] };
   for (const r of rows) {
     const known = Number(r.known);
     if (!Number.isFinite(known)) continue;
-    if (r.venue === "kalshi" || r.venue === "polymarket") out[r.venue].push({ venue: r.venue, id: String(r.id), known, ticked: r.ticked === true, exitQuoted: r.exit_quoted === true });
+    const entry = r.entry_ms == null ? null : Number(r.entry_ms);
+    if (r.venue === "kalshi" || r.venue === "polymarket") {
+      const miss = misses?.[r.venue]?.[String(r.id)]?.[0];
+      out[r.venue].push({ venue: r.venue, id: String(r.id), known, ticked: r.ticked === true, exitQuoted: r.exit_quoted === true, entryAt: entry != null && Number.isFinite(entry) ? entry : null, ...(typeof miss === "number" && miss > 0 ? { misses: miss } : {}) });
+    }
   }
   return out;
 }
