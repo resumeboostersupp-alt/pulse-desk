@@ -154,7 +154,8 @@ test("a run's host lock note names the step that held a shared host longest; run
   const held = heldLongest(r.stats);
   assert.deepEqual(held.map((h) => [h.step, h.host, h.requests]), [["grade picks", "api.exchange.coinbase.com", 2], ["grade crowd", "api.exchange.coinbase.com", 1]]);
   assert.ok(held[0].heldMs >= 60, `held ${held[0].heldMs} ms`);
-  assert.match(leaseNote(r.stats), /held longest: grade picks on api\.exchange\.coinbase\.com \d+\.\d s \(2 requests, waited \d+\.\d s\); grade crowd on api\.exchange\.coinbase\.com \d+\.\d s \(1 request, waited/);
+  // A slow runner can add "x s behind its own" when the step's own requests queue; the shape is the same.
+  assert.match(leaseNote(r.stats), /held longest: grade picks on api\.exchange\.coinbase\.com \d+\.\d s \(2 requests, waited \d+\.\d s(?:, \d+\.\d s behind its own)?\); grade crowd on api\.exchange\.coinbase\.com \d+\.\d s \(1 request, waited/);
   // Without a step name the note is word for word as before (host-lease.test.ts pins its end).
   assert.doesNotMatch(leaseNote({ requests: 6, waitedMs: 0, maxWaitMs: 0, timeouts: 0, errors: 0 }), /held longest/);
   // Wired: the single collector names each step, the lanes name theirs, the grading run's note reaches the shadow row and health.
