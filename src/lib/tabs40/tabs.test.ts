@@ -61,6 +61,7 @@ test("long tables keep their header in view in their own box: the sharpest rises
 
 test("site map: the moved list moves, renames and re-levels, and leaves a map that already has it alone", () => {
   const map = {
+    live: [{ text: "Clock title", level: 2 as const }, { text: "Kept", level: 0 as const }],
     record: [{ text: "A", level: 0 as const }, { text: "Edge", level: 2 as const, shows: "x" }],
     report: [{ text: "B", level: 2 as const }],
     swing: [{ text: "Old", level: 2 as const, shows: "old" }],
@@ -70,18 +71,22 @@ test("site map: the moved list moves, renames and re-levels, and leaves a map th
     { page: "record", text: "Edge", to: "report", drawnIn: "", drawnAs: "" },
     { page: "swing", text: "Old", rename: "New", shows: "new", drawnIn: "", drawnAs: "" },
     { page: "u", text: "Fold", level: 0 as const, drawnIn: "", drawnAs: "" },
+    { page: "live", text: "Clock title", drop: true as const, drawnIn: "", drawnAs: "" },
   ];
   const once = applyMoved(map, moved);
   assert.deepEqual(once.record.map((s: { text: string }) => s.text), ["A"]);
   assert.deepEqual(once.report.map((s: { text: string }) => s.text), ["B", "Edge"]);
   assert.deepEqual(once.swing[0], { text: "New", level: 2, shows: "new" });
   assert.deepEqual(once.u[0], { text: "Fold", level: 0 });
+  assert.deepEqual(once.live.map((s: { text: string }) => s.text), ["Kept"]);
   assert.deepEqual(applyMoved(once, moved), once, "applying twice changes nothing");
   assert.equal(map.swing[0].text, "Old", "the input map is not changed");
 });
 
-test("site map: the four headings the live check reported missing are no longer wanted where they are not drawn, and each is drawn where the map now puts it", () => {
+test("site map: the five headings the live check reported missing are no longer wanted where they are not drawn, and each is drawn where the map now puts it", () => {
   const gone = ["Do we have an edge? — every test, including the ones that failed", "Tightest Bollinger bands", "How the value score and the verdict are worked out", "What earlier cheap-stock tests found"];
+  // The Live tab's lead title follows the clock; the map no longer keeps the one it was read with.
+  assert.ok(!SITE_MAP.live.some((s) => s.text === "Market shut: what's next"));
   for (const page of ["record", "swing", "undervalued"]) for (const g of gone) assert.ok(!wantedSections(SITE_MAP[page]).includes(g), `${page} no longer wants "${g}"`);
   assert.ok(wantedSections(SITE_MAP.report).includes(gone[0]), "the edge table is wanted on the report page it moved to");
   assert.ok(wantedSections(SITE_MAP.swing).includes("Bollinger bands"));

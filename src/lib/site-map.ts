@@ -1114,11 +1114,6 @@ export const SITE_MAP: Readonly<Record<string, readonly SiteSection[]>> = {
    "level": 0
   },
   {
-   "text": "Market shut: what's next",
-   "level": 2,
-   "shows": "# of # stocks in the monitor priced; newest # d ago."
-  },
-  {
    "text": "How after-hours moves are read and tested",
    "level": 0
   },
