@@ -1,4 +1,5 @@
 import { PhoneFold, PhoneList } from "@/components/ui/phone-list";
+import { beforeRecord, beforeRecordLine } from "@/lib/sig7/windows";
 import { nyToday } from "@/lib/game-day";
 import { CongressChip } from "@/components/congress-trades";
 import { Plain, TrustLine } from "@/components/plain/plain";
@@ -581,7 +582,7 @@ function HistoryFold({ rows, evidence }: { rows: readonly HistoryRow[]; evidence
   const anyGraded = rows.some((r) => r.graded);
   return (
     <Fold summary={`Closed windows and what happened after (${rows.length})`} hint="raw outcomes">
-      <p className="mb-2 text-xs text-muted">Raw outcomes, from the close the window opened at to the close on its scheduled end (a window that closed early is still measured to its end). They mean nothing on their own: only the registered test above says whether the windows worked.</p>
+      <p className="mb-2 text-xs text-muted">Raw outcomes, from the close the window opened at to the close on its scheduled end (a window that closed early is still measured to its end). They mean nothing on their own: only the registered test above says whether the windows worked.{beforeRecordLine(rows) ? ` ${beforeRecordLine(rows)}` : ""}</p>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[560px] text-left text-sm">
           <thead className="text-xs text-muted">
@@ -599,7 +600,7 @@ function HistoryFold({ rows, evidence }: { rows: readonly HistoryRow[]; evidence
               <tr key={`${r.symbol}|${r.signalId}|${r.opened}`}>
                 <td className="py-1.5 pr-3 font-mono">{r.symbol}</td>
                 <td className="py-1.5 pr-3 text-muted">{evidence[r.signalId]?.name ?? signalDef(r.signalId)?.name ?? r.signalId}</td>
-                <td className="py-1.5 pr-3 text-muted">{shortDate(r.opened)} → {shortDate(r.closedOn ?? r.endsOn)}</td>
+                <td className="py-1.5 pr-3 text-muted">{shortDate(r.opened)} → {shortDate(r.closedOn ?? r.endsOn)}{beforeRecord(r.opened) ? " (before the record)" : ""}</td>
                 <td className="py-1.5 pr-3 text-muted">{r.closedWhy ? CLOSE_WORDS[r.closedWhy] : MISSING}</td>
                 {anyGraded && <td className={`py-1.5 pr-3 font-mono ${r.r == null ? "text-muted" : r.r >= 0 ? "text-up" : "text-down"}`}>{r.graded ? pctWords(r.r, 1) : `– (ends ${shortDate(r.endsOn)})`}</td>}
                 {anyGraded && <td className="py-1.5 pr-3 font-mono text-muted">{pctWords(r.spyR, 1)}</td>}

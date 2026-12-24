@@ -53,6 +53,11 @@ export const TIER_TEXT: Record<Tier, { label: string; why: string }> = {
 export type BestInput = OppInput & { passing: string[] };
 export type Best = Opp & { tier: Tier; passing: string[]; recordId: string; why: string };
 
+/** sig7: why a BUY with no liquidity reading is listed after the tradable ones (screener-every.ts liquidityFor). */
+export const NOT_MEASURED_TEXT = "its usual trading is not measured yet (fewer than 5 stored sessions of volume, or none)";
+/** sig7: the short mark beside a row that is not tradable: thin, or not measured. */
+export const untradableMark = (liquidity: string | null): string => (liquidity == null ? "volume not measured" : "hard to trade");
+
 export const tierOf = (x: BestInput): Tier => (x.passing.length ? "a" : (x.reason ?? "").includes(OUTSIDE_RECORD_NOTE) ? "c" : "b");
 const TIER_ORDER: Record<Tier, number> = { a: 0, b: 1, c: 2 };
 
@@ -87,7 +92,9 @@ function whyOf(o: Opp, tier: Tier, passing: string[]): string {
   const head = tier === "a" ? `${passing.length} rule${passing.length === 1 ? "" : "s"} whose test passed picked it` : tier === "b" ? "Its BUY is under a registered forward test" : "Its BUY is outside any registered record";
   const more = agree ? `; ${agree} other independent reading${agree === 1 ? "" : "s"} agree${agree === 1 ? "s" : ""}` : "; no other reading agrees";
   const lag = o.parts.includes("laggard") ? "; on the likely-laggard list, which counts against it" : "";
-  const trade = o.tradable ? "" : "; hard to trade (under $1M a day or no volume stored), so it is listed after every tradable name";
+  // sig7: a name whose trading is not measured (fewer than 5 stored volumes on a figure that would read $1M a day, or
+  // none) is not called hard to trade: on 2026-12-23 that was 235 $1B+ scan stocks with refilled packs.
+  const trade = o.tradable ? "" : o.liquidity == null ? `; ${NOT_MEASURED_TEXT}, so it is listed after every tradable name` : "; hard to trade (under $1M a day), so it is listed after every tradable name";
   return `${head}${more}${lag}${trade}.`;
 }
 

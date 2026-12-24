@@ -88,6 +88,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 on a day with no session (2026-12-24-sig6-monthly-on-time); database window only.
 //   /api/jobs?mode=sig6-liquidity                 sig6: read-only, the newest session's stock BUYs by liquidity and its basis
 //                                                 (usual, session, marketstack), in and out of the nightly scan; database window.
+//   /api/jobs?mode=sig7-check                     sig7: read-only, the newest session's one-class-per-company drops (the stored
+//                                                 SEC ticker list's size and reach) and the $1B+ scan BUYs by liquidity basis, with
+//                                                 what Marketstack's stored figure makes of the unknown ones; database window.
 //   /api/jobs?mode=learn1-ratings                 learn1: every scanned stock's winners and losers rating (the shipped model,
 //                                                  src/lib/learn/wl-model-results.ts) into kv learn1-ratings and the forward record
 //                                                  (estimates kind learn1-wl-day), once per stored session; write window only
@@ -820,6 +823,14 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, { sig3AsofCheck }] = await Promise.all([import("@/lib/db"), import("@/lib/sig3/asof-check.server")]);
             return Response.json(await sig3AsofCheck(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "sig7-check") {
+            // sig7 (2026-12-24-sig7-one-class-per-company, 2026-12-24-sig7-scan-marketstack-liquidity): reads only;
+            // inside the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { sig7Check }] = await Promise.all([import("@/lib/db"), import("@/lib/sig7/check.server")]);
+            return Response.json(await sig7Check(await getSql()), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "sig6-on-time" || modeArg === "sig6-liquidity") {
             // sig6 (2026-12-24-sig6-monthly-on-time): were the buy-side records' rows written before the prices they are

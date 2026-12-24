@@ -77,13 +77,17 @@ export type BestPage = {
   earnings: Record<string, NextEarnings> | null;
   /** The New York day the dates were judged against. */
   today: string;
+  /** sig7: [left-out class, the class kept] for companies with more than one class among the BUYs. */
+  oneClass?: Array<[string, string]>;
 };
 
 /** The page: the first 100 tradable names and the first 40 that are not, in the order. */
 export async function bestPage(sql: Sql, now: number = Date.now()): Promise<BestPage> {
   const last = lastClosedSession(now, 15);
   const got = await readBestInputs(sql, last);
-  const ranked = rankBest(got.inputs);
+  // sig7 (2026-12-24-sig7-one-class-per-company): one share class per company, the most liquid kept.
+  const one = await (await import("./sig7/one-class.server.ts")).oneClassOf(sql, got.inputs);
+  const ranked = rankBest(one.kept);
   const byTier = { a: 0, b: 0, c: 0 };
   for (const b of ranked) byTier[b.tier]++;
   const kv = await sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${[BEST_CARD_KEY, BEST_RULES_KEY]}::text[])`.catch(() => []);
@@ -104,6 +108,7 @@ export async function bestPage(sql: Sql, now: number = Date.now()): Promise<Best
     rules: rules?.rules ?? [], rulesAt: rules?.at ?? null, passingNames: Object.fromEntries(got.names),
     card: of<BestCard>(BEST_CARD_KEY), valueAsOf: got.valueAsOf, laggardAsOf: got.laggardAsOf,
     formula: fd?.top?.length ? { day: fd.day, top: fd.top.map((r) => String(r[0])), pool: fd.pool?.length ?? 0 } : null,
+    oneClass: one.dropped,
   };
 }
 
@@ -124,13 +129,15 @@ export async function writeBest(sql: Sql, last: string, now: number): Promise<st
   const unread = await sessionUnread(sql, last);
   if (unread) return `; best buys report card waits: ${unread}`;
   const got = await readBestInputs(sql, last);
-  const d = bestRecordOf(last, rankBest(got.inputs.filter((x) => x.day === last)));
+  // sig7 (2026-12-24-sig7-one-class-per-company): from the first session written with it, one class per company.
+  const one = await (await import("./sig7/one-class.server.ts")).oneClassOf(sql, got.inputs.filter((x) => x.day === last));
+  const d = bestRecordOf(last, rankBest(one.kept));
   // signals1 amendment (2026-12-21-signals1-empty-session-not-recorded): no tradable BUY read for the session means the
   // day's rows were not read, not a day without buys; nothing is written and the next grading run tries again.
   if (!d.pool.length) return "; best buys report card waits: no tradable BUY read for the session yet";
   const due = new Date(Date.parse(`${last}T21:00:00Z`) + 100 * 86_400_000).toISOString();
   const ins = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail)
-    values (${BEST_KIND}, 'stocks', ${last}, ${due}::timestamptz, ${d.top.length}::float8, ${JSON.stringify({ ...d, valueAsOf: got.valueAsOf, laggardAsOf: got.laggardAsOf })}::jsonb)
+    values (${BEST_KIND}, 'stocks', ${last}, ${due}::timestamptz, ${d.top.length}::float8, ${JSON.stringify({ ...d, valueAsOf: got.valueAsOf, laggardAsOf: got.laggardAsOf, oneClass: one.dropped })}::jsonb)
     on conflict (kind, subject, slot) do nothing returning id`;
   return ins.length ? `; best buys report card written (${d.top.length} names, pool ${d.pool.length})` : "";
 }

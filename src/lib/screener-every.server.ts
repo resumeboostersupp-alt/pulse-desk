@@ -20,7 +20,7 @@ import { lastClosedSession, previousSession, sessionsBetween } from "./nyse-cale
 import { prevNoteText } from "./prev-close.ts";
 import type { DayBar, Reading, VerdictCode } from "./signals/asset-signal.ts";
 import {
-  FLAT_TEXT, LEFT_OUT_TEXT, MOVE_AS_OF_SLACK, movesText, sessionMoves, LONG_RANGE, ORDER_SQL, RANGE52_SPAN_DAYS, readingText, SHORT_RANGE, addDay, bandOf, cleanEveryQuery, dollarVolume, exchangeOf, kindOf, leftOutReason, liquidityFor, measurePack, mergePack, normaliseSymbol, parseSparkSeries, shownRank, whereOf, withNewestRead, whyText, gapText,
+  FLAT_TEXT, LEFT_OUT_TEXT, MOVE_AS_OF_SLACK, movesText, sessionMoves, LONG_RANGE, ORDER_SQL, RANGE52_SPAN_DAYS, readingText, SHORT_RANGE, addDay, bandOf, cleanEveryQuery, dollarVolume, exchangeOf, kindOf, leftOutReason, liquidityRead, measurePack, mergePack, normaliseSymbol, parseSparkSeries, shownRank, whereOf, withNewestRead, whyText, gapText,
   type Band, type EveryQuery, type ExchangeId, type Kind, type LeftOut, type Liquidity, type Pack,
 } from "./screener-every.ts";
 import { OUTSIDE_RECORD_NOTE, outsideRecord, sectorOfSic } from "./screener-scan.ts";
@@ -427,10 +427,8 @@ function rowOfBase(u: UniRow, ctx: Ctx, pack: Pack | null, scanDay: { day: strin
     band: bandOf(cap),
     in_scan: inScan,
   };
-  const dv = dollarVolume(pack);
-  const dollars = dv.value ?? msDollars;
-  const dvBasis = dv.value != null ? dv.basis : msDollars != null ? "marketstack" : null;
-  const liquidity = liquidityFor(dollars, dvBasis);
+  // sig7 (2026-12-24-sig7-scan-marketstack-liquidity): a $1B+ scan stock with no usable pack reading takes Marketstack's.
+  const { dollars, basis: dvBasis, liquidity } = liquidityRead(dollarVolume(pack), msDollars, inScan);
   if (inScan && scanDay) {
     // The nightly scan's own row and the Signal card's own verdict for the same session.
     const sig = ctx.signals.day === scanDay.day ? ctx.signals.all[u.symbol] : undefined;

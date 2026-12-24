@@ -109,7 +109,7 @@ function Row({ row, last, onOpen }: { row: EveryRow; last: string; onOpen: (symb
               </span>
             )}
             {dv && (
-              <span className={`rounded border px-1 ${thin ? "border-down/50 text-down" : "border-border"}`} title={row.liquidity ? `${LIQUIDITY_LABEL[row.liquidity]} (${row.dvBasis === "usual" ? "median of the stored sessions" : row.dvBasis === "marketstack" ? "Marketstack's last session" : "one stored session"})` : undefined}>
+              <span className={`rounded border px-1 ${thin ? "border-down/50 text-down" : "border-border"}`} title={row.liquidity ? `${LIQUIDITY_LABEL[row.liquidity]} (${row.dvBasis === "usual" ? "median of the stored sessions" : row.dvBasis === "marketstack" || row.dvBasis === "marketstack-scan" ? "Marketstack's last session" : "one stored session"})` : undefined}>
                 {dv}/day{thin ? " · thin" : ""}
               </span>
             )}

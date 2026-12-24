@@ -2,12 +2,13 @@
 // we have more stocks to identifying buying opportunities better"). Today's BUYs across every US stock the site holds,
 // ordered by how many independent readings agree (register 2026-12-20-screener3-opportunities-forward), names that
 // cannot really be traded after every one that can. Store only; rules in screener-opps.ts.
+import { oneClassLine } from "@/lib/sig7/one-class";
 import { PhoneList } from "@/components/ui/phone-list";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadOpportunities } from "@/lib/screener-every.functions";
 import { PART_TEXT, OPPS_JUDGE_ON, type Opp, type Part } from "@/lib/screener-opps";
-import { RECORD_SHOW_MIN } from "@/lib/screener-best";
+import { RECORD_SHOW_MIN, untradableMark } from "@/lib/screener-best";
 import { unlabelledWords } from "@/lib/sig2/unlabelled";
 import type { OppsPage } from "@/lib/screener-opps.server";
 import { LIQUIDITY_LABEL, type Liquidity } from "@/lib/screener-every";
@@ -48,7 +49,7 @@ function List({ rows, onOpen, muted }: { rows: Opp[]; onOpen: (symbol: string, n
             <span className="text-right font-mono text-xs">
               <span className="block text-sm">{o.evidence} of 3</span>
               <span className={`block text-[11px] ${o.tradable ? "text-muted" : "text-down"}`} title={o.liquidity ? LIQUIDITY_LABEL[o.liquidity as Liquidity] : "No stored volume to judge trading by."}>
-                {dollars(o.dollarVol)}/day{o.tradable ? "" : " · hard to trade"}
+                {dollars(o.dollarVol)}/day{o.tradable ? "" : ` · ${untradableMark(o.liquidity)}`}
               </span>
             </span>
           </button>
@@ -83,6 +84,7 @@ export function Opportunities({ onOpen }: { onOpen: (symbol: string, name: strin
         </h2>
         <p className="mt-1 text-xs text-muted">
           Ranked by evidence, not yet tested: how many independent readings agree with the BUY (Undervalued BUY, two or more insiders buying on the open market in 90 days; a place on the likely-laggard list counts against), tradable names first. No raw signal value orders this list. Not advice.
+          {view.oneClass?.length ? ` ${oneClassLine(view.oneClass)}` : ""}
         </p>
         <p className="mt-1 text-xs text-muted" data-opps-record>
           {r?.verdict
@@ -104,7 +106,7 @@ export function Opportunities({ onOpen }: { onOpen: (symbol: string, name: strin
       {view.hard.length > 0 && (
         <div className="border-t border-border">
           <button type="button" onClick={() => setShowHard((x) => !x)} aria-expanded={showHard} className="min-h-11 w-full px-4 text-left text-xs text-muted">
-            {showHard ? "Hide" : "Show"} {n(view.total - view.tradable)} BUYs that are hard to trade (under $1M a day or no volume stored){view.total - view.tradable > view.hard.length ? `: the first ${view.hard.length}` : ""}
+            {showHard ? "Hide" : "Show"} {n(view.total - view.tradable)} BUYs that are hard to trade or not measured yet (under $1M a day, or fewer than 5 stored sessions of volume){view.total - view.tradable > view.hard.length ? `: the first ${view.hard.length}` : ""}
           </button>
           {showHard && <List rows={view.hard} onOpen={onOpen} muted />}
         </div>

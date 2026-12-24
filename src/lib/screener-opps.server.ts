@@ -61,12 +61,16 @@ export type OppsPage = {
   valueAsOf: string | null; laggardAsOf: string | null; record: OppsSummary | null; recordWritten: number; firstGradeDay: string | null;
   /** sig5: the record at the site's own costs, null until RECORD_SHOW_MIN graded sessions kept a re-read. */
   ownCostLine?: string | null;
+  /** sig7: [left-out class, the class kept] for companies with more than one class among the BUYs. */
+  oneClass?: Array<[string, string]>;
 };
 /** The page: the first 100 tradable names and the first 40 that are not, in the registered order. */
 export async function opportunitiesPage(sql: Sql, now: number = Date.now()): Promise<OppsPage> {
   const last = lastClosedSession(now, 15);
   const got = await readOppInputs(sql, last);
-  const ranked = rankOpps(got.inputs);
+  // sig7 (2026-12-24-sig7-one-class-per-company): one share class per company, the most liquid kept.
+  const one = await (await import("./sig7/one-class.server.ts")).oneClassOf(sql, got.inputs);
+  const ranked = rankOpps(one.kept);
   const byEvidence: Record<string, number> = {};
   for (const o of ranked) if (o.tradable) byEvidence[String(o.evidence)] = (byEvidence[String(o.evidence)] ?? 0) + 1;
   const [rec] = await sql<{ value: unknown }>`select value from kv where key = ${OPPS_RECORD_KEY}`.catch(() => []);
@@ -76,6 +80,7 @@ export async function opportunitiesPage(sql: Sql, now: number = Date.now()): Pro
     rows: ranked.filter((o) => o.tradable).slice(0, 100), hard: ranked.filter((o) => !o.tradable).slice(0, 40),
     valueAsOf: got.valueAsOf, laggardAsOf: got.laggardAsOf, record: r?.summary ?? null, recordWritten: r?.written ?? 0, firstGradeDay: r?.firstGradeDay ?? null,
     ownCostLine: oppsOwnCostLine(r?.ownCost),
+    oneClass: one.dropped,
   };
 }
 
@@ -110,10 +115,12 @@ export async function writeOpps(sql: Sql, last: string, now: number): Promise<st
   // screener4: a BUY read on more than a year of closes or on Marketstack's history is outside the registered data.
   const { OUTSIDE_RECORD_NOTE } = await import("./screener-scan.ts");
   const read = await readOppInputs(sql, last);
-  const list = rankOpps(read.inputs.filter((x) => x.day === last && !(x.reason ?? "").includes(OUTSIDE_RECORD_NOTE))).map(recordRowOf);
+  // sig7 (2026-12-24-sig7-one-class-per-company): from the first session written with it, one class per company.
+  const one = await (await import("./sig7/one-class.server.ts")).oneClassOf(sql, read.inputs.filter((x) => x.day === last && !(x.reason ?? "").includes(OUTSIDE_RECORD_NOTE)));
+  const list = rankOpps(one.kept).map(recordRowOf);
   const due = new Date(Date.parse(`${last}T21:00:00Z`) + 35 * 86_400_000).toISOString();
   const got = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail)
-    values (${OPPS_KIND}, 'stocks', ${last}, ${due}::timestamptz, ${list.length}::float8, ${JSON.stringify({ registerId: OPPS_ID, day: last, columns: ["symbol", "evidence", "parts", "close", "liquidity", "dollarVol", "dvBasis"], rows: list, valueAsOf: read.valueAsOf, laggardAsOf: read.laggardAsOf })}::jsonb)
+    values (${OPPS_KIND}, 'stocks', ${last}, ${due}::timestamptz, ${list.length}::float8, ${JSON.stringify({ registerId: OPPS_ID, day: last, columns: ["symbol", "evidence", "parts", "close", "liquidity", "dollarVol", "dvBasis"], rows: list, valueAsOf: read.valueAsOf, laggardAsOf: read.laggardAsOf, oneClass: one.dropped })}::jsonb)
     on conflict (kind, subject, slot) do nothing returning id`;
   return got.length ? `; opportunities record written (${list.length} BUYs)` : "";
 }
