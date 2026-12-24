@@ -161,8 +161,19 @@ export type NoteState = "ok" | "degraded" | "failed";
  * the note still fails it.
  */
 export const COOLING_PAUSE = /\b(?:failed|stopped): ((?:[A-Z][\w.-]*)(?: [A-Z][\w.-]*){0,2}) (?:is )?cooling off after a refusal\b/g;
+/**
+ * audit19: the exchanges' run's own clause for a refusal met inside its list refresh ("bets stored 0 Kalshi (0 pages,
+ * partial) and 12080 Polymarket ...; an exchange refused a request; ..."), and the hot job's. The exchange answered a
+ * request with a refusal, the guard then leaves it alone for its cooling-off time (bets-guard), and the run went on with
+ * everything else (Polymarket's list, the gaps, the outside marks, the picks). At 11:30Z on 2026-12-24, the third lanes-on
+ * window, the bets lane's verdict was "failed: bets" on that clause alone, so the back-off rule would have skipped the
+ * WHOLE exchanges' run in the next window and the lanes check answered no for re-enabling. A refusal is the exchange's
+ * pause, as COOLING_PAUSE's clauses are: the step stopped short. Only this clause is read so; any other failure word
+ * in the note still fails it.
+ */
+export const EXCHANGE_REFUSAL = /; an exchange refused a request\b/g;
 /** The note with each cooling-off pause clause written as the pause it is ("paused: Kalshi cooling off after a refusal"). */
-export const pauseWords = (note: string): string => note.replace(COOLING_PAUSE, "paused: $1 cooling off after a refusal");
+export const pauseWords = (note: string): string => note.replace(COOLING_PAUSE, "paused: $1 cooling off after a refusal").replace(EXCHANGE_REFUSAL, "; partial: an exchange paused this run after a refusal");
 
 export function noteState(note: string): NoteState {
   if (typeof note !== "string" || !note) return "ok";

@@ -99,7 +99,9 @@ export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly st
   "grade after hours": { lane: "grade", hosts: ["query1.finance.yahoo.com"] },
   "halts": { lane: "stocks", hosts: ["www.nasdaqtrader.com"] },
   "crypto dev": { lane: "feeds", hosts: ["api.exchange.coinbase.com", "api.github.com", "api.npmjs.org"] },
-  "news sources": { lane: "feeds", hosts: ["decrypt.co", "search.cnbc.com", "www.benzinga.com", "www.coindesk.com", "www.ecb.europa.eu", "www.fda.gov", "www.federalregister.gov", "www.globenewswire.com", "www.justice.gov", "www.nasa.gov", "www.nasdaq.com", "www.prnewswire.com", "www.theblock.co", "www.war.gov"] },
+  // audit19: every host of news-pipeline.ts NEWS_SOURCES (lanes.test.ts / audit19 test); www.newswire.ca was reached
+  // undeclared in the first lanes-on window of 12-24 (10:00Z), and six more feeds were missing the same way.
+  "news sources": { lane: "feeds", hosts: ["decrypt.co", "search.cnbc.com", "www.benzinga.com", "www.bis.org", "www.boj.or.jp", "www.coindesk.com", "www.consumerfinance.gov", "www.ecb.europa.eu", "www.ema.europa.eu", "www.fda.gov", "www.federalregister.gov", "www.globenewswire.com", "www.gov.uk", "www.justice.gov", "www.nasa.gov", "www.nasdaq.com", "www.newswire.ca", "www.prnewswire.com", "www.rba.gov.au", "www.snb.ch", "www.theblock.co", "www.war.gov"] },
   "news events record": { lane: "feeds", hosts: [] },
   "grade news events": { lane: "feeds", hosts: [] },
   "supply shock": { lane: "bets", hosts: ["news.google.com"] },
@@ -255,7 +257,9 @@ export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly st
   "tiingo history": { lane: "stocks", hosts: ["api.tiingo.com", "apimedia.tiingo.com"] },
   // Marketstack on the paid plan (marketstack.server.ts): its own host, and Yahoo and Alpaca for the accuracy comparison.
   "marketstack": { lane: "stocks", hosts: ["api.marketstack.com", "data.alpaca.markets", "query1.finance.yahoo.com"] },
-  "bets": { lane: "bets", hosts: ["@readers", "api.elections.kalshi.com", "api.fiscaldata.treasury.gov"] },
+  // audit19: and bet media's feeds and readers (bet-media/sources.ts, every source not switched off): at 12:00Z on 12-24
+  // the exchanges' run had reached www.whitehouse.gov and data.alpaca.markets undeclared since lanes-on.
+  "bets": { lane: "bets", hosts: ["@readers", "api.elections.kalshi.com", "api.fiscaldata.treasury.gov", "api.nytimes.com", "content.guardianapis.com", "data.alpaca.markets", "globalvoices.org", "gnews.io", "hn.algolia.com", "news.google.com", "sports.yahoo.com", "theconversation.com", "tools.cdc.gov", "www.bankofengland.co.uk", "www.bing.com", "www.cftc.gov", "www.federalreserve.gov", "www.pewresearch.org", "www.propublica.org", "www.speaker.gov", "www.voanews.com", "www.whitehouse.gov"] },
 };
 
 /** The exchanges' own hosts: owned by the bets lane alone, never shared. */
@@ -289,7 +293,7 @@ export const SHARED_HOSTS: Readonly<Record<string, { owner: Lane; lanes: readonl
   // Only the stocks lane's Marketstack step asks this host (every request counted against the month's stop); the feeds
   // lane's kept copy of foreign closes is filled from that step's store and makes no request of its own.
   "api.marketstack.com": { owner: "stocks", lanes: ["feeds", "stocks"], why: "asked by the stocks lane's Marketstack step only; the feeds lane's copy is filled from its store" },
-  "data.alpaca.markets": { owner: "stocks", lanes: ["house", "stocks"], why: "read directly by house (1 step)" },
+  "data.alpaca.markets": { owner: "stocks", lanes: ["bets", "house", "stocks"], why: "read directly by house (1 step); bet media's licensed news reader in the exchanges' run (audit19)" },
   "data.cdc.gov": { owner: "feeds", lanes: ["bets", "feeds"], why: "reached by the bets lane's question answers" },
   "earthquake.usgs.gov": { owner: "feeds", lanes: ["bets", "feeds"], why: "read by feeds' warm step (feeds round 3); reached by the bets lane's question answers" },
   "efts.sec.gov": { owner: "stocks", lanes: ["bets", "stocks"], why: "reached by the bets lane's question answers" },
@@ -316,6 +320,7 @@ export const SHARED_HOSTS: Readonly<Record<string, { owner: Lane; lanes: readonl
   "www.freddiemac.com": { owner: "feeds", lanes: ["bets", "feeds"], why: "read by feeds' warm step for the Macro tab (tabs30, macro extra); reached by the bets lane's question answers" },
   "www.tsa.gov": { owner: "feeds", lanes: ["bets", "feeds"], why: "read by feeds' warm step for the Macro tab (tabs30, macro extra); reached by the bets lane's question answers" },
   "www.okx.com": { owner: "feeds", lanes: ["bets", "feeds"], why: "reached by the bets lane's question answers" },
+  "www.bing.com": { owner: "feeds", lanes: ["bets", "feeds"], why: "read by feeds' warm step for the News tab board; bet media's event search in the exchanges' run (audit19)" },
 };
 
 /** The hosts a step can reach, with the reader tokens expanded. */

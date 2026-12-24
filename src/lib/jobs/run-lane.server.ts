@@ -74,6 +74,7 @@ async function waitForCollector(sql: Sql, until: number): Promise<string> {
 
 export { hardEnd, LANE_STEP_GRACE_MS, runUntil } from "./lane-guard.ts";
 import { hardEnd, runUntil } from "./lane-guard.ts";
+import { latestTrail, trailWords } from "./bets-parts.ts";
 
 export type LaneReport = { lane: Lane; ran: boolean; ok: boolean | null; ms: number; slot: string; notes: string[]; skipped: string[]; note?: string };
 
@@ -213,7 +214,9 @@ export async function runLane(lane: Lane, opts: { source: string; force?: boolea
           const name = order[i];
           const late = await runUntil(runOne(name), hardEnd(deadline) - Date.now());
           if (!late) continue;
-          const note = `${name}: out of time, left running at the lane's deadline so the lane could finish and release its leases`;
+          // audit19: for the exchanges' run, the part that was running and the parts done before it (jobs/bets-parts.ts).
+          const trail = name === BETS_STEP ? trailWords(latestTrail()) : null;
+          const note = `${name}: out of time, left running at the lane's deadline so the lane could finish and release its leases${trail ? ` (${trail})` : ""}`;
           lateSteps.push(name);
           stepNotes.push({ name, note, ran: true });
           notes.push(note);

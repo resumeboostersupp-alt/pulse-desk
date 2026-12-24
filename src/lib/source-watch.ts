@@ -5,7 +5,7 @@
 // not start again by itself, or when a reader that pauses itself for a day has done so on 3 of the last 5 days.
 // Anything newer, and any key not set, is listed as WATCH and raises no alarm.
 import { gatedHost, gateWords, OWNER_PAUSE_WORDS } from "./ingest/refused-hosts.ts";
-import type { ConnReport, ConnState } from "./connections.ts";
+import { CONNECTIONS, type ConnReport, type ConnState } from "./connections.ts";
 
 export type SourceHistoryEntry = {
   name: string;
@@ -327,6 +327,12 @@ const WORD: Partial<Record<ConnState, string>> = { down: "has not answered", ref
 /** What a reader last stored, for sources the connection check does not probe. `hours` null: nothing stored yet. */
 export type Stored = { id: string; name: string; hours: number | null; limitHours: number; hosts?: string[] };
 
+/** audit19: true when the connection's host is gated (ingest/refused-hosts.ts gatedHost): nothing is sent to it. */
+export const gatedConnection = (id: string): boolean => {
+  const host = CONNECTIONS.find((c) => c.id === id)?.host;
+  return !!host && gatedHost(host) != null;
+};
+
 export function judgeSources(history: SourceHistory, pauses: Pause[], now: number, lifted: string[] = [], stored: Stored[] = [], pauseDays: PauseDays = {}): SourceWatch {
   const alarms: WatchItem[] = [], watch: WatchItem[] = [];
   const counts: WatchCounts = { total: 0, ok: 0, pausedReader: 0, trouble: 0, needsKey: 0, notProbed: 0 };
@@ -351,7 +357,10 @@ export function judgeSources(history: SourceHistory, pauses: Pause[], now: numbe
       else (hours >= ALARM_HOURS ? alarms : watch).push({ id, name: h.name, text });
     } else counts.notProbed++;
     // Flapping: never a full day in one spell, yet in trouble on at least half of the last day's checks.
-    if (!alarms.some((a) => a.id === id) && !ACCEPTED_REFUSALS[id]) {
+    // audit19: not for a connection whose host is gated (refused for good, or the owner's pause). The connection check
+    // stops probing it ("not probed"), which keeps the last day's checks, so the trouble that led to the gate could
+    // still raise a flapping alarm for up to a day after it (the EIA pause of 2026-12-24 had 5 days of refusals).
+    if (!alarms.some((a) => a.id === id) && !ACCEPTED_REFUSALS[id] && !gatedConnection(id)) {
       const f = flapping(h, now);
       if (f) {
         const i = watch.findIndex((w) => w.id === id);
