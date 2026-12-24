@@ -230,6 +230,24 @@ export function liquidityFor(dollars: number | null | undefined, basis: string |
   return l === "liquid" && basis !== "usual" ? null : l;
 }
 
+/** sig7: the basis of a $1B+ scan stock's liquidity read from Marketstack's stored figure because its pack gave none. */
+export const SCAN_MARKETSTACK_BASIS = "marketstack-scan";
+/**
+ * sig7 (owner yes 2026-12-24, decision B; register 2026-12-24-sig7-scan-marketstack-liquidity): a $1B+ scan stock whose
+ * stored pack gives no usable liquidity reading (no volume, or fewer than 5 sessions on a figure that would read liquid)
+ * is read on Marketstack's stored dollar volume (marketstack_queue.dollar_volume: the last session Marketstack was read
+ * for, close x volume; no new request), with the basis "marketstack-scan". Every other name, and every scan stock with
+ * a usual figure or a thin one, reads as before (liquidityFor).
+ */
+export function liquidityRead(dv: { value: number | null; basis: string | null }, msDollars: number | null | undefined, inScan: boolean): { dollars: number | null; basis: string | null; liquidity: Liquidity | null } {
+  const ms = msDollars != null && Number.isFinite(msDollars) && msDollars >= 0 ? msDollars : null;
+  const dollars = dv.value ?? ms;
+  const basis = dv.value != null ? dv.basis : ms != null ? "marketstack" : null;
+  const liquidity = liquidityFor(dollars, basis);
+  if (inScan && liquidity == null && basis !== "usual" && ms != null) return { dollars: ms, basis: SCAN_MARKETSTACK_BASIS, liquidity: liquidityOf(ms) };
+  return { dollars, basis, liquidity };
+}
+
 /** The usual dollar volume: median of the last 20 stored sessions' close × volume (5 needed), else the newest one. */
 export function dollarVolume(pack: Pack | null): { value: number | null; basis: "usual" | "session" | null } {
   if (!pack) return { value: null, basis: null };

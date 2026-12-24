@@ -1,13 +1,14 @@
 // The Screener's Best buys view and the Record tab's Best buys report card (screener4 stage BEST, 2026-12-20; owner:
 // "lets continue upgrading our screener board to pick the best buys"). Today's BUYs ordered by registered evidence
 // only (rules and order in screener-best.ts, register 2026-12-21-screener4-best-buys-forward). Store only; not advice.
+import { oneClassLine } from "@/lib/sig7/one-class";
 import { PhoneList } from "@/components/ui/phone-list";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadBestBuys, loadBestCard } from "@/lib/screener-every.functions";
 import { unlabelledWords } from "@/lib/sig2/unlabelled";
 import { ownCostLine } from "@/lib/sig4/own-cost-card";
-import { BEST_FROM, BEST_ID, BEST_JUDGE_ON, BEST_TOP, RECORD_SHOW_MIN, TIER_TEXT, showT, noPassedRuleNote, type Best, type BestCard, type BestHorizon, type Tier } from "@/lib/screener-best";
+import { BEST_FROM, BEST_ID, BEST_JUDGE_ON, BEST_TOP, RECORD_SHOW_MIN, TIER_TEXT, showT, noPassedRuleNote, untradableMark, type Best, type BestCard, type BestHorizon, type Tier } from "@/lib/screener-best";
 import type { BestPage } from "@/lib/screener-best.server";
 import { PART_TEXT } from "@/lib/screener-opps";
 import { LIQUIDITY_LABEL, ratingStatus, topReasons, type Liquidity } from "@/lib/screener-every";
@@ -67,7 +68,7 @@ function Row({ b, i, view, onOpen }: { b: Best; i: number; view: BestPage; onOpe
         <span className="text-right font-mono text-xs">
           <span className="block text-sm">{b.close.toFixed(b.close < 1 ? 4 : 2)}</span>
           <span className={`block text-[11px] ${b.tradable ? "text-muted" : "text-down"}`} title={b.liquidity ? LIQUIDITY_LABEL[b.liquidity as Liquidity] : "No stored volume to judge trading by."}>
-            {dollars(b.dollarVol)}/day{b.tradable ? "" : " · hard to trade"}
+            {dollars(b.dollarVol)}/day{b.tradable ? "" : ` · ${untradableMark(b.liquidity)}`}
           </span>
         </span>
       </button>
@@ -114,6 +115,7 @@ export function BestBuys({ onOpen }: { onOpen: (symbol: string, name: string) =>
         <p className="mt-1 text-xs text-muted">
           Ordered by registered evidence only: first BUYs from a rule whose test passed, then BUYs under a live registered forward test (more independent readings agreeing first), then the rest; tradable names ($1M a day or more) before the others in each group. No raw signal value orders this list.
           {view.byTier.a === 0 ? noPassedRuleNote(view.byTier.c) : ""} Not advice; no orders or sizes.
+          {view.oneClass?.length ? ` ${oneClassLine(view.oneClass)}` : ""}
         </p>
         <p className="mt-1 text-xs text-muted" data-best-formula>
           {bestBuysFormulaNote(learn5Results, learn8Ties)}
@@ -144,7 +146,7 @@ export function BestBuys({ onOpen }: { onOpen: (symbol: string, name: string) =>
       {view.hard.length > 0 && (
         <div className="border-t border-border">
           <button type="button" onClick={() => setShowHard((x) => !x)} aria-expanded={showHard} className="min-h-11 w-full px-4 text-left text-xs text-muted">
-            {showHard ? "Hide" : "Show"} {n(view.total - view.tradable)} BUYs that are hard to trade{view.total - view.tradable > view.hard.length ? `: the first ${view.hard.length}` : ""}
+            {showHard ? "Hide" : "Show"} {n(view.total - view.tradable)} BUYs that are hard to trade or not measured yet{view.total - view.tradable > view.hard.length ? `: the first ${view.hard.length}` : ""}
           </button>
           {showHard && <PhoneList as="ol" first={8} total={view.hard.length} noun="hard to trade" className="divide-y divide-border text-muted grayscale">{view.hard.map((b, i) => <Row key={b.symbol} b={b} i={i} view={view} onOpen={onOpen} />)}</PhoneList>}
         </div>
