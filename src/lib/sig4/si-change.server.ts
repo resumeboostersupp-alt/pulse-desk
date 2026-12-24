@@ -53,7 +53,9 @@ export async function siChangeDryRun(sql: Sql, now: Date = new Date()) {
     const at = (s: string, day: string) => series.get(s)?.find((p) => p.day === day)?.close ?? null;
     const ret = (s: string) => { const a = at(s, d.entry); const b = at(s, h); return a && b ? b / a - 1 : null; };
     const vol = (s: string) => volOf((series.get(s) ?? []).filter((p) => p.day <= d.entry).map((p) => p.close));
-    const close = (s: string) => at(s, d.entry);
+    // sig5 amendment 2026-12-24-sig5-si-change-cost-close: the cost bracket reads the entry close as stored that day.
+    const raw = new Map((await sql<{ symbol: string; close: number }>`select symbol, close from closes_daily where day = ${d.entry}::date and symbol = any(${d.names.map((x) => x[0])}::text[])`).map((x) => [x.symbol, Number(x.close)]));
+    const close = (s: string) => raw.get(s) ?? at(s, d.entry);
     grades.push(gradeSiChange(d, ret, vol, close));
     placebo.push(Array.from({ length: PLACEBO_PATHS }, (_, k) => gradeSiChange(d, ret, vol, close, placeboArm(d, k)).rise ?? NaN));
   }

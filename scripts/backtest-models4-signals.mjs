@@ -786,7 +786,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const ids = Array.from({ length: 25 }, (_, i) => `sig-${String(i + 1).padStart(2, "0")}`);
   const ps = ids.map((s) => (s === "sig-02" ? p02 : s === "sig-15" ? p15 : out.results[s]?.primaryP ?? null));
   const bh = benjaminiHochberg(ps, 0.1);
-  out.familyBh = { q: 0.1, ids, primaries: ps, adjusted: bh.adjusted.map(r6), survives: bh.survives, note: "Unscored primaries count as p = 1 (sig-02 and sig-15 from signals2's results file)." };
+  out.familyBh = { q: 0.1, ids, primaries: ps, adjusted: bh.adjusted.map(r6), survives: bh.survives, note: "Unscored primaries count as p = 1 (sig-02 and sig-15 from signals2's results file). sig-12 also counts as p = 1: sig2 scored it VOID in its own results file (a two-sided p of 0 on a wrong-signed net spread), and entering that p here would mark a failed test as surviving; how it enters is the owner's decision (sig4 and sig5 owner question)." };
   for (const [k, r] of Object.entries(out.results)) {
     if (!r || r.error) continue;
     const i = ids.indexOf(k);

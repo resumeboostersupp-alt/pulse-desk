@@ -90,8 +90,12 @@ test("the page's record line: before any session, waiting for the first grade, s
   assert.match(String(recordLine({ registerId: "x", at: "", written: 0, firstDay: null, firstGradeDay: null, graded: 0, waiting: 0, s20: null, s60: null, verdict: null })), /first session is written after the 2026-12-21 close/);
   assert.match(String(recordLine({ registerId: "x", at: "", written: 3, firstDay: "2026-12-21", firstGradeDay: "2027-01-21", graded: 0, waiting: 3, s20: null, s60: null, verdict: null })), /3 sessions written, none graded yet — the first grade is after the 2027-01-21 close/);
   const s20 = summarise([fakeOutcome("2027-01-04", 0.004, 300, 0)]);
-  const line = String(recordLine({ registerId: "x", at: "", written: 5, firstDay: "2026-12-21", firstGradeDay: "2027-01-21", graded: 1, waiting: 4, s20, s60: null, verdict: null }));
-  assert.match(line, /so far \(not judged until 2027-06-30 or 60 sessions\): 1 of 5 sessions graded; liquid BUYs \+0\.40%/);
+  // sig5: one graded session shows no figure (from 10, as the Opportunities and Best buys lines).
+  const one = String(recordLine({ registerId: "x", at: "", written: 5, firstDay: "2026-12-21", firstGradeDay: "2027-01-21", graded: 1, waiting: 4, s20, s60: null, verdict: null }));
+  assert.match(one, /1 of 5 sessions graded, too few to show figures yet \(from 10 sessions/);
+  assert.doesNotMatch(one, /\+0\.40%/);
+  const line = String(recordLine({ registerId: "x", at: "", written: 15, firstDay: "2026-12-21", firstGradeDay: "2027-01-21", graded: 10, waiting: 5, s20, s60: null, verdict: null }));
+  assert.match(line, /so far \(not judged until 2027-06-30 or 60 sessions\): 10 of 15 sessions graded; liquid BUYs \+0\.40%/);
   assert.doesNotMatch(line, /passed|did not pass/);
 });
 

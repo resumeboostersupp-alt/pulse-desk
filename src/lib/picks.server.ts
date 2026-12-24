@@ -95,6 +95,7 @@
 //       average stock, the step stops writing lists and the page takes them down.
 import type { Sql } from "@/lib/db";
 import { lastFullMonth } from "./buy-window.ts";
+import { isSession, nextSession } from "./nyse-calendar.ts";
 import { stepPaper, type PaperAccount, type PaperStep } from "./paper-account.ts";
 import { curve, forwardTally, monthsBetween, nextMonth, type ForwardTally, type Holding } from "./model-portfolio.ts";
 import {
@@ -237,12 +238,16 @@ export function monthEndDay(m: string): string {
   return new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10);
 }
 
-/** The latest moment month m's lists may be written: 13:30 UTC on the first weekday of the next month (never after the open). */
+/**
+ * The latest moment month m's lists may be written: 13:30 UTC on the next month's first NYSE session (never after the
+ * open). sig5 amendment 2026-12-24-sig5-picks-first-session-deadline: before, the first WEEKDAY, so a New Year's Day
+ * holiday left 13.5 hours for the whole month-end although no price of the new month exists before its first session.
+ */
 export function writeDeadline(m: string): string {
   const [y, mo] = m.split("-").map(Number);
-  const d = new Date(Date.UTC(y, mo, 1, 13, 30));
-  while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d.setUTCDate(d.getUTCDate() + 1);
-  return d.toISOString();
+  const first = new Date(Date.UTC(y, mo, 1)).toISOString().slice(0, 10);
+  const day = isSession(first) ? first : nextSession(first);
+  return `${day}T13:30:00.000Z`;
 }
 
 // ------------------------------------------------------------------ parsing

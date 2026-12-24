@@ -1563,7 +1563,8 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     plays: () => collectPlays(sql, options.forcePlays === true),
     "model portfolio": async () => (await import("@/lib/model-portfolio.server")).stepModelPortfolio(sql),
     "grade model portfolio": async () => (await import("@/lib/model-portfolio.server")).gradeModelPortfolio(sql),
-    picks: async () => (await import("@/lib/picks.server")).stepPicks(sql),
+    // sig5: the month-end reads keep to the run's deadline (picks-budget.ts); before, 20 s whatever was left.
+    picks: async (until) => (await import("@/lib/picks.server")).stepPicks(sql, new Date(), { budgetMs: (await import("@/lib/sig5/picks-budget")).picksBudget(until, Date.now()) }),
     "grade picks": async () => (await import("@/lib/picks.server")).gradePicks(sql),
     "grade earnings beat": async () => (await import("@/lib/earnings-outlook.server")).gradeEarningsBeat(sql),
     "grade plays": (until) => gradePlays(sql, until),
