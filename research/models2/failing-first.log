@@ -1,0 +1,21 @@
+models2 failing-first: src/lib/models2/models2.test.ts run against refs/remotes/origin/main (b105324d) with only the new src/lib/models2/*.ts modules and this round's register.json copied in (2026-12-24 23:2xZ). 5 of 11 fail on main (each tests a fix or wiring in a changed file); the 6 that pass test the new pure modules alone. On the branch: 11 of 11 pass.
+
+✔ never reads the price: the shift module names no crowd or quote field
+✔ silent, with why: too few misses, or the Weather Service's own figure (not shifted)
+✔ the misses read: that voice's settled rows at the station, D-22 to D-2, none settled after the write
+✔ the shift moves the centre by the mean miss and widens the spread to the misses' sd, within 2.5 to 6 F
+✔ the shift: only that voice's misses for D-22 to D-2, settled before the write
+✔ wx-fwd-shift-v1's frozen figures
+✖ NFL favourite rows: a game that ends level is void, not a miss (amendment 2026-12-24-models2-nfl-favourite-tie-void)
+✖ Props: the board and each row say how many finished games the season record lacks
+✖ the Weather challenger's silent rows say why, and every row names its version
+✖ the challengers' counts name models1's Weather challenger and why it was silent
+✖ the forward log writes the shifted voice beside the frozen one, whose figure, spread and pick are unchanged
+
+First assertion of each failure on main:
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /const misses = await voiceMisses\(sql, date, now\)/. Input:
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /gradeLineRow\(res\.homeScore, res\.awayScore, detail\.side\)/. Input:
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /\.\.\.\(nws\.rows\.has\(row\.ticker\) \? \{\} : \{ oursNwsWhy: nws\.why \?\? "no range for this contract" \}\), nwsV: models1Params\.weather\.version/. Input:
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /seasonBehind: await seasonBehindNow\(nflSeason\)/. Input:
