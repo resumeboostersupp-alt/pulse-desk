@@ -360,3 +360,74 @@ test("the gaps list and the board give the same figure on every pair (one order 
   assert.doesNotMatch(page, /one contract alone is eaten by fees/);
   assert.doesNotMatch(page, /\(one set alone: eaten by fees\)/);
 });
+
+// ------------------------------------------------------------------ Data: the Nasdaq Trader pause cleared by hand, once
+
+test("halts-clear: dry prints the pause, a write must name it, clears only it, and a second clear is refused", async () => {
+  const { aliasImports, migratedDb, DB_STUB } = await import("../test-pglite.ts");
+  aliasImports({ "@/lib/db": DB_STUB });
+  const sql = await migratedDb();
+  const { haltsClear } = await import("./halts-clear.server.ts");
+  const { HALTS_CLEARED_KEY } = await import("./halts-clear.ts");
+  // Nothing held.
+  const none = await haltsClear(sql, { dry: true, since: null });
+  assert.equal(none.paused, null);
+  assert.equal(none.mayClear, false);
+  const paused = { status: 503, at: "2026-12-24T06:07:12.345Z", why: "answered with a web page instead of the feed" };
+  const state = { lastTry: "2026-12-24T06:07:10.000Z", lastOk: "2026-12-24T05:37:00.000Z", lastNote: "refused: the feed answered with a web page instead of the feed", paused };
+  await sql.query(`insert into kv (key, value, at) values ('halts-state', $1::jsonb, now())`, [JSON.stringify(state)]);
+  const value = async () => ((await sql<{ value: Record<string, unknown> }>`select value from kv where key = 'halts-state'`)[0]?.value ?? null);
+  // Dry (the default): prints the plan, writes nothing.
+  const dry = await haltsClear(sql, { dry: true, since: null });
+  assert.equal(dry.ok, true);
+  assert.equal(dry.wrote, false);
+  assert.equal(dry.mayClear, true);
+  assert.deepEqual(dry.paused, paused);
+  assert.match(dry.text, /^clears www\.nasdaqtrader\.com paused since 2026-12-24 06:07 UTC \(answered with a web page instead of the feed, status 503\)/);
+  assert.deepEqual((await value())!.paused, paused);
+  // A write without the pause's time, or with another time, clears nothing.
+  const bare = await haltsClear(sql, { dry: false, since: null });
+  assert.equal(bare.ok, false);
+  assert.equal(bare.wrote, false);
+  const wrong = await haltsClear(sql, { dry: false, since: "2026-12-24T07:00" });
+  assert.equal(wrong.ok, false);
+  assert.match(String(wrong.error), /not 2026-12-24T07:00/);
+  assert.deepEqual((await value())!.paused, paused);
+  // The write: only `paused` goes; lastTry and lastOk stay; the clear is logged.
+  const w = await haltsClear(sql, { dry: false, since: "2026-12-24T06:07", now: Date.parse("2026-12-24T15:31:00Z") });
+  assert.equal(w.ok, true);
+  assert.equal(w.wrote, true);
+  const after = (await value())!;
+  assert.equal("paused" in after, false);
+  assert.equal(after.lastTry, state.lastTry);
+  assert.equal(after.lastOk, state.lastOk);
+  assert.match(String(after.lastNote), /cleared by hand at 2026-12-24T15:31/);
+  const [log] = await sql<{ value: Array<{ at: string; host: string; paused: unknown }> }>`select value from kv where key = ${HALTS_CLEARED_KEY}`;
+  assert.equal(log.value.length, 1);
+  assert.equal(log.value[0].host, "www.nasdaqtrader.com");
+  assert.deepEqual(log.value[0].paused, paused);
+  // A new refusal pauses again (the readers' rule, unchanged); the second clear is refused: the owner's yes was once.
+  const again = { status: 403, at: "2026-12-24T16:00:00.000Z", why: "refused (403)" };
+  await sql.query(`update kv set value = value || $1::jsonb where key = 'halts-state'`, [JSON.stringify({ paused: again })]);
+  const second = await haltsClear(sql, { dry: false, since: "2026-12-24T16:00" });
+  assert.equal(second.ok, false);
+  assert.equal(second.wrote, false);
+  assert.match(String(second.error), /already cleared once, at 2026-12-24 15:31 UTC/);
+  assert.deepEqual((await value())!.paused, again);
+});
+
+test("halts-clear's route is window-only and dry by default, and both readers still pause on a refusal", () => {
+  const route = read("src/routes/api/collect.ts");
+  const at = route.indexOf('"halts-clear"');
+  assert.ok(at > 0);
+  const block = route.slice(at, at + 700);
+  assert.match(block, /tickWindowOpen\(new Date\(\)\)/);
+  assert.match(block, /dry: params\.get\("dry"\) !== "0", since: params\.get\("since"\)/);
+  const halts = read("src/lib/halts.server.ts");
+  assert.match(halts, /if \(state\.paused\) return/);
+  // (loose enough for audit20-halts.patch, which adds the answer's type and a sample to the same pause)
+  assert.match(halts, /await mergeState\(sql, \{ paused: \{ status, at: new Date\(\)\.toISOString\(\), why\b/);
+  const symbols = read("src/lib/symbol-master.server.ts");
+  assert.match(symbols, /if \(halts\?\.value\?\.paused\) return/);
+  assert.match(symbols, /const patch = \{ paused: \{ status: got\.refused/);
+});
