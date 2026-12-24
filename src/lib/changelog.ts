@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-24",
+    title: "Prediction models, round 1: every forecast scored against the price and a base rate, Economy's pick no longer copies the price, a new Weather test version",
+    changes: [
+      { kind: "fix", text: "An Economy card with no outside source of its own no longer shows the exchange's pick in the \"Our pick\" box; it names the crowd's pick once and says this site has no pick of its own there, so \"Our pick\" always means our own call." },
+      { kind: "fix", text: "Where an outside source names a side on one line of an Economy ladder but gives no middle, \"Our pick\" now shows that side instead of the crowd's number." },
+      { kind: "fix", text: "The tests page now says the frozen Weather power test flattens our chances (its power is 0.65), instead of calling it sharper." },
+      { kind: "model", text: "Our own Weather chance has a new test version that moves its centre a quarter of the way toward the Weather Service's own forecast for the day; it is recorded on future rows only, never uses the exchange price, and is judged on 15 February." },
+      { kind: "data", text: "A new audit scores every forecast the site makes against the exchange price and against a plain base rate from stored rows: both our Props and Weather chances beat the base rate but trail the price on how well they separate outcomes, not on calibration." },
+    ],
+  },
+  {
+    date: "2026-12-24",
     title: "Buy signals, round 7: each company counted once in Best buys and Opportunities, big companies' trading read from stored volume, clearer wording for unmeasured names",
     changes: [
       { kind: "fix", text: "Best buys and Opportunities now list one share class per company, keeping the more liquid one (for example BH, not both BH-A and BH), so a company is no longer counted twice in the list or its live record; sessions already recorded stay as written." },
