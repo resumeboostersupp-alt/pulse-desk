@@ -111,3 +111,15 @@ test("four long tables scroll in their own box with the header kept in view", ()
   // The flags table's frozen Stock column stays under the sticky header when both scroll (z-10 under z-20).
   assert.match(comp("cheap-context.tsx"), /<th className="sticky left-0 z-10 bg-surface py-1 pr-3 font-medium">Stock<\/th>/);
 });
+
+test("Weather › Ladders: a station with only a folded day no longer stretches to its neighbour's height, and the key shot finds a drawn pick", async () => {
+  const desk = comp("desk.tsx");
+  assert.match(desk, /<PhoneList as="div" first=\{3\} total=\{\(cities \?\? \[\]\)\.length\} noun="stations' ladders" className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">/);
+  // The folded decided day holds its whole day block (and its pick pair) inside a closed fold.
+  assert.match(desk, /summary=\{`\$\{forecast\.day\}: all but decided`\}[^\n]*\n\s+\{dayBlock\(forecast\)\}/);
+  const { KEY_SHOTS } = (await import(new URL("../../../scripts/key-shots-lib.mjs", import.meta.url).href)) as { KEY_SHOTS: Array<{ id: string; scrollTo?: string }> };
+  assert.equal(KEY_SHOTS.find((s) => s.id === "weather-pick")?.scrollTo, '[data-pick-pair="Weather"]:visible');
+  // key-shots.mjs hands scrollTo to page.locator(), whose CSS engine takes Playwright's :visible (checked against a
+  // hidden-then-shown page: the plain selector found the folded pair, :visible the drawn one; research/tabs39/audit.md).
+  assert.match(readFileSync(new URL("../../../scripts/key-shots.mjs", import.meta.url), "utf8"), /const target = page\.locator\(shot\.scrollTo\)\.first\(\);/);
+});

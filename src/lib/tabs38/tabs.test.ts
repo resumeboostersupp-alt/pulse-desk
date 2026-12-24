@@ -33,7 +33,8 @@ test("the quiet note on a phone is a full-width strip on the bottom bar; a compu
 test("the Weather card is photographed by the key shots, found by its group name", async () => {
   const { KEY_SHOTS } = await script("key-shots-lib.mjs");
   const shot = KEY_SHOTS.find((s: { id: string }) => s.id === "weather-pick");
-  assert.deepEqual(shot, { id: "weather-pick", path: "/?tab=weather&v=ladders", scrollTo: '[data-pick-pair="Weather"]' });
+  // tabs39: the first pair that is drawn (a decided day folds its pair away).
+  assert.deepEqual(shot, { id: "weather-pick", path: "/?tab=weather&v=ladders", scrollTo: '[data-pick-pair="Weather"]:visible' });
   const desk = comp("desk.tsx");
   assert.match(desk, /<div className="mb-3" data-pick-pair=\{group \?\? ""\}>/);
   assert.match(desk, /<PickPair group="Weather" /);
@@ -41,7 +42,7 @@ test("the Weather card is photographed by the key shots, found by its group name
 
 test("Weather › Ladders: a phone starts with three stations' ladders", () => {
   const desk = comp("desk.tsx");
-  const at = desk.indexOf('<PhoneList as="div" first={3} total={(cities ?? []).length} noun="stations\' ladders" className="grid grid-cols-1 gap-4 xl:grid-cols-2">');
+  const at = desk.indexOf('<PhoneList as="div" first={3} total={(cities ?? []).length} noun="stations\' ladders" className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">'); // items-start since tabs39
   assert.ok(at > 0);
   assert.ok(desk.indexOf("const dayBlock = (forecast: WeatherCity", at) > at, "the stations' sections are inside it");
   assert.ok(desk.indexOf("</PhoneList>", at) < desk.indexOf('<PickScore group="Weather" />', at));
