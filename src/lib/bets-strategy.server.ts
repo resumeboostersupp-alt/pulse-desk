@@ -212,15 +212,18 @@ export async function collectStrategy(sql: Sql, deadline = Date.now() + 30000, d
     const ticks: Array<{ venue: string; id: string; bid: number | null; ask: number | null; bid_size: number | null; ask_size: number | null; pair: string }> = [];
     // weak3 (W2): with the switch on, the free places of the two quote requests below carry the markets the bet stories
     // named (entry hour first); off, nothing changes. Never a new request: the same one per exchange.
-    const { STANCE_TICKS_ON, fillFreePlaces } = await import("./weak3/stance-ticks.ts");
+    const { STANCE_TICKS_ON, fillFreePlaces, nextMisses, MISSES_KEY } = await import("./weak3/stance-ticks.ts");
     const story = (deps.stanceTicks ?? STANCE_TICKS_ON) ? await import("./weak3/stance-ticks.server.ts").then((m) => m.readStanceMarkets(sql, now)).catch(() => null) : null;
     // Kalshi: one request for every ticker.
     const kBase = [...new Set([...pairs.map((p) => p.k), ...tracked.kalshi])].filter((id) => /^[A-Za-z0-9._-]{1,80}$/.test(id)).slice(0, 100);
     // Only into a request that goes anyway: with no pair and no tracked market, no request is made for story markets alone.
     const kStory = story && kBase.length ? fillFreePlaces(kBase, story.kalshi, now) : [];
     const kIds = [...kBase, ...kStory];
+    let kAnswered = false;
+    let pAnswered = false;
     if (kIds.length) {
       const got = await get(`${KALSHI}/markets?limit=100&tickers=${kIds.map(encodeURIComponent).join(",")}`);
+      kAnswered = got != null;
       for (const m of ((got?.body as { markets?: Array<Record<string, unknown>> } | null)?.markets ?? [])) {
         if (!m || (m.status !== "active" && m.status !== "open")) continue;
         const id = String(m.ticker ?? "");
@@ -234,12 +237,25 @@ export async function collectStrategy(sql: Sql, deadline = Date.now() + 30000, d
     const condition = new Map<string, string>();
     if (pIds.length) {
       const got = await get(`${GAMMA}/markets?limit=100&${pIds.map((id) => `id=${encodeURIComponent(id)}`).join("&")}`);
+      pAnswered = got != null;
       for (const m of Array.isArray(got?.body) ? (got!.body as Array<Record<string, unknown>>) : []) {
         if (!m || m.closed === true || m.active === false) continue;
         const id = String(m.id ?? "");
         if (typeof m.conditionId === "string") condition.set(id, m.conditionId);
         ticks.push({ venue: "polymarket", id, bid: unitOf(m.bestBid), ask: unitOf(m.bestAsk), bid_size: null, ask_size: null, pair: pairOf.get(`polymarket|${id}`) ?? "" });
       }
+    }
+    // weak7 (W2): which story markets rode and came back without a two-sided quote (closed, not yet open, one-sided),
+    // so the next run gives their places to others first (fillFreePlaces). Only when story markets rode; one kv write.
+    // A request that got no answer (paused, out of time, an error) counts no miss: nothing came back to judge.
+    const kAsked = kAnswered ? kStory : [];
+    const pAsked = pAnswered ? pStory : [];
+    if (story && (kAsked.length || pAsked.length)) {
+      const two = (venue: string) => new Set(ticks.filter((t) => t.venue === venue && t.bid != null && t.ask != null).map((t) => t.id));
+      const { readMisses } = await import("./weak3/stance-ticks.server.ts");
+      let m = nextMisses(await readMisses(sql), "kalshi", kAsked, two("kalshi"), now);
+      m = nextMisses(m, "polymarket", pAsked, two("polymarket"), now);
+      await kvSet(sql, MISSES_KEY, m).catch(() => undefined);
     }
     if (ticks.length) {
       await sql.query(
