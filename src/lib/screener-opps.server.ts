@@ -120,7 +120,7 @@ export async function writeOpps(sql: Sql, last: string, now: number): Promise<st
   const list = rankOpps(one.kept).map(recordRowOf);
   const due = new Date(Date.parse(`${last}T21:00:00Z`) + 35 * 86_400_000).toISOString();
   const got = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail)
-    values (${OPPS_KIND}, 'stocks', ${last}, ${due}::timestamptz, ${list.length}::float8, ${JSON.stringify({ registerId: OPPS_ID, day: last, columns: ["symbol", "evidence", "parts", "close", "liquidity", "dollarVol", "dvBasis"], rows: list, valueAsOf: read.valueAsOf, laggardAsOf: read.laggardAsOf, oneClass: one.dropped })}::jsonb)
+    values (${OPPS_KIND}, 'stocks', ${last}, ${due}::timestamptz, ${list.length}::float8, ${JSON.stringify({ registerId: OPPS_ID, day: last, columns: ["symbol", "evidence", "parts", "close", "liquidity", "dollarVol", "dvBasis"], oneClass: one.dropped, rows: list, valueAsOf: read.valueAsOf, laggardAsOf: read.laggardAsOf })}::jsonb)
     on conflict (kind, subject, slot) do nothing returning id`;
   return got.length ? `; opportunities record written (${list.length} BUYs)` : "";
 }
