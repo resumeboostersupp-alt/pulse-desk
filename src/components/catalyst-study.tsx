@@ -62,9 +62,10 @@ export function WhatMovesStocks() {
           </select>
         </label>
       </div>
-      <div className="overflow-x-auto px-4 py-3 sm:px-5">
+      {/* tabs40: 18 events, 967 px at 1440 (local): its own box, header kept in view. */}
+      <div className="my-3 max-h-[70vh] overflow-auto px-4 sm:px-5" tabIndex={0} aria-label="Events and their moves, scrolls">
         <table className="w-full min-w-[46rem] text-xs">
-          <thead className="text-left text-muted">
+          <thead className="sticky top-0 z-10 bg-surface text-left text-muted">
             <tr>
               <th className="py-1 pr-2 font-medium">Event</th>
               <th className="py-1 pr-2 font-medium">Stocks that</th>
