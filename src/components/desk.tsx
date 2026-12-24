@@ -5150,6 +5150,7 @@ function PlaysPage({ result, onOpen, failed = false }: { result: PlaysResult | n
               {rec && rec.months > 0
                 ? `Graded since this site began watching: the list beat the average stock in ${rec.beat} of ${rec.months} months (averaging ${pc(rec.top ?? 0)} a month against ${pc(rec.all ?? 0)}).`
                 : `Each month's list is written down and graded a month later against every stock scanned. ${rec?.pending ?? 0} waiting; none graded yet.`}
+              {rec?.late ? ` ${rec.late} earlier list${rec.late === 1 ? " was" : "s were"} written later than the cut-off before the next month's first session, so ${rec.late === 1 ? "it is" : "they are"} not counted.` : ""}
             </li>
             <li>The list is the same for everyone. It knows nothing about your situation, and a candidate is not a promise.</li>
           </ul>
