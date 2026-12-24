@@ -1,6 +1,6 @@
 # weak6: the weakness track, round 6 of 15 (2026-12-24)
 
-Branch builder/weak6 from origin/main 89cb935d (weak5-b changelog; weak5 deployed by 11:03Z). No registration this round:
+Branch builder/weak6 on origin/main 48167bbd (weak5 and its crowd-grader opt-in; weak5 deployed by 11:03Z). No registration this round:
 nothing here writes a new scored record or changes how one is scored, so there is no weak6-a.
 
 Reads, from this Mac through the site's own read-only routes, each inside a database window (`date -u` checked right
@@ -157,7 +157,8 @@ Left: the Pyth day count a full day after 11:00Z; the nasdaqtrader pause.
 
 - 16 runs had two or more graders stopped on Kalshi; 0 of them were named as one wait (all before weak5).
 - `/api/jobs?runs=failures`: the newest new-reason failure is still 06:39:17Z (crowd), at both 10:36Z and 11:00Z.
-- The crowd grader's opt-in (weak5-ledger-shared-wait.patch) is not on main at this branch's base.
+- The crowd grader's opt-in reached main at 48167bbd after this read, so the crowd's first shared waits come with
+  the next deploy.
 
 No upgrade: there is nothing to change until a day of runs under the shared wait has been read.
 
@@ -205,9 +206,9 @@ writes git config.
 
 ## Checks
 
-- Tests, in batches of 5, normally and with scripts/clock-ahead.mjs (absolute import paths), on the files the finder
-  listed plus the importers' tests (184 files): see research note batches-1.log. Normal: 37 batches, 0 failed. Clock
-  ahead: see the hand-back report.
+- Tests, in batches of 5, normally and with scripts/clock-ahead.mjs (absolute import paths): 184 files (the finder's
+  list, the importers' tests, every scripts/*.test.mjs with fetch-guard, test-list, test-figures, the ledger tests).
+  Normal: 37 batches, 993 passed, 0 failed. Clock ahead: 37 batches, 993 passed, 0 failed.
 - narrow-tsc: exit 0 on the five changed TypeScript files.
 - No outside host was contacted except our own site's read-only routes and GitHub's API for our own runs. No request
   rate is raised: upgrades 1 to 3 change only which already-sent places carry which markets, and add database reads.
