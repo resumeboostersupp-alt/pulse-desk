@@ -139,21 +139,26 @@ async function collectNfl(sql: Sql): Promise<string> {
   return `nfl ${rows.length}`;
 }
 
+/** The temperature series the weather reader writes as Weather rows (market.functions.ts climateCards). */
+export const CLIMATE_TEMP_SERIES = /^KX(HIGH|LOW)/;
+
 /** Once a day per contract: the crowd's price for every event contract on the board, and ours beside it. */
 async function collectCrowd(sql: Sql): Promise<string> {
-  // Climate cards are skipped below, so they are not built (apiaudit 2026-12-08: ~60 wasted requests a run).
+  // Climate (weak3, owner 2026-12-24: log Climate again): only the monthly rain and global-temperature cards are built
+  // (about 10 requests a run, not the ~60 of apiaudit 2026-12-08); the temperature cards' contracts are the Weather rows
+  // written from the weather reader below, so a Climate card on a temperature series is still skipped.
   // A Kalshi group whose read failed is named in the note (betsnext2, debugall C1), not counted as "no markets".
   // weak2 (W3): every crowd row says when its price was read (priceAt) and, where the model has a slower input, how old
   // that input was, so a later read can rule stale inputs in or out per group (register 2026-12-23-weak2-bet-input-age-read
   // found no group storing the price's read time and props' season record stuck at week 12 from 12-01 to 12-20).
   const boardAt = new Date().toISOString();
-  const { cards, unread } = await buildBoardRead({ climate: false });
+  const { cards, unread } = await buildBoardRead({ climate: "no-temps" });
   const { unreadNote } = await import("@/lib/board-reads");
   const day = new Date().toISOString().slice(0, 10);
   const rows: EstimateRow[] = [];
   for (const card of cards) {
     // Weather contracts are written from the weather reader below, with the model's odds beside them.
-    if (card.group === "Climate") continue;
+    if (card.group === "Climate" && CLIMATE_TEMP_SERIES.test(card.rows[0]?.ticker ?? card.title)) continue;
     for (const row of card.rows) {
       if (!row.ticker || !row.closes || !(row.crowd > 0 && row.crowd < 1)) continue;
       // Settlement follows the close by an hour or two.

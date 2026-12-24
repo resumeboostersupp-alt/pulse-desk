@@ -1526,7 +1526,7 @@ async function soonTempEvent(series: string): Promise<string | null> {
   return ids.at(-1) ?? null;
 }
 
-async function climateCards(): Promise<BoardCard[]> {
+async function climateCards(opts: { temps: boolean } = { temps: true }): Promise<BoardCard[]> {
   const out: BoardCard[] = [];
   const temps: Array<[string, number, number, "high" | "low", string, string]> = [
     ["KXHIGHCHI", 41.79, -87.75, "high", "Chicago Midway Airport (MDW), 41.79°N 87.75°W", "KMDW"],
@@ -1537,7 +1537,9 @@ async function climateCards(): Promise<BoardCard[]> {
     ["KXHIGHLAX", 33.94, -118.41, "high", "Los Angeles International Airport (LAX), 33.94°N 118.41°W", "KLAX"],
     ["KXLOWTNYC", 40.78, -73.97, "low", "New York Central Park, 40.78°N 73.97°W", "KNYC"],
   ];
-  await Promise.all(temps.map(async ([series, lat, lon, kind, place, station]) => {
+  // weak3 (owner 2026-12-24): the daily ledger asks for the rain and global-temperature cards only; the temperature
+  // cards' contracts are the Weather rows the weather reader already writes, so building them there would be thrown away.
+  if (opts.temps) await Promise.all(temps.map(async ([series, lat, lon, kind, place, station]) => {
     try {
       const eventId = await soonTempEvent(series);
       if (!eventId) return;
@@ -1742,10 +1744,12 @@ async function readCatalysts(): Promise<Catalyst[]> {
 
 /**
  * The event-contract board. `climate: false` leaves out the Climate cards (apiaudit 2026-12-08): the collector's
- * crowd step skips every Climate card (the weather reader writes those), yet each run built them all first, about 60
- * requests to the exchange, the weather service and Open-Meteo that were thrown away.
+ * crowd step skipped every Climate card, yet each run built them all first, about 60 requests to the exchange, the
+ * weather service and Open-Meteo that were thrown away. `climate: "no-temps"` (weak3, owner 2026-12-24: log Climate
+ * again) builds only the monthly rain and global-temperature cards, about 10 requests: the temperature cards' contracts
+ * are the Weather rows the weather reader writes.
  */
-export async function buildBoard(opts: { climate: boolean }): Promise<BoardCard[]> {
+export async function buildBoard(opts: { climate: boolean | "no-temps" }): Promise<BoardCard[]> {
   return (await buildBoardRead(opts)).cards;
 }
 
@@ -1753,9 +1757,9 @@ export async function buildBoard(opts: { climate: boolean }): Promise<BoardCard[
  * The board and the Kalshi groups whose read failed (betsnext2, debugall C1): a refused or timed-out read used to come
  * back as "no markets", so the board quietly lost the group and the collector's note could not say why.
  */
-export async function buildBoardRead(opts: { climate: boolean }): Promise<{ cards: BoardCard[]; unread: string[] }> {
+export async function buildBoardRead(opts: { climate: boolean | "no-temps" }): Promise<{ cards: BoardCard[]; unread: string[] }> {
   const { gatherReads } = await import("@/lib/board-reads");
-  const cards: BoardCard[] = [...(opts.climate ? await climateCards() : []), ...(await predictItCards().catch(() => []))];
+  const cards: BoardCard[] = [...(opts.climate ? await climateCards({ temps: opts.climate === true }) : []), ...(await predictItCards().catch(() => []))];
   const macro: Array<[string, string, string | null]> = [
     ["KXFEDDECISION", "Rates", "Crowd price for the next decision. Not a rate path we fit."],
     ["KXCPIYOY", "Inflation", null],
