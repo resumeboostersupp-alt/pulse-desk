@@ -8,6 +8,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2026-12-24",
+    title: "Daily check: Nasdaq pauses shown as held",
+    changes: [
+      { kind: "fix", text: "The daily check shows the Nasdaq pauses as amber \"held\" (the owner's choice), the same as the Record and Catalysts tabs, instead of green \"retired by rule\"." },
+    ],
+  },
+  {
     date: "2026-12-23",
     title: "Buy signals, round 6: rows written late are shown but not counted, buying windows counted from the record's start, halt notes say reading is paused",
     changes: [
