@@ -9,6 +9,19 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Data audit, round 7: leftover locks from a stopped run no longer count as takeovers, every takeover logged, EIA shown as paused",
+    changes: [
+      { kind: "fix", text: "The health page now names the owner's EIA pause in its own words for both EIA hosts, so a paused source no longer looks like a missing or refused one." },
+      { kind: "fix", text: "When the exchange asks the site to wait in the middle of the crowd step, the step now says it will read those groups next run instead of reporting a failure, and a real failure names its cause for each group." },
+      { kind: "fix", text: "The settling of past crowd prices is now its own step in the daily check, so its pauses are no longer mixed up with the daily price writer's." },
+      { kind: "data", text: "A collector lane that stopped short now names the step and the reason in its summary." },
+      { kind: "data", text: "Every time one collector lane takes over another's hold on a shared source, both are now kept on record, and each run says which step held a shared source longest." },
+      { kind: "fix", text: "A hold on a shared source left behind by a run the host stopped is no longer counted as one lane overriding another, so the lanes are not switched off for it; a real override still is." },
+      { kind: "fix", text: "The gaps list's live figures now charge the exchange's real fees: one rounded fee per order across the whole depth on offer, and the same rounding as the stored list for a single contract." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Buy signals, round 4: the value list read is the one in force that session, month-end lists counted on the right day, short-interest change record started",
     changes: [
       { kind: "fix", text: "Opportunities and Best buys now use the Undervalued list that was out before each day's close, never one built on later prices or filings, and each day's record names the list it used." },
