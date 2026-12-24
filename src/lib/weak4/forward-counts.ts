@@ -3,9 +3,14 @@
 // hit, outcome or Brier is read, so nothing here can peek at a result before its judge date (2027-02-15; gas and rain 2027-06-30). Pure.
 import { weak4ChallengerParams } from "./challengers-params.ts";
 
-export type CountRow = { made_at: string; due_at: string; graded: boolean; group: string | null; ours: number | null; oursObs?: number | null; oursInj?: number | null; oursGas?: number | null; oursRain?: number | null; oursRain2?: number | null; rainDaysLeft?: number | null; oursNws?: number | null };
+export type CountRow = { made_at: string; due_at: string; graded: boolean; group: string | null; ours: number | null; oursObs?: number | null; oursInj?: number | null; oursGas?: number | null; oursRain?: number | null; oursRain2?: number | null; rainDaysLeft?: number | null; oursNws?: number | null; oursNwsWhy?: string | null; nwsV?: string | null };
 export type Cell = { rows: number; dueDays: number; graded: number; pastDue: number; firstMade: string | null; lastMade: string | null };
-export type ChallengerCounts = Record<"weak3Weather" | "weak3Props" | "weak4Weather" | "weak4Props" | "weak4PropsChanged" | "weak4Gas" | "weak4Rain" | "weak7Rain" | "weak7RainEarly" | "models1Weather", Cell> & { at: string; note: string };
+export type ChallengerCounts = Record<"weak3Weather" | "weak3Props" | "weak4Weather" | "weak4Props" | "weak4PropsChanged" | "weak4Gas" | "weak4Rain" | "weak7Rain" | "weak7RainEarly" | "models1Weather", Cell> & {
+  /** models2: Weather rows written by a build carrying wx-nws-v1 (they name nwsV) where it was silent, by its stated reason. */
+  models1WeatherSilent: { rows: number; why: Record<string, number> };
+  at: string;
+  note: string;
+};
 
 /** weak3's forward rows start here (src/lib/weak3/challengers-params.ts forwardFrom). */
 export const WEAK3_FORWARD_FROM = "2026-12-24T06:00Z";
@@ -20,6 +25,12 @@ function cell(rows: CountRow[], now: number): Cell {
     firstMade: made[0] ?? null,
     lastMade: made.at(-1) ?? null,
   };
+}
+
+function silent(rows: CountRow[]): { rows: number; why: Record<string, number> } {
+  const why: Record<string, number> = {};
+  for (const r of rows) why[r.oursNwsWhy ?? "no reason stored"] = (why[r.oursNwsWhy ?? "no reason stored"] ?? 0) + 1;
+  return { rows: rows.length, why };
 }
 
 export function challengerCounts(rows: CountRow[], now: number): ChallengerCounts {
@@ -41,6 +52,7 @@ export function challengerCounts(rows: CountRow[], now: number): ChallengerCount
     weak7RainEarly: cell(rows.filter((r) => r.group === "Climate" && r.oursRain2 != null && r.rainDaysLeft != null && r.rainDaysLeft > 7), now),
     // models1: wx-nws-v1 (register 2026-12-24-models1-weather-nws-blend-forward), judged 2027-02-15.
     models1Weather: cell(rows.filter((r) => r.group === "Weather" && r.oursNws != null), now),
+    models1WeatherSilent: silent(rows.filter((r) => r.group === "Weather" && r.nwsV != null && r.oursNws == null)),
     note: "Counts only (rows, due days, graded, past due); no outcome is read. Weather and Props judged once on 2027-02-15, gas and rain on 2027-06-30.",
   };
 }
