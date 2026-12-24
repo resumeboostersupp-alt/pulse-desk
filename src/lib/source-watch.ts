@@ -4,7 +4,7 @@
 // last day (a source that keeps flapping), when a collector has held itself off a source for a day or more and will
 // not start again by itself, or when a reader that pauses itself for a day has done so on 3 of the last 5 days.
 // Anything newer, and any key not set, is listed as WATCH and raises no alarm.
-import { gatedHost } from "./ingest/refused-hosts.ts";
+import { gatedHost, gateWords } from "./ingest/refused-hosts.ts";
 import type { ConnReport, ConnState } from "./connections.ts";
 
 export type SourceHistoryEntry = {
@@ -395,7 +395,7 @@ export function judgeSources(history: SourceHistory, pauses: Pause[], now: numbe
     // owner clears it. A listed owner decision, never an alarm (as a pause on a gated host above).
     const gated = (s.hosts ?? []).length > 0 && (s.hosts ?? []).every((h) => gatedHost(h) != null);
     if (s.hours == null) watch.push({ id: `stored-${s.id}`, name: s.name, text: `${s.name}: nothing has been stored yet.` });
-    else if (s.hours > s.limitHours && gated) watch.push({ id: `stored-${s.id}`, name: s.name, text: `${s.name}: nothing new has been stored for ${span(s.hours)}: its source (${(s.hosts ?? []).join(", ")}) refused this site and is on the refused list, so it is not asked until the owner clears it.` });
+    else if (s.hours > s.limitHours && gated) watch.push({ id: `stored-${s.id}`, name: s.name, text: `${s.name}: nothing new has been stored for ${span(s.hours)}: its source (${(s.hosts ?? []).join(", ")}) ${gateWords(s.hosts ?? [], "refused this site and is on the refused list")}, so it is not asked until the owner clears it.` });
     else if (s.hours > s.limitHours) alarms.push({ id: `stored-${s.id}`, name: s.name, text: `${s.name}: nothing new has been stored for ${span(s.hours)} (it should be no more than ${span(s.limitHours)}).` });
   }
   return { at: new Date(now).toISOString(), ok: alarms.length === 0, counts, alarms, watch, lifted };
