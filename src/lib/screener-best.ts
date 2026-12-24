@@ -19,7 +19,7 @@
 // The 20-session cell is judged once; 5 and 60 are described only. Rules fixed here before any outcome: never re-tune.
 // Store only; no orders, no sizes.
 import { fnv1a } from "./signals/forward.ts";
-import { evidenceOf, oppCost, type Opp, type OppInput } from "./screener-opps.ts";
+import { evidenceOf, liquidityBasisOf, oppCost, type Opp, type OppInput } from "./screener-opps.ts";
 import { OUTSIDE_RECORD_NOTE } from "./screener-scan.ts";
 import { unlabelledOf } from "./screener-opps.ts";
 import type { UnlabelledLast, UnlabelledTally } from "./sig2/unlabelled.ts";
@@ -100,8 +100,11 @@ export function rankBest(list: readonly BestInput[]): Best[] {
 
 // ------------------------------------------------------------------ the report card
 
-/** A recorded name: [symbol, tier, evidence, close]. */
-export type BestRow = [symbol: string, tier: Tier, evidence: number, close: number];
+/**
+ * A recorded name: [symbol, tier, evidence, close], and from sig3 (2026-12-23-sig3-record-liquidity-basis, descriptive)
+ * the dollar volume and basis its liquidity was read from. Every grader reads the first four only.
+ */
+export type BestRow = [symbol: string, tier: Tier, evidence: number, close: number, dollarVol?: number | null, dvBasis?: string | null];
 export type BestDetail = { registerId: string; day: string; top: BestRow[]; pool: Array<[string, number]> };
 
 /** The day's record: the first BEST_TOP tradable names, and every tradable BUY (symbol, close) as the placebo pool. */
@@ -109,7 +112,7 @@ export function bestRecordOf(day: string, ranked: readonly Best[]): BestDetail {
   const tradable = ranked.filter((b) => b.tradable);
   return {
     registerId: BEST_ID, day,
-    top: tradable.slice(0, BEST_TOP).map((b) => [b.symbol, b.tier, b.evidence, b.close]),
+    top: tradable.slice(0, BEST_TOP).map((b) => [b.symbol, b.tier, b.evidence, b.close, ...liquidityBasisOf(b)]),
     pool: tradable.map((b) => [b.symbol, b.close]),
   };
 }

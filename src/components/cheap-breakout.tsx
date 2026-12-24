@@ -12,6 +12,11 @@ import { STAGE_WORDS } from "@/lib/breakout-rules";
 import type { CheapContextView } from "@/lib/cheap-context.functions";
 import type { ContextKit } from "@/components/cheap-context";
 import { Pill } from "@/components/ui/pill";
+import { passWord } from "@/lib/sig1/correction";
+import { BREAKOUT_HISTORY_ID } from "@/lib/cheap-breakout";
+
+/** sig3: a chart rule's history pass in the site's words, with the whole-register correction (sig1/correction.ts). */
+const BREAKOUT_PASS = `${passWord(BREAKOUT_HISTORY_ID)} (on history)`;
 import { Fold } from "@/components/ui/fold";
 import { fmtPct } from "@/components/ui/format";
 
@@ -145,7 +150,7 @@ function RuleLines({ fired, setups, rules }: { fired: Record<string, string>; se
         <li key={r.id}>
           <span className="font-medium">{r.label}</span> <span className="font-mono text-muted">{fired[r.id] === "now" ? "" : fired[r.id]}</span>{" "}
           <span title={r.statusText}>
-            <Pill tone={r.state === "pass" ? "accent" : "muted"}>{r.state === "pass" ? (r.beatAverage ? "passed on history" : "passed on history, did not beat the average") : r.state === "no-edge" ? "tested: no edge" : r.state === "too-few" ? "too few to judge" : r.state === "void" ? "test void" : "untested"}</Pill>
+            <Pill tone={r.state === "pass" ? "accent" : "muted"}>{r.state === "pass" ? (r.beatAverage ? BREAKOUT_PASS : `${BREAKOUT_PASS}; did not beat the average`) : r.state === "no-edge" ? "tested: no edge" : r.state === "too-few" ? "too few to judge" : r.state === "void" ? "test void" : "untested"}</Pill>
           </span>
         </li>
       ))}

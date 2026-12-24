@@ -39,6 +39,7 @@ import {
   type SiIndex,
   type SiPause,
 } from "./short-interest.ts";
+import { siDatesKnownBy } from "./sig3/si-known.ts";
 
 export const MAX_REQUESTS_PER_RUN = 8;
 export const RUN_BUDGET_MS = 20_000;
@@ -304,8 +305,9 @@ export async function notesFor(symbols: readonly string[]): Promise<Record<strin
  * The newest fully read settlement date's stored rows (every site stock), its metadata and the names, for the squeeze
  * watch's days-to-cover rank (src/lib/squeeze.server.ts). Reads the store only; null when no date is complete.
  */
-export async function newestStoredRows(sql: Sql, opts: { prior?: boolean } = {}): Promise<{ meta: DateMeta; rows: DateRows; names: Map<string, string>; prior?: { date: string; rows: DateRows } | null } | null> {
-  const { shown, prior } = shownDates(await readIndex(sql));
+export async function newestStoredRows(sql: Sql, opts: { prior?: boolean; seenBy?: number | null } = {}): Promise<{ meta: DateMeta; rows: DateRows; names: Map<string, string>; prior?: { date: string; rows: DateRows } | null } | null> {
+  // sig3 (register 2026-12-23-sig3-squeeze-si-known-by-close): with seenBy, only reports this site had first seen by then.
+  const { shown, prior } = opts.seenBy == null ? shownDates(await readIndex(sql)) : siDatesKnownBy((await readIndex(sql)).dates, opts.seenBy);
   if (!shown) return null;
   const rows = (await readKv<DateRows>(sql, siDateKey(shown.date))) ?? {};
   const { names } = await siteStocks();

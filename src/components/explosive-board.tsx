@@ -233,11 +233,11 @@ function StockTable({ rows, onOpen, signals }: { rows: BoardRow[]; onOpen?: Open
         <thead className="text-muted">
           <tr>
             <th className={th} colSpan={2}>Stock</th>
-            <th className={th}>Price</th>
-            <th className={th}>Day</th>
+            <th className={`${th} text-right`}>Price</th>
+            <th className={`${th} text-right`}>Day</th>
             <th className={th} title="The stored Signal reading after the last stored close (signals1). A BUY's record is beside it (hover the word).">Signal</th>
-            <th className={th} title="Open against the previous close (from the daily chart).">Gap</th>
-            <th className={th} title="Volume against its 50-session average (chart), or against the stored listing volumes (marked s).">Volume vs usual</th>
+            <th className={`${th} text-right`} title="Open against the previous close (from the daily chart).">Gap</th>
+            <th className={`${th} text-right`} title="Volume against its 50-session average (chart), or against the stored listing volumes (marked s).">Volume vs usual</th>
             <th className={th}>Setup</th>
             <th className={th} title="Days to cover from FINRA's short interest; Reg SHO threshold list; earnings date from the site's stored earnings calendar.">Short · Reg SHO · earnings</th>
             <th className={th} title="Revenue growth on the year, quarters of the last steps that rose, cash runway at the latest quarter's operating burn.">Business health</th>
@@ -254,14 +254,14 @@ function StockTable({ rows, onOpen, signals }: { rows: BoardRow[]; onOpen?: Open
                 <div className="text-muted">{BAND_WORDS[r.band]} · {money(r.cap)}</div>
                 <div className="mt-0.5 flex flex-wrap gap-1"><CatalystChip symbol={r.s} /><EarningsWindowChip symbol={r.s} sessions={20} /><SymbolCatalystTypeChip symbol={r.s} /><FilingFlagChip symbol={r.s} /></div>
               </td>
-              <td className="py-1.5 pr-3 tabular-nums">
+              <td className="py-1.5 pr-3 text-right tabular-nums">
                 {/* The session close, replaced by the shared stream's price (marked Live) while the row is on screen. */}
                 <LiveQuote id={r.s} kind="equity" fallback={{ price: r.price, asOf: null }} prefix="$" digits={num(r.price) && r.price! < 1 ? 4 : 2} staleAge={false} />
               </td>
-              <td className={`py-1.5 pr-3 tabular-nums ${toneOfText(signed(r.chg), "")}`}>{r.chg == null && r.chgNote ? null : signed(r.chg)}<DayNote change={r.chg} note={r.chgNote} /></td>
+              <td className={`py-1.5 pr-3 text-right tabular-nums ${toneOfText(signed(r.chg), "")}`}>{r.chg == null && r.chgNote ? null : signed(r.chg)}<DayNote change={r.chg} note={r.chgNote} /></td>
               <td className="py-1.5 pr-3"><SignalCellView cell={signals.get(r.s)} /></td>
-              <td className="py-1.5 pr-3 tabular-nums">{r.gap == null && !r.charted ? <span className="text-xs text-muted" title="Not on this session's chart shortlist: the gap is read from the chart.">not charted</span> : signed(r.gap)}</td>
-              <td className="py-1.5 pr-3 tabular-nums">{r.rvol == null && !r.charted ? <span className="text-xs text-muted" title="Not on this session's chart shortlist, and no stored listing volume to compare.">not charted</span> : times(r.rvol)}{r.rvolBasis === "stored" ? <span className="text-muted" title="From the stored listing volumes, not a chart"> s</span> : null}</td>
+              <td className="py-1.5 pr-3 text-right tabular-nums">{r.gap == null && !r.charted ? <span className="text-xs text-muted" title="Not on this session's chart shortlist: the gap is read from the chart.">not charted</span> : signed(r.gap)}</td>
+              <td className="py-1.5 pr-3 text-right tabular-nums">{r.rvol == null && !r.charted ? <span className="text-xs text-muted" title="Not on this session's chart shortlist, and no stored listing volume to compare.">not charted</span> : times(r.rvol)}{r.rvolBasis === "stored" ? <span className="text-muted" title="From the stored listing volumes, not a chart"> s</span> : null}</td>
               <td className="py-1.5 pr-3">
                 <PartsPill r={r} />
                 <div className="mt-0.5 flex flex-wrap gap-1">
@@ -473,29 +473,29 @@ function Tally({ tally }: { tally: BoardTally | null }) {
               <thead className="text-muted">
                 <tr>
                   <th className="py-1 pr-3 font-medium">Band</th>
-                  <th className="py-1 pr-3 font-medium">Arm EXPLODE_1D</th>
-                  <th className="py-1 pr-3 font-medium">Band sample EXPLODE_1D</th>
-                  <th className="py-1 pr-3 font-medium">Arm EXPLODE_RUN</th>
-                  <th className="py-1 pr-3 font-medium">Band sample EXPLODE_RUN</th>
+                  <th className="py-1 pr-3 text-right font-medium">Arm EXPLODE_1D</th>
+                  <th className="py-1 pr-3 text-right font-medium">Band sample EXPLODE_1D</th>
+                  <th className="py-1 pr-3 text-right font-medium">Arm EXPLODE_RUN</th>
+                  <th className="py-1 pr-3 text-right font-medium">Band sample EXPLODE_RUN</th>
                 </tr>
               </thead>
               <tbody>
                 {BANDS.map((b) => (
                   <tr key={b} className="border-t border-border tabular-nums">
                     <td className="py-1 pr-3">{BAND_WORDS[b]}</td>
-                    <td className="py-1 pr-3">{rate(tally.bands[b].arm.hits, tally.bands[b].arm.n)}</td>
-                    <td className="py-1 pr-3">{rate(tally.bands[b].panel.hits, tally.bands[b].panel.n)}</td>
-                    <td className="py-1 pr-3">{rate(tally.bands[b].arm.runs, tally.bands[b].arm.n)}</td>
-                    <td className="py-1 pr-3">{rate(tally.bands[b].panel.runs, tally.bands[b].panel.n)}</td>
+                    <td className="py-1 pr-3 text-right">{rate(tally.bands[b].arm.hits, tally.bands[b].arm.n)}</td>
+                    <td className="py-1 pr-3 text-right">{rate(tally.bands[b].panel.hits, tally.bands[b].panel.n)}</td>
+                    <td className="py-1 pr-3 text-right">{rate(tally.bands[b].arm.runs, tally.bands[b].arm.n)}</td>
+                    <td className="py-1 pr-3 text-right">{rate(tally.bands[b].panel.runs, tally.bands[b].panel.n)}</td>
                   </tr>
                 ))}
                 {(["coin", "commodity", "currency"] as AssetClass[]).map((c) => (
                   <tr key={c} className="border-t border-border tabular-nums">
                     <td className="py-1 pr-3">{CLASS_WORDS[c]} (tight vs all days, reported only)</td>
-                    <td className="py-1 pr-3">{rate(tally.assets[c].tight.hits, tally.assets[c].tight.n)}</td>
-                    <td className="py-1 pr-3">{rate(tally.assets[c].all.hits, tally.assets[c].all.n)}</td>
-                    <td className="py-1 pr-3">{rate(tally.assets[c].tight.runs, tally.assets[c].tight.n)}</td>
-                    <td className="py-1 pr-3">{rate(tally.assets[c].all.runs, tally.assets[c].all.n)}</td>
+                    <td className="py-1 pr-3 text-right">{rate(tally.assets[c].tight.hits, tally.assets[c].tight.n)}</td>
+                    <td className="py-1 pr-3 text-right">{rate(tally.assets[c].all.hits, tally.assets[c].all.n)}</td>
+                    <td className="py-1 pr-3 text-right">{rate(tally.assets[c].tight.runs, tally.assets[c].tight.n)}</td>
+                    <td className="py-1 pr-3 text-right">{rate(tally.assets[c].all.runs, tally.assets[c].all.n)}</td>
                   </tr>
                 ))}
               </tbody>

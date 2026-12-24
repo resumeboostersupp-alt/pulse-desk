@@ -17,8 +17,8 @@ const num = (x: unknown): number | null => (x == null || !Number.isFinite(Number
 
 /** Today's BUYs with their other readings. */
 export async function readOppInputs(sql: Sql, last: string): Promise<{ inputs: OppInput[]; valueAsOf: string | null; laggardAsOf: string | null }> {
-  const rows = await sql<{ symbol: string; name: string; close: number; day: string; verdict: number; liquidity: string | null; dollar_vol: number | null; insider_buys: number | null; in_scan: boolean; sector: string | null; reason: string | null }>`
-    select symbol, name, close, day::text as day, verdict, liquidity, dollar_vol, insider_buys, in_scan, sector, reason from screener_rows
+  const rows = await sql<{ symbol: string; name: string; close: number; day: string; verdict: number; liquidity: string | null; dollar_vol: number | null; dv_basis: string | null; insider_buys: number | null; in_scan: boolean; sector: string | null; reason: string | null }>`
+    select symbol, name, close, day::text as day, verdict, liquidity, dollar_vol, dv_basis, insider_buys, in_scan, sector, reason from screener_rows
     where day >= ${last}::date and verdict in (1, 2) and kind in ('stock', 'adr')`;
   let value = new Set<string>();
   let valueAsOf: string | null = null;
@@ -32,7 +32,8 @@ export async function readOppInputs(sql: Sql, last: string): Promise<{ inputs: O
   let laggard = new Set<string>();
   let laggardAsOf: string | null = null;
   try {
-    const [l] = await sql<{ slot: string; detail: unknown }>`select slot::text as slot, detail from estimates where kind = 'learn2-laggard-list' and subject = 'stocks' order by slot desc limit 1`;
+    // sig3 (register 2026-12-23-sig3-laggard-list-in-force): the list in force on the session, never a later month's.
+    const [l] = await sql<{ slot: string; detail: unknown }>`select slot::text as slot, detail from estimates where kind = 'learn2-laggard-list' and subject = 'stocks' and slot::text <= ${last} order by slot desc limit 1`;
     const d = l ? asJson<{ rows?: Array<[string, ...unknown[]]>; skipped?: boolean }>(l.detail) : null;
     if (d?.rows?.length) {
       laggard = new Set(d.rows.map((r) => page(String(r[0]))));
@@ -44,7 +45,7 @@ export async function readOppInputs(sql: Sql, last: string): Promise<{ inputs: O
   return {
     inputs: rows.map((r) => ({
       symbol: String(r.symbol), name: String(r.name ?? ""), close: Number(r.close), day: String(r.day).slice(0, 10), verdict: Number(r.verdict), liquidity: r.liquidity ?? null,
-      dollarVol: num(r.dollar_vol), value: value.has(String(r.symbol)), insiders: r.insider_buys == null ? null : Number(r.insider_buys), laggard: laggard.has(String(r.symbol)),
+      dollarVol: num(r.dollar_vol), dvBasis: r.dv_basis ?? null, value: value.has(String(r.symbol)), insiders: r.insider_buys == null ? null : Number(r.insider_buys), laggard: laggard.has(String(r.symbol)),
       inScan: Boolean(r.in_scan), sector: r.sector ?? null, reason: r.reason ?? null,
     })),
     valueAsOf,
@@ -105,7 +106,7 @@ export async function writeOpps(sql: Sql, last: string, now: number): Promise<st
   const list = rankOpps((await readOppInputs(sql, last)).inputs.filter((x) => x.day === last && !(x.reason ?? "").includes(OUTSIDE_RECORD_NOTE))).map(recordRowOf);
   const due = new Date(Date.parse(`${last}T21:00:00Z`) + 35 * 86_400_000).toISOString();
   const got = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail)
-    values (${OPPS_KIND}, 'stocks', ${last}, ${due}::timestamptz, ${list.length}::float8, ${JSON.stringify({ registerId: OPPS_ID, day: last, columns: ["symbol", "evidence", "parts", "close", "liquidity"], rows: list })}::jsonb)
+    values (${OPPS_KIND}, 'stocks', ${last}, ${due}::timestamptz, ${list.length}::float8, ${JSON.stringify({ registerId: OPPS_ID, day: last, columns: ["symbol", "evidence", "parts", "close", "liquidity", "dollarVol", "dvBasis"], rows: list })}::jsonb)
     on conflict (kind, subject, slot) do nothing returning id`;
   return got.length ? `; opportunities record written (${list.length} BUYs)` : "";
 }

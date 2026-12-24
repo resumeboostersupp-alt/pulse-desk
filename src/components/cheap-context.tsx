@@ -185,7 +185,7 @@ export function RankCell({ move }: { move: ListMove | undefined }) {
   );
 }
 
-export const SENTIMENT_LABEL = "Sentiment: options and headlines as two factors, not all of it. Options top fifth passed on history (20 sessions, calls side only); headlines and their agreement are untested, shown as context, not used in any score";
+export const SENTIMENT_LABEL = "Sentiment: options and headlines as two factors, not all of it. Options top fifth: the calls side passed a 20-session history test before costs only; it failed after costs and does not survive the site-wide check for chance passes; headlines and their agreement are untested, shown as context, not used in any score";
 
 /** The sentiment cell: options lean and headline tone side by side, "–" until loaded or when not read. */
 export function SentimentCellFor({ symbol, kit }: { symbol: string; kit: ContextKit }) {

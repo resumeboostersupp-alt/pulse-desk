@@ -8,13 +8,14 @@ import { lastClosedSession, newYorkNow, sessionCloseMs, sessionsBetween } from "
 import { readNextEarnings } from "./next-earnings.server.ts";
 import type { NextEarnings } from "./next-earnings.ts";
 import {
-  BEST_FROM, BEST_HORIZONS, BEST_ID, BEST_JUDGED_AT, BEST_KIND, BEST_KIND_AT, bestIsDue, bestRecordOf, cellOf, firingSession, gradeBest, judgeBest, passingFor, rankBest, ruleLineText,
+  BEST_FROM, BEST_HORIZONS, BEST_ID, BEST_JUDGED_AT, BEST_KIND, BEST_KIND_AT, bestIsDue, bestRecordOf, cellOf, gradeBest, judgeBest, passingFor, rankBest, ruleLineText,
   type Best, type BestCard, type BestDetail, type BestHorizon, type BestInput, type BestOutcome, type RuleLine,
 } from "./screener-best.ts";
 import { readOppInputs, sessionUnread } from "./screener-opps.server.ts";
 import { oppCost } from "./screener-opps.ts";
 import { decidedShare, type LabelMap } from "./sig2/pack-splits.ts";
 import { readUnlabelledLast } from "./sig2/unlabelled.server.ts";
+import { boardFiringSession } from "./sig3/asof.ts";
 import type { UnlabelledLast } from "./sig2/unlabelled.ts";
 import { neweyWestT, sessionAfter } from "./signals/forward.ts";
 
@@ -40,7 +41,8 @@ export async function passingRules(sql: Sql): Promise<{ by: Map<string, Array<{ 
     const r = boardRuleRecord(sig.id);
     if (!r || !recordPasses(r.record)) continue;
     names.set(r.record.registerId, { name: r.name, line: recordLine(r.record) });
-    const day = firingSession(sig.asOf, (ms) => lastClosedSession(ms, 15));
+    // sig3 (register 2026-12-23-sig3-tier-a-board-sessions): the options list counts from the session after its OCC day.
+    const day = boardFiringSession(sig.id, sig.asOf, (ms) => lastClosedSession(ms, 15));
     for (const f of sig.firings ?? []) add(String(f.symbol), r.record.registerId, day);
   }
   const learned = await (await import("./signals/tested-rules.server.ts")).testedRulesFiring(sql).catch(() => new Map());

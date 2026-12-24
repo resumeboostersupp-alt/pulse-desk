@@ -120,11 +120,11 @@ export const FORMULA_MIN_SESSIONS = 40;
 /** Round trip: 1% under $5, else 0.5% (as the history test and the Screener's records). */
 export const formulaCost = (close: number): number => (close < 5 ? 0.01 : 0.005);
 
-export type LiveName = { sym: string; chance: number; strong: number; insiders: number; close: number };
+export type LiveName = { sym: string; chance: number; strong: number; insiders: number; close: number; /** sig3: [dollar volume, basis] behind its tradable reading (record only). */ liq?: [number | null, string | null] };
 export type FormulaDetail = {
   registerId: string; day: string; weights: { wS: number; wI: number }; vetoed: number;
-  /** [symbol, score, chance, strong, close] */
-  top: Array<[string, number, number, number, number]>;
+  /** [symbol, score, chance, strong, close], and from sig3 (2026-12-23-sig3-record-liquidity-basis) the dollar volume and basis behind its tradable reading. */
+  top: Array<[string, number, number, number, number, ...Array<number | string | null>]>;
   /** [symbol, close]: the placebo's pool (the scored pool after the veto). */
   pool: Array<[string, number]>;
 };
@@ -135,7 +135,7 @@ export function formulaRecordOf(day: string, pool: readonly LiveName[], weights:
   const top = topOf(pool.map((x) => ({ ...x, ex: {} })), weights.wS, weights.wI, F.top, true);
   return {
     registerId: IDS.formula, day, weights, vetoed,
-    top: top.map((x) => [x.sym, Math.round(x.S * 1e6) / 1e6, x.chance, x.strong, x.close]),
+    top: top.map((x) => [x.sym, Math.round(x.S * 1e6) / 1e6, x.chance, x.strong, x.close, ...(x.liq ?? [])]),
     pool: pool.map((x) => [x.sym, x.close]),
   };
 }

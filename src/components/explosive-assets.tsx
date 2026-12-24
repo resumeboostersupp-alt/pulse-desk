@@ -369,7 +369,7 @@ export function ExplosiveAssets({ board, onOpenCoin, onOpenBoard }: { board: Quo
                 <b className="text-fg">{A_WORDS[k].name}</b> ({A_WORDS[k].tech}): {A_WORDS[k].line}. Coins: {TRUST_WORDS[readingTrust(k, "coin")]}{A_WORDS[k].coinsOnly ? "" : `; futures: ${TRUST_WORDS[readingTrust(k, "commodity")]}`}.
               </li>
             ))}
-            <li><b className="text-fg">Trend template</b> (futures): {breakoutResults.classes.futures?.rules.find((x) => x.id === "trendTemplate")?.verdict === "PASS" ? "passed a registered test" : "tested"} (2026-12-05-breakout-rules-history).</li>
+            <li><b className="text-fg">Trend template</b> (futures): {breakoutResults.classes.futures?.rules.find((x) => x.id === "trendTemplate")?.verdict === "PASS" ? `${passWord("2026-12-05-breakout-rules-history")} (a registered history test)` : "tested"} (2026-12-05-breakout-rules-history).</li>
           </ul>
           <p className="text-xs text-muted">
             <b className="text-fg">Up or down after an unusual move.</b> Six readings, each with a sign fixed before the test: 3-month trend and the year&apos;s momentum (up points up), place in the year (top fifth up, bottom fifth down; futures and currencies), an over-stretched move (3+ times its usual daily swing points the other way), volume confirming the move (coins), and market fear (VIX in its top tenth points up, bottom tenth down; coins, commodities, indexes). A row&apos;s tally counts them; &quot;–&quot; means not read. {DIR.vote.headline} {DIR.logit.headline}

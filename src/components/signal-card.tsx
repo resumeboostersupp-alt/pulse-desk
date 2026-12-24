@@ -9,6 +9,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadAssetSignal, type AssetSignalAnswer } from "@/lib/signals/signal.functions";
 import { ModelRating } from "@/components/model-rating";
 import { LaggardWarning } from "@/components/laggard-warning";
+import { STRONG_NOTE } from "@/lib/sig3/strong";
 import { PhoneFold } from "@/components/ui/phone-list";
 import { learn8Bases } from "@/lib/learn/learn8-arms";
 import { cardHistoryLine } from "@/lib/learn/learn8-words";
@@ -43,7 +44,7 @@ export function VerdictBadge({ buy, strength, reason, sell = false, size = "lg",
     <span data-verdict={buy ? "buy" : "not-a-buy"} data-proven={buy ? (w.proven ? "1" : "0") : undefined} data-evidence={buy && ev ? "" : undefined} className={`inline-flex flex-col ${big ? "" : "leading-tight"}`} title={buy ? (ev ? ev.line : `${w.phrase}: ${w.why}.`) : undefined}>
       <span className={`verdict ${buy ? "verdict-buy" : sell ? "verdict-sell" : "verdict-none"} inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border-2 font-extrabold tracking-wide ${tone} ${big ? "px-3 py-1 text-2xl" : "px-1.5 py-0 text-sm"}`}>
         {buy ? w.word : "NOT A BUY"}
-        {buy && strength ? <span className={`font-semibold ${big ? "text-sm" : "text-[10px]"}`}>{strength}</span> : null}
+        {buy && strength ? <span className={`font-semibold ${big ? "text-sm" : "text-[10px]"}`} title={strength === "strong" ? STRONG_NOTE : undefined}>{strength}</span> : null}
       </span>
       {buy && w.note && big ? <span className="mt-1 text-sm text-muted">{w.note}</span> : null}
       {!buy && reason ? <span className={`${big ? "mt-1 text-sm" : "text-[10px]"} text-muted`}>{reason}</span> : null}
