@@ -8,7 +8,7 @@ Reads: through read-only routes with the cron secret, answers kept outside the r
 and checked against `date -u` first: 2026-12-24 15:30:13Z to 15:30:28Z (`/api/version` a54291e2 = main with sig6,
 `mode=sig4-value-lists`, `sig4-si-change`, `sig5-si-change-grade&dry=1`, `sig4-best-first-grade`, `sig5-picks-readiness`,
 `sig6-liquidity`, `sig6-on-time`, `/api/collect?show=screener4-best-day&limit=3`, `show=screener3-opps-day&limit=2`).
-READS_LATER. No refused host was asked, no browser was opened, nothing was written to the store, and no workflow was
+The 12-24 session's records (written after about 05:00Z 12-25) are read in sig7-c. No refused host was asked, no browser was opened, nothing was written to the store, and no workflow was
 started. Every test replaces `fetch` with one that throws and ran under scripts/no-real-fetch.mjs.
 
 ## The answer
@@ -42,7 +42,7 @@ started. Every test replaces `fetch` with one that throws and ran under scripts/
 | Opportunities (Screener) | one class per company (A); scan liquidity (B); wording | opps 12-22 375 BUYs, 12-23 441 (58 liquid); 0 graded | as before; same wording fix |
 | Liquidity reading (every Screener row) | B: scan stocks read on Marketstack's figure when the pack gives none | 12-23: in scan 235 session/unknown, 0 liquid | the basis is named on the row ("Marketstack's last session") |
 | Buying windows, closed list | marks windows opened before the record | 54 windows of 12-04 | **listed with no word that they predate the record** (fixed) |
-| Undervalued list in force | none | `sig4-value-lists` 15:30Z: 1 kept (day 12-23, built 14:38:12Z, 436 BUYs); records of 12-21 to 12-23 name no list (written before sig4) | READS_LATER |
+| Undervalued list in force | none | `sig4-value-lists` 15:30Z: 1 kept (day 12-23, built 14:38:12Z, 436 BUYs); records of 12-21 to 12-23 name no list (written before sig4) | the 12-24 records should name 2026-12-23 (read in sig7-c) |
 | Short-interest change record | none | 0 records, 0 would be written, 0 waiting (stored through 12-23; FINRA's 12-15 settlement not yet first seen) | not shown |
 | Model portfolio and Plays month-end | none (sig6) | `sig6-on-time`: both December rows null, window 85.5 h, no refusal | matches |
 | Picks month-end | none (sig5) | `sig5-picks-readiness`: 2026-12 due, 0 rule flags, 0 lists, the last 9 notes "history already holds 2026-11" | matches |
@@ -135,7 +135,9 @@ All read-only; nothing is written.
 - Nothing was deployed; every "after" is from tests on in-memory Postgres or pure code. No page was seen rendered.
 - Whether the SEC ticker list (kv 'sec-tickers') is stored on the live database, and how many BUYs it names.
 - How many of the 235 scan stocks Marketstack holds a figure for, and how old those figures are (sig7-check).
-- READS_LATER_NV
+- The 12-24 Best buys and Opportunities records (pool, basis, valueAsOf): written after this hand-back; sig7-c reads them.
+- ux1.test.ts's timing test ("ten years of daily closes replay in well under a second", 3 s bar) failed twice inside a
+  12-file batch on this loaded machine (6.4 s, 3.0 s) and passed alone both ways; the file is not touched here.
 
 ## 9. For the integrator
 
@@ -148,7 +150,15 @@ All read-only; nothing is written.
 
 ## 10. Ranked next-round list
 
-NEXT_LIST
+1. **Read `sig7-check` and the first records written under A and B** (detail `oneClass`, rows with basis
+   `marketstack-scan`, `sig6-liquidity` `inScanUnknown` near 0); if the SEC list is not stored, owner question 1.
+2. **The first Best buys grade** (`sig4-best-first-grade` after the 12-30 close, 12-22's row at 5 sessions).
+3. **December's month-end**: `sig5-picks-readiness` and `sig6-on-time` on 12-31, 01-01 and 01-04 (section 6).
+4. **Christmas**: `sig6-on-time` on 12-28: no session row dated 12-25.
+5. **The kept Undervalued list in the records**: the 12-24 records should name valueAsOf 2026-12-23.
+6. **The first short-interest change record** (FINRA's 12-15 settlement, first seen after 12-23).
+7. **The learn5 formula's pool keeps both share classes** (registered unchanged); the Best buys page's formula line can
+   name a class the list left out. Display only; low.
 
 ## Skipped as low value
 
@@ -159,7 +169,15 @@ NEXT_LIST
 
 ## Checks
 
-CHECKS
+- `node scripts/related-tests.mjs` on main a54291e2 + sig7: 422 files, 36 batches of 12 under scripts/no-real-fetch.mjs:
+  3,054 tests normally and 3,054 with scripts/clock-ahead.mjs as well. Normally 2 batches failed first: sig4.test.ts
+  greps the records' JSON literal (fixed by keeping the literal, commit "the records' JSON keeps the literal"; the 35
+  files around it re-run, 0 failed both ways) and ux1.test.ts's timing test (load; passes alone both ways).
+- After the rebase onto 1f2e6b6e (tabs42 merged): the 68 files new to the related list, tabs42's tests and every tabs,
+  test-list, test-ledger, test-figures, sig7 and screener test: 419 tests, 0 failed, both ways.
+- `node scripts/narrow-tsc.mjs`: exit 0 (16 changed TypeScript files).
+- CI on builder/sig7 (run 51626985541, head e3b13951): success.
+- Failing first: research/sig7/failing-first.log (4 of 8 fail on main's code).
 
 ## Changelog lines
 
