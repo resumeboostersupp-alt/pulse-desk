@@ -33,7 +33,7 @@ function Group({ g }: { g: ChangeGroup }) {
           {g.items.map((i) => (
             <li key={i.key} className="text-sm">
               <span className={TONE[i.tone]} aria-hidden="true">{MARK[i.tone]} </span>
-              <SiteLink to={target(i, g)} className="font-medium">{i.title}</SiteLink> <span className="text-muted">{i.text}</span>
+              <SiteLink to={target(i, g)} className="cell-tap font-medium">{i.title}</SiteLink> <span className="text-muted">{i.text}</span>
             </li>
           ))}
         </PhoneList>

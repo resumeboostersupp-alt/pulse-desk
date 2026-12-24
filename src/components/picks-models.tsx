@@ -335,7 +335,7 @@ export function ModelCards({ tests }: { tests: RegisteredTest[] | null }) {
             <article key={m.id} className="rounded-lg border border-border p-3 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-semibold">{m.name}</h3>
-                {tests ? <TrustPill trust={best} /> : <span className="text-xs text-muted">loading the register</span>}
+                {tests ? <TrustPill trust={best} /> : <Pill tone="muted">loading the register</Pill>}
               </div>
               <dl className="mt-2 space-y-1">
                 <div>
@@ -354,8 +354,11 @@ export function ModelCards({ tests }: { tests: RegisteredTest[] | null }) {
               <ul className="mt-2 space-y-1 text-xs">
                 {m.testIds.map((id) => {
                   const t = byId.get(id);
+                  // tabs43: while the register is read each test line holds about a typical result's height (the results
+                  // landed 60 to 340 px per test, median 120, and the cards grew 278 -> 764 px: model/cards 0.095 wide,
+                  // live check 51640437766), so the cards below move far less when they arrive.
                   return (
-                    <li key={id}>
+                    <li key={id} className={tests ? undefined : "min-h-24"}>
                       <span className="font-mono">{id}</span>: <span className="font-medium">{t ? trustOf(t.verdict) : DASH}</span>
                       <span className="text-muted"> · last evaluated {day(LAST_EVALUATED[id] ?? null)}</span>
                       {t?.said ? <span className="block text-muted">{t.said}</span> : null}

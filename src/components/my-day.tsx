@@ -101,7 +101,7 @@ export function MyDay({ onOpenSymbol, onGo }: { onOpenSymbol?: (symbol: string) 
         {onGo ? (
           <>
             {" "}
-            <button type="button" className="underline hover:text-fg" onClick={() => onGo("record")}>
+            <button type="button" className="underline hover:text-fg max-sm:inline-flex max-sm:min-h-11 max-sm:items-center" onClick={() => onGo("record")}>
               The range's live record
             </button>
             .

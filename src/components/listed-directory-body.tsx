@@ -123,7 +123,10 @@ export function ListedDirectory({ onOpen }: { onOpen?: (row: DirectoryRow) => vo
   const counts = view?.byKind;
   const wide = view?.wide ?? null;
   return (
-    <section className="mt-4 rounded-xl border border-border bg-surface">
+    // tabs43: until the first page arrives the section holds a capped card's height (60rem, past the 880 px cap), so the
+    // OTC directory under it is not drawn in view and then pushed out of the card when 50 rows land (the section went
+    // 214 -> 2,556 px: equity/directory 0.327 wide, live check 51640437766). A failed read lets go of the hold.
+    <section className={`mt-4 rounded-xl border border-border bg-surface${!view && !error ? " min-h-[60rem]" : ""}`} data-directory-section>
       <div className="border-b border-border px-4 py-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-sm font-medium">Every US-listed stock, ADR and fund</h2>
@@ -132,16 +135,17 @@ export function ListedDirectory({ onOpen }: { onOpen?: (row: DirectoryRow) => vo
           </span>
         </div>
         {/* tabs42: both lines hold their place before the directory arrives (they came in as two to eight lines and pushed
-            the search and the table down: equity/directory wide 0.38, dy 88 px, live check 51594364121). */}
-        {!(view && counts) && <p className="mt-1 min-h-20 text-xs text-muted sm:min-h-8" data-directory-held>{error ? DASH : "Reading the directory…"}</p>}
+            the search and the table down: equity/directory wide 0.38, dy 88 px, live check 51594364121). tabs43: each is two
+            lines of 20 px on a wide screen, so both hold 40 px there (they held 32 and 16: dy 32, live check 51640437766). */}
+        {!(view && counts) && <p className="mt-1 min-h-20 text-xs text-muted sm:min-h-10" data-directory-held>{error ? DASH : "Reading the directory…"}</p>}
         {view && counts && (
-          <p className="mt-1 min-h-20 text-xs text-muted sm:min-h-8">
+          <p className="mt-1 min-h-20 text-xs text-muted sm:min-h-10">
             {num(counts.stock)} stocks, {num(counts.adr)} ADRs (foreign companies' shares), {num(counts.fund)} funds, {num(counts.preferred)} preferred shares, {num(counts.note)} notes, {num(counts.warrant)} warrants, {num(counts.unit)} units and {num(counts.right)} rights, from Nasdaq Trader's lists of Nasdaq and other US exchange listings. {num(view.scannedCount)} are in the daily scan.
           </p>
         )}
-        {!view && <p className="mt-1 min-h-12 text-xs text-muted sm:min-h-4" aria-hidden="true" />}
+        {!view && <p className="mt-1 min-h-12 text-xs text-muted sm:min-h-10" aria-hidden="true" />}
         {view && (
-          <p className="mt-1 min-h-12 text-xs text-muted sm:min-h-4">
+          <p className="mt-1 min-h-12 text-xs text-muted sm:min-h-10">
             {wide
               ? `Wider nightly scan, close of ${wide.day}: ${num(wide.asked)} of ${num(wide.total)} other listed stocks and ADRs asked for, ${num(wide.measured)} measured, ${num(wide.atOrAboveOne)} at $1 or more${wide.done ? "" : " (still paging through the list, a slice each collector run)"}.`
               : "Wider nightly scan of the other listed stocks and ADRs: – (no session stored yet)."}

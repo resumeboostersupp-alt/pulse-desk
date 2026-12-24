@@ -1478,7 +1478,9 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
   // The chart's daily volumes and split days, for FINRA's week-matched dark-pool share (finra-ats.ts).
   const chartVolumes = useMemo(() => (selected && selected.kind === "equity" && series && series.id === selected.id ? series.bars.filter((b) => typeof b.v === "number" && Number.isFinite(b.v)).slice(-80).map((b) => [new Date(b.t).toISOString().slice(0, 10), b.v as number] as const) : null), [selected, series]);
   const chartSplitDays = useMemo(() => (series?.events?.splits ?? []).map((sp) => new Date(sp.t).toISOString().slice(0, 10)), [series]);
-  const headChange = selected ? (headPrint?.change ?? (selected.price > 0 ? selected.change : null)) : null;
+  // tabs43 (e2e1's finding): a market opened from a row that had a price but no day's change carried change 0 and the
+  // header read "0.00%" until the live print arrived; such rows now pass Number.NaN (not read), which reads as a dash.
+  const headChange = selected ? (headPrint?.change ?? (selected.price > 0 && Number.isFinite(selected.change) ? selected.change : null)) : null;
   const status = useMemo(() => {
     if (!series || !selected || series.id !== selected.id) return null;
     const bars = series.bars.filter((bar) => Number.isFinite(bar.c) && bar.c > 0);
@@ -1748,7 +1750,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
       { tab: "equity", id: "catalysts", title: "Upcoming catalysts", span: 6, node: <>{failedNote([["catalysts", "earnings and events calendar"]])}<CatalystList rows={catalysts} /></> },
       { tab: "equity", id: "sweep2", title: "More stock readings", span: 6, node: <StocksSweep2Card /> },
       { tab: "equity", id: "laggards", title: "Likely laggards (a sell-side warning: led its history test but did not pass it; live record running)", span: 6, node: <LaggardList onOpen={(symbol) => openMarket({ id: symbol, symbol, name: symbol, kind: "equity", price: 0, change: 0 })} /> },
-      { tab: "equity", id: "directory", title: "Every US-listed stock, ADR and fund", cap: true, node: <><ListedDirectory onOpen={(row) => openMarket({ id: row.id, symbol: row.symbol, name: row.name, kind: "equity", price: 0, change: 0 })} /><WideDirectory onOpen={(row) => openMarket({ id: row.symbol, symbol: row.symbol, name: row.name, kind: "equity", price: row.price ?? 0, change: row.change ?? 0 })} /></> },
+      { tab: "equity", id: "directory", title: "Every US-listed stock, ADR and fund", cap: true, node: <><ListedDirectory onOpen={(row) => openMarket({ id: row.id, symbol: row.symbol, name: row.name, kind: "equity", price: 0, change: 0 })} /><WideDirectory onOpen={(row) => openMarket({ id: row.symbol, symbol: row.symbol, name: row.name, kind: "equity", price: row.price ?? 0, change: row.change ?? Number.NaN })} /></> },
       { tab: "equity", id: "finra", title: "Dark-pool volume by stock (FINRA)", cap: true, node: <FinraOtcWeekly /> },
       { tab: "crypto", id: "bigmove", title: "Coins ranked for a big move (the test did not pass)", cap: true, node: <Suspense fallback={<PartLoading name="Coins ranked for a big move (the test did not pass)" rows={8} />}><BigMoveList groups={["coins"]} onOpenBoard={openBoardId} /></Suspense> },
       { tab: "crypto", id: "mood", title: "Crypto mood and fund flows", span: 6, node: <CryptoMood /> },
@@ -2374,7 +2376,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
             onOpen={(s) => {
               const match = board?.find((q) => q.id === s.id);
               setSelected(
-                match ?? { id: s.id, symbol: s.symbol, name: s.name, kind: s.kind, price: s.last, change: 0 },
+                match ?? { id: s.id, symbol: s.symbol, name: s.name, kind: s.kind, price: s.last, change: Number.NaN },
               );
               setTab("markets");
             }}
@@ -3316,7 +3318,7 @@ function Today({
               const live = board?.find((quote) => quote.id === item.id);
               // A starred market the board does not carry streams on its own while it is on screen (realtime A).
               const stream = live ? null : item.kind === "crypto" ? { id: item.id, kind: "crypto" as const } : item.kind === "equity" ? { id: item.symbol, kind: "equity" as const } : null;
-              return <QuoteRow key={item.id} symbol={item.symbol} name={item.name} price={live?.price ?? null} change={live?.change ?? null} asOf={live?.asOf ?? null} now={now} stream={stream} onClick={() => onOpen({ ...item, price: live?.price ?? 0, change: live?.change ?? 0 })} />;
+              return <QuoteRow key={item.id} symbol={item.symbol} name={item.name} price={live?.price ?? null} change={live?.change ?? null} asOf={live?.asOf ?? null} now={now} stream={stream} onClick={() => onOpen({ ...item, price: live?.price ?? 0, change: live?.change ?? Number.NaN })} />;
             })}
           </ul>
         </Card>

@@ -70,7 +70,7 @@ export function NewsByTicker({ onOpen }: { onOpen?: (symbol: string) => void } =
                   const mv = moveSince(b, i.date);
                   return (
                     <li key={i.url} className="py-1.5">
-                      <a href={i.url} target="_blank" rel="noreferrer" className="text-sm hover:underline">{i.title}</a>
+                      <a href={i.url} target="_blank" rel="noreferrer" className="text-sm hover:underline max-sm:block max-sm:min-h-11 max-sm:py-0.5">{i.title}</a>
                       <p className="font-mono text-xs text-muted" suppressHydrationWarning>
                         {i.outlet}{i.via !== i.outlet ? ` via ${i.via}` : ""} · {nyTime(i.date)} ET
                         {b.length ? (mv ? <span className={Number(signedFixed(mv.pct, 2)) > 0 ? "text-up" : Number(signedFixed(mv.pct, 2)) < 0 ? "text-down" : ""}>{` · ${signedFixed(mv.pct, 2)}% since (${nyTime(mv.fromAt)} to ${nyTime(mv.lastAt)})`}</span> : " · move –: no bar after it, or it predates the bars") : ""}

@@ -7,7 +7,8 @@ import type * as Body from "@/components/listed-directory-body";
 const ListedDirectoryPart = lazy(() => import("@/components/listed-directory-body").then((x) => ({ default: x.ListedDirectory })));
 export function ListedDirectory(props: ComponentProps<typeof Body.ListedDirectory>) {
   return (
-    <Suspense fallback={<Skeleton rows={8} label="Loading the listed directory" className="min-h-48" />}>
+    // tabs43: the code-loading placeholder holds the same 60rem as the section does while its first page is read.
+    <Suspense fallback={<Skeleton rows={8} label="Loading the listed directory" className="min-h-[60rem]" />}>
       <ListedDirectoryPart {...props} />
     </Suspense>
   );

@@ -159,7 +159,7 @@ export function ProofStrip() {
       ) : (
         <p className="mt-1 text-sm text-muted">{s ? `Could not be read: ${s.unavailable}` : "Reading…"}</p>
       )}
-      <p className="mt-1 text-xs"><SiteLink to={{ tab: "works" }} className="inline-block py-1">Each one, its backtest and its live record</SiteLink></p>
+      <p className="mt-1 text-xs"><SiteLink to={{ tab: "works" }} className="inline-flex min-h-11 items-center">Each one, its backtest and its live record</SiteLink></p>
     </section>
   );
 }
