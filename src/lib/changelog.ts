@@ -9,6 +9,21 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Weakness round 3: Weather's pick is our own forecast again, EIA reads paused, Climate logged again",
+    changes: [
+      { kind: "fix", text: "Pages no longer set off a browser security warning on every load (a form-checking library tested whether it could run generated code); the site's own page check will now show 0 such warnings instead of 1 per page." },
+      { kind: "fix", text: "Opening the site with ?quiet=1 now sets its quiet-view cookie once; the earlier fix missed a second copy added on the way out." },
+      { kind: "feature", text: "The automatic check of every page now counts the browser's security warnings and names the script behind each, so a new warning can be traced the day it appears." },
+      { kind: "data", text: "The exchange quotes the site already reads every ten minutes can now also carry the markets that news stories named (switched off until checked), so a test of trading on a story gets a price within minutes instead of by chance, with no extra requests to the exchanges." },
+      { kind: "fix", text: "A check now stops any test that assumes a result has not been scored yet from failing the moment the result is written." },
+      { kind: "feature", text: "Weather's \"Our pick\" is our own forecast again, outlined when it differs from the exchange price, which stays beside it; one line says plainly that live it has been less accurate than the price and that we are working on it." },
+      { kind: "model", text: "Two new versions of our own Props and Weather chances are now being tested on future rows, neither leaning on the exchange price; nothing on the page changes unless they prove better." },
+      { kind: "data", text: "The US Energy Information Administration's two hosts are paused by the owner, so the site no longer sends them requests they refuse; health now says \"paused\" for them instead of a failure." },
+      { kind: "data", text: "Monthly rain and global temperature contracts are recorded in the daily ledger again, at about a sixth of the old request cost." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Tabs, round 6: dividend calendar shows only dates ahead, shorter futures table on phones, old edge link works again",
     changes: [
       { kind: "fix", text: "Dividends › Next ex-dates now lists only ex-days still ahead; a stored estimate that has already passed shows a dash and says a new estimate comes with the payer's next read, so the table no longer leads with last week's dates." },
