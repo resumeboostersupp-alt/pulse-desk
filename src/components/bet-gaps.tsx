@@ -30,7 +30,9 @@ function worth(gap: CrossGap, stake: number | null, rate: number | null) {
   // A pair set aside as not one bet locks in nothing, so it adds nothing to what can be locked in.
   if (gap.differs || !walk || !(walk.pairs > 0)) return null;
   const at = stake != null ? atStake(walk.steps, stake) : { pairs: walk.pairs, outlay: walk.outlay, profit: walk.profit };
-  if (!(at.pairs > 0)) return null;
+  // audit20: the walk may now start with a stretch eaten by Kalshi's round-up that the pairs behind it pay for; a stake
+  // that stops inside it locks in nothing.
+  if (!(at.pairs > 0) || !(at.profit > 0)) return null;
   const cash = rate != null && gap.years != null ? cashEarned(at.outlay, rate, gap.years) : null;
   return { ...at, cash, capped: stake != null && stake > walk.outlay };
 }

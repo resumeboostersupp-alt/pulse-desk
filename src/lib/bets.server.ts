@@ -8,6 +8,7 @@ import type { Sql } from "@/lib/db";
 import { GAP_PAIRS_SQL } from "@/lib/bet-gap-sql";
 import { crossLegs, fieldAtSets, fieldFee, ladderFee, legFee } from "@/lib/bets-strategy";
 import { ladderLocked } from "@/lib/audit19/ladder-lock";
+import { ladderLogRow } from "@/lib/audit20/gap-rows";
 import { cashEarned, ruleFlags, rulesDiffer, walkPair, type Leg, type Level, type Step } from "@/lib/gap-math";
 import { fieldComplete, fieldLocked, findDeadlinePairs, findFieldYes, findThresholdPairs, pairLocked, type LockedRow, type StoredBet } from "@/lib/mispriced";
 import { asOfFor, BET_FIELDS_STATE_KEY, cleanBets, emptyRead, FIELD_RULE_SQL, eventsRead, fieldsDue, fieldsFresh, isBetFieldsState, type BetFieldsState, EXCHANGE_HOST, exchangeRefusals, getJson as fetchJson, gradeChecks, gradeRows, isCover, overdueSql, recheckSql, isRefusal, kalshiStep, keptPause, keyHost, mayPrunePass, notePause, openOnExchange, parseKept, pastCeiling, pausesNow, polymarketGradeUrl, readKalshiMarkets, readPolymarketMarkets, staleListedIds, timeLeft } from "@/lib/bets-guard";
@@ -1506,9 +1507,11 @@ async function recordGaps(sql: Sql, gaps: BetGaps): Promise<void> {
     rows.push({ key: `cross|${gap.ids.kalshi}|${gap.ids.polymarket}`, kind: "cross", label: `${gap.outcome} · ${gap.question}`.slice(0, 200), url: gap.kalshi.url, profit: walk.profit, outlay: walk.outlay, beats: gap.live?.cash != null && walk.profit > gap.live.cash });
   }
   for (const gap of gaps.ladders) {
-    if (!gap.live || !(gap.live.net != null && gap.live.net > 0)) continue;
-    const pairs = Math.max(1, gap.live.shares ?? 1);
-    rows.push({ key: `ladder|${gap.venue}|${gap.easy.id}|${gap.hard.id}`, kind: "ladder", label: `${gap.event}: ${gap.easy.label} against ${gap.hard.label}`.slice(0, 200), url: gap.url, profit: pairs * gap.live.net, outlay: pairs * (1 - (gap.live.gap ?? 0)), beats: false });
+    // audit20 (register 2026-12-24-audit20-gap-sightings-at-size): a ladder with a size on offer is logged by what its
+    // pairs lock in as one order a leg, price and both fees in the outlay (audit20/gap-rows.ts ladderLogRow).
+    const row = ladderLogRow(gap.live);
+    if (!row) continue;
+    rows.push({ key: `ladder|${gap.venue}|${gap.easy.id}|${gap.hard.id}`, kind: "ladder", label: `${gap.event}: ${gap.easy.label} against ${gap.hard.label}`.slice(0, 200), url: gap.url, profit: row.profit, outlay: row.outlay, beats: false });
   }
   for (const field of gaps.fields) {
     if (!field.live || !(field.live.net > 0)) continue;

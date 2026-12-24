@@ -31,26 +31,33 @@ export function walkPair(yes: Leg, no: Leg): Walk {
   const sorted = (leg: Leg) => leg.levels.filter((l) => l.price > 0 && l.price < 1 && l.size >= 1).map((l) => ({ price: l.price, size: Math.floor(l.size) })).sort((a, b) => a.price - b.price);
   const a = sorted(yes);
   const b = sorted(no);
-  const out: Walk = { pairs: 0, outlay: 0, fees: 0, profit: 0, steps: [] };
+  const run: Walk = { pairs: 0, outlay: 0, fees: 0, profit: 0, steps: [] };
+  let best: Walk = { pairs: 0, outlay: 0, fees: 0, profit: 0, steps: [] };
   let i = 0;
   let j = 0;
   // Each leg's running rate × price × (1 − price) × shares, for its one order.
   let rawYes = 0;
   let rawNo = 0;
   while (i < a.length && j < b.length) {
+    // audit20: the walk goes on while a pair still costs under a dollar BEFORE fees, and keeps the longest run of stretches
+    // that locks in the most. It used to stop at the first stretch that did not pay for itself after fees; with Kalshi's
+    // round-up to the cent falling on the whole order, a first stretch of one or two pairs at the best price can be eaten
+    // by its own round-up while the pairs behind it pay for both (the live check's `sizes`: 23 of 123 cross pairs eaten
+    // on one contract and paying on 100 at 13:00Z on 2026-12-24), and the walk said "under one pair pays". Past a pair
+    // that costs a dollar or more before fees no later stretch can add anything: both books only get dearer.
+    if (!(1 - (a[i].price + b[j].price) > 1e-9)) break;
     const take = Math.min(a[i].size, b[j].size);
     const nextYes = rawYes + yes.rate * a[i].price * (1 - a[i].price) * take;
     const nextNo = rawNo + no.rate * b[j].price * (1 - b[j].price) * take;
     // What this stretch adds to the two orders' fees (the round-up falls on the whole order, not on the stretch).
     const fees = orderFee(yes, nextYes) - orderFee(yes, rawYes) + (orderFee(no, nextNo) - orderFee(no, rawNo));
     const cost = take * (a[i].price + b[j].price) + fees;
-    // A stretch that does not pay for itself ends the walk: every later one costs more.
-    if (!(take - cost > 1e-9)) break;
-    out.pairs += take;
-    out.outlay += cost;
-    out.fees += fees;
-    out.profit += take - cost;
-    out.steps.push({ pairs: out.pairs, outlay: out.outlay, profit: out.profit });
+    run.pairs += take;
+    run.outlay += cost;
+    run.fees += fees;
+    run.profit += take - cost;
+    run.steps.push({ pairs: run.pairs, outlay: run.outlay, profit: run.profit });
+    if (run.profit > best.profit + 1e-9) best = { ...run, steps: [...run.steps] };
     rawYes = nextYes;
     rawNo = nextNo;
     a[i].size -= take;
@@ -58,7 +65,7 @@ export function walkPair(yes: Leg, no: Leg): Walk {
     if (a[i].size < 1) i += 1;
     if (b[j].size < 1) j += 1;
   }
-  return out;
+  return best;
 }
 
 /** What a given number of dollars locks in: the walk cut off where the money runs out, read straight along the stretch it stops in. */
