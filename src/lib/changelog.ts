@@ -9,6 +9,20 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Weakness round 5: unquoted bet-news markets priced first, far fewer Pyth token requests, Kalshi graders share one wait",
+    changes: [
+      { kind: "data", text: "The exchange quotes that carry markets named in news stories now give their free places first to markets that have no two-sided price yet since the story, so more story trades get a starting price within the hour, with no extra requests." },
+      { kind: "feature", text: "A new read-only count shows how many story-market prices were stored each hour against the places available, and how many story markets got a price within an hour of their first story." },
+      { kind: "fix", text: "The site's daily page check no longer asks for a new live-price sign-in token on every one of its five hundred page loads; it asks once a run, since the check never opens the live price connection anyway." },
+      { kind: "fix", text: "The list of live price feeds the site may use is now shared across its servers during the database window, so a new server no longer asks the price service for it again." },
+      { kind: "fix", text: "When the exchange asks the site to wait while it settles past predictions, the steps that settle the next predictions now take that wait at once and say whose it was, instead of each waiting again." },
+      { kind: "feature", text: "A new read-only count shows each settling step's stops in the last two days by cause: a wait, a wait it followed, or a fault." },
+      { kind: "fix", text: "The check of the site's software packages now warns two weeks before an accepted exception ends, so it can be weighed again before every build starts failing on the same day." },
+      { kind: "fix", text: "The Props pages, the sportsbook comparison and the injury-news test version now read one shared list of team spellings instead of three copies that had drifted apart; every answer is unchanged." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Tabs, round 8: stored revenue shows first, the rule's record shown on Today's calls, long tables keep their headers",
     changes: [
       { kind: "fix", text: "Revenue jumped, price did not shows the figures the site already keeps at once, then checks the SEC for newer filings, instead of a blank wait of up to 15 seconds on the first visit of the day." },
