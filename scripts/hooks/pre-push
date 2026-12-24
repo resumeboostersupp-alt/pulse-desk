@@ -5,3 +5,7 @@ root=$(git rev-parse --show-toplevel) || exit 1
 cd "$root" || exit 1
 node --test scripts/conflict-markers.test.mjs || { echo "pre-push: conflict markers are committed"; exit 1; }
 node scripts/narrow-tsc.mjs || { echo "pre-push: the narrow typecheck failed"; exit 1; }
+# weak6 (W6): the tests this push's files touch (named, imported or their folder listed). Printed, not run: run them in
+# batches of five, normally and with scripts/clock-ahead.mjs (the briefs' rule); audit18's one red was such a test.
+n=$(node scripts/related-tests.mjs | wc -l | tr -d ' ')
+echo "pre-push: $n related tests (node scripts/related-tests.mjs --why lists them by file)"
