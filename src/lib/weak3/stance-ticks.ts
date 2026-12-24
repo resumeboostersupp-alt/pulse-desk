@@ -8,8 +8,11 @@
 // Behind STANCE_TICKS_ON, false = today's behaviour; the integrator turns it on in a one-line commit after reading
 // /api/bets14?mode=stance-ticks&dry=1. Pure: no I/O.
 
-/** Off = today's behaviour (the quote requests carry only the pairs and the tracked markets). */
-export const STANCE_TICKS_ON = false;
+/**
+ * Owner 2026-12-24 ("Yes on everything"): on, after the dry count (weak4 audit W2). False = the old behaviour (the quote
+ * requests carry only the pairs and the tracked markets). Either way the requests per run are unchanged.
+ */
+export const STANCE_TICKS_ON = true;
 
 /** The places one quote request has (the step's `.slice(0, 100)` on each venue). */
 export const QUOTE_PLACES = 100;

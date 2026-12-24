@@ -20,8 +20,8 @@ const H = 3_600_000;
 const now = Date.now();
 const m = (id: string, agoMin: number) => ({ venue: "kalshi", id, known: now - agoMin * 60_000 });
 
-test("the switch is off by default: today's behaviour", () => {
-  assert.equal(STANCE_TICKS_ON, false);
+test("the switch is on since the owner's decision of 2026-12-24 (weak4)", () => {
+  assert.equal(STANCE_TICKS_ON, true);
   assert.equal(QUOTE_PLACES, 100);
 });
 
@@ -69,10 +69,10 @@ function fakeDeps(seen: string[], stanceTicks?: boolean) {
   };
 }
 
-test("off (the default): the story market is not quoted and no request is added", async () => {
+test("off (the flag false): the story market is not quoted and no request is added", async () => {
   const sql = await seeded();
   const seen: string[] = [];
-  const note = await collectStrategy(sql, Date.now() + 60000, fakeDeps(seen));
+  const note = await collectStrategy(sql, Date.now() + 60000, fakeDeps(seen, false));
   assert.doesNotMatch(note, /story markets/);
   assert.ok(!seen.some((u) => u.includes("KXSTORY-1")));
   assert.ok(seen.some((u) => u.includes("tickers=KXTRACK-1")));
@@ -85,6 +85,17 @@ test("on, with no pair and no tracked market: no request is made for story marke
   const seen: string[] = [];
   await collectStrategy(sql, Date.now() + 60000, fakeDeps(seen, true));
   assert.ok(!seen.some((u) => u.includes("/markets?limit=100&tickers=")));
+});
+
+test("on by default (no flag passed) quotes the story market in the same request count as off", async () => {
+  const offSql = await seeded();
+  const off: string[] = [];
+  await collectStrategy(offSql, Date.now() + 60000, fakeDeps(off, false));
+  const sql = await seeded();
+  const seen: string[] = [];
+  await collectStrategy(sql, Date.now() + 60000, fakeDeps(seen));
+  assert.equal(seen.length, off.length, "zero requests added");
+  assert.ok(seen.some((u) => u.includes("tickers=KXTRACK-1,KXSTORY-1")));
 });
 
 test("on: the story market rides in the same single Kalshi quote request and gets a tick; the closed one is left out", async () => {
@@ -111,7 +122,7 @@ test("the dry count reads the same places and story markets, and writes nothing"
   await sql.query(`insert into kv (key, value, at) values ('strategy-tracked', $1::jsonb, now())`, [JSON.stringify({ day: new Date(now).toISOString().slice(0, 10), kalshi: ["KXTRACK-1"], polymarket: [] })]);
   const before = ((await sql.query(`select count(*)::int as n from kv`)) as Array<{ n: number }>)[0].n;
   const r = await stanceTicksDry(sql, PAIRS_PER_RUN, now);
-  assert.equal(r.on, false);
+  assert.equal(r.on, STANCE_TICKS_ON);
   assert.match(r.note, /kalshi: 1 of 100 places used by pairs and tracked markets; 1 story markets in the last 26 h \(1 in their entry hour\); 1 would be added \(1 in their entry hour\)/);
   assert.match(r.note, /polymarket: 0 of 100 places used by pairs and tracked markets; 0 story markets in the last 26 h \(0 in their entry hour\); 0 would be added/);
   assert.equal(((await sql.query(`select count(*)::int as n from kv`)) as Array<{ n: number }>)[0].n, before);

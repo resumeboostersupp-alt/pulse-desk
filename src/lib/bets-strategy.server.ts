@@ -284,7 +284,7 @@ export async function collectStrategy(sql: Sql, deadline = Date.now() + 30000, d
     if (deadline - deps.now() > 6000 && (await claimTurn(sql, "strategy-status-run", 180))) await kvSet(sql, "strategy-status", await forwardStatus(sql, deps.now()));
     await sql.query(`delete from bet_ticks where at < now() - make_interval(days => ${KEEP_DAYS})`);
     await sql.query(`delete from bet_trades where at < now() - make_interval(days => ${KEEP_DAYS})`);
-    const storyNote = story ? `, ${kStory.length + pStory.length} story markets in free places` : "";
+    const storyNote = story && kStory.length + pStory.length > 0 ? `, ${kStory.length + pStory.length} story markets in free places` : "";
     return `strategy: ${ticks.length} quotes (${pairs.length} pairs${storyNote}), ${trades.length} trades${related}${notes.length ? `; ${notes.join("; ")}` : ""}`;
   } catch (error) {
     return `strategy failed: ${error instanceof Error ? error.message : "unknown"}`;
