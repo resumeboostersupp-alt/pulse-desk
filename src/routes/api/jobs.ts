@@ -63,6 +63,10 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 write window only (learn2-laggards.yml). dry=1 writes nothing.
 //   /api/jobs?mode=sig2-dv-coverage               sig2: counts of stocks holding 10 of 20 stored dollar volumes ($1M a day);
 //                                                 read-only, database window only.
+//   /api/jobs?mode=sig3-asof-check                sig3: read-only check of the round's as-of amendments (squeeze records against
+//                                                 FINRA first-seen times, board lists' tier A sessions, stored laggard lists).
+//   /api/jobs?mode=sig3-own-cost                  sig3: read-only re-read of the graded stock buy records at the site's own
+//                                                 cost line (2026-12-24-sig3-own-cost-reread); database window only.
 //   /api/jobs?mode=ratings6-insider-grade[&dry=1]    ratings6: the insider-cluster forward record's grader
 //                                                 (2026-12-22-ratings5-insider-cluster-forward; kv ratings6-insider-record).
 //   /api/jobs?mode=learn2-laggard-grade           learn2: grades each list 120 sessions on against SPY, keeps the live record
@@ -753,6 +757,22 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, { dvCoverage }] = await Promise.all([import("@/lib/db"), import("@/lib/sig2/dv-coverage.server")]);
             return Response.json(await dvCoverage(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "sig3-own-cost") {
+            // sig3 (2026-12-24-sig3-own-cost-reread): the graded stock buy records re-read at the site's own cost line.
+            // Descriptive and read-only; inside the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { sig3OwnCost }] = await Promise.all([import("@/lib/db"), import("@/lib/sig3/own-cost.server")]);
+            return Response.json(await sig3OwnCost(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "sig3-asof-check") {
+            // sig3: a read-only check of this round's as-of amendments (squeeze records and FINRA first-seen times, the
+            // board lists' sessions for tier A, the stored laggard lists). Reads only; inside the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { sig3AsofCheck }] = await Promise.all([import("@/lib/db"), import("@/lib/sig3/asof-check.server")]);
+            return Response.json(await sig3AsofCheck(await getSql()), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "ratings6-lag-short-grade" || modeArg === "ratings6-insider-grade") {
             // ratings6 item 2: the forward graders of 2026-12-22-ratings6-lag-short-forward (the likely-laggard lists'
