@@ -7,6 +7,7 @@ import { rungOf, easierOf, type Rung, quoteOf, kalshiSeriesRate, applySeriesFees
 import type { Sql } from "@/lib/db";
 import { GAP_PAIRS_SQL } from "@/lib/bet-gap-sql";
 import { crossLegs, fieldAtSets, fieldFee, ladderFee, legFee } from "@/lib/bets-strategy";
+import { ladderLocked } from "@/lib/audit19/ladder-lock";
 import { cashEarned, ruleFlags, rulesDiffer, walkPair, type Leg, type Level, type Step } from "@/lib/gap-math";
 import { fieldComplete, fieldLocked, findDeadlinePairs, findFieldYes, findThresholdPairs, pairLocked, type LockedRow, type StoredBet } from "@/lib/mispriced";
 import { asOfFor, BET_FIELDS_STATE_KEY, cleanBets, emptyRead, FIELD_RULE_SQL, eventsRead, fieldsDue, fieldsFresh, isBetFieldsState, type BetFieldsState, EXCHANGE_HOST, exchangeRefusals, getJson as fetchJson, gradeChecks, gradeRows, isCover, overdueSql, recheckSql, isRefusal, kalshiStep, keptPause, keyHost, mayPrunePass, notePause, openOnExchange, parseKept, pastCeiling, pausesNow, polymarketGradeUrl, readKalshiMarkets, readPolymarketMarkets, staleListedIds, timeLeft } from "@/lib/bets-guard";
@@ -1240,7 +1241,10 @@ async function ladderGaps(sql: Sql, deadline = Date.now() + 15000): Promise<{ ga
     const live = easy.ask != null && hard.bid != null ? hard.bid - easy.ask : null;
     // The same function as the stored figure: each leg its own order at its own rate, rounded as its exchange rounds.
     const fee = live != null ? ladderFee(gap.venue, easy.ask as number, easy.rate, hard.bid as number, hard.rate) : 0;
-    gap.live = { easyAsk: easy.ask, hardBid: hard.bid, gap: live, net: live != null ? live - fee : null, shares: easy.askSize != null && hard.bidSize != null ? Math.floor(Math.min(easy.askSize, hard.bidSize)) : null };
+    const shares = easy.askSize != null && hard.bidSize != null ? Math.floor(Math.min(easy.askSize, hard.bidSize)) : null;
+    // audit19: what the pairs on offer lock in as one order a leg (audit19/ladder-lock.ts), not shares x the one-contract net.
+    const locked = live != null ? ladderLocked(gap.venue, easy.ask as number, easy.rate, hard.bid as number, hard.rate, shares) : null;
+    gap.live = { easyAsk: easy.ask, hardBid: hard.bid, gap: live, net: live != null ? live - fee : null, shares, locked };
   }
   return { gaps: listed, checked };
 }
@@ -1384,9 +1388,9 @@ export type LadderGap = {
   gap: number;
   net: number;
   /** The same two quotes asked of the exchange now. null when it could not be checked. */
-  live: { easyAsk: number | null; hardBid: number | null; gap: number | null; net: number | null; shares: number | null } | null;
+  live: { easyAsk: number | null; hardBid: number | null; gap: number | null; net: number | null; shares: number | null; /** audit19: dollars the `shares` pairs lock in, one order a leg; null without a size. */ locked?: number | null } | null;
 };
-export type BetGaps = { ladders: LadderGap[]; laddersChecked: number; cross: CrossGap[]; paired: number; /** How many pairs show any gap, how many still do after Kalshi's fee, and how many were set aside as too far apart to be the same bet. */ gapped: number; netted: number; tooWide: number; fields: FieldGap[]; fieldsChecked: number; asOf: string | null; /** When the pairs were re-checked live, how many were, and why not if they were not. */ liveAt: string | null; liveChecked: number; liveNote: string; /** What cash earns, for comparison. */ cash: CashRate | null; /** What the regular check has seen over the last week. */ log: GapLog | null };
+export type BetGaps = { ladders: LadderGap[]; laddersChecked: number; cross: CrossGap[]; paired: number; /** How many pairs show any gap, how many still do after both exchanges' fees (crossLegs, since audit16), and how many were set aside as too far apart to be the same bet. */ gapped: number; netted: number; tooWide: number; fields: FieldGap[]; fieldsChecked: number; asOf: string | null; /** When the pairs were re-checked live, how many were, and why not if they were not. */ liveAt: string | null; liveChecked: number; liveNote: string; /** What cash earns, for comparison. */ cash: CashRate | null; /** What the regular check has seen over the last week. */ log: GapLog | null };
 /** Two prices for one bet do not sit this far apart on live books. A pair that does is almost always two different bets that share their words. */
 const SAME_BET_LIMIT = 0.1;
 
@@ -1431,7 +1435,8 @@ export async function betGaps(sql: Sql, deadline = Date.now() + 40000): Promise<
       gap,
       net,
       years,
-      yearly: years != null && net > 0 ? net / (1 - gap) / years : null,
+      // audit19: on the money really tied up, the pair's price AND both fees (1 - net), not the price alone (1 - gap).
+      yearly: years != null && net > 0 ? net / (1 - net) / years : null,
       ids: { kalshi: String(row.k_id), polymarket: String(row.p_id) },
       live: null,
       flags: [],
