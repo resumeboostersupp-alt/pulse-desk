@@ -322,9 +322,14 @@ test("opportunities page and record: today's BUYs with their readings; written o
     ('ALN', 'Alone Co', 'listed', 'nasdaq', 'stock', 'mid', 10, ${day}::date, 2, 'liquid', 9000000, null, true),
     ('TIN', 'Tiny Co', 'otc', 'otc', 'stock', 'nano', 1, ${day}::date, 1, 'very-thin', 20000, 4, false),
     ('NOB', 'Not Buy', 'listed', 'nyse', 'stock', 'mid', 10, ${day}::date, -6, 'liquid', 5000000, 3, false)`;
-  await sql`insert into value_rows (symbol, day, built_at, rank, not_buy, tier, score, valuation, close, market_value) values ('AGR', ${day}::date, now(), 1, 0, 'q', 1, 1, 10, 1000)`.catch(() => undefined);
+  // sig4: this insert lacked the NOT NULL row column and its .catch hid the failure, so the value part was never read.
+  // Under 2026-12-24-sig4-value-list-in-force the list in force is the previous session's, built before this close.
+  const vDay = previousSession(day);
+  await sql`insert into value_rows (symbol, day, built_at, rank, not_buy, tier, score, valuation, close, market_value, row) values ('AGR', ${vDay}::date, ${new Date((sessionCloseMs(day) ?? 0) - 3600_000).toISOString()}::timestamptz, 1, 0, 'q', 1, 1, 10, 1000, '{}'::jsonb)`;
   const at = (sessionCloseMs(day) ?? 0) + 9 * 3600_000;
   const p = await opportunitiesPage(sql, at);
+  assert.equal(p.valueAsOf, vDay, "the value part reads the list in force");
+  assert.deepEqual(p.rows.find((o) => o.symbol === "AGR")?.parts.includes("value"), true);
   assert.deepEqual(p.rows.map((o) => o.symbol), ["AGR", "ALN"]);
   assert.deepEqual(p.hard.map((o) => o.symbol), ["TIN"]);
   assert.match(await writeOpps(sql, day, at - 2 * 3600_000), /^$/, "waits 8 hours after the close");

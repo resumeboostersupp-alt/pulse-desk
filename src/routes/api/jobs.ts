@@ -67,6 +67,12 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 FINRA first-seen times, board lists' tier A sessions, stored laggard lists).
 //   /api/jobs?mode=sig3-own-cost                  sig3: read-only re-read of the graded stock buy records at the site's own
 //                                                 cost line (2026-12-24-sig3-own-cost-reread); database window only.
+//   /api/jobs?mode=sig4-best-first-grade          sig4: read-only check of the Best buys report card's first grades (tiers,
+//                                                 liquidity basis, unlabelled names, own-cost re-read); database window only.
+//   /api/jobs?mode=sig4-value-lists               sig4: read-only, the kept Undervalued lists and the list each newest record
+//                                                 read (2026-12-24-sig4-value-list-in-force); database window only.
+//   /api/jobs?mode=sig4-si-change                 sig4: read-only, the short-interest change records and their dry-run grade
+//                                                 (2026-12-24-sig4-si-change-forward); database window only.
 //   /api/jobs?mode=ratings6-insider-grade[&dry=1]    ratings6: the insider-cluster forward record's grader
 //                                                 (2026-12-22-ratings5-insider-cluster-forward; kv ratings6-insider-record).
 //   /api/jobs?mode=learn2-laggard-grade           learn2: grades each list 120 sessions on against SPY, keeps the live record
@@ -765,6 +771,21 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, { sig3OwnCost }] = await Promise.all([import("@/lib/db"), import("@/lib/sig3/own-cost.server")]);
             return Response.json(await sig3OwnCost(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "sig4-best-first-grade" || modeArg === "sig4-value-lists" || modeArg === "sig4-si-change") {
+            // sig4: three read-only checks (the Best buys card's first grades, the kept Undervalued lists, the
+            // short-interest change records with their dry-run grade). Reads only; inside the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const { getSql } = await import("@/lib/db");
+            const sql = await getSql();
+            const out =
+              modeArg === "sig4-best-first-grade"
+                ? await (await import("@/lib/sig4/best-first-grade.server")).bestFirstGrade(sql)
+                : modeArg === "sig4-value-lists"
+                  ? await (await import("@/lib/sig4/value-in-force.server")).valueListsCheck(sql)
+                  : await (await import("@/lib/sig4/si-change.server")).siChangeDryRun(sql);
+            return Response.json(out, { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "sig3-asof-check") {
             // sig3: a read-only check of this round's as-of amendments (squeeze records and FINRA first-seen times, the

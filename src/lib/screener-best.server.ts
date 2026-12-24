@@ -9,7 +9,7 @@ import { readNextEarnings } from "./next-earnings.server.ts";
 import type { NextEarnings } from "./next-earnings.ts";
 import {
   BEST_FROM, BEST_HORIZONS, BEST_ID, BEST_JUDGED_AT, BEST_KIND, BEST_KIND_AT, bestIsDue, bestRecordOf, cellOf, gradeBest, judgeBest, passingFor, rankBest, ruleLineText,
-  type Best, type BestCard, type BestDetail, type BestHorizon, type BestInput, type BestOutcome, type RuleLine,
+  type Best, type BestCard, type BestDetail, type BestHorizon, type BestInput, type BestOutcome, type BestRow, type RuleLine,
 } from "./screener-best.ts";
 import { readOppInputs, sessionUnread } from "./screener-opps.server.ts";
 import { oppCost } from "./screener-opps.ts";
@@ -130,7 +130,7 @@ export async function writeBest(sql: Sql, last: string, now: number): Promise<st
   if (!d.pool.length) return "; best buys report card waits: no tradable BUY read for the session yet";
   const due = new Date(Date.parse(`${last}T21:00:00Z`) + 100 * 86_400_000).toISOString();
   const ins = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail)
-    values (${BEST_KIND}, 'stocks', ${last}, ${due}::timestamptz, ${d.top.length}::float8, ${JSON.stringify(d)}::jsonb)
+    values (${BEST_KIND}, 'stocks', ${last}, ${due}::timestamptz, ${d.top.length}::float8, ${JSON.stringify({ ...d, valueAsOf: got.valueAsOf, laggardAsOf: got.laggardAsOf })}::jsonb)
     on conflict (kind, subject, slot) do nothing returning id`;
   return ins.length ? `; best buys report card written (${d.top.length} names, pool ${d.pool.length})` : "";
 }
@@ -204,11 +204,19 @@ export async function gradeBestRecords(sql: Sql, o: Deps): Promise<{ graded: num
     const outs = (await sql<{ outcome: unknown }>`select outcome - 'names' as outcome from estimates where kind = ${BEST_KIND_AT[h]} and subject = 'stocks' and outcome is not null order by slot`).map((r) => asJson<BestOutcome>(r.outcome));
     cells[h] = cellOf(outs, neweyWestT);
   }
+  // sig4 (descriptive, 2026-12-24-sig3-own-cost-reread): each horizon at the site's own cost line, from each session's top closes.
+  const { ownCostCell } = await import("./sig4/own-cost-card.ts");
+  const topCloses = new Map((await sql<{ slot: string; top: unknown }>`select slot::text as slot, detail->'top' as top from estimates where kind = ${BEST_KIND} and subject = 'stocks'`).map((r) => [String(r.slot).slice(0, 10), new Map((asJson<BestRow[] | null>(r.top) ?? []).map((t) => [String(t[0]), Number(t[3])]))]));
+  const ownCost: NonNullable<BestCard["ownCost"]> = {};
+  for (const h of BEST_HORIZONS) {
+    const outs = await sql<{ slot: string; names: unknown }>`select slot::text as slot, outcome->'names' as names from estimates where kind = ${BEST_KIND_AT[h]} and subject = 'stocks' and outcome is not null order by slot`;
+    ownCost[h] = ownCostCell(outs.map((r) => ({ names: asJson<Array<[string, number]> | null>(r.names) ?? [], closes: topCloses.get(String(r.slot).slice(0, 10)) ?? new Map() })));
+  }
   const [prev] = await sql<{ value: unknown }>`select value from kv where key = ${BEST_CARD_KEY}`;
   const before = prev ? asJson<BestCard>(prev.value) : null;
   // Judged once: a verdict, once written, is kept as it was.
   const verdict = before?.verdict ?? (bestIsDue(o.today, cells[BEST_JUDGED_AT].sessions) ? judgeBest(cells[BEST_JUDGED_AT], o.today) : null);
-  const card: BestCard = { registerId: BEST_ID, written: days.length, firstDay: days[0] ? String(days[0].slot).slice(0, 10) : null, cells, verdict };
+  const card: BestCard = { registerId: BEST_ID, written: days.length, firstDay: days[0] ? String(days[0].slot).slice(0, 10) : null, cells, ownCost, verdict };
   await sql`insert into kv (key, value, at) values (${BEST_CARD_KEY}, ${JSON.stringify(card)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
   return { graded, waiting };
 }

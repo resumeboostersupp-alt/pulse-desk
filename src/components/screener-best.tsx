@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadBestBuys, loadBestCard } from "@/lib/screener-every.functions";
 import { unlabelledWords } from "@/lib/sig2/unlabelled";
+import { ownCostLine } from "@/lib/sig4/own-cost-card";
 import { BEST_FROM, BEST_ID, BEST_JUDGE_ON, BEST_TOP, RECORD_SHOW_MIN, TIER_TEXT, showT, noPassedRuleNote, type Best, type BestCard, type BestHorizon, type Tier } from "@/lib/screener-best";
 import type { BestPage } from "@/lib/screener-best.server";
 import { PART_TEXT } from "@/lib/screener-opps";
@@ -211,6 +212,7 @@ export function BestBuysRecord() {
           </tbody>
         </table>
       )}
+      {c && c.written > 0 && ownCostLine(c.ownCost, RECORD_SHOW_MIN) ? <p className="mt-1 text-xs text-muted" data-best-own-cost>{ownCostLine(c.ownCost, RECORD_SHOW_MIN)}</p> : null}
       {c && c.written > 0 && c.cells[20].sessions >= RECORD_SHOW_MIN && unlabelledWords(c.cells[20].unlabelled) ? <p className="mt-1 text-xs text-muted" data-best-unlabelled>20 sessions: {unlabelledWords(c.cells[20].unlabelled)}</p> : null}
       {c?.verdict && <p className="mt-1 text-xs">Judged {c.verdict.judgedOn}: {c.verdict.verdict}.</p>}
     </section>

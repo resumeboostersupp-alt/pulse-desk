@@ -289,6 +289,8 @@ export async function buildValueView(sql: Sql, deps: BuildDeps = {}): Promise<Va
   // Kept before the older build's rows go; a list that cannot be kept only leaves the page's change column without figures.
   await keepPrevious(sql, day).catch(() => undefined);
   await writeRows(sql, rows, day, builtAt);
+  // sig4 (register 2026-12-24-sig4-value-list-in-force): the session's BUY names kept for the records' value part.
+  await (await import("../sig4/value-in-force.server.ts")).keepValueBuys(sql, day, builtAt, rows.filter((r) => r.verdict.buy).map((r) => r.s), now).catch(() => false);
   const why: Record<string, string> = Object.fromEntries(notRanked.map((x) => [x.s, x.why]));
   await kvSet(sql, WHY_KEY, { day, at: builtAt, why });
   const group = (w: string) => w.replace(/\d{4}-\d{2}-\d{2}/g, "a date").replace(/ \([\d,]+\)/g, "").replace(/only \d+ /, "only some ").replace(/\d+ past year ends?/, "few past year ends");

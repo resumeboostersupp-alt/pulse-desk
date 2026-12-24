@@ -1,0 +1,107 @@
+# sig4 failing-first: src/lib/sig4/sig4.test.ts and src/lib/screener3.test.ts run against the registration commit cc62b70d (main 1b51fad3 plus the three entries, without this round's code), then a probe of main's readOppInputs.
+✔ completeness: a $1B+ scan stock missing from the every-stock store is listed with the scan's row and the Signal card's verdict, not a bare close (1868.3695ms)
+✔ grader: arms by reading and liquidity, costs by formation close, labels against SPY, the unlabelled counted (0.911708ms)
+✔ judgement: one cell (BUY-LIQUID), too few under 40 sessions or 500 names, t of 2.0 to pass, a placebo |t| of 3 voids (0.976917ms)
+✔ the page's record line: before any session, waiting for the first grade, so far (never a verdict word), judged (0.198709ms)
+✔ grading job: grades a session once its 20th session is stored, from each name's own pack, keeps the live record, writes the 60-session figure once its window closes (1113.295584ms)
+✔ grading job: a session whose 20th session is not stored yet waits (714.788ms)
+✔ 52-week range: closes only, one meaning; null under 52 weeks stored; a new high is the year's highest close (3.677583ms)
+✔ each row's reading in plain words (1.602583ms)
+✔ the address keeps the screen; presets start from the default view; the query takes the new filters as parameters (1.089834ms)
+✔ CSV: formula-safe fields, quoted when needed (0.159125ms)
+✔ columns from the stores, each with its day: sector, 52-week range, next earnings, short interest, insider buying, the rule's reason; the CSV carries them (759.300583ms)
+✔ opportunities: ordered by agreeing evidence, tradable first, never by a raw signal value; a laggard counts against (0.760208ms)
+✔ opportunities grading: AGREE minus ALONE among tradable names, after costs; the judgement as registered (0.637791ms)
+✔ opportunities page and record: today's BUYs with their readings; written once a session after it settles; graded by the Screener's job (826.709334ms)
+✖ value list in force: a session reads the list of an earlier session built by its close, never its own or a later one (0.665042ms)
+✖ value list in force: Opportunities reads the kept list, names its session, and stores it in the record (1784.318292ms)
+✖ month flags: a list dated by its month counts for that month's last session, not the session before the month (38.164042ms)
+✖ own costs on the Best buys card: kept per horizon, shown only from RECORD_SHOW_MIN graded sessions (0.255667ms)
+✖ short-interest change record: arms, split rows left out, entry after the write, graded against same-volatility names (0.198125ms)
+✖ short-interest change record: written once per report first seen after the entry, from the squeeze step (974.127375ms)
+✖ Best buys first grade check: tiers, basis, own cost and the wait, read only (0.557375ms)
+✖ routes: the three sig4 checks are read-only and inside the database window (4.153167ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 14
+ℹ fail 8
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5430.168292
+
+✖ failing tests:
+
+test at src/lib/sig4/sig4.test.ts:21:1
+✖ value list in force: a session reads the list of an earlier session built by its close, never its own or a later one (0.665042ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'src/lib/sig4/value-in-force.ts' imported from src/lib/sig4/sig4.test.ts
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file://src/lib/sig4/value-in-force.ts'
+  }
+
+test at src/lib/sig4/sig4.test.ts:40:1
+✖ value list in force: Opportunities reads the kept list, names its session, and stores it in the record (1784.318292ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'src/lib/sig4/value-in-force.server.ts' imported from src/lib/sig4/sig4.test.ts
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file://src/lib/sig4/value-in-force.server.ts'
+  }
+
+test at src/lib/sig4/sig4.test.ts:66:1
+✖ month flags: a list dated by its month counts for that month's last session, not the session before the month (38.164042ms)
+  AssertionError [ERR_ASSERTION]: before: 2026-10-30, a session before the flags existed
+  + actual - expected
+  
+  + '2026-10-30'
+  - '2026-11-30'
+           ^
+  
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '2026-10-30',
+    expected: '2026-11-30',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at src/lib/sig4/sig4.test.ts:80:1
+✖ own costs on the Best buys card: kept per horizon, shown only from RECORD_SHOW_MIN graded sessions (0.255667ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'src/lib/sig4/own-cost-card.ts' imported from src/lib/sig4/sig4.test.ts
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file://src/lib/sig4/own-cost-card.ts'
+  }
+
+test at src/lib/sig4/sig4.test.ts:99:1
+✖ short-interest change record: arms, split rows left out, entry after the write, graded against same-volatility names (0.198125ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'src/lib/sig4/si-change.ts' imported from src/lib/sig4/sig4.test.ts
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file://src/lib/sig4/si-change.ts'
+  }
+
+test at src/lib/sig4/sig4.test.ts:132:1
+✖ short-interest change record: written once per report first seen after the entry, from the squeeze step (974.127375ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'src/lib/sig4/si-change.server.ts' imported from src/lib/sig4/sig4.test.ts
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file://src/lib/sig4/si-change.server.ts'
+  }
+
+test at src/lib/sig4/sig4.test.ts:156:1
+✖ Best buys first grade check: tiers, basis, own cost and the wait, read only (0.557375ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'src/lib/sig4/best-first-grade.server.ts' imported from src/lib/sig4/sig4.test.ts
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file://src/lib/sig4/best-first-grade.server.ts'
+  }
+
+test at src/lib/sig4/sig4.test.ts:170:1
+✖ routes: the three sig4 checks are read-only and inside the database window (4.153167ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(at > 0)
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+PROBE session 2026-12-22: valueAsOf 2026-12-23 (a list built on 2026-12-23's closes, after 2026-12-23's close)
