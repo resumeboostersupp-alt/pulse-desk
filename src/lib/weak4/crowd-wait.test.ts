@@ -37,7 +37,9 @@ test("props-gate's stop behind the pacer's cool-off is a wait too (the 2026-12-2
   const note = partialNote("props-gate", 0, kalshiWaitReason(new Error("Kalshi is cooling off after a refusal"))!).replace(/^props-gate graded 0; /, "props-gate ");
   assert.equal(note, "props-gate partial: Kalshi is cooling off, the rest wait for the next run");
   assert.equal(noteState(note), "degraded");
-  assert.equal(noteState("props-gate failed: Kalshi is cooling off after a refusal"), "failed", "before");
+  // audit17 already reads the old "failed: Kalshi is cooling off" wording as degraded, so this
+  // pins that both readers agree rather than the pre-audit17 "failed".
+  assert.equal(noteState("props-gate failed: Kalshi is cooling off after a refusal"), "degraded", "old wording, read after audit17");
   const src = readFileSync(new URL("../props-gate.server.ts", import.meta.url), "utf8");
   assert.match(src, /const wait = kalshiWaitReason\(error\);\n\s+if \(wait\) return partialNote\("props-gate", 0, wait\)/);
 });
