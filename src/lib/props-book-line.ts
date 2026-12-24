@@ -8,6 +8,7 @@
 // over/unders as "Total Rushing Yards - <Player> (<TEAM>)", "Total Receiving Yards - ...", "Total Receptions - ...",
 // market key "2W-OU", period "Game", Over and Under at one half-point handicap. So the entry is not withdrawn.
 import { afterWeek, easternDay, nflWeekOf, passRule, shuffledPlacebo, simulatedNull, type RuleResult, type ScoreUnit, type Stat } from "./props-score.ts";
+import { spellingsBoth } from "./team-spellings.ts";
 
 export const REGISTER_ID = "2026-12-02-props-sportsbook-line";
 /** The devig method entry 2026-12-02-devig-method selected (devig-results.ts: adopted "power"), fixed here. */
@@ -227,9 +228,8 @@ export function pairStat(stat: Stat, rungs: KRung[], props: BookProp[]): { pairs
 
 // ---- Matching a Bovada game to the schedule and to Kalshi's event ----
 
-/** The exchange and the scoreboard spell a few teams differently (as props.functions.ts). */
-const SPELLINGS: Record<string, string[]> = { JAX: ["JAC", "JAX"], JAC: ["JAC", "JAX"], WSH: ["WAS", "WSH"], WAS: ["WAS", "WSH"], LAR: ["LA", "LAR"], LA: ["LA", "LAR"], LV: ["LV", "LVR"], LVR: ["LV", "LVR"] };
-export const spellings = (abbr: string) => SPELLINGS[abbr] ?? [abbr];
+/** The exchange and the scoreboard spell a few teams differently (both spellings of each pair, team-spellings.ts). */
+export const spellings = spellingsBoth;
 const sameTeam = (a: string, b: string) => spellings(a).includes(b) || spellings(b).includes(a);
 
 export type ScheduleGame = { away: string; home: string; when: string };
