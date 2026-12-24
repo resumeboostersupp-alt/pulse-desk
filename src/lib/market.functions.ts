@@ -139,6 +139,11 @@ export type BoardCard = {
   ours: string | null;
   players: string | null;
   forecastF?: number | null;
+  /**
+   * weak4 (owner 2026-12-24): the monthly rain cards' own price-free chance per contract (register
+   * 2026-12-24-weak4-rain-month-forward, src/lib/weak4/rain-month.ts), written to the ledger only; no page shows it.
+   */
+  rain?: { byTicker: Record<string, { oursRain: number; rainSoFar: number; rainGrid: number; rainDaysLeft: number }>; why: string | null };
 };
 
 export type BtcPulse = {
@@ -1577,6 +1582,9 @@ async function climateCards(opts: { temps: boolean } = { temps: true }): Promise
       // The forecast grid reaches about a week ahead, so early in a month it does not cover the rest of it.
       const soFarWords = soFar ? `${soFar.trace && fallen === 0 ? "a trace" : `${fallen.toFixed(2)} inches`} through ${soFar.through} by the Weather Service climate report${soFar.final ? "" : " (preliminary until the next morning's report)"}` : `no ${month} climate report yet`;
       card.ours = `${place}: ${soFarWords}. The Weather Service grid adds about ${extra.toFixed(2)} inches over the next week or to the end of ${month}, whichever comes first, which would put the month near ${(fallen + extra).toFixed(2)} inches.`;
+      const { rainChallenger } = await import("@/lib/weak4/rain-month");
+      const rain = rainChallenger(card.rows.filter((r): r is typeof r & { ticker: string } => !!r.ticker), soFar ? { soFar: fallen, through: soFar.through, extra, nextMonth: next } : null);
+      card.rain = { byTicker: Object.fromEntries(rain.byTicker), why: rain.why };
       out.push(card);
     } catch { /* skip */ }
   }

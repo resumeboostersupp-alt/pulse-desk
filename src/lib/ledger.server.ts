@@ -165,22 +165,49 @@ async function collectCrowd(sql: Sql): Promise<string> {
       const due = new Date(Date.parse(row.closes) + 2 * 3600 * 1000).toISOString();
       const hoursLeft = Math.round((Date.parse(row.closes) - Date.now()) / 3600000);
       if (hoursLeft < 0) continue;
-      rows.push(["crowd", row.ticker, day, due, row.crowd, JSON.stringify({ group: card.group, title: card.title, label: row.label, ours: row.ours ?? null, hoursLeft, b: sayFor(card.group).b, priceAt: boardAt })]);
+      rows.push(["crowd", row.ticker, day, due, row.crowd, JSON.stringify({ group: card.group, title: card.title, label: row.label, ours: row.ours ?? null, hoursLeft, b: sayFor(card.group).b, priceAt: boardAt, ...(card.rain ? (card.rain.byTicker[row.ticker] ?? { oursRain: null }) : {}) })]);
     }
   }
   // Economic and political contracts, when they settle soon enough to be worth a daily row.
   const soon = (closes: string | null) => closes != null && Date.parse(closes) > Date.now() && Date.parse(closes) - Date.now() < 45 * 86400000;
   const dueOf = (closes: string) => new Date(Date.parse(closes) + 2 * 3600 * 1000).toISOString();
   const hoursTo = (closes: string) => Math.round((Date.parse(closes) - Date.now()) / 3600000);
+  // weak4 W3 (owner 2026-12-24): our own gas forecast from stored inputs, price-free (register 2026-12-24-weak4-gas-rbob-forward;
+  // src/lib/weak4/gas-rbob.ts): EIA's weekly retail figure from the stored macro copy and the stored RBOB future.
+  const gasAt = Date.now();
+  const gasInputs = await (async () => {
+    try {
+      const [{ macroCopy }, { storedRbob }] = await Promise.all([import("@/lib/saved-snapshots.server"), import("@/lib/weak4/gas-rbob")]);
+      const [kept] = await sql<{ value: unknown }>`select value from kv where key = 'feed:commod-prices'`;
+      return { weekly: (await macroCopy()).series.GASREGW ?? [], rbob: storedRbob(kept?.value) };
+    } catch {
+      return null;
+    }
+  })();
   for (const event of await loadEconomy().catch(() => [])) {
+    let gas: Map<string, Record<string, unknown>> = new Map();
+    if (event.series === "KXAAAGASW" && gasInputs && event.curve && event.when) {
+      const [{ gasChallenger, levelOfLabel }, { nyDay }] = await Promise.all([import("@/lib/weak4/gas-rbob"), import("@/lib/outside/treasury-yields")]);
+      const strikes = event.curve.map(([k]) => k);
+      const levels = new Map(event.rows.map((r) => [r.ticker, levelOfLabel(r.label, strikes)] as const));
+      const res = gasChallenger([...levels.values()].filter((l): l is number => l != null), nyDay(Date.parse(event.when)), gasInputs.weekly, gasInputs.rbob, gasAt);
+      gas = new Map([...levels].flatMap(([t, l]) => (l != null && res.byLevel.has(l) ? [[t, res.byLevel.get(l)!] as const] : [])));
+    }
     for (const row of event.rows) {
       if (!soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
       // A ladder of "above X" rungs is not one-winner: its card's pick is the middle, so no row of it is scored as a pick (audit C4).
-      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Economy", title: event.title, label: row.label, ours: row.ours ?? null, hoursLeft: hoursTo(row.closes!), b: sayFor("Economy").b, oneWinner: !event.ladder, priceAt: event.readAt ?? null })]);
+      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Economy", title: event.title, label: row.label, ours: row.ours ?? null, hoursLeft: hoursTo(row.closes!), b: sayFor("Economy").b, oneWinner: !event.ladder, priceAt: event.readAt ?? null, ...(event.series === "KXAAAGASW" ? (gas.get(row.ticker) ?? { oursGas: null }) : {}) })]);
     }
   }
+  // weak4 W3: two price-free forward challengers written beside our own stored chance (register
+  // 2026-12-24-weak4-weather-observed-today-forward and -props-injury-news-forward; src/lib/weak4/). Inputs are only
+  // what the site already stores (kv weather-live:metar, kv nfl-desk-core, the season record), read here, at the write.
+  const writeAt = Date.now();
+  const { obsChallenger, storedMetar } = await import("@/lib/weak4/weather-obs");
+  const metarKv = await sql<{ value: unknown }>`select value from kv where key = 'weather-live:metar'`.then((r) => storedMetar(r[0]?.value)).catch(() => storedMetar(null));
   for (const city of await loadWeather().catch(() => [])) {
     for (const forecast of city.days) {
+      const obs = obsChallenger(city, metarKv.rows.find((m) => m.station === city.station) ?? null, metarKv.at, writeAt);
       // A day already under way is not a forecast any more: the crowd is reading
       // the thermometer. Only days that have not started AT THE STATION (its own
       // standard-time date, not the UTC date) are written down (audit M1).
@@ -189,15 +216,26 @@ async function collectCrowd(sql: Sql): Promise<string> {
         // Only an agreed price is written down for grading; a wide quote is not one. audit14: each row names when its
         // forecast and its station correction were read (the board keeps both between reads: audit14/weather-inputs.ts).
         if (row.loose || !soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
-        rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Weather", title: `${city.place} ${city.kind}, ${forecast.day}`, label: row.label, ours: row.ours, oursRaw: row.oursRaw ?? null, correctedBy: city.shift != null ? "cli-store" : null, forecastAt: city.inputs?.forecastAt ?? null, correctionAt: city.inputs?.correctionAt ?? null, hoursLeft: hoursTo(row.closes!), b: sayFor("Weather").b, oneWinner: true, priceAt: city.readAt ?? null })]);
+        rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Weather", title: `${city.place} ${city.kind}, ${forecast.day}`, label: row.label, ours: row.ours, oursRaw: row.oursRaw ?? null, correctedBy: city.shift != null ? "cli-store" : null, forecastAt: city.inputs?.forecastAt ?? null, correctionAt: city.inputs?.correctionAt ?? null, hoursLeft: hoursTo(row.closes!), b: sayFor("Weather").b, oneWinner: true, priceAt: city.readAt ?? null, ...(obs.rows.get(row.ticker) ?? { oursObs: null }) })]);
       }
     }
   }
   const props = await loadProps().catch(() => null);
+  const inj = props ? await (async () => {
+    try {
+      const [{ injuryChallenger }, { loadNflSeason }, { propsResults }] = await Promise.all([import("@/lib/weak4/props-injury"), import("@/lib/nfl-season.server"), import("@/lib/props-results")]);
+      const [row] = await sql<{ value: unknown }>`select value from kv where key = 'nfl-desk-core'`;
+      const core = (typeof row?.value === "string" ? JSON.parse(row.value) : row?.value) as { at?: number; data?: { report?: Array<{ name: string; team: string; pos: string; week: number; status: string }> } } | null;
+      const injAt = typeof core?.at === "number" && core.at <= writeAt ? core.at : null;
+      return injuryChallenger(props.games, await loadNflSeason(), core?.data?.report ?? [], injAt, propsResults.calibration);
+    } catch {
+      return new Map<string, { oursInj: number; injAt: string; injWhy: string }>();
+    }
+  })() : new Map<string, { oursInj: number; injAt: string; injWhy: string }>();
   for (const game of props?.games ?? []) {
     for (const row of game.rows) {
       if (!soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
-      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, hoursLeft: hoursTo(row.closes!), b: sayFor("Props").b, priceAt: props?.readAt ?? null, throughWeek: props?.throughWeek ?? null, seasonAt: props?.seasonBuiltAt ?? null, seasonFrom: props?.seasonFrom ?? null })]);
+      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, hoursLeft: hoursTo(row.closes!), b: sayFor("Props").b, priceAt: props?.readAt ?? null, throughWeek: props?.throughWeek ?? null, seasonAt: props?.seasonBuiltAt ?? null, seasonFrom: props?.seasonFrom ?? null, ...(inj.get(row.ticker) ?? { oursInj: null }) })]);
     }
   }
   const politics = await loadPolitics().catch(() => null);
@@ -782,8 +820,10 @@ export async function gradeCrowd(sql: Sql, until = Infinity): Promise<string> {
   }
   // A failed request (a refusal, cooling off, a full queue, a timeout) is no answer: the run stops asking, since the
   // next list would meet the same refusal (audit C3).
-  const stopped = read.error != null;
-  return `crowd graded ${done}${voided ? `, ${voided} void` : ""}${stopped ? "; stopped: Kalshi did not answer" : ""}${read.outOfTime ? "; the rest wait: out of time" : ""}`;
+  // weak4 W5: a pause the pacer asked for (cool-off, a full queue, a 429) is a wait, not a failure; any other stop keeps
+  // its reason (src/lib/weak4/crowd-wait.ts).
+  const { crowdGradeNote } = await import("@/lib/weak4/crowd-wait");
+  return crowdGradeNote(done, voided, read.error, read.outOfTime);
 }
 
 const NFL_VOID_DAYS = 7;
