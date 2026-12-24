@@ -1,0 +1,13 @@
+✖ Economy: with no outside source of our own, the card shows no 'Our pick' (owner: our pick never copies the price) (4.380708ms)
+✖ Economy: the 'Our pick' box and the better-record line never fall back to the crowd's text (1.223ms)
+✖ test ledger: weak3's Weather challenger is not called sharper when its frozen k flattens the chances (1.694625ms)
+✔ frozen parameters: w 0.25, version wx-nws-v1, the registered id (12.9285ms)
+✔ the centre moves a quarter of the way to the NWS figure; same spread and range rule as the stored chance (0.212167ms)
+✔ it does not speak without its inputs, or with a board read after the write (0.070125ms)
+✔ never reads the price: the module names no crowd or quote field (0.29675ms)
+✖ the ledger writes oursNws beside our stored Weather chance (1.662333ms)
+✖ failing tests:
+✖ Economy: with no outside source of our own, the card shows no 'Our pick' (owner: our pick never copies the price) (4.380708ms)
+✖ Economy: the 'Our pick' box and the better-record line never fall back to the crowd's text (1.223ms)
+✖ test ledger: weak3's Weather challenger is not called sharper when its frozen k flattens the chances (1.694625ms)
+✖ the ledger writes oursNws beside our stored Weather chance (1.662333ms)
