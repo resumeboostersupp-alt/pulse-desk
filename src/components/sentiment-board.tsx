@@ -121,15 +121,16 @@ export function SentimentBoard({ list, onOpen }: { list: BoardList; onOpen?: (sy
         {filter === "turning" && <p className="mt-1 text-xs text-muted">Experts at +{S3_RULE.turnLevel} or more, up {S3_RULE.turnChange} or more on the record five sessions earlier.</p>}
         {filter === "spike" && <p className="mt-1 text-xs text-muted">{S3_RULE.spikeMin} or more counted stories in 7 days, and at least {S3_RULE.spikeTimes} times the weekly rate of the 30 days before.</p>}
       </header>
+      {/* tabs38: the four figure columns right-aligned (scores, change, coverage), so a column's figures line up. */}
       <div className="mt-2 overflow-x-auto">
         <table className="w-full text-sm tabular-nums">
           <thead className="text-left text-xs text-muted">
             <tr>
               <th className="px-4 py-1 font-medium">Name</th>
-              {anyExpert && <th className="px-2 py-1 font-medium" title={`Untested: ${S3_TESTS.blend}`}>Experts</th>}
-              {anyChange && <th className="px-2 py-1 font-medium" title="Change on the record five sessions earlier">Change</th>}
-              <th className="px-2 py-1 font-medium" title={`Untested: ${S3_TESTS.media}`}>Public and media</th>
-              <th className="px-2 py-1 font-medium" title="Counted independent stories, 37 days (7 days)">Coverage</th>
+              {anyExpert && <th className="px-2 py-1 text-right font-medium" title={`Untested: ${S3_TESTS.blend}`}>Experts</th>}
+              {anyChange && <th className="px-2 py-1 text-right font-medium" title="Change on the record five sessions earlier">Change</th>}
+              <th className="px-2 py-1 text-right font-medium" title={`Untested: ${S3_TESTS.media}`}>Public and media</th>
+              <th className="px-2 py-1 text-right font-medium" title="Counted independent stories, 37 days (7 days)">Coverage</th>
               <th className="px-2 py-1 font-medium" title={`Untested: ${S3_TESTS.disagree}`}>Flags</th>
             </tr>
           </thead>
@@ -147,10 +148,10 @@ export function SentimentBoard({ list, onOpen }: { list: BoardList; onOpen?: (sy
                     </>
                   )}
                 </td>
-                {anyExpert && <td className="px-2 py-1.5">{r.expert == null ? <span className="text-xs text-muted">{r.parts === 1 ? "one reading" : "none"}</span> : <Pill tone={tone(r.expert)} title={`${r.parts} readings blended`}>{signed(r.expert)}</Pill>}</td>}
-                {anyChange && <td className="px-2 py-1.5 text-xs">{r.expertChange == null ? <span className="text-muted">–</span> : signed(r.expertChange)}</td>}
-                <td className="px-2 py-1.5">{r.media == null ? <span className="text-xs text-muted">{r.counted ? "too few" : "no coverage"}</span> : noToneOf(r.symbol, r.cls) ? <span className="text-xs text-muted" title={noToneOf(r.symbol, r.cls)!} data-s3-no-tone>no tone shown</span> : r.mediaShown ? <Pill tone={tone(r.media)}>{signed(r.media)}</Pill> : <span className="text-xs text-muted" title={`Raw reading ${signed(r.media)}, not worded: the stance rule is under the bar for this kind of asset`}>unclear</span>}</td>
-                <td className="px-2 py-1.5 text-xs">{r.counted} <span className="text-muted">({r.last7})</span></td>
+                {anyExpert && <td className="px-2 py-1.5 text-right">{r.expert == null ? <span className="text-xs text-muted">{r.parts === 1 ? "one reading" : "none"}</span> : <Pill tone={tone(r.expert)} title={`${r.parts} readings blended`}>{signed(r.expert)}</Pill>}</td>}
+                {anyChange && <td className="px-2 py-1.5 text-right text-xs">{r.expertChange == null ? <span className="text-muted">–</span> : signed(r.expertChange)}</td>}
+                <td className="px-2 py-1.5 text-right">{r.media == null ? <span className="text-xs text-muted">{r.counted ? "too few" : "no coverage"}</span> : noToneOf(r.symbol, r.cls) ? <span className="text-xs text-muted" title={noToneOf(r.symbol, r.cls)!} data-s3-no-tone>no tone shown</span> : r.mediaShown ? <Pill tone={tone(r.media)}>{signed(r.media)}</Pill> : <span className="text-xs text-muted" title={`Raw reading ${signed(r.media)}, not worded: the stance rule is under the bar for this kind of asset`}>unclear</span>}</td>
+                <td className="px-2 py-1.5 text-right text-xs">{r.counted} <span className="text-muted">({r.last7})</span></td>
                 <td className="px-2 py-1.5 text-xs">
                   {[r.turningPositive ? "experts turning positive" : null, r.disagree ? "disagree" : null, r.spike ? "coverage spike" : null, r.under10 && list === "stocks" ? "under $10" : null].filter(Boolean).join(" · ") || <span className="text-muted" title="No flag raised for this name">none</span>}
                 </td>

@@ -105,6 +105,12 @@ export function PageViewsProvider({ tab, children, onChange, initialView = null 
     },
     [tab, def],
   );
+  // tabs38: the sub-tab the route read from the address before the first paint (initialView), taken once. A moved
+  // sub-tab's old address (?tab=record&v=edge) still names the old page when the effect below first runs, because
+  // the desk's own address effect (which rewrites it to ?tab=report&v=edge) runs after this child's. In a production
+  // build nothing re-runs it, so the page fell back to its default and the address lost v=edge (live check
+  // "moved:record/edge" on build d17e5552). A development build's double effects hid this from the local probe.
+  const fromRoute = useRef<string | null>(initialView);
   // On opening a tab: the address's ?v= when the address is for this tab, else an old #anchor's sub-tab, else the one
   // remembered for the tab, else its default.
   useEffect(() => {
@@ -118,7 +124,9 @@ export function PageViewsProvider({ tab, children, onChange, initialView = null 
     const fromHash = forThis && hash ? viewForAnchor(tab, hash) : null;
     const asked = pendingView?.tab === tab ? pendingView.key : null;
     if (asked) pendingView = null;
-    const chosen = asked ?? (forThis ? url.searchParams.get(VIEW_PARAM) : null);
+    const routed = fromRoute.current;
+    fromRoute.current = null;
+    const chosen = asked ?? (forThis ? url.searchParams.get(VIEW_PARAM) : null) ?? routed;
     const remembered = fromHash ?? readRemembered(storeGet())[tab] ?? null;
     const key = resolveView(tab, chosen, remembered);
     write(key, false);

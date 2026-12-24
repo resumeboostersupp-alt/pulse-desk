@@ -84,7 +84,9 @@ export function Models8Scorecard() {
               return (
                 <tr key={r.kind} className={`border-t border-border align-top ${rowClass(i)}`} data-m8-row={r.kind}>
                   <td className="py-1.5 pr-3">{r.name}</td>
-                  <td className={`py-1.5 pr-3 ${TONE[s.word]}`}>{r.baseline}: {s.text}</td>
+                  {/* tabs38: the standing already names the figure ("the exchange's price has been closer"); the cell said it twice
+                      on a phone (key shot track-record-scorecard@phone, run 51508659654). Only "too few to tell" needs the name. */}
+                  <td className={`py-1.5 pr-3 ${TONE[s.word]}`}>{s.word === "few" ? `${r.baseline}: ${s.text}` : s.text}</td>
                   <td className="py-1.5 pr-3 text-right font-mono">{int(r.n)}<span className="block text-muted">{r.from} to {r.to}</span></td>
                   <td className="py-1.5 pr-3 text-right font-mono">{r.brier ? `${r.brier.model.toFixed(3)} vs ${r.brier.baseline.toFixed(3)}` : "–"}</td>
                   <td className="py-1.5 pr-3"><Calibration bands={r.bands} />{gap != null && <span className="block text-muted">widest gap {Math.round(gap)} points</span>}</td>

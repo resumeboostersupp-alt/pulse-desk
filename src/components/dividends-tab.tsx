@@ -12,6 +12,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadDividendDetail, loadDividends, type DividendDetail, type DividendsLoad, type DivRow } from "@/lib/dividends.functions";
 import { CAP_BANDS, DESCRIPTIVE, figureChecksLast, FORM_LABEL, FORM_TEXT, NO_FILTERS, STREAK_BANDS, TRAP_LABEL, TR_CONVENTION, YIELD_BANDS, liveYields, passes, regularYield, streakText, trapText, type CapBand, type DivFilters, type Form, type Freq, type Structure, type TrapCode, type YieldBand } from "@/lib/dividends";
 import { View, usePageView } from "@/components/ui/page-views";
+import { PhoneFold } from "@/components/ui/phone-list";
 import { WindowedTable } from "@/components/ui/windowed-table";
 import { DetailDrawer } from "@/components/ui/detail-drawer";
 import { EarningsCell, useNextEarnings } from "@/components/ui/earnings-cell";
@@ -552,6 +553,9 @@ export function DividendsTab() {
       <View k="method" lazy>
         <section className="rounded-xl border border-border bg-surface p-4 text-sm" data-testid="dividends-method">
           <h2 className="text-lg font-semibold">Method and sources</h2>
+          {/* tabs38: on Everything a phone starts these thirteen notes closed: 2,772 px of dividends/all's 12,339 px
+              (live check 51513720952). The Method sub-tab and a computer show them open. */}
+          <PhoneFoldInAll holds="the method's 13 notes">
           <ul className="mt-2 list-disc space-y-1.5 pl-5 text-muted">
             <li><span className="text-fg">What this tab is.</span> {DESCRIPTIVE} No row is a recommendation, and nothing here is advice.</li>
             <li><span className="text-fg">Payments and prices.</span> One read per listing of {SOURCE_WORDS}: about twelve years of month-end closes and every ex-dividend day and amount, both on today&apos;s share basis. Listings are those with a stored close from the nightly scans, the most traded first; a payer is read again every 14 days, others every 60. The price in every yield is the latest stored close, named above the table.</li>
@@ -567,6 +571,7 @@ export function DividendsTab() {
             <li><span className="text-fg">Not here yet.</span> Announced ex-days, record days and payment days (Marketstack holds them; its rows are shown in a row&apos;s drawer only after its accuracy comparison passes). Interest cover and EBITDA (not in the stored SEC figures).</li>
             <li><span className="text-fg">Ex-dividend day.</span> {EX_DAY_NOTE}</li>
           </ul>
+          </PhoneFoldInAll>
         </section>
       </View>
       {openRow && open && (
@@ -582,6 +587,12 @@ export function DividendsTab() {
       )}
     </div>
   );
+}
+
+/** tabs38: a part that a phone starts closed on the Everything view only; its own sub-tab shows it open. */
+function PhoneFoldInAll({ holds, children }: { holds: string; children: ReactNode }) {
+  const pageView = usePageView();
+  return pageView.all ? <PhoneFold holds={holds}>{children}</PhoneFold> : <>{children}</>;
 }
 
 const SOURCE_WORDS = "Yahoo's monthly chart with its dividend and split events";

@@ -127,8 +127,8 @@ export function PmEdgeTable() {
                     <thead className="text-muted">
                       <tr className="border-b border-border">
                         <th scope="col" className="py-1 pr-2 font-medium">Source</th>
-                        <th scope="col" className="py-1 pr-2 font-medium">Settled questions</th>
-                        <th scope="col" className="py-1 pr-2 font-medium">Log loss: source / quote</th>
+                        <th scope="col" className="py-1 pr-2 text-right font-medium">Settled questions</th>
+                        <th scope="col" className="py-1 pr-2 text-right font-medium">Log loss: source / quote</th>
                         <th scope="col" className="py-1 pr-2 font-medium text-right">Paper trades after fee</th>
                         <th scope="col" className="py-1 font-medium">State</th>
                       </tr>
@@ -137,8 +137,8 @@ export function PmEdgeTable() {
                       {view.forward.families.map((f) => (
                         <tr key={f.family}>
                           <td className="py-1 pr-2 font-sans">{f.family}</td>
-                          <td className="py-1 pr-2">{f.events} of 100 ({f.rows} written)</td>
-                          <td className="py-1 pr-2">{num(f.sourceLoss)} / {num(f.midLoss)}{f.gapT != null ? ` (t ${f.gapT.toFixed(1)})` : ""}</td>
+                          <td className="py-1 pr-2 text-right">{f.events} of 100 ({f.rows} written)</td>
+                          <td className="py-1 pr-2 text-right">{num(f.sourceLoss)} / {num(f.midLoss)}{f.gapT != null ? ` (t ${f.gapT.toFixed(1)})` : ""}</td>
                           <td className="py-1 pr-2 text-right">{f.trades ? `${f.trades}: ${pct(f.tradeMean)} a dollar${f.tradeT != null ? `, t ${f.tradeT.toFixed(1)}` : ""}` : "–"}</td>
                           <td className="py-1 font-sans">{f.verdict}</td>
                         </tr>
