@@ -1,7 +1,7 @@
 // Reads the rows behind the health page's "jobs" block (jobs-health.ts judges them). Seven queries on job_runs (its
 // lane/slot index) and host_state, none over more than seven days. Never throws: null when the tables are missing.
 import type { Sql } from "../db.ts";
-import { judgeJobs, type HostLockRow, type JobsBlock, type LaneLastRow, type LaneWeekRow, type PausedRow, type ShadowRow, type StepTimeRow, type UndeclaredRow } from "./jobs-health.ts";
+import { judgeJobs, SINCE_ON_TAKEOVERS_SQL, type HostLockRow, type JobsBlock, type LaneLastRow, type LaneWeekRow, type PausedRow, type ShadowRow, type StepTimeRow, type UndeclaredRow } from "./jobs-health.ts";
 import { readJobsMode } from "./run-lane.server.ts";
 
 const ISO = `'YYYY-MM-DD"T"HH24:MI:SS"Z"'`;
@@ -64,6 +64,11 @@ export async function jobsBlock(sql: Sql, now = Date.now()): Promise<JobsBlock |
           at: onAt,
           week: await sql.query<LaneWeekRow>(SINCE_ON_WEEK_SQL, [onAt]),
           undeclared: await sql.query<UndeclaredRow>(SINCE_ON_UNDECLARED_SQL, [onAt]),
+          // null when migration 0353 is not applied: health then counts host_lease.takeovers as before.
+          takeovers: await sql
+            .query<{ real: number; stale: number }>(SINCE_ON_TAKEOVERS_SQL, [onAt])
+            .then(([r]) => (r ? { real: Number(r.real) || 0, stale: Number(r.stale) || 0 } : null))
+            .catch(() => null),
         }
       : null;
     return judgeJobs({ mode, last, week, grading, shadow: shadow ?? { windows: 0, wouldSkip: 0, firstSlot: null }, undeclared, paused, locks, sinceOn }, now);

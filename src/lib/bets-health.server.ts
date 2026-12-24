@@ -7,6 +7,13 @@ import { COUNTS_KEY_PREFIX, isKeptCounts, sumCounts } from "@/lib/exchange-pacer
 import { parseKept, isCover, keptPause, keyHost, overdueSql, BEST_BET_LEGS_SQL, FIELD_RULE_SQL, BET_FIELDS_STATE_KEY, fieldsFresh, isBetFieldsState } from "@/lib/bets-guard";
 import { VENUES, venueOfHost, type BetsPicture, type CollectorNote, type ObservationRow, type SourceRow, type Venue, type VenuePicture } from "@/lib/bets-health";
 
+/** audit19: the kept parts of an exchanges' run note ([name, seconds], at most 12), or null when there are none. */
+const keptParts = (x: unknown): Array<[string, number]> | null => {
+  if (!Array.isArray(x)) return null;
+  const out = x.filter((p): p is [string, number] => Array.isArray(p) && typeof p[0] === "string" && typeof p[1] === "number" && Number.isFinite(p[1])).slice(0, 12).map(([n, sec]) => [n.slice(0, 40), sec] as [string, number]);
+  return out.length ? out : null;
+};
+
 /** How far back the grading queue is counted: past the two-week void rule and the broken line of fifteen days. */
 const WAIT_WINDOW_DAYS = 45;
 const ISO = `'YYYY-MM-DD"T"HH24:MI:SS"Z"'`;
@@ -363,7 +370,7 @@ export async function betsPicture(sql: Sql): Promise<BetsPicture> {
     p.notes = (notes ?? [])
       .filter((n): n is CollectorNote => n != null && typeof n === "object" && typeof (n as CollectorNote).note === "string")
       .slice(0, 5)
-      .map((n) => ({ at: String(n.at ?? ""), ok: n.ok === true, note: n.note.slice(0, 600) }));
+      .map((n) => ({ at: String(n.at ?? ""), ok: n.ok === true, note: n.note.slice(0, 600), ...(keptParts(n.parts) ? { parts: keptParts(n.parts) } : {}) }));
 
     p.forward.rows = forward.map((r): SourceRow => ({ source: String(r.source), rev: num(r.rev), today: num(r.today), all: num(r.n), settled: num(r.settled) }));
     p.forward.today = p.forward.rows.reduce((s, r) => s + r.today, 0);

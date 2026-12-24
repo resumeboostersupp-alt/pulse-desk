@@ -21,7 +21,9 @@ export type HostLockRow = { host: string; holder: string | null; held: boolean; 
  * still carried the 12-23 windows (stocks "failed 2" under the old rule, 13 undeclared hosts counted by the instance
  * before each step counted its own requests), so a reader could not tell whether the fixes held.
  */
-export type SinceOnInput = { at: string; week: LaneWeekRow[]; undeclared: UndeclaredRow[] };
+export type SinceOnInput = { at: string; week: LaneWeekRow[]; undeclared: UndeclaredRow[]; /** audit19: host_lease_takeover rows logged since `at` (migration 0353); null when the log cannot be read. */ takeovers?: { real: number; stale: number } | null };
+/** audit19: the takeover log's rows since `$1` (the lanes' switch-on time), real and stale (migration 0353; jobs-health.server.ts). */
+export const SINCE_ON_TAKEOVERS_SQL = `select count(*) filter (where not stale)::int as real, count(*) filter (where stale)::int as stale from host_lease_takeover where at >= $1::timestamptz`;
 export type JobsInput = { mode: JobsMode; last: LaneLastRow[]; week: LaneWeekRow[]; grading: StepTimeRow[]; shadow: ShadowRow; undeclared: UndeclaredRow[]; paused: PausedRow[]; locks?: HostLockRow[] | null; sinceOn?: SinceOnInput | null };
 
 export type JobsBlock = {
@@ -36,7 +38,7 @@ export type JobsBlock = {
   /** ownerdec1: one reader per shared host across the lanes. null: the lease tables are missing (migration 0352). */
   hostLocks: { rows: number; requests: number; takeovers: number; timeouts: number; hosts: HostLockRow[] } | null;
   /** audit17: each lane's windows, failures and skips, and the undeclared hosts, since the lanes were last switched on. */
-  sinceOn?: { at: string; lanes: Array<{ lane: Lane; runs: number; failed: number; killed: number; withSkips: number }>; undeclaredHosts: UndeclaredRow[] } | null;
+  sinceOn?: { at: string; lanes: Array<{ lane: Lane; runs: number; failed: number; killed: number; withSkips: number }>; undeclaredHosts: UndeclaredRow[]; /** audit19: logged takeovers since `at`, real and stale (absent when the log could not be read). */ takeovers?: { real: number; stale: number } } | null;
 };
 
 /** Step names a lane's summary note lists as skipped ("…; skipped: scan, plays; …"). */
@@ -80,14 +82,21 @@ export function judgeJobs(input: JobsInput, now: number): JobsBlock {
   const locks = input.locks === undefined ? [] : input.locks;
   if (input.mode.lanes && locks == null) problems.push("the host lock's tables are missing (migration 0352), so no lane runs");
   const takeovers = (locks ?? []).reduce((a, r) => a + Number(r.takeovers || 0), 0);
-  if (input.mode.lanes && takeovers > 0) problems.push(`a shared host's lease ran out under a request ${takeovers} time${takeovers > 1 ? "s" : ""} (two lanes may have overlapped)`);
   // audit17: with the lanes on, only the windows since they went on say whether a step reaches an unlisted host now.
   const on = input.mode.lanes && input.sinceOn ? input.sinceOn : null;
+  // audit19: host_lease.takeovers is a running count since each row's `since` (7 on 12-24, six of them the stopped 05:00Z
+  // run's stale leases, audit18 item 1), so with the lanes on 10:02Z health still said "ran out under a request 7 times
+  // (two lanes may have overlapped)" with no overlap since. The takeover log (0353) says which were real and when: with it,
+  // only real takeovers since the lanes went on are a problem; without it, the running count as before.
+  const log = on?.takeovers ?? null;
+  if (input.mode.lanes && log) {
+    if (log.real > 0) problems.push(`a shared host's lease ran out under a request ${log.real} time${log.real > 1 ? "s" : ""} since the lanes went on (two lanes may have overlapped)`);
+  } else if (input.mode.lanes && takeovers > 0) problems.push(`a shared host's lease ran out under a request ${takeovers} time${takeovers > 1 ? "s" : ""} (two lanes may have overlapped)`);
   const undeclared = on ? on.undeclared : input.undeclared;
   if (undeclared.length) problems.push(`${new Set(undeclared.map((u) => u.host)).size} host(s) reached by a step that the lane map does not list for it${on ? ` since the lanes went on (${on.at.slice(0, 16).replace("T", " ")} UTC)` : ""}`);
   const level = problems.length ? "amber" : "green";
   const modeText = !input.mode.lanes ? "Lanes are off: the single collector runs every step." : input.mode.grading === "collector" ? `Five lanes run the collecting steps; grading stays on the single collector for the shadow week (${input.shadow.windows} windows compared${readyToSwitch ? ", ready to switch" : ""}).` : "Five lanes run every step, grading first in each.";
   return { level, text: problems.length ? `${modeText} Watch: ${problems.join("; ")}.` : modeText, mode: input.mode, lanes, grading: { starved, overBound }, shadow: { windows: input.shadow.windows, wouldSkip: input.shadow.wouldSkip, since, readyToSwitch, ...(input.shadow.lastLock ? { lastLock: input.shadow.lastLock.slice(0, 400) } : {}) }, undeclaredHosts: input.undeclared, pausedHosts: input.paused,
     hostLocks: locks == null ? null : { rows: locks.length, requests: locks.reduce((a, r) => a + Number(r.requests || 0), 0), takeovers, timeouts: locks.reduce((a, r) => a + Number(r.timeouts || 0), 0), hosts: locks.slice(0, 40) },
-    sinceOn: on ? { at: on.at, lanes: LANES.map((lane) => { const w = on.week.find((r) => r.lane === lane); return { lane, runs: Number(w?.runs ?? 0), failed: Number(w?.failed ?? 0), killed: Number(w?.killed ?? 0), withSkips: Number(w?.withSkips ?? 0) }; }), undeclaredHosts: on.undeclared } : null };
+    sinceOn: on ? { at: on.at, lanes: LANES.map((lane) => { const w = on.week.find((r) => r.lane === lane); return { lane, runs: Number(w?.runs ?? 0), failed: Number(w?.failed ?? 0), killed: Number(w?.killed ?? 0), withSkips: Number(w?.withSkips ?? 0) }; }), undeclaredHosts: on.undeclared, ...(log ? { takeovers: log } : {}) } : null };
 }

@@ -64,7 +64,7 @@ export type VenuePicture = {
 
 export type SourceRow = { source: string; rev: number; today: number; all: number; settled: number };
 export type ObservationRow = { source: string; today: number; all: number };
-export type CollectorNote = { at: string; ok: boolean; note: string };
+export type CollectorNote = { at: string; ok: boolean; note: string; /** audit19: each part of the exchanges' run with its seconds (jobs/bets-parts.ts), slowest first, when kept. */ parts?: Array<[string, number]> };
 
 export type BetsPicture = {
   /** The database's own clock, and how many hours into its day (UTC) it is: "today" below means its day. */

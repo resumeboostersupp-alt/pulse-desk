@@ -1202,42 +1202,46 @@ export async function runBets(force = false, deadline = Date.now() + BETS_RUN_MS
   const failed = (what: string) => (error: unknown) => `${what} failed: ${error instanceof Error ? error.message : "unknown"}`;
   try {
     const bets = await import("@/lib/bets.server");
+    // audit19: which part is running, kept in memory, so a run the lane leaves at its deadline names it (jobs/bets-parts.ts).
+    const { part, partSeconds, startTrail } = await import("./jobs/bets-parts.ts");
+    const trail = startTrail();
     // Each step fails alone: a refresh that throws must not stop grading or the record.
-    const refreshed = await bets.refreshBets(sql, force, share(LIMITS.BETS_SHARES.refresh)).catch(failed("refresh"));
+    const refreshed = await part(trail, "refresh", () => bets.refreshBets(sql, force, share(LIMITS.BETS_SHARES.refresh)).catch(failed("refresh")));
     // The question grouping the lists read, worked out once per pass instead of on every list load (audit 2026-12-06).
-    const fieldsKept = await bets.refreshBetFields(sql).catch(failed("question groups"));
+    const fieldsKept = await part(trail, "question groups", () => bets.refreshBetFields(sql).catch(failed("question groups")));
     // The list's counts for the health picture, kept right after every refresh (the only writer to bets), so health
     // reads one kv row instead of passing over every stored bet (collector round 2026-12-08). Never throws.
-    const listKept = await import("@/lib/bets-health.server").then((m) => m.storeListSummary(sql)).catch(failed("list counts"));
+    const listKept = await part(trail, "list counts", () => import("@/lib/bets-health.server").then((m) => m.storeListSummary(sql)).catch(failed("list counts")));
     // The event cards' price path and the late-drift record, copied from the list just stored (betsvalue 2026-12-08). No request.
-    const valueKept = await import("@/lib/bet-value.server").then((m) => m.writeValueSnaps(sql)).catch(failed("value snaps"));
+    const valueKept = await part(trail, "value snaps", () => import("@/lib/bet-value.server").then((m) => m.writeValueSnaps(sql)).catch(failed("value snaps")));
     // Grading is separate from refreshing: it runs a few hundred closed bets at a time, at most once every five minutes.
     // betsnext 2026-12-14: grading has its own job (bets-grade.yml -> /api/jobs?mode=bets-grade); this step grades only
     // as a fallback, when the job has not graded in the last 65 minutes.
-    const graded = (await bets.gradingJobRecent(sql)) ? "graded by the grading job" : left() < LIMITS.BETS_SHARES.gradeFloor ? "grading skipped: out of time" : !(await bets.claim(sql, "grade-run", 5)) ? "graded recently" : await bets.gradeBets(sql, share(LIMITS.BETS_SHARES.grade)).catch(failed("grading"));
+    const graded = await part(trail, "grading", async () => ((await bets.gradingJobRecent(sql)) ? "graded by the grading job" : left() < LIMITS.BETS_SHARES.gradeFloor ? "grading skipped: out of time" : !(await bets.claim(sql, "grade-run", 5)) ? "graded recently" : await bets.gradeBets(sql, share(LIMITS.BETS_SHARES.grade)).catch(failed("grading"))));
     // The comparison of the two exchanges rides along, so a gap is written down within a quarter of an hour of opening.
-    const watched = await bets.watchGaps(sql, share(LIMITS.BETS_SHARES.gaps)).catch(failed("gap check"));
+    const watched = await part(trail, "gap check", () => bets.watchGaps(sql, share(LIMITS.BETS_SHARES.gaps)).catch(failed("gap check")));
     // The forward record of outside sources: as many questions as its share of the run allows, each once a day.
-    const outside = await import("@/lib/outside-ledger.server").then((m) => m.markOutside(sql, end)).catch(failed("outside marks"));
+    const outside = await part(trail, "outside marks", () => import("@/lib/outside-ledger.server").then((m) => m.markOutside(sql, end)).catch(failed("outside marks")));
     // The reference chances and mismatch flags (betsmodel 2026-12-08), from the marks just written and Deribit's option
     // chain (at most two requests, at most every ten minutes). It asks neither exchange anything.
-    const models = left() < 8_000 ? "bet models skipped: out of time" : await import("@/lib/bet-models/reference.server").then((m) => m.runBetModels(sql)).catch(failed("bet models"));
+    const models = left() < 8_000 ? "bet models skipped: out of time" : await part(trail, "bet models", () => import("@/lib/bet-models/reference.server").then((m) => m.runBetModels(sql)).catch(failed("bet models")));
     // "What to buy and bet on" (picks round 2026-12-08): today's picks written once from the references just kept and
     // from the stored big-move and monthly lists, open picks graded from stored results, the page's picture kept. No request.
     // At most every ten minutes, like the references it reads.
-    const picks = left() < 6_000 ? "picks skipped: out of time" : !(await bets.claim(sql, "top-picks-run", 10)) ? "picks: ran recently" : await import("@/lib/top-picks.server").then((m) => m.runTopPicks(sql)).catch(failed("picks"));
+    const picks = left() < 6_000 ? "picks skipped: out of time" : await part(trail, "picks", async () => (!(await bets.claim(sql, "top-picks-run", 10)) ? "picks: ran recently" : await import("@/lib/top-picks.server").then((m) => m.runTopPicks(sql)).catch(failed("picks"))));
     // "What the media is saying" on the event cards (betsmedia 2026-12-08): the general-news feeds that are switched on, the
     // match of stored headlines to open events (at most every 30 minutes) and the day's forward record. Neither exchange is asked.
-    const media = left() < 12_000 ? "bet media skipped: out of time" : await import("@/lib/bet-media/media.server").then((m) => m.runBetMedia(sql, share(15_000))).catch(failed("bet media"));
+    const media = left() < 12_000 ? "bet media skipped: out of time" : await part(trail, "bet media", () => import("@/lib/bet-media/media.server").then((m) => m.runBetMedia(sql, share(15_000))).catch(failed("bet media")));
     // The strategy view's forward tests (registered 2026-12-06): quotes and trade tapes, at most every ten minutes. Runs
     // last, with what time is left, so it never squeezes the list refresh, grading or the outside marks.
-    const strategy = left() < 10_000 ? "strategy skipped: out of time" : await import("@/lib/bets-strategy.server").then((m) => m.collectStrategy(sql, share(25_000))).catch(failed("strategy"));
+    const strategy = left() < 10_000 ? "strategy skipped: out of time" : await part(trail, "strategy", () => import("@/lib/bets-strategy.server").then((m) => m.collectStrategy(sql, share(25_000))).catch(failed("strategy")));
     const note = `${refreshed} · ${fieldsKept} · ${listKept} · ${valueKept} · ${graded} · ${watched} · ${outside} · ${models} · ${picks} · ${media} · ${strategy}`;
     // The last five notes are kept so the health picture can show what the bets step last said, and when.
     try {
       const [kept] = await sql<{ value: unknown }>`select value from kv where key = 'bets-notes'`;
       const before = kept ? (typeof kept.value === "string" ? JSON.parse(kept.value) : kept.value) : [];
-      const next = [{ at: new Date().toISOString(), ok: true, note }, ...(Array.isArray(before) ? before : [])].slice(0, 5);
+      // audit19: with each part's seconds, slowest first (jobs/bets-parts.ts), so a slow part shows before it hangs a run.
+      const next = [{ at: new Date().toISOString(), ok: true, note, parts: partSeconds(trail) }, ...(Array.isArray(before) ? before : [])].slice(0, 5);
       await sql`insert into kv (key, value, at) values ('bets-notes', ${JSON.stringify(next)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
     } catch {
       // Keeping the note is a convenience; the run itself has finished.
