@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Weakness round 6: bet-news markets read per exchange and priced by need, a test-finder for builders",
+    changes: [
+      { kind: "data", text: "The exchange quotes that carry markets named in news stories now read each exchange's own newest story markets, up to a thousand, instead of one list of four hundred shared by both, so the markets a day old that are due their closing price are no longer left out." },
+      { kind: "data", text: "The free places in those quotes now go first to markets that still need a price for a recorded trade: a starting price in the first hour, a closing price a day on, or a starting price within the day. Markets already priced and not yet due wait their turn, with no extra requests." },
+      { kind: "feature", text: "The read-only count of story-market places now gives the true number of story markets when the list was cut, and how many places went to starting prices, closing prices and markets already priced." },
+      { kind: "fix", text: "A test now checks that the NFL schedule, the season record and the Props board spell all 32 teams alike, so a spelling drift can no longer drop a game from the Props board without anyone noticing." },
+      { kind: "fix", text: "A new helper lists the tests a change must run before it is pushed, including tests that read a whole folder and tests that reach the changed file through another file, so a check like the one that failed one build today is no longer missed." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Tabs, round 9: ticker links full-size taps on a phone, options trades as cards, more tables keep their headers",
     changes: [
       { kind: "fix", text: "On a phone, every stock ticker in a table opens its page with a full-size tap; most were 17 to 20 pixels tall, so the swing record's 400 picks were hard to tap." },
