@@ -4,6 +4,22 @@
 
 import { judgeQuotas, KEYED_SOURCES, type WindowCounts } from "./api-quotas.ts";
 import { flushNetMeter, netMeter } from "./net-meter.ts";
+import { OWNER_PAUSE_ON, OWNER_PAUSE_WORDS, OWNER_PAUSES } from "./ingest/refused-hosts.ts";
+
+/**
+ * audit18 (weak4 W4's carried item): the hosts the owner paused (ingest/refused-hosts.ts OWNER_PAUSES), named in the
+ * network block whether or not they were asked in the window. weak4 read 0 requests to both EIA hosts after the pause
+ * deployed, but "paused (owner 2026-12-24)" appeared nowhere in /api/health?detail=1: a paused host drops out of the
+ * tally (nothing is sent), and the gate's own count (`gated`) is this instance's only. Pure.
+ */
+export function ownerPausedList(gated: ReadonlyMap<string, number>, on: boolean = OWNER_PAUSE_ON): Array<{ host: string; since: string; state: string; why: string; stoppedHere: number }> {
+  if (!on) return [];
+  return OWNER_PAUSES.map((p) => ({ host: p.host, since: p.since, state: OWNER_PAUSE_WORDS, why: p.why, stoppedHere: gated.get(p.host) ?? 0 }));
+}
+/** The network block's sentence for the paused hosts, or "". */
+export function pausedSentence(paused: ReadonlyArray<{ host: string }>): string {
+  return paused.length ? ` ${paused.map((p) => p.host).join(" and ")}: ${OWNER_PAUSE_WORDS}, not asked by any route until the owner lifts the pause (not a refusal, not a failure).` : "";
+}
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 
@@ -49,8 +65,9 @@ export async function networkBlock(sql: Sql) {
     h[r.win] = { requests: Number(r.requests), refusals: Number(r.refusals), failures: Number(r.failures), cache_hits: Number(r.cache_hits), cache_misses: Number(r.cache_misses) };
   }
   const callers = await topCallers(sql);
+  const paused = ownerPausedList(meter.gated);
   const list = [...hosts.values()]
-    .map((h) => ({ host: h.host, lastHour: { requests: h.hour.requests, refusals: h.hour.refusals, failures: h.hour.failures }, lastDay: { requests: h.day.requests, refusals: h.day.refusals, failures: h.day.failures }, cacheHitRateDay: rate(h.day.cache_hits, h.day.cache_misses), callersDay: callers[h.host] ?? [] }))
+    .map((h) => ({ host: h.host, ...(paused.some((p) => p.host === h.host) ? { state: OWNER_PAUSE_WORDS } : {}), lastHour: { requests: h.hour.requests, refusals: h.hour.refusals, failures: h.hour.failures }, lastDay: { requests: h.day.requests, refusals: h.day.refusals, failures: h.day.failures }, cacheHitRateDay: rate(h.day.cache_hits, h.day.cache_misses), callersDay: callers[h.host] ?? [] }))
     .sort((a, b) => b.lastDay.requests - a.lastDay.requests);
   // Unlock round (2026-12-09): the owner's keys are saved under names of their own in mixed case, copied to the
   // proper names the first time any reader looks (env-alias.ts). On an instance where no reader had looked yet this
@@ -62,7 +79,7 @@ export async function networkBlock(sql: Sql) {
   return {
     text: error
       ? `The request tally could not be read: ${error}`
-      : `${sum("requests").toLocaleString("en-US")} outside requests counted in the last 24 hours to ${list.length} hosts (${sum("refusals")} refused, ${sum("failures")} failed). Counts are written by the collector's calls, so they are a floor. ${HOUR_WINDOW_NOTE}`,
+      : `${sum("requests").toLocaleString("en-US")} outside requests counted in the last 24 hours to ${list.length} hosts (${sum("refusals")} refused, ${sum("failures")} failed). Counts are written by the collector's calls, so they are a floor.${pausedSentence(paused)} ${HOUR_WINDOW_NOTE}`,
     level: watches.length ? "amber" : "green",
     watches,
     hosts: list,
@@ -72,6 +89,8 @@ export async function networkBlock(sql: Sql) {
     instance: { since: new Date(meter.startedAt).toISOString(), hosts: Object.fromEntries([...meter.instance].sort((a, b) => b[1].requests - a[1].requests).slice(0, 40)) },
     // Requests the refused-host gate stopped in this instance (never sent): host -> count (feeds round 4).
     gated: Object.fromEntries(meter.gated),
+    // audit18: the owner's paused hosts, always named (a paused host sends nothing, so it is absent from `hosts`).
+    paused,
   };
 }
 
