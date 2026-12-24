@@ -11,7 +11,8 @@ before each call):
 - 16:00Z: `/api/version`, `/api/bets14?mode=stance-ticks&dry=1`, `/api/bets14?mode=story-ticks&dry=1`.
 - 16:30Z: `/api/bets14?mode=challengers&dry=1`, `/api/jobs?runs=graders`, `/api/health?detail=1`,
   `/api/bets14?mode=stance-ticks&dry=1`.
-- LATE_READS
+- No read after 16:30Z: the coordinator asked for the hand-back at 20:55Z, before the 01:00Z 12-25 full-day reads the
+  brief set. Those reads (Pyth day, graders, first Weather/rain rows) are left to the integrator and the next round.
 - GitHub, for our own repository only: failed runs since 12-23 12:00Z, every run since 11:38Z by workflow,
   `--log-failed` for the reds, the nfl-season runs' logs (counts lines), the live-check artifact of run 51618769092
   (15:51Z, build 73397874), and CI for this branch.
@@ -177,15 +178,47 @@ count should show the places spreading; the exits line should show how many past
 
 ## W3: challengers
 
-LATE_W3
+16:30Z `/api/bets14?mode=challengers&dry=1` (counts only):
+
+| challenger | rows | due days | first made | last made |
+|---|---|---|---|---|
+| weak3 Weather | 38 | 1 | 15:38Z | 16:08Z |
+| weak3 Props | 78 | 5 | 07:07Z | 16:08Z |
+| weak4 Props (oursInj) | 52 | 4 | 08:37Z | 16:08Z |
+| weak4 Props, changed by the injury report | 2 | 1 | 08:37Z | 14:08Z |
+| weak4 Weather, gas, rain | 0 | 0 | | |
+
+- weak3 Weather's first rows came at 15:38Z, earlier than weak5 traced (a new ticker day's first write).
+- weak4 Weather 0 is its local-hour rule (15:38Z is 10:38 in New York). First rows expected about 00:10Z 12-25.
+- Rain v1 0 is expected: through 12-23, 8 days are left. It speaks from the first build that counts 12-24.
+- Gas 0: AAA is refused (item C) and EIA is paused (owner 12-24).
+- Not read: the 00:30Z 12-25 rows (hand-back came first).
 
 ## W4: Pyth
 
-LATE_W4
+16:30Z `/api/health?detail=1`, pyth.dourolabs.app (caller api:pyth-token only): last hour 9, last day 328. That compares
+with 44 to 52 an hour and 443 to 458 a day before weak5 (weak6's reads).
+- At 9 an hour a day would be about 216, still over the 150 target. The 328 includes the morning before 11:00Z.
+- The full-day read after 11:00Z 12-25 is not done (hand-back first).
+- Seen: Pyth Pro's REST host (pyth-lazer-0.dourolabs.app) refused 5 of 5 in the day, and health says Pyth Pro has
+  refused for 10 days (last answer 12-14 11:43Z). So the 328 tokens a day may feed a stream that is refused too.
+  No key shot shows a Pyth socket (the live check holds it, by weak5's design, so that is not proof).
+- Owner decisions on Pyth are pending; nothing changed.
 
 ## W5: the Kalshi graders
 
-LATE_W5
+16:30Z `/api/jobs?runs=graders` (48 h, 206 runs):
+
+| grader | clean | waits | followed | faults |
+|---|---|---|---|---|
+| grade crowd | 70 | 0 | 0 | 36 (last 06:39Z 12-24) |
+| grade props book | 86 | 16 | 0 | 0 |
+| grade props agree | 90 | 16 | 0 | 0 |
+| props gate | 8 | 0 | 0 | 0 |
+
+- 16 runs with two or more stops, 0 named as one wait. All 16 are before weak5. No new crowd fault since 06:39Z.
+- No Kalshi stop has happened since the crowd's opt-in deployed, so "followed" cannot show yet.
+- The full day after 48167bbd is not read (hand-back first).
 
 ## W6: red runs by cause
 
@@ -207,7 +240,6 @@ Failed runs (GitHub), 12-23 12:00Z to 16:51Z 12-24:
 
 No upgrade this round. Both causes are in other lanes' files (audit20's lane verdict, the coin page).
 
-LATE_W6
 
 ## Checks
 
@@ -219,6 +251,7 @@ LATE_W6
   - The whole branch before the exits count: 455 files (the finder's list), 91 batches. Normal: 3,271 passed, 0
     failed. Clock ahead: 3,271 passed, 0 failed.
   - After the last two commits: 12 files, 3 batches, 85 passed, 0 failed, both modes.
+- After the rebase onto dfd25842 (models1, sig7, audit20, e2e1 merged): 51 files (the tests naming each changed file, the ledger and list tests, fetch-guard, weak7-suite), 11 batches, 370 passed, 0 failed, normally and clock ahead. CI on the rebased head: see the hand-back report.
 - narrow-tsc: exit 0 (all changed TypeScript files; one earlier exit 2 on the test's union type, fixed).
 - CI for the branch: run 51628694667, success.
 - fetch-guard passes. No outside host was contacted from this Mac except our own site's routes and GitHub's API.
@@ -258,7 +291,15 @@ None new. Standing: weak6's nasdaqtrader question (audit20 built its clear route
 
 ## Next round (ranked)
 
-LATE_NEXT
+1. The full-day reads this round could not do (after 01:00Z / 11:00Z 12-25): Pyth day count; runs=graders;
+   challengers (weak4 Weather, rain v1, v2 once the normals are stored).
+2. Run `/api/bets14?mode=rain-normals` dry, then `write=1` once; check names and month totals; then the first v2 rows.
+3. W2 after deploy: stance-ticks ("came back without a two-sided quote", places spread) and story-ticks (quotes a run
+   back near 30; the exits line).
+4. W4: if Pyth Pro's stream is refused like its REST host, minting 300+ tokens a day buys nothing. Put that to the
+   owner with the live-check evidence.
+5. W6: the React #418 hydration error on markets:coin@phone, if it recurs (the tabs builder's files).
+6. W1: reach syncWatch as the last call on the slow Markets pages (the tabs lane).
 
 ## Changelog lines
 
