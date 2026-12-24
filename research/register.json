@@ -10680,6 +10680,20 @@
       "test": "None: counts and names compared with the expected answer. Changes no verdict, bar or grade.",
       "effective": "From registration. One read.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-24-sig8-first-one-class-records-read' (descriptive record)."
+    },
+    {
+      "id": "2026-12-24-audit21-gap-books-walked",
+      "registered": "2026-12-24",
+      "registeredAt": "2026-12-24T19:40Z",
+      "planItem": "audit21 data (round 10 of 30; owner yes 2026-12-24, item 1: the gap check walks the order books of stored-list pairs, about 60 more Kalshi orderbook requests a check, through the pacer and its cool-off, counted in dayByPath). Amendment to a descriptive record (no pass or fail).",
+      "amends": "2026-12-06-h10-gap-sightings (as amended by 2026-12-24-audit20-gap-sightings-at-size): which cross pairs the regular gap check counts as locking in money, and the dollars and outlay written for them (gap_log kind 'cross', copied to arb_sightings).",
+      "defect": "The live check read Kalshi's whole order book for at most 12 pairs a check (bets.server.ts DEPTH_READS), those with the biggest top-of-book gap times size. Every other listed pair with a live gap (the list holds 60) was walked on Kalshi's best price and the size standing at it alone, so a pair whose money sits a level or more down Kalshi's book was logged with its best-price stretch only, or not at all when that stretch alone was eaten by fees. At 19:30Z on 2026-12-24 the stored list had 56 gapped pairs; Kalshi's dayByPath held 191 orderbook requests in the last day.",
+      "rule": "Every listed pair with a live gap has Kalshi's book read (depth 25), in the same order (top-of-book gap times the smaller size, most first), one request each through the exchange pacer's 'other' share and its cool-off; the first refusal stops the reads, and so does the check's own time (2 s left). A pair not reached keeps the best-price walk. The walk itself (2026-12-24-audit20-gap-sightings-at-size) is unchanged. The check keeps how many books it read of how many it wanted and why it stopped, and the run note says it ('Kalshi books N of M').",
+      "effective": "Checks after a deploy carrying this entry. Spells already written stay as written.",
+      "unchanged": "Ladders, fields, the walk rule, the fees, the check's cadence, the spell rule, the table, the reading on 2027-03-06 and every other record.",
+      "lookahead": "None: the books are the ones on offer at the check.",
+      "expected": "Written first: a cross pair's logged dollars are never below what the best-price walk gave at the same quotes (a deeper book only adds levels behind the best price), so cross spells and their dollars rise or stay; Kalshi's '/markets/*/orderbook' rises from about 191 a day toward one request for each gapped listed pair a check (about 44 checks a day at 19:30Z on 2026-12-24), with no refusal from the extra reads. No outcome is predicted.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-24-audit21-gap-books-walked' (amendment, descriptive)."
     }
   ]
 }
