@@ -46,7 +46,11 @@ test("futures: the sessions table starts with 12 markets on a phone and keeps th
 
 test("text tables wider than a phone keep their first column in view", () => {
   assert.match(comp("analyst-insider-body.tsx"), /<table className="first-frozen w-full min-w-\[36rem\] text-left text-sm">/);
-  assert.match(comp("data-status.tsx"), /<table className="first-frozen w-full min-w-\[40rem\] text-left text-xs">\n\s*<thead className="sticky top-0 bg-surface text-muted">\n\s*<tr>\n\s*<th className="py-1 pr-2 font-medium">Provider<\/th>/);
+  assert.match(comp("data-status.tsx"), /<table className="first-frozen w-full min-w-\[40rem\] text-left text-xs">\n[^\n]*\n\s*<thead className="sticky top-0 z-10 bg-surface text-muted">\n\s*<tr>\n\s*<th className="py-1 pr-2 font-medium">Provider<\/th>/);
+  // model health: the name first (the one-word state was first), frozen, under a header that stays on top.
+  const mh = comp("model-health.tsx");
+  assert.match(mh, /<table className="first-frozen w-full min-w-\[44rem\] text-left text-xs">\n\s*<thead className="sticky top-0 z-10 bg-surface text-muted">\n\s*<tr>\n\s*<th className="py-1 pr-2 font-medium">Model or record<\/th>\n\s*<th className="py-1 pr-2 font-medium">State<\/th>/);
+  assert.ok(mh.indexOf("{r.name}") < mh.indexOf("{LEVEL_WORDS[r.level]}"), "the row's cells follow the header's order");
   const pm = comp("pm-edge.tsx");
   assert.equal((pm.match(/<table className="first-frozen /g) ?? []).length, 3);
   assert.match(pm, /<td className="py-2 pr-3 max-sm:max-w-\[10rem\]">\n\s*<span className="block">\{r\.question\}<\/span>/);

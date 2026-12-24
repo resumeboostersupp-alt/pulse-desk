@@ -31,11 +31,13 @@ export function ModelHealthBlock() {
       {view && <ReadAt prefix="Built from the stored grades " at={view.at} className="mb-1 block" />}
       {view && (
         <div className="max-h-[32rem] overflow-auto">
-          <table className="w-full min-w-[44rem] text-left text-xs">
-            <thead className="sticky top-0 bg-surface text-muted">
+          {/* tabs37: the model's name comes first and stays in view while its state, test and record scroll sideways on a
+              phone (the one-word state was first, so a frozen first column would have kept the wrong one). */}
+          <table className="first-frozen w-full min-w-[44rem] text-left text-xs">
+            <thead className="sticky top-0 z-10 bg-surface text-muted">
               <tr>
-                <th className="py-1 pr-2 font-medium">State</th>
                 <th className="py-1 pr-2 font-medium">Model or record</th>
+                <th className="py-1 pr-2 font-medium">State</th>
                 <th className="py-1 pr-2 font-medium">History test</th>
                 <th className="py-1 pr-2 font-medium">Live record</th>
                 <th className="py-1 font-medium">What needs a look</th>
@@ -44,11 +46,11 @@ export function ModelHealthBlock() {
             <tbody>
               {view.rows.map((r) => (
                 <tr key={r.id} className="border-t border-border align-top">
-                  <td className={`py-1 pr-2 ${LEVEL_STYLE[r.level] ?? ""}`}>{LEVEL_WORDS[r.level]}</td>
-                  <td className="py-1 pr-2">
+                  <td className="py-1 pr-2 max-sm:max-w-[9rem]">
                     {r.name}
                     <div className="text-muted">{GROUP_WORDS[r.group]}</div>
                   </td>
+                  <td className={`py-1 pr-2 ${LEVEL_STYLE[r.level] ?? ""}`}>{LEVEL_WORDS[r.level]}</td>
                   <td className="py-1 pr-2 text-muted">{r.history}</td>
                   <td className="py-1 pr-2 tabular-nums">{r.forward}</td>
                   <td className="py-1 text-muted">{r.flags.length ? r.flags.join("; ") : "–"}</td>

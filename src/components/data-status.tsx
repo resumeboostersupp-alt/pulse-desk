@@ -299,7 +299,8 @@ export function DataStatusBlock() {
           <div className="max-h-[28rem] overflow-auto">
             {/* tabs37: the provider stays in view while its key, limits and use scroll sideways on a phone. */}
             <table className="first-frozen w-full min-w-[40rem] text-left text-xs">
-              <thead className="sticky top-0 bg-surface text-muted">
+              {/* z-10: the header stays over the frozen provider cells when the list scrolls up inside its box. */}
+              <thead className="sticky top-0 z-10 bg-surface text-muted">
                 <tr>
                   <th className="py-1 pr-2 font-medium">Provider</th>
                   <th className="py-1 pr-2 font-medium">Key</th>
