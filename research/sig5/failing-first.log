@@ -1,0 +1,20 @@
+✔ picks readiness: the stock Picks notes are told from the bets run's (0.227041ms)
+✖ failing tests:
+✖ family BH file: sig-12 stays at p = 1 and the note says why (no p changed) (1.073792ms)
+✖ own costs beside the Opportunities and every-listing records: shown only from 10 graded sessions (24.192042ms)
+✖ picks budget: the month-end reads keep to the collector's deadline, at most 20 s (2.440083ms)
+✖ picks deadline: the next month's first NYSE session at 13:30 UTC (2026-12: 2027-01-04, not the 01-01 holiday) (38.935084ms)
+✖ picks: no live month-end is due until 2027-01-01; the history holds 2026-11 (why no rule flags are stored yet) (1008.861708ms)
+✖ short-interest grade job: a record is graded once at its 20th session, the cost from the entry close as stored, the placebo kept (831.54175ms)
+    actual: '2027-01-01T13:30:00.000Z',
+    expected: '2027-01-04T13:30:00.000Z',
+    actual: [ '2026-11', '2026-12', true, '2027-01-01T13:30:00.000Z' ],
+    expected: [ '2026-11', '2026-12', true, '2027-01-04T13:30:00.000Z' ],
+    actual: '// The collector and the grader.\n//\n// Each run stores the prices it sees, writes down the estimates the site is\n// showing right now, and grades the older ones whose outcome is known. An\n// estimate is always written before its outcome exists and is never edited\n// afterwards exce
+    expected: /picks: async \(until\) => \(await import\("@\/lib\/picks\.server"\)\)\.stepPicks\(sql, new Date\(\), \{ budgetMs: \(await import\("@\/lib\/sig5\/picks-budget"\)\)\.picksBudget\(until, Date\.now\(\)\) \}\)/,
+    actual: 0.005,
+    expected: 0.00875,
+    actual: 'BUY record so far (not judged until 2027-06-30 or 60 sessions): 10 of 12 sessions graded; liquid BUYs – vs SPY after costs over 20 sessions on 0 names; thin BUYs – (described only).',
+    expected: /At the site's own trading costs .*liquid BUYs \+1\.00% a name vs SPY over 20 sessions, over 10 sessions/,
+    actual: "Unscored primaries count as p = 1 (sig-02 and sig-15 from signals2's results file).",
+    expected: /sig-12 also counts as p = 1: sig2 scored it VOID/,
