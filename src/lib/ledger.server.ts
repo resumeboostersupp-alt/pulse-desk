@@ -1221,7 +1221,8 @@ export async function runBets(force = false, deadline = Date.now() + BETS_RUN_MS
     // The comparison of the two exchanges rides along, so a gap is written down within a quarter of an hour of opening.
     const watched = await part(trail, "gap check", () => bets.watchGaps(sql, share(LIMITS.BETS_SHARES.gaps)).catch(failed("gap check")));
     // The forward record of outside sources: as many questions as its share of the run allows, each once a day.
-    const outside = await part(trail, "outside marks", () => import("@/lib/outside-ledger.server").then((m) => m.markOutside(sql, end)).catch(failed("outside marks")));
+    // audit20: within its own share (function-limits.ts BETS_SHARES.outside), not the run's whole end.
+    const outside = await part(trail, "outside marks", () => import("@/lib/outside-ledger.server").then((m) => m.markOutside(sql, share(LIMITS.BETS_SHARES.outside))).catch(failed("outside marks")));
     // The reference chances and mismatch flags (betsmodel 2026-12-08), from the marks just written and Deribit's option
     // chain (at most two requests, at most every ten minutes). It asks neither exchange anything.
     const models = left() < 8_000 ? "bet models skipped: out of time" : await part(trail, "bet models", () => import("@/lib/bet-models/reference.server").then((m) => m.runBetModels(sql)).catch(failed("bet models")));

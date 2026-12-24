@@ -9,6 +9,8 @@ test("no budget can plan past the host's limit for one function", () => {
   assert.ok(L.BETS_RUN_MS <= L.TICK_MS);
   // The exchanges' steps and the forward record's reading, all run back to back at their full shares, fit in one run.
   const steps = L.BETS_SHARES.refresh + L.BETS_SHARES.grade + L.BETS_SHARES.gaps + L.OUTSIDE_RUN_MS;
+  // audit20: the outside marks' share is under their own ceiling.
+  assert.ok(L.BETS_SHARES.outside <= L.OUTSIDE_RUN_MS);
   assert.ok(steps <= L.BETS_RUN_MS, `${steps} > ${L.BETS_RUN_MS}`);
   assert.ok(L.BETS_SHARES.gradeFloor <= L.BETS_SHARES.grade);
   // Vercel Hobby: 300 s with Fluid compute, 60 s without; anything else is refused at deploy.
