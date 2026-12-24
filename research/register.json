@@ -10470,6 +10470,36 @@
       "survivors": "A name with no close at E+20 (delisted, merged, halted) is unlabelled and counted; the share is shown beside the figure.",
       "grader": "The collector's grade lane is full (lanes.test.ts), so no grading step is added to it. A read-only route (/api/jobs?mode=sig4-si-change) shows the records and what the grade would be; the writing grade job is added as its own job before the first report is due (about 20 sessions after the first entry).",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-24-sig4-si-change-forward' (forward record, running)."
+    },
+    {
+      "id": "2026-12-24-sig5-picks-first-session-deadline",
+      "registered": "2026-12-24",
+      "registeredAt": "2026-12-24T10:01Z",
+      "family": "sig5-2026-12-24",
+      "planItem": "sig5 round 5 (brief item 1: why the Picks month-end has stored nothing, so December's rule flags are stored at the 12-31 close). Amendment to the Picks engine's write deadline, entered before any live month-end was due (the history holds 2026-11; the first live month-end is 2026-12).",
+      "amends": "2026-12-02-picks-engine (forward: the lists are written before the next month's prices exist) and with it 2026-12-02-rule-sweep's forward amendment (the month's rule flags are stored by the same step): the latest moment a month's lists and flags may be written.",
+      "defect": "src/lib/picks.server.ts writeDeadline put the deadline at 13:30 UTC on the first WEEKDAY of the next month. On 2027-01-01 (a Friday and an NYSE holiday) that left 13.5 hours after the month flips (00:00 UTC) for every read of the month-end, although the first session of January opens on 2027-01-04 and no January price can exist before it. A single refusal from the price host pauses its reads for 24 hours, so one refusal in those 13.5 hours loses the month: December's BUY and AVOID lists and the first month of the rule sweep's forward record.",
+      "rule": "A month's lists and rule flags may be written until 13:30 UTC on the next month's first NYSE session (src/lib/nyse-calendar.ts), never after: before that session opens (09:30 New York is 13:30 UTC in summer, 14:30 UTC in winter), so no price of the new month exists. On a month whose first weekday is a session the deadline is unchanged.",
+      "effective": "From a deploy carrying this entry. For 2026-12: the deadline moves from 2027-01-01T13:30Z to 2027-01-04T13:30Z.",
+      "unchanged": "Everything the lists and flags are made from (month-end closes only), the score, the fit, the holding rules, costs, stops, grading, the 24-hour refusal pause, the judgement and its bar.",
+      "lookahead": "None added: between the old and the new deadline there is no NYSE session, so no price later than the month-end close can be read.",
+      "expected": "No stored row changes (no live month-end has been written). December's month-end has 3.5 days instead of 13.5 hours.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-24-sig5-picks-first-session-deadline' (amendment, running)."
+    },
+    {
+      "id": "2026-12-24-sig5-si-change-cost-close",
+      "registered": "2026-12-24",
+      "registeredAt": "2026-12-24T10:01Z",
+      "family": "sig5-2026-12-24",
+      "planItem": "sig5 round 5 (brief item 3: the grading job of the short-interest change record). Clarifying amendment, entered before any record of 2026-12-24-sig4-si-change-forward exists.",
+      "amends": "2026-12-24-sig4-si-change-forward (pass: the RISE arm's mean round-trip cost at the site's own line): which close sets each name's cost bracket.",
+      "defect": "The read-only dry run (src/lib/sig4/si-change.server.ts) priced each name's cost from its close on the split basis (close times adj_factor), which a later split rewrites: a $3 stock that later splits 1-for-10 reads $30 and is charged 0.5% instead of 2%.",
+      "rule": "A name's cost bracket uses its entry session's close as stored for that day (closes_daily.close, not multiplied by adj_factor); returns and volatility stay on the split basis as registered. The grading job writes each graded record once with this cost.",
+      "effective": "From a deploy carrying this entry; no record exists yet.",
+      "unchanged": "The question, arms, controls, horizon, labelled share, primary, pass bar, placebo, judging date and minimum reports.",
+      "lookahead": "Removes a latent one: a split after the entry can no longer change a name's cost.",
+      "expected": "No stored row changes (no record exists).",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-24-sig5-si-change-cost-close' (amendment, running)."
     }
   ]
 }
