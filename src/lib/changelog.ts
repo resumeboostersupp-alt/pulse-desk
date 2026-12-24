@@ -9,6 +9,22 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Data audit, round 8: every lane host declared, a refused exchange read no longer fails a lane, Economy board 1 Kalshi request instead of 10, ladder fees at size",
+    changes: [
+      { kind: "fix", text: "One refusal from an exchange during the bets run no longer marks that run failed and skips the next one; it is reported as a run cut short, as a pause after a refusal already was." },
+      { kind: "data", text: "Every news source the bets run reads for its media matching is now on the collector's lane map, and the two it shares with other lanes (Bing News and Alpaca) are read one request at a time across lanes." },
+      { kind: "data", text: "Every news feed the site reads is now on the collector's lane map, so health no longer flags press-release and central bank feeds as reached by an unlisted step." },
+      { kind: "fix", text: "The health page now warns about one collector lane overriding another only for real overrides since the lanes went on, not for old holds left by a stopped run." },
+      { kind: "data", text: "When the exchanges' run is stopped at its time limit, its note now names the part that was still running and how long the finished parts took, and every run keeps each part's seconds." },
+      { kind: "fix", text: "A source the site has stopped asking (refused for good or paused by the owner) can no longer raise a flapping alarm from the trouble that led to the stop." },
+      { kind: "fix", text: "The Best buys first-grade check now shows the newest ten recorded sessions, the ones whose grades come due, instead of the first ten ever written." },
+      { kind: "data", text: "The Economy board now reads all ten of its series' prices from Kalshi in one request instead of ten, keeping each series' list for up to three hours, so the exchange is asked far less often for the same cards." },
+      { kind: "fix", text: "The gaps list's ladder pairs now show what the pairs on offer lock in as one order a side, including pairs that pay at that size when one contract alone is eaten by fees." },
+      { kind: "fix", text: "The gaps list's yearly rate is now worked out on the money really tied up, price and both fees, and the page no longer says it leaves out Polymarket's fee." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Weakness round 6: bet-news markets read per exchange and priced by need, a test-finder for builders",
     changes: [
       { kind: "data", text: "The exchange quotes that carry markets named in news stories now read each exchange's own newest story markets, up to a thousand, instead of one list of four hundred shared by both, so the markets a day old that are due their closing price are no longer left out." },
