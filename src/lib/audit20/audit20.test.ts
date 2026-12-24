@@ -296,3 +296,20 @@ test("the gap record logs a ladder by what its pairs on offer lock in as one ord
   assert.equal(ladderLogRow(null), null);
   assert.match(read("src/lib/bets.server.ts"), /const row = ladderLogRow\(gap\.live\);/);
 });
+
+// ------------------------------------------------------------------ Edges: the 11:30Z bets window replays as cut short
+
+test("the 11:30Z bets note of 2026-12-24 (as kept) reads as degraded, not failed; another failure word still fails it", async () => {
+  const { laneVerdict } = await import("../jobs/lane-verdict.ts");
+  const { noteState } = await import("../collector-budget.ts");
+  // The kept note (kv bets-notes, 600 characters), read at 13:33Z on 2026-12-24.
+  const kept = "bets stored 0 Kalshi (0 pages, partial) and 12080 Polymarket (600 most traded events); an exchange refused a request; 57 closed bets taken off in 9s; 34 prices written down · question groups kept 14803 (9 closed) · list counts kept (100075 bets) · value: 1601 price points, 8 late entries, 0 late exits · graded by the grading job · gaps not checked: no pairs · outside: asked about 5 questions of 15 due in 7s, wrote 0 marks, 9 left for later (exchange refused); Kalshi 10 questions in 0 batched requests · bet models: 17 references (crypto 12, sports 5), 0 new today, 1 flagged (0 new) · picks: 1 b";
+  assert.equal(noteState(kept), "degraded");
+  const v = laneVerdict([{ name: "bets", note: kept, ran: true }]);
+  assert.equal(v.status, "degraded");
+  assert.deepEqual(v.fresh, []);
+  // The outside clause alone, and with a real failure beside it.
+  assert.equal(noteState("outside: asked about 5 questions of 15 due in 7s, wrote 0 marks, 9 left for later (exchange refused)"), "degraded");
+  assert.equal(noteState(`${kept} · strategy failed: Upstream 500`), "failed");
+  assert.equal(noteState("outside: Kalshi refused the request"), "failed", "only the outside marks' own clause is read as the pause");
+});
