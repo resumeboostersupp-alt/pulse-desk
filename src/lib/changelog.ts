@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Tabs, round 6: dividend calendar shows only dates ahead, shorter futures table on phones, old edge link works again",
+    changes: [
+      { kind: "fix", text: "Dividends › Next ex-dates now lists only ex-days still ahead; a stored estimate that has already passed shows a dash and says a new estimate comes with the payer's next read, so the table no longer leads with last week's dates." },
+      { kind: "fix", text: "On a phone, Futures › Context's sessions table starts with 12 markets and a Show all, so the page is a few screens long instead of a dozen." },
+      { kind: "fix", text: "On a phone, seven more wide tables keep each row's name in view while the figures scroll sideways: the futures sessions, the request budgets, the analyst and insider board, the edge tests and model health, which now puts the model's name first." },
+      { kind: "fix", text: "An old link to Track record's \"Do we have an edge?\" opens that table on the Tests page again instead of the page's first part." },
+      { kind: "fix", text: "On a phone, the Proof pages' row no longer says \"Proof\" twice and shows all four pages." },
+      { kind: "fix", text: "The daily site check names what makes a long phone page tall, part by part, and no longer counts tables inside their own scroll box." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Data audit, round 5: lanes stop only for new failures, true fee rounding, gap list after real fees",
     changes: [
       { kind: "fix", text: "The collector lanes no longer report a failure because Nasdaq refused the site on 12-08 (a standing refusal already decided); only a new failure stops them." },
