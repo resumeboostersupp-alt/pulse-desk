@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-24",
+    title: "Two small follow-ups: the Weather Service test version is counted daily, Coinbase-only coins keep each read",
+    changes: [
+      { kind: "data", text: "The daily challenger counts now include the new Weather test version that leans toward the Weather Service's forecast." },
+      { kind: "fix", text: "Coins priced only on Coinbase keep each run's reading at its own minute instead of one a day." },
+    ],
+  },
+  {
+    date: "2026-12-24",
     title: "Weakness round 7: normal rain fills the month past the forecast, a second NFL schedule build after night games, story exits timed from their entry",
     changes: [
       { kind: "data", text: "The site now has a one-time route that stores NOAA's 30-year normal rain for Los Angeles airport and Providence, so the monthly rain questions can be read against a normal month and not only the next week's forecast." },
