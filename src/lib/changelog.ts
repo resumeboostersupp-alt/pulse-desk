@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Buy signals, round 4: the value list read is the one in force that session, month-end lists counted on the right day, short-interest change record started",
+    changes: [
+      { kind: "fix", text: "Opportunities and Best buys now use the Undervalued list that was out before each day's close, never one built on later prices or filings, and each day's record names the list it used." },
+      { kind: "fix", text: "A monthly rule-sweep list can now only count for Best buys on the last trading day of its month, the close its history test used; before, it was dated to the day before the month began." },
+      { kind: "data", text: "Each day's Undervalued buys are now kept, so the list a past day used can be checked later." },
+      { kind: "model", text: "A new forward record tracks whether stocks with the biggest rise in short interest trail stocks that swing as much over the next 20 trading days. It is expected to show no edge and is judged once at the end of 2027." },
+      { kind: "feature", text: "The Best buys report card will show its results at the site's own trading costs (2% a round trip under $5, 1% from $5 to $10) beside the registered figures, once 10 days are graded." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Tabs, round 7: old edge link fixed live, browser warning fix that sticks, quiet note no longer covers text",
     changes: [
       { kind: "fix", text: "An old link to Track record's \"Do we have an edge?\" now opens that table on the live site; last round's fix worked only on a development build." },
