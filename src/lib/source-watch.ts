@@ -530,6 +530,11 @@ export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   "feed:s5-firms": 24,
   "feed:s5-openaq": 24,
   "feed:s5-courtlistener": 24,
+  // Free sources round 1 (2026-12-24): a few times each read cadence (12 h, 2 h, a day, 3 h).
+  "feed:s1-cflmi": 72,
+  "feed:s1-sleeper-trending": 24,
+  "feed:s1-sleeper-players": 72,
+  "feed:s1-rocketlaunch": 24,
   // etherscan1 (2026-12-20): gas and supply every 30 minutes, stablecoin mints every 3 hours (a day: the rule floor).
   "feed:s5-etherscan-chain": 24,
   "feed:s5-etherscan-stables": 24,

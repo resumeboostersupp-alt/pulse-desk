@@ -137,6 +137,10 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=ftd-on|ftd-off                 switches the SEC fails-to-deliver reader (history/ftd.server.ts; off until the owner decides).
 //   /api/jobs?datafound=j1|j5                     runs a registered stage C study from the store; kept in kv datafound-study:<id>.
 //   /api/jobs?mode=features-on|features-off       switches the shared feature table's nightly writer (features/write.server.ts).
+//   /api/jobs?mode=src1-probe&dry=1             free sources round 1: one read of each new source (Chicago Fed labour
+//                                                  table, Sleeper's add list, RocketLaunch.Live's next five), parsed and
+//                                                  printed, nothing stored; database window only (src1.server.ts).
+//   /api/jobs?mode=src1-on|src1-off               switches that round's readers (off until the probe has answered once).
 //   /api/jobs?mode=marketstack-on|marketstack-off switches the Marketstack step (marketstack.server.ts; paid plan, hard
 //                                                  stop at 97,000 requests a month counted in api_quota).
 //   /api/jobs?marketstack=probe                   at most 8 requests that say what the key can do; facts only kept.
@@ -922,6 +926,18 @@ export const Route = createFileRoute("/api/jobs")({
           if (modeArg === "features-on" || modeArg === "features-off") {
             const [{ getSql }, { setFeaturesMode }] = await Promise.all([import("@/lib/db"), import("@/lib/features/write.server")]);
             return Response.json({ ok: true, features: await setFeaturesMode(await getSql(), modeArg === "features-on") });
+          }
+          if (modeArg === "src1-probe" || modeArg === "src1-on" || modeArg === "src1-off") {
+            // Free sources round 1 (2026-12-24): the dry probe reads each new host once and stores nothing; the switch
+            // is one kv row. Inside the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const m = await import("@/lib/src1.server");
+            if (modeArg === "src1-probe") {
+              if (params.get("dry") !== "1") return Response.json({ ok: false, note: "the probe runs only as dry=1 (it stores nothing)" }, { status: 400 });
+              return Response.json(await m.probeSrc1(), { headers: { "cache-control": "no-store" } });
+            }
+            return Response.json(await m.setSrc1Mode(modeArg === "src1-on"), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "marketstack-on" || modeArg === "marketstack-off") {
             const [{ getSql }, { setMarketstackMode }] = await Promise.all([import("@/lib/db"), import("@/lib/marketstack.server")]);

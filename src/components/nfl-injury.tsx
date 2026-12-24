@@ -7,6 +7,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { Pill } from "@/components/ui/pill";
 import { ReadAt } from "@/components/ui/read-at";
+import { SleeperTrending } from "@/components/src1-readings";
 import { fmtSigned } from "@/components/ui/format";
 import { loadInjuryView, type BenefitCase, type Estimate, type InjuryRow, type InjuryView, type TeamInjuries, type TrailStep } from "@/lib/nfl-injury.functions";
 import { statusSince, statusSource } from "@/lib/nfl-injury";
@@ -237,6 +238,7 @@ export function InjuryNews() {
           </p>
         </div>
       </Fold>
+      <SleeperTrending />
     </section>
   );
 }

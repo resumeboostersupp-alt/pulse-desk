@@ -63,6 +63,11 @@ export const QUOTA_RULES: Readonly<Record<string, QuotaRule>> = {
   openaq: { id: "openaq", name: "OpenAQ", perMinute: 48, perDay: 400, providerLimit: 60 },
   // CourtListener: 5 a minute, 50 an hour, 125 a day; 2 a read every 2 hours (24 a day), stopped at 96.
   courtlistener: { id: "courtlistener", name: "CourtListener", perMinute: 4, perDay: 96, providerLimit: 125 },
+  // Free sources round 1 (2026-12-24; research/src1/audit.md): none publishes a number but Sleeper ("stay under 1000
+  // API calls per minute"); each cap is about twice the reader's own use and far under any published figure.
+  cflmi: { id: "cflmi", name: "Chicago Fed Labor Market Indicators", perMinute: 2, perDay: 4 },
+  sleeper: { id: "sleeper", name: "Sleeper", perMinute: 10, perDay: 40, providerLimit: 1000 },
+  rocketlaunch: { id: "rocketlaunch", name: "RocketLaunch.Live", perMinute: 2, perDay: 12 },
   // etherscan1 (2026-12-20): free plan 3 a second (180 a minute) and 100,000 a day; the site's cap is 60% of each
   // (100 a minute, 60,000 a day). The reader makes 2 requests every 30 minutes and 5 every 3 hours (136 a day).
   etherscan: { id: "etherscan", name: "Etherscan", perMinute: 100, perDay: 60_000, providerLimit: 100_000 },
