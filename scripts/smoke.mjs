@@ -47,6 +47,7 @@ import { MOVED_VIEWS, viewsOf } from "../src/lib/page-views.ts";
 import { SITE_MAP } from "../src/lib/site-map.ts";
 import { refusedHost } from "../src/lib/ingest/refused-hosts.ts";
 import { FIGURES_PER_PAGE, SETTLE_MS, compareFigure } from "../src/lib/figure-check.ts";
+import { pythTokenHold } from "./pyth-token-hold.mjs";
 import { SITE, VIEWPORTS, LOADING_LIMIT_MS, CONNECTION_LINE, buildTargets, swTargets, hostOf, isCancelled, parseAllowlist, summarize, forSite, markdown, buildMatches, linkProblems, shotFile, serverFnNames, needsRetry, withRetry, warmTargets, wantedSections, missingAfterHeld } from "./smoke-lib.mjs";
 
 const env = process.env;
@@ -90,6 +91,8 @@ const stopped = new Set();
 // hosts that refused it, e.g. SMOKE_HOLD_HOSTS=kraken.com after Kraken's 429 of 2026-12-13.
 const held = (env.SMOKE_HOLD_HOSTS || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 const siteHost = hostOf(base);
+// weak5 W4: one real Pyth token request a run (scripts/pyth-token-hold.mjs).
+const pythHold = pythTokenHold(siteHost);
 const blockOutside = env.SMOKE_BLOCK_OUTSIDE === "1";
 const isHeld = (h) => (blockOutside && h !== siteHost) || stopped.has(h) || held.some((x) => h === x || h.endsWith(`.${x}`));
 /** Set when the site itself answered 429: the run stops loading pages (one reader per host). */
@@ -544,6 +547,8 @@ async function loadOne(browser, target, vp, opts = {}) {
       rec.refusedTried.push(u.slice(0, 200));
       return route.abort("blockedbyclient");
     }
+    // weak5: the site's Pyth token route once a run (scripts/pyth-token-hold.mjs); later loads get its own 204.
+    if (pythHold.decide(u) === "hold") return route.fulfill({ status: 204, headers: { "cache-control": "no-store" } });
     return route.continue();
   });
   // Outside sockets are held: the page sees a socket that never answers; nothing leaves the browser.
@@ -907,6 +912,7 @@ async function main() {
   }
   await browser.close();
   if (siteRefused) console.log(`the site answered 429 (${siteRefused}): stopped loading pages`);
+  console.log(pythHold.note());
 
   const allowPath = new URL("./smoke-allowlist.json", import.meta.url);
   const allow = parseAllowlist(existsSync(allowPath) ? JSON.parse(readFileSync(allowPath, "utf8")) : [], new Date().toISOString().slice(0, 10));
