@@ -42,14 +42,30 @@ export async function readRainNormals(sql: Sql, now = Date.now()): Promise<Recor
   }
 }
 
-type StationLine = { station: string; ghcnd: string; url: string; stored: boolean; name: string | null; days: number; monthTotals: Record<string, number> | null; note?: string };
+export type StationLine = { station: string; ghcnd: string; url: string; stored: boolean; name: string | null; days: number; monthTotals: Record<string, number> | null; note?: string };
 
 const lineOf = (station: string, n: (RainNormals & { at?: string }) | undefined): StationLine => {
   const { ghcnd } = RAIN_NORMALS_STATIONS[station];
   return { station, ghcnd, url: rainNormalsUrl(ghcnd), stored: !!n, name: n?.name ?? null, days: n ? Object.keys(n.mtd).length : 0, monthTotals: n ? monthTotals(n) : null };
 };
 
-export async function rainNormalsJob(sql: Sql, opts: { write: boolean; now?: number; fetch?: FetchLike }) {
+export type RainNormalsAnswer = {
+  ok: boolean;
+  dry: boolean;
+  host: string;
+  dataset: string;
+  dataType: string;
+  paused: string | null;
+  asked: number;
+  /** Dry: how many requests write=1 would make now. */
+  wouldAsk?: number;
+  /** Write: how many stations were stored by this call. */
+  stored?: number;
+  stations: StationLine[];
+  note: string;
+};
+
+export async function rainNormalsJob(sql: Sql, opts: { write: boolean; now?: number; fetch?: FetchLike }): Promise<RainNormalsAnswer> {
   const now = opts.now ?? Date.now();
   const { store, tempPausedAt } = await readStore(sql);
   store.stations ??= {};
