@@ -94,6 +94,16 @@ export const Route = createFileRoute("/api/collect")({
             const r = await (await import("@/lib/audit17/weather-forward-clear.server")).weatherForwardClear(await getSql(), { dry: params.get("dry") !== "0", host: params.get("host") });
             return Response.json(r, { status: r.ok ? 200 : 400, headers: { "cache-control": "no-store" } });
           }
+          // audit20 (owner yes 2026-12-24, once): www.nasdaqtrader.com's self-pause (kv halts-state) cleared by hand. Database
+          // window only; dry unless &dry=0, and a write names the pause it clears (&since=, to the minute). A second clear is
+          // refused. The stop-on-refusal rule is unchanged: a new refusal pauses both readers again.
+          if (params.get("only") === "halts-clear") {
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, why: "outside the database window" }, { status: 409 });
+            const { getSql } = await import("@/lib/db");
+            const r = await (await import("@/lib/audit20/halts-clear.server")).haltsClear(await getSql(), { dry: params.get("dry") !== "0", since: params.get("since") });
+            return Response.json(r, { status: r.ok ? 200 : 400, headers: { "cache-control": "no-store" } });
+          }
           if (params.get("only") === "db-audit") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/db-audit.server")).auditDatabase(await getSql())); }
           // The owner's single retry of OCC after a refusal (see retryOccOnce): one read, a new refusal is recorded again.
           if (params.get("only") === "occ-retry") {
