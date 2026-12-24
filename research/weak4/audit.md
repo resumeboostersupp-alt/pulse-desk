@@ -150,6 +150,10 @@ Audited at 06:00Z (weak3 deployed ~05:40Z), last day:
   each 3 asked / 3 refused, unchanged, and the pause words did not appear. Not confirmed this round. The first clean
   read is a snapshot asOf after 07:00Z. If EIA is still asked then, weak3's pause is not reaching the callers. The
   callers named in health are tick 28, two page functions 17 and 3, collect 3, and the bets lane 2.
+- Re-read at 07:00Z (snapshot asOf 06:41Z, so lastHour is 06:00 to 06:41Z, all after the deploy): api.eia.gov 0
+  asked, www.eia.gov 0, ir.eia.gov 0. **EIA: 0 sent.** The words "paused (owner 2026-12-24)" still do not appear
+  anywhere in /api/health?detail=1, and network.gated is empty. The pause works; health does not yet say so. Next
+  round, W4 item 1.
 
 Code: none. Owner decision 1 is "keep the key, EIA stays paused in code". OWNER_PAUSE_ON stays true.
 
@@ -255,7 +259,7 @@ to 0. A Kalshi 5xx or timeout still goes red, as it should. Not verified until d
   2. Re-read Props season-record age (13 to 17 h) and whether a fresher copy is stored.
   3. Fold the duplicated spelling map into one module.
 - W4:
-  1. Confirm EIA lastHour 0/0 and the pause words in health.
+  1. Health should say "paused (owner 2026-12-24)" for both EIA hosts (0 sent is confirmed; the words are absent).
   2. Pyth mints a day before/after (target: under 150).
 - W5:
   1. "grade crowd" in stepOfNote once audit17 merges.
