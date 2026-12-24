@@ -5,6 +5,7 @@ import { loadPropsStored, type PropsBookPair, type PropsStored } from "@/lib/pro
 import { propsGate } from "@/lib/props-gate-results";
 import { propsSportsbookLine } from "@/lib/props-sportsbook-line-results";
 import { Fold } from "@/components/ui/fold";
+import { PhoneList } from "@/components/ui/phone-list";
 import { Figures } from "@/components/test-figures";
 
 // What the site has stored for its two player-prop tests: a sportsbook's line beside the exchange's price for the
@@ -27,8 +28,26 @@ const settledWord = (p: Pick<PropsBookPair, "graded" | "hit" | "result">) => (!p
 
 function PairsTable({ pairs }: { pairs: PropsBookPair[] }) {
   return (
-    // tabs40: hundreds of player pairs (props/all, live check): the table scrolls in its own box with its header in view.
-    <div className="max-h-[70vh] overflow-auto" tabIndex={0} aria-label="Exchange and sportsbook pairs, scrolls">
+    <>
+    {/* tabs41: on a phone each pair is a card (player and number, the exchange's price beside the sportsbook's chance,
+        the game and whether it settled), the first ten with "Show all"; the eight-column table scrolled sideways there. */}
+    <PhoneList first={10} total={pairs.length} noun="pairs" className="divide-y divide-border text-xs sm:hidden">
+      {pairs.map((p) => (
+        <li key={p.subject} className="py-1.5" data-phone-card="props-pair">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="min-w-0"><span className="font-medium">{text(p.player)}</span> <span className="text-muted">{[p.team, p.pos].filter(Boolean).join(" · ")}</span></span>
+            <span className="shrink-0 text-muted">{settledWord(p)}</span>
+          </div>
+          <p>{p.threshold != null ? `${p.threshold} or more` : "–"} {statWord(p.stat)} <span className="text-muted">(book line {p.bookLine != null ? p.bookLine : "–"})</span></p>
+          <p className="font-mono">
+            exchange {centsOf(p.crowd)} <span className="text-muted">({centsOf(p.bid)} to {centsOf(p.ask)})</span><span className="font-sans"> · sportsbook </span>{chance(p.book)}
+          </p>
+          <p className="text-muted">{text(p.game)}, {p.week != null ? `week ${p.week}` : "–"}, {hours(p.hoursBefore)} before kickoff</p>
+        </li>
+      ))}
+    </PhoneList>
+    {/* tabs40: hundreds of player pairs (props/all, live check): the table scrolls in its own box with its header in view. */}
+    <div className="hidden max-h-[70vh] overflow-auto sm:block" tabIndex={0} aria-label="Exchange and sportsbook pairs, scrolls">
       <table className="w-full text-left text-xs">
         <thead className="sticky top-0 z-10 bg-surface text-muted">
           <tr>
@@ -80,6 +99,7 @@ function PairsTable({ pairs }: { pairs: PropsBookPair[] }) {
         </tbody>
       </table>
     </div>
+    </>
   );
 }
 

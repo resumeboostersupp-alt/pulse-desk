@@ -6512,7 +6512,9 @@ function PickPair({ crowd, crowdSub, ours, oursSub, differs, note, group }: { cr
   // tabs38: data-pick-pair names the group, so the live check's key shots can photograph the Weather card (weather-pick).
   return (
     <div className="mb-3" data-pick-pair={group ?? ""}>
-      <div className="grid grid-cols-2 gap-2">
+      {/* tabs41: items-start: a short Crowd pick box no longer stretches to its neighbour's height (key shot weather-pick@phone,
+          live check 51569763880: about 80 px of empty box under "71% at today's prices"). */}
+      <div className="grid grid-cols-2 items-start gap-2">
         <div className="rounded-lg border border-border px-3 py-2">
           <p className="text-xs uppercase tracking-wider text-muted">Crowd pick</p>
           <p className="mt-0.5 break-words font-mono text-base text-primary">{crowd}</p>
@@ -6543,7 +6545,7 @@ function EconPicks({ event }: { event: EconEvent }) {
   const own = fromSource && !ours.partial;
   return (
     <div className="mb-3">
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 items-start gap-2">
         <div className="rounded-lg border border-border px-3 py-2">
           <p className="text-xs uppercase tracking-wider text-muted">Crowd pick</p>
           <p className="mt-0.5 font-mono text-lg text-primary">{crowdText}</p>

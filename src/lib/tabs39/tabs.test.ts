@@ -101,7 +101,8 @@ test("four long tables scroll in their own box with the header kept in view", ()
     // tabs40: on a phone the two options tables are cards; the boxed table is drawn from the small width up (hidden sm:block).
     ["options-big.tsx", /<div className="mt-2 hidden max-h-\[75vh\] overflow-auto sm:block" tabIndex=\{0\} aria-label="Big and unusual calls, scrolls">\n\s+<table className="w-full text-left text-sm">\n\s+<thead className="sticky top-0 z-10 bg-surface text-xs text-muted">/, /./],
     ["options-unusual.tsx", /<div className="hidden max-h-\[75vh\] overflow-auto sm:block" tabIndex=\{0\} aria-label="Unusual options, scrolls">\n\s+<table className="unusual-table w-full text-left text-sm">\n\s+<thead className="sticky top-0 z-10 bg-surface text-xs text-muted">/, /<\/table>\n\s+<\/div>\n\s+\{noOwnAvg &&/],
-    ["challenge.tsx", /<div className="max-h-\[70vh\] overflow-auto" tabIndex=\{0\} aria-label="Every pretend trade, scrolls">\n\s+<table className="w-full text-left text-xs">\n\s+<thead className="sticky top-0 z-10 bg-surface text-\[11px\] uppercase tracking-wider text-muted">/, /./],
+    // tabs41: a computer's box (a phone draws the trades as one line each).
+    ["challenge.tsx", /<div className="hidden max-h-\[70vh\] overflow-auto sm:block" tabIndex=\{0\} aria-label="Every pretend trade, scrolls">\n\s+<table className="w-full text-left text-xs">\n\s+<thead className="sticky top-0 z-10 bg-surface text-\[11px\] uppercase tracking-wider text-muted">/, /./],
     ["cheap-context.tsx", /<div className="mt-3 hidden max-h-\[75vh\] overflow-auto sm:block" tabIndex=\{0\} aria-label="Flags still running, scrolls">\n\s+<table className=\{`w-full text-sm/, /<thead className="sticky top-0 z-20 bg-surface">/],
   ];
   for (const [f, box, more] of cases) {

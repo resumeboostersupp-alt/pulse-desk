@@ -10,6 +10,7 @@ import { loadChallenge, type ChallengeResult } from "@/lib/challenge.functions";
 import { challengeResults } from "@/lib/challenge-results";
 import { outsideCheck } from "@/lib/outside-check";
 import { Fold } from "@/components/ui/fold";
+import { PhoneList } from "@/components/ui/phone-list";
 import { NOW_HEADER_TITLE, NowCell } from "@/components/ui/now-cell";
 import { AnswerLine } from "@/components/ui/answer-line";
 import { ChallengeAgainstRule } from "@/components/proof-tabs";
@@ -186,7 +187,29 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
               <p className="text-xs text-muted">{result?.holdings.length} {account.rule === "funds" ? "funds in equal amounts" : "stocks in equal shares"}, set at the end of {account.asOf}{account.cash > 0.005 ? `, with ${money(account.cash)} in cash` : ""}. Re-set {account.rebalances} time{account.rebalances === 1 ? "" : "s"}.{account.unpriced ? ` ${account.unpriced} had no price at the last close and ${account.unpriced === 1 ? "is" : "are"} carried at the last price seen.` : ""}</p>
             </div>
           </div>
-          <div className="overflow-x-auto">
+          {/* tabs41: on a phone each holding is a card (name as a full-size button, worth, change since bought, share of the
+              account, then shares, paid and last close); the eight-column table scrolled sideways there. */}
+          <ul className="divide-y divide-border text-xs sm:hidden" data-phone-cards="challenge-holdings">
+            {(result?.holdings ?? []).slice(0, all ? 500 : 15).map((h) => {
+              const change = h.paid > 0 && Number.isFinite(h.price) ? signed(h.price / h.paid - 1) : "–";
+              return (
+                <li key={h.symbol} className="px-4 py-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <button type="button" onClick={() => onOpen(h)} className="flex min-h-11 min-w-0 flex-1 items-center gap-1 text-left text-sm">
+                      <span className="font-mono font-semibold">{h.symbol}</span> <span className="truncate text-muted">{h.name}</span>
+                    </button>
+                    <span className="shrink-0 text-right font-mono">{money(h.value)} <span className={toneOfText(change)}>{change}</span></span>
+                  </div>
+                  <p className="font-mono text-muted">
+                    {h.shares.toFixed(4)} shares, paid {money(h.paid)}, last {money(h.price)}<span className="font-sans"> · </span>{holdingsTotal > 0 && Number.isFinite(h.value) ? `${((h.value / holdingsTotal) * 100).toFixed(1)}%` : "–"}<span className="font-sans"> of the account</span>
+                  </p>
+                  <NowCell id={h.symbol} inline />
+                  {account.rule !== "funds" && <StockFactsFor symbol={h.symbol} className="mt-1 font-sans" />}
+                </li>
+              );
+            })}
+          </ul>
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full text-left text-sm">
               <thead className="text-[11px] uppercase tracking-wider text-muted">
                 <tr className="border-b border-border">
@@ -257,8 +280,27 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
           )}
           <Fold summary="Every pretend trade" hint={`${trades.length} on record, newest first${trades.length >= 400 ? " (only the latest 400 are kept)" : ""}`} className="border-t border-border">
             {trades.length ? (
-              // tabs39: up to 400 trades: the table scrolls in its own box with its header kept in view.
-              <div className="max-h-[70vh] overflow-auto" tabIndex={0} aria-label="Every pretend trade, scrolls">
+              <>
+              {/* tabs41: on a phone each trade is one line (day, bought or sold, symbol, shares at price, amount and cost), the
+                  newest ten first with "Show all"; the seven-column table scrolled sideways there. */}
+              <PhoneList first={10} total={trades.length} noun="trades" className="divide-y divide-border text-xs sm:hidden">
+                {[...trades].reverse().map((t, k) => {
+                  const amount = t.shares * t.price;
+                  return (
+                    <li key={`${t.day}-${t.symbol}-${t.side}-${k}`} className="py-1.5" data-phone-card="challenge-trade">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span><span className="font-mono text-muted">{t.day}</span> {t.side === "buy" ? "Bought" : "Sold"} <span className="font-mono font-semibold">{t.symbol}</span></span>
+                        <span className="font-mono">{Number.isFinite(amount) ? money(amount) : "–"}</span>
+                      </div>
+                      <p className="font-mono text-muted">
+                        {Number.isFinite(t.shares) ? t.shares.toFixed(4) : "–"} at {Number.isFinite(t.price) ? money(t.price) : "–"}<span className="font-sans"> · cost </span>{Number.isFinite(amount) ? money(amount * CHALLENGE_COST) : "–"}
+                      </p>
+                    </li>
+                  );
+                })}
+              </PhoneList>
+              {/* tabs39: up to 400 trades: the table scrolls in its own box with its header kept in view. */}
+              <div className="hidden max-h-[70vh] overflow-auto sm:block" tabIndex={0} aria-label="Every pretend trade, scrolls">
                 <table className="w-full text-left text-xs">
                   <thead className="sticky top-0 z-10 bg-surface text-[11px] uppercase tracking-wider text-muted">
                     <tr>
@@ -286,6 +328,7 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
                   </tbody>
                 </table>
               </div>
+              </>
             ) : (
               <p className="text-xs text-muted">No trade is on record yet.</p>
             )}
