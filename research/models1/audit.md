@@ -138,11 +138,22 @@ Both are read-only. Nothing in this round writes on a dry route.
 
 ## Checks
 
-- Related tests: `node scripts/related-tests.mjs` (413 files: the related tests, their importers' tests, test-list,
-  test-figures, the test-ledger tests and every scripts/*.test.mjs), in batches of 12 under scripts/no-real-fetch.mjs,
-  normally and with scripts/clock-ahead.mjs. Results are in the hand-back report.
-- `node scripts/narrow-tsc.mjs` on the changed files: in the hand-back report.
-- Failing first: research/models1/failing-first.log (4 of 8 fail on main's files).
+- Related tests (`node scripts/related-tests.mjs`): 413 files before the last rebase and 417 after. They are the
+  related tests, their importers' tests, test-list, test-figures, the test-ledger tests and every scripts/*.test.mjs.
+  All ran in batches of 12 under scripts/no-real-fetch.mjs, normally (35 batches) and with scripts/clock-ahead.mjs
+  (35 batches, after the rebase onto d60e0984).
+  - Normal: 3,021 passed, 3 failed. Ahead: 3,054 passed, 1 failed.
+  - All four failures are timing tests, failing while the machine's load average was 30 to 96:
+    - audit18's host-lock note: "0.3 s behind its own" appeared.
+    - host-lease's 250 ms gap: "starts 194 ms apart".
+    - ux1's 3-second replay: 6,640 ms. It also failed on main's files under the same load (4,042 and 3,160 ms).
+  - Re-run alone at load 6.6, each passes: ux1 18 of 18, host-lease 7 of 7 normally and 7 of 7 ahead, audit18's
+    suite. audit18 also passed twice on the branch and twice on a clean main.
+- At low load: scripts/models1-suite (2 of 2), test-list, test-figures, test-ledger and tabs41 all pass.
+- `node scripts/narrow-tsc.mjs`: exit 0. It checked 7 changed TypeScript files: desk.tsx, ledger.server.ts,
+  test-ledger.ts and the four models1 files.
+- Failing first: research/models1/failing-first.log. 4 of 8 tests fail on main's desk.tsx, test-ledger.ts and
+  ledger.server.ts; all 8 pass on the branch.
 - The diff was grepped for personal names, local paths and mail addresses: none.
 
 ## Changelog lines
