@@ -308,7 +308,9 @@ export function CheapSweepCard() {
   const v = useFeed(useServerFn(loadCheapSweepView));
   return (
     <Panel title="Stocks with persistent delivery failures (Reg SHO threshold list)" intro="Nasdaq-listed stocks where trades have repeatedly failed to settle. Mostly small companies and leveraged funds.">
-      <FeedBlock title="Nasdaq threshold list" feed={pick(v, "threshold")} href={REGSHO_PAGE}>
+      {/* tabs42: held while read on a phone (it grew 60 -> 594 px and pushed the trials card: cheap/more@phone moved 0.083,
+         live check 51589205865). */}
+      <FeedBlock title="Nasdaq threshold list" feed={pick(v, "threshold")} href={REGSHO_PAGE} hold="min-h-[36rem] sm:min-h-0">
         {(d) => (
           <div className="space-y-2 text-sm">
             <p>

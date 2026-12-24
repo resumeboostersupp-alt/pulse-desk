@@ -345,7 +345,9 @@ function StatGrid({ title, rows, note, loading }: { title: string; rows: Array<{
         <span className="font-medium">Up or down? These figures cannot tell you.</span> <span className="text-muted">They say what the company or market is, not where its price goes; none has passed a test on this site as a sign of direction.</span>
       </p>
       {shown.length ? (
-        <dl className="mt-3 grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-border bg-border text-xs min-[420px]:grid-cols-2 lg:grid-cols-3">
+        // tabs42: two columns from the phone up (one column drew seven short figures 1 per row: about 400 px of a
+        // stock page on a phone; markets:stock@phone 13,643 px, live check 51589205865).
+        <dl className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border text-xs lg:grid-cols-3" data-stat-grid>
           {shown.map((r) => (
             <div key={r.label} className="min-w-0 bg-surface px-3 py-2" title={r.hover}>
               <dt className="text-[11px] uppercase tracking-wider text-muted">{r.label}</dt>

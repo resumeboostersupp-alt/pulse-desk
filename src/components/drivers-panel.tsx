@@ -521,7 +521,7 @@ export function DriversBoard({ list, onOpen }: { list: List; onOpen?: Open }) {
               {stocks.slice(0, shown).map((r) => (
                 <li key={r.d.symbol} className="rounded-lg border border-border p-2.5 text-sm">
                   <div className="flex items-baseline justify-between gap-2">
-                    <button type="button" className="font-mono font-semibold hover:underline" onClick={() => onOpen?.({ id: r.d.symbol, name: r.d.name, kind: "equity" })}>{r.d.symbol}</button>
+                    <button type="button" className="cell-tap font-mono font-semibold hover:underline" onClick={() => onOpen?.({ id: r.d.symbol, name: r.d.name, kind: "equity" })}>{r.d.symbol}</button>
                     <span className="font-mono">{price(r.d.price?.v)} <span className={toneOfText(signed(r.d.chg?.v))}>{signed(r.d.chg?.v)}</span></span>
                   </div>
                   <p className="truncate text-xs text-muted">{r.d.name}</p>
@@ -600,7 +600,7 @@ function RowView({ r, under10, open, onToggle, onOpen, macro, ranks }: { r: Row;
         <td className="py-1.5 pr-3">
           <span className="inline-flex items-center gap-1">
             <WatchStar symbol={r.d.symbol} name={r.d.name} kind="equity" />
-            <button type="button" className="font-semibold hover:underline" onClick={() => onOpen?.({ id: r.d.symbol, name: r.d.name, kind: "equity" })}>{r.d.symbol}</button>
+            <button type="button" className="cell-tap font-semibold hover:underline" onClick={() => onOpen?.({ id: r.d.symbol, name: r.d.name, kind: "equity" })}>{r.d.symbol}</button>
           </span>
           <div className="max-w-[12rem] truncate text-muted" title={`${r.d.name} · ${r.d.sector ?? dash}`}>{r.d.name}</div>
         </td>

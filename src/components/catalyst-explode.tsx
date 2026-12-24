@@ -54,7 +54,7 @@ export function ExplodeNext({ onOpen }: { onOpen?: Open }) {
                 <li key={r.symbol} className="px-4 py-2 text-xs sm:px-5">
                   <div className="flex flex-wrap items-baseline gap-x-2">
                     <span className="w-6 text-right tabular-nums text-muted">{r.rank}</span>
-                    {onOpen ? <button type="button" className="font-mono text-sm font-semibold hover:underline" onClick={() => onOpen(r.symbol)}>{r.symbol}</button> : <span className="font-mono text-sm font-semibold">{r.symbol}</span>}
+                    {onOpen ? <button type="button" className="cell-tap font-mono text-sm font-semibold hover:underline" onClick={() => onOpen(r.symbol)}>{r.symbol}</button> : <span className="font-mono text-sm font-semibold">{r.symbol}</span>}
                     <span className="text-muted">report {r.reportDate}{r.topFifth ? " · top fifth" : ""}</span>
                     <span className="ml-auto font-mono tabular-nums" title="Base rate x the lit factors: a ranking number, not a probability for this stock">score {pc(r.score)}</span>
                   </div>
@@ -97,7 +97,7 @@ export function JustHappened({ onOpen }: { onOpen?: Open }) {
           {just.slice(0, 25).map((j) => (
             <li key={`${j.chip.symbol}:${j.chip.type}`} className="px-4 py-2 text-xs sm:px-5">
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                {onOpen ? <button type="button" className="font-mono text-sm font-semibold hover:underline" onClick={() => onOpen(j.chip.symbol)}>{j.chip.symbol}</button> : <span className="font-mono text-sm font-semibold">{j.chip.symbol}</span>}
+                {onOpen ? <button type="button" className="cell-tap font-mono text-sm font-semibold hover:underline" onClick={() => onOpen(j.chip.symbol)}>{j.chip.symbol}</button> : <span className="font-mono text-sm font-semibold">{j.chip.symbol}</span>}
                 <CatalystTypeChip chip={j.chip} showDay ctx={{ price: j.price }} />
                 {j.reaction != null ? <span className={`font-mono tabular-nums ${j.reaction > 0 ? "text-up" : j.reaction < 0 ? "text-down" : "text-muted"}`}>{j.reaction > 0 ? "+" : ""}{pc(Math.exp(j.reaction) - 1)} since</span> : null}
               </div>

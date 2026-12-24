@@ -18,7 +18,8 @@ test("tap size: a ticker link alone in a table cell gets 44 px on both sides on 
   const css = repo("src/styles.css");
   const link = comp("ui/site-link.tsx");
   // Positive control: TickerLink's class carries "no-underline", which the older rule's [class*="underline"] test excludes.
-  assert.match(link, /className=\{`font-mono no-underline \$\{className\}`\}/);
+  // tabs42: TickerLink also carries cell-tap (the same size when the link shares its cell); no-underline stays.
+  assert.match(link, /className=\{`cell-tap font-mono no-underline \$\{className\}`\}/);
   assert.ok("font-mono no-underline".includes("underline"), "the substring test the older rule uses matches no-underline");
   const rule = css.match(/main td > a\[href\]\[class\*="no-underline"\]:only-child \{([^}]*)\}/);
   assert.ok(rule, "the tabs40 rule is in styles.css");

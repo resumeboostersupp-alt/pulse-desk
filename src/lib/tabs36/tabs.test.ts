@@ -130,5 +130,6 @@ test("the squeeze watch's main table: figures right-aligned, the stock's name fr
   assert.equal((t.match(/className=\{thR\}/g) ?? []).length, 7);
   assert.equal((t.match(/py-1\.5 pr-3 text-right tabular-nums/g) ?? []).length, 7);
   assert.match(t, /<th className=\{`\$\{th\} sticky left-0 z-10 bg-surface`\} colSpan=\{2\}>Stock<\/th>/);
-  assert.match(t, /<td className="sticky left-0 z-10 bg-surface py-1\.5 pr-3">\n\s*<button type="button" className="text-left font-semibold hover:underline"/);
+  // tabs42: the ticker button carries cell-tap (a full-size tap on a phone) ahead of its classes.
+  assert.match(t, /<td className="sticky left-0 z-10 bg-surface py-1\.5 pr-3">\n\s*<button type="button" className="cell-tap text-left font-semibold hover:underline"/);
 });

@@ -181,7 +181,7 @@ export function Under10Wide() {
                   return (
                     <tr key={r.s} onClick={() => setOpen(r.s)} className="cursor-pointer border-b border-border align-top hover:bg-primary/5">
                       <td className="whitespace-nowrap py-1.5 pr-3">
-                        <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(r.s); }} aria-label={`${r.s}: open the growth card`} className="font-mono font-semibold text-fg underline decoration-border underline-offset-2 hover:decoration-fg">{r.s}</button>
+                        <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(r.s); }} aria-label={`${r.s}: open the growth card`} className="cell-tap font-mono font-semibold text-fg underline decoration-border underline-offset-2 hover:decoration-fg">{r.s}</button>
                         <span className="ml-1"><StockLinks symbol={r.s} /></span>
                         <SymbolCatalystTypeChip symbol={r.s} className="ml-1" price={r.p} />
                         {securityKindOf(r.s) ? <span className={`ml-1 rounded bg-warn/10 px-1 text-[10px] ${AMBER}`} title="Nasdaq's fifth letter marks this as a warrant (W), right (R) or unit (U), not a common share: it can expire worthless and trades on the share's price. Hide these with the filter above.">{securityKindOf(r.s)}</span> : null}

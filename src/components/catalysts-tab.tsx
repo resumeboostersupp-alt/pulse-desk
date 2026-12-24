@@ -65,7 +65,7 @@ function useWatch(): [Set<string>, (s: string) => void] {
 }
 
 function Sym({ s, onOpen }: { s: string; onOpen?: Open }) {
-  return onOpen ? <button type="button" className="font-mono text-sm font-semibold hover:underline" onClick={() => onOpen(s)}>{s}</button> : <span className="font-mono text-sm font-semibold">{s}</span>;
+  return onOpen ? <button type="button" className="cell-tap font-mono text-sm font-semibold hover:underline" onClick={() => onOpen(s)}>{s}</button> : <span className="font-mono text-sm font-semibold">{s}</span>;
 }
 
 function TestedBadge({ t }: { t: UpcomingRow["history"]["tested"] }) {
@@ -184,7 +184,7 @@ function ThisWeek({ view, onOpen }: { view: CalendarView; onOpen?: Open }) {
                 <p className="mt-1 flex flex-wrap gap-1">
                   {d.rows.slice(0, isOpen ? d.rows.length : 12).map((r) => (
                     <span key={`${r.symbol}:${r.kind}`} className={`rounded border px-1 font-mono ${watch.has(r.symbol) ? "border-primary/60" : "border-border"}`} title={`${r.name || r.symbol}: ${KIND_LABEL[r.kind]}${r.title ? `, ${r.title}` : ""} (${r.confidence})`}>
-                      {onOpen && !r.symbol.startsWith("CIK") ? <button type="button" className="hover:underline" onClick={() => onOpen(r.symbol)}>{r.symbol}</button> : r.symbol} <span className="text-muted">{KIND_LETTER[r.kind] ?? "?"}</span>
+                      {onOpen && !r.symbol.startsWith("CIK") ? <button type="button" className="cell-tap hover:underline" onClick={() => onOpen(r.symbol)}>{r.symbol}</button> : r.symbol} <span className="text-muted">{KIND_LETTER[r.kind] ?? "?"}</span>
                     </span>
                   ))}
                   {!isOpen && d.rows.length > 12 ? <span className="text-muted">+{d.rows.length - 12} more</span> : null}
@@ -214,7 +214,7 @@ function CalendarGrid({ rows, from, onOpen }: { rows: UpcomingRow[]; from: strin
                   <div className="font-mono text-muted">{c.day.slice(5)}</div>
                   {c.rows.slice(0, 6).map((r) => (
                     <div key={r.symbol + r.kind} className="truncate" title={`${r.symbol}: ${KIND_LABEL[r.kind]}. ${r.history.long}`}>
-                      {onOpen ? <button type="button" className="font-mono hover:underline" onClick={() => onOpen(r.symbol)}>{r.symbol}</button> : <span className="font-mono">{r.symbol}</span>} <span className="text-muted">{KIND_LETTER[r.kind] ?? "?"}</span>
+                      {onOpen ? <button type="button" className="cell-tap font-mono hover:underline" onClick={() => onOpen(r.symbol)}>{r.symbol}</button> : <span className="font-mono">{r.symbol}</span>} <span className="text-muted">{KIND_LETTER[r.kind] ?? "?"}</span>
                     </div>
                   ))}
                   {c.rows.length > 6 ? <div className="text-muted">+{c.rows.length - 6} more</div> : null}
