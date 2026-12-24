@@ -17,10 +17,55 @@ export const GRADE_ASK_GAP_MS = 3600_000;
 /** Kalshi asking us to wait (odds.functions.ts kalshi: a 429/other refusal status, the guard's pause, a full queue). */
 export function kalshiWaitReason(error: unknown): string | null {
   const text = error instanceof Error ? error.message : String(error ?? "");
-  if (/^Kalshi 429\b/.test(text)) return "Kalshi asked us to wait (429)";
-  if (/^Kalshi is cooling off/i.test(text)) return "Kalshi is cooling off";
-  if (/^Kalshi queue is full/i.test(text)) return "Kalshi's queue was full";
+  // weak5: a grader that followed another's wait says whose it was ("..., met by grade crowd this run").
+  const met = /\(met by ([a-z ]{1,40}) this run; not asked again\)$/.exec(text)?.[1];
+  const tail = met ? `, met by ${met} this run` : "";
+  if (/^Kalshi 429\b/.test(text)) return `Kalshi asked us to wait (429)${tail}`;
+  if (/^Kalshi is cooling off/i.test(text)) return `Kalshi is cooling off${tail}`;
+  if (/^Kalshi queue is full/i.test(text)) return `Kalshi's queue was full${tail}`;
   return null;
+}
+
+// weak5 (W5, 2026-12-24): one shared grading wait for the Kalshi graders. The graders run one after another in a run
+// (ledger.server.ts collectorSteps: grade crowd, grade props book, then grade props agree), each through the same paced
+// reader. A cool-off already stops a later grader at once (odds.functions.ts kalshi checks pausedFor first), but a full
+// queue does not: each grader waited its own 8 s for a turn (hostTurn) and then wrote its own "partial", so one
+// crowded queue cost the grade lane (264 of 264 s at its graders' worst, jobs/lanes.test.ts) up to 16 s more and showed
+// as two or three separate stops for one cause. Now the first grader to meet a Kalshi wait in readSettlements notes it
+// here; a grader that opts in (the real exchange reader, not a test's fake) asks nothing while the note is fresh and
+// says whose wait it is following. Never more requests: only fewer, and only for the rest of the run.
+
+/** How long one grader's Kalshi wait stands for the next ones: a collector run's limit (270 s), so it is one run's. */
+export const SHARED_WAIT_MS = 270_000;
+
+type SharedWait = { at: number; reason: string; step: string };
+const SHARED = Symbol.for("pulse-desk.kalshi-grade-pace.shared-wait");
+const box = (): { wait: SharedWait | null } => ((globalThis as Record<symbol, { wait: SharedWait | null } | undefined>)[SHARED] ??= { wait: null });
+
+/** Kalshi asking us to wait, in either reader's words (odds.functions.ts "Kalshi ...", ledger.server.ts "Upstream ..."). */
+function anyWaitReason(error: unknown): string | null {
+  const text = error instanceof Error ? error.message : String(error ?? "");
+  if (/^(Kalshi|Upstream) 429\b/.test(text)) return "Kalshi asked us to wait (429)";
+  if (/^(Kalshi|Upstream) (is )?cooling off/i.test(text)) return "Kalshi is cooling off";
+  if (/^(Kalshi|Upstream) queue is full/i.test(text)) return "Kalshi's queue was full";
+  return null;
+}
+
+/** The standing shared wait, or null when none was met in the last SHARED_WAIT_MS. */
+export function sharedGradeWait(now: number = Date.now()): SharedWait | null {
+  const w = box().wait;
+  return w && now - w.at >= 0 && now - w.at < SHARED_WAIT_MS ? w : null;
+}
+
+/** For tests and a new run: forget the shared wait. */
+export function resetSharedGradeWait(): void {
+  box().wait = null;
+}
+
+/** The error a grader that follows a standing wait stops on: read by kalshiWaitReason as the same wait, never a fault. */
+export function followedWaitError(w: SharedWait): Error {
+  const lead = w.reason === "Kalshi asked us to wait (429)" ? "Kalshi 429" : w.reason === "Kalshi is cooling off" ? "Kalshi is cooling off" : "Kalshi queue is full";
+  return new Error(`${lead} (met by ${w.step} this run; not asked again)`);
 }
 
 /** The ISO time before which a unit's last check is old enough to ask again. */
@@ -69,9 +114,15 @@ export type SettleRead = {
  * takes a path and throws on a refusal or a failed request). Stops at the first error or when `until` passes, and
  * returns what it has. Never throws.
  */
-export async function readSettlements(get: (path: string) => Promise<unknown>, tickers: string[], until = Infinity, now: () => number = Date.now): Promise<SettleRead> {
+export async function readSettlements(get: (path: string) => Promise<unknown>, tickers: string[], until = Infinity, now: () => number = Date.now, shared: { step: string; follow: boolean } | null = null): Promise<SettleRead> {
   const out: SettleRead = { markets: new Map(), asked: new Set(), requests: 0, error: null, outOfTime: false };
   const list = [...new Set(tickers.filter((t) => typeof t === "string" && t))];
+  // weak5: a grader that follows the shared wait asks nothing while another grader's wait of this run stands.
+  const standing = shared?.follow && list.length ? sharedGradeWait(now()) : null;
+  if (standing) {
+    out.error = followedWaitError(standing);
+    return out;
+  }
   for (let i = 0; i < list.length; i += SETTLE_TICKERS_PER_ASK) {
     if (now() > until) {
       out.outOfTime = true;
@@ -84,6 +135,10 @@ export async function readSettlements(get: (path: string) => Promise<unknown>, t
       body = await get(settlePath(batch));
     } catch (error) {
       out.error = error;
+      // Only a grader on the real reader sets it (a test's fake never does); the crowd grader joins once ledger.server.ts
+      // passes its step (weak5-ledger-shared-wait.patch).
+      const reason = shared?.follow ? anyWaitReason(error) : null;
+      if (reason && shared) box().wait = { at: now(), reason, step: shared.step };
       break;
     }
     const wanted = new Set(batch);
