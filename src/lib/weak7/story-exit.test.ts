@@ -140,3 +140,21 @@ test("the step: a story market that rides and comes back without a two-sided quo
   assert.equal(answered!.kalshi["KXDEAD-1"][0], 1);
   assert.equal(await run("error"), null);
 });
+
+test("the story-ticks read counts exits, inside and past the 26 h story window", async () => {
+  const { sql, story, tick } = await storyDb();
+  const { storyTicksDry, freeOf } = await import("../weak5/story-ticks.server.ts");
+  await story("K-IN", 30 * H);
+  await tick("K-IN", 29.5 * H, 0.3); // entry within 2 h: exit due inside the window
+  await tick("K-IN", 5 * H, 0.3); // 24.5 h after the entry: exited
+  await story("K-PAST", 40 * H);
+  await tick("K-PAST", 30 * H, 0.3); // entry 10 h after the story: exit due 34 h after it, past the window
+  await story("K-PAST-DONE", 45 * H);
+  await tick("K-PAST-DONE", 35 * H, 0.3);
+  await tick("K-PAST-DONE", 10 * H, 0.3); // 25 h after the entry
+  await story("K-YOUNG", 10 * H);
+  await tick("K-YOUNG", 9 * H, 0.3); // entered, exit not yet due
+  const r = await storyTicksDry(sql, { kalshi: freeOf(70), polymarket: freeOf(70) }, now);
+  assert.deepEqual(r.exits, [{ venue: "kalshi", entered: 4, due: 3, exited: 2, duePast: 2, exitedPast: 1 }]);
+  assert.match(r.note, /exits \(last 50 h, the tick store\): kalshi: 4 entered, 3 due an exit, 2 with one; 2 of the due exits fall past the 26 h story window, 1 of them with one\.$/);
+});
