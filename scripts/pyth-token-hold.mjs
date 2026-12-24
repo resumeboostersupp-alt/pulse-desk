@@ -8,7 +8,11 @@
 // every later one is answered in the browser with the route's own "no token" answer (204: the page stays on Yahoo, as
 // with no key set). Nothing the check judges changes: the page draws the same, its socket was held anyway. Pure.
 
-/** True for the site's own token route (same host, path exactly /api/pyth-token, any query). */
+/**
+ * True for the site's own token route (same host, path exactly /api/pyth-token, any query).
+ * @param {string} url
+ * @param {string} siteHost
+ */
 export function isPythTokenRequest(url, siteHost) {
   try {
     const u = new URL(url);
@@ -18,11 +22,15 @@ export function isPythTokenRequest(url, siteHost) {
   }
 }
 
-/** One per run: `decide(url)` says "site" for the first token request, "hold" for every later one; `counts` for the log. */
+/**
+ * One per run: `decide(url)` says "site" for the first token request, "hold" for every later one; `counts` for the log.
+ * @param {string} siteHost
+ */
 export function pythTokenHold(siteHost) {
   const counts = { asked: 0, held: 0 };
   return {
     counts,
+    /** @param {string} url */
     decide(url) {
       if (!isPythTokenRequest(url, siteHost)) return "other";
       if (counts.asked === 0) {
