@@ -10,6 +10,8 @@ before each call):
 - 11:00Z: `/api/collect?only=lanes-check&windows=6&since=2026-12-24T10:02:00Z&takeovers=7`, `/api/jobs?runs=failures`.
 - 11:03Z (weak5 deployed): `/api/bets14?mode=story-ticks&dry=1`, `/api/jobs?runs=graders`,
   `/api/bets14?mode=stance-ticks&dry=1`, `/api/health?detail=1`.
+- 11:30Z: `/api/bets14?mode=story-ticks&dry=1`, `/api/bets14?mode=stance-ticks&dry=1`.
+- CI for this branch: run 51573585054, success.
 - Live checks 51561026746 (10:14Z, build db41c4c0) and 51565764111 (10:43Z, build 40808991): their CI artifacts.
 - GitHub: failed runs since 12-23 12:00Z, every run since 06:30Z by workflow, and `--log-failed` once for the one red.
 
@@ -40,6 +42,13 @@ Read `/api/bets14?mode=story-ticks&dry=1` at 11:03Z (weak5 deployed):
 `/api/bets14?mode=stance-ticks&dry=1`: 10:37Z "400 story markets (88 in their entry hour)"; 11:04Z "400 story markets
 (93 in their entry hour, 63 of them not yet quoted); 30 would be added (30 in their entry hour)". Polymarket 0, and the
 story-ticks read has no Polymarket story market at all in 26 h.
+
+11:30Z re-read (weak5 deployed about 30 minutes):
+- story-ticks: the 10Z story hour has 28 of 82 story markets quoted within the hour (34%), against 0 or 1 an hour
+  before 08Z. Whole window: 42 of 611 (it was 14 of 529 at 11:03Z).
+- stance-ticks: "400 story markets (5 in their entry hour, 0 of them not yet quoted); 30 would be added (5 in their
+  entry hour)". So 25 places that run went to the rest of the window, newest first, quoted or not. Upgrade 2 below
+  gives those places to exits due and to markets still without a quote.
 
 Two faults found in the candidate list:
 - The 400 was the cap, not the count. One `limit 400` covered both venues. The story-ticks read counts 529 Kalshi
