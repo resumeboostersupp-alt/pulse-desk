@@ -57,8 +57,10 @@ export function HeadingBlock({ symbol, market, className = "", rangeAbove = fals
       <h3 className="text-sm font-semibold">Where prices are heading</h3>
       <div className="mt-2 space-y-3">
         <div>
-          <p className="text-xs uppercase tracking-wider text-muted">Direction</p>
-          <SaysMeansTrust says={dir.says} means={dir.means} trust={dir.trust} />
+          <p className="text-xs uppercase tracking-wider text-muted">Direction<span className="normal-case tracking-normal sm:hidden">: {dir.says}</span></p>
+          {/* tabs39: on a phone the answer stays in view (no tested direction) and why opens with one tap, as the market
+              state does below; the block was 1,038 px of markets:stock@phone (live check 51528287152). */}
+          <PhoneFold holds="why, and the test behind it"><SaysMeansTrust says={dir.says} means={dir.means} trust={dir.trust} /></PhoneFold>
           <p className="text-xs text-muted"><TestLink id={RANKER_ID}>The ranking test</TestLink></p>
         </div>
         <div>

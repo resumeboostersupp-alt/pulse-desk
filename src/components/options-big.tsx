@@ -102,9 +102,10 @@ export function BigOptionsAlpaca() {
               <option value="days">Fewest days left</option>
             </select>
           </div>
-          <div className="mt-2 overflow-x-auto">
+          {/* tabs39: up to 150 rows: the table scrolls in its own box (75% of the screen) with its header kept in view. */}
+          <div className="mt-2 max-h-[75vh] overflow-auto" tabIndex={0} aria-label="Big and unusual calls, scrolls">
             <table className="w-full text-left text-sm">
-              <thead className="text-xs text-muted">
+              <thead className="sticky top-0 z-10 bg-surface text-xs text-muted">
                 <tr>
                   <th className="py-1 pr-2 font-normal">Contract</th>
                   <th className="py-1 pr-2 text-right font-normal" title="Strike against the stock's price at the read (above the price is positive)">Strike vs price</th>

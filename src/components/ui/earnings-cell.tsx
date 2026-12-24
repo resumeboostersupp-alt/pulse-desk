@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadNextEarnings, type EarningsFor } from "@/lib/next-earnings.functions";
-import { earningsLine, earningsShort, earningsSoon } from "@/lib/next-earnings";
+import { chipWords, earningsLine, earningsShort, earningsSoon } from "@/lib/next-earnings";
 import { LEVEL_TEXT } from "@/lib/freshness";
 
 const shared = new Map<string, { at: number; p: Promise<EarningsFor | null> }>();
@@ -53,8 +53,8 @@ export function NextEarningsChip({ symbol }: { symbol: string }) {
   if (got === undefined || !got || "unavailable" in got) return <span className="rounded-full border border-border px-2 py-0.5 text-muted">Next earnings: –</span>;
   const full = earningsLine(got.earnings[symbol] ?? null, got.today, Date.now());
   return (
-    <span className={`rounded-full border border-border px-2 py-0.5 ${full.old ? LEVEL_TEXT.amber : "text-muted"}`} title={full.title} data-next-earnings="" suppressHydrationWarning>
-      {full.text.replace(/^Earnings:? /, "Next earnings: ")}
+    <span className={`rounded-2xl border border-border px-2 py-0.5 ${full.old ? LEVEL_TEXT.amber : "text-muted"}`} title={full.title} data-next-earnings="" suppressHydrationWarning>
+      {chipWords(full.text)}
     </span>
   );
 }

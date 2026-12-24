@@ -101,6 +101,7 @@ type Kept = { at: number; row: LagRow | null };
 type Store = { ciks?: { at: number; map: Record<string, string> }; rows?: Record<string, Kept>; pausedAt?: number };
 const KEY = "revenue-lag";
 const DAY = 86400_000;
+const PAUSED_NOTE = "The SEC turned a request down, so the site is not asking it again for a day. The figures below are the last ones read.";
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 
 export type LagDeps = {
@@ -111,6 +112,12 @@ export type LagDeps = {
   companies?: Array<[string, string]>;
   budgetMs?: number;
   clock?: () => number;
+  /**
+   * tabs39: the stored copy only. The page asks for this first so it draws the last figures read at once (one
+   * database read, no SEC or price request), then asks the normal read, which fills in anything due. setups/revenue
+   * settled at 12.9 to 15.3 s in the live checks because the first read waited on up to 48 companies' filings.
+   */
+  storedOnly?: boolean;
 };
 
 const yahooCloses = async (symbol: string): Promise<DayClose[]> => {
@@ -136,7 +143,8 @@ export async function loadRevenueLag(now: number = Date.now(), deps: LagDeps = {
   let note: string | null = null;
   let changed = false;
   const paused = store.pausedAt != null && now - store.pausedAt < DAY;
-  if (paused) note = "The SEC turned a request down, so the site is not asking it again for a day. The figures below are the last ones read.";
+  if (deps.storedOnly) return viewOf(store, companies, paused ? PAUSED_NOTE : null);
+  if (paused) note = PAUSED_NOTE;
   try {
     if (!paused) {
       const want = new Set(companies.map(([s]) => s));
@@ -166,12 +174,19 @@ export async function loadRevenueLag(now: number = Date.now(), deps: LagDeps = {
     } else note ??= "Some companies could not be read just now.";
   }
   if (changed) await sql`insert into kv (key, value, at) values (${KEY}, ${JSON.stringify(store)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`.catch(() => undefined);
-  const known = companies.filter(([s]) => store.rows![s]);
-  const rows = known.map(([s]) => store.rows![s].row).filter((r): r is LagRow => r != null).sort((a, b) => Number(b.hit) - Number(a.hit) || b.lag - a.lag);
-  const newest = known.reduce((m, [s]) => Math.max(m, store.rows![s].at), 0);
+  return viewOf(store, companies, note);
+}
+
+
+/** The page's view of what the store holds (no request of any kind). */
+function viewOf(store: Store, companies: Array<[string, string]>, note: string | null): RevenueLagView {
+  const rowsOf = store.rows ?? {};
+  const known = companies.filter(([s]) => rowsOf[s]);
+  const rows = known.map(([s]) => rowsOf[s].row).filter((r): r is LagRow => r != null).sort((a, b) => Number(b.hit) - Number(a.hit) || b.lag - a.lag);
+  const newest = known.reduce((m, [s]) => Math.max(m, rowsOf[s].at), 0);
   return {
     rows, hits: rows.filter((r) => r.hit).length, total: companies.length, read: known.length,
-    unreadable: known.filter(([s]) => store.rows![s].row == null).map(([s]) => s),
+    unreadable: known.filter(([s]) => rowsOf[s].row == null).map(([s]) => s),
     waiting: companies.length - known.length, note, readAt: newest ? new Date(newest).toISOString() : null,
   };
 }
