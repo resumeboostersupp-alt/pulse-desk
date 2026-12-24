@@ -84,7 +84,16 @@ export const Route = createFileRoute("/api/collect")({
           // audit1: read-only row checks over every stored dataset, one family a call (audit1/checks.ts).
           if (params.get("only") === "audit1") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/audit1/audit1.server")).runAudit1(await getSql(), params)); }
           // audit16: the stored lane windows replayed through today's verdict rule; the integrator's re-enable check (read-only).
-          if (params.get("only") === "lanes-check") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/jobs/lanes-check.server")).lanesCheck(await getSql(), { windows: Number(params.get("windows") ?? 4) || 4 })); }
+          if (params.get("only") === "lanes-check") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/jobs/lanes-check.server")).lanesCheck(await getSql(), { windows: Number(params.get("windows") ?? 4) || 4, since: params.get("since"), takeovers: params.get("takeovers") == null ? null : Number(params.get("takeovers")) })); }
+          // audit17 (owner yes 2026-12-24): the weather forward record's hold cleared by hand. Database window only; dry unless
+          // &dry=0 (dry prints what it would clear); &host= names one host. The stop-on-refusal rule is unchanged.
+          if (params.get("only") === "weather-forward-clear") {
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, why: "outside the database window" }, { status: 409 });
+            const { getSql } = await import("@/lib/db");
+            const r = await (await import("@/lib/audit17/weather-forward-clear.server")).weatherForwardClear(await getSql(), { dry: params.get("dry") !== "0", host: params.get("host") });
+            return Response.json(r, { status: r.ok ? 200 : 400, headers: { "cache-control": "no-store" } });
+          }
           if (params.get("only") === "db-audit") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/db-audit.server")).auditDatabase(await getSql())); }
           // The owner's single retry of OCC after a refusal (see retryOccOnce): one read, a new refusal is recorded again.
           if (params.get("only") === "occ-retry") {

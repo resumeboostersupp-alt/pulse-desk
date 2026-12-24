@@ -15,7 +15,14 @@ export type JobsMode = { lanes: boolean; grading: "collector" | "lanes"; at?: st
 /** A shared host's lease row (migration 0352, host-lease.server.ts): counts since `since`. */
 export type HostLockRow = { host: string; holder: string | null; held: boolean; requests: number; waitedMs: number; maxWaitMs: number; timeouts: number; takeovers: number; since: string; lastStart: string | null };
 
-export type JobsInput = { mode: JobsMode; last: LaneLastRow[]; week: LaneWeekRow[]; grading: StepTimeRow[]; shadow: ShadowRow; undeclared: UndeclaredRow[]; paused: PausedRow[]; locks?: HostLockRow[] | null };
+/**
+ * audit17: the same counts from the lane windows since the lanes were last switched on (mode.at) only. The lanes went
+ * off at 08:34Z on 2026-12-23 and on again at 04:31Z on 2026-12-24 with audit16's fixes deployed; the seven-day figures
+ * still carried the 12-23 windows (stocks "failed 2" under the old rule, 13 undeclared hosts counted by the instance
+ * before each step counted its own requests), so a reader could not tell whether the fixes held.
+ */
+export type SinceOnInput = { at: string; week: LaneWeekRow[]; undeclared: UndeclaredRow[] };
+export type JobsInput = { mode: JobsMode; last: LaneLastRow[]; week: LaneWeekRow[]; grading: StepTimeRow[]; shadow: ShadowRow; undeclared: UndeclaredRow[]; paused: PausedRow[]; locks?: HostLockRow[] | null; sinceOn?: SinceOnInput | null };
 
 export type JobsBlock = {
   level: "green" | "amber";
@@ -28,6 +35,8 @@ export type JobsBlock = {
   pausedHosts: PausedRow[];
   /** ownerdec1: one reader per shared host across the lanes. null: the lease tables are missing (migration 0352). */
   hostLocks: { rows: number; requests: number; takeovers: number; timeouts: number; hosts: HostLockRow[] } | null;
+  /** audit17: each lane's windows, failures and skips, and the undeclared hosts, since the lanes were last switched on. */
+  sinceOn?: { at: string; lanes: Array<{ lane: Lane; runs: number; failed: number; killed: number; withSkips: number }>; undeclaredHosts: UndeclaredRow[] } | null;
 };
 
 /** Step names a lane's summary note lists as skipped ("…; skipped: scan, plays; …"). */
@@ -72,9 +81,13 @@ export function judgeJobs(input: JobsInput, now: number): JobsBlock {
   if (input.mode.lanes && locks == null) problems.push("the host lock's tables are missing (migration 0352), so no lane runs");
   const takeovers = (locks ?? []).reduce((a, r) => a + Number(r.takeovers || 0), 0);
   if (input.mode.lanes && takeovers > 0) problems.push(`a shared host's lease ran out under a request ${takeovers} time${takeovers > 1 ? "s" : ""} (two lanes may have overlapped)`);
-  if (input.undeclared.length) problems.push(`${new Set(input.undeclared.map((u) => u.host)).size} host(s) reached by a step that the lane map does not list for it`);
+  // audit17: with the lanes on, only the windows since they went on say whether a step reaches an unlisted host now.
+  const on = input.mode.lanes && input.sinceOn ? input.sinceOn : null;
+  const undeclared = on ? on.undeclared : input.undeclared;
+  if (undeclared.length) problems.push(`${new Set(undeclared.map((u) => u.host)).size} host(s) reached by a step that the lane map does not list for it${on ? ` since the lanes went on (${on.at.slice(0, 16).replace("T", " ")} UTC)` : ""}`);
   const level = problems.length ? "amber" : "green";
   const modeText = !input.mode.lanes ? "Lanes are off: the single collector runs every step." : input.mode.grading === "collector" ? `Five lanes run the collecting steps; grading stays on the single collector for the shadow week (${input.shadow.windows} windows compared${readyToSwitch ? ", ready to switch" : ""}).` : "Five lanes run every step, grading first in each.";
   return { level, text: problems.length ? `${modeText} Watch: ${problems.join("; ")}.` : modeText, mode: input.mode, lanes, grading: { starved, overBound }, shadow: { windows: input.shadow.windows, wouldSkip: input.shadow.wouldSkip, since, readyToSwitch }, undeclaredHosts: input.undeclared, pausedHosts: input.paused,
-    hostLocks: locks == null ? null : { rows: locks.length, requests: locks.reduce((a, r) => a + Number(r.requests || 0), 0), takeovers, timeouts: locks.reduce((a, r) => a + Number(r.timeouts || 0), 0), hosts: locks.slice(0, 40) } };
+    hostLocks: locks == null ? null : { rows: locks.length, requests: locks.reduce((a, r) => a + Number(r.requests || 0), 0), takeovers, timeouts: locks.reduce((a, r) => a + Number(r.timeouts || 0), 0), hosts: locks.slice(0, 40) },
+    sinceOn: on ? { at: on.at, lanes: LANES.map((lane) => { const w = on.week.find((r) => r.lane === lane); return { lane, runs: Number(w?.runs ?? 0), failed: Number(w?.failed ?? 0), killed: Number(w?.killed ?? 0), withSkips: Number(w?.withSkips ?? 0) }; }), undeclaredHosts: on.undeclared } : null };
 }

@@ -6,7 +6,7 @@ import { spellCities } from "@/lib/bet-media/teams";
 import { rungOf, easierOf, type Rung, quoteOf, kalshiSeriesRate, applySeriesFees, fromKalshi, fromPolymarket, polymarketFeeRate, sureRecord, type Bet, type GradedMark, type SureBand } from "@/lib/bets";
 import type { Sql } from "@/lib/db";
 import { GAP_PAIRS_SQL } from "@/lib/bet-gap-sql";
-import { crossLegs, fieldFee, ladderFee } from "@/lib/bets-strategy";
+import { crossLegs, fieldAtSets, fieldFee, ladderFee } from "@/lib/bets-strategy";
 import { cashEarned, ruleFlags, rulesDiffer, walkPair, type Leg, type Level, type Step } from "@/lib/gap-math";
 import { fieldComplete, fieldLocked, findDeadlinePairs, findFieldYes, findThresholdPairs, pairLocked, type LockedRow, type StoredBet } from "@/lib/mispriced";
 import { asOfFor, BET_FIELDS_STATE_KEY, cleanBets, emptyRead, FIELD_RULE_SQL, eventsRead, fieldsDue, fieldsFresh, isBetFieldsState, type BetFieldsState, EXCHANGE_HOST, exchangeRefusals, getJson as fetchJson, gradeChecks, gradeRows, isCover, overdueSql, recheckSql, isRefusal, kalshiStep, keptPause, keyHost, mayPrunePass, notePause, openOnExchange, parseKept, pastCeiling, pausesNow, polymarketGradeUrl, readKalshiMarkets, readPolymarketMarkets, staleListedIds, timeLeft } from "@/lib/bets-guard";
@@ -173,7 +173,7 @@ export async function writeBetRules(sql: Sql, all: ReadonlyArray<{ venue: string
  * each kept for a week in kv. Through the paced Kalshi reader like every other Kalshi read; a refusal stops the step at
  * once. Returns how many series were read. Never throws.
  */
-export async function readSeriesSources(sql: Sql, deadline: number): Promise<number> {
+export async function readSeriesSources(sql: Sql, deadline: number, docs?: Map<string, unknown>): Promise<number> {
   try {
     const { SERIES_SOURCES_KEY, SERIES_RULE, seriesDue, seriesOf, seriesSourceText } = await import("@/lib/best-bets");
     const { parseSettlementSources } = await import("@/lib/bets-board");
@@ -190,6 +190,8 @@ export async function readSeriesSources(sql: Sql, deadline: number): Promise<num
       const got = await getJson(`${KALSHI}/series/${encodeURIComponent(series)}`, 8000, "other");
       if (isRefusal(got.status)) break;
       if (got.status !== 200 || !got.body) continue;
+      // audit17: the same document carries the series' fee; readSeriesFees takes it from here instead of asking again.
+      docs?.set(series, got.body);
       kept[series] = { s: seriesSourceText(parseSettlementSources(got.body)), at: new Date().toISOString() };
       read += 1;
     }
@@ -221,17 +223,26 @@ export async function storedSeriesFees(sql: Sql): Promise<Record<string, SeriesF
  * rows whose fee is not stored or is over a week old, the most traded first, SERIES_FEES_RULE.perRun a run; a refusal
  * ends the step. The rate goes onto every row of the series at the next refresh (applySeriesFees). Never throws.
  */
-export async function readSeriesFees(sql: Sql, deadline: number): Promise<number> {
+export async function readSeriesFees(sql: Sql, deadline: number, docs?: ReadonlyMap<string, unknown>): Promise<number> {
   try {
     const { seriesOf } = await import("@/lib/best-bets");
     const { parseSeriesMeta } = await import("@/lib/kalshi-sources");
+    const { seriesFeesDue } = await import("@/lib/audit17/kalshi-batch");
     const kept = await storedSeriesFees(sql);
+    const stale = Date.now() - SERIES_FEES_RULE.days * 86400_000;
+    // audit17: series documents this run already read (readSeriesSources asks the same GET /series/{ticker}) give their
+    // fee without a second request (audit16: 93 /series/* requests in the collector's day, the two steps overlapping).
+    let read = 0;
+    for (const [series, body] of seriesFeesDue(kept, docs, stale)) {
+      const meta = parseSeriesMeta(body);
+      if (!meta) continue;
+      kept[series] = { r: kalshiSeriesRate(meta), t: meta.feeType, m: meta.feeMultiplier, at: new Date().toISOString() };
+      read += 1;
+    }
     const rows = (await sql.query(
       `select event_id, min(id) as id, sum(coalesce(volume_day, 0)) as vol from bets where venue = 'kalshi' and (closes_at is null or closes_at > now()) group by event_id order by vol desc limit 2000`,
     )) as Array<{ event_id: string | null; id: string }>;
-    const stale = Date.now() - SERIES_FEES_RULE.days * 86400_000;
     const due = [...new Set(rows.map((r) => seriesOf(String(r.event_id ?? ""), String(r.id))))].filter((x) => x && !(kept[x] && Date.parse(kept[x].at) > stale)).slice(0, SERIES_FEES_RULE.perRun);
-    let read = 0;
     for (const series of due) {
       if (timeLeft(deadline) < 4000) break;
       const got = await getJson(`${KALSHI}/series/${encodeURIComponent(series)}`, 8000, "other");
@@ -349,9 +360,10 @@ export async function refreshBets(sql: Sql, force = false, deadline = Date.now()
   const swept = await sweepClosedListed(sql, startedAt?.at ?? null, deadline);
   closed += swept;
   // Kalshi's own settlement sources for the series of matched questions, a few a run (bestbets).
-  const series = await readSeriesSources(sql, deadline);
-  // Kalshi's fee multiplier by series, a few a run (dataaudit3 item 5).
-  const fees = await readSeriesFees(sql, deadline);
+  const seriesDocs = new Map<string, unknown>();
+  const series = await readSeriesSources(sql, deadline, seriesDocs);
+  // Kalshi's fee multiplier by series, a few a run (dataaudit3 item 5); the documents just read give theirs first (audit17).
+  const fees = await readSeriesFees(sql, deadline, seriesDocs);
   const note = `${kalshi.bets.length} Kalshi (${kalshi.pages} pages${kalshi.whole ? ", all" : ", partial"}) and ${poly.bets.length} Polymarket (${poly.pages * 50} most traded events)`;
   return `bets stored ${note}${kalshi.refused || poly.refused ? "; an exchange refused a request" : ""}${closed ? `; ${closed} closed bets taken off` : ""}${series ? `; ${series} Kalshi series sources read` : ""}${fees ? `; ${fees} Kalshi series fees read` : ""} in ${Math.round((Date.now() - started) / 1000)}s; ${marked}`;
 }
@@ -1061,7 +1073,8 @@ async function checkFields(fields: FieldGap[], deadline = Date.now() + 15000): P
     // audit16: the published fee per venue (fieldFee: Kalshi's order fee rounded up to the cent), one contract a leg.
     const fees = fieldFee(field.venue, held);
     const sizes = held.map((leg) => leg.size);
-    field.live = { legs: held.length, bids, fees, net: bids - 1 - fees, outlay: held.length - bids + fees, sets: sizes.length && sizes.every((x) => x != null) ? Math.floor(Math.min(...(sizes as number[]))) : null };
+    const sets = sizes.length && sizes.every((x) => x != null) ? Math.floor(Math.min(...(sizes as number[]))) : null;
+    field.live = { legs: held.length, bids, fees, net: bids - 1 - fees, outlay: held.length - bids + fees, sets, atSets: fieldAtSets(field.venue, held, sets) };
   }
 }
 
@@ -1354,7 +1367,7 @@ export type FieldGap = {
   venue: string; event: string; url: string; outcomes: number; bids: number; gap: number; net: number; volumeDay: number; closesAt: string | null;
   ids: string[];
   /** Asked again now: outcomes with a bid, what the bids add to, the fees on betting against each, what is left, what one set costs, and how many sets stand at those bids (Kalshi only). */
-  live: { legs: number; bids: number; fees: number; net: number; outlay: number; sets: number | null } | null;
+  live: { legs: number; bids: number; fees: number; net: number; outlay: number; sets: number | null; /** audit17: the same field costed at the sets on offer (each leg one order of that many), and what all of them leave. */ atSets?: { sets: number; fees: number; net: number; total: number } | null } | null;
 };
 export type LadderGap = {
   venue: string;

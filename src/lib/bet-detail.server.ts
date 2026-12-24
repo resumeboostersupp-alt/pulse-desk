@@ -9,6 +9,7 @@ import { nearDollars, parseKalshiBook, type Near } from "@/lib/bets-board";
 import { parsePolyBook } from "@/lib/kalshi-sources";
 import { candleVolumes } from "@/lib/bet-moves";
 import { loadRefusals, saveRefusals } from "@/lib/bets.server";
+import { DETAIL_TICKERS_SQL, fromBatch, tickerBatches, type KalshiBatch } from "@/lib/audit17/kalshi-batch";
 import { getJson as fetchJson, isRefusal, liveCloseOf, liveState, openOnExchange, parseKey, refusedSince, hostOf, timeLeft } from "@/lib/bets-guard";
 
 const KALSHI = "https://api.elections.kalshi.com/trade-api/v2";
@@ -103,9 +104,9 @@ const recent = new Map<string, { at: number; p: Promise<BetDetail | null> }>();
  * question within half a minute share one answer, so the exchange is asked once. `deadline` caps how long the
  * exchange may take; past it the stored quotes stand and say so.
  */
-export function betDetail(sql: Sql, venueIn: string, key: string, deadline?: number): Promise<BetDetail | null> {
+export function betDetail(sql: Sql, venueIn: string, key: string, deadline?: number, pre?: KalshiBatch): Promise<BetDetail | null> {
   // The collector passes its own deadline and wants quotes of this moment, not a visitor's from half a minute ago.
-  if (deadline !== undefined) return readDetail(sql, venueIn, key, deadline, false);
+  if (deadline !== undefined) return readDetail(sql, venueIn, key, deadline, false, pre);
   const id = `${venueIn === "polymarket" ? "polymarket" : "kalshi"}|${key}`;
   const now = Date.now();
   for (const [k, v] of recent) if (now - v.at > SHARE_MS) recent.delete(k);
@@ -123,7 +124,48 @@ export function betDetail(sql: Sql, venueIn: string, key: string, deadline?: num
   return p;
 }
 
-async function readDetail(sql: Sql, venueIn: string, key: string, deadline: number, withMarks: boolean): Promise<BetDetail | null> {
+// ------------------------------------------------------------------ audit17: one Kalshi read for many questions
+//
+// The collector's outside record (outside-ledger.server.ts markOutside) read its 10 Kalshi questions a run with one
+// GET /markets?tickers=… each: "/markets?tickers" was the largest named Kalshi shape left in the collector's day
+// (dayByPath 167 at 13:00Z on 2026-12-23, audit16). The same endpoint answers up to 100 markets, so the run now asks
+// for every picked question's listed outcomes together, 60 tickers a request (kalshi-grade-pace SETTLE_TICKERS_PER_ASK),
+// and each question reads its markets from that answer. A question whose tickers were not all answered (a batch that
+// failed, or a reply that left one out) asks on its own as before, so no question is graded on less than it was.
+
+export async function detailTickers(sql: Sql, keys: readonly string[]): Promise<Map<string, string[]>> {
+  const parsed = keys.map((k) => ({ key: k, p: parseKey(k) })).filter((x): x is { key: string; p: { field: boolean; id: string } } => x.p != null);
+  const out = new Map<string, string[]>();
+  if (!parsed.length) return out;
+  const rows = (await sql.query(DETAIL_TICKERS_SQL, ["kalshi", parsed.map((x) => x.key), parsed.map((x) => x.p.id), parsed.map((x) => x.p.field)])) as unknown as Array<{ key: string; id: string }>;
+  for (const r of rows) out.set(String(r.key), [...(out.get(String(r.key)) ?? []), String(r.id)]);
+  return out;
+}
+
+/** One read for many questions' Kalshi markets, through the same paced queue; stops at the first refusal. */
+export async function readKalshiBatch(sql: Sql, tickers: readonly string[], deadline: number, get: typeof fetchJson = fetchJson): Promise<KalshiBatch> {
+  const out: KalshiBatch = { byId: new Map(), answered: new Set(), refused: false, requests: 0 };
+  await loadRefusals(sql).catch(() => undefined);
+  if (refusedSince(hostOf(KALSHI)) != null) return out;
+  for (const batch of tickerBatches(tickers)) {
+    if (timeLeft(deadline) < 1500) break;
+    const live = await get(`${KALSHI}/markets?limit=100&tickers=${batch.map(encodeURIComponent).join(",")}`, { timeoutMs: Math.min(12000, timeLeft(deadline)) });
+    if (!(live as { skipped?: boolean }).skipped) out.requests += 1;
+    if (isRefusal(live.status)) {
+      out.refused = true;
+      // Written down for the other servers, as readDetail does after a refusal.
+      await saveRefusals(sql).catch(() => undefined);
+      break;
+    }
+    const markets = (live.body as { markets?: unknown } | null)?.markets;
+    if (live.status !== 200 || !Array.isArray(markets)) continue;
+    for (const m of markets as Array<Record<string, unknown> | null>) if (m && typeof m === "object" && typeof m.ticker === "string") out.byId.set(m.ticker, m);
+    for (const t of batch) out.answered.add(t);
+  }
+  return out;
+}
+
+async function readDetail(sql: Sql, venueIn: string, key: string, deadline: number, withMarks: boolean, pre?: KalshiBatch): Promise<BetDetail | null> {
   const venue = venueIn === "polymarket" ? "polymarket" : "kalshi";
   // A key the list could not have written, or one for a question no longer stored, is "not found", never an error.
   const parsed = parseKey(key);
@@ -223,7 +265,7 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
   if (cooling != null) failed = "cooling";
   else if (timeLeft(deadline) < 1500) failed = "silent";
   else if (venue === "kalshi") {
-    const live = await getJson(`${KALSHI}/markets?limit=100&tickers=${outcomes.map((o) => encodeURIComponent(o.id)).join(",")}`);
+    const live = fromBatch(pre, outcomes.map((o) => o.id)) ?? (await getJson(`${KALSHI}/markets?limit=100&tickers=${outcomes.map((o) => encodeURIComponent(o.id)).join(",")}`));
     const markets = (live.body as { markets?: unknown } | null)?.markets;
     if (isRefusal(live.status)) failed = "refused";
     else if (live.status !== 200 || !Array.isArray(markets)) failed = "silent";

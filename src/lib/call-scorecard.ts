@@ -15,6 +15,7 @@
 //
 // Pure: no database, no clock. call-scorecard.server.ts reads the rows.
 import { gatedHost } from "./ingest/refused-hosts.ts";
+import { heldWhy, heldWords } from "./audit17/nasdaq-held.ts";
 
 export type ChanceKind = {
   kind: string;
@@ -121,7 +122,7 @@ export const STALLED_DAYS = 3;
 /** A record with nothing written for this long and nothing waiting is "stopped". */
 export const QUIET_DAYS = 14;
 
-export type RecordState = "grading" | "behind" | "not grading" | "waiting" | "stopped" | "record";
+export type RecordState = "grading" | "behind" | "not grading" | "waiting" | "stopped" | "record" | "held";
 export const STATE_WORDS: Record<RecordState, string> = {
   grading: "grading",
   record: "kept as a record, not graded by design",
@@ -129,6 +130,8 @@ export const STATE_WORDS: Record<RecordState, string> = {
   "not grading": "not grading",
   waiting: "waiting: nothing due yet",
   stopped: "nothing new written",
+  // audit17 (owner 2026-12-24: keep holding): a record whose source is a gated host; the line's own words name it.
+  held: "held: its source refused",
 };
 
 const days = (from: string | null, now: number) => (from && Number.isFinite(Date.parse(from)) ? (now - Date.parse(from)) / 86400_000 : null);
@@ -231,11 +234,15 @@ export function whyOf(r: KindRow, state: RecordState, pauses: readonly PauseLite
 export type RecordLine = KindRow & { state: RecordState; stateWords: string; why: string | null; name: string | null };
 
 export function recordLines(rows: readonly KindRow[], pauses: readonly PauseLite[], skipped: readonly SkippedStep[], runs: number, now: number): RecordLine[] {
-  const order: Record<RecordState, number> = { "not grading": 0, behind: 1, stopped: 2, waiting: 3, grading: 4, record: 5 };
+  const order: Record<RecordState, number> = { "not grading": 0, behind: 1, stopped: 2, held: 3, waiting: 4, grading: 5, record: 6 };
   return rows
     .map((r) => {
-      const state = stateOf(r, now);
-      return { ...r, state, stateWords: STATE_WORDS[state], why: whyOf(r, state, pauses, skipped, runs, now), name: CHANCE_KINDS.find((c) => c.kind === r.kind)?.name ?? null };
+      // audit17: a record fed only by a gated host (api.nasdaq.com since 2026-12-08) is held, in amber, whatever its
+      // rows say: it was "not grading" in red on the Record tab while the daily check read it amber and held.
+      const base = stateOf(r, now);
+      const held = base === "record" ? null : heldWords(r.kind, KIND_LINKS[r.kind]?.refused);
+      const state: RecordState = held ? "held" : base;
+      return { ...r, state, stateWords: held ?? STATE_WORDS[state], why: held ? heldWhy(r.kind, KIND_LINKS[r.kind]?.refused) : whyOf(r, state, pauses, skipped, runs, now), name: CHANCE_KINDS.find((c) => c.kind === r.kind)?.name ?? null };
     })
     .sort((a, b) => order[a.state] - order[b.state] || b.overdue - a.overdue || b.written - a.written);
 }
@@ -244,7 +251,7 @@ export function recordLines(rows: readonly KindRow[], pauses: readonly PauseLite
 export function scorecardHeadline(lines: readonly RecordLine[]): string {
   const n = (s: RecordState) => lines.filter((l) => l.state === s).length;
   const not = n("not grading");
-  const tail = [n("stopped") ? `${n("stopped")} ${n("stopped") === 1 ? "has" : "have"} had nothing new written for ${QUIET_DAYS} days` : null, n("record") ? `${n("record")} ${n("record") === 1 ? "is a bookkeeping record" : "are bookkeeping records"} that ${n("record") === 1 ? "is" : "are"} not graded by design` : null].filter(Boolean);
+  const tail = [n("held") ? `${n("held")} ${n("held") === 1 ? "is" : "are"} held because ${n("held") === 1 ? "its" : "their"} source refused the site (${[...new Set(lines.filter((l) => l.state === "held").map((l) => /held: (\S+)/.exec(l.stateWords)?.[1]).filter(Boolean))].join(", ")})` : null, n("stopped") ? `${n("stopped")} ${n("stopped") === 1 ? "has" : "have"} had nothing new written for ${QUIET_DAYS} days` : null, n("record") ? `${n("record")} ${n("record") === 1 ? "is a bookkeeping record" : "are bookkeeping records"} that ${n("record") === 1 ? "is" : "are"} not graded by design` : null].filter(Boolean);
   const head = `${lines.length} records are kept. ${n("grading") + n("behind")} are grading${n("behind") ? ` (${n("behind")} with some rows overdue)` : ""}, ${n("waiting")} have nothing due yet, ${not} ${not === 1 ? "is" : "are"} not grading`;
   return tail.length === 0 ? `${head}.` : tail.length === 1 ? `${head}, and ${tail[0]}.` : `${head}, ${tail[0]}, and ${tail[1]}.`;
 }

@@ -467,12 +467,12 @@ function DataStatus({ view }: { view: CalendarView }) {
           const age = s.readAt ? (now - Date.parse(s.readAt)) / 3600_000 : null;
           return (
             <li key={s.id} className="px-4 py-2 text-xs sm:px-5">
-              <div className="flex flex-wrap items-baseline gap-x-2"><span className="font-medium">{s.name}</span><span className="text-muted">{s.rows.toLocaleString("en-US")} dates</span>{s.state ? <span className={`rounded border px-1 text-[10px] uppercase ${s.state === "read" ? "border-up/50 text-up" : s.state === "retired by rule" ? "border-border text-muted" : "border-down/50 text-down"}`}>{s.state}</span> : null}<span className={`ml-auto ${age != null && age > 48 ? "text-down" : "text-muted"}`}>{s.readAt ? `read ${age! < 1 ? "under an hour" : `${Math.round(age!)} h`} ago` : "no read time"}{s.through ? ` · through ${s.through}` : ""}</span></div>
+              <div className="flex flex-wrap items-baseline gap-x-2"><span className="font-medium">{s.name}</span><span className="text-muted">{s.rows.toLocaleString("en-US")} dates</span>{s.state ? <span className={`rounded border px-1 text-[10px] uppercase ${s.state === "read" ? "border-up/50 text-up" : s.state === "retired by rule" ? "border-border text-muted" : s.state.startsWith("held: ") ? "border-warn/50 text-warn" : "border-down/50 text-down"}`}>{s.state}</span> : null}<span className={`ml-auto ${age != null && age > 48 ? "text-down" : "text-muted"}`}>{s.readAt ? `read ${age! < 1 ? "under an hour" : `${Math.round(age!)} h`} ago` : "no read time"}{s.through ? ` · through ${s.through}` : ""}</span></div>
               <p className="mt-0.5 text-muted">{s.note}</p>
             </li>
           );
         })}
-        <li className="px-4 py-2 text-xs text-muted sm:px-5">Not covered (no free, lawful source): FDA decision dates (PDUFA) and rejection letters, investor days and conferences, S&amp;P 500 additions (S&amp;P refused this site), token unlocks. Nasdaq&apos;s calendars refused this site and are never asked again. Government contract awards are reported after the fact, so they appear under Just happened, not here.</li>
+        <li className="px-4 py-2 text-xs text-muted sm:px-5">Not covered (no free, lawful source): FDA decision dates (PDUFA) and rejection letters, investor days and conferences, S&amp;P 500 additions (S&amp;P refused this site), token unlocks. Nasdaq&apos;s calendars are held: api.nasdaq.com refused this site on 2026-12-08 and is not asked until the owner clears it. Government contract awards are reported after the fact, so they appear under Just happened, not here.</li>
       </ul>
     </Panel>
   );

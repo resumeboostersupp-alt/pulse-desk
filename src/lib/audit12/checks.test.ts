@@ -42,7 +42,9 @@ test("props-book's writer, stopped by Kalshi's wait signal, reads as cut short",
   const { kalshiWaitReason } = await import("../kalshi-grade-pace.ts");
   const wait = kalshiWaitReason(new Error("Kalshi is cooling off after a refusal"));
   assert.equal(noteState(`props-book partial: ${wait}, the rest wait for the next run`), "degraded");
-  assert.equal(noteState("props-book failed: Kalshi is cooling off after a refusal"), "failed");
+  // audit17 (brief 2026-12-24, audit16's ranked list): the pause written in failure words is read as the pause it is.
+  assert.equal(noteState("props-book failed: Kalshi is cooling off after a refusal"), "degraded");
+  assert.equal(noteState("props-book failed: Kalshi is cooling off after a refusal; props-book failed: Bovada 503"), "failed");
   const fs = await import("node:fs");
   assert.match(fs.readFileSync(new URL("../props-book-line.server.ts", import.meta.url), "utf8"), /props-book partial: \$\{wait\}/);
 });

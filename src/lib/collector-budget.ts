@@ -151,8 +151,22 @@ const ROUTINE_NOTE = /\b(waits?|wait for|up to date|done (today|for this session
 
 export type NoteState = "ok" | "degraded" | "failed";
 
+/**
+ * audit17: a source's refusal pause written in failure words. While an exchange cools off after a refusal (bets-guard:
+ * every ask throws "<Source> is cooling off after a refusal" at once and nothing is sent), a grader that met it wrote
+ * "props agree grading failed: Kalshi is cooling off after a refusal": 19 of the 7 days' failed step notes at 05:00Z on
+ * 2026-12-24 (props agree 8, props-book 7, props-gate 4), and the daily check went red on them. The pause is the site's
+ * own rule working (it never retries around a refusal), the same as the crowd step's "partial: Kalshi is cooling off":
+ * a step cut short, not a new failure. Only a clause that is nothing but the pause is read so; any other failure word in
+ * the note still fails it.
+ */
+export const COOLING_PAUSE = /\b(?:failed|stopped): ((?:[A-Z][\w.-]*)(?: [A-Z][\w.-]*){0,2}) (?:is )?cooling off after a refusal\b/g;
+/** The note with each cooling-off pause clause written as the pause it is ("paused: Kalshi cooling off after a refusal"). */
+export const pauseWords = (note: string): string => note.replace(COOLING_PAUSE, "paused: $1 cooling off after a refusal");
+
 export function noteState(note: string): NoteState {
   if (typeof note !== "string" || !note) return "ok";
+  note = pauseWords(note);
   // A count of nothing is not a fault: "311 picks ... (3899 read, 0 unknown to the feed, 0 failed)" was read as a failed
   // step (2026-12-12). And a source that could not be read "just now" while the last figures stay on screen is a step
   // cut short, not a failed one.

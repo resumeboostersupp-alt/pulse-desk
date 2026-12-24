@@ -6,6 +6,17 @@ import { readJobsMode } from "./run-lane.server.ts";
 
 const ISO = `'YYYY-MM-DD"T"HH24:MI:SS"Z"'`;
 
+/** audit17: each lane's windows since `$1` (the lanes' switch-on time): runs, failures, killed runs, runs that skipped a step. */
+export const SINCE_ON_WEEK_SQL = `select lane, count(*)::int as runs, percentile_cont(0.5) within group (order by ms) as p50, percentile_cont(0.9) within group (order by ms) as p90,
+     count(*) filter (where status = 'failed')::int as failed, count(*) filter (where status = 'claimed' and lease_until <= now())::int as killed,
+     count(*) filter (where note like '%skipped:%')::int as "withSkips"
+   from job_runs where job like 'lane:%' and slot >= $1::timestamptz - interval '30 minutes' and started_at >= $1::timestamptz group by lane`;
+/** audit17: hosts a step reached that jobs/lanes.ts does not list for it, from step rows started since `$1` only. */
+export const SINCE_ON_UNDECLARED_SQL = `select j.job, h.key as host, sum(coalesce((h.value->>'requests')::int, 0))::int as requests
+   from job_runs j, jsonb_each(j.hosts) h
+   where j.hosts is not null and j.slot >= $1::timestamptz - interval '30 minutes' and j.started_at >= $1::timestamptz and h.value ? 'undeclared'
+   group by j.job, h.key order by requests desc limit 40`;
+
 export async function jobsBlock(sql: Sql, now = Date.now()): Promise<JobsBlock | null> {
   try {
     const mode = await readJobsMode(sql);
@@ -45,7 +56,16 @@ export async function jobsBlock(sql: Sql, now = Date.now()): Promise<JobsBlock |
          from host_lease order by requests desc limit 60`,
       )
       .catch(() => null);
-    return judgeJobs({ mode, last, week, grading, shadow: shadow ?? { windows: 0, wouldSkip: 0, firstSlot: null }, undeclared, paused, locks }, now);
+    // audit17: the same week and undeclared reads over the windows since the lanes were last switched on (mode.at).
+    const onAt = mode.lanes && mode.at && Number.isFinite(Date.parse(mode.at)) ? new Date(mode.at).toISOString() : null;
+    const sinceOn = onAt
+      ? {
+          at: onAt,
+          week: await sql.query<LaneWeekRow>(SINCE_ON_WEEK_SQL, [onAt]),
+          undeclared: await sql.query<UndeclaredRow>(SINCE_ON_UNDECLARED_SQL, [onAt]),
+        }
+      : null;
+    return judgeJobs({ mode, last, week, grading, shadow: shadow ?? { windows: 0, wouldSkip: 0, firstSlot: null }, undeclared, paused, locks, sinceOn }, now);
   } catch {
     return null;
   }

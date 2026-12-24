@@ -74,6 +74,12 @@ export async function markOutside(sql: Sql, deadline = Date.now() + 30000): Prom
     .filter((c) => c.venue !== "kalshi" || ++kalshiTaken <= KALSHI_PER_RUN)
     .slice(0, PER_RUN);
   if (!picked.length) return "outside: every question asked today";
+  // audit17: the picked Kalshi questions' markets in one read (60 tickers a request) instead of one request each; a
+  // question the batch did not fully answer asks on its own inside betDetail, as before.
+  const { detailTickers, readKalshiBatch } = await import("@/lib/bet-detail.server");
+  const kalshiKeys = picked.filter((q) => q.venue === "kalshi").map((q) => q.key);
+  const tickers = kalshiKeys.length ? await detailTickers(sql, kalshiKeys).catch(() => new Map<string, string[]>()) : new Map<string, string[]>();
+  const pre = tickers.size ? await readKalshiBatch(sql, [...tickers.values()].flat(), Math.min(Date.now() + 8000, end - 14000)).catch(() => undefined) : undefined;
   // An exchange that refused a request is not asked again this run; its questions keep their turn for a later run.
   const refused = new Set<string>();
   let asked = 0;
@@ -84,7 +90,7 @@ export async function markOutside(sql: Sql, deadline = Date.now() + 30000): Prom
     mayFetch: () => end - Date.now() > 16000,
     fetch: async (q) => {
       if (refused.has(q.venue)) return SKIP;
-      const detail = await betDetail(sql, q.venue, q.key, Math.min(Date.now() + 8000, end - 14000)).catch(() => null);
+      const detail = await betDetail(sql, q.venue, q.key, Math.min(Date.now() + 8000, end - 14000), q.venue === "kalshi" ? pre : undefined).catch(() => null);
       if (detail && !detail.live && /refused/i.test(detail.note ?? "")) refused.add(q.venue);
       return { detail };
     },
@@ -127,7 +133,7 @@ export async function markOutside(sql: Sql, deadline = Date.now() + 30000): Prom
     },
   });
   const secs = Math.round((Date.now() - started) / 1000);
-  return `outside: asked about ${asked} question${asked === 1 ? "" : "s"} of ${picked.length} due in ${secs}s, wrote ${written} mark${written === 1 ? "" : "s"}${done.skipped ? `, ${done.skipped} left for later (exchange refused)` : ""}`;
+  return `outside: asked about ${asked} question${asked === 1 ? "" : "s"} of ${picked.length} due in ${secs}s, wrote ${written} mark${written === 1 ? "" : "s"}${done.skipped ? `, ${done.skipped} left for later (exchange refused)` : ""}${pre ? `; Kalshi ${kalshiKeys.length} question${kalshiKeys.length === 1 ? "" : "s"} in ${pre.requests} batched request${pre.requests === 1 ? "" : "s"}` : ""}`;
 }
 
 export type { OutsideGap, OutsideSource, OutsideRecord } from "@/lib/outside-record";

@@ -87,11 +87,19 @@ export function verdictWords(v: LaneVerdict): string {
 const NOT_LANE_STEPS = new Set(["collector-tail", "shadow:grading"]);
 
 /** One stored job_runs row of a lane window: the lane's own row (job "lane:<name>") or one of its steps'. */
-export type StoredLaneRow = { job: string; lane: string; slot: string; status: string; ms: number | null; note: string | null; attempt: number | null };
+export type StoredLaneRow = { job: string; lane: string; slot: string; status: string; ms: number | null; note: string | null; attempt: number | null; /** audit17: a claimed row whose lease ran out (the host stopped the function). */ killed?: boolean | null; /** audit17: when the row was claimed (ISO). */ startedAt?: string | null };
 export type LaneWindowCheck = {
   lane: string;
   slot: string;
   stored: { status: string; seconds: number | null; note: string };
+  /**
+   * audit17: the host stopped the lane's function before it wrote its result (its row still claimed, the lease run out),
+   * and the steps whose own rows were left claimed: where it stopped. The 05:00Z bets window of 2026-12-24 was one; the
+   * replay read it as a plain "degraded" with no step, and the re-enable answer did not mention it.
+   */
+  stopped?: { byHost: boolean; inSteps: string[]; /** Each of the window's step rows: seconds after the lane started, how long, its status. */ timeline: Array<{ step: string; startS: number | null; seconds: number | null; status: string }> };
+  /** audit17: leases this window's run took over unreleased, from its own note (lanes write it from 2026-12-24). */
+  takeovers?: { count: number; from: string };
   /** The stored step notes judged by today's rule. */
   now: LaneVerdict;
   /** Whether the integrator's back-off rule (a lane's last run failed) would fire on this window under today's rule. */
@@ -114,16 +122,66 @@ export function replayLaneRows(rows: readonly StoredLaneRow[]): LaneWindowCheck[
           return { name: r.job, note, ran: r.status !== "skipped" && !skippedWhole(r.job, note), threw: r.status === "failed" && Number(r.attempt) > 0 };
         });
       const now = laneVerdict(steps, steps.some((s) => s.threw));
-      return { lane, slot: w.slot, stored: { status: w.status, seconds: w.ms == null ? null : Math.round(Number(w.ms) / 100) / 10, note: String(w.note ?? "") }, now, wouldBackOff: now.status === "failed" };
+      const inSteps = rows.filter((r) => !r.job.includes(":") && !NOT_LANE_STEPS.has(r.job) && r.lane === lane && r.slot === w.slot && r.status === "claimed" && r.killed).map((r) => r.job);
+      const byHost = w.status === "claimed" && !!w.killed;
+      const t0 = w.startedAt ? Date.parse(w.startedAt) : NaN;
+      const timeline = rows
+        .filter((r) => !r.job.includes(":") && !NOT_LANE_STEPS.has(r.job) && r.lane === lane && r.slot === w.slot)
+        .map((r) => ({ step: r.job, startS: r.startedAt && Number.isFinite(t0) ? Math.round((Date.parse(r.startedAt) - t0) / 100) / 10 : null, seconds: r.ms == null ? null : Math.round(Number(r.ms) / 100) / 10, status: r.status === "claimed" && r.killed ? "stopped by the host" : r.status }))
+        .sort((a, b) => (a.startS ?? 1e9) - (b.startS ?? 1e9));
+      const taken = /(\d+) leases? taken over unreleased \(([^)]*)\)/.exec(String(w.note ?? ""));
+      const takeovers = taken ? { count: Number(taken[1]), from: taken[2] } : undefined;
+      return {
+        lane,
+        slot: w.slot,
+        stored: { status: w.status, seconds: w.ms == null ? null : Math.round(Number(w.ms) / 100) / 10, note: String(w.note ?? "") },
+        now,
+        // audit17: the integrator's rule also switches the lanes off on a lease taken over, so a window that took one would.
+        wouldBackOff: now.status === "failed" || !!takeovers,
+        ...(byHost || inSteps.length ? { stopped: { byHost, inSteps, timeline } } : {}),
+        ...(takeovers ? { takeovers } : {}),
+      };
     })
     .sort((a, b) => (a.slot < b.slot ? 1 : a.slot > b.slot ? -1 : a.lane.localeCompare(b.lane)));
 }
 
 /** The re-enable check's answer: every replayed window clear of new failures. */
-export function reEnableAnswer(checks: readonly LaneWindowCheck[]): { ok: boolean; text: string } {
+/**
+ * The re-enable answer. audit17 (coordinator 2026-12-24 05:34Z, "a takeover means off"): besides the back-off rule it
+ * replays the lease takeovers, three ways:
+ *  - a window whose own note names a lease taken over unreleased (lanes write it from audit17 on) answers no;
+ *  - a window the host stopped answers no, unless it ran before `guardSince` (when the lane guard went live: a lane now
+ *    leaves a step still running at 275 s, aborts its shared-host requests and lets every lease go, so the same window
+ *    would end inside the limit); such a window is named as replayed, not counted;
+ *  - `leases` (host_lease's counts, which never reset): more takeovers than `leases.baseline` (the count the integrator
+ *    last read; 1 at 05:34Z on 2026-12-24) answers no. With no baseline, any takeover answers no.
+ */
+export function reEnableAnswer(
+  checks: readonly LaneWindowCheck[],
+  opts: { guardSince?: string | null; leases?: { takeovers: number; baseline?: number | null } | null } = {},
+): { ok: boolean; text: string } {
   if (!checks.length) return { ok: false, text: "no stored lane window to judge" };
   const bad = checks.filter((c) => c.wouldBackOff);
-  if (bad.length) return { ok: false, text: `the back-off rule would still fire: ${bad.map((c) => `${c.lane} ${c.slot} (${c.now.fresh.map((f) => f.step).join(", ") || "a thrown step"})`).join("; ")}` };
+  if (bad.length) return { ok: false, text: `the back-off rule would still fire: ${bad.map((c) => `${c.lane} ${c.slot} (${c.takeovers ? `a lease taken over: ${c.takeovers.from}` : c.now.fresh.map((f) => f.step).join(", ") || "a thrown step"})`).join("; ")}` };
+  const where = (c: LaneWindowCheck) => `${c.lane} ${c.slot}${c.stopped!.inSteps.length ? ` in ${c.stopped!.inSteps.join(", ")}` : ""}`;
+  const stoppedAll = checks.filter((c) => c.stopped?.byHost);
+  const since = opts.guardSince ? Date.parse(opts.guardSince) : NaN;
+  const before = (c: LaneWindowCheck) => Number.isFinite(since) && Date.parse(c.slot) + 30 * 60_000 <= since;
+  const stoppedNow = stoppedAll.filter((c) => !before(c));
+  if (stoppedNow.length)
+    return {
+      ok: false,
+      text: `stopped by the host before it finished (a lane stopped mid-request leaves its leases to run out under the other lanes): ${stoppedNow.map(where).join("; ")}${Number.isFinite(since) ? "" : "; give since=<when the lane guard went live> to replay windows from before it"}`,
+    };
+  const l = opts.leases;
+  if (l) {
+    const base = l.baseline ?? 0;
+    if (l.takeovers > base) return { ok: false, text: `${l.takeovers - base} lease takeover${l.takeovers - base === 1 ? "" : "s"} across the lanes ${l.baseline == null ? "on record (give takeovers=<the count last read> to count only new ones)" : `since the count of ${base}`}` };
+  }
   const held = [...new Set(checks.flatMap((c) => c.now.held.map((h) => h.step)))];
-  return { ok: true, text: `no lane window would fail under today's rule${held.length ? `; held by a standing refusal (degraded, not failed): ${held.join(", ")}` : ""}` };
+  const replayed = stoppedAll.filter(before).map(where);
+  return {
+    ok: true,
+    text: `no lane window would fail under today's rule${held.length ? `; held by a standing refusal (degraded, not failed): ${held.join(", ")}` : ""}${replayed.length ? `; stopped by the host before the lane guard, which now ends a lane inside the limit and lets its leases go: ${replayed.join("; ")}` : ""}${l ? `; no new lease takeover (${l.takeovers} on record)` : ""}`,
+  };
 }

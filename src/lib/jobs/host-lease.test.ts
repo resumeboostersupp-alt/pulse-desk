@@ -148,7 +148,8 @@ test("a lane does not run without the lease tables, and every collector run besi
   const lane = read("./run-lane.server.ts");
   assert.match(lane, /leaseTablesReady\(sql\)\)\) return \{ \.\.\.base, note: "the host lock's tables are missing/);
   assert.ok(lane.indexOf("leaseTablesReady(sql)") < lane.indexOf("claimJob(sql, { job: `lane:${lane}`"), "checked before the lane claims its window");
-  assert.match(lane, /withHostLeases\(sql, holder, deadline, async \(\) => \{\n\s+for \(const name of order\) await runOne\(name\);/);
+  // audit17: each step inside the lease scope, waited for at most until the lane's hard end.
+  assert.match(lane, /withHostLeases\(sql, holder, deadline, async \(\) => \{[\s\S]{0,600}?for \(let i = 0; i < order\.length; i\+\+\) \{\n\s+const name = order\[i\];\n\s+const late = await runUntil\(runOne\(name\), hardEnd\(deadline\) - Date\.now\(\)\);/);
   assert.match(read("./tail.server.ts"), /lanesOn \? \(await \(await import\("\.\/host-lease\.server\.ts"\)\)\.withHostLeases\(sql, holder/);
   assert.match(read("../../routes/api/tick.ts"), /withHostLeases\(sql, `collector grading@/);
 });

@@ -22,7 +22,8 @@ import { useVisiblePoll } from "@/lib/use-visible-poll";
 const pct = (x: number | null, d = 0) => (x == null || !Number.isFinite(x) ? "–" : `${(x * 100).toFixed(d)}%`);
 const int = (n: number) => n.toLocaleString("en-US");
 const dayOf = (iso: string | null) => (iso ? iso.slice(0, 10) : "–");
-const TONE: Record<RecordState, PillTone> = { grading: "up", behind: "accent", "not grading": "down", waiting: "muted", stopped: "muted", record: "muted" };
+// audit17: a record held by a standing refusal (owner 2026-12-24: keep holding) is amber, never red or green.
+const TONE: Record<RecordState, PillTone> = { grading: "up", behind: "accent", "not grading": "down", waiting: "muted", stopped: "muted", record: "muted", held: "warn" };
 
 function CalibrationCard({ c }: { c: Calibration }) {
   return (
@@ -115,7 +116,7 @@ function RecordsTable({ rows, label }: { rows: RecordLine[]; label: string }) {
 }
 
 export function CallScorecardView({ card }: { card: CallScorecard }) {
-  const stalled = card.records.filter((r) => r.state === "not grading" || r.state === "behind" || r.state === "stopped");
+  const stalled = card.records.filter((r) => r.state === "not grading" || r.state === "behind" || r.state === "stopped" || r.state === "held");
   const rest = card.records.filter((r) => !stalled.includes(r));
   const table = (rows: RecordLine[], label: string) => <RecordsTable rows={rows} label={label} />;
   return (
@@ -148,11 +149,11 @@ export function CallScorecardView({ card }: { card: CallScorecard }) {
       )}
 
       <div className="border-t border-border px-4 py-3">
-        <p className="text-sm font-medium">Not grading, behind or stopped: {stalled.length}</p>
+        <p className="text-sm font-medium">Not grading, held, behind or stopped: {stalled.length}</p>
         {stalled.length ? (
           <>
             <p className="mb-2 text-xs text-muted">Overdue means due more than {OVERDUE_GRACE_DAYS} days ago with no outcome recorded. The reason under each name is what the database holds; where it holds none, the line says so.</p>
-            {table(stalled, "Records not grading, behind or stopped")}
+            {table(stalled, "Records not grading, held, behind or stopped")}
           </>
         ) : (
           <p className="text-xs text-muted">Every record with rows due has graded them.</p>

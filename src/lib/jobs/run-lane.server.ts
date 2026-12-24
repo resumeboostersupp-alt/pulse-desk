@@ -72,6 +72,9 @@ async function waitForCollector(sql: Sql, until: number): Promise<string> {
   }
 }
 
+export { hardEnd, LANE_STEP_GRACE_MS, runUntil } from "./lane-guard.ts";
+import { hardEnd, runUntil } from "./lane-guard.ts";
+
 export type LaneReport = { lane: Lane; ran: boolean; ok: boolean | null; ms: number; slot: string; notes: string[]; skipped: string[]; note?: string };
 
 const hostHolder = (lane: string, source: string) => `lane ${lane} ${source.replace(/[^a-z0-9 -]/gi, "").slice(0, 30)}@${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
@@ -196,12 +199,32 @@ export async function runLane(lane: Lane, opts: { source: string; force?: boolea
   };
 
   let ok = false;
+  const lateSteps: string[] = [];
   let verdict = laneVerdict([]);
   let lock: import("./host-lease.server.ts").LeaseStats | null = null;
   try {
     lock = (
       await leases.withHostLeases(sql, holder, deadline, async () => {
-        for (const name of order) await runOne(name);
+        // audit17: a step still running at the lane's deadline (plus LANE_STEP_GRACE_MS) is left: the lane writes its
+        // result and lets its leases go while the function still lives. The 05:00Z bets lane of 2026-12-24 ran past the
+        // host's 300 s limit, was stopped with Yahoo's lease held, and that lease ran out under the next lane (a takeover).
+        for (let i = 0; i < order.length; i++) {
+          const name = order[i];
+          const late = await runUntil(runOne(name), hardEnd(deadline) - Date.now());
+          if (!late) continue;
+          const note = `${name}: out of time, left running at the lane's deadline so the lane could finish and release its leases`;
+          lateSteps.push(name);
+          stepNotes.push({ name, note, ran: true });
+          notes.push(note);
+          await finishJob(sql, { job: name, slot, holder: `${holder}/${name}`.slice(0, 120), status: "degraded", ms: Date.now() - started, note }).catch(() => undefined);
+          for (const rest of order.slice(i + 1)) {
+            if (onCollector && isGradingStep(rest)) continue;
+            const skip = `${rest} skipped: out of time (the lane's deadline passed)`;
+            stepNotes.push({ name: rest, note: skip, ran: false });
+            notes.push(skip);
+          }
+          break;
+        }
       })
     ).stats;
   } finally {
@@ -213,7 +236,7 @@ export async function runLane(lane: Lane, opts: { source: string; force?: boolea
     if (shadowed) notes.push(`${shadowed} grading step${shadowed > 1 ? "s" : ""} on the single collector this week (shadow comparison)`);
     await sql`insert into collector_runs (ok, ms, note) values (${ok}, ${ms}, ${notes.join(" · ")})`.catch(() => undefined);
     const allSkipped = [...skipped, ...verdict.skipped];
-    const summary = `${order.length - shadowed} steps; ${verdictWords({ ...verdict, skipped: allSkipped })}${shadowed ? `; ${shadowed} grading steps on the single collector (shadow week)` : ""}${lock ? `; ${leases.leaseNote(lock)}` : ""}`;
+    const summary = `${order.length - shadowed} steps; ${verdictWords({ ...verdict, skipped: allSkipped })}${lateSteps.length ? `; left running at the deadline: ${lateSteps.join(", ")}` : ""}${shadowed ? `; ${shadowed} grading steps on the single collector (shadow week)` : ""}${lock ? `; ${leases.leaseNote(lock)}` : ""}`;
     await finishJob(sql, { job: `lane:${lane}`, slot, holder, status: verdict.status, ms, note: summary }).catch(() => undefined);
     // The request tally (apiaudit) is written while the database is awake anyway.
     await flushNetMeter(sql).catch(() => 0);

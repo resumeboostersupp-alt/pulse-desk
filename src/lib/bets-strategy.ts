@@ -101,6 +101,20 @@ export function fieldFee(venue: string, legs: ReadonlyArray<{ bid: number; rate:
 }
 
 /**
+ * audit17: a field costed at the sets standing at its bids (the smallest bid size across the legs): each leg one order
+ * of `sets` contracts, so Kalshi's round-up to the cent is paid once an order, not once a contract. Per set and for all
+ * of them; null when the depth is unknown (Polymarket's listing gives none) or under two sets (the one-set figure stands).
+ */
+export function fieldAtSets(venue: string, legs: ReadonlyArray<{ bid: number; rate: number | null | undefined }>, sets: number | null): { sets: number; fees: number; net: number; total: number } | null {
+  if (sets == null || !Number.isFinite(sets) || sets < 2) return null;
+  const n = Math.floor(sets);
+  const bids = legs.reduce((sum, leg) => sum + leg.bid, 0);
+  const fees = fieldFee(venue, legs, n);
+  const net = bids - 1 - fees;
+  return { sets: n, fees, net, total: Math.round(net * n * 1e6) / 1e6 };
+}
+
+/**
  * A ladder pair's two fees: Yes on the easier rung at its ask and No on the harder rung (one less its bid), each a
  * one-contract order at that rung's own rate (bets-strategy.ts legFee). (dataaudit9 stage B: the gap scanner's stored and live figures).
  */

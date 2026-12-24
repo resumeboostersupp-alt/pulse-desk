@@ -1,12 +1,14 @@
 import type { ReactNode } from "react";
 
-export type PillTone = "up" | "down" | "accent" | "muted";
+export type PillTone = "up" | "down" | "accent" | "muted" | "warn";
 
 const LOOK: Record<PillTone, { edge: string; dot: string }> = {
   up: { edge: "border-up/50 text-up", dot: "bg-up" },
   down: { edge: "border-down/50 text-down", dot: "bg-down" },
   accent: { edge: "border-primary/50 text-primary", dot: "bg-primary" },
   muted: { edge: "border-border text-muted", dot: "bg-muted" },
+  // audit17: amber, for a state that is held by a standing decision (never a failure, never a pass).
+  warn: { edge: "border-warn/50 text-warn", dot: "bg-warn" },
 };
 
 /**

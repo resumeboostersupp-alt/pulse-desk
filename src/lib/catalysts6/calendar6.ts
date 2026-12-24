@@ -171,8 +171,13 @@ export function filingLinks(cik: string | null, filings: readonly FilingRef[]): 
 
 // ------------------------------------------------------------------ source states and the week view
 
-export type SourceState = "read" | "read: nothing in the window" | "not read yet" | "retired by rule" | "held back behind its check";
-export function sourceState(s: { readAt: string | null; rows: number; retired: boolean; held: number }): SourceState {
+export type SourceState = "read" | "read: nothing in the window" | "not read yet" | "retired by rule" | "held back behind its check" | `held: ${string}`;
+/**
+ * audit17 (owner 2026-12-24: keep holding the Nasdaq records): a source whose host refused the site and is gated, and
+ * that the owner keeps held rather than retired, says so (`heldBy`: "held: api.nasdaq.com refused since 12-08").
+ */
+export function sourceState(s: { readAt: string | null; rows: number; retired: boolean; held: number; heldBy?: string | null }): SourceState {
+  if (s.heldBy) return s.heldBy as `held: ${string}`;
   if (s.retired) return "retired by rule";
   if (s.rows > 0) return "read";
   if (s.held > 0) return "held back behind its check";

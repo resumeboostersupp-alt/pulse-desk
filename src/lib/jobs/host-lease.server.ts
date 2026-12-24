@@ -25,14 +25,27 @@ import { SHARED_HOSTS } from "./lanes.ts";
 
 /** How long one request's lease lasts. */
 export const LEASE_MS = 30_000;
-/** The sender aborts its request this long before its lease would run out. */
-export const ABORT_MARGIN_MS = 3_000;
+/**
+ * The sender aborts its request this long before its lease would run out. audit17: was 3 s. Releasing is one more
+ * database write after the abort, and at 05:09Z on 2026-12-24, with four lanes and the grading run writing at once,
+ * one Yahoo lease ran out before its release landed (one takeover). 8 s leaves the release that long.
+ */
+export const ABORT_MARGIN_MS = 8_000;
 /** The longest one request waits for its turn across the lanes. */
 export const MAX_WAIT_MS = 45_000;
 /** A waiter not seen for this long has gone and is skipped in the queue. */
 export const WAIT_STALE_S = 5;
 
-export type LeaseStats = { requests: number; waitedMs: number; maxWaitMs: number; timeouts: number; errors: number };
+export type LeaseStats = {
+  requests: number;
+  waitedMs: number;
+  maxWaitMs: number;
+  timeouts: number;
+  errors: number;
+  /** audit17: leases this run took that the last holder had not released (it ran out under that holder), and from whom. */
+  takeovers?: number;
+  takenFrom?: string[];
+};
 export type LeaseScope = {
   sql: Sql;
   holder: string;
@@ -42,6 +55,8 @@ export type LeaseScope = {
   /** Per host: the end of the run's own queue for that host. */
   queue: Map<string, Promise<void>>;
   opts: LeaseOpts;
+  /** audit17: aborted when the run ends, so no request of the run outlives it holding a lease. */
+  stop: AbortController;
 };
 export type LeaseOpts = { leaseMs?: number; abortMarginMs?: number; maxWaitMs?: number; pollMs?: () => number; hosts?: ReadonlySet<string> };
 
@@ -55,9 +70,18 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /** One try for the host's lease. True when this holder now holds it. */
 export async function tryLease(sql: Sql, host: string, holder: string, leaseMs: number = LEASE_MS): Promise<boolean> {
+  return (await tryLeaseFrom(sql, host, holder, leaseMs)).ok;
+}
+
+/**
+ * audit17: the same try, saying whose unreleased lease it took over (null when the lease was released or new). The
+ * 05:00Z bets lane of 2026-12-24 was stopped by the host while holding Yahoo's lease; the next lane took it over and
+ * host_lease counted one takeover with no word of whose it was.
+ */
+export async function tryLeaseFrom(sql: Sql, host: string, holder: string, leaseMs: number = LEASE_MS): Promise<{ ok: boolean; takenFrom: string | null }> {
   const gap = HOST_MIN_GAP_MS[host] ?? 0;
-  const rows = await sql.query<{ holder: string }>(
-    `with me as (
+  const rows = await sql.query<{ holder: string; was_holder: string | null; was_released: boolean | null }>(
+    `with prev as (select holder as was_holder, released as was_released from host_lease where host = $1::text), me as (
        insert into host_lease_wait (host, holder) values ($1::text, $2::text)
        on conflict (host, holder) do update set seen = now()
        returning since
@@ -70,10 +94,32 @@ export async function tryLease(sql: Sql, host: string, holder: string, leaseMs: 
      on conflict (host) do update set holder = excluded.holder, until = excluded.until, last_start = excluded.last_start, released = false,
        requests = l.requests + 1, takeovers = l.takeovers + (case when l.released then 0 else 1 end), updated_at = now()
      where (l.released or l.until <= now()) and l.last_start + make_interval(secs => $4::float8 / 1000) <= now()
-     returning l.holder`,
+     returning l.holder, (select was_holder from prev) as was_holder, (select was_released from prev) as was_released`,
     [host, holder, leaseMs, gap],
   );
-  return rows.length > 0;
+  if (!rows.length) return { ok: false, takenFrom: null };
+  const r = rows[0];
+  return { ok: true, takenFrom: r.was_released === false && r.was_holder != null && r.was_holder !== holder ? String(r.was_holder) : null };
+}
+
+/** audit17: lets go of every lease this holder still has (a run ending, however it ends); returns how many. */
+export async function releaseAllLeases(sql: Sql, holder: string): Promise<number> {
+  const rows = await sql.query<{ host: string }>(
+    `update host_lease set released = true, until = least(until, now()), updated_at = now() where holder = $1 and not released returning host`,
+    [holder],
+  );
+  await sql.query(`delete from host_lease_wait where holder = $1`, [holder]).catch(() => undefined);
+  return rows.length;
+}
+
+/**
+ * audit17: how long a lease may be taken for with `remainingMs` of the run left: never past the run's own deadline (the
+ * request is aborted `margin` before the lease ends, so it ends by the deadline), and null when too little is left for
+ * one request (under a second, or a whole lease when leases are shorter, after the margin): the request is not sent.
+ */
+export function leaseFor(leaseMs: number, remainingMs: number, margin: number): number | null {
+  const ms = Math.min(leaseMs, remainingMs + margin);
+  return ms - margin >= Math.min(1000, leaseMs - margin) ? ms : null;
 }
 
 /** Lets the host's lease go (only this holder's), leaves the queue, and adds the wait to the host's counts. */
@@ -113,11 +159,20 @@ async function takeTurn(scope: LeaseScope, host: string, signal: AbortSignal | n
   // 2. The lease, first come first served across the lanes.
   for (;;) {
     if (signal?.aborted) return fail("the request was cancelled while it waited for the host's turn");
+    if (scope.stop.signal.aborted) return fail("the run ended while the request waited for the host's turn");
     if (Date.now() >= giveUpAt) return fail(`waited ${Math.round((Date.now() - t0) / 1000)} s for ${host}'s turn across the lanes`);
     const sent = Date.now();
+    // audit17: no lease longer than the run has left.
+    const thisLease = leaseFor(leaseMs, scope.deadline - sent, margin);
+    if (thisLease == null) return fail(`too little of the run left for a request to ${host}`);
     let got = false;
     try {
-      got = await tryLease(scope.sql, host, scope.holder, leaseMs);
+      const r = await tryLeaseFrom(scope.sql, host, scope.holder, thisLease);
+      got = r.ok;
+      if (r.takenFrom) {
+        scope.stats.takeovers = (scope.stats.takeovers ?? 0) + 1;
+        scope.stats.takenFrom = [...new Set([...(scope.stats.takenFrom ?? []), `${host} from ${r.takenFrom.slice(0, 60)}`])];
+      }
     } catch {
       scope.stats.errors++;
     }
@@ -128,11 +183,11 @@ async function takeTurn(scope: LeaseScope, host: string, signal: AbortSignal | n
       scope.stats.maxWaitMs = Math.max(scope.stats.maxWaitMs, waited);
       // 3. Abort before the lease could run out, counted from before the statement that took it was sent.
       const ctl = new AbortController();
-      const timer = setTimeout(() => ctl.abort(new DOMException(`${host}'s lease across the lanes ran out`, "TimeoutError")), Math.max(1, sent + leaseMs - margin - Date.now()));
+      const timer = setTimeout(() => ctl.abort(new DOMException(`${host}'s lease across the lanes ran out`, "TimeoutError")), Math.max(1, sent + thisLease - margin - Date.now()));
       let released = false;
       return {
         ok: true,
-        signal: signal ? AbortSignal.any([signal, ctl.signal]) : ctl.signal,
+        signal: AbortSignal.any([...(signal ? [signal] : []), ctl.signal, scope.stop.signal]),
         release: () => {
           if (released) return;
           released = true;
@@ -161,9 +216,16 @@ function gate(host: string, signal: AbortSignal | null): Promise<HostTurn> | nul
  */
 export async function withHostLeases<T>(sql: Sql, holder: string, deadline: number, fn: () => Promise<T>, opts: LeaseOpts = {}): Promise<{ value: T; stats: LeaseStats }> {
   setHostGate(gate);
-  const scope: LeaseScope = { sql, holder: holder.slice(0, 120), deadline, stats: { requests: 0, waitedMs: 0, maxWaitMs: 0, timeouts: 0, errors: 0 }, queue: new Map(), opts };
-  const value = await STORE.run(scope, fn);
-  return { value, stats: scope.stats };
+  const scope: LeaseScope = { sql, holder: holder.slice(0, 120), deadline, stats: { requests: 0, waitedMs: 0, maxWaitMs: 0, timeouts: 0, errors: 0 }, queue: new Map(), opts, stop: new AbortController() };
+  try {
+    const value = await STORE.run(scope, fn);
+    return { value, stats: scope.stats };
+  } finally {
+    // audit17: however the run ends (its work done, or left at its deadline), its requests to shared hosts are aborted
+    // and every lease it still holds is let go, so no lease of a finished run runs out under the next lane.
+    scope.stop.abort(new DOMException("the run ended", "AbortError"));
+    await releaseAllLeases(sql, scope.holder).catch(() => 0);
+  }
 }
 
 /** Whether the lease tables are there (migration 0352). A lane does not run without them. */
@@ -179,9 +241,10 @@ export async function leaseTablesReady(sql: Sql): Promise<boolean> {
 
 /** One plain part for a run's note: how many shared-host requests took the lease, and the waits. */
 export function leaseNote(s: LeaseStats): string {
-  if (!s.requests && !s.timeouts && !s.errors) return "host lock: no shared-host request";
+  if (!s.requests && !s.timeouts && !s.errors && !s.takeovers) return "host lock: no shared-host request";
   const parts = [`host lock: ${s.requests} shared-host request${s.requests === 1 ? "" : "s"} one at a time across lanes, waited ${(s.waitedMs / 1000).toFixed(1)} s in all (longest ${(s.maxWaitMs / 1000).toFixed(1)} s)`];
   if (s.timeouts) parts.push(`${s.timeouts} not sent: no turn in time`);
   if (s.errors) parts.push(`${s.errors} lease reads failed and were retried`);
+  if (s.takeovers) parts.push(`${s.takeovers} lease${s.takeovers === 1 ? "" : "s"} taken over unreleased (${(s.takenFrom ?? []).join("; ")})`);
   return parts.join(", ");
 }

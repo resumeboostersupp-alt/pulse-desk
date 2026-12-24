@@ -14,6 +14,12 @@ export type GapCheck = {
   gapped: number;
   mismatches: Array<{ kId: string; pId: string; what: "list net" | "board pays"; page: number; recomputed: number }>;
   fields: { checked: number; mismatches: Array<{ venue: string; event: string; page: number; recomputed: number }>; shownPayingBefore: number; payingNow: number; examples: Array<{ venue: string; event: string; oldNet: number; net: number }> };
+  /**
+   * audit17 (formulas: one figure or two): the list's net is a one-contract order on each leg, the board's pays a
+   * 100-contract one; Kalshi rounds each order's fee up to the cent, so one contract pays up to a cent a leg more. How
+   * many pairs leave money on one figure and not the other, with up to 12 examples: the evidence for which to show.
+   */
+  sizes: { listPays: number; boardPays: number; disagree: number; examples: Array<{ kId: string; pId: string; net1: number; pays100: number }> };
 };
 
 /** A thousandth of a cent: float sums differ below it. */
@@ -21,9 +27,19 @@ export const GAP_TOL = 1e-7;
 
 export function compareGaps(pairs: readonly GapPairRow[], fields: readonly FieldRow[]): GapCheck {
   const mismatches: GapCheck["mismatches"] = [];
+  const sizes: GapCheck["sizes"] = { listPays: 0, boardPays: 0, disagree: 0, examples: [] };
   let gapped = 0;
   for (const r of pairs) {
     const list = crossLegs(r.kBid, r.kAsk, r.kRate, r.pBid, r.pAsk, r.pRate);
+    const best = pairBest({ venue: "kalshi", bid: r.kBid, ask: r.kAsk, feeRate: r.kRate }, { venue: "polymarket", bid: r.pBid, ask: r.pAsk, feeRate: r.pRate }, 100);
+    const on1 = list.gap > 0 && list.net > 1e-9;
+    const on100 = best != null && best.pays > 1e-9;
+    if (on1) sizes.listPays++;
+    if (on100) sizes.boardPays++;
+    if (on1 !== on100) {
+      sizes.disagree++;
+      if (sizes.examples.length < 12) sizes.examples.push({ kId: r.kId, pId: r.pId, net1: list.gap > 0 ? list.net : 0, pays100: best?.pays ?? 0 });
+    }
     if (list.gap > 0) {
       gapped++;
       if (!(Math.abs(list.net - r.sqlNet1) <= GAP_TOL)) mismatches.push({ kId: r.kId, pId: r.pId, what: "list net", page: list.net, recomputed: r.sqlNet1 });
@@ -44,5 +60,5 @@ export function compareGaps(pairs: readonly GapPairRow[], fields: readonly Field
     if (net > 1e-9) now++;
     if (f.oldNet > 1e-9 && !(net > 1e-9) && examples.length < 12) examples.push({ venue: f.venue, event: f.event.slice(0, 80), oldNet: f.oldNet, net });
   }
-  return { pairs: pairs.length, gapped, mismatches: mismatches.slice(0, 50), fields: { checked: fields.length, mismatches: fm.slice(0, 50), shownPayingBefore: before, payingNow: now, examples } };
+  return { pairs: pairs.length, gapped, mismatches: mismatches.slice(0, 50), fields: { checked: fields.length, mismatches: fm.slice(0, 50), shownPayingBefore: before, payingNow: now, examples }, sizes };
 }

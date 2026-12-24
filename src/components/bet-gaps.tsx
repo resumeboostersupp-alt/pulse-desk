@@ -361,7 +361,8 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
               <tbody className="text-xs">
                 {fields.map((field) => {
                   const live = field.live;
-                  const net = live ? live.net : field.net;
+                  // audit17: where the depth is known, the figure is costed at the sets on offer (Kalshi rounds each order's fee once).
+                  const net = live ? (live.atSets?.net ?? live.net) : field.net;
                   return (
                     <tr key={`${field.venue}|${field.event}`} className={`border-t border-border ${net > 0 ? "" : "text-muted"}`}>
                       <td className="px-4 py-1.5">
@@ -375,7 +376,7 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
                       </td>
                       <td className={`px-2 py-1.5 font-mono ${net > 0 ? "text-up" : ""} text-right`}>
                         {net > 0 ? `+${(net * 100).toFixed(1)}¢` : live && live.bids <= 1 ? <span className="font-sans">gone</span> : <span className="font-sans">eaten by fees</span>}
-                        {net > 0 && <span className="block font-sans text-xs text-muted">for {money(live ? live.outlay : field.outcomes - field.bids)} put in, betting against all {live ? live.legs : field.outcomes}{live?.sets != null ? `; ${live.sets.toLocaleString("en-US")} sets on offer` : ""}</span>}
+                        {net > 0 && <span className="block font-sans text-xs text-muted">for {money(live ? live.outlay : field.outcomes - field.bids)} put in, betting against all {live ? live.legs : field.outcomes}{live?.sets != null ? `; ${live.sets.toLocaleString("en-US")} sets on offer` : ""}{live?.atSets && live.atSets.total > 0 ? `, ${money(live.atSets.total)} left on all of them after the fee on ${live.atSets.sets.toLocaleString("en-US")}${live.net > 0 ? "" : " (one set alone: eaten by fees)"}` : ""}</span>}
                       </td>
                       <td className="px-4 py-1.5 font-mono text-right">{amount(field.venue, field.volumeDay)}</td>
                     </tr>

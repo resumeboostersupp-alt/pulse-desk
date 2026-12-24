@@ -103,8 +103,9 @@ test("state: overdue with no recent grade is 'not grading'; with a recent one 'b
   assert.equal(whyOf(row({}), "grading", pauses, [], 40, NOW), null);
 
   const lines = recordLines([row({ kind: "a" }), stalled, row({ kind: "b", closed: 0, scored: 0, lastGraded: null }), row({ kind: "c", waiting: 0, lastWritten: ago(40) })], pauses, [], 40, NOW);
-  assert.deepEqual(lines.map((l) => [l.kind, l.state]), [["earnings-beat", "not grading"], ["c", "stopped"], ["b", "waiting"], ["a", "grading"]]);
-  assert.equal(scorecardHeadline(lines), "4 records are kept. 1 are grading, 1 have nothing due yet, 1 is not grading, and 1 has had nothing new written for 14 days.");
+  // audit17 (owner 2026-12-24: keep holding the Nasdaq records): earnings-beat's source is gated, so it is held, not "not grading".
+  assert.deepEqual(lines.map((l) => [l.kind, l.state]), [["c", "stopped"], ["earnings-beat", "held"], ["b", "waiting"], ["a", "grading"]]);
+  assert.equal(scorecardHeadline(lines), "4 records are kept. 1 are grading, 1 have nothing due yet, 0 are not grading, 1 is held because its source refused the site (api.nasdaq.com), and 1 has had nothing new written for 14 days.");
 });
 
 test("the scorecard read: counts, overdue, bands and the collector's skipped steps, from stored rows only", async () => {
@@ -133,9 +134,10 @@ test("the scorecard read: counts, overdue, bands and the collector's skipped ste
 
   const card = await callScorecard(sql, NOW);
   const eb = card.records.find((r) => r.kind === "earnings-beat")!;
-  assert.deepEqual([eb.written, eb.closed, eb.scored, eb.hits, eb.waiting, eb.overdue, eb.state], [68, 60, 60, 45, 8, 8, "not grading"]);
-  assert.match(eb.why!, /8 rows are past due, the oldest by 10 days; the last grade was on 2026-11-27\. Not grading: source refused since 2026-12-08/);
-  assert.equal(card.records[0].kind, "earnings-beat", "what is not grading comes first");
+  // audit17: held by api.nasdaq.com's standing refusal (owner 2026-12-24: keep holding), amber, with the held words.
+  assert.deepEqual([eb.written, eb.closed, eb.scored, eb.hits, eb.waiting, eb.overdue, eb.state, eb.stateWords], [68, 60, 60, 45, 8, 8, "held", "held: api.nasdaq.com refused since 12-08"]);
+  assert.match(eb.why!, /^Held, not failed: api\.nasdaq\.com refused this site on 2026-12-08/);
+  assert.equal(card.records[0].kind, "earnings-beat", "nothing is not grading here, so the held record with the most overdue comes first");
   const cd = card.records.find((r) => r.kind === "confluence-day")!;
   assert.deepEqual([cd.written, cd.closed, cd.scored, cd.waiting, cd.overdue, cd.state], [2, 1, 0, 1, 0, "grading"]);
   const cal = card.calibrations.find((c) => c.kind === "earnings-beat")!;
@@ -152,7 +154,8 @@ test("the scorecard read: counts, overdue, bands and the collector's skipped ste
   const blind = await callScorecard(sql, NOW);
   assert.equal(blind.collector, null);
   assert.ok(blind.notes.some((n) => n.includes("run notes could not be read")), "a read that failed is said, not hidden");
-  assert.equal(card.headline, "4 records are kept. 3 are grading, 0 have nothing due yet, 1 is not grading.");
+  // audit17: earnings-beat and revgrowth-est read api.nasdaq.com (gated since 2026-12-08): both held, never "grading" or "not grading".
+  assert.equal(card.headline, "4 records are kept. 2 are grading, 0 have nothing due yet, 0 are not grading, and 2 are held because their source refused the site (api.nasdaq.com).");
   assert.equal(OVERDUE_GRACE_DAYS, 2);
 });
 
