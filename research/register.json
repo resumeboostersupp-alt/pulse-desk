@@ -10211,6 +10211,38 @@
       "passRule": "None: descriptive. It decides nothing and changes no verdict, pick, weight or page. Challengers are registered as their own entries after it, each price-free (\"our pick needs to be unique\"), with its own expected answer and the whole-register correction.",
       "display": "The results file is listed on the tests page with this id. No card changes.",
       "testLedger": "src/lib/test-ledger.ts (reads src/lib/weak3/pick-gap-results.ts once written; until then 'running')."
+    },
+    {
+      "id": "2026-12-24-weak3-weather-sharpened-forward",
+      "registered": "2026-12-24",
+      "registeredAt": "2026-12-24T04:05Z",
+      "family": "weak3-2026-12-24",
+      "planItem": "Owner decision 2026-12-24 (\"our pick needs to be unique\"): Props' and Weather's 'Our pick' stay the site's own; make them better with challengers that never use the exchange price (models8 pattern: fit on the rows already read, frozen, judged once on later rows).",
+      "claim": "FORWARD: on the Weather cards, the site's own range chances made sharper, p'_i = ours_i^k / sum_j ours_j^k over the stored ranges of the same station-day (detail.title), with one k fitted on the rows already read and then frozen, get a lower Brier score than the site's own chance as stored, on crowd rows made after this entry.",
+      "why": "The pick-gap split shows Weather's loss to the price is mostly resolution (0.016 against 0.039): our forecast spreads its chance over too many ranges. Sharpening uses only our own numbers, so the pick stays ours. What was seen before this entry: models8's live and held-out reads (src/lib/models8-results.ts) and this round's descriptive split 2026-12-24-weak3-pick-gap-why-read (src/lib/weak3/pick-gap-results.ts): on both groups most of the gap to the price is resolution, not calibration; Props' gap is largest on receptions; Weather trails at every station. No row made after 2026-12-23T12:00Z has been read by this builder. EXPECTED ANSWER, written first: k comes out above 1 (about 1.3 to 1.8) and the forward cell is TOO FEW TO TELL or DID NOT PASS; a gain, if any, is under 0.005 of Brier.",
+      "data": "FIT: Weather crowd rows of the models8 read (2026-12-23T04:38Z) and weak2's read (2026-12-23T12:00Z), models8's eligibility, first made row per subject, grouped by detail.title; a station-day enters the fit only if every stored range of it is eligible. k on the grid 0.50, 0.55, ..., 3.00 minimising the summed Brier; printed in src/lib/weak3/challengers-params.ts. FORWARD: rows made at or after 2026-12-24T06:00Z, same eligibility and grouping, graded on the existing schedule; no new writer and no new grading step.",
+      "test": "Per row, current = stored ours, challenger = p'. Statistic as passRule; also reported with no verdict of its own: log loss, the same against the price, per station and a five-band reliability table.",
+      "passRule": "Judged once on 2027-02-15 on rows due before 2027-02-14T00:00Z. PASSES when the cell has at least 300 rows on at least 10 due days, mean d > 0 (d = Brier(current) - Brier(challenger), per row) with t clustered by due UTC day (CR1) >= 2.0, both halves of the due days above 0, and the whole-register Benjamini-Hochberg adjusted p (q = 0.05, over every scored primary cell of research/register.json as the scorecard counts them) at most 0.05; under the counts: TOO FEW TO TELL; otherwise DID NOT PASS. Before the judge date: counts only.",
+      "display": "Until judged, a scorecard line 'forward record filling in' with its count. If it PASSES, the Weather card's own chance becomes the sharpened chance, put to the owner first; it never uses the price.",
+      "kill": "k never refitted for this entry; a refit is a new entry.",
+      "costs": "None.",
+      "testLedger": "src/lib/test-ledger.ts (running until judged)."
+    },
+    {
+      "id": "2026-12-24-weak3-props-stat-recalibrated-forward",
+      "registered": "2026-12-24",
+      "registeredAt": "2026-12-24T04:05Z",
+      "family": "weak3-2026-12-24",
+      "planItem": "Owner decision 2026-12-24 (\"our pick needs to be unique\"): Props' and Weather's 'Our pick' stay the site's own; make them better with challengers that never use the exchange price (models8 pattern: fit on the rows already read, frozen, judged once on later rows).",
+      "claim": "FORWARD: on the Props cards, the site's own chance recalibrated per stat (rushing yards, receiving yards, receptions: p' = sigmoid(a_s + c_s logit(ours))), fitted on the rows already read with shrinkage toward the identity and then frozen, gets a lower Brier score than the site's own chance as stored, on crowd rows made after this entry.",
+      "why": "models8's per-group recalibration did not pass on the held-out week (t 0.37), but the pick-gap split shows the loss differs by stat (receptions about 0.014, receiving yards about 0.003), which one per-group line cannot fix. It uses only our own numbers. What was seen before this entry: models8's live and held-out reads (src/lib/models8-results.ts) and this round's descriptive split 2026-12-24-weak3-pick-gap-why-read (src/lib/weak3/pick-gap-results.ts): on both groups most of the gap to the price is resolution, not calibration; Props' gap is largest on receptions; Weather trails at every station. No row made after 2026-12-23T12:00Z has been read by this builder. EXPECTED ANSWER, written first: c_s under 1 for receptions only; the forward cell DID NOT PASS or is TOO FEW TO TELL (the NFL regular season ends 2027-01-03, so forward rows are few).",
+      "data": "FIT: Props crowd rows of the same two reads, models8's eligibility, first made row per subject; stat from the label's last word (rush, recyds, rec; others left out and counted). (a_s, c_s) minimise the summed log loss plus 25 (a^2 + (c - 1)^2), Newton from (0, 1) as models8's recalibrated entry; printed in src/lib/weak3/challengers-params.ts. FORWARD: rows made at or after 2026-12-24T06:00Z, same eligibility, graded on the existing schedule.",
+      "test": "Per row, current = stored ours, challenger = p'. Statistic as passRule; also reported with no verdict of its own: log loss, the same against the price, per stat and a five-band reliability table.",
+      "passRule": "Judged once on 2027-02-15 on rows due before 2027-02-14T00:00Z. PASSES when the cell has at least 300 rows on at least 10 due days, mean d > 0 (d = Brier(current) - Brier(challenger), per row) with t clustered by due UTC day (CR1) >= 2.0, both halves of the due days above 0, and the whole-register Benjamini-Hochberg adjusted p (q = 0.05, over every scored primary cell of research/register.json as the scorecard counts them) at most 0.05; under the counts: TOO FEW TO TELL; otherwise DID NOT PASS. Before the judge date: counts only.",
+      "display": "Until judged, a scorecard line 'forward record filling in' with its count. If it PASSES, the Props card's own chance becomes the recalibrated chance, put to the owner first; it never uses the price.",
+      "kill": "Parameters never refitted for this entry; a refit is a new entry.",
+      "costs": "None.",
+      "testLedger": "src/lib/test-ledger.ts (running until judged)."
     }
   ]
 }
