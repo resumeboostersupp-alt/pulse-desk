@@ -9,6 +9,20 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-24",
+    title: "Data audit, round 9: one figure on the gaps list at 100 contracts, the weather board prices in one request, a once-only clear for Nasdaq Trader's pause",
+    changes: [
+      { kind: "fix", text: "One refused question in the outside marks no longer fails the whole exchanges' run, so a single exchange pause cannot keep the lanes from switching back on." },
+      { kind: "data", text: "The host lock now tells a run's wait behind its own requests apart from its wait behind other lanes." },
+      { kind: "model", text: "The cross-exchange gap list now counts a pair at the size on offer even when the first contract alone is eaten by Kalshi's round-up." },
+      { kind: "model", text: "The gap record logs a Kalshi ladder by what its pairs on offer lock in, with both fees in the outlay." },
+      { kind: "feature", text: "The Weather board prices all its contracts in one exchange request instead of one for each event." },
+      { kind: "fix", text: "The outside marks now keep to their own share of the exchanges' run, so a slow exchange cannot take the rest of its time." },
+      { kind: "model", text: "The cross-exchange gaps list now shows one figure, the board's: a pair costed as one order a side of up to 100 contracts." },
+      { kind: "data", text: "The Nasdaq Trader pause can be cleared once by hand through a checked route, and a new refusal still pauses it again." },
+    ],
+  },
+  {
+    date: "2026-12-24",
     title: "Tabs, round 11: cards stop jumping while loading, every ticker a full-size tap on a phone, challenge tables as phone cards",
     changes: [
       { kind: "fix", text: "Long cards no longer jump while they load on screens under about 1,170 px tall: a card now waits at the height it will be cut to, not 245 px taller." },
