@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Tabs, round 8: stored revenue shows first, the rule's record shown on Today's calls, long tables keep their headers",
+    changes: [
+      { kind: "fix", text: "Revenue jumped, price did not shows the figures the site already keeps at once, then checks the SEC for newer filings, instead of a blank wait of up to 15 seconds on the first visit of the day." },
+      { kind: "fix", text: "Today's LEANS UP calls on a phone show how far each rule is trusted (for example \"Rule not tested yet\"), which was cut off after three letters." },
+      { kind: "fix", text: "On a phone, a stock's \"Where prices are heading\" gives its direction answer in one line, with why one tap away." },
+      { kind: "fix", text: "A stock's header says \"Next earnings: none ahead\" in one line on a phone instead of a two-line chip." },
+      { kind: "fix", text: "The running price flags, the two unusual options tables and the challenge's trade list scroll in their own box with their column names kept in view." },
+      { kind: "fix", text: "On a computer, Weather's ladders no longer draw a station whose only day is decided as a tall empty box beside the next station." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Data audit, round 7: leftover locks from a stopped run no longer count as takeovers, every takeover logged, EIA shown as paused",
     changes: [
       { kind: "fix", text: "The health page now names the owner's EIA pause in its own words for both EIA hosts, so a paused source no longer looks like a missing or refused one." },
