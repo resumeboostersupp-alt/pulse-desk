@@ -143,8 +143,15 @@ export type BoardCard = {
    * weak4 (owner 2026-12-24): the monthly rain cards' own price-free chance per contract (register
    * 2026-12-24-weak4-rain-month-forward, src/lib/weak4/rain-month.ts), written to the ledger only; no page shows it.
    */
-  rain?: { byTicker: Record<string, { oursRain: number; rainSoFar: number; rainGrid: number; rainDaysLeft: number }>; why: string | null };
+  rain?: { byTicker: Record<string, RainLedgerFields>; why: string | null; why2?: string | null };
 };
+/**
+ * v1's fields (null oursRain when v1 is silent) and, weak7, rain-month-v2's (register
+ * 2026-12-24-weak7-rain-month-normals-forward, src/lib/weak7/rain-month-v2.ts), both ledger only.
+ */
+export type RainLedgerFields =
+  | { oursRain: number; rainSoFar: number; rainGrid: number; rainDaysLeft: number; oursRain2?: number; rainNormal?: number; rainGridLast?: string; rainShape2?: number }
+  | { oursRain: null; oursRain2: number; rainNormal: number; rainGridLast: string; rainShape2: number; rainDaysLeft: number };
 
 export type BtcPulse = {
   last: number;
@@ -1497,8 +1504,11 @@ async function monthInches(station: string, year: number, month: number): Promis
   }
 }
 
-/** Forecast rain, in inches, that falls before `cutoff` (an ISO date, not included). */
-async function remainingInches(lat: number, lon: number, cutoff: string): Promise<number | null> {
+/**
+ * Forecast rain, in inches, that falls before `cutoff` (an ISO date, not included), and the grid's last day (the UTC
+ * start date of its last rain slot; weak7: rain-month-v2 adds normal rain only for the days after it).
+ */
+async function remainingInches(lat: number, lon: number, cutoff: string): Promise<{ inches: number; lastDay: string | null } | null> {
   const headers = { "User-Agent": "PulseDesk/1.0 (research; pulse-desk@example.com)", Accept: "application/geo+json" };
   try {
     const point = { properties: await keptPoint(lat, lon, readPoint(headers)) };
@@ -1508,11 +1518,13 @@ async function remainingInches(lat: number, lon: number, cutoff: string): Promis
     if (!gridRes.ok) return null;
     const grid = (await gridRes.json()) as { properties?: { quantitativePrecipitation?: { values?: Array<{ validTime?: string; value?: number | null }> } } };
     let mm = 0;
+    let lastDay: string | null = null;
     for (const slot of grid.properties?.quantitativePrecipitation?.values ?? []) {
       const start = slot.validTime?.slice(0, 10) ?? "";
       if (start && start < cutoff) mm += slot.value ?? 0;
+      if (/^\d{4}-\d\d-\d\d$/.test(start) && (lastDay == null || start > lastDay)) lastDay = start;
     }
-    return mm / 25.4;
+    return { inches: mm / 25.4, lastDay };
   } catch {
     return null;
   }
@@ -1569,13 +1581,14 @@ async function climateCards(opts: { temps: boolean } = { temps: true }): Promise
       const span = eventId ? eventMonth(eventId) : null;
       if (!eventId || !span) continue;
       const next = span.month === 12 ? `${span.year + 1}-01-01` : `${span.year}-${String(span.month + 1).padStart(2, "0")}-01`;
-      const [markets, soFar, extra] = await Promise.all([
+      const [markets, soFar, grid] = await Promise.all([
         kalshiMarkets(`event_ticker=${eventId}`),
         monthInches(station, span.year, span.month),
         remainingInches(lat, lon, next),
       ]);
       const card = cardFromMarkets(eventId, "Climate", markets, null);
-      if (!card || extra == null) continue;
+      if (!card || grid == null) continue;
+      const extra = grid.inches;
       const month = MONTH_NAMES[span.month - 1];
       const fallen = soFar?.inches ?? 0;
       // The forecast grid reaches about a week ahead, so early in a month it does not cover the rest of it.
@@ -1584,6 +1597,17 @@ async function climateCards(opts: { temps: boolean } = { temps: true }): Promise
       const { rainChallenger } = await import("@/lib/weak4/rain-month");
       const rain = rainChallenger(card.rows.filter((r): r is typeof r & { ticker: string } => !!r.ticker), soFar ? { soFar: fallen, through: soFar.through, extra, nextMonth: next } : null);
       card.rain = { byTicker: Object.fromEntries(rain.byTicker), why: rain.why };
+      // weak7 (register 2026-12-24-weak7-rain-month-normals-forward): v2 adds NOAA's normal rain for the days past the
+      // grid, so it speaks before the month's last week too. v1 above is unchanged. Ledger only; no page shows it.
+      try {
+        const [{ rainChallengerV2 }, { readRainNormals }, { getSql }] = await Promise.all([import("@/lib/weak7/rain-month-v2"), import("@/lib/weak7/rain-normals.server"), import("@/lib/db")]);
+        const normals = (await readRainNormals(await getSql()))[station] ?? null;
+        const rain2 = rainChallengerV2(card.rows.filter((r): r is typeof r & { ticker: string } => !!r.ticker), soFar ? { soFar: fallen, through: soFar.through, extra, gridLast: grid.lastDay, nextMonth: next } : null, normals);
+        // Merged into card.rain's entries, so the ledger's existing spread writes them beside v1's fields: a contract
+        // v1 is silent on keeps oursRain null, exactly as before.
+        for (const [ticker, v2] of rain2.byTicker) card.rain.byTicker[ticker] = { ...(card.rain.byTicker[ticker] ?? { oursRain: null }), ...v2 };
+        card.rain.why2 = rain2.why;
+      } catch { /* v2 silent; v1 stands */ }
       out.push(card);
     } catch { /* skip */ }
   }
