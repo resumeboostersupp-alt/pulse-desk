@@ -170,12 +170,58 @@ let entitledCache: { ids: number[]; at: number } | null = null;
 /** How long the entitled feed list is kept: an upgraded plan shows within the hour. */
 export const ENTITLED_KEEP_MS = 60 * 60_000;
 
+// weak5 (W4, 2026-12-24): the entitled feed list shared the same way as the token. A fresh instance's first token
+// answer asked Pyth twice, the token and this list (api:pyth-token counts both: 373 a day at 09:00Z 12-24). Inside the
+// database window an instance now takes the list another instance kept within the hour, from kv, and asks Pyth only
+// when none is kept; outside the window it asks as before. The list is feed numbers only (no key, no token).
+export const PYTH_ENTITLED_KEY = "pyth-entitled-feeds";
+export type EntitledStore = { get: () => Promise<{ ids: number[]; at: number } | null>; put: (v: { ids: number[]; at: number }) => Promise<void> };
+
+/** The kv store of the shared entitled list, or null outside the database window. Never throws: a failed read is a miss. */
+export async function sharedEntitledStore(now: number): Promise<EntitledStore | null> {
+  const { tickWindowOpen } = await import("./tick-window.ts");
+  if (!tickWindowOpen(new Date(now))) return null;
+  try {
+    const { getSql } = await import("./db.ts");
+    const sql = await getSql();
+    return {
+      get: async () => {
+        try {
+          const [row] = (await sql.query(`select value from kv where key = $1`, [PYTH_ENTITLED_KEY])) as unknown as Array<{ value: unknown }>;
+          const v = (typeof row?.value === "string" ? JSON.parse(row.value) : row?.value) as { ids?: unknown; at?: unknown } | undefined;
+          return Array.isArray(v?.ids) && v.ids.every((n) => typeof n === "number") && typeof v?.at === "number" ? { ids: v.ids as number[], at: v.at } : null;
+        } catch {
+          return null;
+        }
+      },
+      put: async (v) => {
+        try {
+          await sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`, [PYTH_ENTITLED_KEY, JSON.stringify(v)]);
+        } catch {
+          // A failed write only means the next instance asks Pyth itself, as before.
+        }
+      },
+    };
+  } catch {
+    return null;
+  }
+}
+
 /** The Pyth feed ids this key may read (stable ones), kept an hour; null when the list could not be read. */
-export async function entitledFeedIds(opts: { now?: number; fetch?: Fetch } = {}): Promise<number[] | null> {
+export async function entitledFeedIds(opts: { now?: number; fetch?: Fetch; shared?: boolean; store?: (now: number) => Promise<EntitledStore | null> } = {}): Promise<number[] | null> {
   const now = opts.now ?? Date.now();
   if (entitledCache && now - entitledCache.at < ENTITLED_KEEP_MS) return entitledCache.ids;
   const k = key();
   if (!k) return null;
+  const useShared = opts.shared ?? PYTH_SHARED_TOKEN_ON;
+  const store = useShared ? await (opts.store ?? sharedEntitledStore)(now).catch(() => null) : null;
+  if (store) {
+    const kept = await store.get().catch(() => null);
+    if (kept && now - kept.at >= 0 && now - kept.at < ENTITLED_KEEP_MS) {
+      entitledCache = kept;
+      return kept.ids;
+    }
+  }
   const f = opts.fetch ?? fetch;
   try {
     const res = await f("https://pyth.dourolabs.app/v1/symbols?entitled_only=true", { headers: { Authorization: `Bearer ${k}` }, signal: AbortSignal.timeout(15_000) });
@@ -183,6 +229,7 @@ export async function entitledFeedIds(opts: { now?: number; fetch?: Fetch } = {}
     const list = (await res.json()) as Array<{ pyth_lazer_id?: unknown; state?: unknown }>;
     const ids = (Array.isArray(list) ? list : []).filter((x) => x?.state === "stable" && typeof x.pyth_lazer_id === "number").map((x) => x.pyth_lazer_id as number);
     entitledCache = { ids, at: now };
+    if (store) await store.put(entitledCache);
     return ids;
   } catch {
     return entitledCache?.ids ?? null;
