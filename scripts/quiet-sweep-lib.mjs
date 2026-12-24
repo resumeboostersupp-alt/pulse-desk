@@ -6,6 +6,9 @@ import { quietVerdict } from "./key-shots-lib.mjs";
 /** Fewer characters than this in `main` after the load settles: the page drew nothing a reader can use. */
 export const QUIET_BLANK_CHARS = 200;
 
+/** tabs38: how long a page that looked blank is watched again before it is called blank (past BOARD_DEADLINE_MS, 30 s). */
+export const SECOND_LOOK_MS = 35_000;
+
 /** One quiet load per tab, in the nav's order, each tab once. Today is the bare address. */
 export function quietTabShots(tabIds) {
   const seen = new Set();
@@ -24,7 +27,11 @@ export function sweepVerdict(rec) {
   if (rec.error) problems.push(`did not load: ${rec.error}`);
   else {
     problems.push(...quietVerdict(rec).problems);
-    if (typeof rec.textChars === "number" && rec.textChars < QUIET_BLANK_CHARS) problems.push(`blank in the quiet view (${rec.textChars} characters in main)`);
+    if (typeof rec.textChars === "number" && rec.textChars < QUIET_BLANK_CHARS) {
+      // tabs38: drawn on the second look means a slow read, not a page the quiet view breaks; it stays a problem.
+      const late = rec.secondLook && typeof rec.secondLook.chars === "number" && rec.secondLook.chars >= QUIET_BLANK_CHARS ? rec.secondLook : null;
+      problems.push(late ? `slow in the quiet view: ${rec.textChars} characters in main at first, ${late.chars} after ${Math.round(late.afterMs / 1000)} s` : `blank in the quiet view (${rec.textChars} characters in main)`);
+    }
   }
   return { clean: problems.length === 0, problems };
 }

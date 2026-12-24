@@ -196,6 +196,13 @@ const kindOf = (s: string): Kind => (s.endsWith("=F") ? "futures" : /-USD$/.test
  * starred market, the 12 strongest BUYs and the footnote), drawn with the same rows made invisible, so Today does not
  * jump when the readings land (the live check measured the page under it moving 573 to 637 px).
  */
+/**
+ * tabs38: the calls list across the whole card in two columns (computer width) when no starred market has a reading. A
+ * row's top rule comes from the row above it in the same column: none on the first row of each column (the first on a
+ * phone, where it is one column).
+ */
+const CALLS_TWO_COLUMNS = "grid md:grid-cols-2 md:gap-x-6 [&>li]:border-t [&>li]:border-border [&>li:first-child]:border-t-0 md:[&>li:nth-child(2)]:border-t-0";
+
 function SignalsTodayHolder({ starred }: { starred: number }) {
   const row = (k: number) => (
     <li key={k} className="flex min-w-0 items-start gap-2 py-1">
@@ -211,14 +218,14 @@ function SignalsTodayHolder({ starred }: { starred: number }) {
     <div className="relative">
       <p role="status" className="absolute inset-x-0 top-8 z-[1] text-center text-sm text-muted">Reading the stored readings…</p>
       <div className="invisible" aria-hidden="true" data-signals-holder>
-        <div className="mt-2 grid gap-3 md:grid-cols-2">
+        <div className={`mt-2 grid gap-3 ${starred ? "md:grid-cols-2" : ""}`}>
           <div className="min-w-0">
             <h3 className="text-sm font-semibold">Your starred markets</h3>
             {starred ? <ul className="divide-y divide-border">{Array.from({ length: starred }, (_, i) => row(i))}</ul> : <p className="mt-1 text-xs text-muted">Star a market (the ☆ on its page) to see its reading here first.</p>}
           </div>
           <div className="min-w-0">
             <h3 className="text-sm font-semibold">Today&apos;s {verdictWord("stocks-indicator", true)} calls, strongest first</h3>
-            <ul className="divide-y divide-border">{Array.from({ length: 12 }, (_, i) => row(i))}</ul>
+            <ul className={starred ? "divide-y divide-border" : CALLS_TWO_COLUMNS}>{Array.from({ length: 12 }, (_, i) => row(i))}</ul>
           </div>
         </div>
         <p className="mt-2 text-[11px] text-muted">
@@ -285,14 +292,16 @@ export function SignalsToday({ watch, onOpen }: { watch: readonly Starred[]; onO
         <>
           {/* tabs35: each column may shrink below its longest line (min-w-0); the one-line "Reading: …" rows are cut with an
               ellipsis inside the card instead of widening it past a phone's screen (live check key shot, Today at 375 px). */}
-          <div className="mt-2 grid gap-3 md:grid-cols-2">
+          {/* tabs38: with no starred reading, the left column held one line beside twelve calls (key shot today@wide, run
+              51508659654); the note is one line above and the calls run in two columns across the card instead. */}
+          <div className={`mt-2 grid gap-3 ${rows.starred.length ? "md:grid-cols-2" : ""}`} data-signals-stars={rows.starred.length ? "" : "none"}>
             <div className="min-w-0">
               <h3 className="text-sm font-semibold">Your starred markets</h3>
               {rows.starred.length ? <ul className="divide-y divide-border">{rows.starred.map(item)}</ul> : <p className="mt-1 text-xs text-muted">{watch.length ? "None of your starred markets has a stored reading yet." : "Star a market (the ☆ on its page) to see its reading here first."}</p>}
             </div>
             <div className="min-w-0">
               <h3 className="text-sm font-semibold">Today&apos;s {verdictWord("stocks-indicator", true)} calls, strongest first</h3>
-              {rows.strongest.length ? <ul className="divide-y divide-border">{rows.strongest.map(item)}</ul> : <p className="mt-1 text-xs text-muted">No {verdictWord("stocks-indicator", true)} call on the last stored trading day.</p>}
+              {rows.strongest.length ? <ul className={rows.starred.length ? "divide-y divide-border" : CALLS_TWO_COLUMNS}>{rows.strongest.map(item)}</ul> : <p className="mt-1 text-xs text-muted">No {verdictWord("stocks-indicator", true)} call on the last stored trading day.</p>}
             </div>
           </div>
           <p className="mt-2 text-[11px] text-muted">

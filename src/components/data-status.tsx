@@ -306,7 +306,7 @@ export function DataStatusBlock() {
                   <th className="py-1 pr-2 font-medium">Key</th>
                   <th className="py-1 pr-2 font-medium">Published limit</th>
                   <th className="py-1 pr-2 font-medium">Site's cap</th>
-                  <th className="py-1 font-medium">Used</th>
+                  <th className="py-1 text-right font-medium">Used</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -316,7 +316,7 @@ export function DataStatusBlock() {
                     <td className="py-1 pr-2 align-top">{b.keyNames.length ? `${b.keyNames.join(" or ")}: ${b.keySet == null ? "–" : b.keySet ? "found" : "not set"}` : "no key"}</td>
                     <td className="py-1 pr-2 align-top">{b.published ?? "–"}</td>
                     <td className="py-1 pr-2 align-top">{b.siteCap ?? "none kept (the reader paces itself)"}</td>
-                    <td className="py-1 align-top">{b.used}</td>
+                    <td className="py-1 text-right align-top font-mono tabular-nums">{b.used}</td>
                   </tr>
                 ))}
               </tbody>

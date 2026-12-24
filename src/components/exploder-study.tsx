@@ -419,7 +419,8 @@ function ScoreWeights() {
       </p>
       <div className="mt-2 max-h-96 overflow-auto">
         <table className="w-full text-xs">
-          <thead>
+          {/* tabs38: the header stays over the rows while the 24rem box scrolls. */}
+          <thead className="sticky top-0 z-10 bg-bg">
             <tr className="text-left uppercase tracking-wider text-muted">
               <Th>Condition</Th>
               <Th>Group</Th>
@@ -454,7 +455,8 @@ function ChanceChecks() {
       </p>
       <div className="mt-2 max-h-96 overflow-auto">
         <table className="w-full text-xs">
-          <thead>
+          {/* tabs38: the header stays over the rows while the 24rem box scrolls. */}
+          <thead className="sticky top-0 z-10 bg-bg">
             <tr className="text-left uppercase tracking-wider text-muted">
               <Th>Condition</Th>
               <Th>Kind</Th>

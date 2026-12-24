@@ -21,6 +21,9 @@ export const KEY_SHOTS = [
   { id: "site-status", path: "/?tab=sources&v=status" },
   { id: "track-record-scorecard", path: "/?tab=record&v=calls", scrollTo: "#how-good-are-our-predictions" },
   { id: "screener", path: "/?tab=screener" },
+  // tabs38: the Weather card's two picks (crowd and ours, weak3's owner decision 2026-12-24), on the first station's
+  // nearest open day. Bet tabs are never opened from a builder's machine, so this photo is how the card is seen.
+  { id: "weather-pick", path: "/?tab=weather&v=ladders", scrollTo: '[data-pick-pair="Weather"]' },
   // The quiet view: judged on what it opened, photographed like the rest.
   { id: "quiet-today", path: "/?quiet=1", quiet: true },
   { id: "quiet-ccl-1d", path: "/?tab=markets&s=CCL&k=equity&quiet=1", click: "1D", quiet: true },

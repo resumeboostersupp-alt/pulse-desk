@@ -11,7 +11,7 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { SITE, hostOf } from "./smoke-lib.mjs";
 import { CSP_REFUSAL, KEY_VIEWPORTS } from "./key-shots-lib.mjs";
-import { quietTabShots, sweepMarkdown, sweepVerdict } from "./quiet-sweep-lib.mjs";
+import { QUIET_BLANK_CHARS, SECOND_LOOK_MS, quietTabShots, sweepMarkdown, sweepVerdict } from "./quiet-sweep-lib.mjs";
 
 const env = process.env;
 const base = (env.SMOKE_BASE || SITE).replace(/\/+$/, "");
@@ -57,12 +57,20 @@ async function load(browser, shot, vp) {
     }
   });
   try {
+    const started = Date.now();
     const res = await page.goto(`${base}${shot.path}`, { waitUntil: "domcontentloaded", timeout: 60_000 });
     rec.cspHeader = /connect-src 'self';/.test((await res?.allHeaders())?.["content-security-policy"] ?? "");
     await page.waitForFunction(() => (document.querySelector("main")?.innerText ?? "").length > 200, null, { timeout: 30_000 }).catch(() => {});
     await page.waitForTimeout(3_000);
     rec.note = (await page.locator("[data-quiet-note]").count()) > 0;
     rec.textChars = await page.evaluate(() => (document.querySelector("main")?.innerText ?? "").trim().length);
+    // tabs38: a page that looks blank gets one more look, past the price board's own 30 s deadline, so a slow read
+    // ("Opening the market…" in run 51508659654, where three earlier runs drew 9,000 to 27,000 characters) is named slow,
+    // not blank. Only a blank page waits; a clean sweep takes no longer.
+    if (rec.textChars < QUIET_BLANK_CHARS) {
+      await page.waitForFunction((n) => (document.querySelector("main")?.innerText ?? "").trim().length >= n, QUIET_BLANK_CHARS, { timeout: SECOND_LOOK_MS }).catch(() => {});
+      rec.secondLook = { chars: await page.evaluate(() => (document.querySelector("main")?.innerText ?? "").trim().length), afterMs: Date.now() - started };
+    }
     if (!sweepVerdict(rec).clean) {
       rec.file = `quiet-tab-${shot.tab}@${vp.name}.png`;
       await page.screenshot({ path: join(outDir, rec.file), fullPage: false });
