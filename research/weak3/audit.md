@@ -152,8 +152,15 @@ both hosts) until the owner answers.
   reds**: sig2's formulas2 test and the integrator's stance-variants test. That fits builders running the narrow
   typecheck. I could not tell who ran it: there is no trace of the hook on GitHub, and 24 runs over 6 hours is a short
   span.
-- (a) *The Watch reds' crowd note:* see "The crowd step's failure" below (read at 14:3xZ from the db-audit route's
-  7-day collector rows).
+- (a) *The Watch reds' crowd note* (read 2026-12-24 03:30Z, inside the window, through the read-only
+  /api/collect?only=db-audit: the last 12 collector runs, folded with this round's freshFailures). I missed the 14:30Z
+  window on 12-23 (the machine was slow, then the network dropped), so the 11:00Z run of 12-23 has left the 12-run
+  list. Right now, 5 of the last 12 runs (01:40Z to 03:10Z) failed "for a new reason: crowd", and every note is
+  **`crowd graded 0; stopped: Kalshi did not answer`**. One more failure at 01:40Z, `props-gate failed: Kalshi is
+  cooling off after a refusal`, shows the cause: the site's own Kalshi pacer is cooling off after a refusal, and the
+  crowd *grader* (gradeCrowd's settlement read) stops. It is not the daily ledger step collectCrowd. The label "crowd"
+  comes from stepOfNote cutting "crowd graded …" at "graded", so health names the wrong step. The 7-day stats in the
+  same answer: 352 of 356 runs not ok, 35 of them for a new reason, and 156 runs starved (43.8%).
 
 **Upgrades.**
 7. *A repo check that a test about a results file reads its state first* (src/lib/weak3/results-null-state.test.ts).
@@ -248,7 +255,7 @@ permanently. W3 and W4 are mostly owner switches this round.
   allowed input (owner question 3); 3 props lag 0 once graded.
 - **W4:** 1 apply the owner's EIA/Pyth answers; 2 if Pyth stays, turn on the shared token and measure mints a day
   inside against outside the window; 3 list allowed gas inputs (AAA settles; RBOB stored).
-- **W5:** 1 read /api/jobs?runs=failures on each Watch red; 2 the formulas2 rowOf red on sig2 (12:47Z): flaky or
+- **W5:** 1 the crowd grader's "Kalshi did not answer" stops behind the pacer's cool-off: label the step "grade crowd" and decide wait or failure (5 of 12 runs, 12-24 01:40Z to 03:10Z); read /api/jobs?runs=failures on each Watch red; 2 the formulas2 rowOf red on sig2 (12:47Z): flaky or
   real; 3 keep counting typecheck reds since narrow-tsc (0 in 24 runs so far).
 - **W6:** re-measure red runs per day by cause, policy reports per sweep, story-tick coverage once on.
 

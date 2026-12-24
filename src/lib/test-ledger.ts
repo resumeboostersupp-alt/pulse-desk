@@ -2190,7 +2190,19 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-24-weak3-weather-pick-own-amendment": { file: null, exportName: null, fields: [], name: "Amendment: the Weather page's 'Our pick' is our own forecast again (owner decision, procedural)", read: async () => ({ registerId: "2026-12-24-weak3-weather-pick-own-amendment", verdict: "descriptive record" as const, said: "Owner decision 2026-12-24: on Weather the pick shown is the site's own corrected forecast again (weight b 1, was 0 since 2026-12-23), with the exchange price's range beside it. Each crowd row keeps the b it was written with, so the shown-pick record counts the day of price-following picks as they were shown." }) },
   "2026-12-24-weak3-weather-sharpened-forward": { file: null, exportName: null, fields: [], name: "Challenger, forward: our own Weather range chances made sharper (one power k, fitted then frozen; never the price)", read: async () => ({ registerId: "2026-12-24-weak3-weather-sharpened-forward", verdict: "running", said: "Registered 2026-12-24 with its expected answer before any forward row existed; judged once on 2027-02-15. Until then the forward record is filling in." }) },
   "2026-12-24-weak3-props-stat-recalibrated-forward": { file: null, exportName: null, fields: [], name: "Challenger, forward: our own Props chance recalibrated per stat (fitted then frozen; never the price)", read: async () => ({ registerId: "2026-12-24-weak3-props-stat-recalibrated-forward", verdict: "running", said: "Registered 2026-12-24 with its expected answer before any forward row existed; judged once on 2027-02-15. Until then the forward record is filling in." }) },
-  "2026-12-24-weak3-pick-gap-why-read": { file: null, exportName: null, fields: [], name: "Where our own Props and Weather chances lose to the price: calibration, resolution, lead time, stat and station (descriptive)", read: async () => ({ registerId: "2026-12-24-weak3-pick-gap-why-read", verdict: "running", said: "A descriptive read of the stored crowd rows (models8's and weak2's reads), registered with its expected answer before any split was computed; price-free challengers follow it as their own entries." }) },
+  "2026-12-24-weak3-pick-gap-why-read": {
+    // Written by scripts/weak3-pick-gap.mjs from saved reads of the estimates table (models8's and weak2's); descriptive.
+    file: "src/lib/weak3/pick-gap-results.ts",
+    exportName: "weak3PickGap",
+    fields: ["registerId", "verdict", "rows", "groups.Props.rows", "groups.Weather.rows", "groups.Props.all.gap", "groups.Weather.all.gap"],
+    name: "Where our own Props and Weather chances lose to the price: calibration, resolution, lead time, stat and station (descriptive)",
+    read: async (): Promise<Outcome> => {
+      const r = (await import("./weak3/pick-gap-results.ts")).weak3PickGap;
+      if (r.verdict !== "descriptive record") throw new Error(`pick-gap verdict "${String(r.verdict)}" is not the script's word`);
+      const line = (g: "Props" | "Weather") => { const x = r.groups[g]; return `${g}: Brier ${x.ours!.brier} against the price's ${x.price!.brier} on ${x.rows} rows (gap ${x.all.gap}, t ${x.all.t}); calibration ${x.ours!.reliability} against ${x.price!.reliability}, resolution ${x.ours!.resolution} against ${x.price!.resolution}`; };
+      return { registerId: r.registerId, verdict: "descriptive record", said: `${line("Props")}. ${line("Weather")}. Most of each gap is resolution (the price separates what happens from what does not better), not calibration.` };
+    },
+  },
 };
 
 /** A models5 range history test: one part per horizon, each with the script's own verdict. */
