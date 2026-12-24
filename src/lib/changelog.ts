@@ -9,6 +9,21 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-24",
+    title: "Tabs, round 12: the Model, directory and status pages stop jumping while loading, more full-size taps on a phone, a missing day's change shows a dash",
+    changes: [
+      { kind: "fix", text: "Model, on a computer: the page no longer drops by a screen's third when the register of tests arrives; its place is held from the start." },
+      { kind: "fix", text: "Model scorecard: the columns keep their widths when the verdicts arrive, and models with no live record say so at once." },
+      { kind: "fix", text: "Model cards: the cards below no longer jump when each test's result arrives." },
+      { kind: "fix", text: "Equity, every listed name: the list of every stock under it no longer appears and is then pushed out of the card when the directory arrives." },
+      { kind: "fix", text: "Site status, on a computer: the daily health check is no longer pushed off the screen when the status panel arrives." },
+      { kind: "fix", text: "On a phone, the ticker chips and the headlines on the Events pages are full-size taps." },
+      { kind: "fix", text: "On a phone, every coin on Crypto, every coin on Crypto developers, every ticker on Congress, the picks' tickers, the record badges on What to buy, the sports market links and the links on Today are full-size taps." },
+      { kind: "feature", text: "Sentiment boards: names with no reading at all are listed in one line under the table, so the table shows only names with something to read (coins: 12 rows instead of 28)." },
+      { kind: "fix", text: "A market opened from a list that had its price but not its day's change no longer shows 0.00% for the change; it shows a dash until the live price arrives." },
+    ],
+  },
+  {
+    date: "2026-12-24",
     title: "Data end to end, round 1: unknown Polymarket fees no longer read as free, the Live tab after the close and for futures, Wilder's RSI on the Screener, two health checks that never ran",
     changes: [
       { kind: "fix", text: "A Polymarket question that charges a fee but lists no readable rate is now costed at Polymarket's highest rate instead of as free, so no after-fees figure is overstated." },
