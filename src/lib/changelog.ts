@@ -9,6 +9,21 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Tabs, round 7: old edge link fixed live, browser warning fix that sticks, quiet note no longer covers text",
+    changes: [
+      { kind: "fix", text: "An old link to Track record's \"Do we have an edge?\" now opens that table on the live site; last round's fix worked only on a development build." },
+      { kind: "fix", text: "On a phone, a stock's page starts \"What people are saying\" closed as one line (its two scores are untested), so the chart, the figures and the verdict come sooner." },
+      { kind: "fix", text: "Track record's \"How good are our predictions?\" names the figure each chance has to beat once per row instead of twice." },
+      { kind: "fix", text: "Today on a computer lists the twelve strongest LEANS UP calls in two columns when no starred market has a reading, half the height it was." },
+      { kind: "fix", text: "In the quiet view on a phone, the note is a thin strip on the bottom bar instead of a box over the end of a row." },
+      { kind: "fix", text: "The daily site check says when a page in the quiet view was only slow to draw rather than blank." },
+      { kind: "fix", text: "On a phone, Dividends' Everything view starts the method notes closed, and Weather's ladders start with three stations, each with a Show all." },
+      { kind: "fix", text: "Pages no longer trip the browser's eval policy on every load: the setting meant to stop it was being dropped from the built site." },
+      { kind: "fix", text: "Figures line up on the right in Sentiment's board, the edge page's forward table and the request budgets, and three scrolling tables keep their header in view." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Weakness round 4: four new forecasts of our own, bet-news markets priced sooner, Kalshi pauses no longer counted as failures",
     changes: [
       { kind: "fix", text: "Pages should stop setting off the browser's security warning on every load: the setting that turns off a form library's code test was being dropped from the page bundle, and now ships." },
