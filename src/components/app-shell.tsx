@@ -101,7 +101,8 @@ export function HeaderStatus({ checkedAt, streaming, connecting, health, feedTot
       <span className="status-chip" title={`${clock.label}. ${clock.detail}. New York time, exchange holidays and half days included.`} suppressHydrationWarning>
         <span aria-hidden="true" className={`h-2 w-2 rounded-full ${clock.open ? "bg-up" : "bg-muted"}`} />
         <span className="font-medium text-fg">{clock.open ? "Open" : "Closed"}</span>
-        <span className="hidden xl:inline">· {clock.detail}</span>
+        {/* uiux8: the detail from 1680 px (was 1280): at 1440 it pushed the breadcrumb to "Tests & sources › Pr". Always in the hover. */}
+        <span className="hidden min-[1680px]:inline">· {clock.detail}</span>
       </span>
       <span className="status-chip" title={`${checkedAt ? `Feeds last read ${new Date(checkedAt).toLocaleTimeString("en-US")}` : "Feeds not read yet"}${delay ? `. ${delay}` : ""}`} suppressHydrationWarning>
         <span aria-hidden="true" className={`h-2 w-2 rounded-full ${streaming ? "bg-up motion-safe:animate-pulse" : checkedAt ? "bg-info" : "bg-muted"}`} />

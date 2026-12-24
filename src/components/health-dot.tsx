@@ -9,6 +9,7 @@ import { dailyGroups } from "@/lib/site-status";
 import { ACK_FILE, SITE_STATUS_ANCHOR, todayUtc } from "@/components/site-status";
 import { SiteLink } from "@/components/ui/site-link";
 import { PhoneList } from "@/components/ui/phone-list";
+import { dailyChipWord } from "@/lib/uiux8/wayfinding";
 
 // The daily health check's stored result, for the page: a status dot for the Desk header (green, amber or red, linked
 // to the Tests tab) and a panel listing every item for the Tests tab. Both read only the result the daily job stored
@@ -76,7 +77,8 @@ export function HealthDot({ onOpen, className = "" }: { onOpen?: () => void; cla
   const label = view === undefined ? "Daily check: reading…" : !level ? "Daily check: no result stored" : `Daily check: ${LOOK[level].word.toLowerCase()}${stale ? " (last result over a day old)" : ""}`;
   // The word on the chip says how many things are wrong, not only that something is.
   const late = level ? lateCheckWord(age) : null;
-  const word = !level ? "Daily check" : late ? late : red.length ? `${red.length} to fix` : amber.length ? `${amber.length} to look at` : stale ? "Check is late" : LOOK[level].word;
+  // uiux8: the word names its check ("Daily check: 2 to fix"), so it no longer reads as a second count of the Health pill's.
+  const word = dailyChipWord({ level, late, red: red.length, amber: amber.length, stale, word: level ? LOOK[level].word : "" });
   // A result days old is a fault of its own: the dot is red whatever the old result said (dataaudit M1).
   const dot = level ? (age != null && age > DAILY_VERDICT_LIMIT_HOURS ? LOOK.red.dot : LOOK[level].dot) : "bg-muted";
   const shown = [...red, ...amber].slice(0, 6);
