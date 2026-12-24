@@ -163,8 +163,8 @@ Read:
 - A fault (5xx, timeout) is never shared. A test's fake reader neither sets nor follows the note.
 - Wired for grade props book and grade props agree.
 - The crowd grader lives in ledger.server.ts, which audit18 changes. Its one-line opt-in is handed over separately:
-  `~/.config/pulse-desk/patches/weak5-ledger-shared-wait.patch` (applies cleanly on audit18's ledger.server.ts;
-  events.test.ts 13/13 and crowd-wait.test.ts pass with it).
+  `~/.config/pulse-desk/patches/weak5-ledger-shared-wait.patch` (applies cleanly on main db41c4c0, which has
+  audit18 merged; events.test.ts and crowd-wait.test.ts pass with it).
 - Before: three readSettlements calls on a full queue made 3 asks. After: 1.
 - Test: src/lib/weak5/shared-wait.test.ts.
 
@@ -220,9 +220,14 @@ builder run it without a hook, which would write git config. Keep it in every br
 
 ## Checks
 
-- Tests: 212 files in batches of 5, normally and with scripts/clock-ahead.mjs. See the hand-back report for the count.
-  The batches cover every scripts/*.test.mjs, src/lib/weak5, every test that imports or greps a changed file,
-  test-list, test-figures, the ledger tests, events.test.ts and jobs/lanes.test.ts.
+- Tests, in batches of 5, normally and with scripts/clock-ahead.mjs:
+  - On main 30f7fa1f: 212 files, 86 batches, 2,600 passed, 0 failed. They cover every scripts/*.test.mjs (fetch-guard
+    included), src/lib/weak5, every test that imports or greps a changed file, test-list, test-figures, the ledger
+    tests, events.test.ts and jobs/lanes.test.ts.
+  - Rebased onto main db41c4c0 (audit18 merged): the 70 touched and audit18 files again, 28 batches, 1,206 passed, 0
+    failed.
+  - With weak5-ledger-shared-wait.patch applied on db41c4c0: events.test.ts, crowd-wait and shared-wait pass (22),
+    and the first two under the clock-ahead import too (17). The patch is not in this branch.
 - narrow-tsc: exit 0 on 21 files. The Pyth hold helper was also typechecked alone: exit 0.
 - No outside host was contacted except our own site's read-only routes and GitHub's API for our own runs. No request
   rate is raised anywhere: upgrades 1 and 6 change only which requests go out or skip them; upgrades 4 and 5 cut
