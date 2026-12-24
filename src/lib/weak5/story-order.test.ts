@@ -25,10 +25,12 @@ test("before (weak4's order) and after: with two free places, the quoted entry-h
   assert.deepEqual(fillFreePlaces(existing, cands.map(({ venue, id, known }) => ({ venue, id, known })), now), ["NEW-QUOTED", "MID-QUOTED"]);
 });
 
-test("past the entry hour the order is unchanged (newest first), and entry-hour markets still come first", () => {
+test("past the entry hour: a market with no quote yet rides first (weak6), then the quoted ones, entry hour first", () => {
   const existing = Array.from({ length: 97 }, (_, i) => `P${i}`);
   const got = fillFreePlaces(existing, [m("HOLD-NONE", 300, false), m("HOLD-QUOTED", 120, true), m("ENTRY-QUOTED", 30, true)], now);
-  assert.deepEqual(got, ["ENTRY-QUOTED", "HOLD-QUOTED", "HOLD-NONE"]);
+  // weak6 (needOf): HOLD-NONE, 5 h old with no quote since its story, can still give bets14 its entry, so it rides
+  // before the two markets already quoted (weak5's order was ENTRY-QUOTED, HOLD-QUOTED, HOLD-NONE).
+  assert.deepEqual(got, ["HOLD-NONE", "ENTRY-QUOTED", "HOLD-QUOTED"]);
   assert.deepEqual(fillFreePlaces(existing, [m("STALE", (STANCE_TICK_HOURS + 1) * 60, false)], now), []);
 });
 

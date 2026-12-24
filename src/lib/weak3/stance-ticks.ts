@@ -14,6 +14,16 @@
  */
 export const STANCE_TICKS_ON = true;
 
+/**
+ * weak6 (W2, 2026-12-24): the newest story markets read per venue. Before, one `limit 400` covered both venues: the
+ * 10:37Z dry read showed Kalshi at exactly 400 and Polymarket at 0, so Kalshi's newest 400 (about four and a half hours
+ * at 88 an hour) decided whether a Polymarket story market was read at all, while Polymarket's request had 30 free
+ * places. Now each venue reads its own newest 1,000. The 11:03Z story-ticks read counted 529 Kalshi story markets in
+ * the 26 h, so 400 also cut Kalshi's oldest 129: the markets 24 to 26 h on, the only ones that can be due an exit quote
+ * (needOf). 1,000 covers that with room; each row costs two index reads of bet_ticks, no request to any host.
+ */
+export const STORY_MARKETS_PER_VENUE = 1000;
+
 /** The places one quote request has (the step's `.slice(0, 100)` on each venue). */
 export const QUOTE_PLACES = 100;
 
@@ -27,7 +37,28 @@ export const ENTRY_HOUR_MS = 60 * 60_000;
  * `ticked` (weak5): the market already has a two-sided stored quote at or after its newest story. Entry needs only the
  * first such quote, so an entry-hour market that has one gives up its place to one that has none.
  */
-export type StanceMarket = { venue: string; id: string; known: number; ticked?: boolean };
+export type StanceMarket = { venue: string; id: string; known: number; ticked?: boolean; exitQuoted?: boolean };
+
+/** bets14's hold: the exit is the first two-sided quote from 24 h after entry (stance-edge.ts RULE.holdMs). */
+export const HOLD_MS = 24 * 3_600_000;
+
+/**
+ * What a waiting story market needs from a place (weak6, W2), first need first. A place is worth something only when it
+ * can store a quote a registered record reads:
+ *   0 "entry"   in its entry hour with no two-sided quote since the story (the fast-entry record's entry);
+ *   1 "exit"    quoted since the story, 24 h or more ago, with no quote yet from 24 h after it (every record's exit);
+ *   2 "late"    under 24 h old with no quote since the story (bets14's own entry may come up to 24 h after the story);
+ *   3 "quoted"  already quoted and not yet due an exit: a quote now is read by no record.
+ * Unknown (a reader without the store's flags): weak4's order, entry hour first, then the rest.
+ */
+export function needOf(c: StanceMarket, now: number): 0 | 1 | 2 | 3 | 4 {
+  const age = now - c.known;
+  const entry = age <= ENTRY_HOUR_MS;
+  if (typeof c.ticked !== "boolean") return entry ? 3 : 4;
+  if (!c.ticked) return entry ? 0 : age < HOLD_MS ? 2 : 4;
+  if (age >= HOLD_MS && c.exitQuoted === false) return 1;
+  return entry ? 3 : 4;
+}
 
 const ID_OK = /^[A-Za-z0-9._-]{1,80}$/;
 
@@ -39,6 +70,10 @@ const ID_OK = /^[A-Za-z0-9._-]{1,80}$/;
  * that has one. weak4 read 66 markets in their entry hour for 30 free places, so 36 waited, while markets already
  * quoted kept taking places: a fast entry needs only the first quote. The rest of the window keeps its order (the hold
  * and the exit need later quotes too). Same requests, same places: only which waiting market rides changes.
+ * weak6 (W2, 2026-12-24): by what each market needs (needOf). The 10:37Z dry read had 88 markets in their entry hour
+ * for 30 free places, so under weak5's order every place went to the entry hour, quoted or not, and a market due its
+ * exit quote (24 h on) or still without any quote (bets14 enters up to 24 h after the story) never rode. Now a market
+ * already quoted and not yet due an exit waits for those. Still the same requests and the same places.
  */
 export function fillFreePlaces(existing: readonly string[], candidates: readonly StanceMarket[], now: number, places = QUOTE_PLACES): string[] {
   const taken = new Set(existing);
@@ -46,9 +81,8 @@ export function fillFreePlaces(existing: readonly string[], candidates: readonly
   if (!free) return [];
   const windowFrom = now - STANCE_TICK_HOURS * 3_600_000;
   const usable = candidates.filter((c) => ID_OK.test(c.id) && !taken.has(c.id) && Number.isFinite(c.known) && c.known >= windowFrom && c.known <= now + 60_000);
-  const entry = (c: StanceMarket) => now - c.known <= ENTRY_HOUR_MS;
-  const needs = (c: StanceMarket) => entry(c) && !c.ticked;
-  usable.sort((a, b) => Number(entry(b)) - Number(entry(a)) || Number(needs(b)) - Number(needs(a)) || b.known - a.known || (a.id < b.id ? -1 : 1));
+  // weak6: by need (needOf), then newest story first, except exits: the oldest first, since they leave the window first.
+  usable.sort((a, b) => needOf(a, now) - needOf(b, now) || (needOf(a, now) === 1 ? a.known - b.known : b.known - a.known) || (a.id < b.id ? -1 : 1));
   const out: string[] = [];
   for (const c of usable) {
     if (out.length >= free) break;
@@ -65,24 +99,44 @@ export function fillFreePlaces(existing: readonly string[], candidates: readonly
  * with venue and id, so the check is an index read; the store only, no exchange is asked).
  */
 export const STANCE_MARKETS_SQL = `select m.venue, m.id, extract(epoch from m.k) * 1000 as known,
-    exists (select 1 from bet_ticks t where t.venue = m.venue and t.id = m.id and t.at >= m.k and t.bid is not null and t.ask is not null) as ticked
-  from (select s.venue, s.outcome_id as id, max(greatest(l.first_seen, s.scored_at)) as k
-    from sent_bet_stance s
-    join sent_links l on l.venue = s.venue and l.event_id = s.event_id and l.news_id = s.news_id
-    left join bets b on b.venue = s.venue and b.id = s.outcome_id
-    where s.model = $1 and s.claim_version = $2 and s.stance in ('yes', 'no') and s.outcome_id <> ''
-      and greatest(l.first_seen, s.scored_at) >= $3::timestamptz
-      and (b.closes_at is null or b.closes_at > now())
-    group by s.venue, s.outcome_id
-    order by k desc
-    limit 400) m
+    exists (select 1 from bet_ticks t where t.venue = m.venue and t.id = m.id and t.at >= m.k and t.bid is not null and t.ask is not null) as ticked,
+    exists (select 1 from bet_ticks t where t.venue = m.venue and t.id = m.id and t.at >= m.k + interval '24 hours' and t.bid is not null and t.ask is not null) as exit_quoted
+  from (select g.*, row_number() over (partition by g.venue order by g.k desc, g.id) as rn
+    from (select s.venue, s.outcome_id as id, max(greatest(l.first_seen, s.scored_at)) as k
+      from sent_bet_stance s
+      join sent_links l on l.venue = s.venue and l.event_id = s.event_id and l.news_id = s.news_id
+      left join bets b on b.venue = s.venue and b.id = s.outcome_id
+      where s.model = $1 and s.claim_version = $2 and s.stance in ('yes', 'no') and s.outcome_id <> ''
+        and greatest(l.first_seen, s.scored_at) >= $3::timestamptz
+        and (b.closes_at is null or b.closes_at > now())
+      group by s.venue, s.outcome_id) g) m
+  where m.rn <= ${STORY_MARKETS_PER_VENUE}
   order by known desc`;
 
+/**
+ * The count behind the note (weak6): story markets in the window per venue, with no cap, so a note that reads 400 says
+ * whether 400 was all of them or the cap.
+ */
+export const STANCE_MARKETS_COUNT_SQL = `select s.venue, count(distinct s.outcome_id)::int as n
+  from sent_bet_stance s
+  join sent_links l on l.venue = s.venue and l.event_id = s.event_id and l.news_id = s.news_id
+  left join bets b on b.venue = s.venue and b.id = s.outcome_id
+  where s.model = $1 and s.claim_version = $2 and s.stance in ('yes', 'no') and s.outcome_id <> ''
+    and greatest(l.first_seen, s.scored_at) >= $3::timestamptz
+    and (b.closes_at is null or b.closes_at > now())
+  group by s.venue`;
+
 /** The dry note's counts for one venue. */
-export function placesNote(venue: string, existing: number, candidates: readonly StanceMarket[], added: readonly string[], now: number): string {
+/** `total` (weak6): the uncapped count; when the cap cut the list the note names both. */
+export function placesNote(venue: string, existing: number, candidates: readonly StanceMarket[], added: readonly string[], now: number, total?: number): string {
   const inEntry = candidates.filter((c) => now - c.known <= ENTRY_HOUR_MS).length;
   const addedSet = new Set(added);
   const entryAdded = candidates.filter((c) => now - c.known <= ENTRY_HOUR_MS && addedSet.has(c.id)).length;
   const unquoted = candidates.filter((c) => now - c.known <= ENTRY_HOUR_MS && !c.ticked).length;
-  return `${venue}: ${existing} of ${QUOTE_PLACES} places used by pairs and tracked markets; ${candidates.length} story markets in the last ${STANCE_TICK_HOURS} h (${inEntry} in their entry hour, ${unquoted} of them not yet quoted); ${added.length} would be added (${entryAdded} in their entry hour)`;
+  const byNeed = [0, 0, 0, 0, 0];
+  for (const c of candidates) if (addedSet.has(c.id)) byNeed[needOf(c, now)]++;
+  const known = candidates.some((c) => typeof c.ticked === "boolean");
+  const exitDue = candidates.filter((c) => needOf(c, now) === 1).length;
+  const needs = known ? `; ${exitDue} due an exit quote; added by need: ${byNeed[0]} entry, ${byNeed[1]} exit, ${byNeed[2]} late entry, ${byNeed[3] + byNeed[4]} already quoted` : "";
+  return `${venue}: ${existing} of ${QUOTE_PLACES} places used by pairs and tracked markets; ${total != null && total > candidates.length ? `the newest ${candidates.length} of ${total}` : candidates.length} story markets in the last ${STANCE_TICK_HOURS} h (${inEntry} in their entry hour, ${unquoted} of them not yet quoted); ${added.length} would be added (${entryAdded} in their entry hour)${needs}`;
 }
