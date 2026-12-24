@@ -1,0 +1,18 @@
+# sig6 failing-first: src/lib/sig6/sig6.test.ts (14 tests) run against main a452bff2's code (the sig6 files copied in, nothing else), 2026-12-24 ~12:07Z
+✔ the month-end cut-off is 13:30 UTC on the next month's first NYSE session (0.544875ms)
+✔ a session row's cut-off is 13:30 UTC on the next session (Christmas and the weekend skipped) (0.131291ms)
+✔ made_at is read as UTC in both shapes the store prints (0.121292ms)
+✔ the live rows: the model portfolio's 2026-11 row and the Plays 2026-10 row were written late; Plays 2026-11 on time (0.102792ms)
+✔ the Plays tally leaves a late month out and counts it as late (0.4485ms)
+✔ the late months' sentence names the month, the day written and the session missed (0.162666ms)
+✔ summarise: per-kind slots, late slots and unread times (0.178875ms)
+✔ PGlite: the on-time check and the Plays record read the store as written (5324.912458ms)
+✖ PGlite: the model portfolio board shows a late month but leaves it out of the forward tally (3118.334459ms)
+✖ the read-only route is mounted inside the database window (1.8275ms)
+✖ a halt with no posted restart says when reading paused, while the halts reader is paused (4.904292ms)
+✔ the month-end notes keep the two steps' own words and drop the idle ones (0.368041ms)
+✖ a signal's own windows line counts windows opened from the record's registered start (2026-12-07) only (46.407417ms)
+✔ the liquidity check counts the newest session's BUYs by basis (PGlite) (2417.268708ms)
+ℹ tests 14
+ℹ pass 10
+ℹ fail 4
