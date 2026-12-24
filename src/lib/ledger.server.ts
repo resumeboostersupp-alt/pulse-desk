@@ -802,7 +802,8 @@ export async function gradeCrowd(sql: Sql, until = Infinity): Promise<string> {
   for (const [ticker, at] of crowdAskedAt) if (now - at >= CROWD_ASK_GAP_MS) crowdAskedAt.delete(ticker);
   const tickers = [...new Set(open.map((row) => row.subject))].filter((ticker) => !crowdAskedAt.has(ticker)).slice(0, CROWD_TICKERS_PER_RUN);
   const { readSettlements } = await import("@/lib/kalshi-grade-pace");
-  const read = await readSettlements((path) => getJson(`https://api.elections.kalshi.com/trade-api/v2${path}`, 15000, "grading"), tickers, until);
+  // weak5: the crowd grader shares its Kalshi wait with the props graders after it (kalshi-grade-pace.ts SHARED_WAIT_MS).
+  const read = await readSettlements((path) => getJson(`https://api.elections.kalshi.com/trade-api/v2${path}`, 15000, "grading"), tickers, until, Date.now, { step: "grade crowd", follow: true });
   for (const ticker of read.asked) crowdAskedAt.set(ticker, Date.now());
   for (const row of open) {
     if (!read.asked.has(row.subject)) continue;
