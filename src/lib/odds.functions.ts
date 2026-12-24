@@ -108,11 +108,23 @@ async function econReads(question: { title: string; closesAt: string | null; rul
 }
 
 
-/** One series' soonest event as a card, or null when it has none priced. Throws when Kalshi did not answer. */
-async function econSeries(series: string, readAt: string): Promise<EconEvent | null> {
+/** The soonest of a series' listed events that has contracts (the one its card is built from). */
+const soonestOf = (events: KEvent[] | undefined) => (events ?? []).filter((e) => e.event_ticker && e.markets?.length).sort((a, b) => eventKey(a.event_ticker!) - eventKey(b.event_ticker!))[0];
+
+/**
+ * One series' soonest event as a card, or null when it has none priced. Throws when Kalshi did not answer. audit19:
+ * `keep` receives the listed soonest event, so the next refreshes read its prices in one batch (audit19/econ-kept.ts).
+ */
+async function econSeries(series: string, readAt: string, keep?: (soonest: KEvent | undefined) => void): Promise<EconEvent | null> {
   const data = (await kalshi(`/events?status=open&with_nested_markets=true&limit=10&series_ticker=${series}`)) as { events?: KEvent[] };
-  const soonest = (data.events ?? []).filter((e) => e.event_ticker && e.markets?.length).sort((a, b) => eventKey(a.event_ticker!) - eventKey(b.event_ticker!))[0];
+  const soonest = soonestOf(data.events);
+  keep?.(soonest);
   if (!soonest) return null;
+  return econCard(series, soonest, readAt);
+}
+
+/** The card for a series' soonest event, from its contracts as Kalshi priced them (listed or batched). */
+async function econCard(series: string, soonest: KEvent, readAt: string): Promise<EconEvent | null> {
   const priced = (soonest.markets ?? []).map((m) => ({ m, p: priceOf(m) })).filter((x): x is { m: KMarket; p: number } => x.p != null && !!x.m.ticker);
   if (!priced.length) return null;
   const ladder = priced.length >= 3 && priced.every((x) => x.m.strike_type === "greater" && x.m.floor_strike != null);
@@ -178,6 +190,40 @@ export const loadEconomy = createServerFn({ method: "GET" }).handler(async (): P
 
 async function readEconomy(): Promise<EconEvent[]> {
   const readAt = new Date().toISOString();
+  const nowMs = Date.parse(readAt);
+  // audit19: each series' soonest event is kept (one kv row) and the kept contracts' prices are read in one batch;
+  // a series whose copy is due (audit19/econ-kept.ts relistDue), or that the batch did not fully answer, is listed as
+  // before. Without the store every series is listed, as before.
+  const { ECON_KEPT_KEY, batchPaths, eventFromBatch, keepFrom, relistDue, reviveKept } = await import("@/lib/audit19/econ-kept");
+  const sql = await import("@/lib/db").then((m) => m.getSql()).catch(() => null);
+  let kept = reviveKept(null);
+  if (sql) {
+    try {
+      const [row] = await sql<{ value: unknown }>`select value from kv where key = ${ECON_KEPT_KEY}`;
+      kept = reviveKept(typeof row?.value === "string" ? JSON.parse(row.value) : row?.value);
+    } catch { /* every series is listed */ }
+  }
+  const keptBefore = JSON.stringify(kept);
+  const batched = ECON_SERIES.filter((series) => !relistDue(kept[series], nowMs));
+  const byTicker = new Map<string, KMarket>();
+  try {
+    for (const path of batchPaths(batched.flatMap((series) => kept[series].tickers))) {
+      const data = (await kalshi(path)) as { markets?: KMarket[] };
+      for (const m of data.markets ?? []) if (m?.ticker) byTicker.set(m.ticker, m);
+    }
+  } catch {
+    // The batch failed (a refusal, a full queue): its series are listed below, as before.
+    byTicker.clear();
+  }
+  const keepAs = (series: string) => (soonest: KEvent | undefined) => {
+    const k = soonest ? keepFrom(soonest, nowMs) : null;
+    if (k) kept[series] = k;
+    else delete kept[series];
+  };
+  const read = (series: string): Promise<EconEvent | null> => {
+    const event = batched.includes(series) ? eventFromBatch(kept[series], byTicker) : null;
+    return event ? econCard(series, event, readAt) : econSeries(series, readAt, keepAs(series));
+  };
   // Every series at once (audit H7): Kalshi's own queue paces the requests, and the whole read is capped so a slow
   // source cannot make the page wait. A series that failed or ran out of time is left out of this read.
   let failed = 0;
@@ -186,7 +232,7 @@ async function readEconomy(): Promise<EconEvent[]> {
     ECON_SERIES.map(async (series) => {
       let timer: ReturnType<typeof setTimeout> | undefined;
       try {
-        const got = await Promise.race([econSeries(series, readAt), new Promise<typeof timeout>((resolve) => { timer = setTimeout(() => resolve(timeout), ECON_READ_MS); })]);
+        const got = await Promise.race([read(series), new Promise<typeof timeout>((resolve) => { timer = setTimeout(() => resolve(timeout), ECON_READ_MS); })]);
         if (got === timeout) {
           failed += 1;
           return null;
@@ -205,6 +251,12 @@ async function readEconomy(): Promise<EconEvent[]> {
   out.sort((a, b) => (a.when ?? "9").localeCompare(b.when ?? "9"));
   // A read with a series missing because Kalshi did not answer is kept for a minute only (economyAnswer.refreshFor).
   lastEconFailed = failed;
+  // Written only when a list was read again (most refreshes change nothing kept).
+  if (sql && JSON.stringify(kept) !== keptBefore) {
+    try {
+      await sql`insert into kv (key, value, at) values (${ECON_KEPT_KEY}, ${JSON.stringify(kept)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+    } catch { /* listed again next time */ }
+  }
   return out;
 }
 

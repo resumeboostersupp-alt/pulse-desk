@@ -40,7 +40,9 @@ export function firstGradeRow(day: string, detail: { top?: Top[]; pool?: unknown
 export async function bestFirstGrade(sql: Sql) {
   const [spy] = await sql<{ day: string | null }>`select max(day)::text as day from closes_daily where symbol = 'SPY'`;
   const stored = spy?.day ? String(spy.day).slice(0, 10) : null;
-  const days = await sql<{ slot: string; detail: unknown }>`select slot::text as slot, detail from estimates where kind = 'screener4-best-day' and subject = 'stocks' order by slot limit 10`;
+  // audit19 (sig5 found it): the NEWEST ten recorded sessions, shown oldest first. "order by slot limit 10" read the first
+  // ten ever written, so from the eleventh session on the check stopped showing the sessions whose grades come due.
+  const days = (await sql<{ slot: string; detail: unknown }>`select slot::text as slot, detail from estimates where kind = 'screener4-best-day' and subject = 'stocks' order by slot desc limit 10`).reverse();
   const outs = new Map((await sql<{ slot: string; outcome: unknown }>`select slot::text as slot, outcome from estimates where kind = 'screener4-best-5' and subject = 'stocks' and outcome is not null`).map((r) => [String(r.slot).slice(0, 10), asJson<Parameters<typeof firstGradeRow>[2]>(r.outcome)]));
   const { labelCloses } = await import("../screener-forward.server.ts");
   const rows = [];
