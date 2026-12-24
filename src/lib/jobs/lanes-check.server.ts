@@ -1,6 +1,6 @@
 // The lanes check (audit16): the stored lane windows of the last day replayed through today's verdict rule
 // (lane-verdict.ts), for the integrator's re-enable check. Read-only: two selects on job_runs (its slot index), no write,
-// no outside request (audit18: and the takeover log, host_lease_takeover). Reached through the secret-guarded /api/collect?only=lanes-check.
+// no outside request (audit18: and the takeover log, host_lease_takeover; audit20: and kv halts-state's pause). Reached through the secret-guarded /api/collect?only=lanes-check.
 import type { Sql } from "../db.ts";
 import { reEnableAnswer, replayLaneRows, type StoredLaneRow } from "./lane-verdict.ts";
 
@@ -12,7 +12,13 @@ export async function lanesCheck(sql: Sql, opts: { windows?: number; since?: str
     `select distinct to_char(slot at time zone 'UTC', ${ISO}) as slot from job_runs where job like 'lane:%' and slot > now() - interval '7 days' order by 1 desc limit $1`,
     [windows],
   );
-  if (!slots.length) return { windows: 0, checks: [], reEnable: reEnableAnswer([]) };
+  // audit20: the hand-cleared pause that holds the stocks lane's Nasdaq Trader steps (halts and listings), as stored:
+  // its status, time and words (and, once audit20-halts.patch is in, the answer's type and first words). One kv select.
+  const held = await sql
+    .query<{ paused: unknown }>(`select value->'paused' as paused from kv where key = 'halts-state'`)
+    .then((r) => r[0]?.paused ?? null)
+    .catch(() => null);
+  if (!slots.length) return { windows: 0, checks: [], reEnable: reEnableAnswer([]), holds: { "halts-state": held } };
   const rows = await sql.query<StoredLaneRow>(
     `select job, lane, to_char(slot at time zone 'UTC', ${ISO}) as slot, status, ms, note, attempt, (status = 'claimed' and lease_until <= now()) as killed, to_char(started_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "startedAt" from job_runs
      where slot = any($1::timestamptz[]) and lane is not null order by slot desc, lane, job`,
@@ -37,6 +43,7 @@ export async function lanesCheck(sql: Sql, opts: { windows?: number; since?: str
     reEnable: withLoggedTakeovers(reEnableAnswer(checks, { guardSince, leases: takeovers == null ? null : { takeovers, baseline } }), log, guardSince),
     leases: leases == null ? null : { takeovers, timeouts: leases.reduce((a, r) => a + Number(r.timeouts || 0), 0), baseline, guardSince, hosts: leases, log },
     checks: checks.map((c) => ({ ...c, stored: { ...c.stored, note: c.stored.note.slice(0, 400) } })),
+    holds: { "halts-state": held },
   };
 }
 

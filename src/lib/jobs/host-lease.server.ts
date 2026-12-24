@@ -46,8 +46,16 @@ export const WAIT_STALE_S = 5;
 
 export type LeaseStats = {
   requests: number;
+  /**
+   * audit20: the wait for the host's turn ACROSS the lanes only (polling the lease row), summed over requests. Until
+   * audit20 this also counted the time a request queued behind the same run's own earlier requests to the host (step
+   * 1 of the module note): the grade lane of 2026-12-24 10:00Z "waited 13.7 s" in a run 4.1 s long, most of it its own
+   * thirteen parallel Yahoo requests waiting for each other, which read as waiting behind the stocks lane.
+   */
   waitedMs: number;
   maxWaitMs: number;
+  /** audit20: the time requests queued behind the same run's own requests to the host (never another lane's), summed. */
+  queuedMs?: number;
   timeouts: number;
   errors: number;
   /** audit17: leases this run took that the last holder had not released (it ran out under that holder), and from whom. */
@@ -58,7 +66,7 @@ export type LeaseStats = {
    * to release) and waited for it. Only steps run under withLeaseStep are named. The grading collector waited 16.7 s for
    * 55 shared-host requests in one window (audit17) and no row said which grader held Yahoo.
    */
-  bySteps?: Record<string, { step: string; host: string; requests: number; heldMs: number; waitedMs: number }>;
+  bySteps?: Record<string, { step: string; host: string; requests: number; heldMs: number; waitedMs: number; /** audit20: behind the run's own requests */ queuedMs?: number }>;
   /** audit18: releases that landed after the lease had run out; release writes retried; release writes that never landed. */
   lateReleases?: number;
   /** audit18: stale leases taken (ran out over STALE_LEASE_S before: a stopped run's), not takeovers; and from whom. */
@@ -250,6 +258,8 @@ async function takeTurn(scope: LeaseScope, host: string, signal: AbortSignal | n
   const mine = new Promise<void>((r) => (done = r));
   scope.queue.set(host, before.then(() => mine));
   await before;
+  // audit20: from here on the wait is for the host's turn across the lanes; before it, behind the run's own requests.
+  const queuedAt = Date.now();
   const fail = async (reason: string): Promise<HostTurn> => {
     scope.stats.timeouts++;
     await giveUpLease(scope.sql, host, scope.holder).catch(() => undefined);
@@ -284,16 +294,21 @@ async function takeTurn(scope: LeaseScope, host: string, signal: AbortSignal | n
       await releaseLease(scope.sql, host, scope.holder, 0).catch(() => undefined);
     }
     if (got) {
-      const waited = sent - t0;
+      // audit20: the wait across the lanes (from the run's own queue to the statement that took the lease) apart from
+      // the queue behind the run's own requests; the lease row's waited_ms adds the first only.
+      const queued = queuedAt - t0;
+      const waited = Math.max(0, sent - queuedAt);
       const step = STEP.getStore();
       const gotAt = Date.now();
-      const per = step ? ((scope.stats.bySteps ??= {})[`${step}|${host}`] ??= { step, host, requests: 0, heldMs: 0, waitedMs: 0 }) : null;
+      const per = step ? ((scope.stats.bySteps ??= {})[`${step}|${host}`] ??= { step, host, requests: 0, heldMs: 0, waitedMs: 0, queuedMs: 0 }) : null;
       if (per) {
         per.requests++;
         per.waitedMs += waited;
+        per.queuedMs = (per.queuedMs ?? 0) + queued;
       }
       scope.stats.requests++;
       scope.stats.waitedMs += waited;
+      scope.stats.queuedMs = (scope.stats.queuedMs ?? 0) + queued;
       scope.stats.maxWaitMs = Math.max(scope.stats.maxWaitMs, waited);
       // 3. Abort before the lease could run out, counted from before the statement that took it was sent.
       const ctl = new AbortController();
@@ -356,6 +371,8 @@ export async function leaseTablesReady(sql: Sql): Promise<boolean> {
 export function leaseNote(s: LeaseStats): string {
   if (!s.requests && !s.timeouts && !s.errors && !s.takeovers && !s.lateReleases && !s.releaseFailed) return "host lock: no shared-host request";
   const parts = [`host lock: ${s.requests} shared-host request${s.requests === 1 ? "" : "s"} one at a time across lanes, waited ${(s.waitedMs / 1000).toFixed(1)} s in all (longest ${(s.maxWaitMs / 1000).toFixed(1)} s)`];
+  // audit20: the run's own requests waiting for each other are not a wait for another lane, and are named apart.
+  if ((s.queuedMs ?? 0) >= 50) parts.push(`${((s.queuedMs ?? 0) / 1000).toFixed(1)} s more behind the run's own requests to the same host`);
   if (s.timeouts) parts.push(`${s.timeouts} not sent: no turn in time`);
   if (s.errors) parts.push(`${s.errors} lease reads failed and were retried`);
   if (s.staleTaken) parts.push(`${s.staleTaken} stale lease${s.staleTaken === 1 ? "" : "s"} let go of a stopped run, not a takeover (${(s.staleFrom ?? []).join("; ")})`);
@@ -364,12 +381,12 @@ export function leaseNote(s: LeaseStats): string {
   if (s.releaseFailed) parts.push(`${s.releaseFailed} release${s.releaseFailed === 1 ? "" : "s"} never landed (let go at the run's end)`);
   if (s.takeovers) parts.push(`${s.takeovers} lease${s.takeovers === 1 ? "" : "s"} taken over unreleased (${(s.takenFrom ?? []).join("; ")})`);
   const held = heldLongest(s);
-  if (held.length) parts.push(`held longest: ${held.map((h) => `${h.step} on ${h.host} ${(h.heldMs / 1000).toFixed(1)} s (${h.requests} request${h.requests === 1 ? "" : "s"}, waited ${(h.waitedMs / 1000).toFixed(1)} s)`).join("; ")}`);
+  if (held.length) parts.push(`held longest: ${held.map((h) => `${h.step} on ${h.host} ${(h.heldMs / 1000).toFixed(1)} s (${h.requests} request${h.requests === 1 ? "" : "s"}, waited ${(h.waitedMs / 1000).toFixed(1)} s${(h.queuedMs ?? 0) >= 50 ? `, ${((h.queuedMs ?? 0) / 1000).toFixed(1)} s behind its own` : ""})`).join("; ")}`);
   return parts.join(", ");
 }
 
 /** audit18: the steps that held a shared host's lease longest in a run (at most `n`, longest first). */
-export function heldLongest(s: LeaseStats, n = 3): Array<{ step: string; host: string; requests: number; heldMs: number; waitedMs: number }> {
+export function heldLongest(s: LeaseStats, n = 3): Array<{ step: string; host: string; requests: number; heldMs: number; waitedMs: number; queuedMs?: number }> {
   return Object.values(s.bySteps ?? {})
     .filter((x) => x.requests > 0)
     .sort((a, b) => b.heldMs - a.heldMs || b.requests - a.requests)
