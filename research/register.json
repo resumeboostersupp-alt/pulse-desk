@@ -10562,6 +10562,20 @@
       "lookahead": "None: committed verdicts only, cut off at this entry.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-24-audit20-register-wide-fdr' (descriptive, not yet run).",
       "runWhere": "Local, no network: committed files only (no prices, no backtest). Run by the integrator after this entry merges."
+    },
+    {
+      "id": "2026-12-24-models1-inventory-read",
+      "registered": "2026-12-24",
+      "registeredAt": "2026-12-24T17:34Z",
+      "family": "models1-2026-12-24",
+      "planItem": "Owner 2026-12-24: \"audit our prediction models 20 times and upgrade any fixes each time focused on constant improvement\" and \"include our buy ratings and indicators in the audit\". Round 1 of 20 builds the inventory of every forecast the site makes (research/models1/inventory.md).",
+      "claim": "Descriptive only, with no pass or fail. For every estimates kind: rows written, graded, voided. For the crowd ledger's groups (first made row per subject, graded yes or no, 0 < quoted < 1): the share with our own chance, and where both exist, Brier and log loss of ours, of the exchange price and of a naive base rate (the group's yes share on the other due days, leave-one-day-out, with one added to each side), the Murphy split (reliability, resolution, uncertainty) of ours and of the price, the gap ours minus price and ours minus base rate with t clustered by due UTC day, and how many rows have ours exactly equal to the price. Also: input age of each crowd row (made_at minus forecastAt, correctionAt, priceAt, seasonAt) and any input stamped after made_at; subjects written more than once in a day.",
+      "why": "The owner asked for each model's live score against the price and a baseline, from stored rows only. weak1 and weak3 split the Props and Weather gaps on rows to 2026-12-23T12:00Z; this read extends them to every row stored at the read and adds the base-rate baseline, the tie check (\"our pick must be our own\") and the look-ahead check. EXPECTED ANSWER, written before any split of this read is computed: PROPS: ours worse than the price by 0.004 to 0.008 Brier (t about 2), better than the base rate; reliability ours below 0.004, resolution ours below the price's. WEATHER: ours worse than the price by 0.02 to 0.03 (t above 3), better than the base rate, resolution about half the price's. Every other crowd group: too few rows with our own chance to tell. Ties with the price: none in Props and Weather. Inputs stamped after the write: none; the Props season record the stalest input (over 12 hours).",
+      "data": "One read of the whole estimates table through /api/jobs?backup=page&table=estimates (read-only, cron secret, database window), 2026-12-24T17:30:26Z to 17:31:31Z, 87,606 rows, kept outside the repository. No other read.",
+      "test": "Brier (p - y)^2; log loss with p held to 0.01 to 0.99; Murphy split on ten equal-width bands; t of the mean paired difference clustered by due UTC day (CR1). A split with fewer than 50 rows or 3 days is reported as too few.",
+      "passRule": "None: descriptive. It decides nothing and changes no verdict, pick, weight or page. Any challenger it suggests is registered as its own entry afterwards, price-free, with its own expected answer, forward rows only and the whole-register correction.",
+      "display": "research/models1/inventory.md only. No card changes.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-24-models1-inventory-read' (descriptive record)."
     }
   ]
 }
