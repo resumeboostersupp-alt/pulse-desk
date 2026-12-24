@@ -110,7 +110,38 @@ So Economy's low count is mostly by design (long-dated contracts, no source) plu
 **Upgrade.** None in code. A lawful gas input is an owner decision (see W4 and the owner questions), and the
 substitute has to be registered first. That is in the next-round list.
 
-**Honestly left.** Props lag 0 needs graded rows from after 12-20. Re-read after 12-24 for weather and price age.
+**Owner decisions 2026-12-24 ("our pick needs to be unique"; Weather: "Yes, our own").** Our pick stays our own on
+every page and never switches to the price.
+- *Weather undone* (registration 3ac4eea1 first: 2026-12-24-weak3-weather-pick-own-amendment, after ownerdec1's
+  amendment, with its ledger row). src/lib/stack.ts: SAY.Weather back to b 1 with a dated note; PRICE_PICK is now empty,
+  so the score panel says "our pick" again. The Weather card's "Our pick" is our forecast's range, outlined when it
+  differs from the price's range, which stays beside it. It has one line: "Our pick is our own forecast; live it has
+  been less accurate than the price (Brier 0.125 vs 0.101) - we are working to improve it". Each crowd row keeps the b
+  it was written with, so the day of price-following picks still counts as shown (new pick-record test). Before: the
+  pick was the price's range. After: our own (stack.test.ts, 3 tests rewritten).
+- *Why our own pick trails the price* (registered first, expected answer written first:
+  2026-12-24-weak3-pick-gap-why-read; scripts/weak3-pick-gap.mjs on the models8 and weak2 copies, no new read):
+  - Props, 2,694 rows: ours Brier 0.2108 against 0.2046 (gap 0.0062, t 2.12). **Calibration is not the problem**:
+    ours 0.0024, the price 0.0032, so we are a little better calibrated. **Resolution is**: 0.0353 against 0.0419. By
+    stat, receptions trail most (0.0138, t 1.72), then rushing yards (0.0067) and receiving yards (0.0030).
+  - Weather, 884 rows: 0.1255 against 0.1001 (gap 0.0255, t 4.30). Resolution is 0.0163 against 0.0389 and
+    calibration 0.0028 against 0.0010, so **most of the gap is resolution here too**. Every station trails, and highs
+    and lows alike.
+  - Lead time could not be split: every props row was written more than 48 hours before the close and every weather row
+    24 to 48 hours before, so "late news" cannot be told from "model" with these rows.
+  - My written expectation was wrong in two places: I expected props to be worse calibrated and weather's gap to be
+    mostly calibration.
+- *Challengers, price-free, forward only* (registered 0488416a before any fit, expected answers first, BH over the
+  whole register, judged 2027-02-15): Weather range chances raised to one power k and renormalised per station-day;
+  Props recalibrated per stat with shrinkage. Fitted on the rows already read and frozen
+  (src/lib/weak3/challengers-params.ts): **Weather k = 0.65** (it flattens; I expected sharpening, k 1.3 to 1.8) and
+  Props receptions c = 0.68 (shrinks toward even; rushing 0.92, receiving 1.00). Neither reads the price (test greps the
+  fit script). No held-out score: the held-out week was already seen, so only forward rows can judge them.
+
+**Honestly left.** Props lag 0 needs graded rows from after 12-20. Re-read after 12-24 for weather and price age. The
+challengers change no page until they pass and the owner agrees; the NFL regular season ends 2027-01-03, so the props
+cell may stay TOO FEW TO TELL. Resolution is the real gap, and resolution needs inputs the price has and we do not
+(late inactives, observed temperatures on the day). That is the next round's work.
 
 ## W4 Data coverage shrinking
 
@@ -132,8 +163,25 @@ as a refusal and the EIA spot page is refused.
    cut at most the in-window share (20 of every 60 minutes) of the extra mints. Unsetting `PYTH_DATA_KEY` (owner
    question) cuts all of them.
 
-**Honestly left.** No source was added. The refused-host waste per day is unchanged (EIA 126 refusals a day across
-both hosts) until the owner answers.
+7. *EIA paused by the owner (2026-12-24), in code and reversibly* (src/lib/ingest/refused-hosts.ts OWNER_PAUSES,
+   `OWNER_PAUSE_ON = true`). api.eia.gov and www.eia.gov are stopped at the one gate every server request passes
+   (net-meter.ts meteredFetch, unchanged: it already asks gatedHost). They are not added to REFUSED_HOSTS, which weak2
+   found breaks 5 tests. Health, the source watch, feed cadence and the connection check say **"paused (owner
+   2026-12-24)"**, not refused or failed. ir.eia.gov (the storage report) is not paused. Before: about 147 EIA requests
+   a day, 126 refused. After: 0 sent, each answered 403 x-pulse-gate inside the server (owner-1224.test.ts). To undo,
+   set the switch to false. Vercel env untouched. All 65 test files that touch the gate, health, source watch, cadence,
+   connections or EIA pass.
+8. *Pyth unchanged* (owner): the shared kv token stays behind its flag (off).
+
+**Honestly left.** The economy gas model stays dark (AAA challenged, EIA paused), so Economy gas has no chance of ours
+until an allowed input is registered (owner question 3).
+
+**Climate (owner 2026-12-24, src/lib/ledger.server.ts free).** The daily ledger writes Climate crowd rows again, but
+only the monthly rain and global-temperature cards (`buildBoardRead({ climate: "no-temps" })`, about 10 requests a
+run rather than ~60). Climate's temperature cards are the same Kalshi tickers (KXHIGH*, KXLOW*) the weather reader
+already writes as Weather rows: the 11-29 to 12-01 Climate rows show it. Writing them again would duplicate those
+subjects, so a temperature series is still skipped. The board page still builds every Climate card. Rain and global rows
+carry no chance of ours (the site has none), so they record the price only.
 
 ## W5 Process slips
 
@@ -213,17 +261,22 @@ permanently. W3 and W4 are mostly owner switches this round.
 
 ## Owner questions
 
-1. EIA (still open): api.eia.gov refused 76 of 76 a day, www.eia.gov 50 of 71. Remove `EIA_API_KEY`/`EIA_API_Key`, or
-   keep while renewing?
-2. Pyth (still open): 871 mints a day now. Unset `PYTH_DATA_KEY`, or keep it and let the integrator turn on the shared
-   token (in-window only, which cuts part of them)?
+1. EIA: answered (paused in code, reversible). Do you want the `EIA_API_KEY` env name kept for a later retry? (No env
+   change was made.)
+2. Pyth: answered (unchanged; the shared token stays behind its flag). Turn the flag on after deploy?
 3. Gas model: dark since 12-06 because AAA's page challenges the server and EIA's spot page is refused. Should a
    registered challenger use an allowed substitute (e.g. the stored RBOB gasoline future's week change instead of the
    EIA spot change, AAA's figure still being the settlement source), or leave Economy gas on the price?
 4. Turning on the story-market ticks (no new request, more rows in bet_ticks, story markets can appear in the live
    movers list): yes after the dry count?
+5. Climate rain and global rows carry only the price (no chance of ours). Keep logging them for the record, or build a
+   rain model of ours first (registered as a challenger)?
 
 ## Not verified
+
+- The Weather card's restored pick in a browser (stack and source tests only).
+- The EIA pause on the deployed health page (unit tests through meteredFetch and the health text functions).
+- The Climate rain and global rows in production: the first is written at the next daily ledger after deploy.
 
 - The zod fix in a browser (Node test only). The next live sweep's "Policy reports" line is the proof.
 - The single cookie on the deployed answer (Headers test with h3's merge rule copied; not the deployed server).
@@ -251,9 +304,11 @@ permanently. W3 and W4 are mostly owner switches this round.
 - **W2:** 1 read the stance-ticks dry count, and once the switch is on, the fast-entry forward tick coverage after 3
   days (units with a tick within 60 min, divided by units); 2 the maker forward record needs prints, so measure how many
   story markets are among the tracked ones; 3 still no new variants.
-- **W3:** 1 re-read weather input age and per-row priceAt from the 12-24 rows; 2 register a gas-model challenger on an
-  allowed input (owner question 3); 3 props lag 0 once graded.
-- **W4:** 1 apply the owner's EIA/Pyth answers; 2 if Pyth stays, turn on the shared token and measure mints a day
+- **W3:** 1 resolution is the gap on both pages: give our own Weather pick the day's observed temperatures so far
+  (stored METAR/climate reports, no new host) and register it as a price-free challenger; 2 give Props the injury and
+  inactive news already stored (nfl-injury) and register it; 3 count the two forward challengers' rows after a week;
+  4 re-read weather input age and priceAt from the 12-24 rows; 5 a gas challenger on an allowed input.
+- **W4:** 1 read health after deploy: both EIA hosts "paused (owner 2026-12-24)", 0 sent; 2 if Pyth stays, turn on the shared token and measure mints a day
   inside against outside the window; 3 list allowed gas inputs (AAA settles; RBOB stored).
 - **W5:** 1 the crowd grader's "Kalshi did not answer" stops behind the pacer's cool-off: label the step "grade crowd" and decide wait or failure (5 of 12 runs, 12-24 01:40Z to 03:10Z); read /api/jobs?runs=failures on each Watch red; 2 the formulas2 rowOf red on sig2 (12:47Z): flaky or
   real; 3 keep counting typecheck reds since narrow-tsc (0 in 24 runs so far).
@@ -266,3 +321,7 @@ permanently. W3 and W4 are mostly owner switches this round.
 - feature: The automatic check of every page now counts the browser's security warnings and names the script behind each, so a new warning can be traced the day it appears.
 - data: The exchange quotes the site already reads every ten minutes can now also carry the markets that news stories named (switched off until checked), so a test of trading on a story gets a price within minutes instead of by chance, with no extra requests to the exchanges.
 - fix: A check now stops any test that assumes a result has not been scored yet from failing the moment the result is written.
+- feature: Weather's "Our pick" is our own forecast again, outlined when it differs from the exchange price, which stays beside it; one line says plainly that live it has been less accurate than the price and that we are working on it.
+- model: Two new versions of our own Props and Weather chances are now being tested on future rows, neither leaning on the exchange price; nothing on the page changes unless they prove better.
+- data: The US Energy Information Administration's two hosts are paused by the owner, so the site no longer sends them requests they refuse; health now says "paused" for them instead of a failure.
+- data: Monthly rain and global temperature contracts are recorded in the daily ledger again, at about a sixth of the old request cost.
