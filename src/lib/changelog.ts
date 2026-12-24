@@ -9,6 +9,19 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Tabs, round 9: ticker links full-size taps on a phone, options trades as cards, more tables keep their headers",
+    changes: [
+      { kind: "fix", text: "On a phone, every stock ticker in a table opens its page with a full-size tap; most were 17 to 20 pixels tall, so the swing record's 400 picks were hard to tap." },
+      { kind: "fix", text: "On a phone, the Dividends list's tickers are full-size taps that open each payer's history." },
+      { kind: "feature", text: "On a phone, Unusual options and Big and unusual calls show each trade as a short card (stock, contract, money paid, side, when), ten at a time, instead of a 13-column table scrolled sideways." },
+      { kind: "fix", text: "Exploder research's sharpest past rises, the catalyst study's events and the props pairs and frozen quotes scroll in their own box with their column names kept in view." },
+      { kind: "fix", text: "Search no longer offers four page sections that moved or were renamed (the edge table now under Proof, Bollinger bands on Swing), nor the Live tab's clock title." },
+      { kind: "fix", text: "Sources says \"1 free one not used yet\" instead of \"1 free ones\"." },
+      { kind: "fix", text: "On a phone, Today's What changed shows the three largest changes of each kind first, with the rest one tap away, so the page is shorter." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Buy signals, round 5: December's month-end gets the whole holiday weekend, short-interest record can be graded, own-cost lines shown from 10 sessions",
     changes: [
       { kind: "fix", text: "December's Picks lists and the first month of the buy and sell rules' live record can now be written until the first trading session of January (4 January), not only until mid-morning on the New Year's Day holiday, so one refused price read can no longer lose the month." },
