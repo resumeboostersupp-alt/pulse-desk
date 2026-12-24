@@ -18,6 +18,7 @@
 //   PLACEBO as many names as BUY-LIQUID each session, the lowest FNV-1a hashes of symbol|session (seed 20261220) among
 //           the liquid names the rule read, scored as the arm. A placebo |t| of 3.0 or more voids the arm.
 import { fnv1a, neweyWestT, sessionAfter } from "./signals/forward.ts";
+import { RECORD_SHOW_MIN, wideOwnCostLine, type WideOwnCostSummary } from "./sig5/own-cost-lines.ts";
 
 export const FORWARD_ID = "2026-12-20-screener2-wide-indicator-forward";
 export const DESCRIBE_60_ID = "2026-12-20-screener3-wide-60-describe";
@@ -177,6 +178,8 @@ export type LiveRecord = {
   s20: Summary | null;
   s60: Summary | null;
   verdict: Judgement | null;
+  /** sig5 (descriptive): the liquid BUYs' 20-session mean at the site's own costs, over graded sessions that kept a re-read. */
+  ownCost20?: WideOwnCostSummary | null;
 };
 
 const pct = (x: number | null, d = 1) => (x == null ? "–" : `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`);
@@ -192,7 +195,9 @@ export function recordLine(r: LiveRecord | null | undefined): string | null {
     if (!r.written) return "BUY record: the first session is written after the 2026-12-21 close; graded 20 sessions later against SPY after costs.";
     return `BUY record: ${r.written} session${r.written === 1 ? "" : "s"} written, none graded yet — the first grade is after the ${r.firstGradeDay} close (20 sessions on, against SPY after costs). Not tested until then.`;
   }
+  // sig5: figures only from RECORD_SHOW_MIN graded sessions, as the Opportunities and Best buys lines (before: from one).
+  if (r.graded < RECORD_SHOW_MIN) return `BUY record so far (not judged until ${JUDGE_ON} or 60 sessions): ${r.graded} of ${r.written} sessions graded, too few to show figures yet (from ${RECORD_SHOW_MIN} sessions, 20 sessions on, against SPY after costs).`;
   const a = r.s20?.arms.buyLiquid;
   const thin = r.s20?.arms.buyThin;
-  return `BUY record so far (not judged until ${JUDGE_ON} or 60 sessions): ${r.graded} of ${r.written} sessions graded; liquid BUYs ${pct(a?.mean ?? null, 2)} vs SPY after costs over 20 sessions on ${(a?.names ?? 0).toLocaleString("en-US")} names${a?.t != null ? ` (t ${a.t.toFixed(1)})` : ""}; thin BUYs ${pct(thin?.mean ?? null, 2)} (described only).`;
+  return `BUY record so far (not judged until ${JUDGE_ON} or 60 sessions): ${r.graded} of ${r.written} sessions graded; liquid BUYs ${pct(a?.mean ?? null, 2)} vs SPY after costs over 20 sessions on ${(a?.names ?? 0).toLocaleString("en-US")} names${a?.t != null ? ` (t ${a.t.toFixed(1)})` : ""}; thin BUYs ${pct(thin?.mean ?? null, 2)} (described only).${wideOwnCostLine(r.ownCost20) ?? ""}`;
 }

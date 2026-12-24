@@ -95,6 +95,7 @@ export function Opportunities({ onOpen }: { onOpen: (symbol: string, name: strin
                 ? `Record: ${view.recordWritten} session${view.recordWritten === 1 ? "" : "s"} written, none graded yet; the first grade is after the ${view.firstGradeDay} close (20 sessions on, against SPY after costs).`
                 : "Record: the first session is written after the 2026-12-21 close and graded 20 sessions later against SPY after costs."}
         </p>
+        {view.ownCostLine ? <p className="mt-1 text-xs text-muted" data-opps-own-cost>{view.ownCostLine}</p> : null}
         <p className="mt-1 text-[11px] text-muted">
           Each reading&apos;s own test status: {(Object.keys(PART_TEXT) as Part[]).map((p) => `${PART_TEXT[p].label}: ${PART_TEXT[p].status}`).join(" · ")}. Undervalued list {view.valueAsOf ? `of ${view.valueAsOf}, the newest built before this session's close` : "none built before this session's close"}; likely-laggard list {view.laggardAsOf ? `of ${view.laggardAsOf}` : "not out yet (the first is for the 2027-01-04 session)"}. Analysts are not used: their only source refused the site. Tradable means a usual $1M a day or more; no bid-ask spread is stored for these listings. No history test was possible: the Undervalued list kept only its newest copy until 2026-12-24, so past sessions cannot be rebuilt without hindsight.
         </p>

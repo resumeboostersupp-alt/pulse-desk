@@ -9,6 +9,7 @@ import { readUnlabelledLast } from "./sig2/unlabelled.server.ts";
 import type { UnlabelledLast } from "./sig2/unlabelled.ts";
 import { OPPS_ID, OPPS_KIND, gradeOpps, oppCost, rankOpps, recordRowOf, summariseOpps, type Opp, type OppInput, type OppOutcome, type OppRecordRow, type OppsSummary } from "./screener-opps.ts";
 import { neweyWestT, sessionAfter } from "./signals/forward.ts";
+import { oppsOwnCost, oppsOwnCostLine, oppsOwnCostSummary, type OppsOwnCost, type OppsOwnCostSummary } from "./sig5/own-cost-lines.ts";
 
 export const OPPS_RECORD_KEY = "screener3-opps-record";
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
@@ -58,6 +59,8 @@ export async function readOppInputs(sql: Sql, last: string): Promise<{ inputs: O
 export type OppsPage = {
   last: string; total: number; tradable: number; byEvidence: Record<string, number>; rows: Opp[]; hard: Opp[];
   valueAsOf: string | null; laggardAsOf: string | null; record: OppsSummary | null; recordWritten: number; firstGradeDay: string | null;
+  /** sig5: the record at the site's own costs, null until RECORD_SHOW_MIN graded sessions kept a re-read. */
+  ownCostLine?: string | null;
 };
 /** The page: the first 100 tradable names and the first 40 that are not, in the registered order. */
 export async function opportunitiesPage(sql: Sql, now: number = Date.now()): Promise<OppsPage> {
@@ -67,11 +70,12 @@ export async function opportunitiesPage(sql: Sql, now: number = Date.now()): Pro
   const byEvidence: Record<string, number> = {};
   for (const o of ranked) if (o.tradable) byEvidence[String(o.evidence)] = (byEvidence[String(o.evidence)] ?? 0) + 1;
   const [rec] = await sql<{ value: unknown }>`select value from kv where key = ${OPPS_RECORD_KEY}`.catch(() => []);
-  const r = rec ? asJson<{ summary: OppsSummary | null; written: number; firstGradeDay: string | null }>(rec.value) : null;
+  const r = rec ? asJson<{ summary: OppsSummary | null; written: number; firstGradeDay: string | null; ownCost?: OppsOwnCostSummary | null }>(rec.value) : null;
   return {
     last, total: ranked.length, tradable: ranked.filter((o) => o.tradable).length, byEvidence,
     rows: ranked.filter((o) => o.tradable).slice(0, 100), hard: ranked.filter((o) => !o.tradable).slice(0, 40),
     valueAsOf: got.valueAsOf, laggardAsOf: got.laggardAsOf, record: r?.summary ?? null, recordWritten: r?.written ?? 0, firstGradeDay: r?.firstGradeDay ?? null,
+    ownCostLine: oppsOwnCostLine(r?.ownCost),
   };
 }
 
@@ -158,6 +162,8 @@ export async function gradeOppsRecords(
     const sp = new Set(split);
     const unl = rows.filter((r) => r[4] === "liquid" && !sp.has(r[0]) && !((closes.get(r[0])?.[0] ?? 0) > 0 && (closes.get(r[0])?.[1] ?? 0) > 0)).map((r) => [r[0], r[3]] as const);
     if (unl.length) out.unlabelledLast = await (opts.lastFor ?? ((n, a, b) => readUnlabelledLast(sql, n, a, b, oppCost)))(unl, day, h).catch(() => []);
+    // sig5 (descriptive, 2026-12-24-sig3-own-cost-reread): the groups re-read at the site's own costs, kept with the grade.
+    (out as OppOutcome & { ownCost?: OppsOwnCost }).ownCost = oppsOwnCost(rows, (s) => !sp.has(s) && (closes.get(s)?.[0] ?? 0) > 0 && (closes.get(s)?.[1] ?? 0) > 0, out);
     await sql`update estimates set graded_at = now(), hit = null, outcome = ${JSON.stringify(out)}::jsonb where id = ${row.id} and graded_at is null`;
     row.graded = true;
     row.outcome = out;
@@ -169,7 +175,7 @@ export async function gradeOppsRecords(
   // A verdict, once written, is kept as it was (judged once).
   const summary = before?.verdict ? before : outcomes.length ? summariseOpps(outcomes, opts.today, neweyWestT) : null;
   const first = all[0] ? String(all[0].slot).slice(0, 10) : null;
-  await sql`insert into kv (key, value, at) values (${OPPS_RECORD_KEY}, ${JSON.stringify({ registerId: OPPS_ID, written: all.length, graded: outcomes.length, firstGradeDay: first ? sessionAfter(first, 20) : null, summary })}::jsonb, now())
+  await sql`insert into kv (key, value, at) values (${OPPS_RECORD_KEY}, ${JSON.stringify({ registerId: OPPS_ID, written: all.length, graded: outcomes.length, firstGradeDay: first ? sessionAfter(first, 20) : null, summary, ownCost: oppsOwnCostSummary(outcomes as Array<OppOutcome & { ownCost?: OppsOwnCost }>) })}::jsonb, now())
     on conflict (key) do update set value = excluded.value, at = excluded.at`;
   return { graded, waiting };
 }

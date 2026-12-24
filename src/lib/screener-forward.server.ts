@@ -8,6 +8,8 @@
 // (outcome written once: graded_at set, never rewritten), writes the 60-session figure (described only) once its
 // window closes, keeps the live record (kv screener2-wide-record), and when the entry is due writes the judgement ONCE
 // (kv screener2-wide-verdict) and never again.
+import { wideOwnCost, wideOwnCostSummary } from "./sig5/own-cost-lines.ts";
+import type { Reread } from "./sig3/own-cost.ts";
 import type { Sql } from "./db.ts";
 import { dropSplitLabels, labelMap, type LabelMap } from "./sig2/pack-splits.ts";
 import { sessionsBetween } from "./nyse-calendar.ts";
@@ -91,6 +93,8 @@ export async function runScreenerGrade(sql: Sql, opts: { now?: Date; budgetMs?: 
     const out = gradeSession(d.day, d.rows, closes, [spy.get(d.day) ?? null, spy.get(h) ?? null], horizon);
     // sig2: the names a split left unlabelled, counted and named (2026-12-23-sig2-pack-label-splits).
     if (out && closes.split?.length) out.splitUnlabelled = closes.split;
+    // sig5 (descriptive, 2026-12-24-sig3-own-cost-reread): the liquid BUYs re-read at the site's own costs, kept with the grade.
+    if (out) (out as SessionOutcome & { ownCost?: Reread }).ownCost = wideOwnCost(out.names, new Map(d.rows.map((r) => [r[0], Number(r[3])])));
     return out ?? "nospy";
   };
   for (const row of all) {
@@ -159,6 +163,7 @@ export async function runScreenerGrade(sql: Sql, opts: { now?: Date; budgetMs?: 
     registerId: FORWARD_ID, at: now.toISOString(), written: all.length, firstDay: first, firstGradeDay: first ? sessionAfter(first, HORIZON) : null,
     graded: outcomes20.length, waiting: all.length - outcomes20.length,
     s20: outcomes20.length ? summarise(outcomes20) : null, s60: outcomes60.length ? summarise(outcomes60) : null, verdict,
+    ownCost20: wideOwnCostSummary(outcomes20 as Array<SessionOutcome & { ownCost?: Reread }>),
   };
   await sql`insert into kv (key, value, at) values (${RECORD_KEY}, ${JSON.stringify(record)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
   const note = `screener grade (${FORWARD_ID}): ${all.length} session(s) written, ${graded} graded now (${outcomes20.length} in all), ${waiting} waiting for their 20th session${noSpy ? `, ${noSpy} waiting for SPY's closes` : ""}; ${graded60} 60-session figure(s) written (described only)${judged ? `; judged once: ${judged}` : verdict ? "; already judged" : ""}`;

@@ -360,14 +360,16 @@ test("a month-end is never written once the next month's first session has opene
   const f2 = feed(mk, early);
   const first = await stepPicks(sql2, early, { budgetMs: 1, fetch: f2.fetch, pauseMs: 0, universe: mk.universe, minStocks: 100 });
   assert.match(first, /requests to go/);
-  const open = new Date("2027-01-01T13:30:00Z");
+  // sig5 amendment 2026-12-24-sig5-picks-first-session-deadline: 2027-01-01 is a holiday, so the deadline is the first
+  // session's 13:30 UTC, 2027-01-04 (before: 2027-01-01T13:30Z, the first weekday).
+  const open = new Date("2027-01-04T13:30:00Z");
   f2.setNow(open);
   const reads = f2.urls.length;
   assert.match(await stepPicks(sql2, open, { fetch: f2.fetch, pauseMs: 0, universe: mk.universe, minStocks: 100 }), /skipped 2026-12: it was not complete/);
   assert.equal(f2.urls.length, reads, "nothing read after the open");
   assert.equal((await sql2`select 1 from estimates`).length, 0);
   assert.equal((await sql2`select key from kv where key like 'picks-monthly:%'`).length, 0);
-  assert.match(await stepPicks(sql2, new Date("2027-01-02T03:00:00Z"), { fetch: f2.fetch, pauseMs: 0, universe: mk.universe, minStocks: 100 }), /skipped for 2026-12/);
+  assert.match(await stepPicks(sql2, new Date("2027-01-05T03:00:00Z"), { fetch: f2.fetch, pauseMs: 0, universe: mk.universe, minStocks: 100 }), /skipped for 2026-12/);
   assert.equal((await sql2`select 1 from estimates`).length, 0);
 });
 

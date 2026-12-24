@@ -494,7 +494,7 @@ export const MODELS4_SIGNALS_RESULTS = {
    false,
    false
   ],
-  "note": "Unscored primaries count as p = 1 (sig-02 and sig-15 from signals2's results file)."
+  "note": "Unscored primaries count as p = 1 (sig-02 and sig-15 from signals2's results file). sig-12 also counts as p = 1: sig2 scored it VOID in its own results file (a two-sided p of 0 on a wrong-signed net spread), and entering that p here would mark a failed test as surviving; how it enters is the owner's decision (sig4 and sig5 owner question)."
  },
  "generatedAt": "2026-12-08T22:15:22.284Z",
  "ledger": {
