@@ -8,7 +8,7 @@ Reads: through read-only routes with the cron secret, answers kept outside the r
 and checked against `date -u` first: 2026-12-24 15:30:13Z to 15:30:28Z (`/api/version` a54291e2 = main with sig6,
 `mode=sig4-value-lists`, `sig4-si-change`, `sig5-si-change-grade&dry=1`, `sig4-best-first-grade`, `sig5-picks-readiness`,
 `sig6-liquidity`, `sig6-on-time`, `/api/collect?show=screener4-best-day&limit=3`, `show=screener3-opps-day&limit=2`).
-The 12-24 session's records (written after about 05:00Z 12-25) are read in sig7-c. No refused host was asked, no browser was opened, nothing was written to the store, and no workflow was
+The 12-24 session's records (written after about 05:00Z 12-25) were not read: they did not exist at hand-back. No refused host was asked, no browser was opened, nothing was written to the store, and no workflow was
 started. Every test replaces `fetch` with one that throws and ran under scripts/no-real-fetch.mjs.
 
 ## The answer
@@ -42,7 +42,7 @@ started. Every test replaces `fetch` with one that throws and ran under scripts/
 | Opportunities (Screener) | one class per company (A); scan liquidity (B); wording | opps 12-22 375 BUYs, 12-23 441 (58 liquid); 0 graded | as before; same wording fix |
 | Liquidity reading (every Screener row) | B: scan stocks read on Marketstack's figure when the pack gives none | 12-23: in scan 235 session/unknown, 0 liquid | the basis is named on the row ("Marketstack's last session") |
 | Buying windows, closed list | marks windows opened before the record | 54 windows of 12-04 | **listed with no word that they predate the record** (fixed) |
-| Undervalued list in force | none | `sig4-value-lists` 15:30Z: 1 kept (day 12-23, built 14:38:12Z, 436 BUYs); records of 12-21 to 12-23 name no list (written before sig4) | the 12-24 records should name 2026-12-23 (read in sig7-c) |
+| Undervalued list in force | none | `sig4-value-lists` 15:30Z: 1 kept (day 12-23, built 14:38:12Z, 436 BUYs); records of 12-21 to 12-23 name no list (written before sig4) | the 12-24 records should name 2026-12-23 (not read: written after hand-back) |
 | Short-interest change record | none | 0 records, 0 would be written, 0 waiting (stored through 12-23; FINRA's 12-15 settlement not yet first seen) | not shown |
 | Model portfolio and Plays month-end | none (sig6) | `sig6-on-time`: both December rows null, window 85.5 h, no refusal | matches |
 | Picks month-end | none (sig5) | `sig5-picks-readiness`: 2026-12 due, 0 rule flags, 0 lists, the last 9 notes "history already holds 2026-11" | matches |
@@ -135,7 +135,7 @@ All read-only; nothing is written.
 - Nothing was deployed; every "after" is from tests on in-memory Postgres or pure code. No page was seen rendered.
 - Whether the SEC ticker list (kv 'sec-tickers') is stored on the live database, and how many BUYs it names.
 - How many of the 235 scan stocks Marketstack holds a figure for, and how old those figures are (sig7-check).
-- The 12-24 Best buys and Opportunities records (pool, basis, valueAsOf): written after this hand-back; sig7-c reads them.
+- The 12-24 Best buys and Opportunities records (pool, basis, valueAsOf): written after this hand-back; first item of the next round.
 - ux1.test.ts's timing test ("ten years of daily closes replay in well under a second", 3 s bar) failed twice inside a
   12-file batch on this loaded machine (6.4 s, 3.0 s) and passed alone both ways; the file is not touched here.
 
