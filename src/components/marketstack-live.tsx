@@ -35,7 +35,14 @@ export function MarketstackLiveLine({ symbol, other }: { symbol: string; /** The
   if (live === undefined) return <p className={LINE} data-ms-live={symbol}>Reading Marketstack's latest price…</p>;
   if (!live || !live.shown || live.price == null) {
     const why = live?.why ? `No Marketstack price: ${live.why}.` : "No Marketstack price: the read failed.";
-    return <p className={LINE} title={why} data-ms-live={symbol}>{why}</p>;
+    // uiux8: Simple says only that there is no second price (the reason named the site's daily allowance, "the live
+    // share of today (194) is spent", on the first screen of every stock page); Detailed and the hover keep the reason.
+    return (
+      <p className={LINE} title={why} data-ms-live={symbol}>
+        <span className="simple-only">No second price from Marketstack right now.</span>
+        <span className="detail-only">{why}</span>
+      </p>
+    );
   }
   const every = intradayCadenceMs(live.interval, isMarketOpen(Date.now()));
   const label = live.interval ? `Marketstack, ${live.interval === "1min" ? "1-minute" : "15-minute"} bar` : "Marketstack, real-time price";

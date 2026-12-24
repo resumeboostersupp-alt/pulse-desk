@@ -220,7 +220,10 @@ test("proposal 11: News's 'AI, health and films' leaves the sub-tab row but is n
 test("a part's group (breadcrumb, open menu group) is its family entry's group", () => {
   const desk = readFileSync(new URL("../components/desk.tsx", import.meta.url), "utf8");
   assert.match(desk, /const here = NAV\.find\(\(group\) => group\.items\.some\(\(item\) => item\.id === menuIdOf\(tab\)\)\)/);
-  assert.match(desk, /const groupLabel = groupOf\(menuIdOf\(tab\)\)/);
+  // uiux8: the breadcrumb's parts come from crumbOf (src/lib/uiux8/wayfinding.ts), which reads the same group.
+  assert.match(desk, /const crumb = crumbOf\(tab, /);
+  const way = readFileSync(new URL("./uiux8/wayfinding.ts", import.meta.url), "utf8");
+  assert.match(way, /const group = groupOf\(menuIdOf\(tab\)\)/);
   assert.equal(NAV.find((g) => g.items.some((i) => i.id === menuIdOf("challenge")))!.label, "Find stocks");
 });
 

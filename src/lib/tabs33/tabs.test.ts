@@ -85,13 +85,14 @@ test("the Glossary on a phone: three words a group until opened; a search, a jum
   assert.match(s, /Show all \{rows\.length\} words in \{group\}/);
 });
 
-test("the header: the breadcrumb is clipped, the search box keeps one word (an icon from 1024 to 1279 px), nothing overlaps", () => {
+test("the header: the breadcrumb is clipped, the search box keeps one word (an icon from 1024 to 1535 px since uiux8), nothing overlaps", () => {
   const desk = comp("desk.tsx");
   assert.match(desk, /<nav aria-label="Breadcrumb" className="crumb hidden overflow-hidden lg:flex">/);
-  assert.match(desk, /<span className="min-w-0 truncate font-medium text-fg" aria-current="page" title=\{tabLabel\}>\{tabLabel\}<\/span>/);
-  assert.match(desk, /<div className="min-w-0 flex-1 lg:mx-auto lg:max-w-md lg:max-xl:flex-none xl:min-w-\[7\.5rem\]">/);
-  assert.match(desk, /lg:max-xl:w-11 lg:max-xl:pr-0 2xl:pr-14"/);
-  assert.match(desk, /<span className="truncate lg:max-xl:sr-only"><span className="2xl:hidden">Search<\/span><span className="hidden 2xl:inline">Search a ticker, page, section, test or source<\/span><\/span>/);
+  // uiux8: the page's name comes from crumbOf (src/lib/uiux8/wayfinding.ts).
+  assert.match(desk, /<span className="min-w-0 truncate font-medium text-fg" aria-current="page" title=\{crumb\.page\}>\{crumb\.page\}<\/span>/);
+  assert.match(desk, /<div className="min-w-0 flex-1 lg:mx-auto lg:max-w-md lg:max-2xl:flex-none 2xl:min-w-\[7\.5rem\]">/);
+  assert.match(desk, /lg:max-2xl:w-11 lg:max-2xl:pr-0 2xl:pr-14"/);
+  assert.match(desk, /<span className="truncate lg:max-2xl:sr-only"><span className="2xl:hidden">Search<\/span><span className="hidden 2xl:inline">Search a ticker, page, section, test or source<\/span><\/span>/);
 });
 
 test("a failed read is not an empty list: buying windows (tab and Today's card) and the swing ranking's record", () => {

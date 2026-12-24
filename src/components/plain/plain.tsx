@@ -100,7 +100,8 @@ export function HowToRead({ tab }: { tab: string }) {
       <details className="min-w-0 flex-1">
         <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 text-sm text-muted hover:text-fg [&::-webkit-details-marker]:hidden">
           <span aria-hidden="true" className="fold-chev">›</span>
-          <span className="font-medium">How to read this page</span>
+          {/* uiux8: one line on a phone ("How to read"), where the full words wrapped to two beside the switch on every tab. */}
+          <span className="whitespace-nowrap font-medium">How to read<span className="max-sm:hidden"> this page</span></span>
         </summary>
         <ul className="mb-1 mt-1 space-y-1 rounded-lg border border-border bg-surface px-4 py-3 text-sm">
           <li><span className="plain-k">What it is for</span> {h.for}</li>

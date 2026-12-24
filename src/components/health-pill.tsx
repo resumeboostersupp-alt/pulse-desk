@@ -4,6 +4,7 @@ import { healthItems, worstLevel, type HealthItem, type HealthLevel } from "@/li
 import { readHealthChip } from "@/lib/health-chip-client";
 import { statusGroups } from "@/lib/site-status";
 import { ACK_FILE, SITE_STATUS_ANCHOR, todayUtc } from "@/components/site-status";
+import { healthPhoneWord } from "@/lib/uiux8/wayfinding";
 
 // The header's Health pill (watch stage B, owner 2026-12-13: "Yes, queue both"): green, amber or red from the site's
 // own health check (/api/health: the collector, prices, scan, ranking, each exchange's list, the scheduled jobs' ages,
@@ -60,12 +61,15 @@ export function HealthPill({ className = "" }: { className?: string }) {
   const level: HealthLevel | null = items ? (red.length ? "red" : amber.length || waiting.length ? "amber" : worstLevel(items)) : null;
   const shown = [...red, ...amber].slice(0, 8);
   const chipWord = !level ? "Health" : level === "green" ? "Healthy" : red.length ? `Health: ${red.length} red` : amber.length ? `Health: ${amber.length} amber` : `Health: ${waiting.length} waiting on you`;
+  const phoneWord = healthPhoneWord(level, red.length, amber.length, waiting.length);
   const label = !items ? "Site health: reading…" : level === "green" ? "Site health: every check is green" : `Site health: ${red.length} red, ${amber.length} amber, ${waiting.length} waiting on an owner decision`;
   return (
     <div ref={box} className={`relative ${className}`}>
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} title={label} aria-label={`${label}. Show what is not green`} className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 text-xs text-muted hover:bg-surface-2">
         <span className={`h-2.5 w-2.5 rounded-full ${level ? LOOK[level].dot : "bg-muted"}`} aria-hidden="true" />
         <span className={`hidden sm:inline ${level && level !== "green" ? `font-medium ${LOOK[level].text}` : ""}`}>{chipWord}</span>
+        {/* uiux8: a phone showed a bare red dot on every page; it now says what it counts ("11 red"), as the wide chip does. */}
+        {phoneWord && level ? <span className={`font-medium sm:hidden ${LOOK[level].text}`}>{phoneWord}</span> : null}
       </button>
       {open && (
         <div role="dialog" aria-label="Site health" onClick={(e) => (e.target as HTMLElement).closest("a") && setOpen(false)} className="absolute right-0 top-[calc(100%+6px)] z-40 max-h-[60vh] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-lg border border-border-strong bg-surface p-3 text-left shadow-[var(--shadow-pop)]">

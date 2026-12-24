@@ -147,9 +147,11 @@ function Card({ card, paths, reading, onEdge, showVenue, luck, verdict, ladder }
         </h3>
         {verdict ? (
           // bets5: the question's verdict, large and coloured, with its reason and tested record.
-          <div className="mt-1.5 flex items-start gap-2">
+          // uiux8: on a phone the badge ("LEANS NO · not a proven edge", about 245 px) left its reason a 70 px column
+          // beside it, one word a line down a whole screen (live key shot kalshi-bet-panel@phone); the reason goes under it there.
+          <div className="mt-1.5 flex flex-col items-start gap-1 sm:flex-row sm:gap-2">
             <VerdictBadge verdict={verdict} className="text-base" />
-            <VerdictLines verdict={verdict} outcome={verdict.outcome} className="min-w-0 pt-0.5" />
+            <VerdictLines verdict={verdict} outcome={verdict.outcome} className="min-w-0 sm:flex-1 sm:pt-0.5" />
           </div>
         ) : null}
         {/* uiux3: the summary. The question's answer in four cells, then one "no edge" line; sentences live in the fold below. */}

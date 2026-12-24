@@ -52,7 +52,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { fundLabel, looksLikeFund, marketClock, fmtSigned, fmtSignedPct, toneOfText } from "@/components/ui/format";
 import { CommandPalette, marketEntry, suggestionEntries, type BoardQuote } from "@/components/ui/command-palette";
 import { groupOpen, parseIds, pushRecent, togglePin, type FinderItem } from "@/components/ui/tab-finder-logic";
-import { MENU, NAV, TAB_IDS, sidebarGroups, familyOf, familyTarget, groupOf, menuIdOf, navItem, pageTitle, recentToShow, resolveTab, type Tab } from "@/lib/nav";
+import { MENU, NAV, TAB_IDS, sidebarGroups, familyOf, familyTarget, menuIdOf, navItem, pageTitle, recentToShow, resolveTab, type Tab } from "@/lib/nav";
 import { FamilyBar } from "@/components/ui/family-bar";
 import { runFailureLabel } from "@/lib/collector-budget";
 import { isStripTab } from "@/lib/signals/registry";
@@ -157,6 +157,8 @@ import { MyDay } from "@/components/my-day";
 import { WATCH_EVENT } from "@/components/watch-star";
 import { Panel, PanelLink } from "@/components/ui/panel";
 import { PageHeader } from "@/components/ui/page-header";
+import { DocTitle } from "@/components/doc-title";
+import { crumbOf } from "@/lib/uiux8/wayfinding";
 import { BackToTop, Boxed, DefaultIsEmpty, PageViewsProvider, View, ViewBar, ViewCrumb, requestView, usePageView } from "@/components/ui/page-views";
 import { movedView, VIEW_PARAM, viewsOf } from "@/lib/page-views";
 import { Pill } from "@/components/ui/pill";
@@ -1585,12 +1587,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
   const here = NAV.find((group) => group.items.some((item) => item.id === menuIdOf(tab)));
   // The same group as the menu draws it (tabs1: one entry per merged tab).
   const hereMenu = here ? MENU.find((group) => group.label === here.label) : undefined;
-  // Each page names itself in the browser tab and history ("Pulse Desk · Crypto"; the Chart page carries its symbol).
-  useEffect(() => {
-    const item = navItem(tab);
-    const name = tab === "markets" && selected ? marketTitle(selected) : item?.label;
-    document.title = name && tab !== "today" ? `Pulse Desk · ${name}` : "Pulse Desk · Today";
-  }, [tab, selected]);
+  // Each page names itself in the browser tab and history: uiux8's <DocTitle> below, inside the sub-tab provider.
   // A page fades in when it opens (styles.css .page-in; none for readers who ask for less motion).
   useEffect(() => {
     const el = mainRef.current;
@@ -1837,10 +1834,12 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
   const boardAt = checkedAt;
 
   const tabLabel = tab === "markets" && selected ? marketTitle(selected) : navItem(tab)?.label ?? "Today";
-  const groupLabel = groupOf(menuIdOf(tab));
+  // uiux8: group › family › page, the page named as its part row names it, no name twice (wayfinding.ts).
+  const crumb = crumbOf(tab, tab === "markets" && selected ? marketTitle(selected) : null);
   return (
     <DeskLayoutProvider>
     <PageViewsProvider tab={tab} initialView={tab === initialTab ? initialView : null}>
+      <DocTitle tab={tab} market={tab === "markets" && selected ? marketTitle(selected) : null} />
     <div className="shell min-h-screen bg-bg text-fg" data-rail={rail ? "true" : "false"}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-ink">
         Skip to the page
@@ -1989,22 +1988,24 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
             {/* tabs33: the breadcrumb is clipped and its page name cut with an ellipsis when the row is full; it used to
                 draw past its box, under the search box, which in turn covered the market chip ("d · Opens today…"). */}
             <nav aria-label="Breadcrumb" className="crumb hidden overflow-hidden lg:flex">
-              <span className="text-muted">{groupLabel}</span>
-              <ChevronRight size={13} aria-hidden="true" className="shrink-0 text-muted" />
+              {/* uiux8: a part of a merged tab shows its group from 1680 px; below, the side column beside it already shows the
+                  group open (the crumb read "Tests & sources › Pr" at 1440 with the live status chips). */}
+              <span className={`shrink-0 items-center gap-1.5 text-muted ${crumb.family ? "hidden min-[1680px]:flex" : "flex"}`}>{crumb.group}<ChevronRight size={13} aria-hidden="true" className="shrink-0 text-muted" /></span>
               {/* tabs1: group › family › part, for a part of a merged tab. */}
-              {familyOf(tab) ? (<><span className="text-muted">{familyOf(tab)!.label}</span><ChevronRight size={13} aria-hidden="true" className="shrink-0 text-muted" /></>) : null}
-              <span className="min-w-0 truncate font-medium text-fg" aria-current="page" title={tabLabel}>{tabLabel}</span>
-              {/* nav2: tab › sub-tab. */}
-              <ViewCrumb>{(label) => (<span className="hidden min-w-0 items-center gap-1.5 min-[1680px]:flex"><ChevronRight size={13} aria-hidden="true" className="shrink-0 text-muted" /><span className="truncate text-muted">{label}</span></span>)}</ViewCrumb>
+              {crumb.family ? (<><span className="shrink-0 text-muted">{crumb.family}</span><ChevronRight size={13} aria-hidden="true" className="shrink-0 text-muted" /></>) : null}
+              <span className="min-w-0 truncate font-medium text-fg" aria-current="page" title={crumb.page}>{crumb.page}</span>
+              {/* nav2: tab › sub-tab. uiux8: from 1536 px (was 1680), with the market clock's detail moved past 1680. */}
+              <ViewCrumb>{(label) => (<span className="hidden min-w-0 items-center gap-1.5 2xl:flex"><ChevronRight size={13} aria-hidden="true" className="shrink-0 text-muted" /><span className="truncate text-muted">{label}</span></span>)}</ViewCrumb>
             </nav>
             {/* tabs33: the box kept its flex-1 shrink, and between a long breadcrumb and the status chips it was cut to
                 "S" at 1440 px (Stock prices); it keeps room for one word and says "Search" until the long label and the ⌘K mark fit (the side column's box shows ⌘K);
-                from 1024 to 1279 px it is the search icon alone. */}
-            <div className="min-w-0 flex-1 lg:mx-auto lg:max-w-md lg:max-xl:flex-none xl:min-w-[7.5rem]">
+                from 1024 to 1279 px it is the search icon alone. uiux8: to 1535 px (the side column beside it has the full
+                search box), so the breadcrumb is not cut at 1440 with the live status chips. */}
+            <div className="min-w-0 flex-1 lg:mx-auto lg:max-w-md lg:max-2xl:flex-none 2xl:min-w-[7.5rem]">
               {/* Round 4: the header's box and ⌘K open one palette: markets, pages, sections, tests, sources, changes. */}
-              <button type="button" onClick={openPalette} aria-label="Search markets, pages, sections, tests and sources" className="relative flex min-h-11 w-full items-center rounded-lg border border-border bg-surface py-2 pl-9 pr-3 text-left text-sm text-muted hover:border-border-strong lg:max-xl:w-11 lg:max-xl:pr-0 2xl:pr-14">
+              <button type="button" onClick={openPalette} aria-label="Search markets, pages, sections, tests and sources" className="relative flex min-h-11 w-full items-center rounded-lg border border-border bg-surface py-2 pl-9 pr-3 text-left text-sm text-muted hover:border-border-strong lg:max-2xl:w-11 lg:max-2xl:pr-0 2xl:pr-14">
                 <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-                <span className="truncate lg:max-xl:sr-only"><span className="2xl:hidden">Search</span><span className="hidden 2xl:inline">Search a ticker, page, section, test or source</span></span>
+                <span className="truncate lg:max-2xl:sr-only"><span className="2xl:hidden">Search</span><span className="hidden 2xl:inline">Search a ticker, page, section, test or source</span></span>
                 <kbd aria-hidden="true" suppressHydrationWarning className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-border px-1 font-mono text-[11px] text-muted 2xl:block">{isMac ? "⌘K" : "Ctrl K"}</kbd>
               </button>
             </div>
