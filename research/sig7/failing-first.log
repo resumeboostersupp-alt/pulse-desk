@@ -1,0 +1,21 @@
+# sig7 failing first: src/lib/sig7/sig7.test.ts run on main a54291e2's code with only src/lib/sig7/ copied in (2026-12-24 15:50Z)
+✔ one class per company: the most liquid class stays, in the list's own order; a symbol the SEC list lacks stands alone (0.773834ms)
+✔ the more liquid class: tradable first, then the larger dollar volume, then the symbol (0.070333ms)
+✔ the page's one-class sentence names the classes left out (0.154916ms)
+✖ a $1B+ scan stock with no usable pack reading takes Marketstack's stored dollar volume; every other read is unchanged (35.612708ms)
+✖ Best buys and Opportunities: the page and the session's record hold one class per company (store fixture) (2285.336459ms)
+✖ the closed-window list says which windows opened before the buying-windows record began (5.812625ms)
+✔ sig7-check reads the session's one-class drops and the scan stocks' liquidity bases, writing nothing (2132.655417ms)
+✖ a BUY whose trading is not measured is not called hard to trade (Best buys why, the rows' mark) (1.503041ms)
+ℹ tests 8
+ℹ pass 4
+ℹ fail 4
+✖ failing tests:
+✖ a $1B+ scan stock with no usable pack reading takes Marketstack's stored dollar volume; every other read is unchanged (35.612708ms)
+  TypeError: liquidityRead is not a function
+✖ Best buys and Opportunities: the page and the session's record hold one class per company (store fixture) (2285.336459ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ the closed-window list says which windows opened before the buying-windows record began (5.812625ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /beforeRecordLine\(rows\)/. Input:
+✖ a BUY whose trading is not measured is not called hard to trade (Best buys why, the rows' mark) (1.503041ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /hard to trade \(under \$1M a day\), so it is listed after every tradable name\.$/. Input:
