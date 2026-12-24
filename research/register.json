@@ -10179,6 +10179,38 @@
       "lookahead": "None: the fee is the one the exchange would charge at the prices seen.",
       "expected": "Fewer field spells (the ones that never locked in money after the published fee); no outcome is predicted.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-23-audit16-gap-sightings-field-fee' (amendment, descriptive)."
+    },
+    {
+      "id": "2026-12-24-weak3-weather-pick-own-amendment",
+      "registered": "2026-12-24",
+      "registeredAt": "2026-12-24T03:45Z",
+      "family": "weak3-2026-12-24",
+      "amends": "2026-12-02-our-pick-rule",
+      "after": "2026-12-23-ownerdec1-weather-pick-price-amendment",
+      "planItem": "Owner decision 2026-12-24, answering \"Should Weather's 'Our pick' go back to our own forecast?\": \"Yes, our own\" (with \"our pick needs to be unique\"). Undoes the shown-pick change of 2026-12-23-ownerdec1-weather-pick-price-amendment.",
+      "change": [
+        "CHANGES WHICH PICK THE WEATHER PAGE SHOWS AS 'OUR PICK', for crowd ledger rows written on or after this entry's deploy. Nothing about any other page, any test's unit, data, statistic, pass bar, verdict or judging date changes.",
+        "1. Weather's weight b in the rule's stack (src/lib/stack.ts SAY) goes back from 0 to 1, so the Weather 'Our pick' is the site's own corrected forecast's likeliest range again, outlined when it differs from the price's. The exchange price's range is still shown beside it.",
+        "2. Every crowd row keeps the b it was written with: rows written before 2026-12-23's deploy carry b = 1, rows written while ownerdec1's change was live carry b = 0, rows written after this entry's deploy carry b = 1. The score panel's 'shown pick right' (src/lib/pick-record.ts) keeps counting each row by the pick shown when it was written.",
+        "3. The card's line says plainly that the pick is the site's own forecast and that, live, it has been less accurate than the price (Brier 0.125 against 0.101, models8 live read), and that work to improve it is under way (2026-12-24-weak3-pick-gap-why-read and the challengers registered after it).",
+        "4. The kill clause and margins of the rule are unchanged. The own forecast is computed and stored exactly as before; every test reading it is unchanged."
+      ],
+      "why": "The owner decided the site's pick must be its own, not the exchange's (\"our pick needs to be unique\"). Recorded before any page shows the change, so the dates of both switches are visible in the stored b of each row.",
+      "testLedger": "src/lib/test-ledger.ts (procedural, descriptive record)."
+    },
+    {
+      "id": "2026-12-24-weak3-pick-gap-why-read",
+      "registered": "2026-12-24",
+      "registeredAt": "2026-12-24T03:45Z",
+      "family": "weak3-2026-12-24",
+      "planItem": "Owner decision 2026-12-24 (\"our pick needs to be unique\"): keep Props' and Weather's 'Our pick' our own and make it better; first find why it trails the price, then register price-free challengers (models8 pattern).",
+      "claim": "Descriptive only, with no pass or fail. Where the site's own chance loses to the exchange price on Props and on Weather: (1) the Murphy split of each Brier score into reliability (calibration), resolution and uncertainty, for ours and for the price, on the same rows; (2) the Brier gap (ours minus price) by hours left to the close (under 6, 6 to 24, 24 to 48, over 48); (3) Props by stat (rushing yards, receiving yards, receptions); Weather by kind (high, low) and by station; (4) the mean said minus happened of each.",
+      "why": "weak1 found the overall gap is resolution, not calibration, and weak2 ruled stale box scores out as the props gap's cause. A challenger that does not lean on the price has to fix the part of the loss that is ours. If the gap grows as the close nears, the price is reading late news (injuries, inactives, observations) that our inputs never see. If it is the same at every lead, it is the model itself. EXPECTED ANSWER, written before any of these splits is computed: PROPS: our reliability is worse than the price's by under 0.003 (a small level shortfall: we say lower than happens), and most of the gap is resolution; the gap is largest under 6 hours left (late inactives and usage news) and similar across the three stats. WEATHER: most of the gap is reliability (our forecast is over-confident: it says its top range more often than it happens) and it is largest at 24 to 48 hours left; both kinds and most stations trail.",
+      "data": "The models8 read of estimates (/api/jobs?backup=page&table=estimates, 2026-12-23T04:38Z, ids up to 631927, kept outside the repo) and weak2's read of the rows after it (2026-12-23T12:00Z, ids up to 637860). Crowd rows of groups Props and Weather, with the eligibility of models8 (graded, hit true or false, 0 < detail.ours < 1, 0 < quoted < 1), first row per subject. Hours left: detail.hoursLeft as stored. Station and kind: from detail.title ('<place> high|low, <day>'). No new database read.",
+      "test": "Brier (p - y)^2 for ours and for the price on the same rows. Murphy split on ten equal-width bands of each forecast (reliability = sum n_k (f_k - o_k)^2 / N, resolution = sum n_k (o_k - o)^2 / N, uncertainty o (1 - o)). Each split's gap with n, due days and a t clustered by due UTC day (CR1). A split with fewer than 50 rows or 3 days is printed as too few.",
+      "passRule": "None: descriptive. It decides nothing and changes no verdict, pick, weight or page. Challengers are registered as their own entries after it, each price-free (\"our pick needs to be unique\"), with its own expected answer and the whole-register correction.",
+      "display": "The results file is listed on the tests page with this id. No card changes.",
+      "testLedger": "src/lib/test-ledger.ts (reads src/lib/weak3/pick-gap-results.ts once written; until then 'running')."
     }
   ]
 }
