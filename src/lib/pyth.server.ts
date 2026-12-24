@@ -48,7 +48,9 @@ export function readTokenAnswer(body: unknown, now: number): BrowserToken | null
  * pinger kept it awake); outside the window an instance mints as today. The kv value is the same short-lived browser
  * token every visitor's page already receives; the key itself is never stored.
  */
-export const PYTH_SHARED_TOKEN_ON = false;
+// Owner 2026-12-24 ("Yes on everything"): on. Health counted 416 mints a day at 2026-12-24 05:00Z (871 on 12-23);
+// the shared copy cuts the in-window share. Set false to return to one token per instance (the test keeps that path).
+export const PYTH_SHARED_TOKEN_ON = true;
 export const PYTH_SHARED_KEY = "pyth-browser-token";
 
 export type SharedStore = { get: () => Promise<BrowserToken | null>; put: (t: BrowserToken) => Promise<void> };
