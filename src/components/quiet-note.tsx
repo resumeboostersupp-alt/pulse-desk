@@ -13,13 +13,16 @@ export function QuietNote() {
   // tabs36: on a phone the note was two lines over the last line of the page above the bottom bar (key shot
   // quiet-today@phone, run 51329525211). A phone now gets one short line, and a spacer of the same height at the end of
   // the page, so the last line can always be scrolled clear of it. The full sentence stays the note's title on a phone.
+  // tabs38: below the computer width the note no longer floats over the right end of a row (key shot quiet-today@phone,
+  // runs 51425063224 and 51508659654: over a "LEANS UP strong" row); it is a full-width strip resting on the bottom bar,
+  // the bar's own colour and border, so it reads as part of the bar. The computer width keeps the corner pill.
   return (
     <>
       <div aria-hidden="true" data-quiet-spacer="" className="h-10 lg:hidden" />
       <p
         data-quiet-note
         title="Quiet view: no live streams; prices are the site's own reads."
-        className="fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] right-2 z-50 whitespace-nowrap rounded-md lg:bottom-2 border border-border bg-bg/90 px-2 py-0.5 text-[11px] text-muted shadow-sm backdrop-blur"
+        className="fixed inset-x-0 bottom-[calc(4rem+1px+env(safe-area-inset-bottom))] z-50 whitespace-nowrap border-t border-border bg-surface/95 px-2 py-0.5 text-center text-[11px] text-muted backdrop-blur lg:inset-x-auto lg:bottom-2 lg:right-2 lg:rounded-md lg:border lg:bg-bg/90 lg:text-left lg:shadow-sm"
       >
         <span className="sm:hidden">Quiet view, no live streams. </span>
         <span className="max-sm:hidden">Quiet view: no live streams; prices are the site's own reads. </span>

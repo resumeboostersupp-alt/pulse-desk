@@ -75,7 +75,8 @@ function Rates({ v }: { v: MarketWideView }) {
           {t.counted > 0 && <p className="text-sm">Over the last twelve months, of {t.counted} central banks: {t.down} lowered their rate, {t.up} raised it and {t.same} left it where it was.</p>}
           <div className="mt-1 max-h-80 overflow-auto">
             <table className="w-full text-left text-sm">
-              <thead>
+              {/* tabs38: the header stays over the rows while the 20rem box scrolls. */}
+              <thead className="sticky top-0 z-10 bg-surface">
                 <tr className="text-xs text-muted">
                   <th className="py-1 pr-2 font-normal">Central bank</th>
                   <th className="py-1 pr-2 text-right font-normal">Rate</th>

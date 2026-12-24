@@ -2714,7 +2714,9 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
                           {selected.kind === "equity" && (<div className="mb-4 empty:hidden"><Suspense fallback={null}><EvidenceBlock symbol={selected.symbol} /></Suspense></div>)}
                           {selected.kind === "equity" && <StockCatalystIds symbol={selected.symbol} />}
                           {selected.kind === "equity" && (<div className="mb-4 empty:hidden"><Suspense fallback={null}><SmallDealsBlock symbol={selected.symbol} /></Suspense></div>)}
-                          <div className="mb-4 empty:hidden"><Suspense fallback={null}><SayingBlock symbol={selected.symbol} kind={selected.kind} name={selected.name} /></Suspense></div>
+                          {/* tabs38: on a phone "What people are saying" (two untested scores and their stories) starts closed as one
+                              line: it was 2,688 px of markets:stock's 16,447 px (live check 51513720952). A computer shows it whole. */}
+                          <PhoneFold holds="what people are saying (experts and media; untested)" className="mb-4"><div className="empty:hidden"><Suspense fallback={null}><SayingBlock symbol={selected.symbol} kind={selected.kind} name={selected.name} /></Suspense></div></PhoneFold>
                           {selected.kind !== "fx" && (<div className="mb-4"><Suspense fallback={null}><BreakoutChecklist id={selected.id} kind={selected.kind} name={selected.name} /></Suspense></div>)}
                           {status && (
                             <Fold inset summary="Where it stands against its trend line (a description, not a tested rule)" className="mt-4">
@@ -6079,7 +6081,9 @@ function WeatherPage({ cities, after }: { cities: WeatherCity[] | null; /** Part
       </View>
       <View k="ladders">
       {cities?.some((city) => city.days.length) ? <BetterPickRule group="Weather" /> : null}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      {/* tabs38: a phone drew all seven stations' ladders, 7,458 px of Weather › Ladders' 12,277 px (live check 51508659654);
+          it starts with three and a Show all. The stations view lists every station in one line each. */}
+      <PhoneList as="div" first={3} total={(cities ?? []).length} noun="stations' ladders" className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {(cities ?? []).map((city) => (
           <section key={city.series} className="rounded-xl border border-border bg-surface">
             <div className="border-b border-border px-4 py-3">
@@ -6181,7 +6185,7 @@ function WeatherPage({ cities, after }: { cities: WeatherCity[] | null; /** Part
             })()}
           </section>
         ))}
-      </div>
+      </PhoneList>
       </View>
       <View k="record" className="space-y-4">
       <PickScore group="Weather" />
@@ -6503,8 +6507,9 @@ function CardReads({ reads }: { reads?: CardReadFull[] }) {
 
 /** The crowd's pick and this site's, side by side: the same two boxes on every events page. */
 function PickPair({ crowd, crowdSub, ours, oursSub, differs, note, group }: { crowd: ReactNode; crowdSub: ReactNode; ours: ReactNode; oursSub: ReactNode; differs: boolean; note?: ReactNode; group?: string }) {
+  // tabs38: data-pick-pair names the group, so the live check's key shots can photograph the Weather card (weather-pick).
   return (
-    <div className="mb-3">
+    <div className="mb-3" data-pick-pair={group ?? ""}>
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-lg border border-border px-3 py-2">
           <p className="text-xs uppercase tracking-wider text-muted">Crowd pick</p>
