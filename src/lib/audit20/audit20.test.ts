@@ -313,3 +313,50 @@ test("the 11:30Z bets note of 2026-12-24 (as kept) reads as degraded, not failed
   assert.equal(noteState(`${kept} · strategy failed: Upstream 500`), "failed");
   assert.equal(noteState("outside: Kalshi refused the request"), "failed", "only the outside marks' own clause is read as the pause");
 });
+
+// ------------------------------------------------------------------ Formulas: the gaps list shows the board's one figure
+
+test("the gaps list and the board give the same figure on every pair (one order a side of 100)", async () => {
+  const { crossAtSize, crossLegs, pairBest, pairContracts, LIST_CONTRACTS } = await import("../bets-strategy.ts");
+  const { crossGap } = await import("../bets-board.ts");
+  const { compareGaps } = await import("../audit16/gap-recompute.ts");
+  assert.equal(LIST_CONTRACTS, 100);
+  // A fixed spread of stored quotes: every cent from 2c to 97c on the Kalshi ask, gaps of 0.5c to 4c, three fee rates.
+  let gapped = 0;
+  let eatenOnOne = 0;
+  const rows = [];
+  for (let k = 0.02; k < 0.97; k += 0.01) for (const g of [0.005, 0.01, 0.015, 0.02, 0.04]) for (const rate of [0.07, 0.035, null]) {
+    const kAsk = Math.round(k * 100) / 100, kBid = kAsk - 0.01, pBid = Math.min(0.99, kAsk + g), pAsk = Math.min(0.995, pBid + 0.01);
+    const one = crossLegs(kBid, kAsk, rate, pBid, pAsk, 0.02);
+    if (!(one.gap > 0)) continue;
+    gapped++;
+    const list = crossAtSize(kBid, kAsk, rate, pBid, pAsk, 0.02)!;
+    const board = crossGap({ venue: "kalshi", price: kAsk, bid: kBid, ask: kAsk, feeRate: rate }, { venue: "polymarket", price: pBid, bid: pBid, ask: pAsk, feeRate: 0.02 } as never);
+    assert.ok(Math.abs(list.net - (board.afterFees as number)) < 1e-12, `${kAsk} ${g} ${rate}: list ${list.net} board ${board.afterFees}`);
+    assert.ok(Math.abs(list.net - pairBest({ venue: "kalshi", bid: kBid, ask: kAsk, feeRate: rate }, { venue: "polymarket", bid: pBid, ask: pAsk, feeRate: 0.02 }, 100)!.pays) < 1e-12);
+    if (!(one.net > 1e-9) && list.net > 1e-9) eatenOnOne++;
+    rows.push({ kId: "K", pId: "P", kBid, kAsk, kRate: rate, pBid, pAsk, pRate: 0.02, sqlNet1: one.net, sqlPays100: list.net });
+  }
+  assert.ok(gapped > 500, `gapped ${gapped}`);
+  assert.ok(eatenOnOne > 0, "some pairs are eaten on one contract and pay on the list's figure");
+  // The gap check names any pair where the two figures part.
+  const c = compareGaps(rows, []);
+  assert.equal(c.oneFigure.checked, gapped);
+  assert.equal(c.oneFigure.differ, 0);
+  assert.deepEqual(c.mismatches, []);
+  // Live: up to 100 a side, limited by the walk's paying depth, else the size at the best prices.
+  assert.equal(pairContracts(40, 500), 40);
+  assert.equal(pairContracts(0, 7), 7);
+  assert.equal(pairContracts(null, null), 100);
+  assert.equal(pairContracts(2000, 3000), 100);
+  assert.equal(pairContracts(0, 0), 100);
+  const server = read("src/lib/bets.server.ts");
+  assert.match(server, /const net = crossAtSize\(kBid, kAsk, kRate, pBid, pAsk, pRate\)\?\.net \?\? net1;/);
+  assert.match(server, /const contracts = pairContracts\(walk\?\.pairs \?\? null, shares\);/);
+  assert.match(server, /net: gap - feesAt,/);
+  // "Eaten on one contract" is only a hover note on the page.
+  const page = read("src/components/bet-gaps.tsx");
+  assert.match(page, /title=\{live && live\.net > 0 && live\.net1 != null && !\(live\.net1 > 0\) && !gap\.differs \? "Eaten by fees on one contract a side/);
+  assert.doesNotMatch(page, /one contract alone is eaten by fees/);
+  assert.doesNotMatch(page, /\(one set alone: eaten by fees\)/);
+});
