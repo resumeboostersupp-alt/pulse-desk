@@ -36,6 +36,8 @@ const allow = JSON.parse(readFileSync(new URL("./audit-allow.json", import.meta.
 const j = judgeAudit(advisoriesOf(audit), allow, new Date().toISOString().slice(0, 10));
 for (const e of j.excused) console.log(`excused ${e.severity} ${e.id} in ${e.pkg}: ${e.reason}`);
 for (const u of j.unused) console.log(`note: audit-allow.json excuses ${u.id} in ${u.package}, which no longer appears: remove it`);
+// weak5: an excuse within WARN_DAYS of its end is a warning on the run (not a failure), so it is weighed before it lapses.
+for (const e of j.ending) console.log(`::warning title=Dependency audit::the excuse for ${e.id} in ${e.package} ends on ${e.until}: weigh it again in scripts/audit-allow.json before then, or every CI run fails from that day`);
 for (const b of j.bad) console.log(`audit-allow.json entry ${b.entry?.id ?? "?"}: ${b.why}`);
 for (const f of j.failing) console.log(`FAILING ${f.severity} ${f.id} in ${f.pkg}: ${f.title}`);
 console.log(`dependency audit: ${j.failing.length} failing, ${j.excused.length} excused, ${j.bad.length} bad allow entries.`);

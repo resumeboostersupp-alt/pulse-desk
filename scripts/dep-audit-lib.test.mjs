@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { advisoriesOf, judgeAudit } from "./dep-audit-lib.mjs";
+import { advisoriesOf, judgeAudit, WARN_DAYS } from "./dep-audit-lib.mjs";
 
 const audit = {
   vulnerabilities: {
@@ -32,4 +32,24 @@ test("the repository's excuses are well formed and within the limit today", () =
   const allow = JSON.parse(readFileSync(new URL("./audit-allow.json", import.meta.url), "utf8"));
   const j = judgeAudit([], allow, "2026-12-19");
   assert.deepEqual(j.bad, []);
+});
+
+test("weak5: an excuse within 14 days of its end is listed as ending (a warning), never as failing", () => {
+  const adv = advisoriesOf(audit);
+  const allow = [
+    { id: "GHSA-aaaa-bbbb-cccc", package: "a", reason: "never reached by any route the site serves", until: "2027-01-31" },
+    { id: "GHSA-gggg-hhhh-iiii", package: "c", reason: "never reached by any route the site serves", until: "2027-03-19" },
+  ];
+  assert.equal(WARN_DAYS, 14);
+  // Before: 15 days out, nothing is said.
+  assert.deepEqual(judgeAudit(adv, allow, "2027-01-16").ending, []);
+  // After: 14 days out it is named, and the run still passes.
+  const j = judgeAudit(adv, allow, "2027-01-17");
+  assert.deepEqual(j.ending, [{ id: "GHSA-aaaa-bbbb-cccc", package: "a", until: "2027-01-31" }]);
+  assert.equal(j.ok, true);
+  // On its last day it is still named and passes; the day after it fails as expired, as before.
+  assert.equal(judgeAudit(adv, allow, "2027-01-31").ok, true);
+  assert.equal(judgeAudit(adv, allow, "2027-02-01").ok, false);
+  const src = readFileSync(new URL("./dep-audit.mjs", import.meta.url), "utf8");
+  assert.match(src, /for \(const e of j\.ending\) console\.log\(`::warning title=Dependency audit::/);
 });

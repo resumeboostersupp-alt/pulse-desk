@@ -5,6 +5,13 @@
 
 export const FAIL_AT = new Set(["high", "critical"]);
 export const MAX_ALLOW_DAYS = 92;
+/**
+ * weak5 (W6, 2026-12-24): an excuse this close to its end is warned about (never failed), so it is weighed again before
+ * it lapses. All four excuses end on the same day (2027-03-19); unwarned, that day every branch's CI turns red at once,
+ * as on 2026-12-22 when one new advisory turned main's and three builder branches' runs red (4 of the 13 CI reds of
+ * 12-22/12-23).
+ */
+export const WARN_DAYS = 14;
 
 /** GHSA-xxxx from an advisory URL. */
 export const ghsaOf = (url) => /GHSA-[\w-]+/i.exec(String(url ?? ""))?.[0] ?? String(url ?? "");
@@ -50,5 +57,7 @@ export function judgeAudit(advisories, allow, today) {
   }
   const used = new Set(excused.map((e) => `${e.id}|${e.pkg}`));
   const unused = live.filter((a) => !used.has(`${a.id}|${a.package}`));
-  return { ok: failing.length === 0 && bad.length === 0, failing, excused, bad, unused };
+  const warnFrom = new Date(Date.parse(`${today}T00:00:00Z`) + WARN_DAYS * 86_400_000).toISOString().slice(0, 10);
+  const ending = live.filter((a) => a.until <= warnFrom).map((a) => ({ id: a.id, package: a.package, until: a.until }));
+  return { ok: failing.length === 0 && bad.length === 0, failing, excused, bad, unused, ending };
 }
