@@ -4,9 +4,17 @@ I read the site on 2026-12-24 at 13:00Z-13:02Z and 13:33Z-13:35Z, inside the dat
 routes. At 13:00Z the deployed build was 79d2dee3 (weak6-b changelog). At 13:34Z it was bbb320db (audit19-a changelog),
 so audit19 is live. The lanes have been on since 10:02:45Z, and jobs-mode was not touched.
 
-One register entry was added before the code it describes:
-- 2026-12-24-audit20-gap-sightings-at-size amends the descriptive gap sightings record, in its own commit with a
-  test-ledger row.
+Two register entries were added, each in its own commit with a test-ledger row:
+- 2026-12-24-audit20-gap-sightings-at-size amends the descriptive gap sightings record. It was entered before the code
+  it describes.
+- 2026-12-24-audit20-register-wide-fdr is the register-wide false-discovery count for the edge page's family, open
+  since audit15. It is descriptive and not yet run, and its expected answer was written first.
+
+Later in the round the integrator relayed the owner's "Yes to everything" (2026-12-24), which brought three items into
+scope:
+- the gaps list's one figure (upgrade 12);
+- the false-discovery entry (upgrade 13);
+- a route to clear www.nasdaqtrader.com's self-pause once (upgrade 14).
 
 No model, pass bar, verdict or scored entry was changed. No hold or pause was lifted. No outside host was asked from this
 Mac. Every test ran with scripts/no-real-fetch.mjs loaded.
@@ -18,6 +26,9 @@ What the owner can now trust:
 - The Weather board prices its contracts in one Kalshi request instead of fourteen.
 - The gap list and the gap record count a pair or ladder at the size on offer, bought the way the exchange charges an
   order.
+- The gaps list shows one figure, and it is the board's.
+- The edge page's false-discovery family has a registered refresh waiting to run.
+- The Nasdaq Trader pause can be cleared once, by the integrator, with a dry run first.
 
 Reads (kept in the builder's data folder, not committed):
 - At 13:00Z: `/api/version`, `/api/health?detail=1`, `/api/collect?only=audit1&family=gap` and
@@ -199,7 +210,65 @@ Reads (kept in the builder's data folder, not committed):
       and the 11:30Z replay.
     - Each test passes before and after the deploy, because none reads a results file or assumes another round's merge.
 
-Each part has at least two upgrades: data 1-3, grading 4-5, formulas 6-7, edges and test records 8-11.
+### Added after the owner's yes (integrator, 2026-12-24)
+
+12. **Formulas: the gaps list shows one figure, the board's** (bets-strategy.ts LIST_CONTRACTS, crossAtSize and
+    pairContracts; bets.server.ts betGaps and the live check; bet-gaps.tsx; audit16/gap-recompute.ts).
+    - Before: the list costed a pair as a one-contract order a side (crossLegs), while the board (bets-board.ts crossGap)
+      used pairBest at 100 contracts. At 13:00Z the two disagreed on 23 of 123 pairs (check.sizes: listPays 6, boardPays
+      29). For example, KXPRESNOMR-28-PHEG read -0.22c on the list and +0.69c on the board.
+    - After:
+      - The stored list's figure is pairBest at 100 a side, the board's own function.
+      - The live figure is one order a side of up to 100 contracts, limited by the depth the walk finds: the walk's
+        paying pairs, else the size at the best prices.
+      - The one-contract figure is kept as `net1` / `live.net1` and appears only as a hover note ("Eaten by fees on one
+        contract a side ..."). The ladder and field rows lose their visible "one contract/one set alone is eaten" text
+        the same way.
+      - The gap check's new `oneFigure` field counts gapped pairs where list and board differ. It should be 0.
+      - The check's "list net" now compares against the 100-contract SQL figure. `sizes` stays as the evidence of the
+        one-contract figure.
+    - Test: audit20 "the gaps list and the board give the same figure on every pair". On a fixed grid of more than 500
+      gapped quotes, the list, crossGap and pairBest agree to 1e-12, some pairs are eaten on one contract yet pay, the
+      gap check's oneFigure.differ is 0, and the hover note is the only "eaten on one contract" text.
+    - audit19's test that grepped the old visible wording now greps the hover note.
+    - Ladder and field sizes are unchanged. They already show the size on offer, which is audit19's figure.
+    - The gap record is unchanged: it logs the walk, not the list's figure.
+13. **Edges and test records: the register-wide false-discovery entry for the edge page's family** (register
+    2026-12-24-audit20-register-wide-fdr; test-ledger row "not yet run").
+    - The entry uses 2026-12-14-m6-register-wide-fdr's rule unchanged, over the register up to the entry before this
+      one.
+    - Expected answer, written first:
+      - m between 600 and 700;
+      - J about 180 and P about 55, against 0.05 x J of about 9;
+      - BH survivors 1 (2026-12-02-cheap-stock-jump arm B), possibly 0.
+    - No count was run, and nothing was re-scored. The 2026-12-14 count stays as written.
+    - Run it locally with no network, after the entry merges. That needs a copy of scripts/m6-register-fdr.mjs with
+      this entry's ID and cutoff (the next round's job, or the integrator's).
+14. **Data: a route to clear www.nasdaqtrader.com's self-pause once** (src/lib/audit20/halts-clear.ts and
+    halts-clear.server.ts; `/api/collect?only=halts-clear`).
+    - Before: the 06:07Z pause on kv halts-state could only be lifted by a hand edit of the database, or by
+      source-watch's one more try after 7 days.
+    - After: a cron-secret route, modelled on weather-forward-clear:
+      - It answers only in the database window, and is dry unless `&dry=0`.
+      - The write must name the pause it clears (`&since=` the stored time to the minute). It removes only `paused`, by
+        compare-and-set on that pause's time, and keeps lastTry, lastOk and the notes.
+      - It logs the clear to kv `halts-state:cleared`.
+      - It refuses a second clear, because the owner's yes is for one.
+      - The readers' stop-on-refusal rule is untouched: a new refusal pauses both the halts feed and the symbol files
+        again.
+    - Tests (PGlite):
+      - dry writes nothing;
+      - a write with no time, or a wrong time, clears nothing;
+      - the named write clears only the pause and logs it;
+      - a new pause after that is not cleared, and its write is refused as a second clear;
+      - greps confirm both readers still return early on a stored pause and write one on a refusal.
+    - This round cleared nothing. The integrator runs it.
+
+Each part has at least two upgrades:
+- data: 1-3 and 14;
+- grading: 4-5;
+- formulas: 6-7 and 12;
+- edges and test records: 8-11 and 13.
 
 ## Nasdaq Trader's pause (brief item)
 
@@ -217,7 +286,7 @@ Should one HTML answer count as a refusal? Corpus-first:
 - No stored answer shows a refusal as HTML at 5xx. The net meter counted the 06:07Z answer as a failure, not a refusal.
 - So: a single HTML answer at 5xx is a transient, and a 200 HTML answer stays a refusal. That is upgrade 3's patch.
 
-The pause was not lifted. Its body was not stored, so it cannot be judged directly. After upgrade 2 deploys,
+This round did not lift the pause (the owner's yes is for the integrator to run upgrade 14's route once). Its body was not stored, so it cannot be judged directly. After upgrade 2 deploys,
 `holds["halts-state"]` shows what was stored. After the patch, the next pause carries its own sample.
 
 ## Ladder walk past the best price (brief item)
@@ -241,8 +310,25 @@ it was not built (owner question 1).
     part;
   - on the next day, Kalshi `dayByPath` lower for `/events?series_ticker&status` and `/markets?event_ticker&status`,
     with `/markets?tickers` up by about one request a weather refresh.
-- `/api/collect?only=audit1&family=gap` should print `check.sizes` as before (listPays, boardPays, disagree; reported
-  only). Cross pairs shown as paying at the size on offer should now include pairs whose one contract is eaten.
+- `/api/collect?only=audit1&family=gap` should print:
+  - `check.sizes` as before (listPays, boardPays, disagree: the one-contract evidence);
+  - `check.oneFigure: {checked: <gapped>, differ: 0}`;
+  - `check.mismatches: []`. A "list net" mismatch would mean the list and its 100-contract SQL twin parted.
+- The gaps list: a cross pair's after-fees cell reads the 100-contract figure. A pair whose one contract is eaten shows
+  the hover note only.
+- Nasdaq Trader clear (upgrade 14; the integrator runs it, in the window, after the deploy):
+  - Dry: `/api/collect?only=halts-clear` (or `&dry=1`) should print `ok: true`, `dry: true`, `wrote: false`,
+    `mayClear: true`, `paused: {status, at: "2026-12-24T06:07...", why: "answered with a web page instead of the feed"}`,
+    `clearedBefore: []`, and `text` "clears www.nasdaqtrader.com paused since 2026-12-24 06:07 UTC (...); both readers
+    ask again at their next allowed run ...".
+  - Write: `/api/collect?only=halts-clear&dry=0&since=2026-12-24T06:07` should print `ok: true` and `wrote: true` with
+    the same plan.
+  - After it: the next stocks run's note drops "stopped short: listings ... halts ... paused", and lanes-check's
+    `holds["halts-state"]` is null.
+  - A second write prints `ok: false`, `error` "already cleared once, at ...". A write with another time prints "the
+    stored pause is from ..., not ...". Outside the window it answers 409 "outside the database window".
+  - If the host answers with a web page again, the pause comes back. Until audit20-halts.patch lands, a 5xx page also
+    re-pauses.
 - kv: a `weather-markets-kept` row appears after the first Weather refresh, with each shown event's tickers, `at` and
   first close.
 
@@ -250,10 +336,10 @@ it was not built (owner question 1).
 
 1. Should the gap check walk the books of stored-list pairs (about 60 more Kalshi orderbook requests a check, partly paid
    for by the Weather batch saving about 12 a refresh)? This round does not raise any rate without a yes.
-2. The one-figure question (one contract or the size on offer) stays with you. check.sizes at 13:00Z: listPays 6,
-   boardPays 29, disagree 23.
-3. The Nasdaq Trader pause: keep it until its 7-day retry, or hand-clear it after the patch lands? This round did not
-   lift it.
+2. Answered: the integrator chose one figure, the board's (upgrade 12). Should ladders and fields also cap at 100 a
+   side? They show the whole size on offer today.
+3. Answered: the Nasdaq Trader pause is cleared once by the integrator (upgrade 14). Apply audit20-halts.patch before
+   or after the clear? Before is safer, because a 5xx page would then not re-pause.
 4. The Nasdaq amber patch is still pending your answer and was not applied.
 
 ## Not verified
@@ -265,6 +351,8 @@ it was not built (owner question 1).
 - That the 06:07Z answer was a 5xx: its body was not stored. The net meter's "1 failure, 0 refusals" is the only
   evidence.
 - How the gap record's rows change live: needs a day of checks after the deploy.
+- The false-discovery count itself (upgrade 13): registered, not run.
+- The halts-clear route on the live database: tested on PGlite only, and not run (the integrator's step).
 
 ## Skipped (low value)
 
@@ -282,9 +370,11 @@ it was not built (owner question 1).
   2. The next shape is `/markets/*/orderbook` (250 a day). Batch it only if a multi-market book form is in the repo.
 - Formulas:
   1. Owner question 1 (walking stored-list books).
-  2. Show the size-on-offer figure next to the one-contract figure on cross pairs, if the owner picks both.
+  2. Read check.oneFigure after the deploy, and decide whether ladders and fields cap at 100 (owner question 2).
 - Edges:
-  1. Read a day of bets parts and give the slowest part its own share.
+  1. Run 2026-12-24-audit20-register-wide-fdr (a copy of the m6 script with its ID and cutoff) and show its date on the
+     edge page.
+  2. Read a day of bets parts and give the slowest part its own share.
   2. A lanes-check line that names the clause behind each "would back off".
 
 ## Changelog lines
@@ -295,3 +385,5 @@ it was not built (owner question 1).
 - model: The gap record logs a Kalshi ladder by what its pairs on offer lock in, with both fees in the outlay.
 - feature: The Weather board prices all its contracts in one exchange request instead of one for each event.
 - fix: The outside marks now keep to their own share of the exchanges' run, so a slow exchange cannot take the rest of its time.
+- model: The cross-exchange gaps list now shows one figure, the board's: a pair costed as one order a side of up to 100 contracts.
+- data: The Nasdaq Trader pause can be cleared once by hand through a checked route, and a new refusal still pauses it again.
