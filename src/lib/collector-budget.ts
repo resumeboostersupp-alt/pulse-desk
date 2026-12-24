@@ -172,8 +172,20 @@ export const COOLING_PAUSE = /\b(?:failed|stopped): ((?:[A-Z][\w.-]*)(?: [A-Z][\
  * in the note still fails it.
  */
 export const EXCHANGE_REFUSAL = /; an exchange refused a request\b/g;
+/**
+ * audit20: the outside marks' own clause in the same run ("outside: asked about 5 questions of 15 due in 7s, wrote 0
+ * marks, 9 left for later (exchange refused)"): the questions of an exchange that refused keep their turn for a later
+ * run (outside-ledger.server.ts). audit19's clause alone did not clear the 11:30Z bets window of 2026-12-24: the same
+ * note carried this one, so the replay on the deployed build (13:34Z) still read "failed: bets" and the lanes check still
+ * answered "the back-off rule would still fire". Read as the same pause; any other failure word still fails the step.
+ */
+export const OUTSIDE_REFUSAL = /, (\d+) left for later \(exchange refused\)/g;
 /** The note with each cooling-off pause clause written as the pause it is ("paused: Kalshi cooling off after a refusal"). */
-export const pauseWords = (note: string): string => note.replace(COOLING_PAUSE, "paused: $1 cooling off after a refusal").replace(EXCHANGE_REFUSAL, "; partial: an exchange paused this run after a refusal");
+export const pauseWords = (note: string): string =>
+  note
+    .replace(COOLING_PAUSE, "paused: $1 cooling off after a refusal")
+    .replace(EXCHANGE_REFUSAL, "; partial: an exchange paused this run after a refusal")
+    .replace(OUTSIDE_REFUSAL, ", $1 left for later (partial: an exchange paused after a refusal)");
 
 export function noteState(note: string): NoteState {
   if (typeof note !== "string" || !note) return "ok";
