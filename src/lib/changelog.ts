@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-24",
+    title: "Buy signals, round 7: each company counted once in Best buys and Opportunities, big companies' trading read from stored volume, clearer wording for unmeasured names",
+    changes: [
+      { kind: "fix", text: "Best buys and Opportunities now list one share class per company, keeping the more liquid one (for example BH, not both BH-A and BH), so a company is no longer counted twice in the list or its live record; sessions already recorded stay as written." },
+      { kind: "fix", text: "Large companies whose trading history on the site is shorter than five sessions now read their liquidity from Marketstack's stored daily dollar volume, so the Best buys list is no longer emptied of $1B+ names after a history refill (on 23 December all 235 such buys were left out)." },
+      { kind: "fix", text: "A buy whose trading is not yet measured is now labelled \"volume not measured\" instead of \"hard to trade\"; hard to trade now means measured under $1M a day." },
+      { kind: "fix", text: "The Buying windows tab's closed-window list marks windows opened on 4 December, before the record began, and says they count in no signal's own line." },
+      { kind: "data", text: "A read-only check for the operator shows how many share classes the one-class rule leaves out, and how the large companies' liquidity was read and how old the Marketstack figure is." },
+    ],
+  },
+  {
+    date: "2026-12-24",
     title: "Halts: a server error is not a refusal",
     changes: [
       { kind: "fix", text: "Nasdaq Trader: a server error page no longer pauses halts and listings reading (a real refusal still does), and a pause now keeps what the answer was." },
