@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-24",
+    title: "Halts: a server error is not a refusal",
+    changes: [
+      { kind: "fix", text: "Nasdaq Trader: a server error page no longer pauses halts and listings reading (a real refusal still does), and a pause now keeps what the answer was." },
+    ],
+  },
+  {
+    date: "2026-12-24",
     title: "Data audit, round 9: one figure on the gaps list at 100 contracts, the weather board prices in one request, a once-only clear for Nasdaq Trader's pause",
     changes: [
       { kind: "fix", text: "One refused question in the outside marks no longer fails the whole exchanges' run, so a single exchange pause cannot keep the lanes from switching back on." },
