@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-24",
+    title: "Weakness round 7: normal rain fills the month past the forecast, a second NFL schedule build after night games, story exits timed from their entry",
+    changes: [
+      { kind: "data", text: "The site now has a one-time route that stores NOAA's 30-year normal rain for Los Angeles airport and Providence, so the monthly rain questions can be read against a normal month and not only the next week's forecast." },
+      { kind: "model", text: "A second version of our own monthly rain chance adds the normal rain for the days past the forecast, so it can give a price-free chance before a month's last week; the first version is unchanged and the new one is judged on its own record." },
+      { kind: "data", text: "The NFL season record is now built a second time early on Tuesday and Friday mornings, so a Monday or Thursday night game reaches the Props board about five hours sooner." },
+      { kind: "data", text: "The story-market quotes now time a recorded trade's closing price from its entry, as the trade record does, and keep the market listed until that closing price is due, so late entries no longer lose their closing quote." },
+      { kind: "data", text: "A story market that keeps coming back from the exchange without a two-sided quote now gives its place to the next market, so the free places stop going to the same closed or one-sided markets every ten minutes." },
+      { kind: "feature", text: "The read-only story-market counts now say how many recorded entries have their closing quote, inside and past the one-day window, and how many places went to markets that came back empty before." },
+    ],
+  },
+  {
+    date: "2026-12-24",
     title: "Tabs, round 12: the Model, directory and status pages stop jumping while loading, more full-size taps on a phone, a missing day's change shows a dash",
     changes: [
       { kind: "fix", text: "Model, on a computer: the page no longer drops by a screen's third when the register of tests arrives; its place is held from the start." },
