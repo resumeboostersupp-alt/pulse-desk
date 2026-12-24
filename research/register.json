@@ -10694,6 +10694,37 @@
       "passRule": "None: descriptive. It decides nothing and changes no verdict, pick, weight or page. Any version it suggests is registered as its own entry afterwards with its own expected answer, forward rows only and the whole-register correction.",
       "display": "research/models2/audit.md only.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-24-models2-forward-plumbing-read' (descriptive record)."
+    },
+    {
+      "id": "2026-12-24-models2-weather-voices-station-shift-forward",
+      "registered": "2026-12-24",
+      "registeredAt": "2026-12-24T23:14Z",
+      "family": "models2-2026-12-24",
+      "planItem": "models2 round 2, brief item 2 (models1's ranked next step): station-shifted NBM and HRRR day-ahead voices, registered as a new version; the frozen 2026-12-02-weather-forward-nbm entry, its rows, spread, picks and verdicts are unchanged.",
+      "newVersionOf": "2026-12-02-weather-forward-nbm (voices nbm and hrrr, frozen: the figure itself as the centre and a fixed 2.5 F spread; its rows, judgement against the crowd and kill clause are unchanged)",
+      "claim": "FORWARD: on the forward weather log's station-days, the NBM and the HRRR voices with each voice's own recent miss at the station added to its figure (centre = figure + mean of (climate-report reading - that voice's figure) over that voice's own graded rows at the station for the 21 climate days before the write, needing at least 7) and the spread widened to that miss's standard deviation (spread = min(6, max(2.5, sd)) F) give a lower range Brier score than the same voice unshifted at 2.5 F, judged for each voice on its own. Version wx-fwd-shift-v1.",
+      "why": "models1's inventory read (2026-12-24-models1-inventory-read) found the HRRR voice biased cold by +2.78 F and over-confident (said 47%, happened 14%) and NBM cold by +1.21 F over 140 station-days, against +0.35 F for the Weather Service's own figure; the site's own chance already applies a 21-day station shift and spread for the same reason. A shifted voice is a better input than the raw one for any later model, but only a forward record can say so. This entry is judged against the unshifted voice, never against the crowd, so the frozen entry's kill clause (no other single-figure voice judged against the crowd up to 2027-03-31 if every voice loses) is not touched. EXPECTED ANSWER, written first, before any shifted figure was computed on any row: HRRR PASSES (its bias is large and steady); NBM PASSES with a smaller gain, or DID NOT PASS if its bias varies by day; neither beats the crowd on hits (reported only).",
+      "data": "Written at the forward log's own write (src/lib/weather-forward.server.ts collectWeatherForward, 17:00 to 18:59Z on D-1) into the nbm and hrrr rows' detail as shifted: {v, shift, sd, spread, n, center, pick, chances}, beside the frozen figure, pick and quoted chance, which are unchanged. The misses are read in the same run from the store: that voice's own weather-fwd rows at the station with slot between D-22 and D-2, graded (a reading stored) before the write. Fewer than 7: shifted is null with why. Frozen in src/lib/models2/params.ts (version wx-fwd-shift-v1) before any forward row exists. No exchange price is read; the outcome is the existing settler's climate report.",
+      "test": "Cell per voice: weather-fwd rows of that voice with a non-null detail.shifted made after the deploy carrying the writer, settled with a reading in a listed range (missing reports left out). Per station-day d = sum over listed ranges of (unshifted chance - y)^2 minus the same for the shifted chances, y = 1 for the settled range. Also reported with no verdict: the shifted pick's hits against the crowd's and the unshifted pick's on the same days, log loss, by station, and the KNYC low apart.",
+      "passRule": "Judged once on 2027-03-31 (the frozen entry's end date) on station-days dated up to 2027-03-30. For each voice on its own: PASSES when the cell has at least 300 station-days on at least 30 climate dates, mean d > 0 with t clustered by climate date (CR1) >= 2.0, both halves of the dates above 0, and the whole-register Benjamini-Hochberg adjusted p (q = 0.05, over every scored primary cell of research/register.json as the scorecard counts them) at most 0.05; under the counts: TOO FEW TO TELL; otherwise DID NOT PASS. Before the judge date: counts only.",
+      "display": "No page change. If a voice PASSES, the forward log may show its shifted figure beside the raw one; any use inside our own Weather chance is a new entry put to the owner first. Never the price as an input.",
+      "kill": "The window (21 climate days), the minimum (7), the spread bounds (2.5 and 6 F) and the range rule never change for this entry; a change is a new entry.",
+      "costs": "No new request: the misses are read from the site's own store in the run that already writes the rows.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-24-models2-weather-voices-station-shift-forward' (running)."
+    },
+    {
+      "id": "2026-12-24-models2-nfl-favourite-tie-void",
+      "registered": "2026-12-24",
+      "registeredAt": "2026-12-24T23:14Z",
+      "family": "models2-2026-12-24",
+      "planItem": "models2 round 2, brief item 4 (models1 W10): how the NFL 'likelier team' rows grade a tie.",
+      "amends": "The NFL game favourite rows (estimates kind 'game', slot 'line', written by ledger.server.ts collectNfl and graded by gradeNfl); they have no register entry of their own and are read by models8's live list as 'NFL games: the home team's chance'.",
+      "claim": "Procedural amendment, no pass or fail: from the grader change on, a game that ends level is graded void (no hit, outcome reason 'tie'), not as a miss for the favourite.",
+      "why": "The row's chance is the betting line's two-way win chance (homeWin), which leaves ties out: a two-way moneyline is refunded on a tie. Grading a tie as a miss scores a chance against an outcome it never priced. The forward plumbing read (2026-12-24-models2-forward-plumbing-read) found one tie among 50 graded rows: 2026_15_BAL_PIT (13 to 13, 2026-12-20), graded a miss. Kalshi's own tie rule could not be read: no stored rules text for an NFL game is in the repository, and the stored bet_rules table has no read-only route; no new host was asked. The amendment does not depend on it, because these rows grade the line's chance, not a Kalshi contract.",
+      "effective": "From the deploy carrying the grader change. Rows already graded stay as stored (append-only); the 2026-12-20 tie row is listed here and re-marking it void is put to the owner.",
+      "passRule": "None: procedural.",
+      "display": "No page wording changes; the record's counts leave a voided tie out.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-24-models2-nfl-favourite-tie-void' (amendment)."
     }
   ]
 }
