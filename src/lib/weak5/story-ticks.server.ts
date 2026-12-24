@@ -37,6 +37,43 @@ export const STORY_ENTRY_SQL = `with u as (
   from u where u.k <= $4::timestamptz - interval '60 minutes'
   group by 1, 2 order by 1, 2`;
 
+/**
+ * weak7 (W2): exits. Each story market of the last 50 h with an entry (its first two-sided quote within 24 h of its first
+ * story, bets14's entry), whether its exit is due (24 h after the entry) and stored (a two-sided quote from then on),
+ * split by whether the exit falls inside the 26 h story window (entry within 2 h of the story) or past it: weak6 asked
+ * for the count of exits past 26 h that only the daily marks could give. The tick store only.
+ */
+export const STORY_EXIT_SQL = `with u as (
+    select s.venue, s.outcome_id as id, min(greatest(l.first_seen, s.scored_at)) as k
+    from sent_bet_stance s
+    join sent_links l on l.venue = s.venue and l.event_id = s.event_id and l.news_id = s.news_id
+    where s.model = $1 and s.claim_version = $2 and s.stance in ('yes', 'no') and s.outcome_id <> ''
+      and greatest(l.first_seen, s.scored_at) >= $3::timestamptz - interval '24 hours'
+    group by s.venue, s.outcome_id),
+  e as (
+    select u.*, (select min(t.at) from bet_ticks t where t.venue = u.venue and t.id = u.id and t.at >= u.k
+      and t.at <= u.k + interval '24 hours' and t.bid is not null and t.ask is not null) as entry_at
+    from u),
+  x as (
+    select e.*, e.entry_at > e.k + interval '${STANCE_TICK_HOURS - 24} hours' as past,
+      exists (select 1 from bet_ticks t where t.venue = e.venue and t.id = e.id and t.at >= e.entry_at + interval '24 hours'
+        and t.bid is not null and t.ask is not null) as exited
+    from e where e.entry_at is not null)
+  select venue, count(*)::int as entered,
+    count(*) filter (where entry_at <= $4::timestamptz - interval '24 hours')::int as due,
+    count(*) filter (where entry_at <= $4::timestamptz - interval '24 hours' and exited)::int as exited,
+    count(*) filter (where entry_at <= $4::timestamptz - interval '24 hours' and past)::int as due_past,
+    count(*) filter (where entry_at <= $4::timestamptz - interval '24 hours' and past and exited)::int as exited_past
+  from x group by venue order by venue`;
+
+export type VenueExits = { venue: string; entered: number; due: number; exited: number; duePast: number; exitedPast: number };
+
+/** The exits clause of the note. Pure. */
+export function exitsNote(rows: readonly VenueExits[]): string {
+  if (!rows.length) return "exits: no story market of the last 50 h has an entry quote";
+  return `exits (last 50 h, the tick store): ${rows.map((r) => `${r.venue}: ${r.entered} entered, ${r.due} due an exit, ${r.exited} with one; ${r.duePast} of the due exits fall past the 26 h story window, ${r.exitedPast} of them with one`).join("; ")}`;
+}
+
 export type HourTicks = { hour: string; venue: string; ticks: number; twoSided: number; runs: number; perRunMax: number };
 export type HourEntry = { hour: string; venue: string; units: number; quoted: number };
 
@@ -61,12 +98,14 @@ export function storyTicksSummary(ticks: readonly HourTicks[], entries: readonly
 }
 
 /** `freePlaces`: each venue's places left in one quote request after the pairs and tracked markets (quotedIds). */
-export async function storyTicksDry(sql: Sql, freePlaces: Record<string, number>, now = Date.now()): Promise<{ ok: true; dry: true; hours: HourTicks[]; entries: HourEntry[]; note: string; venues: ReturnType<typeof storyTicksSummary>["venues"] }> {
+export async function storyTicksDry(sql: Sql, freePlaces: Record<string, number>, now = Date.now()): Promise<{ ok: true; dry: true; hours: HourTicks[]; entries: HourEntry[]; exits: VenueExits[]; note: string; venues: ReturnType<typeof storyTicksSummary>["venues"] }> {
   const from = new Date(now - STANCE_TICK_HOURS * 3_600_000).toISOString();
   const t = (await sql.query(STORY_TICKS_SQL, [MODEL, CLAIM_VERSION, from])) as unknown as Array<{ hour: string; venue: string; ticks: number; two_sided: number; runs: number; per_run_max: number }>;
   const e = (await sql.query(STORY_ENTRY_SQL, [MODEL, CLAIM_VERSION, from, new Date(now).toISOString()])) as unknown as Array<{ hour: string; venue: string; units: number; quoted: number }>;
   const hours = t.map((r) => ({ hour: r.hour, venue: r.venue, ticks: Number(r.ticks), twoSided: Number(r.two_sided), runs: Number(r.runs), perRunMax: Number(r.per_run_max) }));
   const entries = e.map((r) => ({ hour: r.hour, venue: r.venue, units: Number(r.units), quoted: Number(r.quoted) }));
   const s = storyTicksSummary(hours, entries, freePlaces);
-  return { ok: true, dry: true, hours, entries, note: s.note, venues: s.venues };
+  const x = (await sql.query(STORY_EXIT_SQL, [MODEL, CLAIM_VERSION, from, new Date(now).toISOString()])) as unknown as Array<{ venue: string; entered: number; due: number; exited: number; due_past: number; exited_past: number }>;
+  const exits = x.map((r) => ({ venue: r.venue, entered: Number(r.entered), due: Number(r.due), exited: Number(r.exited), duePast: Number(r.due_past), exitedPast: Number(r.exited_past) }));
+  return { ok: true, dry: true, hours, entries, exits, note: `${s.note} ${exitsNote(exits)}.`, venues: s.venues };
 }
