@@ -6,9 +6,10 @@ import { spellCities } from "@/lib/bet-media/teams";
 import { rungOf, easierOf, type Rung, quoteOf, kalshiSeriesRate, applySeriesFees, fromKalshi, fromPolymarket, polymarketFeeRate, sureRecord, type Bet, type GradedMark, type SureBand } from "@/lib/bets";
 import type { Sql } from "@/lib/db";
 import { GAP_PAIRS_SQL } from "@/lib/bet-gap-sql";
-import { crossAtSize, crossLegs, fieldAtSets, fieldFee, ladderFee, legFee, pairContracts } from "@/lib/bets-strategy";
+import { crossAtSize, crossLegs, fieldAtSets, fieldFee, ladderFee, legFee, LIST_CONTRACTS, pairContracts, sideContracts } from "@/lib/bets-strategy";
 import { ladderLocked } from "@/lib/audit19/ladder-lock";
 import { ladderLogRow } from "@/lib/audit20/gap-rows";
+import { bookOrder, bookWords, readBooks, type BookReads } from "@/lib/audit21/gap-books";
 import { cashEarned, ruleFlags, rulesDiffer, walkPair, type Leg, type Level, type Step } from "@/lib/gap-math";
 import { fieldComplete, fieldLocked, findDeadlinePairs, findFieldYes, findThresholdPairs, pairLocked, type LockedRow, type StoredBet } from "@/lib/mispriced";
 import { asOfFor, BET_FIELDS_STATE_KEY, cleanBets, emptyRead, FIELD_RULE_SQL, eventsRead, fieldsDue, fieldsFresh, isBetFieldsState, type BetFieldsState, EXCHANGE_HOST, exchangeRefusals, getJson as fetchJson, gradeChecks, gradeRows, isCover, overdueSql, recheckSql, isRefusal, kalshiStep, keptPause, keyHost, mayPrunePass, notePause, openOnExchange, parseKept, pastCeiling, pausesNow, polymarketGradeUrl, readKalshiMarkets, readPolymarketMarkets, staleListedIds, timeLeft } from "@/lib/bets-guard";
@@ -900,16 +901,13 @@ export async function cashRate(sql: Sql): Promise<CashRate | null> {
   return stored;
 }
 
-/** How many pairs get their whole Kalshi order book read. One request each, so only the gaps worth most at the top of the book. */
-const DEPTH_READS = 12;
-
 /**
  * Asks both exchanges, now, for everything behind each listed pair, and writes the answer onto it: the quotes,
  * every price level on Polymarket's books (one request), each exchange's own fee rate, and both sets of rules.
  * For the pairs with a gap it then reads Kalshi's full book too, and buys down both books a pair at a time for
  * as long as a pair still pays after both fees. A refusal stops it; the stored figures are then all there is.
  */
-async function checkLive(pairs: CrossGap[], cash: CashRate | null, deadline = Date.now() + 30000): Promise<{ at: string | null; checked: number; note: string }> {
+async function checkLive(pairs: CrossGap[], cash: CashRate | null, deadline = Date.now() + 30000): Promise<{ at: string | null; checked: number; note: string; books?: BookReads }> {
   if (!pairs.length) return { at: null, checked: 0, note: "" };
   if (timeLeft(deadline) < 4000) return { at: null, checked: 0, note: "There was no time left in this run for the live check, so the figures below are the stored ones." };
   const size = (x: unknown) => {
@@ -989,22 +987,32 @@ async function checkLive(pairs: CrossGap[], cash: CashRate | null, deadline = Da
     if (!both.length) continue;
     ways.set(pair, both.sort((x, y) => y.noBid - y.yesAsk - (x.noBid - x.yesAsk))[0]);
   }
-  // Kalshi's full book, for the gaps worth most at the top of the book. One request each, so a short list, and a refusal ends it.
-  const deep = [...ways.entries()].filter(([, way]) => way.noBid - way.yesAsk > 0).sort((x, y) => (y[1].noBid - y[1].yesAsk) * Math.min(y[1].yesSize ?? 1, y[1].noSize ?? 1) - (x[1].noBid - x[1].yesAsk) * Math.min(x[1].yesSize ?? 1, x[1].noSize ?? 1)).slice(0, DEPTH_READS);
-  for (const [pair] of deep) {
-    if (timeLeft(deadline) < 2000) break;
-    const side = kalshi.get(pair.ids.kalshi) as Side;
-    const { status, body } = await getJson(`${KALSHI}/markets/${encodeURIComponent(pair.ids.kalshi)}/orderbook?depth=25`, Math.min(5000, timeLeft(deadline)));
-    if (isRefusal(status)) break;
-    const book = (body as { orderbook_fp?: { yes_dollars?: Array<[string, string]>; no_dollars?: Array<[string, string]> } } | null)?.orderbook_fp;
-    if (book) {
-      // Kalshi lists bids for "yes" and bids for "no". Buying "yes" takes the "no" bids, at one dollar less each, and the other way round.
-      const across = (list: Array<[string, string]> | undefined) => (list ?? []).map(([price, amount]) => ({ price: 1 - Number(price), size: size(amount) })).filter((level) => level.price > 0 && level.price < 1 && level.size > 0);
-      side.buyYes = across(book.no_dollars);
-      side.buyNo = across(book.yes_dollars);
-    }
-    await sleep(120);
-  }
+  // Kalshi's full book for every listed pair with a live gap (audit21, owner yes 2026-12-24; register
+  // 2026-12-24-audit21-gap-books-walked), worth most at the top first, one paced request each (getJson: the pacer's turn
+  // and cool-off, counted in dayByPath); a refusal or the check's own time ends it (audit21/gap-books.ts).
+  const order = bookOrder([...ways.entries()]);
+  const books = await readBooks(
+    order,
+    async (pair) => {
+      const side = kalshi.get(pair.ids.kalshi) as Side;
+      const got = await getJson(`${KALSHI}/markets/${encodeURIComponent(pair.ids.kalshi)}/orderbook?depth=25`, Math.min(5000, timeLeft(deadline)));
+      const { status, body } = got;
+      if (isRefusal(status)) return { refused: true };
+      if ((got as { skipped?: boolean }).skipped) return { refused: false, skipped: true };
+      const book = (body as { orderbook_fp?: { yes_dollars?: Array<[string, string]>; no_dollars?: Array<[string, string]> } } | null)?.orderbook_fp;
+      if (book) {
+        // Kalshi lists bids for "yes" and bids for "no". Buying "yes" takes the "no" bids, at one dollar less each, and the other way round.
+        const across = (list: Array<[string, string]> | undefined) => (list ?? []).map(([price, amount]) => ({ price: 1 - Number(price), size: size(amount) })).filter((level) => level.price > 0 && level.price < 1 && level.size > 0);
+        side.buyYes = across(book.no_dollars);
+        side.buyNo = across(book.yes_dollars);
+      }
+      return { refused: false };
+    },
+    () => timeLeft(deadline),
+    async () => {
+      await sleep(120);
+    },
+  );
   for (const [pair, way] of ways) {
     const a = kalshi.get(pair.ids.kalshi) as Side;
     const b = poly.get(pair.ids.polymarket) as Side;
@@ -1044,7 +1052,7 @@ async function checkLive(pairs: CrossGap[], cash: CashRate | null, deadline = Da
     };
     if (gap > 0) pair.rules = { kalshi: a.rules.slice(0, 900), polymarket: b.rules.slice(0, 900) };
   }
-  return { at: new Date().toISOString().slice(0, 16).replace("T", " "), checked, note: "" };
+  return { at: new Date().toISOString().slice(0, 16).replace("T", " "), checked, note: bookWords(books), books };
 }
 
 /**
@@ -1082,11 +1090,15 @@ async function checkFields(fields: FieldGap[], deadline = Date.now() + 15000): P
     if (!legs.length || legs.some((leg) => !leg)) continue;
     const held = (legs as Array<{ bid: number | null; size: number | null; rate: number }>).filter((leg) => leg.bid != null) as Array<{ bid: number; size: number | null; rate: number }>;
     const bids = held.reduce((sum, leg) => sum + leg.bid, 0);
-    // audit16: the published fee per venue (fieldFee: Kalshi's order fee rounded up to the cent), one contract a leg.
-    const fees = fieldFee(field.venue, held);
     const sizes = held.map((leg) => leg.size);
     const sets = sizes.length && sizes.every((x) => x != null) ? Math.floor(Math.min(...(sizes as number[]))) : null;
-    field.live = { legs: held.length, bids, fees, net: bids - 1 - fees, outlay: held.length - bids + fees, sets, atSets: fieldAtSets(field.venue, held, sets) };
+    // audit16: the published fee per venue (fieldFee: Kalshi's order fee rounded up to the cent). audit21 (owner yes
+    // 2026-12-24): one order a leg of the sets on offer, at most LIST_CONTRACTS (sideContracts), as the cross list's
+    // figure; the one-set figure stays (net1, outlay1) for the hover note and the gap record.
+    const contracts = sideContracts(sets);
+    const fees = fieldFee(field.venue, held, contracts);
+    const fees1 = fieldFee(field.venue, held);
+    field.live = { legs: held.length, bids, fees, net: bids - 1 - fees, outlay: held.length - bids + fees, contracts, net1: bids - 1 - fees1, outlay1: held.length - bids + fees1, sets, atSets: fieldAtSets(field.venue, held, sets == null ? null : Math.min(sets, contracts)) };
   }
 }
 
@@ -1210,8 +1222,11 @@ async function ladderGaps(sql: Sql, deadline = Date.now() + 15000): Promise<{ ga
         if (!(gap > 0.004) || (worst && gap <= worst.gap)) continue;
         // Each leg is its own one-contract order at its own market's rate, rounded as its exchange rounds (dataaudit9
         // stage B, bets-strategy.ts legFee): Kalshi's series rate (0.035 on its index ladders), Polymarket's listed rate.
-        const fee = ladderFee(pair.easy.venue, pair.easy.ask, pair.easy.rate, pair.hard.bid, pair.hard.rate);
-        worst = { venue: pair.easy.venue, event: pair.easy.event, url: pair.easy.url, easy: { id: pair.easy.id, label: pair.easy.label, ask: pair.easy.ask }, hard: { id: pair.hard.id, label: pair.hard.label, bid: pair.hard.bid }, gap, net: gap - fee, live: null };
+        // audit21 (owner yes 2026-12-24): the stored figure is costed at LIST_CONTRACTS a side, as the cross list's is; the
+        // one-contract figure stays as net1, for the hover note.
+        const fee = ladderFee(pair.easy.venue, pair.easy.ask, pair.easy.rate, pair.hard.bid, pair.hard.rate, LIST_CONTRACTS);
+        const fee1 = ladderFee(pair.easy.venue, pair.easy.ask, pair.easy.rate, pair.hard.bid, pair.hard.rate);
+        worst = { venue: pair.easy.venue, event: pair.easy.event, url: pair.easy.url, easy: { id: pair.easy.id, label: pair.easy.label, ask: pair.easy.ask }, hard: { id: pair.hard.id, label: pair.hard.label, bid: pair.hard.bid }, gap, net: gap - fee, net1: gap - fee1, live: null };
       }
     }
     if (worst) gaps.push(worst);
@@ -1248,11 +1263,17 @@ async function ladderGaps(sql: Sql, deadline = Date.now() + 15000): Promise<{ ga
     if (!easy || !hard) continue;
     const live = easy.ask != null && hard.bid != null ? hard.bid - easy.ask : null;
     // The same function as the stored figure: each leg its own order at its own rate, rounded as its exchange rounds.
-    const fee = live != null ? ladderFee(gap.venue, easy.ask as number, easy.rate, hard.bid as number, hard.rate) : 0;
     const shares = easy.askSize != null && hard.bidSize != null ? Math.floor(Math.min(easy.askSize, hard.bidSize)) : null;
-    // audit19: what the pairs on offer lock in as one order a leg (audit19/ladder-lock.ts), not shares x the one-contract net.
-    const locked = live != null ? ladderLocked(gap.venue, easy.ask as number, easy.rate, hard.bid as number, hard.rate, shares) : null;
-    gap.live = { easyAsk: easy.ask, hardBid: hard.bid, gap: live, net: live != null ? live - fee : null, shares, locked };
+    // audit21 (owner yes 2026-12-24): one figure, as the cross list's: one order a side of the size on offer, at most
+    // LIST_CONTRACTS (sideContracts); the one-contract figure stays as net1 for the hover note.
+    const contracts = sideContracts(shares);
+    const fee = live != null ? ladderFee(gap.venue, easy.ask as number, easy.rate, hard.bid as number, hard.rate, contracts) : 0;
+    const fee1 = live != null ? ladderFee(gap.venue, easy.ask as number, easy.rate, hard.bid as number, hard.rate) : 0;
+    // audit19: what the pairs lock in as one order a leg (audit19/ladder-lock.ts); audit21: on at most LIST_CONTRACTS of
+    // them. The gap record keeps logging the whole size on offer (lockedAll), as it logs a cross pair's whole walk.
+    const locked = live != null && shares != null ? ladderLocked(gap.venue, easy.ask as number, easy.rate, hard.bid as number, hard.rate, Math.min(shares, contracts)) : null;
+    const lockedAll = live != null ? ladderLocked(gap.venue, easy.ask as number, easy.rate, hard.bid as number, hard.rate, shares) : null;
+    gap.live = { easyAsk: easy.ask, hardBid: hard.bid, gap: live, net: live != null ? live - fee : null, net1: live != null ? live - fee1 : null, contracts, shares, locked, lockedAll };
   }
   return { gaps: listed, checked };
 }
@@ -1386,10 +1407,10 @@ export type LiveGap = {
   cash: number | null;
 };
 export type FieldGap = {
-  venue: string; event: string; url: string; outcomes: number; bids: number; gap: number; net: number; volumeDay: number; closesAt: string | null;
+  venue: string; event: string; url: string; outcomes: number; bids: number; gap: number; /** audit21: after the fees on 100 sets a leg; net1 on one set. */ net: number; net1?: number; volumeDay: number; closesAt: string | null;
   ids: string[];
   /** Asked again now: outcomes with a bid, what the bids add to, the fees on betting against each, what is left, what one set costs, and how many sets stand at those bids (Kalshi only). */
-  live: { legs: number; bids: number; fees: number; net: number; outlay: number; sets: number | null; /** audit17: the same field costed at the sets on offer (each leg one order of that many), and what all of them leave. */ atSets?: { sets: number; fees: number; net: number; total: number } | null } | null;
+  live: { legs: number; bids: number; fees: number; net: number; outlay: number; /** audit21: the sets a leg the figure is costed at (the sets on offer, at most 100); net1 and outlay1 the same on one set. */ contracts?: number; net1?: number; outlay1?: number; sets: number | null; /** audit17: the same field costed at the sets on offer (each leg one order of that many), and what all of them leave. */ atSets?: { sets: number; fees: number; net: number; total: number } | null } | null;
 };
 export type LadderGap = {
   venue: string;
@@ -1401,11 +1422,13 @@ export type LadderGap = {
   hard: { id: string; label: string; bid: number };
   /** The harder outcome's bid less the easier one's ask: what buying "yes" on the easier and "no" on the harder locks in, before and after the fee. */
   gap: number;
+  /** audit21: after both fees on one order of 100 a side (the list's size); net1 the same on one contract a side. */
   net: number;
+  net1?: number;
   /** The same two quotes asked of the exchange now. null when it could not be checked. */
-  live: { easyAsk: number | null; hardBid: number | null; gap: number | null; net: number | null; shares: number | null; /** audit19: dollars the `shares` pairs lock in, one order a leg; null without a size. */ locked?: number | null } | null;
+  live: { easyAsk: number | null; hardBid: number | null; gap: number | null; /** audit21: per pair after both fees on one order a side of `contracts` (the size on offer, at most 100). */ net: number | null; /** audit21: the same on one contract a side; for the hover note only. */ net1?: number | null; contracts?: number; shares: number | null; /** audit19: dollars the pairs lock in, one order a leg (audit21: on at most 100 of them); null without a size. */ locked?: number | null; /** audit21: the same on the whole size on offer, for the gap record. */ lockedAll?: number | null } | null;
 };
-export type BetGaps = { ladders: LadderGap[]; laddersChecked: number; cross: CrossGap[]; paired: number; /** How many pairs show any gap, how many still do after both exchanges' fees (crossLegs, since audit16), and how many were set aside as too far apart to be the same bet. */ gapped: number; netted: number; tooWide: number; fields: FieldGap[]; fieldsChecked: number; asOf: string | null; /** When the pairs were re-checked live, how many were, and why not if they were not. */ liveAt: string | null; liveChecked: number; liveNote: string; /** What cash earns, for comparison. */ cash: CashRate | null; /** What the regular check has seen over the last week. */ log: GapLog | null };
+export type BetGaps = { ladders: LadderGap[]; laddersChecked: number; cross: CrossGap[]; paired: number; /** How many pairs show any gap, how many still do after both exchanges' fees (crossLegs, since audit16), and how many were set aside as too far apart to be the same bet. */ gapped: number; netted: number; tooWide: number; fields: FieldGap[]; fieldsChecked: number; asOf: string | null; /** When the pairs were re-checked live, how many were, and why not if they were not. */ liveAt: string | null; liveChecked: number; liveNote: string; /** audit21: Kalshi books the live check read of the listed pairs with a gap, and why it stopped short (audit21/gap-books.ts). */ books?: BookReads | null; /** What cash earns, for comparison. */ cash: CashRate | null; /** What the regular check has seen over the last week. */ log: GapLog | null };
 /** Two prices for one bet do not sit this far apart on live books. A pair that does is almost always two different bets that share their words. */
 const SAME_BET_LIMIT = 0.1;
 
@@ -1479,8 +1502,11 @@ export async function betGaps(sql: Sql, deadline = Date.now() + 40000): Promise<
       // audit16: each venue's published fee on a No at one less each bid (bets-strategy.ts fieldFee), not Kalshi's rate unrounded and Polymarket free.
       const legBids = Array.isArray(row.leg_bids) ? (row.leg_bids as unknown[]).map(Number) : [];
       const legRates = Array.isArray(row.leg_rates) ? (row.leg_rates as unknown[]).map((r) => (r == null ? null : Number(r))) : [];
-      const fee = fieldFee(String(row.venue), legBids.map((bid, i) => ({ bid, rate: legRates[i] ?? null })));
-      return { venue: String(row.venue), event: String(row.event ?? ""), url: String(row.url ?? ""), outcomes: Number(row.outcomes) || 0, bids, gap: bids - 1, net: bids - 1 - fee, volumeDay: Number(row.vol) || 0, closesAt: (row.closes as string) ?? null, ids: Array.isArray(row.ids) ? (row.ids as unknown[]).map(String) : [], live: null };
+      // audit21 (owner yes 2026-12-24): costed at LIST_CONTRACTS sets, as the cross list is; the one-set figure is net1.
+      const legs = legBids.map((bid, i) => ({ bid, rate: legRates[i] ?? null }));
+      const fee = fieldFee(String(row.venue), legs, LIST_CONTRACTS);
+      const fee1 = fieldFee(String(row.venue), legs);
+      return { venue: String(row.venue), event: String(row.event ?? ""), url: String(row.url ?? ""), outcomes: Number(row.outcomes) || 0, bids, gap: bids - 1, net: bids - 1 - fee, net1: bids - 1 - fee1, volumeDay: Number(row.vol) || 0, closesAt: (row.closes as string) ?? null, ids: Array.isArray(row.ids) ? (row.ids as unknown[]).map(String) : [], live: null };
     })
     .filter((field) => field.gap > 0.005)
     .sort((a, b) => b.net - a.net)
@@ -1497,7 +1523,7 @@ export async function betGaps(sql: Sql, deadline = Date.now() + 40000): Promise<
   // less what the same money would earn in cash. A wide gap with one share behind it is worth a cent. Gaps that have closed go last.
   const worth = (gap: CrossGap) => (!gap.live ? -9e9 : gap.differs ? -8e9 : gap.live.walk && gap.live.walk.pairs > 0 ? gap.live.walk.profit - (gap.live.cash ?? 0) : gap.live.net - 1e9);
   if (live.checked) listed.sort((a, b) => worth(b) - worth(a));
-  const out: BetGaps = { ladders: ladder.gaps, laddersChecked: ladder.checked, liveAt: live.at, liveChecked: live.checked, liveNote: live.note, cross: listed, paired: rows.length, gapped: cross.length, netted: cross.filter((gap) => gap.net > 0).length, tooWide, fields, fieldsChecked: fieldRows.length, asOf: meta?.at ?? null, cash, log: null };
+  const out: BetGaps = { ladders: ladder.gaps, laddersChecked: ladder.checked, liveAt: live.at, liveChecked: live.checked, liveNote: live.note, books: (live as { books?: BookReads }).books ?? null, cross: listed, paired: rows.length, gapped: cross.length, netted: cross.filter((gap) => gap.net > 0).length, tooWide, fields, fieldsChecked: fieldRows.length, asOf: meta?.at ?? null, cash, log: null };
   if (live.checked) await recordGaps(sql, out).catch(() => undefined);
   out.log = await gapLog(sql).catch(() => null);
   if (out.log) for (const gap of out.cross) gap.seen = out.log.open[`cross|${gap.ids.kalshi}|${gap.ids.polymarket}`] ?? null;
@@ -1532,9 +1558,11 @@ async function recordGaps(sql: Sql, gaps: BetGaps): Promise<void> {
     rows.push({ key: `ladder|${gap.venue}|${gap.easy.id}|${gap.hard.id}`, kind: "ladder", label: `${gap.event}: ${gap.easy.label} against ${gap.hard.label}`.slice(0, 200), url: gap.url, profit: row.profit, outlay: row.outlay, beats: false });
   }
   for (const field of gaps.fields) {
-    if (!field.live || !(field.live.net > 0)) continue;
+    // audit21: the record logs a field as before (the one-set figure times the sets on offer); the page's 100-set figure is not logged.
+    const net1 = field.live?.net1 ?? field.live?.net;
+    if (!field.live || net1 == null || !(net1 > 0)) continue;
     const sets = Math.max(1, field.live.sets ?? 1);
-    rows.push({ key: `field|${field.venue}|${field.ids.slice().sort()[0]}`, kind: "field", label: field.event.slice(0, 200), url: field.url, profit: sets * field.live.net, outlay: sets * field.live.outlay, beats: false });
+    rows.push({ key: `field|${field.venue}|${field.ids.slice().sort()[0]}`, kind: "field", label: field.event.slice(0, 200), url: field.url, profit: sets * net1, outlay: sets * (field.live.outlay1 ?? field.live.outlay), beats: false });
   }
   // The gaps first and the check after: a run cut off between the two leaves no check that claims to have seen nothing.
   if (rows.length) await sql.query(
@@ -1588,7 +1616,10 @@ export async function watchGaps(sql: Sql, deadline = Date.now() + 40000): Promis
   if (!(await claim(sql, "gaps-watch", 10))) return "gaps check already running";
   const gaps = await betGaps(sql, deadline);
   await keepValue(sql, "bet-gaps-last", gaps);
-  return gaps.liveChecked ? `gaps: ${gaps.log?.rows.length ?? 0} open` : `gaps not checked: ${gaps.liveNote || "no pairs"}`;
+  // audit21: the note says how many of Kalshi's books the check read, so a short read shows in the run's note (in words
+  // noteState reads as neither a failure nor a pause: a short read is the check's own budget, not a fault).
+  const books = gaps.books ? `, Kalshi books ${gaps.books.read} of ${gaps.books.wanted}${gaps.books.stopped ? ` (the rest on the best price: ${gaps.books.stopped === "refused" ? "after a refusal" : gaps.books.stopped === "pacer" ? "no pacer turn" : "the check's time"})` : ""}` : "";
+  return gaps.liveChecked ? `gaps: ${gaps.log?.rows.length ?? 0} open${books}` : `gaps not checked: ${gaps.liveNote || "no pairs"}`;
 }
 
 /** How long the gaps the regular check worked out answer a visitor who opens the gaps fold. */

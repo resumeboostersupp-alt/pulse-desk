@@ -4,6 +4,7 @@
 // while the other keeps refreshing, and the page and the health endpoint both say which.
 // Nothing here asks an exchange or the database: every rule can be tested on a made-up picture.
 import { BETS_LIMIT_MIN } from "./health.ts";
+import { GRADE_ALERT_HOURS } from "./bets-guard.ts";
 
 import type { ExchangeRequests } from "./exchange-pacer.ts";
 
@@ -215,7 +216,12 @@ export function venueFindings(p: BetsPicture, venue: Venue, clock: (iso: string)
   if (v.waitingOnUs != null) {
     const onUs = v.waitingOnUs;
     const onThem = v.waitingOnExchange ?? Math.max(0, v.waiting - onUs);
-    const them = onThem ? `${plural(onThem, "closed bet")} ${verb(onThem, "waits", "wait")} on ${name} to settle (in review, disputed or still trading past ${onThem === 1 ? "its" : "their"} date)` : "";
+    // audit21: the third part of the waiting count, so the three add up to it: bets closed within the first-ask window
+    // (bets-guard overdueSql: 2 + GRADE_ALERT_HOURS hours) and not asked yet. At 19:30Z on 2026-12-24 Kalshi's waiting
+    // count was 1,313 with 0 on this site and 1,291 on Kalshi: 22 were said nowhere.
+    const notYet = v.waitingOnExchange != null ? Math.max(0, v.waiting - onUs - onThem) : 0;
+    const fresh = notYet ? `${plural(notYet, "bet")} closed in the last ${2 + GRADE_ALERT_HOURS} hours ${verb(notYet, "is", "are")} not yet due to be asked` : "";
+    const them = [onThem ? `${plural(onThem, "closed bet")} ${verb(onThem, "waits", "wait")} on ${name} to settle (in review, disputed or still trading past ${onThem === 1 ? "its" : "their"} date)` : "", fresh].filter(Boolean).join("; ");
     const graded = v.gradedDay ? `${plural(v.gradedDay, "bet")} graded in the last day` : "none graded in the last day";
     if (v.oldestOnUsHours != null && v.oldestOnUsHours > GRADE_WAIT_BROKEN_HOURS) {
       add("grading", "broken", `${plural(onUs, "closed bet")} on ${name} ${verb(onUs, "waits", "wait")} on this site's grading, the oldest closed ${sinceWords(v.oldestOnUsHours * 60)} ago${them ? `; ${them}` : ""}.`, onUs);

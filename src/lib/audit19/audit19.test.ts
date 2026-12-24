@@ -255,11 +255,12 @@ test("a ladder's pairs on offer lock in their one-order-a-leg figure, not shares
   assert.equal(ladderLocked("kalshi", 0.4, 0.07, 0.45, 0.07, null), null);
   assert.equal(ladderLocked("kalshi", 0.4, 0.07, 0.45, 0.07, 0), null);
   const page = read("src/components/bet-gaps.tsx");
-  assert.match(page, /live\.locked != null && live\.locked > 0 && live\.shares != null \? `\$\{live\.shares\.toLocaleString\("en-US"\)\} \(locks in \$\{money\(live\.locked\)\}/);
-  assert.match(page, /\+\$\{\(atSize \* 100\)\.toFixed\(1\)\}¢ a pair/);
-  // audit20 (owner 2026-12-24): "eaten on one contract" is only the hover note now, not the cell's text.
-  assert.match(page, /title="Eaten by fees on one contract a side: Kalshi rounds each order's fee up to the cent\.">\{`\+\$\{\(atSize \* 100\)/);
-  assert.match(read("src/lib/bets.server.ts"), /const locked = live != null \? ladderLocked\(gap\.venue, easy\.ask as number, easy\.rate, hard\.bid as number, hard\.rate, shares\) : null;/);
+  // audit21 (owner yes 2026-12-24, item 2): the page shows one figure, at most 100 a side; "locks in" is on that many,
+  // and "eaten on one contract" is only the hover note. The record keeps the whole size on offer (lockedAll).
+  assert.match(page, /\$\{live\.shares > costed \? `\$\{costed\.toLocaleString\("en-US"\)\} lock in` : "locks in"\} \$\{money\(live\.locked \?\? Math\.min\(live\.shares, costed\) \* live\.net\)\}/);
+  assert.match(page, /const eaten1 = net != null && net > 0 && net1 != null && !\(net1 > 0\) \? "Eaten by fees on one contract a side: Kalshi rounds each order's fee up to the cent\." : undefined;/);
+  assert.doesNotMatch(page, /atSize/);
+  assert.match(read("src/lib/bets.server.ts"), /const lockedAll = live != null \? ladderLocked\(gap\.venue, easy\.ask as number, easy\.rate, hard\.bid as number, hard\.rate, shares\) : null;/);
 });
 
 test("the gaps list's yearly rate is on the money tied up with both fees, and the page no longer says it leaves out Polymarket's fee", () => {

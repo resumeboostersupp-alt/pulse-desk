@@ -36,6 +36,17 @@ export type LaneVerdict = {
   stoppedShort?: Array<{ step: string; why: string }>;
 };
 
+/**
+ * audit21: the clause of a failed note that makes it failed (its first "; "- or " · "-part read as failed), short, for
+ * the lanes check's "would back off" line. Before, the check named only the step ("bets 2026-12-24T11:30:00Z (bets)"),
+ * so the 11:30Z window took a read of the whole kept note to find the outside marks' clause behind it (audit20).
+ */
+export function failedClause(note: string): string {
+  const parts = String(note ?? "").replace(/ \(\d+(?:\.\d+)? s\)$/, "").split(/;\s+| · /);
+  const hit = parts.find((part) => noteState(part) === "failed") ?? "";
+  return hit.replace(/\s+/g, " ").trim().slice(0, 100);
+}
+
 /** The clause of a degraded note that makes it degraded (its first "; "-part that is), short, for a lane summary. */
 export function degradedClause(note: string): string {
   const parts = String(note ?? "").replace(/ \(\d+(?:\.\d+)? s\)$/, "").split(/;\s+| · /);
@@ -122,6 +133,8 @@ export type LaneWindowCheck = {
   now: LaneVerdict;
   /** Whether the integrator's back-off rule (a lane's last run failed) would fire on this window under today's rule. */
   wouldBackOff: boolean;
+  /** audit21: why it would: each failed step with the clause of its note that fails it, or the lease taken over. Only when wouldBackOff. */
+  backOffWhy?: string[];
 };
 
 /**
@@ -164,12 +177,25 @@ export function replayLaneRows(rows: readonly StoredLaneRow[]): LaneWindowCheck[
         now,
         // audit17: the integrator's rule also switches the lanes off on a lease taken over, so a window that took one would.
         wouldBackOff: now.status === "failed" || !!takeovers,
+        ...(now.status === "failed" || takeovers ? { backOffWhy: backOffWhy(now, steps, takeovers) } : {}),
         ...(byHost || inSteps.length ? { stopped: { byHost, inSteps, timeline } } : {}),
         ...(takeovers ? { takeovers } : {}),
         ...(staleTaken ? { staleTaken } : {}),
       };
     })
     .sort((a, b) => (a.slot < b.slot ? 1 : a.slot > b.slot ? -1 : a.lane.localeCompare(b.lane)));
+}
+
+/** audit21: the clauses behind a window's "would back off": each fresh failure's own clause (or "it threw"), and a takeover. */
+export function backOffWhy(now: LaneVerdict, steps: readonly LaneStepNote[], takeovers?: { count: number; from: string }): string[] {
+  const out = now.fresh.map((f) => {
+    const step = steps.find((s) => s.name === f.step);
+    if (step?.threw) return `${f.step}: it threw${failedClause(step.note) ? ` (${failedClause(step.note)})` : ""}`;
+    return `${f.step}: ${failedClause(step?.note ?? f.note) || "its note reads failed"}`;
+  });
+  if (takeovers) out.push(`a lease taken over: ${takeovers.from}`);
+  if (!out.length) out.push("a step threw");
+  return out;
 }
 
 /**
@@ -199,7 +225,7 @@ export function reEnableAnswer(
 ): { ok: boolean; text: string } {
   if (!checks.length) return { ok: false, text: "no stored lane window to judge" };
   const bad = checks.filter((c) => c.wouldBackOff);
-  if (bad.length) return { ok: false, text: `the back-off rule would still fire: ${bad.map((c) => `${c.lane} ${c.slot} (${c.takeovers ? `a lease taken over: ${c.takeovers.from}` : c.now.fresh.map((f) => f.step).join(", ") || "a thrown step"})`).join("; ")}` };
+  if (bad.length) return { ok: false, text: `the back-off rule would still fire: ${bad.map((c) => `${c.lane} ${c.slot} (${c.takeovers ? `a lease taken over: ${c.takeovers.from}` : c.now.fresh.map((f) => f.step).join(", ") || "a thrown step"})${c.backOffWhy?.length && !c.takeovers ? ` [${c.backOffWhy.join("; ")}]` : ""}`).join("; ")}` };
   const where = (c: LaneWindowCheck) => `${c.lane} ${c.slot}${c.stopped!.inSteps.length ? ` in ${c.stopped!.inSteps.join(", ")}` : ""}`;
   const stoppedAll = checks.filter((c) => c.stopped?.byHost);
   const since = opts.guardSince ? Date.parse(opts.guardSince) : NaN;

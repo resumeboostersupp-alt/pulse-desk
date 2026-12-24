@@ -48,6 +48,7 @@ import {
   type WatchRow,
 } from "./supply-shock.ts";
 import { fmtSignedPct } from "../components/ui/format.ts";
+import { pauseSample } from "./audit21/pause-sample.ts";
 
 export const STORE_KEY = "supply-shock-store";
 export const REFUSALS_KEY = "supply-shock-refusals";
@@ -82,7 +83,7 @@ export type Store = {
   lastRun: string | null;
   lastNote: string | null;
 };
-export type Refusals = Record<string, { status: number | null; at: string; why: string }>;
+export type Refusals = Record<string, { status: number | null; at: string; why: string; type?: string; sample?: string }>;
 type RecordStore = { rows: RecordRow[]; days: string[]; missed: string[] };
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
@@ -147,7 +148,8 @@ export async function collectSupplyShock(sql: Sql, deps: CollectDeps = {}): Prom
         const text = await res.text().catch(() => "");
         const why = refusalOf(res.status, ct, text.slice(0, 600), "rss");
         if (why) {
-          newRefusal = { status: res.status, at: new Date(nowMs).toISOString(), why };
+          // audit21: the pause keeps the answer that caused it (audit21/pause-sample.ts).
+          newRefusal = { status: res.status, at: new Date(nowMs).toISOString(), why, ...pauseSample(ct, text) };
           break;
         }
         if (res.status !== 200) continue;

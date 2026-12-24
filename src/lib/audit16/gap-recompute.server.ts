@@ -23,10 +23,11 @@ export const GAP_CHECK_SQL = `select x.k_id, x.p_id, x.k_bid::float8 as k_bid, x
              1 - ((1 - x.k_bid) + ${K("1 - x.k_bid", 100)} + x.p_ask + ${P("x.p_ask", 100)})) as sql_pays100
   from (${GAP_PAIRS_SQL}) x`;
 
-/** betGaps' one-winner fields (the same selection), with each leg's published No fee and the fee the list charged before audit16. */
+/** betGaps' one-winner fields (the same selection), with each leg's published No fee (audit21: on 100 sets, the list's figure; sql_net1 on one) and the fee the list charged before audit16. */
 export const FIELD_CHECK_SQL = `select venue, max(event) as event,
     array_agg(bid::float8 order by id) filter (where bid is not null) as bids, array_agg(fee_rate::float8 order by id) filter (where bid is not null) as rates,
-    sum(coalesce(bid, 0)) - 1 - sum(case when bid is not null then ${LEG_FEE_SQL("venue", "1 - bid", "fee_rate", 1)} else 0 end) as sql_net,
+    sum(coalesce(bid, 0)) - 1 - sum(case when bid is not null then ${LEG_FEE_SQL("venue", "1 - bid", "fee_rate", 100)} else 0 end) as sql_net,
+    sum(coalesce(bid, 0)) - 1 - sum(case when bid is not null then ${LEG_FEE_SQL("venue", "1 - bid", "fee_rate", 1)} else 0 end) as sql_net1,
     sum(coalesce(bid, 0)) - 1 - sum(case when venue = 'kalshi' and bid is not null then coalesce(fee_rate, 0.07) * bid * (1 - bid) else 0 end) as old_net
   from bets
   where exclusive and seen_at > now() - interval '12 hours' and closes_at > now() + interval '1 day' and event !~* '\\mvs\\.?\\M'
@@ -38,7 +39,7 @@ const nn = (x: unknown) => (x == null || !Number.isFinite(Number(x)) ? null : Nu
 
 export async function readGapCheck(sql: Sql): Promise<{ at: string; check: GapCheck; note: string }> {
   const pairs = ((await sql.query(GAP_CHECK_SQL)) as Array<Record<string, unknown>>).map((r): GapPairRow => ({ kId: String(r.k_id), pId: String(r.p_id), kBid: n(r.k_bid), kAsk: n(r.k_ask), kRate: nn(r.k_rate), pBid: n(r.p_bid), pAsk: n(r.p_ask), pRate: nn(r.p_rate), sqlNet1: n(r.sql_net1), sqlPays100: n(r.sql_pays100) }));
-  const fields = ((await sql.query(FIELD_CHECK_SQL)) as Array<Record<string, unknown>>).map((r): FieldRow => ({ venue: String(r.venue), event: String(r.event ?? ""), bids: (Array.isArray(r.bids) ? r.bids : []).map(n), rates: (Array.isArray(r.rates) ? r.rates : []).map(nn), sqlNet: n(r.sql_net), oldNet: n(r.old_net) }));
+  const fields = ((await sql.query(FIELD_CHECK_SQL)) as Array<Record<string, unknown>>).map((r): FieldRow => ({ venue: String(r.venue), event: String(r.event ?? ""), bids: (Array.isArray(r.bids) ? r.bids : []).map(n), rates: (Array.isArray(r.rates) ? r.rates : []).map(nn), sqlNet: n(r.sql_net), sqlNet1: n(r.sql_net1), oldNet: n(r.old_net) }));
   return {
     at: new Date().toISOString(),
     check: compareGaps(pairs, fields),

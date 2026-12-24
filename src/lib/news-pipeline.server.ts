@@ -49,6 +49,7 @@ import { lastClosedSession, nextSession } from "./nyse-calendar.ts";
 import { eventTally, EVENT_RECORD_RULE, type EventRecordRow, type EventTally } from "./news-events.ts";
 import { toneV2 } from "./headline-tone-v2.ts";
 import { accelOf, type Accel } from "./attention-accel.ts";
+import { pauseSample } from "./audit21/pause-sample.ts";
 
 export const STATE_KEY = "news-sources-state";
 export const REFUSALS_KEY = "news-sources-refusals";
@@ -91,7 +92,7 @@ export async function listingIndex(): Promise<{ index: NameIndex; under10: Set<s
 
 export type CollectDeps = { fetch?: typeof fetch; now?: number; budgetMs?: number; listing?: { index: NameIndex; under10: Set<string>; rotation: string[] } };
 
-type Read = { source: NewsSource; ok: boolean; refused: string | null; status: number | null; rows: NewsRow[]; note: string; symbol?: string };
+type Read = { source: NewsSource; ok: boolean; refused: string | null; status: number | null; rows: NewsRow[]; note: string; symbol?: string; /** audit21: the refused answer's type and text sample. */ sample?: { type?: string; sample?: string } };
 
 async function readSource(f: typeof fetch, source: NewsSource, url: string, index: NameIndex, nowMs: number): Promise<Read> {
   let status: number | null = null;
@@ -102,11 +103,11 @@ async function readSource(f: typeof fetch, source: NewsSource, url: string, inde
     if (r.status !== 200) {
       const head = await r.text().catch(() => "");
       const refused = refusalOf(r.status, ct, head, source.format);
-      return { source, ok: false, refused, status, rows: [], note: refused ?? `answered ${r.status}` };
+      return { source, ok: false, refused, status, rows: [], note: refused ?? `answered ${r.status}`, ...(refused ? { sample: pauseSample(ct, head) } : {}) };
     }
     const text = (await r.text()).slice(0, MAX_BYTES);
     const refused = refusalOf(200, ct, text.slice(0, 600), source.format);
-    if (refused) return { source, ok: false, refused, status, rows: [], note: refused };
+    if (refused) return { source, ok: false, refused, status, rows: [], note: refused, sample: pauseSample(ct, text) };
     const raws = source.format === "fedreg" ? parseFedReg(JSON.parse(text)) : parseRss(text);
     if (!raws.length) return { source, ok: false, refused: null, status, rows: [], note: "answered with no items it could read" };
     const rows = raws.map((x) => normalise(x, source, index, nowMs)).filter((x): x is NewsRow => x != null);
@@ -198,7 +199,8 @@ export async function collectNewsSources(sql: Sql, deps: CollectDeps = {}): Prom
         ...(r.ok ? { lastOk: new Date(nowMs).toISOString(), lastCount: r.rows.length, lastNew: fresh.length, days: bumpDay(was?.days, nowMs, fresh.length) } : {}),
         note: `${r.ok ? `${r.rows.length} items, ${fresh.length} new` : r.note}${r.symbol ? ` (${r.symbol})` : ""}`,
       };
-      if (r.refused) newRefusals[r.source.host] = { status: r.status, at: new Date(nowMs).toISOString(), why: r.refused, source: r.source.id };
+      // audit21: the pause keeps the answer that caused it (audit21/pause-sample.ts).
+      if (r.refused) newRefusals[r.source.host] = { status: r.status, at: new Date(nowMs).toISOString(), why: r.refused, source: r.source.id, ...(r.sample ?? {}) };
     }
     await kvMerge(sql, STATE_KEY, patch);
     if (Object.keys(newRefusals).length) await kvMerge(sql, REFUSALS_KEY, newRefusals);

@@ -243,6 +243,12 @@ export type ExchangeRequests = {
    * shapes held 1,184 of 5,908 requests, so dayByPath was not yet a day's picture. Equal to `day` once it is.
    */
   dayPathed: number;
+  /**
+   * audit21: the same shapes over the last hour (ten-minute buckets that started in it), most first, at most 15. A day's
+   * count cannot show a cut within the day it ships: at 19:30Z on 2026-12-24, a day after audit19 and hours after
+   * audit20, "/markets?event_ticker&status" read 731 against 440 at 13:33Z with no way to say which hours made it.
+   */
+  hourByPath: Array<{ share: string; path: string; n: number }>;
   refusedHour: number;
   refusedDay: number;
   skippedDay: number;
@@ -262,7 +268,7 @@ export function sumCounts(rows: KeptCounts[], now: number): Record<Exchange, Exc
   for (const ex of ["kalshi", "polymarket"] as Exchange[]) {
     const plans = Object.values(PLANS).filter((p) => p.exchange === ex);
     out[ex] = {
-      exchange: ex, hour: 0, day: 0, dayByShare: { lists: 0, grading: 0, live: 0, trades: 0, other: 0 }, dayByPath: [], dayPathed: 0, refusedHour: 0, refusedDay: 0, skippedDay: 0, peakPerSec: 0,
+      exchange: ex, hour: 0, day: 0, dayByShare: { lists: 0, grading: 0, live: 0, trades: 0, other: 0 }, dayByPath: [], hourByPath: [], dayPathed: 0, refusedHour: 0, refusedDay: 0, skippedDay: 0, peakPerSec: 0,
       allowedPerSec: ex === "kalshi" ? PLANS["api.elections.kalshi.com"].ratePerSec : Math.min(...plans.map((p) => p.ratePerSec)),
       publishedPerSec: ex === "kalshi" ? PLANS["api.elections.kalshi.com"].publishedPerSec : Math.min(...plans.map((p) => p.publishedPerSec ?? Infinity)),
       lastRefusalAt: null, lastRetryAfterSec: null, lastRefusalWhere: null,
@@ -270,6 +276,7 @@ export function sumCounts(rows: KeptCounts[], now: number): Record<Exchange, Exc
   }
   const perBucket = new Map<string, number>();
   const byPath = new Map<string, number>();
+  const byPathHour = new Map<string, number>();
   for (const row of rows) {
     for (const [b, byEx] of Object.entries(row.buckets ?? {})) {
       const start = Number(b);
@@ -289,6 +296,7 @@ export function sumCounts(rows: KeptCounts[], now: number): Record<Exchange, Exc
         for (const [k, n] of Object.entries(t)) {
           if (!k.startsWith("@")) continue;
           byPath.set(`${ex}|${k}`, (byPath.get(`${ex}|${k}`) ?? 0) + (Number(n) || 0));
+          if (inHour) byPathHour.set(`${ex}|${k}`, (byPathHour.get(`${ex}|${k}`) ?? 0) + (Number(n) || 0));
           o.dayPathed += Number(n) || 0;
         }
         perBucket.set(`${ex}|${start}`, (perBucket.get(`${ex}|${start}`) ?? 0) + sent);
@@ -303,10 +311,12 @@ export function sumCounts(rows: KeptCounts[], now: number): Record<Exchange, Exc
       o.lastRefusalWhere = typeof r.key === "string" ? r.key : null;
     }
   }
-  for (const [k, n] of [...byPath.entries()].sort((a, b) => b[1] - a[1])) {
-    const [ex, key] = [k.slice(0, k.indexOf("|")) as Exchange, k.slice(k.indexOf("|") + 2)];
-    const space = key.indexOf(" ");
-    if (out[ex] && out[ex].dayByPath.length < 15) out[ex].dayByPath.push({ share: key.slice(0, space), path: key.slice(space + 1), n });
+  for (const [list, field] of [[byPath, "dayByPath"], [byPathHour, "hourByPath"]] as const) {
+    for (const [k, n] of [...list.entries()].sort((a, b) => b[1] - a[1])) {
+      const [ex, key] = [k.slice(0, k.indexOf("|")) as Exchange, k.slice(k.indexOf("|") + 2)];
+      const space = key.indexOf(" ");
+      if (out[ex] && out[ex][field].length < 15) out[ex][field].push({ share: key.slice(0, space), path: key.slice(space + 1), n });
+    }
   }
   for (const [k, n] of perBucket) {
     const ex = k.split("|")[0] as Exchange;

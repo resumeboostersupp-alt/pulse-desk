@@ -171,7 +171,7 @@ function EventPanel({ venue, eventId }: { venue: string; eventId: string }) {
           Sum check (one of these must win, so one Yes of each pays exactly $1):{" "}
           {view.sum.asks == null
             ? `– only ${view.sum.quoted} of ${view.sum.of} outcomes have an asking price, so the field cannot be summed.`
-            : <>Yes asks add up to <span className="font-mono">{cents(view.sum.asks, 1)}</span>, <span className="font-mono">{cents(view.sum.asksAfterFees, 1)}</span> with a one-contract fee on each.{view.sum.under ? ` Under $1 after fees: seen at ${et(view.seenAt)}, may be gone. Stored quotes; sizes may be a few contracts.` : " Not under $1 after fees."}</>}
+            : <>Yes asks add up to <span className="font-mono">{cents(view.sum.asks, 1)}</span>, <span className="font-mono">{cents(view.sum.asksAfterFees, 1)}</span> with the fees on 100 of each.{view.sum.under ? ` Under $1 after fees: seen at ${et(view.seenAt)}, may be gone. Stored quotes; sizes may be a few contracts.` : " Not under $1 after fees."}</>}
           <span className="block text-xs text-muted">Prices add up to {cents(view.sum.prices, 1)}.</span>
         </p>
       )}

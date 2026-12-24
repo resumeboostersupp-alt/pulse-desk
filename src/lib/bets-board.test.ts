@@ -170,9 +170,10 @@ test("sum check: flagged only when every outcome is quoted and the asks, fees in
     { id: "c", outcome: "C", price: 0.1, bid: 0.08, ask: 0.1, feeRate: null },
   ];
   const s = sumCheck("kalshi", field);
-  // asks 90¢; fees 2 + 2 + 1 = 5¢ -> 95¢: under.
+  // asks 90¢; audit21: fees on 100 of each, 1.75 + 1.47 + 0.63 = 3.85¢ a set -> 93.85¢: under. One of each: 2 + 2 + 1 = 5¢ -> 95¢.
   assert.ok(Math.abs((s.asks as number) - 0.9) < 1e-9);
-  assert.ok(Math.abs((s.asksAfterFees as number) - 0.95) < 1e-9);
+  assert.ok(Math.abs((s.asksAfterFees as number) - 0.9385) < 1e-9);
+  assert.ok(Math.abs((s.asksAfterFees1 as number) - 0.95) < 1e-9);
   assert.equal(s.under, true);
   const unquoted = sumCheck("kalshi", [...field, { id: "d", outcome: "D", price: 0.05, bid: null, ask: null, feeRate: null }]);
   assert.equal(unquoted.asks, null);

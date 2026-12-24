@@ -9,16 +9,23 @@
 // pairs less those dollars (price and both fees) as the outlay; one without a size (Polymarket's listing gives none)
 // is logged as before.
 
-export type LadderLive = { gap: number | null; net: number | null; shares: number | null; locked?: number | null };
+//
+// audit21 (owner yes 2026-12-24, item 2): the page now costs a ladder at most 100 contracts a side (locked, net); the
+// record is unchanged and still logs the whole size on offer (lockedAll) and, without a size, the one-contract figure
+// (net1). A live check kept before audit21 carries neither, and its locked and net are the ones it logged then.
+
+export type LadderLive = { gap: number | null; net: number | null; net1?: number | null; shares: number | null; locked?: number | null; lockedAll?: number | null };
 
 /** The dollars and outlay to log for a ladder's live check, or null when it is not logged. */
 export function ladderLogRow(live: LadderLive | null): { profit: number; outlay: number } | null {
   if (!live) return null;
-  if (live.locked != null && live.shares != null && live.shares >= 1) {
-    if (!(live.locked > 0)) return null;
-    return { profit: live.locked, outlay: Math.floor(live.shares) - live.locked };
+  const locked = live.lockedAll !== undefined ? live.lockedAll : live.locked;
+  if (locked != null && live.shares != null && live.shares >= 1) {
+    if (!(locked > 0)) return null;
+    return { profit: locked, outlay: Math.floor(live.shares) - locked };
   }
-  if (!(live.net != null && live.net > 0)) return null;
+  const net = live.net1 !== undefined ? live.net1 : live.net;
+  if (!(net != null && net > 0)) return null;
   const pairs = Math.max(1, live.shares ?? 1);
-  return { profit: pairs * live.net, outlay: pairs * (1 - (live.gap ?? 0)) };
+  return { profit: pairs * net, outlay: pairs * (1 - (live.gap ?? 0)) };
 }

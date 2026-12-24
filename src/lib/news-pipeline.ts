@@ -685,7 +685,8 @@ export function assignClusters<T extends { id: string; titleNorm: string; lane: 
 // ------------------------------------------------------------------ the read plan
 
 export type SourceState = { lastTry?: string; lastOk?: string; lastCount?: number; lastNew?: number; note?: string; cursor?: number; days?: Record<string, number> };
-export type Refusals = Record<string, { status: number | null; at: string; why: string; source: string }>;
+/** audit21: `type` and `sample` (audit21/pause-sample.ts) keep the answer that caused the pause; pauses written before have neither. */
+export type Refusals = Record<string, { status: number | null; at: string; why: string; source: string; type?: string; sample?: string }>;
 
 /**
  * The sources to read on this run: due by their own interval, host not paused, at most one per host, at most `max`.

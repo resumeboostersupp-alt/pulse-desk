@@ -28,6 +28,7 @@
 // IMPORTS: relative ".ts" paths and a type-only Sql, so the node test can run this file.
 import type { Sql } from "../db.ts";
 import { parseRss, refusalOf } from "../news-pipeline.ts";
+import { pauseSample } from "../audit21/pause-sample.ts";
 import { MATCH_VERSION, indexWords, profileOf, retrievalWords, type EventIn } from "./relevance.ts";
 import { QUALITY_VERSION } from "./quality.ts";
 import { COMPANY_NEWS_DAYS, COMPANY_NEWS_PREFIXES, companiesOf } from "./company-news.ts";
@@ -66,7 +67,7 @@ const MATCH_EVERY_MS = 30 * 60_000;
 export const VERSIONS = `match ${MATCH_VERSION} quality ${QUALITY_VERSION} tone ${TONE_VERSION}`;
 
 type State = Record<string, { lastTry?: string; lastOk?: string; note?: string }>;
-type Refusals = Record<string, { status: number | null; at: string; why: string; source: string }>;
+type Refusals = Record<string, { status: number | null; at: string; why: string; source: string; type?: string; sample?: string }>;
 
 const asJson = <T,>(v: unknown): T | null => {
   try {
@@ -138,7 +139,8 @@ export async function collectBetNews(sql: Sql, deps: NewsDeps = {}): Promise<str
         const text = (await r.text().catch(() => "")).slice(0, MAX_BYTES);
         const refused = refusalOf(r.status, r.headers.get("content-type"), text.slice(0, 600), "rss");
         if (refused) {
-          await kvMerge(sql, REFUSALS_KEY, { [s.host]: { status, at: new Date(now).toISOString(), why: refused, source: s.id } });
+          // audit21: the pause keeps the answer that caused it (audit21/pause-sample.ts).
+          await kvMerge(sql, REFUSALS_KEY, { [s.host]: { status, at: new Date(now).toISOString(), why: refused, source: s.id, ...pauseSample(r.headers.get("content-type"), text) } });
           await kvMerge(sql, STATE_KEY, { [s.id]: { ...claim[s.id], note: refused } });
           notes.push(`${s.id} paused: ${refused}`);
           continue;

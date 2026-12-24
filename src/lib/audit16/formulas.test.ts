@@ -71,8 +71,11 @@ test("the gap route on stored rows: the site's cross net, board pays and field n
   assert.equal(r.fields.checked, 2);
   assert.deepEqual(r.fields.mismatches, [], JSON.stringify(r.fields.mismatches));
   assert.equal(r.fields.shownPayingBefore, 2, "both fields showed money left over under the old fee");
-  assert.equal(r.fields.payingNow, 1, "the Kalshi field pays nothing after a cent a leg");
-  assert.deepEqual(r.fields.examples.map((e) => e.event), ["field-k"]);
+  // audit21 (owner yes 2026-12-24, one figure everywhere): a field is costed on 100 sets a leg, so the Kalshi field's
+  // cent-a-leg minimum spreads over 100 contracts and it pays (eaten on one set, counted in eatenOnOne).
+  assert.equal(r.fields.payingNow, 2, "both fields pay on 100 sets");
+  assert.deepEqual(r.fields.examples.map((e) => e.event), []);
+  assert.equal(r.fields.eatenOnOne, 1, "the Kalshi field is eaten on one set and pays on 100");
   // A planted fault is named: the compare step against a SQL figure a cent off.
   const { compareGaps } = await import("./gap-recompute.ts");
   const bad = compareGaps([{ kId: "a", pId: "b", kBid: 0.4, kAsk: 0.42, kRate: null, pBid: 0.45, pAsk: 0.47, pRate: 0.02, sqlNet1: 0.03, sqlPays100: 0 }], []);

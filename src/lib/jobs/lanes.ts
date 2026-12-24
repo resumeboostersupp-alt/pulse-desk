@@ -166,7 +166,9 @@ export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly st
   "cheap context": { lane: "stocks", hosts: ["cdn.finra.org", "data.sec.gov", "efts.sec.gov", "query1.finance.yahoo.com", "www.sec.gov"] },
   "analyst insider": { lane: "stocks", hosts: ["api.nasdaq.com"] },
   "congress trades": { lane: "stocks", hosts: ["disclosures-clerk.house.gov", "query1.finance.yahoo.com", "raw.githubusercontent.com"] },
-  "catalysts": { lane: "stocks", hosts: ["api.fiscaldata.treasury.gov", "api.nasdaq.com", "apps.bea.gov", "finnhub.io", "www.census.gov", "www.fda.gov"] },
+  // audit21: and Alpha Vantage's whole-market earnings calendar (outside/alpha-vantage.ts, one request at most every 20
+  // hours): the 13th host undeclared since lanes-on, first named in the 19:30Z read of 2026-12-24.
+  "catalysts": { lane: "stocks", hosts: ["api.fiscaldata.treasury.gov", "api.nasdaq.com", "apps.bea.gov", "finnhub.io", "www.alphavantage.co", "www.census.gov", "www.fda.gov"] },
   "data quality": { lane: "house", hosts: ["api.exchange.coinbase.com", "data-api.ecb.europa.eu", "data.alpaca.markets", "query1.finance.yahoo.com"] },
   "sweep 3": { lane: "feeds", hosts: ["api.fdic.gov"] },
   "catalyst forward": { lane: "grade", hosts: [] },
@@ -304,6 +306,7 @@ export const SHARED_HOSTS: Readonly<Record<string, { owner: Lane; lanes: readonl
   "publicreporting.cftc.gov": { owner: "feeds", lanes: ["feeds", "grade"], why: "read directly by grade (1 step)" },
   "query1.finance.yahoo.com": { owner: "stocks", lanes: ["bets", "feeds", "grade", "house", "stocks"], why: "read directly by feeds (5 steps), grade (18 steps), house (2 steps); reached by the bets lane's question answers" },
   "raw.githubusercontent.com": { owner: "stocks", lanes: ["bets", "feeds", "stocks"], why: "reached by the bets lane's question answers; read by feeds' warm step (feeds round 3)" },
+  "www.alphavantage.co": { owner: "stocks", lanes: ["bets", "stocks"], why: "read directly by stocks (catalysts' earnings calendar, audit21); reached by the bets lane's question answers" },
   "www.atlantafed.org": { owner: "feeds", lanes: ["bets", "feeds"], why: "reached by the bets lane's question answers" },
   "www.census.gov": { owner: "stocks", lanes: ["bets", "feeds", "stocks"], why: "reached by the bets lane's question answers; read by feeds' warm step (feeds round 3)" },
   "www.deribit.com": { owner: "feeds", lanes: ["bets", "feeds", "stocks"], why: "read directly by stocks (1 step); reached by the bets lane's question answers" },

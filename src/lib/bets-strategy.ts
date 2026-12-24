@@ -115,11 +115,11 @@ export function fieldAtSets(venue: string, legs: ReadonlyArray<{ bid: number; ra
 }
 
 /**
- * A ladder pair's two fees: Yes on the easier rung at its ask and No on the harder rung (one less its bid), each a
- * one-contract order at that rung's own rate (bets-strategy.ts legFee). (dataaudit9 stage B: the gap scanner's stored and live figures).
+ * A ladder pair's two fees: Yes on the easier rung at its ask and No on the harder rung (one less its bid), each an
+ * order of `contracts` (one by default; audit21: the list's ladders cost LIST_CONTRACTS) at that rung's own rate (bets-strategy.ts legFee). (dataaudit9 stage B: the gap scanner's stored and live figures).
  */
-export function ladderFee(venue: string, easyAsk: number, easyRate: number | null | undefined, hardBid: number, hardRate: number | null | undefined): number {
-  return legFee(venue, easyAsk, easyRate) + legFee(venue, 1 - hardBid, hardRate);
+export function ladderFee(venue: string, easyAsk: number, easyRate: number | null | undefined, hardBid: number, hardRate: number | null | undefined, contracts = 1): number {
+  return legFee(venue, easyAsk, easyRate, contracts) + legFee(venue, 1 - hardBid, hardRate, contracts);
 }
 
 /**
@@ -153,6 +153,15 @@ export function pairContracts(walkPairs: number | null | undefined, shares: numb
   const depth = walkPairs != null && walkPairs >= 1 ? walkPairs : shares != null && shares >= 1 ? shares : LIST_CONTRACTS;
   return Math.max(1, Math.min(LIST_CONTRACTS, Math.floor(depth)));
 }
+
+/**
+ * audit21 (owner yes 2026-12-24, item 2: "ladders and fields cap at 100 contracts a side, like the gaps list"): how many
+ * contracts a side a ladder pair or a one-winner field is costed at, the same rule as a cross pair's (pairContracts with
+ * no walk): the size on offer, at most LIST_CONTRACTS, and LIST_CONTRACTS where no size is published. Before, a ladder's
+ * and a field's per-pair figure was a one-contract order a side while its "locks in" line used the whole size on offer
+ * (audit19 ladderLocked, audit17 fieldAtSets): two figures on one row, neither the list's 100.
+ */
+export const sideContracts = (onOffer: number | null | undefined): number => pairContracts(null, onOffer);
 
 /** The list's figure for a stored pair: pairBest at `contracts` a leg (the board's own function), with the way it runs. */
 export function crossAtSize(kBid: number, kAsk: number, kRate: number | null | undefined, pBid: number, pAsk: number, pRate: number | null | undefined, contracts = LIST_CONTRACTS): { cheap: "kalshi" | "polymarket"; net: number } | null {

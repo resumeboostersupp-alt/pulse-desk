@@ -273,7 +273,8 @@ test("O1: the gap scanner's stored and live ladder figures and the cross figure 
   const server = readFileSync("src/lib/bets.server.ts", "utf8");
   assert.doesNotMatch(server, /rate: 0\.07 \}\)/, "no hard-coded Kalshi rate on the live re-check");
   assert.doesNotMatch(server, /const orderFee = /);
-  assert.equal((server.match(/ladderFee\(/g) ?? []).length, 2, "stored and live ladder figures");
+  // audit21 (owner yes 2026-12-24): each of the stored and live figures is costed twice, at 100 a side and on one contract.
+  assert.equal((server.match(/ladderFee\(/g) ?? []).length, 4, "stored and live ladder figures, at 100 and at one");
   // audit16: the cross figure's rule moved into bets-strategy.ts crossLegs (the gap recompute check calls it too).
   assert.match(server, /crossLegs\(kBid, kAsk, kRate, pBid, pAsk, pRate\)/);
   assert.match(readFileSync("src/lib/bets-strategy.ts", "utf8"), /legFee\("polymarket", 1 - pBid, pRate\)/);

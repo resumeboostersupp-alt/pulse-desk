@@ -11,7 +11,7 @@
 //     Polymarket's closed markets and its largest trades.
 // Nothing here is a forecast, sizes a stake, places an order or advises anyone. Every figure is display only.
 import { kalshiOrderFee, kalshiRateOf } from "./bets.ts";
-import { pairBest, takerFeeOne } from "./bets-strategy.ts";
+import { legFee, LIST_CONTRACTS, pairBest, takerFeeOne } from "./bets-strategy.ts";
 
 // ------------------------------------------------------------------ subjects
 
@@ -423,9 +423,10 @@ export type SumCheck = {
   /** The outcomes that had an asking price; a field with any outcome unquoted cannot be summed. */
   quoted: number;
   of: number;
-  /** The Yes asks added up, and with a one-contract taker fee on each. null unless every outcome is quoted. */
+  /** The Yes asks added up, and with the taker fee on one order of 100 of each (audit21; asksAfterFees1: one of each). null unless every outcome is quoted. */
   asks: number | null;
   asksAfterFees: number | null;
+  asksAfterFees1?: number | null;
   /** The prices added up (they should come to about $1 in a one-winner field). */
   prices: number;
   /** Buying one Yes of every outcome costs less than the $1 one of them must pay, after fees. */
@@ -441,8 +442,11 @@ export function sumCheck(venue: string, outcomes: EventOutcome[]): SumCheck {
   const quoted = outcomes.filter((o) => o.ask != null && o.ask > 0 && o.ask < 1);
   const all = outcomes.length > 1 && quoted.length === outcomes.length;
   const asks = all ? quoted.reduce((s, o) => s + (o.ask as number), 0) : null;
-  const asksAfterFees = all ? quoted.reduce((s, o) => s + (o.ask as number) + takerFeeOne(venue, o.ask as number, o.feeRate), 0) : null;
-  return { quoted: quoted.length, of: outcomes.length, asks, asksAfterFees, prices: outcomes.reduce((s, o) => s + (o.price ?? 0), 0), under: asksAfterFees != null && asksAfterFees < 1 - 1e-9 };
+  // audit21 (owner yes 2026-12-24, one figure everywhere): the fees on one order of LIST_CONTRACTS of each, as the gaps
+  // list's cross pairs, ladders and fields are costed; the one-contract sum stays beside it (asksAfterFees1).
+  const asksAfterFees = all ? quoted.reduce((s, o) => s + (o.ask as number) + legFee(venue, o.ask as number, o.feeRate, LIST_CONTRACTS), 0) : null;
+  const asksAfterFees1 = all ? quoted.reduce((s, o) => s + (o.ask as number) + takerFeeOne(venue, o.ask as number, o.feeRate), 0) : null;
+  return { quoted: quoted.length, of: outcomes.length, asks, asksAfterFees, asksAfterFees1, prices: outcomes.reduce((s, o) => s + (o.price ?? 0), 0), under: asksAfterFees != null && asksAfterFees < 1 - 1e-9 };
 }
 
 /** The stacked bar of a field: the largest outcomes by chance, the rest as one "Others" piece. Shares of the sum, so they fill the bar. */

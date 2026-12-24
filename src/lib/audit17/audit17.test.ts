@@ -161,7 +161,9 @@ test("a field costed at the sets on offer pays Kalshi's round-up once an order, 
   assert.ok(Math.abs(at.total - 7.8) < 1e-6, String(at.total));
   assert.equal(fieldAtSets("kalshi", legs, null), null);
   assert.equal(fieldAtSets("kalshi", legs, 1), null);
-  assert.match(read("src/components/bet-gaps.tsx"), /live\.atSets\?\.net \?\? live\.net/);
+  // audit21 (owner yes 2026-12-24): the page's field figure is live.net, costed at the sets on offer up to 100 (bets.server.ts checkFields).
+  assert.match(read("src/components/bet-gaps.tsx"), /const net = live \? live\.net : field\.net;/);
+  assert.match(read("src/lib/bets.server.ts"), /const fees = fieldFee\(field\.venue, held, contracts\);/);
 });
 
 test("the gap check counts the pairs whose list figure (1 contract) and board figure (100) disagree on paying", () => {

@@ -323,11 +323,14 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
               <tbody className="text-xs">
                 {ladders.map((gap) => {
                   const live = gap.live;
+                  // audit21 (owner yes 2026-12-24): one figure, as the cross list's: one order a side of the size on offer, at
+                  // most 100 (live.contracts); the one-contract figure (net1) only as a hover note where it alone is eaten.
                   const net = live ? live.net : gap.net;
-                  // audit19: the pairs on offer can pay as one order a side when one contract alone is eaten by the round-up.
-                  const atSize = live && live.locked != null && live.locked > 0 && live.shares != null && live.shares >= 1 && !(live.net != null && live.net > 0) ? live.locked / live.shares : null;
+                  const net1 = live ? live.net1 : gap.net1;
+                  const eaten1 = net != null && net > 0 && net1 != null && !(net1 > 0) ? "Eaten by fees on one contract a side: Kalshi rounds each order's fee up to the cent." : undefined;
+                  const costed = live?.contracts ?? 100;
                   return (
-                    <tr key={`${gap.venue}|${gap.easy.id}|${gap.hard.id}`} className={`border-t border-border ${(net != null && net > 0) || atSize != null ? "" : "text-muted"}`}>
+                    <tr key={`${gap.venue}|${gap.easy.id}|${gap.hard.id}`} className={`border-t border-border ${net != null && net > 0 ? "" : "text-muted"}`}>
                       <td className="px-4 py-1.5">
                         {gap.url ? <a href={gap.url} target="_blank" rel="noreferrer" className="hover:text-primary hover:underline">{gap.event}</a> : gap.event}
                         <span className="ml-1 text-xs text-muted">{VENUE[gap.venue]}</span>
@@ -336,9 +339,9 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
                       <td className="px-2 py-1.5 font-mono text-right">{gap.easy.label} {cents(live ? live.easyAsk : gap.easy.ask)}{!live && <span className="block font-sans text-xs text-muted">stored</span>}</td>
                       <td className="px-2 py-1.5 font-mono text-right">{gap.hard.label} {live ? (live.hardBid == null ? "—" : cents(1 - live.hardBid)) : cents(1 - gap.hard.bid)}{!live && <span className="block font-sans text-xs text-muted">stored</span>}</td>
                       <td className={`px-2 py-1.5 font-mono ${net != null && net > 0 ? "text-up" : ""} text-right`}>
-                        {!live ? <span className="font-sans">not checked live: {gap.net > 0 ? `+${(gap.net * 100).toFixed(1)}¢ stored` : "nothing after fees"}</span> : live.gap == null || live.gap <= 0 ? <span className="font-sans">gone</span> : live.net != null && live.net > 0 ? `+${(live.net * 100).toFixed(1)}¢` : atSize != null ? <span title="Eaten by fees on one contract a side: Kalshi rounds each order's fee up to the cent.">{`+${(atSize * 100).toFixed(1)}¢ a pair`}<span className="block font-sans text-xs text-muted">on {live.shares?.toLocaleString("en-US")} as one order a side</span></span> : <span className="font-sans">eaten by fees</span>}
+                        {!live ? <span className="font-sans" title={eaten1}>not checked live: {gap.net > 0 ? `+${(gap.net * 100).toFixed(1)}¢ stored` : "nothing after fees"}</span> : live.gap == null || live.gap <= 0 ? <span className="font-sans">gone</span> : live.net != null && live.net > 0 ? <span title={eaten1}>{`+${(live.net * 100).toFixed(1)}¢`}</span> : <span className="font-sans">eaten by fees</span>}
                       </td>
-                      <td className="px-4 py-1.5 font-mono text-right">{live && live.locked != null && live.locked > 0 && live.shares != null ? `${live.shares.toLocaleString("en-US")} (locks in ${money(live.locked)}${live.net != null && live.net > 0 ? "" : " as one order a side"})` : live && live.net != null && live.net > 0 ? (live.shares == null ? <span className="font-sans">size not published</span> : live.shares < 1 ? <span className="font-sans">under one pair</span> : `${live.shares.toLocaleString("en-US")} (locks in ${money(live.shares * live.net)})`) : "—"}</td>
+                      <td className="px-4 py-1.5 font-mono text-right">{live && live.net != null && live.net > 0 ? (live.shares == null ? <span className="font-sans">size not published</span> : live.shares < 1 ? <span className="font-sans">under one pair</span> : `${live.shares.toLocaleString("en-US")} (${live.shares > costed ? `${costed.toLocaleString("en-US")} lock in` : "locks in"} ${money(live.locked ?? Math.min(live.shares, costed) * live.net)})`) : "—"}</td>
                     </tr>
                   );
                 })}
@@ -368,7 +371,9 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
                 {fields.map((field) => {
                   const live = field.live;
                   // audit17: where the depth is known, the figure is costed at the sets on offer (Kalshi rounds each order's fee once).
-                  const net = live ? (live.atSets?.net ?? live.net) : field.net;
+                  // audit21 (owner yes 2026-12-24): at most 100 sets a leg, as the cross list's figure (live.net is costed so).
+                  const net = live ? live.net : field.net;
+                  const net1 = live ? live.net1 : field.net1;
                   return (
                     <tr key={`${field.venue}|${field.event}`} className={`border-t border-border ${net > 0 ? "" : "text-muted"}`}>
                       <td className="px-4 py-1.5">
@@ -382,7 +387,7 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
                       </td>
                       <td className={`px-2 py-1.5 font-mono ${net > 0 ? "text-up" : ""} text-right`}>
                         {net > 0 ? `+${(net * 100).toFixed(1)}¢` : live && live.bids <= 1 ? <span className="font-sans">gone</span> : <span className="font-sans">eaten by fees</span>}
-                        {net > 0 && <span className="block font-sans text-xs text-muted" title={live?.atSets && live.atSets.total > 0 && !(live.net > 0) ? "Eaten by fees on one set: Kalshi rounds each order's fee up to the cent." : undefined}>for {money(live ? live.outlay : field.outcomes - field.bids)} put in, betting against all {live ? live.legs : field.outcomes}{live?.sets != null ? `; ${live.sets.toLocaleString("en-US")} sets on offer` : ""}{live?.atSets && live.atSets.total > 0 ? `, ${money(live.atSets.total)} left on all of them after the fee on ${live.atSets.sets.toLocaleString("en-US")}` : ""}</span>}
+                        {net > 0 && <span className="block font-sans text-xs text-muted" title={net1 != null && !(net1 > 0) ? "Eaten by fees on one set: Kalshi rounds each order's fee up to the cent." : undefined}>for {money(live ? live.outlay : field.outcomes - field.bids)} put in, betting against all {live ? live.legs : field.outcomes}{live?.sets != null ? `; ${live.sets.toLocaleString("en-US")} sets on offer` : ""}{live?.atSets && live.atSets.total > 0 ? `, ${money(live.atSets.total)} left on ${live.sets != null && live.sets > live.atSets.sets ? `${live.atSets.sets.toLocaleString("en-US")} of them` : "all of them"} after the fees` : ""}</span>}
                       </td>
                       <td className="px-4 py-1.5 font-mono text-right">{amount(field.venue, field.volumeDay)}</td>
                     </tr>

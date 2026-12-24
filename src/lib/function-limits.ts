@@ -55,4 +55,7 @@ export const OUTSIDE_RUN_MS = 100_000;
  * strategy "skipped: out of time". The five bets notes kept at 13:00Z on 2026-12-24 (10:39Z to 12:39Z) asked 5 to 21
  * questions in 5 to 13 s; 45 s is over three times the slowest, and its questions keep their turn for a later run.
  */
-export const BETS_SHARES = { refresh: 32_000, grade: 12_000, gaps: 30_000, outside: 45_000, /** Grading is skipped with less than this left. */ gradeFloor: 6_000 } as const;
+// audit21: the gap check's share is 45 s, not 30 s. It read Kalshi's book for at most 12 pairs and took 7.0 s in each of
+// the five bets notes kept at 19:30Z on 2026-12-24; it now reads one for every listed pair with a live gap (up to 60,
+// owner yes 2026-12-24), at the pacer's 2.5 a second about 24 s more, and stops reading at its own time either way.
+export const BETS_SHARES = { refresh: 32_000, grade: 12_000, gaps: 45_000, outside: 45_000, /** Grading is skipped with less than this left. */ gradeFloor: 6_000 } as const;
