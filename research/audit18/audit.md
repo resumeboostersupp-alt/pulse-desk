@@ -141,9 +141,10 @@ owner's yes).
   in `network.hosts` carries `state`. `jobs.shadow.lastLock` appears after the next grading run with the lanes on
   (the grading collector runs under the lease only then): "host lock: N shared-host requests ..., held longest: <step>
   on <host> X s (n requests, waited Y s)".
-- `GET /api/collect?only=lanes-check&windows=6&since=<audit17 deploy time>&takeovers=1`: as audit17 said, plus
-  `leases.log`: `[]` until a takeover happens after migration 0353; each later takeover
-  `{at, host, taker, takenFrom, leaseUntil, leaseStarted, lateByS}`. Lane summaries written after deploy carry
+- `GET /api/collect?only=lanes-check&windows=6&since=<this deploy time>&takeovers=7`: `reEnable.ok true` with the lanes
+  off (the 07:30Z windows carry `staleTaken` bets 4, feeds 1, grade 1 and no `takeovers`), plus `leases.log`: `[]` until
+  a lease is taken after migration 0353; each later one `{at, host, taker, takenFrom, leaseUntil, leaseStarted, lateByS,
+  stale}`; any `stale: false` row at or after since answers no. Lane summaries written after deploy carry
   "stopped short: <step> (<why>)" for a degraded step; the replay's `now.stoppedShort` names it for older windows too
   (from their step rows).
 - `GET /api/health/daily` at its next write: the grader's item is `step-grade-crowd`; the writer's `step-crowd` turns
