@@ -10356,6 +10356,56 @@
       "expected": "Fewer VOID verdicts among costed entries; no change in which entries pass (each still needs its own net bar); the expected answer of each entry stays as registered (mostly no edge).",
       "multipleTesting": "A procedure amendment: no tested part added, m unchanged; BH over the whole register as before.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-24-sig3-family-placebo-gross-one-sided' (amendment, running)."
+    },
+    {
+      "id": "2026-12-24-sig4-value-list-in-force",
+      "registered": "2026-12-24",
+      "registeredAt": "2026-12-24T07:17Z",
+      "family": "sig4-2026-12-24",
+      "planItem": "sig4 round 4 (brief item 3, from sig3's break-it table: the Undervalued list in force on the session). Amendment to two running forward records, entered before any of their sessions is graded. Recorded sessions stay as written.",
+      "amends": "2026-12-20-screener3-opportunities-forward and 2026-12-21-screener4-best-buys-forward: which Undervalued list the 'value' part of a session's record reads.",
+      "defect": "The value part reads value_rows, which keeps only the newest build of the Undervalued list (src/lib/value/view.server.ts writeRows deletes every older build). A session's record is written after its close and the settle (and the Best buys record waits for both halves of the Screener to be read), so a record written after the next session's closes were kept reads the list built on those later closes, and in any case the list of D is built after D's close from filings and analyst reads up to the build time, while every outcome is measured from D's close. The record keeps no list date, so an affected session cannot be named afterwards.",
+      "rule": "From the deploy on, every build of the Undervalued list keeps its BUY names (not_buy = 0) for its own session in estimates (kind 'sig4-value-buys', subject 'stocks', slot = the list's session), rewritten by later builds for the same session only while that is before the close of the next session. The value part of the record of session D reads the newest kept list for one of the 5 sessions before D whose build time is at or before D's close: everything in it was public by D's close, and a list older than 5 sessions (closes that stopped moving) is not in force. Before any list is kept, value_rows is read only when its session is before D and it was built by D's close; otherwise the value part is empty for that session. The Opportunities and Best buys pages read the same list and name its session, and each Opportunities and Best buys record stores the sessions of the Undervalued and likely-laggard lists it read (valueAsOf, laggardAsOf).",
+      "effective": "Sessions recorded after a deploy carrying this entry.",
+      "unchanged": "The parts, weights, order, tiers, liquidity rule, horizons, costs, placebo, judging rules and dates of both records; the Undervalued list's own scoring and its monthly record (2026-12-14-value1-value-score-forward).",
+      "lookahead": "Removes one: a list built on a later session's closes, or from filings first read after D's close, cannot count for D.",
+      "expected": "The value part reads the list one session older than before; a few names change their evidence count on most sessions. No outcome is predicted.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-24-sig4-value-list-in-force' (amendment, running)."
+    },
+    {
+      "id": "2026-12-24-sig4-month-flags-session",
+      "registered": "2026-12-24",
+      "registeredAt": "2026-12-24T07:17Z",
+      "family": "sig4-2026-12-24",
+      "planItem": "sig4 round 4 (brief item 4: rule on the month-end sweep flags for tier A). Amendment to Best buys' tier A session rule (2026-12-23-sig2-best-tier-a-session, as amended by 2026-12-23-sig3-tier-a-board-sessions), entered while tier A is empty.",
+      "amends": "2026-12-21-screener4-best-buys-forward (tier A), through 2026-12-23-sig2-best-tier-a-session and 2026-12-23-sig3-tier-a-board-sessions: the session a board list dated by a month counts for.",
+      "defect": "The rule-sweep board list is dated by its month ('2026-11'), the month whose month-end closes made the flags (src/lib/rule-forward.server.ts). sig2's firingSession reads any date that is not YYYY-MM-DD as a timestamp, so '2026-11' became midnight UTC on 1 November and its firings counted for the last session closed by then, 2026-10-30: a session before the flags existed (a look-ahead had it ever matched), and never the session the history test entered at. Latent: the rule-sweep row in the edge ledger is 'not yet testable', so tier A never reads it.",
+      "rule": "A board list dated YYYY-MM counts only for the last NYSE session of that month, the month-end close at which the rule sweep's history test formed its flags and entered. A list stored after that session's record was written cannot count for any session, as before (a record reads only what is stored when it is written). Other dates are read as sig2 and sig3 set.",
+      "effective": "From a deploy carrying this entry.",
+      "unchanged": "Which board rules can enter tier A (each still needs a passing edge-ledger row), the tiers, the order, the record, its horizons, costs and judging.",
+      "lookahead": "Removes a latent one: a month's flags can no longer count for a session before that month's end.",
+      "expected": "No recorded row changes (tier A is empty and the rule sweep is not testable yet).",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-24-sig4-month-flags-session' (amendment, running)."
+    },
+    {
+      "id": "2026-12-24-sig4-si-change-forward",
+      "registered": "2026-12-24",
+      "registeredAt": "2026-12-24T07:17Z",
+      "family": "sig4-2026-12-24",
+      "planItem": "sig4 round 4 (brief item 7; sig3's next-round item 7). A new question, entered before any record exists, from data the site already collects (FINRA short interest kept for the squeeze watch; stored daily closes). Its history cannot be tested on stored data (6 settlement dates kept), so it is a forward record only.",
+      "question": "Do the site's stocks whose FINRA short interest rose the most between two reports trail stocks that swing as much over the next 20 NYSE sessions?",
+      "expected": "Written first: no edge. The risers' 20-session return against same-volatility stocks is within two standard errors of zero.",
+      "claim": "Negative: the top fifth by short-interest change (the risers) trails its volatility-matched controls.",
+      "data": "kv 'short-interest:<settlement date>' rows ([short, previous, average daily volume, days to cover, first seen, flags]) for the site's stocks, and closes_daily times adj_factor (the split basis) for the returns and the volatility. Nothing is fetched for this record.",
+      "record": "For each settlement date S that is first seen after this entry's registeredAt and fully read, one record (estimates kind 'sig4-si-change', subject 'stocks', slot S), written once (on conflict nothing) by the squeeze step at its first run after S is fully read, at time W. Entry session E: the first NYSE session whose close is after W. Names: every row with short > 0 and previous > 0 and no split flag from FINRA (a split between the two reports makes the counts incomparable); change c = short / previous - 1. Arms: RISE, the top fifth by c; FALL, the bottom fifth (ties by symbol). The record keeps [symbol, c, days to cover] for every name, W, E and the settlement dates S and the one before.",
+      "grading": "20 NYSE sessions after E, once that close is stored. Return r = close(E+20) / close(E) - 1 on the split basis. Volatility: the standard deviation of the 60 daily log returns ending at E (at least 40 needed, else the name is unlabelled). Volatility tenths over the report's labelled names; a name's matched excess is r less the mean r of the labelled names of its tenth in the middle three fifths (the controls). Per report: the RISE arm's mean matched excess, the FALL arm's, and FALL less RISE. A report is graded when 90% or more of its RISE names are labelled; the unlabelled are counted and shown, never dropped silently.",
+      "primary": "The mean over graded reports of the RISE arm's matched excess, claimed below zero; t with Newey-West lag 1 (reports about 10 sessions apart, so neighbouring 20-session windows overlap); one-sided p = Phi(t).",
+      "pass": "t at or below -2 AND the mean below minus the RISE arm's mean round-trip cost at the site's own line (2% under $5, 1% from $5 to under $10, 0.5% at $10 or more), so it must beat the cost of acting on it. Placebo: 200 paths; on each, the RISE label goes to as many of the report's names outside the FALL arm, the lowest FNV-1a hashes of symbol|date|path (seed 20261224), and the primary is recomputed; VOID when 10% or more of paths reach t at or below -2.",
+      "judged": "Once, at the first grading run on or after 2027-12-31 with 20 or more graded reports; fewer than 20 then: 'too few reports, decided nothing'. FALL and FALL less RISE are described only.",
+      "multipleTesting": "One tested part: enters the whole-register BH (q 0.10) with its one-sided p when judged; m rises by 1 then.",
+      "survivors": "A name with no close at E+20 (delisted, merged, halted) is unlabelled and counted; the share is shown beside the figure.",
+      "grader": "The collector's grade lane is full (lanes.test.ts), so no grading step is added to it. A read-only route (/api/jobs?mode=sig4-si-change) shows the records and what the grade would be; the writing grade job is added as its own job before the first report is due (about 20 sessions after the first entry).",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-24-sig4-si-change-forward' (forward record, running)."
     }
   ]
 }
