@@ -605,6 +605,8 @@ export function weekStrip(cards: readonly Card[], today: string, maxWeeks = 14):
 
 /** Register entry of the forward record of every window the page opens. */
 export const FORWARD_ID = "2026-12-07-buying-windows-forward";
+/** The record's registered first session ("FORWARD from the first collector run after this entry (sessions from 2026-12-07)"). */
+export const FORWARD_FROM = "2026-12-07";
 export const FORWARD_KIND = "buying-window";
 /** Graded windows and distinct opening sessions the record needs before it judges anything. */
 export const FORWARD_MIN_GRADED = 200;
@@ -859,7 +861,9 @@ export function recordOf(rows: readonly RecordRow[]): Record2 {
     tiers: ([1, 2] as const).map((t) => recordCell(TIER_NAME[t], v2.filter((r) => r.tier === t), true)),
     kinds: kinds.map(([label, f]) => recordCell(label, v2.filter(f), false)).filter((c) => c.opened > 0),
     earlier: v1.length ? recordCell("Opened under the first version (before 2026-12-07's change)", v1, false) : null,
-    signals: Object.fromEntries([...new Set(rows.map((r) => r.signalId))].map((id) => [id, recordCell(id, rows.filter((r) => r.signalId === id), false)])),
+    // sig6 (2026-12-24-sig6-windows-from-registration): a signal's own line counts windows opened from the record's
+    // registered start only; the 54 opened 2026-12-04 were written on 2026-12-07 at 17:29 UTC, during that session.
+    signals: Object.fromEntries([...new Set(rows.map((r) => r.signalId))].map((id) => [id, recordCell(id, rows.filter((r) => r.signalId === id && r.opened >= FORWARD_FROM), false)])),
   };
 }
 
