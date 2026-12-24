@@ -119,3 +119,15 @@ test("C4: a weather day with open-ended edge buckets is still one-winner and sco
   assert.equal(scorablePick(rows), true);
   assert.equal(pickRecord(rows)[0].events, 1);
 });
+
+test("weak3 (owner 2026-12-24): each Weather row keeps the b it was written with, so the price-following day stays counted as shown", () => {
+  const ev = (b: number | null, made: string) => [
+    { ...row("Weather", `Austin high, ${made}`, made, "59° or below", 0.6, 0.2, false), b },
+    { ...row("Weather", `Austin high, ${made}`, made, "60° to 61°", 0.3, 0.7, true), b },
+  ];
+  const own = pickRecord([...ev(1, "2026-12-22"), ...ev(1, "2026-12-25")]).find((t) => t.group === "Weather")!;
+  const mixed = pickRecord([...ev(0, "2026-12-23"), ...ev(1, "2026-12-25")]).find((t) => t.group === "Weather")!;
+  assert.equal(own.shownRight, 2);
+  assert.equal(mixed.shownRight, 1);
+  assert.equal(mixed.deferred, 1);
+});

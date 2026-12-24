@@ -29,10 +29,11 @@ export type Say = { b: number; test: string | null; since: string | null };
  * of its own. This is not a claim that the call beats the crowd: no test against the crowd has passed.
  */
 export const SAY: Record<string, Say> = {
-  // Owner decision 2026-12-23 (register 2026-12-23-ownerdec1-weather-pick-price-amendment): Weather's pick follows the
-  // exchange price (b = 0). Live, the site's own forecast scored Brier 0.125 against the price's 0.101 (t 4.2, models8),
-  // and its fitted weight was 0. The forecast is still computed, stored as "ours" on every crowd row and shown as context.
-  Weather: { b: 0, test: "owner decision, 2026-12-23: the exchange price", since: "2026-12-23" },
+  // Owner decision 2026-12-24 ("Yes, our own"; register 2026-12-24-weak3-weather-pick-own-amendment): Weather's pick is
+  // our own forecast again (b = 1), undoing 2026-12-23's price-following pick. Each crowd row keeps the b it was written
+  // with, so the day of price-following picks (b = 0) stays counted as shown. Live, the forecast has been less accurate
+  // than the price (Brier 0.125 against 0.101, models8); the card says so in one line (OWN_PICK_LINE).
+  Weather: { b: 1, test: "owner decision, 2026-12-24: our own forecast", since: "2026-12-24" },
   Props: { b: 1, test: "owner's definition, 2026-12-02", since: "2026-12-02" },
   Economy: { b: 1, test: "owner's definition, 2026-12-02", since: "2026-12-02" },
   Politics: { b: 1, test: "owner's definition, 2026-12-02", since: "2026-12-02" },
@@ -54,26 +55,33 @@ export function topRange(crowd: number[], stacked: number[]): { crowdTop: number
   return { crowdTop, shownTop: stackedTop !== crowdTop && stacked[stackedTop] - stacked[crowdTop] >= 0.03 ? stackedTop : crowdTop };
 }
 
-/** Pages whose "Our pick" follows the exchange price by an owner decision, with the one plain line the card shows. */
-export const PRICE_PICK: Readonly<Record<string, { since: string; line: string }>> = {
-  Weather: {
-    since: "2026-12-23",
-    line: "Our pick for weather follows the exchange price: our own forecast has been less accurate live (Brier 0.125 vs 0.101), owner decision 2026-12-23",
-  },
-};
+/**
+ * Pages whose "Our pick" follows the exchange price by an owner decision, with the one plain line the card shows. Empty
+ * since 2026-12-24: the owner decided every pick is the site's own ("our pick needs to be unique"). Weather followed the
+ * price from 2026-12-23 to 2026-12-24 (register 2026-12-23-ownerdec1-weather-pick-price-amendment, then
+ * 2026-12-24-weak3-weather-pick-own-amendment).
+ */
+export const PRICE_PICK: Readonly<Record<string, { since: string; line: string }>> = {};
 
 /** What the page calls the site's own call: "our forecast" where the pick follows the price, else "our pick". */
 export const ownCallWord = (group: string): string => (PRICE_PICK[group] ? "our forecast" : "our pick");
+
+/** The one honest line on the Weather card: the pick is ours, and live it has trailed the price (models8's live read). */
+export const OWN_PICK_LINE: Readonly<Record<string, string>> = {
+  Weather: "Our pick is our own forecast; live it has been less accurate than the price (Brier 0.125 vs 0.101) - we are working to improve it",
+};
 
 export type ShownPick = { ours: string; oursSub: string; differs: boolean; note: string | null };
 
 /**
  * The "Our pick" box on a Weather day (desk.tsx WeatherPage). `crowd` is the crowd's likeliest range (tight quotes only),
- * `forecast` the site's own corrected forecast's likeliest range, or null when there is none. Since 2026-12-23 the pick
- * is the crowd's range at the exchange price; the forecast is named beside it as context, never as the pick.
+ * `forecast` the site's own corrected forecast's likeliest range, or null when there is none. Since 2026-12-24 (owner:
+ * "Yes, our own") the pick is our forecast's range, outlined when it differs from the price's, which stays beside it.
+ * With no forecast, or a day all but decided, the box names the crowd's range and says why.
  */
 export function weatherShownPick(crowd: { label: string; crowd: number }, forecast: { label: string; ours: number } | null, settled: boolean, pct: (p: number) => string): ShownPick {
   if (settled) return { ours: crowd.label, oursSub: "the crowd's: the day is all but decided, so there is nothing left to forecast", differs: false, note: null };
-  const context = forecast ? `our forecast: ${forecast.label}, ${pct(forecast.ours)}` : "we have no forecast for this day";
-  return { ours: crowd.label, oursSub: `the exchange price's, ${pct(crowd.crowd)}; ${context}`, differs: false, note: PRICE_PICK.Weather.line };
+  if (!forecast) return { ours: crowd.label, oursSub: "the crowd's: we have no forecast for this day", differs: false, note: null };
+  const differs = forecast.label !== crowd.label;
+  return { ours: forecast.label, oursSub: `${pct(forecast.ours)} by our corrected three-model forecast; the price's range is ${crowd.label}, ${pct(crowd.crowd)}`, differs, note: OWN_PICK_LINE.Weather };
 }
