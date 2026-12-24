@@ -135,7 +135,7 @@ test("own costs beside the Opportunities and every-listing records: shown only f
 
 test("family BH file: sig-12 stays at p = 1 and the note says why (no p changed)", async () => {
   const m = await import("../models4-signals-results.ts");
-  const f = m.MODELS4_SIGNALS_RESULTS.familyBh as { ids: string[]; primaries: Array<number | null>; note: string };
+  const f = m.MODELS4_SIGNALS_RESULTS.familyBh as unknown as { ids: readonly string[]; primaries: ReadonlyArray<number | null>; note: string };
   assert.equal(f.primaries[f.ids.indexOf("sig-12")], null);
   assert.match(f.note, /sig-12 also counts as p = 1: sig2 scored it VOID/);
   assert.match(read("scripts/backtest-models4-signals.mjs"), /sig-12 also counts as p = 1: sig2 scored it VOID/);
