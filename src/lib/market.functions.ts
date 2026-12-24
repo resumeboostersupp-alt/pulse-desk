@@ -381,8 +381,14 @@ async function coinbaseBars(id: string, clean = false): Promise<{ price: number;
   const prev = bars[bars.length - 2].c;
   // The newest candle's own start time, not the time of this read: a stale feed must not look fresh (audit L2).
   // The candles are sorted oldest first above, so the newest is the last.
+  // e2e1: the price is the close of the candle still trading, so it is stamped with this read's minute, held inside the
+  // candle's own day (a candle from days ago keeps its day, so a stale feed still looks stale). Stamped at the candle's
+  // start (00:00 UTC), every read of a day shared one price_points key (symbol, at) and only the first after midnight
+  // was kept ("on conflict do nothing"): TON's stored price was one read a day, stamped up to 24 hours before it was read.
   const newestStart = bars[bars.length - 1].t;
-  return { price: last, change: prev ? last / prev - 1 : 0, asOf: Number.isFinite(newestStart) ? newestStart : Math.floor(Date.now() / 60000) * 60000, bars, badPrints };
+  const readMinute = Math.floor(Date.now() / 60000) * 60000;
+  const asOf = Number.isFinite(newestStart) ? Math.max(newestStart, Math.min(readMinute, newestStart + 86_400_000 - 60_000)) : readMinute;
+  return { price: last, change: prev ? last / prev - 1 : 0, asOf, bars, badPrints };
 }
 
 /** Kraken's daily bars for one pair: [time, open, high, low, close, vwap, volume, count], oldest first; the last is today's. */
