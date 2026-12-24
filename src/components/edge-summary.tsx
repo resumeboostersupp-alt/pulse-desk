@@ -2,6 +2,7 @@
 // from src/lib/edge-ledger-results.ts (scripts/edge-ledger.mjs over the results files); this component types none.
 // The registered verdicts are shown beside the edge verdicts and are never changed by them. No advice, no sizing.
 import { edgeLedger } from "@/lib/edge-ledger-results";
+import { audit20RegisterFdr as R } from "@/lib/audit21/register-fdr-results";
 import { EDGE_VERDICTS, EDGE_WORD, type EdgeVerdict } from "@/lib/edge-ledger";
 import { TestLink } from "@/components/ui/site-link";
 import { Fold } from "@/components/ui/fold";
@@ -28,7 +29,7 @@ export function EdgeSummary() {
           {real.length
             ? `${real.length} of ${L.rows.length} things the site shows has a real edge after realistic trading costs: ${real.map((r) => r.name).join("; ")}.`
             : `None of the ${L.rows.length} things the site shows as a possible advantage has yet shown a real edge after realistic trading costs.`}{" "}
-          Across {L.family.cells} return, direction and hit-rate checks in {L.family.registerIds} registered tests, {survivors.length} survive{survivors.length === 1 ? "s" : ""} a 5% false-discovery check{survivors.length ? ` (${survivors.map((s) => `part ${s.label} of ${s.registerId}${HIT_RATE_TESTS.has(s.registerId) ? ", on its hit rate of big moves, not its return after costs" : ""}`).join("; ")})` : ""}.
+          Across {L.family.cells} return, direction and hit-rate checks in {L.family.registerIds} registered tests, {survivors.length} survive{survivors.length === 1 ? "s" : ""} a 5% false-discovery check{survivors.length ? ` (${survivors.map((s) => `part ${s.label} of ${s.registerId}${HIT_RATE_TESTS.has(s.registerId) ? ", on its hit rate of big moves, not its return after costs" : ""}`).join("; ")})` : ""}. Counted again on {R.generatedAt} across the whole register up to {R.cutoffId} (every idea tried, {R.m} parts): {R.bhSurvivors.length} survive{R.bhSurvivors.length === 1 ? "s" : ""} (<TestLink id={R.registerId}>the count</TestLink>).
         </p>
         <p className="mt-1 text-xs text-muted">
           What held up is mostly about risk and size, not direction: the scores find stocks that will swing a lot either way, and the fund rule swings less. Each line says its test's own verdict and what it showed after costs. Edge ledger of {L.generated}; costs assumed: large US stocks {pct(L.costsAssumed.largeStock)}, stocks under $10 {pct(L.costsAssumed.cheapStock)}, SPY {pct(L.costsAssumed.spy)}, futures {pct(L.costsAssumed.futures)} a round trip.
