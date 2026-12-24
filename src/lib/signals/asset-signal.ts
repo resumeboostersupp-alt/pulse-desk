@@ -222,6 +222,13 @@ export function factsOf(input: readonly DayBar[], kind: MarketKind, bench: reado
   };
 }
 
+/**
+ * sig8 (W14 of research/models1/audit.md): the chip names its convention. This RSI is Wilder's (indicators.ts rsi), as
+ * on the Screener and in the test the chip cites; the Swing setups chip reads simple 14-change averages (signals.ts),
+ * which sat in another of the 30/50/70 bands on 32% of 157,886 stock-days (research/sig8/audit.md).
+ */
+export const RSI_LABEL = "RSI (14, Wilder)";
+
 /** The six chips, each with a traffic light and one line. `benchName`: what the strength chip compares with. */
 export function chipsOf(f: Facts, benchName = "SPY"): Chip[] {
   const chips: Chip[] = [];
@@ -236,11 +243,11 @@ export function chipsOf(f: Facts, benchName = "SPY"): Chip[] {
   // RSI(14).
   {
     const v = f.rsi;
-    if (v == null) chips.push({ id: "rsi", label: "RSI (14)", light: "grey", value: "–", line: "Not enough closes for a 14-day RSI.", date: null, testedBy: INDICATOR_TEST_ID });
-    else if (v < RULE.rsiLow) chips.push({ id: "rsi", label: "RSI (14)", light: "amber", value: v.toFixed(0), line: "Oversold (under 30): it fell hard lately. It can bounce or keep falling.", date: null, testedBy: INDICATOR_TEST_ID });
-    else if (v > RULE.rsiHigh) chips.push({ id: "rsi", label: "RSI (14)", light: "amber", value: v.toFixed(0), line: "Overbought (over 70): it rose hard lately. It can pause or keep rising.", date: null, testedBy: INDICATOR_TEST_ID });
-    else if (v >= 50) chips.push({ id: "rsi", label: "RSI (14)", light: "green", value: v.toFixed(0), line: "Between 50 and 70: recent gains outweigh losses, without being stretched.", date: null, testedBy: INDICATOR_TEST_ID });
-    else chips.push({ id: "rsi", label: "RSI (14)", light: "red", value: v.toFixed(0), line: "Between 30 and 50: recent losses outweigh gains.", date: null, testedBy: INDICATOR_TEST_ID });
+    if (v == null) chips.push({ id: "rsi", label: RSI_LABEL, light: "grey", value: "–", line: "Not enough closes for a 14-day RSI.", date: null, testedBy: INDICATOR_TEST_ID });
+    else if (v < RULE.rsiLow) chips.push({ id: "rsi", label: RSI_LABEL, light: "amber", value: v.toFixed(0), line: "Oversold (under 30): it fell hard lately. It can bounce or keep falling.", date: null, testedBy: INDICATOR_TEST_ID });
+    else if (v > RULE.rsiHigh) chips.push({ id: "rsi", label: RSI_LABEL, light: "amber", value: v.toFixed(0), line: "Overbought (over 70): it rose hard lately. It can pause or keep rising.", date: null, testedBy: INDICATOR_TEST_ID });
+    else if (v >= 50) chips.push({ id: "rsi", label: RSI_LABEL, light: "green", value: v.toFixed(0), line: "Between 50 and 70: recent gains outweigh losses, without being stretched.", date: null, testedBy: INDICATOR_TEST_ID });
+    else chips.push({ id: "rsi", label: RSI_LABEL, light: "red", value: v.toFixed(0), line: "Between 30 and 50: recent losses outweigh gains.", date: null, testedBy: INDICATOR_TEST_ID });
   }
   // MACD.
   {

@@ -200,7 +200,7 @@ export function snapAt(closes: number[], end: number, market?: number[], marketL
         : marketUp
           ? `${name} is above its 50-day.`
           : `${name} is under its 50-day.`;
-    why = `Price is back at a rising 20-day with RSI in the middle of its range. ${marketNote} This pattern did not beat its own base rate when it was scored (see Tests). It is not a buy.`;
+    why = `Price is back at a rising 20-day with RSI (14, simple averages) in the middle of its range. ${marketNote} This pattern did not beat its own base rate when it was scored (see Tests). It is not a buy.`;
   } else if ((breakout && rsiOk && score >= 5) || rs || washout) {
     pattern = "other-entry";
     title = "Old entry shape";
@@ -210,7 +210,7 @@ export function snapAt(closes: number[], end: number, market?: number[], marketL
     pattern = blown ? "stretched" : "trend-break";
     title = blown ? "Stretched" : "Trend break";
     why = blown
-      ? "Price is far above the 20-day and RSI is extreme. That is a description. Whether it gives the move back was not tested, so this is not a sell call."
+      ? "Price is far above the 20-day and RSI (14, simple averages) is extreme. That is a description. Whether it gives the move back was not tested, so this is not a sell call."
       : "Price is under a 20-day average that has stopped rising. That is a description, not a sell call.";
     score = Math.max(0, 6 - score);
   }
