@@ -7,12 +7,12 @@ import { fillFreePlaces, placesNote, STANCE_MARKETS_SQL, STANCE_TICK_HOURS, STAN
 
 /** The story markets seen in the last STANCE_TICK_HOURS, per venue, newest story first. */
 export async function readStanceMarkets(sql: Sql, now: number): Promise<{ kalshi: StanceMarket[]; polymarket: StanceMarket[] }> {
-  const rows = (await sql.query(STANCE_MARKETS_SQL, [MODEL, CLAIM_VERSION, new Date(now - STANCE_TICK_HOURS * 3_600_000).toISOString()])) as unknown as Array<{ venue: string; id: string; known: number | string | null }>;
+  const rows = (await sql.query(STANCE_MARKETS_SQL, [MODEL, CLAIM_VERSION, new Date(now - STANCE_TICK_HOURS * 3_600_000).toISOString()])) as unknown as Array<{ venue: string; id: string; known: number | string | null; ticked?: boolean | null }>;
   const out = { kalshi: [] as StanceMarket[], polymarket: [] as StanceMarket[] };
   for (const r of rows) {
     const known = Number(r.known);
     if (!Number.isFinite(known)) continue;
-    if (r.venue === "kalshi" || r.venue === "polymarket") out[r.venue].push({ venue: r.venue, id: String(r.id), known });
+    if (r.venue === "kalshi" || r.venue === "polymarket") out[r.venue].push({ venue: r.venue, id: String(r.id), known, ticked: r.ticked === true });
   }
   return out;
 }
@@ -22,15 +22,21 @@ export async function readStanceMarkets(sql: Sql, now: number): Promise<{ kalshi
  * fill them. Reads the strict pairs and the kept tracked list (kv strategy-tracked) without choosing a new one.
  */
 export async function stanceTicksDry(sql: Sql, pairsPerRun: number, now = Date.now()): Promise<{ ok: true; dry: true; on: boolean; note: string }> {
+  const { kIds, pIds } = await quotedIds(sql, pairsPerRun);
+  const story = await readStanceMarkets(sql, now);
+  // As the step: only into a request that goes anyway.
+  const kAdd = kIds.length ? fillFreePlaces(kIds, story.kalshi, now) : [];
+  const pAdd = pIds.length ? fillFreePlaces(pIds, story.polymarket, now) : [];
+  return { ok: true, dry: true, on: STANCE_TICKS_ON, note: `dry run: nothing asked or written; ${placesNote("kalshi", Math.min(kIds.length, 100), story.kalshi, kAdd, now)}; ${placesNote("polymarket", Math.min(pIds.length, 100), story.polymarket, pAdd, now)}; requests per run unchanged (one quote request per exchange)` };
+}
+
+/** The ids the next strategy run's two quote requests carry before any story market (strict pairs and the kept tracked list). */
+export async function quotedIds(sql: Sql, pairsPerRun: number): Promise<{ kIds: string[]; pIds: string[] }> {
   const pairs = (await sql.query(strictPairsSql(pairsPerRun))) as unknown as Array<{ k: string; p: string }>;
   const [kept] = (await sql.query(`select value from kv where key = 'strategy-tracked'`)) as unknown as Array<{ value: unknown }>;
   const v = (typeof kept?.value === "string" ? JSON.parse(kept.value) : kept?.value) as { kalshi?: string[]; polymarket?: Array<{ id: string }> } | undefined;
   const ok = (id: string) => /^[A-Za-z0-9._-]{1,80}$/.test(id);
   const kIds = [...new Set([...pairs.map((p) => String(p.k)), ...(v?.kalshi ?? [])])].filter(ok);
   const pIds = [...new Set([...pairs.map((p) => String(p.p)), ...(v?.polymarket ?? []).map((t) => t.id)])].filter(ok);
-  const story = await readStanceMarkets(sql, now);
-  // As the step: only into a request that goes anyway.
-  const kAdd = kIds.length ? fillFreePlaces(kIds, story.kalshi, now) : [];
-  const pAdd = pIds.length ? fillFreePlaces(pIds, story.polymarket, now) : [];
-  return { ok: true, dry: true, on: STANCE_TICKS_ON, note: `dry run: nothing asked or written; ${placesNote("kalshi", Math.min(kIds.length, 100), story.kalshi, kAdd, now)}; ${placesNote("polymarket", Math.min(pIds.length, 100), story.polymarket, pAdd, now)}; requests per run unchanged (one quote request per exchange)` };
+  return { kIds, pIds };
 }
