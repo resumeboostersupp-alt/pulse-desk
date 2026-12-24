@@ -58,10 +58,10 @@ export async function keptRead<T>(
   name: InputName,
   kept: Kept<T> | undefined,
   now: number,
-  opts: { coolingUntil?: number | null; ok?: (v: T) => boolean },
+  opts: { coolingUntil?: number | null; ok?: (v: T) => boolean; /** audit20: how long this copy is used without asking (default KEEP_MS[name]). */ keepMs?: number },
   read: () => Promise<T>,
 ): Promise<KeptRead<T>> {
-  const young = kept && now - kept.at >= 0 && now - kept.at < KEEP_MS[name];
+  const young = kept && now - kept.at >= 0 && now - kept.at < (opts.keepMs ?? KEEP_MS[name]);
   if (young) return { value: kept.value, at: kept.at, source: "kept", next: kept };
   const fallback = (error?: string, coolUntil?: number): KeptRead<T> =>
     kept && now - kept.at < STALE_MS[name]

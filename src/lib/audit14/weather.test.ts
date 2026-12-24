@@ -99,8 +99,12 @@ function network(opts: { meteoStatus?: () => number } = {}) {
     if (url.host === "api.elections.kalshi.com") {
       const series = url.searchParams.get("series_ticker");
       if (url.pathname.endsWith("/events")) return Response.json({ events: [{ event_ticker: eventId(series ?? "X", day(1)) }] });
+      const market = (ticker: string) => ({ ticker, yes_sub_title: "50° to 51°", yes_bid_dollars: "0.30", yes_ask_dollars: "0.34", last_price_dollars: "0.32", close_time: new Date(now + 2 * 86400_000).toISOString(), strike_type: "between", floor_strike: 50, cap_strike: 51, status: "active" });
+      // audit20: the kept contracts' prices in one batch (audit20/weather-kept.ts).
+      const tickers = url.searchParams.get("tickers");
+      if (tickers) return Response.json({ markets: tickers.split(",").map(market) });
       const ev = url.searchParams.get("event_ticker") ?? "";
-      return Response.json({ markets: [{ ticker: `${ev}-B50.5`, yes_sub_title: "50° to 51°", yes_bid_dollars: "0.30", yes_ask_dollars: "0.34", last_price_dollars: "0.32", close_time: new Date(now + 2 * 86400_000).toISOString(), strike_type: "between", floor_strike: 50, cap_strike: 51 }] });
+      return Response.json({ markets: [market(`${ev}-B50.5`)] });
     }
     if (url.host === "api.weather.gov" && url.pathname.startsWith("/points/")) return Response.json({ properties: { forecastGridData: `https://api.weather.gov/gridpoints/T${url.pathname.slice(8)}` } });
     if (url.host === "api.weather.gov" && url.pathname.startsWith("/gridpoints/")) {
@@ -134,7 +138,8 @@ test("the board: a second read inside the hour asks Open-Meteo and Kalshi's even
     const second = await w.weatherAnswer.compute();
     assert.equal(count("api.open-meteo.com"), 0, "no forecast asked again inside the hour");
     assert.equal(count("/events"), 0);
-    assert.equal(count("/markets"), prices1, "prices are read every time");
+    // audit20: still read every time, now every kept contract in one batched request instead of one list an event.
+    assert.equal(count("/markets"), 1, `prices are read every time, in one batch (was ${prices1} list reads)`);
     assert.equal(count("api.weather.gov/gridpoints"), 0, "the Weather Service's figure is kept an hour");
     assert.ok(second.every((c) => c.days[0]?.nws === 50));
     assert.ok(second.every((c) => c.inputs?.forecast === "kept" && c.inputs.events === "kept"));
