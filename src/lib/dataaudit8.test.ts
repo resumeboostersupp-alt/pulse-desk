@@ -48,10 +48,15 @@ test("H1: the daily check knows a Nasdaq hold is on the refused-host gate (it pa
 
 test("H1: a hold on a gated host is retired by rule (green, a note), never a red or an amber asking a person to act", async () => {
   const { pauseItem } = await import("./health-daily.ts");
-  const it = pauseItem({ key: "catalysts-refusal", source: "Nasdaq upcoming catalysts (earnings dates, dividends, splits, IPOs)", rule: "manual", at: "2026-12-09T05:00:00Z", until: null, hours: 120, active: true, retry: false, connections: ["nasdaq", "nasdaq-analyst-insider"], hosts: [], gated: true });
+  const it = pauseItem({ key: "gdelt-refusal", source: "GDELT news counts", rule: "manual", at: "2026-12-09T05:00:00Z", until: null, hours: 120, active: true, retry: false, connections: [], hosts: ["gdeltproject.org"], gated: true });
   assert.equal(it.level, "green");
   assert.match(it.text, /retired by rule/);
   assert.doesNotMatch(it.text, /until a person clears it/);
+  // audit18 (owner 2026-12-24 "keep holding"): Nasdaq's holds are held, amber, never red, never "until a person clears it".
+  const nasdaq = pauseItem({ key: "catalysts-refusal", source: "Nasdaq upcoming catalysts (earnings dates, dividends, splits, IPOs)", rule: "manual", at: "2026-12-09T05:00:00Z", until: null, hours: 120, active: true, retry: false, connections: ["nasdaq", "nasdaq-analyst-insider"], hosts: [], gated: true });
+  assert.equal(nasdaq.level, "amber");
+  assert.match(nasdaq.text, /held: api\.nasdaq\.com refused since 12-08/);
+  assert.doesNotMatch(nasdaq.text, /until a person clears it|retired/);
 });
 
 test("H2: a hold on one host of the news pipeline's feed list waits for its own retry: amber with the retry day", async () => {

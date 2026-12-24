@@ -64,7 +64,8 @@ test("an owner-paused host reads 'paused (owner 2026-12-24)' in every reader, ne
 });
 
 /** Readers whose Nasdaq words wait on the owner's answer (audit17 owner question 1): they say "retired by rule" today. */
-export const PENDING_HELD = ["source-watch pause", "health-daily.pauseItem"];
+export const PENDING_HELD: string[] = []; // audit18-nasdaq-held.patch: both read held now
+const NOW_HELD = ["source-watch pause", "health-daily.pauseItem"];
 
 test("a refusal the owner keeps held (api.nasdaq.com): every reader names the host and that it is not asked; none says failed", () => {
   const host = "api.nasdaq.com";
@@ -82,6 +83,7 @@ test("a refusal the owner keeps held (api.nasdaq.com): every reader names the ho
     assert.doesNotMatch(text, /\bfailed\b|did not answer/i, `${reader} says: ${text}`);
     assert.match(text, /not asked|no request is made|is not asked/i, `${reader} does not say it is not asked: ${text}`);
     if (PENDING_HELD.includes(reader)) assert.match(text, /retired by rule|held/, `${reader}: ${text}`);
+    if (NOW_HELD.includes(reader)) assert.match(text, /held: api\.nasdaq\.com refused since 12-08 \(owner 2026-12-24: keep holding\)/, `${reader}: ${text}`);
   }
   // The held readers (audit17): the Record tab's scorecard and the Catalysts tab share one sentence.
   for (const kind of NASDAQ_HELD_KINDS) {
@@ -89,5 +91,7 @@ test("a refusal the owner keeps held (api.nasdaq.com): every reader names the ho
     assert.match(String(heldWhy(kind)), /^Held, not failed: api\.nasdaq\.com refused this site on 2026-12-08/);
   }
   // Every reader in PENDING_HELD is one of the readers checked here (a reader dropped from the list must say held).
-  for (const r of PENDING_HELD) assert.ok(r in words, r);
+  for (const r of [...PENDING_HELD, ...NOW_HELD]) assert.ok(r in words, r);
+  // The daily check's Nasdaq hold is amber, never green-and-quiet, never red.
+  assert.equal(pauseItem(pause([host])).level, "amber");
 });

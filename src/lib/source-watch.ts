@@ -5,6 +5,7 @@
 // not start again by itself, or when a reader that pauses itself for a day has done so on 3 of the last 5 days.
 // Anything newer, and any key not set, is listed as WATCH and raises no alarm.
 import { gatedHost, gateWords, OWNER_PAUSE_WORDS } from "./ingest/refused-hosts.ts";
+import { heldWords, nasdaqHeldPause, NASDAQ_HOST } from "./audit17/nasdaq-held.ts";
 import { CONNECTIONS, type ConnReport, type ConnState } from "./connections.ts";
 
 export type SourceHistoryEntry = {
@@ -379,7 +380,9 @@ export function judgeSources(history: SourceHistory, pauses: Pause[], now: numbe
       // Paused by us: the host refused this site and is on the gate, so nothing is sent to it. Amber, never an alarm.
       // dataaudit8 H1: retired by rule, a note, nothing for a person to do.
       // audit18: a pause whose hosts are all the owner's (EIA, 2026-12-24) is named as the owner's pause, not a refusal.
-      if ((p.hosts?.length ?? 0) > 0 && p.hosts!.every((h) => gatedHost(h)?.ownerPause)) watch.push({ id: p.key, name: p.source, text: `${p.source}${who}: ${OWNER_PAUSE_WORDS}. No request is made to ${p.hosts!.join(", ")} by any route until the owner lifts the pause.` });
+      // audit18 (owner 2026-12-24 "keep holding"): a Nasdaq hold reads held, as the Record and Catalysts tabs say.
+      if (nasdaqHeldPause(p)) watch.push({ id: p.key, name: p.source, text: `${p.source}${who}: ${heldWords("", NASDAQ_HOST)} (owner 2026-12-24: keep holding). No request is made to it by any route until the owner clears it.` });
+      else if ((p.hosts?.length ?? 0) > 0 && p.hosts!.every((h) => gatedHost(h)?.ownerPause)) watch.push({ id: p.key, name: p.source, text: `${p.source}${who}: ${OWNER_PAUSE_WORDS}. No request is made to ${p.hosts!.join(", ")} by any route until the owner lifts the pause.` });
       else watch.push({ id: p.key, name: p.source, text: `${p.source}${who}: retired by rule. The host refused this site ${span(p.hours)} ago and is on the refused list, so no request is made to it by any route.` });
       continue;
     }

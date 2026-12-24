@@ -5,6 +5,7 @@
 // Every figure shown is a number the facts hold; a missing one reads "–", never NaN, undefined or Invalid Date.
 import { noteState, splitFailures } from "./collector-budget.ts";
 import { gatedHost, OWNER_PAUSE_WORDS } from "./ingest/refused-hosts.ts";
+import { heldWords, nasdaqHeldPause, NASDAQ_HOST } from "./audit17/nasdaq-held.ts";
 import { closesLine } from "./closes-daily.ts";
 import { RUN_LIMIT_MIN, PRICE_LIMIT_MIN } from "./health.ts";
 import { lastClosedSession, previousSession, weekdaysBetween } from "./nyse-calendar.ts";
@@ -600,6 +601,8 @@ export function redSince(log: DailyLogEntry[], h: DailyHealth): Record<string, s
  */
 export function pauseItem(pz: Pause): { level: Level; text: string } {
   if (pz.gated && (pz.hosts?.length ?? 0) > 0 && pz.hosts!.every((h) => gatedHost(h)?.ownerPause)) return { level: "green", text: `${pz.source}: ${OWNER_PAUSE_WORDS}. ${pz.hosts!.join(", ")} is not asked by any route until the owner lifts the pause; nothing else waits on a person.` };
+  // audit18 (owner 2026-12-24 "keep holding", audit17 owner question 1 answered yes): a Nasdaq hold reads held, amber.
+  if (pz.gated && nasdaqHeldPause(pz)) return { level: "amber", text: `${pz.source}: ${heldWords("", NASDAQ_HOST)} (owner 2026-12-24: keep holding). No request is made to it by any route until the owner clears it; its records are held until then.` };
   if (pz.gated) return { level: "green", text: `${pz.source}: retired by rule. Its host refused this site ${ageText(pz.hours)} ago and is on the refused list, so no request is made to it by any route; nothing waits on a person.` };
   const retryAt = Date.parse(pz.at) + RETRY_DAYS * 24 * 3600_000;
   if (pz.waitsForRetry && pz.rule === "manual" && !pz.until && (pz.hosts?.length ?? 0) > 0 && Number.isFinite(retryAt)) {

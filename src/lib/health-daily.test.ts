@@ -320,8 +320,9 @@ test("sources: a manual hold on a host on the refused-host gate is amber, as the
     { key: "options-refusals", source: "Option chain readers (Cboe, OCC)", rule: "manual", at: minsAgo(60 * 30), until: null, hours: 30, active: true, retry: false, connections: ["occ"] },
   ];
   const h = judgeDaily(f);
-  // dataaudit8 H1 (owner 12-14): retired by rule, a green note, no longer amber.
-  assert.ok(ids(h, "green").includes("pause-analyst-insider-refusal"));
-  assert.match(h.items.find((i) => i.id === "pause-analyst-insider-refusal")!.text, /retired by rule\. Its host refused this site 27 hours ago and is on the refused list/);
+  // dataaudit8 H1 (owner 12-14) made it a green "retired by rule"; audit18 (owner 2026-12-24 "keep holding"): Nasdaq's
+  // holds read held, amber, as the Record and Catalysts tabs say.
+  assert.ok(ids(h, "amber").includes("pause-analyst-insider-refusal"));
+  assert.match(h.items.find((i) => i.id === "pause-analyst-insider-refusal")!.text, /held: api\.nasdaq\.com refused since 12-08 \(owner 2026-12-24: keep holding\)/);
   assert.ok(ids(h, "red").includes("pause-options-refusals"), "a hold on a host not on the gate still turns red after a day");
 });

@@ -21,6 +21,17 @@ export const NASDAQ_HELD_KINDS: readonly string[] = [
 ];
 export const NASDAQ_HOST = "api.nasdaq.com";
 
+/**
+ * audit18 (owner question 1 of audit17, answered yes): the daily check's and the source watch's Nasdaq holds. Their
+ * pause records name the host (hosts) or, where the record is not host-keyed, are these keys.
+ */
+export const NASDAQ_PAUSE_KEYS: readonly string[] = ["catalysts-refusal", "cheap-growth-refusal", "analyst-insider-refusal"];
+/** Whether a gated pause holds api.nasdaq.com only (and the host is still gated). */
+export function nasdaqHeldPause(p: { key: string; hosts?: readonly string[] }): boolean {
+  const only = (p.hosts?.length ?? 0) > 0 ? p.hosts!.every((h) => h.toLowerCase() === NASDAQ_HOST) : NASDAQ_PAUSE_KEYS.includes(p.key);
+  return only && gatedHost(NASDAQ_HOST) != null;
+}
+
 /** "12-08" from "2026-12-08"; the whole string when it is not a date. */
 const monthDay = (since: string | undefined) => (since && /^\d{4}-\d{2}-\d{2}$/.test(since) ? since.slice(5) : since ?? "an earlier day");
 
