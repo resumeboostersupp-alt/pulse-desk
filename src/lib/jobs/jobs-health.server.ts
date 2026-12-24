@@ -38,7 +38,8 @@ export async function jobsBlock(sql: Sql, now = Date.now()): Promise<JobsBlock |
        from job_runs where job ~ '^(grade|settle) ' and slot > now() - interval '7 days' group by job`,
     );
     const [shadow] = await sql.query<ShadowRow>(
-      `select count(*)::int as windows, count(*) filter (where status = 'degraded')::int as "wouldSkip", to_char(min(slot) at time zone 'UTC', ${ISO}) as "firstSlot"
+      `select count(*)::int as windows, count(*) filter (where status = 'degraded')::int as "wouldSkip", to_char(min(slot) at time zone 'UTC', ${ISO}) as "firstSlot",
+         (select substring(r.note from 'host lock: .*$') from job_runs r where r.job = 'shadow:grading' and r.note like '%host lock:%' order by r.slot desc limit 1) as "lastLock"
        from job_runs where job = 'shadow:grading' and slot > now() - interval '14 days'`,
     );
     const undeclared = await sql.query<UndeclaredRow>(

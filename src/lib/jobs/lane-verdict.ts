@@ -28,7 +28,21 @@ export type LaneVerdict = {
   skipped: string[];
   /** Steps that ran, with a part of their own cut short by that part's share of time. */
   cutShort: Array<{ step: string; part: string }>;
+  /**
+   * audit18: steps that ran and stopped short for any other reason their note gives (a pause, a partial read, a wait),
+   * with the clause that says so. The 04:30Z feeds window of 2026-12-24 was "degraded" with nothing named in its
+   * summary: the degraded step was in none of the lists above. Optional, so stored verdicts and older readers stand.
+   */
+  stoppedShort?: Array<{ step: string; why: string }>;
 };
+
+/** The clause of a degraded note that makes it degraded (its first "; "-part that is), short, for a lane summary. */
+export function degradedClause(note: string): string {
+  const parts = String(note ?? "").replace(/ \(\d+(?:\.\d+)? s\)$/, "").split(/;\s+| · /);
+  const hit = parts.find((part) => noteState(part) === "degraded") ?? parts[0] ?? "";
+  // "skipped:" is the lane summary's own list word (jobs-health.ts skippedFrom), so it is not repeated inside a reason.
+  return hit.replace(/skipped:/gi, "skipped").replace(/\s+/g, " ").trim().slice(0, 80);
+}
 
 /** The part of a note that ran out of time, by the words before "skipped: out of time" (or the clause around it). */
 export function outOfTimePart(note: string): string | null {
@@ -42,7 +56,7 @@ export function skippedWhole(name: string, note: string): boolean {
 }
 
 export function laneVerdict(steps: readonly LaneStepNote[], threw = false): LaneVerdict {
-  const out: LaneVerdict = { status: "ok", fresh: [], held: [], skipped: [], cutShort: [] };
+  const out: LaneVerdict = { status: "ok", fresh: [], held: [], skipped: [], cutShort: [], stoppedShort: [] };
   let degraded = false;
   for (const s of steps) {
     const note = String(s.note ?? "");
@@ -65,6 +79,7 @@ export function laneVerdict(steps: readonly LaneStepNote[], threw = false): Lane
       }
     } else if (state === "degraded") degraded = true;
     if (/out of time/i.test(note)) out.cutShort.push({ step: s.name, part: outOfTimePart(note) ?? "a part" });
+    else if (state === "degraded") out.stoppedShort!.push({ step: s.name, why: degradedClause(note) });
   }
   out.status = threw || out.fresh.length ? "failed" : degraded || out.cutShort.length ? "degraded" : "ok";
   return out;
@@ -76,6 +91,7 @@ export function verdictWords(v: LaneVerdict): string {
   if (v.skipped.length) parts.push(`skipped: ${v.skipped.join(", ")}`);
   else parts.push("none skipped");
   if (v.cutShort.length) parts.push(`cut short: ${v.cutShort.map((c) => `${c.step} (${c.part})`).join(", ")}`);
+  if (v.stoppedShort?.length) parts.push(`stopped short: ${v.stoppedShort.map((c) => `${c.step} (${c.why})`).join(", ")}`);
   if (v.held.length) parts.push(`held by a standing refusal: ${v.held.map((h) => h.step).join(", ")} (${[...new Set(v.held.map((h) => h.host))].join(", ")})`);
   if (v.fresh.length) parts.push(`failed: ${v.fresh.map((f) => f.step).join(", ")}`);
   return parts.join("; ");
@@ -100,6 +116,8 @@ export type LaneWindowCheck = {
   stopped?: { byHost: boolean; inSteps: string[]; /** Each of the window's step rows: seconds after the lane started, how long, its status. */ timeline: Array<{ step: string; startS: number | null; seconds: number | null; status: string }> };
   /** audit17: leases this window's run took over unreleased, from its own note (lanes write it from 2026-12-24). */
   takeovers?: { count: number; from: string };
+  /** audit18: leases it took that an earlier window's run had left (stale: no request under them), not takeovers. */
+  staleTaken?: { count: number; from: string };
   /** The stored step notes judged by today's rule. */
   now: LaneVerdict;
   /** Whether the integrator's back-off rule (a lane's last run failed) would fire on this window under today's rule. */
@@ -130,7 +148,15 @@ export function replayLaneRows(rows: readonly StoredLaneRow[]): LaneWindowCheck[
         .map((r) => ({ step: r.job, startS: r.startedAt && Number.isFinite(t0) ? Math.round((Date.parse(r.startedAt) - t0) / 100) / 10 : null, seconds: r.ms == null ? null : Math.round(Number(r.ms) / 100) / 10, status: r.status === "claimed" && r.killed ? "stopped by the host" : r.status }))
         .sort((a, b) => (a.startS ?? 1e9) - (b.startS ?? 1e9));
       const taken = /(\d+) leases? taken over unreleased \(([^)]*)\)/.exec(String(w.note ?? ""));
-      const takeovers = taken ? { count: Number(taken[1]), from: taken[2] } : undefined;
+      // audit18 (coordinator 08:04Z 2026-12-24): a lease "taken over" from a holder whose run began before this window did
+      // was a stale lease of an earlier run (the 07:30Z window's six were the 05:00Z bets lane's, stopped by the host 2.5
+      // hours before): no request was under it. Lanes hold leases only inside their own window, so such an entry is
+      // replayed as stale, not as a takeover. Lanes written after audit18 name these "stale" themselves.
+      const parts = taken ? taken[2].split(/;\s*/).filter(Boolean) : [];
+      const staleParts = parts.filter((part) => staleEntry(part, w.slot));
+      const live = parts.filter((part) => !staleEntry(part, w.slot));
+      const takeovers = live.length ? { count: live.length, from: live.join("; ") } : undefined;
+      const staleTaken = staleParts.length ? { count: staleParts.length, from: staleParts.join("; ") } : undefined;
       return {
         lane,
         slot: w.slot,
@@ -140,9 +166,20 @@ export function replayLaneRows(rows: readonly StoredLaneRow[]): LaneWindowCheck[
         wouldBackOff: now.status === "failed" || !!takeovers,
         ...(byHost || inSteps.length ? { stopped: { byHost, inSteps, timeline } } : {}),
         ...(takeovers ? { takeovers } : {}),
+        ...(staleTaken ? { staleTaken } : {}),
       };
     })
     .sort((a, b) => (a.slot < b.slot ? 1 : a.slot > b.slot ? -1 : a.lane.localeCompare(b.lane)));
+}
+
+/**
+ * audit18: whether a "<host> from <holder>" entry names a holder whose run began before the window `slot` did (its
+ * "@<ms since epoch>" stamp more than a minute before the slot): that lease was an earlier run's, left unreleased.
+ */
+export function staleEntry(entry: string, slot: string): boolean {
+  const m = /@(\d{12,14})\b/.exec(entry);
+  const at = Date.parse(slot);
+  return !!m && Number.isFinite(at) && Number(m[1]) < at - 60_000;
 }
 
 /** The re-enable check's answer: every replayed window clear of new failures. */

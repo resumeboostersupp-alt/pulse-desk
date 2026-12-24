@@ -165,7 +165,8 @@ export async function runLane(lane: Lane, opts: { source: string; force?: boolea
     } else {
       try {
         const stepUntil = plan.until;
-        note = await stepScope.run(used, () => (name === BETS_STEP ? runBets(false, Math.min(Date.now() + BETS_RUN_MS, deadline)).then((r) => r.note) : steps[name](stepUntil)));
+        // audit18: the step's shared-host requests are named under it in the lane's lease counts ("held longest").
+        note = await stepScope.run(used, () => leases.withLeaseStep(name, () => (name === BETS_STEP ? runBets(false, Math.min(Date.now() + BETS_RUN_MS, deadline)).then((r) => r.note) : steps[name](stepUntil))));
       } catch (error) {
         thrown = true;
         threw = true;
@@ -248,7 +249,7 @@ export async function runLane(lane: Lane, opts: { source: string; force?: boolea
  * The shadow week (owner D9): after /api/tick's grading-only run of the single collector, replays its graders through
  * the lane plan with the times they took and keeps the step-by-step result as a "shadow:grading" row. Never throws.
  */
-export async function recordShadowGrading(sql: Sql, timings: ReadonlyArray<{ name: string; startMs: number; ms: number; note: string }>, at = Date.now()): Promise<string> {
+export async function recordShadowGrading(sql: Sql, timings: ReadonlyArray<{ name: string; startMs: number; ms: number; note: string }>, at = Date.now(), /** audit18: the grading run's host lock note (host-lease.server.ts leaseNote), kept on the row. */ lock: string | null = null): Promise<string> {
   try {
     const { collectorSteps } = await import("../ledger.server.ts");
     const compare = shadowGradeCompare(timings, Object.keys(collectorSteps(sql, {}).steps));
@@ -257,7 +258,7 @@ export async function recordShadowGrading(sql: Sql, timings: ReadonlyArray<{ nam
     const slot = windowSlot(at);
     const holder = `shadow@${at}`;
     if (!(await claimJob(sql, { job: "shadow:grading", slot, lane: "grade", holder, leaseMs: 60_000 }))) return "shadow comparison already kept for this window";
-    const note = `lane plan: ${compare.length - starved.length} of ${compare.length} grading steps would run${starved.length ? `; would skip ${starved.join(", ")}` : ""}; the collector skipped ${collectorSkipped.length}${collectorSkipped.length ? ` (${collectorSkipped.join(", ")})` : ""}`;
+    const note = `lane plan: ${compare.length - starved.length} of ${compare.length} grading steps would run${starved.length ? `; would skip ${starved.join(", ")}` : ""}; the collector skipped ${collectorSkipped.length}${collectorSkipped.length ? ` (${collectorSkipped.join(", ")})` : ""}${lock ? `; the grading run's ${lock}` : ""}`;
     await finishJob(sql, { job: "shadow:grading", slot, holder, status: starved.length ? "degraded" : "ok", ms: 0, note, detail: compare });
     return note;
   } catch (error) {

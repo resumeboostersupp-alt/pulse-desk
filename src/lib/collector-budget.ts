@@ -199,6 +199,10 @@ export function runState(notes: string[], threw: boolean): NoteState {
 
 /** The step a note belongs to: "<step> failed: …" names it whole; other notes are cut at their first colon, verb or count. */
 export function stepOfNote(note: string): string {
+  // audit18 (weak4 W5's carried item): the crowd grader writes "crowd graded N ..." and the daily ledger's crowd writer
+  // "crowd N; ...": both were named "crowd", so health and the daily check filed the grader's stops under the writer.
+  // The grader is the step "grade crowd" (its budget and scorecard name), and is named so.
+  if (/^crowd graded\b/i.test(String(note ?? ""))) return "grade crowd";
   const named = /^([a-z][a-z0-9 -]*?) (?:skipped|failed):/i.exec(note);
   return (named ? named[1] : note.replace(/^([a-z][a-z0-9 -]*?)(:|\s(stored|failed|skipped|stopped|refused|paused|graded|grading|\d)).*$/i, "$1")).trim().slice(0, 40) || "a step";
 }

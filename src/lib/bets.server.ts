@@ -6,7 +6,7 @@ import { spellCities } from "@/lib/bet-media/teams";
 import { rungOf, easierOf, type Rung, quoteOf, kalshiSeriesRate, applySeriesFees, fromKalshi, fromPolymarket, polymarketFeeRate, sureRecord, type Bet, type GradedMark, type SureBand } from "@/lib/bets";
 import type { Sql } from "@/lib/db";
 import { GAP_PAIRS_SQL } from "@/lib/bet-gap-sql";
-import { crossLegs, fieldAtSets, fieldFee, ladderFee } from "@/lib/bets-strategy";
+import { crossLegs, fieldAtSets, fieldFee, ladderFee, legFee } from "@/lib/bets-strategy";
 import { cashEarned, ruleFlags, rulesDiffer, walkPair, type Leg, type Level, type Step } from "@/lib/gap-math";
 import { fieldComplete, fieldLocked, findDeadlinePairs, findFieldYes, findThresholdPairs, pairLocked, type LockedRow, type StoredBet } from "@/lib/mispriced";
 import { asOfFor, BET_FIELDS_STATE_KEY, cleanBets, emptyRead, FIELD_RULE_SQL, eventsRead, fieldsDue, fieldsFresh, isBetFieldsState, type BetFieldsState, EXCHANGE_HOST, exchangeRefusals, getJson as fetchJson, gradeChecks, gradeRows, isCover, overdueSql, recheckSql, isRefusal, kalshiStep, keptPause, keyHost, mayPrunePass, notePause, openOnExchange, parseKept, pastCeiling, pausesNow, polymarketGradeUrl, readKalshiMarkets, readPolymarketMarkets, staleListedIds, timeLeft } from "@/lib/bets-guard";
@@ -1009,7 +1009,10 @@ async function checkLive(pairs: CrossGap[], cash: CashRate | null, deadline = Da
     const gap = way.noBid - way.yesAsk;
     const kalshiPrice = way.cheap === "kalshi" ? way.yesAsk : 1 - way.noBid;
     const polyPrice = way.cheap === "kalshi" ? 1 - way.noBid : way.yesAsk;
-    const fees = a.rate * kalshiPrice * (1 - kalshiPrice) + b.rate * polyPrice * (1 - polyPrice);
+    // audit18: the live one-contract figure by the same published fee rule as the stored list (bets-strategy.ts legFee:
+    // Kalshi's order fee rounded up to the cent, Polymarket's listed rate), as crossLegs does. It charged both rates
+    // unrounded, so a live check could show "+0.4c" on prices the list, and the exchange, call eaten by fees.
+    const fees = legFee("kalshi", kalshiPrice, a.rate) + legFee("polymarket", polyPrice, b.rate);
     // Where a whole book was not read, the one level known is the top: its price and the size standing at it.
     const top = (price: number, amount: number | null): Level[] => (amount != null ? [{ price, size: amount }] : []);
     const yesSide = way.cheap === "kalshi" ? a : b;

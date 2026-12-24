@@ -12,15 +12,20 @@ export type Leg = { levels: Level[]; rate: number; roundUp: boolean };
 export type Step = { pairs: number; outlay: number; profit: number };
 export type Walk = { pairs: number; outlay: number; fees: number; profit: number; steps: Step[] };
 
-const fee = (leg: Leg, price: number, shares: number) => {
-  const raw = leg.rate * price * (1 - price) * shares;
-  return leg.roundUp ? Math.ceil(raw * 100 - 1e-9) / 100 : raw;
-};
+/** A leg's fee on `raw` dollars of rate × price × (1 − price) × shares: Kalshi's rounded up to the cent once an order. */
+const orderFee = (leg: Leg, raw: number) => (leg.roundUp ? Math.max(0, Math.ceil(raw * 100 - 1e-9)) / 100 : raw);
 
 /**
  * Buys "yes" down one book and "no" down the other, a pair at a time, for as long as a pair still costs
  * less than the dollar it pays after both fees. Each pair pays exactly one dollar whichever way the
  * question ends, so the profit is the pairs bought less everything paid for them.
+ *
+ * audit18: the fees are costed at the walked size: each leg is ONE order for all the pairs walked (as the one-winner
+ * field is since audit17, bets-strategy.ts fieldAtSets), so Kalshi's round-up to the cent is paid once a leg, on the
+ * whole order. Before, each stretch of the books (a new price on either side) was charged as an order of its own and
+ * rounded up on its own: a walk across five price levels paid up to five round-ups a leg, which can end a walk early
+ * (a stretch "eaten" by its own round-up) and understates what the depth on offer leaves. A stretch is now taken while
+ * what it adds to both orders' fees still leaves it paying for itself.
  */
 export function walkPair(yes: Leg, no: Leg): Walk {
   const sorted = (leg: Leg) => leg.levels.filter((l) => l.price > 0 && l.price < 1 && l.size >= 1).map((l) => ({ price: l.price, size: Math.floor(l.size) })).sort((a, b) => a.price - b.price);
@@ -29,9 +34,15 @@ export function walkPair(yes: Leg, no: Leg): Walk {
   const out: Walk = { pairs: 0, outlay: 0, fees: 0, profit: 0, steps: [] };
   let i = 0;
   let j = 0;
+  // Each leg's running rate × price × (1 − price) × shares, for its one order.
+  let rawYes = 0;
+  let rawNo = 0;
   while (i < a.length && j < b.length) {
     const take = Math.min(a[i].size, b[j].size);
-    const fees = fee(yes, a[i].price, take) + fee(no, b[j].price, take);
+    const nextYes = rawYes + yes.rate * a[i].price * (1 - a[i].price) * take;
+    const nextNo = rawNo + no.rate * b[j].price * (1 - b[j].price) * take;
+    // What this stretch adds to the two orders' fees (the round-up falls on the whole order, not on the stretch).
+    const fees = orderFee(yes, nextYes) - orderFee(yes, rawYes) + (orderFee(no, nextNo) - orderFee(no, rawNo));
     const cost = take * (a[i].price + b[j].price) + fees;
     // A stretch that does not pay for itself ends the walk: every later one costs more.
     if (!(take - cost > 1e-9)) break;
@@ -40,6 +51,8 @@ export function walkPair(yes: Leg, no: Leg): Walk {
     out.fees += fees;
     out.profit += take - cost;
     out.steps.push({ pairs: out.pairs, outlay: out.outlay, profit: out.profit });
+    rawYes = nextYes;
+    rawNo = nextNo;
     a[i].size -= take;
     b[j].size -= take;
     if (a[i].size < 1) i += 1;
