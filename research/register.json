@@ -10500,6 +10500,36 @@
       "lookahead": "Removes a latent one: a split after the entry can no longer change a name's cost.",
       "expected": "No stored row changes (no record exists).",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-24-sig5-si-change-cost-close' (amendment, running)."
+    },
+    {
+      "id": "2026-12-24-sig6-monthly-on-time",
+      "registered": "2026-12-24",
+      "registeredAt": "2026-12-24T12:55Z",
+      "family": "sig6-2026-12-24",
+      "planItem": "sig6 round 6 (brief item 5: the model portfolio's own month-end at New Year). Clarifying amendment, entered before any affected row has an outcome (the model portfolio's only row, 2026-11, and the Plays record's two rows, 2026-10 and 2026-11, are all ungraded at 2026-12-24 11:36Z).",
+      "amends": "2026-12-02-model-stock-portfolio (forward: 'the holdings are written down at each month-end before the next month's prices exist'), made checkable. The Plays page's top-tenth record (estimates kind 'factor', written by the same month-end ranking and shown with the rankings; no register entry of its own) takes the same rule.",
+      "defect": "Nothing checks the registered 'before the next month's prices exist'. The model portfolio's step has no latest time (it acts whenever the ranking for the month just ended appears), and the Plays list is written on the first day its ranking runs. The model portfolio's first row, 2026-11, was written 2026-12-02T19:33Z (the day the portfolio was built), after December's first two sessions had traded; the Plays 2026-10 list was written 2026-11-30T15:09Z, during November's last session, and is graded on November's move. The Portfolio page says each month's holdings are written before the next month's prices exist.",
+      "rule": "A month-end row counts in its record's tally only when its stored write time (estimates.made_at, set by the database) is before 13:30 UTC on the next month's first NYSE session (src/lib/nyse-calendar.ts; the same cut-off as 2026-12-24-sig5-picks-first-session-deadline). A row written later is still graded and shown month by month, marked 'written late, not counted', and named on the page with the day it was written. A row whose write time cannot be read is counted as before.",
+      "effective": "From a deploy carrying this entry. Model portfolio: 2026-11 is shown, not counted. Plays: 2026-10 is not counted; 2026-11 (written 2026-12-01T00:07Z) counts.",
+      "unchanged": "The rule, the ranking, slots, costs, the yardstick, how a month is graded, the 24-month void, the 36-month judgement and its bar; the Plays list's grading.",
+      "lookahead": "Removes one: a month whose holdings were fixed after part of the graded month had traded no longer counts.",
+      "expected": "Written first: the model portfolio's forward tally loses 1 month (2026-11, not graded yet), so its 24 counted months arrive one month later; the Plays record counts 1 of its 2 months. No graded row changes (none is graded). Every later month-end written on 1 January to its first session, as the step runs, counts as before.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-24-sig6-monthly-on-time' (amendment, running)."
+    },
+    {
+      "id": "2026-12-24-sig6-windows-from-registration",
+      "registered": "2026-12-24",
+      "registeredAt": "2026-12-24T12:55Z",
+      "family": "sig6-2026-12-24",
+      "planItem": "sig6 round 6 (break-it: rows written after the prices they are graded on; the 12:00Z read of /api/collect?show=buying-window). Clarifying amendment, entered before any buying window is graded (0 of 214 at 2026-12-24 11:36Z; the first END is 2027-01-05).",
+      "amends": "2026-12-07-buying-windows-forward ('FORWARD from the first collector run after this entry (sessions from 2026-12-07)'): which windows each signal's own line on the Buying windows tab counts.",
+      "defect": "54 windows with opening session D = 2026-12-04 (a Friday, before the record began) were written on 2026-12-07 at 17:29 UTC, three hours into the 12-07 session, and are graded from the 12-04 close. The tier lines already keep them apart (first version, 'Opened under the first version'), but each signal's own line on its card ('This signal's windows on this page so far') counts every row of that signal, so these would be the first graded windows it shows (their END is 2027-01-05).",
+      "rule": "A signal's own line counts only windows whose opening session D is 2026-12-07 or later (src/lib/buying-windows.ts FORWARD_FROM). Windows opened earlier stay in the 'Opened under the first version' line and in the closed-window list, as before.",
+      "effective": "From a deploy carrying this entry.",
+      "unchanged": "Which windows open, anchors, ends, grading, the tier lines and their judgement, the 200-window and 40-session bar, 2027-12-31.",
+      "lookahead": "Removes one from the per-signal lines: a window written after part of its first graded session had traded.",
+      "expected": "Written first: each affected signal's line loses its 2026-12-04 windows (54 in all, before any is graded); no tier line, verdict or graded row changes.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-24-sig6-windows-from-registration' (amendment, running)."
     }
   ]
 }
