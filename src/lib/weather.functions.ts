@@ -66,7 +66,10 @@ const CITIES: Array<[string, number, number, "high" | "low", string, string, num
 const FULL_KEEP_MS = 10 * 60 * 1000;
 const PARTIAL_KEEP_MS = 60 * 1000;
 
-type KMarket = { ticker?: string; yes_sub_title?: string; yes_bid_dollars?: string; yes_ask_dollars?: string; last_price_dollars?: string; close_time?: string; strike_type?: string | null; floor_strike?: number | null; cap_strike?: number | null };
+type KMarket = { ticker?: string; yes_sub_title?: string; yes_bid_dollars?: string; yes_ask_dollars?: string; last_price_dollars?: string; close_time?: string; strike_type?: string | null; floor_strike?: number | null; cap_strike?: number | null; status?: string };
+
+/** audit20: an event's contracts from this refresh's one price batch (null: list it as before), and keeping a listed event's. */
+type EventPrices = { batched: (eventId: string) => KMarket[] | null; keep: (eventId: string, markets: KMarket[]) => void; /** the kept close of an event's contracts (ms), or null */ closesAt: (eventId: string) => number | null };
 
 async function json(url: string, ms = 15000): Promise<unknown> {
   const res = await fetch(url, { headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" }, signal: AbortSignal.timeout(ms) });
@@ -170,7 +173,7 @@ const strikeOrder = (m: KMarket) => m.floor_strike ?? (m.cap_strike != null ? m.
 
 
 /** One city: its forecast inputs, its open contracts for the next two days, and the Weather Service's figure. */
-async function readCity(c: number, readAt: string, ask: (path: string) => Promise<unknown>, inputs: BoardInputs): Promise<WeatherCity> {
+async function readCity(c: number, readAt: string, ask: (path: string) => Promise<unknown>, inputs: BoardInputs, prices?: EventPrices): Promise<WeatherCity> {
   const [series, lat, lon, kind, place, station, stdOffset] = CITIES[c];
   const now = Date.parse(readAt);
   const kept = (inputs.cities[series] ??= {});
@@ -180,10 +183,14 @@ async function readCity(c: number, readAt: string, ask: (path: string) => Promis
   };
   // The models, the station's record and the exchange are asked at the same time (audit L11). audit14: each slow input
   // is kept between reads (weather-inputs.ts); the markets' prices below are still read every time.
+  // audit20: the series' event list is kept up to EVENTS_KEEP_MS (audit20/weather-kept.ts eventsKeepMs) while its two
+  // soonest events, the ones the board shows, are both listed and neither has closed; else an hour, as before.
+  const { eventsKeepMs } = await import("@/lib/audit20/weather-kept");
+  const eventsKeep = eventsKeepMs(kept.events?.value ?? null, now, (id) => prices?.closesAt(id) ?? null, eventKey);
   const [forecastRead, missesRead, eventsRead] = await Promise.all([
     keptRead("forecast", kept.forecast, now, { coolingUntil: cooling(FORECAST_HOST), ok: (v) => Object.keys(v).length > 0 }, () => modelsByDay(lat, lon, kind, stdOffset)),
     keptRead("misses", kept.misses, now, { coolingUntil: cooling(RUNS_HOST), ok: (v) => v.length >= 7 }, () => stationMisses(lat, lon, station, kind, stdOffset)),
-    keptRead("events", kept.events, now, { ok: (v) => v.length > 0 }, async () =>
+    keptRead("events", kept.events, now, { ok: (v) => v.length > 0, keepMs: eventsKeep }, async () =>
       ((await ask(`/events?status=open&series_ticker=${series}&limit=8`)) as { events?: Array<{ event_ticker?: string }> }).events?.map((e) => e.event_ticker).filter((id): id is string => !!id) ?? []),
   ]);
   noteCool(FORECAST_HOST, forecastRead);
@@ -211,7 +218,11 @@ async function readCity(c: number, readAt: string, ask: (path: string) => Promis
     if (!day) return null;
     let markets: KMarket[];
     try {
-      markets = (((await ask(`/markets?limit=100&status=open&event_ticker=${eventId}`)) as { markets?: KMarket[] }).markets ?? []).sort((a, b) => strikeOrder(a) - strikeOrder(b));
+      // audit20: the kept contracts' prices from this refresh's one batch (audit20/weather-kept.ts); else listed as before.
+      const batched = prices?.batched(eventId) ?? null;
+      const listed = batched ?? (((await ask(`/markets?limit=100&status=open&event_ticker=${eventId}`)) as { markets?: KMarket[] }).markets ?? []);
+      if (!batched) prices?.keep(eventId, listed);
+      markets = [...listed].sort((a, b) => strikeOrder(a) - strikeOrder(b));
     } catch (error) {
       city.failed = error instanceof Error ? error.message : "Kalshi did not answer";
       return null;
@@ -284,7 +295,54 @@ async function readWeather(): Promise<WeatherCity[]> {
     } catch { /* read every input */ }
   }
   inputs.cool = pruneCool(inputs.cool, Date.parse(readAt));
-  const out = await Promise.all(CITIES.map((_, c) => readCity(c, readAt, ask, inputs)));
+  // audit20: every kept event's open contracts priced in one batch (at most 100 a request) instead of one list read an
+  // event; an event with nothing kept, a copy due again, or a contract the batch did not answer is listed as before.
+  const nowMs = Date.parse(readAt);
+  const { WEATHER_KEPT_KEY, batchPaths, keepFrom, marketsFromBatch, pruneKept, relistDue, reviveKept } = await import("@/lib/audit20/weather-kept");
+  let kept = reviveKept(null);
+  if (sql) {
+    try {
+      const [row] = await sql<{ value: unknown }>`select value from kv where key = ${WEATHER_KEPT_KEY}`;
+      kept = reviveKept(typeof row?.value === "string" ? JSON.parse(row.value) : row?.value);
+    } catch { /* every event is listed */ }
+  }
+  const keptBefore = JSON.stringify(kept);
+  const due = Object.keys(kept).filter((id) => !relistDue(kept[id], nowMs));
+  const byTicker = new Map<string, KMarket>();
+  try {
+    for (const path of batchPaths(due.flatMap((id) => kept[id].tickers))) {
+      const data = (await ask(path)) as { markets?: KMarket[] };
+      for (const m of data.markets ?? []) if (m?.ticker) byTicker.set(m.ticker, m);
+    }
+  } catch {
+    // The batch failed (a refusal, a full queue): every event is listed below, as before.
+    byTicker.clear();
+  }
+  const seen = new Set<string>();
+  const prices: EventPrices = {
+    batched: (eventId) => {
+      seen.add(eventId);
+      return due.includes(eventId) ? marketsFromBatch(kept[eventId], byTicker) : null;
+    },
+    keep: (eventId, markets) => {
+      const k = keepFrom(markets, nowMs);
+      if (k) kept[eventId] = k;
+      else delete kept[eventId];
+    },
+    closesAt: (eventId) => {
+      const t = kept[eventId]?.firstClose ? Date.parse(kept[eventId].firstClose as string) : NaN;
+      return Number.isFinite(t) ? t : null;
+    },
+  };
+  const out = await Promise.all(CITIES.map((_, c) => readCity(c, readAt, ask, inputs, prices)));
+  // Written only when an event was listed again or dropped (most refreshes change nothing kept). A refresh that read no
+  // event at all (Kalshi did not answer the lists) keeps the row as it was.
+  kept = seen.size ? pruneKept(kept, seen) : kept;
+  if (sql && JSON.stringify(kept) !== keptBefore) {
+    try {
+      await sql`insert into kv (key, value, at) values (${WEATHER_KEPT_KEY}, ${JSON.stringify(kept)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+    } catch { /* listed again next time */ }
+  }
   if (sql) {
     try {
       await sql`insert into kv (key, value, at) values (${BOARD_INPUTS_KEY}, ${JSON.stringify(inputs)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
