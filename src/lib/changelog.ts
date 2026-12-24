@@ -9,6 +9,22 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-24",
+    title: "Data end to end, round 1: unknown Polymarket fees no longer read as free, the Live tab after the close and for futures, Wilder's RSI on the Screener, two health checks that never ran",
+    changes: [
+      { kind: "fix", text: "A Polymarket question that charges a fee but lists no readable rate is now costed at Polymarket's highest rate instead of as free, so no after-fees figure is overstated." },
+      { kind: "fix", text: "An opened Kalshi question now shows the same day move as its row in the list, measured between two real quotes." },
+      { kind: "fix", text: "The stake box on an opened question now charges the fee the board charges, including Kalshi's fee-free and half-rate series." },
+      { kind: "fix", text: "Bet volumes read the same way everywhere, so a row no longer shows 1000K or 1K beside 1.4K, and a near-certain chance reads over 99.9% on every page." },
+      { kind: "data", text: "The nightly check of the Fed's noon currency rates now compares them with the site's own stored prices; before, it never found one." },
+      { kind: "data", text: "The daily check that the site's Bitcoin price agrees with Kraken's now runs; it was looking for a price stored under another name." },
+      { kind: "fix", text: "The Live page's tiles now show the day's move after the close and for futures, matching the Stocks and Futures boards." },
+      { kind: "fix", text: "The Screener's RSI is now the same RSI as the market page's signal card and the test behind the RSI under 30 preset." },
+      { kind: "fix", text: "On the Screener, a company with no listed size now sorts last instead of as the smallest company." },
+      { kind: "data", text: "A refused wide scan now pauses until midnight New York time, so it no longer stops the next day's scan." },
+    ],
+  },
+  {
+    date: "2026-12-24",
     title: "Prediction models, round 1: every forecast scored against the price and a base rate, Economy's pick no longer copies the price, a new Weather test version",
     changes: [
       { kind: "fix", text: "An Economy card with no outside source of its own no longer shows the exchange's pick in the \"Our pick\" box; it names the crowd's pick once and says this site has no pick of its own there, so \"Our pick\" always means our own call." },
