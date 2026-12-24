@@ -6,7 +6,7 @@ import { spellCities } from "@/lib/bet-media/teams";
 import { rungOf, easierOf, type Rung, quoteOf, kalshiSeriesRate, applySeriesFees, fromKalshi, fromPolymarket, polymarketFeeRate, sureRecord, type Bet, type GradedMark, type SureBand } from "@/lib/bets";
 import type { Sql } from "@/lib/db";
 import { GAP_PAIRS_SQL } from "@/lib/bet-gap-sql";
-import { crossLegs, fieldAtSets, fieldFee, ladderFee, legFee } from "@/lib/bets-strategy";
+import { crossAtSize, crossLegs, fieldAtSets, fieldFee, ladderFee, legFee, pairContracts } from "@/lib/bets-strategy";
 import { ladderLocked } from "@/lib/audit19/ladder-lock";
 import { ladderLogRow } from "@/lib/audit20/gap-rows";
 import { cashEarned, ruleFlags, rulesDiffer, walkPair, type Leg, type Level, type Step } from "@/lib/gap-math";
@@ -1023,14 +1023,21 @@ async function checkLive(pairs: CrossGap[], cash: CashRate | null, deadline = Da
     const no: Leg = { levels: noSide.buyNo ?? top(1 - way.noBid, way.noSize), rate: noSide.rate, roundUp: way.cheap !== "kalshi" };
     // A pair whose rules name different dates is two bets, and buying both sides of it locks in nothing.
     const walk = gap > 0 && !pair.differs ? walkPair(yes, no) : null;
+    const shares = way.yesSize != null && way.noSize != null ? Math.floor(Math.min(way.yesSize, way.noSize)) : null;
+    // audit20: the one figure, one order a leg of up to 100 contracts, limited by the depth the walk finds (pairContracts).
+    const contracts = pairContracts(walk?.pairs ?? null, shares);
+    const feesAt = legFee("kalshi", kalshiPrice, a.rate, contracts) + legFee("polymarket", polyPrice, b.rate, contracts);
     pair.live = {
       cheap: way.cheap,
       yesAsk: way.yesAsk,
       noCost: 1 - way.noBid,
       gap,
-      fees,
-      net: gap - fees,
-      shares: way.yesSize != null && way.noSize != null ? Math.floor(Math.min(way.yesSize, way.noSize)) : null,
+      fees: feesAt,
+      net: gap - feesAt,
+      contracts,
+      fees1: fees,
+      net1: gap - fees,
+      shares,
       rates: { kalshi: a.rate, polymarket: b.rate },
       walk: walk ? { pairs: walk.pairs, outlay: walk.outlay, fees: walk.fees, profit: walk.profit, steps: walk.steps.slice(0, 40), deep: a.buyYes != null } : null,
       cash: walk && walk.pairs > 0 && cash && pair.years != null ? cashEarned(walk.outlay, cash.rate, pair.years) : null,
@@ -1338,6 +1345,8 @@ export type CrossGap = {
   /** One dollar less that cost, and the same again less Kalshi's standard fee on its side. */
   gap: number;
   net: number;
+  /** audit20: the same pair on a one-contract order a leg; shown only as a hover note when it is eaten and the list's figure pays. */
+  net1?: number;
   /** Years until the later of the two closing dates, and the net gap as a yearly return on the money tied up. */
   years: number | null;
   yearly: number | null;
@@ -1359,9 +1368,14 @@ export type LiveGap = {
   yesAsk: number;
   noCost: number;
   gap: number;
-  /** Both exchanges' fees on one pair at those prices, and the gap less them. */
+  /** Both exchanges' fees a pair at those prices, on one order a leg of `contracts` (audit20), and the gap less them. */
   fees: number;
   net: number;
+  /** audit20: the order size a leg the figure is costed at (up to 100, limited by the depth the walk finds). */
+  contracts?: number;
+  /** audit20: the same on a one-contract order a leg; for the hover note only. */
+  fees1?: number;
+  net1?: number;
   /** How many pairs can be bought at exactly those two prices: the smaller of the two sizes on offer. null when a size was not published. */
   shares: number | null;
   /** Each exchange's fee rate as it publishes it. */
@@ -1417,8 +1431,11 @@ export async function betGaps(sql: Sql, deadline = Date.now() + 40000): Promise<
     // "Yes" where it is cheaper to buy, "no" on the other at one dollar less its bid (bets-strategy.ts crossLegs, audit16).
     const kRate = row.k_rate == null ? null : Number(row.k_rate);
     const pRate = row.p_rate == null ? null : Number(row.p_rate);
-    const { cheap, gap, net } = crossLegs(kBid, kAsk, kRate, pBid, pAsk, pRate);
+    const { cheap, gap, net: net1 } = crossLegs(kBid, kAsk, kRate, pBid, pAsk, pRate);
     if (!(gap > 0)) continue;
+    // audit20: the list's one figure is the board's, one order a leg of 100 contracts (bets-strategy.ts crossAtSize);
+    // the one-contract figure stays as net1, for the hover note only.
+    const net = crossAtSize(kBid, kAsk, kRate, pBid, pAsk, pRate)?.net ?? net1;
     if (gap > SAME_BET_LIMIT) {
       tooWide += 1;
       continue;
@@ -1435,6 +1452,7 @@ export async function betGaps(sql: Sql, deadline = Date.now() + 40000): Promise<
       cost: 1 - gap,
       gap,
       net,
+      net1,
       years,
       // audit19: on the money really tied up, the pair's price AND both fees (1 - net), not the price alone (1 - gap).
       yearly: years != null && net > 0 ? net / (1 - net) / years : null,

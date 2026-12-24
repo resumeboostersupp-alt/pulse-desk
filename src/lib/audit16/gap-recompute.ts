@@ -2,7 +2,7 @@
 // (bets-strategy.ts crossLegs, pairBest, fieldFee) against plain SQL with the exchanges' published fees
 // (gap-recompute.server.ts), and the one-winner fields' figure before audit16 (Kalshi's rate unrounded, Polymarket free)
 // beside the published one. Pure: gap-recompute.test.ts pins it on made-up rows, the server half reads the stored ones.
-import { crossLegs, fieldFee, pairBest } from "../bets-strategy.ts";
+import { crossAtSize, crossLegs, fieldFee, pairBest } from "../bets-strategy.ts";
 
 /** One stored cross pair with SQL's figures: net after one-contract fees (the list) and pays after 100-contract fees (the board). */
 export type GapPairRow = { kId: string; pId: string; kBid: number; kAsk: number; kRate: number | null; pBid: number; pAsk: number; pRate: number | null; sqlNet1: number; sqlPays100: number };
@@ -20,6 +20,12 @@ export type GapCheck = {
    * many pairs leave money on one figure and not the other, with up to 12 examples: the evidence for which to show.
    */
   sizes: { listPays: number; boardPays: number; disagree: number; examples: Array<{ kId: string; pId: string; net1: number; pays100: number }> };
+  /**
+   * audit20 (owner 2026-12-24: one figure): the list's figure (crossAtSize, one order a leg of 100) against the board's
+   * (pairBest at 100) on every gapped pair. Both are the same function now, so `differ` is 0 unless one of them moves.
+   * `sizes` above stays the one-contract evidence (listPays there counts the hover note's figure).
+   */
+  oneFigure: { checked: number; differ: number };
 };
 
 /** A thousandth of a cent: float sums differ below it. */
@@ -29,6 +35,7 @@ export function compareGaps(pairs: readonly GapPairRow[], fields: readonly Field
   const mismatches: GapCheck["mismatches"] = [];
   const sizes: GapCheck["sizes"] = { listPays: 0, boardPays: 0, disagree: 0, examples: [] };
   let gapped = 0;
+  const oneFigure = { checked: 0, differ: 0 };
   for (const r of pairs) {
     const list = crossLegs(r.kBid, r.kAsk, r.kRate, r.pBid, r.pAsk, r.pRate);
     const best = pairBest({ venue: "kalshi", bid: r.kBid, ask: r.kAsk, feeRate: r.kRate }, { venue: "polymarket", bid: r.pBid, ask: r.pAsk, feeRate: r.pRate }, 100);
@@ -42,7 +49,11 @@ export function compareGaps(pairs: readonly GapPairRow[], fields: readonly Field
     }
     if (list.gap > 0) {
       gapped++;
-      if (!(Math.abs(list.net - r.sqlNet1) <= GAP_TOL)) mismatches.push({ kId: r.kId, pId: r.pId, what: "list net", page: list.net, recomputed: r.sqlNet1 });
+      // audit20: the list shows the 100-contract figure, so its SQL twin is the 100-contract one.
+      const shown = crossAtSize(r.kBid, r.kAsk, r.kRate, r.pBid, r.pAsk, r.pRate)?.net ?? list.net;
+      if (!(Math.abs(shown - r.sqlPays100) <= GAP_TOL)) mismatches.push({ kId: r.kId, pId: r.pId, what: "list net", page: shown, recomputed: r.sqlPays100 });
+      oneFigure.checked++;
+      if (!(best != null && Math.abs(shown - best.pays) <= GAP_TOL)) oneFigure.differ++;
     }
     const board = pairBest({ venue: "kalshi", bid: r.kBid, ask: r.kAsk, feeRate: r.kRate }, { venue: "polymarket", bid: r.pBid, ask: r.pAsk, feeRate: r.pRate }, 100);
     if (board && !(Math.abs(board.pays - r.sqlPays100) <= GAP_TOL)) mismatches.push({ kId: r.kId, pId: r.pId, what: "board pays", page: board.pays, recomputed: r.sqlPays100 });
@@ -60,5 +71,5 @@ export function compareGaps(pairs: readonly GapPairRow[], fields: readonly Field
     if (net > 1e-9) now++;
     if (f.oldNet > 1e-9 && !(net > 1e-9) && examples.length < 12) examples.push({ venue: f.venue, event: f.event.slice(0, 80), oldNet: f.oldNet, net });
   }
-  return { pairs: pairs.length, gapped, mismatches: mismatches.slice(0, 50), fields: { checked: fields.length, mismatches: fm.slice(0, 50), shownPayingBefore: before, payingNow: now, examples }, sizes };
+  return { pairs: pairs.length, gapped, mismatches: mismatches.slice(0, 50), fields: { checked: fields.length, mismatches: fm.slice(0, 50), shownPayingBefore: before, payingNow: now, examples }, sizes, oneFigure };
 }
