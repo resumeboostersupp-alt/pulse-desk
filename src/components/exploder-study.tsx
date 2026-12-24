@@ -666,9 +666,10 @@ function Strongest() {
       <p className="mb-2 text-muted">
         Picked after the fact, one per stock, by the size of the rise. This shows what the repeated conditions looked like before real explosions; it says nothing about the many stocks that looked the same and fell. Prices are split-adjusted, so an old price can be far from what traded that day.
       </p>
-      <div className="overflow-x-auto">
+      {/* tabs40: 30 two-line rows, 1,618 px at 1440 (local): the table scrolls in its own box with its header kept in view. */}
+      <div className="max-h-[70vh] overflow-auto" tabIndex={0} aria-label="The sharpest past rises, scrolls">
         <table className="w-full min-w-[36rem] text-sm">
-          <thead>
+          <thead className="sticky top-0 z-10 bg-bg">
             <tr className="text-left text-xs uppercase tracking-wider text-muted">
               <Th>Stock</Th>
               <Th>Day before</Th>
