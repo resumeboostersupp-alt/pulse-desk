@@ -23,9 +23,11 @@ export async function readOppInputs(sql: Sql, last: string): Promise<{ inputs: O
   let value = new Set<string>();
   let valueAsOf: string | null = null;
   try {
-    const v = await sql<{ symbol: string; day: string }>`select symbol, day::text as day from value_rows where not_buy = 0`;
-    value = new Set(v.map((r) => page(String(r.symbol))));
-    valueAsOf = v.map((r) => String(r.day).slice(0, 10)).sort().pop() ?? null;
+    // sig4 (register 2026-12-24-sig4-value-list-in-force): the list in force on the session, built for an earlier
+    // session by its close, never the newest build (which can be on later closes or later filings).
+    const v = await (await import("./sig4/value-in-force.server.ts")).readValueInForce(sql, last);
+    value = new Set([...v.buys].map((s) => page(s)));
+    valueAsOf = v.asOf;
   } catch {
     /* no Undervalued list */
   }
@@ -103,10 +105,11 @@ export async function writeOpps(sql: Sql, last: string, now: number): Promise<st
   if (unread) return `; opportunities record waits: ${unread}`;
   // screener4: a BUY read on more than a year of closes or on Marketstack's history is outside the registered data.
   const { OUTSIDE_RECORD_NOTE } = await import("./screener-scan.ts");
-  const list = rankOpps((await readOppInputs(sql, last)).inputs.filter((x) => x.day === last && !(x.reason ?? "").includes(OUTSIDE_RECORD_NOTE))).map(recordRowOf);
+  const read = await readOppInputs(sql, last);
+  const list = rankOpps(read.inputs.filter((x) => x.day === last && !(x.reason ?? "").includes(OUTSIDE_RECORD_NOTE))).map(recordRowOf);
   const due = new Date(Date.parse(`${last}T21:00:00Z`) + 35 * 86_400_000).toISOString();
   const got = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail)
-    values (${OPPS_KIND}, 'stocks', ${last}, ${due}::timestamptz, ${list.length}::float8, ${JSON.stringify({ registerId: OPPS_ID, day: last, columns: ["symbol", "evidence", "parts", "close", "liquidity", "dollarVol", "dvBasis"], rows: list })}::jsonb)
+    values (${OPPS_KIND}, 'stocks', ${last}, ${due}::timestamptz, ${list.length}::float8, ${JSON.stringify({ registerId: OPPS_ID, day: last, columns: ["symbol", "evidence", "parts", "close", "liquidity", "dollarVol", "dvBasis"], rows: list, valueAsOf: read.valueAsOf, laggardAsOf: read.laggardAsOf })}::jsonb)
     on conflict (kind, subject, slot) do nothing returning id`;
   return got.length ? `; opportunities record written (${list.length} BUYs)` : "";
 }

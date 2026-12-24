@@ -18,6 +18,7 @@
 // pool of every tradable BUY (for the placebo), and graded 5, 20 and 60 NYSE sessions later against SPY after costs.
 // The 20-session cell is judged once; 5 and 60 are described only. Rules fixed here before any outcome: never re-tune.
 // Store only; no orders, no sizes.
+import { lastSessionOfMonth } from "./nyse-calendar.ts";
 import { fnv1a } from "./signals/forward.ts";
 import { evidenceOf, liquidityBasisOf, oppCost, type Opp, type OppInput } from "./screener-opps.ts";
 import { OUTSIDE_RECORD_NOTE } from "./screener-scan.ts";
@@ -57,11 +58,16 @@ const TIER_ORDER: Record<Tier, number> = { a: 0, b: 1, c: 2 };
 
 /**
  * sig2 (register 2026-12-23-sig2-best-tier-a-session): the NYSE session a board list or ratings view was read for: a
- * YYYY-MM-DD as it is, a timestamp as the last session closed by then; null when missing or unreadable.
+ * YYYY-MM-DD as it is, a YYYY-MM as that month's last session (sig4), a timestamp as the last session closed by then;
+ * null when missing or unreadable.
  */
 export function firingSession(asOf: string | null | undefined, lastClosed: (ms: number) => string): string | null {
   if (typeof asOf !== "string" || !asOf) return null;
   if (/^\d{4}-\d{2}-\d{2}$/.test(asOf)) return asOf;
+  // sig4 (register 2026-12-24-sig4-month-flags-session): a list dated by its month (the rule sweep's month-end flags)
+  // counts for that month's last session, the close its history test entered at; read as a timestamp it was the
+  // session before the month began.
+  if (/^\d{4}-\d{2}$/.test(asOf)) return lastSessionOfMonth(`${asOf}-01`);
   const ms = Date.parse(asOf);
   return Number.isFinite(ms) ? lastClosed(ms) : null;
 }
@@ -177,6 +183,8 @@ export type BestCell = {
 export type BestCard = {
   registerId: string; written: number; firstDay: string | null;
   cells: Record<BestHorizon, BestCell>;
+  /** sig4 (2026-12-24-sig3-own-cost-reread, descriptive): each horizon re-read at the site's own cost line. Absent from older cards. */
+  ownCost?: Partial<Record<BestHorizon, import("./sig4/own-cost-card.ts").OwnCostCell>>;
   verdict: { verdict: "passed" | "did not pass" | "too few to tell" | "void"; judgedOn: string; cell: BestCell } | null;
 };
 

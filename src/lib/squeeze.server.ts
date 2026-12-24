@@ -539,6 +539,8 @@ export async function collectSqueezeWatch(sql: Sql, opts: { now?: Date } = {}): 
       if (res.length) rec += `; v3 record for ${d3.day} written (${d3.scored.length} scored)`;
     }
   }
+  // sig4 (register 2026-12-24-sig4-si-change-forward): the short-interest change record, once per new FINRA report.
+  rec += await (await import("./sig4/si-change.server.ts")).writeSiChange(sql, now).catch((e) => `; short-interest change record: ${e instanceof Error ? e.message : "not written"}`);
   const watch = view.rows.filter((r) => r.watch).length;
   return `squeeze watch ${view.day ?? "–"}: ${view.rows.length} rows, ${watch} on the watch, ${events.length} alert events${rec}${view.notes.length ? `; ${view.notes.join(" ")}` : ""}`;
 }
