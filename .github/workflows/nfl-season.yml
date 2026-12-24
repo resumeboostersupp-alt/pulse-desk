@@ -8,9 +8,17 @@ name: NFL season box scores
 # and sends the record to the site's job route, which keeps it in the database (saved_snapshots, part "nfl-season")
 # when it is newer and changed. Store only: nothing is committed (a commit redeploys the site), and the site asks no
 # outside host for it. The log prints counts only.
+#
+# weak7 (owner yes 2026-12-24): a second build on Tuesday and Friday mornings, after Monday and Thursday night games.
+# nflverse publishes its play-by-play and player stats at about 10:00Z every day and at about 05:30Z after night games
+# (its own run list: 05:30Z on 12-21 and 12-22, after Sunday and Monday night). The daily 11:17Z build (started by the
+# upkeep at about 11:34Z) had the Monday 12-21 game only then, about 7 hours after it ended; the 06:17Z build has it about
+# 5 hours sooner. Same host, the same four files, one more build on those two days only. That extra build never turns the
+# run red: a refusal or a store it could not make there is a ::warning::, and the 11:17Z build is the one judged.
 on:
   schedule:
     - cron: "17 11 * * *"
+    - cron: "17 6 * * 2,5"
   workflow_dispatch:
 
 permissions:
@@ -30,11 +38,24 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
+      - name: Which build this is (the extra early one after Monday and Thursday night games, or the daily one)
+        id: slot
+        run: |
+          # The extra build is the one that starts before 10:00Z (GitHub's own start or the upkeep's, a few minutes on).
+          if [ "$(date -u +%H)" -lt 10 ]; then echo "extra=1" >> "$GITHUB_OUTPUT"; echo "the extra early build"; else echo "extra=0" >> "$GITHUB_OUTPUT"; echo "the daily build"; fi
       - name: Build the season from nflverse
-        run: node --experimental-strip-types scripts/nfl-build.mjs --json "$RUNNER_TEMP/nfl-season.json"
+        id: build
+        env:
+          EXTRA: ${{ steps.slot.outputs.extra }}
+        run: |
+          if node --experimental-strip-types scripts/nfl-build.mjs --json "$RUNNER_TEMP/nfl-season.json"; then echo "built=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$EXTRA" = "1" ]; then echo "::warning::the extra early build stopped; the daily 11:17Z build will try"; echo "built=0" >> "$GITHUB_OUTPUT"; exit 0; fi
+          exit 1
       - name: Store it in the database (the site's job route; nothing is committed)
+        if: steps.build.outputs.built == '1'
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          EXTRA: ${{ steps.slot.outputs.extra }}
         run: |
           waited=$(bash scripts/wait-db-window.sh 0 6)
           echo "waited ${waited}s for the write window, now $(date -u +%H:%M:%S)"
@@ -47,4 +68,5 @@ jobs:
           { echo "## NFL season box scores"; echo "- HTTP $code: $(jq -r '.why // .error // "no answer"' out.json 2>/dev/null)"; } >> "$GITHUB_STEP_SUMMARY"
           # 409: the write window closed before the call landed; the next morning's run stores it.
           if [ "$code" = "409" ]; then echo "::warning::outside the write window; stored by the next run"; exit 0; fi
+          if [ "$code" != "200" ] && [ "$EXTRA" = "1" ]; then echo "::warning::the job route answered $code to the extra early build; the daily build will store it"; exit 0; fi
           if [ "$code" != "200" ]; then echo "::error::the job route answered $code"; exit 1; fi
