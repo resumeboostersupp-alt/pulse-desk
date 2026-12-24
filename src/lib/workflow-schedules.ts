@@ -29,6 +29,7 @@ export const WORKFLOW_SCHEDULES: WorkflowSchedule[] = [
   { workflow: "Senate trades (eFD)", file: "senate-ptr.yml", crons: ["4 11 * * *"] },
   { workflow: "Bet stance scoring", file: "sentiment-score.yml", crons: ["48 * * * *"] },
   { workflow: "News tone live record", file: "sentiment7-live.yml", crons: ["33 21 * * 1-5","3 23 * * 1-5"] },
+  { workflow: "Short-interest change grading (sig5)", file: "si-change-grade.yml", crons: ["13 13 * * *"] },
   { workflow: "Signals grading (signals1)", file: "signals1-grade.yml", crons: ["3 22 * * *"] },
   { workflow: "Small-company deals backfill", file: "smalldeals-backfill.yml", crons: ["1,31 * * * *"] },
   { workflow: "Small-company deals, company newsrooms", file: "smalldeals-newsrooms.yml", crons: ["2,32 * * * *"] },
