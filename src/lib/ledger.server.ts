@@ -208,6 +208,9 @@ async function collectCrowd(sql: Sql): Promise<string> {
   // models1: the price-free challenger wx-nws-v1 (register 2026-12-24-models1-weather-nws-blend-forward): the centre
   // moved a quarter of the way to the Weather Service's own figure the board already holds for the day.
   const { nwsChallenger } = await import("@/lib/models1/weather-nws");
+  // models2: a row the challenger is silent on says why (oursNwsWhy), and every row names the version (nwsV), so the
+  // forward count can tell a missing NWS figure from a plumbing fault before the 2027-02-15 judgement.
+  const { models1Params } = await import("@/lib/models1/params");
   for (const city of await loadWeather().catch(() => [])) {
     for (const forecast of city.days) {
       const obs = obsChallenger(city, metarKv.rows.find((m) => m.station === city.station) ?? null, metarKv.at, writeAt);
@@ -220,7 +223,7 @@ async function collectCrowd(sql: Sql): Promise<string> {
         // Only an agreed price is written down for grading; a wide quote is not one. audit14: each row names when its
         // forecast and its station correction were read (the board keeps both between reads: audit14/weather-inputs.ts).
         if (row.loose || !soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
-        rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Weather", title: `${city.place} ${city.kind}, ${forecast.day}`, label: row.label, ours: row.ours, oursRaw: row.oursRaw ?? null, correctedBy: city.shift != null ? "cli-store" : null, forecastAt: city.inputs?.forecastAt ?? null, correctionAt: city.inputs?.correctionAt ?? null, hoursLeft: hoursTo(row.closes!), b: sayFor("Weather").b, oneWinner: true, priceAt: city.readAt ?? null, ...(obs.rows.get(row.ticker) ?? { oursObs: null }), ...(nws.rows.get(row.ticker) ?? { oursNws: null }) })]);
+        rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Weather", title: `${city.place} ${city.kind}, ${forecast.day}`, label: row.label, ours: row.ours, oursRaw: row.oursRaw ?? null, correctedBy: city.shift != null ? "cli-store" : null, forecastAt: city.inputs?.forecastAt ?? null, correctionAt: city.inputs?.correctionAt ?? null, hoursLeft: hoursTo(row.closes!), b: sayFor("Weather").b, oneWinner: true, priceAt: city.readAt ?? null, ...(obs.rows.get(row.ticker) ?? { oursObs: null }), ...(nws.rows.get(row.ticker) ?? { oursNws: null }), ...(nws.rows.has(row.ticker) ? {} : { oursNwsWhy: nws.why ?? "no range for this contract" }), nwsV: models1Params.weather.version })]);
       }
     }
   }
@@ -239,7 +242,7 @@ async function collectCrowd(sql: Sql): Promise<string> {
   for (const game of props?.games ?? []) {
     for (const row of game.rows) {
       if (!soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
-      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, hoursLeft: hoursTo(row.closes!), b: sayFor("Props").b, priceAt: props?.readAt ?? null, throughWeek: props?.throughWeek ?? null, seasonAt: props?.seasonBuiltAt ?? null, seasonFrom: props?.seasonFrom ?? null, ...(inj.get(row.ticker) ?? { oursInj: null }) })]);
+      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, hoursLeft: hoursTo(row.closes!), b: sayFor("Props").b, priceAt: props?.readAt ?? null, throughWeek: props?.throughWeek ?? null, seasonAt: props?.seasonBuiltAt ?? null, seasonFrom: props?.seasonFrom ?? null, seasonMissing: props?.seasonBehind ? props.seasonBehind.missing : null, ...(inj.get(row.ticker) ?? { oursInj: null }) })]);
     }
   }
   const politics = await loadPolitics().catch(() => null);
@@ -872,7 +875,7 @@ export async function gradeNfl(sql: Sql): Promise<string> {
   const open = await openOf(sql, "game", 60);
   if (!open.length) return `nfl graded 0; ${top}`;
   const { CORE_KEY } = await import("@/lib/nfl-data.server");
-  const { lineResult } = await import("@/lib/nfl-slate");
+  const { gradeLineRow } = await import("@/lib/models2/nfl-tie");
   const [row] = await sql<{ value: unknown }>`select value from kv where key = ${CORE_KEY}`;
   const kept = (typeof row?.value === "string" ? JSON.parse(row.value) : row?.value) as { data?: { results?: Array<{ id: string; homeScore: number; awayScore: number }>; matchups?: Array<{ id: string; played: boolean }> } | null } | undefined;
   const results = new Map((kept?.data?.results ?? []).map((r) => [r.id, r]));
@@ -888,9 +891,10 @@ export async function gradeNfl(sql: Sql): Promise<string> {
       continue;
     }
     const detail = asDetail(r.detail);
-    const won = lineResult(res.homeScore, res.awayScore);
-    // A tie has no winner, so the favourite did not win.
-    await settle(sql, r.id, won === detail.side, { winner: won, score: `home ${res.homeScore}, away ${res.awayScore}`, source: "nflverse" });
+    // models2 (register 2026-12-24-models2-nfl-favourite-tie-void): a game that ends level is void, not a miss for the
+    // favourite (the line's two-way chance leaves ties out); see models2/nfl-tie.ts.
+    const g = gradeLineRow(res.homeScore, res.awayScore, detail.side);
+    await settle(sql, r.id, g.hit, g.outcome);
     done += 1;
   }
   return `nfl graded ${done}; ${top}`;

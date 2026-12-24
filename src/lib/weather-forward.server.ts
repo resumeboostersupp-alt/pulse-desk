@@ -39,6 +39,9 @@ import {
   type Voice,
 } from "@/lib/weather-forward";
 
+import { shiftedVoice } from "@/lib/models2/voice-shift";
+import { voiceMisses } from "@/lib/models2/voice-shift.server";
+
 const UA = "PulseDesk/1.0";
 const REFUSALS_KEY = "weather-forward-refusals";
 
@@ -115,6 +118,7 @@ async function modelFigures(st: ForwardStation, date: string): Promise<{ nbm: nu
 
 // ---------------------------------------------------------------- collecting
 
+
 type Row = [kind: string, subject: string, slot: string, dueAt: string, quoted: number | null, detail: string];
 
 async function writeRows(sql: Sql, rows: Row[]): Promise<void> {
@@ -146,6 +150,9 @@ export async function collectWeatherForward(now = Date.now()): Promise<string> {
   const refused = await refusedHosts(sql);
   const cities: WeatherCity[] = todo.some((st) => !have.has(`${st.station}|crowd`)) ? await loadWeather().catch(() => []) : [];
   const madeAt = new Date(now).toISOString();
+  // models2 (register 2026-12-24-models2-weather-voices-station-shift-forward, wx-fwd-shift-v1): the NBM and HRRR rows
+  // also carry the voice with its own recent miss at the station added, from that voice's settled rows (one read).
+  const misses = await voiceMisses(sql, date, now);
   const notes: string[] = [];
   let written = 0;
   let nwsStopped = !!refused["api.weather.gov"];
@@ -189,7 +196,9 @@ export async function collectWeatherForward(now = Date.now()): Promise<string> {
     const voiceRow = (voice: Exclude<Voice, "crowd">, figure: number | null, source: string) => {
       if (figure == null || have.has(`${st.station}|${voice}`)) return;
       const pick = pickFromPoint(ranges!, figure);
-      rows.push([KIND, `${st.station}|${voice}`, date, dueAt(date, st.stdOffset), pick?.chance ?? null, JSON.stringify({ station: st.station, series: st.series, date, kind: st.kind, voice, center: Math.round(figure * 10) / 10, spread: FORWARD_SPREAD, pick: pick?.label ?? null, ranges, source, madeAt })]);
+      // The frozen voice's figure, spread, pick and quoted chance are unchanged; the shifted voice rides beside them.
+      const shift = voice === "nws" ? null : shiftedVoice(voice, ranges!, Math.round(figure * 10) / 10, date, now, misses.get(`${st.station}|${voice}`) ?? []);
+      rows.push([KIND, `${st.station}|${voice}`, date, dueAt(date, st.stdOffset), pick?.chance ?? null, JSON.stringify({ station: st.station, series: st.series, date, kind: st.kind, voice, center: Math.round(figure * 10) / 10, spread: FORWARD_SPREAD, pick: pick?.label ?? null, ranges, source, madeAt, ...(shift ? { shifted: shift.shifted, ...(shift.why ? { shiftedWhy: shift.why } : {}) } : {}) })]);
     };
     if (!nwsStopped && !have.has(`${st.station}|nws`)) {
       try {

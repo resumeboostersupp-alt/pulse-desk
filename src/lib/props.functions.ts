@@ -1,5 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { loadNfl } from "@/lib/nfl.functions";
+import { nflSeasonFacts } from "@/lib/nfl-season-health";
+import { seasonBehind, type SeasonBehind } from "@/lib/models2/season-age";
 import { kalshi } from "@/lib/odds.functions";
 import { nameKey } from "@/lib/odds";
 import { logFor, notStarted, PROP_INFO, PROP_STATS, PROPS_PAGES, propsMarketsPath, parseProp, parsePropEvent, propChance, recalibrate, statOf, type PlayerLog, type PropStat } from "@/lib/props";
@@ -35,6 +37,8 @@ export type PropBoard = {
   /** weak2: when the season record the model read was built, and which copy it was (nfl-season.server.ts), so each ledger row can say how old its inputs were. */
   seasonBuiltAt?: string;
   seasonFrom?: "database" | "file";
+  /** models2: finished games (more than two days ago) the season record lacks; null when the schedule was not there to compare with. */
+  seasonBehind?: SeasonBehind | null;
 };
 
 type KMarket = { ticker?: string; event_ticker?: string; title?: string; yes_sub_title?: string; yes_bid_dollars?: string; yes_ask_dollars?: string; close_time?: string };
@@ -58,6 +62,20 @@ export const loadProps = createServerFn({ method: "GET" }).handler(async (): Pro
   const { storedAnswer } = await import("@/lib/stored-answer.server");
   return notStarted(await storedAnswer(propsAnswer));
 });
+
+/** models2: the season record's missing finished games, from the NFL desk's stored schedule (kv nfl-desk-core, no request). */
+async function seasonBehindNow(season: Parameters<typeof nflSeasonFacts>[0]): Promise<SeasonBehind | null> {
+  try {
+    const { getSql } = await import("@/lib/db");
+    const sql = await getSql();
+    const [row] = await sql<{ value: unknown }>`select value from kv where key = 'nfl-desk-core'`;
+    const core = (typeof row?.value === "string" ? JSON.parse(row.value) : row?.value) as { data?: { matchups?: Array<{ id: string; season: number; played: boolean; kickoff: number | null }> } | null } | undefined;
+    const matchups = Array.isArray(core?.data?.matchups) ? core!.data!.matchups! : null;
+    return seasonBehind(nflSeasonFacts(season, matchups), Date.now());
+  } catch {
+    return null;
+  }
+}
 
 async function readProps(): Promise<PropBoard> {
   const readAt = new Date().toISOString();
@@ -160,6 +178,7 @@ async function readProps(): Promise<PropBoard> {
     partial,
     seasonBuiltAt: nflSeason.builtAt,
     seasonFrom: nflSeason.from,
+    seasonBehind: await seasonBehindNow(nflSeason),
   };
   return board;
 }
