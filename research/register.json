@@ -10634,6 +10634,21 @@
       "passRule": "None: procedural. Changes no verdict, row, weight or chance.",
       "display": "src/components/desk.tsx EconPicks.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-24-models1-economy-no-copied-pick' (descriptive record)."
+    },
+    {
+      "id": "2026-12-24-e2e1-polymarket-unknown-fee",
+      "registered": "2026-12-24",
+      "registeredAt": "2026-12-24T17:43Z",
+      "family": "e2e1-2026-12-24",
+      "planItem": "e2e1 round 1 of 20 (owner 2026-12-24: 'upgrade our data and formulas 20 times from end to end'): the bet list pipeline traced from Polymarket's listing to the stored fee_rate. Clarifying amendment, entered before the code that changes the stored value and before any outcome it touches is read.",
+      "amends": "Every forward record that costs a Polymarket leg from the stored bets.fee_rate: 2026-12-06-h10-gap-sightings (gap_log, arb_sightings), 2026-12-08-favourite-longshot-bands-forward, 2026-12-08-late-favourite-drift-forward (bet_late entry and exit rates), 2026-12-08-picks-bets-forward, 2026-12-12-bet-outside-view-forward and 2026-12-22-outside1-ladder-forward.",
+      "defect": "src/lib/bets.ts polymarketFeeRate stored 0, a free market, for a listing with feesEnabled true and no readable rate (no feeSchedule, a rate that is not a number, or one outside 0 to 1). Every reader charges a null rate at Polymarket's highest listed rate (bets-strategy.ts legFee and takerFeeOne, POLY_RATE_CEILING 0.05) so that no after-fees figure is overstated, and the opened question already called this case unknown; the stored 0 overstated each such leg's after-fees figure by up to 5% x p x (1 - p) a share.",
+      "rule": "From a deploy carrying this entry, such a listing stores fee_rate null (unknown) instead of 0; the readers' existing null rule (the ceiling) then applies. A listed rate, a listed zero, fees switched off and a non-standard exponent are read as before.",
+      "effective": "From the first bet list refresh after the deploy. Rows and spells already written stay as written; nothing is re-scored.",
+      "unchanged": "Every record's rule, horizon, pass bar and verdict; Kalshi's rates; how a known Polymarket rate is charged.",
+      "lookahead": "None: the rate is read from the listing at the time of the quote, as before.",
+      "expected": "Written first: few affected listings (every Polymarket market sampled on 2026-12-08 gave a readable schedule; none is in the stored fixtures), so fewer than 1% of Polymarket rows change. Each affected leg costs up to 1.25 cents a share more after fees, so a few cross and ladder spells may no longer be logged and some marks' after-fees returns fall slightly. No verdict changes because of this entry alone.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-24-e2e1-polymarket-unknown-fee' (amendment, running)."
     }
   ]
 }
