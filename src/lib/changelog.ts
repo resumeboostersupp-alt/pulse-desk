@@ -9,6 +9,21 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Weakness round 4: four new forecasts of our own, bet-news markets priced sooner, Kalshi pauses no longer counted as failures",
+    changes: [
+      { kind: "fix", text: "Pages should stop setting off the browser's security warning on every load: the setting that turns off a form library's code test was being dropped from the page bundle, and now ships." },
+      { kind: "fix", text: "When the exchange asks the site to wait, the step that settles past predictions now says it will continue on the next run instead of reporting a failure, so the daily health check stays green for a pause the site makes on purpose." },
+      { kind: "fix", text: "The same applies to the Props check against the exchange: a pause after a refusal is now reported as a wait, not a failure." },
+      { kind: "data", text: "Markets that news stories named are now quoted in the free places of the exchange requests the site already makes, about 30 a run, with no extra requests." },
+      { kind: "data", text: "The site's live crypto price feed now shares one access token across all its servers instead of minting one per server, so it asks the price service far less often." },
+      { kind: "model", text: "Our own Weather chance now has a test version that uses today's observed high so far, and our own Props chance a test version that reads the stored injury report; both are recorded on future rows only and neither uses the exchange price." },
+      { kind: "model", text: "Weekly gas price questions get our own forecast again, built from stored wholesale gasoline futures and the government's weekly pump price, recorded on future rows and tested against carrying last week's price forward." },
+      { kind: "model", text: "Monthly rain questions get our own chance in each month's last week, from the rain so far and the forecast grid, recorded on future rows and tested against the exchange price." },
+      { kind: "feature", text: "A new read-only count shows how many future rows each of the six test versions has collected, without looking at any result before its judge date." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Data audit, round 6: lanes always finish inside the time limit, Nasdaq records shown as held, fewer Kalshi requests",
     changes: [
       { kind: "fix", text: "A collector lane now finishes inside the host's time limit and always lets its hold on a shared source go, so one slow step can no longer leave other lanes waiting on a source until its hold runs out." },
