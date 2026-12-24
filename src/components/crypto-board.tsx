@@ -155,7 +155,7 @@ export function CryptoBoard() {
                     <td className="py-1 pr-2 font-mono font-semibold">
                       {/* A coin page reads Coinbase's daily candles, so only a coin Coinbase trades against the dollar links to one. */}
                       {r.coinbase ? (
-                        <a className="underline underline-offset-2" href={`?tab=markets&s=${encodeURIComponent(r.id)}&k=crypto&n=${encodeURIComponent(r.coin)}`}>{r.coin}</a>
+                        <a className="cell-tap underline underline-offset-2" href={`?tab=markets&s=${encodeURIComponent(r.id)}&k=crypto&n=${encodeURIComponent(r.coin)}`}>{r.coin}</a>
                       ) : (
                         <span title="Binance only: no Coinbase dollar market, so no page of its own">{r.coin}</span>
                       )}

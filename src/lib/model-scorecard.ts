@@ -83,6 +83,18 @@ export function forwardOf(m: ScoreModel, byId: ReadonlyMap<string, ScoreVerdict>
   return `${total} record${total === 1 ? "" : "s"}: ${bits.join("; ")}`;
 }
 
+/**
+ * tabs43: what the forward cell can say before the register arrives. A model with no forward record, or only records kept
+ * under a history entry, gets forwardOf's own words at once (they need no verdict); one with records of its own gives
+ * their count and waits for the verdicts.
+ */
+export function forwardHeld(m: ScoreModel): string {
+  // Records kept under a history entry's own rule are "filling in" whatever the register says; only m.forward needs it.
+  if (!m.forward.length) return forwardOf(m, new Map());
+  const total = m.forward.length + (m.forwardInEntry?.length ?? 0);
+  return `${total} record${total === 1 ? "" : "s"}: reading…`;
+}
+
 /** The newest registration date among the model's entries ("last tested"). */
 export function lastTested(m: ScoreModel, byId: ReadonlyMap<string, ScoreVerdict>): string | null {
   const ds = [...m.history, ...m.forward].map((id) => byId.get(id)?.date).filter((d): d is string => typeof d === "string" && d.length > 0).sort();

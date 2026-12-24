@@ -260,7 +260,7 @@ function SearchView({ open, mic = "" }: { open: (symbol: string, mic: string) =>
               <tbody>
                 {r.rows.map((x) => (
                   <tr key={`${x.symbol}|${x.mic}`} className="border-t border-border">
-                    <td className="py-1 pr-3 font-mono"><button type="button" className="text-primary hover:underline" onClick={() => open(x.symbol, x.mic)}>{x.symbol}</button></td>
+                    <td className="py-1 pr-3 font-mono"><button type="button" className="cell-tap text-primary hover:underline" onClick={() => open(x.symbol, x.mic)}>{x.symbol}</button></td>
                     <td className="max-w-56 truncate py-1 pr-3" title={x.name}>{x.name}</td>
                     <td className="py-1 pr-3 font-mono" title={x.exchange ?? ""}>{x.mic}</td>
                     <td className="py-1 pr-3">{x.country ?? "–"}</td>

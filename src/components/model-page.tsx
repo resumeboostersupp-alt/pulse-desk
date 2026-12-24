@@ -197,8 +197,9 @@ export function ModelPage() {
 
       <ViewBar />
       {/* tabs26: the lead's place on a phone while the register is read (it landed about 780 px tall above the scorecard and
-          pushed it off the screen: 0.28, live check 50776002164). */}
-      <View k="scorecard">{register === undefined ? <div className="max-sm:min-h-[49rem]" data-lead-held="" aria-hidden="true" /> : <RegisterLead forModel given={register} />}</View>
+          pushed it off the screen: 0.28, live check 50776002164). tabs43: and on a wider screen too, where it held nothing
+          and landed 418 px tall (model/scorecard 0.135, model/all 0.116 wide, live check 51640437766). */}
+      <View k="scorecard">{register === undefined ? <div className="max-sm:min-h-[49rem] sm:min-h-[26rem]" data-lead-held="" aria-hidden="true" /> : <RegisterLead forModel given={register} />}</View>
       <View k="how"><HowSection /></View>
       <View k="scorecard"><ModelScorecard tests={tests} /></View>
       <View k="cards"><ModelCards tests={tests} /></View>

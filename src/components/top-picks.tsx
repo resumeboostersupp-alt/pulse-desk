@@ -49,7 +49,7 @@ function Badge({ section, record }: { section: PickSection; record: SectionRecor
   // Plain reading: one result is not a hit rate. Below the site's own floor for reading a rate the badge says so.
   const live = record ? recordCountWords(record.picksGraded, record.written, record.hitRate, MIN_FOR_BANDS) : "no record yet";
   return (
-    <a href={`#record-${section}`} className="no-underline" title={`${record?.line ?? "No pick written yet."} Test ${TEST_ID[section]}.`}>
+    <a href={`#record-${section}`} className="no-underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center" title={`${record?.line ?? "No pick written yet."} Test ${TEST_ID[section]}.`}>
       <Pill tone={BADGE_TONE[w.badge]} dot>{SHOWN_BADGE[w.badge] ?? w.badge}: {live}</Pill>
     </a>
   );

@@ -57,7 +57,7 @@ function KindChips({ item }: { item: StreamItem }) {
 function Row({ item, now }: { item: StreamItem; now: number }) {
   return (
     <li className="py-2">
-      <a href={item.url} target="_blank" rel="noreferrer" className="text-sm hover:underline">
+      <a href={item.url} target="_blank" rel="noreferrer" className="text-sm hover:underline max-sm:block max-sm:min-h-11 max-sm:py-0.5">
         {item.title}
       </a>
       {item.snippet && <p className="mt-0.5 line-clamp-2 text-xs text-muted">{item.snippet}</p>}
@@ -71,7 +71,7 @@ function Row({ item, now }: { item: StreamItem; now: number }) {
             (the company's name only) stays a plain chip, because the match may be wrong. */}
         {item.tags.map((t) =>
           tagOpens(t) ? (
-            <SiteLink key={t.symbol} to={marketLink(t.symbol)} title={`High confidence: ${t.how}. Open ${t.symbol}'s page`} className="rounded border border-primary/60 px-1 text-fg no-underline hover:bg-surface-2 max-sm:py-1">
+            <SiteLink key={t.symbol} to={marketLink(t.symbol)} title={`High confidence: ${t.how}. Open ${t.symbol}'s page`} className="rounded border border-primary/60 px-1 text-fg no-underline hover:bg-surface-2 max-sm:inline-flex max-sm:min-h-11 max-sm:min-w-11 max-sm:items-center max-sm:justify-center">
               {t.symbol}
             </SiteLink>
           ) : (
@@ -82,7 +82,7 @@ function Row({ item, now }: { item: StreamItem; now: number }) {
           ),
         )}
         {item.coins.map((c) => (
-          <SiteLink key={c} to={marketLink(c, null, "crypto")} title={`Open ${c}'s page`} className="rounded border border-border px-1 no-underline hover:bg-surface-2 max-sm:py-1">
+          <SiteLink key={c} to={marketLink(c, null, "crypto")} title={`Open ${c}'s page`} className="rounded border border-border px-1 no-underline hover:bg-surface-2 max-sm:inline-flex max-sm:min-h-11 max-sm:min-w-11 max-sm:items-center max-sm:justify-center">
             {c}
           </SiteLink>
         ))}

@@ -84,8 +84,9 @@ test("the Model scorecard draws its table at once; only the register's cells rea
   const s = comp("model-scorecard.tsx");
   assert.doesNotMatch(s, /Loading the register…/);
   assert.match(s, /const reading = !tests;/);
-  assert.match(s, /\{reading \? <span className="text-muted">\{READING\}<\/span> : <span className=\{`inline-flex rounded-full border px-2 py-0\.5 \$\{TONE\[st\.tone\]\}`\}>\{st\.words\}<\/span>\}/);
-  assert.match(s, /\{reading \? READING : forwardOf\(m, byId\)\}/);
+  // tabs43: the "reading…" pill has the verdict pill's box, and the forward cell says what needs no verdict at once.
+  assert.match(s, /\{reading \? <span className="inline-flex rounded-full border border-dashed border-border px-2 py-0\.5 text-muted">\{READING\}<\/span> : <span className=\{`inline-flex rounded-full border px-2 py-0\.5 \$\{TONE\[st\.tone\]\}`\}>\{st\.words\}<\/span>\}/);
+  assert.match(s, /\{reading \? forwardHeld\(m\) : forwardOf\(m, byId\)\}/);
   assert.match(s, /\{SCORECARD\.map\(\(m\) => \{/, "every model's row is drawn whether or not the register has arrived");
 });
 
@@ -109,7 +110,7 @@ test("the challenge's backtest year by year and its more aggressive versions are
 
 test("the listed directory's two header lines hold their place before the directory arrives", () => {
   const s = comp("listed-directory-body.tsx");
-  assert.match(s, /\{!\(view && counts\) && <p className="mt-1 min-h-20 text-xs text-muted sm:min-h-8" data-directory-held>\{error \? DASH : "Reading the directory…"\}<\/p>\}/);
-  assert.match(s, /\{view && counts && \(\s*<p className="mt-1 min-h-20 text-xs text-muted sm:min-h-8">/, "the line that replaces it keeps the same height");
-  assert.match(s, /\{!view && <p className="mt-1 min-h-12 text-xs text-muted sm:min-h-4" aria-hidden="true" \/>\}\s*\{view && \(\s*<p className="mt-1 min-h-12 text-xs text-muted sm:min-h-4">/);
+  assert.match(s, /\{!\(view && counts\) && <p className="mt-1 min-h-20 text-xs text-muted sm:min-h-10" data-directory-held>\{error \? DASH : "Reading the directory…"\}<\/p>\}/);
+  assert.match(s, /\{view && counts && \(\s*<p className="mt-1 min-h-20 text-xs text-muted sm:min-h-10">/, "the line that replaces it keeps the same height");
+  assert.match(s, /\{!view && <p className="mt-1 min-h-12 text-xs text-muted sm:min-h-10" aria-hidden="true" \/>\}\s*\{view && \(\s*<p className="mt-1 min-h-12 text-xs text-muted sm:min-h-10">/);
 });

@@ -380,7 +380,7 @@ export function CryptoDevTable() {
                         <button type="button" aria-expanded={open === r.coin} aria-label={`Each repository of ${r.name}`} title="Each repository on its own" onClick={() => setOpen((o) => (o === r.coin ? null : r.coin))} className="mr-1 inline-block w-5 text-muted hover:text-fg">{open === r.coin ? "▾" : "▸"}</button>
                       ) : <span className="mr-1 inline-block w-5" />}
                       <RankCell r={r} />
-                      <a className="font-mono font-semibold underline underline-offset-2" href={`?tab=markets&s=${encodeURIComponent(`${r.coin}-USD`)}&k=crypto&n=${encodeURIComponent(r.name)}`}>{r.coin}</a>
+                      <a className="cell-tap font-mono font-semibold underline underline-offset-2" href={`?tab=markets&s=${encodeURIComponent(`${r.coin}-USD`)}&k=crypto&n=${encodeURIComponent(r.name)}`}>{r.coin}</a>
                       <span className="ml-1 text-xs text-muted" title={r.repos.length ? `Code read: ${r.repos.join(", ")}. ${r.note}.` : r.note}>{r.name}</span>
                     </td>
                     {r.kind === "none" ? (

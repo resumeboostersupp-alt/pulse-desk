@@ -166,7 +166,7 @@ function MemberLeanLine({ recent, asOf, onTicker }: { recent: MemberLean | null 
         <span key={r.ticker}>
           {i ? ", " : ""}
           {onTicker ? (
-            <button type="button" className="font-mono underline decoration-dotted" title={`${rangeOf(r.lo, r.hi, false)}, newest made public ${fmtDay(r.newest)}`} onClick={() => onTicker(r.ticker)}>
+            <button type="button" className="cell-tap font-mono underline decoration-dotted" title={`${rangeOf(r.lo, r.hi, false)}, newest made public ${fmtDay(r.newest)}`} onClick={() => onTicker(r.ticker)}>
               {r.ticker}
             </button>
           ) : (
@@ -207,7 +207,7 @@ function LeanItem({ s, rank, live, spy, thisYear, onTicker }: { s: StockLean; ra
     <li className="border-t border-border py-2 first:border-t-0">
       <p className="text-sm">
         <span className="text-muted">{rank}.</span>{" "}
-        <button type="button" className="font-mono font-medium underline decoration-dotted" onClick={() => onTicker(s.ticker)} title={`${s.asset}: every member who traded it`}>
+        <button type="button" className="cell-tap font-mono font-medium underline decoration-dotted" onClick={() => onTicker(s.ticker)} title={`${s.asset}: every member who traded it`}>
           {s.ticker}
         </button>{" "}
         <span className="text-xs text-muted" title={s.asset}>
@@ -457,7 +457,7 @@ function TradeItem({ v, live, spy, thisYear, lean, leanAsOf, onMember, onTicker,
         )}{" "}
         <span className={`font-medium ${txTone}`}>{p.verb}</span> {p.amount} of{" "}
         {v.ticker && onTicker ? (
-          <button type="button" className="underline decoration-dotted max-sm:py-1" onClick={() => onTicker(v.ticker!)} title={`${v.asset}: every member who traded it`}>
+          <button type="button" className="cell-tap underline decoration-dotted" onClick={() => onTicker(v.ticker!)} title={`${v.asset}: every member who traded it`}>
             {p.what}
           </button>
         ) : (
@@ -1102,7 +1102,7 @@ function StockTable({ rows: given, leans, asOf, onTicker }: { rows: StockSum[]; 
           {rows.map((s, i) => (
             <tr key={s.ticker} className={`border-t border-border align-top ${phone.rowClass(i)}`}>
               <td className="py-1.5 pr-2">
-                <button type="button" className="font-mono font-medium underline decoration-dotted" onClick={() => onTicker(s.ticker)}>
+                <button type="button" className="cell-tap font-mono font-medium underline decoration-dotted" onClick={() => onTicker(s.ticker)}>
                   {s.ticker}
                 </button>
                 <span className="block max-w-[14rem] text-xs text-muted">{s.asset}</span>
@@ -1188,7 +1188,7 @@ function MostView({ s, onTicker }: { s: NonNullable<CongressSummaryLoad["summary
                   return (
                     <li key={r.ticker}>
                       {i + 1}.{" "}
-                      <button type="button" className="font-mono underline decoration-dotted" onClick={() => onTicker(r.ticker)}>
+                      <button type="button" className="cell-tap font-mono underline decoration-dotted" onClick={() => onTicker(r.ticker)}>
                         {r.ticker}
                       </button>{" "}
                       <span className="text-xs text-muted">{r.asset}</span> · {plural(people.length, "member", "members")} · {k === "bought" ? rangeOf(r.buyFloor, r.buyCeil, r.openCeil) : rangeOf(r.sellFloor, r.sellCeil, r.openCeil)}
@@ -1272,7 +1272,7 @@ function SummaryViews({ view, ticker, member, onTicker, onMember, onOpen, onClos
             <ul className="space-y-1 text-xs">
               {s.clusters.map((c) => (
                 <li key={`${c.ticker}-${c.day}`}>
-                  <button type="button" className="font-mono underline decoration-dotted" onClick={() => onTicker(c.ticker)}>
+                  <button type="button" className="cell-tap font-mono underline decoration-dotted" onClick={() => onTicker(c.ticker)}>
                     {c.ticker}
                   </button>
                   , completed {fmtDay(c.day)}: {c.members.map((m) => `${m.name} (${m.party})`).join(", ")}
@@ -1452,7 +1452,7 @@ function SummaryViews({ view, ticker, member, onTicker, onMember, onOpen, onClos
                   {g.top.map((t, i) => (
                     <span key={t.ticker}>
                       {i ? ", " : ""}
-                      <button type="button" className="font-mono underline decoration-dotted" onClick={() => onTicker(t.ticker)}>
+                      <button type="button" className="cell-tap font-mono underline decoration-dotted" onClick={() => onTicker(t.ticker)}>
                         {t.ticker}
                       </button>{" "}
                       ×{t.n}

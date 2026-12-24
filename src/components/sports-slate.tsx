@@ -75,8 +75,8 @@ function NhlRow({ g, p, record, locked }: { g: NhlWeekGame; p: NhlPrices | undef
       {/* tabs11: the game's own market on each exchange that lists it, one press from the row. */}
       {(p?.kalshi?.url || p?.polymarket?.url) && (
         <p className="mt-0.5 flex flex-wrap gap-x-3 text-xs" data-nhl-markets={g.id}>
-          {p?.kalshi?.url && <a href={p.kalshi.url} target="_blank" rel="noreferrer noopener" className="inline-flex min-h-8 items-center text-primary underline underline-offset-2">Kalshi market</a>}
-          {p?.polymarket?.url && <a href={p.polymarket.url} target="_blank" rel="noreferrer noopener" className="inline-flex min-h-8 items-center text-primary underline underline-offset-2">Polymarket market</a>}
+          {p?.kalshi?.url && <a href={p.kalshi.url} target="_blank" rel="noreferrer noopener" className="inline-flex min-h-11 items-center text-primary underline underline-offset-2">Kalshi market</a>}
+          {p?.polymarket?.url && <a href={p.polymarket.url} target="_blank" rel="noreferrer noopener" className="inline-flex min-h-11 items-center text-primary underline underline-offset-2">Polymarket market</a>}
         </p>
       )}
     </li>

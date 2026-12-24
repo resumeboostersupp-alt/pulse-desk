@@ -256,7 +256,7 @@ const NotLiveRow = ({ e, side, verdict, cut = "", onOpen }: { cut?: string; e: L
     <li className={`flex flex-wrap items-baseline gap-x-3 border-t border-border py-1.5 text-sm ${cut}`}>
       <span className="w-full text-xs">{side === "buy" ? "Points up" : "Points down"}{verdict === "PASS ON HISTORY" ? "; that kind of pick passed its test." : ", but that kind of pick failed its test: no call."}</span>
       {onOpen ? (
-        <SiteLink to={marketLink(e.symbol)} className="inline-flex min-h-11 items-center font-mono font-semibold text-primary no-underline hover:underline sm:min-h-0" title="Open the chart">{e.symbol}</SiteLink>
+        <SiteLink to={marketLink(e.symbol)} className="inline-flex min-h-11 min-w-11 items-center font-mono font-semibold text-primary no-underline hover:underline sm:min-h-0 sm:min-w-0" title="Open the chart">{e.symbol}</SiteLink>
       ) : (
         <span className="font-mono font-semibold">{e.symbol}</span>
       )}

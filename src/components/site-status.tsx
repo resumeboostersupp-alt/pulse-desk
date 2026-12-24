@@ -98,7 +98,10 @@ function ByFix<T>({ rows, fix, children }: { rows: readonly T[]; fix: (r: T) => 
 export function SiteStatusPanel({ className = "" }: { className?: string }) {
   const got = useHealthAnswer();
   const box = `rounded-lg border border-border bg-surface px-3 py-2 ${className}`;
-  if (!got) return <p id={SITE_STATUS_ANCHOR} className={`${box} min-h-40 scroll-mt-28 text-sm text-muted`}>Reading the site's health check…</p>;
+  // tabs43: the panel lands about 1,140 px tall on a wide screen with the usual handful of reds (it held 160 px, and the
+  // daily check under it was pushed off the screen: report/health 0.205 wide, live check 51649636461). It holds 36rem,
+  // about half that, so an all-green answer does not leave a tall gap either.
+  if (!got) return <p id={SITE_STATUS_ANCHOR} className={`${box} min-h-[36rem] scroll-mt-28 text-sm text-muted`}>Reading the site's health check…</p>;
   const g = statusGroups(got.items, ACK_FILE, todayUtc());
   const problems = got.body?.feeds?.problems ?? [];
   return (

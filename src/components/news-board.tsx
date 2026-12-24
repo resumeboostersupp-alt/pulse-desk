@@ -108,7 +108,7 @@ export function NewsBoard() {
                 <ul className="mt-1 divide-y divide-border">
                   {shown.map((i) => (
                     <li key={i.url} className="py-2">
-                      <a href={i.url} target="_blank" rel="noreferrer" className="text-sm hover:underline">
+                      <a href={i.url} target="_blank" rel="noreferrer" className="text-sm hover:underline max-sm:block max-sm:min-h-11 max-sm:py-0.5">
                         {i.title}
                       </a>
                       <p className="mt-0.5 font-mono text-xs text-muted">

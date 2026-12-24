@@ -43,6 +43,8 @@ const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n)}
 const tone = (n: number | null): PillTone => (n == null ? "muted" : n >= S3_RULE.high ? "up" : n <= S3_RULE.low ? "down" : "muted");
 const day = (iso: string | null) => (iso ? new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "–");
 const KIND: Record<S3Class, string> = { e: "equity", c: "crypto", f: "futures", x: "fx" };
+/** tabs43: how many names the line of names with no reading spells out before "and N more". */
+const QUIET_NAMED = 40;
 const CLASS_WORD: Record<S3Class, string> = { e: "Stocks and funds", c: "Coins", f: "Futures and commodities", x: "Currencies" };
 
 export type BoardList = "stocks" | "under10" | "crypto" | "futures" | "fx";
@@ -88,7 +90,13 @@ export function SentimentBoard({ list, onOpen }: { list: BoardList; onOpen?: (sy
   const anyExpert = rows.some((r) => r.expert != null || r.parts === 1);
   const anyChange = anyExpert && rows.some((r) => r.expertChange != null);
   const total = b.rows.filter((r) => (list === "stocks" ? r.cls === "e" : list === "under10" ? r.cls === "e" && r.under10 : r.cls === (list === "crypto" ? "c" : list === "futures" ? "f" : "x"))).length;
-  const visible = all ? rows : rows.slice(0, 100);
+  // tabs43: a name with nothing to show (no expert reading, not one counted story, no flag) is one word in a line under
+  // the table instead of a row of dashes: 16 of the 28 coins were such rows (crypto/sentiment 33.8% empty cells, live
+  // check 51640437766). A search keeps every match in the table.
+  const silent = (r: (typeof rows)[number]) => !query.trim() && r.expert == null && r.parts !== 1 && !r.counted && !r.turningPositive && !r.disagree && !r.spike;
+  const spoken = rows.filter((r) => !silent(r));
+  const quiet = rows.filter(silent);
+  const visible = all ? spoken : spoken.slice(0, 100);
   return (
     <section className="rounded-xl border border-border bg-surface" data-s3-board={list}>
       <header className="px-4 pt-3">
@@ -114,7 +122,7 @@ export function SentimentBoard({ list, onOpen }: { list: BoardList; onOpen?: (sy
             <option value="coverage">Sort: coverage</option>
           </select>
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a name" aria-label="Find a name" className="min-h-8 w-40 rounded-md border border-border bg-surface px-2" />
-          <span className="text-xs text-muted">{rows.length.toLocaleString("en-US")} shown</span>
+          <span className="text-xs text-muted">{rows.length.toLocaleString("en-US")} shown{quiet.length ? `, ${quiet.length.toLocaleString("en-US")} of them with no reading (named under the table)` : ""}</span>
         </div>
         {!anyExpert && rows.length > 0 && <p className="mt-1 text-xs text-muted" data-s3-no-experts>No name on this list has an expert reading stored, so the Experts column is left out.</p>}
         {filter === "disagree" && !mediaShown && <p className="mt-1 text-xs text-muted" data-s3-not-judged>Not judged for this list: the media lean is not worded yet, so no disagreement is called.</p>}
@@ -160,10 +168,26 @@ export function SentimentBoard({ list, onOpen }: { list: BoardList; onOpen?: (sy
           </tbody>
         </table>
       </div>
-      {rows.length > 100 && !all && (
+      {spoken.length > 100 && !all && (
         <button type="button" onClick={() => setAll(true)} className="mx-4 my-2 text-sm text-primary underline-offset-2 hover:underline">
-          Show all {rows.length.toLocaleString("en-US")}
+          Show all {spoken.length.toLocaleString("en-US")}
         </button>
+      )}
+      {quiet.length > 0 && (
+        <p className="border-t border-border px-4 py-2 text-xs text-muted" data-s3-quiet={quiet.length}>
+          No reading at all for {quiet.length.toLocaleString("en-US")} more (no expert reading, no counted story):{" "}
+          {quiet.slice(0, QUIET_NAMED).map((r, i) => (
+            <span key={r.symbol}>
+              {i ? ", " : ""}
+              {onOpen ? (
+                <button type="button" className="cell-tap font-mono text-fg underline-offset-2 hover:underline" title={r.name} onClick={() => onOpen(r.symbol, KIND[r.cls], r.name)}>{r.symbol}</button>
+              ) : (
+                <span className="font-mono" title={r.name}>{r.symbol}</span>
+              )}
+            </span>
+          ))}
+          {quiet.length > QUIET_NAMED ? `, and ${(quiet.length - QUIET_NAMED).toLocaleString("en-US")} more (find one by name above)` : ""}.
+        </p>
       )}
       {b.notes.length > 0 && <p className="border-t border-border px-4 py-2 text-xs text-warn">{b.notes.join(" · ")}</p>}
       <p className="border-t border-border px-4 py-2 text-xs text-muted">
