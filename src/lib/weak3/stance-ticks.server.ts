@@ -3,16 +3,16 @@
 import type { Sql } from "@/lib/db";
 import { strictPairsSql } from "../bet-gap-sql.ts";
 import { CLAIM_VERSION, MODEL } from "../bets14/stance-edge.ts";
-import { fillFreePlaces, placesNote, STANCE_MARKETS_SQL, STANCE_TICK_HOURS, STANCE_TICKS_ON, type StanceMarket } from "./stance-ticks.ts";
+import { fillFreePlaces, placesNote, STANCE_MARKETS_COUNT_SQL, STANCE_MARKETS_SQL, STANCE_TICK_HOURS, STANCE_TICKS_ON, type StanceMarket } from "./stance-ticks.ts";
 
 /** The story markets seen in the last STANCE_TICK_HOURS, per venue, newest story first. */
 export async function readStanceMarkets(sql: Sql, now: number): Promise<{ kalshi: StanceMarket[]; polymarket: StanceMarket[] }> {
-  const rows = (await sql.query(STANCE_MARKETS_SQL, [MODEL, CLAIM_VERSION, new Date(now - STANCE_TICK_HOURS * 3_600_000).toISOString()])) as unknown as Array<{ venue: string; id: string; known: number | string | null; ticked?: boolean | null }>;
+  const rows = (await sql.query(STANCE_MARKETS_SQL, [MODEL, CLAIM_VERSION, new Date(now - STANCE_TICK_HOURS * 3_600_000).toISOString()])) as unknown as Array<{ venue: string; id: string; known: number | string | null; ticked?: boolean | null; exit_quoted?: boolean | null }>;
   const out = { kalshi: [] as StanceMarket[], polymarket: [] as StanceMarket[] };
   for (const r of rows) {
     const known = Number(r.known);
     if (!Number.isFinite(known)) continue;
-    if (r.venue === "kalshi" || r.venue === "polymarket") out[r.venue].push({ venue: r.venue, id: String(r.id), known, ticked: r.ticked === true });
+    if (r.venue === "kalshi" || r.venue === "polymarket") out[r.venue].push({ venue: r.venue, id: String(r.id), known, ticked: r.ticked === true, exitQuoted: r.exit_quoted === true });
   }
   return out;
 }
@@ -24,10 +24,12 @@ export async function readStanceMarkets(sql: Sql, now: number): Promise<{ kalshi
 export async function stanceTicksDry(sql: Sql, pairsPerRun: number, now = Date.now()): Promise<{ ok: true; dry: true; on: boolean; note: string }> {
   const { kIds, pIds } = await quotedIds(sql, pairsPerRun);
   const story = await readStanceMarkets(sql, now);
+  const counted = (await sql.query(STANCE_MARKETS_COUNT_SQL, [MODEL, CLAIM_VERSION, new Date(now - STANCE_TICK_HOURS * 3_600_000).toISOString()])) as unknown as Array<{ venue: string; n: number | string }>;
+  const total = (venue: string) => Number(counted.find((r) => r.venue === venue)?.n ?? 0);
   // As the step: only into a request that goes anyway.
   const kAdd = kIds.length ? fillFreePlaces(kIds, story.kalshi, now) : [];
   const pAdd = pIds.length ? fillFreePlaces(pIds, story.polymarket, now) : [];
-  return { ok: true, dry: true, on: STANCE_TICKS_ON, note: `dry run: nothing asked or written; ${placesNote("kalshi", Math.min(kIds.length, 100), story.kalshi, kAdd, now)}; ${placesNote("polymarket", Math.min(pIds.length, 100), story.polymarket, pAdd, now)}; requests per run unchanged (one quote request per exchange)` };
+  return { ok: true, dry: true, on: STANCE_TICKS_ON, note: `dry run: nothing asked or written; ${placesNote("kalshi", Math.min(kIds.length, 100), story.kalshi, kAdd, now, total("kalshi"))}; ${placesNote("polymarket", Math.min(pIds.length, 100), story.polymarket, pAdd, now, total("polymarket"))}; requests per run unchanged (one quote request per exchange)` };
 }
 
 /** The ids the next strategy run's two quote requests carry before any story market (strict pairs and the kept tracked list). */
