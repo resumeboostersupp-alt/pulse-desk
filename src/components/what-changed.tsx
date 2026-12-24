@@ -12,6 +12,7 @@ import type { ChangeGroup, ChangeItem } from "@/lib/what-changed";
 import { marketLink, testLink, type GoDetail } from "@/lib/go-event";
 import { SiteLink, TestLink } from "@/components/ui/site-link";
 import { ReadAt } from "@/components/ui/read-at";
+import { PhoneList } from "@/components/ui/phone-list";
 import { useVisiblePoll } from "@/lib/use-visible-poll";
 
 const TONE = { up: "text-up", down: "text-down", muted: "text-muted" } as const;
@@ -26,14 +27,16 @@ function Group({ g }: { g: ChangeGroup }) {
         {g.title} <span className="font-normal text-muted">· {g.total ? `${g.total}${g.total > g.items.length ? `, largest ${g.items.length} shown` : ""}` : "none"}{g.span ? ` · ${g.span}` : ""}</span>
       </p>
       {g.items.length > 0 ? (
-        <ul className="mt-1 space-y-0.5">
+        // tabs40: a phone starts each kind with its three largest changes ("Show all 6 …" under them): the list was
+        // 2,660 px of today/all@phone's 12,208 px (live check 51565764111). A computer shows every one as before.
+        <PhoneList first={3} total={g.items.length} noun="changes of this kind" className="mt-1 space-y-0.5">
           {g.items.map((i) => (
             <li key={i.key} className="text-sm">
               <span className={TONE[i.tone]} aria-hidden="true">{MARK[i.tone]} </span>
               <SiteLink to={target(i, g)} className="font-medium">{i.title}</SiteLink> <span className="text-muted">{i.text}</span>
             </li>
           ))}
-        </ul>
+        </PhoneList>
       ) : (
         <p className="mt-0.5 text-sm text-muted">{g.empty}</p>
       )}

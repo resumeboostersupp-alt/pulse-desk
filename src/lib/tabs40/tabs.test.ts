@@ -104,3 +104,10 @@ test("Sources: the page heading says \"1 free one not used yet\" for one source,
   assert.match(src, /\{SOURCES_MISSING\.length\} free \{SOURCES_MISSING\.length === 1 \? "one" : "ones"\} not used yet<\/h1>/);
   assert.doesNotMatch(src, /\{SOURCES_MISSING\.length\} free ones not used yet/);
 });
+
+test("Today › What changed: a phone starts each kind with its three largest changes, a computer shows all", () => {
+  const src = comp("what-changed.tsx");
+  assert.match(src, /<PhoneList first=\{3\} total=\{g\.items\.length\} noun="changes of this kind" className="mt-1 space-y-0\.5">/);
+  // The cut is the shared phone-only class (no row is dropped from the page; a computer is unchanged).
+  assert.match(comp("ui/phone-list.tsx"), /3: "max-sm:\[&>\*:nth-child\(n\+4\)\]:hidden",/);
+});
