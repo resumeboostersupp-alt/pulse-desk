@@ -10667,6 +10667,19 @@
       "kill": "Shapes, floor, the normals' period and the speaking rule never changed for this entry; any change is a new entry. If the normals are never stored, the record stays empty and is reported TOO FEW TO TELL.",
       "costs": "One NOAA request per station, once (www.ncei.noaa.gov, the normals service the site already reads for the Weather page's temperature normals), run by the integrator from the site's route; no other new request.",
       "testLedger": "src/lib/test-ledger.ts (running until judged)."
+    },
+    {
+      "id": "2026-12-24-sig8-first-one-class-records-read",
+      "registered": "2026-12-24",
+      "registeredAt": "2026-12-24T21:50Z",
+      "family": "sig8-2026-12-24",
+      "planItem": "sig8 round 8 of 40 (buy signals and indicators), first item of sig7's ranked list: read the first Best buys and Opportunities records written under 2026-12-24-sig7-one-class-per-company and 2026-12-24-sig7-scan-marketstack-liquidity (the 2026-12-24 session's, written about 05:00Z 2026-12-25). Entered before those records exist.",
+      "claim": "Descriptive only, with no pass or fail and no graded outcome: what the 2026-12-24 session's screener4-best-day and screener3-opps-day records hold (pool size, top 10, the oneClass list, valueAsOf), against the expected answer below.",
+      "why": "sig7 changed what these records hold from the next written session (one class per company; a scan stock's liquidity from Marketstack's stored figure when its pack is short). Read before the deploy's first records: /api/jobs?mode=sig7-check at 2026-12-24T21:32Z (session 2026-12-24, 477 stock BUYs; the SEC ticker list stored 2026-12-05 with 10,341 tickers names 390 of them; 5 other classes left out: FOX for FOXA, LILA for LILAK, BRK-A for BRK-B, BH-A for BH, HTHIF for HTHIY; 270 scan BUYs, 269 liquid, all on the 'usual' basis, none unknown) and /api/jobs?mode=sig6-liquidity at 21:33Z (338 liquid, 0 unknown). EXPECTED ANSWER, written before either record is written: BEST BUYS 2026-12-24: the detail holds the oneClass key with 4 or 5 pairs, all from the 5 above, BRK-B kept and BRK-A left out; the pool 325 to 338 names (from 59 on 2026-12-23) with no two classes of one company; the top 10 holds no left-out class; valueAsOf 2026-12-23 (the list built 2026-12-24T14:38Z, before the session's close); no row read on the 'marketstack-scan' basis (the packs hold 5 volumes again). OPPORTUNITIES 2026-12-24: 470 to 477 BUYs less the left-out classes, oneClass the same pairs, valueAsOf 2026-12-23. If the SEC list cannot be read at the write, oneClass is empty and the pool keeps both classes: that would be a fault to report, not a result.",
+      "data": "/api/collect?show=screener4-best-day&limit=1 and show=screener3-opps-day&limit=1, and /api/jobs?mode=sig7-check, read-only with the cron secret inside the database window, first window after 05:30Z 2026-12-25. No other read.",
+      "test": "None: counts and names compared with the expected answer. Changes no verdict, bar or grade.",
+      "effective": "From registration. One read.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-24-sig8-first-one-class-records-read' (descriptive record)."
     }
   ]
 }
