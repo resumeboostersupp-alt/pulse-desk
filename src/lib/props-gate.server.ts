@@ -134,6 +134,12 @@ export async function collectPropsGate(sql: Sql, maxCandles = MAX_CANDLES, deadl
     }
     return `props-gate ${units} units frozen, ${candles} candles read${examOpen ? "" : " (exam weeks closed until the model and b are frozen)"}`;
   } catch (error) {
+    // weak4 W5: Kalshi's own wait signals (the pacer's cool-off after a refusal, a full queue, a 429) are a wait, not a
+    // failure: the step picks up where it stopped on the next run (kalshi-grade-pace.ts, the props graders' rule). A
+    // cool-off turned the 2026-12-23 20:08Z Watch run red as "a new reason: props-gate".
+    const { kalshiWaitReason, partialNote } = await import("@/lib/kalshi-grade-pace");
+    const wait = kalshiWaitReason(error);
+    if (wait) return partialNote("props-gate", 0, wait).replace(/^props-gate graded 0; /, "props-gate ");
     return `props-gate failed: ${error instanceof Error ? error.message : "unknown"}`;
   }
 }
