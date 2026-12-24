@@ -3,9 +3,9 @@
 // hit, outcome or Brier is read, so nothing here can peek at a result before its judge date (2027-02-15; gas and rain 2027-06-30). Pure.
 import { weak4ChallengerParams } from "./challengers-params.ts";
 
-export type CountRow = { made_at: string; due_at: string; graded: boolean; group: string | null; ours: number | null; oursObs?: number | null; oursInj?: number | null; oursGas?: number | null; oursRain?: number | null };
+export type CountRow = { made_at: string; due_at: string; graded: boolean; group: string | null; ours: number | null; oursObs?: number | null; oursInj?: number | null; oursGas?: number | null; oursRain?: number | null; oursRain2?: number | null; rainDaysLeft?: number | null };
 export type Cell = { rows: number; dueDays: number; graded: number; pastDue: number; firstMade: string | null; lastMade: string | null };
-export type ChallengerCounts = Record<"weak3Weather" | "weak3Props" | "weak4Weather" | "weak4Props" | "weak4PropsChanged" | "weak4Gas" | "weak4Rain", Cell> & { at: string; note: string };
+export type ChallengerCounts = Record<"weak3Weather" | "weak3Props" | "weak4Weather" | "weak4Props" | "weak4PropsChanged" | "weak4Gas" | "weak4Rain" | "weak7Rain" | "weak7RainEarly", Cell> & { at: string; note: string };
 
 /** weak3's forward rows start here (src/lib/weak3/challengers-params.ts forwardFrom). */
 export const WEAK3_FORWARD_FROM = "2026-12-24T06:00Z";
@@ -35,6 +35,10 @@ export function challengerCounts(rows: CountRow[], now: number): ChallengerCount
     weak4PropsChanged: cell(rows.filter((r) => r.group === "Props" && r.oursInj != null && r.ours != null && Math.abs(r.oursInj - r.ours) >= diff), now),
     weak4Gas: cell(rows.filter((r) => r.group === "Economy" && r.oursGas != null), now),
     weak4Rain: cell(rows.filter((r) => r.group === "Climate" && r.oursRain != null), now),
+    // weak7: rain-month-v2 (register 2026-12-24-weak7-rain-month-normals-forward); its judged cell is the rows with more
+    // than 7 days of the month left, where v1 is silent.
+    weak7Rain: cell(rows.filter((r) => r.group === "Climate" && r.oursRain2 != null), now),
+    weak7RainEarly: cell(rows.filter((r) => r.group === "Climate" && r.oursRain2 != null && r.rainDaysLeft != null && r.rainDaysLeft > 7), now),
     note: "Counts only (rows, due days, graded, past due); no outcome is read. Weather and Props judged once on 2027-02-15, gas and rain on 2027-06-30.",
   };
 }

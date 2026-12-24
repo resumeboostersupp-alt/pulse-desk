@@ -29,6 +29,11 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/bets14?mode=challengers&dry=1   weak4 (2026-12-24): counts only of the price-free forward challengers' rows
 //                                   (weak3's two, weak4's four: rows, due days, graded, past due); no outcome is read
 //                                   (src/lib/weak4/forward-counts.server.ts). Without dry=1 it refuses.
+//   /api/bets14?mode=rain-normals[&write=1]   weak7 (owner yes 2026-12-24): NOAA's 1991-2020 rain normals for KLAX and
+//                                   KPVD, kept in kv rain-normals for the rain challenger's second version. Dry by default:
+//                                   no host is asked; it prints the exact URLs and what is stored. write=1 asks
+//                                   www.ncei.noaa.gov once per station not yet stored and stores them; run once by the
+//                                   integrator (src/lib/weak7/rain-normals.server.ts).
 // The same secret as /api/collect: with CRON_SECRET set, the caller must send it as a bearer token; without it the
 // route runs only in development.
 export const Route = createFileRoute("/api/bets14")({
@@ -43,7 +48,7 @@ export const Route = createFileRoute("/api/bets14")({
         const headers = { "cache-control": "no-store" };
         const url = new URL(request.url);
         const mode = url.searchParams.get("mode");
-        if (mode !== "stance" && mode !== "fast-entry" && mode !== "maker-entry" && mode !== "stance-ticks" && mode !== "challengers" && mode !== "story-ticks") return Response.json({ ok: false, error: "mode is stance, fast-entry, maker-entry, stance-ticks, story-ticks or challengers" }, { status: 400, headers });
+        if (mode !== "stance" && mode !== "fast-entry" && mode !== "maker-entry" && mode !== "stance-ticks" && mode !== "challengers" && mode !== "story-ticks" && mode !== "rain-normals") return Response.json({ ok: false, error: "mode is stance, fast-entry, maker-entry, stance-ticks, story-ticks, challengers or rain-normals" }, { status: 400, headers });
         if (mode === "stance-ticks" && url.searchParams.get("dry") !== "1") return Response.json({ ok: false, error: "stance-ticks is a dry count only: add dry=1" }, { status: 400, headers });
         if (mode === "story-ticks" && url.searchParams.get("dry") !== "1") return Response.json({ ok: false, error: "story-ticks is a dry count only: add dry=1" }, { status: 400, headers });
         if (mode === "challengers" && url.searchParams.get("dry") !== "1") return Response.json({ ok: false, error: "challengers is a dry count only: add dry=1" }, { status: 400, headers });
@@ -57,6 +62,10 @@ export const Route = createFileRoute("/api/bets14")({
           if (mode === "challengers") {
             const [{ getSql }, { readChallengerCounts }] = await Promise.all([import("@/lib/db"), import("@/lib/weak4/forward-counts.server")]);
             return Response.json(await readChallengerCounts(await getSql()), { headers });
+          }
+          if (mode === "rain-normals") {
+            const [{ getSql }, { rainNormalsJob }] = await Promise.all([import("@/lib/db"), import("@/lib/weak7/rain-normals.server")]);
+            return Response.json(await rainNormalsJob(await getSql(), { write: url.searchParams.get("write") === "1" }), { headers });
           }
           if (mode === "story-ticks") {
             const [{ getSql }, { quotedIds }, { storyTicksDry, freeOf }, { PAIRS_PER_RUN }] = await Promise.all([import("@/lib/db"), import("@/lib/weak3/stance-ticks.server"), import("@/lib/weak5/story-ticks.server"), import("@/lib/bets-strategy.server")]);
