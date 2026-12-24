@@ -21,7 +21,7 @@ export const WORKFLOW_SCHEDULES: WorkflowSchedule[] = [
   { workflow: "Market-hours refresh", file: "market-refresh.yml", crons: ["*/5 13-20 * * 1-5","0,5 21 * * 1-5"] },
   { workflow: "marketstack", file: "marketstack.yml", crons: ["11,41 * * * *"] },
   { workflow: "media6 sentiment features", file: "media6-features.yml", crons: ["32 12 * * *","2 13 * * *"] },
-  { workflow: "NFL season box scores", file: "nfl-season.yml", crons: ["17 11 * * *"] },
+  { workflow: "NFL season box scores", file: "nfl-season.yml", crons: ["17 11 * * *","17 6 * * 2,5"] },
   { workflow: "Weekly digest", file: "proof-digest.yml", crons: ["2 22 * * 0","2 23 * * 0"] },
   { workflow: "Reconcile", file: "reconcile.yml", crons: ["33 6 * * *"] },
   { workflow: "Repo files rebuild", file: "repo-files.yml", crons: ["17 7 * * 1","37 7 1 * *"] },
