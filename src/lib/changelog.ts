@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Buy signals, round 5: December's month-end gets the whole holiday weekend, short-interest record can be graded, own-cost lines shown from 10 sessions",
+    changes: [
+      { kind: "fix", text: "December's Picks lists and the first month of the buy and sell rules' live record can now be written until the first trading session of January (4 January), not only until mid-morning on the New Year's Day holiday, so one refused price read can no longer lose the month." },
+      { kind: "fix", text: "The Picks month-end reads now keep to the collector run's own time limit, so a late start can no longer be cut off and lose its reads." },
+      { kind: "model", text: "The short-interest change record now has its own daily grading job: each report is graded once, 20 trading days on, charging each stock's trading cost at the price it traded at that day." },
+      { kind: "feature", text: "The Opportunities and every-listing BUY record lines will show their results at the site's own trading costs beside the registered figures, once 10 days are graded." },
+      { kind: "fix", text: "The every-listing BUY record line now shows its figures only from 10 graded days, as the Opportunities and Best buys lines do, instead of from the first graded day." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Weakness round 5: unquoted bet-news markets priced first, far fewer Pyth token requests, Kalshi graders share one wait",
     changes: [
       { kind: "data", text: "The exchange quotes that carry markets named in news stories now give their free places first to markets that have no two-sided price yet since the story, so more story trades get a starting price within the hour, with no extra requests." },
