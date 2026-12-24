@@ -1,0 +1,30 @@
+{
+ "symbols": 316,
+ "sessionsEach": 500,
+ "rsi": {
+  "days": 157886,
+  "bandDiffer": 50641,
+  "bandDifferShare": 0.321,
+  "medianGap": 5.57,
+  "p90Gap": 13.784,
+  "wilderUnder30": 5637,
+  "simpleAlsoUnder30": 5116,
+  "simpleUnder30": 16999,
+  "wilderAlsoUnder30": 5116,
+  "wilderOver70": 10546,
+  "simpleAlsoOver70": 9332
+ },
+ "atr": {
+  "days": 157886,
+  "medianSimpleOverWilder": 0.995,
+  "p10": 0.887,
+  "p90": 1.113
+ },
+ "macd": {
+  "days": 157886,
+  "signDiffer": 0,
+  "youngDays": 37920,
+  "youngSignDiffer": 397,
+  "youngShare": 0.01
+ }
+}
