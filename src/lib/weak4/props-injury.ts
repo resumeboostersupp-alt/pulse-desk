@@ -10,10 +10,10 @@ import { nameKey } from "../odds.ts";
 import { logFor, PROP_INFO, propChance, recalibrate, statOf, type Calibration, type PlayerLog, type PropStat } from "../props.ts";
 import type { GameRec } from "../nfl-model.ts";
 import { weak4ChallengerParams } from "./challengers-params.ts";
+import { spellingsOneWay } from "../team-spellings.ts";
 
-/** The exchange and the scoreboard spell a few teams differently (the same map as props.functions.ts). */
-const SPELLINGS: Record<string, string[]> = { JAX: ["JAC", "JAX"], WSH: ["WAS", "WSH"], LAR: ["LA", "LAR"], LV: ["LV", "LVR"] };
-export const spellings = (abbr: string) => SPELLINGS[abbr] ?? [abbr];
+/** The exchange and the scoreboard spell a few teams differently (the Props board's one-way lookup, team-spellings.ts). */
+export const spellings = spellingsOneWay;
 
 export type InjSeason = { throughWeek: number; pos: Record<string, string>; reserve?: Record<string, { team: string; name: string }>; games: Pick<GameRec, "week" | "lines">[] };
 export type InjReport = Array<{ name: string; team: string; pos: string; week: number; status: string }>;

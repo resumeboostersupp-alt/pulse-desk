@@ -4,6 +4,7 @@ import { kalshi } from "@/lib/odds.functions";
 import { nameKey } from "@/lib/odds";
 import { logFor, notStarted, PROP_INFO, PROP_STATS, PROPS_PAGES, propsMarketsPath, parseProp, parsePropEvent, propChance, recalibrate, statOf, type PlayerLog, type PropStat } from "@/lib/props";
 import { propsResults } from "@/lib/props-results";
+import { spellingsOneWay } from "@/lib/team-spellings";
 
 export type PropRow = {
   player: string;
@@ -21,9 +22,8 @@ export type PropRow = {
 };
 export type PropGame = { key: string; day: string; label: string; when: string | null; rows: PropRow[] };
 
-// The exchange and the scoreboard spell a few teams differently.
-const SPELLINGS: Record<string, string[]> = { JAX: ["JAC", "JAX"], WSH: ["WAS", "WSH"], LAR: ["LA", "LAR"], LV: ["LV", "LVR"] };
-const spellings = (abbr: string) => SPELLINGS[abbr] ?? [abbr];
+// The exchange and the scoreboard spell a few teams differently (one map for the site: team-spellings.ts, weak5).
+const spellings = spellingsOneWay;
 export type PropBoard = {
   games: PropGame[];
   contracts: number;
