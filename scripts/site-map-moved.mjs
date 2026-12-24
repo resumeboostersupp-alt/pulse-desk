@@ -4,9 +4,9 @@
 // drops the sections that need data, and the live site is not opened in a browser from the builder's machine. Each entry
 // names the code that draws the heading now, so a test can check it is still there.
 //
-// The live check's "missing-section" lines (run 51549368103) named these four.
+// The live check's "missing-section" lines (runs 51549368103 and 51561026746) named these five.
 
-/** @typedef {{ page: string; text: string; level?: 0 | 2 | 3; to?: string; rename?: string; shows?: string; drawnIn: string; drawnAs: string }} Moved */
+/** @typedef {{ page: string; text: string; level?: 0 | 2 | 3; to?: string; rename?: string; shows?: string; drop?: true; drawnIn: string; drawnAs: string }} Moved */
 
 /** @type {readonly Moved[]} */
 export const MOVED = [
@@ -17,6 +17,9 @@ export const MOVED = [
   // Undervalued draws these two as folds (a <summary>), not headings: level 0, which the live check does not expect as a heading.
   { page: "undervalued", text: "How the value score and the verdict are worked out", level: 0, drawnIn: "src/components/undervalued-tab.tsx", drawnAs: '<summary className="cursor-pointer font-medium">How the value score and the verdict are worked out</summary>' },
   { page: "undervalued", text: "What earlier cheap-stock tests found", level: 0, drawnIn: "src/components/undervalued-tab.tsx", drawnAs: "What earlier cheap-stock tests found (" },
+  // The Live tab's lead heading follows the clock (pre-market, intraday, after hours, shut: live-now.tsx); the map was
+  // read while the market was shut, so it kept one of four titles that is on the page a few hours a day. Dropped.
+  { page: "live", text: "Market shut: what's next", drop: true, drawnIn: "src/components/live-now.tsx", drawnAs: ': "Market shut: what\'s next";' },
 ];
 
 /** @typedef {{ text: string; level: 0 | 2 | 3; shows?: string }} Section */
@@ -35,6 +38,10 @@ export function applyMoved(map, moved = MOVED) {
     const i = list.findIndex((/** @type {Section} */ s) => s.text === m.text);
     if (i < 0) continue;
     const s = list[i];
+    if (m.drop) {
+      list.splice(i, 1);
+      continue;
+    }
     if (m.to) {
       list.splice(i, 1);
       const dest = (out[m.to] ??= []);
