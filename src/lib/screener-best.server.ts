@@ -131,13 +131,13 @@ export async function writeBest(sql: Sql, last: string, now: number): Promise<st
   const got = await readBestInputs(sql, last);
   // sig7 (2026-12-24-sig7-one-class-per-company): from the first session written with it, one class per company.
   const one = await (await import("./sig7/one-class.server.ts")).oneClassOf(sql, got.inputs.filter((x) => x.day === last));
-  const d = bestRecordOf(last, rankBest(one.kept));
+  const d = Object.assign(bestRecordOf(last, rankBest(one.kept)), { oneClass: one.dropped });
   // signals1 amendment (2026-12-21-signals1-empty-session-not-recorded): no tradable BUY read for the session means the
   // day's rows were not read, not a day without buys; nothing is written and the next grading run tries again.
   if (!d.pool.length) return "; best buys report card waits: no tradable BUY read for the session yet";
   const due = new Date(Date.parse(`${last}T21:00:00Z`) + 100 * 86_400_000).toISOString();
   const ins = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail)
-    values (${BEST_KIND}, 'stocks', ${last}, ${due}::timestamptz, ${d.top.length}::float8, ${JSON.stringify({ ...d, valueAsOf: got.valueAsOf, laggardAsOf: got.laggardAsOf, oneClass: one.dropped })}::jsonb)
+    values (${BEST_KIND}, 'stocks', ${last}, ${due}::timestamptz, ${d.top.length}::float8, ${JSON.stringify({ ...d, valueAsOf: got.valueAsOf, laggardAsOf: got.laggardAsOf })}::jsonb)
     on conflict (kind, subject, slot) do nothing returning id`;
   return ins.length ? `; best buys report card written (${d.top.length} names, pool ${d.pool.length})` : "";
 }
