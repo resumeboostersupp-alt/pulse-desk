@@ -2,7 +2,7 @@
 // at the moment it is opened: every outcome with its live quote and the size
 // standing behind it, the rules it settles on, a month of the leader's price,
 // and the same bet's price on the other exchange where it is listed there too.
-import { kalshiFee, quoteOf } from "@/lib/bets";
+import { kalshiDayMove, kalshiFee, kalshiRateOf, quoteOf } from "@/lib/bets";
 import type { Sql } from "@/lib/db";
 import { spellCities } from "@/lib/bet-media/teams";
 import { nearDollars, parseKalshiBook, type Near } from "@/lib/bets-board";
@@ -172,8 +172,8 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
   if (!parsed) return null;
   const { id, field } = parsed;
   const getJson = (url: string, init: { method?: string; headers?: Record<string, string>; body?: string } = {}) => fetchJson(url, { ...init, timeoutMs: Math.min(12000, timeLeft(deadline)) });
-  type Row = { id: string; event_id: string; event: string; outcome: string; other: string; category: string; price: number | null; bid: number | null; ask: number | null; change_day: number | null; volume_day: number; closes_at: string | null; url: string; exclusive: boolean; match_key: string; seen: string | null };
-  const cols = `id, event_id, event, outcome, other, category, price, bid, ask, change_day, volume_day, closes_at, url, exclusive, match_key, to_char(seen_at at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as seen`;
+  type Row = { id: string; event_id: string; event: string; outcome: string; other: string; category: string; price: number | null; bid: number | null; ask: number | null; change_day: number | null; volume_day: number; closes_at: string | null; url: string; exclusive: boolean; match_key: string; fee_rate: number | null; seen: string | null };
+  const cols = `id, event_id, event, outcome, other, category, price, bid, ask, change_day, volume_day, closes_at, url, exclusive, match_key, fee_rate, to_char(seen_at at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as seen`;
   const rows = (await sql.query(`select ${cols} from bets where venue = $1 and ${field ? "event_id" : "id"} = $2 order by price desc nulls last limit 60`, [venue, id])) as unknown as Row[];
   if (!rows.length) return null;
   // The question's closing time is the earliest of its outcomes still open, the same rule the list uses, so the list
@@ -198,8 +198,10 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
     rules: "",
     history: [],
     historyOf: "",
-    fee: venue === "kalshi" ? "Kalshi's standard fee is 7 cents on the dollar of price times one less price for each contract, with each order's total rounded up to the next cent: most at 50 cents (1.75 cents a contract, so 2 cents on a one-contract order), least near 0 or 100." : "Polymarket charges no fee on most questions and a taker fee on some.",
-    feeRate: null,
+    fee: venue === "kalshi" && kalshiRateOf(num(first.fee_rate)) !== 0.07 ? (kalshiRateOf(num(first.fee_rate)) === 0 ? "Kalshi charges no taker fee on this series." : `Kalshi charges this series ${(kalshiRateOf(num(first.fee_rate)) / 0.07).toFixed(2).replace(/0$/, "")} times its standard fee: ${(kalshiRateOf(num(first.fee_rate)) * 100).toFixed(1)} cents on the dollar of price times one less price for each contract, with each order's total rounded up to the next cent.`) : venue === "kalshi" ? "Kalshi's standard fee is 7 cents on the dollar of price times one less price for each contract, with each order's total rounded up to the next cent: most at 50 cents (1.75 cents a contract, so 2 cents on a one-contract order), least near 0 or 100." : "Polymarket charges no fee on most questions and a taker fee on some.",
+    // e2e1: Kalshi's stored series rate (bets.ts applySeriesFees: 0 for a fee-free series, 0.035 for S&P and Nasdaq), the
+    // rate the board and the gaps list charge; the stake figures charged the standard 0.07 whatever the series.
+    feeRate: venue === "kalshi" ? kalshiRateOf(num(first.fee_rate)) : null,
     live: false,
     at: first.seen ?? "",
     storedAt: first.seen ?? "",
@@ -280,8 +282,8 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
         if (!o.fresh) continue;
         o.bidSize = o.bid != null ? size(m.yes_bid_size_fp) : null;
         o.askSize = o.ask != null ? size(m.yes_ask_size_fp) : null;
-        const before = quoteOf(unit(m.previous_yes_bid_dollars), unit(m.previous_yes_ask_dollars), null);
-        o.change = o.price != null && before != null ? o.price - before : null;
+        // e2e1: the list's rule (bets.ts kalshiDayMove), mid against mid; o.price may be a last trade held in the quote.
+        o.change = kalshiDayMove(o.bid, o.ask, unit(m.previous_yes_bid_dollars), unit(m.previous_yes_ask_dollars));
       }
       const rule = byId.get(lead.id) ?? list[0];
       out.rules = [rule?.rules_primary, rule?.rules_secondary].filter((x) => typeof x === "string" && x).join(" ").slice(0, 1500);
@@ -345,13 +347,13 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
       const costed = schedule?.exponent == null || Number(schedule.exponent) === 1;
       if (rule?.feesEnabled === true && typeof schedule?.rate === "number" && Number.isFinite(schedule.rate) && schedule.rate > 0 && schedule.rate < 1 && !costed) {
         // The site works a fee as rate × price × (1 − price): the schedule's form only at exponent 1. Any other is not read.
-        out.fee = `Polymarket charges a taker fee on this question (listed rate ${(schedule.rate * 100).toFixed(1)}%), but its fee schedule is not the rate × price × (1 − price) kind this site works out, so no fee is worked into the figures here.`;
+        out.fee = `Polymarket charges a taker fee on this question (listed rate ${(schedule.rate * 100).toFixed(1)}%), but its fee schedule is not the rate × price × (1 − price) kind this site works out, so the figures here charge Polymarket's highest listed rate, 5%, as every after-fees figure on this site does.`;
       } else if (rule?.feesEnabled === true && typeof schedule?.rate === "number" && Number.isFinite(schedule.rate) && schedule.rate > 0 && schedule.rate < 1) {
         out.feeRate = schedule.rate;
         out.fee = `Polymarket charges a taker fee on this question (listed rate ${(schedule.rate * 100).toFixed(1)}%). The stake figures above work it in; the prediction's return uses Polymarket's highest listed rate, as everywhere on this site.`;
       } else if (rule?.feesEnabled === true && !(typeof schedule?.rate === "number" && schedule.rate === 0)) {
-        // Fees switched on but no readable rate: unknown, so nothing is worked in and the page says so.
-        out.fee = "Polymarket marks this question as charging a fee but its listing gave no readable rate, so no fee is worked into the figures here.";
+        // Fees switched on but no readable rate: unknown, charged at the ceiling (e2e1), and the page says so.
+        out.fee = "Polymarket marks this question as charging a fee but its listing gave no readable rate, so the figures here charge Polymarket's highest listed rate, 5%, as every after-fees figure on this site does.";
       } else if (rule) {
         // Fees switched off, or switched on at a listed rate of zero (H100 rental price, December 2026): no fee either way.
         out.fee = "Polymarket lists no trading fee on this question.";

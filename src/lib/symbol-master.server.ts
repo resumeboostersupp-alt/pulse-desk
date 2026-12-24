@@ -34,6 +34,7 @@ import {
   type Directory,
   type WideScanState,
   type WideScanSummary,
+  wideScanPauseDay,
 } from "./symbol-master.ts";
 
 export const DIRECTORY_KEY = "feed:listed-directory";
@@ -222,7 +223,8 @@ export async function collectWideScan(sql: Sql, until: number, deps: WideDeps): 
   if (!deps.mainDone) return "scan wide waits for the main scan";
   const clock = deps.now ?? Date.now;
   const at = new Date(clock()).toISOString();
-  const nyDay = at.slice(0, 10);
+  // e2e1: New York's date, as the name says (symbol-master.ts wideScanPauseDay); it was the UTC date.
+  const nyDay = wideScanPauseDay(Date.parse(at));
   const kept = await readKv<WideStored>(sql, WIDE_KEY);
   if (kept?.value?.pausedDay === nyDay) return `scan wide paused today: ${kept.value.pausedWhy ?? "Yahoo refused"}`;
   // A finished pass for this session needs no list read.

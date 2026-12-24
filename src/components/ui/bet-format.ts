@@ -69,6 +69,22 @@ export function orderFee(venue: string, rate: number, price: number, shares: num
   return venue === "kalshi" ? Math.ceil(raw * 100 - 1e-9) / 100 : raw;
 }
 
+/** Kalshi's rate when the question carries none (bets.ts kalshiRateOf); Polymarket's highest listed rate (bets-strategy.ts POLY_RATE_CEILING). */
+const KALSHI_STANDARD = 0.07;
+const POLY_CEILING = 0.05;
+
+/**
+ * The rate the stake figures charge (e2e1): the same rate the board and the gaps list charge for the question. Kalshi:
+ * its series' stored rate (0 for a fee-free series, 0.035 for S&P and Nasdaq), else the standard 0.07. Polymarket: its
+ * listed rate, and an unknown one (null) at its highest listed rate, so the stake's "if right" is never overstated. The
+ * calculator charged Kalshi 0.07 whatever the series and an unknown Polymarket fee nothing.
+ */
+export function stakeFeeRate(venue: string, feeRate: number | null | undefined): number {
+  const r = typeof feeRate === "number" && Number.isFinite(feeRate) ? feeRate : null;
+  if (venue === "kalshi") return r != null && r >= 0 && r <= 0.2 ? r : KALSHI_STANDARD;
+  return r == null ? POLY_CEILING : r > 0 && r < 1 ? r : 0;
+}
+
 /** How many times in 100 a share bought at `cost`, with `feePerShare` on top, must win to get its money back. */
 export function breakEven(cost: number, feePerShare: number): number {
   return Math.min(100, Math.ceil((cost + Math.max(0, feePerShare)) * 100 - 1e-9));

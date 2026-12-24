@@ -10,9 +10,17 @@ import type { FeedState, StreamQuote } from "./stream-hub.ts";
 
 export type SocketState = "connecting" | "up" | "down" | "gave up";
 
-/** A streamed tick as a list's price state. The base (previous close, or the price 24 hours ago for coins) comes back from the tick's change. */
+/**
+ * A streamed tick as a list's price state. The base (previous close, or the price 24 hours ago for coins) comes back from
+ * the tick's change, except where Yahoo's change is not measured from the previous close (e2e1, the board's rule in
+ * desk.tsx): after the close (session 2) and overnight (3) Yahoo measures it from the session's own close, and a
+ * future's from the same session's last trade once it has settled. Those ticks carry no base, so mergePrice keeps the
+ * poll's previous close, and the Live tiles and lists read the day's move as the Stocks and Futures boards do (they
+ * read the after-hours move alone, about 0% for a settled future).
+ */
 export function stateOfQuote(q: StreamQuote): PriceState {
-  const base = q.change != null && q.change > -0.999 ? q.price / (1 + q.change) : null;
+  const notFromClose = q.source === "yahoo" && (q.session === 2 || q.session === 3 || q.id.endsWith("=F"));
+  const base = !notFromClose && q.change != null && q.change > -0.999 ? q.price / (1 + q.change) : null;
   return { price: q.price, asOf: q.asOf, base: base != null && Number.isFinite(base) && base > 0 ? base : null, session: q.session, source: "stream", receivedAt: q.receivedAt };
 }
 

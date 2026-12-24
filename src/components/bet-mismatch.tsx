@@ -12,13 +12,14 @@ import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 import { Status } from "@/components/ui/status";
-import { closesText } from "@/components/ui/bet-format";
+import { chancePct, closesText } from "@/components/ui/bet-format";
 import { fmtSigned, fmtSignedPct } from "@/components/ui/format";
 import { trustBadgeOfState } from "@/lib/plain/trust";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const isFailed = (x: unknown): x is Failed => x != null && typeof x === "object" && typeof (x as Failed).failed === "string";
-const pct = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${(x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0)}%`);
+// e2e1: the lists' own chance wording (bet-format.ts chancePct, fine): 0.9996 read "100.0%" here and "over 99.9%" on the list.
+const pct = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : chancePct(x, true));
 const cents = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${(x * 100).toFixed(1)}¢`);
 const signed = (x: number) => fmtSigned(x * 100, 1, "¢");
 const ago = (iso: string | null, now = Date.now()) => {

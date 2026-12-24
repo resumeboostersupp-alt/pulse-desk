@@ -10,6 +10,7 @@
 //  - A row without a figure fails any rule on that figure (it is left out, never read as zero), and the page says how
 //    many rows have each figure.
 
+import { rsi } from "./indicators.ts";
 import { RSI_FLAT } from "./rsi-flat.ts";
 import { signedMinus } from "./signed-text.ts";
 export type ScreenKind = "stock" | "etf" | "coin" | "fx" | "future" | "world";
@@ -57,7 +58,7 @@ export const FIELDS: readonly FieldDef[] = [
   { id: "ret63", label: "Past 3 months", hover: "Change over the last 63 trading days, to the scanned close (needs 64 stored closes).", unit: "pct", group: "Price and moves", from: "scan" },
   { id: "ytd", label: "This year", hover: "Change since the last close of last year, to the scanned close (needs a stored close from last year).", unit: "pct", group: "Price and moves", from: "scan" },
   { id: "off52", label: "Below 1-year high", hover: "How far the scanned close sits below the highest close of the past 252 stored sessions (0% = at the high). Needs 240 stored closes.", unit: "pct", group: "Price and moves", from: "scan" },
-  { id: "rsi14", label: "Up/down balance (RSI)", hover: "RSI over 14 sessions, simple averages of closing gains and losses: 0 to 100, above 70 means mostly up days, below 30 mostly down days. On its own it has not told the next week's direction (register 2026-12-06-indicator-direction-baselines).", unit: "score", group: "Price and moves", from: "scan" },
+  { id: "rsi14", label: "Up/down balance (RSI)", hover: "RSI over 14 sessions, Wilder's smoothed averages of closing gains and losses (as on the Signal card and in the test): 0 to 100, above 70 means mostly up days, below 30 mostly down days. On its own it has not told the next week's direction (register 2026-12-06-indicator-direction-baselines).", unit: "score", group: "Price and moves", from: "scan" },
   { id: "swing", label: "Usual daily swing", hover: "The average size of a day's move over the last 14 sessions, close to close (a stand-in for ATR %, which needs highs and lows the scan does not store).", unit: "pct", group: "Price and moves", from: "scan" },
   { id: "z", label: "Last move × usual", hover: "The scanned day's move divided by the stock's usual daily move over the 20 sessions before it. Above 2.5 or below −2.5 is flagged as a big day.", unit: "num", group: "Price and moves", from: "scan" },
   { id: "relVol", label: "Volume × usual", hover: "The scanned day's volume against its usual volume. Only stocks on the heavy-volume list have it.", unit: "num", group: "Price and moves", from: "scan" },
@@ -510,6 +511,23 @@ export function rsiFrom(avgGain: number | null, avgLoss: number | null): number 
   if (avgGain === 0 && avgLoss === 0) return RSI_FLAT; // flat window: owner default (rsi-flat.ts)
   if (avgLoss === 0) return 100;
   return 100 - 100 / (1 + avgGain / avgLoss);
+}
+
+/** How many of a stock's newest stored closes the Screener's RSI is worked over (e2e1): Wilder's smoothing forgets its start by (13/14)^n, under 0.2% after 100 closes. */
+export const RSI_TAIL = 100;
+
+/**
+ * e2e1: RSI over 14 changes the way the Signal card (signals/asset-signal.ts) and the register test the "RSI under 30"
+ * preset cites (2026-12-06-indicator-direction-baselines, scripts/backtest-indicator-direction.mjs) work it: Wilder's,
+ * seeded with the simple average of the first 14 changes and smoothed over the rest (indicators.ts rsi). The Screener
+ * used the simple average of the last 14 changes only, a different figure for the same stock. Oldest close first. With
+ * exactly 15 closes the two agree; null with fewer. A flat run reads RSI_FLAT (50).
+ */
+export function wilderRsiOf(closes: ReadonlyArray<number | null>): number | null {
+  const kept = closes.filter((c): c is number => typeof c === "number" && Number.isFinite(c) && c > 0);
+  if (kept.length < 15) return null;
+  const v = rsi(kept, 14).at(-1);
+  return v == null || !Number.isFinite(v) ? null : v;
 }
 
 /** Virtual-list window: which rows to render for a scroll position (with overscan), and the spacer heights. */

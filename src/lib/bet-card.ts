@@ -30,7 +30,14 @@ export function moveWords(venue: string, change: number | null | undefined): Mov
 }
 
 /** 1.2M, 12K, 4.1K, 950: rounded half up on the shown digit (toFixed on 2.05 reads 2.0 from float noise). */
-const short = (x: number) => (x >= 1e6 ? `${(Math.round(x / 1e5) / 10).toFixed(1)}M` : x >= 1e4 ? `${Math.round(x / 1e3)}K` : x >= 1e3 ? `${(Math.round(x / 100) / 10).toFixed(1)}K` : `${Math.round(x)}`);
+export const short = (x: number): string => {
+  // e2e1: each unit is chosen after rounding, so 999,600 reads "1.0M", not "1000K", and 9,960 reads "10K", not "10.0K".
+  const tenthsK = Math.round(x / 100) / 10;
+  if (Math.round(x / 1e3) >= 1000) return `${(Math.round(x / 1e5) / 10).toFixed(1)}M`;
+  if (tenthsK >= 10) return `${Math.round(x / 1e3)}K`;
+  if (Math.round(x) >= 1000) return `${tenthsK.toFixed(1)}K`;
+  return `${Math.round(x)}`;
+};
 
 /**
  * Trading in the last day, the same way on both exchanges. Polymarket counts dollars; Kalshi counts contracts, which are

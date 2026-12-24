@@ -9,7 +9,7 @@ import type { BetDetail, DetailOutcome } from "@/lib/bet-detail.server";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Status } from "@/components/ui/status";
 import { Fold } from "@/components/ui/fold";
-import { breakEven, chancePct, closesText, money, orderFee, storedWhen } from "@/components/ui/bet-format";
+import { breakEven, chancePct, closesText, money, orderFee, stakeFeeRate, storedWhen } from "@/components/ui/bet-format";
 import { leaderOf } from "@/lib/bets";
 import { nearSentence } from "@/lib/bets-board";
 import { whatMoved } from "@/lib/bet-moves";
@@ -136,10 +136,11 @@ function Cost({ detail }: { detail: BetDetail }) {
   const available = side === "yes" ? o.askSize : o.bidSize;
   const dollars = Math.max(0, Number(stake) || 0);
   const shares = cost != null && cost > 0 ? dollars / cost : 0;
-  // Kalshi's standard rate, rounded up to the cent on the order as Kalshi does; Polymarket's rate as it lists it for
-  // this question (none where it lists none), worked the same way this site works it everywhere else.
-  const rate = detail.venue === "kalshi" ? 0.07 : detail.feeRate ?? 0;
+  // The rate the board and the gaps list charge (e2e1, bet-format.ts stakeFeeRate): Kalshi's series rate, rounded up to
+  // the cent on the order as Kalshi does; Polymarket's listed rate, an unknown one at its highest listed rate.
+  const rate = stakeFeeRate(detail.venue, detail.feeRate);
   const fee = cost != null ? orderFee(detail.venue, rate, cost, shares) : 0;
+  const unknownFee = detail.venue === "polymarket" && detail.feeRate == null;
   const win = shares - dollars - fee;
   const name = (x: DetailOutcome) => (x.other ? `${x.outcome} (against ${x.other})` : x.outcome);
   const input = "min-h-11 rounded-md border border-border bg-bg px-2 py-1.5 text-base sm:text-sm";
@@ -173,8 +174,8 @@ function Cost({ detail }: { detail: BetDetail }) {
       )}
       {cost != null && (
         <p className="mt-3 text-sm text-muted">
-          Breaks even if right {breakEven(cost, rate * cost * (1 - cost))} times in 100.{" "}
-          {rate > 0 ? `Includes ${detail.venue === "kalshi" ? "Kalshi's standard fee" : `Polymarket's listed ${(rate * 100).toFixed(1)}% taker fee`} of about ${money(fee)}${detail.venue === "kalshi" ? " (some Kalshi series charge a different multiple)" : ", worked as the rate times the price times one less the price, a share; check the exchange's own figure before trading"}. ` : detail.venue === "polymarket" && detail.feeRate == null ? "No fee is included: Polymarket's listing did not give a fee this page can work out (its fee schedule is not the rate × price × (1 − price) kind). " : ""}
+          Breaks even if right {breakEven(cost, shares > 0 ? fee / shares : rate * cost * (1 - cost))} times in 100.{" "}
+          {rate > 0 ? `Includes ${detail.venue === "kalshi" ? (rate === 0.07 ? "Kalshi's standard fee" : "this Kalshi series' fee") : unknownFee ? "Polymarket's highest listed taker fee (5%), because its listing gave no fee this page can work out," : `Polymarket's listed ${(rate * 100).toFixed(1)}% taker fee`} of about ${money(fee)}${detail.venue === "kalshi" ? "" : ", worked as the rate times the price times one less the price, a share; check the exchange's own figure before trading"}. ` : detail.venue === "kalshi" ? "This Kalshi series charges no taker fee. " : ""}
           {stored ? `This is the stored quote from ${storedWhen(detail.storedAt)}, not one asked of the exchange just now, so it may no longer be on offer. ` : ""}
           {available == null ? "The exchange did not give the size on offer at this price." : shares > available ? `Only ${count(available)} shares stand at this price, so an order this size would fill part of the way at worse prices.` : `${count(available)} shares stand at this price, enough for this order.`}
         </p>

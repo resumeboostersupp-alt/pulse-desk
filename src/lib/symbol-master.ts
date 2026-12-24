@@ -395,3 +395,12 @@ export function parseSparkQuotes(json: unknown): Map<string, ListingQuote> {
   }
   return out;
 }
+
+/**
+ * e2e1: the day a wide-scan refusal pauses (kv pausedDay): New York's date of the refusal, so the pause ends at New
+ * York's midnight. The UTC date ended it at 19:00 or 20:00 New York time the same evening, and kept a refusal from after
+ * that evening paused through the next session's whole after-close pass.
+ */
+export function wideScanPauseDay(ms: number): string {
+  return new Date(ms).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+}

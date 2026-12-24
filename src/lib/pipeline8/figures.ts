@@ -303,6 +303,22 @@ export const H10_PAIR: Readonly<Record<string, string>> = {
   AUSTRALIA: "AUDUSD", CANADA: "USDCAD", "CHINA, P.R.": "USDCNY", DENMARK: "USDDKK", "EMU MEMBERS": "EURUSD", "HONG KONG": "USDHKD", INDIA: "USDINR", JAPAN: "USDJPY",
   MEXICO: "USDMXN", "NEW ZEALAND": "NZDUSD", NORWAY: "USDNOK", SINGAPORE: "USDSGD", "SOUTH AFRICA": "USDZAR", "SOUTH KOREA": "USDKRW", SWEDEN: "USDSEK", SWITZERLAND: "USDCHF", THAILAND: "USDTHB", "UNITED KINGDOM": "GBPUSD", BRAZIL: "USDBRL", TAIWAN: "USDTWD",
 };
+/**
+ * e2e1: the symbol the collector stores each board pair under in price_points (its Yahoo symbol, market.functions.ts FX
+ * and ledger.server.ts collectPrices). The check asked for "EURUSD", which is never stored ("EURUSD=X" is), so every
+ * pair's "noon rate" figure had no site value to compare. Yahoo's yen and franc symbols are quoted the same way round as
+ * H.10's (yen per dollar, francs per dollar).
+ */
+export const STORED_FX: Readonly<Record<string, string>> = {
+  EURUSD: "EURUSD=X", USDJPY: "JPY=X", GBPUSD: "GBPUSD=X", AUDUSD: "AUDUSD=X", USDCHF: "USDCHF=X", USDCAD: "USDCAD=X", NZDUSD: "NZDUSD=X",
+};
+/** A stored price_points symbol as the H.10 pair it prices (the stored Yahoo symbol, or the pair written plain). */
+export function pairOfStored(symbol: string): string {
+  for (const [pair, stored] of Object.entries(STORED_FX)) if (stored === symbol) return pair;
+  return symbol;
+}
+/** Every symbol a pair may be stored under, for the read. */
+export const FX_READ_SYMBOLS: readonly string[] = [...new Set([...Object.values(H10_PAIR), ...Object.values(STORED_FX)])];
 export type FxPoint = { pair: string; at: number; price: number };
 
 /** Noon in New York on a day, in ms (H.10's certified rates are noon buying rates). */

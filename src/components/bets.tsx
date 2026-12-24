@@ -7,6 +7,7 @@ import { loadBetGaps, loadBetRecord, loadLiveQuotes, loadQuestionMarks, loadQues
 import { BetDetailPanel } from "@/components/bet-detail";
 import { VerdictBadge, VerdictLines } from "@/components/bet-verdict";
 import { BetFacts, BetMoodChip, BetMove } from "@/components/ui/bet-card-line";
+import { short as shortCount } from "@/lib/bet-card";
 import { betsBacktest } from "@/lib/bets-backtest";
 import { betTrend } from "@/lib/bet-trend-results";
 import { BetForecastTests } from "@/components/bet-forecast-tests";
@@ -45,7 +46,8 @@ const VIEW_NAME = Object.fromEntries(VIEWS) as Record<string, string>;
 /** A question the live price puts at this or more is all but settled, and is set aside unless asked for. */
 const SETTLED = 0.985;
 
-const amount = (venue: string, x: number) => (venue === "polymarket" ? "$" : "") + (x >= 1e6 ? `${(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `${(x / 1e3).toFixed(0)}K` : x.toFixed(0)) + (venue === "polymarket" ? "" : " contracts");
+// e2e1: the same rounding as the row's 24-hour figure (bet-card.ts short): toFixed(0) on thousands read 999,600 as "1000K" and 1,450 as "1K" beside "1.4K".
+const amount = (venue: string, x: number) => (venue === "polymarket" ? "$" : "") + shortCount(x) + (venue === "polymarket" ? "" : " contracts");
 const storedClock = (asOf: string | null) => storedWhen(asOf);
 
 /**
