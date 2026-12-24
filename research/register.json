@@ -10544,6 +10544,24 @@
       "lookahead": "None: the walk and the fees are the ones the exchanges would charge at the books and sizes seen.",
       "expected": "More cross and ladder spells (pairs that pay only at the size on offer) and larger ladder dollars; no outcome is predicted.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-24-audit20-gap-sightings-at-size' (amendment, descriptive)."
+    },
+    {
+      "id": "2026-12-24-audit20-register-wide-fdr",
+      "registered": "2026-12-24",
+      "registeredAt": "2026-12-24T15:02Z",
+      "family": "audit20-2026-12-24",
+      "planItem": "audit20 (owner 2026-12-24 'Yes to everything', through the integrator): the register-wide false-discovery entry for the edge page's family, open since audit15. The edge page's family (scripts/edge-ledger.mjs family()) and the whole-register count (2026-12-14-m6-register-wide-fdr, 322 entries) date from before most of today's 510 register entries. Entered before any count is run; it re-scores nothing.",
+      "claim": "Descriptive, no new outcome: the whole-register false-discovery count of 2026-12-14-m6-register-wide-fdr, made again over the register as it stands at this entry, so that the edge page's family and each passed entry's correction word count every idea tried up to today.",
+      "data": "Only committed files at the commit that runs it: research/register.json up to and including the entry just before this one (entries registered after it are left out, so the count is fixed at this cutoff), the test ledger's verdicts (src/lib/test-ledger.ts) and the edge ledger's family as scripts/edge-ledger.mjs family() builds it (rules E3 unchanged).",
+      "test": "The same rule as 2026-12-14-m6-register-wide-fdr, with nothing changed: the edge family's cells as they are, plus ONE cell at p = 1 for every other entry up to the cutoff that is not withdrawn, void or a descriptive record. Benjamini-Hochberg at 5% and Holm at 5% over the whole family. Report m, judged entries J, raw passes P, 0.05 x J and the binomial chance of P or more, and for each passed entry its word: 'survives the whole-register correction', 'does not survive the whole-register correction' or 'no readable p'.",
+      "expected": "Written before any count: m between 600 and 700 (214 edge cells plus about 400 entries at p = 1); J about 180 and P about 55, far above 0.05 x J of about 9; BH survivors 1, the same cell as on 2026-12-14 (2026-12-02-cheap-stock-jump, arm B), possibly 0 if the larger family pushes its adjusted p above 0.05; every other passed entry 'no readable p' or 'does not survive'.",
+      "passRule": "None: a descriptive record. No entry's own verdict, pass bar or score changes, and 2026-12-14-m6-register-wide-fdr's count stays as written; this count is shown beside it with its own date.",
+      "mustAlsoReport": "The cutoff entry id, m, the edge family's size and entries, the entries added at p = 1, J, P, 0.05 x J and its binomial tail, BH and Holm survivors by entry, and any passed entry whose word differs from its 2026-12-14 word.",
+      "kill": "The family rule is fixed by 2026-12-14-m6-register-wide-fdr; adding readable p values for more entries is a new entry.",
+      "display": "The edge page's false-discovery family line and the Model tab's test ledger name this count's date and cutoff once its results file exists; until then they keep the 2026-12-14 count and say how many entries it covers.",
+      "lookahead": "None: committed verdicts only, cut off at this entry.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-24-audit20-register-wide-fdr' (descriptive, not yet run).",
+      "runWhere": "Local, no network: committed files only (no prices, no backtest). Run by the integrator after this entry merges."
     }
   ]
 }
