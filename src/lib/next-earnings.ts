@@ -49,6 +49,16 @@ export function earningsLine(e: NextEarnings | null | undefined, today: string, 
 }
 
 /**
+ * tabs39: the chip's words. The live key shot (CCL on a phone) showed "Next earnings: none on the calendar ahead (read
+ * Dec 18)" wrapping to two lines inside a round pill. The chip now says "none ahead" (the hover still names the store and the read day),
+ * and its corners are rounded-2xl: one line still reads as a pill, while a line that must wrap (a long dated one on a
+ * narrow phone) gets a box that follows its text instead of a stadium shape cutting through it.
+ */
+export function chipWords(text: string): string {
+  return text.replace(/^Earnings:? /, "Next earnings: ").replace("none on the calendar ahead (read ", "none ahead (read ");
+}
+
+/**
  * tabs23: the same date in a table cell's few words: "Mar 10 · 9d", "today", "tomorrow" (a "~" before the day when
  * the date is expected, not confirmed), "none ahead", "not read". The full line (earningsLine) goes in its hover text.
  */
