@@ -100,7 +100,7 @@ test("every exchanges' run keeps its parts' seconds with its note, and health pa
   const ledger = read("src/lib/ledger.server.ts");
   assert.match(ledger, /\{ at: new Date\(\)\.toISOString\(\), ok: true, note, parts: partSeconds\(trail\) \}/);
   const health = read("src/lib/bets-health.server.ts");
-  assert.match(health, /note: n\.note\.slice\(0, 600\), \.\.\.\(keptParts\(n\.parts\) \? \{ parts: keptParts\(n\.parts\) \} : \{\}\)/);
+  assert.match(health, /const parts = keptParts\(n\.parts\);\s+return \{ at: String\(n\.at \?\? ""\), ok: n\.ok === true, note: n\.note\.slice\(0, 600\), \.\.\.\(parts \? \{ parts \} : \{\}\) \};/);
 });
 
 test("runBets marks each of its eleven parts, and the lane's note for a run it leaves at the deadline carries the trail", () => {
