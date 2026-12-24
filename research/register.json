@@ -10530,6 +10530,20 @@
       "lookahead": "Removes one from the per-signal lines: a window written after part of its first graded session had traded.",
       "expected": "Written first: each affected signal's line loses its 2026-12-04 windows (54 in all, before any is graded); no tier line, verdict or graded row changes.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-24-sig6-windows-from-registration' (amendment, running)."
+    },
+    {
+      "id": "2026-12-24-audit20-gap-sightings-at-size",
+      "registered": "2026-12-24",
+      "registeredAt": "2026-12-24T13:40Z",
+      "planItem": "audit20 formulas (round 9 of 20: the walk past the best price and what a pair on offer locks in). Amendment to a descriptive record (no pass or fail).",
+      "amends": "2026-12-06-h10-gap-sightings: which cross pairs and ladders the regular gap check counts as locking in money, and the dollars and outlay written for them (gap_log kinds 'cross' and 'ladder', copied to arb_sightings); and the related-question rows (mispriced.ts pairLocked) that use the same walk.",
+      "defect": "Two parts disagreed with the entry's 'dollars locked in after fees at the depth on offer'. (1) Cross pairs: the walk down both books (gap-math.ts walkPair) stopped at the first stretch that did not pay for itself after fees; since audit18 Kalshi's round-up to the cent falls once on the whole order, so a first stretch of one or two pairs at the best price could be eaten by its own round-up while the pairs behind it paid for both, and the pair was logged as locking in nothing (the live check's sizes at 13:00Z on 2026-12-24: 23 of 123 cross pairs eaten on one contract and paying on 100). (2) Ladders: a ladder was logged only when ONE contract a leg paid after the round-up, and its dollars were the size on offer times that one-contract figure, although the size on offer is one order a leg (audit19 ladder-lock.ts: the page has shown that figure since audit19).",
+      "rule": "(1) The walk goes on while a pair costs under one dollar before fees and keeps the run of stretches that locks in the most after both orders' fees (each leg one order, Kalshi's fee rounded up to the cent once a leg). (2) A Kalshi ladder with a size on offer is logged when its pairs on offer, bought as one order a leg at the best prices, lock in money (audit19 ladderLocked), with those dollars and an outlay of the pairs less those dollars (price and both fees); a ladder without a size (Polymarket) is logged as before. One-winner fields are unchanged.",
+      "effective": "Checks after a deploy carrying this entry. Spells already written stay as written.",
+      "unchanged": "Fields, the check's cadence, the spell rule, the table, the reading on 2027-03-06 and every other record.",
+      "lookahead": "None: the walk and the fees are the ones the exchanges would charge at the books and sizes seen.",
+      "expected": "More cross and ladder spells (pairs that pay only at the size on offer) and larger ladder dollars; no outcome is predicted.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-24-audit20-gap-sightings-at-size' (amendment, descriptive)."
     }
   ]
 }
