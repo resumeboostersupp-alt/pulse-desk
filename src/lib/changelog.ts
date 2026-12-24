@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Buy signals, round 6: rows written late are shown but not counted, buying windows counted from the record's start, halt notes say reading is paused",
+    changes: [
+      { kind: "fix", text: "The Portfolio page's forward record now counts a month only when its holdings were fixed before the next month's first trading session; November 2026's, fixed on 2 December, is shown and marked but not counted, and the page no longer says every month was fixed in time." },
+      { kind: "fix", text: "The Plays list's live record now leaves out the October 2026 list, which was written on 30 November after most of the month it is graded on had traded, so its first graded month cannot be one decided in hindsight." },
+      { kind: "fix", text: "Each buying-window signal's own record line now counts only windows opened from the record's start on 7 December; 54 windows from 4 December, written during the 7 December session, stay in the first-version line." },
+      { kind: "fix", text: "A trading-halt note beside a stock now says when the site stopped reading halts (paused since 24 December) instead of reading as if the feed were current." },
+      { kind: "data", text: "Two read-only checks for the operator: which buy records were written after the prices they are graded on (with the model portfolio's and the Plays list's coming month-end), and the newest session's buy readings by how their liquidity was measured." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Tabs, round 10: the live check counts each control once on a real touch phone, seven tables become cards on a phone",
     changes: [
       { kind: "fix", text: "The site's own check of how many buttons are too small on a phone counted each one twice and ran as a mouse; it now counts once, as a touch screen, so its figures are the real ones." },
