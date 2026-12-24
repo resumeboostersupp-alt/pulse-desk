@@ -157,7 +157,8 @@ test("C3: a refused request settles nothing and stops the run, even for rows pas
   try {
     const run = await withFetch(() => new Response("slow down", { status: 429 }), () => mod.gradeCrowd(sql));
     assert.equal(run.asked.length, 1, "the run stops at the first refusal");
-    assert.match(run.result, /stopped: Kalshi did not answer/);
+    // weak4 W5: a 429 is Kalshi asking us to wait: a step cut short, not a failure (src/lib/weak4/crowd-wait.ts).
+    assert.match(run.result, /partial: Kalshi asked us to wait \(429\), the rest wait for the next run/);
     // While Kalshi is cooling off, the next run asks nothing and still settles nothing.
     const cooling = await withFetch(() => Response.json({ markets: [] }), () => mod.gradeCrowd(sql));
     assert.deepEqual(cooling.asked, []);
