@@ -370,7 +370,10 @@ export async function betsPicture(sql: Sql): Promise<BetsPicture> {
     p.notes = (notes ?? [])
       .filter((n): n is CollectorNote => n != null && typeof n === "object" && typeof (n as CollectorNote).note === "string")
       .slice(0, 5)
-      .map((n) => ({ at: String(n.at ?? ""), ok: n.ok === true, note: n.note.slice(0, 600), ...(keptParts(n.parts) ? { parts: keptParts(n.parts) } : {}) }));
+      .map((n): CollectorNote => {
+        const parts = keptParts(n.parts);
+        return { at: String(n.at ?? ""), ok: n.ok === true, note: n.note.slice(0, 600), ...(parts ? { parts } : {}) };
+      });
 
     p.forward.rows = forward.map((r): SourceRow => ({ source: String(r.source), rev: num(r.rev), today: num(r.today), all: num(r.n), settled: num(r.settled) }));
     p.forward.today = p.forward.rows.reduce((s, r) => s + r.today, 0);
