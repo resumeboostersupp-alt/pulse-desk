@@ -5,7 +5,7 @@ import type { Sql } from "../db.ts";
 import type { ReconcileKind, Subject } from "../reconcile/reconcile.ts";
 import { sampleRows } from "../pipeline7/pages.ts";
 import { MOVE_KINDS, movesOf, moveSubject, type Close, type GradedRow, type Move } from "./callmoves.ts";
-import { boardFigures, cryptoFigures, futuresFigures, fxFigures, H10_PAIR, macroFigures, noonNewYork, pollFigures, sportsFigures, weatherFigures, type PollDay, type PollRead } from "./figures.ts";
+import { boardFigures, cryptoFigures, futuresFigures, fxFigures, FX_READ_SYMBOLS, macroFigures, noonNewYork, pairOfStored, pollFigures, sportsFigures, weatherFigures, type PollDay, type PollRead } from "./figures.ts";
 
 export type FigureCheck = { tab: string; run: (sql: Sql, ctx: { seed: string; n: number; day: string }) => Promise<Partial<Record<ReconcileKind, Array<Subject | null>>>> };
 
@@ -115,8 +115,8 @@ export const FIGURE_CHECKS: readonly FigureCheck[] = [
       const noon = typeof last === "string" ? noonNewYork(last) : NaN;
       const pts = Number.isFinite(noon) ? await sql.query<{ symbol: string; at: number; price: number }>(
         "select symbol, (extract(epoch from at) * 1000)::float8 as at, price from price_points where kind = 'fx' and symbol = any($1::text[]) and at between to_timestamp($2::float8 / 1000) and to_timestamp($3::float8 / 1000)",
-        [Object.values(H10_PAIR), noon - 45 * MIN, noon + 45 * MIN]) : [];
-      return { "tab-fx": fxFigures({ h10, treasury: k.get("feed:sweep-treasury-fx")?.value, points: pts.map((p) => ({ pair: p.symbol, at: Number(p.at), price: Number(p.price) })) }) };
+        [FX_READ_SYMBOLS, noon - 45 * MIN, noon + 45 * MIN]) : [];
+      return { "tab-fx": fxFigures({ h10, treasury: k.get("feed:sweep-treasury-fx")?.value, points: pts.map((p) => ({ pair: pairOfStored(p.symbol), at: Number(p.at), price: Number(p.price) })) }) };
     },
   },
   {

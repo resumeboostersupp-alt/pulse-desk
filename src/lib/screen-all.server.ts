@@ -12,7 +12,7 @@
 // memory for 10 minutes and in kv "screen-all" for 20 minutes, so a visitor is answered from a copy.
 import type { Sql } from "./db.ts";
 import { exchangeOfListing } from "./world-exchanges.ts";
-import { FIELDS, PRESET_REGISTER_IDS, rsiFrom, type FieldId, type PresetVerdict, type ScreenKind, type SnapRow, type Snapshot, type SourceStamp } from "./screen-all.ts";
+import { FIELDS, PRESET_REGISTER_IDS, RSI_TAIL, wilderRsiOf, type FieldId, type PresetVerdict, type ScreenKind, type SnapRow, type Snapshot, type SourceStamp } from "./screen-all.ts";
 
 export const HISTORY_KEY = "screen-all-history";
 export const SNAPSHOT_KEY = "screen-all";
@@ -52,14 +52,15 @@ async function kvPut(sql: Sql, key: string, value: unknown): Promise<void> {
 // ------------------------------------------------------------------ history-derived fields
 
 /** Raise it to have the kept copy worked out again once. 2: copies built before the scan rows were repaired (pipeline10 b). */
-export const HISTORY_RULE = 2;
+// e2e1: 3, Wilder's RSI (the kept copy built under rule 2 holds the simple-average RSI and is rebuilt).
+export const HISTORY_RULE = 3;
 export type HistoryStore = { day: string | null; rule?: number; builtAt: string; rows: Record<string, Partial<Record<FieldId, number>>> };
 
 /**
  * Every scanned stock's fields as of the newest scanned close: the scan's own row for the day (close, moves, flags)
  * and, over the last ~380 calendar days of stored daily closes on today's share basis, the 3-month change (64th newest close),
  * this year's change (last close of last year), distance below the 252-session high (240 closes needed), RSI over 14
- * changes (simple averages) and the usual daily swing (mean absolute move over 14 sessions).
+ * changes (Wilder's, over the newest 100 closes; e2e1) and the usual daily swing (mean absolute move over 14 sessions).
  */
 export async function computeHistory(sql: Sql, now = Date.now()): Promise<HistoryStore> {
   const [meta] = await sql<{ day: string | null }>`select max(day)::text as day from screen_days`;
@@ -83,9 +84,8 @@ export async function computeHistory(sql: Sql, now = Date.now()): Promise<Histor
         (array_agg(close order by day desc) filter (where day < $3::date))[1] as c_ytd,
         max(close) filter (where rn <= 252) as hi252,
         count(*)::int as kept,
-        avg(greatest(diff, 0)) filter (where rn <= 14 and diff is not null) as gain,
-        avg(greatest(-diff, 0)) filter (where rn <= 14 and diff is not null) as loss,
-        count(diff) filter (where rn <= 14) as changes
+        count(diff) filter (where rn <= 14) as changes,
+        array_agg(close order by day) filter (where rn <= ${RSI_TAIL}) as tail
       from recent group by symbol
     ),
     moves as (
@@ -94,7 +94,7 @@ export async function computeHistory(sql: Sql, now = Date.now()): Promise<Histor
       ) m where rn <= 14 group by symbol
     )
     select s.symbol, s.close, s.ret1, s.ret5, s.ret20, s.z, s.surge, s.plunge, s.high63, s.low63,
-      p.h_close, p.c63, p.c_ytd, p.hi252, p.kept, p.gain, p.loss, p.changes, m.swing
+      p.h_close, p.c63, p.c_ytd, p.hi252, p.kept, p.changes, p.tail, m.swing
     from screen_days s left join past p on p.symbol = s.symbol left join moves m on m.symbol = s.symbol
     where s.day = $1::date`,
     [day, 380, yearStart],
@@ -123,7 +123,8 @@ export async function computeHistory(sql: Sql, now = Date.now()): Promise<Histor
     if (cy && cy > 0) put("ytd", last / cy - 1);
     const hi = n(r.hi252);
     if (hi && hi > 0 && Number(r.kept) >= 240) put("off52", last / hi - 1);
-    if (Number(r.changes) >= 14) put("rsi14", rsiFrom(n(r.gain), n(r.loss)));
+    // e2e1: Wilder's RSI over the newest RSI_TAIL closes (screen-all.ts wilderRsiOf), the figure the preset's test scored.
+    if (Number(r.changes) >= 14) put("rsi14", wilderRsiOf(Array.isArray(r.tail) ? (r.tail as unknown[]).map((c) => n(c)) : []));
     put("swing", n(r.swing));
     out[String(r.symbol)] = f;
   }

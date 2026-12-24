@@ -12,8 +12,12 @@
 export function polymarketFeeRate(m: Record<string, unknown>): number | null {
   if (m.feesEnabled !== true) return 0;
   const sched = m.feeSchedule as { rate?: unknown; exponent?: unknown } | null | undefined;
-  const rate = Number(sched?.rate);
-  if (!Number.isFinite(rate) || rate < 0 || rate >= 1) return 0;
+  // e2e1: fees switched on with no readable rate (no schedule, a rate that is not a number, or one outside 0 to 1) is an
+  // unknown fee, not a free market: null, which every after-fees figure charges at Polymarket's ceiling (takerFeeOne,
+  // legFee) and the bet's page names as unknown (bet-detail.server.ts). It was stored as 0, a free market.
+  if (sched?.rate == null || (typeof sched.rate === "string" && sched.rate.trim() === "")) return null;
+  const rate = Number(sched.rate);
+  if (!Number.isFinite(rate) || rate < 0 || rate >= 1) return null;
   if (rate === 0) return 0;
   // The same guard as favourite-quote.ts polyRateOf (math2): a schedule that gives no exponent is read as the standard one.
   return sched?.exponent == null || Number(sched.exponent) === 1 ? rate : null;
@@ -229,6 +233,18 @@ const when = (x: unknown): string | null => {
 const clean = (x: unknown, max = 200) => (typeof x === "string" ? x.replace(/\s+/g, " ").trim().slice(0, max) : "");
 
 /** The price to show: the middle of a real two-sided quote, else the last trade. A one-sided or very wide quote is not a price. */
+/**
+ * Kalshi's move over the last day, in chance: today's two-sided mid less yesterday's (Kalshi gives yesterday's bid and
+ * ask). null unless both days have a real two-sided quote: a last trade may be weeks old, or held inside a wide quote,
+ * and would report a move that is not in the quotes. The list (fromKalshi) and the opened question (bet-detail.server.ts)
+ * both use this, so the two never show different moves for the same outcome (e2e1; the opened question used the last trade).
+ */
+export function kalshiDayMove(bid: number | null, ask: number | null, prevBid: number | null, prevAsk: number | null): number | null {
+  const before = quoteOf(prevBid, prevAsk, null);
+  const nowMid = quoteOf(bid, ask, null);
+  return nowMid != null && before != null ? nowMid - before : null;
+}
+
 export function quoteOf(bid: number | null, ask: number | null, last: number | null): number | null {
   if (bid != null && ask != null && ask >= bid && bid > 0 && ask < 1 && ask - bid <= 0.2) return (bid + ask) / 2;
   if (last == null || !(last > 0 && last < 1)) return null;
@@ -321,11 +337,9 @@ export function fromKalshi(event: KalshiEvent): Bet[] {
       changeDay: (() => {
         // Kalshi gives yesterday's quote. Only a real two-sided quote a day ago counts: with none, the last trade may be
         // weeks old, and measuring against it would report a move that did not happen today.
-        const before = quoteOf(unit(m.previous_yes_bid_dollars), unit(m.previous_yes_ask_dollars), null);
         // Today's side measured the same way, a two-sided mid (dataaudit3 B2): a last trade held in a wide quote against
-        // yesterday's mid read a move that was not in the quote.
-        const nowMid = quoteOf(bid, ask, null);
-        return nowMid != null && before != null ? nowMid - before : null;
+        // yesterday's mid read a move that was not in the quote. e2e1: one function, shared with the opened question.
+        return kalshiDayMove(bid, ask, unit(m.previous_yes_bid_dollars), unit(m.previous_yes_ask_dollars));
       })(),
     });
   }

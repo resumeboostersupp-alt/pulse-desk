@@ -44,8 +44,12 @@ export type MonitorInputs = {
   treasury: { date?: string; y10?: number | null; y2?: number | null; s2s10?: number | null } | null;
   /** FRED's DGS10 reading from kv "macro-readings". */
   fredDgs10: { date: string; value: number } | null;
-  /** The newest Coinbase BTC price stored (price_points) and Kraken's BTC perpetual mark (feed:kraken-futures). */
-  coinbaseBtc: { at: number; price: number } | null;
+  /**
+   * The newest BTC spot price stored (price_points) and Kraken's BTC perpetual mark (feed:kraken-futures). e2e1: the
+   * collector stores BTC under its Yahoo symbol "BTC-USD" (only TON goes through Coinbase's candles), so the read asked for
+   * "BTC-USD@coinbase" and never found a row, and this check never ran. `from` names the source in the words.
+   */
+  coinbaseBtc: { at: number; price: number; from?: string } | null;
   krakenBtc: { at: number; mark: number } | null;
   /** feed:deribit-oi-days rows (BTC) and feed:bitfinex-oi-days BTC rows. */
   deribitOi: ReadonlyArray<{ day: string; totalCoins: number | null; coin?: string }>;
@@ -125,7 +129,7 @@ export function runMonitors(x: MonitorInputs): MonitorReport {
     const apart = Math.abs(x.coinbaseBtc.at - x.krakenBtc.at);
     if (apart <= 3_600_000) {
       const g = Math.abs(x.coinbaseBtc.price / x.krakenBtc.mark - 1);
-      out.push(g > 0.01 ? amber("agree:btc", "feed:kraken-futures", "agreement", `BTC: Coinbase $${x.coinbaseBtc.price.toFixed(0)} vs Kraken perpetual mark $${x.krakenBtc.mark.toFixed(0)}, ${pct(g)} apart (read ${Math.round(apart / 60_000)} min apart); one of the two reads is stale or wrong.`) : green("agree:btc", "feed:kraken-futures", "agreement", `BTC: Coinbase and Kraken's perpetual mark within ${pct(g)}.`));
+      out.push(g > 0.01 ? amber("agree:btc", "feed:kraken-futures", "agreement", `BTC: ${x.coinbaseBtc.from ?? "Coinbase"} $${x.coinbaseBtc.price.toFixed(0)} vs Kraken perpetual mark $${x.krakenBtc.mark.toFixed(0)}, ${pct(g)} apart (read ${Math.round(apart / 60_000)} min apart); one of the two reads is stale or wrong.`) : green("agree:btc", "feed:kraken-futures", "agreement", `BTC: ${x.coinbaseBtc.from ?? "Coinbase"} and Kraken's perpetual mark within ${pct(g)}.`));
     }
   }
   // duplicates, gaps, jumps and cross-venue agreement in the open-interest histories

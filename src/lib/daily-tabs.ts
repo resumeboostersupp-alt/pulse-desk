@@ -224,6 +224,9 @@ export function sortScreen(rows: readonly ScreenLine[], key: ScreenSortKey, dir:
     if (key === "symbol") return r.symbol;
     if (key === "z") return r.z == null ? null : Math.abs(r.z);
     if (key === "ahMove") return r.ahMove == null ? null : Math.abs(r.ahMove);
+    // e2e1: a size the directory does not give comes in as 0 (screener-table.tsx), which sorted as the smallest company
+    // of all instead of last; no listed company is worth nothing, so 0 or less is a missing size.
+    if (key === "cap") return finite(r.cap) && r.cap > 0 ? r.cap : null;
     const v = r[key];
     return finite(v) ? v : null;
   };

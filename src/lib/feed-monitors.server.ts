@@ -20,7 +20,8 @@ export async function collectFeedMonitors(sql: Sql, now: number = Date.now()): P
   const tsy = (await kept(sql, "feed:macro-tsy-curve"))?.data as MonitorInputs["treasury"];
   const macro = asObj((await sql<{ value: unknown }>`select value from kv where key = 'macro-readings'`)[0]?.value) as { rows?: Array<{ id: string; value: number; date: string }> } | null;
   const dgs = macro?.rows?.find((r) => r.id === "DGS10");
-  const [cb] = await sql<{ price: number; at: string }>`select price, at::text as at from price_points where symbol in ('BTC-USD@coinbase', 'BTC@coinbase') order by at desc limit 1`.catch(() => [] as Array<{ price: number; at: string }>);
+  // e2e1: BTC is stored under its Yahoo symbol (collectPrices); the Coinbase forms are kept for a row from before.
+  const [cb] = await sql<{ price: number; at: string; symbol: string }>`select price, at::text as at, symbol from price_points where symbol in ('BTC-USD', 'BTC-USD@coinbase', 'BTC@coinbase') order by at desc limit 1`.catch(() => [] as Array<{ price: number; at: string; symbol: string }>);
   const kraken = await kept(sql, "feed:kraken-futures");
   const perp = ((kraken?.data as { perps?: Array<{ coin: string; mark: number | null }> } | null)?.perps ?? []).find((p) => p.coin === "BTC");
   const deribit = (await kept(sql, "feed:deribit-oi-days"))?.data;
@@ -34,7 +35,7 @@ export async function collectFeedMonitors(sql: Sql, now: number = Date.now()): P
     previousShapes: prev?.shapes ?? {},
     treasury: tsy && typeof tsy === "object" ? tsy : null,
     fredDgs10: dgs && Number.isFinite(dgs.value) ? { date: dgs.date, value: dgs.value } : null,
-    coinbaseBtc: cb && Number.isFinite(Number(cb.price)) ? { at: Date.parse(cb.at), price: Number(cb.price) } : null,
+    coinbaseBtc: cb && Number.isFinite(Number(cb.price)) ? { at: Date.parse(cb.at), price: Number(cb.price), from: String(cb.symbol).endsWith("@coinbase") ? "Coinbase" : "the site's stored price (Yahoo)" } : null,
     krakenBtc: perp?.mark != null && kraken?.at ? { at: kraken.at, mark: perp.mark } : null,
     deribitOi: Array.isArray(deribit) ? (deribit as MonitorInputs["deribitOi"]) : [],
     bitfinexOi: Array.isArray(bfx?.BTC) ? bfx!.BTC! : [],
