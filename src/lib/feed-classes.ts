@@ -243,6 +243,11 @@ export const FEED_RULES: readonly FeedRule[] = [
   w("feed:s5-firms", 3 * HOUR, "sources5", ["firms.modaps.eosdis.nasa.gov"], "feeds", "read by the sources round 5 job"),
   w("feed:s5-openaq", 3 * HOUR, "sources5", ["api.openaq.org"], "feeds", "read by the sources round 5 job"),
   w("feed:s5-courtlistener", 2 * HOUR, "sources5", ["www.courtlistener.com"], "feeds", "read by the sources round 5 job"),
+  // ---- free sources round 1 (2026-12-24): keyless; Sleeper and the Chicago Fed only while the site is non-commercial
+  w("feed:s1-cflmi", 12 * HOUR, "src1", ["api.data.chicagofed.org"], "feeds", "read by the free sources round 1 job"),
+  w("feed:s1-sleeper-trending", 2 * HOUR, "src1", ["api.sleeper.app"], "feeds", "read by the free sources round 1 job"),
+  w("feed:s1-sleeper-players", DAY, "src1", ["api.sleeper.app"], "feeds", "read by the free sources round 1 job; Sleeper asks for the players file once a day at most"),
+  w("feed:s1-rocketlaunch", 3 * HOUR, "src1", ["fdo.rocketlaunch.live"], "feeds", "read by the free sources round 1 job"),
   // etherscan1 (2026-12-20): its own job, so its 30-minute gas read never waits behind the sources round 5 readers.
   w("feed:s5-etherscan-chain", 30 * MIN, "etherscan", ["api.etherscan.io"], "feeds", "read by the Etherscan job"),
   w("feed:s5-etherscan-stables", 3 * HOUR, "etherscan", ["api.etherscan.io"], "feeds", "read by the Etherscan job"),

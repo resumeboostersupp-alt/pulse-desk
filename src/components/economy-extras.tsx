@@ -6,6 +6,7 @@ import { CARTS_PAGE, NFCI_PAGE, type CartsCell } from "@/lib/outside/chicago-fed
 import { FXS_PAGE } from "@/lib/outside/nyfed-swaps";
 import { EIA_WEEKLY } from "@/lib/outside/eia-weekly";
 import { NYFED_TERMS } from "@/lib/outside/rates-feeds";
+import { ChicagoFedLabour } from "@/components/src1-readings";
 
 type Key = "chicago" | "swaps" | "eia";
 
@@ -93,6 +94,7 @@ export function EconomyExtras() {
           </ul>
         )}
       </FeedBlock>
+      <ChicagoFedLabour />
     </Panel>
   );
 }

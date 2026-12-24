@@ -308,6 +308,14 @@ export const SOURCES_USED: Array<{ area: string; sources: SourceUse[] }> = [
     ],
   },
   {
+    area: "Free sources round 1 of 2026-12-24: unemployment forecast, NFL trending, launch schedule (untested, in no score)",
+    sources: [
+      { name: "Chicago Fed Labor Market Indicators, api.data.chicagofed.org", gives: "The bank's real-time forecast of the coming BLS unemployment rate, and its layoffs and hiring rates, twice a month before the jobs report", feeds: "Economy tab Chicago Fed card; the outside view of unemployment-rate questions (context, no chance drawn)", limit: "Keyless; the bank allows reproduction not for private or commercial gain, credited (this site is personal and non-commercial; off if it is marked commercial). Read every 12 hours." },
+      { name: "Sleeper, api.sleeper.app", gives: "The NFL players fantasy managers add and drop most in the last 24 hours, and each player's injury status", feeds: "NFL tab injury section (context)", limit: "Keyless; free for non-commercial use with credit to Sleeper (off if the site is marked commercial). Lists every 2 hours, the players file once a day as its docs ask." },
+      { name: "RocketLaunch.Live, fdo.rocketlaunch.live", gives: "The next five launches it lists, with time, rocket and pad", feeds: "The outside view of launch-by-date questions, beside Launch Library 2 (context)", limit: "Keyless free feed of the next five launches; cite rocketlaunch.live. Read every 3 hours." },
+    ],
+  },
+  {
     area: "News",
     sources: [
       { name: "BBC and other public news feeds", gives: "Headlines", feeds: "The News tab and company headlines", limit: "Shown as reading, never scored as a signal." },

@@ -73,6 +73,7 @@ import houseVotesReader from "./house-votes.ts";
 import fecTotalsReader from "./fec-totals.ts";
 import govinfoReader from "../govinfo.server.ts";
 import { blsDatesReader, mptReader, nbmTextReader, nhsnReader } from "./sources3-readers.ts";
+import { cflmiReader, rocketLaunchReader } from "./src1-readers.ts";
 
 /** Every outside reader, in the order their reads are shown: market-implied figures, other forecasters, official forecasts and models, then background. */
 export const READERS: OutsideReader[] = [
@@ -99,6 +100,7 @@ export const READERS: OutsideReader[] = [
   collegeHoopsReader,
   readBls,
   blsDatesReader,
+  cflmiReader,
   readCentralBanks,
   readTreasuryYields,
   eiaEnergyReader,
@@ -112,6 +114,7 @@ export const READERS: OutsideReader[] = [
   usgsQuakesReader,
   hurricanesReader,
   launchesReader,
+  rocketLaunchReader,
   aiLeaderboardReader,
   wikipediaPolls,
   fecTotalsReader,
