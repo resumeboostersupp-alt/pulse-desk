@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-24",
+    title: "Buy signals, round 8: each RSI on the site names how it is worked out, the SEC ticker list's age is shown, one share class per company checked on live records",
+    changes: [
+      { kind: "fix", text: "The Signal card's RSI chip now says it is Wilder's RSI, the same figure the Screener shows and the indicator test scored, so it can no longer be mistaken for the Swing setups' simpler RSI, which sat in a different 30/50/70 band on about a third of stock-days." },
+      { kind: "fix", text: "The Swing setups' pullback and stretched readings now say their RSI is worked from simple 14-day averages, the figure their own test used, so a reading of 28 there is not read as the Signal card's 28." },
+      { kind: "data", text: "A read-only check now shows how old the stored SEC ticker list behind the one-class-per-company rule is and when it can next be refreshed; on 24 December it was 19 days old and named 390 of 477 buys, leaving out 5 duplicate share classes." },
+    ],
+  },
+  {
+    date: "2026-12-24",
     title: "Two small follow-ups: the Weather Service test version is counted daily, Coinbase-only coins keep each read",
     changes: [
       { kind: "data", text: "The daily challenger counts now include the new Weather test version that leans toward the Weather Service's forecast." },
