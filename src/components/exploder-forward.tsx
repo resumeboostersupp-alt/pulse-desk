@@ -5,6 +5,7 @@ import { exploderResults } from "@/lib/exploder-results";
 import { FORWARD, type ForwardTally, type Side } from "@/lib/exploder-forward";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
+import { PhoneList } from "@/components/ui/phone-list";
 import { loadSinceDay, type SinceDay } from "@/lib/board-trends.functions";
 import { StockFactsFor } from "@/components/stock-facts";
 import { fmtPct } from "@/components/ui/format";
@@ -164,7 +165,27 @@ function GradedWeekFold({ w }: { w: GradedWeek }) {
     <Fold summary={`List of ${w.day}`} hint={`${count(n)} picks: ${count(rose)} ${RISE}, ${count(fell)} ${FALL}, average ${signed(avg)}`} open={open} onToggle={setOpen} className="border-t border-border">
       <p className="text-xs text-muted">{w.gradedThrough ? `Graded on prices through ${w.gradedThrough}. ` : ""}A pick can both rise 50% and fall 40% inside the same {WINDOW}. A pick with no price at grading counts as a fall.</p>
       {open && (
-        <div className="mt-2 overflow-x-auto">
+        <>
+        {/* tabs41: on a phone each pick is one card (stock, its move over the window, rose or fell), the first ten with
+            "Show all"; the eight-column table (30rem) scrolled sideways there. */}
+        <PhoneList first={10} total={n} noun="picks" className="mt-2 divide-y divide-border text-xs sm:hidden">
+          {w.picks.map((p) => {
+            const moved = p.status !== "n" && p.ret60 != null;
+            return (
+              <li key={p.symbol} className="py-1.5" data-phone-card="exploder-graded">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="min-w-0 truncate"><span className="font-mono text-muted">{p.rank ?? "–"}</span> <span className="font-mono font-semibold">{p.symbol}</span> <span className="text-muted">{p.name}</span></span>
+                  <span className={`shrink-0 font-mono ${!moved ? "text-muted" : (p.ret60 ?? 0) >= 0 ? "text-up" : "text-down"}`}>{moved ? signed(p.ret60) : "–"}</span>
+                </div>
+                <p className="text-muted">
+                  {p.close != null ? `${money(p.close)} at the list` : "no close at the list"} · {RISE}: {p.explode ? "yes" : "no"} · {FALL}: {p.collapse ? "yes" : "no"}
+                  {p.status === "n" ? " · no price at grading, counted as a failure" : p.status === "s" ? " · stopped trading, last price kept" : ""}
+                </p>
+              </li>
+            );
+          })}
+        </PhoneList>
+        <div className="mt-2 hidden overflow-x-auto sm:block">
           <table className="w-full min-w-[30rem] text-xs">
             <thead>
               <tr className="text-left uppercase tracking-wider text-muted">
@@ -194,6 +215,7 @@ function GradedWeekFold({ w }: { w: GradedWeek }) {
             </tbody>
           </table>
         </div>
+        </>
       )}
     </Fold>
   );
@@ -252,7 +274,25 @@ export function ExploderForward() {
         {board && (
           board.day ? (
             <Fold summary={`The list written for ${board.day}: ${count(board.picks.length)} picks of ${count(board.eligible)} eligible stocks`} hint="close that day and score" open={listOpen} onToggle={setListOpen} inset>
-              <div className="overflow-x-auto px-4 pb-3">
+              <div className="px-4 pb-3">
+                {/* tabs41: on a phone each pick is a card (rank, stock, name, its move since the list, the close), with the
+                    facts under the first ones; the six-column table (26rem) scrolled sideways there. */}
+                <ul className="divide-y divide-border text-sm sm:hidden" data-phone-cards="exploder-list">
+                  {board.picks.map((p) => {
+                    const move = since?.rows[p.symbol];
+                    return (
+                      <li key={p.symbol} className="py-1.5">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="min-w-0 truncate"><span className="font-mono text-xs text-muted">{p.rank}</span> <span className="font-mono font-semibold">{p.symbol}</span> <span className="text-xs text-muted">{p.name}</span></span>
+                          <span className={`shrink-0 font-mono ${move == null ? "text-xs text-muted" : move.change >= 0 ? "text-up" : "text-down"}`} title={move ? undefined : sinceWhy(since, board.day)}>{move ? signed(move.change) : sinceWord(since, board.day)}</span>
+                        </div>
+                        <p className="text-xs text-muted">{money(p.close)} at the {board.day} close<span className="detail-only"> · score {p.score.toFixed(2)} (rank only)</span></p>
+                        {listOpen && p.rank <= FACTS_FOR && <StockFactsFor symbol={p.symbol} className="mt-0.5" />}
+                      </li>
+                    );
+                  })}
+                </ul>
+                <div className="hidden overflow-x-auto sm:block">
                 <table className="w-full min-w-[26rem] text-sm">
                   <thead>
                     <tr className="text-left text-xs uppercase tracking-wider text-muted">
@@ -280,6 +320,7 @@ export function ExploderForward() {
                     ))}
                   </tbody>
                 </table>
+                </div>
                 <p className="mt-1 text-xs text-muted">
                   {board.picks.length > FACTS_FOR ? `The facts this site has on record (halts, short interest, analysts, options) are shown under the first ${FACTS_FOR} picks only. ` : ""}The score is a ranking, not a forecast for any one stock. "Since" is each pick's move after the list's close, from the daily scan; it is not the grade, which comes after the full window.{history ? ` On history, ${pc(history.top.collapseRate)} of picks like these ${FALL} within ${WINDOW}, and ${pc(history.top.explodeRate)} ${RISE}.` : ""}
                 </p>

@@ -1429,6 +1429,16 @@ html[data-reading="detailed"] .unusual-table {
   :where(main, header, nav, [role="dialog"]) :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]), textarea) {
     min-height: 2.75rem;
   }
+  /* tabs41: a checkbox or radio inside its own label is tapped through the label: the label is 44 px tall and the box
+     20 px (the explosive filters were 13 px boxes in 36 px labels: exploder/board@phone, live check 51569763880). */
+  :where(main, [role="dialog"]) label:has(> input[type="checkbox"], > input[type="radio"]) {
+    min-height: 2.75rem;
+  }
+  :where(main, [role="dialog"]) label > :where(input[type="checkbox"], input[type="radio"]) {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+  }
   /* A chip that grew to 44 px keeps its words centred. */
   :where(main) :where(button.rounded-full, button.rounded, button.rounded-md, a[href].rounded-full) {
     align-items: center;

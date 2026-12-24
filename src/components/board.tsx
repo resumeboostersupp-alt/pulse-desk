@@ -288,8 +288,40 @@ export function ScoreboardTable({ rows, loading }: { rows: ScoreRow[] | null; lo
       {!list ? (
         <p className="px-4 py-4 text-sm text-muted sm:px-5">{loading ? "Loading…" : `Not stored yet (${MISSING}).`}</p>
       ) : (
-        // tabs7-b: the table scrolls inside its box (it ran 19,923 px on a phone); the header stays pinned.
-        <div className="relative max-h-[75vh] overflow-auto" tabIndex={0} aria-label="Scoreboard, scrolls">
+        <>
+        {/* tabs41: on a phone each test is a card whose name is one full-size link to its test, the first ten with "Show all";
+            the 760 px table scrolled sideways there and each row's test id was an 18 px link (board/scoreboard@phone: 214 of
+            486 controls under 44 px, live check 51569763880). */}
+        <div className="sm:hidden" data-phone-cards="scoreboard">
+          <PhoneList first={10} total={list.length} noun="tests" className="divide-y divide-border border-t border-border">
+            {list.map((r) => (
+              <li key={r.registerId} className="px-4 py-2 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <TestLink id={r.registerId} className="flex min-h-11 flex-1 items-center text-sm font-medium text-fg">{r.name}</TestLink>
+                  <Pill tone={STATUS_TONE[r.status] ?? "muted"} dot>{r.status}</Pill>
+                </div>
+                {(r.note || r.measure) && <p className="text-muted">{[r.measure ? `Hit: ${r.measure}.` : null, r.note].filter(Boolean).join(" ")}</p>}
+                <p className="mt-1">
+                  {r.firings == null && r.graded == null ? (
+                    <span className="text-muted">No count read onto this board</span>
+                  ) : (
+                    <>
+                      Written <span className="num">{count(r.firings)}</span>{r.firings != null && r.unit ? ` ${r.unit}` : ""} · graded {r.graded == null ? <span className="text-muted">elsewhere</span> : <span className="num">{count(r.graded)}</span>}
+                    </>
+                  )}
+                  {!noHit && r.hitRate != null ? <> · hit rate <span className="num">{share(r.hitRate)}</span></> : null}
+                  {!noBase && r.baseRate != null ? <> · baseline <span className="num">{share(r.baseRate)}</span></> : null}
+                </p>
+                <p className="text-muted">
+                  {r.bar ? `Judged at ${r.bar}` : "Its rule names no count"}{r.deadline ? ` or by ${r.deadline}` : ""} · {r.daysLeft == null ? "no date in its rule" : r.daysLeft < 0 ? "date past" : `${r.daysLeft} days left`}
+                </p>
+                <p className="font-mono text-[11px] text-muted">{r.registerId}{r.registered ? ` · registered ${r.registered}` : ""}</p>
+              </li>
+            ))}
+          </PhoneList>
+        </div>
+        {/* tabs7-b: the table scrolls inside its box (it ran 19,923 px on a phone); the header stays pinned. */}
+        <div className="relative hidden max-h-[75vh] overflow-auto sm:block" tabIndex={0} aria-label="Scoreboard, scrolls">
           <table className="w-full min-w-[760px] text-left text-sm">
             <thead className="sticky top-0 z-10 bg-surface text-xs text-muted">
               <tr className="border-b border-border">
@@ -333,6 +365,7 @@ export function ScoreboardTable({ rows, loading }: { rows: ScoreRow[] | null; lo
             </tbody>
           </table>
         </div>
+        </>
       )}
       <Fold summary="Where these figures come from">
         <p>Names, dates and statuses come from the register (research/register.json) and the site's test ledger. The counts come from each test's own stored record, read by the collector into one row. "Judged at" quotes the first count the test's pass rule names, and the date is the last one it gives. A test whose store keeps no count says "no count read onto this board" rather than a guess.</p>
