@@ -10606,6 +10606,34 @@
       "passRule": "None: descriptive. It decides nothing and changes no verdict, pick, weight or page. Any challenger it suggests is registered as its own entry afterwards, price-free, with its own expected answer, forward rows only and the whole-register correction.",
       "display": "research/models1/inventory.md only. No card changes.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-24-models1-inventory-read' (descriptive record)."
+    },
+    {
+      "id": "2026-12-24-models1-weather-nws-blend-forward",
+      "registered": "2026-12-24",
+      "registeredAt": "2026-12-24T17:41Z",
+      "family": "models1-2026-12-24",
+      "planItem": "models1 round 1 (owner 2026-12-24: \"audit our prediction models 20 times ... find all weakness each time and fix them\"); brief: prefer improvements that raise RESOLUTION, our pick stays our own and never copies the price.",
+      "claim": "FORWARD: on the Weather cards (high and low stations), our own range chances with the centre moved a quarter of the way to the Weather Service's own figure for the day (centre' = 0.75 x (three-model blend + station shift) + 0.25 x NWS grid figure; the same spread and range rule as the stored chance) get a lower Brier score than the site's own chance as stored, on crowd rows written after this entry.",
+      "why": "The inventory read (2026-12-24-models1-inventory-read) shows Weather's loss to the price is resolution: our implied centre misses the reading by 1.72 F on average (171 station-days), the price's by 1.28 F, and the price's centre explains our miss almost one for one (slope 1.06). The NWS grid figure is already read by the board for every day (weather.functions.ts WeatherDay.nws) and is not in our chance. What was seen before this entry: on 137 stored station-days (2026-12-03 to 12-22) with our chance refitted to a centre and spread, w 0.25 gave Brier 0.1207 against ours 0.1232 (gain 0.0025, t 2.0 by due day, both halves above 0) and w 0.5 gave 0.1202 (t 1.3, halves 0.0012 and 0.0045); w 0.25 was frozen for its stability. The NWS figure in that read came from the weather forward log's read at about 17:00Z, an hour or two after the ledger rows, so the in-sample gain may be flattered. Widening the spread (x1.25, x1.5) made Brier worse there, so no spread change is part of this entry. EXPECTED ANSWER, written first: DID NOT PASS, with mean d between 0 and +0.003 (a real but small gain whose t falls short of 2 on forward rows); PASSES is the next most likely; TOO FEW TO TELL only if the NWS figure is missing on many days.",
+      "data": "Written at the crowd row's own write (ledger.server.ts collectCrowd, the daily ledger), into the row's detail as oursNws with nwsF (the NWS figure used) and centreNws. It speaks only when the board's day has the NWS figure, the corrected blend (centre) and the station spread, the NWS figure is within 12 F of the centre, and the board was read at or before the write. Otherwise oursNws is null and the row is not in the cell. Frozen in src/lib/models1/params.ts (version wx-nws-v1) before any forward row exists. No look-ahead: every input is read at or before the write; the outcome comes from the existing crowd grader.",
+      "test": "Cell: crowd rows of group Weather with a non-null detail.oursNws, first row per ticker, made at or after the deploy carrying the writer, graded hit or miss (void left out). Per row d = (ours - y)^2 - (oursNws - y)^2. Also reported with no verdict of its own: log loss, the same against the price, per station.",
+      "passRule": "Judged once on 2027-02-15 on rows due before 2027-02-14T00:00Z. PASSES when the cell has at least 300 rows on at least 10 due days, mean d > 0 with t clustered by due UTC day (CR1) >= 2.0, both halves of the due days above 0, and the whole-register Benjamini-Hochberg adjusted p (q = 0.05, over every scored primary cell of research/register.json as the scorecard counts them) at most 0.05; under the counts: TOO FEW TO TELL; otherwise DID NOT PASS. Before the judge date: counts only.",
+      "display": "Until judged, a ledger line 'forward record filling in'. If it PASSES, the Weather card's own chance may take the NWS figure into its centre, only after the owner agrees; the price is never part of our pick.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-24-models1-weather-nws-blend-forward' (running)."
+    },
+    {
+      "id": "2026-12-24-models1-economy-no-copied-pick",
+      "registered": "2026-12-24",
+      "registeredAt": "2026-12-24T17:41Z",
+      "family": "models1-2026-12-24",
+      "planItem": "Owner decision in force (2026-12-24): our pick is always our own and never copies the price.",
+      "claim": "Procedural amendment, no pass or fail. On an Economy card where no outside source states its own chance (or one speaks on too few lines to name a pick), the 'Our pick' box showed the crowd's pick with the words 'the crowd's: we have no independent view', and the 'Pick with the better record' line could name it as ours. From a deploy carrying this entry such a card shows the crowd's pick once and says this site has no pick of its own there (as Politics cards already do); 'Our pick' appears only when it is our own call.",
+      "why": "The inventory read: of 893 Economy crowd rows, 612 have no chance of our own; on those cards the page's 'Our pick' was the price. The owner's decision is that our pick never copies the price.",
+      "data": "None: a display rule. Each crowd row keeps what it was written with, so the shown-pick record (the Economy score panel's 'the crowd's on days when we had no say of our own') counts those days as before.",
+      "test": "None.",
+      "passRule": "None: procedural. Changes no verdict, row, weight or chance.",
+      "display": "src/components/desk.tsx EconPicks.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-24-models1-economy-no-copied-pick' (descriptive record)."
     }
   ]
 }
