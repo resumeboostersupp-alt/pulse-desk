@@ -2026,7 +2026,8 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
           {/* Where you are, and the pages beside it, for any page that is not on the bottom bar. */}
           {!PRIMARY.some((item) => item.id === menuIdOf(tab)) && hereMenu && hereMenu.items.length > 1 && (
             <nav aria-label={hereMenu.label || "Pages"} className="no-scrollbar flex items-center gap-1 overflow-x-auto border-t border-border px-3 py-1.5 lg:hidden">
-              <span className="t-label shrink-0 pr-1">{hereMenu.short ?? hereMenu.label}</span>
+              {/* tabs37: the group's name is left out when a page in it has the same name (the phone row read "Proof Proof Sources…"). */}
+              {!hereMenu.items.some((item) => item.label === (hereMenu.short ?? hereMenu.label)) && <span className="t-label shrink-0 pr-1">{hereMenu.short ?? hereMenu.label}</span>}
               {hereMenu.items.map((item) => (
                 <button
                   key={item.id}

@@ -214,7 +214,8 @@ export function AnalystInsider() {
 
       {board && board.rows.length > 0 && (
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[36rem] text-left text-sm">
+          {/* tabs37: the stock stays in view while the forecast and insider columns scroll sideways on a phone. */}
+          <table className="first-frozen w-full min-w-[36rem] text-left text-sm">
             <thead className="text-xs uppercase tracking-wider text-muted">
               <tr>
                 <th className="py-1 pr-3 font-medium">Stock</th>

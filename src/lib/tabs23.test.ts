@@ -170,6 +170,7 @@ test("Dividends: the estimated ex-day says the last session to buy and still be 
   assert.equal(buyByDay("2026-12-21", "2026-12-21"), null);
   assert.equal(buyByDay("2026-12-01", "2026-12-21"), null);
   const ui = src("components/dividends-tab.tsx");
-  assert.match(ui, /cell: \(r\) => \(r\.nextEst \? <NextExCell nextEst=\{r\.nextEst\} \/>/);
-  assert.match(ui, /const by = buyByDay\(nextEst, newYorkNow\(Date\.now\(\)\)\.day\);/);
+  // tabs37: the cell itself leaves out an estimate that has passed (upcomingEx), then gives the buy-by day.
+  assert.match(ui, /cell: \(r\) => <NextExCell nextEst=\{r\.nextEst\} \/>/);
+  assert.match(ui, /const today = newYorkNow\(Date\.now\(\)\)\.day;\n\s*const nextEst = upcomingEx\(stored, today\);[^]*?const by = buyByDay\(nextEst, today\);/);
 });

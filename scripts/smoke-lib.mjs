@@ -136,7 +136,12 @@ const num = (x) => typeof x === "number" && Number.isFinite(x);
 /** tabs24: "; tallest parts: section "Flags still running" 9,800 px, …" (the runner's WEIGHT `tallest`, up to three). */
 export function tallestWords(tallest) {
   const xs = Array.isArray(tallest) ? tallest.filter((t) => t && typeof t.what === "string" && num(t.h)).slice(0, 3) : [];
-  return xs.length ? `; tallest parts: ${xs.map((t) => `${t.what} ${n0(t.h)} px`).join(", ")}` : "";
+  // tabs37: a part that is half the page or more carries what it is made of (the runner's `inside`, up to four).
+  const inside = (t) => {
+    const ys = Array.isArray(t.inside) ? t.inside.filter((y) => y && typeof y.what === "string" && num(y.h)).slice(0, 4) : [];
+    return ys.length ? ` (inside: ${ys.map((y) => `${y.what} ${n0(y.h)} px`).join(", ")})` : "";
+  };
+  return xs.length ? `; tallest parts: ${xs.map((t) => `${t.what} ${n0(t.h)} px${inside(t)}`).join(", ")}` : "";
 }
 
 /** One load's budget findings, in words (soft). A measure the runner did not take gives none. */
