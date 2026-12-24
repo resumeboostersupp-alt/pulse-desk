@@ -9,7 +9,7 @@ import { loadEvidence, loadEvidenceCounts, type EvidenceCount, type EvidenceView
 import { CONFLUENCE_ID, CONTEXT_LABEL, CONTEXT_LINE, EVIDENCE_RULE, FAMILY_IDS, type Lean } from "@/lib/evidence";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
-import { PhoneList } from "@/components/ui/phone-list";
+import { PhoneFold, PhoneList } from "@/components/ui/phone-list";
 import { SiteLink, TestLink } from "@/components/ui/site-link";
 import { Day, Plain, TrustLine } from "@/components/plain/plain";
 import { Term } from "@/components/plain/term";
@@ -73,25 +73,33 @@ export function EvidenceBlockView({ view }: { view: EvidenceView }) {
         {!view.inUniverse && view.day && <p className="mt-0.5 text-xs text-muted">This stock is not in the nightly scan, so the price family has nothing stored and it is not in the forward record.</p>}
       </header>
       {families.length > 0 && <PhoneList first={3} total={families.length} noun="kinds of evidence" className="mt-2">{families.map((f) => <FamilyLine key={f.id} f={f} />)}</PhoneList>}
+      {/* tabs41: a phone starts the figures shown beside (never counted) and the test's long footer as one line each;
+          the block ran 1,876 px of markets:stock@phone's 13,643 (live check 51569763880). */}
       {view.beside.length > 0 && (
-        <div className="border-t border-border px-4 py-2.5">
+        <PhoneFold holds={`${view.beside.length === 1 ? "1 figure" : `${view.beside.length} figures`} shown beside, not counted`} className="border-t border-border px-4 py-2.5 max-sm:py-0">
           <p className="t-label text-muted">Shown beside, not counted</p>
           {view.beside.map((b) => (
             <p key={b.label} className="mt-1 text-sm">
               <span className="font-medium">{b.label}:</span> {b.text} <span className="text-xs text-muted">{b.note}{b.asOf ? ` As of ${b.asOf}.` : ""} <SiteLink to={{ tab: b.tab }}>detail</SiteLink></span>
             </p>
           ))}
-        </div>
+        </PhoneFold>
       )}
       {view.wouldChange.length > 0 && (
         <Fold summary="What would change this reading" className="border-t border-border">
           <ul className="list-disc space-y-1 px-8 pb-3 text-sm">{view.wouldChange.map((w) => <li key={w}>{w}</li>)}</ul>
         </Fold>
       )}
-      <p className="border-t border-border px-4 py-2 text-xs text-muted">
-        <strong>{CONTEXT_LABEL}.</strong> Whether more active families come before larger moves, and whether agreeing families tell direction, is written down as a forward test (<TestLink id={CONFLUENCE_ID} />): the count is recorded after each close and graded {EVIDENCE_RULE.horizon} trading days later.{" "}
-        {t ? `${t.written} ${t.written === 1 ? "trading day" : "trading days"} written, ${t.graded} graded; nothing is judged before ${EVIDENCE_RULE.judgeAt} counted trading days.` : "No trading day has been recorded yet."} Each family's badge is its own test's verdict. Not advice.
-      </p>
+      <div className="border-t border-border px-4 py-2 text-xs text-muted">
+        {/* The label and "Not advice" stay in view on a phone; how the count is tested opens under them. */}
+        <p><strong>{CONTEXT_LABEL}.</strong><span className="sm:hidden"> Not advice.</span></p>
+        <PhoneFold holds="how the count is tested">
+          <p>
+            Whether more active families come before larger moves, and whether agreeing families tell direction, is written down as a forward test (<TestLink id={CONFLUENCE_ID} />): the count is recorded after each close and graded {EVIDENCE_RULE.horizon} trading days later.{" "}
+            {t ? `${t.written} ${t.written === 1 ? "trading day" : "trading days"} written, ${t.graded} graded; nothing is judged before ${EVIDENCE_RULE.judgeAt} counted trading days.` : "No trading day has been recorded yet."} Each family's badge is its own test's verdict.<span className="max-sm:hidden"> Not advice.</span>
+          </p>
+        </PhoneFold>
+      </div>
     </section>
   );
 }
