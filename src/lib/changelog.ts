@@ -9,6 +9,21 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-24",
+    title: "Tabs, round 11: cards stop jumping while loading, every ticker a full-size tap on a phone, challenge tables as phone cards",
+    changes: [
+      { kind: "fix", text: "Long cards no longer jump while they load on screens under about 1,170 px tall: a card now waits at the height it will be cut to, not 245 px taller." },
+      { kind: "fix", text: "Equity, every listed name: the search box and the list stay put when the directory arrives." },
+      { kind: "fix", text: "Model scorecard: the list of models is drawn at once, and only the verdict cells wait for the register, so the page no longer jumps." },
+      { kind: "fix", text: "Politics, Big money: on a phone the House floor list is no longer pushed off the screen while the trade tape loads." },
+      { kind: "fix", text: "Under $10, more readings: on a phone the trials card stays put while the delivery-failure list loads." },
+      { kind: "fix", text: "On a phone, a ticker that shares its cell with a name, chips or the page and screener links is a full-size tap (catalysts, the explosive board, breakout rules and the breakout watchlist, squeeze watch, what's pushing these stocks, all stocks under $10, and every ticker link)." },
+      { kind: "fix", text: "On a phone, the names on the sentiment boards are full-size taps." },
+      { kind: "feature", text: "On a phone, the $1,000 challenge's more aggressive versions and its backtest year by year show as cards with every figure in view." },
+      { kind: "feature", text: "On a phone, a stock's Key figures show two across, so the card is about half as tall." },
+    ],
+  },
+  {
+    date: "2026-12-24",
     title: "Daily check: Nasdaq pauses shown as held",
     changes: [
       { kind: "fix", text: "The daily check shows the Nasdaq pauses as amber \"held\" (the owner's choice), the same as the Record and Catalysts tabs, instead of green \"retired by rule\"." },
