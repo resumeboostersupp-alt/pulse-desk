@@ -217,7 +217,8 @@ function Table({ def, rows, onOpen, day }: { def: ViewDef; rows: readonly DivRow
               {def.cols.map((col) =>
                 col.key === "s" ? (
                   <td key="s" className="whitespace-nowrap py-1.5 pr-3">
-                    <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(r.s, shown); }} aria-label={`${r.s}: open its dividend history`} className="font-mono font-semibold text-fg underline decoration-border underline-offset-2 hover:decoration-fg">{r.s}</button>
+                    {/* tabs40: on a phone the ticker is a full 44 px tap (it was 31x20: dividends/all@phone had 175 controls under 44 px, live check 51549368103). */}
+                    <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(r.s, shown); }} aria-label={`${r.s}: open its dividend history`} className="font-mono font-semibold text-fg underline decoration-border underline-offset-2 hover:decoration-fg max-sm:-my-2 max-sm:inline-flex max-sm:min-h-11 max-sm:min-w-11 max-sm:items-center">{r.s}</button>
                     {r.kind !== "Stock" && " "}
                     {r.kind !== "Stock" && <span className="ml-1 rounded bg-primary/15 px-1 text-[10px] text-fg">{r.kind}</span>}
                     {r.form && " "}

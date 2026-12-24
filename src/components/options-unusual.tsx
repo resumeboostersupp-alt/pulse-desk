@@ -9,6 +9,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Bar, BarChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Fold } from "@/components/ui/fold";
 import { Pill } from "@/components/ui/pill";
+import { PhoneList } from "@/components/ui/phone-list";
 import { ReadAt } from "@/components/ui/read-at";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { nyTime } from "@/lib/feed-freshness";
@@ -158,8 +159,39 @@ function UnusualTable({ rows, view, live, sortBy, fresh, onName, readAt, lead = 
           <Plain line={plainOfPrint(sorted[0], readAt, nowMs)} terms={["put", "call", "open-interest"]} />
         </div>
       )}
+      {/* tabs40: on a phone each print is a card (stock, contract, money paid, side, when), the first ten with "Show all";
+          the 13-column table scrolled both ways inside its box there (live check 51549368103: 154 of 418 controls under 44 px). */}
+      <div className="sm:hidden" data-phone-cards="unusual">
+        <PhoneList first={10} total={Math.min(sorted.length, 150)} noun="prints" className="space-y-2">
+          {sorted.slice(0, 150).map((r) => {
+            const key = `${r.id}${r.to}`;
+            const isNew = fresh != null && r.to > fresh;
+            return (
+              <li key={key} className={`rounded-lg border border-border p-2 text-sm ${isNew ? "bg-primary/10" : ""}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <button type="button" className="min-h-11 text-left font-mono font-semibold" title={`Only ${r.symbol}'s prints`} onClick={() => onName?.(r.symbol)}>
+                    {r.symbol}
+                    {view.names[r.symbol] && <span className="ml-1 font-sans text-xs font-normal text-muted">{view.names[r.symbol].length > 20 ? `${view.names[r.symbol].slice(0, 20)}…` : view.names[r.symbol]}</span>}
+                  </button>
+                  <span className="text-right font-mono" title="Contracts x mid (or last) price x 100: an estimate, not traded value">{money(r.premium)}</span>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                  <span>{contractText(r)}</span>
+                  <span className={`text-xs ${r.side === "bought" ? "text-up" : r.side === "sold" ? "text-down" : "text-muted"}`} title={SIDE_NOTE}>{r.side === "bought" ? "Bought (a guess)" : r.side === "sold" ? "Sold (a guess)" : "Side unknown"}</span>
+                </div>
+                <p className="mt-1 text-xs text-muted">
+                  {isNew && <span className="mr-1 font-semibold text-primary">new</span>}
+                  {r.from ? `${when(r.from)}–` : "open–"}
+                  {when(r.to)}
+                  <span className="detail-only">; {r.dte} days left; volume {ratio(r.volOi, 1)}x already open; rank score {r.score.toFixed(1)}</span>
+                </p>
+              </li>
+            );
+          })}
+        </PhoneList>
+      </div>
       {/* tabs39: up to 150 prints: the table scrolls in its own box (75% of the screen) with its header kept in view. */}
-      <div className="max-h-[75vh] overflow-auto" tabIndex={0} aria-label="Unusual options, scrolls">
+      <div className="hidden max-h-[75vh] overflow-auto sm:block" tabIndex={0} aria-label="Unusual options, scrolls">
       <table className="unusual-table w-full text-left text-sm">
         <thead className="sticky top-0 z-10 bg-surface text-xs text-muted">
           <tr>

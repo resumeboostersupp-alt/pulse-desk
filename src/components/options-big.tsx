@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { Pill } from "@/components/ui/pill";
+import { PhoneList } from "@/components/ui/phone-list";
 import { UntestedChip } from "@/components/ui/untested-chip";
 import { fmtSignedPct } from "@/components/ui/format";
 import { nyTime } from "@/lib/feed-freshness";
@@ -102,8 +103,31 @@ export function BigOptionsAlpaca() {
               <option value="days">Fewest days left</option>
             </select>
           </div>
+          {/* tabs40: on a phone each contract is a card (contract, premium, volume against open interest and its own
+              average, why flagged), the first ten with "Show all"; the 12-column table scrolled both ways there. */}
+          {rows.length > 0 && (
+            <div className="mt-2 sm:hidden" data-phone-cards="big">
+              <PhoneList first={10} total={rows.length} noun="contracts" className="space-y-2">
+                {rows.map((r) => (
+                  <li key={`${r.id}-${r.readAt}`} className="rounded-lg border border-border p-2 text-sm">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span><span className="font-mono font-semibold">{r.symbol}</span> {strikeText(r.strike)} {r.type === "C" ? "call" : "put"}, {day(r.expiry)}</span>
+                      <span className="shrink-0 text-right font-mono" title="Volume x mid x 100: an estimate, not traded value">{money(r.premium)}</span>
+                    </div>
+                    <p className="mt-0.5 text-xs text-muted">
+                      Volume <span className="font-mono text-fg">{whole(r.volume)}</span>, <span className="font-mono text-fg">{times(r.volOi)}</span> open interest, <span className="font-mono text-fg">{times(r.volAvg)}</span> its own average; strike {fmtSignedPct(r.strikeVsSpot)} vs price; {r.daysLeft} days left
+                    </p>
+                    <p className="mt-0.5 text-xs">
+                      <span className={r.flags.includes("whale") ? "font-semibold" : ""}>{r.flags.map((f) => BIG_FLAG_WORDS[f]).join(" · ")}</span>
+                      <span className="text-muted">; last trade {r.side}; read {nyTime(Date.parse(r.readAt))}, Alpaca indicative</span>
+                    </p>
+                  </li>
+                ))}
+              </PhoneList>
+            </div>
+          )}
           {/* tabs39: up to 150 rows: the table scrolls in its own box (75% of the screen) with its header kept in view. */}
-          <div className="mt-2 max-h-[75vh] overflow-auto" tabIndex={0} aria-label="Big and unusual calls, scrolls">
+          <div className="mt-2 hidden max-h-[75vh] overflow-auto sm:block" tabIndex={0} aria-label="Big and unusual calls, scrolls">
             <table className="w-full text-left text-sm">
               <thead className="sticky top-0 z-10 bg-surface text-xs text-muted">
                 <tr>

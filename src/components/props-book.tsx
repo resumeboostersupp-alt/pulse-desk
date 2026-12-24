@@ -27,9 +27,10 @@ const settledWord = (p: Pick<PropsBookPair, "graded" | "hit" | "result">) => (!p
 
 function PairsTable({ pairs }: { pairs: PropsBookPair[] }) {
   return (
-    <div className="overflow-x-auto">
+    // tabs40: hundreds of player pairs (props/all, live check): the table scrolls in its own box with its header in view.
+    <div className="max-h-[70vh] overflow-auto" tabIndex={0} aria-label="Exchange and sportsbook pairs, scrolls">
       <table className="w-full text-left text-xs">
-        <thead className="text-muted">
+        <thead className="sticky top-0 z-10 bg-surface text-muted">
           <tr>
             <th className="py-1 pr-3 font-medium">Player</th>
             <th className="py-1 pr-3 font-medium">Number</th>
@@ -249,9 +250,10 @@ export function PropsBook({ className = "" }: { className?: string }) {
           {gate.units.length > 0 && (
             <Fold summary="The newest frozen quotes" hint={`${gate.units.length} of ${whole(gate.counts.units)}`} className="mt-3" inset>
               <p className="text-xs text-muted">Each line is one player's number nearest an even chance, with the exchange's price six hours before the contract closed. "Rungs" is how many numbers the exchange listed for that player.</p>
-              <div className="mt-2 overflow-x-auto">
+              {/* tabs40: the frozen quotes, the same: their own box, header in view. */}
+              <div className="mt-2 max-h-[70vh] overflow-auto" tabIndex={0} aria-label="The newest frozen quotes, scrolls">
                 <table className="w-full text-left text-xs">
-                  <thead className="text-muted">
+                  <thead className="sticky top-0 z-10 bg-surface text-muted">
                     <tr>
                       <th className="py-1 pr-3 font-medium">Player</th>
                       <th className="py-1 pr-3 font-medium">Number</th>

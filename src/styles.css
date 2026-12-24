@@ -1458,4 +1458,14 @@ html[data-reading="detailed"] .unusual-table {
     align-items: center;
     min-height: 2.75rem;
   }
+  /* tabs40: the ticker link (TickerLink) carries "no-underline", which the rule above read as "underline" and left out,
+     so every ticker alone in a table cell stayed 17 to 20 px tall (swing/record@phone: 1,349 of 2,748 controls under
+     44 px, live check 51549368103). It gets the full tap size; the negative margin keeps the row near its old height. */
+  main td > a[href][class*="no-underline"]:only-child {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+    margin-block: -0.375rem;
+  }
 }

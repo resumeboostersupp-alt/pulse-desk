@@ -124,7 +124,7 @@ export function SourcesPage() {
     <div className="space-y-4">
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
         <p className="text-xs uppercase tracking-wider text-muted">Sources</p>
-        <h1 className="mt-1 text-2xl font-semibold">{used} sources in use, {SOURCES_MISSING.length} free ones not used yet</h1>
+        <h1 className="mt-1 text-2xl font-semibold">{used} sources in use, {SOURCES_MISSING.length} free {SOURCES_MISSING.length === 1 ? "one" : "ones"} not used yet</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">Where every figure on this site comes from, whether each source is answering now, and the free sources not read yet.</p>
         <Fold summary="How this page is laid out" hint="the count, the watch, the groups" className="mt-3" inset>
           <p className="text-sm text-muted">
