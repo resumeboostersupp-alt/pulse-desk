@@ -249,7 +249,7 @@ function StockTable({ rows, onOpen, signals }: { rows: BoardRow[]; onOpen?: Open
             <tr key={r.s} className={`border-t border-border align-top ${r.lined ? "bg-primary/5" : ""}`}>
               <td className="py-1.5 pr-1"><WatchStar symbol={r.s} name={r.n} kind="equity" /></td>
               <td className="py-1.5 pr-3">
-                <button type="button" className="text-left font-semibold hover:underline" onClick={() => onOpen?.({ id: r.s, name: r.n, kind: "equity" })}>{r.s}</button> <StockLinks symbol={r.s} />
+                <button type="button" className="cell-tap text-left font-semibold hover:underline" onClick={() => onOpen?.({ id: r.s, name: r.n, kind: "equity" })}>{r.s}</button> <StockLinks symbol={r.s} />
                 <div className="max-w-[180px] truncate text-muted" title={`${r.n} · ${r.sec || dash} · ${r.ind || dash}`}>{r.n}</div>
                 <div className="text-muted">{BAND_WORDS[r.band]} · {money(r.cap)}</div>
                 <div className="mt-0.5 flex flex-wrap gap-1"><CatalystChip symbol={r.s} /><EarningsWindowChip symbol={r.s} sessions={20} /><SymbolCatalystTypeChip symbol={r.s} /><FilingFlagChip symbol={r.s} /></div>
@@ -359,7 +359,7 @@ function Assets({ assets, builtAt, onOpen }: { assets: AssetRead[]; builtAt: str
                   <div key={a.id} className="rounded-lg border border-border p-3">
                     <div className="flex items-center gap-2">
                       <WatchStar symbol={a.chart} name={a.name} kind={a.cls === "coin" ? "crypto" : "futures"} />
-                      <button type="button" className="font-semibold hover:underline" onClick={() => onOpen?.({ id: a.chart, name: a.name, kind: a.cls === "coin" ? "crypto" : "futures" })}>{a.name}</button>
+                      <button type="button" className="cell-tap font-semibold hover:underline" onClick={() => onOpen?.({ id: a.chart, name: a.name, kind: a.cls === "coin" ? "crypto" : "futures" })}>{a.name}</button>
                       <span className="text-xs text-muted">{a.chart}</span>
                       {/* The streamed price, shown only once the stream has one (Coinbase for coins, Yahoo for futures). */}
                       <LiveQuote id={a.chart} kind={a.cls === "coin" ? "crypto" : "futures"} className="ml-auto text-xs" />

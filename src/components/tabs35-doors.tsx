@@ -4,11 +4,13 @@
 import { lazy, Suspense, type ComponentType } from "react";
 import { Skeleton } from "@/components/ui/states";
 
-function door<P extends object>(load: () => Promise<ComponentType<P>>, label: string, rows = 4): ComponentType<P> {
+// tabs42: `hold` is the placeholder's height when the part arrives much taller than 128 px (Politics' Big money card
+// came in at 1,367 px on a phone over a 128 px placeholder: politics/money@phone moved 0.144, live check 51589205865).
+function door<P extends object>(load: () => Promise<ComponentType<P>>, label: string, rows = 4, hold = "min-h-32"): ComponentType<P> {
   const Part = lazy(() => load().then((part) => ({ default: part })));
   function Door(props: P) {
     return (
-      <Suspense fallback={<Skeleton rows={rows} label={`Loading ${label}`} className="min-h-32" />}>
+      <Suspense fallback={<Skeleton rows={rows} label={`Loading ${label}`} className={hold} />}>
         <Part {...props} />
       </Suspense>
     );
@@ -27,7 +29,8 @@ export const FuturesSweepCard = door(() => sweep().then((m) => m.FuturesSweepCar
 export const FxSweepCard = door(() => sweep().then((m) => m.FxSweepCard), SWEEP);
 export const NflSweepCard = door(() => sweep().then((m) => m.NflSweepCard), SWEEP);
 export const OptionsSweepCard = door(() => sweep().then((m) => m.OptionsSweepCard), SWEEP);
-export const PoliticsSweepCard = door(() => sweep().then((m) => m.PoliticsSweepCard), SWEEP);
+// The card's own trade tape holds 72rem (phone) and 34rem while it reads; its title and intro are about 13rem more.
+export const PoliticsSweepCard = door(() => sweep().then((m) => m.PoliticsSweepCard), SWEEP, 4, "min-h-[85rem] sm:min-h-[40rem]");
 export const WeatherSweepCard = door(() => sweep().then((m) => m.WeatherSweepCard), SWEEP);
 
 export const CryptoSweep2Card = door(() => sweep2().then((m) => m.CryptoSweep2Card), SWEEP);

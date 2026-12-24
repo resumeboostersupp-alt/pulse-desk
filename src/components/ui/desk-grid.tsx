@@ -173,6 +173,8 @@ export function FreshChip({ at, every, live, delayMin, className = "" }: { at?: 
 }
 
 const CAP_PX = 880;
+/** tabs42: the height a capped card is cut at on a screen this tall: the stylesheet's min(880px, 75vh). */
+const capOf = (screenH: number) => Math.min(CAP_PX, Math.round(screenH * 0.75));
 
 /**
  * One card on the grid. `id` is unique within its tab; `span` is its default width (the reader's choice wins).
@@ -246,11 +248,19 @@ export function DeskCard({
   const body = useRef<HTMLDivElement>(null);
   const [tall, setTall] = useState(false);
   const [all, setAll] = useState(false);
+  // tabs42: the cap is the stylesheet's min(880 px, 75% of the screen) (.desk-capped). The hold and the "tall" test
+  // used 880 px alone, so on a 900 px screen a long card was held at 920 px and then cut to 675 px (equity/directory
+  // wide moved 0.42, live check 51589205865). Both now read the cap the card will really get; set before first paint.
+  const [capPx, setCapPx] = useState(CAP_PX);
   useLayoutEffect(() => {
     if (!cap || folded) return;
     const el = body.current;
     if (!el || typeof ResizeObserver === "undefined") return;
-    const check = () => setTall(el.scrollHeight > CAP_PX + 40);
+    const check = () => {
+      const capNow = capOf(window.innerHeight);
+      setCapPx(capNow);
+      setTall(el.scrollHeight > capNow + 40);
+    };
     check();
     const ro = new ResizeObserver(check);
     ro.observe(el);
@@ -302,7 +312,7 @@ export function DeskCard({
       </div>
       {!folded && (
         <>
-          <div ref={body} data-cap-hold={holding ? "" : undefined} className={`desk-body ${capped ? "desk-capped" : ""}`} style={capped ? { maxHeight: CAP_PX } : holding ? { maxHeight: CAP_PX + 40, overflow: "clip", position: "relative" } : undefined} tabIndex={capped ? 0 : undefined} aria-label={capped ? `${title}, scrolls` : undefined}>
+          <div ref={body} data-cap-hold={holding ? "" : undefined} className={`desk-body ${capped ? "desk-capped" : ""}`} style={capped ? { maxHeight: capPx } : holding ? { maxHeight: capPx + 40, overflow: "clip", position: "relative" } : undefined} tabIndex={capped ? 0 : undefined} aria-label={capped ? `${title}, scrolls` : undefined}>
             {built ? children : null}
           </div>
           {cap && tall && (

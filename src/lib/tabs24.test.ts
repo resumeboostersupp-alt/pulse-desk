@@ -108,7 +108,10 @@ test("the pages hold the place of what loads late: Bets' header lines, Data stat
   assert.match(src("bets.tsx"), /<h1 className="mt-0\.5 min-h-16 text-2xl font-semibold tracking-tight sm:min-h-0">/);
   assert.match(src("bets.tsx"), /<p className="mt-1 flex min-h-10 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted sm:min-h-0" suppressHydrationWarning>/);
   assert.match(src("data-status.tsx"), /\{view === undefined && <div className="min-h-\[100dvh\]" data-status-held aria-hidden="true" \/>\}/);
-  assert.match(src("model-scorecard.tsx"), /<p className="mt-3 min-h-\[100dvh\] text-sm text-muted" data-scorecard-held>Loading the register…<\/p>/);
+  // tabs42: the scorecard's table is drawn from the first paint and only its register cells read "reading…" (the
+  // one-line hold still let the table move the page: model/scorecard 0.134 wide, live check 51589205865).
+  assert.match(src("model-scorecard.tsx"), /<div className="mt-3 overflow-x-auto" aria-busy=\{reading \|\| undefined\}>/);
+  assert.doesNotMatch(src("model-scorecard.tsx"), /data-scorecard-held/);
   assert.match(src("free-sweep-2.tsx"), /\{feed === undefined && <p className=\{`text-sm text-muted \$\{hold \?\? ""\}`\}>Reading…<\/p>\}/);
   assert.match(src("free-sweep-2.tsx"), /<Block feed=\{f\} hold="min-h-\[40rem\]">\n\s*\{\(d\) => \(\n\s*<div className="space-y-1">\n\s*<p className="text-sm">\n\s*<span className="font-mono font-semibold">\{num\(d\.total\)\}<\/span> trials due/);
 });

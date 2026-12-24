@@ -15,7 +15,8 @@ test("a market page holds the Signals firing line before its market is picked (i
 test("a capped card holds the cap from its first paint instead of drawing in full and then shrinking", () => {
   const grid = src("ui/desk-grid.tsx");
   assert.match(grid, /const holding = cap && !tall && !all;/);
-  assert.match(grid, /holding \? \{ maxHeight: CAP_PX \+ 40, overflow: "clip", position: "relative" \}/, "clipped, not a scroll box: sticky headers inside still stick");
+  // tabs42: the hold reads the cap the card will get (capPx: min(880 px, 75% of the screen)), not 880 px alone.
+  assert.match(grid, /holding \? \{ maxHeight: capPx \+ 40, overflow: "clip", position: "relative" \}/, "clipped, not a scroll box: sticky headers inside still stick");
 });
 
 test("the first line of Crypto, Commodities and Small deals: BUYs strongest first, the rest counted, the newest close", async () => {

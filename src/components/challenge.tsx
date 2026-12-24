@@ -458,7 +458,30 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
           })()}
         </ul>
         <Fold summary="The backtest year by year" hint={`what ${money(CHALLENGE_START, 0)} was worth at each year end, ${challengeResults.from} to ${challengeResults.to}`} className="border-t border-border">
-          <div className="overflow-x-auto">
+          {/* tabs42: on a phone each version is a card: its yearly rate, worst fall and when it passed a million first,
+              then every year end two across (the four-column table ran sideways under three long labels). */}
+          <ul className="space-y-2 sm:hidden" data-phone-cards="challenge-years">
+            {challengeResults.rows.map((row) => (
+              <li key={row.id} className="rounded-lg border border-border p-2 text-xs">
+                <p className="font-medium">{row.label}</p>
+                <p className="font-mono text-muted">
+                  {(row.yearly * 100).toFixed(1)}%<span className="font-sans"> a year · worst fall </span>
+                  <span className="text-down">{signed(row.worstFall, 0)}</span>
+                  <span className="font-sans"> · passed a million: </span>
+                  {row.reached ?? <span className="font-sans">not in this history</span>}
+                </p>
+                <dl className="mt-1 grid grid-cols-2 gap-x-4 gap-y-0.5 font-mono">
+                  {row.points.map((p) => (
+                    <div key={p.month} className="flex justify-between gap-1">
+                      <dt className="text-muted">{p.month.slice(0, 4)}</dt>
+                      <dd className="text-right">{p.value != null && Number.isFinite(p.value) ? money(p.value, 0) : "–"}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full text-left text-xs">
               <thead className="text-[11px] uppercase tracking-wider text-muted">
                 <tr>
@@ -510,7 +533,30 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
           <h2 className="text-sm font-medium">More aggressive versions, scored on this site's own history</h2>
           <p className="text-xs text-muted">The same rule holding fewer and fewer of the strongest names, {challengeResults.from} to {challengeResults.to}, after costs. Each is set against the whole strongest-tenth list and counts as better only at two standard errors in both halves.</p>
         </div>
-        <div className="overflow-x-auto">
+        {/* tabs42: on a phone each version is a card (the seven-column table ran sideways: its verdict sat off the screen). */}
+        <ul className="divide-y divide-border text-xs sm:hidden" data-phone-cards="challenge-narrow">
+          {challengeResults.narrow.map((row) => (
+            <li key={row.id} className="px-4 py-2">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                <p className="text-sm">
+                  {row.label} <span className="text-muted">(about {row.size} stocks)</span>
+                  {row.id === "top5" ? <span className="ml-2 whitespace-nowrap rounded-full border border-primary/50 px-2 py-0.5 text-[10px] uppercase tracking-wider text-primary">In use</span> : null}
+                </p>
+                <span className={row.better ? "text-up" : "text-muted"}>{row.better ? "better in both halves" : "did not clear the bar"}</span>
+              </div>
+              <p className="font-mono">
+                {money(CHALLENGE_START, 0)}<span className="font-sans"> became </span>{money(row.final, 0)}<span className="font-sans"> · </span>{(row.yearly * 100).toFixed(1)}%<span className="font-sans"> a year</span>
+              </p>
+              <p className="font-mono text-muted">
+                <span className="font-sans">Worst fall </span><span className="text-down">{signed(row.worstFall, 0)}</span><span className="font-sans"> · losing years </span>{row.downYears} of {row.years}
+              </p>
+              <p className="font-mono text-muted">
+                <span className="font-sans">Against the list: </span>{signed(row.first.gap, 2)} ({row.first.t.toFixed(1)} se), {signed(row.second.gap, 2)} ({row.second.t.toFixed(1)} se)
+              </p>
+            </li>
+          ))}
+        </ul>
+        <div className="hidden overflow-x-auto sm:block">
           <table className="w-full text-left text-sm">
             <thead className="text-[11px] uppercase tracking-wider text-muted">
               <tr className="border-b border-border">

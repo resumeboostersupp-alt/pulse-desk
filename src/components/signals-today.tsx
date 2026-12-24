@@ -146,7 +146,7 @@ export function SignalCellView({ cell, notRead }: { cell: SignalCell | undefined
  * (each named in full for screen readers) so a list row does not grow.
  */
 export function StockLinks({ symbol, page = true }: { symbol: string; page?: boolean }) {
-  const link = "inline-flex min-h-6 items-center text-[11px] text-muted underline decoration-border underline-offset-2 hover:text-fg hover:decoration-fg";
+  const link = "cell-tap inline-flex min-h-6 items-center text-[11px] text-muted underline decoration-border underline-offset-2 hover:text-fg hover:decoration-fg";
   return (
     <span className="inline-flex items-center gap-1.5" data-stock-links={symbol} onClick={(e) => e.stopPropagation()}>
       {page && <a href={marketHref(symbol)} className={link} aria-label={`${symbol}'s market page`}>page</a>}

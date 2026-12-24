@@ -250,7 +250,7 @@ export function ExplosionRadar({ onOpen }: { onOpen?: (row: { id: string; name: 
             {shown.map(({ r, trips, bc, ing }) => (
               <li key={r.id} className="space-y-1 px-3 py-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <button type="button" className="font-medium text-primary hover:underline" onClick={() => onOpen?.({ id: r.id, name: r.name, kind: r.kind })}>
+                  <button type="button" className="cell-tap font-medium text-primary hover:underline" onClick={() => onOpen?.({ id: r.id, name: r.name, kind: r.kind })}>
                     {r.id}
                   </button>
                   <span className="min-w-0 truncate text-muted">{r.name}</span>
@@ -368,7 +368,7 @@ export function BreakoutWatchlist({ onOpen }: { onOpen?: (row: { id: string; nam
                 {rows.map((r) => (
                   <tr key={r.id}>
                     <td className="py-1 pr-3">
-                      <button type="button" className="font-medium text-primary hover:underline" onClick={() => onOpen?.({ id: r.id, name: r.name, kind: r.kind })}>
+                      <button type="button" className="cell-tap font-medium text-primary hover:underline" onClick={() => onOpen?.({ id: r.id, name: r.name, kind: r.kind })}>
                         {r.id}
                       </button>
                     </td>

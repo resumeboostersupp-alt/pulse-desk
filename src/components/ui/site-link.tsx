@@ -34,7 +34,7 @@ export function TestLink({ id, children, className = "" }: { id: string; childre
 /** A ticker, linked to its market page. */
 export function TickerLink({ symbol, name, kind = "equity", className = "" }: { symbol: string; name?: string | null; kind?: "equity" | "crypto" | "futures" | "fx"; className?: string }) {
   return (
-    <SiteLink to={marketLink(symbol, name, kind)} className={`font-mono no-underline ${className}`} title={`Open ${symbol}'s page`}>
+    <SiteLink to={marketLink(symbol, name, kind)} className={`cell-tap font-mono no-underline ${className}`} title={`Open ${symbol}'s page`}>
       {symbol}
     </SiteLink>
   );

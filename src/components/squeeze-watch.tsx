@@ -501,7 +501,7 @@ function SqueezeTable({ rows, list, onOpen, sources }: { rows: SqueezeViewRow[];
             <tr key={r.s} className={`border-t border-border align-top ${r.watch ? "bg-primary/5" : ""}`}>
               <td className="py-1.5 pr-1"><WatchStar symbol={r.s} name={r.name ?? r.s} kind="equity" /></td>
               <td className="sticky left-0 z-10 bg-surface py-1.5 pr-3">
-                <button type="button" className="text-left font-semibold hover:underline" onClick={() => onOpen?.({ id: r.s, name: r.name ?? r.s, kind: "equity" })}>{r.s}</button>
+                <button type="button" className="cell-tap text-left font-semibold hover:underline" onClick={() => onOpen?.({ id: r.s, name: r.name ?? r.s, kind: "equity" })}>{r.s}</button>
                 <div className="max-w-[160px] truncate text-muted">{r.name ?? dash}</div>
               </td>
               <td className="py-1.5 pr-3 text-right tabular-nums">{priceTxt(r.price)}<div className="text-muted">{r.day ?? dash}</div><NowCell id={r.s} inline className="block whitespace-nowrap" /></td>

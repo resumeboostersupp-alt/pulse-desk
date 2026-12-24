@@ -139,7 +139,7 @@ export function SentimentBoard({ list, onOpen }: { list: BoardList; onOpen?: (sy
               <tr key={r.symbol} className="border-t border-border" data-s3-row={r.symbol}>
                 <td className="px-4 py-1.5">
                   {onOpen ? (
-                    <button type="button" className="text-left underline-offset-2 hover:underline" onClick={() => onOpen(r.symbol, KIND[r.cls], r.name)}>
+                    <button type="button" className="min-h-11 text-left underline-offset-2 hover:underline sm:min-h-0" onClick={() => onOpen(r.symbol, KIND[r.cls], r.name)}>
                       <span className="font-medium">{r.symbol}</span> <span className="text-xs text-muted">{r.name}</span>
                     </button>
                   ) : (

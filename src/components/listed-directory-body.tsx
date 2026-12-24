@@ -131,13 +131,17 @@ export function ListedDirectory({ onOpen }: { onOpen?: (row: DirectoryRow) => vo
             {view ? `${num(view.listed)} listings · list read ${builtDay(view.builtAt)}${view.source === "built-in copy" ? " (built-in copy; the daily read is not stored yet)" : ""}` : loading ? "Loading…" : DASH}
           </span>
         </div>
+        {/* tabs42: both lines hold their place before the directory arrives (they came in as two to eight lines and pushed
+            the search and the table down: equity/directory wide 0.38, dy 88 px, live check 51594364121). */}
+        {!(view && counts) && <p className="mt-1 min-h-20 text-xs text-muted sm:min-h-8" data-directory-held>{error ? DASH : "Reading the directory…"}</p>}
         {view && counts && (
-          <p className="mt-1 text-xs text-muted">
+          <p className="mt-1 min-h-20 text-xs text-muted sm:min-h-8">
             {num(counts.stock)} stocks, {num(counts.adr)} ADRs (foreign companies' shares), {num(counts.fund)} funds, {num(counts.preferred)} preferred shares, {num(counts.note)} notes, {num(counts.warrant)} warrants, {num(counts.unit)} units and {num(counts.right)} rights, from Nasdaq Trader's lists of Nasdaq and other US exchange listings. {num(view.scannedCount)} are in the daily scan.
           </p>
         )}
+        {!view && <p className="mt-1 min-h-12 text-xs text-muted sm:min-h-4" aria-hidden="true" />}
         {view && (
-          <p className="mt-1 text-xs text-muted">
+          <p className="mt-1 min-h-12 text-xs text-muted sm:min-h-4">
             {wide
               ? `Wider nightly scan, close of ${wide.day}: ${num(wide.asked)} of ${num(wide.total)} other listed stocks and ADRs asked for, ${num(wide.measured)} measured, ${num(wide.atOrAboveOne)} at $1 or more${wide.done ? "" : " (still paging through the list, a slice each collector run)"}.`
               : "Wider nightly scan of the other listed stocks and ADRs: – (no session stored yet)."}

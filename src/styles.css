@@ -1478,4 +1478,14 @@ html[data-reading="detailed"] .unusual-table {
     min-width: 2.75rem;
     margin-block: -0.375rem;
   }
+  /* tabs42: a ticker that shares its cell with a name, a chip or the page/screener links (ux2 B leaves out any class
+     holding "underline", so "hover:underline" buttons stayed 17 to 24 px: catalysts "DX" 17x20, exploder/board "MEI"
+     27x24, cheap/wide "USAR" 36x20 and "page" 29x24, live check 51589205865). The component marks it cell-tap. */
+  main .cell-tap {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+    margin-block: -0.375rem;
+  }
 }
