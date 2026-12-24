@@ -6083,7 +6083,9 @@ function WeatherPage({ cities, after }: { cities: WeatherCity[] | null; /** Part
       {cities?.some((city) => city.days.length) ? <BetterPickRule group="Weather" /> : null}
       {/* tabs38: a phone drew all seven stations' ladders, 7,458 px of Weather › Ladders' 12,277 px (live check 51508659654);
           it starts with three and a Show all. The stations view lists every station in one line each. */}
-      <PhoneList as="div" first={3} total={(cities ?? []).length} noun="stations' ladders" className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      {/* tabs39: items-start: a station whose only day is folded ("all but decided") kept the height of the open card
+          beside it, an empty box of about 600 px (key shot weather-pick@wide, run 51549368103). */}
+      <PhoneList as="div" first={3} total={(cities ?? []).length} noun="stations' ladders" className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
         {(cities ?? []).map((city) => (
           <section key={city.series} className="rounded-xl border border-border bg-surface">
             <div className="border-b border-border px-4 py-3">
