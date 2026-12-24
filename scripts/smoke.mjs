@@ -280,10 +280,12 @@ const LAYOUT = () => {
       taps.unnamed = (taps.unnamed ?? 0) + 1;
       if ((taps.unnamedExamples ??= []).length < 5) taps.unnamedExamples.push(el.outerHTML.replace(/\s+/g, " ").slice(0, 120));
     }
-    taps.total++;
-    if (r.width < 44 || r.height < 44) {
+    // tabs41: each control was counted twice here (a second count of the total), so the share under 44 px read half its size.
+    // A checkbox or radio inside its own label is tapped through the label: the label's box is the target.
+    const box = /^(?:checkbox|radio)$/.test(el.type ?? "") ? el.closest("label")?.getBoundingClientRect() ?? r : r;
+    if (box.width < 44 || box.height < 44) {
       taps.small++;
-      if (taps.examples.length < 8) taps.examples.push({ text: label(el), w: Math.round(r.width), h: Math.round(r.height) });
+      if (taps.examples.length < 8) taps.examples.push({ text: label(el), w: Math.round(box.width), h: Math.round(box.height) });
     }
   }
   return { width: W, scrollWidth: document.documentElement.scrollWidth, overflow, overlaps, taps };
@@ -331,7 +333,9 @@ const FINAL = () => {
         const cells = [...r.cells];
         // A row that is one cell across the table (a note, "show more") is not a data row.
         if (cells.length === 1 && (cells[0].colSpan > 1 || headers.length > 1)) continue;
-        rows.push(cells.map((c) => cellText(c).slice(0, 40)));
+        // tabs41: a cell spanning columns fills each of them (the scoreboard's "no count read onto this board" spans
+        // Written and Graded): read one-for-one, every later cell slid a column left and the last (Status) read blank.
+        rows.push(cells.flatMap((c) => { const v = cellText(c).slice(0, 40); return Array.from({ length: Math.max(1, c.colSpan || 1) }, () => v); }));
         if (rows.length >= 400) break;
       }
     }
@@ -531,7 +535,9 @@ async function checkFigures(page) {
 
 async function loadOne(browser, target, vp, opts = {}) {
   const rec = { target: target.id, viewport: vp.name, path: target.path, phase: null, clicks: { steps: [], errors: [] }, status: null, navError: null, consoleErrors: [], pageErrors: [], failedRequests: [], refusedTried: [], outside429: [], socketsHeld: [], outsideHosts: {}, firstContentMs: null, loadingAfterLimit: [] };
-  const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, userAgent: undefined, serviceWorkers: opts.sw ? "allow" : "block" });
+  // tabs41: the phone load is a touch screen (pointer: coarse), as a phone is: with a mouse pointer the page drew what it
+  // draws for a mouse (Model › Tests' 376 chart dots as 5 px links), and the tap count read those as phone controls.
+  const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, hasTouch: vp.name === "phone", userAgent: undefined, serviceWorkers: opts.sw ? "allow" : "block" });
   if (opts.cookie) await context.addCookies([{ name: "__Host-pulse_family", value: opts.cookie, url: `${base}/`, secure: true, httpOnly: true, sameSite: "Lax" }]);
   const blocked = new Set();
   await context.route("**/*", (route) => {

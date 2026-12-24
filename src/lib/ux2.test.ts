@@ -145,7 +145,8 @@ test("stage B1: the three overlaps the live check found on 12-19 are laid out to
 
 test("stage B1: the live check counts tap targets under 44 px on the phone pass", () => {
   const smoke = readFileSync(join(src, "../scripts/smoke.mjs"), "utf8");
-  assert.match(smoke, /if \(r\.width < 44 \|\| r\.height < 44\) \{/);
+  // tabs41: measured on `box` (a checkbox's label, else the control itself).
+  assert.match(smoke, /if \(box\.width < 44 \|\| box\.height < 44\) \{/);
   assert.match(smoke, /return \{ width: W, scrollWidth: document\.documentElement\.scrollWidth, overflow, overlaps, taps \};/);
 });
 
