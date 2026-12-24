@@ -303,9 +303,10 @@ export function RunningFlags({ view, live, outcomes }: { view: CheapContextView;
             ))}
           </PhoneList>
           </div>
-          <div className="mt-3 hidden overflow-x-auto sm:block">
+          {/* tabs39: about 200 running flags (live check): the table scrolls in its own box with its header kept in view. */}
+          <div className="mt-3 hidden max-h-[75vh] overflow-auto sm:block" tabIndex={0} aria-label="Flags still running, scrolls">
             <table className={`w-full text-sm ${outcomes ? "min-w-[52rem]" : "min-w-[44rem]"}`}>
-              <thead>
+              <thead className="sticky top-0 z-20 bg-surface">
                 <tr className="text-left text-xs uppercase tracking-wider text-muted">
                   <th className="sticky left-0 z-10 bg-surface py-1 pr-3 font-medium">Stock</th>
                   <th className="py-1 pr-3 font-medium">List</th>

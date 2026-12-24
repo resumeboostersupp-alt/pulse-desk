@@ -158,8 +158,10 @@ function UnusualTable({ rows, view, live, sortBy, fresh, onName, readAt, lead = 
           <Plain line={plainOfPrint(sorted[0], readAt, nowMs)} terms={["put", "call", "open-interest"]} />
         </div>
       )}
+      {/* tabs39: up to 150 prints: the table scrolls in its own box (75% of the screen) with its header kept in view. */}
+      <div className="max-h-[75vh] overflow-auto" tabIndex={0} aria-label="Unusual options, scrolls">
       <table className="unusual-table w-full text-left text-sm">
-        <thead className="text-xs text-muted">
+        <thead className="sticky top-0 z-10 bg-surface text-xs text-muted">
           <tr>
             <th className="py-1 pr-2 font-normal" title="The time between two reads of the option prices, New York time; a stretch from the open has no start">When (New York time)</th>
             <th className="py-1 pr-2 font-normal">Stock</th>
@@ -243,6 +245,7 @@ function UnusualTable({ rows, view, live, sortBy, fresh, onName, readAt, lead = 
           })}
         </tbody>
       </table>
+      </div>
       {noOwnAvg && <p className="mt-1 text-xs text-muted">"vs own avg" (today's volume against the contract's own daily average) is left out: it needs {UNUSUAL_RULE.ownAvgMinDays} stored days of each contract's volume, and none of these contracts has them yet.</p>}
     </div>
   );

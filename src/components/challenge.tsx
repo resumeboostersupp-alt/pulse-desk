@@ -257,9 +257,10 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
           )}
           <Fold summary="Every pretend trade" hint={`${trades.length} on record, newest first${trades.length >= 400 ? " (only the latest 400 are kept)" : ""}`} className="border-t border-border">
             {trades.length ? (
-              <div className="overflow-x-auto">
+              // tabs39: up to 400 trades: the table scrolls in its own box with its header kept in view.
+              <div className="max-h-[70vh] overflow-auto" tabIndex={0} aria-label="Every pretend trade, scrolls">
                 <table className="w-full text-left text-xs">
-                  <thead className="text-[11px] uppercase tracking-wider text-muted">
+                  <thead className="sticky top-0 z-10 bg-surface text-[11px] uppercase tracking-wider text-muted">
                     <tr>
                       <th className="py-1 pr-3 font-medium">Day</th>
                       <th className="py-1 pr-3 font-medium">Bought or sold</th>

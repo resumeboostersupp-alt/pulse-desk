@@ -271,7 +271,10 @@ export function SignalsToday({ watch, onOpen }: { watch: readonly Starred[]; onO
       <VerdictBadge size="sm" buy={isBuyCode(codeOf(x.r, x.v))} strength={isBuyCode(codeOf(x.r, x.v)) ? (codeOf(x.r, x.v) === 2 ? "strong" : "weak") : null} reason={x.reason || REASON_WORDS[codeOf(x.r, x.v)] || ""} sell={x.r === "sell"} />
       <button type="button" onClick={() => onOpen({ id: x.s, symbol: x.s, name: x.n, kind: x.kind })} className="min-w-0 text-left text-sm hover:text-primary" title={x.why || undefined}>
         <span className="font-mono font-medium">{x.s}</span>{soon ? <span className="ml-1 whitespace-nowrap text-xs text-warn" title={soon.title} data-report-soon="">{soon.word}</span> : null} <span className="text-muted">{x.n !== x.s ? x.n : ""}</span>
-        <span className="block truncate text-[11px] text-muted">Reading: {READING_WORDS[x.r]} · {x.note ?? (x.tested ? "Named by a rule whose test passed" : "Not tested yet")}</span>
+        {/* tabs39: the rule's record ("Rule not tested yet · judged by …") was cut after "Rul…" on a phone (key shot
+            today@phone, run 51528287152). A Buy reading no longer repeats "Reading: Buy signal" beside its LEANS UP
+            badge, and the line may take two lines; still clipped inside the card, never widening it. */}
+        <span className="line-clamp-2 text-[11px] text-muted" data-reading-line="">{x.r === "buy" && isBuyCode(codeOf(x.r, x.v)) ? "" : `Reading: ${READING_WORDS[x.r]} · `}{x.note ?? (x.tested ? "Named by a rule whose test passed" : "Not tested yet")}</span>
         {/* tabs21: the close the reading was made on, and the move since once the stream has a newer print. */}
         <SinceCall symbol={x.s} kind={x.kind} close={x.close} day={x.day} />
       </button>

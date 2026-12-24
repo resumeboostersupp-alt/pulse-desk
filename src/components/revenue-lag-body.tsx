@@ -45,14 +45,23 @@ function Quarters({ r }: { r: LagRow }) {
 export function RevenueLag() {
   const fetchView = useServerFn(loadRevenueLagView);
   const [view, setView] = useState<RevenueLagView | null | undefined>(undefined);
+  // tabs39: true while the full read (which may ask the SEC for filings due a re-read) is still out.
+  const [checking, setChecking] = useState(true);
   const tries = useRef(0);
   useEffect(() => {
     let alive = true;
     let timer: ReturnType<typeof setTimeout> | null = null;
+    // tabs39: the stored copy first (one database read, no outside request), so the figures show in about a second
+    // instead of after the 12 to 15 s the full read can take; the full read then replaces it. A stored read that
+    // fails or comes back after the full one changes nothing.
+    fetchView({ data: { stored: true } })
+      .then((v) => alive && v && v.read > 0 && setView((old) => old ?? v))
+      .catch(() => undefined);
     const read = () =>
-      fetchView()
+      fetchView({ data: {} })
         .then((v) => {
           if (!alive) return;
+          setChecking(false);
           // A failed re-read keeps what is on screen.
           setView((old) => v ?? old ?? null);
           // Companies not yet read are filled in over a few more reads, then left for the next visit.
@@ -61,7 +70,11 @@ export function RevenueLag() {
             timer = setTimeout(read, 4000);
           }
         })
-        .catch(() => alive && setView((old) => old ?? null));
+        .catch(() => {
+          if (!alive) return;
+          setChecking(false);
+          setView((old) => old ?? null);
+        });
     read();
     return () => {
       alive = false;
@@ -85,6 +98,7 @@ export function RevenueLag() {
             <p className="text-sm">
               {view.read} of {view.total} companies read{view.readAt ? `, newest ${new Date(view.readAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : ""}; {view.rows.length} could be compared; <span className="font-semibold">{hits.length} flagged</span>.
               {view.waiting > 0 && <span className="text-muted"> {view.waiting} still to read; they fill in a few at a time.</span>}
+              {checking && <span className="text-muted" data-revenue-checking=""> Shown from the site's stored copy; checking the SEC for newer filings…</span>}
             </p>
             {view.note && <p className="mt-1 text-xs text-muted">{view.note}</p>}
             {view.rows.length > 0 && hits.length === 0 && <p className="mt-2 text-sm text-muted">No company read showed quarterly revenue up at least 10% while the stock lagged that jump.</p>}
