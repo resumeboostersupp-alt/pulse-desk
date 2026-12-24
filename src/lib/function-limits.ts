@@ -48,5 +48,11 @@ export const BETS_RUN_MS = TICK_MS;
  */
 export const OUTSIDE_RUN_MS = 100_000;
 
-/** The shares of the exchanges' run, each a ceiling: refreshing the lists, grading closed bets, the cross-exchange check. */
-export const BETS_SHARES = { refresh: 32_000, grade: 12_000, gaps: 30_000, /** Grading is skipped with less than this left. */ gradeFloor: 6_000 } as const;
+/**
+ * The shares of the exchanges' run, each a ceiling: refreshing the lists, grading closed bets, the cross-exchange check,
+ * and (audit20) the outside marks. The outside marks were given the run's whole end (capped only by OUTSIDE_RUN_MS,
+ * 100 s), so a slow pass could take everything after the gap check and leave the bet models, picks, bet media and
+ * strategy "skipped: out of time". The five bets notes kept at 13:00Z on 2026-12-24 (10:39Z to 12:39Z) asked 5 to 21
+ * questions in 5 to 13 s; 45 s is over three times the slowest, and its questions keep their turn for a later run.
+ */
+export const BETS_SHARES = { refresh: 32_000, grade: 12_000, gaps: 30_000, outside: 45_000, /** Grading is skipped with less than this left. */ gradeFloor: 6_000 } as const;
