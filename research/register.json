@@ -10237,6 +10237,61 @@
       "lookahead": "Removes one: a short-interest report published after D's close cannot count for D.",
       "expected": "On most sessions nothing changes (the newest report was seen before the close). On a publication day the record reads the earlier report. No outcome is predicted.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-23-sig3-squeeze-si-known-by-close' (amendment, running)."
+    },
+    {
+      "id": "2026-12-24-sig3-own-cost-reread",
+      "registered": "2026-12-24",
+      "registeredAt": "2026-12-24T03:37Z",
+      "family": "sig3-2026-12-23",
+      "planItem": "sig3 round 3, owner decision 2026-12-24 ('yes' to sig1's and sig2's question: a re-read at the site's own costs). The text sig2 prepared (research/sig2/audit.md section 6), entered before any session of these records is graded, so no outcome has been read.",
+      "expected": "Written first: lower means for any record with names under $10 (the site's line charges them more than the records do); no verdict changes, and none can.",
+      "describes": "2026-12-21-screener4-best-buys-forward, 2026-12-20-screener3-opportunities-forward and 2026-12-20-screener2-wide-indicator-forward.",
+      "read": "Every graded session's names re-costed at the site's own cost line: 2% a round trip under $5, 1% from $5 to under $10, 0.5% at $10 or more, in place of the records' 1% under $5 and 0.5% otherwise. Per name: the recorded excess plus the record's cost minus the site's cost, at the session's recorded close. Best buys: the top's mean at each horizon. Every-listing record: the judged arm (liquid BUYs) at 20 and 60 sessions. Opportunities: the AGREE and ALONE means and their difference; its outcome keeps no per-name list, so a group's labelled names are its liquid recorded rows less the names the outcome lists as unlabelled (split or last-close), and the session is marked approximate when that count does not match the outcome's own. Shown beside each registered figure as 'at the site's own costs' once that figure is shown (10 graded sessions), and read at any time through the read-only route /api/jobs?mode=sig3-own-cost.",
+      "unchanged": "The registered costs, figures, hit rates, t, placebos, judgements, pass bars and judging dates of all three records. Decides nothing.",
+      "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-24-sig3-own-cost-reread' (descriptive record)."
+    },
+    {
+      "id": "2026-12-24-sig3-family-placebo-gross-one-sided",
+      "registered": "2026-12-24",
+      "registeredAt": "2026-12-24T03:37Z",
+      "family": "sig3-2026-12-23",
+      "planItem": "sig3 round 3, owner decision 2026-12-24 ('yes' to sig2's owner question 3, from sig2's break-it checks 9 and 10). A procedure amendment for the family's UNSCORED entries only, entered before any of them is scored.",
+      "amends": [
+        "2026-12-08-sig-01-weather-prob-vs-price",
+        "2026-12-08-sig-05-sportsbook-consensus-vs-exchange",
+        "2026-12-08-sig-06-iv-spread",
+        "2026-12-08-sig-07-earnings-realized-vs-implied",
+        "2026-12-08-sig-08-longshot-by-category-horizon",
+        "2026-12-08-sig-10-earnings-announcement-premium",
+        "2026-12-08-sig-11-opportunistic-insider-buys",
+        "2026-12-08-sig-13-weather-intraday-observed",
+        "2026-12-08-sig-14-weekly-industry-adj-reversal",
+        "2026-12-08-sig-16-implied-borrow",
+        "2026-12-08-sig-18-commodity-basis",
+        "2026-12-08-sig-20-fed-futures-vs-kalshi",
+        "2026-12-08-sig-21-stress-conditioned-ranges",
+        "2026-12-08-sig-22-cpi-nowcast-vs-kalshi",
+        "2026-12-08-sig-23-crypto-threshold-options-implied",
+        "2026-12-08-sig-24-dividend-initiations"
+      ],
+      "notAmended": [
+        "2026-12-08-sig-02-industry-momentum",
+        "2026-12-08-sig-03-coin-xs-momentum",
+        "2026-12-08-sig-04-crypto-carry-crash",
+        "2026-12-08-sig-09-pre2001-osap-composite",
+        "2026-12-08-sig-12-finra-short-volume",
+        "2026-12-08-sig-15-vol-managed-exposure",
+        "2026-12-08-sig-17-fx-carry",
+        "2026-12-08-sig-19-cot-hedging-pressure",
+        "2026-12-08-sig-25-country-etf-value-momentum"
+      ],
+      "defect": "(1) The family's placebo shuffles the signal within date but scores the costed (net) statistic. A costed spread is about the cost below zero on every path, so |t| > 2 is reached on nearly every path and an entry with a cost is VOID whatever its signal (2026-12-08-sig-12-finra-short-volume: 200 of 200 paths). (2) The family BH entered each primary's two-sided p, so a strongly wrong-signed statistic (sig-12's net spread) got p near 0 and 'survived' BH while failing its own bar, and lowered other entries' adjusted p.",
+      "rule": "For the 16 entries listed in 'amends': (1) The placebo paths are scored on the entry's statistic BEFORE costs (gross); an entry whose statistic carries no cost is unchanged in effect. A path counts toward the entry's void line only when its t is 2 or more in the claimed direction (one-sided: above +2 for a claimed rise or gain, below -2 for a claimed fall, such as sig-16's mean excess below zero); the void shares (7% of paths in a half, 1% passing both halves) are unchanged. (2) The entry's primary p for the family BH (q 0.10) is one-sided in the claimed direction, from its primary statistic (the after-cost statistic its pass rule names): p = 1 - Phi(t) for a claimed positive, Phi(t) for a claimed negative, so a wrong-signed statistic enters with p near 1. Unscored entries keep entering as p = 1 until scored.",
+      "unchanged": "Every claim, universe, data rule, cost, pass rule (net statistic and its t in both halves), horizon and expected answer of the 16 entries. The 9 scored entries (listed in 'notAmended') keep their scores, verdicts and the p they were entered with; none is re-scored.",
+      "expected": "Fewer VOID verdicts among costed entries; no change in which entries pass (each still needs its own net bar); the expected answer of each entry stays as registered (mostly no edge).",
+      "multipleTesting": "A procedure amendment: no tested part added, m unchanged; BH over the whole register as before.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-24-sig3-family-placebo-gross-one-sided' (amendment, running)."
     }
   ]
 }
