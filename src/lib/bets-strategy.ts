@@ -138,6 +138,28 @@ export function pairBest(here: { venue: string; bid: number | null; ask: number 
   return best;
 }
 
+/**
+ * audit20 (owner 2026-12-24, "Yes to everything"; the integrator's pick of the size): the gap list's one figure. A pair's
+ * net per pair is costed as one order a leg of LIST_CONTRACTS contracts, Kalshi's round-up to the cent falling once on
+ * each order, the same figure the board shows (bets-board.ts crossGap, pairBest at 100). Live, the size is limited by
+ * the depth the walk finds (pairContracts). Before, the list charged a one-contract order a leg, so 23 of 123 stored
+ * pairs on 2026-12-24 read "eaten by fees" on the list and paying on the board; the one-contract figure is kept only as
+ * a hover note.
+ */
+export const LIST_CONTRACTS = 100;
+
+/** How many contracts a leg the live figure is costed at: the walk's paying depth, else the size at the best prices, capped at LIST_CONTRACTS. */
+export function pairContracts(walkPairs: number | null | undefined, shares: number | null | undefined): number {
+  const depth = walkPairs != null && walkPairs >= 1 ? walkPairs : shares != null && shares >= 1 ? shares : LIST_CONTRACTS;
+  return Math.max(1, Math.min(LIST_CONTRACTS, Math.floor(depth)));
+}
+
+/** The list's figure for a stored pair: pairBest at `contracts` a leg (the board's own function), with the way it runs. */
+export function crossAtSize(kBid: number, kAsk: number, kRate: number | null | undefined, pBid: number, pAsk: number, pRate: number | null | undefined, contracts = LIST_CONTRACTS): { cheap: "kalshi" | "polymarket"; net: number } | null {
+  const best = pairBest({ venue: "kalshi", bid: kBid, ask: kAsk, feeRate: kRate }, { venue: "polymarket", bid: pBid, ask: pAsk, feeRate: pRate }, contracts);
+  return best ? { cheap: best.way === "yes here, no there" ? "kalshi" : "polymarket", net: best.pays } : null;
+}
+
 /** The doc's expected profit per contract: the chance q, less the price paid, less the fee. Arithmetic, not a forecast. */
 export const expectedProfit = (q: number, p: number, fee: number) => q - p - fee;
 

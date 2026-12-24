@@ -257,7 +257,8 @@ test("a ladder's pairs on offer lock in their one-order-a-leg figure, not shares
   const page = read("src/components/bet-gaps.tsx");
   assert.match(page, /live\.locked != null && live\.locked > 0 && live\.shares != null \? `\$\{live\.shares\.toLocaleString\("en-US"\)\} \(locks in \$\{money\(live\.locked\)\}/);
   assert.match(page, /\+\$\{\(atSize \* 100\)\.toFixed\(1\)\}¢ a pair/);
-  assert.match(page, /as one order a side; one contract alone is eaten by fees/);
+  // audit20 (owner 2026-12-24): "eaten on one contract" is only the hover note now, not the cell's text.
+  assert.match(page, /title="Eaten by fees on one contract a side: Kalshi rounds each order's fee up to the cent\.">\{`\+\$\{\(atSize \* 100\)/);
   assert.match(read("src/lib/bets.server.ts"), /const locked = live != null \? ladderLocked\(gap\.venue, easy\.ask as number, easy\.rate, hard\.bid as number, hard\.rate, shares\) : null;/);
 });
 

@@ -42,6 +42,6 @@ export async function readGapCheck(sql: Sql): Promise<{ at: string; check: GapCh
   return {
     at: new Date().toISOString(),
     check: compareGaps(pairs, fields),
-    note: "The gap list's cross pairs (net after one-contract fees) and the board's pairs (pays after 100-contract fees) by the site's functions against plain SQL with the exchanges' published fees; the one-winner fields by fieldFee against SQL, with how many showed money left over under the fee charged before audit16 and how many do now. Mismatches are formula faults.",
+    note: "The gap list's cross pairs (since audit20 the board's figure, one order a side of 100 contracts; oneFigure counts any pair where the two differ) and the board's pairs (pays after 100-contract fees) by the site's functions against plain SQL with the exchanges' published fees; the one-winner fields by fieldFee against SQL, with how many showed money left over under the fee charged before audit16 and how many do now. Mismatches are formula faults.",
   };
 }
