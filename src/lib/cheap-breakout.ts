@@ -24,6 +24,10 @@ import {
 } from "./breakout-rules.ts";
 import type { ContextRow } from "./cheap-context.ts";
 import { signedFixed } from "./signed-text.ts";
+import { correctionSentence } from "./sig1/correction.ts";
+
+/** The chart rules' registered history test (src/lib/breakout-results.ts). */
+export const BREAKOUT_HISTORY_ID = "2026-12-05-breakout-rules-history";
 
 const ok = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 const DAY_MS = 86400_000;
@@ -396,5 +400,5 @@ export function setupsLine(rules: ReadonlyArray<{ id: string; label: string; sta
   if (!tested) return "The chart rules have not been tested on history yet.";
   if (!passed.length) return `Of the ${tested} chart rules read here, none came before sharp rises more often than stocks that swing as hard, on history.`;
   const beat = passed.filter((r) => r.beatAverage);
-  return `Of the ${tested} chart rules read here, ${passed.map((r) => r.label).join(" and ")} came before sharp rises more often than stocks that swing as hard, on history; ${beat.length === passed.length ? "it also beat the average return" : beat.length ? `only ${beat.map((r) => r.label).join(" and ")} also beat the average return` : passed.length === 1 ? "it did not beat the average return" : "none of them beat the average return"}. The rest did not pass.`;
+  return `Of the ${tested} chart rules read here, ${passed.map((r) => r.label).join(" and ")} came before sharp rises more often than stocks that swing as hard, on history; ${beat.length === passed.length ? "it also beat the average return" : beat.length ? `only ${beat.map((r) => r.label).join(" and ")} also beat the average return` : passed.length === 1 ? "it did not beat the average return" : "none of them beat the average return"}.${correctionSentence(BREAKOUT_HISTORY_ID)} The rest did not pass.`;
 }

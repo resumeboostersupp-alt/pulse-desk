@@ -1,0 +1,22 @@
+# sig3 failing-first: src/lib/sig3/sig3.test.ts run against the registration commit (main + the entries, without this
+# round's code; the new pure helpers in src/lib/sig3/ copied in, so their own test passes and the wiring tests fail).
+# Command: NODE_OPTIONS="--import ./scripts/no-real-fetch.mjs" node --experimental-strip-types --test src/lib/sig3/sig3.test.ts
+# Dates in the squeeze line are relative to the clock (the run was 2026-12-23).
+
+✔ tier A sessions: the options list for OCC day D counts for the next session; other lists keep sig2's rule
+✖ tier A sessions: the earnings list is read for the last closed New York session, its window from the New York day
+    board.server.ts did not match /const { today, end, asOf } = earningsWindow(now.getTime());/ (it used now.toISOString().slice(0, 10))
+✖ laggard list in force: a session reads the newest list dated on or before it, never a later month's
+    "before: the February list (built on a later close) was read": actual '2027-02-01', expected '2027-01-04'
+✖ liquidity basis: Opportunities, Best buys and the formula record the dollar volume and its basis after their old columns
+    recordRowOf(...).slice(5): actual [], expected [ 2345678, 'usual' ]
+✖ squeeze: a session's record reads only a FINRA report first seen by its close; the page keeps the newest
+    newestStoredRows(sql, { seenBy: close }).meta.date: actual '2026-12-18' (first seen after the close), expected '2026-12-16'
+✖ display: no history pass in this round's lines reads as a clean pass
+    cheap-context.tsx matched /Options top fifth passed on history/
+✖ display: the explosive board's two tables right-align their figures and keep text left
+    explosive-board.tsx did not match /<th className={`${th} text-right`}>Price</th>/
+✖ the as-of check route: a record names its report, or the newest seen by its write time, and says if it was seen after the close
+    jobs.ts did not match /modeArg === "sig3-asof-check"[\s\S]{0,400}tickWindowOpen/
+
+pass 1, fail 7 (after this round's code: pass 8, fail 0, normally and under scripts/clock-ahead.mjs)

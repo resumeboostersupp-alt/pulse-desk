@@ -16,7 +16,7 @@
 // reached from the machine this was built on (2026-12-06: TCP connect to port 21 failed), and the site's host cannot
 // speak FTP through fetch, so no borrow reader exists. No other lender is tried.
 import type { Sql } from "./db.ts";
-import { nextSession, previousSession } from "./nyse-calendar.ts";
+import { nextSession, previousSession, sessionCloseMs } from "./nyse-calendar.ts";
 import { nyTallyDay } from "./squeeze-day.ts";
 import { sessionsAway } from "./catalysts.ts";
 import { shortFive, type FinraDay } from "./cheap-breakout.ts";
@@ -299,9 +299,9 @@ export function squeezeEvents(day: string, rows: readonly SqueezeViewRow[], befo
 
 // ------------------------------------------------------------------ the collector step
 
-export async function buildSqueezeView(sql: Sql, now: Date): Promise<SqueezeView> {
+export async function buildSqueezeView(sql: Sql, now: Date, opts: { siSeenBy?: number | null } = {}): Promise<SqueezeView> {
   const [board, ctx, next, prev, threshold, shortVol] = await Promise.all([kvGet<BoardStore>(sql, BOARD_KEY), kvGet<ContextStore>(sql, CONTEXT_KEY), kvGet<NextStore>(sql, CATALYST_KEY), kvGet<SqueezeView>(sql, VIEW_KEY), kvGet<ThresholdStore>(sql, THRESHOLD_KEY), kvGet<ShortVolStore>(sql, SHORTVOL_KEY)]);
-  const si = await (await import("./short-interest.server.ts")).newestStoredRows(sql, { prior: true });
+  const si = await (await import("./short-interest.server.ts")).newestStoredRows(sql, { prior: true, seenBy: opts.siSeenBy ?? null });
   const ignition = new Map<string, { ig: [boolean | null, boolean | null, boolean | null] | null; chart: V2Compact["chart"] }>();
   // Squeeze-v3's closes (t-20..t) per symbol: the board's chart read, else the Under $10 digest's 30 closes.
   const closes21 = new Map<string, number[]>();
@@ -500,6 +500,17 @@ export function dueAtV3(day: string): string {
   return `${d}T21:00:00.000Z`;
 }
 
+/**
+ * sig3: the view a session's records are built from. The page's view when its FINRA report was first seen by the
+ * session's close (most sessions); else the same build from the reports seen by then.
+ */
+export async function recordViewOf(sql: Sql, view: SqueezeView, now: Date): Promise<SqueezeView> {
+  const close = view.day ? sessionCloseMs(view.day) : null;
+  const seen = view.siFirstSeen ? Date.parse(view.siFirstSeen) : NaN;
+  if (close == null || !Number.isFinite(seen) || seen <= close) return view;
+  return buildSqueezeView(sql, now, { siSeenBy: close });
+}
+
 export async function collectSqueezeWatch(sql: Sql, opts: { now?: Date } = {}): Promise<string> {
   const now = opts.now ?? new Date();
   const view = await buildSqueezeView(sql, now);
@@ -508,19 +519,23 @@ export async function collectSqueezeWatch(sql: Sql, opts: { now?: Date } = {}): 
   await kvSet(sql, ALERTS_KEY, { at: now.toISOString(), day: view.day, events });
   let rec = "";
   if (view.day && view.day >= FIRST_RECORD_DAY && now.toISOString() < `${nextSession(view.day)}${SHUTS_UTC}` && now.toISOString() >= `${view.day}T20:20:00.000Z`) {
-    const day = watchDayOf(view, now);
+    // sig3 (register 2026-12-23-sig3-squeeze-si-known-by-close): the records of D read only a FINRA report this site had
+    // first seen by D's close; the page above keeps the newest. Each record names the report it read.
+    const rv = await recordViewOf(sql, view, now);
+    const si = { siDate: rv.siDate, siFirstSeen: rv.siFirstSeen };
+    const day = watchDayOf(rv, now);
     if (day && day.scored.length) {
-      const res = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail) values (${DAY_KIND}, ${"day"}, ${day.day}, ${dueAt(day.day)}::timestamptz, ${day.scored.filter((x) => x[2] === 1).length}::float8, ${JSON.stringify(day)}::jsonb) on conflict (kind, subject, slot) do nothing returning id`;
+      const res = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail) values (${DAY_KIND}, ${"day"}, ${day.day}, ${dueAt(day.day)}::timestamptz, ${day.scored.filter((x) => x[2] === 1).length}::float8, ${JSON.stringify({ ...day, ...si })}::jsonb) on conflict (kind, subject, slot) do nothing returning id`;
       rec = res.length ? `; record for ${day.day} written (${day.scored.length} scored, ${day.scored.filter((x) => x[2] === 1).length} on the watch)` : "";
     }
-    const d2 = view.day >= V2_FIRST_RECORD_DAY ? v2DayOf(view, now) : null;
+    const d2 = view.day >= V2_FIRST_RECORD_DAY ? v2DayOf(rv, now) : null;
     if (d2 && d2.scored.length) {
-      const res = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail) values (${V2_DAY_KIND}, ${"day"}, ${d2.day}, ${dueAt(d2.day)}::timestamptz, ${d2.scored.length}::float8, ${JSON.stringify(d2)}::jsonb) on conflict (kind, subject, slot) do nothing returning id`;
+      const res = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail) values (${V2_DAY_KIND}, ${"day"}, ${d2.day}, ${dueAt(d2.day)}::timestamptz, ${d2.scored.length}::float8, ${JSON.stringify({ ...d2, ...si })}::jsonb) on conflict (kind, subject, slot) do nothing returning id`;
       if (res.length) rec += `; v2 record for ${d2.day} written (${d2.scored.length} scored)`;
     }
-    const d3 = view.day >= V3_FIRST_RECORD_DAY ? v3DayOf(view, now) : null;
+    const d3 = view.day >= V3_FIRST_RECORD_DAY ? v3DayOf(rv, now) : null;
     if (d3 && d3.scored.length) {
-      const res = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail) values (${V3_DAY_KIND}, ${"day"}, ${d3.day}, ${dueAtV3(d3.day)}::timestamptz, ${d3.scored.length}::float8, ${JSON.stringify(d3)}::jsonb) on conflict (kind, subject, slot) do nothing returning id`;
+      const res = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail) values (${V3_DAY_KIND}, ${"day"}, ${d3.day}, ${dueAtV3(d3.day)}::timestamptz, ${d3.scored.length}::float8, ${JSON.stringify({ ...d3, ...si })}::jsonb) on conflict (kind, subject, slot) do nothing returning id`;
       if (res.length) rec += `; v3 record for ${d3.day} written (${d3.scored.length} scored)`;
     }
   }

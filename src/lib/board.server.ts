@@ -35,6 +35,7 @@ import {
 } from "./board.ts";
 import type { RegisterEntry } from "./test-ledger.ts";
 import { signedFixed } from "./signed-text.ts";
+import { earningsWindow } from "./sig3/asof.ts";
 
 export const BOARD_KEY = "board-today";
 export const ALERTS_KEY = "alerts-today";
@@ -350,8 +351,10 @@ async function readLists(sql: Sql, kv: Map<string, { value: unknown; at: string 
   // Earnings: stored chances from a three-for-three record, reporting in the next 14 days.
   if (timeLeft()) {
     try {
-      const today = now.toISOString().slice(0, 10);
-      const end = new Date(now.getTime() + 14 * 86400_000).toISOString().slice(0, 10);
+      // sig3 (register 2026-12-23-sig3-tier-a-board-sessions): the window starts at the New York day, and the list is
+      // read for the last session closed at the build, not the UTC calendar day (from 19:00 ET that names tomorrow, and
+      // on a weekend no session), so Best buys' tier A matches it to the right BUY session.
+      const { today, end, asOf } = earningsWindow(now.getTime());
       const rows = await sql<{ subject: string; quoted: number | null; expected: string }>`
         select subject, quoted, detail->>'expected' as expected from estimates
         where kind = 'earnings-beat' and graded_at is null and detail->>'k' = '3' and detail->>'expected' >= ${today} and detail->>'expected' <= ${end}
@@ -360,7 +363,7 @@ async function readLists(sql: Sql, kv: Map<string, { value: unknown; at: string 
         all: rows.map((r) => r.subject),
         firings: rows.slice(0, KEEP_PER_SIGNAL).map((r) => ({ symbol: r.subject, name: names.get(r.subject) ?? null, kind: "stock" as const, detail: `reports ${r.expected} · stored chance ${share(r.quoted)}`, watchable: true })),
         total: rows.length,
-        asOf: today,
+        asOf,
         emptyNote: rows.length ? null : "No stored company with a three-for-three record reports in the next 14 days. Only companies whose page has been opened are stored.",
       };
     } catch (e) {

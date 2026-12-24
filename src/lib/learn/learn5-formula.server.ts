@@ -36,6 +36,7 @@ export async function livePool(sql: Sql, day: string): Promise<{ pool: LiveName[
   for (const r of d.rows ?? []) if (typeof r[1] === "number" && Number.isFinite(r[1])) chance.set(String(r[0]), r[1]);
   const { readBestInputs } = await import("../screener-best.server.ts");
   const { rankBest } = await import("../screener-best.ts");
+  const { liquidityBasisOf } = await import("../screener-opps.ts");
   const got = await readBestInputs(sql, day);
   if (!got.laggardAsOf) return { pool: [], vetoed: 0, why: "no likely-laggard list stored yet" };
   const ranked = rankBest(got.inputs.filter((x) => x.day === day)).filter((b) => b.tradable);
@@ -45,7 +46,7 @@ export async function livePool(sql: Sql, day: string): Promise<{ pool: LiveName[
     const p = chance.get(b.symbol);
     if (p == null) continue;
     if (b.laggard) { vetoed++; continue; }
-    pool.push({ sym: b.symbol, chance: p, strong: b.verdict === 2 ? 1 : 0, insiders: (b.insiders ?? 0) >= 2 ? 1 : 0, close: b.close });
+    pool.push({ sym: b.symbol, chance: p, strong: b.verdict === 2 ? 1 : 0, insiders: (b.insiders ?? 0) >= 2 ? 1 : 0, close: b.close, liq: liquidityBasisOf(b) });
   }
   return { pool, vetoed, why: null };
 }

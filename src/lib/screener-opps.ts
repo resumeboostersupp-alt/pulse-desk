@@ -26,6 +26,8 @@ export const OPPS_PLACEBO_SEED = 20261221;
 
 export type OppInput = {
   symbol: string; name: string; close: number; day: string; verdict: number; liquidity: string | null; dollarVol: number | null;
+  /** sig3 (2026-12-23-sig3-record-liquidity-basis): what the liquidity was read from (screener_rows.dv_basis). Record only. */
+  dvBasis?: string | null;
   value: boolean; insiders: number | null; laggard: boolean; inScan: boolean; sector: string | null; reason: string | null;
 };
 export type Part = "rule" | "value" | "insiders" | "laggard";
@@ -57,9 +59,15 @@ export function rankOpps(list: readonly OppInput[]): Opp[] {
 
 // ------------------------------------------------------------------ the forward record and its grading
 
-/** One recorded name: [symbol, evidence, parts ("r", "v", "i", "l"), close, liquidity]. */
-export type OppRecordRow = [symbol: string, evidence: number, parts: string, close: number, liquidity: string | null];
-export const recordRowOf = (o: Opp): OppRecordRow => [o.symbol, o.evidence, o.parts.map((p) => p[0]).join(""), o.close, o.liquidity];
+/**
+ * One recorded name: [symbol, evidence, parts ("r", "v", "i", "l"), close, liquidity], and from sig3
+ * (2026-12-23-sig3-record-liquidity-basis, descriptive) the dollar volume and its basis the liquidity was read from.
+ * Rows written before carry five columns; every grader reads the first five only.
+ */
+export type OppRecordRow = [symbol: string, evidence: number, parts: string, close: number, liquidity: string | null, dollarVol?: number | null, dvBasis?: string | null];
+export const recordRowOf = (o: Opp): OppRecordRow => [o.symbol, o.evidence, o.parts.map((p) => p[0]).join(""), o.close, o.liquidity, liquidityBasisOf(o)[0], liquidityBasisOf(o)[1]];
+/** sig3: [dollar volume rounded to the dollar, basis] of a recorded name; nulls when not read. */
+export const liquidityBasisOf = (o: { dollarVol: number | null; dvBasis?: string | null }): [number | null, string | null] => [o.dollarVol == null || !Number.isFinite(o.dollarVol) ? null : Math.round(o.dollarVol), o.dvBasis ?? null];
 
 export const oppCost = (close: number) => (close < 5 ? 0.01 : 0.005);
 export type OppOutcome = {
