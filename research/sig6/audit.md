@@ -173,7 +173,14 @@ All read-only; nothing is written.
 
 ## Checks
 
-See the hand-back for exit codes.
+- `node scripts/related-tests.mjs` (weak6's list, on main 79d2dee3 + sig6): 425 files (the related tests, their
+  importers' tests, test-list, test-figures, the test-ledger tests and every scripts/*.test.mjs), 36 batches of 12 under
+  scripts/no-real-fetch.mjs: 3,141 tests, 0 failed, every batch exit 0; the same 36 batches with scripts/clock-ahead.mjs
+  as well: 3,141, 0 failed.
+- After the rebase onto bbb320db (audit19 merged): sig6, test-ledger, test-list, test-figures, audit19 and every
+  scripts/*.test.mjs (173 files, 15 batches): 921 tests, 0 failed, both ways.
+- `node scripts/narrow-tsc.mjs`: exit 0 (12 changed TypeScript files), and exit 0 with sig6-desk.patch applied (13).
+- Failing first: research/sig6/failing-first.log (4 of 14 fail on main's code).
 
 ## Changelog lines
 
