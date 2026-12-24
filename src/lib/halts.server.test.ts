@@ -32,13 +32,13 @@ async function memoryDb(): Promise<Sql> {
   return sql;
 }
 
-type Answer = { status: number; type: string; body: string };
+type Answer = { status: number; type: string; body: string; headers?: Record<string, string> };
 function fakeFetch(answers: Answer[]) {
   const calls: Array<{ url: string; init?: RequestInit }> = [];
   const f = (async (url: string | URL, init?: RequestInit) => {
     calls.push({ url: String(url), init });
     const a = answers[Math.min(calls.length - 1, answers.length - 1)];
-    return new Response(a.body, { status: a.status, headers: { "content-type": a.type } });
+    return new Response(a.body, { status: a.status, headers: { "content-type": a.type, ...(a.headers ?? {}) } });
   }) as typeof fetch;
   return { f, calls };
 }
@@ -100,6 +100,8 @@ for (const [label, answer] of [
   ["a 429", { status: 429, type: "text/plain", body: "slow down" }],
   ["a redirect", { status: 302, type: "text/plain", body: "" }],
   ["a challenge page with status 200", { status: 200, type: "text/html; charset=utf-8", body: CODES_PAGE }],
+  // audit20: a challenge sent with a server-error status still pauses (cf-mitigated).
+  ["a challenge sent with a 503", { status: 503, type: "text/html", body: "<!DOCTYPE html><html>Just a moment</html>", headers: { "cf-mitigated": "challenge" } }],
 ] as Array<[string, Answer]>) {
   test(`${label} pauses the host and nothing is asked again`, async () => {
     const sql = await memoryDb();
@@ -108,6 +110,9 @@ for (const [label, answer] of [
     assert.match(note, /paused, nothing else tried/);
     const state = await kv(sql, "halts-state");
     assert.ok(state?.paused);
+    // audit20: a web page's pause keeps its type and first words (scripts and tags dropped), for judging the next one.
+    const paused = state.paused as { type?: string; sample?: string };
+    if (/html/.test(answer.type)) assert.ok(paused.type?.includes("text/html") && (paused.sample ?? "").length > 0 && !/<|function\(/.test(paused.sample ?? ""), JSON.stringify(paused).slice(0, 300));
     // Hours later: still no request.
     const later = await collectHalts(sql, at(6 * 3600_000), f);
     assert.match(later, /paused since/);
@@ -118,6 +123,23 @@ for (const [label, answer] of [
     assert.equal(board.halts.length, 0);
   });
 }
+
+test("audit20: a server's own error page (503, a web page) is only noted, and the next allowed read tries again", async () => {
+  const sql = await memoryDb();
+  const { f, calls } = fakeFetch([{ status: 503, type: "text/html; charset=utf-8", body: "<!DOCTYPE html><html><body>Service Unavailable</body></html>" }, xml()]);
+  assert.match(await collectHalts(sql, T0, f), /unexpected answer \(503, text\/html/);
+  assert.equal((await kv(sql, "halts-state"))?.paused, undefined, "not paused");
+  assert.match(await collectHalts(sql, at(5 * 60_000), f), /85 new/);
+  assert.equal(calls.length, 2);
+});
+
+test("audit20: a pause already stored is kept: the host is still not asked", async () => {
+  const sql = await memoryDb();
+  const { f, calls } = fakeFetch([xml()]);
+  await sql.query(`insert into kv (key, value, at) values ('halts-state', $1::jsonb, now())`, [JSON.stringify({ paused: { status: 503, at: T0.toISOString(), why: "answered with a web page instead of the feed" } })]);
+  assert.match(await collectHalts(sql, at(3600_000), f), /paused since/);
+  assert.equal(calls.length, 0);
+});
 
 test("a server error or no answer is only noted, and the next allowed read tries again", async () => {
   const sql = await memoryDb();

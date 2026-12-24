@@ -42,6 +42,7 @@ import {
   type HaltGroup,
   type StoredHalt,
 } from "./halts.ts";
+import { isChallenge } from "./polite-fetch.ts";
 
 async function dbSql(sqlIn?: Sql): Promise<Sql> {
   return sqlIn ?? (await (await import("@/lib/db")).getSql());
@@ -53,7 +54,8 @@ const FEED_KEY = "halts-feed";
 const FETCH_TIMEOUT_MS = 15_000;
 const DAY_MS = 86400_000;
 
-type Paused = { status: number; at: string; why: string };
+/** audit20: with the answer's content type and the start of a web page's text, so the next pause can be judged from what was sent. */
+type Paused = { status: number; at: string; why: string; type?: string; sample?: string };
 type HaltState = { lastTry?: string; lastOk?: string; lastNote?: string; paused?: Paused };
 type FeedState = { at: string; pubDate: string | null; numItems: number | null; items: number; keys: string[] };
 
@@ -95,12 +97,16 @@ export async function collectHalts(sql: Sql, now: Date = new Date(), fetchImpl: 
   let status = 0;
   let type = "";
   let text = "";
+  let challenge = false;
   try {
     const res = await fetchImpl(HALTS_URL, { headers: { "User-Agent": UA, Accept: "application/rss+xml, application/xml, text/xml" }, redirect: "manual", signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
     status = res.status;
     type = res.headers.get("content-type") ?? "";
-    const verdictFromHead = answerVerdict(status, type, "");
-    if (verdictFromHead === "refused" || status !== 200) await res.body?.cancel().catch(() => undefined);
+    challenge = isChallenge(res);
+    const verdictFromHead = answerVerdict(status, type, "", challenge);
+    // audit20: a web page sent in place of the feed is read (it is already here) so a pause keeps its first words.
+    if (/text\/html/i.test(type)) text = await res.text().catch(() => "");
+    else if (verdictFromHead === "refused" || status !== 200) await res.body?.cancel().catch(() => undefined);
     else text = await res.text();
   } catch (error) {
     const note = `halts: no answer (${error instanceof Error ? error.name : "error"}); tried again at the next allowed time`;
@@ -108,10 +114,11 @@ export async function collectHalts(sql: Sql, now: Date = new Date(), fetchImpl: 
     return note;
   }
 
-  const verdict = answerVerdict(status, type, text);
+  const verdict = answerVerdict(status, type, text, challenge);
   if (verdict === "refused") {
-    const why = refusalWhy(status);
-    await mergeState(sql, { paused: { status, at: new Date().toISOString(), why }, lastNote: `refused: the feed ${why}` });
+    const why = refusalWhy(status, challenge);
+    const sample = text.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 300);
+    await mergeState(sql, { paused: { status, at: new Date().toISOString(), why, ...(type ? { type: type.slice(0, 80) } : {}), ...(sample ? { sample } : {}) }, lastNote: `refused: the feed ${why}` });
     return `halts: ${HALTS_HOST} ${why}; paused, nothing else tried`;
   }
   if (verdict === "failed") {

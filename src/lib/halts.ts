@@ -179,12 +179,20 @@ export function looksLikeHaltFeed(text: string): boolean {
 }
 
 /**
- * What one answer means. "refused": a 403, a 429, a redirect or a web page (a block or a challenge) - the host is
- * paused and nothing else is tried. "failed": anything else that is not the feed (a server error, an empty body) -
- * tried again at the next allowed time. "feed": parse it.
+ * What one answer means. "refused": a 403, 418, 429 or 451, a redirect, a challenge (cf-mitigated) or a web page in
+ * place of the feed with a 2xx/4xx status (a block) - the host is paused and nothing else is tried. "failed": anything
+ * else that is not the feed (a server error, an empty body) - tried again at the next allowed time. "feed": parse it.
+ *
+ * audit20: a server error (5xx) is "failed" even when its body is a web page. At 06:07Z on 2026-12-24 one web-page
+ * answer (1 of about 45 that day) paused this host by hand-clear-only for the halts reader and the daily symbol files
+ * together, while the request meter, which counts refusals by status (403, 418, 429, 451) or challenge header, counted
+ * 0 refusals and 1 server failure for the host that day. A 5xx page is the host's own error page, not a turn-away;
+ * the symbol files' reader (symbol-master.ts symbolAnswer) already pauses only on a web page sent with a 200. A
+ * challenge sent with a 5xx still pauses (`challenge`, from the cf-mitigated header).
  */
-export function answerVerdict(status: number, contentType: string, text: string): "feed" | "refused" | "failed" {
-  if (status === 403 || status === 429 || (status >= 300 && status < 400)) return "refused";
+export function answerVerdict(status: number, contentType: string, text: string, challenge = false): "feed" | "refused" | "failed" {
+  if (challenge || status === 403 || status === 418 || status === 429 || status === 451 || (status >= 300 && status < 400)) return "refused";
+  if (status >= 500) return "failed";
   if (/text\/html/i.test(contentType) || /^\s*<(!doctype|html)/i.test(text.replace(/^\uFEFF/, ""))) return "refused";
   if (status !== 200) return "failed";
   return looksLikeHaltFeed(text) ? "feed" : "failed";
@@ -297,8 +305,10 @@ export function symbolKey(s: string): string {
 }
 
 /** Why the host was paused, as words that finish the sentence "On <time> the feed ...". */
-export function refusalWhy(status: number): string {
+export function refusalWhy(status: number, challenge = false): string {
+  if (challenge) return `sent a challenge page (status ${status})`;
   if (status === 403) return "refused the request (status 403)";
+  if (status === 418 || status === 451) return `refused the request (status ${status})`;
   if (status === 429) return "asked this site to slow down (status 429)";
   if (status >= 300 && status < 400) return `sent the request somewhere else (status ${status})`;
   return "answered with a web page instead of the feed";

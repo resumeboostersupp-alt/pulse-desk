@@ -129,6 +129,13 @@ test("answer verdicts: blocks, limits, redirects and web pages pause the host; o
   assert.equal(answerVerdict(200, "text/xml", "<html><body>challenge</body></html>"), "refused");
   assert.equal(answerVerdict(503, "text/plain", "busy"), "failed");
   assert.equal(answerVerdict(200, "text/xml", ""), "failed");
+  // audit20: a server's own error page (5xx) is a failure, tried again; a challenge or a 418/451 is still a refusal.
+  assert.equal(answerVerdict(503, "text/html; charset=utf-8", "<!DOCTYPE html><html><body>Service Unavailable</body></html>"), "failed");
+  assert.equal(answerVerdict(502, "text/html", ""), "failed");
+  assert.equal(answerVerdict(503, "text/html", "", true), "refused");
+  assert.equal(answerVerdict(418, "", ""), "refused");
+  assert.equal(answerVerdict(451, "", ""), "refused");
+  assert.equal(answerVerdict(404, "text/html", "<html>not found</html>"), "refused");
 });
 
 test("read pacing: every 5 minutes in the trading day, hourly at night and at weekends", () => {
