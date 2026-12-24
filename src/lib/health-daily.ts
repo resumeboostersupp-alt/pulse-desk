@@ -4,7 +4,7 @@
 //
 // Every figure shown is a number the facts hold; a missing one reads "–", never NaN, undefined or Invalid Date.
 import { noteState, splitFailures } from "./collector-budget.ts";
-import { gatedHost } from "./ingest/refused-hosts.ts";
+import { gatedHost, OWNER_PAUSE_WORDS } from "./ingest/refused-hosts.ts";
 import { closesLine } from "./closes-daily.ts";
 import { RUN_LIMIT_MIN, PRICE_LIMIT_MIN } from "./health.ts";
 import { lastClosedSession, previousSession, weekdaysBetween } from "./nyse-calendar.ts";
@@ -457,7 +457,7 @@ export function judgeDaily(f: DailyFacts): DailyHealth {
       const refused = stale && KIND_SOURCE_HOST[k.kind] ? gatedHost(KIND_SOURCE_HOST[k.kind]) : null;
       levels.push(stale ? (refused ? "amber" : age != null && age > 3 * limit ? "red" : "amber") : "green");
       parts.push(age == null ? "nothing written yet" : `newest row ${ageText(age)} old (should be under ${ageText(limit)})`);
-      if (refused) parts.push(`its source ${refused.host} refused this site${refused.since ? ` on ${refused.since}` : ""} and is not asked again until the owner clears it: a known refusal, not a new break`);
+      if (refused) parts.push(refused.ownerPause ? `its source ${refused.host} is ${OWNER_PAUSE_WORDS} and is not asked until the owner lifts the pause: a known pause, not a new break` : `its source ${refused.host} refused this site${refused.since ? ` on ${refused.since}` : ""} and is not asked again until the owner clears it: a known refusal, not a new break`);
     } else parts.push(age == null ? "nothing written yet" : `newest row ${ageText(age)} old`);
     levels.push(overdue > OVERDUE_RED ? "red" : overdue > OVERDUE_AMBER ? "amber" : "green");
     if (overdue) parts.push(`${overdue} past due by over 3 days and not graded`);
@@ -599,6 +599,7 @@ export function redSince(log: DailyLogEntry[], h: DailyHealth): Record<string, s
  * - otherwise as before: a manual hold with no end, a day old or more, is red; anything else amber.
  */
 export function pauseItem(pz: Pause): { level: Level; text: string } {
+  if (pz.gated && (pz.hosts?.length ?? 0) > 0 && pz.hosts!.every((h) => gatedHost(h)?.ownerPause)) return { level: "green", text: `${pz.source}: ${OWNER_PAUSE_WORDS}. ${pz.hosts!.join(", ")} is not asked by any route until the owner lifts the pause; nothing else waits on a person.` };
   if (pz.gated) return { level: "green", text: `${pz.source}: retired by rule. Its host refused this site ${ageText(pz.hours)} ago and is on the refused list, so no request is made to it by any route; nothing waits on a person.` };
   const retryAt = Date.parse(pz.at) + RETRY_DAYS * 24 * 3600_000;
   if (pz.waitsForRetry && pz.rule === "manual" && !pz.until && (pz.hosts?.length ?? 0) > 0 && Number.isFinite(retryAt)) {

@@ -19,7 +19,7 @@ import { gatedHost } from "./ingest/refused-hosts.ts";
  */
 export function gateNote(c: { host: string }): string | null {
   const g = gatedHost(c.host);
-  return g ? `Not asked: ${c.host} is on the refused list (${g.why}), so no request is made to it by any route until the owner clears it.` : null;
+  return g ? (g.ownerPause ? `Not asked: ${c.host} is ${g.why}, so no request is made to it by any route until the owner lifts the pause.` : `Not asked: ${c.host} is on the refused list (${g.why}), so no request is made to it by any route until the owner clears it.`) : null;
 }
 
 export type Connection = {

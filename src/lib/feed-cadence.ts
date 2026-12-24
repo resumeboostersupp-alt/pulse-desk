@@ -19,7 +19,7 @@
 // back empty. RETIRED keys are not judged. The counts (and the header) cover warmed feeds only; on-view and unlisted
 // keys are counted beside them.
 
-import { gatedHost } from "./ingest/refused-hosts.ts";
+import { gatedHost, gateWords } from "./ingest/refused-hosts.ts";
 import { FEED_RULES, ruleFor, warmedCadenceMs, type FeedClass } from "./feed-classes.ts";
 import { feedMaxAgeHours } from "./source-watch.ts";
 
@@ -91,7 +91,7 @@ export function monitorOf(row: FeedRow, now: number): FeedMonitor {
   const iso = (ms: number | null) => (ms != null && ms > now ? new Date(ms).toISOString() : null);
   const hosts = rule?.hosts ?? [];
   const gated = hosts.filter((h) => gatedHost(h) != null);
-  if (hosts.length > 0 && gated.length === hosts.length) return { status: "paused-by-us", reason: `${gated.join(", ")} refused this site and is on the refused list; no request is made until the owner clears it.`, nextTry: null };
+  if (hosts.length > 0 && gated.length === hosts.length) return { status: "paused-by-us", reason: `${gated.join(", ")} ${gateWords(gated, "refused this site and is on the refused list")}; no request is made until the owner clears it.`, nextTry: null };
   if (c.state === "paused") return { status: "refused", reason: "The source turned a request down; the reader waits a day and then asks once.", nextTry: iso(pausedAt != null ? pausedAt + DAY : null) };
   if (c.cls === "step") return c.state === "ok" ? { status: "live", reason: "Written by its collector step within its limit.", nextTry: null } : { status: "late", reason: `${c.ageHours == null ? "No write time is recorded for it." : `Last written ${span(c.ageHours)} ago, past its ${span(c.everyHours ?? 0)} limit.`} Its collector step writes it when it next has something to read.`, nextTry: null };
   // tabs17: a warmed feed past its due time but not yet past twice its cadence said "Read within its cadence" with no

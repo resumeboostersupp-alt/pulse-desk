@@ -72,9 +72,39 @@ export function refusedHost(host: string, scope: RefusedHost["scope"] | "any" = 
   return REFUSED_HOSTS.find((r) => (scope === "any" || r.scope === scope) && (h === r.host || h.endsWith(`.${r.host}`))) ?? null;
 }
 
-/** The gated refusal covering a host (never contacted by the server, by any route), or null. */
-export function gatedHost(host: string): RefusedHost | null {
+/**
+ * OWNER PAUSES (weak3, owner 2026-12-24: "yes" to pausing EIA). A host the owner paused is stopped at the same gate as a
+ * refused one (net-meter.ts meteredFetch answers 403 marked x-pulse-gate, so every reader's refusal handling applies and
+ * nothing leaves the server), but it is not a refusal and is not on REFUSED_HOSTS: health and the source watch say
+ * "paused (owner 2026-12-24)". Reversible in code: set OWNER_PAUSE_ON to false (or delete a row) and the readers ask again
+ * on their own schedules. Both EIA hosts refused most reads in the week before (api.eia.gov 76 of 76 on 2026-12-23,
+ * www.eia.gov 50 of 71); EIA's weekly storage report still comes from ir.eia.gov (not paused).
+ */
+export const OWNER_PAUSE_ON = true;
+export type OwnerPause = { host: string; since: string; why: string };
+export const OWNER_PAUSES: readonly OwnerPause[] = [
+  { host: "api.eia.gov", since: "2026-12-24", why: "paused (owner 2026-12-24): the EIA API refused the deployed server on every read of 2026-12-23" },
+  { host: "www.eia.gov", since: "2026-12-24", why: "paused (owner 2026-12-24): EIA's history pages refused most reads of 2026-12-23" },
+];
+export const OWNER_PAUSE_WORDS = "paused (owner 2026-12-24)";
+
+/** The owner's pause covering a host (exact host only), or null; none while OWNER_PAUSE_ON is false. */
+export function ownerPausedHost(host: string, on: boolean = OWNER_PAUSE_ON): OwnerPause | null {
+  if (!on) return null;
+  const h = String(host ?? "").toLowerCase();
+  return OWNER_PAUSES.find((p) => p.host === h) ?? null;
+}
+
+/** The gated refusal (or owner pause) covering a host (never contacted by the server, by any route), or null. */
+export function gatedHost(host: string): (RefusedHost & { ownerPause?: true }) | null {
   const h = String(host ?? "").toLowerCase();
   if (!h) return null;
-  return REFUSED_HOSTS.find((r) => r.gate === true && (h === r.host || h.endsWith(`.${r.host}`))) ?? null;
+  const refused = REFUSED_HOSTS.find((r) => r.gate === true && (h === r.host || h.endsWith(`.${r.host}`)));
+  if (refused) return refused;
+  const paused = ownerPausedHost(h);
+  return paused ? { host: paused.host, scope: "everywhere", why: paused.why, gate: true, since: paused.since, ownerPause: true } : null;
 }
+
+/** How a page names a gated host: "paused (owner 2026-12-24)" for an owner pause, else the refusal words given. */
+export const gateWords = (hosts: readonly string[], refusedWords: string): string =>
+  hosts.length > 0 && hosts.every((h) => gatedHost(h)?.ownerPause) ? OWNER_PAUSE_WORDS : refusedWords;
