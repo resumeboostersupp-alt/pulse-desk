@@ -74,7 +74,8 @@ test("two lanes running together never overlap a request to one shared host, and
   const [row] = await sql<{ requests: number; takeovers: number; timeouts: number; released: boolean }>`select requests::int as requests, takeovers, timeouts, released from host_lease where host = 'query1.finance.yahoo.com'`;
   assert.deepEqual(row, { requests: 12, takeovers: 0, timeouts: 0, released: true });
   assert.equal((await sql<{ n: number }>`select count(*)::int as n from host_lease_wait`)[0].n, 0, "the queue is empty afterwards");
-  assert.match(leaseNote(a.stats), /^host lock: 6 shared-host requests one at a time across lanes, waited \d+\.\d s in all \(longest \d+\.\d s\)$/);
+  // audit20: the six parallel requests' wait behind each other is named apart from the wait across the lanes.
+  assert.match(leaseNote(a.stats), /^host lock: 6 shared-host requests one at a time across lanes, waited \d+\.\d s in all \(longest \d+\.\d s\)(, \d+\.\d s more behind the run's own requests to the same host)?$/);
 });
 
 test("a host only one lane reaches, and every request outside a lane run, go out exactly as before", async () => {
