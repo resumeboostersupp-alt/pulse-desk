@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-24",
+    title: "UI/UX round 1: the breadcrumb keeps the page's name, one name per page, browser tabs name the page first, a readable bet panel on a phone",
+    changes: [
+      { kind: "fix", text: "The breadcrumb at the top of the page keeps the page's own name on a laptop-width screen; before, the status chips beside it cut it to nothing on most pages (\"Tests & sources › Pr\")." },
+      { kind: "fix", text: "A page is named the same way in the breadcrumb, the browser tab and its row of parts (\"Both exchanges\", not \"Kalshi vs Polymarket\" beside it), and no name is shown twice (\"Economy › Calendar\", not \"Economy › Economy › Economic calendar\")." },
+      { kind: "feature", text: "Each browser tab now names its page and sub-tab first (\"Release cards · Calendar · Pulse Desk\"), so open tabs and the history tell pages apart." },
+      { kind: "fix", text: "On a phone, a bet's verdict reason now reads across the card under its badge, instead of one word a line beside it." },
+      { kind: "fix", text: "The header's daily check says \"Daily check: 2 to fix\" instead of a bare \"2 to fix\" beside the Health count, and on a phone the Health dot says what it counts (\"11 red\")." },
+      { kind: "fix", text: "A stock page with no second price from Marketstack says just that in Simple; the reason stays in Detailed." },
+    ],
+  },
+  {
+    date: "2026-12-24",
     title: "Buy signals, round 8: each RSI on the site names how it is worked out, the SEC ticker list's age is shown, one share class per company checked on live records",
     changes: [
       { kind: "fix", text: "The Signal card's RSI chip now says it is Wilder's RSI, the same figure the Screener shows and the indicator test scored, so it can no longer be mistaken for the Swing setups' simpler RSI, which sat in a different 30/50/70 band on about a third of stock-days." },
