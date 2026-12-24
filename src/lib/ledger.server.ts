@@ -205,6 +205,9 @@ async function collectCrowd(sql: Sql): Promise<string> {
   const writeAt = Date.now();
   const { obsChallenger, storedMetar } = await import("@/lib/weak4/weather-obs");
   const metarKv = await sql<{ value: unknown }>`select value from kv where key = 'weather-live:metar'`.then((r) => storedMetar(r[0]?.value)).catch(() => storedMetar(null));
+  // models1: the price-free challenger wx-nws-v1 (register 2026-12-24-models1-weather-nws-blend-forward): the centre
+  // moved a quarter of the way to the Weather Service's own figure the board already holds for the day.
+  const { nwsChallenger } = await import("@/lib/models1/weather-nws");
   for (const city of await loadWeather().catch(() => [])) {
     for (const forecast of city.days) {
       const obs = obsChallenger(city, metarKv.rows.find((m) => m.station === city.station) ?? null, metarKv.at, writeAt);
@@ -212,11 +215,12 @@ async function collectCrowd(sql: Sql): Promise<string> {
       // the thermometer. Only days that have not started AT THE STATION (its own
       // standard-time date, not the UTC date) are written down (audit M1).
       if (forecast.settled || forecast.day <= city.today) continue;
+      const nws = nwsChallenger(city, forecast, writeAt);
       for (const row of forecast.rows) {
         // Only an agreed price is written down for grading; a wide quote is not one. audit14: each row names when its
         // forecast and its station correction were read (the board keeps both between reads: audit14/weather-inputs.ts).
         if (row.loose || !soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
-        rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Weather", title: `${city.place} ${city.kind}, ${forecast.day}`, label: row.label, ours: row.ours, oursRaw: row.oursRaw ?? null, correctedBy: city.shift != null ? "cli-store" : null, forecastAt: city.inputs?.forecastAt ?? null, correctionAt: city.inputs?.correctionAt ?? null, hoursLeft: hoursTo(row.closes!), b: sayFor("Weather").b, oneWinner: true, priceAt: city.readAt ?? null, ...(obs.rows.get(row.ticker) ?? { oursObs: null }) })]);
+        rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Weather", title: `${city.place} ${city.kind}, ${forecast.day}`, label: row.label, ours: row.ours, oursRaw: row.oursRaw ?? null, correctedBy: city.shift != null ? "cli-store" : null, forecastAt: city.inputs?.forecastAt ?? null, correctionAt: city.inputs?.correctionAt ?? null, hoursLeft: hoursTo(row.closes!), b: sayFor("Weather").b, oneWinner: true, priceAt: city.readAt ?? null, ...(obs.rows.get(row.ticker) ?? { oursObs: null }), ...(nws.rows.get(row.ticker) ?? { oursNws: null }) })]);
       }
     }
   }

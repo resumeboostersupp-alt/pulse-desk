@@ -6540,10 +6540,24 @@ function EconPicks({ event }: { event: EconEvent }) {
   const ours = event.ourPick;
   if (!crowd || !ours) return null;
   const crowdText = crowd.kind === "middle" ? num(crowd.value) : crowd.label;
-  const oursText = ours.kind === "middle" ? (ours.value != null ? num(ours.value) : crowdText) : (ours.label ?? crowdText);
+  // A source whose rungs give no middle still names a side of its split rung (econ-pick.ts): that is its pick, never the crowd's number.
+  const oursText = ours.kind === "middle" ? (ours.value != null ? num(ours.value) : ours.split ? `${ours.split.label}: ${ours.split.ours >= 0.5 ? "yes" : "no"}` : crowdText) : (ours.label ?? crowdText);
   const fromSource = ours.basis === "source";
   /** True when the pick shown is our own call, taken from a named outside source, and not the crowd's. */
   const own = fromSource && !ours.partial;
+  // models1 (owner 2026-12-24, register 2026-12-24-models1-economy-no-copied-pick): our pick never copies the price. With
+  // no outside source of our own, the card names the crowd's pick once and says we have none, as Politics cards do.
+  if (!own) {
+    return (
+      <p className="mb-3 text-sm" data-econ-no-own-pick="">
+        <span className="text-muted">Crowd pick:</span> <span className="font-mono font-medium text-primary">{crowdText}</span>{" "}
+        <span className="text-xs text-muted">{crowd.kind === "middle" ? "as likely above as below" : `${crowdPct(crowd.chance)} at today's prices`}</span>
+        <span className="block text-xs text-muted">
+          {ours.partial && ours.source ? <>No pick of our own here: {ours.url ? <a href={ours.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">{ours.source}</a> : ours.source} speaks on too few lines to name one, and on those it sits on the crowd's side.</> : "No pick of our own here: no outside source states a chance for this release right now."}
+        </span>
+      </p>
+    );
+  }
   return (
     <div className="mb-3">
       <div className="grid grid-cols-2 items-start gap-2">
@@ -6554,27 +6568,23 @@ function EconPicks({ event }: { event: EconEvent }) {
         </div>
         <div className={`rounded-lg border px-3 py-2 ${own && !ours.agrees ? "border-primary/60" : "border-border"}`}>
           <p className="text-xs uppercase tracking-wider text-muted">Our pick</p>
-          <p className="mt-0.5 font-mono text-lg text-fg">{own ? oursText : crowdText}</p>
+          <p className="mt-0.5 font-mono text-lg text-fg">{oursText}</p>
           <p className="text-xs text-muted">
-            {!fromSource ? "the crowd's: we have no independent view" : ours.partial ? "the crowd's; checked on some lines by " : ours.kind === "favorite" && ours.chance != null ? `${crowdPct(ours.chance)}, from ` : "from "}
-            {fromSource && ours.source && ours.url ? (
+            {ours.kind === "favorite" && ours.chance != null ? `${crowdPct(ours.chance)}, from ` : "from "}
+            {ours.source && ours.url ? (
               <><a href={ours.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">{ours.source}</a></>
             ) : null}
           </p>
         </div>
       </div>
-      <BetterPick group="Economy" crowd={crowdText} ours={own ? oursText : crowdText} />
+      <BetterPick group="Economy" crowd={crowdText} ours={oursText} />
       <p className="mt-2 text-xs text-muted">
-        {!fromSource
-          ? "No outside source states a chance for this release right now, so we have no independent view and show the crowd's pick."
-          : ours.partial
-            ? "The outside source speaks on too few lines to name its own pick; on those lines it sits on the same side as the crowd."
-            : ours.agrees
+        {ours.agrees
               ? "The outside source and the crowd point the same way."
             : ours.split
               ? `They differ on "${ours.split.label}": the crowd says ${crowdPct(ours.split.crowd)}, ${ours.source?.startsWith("our ") ? "we say" : "the source"} ${crowdPct(ours.split.ours)}.`
               : "The outside source and the crowd favour different outcomes."}
-        {fromSource ? " Our pick is the source's call, whatever today's prices say; it has not yet been shown to beat the crowd here, and both are written down daily so it can be scored." : ""}
+        {" Our pick is the source's call, whatever today's prices say; it has not yet been shown to beat the crowd here, and both are written down daily so it can be scored."}
       </p>
     </div>
   );
