@@ -1,7 +1,9 @@
 {
   "name": "pulse-desk",
   "private": true,
-  "sideEffects": false,
+  "sideEffects": [
+    "./src/lib/zod-jitless.ts"
+  ],
   "type": "module",
   "overrides": {
     "nf3": "0.3.17"
