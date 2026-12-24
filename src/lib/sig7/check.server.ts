@@ -10,6 +10,7 @@ import { lastClosedSession, sessionsBetween } from "../nyse-calendar.ts";
 import { liquidityOf } from "../screener-every.ts";
 import { oneClassPerCompany } from "./one-class.ts";
 import { readCiks } from "./one-class.server.ts";
+import { secListAge } from "../sig8/sec-list.ts";
 
 type Buy = { symbol: string; in_scan: boolean | null; liquidity: string | null; dollar_vol: number | null; dv_basis: string | null };
 const num = (x: unknown): number | null => (x == null || !Number.isFinite(Number(x)) ? null : Number(x));
@@ -58,8 +59,8 @@ export async function sig7Check(sql: Sql, now: number = Date.now()) {
   const scan = scanSummary(buys, ms);
   return {
     ok: true as const, session, buys: buys.length,
-    oneClass: { secList: meta ? { at: Number.isFinite(atMs) ? new Date(atMs).toISOString() : meta.at, tickers: meta.n ?? 0 } : null, named: ciks.size, leftOut: one.dropped.length, dropped: one.dropped.slice(0, 50) },
+    oneClass: { secList: meta ? { at: Number.isFinite(atMs) ? new Date(atMs).toISOString() : meta.at, tickers: meta.n ?? 0, ...secListAge(Number.isFinite(atMs) ? atMs : null, now) } : null, named: ciks.size, leftOut: one.dropped.length, dropped: one.dropped.slice(0, 50) },
     scanLiquidity: { ...scan, marketstackAge: age },
-    note: `${buys.length} stock BUYs on ${session}. One class per company: the SEC list ${meta ? `holds ${meta.n ?? 0} tickers` : "is not stored"} and names ${ciks.size} of the BUYs; ${one.dropped.length} other class${one.dropped.length === 1 ? "" : "es"} left out. $1B+ scan BUYs: ${scan.scanBuys}, ${scan.liquid} liquid, ${scan.unknown} unknown (${scan.marketstackScan} read on Marketstack's figure); of the unknown, the stored Marketstack figure reads ${scan.wouldRead.liquid} liquid, ${scan.wouldRead.thin} thin, ${scan.wouldRead.stillUnknown} with no figure (Marketstack's figure is from the session itself for ${age.session}, from up to 5 sessions before for ${age.within5}, older for ${age.older}). Read-only.`,
+    note: `${buys.length} stock BUYs on ${session}. One class per company: the SEC list ${meta ? `holds ${meta.n ?? 0} tickers${Number.isFinite(atMs) ? ` (${secListAge(atMs, now).ageDays} days old)` : ""}` : "is not stored"} and names ${ciks.size} of the BUYs; ${one.dropped.length} other class${one.dropped.length === 1 ? "" : "es"} left out. $1B+ scan BUYs: ${scan.scanBuys}, ${scan.liquid} liquid, ${scan.unknown} unknown (${scan.marketstackScan} read on Marketstack's figure); of the unknown, the stored Marketstack figure reads ${scan.wouldRead.liquid} liquid, ${scan.wouldRead.thin} thin, ${scan.wouldRead.stillUnknown} with no figure (Marketstack's figure is from the session itself for ${age.session}, from up to 5 sessions before for ${age.within5}, older for ${age.older}). Read-only.`,
   };
 }

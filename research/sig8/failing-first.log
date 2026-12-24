@@ -1,0 +1,16 @@
+# sig8 failing first: src/lib/sig8/sig8.test.ts on main dfd25842's asset-signal.ts and signals.ts (RSI_LABEL appended as main's chip label "RSI (14)", so the file imports)
+✖ every surface names a known convention, cites a test, and its words are on its page or the reason they are not (4.991167ms)
+✖ the Signal card's RSI (and the BUY rule's) is Wilder's, not the simple one, and its chip says so (1.218875ms)
+✔ the Screener's RSI over its newest closes is the full-history Wilder figure the test read, within 0.2 points (0.204334ms)
+✖ the Swing setups RSI is the simple one its pullback test read, and its words say so (0.585167ms)
+✔ ATR: the Swing tab's is the simple mean of 14 true ranges, Swing round 2's is Wilder's, each as its page says (1.44125ms)
+✔ MACD: the two seeds give the same histogram sign once a stock has 60 sessions, so neither page needs to name it (0.327542ms)
+ℹ pass 3
+ℹ fail 3
+✖ failing tests:
+✖ every surface names a known convention, cites a test, and its words are on its page or the reason they are not (4.991167ms)
+  AssertionError [ERR_ASSERTION]: signal-card-rsi: "RSI (14, Wilder)" not in src/lib/signals/asset-signal.ts
+✖ the Signal card's RSI (and the BUY rule's) is Wilder's, not the simple one, and its chip says so (1.218875ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Wilder/. Input:
+✖ the Swing setups RSI is the simple one its pullback test read, and its words say so (0.585167ms)
+  AssertionError [ERR_ASSERTION]: why = `Price is back at a rising 20-day with RSI in the middle of its range. ${marketNote} This pattern did not beat its
