@@ -9,6 +9,21 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Tabs, round 10: the live check counts each control once on a real touch phone, seven tables become cards on a phone",
+    changes: [
+      { kind: "fix", text: "The site's own check of how many buttons are too small on a phone counted each one twice and ran as a mouse; it now counts once, as a touch screen, so its figures are the real ones." },
+      { kind: "fix", text: "The site's own completeness check reads a cell that spans two columns as filling both, so the forward-test scoreboard no longer looks 14% empty." },
+      { kind: "feature", text: "On a phone, the forward-test scoreboard shows each test as a card whose name opens its test with a full-size tap, with its counts, what it is judged at and the days left." },
+      { kind: "feature", text: "On a phone, the $1,000 challenge shows each holding and every pretend trade as a short card, with the amount and cost that used to sit off the screen." },
+      { kind: "feature", text: "On a phone, the exploder's forward list and its graded weeks show each pick as a card with its move in view." },
+      { kind: "feature", text: "On a phone, the props page's exchange and sportsbook pairs show each player as a card with both prices side by side." },
+      { kind: "fix", text: "On a phone, a stock's \"What the evidence says\" opens the figures shown beside it and how the count is tested only on a tap, so the block is shorter." },
+      { kind: "fix", text: "On a phone, every checkbox filter is a full-size tap." },
+      { kind: "fix", text: "Weather and Economy: the crowd's pick box no longer stretches to the height of ours." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Data audit, round 8: every lane host declared, a refused exchange read no longer fails a lane, Economy board 1 Kalshi request instead of 10, ladder fees at size",
     changes: [
       { kind: "fix", text: "One refusal from an exchange during the bets run no longer marks that run failed and skips the next one; it is reported as a run cut short, as a pause after a refusal already was." },
