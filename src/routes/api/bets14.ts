@@ -22,6 +22,10 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                   requests have free, and how many bet-story markets would fill them with the switch
 //                                   on (src/lib/weak3/stance-ticks.ts). Nothing is asked of any exchange and nothing is
 //                                   written; without dry=1 it refuses (the switch is a code change, not a call).
+//   /api/bets14?mode=story-ticks&dry=1   weak5 (2026-12-24): counts only. Story-market quotes stored per hour in the last
+//                                   26 h against the free places, and how many story markets got a two-sided quote within
+//                                   an hour of their first story (src/lib/weak5/story-ticks.server.ts). Without dry=1 it
+//                                   refuses.
 //   /api/bets14?mode=challengers&dry=1   weak4 (2026-12-24): counts only of the price-free forward challengers' rows
 //                                   (weak3's two, weak4's four: rows, due days, graded, past due); no outcome is read
 //                                   (src/lib/weak4/forward-counts.server.ts). Without dry=1 it refuses.
@@ -39,8 +43,9 @@ export const Route = createFileRoute("/api/bets14")({
         const headers = { "cache-control": "no-store" };
         const url = new URL(request.url);
         const mode = url.searchParams.get("mode");
-        if (mode !== "stance" && mode !== "fast-entry" && mode !== "maker-entry" && mode !== "stance-ticks" && mode !== "challengers") return Response.json({ ok: false, error: "mode is stance, fast-entry, maker-entry, stance-ticks or challengers" }, { status: 400, headers });
+        if (mode !== "stance" && mode !== "fast-entry" && mode !== "maker-entry" && mode !== "stance-ticks" && mode !== "challengers" && mode !== "story-ticks") return Response.json({ ok: false, error: "mode is stance, fast-entry, maker-entry, stance-ticks, story-ticks or challengers" }, { status: 400, headers });
         if (mode === "stance-ticks" && url.searchParams.get("dry") !== "1") return Response.json({ ok: false, error: "stance-ticks is a dry count only: add dry=1" }, { status: 400, headers });
+        if (mode === "story-ticks" && url.searchParams.get("dry") !== "1") return Response.json({ ok: false, error: "story-ticks is a dry count only: add dry=1" }, { status: 400, headers });
         if (mode === "challengers" && url.searchParams.get("dry") !== "1") return Response.json({ ok: false, error: "challengers is a dry count only: add dry=1" }, { status: 400, headers });
         const { tickWindowOpen } = await import("@/lib/tick-window");
         if (!tickWindowOpen(new Date())) return Response.json({ ok: false, ran: false, note: "outside the database window" }, { status: 409, headers });
@@ -52,6 +57,12 @@ export const Route = createFileRoute("/api/bets14")({
           if (mode === "challengers") {
             const [{ getSql }, { readChallengerCounts }] = await Promise.all([import("@/lib/db"), import("@/lib/weak4/forward-counts.server")]);
             return Response.json(await readChallengerCounts(await getSql()), { headers });
+          }
+          if (mode === "story-ticks") {
+            const [{ getSql }, { quotedIds }, { storyTicksDry, freeOf }, { PAIRS_PER_RUN }] = await Promise.all([import("@/lib/db"), import("@/lib/weak3/stance-ticks.server"), import("@/lib/weak5/story-ticks.server"), import("@/lib/bets-strategy.server")]);
+            const sql = await getSql();
+            const { kIds, pIds } = await quotedIds(sql, PAIRS_PER_RUN);
+            return Response.json(await storyTicksDry(sql, { kalshi: freeOf(kIds.length), polymarket: freeOf(pIds.length) }), { headers });
           }
           if (mode === "stance-ticks") {
             const [{ getSql }, { stanceTicksDry }, { PAIRS_PER_RUN }] = await Promise.all([import("@/lib/db"), import("@/lib/weak3/stance-ticks.server"), import("@/lib/bets-strategy.server")]);

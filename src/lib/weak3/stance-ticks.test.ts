@@ -123,8 +123,8 @@ test("the dry count reads the same places and story markets, and writes nothing"
   const before = ((await sql.query(`select count(*)::int as n from kv`)) as Array<{ n: number }>)[0].n;
   const r = await stanceTicksDry(sql, PAIRS_PER_RUN, now);
   assert.equal(r.on, STANCE_TICKS_ON);
-  assert.match(r.note, /kalshi: 1 of 100 places used by pairs and tracked markets; 1 story markets in the last 26 h \(1 in their entry hour\); 1 would be added \(1 in their entry hour\)/);
-  assert.match(r.note, /polymarket: 0 of 100 places used by pairs and tracked markets; 0 story markets in the last 26 h \(0 in their entry hour\); 0 would be added/);
+  assert.match(r.note, /kalshi: 1 of 100 places used by pairs and tracked markets; 1 story markets in the last 26 h \(1 in their entry hour, 1 of them not yet quoted\); 1 would be added \(1 in their entry hour\)/);
+  assert.match(r.note, /polymarket: 0 of 100 places used by pairs and tracked markets; 0 story markets in the last 26 h \(0 in their entry hour, 0 of them not yet quoted\); 0 would be added/);
   assert.equal(((await sql.query(`select count(*)::int as n from kv`)) as Array<{ n: number }>)[0].n, before);
   assert.equal(((await sql.query(`select count(*)::int as n from bet_ticks`)) as Array<{ n: number }>)[0].n, 0);
 });
