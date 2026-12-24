@@ -29,6 +29,7 @@ import { simpleColumns } from "@/lib/plain/reading-mode";
 import { PART_ORDER, partWhyWords, SAFETY_CUT_TEST, SAFETY_LACKS, SAFETY_MAX, SAFETY_PORTFOLIO_TEST, SAFETY_UNTESTED, safety } from "@/lib/dividend-safety";
 import { SessionAsOf } from "@/components/ui/session-as-of";
 import { buyByDay } from "@/lib/tabs23";
+import { inExCalendar, passedExText, upcomingEx } from "@/lib/tabs37/ex-day";
 import { yieldAgainstOwnYears } from "@/lib/dividend-own-years";
 import { newYorkNow } from "@/lib/nyse-calendar";
 
@@ -118,7 +119,7 @@ const C: Record<string, Col> = {
   ttm: { key: "ttm", label: "Paid in 12 months", numeric: true, right: true, title: "Cash per share over the 365 days to the read day (on today's share basis)", value: (r) => r.ttm, cell: (r) => <>{money(r.ttm)}{r.special > 0 ? <span className="ml-1 text-warn" title={`${money(r.special)} of it was one-off (special) payments`}>*</span> : null}</> },
   freq: { key: "freq", label: "Paid", numeric: false, title: "The payer's usual rhythm, from the gaps between its last twelve regular payments", value: (r) => r.freq, cell: (r) => <span className="text-muted">{r.freq}{r.variable ? ", varies" : ""}</span> },
   last: { key: "last", label: "Last ex-day", numeric: false, title: "The newest ex-dividend day on file and its amount per share", value: (r) => r.lastDay, cell: (r) => <span className="text-muted">{r.lastDay ?? "–"}{r.lastAmt != null ? ` · ${money(r.lastAmt)}` : ""}</span> },
-  next: { key: "next", label: "Next ex-day (est.)", numeric: false, title: "An ESTIMATE: the last regular ex-day plus the payer's usual gap. Not an announced date; a company can move, change or stop a payment. Under it, the last session to buy and still be paid it (a share bought on the ex-day or later is not).", value: (r) => r.nextEst, cell: (r) => (r.nextEst ? <NextExCell nextEst={r.nextEst} /> : <span className="text-muted">–</span>) },
+  next: { key: "next", label: "Next ex-day (est.)", numeric: false, title: "An ESTIMATE: the last regular ex-day plus the payer's usual gap. Not an announced date; a company can move, change or stop a payment. Under it, the last session to buy and still be paid it (a share bought on the ex-day or later is not).", value: (r) => upcomingEx(r.nextEst, newYorkNow(Date.now()).day), cell: (r) => <NextExCell nextEst={r.nextEst} />, csv: (r) => upcomingEx(r.nextEst, newYorkNow(Date.now()).day) ?? "" },
   po: { key: "po", label: "Payout: earnings / cash flow", numeric: true, title: "Dividends paid over net income, and over free cash flow (cash from operations less capital spending), same twelve months, from SEC filings", value: (r) => r.poE ?? r.poF, cell: payoutCell, csv: (r) => (r.poNote === "n/c" ? "not comparable" : r.poE ?? "") },
   streak: { key: "streak", label: "Raises in a row", numeric: true, right: true, title: "Complete calendar years in a row whose regular dividend was above the year before. The store holds about twelve years, so a run that fills it reads \"N+\".", value: (r) => r.streak, cell: (r) => streakText(r.streak, r.streakPlus), csv: (r) => streakText(r.streak, r.streakPlus) },
   noCut: { key: "noCut", label: "Years without a cut", numeric: true, right: true, title: "Complete calendar years in a row whose regular dividend was not below the year before (within 2%)", value: (r) => r.noCut, cell: (r) => streakText(r.noCut, r.noCutPlus), csv: (r) => streakText(r.noCut, r.noCutPlus) },
@@ -153,8 +154,12 @@ const cols = (keys: string) => keys.split(" ").map((k) => C[k]);
 type ViewDef = { k: string; title: string; what: ReactNode; cols: Col[]; sort: { key: string; dir: SortDir }; only?: (r: DivRow) => boolean; foot: ReactNode; /** Plain reading: the five columns Simple shows; the rest are in Detailed. */ simple: string; /** A label shown in both readings (the safety score's "untested"). */ badge?: { text: string; title: string } };
 
 /** tabs23: the estimated ex-day, and under it the last session to buy and still be paid it (an estimate too). */
-function NextExCell({ nextEst }: { nextEst: string }) {
-  const by = buyByDay(nextEst, newYorkNow(Date.now()).day);
+/** tabs37: an estimate that has passed since the payer's read shows as a dash, with the passed date in its title. */
+function NextExCell({ nextEst: stored }: { nextEst: string | null }) {
+  const today = newYorkNow(Date.now()).day;
+  const nextEst = upcomingEx(stored, today);
+  if (!nextEst) return <span className="text-muted" title={passedExText(stored, today) ?? undefined} data-ex-passed={stored ? "" : undefined} suppressHydrationWarning>–</span>;
+  const by = buyByDay(nextEst, today);
   return (
     <span>
       ~{nextEst}
@@ -292,7 +297,7 @@ function Detail({ row }: { row: DivRow }) {
     ["Years without a cut", streakText(row.noCut, row.noCutPlus)],
     ["Total return, 5 years", row.tr5 == null ? "–" : `${pct(row.tr5)} a year`, row.pr5 != null ? `price alone ${pct(row.pr5)} a year` : undefined],
     ["Total return, 10 years", row.tr10 == null ? "–" : `${pct(row.tr10)} a year`, row.pr10 != null ? `price alone ${pct(row.pr10)} a year` : undefined],
-    ["Next ex-day", row.nextEst ? `~${row.nextEst}` : "–", "an estimate from past dates, not an announcement"],
+    ["Next ex-day", upcomingEx(row.nextEst, newYorkNow(Date.now()).day) ? `~${row.nextEst}` : "–", passedExText(row.nextEst, newYorkNow(Date.now()).day) ?? "an estimate from past dates, not an announcement"],
     ["Next report", <EarningsCell key="er" got={earnings} symbol={row.s} />, "a dividend is usually raised, held or cut with the results"],
   ];
   return (
@@ -421,9 +426,10 @@ export function DividendsTab() {
   const filtered = JSON.stringify(filters) !== JSON.stringify(NO_FILTERS);
   const c = view?.counts ?? null;
   const day = view?.day ?? "";
+  // tabs37: the calendar runs from tomorrow (New York) to 60 days ahead; an estimate that has passed since its payer's read is left out.
   const horizon = useMemo(() => {
     const t = new Date();
-    return new Date(t.getTime() + 60 * 86_400_000).toISOString().slice(0, 10);
+    return { today: newYorkNow(t.getTime()).day, to: new Date(t.getTime() + 60 * 86_400_000).toISOString().slice(0, 10) };
   }, []);
   const onOpen = (s: string, list: readonly DivRow[]) => setOpen({ s, list });
   const at = open ? open.list.findIndex((r) => r.s === open.s) : -1;
@@ -471,7 +477,7 @@ export function DividendsTab() {
       foot: <>Fixed points, chosen before any outcome was looked at: profit {SAFETY_MAX.earnings}, free cash flow {SAFETY_MAX.cash}, debt {SAFETY_MAX.debt}, years without a cut {SAFETY_MAX.record}, latest payments {SAFETY_MAX.recent}. The score is the points earned over the points that could be judged; a part with no figure is left out, not counted as zero, so a score from two parts is thinner than one from five. Property trusts and partnerships are scored without the profit and cash-flow parts; funds are not scored. The SEC figures are the latest twelve months on file and can be up to a year old. {SAFETY_LACKS} Test: {SAFETY_CUT_TEST}. {DESCRIPTIVE}</>,
     },
     {
-      k: "calendar", simple: "s n next yT flags", title: "Next ex-dividend days (estimated)", sort: { key: "next", dir: "asc" }, only: (r) => r.nextEst != null && r.nextEst <= horizon,
+      k: "calendar", simple: "s n next yT flags", title: "Next ex-dividend days (estimated)", sort: { key: "next", dir: "asc" }, only: (r) => inExCalendar(r.nextEst, horizon.today, horizon.to),
       cols: cols("s n next last freq ttm yT p flags"),
       what: <>{EX_DAY_NOTE} The dates here are estimates for the next 60 days: each payer&apos;s last regular ex-day plus its usual gap. They are not announcements.</>,
       foot: <>An estimated date can be off by days or weeks, and a company can change or stop a payment. Announced ex-days, record days and payment days come from Marketstack and are shown in a row&apos;s drawer once that source has passed its accuracy comparison; until then no announced date is on file. {DESCRIPTIVE}</>,

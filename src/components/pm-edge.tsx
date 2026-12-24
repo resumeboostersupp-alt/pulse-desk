@@ -89,7 +89,8 @@ export function PmEdgeTable() {
       {view && (
         <div className="space-y-3 px-3 py-3 sm:px-5">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-sm">
+            {/* tabs37: the question stays in view (at most 10rem on a phone) while the verdict and findings scroll sideways. */}
+            <table className="first-frozen w-full min-w-[640px] text-left text-sm">
               <caption className="sr-only">Every prediction-market test, its question, what it was measured against, its verdict and when it decides</caption>
               <thead className="text-xs text-muted">
                 <tr className="border-b border-border">
@@ -103,7 +104,7 @@ export function PmEdgeTable() {
               <tbody className="divide-y divide-border align-top">
                 {view.rows.map((r, i) => (
                   <tr key={r.id} className={phone.rowClass(i)}>
-                    <td className="py-2 pr-3">
+                    <td className="py-2 pr-3 max-sm:max-w-[10rem]">
                       <span className="block">{r.question}</span>
                       <span className="font-mono text-[11px] text-muted">{r.id}</span>
                     </td>
@@ -122,7 +123,7 @@ export function PmEdgeTable() {
               {view.forward.failed ? <p className="text-muted">{view.forward.failed}</p> : null}
               {view.forward.families.length ? (
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[560px] text-left text-xs">
+                  <table className="first-frozen w-full min-w-[560px] text-left text-xs">
                     <thead className="text-muted">
                       <tr className="border-b border-border">
                         <th scope="col" className="py-1 pr-2 font-medium">Source</th>
@@ -207,7 +208,7 @@ function LiveRecordFold({ live }: { live: LiveRecord }) {
     <Fold inset summary="Forward: each outside view's daily record, by kind of question" hint={`${live.rows.toLocaleString("en-US")} marks · ${span}`}>
       <div className="space-y-2 px-3 py-2 text-sm">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] text-left text-xs">
+          <table className="first-frozen w-full min-w-[560px] text-left text-xs">
             <caption className="sr-only">Each outside view's forward record: events marked, events settled, the dates, and whether there are enough to tell</caption>
             <thead className="text-muted">
               <tr className="border-b border-border">

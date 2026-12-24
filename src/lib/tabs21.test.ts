@@ -58,7 +58,7 @@ test("the first paint draws the address's sub-tab", () => {
   assert.equal(firstView("equity", null), viewsOf("equity")!.fallback);
   assert.equal(firstView("dividends", "method"), "method");
   const route = read("../routes/index.tsx");
-  assert.match(route, /initialView=\{typeof search\?\.v === "string" \? search\.v : null\}/);
+  assert.match(route, /const view = typeof search\?\.v === "string" \? search\.v : null;/); // tabs37: named, so a moved sub-tab can replace it
   const desk = comp("desk.tsx");
   assert.match(desk, /<PageViewsProvider tab=\{tab\} initialView=\{tab === initialTab \? initialView : null\}>/);
   assert.match(comp("ui/page-views.tsx"), /useState<\{ tab: Tab; key: string \}>\(\(\) => \(\{ tab, key: firstView\(tab, initialView\) \}\)\)/);

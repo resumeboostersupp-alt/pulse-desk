@@ -10,6 +10,7 @@ import { loadMacroView, type MacroView } from "@/lib/macro-markets.functions";
 import { loadFxExtraView, type FxExtra } from "@/lib/tab-extras.functions";
 import { day, tone, useFeed } from "@/components/feed-panel";
 import { Fold } from "@/components/ui/fold";
+import { usePhoneRows } from "@/components/ui/phone-list";
 import { ReadAt } from "@/components/ui/read-at";
 import { nyTime, priceAge } from "@/lib/feed-freshness";
 import { pairOf, pctText } from "@/lib/tab-extras";
@@ -188,6 +189,12 @@ export function FuturesMacro({ board }: { board: Quote[] | null | undefined }) {
   const rows = useMemo(() => (board ?? []).filter((q) => q.kind === "futures"), [board]);
   const groups = FUTURES_ORDER.filter((g) => rows.some((r) => (r.group ?? "Other") === g));
   if (rows.some((r) => !FUTURES_ORDER.includes(r.group ?? "Other"))) groups.push("Other");
+  const inGroup = (g: string) => rows.filter((r) => (FUTURES_ORDER.includes(r.group ?? "Other") ? r.group : "Other") === g);
+  // tabs37: a phone starts with the first 12 markets as drawn (the 134-row table was 8,643 of futures/context's
+  // 12,430 px on a phone, live check of 87d463a7); a group's heading goes with its first row.
+  const drawn = groups.flatMap(inGroup);
+  const place = new Map(drawn.map((r, i) => [r.id, i]));
+  const phone = usePhoneRows(12, drawn.length, "markets");
   return (
     <section className="mt-4 rounded-xl border border-border bg-surface p-4">
       <h2 className="text-lg font-semibold">Sessions, curves and positioning</h2>
@@ -198,7 +205,8 @@ export function FuturesMacro({ board }: { board: Quote[] | null | undefined }) {
       {!rows.length && <p className="mt-2 text-sm text-muted">Waiting for the futures price list.</p>}
       {rows.length > 0 && (
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[720px] text-sm">
+          {/* tabs37: the market stays in view while its session, curve and positioning scroll sideways on a phone. */}
+          <table className="first-frozen w-full min-w-[720px] text-sm">
             <thead>
               <tr className="border-b border-border text-left text-xs text-muted">
                 <th className="py-1.5 pr-3 font-medium">Market</th>
@@ -210,16 +218,15 @@ export function FuturesMacro({ board }: { board: Quote[] | null | undefined }) {
             </thead>
             {groups.map((g) => (
               <tbody key={g}>
-                <tr>
+                <tr className={phone.rowClass(place.get(inGroup(g)[0]?.id ?? "") ?? 0)}>
                   <td colSpan={5} className="pt-3 pb-1 text-xs font-medium uppercase tracking-wider text-muted">{g}</td>
                 </tr>
-                {rows
-                  .filter((r) => (FUTURES_ORDER.includes(r.group ?? "Other") ? r.group : "Other") === g)
+                {inGroup(g)
                   .map((r) => {
                     const s = sessionState("futures", r.id, now);
                     const age = priceAge(r.asOf ?? null, "futures", now, r.id);
                     return (
-                      <tr key={r.id} className="border-b border-border/60 align-top">
+                      <tr key={r.id} className={`border-b border-border/60 align-top ${phone.rowClass(place.get(r.id) ?? 0)}`}>
                         <td className="py-1.5 pr-3">
                           <span className="font-medium">{r.symbol}</span> <span className="text-xs text-muted">{r.name}</span>
                         </td>
@@ -238,6 +245,7 @@ export function FuturesMacro({ board }: { board: Quote[] | null | undefined }) {
           </table>
         </div>
       )}
+      {rows.length > 0 && phone.more}
       {v && (
         <Fold summary="How these are read" hint="sessions, contract months, CFTC reports" className="mt-3 rounded-lg border border-border">
           <div className="space-y-2 p-3 text-xs text-muted">

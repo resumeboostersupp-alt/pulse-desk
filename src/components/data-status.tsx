@@ -297,7 +297,8 @@ export function DataStatusBlock() {
             Two counts are kept. The provider's published limit is checked against what the site counted (this enforces nothing). The site's own cap is taken before each request, so a request past it is never sent. Key names are the names looked for, never a key's value.
           </p>
           <div className="max-h-[28rem] overflow-auto">
-            <table className="w-full min-w-[40rem] text-left text-xs">
+            {/* tabs37: the provider stays in view while its key, limits and use scroll sideways on a phone. */}
+            <table className="first-frozen w-full min-w-[40rem] text-left text-xs">
               <thead className="sticky top-0 bg-surface text-muted">
                 <tr>
                   <th className="py-1 pr-2 font-medium">Provider</th>

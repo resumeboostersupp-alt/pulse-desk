@@ -147,18 +147,42 @@ const WEIGHT = () => {
   // so a round can see which section to fold without opening the page (cheap/price stood at 38,853 px with no trace).
   let tallest = [];
   if (window.innerWidth < 640 && pageHeightPx > 12_000) {
+    // tabs37 (defined in here: page.evaluate sends only this function's text): the height of the nearest box above el that scrolls on its own and is shorter than el (Infinity when none).
+    const scrollBoxHeight = (el) => {
+      for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+        const oy = getComputedStyle(p).overflowY;
+        if ((oy === "auto" || oy === "scroll" || oy === "hidden") && p.clientHeight > 0 && p.scrollHeight > p.clientHeight + 1) return p.clientHeight;
+      }
+      return Number.POSITIVE_INFINITY;
+    };
+    // tabs37: what a part that is half the page or more is made of: past any one child that is nearly all of it, its tallest
+    // drawn children (markets:stock's whole "AAPL Apple" section, 15,194 of 16,487 px, came with no parts named).
+    const insideOf = (el, label) => {
+      const drawn = (n) => [...n.children].filter((c) => (c.checkVisibility ? c.checkVisibility() : true)).map((c) => ({ c, h: c.getBoundingClientRect().height }));
+      let node = el;
+      for (let i = 0; i < 12; i++) {
+        const kids = drawn(node);
+        const big = kids.find((k) => k.h >= node.getBoundingClientRect().height * 0.9);
+        if (!big) break;
+        node = big.c;
+      }
+      return drawn(node).filter((k) => k.h >= 400).sort((a, b) => b.h - a.h).slice(0, 4).map((k) => ({ what: label(k.c), h: Math.round(k.h) }));
+    };
     const blocks = [...main.querySelectorAll("section, [data-view], .desk-card, details, table, ul, ol")]
       // tabs26: only what is drawn. A closed fold's contents keep their old height (content-visibility), so the Track
       // record views were traced to two tables no reader saw.
       .filter((el) => (el.checkVisibility ? el.checkVisibility() : true))
       .map((el) => ({ el, h: el.getBoundingClientRect().height }))
+      // tabs37: a part inside a box that scrolls on its own takes only the box's height on the page (the Dividends
+      // tables, drawn in windowed scroll boxes, were listed at 111,448 px on a 12,340 px page).
+      .map((b) => ({ el: b.el, h: Math.min(b.h, scrollBoxHeight(b.el)) }))
       .filter((b) => b.h >= 1_500);
     const deepest = blocks.filter((b) => !blocks.some((o) => o.el !== b.el && b.el.contains(o.el) && o.h >= b.h * 0.6));
     const label = (el) => {
       const head = el.querySelector("h1, h2, h3, summary, caption, th")?.textContent ?? el.textContent ?? "";
       return `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""} "${head.replace(/\s+/g, " ").trim().slice(0, 50)}"`;
     };
-    tallest = deepest.sort((a, b) => b.h - a.h).slice(0, 6).map((b) => ({ what: label(b.el), h: Math.round(b.h) }));
+    tallest = deepest.sort((a, b) => b.h - a.h).slice(0, 6).map((b) => ({ what: label(b.el), h: Math.round(b.h), ...(b.h >= pageHeightPx * 0.5 ? { inside: insideOf(b.el, label) } : {}) }));
   }
   return { domWords, pageHeightPx, tallest };
 };
