@@ -1,5 +1,5 @@
-// weak3 (W4): the Pyth browser token shared by every server instance through kv, behind PYTH_SHARED_TOKEN_ON (off by
-// default = one token per instance, as before). Instances are simulated by forgetting the in-memory token between
+// weak3 (W4): the Pyth browser token shared by every server instance through kv, behind PYTH_SHARED_TOKEN_ON (on since the owner's 2026-12-24 decision; off =
+// one token per instance, as before). Instances are simulated by forgetting the in-memory token between
 // calls. No network: the token service is a fake; no database: the store is a fake, and outside the window the real
 // store answers null before it would import the database.
 import assert from "node:assert/strict";
@@ -35,8 +35,8 @@ function minter() {
   return box;
 }
 
-test("off by default: today's behaviour", () => {
-  assert.equal(PYTH_SHARED_TOKEN_ON, false);
+test("on by default since the owner's decision of 2026-12-24 (weak4)", () => {
+  assert.equal(PYTH_SHARED_TOKEN_ON, true);
 });
 
 test("before (off): three instances mint three tokens", () =>
@@ -45,7 +45,8 @@ test("before (off): three instances mint three tokens", () =>
     const s = fakeStore();
     for (let i = 0; i < 3; i++) {
       resetPythTokenCache();
-      await browserToken({ now: T0 + i * 60_000, fetch: m.f, store: async () => s.store });
+      // The flag off (shared: false): the old per-instance path still mints one token each.
+      await browserToken({ now: T0 + i * 60_000, fetch: m.f, shared: false, store: async () => s.store });
     }
     assert.equal(m.calls, 3);
     assert.equal(s.puts, 0);
