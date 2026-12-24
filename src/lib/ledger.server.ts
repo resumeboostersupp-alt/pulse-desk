@@ -152,7 +152,7 @@ async function collectCrowd(sql: Sql): Promise<string> {
   // that input was, so a later read can rule stale inputs in or out per group (register 2026-12-23-weak2-bet-input-age-read
   // found no group storing the price's read time and props' season record stuck at week 12 from 12-01 to 12-20).
   const boardAt = new Date().toISOString();
-  const { cards, unread } = await buildBoardRead({ climate: "no-temps" });
+  const { cards, unread, unreadWhy } = await buildBoardRead({ climate: "no-temps" });
   const { unreadNote } = await import("@/lib/board-reads");
   const day = new Date().toISOString().slice(0, 10);
   const rows: EstimateRow[] = [];
@@ -251,7 +251,8 @@ async function collectCrowd(sql: Sql): Promise<string> {
   }
   await writeEstimates(sql, rows);
   const { pausedFor } = await import("@/lib/bets-guard");
-  const missed = unreadNote("Kalshi", unread, pausedFor("https://api.elections.kalshi.com/trade-api/v2/markets"));
+  // audit18: each unread read's own reason, so a pause, a full queue or a 429 inside the step reads as the wait it was.
+  const missed = unreadNote("Kalshi", unread, pausedFor("https://api.elections.kalshi.com/trade-api/v2/markets"), unreadWhy);
   return `crowd ${rows.length}${missed ? `; ${missed}` : ""}`;
 }
 
@@ -1730,6 +1731,9 @@ export async function runCollector(options: CollectorOptions & { source?: string
   const { steps, idle } = collectorSteps(sql, options);
   const names = Object.keys(steps).filter((name) => (options.only ? options.only(name) : true));
   const order = stepOrder(names, quarterHour(started));
+  // audit18: each step's shared-host requests are counted under its name in the run's lease counts (host-lease.server.ts),
+  // so the grading collector's note can say which grader held Yahoo's lease. Nothing changes outside a lease scope.
+  const { withLeaseStep } = await import("@/lib/jobs/host-lease.server");
   const step = async (name: string, work: (until: number) => Promise<string>) => {
     const until = stepDeadline(name, order, deadline);
     const t0 = Date.now();
@@ -1752,7 +1756,7 @@ export async function runCollector(options: CollectorOptions & { source?: string
       return;
     }
     try {
-      const note = await work(plan.until);
+      const note = await withLeaseStep(name, () => work(plan.until));
       // The note's own words decide too: "scan stored 0 of 2488" is a failure even though nothing threw (audit H3).
       stepNotes.push(note);
       notes.push(timedNote(note, Date.now() - t0));

@@ -1,6 +1,6 @@
 // The lanes check (audit16): the stored lane windows of the last day replayed through today's verdict rule
 // (lane-verdict.ts), for the integrator's re-enable check. Read-only: two selects on job_runs (its slot index), no write,
-// no outside request. Reached through the secret-guarded /api/collect?only=lanes-check.
+// no outside request (audit18: and the takeover log, host_lease_takeover). Reached through the secret-guarded /api/collect?only=lanes-check.
 import type { Sql } from "../db.ts";
 import { reEnableAnswer, replayLaneRows, type StoredLaneRow } from "./lane-verdict.ts";
 
@@ -30,10 +30,25 @@ export async function lanesCheck(sql: Sql, opts: { windows?: number; since?: str
   const takeovers = leases == null ? null : leases.reduce((a, r) => a + Number(r.takeovers || 0), 0);
   const baseline = opts.takeovers != null && Number.isFinite(opts.takeovers) && opts.takeovers >= 0 ? Math.floor(opts.takeovers) : null;
   const guardSince = opts.since && Number.isFinite(Date.parse(opts.since)) ? opts.since : null;
+  // audit18: each takeover's own row (migration 0353), naming the taker and the holder whose lease ran out; [] before it.
+  const log = await (await import("./host-lease.server.ts")).readTakeovers(sql, 20).catch(() => []);
   return {
     windows: slots.length,
-    reEnable: reEnableAnswer(checks, { guardSince, leases: takeovers == null ? null : { takeovers, baseline } }),
-    leases: leases == null ? null : { takeovers, timeouts: leases.reduce((a, r) => a + Number(r.timeouts || 0), 0), baseline, guardSince, hosts: leases },
+    reEnable: withLoggedTakeovers(reEnableAnswer(checks, { guardSince, leases: takeovers == null ? null : { takeovers, baseline } }), log, guardSince),
+    leases: leases == null ? null : { takeovers, timeouts: leases.reduce((a, r) => a + Number(r.timeouts || 0), 0), baseline, guardSince, hosts: leases, log },
     checks: checks.map((c) => ({ ...c, stored: { ...c.stored, note: c.stored.note.slice(0, 400) } })),
   };
+}
+
+/**
+ * audit18 (coordinator 08:04Z 2026-12-24: takeovers rose 1 to 7 in the 07:30Z window with no lane stopped): any lease
+ * takeover logged (migration 0353) at or after `since` answers no, naming the host and both holders, whatever the
+ * counter's baseline says. Pure.
+ */
+export function withLoggedTakeovers<T extends { ok: boolean; text: string }>(answer: T, log: ReadonlyArray<{ at: string; host: string; taker: string; takenFrom: string | null; stale?: boolean }>, since: string | null): T {
+  if (!since) return answer;
+  const after = log.filter((r) => !r.stale && Date.parse(r.at) >= Date.parse(since));
+  if (!after.length) return answer;
+  const named = after.slice(0, 3).map((r) => `${r.host}: ${r.taker} took it from ${r.takenFrom ?? "an unknown holder"}`).join("; ");
+  return { ...answer, ok: false, text: `${answer.text}; ${after.length} lease takeover${after.length === 1 ? "" : "s"} logged since ${since} (${named})` };
 }

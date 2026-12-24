@@ -33,6 +33,14 @@ export const LEASE_MS = 30_000;
 export const ABORT_MARGIN_MS = 8_000;
 /** The longest one request waits for its turn across the lanes. */
 export const MAX_WAIT_MS = 45_000;
+/**
+ * audit18 (coordinator 08:04Z 2026-12-24): a lease that ran out longer ago than this has no request under it (its
+ * sender aborts it ABORT_MARGIN_MS before the end, and a stopped function's requests are gone), so taking it is not a
+ * takeover: it is a STALE lease, left by a run the host stopped. The 07:30Z window's 6 new "takeovers" were all leases
+ * of the 05:00Z bets lane (holder lane bets watch@1798088890750-..., stopped by the host 2.5 hours before, before the
+ * lane guard), taken by the first lane to need each host. Logged (host_lease_takeover.stale), never counted.
+ */
+export const STALE_LEASE_S = 30;
 /** A waiter not seen for this long has gone and is skipped in the queue. */
 export const WAIT_STALE_S = 5;
 
@@ -45,7 +53,26 @@ export type LeaseStats = {
   /** audit17: leases this run took that the last holder had not released (it ran out under that holder), and from whom. */
   takeovers?: number;
   takenFrom?: string[];
+  /**
+   * audit18: per step (withLeaseStep) and host, the requests that took the lease, how long the step held it (lease taken
+   * to release) and waited for it. Only steps run under withLeaseStep are named. The grading collector waited 16.7 s for
+   * 55 shared-host requests in one window (audit17) and no row said which grader held Yahoo.
+   */
+  bySteps?: Record<string, { step: string; host: string; requests: number; heldMs: number; waitedMs: number }>;
+  /** audit18: releases that landed after the lease had run out; release writes retried; release writes that never landed. */
+  lateReleases?: number;
+  /** audit18: stale leases taken (ran out over STALE_LEASE_S before: a stopped run's), not takeovers; and from whom. */
+  staleTaken?: number;
+  staleFrom?: string[];
+  releaseRetries?: number;
+  releaseFailed?: number;
 };
+
+const STEP = new AsyncLocalStorage<string>();
+/** audit18: runs `fn` with its shared-host requests counted under `step` in the run's lease counts. */
+export function withLeaseStep<T>(step: string, fn: () => Promise<T>): Promise<T> {
+  return STEP.run(step.slice(0, 40), fn);
+}
 export type LeaseScope = {
   sql: Sql;
   holder: string;
@@ -78,10 +105,10 @@ export async function tryLease(sql: Sql, host: string, holder: string, leaseMs: 
  * 05:00Z bets lane of 2026-12-24 was stopped by the host while holding Yahoo's lease; the next lane took it over and
  * host_lease counted one takeover with no word of whose it was.
  */
-export async function tryLeaseFrom(sql: Sql, host: string, holder: string, leaseMs: number = LEASE_MS): Promise<{ ok: boolean; takenFrom: string | null }> {
+export async function tryLeaseFrom(sql: Sql, host: string, holder: string, leaseMs: number = LEASE_MS): Promise<{ ok: boolean; takenFrom: string | null; /** audit18: a stale lease (ran out over STALE_LEASE_S ago) taken: not a takeover. */ staleFrom?: string }> {
   const gap = HOST_MIN_GAP_MS[host] ?? 0;
-  const rows = await sql.query<{ holder: string; was_holder: string | null; was_released: boolean | null }>(
-    `with prev as (select holder as was_holder, released as was_released from host_lease where host = $1::text), me as (
+  const rows = await sql.query<{ holder: string; was_holder: string | null; was_released: boolean | null; was_until: string | Date | null; was_start: string | Date | null; was_stale: boolean | null }>(
+    `with prev as (select holder as was_holder, released as was_released, until as was_until, last_start as was_start from host_lease where host = $1::text), me as (
        insert into host_lease_wait (host, holder) values ($1::text, $2::text)
        on conflict (host, holder) do update set seen = now()
        returning since
@@ -92,14 +119,54 @@ export async function tryLeaseFrom(sql: Sql, host: string, holder: string, lease
      insert into host_lease as l (host, holder, until, last_start, released, requests, updated_at)
      select $1::text, $2::text, now() + make_interval(secs => $3::float8 / 1000), now(), false, 1, now() where (select n from ahead) = 0
      on conflict (host) do update set holder = excluded.holder, until = excluded.until, last_start = excluded.last_start, released = false,
-       requests = l.requests + 1, takeovers = l.takeovers + (case when l.released then 0 else 1 end), updated_at = now()
+       requests = l.requests + 1, takeovers = l.takeovers + (case when l.released or l.holder = excluded.holder or l.until <= now() - make_interval(secs => ${STALE_LEASE_S}) then 0 else 1 end), updated_at = now()
      where (l.released or l.until <= now()) and l.last_start + make_interval(secs => $4::float8 / 1000) <= now()
-     returning l.holder, (select was_holder from prev) as was_holder, (select was_released from prev) as was_released`,
+     returning l.holder, (select was_holder from prev) as was_holder, (select was_released from prev) as was_released,
+       (select was_until from prev) as was_until, (select was_start from prev) as was_start,
+       (select was_until <= now() - make_interval(secs => ${STALE_LEASE_S}) from prev) as was_stale`,
     [host, holder, leaseMs, gap],
   );
   if (!rows.length) return { ok: false, takenFrom: null };
   const r = rows[0];
-  return { ok: true, takenFrom: r.was_released === false && r.was_holder != null && r.was_holder !== holder ? String(r.was_holder) : null };
+  const other = r.was_released === false && r.was_holder != null && r.was_holder !== holder;
+  const stale = other && r.was_stale === true;
+  const takenFrom = other && !stale ? String(r.was_holder) : null;
+  // audit18: a takeover names both holders in its own row (migration 0353), so the next one can be read from the
+  // database without a lane note. Only when host_lease counted one (the old lease unreleased), and never in the way
+  // of the lease itself: a missing table (migration not yet run) or a failed write leaves the turn as it was.
+  if (other) await logTakeover(sql, host, holder, String(r.was_holder), r.was_until, r.was_start, stale);
+  return { ok: true, takenFrom, ...(stale ? { staleFrom: String(r.was_holder) } : {}) };
+}
+
+/** audit18: one takeover's row (host_lease_takeover, migration 0353). Never throws. */
+export async function logTakeover(sql: Sql, host: string, taker: string, takenFrom: string, leaseUntil: string | Date | null, leaseStarted: string | Date | null, stale = false): Promise<boolean> {
+  const iso = (v: string | Date | null) => (v == null ? null : v instanceof Date ? v.toISOString() : String(v));
+  try {
+    await sql.query(`insert into host_lease_takeover (host, taker, taken_from, lease_until, lease_started, stale) values ($1, $2, $3, $4::timestamptz, $5::timestamptz, $6)`, [host, taker.slice(0, 120), takenFrom.slice(0, 120), iso(leaseUntil), iso(leaseStarted), stale]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export type TakeoverRow = { at: string; host: string; taker: string; takenFrom: string | null; leaseUntil: string | null; leaseStarted: string | null; lateByS: number | null; /** a stale lease (no request under it): not a takeover */ stale: boolean };
+
+/** audit18: the latest takeovers (newest first), each naming both holders and how far past its end the lease was taken; [] before migration 0353. */
+export async function readTakeovers(sql: Sql, limit = 20): Promise<TakeoverRow[]> {
+  try {
+    const rows = await sql.query<{ at: string | Date; host: string; taker: string; taken_from: string | null; lease_until: string | Date | null; lease_started: string | Date | null; stale: boolean | null }>(
+      `select at, host, taker, taken_from, lease_until, lease_started, stale from host_lease_takeover order by at desc, id desc limit $1`,
+      [Math.max(1, Math.min(200, Math.floor(limit)))],
+    );
+    const iso = (v: string | Date | null) => (v == null ? null : new Date(v).toISOString());
+    return rows.map((r) => {
+      const at = iso(r.at) as string;
+      const until = iso(r.lease_until);
+      return { at, host: r.host, taker: r.taker, takenFrom: r.taken_from, leaseUntil: until, leaseStarted: iso(r.lease_started), lateByS: until ? Math.round((Date.parse(at) - Date.parse(until)) / 100) / 10 : null, stale: r.stale === true };
+    });
+  } catch {
+    return [];
+  }
 }
 
 /** audit17: lets go of every lease this holder still has (a run ending, however it ends); returns how many. */
@@ -122,15 +189,48 @@ export function leaseFor(leaseMs: number, remainingMs: number, margin: number): 
   return ms - margin >= Math.min(1000, leaseMs - margin) ? ms : null;
 }
 
-/** Lets the host's lease go (only this holder's), leaves the queue, and adds the wait to the host's counts. */
-export async function releaseLease(sql: Sql, host: string, holder: string, waitedMs: number): Promise<void> {
+/**
+ * Lets the host's lease go (only this holder's), leaves the queue, and adds the wait to the host's counts. audit18:
+ * answers whether the release landed before the lease's end ("late": after it, when another lane may already have
+ * counted a takeover). The write is the caller's to retry (releaseWithRetry).
+ */
+export async function releaseLease(sql: Sql, host: string, holder: string, waitedMs: number): Promise<"in time" | "late" | "none"> {
   const w = Math.max(0, Math.round(waitedMs));
-  await sql.query(
+  const rows = await sql.query<{ late: boolean }>(
     `with gone as (delete from host_lease_wait where host = $1 and holder = $2)
      update host_lease set released = true, until = least(until, now()), waited_ms = waited_ms + $3, max_wait_ms = greatest(max_wait_ms, $3), updated_at = now()
-     where host = $1 and holder = $2 and not released`,
+     where host = $1 and holder = $2 and not released
+     returning (until < now()) as late`,
     [host, holder, w],
   );
+  // `until` in RETURNING is the new value (least(until, now())): strictly before now() only when the lease had run out.
+  return rows.length ? (rows[0].late ? "late" : "in time") : "none";
+}
+
+/** audit18: release delays tried after a failed release write (ms). */
+export const RELEASE_RETRY_MS: readonly number[] = [250, 750, 1500];
+
+/**
+ * audit18: the release, tried again when its write fails. A release write lost under load (the 07:30Z window of
+ * 2026-12-24: 936 lease requests from five lanes and their waiters' polls) left the lease unreleased until its end, and
+ * the next holder counted a takeover although the request had long finished. Counts the outcome on `stats`.
+ */
+export async function releaseWithRetry(sql: Sql, host: string, holder: string, waitedMs: number, stats: LeaseStats, delays: readonly number[] = RELEASE_RETRY_MS): Promise<void> {
+  for (let i = 0; ; i++) {
+    try {
+      const r = await releaseLease(sql, host, holder, waitedMs);
+      // "none" (the row no longer this holder's: taken over, counted by the taker, or let go at the run's end) is not counted.
+      if (r === "late") stats.lateReleases = (stats.lateReleases ?? 0) + 1;
+      if (i > 0) stats.releaseRetries = (stats.releaseRetries ?? 0) + i;
+      return;
+    } catch {
+      if (i >= delays.length) {
+        stats.releaseFailed = (stats.releaseFailed ?? 0) + 1;
+        return;
+      }
+      await sleep(delays[i]);
+    }
+  }
 }
 
 /** Leaves the queue after a turn not got in time, and counts it. */
@@ -169,15 +269,29 @@ async function takeTurn(scope: LeaseScope, host: string, signal: AbortSignal | n
     try {
       const r = await tryLeaseFrom(scope.sql, host, scope.holder, thisLease);
       got = r.ok;
+      if (r.staleFrom) {
+        scope.stats.staleTaken = (scope.stats.staleTaken ?? 0) + 1;
+        scope.stats.staleFrom = [...new Set([...(scope.stats.staleFrom ?? []), `${host} from ${r.staleFrom.slice(0, 60)}`])];
+      }
       if (r.takenFrom) {
         scope.stats.takeovers = (scope.stats.takeovers ?? 0) + 1;
         scope.stats.takenFrom = [...new Set([...(scope.stats.takenFrom ?? []), `${host} from ${r.takenFrom.slice(0, 60)}`])];
       }
     } catch {
       scope.stats.errors++;
+      // audit18: the statement may have landed and only its answer been lost: this holder may hold the lease without
+      // knowing. Letting it go (only this holder's) keeps it from running out unreleased under the next lane.
+      await releaseLease(scope.sql, host, scope.holder, 0).catch(() => undefined);
     }
     if (got) {
       const waited = sent - t0;
+      const step = STEP.getStore();
+      const gotAt = Date.now();
+      const per = step ? ((scope.stats.bySteps ??= {})[`${step}|${host}`] ??= { step, host, requests: 0, heldMs: 0, waitedMs: 0 }) : null;
+      if (per) {
+        per.requests++;
+        per.waitedMs += waited;
+      }
       scope.stats.requests++;
       scope.stats.waitedMs += waited;
       scope.stats.maxWaitMs = Math.max(scope.stats.maxWaitMs, waited);
@@ -192,10 +306,9 @@ async function takeTurn(scope: LeaseScope, host: string, signal: AbortSignal | n
           if (released) return;
           released = true;
           clearTimeout(timer);
+          if (per) per.heldMs += Date.now() - gotAt;
           // 4. The next request (this run's or another lane's) may start once the row says so.
-          void releaseLease(scope.sql, host, scope.holder, waited)
-            .catch(() => undefined)
-            .finally(done);
+          void releaseWithRetry(scope.sql, host, scope.holder, waited, scope.stats).finally(done);
         },
       };
     }
@@ -241,10 +354,24 @@ export async function leaseTablesReady(sql: Sql): Promise<boolean> {
 
 /** One plain part for a run's note: how many shared-host requests took the lease, and the waits. */
 export function leaseNote(s: LeaseStats): string {
-  if (!s.requests && !s.timeouts && !s.errors && !s.takeovers) return "host lock: no shared-host request";
+  if (!s.requests && !s.timeouts && !s.errors && !s.takeovers && !s.lateReleases && !s.releaseFailed) return "host lock: no shared-host request";
   const parts = [`host lock: ${s.requests} shared-host request${s.requests === 1 ? "" : "s"} one at a time across lanes, waited ${(s.waitedMs / 1000).toFixed(1)} s in all (longest ${(s.maxWaitMs / 1000).toFixed(1)} s)`];
   if (s.timeouts) parts.push(`${s.timeouts} not sent: no turn in time`);
   if (s.errors) parts.push(`${s.errors} lease reads failed and were retried`);
+  if (s.staleTaken) parts.push(`${s.staleTaken} stale lease${s.staleTaken === 1 ? "" : "s"} let go of a stopped run, not a takeover (${(s.staleFrom ?? []).join("; ")})`);
+  if (s.lateReleases) parts.push(`${s.lateReleases} release${s.lateReleases === 1 ? "" : "s"} landed after the lease ran out`);
+  if (s.releaseRetries) parts.push(`${s.releaseRetries} release write${s.releaseRetries === 1 ? "" : "s"} retried`);
+  if (s.releaseFailed) parts.push(`${s.releaseFailed} release${s.releaseFailed === 1 ? "" : "s"} never landed (let go at the run's end)`);
   if (s.takeovers) parts.push(`${s.takeovers} lease${s.takeovers === 1 ? "" : "s"} taken over unreleased (${(s.takenFrom ?? []).join("; ")})`);
+  const held = heldLongest(s);
+  if (held.length) parts.push(`held longest: ${held.map((h) => `${h.step} on ${h.host} ${(h.heldMs / 1000).toFixed(1)} s (${h.requests} request${h.requests === 1 ? "" : "s"}, waited ${(h.waitedMs / 1000).toFixed(1)} s)`).join("; ")}`);
   return parts.join(", ");
+}
+
+/** audit18: the steps that held a shared host's lease longest in a run (at most `n`, longest first). */
+export function heldLongest(s: LeaseStats, n = 3): Array<{ step: string; host: string; requests: number; heldMs: number; waitedMs: number }> {
+  return Object.values(s.bySteps ?? {})
+    .filter((x) => x.requests > 0)
+    .sort((a, b) => b.heldMs - a.heldMs || b.requests - a.requests)
+    .slice(0, n);
 }

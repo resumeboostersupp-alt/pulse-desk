@@ -8,7 +8,7 @@ import { GRADE_MAX_MS, LANES, type Lane } from "./lanes.ts";
 export type LaneLastRow = { lane: string; status: string; slot: string; ms: number | null; note: string | null; running: boolean; killed: boolean; ageMin: number | null };
 export type LaneWeekRow = { lane: string; runs: number; p50: number | null; p90: number | null; failed: number; killed: number; withSkips: number };
 export type StepTimeRow = { job: string; runs: number; starved: number; p90: number | null; max: number | null };
-export type ShadowRow = { windows: number; wouldSkip: number; firstSlot: string | null };
+export type ShadowRow = { windows: number; wouldSkip: number; firstSlot: string | null; /** audit18: the latest grading run's host lock note (which grader held a shared host longest). */ lastLock?: string | null };
 export type UndeclaredRow = { job: string; host: string; requests: number };
 export type PausedRow = { host: string; until: string; lastStatus: number | null };
 export type JobsMode = { lanes: boolean; grading: "collector" | "lanes"; at?: string };
@@ -30,7 +30,7 @@ export type JobsBlock = {
   mode: JobsMode;
   lanes: Array<{ lane: Lane; last: { slot: string; status: string; seconds: number | null; ageMin: number | null; lease: "running" | "stopped by the host" | "finished"; skipped: string[] } | null; week: { runs: number; p50S: number | null; p90S: number | null; failed: number; killed: number; withSkips: number } }>;
   grading: { starved: Array<{ step: string; runs: number }>; overBound: Array<{ step: string; maxS: number; boundS: number }> };
-  shadow: { windows: number; wouldSkip: number; since: string | null; readyToSwitch: boolean };
+  shadow: { windows: number; wouldSkip: number; since: string | null; readyToSwitch: boolean; lastLock?: string };
   undeclaredHosts: UndeclaredRow[];
   pausedHosts: PausedRow[];
   /** ownerdec1: one reader per shared host across the lanes. null: the lease tables are missing (migration 0352). */
@@ -87,7 +87,7 @@ export function judgeJobs(input: JobsInput, now: number): JobsBlock {
   if (undeclared.length) problems.push(`${new Set(undeclared.map((u) => u.host)).size} host(s) reached by a step that the lane map does not list for it${on ? ` since the lanes went on (${on.at.slice(0, 16).replace("T", " ")} UTC)` : ""}`);
   const level = problems.length ? "amber" : "green";
   const modeText = !input.mode.lanes ? "Lanes are off: the single collector runs every step." : input.mode.grading === "collector" ? `Five lanes run the collecting steps; grading stays on the single collector for the shadow week (${input.shadow.windows} windows compared${readyToSwitch ? ", ready to switch" : ""}).` : "Five lanes run every step, grading first in each.";
-  return { level, text: problems.length ? `${modeText} Watch: ${problems.join("; ")}.` : modeText, mode: input.mode, lanes, grading: { starved, overBound }, shadow: { windows: input.shadow.windows, wouldSkip: input.shadow.wouldSkip, since, readyToSwitch }, undeclaredHosts: input.undeclared, pausedHosts: input.paused,
+  return { level, text: problems.length ? `${modeText} Watch: ${problems.join("; ")}.` : modeText, mode: input.mode, lanes, grading: { starved, overBound }, shadow: { windows: input.shadow.windows, wouldSkip: input.shadow.wouldSkip, since, readyToSwitch, ...(input.shadow.lastLock ? { lastLock: input.shadow.lastLock.slice(0, 400) } : {}) }, undeclaredHosts: input.undeclared, pausedHosts: input.paused,
     hostLocks: locks == null ? null : { rows: locks.length, requests: locks.reduce((a, r) => a + Number(r.requests || 0), 0), takeovers, timeouts: locks.reduce((a, r) => a + Number(r.timeouts || 0), 0), hosts: locks.slice(0, 40) },
     sinceOn: on ? { at: on.at, lanes: LANES.map((lane) => { const w = on.week.find((r) => r.lane === lane); return { lane, runs: Number(w?.runs ?? 0), failed: Number(w?.failed ?? 0), killed: Number(w?.killed ?? 0), withSkips: Number(w?.withSkips ?? 0) }; }), undeclaredHosts: on.undeclared } : null };
 }
