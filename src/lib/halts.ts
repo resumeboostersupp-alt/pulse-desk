@@ -314,7 +314,20 @@ export function newestFirst<T extends Pick<Halt, "haltAt" | "symbol">>(rows: rea
  * It says what happened and when, as of the site's last read; it says nothing about what the price will do. The
  * symbol may be spelled either way ("BRK-B" or "BRK.B").
  */
-export function haltNote(symbol: string, rows: readonly StoredHalt[], nowMs: number, countSince: string | null): string | null {
+/**
+ * sig6: while the reader is paused (a refusal), a halt with no posted restart cannot be followed. Said with the time
+ * reading stopped, so a stock beside a buy reading is not left looking halted for good. `pausedAt` is an ISO time.
+ */
+export function pausedRestartWords(pausedAt: string, nowMs: number): string {
+  const t = Date.parse(pausedAt);
+  if (!Number.isFinite(t)) return NO_RESTART_WORDS;
+  const at = nyClock(t);
+  const hh = String(Math.floor(at.minutes / 60)).padStart(2, "0");
+  const mm = String(at.minutes % 60).padStart(2, "0");
+  return `No restart time had been posted when this site last read the feed. Reading has been paused since ${dayWords(at.day, nyClock(nowMs).day.slice(0, 4))} at ${clockWords(`${hh}:${mm}:00`)} New York time (the feed refused this site), so a later restart is not known here.`;
+}
+
+export function haltNote(symbol: string, rows: readonly StoredHalt[], nowMs: number, countSince: string | null, pausedAt: string | null = null): string | null {
   const mine = newestFirst(rows.filter((r) => symbolKey(r.symbol) === symbolKey(symbol)));
   if (!mine.length) return null;
   const today = nyClock(nowMs).day;
@@ -323,7 +336,7 @@ export function haltNote(symbol: string, rows: readonly StoredHalt[], nowMs: num
   const when = last.haltDate === today ? "today" : `on ${dayWords(last.haltDate, year)}`;
   let note =
     last.resumption == null
-      ? `Trading in ${symbol} was stopped ${when} at ${clockWords(last.haltTime)} New York time: ${reasonWords(last.code)}. ${NO_RESTART_WORDS}`
+      ? `Trading in ${symbol} was stopped ${when} at ${clockWords(last.haltTime)} New York time: ${reasonWords(last.code)}. ${pausedAt ? pausedRestartWords(pausedAt, nowMs) : NO_RESTART_WORDS}`
       : `Trading in ${symbol} was stopped ${when} at ${clockWords(last.haltTime)} New York time: ${reasonWords(last.code)}. ${restartWords(last, today, nowMs)}`;
   // `rows` must hold every stored halt since `countSince` for this symbol, so the count and its start date agree.
   if (mine.length > 1) note += ` This site has recorded ${mine.length} stops for it${countSince ? ` since ${dayWords(countSince, year)}` : ""}.`;

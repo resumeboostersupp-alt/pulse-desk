@@ -10,7 +10,7 @@ export type PlayLists = {
   /** On last month's lead list and not on this one. */
   left?: PlayPick[];
 };
-export type FactorRecord = { months: number; beat: number; top: number | null; all: number | null; pending: number };
+export type FactorRecord = { months: number; beat: number; top: number | null; all: number | null; pending: number; /** sig6: months written after the next month's first session, left out of the counts above. */ late?: number };
 export type PlaysResult = { plays: PlayLists | null; updatedAt: string | null; record: FactorRecord | null; unavailable: string | null };
 
 /**
@@ -34,15 +34,11 @@ async function readPlays(): Promise<PlaysResult> {
     const { getSql } = await import("@/lib/db");
     const sql = await getSql();
     const rows = await sql<{ value: PlayLists | string; at: string }>`select value, to_char(at at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as at from kv where key = 'plays'`;
-    const graded = await sql<{ months: number; beat: number; top: number | null; all: number | null; pending: number }>`
-      select count(*) filter (where hit is not null) as months,
-        count(*) filter (where hit) as beat,
-        avg((outcome->>'top')::float8) filter (where hit is not null) as top,
-        avg((outcome->>'all')::float8) filter (where hit is not null) as all,
-        count(*) filter (where graded_at is null) as pending
-      from estimates where kind = 'factor'`;
+    // sig6 (2026-12-24-sig6-monthly-on-time): a month's list counts only when it was written before the next month's
+    // first session; one written later (the 2026-10 list was written on 2026-11-30) is left out and counted as late.
+    const { factorRecord } = await import("./sig6/on-time.server.ts");
     const value = rows[0]?.value;
-    return { plays: value ? (typeof value === "string" ? (JSON.parse(value) as PlayLists) : value) : null, updatedAt: rows[0]?.at ?? null, record: graded[0] ?? null, unavailable: null };
+    return { plays: value ? (typeof value === "string" ? (JSON.parse(value) as PlayLists) : value) : null, updatedAt: rows[0]?.at ?? null, record: await factorRecord(sql), unavailable: null };
   } catch (error) {
     return { plays: null, updatedAt: null, record: null, unavailable: plainUnavailable(error, "The database did not answer.", "plays.functions.ts") };
   }

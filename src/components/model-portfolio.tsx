@@ -15,6 +15,7 @@ import { fmtSignedPct, toneOfText } from "@/components/ui/format";
 import { picksEngineHarness } from "@/lib/picks-models-results";
 import { verdictOf } from "@/lib/picks-models";
 import { signedMinus } from "@/lib/signed-text";
+import { lateMonthsLine } from "@/lib/sig6/on-time";
 
 /** Matches the shape of LivePrice in use-live-prices.ts: asOf may be unknown. */
 export type LivePrices = Record<string, { price: number; asOf: number | null; /** False when the quote is a last print: market closed, or delayed. */ live?: boolean }>;
@@ -39,7 +40,7 @@ const dollars = (x: number) => `$${Math.round(x).toLocaleString("en-US")}`;
 const dollarGap = (x: number) => (Math.round(x) === 0 ? "$0" : `${x > 0 ? "+" : "−"}$${Math.abs(Math.round(x)).toLocaleString("en-US")}`);
 
 /** The pretend $100,000: what it is worth now at live prices, beside the same money spread across every stock. */
-function PaperBox({ paper, live }: { paper: PaperAccount; live?: LivePrices }) {
+function PaperBox({ paper, live, late }: { paper: PaperAccount; live?: LivePrices; late?: ModelBoard["late"] }) {
   const now = paperNow(paper, (s) => live?.[s]?.price);
   const gain = now.balance - paper.start;
   const sinceMonthEnd = now.balance - paper.balance;
@@ -114,7 +115,7 @@ function PaperBox({ paper, live }: { paper: PaperAccount; live?: LivePrices }) {
         </details>
       )}
       <p className="mt-2 text-xs text-muted">
-        Fake dollars only: nothing is bought or sold anywhere, and {dollars(paper.costPaid)} of pretend cost has been taken off so far. Each month-end balance is fixed before the next month's prices exist. Prices do not fold in dividends, on either side. One month, or a few, says nothing about whether the rule works; its history test did not pass.
+        Fake dollars only: nothing is bought or sold anywhere, and {dollars(paper.costPaid)} of pretend cost has been taken off so far. {late?.some((r) => r.onTime === false) ? "Each month-end balance is fixed when the rule acts; the first was set late (see the forward record). " : "Each month-end balance is fixed before the next month's prices exist. "}Prices do not fold in dividends, on either side. One month, or a few, says nothing about whether the rule works; its history test did not pass.
       </p>
     </section>
   );
@@ -354,7 +355,7 @@ function ForwardMonths({ months, forward }: { months: ModelBoard["forwardMonths"
   const g = forward.gap;
   const p = (v: number | null, d = 2) => (v == null || !Number.isFinite(v) ? "–" : pc(v, d));
   return (
-    <Fold summary="The forward record month by month" hint={`${months.length} scored, ${forward.pending} waiting for prices`} className="mt-3" inset>
+    <Fold summary="The forward record month by month" hint={`${months.length} scored${months.some((m) => m.counted === false) ? ` (${months.filter((m) => m.counted === false).length} not counted)` : ""}, ${forward.pending} waiting for prices`} className="mt-3" inset>
       {months.length ? (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[40rem] text-left font-mono text-xs">
@@ -374,7 +375,7 @@ function ForwardMonths({ months, forward }: { months: ModelBoard["forwardMonths"
             <tbody>
               {[...months].reverse().map((m) => (
                 <tr key={m.to} className="border-t border-border">
-                  <td className="py-1 pr-3 font-sans">{/^\d{4}-\d{2}$/.test(m.to) ? monthName(m.to) : m.to}</td>
+                  <td className="py-1 pr-3 font-sans">{/^\d{4}-\d{2}$/.test(m.to) ? monthName(m.to) : m.to}{m.counted === false ? " (written late, not counted)" : ""}</td>
                   <td className="py-1 pr-3 text-right">{p(m.port)}</td>
                   <td className="py-1 pr-3 text-right">{p(m.yard)}</td>
                   <td className={`py-1 pr-3 text-right ${m.port >= m.yard ? "text-up" : "text-down"}`}>{p(m.port - m.yard)}</td>
@@ -548,7 +549,7 @@ export function ModelPortfolio({ live }: { live?: LivePrices }) {
       </section>
 
       {liveBoard?.paper ? (
-        <PaperBox paper={liveBoard.paper} live={liveMap} />
+        <PaperBox paper={liveBoard.paper} live={liveMap} late={liveBoard.late} />
       ) : (
         <section className="rounded-xl border border-border bg-surface p-4">
           <h3 className="text-base font-semibold">The fake-money account</h3>
@@ -633,6 +634,7 @@ export function ModelPortfolio({ live }: { live?: LivePrices }) {
             ) : (
               "not available on this host."
             )}
+            {liveBoard && lateMonthsLine(liveBoard.late ?? []) ? ` ${lateMonthsLine(liveBoard.late ?? [])}` : ""}
           </p>
           {forward && liveBoard && <ForwardMonths months={liveBoard.forwardMonths} forward={forward} />}
           {load?.firstHistory && <FirstRun first={load.firstHistory} />}

@@ -25,6 +25,7 @@ import { getSql, type Sql } from "@/lib/db";
 import { lastFullMonth } from "@/lib/buy-window";
 import { stepPaper, type PaperAccount } from "@/lib/paper-account";
 import { drift, forwardTally, monthsBetween, nextReview, rankAll, stepPortfolio, type ForwardMonth, type ForwardTally, type Holding } from "@/lib/model-portfolio";
+import { counted, onTime, type OnTime } from "@/lib/sig6/on-time";
 
 const UA = { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" };
 const HOST = "query1.finance.yahoo.com";
@@ -38,8 +39,11 @@ const COOL_OFF_MS = 24 * 3600 * 1000;
 const RETRY_MS = 6 * 3600 * 1000;
 
 class Refused extends Error {
-  constructor(readonly status: number) {
+  // A plain field (not a parameter property), so node --experimental-strip-types can load this file in a test (sig6).
+  readonly status: number;
+  constructor(status: number) {
     super(`${HOST} refused (${status})`);
+    this.status = status;
   }
 }
 
@@ -270,7 +274,7 @@ export async function gradeModelPortfolio(sql: Sql): Promise<string> {
 }
 
 /** What is stored with each scored month beyond the two returns. Display only; null when an older row does not hold it. */
-export type ForwardExtra = { from: string | null; gross: number | null; cost: number | null; turnover: number | null; missing: number | null; yardN: number | null; ranked: number | null };
+export type ForwardExtra = { from: string | null; gross: number | null; cost: number | null; turnover: number | null; missing: number | null; yardN: number | null; ranked: number | null; /** sig6: false when the row was written after the next month's first session (shown, not counted). */ counted?: boolean };
 
 export type ModelBoard = {
   asOf: string | null;
@@ -286,6 +290,8 @@ export type ModelBoard = {
   skipped: LiveBuy[];
   forward: ForwardTally;
   forwardMonths: Array<ForwardMonth & { to: string } & ForwardExtra>;
+  /** sig6: the forward rows written after the next month's first session (2026-12-24-sig6-monthly-on-time), graded or not. */
+  late: OnTime[];
   /** At the newest month-end: the share of the portfolio that changed hands, and the cost charged for it (a share of the portfolio). Null before the first month-end. */
   turnover: number | null;
   cost: number | null;
@@ -296,19 +302,24 @@ export type ModelBoard = {
 export async function loadModelPortfolio(now: Date = new Date()): Promise<ModelBoard> {
   const sql = await getSql();
   const state = await readKv<PortfolioState>(sql, STATE_KEY);
-  const rows = await sql<{ slot: string; detail: unknown; outcome: unknown; graded_at: string | null }>`select slot, detail, outcome, graded_at::text as graded_at from estimates where kind = ${FORWARD_KIND} order by slot`;
+  const rows = await sql<{ slot: string; detail: unknown; outcome: unknown; graded_at: string | null; made_at: string | Date | null }>`select slot, detail, outcome, graded_at::text as graded_at, made_at from estimates where kind = ${FORWARD_KIND} order by slot`;
   const scored: Array<ForwardMonth & { to: string } & ForwardExtra> = [];
   const numOr = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
   let pending = 0;
+  // sig6 (2026-12-24-sig6-monthly-on-time): a month counts only when its row was written before the next month's first
+  // session; a late row is still graded and shown month by month, marked, and left out of the tally.
+  const late: OnTime[] = [];
   for (const r of rows) {
+    const when = onTime(String(r.slot), r.made_at);
+    if (!counted(when)) late.push(when);
     if (!r.graded_at) {
-      pending += 1;
+      if (counted(when)) pending += 1;
       continue;
     }
     const o = r.outcome == null ? null : asJson<{ port?: number; yard?: number; to?: string; from?: string; gross?: number; cost?: number; missing?: number; yardN?: number; noPrice?: boolean }>(r.outcome);
     const d = r.detail == null ? null : asJson<Partial<ForwardDetail>>(r.detail);
     if (o && !o.noPrice && typeof o.port === "number" && typeof o.yard === "number")
-      scored.push({ month: o.to ?? r.slot, port: o.port, yard: o.yard, to: o.to ?? r.slot, from: typeof o.from === "string" ? o.from : null, gross: numOr(o.gross), cost: numOr(o.cost), turnover: numOr(d?.turnover), missing: numOr(o.missing), yardN: numOr(o.yardN), ranked: numOr(d?.ranked) });
+      scored.push({ month: o.to ?? r.slot, port: o.port, yard: o.yard, to: o.to ?? r.slot, from: typeof o.from === "string" ? o.from : null, gross: numOr(o.gross), cost: numOr(o.cost), turnover: numOr(d?.turnover), missing: numOr(o.missing), yardN: numOr(o.yardN), ranked: numOr(d?.ranked), counted: counted(when) });
   }
   const refusal = (await readKv<{ status: number; at: string }>(sql, REFUSAL_KEY))?.value ?? null;
   const s = state?.value ?? null;
@@ -324,8 +335,9 @@ export async function loadModelPortfolio(now: Date = new Date()): Promise<ModelB
     sells: s?.sells ?? [],
     buys: s?.buys ?? [],
     skipped: s?.skipped ?? [],
-    forward: forwardTally(scored, pending),
+    forward: forwardTally(scored.filter((m) => m.counted !== false), pending),
     forwardMonths: scored,
+    late,
     turnover: numOr(s?.turnover),
     cost: numOr(s?.cost),
     paper: (await readKv<PaperAccount>(sql, PAPER_KEY))?.value ?? null,

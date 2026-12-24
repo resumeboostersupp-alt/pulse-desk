@@ -83,6 +83,11 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 (2026-12-22-ratings5-insider-cluster-forward; kv ratings6-insider-record).
 //   /api/jobs?mode=learn2-laggard-grade           learn2: grades each list 120 sessions on against SPY, keeps the live record
 //                                                 (kv learn2-laggard-record) and judges once when due; write window only.
+//   /api/jobs?mode=sig6-on-time                   sig6: read-only, each buy-side forward record's slots against the cut-off
+//                                                 before the session or month its grade starts from, and session slots dated
+//                                                 on a day with no session (2026-12-24-sig6-monthly-on-time); database window only.
+//   /api/jobs?mode=sig6-liquidity                 sig6: read-only, the newest session's stock BUYs by liquidity and its basis
+//                                                 (usual, session, marketstack), in and out of the nightly scan; database window.
 //   /api/jobs?mode=learn1-ratings                 learn1: every scanned stock's winners and losers rating (the shipped model,
 //                                                  src/lib/learn/wl-model-results.ts) into kv learn1-ratings and the forward record
 //                                                  (estimates kind learn1-wl-day), once per stored session; write window only
@@ -815,6 +820,16 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, { sig3AsofCheck }] = await Promise.all([import("@/lib/db"), import("@/lib/sig3/asof-check.server")]);
             return Response.json(await sig3AsofCheck(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "sig6-on-time" || modeArg === "sig6-liquidity") {
+            // sig6 (2026-12-24-sig6-monthly-on-time): were the buy-side records' rows written before the prices they are
+            // graded on existed? Reads only; inside the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const { getSql } = await import("@/lib/db");
+            const sql = await getSql();
+            const out = modeArg === "sig6-on-time" ? await (await import("@/lib/sig6/on-time.server")).onTimeCheck(sql) : await (await import("@/lib/sig6/liquidity.server")).liquidityCheck(sql);
+            return Response.json(out, { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "ratings6-lag-short-grade" || modeArg === "ratings6-insider-grade") {
             // ratings6 item 2: the forward graders of 2026-12-22-ratings6-lag-short-forward (the likely-laggard lists'

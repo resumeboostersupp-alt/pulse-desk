@@ -298,6 +298,8 @@ export async function notesFor(symbols: readonly string[], now: Date = new Date(
   const first = await recordSince(sql);
   const windowDay = nyClock(windowStart).day;
   const since = first == null ? null : first > windowDay ? first : windowDay;
-  for (const s of wanted) out[s] = haltNote(s, rows, now.getTime(), since);
+  // sig6: while the reader is paused, a halt with no posted restart says when reading stopped.
+  const pausedAt = (await readKv<HaltState>(sql, STATE_KEY))?.paused?.at ?? null;
+  for (const s of wanted) out[s] = haltNote(s, rows, now.getTime(), since, pausedAt);
   return out;
 }
