@@ -9,6 +9,22 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Data audit, round 6: lanes always finish inside the time limit, Nasdaq records shown as held, fewer Kalshi requests",
+    changes: [
+      { kind: "fix", text: "A collector lane now finishes inside the host's time limit and always lets its hold on a shared source go, so one slow step can no longer leave other lanes waiting on a source until its hold runs out." },
+      { kind: "fix", text: "The lanes check now replays every source hold that one lane took over from another, and says no to switching the lanes back on while any is new." },
+      { kind: "fix", text: "The lanes check now names a collector lane the host stopped before it finished, and the step it stopped in, with each step's start, instead of reading it as a plain slow run." },
+      { kind: "fix", text: "The weather forward record can be started again: a new owner-only check shows exactly which refused host holds it before anything is cleared, and a later refusal still stops it as before." },
+      { kind: "fix", text: "The Nasdaq-fed records now read \"held: api.nasdaq.com refused since 12-08\" in amber on the Record and Catalysts tabs, as the owner decided, instead of \"not grading\" in red or \"retired\"." },
+      { kind: "fix", text: "A grader that met an exchange's own pause after a refusal is now shown as stopped short, not failed, so the daily check no longer turns red on the site's own rule working." },
+      { kind: "data", text: "The health page shows the collector lanes' runs, failures, skips and unexpected hosts since the lanes were last switched on, so the fixes of 12-23 can be judged on new runs alone." },
+      { kind: "data", text: "The outside-sources record asks Kalshi for all of a run's questions in one request instead of one each, and a Kalshi series' fee is taken from the page already read for its rules, so fewer requests reach the exchange." },
+      { kind: "fix", text: "A one-winner question's figure on the gaps list is now costed at the number of sets on offer, so it shows what the depth there would really leave after fees." },
+      { kind: "data", text: "The gap check now counts the pairs whose one-contract and hundred-contract figures disagree, for the decision on which to show." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Buy signals, round 3: short interest known by the close, own-cost re-read registered, family check fixed for unscored tests",
     changes: [
       { kind: "fix", text: "The short squeeze records now use only a short-interest report that was public at that day's close. On FINRA's publication days they used to read a report that came out after the close." },
