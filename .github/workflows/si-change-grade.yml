@@ -1,0 +1,47 @@
+name: Short-interest change grading (sig5)
+
+# sig5 (2026-12-24): grades the short-interest change record (register 2026-12-24-sig4-si-change-forward, with
+# 2026-12-24-sig5-si-change-cost-close) once a day inside the database's write window: each record whose 20th NYSE
+# session's close is stored is graded once (stored closes only, nothing fetched), and the judgement is written once from
+# 2027-12-31. It is not a collector step and takes nothing from the grade lane (lanes.test.ts: the lane is full).
+# 13:13 UTC: after the night's closes are stored. A late start waits for minutes 0 to 6 of the next half hour
+# (scripts/wait-db-window.sh), like the other daily graders. Until the site carries the mode, or on any bad answer, the
+# run warns and stays green (the round's rule: ::warning::, never a red run); mode=sig4-si-change shows the record.
+on:
+  schedule:
+    - cron: "13 13 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: si-change-grade
+  cancel-in-progress: false
+
+jobs:
+  grade:
+    runs-on: ubuntu-latest
+    # Up to 30 minutes' wait for the window, one call, slack.
+    timeout-minutes: 36
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            scripts
+      - name: Grade while the write window is open (one call)
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          waited=$(bash scripts/wait-db-window.sh 0 6)
+          echo "waited ${waited}s for the write window, now $(date -u +%H:%M:%S)"
+          code=$(curl -sS -o run.json -w "%{http_code}" --max-time 60 -A "github-actions-si-change-grade" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/jobs?mode=sig5-si-change-grade" || echo 000)
+          echo "HTTP $code"; head -c 1000 run.json 2>/dev/null; echo
+          {
+            echo "## Short-interest change grading"
+            echo "- HTTP $code: $(jq -r '.note // .error // "no answer"' run.json 2>/dev/null)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          case "$code" in 200|409) ;; *) echo "::warning::sig5-si-change-grade answered HTTP $code (200 or 409 expected)" ;; esac
+          if [ "$code" = 200 ] && [ "$(jq -r '.ok' run.json 2>/dev/null)" != "true" ]; then echo "::warning::sig5-si-change-grade answered ok:false"; fi

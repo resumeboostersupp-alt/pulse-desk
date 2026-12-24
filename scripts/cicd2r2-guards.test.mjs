@@ -50,6 +50,7 @@ export const OK_NOT_JUDGED = {
   "proof-digest.yml": "a digest that is not written shows as late on /api/health",
   "screener-grade.yml": "the route answers ok:false only with HTTP 409",
   "senate-ptr.yml": "ok:false is the Senate site's refusal, held until a person clears it; Data status shows the hold",
+  "si-change-grade.yml": "a stated hold (sig5): any answer but ok:true warns and never fails the run; the record is read by mode=sig4-si-change and its grades are written once",
   "signals1-grade.yml": "the route answers ok:false only with HTTP 409",
   "smalldeals-backfill.yml": "ok:false is the SEC's refusal, held by design; the summary says so",
   "smalldeals-newsrooms.yml": "a company site's refusal is held by design; the note counts them",
