@@ -73,6 +73,12 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 read (2026-12-24-sig4-value-list-in-force); database window only.
 //   /api/jobs?mode=sig4-si-change                 sig4: read-only, the short-interest change records and their dry-run grade
 //                                                 (2026-12-24-sig4-si-change-forward); database window only.
+//   /api/jobs?mode=sig5-picks-readiness           sig5: read-only, the Picks month-end's next window (amended deadline
+//                                                 2026-12-24-sig5-picks-first-session-deadline), stage, refusals, rule
+//                                                 flags stored and the collector's Picks notes; database window only.
+//   /api/jobs?mode=sig5-si-change-grade[&dry=1]   sig5: grades the short-interest change records once at their 20th
+//                                                 session, judges once from 2027-12-31 (si-change-grade.yml); dry=1
+//                                                 writes nothing; database window only.
 //   /api/jobs?mode=ratings6-insider-grade[&dry=1]    ratings6: the insider-cluster forward record's grader
 //                                                 (2026-12-22-ratings5-insider-cluster-forward; kv ratings6-insider-record).
 //   /api/jobs?mode=learn2-laggard-grade           learn2: grades each list 120 sessions on against SPY, keeps the live record
@@ -773,6 +779,19 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, { sig3OwnCost }] = await Promise.all([import("@/lib/db"), import("@/lib/sig3/own-cost.server")]);
             return Response.json(await sig3OwnCost(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "sig5-picks-readiness" || modeArg === "sig5-si-change-grade") {
+            // sig5: the Picks month-end check (read-only) and the short-interest change record's grading job (its own
+            // job, since the grade lane is full; dry=1 writes nothing). Inside the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const { getSql } = await import("@/lib/db");
+            const sql = await getSql();
+            const out =
+              modeArg === "sig5-picks-readiness"
+                ? await (await import("@/lib/sig5/picks-readiness.server")).picksReadiness(sql)
+                : await (await import("@/lib/sig5/si-grade.server")).gradeSiChangeJob(sql, { dry: params.get("dry") === "1" });
+            return Response.json(out, { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "sig4-best-first-grade" || modeArg === "sig4-value-lists" || modeArg === "sig4-si-change") {
             // sig4: three read-only checks (the Best buys card's first grades, the kept Undervalued lists, the
