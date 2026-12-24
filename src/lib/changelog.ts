@@ -9,6 +9,22 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-23",
+    title: "Buy signals, round 3: short interest known by the close, own-cost re-read registered, family check fixed for unscored tests",
+    changes: [
+      { kind: "fix", text: "The short squeeze records now use only a short-interest report that was public at that day's close. On FINRA's publication days they used to read a report that came out after the close." },
+      { kind: "fix", text: "Best buys can no longer lift a stock with an options reading that was published after the day's close; it now counts from the next session, as its history test did." },
+      { kind: "fix", text: "The earnings-record list on Today's board is dated by the last market session and its 14-day window starts on the New York day, so a company reporting today stays on it in the evening." },
+      { kind: "fix", text: "Opportunities, Best buys and the best-buy formula use the likely-laggard list in force on each day, never a later month's list." },
+      { kind: "data", text: "The Opportunities, Best buys and best-buy formula records now keep each stock's dollar volume and whether it came from five or more stored sessions, so \"liquid\" can be checked later." },
+      { kind: "fix", text: "The Under $10 sentiment note and chart-rule labels, and the futures trend-template line, no longer read as clean passes: the options reading passed before costs only, and the chart rules do not survive the site-wide check for chance passes." },
+      { kind: "fix", text: "The explosive board's main table and band table line up their figures on the right." },
+      { kind: "fix", text: "The \"strong\" word on a stock's BUY now says on hover that it is an ordering word with no tested edge of its own." },
+      { kind: "model", text: "The Best buys, Opportunities and every-stock records can now be read at the site's own trading costs (2% a round trip under $5, 1% from $5 to $10) beside their registered figures. Nothing is graded yet, so there are no figures to show." },
+      { kind: "model", text: "The 16 signal ideas registered on 2026-12-08 and not yet tested will be checked against chance before trading costs and in the direction each one claims, so a cost alone no longer voids a test. The nine already tested keep their results." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Weakness round 3: Weather's pick is our own forecast again, EIA reads paused, Climate logged again",
     changes: [
       { kind: "fix", text: "Pages no longer set off a browser security warning on every load (a form-checking library tested whether it could run generated code); the site's own page check will now show 0 such warnings instead of 1 per page." },
