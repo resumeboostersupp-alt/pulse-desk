@@ -123,12 +123,15 @@ test("sig7-check reads the session's one-class drops and the scan stocks' liquid
     ('BH', 'Biglari B', 'listed', 'nyse', 'stock', 'small', 180, ${day}::date, 1, 'liquid', 6000000, 'usual', false),
     ('BIG', 'Big Co', 'listed', 'nyse', 'stock', 'large', 50, ${day}::date, 1, null, 3000000, 'session', true)`;
   await sql`insert into kv (key, value, at) values ('sec-tickers', ${JSON.stringify({ at: now, map: { BH: "1726173", "BH-A": "1726173" } })}::jsonb, now())`;
+  await sql`insert into marketstack_queue (symbol, ms_symbol, rank, dollar_volume, eod_day) values ('BIG', 'BIG', 1, 4000000, ${day}::date)`;
   const before = await sql<{ n: number }>`select count(*)::int as n from estimates`;
   const r = await sig7Check(sql, now);
   assert.equal(r.buys, 3);
   assert.deepEqual(r.oneClass.dropped, [["BH-A", "BH"]]);
   assert.equal(r.oneClass.secList?.tickers, 2);
   assert.equal(r.scanLiquidity.unknown, 1);
+  assert.deepEqual(r.scanLiquidity.marketstackAge, { session: 1, within5: 0, older: 0, noDay: 0 });
+  assert.deepEqual(r.scanLiquidity.wouldRead, { liquid: 1, thin: 0, stillUnknown: 0 }, "the stored $4M figure would read BIG liquid");
   assert.match(r.note, /1 other class left out/);
   assert.deepEqual(await sql<{ n: number }>`select count(*)::int as n from estimates`, before);
 });

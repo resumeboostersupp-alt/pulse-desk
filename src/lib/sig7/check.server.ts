@@ -6,7 +6,7 @@
 //   read "marketstack-scan" (the new basis), and how many unknown readings Marketstack's stored figure would settle now
 //   (before the next build rewrites the rows): liquid, thin, or still unknown for want of a figure.
 import type { Sql } from "../db.ts";
-import { lastClosedSession } from "../nyse-calendar.ts";
+import { lastClosedSession, sessionsBetween } from "../nyse-calendar.ts";
 import { liquidityOf } from "../screener-every.ts";
 import { oneClassPerCompany } from "./one-class.ts";
 import { readCiks } from "./one-class.server.ts";
@@ -42,15 +42,24 @@ export async function sig7Check(sql: Sql, now: number = Date.now()) {
   const one = oneClassPerCompany(buys.map((b) => ({ symbol: b.symbol, liquidity: b.liquidity, dollarVol: b.dollar_vol })), ciks);
   const unknownScan = buys.filter((b) => b.in_scan && b.liquidity == null).map((b) => b.symbol.replace(/-/g, "."));
   const msRows = unknownScan.length
-    ? await sql<{ symbol: string; dv: number | null }>`select symbol, dollar_volume as dv from marketstack_queue where symbol = any(${unknownScan}::text[]) and dollar_volume is not null`.catch(() => [])
+    ? await sql<{ symbol: string; dv: number | null; day: string | null }>`select symbol, dollar_volume as dv, eod_day::text as day from marketstack_queue where symbol = any(${unknownScan}::text[]) and dollar_volume is not null`.catch(() => [])
     : [];
+  // How old Marketstack's figure is: it is one session's close x volume, the last session Marketstack was read for.
+  const age = { session: 0, within5: 0, older: 0, noDay: 0 };
+  for (const r of msRows) {
+    const d = r.day ? String(r.day).slice(0, 10) : null;
+    if (!d) age.noDay++;
+    else if (d >= session) age.session++;
+    else if (sessionsBetween(d, session) <= 5) age.within5++;
+    else age.older++;
+  }
   const ms = new Map(msRows.map((r) => [String(r.symbol).replace(/\./g, "-"), num(r.dv)]).filter((e): e is [string, number] => e[1] != null));
   const atMs = meta?.at == null ? NaN : Number(meta.at);
   const scan = scanSummary(buys, ms);
   return {
     ok: true as const, session, buys: buys.length,
     oneClass: { secList: meta ? { at: Number.isFinite(atMs) ? new Date(atMs).toISOString() : meta.at, tickers: meta.n ?? 0 } : null, named: ciks.size, leftOut: one.dropped.length, dropped: one.dropped.slice(0, 50) },
-    scanLiquidity: scan,
-    note: `${buys.length} stock BUYs on ${session}. One class per company: the SEC list ${meta ? `holds ${meta.n ?? 0} tickers` : "is not stored"} and names ${ciks.size} of the BUYs; ${one.dropped.length} other class${one.dropped.length === 1 ? "" : "es"} left out. $1B+ scan BUYs: ${scan.scanBuys}, ${scan.liquid} liquid, ${scan.unknown} unknown (${scan.marketstackScan} read on Marketstack's figure); of the unknown, the stored Marketstack figure reads ${scan.wouldRead.liquid} liquid, ${scan.wouldRead.thin} thin, ${scan.wouldRead.stillUnknown} with no figure. Read-only.`,
+    scanLiquidity: { ...scan, marketstackAge: age },
+    note: `${buys.length} stock BUYs on ${session}. One class per company: the SEC list ${meta ? `holds ${meta.n ?? 0} tickers` : "is not stored"} and names ${ciks.size} of the BUYs; ${one.dropped.length} other class${one.dropped.length === 1 ? "" : "es"} left out. $1B+ scan BUYs: ${scan.scanBuys}, ${scan.liquid} liquid, ${scan.unknown} unknown (${scan.marketstackScan} read on Marketstack's figure); of the unknown, the stored Marketstack figure reads ${scan.wouldRead.liquid} liquid, ${scan.wouldRead.thin} thin, ${scan.wouldRead.stillUnknown} with no figure (Marketstack's figure is from the session itself for ${age.session}, from up to 5 sessions before for ${age.within5}, older for ${age.older}). Read-only.`,
   };
 }
