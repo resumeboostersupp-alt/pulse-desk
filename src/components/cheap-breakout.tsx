@@ -1,4 +1,4 @@
-import { PhoneList } from "@/components/ui/phone-list";
+import { PhoneList, PhoneFold } from "@/components/ui/phone-list";
 import { LazyDetails } from "@/components/ui/lazy-details";
 import { newYorkNow } from "@/lib/nyse-calendar";
 // The "Under $10" page's breakout checklist: each listed stock's fuel, spark and confirmation gates and the chart rules
@@ -202,8 +202,11 @@ export function CheapBreakoutChecklist({ view, kit, load }: { view: CheapContext
       {load === null && <p className="mt-3 text-sm text-muted">The checklist did not load.</p>}
       {load && !bv && <p className="mt-3 text-sm text-muted">The checklist did not load: {load.unavailable}</p>}
       {bv && !list.length && <p className="mt-3 text-sm text-muted">No stock is on the lists yet.</p>}
+      {/* uiux9 item 5 (Under $10 › Price flags was 12,847 to 13,959 px on a phone): the per-stock checklist is one line a
+          phone opens, under the warnings, which stay in view; a computer draws it as before. */}
       {bv && list.length > 0 && (
-        <PhoneList first={8} total={list.length} noun="stocks" className="mt-3 divide-y divide-border rounded-lg border border-border">
+        <PhoneFold holds={`the checklist for ${list.length} ${list.length === 1 ? "stock" : "stocks"}`} className="mt-3">
+        <PhoneList first={8} total={list.length} noun="stocks" className="divide-y divide-border rounded-lg border border-border sm:mt-0">
           {list.map((e) => {
             const ctx = view.rows[e.symbol] ?? null;
             const row = bv.rows[e.symbol] ?? null;
@@ -254,6 +257,7 @@ export function CheapBreakoutChecklist({ view, kit, load }: { view: CheapContext
             );
           })}
         </PhoneList>
+        </PhoneFold>
       )}
       {bv && (
         <Fold summary="How the checklist is read" hint="sources, lines and what is not built" className="mt-3" inset lazy>

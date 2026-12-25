@@ -64,7 +64,9 @@ export function WhatChangedView({ changed, lead, swap }: { changed: WhatChanged;
         <p className="mt-1 text-base font-medium">{changed.headline}</p>
         {changed.notes.map((n) => <p key={n} className="mt-0.5 text-xs text-warn">{n}</p>)}
       </header>
-      <ul className="mt-2">{changed.groups.map((g) => <Group key={g.id} g={g} />)}</ul>
+      {/* uiux9 item 5 (Today on a phone, 11,000+ px; this list was the page's tallest block at 2,496 px): a phone starts with
+          the first three kinds of change and "Show all N kinds of change"; a computer shows every kind as before. */}
+      <PhoneList first={3} total={changed.groups.length} noun="kinds of change" className="mt-2">{changed.groups.map((g) => <Group key={g.id} g={g} />)}</PhoneList>
       {changed.quiet ? <p className="px-4 pb-2 text-xs text-muted">{changed.quiet}</p> : null}
       <p className="border-t border-border px-4 py-2 text-xs text-muted">Differences between snapshots the site already keeps; nothing is fetched or scored for this list. <ReadAt at={changed.at} every="30 min" />; re-read after each collector run while this page is open. Not advice.</p>
     </section>
