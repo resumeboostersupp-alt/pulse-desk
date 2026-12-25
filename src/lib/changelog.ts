@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Free sources, round 4: the props gate keeps games Kalshi has archived, Sleeper's add and drop lists recorded before kickoff, the weather guidance reader retired",
+    changes: [
+      { kind: "fix", text: "The props gate no longer throws away games Kalshi has archived: once switched on it reads their prices six hours before close from Kalshi's archive by the same rule, so the gate's exam weeks can still be counted when they are read." },
+      { kind: "model", text: "A new forward record lays Sleeper's 24-hour add and drop lists on every Props line 1 to 4 hours before kickoff and grades it from the exchange's settlement, to show whether late fantasy drops hold news the price had not taken in before any model may use them." },
+      { kind: "fix", text: "The National Weather Service model-guidance reader is retired, because the weather service's API carries no such product; the station temperature questions keep the blend and the forecast they already show." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Data end to end, round 6: the buy records keep what they were built from, futures rolls stay joined after the roll day, the gas year-ago figure right in January's first week",
     changes: [
       { kind: "fix", text: "The Commodities tab's week, month, year and 52-week figures no longer count a futures contract roll as a price move once the roll has been seen, and the gas forecast's wholesale input compares one contract." },
