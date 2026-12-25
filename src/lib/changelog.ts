@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Prediction models, round 6: the forward weather log names any forecast voice it could not store, a new read-only check of the forward log and the current Props rows",
+    changes: [
+      { kind: "data", text: "The forward weather log now says why a forecast voice is missing on a day: on 22 and 23 December the NBM and HRRR forecasts were not stored at any station and the run's note could not say why; from now on the note names each missing voice with how many of the day's hours it had, or the error's own words. No figure or row of the record changes." },
+      { kind: "data", text: "The Weather test that averages three corrected forecasts starts tomorrow: the 25 December evening write is the first to store the corrected NBM and HRRR forecasts at all seven stations." },
+      { kind: "model", text: "Weighting the three forecasts by each one's own past misses at the station was tested on past days and did worse than the plain average on both halves, so it is not adopted; our Weather chance and its registered tests are unchanged." },
+      { kind: "data", text: "A new read-only check counts the forward weather log's forecasts by day, the run notes behind a missing one, and the Props rows a later recalibration would be fitted on." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Free sources, round 5: the props gate keeps Kalshi's own settlement value for units settled at a part value, a one-request-per-event price read built and left off",
     changes: [
       { kind: "data", text: "The props gate now keeps Kalshi's own settlement value for the practice-week quotes that settled neither yes nor no, so the owner can see what those 36 are (expected: players who did not play) before anyone decides how to score them; the Props page says how many settled at a part value, with the source and age on hover." },
