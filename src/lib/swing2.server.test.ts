@@ -281,6 +281,6 @@ test("models4: a run where no read stock qualifies says why in its note", async 
     return new Response(JSON.stringify(chartJson(tail, closesFor(sym, days.length).slice(-126, -1))), { status: 200 });
   };
   const note = await collectSwing2(sql, { now: new Date(`${D}T22:00:00Z`), fetch: short, markets: MARKETS, model: model() });
-  assert.match(note, /0 of 3 read stocks qualify \(3 ranked by the baseline\); not qualified: under \$20M a day 3/);
+  assert.match(note, /0 of 3 read stocks qualify \(3 ranked by the baseline\); not qualifying: 3 under \$20M a day/);
   assert.doesNotMatch(note, /record for/);
 });

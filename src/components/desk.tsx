@@ -258,7 +258,7 @@ import { loadSpikes, type SpikesResult } from "@/lib/volume.functions";
 import { loadBoardTrends, loadSinceDay, type BoardTrends, type SinceDay } from "@/lib/board-trends.functions";
 import { TabLead } from "@/components/ui/tab-lead";
 import { todayLead } from "@/lib/tab-leads";
-import { changeSince, groupAverages, printAge, rangeSourceText, rangeStats, relativeChange, byShownGap, gapsAtLeast, shownGapPts, signedPct, widestShownGap, sortQuotes, yearBarsOf, yearWindowLabel, type SortKey } from "@/lib/desk-figures";
+import { changeSince, finishedRangeStats, groupAverages, printAge, rangeSourceText, relativeChange, byShownGap, gapsAtLeast, shownGapPts, signedPct, widestShownGap, sortQuotes, yearBarsOf, yearWindowLabel, type SortKey } from "@/lib/desk-figures";
 import { loadRecordExtra, type RecordExtra } from "@/lib/record-extra.functions";
 import { readWithin } from "@/components/client-watch";
 import { BOARD_DEADLINE_MS, FEED_DEADLINE_MS, failedWords } from "@/lib/deadline";
@@ -1520,7 +1520,8 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
   // The market against its benchmark (the S&P 500 fund for stocks, Bitcoin for coins), drawn on the chart when asked.
   const benchBars = seriesHere?.kind === "crypto" ? (seriesHere.id === "BTC-USD" ? null : btcBars) : seriesHere?.kind === "equity" ? (seriesHere.id === "SPY" ? null : spyBars) : null;
   const benchName = seriesHere?.kind === "crypto" ? "Bitcoin" : "the S&P 500 (SPY)";
-  const stats = useMemo(() => (series && selected && series.id === selected.id ? rangeStats(series.bars, livePrice, yearBarsOf(series.kind)) : null), [series, selected, livePrice]);
+  // sig10: finished sessions only (desk-figures finishedRangeStats): the running bar is not a close.
+  const stats = useMemo(() => (series && selected && series.id === selected.id ? finishedRangeStats(series.bars, series.kind, livePrice, Date.now(), yearBarsOf(series.kind)) : null), [series, selected, livePrice]);
   const statYear = yearBarsOf(seriesHere?.kind);
   const statUnit = seriesHere?.kind === "crypto" ? "day" : "session";
   const relWindow = useMemo(() => (seriesHere && benchBars ? relativeChange(seriesHere.bars, benchBars, spanBarsOf(span, seriesHere.bars, seriesHere.kind)) : null), [seriesHere, benchBars, span]);
