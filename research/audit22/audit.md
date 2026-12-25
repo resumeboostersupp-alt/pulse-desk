@@ -175,6 +175,17 @@ Each part has at least two upgrades:
 - formulas: 6-8;
 - edges and test records: 9-11.
 
+## Checks
+
+- The related tests (scripts/related-tests.mjs: 521 files, the importers' tests and the always-run tests included),
+  before the rebase: 3,842 passed normally and 3,844 with the clock-ahead import. The 2 normal failures were audit20's
+  ladder grep, fixed in this round (upgrade 10) and passing after.
+- After the rebase onto ce54a1eb: this round's tests, the test-ledger, test-list and test-figures tests, the lanes,
+  pacer, gap-math, bets-guard and audit16 formula tests, main's changed tests and every scripts/*.test.mjs (199 files):
+  1,028 passed, 0 failed, both normally and with the clock-ahead import.
+- The narrow typecheck on the 15 changed TypeScript files: exit 0.
+- The personal-information grep on the diff: 0 hits.
+
 ## Dry-run routes (for the integrator after the deploy; all read-only)
 
 - `/api/health?detail=1` should print:
