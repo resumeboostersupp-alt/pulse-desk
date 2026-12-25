@@ -9,6 +9,20 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Data end to end, round 3: the bets board keeps its top rows by dollars a day, every coin's day change over 24 hours, the board dated by New York's day",
+    changes: [
+      { kind: "data", text: "The Kalshi and Polymarket boards now keep the questions with the most money traded in the day, counting both exchanges in dollars; before, Kalshi contracts and Polymarket dollars were compared as if they were the same unit." },
+      { kind: "data", text: "Every coin's day change is now over the last 24 hours, the same as the Live tiles; a coin whose source gives only the change since 00:00 UTC says so." },
+      { kind: "fix", text: "Today's board, its scoreboard and its alerts are now dated by New York's day, not the next day after 7 pm." },
+      { kind: "fix", text: "The Today signals strip now picks up stocks that a tested board rule names later in the same day." },
+      { kind: "data", text: "Options volumes on the big calls table and the chain are now the current session's; before a contract's first trade of the day it shows no volume instead of the day before's." },
+      { kind: "data", text: "An options chain that could not be read in full now says it is part read, instead of showing short totals as complete." },
+      { kind: "fix", text: "The Screener's puts per call column now reads one options session for every stock." },
+      { kind: "fix", text: "Today's Open buying windows card now says when the closes behind it could not be read, instead of saying no window is open." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Weakness round 8: story markets that closed give up their places, the live check names the real slow calls, an exchange pause reads as a pause",
     changes: [
       { kind: "fix", text: "The live check's slow-page report no longer names the watchlist sync, a background call that draws nothing, as what a page waited for, so slow pages point at their real slow request." },
