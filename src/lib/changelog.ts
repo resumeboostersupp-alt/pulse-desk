@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Buy signals, round 10: the stock page's typical daily swing uses finished sessions only, the December month-end rehearsed, why swing setups came out empty",
+    changes: [
+      { kind: "fix", text: "The Typical daily swing on a stock's page is now worked out from finished sessions only. During a session it used to count the part-day range so far as a whole day, which read about 6% low an hour after the open." },
+      { kind: "fix", text: "The distances from the 20-, 50- and 200-day averages and the 52-week high and low on a stock's page now average closes only, not the running session's price. The distance is still measured from the live price." },
+      { kind: "data", text: "A Swing round 2 night with no qualifying stock now says why each read stock did not qualify, and how many price charts had no bar for that session, so a missed night's cause can be found." },
+      { kind: "fix", text: "The options explorer's put/call by open interest now counts a contract Nasdaq shows as \"--\" as none open, as the options card does, so expiries where a fifth or more of the contracts show \"--\" get a ratio instead of \"not enough open-interest data\", and the explorer's totals match the card's." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Skipped sessions say why",
     changes: [
       { kind: "fix", text: "When the Explosive record skips a session it now stores how many charts were read and why, instead of nothing." },
