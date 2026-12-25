@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Free sources, round 3: Kalshi's archive settles markets that left the live list before they were graded, and old results are asked again each day",
+    changes: [
+      { kind: "fix", text: "Kalshi markets that Kalshi moved to its archive before the site graded them are now settled from the archive by the grader's own rule, so the records that name them can be graded instead of waiting for good." },
+      { kind: "data", text: "Each day a sample of stored results 30 to 200 days old is asked again on both exchanges and any difference is listed for review; nothing is changed by the check." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Data end to end, round 5: the Macro tab names the next income and GDP release times again, the 10-year yield check compares on FRED's own date",
     changes: [
       { kind: "fix", text: "The Macro tab names the next personal income and GDP release times again after each month's release; for the last days of every month it showed none." },
