@@ -204,6 +204,13 @@ export async function warmSrc1(until: number, deps: S1Deps = {}, jobs: readonly 
       short = true;
     } else parts.push(v.readAt != null && Date.parse(v.readAt) >= at - 1000 ? `${job.name} read` : `${job.name} up to date`);
   }
+  // src4 (register 2026-12-25-src4-sleeper-props-pre-kickoff-forward): the pre-kickoff Sleeper snapshot on the Props
+  // lines, from the store only, right after this turn's reads (a few database rows; never an outside request).
+  if (deps.sql && (!only || only.includes("sleeper")) && until - Date.now() > 3000) {
+    const m = await import("./src4/sleeper-props.server.ts");
+    const now = deps.now ?? Date.now();
+    parts.push(`${await m.writeSleeperProps(deps.sql, { now })}${await m.gradeSleeperProps(deps.sql, now)}`);
+  }
   return `free sources round 1${short ? " partial" : ""}: ${parts.join("; ")}`;
 }
 

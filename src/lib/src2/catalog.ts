@@ -47,4 +47,12 @@ export const S2_SOURCES: readonly S2Source[] = [
   },
 ];
 
+/**
+ * src4 (2026-12-25): MOS is dead on this host. The dry probe (2026-12-25T13:01Z) read the API's product type list:
+ * 338 types, none of MAV, MEX, MET, NBS, NBE, NBH, ECS or ECX; the API's OpenAPI document (71 routes, read again
+ * 2026-12-25) has no other model-guidance route. The brief forbids another host for it, so the reader never asks
+ * again, whatever the switch says. The code stays for the record of what was tried; the reader is retired.
+ */
+export const MOS_RETIRED = "retired: api.weather.gov lists no MOS or blend text product (dry probe 2026-12-25T13:01Z, 338 types, none of MAV/MEX/MET/NBS/NBE/NBH/ECS/ECX)";
+
 export const s2ById = (id: string): S2Source | undefined => S2_SOURCES.find((s) => s.id === id);

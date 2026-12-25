@@ -205,16 +205,34 @@ test("the switch: off until src2-on (markers, no request), while the forward rec
   const calls: Call[] = [];
   const { sql, kv } = fakeSql();
   const f = fakeFetch((url) => (url.includes("/LAX/latest") ? latestBody(KLAX_12Z) : new Response("{}", { status: 404 })), calls);
-  const line = await m.warmSrc2(Date.now() + 120_000, { sql, fetch: f });
+  // The reader as src2 built it (src4 retired it from the job; the code path is kept and still tested here).
+  const mosJob = [{ name: "GFS MOS", budgetMs: 25_000, run: (d: Parameters<typeof m.loadMos>[0]) => m.loadMos(d) as Promise<never> }];
+  const line = await m.warmSrc2(Date.now() + 120_000, { sql, fetch: f }, mosJob);
   assert.match(line, /readers off until the dry probe/);
   assert.match(line, /cflmi-ue/);
   assert.equal(calls.length, 0);
   assert.equal((kv.get("feed:s2-mos") as { data: unknown }).data, null);
   await m.setSrc2Mode(true, { sql });
   assert.equal(await m.src2On({ sql }), true);
-  const on = await m.warmSrc2(Date.now() + 120_000, { sql, fetch: f });
+  const on = await m.warmSrc2(Date.now() + 120_000, { sql, fetch: f }, mosJob);
   assert.match(on, /^free sources round 2: GFS MOS read/);
   assert.equal(calls.length, MOS_STATIONS.length);
+});
+
+test("src4: GFS MOS is retired: the job asks nothing even with the switch on, and the marker says why", async () => {
+  const m = await import("../src2.server.ts");
+  const { MOS_RETIRED } = await import("./catalog.ts");
+  const calls: Call[] = [];
+  const { sql, kv } = fakeSql();
+  const f = fakeFetch(() => latestBody(KLAX_12Z), calls);
+  assert.equal(m.S2_JOBS.length, 0);
+  await m.setSrc2Mode(true, { sql });
+  const line = await m.warmSrc2(Date.now() + 120_000, { sql, fetch: f });
+  assert.match(line, /^free sources round 2: GFS MOS retired/);
+  assert.match(line, /cflmi-ue/, "the forward record still runs in this job");
+  assert.equal(calls.length, 0);
+  assert.equal((kv.get("feed:s2-mos") as { off: string }).off, MOS_RETIRED);
+  assert.match(MOS_RETIRED, /338 types/);
 });
 
 test("the dry probe: types, then locations, then one bulletin, nothing stored; a missing type asks nothing more", async () => {
