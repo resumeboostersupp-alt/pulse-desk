@@ -9,6 +9,19 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Data end to end, round 2: the bitcoin check pairs prices read at the same time, stock flags counted in trading sessions, one Volume-times-usual figure, futures on Live after the settle",
+    changes: [
+      { kind: "data", text: "The daily Bitcoin cross-check with Kraken now compares the two prices read closest in time, and says so when it could not compare, instead of quietly skipping a run." },
+      { kind: "fix", text: "On Screen everything, a stock outside the nightly scan now counts its usual move and its 3-month high and low in market sessions, so a missing day no longer stretches the window." },
+      { kind: "fix", text: "Volume × usual on the Screener is now one figure for every stock, the day's volume against the 20 sessions before it." },
+      { kind: "data", text: "The Volume spikes list no longer counts a stock's usual volume across a missing session, and keeps a day that lacks only its high or low." },
+      { kind: "fix", text: "After a future's session ends, its Live tile shows the day's move from the settlement, as the Futures board does." },
+      { kind: "fix", text: "Today's Open buying windows card now says its signals passed their tests but have not yet earned a place in Best plays, and shows which close it is as of." },
+      { kind: "fix", text: "A bet closing more than two months out now shows the day it closes in New York, not the next day." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Two new sources declared on their lane",
     changes: [
       { kind: "fix", text: "Sleeper and RocketLaunch.Live are declared on the feeds lane, so the health page does not list them as unknown hosts." },
