@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Model portfolio: honest wording with one month scored",
+    changes: [
+      { kind: "fix", text: "With only one month scored, the model portfolio says there is no margin of error until a second month is scored, and names the month that was written late." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Buy signals, round 9: one check shows every buy record's grading path, honest wording with one month scored, the options explorer counts unusual strikes like the card",
     changes: [
       { kind: "fix", text: "The model portfolio and Picks records no longer show a margin of error of 0.00% after their first scored month; with one month they say no margin can be worked out until a second month is scored." },
