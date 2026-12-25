@@ -150,6 +150,8 @@ import { ownCallWord, weatherShownPick } from "@/lib/stack";
 import { TodayReadings } from "@/components/today-readings";
 import { BoardTab, ForwardScoreboard } from "@/components/board";
 import { BuyingWindowsTab, BuyingWindowsToday, type WindowZone } from "@/components/buying-windows";
+import { TodayBestPlays } from "@/components/uiux9/today-best-plays";
+import { frameUnderHeader } from "@/lib/uiux9/lead";
 import { AlertsPoller, BuyFlipWatcher } from "@/components/alerts-poller";
 import { HOME_EVENT, HOME_KEY, canBeHome, homeTabOf } from "@/lib/home-tab";
 import { WatchSync } from "@/components/watch-sync";
@@ -1539,6 +1541,19 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
   // tabs12: Crypto's first line, which coins read BUY today (the same cells as the Signal column: symbol or id).
   const coinItems = useMemo(() => (tab === "crypto" ? (board ?? []).filter((quote) => quote.kind === "crypto").map((quote) => ({ show: quote.symbol, keys: [quote.id, quote.symbol] })) : []), [board, tab]);
   const stripSymbols = useMemo(() => (board ?? []).filter((quote) => quote.kind === tab && (!needle || quote.symbol.toLowerCase().includes(needle) || quote.name.toLowerCase().includes(needle))).map((quote) => quote.symbol), [board, needle, tab]);
+  // uiux9 item 4 (focus G3, framing before the answer): on the market page (once a market is open), the Screener and the
+  // Bets pages, the How-to-read row and the Signals strip sit under the page's own header instead of above it.
+  const frameUnder = frameUnderHeader(tab, !!selected);
+  const frameNode = frameUnder ? (
+    <>
+      <HowToRead tab={tab} />
+      {isStripTab(tab) ? (
+        <Suspense fallback={<section aria-label="Signals firing" className="card mb-4"><Fold hintLine summary="Signals firing on this page (–)" hint="reading…"><span /></Fold></section>}>
+          <SignalsStrip tab={tab} symbols={tab === "markets" && selected ? [selected.symbol] : null} />
+        </Suspense>
+      ) : null}
+    </>
+  ) : null;
   // uiux7 B: the side list opens on the watched names, then US stocks, then the world (side-list-order.ts).
   const quoteGroupsAll: Array<[string, Quote[]]> = sideListGroups(shownQuotes, watch.map((w) => w.id));
   // tabs9: each group shows its first rows (and the open market); a typed filter or "Show all" shows every row.
@@ -1733,6 +1748,8 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
       // reach (nextlevel bet 3): My day is Today's first section; the "What holds up" strip is its own card (proof builder).
       { tab: "today", id: "myday", title: "My day", node: <MyDay onGo={(t) => go(t as Tab)} onOpenSymbol={(symbol) => openMarket({ id: symbol, symbol, name: symbol, kind: "equity", price: 0, change: 0 })} /> },
       { tab: "today", id: "action", title: "What the tested rule says now", node: <ActionBoard portfolio={portfolio} onGo={go} /> },
+      // uiux9 (owner yes 2026-12-25): Today's lead card shows Best plays only; the open windows follow it.
+      { tab: "today", id: "bestplays", title: "Best plays", node: <TodayBestPlays onGo={() => go("windows")} /> },
       { tab: "today", id: "windows", title: "Open buying windows", node: <BuyingWindowsToday onGo={() => go("windows")} onOpen={openWindow} /> },
       { tab: "today", id: "buybet", title: "What to buy and bet on", node: <Suspense fallback={<PartLoading name="What to buy and bet on" rows={4} />}><TopPicksToday onGo={() => go("buy")} /></Suspense> },
       { tab: "today", id: "changed", title: "What changed", node: <WhatChangedToday /> },
@@ -1800,7 +1817,8 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
       { tab: "exploder", id: "whatmoves", title: "What moves stocks most", cap: true, node: <Suspense fallback={<PartLoading name="What moves stocks most" rows={8} />}><WhatMovesStocks /></Suspense> },
       // Owner 2026-12-07 ("hide anything similar"): the research panels sit in one closed fold at the bottom.
       { tab: "exploder", id: "research", title: "Research behind this tab", pinnable: false, node: (
-        <Fold summary="Research behind this tab" hint="the signals tested, the exploder study and the research map" className="rounded-xl border border-border bg-surface">
+        // uiux9 item 5: built the first time it opens (Explosive › Research was the site's heaviest first render, 36,083 words).
+        <Fold lazy summary="Research behind this tab" hint="the signals tested, the exploder study and the research map" className="rounded-xl border border-border bg-surface">
           <Suspense fallback={<PartLoading name="Research behind this tab" />}>
             <div className="space-y-4"><ExplosiveV3 /><ExploderStudy /><ExplosiveResearch /></div>
           </Suspense>
@@ -2062,7 +2080,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
         {/* tabs1: a part of a merged tab shows its family's parts above it (Bets: Kalshi, Polymarket, Both exchanges). */}
         <FamilyBar tab={tab} onGo={go} />
         {/* Plain reading: three sentences on how to read the page, the Simple / Detailed switch and the glossary, on every tab. */}
-        <HowToRead tab={tab} />
+        {!frameUnder && <HowToRead tab={tab} />}
         {/* Pages whose own content starts with a card get the shared page header (round 2): name, one line, group. */}
         {shell ? <TabShell tab={tab} label={tabLabel} /> : (<>
         {DESK_HEADED[tab] && (
@@ -2073,7 +2091,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
           // under it moved 74 px down (0.805 of markets@phone's 2.0 layout shift in the live check of f9861f49). Its closed
           // line now holds the place while the board is read.
           <section aria-label="Signals firing" className="card mb-4" data-strip-hold><Fold hintLine summary="Signals firing on this page (–)" hint="reading…"><span /></Fold></section>
-        ) : isStripTab(tab) && (tab !== "markets" || selected) ? (
+        ) : isStripTab(tab) && (tab !== "markets" || selected) && !frameUnder ? (
           // uiux7: the strip's code loads late; the same closed line holds its place so the page under it does not jump
           // (the page body moved 44 px down at about 1.2 s on a market page, layout shift 0.31 on SPY).
           <Suspense fallback={<section aria-label="Signals firing" className="card mb-4"><Fold hintLine summary="Signals firing on this page (–)" hint="reading…"><span /></Fold></section>}>
@@ -2296,6 +2314,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
           <div className="mb-2"><CopyNote at={copies.screener ?? null} /></div>
           {failedNote([["screener", "stock scan"]])}
           <Screener
+            frame={frameNode}
             failed={!screener && !!feedFailed.screener}
             breakout={<Suspense fallback={<PartLoading name="Breakout watchlist" />}><BreakoutWatchlist onOpen={openBreakout} /></Suspense>}
             result={screener}
@@ -2341,11 +2360,11 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
           <SourcesPage />
         ) : tab === "bets" ? (
           // bets4: the coverage mood board belongs to the Events sub-tab and mounts with it (live check page weight).
-          <Suspense fallback={<PartLoading name="Kalshi vs Polymarket" rows={8} screen />}><BetsPage onOpenTests={() => go("report")} eventsExtra={<div className="mt-4"><Suspense fallback={<PartLoading name="Coverage mood across bets" rows={6} />}><BetMoodBoard /></Suspense></div>} /></Suspense>
+          <Suspense fallback={<PartLoading name="Kalshi vs Polymarket" rows={8} screen />}><BetsPage frame={frameNode} onOpenTests={() => go("report")} eventsExtra={<div className="mt-4"><Suspense fallback={<PartLoading name="Coverage mood across bets" rows={6} />}><BetMoodBoard /></Suspense></div>} /></Suspense>
         ) : tab === "kalshi" ? (
-          <Suspense fallback={<PartLoading name="Kalshi" rows={8} screen />}><BetsPage key="kalshi" only="kalshi" onOpenTests={() => go("report")} /></Suspense>
+          <Suspense fallback={<PartLoading name="Kalshi" rows={8} screen />}><BetsPage key="kalshi" only="kalshi" frame={frameNode} onOpenTests={() => go("report")} /></Suspense>
         ) : tab === "polymarket" ? (
-          <Suspense fallback={<PartLoading name="Polymarket" rows={8} screen />}><BetsPage key="polymarket" only="polymarket" onOpenTests={() => go("report")} recordExtra={<div className="mt-4"><PolymarketHistory /></div>} /></Suspense>
+          <Suspense fallback={<PartLoading name="Polymarket" rows={8} screen />}><BetsPage key="polymarket" only="polymarket" frame={frameNode} onOpenTests={() => go("report")} recordExtra={<div className="mt-4"><PolymarketHistory /></div>} /></Suspense>
         ) : tab === "works" ? (
           <Suspense fallback={<PartLoading name="What passed a test" rows={8} screen />}><WorksPage now={portfolio} onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })} /></Suspense>
         ) : tab === "catalysts" ? (
@@ -2530,6 +2549,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
                         {selected.kind === "equity" && <MarketstackLiveLine symbol={selected.id} other={{ price: headPrice, asOf: headPrint?.asOf ?? null }} />}
                         {/* stocks6 (owner 2026-12-14): every Marketstack figure held for this listing: company, history, splits, dividends, fund holdings. */}
                         {selected.kind === "equity" && <MarketstackFacts symbol={selected.id} />}
+                        {frameNode ? <div className="mt-3" data-frame-under-header="">{frameNode}</div> : null}
                         {/* dataaudit M27: an id no source knows drew a page of dashes and "Upstream 404". */}
                         {(() => {
                           const notFound = seriesError && /\b404\b/.test(seriesError) && !seriesHere && !board?.some((q) => q.id === selected.id) ? (
@@ -4685,7 +4705,7 @@ function PremarketSection({ premarket, names, onOpen }: { premarket: ScreenerRes
 }
 
 type ScreenSort = "size" | "z" | "d1" | "d5" | "d20" | "volume";
-function Screener({ result, onOpen, onOpenAny, breakout, failed = false }: { result: ScreenerResult | null; /** tabs32: the scan's read failed (the note above says when and why), so it is not "Loading…" for good. */ failed?: boolean; onOpen: (market: Found, price: number, change: number) => void; onOpenAny: (row: SnapRow) => void; /** The breakout watchlist, drawn by the desk; it sits in its own sub-tab (nav2). */ breakout?: ReactNode }) {
+function Screener({ result, onOpen, onOpenAny, breakout, failed = false, frame }: { /** uiux9 item 4: How to read and the Signals strip, under this page's header. */ frame?: ReactNode; result: ScreenerResult | null; /** tabs32: the scan's read failed (the note above says when and why), so it is not "Loading…" for good. */ failed?: boolean; onOpen: (market: Found, price: number, change: number) => void; onOpenAny: (row: SnapRow) => void; /** The breakout watchlist, drawn by the desk; it sits in its own sub-tab (nav2). */ breakout?: ReactNode }) {
   const [order, setOrder] = useState<ScreenSort>("size");
   // The heavy-volume list for the same session, so a flagged row can show its volume against usual (one stored read).
   const fetchSpikes = useServerFn(loadSpikes);
@@ -4793,6 +4813,7 @@ function Screener({ result, onOpen, onOpenAny, breakout, failed = false }: { res
           ) : null}
         </Fold>
       </section>
+      {frame}
 
       <ViewBar />
       <View k="every"><Suspense fallback={<PartLoading name="Every listed stock" rows={8} />}><EveryStock onOpen={(symbol, name) => onOpen({ s: symbol, n: name, sec: "", ind: "", cap: 0 }, 0, 0)} /></Suspense></View>
