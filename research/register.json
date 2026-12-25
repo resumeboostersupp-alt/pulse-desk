@@ -10725,6 +10725,24 @@
       "passRule": "None: procedural.",
       "display": "No page wording changes; the record's counts leave a voided tie out.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-24-models2-nfl-favourite-tie-void' (amendment)."
+    },
+    {
+      "id": "2026-12-25-models2-injury-report-pre-kickoff-read",
+      "registered": "2026-12-25",
+      "registeredAt": "2026-12-25T03:52Z",
+      "family": "models2-2026-12-24",
+      "planItem": "Owner YES 2026-12-25 (models2 brief): a second injury-report read about 90 minutes before kickoff, same host, one more request on game days, through the pacer; registered as a new version because it changes a registered input.",
+      "newVersionOf": "2026-12-08-nfl-injury-benefit-forward (inj-v1) for its INPUT TIMING only: inj-v1's data line reads the injury report 'as read by the NFL desk's core loader, at most every 6 hours'. Every rule, test, pass rule, placebo and the version string inj-v1 of the estimate are unchanged.",
+      "claim": "FORWARD, two cells. (1) DESCRIPTIVE: on each NFL game day (New York date with an unplayed kickoff), the share of pre-kickoff reads that found a report differing from the one the core loader last read (any player's report_status or practice_status changed in the latest week), and the injury-benefit rows whose status changed with it. (2) inj-v1's own test and pass rule, applied on its own to the rows whose final write came from a pre-kickoff read (detail.reportRead.kind 'pre-kickoff').",
+      "why": "inj-v1 rows are rewritten each collector turn until one hour before kickoff, but the report they read can be up to 6 hours old; a game-day status change (a player ruled out on the day) then misses the row. The owner approved one more request on game days. What was seen before this entry: the release asset time of nflverse's injuries_2026.csv.gz (2026-12-24T17:01:18Z, one read of GitHub's release listing; inj-v1's comment says near 07:00Z as checked 2026-12-08), the loader code, and no injury-benefit row's outcome.",
+      "data": "From the deploy carrying the read. ONE request per New York game day: the injuries file alone (injuries_<season>.csv.gz, github.com, the host the core loader already reads) through politeFetch, when the day's first unplayed kickoff is 90 to 125 minutes ahead and no pre-kickoff read was made in that span; the collector runs every 30 minutes, so the read lands 90 to 125 minutes before that kickoff. Not when github.com is paused by any of the three loaders; a refusal pauses github.com for a day exactly as the core loader's does, never a retry, never another host. It replaces only the stored report (report, injuryWeek) in kv nfl-desk-core, records preKickoff {at, changed, week} and clears the injury step's 55-minute turn so its next turn reads it; the core's other figures stay as last read. Rows written by the injury step from then carry detail.reportRead {kind 'core' or 'pre-kickoff', at}.",
+      "test": "Cell (1) is counted, never judged. Cell (2) uses inj-v1's test word for word on its own rows. At inj-v1's judgement its cell leaves out rows with detail.reportRead.kind 'pre-kickoff'; rows without the field are inj-v1's as written.",
+      "passRule": "Cell (2) is judged at inj-v1's own time (60 graded cases for (a) or the grading after 2027-02-15) with inj-v1's bars, and is TOO FEW TO TELL below 20 cases.",
+      "expected": "EXPECTED ANSWER, written first: (1) the pre-kickoff read finds a changed report on at most a third of game days (nflverse rewrites the file about once a day, and on Sundays the newest file is usually the one read that morning); (2) TOO FEW TO TELL by 2027-02-15 (the regular season ends 2027-01-03; few rows' final write follows a changed pre-kickoff report).",
+      "kill": "The window (90 to 125 minutes before the day's first kickoff), one request per game day and the host never change for this entry; a change is a new entry.",
+      "costs": "At most one request a game day to github.com (the injuries file, about 110 KB gzipped), through the pacer.",
+      "display": "No page change. The NFL tab's injury section keeps its wording; the read time shown is the core's.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-25-models2-injury-report-pre-kickoff-read' (running)."
     }
   ]
 }
