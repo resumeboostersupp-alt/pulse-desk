@@ -275,9 +275,10 @@ export type ExchangeRequests = {
    */
   hourByPath: Array<{ share: string; path: string; n: number }>;
   /**
-   * audit22: the last day's refusals by share and shape, most first, at most 15. The note "an exchange refused a
-   * request" (Kalshi in the 02:00Z and 05:00Z bets windows on 2026-12-25, hours after audit21's
-   * book walk shipped) did not say which request it was, so whether the walk was refused could not be read.
+   * audit22: the last day's refusals by share and shape, most first, at most 15. The day held 11 to 16 Kalshi refusals in
+   * the reads of 2026-12-24 (the last at 05:37Z and 11:38Z) and 3 at 07:00Z on 2026-12-25 (the last at 05:08Z), and the
+   * note "an exchange refused a request" did not say which request it was, so whether the book walk was refused could
+   * not be read.
    */
   refusedByPath: Array<{ share: string; path: string; n: number }>;
   /** audit22: the requests of the callers that name themselves (CALLERS), by caller and shape, over the day and the last hour. */

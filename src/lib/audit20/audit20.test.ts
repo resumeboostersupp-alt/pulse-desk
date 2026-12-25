@@ -294,7 +294,8 @@ test("the gap record logs a ladder by what its pairs on offer lock in as one ord
   assert.deepEqual(ladderLogRow({ gap: 0.03, net: 0.01, shares: null, locked: null }), { profit: 0.01, outlay: 0.97 });
   assert.equal(ladderLogRow({ gap: 0.01, net: -0.01, shares: 10, locked: -0.1 }), null);
   assert.equal(ladderLogRow(null), null);
-  assert.match(read("src/lib/bets.server.ts"), /const row = ladderLogRow\(gap\.live\);/);
+  // audit22 (register 2026-12-25-audit22-gap-record-at-100): the record's ladder is capped at 100 pairs first.
+  assert.match(read("src/lib/bets.server.ts"), /const row = ladderLogRow\(recordLadder\(gap\.live\)\);/);
 });
 
 // ------------------------------------------------------------------ Edges: the 11:30Z bets window replays as cut short
