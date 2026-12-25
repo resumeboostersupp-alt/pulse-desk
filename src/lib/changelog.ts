@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Free sources, round 2: the Chicago Fed unemployment forecast parses, NWS station forecast bulletins wired in (off until checked)",
+    changes: [
+      { kind: "fix", text: "The Chicago Fed's real-time unemployment forecast is read from the table the bank actually publishes (one row per release), so the Economy card and unemployment questions can show it once switched on; its hover now names the release and the week its data end." },
+      { kind: "data", text: "Station high and low temperature questions can show NOAA's GFS MOS guidance for the same station and date beside the blend's figure, once the National Weather Service route is confirmed." },
+      { kind: "model", text: "A new forward record turns the Chicago Fed's forecast into a chance on each monthly unemployment rung and grades it against the price from the exchange's own settlement; it is not shown as this site's chance unless its registered test passes." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Model portfolio: honest wording with one month scored",
     changes: [
       { kind: "fix", text: "With only one month scored, the model portfolio says there is no margin of error until a second month is scored, and names the month that was written late." },
