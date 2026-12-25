@@ -128,6 +128,17 @@ export const Route = createFileRoute("/api/collect")({
             if (step === "rules") return Response.json(await (await import("@/lib/audit23/gap-eras.server")).readGapRules(await getSql()), { headers: { "cache-control": "no-store" } });
             return Response.json({ ok: false, why: "step is settle or rules" }, { status: 400 });
           }
+          // audit24: read-only check, database window only. step=bars: the stored Under $10 charts' missing NYSE sessions
+          // (the bars the stock bar parser drops when Yahoo leaves a volume empty), judged by closes_daily, and the
+          // registered records that parser feeds (audit24/bar-gaps.server.ts; register 2026-12-25-audit24-bar-volume-gaps).
+          if (params.get("only") === "audit24") {
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, why: "outside the database window" }, { status: 409 });
+            const { getSql } = await import("@/lib/db");
+            const step = params.get("step") ?? "";
+            if (step === "bars") return Response.json(await (await import("@/lib/audit24/bar-gaps.server")).readBarGaps(await getSql()), { headers: { "cache-control": "no-store" } });
+            return Response.json({ ok: false, why: "step is bars" }, { status: 400 });
+          }
           if (params.get("only") === "db-audit") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/db-audit.server")).auditDatabase(await getSql())); }
           // The owner's single retry of OCC after a refusal (see retryOccOnce): one read, a new refusal is recorded again.
           if (params.get("only") === "occ-retry") {

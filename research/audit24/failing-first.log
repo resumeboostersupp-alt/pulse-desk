@@ -1,0 +1,20 @@
+# audit24: src/lib/audit24/audit24.test.ts on main's feed-cadence.ts and collect.ts (5b2d94fe), before the fixes
+✖ an owner-paused feed says it is paused by the owner and not asked, never 'paused after a refusal ... asked again a day after it'
+✖ the feeds sentence counts owner pauses apart from refusals
+✔ sessions in a span follow the NYSE calendar: weekends and Christmas are not sessions
+✔ the newest bar is behind when it is older than the read's last closed session (20 minutes settled)
+✔ the tally counts missing sessions per store and lists every pair for the second store
+✔ every record the trace names is a registered entry
+✔ b1 drops a bar with a good close and no volume; b2 keeps it with its volume not known
+✔ b2 reads exactly as b1 when every bar has a volume, and for kinds whose bars need none
+✔ the proposed parser is wired to nothing: only this round's test imports it
+✖ the bars route reads the context store and closes_daily with selects only, and answers inside the window only
+ℹ tests 10
+ℹ pass 7
+ℹ fail 3
+    actual: 'feed:eia-weekly: paused after a refusal 3 hours ago; asked again a day after it.',
+    expected: /after a refusal|asked again/,
+    actual: undefined,
+    expected: 2,
+    actual: '',
+    expected: /tickWindowOpen\(new Date\(\)\)/,
