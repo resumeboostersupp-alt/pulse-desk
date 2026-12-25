@@ -3,7 +3,7 @@
 import type { Sql } from "@/lib/db";
 import { strictPairsSql } from "../bet-gap-sql.ts";
 import { CLAIM_VERSION, MODEL } from "../bets14/stance-edge.ts";
-import { fillFreePlaces, MISSES_KEY, placesNote, STANCE_MARKETS_COUNT_SQL, STANCE_MARKETS_SQL, STANCE_TICK_HOURS, STANCE_TICKS_ON, type MissStore, type StanceMarket } from "./stance-ticks.ts";
+import { fillFreePlaces, gaveUp, MISSES_KEY, placesNote, STANCE_MARKETS_COUNT_SQL, STANCE_MARKETS_SQL, STANCE_TICK_HOURS, STANCE_TICKS_ON, type MissStore, type StanceMarket } from "./stance-ticks.ts";
 
 /** weak7: the strategy step's miss record (kv stance-ticks-misses), or null. */
 export async function readMisses(sql: Sql): Promise<MissStore | null> {
@@ -26,8 +26,11 @@ export async function readStanceMarkets(sql: Sql, now: number): Promise<{ kalshi
     if (!Number.isFinite(known)) continue;
     const entry = r.entry_ms == null ? null : Number(r.entry_ms);
     if (r.venue === "kalshi" || r.venue === "polymarket") {
-      const miss = misses?.[r.venue]?.[String(r.id)]?.[0];
-      out[r.venue].push({ venue: r.venue, id: String(r.id), known, ticked: r.ticked === true, exitQuoted: r.exit_quoted === true, entryAt: entry != null && Number.isFinite(entry) ? entry : null, ...(typeof miss === "number" && miss > 0 ? { misses: miss } : {}) });
+      const e = misses?.[r.venue]?.[String(r.id)];
+      const miss = e?.[0];
+      // weak8: the last miss's reason and whether the market gave its place up for good.
+      const why = e?.[2] === "ended" || e?.[2] === "not open" || e?.[2] === "one-sided" || e?.[2] === "absent" ? e[2] : undefined;
+      out[r.venue].push({ venue: r.venue, id: String(r.id), known, ticked: r.ticked === true, exitQuoted: r.exit_quoted === true, entryAt: entry != null && Number.isFinite(entry) ? entry : null, ...(typeof miss === "number" && miss > 0 ? { misses: miss } : {}), ...(why ? { missWhy: why } : {}), ...(gaveUp(e) ? { gaveUp: true } : {}) });
     }
   }
   return out;

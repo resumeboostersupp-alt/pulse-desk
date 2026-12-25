@@ -212,7 +212,7 @@ export async function collectStrategy(sql: Sql, deadline = Date.now() + 30000, d
     const ticks: Array<{ venue: string; id: string; bid: number | null; ask: number | null; bid_size: number | null; ask_size: number | null; pair: string }> = [];
     // weak3 (W2): with the switch on, the free places of the two quote requests below carry the markets the bet stories
     // named (entry hour first); off, nothing changes. Never a new request: the same one per exchange.
-    const { STANCE_TICKS_ON, fillFreePlaces, nextMisses, MISSES_KEY } = await import("./weak3/stance-ticks.ts");
+    const { STANCE_TICKS_ON, fillFreePlaces, nextMisses, missWhyOf, MISSES_KEY } = await import("./weak3/stance-ticks.ts");
     const story = (deps.stanceTicks ?? STANCE_TICKS_ON) ? await import("./weak3/stance-ticks.server.ts").then((m) => m.readStanceMarkets(sql, now)).catch(() => null) : null;
     // Kalshi: one request for every ticker.
     const kBase = [...new Set([...pairs.map((p) => p.k), ...tracked.kalshi])].filter((id) => /^[A-Za-z0-9._-]{1,80}$/.test(id)).slice(0, 100);
@@ -221,10 +221,14 @@ export async function collectStrategy(sql: Sql, deadline = Date.now() + 30000, d
     const kIds = [...kBase, ...kStory];
     let kAnswered = false;
     let pAnswered = false;
+    // weak8 (W2): each answered market as the exchange gave it, so a story market's miss records why (missWhyOf).
+    const kSeen = new Map<string, Record<string, unknown>>();
+    const pSeen = new Map<string, Record<string, unknown>>();
     if (kIds.length) {
       const got = await get(`${KALSHI}/markets?limit=100&tickers=${kIds.map(encodeURIComponent).join(",")}`);
       kAnswered = got != null;
       for (const m of ((got?.body as { markets?: Array<Record<string, unknown>> } | null)?.markets ?? [])) {
+        if (m && typeof m.ticker === "string") kSeen.set(m.ticker, m);
         if (!m || (m.status !== "active" && m.status !== "open")) continue;
         const id = String(m.ticker ?? "");
         ticks.push({ venue: "kalshi", id, bid: unitOf(m.yes_bid_dollars), ask: unitOf(m.yes_ask_dollars), bid_size: sizeOf(m.yes_bid_size_fp), ask_size: sizeOf(m.yes_ask_size_fp), pair: pairOf.get(`kalshi|${id}`) ?? "" });
@@ -239,6 +243,7 @@ export async function collectStrategy(sql: Sql, deadline = Date.now() + 30000, d
       const got = await get(`${GAMMA}/markets?limit=100&${pIds.map((id) => `id=${encodeURIComponent(id)}`).join("&")}`);
       pAnswered = got != null;
       for (const m of Array.isArray(got?.body) ? (got!.body as Array<Record<string, unknown>>) : []) {
+        if (m && m.id != null) pSeen.set(String(m.id), m);
         if (!m || m.closed === true || m.active === false) continue;
         const id = String(m.id ?? "");
         if (typeof m.conditionId === "string") condition.set(id, m.conditionId);
@@ -253,8 +258,9 @@ export async function collectStrategy(sql: Sql, deadline = Date.now() + 30000, d
     if (story && (kAsked.length || pAsked.length)) {
       const two = (venue: string) => new Set(ticks.filter((t) => t.venue === venue && t.bid != null && t.ask != null).map((t) => t.id));
       const { readMisses } = await import("./weak3/stance-ticks.server.ts");
-      let m = nextMisses(await readMisses(sql), "kalshi", kAsked, two("kalshi"), now);
-      m = nextMisses(m, "polymarket", pAsked, two("polymarket"), now);
+      const whyOf = (venue: "kalshi" | "polymarket", ids: readonly string[], seen: Map<string, Record<string, unknown>>) => new Map(ids.map((id) => [id, missWhyOf(venue, seen.get(id))] as const));
+      let m = nextMisses(await readMisses(sql), "kalshi", kAsked, two("kalshi"), now, whyOf("kalshi", kAsked, kSeen));
+      m = nextMisses(m, "polymarket", pAsked, two("polymarket"), now, whyOf("polymarket", pAsked, pSeen));
       await kvSet(sql, MISSES_KEY, m).catch(() => undefined);
     }
     if (ticks.length) {
