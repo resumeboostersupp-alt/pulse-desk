@@ -118,17 +118,19 @@ test("A4 dilution: a split between the two counts says 'split, can't compare', n
 
 const fc = (type: "C" | "P", strike: number, bid: number, ask: number, oi: number | null): FlowContract => ({ id: `X${type}${strike}`, expiry: "2027-01-15", type, strike, bid, ask, last: null, volume: 10, openInterest: oi, iv: null, change: null }) as FlowContract;
 
-test("A5 options explorer: put/call open interest needs 80% coverage; missing is missing, not 0", () => {
+test("A5 options explorer: Nasdaq's \"--\" open interest counts as none open, as the options card counts it (sig10)", () => {
   const half = [fc("C", 10, 1, 1.1, 100), fc("P", 10, 1, 1.1, null), fc("C", 11, 0.5, 0.6, 50), fc("P", 11, 1.5, 1.6, null)];
   const [s] = expiryStats(half, 10, "2026-12-07", 0.04);
   assert.equal(s.oiCoverage, 0.5);
-  assert.equal(s.callOi, null);
-  assert.equal(s.putOi, null);
+  // Before (mathfix A5, the 80% rule of Alpaca's snapshots): null and "not enough open-interest data".
+  assert.equal(s.callOi, 150);
+  assert.equal(s.putOi, 0);
   const full = half.map((c) => ({ ...c, openInterest: c.openInterest ?? 20 }));
   const [t] = expiryStats(full, 10, "2026-12-07", 0.04);
   assert.equal(t.callOi, 150);
   assert.equal(t.putOi, 40);
-  assert.match(src("../components/options-explorer.tsx"), /not enough open-interest data/);
+  assert.equal(expiryStats([], 10, "2026-12-07", 0.04).length, 0);
+  assert.doesNotMatch(src("../components/options-explorer.tsx"), /not enough open-interest data/);
 });
 
 test("A8 straddle: priced at the spot (interpolated, or less the in-the-money leg's exercise value)", () => {

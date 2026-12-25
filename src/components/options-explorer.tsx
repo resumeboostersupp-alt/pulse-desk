@@ -213,9 +213,9 @@ export function OptionsExplorer({ initial }: { initial?: string }) {
               <span className="font-mono">{stat && stat.callVolume > 0 ? (stat.putVolume / stat.callVolume).toFixed(2) : "–"}</span>
               <span className="text-muted"> · OI </span>
               {stat && stat.callOi != null && stat.putOi != null ? (
-                <span className="font-mono">{stat.callOi > 0 ? (stat.putOi / stat.callOi).toFixed(2) : "–"}</span>
+                <span className="font-mono" title={stat.oiCoverage < 1 ? `${Math.round((1 - stat.oiCoverage) * 100)}% of this expiry's contracts show "--" for open interest on Nasdaq, counted as none open, as the options card counts them.` : undefined}>{stat.callOi > 0 ? (stat.putOi / stat.callOi).toFixed(2) : "–"}</span>
               ) : (
-                <span className="text-muted" title={stat ? `Open interest is read for ${Math.round(stat.oiCoverage * 100)}% of this expiry's contracts; a ratio needs at least 80%.` : undefined}>not enough open-interest data</span>
+                <span className="text-muted">no contracts</span>
               )}
             </span>
           </div>

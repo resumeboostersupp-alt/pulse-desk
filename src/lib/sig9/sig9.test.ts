@@ -71,6 +71,19 @@ test("the card's put/call by open interest still reads Nasdaq's '--' as none ope
   assert.equal(card.ratios.pcOi, Math.round((card.ratios.putOi / card.ratios.callOi) * 1000) / 1000);
 });
 
+test("sig10: the explorer's put/call by open interest reads Nasdaq's '--' as the card does, so their totals agree on SOFI", async () => {
+  const { expiryStats } = await import("../options-explorer.ts");
+  const all = JSON.parse(read("src/lib/__fixtures__/nasdaq-option-chain-SOFI-all-2026-12-06.json"));
+  const chain = parseNasdaqChain(all, "SOFI")!;
+  const card = buildCard({ chain, today: "2026-12-04", ivHistory: [], prevOi: null, prevOiDay: null, prevSkew: null, earnings: null });
+  const stats = expiryStats(chain.contracts, chain.spot ?? 30, "2026-12-04", 0.04);
+  // Before: every expiry under 80% with a figure read "not enough open-interest data" (callOi null).
+  assert.ok(stats.every((x) => x.callOi != null && x.putOi != null), "no expiry blanked");
+  assert.ok(stats.some((x) => x.oiCoverage < 0.8), "the fixture holds an expiry the 80% rule blanked");
+  assert.equal(stats.reduce((a, x) => a + x.callOi!, 0), card.ratios.callOi);
+  assert.equal(stats.reduce((a, x) => a + x.putOi!, 0), card.ratios.putOi);
+});
+
 // ------------------------------------------------------------------ G2: the grade gates, pure
 
 test("session gates in the graders' order; month gates from the next month-end", () => {

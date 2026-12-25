@@ -24,7 +24,7 @@
 // Display only: nothing here feeds a pick, a score or a registered test.
 import { daysBetween, maxPain, midOf, type FlowContract } from "./options-flow.ts";
 import { impliedVolStyled, optionPrice, type ExerciseStyle } from "./american-option.ts";
-import { OI_MIN_SHARE, spotStraddle } from "./options-chain.ts";
+import { spotStraddle } from "./options-chain.ts";
 import type { Filters, UnusualRow } from "./options-unusual.ts";
 import { isUnusualStrike } from "./options-card.ts";
 
@@ -153,7 +153,7 @@ export type ExpiryStat = {
   contracts: number;
   callVolume: number;
   putVolume: number;
-  /** Open interest by side; null unless at least OI_MIN_SHARE (80%) of the expiry's contracts carry it (missing is missing, never 0). */
+  /** Open interest by side, a contract Nasdaq prints as "--" counted as none open (0), as the options card counts it; null only for an expiry with no contracts. */
   callOi: number | null;
   putOi: number | null;
   /** Share of the expiry's contracts with open interest read. */
@@ -207,10 +207,13 @@ export function expiryStats(contracts: readonly FlowContract[], spot: number, to
     });
     const atSpot = spotStraddle(points, spot);
     const sum = (t: "C" | "P", f: (c: FlowContract) => number) => list.filter((c) => c.type === t).reduce((a, c) => a + f(c), 0);
-    // Open interest only when at least 80% of the expiry's contracts carry it (the options chain's rule): a missing
-    // figure is missing, not 0, so a put/call ratio from a half-read expiry is not shown.
+    // sig10 (brief item 3): this chain is always Nasdaq's, where a contract with no open-interest figure prints "--"
+    // and reads as none open (sig9 on the saved SOFI chain: 193 of 945 "--", 171 of them quoted, 13 traded that day; new
+    // strikes hold no open interest at the prior close). So it counts as 0, as the options card's put/call by open
+    // interest does (options-card.ts). Before, the 80% rule of Alpaca's snapshots (options-chain.ts OI_MIN_SHARE)
+    // blanked the ratio on a chain like SOFI's (79.6% carry a figure). oiCoverage still says how many carry one.
     const oiCoverage = list.length ? list.filter((c) => c.openInterest != null).length / list.length : 0;
-    const oiOk = list.length > 0 && oiCoverage >= OI_MIN_SHARE;
+    const oiOk = list.length > 0;
     out.push({ expiry, dte, contracts: list.length, callVolume: sum("C", (c) => c.volume), putVolume: sum("P", (c) => c.volume), callOi: oiOk ? sum("C", (c) => c.openInterest ?? 0) : null, putOi: oiOk ? sum("P", (c) => c.openInterest ?? 0) : null, oiCoverage, atmStrike, atmIv: iv, straddle: atSpot?.dollars ?? null, straddleAtStrike, straddleMethod: atSpot?.method ?? null, maxPain: maxPain(list) });
   }
   return out;
