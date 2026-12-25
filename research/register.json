@@ -10832,6 +10832,20 @@
       "lookahead": "None: the books are the ones on offer at the check.",
       "expected": "Written first: no cross or ladder row logged after the deploy has an outlay of 100 dollars or more (100 pairs at under a dollar each); a pair or ladder at 100 or fewer logs exactly as before; rows over 100 log fewer dollars than the whole walk would have, apart from at most a cent a leg of Kalshi's round-up on the part-taken stretch; the count of cross and ladder spells is unchanged by the cap (a walk that pays at all pays on its first 100 pairs unless its money sits only past the 100th pair, which I expect at most once a week). No outcome is predicted.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-25-audit22-gap-record-at-100' (amendment, descriptive)."
+    },
+    {
+      "id": "2026-12-25-audit22-gap-fields-at-sets",
+      "registered": "2026-12-25",
+      "registeredAt": "2026-12-25T07:08Z",
+      "planItem": "audit22 formulas (round 11 of 40; owner yes 2026-12-25, item D: log fields at their sets; a field eaten on one set but paying at its sets is never logged now). Amendment to a descriptive record (no pass or fail).",
+      "amends": "2026-12-06-h10-gap-sightings (as amended through 2026-12-25-audit22-gap-record-at-100): which one-winner fields the regular gap check logs and the dollars and outlay written for them (gap_log kind 'field', copied to arb_sightings).",
+      "defect": "A field was logged only when ONE set (a No on every outcome, each its own one-contract order) paid after fees, at that one-set figure times the sets on offer. Kalshi rounds each order's fee up to the cent once an order, so a field bought as one order a leg of its sets can pay while one set is eaten by the round-up: such a field was never logged, and a logged field's dollars were understated. This is the understatement audit20 removed for ladders. The page has shown the field at its sets (bets-strategy.ts fieldAtSets) since audit17.",
+      "rule": "A field whose live check knows its sets (the smallest bid size across its legs, two or more) is logged by fieldAtSets on its sets, at most 100 (2026-12-25-audit22-gap-record-at-100): each leg one order of that many contracts at the published fee, the dollars that many sets lock in, and the outlay that many sets of Noes and fees cost. It is logged when those dollars are above zero. A field with one set or no known size (Polymarket's listing gives none) is logged as before, by the one-set figure.",
+      "effective": "Checks after a deploy carrying this entry. Spells already written stay as written.",
+      "unchanged": "Cross pairs and ladders (2026-12-25-audit22-gap-record-at-100), the field selection, the fees, the check's cadence, the spell rule, the table, the reading on 2027-03-06 and every other record.",
+      "lookahead": "None: the bids and their sizes are the ones on offer at the check.",
+      "expected": "Written first: field spells rise or stay, never fall, at the same quotes, and a field with 2 to 100 sets logs dollars at least its old one-set figure times its sets (one round-up an order is never more than one a contract); new field rows are rare: the gap check's fields.eatenOnOne was 0 of 33 stored fields at 07:00Z on 2026-12-25, so I expect at most a few field spells a week that the old rule would have missed. No outcome is predicted.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-25-audit22-gap-fields-at-sets' (amendment, descriptive)."
     }
   ]
 }
