@@ -21,7 +21,7 @@
 // Where a figure cannot be read, the row says why in words (whyText).
 import { newestJump } from "./ratings4/newest-jump.ts";
 import { cleanBars, cardReading, factsOf, indicatorRule, verdictOf, verdictRank, type DayBar, type Reading, type VerdictCode } from "./signals/asset-signal.ts";
-import { sessionMetrics } from "./screens.ts";
+import { sessionMetrics, Z_MIN_MOVES } from "./screens.ts";
 import { verdictWord } from "./rating-words.ts";
 import { badRunDays } from "./marketstack.ts";
 import { SPIKE, spikeDaysOut } from "./formulas2/spikes.ts";
@@ -297,6 +297,8 @@ export type Measured = {
   reason: string | null;
   /** signals1: the session missing just before the newest close, when there is one (then the day move and × usual are not read). */
   gap?: string | null;
+  /** sig11: when z is not read although the day move is, how many of the 20 sessions before hold a stored move (usualMoveCount). */
+  zMoves?: number;
 };
 
 /**
@@ -428,6 +430,7 @@ export function measurePack(pack: Pack | null, spy: readonly DayBar[], confirmed
     out.z = mv.ret1 == null ? null : m.z;
     out.high63 = m.high63;
     out.low63 = m.low63;
+    if (out.z == null && mv.ret1 != null) out.zMoves = usualMoveCount(days, closes);
   }
   out.relVol = relVolOf(days, bars.map((b) => b.volume));
   const f = factsOf(bars, "equity", spy);
@@ -463,6 +466,31 @@ export const gapText = (missing: string, spike = false) =>
     : `No close stored for ${missing}, the session before the newest close, so the day move and × usual are not shown (they would span two sessions).`;
 
 export const FLAT_TEXT = "No × usual: the price did not move in the 20 sessions before, so there is no usual move to compare with.";
+/**
+ * sig11 (G4, live screener audit 2026-12-25: FMFG, KAIKY and TKPHF said "the price did not move" while their stored
+ * closes moved): × usual is also not read when fewer than Z_MIN_MOVES of the 20 sessions before hold a stored
+ * close-to-close move (screens.ts sessionMetrics). That is a short record, not a flat price, and is said as such.
+ */
+export const fewMovesText = (n: number) =>
+  `No × usual: only ${n} of the 20 sessions before have a stored move (a close on the session and on the one before it; ${Z_MIN_MOVES} needed), so the usual move is not measured.`;
+/** The words for a row whose × usual is not read although its day move is: flat, or too few stored moves. */
+export const noZText = (zMoves: number | null | undefined) => (zMoves != null && zMoves < Z_MIN_MOVES ? fewMovesText(zMoves) : FLAT_TEXT);
+/**
+ * sig11: how many of the 20 NYSE sessions before the newest close hold a stored move (a close on that session and on
+ * the session before it), counted the way sessionMetrics counts the moves its usual-move figure needs. `days`
+ * ascending, as `closes`.
+ */
+export function usualMoveCount(days: readonly string[], closes: readonly number[]): number {
+  const n = days.length;
+  if (!n) return 0;
+  const at = new Map<string, number>();
+  for (let i = 0; i < n; i++) if (closes[i] > 0) at.set(days[i], closes[i]);
+  const back: string[] = [days[n - 1]];
+  for (let k = 1; k <= 21; k++) back.push(previousSession(back[k - 1]));
+  let moves = 0;
+  for (let k = 1; k <= 20; k++) if (at.has(back[k]) && at.has(back[k + 1])) moves++;
+  return moves;
+}
 /** ratings2: the moves a row leaves empty although it has a close, in words (never a silent blank). */
 export const movesText = (names: readonly string[]) => (names.length ? `No ${names.join(" and ")} move: no close is stored for the session it starts from.` : "");
 

@@ -1,0 +1,10 @@
+# sig11: src/lib/sig11/sig11.test.ts run on refs/remotes/origin/main d6546e31 (with this round's two new pure modules, dollar-check.ts and first-read.ts, copied in; the main code unchanged).
+# 3 of 6 fail on main: the two 'no x usual' words tests and the first Best buys grade read. The dollar volume tests pass on main: they pin that the stored figure equals the convention.
+✖ a listing whose stored closes moved but lack most of the 20 sessions before is not called flat (2.034958ms)
+✖ a flat price over 20 complete sessions keeps the flat words (0.65975ms)
+✔ the audit's dollar volume equals the stored figure's convention, and names the readings that cross a line (1.399208ms)
+✔ a window with fewer than 5 volumes reads its newest session, as the stored figure does (0.120459ms)
+✖ the first Best buys grade read: the grade, the placebo, the pool's base rate and the card's words, before and after the grade (967.0165ms)
+✔ the judged cell's words on and after the judge date (1.694667ms)
+ℹ tests 6
+ℹ pass 3

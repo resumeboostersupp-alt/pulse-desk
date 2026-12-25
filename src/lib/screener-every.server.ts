@@ -20,7 +20,7 @@ import { lastClosedSession, previousSession, sessionsBetween } from "./nyse-cale
 import { prevNoteText } from "./prev-close.ts";
 import type { DayBar, Reading, VerdictCode } from "./signals/asset-signal.ts";
 import {
-  FLAT_TEXT, LEFT_OUT_TEXT, MOVE_AS_OF_SLACK, movesText, sessionMoves, LONG_RANGE, ORDER_SQL, RANGE52_SPAN_DAYS, readingText, SHORT_RANGE, addDay, bandOf, cleanEveryQuery, dollarVolume, exchangeOf, kindOf, leftOutReason, liquidityRead, measurePack, mergePack, normaliseSymbol, parseSparkSeries, shownRank, whereOf, withNewestRead, whyText, gapText,
+  noZText, LEFT_OUT_TEXT, MOVE_AS_OF_SLACK, movesText, sessionMoves, LONG_RANGE, ORDER_SQL, RANGE52_SPAN_DAYS, readingText, SHORT_RANGE, addDay, bandOf, cleanEveryQuery, dollarVolume, exchangeOf, kindOf, leftOutReason, liquidityRead, measurePack, mergePack, normaliseSymbol, parseSparkSeries, shownRank, whereOf, withNewestRead, whyText, gapText,
   type Band, type EveryQuery, type ExchangeId, type Kind, type LeftOut, type Liquidity, type Pack,
 } from "./screener-every.ts";
 import { OUTSIDE_RECORD_NOTE, outsideRecord, sectorOfSic } from "./screener-scan.ts";
@@ -507,7 +507,7 @@ function rowOfBase(u: UniRow, ctx: Ctx, pack: Pack | null, scanDay: { day: strin
       why: [m.jump ? jumpWhy(m.jump) : whyText({ bars: m.bars, source: u.price_source, inScan: false, hasVerdict: m.verdict != null, hasZ: m.z != null || m.high63 != null, everySessions: ctx.gate.every, firstDay: pack?.d[0] ?? null, day: m.day }), m.gap ? gapText(m.gap, !!m.spikes?.includes(m.gap)) : null,
         // ratings2: a move that the number of stored closes would allow, and a missing session holds back.
         m.jump ? null : movesText([m.ret5 == null && m.bars > 5 ? "5-session" : "", m.ret20 == null && m.bars > 20 ? "20-session" : ""].filter(Boolean)),
-        m.z == null && m.ret1 != null && m.high63 != null ? FLAT_TEXT : null].filter(Boolean).join(" ") || null,
+        m.z == null && m.ret1 != null && m.high63 != null ? noZText(m.zMoves) : null].filter(Boolean).join(" ") || null,
       ...ev(m.day), range52: round(m.range52, 4), high52: m.high52, reason: m.reason && outsideRecord(pack) ? `${m.reason} ${OUTSIDE_RECORD_NOTE}` : m.reason,
     };
   }

@@ -100,7 +100,13 @@ export async function screenerAudit(sql: Sql, o: { n?: number; symbols?: readonl
     const shown = rows.map((r) => shownOf({ ...r, day: r.day_text ?? r.day }));
     const bars = await barsFor(sql, shown);
     const audited: Audited[] = shown.map((r) => auditRow(r, bars.get(r.symbol)?.bars ?? [], spyBars, bars.get(r.symbol)?.from ?? "none"));
-    return { of: audited.length, columns: tally(audited), off: audited.filter((a) => a.off.length).map((a) => ({ symbol: a.symbol, inScan: a.inScan, bars: a.bars, off: a.off, why: shown.find((r) => r.symbol === a.symbol)?.why ?? null })), symbols: audited.map((a) => a.symbol) };
+    // sig11 (G4): the stored dollar volume and its liquidity line from each row's own stored pack (sig11/dollar-check.ts).
+    const dollarVol = await part(async () => {
+      const [{ readPacks }, { dvCheckRow, dvTally }] = await Promise.all([import("../screener-every.server.ts"), import("../sig11/dollar-check.ts")]);
+      const packs = await readPacks(sql, shown.map((r) => r.symbol));
+      return dvTally(rows.map((r) => dvCheckRow({ symbol: String(r.symbol), dollarVol: num(r.dollar_vol), dvBasis: (r.dv_basis as string | null) ?? null, liquidity: (r.liquidity as string | null) ?? null }, packs.get(String(r.symbol))?.pack ?? null)));
+    });
+    return { of: audited.length, columns: tally(audited), dollarVol, off: audited.filter((a) => a.off.length).map((a) => ({ symbol: a.symbol, inScan: a.inScan, bars: a.bars, off: a.off, why: shown.find((r) => r.symbol === a.symbol)?.why ?? null })), symbols: audited.map((a) => a.symbol) };
   };
 
   const presets = async () => {
