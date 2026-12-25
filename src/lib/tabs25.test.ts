@@ -12,7 +12,8 @@ const desk = comp("desk.tsx");
 test("the price book's header has one shape before and after the board: its title takes the row, its late lines hold a place", () => {
   const head = desk.slice(desk.indexOf('data-book-head=""') - 40, desk.indexOf("How these prices update"));
   assert.match(head, /<div className="w-full" data-book-head="">/);
-  assert.match(head, /min-h-\[10rem\] sm:min-h-\[3\.75rem\]" data-book-lead="">/);
+  // tabs44: 13rem on a phone, the lead's height once its movers are full-size taps.
+  assert.match(head, /min-h-\[13rem\] sm:min-h-\[3\.75rem\]" data-book-lead="">/);
   assert.match(head, /disabled=\{!sectorList\.length\}/, "the sector list is drawn before its sectors are known");
   assert.match(head, /<span className=\{loading( \|\| \(error && !total\))? \? "invisible" : undefined\}[^>]*><CsvButton /, "the CSV button's place is kept");
   assert.doesNotMatch(head, /streamNote/, "the changing stream note is in the fold, not above the table");
