@@ -211,6 +211,14 @@ async function collectCrowd(sql: Sql): Promise<string> {
   // models2: a row the challenger is silent on says why (oursNwsWhy), and every row names the version (nwsV), so the
   // forward count can tell a missing NWS figure from a plumbing fault before the 2027-02-15 judgement.
   const { models1Params } = await import("@/lib/models1/params");
+  // models3: the price-free challenger wx-ens-v1 (register 2026-12-25-models3-weather-voices-ensemble-forward): the
+  // centre at the mean of the forward log's stored shifted NBM, shifted HRRR and NWS figures for the station-day,
+  // written at or before this write (src/lib/models3/weather-ens.ts). One store read; no request.
+  const { ensChallenger, ensFields, ensVoicesOf } = await import("@/lib/models3/weather-ens");
+  const fwdRows = await sql<{ subject: string; slot: string; made_at: string; detail: unknown }>`
+    select subject, slot::text as slot, to_char(made_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as made_at, detail from estimates
+    where kind = 'weather-fwd' and slot >= ${day} and made_at <= ${new Date(writeAt).toISOString()}::timestamptz`.catch(() => []);
+  const ensVoicesFor = (station: string, date: string) => ensVoicesOf(fwdRows, station, date);
   for (const city of await loadWeather().catch(() => [])) {
     for (const forecast of city.days) {
       const obs = obsChallenger(city, metarKv.rows.find((m) => m.station === city.station) ?? null, metarKv.at, writeAt);
@@ -219,11 +227,12 @@ async function collectCrowd(sql: Sql): Promise<string> {
       // standard-time date, not the UTC date) are written down (audit M1).
       if (forecast.settled || forecast.day <= city.today) continue;
       const nws = nwsChallenger(city, forecast, writeAt);
+      const ens = ensChallenger(city, forecast, ensVoicesFor(city.station, forecast.day), writeAt);
       for (const row of forecast.rows) {
         // Only an agreed price is written down for grading; a wide quote is not one. audit14: each row names when its
         // forecast and its station correction were read (the board keeps both between reads: audit14/weather-inputs.ts).
         if (row.loose || !soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
-        rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Weather", title: `${city.place} ${city.kind}, ${forecast.day}`, label: row.label, ours: row.ours, oursRaw: row.oursRaw ?? null, correctedBy: city.shift != null ? "cli-store" : null, forecastAt: city.inputs?.forecastAt ?? null, correctionAt: city.inputs?.correctionAt ?? null, hoursLeft: hoursTo(row.closes!), b: sayFor("Weather").b, oneWinner: true, priceAt: city.readAt ?? null, ...(obs.rows.get(row.ticker) ?? { oursObs: null }), ...(nws.rows.get(row.ticker) ?? { oursNws: null }), ...(nws.rows.has(row.ticker) ? {} : { oursNwsWhy: nws.why ?? "no range for this contract" }), nwsV: models1Params.weather.version })]);
+        rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Weather", title: `${city.place} ${city.kind}, ${forecast.day}`, label: row.label, ours: row.ours, oursRaw: row.oursRaw ?? null, correctedBy: city.shift != null ? "cli-store" : null, forecastAt: city.inputs?.forecastAt ?? null, correctionAt: city.inputs?.correctionAt ?? null, hoursLeft: hoursTo(row.closes!), b: sayFor("Weather").b, oneWinner: true, priceAt: city.readAt ?? null, ...(obs.rows.get(row.ticker) ?? { oursObs: null }), ...(nws.rows.get(row.ticker) ?? { oursNws: null }), ...(nws.rows.has(row.ticker) ? {} : { oursNwsWhy: nws.why ?? "no range for this contract" }), nwsV: models1Params.weather.version, ...ensFields(ens, row.ticker) })]);
       }
     }
   }

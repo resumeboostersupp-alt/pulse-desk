@@ -198,6 +198,9 @@ export const KIND_LINKS: Readonly<Record<string, { pause?: string; steps?: reado
   "m5-range": { steps: ["range record"] },
   "m5-stock-ranges-day": { steps: ["range record"] },
   "props-book": { steps: ["grade props book"] },
+  // models3 (register 2026-12-25-models3-props-injury-late-forward): written by the "nfl injury" step after each game
+  // day's pre-kickoff read; each row takes its ticker's graded crowd row's result inside "grade nfl injury".
+  "props-inj-late": { steps: ["grade nfl injury"], note: "Graded from the same contract's crowd row once the exchange has settled it (models3/props-late.server.ts), inside the step \"grade nfl injury\"." },
   "props-agree": { steps: ["grade props agree"] },
   "btc15": { steps: ["grade btc"] },
   "game": { steps: ["grade nfl"] },

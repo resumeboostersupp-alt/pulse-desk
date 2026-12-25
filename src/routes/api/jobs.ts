@@ -83,6 +83,10 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 (2026-12-22-ratings5-insider-cluster-forward; kv ratings6-insider-record).
 //   /api/jobs?mode=learn2-laggard-grade           learn2: grades each list 120 sessions on against SPY, keeps the live record
 //                                                 (kv learn2-laggard-record) and judges once when due; write window only.
+//   /api/jobs?mode=models3-tie-void[&write=1]   models3: the one NFL tie row graded a miss before the tie rule, voided by
+//                                                 that rule (owner YES 2026-12-25); dry unless write=1, idempotent; database window.
+//   /api/jobs?mode=models3-check                 models3: read only. The tie void's plan, the late Props injury rows, wx-ens-v1's
+//                                                 rows, the buy records' first grade sessions and the swing/spark misses.
 //   /api/jobs?mode=sig6-on-time                   sig6: read-only, each buy-side forward record's slots against the cut-off
 //                                                 before the session or month its grade starts from, and session slots dated
 //                                                 on a day with no session (2026-12-24-sig6-monthly-on-time); database window only.
@@ -835,6 +839,19 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, { sig7Check }] = await Promise.all([import("@/lib/db"), import("@/lib/sig7/check.server")]);
             return Response.json(await sig7Check(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "models3-tie-void" || modeArg === "models3-check") {
+            // models3 (2026-12-25): the one tie row's void under the registered tie rule (owner YES, item A; register
+            // 2026-12-25-models3-nfl-tie-row-void), dry unless write=1, and the round's read-only check. Store only;
+            // inside the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const { getSql } = await import("@/lib/db");
+            const sql = await getSql();
+            const out = modeArg === "models3-tie-void"
+              ? await (await import("@/lib/models3/tie-void.server")).tieVoidRun(sql, { write: params.get("write") === "1" })
+              : await (await import("@/lib/models3/check.server")).models3Check(sql);
+            return Response.json(out, { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "sig6-on-time" || modeArg === "sig6-liquidity") {
             // sig6 (2026-12-24-sig6-monthly-on-time): were the buy-side records' rows written before the prices they are
