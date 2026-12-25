@@ -5,7 +5,7 @@ improvement. Find all weakness each time and fix them", and "include our buy rat
 
 - Brief: models2-brief.md (items 1 to 8, from research/models1/audit.md's ranked list).
 - Branch builder/models2, started on origin/main b105324d (models1 and weak7 deployed: /api/version served b105324d at
-  23:01Z), rebased onto 7464dc05 (sig8-a changelog).
+  23:01Z), rebased onto 7464dc05 (sig8-a changelog), then onto 68521cd7 (audit21-a changelog) as builder/models2-r3.
 - Not advice: no orders, no sizing.
 
 ## Reads
@@ -14,7 +14,8 @@ improvement. Find all weakness each time and fix them", and "include our buy rat
 |---|---|---|
 | `/api/version` | 23:01:28Z | build b105324d |
 | The whole `estimates` table, through `/api/jobs?backup=page&table=estimates` (read-only, cron secret) | 23:01:34Z to 23:02:36Z, database window, `date -u` checked first | 19 pages, 90,708 rows; kept outside the repository |
-| READ2_PLACEHOLDER | | |
+| The `estimates` rows after id 685733, same route | 2026-12-25 04:00:00Z to 04:00:09Z, database window, `date -u` checked first | 1 page, 1,270 rows (ids 686226 to 698311, written 12-24 23:08Z to 12-25 03:38Z); kept outside the repository |
+| GitHub's release listing for nflverse `injuries` (`gh api`, the host the NFL desk already reads) | 2026-12-25 03:47Z | one listing: `injuries_2026.csv.gz` updated 2026-12-24T17:01:18Z |
 | The committed season file `src/lib/nfl-season.ts` (through week 15) | | committed data |
 
 Not done:
@@ -30,7 +31,7 @@ Not done:
    split was computed. Its expected answer, written first, against what came:
    - (1) oursNws on 80% or more of Weather rows since the deploy: **not yet readable** at 23:01Z (no Weather row has been
      written by the new build: the 37 Weather rows since 16:00Z were all written by the build before it, none has the
-     `oursNws` key). READ2_EXPECT1
+     `oursNws` key). Read again at 04:00Z: the 41 Weather rows written by the models1 build (40 at 00:08Z, 1 at 02:38Z, all for 12-25) carry the key; **28 of 41 (68%) have a chance: wrong, below 80%**. The 13 silent rows are every contract of two stations (Miami 6, KXHIGHTBOS 6: no NWS centre stored) and the one NYC low contract first written at 02:38Z while the other four, written at 00:08Z, have a chance. Why each is silent cannot be read: no reason is stored (W2, fixed by upgrade 6; W17). Of the 28: 0 equal to our own chance, 0 equal to the price.
    - (2) no duplicate ticker-day, no late stamp, no tie with the price, no version stamp missing: **right on the first
      three** (0 duplicate ticker-days in 14,412 crowd rows; 0 inputs stamped after the write; 0 challenger chances equal
      to the price); **wrong on the fourth**: no challenger field carries a version stamp (fixed for wx-nws-v1, upgrade 6).
@@ -52,6 +53,15 @@ Not done:
      Hits of the likeliest range: NBM 25 to 36 of 77, HRRR 12 to 14, crowd 38. Mean shift +1.23 F (NBM), +3.05 F (HRRR).
 3. **`2026-12-24-models2-nfl-favourite-tie-void`** (procedural amendment). From the grader change on, a game that ends
    level is void on the "likelier team" rows.
+4. **`2026-12-25-models2-injury-report-pre-kickoff-read`** (owner YES 2026-12-25; registered 03:52Z, before the read
+   existed). A new input-timing version of `2026-12-08-nfl-injury-benefit-forward` (inj-v1), whose data line reads the
+   report "as read by the core loader, at most every 6 hours". Rule, test, pass rule and the estimate's version string
+   are unchanged. Two cells: (1) counted, never judged: how often the game-day read finds a changed report; (2) inj-v1's
+   own test on the rows whose final write came from the game-day read (`detail.reportRead.kind` 'pre-kickoff'), apart
+   from inj-v1's cell.
+   - **Expected answer, written first: (1) a changed report on at most a third of game days; (2) TOO FEW TO TELL by
+     2027-02-15.** Seen before it: the asset time above, and no injury row's outcome.
+   - It does not change weak4's oursInj (written at the daily crowd write, not before kickoff): W5 stands.
 
 Each has its test-ledger row. Nothing is scored. No older entry was re-scored, no verdict or bar moved, no frozen
 record edited (wx-fwd-shift-v1 is written beside the frozen voice, whose figure, spread, pick and quoted chance are
@@ -78,7 +88,7 @@ New this round (descriptive, no verdict):
 | Explode-next chances (c4-explode, 25% move by the report) | 27 rows, 5 days | said 3.2%, happened 3.7% (1 of 27); Brier 0.0367 against 0.0359 for its base factor alone: too few |
 | Best buys, Opportunities, Buy signal, wide screener, Undervalued, model portfolio | 0 graded sessions | first Best buys and Opportunities 5-session grades after the 2026-12-30 close; Buy signal and screener at 20 sessions (from 2027-01-13) |
 
-## Upgrades (9; honestly fewer than 10)
+## Upgrades (10)
 
 "Before" for upgrades 3 to 7 is research/models2/failing-first.log: 5 of the round's 11 tests fail on main's files; all 11
 pass on the branch.
@@ -94,6 +104,7 @@ pass on the branch.
 | 7 | feature | The Props card says when the player histories behind our chances lack finished games | the season record sat at week 12 from 12-01 to 12-20 (models1: cost 0.0026 Brier) and neither the card nor the rows said so; the rows stored the week only from 12-23 | the board counts the finished games (more than two days ago, the daily health item's rule) the season record lacks (`seasonBehind`), each Props row stores `seasonMissing`, and the card (desk.tsx, uiux8's file: models2-desk-props-age.patch) adds one line only when games are missing |
 | 8 | data | Which buy ratings and indicators have a forward record that can be read yet | "first grade after 12-30" | 36 day-list kinds: none written before its session's close, no duplicate list for a session; no buy list graded; three graded indicator records read above (options flow, explode-next): too few days; swing2-top20-day missed 3 sessions (12-16, 12-17, 12-23) |
 | 9 | data | The Model tab's and model portfolio's words match their verdicts | models1 fixed one ("sharper") | all 520 test-ledger rows read: 90 carry "beats", "passed" or similar; every one is phrased as the question ("Whether ... beats") or names a part that did pass; the model portfolio's "its history test did not pass" matches NO EDGE |
+| 10 | feature | The NFL injury news reads the injury report once more on each game day, about 90 minutes before the first kickoff (owner YES) | the report behind the injury rows could be up to 6 hours old at the one-hour freeze; a player ruled out on the day missed the row | one request a game day (the injuries file alone, through politeFetch, github.com only) 90 to 125 minutes before the day's first kickoff replaces only the stored report and records `preKickoff {at, kickoff, changed, week}`; the injury step takes its turn at once; its rows store `reportRead {kind, at}`; a refusal pauses github.com for a day, no retry. Tests: src/lib/models2/pre-kickoff.test.ts (4) |
 
 ## Weaknesses found (fixed or not, and why)
 
@@ -115,6 +126,11 @@ pass on the branch.
 | W14 | Unusual call volume | beat SPY 36% of 151 | 2 signal days | too few days; read again at 10 days |
 | W15 | Kalshi rules text | No read-only route to the stored rules (bet_rules) | backup.ts table list | not changed: the tie amendment does not need it; a read route would be a new data path |
 | W16 | Buy records | None graded | 0 sessions | by design until 12-30; first read in round 3 or 4 |
+| W17 | wx-nws-v1 | Silent on 13 of its first 41 rows (two whole stations and one late-listed contract), reasons not stored | 04:00Z read | the reason is stored from the deploy (upgrade 6); read the reasons in round 3 |
+| W18 | NFL injury news (inj-v1) | The report behind a row could be up to 6 hours old at the freeze | loader code (CORE_KEEP_MS 6 h) | **fixed forward** (upgrade 10, registered first) |
+| W19 | NFL desk core loader | Its own five-file read uses plain fetch, not the pacer (the injury section's reads do use politeFetch) | nfl-data.server.ts loadNflCore | not changed: out of this round's scope and it already pauses on any refusal; next round |
+| W20 | inj-v1 judging | tally() does not yet set the game-day-read rows apart | nfl-injury.ts tally | not needed until inj-v1 is judged (60 cases or 2027-02-15); next round, before any judgement |
+| W21 | Code comment | nfl-injury.server.ts says nflverse rewrites the injuries file near 07:00 UTC; the asset read 03:47Z was updated 17:01Z | release listing | not changed (comment only); the game-day read does not depend on it |
 
 ## Dry-run routes (integrator, after deploy, inside the window, with the cron secret)
 
@@ -132,6 +148,12 @@ pass on the branch.
    the collector's run note `nfl graded N` counts it.
 4. Props: the Props board answer carries `seasonBehind: { missing: 0, oldestKickoff: null, days: null }` while the
    season record is current; each new Props crowd row stores `seasonMissing: 0`.
+5. NFL game-day read (upgrade 10): on the next game day (2026-12-27; first kickoff about 18:00Z), the collector's
+   note line is unchanged (kv is not served by the backup route, so the store's `preKickoff` is not read directly).
+   `/api/jobs?backup=page&table=estimates&after=["<newest id>"]` after 16:40Z should show `nfl-injury-benefit` rows for
+   that day's games with `made_at` after the read and `detail.reportRead: { kind: "pre-kickoff", at }`, `at` between
+   15:55Z and 16:30Z (the 16:07Z collector run, normally); rows written before it show `kind: "core"`. If the read
+   failed, every row stays `kind: "core"` and nothing more is asked that day.
 
 Nothing here writes on a dry route.
 
@@ -139,8 +161,9 @@ Nothing here writes on a dry route.
 
 1. NFL: the one tie (Baltimore at Pittsburgh, 13 to 13, 2026-12-20) stays graded a miss in the store. May the integrator
    re-mark that one row void (one update, listed in the amendment)? Without a yes it stays as stored.
-2. Standing, not acted on: a second injury-report read about 90 minutes before kickoff (models1's question). W5 shows
-   the injury challenger's judged cell fills at about 2 rows a slate without it.
+2. Answered YES 2026-12-25 and done (upgrade 10, registered first). Left for the owner: weak4's Props injury challenger
+   (oursInj) is written at the daily crowd write, so this read does not reach it; moving that challenger's write later
+   would be a new entry. Should round 3 register one?
 
 ## Not verified
 
@@ -151,7 +174,9 @@ Nothing here writes on a dry route.
 - Kalshi's own NFL tie rule (not read; see W15).
 - The in-sample replay of the shifted voices uses rows the settler graded; at the 17Z write the newest settled day is
   usually D-3, so forward n is about 18 to 20, not 21.
-- READ2_NOTVERIFIED
+- The game-day injury read has run only against the fake GitHub in its tests; its first real read is on 2026-12-27.
+- The clock-ahead pass of the 442 related files on the final head.
+- Why the 13 wx-nws-v1 rows were silent (no reason stored before upgrade 6).
 
 ## Skipped as low value
 
@@ -170,14 +195,26 @@ Nothing here writes on a dry route.
 3. swing2-top20-day and explosive-spark-day missing sessions (W10, W11): read their run notes, hand the cause to the
    swing and explosive tracks.
 4. Unusual call/put volume and explode-next at 10 signal days (W13, W14).
-5. Props: if the owner says yes to the second injury read, register an injury challenger v2 judged on all rows.
+5. NFL: read the first game day's `preKickoff` record and rows (dry route 5); set inj-v1's tally apart by `reportRead` (W20); put the core loader's read through the pacer (W19).
 6. Weather: our centre is 0.37 F worse than the price's at the same 15Z write; read wx-nws-v1's first forward counts
    and, at 2027-01-15, its running count (counts only).
 7. A read-only route to the stored rules text (bet_rules), if any other rule question comes up.
 
 ## Checks
 
-CHECKS_PLACEHOLDER
+- failing-first: research/models2/failing-first.log (5 of the first 11 tests fail on main's files, all pass on the branch);
+  src/lib/models2/pre-kickoff.test.ts (4) cannot run on main (its module is new) and passes on the branch.
+- Related tests (scripts/related-tests.mjs: 442 files, 37 batches of 12), on the branch rebased onto 458e0c57, with
+  scripts/no-real-fetch.mjs: 3,380 pass, 1 fail: ux1.test.ts "stage B ... well under a second" (5.1 s against a 3 s
+  bar at load about 40; it passed 11/11 alone in the earlier round and is not touched by this branch). The clock-ahead
+  pass was still running at hand-back (see Not verified).
+- After the final rebase onto 68521cd7 (audit21's appends kept on both sides of register.json and test-ledger.ts): the
+  focused set (models2, pre-kickoff, nfl-data.server, nfl-injury, nfl-injury.server, test-ledger, register checks,
+  fetch-guard, weak4 forward counts) both ways; see the report.
+- node scripts/narrow-tsc.mjs: exit 0 (17 files).
+- Personal-information grep of the diff (campbell|abbott|/Users/|gmail): 0 hits.
+- e2e2-spikes-ledger.patch: `git apply --check` passes on top of this branch; not applied.
+- models2-desk-props-age.patch: `git apply --check` passes on main 458e0c57.
 
 ## Changelog lines
 
@@ -185,4 +222,5 @@ CHECKS_PLACEHOLDER
 - model: The forward weather log's NBM and HRRR forecasts now also carry a version corrected by each one's own recent miss at the station, with its spread widened to that miss; it is recorded on future rows only, never uses the exchange price, and is judged against the uncorrected forecast on 31 March.
 - feature: The Props card now says when the player histories behind our chances lack finished games, and how many, so a stale season record can no longer go unnoticed as it did from 1 to 20 December.
 - data: Each Weather row now says why the Weather Service challenger gave no chance when it gives none, and names its version, and the challengers' counts now include that challenger.
+- feature: On each NFL game day the injury news now reads the injury report once more, about 90 minutes before the first kickoff, so a player ruled out that day reaches the record; it is one extra request a game day to the same source.
 - data: A new audit checked every price-free challenger's stored rows for duplicates, late inputs and copies of the price (none found), and showed that writing the Weather rows later in the day would not close the gap to the exchange price.
