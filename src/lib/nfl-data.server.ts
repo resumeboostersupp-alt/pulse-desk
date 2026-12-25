@@ -18,10 +18,11 @@
 import { NFLVERSE_BASE, parseCsv, seasonFor } from "./outside/nflverse-usage.ts";
 import { gamesFromRows, teamGamesFromRows, type Game, type QbRef, type TeamGame } from "./nfl-game-model.ts";
 import {
-  buildCore, csvSink, depthSink, startersOf, exchangePrices, forwardTally, forwardWrite, injurySink, parseWeather, weatherTargets, weatherUrl,
+  buildCore, csvSink, depthSink, startersOf, exchangePrices, forwardTally, forwardWrite, injurySink, latestInjuries, parseWeather, weatherTargets, weatherUrl,
   type BetRow, type DepthChart, type ExchangePrice, type ForwardRow, type ForwardTally, type Injury, type NflCore, type RowSink, type Weather,
 } from "./nfl-data.ts";
 import { nflGameResults } from "./nfl-game-results.ts";
+import { preKickoffDue, reportChanges } from "./models2/pre-kickoff.ts";
 import { clvSummary } from "./nfl-clv.ts";
 import { anchoredFor, anchoredTally, anchoredWrite, type Anchored, type AnchoredRow, type AnchoredTally } from "./nfl-anchored.ts";
 
@@ -48,7 +49,13 @@ export class NflRefused extends Error {
   }
 }
 
-type Kept<T> = { at?: number; data?: T | null; triedAt?: number; pausedAt?: number; status?: number; host?: string; extra?: Record<string, unknown> };
+type Kept<T> = { at?: number; data?: T | null; triedAt?: number; pausedAt?: number; status?: number; host?: string; extra?: Record<string, unknown>; preKickoff?: PreKickoff };
+/**
+ * The game day's extra injury-report read (register 2026-12-25-models2-injury-report-pre-kickoff-read): when it was
+ * made, for which kickoff, how many players' statuses differed from the report it replaced (null when the read failed)
+ * and the report week it found. full: the core's own read fell due in the same span and served as the day's read.
+ */
+export type PreKickoff = { at: number; kickoff: number; changed: number | null; week: number | null; full?: boolean };
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 
 async function readKv<T>(sql: Sql, key: string): Promise<T | null> {
@@ -178,13 +185,17 @@ export async function loadNflCore(now: number = Date.now(), deps: NflDeps = {}):
   const store: Kept<NflCore> = (await readKv<Kept<NflCore>>(sql, CORE_KEY)) ?? {};
   const view = (note: string | null): KeptView<NflCore> => ({ data: store.data ?? null, readAt: store.data && store.at ? new Date(store.at).toISOString() : null, note });
   if (await githubPaused(sql, store, now)) return view(`GitHub turned a request down, so the site is not asking it again for a day.${store.data ? " The figures below are the last ones read." : ""}`);
-  if (store.data && store.at != null && now - store.at < CORE_KEEP_MS) return view(null);
+  // models2: one more read of the injury report alone, 90 to 125 minutes before a game day's first kickoff.
+  const due = store.data ? preKickoffDue(store.data.matchups, now, store.preKickoff?.at ?? null) : null;
+  if (store.data && store.at != null && now - store.at < CORE_KEEP_MS) return due == null ? view(null) : view(await preKickoffRead(sql, store as Kept<NflCore> & { data: NflCore }, due, now, deps));
   if (store.triedAt != null && now - store.triedAt < CORE_RETRY_MS) return view(store.data ? "The newest nflverse files could not be read a little while ago; these are the last figures read." : "The nflverse files could not be read a little while ago. The site will try again within half an hour.");
   store.triedAt = now;
   let note: string | null = null;
   try {
     const core = await readCore(now, deps.fetch ?? (fetch as FetchLike), deps.budgetMs ?? 15000, store.data?.firstSpread ?? {}, sql);
     if (core) {
+      // A full read in the game day's span is that day's read (the injuries file is one of its files).
+      if (due != null) store.preKickoff = { at: now, kickoff: due, changed: reportChanges(store.data?.report, core.report ?? []), week: core.injuryWeek, full: true };
       store.data = core;
       store.at = now;
       delete store.pausedAt;
@@ -199,6 +210,44 @@ export async function loadNflCore(now: number = Date.now(), deps: NflDeps = {}):
   }
   await writeKv(sql, CORE_KEY, store);
   return view(note);
+}
+
+const politeDefault: FetchLike = async (url, init) => (await import("./polite-fetch.ts")).politeFetch(url, { headers: init?.headers, signal: init?.signal ?? null, timeoutMs: 30_000 });
+
+/**
+ * The game day's one extra request (owner YES 2026-12-25): the injuries file alone, through the pacer, from the host the
+ * core already reads. Replaces only the stored report; the core's other figures stay as last read. One try a game day,
+ * failed or not; a refusal pauses github.com for a day like the core's own read. Returns the page note (null when fine).
+ */
+async function preKickoffRead(sql: Sql, store: Kept<NflCore> & { data: NflCore }, kickoff: number, now: number, deps: NflDeps): Promise<string | null> {
+  const core = store.data;
+  store.preKickoff = { at: now, kickoff, changed: null, week: null };
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), deps.budgetMs ?? 15000);
+  let note: string | null = null;
+  try {
+    const rows: Injury[] = [];
+    if ((await streamCsv(deps.fetch ?? politeDefault, injuriesUrl(core.season), injurySink(rows), stop.signal)) === "ok" && rows.length) {
+      const latest = latestInjuries(rows);
+      const weeks = latest.map((r) => r.week);
+      store.preKickoff = { at: now, kickoff, changed: reportChanges(core.report, latest), week: weeks.length ? Math.max(...weeks) : null };
+      core.report = latest;
+      core.injuryWeek = store.preKickoff.week;
+      // The injury step reads the new report on its next turn rather than up to 55 minutes later.
+      await sql`update kv set at = now() - interval '1 day' where key = 'nfl-injury-turn'`.catch(() => undefined);
+    }
+  } catch (e) {
+    if (e instanceof NflRefused) {
+      store.pausedAt = now;
+      store.status = e.status;
+      store.host = e.host;
+      note = `GitHub turned a request down just now (answer ${e.status}), so the site is not asking it again for a day. The figures below are the last ones read.`;
+    }
+  } finally {
+    clearTimeout(timer);
+  }
+  await writeKv(sql, CORE_KEY, store);
+  return note;
 }
 
 // ---------------------------------------------------------------- weather
