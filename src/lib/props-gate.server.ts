@@ -104,6 +104,8 @@ export async function collectPropsGate(sql: Sql, maxCandles = MAX_CANDLES, deadl
           }
           archiveAsked += 1;
           fromArchive = true;
+          // Marked at once, so a run that stops part way (the candle cap) goes straight to the archive next time.
+          if (!retry) await sql.query("insert into estimates (kind, subject, slot, due_at, detail) values ('props-gate-event', $1, $2, now(), $3::jsonb) on conflict (kind, subject, slot) do nothing", [eventTicker, EMPTY_SLOT, JSON.stringify({ registerId: REGISTER_ID, stat, phase, players: 0, why: "no live markets (archived)" })]);
           mc = "";
           for (let page = 0; page < 10; page++) {
             const data = (await kalshiGet(historicalEventMarketsPath(eventTicker, mc))) as { markets?: KMarket[]; cursor?: string };
