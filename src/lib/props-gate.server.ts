@@ -16,6 +16,8 @@ import { REGISTER_ID, chooseNearEven, nextProbe, phaseOf, quoteAt, type Quote } 
 import { gameKeyOf, nameKey, parseRung } from "@/lib/props-book-line";
 import { easternDay, nflWeekOf, type Stat } from "@/lib/props-score";
 import { ARCHIVE_SLOT, EMPTY_SLOT, GATE_ARCHIVE_SWITCH, emptyEventStep, historicalCandlesPath, historicalEventMarketsPath, quoteAtAny } from "@/lib/src4/gate-archive";
+import { dollarsOf } from "@/lib/src5/gate-settle";
+import { eventCandlesPath, eventRange, parseEventCandles, rungQuote, type EventCandles } from "@/lib/src5/event-candles";
 
 const SERIES: Record<Stat, string> = { rush: "KXNFLRSHYDS", recyds: "KXNFLRECYDS", rec: "KXNFLREC" };
 /** Candle reads a run may spend; the rest waits for the next run. */
@@ -27,7 +29,7 @@ async function kalshiGet(path: string): Promise<unknown> {
 }
 
 type KEvent = { event_ticker?: string };
-type KMarket = { ticker?: string; title?: string; yes_sub_title?: string; result?: string; close_time?: string };
+type KMarket = { ticker?: string; title?: string; yes_sub_title?: string; result?: string; close_time?: string; settlement_value_dollars?: unknown; settlement_ts?: unknown; expiration_value?: unknown };
 
 async function frozenAt(sql: Sql): Promise<string | null> {
   const [row] = await sql<{ value: unknown }>`select value from kv where key = 'props-gate-frozen'`;
@@ -59,6 +61,10 @@ export async function collectPropsGate(sql: Sql, maxCandles = MAX_CANDLES, deadl
     const emptyEvents = new Set(eventRows.filter((r) => r.slot === EMPTY_SLOT).map((r) => r.subject));
     const archivedEvents = new Set(eventRows.filter((r) => r.slot === ARCHIVE_SLOT).map((r) => r.subject));
     const archiveOn = await gateArchiveOn(sql);
+    // src5 (register 2026-12-25-src5-event-candles-same-quote): one event-candles read per live event instead of one per
+    // rung, only with kv src5-event-candles on (off until the registered check passes). Same quote rule and window.
+    const eventCandlesOn = await (await import("@/lib/src5/src5.server")).eventCandlesOn(sql);
+    let eventReads = 0;
     let archiveAsked = 0;
     let archiveUnits = 0;
     let candles = 0;
@@ -114,13 +120,17 @@ export async function collectPropsGate(sql: Sql, maxCandles = MAX_CANDLES, deadl
             if (!mc) break;
           }
         }
-        const ladders = new Map<string, Array<{ ticker: string; threshold: number; name: string; result: string; close: string }>>();
+        const ladders = new Map<string, Array<{ ticker: string; threshold: number; name: string; result: string; close: string; settlementValue: number | null; settlementTs: string | null; expirationValue: string | null }>>();
         for (const mk of markets) {
           const r = parseRung(mk.yes_sub_title ?? mk.title);
           if (!r || !mk.ticker || !mk.close_time) continue;
           const key = nameKey(r.name);
-          ladders.set(key, [...(ladders.get(key) ?? []), { ticker: mk.ticker, threshold: r.threshold, name: r.name, result: String(mk.result ?? ""), close: mk.close_time }]);
+          // src5 (register 2026-12-25-src5-props-gate-settlement-value): Kalshi's settlement fields, from this same list.
+          const settle = { settlementValue: dollarsOf(mk.settlement_value_dollars), settlementTs: typeof mk.settlement_ts === "string" && mk.settlement_ts ? mk.settlement_ts : null, expirationValue: typeof mk.expiration_value === "string" ? mk.expiration_value : null };
+          ladders.set(key, [...(ladders.get(key) ?? []), { ticker: mk.ticker, threshold: r.threshold, name: r.name, result: String(mk.result ?? ""), close: mk.close_time, ...settle }]);
         }
+        // src5: the event's candles, read at most once, only when a rung needs reading (undefined: not asked yet; null: fall back).
+        let eventCandles: EventCandles | null | undefined = eventCandlesOn && !fromArchive ? undefined : null;
         const game = gameKeyOf(eventTicker);
         const have = new Set((await sql<{ subject: string }>`select subject from estimates where kind = 'props-gate' and subject like ${`${game}|${stat}|%`}`).map((r) => r.subject));
         let finished = true;
@@ -129,10 +139,33 @@ export async function collectPropsGate(sql: Sql, maxCandles = MAX_CANDLES, deadl
           if (have.has(subject)) continue;
           const ladder = [...raw].sort((a, b) => a.threshold - b.threshold);
           const probed: Array<Quote | undefined> = ladder.map(() => undefined);
+          let fromEvent = 0;
           let next = nextProbe(ladder.length, probed);
           while (next != null && candles < maxCandles && Date.now() <= deadline) {
             const rung = ladder[next];
             const when = Math.floor(Date.parse(rung.close) / 1000) - 6 * 3600;
+            if (eventCandles === undefined) {
+              const range = eventRange([...ladders.values()].flat().map((x) => x.close));
+              eventCandles = null;
+              if (range) {
+                candles += 1;
+                eventReads += 1;
+                try {
+                  eventCandles = parseEventCandles(await kalshiGet(eventCandlesPath(SERIES[stat], eventTicker, range.start, range.end)));
+                } catch (error) {
+                  // A wait signal (refusal cool-off, full queue, 429) stops the run as before; any other answer falls back per rung.
+                  const { kalshiWaitReason } = await import("@/lib/kalshi-grade-pace");
+                  if (kalshiWaitReason(error)) throw error;
+                }
+              }
+            }
+            const fromEv = eventCandles ? rungQuote(eventCandles, rung.ticker, rung.close) : "fall back";
+            if (fromEv !== "fall back") {
+              probed[next] = fromEv;
+              fromEvent += 1;
+              next = nextProbe(ladder.length, probed);
+              continue;
+            }
             candles += 1;
             if (fromArchive) {
               const data = (await kalshiGet(historicalCandlesPath(rung.ticker, when - 6 * 3600, when))) as { candlesticks?: Parameters<typeof quoteAtAny>[0] };
@@ -163,6 +196,8 @@ export async function collectPropsGate(sql: Sql, maxCandles = MAX_CANDLES, deadl
           const rung = ladder[idx];
           const q = probed[idx] ?? null;
           const result = rung.result === "yes" || rung.result === "no" ? rung.result : rung.result || "unsettled";
+          // src5: a unit that settled neither yes nor no keeps Kalshi's own settlement fields beside the result word (scores nothing).
+          const settled = result === "yes" || result === "no" ? {} : { settlementValue: rung.settlementValue, settlementTs: rung.settlementTs, expirationValue: rung.expirationValue, settlementUnits: "dollars per YES contract (0 to 1)", settlementSource: fromArchive ? "kalshi archive market list" : "kalshi market list" };
           const detail = {
             registerId: REGISTER_ID, game, eventTicker, stat, player: rung.name, playerKey: key, season, week, phase,
             kickoffDay: day, ticker: rung.ticker, threshold: rung.threshold, close: rung.close, at: "T-6h (contract close minus six hours, hourly candle closed at or before it)",
@@ -174,10 +209,11 @@ export async function collectPropsGate(sql: Sql, maxCandles = MAX_CANDLES, deadl
             ladder: ladder.map((r, i) => ({ threshold: r.threshold, ticker: r.ticker, quote: probed[i] === undefined ? "not read" : probed[i] })),
             frozenOn: easternDay(Date.now()),
             ...(fromArchive ? { source: "kalshi archive (/historical)" } : {}),
+            ...(fromEvent ? { eventCandleRungs: fromEvent } : {}),
           };
           await sql.query(
             "insert into estimates (kind, subject, slot, due_at, quoted, detail, graded_at, hit, outcome) values ($1, $2, 'T-6h', $3::timestamptz, $4::float8, $5::jsonb, now(), $6, $7::jsonb) on conflict (kind, subject, slot) do nothing",
-            ["props-gate", subject, rung.close, pick ? pick.mid : null, JSON.stringify(detail), result === "yes" ? true : result === "no" ? false : null, JSON.stringify({ result })],
+            ["props-gate", subject, rung.close, pick ? pick.mid : null, JSON.stringify(detail), result === "yes" ? true : result === "no" ? false : null, JSON.stringify({ result, ...settled })],
           );
           units += 1;
           if (fromArchive) archiveUnits += 1;
@@ -187,7 +223,8 @@ export async function collectPropsGate(sql: Sql, maxCandles = MAX_CANDLES, deadl
       }
     }
     const archived = archiveAsked ? `, ${archiveAsked} archived event${archiveAsked === 1 ? "" : "s"} asked of the archive (${archiveUnits} units)` : "";
-    return `props-gate ${units} units frozen, ${candles} candles read${archived}${examOpen ? "" : " (exam weeks closed until the model and b are frozen)"}`;
+    const evNote = eventReads ? `, ${eventReads} event candle read${eventReads === 1 ? "" : "s"}` : "";
+    return `props-gate ${units} units frozen, ${candles} candles read${evNote}${archived}${examOpen ? "" : " (exam weeks closed until the model and b are frozen)"}`;
   } catch (error) {
     // weak4 W5: Kalshi's own wait signals (the pacer's cool-off after a refusal, a full queue, a 429) are a wait, not a
     // failure: the step picks up where it stopped on the next run (kalshi-grade-pace.ts, the props graders' rule). A

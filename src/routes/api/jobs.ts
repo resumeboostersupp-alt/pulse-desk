@@ -145,6 +145,12 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=ftd-on|ftd-off                 switches the SEC fails-to-deliver reader (history/ftd.server.ts; off until the owner decides).
 //   /api/jobs?datafound=j1|j5                     runs a registered stage C study from the store; kept in kv datafound-study:<id>.
 //   /api/jobs?mode=features-on|features-off       switches the shared feature table's nightly writer (features/write.server.ts).
+//   /api/jobs?mode=src5-gate-settle&dry=1|&write=1  free sources round 5: Kalshi's own settlement fields for the props
+//                                                  gate's units that settled neither yes nor no, at most 4 requests through
+//                                                  the Kalshi queue; dry=1 stores nothing, write=1 keeps kv src5-gate-settlements.
+//   /api/jobs?mode=src5-event-candles-probe&dry=1  at most 3 Kalshi event-candle requests compared with the gate's
+//                                                  frozen rungs, nothing stored (register 2026-12-25-src5-event-candles-same-quote).
+//   /api/jobs?mode=src5-event-candles-on|off      the freezer's event-candle switch (off until that probe passes).
 //   /api/jobs?mode=src1-probe&dry=1             free sources round 1: one read of each new source (Chicago Fed labour
 //                                                  table, Sleeper's add list, RocketLaunch.Live's next five), parsed and
 //                                                  printed, nothing stored; database window only (src1.server.ts).
@@ -973,6 +979,25 @@ export const Route = createFileRoute("/api/jobs")({
           if (modeArg === "features-on" || modeArg === "features-off") {
             const [{ getSql }, { setFeaturesMode }] = await Promise.all([import("@/lib/db"), import("@/lib/features/write.server")]);
             return Response.json({ ok: true, features: await setFeaturesMode(await getSql(), modeArg === "features-on") });
+          }
+          if (modeArg === "src5-gate-settle" || modeArg === "src5-event-candles-probe" || modeArg === "src5-event-candles-on" || modeArg === "src5-event-candles-off") {
+            // Free sources round 5 (2026-12-25): the props gate's settlement values and event candles (src5/src5.server.ts).
+            // Kalshi only through the site's queue; the frozen units are never rewritten. Inside the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/src5/src5.server")]);
+            const sql = await getSql();
+            const headers = { "cache-control": "no-store" };
+            if (modeArg === "src5-gate-settle") {
+              const write = params.get("write") === "1";
+              if (!write && params.get("dry") !== "1") return Response.json({ ok: false, note: "dry=1 (stores nothing) or write=1 (keeps kv src5-gate-settlements)" }, { status: 400 });
+              return Response.json(await m.readGateSettlements(sql, { write }), { headers });
+            }
+            if (modeArg === "src5-event-candles-probe") {
+              if (params.get("dry") !== "1") return Response.json({ ok: false, note: "runs only as dry=1 (it stores nothing)" }, { status: 400 });
+              return Response.json(await m.probeEventCandles(sql), { headers });
+            }
+            return Response.json(await m.setEventCandles(sql, modeArg === "src5-event-candles-on"), { headers });
           }
           if (modeArg === "src1-probe" || modeArg === "src1-on" || modeArg === "src1-off") {
             // Free sources round 1 (2026-12-24): the dry probe reads each new host once and stores nothing; the switch
