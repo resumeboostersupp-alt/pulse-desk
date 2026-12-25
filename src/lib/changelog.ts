@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Props cards show a stale season record, Volume spikes keep partial days",
+    changes: [
+      { kind: "fix", text: "A Props card says when a player's season record is behind, instead of using it as if it were current." },
+      { kind: "data", text: "Volume spikes checks each stock's bars by trading session, so a day with one missing field is no longer dropped and a missing session is named." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Research notes cleaned of local folder paths",
     changes: [
       { kind: "fix", text: "Seven research notes no longer name local folders from the machine they were written on." },
