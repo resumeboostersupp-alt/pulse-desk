@@ -10983,6 +10983,24 @@
       "display": "No page change. The squeeze panels keep showing the position-counted parts squeeze-v1 records.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-25-e2e6-squeeze-rvol2-by-session' (amendment of a descriptive record).",
       "entered": "2026-12-25 by the e2e6 builder, alone in its commit with its test-ledger mapping, before the code."
+    },
+    {
+      "id": "2026-12-25-e2e6-futures-rolls-kept-joined",
+      "registered": "2026-12-25",
+      "registeredAt": "2026-12-25T14:38Z",
+      "family": "e2e6-2026-12-25",
+      "planItem": "e2e6 brief item 5 (trace the next untraced pipeline: commodities, research/e2e1/pipelines.md pipeline 12). Found in the code: the Commodities tab joins a continuous future's contract roll only while the roll is the newest daily bar (commodities3, tab-extras.ts joinLastRoll); from the next session on, the week, month, year, year-to-date and 52-week figures read across the old contract's last close again. The stored RBOB front month's one-week change is an input of 2026-12-24-weak4-gas-rbob-forward, so this is an amendment of that record's input.",
+      "amends": "2026-12-24-weak4-gas-rbob-forward: its input 'the stored RBOB front-month future's one-week change in dollars a gallon' (kv feed:commod-prices, row RB, changes.w1, read by weak4/gas-rbob.ts storedRbob). Changes no fit, parameter, error table, silence rule, cell, pass rule, judging date or verdict.",
+      "defect": "Yahoo's continuous future (RB=F) moves to the next contract on one bar, and the bar before it is the old contract's close. commodities3 joins that step only on the reads where it is the newest bar. On the next session's reads the join is gone, so for the 7 calendar days after each roll the one-week change is the new contract's price against the old contract's close a week back: the roll gap (the spread between the two months) is read as a week's wholesale move. RBOB rolls every month, and the gap is largest at the grade changes (winter to summer in the spring, back in the autumn). The same holds for every market on the Commodities tab (month and year figures for 30 and 365 days after each roll).",
+      "rule": "Each join commodities3 finds at the newest bar (its day and gap) is kept in kv 'commod-roll-log:v1' (per Yahoo symbol, at most 800 days back; written only inside the database window). On every later read of the same Yahoo closes, before the newest bar is looked at, every kept join whose day has a close in the series and is before the newest bar's day is laid on: each close dated before the join's day is scaled by 1 + gap, joins compounding (the same ratio back-adjustment joinLastRoll makes). A join on the newest bar's day is left to joinLastRoll. Nothing else changes: the newest close (the price), the cleaning, the previous-close rule and the newest-bar join are as before.",
+      "effective": "Crowd rows written after a deploy carrying this entry, from the first roll found after it (the log starts empty: a roll before the deploy is not joined). Rows already written keep their detail as written; nothing is re-read or re-scored.",
+      "expected": "EXPECTED ANSWER, written first (before any join is kept): (1) at least one RBOB join is kept by 2027-01-08 (RB=F rolls at the end of December); (2) on crowd rows written in the 7 days after a kept RBOB join, detail.rbobWeek differs from the figure without it by the roll's gap in dollars a gallon (expected 1 to 15 cents a gallon for the January to February roll), and on every other row it is unchanged; (3) no change to the entry's own expected answer (TOO FEW TO TELL; if counted, DID NOT PASS with mean d within 0.01 of 0).",
+      "unchanged": "Every rule, input other than the one named, parameter (gas-rbob-v1), silence rule, cell, pass rule and judging date of the amended entry; every other record.",
+      "lookahead": "None: a join is kept only once found at the newest bar from that read's own print, and is laid only on closes before its day.",
+      "display": "The Commodities tab's week, month, year, year-to-date and 52-week figures (and the shortages page's price line, which reads the same rows) no longer read across a kept roll. No wording changes; the row keeps rollsJoined (the joins laid) beside rollJoin.",
+      "mustAlsoReport": "When the amended entry is judged: how many of its rows were written in the 7 days after a roll, before and after this entry took effect.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-25-e2e6-futures-rolls-kept-joined' (amendment).",
+      "entered": "2026-12-25 by the e2e6 builder, alone in its commit with its test-ledger mapping, before the code."
     }
   ]
 }
