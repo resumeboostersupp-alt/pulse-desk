@@ -171,9 +171,10 @@ export const BUCKET_MS = 10 * 60_000;
 /**
  * Shares, refusals and skips by name; audit13: also each request's endpoint shape, under "@<share> <shape>". audit22: a
  * refusal's shape under "!<share> <shape>", and a request from a caller that names itself under "#<caller> <shape>"
- * (kept beside its "@" count, never instead of it, so the share and shape totals are unchanged).
+ * (kept beside its "@" count, never instead of it, so the share and shape totals are unchanged). audit25: a refusal of a
+ * request from a caller that names itself under "%<caller> <shape>", beside its "!" count.
  */
-type Tally = Partial<Record<Share | "refused" | "skipped", number>> & { [path: `@${string}` | `!${string}` | `#${string}`]: number | undefined };
+type Tally = Partial<Record<Share | "refused" | "skipped", number>> & { [path: `@${string}` | `!${string}` | `#${string}` | `%${string}`]: number | undefined };
 /** bucket start (ms) -> exchange -> tally */
 const buckets = new Map<number, Partial<Record<Exchange, Tally>>>();
 const lastRetry = new Map<Exchange, { at: number; sec: number | null; key: string }>();
@@ -232,6 +233,10 @@ export function count(host: string, share: Share, outcome: Outcome, now = Date.n
   if (outcome === "refused" && path) {
     const rk = `!${share} ${path}` as const;
     t[rk] = (t[rk] ?? 0) + 1;
+    if (caller && (CALLERS as readonly string[]).includes(caller)) {
+      const fk = `%${caller} ${path}` as const;
+      t[fk] = (t[fk] ?? 0) + 1;
+    }
   }
   buckets.set(b, bucket);
   for (const old of buckets.keys()) if (old < b - 26 * 3600_000) buckets.delete(old);
@@ -284,6 +289,13 @@ export type ExchangeRequests = {
   /** audit22: the requests of the callers that name themselves (CALLERS), by caller and shape, over the day and the last hour. */
   dayByCaller: Array<{ caller: string; path: string; n: number }>;
   hourByCaller: Array<{ caller: string; path: string; n: number }>;
+  /**
+   * audit25: the last day's refusals of the callers that name themselves, by caller and shape (each at most its shape's
+   * refusedByPath count; the rest of the shape is untagged callers'). At 19:00Z on 2026-12-25 refusedByPath held
+   * "/markets?event_ticker&status" 2 (18:38Z) while the props book (209) and the Weather board (20) both asked that shape
+   * that day, so whose request was refused could not be read.
+   */
+  refusedByCaller: Array<{ caller: string; path: string; n: number }>;
   refusedHour: number;
   refusedDay: number;
   skippedDay: number;
@@ -303,7 +315,7 @@ export function sumCounts(rows: KeptCounts[], now: number): Record<Exchange, Exc
   for (const ex of ["kalshi", "polymarket"] as Exchange[]) {
     const plans = Object.values(PLANS).filter((p) => p.exchange === ex);
     out[ex] = {
-      exchange: ex, hour: 0, day: 0, dayByShare: { lists: 0, grading: 0, live: 0, trades: 0, other: 0 }, dayByPath: [], hourByPath: [], refusedByPath: [], dayByCaller: [], hourByCaller: [], dayPathed: 0, refusedHour: 0, refusedDay: 0, skippedDay: 0, peakPerSec: 0,
+      exchange: ex, hour: 0, day: 0, dayByShare: { lists: 0, grading: 0, live: 0, trades: 0, other: 0 }, dayByPath: [], hourByPath: [], refusedByPath: [], dayByCaller: [], hourByCaller: [], refusedByCaller: [], dayPathed: 0, refusedHour: 0, refusedDay: 0, skippedDay: 0, peakPerSec: 0,
       allowedPerSec: ex === "kalshi" ? PLANS["api.elections.kalshi.com"].ratePerSec : Math.min(...plans.map((p) => p.ratePerSec)),
       publishedPerSec: ex === "kalshi" ? PLANS["api.elections.kalshi.com"].publishedPerSec : Math.min(...plans.map((p) => p.publishedPerSec ?? Infinity)),
       lastRefusalAt: null, lastRetryAfterSec: null, lastRefusalWhere: null,
@@ -315,6 +327,7 @@ export function sumCounts(rows: KeptCounts[], now: number): Record<Exchange, Exc
   const refusedPath = new Map<string, number>();
   const byCaller = new Map<string, number>();
   const byCallerHour = new Map<string, number>();
+  const refusedCaller = new Map<string, number>();
   for (const row of rows) {
     for (const [b, byEx] of Object.entries(row.buckets ?? {})) {
       const start = Number(b);
@@ -332,6 +345,7 @@ export function sumCounts(rows: KeptCounts[], now: number): Record<Exchange, Exc
         if (inHour) o.refusedHour += Number(t.refused) || 0;
         o.skippedDay += Number(t.skipped) || 0;
         for (const [k, n] of Object.entries(t)) {
+          if (k.startsWith("%")) refusedCaller.set(`${ex}|${k}`, (refusedCaller.get(`${ex}|${k}`) ?? 0) + (Number(n) || 0));
           if (k.startsWith("!")) refusedPath.set(`${ex}|${k}`, (refusedPath.get(`${ex}|${k}`) ?? 0) + (Number(n) || 0));
           if (k.startsWith("#")) {
             byCaller.set(`${ex}|${k}`, (byCaller.get(`${ex}|${k}`) ?? 0) + (Number(n) || 0));
@@ -361,7 +375,7 @@ export function sumCounts(rows: KeptCounts[], now: number): Record<Exchange, Exc
       if (out[ex] && out[ex][field].length < 15) out[ex][field].push({ share: key.slice(0, space), path: key.slice(space + 1), n });
     }
   }
-  for (const [list, field] of [[byCaller, "dayByCaller"], [byCallerHour, "hourByCaller"]] as const) {
+  for (const [list, field] of [[byCaller, "dayByCaller"], [byCallerHour, "hourByCaller"], [refusedCaller, "refusedByCaller"]] as const) {
     for (const [k, n] of [...list.entries()].sort((a, b) => b[1] - a[1])) {
       const [ex, key] = [k.slice(0, k.indexOf("|")) as Exchange, k.slice(k.indexOf("|") + 2)];
       // A caller's name may hold a space ("weather board"); a shape always starts with "/" or is "?".
