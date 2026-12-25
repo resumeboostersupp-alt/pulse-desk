@@ -20,9 +20,16 @@ export async function collectFeedMonitors(sql: Sql, now: number = Date.now()): P
   const tsy = (await kept(sql, "feed:macro-tsy-curve"))?.data as MonitorInputs["treasury"];
   const macro = asObj((await sql<{ value: unknown }>`select value from kv where key = 'macro-readings'`)[0]?.value) as { rows?: Array<{ id: string; value: number; date: string }> } | null;
   const dgs = macro?.rows?.find((r) => r.id === "DGS10");
-  // e2e1: BTC is stored under its Yahoo symbol (collectPrices); the Coinbase forms are kept for a row from before.
-  const [cb] = await sql<{ price: number; at: string; symbol: string }>`select price, at::text as at, symbol from price_points where symbol in ('BTC-USD', 'BTC-USD@coinbase', 'BTC@coinbase') order by at desc limit 1`.catch(() => [] as Array<{ price: number; at: string; symbol: string }>);
   const kraken = await kept(sql, "feed:kraken-futures");
+  // e2e1: BTC is stored under its Yahoo symbol (collectPrices); the Coinbase forms are kept for a row from before.
+  // e2e2: the stored price nearest in time to Kraken's read, not the newest one. Kraken's copy is read hourly and the
+  // prices lane on its own cadence, so the newest price could sit past the hour's limit from Kraken's read, and then
+  // the check was left out without a word.
+  type Btc = { price: number; at: string; symbol: string };
+  const kAt = kraken?.at ?? null;
+  const [cb] = await (kAt != null
+    ? sql<Btc>`select price, at::text as at, symbol from price_points where symbol in ('BTC-USD', 'BTC-USD@coinbase', 'BTC@coinbase') and at between to_timestamp(${kAt / 1000 - 86_400}) and to_timestamp(${kAt / 1000 + 86_400}) order by abs(extract(epoch from at) - ${kAt / 1000}) limit 1`
+    : sql<Btc>`select price, at::text as at, symbol from price_points where symbol in ('BTC-USD', 'BTC-USD@coinbase', 'BTC@coinbase') order by at desc limit 1`).catch(() => [] as Btc[]);
   const perp = ((kraken?.data as { perps?: Array<{ coin: string; mark: number | null }> } | null)?.perps ?? []).find((p) => p.coin === "BTC");
   const deribit = (await kept(sql, "feed:deribit-oi-days"))?.data;
   const bfx = (await kept(sql, "feed:bitfinex-oi-days"))?.data as { BTC?: Array<{ day: string; coins: number }> } | null;

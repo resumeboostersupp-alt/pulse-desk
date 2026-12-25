@@ -21,7 +21,7 @@
 // Where a figure cannot be read, the row says why in words (whyText).
 import { newestJump } from "./ratings4/newest-jump.ts";
 import { cleanBars, cardReading, factsOf, indicatorRule, verdictOf, verdictRank, type DayBar, type Reading, type VerdictCode } from "./signals/asset-signal.ts";
-import { metricsAt } from "./screens.ts";
+import { sessionMetrics } from "./screens.ts";
 import { verdictWord } from "./rating-words.ts";
 import { badRunDays } from "./marketstack.ts";
 import { SPIKE, spikeDaysOut } from "./formulas2/spikes.ts";
@@ -373,6 +373,30 @@ export function range52Of(days: readonly string[], closes: readonly number[]): {
   return { range52: (c - lo) / (hi - lo), high52: c >= hi };
 }
 
+/** The fewest stored volumes among the 20 sessions before the newest close that "x usual" is read from. */
+export const REL_VOL_MIN = 15;
+/**
+ * e2e2: the one "Volume x usual" figure: the newest session's shares traded against the average of the stored, non-zero
+ * volumes of the 20 NYSE sessions before it (at least REL_VOL_MIN of them). Counted in sessions by date, not in stored
+ * bars, so a missing session does not pull a 21st session into the average; a zero volume is a missing print (Yahoo
+ * writes 0 for a session it has no volume for), not a session nobody traded. `days` ascending, as `volumes`.
+ */
+export function relVolOf(days: readonly string[], volumes: readonly (number | null | undefined)[]): number | null {
+  const n = days.length;
+  const last = volumes[n - 1];
+  if (!n || !ok(last) || !(last > 0)) return null;
+  let d = days[n - 1];
+  const window = new Set<string>();
+  for (let k = 0; k < 20; k++) window.add((d = previousSession(d)));
+  const oldest = d;
+  const prior: number[] = [];
+  for (let i = n - 2; i >= 0 && days[i] >= oldest; i--) {
+    const v = volumes[i];
+    if (window.has(days[i]) && ok(v) && v > 0) prior.push(v);
+  }
+  return prior.length >= REL_VOL_MIN ? last / (prior.reduce((a, v) => a + v, 0) / prior.length) : null;
+}
+
 /** The figures of one listing's stored closes, read as of its newest close. `spy`: SPY's daily closes. */
 export function measurePack(pack: Pack | null, spy: readonly DayBar[], confirmedSpikes: readonly string[] = []): Measured {
   const empty: Measured = { close: null, day: null, ret1: null, ret5: null, ret20: null, z: null, relVol: null, high63: null, low63: null, verdict: null, reading: null, score: 0, bars: 0, range52: null, high52: null, reason: null, gap: null };
@@ -396,15 +420,16 @@ export function measurePack(pack: Pack | null, spy: readonly DayBar[], confirmed
   const r52 = range52Of(days, closes);
   out.range52 = r52.range52;
   out.high52 = r52.high52;
-  const m = metricsAt(closes, t);
+  // e2e2: z and the 3-month high and low counted in NYSE sessions too (screens.ts sessionMetrics, the nightly scan's
+  // rule since pipeline7), not in stored bars (metricsAt): a session missing inside the window made one "day" move a
+  // two-session move and stretched the 63-day high or low past 63 sessions. A complete series reads exactly as before.
+  const m = sessionMetrics(closes, days, t).m;
   if (m) {
     out.z = mv.ret1 == null ? null : m.z;
     out.high63 = m.high63;
     out.low63 = m.low63;
   }
-  const last = bars[t].volume;
-  const prior = bars.slice(Math.max(0, t - 20), t).map((b) => b.volume).filter((v): v is number => ok(v) && v > 0);
-  if (ok(last) && last > 0 && prior.length >= 15) out.relVol = last / (prior.reduce((s, v) => s + v, 0) / prior.length);
+  out.relVol = relVolOf(days, bars.map((b) => b.volume));
   const f = factsOf(bars, "equity", spy);
   const rule = f ? indicatorRule(f, n) : null;
   if (f && rule) {

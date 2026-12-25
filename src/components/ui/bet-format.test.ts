@@ -15,7 +15,9 @@ test("closing times read in minutes, hours, days or a date, with singulars right
   // 23.5 hours and over is a day, never "24 hours" next to "1 days".
   assert.equal(closesText("2026-12-03T12:40:00Z", NOW), "Closes in 1 day");
   assert.equal(closesText("2026-12-09T23:59:00Z", NOW), "Closes in 7 days");
-  assert.equal(closesText("2027-04-19T03:59:00Z", NOW), "Closes 2027-04-19");
+  // e2e2: 03:59 UTC on 04-19 is 11:59 PM New York on 04-18, the day the question names (was "Closes 2027-04-19").
+  assert.equal(closesText("2027-04-19T03:59:00Z", NOW), "Closes 2027-04-18");
+  assert.equal(closesText("2027-04-19T15:00:00Z", NOW), "Closes 2027-04-19");
 });
 
 test("a chance near the ends keeps a decimal and never reads as a flat 0% or 100%", () => {

@@ -258,12 +258,24 @@ export function plainListRecord(r: ListRecordIn): PlainLine {
 
 // ------------------------------------------------------------------ Buying windows and Today's rule
 
-export type WindowIn = { symbol: string; lean: "up" | "swings" | string; head: string; detail: string; since: string | null; leftWords: string | null; verdictLabel: string; testId?: string | null; nowMs?: number };
+/**
+ * `earned`: whether any signal has earned a place in Best plays (best-plays.ts bestPlaysState). e2e2 (uiux8 finding 14):
+ * the Buying windows tab said "Nothing has earned a place yet" while Today's card said only "A signal fired for ABTC
+ * ... its buying window is open". Both were right: a window opens when the signal's registered test passed after costs;
+ * Best plays also needs the whole-register false-discovery correction and a survivor-free test. With `earned: false`
+ * the sentence says so; left out, it reads as before.
+ */
+export type WindowIn = { symbol: string; lean: "up" | "swings" | string; head: string; detail: string; since: string | null; leftWords: string | null; verdictLabel: string; testId?: string | null; nowMs?: number; earned?: boolean };
+
+/** What Today's open-windows card is, in its eyebrow: a window list, not Best plays, until a signal earns a place. */
+export function windowsTodayEyebrow(earned: boolean | null): string {
+  return earned === false ? "Test passed, not yet a best play · not advice" : "Tested signals only · not advice";
+}
 
 export function plainWindow(w: WindowIn): PlainLine {
   const swings = w.lean !== "up";
   return {
-    says: `A signal fired for ${w.symbol}${w.since ? ` on ${dayShort(w.since, w.nowMs) ?? w.since}` : ""} and its buying window is open${w.leftWords ? ` (${dayWords(w.leftWords)})` : ""}.`,
+    says: `A signal fired for ${w.symbol}${w.since ? ` on ${dayShort(w.since, w.nowMs) ?? w.since}` : ""} and its buying window is open${w.leftWords ? ` (${dayWords(w.leftWords)})` : ""}.${w.earned === false ? " Its test passed after costs, but it has not earned a place in Best plays (no signal has yet)." : ""}`,
     means: `${stop(w.head)} ${stop(dayWords(w.detail))}`,
     scale: null,
     scaleLabel: null,

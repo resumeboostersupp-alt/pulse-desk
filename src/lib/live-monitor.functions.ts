@@ -347,7 +347,31 @@ export async function snapshotFor(symbols: string[], opts: { bases: boolean; bud
   const [viaAlpaca, bases] = await Promise.all([alpacaFallback(symbols, now), opts.bases ? metalBases(symbols, now) : Promise.resolve([])]);
   // Forget answers no page has asked for in a while, so the memory stays bounded.
   if (held.size > MAX_SYMBOLS * 3) for (const [k, v] of held) if (now - v.at > 10 * 60_000) held.delete(k);
-  return { ...answersFor(symbols, held), fetchedAt: Date.now(), refused: hostRefused(YAHOO), viaAlpaca, ...(bases.length ? { bases } : {}) };
+  const answers = answersFor(symbols, held);
+  if (answers.quotes.some((q) => q.id.endsWith("=F"))) answers.quotes = await withFuturesBases(answers.quotes, now, opts.bases);
+  return { ...answers, fetchedAt: Date.now(), refused: hostRefused(YAHOO), viaAlpaca, ...(bases.length ? { bases } : {}) };
+}
+
+/**
+ * e2e2: a finished future's previous close is the kept settlement (futures-prior.ts pollFuturesBase), the base the
+ * Futures board uses, not Yahoo's figure (then the same session's last trade). Notes each trading future's previous
+ * close in the shared store first. `db`: whether the store may sync with kv (inside the database window only, at most
+ * every ten minutes; the fast lane's GET passes false). Asks no outside host.
+ */
+async function withFuturesBases(quotes: SnapshotQuote[], now: number, db: boolean): Promise<SnapshotQuote[]> {
+  try {
+    const [{ pollFuturesBase }, store] = await Promise.all([import("@/lib/futures-prior"), import("@/lib/futures-session-prev.server")]);
+    const read = quotes.map((q) => ({ q, got: pollFuturesBase(q, store.heldSessionPrevs(), now) }));
+    store.noteSessionPrevs(read.filter((r) => r.got.note).map((r) => [r.q.id, r.got.note] as const), now);
+    void store.syncSessionPrevs(now, { db });
+    const kept = store.heldSessionPrevs();
+    return quotes.map((q) => {
+      const base = pollFuturesBase(q, kept, now).base;
+      return base != null && base !== q.prevClose ? { ...q, prevClose: base } : q;
+    });
+  } catch {
+    return quotes;
+  }
 }
 
 /** What the fast lane's status view shows: held symbols, the hour's requests per host, and which hosts are cooling off. */

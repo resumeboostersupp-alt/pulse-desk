@@ -66,6 +66,8 @@ const green = (id: string, feed: string, kind: MonitorKind, text: string): Monit
 const DAY = 86_400_000;
 const dayNum = (d: string) => Math.round(Date.parse(`${d}T00:00:00Z`) / DAY);
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
+/** Two decimals, for an agreement that would read "within 0.0%" (live 12-24 22:38Z). */
+const pct2 = (x: number) => `${(x * 100).toFixed(2)}%`;
 
 /** Duplicate and missing days in a daily series (sorted or not). */
 export function seriesGaps(days: readonly string[]): { duplicates: string[]; missing: number } {
@@ -129,8 +131,14 @@ export function runMonitors(x: MonitorInputs): MonitorReport {
     const apart = Math.abs(x.coinbaseBtc.at - x.krakenBtc.at);
     if (apart <= 3_600_000) {
       const g = Math.abs(x.coinbaseBtc.price / x.krakenBtc.mark - 1);
-      out.push(g > 0.01 ? amber("agree:btc", "feed:kraken-futures", "agreement", `BTC: ${x.coinbaseBtc.from ?? "Coinbase"} $${x.coinbaseBtc.price.toFixed(0)} vs Kraken perpetual mark $${x.krakenBtc.mark.toFixed(0)}, ${pct(g)} apart (read ${Math.round(apart / 60_000)} min apart); one of the two reads is stale or wrong.`) : green("agree:btc", "feed:kraken-futures", "agreement", `BTC: ${x.coinbaseBtc.from ?? "Coinbase"} and Kraken's perpetual mark within ${pct(g)}.`));
+      out.push(g > 0.01 ? amber("agree:btc", "feed:kraken-futures", "agreement", `BTC: ${x.coinbaseBtc.from ?? "Coinbase"} $${x.coinbaseBtc.price.toFixed(0)} vs Kraken perpetual mark $${x.krakenBtc.mark.toFixed(0)}, ${pct(g)} apart (read ${Math.round(apart / 60_000)} min apart); one of the two reads is stale or wrong.`) : green("agree:btc", "feed:kraken-futures", "agreement", `BTC: ${x.coinbaseBtc.from ?? "Coinbase"} and Kraken's perpetual mark within ${pct2(g)} (read ${Math.round(apart / 60_000)} min apart).`));
+    } else {
+      // e2e2: say the check could not compare, instead of leaving it out. A stopped feed is the freshness checks' finding
+      // (feed cadence, dead-man), so this stays green and only says why there is no comparison.
+      out.push(green("agree:btc", "feed:kraken-futures", "agreement", `BTC: not compared this time; the nearest stored price is ${Math.round(apart / 60_000)} min from Kraken's read (limit 60).`));
     }
+  } else if (x.coinbaseBtc || x.krakenBtc) {
+    out.push(green("agree:btc", "feed:kraken-futures", "agreement", `BTC: not compared this time; ${x.krakenBtc ? "no stored BTC price" : "no Kraken perpetual mark"} was found.`));
   }
   // duplicates, gaps, jumps and cross-venue agreement in the open-interest histories
   const deribit = x.deribitOi.filter((r) => (r.coin ?? "BTC") === "BTC" && r.totalCoins != null).map((r) => ({ day: r.day, v: r.totalCoins as number }));
