@@ -270,3 +270,9 @@ test("wiring: warm job, feed rules with their hosts, health ages, names, connect
     assert.ok(QUOTA_RULES[s.quota], s.quota);
   }
 });
+
+test("lane map: each new host is declared on the feeds lane's warm step (src1-lanes.patch)", async () => {
+  const { STEP_PLAN } = await import("../jobs/lanes.ts");
+  const warm = new Set(STEP_PLAN["warm feeds"].hosts);
+  for (const s of S1_SOURCES) assert.ok(warm.has(s.host), `${s.host} is declared on the feeds lane's warm step`);
+});
