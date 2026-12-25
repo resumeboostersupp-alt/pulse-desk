@@ -86,7 +86,7 @@ export const SLEEPER_PLAYERS_SPEC = (deps: S1Deps, keep: () => Promise<Set<strin
   };
 };
 export async function loadSleeperPlayers(deps: S1Deps = {}): Promise<View<SleeperPlayer>> {
-  const keep = async () => new Set((await keptRows(SLEEPER_TRENDING_SPEC(deps) as ReaderSpec<unknown, SleeperTrend>, deps)).map((t) => t.id));
+  const keep = async () => new Set((await keptRows(SLEEPER_TRENDING_SPEC(deps) as unknown as ReaderSpec<unknown, SleeperTrend>, deps)).map((t) => t.id));
   return runReader(SLEEPER_PLAYERS_SPEC(deps, keep), deps);
 }
 
