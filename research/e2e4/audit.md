@@ -1,8 +1,8 @@
 # e2e4: data and formulas end to end, round 4 of 40 (2026-12-25)
 
 Focus (briefs/focus-1225.md): G4 (data and formulas correct end to end) first, then G2 and G1. Started from
-research/e2e3/audit.md's ranked list (e2e3 not yet merged; read from its branch), sig9's open item and audit22's
-not-verified line.
+research/e2e3/audit.md's ranked list (e2e3 merged to main during this round, after it began), sig9's open item and
+audit22's not-verified line.
 
 How it was checked:
 - Code read hop by hop: the squeeze watch's chart parts (board chart and Under $10 digest -> view -> v1/v2/v3 records),
@@ -10,8 +10,8 @@ How it was checked:
   filters (screener_rows -> readOppInputs -> writeOpps), and every exchange request's count (takeTurn/count -> the
   pacer's memory -> flushCounts -> kv exchange-requests:<instance> -> /api/health).
 - Pure functions and hand-made rows; the before values re-run on an untouched copy of main (below).
-- No live read was useful this round: e2e3 (board cut, coin day basis, board day) is not merged or deployed, and the
-  three new checks need this branch deployed. No outside host was asked; every test ran with scripts/no-real-fetch.mjs.
+- No live read was useful this round: e2e3 (board cut, coin day basis, board day) merged to main during the round but
+  was not deployed, and the three new checks need this branch deployed. No outside host was asked; every test ran with scripts/no-real-fetch.mjs.
 - Nothing was re-scored; no verdict, pass bar or scored entry changed.
 
 ## Pipelines traced, and where values broke
@@ -63,7 +63,7 @@ fails: its new functions do not exist there.
   it is worth an entry.
 - SEC share count carried by splits only, and cheap-growth's period-end look-ahead: registered inputs, not reached.
 - e2e3's live checks (board-cut venue split, db-explain on bets_volume_dollars, quotes?board=crypto dayBasis, the board's
-  day after 19:00 ET): e2e3 is not merged or deployed. They are listed under the integrator checks for after its deploy.
+  day after 19:00 ET): e2e3 merged during this round and is not yet deployed. They are listed under the integrator checks for after its deploy.
 - Prices re-trace after the 24 h coin basis (Yahoo against Coinbase over 2%; Kraken samples across instances): this needs
   e2e3 live for a day.
 - The exchange counts of a process that dies mid-step, before any route end: still lost. Only a per-request write would
