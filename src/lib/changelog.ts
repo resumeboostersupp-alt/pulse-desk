@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Today names the basis of each coin's change",
+    changes: [
+      { kind: "fix", text: "Today's lead says whether a coin's change is over the last 24 hours or since midnight UTC." },
+      { kind: "fix", text: "The UI/UX round 2 entry no longer calls it the last round; UI/UX rounds continue after the model and data rounds." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Data end to end, round 3: the bets board keeps its top rows by dollars a day, every coin's day change over 24 hours, the board dated by New York's day",
     changes: [
       { kind: "data", text: "The Kalshi and Polymarket boards now keep the questions with the most money traded in the day, counting both exchanges in dollars; before, Kalshi contracts and Polymarket dollars were compared as if they were the same unit." },
@@ -56,7 +64,7 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-25",
-    title: "UI/UX round 2, the last: Today leads with Best plays only, untested calls drawn quieter with one Untested tag, one verdict on the market page",
+    title: "UI/UX round 2: Today leads with Best plays only, untested calls drawn quieter with one Untested tag, one verdict on the market page",
     changes: [
       { kind: "feature", text: "Today opens its buy answers with a Best plays card that shows only signals that earned a place; today it says plainly that nothing has, and links to the open buying windows under it. (uiux9)" },
       { kind: "fix", text: "A call whose rule is not tested yet (\"LEANS UP strong\") is now drawn quieter, with an \"Untested\" tag, on Today, in the lists, on market pages and on Undervalued; tested calls keep the bold badge. (uiux9)" },
