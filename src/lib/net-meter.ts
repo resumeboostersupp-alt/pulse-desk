@@ -11,7 +11,7 @@
 //  - Counts are kept per UTC hour and host in memory, and written to the api_tally table (migration 0046) only by
 //    flushNetMeter(), which the collector's own calls (/api/tick, /api/collect) and the health detail make: the tally
 //    never wakes the database on its own. An instance that ends before a flush loses its counts, so stored figures
-//    are a floor, never an overcount.
+//    are a floor, never an overcount. The same call writes the exchanges' request counts (exchange-pacer.ts), forced.
 //  - The Odds API reports its own credit use in its answer headers; the last values seen are kept for the quota line.
 //
 // Pure apart from the global fetch it wraps and the clock; net-meter.test.ts pins the counting rules down.
@@ -331,6 +331,11 @@ type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 
 /** Adds the pending counts to api_tally. Never throws; on a failed write the counts are kept for the next flush. */
 export async function flushNetMeter(sql: Sql, meter: NetMeter = netMeter()): Promise<number> {
+  // e2e4: the exchanges' request counts (exchange-pacer.ts) are written here too, forced, so a step that reads Kalshi or
+  // Polymarket and does not end with saveRefusals still has its requests and refusals counted when its route or lane
+  // ends (the pacer's own flush runs at most once a minute and is lost with the process). One kv row, and only when the
+  // process holds counts.
+  await import("./exchange-pacer.ts").then((p) => p.flushCounts(sql, Date.now(), true)).catch(() => undefined);
   const callers = meter.drainCallers();
   if (callers.length) {
     try {

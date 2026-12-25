@@ -18,7 +18,7 @@ import { radarRows, readMarket, type Extras, type RadarRow } from "./breakout-fo
 import { readDay, type BreakoutBars } from "./breakout-rules.ts";
 import { explode1d, LABEL } from "./explosive-rules.ts";
 import { addDays, nextSession, previousSession } from "./nyse-calendar.ts";
-import { above20At, rvol2Within5, up5At } from "./squeeze.ts";
+import { above20At, above20BySession, rvol2Within5, up5At, up5BySession } from "./squeeze.ts";
 import { brk20At, gap10At, up3At } from "./squeeze-v2.ts";
 import { signedMinus } from "./signed-text.ts";
 
@@ -293,6 +293,8 @@ export type SqueezeChart = {
   v2?: [boolean | null, boolean | null, boolean | null];
   /** The last 21 closes (t-20..t), for squeeze-v3's 5- and 20-session returns (2026-12-08-squeeze-v3-direction-history). Absent on boards built before v3. */
   c21?: number[];
+  /** e2e4 (2026-12-25-e2e4-squeeze-chart-by-session): [above20, up5] counted by NYSE session (null across a missing session). Recorded beside squeeze-v1 only. Absent on boards built before e2e4. */
+  ss?: [boolean | null, boolean | null];
 };
 
 /** A volume-weighted average of daily CLOSES over the last `w` sessions: the price the window's shares traded at, on
@@ -309,7 +311,7 @@ function vwapOf(bars: BreakoutBars, t: number, w: number): number | null {
 }
 
 export function squeezeChart(bars: BreakoutBars, t: number): SqueezeChart {
-  return { above20: above20At(bars.close, t), rvol2in5: rvol2Within5(bars.volume, t), up5: up5At(bars.close, t), vwap: [vwapOf(bars, t, 20), vwapOf(bars, t, 50), vwapOf(bars, t, 100)], v2: [brk20At(bars.close, bars.volume, t), gap10At(bars.open, bars.close, t), up3At(bars.close, t)], c21: t >= 20 ? bars.close.slice(t - 20, t + 1).map((x) => Math.round(x * 1e4) / 1e4) : undefined };
+  return { above20: above20At(bars.close, t), rvol2in5: rvol2Within5(bars.volume, t), up5: up5At(bars.close, t), vwap: [vwapOf(bars, t, 20), vwapOf(bars, t, 50), vwapOf(bars, t, 100)], v2: [brk20At(bars.close, bars.volume, t), gap10At(bars.open, bars.close, t), up3At(bars.close, t)], c21: t >= 20 ? bars.close.slice(t - 20, t + 1).map((x) => Math.round(x * 1e4) / 1e4) : undefined, ss: [above20BySession(bars.days, bars.close, t), up5BySession(bars.days, bars.close, t)] };
 }
 
 /** Reads one stock's daily chart for session `day`. Null when the chart has no bar on that day. */
