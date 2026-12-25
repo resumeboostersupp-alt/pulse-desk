@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Today leads with Best plays; the answer comes before the framing",
+    changes: [
+      { kind: "feature", text: "Today opens with a Best plays card; when nothing has earned a place it says so and links to the open buying windows below." },
+      { kind: "fix", text: "On the market page, the Screener and Bets, the How to read row and the Signals strip now sit under the page's own header." },
+      { kind: "fix", text: "Explosive's research list is built only when you open it, so the page loads lighter." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Tabs, round 13: full-size taps on commodities, list leads, NFL teams, Congress and bet questions; the scoreboard and squeeze tables lose their empty columns",
     changes: [
       { kind: "fix", text: "On a phone, the names on the Commodities table, the biggest rises and falls on the Stocks, Crypto, Futures and Currencies lists, the NFL teams, Congress members and their report and chart links, the model portfolio's funds, the screener's More and the Shortages names are full-size taps." },
