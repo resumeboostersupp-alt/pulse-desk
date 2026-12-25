@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Skipped sessions say why",
+    changes: [
+      { kind: "fix", text: "When the Explosive record skips a session it now stores how many charts were read and why, instead of nothing." },
+      { kind: "fix", text: "When the swing setups list comes out empty, its note now counts the stocks that did not qualify by reason." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Prediction models, round 4: each Weather row keeps the station's reports so far today, the Props gap traced to a stale season record, why the Explosive and swing records skipped sessions",
     changes: [
       { kind: "data", text: "Every Weather record row now also keeps the station's observed temperatures so far that day, from the airport reports the Weather tab already reads, so whether the day's temperature trend could sharpen our Weather chance can be checked on stored rows before any model uses it; no chance changes." },
