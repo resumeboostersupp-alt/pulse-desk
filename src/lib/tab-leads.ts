@@ -77,10 +77,10 @@ export function liveLead(rows: readonly PxLike[], shut: boolean): string | null 
 
 type QuoteLike = { symbol: string; change: number };
 type YardLike = { name: string; change: number; vs50: number | null };
-/** The two yardsticks with their place against the 50-day average, then the largest stock and coin moves of the newest session. */
+/** The two yardsticks with their place against the 50-day average, then the largest stock move of the newest session and coin move of the last 24 hours (e2e3). */
 export function todayLead(yard: readonly YardLike[], stock: QuoteLike | null, coin: QuoteLike | null): string | null {
   const words = yard.map((y) => `${y.name} is ${signed(y.change, 2)}${fin(y.vs50) ? `, ${pct(Math.abs(y.vs50))} ${y.vs50 >= 0 ? "above" : "below"} its 50-day average` : ""}`);
-  const moves = [stock ? `${stock.symbol} (${signed(stock.change)}) among stocks and funds` : null, coin ? `${coin.symbol} (${signed(coin.change)}) among coins` : null].filter(Boolean);
+  const moves = [stock ? `${stock.symbol} (${signed(stock.change)}) among stocks and funds` : null, coin ? `${coin.symbol} (${signed(coin.change)} in 24 h) among coins` : null].filter(Boolean);
   if (!words.length && !moves.length) return null;
   return `${words.length ? `${words.join("; ")}.` : ""}${moves.length ? `${words.length ? " " : ""}Biggest move on the board: ${moves.join(" and ")}.` : ""}`;
 }

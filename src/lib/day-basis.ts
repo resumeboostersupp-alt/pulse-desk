@@ -5,18 +5,21 @@
 //  - Coinbase's day summary (no feed, no venue): against the price 24 hours before;
 //  - a further exchange (`venue` another name): against its open 24 hours before.
 // Everything else (stocks, funds, futures, currencies) is against the previous session's close.
+// e2e3 (owner yes 2026-12-25, item G): every coin is measured over the last 24 hours where its source allows; the board
+// row then says which (Quote.dayBasis), and that word wins. The source rule above is kept for rows written before it.
 
-export type DayBasisRow = { kind: string; venue?: string | null; feed?: string | null };
+export type DayBasisRow = { kind: string; venue?: string | null; feed?: string | null; dayBasis?: "rolling-24h" | "utc-day" | null };
 
 export function dayBasis(q: DayBasisRow): "utc-day" | "rolling-24h" | "prior-close" {
   if (q.kind !== "crypto") return "prior-close";
+  if (q.dayBasis === "rolling-24h" || q.dayBasis === "utc-day") return q.dayBasis;
   if (q.venue === "kraken" || (!q.venue && q.feed)) return "utc-day";
   return "rolling-24h";
 }
 
 export const DAY_BASIS_WORDS: Record<ReturnType<typeof dayBasis>, string> = {
   "utc-day": "since 00:00 UTC",
-  "rolling-24h": "over the last 24 hours",
+  "rolling-24h": "over the last 24 h",
   "prior-close": "from the previous session's close",
 };
 

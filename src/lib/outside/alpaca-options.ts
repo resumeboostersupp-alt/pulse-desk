@@ -59,8 +59,12 @@ const pos = (v: unknown): number | null => {
   return x != null && x > 0 ? x : null;
 };
 
-/** One page of GET /v1beta1/options/snapshots/{underlying}, every field. Contracts whose symbol does not parse are left out. */
-export function parseChainPage(json: unknown): { contracts: LiveContract[]; next: string | null } {
+/**
+ * One page of GET /v1beta1/options/snapshots/{underlying}, every field. Contracts whose symbol does not parse are left out.
+ * e2e3 (pipeline 9): with `day` (the New York session the volumes are for, options-flow.ts volumeDay), a contract whose
+ * daily bar is another session's (it has not traded yet today) has volume 0, not that older session's volume.
+ */
+export function parseChainPage(json: unknown, day?: string): { contracts: LiveContract[]; next: string | null } {
   const top = json && typeof json === "object" ? (json as { snapshots?: unknown; next_page_token?: unknown }) : {};
   const snaps = top.snapshots && typeof top.snapshots === "object" && !Array.isArray(top.snapshots) ? (top.snapshots as Record<string, unknown>) : {};
   const contracts: LiveContract[] = [];
@@ -70,13 +74,15 @@ export function parseChainPage(json: unknown): { contracts: LiveContract[]; next
     const s = raw as {
       latestQuote?: { ap?: unknown; bp?: unknown; as?: unknown; bs?: unknown; t?: unknown };
       latestTrade?: { p?: unknown; s?: unknown; t?: unknown };
-      dailyBar?: { v?: unknown };
+      dailyBar?: { v?: unknown; t?: unknown };
       prevDailyBar?: { c?: unknown };
       impliedVolatility?: unknown;
       greeks?: { delta?: unknown; gamma?: unknown; theta?: unknown; vega?: unknown };
     };
     const bid = num(s.latestQuote?.bp);
-    const volume = num(s.dailyBar?.v);
+    const barAt = ms(s.dailyBar?.t);
+    const barDay = barAt == null ? null : new Date(barAt).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+    const volume = day && barDay != null && barDay !== day ? 0 : num(s.dailyBar?.v);
     contracts.push({
       id,
       expiry: parsed.expiry,
@@ -169,16 +175,24 @@ async function getJson(url: string, keys: AlpacaKeys, fetchImpl: Fetch, timeoutM
   return res.json();
 }
 
-/** Reads up to maxPages chain pages. `truncated` says pages were left unread. Throws AlpacaRefused. */
-export async function fetchChainPages(q: ChainQuery, keys: AlpacaKeys, maxPages: number, fetchImpl: Fetch = fetch, timeoutMs = 12_000): Promise<{ contracts: LiveContract[]; truncated: boolean; requests: number }> {
+/**
+ * Reads up to maxPages chain pages. `truncated` says pages were left unread, or a page did not answer (e2e3: a failed
+ * page read as an empty last page, so a part chain looked whole). Volumes are the current session's (volumeDay).
+ * Throws AlpacaRefused.
+ */
+export async function fetchChainPages(q: ChainQuery, keys: AlpacaKeys, maxPages: number, fetchImpl: Fetch = fetch, timeoutMs = 12_000, volumeDayIs?: string): Promise<{ contracts: LiveContract[]; truncated: boolean; requests: number }> {
   const contracts: LiveContract[] = [];
   let token: string | null = null;
   let pages = 0;
+  const { volumeDay } = await import("../options-flow.ts");
+  const day = volumeDayIs ?? volumeDay(Date.now());
   do {
-    const page = parseChainPage(await getJson(chainSnapshotsUrl({ ...q, pageToken: token }), keys, fetchImpl, timeoutMs));
+    const raw = await getJson(chainSnapshotsUrl({ ...q, pageToken: token }), keys, fetchImpl, timeoutMs);
+    pages++;
+    if (raw == null) return { contracts, truncated: true, requests: pages };
+    const page = parseChainPage(raw, day);
     contracts.push(...page.contracts);
     token = page.next;
-    pages++;
   } while (token && pages < maxPages);
   return { contracts, truncated: token != null, requests: pages };
 }

@@ -194,7 +194,7 @@ function Watchlists({ board, starred, onOpen }: { board: readonly BoardRow[]; st
           <p className="mt-0.5 text-xs text-muted">Live prices from the site&apos;s board; a symbol the board does not carry shows its last stored close, dated, or a dash when none is stored. Open any row for its market page.</p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <CsvButton name={`watchlist-${(list?.name ?? "starred").toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} header={["symbol", "name", "price", "change_vs_prior_close", "price_from", "close_date"]} rows={rows.map((r) => [r.sym, r.name, r.shown.price, r.shown.change == null ? null : Number(r.shown.change.toFixed(4)), r.shown.from, r.shown.day])} />
+          <CsvButton name={`watchlist-${(list?.name ?? "starred").toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} header={["symbol", "name", "price", "day_change", "price_from", "close_date"]} rows={rows.map((r) => [r.sym, r.name, r.shown.price, r.shown.change == null ? null : Number(r.shown.change.toFixed(4)), r.shown.from, r.shown.day])} />
         </div>
       </header>
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
@@ -267,7 +267,7 @@ function Watchlists({ board, starred, onOpen }: { board: readonly BoardRow[]; st
                 <th className="px-4 py-2 font-medium">Symbol</th>
                 <th className="hidden px-3 py-2 font-medium sm:table-cell">Name</th>
                 <th className="px-3 py-2 text-right font-medium">Price</th>
-                <th className="px-3 py-2 text-right font-medium">Vs prior close</th>
+                <th className="px-3 py-2 text-right font-medium" title="Stocks, funds, futures and currencies: against the prior close. Coins: over the last 24 h.">Day change</th>
                 {list && <th className="w-10 px-2 py-2"><span className="sr-only">Remove</span></th>}
               </tr>
             </thead>

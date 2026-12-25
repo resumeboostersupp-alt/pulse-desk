@@ -1,4 +1,5 @@
 import { PhoneFold, PhoneList } from "@/components/ui/phone-list";
+import { windowsEmptyText } from "@/lib/e2e3/windows-empty";
 import { beforeRecord, beforeRecordLine } from "@/lib/sig7/windows";
 import { nyToday } from "@/lib/game-day";
 import { CongressChip } from "@/components/congress-trades";
@@ -925,7 +926,7 @@ export function BuyingWindowsToday({ onGo, onOpen }: { onGo: () => void; onOpen?
           })}
         </ul>
       ) : (
-        <p className="px-4 py-3 text-sm text-muted sm:px-5">{store ? "No tested signal has an open window right now." : (load?.unavailable ?? "Not worked out yet.")}</p>
+        <p className="px-4 py-3 text-sm text-muted sm:px-5">{store ? windowsEmptyText(store) : (load?.unavailable ?? "Not worked out yet.")}</p>
       )}
       <PanelLink onClick={onGo}>All buying windows</PanelLink>
     </Panel>

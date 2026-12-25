@@ -104,6 +104,18 @@ export const Route = createFileRoute("/api/collect")({
             const r = await (await import("@/lib/audit20/halts-clear.server")).haltsClear(await getSql(), { dry: params.get("dry") !== "0", since: params.get("since") });
             return Response.json(r, { status: r.ok ? 200 : 400, headers: { "cache-control": "no-store" } });
           }
+          // e2e3: read-only checks, database window only. step=board-cut: the bets board's 20,000-row cut by raw volume
+          // against dollars a day, per exchange (e2e3/board-cut.server.ts). step=best-grade: the inputs a Best buys
+          // session's 5-session grade would read, and the grade they would give, written nowhere (&day=YYYY-MM-DD).
+          if (params.get("only") === "e2e3") {
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, why: "outside the database window" }, { status: 409 });
+            const { getSql } = await import("@/lib/db");
+            const step = params.get("step") ?? "";
+            if (step === "board-cut") return Response.json(await (await import("@/lib/e2e3/board-cut.server")).boardCut(await getSql()), { headers: { "cache-control": "no-store" } });
+            if (step === "best-grade") return Response.json(await (await import("@/lib/e2e3/best-grade-dry.server")).bestGradeDry(await getSql(), { day: params.get("day") ?? "2026-12-22" }), { headers: { "cache-control": "no-store" } });
+            return Response.json({ ok: false, why: "step is board-cut or best-grade" }, { status: 400 });
+          }
           if (params.get("only") === "db-audit") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/db-audit.server")).auditDatabase(await getSql())); }
           // The owner's single retry of OCC after a refusal (see retryOccOnce): one read, a new refusal is recorded again.
           if (params.get("only") === "occ-retry") {
