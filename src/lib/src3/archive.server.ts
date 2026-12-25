@@ -28,6 +28,7 @@ import {
   keptAfter,
   OLD_AFTER_DAYS,
   OLD_BEFORE_DAYS,
+  oldPool,
   parseCutoff,
   POLY_PER_ASK,
   STUCK_MIN_ASKS,
@@ -59,6 +60,12 @@ export const OLD_SQL = `
    where venue = $1 and yes is not null
      and checked_at < now() - make_interval(days => ${OLD_AFTER_DAYS}) and checked_at > now() - make_interval(days => ${OLD_BEFORE_DAYS})
    order by md5(id || $2) limit $3`;
+
+/** e2e7: per exchange, the oldest settled result's write time and how many sit in the old sample's window now (archive.ts oldPool). */
+export const POOL_SQL = `
+  select venue, to_char(min(checked_at) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as oldest,
+         count(*) filter (where checked_at < now() - make_interval(days => ${OLD_AFTER_DAYS}) and checked_at > now() - make_interval(days => ${OLD_BEFORE_DAYS}))::int as n
+    from bet_results where yes is not null and venue in ('kalshi', 'polymarket') group by venue`;
 
 export async function archiveSwitch(sql: Sql, on: boolean): Promise<{ ok: true; on: boolean }> {
   await sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`, [ARCHIVE_SWITCH_KEY, JSON.stringify({ on })]);
@@ -151,6 +158,10 @@ export async function runArchiveCheck(sql: Sql, opts: { dry: boolean; nowMs?: nu
         }
       }
     }
+
+    // e2e7: what the old sample is drawn from, so an empty sample says why (archive.ts oldPool, emptyPoolWhy).
+    const pools = (await sql.query(POOL_SQL)) as Array<{ venue: string; oldest: string | null; n: number }>;
+    run.cross.pool = { kalshi: oldPool(pools.find((p) => p.venue === "kalshi")), polymarket: oldPool(pools.find((p) => p.venue === "polymarket")) };
 
     // 3. Old Kalshi results: the archive first, then the live list for any it did not hold (settled after the cutoff).
     if (!kalshiStopped && run.cutoff) {

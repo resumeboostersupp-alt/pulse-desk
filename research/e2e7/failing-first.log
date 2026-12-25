@@ -1,0 +1,16 @@
+# e2e7 failing first: src/lib/e2e7/e2e7.test.ts with main's src3 archive files and bets14 route (refs/remotes/origin/main 500e636f); spells.ts is new (absent on main)
+✔ the spell span the record uses is bets.server.ts's own (7.339125ms)
+✔ one thin check at a 30-minute cadence ends every open spell; the joined reading puts the pieces back (112.340417ms)
+✔ the table splits seen-once spells into open, restarted and ended, and reads both words (0.802417ms)
+✔ a skipped check (no check for over 50 minutes) restarts a spell with no check between; two missed checks end it (0.149125ms)
+✔ the collector note's book count (0.178916ms)
+✖ the spells route reads the regular check's spells, its checks and the run notes, and prints the split (5053.150875ms)
+✖ src3's old-result sample, empty because no stored result is 30 days old yet, says so and when it opens (2938.889458ms)
+✖ src3's pool, pure: in the window says nothing; nothing stored says so; past the opening says none in the window (1.081125ms)
+ℹ tests 8
+ℹ pass 5
+ℹ fail 3
+✖ failing tests:
+✖ the spells route reads the regular check's spells, its checks and the run notes, and prints the split (5053.150875ms)
+✖ src3's old-result sample, empty because no stored result is 30 days old yet, says so and when it opens (2938.889458ms)
+✖ src3's pool, pure: in the window says nothing; nothing stored says so; past the opening says none in the window (1.081125ms)

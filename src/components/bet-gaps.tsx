@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadGapLog } from "@/lib/bets.functions";
 import { atStake, cashEarned } from "@/lib/gap-math";
+import { checkEveryWords, oneMissEnds } from "@/lib/e2e7/check-cadence";
 import type { BetGaps, CrossGap, GapLog } from "@/lib/bets.server";
 import { Fold } from "@/components/ui/fold";
 
@@ -141,7 +142,7 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
             <div className="rounded-lg border border-border px-3 py-2">
               <p className="text-xs uppercase tracking-wider text-muted">How long gaps last</p>
               <p className="mt-0.5 font-mono text-lg">{log && log.closedMedianMinutes != null ? lasted(log.closedMedianMinutes) : "—"}</p>
-              <p className="text-xs text-muted">{log && log.closed ? `The middle one of ${log.closed} that closed in the last week. ${log.checks} checks were written down, about one every quarter of an hour.` : `Too soon to say. The check has been written down ${log?.checks ?? 0} time${log?.checks === 1 ? "" : "s"}; it runs about every quarter of an hour from now on.`}</p>
+              <p className="text-xs text-muted">{log && log.closed ? `The middle one of ${log.closed} that closed in the last week. ${log.checks} checks were written down, ${checkEveryWords(log.checks)}${oneMissEnds(log.checks) ? "; a gap one check misses is counted as closed and starts again" : ""}.` : `Too soon to say. The check has been written down ${log?.checks ?? 0} time${log?.checks === 1 ? "" : "s"}; it runs about every half hour.`}</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border px-4 py-3 text-sm">
@@ -304,7 +305,7 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
                   </table>
                 </div>
                 <p className="mt-2 text-xs text-muted" suppressHydrationWarning>
-                  Written down by the check that runs about every quarter of an hour, on both exchanges{log.lastAt ? `; its last look was ${stamp(log.lastAt)}` : ""}. "Open for" is the time from when the gap was first seen to that last look, and "Checks" is how many looks in a row found it. The dollars are what the check worked out at the time; any of these may be gone now. Nothing here is asked of the exchanges anew.
+                  Written down by the check that runs {checkEveryWords(log.checks)}, on both exchanges{log.lastAt ? `; its last look was ${stamp(log.lastAt)}` : ""}. "Open for" is the time from when the gap was first seen to that last look, and "Checks" is how many looks in a row found it. The dollars are what the check worked out at the time; any of these may be gone now. Nothing here is asked of the exchanges anew.
                 </p>
               </>
             )}

@@ -41,6 +41,10 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                   and prints, writes nothing. read=1: the kept counts, asks nothing. Plain: called by
 //                                   bets-grade.yml after grading; does nothing until mode=src3-on, then once a UTC day.
 //   /api/bets14?mode=src3-on | src3-off   the archive check's switch (kv src3-archive-switch). Asks nothing.
+//   /api/bets14?mode=e2e7-spells[&since=YYYY-MM-DD]   e2e7 (register 2026-12-25-e2e7-gap-spells-joined-reading): the gap
+//                                   sightings record's cross spells by rule, each spell's end (open at the last check,
+//                                   restarted after one missed or a skipped check, ended) and the reading with the pieces
+//                                   of one key joined. Selects only.
 // The same secret as /api/collect: with CRON_SECRET set, the caller must send it as a bearer token; without it the
 // route runs only in development.
 export const Route = createFileRoute("/api/bets14")({
@@ -55,7 +59,7 @@ export const Route = createFileRoute("/api/bets14")({
         const headers = { "cache-control": "no-store" };
         const url = new URL(request.url);
         const mode = url.searchParams.get("mode");
-        if (mode !== "stance" && mode !== "fast-entry" && mode !== "maker-entry" && mode !== "stance-ticks" && mode !== "challengers" && mode !== "story-ticks" && mode !== "rain-normals" && mode !== "src3-archive" && mode !== "src3-on" && mode !== "src3-off") return Response.json({ ok: false, error: "mode is stance, fast-entry, maker-entry, stance-ticks, story-ticks, challengers, rain-normals, src3-archive, src3-on or src3-off" }, { status: 400, headers });
+        if (mode !== "stance" && mode !== "fast-entry" && mode !== "maker-entry" && mode !== "stance-ticks" && mode !== "challengers" && mode !== "story-ticks" && mode !== "rain-normals" && mode !== "src3-archive" && mode !== "src3-on" && mode !== "src3-off" && mode !== "e2e7-spells") return Response.json({ ok: false, error: "mode is stance, fast-entry, maker-entry, stance-ticks, story-ticks, challengers, rain-normals, src3-archive, src3-on, src3-off or e2e7-spells" }, { status: 400, headers });
         if (mode === "stance-ticks" && url.searchParams.get("dry") !== "1") return Response.json({ ok: false, error: "stance-ticks is a dry count only: add dry=1" }, { status: 400, headers });
         if (mode === "story-ticks" && url.searchParams.get("dry") !== "1") return Response.json({ ok: false, error: "story-ticks is a dry count only: add dry=1" }, { status: 400, headers });
         if (mode === "challengers" && url.searchParams.get("dry") !== "1") return Response.json({ ok: false, error: "challengers is a dry count only: add dry=1" }, { status: 400, headers });
@@ -76,6 +80,11 @@ export const Route = createFileRoute("/api/bets14")({
             if (mode !== "src3-archive") return Response.json(await archiveSwitch(sql, mode === "src3-on"), { headers });
             if (url.searchParams.get("read") === "1") return Response.json({ ok: true, ...(await readArchiveKept(sql)) }, { headers });
             return Response.json(await runArchiveCheck(sql, { dry: url.searchParams.get("dry") === "1" }), { headers });
+          }
+          if (mode === "e2e7-spells") {
+            // e2e7 (register 2026-12-25-e2e7-gap-spells-joined-reading): selects only; asks nothing, writes nothing.
+            const [{ getSql }, { readSpells }] = await Promise.all([import("@/lib/db"), import("@/lib/e2e7/spells.server")]);
+            return Response.json(await readSpells(await getSql(), { since: url.searchParams.get("since") }), { headers });
           }
           if (mode === "rain-normals") {
             const [{ getSql }, { rainNormalsJob }] = await Promise.all([import("@/lib/db"), import("@/lib/weak7/rain-normals.server")]);
