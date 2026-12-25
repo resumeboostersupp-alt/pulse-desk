@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "New sources can be checked and switched on one at a time",
+    changes: [
+      { kind: "fix", text: "Each new free source can now be checked and switched on by itself, so one source that fails its check no longer holds the others back." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Free sources, round 2: the Chicago Fed unemployment forecast parses, NWS station forecast bulletins wired in (off until checked)",
     changes: [
       { kind: "fix", text: "The Chicago Fed's real-time unemployment forecast is read from the table the bank actually publishes (one row per release), so the Economy card and unemployment questions can show it once switched on; its hover now names the release and the week its data end." },
