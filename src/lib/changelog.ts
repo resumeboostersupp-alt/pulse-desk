@@ -8,6 +8,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2026-12-25",
+    title: "Swing setups: the RSI chip says how it is worked out",
+    changes: [
+      { kind: "fix", text: "The Swing setups chip now reads RSI (simple) and its hover says how it differs from the Signal card's RSI, which uses Wilder's method." },
+    ],
+  },
+  {
     date: "2026-12-24",
     title: "UI/UX round 1: the breadcrumb keeps the page's name, one name per page, browser tabs name the page first, a readable bet panel on a phone",
     changes: [
