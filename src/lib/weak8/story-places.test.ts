@@ -38,12 +38,14 @@ test("the record keeps the reason; ended stays; three absent answers in a row gi
   // Without reasons: weak7's two-element entries, exactly.
   assert.deepEqual(nextMisses(null, "kalshi", ["A"], new Set(), now).kalshi, { A: [1, now] });
   let m: MissStore = nextMisses(null, "kalshi", ["C", "N", "X"], new Set(), now, new Map([["C", "ended"], ["N", "not open"], ["X", "absent"]]));
-  assert.deepEqual(m.kalshi, { C: [1, now, "ended"], N: [1, now, "not open"], X: [1, now, "absent"] });
+  const firstRun: MissStore["kalshi"] = { C: [1, now, "ended"], N: [1, now, "not open"], X: [1, now, "absent"] };
+  assert.deepEqual(m.kalshi, firstRun);
   assert.equal(gaveUp(m.kalshi.C), true, "closed: given up at once");
   assert.equal(gaveUp(m.kalshi.N), false);
   // Ended stays ended even if a later answer reads otherwise (a closed market does not reopen).
   m = nextMisses(m, "kalshi", ["C"], new Set(), now + 1, new Map([["C", "absent"]]));
-  assert.deepEqual(m.kalshi.C, [2, now + 1, "ended"]);
+  const stays: MissStore["kalshi"][string] = [2, now + 1, "ended"];
+  assert.deepEqual(m.kalshi.C, stays);
   m = nextMisses(m, "kalshi", ["X"], new Set(), now + 2, new Map([["X", "absent"]]));
   assert.equal(gaveUp(m.kalshi.X), false, "absent twice: still rides");
   m = nextMisses(m, "kalshi", ["X"], new Set(), now + 3, new Map([["X", "absent"]]));
@@ -53,7 +55,8 @@ test("the record keeps the reason; ended stays; three absent answers in a row gi
   let y = nextMisses(null, "kalshi", ["Y"], new Set(), now, new Map([["Y", "absent"]]));
   y = nextMisses(y, "kalshi", ["Y"], new Set(), now, new Map([["Y", "one-sided"]]));
   y = nextMisses(y, "kalshi", ["Y"], new Set(), now, new Map([["Y", "absent"]]));
-  assert.deepEqual(y.kalshi.Y, [1, now, "absent"]);
+  const restarted: MissStore["kalshi"][string] = [1, now, "absent"];
+  assert.deepEqual(y.kalshi.Y, restarted);
   // A two-sided answer clears it, as before.
   assert.deepEqual(nextMisses(m, "kalshi", ["N"], new Set(["N"]), now).kalshi.N, undefined);
 });
