@@ -10818,6 +10818,20 @@
       "kill": "Judged against our own stored chance only, never against the crowd, so the kill clause of 2026-12-02-weather-forward-nbm is not touched. The voices, the equal weights, the 12 F guard and the spread rule never change for this entry; a change is a new entry.",
       "costs": "None: no new host, no new request (one store read per daily ledger run).",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-25-models3-weather-voices-ensemble-forward' (running)."
+    },
+    {
+      "id": "2026-12-25-audit22-gap-record-at-100",
+      "registered": "2026-12-25",
+      "registeredAt": "2026-12-25T07:05Z",
+      "planItem": "audit22 formulas (round 11 of 40; owner yes 2026-12-25, item C: cap the gap record at 100 contracts a side, the size the gaps list already shows). Amendment to a descriptive record (no pass or fail).",
+      "amends": "2026-12-06-h10-gap-sightings (as amended by 2026-12-24-audit20-gap-sightings-at-size and 2026-12-24-audit21-gap-books-walked): the size at which a cross pair and a ladder are logged by the regular gap check (gap_log kinds 'cross' and 'ladder', copied to arb_sightings).",
+      "defect": "Since audit21 the gaps list, the board, ladders and fields show one figure, one order a side of at most 100 contracts (bets-strategy.ts LIST_CONTRACTS, sideContracts). The record did not follow: a cross pair was logged at its whole walk down both books (any number of pairs) and a ladder at the whole size on offer (lockedAll), so a row's logged dollars and outlay could be several times what the page showed for the same check, and the record and the page answered different questions.",
+      "rule": "A cross pair is logged by the same walk (2026-12-24-audit20-gap-sightings-at-size, books read as 2026-12-24-audit21-gap-books-walked) stopped at 100 pairs: the stretch that crosses 100 is taken in part, the fees costed as one order a leg of the pairs taken, and the run that locks in the most within those 100 pairs is kept (its dollars, its outlay, and cash at the same rate on that outlay for 'beats cash'). A ladder with a size on offer is logged by what at most 100 of its pairs lock in as one order a leg (the page's 'locked'), the outlay those pairs less those dollars. A ladder without a size and every pair whose walk is 100 pairs or fewer log exactly as before.",
+      "effective": "Checks after a deploy carrying this entry. Spells already written stay as written; a spell open across the deploy takes the new figure at its next check (best_profit keeps the larger of the two, as the spell rule always has).",
+      "unchanged": "Fields (see 2026-12-25-audit22-gap-fields-at-sets), the walk's stopping rule within 100 pairs, the fees, which books are read, the check's cadence, the spell rule, the table, the reading on 2027-03-06 and every other record.",
+      "lookahead": "None: the books are the ones on offer at the check.",
+      "expected": "Written first: no cross or ladder row logged after the deploy has an outlay of 100 dollars or more (100 pairs at under a dollar each); a pair or ladder at 100 or fewer logs exactly as before; rows over 100 log fewer dollars than the whole walk would have, apart from at most a cent a leg of Kalshi's round-up on the part-taken stretch; the count of cross and ladder spells is unchanged by the cap (a walk that pays at all pays on its first 100 pairs unless its money sits only past the 100th pair, which I expect at most once a week). No outcome is predicted.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-25-audit22-gap-record-at-100' (amendment, descriptive)."
     }
   ]
 }
