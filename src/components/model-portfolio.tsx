@@ -16,6 +16,7 @@ import { picksEngineHarness } from "@/lib/picks-models-results";
 import { verdictOf } from "@/lib/picks-models";
 import { signedMinus } from "@/lib/signed-text";
 import { lateMonthsLine } from "@/lib/sig6/on-time";
+import { noCountedHead, portfolioGapText } from "@/lib/sig9/record-words";
 
 /** Matches the shape of LivePrice in use-live-prices.ts: asOf may be unknown. */
 export type LivePrices = Record<string, { price: number; asOf: number | null; /** False when the quote is a last print: market closed, or delayed. */ live?: boolean }>;
@@ -393,7 +394,7 @@ function ForwardMonths({ months, forward }: { months: ModelBoard["forwardMonths"
         <p className="text-xs text-muted">No month has been scored yet.</p>
       )}
       <p className="mt-2 text-xs text-muted">
-        {g ? `Average gap ${p(g.mean)} a month over ${g.months} months, with a margin of error of ${p(g.se)}; the gap is ${g.t.toFixed(1)} times that margin. ` : ""}
+        {g ? portfolioGapText(g, p) : ""}
         "Changed hands" is the share of the portfolio traded at the month-end that set these holdings. A holding with no price is counted as unchanged for the month. A few months say nothing about whether the rule works; its history test did not pass.
       </p>
     </Fold>
@@ -633,7 +634,7 @@ export function ModelPortfolio({ live }: { live?: LivePrices }) {
                   {forward.graded} month{forward.graded === 1 ? "" : "s"} scored; the rule was ahead in {forward.ahead}. Average month {pc(forward.portfolio, 2)} against {pc(forward.yardstick, 2)} for every stock. {forward.note}.
                 </>
               ) : (
-                <>Holdings are written down at each month-end before the next month's prices exist; none has been scored yet. {forward.note}.</>
+                <>{noCountedHead(liveBoard?.forwardMonths.filter((m) => m.counted === false).length ?? 0)} {forward.note}.</>
               )
             ) : (
               "not available on this host."
