@@ -1,0 +1,15 @@
+# models5 failing-first: src/lib/models5/models5.test.ts run on origin/main 0aecb5d7's files with only src/lib/models5/ added (no-real-fetch import).
+# The defect itself (inj-props-v1 and inj-props-late-v1 silent once a week's first game is in) is asserted on main's own weak4 and models3 code and holds there; the three failures are the wiring (the daily write, the registration, the check route).
+✔ each team's last finished week, with the two spellings of a team as one
+✔ inj-props-v1 goes silent on the weekend once the week's first game is in; inj-props-v2 speaks
+✔ inj-props-late-v2: models3's late timing with the team week; v1's late plan is empty on the same day
+✔ the late write stores v2 rows in their own kind, once each, and grades them; inj-props-late-v1 is untouched
+✔ no v2 late row without the game day's read
+✖ the daily crowd write carries inj-props-v2 beside inj-props-v1, which is unchanged
+✖ the frozen versions are untouched and nothing here reads a price
+✔ repeat pairs: a chance carried unchanged to the next due day is counted on that row's write day
+✖ the check route counts only, writes nothing, and is wired inside the database window
+ℹ tests 9
+ℹ pass 6
+ℹ fail 3
+✖ failing tests:
