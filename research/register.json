@@ -11061,6 +11061,45 @@
       "mustAlsoReport": "When the amended entry is judged: how many of its rows were written in the 7 days after a roll, before and after this entry took effect.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-25-e2e6-futures-rolls-kept-joined' (amendment).",
       "entered": "2026-12-25 by the e2e6 builder, alone in its commit with its test-ledger mapping, before the code."
+    },
+    {
+      "id": "2026-12-25-src5-props-gate-settlement-value",
+      "registered": "2026-12-25",
+      "registeredAt": "2026-12-25T17:40Z",
+      "family": "src5-2026-12-25",
+      "amends": "2026-12-02-props-model-gate",
+      "planItem": "Free sources round 5 (owner 2026-12-24: \"10 rounds of trying to add as many free sources as possible\"; focus 2026-12-25 G2, records graded right, and G4, figures correct end to end): research/src4/audit.md ranked list and the src5 brief. Item 2: the 36 LEARN units Kalshi settled 'scalar', which the scoring script counts as unsettled (sig12's finding).",
+      "change": [
+        "STORES, SCORES NOTHING. Beside every frozen gate unit whose stored result is not 'yes' or 'no', Kalshi's own settlement fields for the unit's ticker are kept: settlement_value_dollars (the YES side's value at settlement, dollars per contract, 0 to 1), settlement_ts, expiration_value and result, with the route that answered (live GET /markets?tickers= first, else the archive GET /historical/markets?tickers=) and an as-of time, in kv src5-gate-settlements. Units already frozen are never rewritten.",
+        "Going forward (a patch to the freezer) the same fields are copied from the market list the freezer already reads into the unit's outcome when its result is not yes or no: no new request.",
+        "The unit, the T-6h quote, the near-even choice, the width rule, the weeks, the statistic, the pass rule, the placebos and the dates are unchanged. How a part-value settlement is scored (the entry says non-playing contracts are kept) is NOT decided here: that is a further amendment, after this description is read."
+      ],
+      "why": "The gate's entry keeps non-playing contracts and must report them and their scores, but the freezer kept only Kalshi's result word. 36 LEARN units (18 priced) carry result 'scalar' and are scored by neither yes nor no, so what they are cannot be told from the store. What was seen before this entry: sig12's count of the 36 from the export (no settlement value, no ticker's market read), and Kalshi's docs page for Get Market (the settlement fields' definitions).",
+      "expected": "EXPECTED ANSWER, written first: all 36 are players who did not play that game (ruled out or inactive late), settled by Kalshi at a part value strictly between 0 and 1 rather than yes or no; at least 30 of the 36 have a settlement value within 0.10 of the crowd price the gate froze at T-6h (a settle-at-fair-value rule), and expiration_value is blank or names no yardage. At most 2 of the 36 are not answered by either route.",
+      "kill": "If either Kalshi route refuses (403, 429 or a challenge), nothing more is asked and the units stay as they are, counted as unsettled.",
+      "costs": "At most 4 requests once (36 tickers in batches of 20, live then archive for the ones the live route does not return), through the site's Kalshi queue, caller 'props gate'. The forward copy costs none.",
+      "display": "The Props page's gate line 'other N' says how many of them Kalshi settled at a part value, with the source and the read's age on hover. No figure of the gate's own changes.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-25-src5-props-gate-settlement-value' (descriptive record)."
+    },
+    {
+      "id": "2026-12-25-src5-event-candles-same-quote",
+      "registered": "2026-12-25",
+      "registeredAt": "2026-12-25T17:40Z",
+      "family": "src5-2026-12-25",
+      "amends": "2026-12-02-props-model-gate",
+      "planItem": "Free sources round 5 (owner 2026-12-24: \"10 rounds of trying to add as many free sources as possible\"; focus 2026-12-25 G2, records graded right, and G4, figures correct end to end): research/src4/audit.md ranked list and the src5 brief. Item 3: Kalshi's event candlesticks (GET /series/{series}/events/{event}/candlesticks, same host), one request per event instead of one per rung, behind a switch that stays OFF until this check passes.",
+      "change": [
+        "CHANGES HOW MANY REQUESTS THE FREEZER SPENDS, never what it reads. With kv src5-event-candles { on: true }, a LIVE event's T-6h quotes are taken from one GET /series/{series}/events/{event}/candlesticks?start_ts=(earliest close - 12 h)&end_ts=(latest close - 6 h)&period_interval=60 instead of one candle read per rung. Each rung's quote is still the hourly candle that closed at or before ITS OWN contract close minus six hours, among that rung's candles inside its own [close - 12 h, close - 6 h] window (the per-rung read's window), its yes bid and yes ask closes. The bisection, the near-even choice and the width rule are unchanged.",
+        "A rung the event answer does not hold (absent ticker, or a T-6h after adjusted_end_ts because the 5,000-period cap cut the range) is read per rung as before. An archived event is read as src4's amendment says (per rung, archive routes).",
+        "Switch-off is the state at registration and stays so until the check below passes."
+      ],
+      "claim": "CHECK, procedural: for every rung the gate froze from the live per-rung route (detail.ladder[].quote of LEARN units), the event route's quote at the same T-6h is the same bid and the same ask (to 1e-9), and a rung frozen with no candle (null) has none in the event answer either.",
+      "test": "The dry route mode=src5-event-candles-probe&dry=1 reads at most 3 still-live LEARN events (newest kickoff first), one request each, and compares every stored read rung of every unit of those events. Counts: rungs compared, same, differ (listed), event-only (a quote where the stored rung had null), stored-only (the reverse), not in the answer.",
+      "passRule": "PASSES (the switch may go on) if at least 100 rungs over at least 2 events are compared and differ + event-only + stored-only = 0. DOES NOT PASS on any difference (the switch stays off and the difference is listed for the owner). TOO FEW TO TELL under 100 rungs or 2 events (the switch stays off; the probe may be run once more on other events).",
+      "expected": "EXPECTED ANSWER, written first: PASSES, with 0 differences: Kalshi's docs describe the event route's candles with the same MarketCandlestick schema as the per-market route (yes_bid.close_dollars, yes_ask.close_dollars, end_period_ts). A rung stored null may show a candle on the event route if Kalshi filled candles after the gate's read; if that happens it is counted, not explained away.",
+      "kill": "Any refusal (403, 429 or a challenge) on the probe: the switch is never turned on and the per-rung reads stay. A later difference seen by any check turns the switch off.",
+      "costs": "Probe: at most 3 requests, nothing stored. Switched on: one request per live event instead of a handful per player (about 33 units an event), inside the gate's existing 100-read cap.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-25-src5-event-candles-same-quote' (descriptive record)."
     }
   ]
 }
