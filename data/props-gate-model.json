@@ -1,0 +1,131 @@
+{
+ "registerId": "2026-12-02-props-model-gate",
+ "amendment": "2026-12-25-models7-props-gate-freeze-trigger",
+ "version": "gate-v1",
+ "fittedOn": "nflverse 2024 regular season (stats_player_week_2024, injuries_2024, schedules' closing lines)",
+ "checkedOn": "nflverse 2025 regular season, the player's prior-games median as the rung, against the 0.5 yardstick (report only)",
+ "source": "nflverse (github.com/nflverse/nflverse-data, CC BY 4.0)",
+ "params": {
+  "version": "gate-v1",
+  "decay": 0.75,
+  "eff": {
+   "rush": {
+    "QB": {
+     "mean": 4.683248,
+     "k": 40
+    },
+    "RB": {
+     "mean": 4.362907,
+     "k": 160
+    }
+   },
+   "recyds": {
+    "RB": {
+     "mean": 6.028629,
+     "k": 80
+    },
+    "WR": {
+     "mean": 7.956254,
+     "k": 160
+    },
+    "TE": {
+     "mean": 7.28639,
+     "k": 80
+    }
+   },
+   "rec": {
+    "RB": {
+     "mean": 0.79387,
+     "k": 160
+    },
+    "WR": {
+     "mean": 0.635741,
+     "k": 80
+    },
+    "TE": {
+     "mean": 0.725434,
+     "k": 160
+    }
+   }
+  },
+  "gamma": {
+   "carries": 0.134479,
+   "targets": 0.021913
+  },
+  "leagueImplied": 22.173713,
+  "rho": 0.398728,
+  "dispersion": {
+   "rush": {
+    "QB": 2.895623,
+    "RB": 2.935669
+   },
+   "recyds": {
+    "RB": 2.870623,
+    "WR": 2.722958,
+    "TE": 3.161004
+   },
+   "rec": {
+    "RB": 4.711229,
+    "WR": 13.532007,
+    "TE": 10.342922
+   }
+  }
+ },
+ "paramsHash": "4e25164a8ebe849ff5d0b7c0f7c0316c6126765d33bdbeb7df8f13e1574d21bf",
+ "fit": {
+  "cases": {
+   "rush QB": 385,
+   "rush RB": 1012,
+   "recyds RB": 1012,
+   "recyds WR": 1494,
+   "recyds TE": 760,
+   "rec RB": 1012,
+   "rec WR": 1494,
+   "rec TE": 760
+  },
+  "shareOutCases": 370,
+  "decayGrid": {
+   "1": 44.536638,
+   "0.5": 44.800462,
+   "0.55": 44.124393,
+   "0.6": 43.578533,
+   "0.65": 43.167087,
+   "0.7": 42.89646,
+   "0.75": 42.774596,
+   "0.8": 42.809566,
+   "0.85": 43.007221,
+   "0.9": 43.368032,
+   "0.95": 43.883935
+  },
+  "games": 272
+ },
+ "check2025": {
+  "rush": {
+   "n": 1278,
+   "yesRate": 0.551643,
+   "modelBrier": 0.229636,
+   "yardstickBrier": 0.25,
+   "modelLogLoss": 0.649395,
+   "yardstickLogLoss": 0.693147
+  },
+  "recyds": {
+   "n": 2897,
+   "yesRate": 0.517777,
+   "modelBrier": 0.234796,
+   "yardstickBrier": 0.25,
+   "modelLogLoss": 0.661881,
+   "yardstickLogLoss": 0.693147
+  },
+  "rec": {
+   "n": 2983,
+   "yesRate": 0.632249,
+   "modelBrier": 0.215297,
+   "yardstickBrier": 0.25,
+   "modelLogLoss": 0.61979,
+   "yardstickLogLoss": 0.693147
+  }
+ },
+ "b": null,
+ "frozenAt": null,
+ "note": "b is fitted on the gate's LEARN units (2026 weeks 9-12) and frozen once by /api/jobs?mode=models7-gate-freeze&write=1 on the first deploy of this build; then recorded here with --record."
+}
