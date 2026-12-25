@@ -1,0 +1,7 @@
+# sig12 failing-first record (2026-12-25)
+# No test of this round checks a fix: both routes are new, read-only descriptions. On main:
+$ git cat-file -e refs/remotes/origin/main:src/lib/sig12/hand.ts
+  fatal: path 'src/lib/sig12/hand.ts' exists on disk, but not in 'refs/remotes/origin/main'
+  exit 128
+$ git grep -c 'family === "sig12"' refs/remotes/origin/main -- src/lib/audit1/audit1.server.ts
+  exit 1 (no match: main has no family=sig12)
