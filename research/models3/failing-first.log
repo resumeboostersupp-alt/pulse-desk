@@ -1,0 +1,15 @@
+# models3 failing first: src/lib/models3/models3.test.ts run against origin/main 5f7d5a05 files (ledger.server.ts, nfl-injury.server.ts, jobs.ts unwired) with only src/lib/models3/ added: 3 of 13 fail (the wiring tests); all 13 pass on the branch.
+✔ the tie rule reaches exactly the one listed row, and the void keeps what was stored (1.403083ms)
+✔ a level game the amendment does not list is reported and stops the write (0.124333ms)
+✔ the route: dry changes nothing, write changes the one row once, a second write finds it void (913.174875ms)
+✖ the route is wired: secret-guarded jobs mode, database window, write only with write=1 (1.856083ms)
+✔ wx-ens-v1: the plain mean of shifted NBM, shifted HRRR and the Weather Service's figure, at our own spread (0.351208ms)
+✔ wx-ens-v1 is silent, with a reason, on a missing voice, a later row, no correction or voices far apart (0.091166ms)
+✖ wx-ens-v1's parameters are frozen and it never reads a price (0.868458ms)
+✔ inj-props-late-v1: weak4's frozen rule after the pre-kickoff read, only before each game's one-hour freeze (15.485375ms)
+✔ inj-props-late-v1 is silent before the game day's read and on another day's read (0.224792ms)
+✖ inj-props-late-v1's parameters are frozen beside weak4's, and it never reads a price (0.683833ms)
+✔ the late write: once per ticker and game day; graded from the ticker's crowd row, void when void (1695.620291ms)
+✔ no late row without the game day's read (5962.250291ms)
+✔ the check route reads only: the tie plan, buy grade sessions, spark and swing misses with the runs' own notes (9718.194458ms)
+✖ failing tests:

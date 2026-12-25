@@ -276,6 +276,10 @@ export async function collectNflInjury(sql: Sql, deps: InjuryDeps = {}): Promise
     const read = st.reportRead ? { kind: st.reportRead.kind, at: new Date(st.reportRead.at).toISOString() } : null;
     const rows = caseRows(board, core.season, core.week, st.history?.season === core.season ? st.history.throughWeek : null, now).map((r) => (read ? { ...r, detail: { ...r.detail, reportRead: read } } : r));
     const written = rows.length ? await upsert(sql, rows, now) : 0;
+    // models3 (register 2026-12-25-models3-props-injury-late-forward): weak4's Props injury rule written once more
+    // after the game day's pre-kickoff read, before each game's one-hour freeze (store only; silent without the read).
+    const late = await (await import("./models3/props-late.server.ts")).writePropsLate(sql, { now });
+    if (late) notes.push(late);
     // The heartbeat is the newest of the two reads this section depends on (usage table, reserve list), not this run.
     const fresh = Math.max(st.historyAt ?? 0, st.reserve.at ?? 0);
     if (fresh > 0) await kvSet(sql, HEARTBEAT_KEY, { at: new Date(fresh).toISOString() });
@@ -295,7 +299,9 @@ export async function gradeNflInjury(sql: Sql, now: number = Date.now()): Promis
       select id, due_at::text as due_at, detail from estimates
       where kind = ${INJ_KIND} and graded_at is null and due_at < ${new Date(now).toISOString()}::timestamptz
       order by due_at limit 200`;
-    if (!open.length) return "grade nfl injury: nothing due";
+    // models3: the late Props injury rows take their ticker's graded crowd row's result (store only, one statement).
+    const late = await (await import("./models3/props-late.server.ts")).gradePropsLate(sql, now);
+    if (!open.length) return `grade nfl injury: nothing due${late}`;
     const hist = (await kvGet<HistoryStore>(sql, HISTORY_KEY))?.history ?? null;
     let graded = 0;
     for (const row of open) {
@@ -306,7 +312,7 @@ export async function gradeNflInjury(sql: Sql, now: number = Date.now()): Promis
       await sql`update estimates set graded_at = ${new Date(now).toISOString()}::timestamptz, hit = ${hit}, outcome = ${JSON.stringify(g)}::jsonb where id = ${row.id}`;
       graded++;
     }
-    return `grade nfl injury: ${graded} graded of ${open.length} due`;
+    return `grade nfl injury: ${graded} graded of ${open.length} due${late}`;
   } catch (e) {
     return `grade nfl injury failed: ${e instanceof Error ? e.message.slice(0, 140) : "unknown"}`;
   }
