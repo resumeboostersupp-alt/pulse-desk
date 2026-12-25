@@ -1001,17 +1001,21 @@ export async function writeForward(sql: Sql, last: string, now: number): Promise
   const [can] = await sql<{ n: number; read: number }>`select count(*)::int as n, count(verdict)::int as read from screener_rows
     where day = ${last}::date and not in_scan and kind in ('stock', 'adr') and bars >= ${RULE.minBars}`;
   if (!recordReady(Number(can?.read ?? 0), Number(can?.n ?? 0))) return `; forward record waits: the rule read ${can?.read ?? 0} of ${can?.n ?? 0} listings it could read on ${last} (under half), so the next lap tries again`;
-  const rows = await sql<{ symbol: string; reading: string; verdict: number; close: number; dollar_vol: number | null; liquidity: string | null }>`
-    select symbol, reading, verdict, close, dollar_vol, liquidity from screener_rows
+  const read = await sql<{ symbol: string; name: string | null; reading: string; verdict: number; close: number; dollar_vol: number | null; liquidity: string | null }>`
+    select symbol, name, reading, verdict, close, dollar_vol, liquidity from screener_rows
     where day = ${last}::date and not in_scan and verdict is not null and kind in ('stock', 'adr')
       -- screener4: a reading on more than a year of closes or on Marketstack's history is outside the registered data.
       and coalesce(reason, '') not like ${`%${OUTSIDE_RECORD_NOTE}%`} order by symbol`;
+  // sig13 (2026-12-25-sig13-blank-check-trust-band): from the first session written with it, trust-band blank-check
+  // listings are not read (any verdict), so they are in neither arm nor the placebo pool; the row lists them.
+  const trust = (await import("./sig13/trust-band.ts")).leaveOutTrustBand(read.map((r) => ({ ...r, close: r.close == null ? null : Number(r.close) })));
+  const rows = trust.kept;
   const list = rows.map((r) => [String(r.symbol), String(r.reading), Number(r.verdict), Number(r.close), r.dollar_vol == null ? null : Math.round(Number(r.dollar_vol)), r.liquidity ?? null]);
   const due = new Date(Date.parse(`${last}T21:00:00Z`) + 35 * 86_400_000).toISOString();
   const got = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail)
-    values (${FORWARD_KIND}, ${"stocks"}, ${last}, ${due}::timestamptz, ${list.length}::float8, ${JSON.stringify({ registerId: FORWARD_ID, day: last, rule: "asset-signal.ts indicatorRule via screener-every.ts measurePack", columns: ["symbol", "reading", "verdict", "close", "dollarVol", "liquidity"], rows: list })}::jsonb)
+    values (${FORWARD_KIND}, ${"stocks"}, ${last}, ${due}::timestamptz, ${list.length}::float8, ${JSON.stringify({ registerId: FORWARD_ID, day: last, rule: "asset-signal.ts indicatorRule via screener-every.ts measurePack", columns: ["symbol", "reading", "verdict", "close", "dollarVol", "liquidity"], trustBand: trust.left, rows: list })}::jsonb)
     on conflict (kind, subject, slot) do nothing returning id`;
-  return got.length ? `; forward record written (${list.length} names outside the scan)` : "";
+  return got.length ? `; forward record written (${list.length} names outside the scan${trust.left.length ? `, ${trust.left.length} trust-band blank-check listings left out` : ""})` : "";
 }
 
 // ------------------------------------------------------------------ the page

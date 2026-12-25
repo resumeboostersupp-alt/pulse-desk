@@ -79,14 +79,18 @@ export type BestPage = {
   today: string;
   /** sig7: [left-out class, the class kept] for companies with more than one class among the BUYs. */
   oneClass?: Array<[string, string]>;
+  /** sig13: blank-check listings in the trust band, not read and left out (sorted symbols). */
+  trustBand?: string[];
 };
 
 /** The page: the first 100 tradable names and the first 40 that are not, in the order. */
 export async function bestPage(sql: Sql, now: number = Date.now()): Promise<BestPage> {
   const last = lastClosedSession(now, 15);
   const got = await readBestInputs(sql, last);
+  // sig13 (2026-12-25-sig13-blank-check-trust-band): trust-band blank-check listings are not read.
+  const trust = (await import("./sig13/trust-band.ts")).leaveOutTrustBand(got.inputs);
   // sig7 (2026-12-24-sig7-one-class-per-company): one share class per company, the most liquid kept.
-  const one = await (await import("./sig7/one-class.server.ts")).oneClassOf(sql, got.inputs);
+  const one = await (await import("./sig7/one-class.server.ts")).oneClassOf(sql, trust.kept);
   const ranked = rankBest(one.kept);
   const byTier = { a: 0, b: 0, c: 0 };
   for (const b of ranked) byTier[b.tier]++;
@@ -109,6 +113,7 @@ export async function bestPage(sql: Sql, now: number = Date.now()): Promise<Best
     card: of<BestCard>(BEST_CARD_KEY), valueAsOf: got.valueAsOf, laggardAsOf: got.laggardAsOf,
     formula: fd?.top?.length ? { day: fd.day, top: fd.top.map((r) => String(r[0])), pool: fd.pool?.length ?? 0 } : null,
     oneClass: one.dropped,
+    trustBand: trust.left,
   };
 }
 
@@ -130,14 +135,17 @@ export async function writeBest(sql: Sql, last: string, now: number): Promise<st
   if (unread) return `; best buys report card waits: ${unread}`;
   const got = await readBestInputs(sql, last);
   const onDay = got.inputs.filter((x) => x.day === last);
+  // sig13 (2026-12-25-sig13-blank-check-trust-band): from the first session written with it, trust-band blank-check
+  // listings are left out before one class per company, so they are in neither the ranked list, the top 10 nor the pool.
+  const trust = (await import("./sig13/trust-band.ts")).leaveOutTrustBand(onDay);
   // sig7 (2026-12-24-sig7-one-class-per-company): from the first session written with it, one class per company.
-  const one = await (await import("./sig7/one-class.server.ts")).oneClassOf(sql, onDay);
+  const one = await (await import("./sig7/one-class.server.ts")).oneClassOf(sql, trust.kept);
   const ranked = rankBest(one.kept);
-  const d: BestDetail & { oneClass: typeof one.dropped; writeCounts?: import("./e2e6/write-counts.ts").WriteCounts } = Object.assign(bestRecordOf(last, ranked), { oneClass: one.dropped });
+  const d: BestDetail & { oneClass: typeof one.dropped; trustBand: string[]; writeCounts?: import("./e2e6/write-counts.ts").WriteCounts } = Object.assign(bestRecordOf(last, ranked), { oneClass: one.dropped, trustBand: trust.left });
   // e2e6 (2026-12-25-e2e6-record-write-counts, descriptive): what was read and what was left out, kept with the card.
   const { OUTSIDE_RECORD_NOTE } = await import("./screener-scan.ts");
   const outside = one.kept.filter((x) => (x.reason ?? "").includes(OUTSIDE_RECORD_NOTE)).map((x) => x.symbol);
-  const writeCounts = await writeCountsOf(sql, { at: now, buysRead: got.inputs.length, otherSession: got.inputs.length - onDay.length, outside, oneClass: one.dropped.length, kept: ranked.length, coverage, notTradable: ranked.filter((b) => !b.tradable).length, pool: d.pool.length });
+  const writeCounts = await writeCountsOf(sql, { at: now, buysRead: got.inputs.length, otherSession: got.inputs.length - onDay.length, outside, trustBand: trust.left.length, oneClass: one.dropped.length, kept: ranked.length, coverage, notTradable: ranked.filter((b) => !b.tradable).length, pool: d.pool.length });
   d.writeCounts = writeCounts;
   // signals1 amendment (2026-12-21-signals1-empty-session-not-recorded): no tradable BUY read for the session means the
   // day's rows were not read, not a day without buys; nothing is written and the next grading run tries again.

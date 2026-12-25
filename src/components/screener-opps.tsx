@@ -3,6 +3,7 @@
 // ordered by how many independent readings agree (register 2026-12-20-screener3-opportunities-forward), names that
 // cannot really be traded after every one that can. Store only; rules in screener-opps.ts.
 import { oneClassLine } from "@/lib/sig7/one-class";
+import { trustBandLine } from "@/lib/sig13/trust-band";
 import { PhoneList } from "@/components/ui/phone-list";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -85,6 +86,7 @@ export function Opportunities({ onOpen }: { onOpen: (symbol: string, name: strin
         <p className="mt-1 text-xs text-muted">
           Ranked by evidence, not yet tested: how many independent readings agree with the BUY (Undervalued BUY, two or more insiders buying on the open market in 90 days; a place on the likely-laggard list counts against), tradable names first. No raw signal value orders this list. Not advice.
           {view.oneClass?.length ? ` ${oneClassLine(view.oneClass)}` : ""}
+          {view.trustBand?.length ? <span data-trust-band>{` ${trustBandLine(view.trustBand)}`}</span> : null}
         </p>
         <p className="mt-1 text-xs text-muted" data-opps-record>
           {r?.verdict

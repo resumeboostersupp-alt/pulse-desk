@@ -26,17 +26,21 @@ export async function writeCountsCheck(sql: Sql, day: string): Promise<unknown> 
   // Today's rows through the writers' own filters (what a record written now would keep).
   const { coverage } = await sessionCoverage(sql, day);
   const one = (await import("../sig7/one-class.server.ts")).oneClassOf;
+  // sig13 (2026-12-25-sig13-blank-check-trust-band): the writers leave trust-band blank-check listings out, so "now" does too.
+  const { leaveOutTrustBand } = await import("../sig13/trust-band.ts");
   const opp = await readOppInputs(sql, day);
   const oppDay = opp.inputs.filter((x) => x.day === day);
   const oppOut = oppDay.filter((x) => (x.reason ?? "").includes(OUTSIDE_RECORD_NOTE)).map((x) => x.symbol);
-  const oppOne = await one(sql, oppDay.filter((x) => !(x.reason ?? "").includes(OUTSIDE_RECORD_NOTE)));
-  const oppNow = await writeCountsOf(sql, { at: Date.now(), buysRead: opp.inputs.length, otherSession: opp.inputs.length - oppDay.length, outside: oppOut, oneClass: oppOne.dropped.length, kept: oppOne.kept.length, coverage });
+  const oppTrust = leaveOutTrustBand(oppDay.filter((x) => !(x.reason ?? "").includes(OUTSIDE_RECORD_NOTE)));
+  const oppOne = await one(sql, oppTrust.kept);
+  const oppNow = await writeCountsOf(sql, { at: Date.now(), buysRead: opp.inputs.length, otherSession: opp.inputs.length - oppDay.length, outside: oppOut, trustBand: oppTrust.left.length, oneClass: oppOne.dropped.length, kept: oppOne.kept.length, coverage });
   const best = await readBestInputs(sql, day);
   const bestDay = best.inputs.filter((x) => x.day === day);
-  const bestOne = await one(sql, bestDay);
+  const bestTrust = leaveOutTrustBand(bestDay);
+  const bestOne = await one(sql, bestTrust.kept);
   const ranked = rankBest(bestOne.kept);
   const bestOut = bestOne.kept.filter((x) => (x.reason ?? "").includes(OUTSIDE_RECORD_NOTE)).map((x) => x.symbol);
-  const bestNow = await writeCountsOf(sql, { at: Date.now(), buysRead: best.inputs.length, otherSession: best.inputs.length - bestDay.length, outside: bestOut, oneClass: bestOne.dropped.length, kept: ranked.length, coverage, notTradable: ranked.filter((b) => !b.tradable).length, pool: ranked.filter((b) => b.tradable).length });
+  const bestNow = await writeCountsOf(sql, { at: Date.now(), buysRead: best.inputs.length, otherSession: best.inputs.length - bestDay.length, outside: bestOut, trustBand: bestTrust.left.length, oneClass: bestOne.dropped.length, kept: ranked.length, coverage, notTradable: ranked.filter((b) => !b.tradable).length, pool: ranked.filter((b) => b.tradable).length });
   const rec = (k: string, kind: "opportunities" | "best") => {
     const r = of(k);
     const wc = r?.wc ? asJson<WriteCounts>(r.wc) : null;

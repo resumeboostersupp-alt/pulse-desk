@@ -8,6 +8,8 @@
 //   step=spac           the Screener's BUYs on the newest session that are blank-check listings priced like trust
 //                       shares, by record status, and which of them the newest Best buys, Opportunities and wide forward
 //                       records hold.
+//   step=trust-band[&day=YYYY-MM-DD]  sig13: who the trust-band rule removes from each record on the session, and the
+//                       newest written rows' own counts (sig13/check.server.ts).
 import type { Sql } from "../db.ts";
 import { compareFields, countBlankChecks, historyByHand, symbolsIn, blankCheckName, inTrustBand, type BlankRow, type HistBar } from "./hand.ts";
 
@@ -95,5 +97,7 @@ export async function runSig12(sql: Sql, params: URLSearchParams): Promise<unkno
     return closesCheck(sql, list);
   }
   if (step === "spac") return blankCheckCount(sql, Math.max(1, Math.min(400, Number(params.get("keep") ?? 80) || 80)));
-  return { ok: false, error: "step is one of closes, spac" };
+  // sig13 (2026-12-25-sig13-blank-check-trust-band): who the trust-band rule removes, by each record's own filters.
+  if (step === "trust-band") return (await import("../sig13/check.server.ts")).trustBandCheck(sql, params.get("day"), Math.max(1, Math.min(400, Number(params.get("keep") ?? 80) || 80)));
+  return { ok: false, error: "step is one of closes, spac, trust-band" };
 }
