@@ -15,6 +15,7 @@ import type { Sql } from "@/lib/db";
 import { REGISTER_ID, chooseNearEven, nextProbe, phaseOf, quoteAt, type Quote } from "@/lib/props-gate";
 import { gameKeyOf, nameKey, parseRung } from "@/lib/props-book-line";
 import { easternDay, nflWeekOf, type Stat } from "@/lib/props-score";
+import { ARCHIVE_SLOT, EMPTY_SLOT, GATE_ARCHIVE_SWITCH, emptyEventStep, historicalCandlesPath, historicalEventMarketsPath, quoteAtAny } from "@/lib/src4/gate-archive";
 
 const SERIES: Record<Stat, string> = { rush: "KXNFLRSHYDS", recyds: "KXNFLRECYDS", rec: "KXNFLREC" };
 /** Candle reads a run may spend; the rest waits for the next run. */
@@ -35,11 +36,31 @@ async function frozenAt(sql: Sql): Promise<string | null> {
   return typeof v?.frozenAt === "string" && typeof v?.b === "number" ? v.frozenAt : null;
 }
 
+/** src4: the archive switch (kv src4-gate-archive { on: true }); off, or unreadable, means off. */
+export async function gateArchiveOn(sql: Sql): Promise<boolean> {
+  try {
+    const [row] = await sql<{ value: unknown }>`select value from kv where key = ${GATE_ARCHIVE_SWITCH}`;
+    const v = (typeof row?.value === "string" ? JSON.parse(row.value) : row?.value) as { on?: unknown } | null;
+    return v?.on === true;
+  } catch {
+    return false;
+  }
+}
+
 /** One collector step. Never throws; returns a short note. */
 export async function collectPropsGate(sql: Sql, maxCandles = MAX_CANDLES, deadline = Date.now() + 45_000): Promise<string> {
   try {
     const examOpen = (await frozenAt(sql)) != null;
-    const doneEvents = new Set((await sql<{ subject: string }>`select subject from estimates where kind = 'props-gate-event'`).map((r) => r.subject));
+    // src4 (register 2026-12-25-src4-props-gate-archive-amendment): an event the live list answered with no markets is
+    // archived, not empty. It is no longer written "done"; with the switch on it is asked of Kalshi's archive (once,
+    // slot "archive"), and an event written "done" with 0 players before this change is asked there once too.
+    const eventRows = await sql<{ subject: string; slot: string; players: number | null }>`select subject, slot, (detail->>'players')::int as players from estimates where kind = 'props-gate-event'`;
+    const doneEvents = new Map(eventRows.filter((r) => r.slot === "done").map((r) => [r.subject, r.players ?? 0]));
+    const emptyEvents = new Set(eventRows.filter((r) => r.slot === EMPTY_SLOT).map((r) => r.subject));
+    const archivedEvents = new Set(eventRows.filter((r) => r.slot === ARCHIVE_SLOT).map((r) => r.subject));
+    const archiveOn = await gateArchiveOn(sql);
+    let archiveAsked = 0;
+    let archiveUnits = 0;
     let candles = 0;
     let units = 0;
     for (const stat of ["rush", "recyds", "rec"] as Stat[]) {
@@ -52,7 +73,9 @@ export async function collectPropsGate(sql: Sql, maxCandles = MAX_CANDLES, deadl
         if (!cursor) break;
       }
       for (const eventTicker of events.sort()) {
-        if (doneEvents.has(eventTicker) || candles >= maxCandles || Date.now() > deadline) continue;
+        const retry = (doneEvents.has(eventTicker) && doneEvents.get(eventTicker) === 0) || emptyEvents.has(eventTicker);
+        if ((doneEvents.has(eventTicker) && !retry) || candles >= maxCandles || Date.now() > deadline) continue;
+        if (retry && emptyEventStep({ archiveOn, archiveAsked, alreadyArchived: archivedEvents.has(eventTicker) }) !== "ask archive") continue;
         const m = eventTicker.match(/-(\d{2})(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)(\d{2})[A-Z]+$/);
         if (!m) continue;
         const month = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"].indexOf(m[2]) + 1;
@@ -62,11 +85,32 @@ export async function collectPropsGate(sql: Sql, maxCandles = MAX_CANDLES, deadl
         if (phase === "outside" || (phase !== "learn" && !examOpen)) continue;
         const markets: KMarket[] = [];
         let mc = "";
-        for (let page = 0; page < 10; page++) {
-          const data = (await kalshiGet(`/markets?event_ticker=${eventTicker}&limit=200${mc ? `&cursor=${mc}` : ""}`)) as { markets?: KMarket[]; cursor?: string };
-          markets.push(...(data.markets ?? []));
-          mc = data.cursor ?? "";
-          if (!mc) break;
+        let fromArchive = false;
+        if (!retry) {
+          for (let page = 0; page < 10; page++) {
+            const data = (await kalshiGet(`/markets?event_ticker=${eventTicker}&limit=200${mc ? `&cursor=${mc}` : ""}`)) as { markets?: KMarket[]; cursor?: string };
+            markets.push(...(data.markets ?? []));
+            mc = data.cursor ?? "";
+            if (!mc) break;
+          }
+        }
+        if (!markets.length) {
+          // A settled event with no live markets has been archived (Kalshi's docs: settled markets older than the
+          // cutoff "will not appear" on the live routes). Never "done" with nobody in it: asked of the archive when
+          // the switch is on and this run's archive allowance is not spent, else left for a later run.
+          if (emptyEventStep({ archiveOn, archiveAsked, alreadyArchived: archivedEvents.has(eventTicker) }) !== "ask archive") {
+            if (!retry) await sql.query("insert into estimates (kind, subject, slot, due_at, detail) values ('props-gate-event', $1, $2, now(), $3::jsonb) on conflict (kind, subject, slot) do nothing", [eventTicker, EMPTY_SLOT, JSON.stringify({ registerId: REGISTER_ID, stat, phase, players: 0, why: "no live markets (archived)" })]);
+            continue;
+          }
+          archiveAsked += 1;
+          fromArchive = true;
+          mc = "";
+          for (let page = 0; page < 10; page++) {
+            const data = (await kalshiGet(historicalEventMarketsPath(eventTicker, mc))) as { markets?: KMarket[]; cursor?: string };
+            markets.push(...(data.markets ?? []));
+            mc = data.cursor ?? "";
+            if (!mc) break;
+          }
         }
         const ladders = new Map<string, Array<{ ticker: string; threshold: number; name: string; result: string; close: string }>>();
         for (const mk of markets) {
@@ -88,8 +132,13 @@ export async function collectPropsGate(sql: Sql, maxCandles = MAX_CANDLES, deadl
             const rung = ladder[next];
             const when = Math.floor(Date.parse(rung.close) / 1000) - 6 * 3600;
             candles += 1;
-            const data = (await kalshiGet(`/series/${SERIES[stat]}/markets/${rung.ticker}/candlesticks?start_ts=${when - 6 * 3600}&end_ts=${when}&period_interval=60`)) as { candlesticks?: Parameters<typeof quoteAt>[0] };
-            probed[next] = quoteAt(data.candlesticks ?? [], when);
+            if (fromArchive) {
+              const data = (await kalshiGet(historicalCandlesPath(rung.ticker, when - 6 * 3600, when))) as { candlesticks?: Parameters<typeof quoteAtAny>[0] };
+              probed[next] = quoteAtAny(data.candlesticks ?? [], when);
+            } else {
+              const data = (await kalshiGet(`/series/${SERIES[stat]}/markets/${rung.ticker}/candlesticks?start_ts=${when - 6 * 3600}&end_ts=${when}&period_interval=60`)) as { candlesticks?: Parameters<typeof quoteAt>[0] };
+              probed[next] = quoteAt(data.candlesticks ?? [], when);
+            }
             next = nextProbe(ladder.length, probed);
           }
           if (next != null) {
@@ -122,17 +171,21 @@ export async function collectPropsGate(sql: Sql, maxCandles = MAX_CANDLES, deadl
             t6AfterGameDay: easternDay((Math.floor(Date.parse(rung.close) / 1000) - 6 * 3600) * 1000) > day,
             ladder: ladder.map((r, i) => ({ threshold: r.threshold, ticker: r.ticker, quote: probed[i] === undefined ? "not read" : probed[i] })),
             frozenOn: easternDay(Date.now()),
+            ...(fromArchive ? { source: "kalshi archive (/historical)" } : {}),
           };
           await sql.query(
             "insert into estimates (kind, subject, slot, due_at, quoted, detail, graded_at, hit, outcome) values ($1, $2, 'T-6h', $3::timestamptz, $4::float8, $5::jsonb, now(), $6, $7::jsonb) on conflict (kind, subject, slot) do nothing",
             ["props-gate", subject, rung.close, pick ? pick.mid : null, JSON.stringify(detail), result === "yes" ? true : result === "no" ? false : null, JSON.stringify({ result })],
           );
           units += 1;
+          if (fromArchive) archiveUnits += 1;
         }
+        if (finished && fromArchive) await sql.query("insert into estimates (kind, subject, slot, due_at, detail) values ('props-gate-event', $1, $2, now(), $3::jsonb) on conflict (kind, subject, slot) do nothing", [eventTicker, ARCHIVE_SLOT, JSON.stringify({ registerId: REGISTER_ID, stat, phase, players: ladders.size, source: "kalshi archive (/historical)" })]);
         if (finished) await sql.query("insert into estimates (kind, subject, slot, due_at, detail) values ('props-gate-event', $1, 'done', now(), $2::jsonb) on conflict (kind, subject, slot) do nothing", [eventTicker, JSON.stringify({ registerId: REGISTER_ID, stat, phase, players: ladders.size })]);
       }
     }
-    return `props-gate ${units} units frozen, ${candles} candles read${examOpen ? "" : " (exam weeks closed until the model and b are frozen)"}`;
+    const archived = archiveAsked ? `, ${archiveAsked} archived event${archiveAsked === 1 ? "" : "s"} asked of the archive (${archiveUnits} units)` : "";
+    return `props-gate ${units} units frozen, ${candles} candles read${archived}${examOpen ? "" : " (exam weeks closed until the model and b are frozen)"}`;
   } catch (error) {
     // weak4 W5: Kalshi's own wait signals (the pacer's cool-off after a refusal, a full queue, a 429) are a wait, not a
     // failure: the step picks up where it stopped on the next run (kalshi-grade-pace.ts, the props graders' rule). A
@@ -186,7 +239,7 @@ export async function loadPropsGateView(sql: Sql, limit = 60): Promise<PropsGate
       count(*) filter (where hit = true)::int as yes, count(*) filter (where hit = false)::int as no, count(*) filter (where hit is null)::int as unsettled,
       count(*) filter (where detail->>'t6AfterGameDay' = 'true')::int as late
     from estimates where kind = 'props-gate'`;
-  const [e] = await sql<{ n: number }>`select count(*)::int as n from estimates where kind = 'props-gate-event'`;
+  const [e] = await sql<{ n: number }>`select count(*)::int as n from estimates where kind = 'props-gate-event' and slot = 'done'`;
   const phases = await sql<{ phase: string | null; units: number }>`select detail->>'phase' as phase, count(*)::int as units from estimates where kind = 'props-gate' group by 1 order by 1`;
   const weeks = await sql<{ season: string | null; week: string | null; stat: string | null; units: number; wide: number }>`
     select detail->>'season' as season, detail->>'week' as week, detail->>'stat' as stat, count(*)::int as units, count(*) filter (where detail->>'wide' = 'true')::int as wide

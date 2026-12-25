@@ -14,7 +14,7 @@
 // research/src2/audit.md.
 import { FeedRefused, makeGetter, safeFeed, type FeedDeps, type FeedView } from "./feed-cache.server.ts";
 import { runReader, type ReaderOut, type ReaderSpec } from "./ingest/reader.ts";
-import { MOS_STATIONS, S2_SOURCES, s2ById } from "./src2/catalog.ts";
+import { MOS_RETIRED, MOS_STATIONS, S2_SOURCES, s2ById } from "./src2/catalog.ts";
 import {
   CFLMI_UE, MOS_TYPE, NWS_HOST, mosLatestUrl, mosLocationsUrl, mosTypesUrl, parseMosBulletin, parseProductTypes, parseTypeLocations, productText,
   ueChance, ueMonthOfTitle, ueRungOfLabel, type MosStation,
@@ -100,7 +100,7 @@ async function markWaiting(deps: S2Deps): Promise<void> {
       const [row] = await sql<{ value: unknown }>`select value from kv where key = ${key}`;
       const v = row ? ((typeof row.value === "string" ? JSON.parse(row.value) : row.value) as { data?: unknown } | null) : null;
       if (v?.data != null) continue;
-      await sql`insert into kv (key, value, at) values (${key}, ${JSON.stringify({ at, data: null, off: "waiting for the dry probe (src2)", every: DAY })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+      await sql`insert into kv (key, value, at) values (${key}, ${JSON.stringify({ at, data: null, off: MOS_RETIRED, every: DAY })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
     }
   } catch {
     /* a convenience for the feed check only */
@@ -183,7 +183,8 @@ export async function gradeCflmiUe(sql: Sql, now: number = Date.now()): Promise<
 
 // ------------------------------------------------------------------ the collector's job (feeds lane, warm job "src2")
 type Job = { name: string; budgetMs: number; run: (d: S2Deps) => Promise<FeedView<unknown>> };
-export const S2_JOBS: readonly Job[] = [{ name: "GFS MOS", budgetMs: 25_000, run: (d) => loadMos(d) as Promise<FeedView<unknown>> }];
+/** src4: no reader is left in this job (GFS MOS is retired, catalog.ts MOS_RETIRED); the forward record still runs. */
+export const S2_JOBS: readonly Job[] = [];
 
 export async function warmSrc2(until: number, deps: S2Deps = {}, jobs: readonly Job[] = S2_JOBS, on: () => Promise<boolean> = () => src2On(deps)): Promise<string> {
   const parts: string[] = [];
@@ -191,6 +192,10 @@ export async function warmSrc2(until: number, deps: S2Deps = {}, jobs: readonly 
   if (deps.sql) {
     const now = deps.now ?? Date.now();
     parts.push(await writeCflmiUe(deps.sql, now), await gradeCflmiUe(deps.sql, now));
+  }
+  if (!jobs.length) {
+    await markWaiting(deps);
+    return ["free sources round 2: GFS MOS retired (api.weather.gov carries no MOS product)", ...parts].join("; ");
   }
   if (!(await on())) {
     await markWaiting(deps);
