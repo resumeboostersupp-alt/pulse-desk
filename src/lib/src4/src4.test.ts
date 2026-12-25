@@ -226,11 +226,11 @@ test("wiring: src1's warm job writes and grades the record after its reads, from
   assert.match(server, /storeOnly: true/);
 });
 
-test("wiring: the archive route has its connections row on the exchange host, paced; MOS's row says retired", async () => {
+test("wiring: the archive route has its connections row on the exchange host (never probed: the Kalshi row is); MOS's row says retired", async () => {
   const { CONNECTIONS } = await import("../connections.ts");
   const c = CONNECTIONS.find((x) => x.id === "kalshi-archive-candles");
   assert.equal(c?.host, "api.elections.kalshi.com");
-  assert.equal(c?.paced, true);
-  assert.ok(c?.noProbe);
+  assert.equal(c?.paced, undefined, "the Kalshi row is the one paced probe of the host");
+  assert.match(c?.noProbe ?? "", /same Kalshi queue/);
   assert.match(CONNECTIONS.find((x) => x.id === "nws-mos")?.name ?? "", /retired/);
 });
