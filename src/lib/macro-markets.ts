@@ -329,7 +329,8 @@ export function parseCurveCsv(csv: unknown): CurveRow[] | null {
   return rows.length ? rows.sort((a, b) => a.date.localeCompare(b.date)) : null;
 }
 
-export type SpreadPoint = { date: string; s2s10: number | null; s3m10: number | null };
+/** e2e5: y10 (the day's 10-year) is kept on each point too, so the FRED agreement check can compare FRED's date, which is a day or two behind the newest. Absent on copies read before. */
+export type SpreadPoint = { date: string; s2s10: number | null; s3m10: number | null; y10?: number | null };
 export type CurveSpreads = {
   date: string;
   m3: number | null;
@@ -363,7 +364,7 @@ export function curveSpreads(rows: CurveRow[]): CurveSpreads | null {
   const last = all[all.length - 1];
   const lastT = Date.parse(`${last.date}T00:00:00Z`);
   const year = all.filter((r) => Date.parse(`${r.date}T00:00:00Z`) > lastT - 365 * DAY);
-  const history = year.map((r) => ({ date: r.date, s2s10: diff(r.y10, r.y2), s3m10: diff(r.y10, r.m3) }));
+  const history = year.map((r) => ({ date: r.date, s2s10: diff(r.y10, r.y2), s3m10: diff(r.y10, r.m3), y10: r.y10 }));
   const month = all.length > 21 ? all[all.length - 22] : null;
   const ago = [...all].reverse().find((r) => Date.parse(`${r.date}T00:00:00Z`) <= lastT - 365 * DAY);
   const yearAgo = ago && lastT - Date.parse(`${ago.date}T00:00:00Z`) <= 372 * DAY ? ago : null;

@@ -41,9 +41,11 @@ export type MonitorInputs = {
   shapes: readonly ShapeRow[];
   previousShapes: Readonly<Record<string, string>>;
   /** feed:macro-tsy-curve data (CurveSpreads). */
-  treasury: { date?: string; y10?: number | null; y2?: number | null; s2s10?: number | null } | null;
+  treasury: { date?: string; y10?: number | null; y2?: number | null; s2s10?: number | null; history?: ReadonlyArray<{ date: string; s2s10?: number | null; y10?: number | null }> } | null;
   /** FRED's DGS10 reading from kv "macro-readings". */
   fredDgs10: { date: string; value: number } | null;
+  /** e2e5: FRED's T10Y2Y reading (kv "macro-readings"), for the Treasury's 2s10s on FRED's own date. */
+  fredT10y2y?: { date: string; value: number } | null;
   /**
    * The newest BTC spot price stored (price_points) and Kraken's BTC perpetual mark (feed:kraken-futures). e2e1: the
    * collector stores BTC under its Yahoo symbol "BTC-USD" (only TON goes through Coinbase's candles), so the read asked for
@@ -63,6 +65,30 @@ export type MonitorInputs = {
 const fp = (r: ShapeRow) => `${r.type ?? "none"}:${r.fields ?? ""}`;
 const amber = (id: string, feed: string, kind: MonitorKind, text: string): MonitorFinding => ({ id, feed, kind, level: "amber", text });
 const green = (id: string, feed: string, kind: MonitorKind, text: string): MonitorFinding => ({ id, feed, kind, level: "green", text });
+
+/**
+ * e2e5: the Treasury's figures for FRED's date, from the copy's past year: its 10-year against DGS10 when the point
+ * carries it (copies read after e2e5), else its 2s10s against FRED's T10Y2Y (FRED's own difference of the same two
+ * Treasury series, rounded to the hundredth, so 0.025 points of slack). Null when the copy holds no such day.
+ */
+export function agreeOnFredDate(t: NonNullable<MonitorInputs["treasury"]>, dgs10: { date: string; value: number }, t10y2y: { date: string; value: number } | null): MonitorFinding | null {
+  const fin = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+  const day = (t.history ?? []).find((h) => h.date === dgs10.date);
+  if (day && fin(day.y10)) {
+    const d = Math.abs(day.y10 - dgs10.value);
+    return d > 0.015
+      ? amber("agree:dgs10", "feed:macro-tsy-curve", "agreement", `10-year yield on ${dgs10.date}: Treasury ${day.y10}% vs FRED DGS10 ${dgs10.value}% (${d.toFixed(2)} points apart; FRED republishes the Treasury's series, so they should match).`)
+      : green("agree:dgs10", "feed:macro-tsy-curve", "agreement", `10-year yield on ${dgs10.date} (FRED's newest date): Treasury and FRED agree (${day.y10}%).`);
+  }
+  const sday = t10y2y ? (t.history ?? []).find((h) => h.date === t10y2y.date) : undefined;
+  if (t10y2y && sday && fin(sday.s2s10)) {
+    const d = Math.abs(sday.s2s10 - t10y2y.value);
+    return d > 0.025
+      ? amber("agree:dgs10", "feed:macro-tsy-curve", "agreement", `10-year less 2-year on ${t10y2y.date}: Treasury ${sday.s2s10} vs FRED T10Y2Y ${t10y2y.value} points (${d.toFixed(2)} apart; FRED takes the difference of the Treasury's own series, so they should match).`)
+      : green("agree:dgs10", "feed:macro-tsy-curve", "agreement", `10-year less 2-year on ${t10y2y.date} (FRED's newest date): Treasury and FRED agree (${sday.s2s10} points).`);
+  }
+  return null;
+}
 const DAY = 86_400_000;
 const dayNum = (d: string) => Math.round(Date.parse(`${d}T00:00:00Z`) / DAY);
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
@@ -124,7 +150,12 @@ export function runMonitors(x: MonitorInputs): MonitorReport {
     if (t.date === x.fredDgs10.date) {
       const d = Math.abs(t.y10 - x.fredDgs10.value);
       out.push(d > 0.015 ? amber("agree:dgs10", "feed:macro-tsy-curve", "agreement", `10-year yield on ${t.date}: Treasury ${t.y10}% vs FRED DGS10 ${x.fredDgs10.value}% (${d.toFixed(2)} points apart; FRED republishes the Treasury's series, so they should match).`) : green("agree:dgs10", "feed:macro-tsy-curve", "agreement", `10-year yield on ${t.date}: Treasury and FRED agree (${t.y10}%).`));
-    } else out.push(green("agree:dgs10", "feed:macro-tsy-curve", "agreement", `10-year yield: Treasury's newest date ${t.date}, FRED's ${x.fredDgs10.date}; compared when they meet (FRED publishes a day later).`));
+    } else {
+      // e2e5: FRED's newest date is a day or two behind the Treasury's, so "same date only" almost never compared
+      // (live 12-25: Treasury 12-24, FRED 12-22). The Treasury copy's own day for FRED's date is compared instead.
+      const back = agreeOnFredDate(t, x.fredDgs10, x.fredT10y2y ?? null);
+      out.push(back ?? green("agree:dgs10", "feed:macro-tsy-curve", "agreement", `10-year yield: Treasury's newest date ${t.date}, FRED's ${x.fredDgs10.date}; compared when they meet (FRED publishes a day later).`));
+    }
   }
   // agreement: Coinbase BTC vs Kraken perpetual mark, read within an hour of each other
   if (x.coinbaseBtc && x.krakenBtc) {
