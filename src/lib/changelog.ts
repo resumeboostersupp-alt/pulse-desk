@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Data audit, round 13: paused feeds say who paused them and that nothing is asked, a count of trading sessions missing from stored charts, every graded record checked against today's results",
+    changes: [
+      { kind: "fix", text: "The feeds list now says a feed whose source the owner paused is not asked until the owner clears it, instead of \"paused after a refusal, asked again a day after it\", and the header counts those apart from sources that refused a request." },
+      { kind: "data", text: "A read-only check counts how often a stored stock chart is missing a trading session that the stock bar reader left out for an empty volume, judges each against the second price store, and lists the registered records those bars feed." },
+      { kind: "data", text: "A second stock bar reader that keeps a session with a good close and no volume is registered with its expected answer and used by nothing yet, so every record keeps reading bars as registered." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Free sources, round 4: the props gate keeps games Kalshi has archived, Sleeper's add and drop lists recorded before kickoff, the weather guidance reader retired",
     changes: [
       { kind: "fix", text: "The props gate no longer throws away games Kalshi has archived: once switched on it reads their prices six hours before close from Kalshi's archive by the same rule, so the gate's exam weeks can still be counted when they are read." },
