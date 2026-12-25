@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Buy signals, round 9: one check shows every buy record's grading path, honest wording with one month scored, the options explorer counts unusual strikes like the card",
+    changes: [
+      { kind: "fix", text: "The model portfolio and Picks records no longer show a margin of error of 0.00% after their first scored month; with one month they say no margin can be worked out until a second month is scored." },
+      { kind: "fix", text: "The model portfolio's forward record no longer says none has been scored once a month written late is scored; it names that month as scored but not counted." },
+      { kind: "fix", text: "The options explorer now highlights an unusual strike by the same rule the options card records (more than 500 contracts and more than 3 times the open interest), so a highlighted strike is one the card's test counts." },
+      { kind: "data", text: "A read-only check now shows, for Best buys, Opportunities, Undervalued, the model portfolio and Picks, when each first grade is due and what it is waiting for; the first Best buys grade is due on 31 December and the first Opportunities grade on 21 January." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Data audit, round 11: the gap record capped at 100 a side, fields logged at their full size, request counts no longer lost at the end of a step",
     changes: [
       { kind: "data", text: "The gap record now logs cross pairs, ladders and one-winner fields at no more than 100 contracts a side, the same size the gaps list shows, so the record and the page give one figure." },
