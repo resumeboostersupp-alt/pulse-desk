@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Buy signals, round 11: a blank usual-move figure says why instead of claiming the price was flat, the screener audit checks dollar volume, the first Best buys grade read is ready",
+    changes: [
+      { kind: "fix", text: "A Screener row with no \"× usual\" figure because too few of the 20 sessions before it have a stored close now says so, instead of saying the price did not move; a price that really did not move keeps those words." },
+      { kind: "data", text: "The Screener's columns were worked out a second time from the stored closes on 200 rows of the 12-24 session, and every shown figure matched; the nightly scan's 29,000 stored moves matched their closes too." },
+      { kind: "data", text: "The screener check now also works out each row's dollar volume from its stored prices, and names any row that a plain median, or leaving out sessions with no volume printed, would put on the other side of the $1M a day line." },
+      { kind: "data", text: "The Best buys first-grade check now shows, for each session whose 5-session close is stored, the grade, the random-10 comparison, the share of all that session's tradable buys that beat SPY after costs, and the words the report card will show." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Free sources, round 3: Kalshi's archive settles markets that left the live list before they were graded, and old results are asked again each day",
     changes: [
       { kind: "fix", text: "Kalshi markets that Kalshi moved to its archive before the site graded them are now settled from the archive by the grader's own rule, so the records that name them can be graded instead of waiting for good." },
