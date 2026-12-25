@@ -50,7 +50,7 @@ test("Squeeze watch: the two short shares are one column, a dash only when neith
 test("Phone taps: the controls this round measured small carry cell-tap, and no old size class is left on them", () => {
   const checks: Array<[string, RegExp]> = [
     ["commodities-round2.tsx", /<button type="button" className="cell-tap text-left hover:underline" onClick=\{\(e\) => \{ e\.stopPropagation\(\); go\(r\.id\); \}\}>/],
-    ["desk.tsx", /<button key=\{quote\.id\} type="button" onClick=\{\(\) => onOpen\(quote\)\} className="cell-tap font-mono text-primary hover:underline">/],
+    ["desk.tsx", /<button key=\{quote\.id\} type="button" onClick=\{\(\) => onOpen\(quote\)\} className="cell-tap gap-\[0\.5ch\] font-mono text-primary hover:underline">/],
     ["desk.tsx", /title=\{`Open \$\{fund\.symbol\} on the Chart`\} className="cell-tap font-mono text-primary hover:underline">/],
     ["nfl-standings.tsx", /<button type="button" className="cell-tap underline-offset-2 hover:underline" onClick=\{\(\) => onTeam\(t\)\}>/],
     ["congress-trades.tsx", /<button type="button" className="cell-tap text-left font-medium underline decoration-dotted" onClick=\{\(\) => onMember\(v\.bioguide!\)\}>/],

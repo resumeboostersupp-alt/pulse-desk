@@ -4083,7 +4083,7 @@ function PriceBook({
             const lead = bookLead(mine, 3, kind === "crypto" || !newest ? null : newest - 20 * 3600_000);
             if (!lead.counted) return null;
             const name = (quote: Quote) => (
-              <button key={quote.id} type="button" onClick={() => onOpen(quote)} className="cell-tap font-mono text-primary hover:underline">
+              <button key={quote.id} type="button" onClick={() => onOpen(quote)} className="cell-tap gap-[0.5ch] font-mono text-primary hover:underline">
                 {quote.symbol} <span className={toneOfText(pct(quote.change))}>{changeText(quote.id, quote.price, quote.change, pct)}</span>
               </button>
             );
