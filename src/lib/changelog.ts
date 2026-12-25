@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Data end to end, round 5: the Macro tab names the next income and GDP release times again, the 10-year yield check compares on FRED's own date",
+    changes: [
+      { kind: "fix", text: "The Macro tab names the next personal income and GDP release times again after each month's release; for the last days of every month it showed none." },
+      { kind: "fix", text: "The site's check that the Treasury's 10-year yield matches FRED's copy now compares them on FRED's newest day; before, it compared only on the rare days both had the same newest date." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Data audit, round 12: every settled result checked on a second field and asked again a day later, a read-only regrade, the gap reading split by rule",
     changes: [
       { kind: "data", text: "Every settled market the grader reads is now checked against a second field of the exchange's own answer, and stored results are asked again a day later in the grading requests already sent, so a stored outcome that disagrees with the exchange is listed for review." },
