@@ -37,12 +37,32 @@ export const FIELD_CHECK_SQL = `select venue, max(event) as event,
 const n = (x: unknown) => Number(x);
 const nn = (x: unknown) => (x == null || !Number.isFinite(Number(x)) ? null : Number(x));
 
-export async function readGapCheck(sql: Sql): Promise<{ at: string; check: GapCheck; note: string }> {
+/**
+ * audit22 (registers 2026-12-25-audit22-gap-record-at-100 and -gap-fields-at-sets): the gap record's rows open at the
+ * last check, by kind: how many, their dollars, the largest outlay, and (cross pairs and ladders only) how many have an
+ * outlay of 100 dollars or more. 100 pairs at under a dollar each cost under 100, so after the cap that count is 0; a
+ * row over it was logged at more than the page's 100 a side. Fields can cost more than a dollar a set, so they have none.
+ */
+export const GAP_RECORD_SQL = `select kind, count(*)::int as rows, coalesce(sum(profit), 0)::float8 as dollars, coalesce(max(outlay), 0)::float8 as max_outlay,
+    count(*) filter (where outlay >= 100)::int as over_cap
+  from gap_log where last_seen >= (select max(at) from gap_checks) - interval '1 minute'
+  group by kind order by kind`;
+
+export type GapRecordRead = { lastCheckAt: string | null; kinds: Array<{ kind: string; rows: number; dollars: number; maxOutlay: number; overCap: number | null }> };
+
+export async function readGapRecord(sql: Sql): Promise<GapRecordRead> {
+  const [last] = (await sql.query(`select to_char(max(at) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as at from gap_checks`)) as Array<{ at: string | null }>;
+  const rows = (await sql.query(GAP_RECORD_SQL)) as Array<Record<string, unknown>>;
+  return { lastCheckAt: last?.at ?? null, kinds: rows.map((r) => ({ kind: String(r.kind), rows: n(r.rows), dollars: n(r.dollars), maxOutlay: n(r.max_outlay), overCap: String(r.kind) === "field" ? null : n(r.over_cap) })) };
+}
+
+export async function readGapCheck(sql: Sql): Promise<{ at: string; check: GapCheck; note: string; record?: GapRecordRead | null }> {
   const pairs = ((await sql.query(GAP_CHECK_SQL)) as Array<Record<string, unknown>>).map((r): GapPairRow => ({ kId: String(r.k_id), pId: String(r.p_id), kBid: n(r.k_bid), kAsk: n(r.k_ask), kRate: nn(r.k_rate), pBid: n(r.p_bid), pAsk: n(r.p_ask), pRate: nn(r.p_rate), sqlNet1: n(r.sql_net1), sqlPays100: n(r.sql_pays100) }));
   const fields = ((await sql.query(FIELD_CHECK_SQL)) as Array<Record<string, unknown>>).map((r): FieldRow => ({ venue: String(r.venue), event: String(r.event ?? ""), bids: (Array.isArray(r.bids) ? r.bids : []).map(n), rates: (Array.isArray(r.rates) ? r.rates : []).map(nn), sqlNet: n(r.sql_net), sqlNet1: n(r.sql_net1), oldNet: n(r.old_net) }));
   return {
     at: new Date().toISOString(),
     check: compareGaps(pairs, fields),
-    note: "The gap list's cross pairs (since audit20 the board's figure, one order a side of 100 contracts; oneFigure counts any pair where the two differ) and the board's pairs (pays after 100-contract fees) by the site's functions against plain SQL with the exchanges' published fees; the one-winner fields by fieldFee against SQL, with how many showed money left over under the fee charged before audit16 and how many do now. Mismatches are formula faults.",
+    record: await readGapRecord(sql).catch(() => null),
+    note: "The gap list's cross pairs (since audit20 the board's figure, one order a side of 100 contracts; oneFigure counts any pair where the two differ) and the board's pairs (pays after 100-contract fees) by the site's functions against plain SQL with the exchanges' published fees; the one-winner fields by fieldFee against SQL, with how many showed money left over under the fee charged before audit16 and how many do now. Mismatches are formula faults. record: the gap record's rows open at the last check by kind; since audit22 a cross pair or ladder is logged at no more than 100 a side, so overCap is 0.",
   };
 }

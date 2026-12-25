@@ -173,8 +173,9 @@ test("a ladder with 250 pairs on offer shows its 100-a-side figure; the record s
   assert.match(src, /const fee = ladderFee\(pair\.easy\.venue, pair\.easy\.ask, pair\.easy\.rate, pair\.hard\.bid, pair\.hard\.rate, LIST_CONTRACTS\);/);
   assert.match(src, /const fee = fieldFee\(String\(row\.venue\), legs, LIST_CONTRACTS\);/);
   assert.match(src, /const contracts = sideContracts\(sets\);/);
-  // The field record is unchanged: one-set figure times the sets on offer.
-  assert.match(src, /profit: sets \* net1, outlay: sets \* \(field\.live\.outlay1 \?\? field\.live\.outlay\)/);
+  // audit22 (register 2026-12-25-audit22-gap-fields-at-sets): the field record moved to audit22/record-rows.ts; a field
+  // with one set or no known size still logs the one-set figure times its sets (audit22.test.ts pins the rest).
+  assert.match(read("src/lib/audit22/record-rows.ts"), /profit: sets \* net1, outlay: sets \* \(live\.outlay1 \?\? live\.outlay\)/);
   const page = read("src/components/bet-gaps.tsx");
   assert.match(page, /const net = live \? live\.net : field\.net;/);
   assert.doesNotMatch(page, /live\.atSets\?\.net \?\? live\.net/);

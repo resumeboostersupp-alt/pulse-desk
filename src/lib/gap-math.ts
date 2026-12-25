@@ -27,7 +27,7 @@ const orderFee = (leg: Leg, raw: number) => (leg.roundUp ? Math.max(0, Math.ceil
  * (a stretch "eaten" by its own round-up) and understates what the depth on offer leaves. A stretch is now taken while
  * what it adds to both orders' fees still leaves it paying for itself.
  */
-export function walkPair(yes: Leg, no: Leg): Walk {
+export function walkPair(yes: Leg, no: Leg, maxPairs = Infinity): Walk {
   const sorted = (leg: Leg) => leg.levels.filter((l) => l.price > 0 && l.price < 1 && l.size >= 1).map((l) => ({ price: l.price, size: Math.floor(l.size) })).sort((a, b) => a.price - b.price);
   const a = sorted(yes);
   const b = sorted(no);
@@ -46,7 +46,10 @@ export function walkPair(yes: Leg, no: Leg): Walk {
     // on one contract and paying on 100 at 13:00Z on 2026-12-24), and the walk said "under one pair pays". Past a pair
     // that costs a dollar or more before fees no later stretch can add anything: both books only get dearer.
     if (!(1 - (a[i].price + b[j].price) > 1e-9)) break;
-    const take = Math.min(a[i].size, b[j].size);
+    // audit22 (register 2026-12-25-audit22-gap-record-at-100): a walk may stop at `maxPairs` pairs, the stretch that
+    // crosses it taken in part (the gap record's walk stops at LIST_CONTRACTS, the size the gaps list shows).
+    if (run.pairs >= maxPairs) break;
+    const take = Math.min(a[i].size, b[j].size, Math.floor(maxPairs - run.pairs));
     const nextYes = rawYes + yes.rate * a[i].price * (1 - a[i].price) * take;
     const nextNo = rawNo + no.rate * b[j].price * (1 - b[j].price) * take;
     // What this stretch adds to the two orders' fees (the round-up falls on the whole order, not on the stretch).

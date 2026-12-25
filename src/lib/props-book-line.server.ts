@@ -53,7 +53,7 @@ async function bovada(path: string): Promise<unknown> {
 
 async function kalshiGet(path: string, share: "grading" | "other" = "other"): Promise<unknown> {
   const { kalshi } = await import("@/lib/odds.functions");
-  return kalshi(path, share);
+  return kalshi(path, share, "props book");
 }
 
 async function openEventTickers(stat: Stat, now: number): Promise<string[]> {

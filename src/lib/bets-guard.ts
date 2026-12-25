@@ -2,7 +2,7 @@
 // and the kv cache. Kept apart from the database and the server so each rule can be tested on made-up answers:
 // a refusal, a timeout, an HTML error page, a changed shape, a price outside 0 to 1, a bid above the ask.
 import type { Bet } from "./bets.ts";
-import { count, countRefusal, forgetPacer, pauseKey, planOf, PLANS, retryAfterSec, takeTurn, type Share } from "./exchange-pacer.ts";
+import { count, countRefusal, forgetPacer, pathShape, pauseKey, planOf, PLANS, retryAfterSec, takeTurn, type Caller, type Share } from "./exchange-pacer.ts";
 
 // ------------------------------------------------------------------ requests
 
@@ -37,8 +37,8 @@ export function turnFor(host: string, now: number, turns: Map<string, number> = 
  * Returns false, without waiting, when the turn is further off than `maxWaitMs`: the caller then carries on with what
  * it has stored, and the queue is not lengthened. Hosts with no plan go at once.
  */
-export async function hostTurn(url: string, maxWaitMs = 6000, share: Share = "other"): Promise<boolean> {
-  return takeTurn(url, share, maxWaitMs);
+export async function hostTurn(url: string, maxWaitMs = 6000, share: Share = "other", caller?: Caller): Promise<boolean> {
+  return takeTurn(url, share, maxWaitMs, Date.now(), caller);
 }
 /** For tests: forget the queue. */
 export function forgetTurns(): void {
@@ -128,7 +128,7 @@ export function forgetRefusals(): void {
 
 export type Got = { status: number; body: unknown; /** True when the request was not sent because the host refused recently. */ skipped?: boolean };
 
-type Init = { timeoutMs?: number; method?: string; headers?: Record<string, string>; body?: string; /** Which share of the exchange's pace this request draws on (exchange-pacer.ts). */ share?: Share };
+type Init = { timeoutMs?: number; method?: string; headers?: Record<string, string>; body?: string; /** Which share of the exchange's pace this request draws on (exchange-pacer.ts). */ share?: Share; /** audit22: who asks, for the pacer's counts by caller (exchange-pacer.ts CALLERS). */ caller?: Caller };
 
 /**
  * One JSON request that never throws. A refusal is written down and answered as a refusal without asking again
@@ -155,7 +155,7 @@ export async function getJson(url: string, init: Init = {}): Promise<Got> {
 
 async function sendPaced(url: string, init: Init, ms: number): Promise<Got> {
   // A request whose turn is further off than half its own time limit is not sent: the caller uses stored figures.
-  if (!(await hostTurn(url, Math.max(1000, ms / 2), init.share ?? "other"))) return { status: 0, body: null, skipped: true };
+  if (!(await hostTurn(url, Math.max(1000, ms / 2), init.share ?? "other", init.caller))) return { status: 0, body: null, skipped: true };
   if (pausedFor(url)) return { status: 429, body: null, skipped: true };
   return send(url, init, ms);
 }
@@ -166,7 +166,8 @@ export function noteRefused(url: string, status: number, retryAfter: string | nu
   const key = pauseKey(url) || hostOf(url);
   const sec = retryAfterSec(retryAfter, now);
   noteRefusal(key, now, sec);
-  count(hostOf(url), share, "refused", now);
+  // audit22: with the request's shape, so the health page can say which request an exchange refused (refusedByPath).
+  count(hostOf(url), share, "refused", now, pathShape(url));
   countRefusal(key, sec, now);
 }
 
