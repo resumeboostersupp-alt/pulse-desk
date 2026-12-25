@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Options explorer reads every expiry",
+    changes: [
+      { kind: "fix", text: "The options explorer counts a dash for open interest as none open, like the options card, so expiries it used to blank now show a put to call ratio." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Buy signals, round 10: the stock page's typical daily swing uses finished sessions only, the December month-end rehearsed, why swing setups came out empty",
     changes: [
       { kind: "fix", text: "The Typical daily swing on a stock's page is now worked out from finished sessions only. During a session it used to count the part-day range so far as a whole day, which read about 6% low an hour after the open." },
