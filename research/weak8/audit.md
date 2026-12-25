@@ -194,10 +194,20 @@ parts joined, the gap check and the strategy step among them); every other windo
 
 ## Checks
 
-- Tests: node scripts/related-tests.mjs lists 375 files (direct, one hop, the always-run list), in batches of 5,
-  normally and with scripts/clock-ahead.mjs, NODE_OPTIONS with scripts/no-real-fetch.mjs (absolute paths). Results in
-  the hand-back report.
-- narrow-tsc on the 9 changed TypeScript files: see the hand-back report.
+- Tests: node scripts/related-tests.mjs listed 375 files (direct, one hop, the always-run list: test-list,
+  test-figures, the test-ledger tests, scripts/*.test.mjs), 75 batches of 5, NODE_OPTIONS with
+  scripts/no-real-fetch.mjs (absolute paths).
+  - Normal: 2,480 passed, 0 failed.
+  - Clock ahead (scripts/clock-ahead.mjs): 2,479 passed, 1 failed: src/lib/ux1.test.ts "stage B: ten years of daily
+    closes replay in well under a second" took 3.3 s at a machine load of about 30. It passed alone (18 of 18). A
+    timing test under load in a file this branch does not touch.
+  - After the last two commits (lane-verdict, the test's types) and after the rebase onto 1702bdbd: 10 files (the
+    weak8 tests, audit21, collector-budget, lanes, test-list, weak8-suite, fetch-guard, smoke-lib), 86 passed, 0
+    failed, normally and clock ahead; then weak8-suite, test-list, smoke-lib and weak7's story-exit, 44 passed.
+- narrow-tsc on the 10 changed TypeScript files: exit 0 (one earlier exit 2 on the story-places test's expected
+  tuples, narrowed by assert.deepEqual; fixed).
+- CI for the branch: run 51731426773, success.
+- fetch-guard passes. No outside host was contacted from this Mac except our own site's routes and GitHub's API.
 
 ## Dry-run routes (for the integrator)
 
