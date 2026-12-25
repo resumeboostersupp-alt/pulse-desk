@@ -145,6 +145,10 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  table, Sleeper's add list, RocketLaunch.Live's next five), parsed and
 //                                                  printed, nothing stored; database window only (src1.server.ts).
 //   /api/jobs?mode=src1-on|src1-off               switches that round's readers (off until the probe has answered once).
+//                                                  &only=cflmi,sleeper re-probes or switches on just those sources (src2).
+//   /api/jobs?mode=src2-probe&dry=1             free sources round 2: the NWS product types, MAV's locations and one
+//                                                  GFS MOS bulletin, parsed and printed, nothing stored (src2.server.ts).
+//   /api/jobs?mode=src2-on|src2-off               switches that round's GFS MOS reader (off until the probe is ok).
 //   /api/jobs?mode=marketstack-on|marketstack-off switches the Marketstack step (marketstack.server.ts; paid plan, hard
 //                                                  stop at 97,000 requests a month counted in api_quota).
 //   /api/jobs?marketstack=probe                   at most 8 requests that say what the key can do; facts only kept.
@@ -952,9 +956,21 @@ export const Route = createFileRoute("/api/jobs")({
             const m = await import("@/lib/src1.server");
             if (modeArg === "src1-probe") {
               if (params.get("dry") !== "1") return Response.json({ ok: false, note: "the probe runs only as dry=1 (it stores nothing)" }, { status: 400 });
-              return Response.json(await m.probeSrc1(), { headers: { "cache-control": "no-store" } });
+              return Response.json(await m.probeSrc1({}, params.get("only")), { headers: { "cache-control": "no-store" } });
             }
-            return Response.json(await m.setSrc1Mode(modeArg === "src1-on"), { headers: { "cache-control": "no-store" } });
+            return Response.json(await m.setSrc1Mode(modeArg === "src1-on", {}, params.get("only")), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "src2-probe" || modeArg === "src2-on" || modeArg === "src2-off") {
+            // Free sources round 2 (2026-12-25): the dry probe reads the NWS product list and one MOS bulletin and stores
+            // nothing; the switch is one kv row. Inside the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const m = await import("@/lib/src2.server");
+            if (modeArg === "src2-probe") {
+              if (params.get("dry") !== "1") return Response.json({ ok: false, note: "the probe runs only as dry=1 (it stores nothing)" }, { status: 400 });
+              return Response.json(await m.probeSrc2(), { headers: { "cache-control": "no-store" } });
+            }
+            return Response.json(await m.setSrc2Mode(modeArg === "src2-on"), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "marketstack-on" || modeArg === "marketstack-off") {
             const [{ getSql }, { setMarketstackMode }] = await Promise.all([import("@/lib/db"), import("@/lib/marketstack.server")]);

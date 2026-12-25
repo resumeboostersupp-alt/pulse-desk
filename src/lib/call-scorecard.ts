@@ -205,6 +205,7 @@ export const KIND_LINKS: Readonly<Record<string, { pause?: string; steps?: reado
   "btc15": { steps: ["grade btc"] },
   "game": { steps: ["grade nfl"] },
   "crowd": { steps: ["grade crowd"] },
+  "cflmi-ue": { steps: ["warm feeds"], note: "Written and graded from the store by the feeds lane's warm job src2 (src2.server.ts): each row takes its contract's graded crowd row's settlement; judged once at 60 graded pairs or after 2027-12-31 (register 2026-12-25-src2-cflmi-unemployment-chance-forward)." },
   "weather-fwd": { steps: ["settle weather forward"] },
 };
 
