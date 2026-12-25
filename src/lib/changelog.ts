@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Prediction models, round 2: an NFL tie is void not a miss, Weather forecast voices corrected for each station's bias, a second injury-report read before kickoff",
+    changes: [
+      { kind: "fix", text: "An NFL game that ends in a tie no longer counts as a miss for the favourite on the \"likelier team\" record; the betting line's win chance leaves ties out, so a tie is now void." },
+      { kind: "model", text: "The forward weather log's NBM and HRRR forecasts now also carry a version corrected by each one's own recent miss at the station, with its spread widened to that miss; it is recorded on future rows only, never uses the exchange price, and is judged against the uncorrected forecast on 31 March." },
+      { kind: "feature", text: "The Props card now says when the player histories behind our chances lack finished games, and how many, so a stale season record can no longer go unnoticed as it did from 1 to 20 December." },
+      { kind: "data", text: "Each Weather row now says why the Weather Service challenger gave no chance when it gives none, and names its version, and the challengers' counts now include that challenger." },
+      { kind: "feature", text: "On each NFL game day the injury news now reads the injury report once more, about 90 minutes before the first kickoff, so a player ruled out that day reaches the record; it is one extra request a game day to the same source." },
+      { kind: "data", text: "A new audit checked every price-free challenger's stored rows for duplicates, late inputs and copies of the price (none found), and showed that writing the Weather rows later in the day would not close the gap to the exchange price." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Data end to end, round 2: the bitcoin check pairs prices read at the same time, stock flags counted in trading sessions, one Volume-times-usual figure, futures on Live after the settle",
     changes: [
       { kind: "data", text: "The daily Bitcoin cross-check with Kraken now compares the two prices read closest in time, and says so when it could not compare, instead of quietly skipping a run." },
