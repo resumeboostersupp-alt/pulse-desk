@@ -3,6 +3,7 @@
 //   (family=formulas also recomputes the tabs' headline figures from their stored rows: formulas.ts)
 //   ?only=audit1&family=dividend-pairs[&keep=N] every Dividends-tab payment apart from Marketstack's, with its named cause
 //   ?only=audit1&family=symbols&s=A,B,…         one stock's rows in every price store, for judging a flagged step by a second source
+//   ?only=audit1&family=sig12&step=closes&s=A,B  sig12: a stock's stored history and Screen everything's five history fields by hand; step=spac (sig12/checks.server.ts)
 //   ?only=audit1&family=screener[&n=50][&s=A,B]  the Screener's rows recomputed from the stored closes, its screens, empty cells, ratings and inputs (ratings2)
 //   ?only=audit1&family=dividend-gaps           payments Yahoo lists twice, and payments of the year it lacks that Marketstack holds (pipeline9)
 //   ?only=audit1&family=header[&s=A,B,…]         audit13: the ticker header's figures by its own function and by plain SQL from the stored closes
@@ -110,6 +111,7 @@ export async function formulaReads(sql: Sql): Promise<FormulaResult[]> {
 export async function runAudit1(sql: Sql, params: URLSearchParams): Promise<unknown> {
   const family = params.get("family") ?? "";
   if (family === "symbols") return { at: new Date().toISOString(), rows: await symbolRows(sql, cleanSymbols(params.get("s"))) };
+  if (family === "sig12") return (await import("../sig12/checks.server.ts")).runSig12(sql, params);
   if (family === "dropped-days") return { at: new Date().toISOString(), ...(await (await import("../pipeline10/report.server.ts")).readDroppedDays(sql, { history: params.get("history") === "1" })) };
   if (family === "dividend-gaps") return { at: new Date().toISOString(), ...(await (await import("../pipeline9/dividend-gaps.server.ts")).readDividendGaps(sql)) };
   if (family === "dividend-pairs") {
