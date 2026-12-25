@@ -26,6 +26,7 @@ import { CalibrationCharts, HistoryMonths, LiveRecordMonthly, ModelUpgrades, Pic
 import { fmtSignedPct } from "@/components/ui/format";
 import { YEARLY_BASIS } from "@/lib/model-portfolio";
 import { signedMinus } from "@/lib/signed-text";
+import { marginClause } from "@/lib/sig9/record-words";
 
 /** Where a pick stands now: its newest stored close, from the month-end close and the scan's compounded daily moves since. */
 type PickNow = { last: number; day: string; vsEntry: number | null; toStop: number | null };
@@ -550,8 +551,8 @@ function Record({ board, history }: { board: PicksBoard | null; history: PicksRe
             </div>
             <p className="mt-2 text-xs text-muted">
               The highest-ranked list is after costs and with no stops. The lowest-ranked list is doing what the model expects when it is behind the average stock. {t.buy.pending ? `${t.buy.pending} month${t.buy.pending === 1 ? " is" : "s are"} written down and waiting for prices. ` : ""}
-              {t.buy.gap ? `Highest-ranked list: average gap ${signedPct(t.buy.gap.mean, 2)} a month over ${t.buy.gap.months} months, ${t.buy.gap.t.toFixed(1)} times its margin of error; ahead in ${t.buy.ahead} of ${t.buy.graded}. ` : ""}
-              {t.avoid.gap ? `Lowest-ranked list: it ${t.avoid.gap.mean >= 0 ? "trailed" : "beat"} the average stock by ${pct(Math.abs(t.avoid.gap.mean), 2)} a month on average, ${t.avoid.gap.t.toFixed(1)} times its margin of error; behind in ${t.avoid.ahead} of ${t.avoid.graded}. ` : ""}
+              {t.buy.gap ? `Highest-ranked list: average gap ${signedPct(t.buy.gap.mean, 2)} a month over ${monthsWord(t.buy.gap.months)}, ${marginClause(t.buy.gap)}; ahead in ${t.buy.ahead} of ${t.buy.graded}. ` : ""}
+              {t.avoid.gap ? `Lowest-ranked list: it ${t.avoid.gap.mean >= 0 ? "trailed" : "beat"} the average stock by ${pct(Math.abs(t.avoid.gap.mean), 2)} a month on average, ${marginClause(t.avoid.gap)}; behind in ${t.avoid.ahead} of ${t.avoid.graded}. ` : ""}
               A handful of months says nothing either way.
             </p>
           </Fold>

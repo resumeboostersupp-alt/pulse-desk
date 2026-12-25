@@ -27,6 +27,11 @@ export const IV_MAX_DAYS = 120;
 export const IV_BAND = 0.35;
 /** Unusual strike (brief item 2): volume above this multiple of open interest and above this many contracts. */
 export const UNUSUAL_STRIKE = { volOi: 3, minVolume: 500 } as const;
+/** The unusual-strike rule as the card records it (2026-12-07-options-unusual-strikes-forward): more than 500 contracts and
+ * more than 3x the open interest read. sig9: the explorer marks strikes by this same function (before, "at least" and
+ * 3x max(open interest, 1), so a strike at exactly 500 or exactly 3x was marked there and not counted on the card). */
+export const isUnusualStrike = (volume: number, openInterest: number | null | undefined): boolean =>
+  openInterest != null && volume > UNUSUAL_STRIKE.minVolume && volume > UNUSUAL_STRIKE.volOi * openInterest;
 /** IV rank needs at least this many stored days of the stock's own history. */
 export const IV_RANK_MIN_DAYS = 20;
 export const IV_RANK_MAX_DAYS = 252;
@@ -277,6 +282,10 @@ export type OptionsCard = {
   oiByStrike: StrikeOi[];
 };
 
+// sig9 (2026-12-25): the put/call by open interest counts a contract whose open interest Nasdaq prints as "--" as 0,
+// unlike the live chain's 80% rule (options-chain.ts OI_MIN_SHARE, Alpaca's snapshots). Kept: on the saved SOFI chain
+// 193 of 945 contracts print "--", 171 of them with a quote and 13 traded that day (new strikes hold no open interest
+// at the prior close), so "--" reads as none open; the 80% rule would blank the card on SOFI (79.6% carry a figure).
 const round = (x: number | null, d = 4) => (x == null || !Number.isFinite(x) ? null : Math.round(x * 10 ** d) / 10 ** d);
 
 /** Every reading of the card from one chain read. */
@@ -331,7 +340,7 @@ export function buildCard(input: CardInput): OptionsCard {
     oiChange: oiChange(strikesNow, input.prevOi),
     oiChangeSince: input.prevOi ? input.prevOiDay : null,
     unusualStrikes: cs
-      .filter((c) => c.dte >= 0 && c.openInterest != null && c.volume > UNUSUAL_STRIKE.minVolume && c.volume > UNUSUAL_STRIKE.volOi * c.openInterest)
+      .filter((c) => c.dte >= 0 && isUnusualStrike(c.volume, c.openInterest))
       .sort((a, b) => b.volume - a.volume)
       .slice(0, 10)
       .map((c) => ({ id: c.id, type: c.type, strike: c.strike, expiry: c.expiry, volume: c.volume, openInterest: c.openInterest!, volOi: c.openInterest! > 0 ? round(c.volume / c.openInterest!, 2) : null })),

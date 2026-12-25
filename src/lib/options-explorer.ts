@@ -9,8 +9,8 @@
 //                 such as SPX; american-option.ts), delta and gamma (Black-Scholes at that IV), no dividend yield (the
 //                 site holds none), the rate from the New York Fed's SOFR when the site holds it, else 4% and the page
 //                 says so. Nasdaq's chain carries no IV or greeks.
-//   unusual       a strike is marked when its volume is at least 500 contracts and 3x its open interest (the options
-//                 card's UNUSUAL_STRIKE rule) or when it is one of the stock's ranked unusual prints today.
+//   unusual       a strike is marked when its volume is more than 500 contracts and more than 3x its open interest
+//                 (the options card's rule, options-card.ts isUnusualStrike) or when it is one of the stock's ranked unusual prints today.
 //   max pain      per expiry (options-flow.ts maxPain).
 //   expected move the straddle (call mid + put mid) priced AT the spot: interpolated between the two strikes either side
 //                 of the price, else the nearest strike's straddle less the in-the-money leg's exercise value |S - K|
@@ -26,7 +26,7 @@ import { daysBetween, maxPain, midOf, type FlowContract } from "./options-flow.t
 import { impliedVolStyled, optionPrice, type ExerciseStyle } from "./american-option.ts";
 import { OI_MIN_SHARE, spotStraddle } from "./options-chain.ts";
 import type { Filters, UnusualRow } from "./options-unusual.ts";
-import { UNUSUAL_STRIKE } from "./options-card.ts";
+import { isUnusualStrike } from "./options-card.ts";
 
 export const EXPLORER_VERSION = "explorer-v1";
 export const FALLBACK_RATE = 0.04;
@@ -120,7 +120,7 @@ function legOf(c: FlowContract, spot: number, days: number, rate: number, prints
   const m = midOf(c);
   const iv = m != null && m > 0 && days >= 1 ? impliedVolStyled(c.type, m, spot, c.strike, days, rate, 0, style) : null;
   const g = iv != null ? greeks(c.type, spot, c.strike, days, iv, rate) : null;
-  const rule = c.volume >= UNUSUAL_STRIKE.minVolume && c.openInterest != null && c.volume >= UNUSUAL_STRIKE.volOi * Math.max(c.openInterest, 1);
+  const rule = isUnusualStrike(c.volume, c.openInterest);
   const print = prints?.has(legKey(c.type, c.expiry, c.strike)) ?? false;
   return { bid: c.bid, ask: c.ask, last: c.last, volume: c.volume, oi: c.openInterest, iv, delta: g?.delta ?? null, gamma: g?.gamma ?? null, unusual: print ? "print" : rule ? "rule" : null };
 }

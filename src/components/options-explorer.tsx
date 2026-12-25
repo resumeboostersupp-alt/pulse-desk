@@ -285,7 +285,7 @@ export function OptionsExplorer({ initial }: { initial?: string }) {
             </button>
           )}
           <p className="mt-1 text-xs text-muted">
-            Shaded: in the money. Strikes framed in colour sit inside the expected move band; MP marks max pain. <span className="rounded bg-primary/25 px-1">Highlighted</span> volume: a ranked unusual print today ({view.prints.length} for {chain.symbol}{view.printsDay ? ` on ${day(view.printsDay)}` : ""}) or volume at least {UNUSUAL_STRIKE.minVolume} and {UNUSUAL_STRIKE.volOi}x open interest ({unusualCount} in this expiry). On a phone the last-trade, delta and gamma columns are hidden. {chain.totalRecord != null && chain.rowsRead < chain.totalRecord ? `This chain was cut at the reader's page limit (${whole(chain.rowsRead)} of ${whole(chain.totalRecord)} strike rows), so the farthest expiries may be missing.` : ""} {UNTESTED_CONTEXT}
+            Shaded: in the money. Strikes framed in colour sit inside the expected move band; MP marks max pain. <span className="rounded bg-primary/25 px-1">Highlighted</span> volume: a ranked unusual print today ({view.prints.length} for {chain.symbol}{view.printsDay ? ` on ${day(view.printsDay)}` : ""}) or volume more than {UNUSUAL_STRIKE.minVolume} and more than {UNUSUAL_STRIKE.volOi}x open interest ({unusualCount} in this expiry). On a phone the last-trade, delta and gamma columns are hidden. {chain.totalRecord != null && chain.rowsRead < chain.totalRecord ? `This chain was cut at the reader's page limit (${whole(chain.rowsRead)} of ${whole(chain.totalRecord)} strike rows), so the farthest expiries may be missing.` : ""} {UNTESTED_CONTEXT}
           </p>
 
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
@@ -386,7 +386,7 @@ function Side({ leg, itm }: { leg: Leg | null; itm: boolean }) {
   if (!leg) return <>{HEAD.map((h) => <td key={h.k} className={`px-1 py-1 text-right text-muted ${h.wide ? "hidden sm:table-cell" : ""}`}>–</td>)}</>;
   const bg = itm ? "bg-primary/5" : "";
   const hi = leg.unusual ? "bg-primary/25 font-semibold" : "";
-  const hiTitle = leg.unusual === "print" ? "A ranked unusual print today (see Unusual options)" : leg.unusual === "rule" ? `Volume at least ${UNUSUAL_STRIKE.minVolume} and ${UNUSUAL_STRIKE.volOi}x open interest` : undefined;
+  const hiTitle = leg.unusual === "print" ? "A ranked unusual print today (see Unusual options)" : leg.unusual === "rule" ? `Volume more than ${UNUSUAL_STRIKE.minVolume} and more than ${UNUSUAL_STRIKE.volOi}x open interest` : undefined;
   return (
     <>
       <td className={`px-1 py-1 text-right ${bg}`}>{px(leg.bid)}</td>
