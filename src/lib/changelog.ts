@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Prediction models, round 3: the 12-20 tie made void, a later injury read for the injury test version, a new Weather centre from three forecast voices",
+    changes: [
+      { kind: "fix", text: "The 20 December Baltimore at Pittsburgh game, a 13 to 13 tie, no longer counts as a miss for the favourite on the \"likelier team\" record; it is now void under the tie rule, with the owner's agreement, and its old grade is kept beside it." },
+      { kind: "model", text: "The Props injury test now also writes its chance again on each NFL game day after the injury report is re-read about 90 minutes before the first kickoff, so a player ruled out that day reaches the record; it never uses the exchange price and is judged on 15 February." },
+      { kind: "model", text: "Our Weather chance has a new test version whose centre is the average of the forward log's corrected NBM and HRRR forecasts and the Weather Service's own forecast; on past days its centre missed by 1.57 F against 2.2 F for ours; it is recorded on future rows only, never uses the exchange price, and is judged on 28 February." },
+      { kind: "data", text: "A new read-only check says when each buy record's first grade comes due (Best buys on 30 December, Opportunities on 21 January) and why the spark and swing records skipped sessions." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Today names the basis of each coin's change",
     changes: [
       { kind: "fix", text: "Today's lead says whether a coin's change is over the last 24 hours or since midnight UTC." },
