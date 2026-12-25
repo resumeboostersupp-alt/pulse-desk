@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Weakness round 8: story markets that closed give up their places, the live check names the real slow calls, an exchange pause reads as a pause",
+    changes: [
+      { kind: "fix", text: "The live check's slow-page report no longer names the watchlist sync, a background call that draws nothing, as what a page waited for, so slow pages point at their real slow request." },
+      { kind: "data", text: "A story market that the exchange reports closed or settled stops taking one of the free quote places, so the places go to markets that can still be quoted." },
+      { kind: "feature", text: "The read-only story-market count now says why markets came back without a two-sided quote: closed, not yet open, one-sided or missing from the answer." },
+      { kind: "fix", text: "A collector run where Kalshi was cooling off after a refusal is now counted as cut short rather than failed, so the Watch no longer goes red on the exchange's own pause." },
+      { kind: "fix", text: "The shared-host lock's note about letting go of an ended run's lock is no longer read as a failure." },
+      { kind: "fix", text: "When a collector window does fail, the lanes check now names the clause that really failed, never an exchange's pause." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Today leads with Best plays; the answer comes before the framing",
     changes: [
       { kind: "feature", text: "Today opens with a Best plays card; when nothing has earned a place it says so and links to the open buying windows below." },
