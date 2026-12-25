@@ -7710,7 +7710,7 @@ function SetupFacts({ s, className = "pb-2" }: { s: Setup; className?: string })
         checklist {Number.isFinite(s.score) ? s.score : "–"} of 6 · lower band {n(s.stop)} · upper band {n(s.target)}{s.upOdds != null && Number.isFinite(s.upOdds) ? ` · higher five sessions later ${Math.round(s.upOdds * 100)}%` : ""}
       </p>
       <p className="mt-1 flex flex-wrap gap-1 font-mono text-[11px]">
-        <span className="rounded border border-border px-1">RSI {s.rsi != null && Number.isFinite(s.rsi) ? Math.round(s.rsi) : "–"}</span>
+        <span className="rounded border border-border px-1" title="RSI over 14 sessions from simple averages of closing gains and losses, as this pattern's test read it; the Signal card and the Screener show Wilder's RSI, which can differ by several points">RSI (simple) {s.rsi != null && Number.isFinite(s.rsi) ? Math.round(s.rsi) : "–"}</span>
         <span className="rounded border border-border px-1">vs 20-day {signedPct(s.vs20)}</span>
         <span className="rounded border border-border px-1">vs 50-day {signedPct(s.vs50)}</span>
         <span className="rounded border border-border px-1">avg move {s.atrPct != null && Number.isFinite(s.atrPct) ? `${(s.atrPct * 100).toFixed(1)}%` : "–"}</span>
