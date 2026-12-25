@@ -280,6 +280,10 @@ export async function collectNflInjury(sql: Sql, deps: InjuryDeps = {}): Promise
     // after the game day's pre-kickoff read, before each game's one-hour freeze (store only; silent without the read).
     const late = await (await import("./models3/props-late.server.ts")).writePropsLate(sql, { now });
     if (late) notes.push(late);
+    // models5 (register 2026-12-25-models5-props-injury-team-week-forward): the same write with the week being played
+    // read per team (inj-props-late-v2, its own kind); inj-props-late-v1 above is unchanged.
+    const late2 = await (await import("./models5/late.server.ts")).writePropsLateV2(sql, { now });
+    if (late2) notes.push(late2);
     // The heartbeat is the newest of the two reads this section depends on (usage table, reserve list), not this run.
     const fresh = Math.max(st.historyAt ?? 0, st.reserve.at ?? 0);
     if (fresh > 0) await kvSet(sql, HEARTBEAT_KEY, { at: new Date(fresh).toISOString() });
@@ -300,7 +304,7 @@ export async function gradeNflInjury(sql: Sql, now: number = Date.now()): Promis
       where kind = ${INJ_KIND} and graded_at is null and due_at < ${new Date(now).toISOString()}::timestamptz
       order by due_at limit 200`;
     // models3: the late Props injury rows take their ticker's graded crowd row's result (store only, one statement).
-    const late = await (await import("./models3/props-late.server.ts")).gradePropsLate(sql, now);
+    const late = (await (await import("./models3/props-late.server.ts")).gradePropsLate(sql, now)) + (await (await import("./models5/late.server.ts")).gradePropsLateV2(sql, now));
     if (!open.length) return `grade nfl injury: nothing due${late}`;
     const hist = (await kvGet<HistoryStore>(sql, HISTORY_KEY))?.history ?? null;
     let graded = 0;
