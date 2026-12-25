@@ -45,6 +45,13 @@ export type Quote = {
    * measured from that same session's last trade, not from the prior close (futures-prior.ts). The row says so.
    */
   sinceLastTrade?: true;
+  /**
+   * e2e3 (owner yes 2026-12-25, item G): coins only. "rolling-24h" when `change` is over the last 24 hours (every coin
+   * when its source allows: Coinbase's day summary, the further exchanges' 24-hour opens, Coinbase's 24-hour figure for a
+   * Yahoo-priced coin, the board's own sample 24 hours back for a Kraken coin); "utc-day" when it could only be since
+   * 00:00 UTC (a Yahoo coin Coinbase does not price alike, a Kraken coin with no sample a day back yet). day-basis.ts.
+   */
+  dayBasis?: "rolling-24h" | "utc-day";
 };
 
 export type Series = Quote & {
@@ -648,6 +655,8 @@ export async function quoteWide(items: BoardItem[], opts: { db?: boolean } = {})
     : new Map<string, { price: number; change: number; asOf: number }>();
   const [maps, day, kraken] = await Promise.all([
     Promise.all(chunks.map((chunk) => sparkMap(chunk.map((item) => item.yahoo), true).catch(() => new Map<string, { price: number; change: number; asOf?: number }>()))),
+    // e2e3: the same one request also gives the Yahoo-priced coins their 24-hour change (every board that holds those
+    // coins holds the Coinbase ones too, so this asks Coinbase nothing more).
     fromCoinbase.length ? coinbaseDay().catch(() => new Map<string, { price: number; change: number }>()) : Promise.resolve(new Map<string, { price: number; change: number }>()),
     fromKraken.length ? krakenDay(fromKraken).catch(() => new Map<string, { price: number; change: number }>()) : Promise.resolve(new Map<string, { price: number; change: number }>()),
   ]);
@@ -670,6 +679,13 @@ export async function quoteWide(items: BoardItem[], opts: { db?: boolean } = {})
   // move since that session's own last trade, not a day's change. The row says so (Quote.sinceLastTrade).
   const sinceLastTrade = (await import("@/lib/futures-prior")).sinceLastTradeOf(futuresDue, settled);
   const minute = Math.floor(Date.now() / 60000) * 60000;
+  // e2e3 (item G): Kraken's ticker counts from 00:00 UTC; the board's own half-hourly samples give the price a day back.
+  const coinBase = fromKraken.length ? await import("@/lib/e2e3/coin-day-base.server") : null;
+  const { base24, coinbase24 } = await import("@/lib/e2e3/coin-day-base");
+  if (coinBase) {
+    coinBase.noteCoinSamples([...kraken].map(([id, q]) => [id, minute, q.price] as const), minute);
+    void coinBase.syncCoinSamples(minute, { db: opts.db !== false });
+  }
   const rows: Quote[] = [];
   for (const item of items) {
     const viaCoinbase = COINBASE_BARS.has(item.yahoo);
@@ -678,8 +694,23 @@ export async function quoteWide(items: BoardItem[], opts: { db?: boolean } = {})
     const viaVenue = item.venue != null && !viaKraken;
     const q = viaVenue ? (venuePrices.get(item.id) ?? null) : viaKraken ? (kraken.get(item.id) ? { ...kraken.get(item.id)!, asOf: minute } : null) : viaCoinbase ? (day.get(item.id) ? { ...day.get(item.id)!, asOf: minute } : null) : latest.get(item.yahoo) ?? null;
     if (!q || !Number.isFinite(q.price) || !Number.isFinite(q.change)) continue;
+    let dayBasis: Quote["dayBasis"];
+    let change = q.change;
+    if (item.kind === "crypto") {
+      if (viaCoinbase || viaVenue) dayBasis = "rolling-24h";
+      else if (viaKraken) {
+        const b = coinBase ? base24(coinBase.heldCoinSamples(), item.id, minute) : null;
+        if (b) change = q.price / b.price - 1;
+        dayBasis = b ? "rolling-24h" : "utc-day";
+      } else {
+        const c24 = coinbase24(q.price, day.get(item.id));
+        if (c24 != null) change = c24;
+        dayBasis = c24 != null ? "rolling-24h" : "utc-day";
+      }
+    }
     // No Yahoo feed is handed out for a coin read from Coinbase, so nothing downstream reads the wrong token's history.
-    const row: Quote = { id: item.id, symbol: item.symbol, name: item.name, kind: item.kind, price: q.price, change: q.change, asOf: q.asOf, feed: viaCoinbase || viaKraken || viaVenue ? undefined : item.yahoo };
+    const row: Quote = { id: item.id, symbol: item.symbol, name: item.name, kind: item.kind, price: q.price, change, asOf: q.asOf, feed: viaCoinbase || viaKraken || viaVenue ? undefined : item.yahoo };
+    if (dayBasis) row.dayBasis = dayBasis;
     if (item.group) row.group = item.group;
     if (!viaCoinbase && !viaKraken && !viaVenue && sinceLastTrade.has(item.yahoo)) row.sinceLastTrade = true;
     if (viaCoinbase || viaKraken || viaVenue) row.readTime = true;

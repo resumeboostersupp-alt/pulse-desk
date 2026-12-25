@@ -29,7 +29,7 @@ import { changeText, isTreasuryYield } from "@/lib/yield-change";
 import { compareShortcuts } from "@/lib/compare-shortcuts";
 
 type Kind = "equity" | "crypto" | "fx" | "futures";
-type Market = { id: string; symbol: string; name: string; kind: Kind; feed?: string; /** Where a coin is read (Quote.venue): Kraken counts its day from 00:00 UTC. */ venue?: string };
+type Market = { id: string; symbol: string; name: string; kind: Kind; feed?: string; /** Where a coin is read (Quote.venue): Kraken counts its day from 00:00 UTC. */ venue?: string; /** e2e3: how the shown change is measured (Quote.dayBasis), when the caller knows it. */ dayBasis?: "rolling-24h" | "utc-day" };
 
 const DASH = "–";
 // Signed percent: true minus, no sign on a change that rounds to zero (it read "+0.00%" on a flat day).
@@ -120,7 +120,7 @@ export function TickerPrice({ market, fallback, change, lastClose }: { market: M
         <LiveQuote id={streamId} kind={market.kind} fallback={fallback} flash showAge={false} />
         {(() => {
           // Colour from the figure as written (a change that rounds to 0.00% is not a rise), and the basis named as the
-          // row is measured (day-basis.ts: Yahoo and Kraken coins since 00:00 UTC, Coinbase and other exchanges over 24 hours; dataaudit4 M3, M6).
+          // row is measured (day-basis.ts: over the last 24 h, or since 00:00 UTC where the source allows only that; e2e3, dataaudit4 M3, M6).
           const shown = fallback.price != null && change != null && Number.isFinite(change) ? changeText(market.id, fallback.price, change, (x) => pctTxt(x)) : DASH;
           const basis = isTreasuryYield(market.id) ? "Change in the yield from the previous session's close, in basis points (0.01 percentage point)." : `Change ${DAY_BASIS_WORDS[dayBasis(market)]}.`;
           return (

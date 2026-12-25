@@ -146,7 +146,7 @@ export async function collectBigOptions(sql: Sql, opts: { now?: Date; budgetMs?:
         continue;
       }
       const spot = q.price;
-      const got = await fetchChainPages({ symbol, spot, from: nyToday, until: addDays(nyToday, BIG_RULE.chainDays), band: BIG_RULE.band }, keys, BIG_RULE.chainPages, fetchImpl);
+      const got = await fetchChainPages({ symbol, spot, from: nyToday, until: addDays(nyToday, BIG_RULE.chainDays), band: BIG_RULE.band }, keys, BIG_RULE.chainPages, fetchImpl, 12_000, vDay);
       let contracts: LiveContract[] = got.contracts;
       if (!contracts.length) {
         odd++;

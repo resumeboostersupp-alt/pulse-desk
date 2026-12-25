@@ -551,7 +551,9 @@ export async function computeBoard(sql: Sql, opts: { now?: Date; until?: number;
   const now = opts.now ?? new Date();
   const until = opts.until ?? Date.now() + 15_000;
   const deps = { ...defaultDeps, ...(opts.deps ?? {}) };
-  const day = now.toISOString().slice(0, 10);
+  // e2e3: New York's date (e2e3/board-day.ts), the day buying windows and the scan use; the UTC date ran a day ahead
+  // every evening from 7 pm New York.
+  const day = (await import("./e2e3/board-day.ts")).boardDayOf(now.getTime());
   const entries = await deps.register();
   const verdicts: Record<string, VerdictRead & { name?: string | null }> = {};
   for (const e of entries) verdicts[e.id] = await deps.verdict(e.id, entries);
@@ -631,7 +633,7 @@ export async function collectBoard(sql: Sql, opts: { now?: Date; budgetMs?: numb
   if (!opts.force) {
     const [kept] = await sql<{ at: string | null; day: string | null }>`select value->>'at' as at, value->>'day' as day from kv where key = ${BOARD_KEY}`;
     const age = kept?.at ? now.getTime() - Date.parse(kept.at) : NaN;
-    if (kept && kept.day === now.toISOString().slice(0, 10) && age >= 0 && age < FRESH_MS) return "board up to date";
+    if (kept && kept.day === (await import("./e2e3/board-day.ts")).boardDayOf(now.getTime()) && age >= 0 && age < FRESH_MS) return "board up to date";
   }
   if (until - Date.now() < 2000) return "board skipped: out of time";
   const { board, alerts } = await computeBoard(sql, { now, until, deps: opts.deps });

@@ -43,8 +43,11 @@ export async function notifyAlerts(sql: Sql, store: { day: string; events: Alert
   if (!cfg) return "";
   const [row] = await sql<{ value: unknown }>`select value from kv where key = ${SENT_KEY}`;
   const kept = row ? ((typeof row.value === "string" ? JSON.parse(row.value) : row.value) as { day?: string; ids?: string[]; refused?: number }) : null;
-  const today = kept?.day === store.day ? kept : { day: store.day, ids: [] as string[] };
-  if (kept?.day === store.day && kept.refused) return "alert mail paused today (refused)";
+  // e2e3: the board's day moved from the UTC date to New York's; on the evening of that change the kept day is a day
+  // AHEAD of the store's, and its mailed ids still count, so nothing is mailed twice.
+  const sameDay = kept?.day != null && (kept.day === store.day || kept.day > store.day);
+  const today = sameDay ? kept! : { day: store.day, ids: [] as string[] };
+  if (sameDay && kept!.refused) return "alert mail paused today (refused)";
   const fresh = toMail(store.events, cfg.symbols, new Set(today.ids ?? []));
   if (!fresh.length) return "no new alert mail";
   const res = await fetcher(`https://${MAIL_HOST}/emails`, {

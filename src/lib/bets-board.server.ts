@@ -111,12 +111,20 @@ const unit = (x: unknown): number | null => {
   return v != null && v >= 0 && v <= 1 ? v : null;
 };
 
+/**
+ * e2e3 (owner yes 2026-12-25, item F): dollars traded in the day, as bets-board.ts dollarsDay counts it (Kalshi's
+ * contracts at the price, 0.5 without a price in 0 to 1; Polymarket's dollars as given; a missing, negative or
+ * non-finite volume counts 0). The board's 20,000-row cut ranks by it, so Kalshi contracts and Polymarket dollars are
+ * one unit. The same text is migration 0354's index bets_volume_dollars (src/lib/e2e3/board-cut.test.ts checks both).
+ */
+export const DOLLARS_DAY_SQL = `(case when venue = 'kalshi' then (case when volume_day > 0 and volume_day < 'infinity'::float8 then volume_day else 0 end) * (case when price >= 0 and price <= 1 then price else 0.5 end) else (case when volume_day > 0 and volume_day < 'infinity'::float8 then volume_day else 0 end) end)`;
+
 /** The SQL the board reads; exported so the PGLite test can EXPLAIN it. */
 export const BOARD_SQL = `select venue, id, event_id, event, outcome, category, price, bid, ask, bid_size, ask_size, volume_day, open_interest, change_day, change_hour,
     closes_at, listed_at, url, settles, fee_rate, match_key, exclusive, seen_at, other
   from bets
   where seen_at > now() - interval '12 hours'
-  order by volume_day desc
+  order by ${DOLLARS_DAY_SQL} desc
   limit ${BOARD_ROW_LIMIT}`;
 export const MODELLED_SQL = `select distinct venue, id from outside_marks where at > now() - interval '2 days'`;
 
@@ -208,14 +216,14 @@ export type TodayMovers = { kalshi: { asOf: string | null; movers: TodayMover[] 
 
 /**
  * Only the stored rows that can be movers (a day move of at least the board's mover line), inside the same 12 hours and
- * the same volume cap as BOARD_SQL, so leadLists picks exactly the board's movers from them. On the bets_seen index.
+ * the same dollars-a-day cut as BOARD_SQL (e2e3), so leadLists picks exactly the board's movers from them. On the bets_seen index.
  */
 export const MOVER_SQL = `select venue, id, event_id, event, outcome, category, price, bid, ask, bid_size, ask_size, volume_day, open_interest, change_day, change_hour,
     closes_at, listed_at, url, settles, fee_rate, match_key, exclusive, seen_at, other
   from bets
   where seen_at > now() - interval '12 hours' and abs(change_day) >= ${BOARD_RULE.moverMin - 1e-9}
-    and volume_day >= coalesce((select volume_day from bets where seen_at > now() - interval '12 hours' order by volume_day desc offset ${BOARD_ROW_LIMIT - 1} limit 1), 0)
-  order by volume_day desc
+    and ${DOLLARS_DAY_SQL} >= coalesce((select ${DOLLARS_DAY_SQL} from bets where seen_at > now() - interval '12 hours' order by ${DOLLARS_DAY_SQL} desc offset ${BOARD_ROW_LIMIT - 1} limit 1), 0)
+  order by ${DOLLARS_DAY_SQL} desc
   limit ${BOARD_ROW_LIMIT}`;
 /** Each exchange's newest stored read in the last 12 hours (the board's asOf). */
 export const MOVER_AS_OF_SQL = `select venue, max(seen_at) as at from bets where seen_at > now() - interval '12 hours' group by venue`;

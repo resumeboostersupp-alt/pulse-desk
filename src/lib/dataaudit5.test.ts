@@ -155,7 +155,7 @@ import { basisWordsFor } from "./day-basis.ts";
 
 test("D10: the Crypto lead line names the day basis its coins are measured on (not 'since 00:00 UTC' for all)", () => {
   assert.equal(basisWordsFor([{ kind: "crypto", feed: "BTC-USD" }, { kind: "crypto", venue: "kraken" }]), "since 00:00 UTC");
-  assert.equal(basisWordsFor([{ kind: "crypto", feed: "BTC-USD" }, { kind: "crypto" }]), "each on its own basis (since 00:00 UTC or over the last 24 hours)");
+  assert.equal(basisWordsFor([{ kind: "crypto", feed: "BTC-USD" }, { kind: "crypto" }]), "each on its own basis (since 00:00 UTC or over the last 24 h)");
   assert.equal(basisWordsFor([{ kind: "futures" }]), "from the previous session's close");
 });
 

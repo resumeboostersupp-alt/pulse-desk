@@ -175,7 +175,7 @@ export const FAMILY_TOOLS: Tool[] = [
       const kind = text(args, "kind", 10) as "crypto" | "futures" | "fx" | "equity";
       if (!["crypto", "futures", "fx", "equity"].includes(kind)) throw new ToolInputError("kind must be crypto, futures, fx or equity.");
       const { data, failed } = await parts({
-        board: async () => (await (await import("@/lib/market.functions")).listBoard({ data: { kind } })).map((q) => ({ symbol: q.symbol, name: q.name, price: q.price, change: q.change, group: q.group ?? "–", asOf: q.asOf ? new Date(q.asOf).toISOString() : "–" })),
+        board: async () => (await (await import("@/lib/market.functions")).listBoard({ data: { kind } })).map((q) => ({ symbol: q.symbol, name: q.name, price: q.price, change: q.change, ...(q.kind === "crypto" ? { changeBasis: q.dayBasis === "utc-day" ? "since 00:00 UTC" : "last 24 h" } : {}), group: q.group ?? "–", asOf: q.asOf ? new Date(q.asOf).toISOString() : "–" })),
         ...(kind === "crypto"
           ? {
               mood: async () => (await import("@/lib/macro-extra.functions")).loadCryptoMoodFn(),
@@ -183,7 +183,7 @@ export const FAMILY_TOOLS: Tool[] = [
             }
           : {}),
       });
-      return { data, caveats: ["change is the move since the previous close, as a fraction or percent as the site stores it.", ...failedNote(failed)] };
+      return { data, caveats: [kind === "crypto" ? "change is each coin's move over the last 24 hours (changeBasis says 'since 00:00 UTC' where only that could be read), as a fraction as the site stores it." : "change is the move since the previous close, as a fraction or percent as the site stores it.", ...failedNote(failed)] };
     },
   },
   {

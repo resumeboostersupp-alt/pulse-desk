@@ -69,6 +69,8 @@ export type TodayView = {
   counts: Record<Reading, number>;
   /** Board rules (tested) that fired today and how many stocks each named. */
   boardAt: string | null;
+  /** e2e3: the tested board rules' firings this view read (boardFiredKey); absent in views stored before it. */
+  boardFired?: string;
   /** Every read stock: [reading, rank score, verdict code] by symbol (the list columns sort on it; the code is stage 3's
    * BUY / NOT A BUY, see VerdictCode; absent in views stored before stage 3). */
   all: Record<string, [Reading, number, VerdictCode?]>;
@@ -154,6 +156,21 @@ export async function spyBench(sql: Sql, fromUnion: readonly DayBar[], day: stri
   return [...fromUnion];
 }
 
+/**
+ * e2e3 (e2e2's ranked item 1): which tested board rule named which stocks, as one string. "signals today" runs before
+ * "board" in the stocks lane, so it reads the previous run's board; it re-read only when the board's UTC date changed,
+ * and firings the board added later the same day never reached the strip. It now re-reads whenever this changes (the
+ * run after the board's), which leaves the session's forward records alone: they are written once (on conflict nothing).
+ */
+export function boardFiredKey(board: { signals?: Array<{ id: string; firings?: Array<{ symbol: string }> }> } | null | undefined): string {
+  const parts: string[] = [];
+  for (const sig of board?.signals ?? []) {
+    if (!BOARD_MARKET_RULES.includes(sig.id)) continue;
+    for (const f of sig.firings ?? []) parts.push(`${sig.id}:${f.symbol}`);
+  }
+  return [...new Set(parts)].sort().join(",");
+}
+
 export async function collectSignalsToday(sql: Sql, opts: Opts = {}): Promise<string> {
   const now = opts.now ?? new Date();
   const [meta] = await sql<{ day: string | null }>`select max(day)::text as day from screen_days`;
@@ -169,7 +186,9 @@ export async function collectSignalsToday(sql: Sql, opts: Opts = {}): Promise<st
   // signals1 (amendment 2026-12-21-signals1-empty-session-not-recorded): done only once the session's forward record
   // row is in too, so a session the rule could not read (no SPY: 2026-12-15..18 were written empty) is tried again.
   const recordIn = async () => day < RECORD_FROM || Number((await sql<{ n: number }>`select count(*)::int as n from estimates where kind = ${DAY_KIND} and subject = 'stocks' and slot = ${day}`)[0]?.n ?? 0) > 0;
-  if (had?.day === day && (had.v ?? 1) >= VIEW_V && boardDate(had.boardAt) === boardDate(board?.at) && !opts.force && (await recordIn())) return `signals today done for ${day}`;
+  const fired = boardFiredKey(board);
+  const sameBoard = had?.boardFired != null ? had.boardFired === fired : boardDate(had?.boardAt) === boardDate(board?.at);
+  if (had?.day === day && (had.v ?? 1) >= VIEW_V && sameBoard && !opts.force && (await recordIn())) return `signals today done for ${day}`;
   const markets = opts.markets ?? (await import("../universe-data.ts")).universe.markets;
   const [have] = await sql<{ n: number }>`select count(*)::int as n from screen_days where day = ${day}::date`;
   if (Number(have?.n ?? 0) < markets.length * 0.6) return `signals today waits for the scan of ${day} (${have?.n ?? 0} of ${markets.length} stored)`;
@@ -227,6 +246,7 @@ export async function collectSignalsToday(sql: Sql, opts: Opts = {}): Promise<st
     read: full.length,
     counts,
     boardAt: board?.at ?? null,
+    boardFired: fired,
     all,
     top: [...strongest("buy"), ...strongest("sell"), ...strongest("watch")],
     assets: assetsRow ? asJson<AssetsStore>(assetsRow.value) : null,
