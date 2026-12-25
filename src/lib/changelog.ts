@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Data end to end, round 7: the gap record's spells read with one missed check joined, the archive check says why its old sample is empty, the gaps page gives the real check interval",
+    changes: [
+      { kind: "fix", text: "The archive check of old graded results now says why its sample is empty (no stored result is 30 days old until 2026-12-31) instead of showing bare zeros." },
+      { kind: "data", text: "A read-only check splits the gap record's short sightings into those still open, those cut by a missed check and those that really ended, and reads how long gaps last with the cut pieces joined." },
+      { kind: "fix", text: "The gaps page now says how often the regular check really runs (about every half hour, not every quarter hour) and that a gap one check misses is counted as closed." },
+      { kind: "data", text: "The collector's gap note now says how many listed pairs the live check read, so a check that finds few gaps shows where they went." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Buy signals, round 12: a stock's stored history can be checked against its Screen everything row, blank-check listings counted across the Screener",
     changes: [
       { kind: "data", text: "A new check works out Screen everything's 3-month change, this year's change, distance below the 1-year high, RSI and usual swing a second time from a stock's stored closes, so any stock's figures can be compared with the prices they come from." },
