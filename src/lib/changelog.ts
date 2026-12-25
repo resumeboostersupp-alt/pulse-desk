@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Two new sources declared on their lane",
+    changes: [
+      { kind: "fix", text: "Sleeper and RocketLaunch.Live are declared on the feeds lane, so the health page does not list them as unknown hosts." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Free sources, round 1: Chicago Fed labour indicators, Sleeper's NFL trends and injuries, and upcoming rocket launches (off until their first check)",
     changes: [
       { kind: "data", text: "Unemployment-rate questions now show the Chicago Fed's real-time forecast of the coming jobless rate beside the price, and the Economy tab's Chicago Fed card adds it with the bank's layoffs and hiring rates." },
