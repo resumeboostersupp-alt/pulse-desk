@@ -180,12 +180,33 @@ export const EXCHANGE_REFUSAL = /; an exchange refused a request\b/g;
  * answered "the back-off rule would still fire". Read as the same pause; any other failure word still fails the step.
  */
 export const OUTSIDE_REFUSAL = /, (\d+) left for later \(exchange refused\)/g;
+/**
+ * weak8 (W6, 2026-12-25): the gap check's and the related check's own words for the same pause, from the corpus of
+ * every collector note the 48 h failures read listed at 04:00Z 12-25 (311 runs, 31 notes in 4 shapes): the Watch went
+ * red at 02:08Z on the bets lane's 207 with exactly two failed steps, "gaps not checked: Kalshi refused a request a
+ * short while ago and is not asked again until that has cooled off" (bets.server.ts: the guard's cool-off, nothing was
+ * sent) and the strategy step's "related check: 0 locked (Kalshi refused the live check; Kalshi refused the check of
+ * the fields' outcome lists)" (the exchange refused once; the guard then leaves it alone). Both are the exchange's
+ * pause, as the clauses above are: the step stopped short. Polymarket's spellings of the same clauses too. Only these
+ * clauses are read so; "did not answer" (the crowd grader's 27 stops) and any other failure word still fail.
+ */
+export const GUARD_COOLED = /\b(Kalshi|Polymarket) refused a request a short while ago and is not asked again until that has cooled off\b/g;
+export const CHECK_REFUSED = /\b(Kalshi|Polymarket)(?:'s order books)? refused (the live check|the check of the fields' outcome lists)\b/g;
+/**
+ * weak8: the host lock's own note for a stale lease ("1 stale lease let go of a stopped run, not a takeover",
+ * host-lease.server.ts) says no fault (audit18: not a takeover), but "stopped" is a failure word: the same corpus held it
+ * once as a failed note. Read as the routine it says it is.
+ */
+export const STALE_LEASE = /\blet go of a stopped run, not a takeover\b/g;
 /** The note with each cooling-off pause clause written as the pause it is ("paused: Kalshi cooling off after a refusal"). */
 export const pauseWords = (note: string): string =>
   note
     .replace(COOLING_PAUSE, "paused: $1 cooling off after a refusal")
     .replace(EXCHANGE_REFUSAL, "; partial: an exchange paused this run after a refusal")
-    .replace(OUTSIDE_REFUSAL, ", $1 left for later (partial: an exchange paused after a refusal)");
+    .replace(OUTSIDE_REFUSAL, ", $1 left for later (partial: an exchange paused after a refusal)")
+    .replace(GUARD_COOLED, "$1 paused: cooling off after a refusal")
+    .replace(CHECK_REFUSED, "$1 paused $2 after a refusal")
+    .replace(STALE_LEASE, "let go of an ended run, not a takeover");
 
 export function noteState(note: string): NoteState {
   if (typeof note !== "string" || !note) return "ok";
