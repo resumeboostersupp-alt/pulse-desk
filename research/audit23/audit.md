@@ -98,7 +98,7 @@ What the owner can now trust:
 10. **Both entries came before the code**, in one registration commit with two test-ledger rows "running" and their
     expected answers; test-ledger, test-list, test-figures and flaky-ledger tests 27 of 27 normally and ahead.
 11. **One no-real-fetch suite for the round** (scripts/audit23-suite.test.mjs runs src/lib/audit23/audit23.test.ts; the
-    child env drops NODE_TEST_CONTEXT): 14 tests. The grader tests fail first on main.
+    child env drops NODE_TEST_CONTEXT): 13 tests. The grader tests fail first on main.
 
 Each part has at least two upgrades: grading 1-3, formulas 4-6, data 7-9, edges 10-11.
 
