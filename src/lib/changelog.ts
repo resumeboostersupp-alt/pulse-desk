@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Data audit, round 11: the gap record capped at 100 a side, fields logged at their full size, request counts no longer lost at the end of a step",
+    changes: [
+      { kind: "data", text: "The gap record now logs cross pairs, ladders and one-winner fields at no more than 100 contracts a side, the same size the gaps list shows, so the record and the page give one figure." },
+      { kind: "model", text: "A one-winner field is now logged when it pays as one order a leg of its sets, even if a single set would be eaten by Kalshi's fee round-up." },
+      { kind: "fix", text: "The health page's exchange request counts now include the requests made at the end of each step; the gap check's order book reads were being dropped from them." },
+      { kind: "data", text: "The health page now names the request shape behind each exchange refusal, and splits Kalshi's shared request shapes by the Weather board, the props book line and the props gate." },
+      { kind: "data", text: "The House roll-call votes host is now declared on the warm feeds step's lane." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Prediction models, round 3: the 12-20 tie made void, a later injury read for the injury test version, a new Weather centre from three forecast voices",
     changes: [
       { kind: "fix", text: "The 20 December Baltimore at Pittsburgh game, a 13 to 13 tie, no longer counts as a miss for the favourite on the \"likelier team\" record; it is now void under the tie rule, with the owner's agreement, and its old grade is kept beside it." },
