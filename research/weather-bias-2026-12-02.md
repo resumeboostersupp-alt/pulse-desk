@@ -61,7 +61,7 @@ I sent no request to IEM, Kalshi or any forbidden host, and did not touch data/c
 
 I did a ticker shape check over all 3,493 KXHIGH series-dates and found no anomalies.
 
-I edited no repo files. Scratch files: /private/tmp/claude-501/-Users-campbellaabbott-Documents-GitHub-resume-signal-pro-New-Folder-With-Items/6f30db3c-00d4-41c6-8fd4-b280238275aa/scratchpad/entry.json (the entry, validated as JSON) and /private/tmp/claude-501/-Users-campbellaabbott-Documents-GitHub-resume-signal-pro-New-Folder-With-Items/6f30db3c-00d4-41c6-8fd4-b280238275aa/scratchpad/prdoc.html (the docs page).
+I edited no repo files. Scratch files: <local scratch folder> (the entry, validated as JSON) and <local scratch folder> (the docs page).
 
 Not my files, so left alone and noted:
 - weather.functions.ts and market.functions.ts use KORD for Chicago.

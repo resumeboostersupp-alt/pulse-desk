@@ -134,7 +134,7 @@ All wording stays "what one tested rule says". It is never advice, and no trade 
 ======================================================================
 Order for every entry: the register entry is written and committed first; then the script is built and checked on synthetic random-walk data, where dSR must come out near zero; only then is the real exam run.
 
-To let the three scripts be built in parallel, each one is self-contained. Readers are COPIED, not shared, so no two builders touch the same file. The xlsx reader, the .Dat parser and pq.mjs are in /private/tmp/claude-501/-Users-campbellaabbott-Documents-GitHub-resume-signal-pro-New-Folder-With-Items/6f30db3c-00d4-41c6-8fd4-b280238275aa/scratchpad/tools/ and /private/tmp/claude-501/-Users-campbellaabbott-Documents-GitHub-resume-signal-pro-New-Folder-With-Items/6f30db3c-00d4-41c6-8fd4-b280238275aa/scratchpad/hw/tools/. That folder can be wiped, so copy them now.
+To let the three scripts be built in parallel, each one is self-contained. Readers are COPIED, not shared, so no two builders touch the same file. The xlsx reader, the .Dat parser and pq.mjs are in <local scratch folder> and <local scratch folder> That folder can be wiped, so copy them now.
 
 1. scripts/backtest-fresh-markets.mjs
    - Inputs: history-world-french-F-F_International_Countries.zip, history-us-french-F-F_Research_Data_Factors.zip, history-world-aqr-Commodities-for-the-Long-Run-Index-Level-Data-Monthly.xlsx, history-pred-goyal-welch-2024-monthly.csv, and src/lib/matched-risk-results.ts for the reproduction check.

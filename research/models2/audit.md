@@ -212,7 +212,7 @@ Nothing here writes on a dry route.
   focused set (models2, pre-kickoff, nfl-data.server, nfl-injury, nfl-injury.server, test-ledger, register checks,
   fetch-guard, weak4 forward counts) both ways; see the report.
 - node scripts/narrow-tsc.mjs: exit 0 (17 files).
-- Personal-information grep of the diff (campbell|abbott|/Users/|gmail): 0 hits.
+- Personal-information grep of the diff (owner name, local paths, mail addresses): 0 hits.
 - e2e2-spikes-ledger.patch: `git apply --check` passes on top of this branch; not applied.
 - models2-desk-props-age.patch: `git apply --check` passes on main 458e0c57.
 

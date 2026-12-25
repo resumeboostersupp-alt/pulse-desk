@@ -152,8 +152,8 @@ What I ran (shape and integrity checks only, on cached files):
 - xasset-ranges-lib.mjs forecastDaily: HAR uses only earlier data and EWMA has no parameters.
 
 Files:
-- Corrected entries: /private/tmp/claude-501/-Users-campbellaabbott-Documents-GitHub-resume-signal-pro-New-Folder-With-Items/6f30db3c-00d4-41c6-8fd4-b280238275aa/scratchpad/levels-entries-skeptic.json (minified copy: levels-entries-skeptic.min.json in the same folder).
-- Shape helper: /private/tmp/claude-501/-Users-campbellaabbott-Documents-GitHub-resume-signal-pro-New-Folder-With-Items/6f30db3c-00d4-41c6-8fd4-b280238275aa/scratchpad/skeptic-shape.mjs
+- Corrected entries: <local scratch folder> (minified copy: levels-entries-skeptic.min.json in the same folder).
+- Shape helper: <local scratch folder>
 
 For the orchestrator:
 1. An untracked swing-within-v2 work set is in the repo: scripts/backtest-swing-within-v2.mjs, scripts/xasset-hints-v2-lib.mjs and src/lib/swing-within-v2-results.ts. Another agent is active.
@@ -343,7 +343,7 @@ What I checked, without computing any result:
 Points for the owner:
 - These entries answer only "how far might it move this week". They do not answer the owner's "good entry and exit points" in the trading sense.
 - The site's only entry/exit content, the 5-day price levels, still rests on an unregistered test chosen and scored on the same 2023-2026 data. A separate registered design is still needed for fill odds and for what waiting for a better price costs, with the never-filled case included. The data for it would have to start after 2026-11-29, or come from untouched names and years.
-- The design's scratchpad copy at /private/tmp/claude-501/-Users-campbellaabbott-Documents-GitHub-resume-signal-pro-New-Folder-With-Items/6f30db3c-00d4-41c6-8fd4-b280238275aa/scratchpad/entries.json still holds the UNCORRECTED entries. Register the corrected text above instead.
+- The design's scratchpad copy at <local scratch folder> still holds the UNCORRECTED entries. Register the corrected text above instead.
 - The forward stock list may need updating if the Dow changed in 2025 or 2026. Pin it by name either way.
 
 DATA
@@ -352,7 +352,7 @@ Downloads, from query1.finance.yahoo.com only:
 - 64 symbols requested, plus 2 earnings-probe requests for IBM.
 - No 429, 403 or bot challenge.
 - 3 symbols returned 404: ^OSEAX, ^IPSA, ^SPBLPGPT.
-- 7 symbols returned no rows: PSEI.PS, ^MERV, ^SET.BK, ^CASE30, ^TASI.SR, WIG20.WA, ^BUX.BD. I moved these files out of the cache to /private/tmp/claude-501/-Users-campbellaabbott-Documents-GitHub-resume-signal-pro-New-Folder-With-Items/6f30db3c-00d4-41c6-8fd4-b280238275aa/scratchpad/norows.
+- 7 symbols returned no rows: PSEI.PS, ^MERV, ^SET.BK, ^CASE30, ^TASI.SR, WIG20.WA, ^BUX.BD. I moved these files out of the cache to <local scratch folder>
 - No other host was contacted.
 
 54 files are cached as ~/Documents/GitHub/pulse-desk/data/cache/levels-yahoo-<T>.json. The sha256 pins, plus the existing 49-industries zip (b9d36d57…e7520), are in the new file ~/Documents/GitHub/pulse-desk/data/cache/levels-manifest.json.

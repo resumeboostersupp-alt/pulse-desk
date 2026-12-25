@@ -126,7 +126,7 @@ Checks run in this pass. Each is price and timing only; none reads a result fiel
   - EPL ends at kickoff.
   - Up/down end_date is the interval end.
 
-Scripts are in /private/tmp/claude-501/-Users-campbellaabbott-Documents-GitHub-resume-signal-pro-New-Folder-With-Items/6f30db3c-00d4-41c6-8fd4-b280238275aa/scratchpad/atlas/ (sk_check.mjs, sk_kcheck.mjs, sk_ends.mjs).
+Scripts are in <local scratch folder> (sk_check.mjs, sk_kcheck.mjs, sk_ends.mjs).
 
 Nothing in the repo was edited, there was no network access, and nothing was committed.
 

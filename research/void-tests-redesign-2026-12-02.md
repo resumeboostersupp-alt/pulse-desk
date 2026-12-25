@@ -84,14 +84,14 @@ BUILD PLAN
 
 5. Run swing-v2, then flip-v2, one at a time. Site wiring happens only after a PASS, as a separate step, with the changelog after deploy.
 
-My throwaway checks are in /private/tmp/claude-501/-Users-campbellaabbott-Documents-GitHub-resume-signal-pro-New-Folder-With-Items/6f30db3c-00d4-41c6-8fd4-b280238275aa/scratchpad/redesign/: sk-flip.mjs, sk-swing.mjs and their sk-*.txt outputs. The entries are in sk-entries.json in the same folder.
+My throwaway checks are in <local scratch folder> sk-flip.mjs, sk-swing.mjs and their sk-*.txt outputs. The entries are in sk-entries.json in the same folder.
 
 NOTES
 No real result was read or computed. Every check used simulated outcomes or simulated swings, on the real calendar, held months, L and labels. Only `realAbove`, the real price at a session compared with L, was loaded, and it is not used in the sim-selected set.
 
 No existing file was edited. No git, npm test, servers or network.
 
-Review scripts and outputs are in /private/tmp/claude-501/-Users-campbellaabbott-Documents-GitHub-resume-signal-pro-New-Folder-With-Items/6f30db3c-00d4-41c6-8fd4-b280238275aa/scratchpad/redesign/:
+Review scripts and outputs are in <local scratch folder>
 - sk-flip.mjs: from flip-placebo3. Adds a true-swing scale TS, t shocks TDF, a tau-0 variant, the 1%-floor VOID variant and the (g) tail.
 - sk-swing.mjs: from swing-eval. Adds a SEED env and a fractional-memory null FD.
 - Outputs: sk-flip-cal-6611.txt, sk-flip-scen.txt, sk-swing-fresh.txt, sk-swing-fd35.txt, sk-swing-whole.txt.
@@ -104,7 +104,7 @@ Seeds now spent and not usable as gates: 5201-5205, 6611-6615, 7301 and 7411-741
 The entry ids keep the "2026-12-xx-" prefix; replace "xx" with the real registration date.
 
 PLACEBO EVIDENCE
-All figures below come from placebo and simulated data only. The throwaway scripts are in /private/tmp/claude-501/-Users-campbellaabbott-Documents-GitHub-resume-signal-pro-New-Folder-With-Items/6f30db3c-00d4-41c6-8fd4-b280238275aa/scratchpad/redesign/ (swing-p2.mjs, swing-eval.mjs, swing-synth.mjs, flip-placebo*.mjs, left-rules.mjs, flip-left.mjs, flip-stage1.mjs).
+All figures below come from placebo and simulated data only. The throwaway scripts are in <local scratch folder> (swing-p2.mjs, swing-eval.mjs, swing-synth.mjs, flip-placebo*.mjs, left-rules.mjs, flip-left.mjs, flip-stage1.mjs).
 
 SWING-WITHIN, chosen method: a studentized circular-shift test. A half is 'clear up' only if t >= 2 (registered SE) AND t is at least the 97.5th percentile of the same t over all label shifts s = 24..M-24.
 - P2 on the real label structure (real swings, labels shifted; each shift s0 judged against shifts at least 24 months away from s0 and from 0):

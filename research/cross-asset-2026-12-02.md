@@ -602,7 +602,7 @@ What I read:
 
 Shape checks run on the cached files: dates, row counts, timestamp hours, weekdays, nulls, duplicates, unchanged consecutive closes, distribution counts and sizes, and the full sha256 values listed in entry 1's provenance.
 
-One check went a little further than counting. To confirm the return definition of VUSTX and VFITX, I compared the median close-to-close change on distribution days with the median on other days, within each single series. This is a check on how the data is built, not a result: no correlation, forecast error, coverage rate, signal-outcome link or level of volatility was computed. The check script is /private/tmp/claude-501/-Users-campbellaabbott-Documents-GitHub-resume-signal-pro-New-Folder-With-Items/6f30db3c-00d4-41c6-8fd4-b280238275aa/scratchpad/shape.py; it and shape2.py there are throwaway.
+One check went a little further than counting. To confirm the return definition of VUSTX and VFITX, I compared the median close-to-close change on distribution days with the median on other days, within each single series. This is a check on how the data is built, not a result: no correlation, forecast error, coverage rate, signal-outcome link or level of volatility was computed. The check script is <local scratch folder> it and shape2.py there are throwaway.
 
 No network requests were made in this pass.
 
