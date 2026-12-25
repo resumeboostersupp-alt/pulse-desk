@@ -9,6 +9,20 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Data audit, round 10: the gap check reads Kalshi's book for every gapped pair, ladders and fields at 100 contracts a side, the register-wide false-discovery count redone",
+    changes: [
+      { kind: "data", text: "The gap check now reads Kalshi's whole order book for every listed pair with a gap, not only the top twelve, so money below the best price shows on every pair." },
+      { kind: "model", text: "Ladders, one-winner fields and the board's sum check now show one figure, costed as one order of up to 100 contracts a side like the gaps list." },
+      { kind: "data", text: "A feed pause now keeps the start of the answer that caused it, so the next pause can be judged from what the host sent." },
+      { kind: "fix", text: "The Kalshi and Polymarket grading line now counts the bets closed too recently to ask, so its parts add up to the waiting total." },
+      { kind: "feature", text: "The edge page names the whole-register false-discovery count made on 2026-12-24 over 653 tested parts, and its one survivor." },
+      { kind: "fix", text: "The lanes check now names the clause behind each window that would switch the lanes off." },
+      { kind: "data", text: "Alpha Vantage's earnings calendar is now declared on the catalysts step's lane." },
+      { kind: "data", text: "The health page counts each exchange request shape over the last hour as well as the day, so a cut shows within the hour." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Swing setups: the RSI chip says how it is worked out",
     changes: [
       { kind: "fix", text: "The Swing setups chip now reads RSI (simple) and its hover says how it differs from the Signal card's RSI, which uses Wilder's method." },
