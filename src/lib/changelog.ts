@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Data audit, round 12: every settled result checked on a second field and asked again a day later, a read-only regrade, the gap reading split by rule",
+    changes: [
+      { kind: "data", text: "Every settled market the grader reads is now checked against a second field of the exchange's own answer, and stored results are asked again a day later in the grading requests already sent, so a stored outcome that disagrees with the exchange is listed for review." },
+      { kind: "data", text: "A read-only check grades every graded buy verdict and Best bets row again from today's stored results and names any whose grade would change." },
+      { kind: "data", text: "The gap record's March reading will also be given per logging rule, so a reading carried by spells logged under an old rule can be told apart." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Options explorer reads every expiry",
     changes: [
       { kind: "fix", text: "The options explorer counts a dash for open interest as none open, like the options card, so expiries it used to blank now show a put to call ratio." },
