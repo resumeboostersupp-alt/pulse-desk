@@ -110,7 +110,10 @@ Each part has at least two upgrades: data 1-3, formulas 4-6, grading 7-9, edges 
   alone in ahead mode: src/lib/ux1.test.ts "ten years of daily closes replay in well under a second" (3,021 ms in the
   batch, 591 ms alone) and src/lib/jobs/host-lease.test.ts "the host's published gap holds across lanes" (3,160 ms in the
   batch, passed alone). Timing-only, not this round's: neither reads a file this round changes.
-- The narrow typecheck on the 7 changed TypeScript files: exit 0.
+- After the rebase onto src3 (500e636f): 19 files (this round's suite and test, src3's suite, audit23's test, the feeds
+  tests, route-policy, test-ledger, test-list, test-figures, edge-ledger, the register-wide FDR test, fetch-guard,
+  migration-plan, migration-safety-lib, flaky-ledger) 144 passed, 0 failed, normally and ahead.
+- The narrow typecheck on the 7 changed TypeScript files: exit 0 (before and after the rebase).
 - The personal-information grep on the diff: 0 hits.
 
 ## Dry-run routes (for the integrator after the deploy; all read-only, database window only)
