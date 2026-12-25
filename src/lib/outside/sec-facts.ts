@@ -9,6 +9,7 @@ import { REVENUE_TAGS, daysBetween, quarterlyRevenue, type Fact } from "../feed-
 import { secHeaders } from "./sec-contact.ts";
 import { classSafeShares, usableShares, type ShareCount, type Split } from "../value/score.ts";
 import { shareSpan, unknownText } from "../pipeline12/share-change.ts";
+import { ttmWithYear } from "../e2e4/ttm-year.ts";
 
 export class SecRefused extends Error {
   status: number;
@@ -259,6 +260,8 @@ export type FundTtm = {
   eps: number | null;
   operatingCashFlow: number | null;
   freeCashFlow: number | null;
+  /** e2e4 (2026-12-25-e2e4-sec-ttm-same-twelve-months): figures one of the four quarters lacked, taken from the fiscal year those four quarters make up. Absent when none was. */
+  fromYear?: string[];
 };
 export type Fundamentals = {
   entity: string | null;
@@ -456,6 +459,8 @@ export function parseFundamentals(json: unknown): Fundamentals {
   let ttm: FundTtm = { end: null, basis: null, revenue: N, netIncome: N, eps: N, operatingCashFlow: N, freeCashFlow: N };
   if (fourInARow) ttm = { end: lastQ.end, basis: "four quarters", revenue: sum("revenue"), netIncome: sum("netIncome"), eps: sum("epsDiluted"), operatingCashFlow: sum("operatingCashFlow"), freeCashFlow: sum("freeCashFlow") };
   else if (lastY && (!lastQ || lastY.end >= lastQ.end)) ttm = { end: lastY.end, basis: "fiscal year", revenue: lastY.revenue, netIncome: lastY.netIncome, eps: lastY.epsDiluted, operatingCashFlow: lastY.operatingCashFlow, freeCashFlow: lastY.freeCashFlow };
+  // e2e4 (2026-12-25-e2e4-sec-ttm-same-twelve-months): a figure one quarter lacks, from the year the four quarters are.
+  ttm = ttmWithYear({ quarters, years, ttm });
 
   const newest = lastQ && lastY ? (lastQ.end >= lastY.end ? lastQ : lastY) : lastQ ?? lastY ?? null;
   let shares: Fundamentals["shares"] = null;

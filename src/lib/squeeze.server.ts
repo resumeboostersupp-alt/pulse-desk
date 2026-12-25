@@ -59,9 +59,11 @@ import {
   VERSION,
   WATCH_MIN,
   above20At,
+  above20BySession,
   percentileRanks,
   squeezeRow,
   up5At,
+  up5BySession,
   watchTally,
   type LiveFacts,
   type SetupInputs,
@@ -142,6 +144,8 @@ export type SqueezeViewRow = SqueezeRow & {
   v2?: V2Compact | null;
   /** Squeeze-v3 (2026-12-08-squeeze-v3-direction-history): its sixteen parts, or what was not read. Absent on views built before v3. */
   v3?: { p: V3Parts | null; missing: string[] } | null;
+  /** e2e4 (2026-12-25-e2e4-squeeze-chart-by-session): [above20, up5] counted by NYSE session, from the same chart read as the row's parts. Recorded beside v1 only. Absent on views built before e2e4. */
+  ss?: [boolean | null, boolean | null] | null;
 };
 
 export type SqueezeView = {
@@ -250,6 +254,15 @@ export function digestChart(d: BreakoutDigest | null | undefined): { above20: bo
   return { above20: above20At(closes, t), rvol2: typeof d.flags?.rvol2 === "boolean" ? d.flags.rvol2 : null, up5: up5At(closes, t) };
 }
 
+/** e2e4 (2026-12-25-e2e4-squeeze-chart-by-session): the digest's [above20, up5] counted by NYSE session over its [day, close] pairs. */
+export function digestSessions(d: BreakoutDigest | null | undefined): [boolean | null, boolean | null] | null {
+  if (!d || !Array.isArray(d.daily) || !d.daily.length) return null;
+  const days = d.daily.map((x) => x[0]);
+  const closes = d.daily.map((x) => x[1]);
+  const t = closes.length - 1;
+  return [above20BySession(days, closes, t), up5BySession(days, closes, t)];
+}
+
 /** Squeeze-v2's ignition parts from the Under $10 digest: [brk20, gap10, up3] (30 closes, the newest bar's relative volume and gap). */
 export function digestIgnition(d: BreakoutDigest | null | undefined): [boolean | null, boolean | null, boolean | null] | null {
   if (!d || !Array.isArray(d.daily) || !d.daily.length) return null;
@@ -334,7 +347,7 @@ export async function buildSqueezeView(sql: Sql, now: Date, opts: { siSeenBy?: n
       next: board!.day ? nextCompanyEvent(board!.day, lite) : null,
       optionsTop: r.options ? r.options.topFifth : null,
     });
-    out.set(r.s, { ...squeezeRow(f, r.n), lists: ["explosive"], vwap: r.sq.vwap, chg: r.chg });
+    out.set(r.s, { ...squeezeRow(f, r.n), lists: ["explosive"], vwap: r.sq.vwap, chg: r.chg, ss: r.sq.ss ?? null });
     ignition.set(r.s, { ig: r.sq.v2 ?? null, chart: "Explosive board chart" });
     if (r.sq.c21?.length === 21) closes21.set(r.s, r.sq.c21);
   }
@@ -363,11 +376,11 @@ export async function buildSqueezeView(sql: Sql, now: Date, opts: { siSeenBy?: n
     if (have) {
       // On both lists: the board's chart read stands; the Under $10 context adds shares, dilution and short volume.
       const merged = squeezeRow({ ...f, inputs: { ...have.inputs, catalyst: have.inputs.catalyst ?? f.inputs.catalyst }, close: have.price, closeDay: have.day, options: have.inputs.optionsHot == null ? null : { label: "", topFifth: have.inputs.optionsHot } }, have.name);
-      out.set(s, { ...merged, lists: ["explosive", "under10"], vwap: have.vwap, chg: have.chg });
+      out.set(s, { ...merged, lists: ["explosive", "under10"], vwap: have.vwap, chg: have.chg, ss: have.ss ?? null });
       if (!ignition.get(s)?.ig) ignition.set(s, { ig: digestIgnition(d), chart: "Under $10 chart digest" });
     } else {
       const ret1 = d?.ret1 ?? null;
-      out.set(s, { ...squeezeRow(f, null), lists: ["under10"], vwap: [null, null, null], chg: ret1 });
+      out.set(s, { ...squeezeRow(f, null), lists: ["under10"], vwap: [null, null, null], chg: ret1, ss: digestSessions(d) });
       ignition.set(s, { ig: digestIgnition(d), chart: "Under $10 chart digest" });
     }
   }
@@ -527,6 +540,8 @@ export async function collectSqueezeWatch(sql: Sql, opts: { now?: Date } = {}): 
     if (day && day.scored.length) {
       const res = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail) values (${DAY_KIND}, ${"day"}, ${day.day}, ${dueAt(day.day)}::timestamptz, ${day.scored.filter((x) => x[2] === 1).length}::float8, ${JSON.stringify({ ...day, ...si })}::jsonb) on conflict (kind, subject, slot) do nothing returning id`;
       rec = res.length ? `; record for ${day.day} written (${day.scored.length} scored, ${day.scored.filter((x) => x[2] === 1).length} on the watch)` : "";
+      // e2e4 (2026-12-25-e2e4-squeeze-chart-by-session): the same stocks' two chart parts counted by NYSE session, beside v1.
+      rec += await writeSessionsDay(sql, rv, day, now).catch((e) => `; session-counted parts: ${e instanceof Error ? e.message.slice(0, 80) : "not written"}`);
     }
     const d2 = view.day >= V2_FIRST_RECORD_DAY ? v2DayOf(rv, now) : null;
     if (d2 && d2.scored.length) {
@@ -543,6 +558,15 @@ export async function collectSqueezeWatch(sql: Sql, opts: { now?: Date } = {}): 
   rec += await (await import("./sig4/si-change.server.ts")).writeSiChange(sql, now).catch((e) => `; short-interest change record: ${e instanceof Error ? e.message : "not written"}`);
   const watch = view.rows.filter((r) => r.watch).length;
   return `squeeze watch ${view.day ?? "–"}: ${view.rows.length} rows, ${watch} on the watch, ${events.length} alert events${rec}${view.notes.length ? `; ${view.notes.join(" ")}` : ""}`;
+}
+
+/** e2e4: kind "squeeze-sessions-day", once per session (on conflict nothing), from the same view and stocks as v1's record. */
+export async function writeSessionsDay(sql: Sql, view: SqueezeView, v1: WatchDay, now: Date): Promise<string> {
+  const { SESSIONS_DAY_KIND, sessionsDayOf } = await import("./e2e4/squeeze-sessions.ts");
+  const rec = sessionsDayOf(view, v1, now);
+  if (!rec) return "";
+  const res = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail) values (${SESSIONS_DAY_KIND}, ${"day"}, ${rec.day}, ${dueAt(rec.day)}::timestamptz, ${rec.counts.rows}::float8, ${JSON.stringify({ ...rec, siDate: view.siDate, siFirstSeen: view.siFirstSeen })}::jsonb) on conflict (kind, subject, slot) do nothing returning id`;
+  return res.length ? `; session-counted parts for ${rec.day} written (${rec.counts.rows} rows, above20 differs on ${rec.counts.above20.differ}, up5 on ${rec.counts.up5.differ})` : "";
 }
 
 // ------------------------------------------------------------------ the grader

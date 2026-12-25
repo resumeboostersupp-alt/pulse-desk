@@ -13,6 +13,7 @@
 
 import { pctPlace } from "./ordinal.ts";
 import { signedFixed } from "./signed-text.ts";
+import { isSession, previousSession } from "./nyse-calendar.ts";
 
 export const HISTORY_ID = "2026-12-07-squeeze-setup-history";
 export const FORWARD_ID = "2026-12-07-squeeze-watch-forward";
@@ -213,6 +214,30 @@ export function rvol2Within5(volume: readonly number[] | null, t: number): boole
 export function up5At(closes: readonly number[], t: number): boolean | null {
   if (t < 5 || t > closes.length - 1 || !(closes[t - 5] > 0)) return null;
   return closes[t] / closes[t - 5] - 1 >= 0.1;
+}
+
+// e2e4 (2026-12-25-e2e4-squeeze-chart-by-session, version s1): the same two parts counted by NYSE session. Recorded
+// beside squeeze-v1's record only; above20At and up5At stay the registered records' parts.
+
+/** True when days[t-k..t] are the k+1 NYSE sessions ending at days[t], in order, with no other day between. */
+export function heldSessions(days: readonly string[], t: number, k: number): boolean {
+  if (t < k || t > days.length - 1 || !isSession(days[t])) return false;
+  let want = days[t];
+  for (let i = 1; i <= k; i++) {
+    want = previousSession(want);
+    if (days[t - i] !== want) return false;
+  }
+  return true;
+}
+
+/** ABOVE20_S: above20At over the 20 NYSE sessions ending at days[t]; null unless all 20 are held. */
+export function above20BySession(days: readonly string[], closes: readonly number[], t: number): boolean | null {
+  return days.length === closes.length && heldSessions(days, t, 19) ? above20At(closes, t) : null;
+}
+
+/** UP5_S: up5At against the 5th NYSE session before days[t]; null unless the 6 sessions are held. */
+export function up5BySession(days: readonly string[], closes: readonly number[], t: number): boolean | null {
+  return days.length === closes.length && heldSessions(days, t, 5) ? up5At(closes, t) : null;
 }
 
 /** Percentile ranks 0..1 (average rank for ties); a single value ranks 0.5. Non-finite values get null. */

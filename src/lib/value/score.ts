@@ -19,6 +19,7 @@ import type { Fundamentals } from "../outside/sec-facts.ts";
 import type { ValueFacts, ValueYear } from "./facts.ts";
 import { oneEach } from "../pipeline11/same-split.ts";
 import { shareSpan, unknownText } from "../pipeline12/share-change.ts";
+import { operatingIncomeFromYear, withYearFill } from "../e2e4/ttm-year.ts";
 
 export const VALUE_ID = "2026-12-14-value1-value-score-forward";
 
@@ -167,7 +168,8 @@ export function ttmOperatingIncome(f: Fundamentals | null | undefined): number |
   if (f.ttm.basis === "four quarters") {
     const four = f.quarters.slice(-4);
     if (four.length === 4 && four[3].end === f.ttm.end && four.every((q) => ok(q.operatingIncome))) return four.reduce((s, q) => s + (q.operatingIncome as number), 0);
-    return null;
+    // e2e4 (2026-12-25-e2e4-sec-ttm-same-twelve-months): the fiscal year's own, when the four quarters are that year.
+    return four.length === 4 && four[3].end === f.ttm.end ? operatingIncomeFromYear(f) : null;
   }
   const y = f.years.find((p) => p.end === f.ttm.end);
   return ok(y?.operatingIncome) ? (y!.operatingIncome as number) : null;
@@ -238,7 +240,8 @@ export type NotRanked = { s: string; why: string };
 
 /** The yields and the display ratios of one stock, or why it cannot be ranked. Percentiles are added by rankValue. */
 export function figuresOf(x: ValueInput): { row: Omit<ValueRow, "sectorPct" | "peers" | "ownPct" | "ownMedian" | "ownPoints" | "ownWhy" | "valuation" | "tilt" | "score"> & { own: OwnPoint[]; ownWhy: string | null } } | NotRanked {
-  const f = x.fund;
+  // e2e4 (2026-12-25-e2e4-sec-ttm-same-twelve-months): a kept copy parsed before the rule is read by it too.
+  const f = x.fund ? withYearFill(x.fund) : x.fund;
   if (!ok(x.close) || x.close <= 0) return { s: x.s, why: "no stored close for the session" };
   if (!f) return { s: x.s, why: "no SEC figures kept for this company" };
   if (!f.ttm?.end) return { s: x.s, why: "no twelve months of figures in its filings" };
