@@ -73,7 +73,7 @@ test("records: Opportunities and Best buys keep, at the write, every BUY read an
   assert.equal(b.pool, best.pool!.length);
   assert.equal(b.notTradable, 0);
   assert.ok(countsAddUp(b, false));
-  assert.match(writeCountsLine(o, "opportunities"), /10 BUY rows read: 0 of a later session, 3 read outside the registered data \(1 on Marketstack's history, 1 on more than 400 days of closes, 1 neither now\) left out, 0 share classes left out, 7 kept; read when written: 6 of 6/);
+  assert.match(writeCountsLine(o, "opportunities"), /10 BUY rows read: 0 of a later session, 3 read outside the registered data \(1 on Marketstack's history, 1 on more than 400 days of closes, 1 neither now\) left out, 0 blank-check listings near the cash in trust left out, 0 share classes left out, 7 kept; read when written: 6 of 6/);
 });
 
 test("records: the outside-the-record cause follows outsideRecord's two tests in its order", () => {
