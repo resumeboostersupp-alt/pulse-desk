@@ -281,7 +281,7 @@ async function readWeather(): Promise<WeatherCity[]> {
   // enough to be turned away as "full"); the forecast and Weather Service reads run meanwhile.
   let line: Promise<unknown> = Promise.resolve();
   const ask = (path: string) => {
-    const turn = line.then(() => kalshi(path));
+    const turn = line.then(() => kalshi(path, "other", "weather board"));
     line = turn.catch(() => undefined);
     return turn;
   };

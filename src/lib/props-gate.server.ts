@@ -22,7 +22,7 @@ export const MAX_CANDLES = 100;
 
 async function kalshiGet(path: string): Promise<unknown> {
   const { kalshi } = await import("@/lib/odds.functions");
-  return kalshi(path);
+  return kalshi(path, "other", "props gate");
 }
 
 type KEvent = { event_ticker?: string };

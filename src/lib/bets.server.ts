@@ -9,6 +9,7 @@ import { GAP_PAIRS_SQL } from "@/lib/bet-gap-sql";
 import { crossAtSize, crossLegs, fieldAtSets, fieldFee, ladderFee, legFee, LIST_CONTRACTS, pairContracts, sideContracts } from "@/lib/bets-strategy";
 import { ladderLocked } from "@/lib/audit19/ladder-lock";
 import { ladderLogRow } from "@/lib/audit20/gap-rows";
+import { crossLogRow, fieldLogRow, recordLadder } from "@/lib/audit22/record-rows";
 import { bookOrder, bookWords, readBooks, type BookReads } from "@/lib/audit21/gap-books";
 import { cashEarned, ruleFlags, rulesDiffer, walkPair, type Leg, type Level, type Step } from "@/lib/gap-math";
 import { fieldComplete, fieldLocked, findDeadlinePairs, findFieldYes, findThresholdPairs, pairLocked, type LockedRow, type StoredBet } from "@/lib/mispriced";
@@ -56,7 +57,11 @@ export async function loadRefusals(sql: Sql): Promise<void> {
 }
 /** Writes down the refusals this instance has seen from the exchanges (when, and until when), for the others. */
 export async function saveRefusals(sql: Sql): Promise<void> {
-  await flushCounts(sql);
+  // audit22: forced. Each step that reads an exchange ends here; the once-a-minute flush skipped a step that ended within
+  // a minute of the last flush, and a server process that ended before the next one lost its counts. At 07:00Z on
+  // 2026-12-25 the run notes of the last hour said 61 Kalshi books were read (06:09Z 15, 06:40Z 46) and hourByPath held
+  // no '/markets/*/orderbook' at all. One kv row a call, at the end of a step, not one a request.
+  await flushCounts(sql, Date.now(), true);
   const now = exchangeRefusals(pausesNow());
   if (!Object.keys(now).length) return;
   await sql`insert into kv (key, value, at) values ('exchange-refusals', ${JSON.stringify(now)}::jsonb, now()) on conflict (key) do update set value = case when jsonb_typeof(kv.value) = 'object' then kv.value || excluded.value else excluded.value end, at = excluded.at`.catch(() => undefined);
@@ -1031,6 +1036,8 @@ async function checkLive(pairs: CrossGap[], cash: CashRate | null, deadline = Da
     const no: Leg = { levels: noSide.buyNo ?? top(1 - way.noBid, way.noSize), rate: noSide.rate, roundUp: way.cheap !== "kalshi" };
     // A pair whose rules name different dates is two bets, and buying both sides of it locks in nothing.
     const walk = gap > 0 && !pair.differs ? walkPair(yes, no) : null;
+    // audit22 (register 2026-12-25-audit22-gap-record-at-100): the record's walk, at most LIST_CONTRACTS pairs.
+    const capped = gap > 0 && !pair.differs ? walkPair(yes, no, LIST_CONTRACTS) : null;
     const shares = way.yesSize != null && way.noSize != null ? Math.floor(Math.min(way.yesSize, way.noSize)) : null;
     // audit20: the one figure, one order a leg of up to 100 contracts, limited by the depth the walk finds (pairContracts).
     const contracts = pairContracts(walk?.pairs ?? null, shares);
@@ -1049,6 +1056,7 @@ async function checkLive(pairs: CrossGap[], cash: CashRate | null, deadline = Da
       rates: { kalshi: a.rate, polymarket: b.rate },
       walk: walk ? { pairs: walk.pairs, outlay: walk.outlay, fees: walk.fees, profit: walk.profit, steps: walk.steps.slice(0, 40), deep: a.buyYes != null } : null,
       cash: walk && walk.pairs > 0 && cash && pair.years != null ? cashEarned(walk.outlay, cash.rate, pair.years) : null,
+      record: capped ? { pairs: capped.pairs, outlay: capped.outlay, profit: capped.profit, cash: capped.pairs > 0 && cash && pair.years != null ? cashEarned(capped.outlay, cash.rate, pair.years) : null } : null,
     };
     if (gap > 0) pair.rules = { kalshi: a.rules.slice(0, 900), polymarket: b.rules.slice(0, 900) };
   }
@@ -1405,6 +1413,12 @@ export type LiveGap = {
   walk: { pairs: number; outlay: number; fees: number; profit: number; steps: Step[]; deep: boolean } | null;
   /** What that outlay would earn in Treasury bills until the later closing date. null when the rate or the date is not known. */
   cash: number | null;
+  /**
+   * audit22 (owner yes 2026-12-25, item C; register 2026-12-25-audit22-gap-record-at-100): what the gap record logs, the
+   * same walk stopped at LIST_CONTRACTS pairs (recordWalk), and cash on its outlay. null without a walk. A check kept
+   * before audit22 carries none, and the record falls back to the whole walk.
+   */
+  record?: { pairs: number; outlay: number; profit: number; cash: number | null } | null;
 };
 export type FieldGap = {
   venue: string; event: string; url: string; outcomes: number; bids: number; gap: number; /** audit21: after the fees on 100 sets a leg; net1 on one set. */ net: number; net1?: number; volumeDay: number; closesAt: string | null;
@@ -1545,24 +1559,26 @@ async function recordGaps(sql: Sql, gaps: BetGaps): Promise<void> {
   if (!(await claim(sql, "gaps-recorded", 4.5))) return;
   const rows: Array<{ key: string; kind: string; label: string; url: string; profit: number; outlay: number; beats: boolean }> = [];
   for (const gap of gaps.cross) {
-    const walk = gap.live?.walk;
     // A pair set aside as not one bet (its rules name different last dates) is neither logged nor alerted on.
-    if (gap.differs || !walk || !(walk.pairs > 0)) continue;
-    rows.push({ key: `cross|${gap.ids.kalshi}|${gap.ids.polymarket}`, kind: "cross", label: `${gap.outcome} · ${gap.question}`.slice(0, 200), url: gap.kalshi.url, profit: walk.profit, outlay: walk.outlay, beats: gap.live?.cash != null && walk.profit > gap.live.cash });
+    // audit22 (register 2026-12-25-audit22-gap-record-at-100): logged by the walk stopped at 100 pairs (crossLogRow).
+    const row = gap.differs ? null : crossLogRow(gap.live);
+    if (!row) continue;
+    rows.push({ key: `cross|${gap.ids.kalshi}|${gap.ids.polymarket}`, kind: "cross", label: `${gap.outcome} · ${gap.question}`.slice(0, 200), url: gap.kalshi.url, profit: row.profit, outlay: row.outlay, beats: row.beats });
   }
   for (const gap of gaps.ladders) {
     // audit20 (register 2026-12-24-audit20-gap-sightings-at-size): a ladder with a size on offer is logged by what its
-    // pairs lock in as one order a leg, price and both fees in the outlay (audit20/gap-rows.ts ladderLogRow).
-    const row = ladderLogRow(gap.live);
+    // pairs lock in as one order a leg, price and both fees in the outlay (audit20/gap-rows.ts ladderLogRow); audit22
+    // (register 2026-12-25-audit22-gap-record-at-100): at most 100 of them (recordLadder).
+    const row = ladderLogRow(recordLadder(gap.live));
     if (!row) continue;
     rows.push({ key: `ladder|${gap.venue}|${gap.easy.id}|${gap.hard.id}`, kind: "ladder", label: `${gap.event}: ${gap.easy.label} against ${gap.hard.label}`.slice(0, 200), url: gap.url, profit: row.profit, outlay: row.outlay, beats: false });
   }
   for (const field of gaps.fields) {
-    // audit21: the record logs a field as before (the one-set figure times the sets on offer); the page's 100-set figure is not logged.
-    const net1 = field.live?.net1 ?? field.live?.net;
-    if (!field.live || net1 == null || !(net1 > 0)) continue;
-    const sets = Math.max(1, field.live.sets ?? 1);
-    rows.push({ key: `field|${field.venue}|${field.ids.slice().sort()[0]}`, kind: "field", label: field.event.slice(0, 200), url: field.url, profit: sets * net1, outlay: sets * (field.live.outlay1 ?? field.live.outlay), beats: false });
+    // audit22 (register 2026-12-25-audit22-gap-fields-at-sets): a field whose sets are known is logged at its sets, at
+    // most 100, each leg one order (fieldLogRow); one set or no known size logs the one-set figure as before.
+    const row = fieldLogRow(field.live);
+    if (!row) continue;
+    rows.push({ key: `field|${field.venue}|${field.ids.slice().sort()[0]}`, kind: "field", label: field.event.slice(0, 200), url: field.url, profit: row.profit, outlay: row.outlay, beats: false });
   }
   // The gaps first and the check after: a run cut off between the two leaves no check that claims to have seen nothing.
   if (rows.length) await sql.query(
