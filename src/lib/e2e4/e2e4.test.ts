@@ -98,7 +98,8 @@ function income(y: number, qs: number[], skipQ?: number): F[] {
 }
 /** Revenue and net income for 2024 and 2025 (+ optional 2026 quarters); the second quarter of 2025's net income is not filed. */
 function facts(extra2026: number[] = []) {
-  const rev: Record<number, number[]> = { 2024: [100, 110, 120, 130], 2025: [140, 150, 160, 170], ...(extra2026.length ? { 2026: extra2026 } : {}) };
+  const rev: Record<number, number[]> = { 2024: [100, 110, 120, 130], 2025: [140, 150, 160, 170] };
+  if (extra2026.length) rev[2026] = extra2026;
   const revenue = Object.entries(rev).flatMap(([y, qs]) => income(Number(y), qs.map((v) => v * M)));
   const net = Object.entries(rev).flatMap(([y, qs]) => income(Number(y), qs.map((v) => v * 0.1 * M), Number(y) === 2025 ? 1 : undefined));
   const opinc = Object.entries(rev).flatMap(([y, qs]) => income(Number(y), qs.map((v) => v * 0.2 * M), Number(y) === 2025 ? 1 : undefined));
