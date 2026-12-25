@@ -66,6 +66,49 @@ test("Chicago Fed table across a year end (Jan `27, Dec, Nov) and an unknown lay
   assert.deepEqual(parseCflmiTable("date,value\n2026-11,4.4"), []);
 });
 
+// The table head as the src1 dry probe printed it (2026-12-25T06:01Z, CONTINUE note): the header and the one row
+// recorded there are the exact lines; the second and third rows are hand-made in the same shape (an older Advance
+// release of the same month, and the month before), to test which release a month keeps.
+const LONG_HEAD = '"Report Type","Estimate Month","Reference Week Ending","Period Type","Period Date","Real-Time Unemployment Rate Forecast","Layoffs and Other Separations Rate","Hiring Rate for Unemployed Workers","Flow-Consistent Unemployment Rate"';
+const LONG_ROW = '"Final","2026-11",2026-11-07,"Latest Release","2026-11",4.11,2,46.78,4.11';
+const LONG_CSV = [LONG_HEAD, '"Advance","2026-11",2026-10-24,"Latest Release","2026-11",4.19,2.05,46.1,4.17', LONG_ROW, '"Final","2026-10",2026-10-10,"Latest Release","2026-10",4.24,2.08,45.9,4.2'].join("\r\n");
+
+test("Chicago Fed table, the layout the bank serves (one row per release and month): the probe's exact lines", () => {
+  const exact = parseCflmiTable(`${LONG_HEAD}\n${LONG_ROW}`);
+  assert.deepEqual(exact, [{ month: "2026-11", forecast: 4.11, layoffs: 2, hiring: 46.78, flow: 4.11, report: "Final", estimateMonth: "2026-11", weekEnding: "2026-11-07" }]);
+  assert.equal(cflmiLatest(exact).latest?.forecast, 4.11);
+});
+
+test("Chicago Fed long layout: each month keeps its newest release (Final over an earlier Advance), oldest month first", () => {
+  const rows = parseCflmiTable(LONG_CSV);
+  assert.deepEqual(rows.map((r) => `${r.month} ${r.report} ${r.forecast}`), ["2026-10 Final 4.24", "2026-11 Final 4.11"]);
+  // Order of rows in the file does not matter.
+  const flipped = parseCflmiTable([LONG_HEAD, LONG_ROW, '"Advance","2026-11",2026-10-24,"Latest Release","2026-11",4.19,2.05,46.1,4.17'].join("\n"));
+  assert.equal(flipped[0].forecast, 4.11);
+  // A newer estimate month's Advance beats an older month's Final for the same period month.
+  const newer = parseCflmiTable([LONG_HEAD, LONG_ROW, '"Advance","2026-12",2026-11-21,"Revised","2026-11",4.15,2.01,46.5,4.12'].join("\n"));
+  assert.equal(newer[0].forecast, 4.15);
+  assert.equal(newer[0].report, "Advance");
+  // Blank figures are null, never zero; a row with none is dropped.
+  const blank = parseCflmiTable([LONG_HEAD, '"Advance","2026-12",2026-11-21,"Latest Release","2026-12",,,,', LONG_ROW].join("\n"));
+  assert.deepEqual(blank.map((r) => r.month), ["2026-11"]);
+  // The old layouts still parse as before.
+  assert.equal(parseCflmiTable(COLUMNS_CSV).at(-1)?.forecast, 4.42);
+  assert.equal(parseCflmiTable(ROWS_CSV).at(-1)?.forecast, 4.42);
+});
+
+test("Chicago Fed long layout through the reader and its checks, and the outside read names the month", async () => {
+  const m = await import("../src1.server.ts");
+  const calls: Call[] = [];
+  const { sql } = fakeSql();
+  const v = await m.loadCflmi({ sql, fetch: fakeFetch(() => new Response(LONG_CSV, { status: 200 }), calls), now: Date.now(), nonCommercial: true });
+  assert.equal(v.data?.rows.at(-1)?.forecast, 4.11);
+  const read = cflmiRead(v.data!.rows, "2026-12-25T07:00:00Z");
+  assert.equal(read?.value, "4.11%");
+  assert.match(read!.label, /November 2026/);
+  assert.match(read!.detail, /October 2026 it said 4\.24%/);
+});
+
 test("Sleeper trending and players, as its docs show them", () => {
   const trends = parseSleeperTrending([{ player_id: "4035", count: 45 }, { player_id: 1111, count: "12" }, { count: 3 }, null]);
   assert.deepEqual(trends, [{ id: "4035", count: 45 }, { id: "1111", count: 12 }]);
@@ -234,6 +277,44 @@ test("the switch: off until src1-on, with markers so the feed check does not cou
   const on = await m.warmSrc1(Date.now() + 120_000, { sql, fetch: f, nonCommercial: true });
   assert.match(on, /^free sources round 1/);
   assert.ok(calls.length > 0);
+});
+
+test("the per-source switch: only the named sources read, the rest stay off; unknown names are refused", async () => {
+  const m = await import("../src1.server.ts");
+  const calls: Call[] = [];
+  const { sql, kv } = fakeSql();
+  const f = fakeFetch((url) => (url.includes("rocketlaunch") ? Response.json({ result: [{ id: 1, name: "Starlink 1", vehicle: { name: "Falcon 9" } }] }) : url.includes("trending") ? Response.json([{ player_id: "1", count: 2 }]) : new Response("{}", { status: 200 })), calls);
+  assert.deepEqual(m.parseOnly(" Sleeper ,rocketlaunch,nope"), ["sleeper", "rocketlaunch"]);
+  assert.equal(m.parseOnly(""), null);
+  const bad = await m.setSrc1Mode(true, { sql }, "nope");
+  assert.equal(bad.ok, false);
+  assert.equal(await m.src1On({ sql }), false, "a refused list switches nothing on");
+  const ok = await m.setSrc1Mode(true, { sql }, "rocketlaunch");
+  assert.deepEqual(ok, { ok: true, on: true, only: ["rocketlaunch"] });
+  assert.deepEqual(await m.src1Only({ sql }), ["rocketlaunch"]);
+  const line = await m.warmSrc1(Date.now() + 120_000, { sql, fetch: f, nonCommercial: true });
+  assert.match(line, /Chicago Fed labor indicators off \(not switched on\)/);
+  assert.match(line, /Sleeper trending off \(not switched on\)/);
+  assert.match(line, /RocketLaunch\.Live read/);
+  assert.ok(calls.length > 0 && calls.every((c) => c.url.startsWith("https://fdo.rocketlaunch.live/")), "only the switched-on host is asked");
+  assert.equal((kv.get("feed:s1-cflmi") as { data: unknown }).data, null, "the waiting marker stays for sources still off");
+  // Plain src1-on (no list) switches every source on again; src1-off clears the list.
+  assert.deepEqual(await m.setSrc1Mode(true, { sql }), { ok: true, on: true });
+  assert.equal(await m.src1Only({ sql }), null);
+  assert.deepEqual(await m.setSrc1Mode(false, { sql }, "sleeper"), { ok: true, on: false });
+});
+
+test("the dry probe can re-read one source alone (only=cflmi): one request, to that host", async () => {
+  const m = await import("../src1.server.ts");
+  const calls: Call[] = [];
+  const out = await m.probeSrc1({ fetch: fakeFetch(() => new Response(LONG_CSV, { status: 200 }), calls), nonCommercial: true }, "cflmi");
+  assert.equal(calls.length, 1);
+  assert.ok(calls[0].url.startsWith("https://api.data.chicagofed.org/"));
+  assert.equal(out.lines.length, 1);
+  assert.equal(out.lines[0].outcome, "ok");
+  assert.equal(out.lines[0].rows, 2);
+  assert.equal(out.ok, true);
+  assert.equal((await m.probeSrc1({ fetch: fakeFetch(() => new Response("", { status: 200 }), []) }, "nope")).ok, false, "a list naming nothing known probes nothing and is not ok");
 });
 
 test("the dry probe: one request per new source, parsed, nothing stored, a refusal named", async () => {

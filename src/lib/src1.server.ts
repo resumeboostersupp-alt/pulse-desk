@@ -101,14 +101,14 @@ export const RLL_SPEC: ReaderSpec<unknown, RllLaunch> = {
 export const loadRocketLaunch = (deps: S1Deps = {}) => runReader(RLL_SPEC, deps);
 
 // ------------------------------------------------------------------ the collector's job (feeds lane, warm job "src1")
-type Job = { name: string; budgetMs: number; run: (d: S1Deps) => Promise<FeedView<unknown>> };
+type Job = { name: string; /** The catalogue id the per-source switch names (src1/catalog.ts). */ id?: string; budgetMs: number; run: (d: S1Deps) => Promise<FeedView<unknown>> };
 const u = <T,>(p: Promise<FeedView<T>>) => p as Promise<FeedView<unknown>>;
 // The trending lists before the players file, so the file keeps the names of the players just listed.
 export const S1_JOBS: readonly Job[] = [
-  { name: "Chicago Fed labor indicators", budgetMs: 13_000, run: (d) => u(loadCflmi(d)) },
-  { name: "Sleeper trending", budgetMs: 13_000, run: (d) => u(loadSleeperTrending(d)) },
-  { name: "Sleeper players", budgetMs: 26_000, run: (d) => u(loadSleeperPlayers(d)) },
-  { name: "RocketLaunch.Live", budgetMs: 11_000, run: (d) => u(loadRocketLaunch(d)) },
+  { name: "Chicago Fed labor indicators", id: "cflmi", budgetMs: 13_000, run: (d) => u(loadCflmi(d)) },
+  { name: "Sleeper trending", id: "sleeper", budgetMs: 13_000, run: (d) => u(loadSleeperTrending(d)) },
+  { name: "Sleeper players", id: "sleeper", budgetMs: 26_000, run: (d) => u(loadSleeperPlayers(d)) },
+  { name: "RocketLaunch.Live", id: "rocketlaunch", budgetMs: 11_000, run: (d) => u(loadRocketLaunch(d)) },
 ];
 
 /**
@@ -116,20 +116,41 @@ export const S1_JOBS: readonly Job[] = [
  * /api/jobs?mode=src1-on, so each new host's first request is the probe. mode=src1-off stops them again.
  */
 export const SRC1_MODE_KEY = "src1-mode";
-export async function src1On(deps: S1Deps = {}): Promise<boolean> {
+/**
+ * The per-source switch (src2, 2026-12-25): `mode=src1-on&only=sleeper,rocketlaunch` switches on just those
+ * catalogue ids, so sources whose probe was ok can read while another is fixed. With no `only`, every source is on
+ * (as before). Ids not in the catalogue are dropped; a list with none left is refused.
+ */
+export type Src1Mode = { on: boolean; only: string[] | null };
+async function src1Mode(deps: S1Deps): Promise<Src1Mode> {
   try {
     const sql = deps.sql ?? (await (await import("./db.ts")).getSql());
     const [row] = await sql<{ value: unknown }>`select value from kv where key = ${SRC1_MODE_KEY}`;
-    const v = (typeof row?.value === "string" ? JSON.parse(row.value) : row?.value) as { on?: boolean } | null;
-    return v?.on === true;
+    const v = (typeof row?.value === "string" ? JSON.parse(row.value) : row?.value) as { on?: boolean; only?: unknown } | null;
+    const only = Array.isArray(v?.only) ? v.only.filter((x): x is string => typeof x === "string" && s1ById(x) != null) : null;
+    return { on: v?.on === true, only: only && only.length ? only : null };
   } catch {
-    return false;
+    return { on: false, only: null };
   }
 }
-export async function setSrc1Mode(on: boolean, deps: S1Deps = {}): Promise<{ ok: true; on: boolean }> {
+export async function src1On(deps: S1Deps = {}): Promise<boolean> {
+  return (await src1Mode(deps)).on;
+}
+/** The ids switched on, or null for all of them (read only while src1On is true). */
+export async function src1Only(deps: S1Deps = {}): Promise<string[] | null> {
+  return (await src1Mode(deps)).only;
+}
+/** The `only` argument as given ("a,b"), cut to catalogue ids. Null = every source; [] = none known. Pure. */
+export function parseOnly(arg: string | null | undefined): string[] | null {
+  if (arg == null || !arg.trim()) return null;
+  return [...new Set(arg.split(",").map((x) => x.trim().toLowerCase()).filter((x) => s1ById(x) != null))];
+}
+export async function setSrc1Mode(on: boolean, deps: S1Deps = {}, onlyArg: string | null = null): Promise<{ ok: boolean; on: boolean; only?: string[]; note?: string }> {
+  const only = on ? parseOnly(onlyArg) : null;
+  if (only && !only.length) return { ok: false, on: false, note: `no source named; known ids: ${S1_SOURCES.map((x) => x.id).join(", ")}` };
   const sql = deps.sql ?? (await (await import("./db.ts")).getSql());
-  await sql`insert into kv (key, value, at) values (${SRC1_MODE_KEY}, ${JSON.stringify({ on, at: new Date(deps.now ?? Date.now()).toISOString() })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
-  return { ok: true, on };
+  await sql`insert into kv (key, value, at) values (${SRC1_MODE_KEY}, ${JSON.stringify({ on, ...(only ? { only } : {}), at: new Date(deps.now ?? Date.now()).toISOString() })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+  return only ? { ok: true, on, only } : { ok: true, on };
 }
 
 /** The round's kept-copy keys (src1/catalog.ts). */
@@ -154,14 +175,20 @@ async function markWaiting(deps: S1Deps): Promise<void> {
 }
 
 /** Each reader in turn while the step's deadline leaves room for its whole budget; a fresh copy asks nothing. */
-export async function warmSrc1(until: number, deps: S1Deps = {}, jobs: readonly Job[] = S1_JOBS, on: () => Promise<boolean> = () => src1On(deps)): Promise<string> {
+export async function warmSrc1(until: number, deps: S1Deps = {}, jobs: readonly Job[] = S1_JOBS, on: () => Promise<boolean> = () => src1On(deps), onlyIds: () => Promise<string[] | null> = () => src1Only(deps)): Promise<string> {
   if (!(await on())) {
     await markWaiting(deps);
     return "free sources round 1: off until the dry probe has answered and /api/jobs?mode=src1-on is run";
   }
+  const only = await onlyIds();
+  if (only) await markWaiting(deps);
   const parts: string[] = [];
   let short = false;
   for (const job of jobs) {
+    if (only && job.id && !only.includes(job.id)) {
+      parts.push(`${job.name} off (not switched on)`);
+      continue;
+    }
     const started = Date.now();
     if (until - started < job.budgetMs + 2000) {
       parts.push(`${job.name} waits its turn`);
@@ -226,11 +253,13 @@ export type ProbeLine = { id: string; host: string; url: string; outcome: string
  * "refused <status>: stop", for the integrator to add the host to the refused list. Personal-use sources are skipped
  * while the site is marked commercial.
  */
-export async function probeSrc1(deps: S1Deps = {}): Promise<{ ok: boolean; at: string; lines: ProbeLine[] }> {
+export async function probeSrc1(deps: S1Deps = {}, onlyArg: string | null = null): Promise<{ ok: boolean; at: string; lines: ProbeLine[] }> {
+  const only = parseOnly(onlyArg);
   const now = deps.now ?? Date.now();
   const get = makeGetter(deps.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a)), 15_000, Date.now() + 60_000);
   const lines: ProbeLine[] = [];
   const one = async (id: string, host: string, url: string, as: "json" | "text", parse: (raw: unknown) => unknown[], head?: (raw: string) => string[]) => {
+    if (only && !only.includes(id)) return;
     if (offFor(id, deps)) return void lines.push({ id, host, url, outcome: "skipped: site marked commercial", rows: 0, sample: null });
     try {
       const raw = await get(url, { as });
@@ -244,7 +273,7 @@ export async function probeSrc1(deps: S1Deps = {}): Promise<{ ok: boolean; at: s
   await one("cflmi", CFLMI_HOST, CFLMI_CSV, "text", (raw) => parseCflmiTable(String(raw)), (raw) => raw.split(/\r?\n/).slice(0, 3).map((l) => l.slice(0, 300)));
   await one("sleeper", SLEEPER_HOST, sleeperTrendingUrl("add"), "json", (raw) => parseSleeperTrending(raw));
   await one("rocketlaunch", RLL_HOST, RLL_NEXT5, "json", (raw) => parseRllNext(raw));
-  return { ok: lines.every((l) => l.outcome === "ok" || l.outcome.startsWith("skipped")), at: new Date(now).toISOString(), lines };
+  return { ok: lines.length > 0 && lines.every((l) => l.outcome === "ok" || l.outcome.startsWith("skipped")), at: new Date(now).toISOString(), lines };
 }
 
 export { S1_SOURCES };
