@@ -10757,6 +10757,20 @@
       "costs": "At most one request a game day to github.com (the injuries file, about 110 KB gzipped), through the pacer.",
       "display": "No page change. The NFL tab's injury section keeps its wording; the read time shown is the core's.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-25-models2-injury-report-pre-kickoff-read' (running)."
+    },
+    {
+      "id": "2026-12-25-e2e3-board-cut-dollars",
+      "registered": "2026-12-25",
+      "registeredAt": "2026-12-25T06:20Z",
+      "planItem": "e2e3 data (data and formulas end to end, round 3 of 40; owner yes 2026-12-25, item F: one additive index and the bets board's 20,000-row cut ordered by dollars a day). Amendment to the population the bets recorders choose from; no rule, pass bar, verdict or grade changes.",
+      "amends": "The stored list read by every record whose rows are chosen from the bets board (src/lib/bets-board.server.ts storedBoard and displayBoard): 2026-12-12-bet-outside-view-forward, 2026-12-13-bet-media-forward-v3, 2026-12-14-bets5-verdict-forward, 2026-12-22-outside1-ladder-forward and 2026-12-22-outside2-matcher-corpus.",
+      "defect": "The board keeps the 20,000 most-traded rows seen in the last 12 hours, ordered by bets.volume_day, which is contracts on Kalshi and dollars on Polymarket. A Kalshi contract is worth its price (under $1), so the cut compared two units and ranked Kalshi rows above Polymarket rows with more money traded. Read 2026-12-25 06:00Z (/api/collect?only=db-explain, db-audit): 124,095 bets rows, about 120,238 seen in the last 12 hours, so the cut leaves out about 100,000 rows; which venue loses them is not readable before the dry route below.",
+      "rule": "The cut orders by dollars a day, the board's own dollarsDay (bets-board.ts): Kalshi's contracts times the price (0.5 when the price is missing or outside 0 to 1), Polymarket's dollars as given, a missing, negative or non-finite volume counting 0. Same 12 hours, same 20,000 rows, on the new expression index bets_volume_dollars (migration 0354). Today's movers read (MOVER_SQL) uses the same cut. Each record's own selection, rules and grading are unchanged.",
+      "effective": "Records written after the deploy that carries migration 0354 and this entry. Rows already written stay as written.",
+      "unchanged": "Every record's rule, horizon, pass bar, judge date and grade; the board's 12-hour window and its 20,000-row size; the dollarsDay formula.",
+      "lookahead": "None: the same stored quotes, ordered differently, at the time each recorder reads them.",
+      "expected": "Written first, before the venue split was read: more Polymarket rows inside the cut and fewer thin cheap Kalshi rows (a Kalshi row's dollars are its contracts times a price under 1); the records' rows tilt towards questions with more money traded. The dry route /api/collect?only=e2e3&step=board-cut prints the split before and after. No outcome is predicted.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-25-e2e3-board-cut-dollars' (amendment, descriptive)."
     }
   ]
 }
