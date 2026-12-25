@@ -1,0 +1,20 @@
+# sig9 failing first: src/lib/sig9/sig9.test.ts run on main f3209561 (origin/main) with the round's new modules (src/lib/sig9/record-words.ts, grade-paths.server.ts) copied in and main's explorer rule ...
+✔ one scored month: no 'margin of error of 0.00%' and no '0.0 times', from two months the same words as before (0.41125ms)
+✖ the Picks record's sentence uses the clause (it printed '0.0 times its margin of error' over '1 months') (0.799208ms)
+✔ the model portfolio's head names a scored month written late instead of 'none has been scored yet' (0.053917ms)
+✖ the explorer's unusual strike is the card's: more than 500 and more than 3x open interest (0.392042ms)
+✔ the card's put/call by open interest still reads Nasdaq's '--' as none open (kept; the 80% rule would blank SOFI) (9.100833ms)
+✔ session gates in the graders' order; month gates from the next month-end (0.281292ms)
+✖ gradePaths on PGlite: each record's next grade and state, written nowhere; Opportunities prints the grade it would write (935.646875ms)
+ℹ tests 7
+ℹ pass 4
+ℹ fail 3
+  AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /gap\.t\.toFixed\(1\)\} times its margin of error/. Input:
+    actual: 'import { SiteLink } from "@/components/ui/site-link";\nimport { FilingFlagChip } from "@/components/filing-flag-chip";\nimport { marketLink } from "@/lib/go-event";\nimport { useEffect, u ...
+    expected: /gap\.t\.toFixed\(1\)\} times its margin of error/,
+  AssertionError [ERR_ASSERTION]: exactly 500 is not more than 500
+    actual: true,
+    expected: false,
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /sig9\/grade-paths\.server\.ts"\)\)\.gradePaths\(sql\)/. Input:
+    actual: '// sig4 (brief item 2): the read-only check of the Best buys report card\'s first grades (5 sessions; the first is due\n// about 2026-12-30), for the integrator inside the window. Reads o ...
+    expected: /sig9\/grade-paths\.server\.ts"\)\)\.gradePaths\(sql\)/,

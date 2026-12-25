@@ -6,6 +6,7 @@
 //   own-cost re-read of the grade (sig3's line), and the tradable pool's size (12-23's was 59 against 12-22's 269: the
 //   packs held 4 volumes, under sig2's five). For a session not graded yet: how many of its top names have both
 //   closes stored now (the 95% wait).
+// sig9: `paths` adds the five buy records' grade paths (Best buys, Opportunities, Undervalued, model portfolio, Picks).
 import type { Sql } from "../db.ts";
 import { sessionAfter } from "../signals/forward.ts";
 import { reread } from "../sig3/own-cost.ts";
@@ -60,8 +61,10 @@ export async function bestFirstGrade(sql: Sql) {
   }
   const [card] = await sql<{ value: unknown }>`select value from kv where key = 'screener4-best-card'`;
   const c = card ? asJson<{ cells?: Record<string, { sessions: number }>; ownCost?: unknown }>(card.value) : null;
+  // sig9 (G2): every buy record's grade path, read-only (sig9/grade-paths.server.ts): its next grade day and state.
+  const paths = await (await import("../sig9/grade-paths.server.ts")).gradePaths(sql).catch((e: unknown) => ({ error: e instanceof Error ? e.message.slice(0, 120) : "unknown" }));
   return {
-    ok: true as const, registerId: "2026-12-21-screener4-best-buys-forward", stored, rows,
+    ok: true as const, registerId: "2026-12-21-screener4-best-buys-forward", stored, rows, paths,
     card: c ? { sessions: Object.fromEntries(Object.entries(c.cells ?? {}).map(([h, x]) => [h, x.sessions])), ownCost: c.ownCost ?? null } : null,
     note: `${rows.length} recorded sessions read, ${rows.filter((x) => x.graded).length} graded at 5 sessions; SPY stored through ${stored ?? "none"}. Read-only.`,
   };
