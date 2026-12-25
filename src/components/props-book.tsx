@@ -237,7 +237,16 @@ export function PropsBook({ className = "" }: { className?: string }) {
           <p className="mt-2 text-sm">
             Stored now: {whole(gate.counts.units)} frozen quotes from {whole(gate.counts.eventsDone)} finished game listings.{" "}
             <span className="text-muted">
-              {whole(gate.counts.priced)} have a usable price, {whole(gate.counts.wide)} are marked wide (buy and sell prices too far apart to use); settled yes {whole(gate.counts.yes)}, no {whole(gate.counts.no)}, other {whole(gate.counts.unsettled)}. {whole(gate.counts.t6AfterGameDay)} have a quote time that falls after the game's own date, which the test counts as a warning. Exam weeks are {gate.frozen ? `open: a model and b (${fig(gate.frozen.b)}) were frozen ${stamp(gate.frozen.frozenAt)}` : "closed: they are not read until a model and b are frozen"}.
+              {whole(gate.counts.priced)} have a usable price, {whole(gate.counts.wide)} are marked wide (buy and sell prices too far apart to use); settled yes {whole(gate.counts.yes)}, no {whole(gate.counts.no)}, other {whole(gate.counts.unsettled)}
+              {stored.gateSettle ? (
+                <>
+                  {" "}
+                  <span title={`Kalshi's own settlement value of each unit (${stored.gateSettle.source}), read once and kept beside the frozen quotes, which are not changed. Not scored yet: how a part-value settlement counts is the test's next registered step.`}>
+                    (Kalshi settled {whole(stored.gateSettle.partValue)} of the {whole(stored.gateSettle.units)} it was asked about at a part value between 0 and 1, not yes or no{stored.gateSettle.notAnswered ? `; ${whole(stored.gateSettle.notAnswered)} not answered` : ""}; <ReadAt at={stored.gateSettle.asOf} />)
+                  </span>
+                </>
+              ) : null}
+              . {whole(gate.counts.t6AfterGameDay)} have a quote time that falls after the game's own date, which the test counts as a warning. Exam weeks are {gate.frozen ? `open: a model and b (${fig(gate.frozen.b)}) were frozen ${stamp(gate.frozen.frozenAt)}` : "closed: they are not read until a model and b are frozen"}.
             </span>
           </p>
           {(gate.byPhase.length > 0 || gate.byWeekStat.length > 0) && (
