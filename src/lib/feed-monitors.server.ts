@@ -20,6 +20,7 @@ export async function collectFeedMonitors(sql: Sql, now: number = Date.now()): P
   const tsy = (await kept(sql, "feed:macro-tsy-curve"))?.data as MonitorInputs["treasury"];
   const macro = asObj((await sql<{ value: unknown }>`select value from kv where key = 'macro-readings'`)[0]?.value) as { rows?: Array<{ id: string; value: number; date: string }> } | null;
   const dgs = macro?.rows?.find((r) => r.id === "DGS10");
+  const t10y2y = macro?.rows?.find((r) => r.id === "T10Y2Y");
   const kraken = await kept(sql, "feed:kraken-futures");
   // e2e1: BTC is stored under its Yahoo symbol (collectPrices); the Coinbase forms are kept for a row from before.
   // e2e2: the stored price nearest in time to Kraken's read, not the newest one. Kraken's copy is read hourly and the
@@ -42,6 +43,7 @@ export async function collectFeedMonitors(sql: Sql, now: number = Date.now()): P
     previousShapes: prev?.shapes ?? {},
     treasury: tsy && typeof tsy === "object" ? tsy : null,
     fredDgs10: dgs && Number.isFinite(dgs.value) ? { date: dgs.date, value: dgs.value } : null,
+    fredT10y2y: t10y2y && Number.isFinite(t10y2y.value) ? { date: t10y2y.date, value: t10y2y.value } : null,
     coinbaseBtc: cb && Number.isFinite(Number(cb.price)) ? { at: Date.parse(cb.at), price: Number(cb.price), from: String(cb.symbol).endsWith("@coinbase") ? "Coinbase" : "the site's stored price (Yahoo)" } : null,
     krakenBtc: perp?.mark != null && kraken?.at ? { at: kraken.at, mark: perp.mark } : null,
     deribitOi: Array.isArray(deribit) ? (deribit as MonitorInputs["deribitOi"]) : [],

@@ -64,10 +64,20 @@ export function parseEasternText(text: string): string | null {
 
 const ask = (title: string, rules = ""): OutsideQuestion => ({ venue: "pulse-desk", title, category: "economics", closesAt: null, rules, outcomes: [] });
 
-/** The months whose personal-income release may still be ahead, earliest first: two months back, then last month. */
+/** From this day of a month on, last month's personal-income release is the one usually still ahead or just out. */
+export const PCE_LATE_DAY = 20;
+
+/**
+ * The months whose personal-income release may still be ahead, earliest first, two of them (so a schedule that was not
+ * read costs at most two questions). Before the 20th: two months back, then last month (a late release is still
+ * found). From the 20th: last month, then this month. e2e5: the release for month M comes out late in month M+1
+ * (2026-12-23 for November), and from then until the month ended both months asked about were past, so the Macro
+ * tab showed no BEA release time at all and GDP was never asked (live 12-25: the section 2 days late, 0% of the day).
+ */
 export function pceCandidates(now: number): Array<{ period: string; question: OutsideQuestion }> {
   const d = new Date(now);
-  return [2, 1].map((back) => {
+  const backs = d.getUTCDate() >= PCE_LATE_DAY ? [1, 0] : [2, 1];
+  return backs.map((back) => {
     const m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - back, 1));
     const period = `${MONTH_NAMES[m.getUTCMonth()]} ${m.getUTCFullYear()}`;
     return { period, question: ask(`PCE price index for ${period}`) };
@@ -112,6 +122,7 @@ export async function nextBeaReleases(now: number, reader: OutsideReader): Promi
   };
   const out: ReleaseLine[] = [];
   const pce = await first(pceCandidates(now), "pce", "Personal income and spending, with the PCE price index");
+  // An empty answer to both means the schedule was not read, or its file lists no date that far ahead.
   if (!pce) return out;
   out.push(pce);
   const gdp = await first(gdpCandidates(now), "gdp", "GDP (the size of the economy)");
