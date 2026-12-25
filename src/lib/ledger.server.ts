@@ -242,21 +242,35 @@ async function collectCrowd(sql: Sql): Promise<string> {
     }
   }
   const props = await loadProps().catch(() => null);
-  const inj = props ? await (async () => {
+  type InjMap = Map<string, { oursInj: number; injAt: string; injWhy: string }>;
+  // models5 (register 2026-12-25-models5-props-injury-team-week-forward): the same report and season record also feed
+  // inj-props-v2, weak4's rule with the week being played read per team (inj-props-v1 below is unchanged).
+  const { inj, inj2, inj2Fields } = await (async () => {
+    const { inj2Fields } = await import("@/lib/models5/team-week");
+    const none = { inj: new Map() as InjMap, inj2: new Map() as InjMap, inj2Fields };
+    if (!props) return none;
     try {
-      const [{ injuryChallenger }, { loadNflSeason }, { propsResults }] = await Promise.all([import("@/lib/weak4/props-injury"), import("@/lib/nfl-season.server"), import("@/lib/props-results")]);
+      const [{ injuryChallenger }, { injuryChallengerTeamWeek }, { loadNflSeason }, { propsResults }] = await Promise.all([import("@/lib/weak4/props-injury"), import("@/lib/models5/team-week"), import("@/lib/nfl-season.server"), import("@/lib/props-results")]);
       const [row] = await sql<{ value: unknown }>`select value from kv where key = 'nfl-desk-core'`;
       const core = (typeof row?.value === "string" ? JSON.parse(row.value) : row?.value) as { at?: number; data?: { report?: Array<{ name: string; team: string; pos: string; week: number; status: string }> } } | null;
       const injAt = typeof core?.at === "number" && core.at <= writeAt ? core.at : null;
-      return injuryChallenger(props.games, await loadNflSeason(), core?.data?.report ?? [], injAt, propsResults.calibration);
+      const season = await loadNflSeason();
+      const report = core?.data?.report ?? [];
+      const inj = injuryChallenger(props.games, season, report, injAt, propsResults.calibration);
+      // A failure of the new version never takes inj-props-v1's rows with it.
+      let inj2: InjMap = new Map();
+      try {
+        inj2 = injuryChallengerTeamWeek(props.games, season, report, injAt, propsResults.calibration);
+      } catch { /* inj-props-v2 silent this run */ }
+      return { inj, inj2, inj2Fields };
     } catch {
-      return new Map<string, { oursInj: number; injAt: string; injWhy: string }>();
+      return none;
     }
-  })() : new Map<string, { oursInj: number; injAt: string; injWhy: string }>();
+  })();
   for (const game of props?.games ?? []) {
     for (const row of game.rows) {
       if (!soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
-      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, hoursLeft: hoursTo(row.closes!), b: sayFor("Props").b, priceAt: props?.readAt ?? null, throughWeek: props?.throughWeek ?? null, seasonAt: props?.seasonBuiltAt ?? null, seasonFrom: props?.seasonFrom ?? null, seasonMissing: props?.seasonBehind ? props.seasonBehind.missing : null, ...(inj.get(row.ticker) ?? { oursInj: null }) })]);
+      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, hoursLeft: hoursTo(row.closes!), b: sayFor("Props").b, priceAt: props?.readAt ?? null, throughWeek: props?.throughWeek ?? null, seasonAt: props?.seasonBuiltAt ?? null, seasonFrom: props?.seasonFrom ?? null, seasonMissing: props?.seasonBehind ? props.seasonBehind.missing : null, ...(inj.get(row.ticker) ?? { oursInj: null }), ...inj2Fields(inj2, row.ticker) })]);
     }
   }
   const politics = await loadPolitics().catch(() => null);
