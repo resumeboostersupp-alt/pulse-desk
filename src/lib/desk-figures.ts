@@ -6,7 +6,8 @@
 //   node --experimental-strip-types --test src/lib/desk-figures.test.ts
 
 import { atr as wilderAtr } from "./indicators.ts";
-import { newYorkNow } from "./nyse-calendar.ts";
+import { lastClosedSession, newYorkNow } from "./nyse-calendar.ts";
+import { finishedBars } from "./signals.ts";
 import { splitFactorAfter } from "./split-after.ts";
 import { ytdBars } from "./ticker-header.ts";
 
@@ -115,6 +116,22 @@ export function rangeStats(bars: readonly DayBar[], price: number | null = null,
     atr,
     sessions: year.length,
   };
+}
+
+/**
+ * sig10: the Key figures from finished sessions only. A stock's chart carries the running session as its newest bar
+ * (Yahoo's daily answer), and rangeStats read it as a close: its part-day high and low entered the 14-day ATR as a whole
+ * day's range (an hour into the session that is a fraction of a day's, so the tile read low), and the averages and
+ * the year's closes counted a price that is not a close. The running bar (a stock's session that has not closed, a
+ * coin's current UTC day: signals.ts finishedBars) is left out; the distances are still measured from the live price,
+ * or from the running bar's own price when no live print is in yet.
+ */
+export function finishedRangeStats<B extends DayBar>(bars: readonly B[], kind: "equity" | "crypto" | "fx" | "futures", price: number | null, nowMs: number, yearBars = 252): RangeStats | null {
+  const rows = [...bars];
+  const kept = finishedBars(rows, kind, nowMs, lastClosedSession(nowMs, 0));
+  const running = kept.dropped ? rows[rows.length - 1] : null;
+  const from = price != null && ok(price) && price > 0 ? price : running && ok(running.c) && running.c > 0 ? running.c : null;
+  return rangeStats(kept.bars, from, yearBars);
 }
 
 /**

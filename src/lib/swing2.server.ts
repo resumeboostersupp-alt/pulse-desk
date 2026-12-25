@@ -130,6 +130,16 @@ async function loadSeries(sql: Sql, day: string): Promise<{ series: Map<string, 
 const marketsOf = async (opts: Opts): Promise<readonly Market[]> => opts.markets ?? (await import("./universe-data.ts")).universe.markets;
 const modelOf = async (opts: Opts): Promise<S.FrozenModel> => opts.model ?? (await import("./swing2-model.ts")).swing2Model;
 
+/**
+ * sig10: the read stocks that did not qualify, by reason ("; not qualifying: 58 under $20M a day, 2 no ATR; 60 charts
+ * without a bar for 2026-12-16"), or "" when every read stock qualified. Exported for the test.
+ */
+export function whyNotNote(whyNot: ReadonlyMap<string, number>, noChartDay: number, day: string): string {
+  if (!whyNot.size) return "";
+  const parts = [...whyNot].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([why, n]) => `${n} ${why}`);
+  return `; not qualifying: ${parts.join(", ")}${noChartDay ? `; ${noChartDay} chart${noChartDay === 1 ? "" : "s"} without a bar for ${day}` : ""}`;
+}
+
 /** The nightly list (collector step "swing candidates"). */
 export async function collectSwing2(sql: Sql, opts: Opts = {}): Promise<string> {
   const now = opts.now ?? new Date();
@@ -245,6 +255,8 @@ export async function collectSwing2(sql: Sql, opts: Opts = {}): Promise<string> 
   }
   const built: Array<Omit<Cand2, "rank" | "top">> = [];
   let read = 0, notRead = 0, suspect = stage.suspect ?? 0;
+  const whyNot = new Map<string, number>();
+  let noChartDay = 0;
   for (const [s, pre] of Object.entries(stage.pre)) {
     const ser = series.get(s);
     const b = stage.bars[s];
@@ -273,6 +285,13 @@ export async function collectSwing2(sql: Sql, opts: Opts = {}): Promise<string> 
     });
     if (got.row && got.row.day === day) built.push(got.row);
     else if (got.why?.includes("split")) suspect++;
+    // sig10 (brief item 4, models3-check's swing2 misses: "0 of 60 read stocks qualify" on 3 sessions): why each read
+    // stock did not qualify, and whether its chart held the session at all, so a missed record names its cause.
+    if (!(got.row && got.row.day === day)) {
+      const why = got.row ? "its last bar is not the session" : got.why ?? "no reason given";
+      whyNot.set(why, (whyNot.get(why) ?? 0) + 1);
+      if (!b.days.includes(day)) noChartDay++;
+    }
   }
   if (suspect) notes.push(`${suspect} stock${suspect === 1 ? " was" : "s were"} left out for a one-session move of 30% or more in the stored closes (they are not split-adjusted, so it may be a split).`);
   const rows = rankRows(built);
@@ -301,7 +320,8 @@ export async function collectSwing2(sql: Sql, opts: Opts = {}): Promise<string> 
     if (res.length) rec = `; record for ${day} written (${rows.filter((r) => r.top).length} in the list, ${rows.length} read)`;
   }
   await sql`delete from kv where key = ${STAGE2_KEY}`;
-  return `swing candidates ${day}: ${rows.length} of ${read} read stocks qualify (${stage.eligible} ranked by the baseline)${rec}${note}${stage.withYear == null ? "" : `; ${stage.withYear} of ${stage.scanned} scanned stocks have ${SESSIONS_NEEDED}+ stored sessions`}${stage.closesNote ?? ""}`;
+  const notQualified = whyNotNote(whyNot, noChartDay, day);
+  return `swing candidates ${day}: ${rows.length} of ${read} read stocks qualify (${stage.eligible} ranked by the baseline)${rec}${notQualified}${note}${stage.withYear == null ? "" : `; ${stage.withYear} of ${stage.scanned} scanned stocks have ${SESSIONS_NEEDED}+ stored sessions`}${stage.closesNote ?? ""}`;
 }
 
 /** The forward record's grader (collector step "grade swing candidates"): store only. */

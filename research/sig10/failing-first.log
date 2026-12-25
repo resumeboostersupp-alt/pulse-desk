@@ -1,0 +1,33 @@
+✔ the stock page's RSI, MACD, moving averages and ATR equal a hand calculation on the same closes (3.301542ms)
+✖ the Key figures leave the running session out: its part-day range no longer lowers the ATR tile (0.582167ms)
+✔ December's month-end on 1 January: the model portfolio writes its row on time, November's late row is scored and shown, not counted (11430.390541ms)
+✔ a month-end the feed answers with too few stocks is skipped, retried after six hours, and still inside the window (8544.908083ms)
+✖ swing round 2: when the read charts end before the session, the note says no stock qualified for want of that day's volume (5352.105375ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 3
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 25781.578833
+
+✖ failing tests:
+
+test at src/lib/sig10/sig10.test.ts:81:1
+✖ the Key figures leave the running session out: its part-day range no longer lowers the ATR tile (0.582167ms)
+  TypeError: finishedRangeStats is not a function
+
+test at src/lib/sig10/sig10.test.ts:203:1
+✖ swing round 2: when the read charts end before the session, the note says no stock qualified for want of that day's volume (5352.105375ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^swing candidates 2026-12-16: 0 of 2 read stocks qualify \(2 ranked by the baseline\); not qualifying: 2 under \$20M a day; 2 charts without a bar for 2026-12-16/. Input:
+  
+  'swing candidates 2026-12-16: 0 of 2 read stocks qualify (2 ranked by the baseline); 2 of 2 scanned stocks have 252+ stored sessions'
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'swing candidates 2026-12-16: 0 of 2 read stocks qualify (2 ranked by the baseline); 2 of 2 scanned stocks have 252+ stored sessions',
+    expected: /^swing candidates 2026-12-16: 0 of 2 read stocks qualify \(2 ranked by the baseline\); not qualifying: 2 under \$20M a day; 2 charts without a bar for 2026-12-16/,
+    operator: 'match',
+    diff: 'simple'
+  }
