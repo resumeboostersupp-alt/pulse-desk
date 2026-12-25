@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Free sources, round 5: the props gate keeps Kalshi's own settlement value for units settled at a part value, a one-request-per-event price read built and left off",
+    changes: [
+      { kind: "data", text: "The props gate now keeps Kalshi's own settlement value for the practice-week quotes that settled neither yes nor no, so the owner can see what those 36 are (expected: players who did not play) before anyone decides how to score them; the Props page says how many settled at a part value, with the source and age on hover." },
+      { kind: "data", text: "The props gate can read a whole game's prices from Kalshi in one request instead of one per rung, and stays switched off until a check shows every price it already froze comes out the same." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Data end to end, round 7: the gap record's spells read with one missed check joined, the archive check says why its old sample is empty, the gaps page gives the real check interval",
     changes: [
       { kind: "fix", text: "The archive check of old graded results now says why its sample is empty (no stored result is 30 days old until 2026-12-31) instead of showing bare zeros." },
