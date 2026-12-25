@@ -128,8 +128,12 @@ count.
 
 ## Checks run
 
-- Related tests (scripts/related-tests.mjs, 543 files), in batches of 20, normally and under the clock-ahead import, both
-  exit 0 (see the hand-back report for the counts). narrow-tsc exit 0. The personal-information grep: 0 hits.
+- Related tests (scripts/related-tests.mjs --why: 548 files after the rebase onto e2e3), in 28 batches of up to 20:
+  normally 3,972 passing and 0 failing, and under the clock-ahead import 3,972 and 0. Before the rebase, 543 files, the
+  same in both modes, after one fix (scripts/fetch-guard.test.mjs named the round's test: it now loads the guard first).
+  After the last rebase (desk.tsx and changelog.ts on main), the 63 tests that read those files and the ledger, list and
+  figures tests: 525 and 37 passing in both modes. narrow-tsc exit 0. Failing first: src/lib/e2e4/e2e4.test.ts fails on
+  main. The personal-information grep: 0 hits.
 
 ## Changelog lines
 
