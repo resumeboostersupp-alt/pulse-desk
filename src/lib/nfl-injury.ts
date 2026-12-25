@@ -549,6 +549,8 @@ export type CaseDetail = {
   /** The other team of the game, and the injury-report week the status was read from (rows written from 2026-12-09). */
   opp?: string | null;
   reportWeek?: number | null;
+  /** Which read of the injury report the row was written from (2026-12-25-models2-injury-report-pre-kickoff-read). */
+  reportRead?: { kind: "core" | "pre-kickoff"; at: string } | null;
 };
 
 export type CaseRow = { subject: string; dueAt: string; detail: CaseDetail };

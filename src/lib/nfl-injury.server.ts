@@ -59,7 +59,7 @@ async function kvSet(sql: Sql, key: string, value: unknown): Promise<void> {
 type ReserveStore = { at?: number; season?: number; week?: number; rows?: Reserve[]; triedAt?: number; pausedAt?: number; status?: number };
 type LastStore = { at?: number; history?: UsageHistory | null; triedAt?: number; missing?: boolean };
 type HistoryStore = { at?: number; history?: UsageHistory };
-type CoreStore = { at?: number; data?: NflCore | null; pausedAt?: number };
+type CoreStore = { at?: number; data?: NflCore | null; pausedAt?: number; preKickoff?: { at: number; changed: number | null } };
 type TrailStore = { readAt?: number; trail: Trail };
 
 /** Whether github.com is paused by this step, the NFL desk's core loader or the player-usage loader. */
@@ -162,12 +162,23 @@ export async function refreshLastSeason(sql: Sql, season: number, now: number, f
 export type Stored = {
   core: NflCore | null;
   coreAt: number | null;
+  /**
+   * models2 (2026-12-25-models2-injury-report-pre-kickoff-read): when the stored report was read and by which read; the
+   * game day's extra read counts only when it found the file (changed is not null) after the core's own read.
+   */
+  reportRead: { kind: "core" | "pre-kickoff"; at: number } | null;
   history: UsageHistory | null;
   historyAt: number | null;
   last: UsageHistory | null;
   reserve: ReserveStore;
   trail: TrailStore;
 };
+
+export function reportReadOf(core: CoreStore | null): Stored["reportRead"] {
+  const pre = core?.preKickoff;
+  if (pre && pre.changed != null && (core?.at == null || pre.at > core.at)) return { kind: "pre-kickoff", at: pre.at };
+  return core?.at != null ? { kind: "core", at: core.at } : null;
+}
 
 export async function readStored(sql: Sql, season: number | null = null): Promise<Stored> {
   const core = await kvGet<CoreStore>(sql, CORE_KEY);
@@ -177,6 +188,7 @@ export async function readStored(sql: Sql, season: number | null = null): Promis
   return {
     core: core?.data ?? null,
     coreAt: core?.at ?? null,
+    reportRead: reportReadOf(core),
     history: hist?.history ?? null,
     historyAt: hist?.at ?? null,
     last: last?.history ?? null,
@@ -253,14 +265,16 @@ export async function collectNflInjury(sql: Sql, deps: InjuryDeps = {}): Promise
     if (l) notes.push(l);
     st = await readStored(sql, core.season);
     // The practice trail: one step per player and New York day, from each new read of the injury report.
-    if (core.report && st.coreAt != null && st.trail.readAt !== st.coreAt) {
-      const changed = mergeTrail(st.trail.trail, core.report, st.coreAt);
-      st.trail.readAt = st.coreAt;
+    const readAt = st.reportRead?.at ?? st.coreAt;
+    if (core.report && readAt != null && st.trail.readAt !== readAt) {
+      const changed = mergeTrail(st.trail.trail, core.report, readAt);
+      st.trail.readAt = readAt;
       await kvSet(sql, TRAIL_KEY, st.trail);
       if (changed) notes.push("practice trail updated");
     }
     const board = boardOf(st);
-    const rows = caseRows(board, core.season, core.week, st.history?.season === core.season ? st.history.throughWeek : null, now);
+    const read = st.reportRead ? { kind: st.reportRead.kind, at: new Date(st.reportRead.at).toISOString() } : null;
+    const rows = caseRows(board, core.season, core.week, st.history?.season === core.season ? st.history.throughWeek : null, now).map((r) => (read ? { ...r, detail: { ...r.detail, reportRead: read } } : r));
     const written = rows.length ? await upsert(sql, rows, now) : 0;
     // The heartbeat is the newest of the two reads this section depends on (usage table, reserve list), not this run.
     const fresh = Math.max(st.historyAt ?? 0, st.reserve.at ?? 0);
