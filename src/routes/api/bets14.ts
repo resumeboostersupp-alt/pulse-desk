@@ -34,6 +34,13 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                   no host is asked; it prints the exact URLs and what is stored. write=1 asks
 //                                   www.ncei.noaa.gov once per station not yet stored and stores them; run once by the
 //                                   integrator (src/lib/weak7/rain-normals.server.ts).
+//   /api/bets14?mode=src3-archive[&dry=1|&read=1]   src3 (2026-12-25, register 2026-12-25-src3-kalshi-archive-settle):
+//                                   Kalshi's settled-market archive for the markets the grader can no longer reach, and
+//                                   a day's sample of old stored results asked again on both exchanges, at most 5
+//                                   requests through the pacer (src/lib/src3/archive.server.ts). dry=1: the probe, asks
+//                                   and prints, writes nothing. read=1: the kept counts, asks nothing. Plain: called by
+//                                   bets-grade.yml after grading; does nothing until mode=src3-on, then once a UTC day.
+//   /api/bets14?mode=src3-on | src3-off   the archive check's switch (kv src3-archive-switch). Asks nothing.
 // The same secret as /api/collect: with CRON_SECRET set, the caller must send it as a bearer token; without it the
 // route runs only in development.
 export const Route = createFileRoute("/api/bets14")({
@@ -48,7 +55,7 @@ export const Route = createFileRoute("/api/bets14")({
         const headers = { "cache-control": "no-store" };
         const url = new URL(request.url);
         const mode = url.searchParams.get("mode");
-        if (mode !== "stance" && mode !== "fast-entry" && mode !== "maker-entry" && mode !== "stance-ticks" && mode !== "challengers" && mode !== "story-ticks" && mode !== "rain-normals") return Response.json({ ok: false, error: "mode is stance, fast-entry, maker-entry, stance-ticks, story-ticks, challengers or rain-normals" }, { status: 400, headers });
+        if (mode !== "stance" && mode !== "fast-entry" && mode !== "maker-entry" && mode !== "stance-ticks" && mode !== "challengers" && mode !== "story-ticks" && mode !== "rain-normals" && mode !== "src3-archive" && mode !== "src3-on" && mode !== "src3-off") return Response.json({ ok: false, error: "mode is stance, fast-entry, maker-entry, stance-ticks, story-ticks, challengers, rain-normals, src3-archive, src3-on or src3-off" }, { status: 400, headers });
         if (mode === "stance-ticks" && url.searchParams.get("dry") !== "1") return Response.json({ ok: false, error: "stance-ticks is a dry count only: add dry=1" }, { status: 400, headers });
         if (mode === "story-ticks" && url.searchParams.get("dry") !== "1") return Response.json({ ok: false, error: "story-ticks is a dry count only: add dry=1" }, { status: 400, headers });
         if (mode === "challengers" && url.searchParams.get("dry") !== "1") return Response.json({ ok: false, error: "challengers is a dry count only: add dry=1" }, { status: 400, headers });
@@ -62,6 +69,13 @@ export const Route = createFileRoute("/api/bets14")({
           if (mode === "challengers") {
             const [{ getSql }, { readChallengerCounts }] = await Promise.all([import("@/lib/db"), import("@/lib/weak4/forward-counts.server")]);
             return Response.json(await readChallengerCounts(await getSql()), { headers });
+          }
+          if (mode === "src3-archive" || mode === "src3-on" || mode === "src3-off") {
+            const [{ getSql }, { runArchiveCheck, archiveSwitch, readArchiveKept }] = await Promise.all([import("@/lib/db"), import("@/lib/src3/archive.server")]);
+            const sql = await getSql();
+            if (mode !== "src3-archive") return Response.json(await archiveSwitch(sql, mode === "src3-on"), { headers });
+            if (url.searchParams.get("read") === "1") return Response.json({ ok: true, ...(await readArchiveKept(sql)) }, { headers });
+            return Response.json(await runArchiveCheck(sql, { dry: url.searchParams.get("dry") === "1" }), { headers });
           }
           if (mode === "rain-normals") {
             const [{ getSql }, { rainNormalsJob }] = await Promise.all([import("@/lib/db"), import("@/lib/weak7/rain-normals.server")]);
