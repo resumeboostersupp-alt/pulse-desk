@@ -238,3 +238,11 @@ test("a forced flush writes even within the minute; an unforced one still waits"
   assert.equal(writes.length, 2, "forced: written");
   pacer.forgetPacer();
 });
+
+test("clerk.house.gov is declared on the warm feeds step, in the feeds lane that already owns it", async () => {
+  const { STEP_PLAN } = await import("../jobs/lanes.ts");
+  assert.ok(STEP_PLAN["warm feeds"].hosts.includes("clerk.house.gov"));
+  assert.equal(STEP_PLAN["warm feeds"].lane, STEP_PLAN["more keyless feeds"].lane);
+  const hosts = [...STEP_PLAN["warm feeds"].hosts];
+  assert.deepEqual(hosts, [...hosts].sort(), "kept in order");
+});
