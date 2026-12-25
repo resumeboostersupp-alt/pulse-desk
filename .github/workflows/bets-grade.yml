@@ -88,6 +88,18 @@ jobs:
             echo "$(date -u +%H:%M) stance record (HTTP $code): $(jq -r '.note // "no note"' stance.json 2>/dev/null)" >> hot.txt
             case "$code" in 200|409) ;; *) echo "::warning::bets14 stance answered HTTP $code (200 or 409 expected)" ;; esac
           fi
+          # src3: Kalshi's settled-market archive for the markets grading can no longer reach, and old results asked
+          # again (at most 5 requests, once a UTC day, nothing until the switch is on). After grading, still inside the
+          # window. A bad answer is a warning, not a red run.
+          if [ $(( $(date -u +%M | sed 's/^0//') % 30 )) -lt 9 ]; then
+            code=$(curl -sS -o archive.json -w "%{http_code}" --max-time 60 -A "github-actions-src3-archive" \
+              -H "Authorization: Bearer $CRON_SECRET" \
+              "https://pulse-desk-kappa-two.vercel.app/api/bets14?mode=src3-archive" || echo 000)
+            echo "archive check: HTTP $code"
+            head -c 600 archive.json 2>/dev/null; echo
+            echo "$(date -u +%H:%M) archive check (HTTP $code): $(jq -r '.note // "no note"' archive.json 2>/dev/null)" >> hot.txt
+            case "$code" in 200|409) ;; *) echo "::warning::src3 archive answered HTTP $code (200 or 409 expected)" ;; esac
+          fi
           [ "$bad" = 0 ]
       - name: Summary
         if: always()
