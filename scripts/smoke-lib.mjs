@@ -724,7 +724,7 @@ export function markdown(summary) {
     const last = Object.entries(wt.lastOnToday ?? {});
     if (last.length) lines.push("", `Last request on Today's loads: ${last.map(([p, n]) => `${p} ${n}`).join(", ")}.`);
     lines.push("", "| Load | Settled | Waited for (last first) | Last loading line, last growth |", "|---|---|---|---|");
-    for (const r of [...(wt.today ?? []), ...(wt.slow ?? [])]) lines.push(`| ${r.where} | ${sec(r.dataMs)} | ${r.waited.map(req).join("; ").replace(/\|/g, "\\|")} | ${by(r.settleBy).replace(/\|/g, "\\|")} |`);
+    for (const r of [...(wt.today ?? []), ...(wt.slow ?? [])]) lines.push(`| ${r.where} | ${sec(r.dataMs)} | ${[...r.waited.map(req), ...(r.background?.length ? [`background, draws nothing: ${r.background.map(req).join(", ")}`] : [])].join("; ").replace(/\|/g, "\\|")} | ${by(r.settleBy).replace(/\|/g, "\\|")} |`);
   }
   const t = summary.taps;
   if (t && t.total) {
@@ -843,17 +843,30 @@ export function serverFnNames(files, hash) {
   return out;
 }
 
+/**
+ * weak8 (W1, 2026-12-25): server functions a page calls on its own timer that draw nothing, so no settle waits for
+ * them. reach syncWatch (src/components/watch-sync.tsx) starts 3 s after every page load and answers in about 0.1 s;
+ * live check 51689189383 listed it among the last three requests on every one of its 19 slow loads, and weak7 read it
+ * as the Markets pages' lead. It is still shown, apart, so a slow one would be seen.
+ */
+export const BACKGROUND_FNS = new Set(["reach syncWatch"]);
+
 export function waitSummary(records, names = {}) {
   const named = (q) => (String(q.path).startsWith("fn:") && names[q.path.slice(3)] ? { ...q, name: names[q.path.slice(3)] } : q);
+  const split = (r) => {
+    const all = waitedFor(r, 8).map(named);
+    return { waited: all.filter((q) => !BACKGROUND_FNS.has(q.name)).slice(0, 3), background: all.filter((q) => BACKGROUND_FNS.has(q.name)) };
+  };
   const rows = records
     .filter((r) => num(r.dataMs) && (String(r.target).startsWith("today") || r.dataMs > PERF_BUDGET.dataP95Ms))
-    .map((r) => ({ where: `${r.target}@${r.viewport}`, dataMs: r.dataMs, today: String(r.target).startsWith("today"), waited: waitedFor(r).map(named), ...(r.settleBy ? { settleBy: r.settleBy } : {}) }))
-    .filter((r) => r.waited.length);
+    .map((r) => ({ where: `${r.target}@${r.viewport}`, dataMs: r.dataMs, today: String(r.target).startsWith("today"), ...split(r), ...(r.settleBy ? { settleBy: r.settleBy } : {}) }))
+    .filter((r) => r.waited.length || r.background.length);
   const today = rows.filter((r) => r.today);
   const slow = rows.filter((r) => !r.today).sort((a, b) => b.dataMs - a.dataMs).slice(0, 10);
   // How often each request is the last one a Today load waited for: the one to cut first.
   const lastOnToday = {};
   for (const r of today) {
+    if (!r.waited.length) continue;
     const k = r.waited[0].name ? `${r.waited[0].path} (${r.waited[0].name})` : r.waited[0].path;
     lastOnToday[k] = (lastOnToday[k] ?? 0) + 1;
   }
