@@ -13,7 +13,7 @@ export const Route = createFileRoute("/api/pyth-token")({
   server: {
     handlers: {
       GET: async ({ request }) => {
-        const { browserToken, entitledFeedIds, pythEntitled, pythLatest, pythKeySet } = await import("@/lib/pyth.server");
+        const { browserSignIn, browserToken, pythEntitled, pythLatest, pythKeySet } = await import("@/lib/pyth.server");
         const url = new URL(request.url);
         if (url.searchParams.get("check") === "1") {
           const secret = process.env.CRON_SECRET;
@@ -35,7 +35,8 @@ export const Route = createFileRoute("/api/pyth-token")({
           }
         })());
         if (!sameOrigin) return new Response("Not allowed", { status: 403 });
-        const [token, feeds] = await Promise.all([browserToken(), entitledFeedIds()]);
+        // weak8: with PYTH_MINT_ONLY_ENTITLED on, no token is minted while the key may read no feed (off: as before).
+        const { token, feeds } = await browserSignIn();
         if (!token) return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
         // The feeds this plan may read, so the page asks for nothing it would be refused (null: not known, ask all).
         return json({ ...token, feeds });

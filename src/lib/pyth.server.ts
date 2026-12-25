@@ -235,3 +235,29 @@ export async function entitledFeedIds(opts: { now?: number; fetch?: Fetch; share
     return entitledCache?.ids ?? null;
   }
 }
+
+/**
+ * weak8 (W4, 2026-12-25): mint a browser token only when the key may read at least one feed. Behind
+ * PYTH_MINT_ONLY_ENTITLED, false = today's behaviour (the token and the list asked together). Evidence for the owner:
+ * 2026-12-19's check (scripts/health-alert-ack.json) found the key's entitled list empty and latest_price answering
+ * 429; health at 04:00Z 12-25 says Pyth Pro has refused for 11 days (pyth-lazer-0, 6 of 6 refused in the day), while
+ * pyth.dourolabs.app counted 383 requests in the day (token and list, caller api:pyth-token). A browser given an empty
+ * list subscribes to nothing (stream-client.ts pythFeed: no allowed feed, the lane goes idle), so those tokens open no
+ * stream. With the flag on and the list known to be empty, the route answers 204 (the page stays on Yahoo, as with no
+ * key) and no token is minted; a list that is unknown (null) or has feeds mints as today. The list is still read (at
+ * most once an hour an instance, shared through kv inside the window), so a renewed plan shows within the hour.
+ */
+export const PYTH_MINT_ONLY_ENTITLED = false;
+
+/** The browser's sign-in: a token and the feeds it may read; token null when there is none to give. */
+export async function browserSignIn(opts: { onlyEntitled?: boolean; token?: () => Promise<BrowserToken | null>; feeds?: () => Promise<number[] | null> } = {}): Promise<{ token: BrowserToken | null; feeds: number[] | null; held: boolean }> {
+  const tok = opts.token ?? (() => browserToken());
+  const list = opts.feeds ?? (() => entitledFeedIds());
+  if (!(opts.onlyEntitled ?? PYTH_MINT_ONLY_ENTITLED)) {
+    const [token, feeds] = await Promise.all([tok(), list()]);
+    return { token, feeds, held: false };
+  }
+  const feeds = await list();
+  if (Array.isArray(feeds) && feeds.length === 0) return { token: null, feeds, held: true };
+  return { token: await tok(), feeds, held: false };
+}
