@@ -11,7 +11,7 @@ import {
   BEST_FROM, BEST_HORIZONS, BEST_ID, BEST_JUDGED_AT, BEST_KIND, BEST_KIND_AT, bestIsDue, bestRecordOf, cellOf, gradeBest, judgeBest, passingFor, rankBest, ruleLineText,
   type Best, type BestCard, type BestDetail, type BestHorizon, type BestInput, type BestOutcome, type BestRow, type RuleLine,
 } from "./screener-best.ts";
-import { readOppInputs, sessionUnread } from "./screener-opps.server.ts";
+import { readOppInputs, sessionCoverage, writeCountsOf } from "./screener-opps.server.ts";
 import { oppCost } from "./screener-opps.ts";
 import { decidedShare, type LabelMap } from "./sig2/pack-splits.ts";
 import { readUnlabelledLast } from "./sig2/unlabelled.server.ts";
@@ -126,12 +126,19 @@ export async function writeBest(sql: Sql, last: string, now: number): Promise<st
   if (close == null || now - close < FORWARD_SETTLE_MS) return "";
   const [had] = await sql<{ n: number }>`select count(*)::int as n from estimates where kind = ${BEST_KIND} and subject = 'stocks' and slot = ${last}`;
   if (Number(had?.n ?? 0)) return "";
-  const unread = await sessionUnread(sql, last);
+  const { unread, coverage } = await sessionCoverage(sql, last);
   if (unread) return `; best buys report card waits: ${unread}`;
   const got = await readBestInputs(sql, last);
+  const onDay = got.inputs.filter((x) => x.day === last);
   // sig7 (2026-12-24-sig7-one-class-per-company): from the first session written with it, one class per company.
-  const one = await (await import("./sig7/one-class.server.ts")).oneClassOf(sql, got.inputs.filter((x) => x.day === last));
-  const d = Object.assign(bestRecordOf(last, rankBest(one.kept)), { oneClass: one.dropped });
+  const one = await (await import("./sig7/one-class.server.ts")).oneClassOf(sql, onDay);
+  const ranked = rankBest(one.kept);
+  const d: BestDetail & { oneClass: typeof one.dropped; writeCounts?: import("./e2e6/write-counts.ts").WriteCounts } = Object.assign(bestRecordOf(last, ranked), { oneClass: one.dropped });
+  // e2e6 (2026-12-25-e2e6-record-write-counts, descriptive): what was read and what was left out, kept with the card.
+  const { OUTSIDE_RECORD_NOTE } = await import("./screener-scan.ts");
+  const outside = one.kept.filter((x) => (x.reason ?? "").includes(OUTSIDE_RECORD_NOTE)).map((x) => x.symbol);
+  const writeCounts = await writeCountsOf(sql, { at: now, buysRead: got.inputs.length, otherSession: got.inputs.length - onDay.length, outside, oneClass: one.dropped.length, kept: ranked.length, coverage, notTradable: ranked.filter((b) => !b.tradable).length, pool: d.pool.length });
+  d.writeCounts = writeCounts;
   // signals1 amendment (2026-12-21-signals1-empty-session-not-recorded): no tradable BUY read for the session means the
   // day's rows were not read, not a day without buys; nothing is written and the next grading run tries again.
   if (!d.pool.length) return "; best buys report card waits: no tradable BUY read for the session yet";

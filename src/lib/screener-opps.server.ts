@@ -90,6 +90,11 @@ export async function opportunitiesPage(sql: Sql, now: number = Date.now()): Pro
  * The Opportunities and Best buys records are written once, so a session read by halves waits for the next lap.
  */
 export async function sessionUnread(sql: Sql, last: string): Promise<string | null> {
+  return (await sessionCoverage(sql, last)).unread;
+}
+
+/** sessionUnread's four counts with its answer (e2e6: the records keep the counts they were written on). */
+export async function sessionCoverage(sql: Sql, last: string): Promise<{ unread: string | null; coverage: import("./e2e6/write-counts.ts").Coverage }> {
   const [{ recordReady }, { RULE }] = await Promise.all([import("./signals/today.server.ts"), import("./signals/asset-signal.ts")]);
   const [c] = await sql<{ big: number; big_read: number; rest: number; rest_read: number }>`
     select count(*) filter (where in_scan)::int as big, count(*) filter (where in_scan and day = ${last}::date and verdict is not null)::int as big_read,
@@ -97,8 +102,33 @@ export async function sessionUnread(sql: Sql, last: string): Promise<string | nu
       count(*) filter (where not in_scan and day = ${last}::date and verdict is not null)::int as rest_read
     from screener_rows where kind in ('stock', 'adr')`;
   const [big, bigRead, rest, restRead] = [Number(c?.big ?? 0), Number(c?.big_read ?? 0), Number(c?.rest ?? 0), Number(c?.rest_read ?? 0)];
-  if (recordReady(bigRead, big) && recordReady(restRead, rest)) return null;
-  return `the rule read ${bigRead} of ${big} of the $1B+ stocks and ${restRead} of ${rest} other listings on ${last} (half of each is needed)`;
+  const coverage = { big, bigRead, rest, restRead };
+  if (recordReady(bigRead, big) && recordReady(restRead, rest)) return { unread: null, coverage };
+  return { unread: `the rule read ${bigRead} of ${big} of the $1B+ stocks and ${restRead} of ${rest} other listings on ${last} (half of each is needed)`, coverage };
+}
+
+/**
+ * e2e6 (register 2026-12-25-e2e6-record-write-counts): the counts a record keeps at its write. `outside` are the session's
+ * BUYs read outside the registered data; their packs are read once to name the cause (null when that read fails).
+ */
+export async function writeCountsOf(
+  sql: Sql,
+  a: { at: number; buysRead: number; otherSession: number; outside: readonly string[]; oneClass: number; kept: number; coverage: import("./e2e6/write-counts.ts").Coverage | null; notTradable?: number; pool?: number },
+): Promise<import("./e2e6/write-counts.ts").WriteCounts> {
+  const { WRITE_COUNTS_VERSION, outsideByOf } = await import("./e2e6/write-counts.ts");
+  let outsideBy: import("./e2e6/write-counts.ts").OutsideBy | null = null;
+  if (a.outside.length) {
+    try {
+      const packs = await (await import("./screener-every.server.ts")).readPacks(sql, a.outside);
+      outsideBy = outsideByOf(a.outside, (s) => packs.get(s)?.pack ?? null);
+    } catch {
+      outsideBy = null;
+    }
+  } else outsideBy = { marketstack: 0, longSpan: 0, notNow: 0 };
+  return {
+    v: WRITE_COUNTS_VERSION, at: new Date(a.at).toISOString(), buysRead: a.buysRead, otherSession: a.otherSession, outsideRecord: a.outside.length, outsideBy,
+    oneClass: a.oneClass, kept: a.kept, ...(a.notTradable != null ? { notTradable: a.notTradable } : {}), ...(a.pool != null ? { pool: a.pool } : {}), coverage: a.coverage,
+  };
 }
 
 /** Once per session (the same settle rule as the screener2 record): every BUY with its evidence. On conflict nothing. */
@@ -110,17 +140,21 @@ export async function writeOpps(sql: Sql, last: string, now: number): Promise<st
   if (close == null || now - close < FORWARD_SETTLE_MS) return "";
   const [had] = await sql<{ n: number }>`select count(*)::int as n from estimates where kind = ${OPPS_KIND} and subject = 'stocks' and slot = ${last}`;
   if (Number(had?.n ?? 0)) return "";
-  const unread = await sessionUnread(sql, last);
+  const { unread, coverage } = await sessionCoverage(sql, last);
   if (unread) return `; opportunities record waits: ${unread}`;
   // screener4: a BUY read on more than a year of closes or on Marketstack's history is outside the registered data.
   const { OUTSIDE_RECORD_NOTE } = await import("./screener-scan.ts");
   const read = await readOppInputs(sql, last);
+  const onDay = read.inputs.filter((x) => x.day === last);
+  const outside = onDay.filter((x) => (x.reason ?? "").includes(OUTSIDE_RECORD_NOTE));
   // sig7 (2026-12-24-sig7-one-class-per-company): from the first session written with it, one class per company.
-  const one = await (await import("./sig7/one-class.server.ts")).oneClassOf(sql, read.inputs.filter((x) => x.day === last && !(x.reason ?? "").includes(OUTSIDE_RECORD_NOTE)));
+  const one = await (await import("./sig7/one-class.server.ts")).oneClassOf(sql, onDay.filter((x) => !(x.reason ?? "").includes(OUTSIDE_RECORD_NOTE)));
   const list = rankOpps(one.kept).map(recordRowOf);
+  // e2e6 (2026-12-25-e2e6-record-write-counts, descriptive): what was read and what was left out, kept with the record.
+  const writeCounts = await writeCountsOf(sql, { at: now, buysRead: read.inputs.length, otherSession: read.inputs.length - onDay.length, outside: outside.map((x) => x.symbol), oneClass: one.dropped.length, kept: list.length, coverage });
   const due = new Date(Date.parse(`${last}T21:00:00Z`) + 35 * 86_400_000).toISOString();
   const got = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail)
-    values (${OPPS_KIND}, 'stocks', ${last}, ${due}::timestamptz, ${list.length}::float8, ${JSON.stringify({ registerId: OPPS_ID, day: last, columns: ["symbol", "evidence", "parts", "close", "liquidity", "dollarVol", "dvBasis"], oneClass: one.dropped, rows: list, valueAsOf: read.valueAsOf, laggardAsOf: read.laggardAsOf })}::jsonb)
+    values (${OPPS_KIND}, 'stocks', ${last}, ${due}::timestamptz, ${list.length}::float8, ${JSON.stringify(Object.assign({ registerId: OPPS_ID, day: last, columns: ["symbol", "evidence", "parts", "close", "liquidity", "dollarVol", "dvBasis"], oneClass: one.dropped, rows: list, valueAsOf: read.valueAsOf, laggardAsOf: read.laggardAsOf }, { writeCounts }))}::jsonb)
     on conflict (kind, subject, slot) do nothing returning id`;
   return got.length ? `; opportunities record written (${list.length} BUYs)` : "";
 }

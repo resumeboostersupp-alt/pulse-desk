@@ -151,7 +151,13 @@ export function loadCommodityPrices(deps: FeedDeps = {}): Promise<FeedView<Price
       const { sessionPrevOf } = await import("./futures-prior.ts");
       store.noteSessionPrevs([...(prints ?? new Map<string, SparkPrint>())].map(([s, p]) => [s, p.prev ? sessionPrevOf({ price: p.price, change: p.price / p.prev - 1, asOf: p.at }, now) : null] as const), now);
       await store.syncSessionPrevs(now, { db: true, ...(deps.sql ? { sqlOf: async () => deps.sql! } : {}) });
-      return { rows: priceRows(closes, prints, now, store.heldSessionPrevs()), spreads: buildSpreads(closes) };
+      // e2e6 (2026-12-25-e2e6-futures-rolls-kept-joined): rolls found on earlier reads are laid on again; a roll found at
+      // today's newest bar is added to the kept log (written only inside the database window).
+      const rollStore = await import("./e2e6/roll-log.server.ts");
+      const rolls = await rollStore.readRollLog(deps.sql).catch(() => null);
+      const rows = priceRows(closes, prints, now, store.heldSessionPrevs(), rolls);
+      await rollStore.keepNewRolls(deps.sql, rolls, rows.flatMap((r) => (r.changes.rollJoin ? [[COMMODITIES.find((c) => c.id === r.id)?.yahoo ?? r.id, r.changes.rollJoin] as const] : [])), now).catch(() => null);
+      return { rows, spreads: buildSpreads(closes) };
     },
   }, deps);
 }

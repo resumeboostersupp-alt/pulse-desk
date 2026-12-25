@@ -13,7 +13,8 @@
 
 import { num } from "./feed-parse.ts";
 import { CFTC_DISAGGREGATED_DATASET } from "./cftc.ts";
-import { changesFrom, joinLastRoll, type Changes, type Close } from "../tab-extras.ts";
+import { changesFrom, joinLastRoll, type Changes, type Close, type RollJoin } from "../tab-extras.ts";
+import { applyKeptJoins, type RollLog } from "../e2e6/roll-log.ts";
 import { futuresPrior, type SessionPrevs } from "../futures-prior.ts";
 import { cleanBars } from "../price-quality.ts";
 
@@ -433,7 +434,11 @@ export function buildSpreads(closes: Map<string, Close[]>): SpreadStat[] {
   return out.filter((x): x is SpreadStat => x != null);
 }
 
-export type PriceRow = { id: string; changes: Changes; /** Change since the last close of the previous calendar year (round 2). */ ytd?: number | null };
+export type PriceRow = {
+  id: string; changes: Changes; /** Change since the last close of the previous calendar year (round 2). */ ytd?: number | null;
+  /** e2e6 (2026-12-25-e2e6-futures-rolls-kept-joined): earlier contract rolls laid on the closes from the kept log (roll-log.ts). Absent when none was. */
+  rollsJoined?: RollJoin[];
+};
 
 /**
  * Change since the last close of the previous calendar year (UTC dates): null when the closes do not reach back to a
@@ -476,16 +481,18 @@ export function parseSparkPrints(json: unknown): Map<string, SparkPrint> {
  * The previous close is the board's rule (futures-prior.ts): Yahoo's own, unless the session has settled, when it is the
  * bars' close before the session.
  */
-export function priceRows(closes: Map<string, Close[]>, prints?: ReadonlyMap<string, SparkPrint> | null, now: number = Date.now(), kept?: SessionPrevs | null): PriceRow[] {
+export function priceRows(closes: Map<string, Close[]>, prints?: ReadonlyMap<string, SparkPrint> | null, now: number = Date.now(), kept?: SessionPrevs | null, rolls?: RollLog | null): PriceRow[] {
   return COMMODITIES.map((c) => {
-    const clean = cleanBars(closes.get(c.yahoo) ?? []).bars;
+    // e2e6 (2026-12-25-e2e6-futures-rolls-kept-joined): the rolls found on earlier reads, laid on before today's is looked for.
+    const logged = applyKeptJoins(cleanBars(closes.get(c.yahoo) ?? []).bars, rolls?.[c.yahoo]);
+    const clean = logged.bars;
     const p = prints?.get(c.yahoo);
     // accuracy2: after the session, the previous close Yahoo gave while it traded (kept) comes before the bars.
     const prior = p && p.at != null ? futuresPrior({ bars: clean, price: p.price, priceAt: p.at, now, yahooPrev: p.prev, kept: kept?.[c.yahoo] ?? null }) : null;
     const roll = p && prior ? joinLastRoll(clean, { price: p.price, change: p.price / prior.prior - 1 }) : null;
     const bars = roll?.join ? roll.bars : clean;
     const changes = changesFrom(bars);
-    return { id: c.id, changes: roll?.join ? { ...changes, rollJoin: roll.join } : changes, ytd: yearToDate(bars) };
+    return { id: c.id, changes: roll?.join ? { ...changes, rollJoin: roll.join } : changes, ytd: yearToDate(bars), ...(logged.laid.length ? { rollsJoined: logged.laid } : {}) };
   });
 }
 
@@ -558,7 +565,9 @@ export function parseCommodityCot(json: unknown): CotRead[] | null {
   const out: CotRead[] = [];
   for (const [code, xs] of by) {
     xs.sort((a, b) => b.date.localeCompare(a.date));
-    const [a, b] = xs;
+    const [a, prev] = xs;
+    // e2e6: "on the week" only against the report exactly seven days before (a missed week is not a week's change).
+    const b = prev && Date.parse(`${a.date}T00:00:00Z`) - Date.parse(`${prev.date}T00:00:00Z`) === 7 * 86_400_000 ? prev : undefined;
     const below = xs.filter((x) => x.mm < a.mm).length;
     out.push({
       code,
