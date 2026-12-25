@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "UI/UX round 2, the last: Today leads with Best plays only, untested calls drawn quieter with one Untested tag, one verdict on the market page",
+    changes: [
+      { kind: "feature", text: "Today opens its buy answers with a Best plays card that shows only signals that earned a place; today it says plainly that nothing has, and links to the open buying windows under it. (uiux9)" },
+      { kind: "fix", text: "A call whose rule is not tested yet (\"LEANS UP strong\") is now drawn quieter, with an \"Untested\" tag, on Today, in the lists, on market pages and on Undervalued; tested calls keep the bold badge. (uiux9)" },
+      { kind: "fix", text: "A market page shows one verdict at the top; the Signal card repeats it once at the same size, and the model rating sits under \"Other reads\" with its test status. (uiux9)" },
+      { kind: "fix", text: "On a market page, the Screener and Bets, the page's own name and answer now come before the How-to-read row and the Signals strip. (uiux9)" },
+      { kind: "fix", text: "Lighter pages: Explosive's research loads only when opened, and on a phone Today and Under $10 start their longest lists folded, with one tap to show all. (uiux9)" },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Props cards show a stale season record, Volume spikes keep partial days",
     changes: [
       { kind: "fix", text: "A Props card says when a player's season record is behind, instead of using it as if it were current." },
