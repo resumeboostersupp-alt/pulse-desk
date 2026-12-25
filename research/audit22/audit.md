@@ -163,8 +163,9 @@ processes (the pacer paces one process). Upgrade 2 records the refused shape fro
 9. **Both amendments came before the code**, each in its own commit with a test-ledger row "running" and its
    expected answer. The test-ledger, test-list and test-figures tests passed after each commit, 23 of 23 normally and
    with the clock-ahead import.
-10. **audit21's test follows the field record to its new place.** Its grep for the one-set field row now reads
-    audit22/record-rows.ts. The one-set branch is still there for one set and no known size.
+10. **audit20's and audit21's tests follow the record to its new form.** audit21's grep for the one-set field row now
+    reads audit22/record-rows.ts, where the one-set branch is kept for one set and no known size. audit20's grep for the
+    ladder row now reads `ladderLogRow(recordLadder(gap.live))`. Their figure tests are unchanged and pass.
 11. **One no-real-fetch suite for the round** (scripts/audit22-suite.test.mjs runs src/lib/audit22/audit22.test.ts; the
     child env drops NODE_TEST_CONTEXT). It has 12 tests. None reads a live state or assumes another round's merge.
 
@@ -195,7 +196,8 @@ Each part has at least two upgrades:
     check after the deploy. A field entry has `overCap: null`.
 - `/api/collect?only=lanes-check&windows=8&since=2026-12-24T10:02:46Z&takeovers=7` should print the
   refusal windows (02:00Z, 05:00Z and 07:00Z on 12-25) with `backOffWhy` "bets: an exchange refused a request" until they leave the window, and `reEnable.ok: true` once
-  they do, with no new refusal. `jobs.sinceOn.undeclaredHosts` should add no new (warm feeds, clerk.house.gov)
+  they do, with no new refusal. If weak8's lanes change has landed (a refusal clause read as the exchange's pause), they
+  replay degraded instead. `jobs.sinceOn.undeclaredHosts` should add no new (warm feeds, clerk.house.gov)
   requests after the deploy.
 
 ## Owner questions
