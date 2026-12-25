@@ -10864,6 +10864,61 @@
       "costs": "No outside request: the Chicago Fed table is already read twice a day by src1's reader (when switched on). About one read of the crowd rows per warm turn; at most a few inserts a day (Kalshi lists 4 to 8 rungs a month).",
       "display": "No page change: the chance is not shown as this site's until this test passes. The record page lists the kind like any forward record.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-25-src2-cflmi-unemployment-chance-forward' (running)."
+    },
+    {
+      "id": "2026-12-25-e2e4-squeeze-chart-by-session",
+      "registered": "2026-12-25",
+      "registeredAt": "2026-12-25T09:40Z",
+      "family": "e2e4-2026-12-25",
+      "planItem": "e2e4 (data and formulas end to end, round 4; owner 2026-12-24 \"upgrade our data and formulas ... focusing on the weaknesses each time\"), ranked item 1 of research/e2e3/audit.md: the squeeze watch's chart parts above20 and up5 count by position in the stored closes (squeeze.ts above20At, up5At), so '5 sessions' is 6 when a session is missing from the closes (research/e2e2/audit.md, pipeline 6). A NEW version of those two parts, written beside the running records; squeeze-v1 (2026-12-07-squeeze-watch-forward), squeeze-v2 (2026-12-07-squeeze-v2-forward) and squeeze-v3 (2026-12-08-squeeze-v3-forward) stay exactly as registered.",
+      "claim": "Descriptive (no pass or fail). Version s1 of two squeeze chart parts, counted by NYSE session (src/lib/nyse-calendar.ts previousSession): ABOVE20_S = the close of session D above the mean of the closes of the 20 NYSE sessions ending at D, read only when the stored closes hold each of those 20 sessions, in order, with no other day between; UP5_S = D's close at least 10% above the close of the 5th NYSE session before D, read only when the stored closes hold each of the 6 sessions D-5..D in order. Otherwise the part is not read (null); a close is never worked out for a missing session. The arithmetic is otherwise that of above20At and up5At.",
+      "why": "A part counted across a missing session measures a different span from the one its words name ('above its 20-session average', 'up 10%+ in 5 sessions'). How often that happens on the live rows is not known; this record measures it before any registered version's inputs are changed.",
+      "data": "Forward only, from the first session the code is deployed. INPUTS, from the store only (no new host or request): the same closes the v1 record reads for D, with their days: the Explosive board's charted rows (kv 'explosive-board', the board's daily chart read; a board built before the deploy carries no session parts, which are then not read) and the Under $10 chart digests (kv 'cheap-context', the last 30 [day, close] pairs).",
+      "procedure": "Each session D, in the same write window and from the same record view as squeeze-v1's record of D (collectSqueezeWatch, after the sig3 report rule), one row of kind 'squeeze-sessions-day' (subject 'day', slot D, on conflict nothing): for every stock squeeze-v1 scores on D, [symbol, list ('explosive' or 'under10'), above20 by position, ABOVE20_S, up5 by position, UP5_S, v1 setup score as recorded, v1 setup score with ABOVE20_S in place of above20 (null when ABOVE20_S is not read)], and the session's counts: rows, each part's agree / differ / not-read-by-session, and the stocks whose watch call (score at least 2.5) would change.",
+      "test": "None. Read once after 20 written sessions (or on 2027-02-15 if fewer): per list (explosive, under10), the share of scored rows where each part differs or is not read by session, and the watch calls that would change.",
+      "passRule": "None: a descriptive record. It decides nothing about squeeze-v1, v2 or v3, which keep their parts as registered. If either list's share of rows whose ABOVE20_S or UP5_S differs from (or is not read beside) the position count is above 2%, the next round proposes a registered new version of the squeeze records' inputs with its own expected answer; at or below 2%, the position count stands and the record says so.",
+      "expected": "EXPECTED ANSWER, written first: (1) Explosive board rows: the session parts differ from, or are not read beside, the position parts on under 2% of scored rows (Yahoo's chart answer holds the sessions the batched answer drops, and pipeline10 fills that series); (2) Under $10 digest rows: under 2% as well if the digest's answer holds every session, otherwise 2% to 20% (about 1 close in 100 is a halfway close the batched answer leaves out, so a 20-session window misses one about 18% of the time); (3) the watch call changes for under 0.5% of scored rows.",
+      "kill": "The two definitions, the 20 and 5 session spans and the 2% line are fixed at this entry; any change is a new entry.",
+      "costs": "None: no request; one estimates row a session.",
+      "display": "No page change. The squeeze panels keep showing the position-counted parts squeeze-v1 records.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-25-e2e4-squeeze-chart-by-session' (descriptive record).",
+      "entered": "2026-12-25 by the e2e4 builder, alone in its commit with its test-ledger mapping, before the code."
+    },
+    {
+      "id": "2026-12-25-e2e4-sec-ttm-same-twelve-months",
+      "registered": "2026-12-25",
+      "registeredAt": "2026-12-25T09:40Z",
+      "family": "e2e4-2026-12-25",
+      "amends": "the twelve months' figures of a kept SEC copy (src/lib/outside/sec-facts.ts parseFundamentals ttm; src/lib/value/score.ts ttmOperatingIncome) as the ELIGIBLE and YIELDS lines of 2026-12-14-value1-value-score-forward read them ('twelve months of revenue above 0', 'twelve months' net income / operating income / revenue / operating cash flow - capital spending'), and through the Undervalued list's rows the covered entries below. Changes no pass rule, line, cost, placebo, horizon, cell, multiple-testing family or judging date.",
+      "owner": "\"upgrade our data and formulas ... end to end and implement any upgrades and fixes focusing on the weaknesses each time\" (2026-12-24); focus G4, data and formulas correct end to end (2026-12-25).",
+      "defect": [
+        "When the newest four quarters are four in a row, each twelve-month figure is their sum, and a figure that any one of the four lacks is 'not known' (sec-facts.ts, the sum in parseFundamentals). The fiscal year's own filed figure is not used even when the four quarters are exactly that fiscal year (the newest quarter ends on the fiscal year's end). A company can then leave the Undervalued list with 'no revenue in the last twelve months' or lose a yield while its 10-K states the figure for those same twelve months (research/e2e2/audit.md, pipeline 7).",
+        "How many kept copies this affects has not been read: GET /api/collect?only=audit1&family=e2e4&step=ttm-corpus (added with this amendment, read only) counts it over every kept copy."
+      ],
+      "rule": [
+        "1. Only when the newest four quarters are four in a row (as now) AND the newest of them ends within 7 days of the newest fiscal year's end: a twelve-month figure (revenue, net income, diluted earnings a share, operating cash flow, free cash flow, operating income) that any of the four quarters lacks is the fiscal year's filed figure, when the year has it. The figure is then marked as from the fiscal year (ttm.fromYear lists it).",
+        "2. Otherwise unchanged: a figure a quarter lacks stays not known. No twelve months are put together from a fiscal year and quarters of another span, and no figure is worked out from its neighbours.",
+        "3. A figure the four quarters all hold is never replaced, even when it differs from the year's."
+      ],
+      "coversNamed": [
+        "2026-12-14-value1-value-score-forward",
+        "2026-12-20-value1-value-score-forward-december-marks",
+        "2026-12-20-value1-value-score-forward-common-shares-only",
+        "2026-12-20-screener3-opportunities-forward",
+        "2026-12-21-screener4-best-buys-forward",
+        "2026-12-21-ratings2-undervalued-sell-other-listings",
+        "2026-12-21-learn8-rating-base-rates"
+      ],
+      "coversByCode": [
+        "src/lib/outside/sec-facts.ts",
+        "src/lib/value/score.ts"
+      ],
+      "expected": "EXPECTED ANSWER, written first (before the corpus route was read): over every kept SEC copy whose twelve months are four quarters, 0.2% to 3% gain at least one figure by rule 1, and under 1% gain revenue (most lacking figures are in quarters whose fiscal year is not the newest four quarters, which rule 2 leaves alone). Fewer than 10 stocks join the Undervalued list's eligible pool on the first build after the deploy.",
+      "effective": "the first Undervalued build after this code is deployed (the rule reads the kept copies' own quarters and years, so a copy parsed before the deploy is read by it too). No recorded list, mark, entry or grade is rewritten or re-scored; a list already built for a session keeps its rows.",
+      "unchanged": "every rule, line, band, benchmark, cost, pass bar and judging date of the covered entries, and every other rule and reporting duty of the amended ones. No covered test's result was read for this amendment.",
+      "mustAlsoReport": "when a covered record is judged: how many of its sessions were formed before this amendment took effect, and how many of its names held a figure from the fiscal year by rule 1 (the ttm-corpus route lists them).",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-25-e2e4-sec-ttm-same-twelve-months' (an amendment of the covered entries; no verdict of its own).",
+      "entered": "2026-12-25 by the e2e4 builder, alone in its commit with its test-ledger mapping, before the code."
     }
   ]
 }
