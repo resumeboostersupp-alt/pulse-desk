@@ -165,7 +165,7 @@ function LockedItem({ row, only }: { row: LockedRow; only?: string }) {
             {!only || row.venue === "both" ? <span className="text-xs text-muted">{VENUE[row.venue] ?? row.venue}</span> : null}
           </span>
           {row.url ? (
-            <a href={row.url} target="_blank" rel="noreferrer" className="mt-1 block text-sm font-medium leading-snug hover:underline">
+            <a href={row.url} target="_blank" rel="noreferrer" className="row-title mt-1 text-sm font-medium leading-snug hover:underline">
               {row.title}
             </a>
           ) : (
@@ -231,7 +231,7 @@ function DisagreePanel({ part, only }: { part: DisagreePart; only?: string }) {
               <li key={`${g.venue}-${g.event}-${g.outcome}-${g.source}-${i}`} className="px-4 py-3 sm:px-5">
                 <span className="flex items-start justify-between gap-3">
                   <span className="min-w-0">
-                    <a href={g.url} target="_blank" rel="noreferrer" className="block text-sm text-muted hover:underline">
+                    <a href={g.url} target="_blank" rel="noreferrer" className="row-title text-sm text-muted hover:underline">
                       {g.event}
                     </a>
                     <span className="mt-0.5 block font-semibold leading-snug">

@@ -15,7 +15,7 @@ export function NflStandings({ core, readAt, onTeam }: { core: NflCore; readAt: 
   const picture = playoffPicture(core.teams);
   const anyTie = picture.some((p) => p.seeds.some((s) => s.tieNote));
   const TeamBtn = ({ t }: { t: string }) => (
-    <button type="button" className="min-h-8 underline-offset-2 hover:underline" onClick={() => onTeam(t)}>{t}</button>
+    <button type="button" className="cell-tap underline-offset-2 hover:underline" onClick={() => onTeam(t)}>{t}</button>
   );
   return (
     <section className="rounded-xl border border-border bg-surface">

@@ -1488,4 +1488,15 @@ html[data-reading="detailed"] .unusual-table {
     min-width: 2.75rem;
     margin-block: -0.375rem;
   }
+  /* tabs44: one rule for a link that is a row's title (a bet's question, a record's market, a section's "Companies
+     tied to" line). Those were 16 to 38 px tall on a phone (bets/all "2028 Democratic presidential nominee…" 268x37,
+     polymarket/record "Fed Decision in January?" 170x18, live check 51689189383). The link becomes a full-width flex
+     row at least 44 px tall with its words centred; the negative margin keeps a one-line row near its old height.
+     A link whose words and arrow must stay on one run keeps them in one inner span. */
+  main .row-title {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    margin-block: -0.25rem;
+  }
 }

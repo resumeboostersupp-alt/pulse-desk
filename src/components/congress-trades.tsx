@@ -449,7 +449,7 @@ function TradeItem({ v, live, spy, thisYear, lean, leanAsOf, onMember, onTicker,
     <li className={`border-t border-border py-2 first:border-t-0 ${className}`}>
       <p className="text-sm">
         {v.bioguide && onMember ? (
-          <button type="button" className="text-left font-medium underline decoration-dotted max-sm:py-1" onClick={() => onMember(v.bioguide!)}>
+          <button type="button" className="cell-tap text-left font-medium underline decoration-dotted" onClick={() => onMember(v.bioguide!)}>
             {p.who}
           </button>
         ) : (
@@ -506,13 +506,13 @@ function TradeItem({ v, live, spy, thisYear, lean, leanAsOf, onMember, onTicker,
         {v.late != null && <span className="text-fg"> · {v.late} {v.late === 1 ? "day" : "days"} past the {LEGAL_DAYS}-day limit</span>}
         {v.description && v.who !== "managed" && <span title={v.description}> · “{v.description.length > 80 ? `${v.description.slice(0, 78)}…` : v.description}”</span>}
         {" · "}
-        <a className="underline max-sm:inline-block max-sm:py-1.5" href={v.pdf} target="_blank" rel="noreferrer noopener">
+        <a className="cell-tap underline" href={v.pdf} target="_blank" rel="noreferrer noopener">
           report
         </a>
         {v.ticker && onOpen && (
           <>
             {" · "}
-            <button type="button" className="underline max-sm:py-1.5" onClick={() => onOpen(v.ticker!)}>
+            <button type="button" className="cell-tap underline" onClick={() => onOpen(v.ticker!)}>
               chart
             </button>
           </>
@@ -911,7 +911,7 @@ function StockDetail({ ticker, onMember, onOpen, onClose }: { ticker: string; on
                   <tr key={m.key} className="border-t border-border align-top">
                     <td className="py-1.5 pr-2">
                       {m.bioguide ? (
-                        <button type="button" className="text-left underline decoration-dotted" onClick={() => onMember(m.bioguide!)}>
+                        <button type="button" className="cell-tap text-left underline decoration-dotted" onClick={() => onMember(m.bioguide!)}>
                           {m.name}
                         </button>
                       ) : (

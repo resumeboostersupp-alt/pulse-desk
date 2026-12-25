@@ -123,9 +123,9 @@ export function NflGamePage({ view, m, onBack, onTeam }: { view: NflDeskView; m:
         <div className="min-w-0">
           <p className="text-xs uppercase tracking-wider text-muted">Game page · {core.season} week {m.week}{m.div ? " · division game" : ""}</p>
           <h2 className="text-lg font-semibold">
-            <button type="button" className="underline-offset-2 hover:underline" onClick={() => onTeam(m.away.team)}>{away?.name ?? m.away.team}</button>
+            <button type="button" className="cell-tap underline-offset-2 hover:underline" onClick={() => onTeam(m.away.team)}>{away?.name ?? m.away.team}</button>
             {m.neutral ? " vs " : " at "}
-            <button type="button" className="underline-offset-2 hover:underline" onClick={() => onTeam(m.home.team)}>{home?.name ?? m.home.team}</button>
+            <button type="button" className="cell-tap underline-offset-2 hover:underline" onClick={() => onTeam(m.home.team)}>{home?.name ?? m.home.team}</button>
           </h2>
           <p className="text-xs text-muted" suppressHydrationWarning>{kickoffText(m.kickoff)} (your time) · {m.stadium || "–"}{m.neutral ? " (neutral site)" : ""}</p>
         </div>

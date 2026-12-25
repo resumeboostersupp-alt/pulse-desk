@@ -591,9 +591,11 @@ function TestsSection({ register, onRetry }: { register: Loaded<RegisteredTest[]
     </button>
   ) : null;
 
+  // tabs44: the three read sections hold 40rem on a phone while they read (130 px, then 1,127 to 4,702 px: the page's
+  // footer line was pushed off the screen, model/forward, model/sources and model/tests 0.068 each, live check 51689189383).
   if (register === undefined)
     return (
-      <Panel id="model-tests" label="What has passed, and what has not">
+      <Panel id="model-tests" label="What has passed, and what has not" className="max-sm:min-h-[40rem]">
         <PanelHeader eyebrow="3 · Tests" title="What has passed, and what has not" />
         <Status kind="loading">Reading the register of tests…</Status>
       </Panel>
@@ -725,7 +727,7 @@ function TrackSection({ model, onRetry }: { model: Loaded<ModelRecord | null>; o
   const title = "Every source's track record";
   if (model === undefined)
     return (
-      <Panel id="model-sources" label={title}>
+      <Panel id="model-sources" label={title} className="max-sm:min-h-[40rem]">
         <PanelHeader eyebrow="4 · Sources" title={title} />
         <Status kind="loading">Reading every source's figures…</Status>
       </Panel>
@@ -833,7 +835,7 @@ function ForwardSection({ forward, onRetry }: { forward: Loaded<OutsideRecord | 
   const title = "The forward paper record";
   if (forward === undefined)
     return (
-      <Panel id="model-forward" label={title}>
+      <Panel id="model-forward" label={title} className="max-sm:min-h-[40rem]">
         <PanelHeader eyebrow="5 · Paper record" title={title} />
         <Status kind="loading">Reading the forward record…</Status>
       </Panel>

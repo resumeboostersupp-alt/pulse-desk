@@ -109,7 +109,7 @@ function Row({ row, rank, weights, anchor, depth }: { row: ShortageRow; rank: nu
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="min-w-0">
           {rank != null && <span className="mr-2 font-mono text-xs text-muted">{rank}</span>}
-          {anchor ? <a href={`#${anchor}`} className="font-medium">{row.name}</a> : <span className="font-medium">{row.name}</span>}
+          {anchor ? <a href={`#${anchor}`} className="cell-tap font-medium">{row.name}</a> : <span className="font-medium">{row.name}</span>}
           <span className="ml-2 text-[11px] text-muted">{row.group}</span>
         </span>
         <span className="flex items-center gap-2">
@@ -138,7 +138,7 @@ function Row({ row, rank, weights, anchor, depth }: { row: ShortageRow; rank: nu
       </div>
       {companiesOf(row.id) && (
         <p className="text-xs">
-          <a href={`#companies-${companiesOf(row.id)}`} className="underline">
+          <a href={`#companies-${companiesOf(row.id)}`} className="row-title underline">
             Companies tied to {row.name.toLowerCase()}, and how their shares have moved with it
           </a>
         </p>

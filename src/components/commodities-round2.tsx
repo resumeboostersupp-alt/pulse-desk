@@ -159,7 +159,7 @@ export function CommodityOverview({ v, onPick }: { v: CommoditiesView; onPick?: 
             {shown.map((r) => (
               <tr key={r.id} className="cursor-pointer border-t border-border hover:bg-surface-2" onClick={() => go(r.id)}>
                 <td className="sticky left-0 z-10 max-w-[9rem] bg-surface py-1 pr-2 sm:max-w-none sm:whitespace-nowrap">
-                  <button type="button" className="text-left hover:underline" onClick={(e) => { e.stopPropagation(); go(r.id); }}>
+                  <button type="button" className="cell-tap text-left hover:underline" onClick={(e) => { e.stopPropagation(); go(r.id); }}>
                     {r.name}
                   </button>
                   <span className="block text-[10px] text-muted">{r.group} · {r.unit}</span>

@@ -282,7 +282,10 @@ export function ChokepointsCard() {
   const f = v === undefined ? undefined : v === null ? null : v.portwatch;
   return (
     <Panel title="Shipping chokepoints (IMF PortWatch)" intro="Ships a day through the sea lanes most trade and oil pass through, counted from satellite ship-position signals.">
-      <FeedBlock title="Transits, seven-day average" feed={f} href={PORTWATCH_PAGE}>
+      {/* tabs44: the block's place is held while it reads. "Reading…" held 41 px and the chokepoint cards landed 1,405 px
+          tall at 1440, pushing the Marketstack block below off the screen (commodities/lanes 0.11 wide, live check
+          51689189383). The hold is under the landed height at every width (one, two, three columns). */}
+      <FeedBlock title="Transits, seven-day average" feed={f} href={PORTWATCH_PAGE} hold="min-h-[60rem] xl:min-h-[80rem]">
         {(d) => (
           <div className="space-y-3">
             <ChokeCompare points={d.points} />

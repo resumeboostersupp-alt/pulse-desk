@@ -85,7 +85,7 @@ export function OutsideLedger({ only }: { only?: string }) {
                 {gaps.map((g, i) => (
                   <tr key={`${g.venue}-${g.event}-${g.outcome}-${g.source}-${i}`} className="border-t border-border align-top">
                     <td className="px-3 py-1.5">
-                      <a href={g.url} target="_blank" rel="noreferrer" className="hover:underline">
+                      <a href={g.url} target="_blank" rel="noreferrer" className="row-title hover:underline">
                         {g.event}
                       </a>
                       <span className="block text-muted">

@@ -7,7 +7,7 @@ import { PhoneList } from "@/components/ui/phone-list";
 import { View, ViewBar } from "@/components/ui/page-views";
 import { TestLink } from "@/components/ui/site-link";
 import { useEffect, useState } from "react";
-import { allBlank } from "@/lib/table-columns";
+import { allBlank, filledCount, sparseColumn } from "@/lib/table-columns";
 import { CatalystChip, EarningsWindowChip } from "@/components/catalysts";
 import { AfterHoursChip, useAfterHoursMap } from "@/components/after-hours";
 import { useServerFn } from "@tanstack/react-start";
@@ -279,11 +279,16 @@ export function ScoreboardTable({ rows, loading }: { rows: ScoreRow[] | null; lo
   // Hit rate and baseline are hidden while no test has graded a call (every row a dash): said in a line instead.
   const noHit = allBlank(list, (r) => r.hitRate);
   const noBase = allBlank(list, (r) => r.baseRate);
+  // tabs44: a hit rate on only a few tests (1 of 225 in live check 51689189383, the column 224 dashes) sits beside its
+  // graded count in the Graded cell, and the column goes.
+  const fewHit = sparseColumn(list, (r) => r.hitRate);
+  const hitCol = !noHit && !fewHit;
   return (
     <Panel id="forward-scoreboard">
       <PanelHeader eyebrow="Forward tests" title="Scoreboard">
         Every registered test that writes its calls down before the outcome, with what it has so far. A test whose store keeps no count says so in words.
         {noHit || noBase ? ` ${noHit && noBase ? "Hit rate and baseline columns are" : noHit ? "The hit rate column is" : "The baseline column is"} hidden until a test has one to show.` : ""}
+        {fewHit ? (() => { const n = filledCount(list, (r) => r.hitRate); return ` Only ${n} of ${list?.length ?? 0} tests ${n === 1 ? "has" : "have"} a hit rate yet, so it is shown beside the graded count.`; })() : ""}
       </PanelHeader>
       {!list ? (
         <p className="px-4 py-4 text-sm text-muted sm:px-5">{loading ? "Loading…" : `Not stored yet (${MISSING}).`}</p>
@@ -329,7 +334,7 @@ export function ScoreboardTable({ rows, loading }: { rows: ScoreRow[] | null; lo
                 <th className="px-2 py-2 font-medium">Registered</th>
                 <th className="px-2 py-2 text-right font-medium">Written</th>
                 <th className="px-2 py-2 text-right font-medium">Graded</th>
-                {!noHit && <th className="px-2 py-2 text-right font-medium">Hit rate</th>}
+                {hitCol && <th className="px-2 py-2 text-right font-medium">Hit rate</th>}
                 {!noBase && <th className="px-2 py-2 text-right font-medium">Baseline</th>}
                 <th className="px-2 py-2 font-medium">Judged at</th>
                 <th className="px-2 py-2 text-right font-medium">Days left</th>
@@ -352,10 +357,10 @@ export function ScoreboardTable({ rows, loading }: { rows: ScoreRow[] | null; lo
                   ) : (
                     <>
                       <td className="px-2 py-2 text-right font-mono text-xs">{count(r.firings)}{r.firings != null && r.unit ? <span className="block text-muted">{r.unit}</span> : null}</td>
-                      <td className="px-2 py-2 text-right font-mono text-xs">{r.graded == null ? <span className="font-sans text-muted" title="This record grades its rows into a separate store; its own page has the graded figures.">graded elsewhere</span> : count(r.graded)}</td>
+                      <td className="px-2 py-2 text-right font-mono text-xs">{r.graded == null ? <span className="font-sans text-muted" title="This record grades its rows into a separate store; its own page has the graded figures.">graded elsewhere</span> : count(r.graded)}{fewHit && r.hitRate != null ? <span className="block font-sans text-fg" data-hit-in-graded="">{share(r.hitRate)} hit</span> : null}</td>
                     </>
                   )}
-                  {!noHit && <td className="px-2 py-2 text-right font-mono text-xs">{share(r.hitRate)}</td>}
+                  {hitCol && <td className="px-2 py-2 text-right font-mono text-xs">{share(r.hitRate)}</td>}
                   {!noBase && <td className="px-2 py-2 text-right font-mono text-xs">{share(r.baseRate)}</td>}
                   <td className="px-2 py-2 text-xs">{r.bar ?? <span className="text-muted">its rule names no count</span>}{r.deadline ? <span className="block text-muted">or {r.deadline}</span> : null}</td>
                   <td className="px-2 py-2 text-right font-mono text-xs">{r.daysLeft == null ? <span className="font-sans text-muted">no date in its rule</span> : r.daysLeft < 0 ? "past" : r.daysLeft}</td>

@@ -489,6 +489,10 @@ export function ModelPortfolio({ live }: { live?: LivePrices }) {
       <section className="rounded-xl border border-border bg-surface p-4">
         <h2 className="text-lg font-semibold">The model stock portfolio: what the rule holds now</h2>
         <p className="mt-1 text-sm text-muted">The {MODEL_RULE.slots} stocks one fixed rule holds now, reviewed each month-end.</p>
+        {/* tabs44: the answer line's place on a phone while the portfolio is read: it landed about 253 px tall above the
+            comparison line and the fold, which were pushed down (portfolio/all and portfolio/stock 0.079 on a phone, live
+            check 51689189383). */}
+        {load === undefined && <div className="max-sm:mt-3 max-sm:min-h-[15rem]" aria-hidden="true" data-answer-held="" />}
         {history && (() => {
           // Since the month-end the rule last set its holdings: the biggest movers at the latest prices (a description).
           const m = liveBoard ? moversSince(rows, (sym) => liveMap?.[sym]?.price ?? null, 3) : null;

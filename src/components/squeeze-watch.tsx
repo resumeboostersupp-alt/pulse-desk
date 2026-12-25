@@ -486,8 +486,9 @@ function SqueezeTable({ rows, list, onOpen, sources }: { rows: SqueezeViewRow[];
             <th className={th} title={`The rebuilt score's answer (${REBUILT_ID}); the ⓘ on each row has every input.`}>Short squeeze</th>
             <th className={thR} title="FINRA consolidated short interest, by settlement date: reported positions, never estimates.">Shares short (reported)</th>
             <th className={thR}>Days to cover</th>
-            <th className={thR} title="Shares sold short (FINRA) over shares outstanding (SEC). Short interest over float is not read (no free float figure).">Short % of shares</th>
-            <th className={thR} title="FINRA daily short-sale volume over total volume, last 5 files: trading flow, NOT outstanding short positions.">Short-sale volume (5 files)</th>
+            {/* tabs44: one column for the two short shares. Apart they were 55 and 33 dashes of 63 rows (exploder/squeeze 10.7%
+                empty cells, live check 51689189383); together a cell is a dash only when neither is read. */}
+            <th className={thR} title="Shares sold short (FINRA) over shares outstanding (SEC); short interest over float is not read (no free float figure). Under it, FINRA daily short-sale volume over total volume, last 5 files: trading flow, NOT outstanding short positions.">Short % of shares<span className="block">· short-sale volume (5 files)</span></th>
             {list === "under10" && <th className={thR} title="Shares outstanding (SEC) and its change over about a year; share-offering papers (S-1, S-3, 424B) in the last year. Dilution is the #1 risk for cheap stocks.">Shares out · dilution</th>}
             <th className={th}>Stages (of 5)</th>
             <th className={thR} title="Setup score 0–6 (history entry's ARM A); the 100-point stage weights are the builder's table, untested on their own.">Score</th>
@@ -518,8 +519,14 @@ function SqueezeTable({ rows, list, onOpen, sources }: { rows: SqueezeViewRow[];
                 <div className="text-muted">{r.si ? `settled ${r.si.settlement}; seen ${dayOf(r.si.firstSeen)}` : "no FINRA row"}</div>
               </td>
               <td className="py-1.5 pr-3 text-right tabular-nums">{num(r.si?.daysToCover) ? r.si!.daysToCover!.toFixed(1) : dash}<div className="text-muted">{num(r.inputs.dtcRank) ? `${pctPlace(r.inputs.dtcRank)} pct` : ""}</div></td>
-              <td className="py-1.5 pr-3 text-right tabular-nums">{pct(r.siPctOut)}</td>
-              <td className="py-1.5 pr-3 text-right tabular-nums">{r.shortVolShare ? pct(r.shortVolShare.share, 0) : dash}<div className="text-muted">{r.shortVolShare ? "flow, not shorts held" : ""}</div></td>
+              <td className="py-1.5 pr-3 text-right tabular-nums" data-short-shares="">
+                {num(r.siPctOut) || r.shortVolShare ? (
+                  <>
+                    {num(r.siPctOut) ? pct(r.siPctOut) : <span className="text-muted">no share count</span>}
+                    {r.shortVolShare ? <div>{pct(r.shortVolShare.share, 0)} <span className="text-muted">flow, not shorts held</span></div> : null}
+                  </>
+                ) : dash}
+              </td>
               {list === "under10" && (
                 <td className="py-1.5 pr-3 text-right tabular-nums">
                   {sharesTxt(r.sharesOut?.value)} <span className={num(r.dilution?.growth) && r.dilution!.growth! >= 0.2 ? "text-down" : "text-muted"}>{signed(r.dilution?.growth)}</span>

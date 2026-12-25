@@ -153,9 +153,9 @@ export function MatchupCard({ m, weather, prices, anchored, anchoredTally, onTea
       <div className="border-b border-border px-4 py-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-base font-semibold">
-            <button type="button" className="underline-offset-2 hover:underline" onClick={() => onTeam(m.away.team)}>{m.away.team}</button>
+            <button type="button" className="cell-tap underline-offset-2 hover:underline" onClick={() => onTeam(m.away.team)}>{m.away.team}</button>
             {m.neutral ? " vs " : " at "}
-            <button type="button" className="underline-offset-2 hover:underline" onClick={() => onTeam(m.home.team)}>{m.home.team}</button>
+            <button type="button" className="cell-tap underline-offset-2 hover:underline" onClick={() => onTeam(m.home.team)}>{m.home.team}</button>
             {m.div && <span className="ml-2 text-xs font-normal text-muted">division game</span>}
           </h2>
           <p className="font-mono text-xs text-muted" suppressHydrationWarning>
