@@ -153,6 +153,12 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=src2-probe&dry=1             free sources round 2: the NWS product types, MAV's locations and one
 //                                                  GFS MOS bulletin, parsed and printed, nothing stored (src2.server.ts).
 //   /api/jobs?mode=src2-on|src2-off               switches that round's GFS MOS reader (off until the probe is ok).
+//   /api/jobs?mode=src4-gate-probe&dry=1        free sources round 4: Kalshi's archive cutoff, one archived event's
+//                                                  markets and one market's hourly candles for the props gate, at most 3
+//                                                  requests through the Kalshi queue, nothing stored (src4/gate-archive.server.ts).
+//   /api/jobs?mode=src4-gate-on|src4-gate-off     switches the props gate's archive reads (off until the probe is ok).
+//   /api/jobs?mode=src4-check&dry=1             counts only: the gate's events and units by source, and the Sleeper
+//                                                  pre-kickoff record's counts and cells; asks nothing.
 //   /api/jobs?mode=marketstack-on|marketstack-off switches the Marketstack step (marketstack.server.ts; paid plan, hard
 //                                                  stop at 97,000 requests a month counted in api_quota).
 //   /api/jobs?marketstack=probe                   at most 8 requests that say what the key can do; facts only kept.
@@ -991,6 +997,19 @@ export const Route = createFileRoute("/api/jobs")({
               return Response.json(await m.probeSrc2(), { headers: { "cache-control": "no-store" } });
             }
             return Response.json(await m.setSrc2Mode(modeArg === "src2-on"), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "src4-gate-probe" || modeArg === "src4-gate-on" || modeArg === "src4-gate-off" || modeArg === "src4-check") {
+            // Free sources round 4 (2026-12-25): the dry probe asks Kalshi's archive at most 3 times and stores nothing;
+            // the switch is one kv row; the check reads counts only. Inside the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/src4/gate-archive.server")]);
+            const sql = await getSql();
+            if (modeArg === "src4-gate-probe" || modeArg === "src4-check") {
+              if (params.get("dry") !== "1") return Response.json({ ok: false, note: "runs only as dry=1 (it stores nothing)" }, { status: 400 });
+              return Response.json(modeArg === "src4-gate-probe" ? await m.probeGateArchive(sql) : await m.src4Check(sql), { headers: { "cache-control": "no-store" } });
+            }
+            return Response.json(await m.setGateArchive(sql, modeArg === "src4-gate-on"), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "marketstack-on" || modeArg === "marketstack-off") {
             const [{ getSql }, { setMarketstackMode }] = await Promise.all([import("@/lib/db"), import("@/lib/marketstack.server")]);
