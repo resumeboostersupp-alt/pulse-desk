@@ -63,13 +63,17 @@ export type OppsPage = {
   ownCostLine?: string | null;
   /** sig7: [left-out class, the class kept] for companies with more than one class among the BUYs. */
   oneClass?: Array<[string, string]>;
+  /** sig13: blank-check listings in the trust band, not read and left out (sorted symbols). */
+  trustBand?: string[];
 };
 /** The page: the first 100 tradable names and the first 40 that are not, in the registered order. */
 export async function opportunitiesPage(sql: Sql, now: number = Date.now()): Promise<OppsPage> {
   const last = lastClosedSession(now, 15);
   const got = await readOppInputs(sql, last);
+  // sig13 (2026-12-25-sig13-blank-check-trust-band): trust-band blank-check listings are not read.
+  const trust = (await import("./sig13/trust-band.ts")).leaveOutTrustBand(got.inputs);
   // sig7 (2026-12-24-sig7-one-class-per-company): one share class per company, the most liquid kept.
-  const one = await (await import("./sig7/one-class.server.ts")).oneClassOf(sql, got.inputs);
+  const one = await (await import("./sig7/one-class.server.ts")).oneClassOf(sql, trust.kept);
   const ranked = rankOpps(one.kept);
   const byEvidence: Record<string, number> = {};
   for (const o of ranked) if (o.tradable) byEvidence[String(o.evidence)] = (byEvidence[String(o.evidence)] ?? 0) + 1;
@@ -81,6 +85,7 @@ export async function opportunitiesPage(sql: Sql, now: number = Date.now()): Pro
     valueAsOf: got.valueAsOf, laggardAsOf: got.laggardAsOf, record: r?.summary ?? null, recordWritten: r?.written ?? 0, firstGradeDay: r?.firstGradeDay ?? null,
     ownCostLine: oppsOwnCostLine(r?.ownCost),
     oneClass: one.dropped,
+    trustBand: trust.left,
   };
 }
 
@@ -113,7 +118,7 @@ export async function sessionCoverage(sql: Sql, last: string): Promise<{ unread:
  */
 export async function writeCountsOf(
   sql: Sql,
-  a: { at: number; buysRead: number; otherSession: number; outside: readonly string[]; oneClass: number; kept: number; coverage: import("./e2e6/write-counts.ts").Coverage | null; notTradable?: number; pool?: number },
+  a: { at: number; buysRead: number; otherSession: number; outside: readonly string[]; oneClass: number; kept: number; coverage: import("./e2e6/write-counts.ts").Coverage | null; notTradable?: number; pool?: number; trustBand?: number },
 ): Promise<import("./e2e6/write-counts.ts").WriteCounts> {
   const { WRITE_COUNTS_VERSION, outsideByOf } = await import("./e2e6/write-counts.ts");
   let outsideBy: import("./e2e6/write-counts.ts").OutsideBy | null = null;
@@ -127,7 +132,7 @@ export async function writeCountsOf(
   } else outsideBy = { marketstack: 0, longSpan: 0, notNow: 0 };
   return {
     v: WRITE_COUNTS_VERSION, at: new Date(a.at).toISOString(), buysRead: a.buysRead, otherSession: a.otherSession, outsideRecord: a.outside.length, outsideBy,
-    oneClass: a.oneClass, kept: a.kept, ...(a.notTradable != null ? { notTradable: a.notTradable } : {}), ...(a.pool != null ? { pool: a.pool } : {}), coverage: a.coverage,
+    ...(a.trustBand != null ? { trustBand: a.trustBand } : {}), oneClass: a.oneClass, kept: a.kept, ...(a.notTradable != null ? { notTradable: a.notTradable } : {}), ...(a.pool != null ? { pool: a.pool } : {}), coverage: a.coverage,
   };
 }
 
@@ -147,14 +152,17 @@ export async function writeOpps(sql: Sql, last: string, now: number): Promise<st
   const read = await readOppInputs(sql, last);
   const onDay = read.inputs.filter((x) => x.day === last);
   const outside = onDay.filter((x) => (x.reason ?? "").includes(OUTSIDE_RECORD_NOTE));
+  // sig13 (2026-12-25-sig13-blank-check-trust-band): from the first session written with it, after the rows read outside
+  // the registered data and before one class per company, trust-band blank-check listings are left out.
+  const trust = (await import("./sig13/trust-band.ts")).leaveOutTrustBand(onDay.filter((x) => !(x.reason ?? "").includes(OUTSIDE_RECORD_NOTE)));
   // sig7 (2026-12-24-sig7-one-class-per-company): from the first session written with it, one class per company.
-  const one = await (await import("./sig7/one-class.server.ts")).oneClassOf(sql, onDay.filter((x) => !(x.reason ?? "").includes(OUTSIDE_RECORD_NOTE)));
+  const one = await (await import("./sig7/one-class.server.ts")).oneClassOf(sql, trust.kept);
   const list = rankOpps(one.kept).map(recordRowOf);
   // e2e6 (2026-12-25-e2e6-record-write-counts, descriptive): what was read and what was left out, kept with the record.
-  const writeCounts = await writeCountsOf(sql, { at: now, buysRead: read.inputs.length, otherSession: read.inputs.length - onDay.length, outside: outside.map((x) => x.symbol), oneClass: one.dropped.length, kept: list.length, coverage });
+  const writeCounts = await writeCountsOf(sql, { at: now, buysRead: read.inputs.length, otherSession: read.inputs.length - onDay.length, outside: outside.map((x) => x.symbol), trustBand: trust.left.length, oneClass: one.dropped.length, kept: list.length, coverage });
   const due = new Date(Date.parse(`${last}T21:00:00Z`) + 35 * 86_400_000).toISOString();
   const got = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail)
-    values (${OPPS_KIND}, 'stocks', ${last}, ${due}::timestamptz, ${list.length}::float8, ${JSON.stringify(Object.assign({ registerId: OPPS_ID, day: last, columns: ["symbol", "evidence", "parts", "close", "liquidity", "dollarVol", "dvBasis"], oneClass: one.dropped, rows: list, valueAsOf: read.valueAsOf, laggardAsOf: read.laggardAsOf }, { writeCounts }))}::jsonb)
+    values (${OPPS_KIND}, 'stocks', ${last}, ${due}::timestamptz, ${list.length}::float8, ${JSON.stringify(Object.assign({ registerId: OPPS_ID, day: last, columns: ["symbol", "evidence", "parts", "close", "liquidity", "dollarVol", "dvBasis"], oneClass: one.dropped, trustBand: trust.left, rows: list, valueAsOf: read.valueAsOf, laggardAsOf: read.laggardAsOf }, { writeCounts }))}::jsonb)
     on conflict (kind, subject, slot) do nothing returning id`;
   return got.length ? `; opportunities record written (${list.length} BUYs)` : "";
 }

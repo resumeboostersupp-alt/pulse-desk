@@ -2,6 +2,7 @@
 // "lets continue upgrading our screener board to pick the best buys"). Today's BUYs ordered by registered evidence
 // only (rules and order in screener-best.ts, register 2026-12-21-screener4-best-buys-forward). Store only; not advice.
 import { oneClassLine } from "@/lib/sig7/one-class";
+import { trustBandLine } from "@/lib/sig13/trust-band";
 import { PhoneList } from "@/components/ui/phone-list";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -116,6 +117,7 @@ export function BestBuys({ onOpen }: { onOpen: (symbol: string, name: string) =>
           Ordered by registered evidence only: first BUYs from a rule whose test passed, then BUYs under a live registered forward test (more independent readings agreeing first), then the rest; tradable names ($1M a day or more) before the others in each group. No raw signal value orders this list.
           {view.byTier.a === 0 ? noPassedRuleNote(view.byTier.c) : ""} Not advice; no orders or sizes.
           {view.oneClass?.length ? ` ${oneClassLine(view.oneClass)}` : ""}
+          {view.trustBand?.length ? <span data-trust-band>{` ${trustBandLine(view.trustBand)}`}</span> : null}
         </p>
         <p className="mt-1 text-xs text-muted" data-best-formula>
           {bestBuysFormulaNote(learn5Results, learn8Ties)}

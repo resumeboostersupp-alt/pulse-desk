@@ -1,0 +1,12 @@
+# sig13 failing first: src/lib/sig13/ (new files only) copied onto refs/remotes/origin/main b0389344, run with scripts/no-real-fetch.mjs, 2026-12-25
+✔ classifier: the name rule AND the $9.50 to $12.50 band, edges inclusive; never a fund, an unnamed flat listing or a row with no close (0.792375ms)
+✔ check: on the 22 rows' shape the rule removes 3 from Opportunities and the wide record, 22 from the Best buys ranking, none from its pool (0.226958ms)
+✖ records: from the rule's first written session the three records leave trust-band listings out, list them and still add up (939.920375ms)
+✖ records: a row written before the rule is never rewritten; the check route says which rows were written under it and who it removes (630.732083ms)
+ℹ pass 2
+ℹ fail 2
+✖ failing tests:
+✖ records: from the rule's first written session the three records leave trust-band listings out, list them and still add up (939.920375ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /opportunities record written \(15 BUYs\)/. Input:
+✖ records: a row written before the rule is never rewritten; the check route says which rows were written under it and who it removes (630.732083ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
