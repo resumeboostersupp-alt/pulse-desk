@@ -157,8 +157,12 @@ Nothing here writes on a dry route.
 
 - failing-first: research/models3/failing-first.log (3 of 13 fail on main's files, all 13 pass on the branch).
 - node scripts/narrow-tsc.mjs: exit 0 (13 files).
-- Related tests (scripts/related-tests.mjs, 451 files, batches of 12, normally and with scripts/clock-ahead.mjs, under
-  scripts/no-real-fetch.mjs): see the hand-back report.
+- Related tests (scripts/related-tests.mjs: 451 files in 38 batches of 12, under scripts/no-real-fetch.mjs, normally
+  and with scripts/clock-ahead.mjs):
+  - before the rebase onto c837f056: 6,444 pass, 2 fail, both timing tests at load 40 to 50 (host-lease's 250 ms gap,
+    ux1's stage B replay at 5.2 s); each passed alone both ways (7 of 7, 18 of 18);
+  - after the rebase: 6,492 pass, 0 fail, both ways.
+- narrow-tsc after the rebase: exit 0.
 - Personal-information grep of the diff: 0 hits.
 
 ## Changelog lines
