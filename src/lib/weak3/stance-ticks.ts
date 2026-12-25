@@ -53,6 +53,10 @@ export type StanceMarket = {
    * stance-ticks-misses, written by the strategy step). Within a need, fewer misses ride first.
    */
   misses?: number;
+  /** weak8 (W2): the reason of the last miss (kv stance-ticks-misses), when the step recorded one. */
+  missWhy?: MissWhy;
+  /** weak8 (W2): ended, or absent from three answers: never given a free place again. */
+  gaveUp?: boolean;
 };
 
 /** weak7: a story market is kept this long after its story at most: an entry up to 24 h on, then its exit up to 26 h after that. */
@@ -63,18 +67,52 @@ export const HOLD_MS = 24 * 3_600_000;
 
 /** weak7 (W2): the strategy step's record of story markets that rode and came back without a two-sided quote. */
 export const MISSES_KEY = "stance-ticks-misses";
-export type MissStore = Record<"kalshi" | "polymarket", Record<string, [misses: number, lastAt: number]>>;
+export type MissStore = Record<"kalshi" | "polymarket", Record<string, [misses: number, lastAt: number, why?: MissWhy]>>;
+
+/**
+ * weak8 (W2, 2026-12-25): why a story market came back without a two-sided quote, from the exchange's own answer to
+ * the same request: "ended" (Kalshi closed, determined, disputed, amended, finalized or settled; Polymarket closed),
+ * "not open" (not yet trading or paused: it may open), "one-sided" (trading, one side empty), "absent" (not in the
+ * answer at all). weak7's 04:00Z 12-25 read: 119 story markets had missed before and all 31 free places went to them
+ * again, while 5 to 8 story quotes a run came back. An ended market never quotes two-sided again, so it gives its place
+ * up for good; so does one absent from three answers. The others keep weak7's fewest-misses-first order.
+ */
+export type MissWhy = "ended" | "not open" | "one-sided" | "absent";
+const KALSHI_ENDED = new Set(["closed", "determined", "disputed", "amended", "finalized", "settled"]);
+/** An answer's market (or undefined when the answer did not hold it) as a miss reason. */
+export function missWhyOf(venue: "kalshi" | "polymarket", m: Record<string, unknown> | undefined): MissWhy {
+  if (!m) return "absent";
+  if (venue === "kalshi") {
+    const st = String(m.status ?? "");
+    if (KALSHI_ENDED.has(st)) return "ended";
+    return st === "active" || st === "open" ? "one-sided" : "not open";
+  }
+  if (m.closed === true) return "ended";
+  return m.active === false ? "not open" : "one-sided";
+}
+/** Absent from this many answers in a row: given up as ended. */
+export const ABSENT_GIVE_UP = 3;
+/** Whether a miss record entry has given its place up for good. */
+export function gaveUp(e: readonly [number, number, MissWhy?] | undefined): boolean {
+  return e?.[2] === "ended" || (e?.[2] === "absent" && e[0] >= ABSENT_GIVE_UP);
+}
 
 /**
  * The record after one run (pure): each story market that rode gains a miss unless it came back two-sided, which clears
- * it; entries not asked for 50 h are dropped.
+ * it; entries not asked for 50 h are dropped. weak8: with `why` (the reason per asked id), the reason is kept with the
+ * count; "ended" stays once seen (a closed market does not reopen). Without it, weak7's two-element entries.
  */
-export function nextMisses(prev: MissStore | null | undefined, venue: "kalshi" | "polymarket", asked: readonly string[], twoSided: ReadonlySet<string>, now: number): MissStore {
+export function nextMisses(prev: MissStore | null | undefined, venue: "kalshi" | "polymarket", asked: readonly string[], twoSided: ReadonlySet<string>, now: number, why?: ReadonlyMap<string, MissWhy>): MissStore {
   const out: MissStore = { kalshi: { ...(prev?.kalshi ?? {}) }, polymarket: { ...(prev?.polymarket ?? {}) } };
   const v = out[venue];
   for (const id of asked) {
     if (twoSided.has(id)) delete v[id];
-    else v[id] = [(v[id]?.[0] ?? 0) + 1, now];
+    else {
+      const w = v[id]?.[2] === "ended" ? "ended" : why?.get(id);
+      // An absent count runs only while absent: any other answer starts the absent count again.
+      const n = w === "absent" && v[id]?.[2] !== "absent" ? 1 : (v[id]?.[0] ?? 0) + 1;
+      v[id] = w ? [n, now, w] : [n, now];
+    }
   }
   const from = now - STANCE_EXIT_WINDOW_HOURS * 3_600_000;
   for (const side of [out.kalshi, out.polymarket]) for (const [id, [, at]] of Object.entries(side)) if (!(at >= from)) delete side[id];
@@ -128,7 +166,7 @@ export function fillFreePlaces(existing: readonly string[], candidates: readonly
   const taken = new Set(existing);
   const free = Math.max(0, places - taken.size);
   if (!free) return [];
-  const usable = candidates.filter((c) => ID_OK.test(c.id) && !taken.has(c.id) && inWindow(c, now));
+  const usable = candidates.filter((c) => ID_OK.test(c.id) && !taken.has(c.id) && inWindow(c, now) && c.gaveUp !== true);
   // weak6: by need (needOf), then newest story first, except exits: the oldest first, since they leave the window first.
   // weak7: within a need, fewer misses first, so a market that keeps coming back without a two-sided quote (closed,
   // not yet open, or one-sided) gives its place to the next one instead of holding it every run.
@@ -200,7 +238,11 @@ export function placesNote(venue: string, existing: number, candidates: readonly
   const past = candidates.filter((c) => c.known < now - STANCE_TICK_HOURS * 3_600_000).length;
   const missed = candidates.filter((c) => (c.misses ?? 0) > 0).length;
   const addedMissed = candidates.filter((c) => addedSet.has(c.id) && (c.misses ?? 0) > 0).length;
-  const extra = `${past ? `; ${past} past ${STANCE_TICK_HOURS} h kept for an exit from their entry` : ""}${missed ? `; ${missed} came back without a two-sided quote before (${addedMissed} of them added again)` : ""}`;
+  // weak8: why they came back without one, when the step recorded it, and how many gave their place up for good.
+  const whys = (["ended", "not open", "one-sided", "absent"] as const).map((w) => [w, candidates.filter((c) => (c.misses ?? 0) > 0 && c.missWhy === w).length] as const).filter(([, n]) => n > 0);
+  const gave = candidates.filter((c) => c.gaveUp === true).length;
+  const whyText = whys.length ? ` (last answer: ${whys.map(([w, n]) => `${n} ${w === "ended" ? "closed or settled" : w === "absent" ? "not in the answer" : w}`).join(", ")}; ${gave} given up for good)` : "";
+  const extra = `${past ? `; ${past} past ${STANCE_TICK_HOURS} h kept for an exit from their entry` : ""}${missed ? `; ${missed} came back without a two-sided quote before (${addedMissed} of them added again)${whyText}` : ""}`;
   const needs = known ? `; ${exitDue} due an exit quote; added by need: ${byNeed[0]} entry, ${byNeed[1]} exit, ${byNeed[2]} late entry, ${byNeed[3] + byNeed[4]} already quoted${extra}` : "";
   return `${venue}: ${existing} of ${QUOTE_PLACES} places used by pairs and tracked markets; ${total != null && total > inStory ? `the newest ${inStory} of ${total}` : inStory} story markets in the last ${STANCE_TICK_HOURS} h (${inEntry} in their entry hour, ${unquoted} of them not yet quoted); ${added.length} would be added (${entryAdded} in their entry hour)${needs}`;
 }
