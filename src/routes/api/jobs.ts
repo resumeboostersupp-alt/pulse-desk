@@ -87,6 +87,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 that rule (owner YES 2026-12-25); dry unless write=1, idempotent; database window.
 //   /api/jobs?mode=models3-check                 models3: read only. The tie void's plan, the late Props injury rows, wx-ens-v1's
 //                                                 rows, the buy records' first grade sessions and the swing/spark misses.
+//   /api/jobs?mode=models4-check                 models4: read only. The Weather rows' observation trail by day, the Props rows
+//                                                 written from a current season record, the Explosive records' chart counts.
 //   /api/jobs?mode=sig6-on-time                   sig6: read-only, each buy-side forward record's slots against the cut-off
 //                                                 before the session or month its grade starts from, and session slots dated
 //                                                 on a day with no session (2026-12-24-sig6-monthly-on-time); database window only.
@@ -856,6 +858,14 @@ export const Route = createFileRoute("/api/jobs")({
               ? await (await import("@/lib/models3/tie-void.server")).tieVoidRun(sql, { write: params.get("write") === "1" })
               : await (await import("@/lib/models3/check.server")).models3Check(sql);
             return Response.json(out, { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "models4-check") {
+            // models4 (2026-12-25): the round's read-only check (counts only; src/lib/models4/check.server.ts). Store only;
+            // inside the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const { getSql } = await import("@/lib/db");
+            return Response.json(await (await import("@/lib/models4/check.server")).models4Check(await getSql()), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "sig6-on-time" || modeArg === "sig6-liquidity") {
             // sig6 (2026-12-24-sig6-monthly-on-time): were the buy-side records' rows written before the prices they are

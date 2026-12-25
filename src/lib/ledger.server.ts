@@ -219,6 +219,10 @@ async function collectCrowd(sql: Sql): Promise<string> {
     select subject, slot::text as slot, to_char(made_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as made_at, detail from estimates
     where kind = 'weather-fwd' and slot >= ${day} and made_at <= ${new Date(writeAt).toISOString()}::timestamptz`.catch(() => []);
   const ensVoicesFor = (station: string, date: string) => ensVoicesOf(fwdRows, station, date);
+  // models4: each Weather row stores its station's stored METAR read with today's reports (register
+  // 2026-12-25-models4-weather-obs-trail-read; src/lib/models4/obs-trail.ts): the same kv read as above, nothing after
+  // the write, no chance changed.
+  const { obsTrailOf } = await import("@/lib/models4/obs-trail");
   for (const city of await loadWeather().catch(() => [])) {
     for (const forecast of city.days) {
       const obs = obsChallenger(city, metarKv.rows.find((m) => m.station === city.station) ?? null, metarKv.at, writeAt);
@@ -228,11 +232,12 @@ async function collectCrowd(sql: Sql): Promise<string> {
       if (forecast.settled || forecast.day <= city.today) continue;
       const nws = nwsChallenger(city, forecast, writeAt);
       const ens = ensChallenger(city, forecast, ensVoicesFor(city.station, forecast.day), writeAt);
+      const trail = obsTrailOf(metarKv.rows.find((m) => m.station === city.station) ?? null, metarKv.at, writeAt);
       for (const row of forecast.rows) {
         // Only an agreed price is written down for grading; a wide quote is not one. audit14: each row names when its
         // forecast and its station correction were read (the board keeps both between reads: audit14/weather-inputs.ts).
         if (row.loose || !soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
-        rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Weather", title: `${city.place} ${city.kind}, ${forecast.day}`, label: row.label, ours: row.ours, oursRaw: row.oursRaw ?? null, correctedBy: city.shift != null ? "cli-store" : null, forecastAt: city.inputs?.forecastAt ?? null, correctionAt: city.inputs?.correctionAt ?? null, hoursLeft: hoursTo(row.closes!), b: sayFor("Weather").b, oneWinner: true, priceAt: city.readAt ?? null, ...(obs.rows.get(row.ticker) ?? { oursObs: null }), ...(nws.rows.get(row.ticker) ?? { oursNws: null }), ...(nws.rows.has(row.ticker) ? {} : { oursNwsWhy: nws.why ?? "no range for this contract" }), nwsV: models1Params.weather.version, ...ensFields(ens, row.ticker) })]);
+        rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Weather", title: `${city.place} ${city.kind}, ${forecast.day}`, label: row.label, ours: row.ours, oursRaw: row.oursRaw ?? null, correctedBy: city.shift != null ? "cli-store" : null, forecastAt: city.inputs?.forecastAt ?? null, correctionAt: city.inputs?.correctionAt ?? null, hoursLeft: hoursTo(row.closes!), b: sayFor("Weather").b, oneWinner: true, priceAt: city.readAt ?? null, ...(obs.rows.get(row.ticker) ?? { oursObs: null }), ...(nws.rows.get(row.ticker) ?? { oursNws: null }), ...(nws.rows.has(row.ticker) ? {} : { oursNwsWhy: nws.why ?? "no range for this contract" }), nwsV: models1Params.weather.version, ...ensFields(ens, row.ticker), ...trail })]);
       }
     }
   }

@@ -1,0 +1,13 @@
+# models4 failing-first: src/lib/models4/models4.test.ts run on origin/main b95451bd with only src/lib/models4/ added (2026-12-25 10:21Z)
+# node --experimental-strip-types --test src/lib/models4/models4.test.ts (under scripts/no-real-fetch.mjs)
+✖ the METAR read keeps today's temperatures, oldest first, in minutes after the climate day's start
+✖ the Weather tab's live view leaves the stored temps out; the rest is unchanged
+✔ a Weather row's trail: the station's stored read, never one made after the write
+✖ the ledger writes the trail on every Weather row, from the one stored METAR read, and the trail never reads a price
+ℹ tests 4
+ℹ pass 1
+ℹ fail 3
+# (the check-route test was added after this run; it is new code with no counterpart on main)
+# Track patches, each run the same way on origin/main with and without its source change:
+#   models4-explosive-record-why.patch: 2 of 9 fail without the source change, 9 of 9 pass with it
+#   models4-swing2-why.patch: 1 of 7 fails without the source change, 7 of 7 pass with it
