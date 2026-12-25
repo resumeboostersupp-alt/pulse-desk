@@ -16,7 +16,7 @@ import { collectorDeadline, planStep, quarterHour, runState, stepDeadline, stepO
 import { claimRun, finishRun, holderName } from "@/lib/run-lock";
 import { windowStart } from "@/lib/retention";
 import { crowdBandsDaily, crowdBandsLast, crowdPaired, kindCounts, screenTallySql, type BandCell, type KindCount } from "@/lib/ledger-sql";
-import { SPIKE_KINDS, SPIKE_MOVE, SPIKE_VOLUME, spikeAt, type VolBar } from "@/lib/volume";
+import { SPIKE_KINDS, SPIKE_MOVE, SPIKE_VOLUME, spikeAt } from "@/lib/volume";
 import { lastFullMonth } from "@/lib/buy-window";
 import { entryLevels, entryVol, exitLevels, ENTRY_HORIZON, type DayBar } from "@/lib/entry";
 import { entryResults } from "@/lib/entry-results";
@@ -1043,18 +1043,10 @@ async function collectSpikes(sql: Sql): Promise<string> {
     await Promise.all(moved.slice(i, i + 8).map(async ({ symbol }) => {
       try {
         const result = ((await getJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=3mo`, 15000)) as { chart?: { result?: Array<{ timestamp?: number[]; indicators?: { quote?: Array<{ close?: Array<number | null>; high?: Array<number | null>; low?: Array<number | null>; volume?: Array<number | null> }> } }> } }).chart?.result?.[0];
-        const q = result?.indicators?.quote?.[0];
-        const bars: VolBar[] = [];
-        let at = -1;
-        (result?.timestamp ?? []).forEach((stamp, k) => {
-          const c = q?.close?.[k];
-          const h = q?.high?.[k];
-          const l = q?.low?.[k];
-          const v = q?.volume?.[k];
-          if (c == null || h == null || l == null || v == null || !(c > 0)) return;
-          bars.push({ c, h, l, v });
-          if (new Date(stamp * 1000).toISOString().slice(0, 10) === meta.day) at = bars.length - 1;
-        });
+        // e2e2: bars kept and checked by session (e2e2/spike-bars.ts): a session missing inside the window gives no
+        // reading, never one counted across it.
+        const { spikeBarsOf } = await import("./e2e2/spike-bars.ts");
+        const { bars, at } = spikeBarsOf(result?.timestamp ?? [], result?.indicators?.quote?.[0], meta.day);
         read += 1;
         if (at < 0) return;
         const day = spikeAt(bars, at);

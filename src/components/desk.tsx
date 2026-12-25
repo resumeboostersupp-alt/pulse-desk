@@ -169,6 +169,7 @@ import { loadPortfolio, type PortfolioNow } from "@/lib/portfolio.functions";
 import { portfolioResults } from "@/lib/portfolio-results";
 import { recommendEvent, type Recommendation } from "@/lib/recommend";
 import { loadProps, type PropBoard } from "@/lib/props.functions";
+import { seasonBehindText } from "@/lib/models2/season-age";
 import { propsResults } from "@/lib/props-results";
 import { loadWeather, type WeatherCity } from "@/lib/weather.functions";
 import { decidedLine, leadDay, splitDecided } from "@/lib/weather-days";
@@ -6251,6 +6252,7 @@ function PropsPage({ board }: { board: PropBoard | null }) {
           }}
         />
         {board && board.throughWeek > 0 && <p className="mt-2 text-xs text-muted">Player histories run through week {board.throughWeek}. {board.contracts.toLocaleString("en-US")} contracts with a tight quote are open.</p>}
+        {board && seasonBehindText(board.seasonBehind, board.throughWeek) && <p className="mt-1 text-xs text-down">{seasonBehindText(board.seasonBehind, board.throughWeek)}</p>}
       </section>
       <PickScore group="Props" />
       <Suspense fallback={<PartLoading name="Player props" rows={8} />}><PropsBook /></Suspense>
