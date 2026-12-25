@@ -38,7 +38,7 @@ export function firstGradeRow(day: string, detail: { top?: Top[]; pool?: unknown
   };
 }
 
-export async function bestFirstGrade(sql: Sql) {
+export async function bestFirstGrade(sql: Sql, now: number = Date.now()) {
   const [spy] = await sql<{ day: string | null }>`select max(day)::text as day from closes_daily where symbol = 'SPY'`;
   const stored = spy?.day ? String(spy.day).slice(0, 10) : null;
   // audit19 (sig5 found it): the NEWEST ten recorded sessions, shown oldest first. "order by slot limit 10" read the first
@@ -61,10 +61,28 @@ export async function bestFirstGrade(sql: Sql) {
   }
   const [card] = await sql<{ value: unknown }>`select value from kv where key = 'screener4-best-card'`;
   const c = card ? asJson<{ cells?: Record<string, { sessions: number }>; ownCost?: unknown }>(card.value) : null;
+  // sig11 (G2): each session whose 5-session close is stored, as its first grade reads (sig11/first-read.ts): the grade,
+  // the placebo, the pool's base rate, and the card's words. Read-only.
+  const firstRead = await (async () => {
+    const fr = await import("../sig11/first-read.ts");
+    const { spyOn } = await import("../screener-forward.server.ts");
+    const reads = [];
+    for (const r of days) {
+      const day = String(r.slot).slice(0, 10);
+      const h5 = sessionAfter(day, 5);
+      const d = asJson<import("../screener-best.ts").BestDetail>(r.detail);
+      if (!stored || h5 > stored || !d.top?.length) continue;
+      const closes = await labelCloses(sql, [...new Set([...d.top.map((t) => t[0]), ...(d.pool ?? []).map((p) => p[0])])], day, h5);
+      const spy = await spyOn(sql, [day, h5]);
+      reads.push(fr.firstReadOf({ ...d, day, pool: d.pool ?? [] }, h5, closes, [spy.get(day) ?? null, spy.get(h5) ?? null], (outs.get(day) as import("../screener-best.ts").BestOutcome | undefined) ?? null));
+    }
+    const sessions = Object.fromEntries(Object.entries(c?.cells ?? {}).map(([h, x]) => [h, x.sessions]));
+    return { sessions: reads, card: fr.cardRead(sessions, new Date(now).toISOString().slice(0, 10)) };
+  })().catch((e: unknown) => ({ error: e instanceof Error ? e.message.slice(0, 120) : "unknown" }));
   // sig9 (G2): every buy record's grade path, read-only (sig9/grade-paths.server.ts): its next grade day and state.
   const paths = await (await import("../sig9/grade-paths.server.ts")).gradePaths(sql).catch((e: unknown) => ({ error: e instanceof Error ? e.message.slice(0, 120) : "unknown" }));
   return {
-    ok: true as const, registerId: "2026-12-21-screener4-best-buys-forward", stored, rows, paths,
+    ok: true as const, registerId: "2026-12-21-screener4-best-buys-forward", stored, rows, paths, firstRead,
     card: c ? { sessions: Object.fromEntries(Object.entries(c.cells ?? {}).map(([h, x]) => [h, x.sessions])), ownCost: c.ownCost ?? null } : null,
     note: `${rows.length} recorded sessions read, ${rows.filter((x) => x.graded).length} graded at 5 sessions; SPY stored through ${stored ?? "none"}. Read-only.`,
   };
