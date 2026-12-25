@@ -11097,6 +11097,35 @@
       "costs": "No outside request: Sleeper's lists and players file are already read by src1's reader (24 + 1 requests a day). A few database reads per src1 turn; at most about 60 inserts per game window.",
       "display": "No page change: the record is descriptive and adds no chance. The record page lists the kind like any forward record.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-25-src4-sleeper-props-pre-kickoff-forward' (running)."
+    },
+    {
+      "id": "2026-12-25-audit24-bar-volume-gaps",
+      "registered": "2026-12-25",
+      "registeredAt": "2026-12-25T15:50Z",
+      "planItem": "audit24 data (round 13 of 40; audit23's ranked list item 4, from e2e5's trace of the squeeze watch's volume part). Descriptive count (no pass or fail), entered before the code that counts it and before any count is read.",
+      "claim": "Descriptive only: how often a stored stock chart lacks an NYSE session inside its own span, and how often its newest bar is older than the session its read was for.",
+      "why": "The stock bar parser (src/lib/breakout-rules.ts parseYahooBars, equity kind) drops a whole bar whose volume Yahoo left empty, even with a good close; cheap-context.ts parseChart drops the same bars. Every rule counted by bar then reads across the missing session, and a dropped session D leaves D unread. These bars feed registered records (breakout rules forward, the Explosive board v1 and v2, explosive H2, H3 and H5 forward, squeeze v1, v2 and v3). Nobody has counted how often it happens.",
+      "data": "From a deploy carrying this entry, read on demand by /api/collect?only=audit24&step=bars inside the database window (selects only). The stored charts that keep their days: kv 'cheap-context', each stock's breakout digest (its last 30 bars' days) and chart digest (its last 50 sessions' volumes). (A) Per list: the NYSE sessions (src/lib/nyse-calendar.ts) from its first day to its last that it does not hold. (B) Per list: whether its newest bar is older than the last session closed 20 minutes before its read (the context step's own settle rule). (C) Each missing (stock, session) pair looked up in closes_daily (any source): a stored close means the stock traded that session and Yahoo's daily chart left the bar out or without a volume; no stored close means it may not have traded (a halt). The Explosive board's rows keep no days, so its charts cannot be counted from the store.",
+      "table": "Per store (breakout, volumes): lists, sessions inside the spans, sessions missing, lists with a missing session, lists whose newest bar is behind; for the missing pairs (span and newest apart): with a stored close (by source) or without; up to 40 examples of each; the registered records the parser feeds (src/lib/audit24/bar-gaps.ts FED_RECORDS).",
+      "passRule": "None. The count sizes the proposed second parser (2026-12-25-audit24-bars-b2-proposal); nothing is changed by it.",
+      "expected": "Written first, before this count is read. One related count was seen before this entry: e2e4's squeeze-sessions check (2026-12-25 14:00Z and 14:30Z) found 0 of 171 Under $10 rows whose last 20 and last 5 bars differ from the last 20 and 5 sessions, so inside the last 21 bars of these digests a missing session is already known to be rare. Expected: (A) under 0.5% of the sessions inside the stored spans are missing, in under 5% of the lists, and most missing sessions have a stored close in closes_daily (the stock traded; the chart bar had no volume). (B) under 5% of lists have their newest bar behind, and of those most have a stored close that session (Yahoo's newest daily bar carried no volume yet when the step read it). If (A) is 0, the parser's drop is a rare edge on these stocks and the proposal is low value.",
+      "mustAlsoReport": "That only the Under $10 context's stocks are counted (the Explosive board keeps no days); that a missing session can also be a session Yahoo's answer did not hold at all, which the store cannot tell from an empty volume; that closes_daily may itself lack a thin stock, so 'no stored close' is not proof of no trade; the read's time.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-25-audit24-bar-volume-gaps' (descriptive)."
+    },
+    {
+      "id": "2026-12-25-audit24-bars-b2-proposal",
+      "registered": "2026-12-25",
+      "registeredAt": "2026-12-25T15:50Z",
+      "planItem": "audit24 data (round 13 of 40; audit23's ranked list item 4). A PROPOSED second version of the stock bar parser, registered with its expected answer before any record reads it. Not yet run: no reader, record or page uses it, and parseYahooBars (b1) stays exactly as registered.",
+      "claim": "Proposal only: b2 keeps a stock bar that has a good close and no volume, so rules counted by bar read every session.",
+      "why": "b1 drops the whole bar (see 2026-12-25-audit24-bar-volume-gaps): price rules then read across a session they could have read, and volume rules read a window one session longer than registered without saying so.",
+      "rule": "b2 (src/lib/audit24/bars-b2.ts parseYahooBarsB2): every bar b1 keeps is kept with the same values; a stock bar with a good close and an empty or negative volume is also kept, its open, high and low read as b1 reads them and its volume marked not known (NaN, its day in noVolume). Kinds whose bars need no volume read exactly as b1. A reader of b2 must read a volume figure as not known (null) when its window holds a bar with no volume, never average over the bars that have one; price figures read every bar.",
+      "effective": "Nowhere until a later registered entry wires it, as a shadow first: a record keeps reading b1 as registered, and a shadow count writes beside it what b2 would have read. Switching any record to b2 needs its own amendment and an owner yes.",
+      "unchanged": "parseYahooBars, parseChart, every record, every figure and every page.",
+      "lookahead": "None: a bar is read only from the answer of its own read, cut at the session the read is for.",
+      "expected": "Written first: on a chart where every bar has a volume b2 reads exactly as b1 (tested). On the stored charts, b2 keeps exactly the sessions the count finds missing with a stored close; when a shadow runs, the squeeze watch's chart parts differ on under 1% of rows and the watch call on under 0.3% (e2e5's estimate for the session count, which this overlaps), and where a part differs b1 reads it true more often than b2 (a stretched window holds more chances). No outcome is predicted.",
+      "mustAlsoReport": "That b2 has not read a single live chart; that its value depends on the count of 2026-12-25-audit24-bar-volume-gaps; that it is a parser version, not a model.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-25-audit24-bars-b2-proposal' (not yet run)."
     }
   ]
 }
