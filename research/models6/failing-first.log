@@ -1,0 +1,13 @@
+✔ a model voice with a short day is named with its hours, NBM as well as HRRR (1.361625ms)
+✖ the forward log's collector uses the notes, and its figures and rows are unchanged (0.80275ms)
+✔ the collector's forward notes are read by climate date (0.140125ms)
+✖ the check route counts only, writes nothing, and is wired inside the database window (1110.635042ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 2
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1245.753041
+✖ failing tests:

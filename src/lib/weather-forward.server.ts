@@ -14,6 +14,7 @@ import { getSql, type Sql } from "@/lib/db";
 import { loadWeather, type WeatherCity } from "@/lib/weather.functions";
 import { gridTemp, parseClimateReport } from "@/lib/outside/nws";
 import { keptPoint, type PointProps } from "@/lib/nws-points";
+import { modelVoiceNotes, unavailableNote } from "@/lib/models6/forward-notes";
 import {
   crowdExclusion,
   crowdPick,
@@ -106,13 +107,14 @@ async function nwsFigure(st: ForwardStation, date: string): Promise<number | nul
 }
 
 /** NBM and HRRR from Open-Meteo: the day's high or low over the 24 standard-time hours, each only when complete. */
-async function modelFigures(st: ForwardStation, date: string): Promise<{ nbm: number | null; hrrr: number | null }> {
+async function modelFigures(st: ForwardStation, date: string): Promise<{ nbm: number | null; hrrr: number | null; hourly: Record<string, unknown> }> {
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${st.lat}&longitude=${st.lon}&hourly=temperature_2m&models=ncep_nbm_conus,ncep_hrrr_conus&temperature_unit=fahrenheit&timezone=${encodeURIComponent(stdZone(st.stdOffset))}&start_date=${date}&end_date=${date}`;
   const body = (await getJson(url, "application/json")) as { hourly?: Record<string, unknown> };
   const h = body?.hourly ?? {};
   return {
     nbm: dailyExtreme(h.time, h.temperature_2m_ncep_nbm_conus, date, st.kind),
     hrrr: dailyExtreme(h.time, h.temperature_2m_ncep_hrrr_conus, date, st.kind),
+    hourly: h,
   };
 }
 
@@ -213,16 +215,17 @@ export async function collectWeatherForward(now = Date.now()): Promise<string> {
     }
     if (!omStopped && (!have.has(`${st.station}|nbm`) || !have.has(`${st.station}|hrrr`))) {
       try {
-        const { nbm, hrrr } = await modelFigures(st, date);
+        const { nbm, hrrr, hourly } = await modelFigures(st, date);
         voiceRow("nbm", nbm, "Open-Meteo ncep_nbm_conus, hourly max/min over the standard-time day");
         voiceRow("hrrr", hrrr, "Open-Meteo ncep_hrrr_conus, hourly max/min over the standard-time day");
-        if (hrrr == null) notes.push(`${st.station} hrrr incomplete`);
+        // models6: each model voice with no figure is named with the hours it had (NBM too, not HRRR alone).
+        notes.push(...modelVoiceNotes(st.station, date, hourly, { nbm, hrrr }));
       } catch (error) {
         if (error instanceof Refused) {
           omStopped = true;
           await noteRefusal(sql, error.host, error.status);
           notes.push(`STOPPED ${error.message}`);
-        } else notes.push(`${st.station} open-meteo unavailable`);
+        } else notes.push(unavailableNote(st.station, error));
       }
     }
     await writeRows(sql, rows);

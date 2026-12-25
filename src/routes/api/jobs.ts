@@ -91,6 +91,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 written from a current season record, the Explosive records' chart counts.
 //   /api/jobs?mode=models5-check                 models5: read only. The Props rows' season copy and repeat pairs by write day,
 //                                                 inj-props-v1/v2 and both late kinds, weak3's recalibration rows, Weather challengers.
+//   /api/jobs?mode=models6-check                 models6: read only. The forward weather log's voices and shifted figures by
+//                                                 climate date, the collector's forward notes, the current-record Props rows.
 //   /api/jobs?mode=sig6-on-time                   sig6: read-only, each buy-side forward record's slots against the cut-off
 //                                                 before the session or month its grade starts from, and session slots dated
 //                                                 on a day with no session (2026-12-24-sig6-monthly-on-time); database window only.
@@ -868,6 +870,14 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const { getSql } = await import("@/lib/db");
             return Response.json(await (await import("@/lib/models4/check.server")).models4Check(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "models6-check") {
+            // models6 (2026-12-25): the round's read-only check (counts only; src/lib/models6/check.server.ts). Store only;
+            // inside the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const { getSql } = await import("@/lib/db");
+            return Response.json(await (await import("@/lib/models6/check.server")).models6Check(await getSql()), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "models5-check") {
             // models5 (2026-12-25): the round's read-only check (counts only; src/lib/models5/check.server.ts). Store only;
