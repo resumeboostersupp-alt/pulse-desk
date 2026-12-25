@@ -7,7 +7,9 @@ Reads: one read-only route with the cron secret, answer kept outside the repo: `
 at 2026-12-25 16:29:27Z (one call, 2.8 MB). **That read began 33 seconds before the :30 database window opened**: the
 clock was checked at 16:29:01Z and the call was not held until the window. It is a single select of the props gate's
 frozen rows; it is named here as a breach of the window rule, and every later read waits for the window. `/api/version`
-(no database read): build 500e636f = main, so sig11, e2e6, src4 and models5 are not deployed. No refused host and no
+(no database read): build 500e636f at 16:29Z; at 16:47Z build a76daf36 (main with sig11), so sig11 is live and
+e2e6, src4 and models5 are not. Second read, inside the window (clock checked in the same command): 2026-12-25
+17:00:04Z to 17:00:06Z, the screener audit `/api/collect?only=audit1&family=screener&n=200` (22.5 kB). No refused host and no
 new host was asked, no browser was opened, nothing was written to the store, no workflow was started. Every test
 replaces `fetch` with a stub or runs under scripts/no-real-fetch.mjs.
 
@@ -53,6 +55,19 @@ replaces `fetch` with a stub or runs under scripts/no-real-fetch.mjs.
   Opportunities and wide forward records hold. The name rule was written on the listed directory (13,274 rows): it marks
   763 (254 shares, 244 units, 158 warrants, 107 rights), never a fund. Not read live: the route is not deployed.
 
+- **sig11's dollar volume check, live: the $1M and $100k lines hold under either other reading on 199 of 200 rows
+  (G4, brief item 2).** The 12-24 session's sample of 200 (80 from the $1B+ scan, 120 from every other listing):
+  192 cells equal the dollar volume worked out again from the row's own stored pack, 0 differ, 7 blank by rule, 1
+  unread (BETSF, a placeholder close of $0.0001 the site does not show), 0 read on Marketstack's figure. No row has a
+  zero-volume print in its 20-session window, so leaving zeros out moves no row (`crossNoZeros` empty). The textbook
+  median (the mean of the two middle values, not the upper one) puts one row, AKAN, on the other side of a line; the
+  median gap between the two readings is 0 and the largest 21.7%. So sig11's owner question rests on 1 of 200 rows.
+- **sig11's × usual words are deployed but not yet on the rows (G4, brief item 2).** At 17:00Z the 12-24 rows still
+  carry the words of the build before the deploy: FMFG, KAIKY and TKPHF still say "the price did not move in the 20
+  sessions before" (the second calculation reads × usual -1.17, -0.15 and 0.46). The build compares `why` with the
+  stored row (screener-every.server.ts writeRows: `why` is in the compared tuple), so the next lap of
+  `/api/jobs?screener=build` rewrites them; nothing to fix, to be read after that lap.
+
 ## 1. Inventory (rows changed or re-read this round)
 
 | Figure or record | Where | Check this round | Change |
@@ -62,6 +77,8 @@ replaces `fetch` with a stub or runs under scripts/no-real-fetch.mjs.
 | Props gate LEARN units | props gate record | live export: 1,912 units, counts above | none (owner question) |
 | Props gate exam units | props gate record | 0 read (b not frozen) | none (owner question) |
 | Props gate "scalar" settlements | props gate record | 36, 18 priced | none (finding; src4's file) |
+| Dollar volume and its $1M and $100k lines | Screener rows, every buy record's pool | live 200 rows: 192 same, 0 differ; textbook median moves 1 (AKAN), no zeros 0 | none |
+| × usual blank's words | Screener rows | live: old words still stored at 17:00Z | none (next build lap) |
 
 ## 2. Break-it checks
 
@@ -88,6 +105,7 @@ replaces `fetch` with a stub or runs under scripts/no-real-fetch.mjs.
 |---|---|---|---|---|
 | 1 | G4 | Screen everything's RSI, usual swing, 1-year high distance, 3-month and this-year changes can be checked against the stored closes on any stock | sig11: "not hand-checked: no read-only route returns them" | `family=sig12&step=closes`: closes, kept row and hand figures in one call; 5 of 5 fields equal on a migrated database with a split and a spike |
 | 2 | G4, G2 | How many Screener BUYs are blank-check trust shares, and whether any buy record or its random-10 pool holds them | a sample of 20 (e2e6: 6 blank-check) | `family=sig12&step=spac`: the whole newest session, by record status and record membership |
+| 4 | G4 | The dollar volume behind every buy record's tradable pool is the stored pack's figure, and the median convention moves almost nothing | sig11: column added, not read live | 200 live rows: 0 differ; another median moves 1 row, leaving zeros out 0 |
 | 3 | G2, G1 | Why the props gate's exam weeks are not being read, with the counts a decision needs | "nothing writes props-gate-frozen" (src4) | the entry has no freeze date and its model was never built; LEARN 1,912 units by week; exam 0; about 3,600 reachable against 2,850 needed |
 
 Tests: src/lib/sig12/sig12.test.ts through scripts/sig12-suite.test.mjs, 7 tests. No test checks a fix (nothing shown
@@ -141,8 +159,8 @@ All read-only; nothing is written.
 
 - Neither route was read live: the wiring is not on main and not deployed.
 - The props "scalar" settlements: whether they are non-playing contracts (Kalshi's settlement value is not stored).
-- Brief item 2 (the screener audit's dollar volume crossings and the new × usual words): sig11 is not deployed
-  (live build 500e636f).
+- The new × usual words on the rows: read before the first Screener build lap after sig11's deploy.
+- Which line AKAN would cross under the textbook median ($1M or $100k): the audit names the symbol, not the line.
 - Brief item 3 (the 12-28 records against sig11's expected answer; e2e6's write counts): the records do not exist
   until about 21:00Z 12-28, and e2e6 is not deployed.
 - The read at 16:29:27Z began before the window (see the top).
@@ -161,7 +179,8 @@ All read-only; nothing is written.
    (269) holds trust shares, which would lean its base rate and the random-10 placebo toward flat names.
 2. **The two sig12 reads live** after the patch deploys: 25 hand figures on five stocks; the blank-check count, then a
    registered amendment (owner question 2) if it is a real share.
-3. **sig11 after its deploy**: the dollar volume crossings (its owner question) and the × usual words.
+3. **sig11's × usual words** after the next Screener build lap (FMFG, KAIKY, TKPHF if sampled again); the dollar
+   volume owner question now rests on 1 of 200 rows (AKAN), so it can wait for a second session's sample.
 4. **The 12-28 records** against sig11's written expected answer; e2e6's write counts from 12-29.
 5. **The props gate**: the owner's answer to question 1; the freezer keeping Kalshi's settlement value so "scalar"
    units can be scored as the entry says (props-gate.server.ts, once src4 has merged).
@@ -175,9 +194,16 @@ All read-only; nothing is written.
 
 ## Checks
 
-See the hand-back report (patches/sig12-b.report.md) for the test batches, narrow-tsc and the personal-information grep.
+- Related tests (`node scripts/related-tests.mjs` after the rebase onto a76daf36: 215 files, 18 batches of 12 under
+  scripts/no-real-fetch.mjs): every batch exits 0, 1,043 tests (a suite file counts once), 0 failing, normally and
+  with scripts/clock-ahead.mjs.
+- With patches/sig12-audit1.patch applied (then taken off again): audit1.test.ts, ratings2/3/4 tests,
+  datacheck2/dividends.test.ts, e2e4.test.ts and sig12.test.ts, 42 tests, 0 failing, both ways.
+- `node scripts/narrow-tsc.mjs`: exit 0 (3 changed TypeScript files).
+- The personal-information grep on the diff and on the patch: 0 hits.
 
 ## Changelog lines
 
 - data: A new check works out Screen everything's 3-month change, this year's change, distance below the 1-year high, RSI and usual swing a second time from a stock's stored closes, so any stock's figures can be compared with the prices they come from.
+- data: The dollar volume behind every buy list's $1M a day line was worked out again from the stored prices on 200 rows of the 12-24 session, and every shown figure matched; a plain median would move one of the 200 across the line.
 - data: A new check counts the blank-check companies the Screener reads as BUY while their shares trade near the cash held in trust, and says which buy records and comparison pools hold them.
