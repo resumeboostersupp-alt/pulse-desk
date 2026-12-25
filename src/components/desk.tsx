@@ -2543,7 +2543,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
                               />
                             </div>
                           </div>
-                          <div className="w-full sm:w-auto sm:shrink-0"><TickerPrice market={selected} fallback={{ price: headPrice, asOf: headPrint?.asOf ?? null }} change={headPrice != null ? headChange : null} lastClose={seriesHere?.bars.at(-1)?.c ?? null} /></div>
+                          <div className="w-full sm:w-auto sm:shrink-0"><TickerPrice market={selected.kind === "crypto" && seriesHere && headPrint === seriesHere ? { ...selected, dayBasis: "utc-day" } : selected} fallback={{ price: headPrice, asOf: headPrint?.asOf ?? null }} change={headPrice != null ? headChange : null} lastClose={seriesHere?.bars.at(-1)?.c ?? null} /></div>
                         </div>
                         {/* stocks6: Marketstack's latest price (the plan's real-time part), with its time and source. */}
                         {selected.kind === "equity" && <MarketstackLiveLine symbol={selected.id} other={{ price: headPrice, asOf: headPrint?.asOf ?? null }} />}
@@ -3210,7 +3210,7 @@ function Today({
   });
   // tabs29: what the markets are doing, in a sentence, from the same tiles and the same newest-session movers.
   const todayText = todayLead(
-    strip.filter((x) => (x.id === "SPY" || x.id === "BTC-USD") && x.quote && x.quote.price > 0).map((x) => ({ name: x.id === "SPY" ? "The S&P 500 fund (SPY)" : "Bitcoin", change: x.quote!.change, vs50: x.vs50 })),
+    strip.filter((x) => (x.id === "SPY" || x.id === "BTC-USD") && x.quote && x.quote.price > 0).map((x) => ({ name: x.id === "SPY" ? "The S&P 500 fund (SPY)" : "Bitcoin over 24 h", change: x.quote!.change, vs50: x.vs50 })),
     moverGroups[0][1][0] ?? null,
     moverGroups[1][1][0] ?? null,
   );
@@ -4113,7 +4113,7 @@ function PriceBook({
                 {lead.up.toLocaleString("en-US")} up and {lead.down.toLocaleString("en-US")} down of {lead.counted.toLocaleString("en-US")} priced{kind === "crypto" ? ` ${basisWordsFor(mine)}` : " against the prior close"}.
                 {lead.top.length ? <> Biggest rises: {join(lead.top)}.</> : null}
                 {lead.bottom.length ? <> Biggest falls: {join(lead.bottom)}.</> : null}
-                <span className="block text-xs text-muted">Source: this page&apos;s live board (Yahoo{kind === "crypto" ? ", Coinbase" : ""}) · newest price {newest ? new Date(newest).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET" : "–"}, page read {checkedAt ? new Date(checkedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET" : "–"}. What happened, not a forecast.</span>
+                <span className="block text-xs text-muted">Source: this page&apos;s live board (Yahoo{kind === "crypto" ? ", Coinbase, Kraken and other exchanges" : ""}) · newest price {newest ? new Date(newest).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET" : "–"}, page read {checkedAt ? new Date(checkedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET" : "–"}. What happened, not a forecast.</span>
               </p>
             );
           })()}
@@ -4154,7 +4154,7 @@ function PriceBook({
               {sectorList.map((x) => <option key={x} value={x}>{x}</option>)}
             </select>
           )}
-          <span className={loading || (error && !total) ? "invisible" : undefined} aria-hidden={loading || (error && !total) ? "true" : undefined}><CsvButton name={`${kind === "equity" ? "stock" : kind}-prices`} header={["symbol", "name", "sector", "price", "change_vs_prior_close", "move_5d", "move_20d", "next_earnings", "print_time_utc"]} rows={csvRows} /></span>
+          <span className={loading || (error && !total) ? "invisible" : undefined} aria-hidden={loading || (error && !total) ? "true" : undefined}><CsvButton name={`${kind === "equity" ? "stock" : kind}-prices`} header={["symbol", "name", "sector", "price", kind === "crypto" ? "change_24h" : "change_vs_prior_close", "move_5d", "move_20d", "next_earnings", "print_time_utc"]} rows={csvRows} /></span>
         </div>
       </div>
       <Fold summary="How these prices update" hint="live feeds and timing" className="mt-3" inset>
@@ -4211,7 +4211,7 @@ function PriceBook({
                   <th className="hidden px-3 py-2 font-medium sm:table-cell">Name</th>
                   {head("age", "Status", "hidden sm:table-cell")}
                   <th className="px-3 py-2 text-right font-medium">Price</th>
-                  {head("change", kind === "crypto" ? "Since 00:00 UTC (Coinbase-only coins: 24 hours)" : "Vs prior close", "text-right")}
+                  {head("change", kind === "crypto" ? `Change ${basisWordsFor(allQuotes.filter((quote) => quote.kind === "crypto"))}` : "Vs prior close", "text-right")}
                   {showSignal && head("signal", "Signal", "hidden sm:table-cell")}
                   {showTrend && head("ret5", "5 days", "hidden text-right md:table-cell")}
                   {showTrend && head("ret20", "20 days", "hidden text-right md:table-cell")}
