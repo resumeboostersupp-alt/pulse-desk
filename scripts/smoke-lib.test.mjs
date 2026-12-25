@@ -328,14 +328,31 @@ test("tabs12: the report names each server function by its production id, and sa
   assert.equal(Object.keys(names).length, 2);
   const rec = { target: "today/now", viewport: "wide", dataMs: 4300, siteReqs: [{ path: "fn:ee44e170d74c", start: 3600, end: 3700 }], settleBy: { loading: { text: "Loading…", t: 3200 }, grew: { by: 120, t: 3800 } } };
   const s = waitSummary([rec], names);
-  assert.equal(s.today[0].waited[0].name, "reach syncWatch");
-  assert.deepEqual(s.lastOnToday, { "fn:ee44e170d74c (reach syncWatch)": 1 });
+  // weak8: syncWatch is a 3 s timer that draws nothing; it is shown apart and is never Today's last request.
+  assert.deepEqual(s.today[0].waited, []);
+  assert.equal(s.today[0].background[0].name, "reach syncWatch");
+  assert.deepEqual(s.lastOnToday, {});
   const md = markdown({ ...summarize([{ ...clean, ...rec }], { at: "2026-12-20T00:00:00.000Z", build: "abc", expected: null, buildMatched: null, allow: { active: [], expired: [], bad: [] }, durationMs: 1, runUrl: null, fnNames: names }) });
-  assert.match(md, /fn:ee44e170d74c \(reach syncWatch\) 3\.6 s→3\.7 s \| "Loading…" until 3\.2 s; grew 120 at 3\.8 s \|/);
+  assert.match(md, /background, draws nothing: fn:ee44e170d74c \(reach syncWatch\) 3\.6 s→3\.7 s \| "Loading…" until 3\.2 s; grew 120 at 3\.8 s \|/);
   // tabs14: the words that went and came at the last growth.
   const rec2 = { ...rec, settleBy: { loading: null, grew: { by: -27, t: 10400, diff: { removed: ["Live: 3 coins traded in the last minute"], added: ["Live: connected"] } } } };
   const md2 = markdown({ ...summarize([{ ...clean, ...rec2 }], { at: "2026-12-20T00:00:00.000Z", build: "abc", expected: null, buildMatched: null, allow: { active: [], expired: [], bad: [] }, durationMs: 1, runUrl: null, fnNames: names }) });
   assert.match(md2, /grew -27 at 10\.4 s \(− "Live: 3 coins traded in the last minute", \+ "Live: connected"\) \|/);
+});
+
+test("weak8: a background timer call (reach syncWatch) is not what a slow settle waited for; the real last requests are named", async () => {
+  const { serverFnNames, waitSummary, BACKGROUND_FNS } = await import("./smoke-lib.mjs");
+  const { createHash } = await import("node:crypto");
+  const hash = (x) => createHash("sha256").update(x).digest("hex");
+  const names = serverFnNames([{ path: "src/lib/reach.functions.ts", text: "export const syncWatch = createServerFn({ method: 'POST' })" }], hash);
+  assert.ok(BACKGROUND_FNS.has("reach syncWatch"));
+  // The shape of live check 51689189383's options/sentiment@wide: the gauges 1.0 s to 9.3 s, syncWatch 3.7 s, props 1.5 s.
+  const rec = { target: "options/sentiment", viewport: "wide", dataMs: 9900, siteReqs: [{ path: "fn:gauges", start: 1000, end: 9300 }, { path: "fn:ee44e170d74c", start: 3700, end: 3740 }, { path: "fn:props", start: 1400, end: 1500 }, { path: "fn:scan", start: 1200, end: 1300 }] };
+  const s = waitSummary([rec, { ...rec, target: "today/now" }], names);
+  assert.deepEqual(s.slow[0].waited.map((q) => q.path), ["fn:gauges", "fn:props", "fn:scan"], "three real requests, the timer call left out");
+  assert.deepEqual(s.slow[0].background.map((q) => q.path), ["fn:ee44e170d74c"]);
+  const t = { ...rec, target: "today/now", siteReqs: [{ path: "fn:real", start: 100, end: 2000 }, { path: "fn:ee44e170d74c", start: 3600, end: 3700 }], dataMs: 4200 };
+  assert.deepEqual(waitSummary([t], names).lastOnToday, { "fn:real": 1 }, "Today's last request is the real one");
 });
 
 test("tabs12: a shift's row says what changed size, three at most", () => {
