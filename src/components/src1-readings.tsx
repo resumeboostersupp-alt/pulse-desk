@@ -25,7 +25,7 @@ export function ChicagoFedLabour() {
   return (
     <Block title="Chicago Fed: unemployment rate forecast">
       <p className="text-sm">
-        Forecast of the BLS unemployment rate for {monthWords(latest.month)}: <span className="font-mono font-semibold" title={hover("cflmi", l.readAt)}>{fixed(latest.forecast, 2)}%</span>
+        Forecast of the BLS unemployment rate for {monthWords(latest.month)}: <span className="font-mono font-semibold" title={`${hover("cflmi", l.readAt)}${latest.report ? `; ${latest.report} release` : ""}${latest.weekEnding ? `, data to the week ending ${latest.weekEnding}` : ""}${latest.flow != null ? `; the bank's flow-consistent rate ${fixed(latest.flow, 2)}%` : ""}`}>{fixed(latest.forecast, 2)}%</span>
         {prev?.forecast != null ? <span className="text-muted"> ({monthWords(prev.month)}: {fixed(prev.forecast, 2)}%)</span> : null}.
       </p>
       {latest.layoffs != null || latest.hiring != null ? (

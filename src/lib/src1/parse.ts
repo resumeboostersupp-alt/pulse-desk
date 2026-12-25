@@ -8,8 +8,9 @@
 //   RocketLaunch.Live (fdo.rocketlaunch.live): the next five launches it lists, a second schedule beside Launch
 //     Library 2 for the launch questions.
 //
-// Formats. Sleeper's two answers are as its own docs show them (docs.sleeper.com, read 2026-12-24). RocketLaunch.Live's
-// next-five feed and the Chicago Fed's table.csv were not seen from a builder's machine (data is read only by the
+// Formats. Sleeper's two answers are as its own docs show them (docs.sleeper.com, read 2026-12-24). The Chicago Fed's
+// table.csv head was printed by the src1 dry probe (2026-12-25T06:01Z; layout 3 below, src2). RocketLaunch.Live's
+// next-five feed was not seen from a builder's machine (data is read only by the
 // deployed site): the parsers find fields and columns by name, and a shape they do not know parses to nothing (the
 // kept copy stays, the dry probe route prints what came), never to a wrong figure.
 
@@ -19,8 +20,16 @@ export const CFLMI_HOST = "api.data.chicagofed.org";
 export const CFLMI_CSV = "https://api.data.chicagofed.org/CFLMI/table.csv";
 export const CFLMI_PAGE = "https://www.chicagofed.org/research/data/chicago-fed-labor-market-indicators/latest-release";
 
-/** One month of the indicators: the forecast of the BLS unemployment rate and the two flow rates beside it, in %. */
-export type CflmiMonth = { month: string; forecast: number | null; layoffs: number | null; hiring: number | null };
+/**
+ * One month of the indicators: the forecast of the BLS unemployment rate and the two flow rates beside it, in %.
+ * The release fields are set only by the long layout (one row per release and month, src2 2026-12-25): which release
+ * the figures come from (Advance or Final), the month it estimated, the week its data end, and the bank's
+ * flow-consistent unemployment rate.
+ */
+export type CflmiMonth = {
+  month: string; forecast: number | null; layoffs: number | null; hiring: number | null;
+  flow?: number | null; report?: string | null; estimateMonth?: string | null; weekEnding?: string | null;
+};
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const pad2 = (n: number) => String(n).padStart(2, "0");
@@ -88,6 +97,8 @@ export function parseCflmiTable(csv: string): CflmiMonth[] {
   const lines = csv.replace(/^﻿/, "").split(/\r?\n/).filter((l) => l.trim().length);
   if (lines.length < 2) return [];
   const rows = lines.map(csvCells);
+  const long = parseCflmiLong(rows);
+  if (long) return long;
   const byMonth = new Map<string, CflmiMonth>();
   const get = (month: string) => byMonth.get(month) ?? (byMonth.set(month, { month, forecast: null, layoffs: null, hiring: null }), byMonth.get(month)!);
   // Layout 1: a header naming the forecast column.
@@ -143,6 +154,52 @@ export function parseCflmiTable(csv: string): CflmiMonth[] {
     }
   }
   return [...byMonth.values()].filter((r) => r.forecast != null || r.layoffs != null || r.hiring != null).sort((a, b) => a.month.localeCompare(b.month));
+}
+
+/** Report types, weakest first: a Final release replaces the Advance one for the same estimate month. */
+const REPORT_RANK = (t: string) => (/final/i.test(t) ? 2 : /advance/i.test(t) ? 1 : 0);
+const isoDay = (s: string | undefined) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s.trim()) ? s.trim() : null);
+
+/**
+ * Layout 3, the table as the bank's download centre serves it (seen by the src1 dry probe, 2026-12-25T06:01Z):
+ *   "Report Type","Estimate Month","Reference Week Ending","Period Type","Period Date",
+ *   "Real-Time Unemployment Rate Forecast","Layoffs and Other Separations Rate","Hiring Rate for Unemployed Workers",
+ *   "Flow-Consistent Unemployment Rate"
+ * one row per release (Advance or Final, for an estimate month and a reference week) and period month. Each month
+ * keeps the row of its newest release: the latest estimate month, then the latest reference week, then Final over
+ * Advance, then a "Latest Release" period type over any other. Null when the header is not this layout. Pure.
+ */
+function parseCflmiLong(rows: string[][]): CflmiMonth[] | null {
+  const hi = rows.findIndex((r) => r.some((c) => /period\s*date/i.test(c)) && r.some((c) => isForecast(c)));
+  if (hi < 0) return null;
+  const h = rows[hi];
+  const col = (re: RegExp) => h.findIndex((c) => re.test(c));
+  const pc = col(/period\s*date/i);
+  const fc = col(/unemployment.*forecast|forecast.*unemployment/i);
+  const lc = col(/layoff|separation/i);
+  const hc = col(/hiring/i);
+  const flc = col(/flow.?consistent/i);
+  const rc = col(/report\s*type/i);
+  const ec = col(/estimate\s*month/i);
+  const wc = col(/reference\s*week/i);
+  const tc = col(/period\s*type/i);
+  const at = (r: string[], i: number) => (i >= 0 ? r[i] : undefined);
+  const best = new Map<string, { key: string; row: CflmiMonth }>();
+  for (const r of rows.slice(hi + 1)) {
+    const month = monthCell(at(r, pc) ?? "");
+    if (!month) continue;
+    const report = at(r, rc)?.trim() || null;
+    const estimateMonth = monthCell(at(r, ec) ?? "");
+    const weekEnding = isoDay(at(r, wc));
+    const latestType = /latest/i.test(at(r, tc) ?? "") ? 1 : 0;
+    // Sortable as text: estimate month, reference week, report rank, period type.
+    const key = `${estimateMonth ?? "0000-00"}|${weekEnding ?? "0000-00-00"}|${REPORT_RANK(report ?? "")}|${latestType}`;
+    const row: CflmiMonth = { month, forecast: pctCell(at(r, fc)), layoffs: pctCell(at(r, lc)), hiring: pctCell(at(r, hc)), flow: pctCell(at(r, flc)), report, estimateMonth, weekEnding };
+    if (row.forecast == null && row.layoffs == null && row.hiring == null) continue;
+    const had = best.get(month);
+    if (!had || key > had.key) best.set(month, { key, row });
+  }
+  return [...best.values()].map((b) => b.row).sort((a, b) => a.month.localeCompare(b.month));
 }
 
 /** The newest month with a forecast, and the month before it. Pure. */
