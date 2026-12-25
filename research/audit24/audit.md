@@ -3,7 +3,7 @@
 Focus (briefs/focus-1225.md): G2 (buy records graded right) and G4 (every shown figure traced and tested). UI/UX is
 ranked last; this round changes no page.
 
-I read the site on 2026-12-25 at 13:00Z, 13:30Z, 14:00Z, 14:30Z and 16:00Z, inside the database windows, through its
+I read the site on 2026-12-25 at 13:00Z, 13:30Z, 14:00Z, 14:30Z, 16:00Z and 16:30Z, inside the database windows, through its
 read-only routes. audit23 reached main at about 15:45Z and was live by 16:00Z (build 5b2d94fe, with e2e5). No pause or
 hold was lifted, no outside host was asked from this Mac, and every test ran with scripts/no-real-fetch.mjs loaded. No
 model, pass bar, verdict or scored entry was changed. No entry was scored.
@@ -18,12 +18,16 @@ What the owner can now trust:
   the owner says yes.
 - Every graded BUY verdict (30,132 rows) and Best bets row (12) grades the same from today's stored results, and no
   ceiling void is stored, so owner question 1 (verdict void timing) affects no row today.
+- In the first five grading runs on the new build, every settled market agreed with the exchange's other field (Kalshi
+  105 of 105 on value and status; Polymarket 188 of 188 paid exactly 1 and 0) and every result asked again a day later
+  was the same (56 of 56). Polymarket sent no resolution status on any of them.
 
 ## Live readouts
 
 | Item | Read | What it says |
 |---|---|---|
 | 1. `step=settle` (audit23, live from 16:00Z) | 16:01Z: `tally: null`; `verdicts` 30,132 rows, 30,132 same, **differ 0**; `best` 12 rows, 12 same, **differ 0**; `storedVoids`: Polymarket exchange-void 94, nothing else | No grading run had finished on the new build yet, so the cross-check and the day-old re-ask have no counts. Every graded record grades the same from today's results. No ceiling void and no Kalshi void is stored at all. |
+| 1. `step=settle` after five grading runs | 16:30Z (runs since 16:03:18Z: 5): Kalshi 105 settled, **value agree 105, status agree 105**; Polymarket 188 settled, **exact agree 188**, **status no field 188**; recheck Kalshi 37 same, Polymarket 19 same, **flipped 0**; last run's free places Kalshi 0, Polymarket 20; verdicts 30,159 of 30,159 same, best 12 of 12; storedVoids unchanged | Kalshi and the day-old re-ask read as audit23 expected (0 disagree, 0 flipped). Polymarket: 0 inexact payouts (audit23 expected a few percent) and 100% without a resolution status (expected a few percent): the field is absent from every grading reply, so the "wait for resolved" rule of owner question 2 could never be met as the replies stand. |
 | 2. `step=rules` (audit23) | 16:01Z: 4,620 spells since 2026-12-05T18:41Z; **in transition 58 (1.26%)** | "A few percent" holds. Pooled words: cross lasting (4,298, median 90.4 min), ladder lasting (110, 178.5), field-yes lasting (171, 30.6), field fleeting (26, too few), deadline fleeting (14, too few), threshold (1). |
 | 2. The current cross rule | audit22 at-100: 64 spells, **61 seen once**, median 0 min, `fleeting` | Every older cross rule reads `lasting` (original 3,998 spells, 112.3 min; audit20 53, 59.8; audit21 126, 59.0, 60 seen once). The newest rule has had about 2.5 hours outside its transition (about five checks), so part of this is right-censoring, but 61 of 64 seen once is more than censoring alone gives. Next round (below); not changed here. |
 | 3. `dayByCaller` (Kalshi) | 13:00Z and 13:30Z, about 2 h 50 min after audit22's deploy (not a day) | 13:30Z: props book 63 `/markets?event_ticker&status`, 15 `/events?series_ticker&status`, 1 `/markets?tickers`; Weather board 8 `/markets?tickers`, 3 `/events?series_ticker&status`, **0** `/markets?event_ticker&status`. The Weather board still asks no event shape. A full day is due after 10:40Z on 12-26. |
@@ -90,8 +94,10 @@ What the owner can now trust:
 8. **Owner question 1 sized** (no code): the stored voids are 94 Polymarket exchange voids and nothing else: no ceiling
    void (the 120-day one) and no Kalshi void. So no BUY verdict is graded void on a void that could later be replaced;
    the question affects 0 rows today.
-9. **Owner question 2 not yet sizable** (no code): `tally` is null at 16:01Z, before the first grading run on the new
-   build; the Polymarket no-status and inexact counts start with it. Dry route below.
+9. **Owner question 2 sized** (no code, audit23's route after five grading runs): of 188 Polymarket markets settled by
+   our verdict, 188 paid exactly 1 and 0 and 188 carried no resolution status; 19 day-old results asked again, 19 the
+   same. So "wait for resolved" would hold every Polymarket result for good on these replies, while no inexact payout and
+   no flip has been seen. Kalshi: 105 of 105 agree on value and status, 37 of 37 re-asked the same.
 
 ### Edges and test records
 
@@ -129,17 +135,19 @@ Each part has at least two upgrades: data 1-3, formulas 4-6, grading 7-9, edges 
   `status: paused-by-us` and `nextTry: null` as now; the three refused feeds' text unchanged. The header `text` should
   read "... 3 paused after a refusal, 6 not asked until the owner clears them (an owner pause or the refused list)" while
   the same 9 are paused; `counts.paused` stays 9.
-- `/api/collect?only=audit23&step=settle` after the first grading run on build 5b2d94fe or later (audit23's own
-  expectations): `tally.runs` rising; Kalshi `value disagree` 0 and `status disagree` 0; Polymarket `status no field` and
-  `exact disagree` a few percent; `recheck` `flipped` 0; `verdicts.differ` 0 and `best.differ` 0.
+- `/api/collect?only=audit23&step=settle` (live since 16:00Z): `tally.runs` rising from 5 (16:30Z); Kalshi `value
+  disagree` 0 and `status disagree` 0; Polymarket `status no field` equal to `settled` (188 of 188 at 16:30Z) and `exact
+  disagree` 0 so far; `recheck` `flipped` 0; `verdicts.differ` 0 and `best.differ` 0.
 
 ## Owner questions
 
 1. (audit23 Q1, now with a count) Should a BUY verdict graded void on a ceiling void wait like the Best bets rows? Count
    today: **0** ceiling voids stored, so 0 verdict rows are affected (94 stored voids, all Polymarket exchange voids).
    Not changed: a grading rule of a registered record.
-2. (audit23 Q2) Should a Polymarket result wait for "resolved"? Count: **not yet** (tally null at 16:01Z; the first
-   grading run on the new build starts it). Not changed.
+2. (audit23 Q2) Should a Polymarket result wait for "resolved"? Counts (five grading runs, 16:03Z to 16:30Z): **188 of
+   188** settled markets came with no resolution status, **0 of 188** at an inexact payout, **0 of 19** flipped a day
+   later. Waiting for "resolved" would stop every Polymarket grade as the replies stand; I suggest no change, and a
+   re-read after a day of runs. Not changed.
 3. Should the proposed second bar parser (b2) run as a shadow beside b1 on the stocks' charts? It changes no record; it
    would add one shadow count per chart read. Only worth it if the bars count shows drops (e2e4's read shows 0 of 171
    Under $10 rows). Not acted on.
@@ -151,7 +159,7 @@ Each part has at least two upgrades: data 1-3, formulas 4-6, grading 7-9, edges 
   the store (its rows keep no days); e2e4's session parts for the board come with the next session's board.
 - The new feeds words on the live page: they need a deploy. The status page's own line (data-status.tsx, "paused after
   a refusal, asked again ...") reads the schedule rows, not this text, and is left as it is (display only, ranked last).
-- audit23's settle tally (needs a grading run on the new build), a full day of `dayByCaller` (after 10:40Z on 12-26),
+- A full day of audit23's settle tally (five runs read), a full day of `dayByCaller` (after 10:40Z on 12-26),
   `refusedByPath` after a refusal, and item D's field rows (no field was open at any check read today).
 - Why the current cross rule's spells are almost all seen once (below).
 
@@ -162,8 +170,9 @@ Each part has at least two upgrades: data 1-3, formulas 4-6, grading 7-9, edges 
 
 ## Ranked next-round list
 
-1. Grading (G2): read `step=settle` after a day of grading on the new build: `flipped`, `unsettled`, `differ`, the
-   Polymarket no-status and inexact shares; answer owner question 2 with counts. Then the Best buys first grade
+1. Grading (G2): read `step=settle` after a day of grading on the new build (five runs read: 0 disagree, 0 flipped,
+   Polymarket no status on 188 of 188): `flipped`, `unsettled`, `differ`, and whether any Polymarket reply ever carries
+   `umaResolutionStatus` on the grading request's shape (if never, say so in owner question 2's record). Then the Best buys first grade
    (12-31 13:03Z) through e2e3's best-grade route.
 2. Formulas (G4): the current cross rule's spells: 61 of 64 seen once, median 0 minutes, against 59 to 112 minutes under
    every older rule. Split censoring (spells first seen at the last check) from flicker (a pair paying at 100 on one
