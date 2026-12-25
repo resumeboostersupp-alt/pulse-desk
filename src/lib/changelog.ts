@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Research notes cleaned of local folder paths",
+    changes: [
+      { kind: "fix", text: "Seven research notes no longer name local folders from the machine they were written on." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Prediction models, round 2: an NFL tie is void not a miss, Weather forecast voices corrected for each station's bias, a second injury-report read before kickoff",
     changes: [
       { kind: "fix", text: "An NFL game that ends in a tie no longer counts as a miss for the favourite on the \"likelier team\" record; the betting line's win chance leaves ties out, so a tie is now void." },
