@@ -25,7 +25,16 @@ export type MetarRead = {
   /** Hourly and special reports counted inside today's climate day. */
   reports: number;
   raw: string | null;
+  /**
+   * models4: today's reports with a temperature, oldest first, as [minutes after dayStart, F] (the newest TEMPS_MAX).
+   * Kept in the stored section only, for the Weather rows' observation trail (models4/obs-trail.ts); the Weather tab's
+   * live view leaves it out. Absent on sections stored before it.
+   */
+  temps?: Array<[number, number]>;
 };
+
+/** At most this many of today's reports are kept in `temps` (an hourly station files 24 and a few specials). */
+export const TEMPS_MAX = 36;
 
 export const cToF = (c: number) => Math.round((c * 9) / 5 * 10 + 320) / 10;
 
@@ -72,6 +81,14 @@ export function metarDay(json: unknown, stations: MetarStation[], now: number): 
         take(num(o.minT), t);
       }
     }
+    // models4: today's temperatures, oldest first (`today` is newest first).
+    const temps = today
+      .flatMap(({ o, t }): Array<[number, number]> => {
+        const c = num(o.temp);
+        return c == null ? [] : [[Math.round((t - start) / 60_000), cToF(c)]];
+      })
+      .reverse()
+      .slice(-TEMPS_MAX);
     const latest = mine[0];
     const latestC = latest ? num(latest.o.temp) : null;
     const h = high as { f: number; t: number } | null;
@@ -88,6 +105,7 @@ export function metarDay(json: unknown, stations: MetarStation[], now: number): 
       lowAt: l ? new Date(l.t).toISOString() : null,
       reports: today.length,
       raw: latest && typeof latest.o.rawOb === "string" ? latest.o.rawOb : null,
+      temps,
     };
   });
 }
