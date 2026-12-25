@@ -155,9 +155,13 @@ export function parseWngsr(raw: unknown): GasStorage | null {
       return null;
     }
   }
-  const o = j as { current_week?: unknown; release_date?: unknown; "5yr_avg"?: unknown; series?: unknown } | null;
+  const o = j as { current_week?: unknown; week_ago?: unknown; year_ago?: unknown; release_date?: unknown; "5yr_avg"?: unknown; series?: unknown } | null;
   if (!o || typeof o.current_week !== "string" || !Array.isArray(o.series)) return null;
   const week = o.current_week;
+  // e2e6: the year-ago row is the week EIA names (year_ago), never "the first row dated last year": in a report's first
+  // week of January, the week before (week_ago) is dated last year too, and was taken as the year-ago figure.
+  const yearAgoWeek = typeof o.year_ago === "string" && /^\d{4}-\d{2}-\d{2}$/.test(o.year_ago) ? o.year_ago : null;
+  const weekAgo = typeof o.week_ago === "string" ? o.week_ago : null;
   const regions: GasRegion[] = [];
   for (const s of o.series as Array<{ name?: unknown; calculated?: Record<string, unknown>; data?: unknown }>) {
     const data = Array.isArray(s?.data) ? (s.data as unknown[][]) : [];
@@ -165,7 +169,8 @@ export function parseWngsr(raw: unknown): GasStorage | null {
     const v = num(cur?.[1]);
     if (typeof s?.name !== "string" || v == null) continue;
     const c = s.calculated ?? {};
-    const yearRow = data.find((d) => Array.isArray(d) && typeof d[0] === "string" && d[0].slice(0, 4) === String(Number(week.slice(0, 4)) - 1));
+    const rowsOf = data.filter((d) => Array.isArray(d) && typeof d[0] === "string" && d[0] !== week && d[0] !== weekAgo);
+    const yearRow = yearAgoWeek ? data.find((d) => Array.isArray(d) && d[0] === yearAgoWeek) : rowsOf.find((d) => Math.abs(Date.parse(`${d[0]}T00:00:00Z`) - Date.parse(`${Number(week.slice(0, 4)) - 1}${week.slice(4)}T00:00:00Z`)) <= 4 * 86_400_000);
     const pctAvg = num(c["pct-chg_5yr-avg"]);
     const pctYear = num(c["pct-change_yrago"]);
     regions.push({

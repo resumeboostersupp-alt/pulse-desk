@@ -146,6 +146,8 @@ export type SqueezeViewRow = SqueezeRow & {
   v3?: { p: V3Parts | null; missing: string[] } | null;
   /** e2e4 (2026-12-25-e2e4-squeeze-chart-by-session): [above20, up5] counted by NYSE session, from the same chart read as the row's parts. Recorded beside v1 only. Absent on views built before e2e4. */
   ss?: [boolean | null, boolean | null] | null;
+  /** e2e6 (2026-12-25-e2e6-squeeze-rvol2-by-session): the board chart's [RVOL2_S, sessions of the last 55 missing]; null for a row off the board. Absent on views built before e2e6. */
+  sr?: [boolean | null, number | null] | null;
 };
 
 export type SqueezeView = {
@@ -347,7 +349,7 @@ export async function buildSqueezeView(sql: Sql, now: Date, opts: { siSeenBy?: n
       next: board!.day ? nextCompanyEvent(board!.day, lite) : null,
       optionsTop: r.options ? r.options.topFifth : null,
     });
-    out.set(r.s, { ...squeezeRow(f, r.n), lists: ["explosive"], vwap: r.sq.vwap, chg: r.chg, ss: r.sq.ss ?? null });
+    out.set(r.s, { ...squeezeRow(f, r.n), lists: ["explosive"], vwap: r.sq.vwap, chg: r.chg, ss: r.sq.ss ?? null, sr: r.sq.sr ?? null });
     ignition.set(r.s, { ig: r.sq.v2 ?? null, chart: "Explosive board chart" });
     if (r.sq.c21?.length === 21) closes21.set(r.s, r.sq.c21);
   }
@@ -376,7 +378,7 @@ export async function buildSqueezeView(sql: Sql, now: Date, opts: { siSeenBy?: n
     if (have) {
       // On both lists: the board's chart read stands; the Under $10 context adds shares, dilution and short volume.
       const merged = squeezeRow({ ...f, inputs: { ...have.inputs, catalyst: have.inputs.catalyst ?? f.inputs.catalyst }, close: have.price, closeDay: have.day, options: have.inputs.optionsHot == null ? null : { label: "", topFifth: have.inputs.optionsHot } }, have.name);
-      out.set(s, { ...merged, lists: ["explosive", "under10"], vwap: have.vwap, chg: have.chg, ss: have.ss ?? null });
+      out.set(s, { ...merged, lists: ["explosive", "under10"], vwap: have.vwap, chg: have.chg, ss: have.ss ?? null, sr: have.sr ?? null });
       if (!ignition.get(s)?.ig) ignition.set(s, { ig: digestIgnition(d), chart: "Under $10 chart digest" });
     } else {
       const ret1 = d?.ret1 ?? null;
@@ -566,7 +568,7 @@ export async function writeSessionsDay(sql: Sql, view: SqueezeView, v1: WatchDay
   const rec = sessionsDayOf(view, v1, now);
   if (!rec) return "";
   const res = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail) values (${SESSIONS_DAY_KIND}, ${"day"}, ${rec.day}, ${dueAt(rec.day)}::timestamptz, ${rec.counts.rows}::float8, ${JSON.stringify({ ...rec, siDate: view.siDate, siFirstSeen: view.siFirstSeen })}::jsonb) on conflict (kind, subject, slot) do nothing returning id`;
-  return res.length ? `; session-counted parts for ${rec.day} written (${rec.counts.rows} rows, above20 differs on ${rec.counts.above20.differ}, up5 on ${rec.counts.up5.differ})` : "";
+  return res.length ? `; session-counted parts for ${rec.day} written (${rec.counts.rows} rows, above20 differs on ${rec.counts.above20.differ}, up5 on ${rec.counts.up5.differ}${rec.counts.rvol2 ? `, rvol2 on ${rec.counts.rvol2.differ}` : ""}${rec.counts.missing55 ? `; ${rec.counts.missing55.withGap} of ${rec.counts.missing55.read} board rows miss a session in their last 55` : ""})` : "";
 }
 
 // ------------------------------------------------------------------ the grader

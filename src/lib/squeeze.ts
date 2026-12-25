@@ -240,6 +240,27 @@ export function up5BySession(days: readonly string[], closes: readonly number[],
   return days.length === closes.length && heldSessions(days, t, 5) ? up5At(closes, t) : null;
 }
 
+// e2e6 (amendment 2026-12-25-e2e6-squeeze-rvol2-by-session of e2e4's s1 record): the volume part counted by NYSE session,
+// board chart only (the Under $10 digest keeps no volumes). rvol2Within5 stays the registered records' part.
+
+/** RVOL2_S: rvol2Within5 over the 55 NYSE sessions ending at days[t] (50 before the earliest of the 5); null unless all 55 are held. */
+export function rvol2BySession(days: readonly string[], volume: readonly number[] | null, t: number): boolean | null {
+  return volume != null && days.length === volume.length && heldSessions(days, t, 54) ? rvol2Within5(volume, t) : null;
+}
+
+/** How many of the `n` NYSE sessions ending at days[t] the chart does not hold; null when days[t] is not a session. */
+export function sessionsMissed(days: readonly string[], t: number, n = 55): number | null {
+  if (t < 0 || t > days.length - 1 || !isSession(days[t])) return null;
+  const held = new Set(days.slice(0, t + 1));
+  let want = days[t];
+  let missed = 0;
+  for (let i = 1; i < n; i++) {
+    want = previousSession(want);
+    if (!held.has(want)) missed++;
+  }
+  return missed;
+}
+
 /** Percentile ranks 0..1 (average rank for ties); a single value ranks 0.5. Non-finite values get null. */
 export function percentileRanks(values: ReadonlyArray<number | null>): Array<number | null> {
   const idx = values.map((v, i) => ({ v, i })).filter((x): x is { v: number; i: number } => x.v != null && Number.isFinite(x.v));

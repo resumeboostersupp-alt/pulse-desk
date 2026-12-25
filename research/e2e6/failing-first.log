@@ -1,0 +1,21 @@
+e2e6 failing first (2026-12-25, on refs/remotes/origin/main 0aecb5d7 with only src/lib/e2e6/ copied in)
+node --experimental-strip-types --test src/lib/e2e6/e2e6.test.ts
+SyntaxError: The requested module '../squeeze.ts' does not provide an export named 'rvol2BySession'
+ℹ pass 0
+ℹ fail 1
+
+Before figures from main's own functions on the test's inputs (the same script on this branch after):
+[main]
+gas yearAgo (Jan week): 3858
+CFTC mmChange over a missed week: 40
+RBOB week dollars after a roll: 0.0600
+[this branch]
+gas yearAgo (Jan week): 3925
+CFTC mmChange over a missed week: null
+RBOB week dollars after a roll: 0.0100
+
+The Opportunities record of a hand-made session (6 $1B+ stocks, 6 other listings), main against this branch:
+[main] record detail keys: day, rows, columns, oneClass, valueAsOf, registerId, laggardAsOf
+[this branch] record detail keys: day, rows, columns, oneClass, valueAsOf, registerId, laggardAsOf, writeCounts
+
+The squeeze volume part (in the test): a 3x volume day 6 sessions back, the 5th session back missing: rvol2Within5 (position) true on main and here; rvol2BySession null here (not on main).
