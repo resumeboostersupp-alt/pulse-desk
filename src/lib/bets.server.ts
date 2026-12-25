@@ -15,6 +15,8 @@ import { cashEarned, ruleFlags, rulesDiffer, walkPair, type Leg, type Level, typ
 import { fieldComplete, fieldLocked, findDeadlinePairs, findFieldYes, findThresholdPairs, pairLocked, type LockedRow, type StoredBet } from "@/lib/mispriced";
 import { asOfFor, BET_FIELDS_STATE_KEY, cleanBets, emptyRead, FIELD_RULE_SQL, eventsRead, fieldsDue, fieldsFresh, isBetFieldsState, type BetFieldsState, EXCHANGE_HOST, exchangeRefusals, getJson as fetchJson, gradeChecks, gradeRows, isCover, overdueSql, recheckSql, isRefusal, kalshiStep, keptPause, keyHost, mayPrunePass, notePause, openOnExchange, parseKept, pastCeiling, pausesNow, polymarketGradeUrl, readKalshiMarkets, readPolymarketMarkets, staleListedIds, timeLeft } from "@/lib/bets-guard";
 import { flushCounts, type Share } from "@/lib/exchange-pacer";
+import { RECHECK_PER_ASK, spareOf, type Stored } from "@/lib/audit23/settle-check";
+import { keepSettleCheck, recheckPicks } from "@/lib/audit23/settle-check.server";
 
 const KALSHI = "https://api.elections.kalshi.com/trade-api/v2";
 const POLYMARKET = "https://gamma-api.polymarket.com";
@@ -647,14 +649,26 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: {
   const unasked = { kalshi: 0, polymarket: 0 };
   // What became of each batch, for the queue's memory (gradeChecks): answered or failed; a batch never sent keeps nothing.
   const outcomes: Array<{ venue: string; ids: string[]; outcome: "answered" | "failed" | "unasked" }> = [];
-  for (const { venue, ids: batch } of batches) {
+  // audit23 (register 2026-12-25-audit23-settlement-cross-check, G2): the free places of each exchange's last request
+  // carry stored results written a day earlier, asked again (never a new request; a full last request carries none).
+  // They are read into their own record, so they are never graded, queued or rewritten here: settle-check.ts compares
+  // them with what was stored, and every settled reply of the due bets on a field our verdict does not read.
+  const spare = { kalshi: spareOf(kalshi.length, RECHECK_PER_ASK.kalshi), polymarket: spareOf(poly.length, RECHECK_PER_ASK.polymarket) };
+  const extra: Record<"kalshi" | "polymarket", Stored[]> = { kalshi: await recheckPicks(sql, "kalshi", spare.kalshi), polymarket: await recheckPicks(sql, "polymarket", spare.polymarket) };
+  const lastBatch = { kalshi: -1, polymarket: -1 };
+  batches.forEach((b, n) => (lastBatch[b.venue] = n));
+  const recheckRead = emptyRead();
+  const extraAnswered = { kalshi: false, polymarket: false };
+  const crossed: Record<"kalshi" | "polymarket", Array<Record<string, unknown>>> = { kalshi: [], polymarket: [] };
+  for (const [n, { venue, ids: batch }] of batches.entries()) {
     if (refused[venue]) continue;
+    const more = n === lastBatch[venue] ? extra[venue].map((x) => x.id) : [];
     if (timeLeft(deadline) <= 2000) {
       unasked[venue] += batch.length;
       continue;
     }
     if (venue === "kalshi") {
-      const { status, body } = await getJson(`${KALSHI}/markets?limit=100&tickers=${batch.map(encodeURIComponent).join(",")}`, timeLeft(deadline), "grading");
+      const { status, body } = await getJson(`${KALSHI}/markets?limit=100&tickers=${[...batch, ...more].map(encodeURIComponent).join(",")}`, timeLeft(deadline), "grading");
       if (isRefusal(status)) {
         refused.kalshi = true;
         continue;
@@ -667,10 +681,16 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: {
       }
       // Only markets present in the reply get a verdict; a ticker left out of it says nothing.
       readKalshiMarkets(batch, markets, read);
+      const mine = new Set(batch);
+      crossed.kalshi.push(...(markets as Array<Record<string, unknown>>).filter((m) => !!m && typeof m === "object" && mine.has(String(m.ticker))));
+      if (more.length) {
+        readKalshiMarkets(more, markets, recheckRead);
+        extraAnswered.kalshi = true;
+      }
     } else {
       // Asked with closed=any (polymarketGradeUrl): Gamma's /markets leaves closed markets out unless asked, so the
       // old request (no closed parameter) only ever answered about markets still trading and graded none (0 a day).
-      const { status, body } = await getJson(polymarketGradeUrl(batch), timeLeft(deadline), "grading");
+      const { status, body } = await getJson(polymarketGradeUrl([...batch, ...more]), timeLeft(deadline), "grading");
       if (isRefusal(status)) {
         refused.polymarket = true;
         continue;
@@ -681,12 +701,26 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000, opts: {
         continue;
       }
       readPolymarketMarkets(batch, body, read);
+      const mine = new Set(batch);
+      crossed.polymarket.push(...(body as Array<Record<string, unknown>>).filter((m) => !!m && typeof m === "object" && mine.has(String(m.id))));
+      if (more.length) {
+        readPolymarketMarkets(more, body, recheckRead);
+        extraAnswered.polymarket = true;
+      }
     }
     outcomes.push({ venue, ids: batch, outcome: "answered" });
     for (const id of batch) asked.add(`${venue}|${id}`);
     await sleep(350);
   }
   await saveRefusals(sql);
+  if (outcomes.some((o) => o.outcome === "answered"))
+    await keepSettleCheck(sql, {
+      at: new Date().toISOString(),
+      spare,
+      kalshiMarkets: crossed.kalshi,
+      polymarketMarkets: crossed.polymarket,
+      rechecked: (["kalshi", "polymarket"] as const).flatMap((v) => (extraAnswered[v] ? extra[v].map((x) => ({ stored: x, now: recheckRead.said.get(`${v}|${x.id}`) })) : [])),
+    });
   const now = Date.now();
   const rows = gradeRows(
     // Past the ceiling only for a market the exchange actually returned (audit C1): one left out of the reply says nothing.

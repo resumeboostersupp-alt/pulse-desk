@@ -116,6 +116,18 @@ export const Route = createFileRoute("/api/collect")({
             if (step === "best-grade") return Response.json(await (await import("@/lib/e2e3/best-grade-dry.server")).bestGradeDry(await getSql(), { day: params.get("day") ?? "2026-12-22" }), { headers: { "cache-control": "no-store" } });
             return Response.json({ ok: false, why: "step is board-cut or best-grade" }, { status: 400 });
           }
+          // audit23: read-only checks, database window only. step=settle: our stored outcomes against the exchanges' own
+          // settled results (audit23/settle-read.server.ts; the tally the grader keeps, and every graded bet record graded
+          // again from today's results). step=rules: the gap sightings record's reading per rule (audit23/gap-eras.server.ts).
+          if (params.get("only") === "audit23") {
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, why: "outside the database window" }, { status: 409 });
+            const { getSql } = await import("@/lib/db");
+            const step = params.get("step") ?? "";
+            if (step === "settle") return Response.json(await (await import("@/lib/audit23/settle-read.server")).readSettleCheck(await getSql()), { headers: { "cache-control": "no-store" } });
+            if (step === "rules") return Response.json(await (await import("@/lib/audit23/gap-eras.server")).readGapRules(await getSql()), { headers: { "cache-control": "no-store" } });
+            return Response.json({ ok: false, why: "step is settle or rules" }, { status: 400 });
+          }
           if (params.get("only") === "db-audit") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/db-audit.server")).auditDatabase(await getSql())); }
           // The owner's single retry of OCC after a refusal (see retryOccOnce): one read, a new refusal is recorded again.
           if (params.get("only") === "occ-retry") {

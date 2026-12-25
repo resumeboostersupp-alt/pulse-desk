@@ -1,0 +1,26 @@
+# audit23: src/lib/audit23/audit23.test.ts run against main's src/lib/bets.server.ts (refs/remotes/origin/main 1750e139), the rest of the tree this branch's. The three grader tests fail first; the pure tests are new code.
+✔ free places: none for an empty list or a full last request; the rest of the last request otherwise
+✔ Kalshi: the settlement value and the status are read apart from our verdict
+✔ Polymarket: the resolution status and exact payouts are read apart from our verdict
+✔ a stored result against the exchange's word now: same, flipped, unsettled, settled now, not returned
+✔ the kept tally adds each run, keeps at most 40 examples newest first, and starts again on another shape
+✖ gradeBets asks stored results again in its last request's free places: no new request, nothing rewritten
+✖ a full last request carries no stored result, and a refused one counts nothing
+✔ the route grades every graded BUY verdict again from today's results and names any that would change
+✖ the grader's hook: one pick call a venue on the free places, the cross-read on the same replies, one kv write a run
+✔ a spell belongs to the rule in force at its first sighting; the 3 hours after a rule's commit are apart
+✔ every rule in GAP_RULES is a registered amendment of the gap record, with a real time
+✔ the registered reading over every spell is unchanged; the same reading per rule sits beside it
+✔ the rules route reads arb_sightings by rule with selects only, and the collect route answers inside the window only
+ℹ tests 13
+ℹ suites 0
+ℹ pass 10
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 27276.505125
+✖ failing tests:
+✖ gradeBets asks stored results again in its last request's free places: no new request, nothing rewritten
+✖ a full last request carries no stored result, and a refused one counts nothing
+✖ the grader's hook: one pick call a venue on the free places, the cross-read on the same replies, one kv write a run
