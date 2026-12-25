@@ -10,7 +10,7 @@ the read script right before each call, 04:00:31Z to 04:00:48Z): `/api/version`,
 `/api/bets14?mode=story-ticks&dry=1`, `/api/jobs?runs=failures`, `/api/bets14?mode=rain-normals` (dry). The builder
 was stopped by the app from about 00:55Z to 03:46Z, so the 01:00Z read the brief named became the 04:00Z read; it
 covers the same full day.
-GitHub, our own repository only: failed runs since 12-24 16:50Z, the Live check run list (40 runs), the live-check
+GitHub, our own repository only: failed runs since 12-24 16:50Z, the 06:31Z nfl-season run's log, the Live check run list (40 runs), the live-check
 artifact of run 51689189383 (00:03Z 12-25, build 7464dc05), the Watch red's log (51706910559), the nfl-season run list.
 No outside host was contacted from this Mac. No NOAA, Pyth or exchange request was made.
 
@@ -192,6 +192,15 @@ parts joined, the gap check and the strategy step among them); every other windo
   with a real failure names that clause ("trades failed: timeout").
 - Test: src/lib/weak8/pause-notes.test.ts (the bets step's joined note); audit21's failedClause tests pass unchanged.
 
+## Item 6: the first Friday 06:17Z NFL build (weak7's item B)
+
+Run 51740091088 (nfl-season.yml), started by the upkeep at 06:31:27Z 12-25 (GitHub's own 06:17Z start had not come):
+"the extra early build"; "2026 season: 225 finished games through week 16 (newest kickoff 2026-12-25T01:15:00.000Z);
+14 new, 0 changed, 0 kept from the last build; 0 finished without player rows yet"; the store answered HTTP 200
+`{"ok":true,"stored":true,"why":"stored","savedAt":"2026-12-25T06:31:41.633Z"}`. Green, no warning. So Thursday
+night's game (kickoff 01:15Z) is in the season record from 06:31Z, about five hours before the daily build's usual
+11:35Z. Christmas did not delay nflverse's early run. Nothing to fix.
+
 ## Checks
 
 - Tests: node scripts/related-tests.mjs listed 375 files (direct, one hop, the always-run list: test-list,
@@ -234,7 +243,6 @@ parts joined, the gap check and the strategy step among them); every other windo
 - Today's Pyth entitled list (reading it asks Pyth).
 - Kalshi's statuses in the tickers answer for closed markets: the reasons follow Kalshi's documented status words; if
   closed markets are left out of the answer instead, they give up as "absent" after three answers.
-- The 06:17Z Friday NFL build (see the hand-back report).
 - The exits read: too early (4 due).
 
 ## Skipped (low value this round)
