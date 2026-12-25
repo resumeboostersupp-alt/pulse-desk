@@ -101,6 +101,14 @@ export function weatherLiveSections(stations: ForwardStation[] = FORWARD_STATION
   };
 }
 
+/** models4: the Weather tab's view of a station's METAR read, without the stored `temps` list (kept for the ledger only). */
+export function viewMetar(m: MetarRead | null): MetarRead | null {
+  if (!m || !("temps" in m)) return m;
+  const out = { ...m };
+  delete out.temps;
+  return out;
+}
+
 export async function loadWeatherLive(now: number = Date.now(), deps: FeedDeps & { stations?: ForwardStation[] } = {}): Promise<WeatherLiveView> {
   const stations = deps.stations ?? FORWARD_STATIONS;
   const s = await runSections(WEATHER_LIVE_PREFIX, weatherLiveSections(stations), now, deps);
@@ -116,7 +124,7 @@ export async function loadWeatherLive(now: number = Date.now(), deps: FeedDeps &
         ghcnd: id,
         cli: s.cli.data?.[st.station] ?? null,
         cf6: s.cf6.data?.[st.station] ?? null,
-        metar: metarBy.get(st.station) ?? null,
+        metar: viewMetar(metarBy.get(st.station) ?? null),
         ncei: (id && s.ncei.data?.[id]) || [],
       };
     }),
