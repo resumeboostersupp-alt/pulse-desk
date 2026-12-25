@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Prediction models, round 5: the injury test versions read each team's own last finished week, so they no longer go silent after a week's first game",
+    changes: [
+      { kind: "model", text: "The Props injury test has a new version that reads each team's own injury report until that team has played its game of the week; the registered version stopped reading the report for the whole weekend as soon as the week's Thursday game was in, so it said nothing on Sunday's games. The new version is recorded on future rows only, never uses the exchange price, and is judged on 15 February." },
+      { kind: "data", text: "The Props chances now move from week to week: since 21 December every Props row reads the season box scores rebuilt that morning, where from 8 to 20 December 1,243 of 1,272 repeat lines carried the same chance from one week to the next; a new read-only check keeps counting this, so a relapse shows." },
+      { kind: "data", text: "A new read-only check counts this round's new rows: the injury test's two versions, the Props recalibration test's rows by stat, and the Weather tests' rows with the reason each is silent." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Buy signals, round 11: a blank usual-move figure says why instead of claiming the price was flat, the screener audit checks dollar volume, the first Best buys grade read is ready",
     changes: [
       { kind: "fix", text: "A Screener row with no \"× usual\" figure because too few of the 20 sessions before it have a stored close now says so, instead of saying the price did not move; a price that really did not move keeps those words." },
