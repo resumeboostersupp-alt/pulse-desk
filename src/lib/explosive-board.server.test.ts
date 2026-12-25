@@ -167,6 +167,9 @@ test("a session: listing, earnings, charts, headlines, board, record; then gradi
   assert.ok(rec.detail.panel.every(([s]) => inPanel(s)));
   assert.ok(rec.detail.panel.length > 0, "some symbols land in the panel");
   assert.equal(rec.detail.listingOk, true);
+  // models4: the record says how many shortlisted charts did not come back and why the charts ended early (none here).
+  assert.equal(rec.detail.failed, rec.detail.shortlist - rec.detail.charted);
+  assert.equal(rec.detail.chartsNote, null);
   // The stored listing keeps the shape its other readers take (price first), with the name and the source added.
   const [kept] = await sql<{ value: { day: string; source: string; rows: Record<string, unknown[]> } }>`select value from kv where key = ${LISTING_KEY}`;
   assert.equal(kept.value.day, DAY);
@@ -320,4 +323,26 @@ test("the record waits for D's OCC file until 04:00 UTC, then uses the newest st
   assert.equal((await sql`select 1 from estimates where kind = ${DAY_KIND}`).length, 0);
   note = await collectExplosiveBoard(sql, { now: new Date("2026-12-10T04:10:00Z"), budgetMs: 10_000, deps: d });
   assert.match(note, /record for 2026-12-09 written/);
+});
+
+test("models4: a record written while Yahoo is paused says so, beside its charted count", async () => {
+  const sql = await migratedDb();
+  await seed(sql);
+  await seedListing(sql);
+  // Another reader of the chart host was refused an hour before: this step honours it for a day.
+  await sql`insert into kv (key, value) values (${YAHOO_REFUSAL_KEY}, ${JSON.stringify({ host: "query1.finance.yahoo.com", status: 429, at: "2026-12-09T21:30:00Z" })}::jsonb)`;
+  const calls: Calls = { urls: [] };
+  const d = deps(fakeHosts(calls));
+  let note = "";
+  for (let k = 0; k < 6; k++) {
+    note = await collectExplosiveBoard(sql, { now: new Date("2026-12-09T22:30:00Z"), budgetMs: 10_000, deps: d });
+    if (/record for 2026-12-09/.test(note)) break;
+  }
+  assert.match(note, /charts paused/);
+  assert.match(note, /record for 2026-12-09 written/);
+  assert.equal(calls.urls.filter((u) => u.includes("/v8/finance/chart")).length, 0, "no chart asked while paused");
+  const [rec] = await sql<{ detail: BoardDay }>`select detail from estimates where kind = ${DAY_KIND}`;
+  assert.equal(rec.detail.charted, 0);
+  assert.equal(rec.detail.failed, 0);
+  assert.match(rec.detail.chartsNote ?? "", /^charts paused: query1\.finance\.yahoo\.com refused this step \(429\)/);
 });

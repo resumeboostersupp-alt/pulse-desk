@@ -266,3 +266,21 @@ test("stored closes are not split-adjusted: the chart rescales them, and a split
   assert.deepEqual(pre.ranked.map((r) => r.s), ["OKK"]);
   assert.equal(pre.suspect, 1);
 });
+
+test("models4: a run where no read stock qualifies says why in its note", async () => {
+  const days = sessionsTo(D, 300);
+  const sql = await ready(days);
+  const asked: string[] = [];
+  const full = fakeYahoo(days, asked);
+  // The stocks' charts come back without the session itself (its volume is then unknown), the context's in full.
+  const short = async (url: string) => {
+    const sym = decodeURIComponent(url.split("/chart/")[1].split("?")[0]);
+    if (!MARKETS.some((m) => m.s === sym)) return full(url);
+    asked.push(sym);
+    const tail = days.slice(-126, -1);
+    return new Response(JSON.stringify(chartJson(tail, closesFor(sym, days.length).slice(-126, -1))), { status: 200 });
+  };
+  const note = await collectSwing2(sql, { now: new Date(`${D}T22:00:00Z`), fetch: short, markets: MARKETS, model: model() });
+  assert.match(note, /0 of 3 read stocks qualify \(3 ranked by the baseline\); not qualified: under \$20M a day 3/);
+  assert.doesNotMatch(note, /record for/);
+});

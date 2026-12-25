@@ -747,6 +747,10 @@ export type BoardDay = {
   arm: Array<[string, Band, number]>;
   shortlist: number;
   charted: number;
+  /** models4: shortlisted stocks tried whose chart did not come back (from 2026-12-26; absent on older records). */
+  failed?: number;
+  /** models4: why the charts ended before the shortlist did ("charts paused: ...", "charts stopped: ..."), or null. */
+  chartsNote?: string | null;
   listingOk: boolean;
   assets: Array<[string, AssetClass, 0 | 1, number]>;
 };

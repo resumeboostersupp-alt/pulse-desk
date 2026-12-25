@@ -599,6 +599,10 @@ async function writeRecord(sql: Sql, stage: Stage, board: ExplosiveBoard, listin
     arm,
     shortlist: stage.list.length,
     charted: Object.keys(stage.bars).length,
+    // models4: why a record holds fewer charted names than its shortlist, kept with it (models3 W8; the 80% count rule
+    // reads only `charted`, so the session's count is unchanged).
+    failed: stage.failed.length,
+    chartsNote: stage.cursor < stage.list.length ? stage.yahooNote : null,
     listingOk: stage.listingOk,
     assets: board.assets.map((a) => [a.id, a.cls, a.tight ? 1 : 0, a.tilt]),
   };
