@@ -316,6 +316,12 @@ export const SOURCES_USED: Array<{ area: string; sources: SourceUse[] }> = [
     ],
   },
   {
+    area: "Free sources round 2 of 2026-12-25: station temperature guidance (untested, in no score)",
+    sources: [
+      { name: "NWS GFS MOS station bulletins (MAV), api.weather.gov", gives: "The GFS model's station-tuned daytime high and overnight low (°F) for each weather station the temperature questions use, four runs a day", feeds: "The outside view of station high and low temperature questions, beside the blend's figure (context, no chance drawn)", limit: "Keyless NOAA open data, free to use for any purpose. One request per station every 6 hours (about 44 a day), under its own cap." },
+    ],
+  },
+  {
     area: "News",
     sources: [
       { name: "BBC and other public news feeds", gives: "Headlines", feeds: "The News tab and company headlines", limit: "Shown as reading, never scored as a signal." },

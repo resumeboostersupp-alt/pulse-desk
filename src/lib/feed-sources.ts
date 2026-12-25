@@ -93,6 +93,7 @@ export const FEED_SOURCES: Readonly<Record<string, string>> = {
  "s1-rocketlaunch": "RocketLaunch.Live",
  "s1-sleeper-players": "Sleeper",
  "s1-sleeper-trending": "Sleeper",
+ "s2-mos": "NOAA National Weather Service (GFS MOS)",
  "s5-courtlistener": "CourtListener",
  "s5-etherscan-chain": "Etherscan (powered by Etherscan.io APIs)",
  "s5-etherscan-stables": "Etherscan (powered by Etherscan.io APIs)",

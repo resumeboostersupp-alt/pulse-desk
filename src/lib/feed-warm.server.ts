@@ -98,6 +98,9 @@ export const WARM_JOBS: Readonly<Record<string, WarmJob>> = {
   // Free sources round 1 (2026-12-24): Chicago Fed labour indicators, Sleeper's trending lists and players file,
   // RocketLaunch.Live's next five; each reader runs only when its whole budget fits the step's deadline.
   src1: { budgetMs: 30_000, run: async (d) => (await import("./src1.server.ts")).warmSrc1(d.until, { sql: d.sql }) },
+  // Free sources round 2 (2026-12-25): GFS MOS station bulletins (off until the dry probe and src2-on), and the
+  // cflmi-ue-v1 forward record written and graded from the store only.
+  src2: { budgetMs: 30_000, run: async (d) => (await import("./src2.server.ts")).warmSrc2(d.until, { sql: d.sql }) },
   sources5: { budgetMs: 30_000, run: async (d) => (await import("./sources5.server.ts")).warmSources5(d.until, { sql: d.sql }) },
   sentiment: { budgetMs: 14_000, run: async (d) => { const m = await import("./sentiment-gauges.server.ts"); return ALL([m.loadVixFamily(d), m.loadMastodon(d)]); } },
   "ai attention": { budgetMs: 12_000, run: async (d) => { const m = await import("./ai-attention.server.ts"); return ALL([m.loadHfTrending(d), m.loadEpochModels(d)]); } },

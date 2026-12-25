@@ -68,6 +68,9 @@ export const QUOTA_RULES: Readonly<Record<string, QuotaRule>> = {
   cflmi: { id: "cflmi", name: "Chicago Fed Labor Market Indicators", perMinute: 2, perDay: 4 },
   sleeper: { id: "sleeper", name: "Sleeper", perMinute: 10, perDay: 40, providerLimit: 1000 },
   rocketlaunch: { id: "rocketlaunch", name: "RocketLaunch.Live", perMinute: 2, perDay: 12 },
+  // Free sources round 2 (2026-12-25): api.weather.gov publishes no number; the MOS reader asks one station at a time,
+  // 11 stations every 6 hours (44 a day), under its own cap so it can never crowd the weather readers on the host.
+  nwsmos: { id: "nwsmos", name: "NWS GFS MOS bulletins", perMinute: 12, perDay: 60 },
   // etherscan1 (2026-12-20): free plan 3 a second (180 a minute) and 100,000 a day; the site's cap is 60% of each
   // (100 a minute, 60,000 a day). The reader makes 2 requests every 30 minutes and 5 every 3 hours (136 a day).
   etherscan: { id: "etherscan", name: "Etherscan", perMinute: 100, perDay: 60_000, providerLimit: 100_000 },
