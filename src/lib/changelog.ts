@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Tabs, round 13: full-size taps on commodities, list leads, NFL teams, Congress and bet questions; the scoreboard and squeeze tables lose their empty columns",
+    changes: [
+      { kind: "fix", text: "On a phone, the names on the Commodities table, the biggest rises and falls on the Stocks, Crypto, Futures and Currencies lists, the NFL teams, Congress members and their report and chart links, the model portfolio's funds, the screener's More and the Shortages names are full-size taps." },
+      { kind: "fix", text: "On a phone, every bet question on the bet lists and the records is a full-size tap, under one shared rule." },
+      { kind: "fix", text: "Commodities lanes, on a computer: the shipping chokepoint cards no longer push the block below off the screen when they arrive." },
+      { kind: "fix", text: "On a phone, the Model page's tests, sources and paper record sections and the model portfolio's answer line hold their place while they load, so the page no longer jumps." },
+      { kind: "feature", text: "Scoreboard: a hit rate that only a few tests have yet is shown under its graded count instead of a column of dashes." },
+      { kind: "feature", text: "Short squeeze watch: the short share of shares and the short-sale volume share one column, so a row shows a dash only when neither is read." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "UI/UX round 2, the last: Today leads with Best plays only, untested calls drawn quieter with one Untested tag, one verdict on the market page",
     changes: [
       { kind: "feature", text: "Today opens its buy answers with a Best plays card that shows only signals that earned a place; today it says plainly that nothing has, and links to the open buying windows under it. (uiux9)" },
