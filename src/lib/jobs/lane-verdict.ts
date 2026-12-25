@@ -15,7 +15,7 @@
 // each with its own share of time (bet media's 15 s, strategy's 25 s ...). A part cut short by its own share is not a
 // step skipped: "skipped" now names only steps that did not run, and a step that ran with a part cut short is listed
 // apart, with the part, as "cut short".
-import { noteState, splitFailures, type NoteState } from "../collector-budget.ts";
+import { noteState, pauseWords, splitFailures, type NoteState } from "../collector-budget.ts";
 
 export type LaneStepNote = { name: string; note: string; ran: boolean; threw?: boolean };
 export type LaneVerdict = {
@@ -42,7 +42,10 @@ export type LaneVerdict = {
  * so the 11:30Z window took a read of the whole kept note to find the outside marks' clause behind it (audit20).
  */
 export function failedClause(note: string): string {
-  const parts = String(note ?? "").replace(/ \(\d+(?:\.\d+)? s\)$/, "").split(/;\s+| · /);
+  // weak8: the pause clauses written as the pauses they are first (pauseWords), as noteState reads the whole note, so a
+  // pause is never named as the clause that failed. The 02:00Z 12-25 bets window was named "bets: an exchange refused a
+  // request" (audit19's own pause clause, split from its "; " it no longer matched).
+  const parts = pauseWords(String(note ?? "")).replace(/ \(\d+(?:\.\d+)? s\)$/, "").split(/;\s+| · /);
   const hit = parts.find((part) => noteState(part) === "failed") ?? "";
   return hit.replace(/\s+/g, " ").trim().slice(0, 100);
 }

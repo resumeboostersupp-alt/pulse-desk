@@ -36,3 +36,14 @@ test("the 02:08Z bets lane: failed before, stopped short now", () => {
   assert.deepEqual(v.fresh, []);
   assert.deepEqual(laneVerdict([...steps, { name: "grade crowd", note: CROWD, ran: true }]).status, "failed");
 });
+
+test("the bets step's joined note of the 02:00Z window: stopped short now, and a real failure in it is the clause named", async () => {
+  const { failedClause } = await import("../jobs/lane-verdict.ts");
+  // The stored note's first 200 characters (lanes check, 04:31Z), with the step's other parts (runs=failures) joined.
+  const bets = `bets stored 0 Kalshi (0 pages, partial) and 12107 Polymarket (600 most traded events); an exchange refused a request; 477 closed bets taken off in 10s; 27 prices written down · question groups kept 17 · ${GAPS} · ${STRATEGY}`;
+  assert.equal(noteState(bets), "degraded");
+  assert.equal(laneVerdict([{ name: "bets", note: bets, ran: true }]).status, "degraded");
+  // Before, the back-off line named audit19's own pause clause; now only a real failure is named.
+  assert.equal(failedClause(bets), "");
+  assert.equal(failedClause(`${bets} · trades failed: timeout`), "trades failed: timeout");
+});
