@@ -161,13 +161,14 @@ async function sendPaced(url: string, init: Init, ms: number): Promise<Got> {
 }
 
 /** Writes down a refusal from a response: where it applies, the wait asked for, and the count. */
-export function noteRefused(url: string, status: number, retryAfter: string | null, share: Share = "other", now = Date.now()): void {
+export function noteRefused(url: string, status: number, retryAfter: string | null, share: Share = "other", now = Date.now(), caller?: Caller): void {
   if (!isRefusal(status)) return;
   const key = pauseKey(url) || hostOf(url);
   const sec = retryAfterSec(retryAfter, now);
   noteRefusal(key, now, sec);
   // audit22: with the request's shape, so the health page can say which request an exchange refused (refusedByPath).
-  count(hostOf(url), share, "refused", now, pathShape(url));
+  // audit25: and who asked it, when the caller names itself (refusedByCaller).
+  count(hostOf(url), share, "refused", now, pathShape(url), caller);
   countRefusal(key, sec, now);
 }
 
@@ -176,7 +177,7 @@ async function send(url: string, init: Init, ms: number): Promise<Got> {
   try {
     const res = await fetch(url, { method: init.method, body: init.body, headers: { Accept: "application/json", "User-Agent": "PulseDesk/1.0", ...(init.headers ?? {}) }, signal: AbortSignal.timeout(ms) });
     if (isRefusal(res.status)) {
-      if (planOf(host)) noteRefused(url, res.status, res.headers.get("retry-after"), init.share ?? "other");
+      if (planOf(host)) noteRefused(url, res.status, res.headers.get("retry-after"), init.share ?? "other", Date.now(), init.caller);
       else noteRefusal(host);
     }
     if (!res.ok) {

@@ -93,19 +93,57 @@ test("a host only one lane reaches, and every request outside a lane run, go out
   assert.equal((await sql<{ n: number }>`select count(*)::int as n from host_lease`)[0].n, 0);
 });
 
-test("the host's published gap holds across lanes (Coinbase: 250 ms between starts)", async () => {
+/**
+ * audit25: runs two lanes of two Coinbase requests each and judges the published gap where it is kept: every grant of
+ * the lease is written down on the database's own clock by a test-only trigger. The fake host's start times trail each
+ * grant by a statement and a few awaits, which a loaded machine stretches by tens of ms either way; judged between two
+ * such stretched starts the gap read short under load (preship failures at 9 s and more) though no rule was broken.
+ * `delayMs(i)` holds the i-th request inside its turn before it leaves, as a loaded machine does.
+ */
+async function publishedGap(delayMs: (i: number) => number) {
   const sql = await memoryDb();
+  await sql.query(`create table lease_grant (n serial primary key, at timestamptz not null)`);
+  await sql.query(`create function lease_grant_log() returns trigger language plpgsql as $$ begin
+      if tg_op = 'INSERT' or new.last_start is distinct from old.last_start then insert into lease_grant (at) values (new.last_start); end if;
+      return new; end $$`);
+  await sql.query(`create trigger lease_grant_log after insert or update on host_lease for each row execute function lease_grant_log()`);
   const host = fakeHost(() => 5);
-  const f = meteredFetch(host.fetchFn, new NetMeter());
+  let k = 0;
+  const late = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const ms = delayMs(k++);
+    if (ms > 0) await new Promise((r) => setTimeout(r, ms));
+    return host.fetchFn(input, init);
+  }) as typeof fetch;
+  const f = meteredFetch(late, new NetMeter());
   const lane = (name: string) => withHostLeases(sql, `lane ${name}@test`, Date.now() + 60_000, () => Promise.all([f(COINBASE), f(COINBASE)]), fast);
   await Promise.all([lane("grade"), lane("feeds")]);
   const at = host.starts.filter((s) => s.host === "api.exchange.coinbase.com").map((s) => s.at);
   assert.equal(at.length, 4);
-  // The gap is kept on the database's clock when each lease is taken; the fake host sees the starts after a statement
-  // and a few awaits each, which a loaded machine stretches by tens of ms either way (237 ms seen under load), so the
-  // bound here is 200 ms. Without the gap the four starts come about 5 ms apart.
-  for (let i = 1; i < at.length; i++) assert.ok(at[i] - at[i - 1] >= 200, `starts ${at[i] - at[i - 1]} ms apart`);
-  assert.ok(at[3] - at[0] >= 3 * 230, `three gaps took ${at[3] - at[0]} ms`);
+  const grants = (await sql<{ ms: number }>`select (extract(epoch from at) * 1000)::float8 as ms from lease_grant order by n`).map((g) => g.ms);
+  assert.equal(grants.length, 4, "one grant per request");
+  // 1. On the database's clock, each grant came at least the published 250 ms after the one before (exact: the
+  //    statement compares last_start + 250 ms with now()). Without the gap the grants come about 5 ms apart.
+  for (let i = 1; i < grants.length; i++) assert.ok(grants[i] - grants[i - 1] >= 250, `grants ${(grants[i] - grants[i - 1]).toFixed(3)} ms apart`);
+  // 2. Each request left only after its own grant and before the next one (1 ms for the two clocks' rounding), so no
+  //    request started inside the gap the grants keep: each start is at least 250 ms after the grant before it.
+  for (let i = 0; i < at.length; i++) {
+    assert.ok(at[i] >= grants[i] - 1, `start ${i} came ${(grants[i] - at[i]).toFixed(3)} ms before its grant`);
+    if (i + 1 < grants.length) assert.ok(at[i] <= grants[i + 1] + 1, `start ${i} came after the next grant`);
+    if (i > 0) assert.ok(at[i] - grants[i - 1] >= 249, `start ${i} only ${(at[i] - grants[i - 1]).toFixed(3)} ms after the grant before it`);
+  }
+  assert.ok(at[3] - grants[0] >= 3 * 249, `three gaps took ${at[3] - grants[0]} ms`);
+  return { at, grants };
+}
+
+test("the host's published gap holds across lanes (Coinbase: 250 ms between starts)", async () => {
+  await publishedGap(() => 0);
+});
+
+test("audit25: a request that leaves late in its turn (a loaded machine) does not read as a short gap, and the gap still holds", async () => {
+  // Requests 1 and 3 wait 200 ms inside their turn: between the fake host's starts the gap then reads about 50 ms (the
+  // old start-to-start bound of 200 ms failed on it: research/audit25/failing-first.log), while every grant is still
+  // 250 ms or more after the one before and no request leaves before its own grant.
+  await publishedGap((i) => (i % 2 === 0 ? 200 : 0));
 });
 
 test("a request still in flight is aborted before its lease runs out, so the next lane never starts beside it", async () => {

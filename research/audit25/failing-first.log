@@ -1,0 +1,17 @@
+# audit25 failing first: main's host-lease gap test (start-to-start bound) with requests 1 and 3 held 200 ms inside their turn, as a loaded machine holds them; no rule broken (the branch's grant-clock test passes on the same delays)
+# command: node --experimental-strip-types --test --test-name-pattern='published gap' <main's host-lease.test.ts with the delay>
+✖ the host's published gap holds across lanes (Coinbase: 250 ms between starts) (1552.560167ms)
+ℹ pass 0
+ℹ fail 1
+✖ failing tests:
+✖ the host's published gap holds across lanes (Coinbase: 250 ms between starts) (1552.560167ms)
+  AssertionError [ERR_ASSERTION]: starts 45 ms apart
+
+# audit25 failing first: src/lib/audit25/audit25.test.ts against main's exchange-pacer.ts and bets-guard.ts (no refusedByCaller)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  AssertionError [ERR_ASSERTION]: the untagged one is the rest of the shape
+ℹ fail 2
+ℹ pass 0
+✖ a refused request from a named caller is counted by caller beside its shape, and an untagged one only by shape (424.349917ms)
+✖ failing tests:
+✖ refusedByCaller adds up every process's counts over the day, names only listed callers, and adds nothing to the day (0.386584ms)
