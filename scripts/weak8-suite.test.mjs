@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-export const SUITE = ["src/lib/weak8/story-places.test.ts"];
+export const SUITE = ["src/lib/weak8/story-places.test.ts", "src/lib/weak8/pyth-mint.test.ts"];
 
 // The child must not inherit NODE_TEST_CONTEXT: with it set, a failing child exits 0 and this suite could never fail.
 const childEnv = { ...process.env };
