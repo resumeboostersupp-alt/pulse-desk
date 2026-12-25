@@ -181,6 +181,17 @@ lease let go of a stopped run, not a takeover": routine by its own words, but "s
 - Same file (STALE_LEASE). Before: noteState "failed". After: "ok".
 - Test (both): src/lib/weak8/pause-notes.test.ts, on the corpus word for word.
 
+04:31Z `/api/collect?only=lanes-check&windows=8` (reads only): re-enable "the back-off rule would still fire: bets
+2026-12-25T02:00:00Z (bets) [bets: an exchange refused a request]". The failed step was "bets" (the exchanges' run, its
+parts joined, the gap check and the strategy step among them); every other window of the 8 replays ok or degraded.
+
+**Upgrade 7 (fix): the back-off line names a real failure, never a pause.**
+- File: src/lib/jobs/lane-verdict.ts failedClause: the note goes through pauseWords before it is split, as noteState
+  reads it. Before: the 02:00Z window was named by audit19's own pause clause ("an exchange refused a request": split
+  from its "; ", it no longer matched audit19's pattern). After: with upgrade 5 the window replays degraded; a note
+  with a real failure names that clause ("trades failed: timeout").
+- Test: src/lib/weak8/pause-notes.test.ts (the bets step's joined note); audit21's failedClause tests pass unchanged.
+
 ## Checks
 
 - Tests: node scripts/related-tests.mjs lists 375 files (direct, one hop, the always-run list), in batches of 5,
@@ -196,8 +207,9 @@ lease let go of a stopped run, not a takeover": routine by its own words, but "s
   to grow and the "added again" share to fall.
 - `/api/bets14?mode=story-ticks&dry=1`: story quotes per run should rise toward the free places (31) when stories flow
   again, with the same one request a run.
-- `/api/collect?only=lanes-check` (cron secret, reads only): the 02:00Z 12-25 bets window should replay as
-  degraded, not failed.
+- `/api/collect?only=lanes-check&windows=8` (cron secret, reads only): while the 02:00Z 12-25 bets window is among the
+  windows read, it should replay `now.status: "degraded"` with `fresh: []`, and reEnable should no longer name it
+  ("the back-off rule would still fire: bets 2026-12-25T02:00:00Z" goes).
 - `/api/pyth-token` (same-origin): unchanged while PYTH_MINT_ONLY_ENTITLED is false.
 
 ## Owner questions
@@ -238,3 +250,4 @@ lease let go of a stopped run, not a takeover": routine by its own words, but "s
 - feature: The read-only story-market count now says why markets came back without a two-sided quote: closed, not yet open, one-sided or missing from the answer.
 - fix: A collector run where Kalshi was cooling off after a refusal is now counted as cut short rather than failed, so the Watch no longer goes red on the exchange's own pause.
 - fix: The shared-host lock's note about letting go of an ended run's lock is no longer read as a failure.
+- fix: When a collector window does fail, the lanes check now names the clause that really failed, never an exchange's pause.
