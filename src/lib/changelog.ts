@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Prediction models, round 4: each Weather row keeps the station's reports so far today, the Props gap traced to a stale season record, why the Explosive and swing records skipped sessions",
+    changes: [
+      { kind: "data", text: "Every Weather record row now also keeps the station's observed temperatures so far that day, from the airport reports the Weather tab already reads, so whether the day's temperature trend could sharpen our Weather chance can be checked on stored rows before any model uses it; no chance changes." },
+      { kind: "data", text: "The Props record was re-read: most of its graded rows were written while the season record stood at week 12, and with a current record our chance trails the exchange by less (0.0064 against 0.0097 of Brier); a re-read of the rows written from a current record is booked for 12 January." },
+      { kind: "data", text: "A new read-only check counts this round's new rows and shows why the Explosive board's record has counted none of its graded sessions so far (fewer than 120 of 150 charts read on all but one session)." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Data end to end, round 4: twelve-month SEC figures from the same fiscal year, squeeze parts counted by trading session, exchange request counts kept at every step end",
     changes: [
       { kind: "data", text: "The short squeeze watch now also records, each session, its 20-session average and 5-session rise counted by trading session, beside the readings it is judged on, so a reading taken across a missing session can be counted before any version changes." },
