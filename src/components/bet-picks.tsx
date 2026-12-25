@@ -219,7 +219,7 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
                   {wrong.map((g, i) => (
                     <tr key={`${g.venue}-${g.event}-${g.outcome}-${g.source}-${i}`} className="border-t border-border align-top">
                       <td className="py-1 pr-2">
-                        <a href={g.url} target="_blank" rel="noreferrer" className="hover:underline">
+                        <a href={g.url} target="_blank" rel="noreferrer" className="row-title hover:underline">
                           {g.event}
                         </a>
                         <span className="block text-muted" suppressHydrationWarning>

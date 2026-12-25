@@ -4073,7 +4073,7 @@ function PriceBook({
           </p>
           {/* assets2-c: where the US session stands, from the exchange calendar (holidays and half days included). */}
           {kind === "equity" ? <SessionLine className="mt-1" /> : null}
-          <div className="mt-2 min-h-[10rem] sm:min-h-[3.75rem]" data-book-lead="">
+          <div className="mt-2 min-h-[13rem] sm:min-h-[3.75rem]" data-book-lead="">
           {!loading && (() => {
             // The lead (tabs upgrade 2026-12-07): up against down and the biggest moves each way, from the rows as they
             // stand. Outside crypto only rows printed within 20 hours of the newest print count, so a row still
@@ -4083,7 +4083,7 @@ function PriceBook({
             const lead = bookLead(mine, 3, kind === "crypto" || !newest ? null : newest - 20 * 3600_000);
             if (!lead.counted) return null;
             const name = (quote: Quote) => (
-              <button key={quote.id} type="button" onClick={() => onOpen(quote)} className="font-mono text-primary hover:underline">
+              <button key={quote.id} type="button" onClick={() => onOpen(quote)} className="cell-tap font-mono text-primary hover:underline">
                 {quote.symbol} <span className={toneOfText(pct(quote.change))}>{changeText(quote.id, quote.price, quote.change, pct)}</span>
               </button>
             );
@@ -5823,7 +5823,7 @@ function PortfolioPage({ now, onOpen }: { now: PortfolioNow | null | undefined; 
                   <tr key={fund.symbol} className="border-t border-border">
                     <td className="sticky left-0 z-10 bg-surface px-4 py-2 font-sans">
                       {onOpen ? (
-                        <button type="button" onClick={() => onOpen(fund.symbol, PORTFOLIO_ASSETS.find(([s]) => s === fund.symbol)?.[1] ?? fund.symbol)} title={`Open ${fund.symbol} on the Chart`} className="font-mono text-primary hover:underline">
+                        <button type="button" onClick={() => onOpen(fund.symbol, PORTFOLIO_ASSETS.find(([s]) => s === fund.symbol)?.[1] ?? fund.symbol)} title={`Open ${fund.symbol} on the Chart`} className="cell-tap font-mono text-primary hover:underline">
                           {fund.symbol}
                         </button>
                       ) : (

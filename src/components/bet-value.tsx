@@ -138,8 +138,8 @@ function Card({ card, paths, reading, onEdge, showVenue, luck, verdict, ladder }
         </p>
         <h3 className="mt-0.5 text-base font-semibold leading-snug">
           {card.url ? (
-            <a href={card.url} target="_blank" rel="noreferrer" className="hover:text-primary hover:underline">
-              {card.title} <span aria-hidden="true" className="text-xs text-muted">↗</span>
+            <a href={card.url} target="_blank" rel="noreferrer" className="row-title hover:text-primary hover:underline">
+              <span>{card.title} <span aria-hidden="true" className="text-xs text-muted">↗</span></span>
             </a>
           ) : (
             card.title
@@ -577,7 +577,7 @@ function OpportunityList({ kind, items }: { kind: Opportunity["kind"]; items: Op
             <li key={`${kind}-${i}`} className="px-3 py-2 text-sm sm:px-4">
               <span className="block leading-snug">
                 {o.url ? (
-                  <a href={o.url} target="_blank" rel="noreferrer" className="hover:text-primary hover:underline">
+                  <a href={o.url} target="_blank" rel="noreferrer" className="row-title hover:text-primary hover:underline">
                     {o.title}
                   </a>
                 ) : (

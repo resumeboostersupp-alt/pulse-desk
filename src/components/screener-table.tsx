@@ -336,7 +336,7 @@ export function ScreenerTable({ result, onOpen }: { result: ScreenerResult; onOp
                   <span className="mt-0.5 min-w-0 text-xs"><SignalCellView cell={signals.cells.get(l.symbol)} notRead={signals.notRead.get(l.symbol) ?? null} /></span>
                   <span className="mt-0.5 text-right text-xs"><span className="text-muted">{COLS.find((c) => c.key === phoneCol)?.label}: </span>{cellText(l, phoneCol)}</span>
                 </div>
-                <button type="button" aria-expanded={open} onClick={() => setOpenRow(open ? null : l.symbol)} className="mt-1 min-h-8 text-[11px] text-muted underline decoration-border-strong underline-offset-2">{open ? "Less" : "More"}</button>
+                <button type="button" aria-expanded={open} onClick={() => setOpenRow(open ? null : l.symbol)} className="mt-1 min-h-11 min-w-11 text-[11px] text-muted underline decoration-border-strong underline-offset-2">{open ? "Less" : "More"}</button>
                 {open ? (
                   <dl className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-[11px]">
                     <dt className="col-span-2 text-muted">{whatHappened(l)}</dt>

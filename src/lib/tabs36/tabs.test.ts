@@ -123,12 +123,13 @@ test("the squeeze watch's main table: figures right-aligned, the stock's name fr
   const sq = comp("squeeze-watch.tsx");
   const t = sq.slice(sq.indexOf("function SqueezeTable("), sq.indexOf("function Chances("));
   assert.match(t, /const thR = `\$\{th\} text-right`;/);
-  for (const head of [">Price<", ">Days to cover<", ">Short % of shares<", ">Short-sale volume \(5 files\)<"]) {
+  // tabs44: the two short shares share one column (">Short % of shares<span…· short-sale volume (5 files)"): 6, not 7.
+  for (const head of [">Price<", ">Days to cover<", ">Short % of shares<", "· short-sale volume (5 files)<"]) {
     const l = t.split("\n").find((x) => x.includes(head))!;
     assert.match(l, /className=\{thR\}/, head);
   }
-  assert.equal((t.match(/className=\{thR\}/g) ?? []).length, 7);
-  assert.equal((t.match(/py-1\.5 pr-3 text-right tabular-nums/g) ?? []).length, 7);
+  assert.equal((t.match(/className=\{thR\}/g) ?? []).length, 6);
+  assert.equal((t.match(/py-1\.5 pr-3 text-right tabular-nums/g) ?? []).length, 6);
   assert.match(t, /<th className=\{`\$\{th\} sticky left-0 z-10 bg-surface`\} colSpan=\{2\}>Stock<\/th>/);
   // tabs42: the ticker button carries cell-tap (a full-size tap on a phone) ahead of its classes.
   assert.match(t, /<td className="sticky left-0 z-10 bg-surface py-1\.5 pr-3">\n\s*<button type="button" className="cell-tap text-left font-semibold hover:underline"/);
