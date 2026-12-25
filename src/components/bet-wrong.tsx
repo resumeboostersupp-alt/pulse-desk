@@ -6,6 +6,7 @@ import type { OutsideGap } from "@/lib/outside-record";
 import type { DisagreePart, LockedPart, PastPart, WrongBoard } from "@/lib/mispriced.server";
 import type { LockedRow } from "@/lib/mispriced";
 import { perHundred } from "@/lib/upsets";
+import { checkEveryWords } from "@/lib/e2e7/check-cadence";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { Chance } from "@/components/ui/chance";
@@ -130,7 +131,7 @@ function LockedPanel({ part, only }: { part: LockedPart; only?: string }) {
       <Fold summary="How this check works" hint="what was looked at and what was left out" className="border-t border-border">
       <p className="text-[13px] text-muted" suppressHydrationWarning>
         {lookedLine}
-        {part.log ? ` The across-exchange, ladder and field checks run every quarter of an hour; the last ran ${when(part.log.lastAt)}.` : " The record of the regular quarter-hourly check could not be read."}
+        {part.log ? ` The across-exchange, ladder and field checks run ${checkEveryWords(part.log.checks)}; the last ran ${when(part.log.lastAt)}.` : " The record of the regular check could not be read."}
         {r.setAside ? ` ${plural(r.setAside, "one-winner question")} priced under a dollar in all ${r.setAside === 1 ? "was" : "were"} left out: none lists a catch-all outcome ("Other"), so nothing makes one of the listed outcomes win.` : ""}
         {r.incomplete ? ` ${plural(r.incomplete, "one-winner question")} with a catch-all ${r.incomplete === 1 ? "was" : "were"} also left out: an outcome that can still win was missing from the set, the exchange can add outcomes later, or its whole list could not be read.` : ""}
       </p>

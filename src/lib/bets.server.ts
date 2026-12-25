@@ -1669,7 +1669,10 @@ export async function watchGaps(sql: Sql, deadline = Date.now() + 40000): Promis
   // audit21: the note says how many of Kalshi's books the check read, so a short read shows in the run's note (in words
   // noteState reads as neither a failure nor a pause: a short read is the check's own budget, not a fault).
   const books = gaps.books ? `, Kalshi books ${gaps.books.read} of ${gaps.books.wanted}${gaps.books.stopped ? ` (the rest on the best price: ${gaps.books.stopped === "refused" ? "after a refusal" : gaps.books.stopped === "pacer" ? "no pacer turn" : "the check's time"})` : ""}` : "";
-  return gaps.liveChecked ? `gaps: ${gaps.log?.rows.length ?? 0} open${books}` : `gaps not checked: ${gaps.liveNote || "no pairs"}`;
+  // e2e7: how many listed pairs the live check could read, of how many gapped in the store, so a thin check (15:09Z
+  // 2026-12-25: 4 open where the checks either side had 33 and 29) says where its pairs went (e2e7/spells.ts).
+  const pairs = `, ${gaps.liveChecked} of ${gaps.cross.length} listed pairs read live (${gaps.gapped} gapped in the store)`;
+  return gaps.liveChecked ? `gaps: ${gaps.log?.rows.length ?? 0} open${books}${pairs}` : `gaps not checked: ${gaps.liveNote || "no pairs"}`;
 }
 
 /** How long the gaps the regular check worked out answer a visitor who opens the gaps fold. */

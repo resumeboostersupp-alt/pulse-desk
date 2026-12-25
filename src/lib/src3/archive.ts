@@ -103,8 +103,35 @@ export type ArchiveRun = {
   refused: string[];
   cutoff: string | null;
   stuck: { total: number; asked: number; said: VerdictCounts; settled: number; voided: number; written: number; sample: Array<{ id: string; asks: number; said: string }> };
-  cross: { kalshi: Cross; polymarket: Cross; kalshiArchive: number; kalshiLive: number };
+  cross: { kalshi: Cross; polymarket: Cross; kalshiArchive: number; kalshiLive: number; pool?: { kalshi: OldPool; polymarket: OldPool } };
 };
+
+/**
+ * e2e7: the stored results the old sample is drawn from, per exchange: the oldest settled result's write time, how many
+ * sit in the OLD_AFTER_DAYS to OLD_BEFORE_DAYS window now, and when the window first holds a result. The first run (16:31Z
+ * 2026-12-25) sampled 0 on both exchanges because the oldest stored result was written 2026-12-01 13:36Z, 24 days
+ * before: the sample is empty by its registered window, not by a fault, until 30 days after that. Without this the run
+ * printed "Kalshi 0, Polymarket 0" with no reason.
+ */
+export type OldPool = { oldest: string | null; inWindow: number; opensAt: string | null };
+
+/** The pool from one store row per exchange (oldest write time, count in the window). */
+export function oldPool(row: { oldest?: unknown; n?: unknown } | null | undefined): OldPool {
+  const t = row?.oldest == null ? NaN : Date.parse(String(row.oldest));
+  const oldest = Number.isFinite(t) ? new Date(t).toISOString() : null;
+  const n = Number(row?.n);
+  return { oldest, inWindow: Number.isFinite(n) && n > 0 ? Math.floor(n) : 0, opensAt: oldest ? new Date(Date.parse(oldest) + OLD_AFTER_DAYS * 86_400_000).toISOString() : null };
+}
+
+/** Why an exchange's old sample is empty, in words, or null when it is not (or nothing is known). */
+export function emptyPoolWhy(venue: string, pool: OldPool | undefined, nowMs: number): string | null {
+  if (!pool || pool.inWindow > 0) return null;
+  if (!pool.oldest) return `${venue}: no settled result stored`;
+  const opens = pool.opensAt ? Date.parse(pool.opensAt) : NaN;
+  if (Number.isFinite(opens) && opens > nowMs)
+    return `${venue}: none ${OLD_AFTER_DAYS} days old yet (the oldest was written ${pool.oldest.slice(0, 16).replace("T", " ")}Z; the sample opens ${pool.opensAt!.slice(0, 16).replace("T", " ")}Z)`;
+  return `${venue}: none written ${OLD_AFTER_DAYS} to ${OLD_BEFORE_DAYS} days ago`;
+}
 
 export type ArchiveKept = { last: ArchiveRun; runs: number; since: string; totals: { settled: number; voided: number; flipped: number; unsettled: number; checked: number }; settledIds: string[] };
 
@@ -138,8 +165,14 @@ export function archiveNote(run: ArchiveRun): string {
     `Kalshi archive cutoff ${run.cutoff ? run.cutoff.slice(0, 10) : "unread"}`,
     `stuck ${s.total} (asked ${s.asked}: settled ${s.settled}, void ${s.voided}, not in the archive ${s.said["not returned"]}${run.dry ? "; dry, nothing written" : `; written ${s.written}`})`,
     `old results checked: Kalshi ${k.asked} (same ${k.same}, flipped ${k.flipped}, unsettled ${k.unsettled}, not returned ${k.notReturned}), Polymarket ${p.asked} (same ${p.same}, flipped ${p.flipped}, unsettled ${p.unsettled}, not returned ${p.notReturned})`,
-    `${run.requests} request${run.requests === 1 ? "" : "s"}`,
   ];
+  // e2e7: an empty old sample says why (oldPool).
+  const nowMs = Date.parse(run.at);
+  const why = [emptyPoolWhy("Kalshi", run.cross.pool?.kalshi, nowMs), emptyPoolWhy("Polymarket", run.cross.pool?.polymarket, nowMs)].filter((x): x is string => !!x);
+  if (why.length) parts.push(`old sample empty: ${why.join("; ")}`);
+  parts.push(
+    `${run.requests} request${run.requests === 1 ? "" : "s"}`,
+  );
   if (run.refused.length) parts.push(`refused: ${run.refused.join(", ")} (stopped)`);
   return parts.join("; ");
 }
