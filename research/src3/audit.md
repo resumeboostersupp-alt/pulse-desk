@@ -22,8 +22,8 @@ Brief: `briefs/src3-brief.md` (outside the repository). Candidates, terms and th
 ## Fixes to src1 and src2 sources
 
 None needed this round. src1's one failed check (the Chicago Fed table parsed to nothing, probe 2026-12-25T06:01Z) was
-fixed by src2 on `builder/src2`, not yet on main; src2's own probes (Chicago Fed re-probe, NWS MOS) have not run. No
-probe result arrived after src2's hand-back, so there was nothing new to fix. No src1 or src2 file is changed here.
+fixed by src2 (on main since 1c1d99a6); src2's own probes (Chicago Fed re-probe, NWS MOS) have not run yet. No probe
+result arrived after src2's hand-back, so there was nothing new to fix. No src1 or src2 file is changed here.
 
 ## Upgrades (before / after), and which gap each moves
 
@@ -54,8 +54,8 @@ Changed: `src/routes/api/bets14.ts` (three modes), `.github/workflows/bets-grade
 answer is a `::warning::`, never a red run).
 src3-a: `research/register.json` and `src/lib/test-ledger.ts` (the registration alone).
 No file another builder changes is touched (checked against builder/src2, models4-r3, e2e4, sig9, audit23, sig10 and the
-running worktrees); no separate patch is needed. connections.ts (src2 changes it) gets no entry: Kalshi and Polymarket
-are listed there already, and a new probe row would add a request to every connection check.
+running worktrees); no separate patch is needed. connections.ts gets no entry: Kalshi and Polymarket are listed there
+already, and a new probe row would add a request to every connection check.
 
 ## Tests
 

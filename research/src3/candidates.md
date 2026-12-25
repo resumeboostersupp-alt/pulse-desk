@@ -29,7 +29,7 @@ and never reads a result older than a day. That is this round's half: no file of
 | 5 | www.ncei.noaa.gov Climate at a Glance (declared) | NOAA global and US monthly anomalies | monthly | not read | | | **SKIPPED**: no listed question or model reads NOAA's anomaly (global questions settle on GISTEMP, already read); a cross-check only |
 | 6 | raw.githubusercontent.com openfootball (declared, CC0) | soccer fixtures | weekly | not read | | | **SKIPPED**: no model, formula or grade reads a soccer schedule |
 | 7 | www.federalreserve.gov speeches RSS (declared) | Fed speaker calendar | daily | not read | | | **SKIPPED**: no listed question or model reads Fed speeches |
-| 8 | NWS MOS as a registered Weather voice | station MOS high/low at the write hour | 4 runs a day | as src2 | | G1 (Weather centre) | **WAITING**: src2's MOS reader is not on main and its dry probe has not run; registering a voice before the probe shows MAV is carried would register on a source that may not exist |
+| 8 | NWS MOS as a registered Weather voice | station MOS high/low at the write hour | 4 runs a day | as src2 | | G1 (Weather centre) | **WAITING**: src2's MOS reader is on main but off, and its dry probe has not run; registering a voice before the probe shows MAV is carried would register on a source that may not exist |
 
 ## Ranked list for round 4
 
