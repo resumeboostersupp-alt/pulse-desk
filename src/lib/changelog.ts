@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Free sources, round 1: Chicago Fed labour indicators, Sleeper's NFL trends and injuries, and upcoming rocket launches (off until their first check)",
+    changes: [
+      { kind: "data", text: "Unemployment-rate questions now show the Chicago Fed's real-time forecast of the coming jobless rate beside the price, and the Economy tab's Chicago Fed card adds it with the bank's layoffs and hiring rates." },
+      { kind: "data", text: "The NFL injury section now lists the players fantasy managers added and dropped most on Sleeper in the last day, with Sleeper's injury status, a same-day read of role news." },
+      { kind: "data", text: "Launch questions now show RocketLaunch.Live's listing for the same rocket beside Launch Library's, and whether it falls before the question's deadline." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Data audit, round 10: the gap check reads Kalshi's book for every gapped pair, ladders and fields at 100 contracts a side, the register-wide false-discovery count redone",
     changes: [
       { kind: "data", text: "The gap check now reads Kalshi's whole order book for every listed pair with a gap, not only the top twelve, so money below the best price shows on every pair." },
