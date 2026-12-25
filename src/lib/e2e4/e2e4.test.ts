@@ -2,6 +2,7 @@
 // 2026-12-25-e2e4-squeeze-chart-by-session), the SEC twelve months from the same fiscal year (amendment
 // 2026-12-25-e2e4-sec-ttm-same-twelve-months), the exchanges' request counts written at each route's end, and the
 // read-only checks' arithmetic. Hand-made rows only; no network.
+import "../../../scripts/no-real-fetch.mjs"; // no request leaves the machine (scripts/fetch-guard.test.mjs)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { above20At, above20BySession, heldSessions, up5At, up5BySession, setupScore, NO_INPUTS } from "../squeeze.ts";
