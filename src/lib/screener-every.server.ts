@@ -436,7 +436,11 @@ function rowOfBase(u: UniRow, ctx: Ctx, pack: Pack | null, scanDay: { day: strin
     const reading = (sig?.[0] ?? null) as Reading | null;
     const spike = ctx.spikes.day === scanDay.day ? ctx.spikes.ratio.get(u.symbol) : undefined;
     const fromPack = pack ? measurePack(pack, [], ctx.confirmedSpikes?.[u.symbol]) : null;
-    const relVol = fin(spike) ? spike : fromPack?.day === scanDay.day ? fromPack.relVol : null;
+    // e2e2: one "Volume x usual" formula down the column (screener-every.ts relVolOf: 20 NYSE sessions, zero prints left
+    // out, at least 15). The heavy-volume list's figure (volume.ts spikeAt: 20 stored bars, zeros counted) is used only
+    // when the stock's own stored volumes cannot give one, so a scan row and a row outside the scan read alike.
+    const packRel = fromPack?.day === scanDay.day ? fromPack.relVol : null;
+    const relVol = fin(packRel) ? packRel : fin(spike) ? spike : null;
     // The stored rank already orders by the verdict; a thin BUY is moved under the liquid ones (display only).
     const rank = sig ? ((code === 1 || code === 2) && liquidity && liquidity !== "liquid" ? 3 + (sig[1] - 4) / 10 : sig[1]) : null;
     // signals1: the scan row counts its moves in stored bars (screens.ts metricsAt, which registered tests read and

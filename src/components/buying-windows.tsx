@@ -3,7 +3,12 @@ import { beforeRecord, beforeRecordLine } from "@/lib/sig7/windows";
 import { nyToday } from "@/lib/game-day";
 import { CongressChip } from "@/components/congress-trades";
 import { Plain, TrustLine } from "@/components/plain/plain";
-import { plainWindow } from "@/lib/plain/say";
+import { plainWindow, windowsTodayEyebrow } from "@/lib/plain/say";
+import { useVerdicts } from "@/components/verdict-line";
+import { bestPlaysState, SURVIVOR_FREE_TESTS } from "@/lib/best-plays";
+import { m6RegisterFdr } from "@/lib/m6-register-fdr-results";
+import { m6NextOpenResults } from "@/lib/m6-next-open-results";
+import { m7VolMatchedResults } from "@/lib/m7-vol-matched-results";
 import { trustFor, type TrustKind } from "@/lib/plain/trust";
 import { allBlank } from "@/lib/table-columns";
 // Buying windows: one card per instrument with an open window from a signal whose registered test passed (tier rule
@@ -870,11 +875,15 @@ export function BuyingWindowsToday({ onGo, onOpen }: { onGo: () => void; onOpen?
   const all = useMemo(() => (store ? cardsOf(store.legs, store.evidence) : []), [store]);
   const top = all.slice(0, 5);
   const prices = useCardPrices(top);
+  // e2e2: whether any signal has earned a place in Best plays, read the way the tab's Best plays card reads it, so
+  // Today's card does not read as a best play while the tab says nothing has earned a place.
+  const v = useVerdicts([...SURVIVOR_FREE_TESTS]);
+  const earned = bestPlaysState(m6RegisterFdr, m6NextOpenResults, SURVIVOR_FREE_TESTS.map((id) => ({ registerId: id, verdict: v[id]?.verdict ?? "not yet run" })), m7VolMatchedResults).earned.length > 0;
   if (load === undefined) return null;
   const today = store?.day ?? "";
   return (
     <Panel>
-      <PanelHeader eyebrow="Tested signals only · not advice" title="Open buying windows" aside={<span className="text-sm text-muted">{store ? `${all.length} open` : MISSING}</span>}>
+      <PanelHeader eyebrow={windowsTodayEyebrow(earned)} title="Open buying windows" aside={<span className="text-sm text-muted">{store ? `${all.length} open${store.day ? ` · as of ${shortDate(store.day)} close` : ""}` : MISSING}</span>}>
         Each says whether its test supports "leans up" or only "bigger swings", and how far to trust it. Past results do not promise future ones.
       </PanelHeader>
       {top.length ? (() => {
@@ -884,7 +893,7 @@ export function BuyingWindowsToday({ onGo, onOpen }: { onGo: () => void; onOpen?
         return (
           <div className="simple-only border-b border-border px-4 py-2 sm:px-5" data-testid="windows-plain">
             <p className="mb-1 text-xs text-muted">How to read a row, using the first one.</p>
-            <Plain line={{ ...plainWindow({ symbol: top[0].symbol, lean: a0.lean, head: a0.head, detail: a0.detail, since: h0.opened, leftWords: timeLeftWords(today, h0.endsOn), verdictLabel: "" }), trust: windowTrust(a0.trust, a0.lean) }} />
+            <Plain line={{ ...plainWindow({ symbol: top[0].symbol, lean: a0.lean, head: a0.head, detail: a0.detail, since: h0.opened, leftWords: timeLeftWords(today, h0.endsOn), verdictLabel: "", earned }), trust: windowTrust(a0.trust, a0.lean) }} />
           </div>
         );
       })() : null}

@@ -1,7 +1,7 @@
 // How the Kalshi and Polymarket tabs put a figure into words. Pure, so the list row, the opened question and the
 // cost calculator cannot word the same figure two ways, and so each rule is tested (bet-format.test.ts).
 
-/** When a question closes, in words: hours or minutes when close, days within two months, else the date (UTC). */
+/** When a question closes, in words: hours or minutes when close, days within two months, else the date (New York). */
 export function closesText(iso: string | null, now = Date.now()): string {
   if (!iso) return "No close date";
   const t = Date.parse(iso);
@@ -21,8 +21,11 @@ export function closesText(iso: string | null, now = Date.now()): string {
     const d = Math.max(1, Math.round(days));
     return `Closes in ${d} ${d === 1 ? "day" : "days"}`;
   }
-  return `Closes ${iso.slice(0, 10)}`;
+  // e2e2: the New York date, not the UTC one. Kalshi's "by the end of the day" questions close at 11:59 PM Eastern,
+  // stored as 03:59 or 04:59 UTC the next day, so the UTC date read a day late ("2027-04-19" for April 18).
+  return `Closes ${NY_DAY.format(t)}`;
 }
+const NY_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
 
 /**
  * A chance as a percentage for a list. Whole points in the middle; one decimal near the ends, so an outcome that is

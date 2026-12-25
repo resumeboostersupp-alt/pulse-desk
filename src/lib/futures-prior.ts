@@ -153,3 +153,18 @@ export function mergeSessionPrevs(a: SessionPrevs | null | undefined, b: Session
   }
   return out;
 }
+
+/**
+ * e2e2 (e2e1 next-round item 1): the Live poll's day-change base for a future, from what the poll already read. The
+ * poll (live-monitor.functions.ts readSpark) took Yahoo's chartPreviousClose for every symbol; once a future's session
+ * is over that is the same session's last trade, so a settled future read about 0% on the Live tiles while the Futures
+ * board (market.functions.ts futuresPriors) read its real day. While the session trades, the poll's own previous close
+ * is kept (sessionPrevOf, the store the board shares); once it is over, the kept settlement is the base. No daily bars
+ * are asked here (no new request): without a kept entry Yahoo's figure stands, as before. Pure.
+ */
+export function pollFuturesBase(q: { id: string; price: number; prevClose: number | null; asOf: number | null }, kept: SessionPrevs, now: number): { base: number | null; note: SessionPrev | null } {
+  if (!q.id.endsWith("=F") || q.prevClose == null || !(q.prevClose > 0) || q.asOf == null || !(q.price > 0)) return { base: q.prevClose, note: null };
+  const note = sessionPrevOf({ price: q.price, change: q.price / q.prevClose - 1, asOf: q.asOf }, now);
+  const got = futuresPrior({ bars: [], price: q.price, priceAt: q.asOf, now, yahooPrev: q.prevClose, kept: kept[q.id] ?? null });
+  return { base: got?.prior ?? q.prevClose, note };
+}
