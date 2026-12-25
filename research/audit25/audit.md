@@ -96,7 +96,22 @@ What the owner can now trust:
 
 ## Checks
 
-CHECKS_PLACEHOLDER
+- The related tests (scripts/related-tests.mjs: 307 files with the importers' tests of bets-guard.ts and
+  exchange-pacer.ts and the always-run tests, test-list, test-figures, test-ledger, the migration tests, fetch-guard and
+  every scripts/*.test.mjs among them), in 26 batches of 12 under nice, before the rebase: normally 1,840 passed and 1
+  failed; ahead (scripts/clock-ahead.mjs) 1,841 passed and 0 failed. The one failure, src/lib/bets-grade.test.ts "the
+  grading queue: never asked first, then the longest ago", came at a load average near 100; it passed alone three times
+  (7 of 7 in the file) and in the ahead batch, and reads no line this round changes: timing under load, not this round's.
+- An earlier pass over the 206 files related before the pacer change: 954 passed, 0 failed, both modes.
+- After the rebase onto main (audit24, b13ea437): 16 files (this round's suite and test, audit22's test, host-lease and
+  the ownerdec1 suite, audit24's suite, test-list, test-figures, test-ledger, edge-ledger, flaky-ledger, fetch-guard,
+  migration-plan, migration-safety-lib, bets-grade, route-policy) 96 passed, 0 failed, normally and ahead; every
+  scripts/*.test.mjs: 203 files, 915 passed, 0 failed, normally and ahead.
+- The host-lease file alone: 8 of 8, normally and ahead. Controls: the gap set to 0 fails both gap tests; main's test
+  with the delays fails (failing-first.log).
+- The narrow typecheck on the 4 changed TypeScript files: exit 0.
+- The personal-information grep on the diff: 0 hits. No secret, key or local path in the diff.
+- No migration, no dependency, no workflow, no package.json edit, no changelog.ts edit, no other builder's file.
 
 ## Dry-run routes (for the integrator after the deploy; all read-only, database window only)
 
