@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Data end to end, round 6: the buy records keep what they were built from, futures rolls stay joined after the roll day, the gas year-ago figure right in January's first week",
+    changes: [
+      { kind: "fix", text: "The Commodities tab's week, month, year and 52-week figures no longer count a futures contract roll as a price move once the roll has been seen, and the gas forecast's wholesale input compares one contract." },
+      { kind: "fix", text: "Natural gas storage's year-ago figure in a report's first week of January is the same week a year back, not the week before." },
+      { kind: "fix", text: "The hedge-fund positioning change \"on the week\" is shown only when the report before is exactly a week earlier." },
+      { kind: "data", text: "The Opportunities and Best buys records now keep, from the next session, how many BUY rows they were made from, how much of the session had been read, and why each name left out was left out." },
+      { kind: "data", text: "The short squeeze watch now also records, each session, the 2x-volume reading counted by trading session and how many sessions each stock's chart is missing." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Prediction models, round 5: the injury test versions read each team's own last finished week, so they no longer go silent after a week's first game",
     changes: [
       { kind: "model", text: "The Props injury test has a new version that reads each team's own injury report until that team has played its game of the week; the registered version stopped reading the report for the whole weekend as soon as the week's Thursday game was in, so it said nothing on Sunday's games. The new version is recorded on future rows only, never uses the exchange price, and is judged on 15 February." },
