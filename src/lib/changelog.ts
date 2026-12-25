@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Data end to end, round 4: twelve-month SEC figures from the same fiscal year, squeeze parts counted by trading session, exchange request counts kept at every step end",
+    changes: [
+      { kind: "data", text: "The short squeeze watch now also records, each session, its 20-session average and 5-session rise counted by trading session, beside the readings it is judged on, so a reading taken across a missing session can be counted before any version changes." },
+      { kind: "fix", text: "When a company's newest four quarters make up its fiscal year and one quarter's filing lacks a figure, the twelve-month figure now comes from the annual report for those same months, instead of showing as not known on the Undervalued list." },
+      { kind: "fix", text: "The health page's Kalshi and Polymarket request counts now include the requests made in the last minute of each job." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "New sources can be checked and switched on one at a time",
     changes: [
       { kind: "fix", text: "Each new free source can now be checked and switched on by itself, so one source that fails its check no longer holds the others back." },
