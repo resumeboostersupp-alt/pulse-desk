@@ -52,6 +52,8 @@ export type FeedVerdict = {
   onView: { total: number; failing: number; empty: number; paused: number };
   /** Kept keys no rule names; never part of the header. */
   unlisted: number;
+  /** audit24: warmed feeds counted as paused whose every host is gated (the owner's pause or the refused list). */
+  pausedByUs?: number;
   /** Copies kept by collector steps, judged against their own max age (round 5). */
   step?: { total: number; late: number };
 };
@@ -128,6 +130,11 @@ function judgeBase(row: FeedRow, now: number): FeedCheck {
   const ageHours = at != null && at > 0 ? hours(now - at) : null;
   const everyHours = every != null && every > 0 ? hours(every) : null;
   const base = { key: row.key, cls, everyHours, ageHours, readAt: at != null && at > 0 ? new Date(at).toISOString() : null, failures, emptyReads };
+  // audit24: a feed whose every host is gated (the owner's pause, or the refused list) is stopped at the gate, which
+  // re-stamps its pause each day; it said "paused after a refusal 3 hours ago; asked again a day after it" beside a
+  // reason line saying no request is made until the owner clears it. It now says what the reason line says.
+  const gated = (rule?.hosts ?? []).filter((h) => gatedHost(h) != null);
+  if (pausedAt != null && now - pausedAt < DAY && gated.length > 0 && gated.length === (rule?.hosts ?? []).length) return { ...base, state: "paused", text: `${row.key}: not asked: ${gated.join(", ")} ${gateWords(gated, gated.length === 1 ? "is on the refused list" : "are on the refused list")}; no request is made until the owner clears it${ageHours != null ? `; last read ${span(ageHours)} ago` : ""}.` };
   if (pausedAt != null && now - pausedAt < DAY) return { ...base, state: "paused", text: `${row.key}: paused after a refusal ${span((now - pausedAt) / HOUR)} ago; asked again a day after it.` };
   if (cls === "retired") return { ...base, state: "ok", text: `${row.key}: retired (${rule?.why ?? "no longer read"}).` };
   if (cls === "step" && stepLimit != null) {
@@ -179,7 +186,8 @@ export function judgeFeeds(rows: FeedRow[], now: number): FeedVerdict {
   const bad = (f: FeedCheck) => f.state === "late" || f.state === "failing" || f.state === "empty";
   const problems = [...warmed.filter(bad).sort((a, b) => ratio(b) - ratio(a)), ...onViewList.filter(bad).sort((a, b) => ratio(b) - ratio(a))];
   const stepList = feeds.filter((f) => f.cls === "step");
-  return { counts, total: warmed.length, problems, feeds, onView, unlisted: feeds.filter((f) => f.cls === "unlisted").length, step: { total: stepList.length, late: stepList.filter((f) => f.state === "late").length } };
+  const pausedByUs = warmed.filter((f) => f.state === "paused" && f.status === "paused-by-us").length;
+  return { counts, total: warmed.length, problems, feeds, onView, unlisted: feeds.filter((f) => f.cls === "unlisted").length, step: { total: stepList.length, late: stepList.filter((f) => f.state === "late").length }, pausedByUs };
 }
 
 /**
@@ -212,9 +220,12 @@ export function feedSchedule(feeds: readonly FeedCheck[], now: number): Schedule
 }
 
 /** One sentence for a health page. */
-export function feedsSentence(v: Pick<FeedVerdict, "counts" | "total"> & Partial<Pick<FeedVerdict, "onView" | "unlisted" | "step">>): string {
+export function feedsSentence(v: Pick<FeedVerdict, "counts" | "total"> & Partial<Pick<FeedVerdict, "onView" | "unlisted" | "step" | "pausedByUs">>): string {
   const c = v.counts;
-  const parts = [`${c.ok} on time`, c.late ? `${c.late} late (past twice their cadence)` : null, c.failing ? `${c.failing} failing` : null, c.empty ? `${c.empty} answering with nothing` : null, c.paused ? `${c.paused} paused after a refusal` : null, c.unknown ? `${c.unknown} with no cadence recorded yet` : null].filter(Boolean);
+  // audit24: the feeds the gate holds (owner pause or refused list) are not "paused after a refusal".
+  const byUs = Math.min(c.paused, Math.max(0, v.pausedByUs ?? 0));
+  const refusedPause = c.paused - byUs;
+  const parts = [`${c.ok} on time`, c.late ? `${c.late} late (past twice their cadence)` : null, c.failing ? `${c.failing} failing` : null, c.empty ? `${c.empty} answering with nothing` : null, refusedPause ? `${refusedPause} paused after a refusal` : null, byUs ? `${byUs} not asked until the owner clears ${byUs === 1 ? "it" : "them"} (an owner pause or the refused list)` : null, c.unknown ? `${c.unknown} with no cadence recorded yet` : null].filter(Boolean);
   const ov = v.onView;
   const onView = ov && ov.total ? ` Besides these, ${ov.total} feed${ov.total === 1 ? " is" : "s are"} read when a page asks (judged when viewed${ov.failing + ov.empty ? `: ${ov.failing + ov.empty} failing or empty` : ""}).` : "";
   const unlisted = v.unlisted ? ` ${v.unlisted} kept cop${v.unlisted === 1 ? "y is" : "ies are"} not named by any reader rule.` : "";
