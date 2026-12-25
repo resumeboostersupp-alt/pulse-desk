@@ -1,7 +1,7 @@
 // The "Under $10" page's context pieces: the filter bar, a stock's context lines, its place on the list, the options
 // lean column and the flags still inside their 20 sessions. Everything here is display only: none of it feeds any
 // list, rule, grade or verdict, and none of it has been tested as a sign of where a price goes.
-import { PhoneList } from "@/components/ui/phone-list";
+import { PhoneList, PhoneFold } from "@/components/ui/phone-list";
 import { useShowFirst } from "@/components/ui/show-first";
 import { FIRST_ROWS } from "@/lib/show-first";
 import { usePageView } from "@/components/ui/page-views";
@@ -287,7 +287,8 @@ export function RunningFlags({ view, live, outcomes }: { view: CheapContextView;
         <p className="mt-3 text-sm text-muted">Every flag on file is from the newest session; the first run shows after the next close.</p>
       ) : (
         <>
-          <div className="mt-3 sm:hidden">
+          {/* uiux9 item 5: on a phone the running flags are one line it opens (about 1,300 px of Under $10 › Price flags). */}
+          <PhoneFold holds={`the ${flags.length} running ${flags.length === 1 ? "flag" : "flags"}`} className="mt-3 sm:hidden">
           <PhoneList first={5} total={phoneFlags.length} noun="flags here" className="space-y-2" after={more}>
             {phoneFlags.map((f) => (
               <li key={`${f.arm}${f.symbol}${f.day}`} className="rounded-lg border border-border p-2 text-sm">
@@ -302,7 +303,7 @@ export function RunningFlags({ view, live, outcomes }: { view: CheapContextView;
               </li>
             ))}
           </PhoneList>
-          </div>
+          </PhoneFold>
           {/* tabs39: about 200 running flags (live check): the table scrolls in its own box with its header kept in view. */}
           <div className="mt-3 hidden max-h-[75vh] overflow-auto sm:block" tabIndex={0} aria-label="Flags still running, scrolls">
             <table className={`w-full text-sm ${outcomes ? "min-w-[52rem]" : "min-w-[44rem]"}`}>

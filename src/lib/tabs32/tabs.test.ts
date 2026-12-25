@@ -30,7 +30,8 @@ test("a read that failed says so instead of an empty list or Loading… for good
   // Catalysts: a failed request sets `unavailable`, which every panel already shows.
   assert.match(comp("catalysts-tab.tsx"), /\.catch\(\(\) => !cancel && setGot\(\{ unavailable: CATALYSTS_READ_FAILED \} as T\)\)/);
   // Screener and Top-ranked stocks: the failed-feed line with its Try again button, and no endless Loading.
-  assert.match(desk, /\{failedNote\(\[\["screener", "stock scan"\]\]\)\}\s*<Screener\s*failed=\{!screener && !!feedFailed\.screener\}/);
+  // uiux9: the desk may hand the Screener its How-to-read row and Signals strip (frame) first.
+  assert.match(desk, /\{failedNote\(\[\["screener", "stock scan"\]\]\)\}\s*<Screener\s*(?:frame=\{frameNode\}\s*)?failed=\{!screener && !!feedFailed\.screener\}/);
   assert.match(desk, /failed \? "The latest scan did not load; the line above says why, with a button to ask again\." : "Loading the latest scan…"/);
   // The two feeds record a failure (failedNote reads it) and clear it when they answer.
   for (const k of ["screener", "plays"]) {

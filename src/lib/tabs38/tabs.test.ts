@@ -88,10 +88,11 @@ test("Today's signals: with no starred reading, the calls run in two columns acr
   const st = comp("signals-today.tsx");
   assert.match(st, /const CALLS_TWO_COLUMNS = "grid md:grid-cols-2 md:gap-x-6 \[&>li\]:border-t \[&>li\]:border-border \[&>li:first-child\]:border-t-0 md:\[&>li:nth-child\(2\)\]:border-t-0";/);
   assert.match(st, /<div className=\{`mt-2 grid gap-3 \$\{rows\.starred\.length \? "md:grid-cols-2" : ""\}`\}/);
-  assert.match(st, /<ul className=\{rows\.starred\.length \? "divide-y divide-border" : CALLS_TWO_COLUMNS\}>\{rows\.strongest\.map\(item\)\}<\/ul>/);
+  // uiux9: the list is a PhoneList (a phone starts with five calls); the same classes.
+  assert.match(st, /<PhoneList first=\{CALLS_PHONE_FIRST\} total=\{rows\.strongest\.length\} noun="calls" className=\{rows\.starred\.length \? "divide-y divide-border" : CALLS_TWO_COLUMNS\}>\{rows\.strongest\.map\(item\)\}<\/PhoneList>/);
   // The placeholder drawn while the view is read takes the same shape, so Today does not jump when it lands.
   assert.match(st, /<div className=\{`mt-2 grid gap-3 \$\{starred \? "md:grid-cols-2" : ""\}`\}>/);
-  assert.match(st, /<ul className=\{starred \? "divide-y divide-border" : CALLS_TWO_COLUMNS\}>/);
+  assert.match(st, /<ul className=\{`\$\{starred \? "divide-y divide-border" : CALLS_TWO_COLUMNS\} \$\{phoneCut\(CALLS_PHONE_FIRST, 12, false\)\}`\}>/);
 });
 
 test("an old moved sub-tab link keeps its sub-tab: the views take the route's first read once", () => {

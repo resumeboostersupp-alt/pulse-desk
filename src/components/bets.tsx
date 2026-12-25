@@ -153,7 +153,7 @@ function Question({ row, pending = false, rank, open, onToggle, watched, onWatch
  * for a field of candidates is the front-runner and for a single yes-or-no
  * bet is whichever side the price favors.
  */
-export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra }: { only?: "kalshi" | "polymarket"; /** Takes the reader to the Tests tab, from the strategy view. */ onOpenTests?: () => void; /** bets4: parts the desk adds to a sub-tab, mounted with it (the coverage mood board under Events, Polymarket's history under Record). */ eventsExtra?: ReactNode; recordExtra?: ReactNode }) {
+export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra, frame }: { /** uiux9 item 4: the How-to-read row and the Signals strip, drawn by the desk under this page's own header (the answer first). */ frame?: ReactNode; only?: "kalshi" | "polymarket"; /** Takes the reader to the Tests tab, from the strategy view. */ onOpenTests?: () => void; /** bets4: parts the desk adds to a sub-tab, mounted with it (the coverage mood board under Events, Polymarket's history under Record). */ eventsExtra?: ReactNode; recordExtra?: ReactNode }) {
   const fetchQuestions = useServerFn(loadQuestions);
   const fetchRecord = useServerFn(loadBetRecord);
   const [q, setQ] = useState("");
@@ -475,6 +475,7 @@ export function BetsPage({ only, onOpenTests, eventsExtra, recordExtra }: { only
           </div>
         )}
       </header>
+      {frame}
 
       {/* The decision page leads (betsvalue 2026-12-08): today's opportunities and one card per event with the market's pick,
          our record at that price and the site's pick only where a test passed (bet-value.tsx). */}

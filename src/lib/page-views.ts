@@ -356,7 +356,8 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
       { key: "around", label: "Around the desk", hint: "Track record, Bitcoin this 15 minutes, your watchlist, biggest moves, unusual days, next games, macro states, coming up", words: "around desk track record bitcoin watchlist movers unusual games macro coming up" },
       { key: "more", label: "More from the site", hint: "Catalysts this week, politicians' newest buys, strongest tenth, outside readings, sentiment gauges, weather and rates", words: "more catalysts politicians sentiment gauges outside readings" },
     ],
-    cards: { action: "now", windows: "now", buybet: "now", digest: "since", readings: "stand", record: "around", btc15: "around", watchlist: "around", movers: "around", unusual: "around", games: "around", macro: "around", coming: "around" },
+    // uiux9: Today's lead card, Best plays only (owner yes 2026-12-25), sits in Start here above the open windows.
+    cards: { action: "now", bestplays: "now", windows: "now", buybet: "now", digest: "since", readings: "stand", record: "around", btc15: "around", watchlist: "around", movers: "around", unusual: "around", games: "around", macro: "around", coming: "around" },
   },
   plays: {
     fallback: "list",

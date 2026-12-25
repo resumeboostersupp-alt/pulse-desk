@@ -22,6 +22,8 @@ import { ratingWords, verdictNote, verdictWord } from "@/lib/rating-words";
 import { ratingEvidence, valueCoverageClause } from "@/lib/rating-evidence";
 import { lineageNote } from "@/lib/lineage";
 import { SessionAsOf } from "@/components/ui/session-as-of";
+import { UntestedTag } from "@/components/uiux9/untested-tag";
+import { quietUntested } from "@/lib/uiux9/lead";
 
 // tabs20 item 1 (learn5 hand-over): the value score's top fifth reads plain BUY only once its own forward record passes
 // (rating-words.ts, board stocks-value); until then "LEANS UP", "not a proven edge".
@@ -46,16 +48,23 @@ function F({ f, show, title }: { f: Fig; show: (v: number) => string | null; tit
 const Dash = ({ why }: { why: string }) => <span className="text-muted" title={`No figure: ${why}`}>–</span>;
 
 export function VerdictBadge({ v, big = false }: { v: Verdict; big?: boolean }) {
+  // uiux9 item 2: a buy on the untested value ranking reads quieter (no fill) and carries the one Untested tag; once its
+  // forward record passes (VALUE_WORDS.proven) it keeps the full look. Same verdict and words.
+  const quiet = quietUntested(v.buy, VALUE_WORDS.proven);
   return (
-    <span
-      data-testid="value-verdict"
-      title={v.buy ? `${v.line} ${ratingEvidence("stocks-value", "buy").line}` : v.line}
-      data-evidence={v.buy ? "" : undefined}
-      data-proven={v.buy ? (VALUE_WORDS.proven ? "1" : "0") : undefined}
-      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-semibold ${big ? "text-sm" : "text-xs"} ${v.buy ? "border-up/50 bg-up/10 text-up" : "border-border text-muted"}`}
-    >
-      <span aria-hidden="true">{v.buy ? "▲" : "○"}</span>
-      {v.buy ? VALUE_WORDS.word : "NOT A BUY"}
+    <span className="inline-flex flex-col">
+      <span
+        data-testid="value-verdict"
+        title={v.buy ? `${v.line} ${ratingEvidence("stocks-value", "buy").line}` : v.line}
+        data-evidence={v.buy ? "" : undefined}
+        data-proven={v.buy ? (VALUE_WORDS.proven ? "1" : "0") : undefined}
+        data-quiet={quiet ? "untested" : undefined}
+        className={`inline-flex w-fit items-center gap-1 rounded-md border px-2 py-0.5 ${quiet ? "font-medium" : "font-semibold"} ${big ? "text-sm" : "text-xs"} ${v.buy ? (quiet ? "border-up/40 text-up" : "border-up/50 bg-up/10 text-up") : "border-border text-muted"}`}
+      >
+        <span aria-hidden="true">{v.buy ? "▲" : "○"}</span>
+        {v.buy ? VALUE_WORDS.word : "NOT A BUY"}
+      </span>
+      {quiet ? <UntestedTag big={big} /> : null}
     </span>
   );
 }

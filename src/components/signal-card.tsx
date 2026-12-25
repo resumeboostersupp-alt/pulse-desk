@@ -14,6 +14,8 @@ import { PhoneFold } from "@/components/ui/phone-list";
 import { learn8Bases } from "@/lib/learn/learn8-arms";
 import { cardHistoryLine } from "@/lib/learn/learn8-words";
 import { boardOfKind as boardOfMarketKind, ratingWords, type Board } from "@/lib/rating-words";
+import { leadRead, quietUntested, testStatus } from "@/lib/uiux9/lead";
+import { UntestedTag } from "@/components/uiux9/untested-tag";
 import { ratingEvidence, type StockBoard } from "@/lib/rating-evidence";
 import {
   COMPOSITE_ID, READING_LIGHT, READING_WORDS, cardReading, untested, indicatorRead, indicatorRule, recordLine, recordPasses, verdictOf,
@@ -34,18 +36,23 @@ const LIGHT: Record<Light, { text: string; edge: string; dot: string; word: stri
  * learn5 item 2: the BUY side's words come from rating-words.ts. Plain "BUY" only when the call comes from a rule whose
  * own test passed (`passingRule`) or the board's live record passed; otherwise "LEANS UP" with "not a proven edge".
  */
-export function VerdictBadge({ buy, strength, reason, sell = false, size = "lg", board = "stocks-indicator", passingRule = false }: { buy: boolean; strength: "strong" | "weak" | null; reason: string; sell?: boolean; size?: "lg" | "sm"; board?: Board; passingRule?: boolean }) {
-  const tone = buy ? "border-up bg-up/10 text-up" : sell ? "border-down/60 text-down" : "border-border text-muted";
+export function VerdictBadge({ buy, strength, reason, sell = false, size = "lg", board = "stocks-indicator", passingRule = false, tested = false, tag = "beside" }: { buy: boolean; strength: "strong" | "weak" | null; reason: string; sell?: boolean; size?: "lg" | "sm"; board?: Board; passingRule?: boolean; /** uiux9: the row names a rule whose own test passed (Today's "Named by a rule whose test passed"), so it keeps full emphasis. */ tested?: boolean; /** uiux9: where the Untested tag sits: beside the badge (one-line rows: the page header, list cells), or under it (Today's calls). */ tag?: "under" | "beside" }) {
   const big = size === "lg";
   const w = ratingWords(board, "buy", { passingRule });
+  // uiux9 item 2 (focus G3): an untested buy call ("LEANS UP strong") was the boldest thing on Today. It now has the one
+  // Untested tag and a quieter look (thin outline, no fill, semibold); a tested or passed call keeps the full emphasis.
+  // Same words and same verdict: only the weight changes.
+  const quiet = quietUntested(buy, w.proven, tested);
+  const tone = buy ? (quiet ? "border border-up/40 text-up font-semibold" : "border-2 border-up bg-up/10 text-up font-extrabold") : sell ? "border-2 border-down/60 text-down font-extrabold" : "border-2 border-border text-muted font-extrabold";
   // ratings4: a stock's buy word carries its evidence line (rating-evidence.ts): live n, the first grade's date, the past record.
   const ev = board.startsWith("stocks-") ? ratingEvidence(board as StockBoard, "buy", { passingRule, strong: strength === "strong" }) : null;
   return (
-    <span data-verdict={buy ? "buy" : "not-a-buy"} data-proven={buy ? (w.proven ? "1" : "0") : undefined} data-evidence={buy && ev ? "" : undefined} className={`inline-flex flex-col ${big ? "" : "leading-tight"}`} title={buy ? (ev ? ev.line : `${w.phrase}: ${w.why}.`) : undefined}>
-      <span className={`verdict ${buy ? "verdict-buy" : sell ? "verdict-sell" : "verdict-none"} inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border-2 font-extrabold tracking-wide ${tone} ${big ? "px-3 py-1 text-2xl" : "px-1.5 py-0 text-sm"}`}>
+    <span data-verdict={buy ? "buy" : "not-a-buy"} data-proven={buy ? (w.proven ? "1" : "0") : undefined} data-quiet={quiet ? "untested" : undefined} data-evidence={buy && ev ? "" : undefined} className={`inline-flex ${quiet && tag === "beside" ? "flex-row items-center gap-1.5 [&>[data-untested-badge]]:mt-0" : "flex-col"} ${big ? "" : "leading-tight"}`} title={buy ? (ev ? ev.line : `${w.phrase}: ${w.why}.`) : undefined}>
+      <span className={`verdict ${buy ? "verdict-buy" : sell ? "verdict-sell" : "verdict-none"} inline-flex items-center gap-1.5 whitespace-nowrap rounded-md tracking-wide ${tone} ${big ? "px-3 py-1 text-2xl" : "px-1.5 py-0 text-sm"}`}>
         {buy ? w.word : "NOT A BUY"}
-        {buy && strength ? <span className={`font-semibold ${big ? "text-sm" : "text-[10px]"}`} title={strength === "strong" ? STRONG_NOTE : undefined}>{strength}</span> : null}
+        {buy && strength ? <span className={`${quiet ? "font-normal" : "font-semibold"} ${big ? "text-sm" : "text-[10px]"}`} title={strength === "strong" ? STRONG_NOTE : undefined}>{strength}</span> : null}
       </span>
+      {quiet ? <UntestedTag big={big} /> : null}
       {buy && w.note && big ? <span className="mt-1 text-sm text-muted">{w.note}</span> : null}
       {!buy && reason ? <span className={`${big ? "mt-1 text-sm" : "text-[10px]"} text-muted`}>{reason}</span> : null}
     </span>
@@ -190,7 +197,7 @@ export function HeaderVerdict({ kind, id, chartBars, chartSource }: { kind: Mark
     // tabs14: one line at every width (the reason is cut short; the Signal card below gives it whole). On a phone the
     // reason wrapped onto a second line when the verdict landed and every block under the header moved down 19 px.
     <span className={HEADER_VERDICT_ROW} data-header-verdict={card.verdict.buy ? "buy" : "not-a-buy"}>
-      <span className="shrink-0"><VerdictBadge buy={card.verdict.buy} strength={card.verdict.strength} reason="" sell={card.reading === "sell"} size="sm" board={boardOfKind(kind)} passingRule={card.verdict.buy && recordPasses(card.record)} /></span>
+      <span className="shrink-0"><VerdictBadge buy={card.verdict.buy} strength={card.verdict.strength} reason="" sell={card.reading === "sell"} size="sm" board={boardOfKind(kind)} passingRule={card.verdict.buy && recordPasses(card.record)} tag="beside" /></span>
       <span className="shrink-0"><ReadingBadge reading={card.reading} small /></span>
       {!card.verdict.buy && card.verdict.reason ? <span className="min-w-0 truncate text-xs text-muted" title={card.verdict.reason}>{card.verdict.reason}</span> : null}
       <a
@@ -233,15 +240,43 @@ export function SignalCard({ kind, id, symbol, chartBars, chartSource }: { kind:
   const history = kind === "equity" && card.record.registerId === COMPOSITE_ID && (card.reading === "buy" || card.reading === "sell")
     ? cardHistoryLine(learn8Bases, card.reading === "sell" ? "sell" : card.verdict.strength === "strong" ? "strong" : "buy")
     : null;
+  const ruleTested = recordPasses(card.record);
+  // The model's words are proven only once its live record passes (rating-words.ts, board stocks-model).
+  const modelTested = kind === "equity" && ratingWords("stocks-model", "buy").proven;
+  const reads = kind === "equity" ? leadRead(ruleTested, modelTested) : { lead: "rule" as const, other: null };
+  const ruleVerdict = (
+    <div className="mt-1" data-read="rule">
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="text-xs text-muted">Verdict, as at the top of the page:</span>
+        <VerdictBadge buy={card.verdict.buy} strength={card.verdict.strength} reason="" sell={card.reading === "sell"} size="sm" board={boardOfKind(kind)} passingRule={card.verdict.buy && ruleTested} tag="beside" />
+        {!card.verdict.buy && card.verdict.reason ? <span className="text-sm">{card.verdict.reason}</span> : null}
+      </p>
+      <p className="mt-1 text-[11px] text-muted">{card.verdict.honesty}</p>
+      {history ? <p className="mt-0.5 text-[11px] text-muted" data-rule-history>{history}</p> : null}
+    </div>
+  );
+  const modelRating = kind === "equity" ? <ModelRating symbol={id} passingRuleBuy={card.verdict.buy && ruleTested} /> : null;
   return (
     <section id="signal" aria-label="Signal" className="card mb-4 scroll-mt-28 p-3" data-signal-card={card.reading}>
       {head}
-      <div className="mb-2" data-signal-verdict={card.verdict.buy ? "buy" : "not-a-buy"}>
-        <VerdictBadge buy={card.verdict.buy} strength={card.verdict.strength} reason={card.verdict.reason} sell={card.reading === "sell"} board={boardOfKind(kind)} passingRule={card.verdict.buy && recordPasses(card.record)} />
-        <p className="mt-1 text-[11px] text-muted">{card.verdict.honesty}</p>
-        {history ? <p className="mt-0.5 text-[11px] text-muted" data-rule-history>{history}</p> : null}
-        {kind === "equity" ? <ModelRating symbol={id} passingRuleBuy={card.verdict.buy && recordPasses(card.record)} /> : null}
+      {/* uiux9 item 3 (focus G3): the first screen drew three verdicts: the header's NOT A BUY, this card's large NOT A BUY
+          again, and the model's HOLD. One leads (leadRead: the read whose own test passed; with none, the rule's verdict
+          the header already shows), drawn here at the header's size; the other is one line under "Other reads" with its
+          test status. The same verdicts, words and records: only which is drawn first, and how large. */}
+      <div className="mb-2" data-signal-verdict={card.verdict.buy ? "buy" : "not-a-buy"} data-lead-read={reads.lead}>
+        {reads.lead === "rule" ? ruleVerdict : modelRating}
         {kind === "equity" ? <LaggardWarning symbol={id} /> : null}
+        {kind === "equity" ? (
+          <details className="group mt-2 rounded-lg border border-border" data-other-reads="">
+            <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 px-3 py-1 text-xs text-muted [&::-webkit-details-marker]:hidden">
+              <span aria-hidden="true" className="inline-block transition-transform group-open:rotate-90">›</span>
+              <span className="min-w-0 truncate">
+                <span className="font-medium text-fg">Other reads</span> · {reads.other === "model" ? `Model rating, ${testStatus(modelTested)}` : `The indicator rule's verdict, ${testStatus(ruleTested)}`}
+              </span>
+            </summary>
+            <div className="border-t border-border px-3 pb-2">{reads.other === "model" ? modelRating : ruleVerdict}</div>
+          </details>
+        ) : null}
       </div>
       <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
         <span className="text-xs text-muted">Reading:</span>

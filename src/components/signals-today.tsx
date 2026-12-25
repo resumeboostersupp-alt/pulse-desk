@@ -8,6 +8,7 @@ import { loadSignalsToday, loadWideReadings, type SignalsTodayAnswer } from "@/l
 import { mergeWide, wideAsk, wideCell, type WideReading } from "@/lib/signals/wide-cells";
 import { READING_WORDS, REASON_WORDS, isBuyCode, verdictRank, type Reading, type SignalLite, type VerdictCode } from "@/lib/signals/asset-signal";
 import { VerdictBadge } from "@/components/signal-card";
+import { PhoneList, phoneCut } from "@/components/ui/phone-list";
 import { marketHref, screenerHref } from "@/lib/market-address";
 import { verdictWord } from "@/lib/rating-words";
 import { SinceCall } from "@/components/since-call";
@@ -201,12 +202,14 @@ const kindOf = (s: string): Kind => (s.endsWith("=F") ? "futures" : /-USD$/.test
  * row's top rule comes from the row above it in the same column: none on the first row of each column (the first on a
  * phone, where it is one column).
  */
+/** uiux9: a phone starts the strongest calls with this many (the holder keeps the same cut, so nothing moves when they land). */
+const CALLS_PHONE_FIRST = 5;
 const CALLS_TWO_COLUMNS = "grid md:grid-cols-2 md:gap-x-6 [&>li]:border-t [&>li]:border-border [&>li:first-child]:border-t-0 md:[&>li:nth-child(2)]:border-t-0";
 
 function SignalsTodayHolder({ starred }: { starred: number }) {
   const row = (k: number) => (
     <li key={k} className="flex min-w-0 items-start gap-2 py-1">
-      <VerdictBadge size="sm" buy strength="weak" reason="" />
+      <VerdictBadge size="sm" buy strength="weak" reason="" tag="under" />
       <span className="min-w-0 text-sm">
         <span className="font-mono font-medium">XXXX</span> <span className="text-muted">Company name</span>
         <span className="block truncate text-[11px] text-muted">Reading: Buy signal · Not tested yet</span>
@@ -225,7 +228,8 @@ function SignalsTodayHolder({ starred }: { starred: number }) {
           </div>
           <div className="min-w-0">
             <h3 className="text-sm font-semibold">Today&apos;s {verdictWord("stocks-indicator", true)} calls, strongest first</h3>
-            <ul className={starred ? "divide-y divide-border" : CALLS_TWO_COLUMNS}>{Array.from({ length: 12 }, (_, i) => row(i))}</ul>
+            <ul className={`${starred ? "divide-y divide-border" : CALLS_TWO_COLUMNS} ${phoneCut(CALLS_PHONE_FIRST, 12, false)}`}>{Array.from({ length: 12 }, (_, i) => row(i))}</ul>
+            <span className="block min-h-11 sm:hidden" />
           </div>
         </div>
         <p className="mt-2 text-[11px] text-muted">
@@ -268,7 +272,8 @@ export function SignalsToday({ watch, onOpen }: { watch: readonly Starred[]; onO
     const soon = reports(x);
     return (
     <li key={x.s} className="flex min-w-0 items-start gap-2 py-1">
-      <VerdictBadge size="sm" buy={isBuyCode(codeOf(x.r, x.v))} strength={isBuyCode(codeOf(x.r, x.v)) ? (codeOf(x.r, x.v) === 2 ? "strong" : "weak") : null} reason={x.reason || REASON_WORDS[codeOf(x.r, x.v)] || ""} sell={x.r === "sell"} />
+      {/* uiux9: a call named by a rule whose test passed keeps the full badge; an untested one is drawn quieter with the Untested tag. */}
+      <VerdictBadge size="sm" buy={isBuyCode(codeOf(x.r, x.v))} strength={isBuyCode(codeOf(x.r, x.v)) ? (codeOf(x.r, x.v) === 2 ? "strong" : "weak") : null} reason={x.reason || REASON_WORDS[codeOf(x.r, x.v)] || ""} sell={x.r === "sell"} tested={x.tested} tag="under" />
       <button type="button" onClick={() => onOpen({ id: x.s, symbol: x.s, name: x.n, kind: x.kind })} className="min-w-0 text-left text-sm hover:text-primary" title={x.why || undefined}>
         <span className="font-mono font-medium">{x.s}</span>{soon ? <span className="ml-1 whitespace-nowrap text-xs text-warn" title={soon.title} data-report-soon="">{soon.word}</span> : null} <span className="text-muted">{x.n !== x.s ? x.n : ""}</span>
         {/* tabs39: the rule's record ("Rule not tested yet · judged by …") was cut after "Rul…" on a phone (key shot
@@ -304,7 +309,8 @@ export function SignalsToday({ watch, onOpen }: { watch: readonly Starred[]; onO
             </div>
             <div className="min-w-0">
               <h3 className="text-sm font-semibold">Today&apos;s {verdictWord("stocks-indicator", true)} calls, strongest first</h3>
-              {rows.strongest.length ? <ul className={rows.starred.length ? "divide-y divide-border" : CALLS_TWO_COLUMNS}>{rows.strongest.map(item)}</ul> : <p className="mt-1 text-xs text-muted">No {verdictWord("stocks-indicator", true)} call on the last stored trading day.</p>}
+              {/* uiux9 item 5 (Today on a phone, 11,000+ px): the first five calls, then "Show all 12 calls"; a computer shows all. */}
+              {rows.strongest.length ? <PhoneList first={CALLS_PHONE_FIRST} total={rows.strongest.length} noun="calls" className={rows.starred.length ? "divide-y divide-border" : CALLS_TWO_COLUMNS}>{rows.strongest.map(item)}</PhoneList> : <p className="mt-1 text-xs text-muted">No {verdictWord("stocks-indicator", true)} call on the last stored trading day.</p>}
             </div>
           </div>
           <p className="mt-2 text-[11px] text-muted">
