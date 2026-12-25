@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-25",
+    title: "Buy signals, round 12: a stock's stored history can be checked against its Screen everything row, blank-check listings counted across the Screener",
+    changes: [
+      { kind: "data", text: "A new check works out Screen everything's 3-month change, this year's change, distance below the 1-year high, RSI and usual swing a second time from a stock's stored closes, so any stock's figures can be compared with the prices they come from." },
+      { kind: "data", text: "The dollar volume behind every buy list's $1M a day line was worked out again from the stored prices on 200 rows of the 12-24 session, and every shown figure matched; a plain median would move one of the 200 across the line." },
+      { kind: "data", text: "A new check counts the blank-check companies the Screener reads as BUY while their shares trade near the cash held in trust, and says which buy records and comparison pools hold them." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: "Data audit, round 13: paused feeds say who paused them and that nothing is asked, a count of trading sessions missing from stored charts, every graded record checked against today's results",
     changes: [
       { kind: "fix", text: "The feeds list now says a feed whose source the owner paused is not asked until the owner clears it, instead of \"paused after a refusal, asked again a day after it\", and the header counts those apart from sources that refused a request." },
