@@ -1,0 +1,210 @@
+// bp5 (beat the price, round 5 of 30, 2026-12-26): the National Blend of Models' probabilistic station bulletin
+// (blend_nbptx) for the Weather board's seven stations, read ONCE A UTC DAY by the site's server (owner decision 12-26
+// item 5), for the challenger nbm-centre-v1 (register 2026-12-26-bp5-weather-nbm-centre-forward).
+//
+// Host: noaa-nbm-grib2-pds.s3.amazonaws.com, NOAA's open-data copy on AWS (the same public bucket sources round 3 and 4
+// already read for nine research stations; those readers are not changed). Terms, docs and robots: research/bp5/audit.md.
+// How it asks: the site's pacer (politeRequest: one request at a time per host, a day's pause and no retry after a
+// 403/418/429/451 or a challenge, never another host or client), a User-Agent naming the site; at most 3 listings and
+// bp5Params.nbm.maxRanges small byte ranges a read (the kept offsets of this copy and of sources4's copy are tried first,
+// then a binary search, as sources4's NBP reader does). Asked ONLY by the collector's warm step (feeds lane, job
+// "bp5 nbm"), at most once a UTC day from 14:30Z, and only after the integrator has run the dry read
+// (mode=bp5-nbm-dry&dry=1, which stores nothing) and then mode=bp5-nbm-on. Context and a forward record only: in no
+// shown chance.
+import { FeedRefused, safeFeed, type FeedDeps, type FeedView } from "../feed-cache.server.ts";
+import { runReader, type ReaderOut } from "../ingest/reader.ts";
+import { politeRequest } from "../polite-fetch.ts";
+import { NBM_BUCKET, NBM_WINDOW, nbmFileUrl, nextRange, type Probe } from "../outside/nbm-text.ts";
+import { nbpCycles, nbpHeadersIn, nbpListUrl, parseNbpBlock, parseNbpList, type NbpStation } from "../sources4/parse.ts";
+import { bp5Params } from "./params.ts";
+import { keptNbm, nbmDue, nbmRefreshMs } from "./nbm-centre.ts";
+import type { Sql } from "../db.ts";
+
+const P = bp5Params.nbm;
+export const NBM_HOST = new URL(NBM_BUCKET).host;
+/** The site's own User-Agent with its address, so NOAA can tell who asks. */
+export const BP5_UA = "PulseDesk/1.0 (+https://pulse-desk-kappa-two.vercel.app)";
+const TRIED_KEY = "bp5-nbm-tried";
+const SOURCE = "NOAA National Blend of Models, probabilistic station bulletin (AWS open data), board stations";
+const RAW_FETCH: typeof fetch = (...a: Parameters<typeof fetch>) => fetch(...a);
+
+export type Bp5Deps = FeedDeps;
+export type NbmRow = NbpStation & { offset: number | null; file: string };
+export type NbmRead = { rows: NbmRow[]; file: string | null; size: number | null; listings: number; ranges: number; missing: string[] };
+
+const val = (v: unknown): Record<string, unknown> | null => {
+  const o = typeof v === "string" ? (() => { try { return JSON.parse(v); } catch { return null; } })() : v;
+  return o && typeof o === "object" && !Array.isArray(o) ? (o as Record<string, unknown>) : null;
+};
+
+/** Offsets to try first: this copy's, else sources4's copy of the same bulletin layout (pure). */
+export function seedOffsets(...copies: unknown[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const c of copies) {
+    const rows = val(val(c)?.data)?.rows;
+    if (!Array.isArray(rows)) continue;
+    for (const r of rows as Array<{ id?: unknown; offset?: unknown }>) {
+      if (typeof r?.id === "string" && typeof r.offset === "number" && Number.isFinite(r.offset) && !(r.id in out)) out[r.id] = r.offset;
+    }
+  }
+  return out;
+}
+
+/**
+ * One read of the newest bulletin for the board's stations. Throws FeedRefused on a refusal (the caller stops; nothing
+ * else is asked). `fetchImpl` is the only network.
+ */
+export async function readBoardBulletin(fetchImpl: typeof fetch, now: number, seeds: Record<string, number>, budgetMs = 25_000): Promise<NbmRead> {
+  const deadline = Date.now() + budgetMs - 500;
+  const out: NbmRead = { rows: [], file: null, size: null, listings: 0, ranges: 0, missing: [] };
+  const ask = async (url: string, headers: Record<string, string>, partial: boolean): Promise<string | null> => {
+    const r = await politeRequest(fetchImpl as never, url, { headers: { "User-Agent": BP5_UA, ...headers }, timeoutMs: 6000, deadline, ...(partial ? { partial: true } : {}) }, (res) => res.text(), { shareHolds: false });
+    if (r.kind === "refused") throw new FeedRefused(r.status, r.host);
+    return r.kind === "ok" ? r.value : null;
+  };
+  let file: { key: string; size: number } | null = null;
+  for (const c of nbpCycles(now)) {
+    out.listings++;
+    const xml = await ask(nbpListUrl(NBM_BUCKET, c.day, c.hour), { Accept: "application/xml" }, false);
+    file = xml ? parseNbpList(xml) : null;
+    if (file) break;
+  }
+  if (!file) return out;
+  out.file = file.key;
+  out.size = file.size;
+  const range = (from: number, to: number) => {
+    out.ranges++;
+    return ask(nbmFileUrl(file!.key), { Range: `bytes=${from}-${to}` }, true);
+  };
+  const probes: Probe[] = [];
+  for (const id of [...P.stations].sort()) {
+    let block: string | null = null;
+    let offset: number | null = null;
+    const guess = seeds[id];
+    if (guess != null && out.ranges < P.maxRanges) {
+      const from = Math.max(0, guess - P.keptWindow);
+      const text = await range(from, Math.min(file.size - 1, guess + P.keptWindow));
+      const hs = text ? nbpHeadersIn(text) : [];
+      const h = hs.find((x) => x.id === id);
+      if (text && h) {
+        offset = from + h.at;
+        block = text.slice(h.at);
+      } else for (const x of hs) probes.push({ at: from + x.at, id: x.id });
+    }
+    while (!block && out.ranges < P.maxRanges && Date.now() < deadline) {
+      const r = nextRange(id, probes, file.size);
+      if ("found" in r) {
+        const text = await range(r.found, Math.min(file.size - 1, r.found + 4000));
+        if (text) {
+          offset = r.found;
+          block = text;
+        }
+        break;
+      }
+      const text = await range(r.from, r.to);
+      if (!text) break;
+      const hs = nbpHeadersIn(text);
+      for (const x of hs) probes.push({ at: r.from + x.at, id: x.id });
+      const h = hs.find((x) => x.id === id);
+      if (h) {
+        offset = r.from + h.at;
+        block = text.slice(h.at);
+      } else if (r.to - r.from > NBM_WINDOW + 1 || !hs.length) break;
+    }
+    const parsed = block ? parseNbpBlock(block, id) : null;
+    if (parsed) out.rows.push({ ...parsed, offset, file: file.key });
+    else out.missing.push(id);
+  }
+  return out;
+}
+
+async function kvValue(sql: Sql, key: string): Promise<unknown> {
+  const [row] = await sql<{ value: unknown }>`select value from kv where key = ${key}`;
+  return row?.value ?? null;
+}
+
+// ------------------------------------------------------------------ the switch (kv "bp5-nbm-mode")
+export async function bp5NbmOn(sql: Sql): Promise<boolean> {
+  try {
+    return val(await kvValue(sql, P.modeKey))?.on === true;
+  } catch {
+    return false;
+  }
+}
+export async function setBp5NbmMode(sql: Sql, on: boolean, now: number = Date.now()): Promise<{ ok: true; on: boolean; key: string }> {
+  await sql`insert into kv (key, value, at) values (${P.modeKey}, ${JSON.stringify({ on, at: new Date(now).toISOString() })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+  return { ok: true, on, key: P.modeKey };
+}
+
+// ------------------------------------------------------------------ the dry read (stores nothing)
+/** One read, printed and not kept: what the warm job would keep. Reads the two kept copies for offsets only. */
+export async function bp5NbmDry(sql: Sql | null, deps: { fetch?: typeof fetch; now?: number } = {}) {
+  const now = deps.now ?? Date.now();
+  const seeds = sql ? seedOffsets(await kvValue(sql, P.key).catch(() => null), await kvValue(sql, "feed:s4-nbm-nbp").catch(() => null)) : {};
+  try {
+    const r = await readBoardBulletin(deps.fetch ?? RAW_FETCH, now, seeds);
+    const days = [0, 1, 2].map((k) => new Date(now + k * 86400_000).toISOString().slice(0, 10));
+    return {
+      ok: r.rows.length === P.stations.length,
+      at: new Date(now).toISOString(),
+      host: NBM_HOST,
+      stored: "nothing (dry read)",
+      file: r.file,
+      size: r.size,
+      requests: { listings: r.listings, ranges: r.ranges, seeded: Object.keys(seeds).filter((k) => (P.stations as readonly string[]).includes(k)) },
+      stations: r.rows.map((s) => ({ id: s.id, cycle: s.cycle, offset: s.offset, temps: s.temps.filter((t) => days.includes(t.date)).map((t) => ({ kind: t.kind, date: t.date, p10: t.p10, p50: t.p50, p90: t.p90 })) })),
+      missing: r.missing,
+      note: r.file ? null : "no bulletin listed for the last three cycles",
+    };
+  } catch (e) {
+    if (e instanceof FeedRefused) return { ok: false, at: new Date(now).toISOString(), host: NBM_HOST, stored: "nothing", refused: e.status, note: `refused ${e.status}: STOP. Not asked again from this route; never another host or client. Integrator and owner decide.` };
+    return { ok: false, at: new Date(now).toISOString(), host: NBM_HOST, stored: "nothing", note: `error: ${String((e as Error)?.message ?? e).slice(0, 160)}` };
+  }
+}
+
+// ------------------------------------------------------------------ the warm job (feeds lane, job "bp5 nbm")
+/**
+ * The once-a-day read. Off: leaves a marker (no data, "off") so the feed check sees the feed accounted for, and asks
+ * nothing. On: asks only when nbmDue says so and no attempt was made since the day's read minute (one attempt a UTC day,
+ * failed or not); the attempt is stamped before the read. Never throws.
+ */
+export async function warmBp5Nbm(sql: Sql, deps: Bp5Deps & { now?: number } = {}): Promise<FeedView<ReaderOut<NbmRow>> | { note: string }> {
+  const now = deps.now ?? Date.now();
+  try {
+    const keptValue = await kvValue(sql, P.key).catch(() => null);
+    if (!(await bp5NbmOn(sql))) {
+      if (val(keptValue)?.data == null) await sql`insert into kv (key, value, at) values (${P.key}, ${JSON.stringify({ at: now, data: null, off: "off until the dry read and mode=bp5-nbm-on", every: 86400_000 })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+      return { note: "bp5 nbm: off until the dry read and mode=bp5-nbm-on" };
+    }
+    const kept = keptNbm(keptValue);
+    const due = nbmDue(kept.readAt, now);
+    if (!due.due) return { note: "bp5 nbm: read today already" };
+    const tried = Number(val(await kvValue(sql, TRIED_KEY).catch(() => null))?.at);
+    if (Number.isFinite(tried) && tried >= due.since) return { note: "bp5 nbm: tried today already" };
+    if (now < due.since) return { note: "bp5 nbm: not yet" };
+    await sql`insert into kv (key, value, at) values (${TRIED_KEY}, ${JSON.stringify({ at: now })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+    const seeds = seedOffsets(keptValue, await kvValue(sql, "feed:s4-nbm-nbp").catch(() => null));
+    const fetchImpl = deps.fetch ?? RAW_FETCH;
+    return await safeFeed(runReader<NbmRow[], NbmRow>({
+      id: "noaa:nbm-nbp-board", key: P.key, source: SOURCE, host: NBM_HOST, lane: "feeds",
+      cadenceMs: nbmRefreshMs(kept.readAt, now), budgetMs: 25_000, timeoutMs: 6000,
+      read: async () => {
+        const r = await readBoardBulletin(fetchImpl, now, seeds);
+        return r.rows.length ? r.rows : null;
+      },
+      parse: (raw) => raw,
+      checks: [{ id: "stations", level: "reject", test: (rows) => (rows.length ? null : "no station block parsed") }],
+    }, { ...deps, sql }), SOURCE);
+  } catch (e) {
+    return { note: `bp5 nbm failed: ${String((e as Error)?.message ?? e).slice(0, 120)}` };
+  }
+}
+
+/** The kept copy as the Weather write reads it (one kv read; never throws). */
+export async function storedBoardNbm(sql: Sql) {
+  try {
+    return keptNbm(await kvValue(sql, P.key));
+  } catch {
+    return keptNbm(null);
+  }
+}

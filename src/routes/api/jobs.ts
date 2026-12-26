@@ -175,6 +175,12 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  with its day-clustered interval and t, the Murphy split, halves, and cuts by
 //                                                  stat or station, hours left, price band and disagreement (register
 //                                                  2026-12-26-bp2-scoreboard-read). Never a forward challenger's field.
+//   /api/jobs?mode=bp5-check                      beat the price round 5: read only. Weather rows by write with wx-nws-v1, wx-ens-v1
+//                                                  and nbm-centre-v1 counts and silent reasons; Economy rows by basis and why
+//                                                  no own chance; the kept NBM bulletin copy and its switch. Counts only.
+//   /api/jobs?mode=bp5-nbm-dry&dry=1              one read of NOAA's blend station bulletin (noaa-nbm-grib2-pds) for the
+//                                                  board's seven stations, printed, nothing stored (bp5/nbm-read.server.ts).
+//   /api/jobs?mode=bp5-nbm-on|bp5-nbm-off         the once-a-day bulletin reader's switch (off until the dry read is clean).
 //   /api/jobs?mode=bp2-check                      read only: props-role-v1's rows by write day, silent reasons and ratio spread
 //                                                  (register 2026-12-26-bp2-props-role-forward). Counts only, no outcome.
 //   /api/jobs?mode=src6-exam-injuries&dry=1       free sources round 6: one read of nflverse's injuries file (github.com, the
@@ -1075,6 +1081,22 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, { models8ExamCheck }] = await Promise.all([import("@/lib/db"), import("@/lib/props-exam/check.server")]);
             const out = await models8ExamCheck(await getSql());
             return Response.json(out, { status: out.ok ? 200 : 409, headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "bp5-check" || modeArg === "bp5-nbm-dry" || modeArg === "bp5-nbm-on" || modeArg === "bp5-nbm-off") {
+            // Beat the price round 5 (2026-12-26, bp5/): the check reads the store only (counts, never an outcome); the dry
+            // read asks NOAA's public bucket once and stores nothing; the switch is one kv row. Inside the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const { getSql } = await import("@/lib/db");
+            const sql = await getSql();
+            const noStore = { headers: { "cache-control": "no-store" } };
+            if (modeArg === "bp5-check") return Response.json(await (await import("@/lib/bp5/check.server")).bp5Check(sql), noStore);
+            const m = await import("@/lib/bp5/nbm-read.server");
+            if (modeArg === "bp5-nbm-dry") {
+              if (params.get("dry") !== "1") return Response.json({ ok: false, note: "the read runs here only as dry=1 (it stores nothing); the warm job keeps it once switched on" }, { status: 400 });
+              return Response.json(await m.bp5NbmDry(sql), noStore);
+            }
+            return Response.json(await m.setBp5NbmMode(sql, modeArg === "bp5-nbm-on"), noStore);
           }
           if (modeArg === "bp-scoreboard" || modeArg === "bp2-check") {
             // Beat the price round 2 (2026-12-26): read-only routes (bp2/scoreboard.server.ts). This site's store only,

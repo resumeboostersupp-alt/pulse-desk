@@ -198,6 +198,7 @@ async function collectCrowd(sql: Sql): Promise<string> {
       return null;
     }
   })();
+  const { econOursWhy } = await import("@/lib/bp5/nbm-centre");
   for (const event of await loadEconomy().catch(() => [])) {
     let gas: Map<string, Record<string, unknown>> = new Map();
     if (event.series === "KXAAAGASW" && gasInputs && event.curve && event.when) {
@@ -210,7 +211,8 @@ async function collectCrowd(sql: Sql): Promise<string> {
     for (const row of event.rows) {
       if (!soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
       // A ladder of "above X" rungs is not one-winner: its card's pick is the middle, so no row of it is scored as a pick (audit C4).
-      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Economy", title: event.title, label: row.label, ours: row.ours ?? null, hoursLeft: hoursTo(row.closes!), b: sayFor("Economy").b, oneWinner: !event.ladder, priceAt: event.readAt ?? null, ...(event.series === "KXAAAGASW" ? (gas.get(row.ticker) ?? { oursGas: null }) : {}) })]);
+      // bp5 (brief item 3): each Economy row names its pick's basis and, when it carries no own chance, why (econOursWhy).
+      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Economy", title: event.title, label: row.label, ours: row.ours ?? null, hoursLeft: hoursTo(row.closes!), b: sayFor("Economy").b, oneWinner: !event.ladder, priceAt: event.readAt ?? null, ...(event.series === "KXAAAGASW" ? (gas.get(row.ticker) ?? { oursGas: null }) : {}), ...econOursWhy(event.ourPick, row.ticker, event.reads?.length ?? 0, (event.reads ?? []).filter((r) => typeof r.chance === "number" && !!r.chanceFor).length) })]);
     }
   }
   // weak4 W3: two price-free forward challengers written beside our own stored chance (register
@@ -241,6 +243,10 @@ async function collectCrowd(sql: Sql): Promise<string> {
   // 2026-12-25-models4-weather-obs-trail-read; src/lib/models4/obs-trail.ts): the same kv read as above, nothing after
   // the write, no chance changed.
   const { obsTrailOf } = await import("@/lib/models4/obs-trail");
+  // bp5 (register 2026-12-26-bp5-weather-nbm-centre-forward): nbm-centre-v1, the stored chance's range rule centred on the
+  // blend's station median kept once a day by the warm job "bp5 nbm" (src/lib/bp5). One kv read; no request.
+  const [{ nbmChallenger, nbmFields }, { storedBoardNbm }] = await Promise.all([import("@/lib/bp5/nbm-centre"), import("@/lib/bp5/nbm-read.server")]);
+  const nbmKept = await storedBoardNbm(sql);
   for (const city of weatherBoard) {
     for (const forecast of city.days) {
       const obs = obsChallenger(city, metarKv.rows.find((m) => m.station === city.station) ?? null, metarKv.at, writeAt);
@@ -251,11 +257,12 @@ async function collectCrowd(sql: Sql): Promise<string> {
       const nws = nwsChallenger(city, forecast, writeAt);
       const ens = ensChallenger(city, forecast, ensVoicesFor(city.station, forecast.day), writeAt);
       const trail = obsTrailOf(metarKv.rows.find((m) => m.station === city.station) ?? null, metarKv.at, writeAt);
+      const nbm = nbmChallenger({ station: city.station, kind: city.kind, spread: city.spread ?? null, readAt: city.readAt }, forecast, nbmKept, writeAt);
       for (const row of forecast.rows) {
         // Only an agreed price is written down for grading; a wide quote is not one. audit14: each row names when its
         // forecast and its station correction were read (the board keeps both between reads: audit14/weather-inputs.ts).
         if (row.loose || !soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
-        rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Weather", title: `${city.place} ${city.kind}, ${forecast.day}`, label: row.label, ours: row.ours, oursRaw: row.oursRaw ?? null, correctedBy: city.shift != null ? "cli-store" : null, forecastAt: city.inputs?.forecastAt ?? null, correctionAt: city.inputs?.correctionAt ?? null, hoursLeft: hoursTo(row.closes!), b: sayFor("Weather").b, oneWinner: true, priceAt: city.readAt ?? null, ...(obs.rows.get(row.ticker) ?? { oursObs: null }), ...(nws.rows.get(row.ticker) ?? { oursNws: null }), ...(nws.rows.has(row.ticker) ? {} : { oursNwsWhy: nws.why ?? "no range for this contract" }), nwsV: models1Params.weather.version, ...ensFields(ens, row.ticker), ...trail })]);
+        rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Weather", title: `${city.place} ${city.kind}, ${forecast.day}`, label: row.label, ours: row.ours, oursRaw: row.oursRaw ?? null, correctedBy: city.shift != null ? "cli-store" : null, forecastAt: city.inputs?.forecastAt ?? null, correctionAt: city.inputs?.correctionAt ?? null, hoursLeft: hoursTo(row.closes!), b: sayFor("Weather").b, oneWinner: true, priceAt: city.readAt ?? null, ...(obs.rows.get(row.ticker) ?? { oursObs: null }), ...(nws.rows.get(row.ticker) ?? { oursNws: null }), ...(nws.rows.has(row.ticker) ? {} : { oursNwsWhy: nws.why ?? "no range for this contract" }), nwsV: models1Params.weather.version, ...nbmFields(nbm, row.ticker), ...ensFields(ens, row.ticker), ...trail })]);
       }
     }
   }
