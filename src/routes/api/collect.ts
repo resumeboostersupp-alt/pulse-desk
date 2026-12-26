@@ -152,6 +152,18 @@ export const Route = createFileRoute("/api/collect")({
             if (step === "records") return Response.json(await (await import("@/lib/audit26/records.server")).readRecords(await getSql(), { n: Number(params.get("n") ?? 12) || 12 }), { headers: { "cache-control": "no-store" } });
             return Response.json({ ok: false, why: "step is records" }, { status: 400 });
           }
+          // audit27: read-only check, database window only. step=weather: the Weather rows of the ledger re-derived from one
+          // ensemble and one centre and spread per city-day write, their grades against the settled readings, the Record
+          // page's Weather pair, and the stored board against its kept inputs (audit27/weather-trace.server.ts; register
+          // 2026-12-26-audit27-weather-trace). &days= rows made in the last days (default 30, at most 60).
+          if (params.get("only") === "audit27") {
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, why: "outside the database window" }, { status: 409 });
+            const { getSql } = await import("@/lib/db");
+            const step = params.get("step") ?? "";
+            if (step === "weather") return Response.json(await (await import("@/lib/audit27/weather-trace.server")).readWeatherTrace(await getSql(), { days: Number(params.get("days") ?? 30) || 30 }), { headers: { "cache-control": "no-store" } });
+            return Response.json({ ok: false, why: "step is weather" }, { status: 400 });
+          }
           // The owner's single retry of OCC after a refusal (see retryOccOnce): one read, a new refusal is recorded again.
           if (params.get("only") === "occ-retry") {
             const { getSql } = await import("@/lib/db");
