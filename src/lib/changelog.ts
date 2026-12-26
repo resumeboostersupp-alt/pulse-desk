@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-26",
+    title: "Beat the price, round 3: every Props row also stores our chance re-centred on the stored sportsbook line, and receptions rows a count-model chance",
+    changes: [
+      { kind: "model", text: "Props lines now carry, beside our own chance, a version re-centred on the sportsbook line the site already stores (or, without one, on the game line's implied team points), written forward and judged against our own chance after the Super Bowl, so we will know whether sportsbook lines make our Props chance better." },
+      { kind: "model", text: "Props receptions now carry a count-shaped chance from the props model's frozen figures beside our own, written forward and judged after the Super Bowl, to test whether the shape of our receptions chance is why it trails the price." },
+    ],
+  },
+  {
+    date: "2026-12-26",
     title: "Beat the price, round 2: a scoreboard of our own chances against the price for every product, and every Props row also stores a price-free chance that knows a player's recent role",
     changes: [
       { kind: "feature", text: "A read-only scoreboard now shows in one call where our own chance stands against the exchange price for every product, with the same figures as the full audits (by stat, station, hours before the close and how far we disagree), so each round reads it instead of exporting the whole table." },
