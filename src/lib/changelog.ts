@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-26",
+    title: "Buy signals, round 15: a new check lists every Screener stock between $9.50 and $12.50 with what the stored SEC records say, for a registered test before the blank-check rule is ever widened",
+    changes: [
+      { kind: "data", text: "A new check lists every Screener stock between $9.50 and $12.50 with what the site's stored SEC records say about it, so whether blank-check companies with ordinary names slip into the buy records can be measured on a registered test before any rule is widened." },
+    ],
+  },
+  {
+    date: "2026-12-26",
     title: "Data end to end, round 9: the Futures tab joins kept contract rolls, the roll-clean record reads the raw roll-day step again, dividend checks compare amounts on one share basis, and Kraken's 24-hour samples are kept",
     changes: [
       { kind: "fix", text: "The Futures tab's week, month, year, 52-week and volatility figures no longer count a futures contract roll as a price move once the roll has been seen, so the commodity direction records judge an unusual day against one contract's own moves." },
