@@ -85,9 +85,17 @@ test("fx context: a slow central-bank read does not hold the table; the answer n
     },
   };
   const item = { id: "EURUSD", symbol: "EURUSD", name: "Euro", feed: "EURUSD=X" };
-  const t0 = Date.now();
+  // audit26: the rates stay shut until the first answer is back (a 10 s safety opens them only if the table waited for
+  // them), so an answer with the gate still shut is one that did not wait. The old bound (answered in under 1 s of wall
+  // clock) failed on a loaded machine with no rule broken (preship's known list).
+  let forced = false;
+  const safety = setTimeout(() => {
+    forced = true;
+    release();
+  }, 10_000);
   const first = await loadFxExtra({ items: [item] }, deps as never);
-  assert.ok(Date.now() - t0 < 1_000, "answered without waiting for the rates");
+  clearTimeout(safety);
+  assert.equal(forced, false, "answered without waiting for the rates");
   assert.equal(first.rows.length, 1);
   assert.equal(first.rates, null);
   assert.deepEqual(first.late, ["rates"]);

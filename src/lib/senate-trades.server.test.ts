@@ -24,6 +24,10 @@ async function memoryDb(): Promise<Sql> {
   return sql;
 }
 
+// audit26: the reader's 45 s budget is read on the wall clock, which runs on while the Mac sleeps (one preship run took
+// 1,578 s across a sleep). The tests do not test the budget, so they give one no sleep can spend.
+const NO_WALL_BUDGET = 7 * 86_400_000;
+
 const ID1 = "0a1b2c3d-1111-2222-3333-444455556666";
 const ID2 = "9f8e7d6c-1111-2222-3333-444455556666";
 const PTR = `<table><tbody><tr><td>1</td><td>11/03/2026</td><td>Spouse</td><td><a href="#">ZZQX</a></td><td>Zzq Example Corp</td><td>Stock</td><td>Purchase</td><td>$1,001 - $15,000</td><td>--</td></tr></tbody></table>`;
@@ -59,7 +63,7 @@ function fakeEfd(opts: { refuseOn?: string; challengeOn?: string } = {}) {
 test("eFD: agreement, list, the e-filed report read; paper listed and never asked; a repeat run asks for nothing new", async () => {
   const sql = await memoryDb();
   const fake = fakeEfd();
-  const r = await S.runSenateJob(sql, { fetchImpl: fake.f, gapMs: 0, now: Date.parse("2026-12-14T11:05:00Z") });
+  const r = await S.runSenateJob(sql, { fetchImpl: fake.f, gapMs: 0, budgetMs: NO_WALL_BUDGET, now: Date.parse("2026-12-14T11:05:00Z") });
   assert.equal(r.ok, true, r.note);
   assert.equal(r.listed, 2);
   assert.equal(r.read, 1);
@@ -72,7 +76,7 @@ test("eFD: agreement, list, the e-filed report read; paper listed and never aske
   assert.deepEqual(page.filings, { listed: 2, read: 1, pending: 0, paper: 1 });
   assert.match(fake.asked.find((a) => a.url.endsWith("/report/data/"))!.body!, /submitted_start_date=01%2F01%2F2025/);
   const again = fakeEfd();
-  const r2 = await S.runSenateJob(sql, { fetchImpl: again.f, gapMs: 0, now: Date.parse("2026-12-15T11:05:00Z") });
+  const r2 = await S.runSenateJob(sql, { fetchImpl: again.f, gapMs: 0, budgetMs: NO_WALL_BUDGET, now: Date.parse("2026-12-15T11:05:00Z") });
   assert.equal(r2.read, 0);
   assert.ok(!again.asked.some((a) => a.url.includes("/view/")), "a read report is not asked again");
   assert.match(again.asked.find((a) => a.url.endsWith("/report/data/"))!.body!, /submitted_start_date=11%2F30%2F2026/, "later runs list from 14 days before the last listing");
@@ -82,11 +86,11 @@ test("eFD: a 429 or a bot check holds the reader until a person clears it; nothi
   for (const o of [{ refuseOn: "/report/data/" }, { challengeOn: "/report/data/" }]) {
     const sql = await memoryDb();
     const fake = fakeEfd(o);
-    const r = await S.runSenateJob(sql, { fetchImpl: fake.f, gapMs: 0 });
+    const r = await S.runSenateJob(sql, { fetchImpl: fake.f, gapMs: 0, budgetMs: NO_WALL_BUDGET });
     assert.equal(r.refused, true);
     assert.equal(fake.asked.filter((a) => a.url.endsWith("/report/data/")).length, 1, "stops at the first refusal");
     const later = fakeEfd();
-    const r2 = await S.runSenateJob(sql, { fetchImpl: later.f, gapMs: 0, now: Date.now() + 30 * 86_400_000 });
+    const r2 = await S.runSenateJob(sql, { fetchImpl: later.f, gapMs: 0, budgetMs: NO_WALL_BUDGET, now: Date.now() + 30 * 86_400_000 });
     assert.equal(r2.ran, false);
     assert.match(r2.note, /held/);
     assert.equal(later.asked.length, 0, "held: no request at all, even a month later");

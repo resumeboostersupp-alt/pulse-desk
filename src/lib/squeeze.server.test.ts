@@ -42,6 +42,8 @@ async function seed(sql: Sql): Promise<void> {
     },
     finraDays: [{ day: DAY, v: { CCC: [400, 1000] } }],
     finra: null,
+    // audit26: the context step has read every tracked chart after the session settled (the records wait for this).
+    chartsFor: { session: DAY, due: 0, tracked: 2, at: 1 },
     ranAt: null,
     note: null,
   });

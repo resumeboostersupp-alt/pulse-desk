@@ -1,0 +1,95 @@
+# audit26 failing-first record (2026-12-26). Every run with scripts/no-real-fetch.mjs loaded; durations dropped.
+
+## Upgrade 1 (cheap-context, cheap-breakout, squeeze.server): src/lib/audit26/audit26.test.ts on refs/remotes/origin/main 571978a6 (main's source files, this round's test and its pure helper chart-due.ts copied in)
+    actual: '2026-12-22',
+    actual: 1,
+    expected: '2026-12-21',
+    expected: /records for 2026-12-22 wait: 5 Under \$10 charts still to read after the close/,
+    expected: 0,
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /records for 2026-12-22 wait: 5 Under \$10 charts still to read after the close/. Input:
+  AssertionError [ERR_ASSERTION]: no unfinished bar
+  AssertionError [ERR_ASSERTION]: not rebuilt from a later view beside a record it does not match
+  AssertionError [ERR_ASSERTION]: the unfinished bar of the 22nd is not the newest
+ℹ fail 4
+ℹ pass 1
+✔ chartDue and recordsReady: once per settled session; the records wait for 0 charts due, at most 6 hours after the close
+✖ a chart read while a session trades ends at the session before; read after the settle it ends at that session
+✖ a session's squeeze records wait while Under $10 charts are still due after the close, and are written at 0 or 6 hours after the close
+✖ the context step: a chart read during the session is read again after it settles, once; at most 24 a run; the queue is reported
+✖ the session-counted record is written only in the run that wrote squeeze-v1's record (exactly its stocks)
+
+## Upgrade 1 controls on this branch: each rule broken alone
+## control 1: the 20-hour rule back in place of chartDue (digest cut kept)
+1
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+✔ a chart read while a session trades ends at the session before; read after the settle it ends at that session
+✔ a session's squeeze records wait while Under $10 charts are still due after the close, and are written at 0 or 6 hours after the close
+✔ chartDue and recordsReady: once per settled session; the records wait for 0 charts due, at most 6 hours after the close
+✔ the session-counted record is written only in the run that wrote squeeze-v1's record (exactly its stocks)
+✖ the context step: a chart read during the session is read again after it settles, once; at most 24 a run; the queue is reported
+## control 2: the records do not wait (ready forced)
+1
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /records for 2026-12-22 wait: 5 Under \$10 charts still to read after the close/. Input:
+✔ a chart read while a session trades ends at the session before; read after the settle it ends at that session
+✔ chartDue and recordsReady: once per settled session; the records wait for 0 charts due, at most 6 hours after the close
+✔ the context step: a chart read during the session is read again after it settles, once; at most 24 a run; the queue is reported
+✔ the session-counted record is written only in the run that wrote squeeze-v1's record (exactly its stocks)
+✖ a session's squeeze records wait while Under $10 charts are still due after the close, and are written at 0 or 6 hours after the close
+
+## Upgrades 2 and 3 (test-only): main's test bodies against this branch's, under research/audit26/sleepy-clock.mjs (Date.now moves SLEEPY_MS further on every call, as a loaded machine or a Mac asleep mid-run does)
+# main's test bodies are copies of refs/remotes/origin/main's files (*.mainaudit26.test.ts, uncommitted)
+$ SLEEPY_MS=300 node --test --test-name-pattern="short grading share" src/lib/bets.mainaudit26.test.ts
+  AssertionError [ERR_ASSERTION]: Polymarket is asked even when Kalshi alone could fill the share
+ℹ fail 1
+ℹ pass 0
+✖ bug sweep 2026-12-07: a short grading share asks both exchanges in turn, and says what time left unasked
+
+$ SLEEPY_MS=300 node --test --test-name-pattern="short grading share" src/lib/bets.test.ts
+ℹ fail 0
+ℹ pass 1
+✔ bug sweep 2026-12-07: a short grading share asks both exchanges in turn, and says what time left unasked
+
+$ SLEEPY_MS=off node --test --test-name-pattern="short grading share" src/lib/bets.test.ts
+ℹ fail 0
+ℹ pass 1
+✔ bug sweep 2026-12-07: a short grading share asks both exchanges in turn, and says what time left unasked
+
+$ SLEEPY_MS=60000 node --test --test-name-pattern="eFD" src/lib/senate-trades.server.mainaudit26.test.ts
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+ℹ fail 2
+ℹ pass 0
+✖ eFD: a 429 or a bot check holds the reader until a person clears it; nothing else is asked
+✖ eFD: agreement, list, the e-filed report read; paper listed and never asked; a repeat run asks for nothing new
+
+$ SLEEPY_MS=60000 node --test --test-name-pattern="eFD" src/lib/senate-trades.server.test.ts
+ℹ fail 0
+ℹ pass 2
+✔ eFD: a 429 or a bot check holds the reader until a person clears it; nothing else is asked
+✔ eFD: agreement, list, the e-filed report read; paper listed and never asked; a repeat run asks for nothing new
+
+$ SLEEPY_MS=60000 node --test --test-name-pattern="insider clusters" src/lib/sig1/sig1.mainaudit26.test.ts
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /1 decided again with stored dollar volume/. Input:
+ℹ fail 1
+ℹ pass 0
+✖ insider clusters: a cluster among $1M-a-day names is eligible from stored volumes; one written ineligible by the zero volume is decided again once
+
+$ SLEEPY_MS=60000 node --test --test-name-pattern="insider clusters" src/lib/sig1/sig1.test.ts
+ℹ fail 0
+ℹ pass 1
+✔ insider clusters: a cluster among $1M-a-day names is eligible from stored volumes; one written ineligible by the zero volume is decided again once
+
+
+## Upgrades 2 and 3: the rule broken, new tests (no sleepy clock)
+bets.server.ts batches Kalshi first (every Kalshi batch, then Polymarket): 'a short grading share asks both exchanges in turn' FAILS (new and main)
+senate-trades.server.ts lists from 15 days before the last listing (rule 14): 'eFD: agreement, list, ...' FAILS: later runs list from 14 days before the last listing
+ratings6/insider-grade.server.ts ineligibleByZeroVolume always false: 'insider clusters: ... decided again once' FAILS: /1 decided again with stored dollar volume/
+
+## Upgrade 6 (test-only): tabs7 'a slow central-bank read', under the sleepy clock at 1,500 ms a call (a 1.5 s stall between two reads of the wall clock)
+$ SLEEPY_MS=1500 node --test --test-name-pattern="slow central-bank" src/lib/tabs7.mainaudit26.test.ts
+  AssertionError [ERR_ASSERTION]: answered without waiting for the rates
+✖ fx context: a slow central-bank read does not hold the table; the answer names it late and a later ask has it
+
+$ SLEEPY_MS=1500 node --test --test-name-pattern="slow central-bank" src/lib/tabs7.test.ts
+✔ fx context: a slow central-bank read does not hold the table; the answer names it late and a later ask has it
+
+Control: deps.waitMs 20,000 (the table waits for the rates): the new test FAILS after its 10 s safety (answered without waiting for the rates).

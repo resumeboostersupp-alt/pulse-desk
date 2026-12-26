@@ -26,6 +26,7 @@ import type { BoardRow } from "./explosive-board.ts";
 import type { AlertEvent } from "./board.ts";
 import { normSymbol, type DateRows } from "./short-interest.ts";
 import { reasonGroup } from "./halts.ts";
+import { recordsReady, type ChartsFor } from "./audit26/chart-due.ts";
 import { squeezeV2History } from "./squeeze-v2-results.ts";
 import { squeezeV3History } from "./squeeze-v3-results.ts";
 import { V3_VERSION, frozenV3, v3LabelsAfterDay, v3Parts, v3Tally, type V3Day, type V3Outcome, type V3Parts, type V3Tally } from "./squeeze-v3.ts";
@@ -534,26 +535,36 @@ export async function collectSqueezeWatch(sql: Sql, opts: { now?: Date } = {}): 
   await kvSet(sql, ALERTS_KEY, { at: now.toISOString(), day: view.day, events });
   let rec = "";
   if (view.day && view.day >= FIRST_RECORD_DAY && now.toISOString() < `${nextSession(view.day)}${SHUTS_UTC}` && now.toISOString() >= `${view.day}T20:20:00.000Z`) {
-    // sig3 (register 2026-12-23-sig3-squeeze-si-known-by-close): the records of D read only a FINRA report this site had
-    // first seen by D's close; the page above keeps the newest. Each record names the report it read.
-    const rv = await recordViewOf(sql, view, now);
-    const si = { siDate: rv.siDate, siFirstSeen: rv.siFirstSeen };
-    const day = watchDayOf(rv, now);
-    if (day && day.scored.length) {
-      const res = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail) values (${DAY_KIND}, ${"day"}, ${day.day}, ${dueAt(day.day)}::timestamptz, ${day.scored.filter((x) => x[2] === 1).length}::float8, ${JSON.stringify({ ...day, ...si })}::jsonb) on conflict (kind, subject, slot) do nothing returning id`;
-      rec = res.length ? `; record for ${day.day} written (${day.scored.length} scored, ${day.scored.filter((x) => x[2] === 1).length} on the watch)` : "";
-      // e2e4 (2026-12-25-e2e4-squeeze-chart-by-session): the same stocks' two chart parts counted by NYSE session, beside v1.
-      rec += await writeSessionsDay(sql, rv, day, now).catch((e) => `; session-counted parts: ${e instanceof Error ? e.message.slice(0, 80) : "not written"}`);
-    }
-    const d2 = view.day >= V2_FIRST_RECORD_DAY ? v2DayOf(rv, now) : null;
-    if (d2 && d2.scored.length) {
-      const res = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail) values (${V2_DAY_KIND}, ${"day"}, ${d2.day}, ${dueAt(d2.day)}::timestamptz, ${d2.scored.length}::float8, ${JSON.stringify({ ...d2, ...si })}::jsonb) on conflict (kind, subject, slot) do nothing returning id`;
-      if (res.length) rec += `; v2 record for ${d2.day} written (${d2.scored.length} scored)`;
-    }
-    const d3 = view.day >= V3_FIRST_RECORD_DAY ? v3DayOf(rv, now) : null;
-    if (d3 && d3.scored.length) {
-      const res = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail) values (${V3_DAY_KIND}, ${"day"}, ${d3.day}, ${dueAtV3(d3.day)}::timestamptz, ${d3.scored.length}::float8, ${JSON.stringify({ ...d3, ...si })}::jsonb) on conflict (kind, subject, slot) do nothing returning id`;
-      if (res.length) rec += `; v3 record for ${d3.day} written (${d3.scored.length} scored)`;
+    // audit26 (register 2026-12-26-audit26-squeeze-under10-chart-for-session): the records of D wait until the Under $10
+    // context step has read every tracked chart after D settled, at most until D's close + 6 hours.
+    const [cfRow] = await sql<{ cf: unknown }>`select value->'chartsFor' as cf from kv where key = ${CONTEXT_KEY}`;
+    // No Under $10 context stored at all: no Under $10 row to wait for.
+    const ready = !cfRow ? { ready: true, due: null, why: "no Under $10 context stored" } : recordsReady(cfRow.cf == null ? null : asJson<ChartsFor>(cfRow.cf), view.day, now.getTime());
+    if (!ready.ready) rec = `; records for ${view.day} wait: ${ready.why}`;
+    else {
+      // sig3 (register 2026-12-23-sig3-squeeze-si-known-by-close): the records of D read only a FINRA report this site had
+      // first seen by D's close; the page above keeps the newest. Each record names the report it read.
+      const rv = await recordViewOf(sql, view, now);
+      const si = { siDate: rv.siDate, siFirstSeen: rv.siFirstSeen, under10Due: ready.due };
+      const day = watchDayOf(rv, now);
+      if (day && day.scored.length) {
+        const res = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail) values (${DAY_KIND}, ${"day"}, ${day.day}, ${dueAt(day.day)}::timestamptz, ${day.scored.filter((x) => x[2] === 1).length}::float8, ${JSON.stringify({ ...day, ...si })}::jsonb) on conflict (kind, subject, slot) do nothing returning id`;
+        rec = res.length ? `; record for ${day.day} written (${day.scored.length} scored, ${day.scored.filter((x) => x[2] === 1).length} on the watch)` : "";
+        // e2e4 (2026-12-25-e2e4-squeeze-chart-by-session): the same stocks' two chart parts counted by NYSE session, beside v1.
+        // audit26: only in the run that wrote v1's record, so it holds exactly the stocks v1 stored (12-24's was written
+        // a day later from the view rebuilt then: 313 rows against v1's 71).
+        if (res.length) rec += await writeSessionsDay(sql, rv, day, now, { under10Due: ready.due }).catch((e) => `; session-counted parts: ${e instanceof Error ? e.message.slice(0, 80) : "not written"}`);
+      }
+      const d2 = view.day >= V2_FIRST_RECORD_DAY ? v2DayOf(rv, now) : null;
+      if (d2 && d2.scored.length) {
+        const res = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail) values (${V2_DAY_KIND}, ${"day"}, ${d2.day}, ${dueAt(d2.day)}::timestamptz, ${d2.scored.length}::float8, ${JSON.stringify({ ...d2, ...si })}::jsonb) on conflict (kind, subject, slot) do nothing returning id`;
+        if (res.length) rec += `; v2 record for ${d2.day} written (${d2.scored.length} scored)`;
+      }
+      const d3 = view.day >= V3_FIRST_RECORD_DAY ? v3DayOf(rv, now) : null;
+      if (d3 && d3.scored.length) {
+        const res = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail) values (${V3_DAY_KIND}, ${"day"}, ${d3.day}, ${dueAtV3(d3.day)}::timestamptz, ${d3.scored.length}::float8, ${JSON.stringify({ ...d3, ...si })}::jsonb) on conflict (kind, subject, slot) do nothing returning id`;
+        if (res.length) rec += `; v3 record for ${d3.day} written (${d3.scored.length} scored)`;
+      }
     }
   }
   // sig4 (register 2026-12-24-sig4-si-change-forward): the short-interest change record, once per new FINRA report.
@@ -563,11 +574,11 @@ export async function collectSqueezeWatch(sql: Sql, opts: { now?: Date } = {}): 
 }
 
 /** e2e4: kind "squeeze-sessions-day", once per session (on conflict nothing), from the same view and stocks as v1's record. */
-export async function writeSessionsDay(sql: Sql, view: SqueezeView, v1: WatchDay, now: Date): Promise<string> {
+export async function writeSessionsDay(sql: Sql, view: SqueezeView, v1: WatchDay, now: Date, extra: { under10Due?: number | null } = {}): Promise<string> {
   const { SESSIONS_DAY_KIND, sessionsDayOf } = await import("./e2e4/squeeze-sessions.ts");
   const rec = sessionsDayOf(view, v1, now);
   if (!rec) return "";
-  const res = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail) values (${SESSIONS_DAY_KIND}, ${"day"}, ${rec.day}, ${dueAt(rec.day)}::timestamptz, ${rec.counts.rows}::float8, ${JSON.stringify({ ...rec, siDate: view.siDate, siFirstSeen: view.siFirstSeen })}::jsonb) on conflict (kind, subject, slot) do nothing returning id`;
+  const res = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail) values (${SESSIONS_DAY_KIND}, ${"day"}, ${rec.day}, ${dueAt(rec.day)}::timestamptz, ${rec.counts.rows}::float8, ${JSON.stringify({ ...rec, siDate: view.siDate, siFirstSeen: view.siFirstSeen, ...extra })}::jsonb) on conflict (kind, subject, slot) do nothing returning id`;
   return res.length ? `; session-counted parts for ${rec.day} written (${rec.counts.rows} rows, above20 differs on ${rec.counts.above20.differ}, up5 on ${rec.counts.up5.differ}${rec.counts.rvol2 ? `, rvol2 on ${rec.counts.rvol2.differ}` : ""}${rec.counts.missing55 ? `; ${rec.counts.missing55.withGap} of ${rec.counts.missing55.read} board rows miss a session in their last 55` : ""})` : "";
 }
 
