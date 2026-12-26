@@ -6,6 +6,10 @@
 //      list each (data.sec.gov/submissions), paced 250 ms apart, at most BACKFILL_PER_RUN a run, through the site's
 //      one SEC request helper (contact header; a 403 or 429 writes the shared SEC pause and every SEC reader stops
 //      for a day). Nothing is asked without the contact header. It stops when the table passes SIZE_CAP_BYTES.
+//      sig16 (owner yes 2026-12-26): it keeps each list's SIC code (and its words) from the same reply, in its own kv
+//      state, for the blank-check corpus test (register 2026-12-26-sig16-corpus-sic-source); the trust band's companies
+//      ($9.50 to $12.50 on the newest Screener session) go first. Past the cap it asks only the band's companies whose
+//      code is not kept, for the code alone (no filing stored), at the same count a run and the same pace.
 import { digestFilings, insiderRows } from "./digest.ts";
 import type { Form4Doc, Form4Ref } from "../outside/sec-form4.ts";
 
@@ -68,7 +72,41 @@ export async function keepInsider(sql: Sql, symbol: string, cik: string | null, 
   return (got as unknown[]).length;
 }
 
-type Deps = { force?: boolean; submissions?: (cik: string) => Promise<unknown | null>; pace?: () => Promise<void>; now?: number; contact?: boolean };
+type Deps = { force?: boolean; submissions?: (cik: string) => Promise<unknown | null>; pace?: () => Promise<void>; now?: number; contact?: boolean; cap?: number };
+
+/** sig16: the SIC code a filing list states and its words, as the backfill keeps them ([code, words]; a list stating no code keeps [null, null]). */
+export type KeptSic = [string | null, string | null];
+export type BackfillState = { read?: Record<string, number>; sic?: Record<string, KeptSic> };
+
+/** The SIC code and its words from a submissions reply (the Form 4 reader's reading of the same fields, insider-filings.server.ts). */
+export function sicOfList(json: unknown): KeptSic {
+  const head = (json ?? {}) as { sic?: unknown; sicDescription?: unknown };
+  const code = typeof head.sic === "string" && /^\d{3,4}$/.test(head.sic.trim()) ? head.sic.trim() : typeof head.sic === "number" && Number.isInteger(head.sic) && head.sic > 0 ? String(head.sic) : null;
+  return [code, code && typeof head.sicDescription === "string" ? head.sicDescription.slice(0, 80) : null];
+}
+
+/** sig16: the CIKs of the trust band's stocks and ADRs on the newest Screener session (sig12 hand.ts's $9.50 to $12.50), through the security master. */
+export async function bandCiks(sql: Sql): Promise<Set<string>> {
+  const { TRUST_HIGH, TRUST_LOW } = await import("../sig12/hand.ts");
+  const rows = await sql<{ cik: string }>`
+    select distinct s.cik from screener_rows r
+    join security_ids i on i.scheme = 'yahoo' and i.valid_to is null and upper(i.value) = r.symbol
+    join securities s on s.security_id = i.security_id
+    where r.day = (select max(day) from screener_rows where kind in ('stock', 'adr')) and r.kind in ('stock', 'adr')
+      and r.close >= ${TRUST_LOW} and r.close <= ${TRUST_HIGH} and s.cik is not null`;
+  return new Set(rows.map((r) => String(r.cik)));
+}
+
+/** The order the backfill asks in: the band's companies whose code is not kept (or that are due), then the other due companies; past the cap, the first group only. */
+export function backfillQueue(ciks: readonly string[], band: ReadonlySet<string>, state: BackfillState, now: number, full: boolean): string[] {
+  const read = state.read ?? {};
+  const sic = state.sic ?? {};
+  const due = (c: string) => !(read[c] && now - read[c] < AGAIN_MS);
+  const first = ciks.filter((c) => band.has(c) && (!(c in sic) || (!full && due(c))));
+  if (full) return first;
+  const ahead = new Set(first);
+  return [...first, ...ciks.filter((c) => !ahead.has(c) && due(c))];
+}
 
 /** The collector step "sec filings". */
 export async function runSecBackfill(sql: Sql, until: number, deps: Deps = {}): Promise<string> {
@@ -79,17 +117,23 @@ export async function runSecBackfill(sql: Sql, until: number, deps: Deps = {}): 
   if (!(deps.contact ?? secHeaders() != null)) return "sec filings: not asked (no SEC contact header set)";
   const { secPausedAt, noteSecRefusal } = await import("../company-fundamentals.server.ts");
   if ((await secPausedAt(sql, now)) != null) return "sec filings: the SEC paused reads after a refusal";
-  if ((await secFilingsCap(sql)).full) return `sec filings: the table is past ${SIZE_CAP_BYTES / 1024 / 1024} MB; the backfill stops (owner decision to raise it)`;
+  const capWords = `the table is past ${(deps.cap ?? SIZE_CAP_BYTES) / 1024 / 1024} MB; the backfill stops (owner decision to raise it)`;
+  const full = (await secFilingsCap(sql, deps.cap)).full;
   const [kept] = await sql<{ value: unknown }>`select value from kv where key = ${BACKFILL_KEY}`;
   const raw = kept?.value;
-  const state = ((typeof raw === "string" ? JSON.parse(raw) : raw) as { read?: Record<string, number> } | null) ?? {};
+  const state = ((typeof raw === "string" ? JSON.parse(raw) : raw) as BackfillState | null) ?? {};
   const read = state.read ?? {};
-  // The scan's companies (active stocks and ADRs with a CIK), in CIK order.
+  const sic = state.sic ?? {};
+  // The scan's companies (active stocks and ADRs with a CIK), in CIK order; the trust band's first (sig16).
   const todo = await sql<{ cik: string }>`
     select s.cik from securities s
     where s.active and s.kind in ('s', 'a') and s.cik is not null
     group by s.cik order by s.cik`;
-  const due = todo.map((r) => r.cik).filter((c) => !(read[c] && now - read[c] < AGAIN_MS));
+  const band = await bandCiks(sql).catch(() => new Set<string>());
+  const ciks = todo.map((r) => r.cik);
+  const due = backfillQueue(ciks, band, { read, sic }, now, full);
+  const bandLeft = (q: readonly string[]) => q.filter((c) => band.has(c) && !(c in sic)).length;
+  if (full && !due.length) return `sec filings: ${capWords}; the band's SIC codes are kept (${ciks.filter((c) => band.has(c)).length} companies)`;
   if (!due.length) return `sec filings: all ${todo.length} companies read in the last 30 days`;
   const { fetchSubmissions, makePacer } = await import("../outside/sec-form4.ts");
   const { SecRefused } = await import("../outside/sec-facts.ts");
@@ -98,6 +142,7 @@ export async function runSecBackfill(sql: Sql, until: number, deps: Deps = {}): 
   let asked = 0;
   let added = 0;
   let empty = 0;
+  let codes = 0;
   let stop = "";
   try {
     for (const cik of due.slice(0, BACKFILL_PER_RUN)) {
@@ -108,9 +153,17 @@ export async function runSecBackfill(sql: Sql, until: number, deps: Deps = {}): 
       await pace();
       asked++;
       const json = await submissions(cik.padStart(10, "0"));
-      if (json) added += await keepFilings(sql, cik, json);
-      else empty++;
-      read[cik] = now;
+      if (json) {
+        // Past the cap the list is asked for its code only: nothing is added to sec_filings, and the company stays due.
+        if (!full) added += await keepFilings(sql, cik, json);
+        sic[cik] = sicOfList(json);
+        if (sic[cik][0]) codes++;
+      } else {
+        empty++;
+        // Past the cap a list the SEC does not answer is kept as "no code", so the band lane cannot ask it every run.
+        if (full) sic[cik] = [null, null];
+      }
+      if (!full) read[cik] = now;
     }
   } catch (e) {
     if (e instanceof SecRefused) {
@@ -118,6 +171,9 @@ export async function runSecBackfill(sql: Sql, until: number, deps: Deps = {}): 
       stop = `; the SEC refused (${e.status}): every SEC reader paused for a day`;
     } else stop = "; a read did not answer";
   }
-  await sql`insert into kv (key, value, at) values (${BACKFILL_KEY}, ${JSON.stringify({ read })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
-  return `sec filings: ${asked} companies asked, ${added} filings added, ${empty} lists not read, ${due.length - asked} left${stop}`;
+  await sql`insert into kv (key, value, at) values (${BACKFILL_KEY}, ${JSON.stringify({ read, sic })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+  const band$ = `${bandLeft(due)} of ${ciks.filter((c) => band.has(c)).length} $9.50-$12.50 companies without a kept SIC code left`;
+  if (full) return `sec filings: ${capWords}: ${asked} band companies asked for their SIC code only (no filing stored), ${codes} codes kept, ${empty} lists not read, ${band$}${stop}`;
+  return `sec filings: ${asked} companies asked, ${added} filings added, ${codes} SIC codes kept, ${empty} lists not read, ${due.length - asked} left (${band$})${stop}`;
 }
+
