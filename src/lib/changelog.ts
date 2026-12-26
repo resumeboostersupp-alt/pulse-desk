@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-26",
+    title: "Beat the price, round 2: a scoreboard of our own chances against the price for every product, and every Props row also stores a price-free chance that knows a player's recent role",
+    changes: [
+      { kind: "feature", text: "A read-only scoreboard now shows in one call where our own chance stands against the exchange price for every product, with the same figures as the full audits (by stat, station, hours before the close and how far we disagree), so each round reads it instead of exporting the whole table." },
+      { kind: "model", text: "Every Props row now also stores a version of our chance that knows the player's recent share of his team's carries or targets and the share of a teammate listed out, without reading any price, so a registered test on 2027-02-16 can say whether role news closes part of the gap to the price." },
+    ],
+  },
+  {
+    date: "2026-12-26",
     title: "Beat the price, round 1: a full audit of where our own chances stand against the exchange price",
     changes: [
       { kind: "data", text: "A full audit of where our own chances stand against the exchange price says the Props gap sits almost entirely in rows where the price sees a bigger role than a player's own past games show, and that the Weather price already holds everything our forecast knows, so the next rounds go after role news and the forecast's centre first." },
