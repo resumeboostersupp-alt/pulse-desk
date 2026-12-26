@@ -11180,6 +11180,27 @@
       "kill": "Any refusal (403, 429 or a challenge) on the probe: the switch is never turned on and the per-rung reads stay. A later difference seen by any check turns the switch off.",
       "costs": "Probe: at most 3 requests, nothing stored. Switched on: one request per live event instead of a handful per player (about 33 units an event), inside the gate's existing 100-read cap.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-25-src5-event-candles-same-quote' (descriptive record)."
+    },
+    {
+      "id": "2026-12-26-audit26-squeeze-under10-chart-for-session",
+      "registered": "2026-12-26",
+      "registeredAt": "2026-12-26T06:35Z",
+      "family": "audit26-2026-12-26",
+      "planItem": "audit26 (data, formulas and grading audit, round 15 of 40; focus G2, buy records graded right, and G4, figures correct end to end). Brief item 1: the Under $10 charts whose newest bar is a session behind (audit24 step=bars). Procedural amendment of three running forward records and one descriptive record, entered before any session is written under it.",
+      "amends": "2026-12-07-squeeze-watch-forward, 2026-12-07-squeeze-v2-forward, 2026-12-08-squeeze-v3-forward and 2026-12-25-e2e4-squeeze-chart-by-session (with 2026-12-25-e2e6-squeeze-rvol2-by-session): which Under $10 chart read a session's record takes its chart parts and price from, and when the record is written.",
+      "defect": "Rows on the Under $10 list only (not on the Explosive board) take their chart parts (above20, up5, squeeze-v2's ignition parts, squeeze-v3's 21 closes) and their price from the context step's Yahoo daily chart (cheap-context.server.ts), read again 20 hours after its last read at any hour, with its newest bar kept even while that session is still trading (cheap-breakout.ts breakoutDigest). The records of session D are written once, at the first collector run after D's close (stored v1 records were made between 20:39Z and 23:03Z). A row whose chart was last read before D's open is a session behind and is left out ('chart not for this session'); a row whose chart was read during D holds D's unfinished bar and is scored on an intraday price. Read 2026-12-26 06:30Z: the 12 stored v1 records of 2026-12-09 to 2026-12-24 scored 1,071 rows and left out 1,051 as 'chart not for this session' (49.5%; 46 to 159 a session). On 2026-12-24, 17 of the 39 Under $10 rows scored carry a price that is not the session's close (-1.9% to +2.3% against the stored listing close), and the same view rebuilt at 13:38Z on 12-25 scored 313 rows against the record's 71. When a chart was read is unrelated to what the stock did next, so the loss is mostly rows (about half of the candidates) plus intraday parts on the rows read during the session; graded outcomes are measured from D's close by the grader's own read and are not affected.",
+      "rule": [
+        "1. The Under $10 breakout digest keeps only the bars of sessions settled when the chart was read (NYSE close + 20 minutes, the context step's own rule): a chart read during a session ends at the session before.",
+        "2. The context step reads a stock's chart when it has none, or when its last read came before the newest settled session settled (once per session, after the close), in place of every 20 hours. Still at most 24 charts a run, from the same host, in the same order, under the same pauses.",
+        "3. The records of D (squeeze-v1, v2, v3 and the session-counted record) are written once the context step has reported no tracked chart left to read for D, or from D's close + 6 hours, whichever comes first, inside the existing window (from 20:20Z on D to 13:30Z on the next session). Each record stores how many Under $10 charts were still due when it was written (under10Due)."
+      ],
+      "effective": "Sessions recorded after a deploy carrying this entry. Recorded sessions stay as written.",
+      "unchanged": "The scores, frozen models, the parts' definitions, thresholds, labels, horizons, costs, grading and judging rules of all four records; the board rows (the Explosive board's own chart read); the short-interest rule (2026-12-23-sig3-squeeze-si-known-by-close).",
+      "lookahead": "None added to any chart part: every part still ends at D's close. The write moves from about 2 hours after D's close to at most 6; the catalyst list is read as stored at the write time, as before.",
+      "expected": "Over the first 5 sessions written under this rule: 'chart not for this session' under 15% of each record's rows (from 49.5% over 12 sessions); at least 95% of Under $10 rows scored carry D's stored listing close within 0.1% (from 22 of 39 on 2026-12-24); every record written between D's close + 1 hour and + 6 hours 10 minutes; the context step's Yahoo chart reads at most one per tracked stock per session (fewer than before on days with no session). No outcome is predicted.",
+      "kill": "A record of D not written by its window's end is counted in the audit and the wait is removed; a Yahoo refusal pauses the step as before and the record is written at the 6-hour mark from the charts it has.",
+      "costs": "No new request: the same at most 24 Yahoo charts a run, fewer on days with no session.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-26-audit26-squeeze-under10-chart-for-session' (amendment, running)."
     }
   ]
 }
