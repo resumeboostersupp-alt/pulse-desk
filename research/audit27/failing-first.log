@@ -1,0 +1,29 @@
+audit27 item 1: src/lib/bets-grade.test.ts "the grading queue: never asked first, then the longest ago; pending waits an hour, open six hours"
+(2026-12-26, this Mac, load average about 2.5; node --experimental-strip-types --test with scripts/no-real-fetch.mjs)
+
+Cause. K-OLDASK and K-PEND-DUE (both late) were both marked closed hoursAgo(50), two calls a few awaits apart. The
+first assertion needs K-OLDASK first by "oldest close first". When the two hoursAgo(50) calls fell in the same
+millisecond the closes tied and the tie went to K-PEND-DUE. Fast inserts make the tie more likely, so it shows up as a
+flake, not a clock-ahead effect.
+
+Closes the unchanged test wrote, read back by a probe copy (three runs):
+  run 1: K-OLDASK .246Z  K-PEND-RECENT .246Z  K-PEND-DUE .247Z
+  run 2: K-OLDASK .311Z  K-PEND-RECENT .311Z  K-PEND-DUE .311Z   <- tie
+  run 3: K-OLDASK .701Z  K-PEND-RECENT .702Z  K-PEND-DUE .702Z
+The probe copy with the two closes made equal on purpose: 8 of 8 runs failed with
+  AssertionError: https://api.elections.kalshi.com/trade-api/v2/markets?limit=100&tickers=K-PEND-DUE
+
+Main's test, unchanged, run alone with only that test selected:
+  normal       2 of 12 runs failed
+  clock-ahead  1 of 12 runs failed
+
+The fix (test only): K-OLDASK is marked closed hoursAgo(60), so it is the oldest by ten hours. Every assertion is the
+same as before.
+  normal       0 of 30 runs failed
+  clock-ahead  0 of 30 runs failed
+
+It still fails when the rule it checks is broken (the fixed test, bets.server.ts changed by hand, then put back):
+  A. LATE_FIRST_PER_VENUE = 0 (bets already waiting on this site no longer go first):
+     AssertionError: ...markets?limit=100&tickers=K-NEVER
+  B. the late group's order reversed (case when u.late ... then u.nl end desc, newest close first):
+     AssertionError: ...markets?limit=100&tickers=K-NEVER

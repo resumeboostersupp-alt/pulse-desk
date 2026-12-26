@@ -119,7 +119,7 @@ export function cityDay(title: string): { city: string; day: string } | null {
   return m ? { city: m[1], day: m[2] } : null;
 }
 
-export type GroupFit = { write: string; city: string; day: string; rows: number; corrected: boolean; ensemble: number | null; centre: number | null; spread: number | null; rawWorst: number | null; oursWorst: number | null; identifiable: boolean };
+export type GroupFit = { write: string; city: string; day: string; rows: number; corrected: boolean; ensemble: number | null; centre: number | null; spread: number | null; rawWorst: number | null; oursWorst: number | null; identifiable: boolean; /** The settled reading, when a row of the group holds one. */ value: number | null; /** The centre a normal curve fitted to the written prices puts the day at (descriptive), when settled. */ crowdCentre: number | null };
 
 /** (A) Every write's city-day groups, fitted. Groups of one row cannot pin a centre: counted, not judged. */
 export function ledgerFits(rows: readonly LedgerRow[]) {
@@ -147,7 +147,10 @@ export function ledgerFits(rows: readonly LedgerRow[]) {
     const rf = raw.length ? fitNormal(raw, DAY_AHEAD_SPREAD) : null;
     // Uncorrected rows: ours is the raw chance (the scored model needs a station record).
     const of = corrected ? (ours.length ? fitNormal(ours, undefined, rf?.centre) : null) : rf;
-    fits.push({ write, city: cd.city, day: cd.day, rows: g.length, corrected, ensemble: rf?.centre ?? null, centre: of?.centre ?? null, spread: of?.spread ?? null, rawWorst: rf?.worst ?? null, oursWorst: of ? worst(ours, of.centre, of.spread) : null, identifiable });
+    const value = g.find((r) => r.value != null && Number.isFinite(r.value))?.value ?? null;
+    const priced = g.filter((r) => r.quoted != null).map((r) => ({ strike: strikeOfLabel(r.label)!, p: r.quoted! }));
+    const cf = value != null && priced.length >= 2 ? fitNormal(priced, undefined, rf?.centre) : null;
+    fits.push({ write, city: cd.city, day: cd.day, rows: g.length, corrected, ensemble: rf?.centre ?? null, centre: of?.centre ?? null, spread: of?.spread ?? null, rawWorst: rf?.worst ?? null, oursWorst: of ? worst(ours, of.centre, of.spread) : null, identifiable, value, crowdCentre: cf?.centre ?? null });
     if (!identifiable) continue;
     for (const x of raw) {
       rawJudged += 1;
@@ -176,6 +179,16 @@ export function ledgerFits(rows: readonly LedgerRow[]) {
     if (spanOf(shifts) <= DAY_TOL && spanOf(spreads) <= DAY_TOL) cityAgree += 1;
     else cityMisses.push({ write: k.split("|")[0], city: k.split("|")[1], shifts: shifts.map((x) => Math.round(x * 1000) / 1000), spreads: spreads.map((x) => Math.round(x * 1000) / 1000) });
   }
+  // Beside the registered checks (descriptive, G1): on settled city-days, the reading against our centre, the raw
+  // ensemble and the centre the written prices imply, each city-day's last write only.
+  const lastOf = new Map<string, GroupFit>();
+  for (const f of fits) if (f.identifiable && f.value != null && f.centre != null && (!lastOf.has(`${f.city}|${f.day}`) || lastOf.get(`${f.city}|${f.day}`)!.write < f.write)) lastOf.set(`${f.city}|${f.day}`, f);
+  const settled = [...lastOf.values()];
+  const missOf = (pick: (f: GroupFit) => number | null) => {
+    const xs = settled.map((f) => (pick(f) == null ? null : f.value! - pick(f)!)).filter((x): x is number => x != null);
+    return xs.length ? { n: xs.length, meanSigned: xs.reduce((a, b) => a + b, 0) / xs.length, meanAbs: xs.reduce((a, b) => a + Math.abs(b), 0) / xs.length } : { n: 0, meanSigned: null, meanAbs: null };
+  };
+  const centreMiss = { cityDays: settled.length, ours: missOf((f) => f.centre), ensemble: missOf((f) => f.ensemble), price: missOf((f) => f.crowdCentre), note: "reading minus centre, °F, each settled city-day's last write; price = a normal curve fitted to the written prices (descriptive, not registered)" };
   const largest = (field: "ours" | "oursRaw") => misses.filter((m) => m.field === field).reduce((a, m) => Math.max(a, Math.abs(m.stored - m.derived)), 0);
   return {
     rows: rows.length,
@@ -185,6 +198,7 @@ export function ledgerFits(rows: readonly LedgerRow[]) {
     oursRaw: { judged: rawJudged, agree: rawAgree, largestMiss: largest("oursRaw") },
     ours: { judged: oursJudged, agree: oursAgree, largestMiss: largest("ours") },
     cityDays: { compared: cityWrites, agree: cityAgree, differ: cityMisses.slice(0, 20) },
+    centreMiss,
     misses: misses.slice(0, 20),
     fits,
   };

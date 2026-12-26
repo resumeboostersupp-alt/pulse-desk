@@ -168,6 +168,9 @@ test("the store read: the Weather rows of the window, the board and its inputs, 
   assert.equal(r.ledger.oursRaw.agree, 6);
   assert.equal(r.ledger.fits, undefined, "the per-group fits are not sent");
   assert.deepEqual([r.grading.withValue, r.grading.agree, r.grading.disagree], [6, 6, 0]);
+  // The settled reading 41 against our centre 39 and the raw ensemble 40.
+  assert.equal(r.ledger.centreMiss.cityDays, 1);
+  assert.ok(Math.abs(r.ledger.centreMiss.ours.meanSigned - 2) < 1e-6 && Math.abs(r.ledger.centreMiss.ensemble.meanSigned - 1) < 1e-6, JSON.stringify(r.ledger.centreMiss));
   assert.equal(r.score.all.n, 6);
   // The Record page's pair over the same rows (the old row has no grade, the Props row is another group).
   assert.equal(r.score.shown.n, 6);
