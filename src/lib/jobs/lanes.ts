@@ -65,7 +65,9 @@ export const SPORT_READER_HOSTS: readonly string[] = ["api-web.nhle.com", "api.t
  *  SPORT_READER_HOSTS; "@readers-economy" = READER_HOSTS less Polymarket's (the economy questions ask Kalshi only). */
 export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly string[] }>> = {
   "prices": { lane: "grade", hosts: ["api.exchange.coinbase.com", "query1.finance.yahoo.com"] },
-  "btc": { lane: "grade", hosts: ["query1.finance.yahoo.com"] },
+  // bp4 (register 2026-12-26-bp4-btc15-exchange-quote-forward): the btc15 writer asks Kalshi once per write for its own
+  // 15-minute Bitcoin price, and the exchanges' hosts belong to the bets lane alone, so the step runs there now.
+  "btc": { lane: "bets", hosts: ["api.elections.kalshi.com", "query1.finance.yahoo.com"] },
   "nfl": { lane: "bets", hosts: ["api.the-odds-api.com"] },
   "entries": { lane: "grade", hosts: ["api.exchange.coinbase.com", "query1.finance.yahoo.com"] },
   "crowd": { lane: "bets", hosts: ["@readers", "api.elections.kalshi.com", "api.weather.gov", "previous-runs-api.open-meteo.com", "www.ncei.noaa.gov"] },
@@ -78,6 +80,8 @@ export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly st
   "grade entries": { lane: "grade", hosts: ["query1.finance.yahoo.com"] },
   "exams": { lane: "bets", hosts: ["@readers-economy", "api.elections.kalshi.com"] },
   "weather forward": { lane: "bets", hosts: ["api.elections.kalshi.com", "api.open-meteo.com", "api.weather.gov", "previous-runs-api.open-meteo.com", "www.ncei.noaa.gov"] },
+  // bp4: the settlement-day Weather record reads the Weather board answer (stored; refreshed by the crowd step) and the stored METAR read.
+  "weather settlement day": { lane: "bets", hosts: ["api.elections.kalshi.com", "api.open-meteo.com", "api.weather.gov", "previous-runs-api.open-meteo.com", "www.ncei.noaa.gov"] },
   "props book": { lane: "bets", hosts: ["api.elections.kalshi.com", "api.the-odds-api.com", "www.bovada.lv"] },
   "nfl desk": { lane: "bets", hosts: ["api.open-meteo.com", "github.com"] },
   "sports slate": { lane: "bets", hosts: ["api-web.nhle.com"] },

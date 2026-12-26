@@ -168,6 +168,8 @@ export const CADENCE_HOURS: Record<string, number> = {
   exit: 100,
   factor: 35 * 24,
   "weather-fwd": 30,
+  // bp4: the settlement-day Weather record writes (or writes a silent row) every afternoon at the high stations.
+  "wx-sday": 30,
   halt: 100,
   "opt-base": 100,
   "analyst-insider": 100,
