@@ -1,0 +1,75 @@
+# sig16 failing first: src/lib/sig16/sig16.test.ts run against main 2dd85d96 (sec-filings.server.ts and sig15/corpus.server.ts as on main)
+✖ sicOfList reads the list's own SIC code and words; no code keeps no words (0.309375ms)
+✖ backfillQueue: the band's companies without a kept code first (even if read lately); past the cap only those (0.065709ms)
+✖ the backfill keeps the SIC code from the same reply, band first; past the cap it asks the band only, for the code alone (882.296209ms)
+✖ past the cap a band company the SEC does not answer is kept as no code, so it is not asked every run (623.574958ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1588.252459
+
+✖ failing tests:
+
+test at src/lib/sig16/sig16.test.ts:39:1
+✖ sicOfList reads the list's own SIC code and words; no code keeps no words (0.309375ms)
+  TypeError: sicOfList is not a function
+      at TestContext.<anonymous> (src/lib/sig16/sig16.test.ts:40:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.start (node:internal/test_runner/test:1015:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17)
+
+test at src/lib/sig16/sig16.test.ts:47:1
+✖ backfillQueue: the band's companies without a kept code first (even if read lately); past the cap only those (0.065709ms)
+  TypeError: backfillQueue is not a function
+      at TestContext.<anonymous> (src/lib/sig16/sig16.test.ts:52:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+
+test at src/lib/sig16/sig16.test.ts:57:1
+✖ the backfill keeps the SIC code from the same reply, band first; past the cap it asks the band only, for the code alone (882.296209ms)
+  AssertionError [ERR_ASSERTION]: the band only, in CIK order; Apple waits for the cap
+  + actual - expected
+  
+    [
+      '0001109116',
+      '0001900001',
+  +   '0000320193'
+    ]
+  
+      at TestContext.<anonymous> (src/lib/sig16/sig16.test.ts:74:10)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ '0001109116', '0001900001', '0000320193' ],
+    expected: [ '0001109116', '0001900001' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at src/lib/sig16/sig16.test.ts:109:1
+✖ past the cap a band company the SEC does not answer is kept as no code, so it is not asked every run (623.574958ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /1 band companies asked for their SIC code only \(no filing stored\), 0 codes kept, 1 lists not read/. Input:
+  
+  'sec filings: 1 companies asked, 0 filings added, 1 lists not read, 0 left'
+  
+      at TestContext.<anonymous> (src/lib/sig16/sig16.test.ts:116:10)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'sec filings: 1 companies asked, 0 filings added, 1 lists not read, 0 left',
+    expected: /1 band companies asked for their SIC code only \(no filing stored\), 0 codes kept, 1 lists not read/,
+    operator: 'match',
+    diff: 'simple'
+  }
+exit 1
