@@ -11275,6 +11275,26 @@
       "kill": "If the reader's hash does not repeat on two reads with no unit added, or the params hash differs from the frozen row's, the reader is wrong and nothing it built may be used at the decision until a round fixes it and says so here.",
       "multipleTesting": "Procedural: adds no tested part. The gate stays one test in the register's Benjamini-Hochberg family; m unchanged.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-26-models8-props-gate-exam-reader' (procedural amendment; the gate's own entry is unchanged)."
+    },
+    {
+      "id": "2026-12-26-models8-weather-challengers-write-time",
+      "registered": "2026-12-26",
+      "registeredAt": "2026-12-26T08:02Z",
+      "family": "models8-2026-12-26",
+      "amends": [
+        "2026-12-24-models1-weather-nws-blend-forward",
+        "2026-12-25-models3-weather-voices-ensemble-forward"
+      ],
+      "planItem": "Prediction models round 8 of 40, brief item 3 (models5-check: wx-ens-v1's first ledger rows and wx-nws-v1's silent reasons); focus 2026-12-25 G1 (beat the price): the two price-free Weather challengers must actually speak to be judged.",
+      "change": [
+        "PROCEDURAL, a plumbing fix: the daily crowd write (ledger.server.ts collectCrowd) stamps its write time (writeAt) AFTER it has read the Weather board, not before. Before this entry writeAt was taken first and the board read after it, so whenever the board was not served from its in-memory copy (a fresh read, readAt later than writeAt by the read's own seconds) both challengers stayed silent with 'board read after the write', although the board was in fact read before any row was written.",
+        "Unchanged: both challengers' formulas, versions (wx-nws-v1, wx-ens-v1), frozen parameters, the 'nothing read after the write is used' rule (every input is still checked against writeAt, which is still taken before any row is inserted), the cells, the first-row-per-ticker rule, the pass rules, the judging dates and the Benjamini-Hochberg family. No chance of any row already written changes; rows written before the deploy keep their silence and their reasons.",
+        "Side effect, disclosed: weak4's wx-obs-v1 and both Props injury versions compare their stored inputs' times with the same writeAt; it now falls a few seconds later (the board read's duration), so an input stored during that read now counts as read before the write, which it was."
+      ],
+      "why": "models8's read of mode=models5-check at 2026-12-26 08:00:15Z: the Weather rows written on 12-26 (the about-00Z ledger, 42 rows) carry oursNws on 0 and oursEns on 0; the silent reasons since 12-24 are ens 'board read after the write' 60 and 'no nbm figure stored' 24, nws 'board read after the write' 60. On 12-25 nws spoke on 52 of 83 rows (runs served from the board's in-memory copy). models6-check at 08:00:21Z shows the forward log's shifted NBM and HRRR stored for 12-26 at all 7 stations (shifted 14), so wx-ens-v1 had its voices and was silenced only by the stamp. No outcome of any of these rows was read (none is graded: they settle after the climate day).",
+      "expected": "EXPECTED ANSWER, written first: on the first daily ledger after the deploy, 'board read after the write' appears on 0 new Weather rows; wx-nws-v1 speaks on at least 80% of the about-00Z Weather rows (the rest: no NWS figure, too far apart, no range); wx-ens-v1 speaks on at least 80% of the about-00Z rows whose climate day's three voices are stored (its 15 to 16Z row stays silent by design, 'written after the write'). Nothing else in the row changes.",
+      "multipleTesting": "Procedural: adds no tested part; m unchanged.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-26-models8-weather-challengers-write-time' (procedural amendment; the two forward entries are unchanged)."
     }
   ]
 }
