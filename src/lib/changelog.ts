@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-26",
+    title: "Data end to end, round 9: the Futures tab joins kept contract rolls, the roll-clean record reads the raw roll-day step again, dividend checks compare amounts on one share basis, and Kraken's 24-hour samples are kept",
+    changes: [
+      { kind: "fix", text: "The Futures tab's week, month, year, 52-week and volatility figures no longer count a futures contract roll as a price move once the roll has been seen, so the commodity direction records judge an unusual day against one contract's own moves." },
+      { kind: "fix", text: "The roll-clean commodity direction record again recognises a contract roll day from the futures series' own jump, so a roll is never taken for an unusual move." },
+      { kind: "data", text: "The dividend check now matches a payment across the two sources after later share splits, so most of the 49 payments said to disagree are shown to be the same payment, and the few left can be counted against the 5- and 10-year returns they sit in." },
+      { kind: "fix", text: "The board's half-hourly Kraken coin prices are now always saved for the other servers, so the 18 Kraken coins can show their change over the last 24 hours instead of since midnight UTC." },
+      { kind: "data", text: "Three new read-only checks: rolls kept and their effect on the commodity direction records, disagreeing dividends inside shown returns, and the Kraken coins' 24-hour change worked again from the kept samples." },
+    ],
+  },
+  {
+    date: "2026-12-26",
     title: "Free sources, round 6: the props gate's exam-week injury reports are read by the site itself after each week, append-only and only after the freeze",
     changes: [
       { kind: "data", text: "The props gate's exam weeks now get their injury report from the site's own weekly read of nflverse's file, after the freeze and never rewritten, so weeks 16 to 18 are built on time without anyone downloading a file by hand; the Props page says which weeks were read and when, with the source on hover." },
