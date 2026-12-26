@@ -157,6 +157,10 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  the LEARN units only (register 2026-12-25-models7-props-gate-freeze-trigger);
 //                                                  dry=1 prints b, n and the hash and stores nothing; write=1 keeps kv
 //                                                  props-gate-frozen once and refuses if it exists. This site's store only.
+//   /api/jobs?mode=models8-exam-check             prediction models round 8: read only. The props gate's exam units read so far
+//                                                  by week and stat, built, priced, waiting for an injury report and left out by
+//                                                  reason, placebo coverage, the freezer's pace, one hash over every chance
+//                                                  (register 2026-12-26-models8-props-gate-exam-reader). Scores nothing.
 //   /api/jobs?mode=src1-probe&dry=1             free sources round 1: one read of each new source (Chicago Fed labour
 //                                                  table, Sleeper's add list, RocketLaunch.Live's next five), parsed and
 //                                                  printed, nothing stored; database window only (src1.server.ts).
@@ -1022,6 +1026,15 @@ export const Route = createFileRoute("/api/jobs")({
             if (!write && params.get("dry") !== "1") return Response.json({ ok: false, note: "dry=1 (stores nothing) or write=1 (keeps kv props-gate-frozen once)" }, { status: 400 });
             const [{ getSql }, { gateFreeze }] = await Promise.all([import("@/lib/db"), import("@/lib/models7/freeze.server")]);
             const out = await gateFreeze(await getSql(), { write });
+            return Response.json(out, { status: out.ok ? 200 : 409, headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "models8-exam-check") {
+            // Prediction models round 8 (2026-12-26): the props gate's exam reader (props-exam/check.server.ts). Reads this
+            // site's store only, writes nothing, prints counts and a hash and never a score. Inside the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { models8ExamCheck }] = await Promise.all([import("@/lib/db"), import("@/lib/props-exam/check.server")]);
+            const out = await models8ExamCheck(await getSql());
             return Response.json(out, { status: out.ok ? 200 : 409, headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "src1-probe" || modeArg === "src1-on" || modeArg === "src1-off") {
