@@ -268,6 +268,8 @@ async function collectCrowd(sql: Sql): Promise<string> {
   // season record and report (src/lib/bp2/props-role.ts). Price-free; a failure never takes the injury versions with it.
   type RoleMap = Map<string, import("@/lib/bp2/props-role").RoleOut>;
   const { roleFields } = await import("@/lib/bp2/props-role");
+  // bp7 (owner lever 3): when the stored injury report copy was read, for each Props row's news flag (bp7/news.ts).
+  let reportAt: number | null = null;
   const { inj, inj2, inj2Fields, role } = await (async () => {
     const { inj2Fields } = await import("@/lib/models5/team-week");
     const none = { inj: new Map() as InjMap, inj2: new Map() as InjMap, inj2Fields, role: new Map() as RoleMap };
@@ -278,6 +280,7 @@ async function collectCrowd(sql: Sql): Promise<string> {
       const [row] = await sql<{ value: unknown }>`select value from kv where key = 'nfl-desk-core'`;
       const core = (typeof row?.value === "string" ? JSON.parse(row.value) : row?.value) as { at?: number; data?: { report?: Array<{ name: string; team: string; pos: string; week: number; status: string }> } } | null;
       const injAt = typeof core?.at === "number" && core.at <= writeAt ? core.at : null;
+      reportAt = injAt;
       const season = await loadNflSeason();
       const report = core?.data?.report ?? [];
       // Before inj-props-v1, so a failure of either injury version never takes props-role-v1's rows with it.
@@ -321,10 +324,19 @@ async function collectCrowd(sql: Sql): Promise<string> {
   // e2e10 (register 2026-12-26-e2e10-props-hours-to-kickoff): Kalshi closes each player contract 48 hours after kickoff,
   // so hoursLeft (to the close) is not the hours before the game; each row also stores the board's kickoff and the hours to it.
   const { kickoffFields } = await import("@/lib/e2e10/props-trace");
+  // bp7 (owner lever 3, research/bp7/news-timing.md): every Props row says which official post it may predate
+  // (inactives, the injuries file rewrite), and a store-only kind "props-news" keeps the same row once right after
+  // inactives and once a day after a newer report copy, so the price's move across the news can be read forward.
+  const { newsFields, newsSlot, bp7News } = await import("@/lib/bp7/news");
+  const news: EstimateRow[] = [];
   for (const game of props?.games ?? []) {
+    const kick = game.when ? Date.parse(game.when) : NaN;
+    const kickMs = Number.isFinite(kick) ? kick : null;
+    const slot = newsSlot(kickMs, writeAt, reportAt);
     for (const row of game.rows) {
       if (!soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
-      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, hoursLeft: hoursTo(row.closes!), ...kickoffFields(game.when, Date.now()), b: sayFor("Props").b, priceAt: props?.readAt ?? null, throughWeek: props?.throughWeek ?? null, seasonAt: props?.seasonBuiltAt ?? null, seasonFrom: props?.seasonFrom ?? null, seasonMissing: props?.seasonBehind ? props.seasonBehind.missing : null, ...(inj.get(row.ticker) ?? { oursInj: null }), ...bookFields(book, row.ticker), ...countFields(count, row.ticker, row.stat), ...inj2Fields(inj2, row.ticker), ...roleFields(role, row.ticker) })]);
+      if (slot) news.push([bp7News.kind, row.ticker, slot, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, ...kickoffFields(game.when, writeAt), priceAt: props?.readAt ?? null, reportAt: reportAt != null ? new Date(reportAt).toISOString() : null, ...newsFields(kickMs, writeAt, reportAt), ...(inj.get(row.ticker) ?? { oursInj: null }), ...inj2Fields(inj2, row.ticker), ...roleFields(role, row.ticker), ...bookFields(book, row.ticker) })]);
+      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, hoursLeft: hoursTo(row.closes!), ...kickoffFields(game.when, Date.now()), b: sayFor("Props").b, priceAt: props?.readAt ?? null, throughWeek: props?.throughWeek ?? null, seasonAt: props?.seasonBuiltAt ?? null, seasonFrom: props?.seasonFrom ?? null, seasonMissing: props?.seasonBehind ? props.seasonBehind.missing : null, ...newsFields(kickMs, writeAt, reportAt), ...(inj.get(row.ticker) ?? { oursInj: null }), ...bookFields(book, row.ticker), ...countFields(count, row.ticker, row.stat), ...inj2Fields(inj2, row.ticker), ...roleFields(role, row.ticker) })]);
     }
   }
   const politics = await loadPolitics().catch(() => null);
@@ -339,6 +351,8 @@ async function collectCrowd(sql: Sql): Promise<string> {
     }
   }
   await writeEstimates(sql, rows);
+  // A failure of the news rows never takes the crowd rows with them (they are written first).
+  if (news.length) await writeEstimates(sql, news).catch(() => undefined);
   const { pausedFor } = await import("@/lib/bets-guard");
   // audit18: each unread read's own reason, so a pause, a full queue or a 429 inside the step reads as the wait it was.
   const missed = unreadNote("Kalshi", unread, pausedFor("https://api.elections.kalshi.com/trade-api/v2/markets"), unreadWhy);
