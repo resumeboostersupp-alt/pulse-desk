@@ -10,6 +10,9 @@ globalThis.fetch = (async (u: unknown) => {
 aliasImports();
 
 const DV = await import("./dollar-volume.ts");
+// audit26: the grader's 30 s budget is read on the wall clock, which runs on while the Mac sleeps (one preship run took
+// 3,681 s across a sleep). These tests do not test the budget, so they give one no sleep can spend.
+const NO_WALL_BUDGET = 7 * 86_400_000;
 
 function sessionsTo(day: string, n: number): string[] {
   const out: string[] = [];
@@ -66,7 +69,7 @@ test("insider clusters: a cluster among $1M-a-day names is eligible from stored 
   await sql`insert into estimates (kind, subject, slot, due_at, quoted, detail) values (${G.IC.kind}, 'BBB', ${fire}, now(), 20,
     ${JSON.stringify({ registerId: G.IC.registerId, symbol: "BBB", day: fire, close: 20, dv: 0, cost: 0.01, why: R.INELIGIBLE })}::jsonb)`;
   await sql`insert into marketstack_eod (symbol, day, close, volume) select 'BBB', d::date, 20, 500000 from unnest(${days.slice(-25)}::text[]) as d`;
-  const run = await R.runInsiderGrade(sql, { now: new Date(`${nextSession(fire)}T23:00:00Z`) });
+  const run = await R.runInsiderGrade(sql, { budgetMs: NO_WALL_BUDGET, now: new Date(`${nextSession(fire)}T23:00:00Z`) });
   assert.equal(run.clusters, 2, run.note);
   assert.match(run.note, /1 decided again with stored dollar volume/);
   const got = new Map((await sql<{ subject: string; detail: { dv: number | null; why: string | null; redecided?: boolean } }>`select subject, detail from estimates where kind = ${G.IC.kind}`).map((r) => [r.subject, r.detail]));
@@ -76,7 +79,7 @@ test("insider clusters: a cluster among $1M-a-day names is eligible from stored 
   assert.equal(got.get("BBB")?.dv, 10_000_000);
   assert.equal(got.get("BBB")?.redecided, true);
   // Decided once only.
-  const again = await R.runInsiderGrade(sql, { now: new Date(`${nextSession(fire)}T23:30:00Z`) });
+  const again = await R.runInsiderGrade(sql, { budgetMs: NO_WALL_BUDGET, now: new Date(`${nextSession(fire)}T23:30:00Z`) });
   assert.doesNotMatch(again.note, /decided again/);
 });
 

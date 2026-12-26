@@ -398,6 +398,8 @@ export type StoredContext = {
   finraDays?: FinraDay[];
   /** When the FINRA file was last asked for (it is asked at most hourly until it is posted). */
   finraTriedAt?: number;
+  /** audit26: after each run, the tracked charts still to read for the newest settled session (the squeeze records wait for 0). */
+  chartsFor?: import("./audit26/chart-due.ts").ChartsFor;
   /** When the step last ran, and what it said. */
   ranAt: number | null;
   note: string | null;
