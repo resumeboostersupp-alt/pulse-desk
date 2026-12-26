@@ -157,6 +157,10 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  the LEARN units only (register 2026-12-25-models7-props-gate-freeze-trigger);
 //                                                  dry=1 prints b, n and the hash and stores nothing; write=1 keeps kv
 //                                                  props-gate-frozen once and refuses if it exists. This site's store only.
+//   /api/jobs?mode=bp3-check                      beat the price round 3: read only. props-book-v1's and props-count-v1's Props
+//                                                  rows by write day, source (sportsbook line or game line) and silent reason,
+//                                                  and the history scale's spread (registers 2026-12-26-bp3-props-book-forward
+//                                                  and -props-count-forward). Counts only, no outcome.
 //   /api/jobs?mode=models8-exam-check             prediction models round 8: read only. The props gate's exam units read so far
 //                                                  by week and stat, built, priced, waiting for an injury report and left out by
 //                                                  reason, placebo coverage, the freezer's pace, one hash over every chance
@@ -1041,6 +1045,14 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, { gateFreeze }] = await Promise.all([import("@/lib/db"), import("@/lib/models7/freeze.server")]);
             const out = await gateFreeze(await getSql(), { write });
             return Response.json(out, { status: out.ok ? 200 : 409, headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "bp3-check") {
+            // Beat the price round 3 (2026-12-26): read only (bp3/inputs.server.ts). props-book-v1's and props-count-v1's
+            // rows by write day, source and silent reason; counts only, never an outcome. Inside the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { bp3Check }] = await Promise.all([import("@/lib/db"), import("@/lib/bp3/inputs.server")]);
+            return Response.json(await bp3Check(await getSql()), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "models8-exam-check") {
             // Prediction models round 8 (2026-12-26): the props gate's exam reader (props-exam/check.server.ts). Reads this
