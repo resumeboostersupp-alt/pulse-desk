@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-26",
+    title: "Learning engine, round 1 of 175: a nightly scan of every graded row that finds where the price beats our chance, a drift watch, and a held-out search for fixes that only proposes - switched off until a dry run reads clean",
+    changes: [
+      { kind: "feature", text: "The site now has a learning engine that, once switched on, scores our own chance against the market price in every cell each night, lists the ten weakest places, and flags writers, registered challengers and grades that have gone quiet, so each improvement round starts from where we actually lose instead of a hand-made export." },
+      { kind: "data", text: "The engine's first scan found three registered challengers that are not writing (the three-voice Weather ensemble, the first Props injury version and the first monthly rain version) and 164 Props rows that never got a grade, so those can be fixed before their tests are due." },
+      { kind: "feature", text: "The engine keeps a record of how each of its own past ideas does on later rows it never saw, a list of where it cannot see well (thin data, silent inputs, stuck grades, tests it may not read before their dates), and a short plan of what it will look at next and why." },
+      { kind: "model", text: "The engine's search for price-free corrections tests each idea on later days than it learned from and counts every try against the whole test register; its first run found one Props correction worth registering later and registered none, because the held-out days are still too few." },
+    ],
+  },
+  {
+    date: "2026-12-26",
     title: "Data end to end, round 11: Politicians' trades take a disclosure's first price only from a finished trading day, and the lean sentence no longer contradicts itself",
     changes: [
       { kind: "fix", text: "Politicians' trades now take the first close after a disclosure only from a finished trading day; a few prices had been read while that day's market was still open (one was 0.4% off) and are read again." },
