@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-26",
+    title: "Audit round 16: the Weather records traced from forecast to grade, Kalshi refusals counted by caller, and a flaky grading test fixed",
+    changes: [
+      { kind: "fix", text: "A deploy-check test of the bets grading queue no longer fails about one run in seven: two of its test markets could close in the same millisecond. It checks the same rule as before." },
+      { kind: "data", text: "Every written Weather chance can now be traced back to one forecast centre and one spread per city and day, its grade to the settled temperature, and the Weather score on the Record page to its rows; the newest write's 42 rows matched their formula exactly." },
+      { kind: "fix", text: "The health page can now say which of the Weather board, the props book or the props gate Kalshi refused; until now every such refusal was counted without its caller." },
+    ],
+  },
+  {
+    date: "2026-12-26",
     title: "Data end to end, round 10: the Props page traced from source to screen, and every Props row keeps its kickoff",
     changes: [
       { kind: "data", text: "The hours before the game on each Props record row can now be read right: the exchange closes NFL player contracts 48 hours after kickoff, so the stored hours-left figure ran 48 hours long, and new rows also keep the kickoff itself." },
