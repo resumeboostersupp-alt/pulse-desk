@@ -11406,6 +11406,24 @@
       "multipleTesting": "One candidate is chosen on the learn half and only it is tested on the held-out half (m = 1 for the bar); the other rules are descriptive.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-26-sig15-blank-check-corpus' (descriptive corpus test).",
       "entered": "2026-12-26 by the sig15 builder, alone in its commit with its test-ledger mapping, before the code and before any corpus row is read."
+    },
+    {
+      "id": "2026-12-26-audit27-weather-trace",
+      "registered": "2026-12-26",
+      "registeredAt": "2026-12-26T13:05Z",
+      "family": "audit27-2026-12-26",
+      "planItem": "audit27 data, formulas and grading audit, round 16 of 40, brief item 3 (focus 2026-12-25 G4: every shown figure traced; G1: the Weather rows are the inputs of the Weather Brier gap). The Weather board's displayed chances and its ledger rows traced end to end, the first audit or e2e round to trace this pipeline (research/*/audit.md: no Weather trace).",
+      "amends": "Nothing. A descriptive check; it changes no record, page, row, score or verdict.",
+      "seenBefore": "Before this entry the builder read only code (src/lib/weather.functions.ts, events.ts bucketChance/rangeQuote/strikeHolds, ledger.server.ts's Weather write and gradeCrowd, ledger-sql.ts crowdPaired, pipeline8 weatherFigures) and test fixtures. No live Weather row, kv row or reconcile result was read for this entry.",
+      "rule": "Read by ?only=audit27&step=weather (src/lib/audit27/weather-trace.server.ts, store reads only, database window only), and by hand from the stored rows the existing read-only routes return. (A) LEDGER ROWS: every estimates row of kind crowd and group Weather, grouped by write (made_at to the second) and title (one city and station day). The label is read as a whole-degree range ('A° to B°' = A..B, 'X° or above' = X and up, 'X° or below' = X and down). oursRaw is re-derived as bucketChance(strike, [e], 2.5) with one e per group; ours as bucketChance(strike, [c], s) with one c and one s >= 1 per group (each solved from the group's own rows); a row AGREES when its stored figure is within 0.0005 of the re-derived one. Per city and write, the shift c - e and the spread s are compared across its station days (the board has one shift and one spread a city). (B) GRADING: every graded Weather row with a stored settled value (outcome.value): its hit against strikeHolds(label range, value). (C) SCORE: the Weather pair the Record page shows (ledger-sql.ts crowdPaired, Climate counted as Weather) recomputed from the rows, and the same Brier pair over the last write per contract only. (D) BOARD: the stored board (kv page:weather) against the kept inputs (kv weather-board-inputs): where the kept misses' read time equals the city's correctionAt, shift, spread, sample and within2 recomputed; where the kept forecast's read time equals forecastAt, each day's ensemble and centre; every shown row's ours and oursRaw from them, and its crowd figure against its own range; the label read against the stored strike.",
+      "effective": "The first read of step=weather after the deploy carrying this entry; the by-hand read of the stored rows this round is reported as a partial read (newest rows only).",
+      "unchanged": "Every Weather record, row, model, spread rule, grader and page; the Brier figures shown.",
+      "lookahead": "None: every check reads stored rows against their own stored inputs and settled values.",
+      "expected": "EXPECTED ANSWER, written first, before any live row is read: (A) oursRaw agrees on at least 99% of rows and ours on at least 99% of rows with a correction (correctedBy cli-store); the label reading matches the stored strike on every board row; shift and spread agree across a city's days in every write (within 0.01 F). (B) hit equals strikeHolds on every graded row with a value (0 disagreements); some older rows have no value. (C) the recomputed pair equals the shown pair to 4 decimals; the last-write-per-contract pair differs from it by under 0.01 and keeps the price ahead (ours above crowd). (D) 0 rows differ where the inputs' read times match; at least one city's kept copy is newer than the stored board, so not every city is comparable at any one read.",
+      "mustAlsoReport": "Rows and groups read, rows not parseable, rows agreeing and the largest miss per check, the cities and writes compared and skipped and why, graded rows with and without a value, and every disagreement by ticker.",
+      "multipleTesting": "None: a descriptive consistency check with no bar on a forecast.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-26-audit27-weather-trace' (descriptive check).",
+      "entered": "2026-12-26 by the audit27 builder, alone in its commit with its test-ledger mapping, before the code and before any live row is read."
     }
   ]
 }
