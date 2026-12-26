@@ -27,10 +27,28 @@ export const BP5_UA = "PulseDesk/1.0 (+https://pulse-desk-kappa-two.vercel.app)"
 const TRIED_KEY = "bp5-nbm-tried";
 const SOURCE = "NOAA National Blend of Models, probabilistic station bulletin (AWS open data), board stations";
 const RAW_FETCH: typeof fetch = (...a: Parameters<typeof fetch>) => fetch(...a);
+/**
+ * bp6: bytes read from a station's header when the range that found the header ends before the block does. A real block
+ * is about 3.3 KB (header, three date rows, FHR, TXN mean/spread/five percentiles, then wind, gust, rain, snow, ice and
+ * pressure percentiles); twice that leaves room for a longer one. Reader plumbing only: no figure of the chance.
+ */
+export const BLOCK_BYTES = 8000;
 
 export type Bp5Deps = FeedDeps;
 export type NbmRow = NbpStation & { offset: number | null; file: string };
-export type NbmRead = { rows: NbmRow[]; file: string | null; size: number | null; listings: number; ranges: number; missing: string[] };
+export type NbmRead = { rows: NbmRow[]; file: string | null; size: number | null; listings: number; ranges: number; missing: string[]; completed?: string[] };
+
+/**
+ * bp6: the station's block from `at` in a chunk when the chunk holds all of it (the next station's header follows, or
+ * the chunk reaches the file's end), else null. bp5's reader parsed whatever followed the header to the chunk's end, so
+ * a header found near the end of a 6 KB probe kept a block cut before its TXN rows and the station was reported missing
+ * (the 12-26 21:03Z dry read: KBOS and KMDW). Pure.
+ */
+export function wholeBlock(chunk: string, at: number, chunkFrom: number, size: number): string | null {
+  const next = nbpHeadersIn(chunk.slice(at)).find((x) => x.at > 0);
+  if (next) return chunk.slice(at, at + next.at);
+  return chunkFrom + chunk.length >= size ? chunk.slice(at) : null;
+}
 
 const val = (v: unknown): Record<string, unknown> | null => {
   const o = typeof v === "string" ? (() => { try { return JSON.parse(v); } catch { return null; } })() : v;
@@ -56,7 +74,7 @@ export function seedOffsets(...copies: unknown[]): Record<string, number> {
  */
 export async function readBoardBulletin(fetchImpl: typeof fetch, now: number, seeds: Record<string, number>, budgetMs = 25_000): Promise<NbmRead> {
   const deadline = Date.now() + budgetMs - 500;
-  const out: NbmRead = { rows: [], file: null, size: null, listings: 0, ranges: 0, missing: [] };
+  const out: NbmRead = { rows: [], file: null, size: null, listings: 0, ranges: 0, missing: [], completed: [] };
   const ask = async (url: string, headers: Record<string, string>, partial: boolean): Promise<string | null> => {
     const r = await politeRequest(fetchImpl as never, url, { headers: { "User-Agent": BP5_UA, ...headers }, timeoutMs: 6000, deadline, ...(partial ? { partial: true } : {}) }, (res) => res.text(), { shareHolds: false });
     if (r.kind === "refused") throw new FeedRefused(r.status, r.host);
@@ -88,17 +106,13 @@ export async function readBoardBulletin(fetchImpl: typeof fetch, now: number, se
       const h = hs.find((x) => x.id === id);
       if (text && h) {
         offset = from + h.at;
-        block = text.slice(h.at);
+        block = wholeBlock(text, h.at, from, file.size);
       } else for (const x of hs) probes.push({ at: from + x.at, id: x.id });
     }
-    while (!block && out.ranges < P.maxRanges && Date.now() < deadline) {
+    while (!block && offset == null && out.ranges < P.maxRanges && Date.now() < deadline) {
       const r = nextRange(id, probes, file.size);
       if ("found" in r) {
-        const text = await range(r.found, Math.min(file.size - 1, r.found + 4000));
-        if (text) {
-          offset = r.found;
-          block = text;
-        }
+        offset = r.found;
         break;
       }
       const text = await range(r.from, r.to);
@@ -108,8 +122,17 @@ export async function readBoardBulletin(fetchImpl: typeof fetch, now: number, se
       const h = hs.find((x) => x.id === id);
       if (h) {
         offset = r.from + h.at;
-        block = text.slice(h.at);
+        block = wholeBlock(text, h.at, r.from, file.size);
       } else if (r.to - r.from > NBM_WINDOW + 1 || !hs.length) break;
+    }
+    // The header is located but the range that found it ended inside the block: read the block from its header.
+    if (!block && offset != null && out.ranges < P.maxRanges && Date.now() < deadline) {
+      const text = await range(offset, Math.min(file.size - 1, offset + BLOCK_BYTES - 1));
+      const h = text ? nbpHeadersIn(text).find((x) => x.id === id && x.at === 0) : null;
+      if (text && h) {
+        block = wholeBlock(text, 0, offset, file.size) ?? text;
+        out.completed!.push(id);
+      }
     }
     const parsed = block ? parseNbpBlock(block, id) : null;
     if (parsed) out.rows.push({ ...parsed, offset, file: file.key });
@@ -151,7 +174,7 @@ export async function bp5NbmDry(sql: Sql | null, deps: { fetch?: typeof fetch; n
       stored: "nothing (dry read)",
       file: r.file,
       size: r.size,
-      requests: { listings: r.listings, ranges: r.ranges, seeded: Object.keys(seeds).filter((k) => (P.stations as readonly string[]).includes(k)) },
+      requests: { listings: r.listings, ranges: r.ranges, seeded: Object.keys(seeds).filter((k) => (P.stations as readonly string[]).includes(k)), completed: r.completed ?? [] },
       stations: r.rows.map((s) => ({ id: s.id, cycle: s.cycle, offset: s.offset, temps: s.temps.filter((t) => days.includes(t.date)).map((t) => ({ kind: t.kind, date: t.date, p10: t.p10, p50: t.p50, p90: t.p90 })) })),
       missing: r.missing,
       note: r.file ? null : "no bulletin listed for the last three cycles",
