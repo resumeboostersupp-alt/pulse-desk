@@ -7,4 +7,6 @@ export function compute(
   edgeCells: ReadonlyArray<{ registerId: string; label: string; p: number | null }>,
   bh: (ps: ReadonlyArray<number | null>) => number[],
   holm: (ps: ReadonlyArray<number | null>) => number[],
-): { registerId: string; m: number; judged: number; passes: number; expectedByChance: number | null; chanceOfThisMany: number | null; perEntry: FdrPerEntry[]; bhSurvivors: Array<{ registerId: string; label: string; bh: number | null; holm: number | null }>; holmSurvivors: number; noReadableP: string[] };
+  /** bp7: the sequential entries' stagewise p cells (src/lib/bp7/sequential.ts sequentialCells). */
+  seqCells?: ReadonlyArray<{ registerId: string; label: string; p: number }>,
+): { registerId: string; m: number; edgeCells: number; edgeEntries: number; addedAtOne: number; sequentialCells?: number; registerEntries: number; judged: number; passes: number; expectedByChance: number | null; chanceOfThisMany: number | null; perEntry: FdrPerEntry[]; bhSurvivors: Array<{ registerId: string; label: string; bh: number | null; holm: number | null }>; holmSurvivors: number; noReadableP: string[] };

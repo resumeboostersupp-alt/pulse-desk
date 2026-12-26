@@ -11,6 +11,7 @@ import type { PropBoard } from "@/lib/props.functions";
 import { propsResults } from "@/lib/props-results";
 import { propsGate } from "@/lib/props-gate-results";
 import { propsSportsbookLine } from "@/lib/props-sportsbook-line-results";
+import { shownNewsFlag } from "@/lib/bp7/news";
 import { loadPropsContextView, type PropsContextPayload } from "@/lib/props-context.functions";
 import { AGREE_REGISTER_ID, DEF_WORDS, bookAge, matchupWord, modelLabel, roughWeather, SHARE_FOR, weatherChips, type PlayerContext, type Trend } from "@/lib/props-context";
 import { gameFor, rowContext, type BoardRow, type RowContext } from "@/lib/props-rows";
@@ -37,7 +38,8 @@ const kickoffText = (ms: number | string | null | undefined) => {
   return ok(t) ? new Date(t).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" }) : "–";
 };
 
-type Row = BoardRow & { gameKey: string; gameLabel: string; when: string | null; ctx: RowContext };
+// bp7: news a shown projection cannot know (inactives posted 90 minutes before kickoff; bp7/news.ts).
+type Row = BoardRow & { gameKey: string; gameLabel: string; when: string | null; ctx: RowContext; news: { stale: true; why: string } | null };
 type SortKey = "player" | "market" | "line" | "price" | "proj" | "gap" | "rank" | "trend";
 
 /** The share that drives the row's stat, as a trend. */
@@ -230,9 +232,9 @@ export function PropsWeek({ board }: { board: PropBoard | null }) {
   const rows: Row[] = useMemo(
     () =>
       liveGames.flatMap((g) =>
-        g.rows.map((r) => ({ ...r, gameKey: g.key, gameLabel: g.label, when: g.when, ctx: rowContext(r, g, view) })),
+        g.rows.map((r) => ({ ...r, gameKey: g.key, gameLabel: g.label, when: g.when, ctx: rowContext(r, g, view), news: shownNewsFlag(g.when, now) })),
       ),
-    [liveGames, view],
+    [liveGames, view, now],
   );
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -429,7 +431,7 @@ export function PropsWeek({ board }: { board: PropBoard | null }) {
                         <td className="px-2 py-2 font-sans">{PROP_INFO[r.stat].label}</td>
                         <td className="px-2 py-2 text-right">{r.threshold}+</td>
                         <td className="px-2 py-2 text-right text-primary">{cents(r.crowd)}</td>
-                        <td className="px-2 py-2 text-right text-muted" title={label.long}>{r.ours == null ? "–" : pct(r.ours)}<span className="block font-sans text-[10px]">{label.short}</span></td>
+                        <td className="px-2 py-2 text-right text-muted" title={label.long}>{r.ours == null ? "–" : pct(r.ours)}<span className="block font-sans text-[10px]">{label.short}</span>{r.news && r.ours != null && <span className="block font-sans text-[10px] text-down" title={r.news.why}>inactives not read</span>}</td>
                         <td className="px-2 py-2 text-right text-muted">{r.ours == null ? "–" : shownGapPts(r.ours, r.crowd)}</td>
                         {hasBook && <td className="px-2 py-2 text-right text-muted" title={r.ctx.book ? `Line ${r.ctx.book.line ?? "–"}, over ${r.ctx.book.over ?? "–"}, under ${r.ctx.book.under ?? "–"}${r.ctx.book.at ? `, read ${nyTime(Date.parse(r.ctx.book.at))}` : ""}` : "No stored sportsbook line at this number"}>{r.ctx.book ? (
                           <>

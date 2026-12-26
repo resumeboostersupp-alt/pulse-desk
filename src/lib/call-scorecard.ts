@@ -120,7 +120,8 @@ export const OVERDUE_GRACE_DAYS = 2;
  * bp4 (register 2026-12-26-bp4-weather-settlement-day-forward): the settlement-day Weather rows ("wx-sday") are a record;
  * each range is labelled from its own contract's graded crowd row once, at the entry's judge date, so nothing grades them.
  */
-export const RECORD_ONLY_KINDS: ReadonlySet<string> = new Set(["props-book-tally", "props-gate-event", "halt", "wx-sday"]);
+// bp7: "props-news" keeps the Props rows right after inactives and after a newer report copy, store only (bp7/news.ts).
+export const RECORD_ONLY_KINDS: ReadonlySet<string> = new Set(["props-book-tally", "props-gate-event", "halt", "wx-sday", "props-news"]);
 /** A record with overdue rows that has graded nothing for this long is "not grading". */
 export const STALLED_DAYS = 3;
 /** A record with nothing written for this long and nothing waiting is "stopped". */
@@ -212,6 +213,7 @@ export const KIND_LINKS: Readonly<Record<string, { pause?: string; steps?: reado
   "cflmi-ue": { steps: ["warm feeds"], note: "Written and graded from the store by the feeds lane's warm job src2 (src2.server.ts): each row takes its contract's graded crowd row's settlement; judged once at 60 graded pairs or after 2027-12-31 (register 2026-12-25-src2-cflmi-unemployment-chance-forward)." },
   "weather-fwd": { steps: ["settle weather forward"] },
   "wx-sday": { steps: ["weather settlement day"], note: "Written on each high station's own climate day at 13:00-16:00 local standard time (bp4/settlement-day.ts); a record, labelled from the same contracts' graded crowd rows at the register entry's judge date (2027-03-01)." },
+  "props-news": { steps: ["crowd"], note: "Written by the crowd step right after each game's inactives (85 to 10 minutes before kickoff) and once a day after a newer injury report copy (bp7/news.ts); a record of the Props rows at news time, not graded by design." },
 };
 
 export type PauseLite = { key: string; source: string; at: string };
