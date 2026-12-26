@@ -8,6 +8,8 @@
 //                                    rule 1, and which (revenue first)
 //   step=squeeze-sessions            the stored squeeze view's rows: the session-counted chart parts against the
 //                                    position-counted ones (what kind squeeze-sessions-day would hold for the view's day)
+//   step=sessions-read               sig14: every stored squeeze-sessions-day record read on the stocks squeeze-v1 stored
+//                                    for its slot (register 2026-12-26-sig14-sessions-read-v1-stocks), per list shares
 import type { Sql } from "../db.ts";
 import type { Fundamentals } from "../outside/sec-facts.ts";
 import { TTM_FIELDS, sameTwelveYear, ttmWithYear } from "./ttm-year.ts";
@@ -124,11 +126,27 @@ export async function squeezeSessionsDry(sql: Sql): Promise<unknown> {
   return { ok: true, day: view.day, builtAt: view.builtAt, rows: view.rows.length, rowsWithSessionParts: withParts, counts: rec?.counts ?? null, differing: (rec?.rows ?? []).filter((r) => r[2] !== r[3] || r[4] !== r[5]).slice(0, 40) };
 }
 
+/** sig14 (register 2026-12-26-sig14-sessions-read-v1-stocks): every stored session record, read on squeeze-v1's stored stocks of its slot. */
+export async function sessionsRead(sql: Sql): Promise<Record<string, unknown>> {
+  const [{ SESSIONS_DAY_KIND }, { DAY_KIND }, { readSessionsRecord, readShares, readLine }] = await Promise.all([import("./squeeze-sessions.ts"), import("../squeeze.server.ts"), import("../sig14/sessions-read.ts")]);
+  const recs = await sql<{ slot: string; made: string | null; detail: unknown }>`select slot::text as slot, made_at::text as made, detail from estimates where kind = ${SESSIONS_DAY_KIND} order by slot`;
+  const v1s = recs.length ? await sql<{ slot: string; made: string | null; detail: unknown }>`select slot::text as slot, made_at::text as made, detail from estimates where kind = ${DAY_KIND} and slot = any(${recs.map((r) => String(r.slot))})` : [];
+  const v1By = new Map(v1s.map((r) => [String(r.slot), r]));
+  const records = recs.map((r) => {
+    const d = asJson<{ day?: string; rows?: import("./squeeze-sessions.ts").SessionsRow[] }>(r.detail);
+    const v1 = v1By.get(String(r.slot));
+    const scored = v1 ? (asJson<{ scored?: Array<[string, ...unknown[]]> }>(v1.detail).scored ?? []).map((x) => String(x[0])) : null;
+    return { ...readSessionsRecord({ day: d.day ?? String(r.slot), rows: d.rows ?? [] }, scored), madeAt: r.made, v1MadeAt: v1?.made ?? null };
+  });
+  return { ok: true, registerId: "2026-12-26-sig14-sessions-read-v1-stocks", records, shares: readShares(records), lines: records.map(readLine) };
+}
+
 export async function runE2e4(sql: Sql, params: URLSearchParams): Promise<unknown> {
   const step = params.get("step") ?? "";
   const at = new Date().toISOString();
   if (step === "opps-count") return { at, ...(await oppsCount(sql, params.get("day") ?? "")) };
   if (step === "ttm-corpus") return { at, ...(await ttmCorpus(sql, Number(params.get("offset") ?? 0), Number(params.get("limit") ?? 800))) };
   if (step === "squeeze-sessions") return { at, ...((await squeezeSessionsDry(sql)) as object) };
-  return { ok: false, error: "step must be one of opps-count, ttm-corpus, squeeze-sessions" };
+  if (step === "sessions-read") return { at, ...(await sessionsRead(sql)) };
+  return { ok: false, error: "step must be one of opps-count, ttm-corpus, squeeze-sessions, sessions-read" };
 }

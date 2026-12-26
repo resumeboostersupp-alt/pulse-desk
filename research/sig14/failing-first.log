@@ -1,0 +1,10 @@
+# sig14 failing-first: src/lib/sig14/sig14.test.ts on main's server files (68f873fa), before the two server edits, 2026-12-26
+✔ the 2026-12-24 shape: only v1's stocks are read, and its board rows (no session part) are left out (0.730083ms)
+✔ another session: board rows with no session part are reported and read as stored; differ, not read and watch calls tally (0.197917ms)
+✔ trustHeld: a blank-check name at a recorded close of $9.50 to $12.50, in the top or the pool; funds and unnamed flat names are not (0.194667ms)
+✖ the dry Best buys grade names the trust-band listings a record written before the rule holds (graded as written) (918.654958ms)
+✖ step=sessions-read: every stored session record against squeeze-v1's stored stocks of its slot (612.858584ms)
+✖ failing tests:
+✖ the dry Best buys grade names the trust-band listings a record written before the rule holds (graded as written) (918.654958ms)
+  AssertionError [ERR_ASSERTION]: the dry read says which written names the trust-band rule marks
+✖ step=sessions-read: every stored session record against squeeze-v1's stored stocks of its slot (612.858584ms)
