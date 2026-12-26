@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-26",
+    title: "Beat the price, round 5: NOAA's own station forecast as a registered Weather challenger (off until a dry read), and every Economy row says where its pick came from",
+    changes: [
+      { kind: "model", text: "The Weather tab's ranges now get, beside our own chance, the chance our same rule gives when centred on NOAA's own forecast for each settlement airport (read once a day from NOAA's public data, switched on after a dry read), so a registered record will say on March 15 whether NOAA's station forecast beats the centre we use today." },
+      { kind: "data", text: "Every Economy row now records whether our pick came from a named outside source or is the market's own, and why a row has no chance of our own, so the small Economy record can be explained row by row." },
+    ],
+  },
+  {
+    date: "2026-12-26",
     title: "Beat the price, round 4: a settlement-day Weather record, the exchange's own 15-minute Bitcoin quote stored on each Bitcoin row, and every Climate row says why it has no chance of our own",
     changes: [
       { kind: "model", text: "On each high station's settlement day, the site now writes, at 1, 2, 3 and 4 pm local time, its own range chances that take the airport's highest reading so far into account, beside the card's chance and the price, so a registered record will say on March 1 whether knowing the thermometer makes our same-day Weather chance better." },
