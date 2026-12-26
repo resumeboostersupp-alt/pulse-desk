@@ -116,7 +116,11 @@ export const OVERDUE_GRACE_DAYS = 2;
  * backlog: the daily health check (health-daily.ts) and this scorecard both read this set.
  */
 /** dataaudit10 O3: trading halts ("halt") are an event log, not a record that grades. */
-export const RECORD_ONLY_KINDS: ReadonlySet<string> = new Set(["props-book-tally", "props-gate-event", "halt"]);
+/**
+ * bp4 (register 2026-12-26-bp4-weather-settlement-day-forward): the settlement-day Weather rows ("wx-sday") are a record;
+ * each range is labelled from its own contract's graded crowd row once, at the entry's judge date, so nothing grades them.
+ */
+export const RECORD_ONLY_KINDS: ReadonlySet<string> = new Set(["props-book-tally", "props-gate-event", "halt", "wx-sday"]);
 /** A record with overdue rows that has graded nothing for this long is "not grading". */
 export const STALLED_DAYS = 3;
 /** A record with nothing written for this long and nothing waiting is "stopped". */
@@ -207,6 +211,7 @@ export const KIND_LINKS: Readonly<Record<string, { pause?: string; steps?: reado
   "crowd": { steps: ["grade crowd"] },
   "cflmi-ue": { steps: ["warm feeds"], note: "Written and graded from the store by the feeds lane's warm job src2 (src2.server.ts): each row takes its contract's graded crowd row's settlement; judged once at 60 graded pairs or after 2027-12-31 (register 2026-12-25-src2-cflmi-unemployment-chance-forward)." },
   "weather-fwd": { steps: ["settle weather forward"] },
+  "wx-sday": { steps: ["weather settlement day"], note: "Written on each high station's own climate day at 13:00-16:00 local standard time (bp4/settlement-day.ts); a record, labelled from the same contracts' graded crowd rows at the register entry's judge date (2027-03-01)." },
 };
 
 export type PauseLite = { key: string; source: string; at: string };

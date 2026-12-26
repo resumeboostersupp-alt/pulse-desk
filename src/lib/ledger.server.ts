@@ -31,6 +31,7 @@ import { loadEconomy, loadPolitics } from "@/lib/odds.functions";
 import { loadProps } from "@/lib/props.functions";
 import { loadWeather } from "@/lib/weather.functions";
 import { SCREENS, SCREEN_HORIZON, sessionMetrics, type ScreenId } from "@/lib/screens";
+import { climateOursWhy } from "@/lib/bp4/check.server";
 
 const UA = { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" };
 
@@ -111,8 +112,19 @@ async function collectBtc(sql: Sql): Promise<string> {
   if (left < 300) return "btc window closing";
   const est = estimateBtc(pulse.model, pulse.line, pulse.last, left);
   const side = est.pAbove >= 0.5 ? "above" : "below";
-  await writeEstimates(sql, [["btc15", "BTC-USD", pulse.settle, pulse.settle, Math.max(est.pAbove, 1 - est.pAbove), JSON.stringify({ side, pAbove: est.pAbove, low: est.low, high: est.high, mid: est.mid, line: pulse.line, price: pulse.last, secondsLeft: left })]]);
-  return "btc 1";
+  // bp4 (register 2026-12-26-bp4-btc15-exchange-quote-forward; owner decision 12-26 item 4): Kalshi's own price for the
+  // same window, from ONE request per write through the site-wide Kalshi queue (src/lib/bp4/write.server.ts btcQuote),
+  // stored beside the estimate as kx / kxPast and never read into it. A failure leaves kx null with kxWhy.
+  const quote = await (async () => {
+    try {
+      return await (await import("@/lib/bp4/write.server")).btcQuote((url, ms) => getJson(url, ms), pulse.settle);
+    } catch {
+      return { kx: null, kxWhy: "quote step failed", kxPast: [], kxV: "btc15-kx-v1" };
+    }
+  })();
+  await writeEstimates(sql, [["btc15", "BTC-USD", pulse.settle, pulse.settle, Math.max(est.pAbove, 1 - est.pAbove), JSON.stringify({ side, pAbove: est.pAbove, low: est.low, high: est.high, mid: est.mid, line: pulse.line, price: pulse.last, secondsLeft: left, ...quote })]]);
+  // The note never repeats kxWhy: its words ("failed", "refused") would mark the whole step failed (FAILED_NOTE).
+  return `btc 1${quote.kx ? " (exchange quote stored)" : " (no exchange quote this time; the row says why)"}`;
 }
 
 async function collectNfl(sql: Sql): Promise<string> {
@@ -165,7 +177,9 @@ async function collectCrowd(sql: Sql): Promise<string> {
       const due = new Date(Date.parse(row.closes) + 2 * 3600 * 1000).toISOString();
       const hoursLeft = Math.round((Date.parse(row.closes) - Date.now()) / 3600000);
       if (hoursLeft < 0) continue;
-      rows.push(["crowd", row.ticker, day, due, row.crowd, JSON.stringify({ group: card.group, title: card.title, label: row.label, ours: row.ours ?? null, hoursLeft, b: sayFor(card.group).b, priceAt: boardAt, ...(card.rain ? (card.rain.byTicker[row.ticker] ?? { oursRain: null }) : {}) })]);
+      // bp4 item 3: a Climate contract with no chance of our own says why (oursWhy), so the group's silence since 11-30
+      // (its temperature contracts are written as Weather rows) reads as the design it is, not as a writer that stopped.
+      rows.push(["crowd", row.ticker, day, due, row.crowd, JSON.stringify({ group: card.group, title: card.title, label: row.label, ours: row.ours ?? null, hoursLeft, b: sayFor(card.group).b, priceAt: boardAt, ...(card.rain ? (card.rain.byTicker[row.ticker] ?? { oursRain: null }) : {}), ...(card.group === "Climate" && row.ours == null ? { oursWhy: climateOursWhy(card) } : {}) })]);
     }
   }
   // Economic and political contracts, when they settle soon enough to be worth a daily row.
@@ -329,6 +343,20 @@ async function collectCrowd(sql: Sql): Promise<string> {
   // audit18: each unread read's own reason, so a pause, a full queue or a 429 inside the step reads as the wait it was.
   const missed = unreadNote("Kalshi", unread, pausedFor("https://api.elections.kalshi.com/trade-api/v2/markets"), unreadWhy);
   return `crowd ${rows.length}${missed ? `; ${missed}` : ""}`;
+}
+
+/**
+ * bp4 (register 2026-12-26-bp4-weather-settlement-day-forward; owner decision 12-26 item 3): on each high station's own
+ * climate day, at its 13:00-16:00 local standard hours, the range chance that knows the airport's highest reading so far
+ * (wx-sday-v1, src/lib/bp4/settlement-day.ts), with the card's own same-day chance beside it. The Weather board answer
+ * is the stored one the crowd step refreshes every run and the METAR read is the warm feeds step's: no new request.
+ */
+async function collectSettlementDay(sql: Sql): Promise<string> {
+  const board = await loadWeather().catch(() => []);
+  const sdayAt = Date.now();
+  const [{ storedMetar }, { writeSettlementDay }] = await Promise.all([import("@/lib/weak4/weather-obs"), import("@/lib/bp4/write.server")]);
+  const metar = await sql<{ value: unknown }>`select value from kv where key = 'weather-live:metar'`.then((r) => storedMetar(r[0]?.value)).catch(() => storedMetar(null));
+  return writeSettlementDay(sql, board, metar, sdayAt);
 }
 
 /** Six months of daily highs, lows and closes per market, with each bar's date. One request each, a few at a time. */
@@ -1355,6 +1383,8 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // Registered forward tests, each written before its outcome exists. Every one catches its own failures.
     exams: async () => (await import("@/lib/exam-ledger.server")).collectExams(Date.now()),
     "weather forward": () => import("@/lib/weather-forward.server").then((m) => m.collectWeatherForward()),
+    // bp4: the settlement-day Weather record (register 2026-12-26-bp4-weather-settlement-day-forward): store only.
+    "weather settlement day": () => collectSettlementDay(sql),
     "props book": async () => (await import("@/lib/props-book-line.server")).collectPropsBookLine(sql),
     "nfl desk": async () => (await import("@/lib/nfl-data.server")).collectNflDesk(sql),
     // Other sports tab (2026-12-07): the NHL week and forward record 2026-12-07-sports-exchange-favourites-forward. One

@@ -161,6 +161,11 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  rows by write day, source (sportsbook line or game line) and silent reason,
 //                                                  and the history scale's spread (registers 2026-12-26-bp3-props-book-forward
 //                                                  and -props-count-forward). Counts only, no outcome.
+//   /api/jobs?mode=bp4-check                      beat the price round 4: read only. The settlement-day Weather rows by climate
+//                                                  date and hour and their silent reasons, the btc15 rows' Kalshi quotes by day
+//                                                  and why one is missing, and the Climate rows' own chance by write day
+//                                                  (registers 2026-12-26-bp4-weather-settlement-day-forward and -btc15-exchange-
+//                                                  quote-forward). Counts only, no outcome.
 //   /api/jobs?mode=models8-exam-check             prediction models round 8: read only. The props gate's exam units read so far
 //                                                  by week and stat, built, priced, waiting for an injury report and left out by
 //                                                  reason, placebo coverage, the freezer's pace, one hash over every chance
@@ -1053,6 +1058,14 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, { bp3Check }] = await Promise.all([import("@/lib/db"), import("@/lib/bp3/inputs.server")]);
             return Response.json(await bp3Check(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "bp4-check") {
+            // Beat the price round 4 (2026-12-26): read only (bp4/check.server.ts). The settlement-day Weather rows, the
+            // btc15 rows' exchange quotes and the Climate rows' own chance, by day; counts only, never an outcome.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { bp4Check }] = await Promise.all([import("@/lib/db"), import("@/lib/bp4/check.server")]);
+            return Response.json(await bp4Check(await getSql()), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "models8-exam-check") {
             // Prediction models round 8 (2026-12-26): the props gate's exam reader (props-exam/check.server.ts). Reads this
