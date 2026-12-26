@@ -81,9 +81,13 @@ export function explodeBar(close: readonly number[], t: number): number | null {
   return mean + EXPLODE.sdMultiple * Math.sqrt(Math.max(0, v));
 }
 
-/** The Yahoo chart answer (already fetched for the context) to the digest. Null when it is not the known shape. */
-export function breakoutDigest(json: unknown): BreakoutDigest | null {
-  const b = parseYahooBars(json, "equity");
+/**
+ * The Yahoo chart answer (already fetched for the context) to the digest. Null when it is not the known shape.
+ * audit26 (register 2026-12-26-audit26-squeeze-under10-chart-for-session): with `through` (the last session settled when
+ * the chart was read), a bar of a later session (one still trading) is left out, so the newest bar is a finished one.
+ */
+export function breakoutDigest(json: unknown, through?: string): BreakoutDigest | null {
+  const b = parseYahooBars(json, "equity", through);
   if (!b || b.close.length < 2) return null;
   const t = b.close.length - 1;
   const window: DayRaw[] = [];

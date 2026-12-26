@@ -140,6 +140,18 @@ export const Route = createFileRoute("/api/collect")({
             return Response.json({ ok: false, why: "step is bars" }, { status: 400 });
           }
           if (params.get("only") === "db-audit") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/db-audit.server")).auditDatabase(await getSql())); }
+          // audit26: read-only check, database window only. step=records: the squeeze-v1 records' rows left out as a chart
+          // a session behind, the Under $10 charts still due at each write, scored prices against the session's stored
+          // close, and the Explosive forward days' rows with no daily bar (audit26/records.server.ts; register
+          // 2026-12-26-audit26-squeeze-under10-chart-for-session). &n= records (default 12, at most 30).
+          if (params.get("only") === "audit26") {
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, why: "outside the database window" }, { status: 409 });
+            const { getSql } = await import("@/lib/db");
+            const step = params.get("step") ?? "";
+            if (step === "records") return Response.json(await (await import("@/lib/audit26/records.server")).readRecords(await getSql(), { n: Number(params.get("n") ?? 12) || 12 }), { headers: { "cache-control": "no-store" } });
+            return Response.json({ ok: false, why: "step is records" }, { status: 400 });
+          }
           // The owner's single retry of OCC after a refusal (see retryOccOnce): one read, a new refusal is recorded again.
           if (params.get("only") === "occ-retry") {
             const { getSql } = await import("@/lib/db");

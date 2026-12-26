@@ -33,6 +33,7 @@ import { fileUrl, parseShortFile } from "./outside/finra-short.ts";
 import type { SymbolWeeks } from "./outside/finra-ats.ts";
 import { secHeaders } from "./outside/sec-contact.ts";
 import { lastClosedSession, previousSession, sessionsBetween } from "./nyse-calendar.ts";
+import { chartDue } from "./audit26/chart-due.ts";
 import { breakoutDigest, finraWanted, keepFinraDays, nextFinraDay } from "./cheap-breakout.ts";
 import { BASE_KIND, FORWARD_KINDS } from "./cheap-forward.ts";
 import { GROWTH_KINDS } from "./cheap-growth.ts";
@@ -194,7 +195,9 @@ export async function collectCheapContext(sqlIn: Sql | null = null, until: numbe
   const yahooPaused = refusedRecently(YAHOO) || (Number.isFinite(cheapYahooAt) && nowMs - cheapYahooAt < DAY);
   if (yahooPaused) notes.push("Yahoo paused after a refusal");
   else {
-    const due = ordered.filter((s) => !stored.symbols[s]?.chart || nowMs - (stored.symbols[s]!.chart!.at ?? 0) >= 20 * HOUR).slice(0, CHARTS_PER_RUN);
+    // audit26 (2026-12-26-audit26-squeeze-under10-chart-for-session): once per session, after it settled (was: every 20
+    // hours at any hour, so a read during a session kept its unfinished bar and a read before the open was a session behind).
+    const due = ordered.filter((s) => chartDue(stored.symbols[s]?.chart, marketLast)).slice(0, CHARTS_PER_RUN);
     let read = 0;
     let refused: number | null = null;
     for (let i = 0; i < due.length && refused == null && timeLeft() > 4_000; i += 4) {
@@ -219,7 +222,7 @@ export async function collectCheapContext(sqlIn: Sql | null = null, until: numbe
           const json = await res.json();
           const digest = parseChart(json);
           part(sym).chart = { at: nowMs, data: digest, note: digest ? null : "the chart was not in the known shape" };
-          part(sym).breakout = { at: nowMs, data: digest ? breakoutDigest(json) : null };
+          part(sym).breakout = { at: nowMs, data: digest ? breakoutDigest(json, marketLast) : null };
           read += 1;
         } catch {
           /* one stock's chart can fail; it is asked again next run */
@@ -326,6 +329,8 @@ export async function collectCheapContext(sqlIn: Sql | null = null, until: numbe
     const newest = Math.max(c.chart?.at ?? 0, c.filings?.at ?? 0);
     if (!keep.has(s) && nowMs - newest > 7 * DAY) delete stored.symbols[s];
   }
+  // audit26: the tracked charts still due for the newest settled session; a session's squeeze records wait for 0 (at most 6 hours).
+  stored.chartsFor = { session: marketLast, due: ordered.filter((s) => chartDue(stored.symbols[s]?.chart, marketLast)).length, tracked: ordered.length, at: nowMs };
   stored.ranAt = nowMs;
   stored.note = notes.join("; ");
   await kvSet(sql, CONTEXT_KEY, stored);

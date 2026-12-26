@@ -320,18 +320,25 @@ test("bug sweep 2026-12-07: a short grading share asks both exchanges in turn, a
   await mark("polymarket", "201", daysAgo(3));
   const asked: string[] = [];
   const real = globalThis.fetch;
+  // audit26: a virtual clock. Each request takes 1,500 ms of it and nothing else moves it, so the share holds exactly
+  // two requests however slow the machine is (the wall-clock version failed under load: preship's known list).
+  const realNow = Date.now;
+  const t0 = realNow();
+  let spent = 0;
   globalThis.fetch = (async (input: string | URL) => {
     const url = String(input);
     asked.push(url);
-    await new Promise((r) => setTimeout(r, 1500));
+    spent += 1500;
     if (url.includes("kalshi.com")) return Response.json({ markets: [] });
     return Response.json([{ id: 201, closed: true, umaResolutionStatus: "resolved", outcomePrices: "[\"0\",\"1\"]" }]);
   }) as typeof fetch;
   let note = "";
   try {
+    Date.now = () => t0 + spent;
     // Room for two requests: Kalshi's 120 closed bets used to take both and Polymarket was never asked.
-    note = await gradeBets(sql, Date.now() + 4600);
+    note = await gradeBets(sql, t0 + 4600);
   } finally {
+    Date.now = realNow;
     globalThis.fetch = real;
   }
   assert.ok(asked.some((u) => u.includes("polymarket.com")), "Polymarket is asked even when Kalshi alone could fill the share");
