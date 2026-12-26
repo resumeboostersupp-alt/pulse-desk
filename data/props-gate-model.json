@@ -125,7 +125,9 @@
    "yardstickLogLoss": 0.693147
   }
  },
- "b": null,
- "frozenAt": null,
- "note": "b is fitted on the gate's LEARN units (2026 weeks 9-12) and frozen once by /api/jobs?mode=models7-gate-freeze&write=1 on the first deploy of this build; then recorded here with --record."
+ "b": 0.06767989503959435,
+ "frozenAt": "2026-12-26T07:31:08.511Z",
+ "note": "b is fitted on the gate's LEARN units (2026 weeks 9-12) and frozen once by /api/jobs?mode=models7-gate-freeze&write=1 on the first deploy of this build; then recorded here with --record.",
+ "frozenN": 1792,
+ "frozenHash": "b7a466ed14430478901ce6433cd40a1878c3f5b7006c4cf380af78ea4314eb91"
 }
