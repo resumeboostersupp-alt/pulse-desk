@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-26",
+    title: "Buy signals, round 14: the squeeze session record is read only for the stocks the main squeeze record scored, and the Best buys grade names any blank-check listing a record held before the rule",
+    changes: [
+      { kind: "data", text: "The squeeze session record's later read now counts only the stocks the squeeze watch itself scored that day, so the 24 December record's 242 extra rows cannot sway it." },
+      { kind: "data", text: "The Best buys dry grade check now names any blank-check listing near its trust cash that a record written before the new rule still holds, so the first grade can be read knowing what it includes." },
+    ],
+  },
+  {
+    date: "2026-12-26",
     title: "Prediction models, round 8: the props gate can read its exam weeks against the frozen model, and the two Weather challengers no longer go silent because the ledger stamped its time before reading the board",
     changes: [
       { kind: "model", text: "The props test that asks whether our volume and injury model beats Kalshi's price now builds, for every week it has not seen, the frozen model's chance and both placebo checks the registered way, and a read-only check counts them without scoring anything before the Super Bowl." },
