@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-26",
+    title: "Prediction models, round 7: the props gate has its registered player model and a one-time freeze on the learning weeks, disclosed as built after the exam weeks were played",
+    changes: [
+      { kind: "model", text: "The props test that asks whether a volume, game-total and injury model beats Kalshi's price now has its model, fitted on 2024 and frozen once on the practice weeks, so the weeks no one has read can finally be graded." },
+      { kind: "data", text: "Props units that Kalshi cancelled and settled at a part value are left out of both the fit and the test, so they can never count as a hit or a miss." },
+    ],
+  },
+  {
+    date: "2026-12-26",
     title: "Data audit, round 14: the host-lock gap test no longer fails on a busy machine, the health detail says whose request an exchange refused",
     changes: [
       { kind: "fix", text: "The deploy check's host-lock test now judges the 250 ms gap between Coinbase requests on the database clock that keeps it, so a loaded machine no longer fails it while a missing gap still does." },
