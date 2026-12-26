@@ -18,6 +18,7 @@ import { worldListingItems } from "@/lib/world-listings";
 import { EVERY_US_LISTING } from "@/lib/every-stock-data";
 import { bigMoveHolds, cleanBars, parseYahooDaily, quoteCheck, sourceTime, stillHeld, type BarEvents } from "@/lib/price-quality";
 import { keptPoint, type PointProps } from "@/lib/nws-points";
+import type { GtempFields, GtempYear } from "@/lib/models9/gtemp-ytd";
 
 export type Quote = {
   id: string;
@@ -151,6 +152,11 @@ export type BoardCard = {
    * 2026-12-24-weak4-rain-month-forward, src/lib/weak4/rain-month.ts), written to the ledger only; no page shows it.
    */
   rain?: { byTicker: Record<string, RainLedgerFields>; why: string | null; why2?: string | null };
+  /**
+   * models9 (register 2026-12-26-models9-gtemp-ytd-forward, src/lib/models9/gtemp-ytd.ts): the yearly global
+   * temperature card's own price-free chance per contract, written to the ledger only; no page shows the chance.
+   */
+  gtemp?: { byTicker: Record<string, GtempFields> };
 };
 /**
  * v1's fields (null oursRain when v1 is silent) and, weak7, rain-month-v2's (register
@@ -339,6 +345,9 @@ type KalshiMarket = {
   floor_strike?: number | null;
   cap_strike?: number | null;
   strike_type?: string | null;
+  /** The market's rule text (models9: the global temperature card reads which source it settles on). */
+  rules_primary?: string;
+  rules_secondary?: string;
 };
 
 async function kalshiGate(url: string): Promise<void> {
@@ -1650,10 +1659,74 @@ async function climateCards(opts: { temps: boolean } = { temps: true }): Promise
   }
   try {
     const eventId = (await openEvents("KXGTEMP"))[0];
-    const card = eventId ? cardFromMarkets(eventId, "Climate", await kalshiMarkets(`event_ticker=${eventId}`), "No finished global temperature for this year is wired in. The percent is only the crowd.") : null;
-    if (card) out.push(card);
+    const markets = eventId ? await kalshiMarkets(`event_ticker=${eventId}`) : [];
+    const card = eventId ? cardFromMarkets(eventId, "Climate", markets, null) : null;
+    if (card && eventId) {
+      // models9 (register 2026-12-26-models9-gtemp-ytd-forward): the year so far from the kept NASA GISTEMP months and
+      // the kept Copernicus ERA5 days (no outside request of its own), in words on the card and as a chance per
+      // contract in the ledger only. A failure leaves the card as it was, the percent only the crowd's.
+      try {
+        const g = await gtempForEvent(eventId, markets, Date.now());
+        card.ours = g.line;
+        card.gtemp = { byTicker: g.byTicker };
+      } catch {
+        card.ours = "Our year-to-date reading could not be made on this read. The percent is only the crowd.";
+      }
+      out.push(card);
+    }
   } catch { /* skip */ }
   return out;
+}
+
+/** models9: the global temperature card's line and per-contract fields from the two kept copies (storeOnly reads). */
+async function gtempForEvent(eventId: string, markets: KalshiMarket[], now: number): Promise<{ line: string; byTicker: Record<string, GtempFields>; fig: GtempYear | string }> {
+  const [{ loadGistemp, loadEra5 }, G] = await Promise.all([import("@/lib/sources4.server"), import("@/lib/models9/gtemp-ytd")]);
+  const [gv, ev] = await Promise.all([loadGistemp({ storeOnly: true }), loadEra5({ storeOnly: true })]);
+  const year = G.gtempYear(eventId);
+  const fig: GtempYear | string = year == null ? "the question names no year" : G.gtempYearFigure(year, gv.data?.rows ?? [], (ev.data?.rows ?? []).map((r) => ({ date: r.date, anomaly: r.anomaly })), now);
+  const byTicker: Record<string, GtempFields> = {};
+  for (const m of markets) if (m.ticker) byTicker[m.ticker] = G.gtempFields(m, fig);
+  return { line: G.gtempLine(fig), byTicker, fig };
+}
+
+/**
+ * models9 dry check (GET /api/jobs?mode=models9-gtemp, handed to the integrator): the open KXGTEMP event's contracts
+ * with their rule text and the series' settlement sources, read through the site's paced Kalshi queue (three requests),
+ * and what gtemp-ytd-v1 makes of them from the kept copies. Writes nothing.
+ */
+export async function gtempDryRead(now = Date.now()): Promise<Record<string, unknown>> {
+  const events = await openEventsRead("KXGTEMP");
+  if (events == null) return { ok: false, note: "the Kalshi events read failed (or the queue is cooling off)" };
+  const eventId = events[0] ?? null;
+  if (!eventId) return { ok: true, eventId: null, note: "no open KXGTEMP event" };
+  const markets = (await kalshiMarketsRead(`event_ticker=${eventId}`)) ?? [];
+  const series = await getJson("https://api.elections.kalshi.com/trade-api/v2/series/KXGTEMP", 8000).catch(() => null);
+  const { parseSettlementSources } = await import("@/lib/bets-board");
+  const { firstSource, contractLine } = await import("@/lib/models9/gtemp-ytd");
+  const g = await gtempForEvent(eventId, markets, now);
+  return {
+    ok: true,
+    eventId,
+    events,
+    settlementSources: series ? parseSettlementSources(series) : null,
+    contracts: markets.map((m) => ({
+      ticker: m.ticker ?? null,
+      title: m.title ?? null,
+      sub: m.yes_sub_title ?? null,
+      strikeType: m.strike_type ?? null,
+      floor: m.floor_strike ?? null,
+      cap: m.cap_strike ?? null,
+      closes: m.close_time ?? null,
+      bid: m.yes_bid_dollars ?? null,
+      ask: m.yes_ask_dollars ?? null,
+      firstSource: firstSource(m),
+      line: contractLine(m),
+      rules: [m.rules_primary, m.rules_secondary].filter((x) => typeof x === "string" && x).join(" | ").slice(0, 3000),
+      v1: m.ticker ? g.byTicker[m.ticker] : null,
+    })),
+    cardLine: g.line,
+    figure: g.fig,
+  };
 }
 
 async function predictItCards(): Promise<BoardCard[]> {
