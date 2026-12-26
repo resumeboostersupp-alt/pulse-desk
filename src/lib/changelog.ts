@@ -8,6 +8,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2026-12-26",
+    title: "Data audit, round 14: the host-lock gap test no longer fails on a busy machine, the health detail says whose request an exchange refused",
+    changes: [
+      { kind: "fix", text: "The deploy check's host-lock test now judges the 250 ms gap between Coinbase requests on the database clock that keeps it, so a loaded machine no longer fails it while a missing gap still does." },
+      { kind: "data", text: "When Kalshi refuses a request, the health counts now say whether it was the Weather board's, the props book's or the props gate's request, beside the request's shape." },
+      { kind: "data", text: "A count over every stored Under $10 chart found no trading session left out by the stock bar reader (0 of 16,481), so the registered second bar reader stays unused." },
+    ],
+  },
+  {
     date: "2026-12-25",
     title: "Prediction models, round 6: the forward weather log names any forecast voice it could not store, a new read-only check of the forward log and the current Props rows",
     changes: [
