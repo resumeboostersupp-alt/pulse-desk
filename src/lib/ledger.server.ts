@@ -249,10 +249,16 @@ async function collectCrowd(sql: Sql): Promise<string> {
   type InjMap = Map<string, { oursInj: number; injAt: string; injWhy: string }>;
   // models5 (register 2026-12-25-models5-props-injury-team-week-forward): the same report and season record also feed
   // inj-props-v2, weak4's rule with the week being played read per team (inj-props-v1 below is unchanged).
-  const { inj, inj2, inj2Fields } = await (async () => {
+  // bp2 (register 2026-12-26-bp2-props-role-forward): props-role-v1, the stored chance moved by the player's recent share
+  // of his team's carries or targets and the share of listed-out same-position teammates handed to him, from the same
+  // season record and report (src/lib/bp2/props-role.ts). Price-free; a failure never takes the injury versions with it.
+  type RoleMap = Map<string, import("@/lib/bp2/props-role").RoleOut>;
+  const { roleFields } = await import("@/lib/bp2/props-role");
+  const { inj, inj2, inj2Fields, role } = await (async () => {
     const { inj2Fields } = await import("@/lib/models5/team-week");
-    const none = { inj: new Map() as InjMap, inj2: new Map() as InjMap, inj2Fields };
+    const none = { inj: new Map() as InjMap, inj2: new Map() as InjMap, inj2Fields, role: new Map() as RoleMap };
     if (!props) return none;
+    let role: RoleMap = new Map();
     try {
       const [{ injuryChallenger }, { injuryChallengerTeamWeek }, { loadNflSeason }, { propsResults }] = await Promise.all([import("@/lib/weak4/props-injury"), import("@/lib/models5/team-week"), import("@/lib/nfl-season.server"), import("@/lib/props-results")]);
       const [row] = await sql<{ value: unknown }>`select value from kv where key = 'nfl-desk-core'`;
@@ -260,21 +266,25 @@ async function collectCrowd(sql: Sql): Promise<string> {
       const injAt = typeof core?.at === "number" && core.at <= writeAt ? core.at : null;
       const season = await loadNflSeason();
       const report = core?.data?.report ?? [];
+      // Before inj-props-v1, so a failure of either injury version never takes props-role-v1's rows with it.
+      try {
+        role = (await import("@/lib/bp2/props-role")).roleChallenger(props.games, season, report, injAt, propsResults.calibration);
+      } catch { /* props-role-v1 silent this run */ }
       const inj = injuryChallenger(props.games, season, report, injAt, propsResults.calibration);
       // A failure of the new version never takes inj-props-v1's rows with it.
       let inj2: InjMap = new Map();
       try {
         inj2 = injuryChallengerTeamWeek(props.games, season, report, injAt, propsResults.calibration);
       } catch { /* inj-props-v2 silent this run */ }
-      return { inj, inj2, inj2Fields };
+      return { inj, inj2, inj2Fields, role };
     } catch {
-      return none;
+      return { ...none, role };
     }
   })();
   for (const game of props?.games ?? []) {
     for (const row of game.rows) {
       if (!soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
-      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, hoursLeft: hoursTo(row.closes!), b: sayFor("Props").b, priceAt: props?.readAt ?? null, throughWeek: props?.throughWeek ?? null, seasonAt: props?.seasonBuiltAt ?? null, seasonFrom: props?.seasonFrom ?? null, seasonMissing: props?.seasonBehind ? props.seasonBehind.missing : null, ...(inj.get(row.ticker) ?? { oursInj: null }), ...inj2Fields(inj2, row.ticker) })]);
+      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, hoursLeft: hoursTo(row.closes!), b: sayFor("Props").b, priceAt: props?.readAt ?? null, throughWeek: props?.throughWeek ?? null, seasonAt: props?.seasonBuiltAt ?? null, seasonFrom: props?.seasonFrom ?? null, seasonMissing: props?.seasonBehind ? props.seasonBehind.missing : null, ...(inj.get(row.ticker) ?? { oursInj: null }), ...inj2Fields(inj2, row.ticker), ...roleFields(role, row.ticker) })]);
     }
   }
   const politics = await loadPolitics().catch(() => null);

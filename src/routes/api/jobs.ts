@@ -161,6 +161,13 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  by week and stat, built, priced, waiting for an injury report and left out by
 //                                                  reason, placebo coverage, the freezer's pace, one hash over every chance
 //                                                  (register 2026-12-26-models8-props-gate-exam-reader). Scores nothing.
+//   /api/jobs?mode=bp-scoreboard[&group=Props]    beat the price round 2: read only. The site's own shown chance against the price
+//                                                  per group (first crowd row per contract, graded): Brier, log loss, the gap
+//                                                  with its day-clustered interval and t, the Murphy split, halves, and cuts by
+//                                                  stat or station, hours left, price band and disagreement (register
+//                                                  2026-12-26-bp2-scoreboard-read). Never a forward challenger's field.
+//   /api/jobs?mode=bp2-check                      read only: props-role-v1's rows by write day, silent reasons and ratio spread
+//                                                  (register 2026-12-26-bp2-props-role-forward). Counts only, no outcome.
 //   /api/jobs?mode=src6-exam-injuries&dry=1       free sources round 6: one read of nflverse's injuries file (github.com, the
 //                                                  pacer), nothing stored: the completed exam weeks it would keep, and weeks
 //                                                  13 to 15 against the committed lists (register 2026-12-26-src6-props-exam-
@@ -1043,6 +1050,16 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, { models8ExamCheck }] = await Promise.all([import("@/lib/db"), import("@/lib/props-exam/check.server")]);
             const out = await models8ExamCheck(await getSql());
             return Response.json(out, { status: out.ok ? 200 : 409, headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "bp-scoreboard" || modeArg === "bp2-check") {
+            // Beat the price round 2 (2026-12-26): read-only routes (bp2/scoreboard.server.ts). This site's store only,
+            // writes nothing. Inside the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/bp2/scoreboard.server")]);
+            const sql = await getSql();
+            const out = modeArg === "bp-scoreboard" ? await m.bpScoreboard(sql, { group: params.get("group") }) : await m.bp2Check(sql);
+            return Response.json(out, { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "src6-exam-injuries" || modeArg === "src6-exam-injuries-on" || modeArg === "src6-exam-injuries-off" || modeArg === "src6-exam-injuries-check") {
             // Free sources round 6 (2026-12-26): the props gate's exam weeks' injury lists read by the site itself
