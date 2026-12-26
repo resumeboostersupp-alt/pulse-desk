@@ -22,14 +22,15 @@ export type SdayCity = {
   days: Array<{ day: string; ensemble: number | null; settled?: boolean; rows: Array<{ ticker: string; label?: string; crowd?: number; ours?: number | null; loose?: boolean; strike?: Strike; closes?: string | null }> }>;
 };
 /** What it reads of the stored METAR section (outside/metar.ts MetarRead). */
-export type SdayMetar = { station: string; dayStart: string; highF: number | null; highAt?: string | null; reports: number };
+/** audit28 (register 2026-12-26-audit28-metar-newest-report-age): latestAt, the read's newest report for the station. */
+export type SdayMetar = { station: string; dayStart: string; highF: number | null; highAt?: string | null; latestAt?: string | null; reports: number };
 
 export type SdayRow = {
   ticker: string;
   detail: {
     v: string; station: string; day: string; hour: number; label: string | null;
     oursSday: number; oursRef: number; ours: number | null; crowd: number | null; loose: boolean; settled: boolean; priceAt: string | null;
-    obsHigh: number; obsHighAt: string | null; obsAt: string; reports: number; centre: number; spread: number; strike: Strike;
+    obsHigh: number; obsHighAt: string | null; obsAt: string; obsLatestAt: string; reports: number; centre: number; spread: number; strike: Strike;
   };
 };
 export type SdayResult = { day: string; hour: number | null; rows: SdayRow[]; why: string | null };
@@ -81,6 +82,11 @@ export function sdayChallenger(city: SdayCity, metar: SdayMetar | null, metarAt:
   if (!metar || metarAt == null || metar.highF == null) return none("no METAR read");
   if (metarAt > writeAt) return none("METAR read after the write");
   if (writeAt - metarAt > params.maxObsAgeMin * 60_000) return none("METAR read too old");
+  // audit28 (register 2026-12-26-audit28-metar-newest-report-age): the read's stamp is when the source last answered, not
+  // how new its reports are (the read stamped 19:34Z 2026-12-26 held reports only to 13:5xZ): its newest report must be
+  // as recent as the read itself is required to be.
+  const latest = metar.latestAt ? Date.parse(metar.latestAt) : NaN;
+  if (!Number.isFinite(latest) || writeAt - latest > params.maxObsAgeMin * 60_000) return none("METAR reports too old");
   // The stored read must be of today's climate day at the station (a read from before the day turned says nothing).
   if (standardDay(city.stdOffset, Date.parse(metar.dayStart) + 3600_000) !== day) return none("METAR read of another day");
   if (metar.reports < params.minReports) return none("too few reports today");
@@ -98,7 +104,7 @@ export function sdayChallenger(city: SdayCity, metar: SdayMetar | null, metarAt:
         v: params.version, station: city.station, day, hour, label: row.label ?? null,
         oursSday: round(hold(p, params), 6), oursRef: round(ref, 6), ours: typeof row.ours === "number" ? round(row.ours, 6) : null,
         crowd: typeof row.crowd === "number" ? row.crowd : null, loose: row.loose === true, settled: today.settled === true, priceAt: city.readAt ?? null,
-        obsHigh: metar.highF, obsHighAt: metar.highAt ?? null, obsAt: new Date(metarAt).toISOString(), reports: metar.reports,
+        obsHigh: metar.highF, obsHighAt: metar.highAt ?? null, obsAt: new Date(metarAt).toISOString(), obsLatestAt: new Date(latest).toISOString(), reports: metar.reports,
         centre: round(centre, 3), spread: round(spread, 3), strike: row.strike,
       },
     });

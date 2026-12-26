@@ -35,18 +35,11 @@ import { climateOursWhy } from "@/lib/bp4/check.server";
 
 const UA = { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" };
 
-async function kalshiGate(url: string, share: "grading" | "other" = "other"): Promise<void> {
-  if (!url.includes("kalshi.com")) return;
-  const { hostTurn, refusedSince, hostOf } = await import("@/lib/bets-guard");
-  if (refusedSince(hostOf(url)) != null) throw new Error("Upstream cooling off after a refusal");
-  if (!(await hostTurn(url, 8000, share))) throw new Error("Upstream queue is full");
-}
-
-async function getJson(url: string, ms = 15000, share: "grading" | "other" = "other"): Promise<unknown> {
-  // Kalshi requests take their turn in the site-wide queue and respect a refusal's cooling-off time.
-  await kalshiGate(url, share);
+async function getJson(url: string, ms = 15000, share: "grading" | "other" = "other", caller?: import("@/lib/exchange-pacer").Caller): Promise<unknown> {
+  // Kalshi requests take their turn in the site-wide queue and respect a refusal's cooling-off time. audit28: through
+  // audit28/kalshi-json.ts, which names the caller and writes a refusal down with Kalshi's Retry-After, shape and caller.
+  if (url.includes("kalshi.com")) return (await import("@/lib/audit28/kalshi-json")).kalshiJson(url, ms, share, caller);
   const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(ms) });
-  if ((res.status === 429 || res.status === 403) && url.includes("kalshi.com")) (await import("@/lib/bets-guard")).noteRefusal(new URL(url).host);
   if (!res.ok) throw new Error(`Upstream ${res.status}`);
   return res.json();
 }
@@ -117,7 +110,7 @@ async function collectBtc(sql: Sql): Promise<string> {
   // stored beside the estimate as kx / kxPast and never read into it. A failure leaves kx null with kxWhy.
   const quote = await (async () => {
     try {
-      return await (await import("@/lib/bp4/write.server")).btcQuote((url, ms) => getJson(url, ms), pulse.settle);
+      return await (await import("@/lib/bp4/write.server")).btcQuote((url, ms) => getJson(url, ms, "other", "btc quote"), pulse.settle);
     } catch {
       return { kx: null, kxWhy: "quote step failed", kxPast: [], kxV: "btc15-kx-v1" };
     }
@@ -913,7 +906,7 @@ export async function gradeCrowd(sql: Sql, until = Infinity): Promise<string> {
   const tickers = [...new Set(open.map((row) => row.subject))].filter((ticker) => !crowdAskedAt.has(ticker)).slice(0, CROWD_TICKERS_PER_RUN);
   const { readSettlements } = await import("@/lib/kalshi-grade-pace");
   // weak5: the crowd grader shares its Kalshi wait with the props graders after it (kalshi-grade-pace.ts SHARED_WAIT_MS).
-  const read = await readSettlements((path) => getJson(`https://api.elections.kalshi.com/trade-api/v2${path}`, 15000, "grading"), tickers, until, Date.now, { step: "grade crowd", follow: true });
+  const read = await readSettlements((path) => getJson(`https://api.elections.kalshi.com/trade-api/v2${path}`, 15000, "grading", "grade crowd"), tickers, until, Date.now, { step: "grade crowd", follow: true });
   for (const ticker of read.asked) crowdAskedAt.set(ticker, Date.now());
   for (const row of open) {
     if (!read.asked.has(row.subject)) continue;

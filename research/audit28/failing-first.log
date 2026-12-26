@@ -1,0 +1,16 @@
+audit28: src/lib/audit28/audit28.test.ts run with refs/remotes/origin/main's ledger.server.ts, bp4/settlement-day.ts, weak4/weather-obs.ts, exchange-pacer.ts and no audit28/kalshi-json.ts (2026-12-26)
+✖ (1) the collector's Kalshi request names its caller and writes a refusal down with Kalshi's wait, its shape and its caller (6.6995ms)
+✖ (1) the collector's two Kalshi callers go through it: the crowd grader as 'grade crowd', the btc quote as 'btc quote' (1.034625ms)
+✖ (2) wx-sday-v1: a read stamped 4 minutes before the write but holding reports six hours old is silent, saying why (2.614292ms)
+✖ (2) wx-sday-v1: on a fresh read every figure is what the rule wrote before, and the row stores the newest report's time (0.183709ms)
+✖ (2) wx-obs-v1: the same stale read is silent at a crowd write; a fresh one speaks as before and stores the newest report's time (0.952042ms)
+✔ (2) the ledger hands both versions the stored rows whole, so latestAt reaches them (0.325583ms)
+ℹ tests 6
+ℹ pass 1
+ℹ fail 5
+
+Break-it mutations, each applied alone to the audit28 head and undone:
+mutation: newest-report check dropped in src/lib/bp4/settlement-day.ts -> ℹ pass 4 ℹ fail 2 
+mutation: newest-report check dropped in src/lib/weak4/weather-obs.ts -> ℹ pass 5 ℹ fail 1 
+mutation: kalshiJson back to the old noteRefusal(host) -> ℹ pass 5 ℹ fail 1 
+mutation: kalshiJson takes its turn without the caller -> ℹ pass 5 ℹ fail 1 
