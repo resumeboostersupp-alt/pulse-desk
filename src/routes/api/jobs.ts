@@ -189,6 +189,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=bp5-nbm-dry&dry=1              one read of NOAA's blend station bulletin (noaa-nbm-grib2-pds) for the
 //                                                  board's seven stations, printed, nothing stored (bp5/nbm-read.server.ts).
 //   /api/jobs?mode=bp5-nbm-on|bp5-nbm-off         the once-a-day bulletin reader's switch (off until the dry read is clean).
+//   /api/jobs?mode=bp7-check                      beat the price round 7: read only. The store-only Props news rows (right after
+//                                                  inactives, after a newer report copy), the price's and our chance's move across
+//                                                  inactives, and the Props rows' news flags by day (bp7/check.server.ts). Counts only.
 //   /api/jobs?mode=bp2-check                      read only: props-role-v1's rows by write day, silent reasons and ratio spread
 //                                                  (register 2026-12-26-bp2-props-role-forward). Counts only, no outcome.
 //   /api/jobs?mode=src6-exam-injuries&dry=1       free sources round 6: one read of nflverse's injuries file (github.com, the
@@ -1119,6 +1122,14 @@ export const Route = createFileRoute("/api/jobs")({
             if (modeArg === "algo1-run") return Response.json(await m.algo1Run(sql), noStore);
             if (modeArg === "algo1-check") return Response.json(await m.algo1Check(sql), noStore);
             return Response.json(await m.setAlgoEngine(sql, modeArg === "algo-engine-on"), noStore);
+          }
+          if (modeArg === "bp7-check") {
+            // Beat the price round 7 (2026-12-26, bp7/): reads the store only (stored prices and our chances, never an
+            // outcome). Inside the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const { getSql } = await import("@/lib/db");
+            return Response.json(await (await import("@/lib/bp7/check.server")).bp7Check(await getSql()), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "bp-scoreboard" || modeArg === "bp2-check") {
             // Beat the price round 2 (2026-12-26): read-only routes (bp2/scoreboard.server.ts). This site's store only,
