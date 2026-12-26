@@ -1,0 +1,55 @@
+{
+ "rows": 3627,
+ "ratio": {
+  "n": 3627,
+  "moved2pct": 2786,
+  "held": 26,
+  "shareOutWeeks9to12": 215,
+  "rowsWeeks9to12": 1914
+ },
+ "byStat": {
+  "rush": {
+   "n": 455,
+   "shareMaeSeason": 0.1181,
+   "shareMaeRole": 0.1119,
+   "statMaeSeason": 22.9125,
+   "statMaeRole": 22.5874,
+   "shareOutN": 17,
+   "shareOutMaeSeason": 0.2075,
+   "shareOutMaeRole": 0.1735,
+   "upN": 103,
+   "upActualOverMean": 1.2471,
+   "downN": 45,
+   "downActualOverMean": 1.2236
+  },
+  "recyds": {
+   "n": 1586,
+   "shareMaeSeason": 0.0518,
+   "shareMaeRole": 0.0528,
+   "statMaeSeason": 19.5851,
+   "statMaeRole": 19.8164,
+   "shareOutN": 99,
+   "shareOutMaeSeason": 0.0542,
+   "shareOutMaeRole": 0.057,
+   "upN": 311,
+   "upActualOverMean": 1.4546,
+   "downN": 199,
+   "downActualOverMean": 1.1076
+  },
+  "rec": {
+   "n": 1586,
+   "shareMaeSeason": 0.0518,
+   "shareMaeRole": 0.0528,
+   "statMaeSeason": 1.4329,
+   "statMaeRole": 1.45,
+   "shareOutN": 99,
+   "shareOutMaeSeason": 0.0542,
+   "shareOutMaeRole": 0.057,
+   "upN": 312,
+   "upActualOverMean": 1.2781,
+   "downN": 199,
+   "downActualOverMean": 1.0541
+  }
+ },
+ "note": "weeks 5-12 only (exam weeks 13+ dropped before reading); played week t only (a player who sat is not in it); MAE = mean absolute error"
+}
