@@ -12,8 +12,12 @@ const MIN = 60_000;
 const T0 = Date.parse("2026-12-26T00:09:00Z");
 const at = (k: number) => T0 + k * 30 * MIN;
 
-test("the spell span the record uses is bets.server.ts's own", () => {
-  assert.match(src("src/lib/bets.server.ts"), new RegExp(`const SPELL_MINUTES = ${SPELL_MINUTES};`));
+test("the spell span e2e7 reads is the old rule's; from e2e8 the record closes a spell by checks, not minutes", () => {
+  // e2e8 (register 2026-12-25-e2e8-gap-spell-two-missed) replaced bets.server.ts's 50-minute span; spells logged before
+  // its deploy were logged under it, which is what SPELL_MINUTES here describes.
+  assert.equal(SPELL_MINUTES, 50);
+  assert.doesNotMatch(src("src/lib/bets.server.ts"), /SPELL_MINUTES/);
+  assert.match(src("src/lib/bets.server.ts"), /closedSql\("gap_log", "\$2"\)/);
 });
 
 /** The 2026-12-25 shape: checks every 30 minutes, the third one thin (4 found where the others found about 30). */
@@ -170,7 +174,8 @@ test("the gaps page says how often the check runs from the week's own checks, an
     assert.doesNotMatch(src(f), /quarter of an hour|quarter-hourly/, f);
     assert.match(src(f), /checkEveryWords\((log|part\.log)\.checks\)/, f);
   }
-  assert.match(src("src/components/bet-gaps.tsx"), /oneMissEnds\(log\.checks\) \? "; a gap one check misses is counted as closed and starts again" : ""/);
+  // e2e8: after its deploy the page says a gap closes once two checks in a row miss it (closeRuleWords).
+  assert.match(src("src/components/bet-gaps.tsx"), /log\.ruleSince \|\| oneMissEnds\(log\.checks\) \? `; \$\{closeRuleWords\(log\.ruleSince, Date\.now\(\)\)\}` : ""/);
 });
 
 test("the collector's gap note also says how many listed pairs the live check read, and still reads as a plain step", async () => {

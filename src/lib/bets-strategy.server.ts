@@ -8,6 +8,8 @@
 // it never switches to another host.
 import type { Sql } from "./db.ts";
 import { strictPairsSql } from "./bet-gap-sql.ts";
+import { closedSql } from "./e2e8/spell-rule.ts";
+import { closeCutOf, markRuleStart } from "./e2e8/spell-rule.server.ts";
 import { getJson as guardedGet, type Got } from "./bets-guard.ts";
 import {
   adverseFlags,
@@ -66,20 +68,28 @@ export async function keepGapSpells(sql: Sql): Promise<void> {
   );
 }
 
-/** Spells of the related-question check: a sighting within 50 minutes of the key's last one extends that spell, else starts a new one. Also counts the check. */
+/**
+ * Spells of the related-question check: a sighting extends the key's latest spell unless two related checks in a row
+ * were written without it (e2e8, register 2026-12-25-e2e8-gap-spell-two-missed; it was "within 50 minutes", and the
+ * check runs about every 30), else starts a new one. Also counts the check.
+ */
 export async function logRelated(sql: Sql, rows: LockedRow[]): Promise<number> {
   const keep = rows.filter((r) => r && typeof r.key === "string" && Number.isFinite(r.profit) && r.profit > 0);
+  // The rule's start, once, before the first related check's sightings under it.
+  await markRuleStart(sql, "related").catch(() => undefined);
   if (keep.length) {
     const json = JSON.stringify(keep.map((r) => ({ key: `related|${r.key}`, kind: r.kind, label: String(r.title ?? "").slice(0, 200), url: String(r.url ?? ""), profit: r.profit, outlay: Number.isFinite(r.outlay) ? r.outlay : 0 })));
+    const cut = await closeCutOf(sql, "related");
     await sql.query(
       `with x as (select * from jsonb_to_recordset($1::jsonb) as x(key text, kind text, label text, url text, profit double precision, outlay double precision)),
        open as (
          update arb_sightings s set last_seen = now(), checks = s.checks + 1, best_profit = greatest(s.best_profit, x.profit), outlay = x.outlay
-         from x where s.key = x.key and s.last_seen > now() - interval '50 minutes' returning s.key
+         from x where s.key = x.key and s.source = 'related' and not ${closedSql("s", "$2")}
+           and s.first_seen = (select max(t.first_seen) from arb_sightings t where t.key = s.key) returning s.key
        )
        insert into arb_sightings (key, kind, source, label, url, first_seen, last_seen, checks, best_profit, outlay)
        select key, kind, 'related', label, url, now(), now(), 1, profit, outlay from x where key not in (select key from open)`,
-      [json],
+      [json, cut],
     );
   }
   await sql.query(`insert into arb_checks (at, source, found) values (now(), 'related', $1)`, [keep.length]);

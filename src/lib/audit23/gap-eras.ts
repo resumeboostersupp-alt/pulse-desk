@@ -8,7 +8,7 @@
 // A spell still open when a later rule starts stays with the rule it began under and is counted in `spans`.
 
 /** A rule change of the gap record: which spells it touched and when its code reached main. */
-export type GapRule = { id: string; at: string; source: "gaps" | "related"; kinds: readonly string[] | "all" };
+export type GapRule = { id: string; at: string; source: "gaps" | "related"; kinds: readonly string[] | "all"; transitionMs?: number };
 
 /** Every amendment that changed which spells are logged or the dollars written for them, oldest first. */
 export const GAP_RULES: readonly GapRule[] = [
@@ -30,8 +30,9 @@ export type Spell = { source: string; kind: string; firstSeen: number; lastSeen:
 const touches = (r: GapRule, s: Pick<Spell, "source" | "kind">) => r.source === s.source && (r.kinds === "all" || r.kinds.includes(s.kind));
 
 /** The rules that touched one source and kind, oldest first, as start times (ms). */
-export function rulesFor(source: string, kind: string, rules: readonly GapRule[] = GAP_RULES): Array<{ id: string; at: number }> {
-  return rules.filter((r) => touches(r, { source, kind })).map((r) => ({ id: r.id, at: Date.parse(r.at) })).filter((r) => Number.isFinite(r.at)).sort((a, b) => a.at - b.at);
+export function rulesFor(source: string, kind: string, rules: readonly GapRule[] = GAP_RULES): Array<{ id: string; at: number; transitionMs: number }> {
+  // e2e8: a rule whose start is its first deployed check (not a commit time) has no transition (transitionMs 0).
+  return rules.filter((r) => touches(r, { source, kind })).map((r) => ({ id: r.id, at: Date.parse(r.at), transitionMs: r.transitionMs ?? TRANSITION_MS })).filter((r) => Number.isFinite(r.at)).sort((a, b) => a.at - b.at);
 }
 
 /**
@@ -45,7 +46,7 @@ export function ruleOf(s: Spell, rules: readonly GapRule[] = GAP_RULES): { rule:
   let next: number | null = rs.length ? rs[0].at : null;
   for (let i = 0; i < rs.length; i++) {
     if (s.firstSeen >= rs[i].at) {
-      rule = s.firstSeen < rs[i].at + TRANSITION_MS ? "in transition" : rs[i].id;
+      rule = s.firstSeen < rs[i].at + rs[i].transitionMs ? "in transition" : rs[i].id;
       next = i + 1 < rs.length ? rs[i + 1].at : null;
     }
   }

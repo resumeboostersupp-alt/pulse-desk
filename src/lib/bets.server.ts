@@ -17,6 +17,8 @@ import { asOfFor, BET_FIELDS_STATE_KEY, cleanBets, emptyRead, FIELD_RULE_SQL, ev
 import { flushCounts, type Share } from "@/lib/exchange-pacer";
 import { RECHECK_PER_ASK, spareOf, type Stored } from "@/lib/audit23/settle-check";
 import { keepSettleCheck, recheckPicks } from "@/lib/audit23/settle-check.server";
+import { closedSql } from "@/lib/e2e8/spell-rule";
+import { closeCutOf, markRuleStart, ruleStarts } from "@/lib/e2e8/spell-rule.server";
 
 const KALSHI = "https://api.elections.kalshi.com/trade-api/v2";
 const POLYMARKET = "https://gamma-api.polymarket.com";
@@ -1578,15 +1580,16 @@ export async function betGaps(sql: Sql, deadline = Date.now() + 40000): Promise<
   return out;
 }
 
-/** A gap not seen for this long has closed; seeing it again starts a new spell. The regular check runs every quarter of an hour. */
-const SPELL_MINUTES = 50;
+// e2e8 (register 2026-12-25-e2e8-gap-spell-two-missed; owner yes 2026-12-25 20:47Z): a gap's spell ends only after two
+// checks in a row were written without it (e2e8/spell-rule.ts), not after 50 minutes unseen: the check runs about every
+// 30 minutes, so one missed check used to end every open spell. A check that wrote no row is not counted as a miss.
 
 /**
  * Writes down which gaps are open at this check. One row per gap: when its present spell was first seen, when last,
  * in how many checks, and what it was worth. That is what says how long gaps last, and what an alert is made from.
  * At most one check is written every five minutes, however often the list is opened.
  */
-async function recordGaps(sql: Sql, gaps: BetGaps): Promise<void> {
+export async function recordGaps(sql: Sql, gaps: BetGaps): Promise<void> {
   const [last] = await sql<{ age: number | null }>`select extract(epoch from (now() - max(at))) / 60 as age from gap_checks`;
   if (last?.age != null && Number(last.age) < 5) return;
   // Two lists opened at once must not both write a check: that would count every open gap twice.
@@ -1615,16 +1618,21 @@ async function recordGaps(sql: Sql, gaps: BetGaps): Promise<void> {
     rows.push({ key: `field|${field.venue}|${field.ids.slice().sort()[0]}`, kind: "field", label: field.event.slice(0, 200), url: field.url, profit: row.profit, outlay: row.outlay, beats: false });
   }
   // The gaps first and the check after: a run cut off between the two leaves no check that claims to have seen nothing.
+  // e2e8: the second-newest check written before this one; a gap last seen before it has missed two checks in a row.
+  const cut = rows.length ? await closeCutOf(sql, "gaps") : null;
+  // e2e8: the rule's start, once, at its first check and before that check's sightings (the per-rule reading's new label starts here).
+  await markRuleStart(sql, "gaps").catch(() => undefined);
+  const ended = closedSql("gap_log", "$2");
   if (rows.length) await sql.query(
     `insert into gap_log (key, kind, label, url, profit, outlay, best_profit, beats_cash)
      select key, kind, label, url, profit, outlay, profit, beats from jsonb_to_recordset($1::jsonb) as x(key text, kind text, label text, url text, profit double precision, outlay double precision, beats boolean)
      on conflict (key) do update set
-       first_seen = case when gap_log.last_seen < now() - interval '${SPELL_MINUTES} minutes' then now() else gap_log.first_seen end,
-       checks = case when gap_log.last_seen < now() - interval '${SPELL_MINUTES} minutes' then 1 else gap_log.checks + 1 end,
-       spells = gap_log.spells + case when gap_log.last_seen < now() - interval '${SPELL_MINUTES} minutes' then 1 else 0 end,
-       best_profit = case when gap_log.last_seen < now() - interval '${SPELL_MINUTES} minutes' then excluded.profit else greatest(gap_log.best_profit, excluded.profit) end,
+       first_seen = case when ${ended} then now() else gap_log.first_seen end,
+       checks = case when ${ended} then 1 else gap_log.checks + 1 end,
+       spells = gap_log.spells + case when ${ended} then 1 else 0 end,
+       best_profit = case when ${ended} then excluded.profit else greatest(gap_log.best_profit, excluded.profit) end,
        last_seen = now(), label = excluded.label, url = excluded.url, profit = excluded.profit, outlay = excluded.outlay, beats_cash = excluded.beats_cash`,
-    [JSON.stringify(rows)],
+    [JSON.stringify(rows), cut],
   );
   await sql`insert into gap_checks (at, found, beat_cash) values (now(), ${rows.length}, ${rows.filter((row) => row.beats).length})`;
   // 2026-12-06-h10-gap-sightings: every spell kept, not only each gap's latest (bets-strategy.server.ts).
@@ -1642,6 +1650,8 @@ export type GapLog = {
   /** Spells that have ended in the last seven days: how many, and how long the middle one stayed open, in minutes. */
   closed: number;
   closedMedianMinutes: number | null;
+  /** e2e8: when the two-missed-checks rule's first check was written (null before it); spells that closed before it closed after one miss. */
+  ruleSince?: string | null;
 };
 
 /** What the regular check has written down: which gaps are open, since when, and how long the ones that closed had lasted. Reads the database only. */
@@ -1650,11 +1660,13 @@ export async function gapLog(sql: Sql): Promise<GapLog> {
   const open = await sql<Record<string, unknown>>`
     select key, kind, label, url, to_char(first_seen at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as first, extract(epoch from (now() - first_seen)) / 60 as minutes, checks, profit, outlay, beats_cash
     from gap_log where last_seen >= (select max(at) from gap_checks) - interval '1 minute' order by first_seen desc limit 200`;
+  // e2e8: a spell has ended once two checks in a row were written without it (one missed check no longer ends it).
   const [closed] = await sql<{ n: number; median: number | null }>`
     select count(*)::int as n, percentile_cont(0.5) within group (order by extract(epoch from (last_seen - first_seen)) / 60) as median
-    from gap_log where last_seen < (select max(at) from gap_checks) - interval '1 minute' and last_seen > now() - interval '7 days'`;
+    from gap_log where last_seen < (select at from gap_checks order by at desc offset 1 limit 1) - interval '1 minute' and last_seen > now() - interval '7 days'`;
+  const ruleSince = (await ruleStarts(sql).catch(() => ({ gaps: null }))).gaps ?? null;
   const rows: GapLogRow[] = open.map((row) => ({ key: String(row.key), kind: String(row.kind), label: String(row.label), url: String(row.url ?? ""), first: String(row.first), minutes: Number(row.minutes) || 0, checks: Number(row.checks) || 1, profit: Number(row.profit) || 0, outlay: Number(row.outlay) || 0, beats: row.beats_cash === true }));
-  return { checks: Number(meta?.n ?? 0), lastAt: meta?.at ?? null, rows, open: Object.fromEntries(rows.map((row) => [row.key, { first: row.first, checks: row.checks }])), closed: Number(closed?.n ?? 0), closedMedianMinutes: closed?.median != null ? Number(closed.median) : null };
+  return { checks: Number(meta?.n ?? 0), lastAt: meta?.at ?? null, rows, open: Object.fromEntries(rows.map((row) => [row.key, { first: row.first, checks: row.checks }])), closed: Number(closed?.n ?? 0), closedMedianMinutes: closed?.median != null ? Number(closed.median) : null, ruleSince };
 }
 
 /** The regular check, run by the collector: compares the exchanges and writes down what is open, unless a check was written in the last twelve minutes. */

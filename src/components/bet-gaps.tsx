@@ -3,6 +3,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadGapLog } from "@/lib/bets.functions";
 import { atStake, cashEarned } from "@/lib/gap-math";
 import { checkEveryWords, oneMissEnds } from "@/lib/e2e7/check-cadence";
+import { freshGaps, parseSeen } from "@/lib/e2e8/alert-seen";
+import { closeRuleWords } from "@/lib/e2e8/spell-rule";
 import type { BetGaps, CrossGap, GapLog } from "@/lib/bets.server";
 import { Fold } from "@/components/ui/fold";
 
@@ -68,12 +70,13 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
       fetchLog()
         .then((log: GapLog | null) => {
           if (!log) return;
-          let seen: Record<string, string> = {};
+          // e2e8: a gap this browser saw is kept for a day after it was last open, so one missed check never alerts twice.
+          const now = Date.now();
+          let raw: string | null = null;
           try {
-            seen = JSON.parse(window.localStorage.getItem(SEEN_KEY) ?? "{}") as Record<string, string>;
+            raw = window.localStorage.getItem(SEEN_KEY);
           } catch { /* start again */ }
-          const fresh = log.rows.filter((row) => seen[row.key] !== row.first && row.profit >= alert.min && (row.kind !== "cross" || row.beats));
-          const next = Object.fromEntries(log.rows.map((row) => [row.key, row.first]));
+          const { fresh, next } = freshGaps(parseSeen(raw, now), log.rows, alert.min, now);
           try {
             window.localStorage.setItem(SEEN_KEY, JSON.stringify(next));
           } catch { /* it will alert again next time */ }
@@ -142,7 +145,7 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
             <div className="rounded-lg border border-border px-3 py-2">
               <p className="text-xs uppercase tracking-wider text-muted">How long gaps last</p>
               <p className="mt-0.5 font-mono text-lg">{log && log.closedMedianMinutes != null ? lasted(log.closedMedianMinutes) : "—"}</p>
-              <p className="text-xs text-muted">{log && log.closed ? `The middle one of ${log.closed} that closed in the last week. ${log.checks} checks were written down, ${checkEveryWords(log.checks)}${oneMissEnds(log.checks) ? "; a gap one check misses is counted as closed and starts again" : ""}.` : `Too soon to say. The check has been written down ${log?.checks ?? 0} time${log?.checks === 1 ? "" : "s"}; it runs about every half hour.`}</p>
+              <p className="text-xs text-muted">{log && log.closed ? `The middle one of ${log.closed} that closed in the last week. ${log.checks} checks were written down, ${checkEveryWords(log.checks)}${log.ruleSince || oneMissEnds(log.checks) ? `; ${closeRuleWords(log.ruleSince, Date.now())}` : ""}.` : `Too soon to say. The check has been written down ${log?.checks ?? 0} time${log?.checks === 1 ? "" : "s"}; it runs about every half hour.`}</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border px-4 py-3 text-sm">
@@ -305,7 +308,7 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
                   </table>
                 </div>
                 <p className="mt-2 text-xs text-muted" suppressHydrationWarning>
-                  Written down by the check that runs {checkEveryWords(log.checks)}, on both exchanges{log.lastAt ? `; its last look was ${stamp(log.lastAt)}` : ""}. "Open for" is the time from when the gap was first seen to that last look, and "Checks" is how many looks in a row found it. The dollars are what the check worked out at the time; any of these may be gone now. Nothing here is asked of the exchanges anew.
+                  Written down by the check that runs {checkEveryWords(log.checks)}, on both exchanges{log.lastAt ? `; its last look was ${stamp(log.lastAt)}` : ""}. "Open for" is the time from when the gap was first seen to that last look, and "Checks" is how many looks found it in this spell; it closes when two looks in a row miss it. The dollars are what the check worked out at the time; any of these may be gone now. Nothing here is asked of the exchanges anew.
                 </p>
               </>
             )}
