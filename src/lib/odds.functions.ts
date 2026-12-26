@@ -78,7 +78,8 @@ export async function kalshi(path: string, share: "grading" | "other" = "other",
   // audit22: a caller that names itself is counted by caller too (exchange-pacer.ts CALLERS).
   if (!(await hostTurn(url, 8000, share, caller))) throw new Error("Kalshi queue is full");
   const res = await fetch(url, { headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" }, signal: AbortSignal.timeout(15000) });
-  noteRefused(url, res.status, res.headers.get("retry-after"), share);
+  // audit27: the refusal is written down with its caller too (refusedByCaller), as bets-guard's own send() does.
+  noteRefused(url, res.status, res.headers.get("retry-after"), share, Date.now(), caller);
   if (!res.ok) throw new Error(`Kalshi ${res.status}`);
   return res.json();
 }
