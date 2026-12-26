@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-26",
+    title: "Buy signals, round 13: blank-check companies trading near their trust cash are no longer read as buys in Opportunities, Best buys and the wide record, and each record lists what it left out",
+    changes: [
+      { kind: "fix", text: "Blank-check companies whose shares trade near the cash held in trust ($9.50 to $12.50) are no longer read as buys in Opportunities, Best buys and the wide forward record from the next written session, so those records stop grading a trust's interest as a signal; each record now lists the names it left out." },
+      { kind: "data", text: "Each Opportunities and Best buys record now keeps, at its write, how many blank-check listings it left out, and a new check shows who the rule removes on the newest session." },
+    ],
+  },
+  {
+    date: "2026-12-26",
     title: "Prediction models, round 7: the props gate has its registered player model and a one-time freeze on the learning weeks, disclosed as built after the exam weeks were played",
     changes: [
       { kind: "model", text: "The props test that asks whether a volume, game-total and injury model beats Kalshi's price now has its model, fitted on 2024 and frozen once on the practice weeks, so the weeks no one has read can finally be graded." },
