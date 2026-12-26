@@ -130,12 +130,15 @@ export async function runAudit1(sql: Sql, params: URLSearchParams): Promise<unkn
   // audit16: the cross-exchange gap and the one-winner fields after fees, by the site's functions and by plain SQL.
   if (family === "e2e4") return (await import("../e2e4/checks.server.ts")).runE2e4(sql, params);
   if (family === "e2e6") return (await import("../e2e6/checks.server.ts")).runE2e6(sql, params);
+  // e2e9: the Futures tab's kept rolls on the two commodity direction records, the dividend payments the sources disagree
+  // on inside a shown return, and the Kraken coins' 24-hour change worked again (e2e9/checks.server.ts).
+  if (family === "e2e9") return (await import("../e2e9/checks.server.ts")).runE2e9(sql, params);
   if (family === "gap") return (await import("../audit16/gap-recompute.server.ts")).readGapCheck(sql);
   if (family === "header") return (await import("../audit13/header-recompute.server.ts")).readHeaderChecks(sql, cleanSymbols(params.get("s") ?? "CCL,AAPL,NVDA,BRK-B,XOM"));
   if (family === "screener") {
     const { screenerAudit } = await import("../ratings2/screener-audit.server.ts");
     return screenerAudit(sql, { n: Number(params.get("n") ?? 50) || 50, symbols: cleanSymbols(params.get("s")) });
   }
-  if (!(FAMILIES as readonly string[]).includes(family)) return { ok: false, error: `family must be one of ${[...FAMILIES, "dividend-pairs", "dividend-gaps", "symbols", "screener", "dropped-days", "header", "rates", "value", "gap", "e2e4", "e2e6"].join(", ")}` };
+  if (!(FAMILIES as readonly string[]).includes(family)) return { ok: false, error: `family must be one of ${[...FAMILIES, "dividend-pairs", "dividend-gaps", "symbols", "screener", "dropped-days", "header", "rates", "value", "gap", "e2e4", "e2e6", "e2e9"].join(", ")}` };
   return runFamily(sql, family, { keep: Number(params.get("keep") ?? 8) || 8 });
 }

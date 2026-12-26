@@ -24,7 +24,9 @@ export const JUDGE_AT = 150;
 export const JUDGE_BY = "2027-12-31";
 const GIVE_UP_DAYS = 45;
 
-export type DirRow = { id: string; close: number; s: 1 | -1 | 0; p: number | null; call: 1 | -1 | 0 };
+/** kj and s0 (e2e9, 2026-12-26-e2e9-futures-tab-kept-rolls-direction, descriptive): on a row whose market had kept contract
+ *  rolls laid on its closes, how many, and the event sign the same rule gives without them. Absent otherwise. */
+export type DirRow = { id: string; close: number; s: 1 | -1 | 0; p: number | null; call: 1 | -1 | 0; kj?: number; s0?: 1 | -1 | 0 };
 export type DirDay = { registerId: string; day: string; fitAt: string; rows: DirRow[] };
 export type DirGraded = { day: string; calls: Array<{ id: string; call: 1 | -1; s: 1 | -1; r: number }> };
 
@@ -62,9 +64,16 @@ export function directionRows(day: string, extras: readonly ExtraRow[], assets: 
       p = predictLogit(lg.fit, featuresOf(liveInputs("commodity", r.changes.d1, r.changes.place52, reading, vixPct)));
       call = p > 0.5 ? s : p < 0.5 ? ((-s) as 1 | -1) : 0;
     }
-    out.push({ id: r.id, close: r.changes.price as number, s, p: p == null ? null : Math.round(p * 1e4) / 1e4, call });
+    out.push({ id: r.id, close: r.changes.price as number, s, p: p == null ? null : Math.round(p * 1e4) / 1e4, call, ...keptJoinFields(r) });
   }
   return out;
+}
+
+/** e2e9 (2026-12-26-e2e9-futures-tab-kept-rolls-direction): kj and s0 for a row with kept rolls laid, else nothing (pure). */
+export function keptJoinFields(r: ExtraRow): Pick<DirRow, "kj" | "s0"> {
+  const kj = r.rollsJoined?.length ?? 0;
+  if (!kj || !r.withoutKept) return {};
+  return { kj, s0: isEventRow({ ...r, vol20: r.withoutKept.vol20, changes: { ...r.changes, place52: r.withoutKept.place52 } }) };
 }
 
 /** Grades a day from the record written H sessions later (pure). Calls without a later close are left out. */

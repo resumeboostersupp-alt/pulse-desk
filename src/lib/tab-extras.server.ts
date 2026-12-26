@@ -21,6 +21,8 @@ import { BANK_NAME, fetchBank, lastChange, type BankData } from "./outside/centr
 import { bisRates, cftcKey, changesFrom, overtaken, joinLastRoll, cotLine, futuresGroup, parseCboeCloses, rateGap, sourceCheckOf, yieldCards, type Changes, type SourceCheck, type Close, type CotLine, type PolicyRate, type RateGap, type YieldCard } from "./tab-extras.ts";
 import { lastMeeting, realizedVol } from "./macro-markets.ts";
 import { histReadings, type HistReadings } from "./explosive-history.ts";
+import { applyKeptJoins, type RollLog } from "./e2e6/roll-log.ts";
+import type { RollJoin } from "./tab-extras.ts";
 
 export type BoardItem = { id: string; symbol: string; name: string; feed: string };
 export type ExtraRow = BoardItem & {
@@ -50,6 +52,12 @@ export type ExtraRow = BoardItem & {
   closedVol20Before?: number | null;
   /** Currencies: the stored answer to "does the source have any daily history for this market" (infra-a), or null. */
   source?: SourceCheck | null;
+  /** e2e9 (2026-12-26-e2e9-futures-tab-kept-rolls-direction): futures only, the earlier contract rolls laid on these closes
+   *  from the Commodities tab's kept log (e2e6/roll-log.ts). Absent when none was. */
+  rollsJoined?: RollJoin[];
+  /** e2e9: with `rollsJoined`, the two figures the commodity direction records read for an event, as they were before
+   *  (the kept rolls not laid), so each record row can keep the event without them. */
+  withoutKept?: { vol20: number | null; place52: number | null };
 };
 type Part<T> = { value: T; at: string } | null;
 export type Section = {
@@ -90,6 +98,9 @@ export type Deps = {
   sourceChecks?: () => Promise<Record<string, SourceCheck>>;
   /** Many CFTC contract codes' weeks in one read (the default when `cot` is not given). */
   cotMany?: (codes: string[], now: number) => Promise<Map<string, ReturnType<typeof parseCotRows>>>;
+  /** Futures: the contract rolls the Commodities tab has kept (kv commod-roll-log:v1), by Yahoo symbol. Default: that kv row, read
+   *  only when the readers are the real ones (tests handing in closes read none unless they hand this in too). */
+  rollLog?: () => Promise<RollLog | null>;
   /** Futures: the board's prints (price and day change against the exchange's previous close), to join a roll at the newest bar. */
   board?: () => Promise<ReadonlyArray<{ id: string; feed?: string; price: number; change: number }>>;
   /** For tests: how long the answer waits for a slow side part (the central-bank rates) before going without it. */
@@ -378,7 +389,18 @@ async function boardPrints(deps: Pick<Deps, "board" | "closes" | "closesMany">):
   return out;
 }
 
-async function section(items: BoardItem[], kind: "futures" | "fx", deps: Pick<Deps, "closes" | "cot" | "closesMany" | "cotMany" | "board">, now: number): Promise<Section> {
+/** e2e9: the kept roll log, read from kv (never written here: the Commodities price read keeps it). */
+const realRollLog = async (): Promise<RollLog | null> => {
+  if (typeof process === "undefined" || !process.env?.DATABASE_URL) return null;
+  return (await import("./e2e6/roll-log.server.ts")).readRollLog();
+};
+
+async function keptRollLog(deps: Pick<Deps, "rollLog" | "closes" | "closesMany">, now: number): Promise<RollLog | null> {
+  const read = deps.rollLog ?? (deps.closes || deps.closesMany ? async () => null : realRollLog);
+  return memo("roll-log", PRICE_MS, now, read).then((r) => r.value, () => null);
+}
+
+async function section(items: BoardItem[], kind: "futures" | "fx", deps: Pick<Deps, "closes" | "cot" | "closesMany" | "cotMany" | "board" | "rollLog">, now: number): Promise<Section> {
   const markets = items.map((item) => marketFor(cftcKey(item.feed, kind)));
   const codes = [...new Set(markets.filter((m) => m != null).map((m) => m!.code))];
   const cotByCode = new Map<string, { weeks: ReturnType<typeof parseCotRows>; at: number }>();
@@ -386,7 +408,7 @@ async function section(items: BoardItem[], kind: "futures" | "fx", deps: Pick<De
   const oneCot = deps.cot;
   // Prices and positioning are read at the same time (they used to wait on one another); futures also take the board's
   // prints, to join a contract roll at the newest bar (commodities3).
-  const [histories, , prints] = await Promise.all([
+  const [histories, , prints, rollLog] = await Promise.all([
     one
       ? pool(items, 4, (item) => memo(`closes:${item.feed}`, PRICE_MS, now, () => one(item.feed)).catch(() => ({ value: null, at: now })))
       : memoMany<Close[]>("closes:", items.map((i) => i.feed), PRICE_MS, now, deps.closesMany ?? realClosesMany),
@@ -399,6 +421,7 @@ async function section(items: BoardItem[], kind: "futures" | "fx", deps: Pick<De
           list.forEach((r, i) => cotByCode.set(codes[i], { weeks: r.value ?? [], at: r.at })),
         ),
     kind === "futures" && items.length ? boardPrints(deps) : Promise.resolve(new Map<string, { price: number; change: number }>()),
+    kind === "futures" && items.length ? keptRollLog(deps, now) : Promise.resolve(null),
   ]);
   const rows: ExtraRow[] = items.map((item, i) => {
     const m = markets[i];
@@ -406,9 +429,20 @@ async function section(items: BoardItem[], kind: "futures" | "fx", deps: Pick<De
     const line = m && cot ? cotLine(m.plain, cot.weeks) : null;
     // A report more than five weeks old means the market stopped reporting or its code changed: say nothing.
     const fresh = line && now - Date.parse(`${line.reportDate}T00:00:00Z`) <= 35 * 86400_000 ? line : null;
-    // A roll at the newest bar: the older contract's closes joined onto the new one (tab-extras joinLastRoll).
-    const roll = kind === "futures" ? joinLastRoll(histories[i]?.value ?? [], prints.get(item.feed) ?? prints.get(item.id)) : null;
-    const closes = roll?.join ? roll.bars : (histories[i]?.value ?? []);
+    // e2e9 (2026-12-26-e2e9-futures-tab-kept-rolls-direction): the rolls the Commodities tab has kept are laid on first, as
+    // that tab does (e2e6), so from the session after a roll the week, month, year, 52-week and volatility figures read one
+    // contract. A roll at the newest bar: the older contract's closes joined onto the new one (tab-extras joinLastRoll).
+    const raw = histories[i]?.value ?? [];
+    const print = prints.get(item.feed) ?? prints.get(item.id);
+    const logged = kind === "futures" ? applyKeptJoins(raw, rollLog?.[item.feed]) : { bars: raw, laid: [] as RollJoin[] };
+    const roll = kind === "futures" ? joinLastRoll(logged.bars, print) : null;
+    const closes = roll?.join ? roll.bars : logged.laid.length ? logged.bars : raw;
+    // The two event inputs as they were without the kept rolls, only where one was laid (the records keep both readings).
+    const before = logged.laid.length ? (() => {
+      const r0 = joinLastRoll(raw, print);
+      const c0 = r0.join ? r0.bars : raw;
+      return { vol20: realizedVol(c0, 20, kind), place52: changesFrom(c0).place52 };
+    })() : null;
     const sorted = [...closes].sort((a, b) => a.t - b.t);
     const lastDay = sorted.length ? new Date(sorted[sorted.length - 1].t).toISOString().slice(0, 10) : null;
     const hist = sorted.length ? histReadings(sorted.map((b) => b.c), null, "yahoo", lastDay) : null;
@@ -430,6 +464,7 @@ async function section(items: BoardItem[], kind: "futures" | "fx", deps: Pick<De
       closedVol60: full ? realizedVol(full, 60, kind) : null,
       vol20Before: realizedVol(sorted.slice(0, -1), 20, kind),
       closedVol20Before: full ? realizedVol(full.slice(0, -1), 20, kind) : null,
+      ...(before ? { rollsJoined: logged.laid, withoutKept: before } : {}),
     };
   });
   const readAts = histories.filter((h) => h?.value).map((h) => h.at);
