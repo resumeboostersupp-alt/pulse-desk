@@ -13,6 +13,7 @@
 //   ?only=audit1&family=dropped-days[&history=1] sessions Yahoo's answer left out, against the line between their neighbours, and what they do to a move (pipeline10)
 //   ?only=audit1&family=e2e4&step=<step>         e2e4: opps-count&day=, ttm-corpus[&offset=&limit=], squeeze-sessions (e2e4/checks.server.ts)
 //   ?only=audit1&family=e2e6&step=<step>         e2e6: write-counts&day=, ttm-past-year[&offset=&limit=] (e2e6/checks.server.ts)
+//   ?only=audit1&family=e2e10&step=props-trace[&days=N]  e2e10: the Props ledger rows and kept board traced (e2e10/checks.server.ts)
 // Store reads only (no outside request), nothing written; reached only through the secret-guarded /api/collect, and run
 // by a person inside the database window. Each check is its own statement: one that fails (a timeout) is reported with
 // its error and the rest still run.
@@ -133,12 +134,14 @@ export async function runAudit1(sql: Sql, params: URLSearchParams): Promise<unkn
   // e2e9: the Futures tab's kept rolls on the two commodity direction records, the dividend payments the sources disagree
   // on inside a shown return, and the Kraken coins' 24-hour change worked again (e2e9/checks.server.ts).
   if (family === "e2e9") return (await import("../e2e9/checks.server.ts")).runE2e9(sql, params);
+  // e2e10: the Props ledger rows and the kept Props board traced end to end (e2e10/checks.server.ts).
+  if (family === "e2e10") return (await import("../e2e10/checks.server.ts")).runE2e10(sql, params);
   if (family === "gap") return (await import("../audit16/gap-recompute.server.ts")).readGapCheck(sql);
   if (family === "header") return (await import("../audit13/header-recompute.server.ts")).readHeaderChecks(sql, cleanSymbols(params.get("s") ?? "CCL,AAPL,NVDA,BRK-B,XOM"));
   if (family === "screener") {
     const { screenerAudit } = await import("../ratings2/screener-audit.server.ts");
     return screenerAudit(sql, { n: Number(params.get("n") ?? 50) || 50, symbols: cleanSymbols(params.get("s")) });
   }
-  if (!(FAMILIES as readonly string[]).includes(family)) return { ok: false, error: `family must be one of ${[...FAMILIES, "dividend-pairs", "dividend-gaps", "symbols", "screener", "dropped-days", "header", "rates", "value", "gap", "e2e4", "e2e6", "e2e9"].join(", ")}` };
+  if (!(FAMILIES as readonly string[]).includes(family)) return { ok: false, error: `family must be one of ${[...FAMILIES, "dividend-pairs", "dividend-gaps", "symbols", "screener", "dropped-days", "header", "rates", "value", "gap", "e2e4", "e2e6", "e2e9", "e2e10"].join(", ")}` };
   return runFamily(sql, family, { keep: Number(params.get("keep") ?? 8) || 8 });
 }
