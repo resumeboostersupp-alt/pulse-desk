@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-26",
+    title: "Data end to end, round 10: the Props page traced from source to screen, and every Props row keeps its kickoff",
+    changes: [
+      { kind: "data", text: "The hours before the game on each Props record row can now be read right: the exchange closes NFL player contracts 48 hours after kickoff, so the stored hours-left figure ran 48 hours long, and new rows also keep the kickoff itself." },
+      { kind: "data", text: "A read-only check now works the site's own Props chance again from the season record each row read, and the page's kept board the same way, so a fault between the box scores and the shown projection would show at once." },
+    ],
+  },
+  {
+    date: "2026-12-26",
     title: "Beat the price, round 3: every Props row also stores our chance re-centred on the stored sportsbook line, and receptions rows a count-model chance",
     changes: [
       { kind: "model", text: "Props lines now carry, beside our own chance, a version re-centred on the sportsbook line the site already stores (or, without one, on the game line's implied team points), written forward and judged against our own chance after the Super Bowl, so we will know whether sportsbook lines make our Props chance better." },
