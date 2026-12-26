@@ -177,3 +177,32 @@ test("the store read: the Weather rows of the window, the board and its inputs, 
   assert.ok(Math.abs(r.score.shown.crowd - r.score.all.crowd) < 1e-9 && Math.abs(r.score.shown.ours - r.score.all.ours) < 1e-9);
   assert.deepEqual([r.board.correction.agree, r.board.forecast.agree, r.board.rows.agree, r.board.rows.labelAgree], [1, 1, 6, 6]);
 });
+
+test("a refusal of a request the Weather board, the props book or the props gate sends through kalshi() is counted by its caller", async () => {
+  // audit27 2026-12-26: all three named callers ask Kalshi through odds.functions.ts kalshi(), which counted the request
+  // by caller (hostTurn) but wrote its refusal down without the caller, so refusedByCaller stayed [] whoever was refused
+  // (live /api/health?detail=1 at 14:01Z: a refusal at 08:33Z on "/markets?event_ticker&status", refusedByCaller []).
+  // audit25's test sent its request through bets-guard getJson, a path none of the three callers uses.
+  const pacer = await import("../exchange-pacer.ts");
+  const guard = await import("../bets-guard.ts");
+  const odds = await import("../odds.functions.ts");
+  pacer.forgetPacer();
+  guard.forgetRefusals();
+  const real = globalThis.fetch;
+  globalThis.fetch = (async () => new Response("{}", { status: 429, headers: { "content-type": "application/json" } })) as typeof fetch;
+  try {
+    await assert.rejects(odds.kalshi("/markets?limit=100&status=open&event_ticker=KXHIGHNY-26DEC27", "other", "weather board"), /Kalshi 429/);
+    guard.forgetRefusals();
+    // An untagged caller of the same shape: counted by shape only.
+    await assert.rejects(odds.kalshi("/markets?limit=200&status=open&event_ticker=KXCPI-26DEC"), /Kalshi 429/);
+    const k = pacer.sumCounts([pacer.keptCounts()], Date.now()).kalshi;
+    assert.deepEqual(k.refusedByPath, [{ share: "other", path: "/markets?event_ticker&status", n: 2 }]);
+    assert.deepEqual(k.refusedByCaller, [{ caller: "weather board", path: "/markets?event_ticker&status", n: 1 }]);
+    assert.deepEqual(k.dayByCaller, [{ caller: "weather board", path: "/markets?event_ticker&status", n: 1 }]);
+    assert.equal(k.refusedDay, 2);
+  } finally {
+    globalThis.fetch = real;
+    pacer.forgetPacer();
+    guard.forgetRefusals();
+  }
+});

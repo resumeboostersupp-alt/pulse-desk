@@ -27,3 +27,19 @@ It still fails when the rule it checks is broken (the fixed test, bets.server.ts
      AssertionError: ...markets?limit=100&tickers=K-NEVER
   B. the late group's order reversed (case when u.late ... then u.nl end desc, newest close first):
      AssertionError: ...markets?limit=100&tickers=K-NEVER
+
+audit27 upgrade 3: refusals of the named Kalshi callers through odds.functions.ts kalshi(), counted by caller
+The new test (src/lib/audit27/audit27.test.ts, last test) on main's odds.functions.ts, before the fix:
+✖ a refusal of a request the Weather board, the props book or the props gate sends through kalshi() is counted by its caller (468.994208ms)
+✖ a refusal of a request the Weather board, the props book or the props gate sends through kalshi() is counted by its caller (468.994208ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  + []
+  - [
+  -   {
+  -     caller: 'weather board',
+  -     n: 1,
+  -     path: '/markets?event_ticker&status'
+  -   }
+  - ]
+After the fix (noteRefused is passed the caller): pass.
