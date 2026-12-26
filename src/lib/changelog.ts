@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-26",
+    title: "Data audit, round 15: the Under $10 squeeze charts are read once per session after it settles, so the records stop leaving out half their rows or pricing mid-session",
+    changes: [
+      { kind: "data", text: "About half the Under $10 stocks were left out of the short-squeeze records each session because their chart was read a session early; each chart is now read once per session after the close, never mid-session, and the records wait for those reads." },
+      { kind: "fix", text: "The squeeze records no longer score an Under $10 stock on a price from the middle of the session (17 of 39 such rows on 12-24)." },
+      { kind: "fix", text: "Four deploy-check tests no longer fail on a busy or sleeping machine: the grading-share test runs on its own clock, the Senate and insider-cluster tests no longer time themselves on the wall clock, and the currency-rates test proves the table did not wait without a stopwatch." },
+    ],
+  },
+  {
+    date: "2026-12-26",
     title: "Data end to end, round 8: a gap is counted as closed only once two checks in a row miss it, and a browser alert fires once per gap",
     changes: [
       { kind: "data", text: "A price gap now counts as closed only after two checks in a row miss it, so one thin or late check no longer splits a lasting gap into pieces: the 103 newest cross-exchange gap spells were 10 gaps once a single missed or late check was bridged." },
