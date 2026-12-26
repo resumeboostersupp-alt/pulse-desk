@@ -304,10 +304,13 @@ async function collectCrowd(sql: Sql): Promise<string> {
     } catch { /* both silent this run */ }
     return out;
   })();
+  // e2e10 (register 2026-12-26-e2e10-props-hours-to-kickoff): Kalshi closes each player contract 48 hours after kickoff,
+  // so hoursLeft (to the close) is not the hours before the game; each row also stores the board's kickoff and the hours to it.
+  const { kickoffFields } = await import("@/lib/e2e10/props-trace");
   for (const game of props?.games ?? []) {
     for (const row of game.rows) {
       if (!soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
-      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, hoursLeft: hoursTo(row.closes!), b: sayFor("Props").b, priceAt: props?.readAt ?? null, throughWeek: props?.throughWeek ?? null, seasonAt: props?.seasonBuiltAt ?? null, seasonFrom: props?.seasonFrom ?? null, seasonMissing: props?.seasonBehind ? props.seasonBehind.missing : null, ...(inj.get(row.ticker) ?? { oursInj: null }), ...bookFields(book, row.ticker), ...countFields(count, row.ticker, row.stat), ...inj2Fields(inj2, row.ticker), ...roleFields(role, row.ticker) })]);
+      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, hoursLeft: hoursTo(row.closes!), ...kickoffFields(game.when, Date.now()), b: sayFor("Props").b, priceAt: props?.readAt ?? null, throughWeek: props?.throughWeek ?? null, seasonAt: props?.seasonBuiltAt ?? null, seasonFrom: props?.seasonFrom ?? null, seasonMissing: props?.seasonBehind ? props.seasonBehind.missing : null, ...(inj.get(row.ticker) ?? { oursInj: null }), ...bookFields(book, row.ticker), ...countFields(count, row.ticker, row.stat), ...inj2Fields(inj2, row.ticker), ...roleFields(role, row.ticker) })]);
     }
   }
   const politics = await loadPolitics().catch(() => null);
