@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-26",
+    title: "Buy signals, round 16: the SEC filing-list read keeps each company's industry code, stocks between $9.50 and $12.50 first, so the blank-check test can be labelled from the SEC's own code",
+    changes: [
+      { kind: "data", text: "The SEC filing-list read now keeps each company's SEC industry code, stocks between $9.50 and $12.50 first, so the blank-check test can label those listings from the SEC's own code instead of waiting for someone to open each stock's insider card." },
+    ],
+  },
+  {
+    date: "2026-12-26",
     title: "Buy signals, round 15: a new check lists every Screener stock between $9.50 and $12.50 with what the stored SEC records say, for a registered test before the blank-check rule is ever widened",
     changes: [
       { kind: "data", text: "A new check lists every Screener stock between $9.50 and $12.50 with what the site's stored SEC records say about it, so whether blank-check companies with ordinary names slip into the buy records can be measured on a registered test before any rule is widened." },
