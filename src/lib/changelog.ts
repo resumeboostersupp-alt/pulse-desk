@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-26",
+    title: "Data end to end, round 11: Politicians' trades take a disclosure's first price only from a finished trading day, and the lean sentence no longer contradicts itself",
+    changes: [
+      { kind: "fix", text: "Politicians' trades now take the first close after a disclosure only from a finished trading day; a few prices had been read while that day's market was still open (one was 0.4% off) and are read again." },
+      { kind: "fix", text: "On Politicians' trades, a sale with no upper amount (\"Over $1,000,000\") no longer marks the bought range as open-ended too." },
+      { kind: "fix", text: "The \"what recent trades point to\" sentence now says when dollars sold came from members who bought more overall (and the other way), instead of reading \"0 sellers\" beside an amount sold." },
+    ],
+  },
+  {
+    date: "2026-12-26",
     title: "Audit round 17: Kalshi requests from the grader and the Bitcoin quote are counted and paused like every other caller, and the settlement-day Weather record stays silent when the airport's newest report is too old",
     changes: [
       { kind: "fix", text: "When Kalshi turns down the request that grades the bet cards, or the new Bitcoin quote, the health page now counts it under that name and the site waits only as long as Kalshi asks." },
