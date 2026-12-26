@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-26",
+    title: "Data end to end, round 8: a gap is counted as closed only once two checks in a row miss it, and a browser alert fires once per gap",
+    changes: [
+      { kind: "data", text: "A price gap now counts as closed only after two checks in a row miss it, so one thin or late check no longer splits a lasting gap into pieces: the 103 newest cross-exchange gap spells were 10 gaps once a single missed or late check was bridged." },
+      { kind: "data", text: "The gap record's reading by rule shows the new rule as its own row from its first check, so its spells are never mixed with the old rule's." },
+      { kind: "fix", text: "The gaps page's browser alert no longer fires twice for a gap that one check missed and the next found again." },
+    ],
+  },
+  {
+    date: "2026-12-26",
     title: "Buy signals, round 13: blank-check companies trading near their trust cash are no longer read as buys in Opportunities, Best buys and the wide record, and each record lists what it left out",
     changes: [
       { kind: "fix", text: "Blank-check companies whose shares trade near the cash held in trust ($9.50 to $12.50) are no longer read as buys in Opportunities, Best buys and the wide forward record from the next written session, so those records stop grading a trust's interest as a signal; each record now lists the names it left out." },
