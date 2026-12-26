@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-26",
+    title: "Audit round 17: Kalshi requests from the grader and the Bitcoin quote are counted and paused like every other caller, and the settlement-day Weather record stays silent when the airport's newest report is too old",
+    changes: [
+      { kind: "fix", text: "When Kalshi turns down the request that grades the bet cards, or the new Bitcoin quote, the health page now counts it under that name and the site waits only as long as Kalshi asks." },
+      { kind: "data", text: "The settlement-day and observed-today Weather records now ignore an airport reading whose newest report is over 90 minutes old; on 12-26 a fetch six hours behind had given five station-hours a morning high." },
+      { kind: "data", text: "Re-graded 30 bet-card results by hand from Kalshi's own settled values, and all 11,182 graded Props, Weather and Economy rows by rule: no grade disagrees." },
+    ],
+  },
+  {
+    date: "2026-12-26",
     title: "Beat the price, round 5: NOAA's own station forecast as a registered Weather challenger (off until a dry read), and every Economy row says where its pick came from",
     changes: [
       { kind: "model", text: "The Weather tab's ranges now get, beside our own chance, the chance our same rule gives when centred on NOAA's own forecast for each settlement airport (read once a day from NOAA's public data, switched on after a dry read), so a registered record will say on March 15 whether NOAA's station forecast beats the centre we use today." },
