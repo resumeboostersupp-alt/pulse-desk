@@ -24,7 +24,7 @@ const city = (over: Partial<ObsCity> = {}): ObsCity => ({
   ],
   ...over,
 });
-const metar = (over: Partial<ObsMetar> = {}): ObsMetar => ({ station: "KBOS", dayStart, highF: 46, reports: 20, ...over });
+const metar = (over: Partial<ObsMetar> = {}): ObsMetar => ({ station: "KBOS", dayStart, highF: 46, latestAt: new Date(writeAt - 30 * 60_000).toISOString(), reports: 20, ...over });
 
 test("speaks on tomorrow's ranges with the shift moved toward today's observed miss", () => {
   const r = obsChallenger(city(), metar(), writeAt - 20 * 60_000, writeAt);

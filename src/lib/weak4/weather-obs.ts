@@ -18,9 +18,10 @@ export type ObsCity = {
   days: Array<{ day: string; ensemble: number | null; rows: Array<{ ticker: string; strike?: { type: string | null; floor: number | null; cap: number | null } }> }>;
 };
 /** What it reads of the stored METAR section (outside/metar.ts MetarRead). */
-export type ObsMetar = { station: string; dayStart: string; highF: number | null; reports: number };
+/** audit28 (register 2026-12-26-audit28-metar-newest-report-age): latestAt, the read's newest report for the station. */
+export type ObsMetar = { station: string; dayStart: string; highF: number | null; latestAt?: string | null; reports: number };
 
-export type ObsRow = { oursObs: number; obsHigh: number; todayBlend: number; shiftObs: number; obsAt: string };
+export type ObsRow = { oursObs: number; obsHigh: number; todayBlend: number; shiftObs: number; obsAt: string; obsLatestAt: string };
 export type ObsResult = { rows: Map<string, ObsRow>; why: string | null };
 
 const P = weak4ChallengerParams.weather;
@@ -38,6 +39,9 @@ export function obsChallenger(city: ObsCity, metar: ObsMetar | null, metarAt: nu
   if (!metar || metarAt == null || metar.highF == null) return none("no METAR read");
   if (metarAt > writeAt) return none("METAR read after the write");
   if (writeAt - metarAt > params.maxObsAgeMin * 60_000) return none("METAR read too old");
+  // audit28 (register 2026-12-26-audit28-metar-newest-report-age): the newest report, not only the read, within the limit.
+  const latest = metar.latestAt ? Date.parse(metar.latestAt) : NaN;
+  if (!Number.isFinite(latest) || writeAt - latest > params.maxObsAgeMin * 60_000) return none("METAR reports too old");
   if (metar.reports < params.minReports) return none("too few reports today");
   const today = standardDay(city.stdOffset, writeAt);
   // The stored read must be of today's climate day at the station (a read from before the day turned says nothing).
@@ -56,7 +60,7 @@ export function obsChallenger(city: ObsCity, metar: ObsMetar | null, metarAt: nu
     if (!row.strike) continue;
     const p = bucketChance(row.strike, [center], city.spread);
     if (p == null) continue;
-    rows.set(row.ticker, { oursObs: round(p, 6), obsHigh: metar.highF, todayBlend: round(todayDay.ensemble, 2), shiftObs: round(shiftObs, 3), obsAt: new Date(metarAt).toISOString() });
+    rows.set(row.ticker, { oursObs: round(p, 6), obsHigh: metar.highF, todayBlend: round(todayDay.ensemble, 2), shiftObs: round(shiftObs, 3), obsAt: new Date(metarAt).toISOString(), obsLatestAt: new Date(latest).toISOString() });
   }
   return { rows, why: rows.size ? null : "no range with a strike" };
 }

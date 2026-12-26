@@ -38,7 +38,7 @@ function city(over: Partial<SdayCity> = {}): SdayCity & { days: Array<{ day: str
     ...over,
   } as never;
 }
-const metar = (over: Partial<SdayMetar> = {}): SdayMetar => ({ station: "KBOS", dayStart: "2026-12-27T05:00:00.000Z", highF: 42.8, highAt: "2026-12-27T17:54:00Z", reports: 14, ...over });
+const metar = (over: Partial<SdayMetar> = {}): SdayMetar => ({ station: "KBOS", dayStart: "2026-12-27T05:00:00.000Z", highF: 42.8, highAt: "2026-12-27T17:54:00Z", latestAt: "2026-12-27T17:54:00Z", reports: 14, ...over });
 
 test("sdayChance: nothing below the observed high, the card's own chance above it, and a partition still adds to one", () => {
   const centre = 43, spread = 2, obs = 42.8;
@@ -224,7 +224,7 @@ test("Climate rows with no chance of our own say why, in the site's plain words"
 test("the wiring: the btc15 row spreads the quote, the step moved to the bets lane, the settlement-day step and record are declared", async () => {
   const ledger = code("../ledger.server.ts");
   const btc = ledger.slice(ledger.indexOf("async function collectBtc"), ledger.indexOf("async function collectNfl"));
-  assert.match(btc, /btcQuote\(\(url, ms\) => getJson\(url, ms\), pulse\.settle\)/);
+  assert.match(btc, /btcQuote\(\(url, ms\) => getJson\(url, ms, "other", "btc quote"\), pulse\.settle\)/);
   assert.match(btc, /secondsLeft: left, \.\.\.quote \}/);
   assert.match(btc, /catch/);
   // The step's note never carries kxWhy's words (a "failed" or "refused" note fails the whole step).

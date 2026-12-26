@@ -187,7 +187,7 @@ export type Outcome = "sent" | "refused" | "skipped";
  * whose it was (audit21's hourByPath rose with no way to pin it); the first two name themselves and the rest of the
  * shape is the cards' and every other untagged caller's.
  */
-export const CALLERS = ["weather board", "props book", "props gate"] as const;
+export const CALLERS = ["weather board", "props book", "props gate", "grade crowd", "btc quote"] as const;
 export type Caller = (typeof CALLERS)[number];
 
 /**
