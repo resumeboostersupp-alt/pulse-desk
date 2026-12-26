@@ -18,7 +18,7 @@ export const KEEP_RULES: Record<string, KeepRule> = {
   "forward-ledger": { now: "kept for good", proposed: "keep: every badge is graded from it" },
   "halts-history": { now: "kept for good (the estimates rows it copies are deleted after 60 days)", proposed: "keep" },
   "short-interest-history": { now: "kept for good (the kv copy keeps six reports)", proposed: "keep" },
-  "sec-filings": { now: "kept for good; the backfill stops at 400 MB", proposed: "keep filings since 2019; raise the cap only by owner decision" },
+  "sec-filings": { now: "kept for good; the backfill stops at 600 MB (raised from 400 MB by owner decision 2026-12-26)", proposed: "keep filings since 2019; raise the cap only by owner decision" },
   "insider-trades": { now: "kept for good", proposed: "keep" },
   "fails-to-deliver": { now: "kept for good; 12 months read", proposed: "keep; read further back only by owner decision" },
   "snapshots": { now: "kept for good; a row only when the content changed", proposed: "keep; review when past 200 MB" },

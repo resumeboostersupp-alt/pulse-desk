@@ -19,7 +19,7 @@ export const BACKFILL_KEY = "sec-filings-backfill";
 export const BACKFILL_PER_RUN = 30;
 /** A company whose list was read is asked again after this long (new filings come in through the daily readers). */
 const AGAIN_MS = 30 * 86_400_000;
-export const SIZE_CAP_BYTES = 400 * 1024 * 1024;
+export const SIZE_CAP_BYTES = 600 * 1024 * 1024;
 const CHUNK = 2000;
 
 /**
