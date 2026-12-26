@@ -7,6 +7,13 @@ export type Change = { kind: ChangeKind; text: string };
 export type Release = { date: string; title: string; changes: Change[] };
 
 export const CHANGELOG: Release[] = [
+  {
+    date: "2026-12-26",
+    title: "Beat the price, round 1: a full audit of where our own chances stand against the exchange price",
+    changes: [
+      { kind: "data", text: "A full audit of where our own chances stand against the exchange price says the Props gap sits almost entirely in rows where the price sees a bigger role than a player's own past games show, and that the Weather price already holds everything our forecast knows, so the next rounds go after role news and the forecast's centre first." },
+    ],
+  },
   { date: "2026-12-26", title: "The SEC filing history backfill resumes", changes: [{ kind: "data", text: "The SEC filing-list table may now grow to 600 MB instead of 400 MB, so the backfill of the listed companies' filing histories, which had stopped at the old cap, carries on at its usual pace." }] },
   {
     date: "2026-12-26",
