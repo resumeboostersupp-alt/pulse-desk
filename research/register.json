@@ -11253,6 +11253,28 @@
       "kill": "A record of D not written by its window's end is counted in the audit and the wait is removed; a Yahoo refusal pauses the step as before and the record is written at the 6-hour mark from the charts it has.",
       "costs": "No new request: the same at most 24 Yahoo charts a run, fewer on days with no session.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-26-audit26-squeeze-under10-chart-for-session' (amendment, running)."
+    },
+    {
+      "id": "2026-12-26-src6-props-exam-injury-site-read",
+      "registered": "2026-12-26",
+      "registeredAt": "2026-12-26T08:50Z",
+      "family": "src6-2026-12-26",
+      "amends": "2026-12-26-models8-props-gate-exam-reader",
+      "planItem": "Free sources round 6 of 10 (owner 2026-12-24: \"10 rounds of trying to add as many free sources as possible\"; focus 2026-12-25 G2, records graded right, and G4, figures correct end to end): src6 brief item 1. The props gate's exam weeks' injury lists are read by hand from the builder's machine (models8: scripts/props-exam-injuries.mjs, weeks 13 to 15 read 2026-12-26 07:37:16Z). This moves the weekly read into the site's own code, through the site's pacer, on the host it already reads.",
+      "change": [
+        "PROCEDURAL, SCORES NOTHING. Amendment (b) of 2026-12-26-models8-props-gate-exam-reader says the exam weeks' injury report is 'committed with its read time'. From this entry, a week may also come from the site's own read, kept in the site's store: the same file (nflverse injuries_2026.csv.gz, github.com release asset, CC BY 4.0), the same rows (season 2026, regular season, the week, report_status Out or Doubtful, the season file's team codes LA -> LAR and WAS -> WSH), the same 'week|team' lists sorted by name then status.",
+        "WHEN: the collector's 'nfl injury' step (no new step, no new host) reads the file at most once every 20 hours, and only when (1) kv props-gate-frozen exists and the read starts after its frozenAt, (2) the site's switch kv src6-exam-injuries is on, and (3) a regular-season week of 13 or later is complete on the NFL desk's own figures (every game of the week final, so the desk's current week is later) and not yet kept. In practice one read a week, after the week's last game.",
+        "APPEND-ONLY: kv props-exam-injuries keeps each week with the read that first added it (readAt, the file's Last-Modified when given, rows of that week in the file). A week is added only if the file holds at least one row of that week. A week already kept is never rewritten; a later read that differs for it is counted (team-weeks differing) and the old list kept.",
+        "THE UNION THE EXAM READER USES: weeks already committed by models8 (src/lib/props-exam/injuries-exam-2026.ts) come first and are never replaced; a week the commit does not hold is taken from the site's store. Where both hold a week, the reader reports how many team-weeks differ, and keeps the committed list.",
+        "The unit, the quote, the model, b, the weeks, the placebos, every pass bar and the judging dates are unchanged. The hand script stays as a fallback for a week the site has not read by the decision date."
+      ],
+      "why": "Every later exam week (16, 17, 18) otherwise needs a builder to download the file by hand and commit it, and a week nobody commits by the decision date is priced with the share-out off (amendment (b)). The site already reads the same file every 6 hours for the NFL desk; one more read a week, through the same pacer and pause, removes the hand step. What was seen before this entry: models8's committed lists' counts by week (13: 25 team-weeks, 74 players; 14: 26, 61; 15: 27, 68; statuses Out 191, Doubtful 12), its reader's code, and the NFL desk's loader code. No exam unit's quote, chance or outcome, and no 2026 injury row of week 16 or later.",
+      "expected": "EXPECTED ANSWER, written first: the dry route (mode=src6-exam-injuries&dry=1, one request, nothing stored) finds the file (200, gzip CSV), every complete exam week present, and for weeks 13 to 15 0 team-weeks differing from models8's committed lists (nflverse rewrites a week rarely after its games; at most 2 team-weeks differ if it did). Week 16, once complete, has 20 to 30 team-weeks and 50 to 90 players listed Out or Doubtful, like weeks 13 to 15. After the switch is on, the step reads once per completed week (weeks 16, 17, 18: three reads to the end of the regular season), and 0 exam units wait for a report more than 30 hours after their week's last game.",
+      "kill": "A refusal (403, 418, 429, 451, or a web page where the file was asked for) pauses github.com for a day for every nflverse reader (the existing shared pause) and this read never switches host or client. If the dry route finds more than 2 team-weeks differing for weeks 13 to 15, the switch is not turned on and the difference is listed for the models track.",
+      "costs": "One request of the season file (under 1 MB gzip, streamed) per completed week, at most one per 20 hours, through politeFetch on github.com (the 'nfl injury' step, lane bets, already declared). The dry route: one request.",
+      "display": "The Props page's gate line names the site's own read of the exam weeks' injury report (weeks kept, team-weeks and players listed), with the source and the read's age on hover. No figure of the gate's own changes.",
+      "multipleTesting": "Procedural: adds no tested part. The gate stays one test in the register's Benjamini-Hochberg family; m unchanged.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-26-src6-props-exam-injury-site-read' (procedural amendment, descriptive record)."
     }
   ]
 }
