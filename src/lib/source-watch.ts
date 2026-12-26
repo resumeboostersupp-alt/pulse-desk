@@ -537,6 +537,8 @@ export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   "feed:s1-rocketlaunch": 24,
   // Free sources round 2 (2026-12-25): MOS every 6 hours; a day and a half is four missed reads.
   "feed:s2-mos": 36,
+  // bp5 (2026-12-26): the blend's station bulletin once a UTC day; two days is one missed read.
+  "feed:bp5-nbm": 48,
   // etherscan1 (2026-12-20): gas and supply every 30 minutes, stablecoin mints every 3 hours (a day: the rule floor).
   "feed:s5-etherscan-chain": 24,
   "feed:s5-etherscan-stables": 24,
