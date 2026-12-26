@@ -197,6 +197,32 @@ def main(path):
                 after_inact["props-inj-late2 before T-90"] += 1
     out["rowsOfOursAfterInactives"] = dict(after_inact)
 
+    # 7. day to day: consecutive daily crowd rows of the same contract (the only stored series that spans news days)
+    pairs = 0
+    moved = 0
+    ours_with = 0
+    role_with = 0
+    role_pairs = 0
+    by_gap = Counter()
+    for t, v in crowd.items():
+        for a, b in zip(v, v[1:]):
+            if a[2] is None or b[2] is None or a[1] is None or b[1] is None:
+                continue
+            pairs += 1
+            dp = b[2] - a[2]
+            if abs(dp) < 0.05:
+                continue
+            moved += 1
+            sign = 1 if dp > 0 else -1
+            if sign * (b[1] - a[1]) >= 0.02:
+                ours_with += 1
+            if a[3] is not None and b[3] is not None:
+                role_pairs += 1
+                if sign * (b[3] - a[3]) >= 0.02:
+                    role_with += 1
+            by_gap[bucket_h((b[0] - a[0]).total_seconds() / 3600)] += 1
+    out["dayToDay"] = {"consecutivePairs": pairs, "priceMoved5c": moved, "oursMovedWithIt2c": ours_with, "rolePairs": role_pairs, "roleMovedWithIt2c": role_with, "gapBetweenRows": dict(by_gap)}
+
     # 6. the 12-26 CIN at IND case (Chase Brown out; Samaje Perine's rungs)
     perine = []
     for t, v in book.items():

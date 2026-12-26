@@ -276,7 +276,7 @@ test("the news writes are due right after inactives and once a day after a newer
 test("the crowd step stores the news fields on every Props row and the news rows after the crowd rows; the record is not graded", async () => {
   const ledger = code("../ledger.server.ts");
   const propsPush = ledger.match(/rows\.push\(\["crowd", row\.ticker, day, dueOf\(row\.closes!\), row\.crowd, JSON\.stringify\(\{ group: "Props",[^\n]*\n/)?.[0] ?? "";
-  assert.match(propsPush, /\.\.\.newsFields\(kickMs, writeAt, reportAt\) \}\)\]\);/, "the news fields close the Props row, after every earlier field");
+  assert.match(propsPush, /seasonBehind\.missing : null, \.\.\.newsFields\(kickMs, writeAt, reportAt\), \.\.\.\(inj\.get/, "the news fields sit before the challengers' fields, so each challenger's tail match holds");
   assert.match(ledger, /if \(slot\) news\.push\(\[bp7News\.kind, row\.ticker, slot,/);
   assert.match(ledger, /await writeEstimates\(sql, rows\);\s*if \(news\.length\) await writeEstimates\(sql, news\)\.catch\(\(\) => undefined\);/);
   assert.match(ledger, /reportAt = injAt;/);
