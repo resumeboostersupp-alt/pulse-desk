@@ -80,6 +80,8 @@ export type ExamInjDeps = { now?: number; fetch?: FetchLike };
 export async function refreshExamInjuries(sql: Sql, deps: ExamInjDeps = {}): Promise<string | null> {
   const now = deps.now ?? Date.now();
   try {
+    // The switch first: while it is off (the state until the dry read passes) a turn costs one kv read.
+    if ((await kvGet(sql, EXAM_INJ_SWITCH))?.on !== true) return null;
     const st = await state(sql, now);
     const due = dueRead({ now, ...st });
     if (!due.due) return null;
