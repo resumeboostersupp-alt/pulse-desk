@@ -1122,8 +1122,8 @@ function StockTable({ rows: given, leans, asOf, onTicker }: { rows: StockSum[]; 
               </td>
               <td className={`py-1.5 pr-2 text-right font-mono ${tone(s.net)}`}>{s.net > 0 ? `+${s.net}` : s.net}</td>
               <td className="whitespace-nowrap py-1.5 pr-2 text-right font-mono text-xs">
-                {s.buys ? <span className="block text-up">{rangeOf(s.buyFloor, s.buyCeil, s.openCeil)} bought</span> : null}
-                {s.sells ? <span className="block text-down">{rangeOf(s.sellFloor, s.sellCeil, s.openCeil)} sold</span> : null}
+                {s.buys ? <span className="block text-up">{rangeOf(s.buyFloor, s.buyCeil, s.buyOpen ?? s.openCeil)} bought</span> : null}
+                {s.sells ? <span className="block text-down">{rangeOf(s.sellFloor, s.sellCeil, s.sellOpen ?? s.openCeil)} sold</span> : null}
               </td>
               <td className="whitespace-nowrap py-1.5 pr-2 text-xs">{fmtDay(s.last)}</td>
               <td className="py-1.5 pr-2 text-xs">
@@ -1157,7 +1157,7 @@ function MostView({ s, onTicker }: { s: NonNullable<CongressSummaryLoad["summary
     <div className="mt-3">
       <p className="text-sm">
         In the last {w} days House members made public {plural(win.trades, "stock trade", "stock trades")}.{" "}
-        {top ? (by === "members" ? `The stock most members bought was ${top.ticker} (${plural(top.buyers.length, "member", "members")}).` : `The largest buying by amount range was in ${top.ticker} (${rangeOf(top.buyFloor, top.buyCeil, top.openCeil)}).`) : "None was a buy."} Context, not a signal: {verdictWord(congressTradesResults as Scored)} for buys, {verdictWord(congressSellsResults as Scored)} for sales.
+        {top ? (by === "members" ? `The stock most members bought was ${top.ticker} (${plural(top.buyers.length, "member", "members")}).` : `The largest buying by amount range was in ${top.ticker} (${rangeOf(top.buyFloor, top.buyCeil, top.buyOpen ?? top.openCeil)}).`) : "None was a buy."} Context, not a signal: {verdictWord(congressTradesResults as Scored)} for buys, {verdictWord(congressSellsResults as Scored)} for sales.
       </p>
       <SplitLine split={win.split} />
       <div className="mt-2 flex flex-wrap gap-2 text-xs">
@@ -1191,7 +1191,7 @@ function MostView({ s, onTicker }: { s: NonNullable<CongressSummaryLoad["summary
                       <button type="button" className="cell-tap font-mono underline decoration-dotted" onClick={() => onTicker(r.ticker)}>
                         {r.ticker}
                       </button>{" "}
-                      <span className="text-xs text-muted">{r.asset}</span> · {plural(people.length, "member", "members")} · {k === "bought" ? rangeOf(r.buyFloor, r.buyCeil, r.openCeil) : rangeOf(r.sellFloor, r.sellCeil, r.openCeil)}
+                      <span className="text-xs text-muted">{r.asset}</span> · {plural(people.length, "member", "members")} · {k === "bought" ? rangeOf(r.buyFloor, r.buyCeil, r.buyOpen ?? r.openCeil) : rangeOf(r.sellFloor, r.sellCeil, r.sellOpen ?? r.openCeil)}
                       <span className="block text-xs text-muted">
                         <Names list={people} max={3} />
                       </span>

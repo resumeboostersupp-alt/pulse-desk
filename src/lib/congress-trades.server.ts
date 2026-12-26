@@ -338,17 +338,36 @@ export async function collectCongressTrades(sql: Sql, opts: CollectOptions = {})
   return `congress trades: ${notes.join("; ") || "nothing due"}`;
 }
 
+/** e2e11: a daily series without its bars dated `today` (New York) or later: Yahoo's spark carries the running session as a bar. */
+export function finishedSessions<T extends { days: string[]; closes: number[] }>(s: T, today: string): { days: string[]; closes: number[] } {
+  const keep = s.days.findIndex((d) => d >= today);
+  return keep < 0 ? s : { days: s.days.slice(0, keep), closes: s.closes.slice(0, keep) };
+}
+
+/** e2e11: rows whose disclosure-day price was read on or before that day (a running price), cleared so the next run reads the close. */
+export const SAME_DAY_PRICE_SQL = `px_disclosed_at is not null and px_disclosed_day is not null and (px_disclosed_at at time zone 'America/New_York')::date <= px_disclosed_day`;
+
 /** Fills px_trade, spy_trade, px_disclosed and spy_disclosed for trades with a ticker and no price yet. */
 async function priceTrades(sql: Sql, sparkImpl: Spark | undefined, now: () => number): Promise<string> {
   const rows = await sql<{ y: unknown }>`select key as y from kv where key = any(${YAHOO_REFUSAL_KEYS}::text[]) and at > now() - interval '1 day'`.catch(() => [] as Array<{ y: unknown }>);
   if (rows.length) return `prices paused (a Yahoo refusal is on record within the day: ${rows.map((r) => String(r.y)).join(", ")})`;
   const spyNote = await fillSpyTrade(sql, sparkImpl, now);
+  // e2e11: Yahoo's daily spark carries today's running bar, so a row priced during its entry day's session stored the
+  // live price as "the first close after the disclosure" (live 12-26: SPGI's Dec 8 close stored 476.71, the scan's
+  // 478.61). Those rows are read again: a price stamped on or before its own day is cleared, and only finished days
+  // (before today in New York) are taken below. Display fields only: the forward record (fwd) has its own entry rule.
+  const redo = await sql<{ n: number }>`
+    with r as (update congress_trades set px_disclosed = null, px_disclosed_day = null, spy_disclosed = null, px_disclosed_at = null, priced_at = null
+      where px_disclosed_at is not null and px_disclosed_day is not null and (px_disclosed_at at time zone 'America/New_York')::date <= px_disclosed_day
+      returning 1) select count(*)::int as n from r`.catch(() => [{ n: 0 }]); // the where clause is SAME_DAY_PRICE_SQL
+  const redone = Number(redo[0]?.n ?? 0);
   const todo = await sql<{ ticker: string }>`
     select ticker from congress_trades
     where ticker is not null and asset_type in ('stock', 'option', 'fund') and (px_trade is null or px_disclosed is null or (spy_trade is null and tx_date is not null))
       and (priced_at is null or priced_at < now() - interval '1 day') and filing_date > now() - interval '700 days'
     group by ticker order by max(filing_date) desc limit ${PRICE_SYMBOLS}`;
-  if (!todo.length) return `${spyNote}prices: none due`;
+  const redoNote = redone ? `re-reading ${redone} prices taken before their day's close; ` : "";
+  if (!todo.length) return `${spyNote}${redoNote}prices: none due`;
   const spark: Spark = sparkImpl ?? (async (s, r) => (await import("./cheap-forward.server.ts")).sparkSeries(s, r));
   const yahoo = (t: string) => t.replace(/\./g, "-");
   const symbols = todo.map((t) => yahoo(t.ticker));
@@ -361,8 +380,11 @@ async function priceTrades(sql: Sql, sparkImpl: Spark | undefined, now: () => nu
     throw e;
   }
   const spy = series.get("SPY") ?? null;
-  const closeOn = (s: { days: string[]; closes: number[] } | null | undefined, day: string | null, after = false): { day: string; close: number } | null => {
-    if (!s || !day) return null;
+  const today = nyDay(now());
+  const closeOn = (s0: { days: string[]; closes: number[] } | null | undefined, day: string | null, after = false): { day: string; close: number } | null => {
+    if (!s0 || !day) return null;
+    // Finished sessions only: today's bar is a running price until the close (e2e11).
+    const s = finishedSessions(s0, today);
     if (after) {
       const i = s.days.findIndex((d) => d >= day);
       return i >= 0 ? { day: s.days[i], close: s.closes[i] } : null;
@@ -387,7 +409,7 @@ async function priceTrades(sql: Sql, sparkImpl: Spark | undefined, now: () => nu
       if (pt || pd) priced++;
     }
   }
-  return `${spyNote}prices: ${priced} trades priced over ${todo.length} tickers`;
+  return `${spyNote}${redoNote}prices: ${priced} trades priced over ${todo.length} tickers`;
 }
 
 /**
