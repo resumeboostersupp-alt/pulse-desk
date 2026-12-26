@@ -263,6 +263,10 @@ export async function collectNflInjury(sql: Sql, deps: InjuryDeps = {}): Promise
     if (r) notes.push(r);
     const l = room(28_000) ? await refreshLastSeason(sql, core.season, now, deps.fetch) : null;
     if (l) notes.push(l);
+    // src6 (register 2026-12-26-src6-props-exam-injury-site-read): the props gate's exam weeks' injury lists, one read
+    // a completed week, after the freeze and with its switch on (src6/exam-injuries.server.ts); append-only.
+    const x = room(33_000) ? await (await import("./src6/exam-injuries.server.ts")).refreshExamInjuries(sql, { now, fetch: deps.fetch }) : null;
+    if (x) notes.push(x);
     st = await readStored(sql, core.season);
     // The practice trail: one step per player and New York day, from each new read of the injury report.
     const readAt = st.reportRead?.at ?? st.coreAt;

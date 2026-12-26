@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { ReadAt } from "@/components/ui/read-at";
 import { loadPropsStored, type PropsBookPair, type PropsStored } from "@/lib/props-book.functions";
 import { propsGate } from "@/lib/props-gate-results";
+import { weeksWords } from "@/lib/src6/exam-injuries";
 import { propsSportsbookLine } from "@/lib/props-sportsbook-line-results";
 import { Fold } from "@/components/ui/fold";
 import { PhoneList } from "@/components/ui/phone-list";
@@ -247,6 +248,14 @@ export function PropsBook({ className = "" }: { className?: string }) {
                 </>
               ) : null}
               . {whole(gate.counts.t6AfterGameDay)} have a quote time that falls after the game's own date, which the test counts as a warning. Exam weeks are {gate.frozen ? `open: a model and b (${fig(gate.frozen.b)}) were frozen ${stamp(gate.frozen.frozenAt)}` : "closed: they are not read until a model and b are frozen"}.
+              {stored.examInjuries ? (
+                <>
+                  {" "}
+                  <span title={`${stored.examInjuries.source}. Read by the site itself once each exam week's games are over, only after the freeze; a week once kept is never rewritten${stored.examInjuries.differing ? ` (a later read differed on ${whole(stored.examInjuries.differing)} team-weeks; the first copy is kept)` : ""}. Lists committed by hand for a week come first.`}>
+                    Exam weeks' injury report read for week{stored.examInjuries.weeks.length === 1 ? "" : "s"} {weeksWords(stored.examInjuries.weeks)}: {whole(stored.examInjuries.players)} players listed out or doubtful across {whole(stored.examInjuries.teamWeeks)} team-weeks (<ReadAt at={stored.examInjuries.asOf} />).
+                  </span>
+                </>
+              ) : null}
             </span>
           </p>
           {(gate.byPhase.length > 0 || gate.byWeekStat.length > 0) && (
