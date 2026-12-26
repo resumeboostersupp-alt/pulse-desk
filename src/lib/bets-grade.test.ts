@@ -77,7 +77,10 @@ test("gradeBets keeps a check row for every market it asked, with what the excha
 test("the grading queue: never asked first, then the longest ago; pending waits an hour, open six hours", async () => {
   const { sql, server, mark, check } = await grading();
   await mark("kalshi", "K-NEVER", hoursAgo(5));
-  await mark("kalshi", "K-OLDASK", hoursAgo(50));
+  // audit27 2026-12-26: K-OLDASK's close is the oldest by hours, not by the milliseconds between two hoursAgo(50)
+  // calls. K-PEND-DUE is late too, and with both at hoursAgo(50) the two closes fell in the same millisecond in about
+  // one run in seven (fast inserts), the tie went to K-PEND-DUE and the first assertion failed (preship 12-26).
+  await mark("kalshi", "K-OLDASK", hoursAgo(60));
   await check("kalshi", "K-OLDASK", hoursAgo(4), "missing");
   await mark("kalshi", "K-PEND-RECENT", hoursAgo(50));
   await check("kalshi", "K-PEND-RECENT", hoursAgo(0.5), "pending");
