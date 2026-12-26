@@ -153,6 +153,10 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=src5-event-candles-probe&dry=1  at most 3 Kalshi event-candle requests compared with the gate's
 //                                                  frozen rungs, nothing stored (register 2026-12-25-src5-event-candles-same-quote).
 //   /api/jobs?mode=src5-event-candles-on|off      the freezer's event-candle switch (off until that probe passes).
+//   /api/jobs?mode=models7-gate-freeze&dry=1|&write=1  prediction models round 7: the props gate's model and b, fitted on
+//                                                  the LEARN units only (register 2026-12-25-models7-props-gate-freeze-trigger);
+//                                                  dry=1 prints b, n and the hash and stores nothing; write=1 keeps kv
+//                                                  props-gate-frozen once and refuses if it exists. This site's store only.
 //   /api/jobs?mode=src1-probe&dry=1             free sources round 1: one read of each new source (Chicago Fed labour
 //                                                  table, Sleeper's add list, RocketLaunch.Live's next five), parsed and
 //                                                  printed, nothing stored; database window only (src1.server.ts).
@@ -1008,6 +1012,17 @@ export const Route = createFileRoute("/api/jobs")({
               return Response.json(await m.probeEventCandles(sql), { headers });
             }
             return Response.json(await m.setEventCandles(sql, modeArg === "src5-event-candles-on"), { headers });
+          }
+          if (modeArg === "models7-gate-freeze") {
+            // Prediction models round 7 (2026-12-25): the one-time freeze of the props gate's model and b (models7/freeze.server.ts).
+            // Reads this site's store only; write=1 is the WRITE that opens the gate's exam weeks. Inside the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const write = params.get("write") === "1";
+            if (!write && params.get("dry") !== "1") return Response.json({ ok: false, note: "dry=1 (stores nothing) or write=1 (keeps kv props-gate-frozen once)" }, { status: 400 });
+            const [{ getSql }, { gateFreeze }] = await Promise.all([import("@/lib/db"), import("@/lib/models7/freeze.server")]);
+            const out = await gateFreeze(await getSql(), { write });
+            return Response.json(out, { status: out.ok ? 200 : 409, headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "src1-probe" || modeArg === "src1-on" || modeArg === "src1-off") {
             // Free sources round 1 (2026-12-24): the dry probe reads each new host once and stores nothing; the switch
