@@ -170,6 +170,14 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  by week and stat, built, priced, waiting for an injury report and left out by
 //                                                  reason, placebo coverage, the freezer's pace, one hash over every chance
 //                                                  (register 2026-12-26-models8-props-gate-exam-reader). Scores nothing.
+//   /api/jobs?mode=algo1-dry                     the learning engine round 1: read only. One night's history scan printed in
+//                                                  full (gap table, calibration, top-10 weakness cells, drift flags, the
+//                                                  candidate search and its proposals); writes nothing.
+//   /api/jobs?mode=algo1-run                     the engine's nightly write (no workflow yet): one algo_nightly row and the
+//                                                  proposals upserted, once a UTC night, only when kv algo-engine is on.
+//   /api/jobs?mode=algo1-check                   read only, counts only: nights stored, the newest night's counts,
+//                                                  proposals by status, the switch.
+//   /api/jobs?mode=algo-engine-on|algo-engine-off  the engine's switch (off by default).
 //   /api/jobs?mode=bp-scoreboard[&group=Props]    beat the price round 2: read only. The site's own shown chance against the price
 //                                                  per group (first crowd row per contract, graded): Brier, log loss, the gap
 //                                                  with its day-clustered interval and t, the Murphy split, halves, and cuts by
@@ -1097,6 +1105,20 @@ export const Route = createFileRoute("/api/jobs")({
               return Response.json(await m.bp5NbmDry(sql), noStore);
             }
             return Response.json(await m.setBp5NbmMode(sql, modeArg === "bp5-nbm-on"), noStore);
+          }
+          if (modeArg === "algo1-dry" || modeArg === "algo1-run" || modeArg === "algo1-check" || modeArg === "algo-engine-on" || modeArg === "algo-engine-off") {
+            // The learning engine, round 1 (2026-12-26, algo1/): reads this site's store only. The dry scan and the check
+            // write nothing; the nightly run writes its own two tables only when the switch is on. Inside the database
+            // window only. It proposes; it changes no chance, pick, page or register entry.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/algo1/engine.server")]);
+            const sql = await getSql();
+            const noStore = { headers: { "cache-control": "no-store" } };
+            if (modeArg === "algo1-dry") return Response.json(await m.algo1Dry(sql), noStore);
+            if (modeArg === "algo1-run") return Response.json(await m.algo1Run(sql), noStore);
+            if (modeArg === "algo1-check") return Response.json(await m.algo1Check(sql), noStore);
+            return Response.json(await m.setAlgoEngine(sql, modeArg === "algo-engine-on"), noStore);
           }
           if (modeArg === "bp-scoreboard" || modeArg === "bp2-check") {
             // Beat the price round 2 (2026-12-26): read-only routes (bp2/scoreboard.server.ts). This site's store only,
