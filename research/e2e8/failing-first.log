@@ -1,0 +1,35 @@
+# e2e8 failing-first: src/lib/e2e8/e2e8.test.ts run on refs/remotes/origin/main b0389344 with only the new e2e8 modules copied in and recordGaps given the export keyword (so main's 50-minute rule is what runs). 6 of 8 fail; the 2 that pass test new pure helpers only.
+✔ the rule in checks: one missed check continues a spell, two end it; a check that wrote no row is not a miss (1.303958ms)
+✖ the per-rule reading gets the two-missed rule from its first deployed check, with no transition window (0.858208ms)
+✖ e2e7's spells table shows the new rule as its own row, with no restarts and the outages it bridged (3.079375ms)
+✖ browser alerts: a gap one look misses is remembered, so it does not alert again; a new spell does (1.808958ms)
+✔ the gaps page's close words: two checks in a row, and the week's mix until a week after the start (0.14975ms)
+✖ recordGaps: a gap missed by one check keeps its spell, by two starts a new one, and an outage with no check rows keeps it (4201.363ms)
+✖ recordGaps: five hours with no check row is not a miss (the spell runs on), and gapLog closes only after two missed checks (1972.024958ms)
+✖ the related check: one missed related check keeps the spell, two start a new one (2757.906833ms)
+ℹ tests 8
+ℹ pass 2
+ℹ fail 6
+✖ the per-rule reading gets the two-missed rule from its first deployed check, with no transition window (0.858208ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+    actual: 'in transition',
+    expected: '2026-12-25-e2e8-gap-spell-two-missed',
+✖ e2e7's spells table shows the new rule as its own row, with no restarts and the outages it bridged (3.079375ms)
+  AssertionError [ERR_ASSERTION]: ["2026-12-25-audit22-gap-record-at-100"]
+    actual: undefined,
+    expected: true,
+✖ browser alerts: a gap one look misses is remembered, so it does not alert again; a new spell does (1.808958ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /const \{ fresh, next \} = freshGaps\(parseSeen\(raw, now\), log\.rows, alert\.min, now\);/. Input:
+    expected: /const \{ fresh, next \} = freshGaps\(parseSeen\(raw, now\), log\.rows, alert\.min, now\);/,
+✖ recordGaps: a gap missed by one check keeps its spell, by two starts a new one, and an outage with no check rows keeps it (4201.363ms)
+  AssertionError [ERR_ASSERTION]: one missed check keeps the spell
+    actual: 1,
+    expected: 4,
+✖ recordGaps: five hours with no check row is not a miss (the spell runs on), and gapLog closes only after two missed checks (1972.024958ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+    actual: [ 1, 2 ],
+    expected: [ 3, 1 ],
+✖ the related check: one missed related check keeps the spell, two start a new one (2757.906833ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+    actual: [ [ 'related|field-yes|polymarket|8', 1 ], [ 'related|field-yes|polymarket|8', 1 ], [ 'related|field-yes|polymarket|9', 1 ], [ 'related|field-yes|polymarket|9', 1 ] ],
+    expected: [ [ 'related|field-yes|polymarket|8', 1 ], [ 'related|field-yes|polymarket|8', 1 ], [ 'related|field-yes|polymarket|9', 2 ] ],

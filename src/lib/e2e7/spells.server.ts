@@ -3,6 +3,7 @@
 // gap_checks (each check's time and count) and the collector's run notes (how many Kalshi books each check read).
 import type { Sql } from "../db.ts";
 import { booksOfNote, spellTable, spellsNote, type GapCheck, type KeyedSpell } from "./spells.ts";
+import { gapRulesNow } from "../e2e8/spell-rule.server.ts";
 
 export async function readSpells(sql: Sql, opts: { since?: string | null } = {}): Promise<{ at: string; since: string | null; note: string } & ReturnType<typeof spellTable>> {
   const since = opts.since && /^\d{4}-\d{2}-\d{2}(T[\d:]+Z)?$/.test(opts.since) ? opts.since : null;
@@ -23,6 +24,7 @@ export async function readSpells(sql: Sql, opts: { since?: string | null } = {})
     while (j < notes.length && notes[j].t < c.at) j++;
     if (j < notes.length && notes[j].t - c.at < 5 * 60_000) c.books = notes[j].books;
   }
-  const table = spellTable(spells, checks);
+  // e2e8: spells first seen from the two-missed rule's first check are their own rule row.
+  const table = spellTable(spells, checks, await gapRulesNow(sql));
   return { at: new Date().toISOString(), since, note: spellsNote(table), ...table };
 }

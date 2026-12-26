@@ -14,9 +14,10 @@
 // The joined reading puts the pieces of one key back together across at most JOIN_MAX_MISSED missed checks, and reads
 // the registered word (median of 30 minutes over at least 30 spells) on the joined spells, beside the raw one. Nothing
 // stored is changed; the registered reading stays the reading of record.
-import { LASTING, readingOf, ruleOf, type Spell } from "../audit23/gap-eras.ts";
+import { GAP_RULES, LASTING, readingOf, ruleOf, type GapRule, type Spell } from "../audit23/gap-eras.ts";
+import { bridgesOutage } from "../e2e8/spell-rule.ts";
 
-/** bets.server.ts SPELL_MINUTES (a test checks the two agree). */
+/** The old rule's span (bets.server.ts SPELL_MINUTES until e2e8, register 2026-12-25-e2e8-gap-spell-two-missed: from its first deployed check a spell ends after two missed checks, and those spells are their own rule row). */
 export const SPELL_MINUTES = 50;
 /** Pieces of one key are joined across at most this many checks that did not see it. */
 export const JOIN_MAX_MISSED = 1;
@@ -139,18 +140,21 @@ export type SpellRow = {
   /** Every spell's end: restarted after a thin missed check, after a missed check whose Kalshi books were read short. */
   ends: Record<End, number>; restartedThin: number; restartedShortBooks: number;
   raw: { medianMinutes: number | null; word: "lasting" | "fleeting"; tooFew: boolean };
+  /** e2e8: spells that span a stretch of over 90 minutes with no check (an outage the two-missed rule bridges). */
+  bridgedOutage: number;
   joined: { spells: number; seenOnce: number; medianMinutes: number | null; word: "lasting" | "fleeting"; tooFew: boolean };
 };
 
 /** The per-rule table: raw and joined readings side by side (a joined spell keeps the rule of its first piece). */
-export function spellTable(spells: readonly KeyedSpell[], checks: readonly GapCheck[]): { cadence: Cadence; rows: SpellRow[]; bar: typeof LASTING } {
+export function spellTable(spells: readonly KeyedSpell[], checks: readonly GapCheck[], rules: readonly GapRule[] = GAP_RULES): { cadence: Cadence; rows: SpellRow[]; bar: typeof LASTING } {
   const sorted = [...checks].sort((a, b) => a.at - b.at);
   const thin = thinChecks(sorted);
   const classified = classify(spells, sorted);
+  const ats = sorted.map((c) => c.at);
   const joined = joinSpells(classified);
   const groups = new Map<string, { source: string; kind: string; rule: string; raw: Classified[]; joined: KeyedSpell[] }>();
   const group = (s: KeyedSpell) => {
-    const rule = ruleOf(s).rule;
+    const rule = ruleOf(s, rules).rule;
     const k = `${s.source}|${s.kind}|${rule}`;
     const g = groups.get(k) ?? { source: s.source, kind: s.kind, rule, raw: [], joined: [] };
     groups.set(k, g);
@@ -178,6 +182,7 @@ export function spellTable(spells: readonly KeyedSpell[], checks: readonly GapCh
         restartedThin: restarted.filter((s) => s.missed.some((i) => thin.has(i))).length,
         restartedShortBooks: restarted.filter((s) => s.missed.some((i) => { const b = sorted[i]?.books; return b != null && b.read < b.wanted; })).length,
         raw: { medianMinutes: r.medianMinutes, word: r.word, tooFew: r.tooFew },
+        bridgedOutage: g.raw.filter((s) => bridgesOutage(s.firstSeen, s.lastSeen, ats)).length,
         joined: { spells: j.spells, seenOnce: g.joined.filter((s) => s.checks <= 1).length, medianMinutes: j.medianMinutes, word: j.word, tooFew: j.tooFew },
       };
     });
@@ -193,9 +198,9 @@ export function booksOfNote(note: string): { read: number; wanted: number } | nu
 /** One line for the route. */
 export function spellsNote(t: ReturnType<typeof spellTable>): string {
   const c = t.cadence;
-  const head = `${c.checks} gap checks, median ${c.medianMinutes ?? "?"} min apart, ${c.over} gaps over ${SPELL_MINUTES} min (each ends every open spell), ${c.thin} thin, ${c.shortBooks} with Kalshi books read short`;
+  const head = `${c.checks} gap checks, median ${c.medianMinutes ?? "?"} min apart, ${c.over} gaps over ${SPELL_MINUTES} min (each ended every open spell before the two-missed rule), ${c.thin} thin, ${c.shortBooks} with Kalshi books read short`;
   const rows = t.rows
     .filter((r) => r.source === "gaps" && r.kind === "cross")
-    .map((r) => `${r.rule}: ${r.spells} spells, ${r.seenOnce} seen once (${r.seenOnceOpen} open at the last check, ${r.seenOnceRestarted} restarted, ${r.seenOnceEnded} ended), median ${r.raw.medianMinutes ?? "?"} min ${r.raw.word}; joined ${r.joined.spells}, median ${r.joined.medianMinutes ?? "?"} min ${r.joined.word}`);
+    .map((r) => `${r.rule}: ${r.spells} spells, ${r.seenOnce} seen once (${r.seenOnceOpen} open at the last check, ${r.seenOnceRestarted} restarted, ${r.seenOnceEnded} ended), median ${r.raw.medianMinutes ?? "?"} min ${r.raw.word}${r.bridgedOutage ? `, ${r.bridgedOutage} across an outage` : ""}; joined ${r.joined.spells}, median ${r.joined.medianMinutes ?? "?"} min ${r.joined.word}`);
   return [head, ...rows].join("; ");
 }
