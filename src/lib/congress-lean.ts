@@ -262,8 +262,10 @@ export function leanShort(s: Pick<StockLean, "lean" | "buyers" | "sellers">): st
 /** "Members are buying: 5 buyers, 0 sellers in 90 days (3 buyers in the last 30), about $180K–$650K bought, newest disclosure Dec 7". */
 export function leanWords(s: Pick<StockLean, "lean" | "buyers" | "sellers" | "buyers30" | "sellers30" | "buyLo" | "buyHi" | "sellLo" | "sellHi" | "newest">, thisYear?: number | null): string {
   const money: string[] = [];
-  if (s.buyHi > 0) money.push(`about ${usdRange(s.buyLo, s.buyHi)} bought`);
-  if (s.sellHi > 0) money.push(`${s.buyHi > 0 ? "" : "about "}${usdRange(s.sellLo, s.sellHi)} sold`);
+  // e2e11: a member counts once, on the side of their net dollars, so "0 sellers" can sit beside dollars sold (live 12-26:
+  // DELL, META, CAT on the bought list); the words then say whose sales they were.
+  if (s.buyHi > 0) money.push(`about ${usdRange(s.buyLo, s.buyHi)} bought${s.buyers === 0 ? " by members who sold more" : ""}`);
+  if (s.sellHi > 0) money.push(`${s.buyHi > 0 ? "" : "about "}${usdRange(s.sellLo, s.sellHi)} sold${s.sellers === 0 ? " by members who bought more" : ""}`);
   const last30 = [s.buyers30 ? count(s.buyers30, "buyer", "buyers") : "", s.sellers30 ? count(s.sellers30, "seller", "sellers") : ""].filter(Boolean).join(", ");
   return `${LEAD[s.lean]}: ${count(s.buyers, "buyer", "buyers")}, ${count(s.sellers, "seller", "sellers")} in ${LEAN_WINDOW} days (${last30 ? `${last30} in the last ${LEAN_RECENT}` : `none in the last ${LEAN_RECENT}`})${money.length ? `, ${money.join(", ")}` : ""}, newest disclosure ${fmtDay(s.newest, thisYear ?? Number(s.newest.slice(0, 4)))}`;
 }

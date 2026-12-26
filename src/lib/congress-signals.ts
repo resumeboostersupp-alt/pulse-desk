@@ -181,8 +181,11 @@ export type StockSum = {
   /** High ends of the amount ranges, summed ("Over ..." ranges add their low end: the ceiling is then open). */
   buyCeil: number;
   sellCeil: number;
-  /** Some range had no high end ("Over $50,000,000"), so the ceiling is open. */
+  /** Some range had no high end ("Over $50,000,000"), so the ceiling is open (either side; kept for older callers). */
   openCeil: boolean;
+  /** e2e11: the same, per side, so a sale's open range never marks the bought range open (and the other way). */
+  buyOpen: boolean;
+  sellOpen: boolean;
   last: string;
   overlap: number;
   cluster: Cluster | null;
@@ -194,9 +197,10 @@ export function stockSums(trades: Trade[], since: string | null = null): StockSu
   for (const t of trades) {
     if (!t.ticker || (since && t.disclosed < since)) continue;
     if (!isBuy(t) && !isSell(t)) continue;
-    const cur = by.get(t.ticker) ?? { ticker: t.ticker, asset: t.asset, sector: t.sector, buys: 0, sells: 0, buyers: [], sellers: [], net: 0, buyFloor: 0, sellFloor: 0, buyCeil: 0, sellCeil: 0, openCeil: false, last: t.disclosed, overlap: 0, cluster: null, b: new Set(), s: new Set(), names: new Map() };
+    const cur = by.get(t.ticker) ?? { ticker: t.ticker, asset: t.asset, sector: t.sector, buys: 0, sells: 0, buyers: [], sellers: [], net: 0, buyFloor: 0, sellFloor: 0, buyCeil: 0, sellCeil: 0, openCeil: false, buyOpen: false, sellOpen: false, last: t.disclosed, overlap: 0, cluster: null, b: new Set(), s: new Set(), names: new Map() };
     const hi = t.amountHi ?? t.amountLo ?? 0;
-    if (t.amountHi == null && t.amountLo != null && t.amountLo > 1_000_000) cur.openCeil = true;
+    const open = t.amountHi == null && t.amountLo != null && t.amountLo > 1_000_000;
+    if (open) cur.openCeil = true;
     const k = memberKey(t);
     cur.names.set(k, `${t.member} (${t.party})`);
     if (isBuy(t)) {
@@ -204,11 +208,13 @@ export function stockSums(trades: Trade[], since: string | null = null): StockSu
       cur.b.add(k);
       cur.buyFloor += t.amountLo ?? 0;
       cur.buyCeil += hi;
+      if (open) cur.buyOpen = true;
     } else {
       cur.sells++;
       cur.s.add(k);
       cur.sellFloor += t.amountLo ?? 0;
       cur.sellCeil += hi;
+      if (open) cur.sellOpen = true;
     }
     if (t.overlap) cur.overlap++;
     if (t.disclosed > cur.last) cur.last = t.disclosed;
