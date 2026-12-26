@@ -4,6 +4,7 @@
 // per instance, and never on a call that must leave the database alone (`db: false`). Nothing here asks an outside host.
 import { addSamples, type DaySamples } from "./coin-day-base.ts";
 import { tickWindowOpen } from "../tick-window.ts";
+import { hostDefer } from "../stored-answer.server.ts";
 
 export const COIN_SAMPLES_KEY = "coin-day-samples:v1";
 const SYNC_MS = 10 * 60_000;
@@ -39,6 +40,10 @@ export function syncCoinSamples(now: number, opts: { db: boolean; sqlOf?: () => 
       syncing = null;
     }
   })();
+  // e2e9: the board calls this without waiting (nothing on the answer's path waits on the database), so on a serverless
+  // host the merge and write could be cut off when the answer is sent, and the samples a day back would never reach kv
+  // (every Kraken coin then stays "since 00:00 UTC"). The host is asked to finish it (waitUntil), as stored answers are.
+  hostDefer(syncing);
   return syncing;
 }
 

@@ -1,0 +1,41 @@
+# e2e9 failing first: src/lib/e2e9/e2e9.test.ts on refs/remotes/origin/main 571978a6, with this round's new modules
+# (src/lib/e2e9/*.ts other than the test) copied in and a stub keptJoinFields export returning {} added to main's
+# explosive-direction-forward.server.ts so the file loads. 7 of 11 fail; the 4 that pass test the new pure helpers
+# or that a row without a kept roll is unchanged.
+✖ Futures tab: a roll the Commodities tab kept is laid on the closes, so the week and the volatility read one contract (failing first: main reads the step again) (2.556292ms)
+✔ Futures tab: no kept roll for the market, a roll on the newest day, or a day with no close: nothing is laid and the row is as before (1.909542ms)
+✖ the direction record keeps kj and the event without the kept rolls on a changed row only (failing first: no such fields) (0.191333ms)
+✖ the roll-clean record keeps kj and s0 from the 52-week leg only; its roll check, sd and board change are untouched (0.429375ms)
+✖ the 25%-of-the-month payment check: a payment Marketstack lists before a later reverse split is the same payment (failing first: 'another amount') (919.91125ms)
+✔ the Futures tab's line for the kept rolls: newest first, at most three named (1.466459ms)
+✔ div-disagree: a disagreeing payment inside the 5- and 10-year windows, sized; the recompute is the tab's (1.3395ms)
+✔ coin-basis: a rolling row is price over the kept sample 24 hours before its read; a utc-day row has none (1.017333ms)
+✖ the e2e9 checks run on an empty store and on stored rows (PGlite) (596.9405ms)
+✖ roll-clean: a roll the Futures tab joined at the newest bar is a ROLL DAY again (failing first: written as a checked day) (0.709709ms)
+✖ Kraken coin samples: the kv merge the board starts without waiting is handed to the host's waitUntil (failing first: left to run on its own) (2.125167ms)
+✖ failing tests:
+✖ Futures tab: a roll the Commodities tab kept is laid on the closes, so the week and the volatility read one contract (failing first: main reads the step again) (2.556292ms)
+  AssertionError [ERR_ASSERTION]: the row names the kept roll it laid
+    actual: undefined,
+    expected: [ { day: '2026-12-21', gap: -0.044 } ],
+✖ the direction record keeps kj and the event without the kept rolls on a changed row only (failing first: no such fields) (0.191333ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+    actual: {},
+    expected: { kj: 1, s0: 0 },
+✖ the roll-clean record keeps kj and s0 from the 52-week leg only; its roll check, sd and board change are untouched (0.429375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+    actual: undefined,
+    expected: 1,
+✖ the 25%-of-the-month payment check: a payment Marketstack lists before a later reverse split is the same payment (failing first: 'another amount') (919.91125ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+    actual: { 'Marketstack lists another amount': 2 },
+    expected: { 'Marketstack lists the same payment before a later split (a real special)': 1, 'Marketstack lists another amount': 1 },
+✖ the e2e9 checks run on an empty store and on stored rows (PGlite) (596.9405ms)
+✖ roll-clean: a roll the Futures tab joined at the newest bar is a ROLL DAY again (failing first: written as a checked day) (0.709709ms)
+  AssertionError [ERR_ASSERTION]: the bars' own step +4.39%, got 0.0045045045045044585
+    actual: false,
+    expected: true,
+✖ Kraken coin samples: the kv merge the board starts without waiting is handed to the host's waitUntil (failing first: left to run on its own) (2.125167ms)
+  AssertionError [ERR_ASSERTION]: the sync is handed to the host
+    actual: 0,
+    expected: 1,

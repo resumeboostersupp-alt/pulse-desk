@@ -136,16 +136,24 @@ export const CHECKS: readonly Check[] = [
     bad: "select symbol, currency, payer, currency as cause from dividend_profiles where ok and currency is not null and currency <> 'USD'", scope: "select count(*)::int as n from dividend_profiles where ok" }),
   c({ family: "dividends", dataset: "dividend_profiles", kind: "units", id: "div-event-yield", text: "single dividend payments over 25% of the month's close they were paid in (a unit, currency or share-basis error unless a real special)",
     // datacheck2 item 3: each one judged by Marketstack's stored list (a second source), within 10 days of its ex-day.
-    bad: `with x as (select p.symbol, e->>'day' as day, (e->>'amount')::float8 as amount, m.close, (e->>'amount')::float8 / m.close as share, p.currency from dividend_profiles p cross join lateral jsonb_array_elements(p.events) e
+    // e2e9: Yahoo's payments are on TODAY's share basis and Marketstack's as paid (pipeline6, reconcile/wider.ts
+    // onTodaysBasis), so Marketstack's amount is also compared after the splits Yahoo lists after the ex-day (the same
+    // read's splits). On 2026-12-26, 13 of the 14 sampled "another amount" payments were one payment either side of a
+    // reverse split (ORKA 19.356 against 1.61 before its 1-for-12, CBIO 143 against 1.43 before its 1-for-100).
+    bad: `with x as (select p.symbol, e->>'day' as day, (e->>'amount')::float8 as amount, m.close, (e->>'amount')::float8 / m.close as share, p.currency,
+        coalesce((select exp(sum(ln((s->>'ratio')::float8))) from jsonb_array_elements(case when jsonb_typeof(p.splits) = 'array' then p.splits else '[]'::jsonb end) s
+          where (s->>'day') > (e->>'day') and (s->>'ratio') ~ '^[0-9]*[.]?[0-9]+([eE][-+]?[0-9]+)?$' and (s->>'ratio')::float8 > 0), 1) as basis
+      from dividend_profiles p cross join lateral jsonb_array_elements(p.events) e
       join lateral (select (b->>'close')::float8 as close from jsonb_array_elements(p.months) b where b->>'m' = left(e->>'day', 7) limit 1) m on true where p.ok and m.close > 0 and (e->>'amount')::float8 / m.close > 0.25)
-      select x.symbol, x.day, x.amount, x.close, x.share, x.currency, ms.amount as ms_amount, ms.ex_day as ms_day,
+      select x.symbol, x.day, x.amount, x.close, x.share, x.currency, ms.amount as ms_amount, ms.ex_day as ms_day, x.basis as later_splits,
         case when coalesce(x.currency, 'USD') <> 'USD' then 'not US dollars'
           when ms.amount is not null and abs(ms.amount / x.amount - 1) <= 0.02 then 'Marketstack lists the same payment (a real special)'
+          when ms.amount is not null and x.basis <> 1 and abs(ms.amount / x.basis / x.amount - 1) <= 0.02 then 'Marketstack lists the same payment before a later split (a real special)'
           when ms.amount is not null then 'Marketstack lists another amount'
           when exists (select 1 from marketstack_queue q join marketstack_dividends d on d.symbol = q.ms_symbol where q.symbol in (x.symbol, replace(x.symbol, '-', '.'))) then 'Marketstack lists no payment within 10 days'
           else 'no second source' end as cause
       from x left join lateral (select d.amount, d.ex_day::text as ex_day from marketstack_queue q join marketstack_dividends_once d on d.symbol = q.ms_symbol and d.repeat_of is null
-          where q.symbol in (x.symbol, replace(x.symbol, '-', '.')) and abs(d.ex_day - x.day::date) <= 10 order by abs(d.amount / x.amount - 1) limit 1) ms on true`,
+          where q.symbol in (x.symbol, replace(x.symbol, '-', '.')) and abs(d.ex_day - x.day::date) <= 10 order by least(abs(d.amount / x.amount - 1), abs(d.amount / x.basis / x.amount - 1)) limit 1) ms on true`,
     scope: "select coalesce(sum(jsonb_array_length(events)), 0)::int as n from dividend_profiles where ok", review: true }),
   c({ family: "dividends", dataset: "dividend_profiles", kind: "duplicates", id: "div-event-duplicate", text: "two dividend events of one listing on the same day",
     bad: "select p.symbol, e->>'day' as day, count(*)::int as times from dividend_profiles p cross join lateral jsonb_array_elements(p.events) e where p.ok group by p.symbol, e->>'day' having count(*) > 1",
