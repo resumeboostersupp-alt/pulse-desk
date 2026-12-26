@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-26",
+    title: "Prediction models, round 8: the props gate can read its exam weeks against the frozen model, and the two Weather challengers no longer go silent because the ledger stamped its time before reading the board",
+    changes: [
+      { kind: "model", text: "The props test that asks whether our volume and injury model beats Kalshi's price now builds, for every week it has not seen, the frozen model's chance and both placebo checks the registered way, and a read-only check counts them without scoring anything before the Super Bowl." },
+      { kind: "fix", text: "The two price-free Weather forecasts being tested against the price (the Weather Service-centred one and the three-voice average) no longer go silent when the daily write reads the forecast board fresh, so their records fill on every ledger." },
+      { kind: "data", text: "The injury lists for the props test's exam weeks were read only after its model was frozen and are kept append-only, so what the model saw for weeks 13 to 15 can never change later." },
+    ],
+  },
+  {
+    date: "2026-12-26",
     title: "Data audit, round 15: the Under $10 squeeze charts are read once per session after it settles, so the records stop leaving out half their rows or pricing mid-session",
     changes: [
       { kind: "data", text: "About half the Under $10 stocks were left out of the short-squeeze records each session because their chart was read a session early; each chart is now read once per session after the close, never mid-session, and the records wait for those reads." },
