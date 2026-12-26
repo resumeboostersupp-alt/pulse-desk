@@ -11268,6 +11268,23 @@
       "mustAlsoReport": "When the amended entry is judged: rows and calls written with kj, and calls whose event (s) differed from s0.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-26-e2e9-futures-tab-kept-rolls-roll-clean' (amendment).",
       "entered": "2026-12-26 by the e2e9 builder, alone in its commit with its test-ledger mapping, before the code."
+    },
+    {
+      "id": "2026-12-26-e2e9-roll-clean-roll-day-raw-step",
+      "registered": "2026-12-26",
+      "registeredAt": "2026-12-26T07:12Z",
+      "family": "e2e9-2026-12-26",
+      "planItem": "Found by e2e9 while tracing the Futures tab's rows into the roll-clean record (brief item 1). The record was built on 2026-12-14 at about 06:07Z (models6 stage b) with its tests handing in Futures rows directly; commodities3 (2026-12-14 15:43Z) then made the Futures tab join a contract roll at the newest bar (tab-extras.ts joinLastRoll), which rewrites the row's d1 to the board's day change whenever the bars' last step differs from it by more than half a point. rollCheck reads that d1 as 'the daily bars' last-step change', so on such a roll day the bars and the board agree and the day is written as checked (roll false): the registered ROLL DAY test cannot see the rolls it was registered to remove. No stored row says how many were missed (a joined day's barD1 equals its board change).",
+      "amends": "2026-12-14-m6-commodity-direction-roll-clean-forward: its ROLL DAY test's input 'the daily bars' last-step change' (RollRow.barD1). PROCEDURAL: restores the registered definition (the continuous series' own last step); changes no tolerance (0.2 points), fit, threshold, sd rule, horizon, grade, pass rule, judging date or verdict.",
+      "rule": "roll-clean-direction.server.ts rollCheck: when the Futures tab joined a roll at the newest bar (row.changes.rollJoin, gap g), the bars' last step is (1 + d1) x (1 + g) - 1, the step before the join (joinLastRoll scales every earlier close by 1 + g, so the joined d1 is the step over 1 + g); otherwise d1 as now. barD1 stored on the row is that step. Everything that reads barD1 follows unchanged: the ROLL DAY test (more than 0.2 points from the board's change), the sd (ROLL DAYs left out), the event (a ROLL DAY is never an event) and the grade (a ROLL DAY bridged by the board's change).",
+      "effective": "Rows written after a deploy carrying this entry. Rows already written keep their detail as written (roll days among them that were joined stay marked checked); nothing is re-read, re-scored or re-graded. The record's report adds nothing new; its 'roll days seen' counts from the deploy.",
+      "expected": "EXPECTED ANSWER, written first: (1) EXACT: on a row whose Futures row carries no rollJoin, every field is as before; on a row with a rollJoin, roll is true (the join needs a step more than half a point from the board's change, above the 0.2-point tolerance) and s is 0. (2) From the deploy to 2027-02-26, every newest-bar roll the Commodities tab keeps in kv commod-roll-log:v1 for a listed market (when the two tabs see the same print) has a roll-clean row marked roll true on the same session, at least 80% of them (both tabs read the same Yahoo series but their prints and previous closes can differ). (3) The record's roll days from the deploy are at least twice the rate of the sessions 2026-12-15 to 2026-12-24 per market-session (low confidence: the earlier rate is not knowable per row, so this is judged only if the earlier rate is above 0).",
+      "unchanged": "Every rule of the amended entry other than the input named; 2026-12-07-explosive-direction-commodity-forward (its own d1 is the Futures tab's figure as its entry says, joined since commodities3: disclosed in research/e2e9/audit.md, not changed); every other record.",
+      "lookahead": "None: the same session's print and join, as before.",
+      "display": "Nothing on screen.",
+      "mustAlsoReport": "When the amended entry is judged: roll days and calls before and after this entry took effect, and that roll days joined at the newest bar between 2026-12-15 and the deploy were written as checked days (not countable per row).",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-26-e2e9-roll-clean-roll-day-raw-step' (amendment).",
+      "entered": "2026-12-26 by the e2e9 builder, alone in its commit with its test-ledger mapping, before the code."
     }
   ]
 }
