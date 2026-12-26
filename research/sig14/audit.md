@@ -42,12 +42,28 @@ Built: src/lib/sig14/sessions-read.ts (pure) and `step=sessions-read` (e2e4/chec
 
 ## Item 2: sig13's trust-band check and e2e6's write-counts on the first row under the rule
 
-Not run: sig13 is not deployed (live build 68f873fa) and no record row has been written under the rule. When it is: run
-`?only=audit1&family=sig12&step=trust-band` (newest session) and `?only=audit1&family=e2e6&step=write-counts&day=<first
-session written under the rule>` and compare with the registered expected answer: Opportunities writeCounts.trustBand 1 to
-6, Best buys 10 to 40 (mostly tier c), the Best buys top 10 losing no name and the placebo pool losing 0 on at least 4 of
-the first 5 sessions, the wide record's trustBand 1 to 30, every writeCounts adding up with trustBand counted, unnamed
-flat near-$10 BUYs 3 to 20 and none left out. The next session is 12-28 (records written 12-28 evening to 12-29 early).
+sig13 deployed by 08:30:08Z (`/api/version` c70b02fd). No record row has been written under the rule yet (the next
+session is 12-28; its records are written 12-28 evening to 12-29 early), so the comparison with the registered expected
+answer is split: the parts that read the newest session now, and the parts that need the first row under the rule.
+
+Read at 08:30:17Z, `?only=audit1&family=sig12&step=trust-band` (session 12-24): 259 rows marked (22 BUY, 103 not a BUY,
+134 no reading); would leave out Opportunities 3 (AIIA, TVA, VLOS), Best buys ranked 22, Best buys pool 0, wide forward
+12; every record's newest row (12-24) `writtenUnderRule: false`, holding Opportunities [AIIA, TVA], Best buys none, wide
+9. `step=write-counts&day=2026-12-24` (e2e6, now): Opportunities 633 read = 0 + 82 outside + 3 trust band + 10 one class
++ 538 kept; Best buys 633 = 0 + 61 (kept as tier c) + 22 trust band + 12 one class + 599 ranked (335 pool, 264 not
+tradable): both add up with trustBand counted. Stored 12-24 rows: written before e2e6, no counts kept.
+
+Against the expected answer: (1) 10 to 40 trust-band BUYs on the newest session: 22, as expected. (3) the counts add up
+with trustBand counted: yes on the dry "now" counts; the stored-row check waits for 12-28. (4) unnamed flat near-$10
+BUYs 3 to 20 and none left out: 10, none left out, as expected. (2) per-record counts on the first 5 written sessions:
+waits for 12-28 to 01-02; the dry "now" figures sit inside its ranges (Opportunities 3 in 1 to 6, Best buys 22 in 10 to
+40, pool loses 0, wide 12 in 1 to 30).
+
+Finding for a later corpus round (no change here: corpus-first, never a patch from spellings): 6 of the 10 unnamed flat
+BUYs carry names typical of blank-check companies that the name rule does not mark (SilverBox Corp V, Bain Capital GSS
+Investment Corp., Cantor Equity Partners IV, Social Commerce Partners Corporation, BTC Development Corp., Gores Holdings
+X). sig13's entry already says such a company "named otherwise is kept"; judging a wider rule needs a corpus of at least
+300 labelled listings first.
 
 ## Item 3: the first Best buys grade (12-31 13:03Z) dry-run on 12-22..12-24
 
@@ -92,11 +108,12 @@ a page line for the session record (it decides nothing and is not shown); a seco
 
 - NTWO's stored listing name (and so whether the rule marks it) until the dry route's new field runs on the deployed build.
 - The step=sessions-read live answer (needs this patch deployed).
-- sig13's trust-band and e2e6's write-counts on the first row under the rule (sig13 not deployed).
+- sig13's trust-band and e2e6's write-counts on the first stored row under the rule (none written yet; 12-28 is the first session).
 
 ## Next round (ranked)
 
-1. After sig13 deploys and 12-28 is written: item 2 against the registered expected answer.
+1. After 12-28 is written: item 2's remaining parts (2) and (3) on the stored rows, with step=trust-band&day=2026-12-28 and step=write-counts&day=2026-12-28.
+   Then a corpus (at least 300 listings near $10, labelled from their filings' own words) for blank-check companies the name rule misses.
 2. 12-31 after 13:03Z: the first Best buys grade (12-22) against the dry read: n, mean, SPY, placebo, unlabelled; the
    trustBand field's pool names.
 3. After this patch deploys: `step=sessions-read` (expected: 12-24 39 read of 313; later records 0 left out).
