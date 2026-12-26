@@ -242,14 +242,20 @@ test("the hash moves with b, a unit's chance or the params, and not with row ord
   assert.ok(Math.abs(stacked(0.4, 0.4, 0.5) - 0.4) < 1e-12, "a unit the model cannot price is the crowd");
 });
 
-test("the committed model: params.ts equals data/props-gate-model.json, the hash recomputes, b is not frozen in the file yet", () => {
+test("the committed model: params.ts equals data/props-gate-model.json, the hash recomputes, and b is either not yet frozen or the one freeze recorded on 2026-12-26", () => {
   const doc = JSON.parse(readFileSync(new URL("../../../data/props-gate-model.json", import.meta.url), "utf8"));
   assert.deepEqual(doc.params, GATE_PARAMS);
   assert.equal(doc.paramsHash, GATE_PARAMS_HASH);
   assert.equal(fitScript.paramsHash(GATE_PARAMS), GATE_PARAMS_HASH);
   assert.equal(doc.version, MODEL_VERSION);
-  assert.equal(doc.b, null);
-  assert.equal(doc.frozenAt, null);
+  // Recorded once by props-gate-fit.mjs --record after the kv write; never changed after.
+  if (doc.frozenAt === null) assert.equal(doc.b, null);
+  else {
+    assert.equal(doc.frozenAt, "2026-12-26T07:31:08.511Z");
+    assert.equal(doc.b, 0.06767989503959435);
+    assert.equal(doc.frozenN, 1792);
+    assert.equal(doc.frozenHash, "b7a466ed14430478901ce6433cd40a1878c3f5b7006c4cf380af78ea4314eb91");
+  }
   for (const v of [P.decay, P.rho, P.gamma.carries, P.gamma.targets, P.leagueImplied]) assert.ok(Number.isFinite(v));
   for (const s of ["rush", "recyds", "rec"] as const) for (const x of Object.values(P.dispersion[s])) assert.ok(Number.isFinite(x) && x! > 0 && x! < 500, "no dispersion on the search's edge");
   for (const s of ["rush", "recyds", "rec"] as const) for (const x of Object.values(P.eff[s])) assert.ok(Number.isFinite(x!.k) && x!.mean > 0);
