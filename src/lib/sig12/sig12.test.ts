@@ -89,7 +89,7 @@ test("the five fields by hand equal computeHistory's kept copy on a migrated dat
   assert.equal(out.stocks.ZZZ.basis, "none");
   assert.match(String(out.stocks.ZZZ.note), /not in the nightly scan/);
   assert.deepEqual(cleanList("aaa, b.b ,x;y,AAA,c,d,e,f"), ["AAA", "B.B", "C", "D", "E"]);
-  assert.deepEqual(await runSig12(sql, new URLSearchParams({ step: "x" })), { ok: false, error: "step is one of closes, spac, trust-band" });
+  assert.deepEqual(await runSig12(sql, new URLSearchParams({ step: "x" })), { ok: false, error: "step is one of closes, spac, trust-band, corpus" });
 });
 
 test("a shown figure off by more than the tolerance is named; blanks on both sides are not", () => {

@@ -10,6 +10,8 @@
 //                       records hold.
 //   step=trust-band[&day=YYYY-MM-DD]  sig13: who the trust-band rule removes from each record on the session, and the
 //                       newest written rows' own counts (sig13/check.server.ts).
+//   step=corpus[&keep=N] sig15: the near-$10 corpus (stock and ADR rows closing $9.50 to $12.50) with its SEC labels,
+//                       the listed directory's sibling kinds and the registered rules' held-out scores (sig15/corpus.server.ts).
 import type { Sql } from "../db.ts";
 import { compareFields, countBlankChecks, historyByHand, symbolsIn, blankCheckName, inTrustBand, type BlankRow, type HistBar } from "./hand.ts";
 
@@ -99,5 +101,7 @@ export async function runSig12(sql: Sql, params: URLSearchParams): Promise<unkno
   if (step === "spac") return blankCheckCount(sql, Math.max(1, Math.min(400, Number(params.get("keep") ?? 80) || 80)));
   // sig13 (2026-12-25-sig13-blank-check-trust-band): who the trust-band rule removes, by each record's own filters.
   if (step === "trust-band") return (await import("../sig13/check.server.ts")).trustBandCheck(sql, params.get("day"), Math.max(1, Math.min(400, Number(params.get("keep") ?? 80) || 80)));
-  return { ok: false, error: "step is one of closes, spac, trust-band" };
+  // sig15 (2026-12-26-sig15-blank-check-corpus): the near-$10 corpus, labelled from the SEC data the site keeps.
+  if (step === "corpus") return (await import("../sig15/corpus.server.ts")).corpusRead(sql, Math.max(1, Math.min(2000, Number(params.get("keep") ?? 1000) || 1000)));
+  return { ok: false, error: "step is one of closes, spac, trust-band, corpus" };
 }

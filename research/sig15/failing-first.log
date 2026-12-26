@@ -1,0 +1,15 @@
+# sig15 failing first: src/lib/sig15/sig15.test.ts against main's src/lib/sig12/checks.server.ts (refs/remotes/origin/main d42fbca8), 2026-12-26T11:32:07Z
+✔ labels come from stored SEC data only: SIC 6770, another SIC, else revenue on file; the name never labels (0.748875ms)
+✔ the split is a fixed hash of the symbol, about half and half, and the rules are the registered ones (0.843083ms)
+✔ siblingIndex reads the directory's other kinds under the identical issuer name, by page symbol (0.175416ms)
+✔ the stored directory: sig14's six names, which rule reaches each (the directory read the entry discloses) (32.515791ms)
+✔ judge: under 300 labelled rows the test is not judged, whatever the precision (1.1865ms)
+✔ judge: a unit rule that adds blank checks without false marks clears; the price-only rule does not (0.687417ms)
+✔ judge: operating companies with units (a merged blank check keeps them) sink widen-unit; the flat test then decides (0.726875ms)
+✔ judge: rows outside the trust band or of another kind are not in the corpus (0.095459ms)
+✖ step=corpus: the near-$10 stock rows with their kept SIC, kept revenue, directory siblings, label and half; store reads only (897.573125ms)
+ℹ tests 9
+ℹ pass 8
+ℹ fail 1
+✖ failing tests:
+✖ step=corpus: the near-$10 stock rows with their kept SIC, kept revenue, directory siblings, label and half; store reads only (897.573125ms)
