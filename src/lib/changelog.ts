@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-26",
+    title: "Beat the price, round 4: a settlement-day Weather record, the exchange's own 15-minute Bitcoin quote stored on each Bitcoin row, and every Climate row says why it has no chance of our own",
+    changes: [
+      { kind: "model", text: "On each high station's settlement day, the site now writes, at 1, 2, 3 and 4 pm local time, its own range chances that take the airport's highest reading so far into account, beside the card's chance and the price, so a registered record will say on March 1 whether knowing the thermometer makes our same-day Weather chance better." },
+      { kind: "data", text: "Every Bitcoin 15-minute estimate now stores Kalshi's own price for the same window and the exchange's results for earlier windows, so the estimate can finally be scored against the exchange's price once 500 windows are paired." },
+      { kind: "fix", text: "Climate rows that carry no chance of our own now say why (rain's chances are the registered rain-month challengers; the global temperature card is price only), so the group no longer looks like a writer that stopped on November 30." },
+    ],
+  },
+  {
+    date: "2026-12-26",
     title: "Audit round 16: the Weather records traced from forecast to grade, Kalshi refusals counted by caller, and a flaky grading test fixed",
     changes: [
       { kind: "fix", text: "A deploy-check test of the bets grading queue no longer fails about one run in seven: two of its test markets could close in the same millisecond. It checks the same rule as before." },
