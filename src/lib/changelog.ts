@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-26",
+    title: "Free sources, round 6: the props gate's exam-week injury reports are read by the site itself after each week, append-only and only after the freeze",
+    changes: [
+      { kind: "data", text: "The props gate's exam weeks now get their injury report from the site's own weekly read of nflverse's file, after the freeze and never rewritten, so weeks 16 to 18 are built on time without anyone downloading a file by hand; the Props page says which weeks were read and when, with the source on hover." },
+    ],
+  },
+  {
+    date: "2026-12-26",
     title: "Buy signals, round 14: the squeeze session record is read only for the stocks the main squeeze record scored, and the Best buys grade names any blank-check listing a record held before the rule",
     changes: [
       { kind: "data", text: "The squeeze session record's later read now counts only the stocks the squeeze watch itself scored that day, so the 24 December record's 242 extra rows cannot sway it." },
