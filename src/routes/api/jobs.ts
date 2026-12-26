@@ -161,6 +161,13 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  by week and stat, built, priced, waiting for an injury report and left out by
 //                                                  reason, placebo coverage, the freezer's pace, one hash over every chance
 //                                                  (register 2026-12-26-models8-props-gate-exam-reader). Scores nothing.
+//   /api/jobs?mode=src6-exam-injuries&dry=1       free sources round 6: one read of nflverse's injuries file (github.com, the
+//                                                  pacer), nothing stored: the completed exam weeks it would keep, and weeks
+//                                                  13 to 15 against the committed lists (register 2026-12-26-src6-props-exam-
+//                                                  injury-site-read; passes at most 2 team-weeks differing). Refused before the freeze.
+//   /api/jobs?mode=src6-exam-injuries-on|off      the "nfl injury" step's weekly exam read (kv src6-exam-injuries; off until the dry read passes).
+//   /api/jobs?mode=src6-exam-injuries-check       read only: the site's kept exam weeks, the switch, the due rule and the
+//                                                  union the exam reader uses. No request.
 //   /api/jobs?mode=src1-probe&dry=1             free sources round 1: one read of each new source (Chicago Fed labour
 //                                                  table, Sleeper's add list, RocketLaunch.Live's next five), parsed and
 //                                                  printed, nothing stored; database window only (src1.server.ts).
@@ -1036,6 +1043,22 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, { models8ExamCheck }] = await Promise.all([import("@/lib/db"), import("@/lib/props-exam/check.server")]);
             const out = await models8ExamCheck(await getSql());
             return Response.json(out, { status: out.ok ? 200 : 409, headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "src6-exam-injuries" || modeArg === "src6-exam-injuries-on" || modeArg === "src6-exam-injuries-off" || modeArg === "src6-exam-injuries-check") {
+            // Free sources round 6 (2026-12-26): the props gate's exam weeks' injury lists read by the site itself
+            // (src6/exam-injuries.server.ts). The dry read is one request and stores nothing; the switch is one kv row;
+            // the check reads the store only. Inside the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, m, { EXAM_INJURIES_2026 }] = await Promise.all([import("@/lib/db"), import("@/lib/src6/exam-injuries.server"), import("@/lib/props-exam/injuries-exam-2026")]);
+            const sql = await getSql();
+            if (modeArg === "src6-exam-injuries") {
+              if (params.get("dry") !== "1") return Response.json({ ok: false, note: "the read runs here only as dry=1 (it stores nothing); the collector's step keeps the weeks once switched on" }, { status: 400 });
+              const out = await m.src6ExamInjuriesDry(sql, { committed: EXAM_INJURIES_2026 });
+              return Response.json(out, { status: out.ok ? 200 : 409, headers: { "cache-control": "no-store" } });
+            }
+            if (modeArg === "src6-exam-injuries-check") return Response.json(await m.src6ExamInjuriesCheck(sql, { committed: EXAM_INJURIES_2026 }), { headers: { "cache-control": "no-store" } });
+            return Response.json(await m.setExamInjuries(sql, modeArg === "src6-exam-injuries-on"), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "src1-probe" || modeArg === "src1-on" || modeArg === "src1-off") {
             // Free sources round 1 (2026-12-24): the dry probe reads each new host once and stores nothing; the switch

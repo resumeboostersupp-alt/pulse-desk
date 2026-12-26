@@ -19,6 +19,7 @@ import { GATE_PARAMS, GATE_PARAMS_HASH } from "../models7/params.ts";
 import { LEARN_INJURIES_2026 } from "../models7/injuries-learn-2026.ts";
 import { EXAM_INJURIES_2026 } from "./injuries-exam-2026.ts";
 import { chancesHash, examSummary, examUnits, readyToDecide, type ExamRow, type GameRow, type Injuries } from "./exam.ts";
+import { unionDoc, EXAM_INJ_KEY, type ExamStore } from "../src6/exam-injuries.ts";
 
 export const EXAM_REGISTER_ID = "2026-12-26-models8-props-gate-exam-reader";
 
@@ -54,10 +55,22 @@ export function injuriesFor(learn: Injuries, exam: ExamInjuryDoc) {
   };
 }
 
+/**
+ * src6 (register 2026-12-26-src6-props-exam-injury-site-read): the exam weeks' injury document the reader uses. The
+ * committed weeks come first and are never replaced; a week only the site's own read holds (kv props-exam-injuries,
+ * src6/exam-injuries.server.ts) is taken from it; weeks both hold are compared and counted, the committed list kept.
+ */
+export async function examDocOf(sql: Sql, committed: ExamInjuryDoc = EXAM_INJURIES_2026 as ExamInjuryDoc) {
+  const [row] = await sql<{ value: unknown }>`select value from kv where key = ${EXAM_INJ_KEY}`;
+  const site = row ? (asObj(row.value) as unknown as ExamStore) : null;
+  return unionDoc(committed, site && Array.isArray(site.weeks) && site.lists && typeof site.lists === "object" ? site : null);
+}
+
 export async function models8ExamCheck(sql: Sql, opts: ExamCheckOpts = {}): Promise<Record<string, unknown>> {
   const params = opts.params ?? GATE_PARAMS;
   const paramsHash = opts.paramsHash ?? GATE_PARAMS_HASH;
-  const exam = opts.examInjuries ?? (EXAM_INJURIES_2026 as ExamInjuryDoc);
+  const union = opts.examInjuries ? null : await examDocOf(sql);
+  const exam: ExamInjuryDoc = opts.examInjuries ?? union!;
   const base = { registerId: REGISTER_ID, amendment: EXAM_REGISTER_ID, version: MODEL_VERSION, paramsHash, scores: "none: this route prints counts and a hash only; the gate is decided only after the Super Bowl" };
   const [fz] = await sql<{ value: unknown }>`select value from kv where key = 'props-gate-frozen'`;
   const frozen = fz ? asObj(fz.value) : null;
@@ -103,7 +116,7 @@ export async function models8ExamCheck(sql: Sql, opts: ExamCheckOpts = {}): Prom
     ...base,
     frozen: { frozenAt: frozen.frozenAt, b, n: frozen.n ?? null, hash: frozen.hash ?? null },
     gate: `running: decided only after the Super Bowl (${new Date(DECIDE_AT_SUPER_BOWL).toISOString()}); nothing here is a result`,
-    injuryReport: { examWeeksRead: exam.weeks, reads: exam.reads, everyUnitsWeekRead: readyToDecide(units) },
+    injuryReport: { examWeeksRead: exam.weeks, reads: exam.reads, everyUnitsWeekRead: readyToDecide(units), fromSiteRead: union?.fromSite ?? [], committedAndSiteDiffer: union?.bothDiffer ?? {} },
     seasonRecord: { weeksWithBoxScores: seasonWeeks.length ? `${seasonWeeks[0]}-${seasonWeeks[seasonWeeks.length - 1]}` : "none", lastWeek: seasonWeeks.at(-1) ?? null },
     ...examSummary(units),
     bySource,
