@@ -202,6 +202,10 @@ async function collectCrowd(sql: Sql): Promise<string> {
   // weak4 W3: two price-free forward challengers written beside our own stored chance (register
   // 2026-12-24-weak4-weather-observed-today-forward and -props-injury-news-forward; src/lib/weak4/). Inputs are only
   // what the site already stores (kv weather-live:metar, kv nfl-desk-core, the season record), read here, at the write.
+  // models8 (register 2026-12-26-models8-weather-challengers-write-time): the Weather board is read BEFORE the write time
+  // is stamped. Stamped first, a fresh board read fell after it and silenced wx-nws-v1 and wx-ens-v1 on every row
+  // ("board read after the write") although the board is always read before any row is written.
+  const weatherBoard = await loadWeather().catch(() => []);
   const writeAt = Date.now();
   const { obsChallenger, storedMetar } = await import("@/lib/weak4/weather-obs");
   const metarKv = await sql<{ value: unknown }>`select value from kv where key = 'weather-live:metar'`.then((r) => storedMetar(r[0]?.value)).catch(() => storedMetar(null));
@@ -223,7 +227,7 @@ async function collectCrowd(sql: Sql): Promise<string> {
   // 2026-12-25-models4-weather-obs-trail-read; src/lib/models4/obs-trail.ts): the same kv read as above, nothing after
   // the write, no chance changed.
   const { obsTrailOf } = await import("@/lib/models4/obs-trail");
-  for (const city of await loadWeather().catch(() => [])) {
+  for (const city of weatherBoard) {
     for (const forecast of city.days) {
       const obs = obsChallenger(city, metarKv.rows.find((m) => m.station === city.station) ?? null, metarKv.at, writeAt);
       // A day already under way is not a forecast any more: the crowd is reading
