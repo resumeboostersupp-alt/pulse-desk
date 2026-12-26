@@ -640,6 +640,9 @@ export const OPS_TABLES: Readonly<Record<string, string>> = {
   maker_series_fees: "each H9 series' published Kalshi fee schedule by New York day, the maker test's fee basis: judged by kv bets13-maker-status",
   // bets14 (2026-12-23): the bet-stance trade's own paper record (register 2026-12-23-bets14-stance-first-seen-forward).
   bet_stance_paper: "a forward record (2026-12-23-bets14-stance-first-seen-forward): one paper trade per event, outcome and day on a bet story's stance, a stored row only, never sent: judged by kv bets14-stance-tally",
+  algo_nightly: "the learning engine's nightly summary (algo1, 2026-12-26-algo1-learning-engine-read): one row per UTC night the engine ran, read by mode=algo1-check and the next algo round, never shown as data",
+  algo_track: "the learning engine's record of its own proposals (algo1, self-awareness): each proposal's frozen rule scored nightly on rows due after it was made; verdicts copied by builder rounds only; changes no chance",
+  algo_proposals: "the learning engine's proposed challengers (algo1): one row per candidate rule with its history evidence and expected answer, status 'proposed' until a builder registers one; changes no chance",
 };
 
 // ---------------------------------------------------------------- judging
