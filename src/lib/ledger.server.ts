@@ -281,10 +281,33 @@ async function collectCrowd(sql: Sql): Promise<string> {
       return { ...none, role };
     }
   })();
+  // bp3 (registers 2026-12-26-bp3-props-book-forward and -props-count-forward): props-book-v1, the stored chance re-centred
+  // on the stored sportsbook line (else the stored game line's implied points), and props-count-v1, the props gate's frozen
+  // count model for receptions (src/lib/bp3). Stored inputs only, read at this write; the exchange price is never read.
+  // A failure of either leaves its fields silent and never takes another version's rows with it.
+  const [{ bookFields }, { countFields }] = await Promise.all([import("@/lib/bp3/props-book"), import("@/lib/bp3/props-count")]);
+  const { book, count } = await (async () => {
+    const out = { book: new Map() as Map<string, import("@/lib/bp3/props-book").BookOut>, count: new Map() as Map<string, import("@/lib/bp3/props-count").CountOut> };
+    if (!props) return out;
+    try {
+      const [{ readBookInputs }, { bookChallenger }, { countChallenger }, { loadNflSeason }, { propsResults }] = await Promise.all([import("@/lib/bp3/inputs.server"), import("@/lib/bp3/props-book"), import("@/lib/bp3/props-count"), import("@/lib/nfl-season.server"), import("@/lib/props-results")]);
+      const [{ books, gameLines }, season] = await Promise.all([readBookInputs(sql, writeAt), loadNflSeason()]);
+      try {
+        out.book = bookChallenger(props.games, season, propsResults.calibration, books, gameLines, writeAt);
+      } catch { /* props-book-v1 silent this run */ }
+      try {
+        const [row] = await sql<{ value: unknown }>`select value from kv where key = 'nfl-desk-core'`;
+        const core = (typeof row?.value === "string" ? JSON.parse(row.value) : row?.value) as { at?: number; data?: { report?: Array<{ name: string; team: string; pos: string; week: number; status: string }> } } | null;
+        const injAt = typeof core?.at === "number" && core.at <= writeAt ? core.at : null;
+        out.count = countChallenger(props.games, season, core?.data?.report ?? [], injAt, gameLines, writeAt);
+      } catch { /* props-count-v1 silent this run */ }
+    } catch { /* both silent this run */ }
+    return out;
+  })();
   for (const game of props?.games ?? []) {
     for (const row of game.rows) {
       if (!soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
-      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, hoursLeft: hoursTo(row.closes!), b: sayFor("Props").b, priceAt: props?.readAt ?? null, throughWeek: props?.throughWeek ?? null, seasonAt: props?.seasonBuiltAt ?? null, seasonFrom: props?.seasonFrom ?? null, seasonMissing: props?.seasonBehind ? props.seasonBehind.missing : null, ...(inj.get(row.ticker) ?? { oursInj: null }), ...inj2Fields(inj2, row.ticker), ...roleFields(role, row.ticker) })]);
+      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, hoursLeft: hoursTo(row.closes!), b: sayFor("Props").b, priceAt: props?.readAt ?? null, throughWeek: props?.throughWeek ?? null, seasonAt: props?.seasonBuiltAt ?? null, seasonFrom: props?.seasonFrom ?? null, seasonMissing: props?.seasonBehind ? props.seasonBehind.missing : null, ...(inj.get(row.ticker) ?? { oursInj: null }), ...bookFields(book, row.ticker), ...countFields(count, row.ticker, row.stat), ...inj2Fields(inj2, row.ticker), ...roleFields(role, row.ticker) })]);
     }
   }
   const politics = await loadPolitics().catch(() => null);
