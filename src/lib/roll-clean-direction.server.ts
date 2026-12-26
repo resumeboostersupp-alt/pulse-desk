@@ -64,6 +64,10 @@ export type RollRow = {
   s: 1 | -1 | 0;
   p: number | null;
   call: 1 | -1 | 0;
+  /** e2e9 (2026-12-26-e2e9-futures-tab-kept-rolls-roll-clean, descriptive): kept contract rolls laid on the Futures tab's
+   *  closes for this market, and the event without them. Absent when none was laid. */
+  kj?: number;
+  s0?: 1 | -1 | 0;
 };
 export type RollDay = { registerId: string; day: string; fitAt: string; rows: RollRow[] };
 export type RollCall = { id: string; call: 1 | -1; s: 1 | -1; r: number };
@@ -73,7 +77,12 @@ const fin = (x: unknown): x is number => typeof x === "number" && Number.isFinit
 
 /** Bars against the board for one contract (pure). */
 export function rollCheck(r: ExtraRow, q: BoardQuote | undefined, now: number): Pick<RollRow, "barD1" | "boardD1" | "boardLive" | "roll"> {
-  const barD1 = fin(r.changes?.d1) && r.changes.d1 > -1 ? r.changes.d1 : null;
+  // e2e9 (2026-12-26-e2e9-roll-clean-roll-day-raw-step): since commodities3 the Futures tab joins a roll at the newest bar
+  // and its d1 is then the board's day change, so the bars' own last step is (1 + d1) x (1 + gap) - 1 (joinLastRoll
+  // scales every earlier close by 1 + gap). Reading the joined d1 made every such roll day look checked.
+  const joined = r.changes?.rollJoin;
+  const d1 = fin(r.changes?.d1) && r.changes.d1 > -1 ? r.changes.d1 : null;
+  const barD1 = d1 != null && joined && fin(joined.gap) && joined.gap > -1 ? (1 + d1) * (1 + joined.gap) - 1 : d1;
   const price = r.changes?.price;
   if (!q || !fin(q.price) || !(q.price > 0) || !fin(q.change) || !(q.change > -1) || !fin(price) || !(price > 0) || Math.abs(price / q.price - 1) > SAME_PRINT) {
     return { barD1, boardD1: null, boardLive: false, roll: null };
@@ -132,7 +141,10 @@ export function rollRows(day: string, now: number, extras: readonly ExtraRow[], 
       p = predictLogit(lg.fit, featuresOf(liveInputs("commodity", check.boardD1, r.changes.place52, reading, vixPct)));
       call = p > 0.5 ? s : p < 0.5 ? ((-s) as 1 | -1) : 0;
     }
-    out.push({ id: r.id, close: r.changes.price as number, ...check, sd: sd == null ? null : Math.round(sd * 1e6) / 1e6, s, p: p == null ? null : Math.round(p * 1e4) / 1e4, call });
+    // e2e9 (2026-12-26-e2e9-futures-tab-kept-rolls-roll-clean, descriptive): with kept rolls laid, how many and the event
+    // without them (only the 52-week leg reads the changed closes).
+    const kj = r.rollsJoined?.length && r.withoutKept ? { kj: r.rollsJoined.length, s0: rollCleanEvent({ ...check, sd }, r.withoutKept.place52) } : {};
+    out.push({ id: r.id, close: r.changes.price as number, ...check, sd: sd == null ? null : Math.round(sd * 1e6) / 1e6, s, p: p == null ? null : Math.round(p * 1e4) / 1e4, call, ...kj });
   }
   return out;
 }
