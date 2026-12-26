@@ -99,8 +99,13 @@ Wiring: one block in src/routes/api/jobs.ts, which models6-r2 changes this round
 | 2 | G1 | The model is a working player model before it meets the price | none | 2025 check: Brier 0.230 / 0.235 / 0.215 against 0.25 (report only) |
 | 3 | G2 | Part-value units are never scored as a miss or a hit | counted as unsettled, undecided | left out of both sides by a registered rule |
 
-Tests: src/lib/models7/models7.test.ts (11) through scripts/models7-suite.test.mjs. Nothing shown changes, so none
-was required to fail first.
+Tests (scripts/no-real-fetch.mjs loaded, under nice): src/lib/models7/models7.test.ts, 11 tests, run through
+scripts/models7-suite.test.mjs: 11/0 normal and 1/0 for the suite in both modes. Related batches: test-ledger, test-figures,
+test-list, m6-register-fdr, exam-ledger, verdict-words, models-regression, related-tests-lib 82/0; audit21/23/24,
+lists1, evidence, model-upgrade 70/0; props-gate, src4 and src5 suites, props-tests-scripts, nfl-model,
+nfl-season.server 28/0; the 15 other files the related-tests script names for the new files 152/0; each batch both
+normally and clock-ahead. narrow-tsc exit 0 (2026-12-26, at a machine load of about 90 to 140). The jobs wiring is a patch and
+is not in that typecheck. Personal-information grep: 0 hits. Nothing shown changes, so no test had to fail first.
 
 ## 5. Not verified
 
