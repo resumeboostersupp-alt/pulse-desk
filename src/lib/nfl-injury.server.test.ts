@@ -80,6 +80,9 @@ test("collector: reads the reserve list and last season once, keeps the trail, w
   assert.equal((await kv<{ missing?: boolean }>(sql, lastKey(2025)))?.missing, true);
   const trail = await kv<{ trail: Record<string, unknown[]> }>(sql, TRAIL_KEY);
   assert.deepEqual(trail!.trail["14|KC|a"], [{ d: "2026-12-12", p: "DNP", s: "Out" }]);
+  assert.match(note, /practice status: 2 new/);
+  const practice = await sql<{ player_key: string; practice: string; status: string }>`select player_key, practice, status from nfl_practice_status order by player_key`;
+  assert.deepEqual(practice, [{ player_key: "a", practice: "DNP", status: "Out" }, { player_key: "x", practice: "Full", status: "" }], "the read's practice words are kept (bp9)");
   const rows = await sql<{ subject: string; slot: string; due_at: string; detail: { top: string; depthNext: string; starter: { status: string }; list: Array<{ key: string; basis: string }> } }>`select subject, slot, due_at::text as due_at, detail from estimates where kind = ${INJ_KIND}`;
   assert.equal(rows.length, 1);
   assert.equal(rows[0].subject, "2026|14|KC|a");
