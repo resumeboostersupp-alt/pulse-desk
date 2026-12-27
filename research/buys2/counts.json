@@ -1,0 +1,442 @@
+{
+ "generatedAt": "2026-12-27T20:07:46.092Z",
+ "smoke": false,
+ "registers": [
+  {
+   "id": "2026-12-27-buys2-revenue-acceleration-buy",
+   "sha256": "d978b72f55f40b3cd32a9c7d34c74a4b28a91e0dda265921b06e8f5aa988a8e5"
+  },
+  {
+   "id": "2026-12-27-buys2-quality-value-buy",
+   "sha256": "2e70549276fe8b82c0126af4b681ffe174c694312d60d61e3e36365444f586ac"
+  },
+  {
+   "id": "2026-12-27-buys2-traded-close-addendum",
+   "sha256": "2043453da5f916141296e67eef4076177068bc705dc1722f64fd0db9decd4050"
+  }
+ ],
+ "panel": {
+  "series": 8815,
+  "companies": 3891,
+  "notInFilingsStore": 4924,
+  "lastClose": "2026-12-01"
+ },
+ "revenueRows": 248128,
+ "revenueFilers": 10567,
+ "byYear": [
+  {
+   "year": "2013",
+   "dates": 26,
+   "companiesPerDate": 587.7692,
+   "revenueRow": 0.7182,
+   "okRow": 0.6907,
+   "buysPerDate": 46.5,
+   "datesWithEnoughBuys": 26,
+   "quality": 0,
+   "value": 0,
+   "inputs": {
+    "gross_prof": 0,
+    "accruals": 0,
+    "asset_growth": 0,
+    "share_chg_12m": 0,
+    "fscore": 0,
+    "ttm_ni": 0,
+    "ttm_cfo": 0,
+    "ttm_rev": 0,
+    "equity": 0
+   }
+  },
+  {
+   "year": "2014",
+   "dates": 50,
+   "companiesPerDate": 648.44,
+   "revenueRow": 0.7075,
+   "okRow": 0.6835,
+   "buysPerDate": 61.06,
+   "datesWithEnoughBuys": 50,
+   "quality": 0,
+   "value": 0,
+   "inputs": {
+    "gross_prof": 0,
+    "accruals": 0,
+    "asset_growth": 0,
+    "share_chg_12m": 0,
+    "fscore": 0,
+    "ttm_ni": 0,
+    "ttm_cfo": 0,
+    "ttm_rev": 0,
+    "equity": 0
+   }
+  },
+  {
+   "year": "2015",
+   "dates": 51,
+   "companiesPerDate": 700.2549,
+   "revenueRow": 0.7046,
+   "okRow": 0.6827,
+   "buysPerDate": 44.0784,
+   "datesWithEnoughBuys": 51,
+   "quality": 0,
+   "value": 0,
+   "inputs": {
+    "gross_prof": 0,
+    "accruals": 0,
+    "asset_growth": 0,
+    "share_chg_12m": 0,
+    "fscore": 0,
+    "ttm_ni": 0,
+    "ttm_cfo": 0,
+    "ttm_rev": 0,
+    "equity": 0
+   }
+  },
+  {
+   "year": "2016",
+   "dates": 50,
+   "companiesPerDate": 725.64,
+   "revenueRow": 0.6966,
+   "okRow": 0.6672,
+   "buysPerDate": 44.68,
+   "datesWithEnoughBuys": 50,
+   "quality": 0,
+   "value": 0,
+   "inputs": {
+    "gross_prof": 0,
+    "accruals": 0,
+    "asset_growth": 0,
+    "share_chg_12m": 0,
+    "fscore": 0,
+    "ttm_ni": 0,
+    "ttm_cfo": 0,
+    "ttm_rev": 0,
+    "equity": 0
+   }
+  },
+  {
+   "year": "2017",
+   "dates": 50,
+   "companiesPerDate": 774.6,
+   "revenueRow": 0.714,
+   "okRow": 0.6651,
+   "buysPerDate": 71.02,
+   "datesWithEnoughBuys": 50,
+   "quality": 0,
+   "value": 0,
+   "inputs": {
+    "gross_prof": 0,
+    "accruals": 0,
+    "asset_growth": 0,
+    "share_chg_12m": 0,
+    "fscore": 0,
+    "ttm_ni": 0,
+    "ttm_cfo": 0,
+    "ttm_rev": 0,
+    "equity": 0
+   }
+  },
+  {
+   "year": "2018",
+   "dates": 51,
+   "companiesPerDate": 858.7843,
+   "revenueRow": 0.7798,
+   "okRow": 0.7017,
+   "buysPerDate": 104,
+   "datesWithEnoughBuys": 51,
+   "quality": 0.7643,
+   "value": 0,
+   "inputs": {
+    "gross_prof": 0.495,
+    "accruals": 0.7739,
+    "asset_growth": 0.7769,
+    "share_chg_12m": 0.7962,
+    "fscore": 0.3673,
+    "ttm_ni": 0,
+    "ttm_cfo": 0,
+    "ttm_rev": 0,
+    "equity": 0
+   }
+  },
+  {
+   "year": "2019",
+   "dates": 50,
+   "companiesPerDate": 866.48,
+   "revenueRow": 0.8955,
+   "okRow": 0.8328,
+   "buysPerDate": 73.18,
+   "datesWithEnoughBuys": 50,
+   "quality": 0.9049,
+   "value": 0,
+   "inputs": {
+    "gross_prof": 0.5894,
+    "accruals": 0.9111,
+    "asset_growth": 0.914,
+    "share_chg_12m": 0.9368,
+    "fscore": 0.4975,
+    "ttm_ni": 0,
+    "ttm_cfo": 0,
+    "ttm_rev": 0,
+    "equity": 0
+   }
+  },
+  {
+   "year": "2020",
+   "dates": 51,
+   "companiesPerDate": 937.3922,
+   "revenueRow": 0.9015,
+   "okRow": 0.8639,
+   "buysPerDate": 71.6667,
+   "datesWithEnoughBuys": 51,
+   "quality": 0.9128,
+   "value": 0,
+   "inputs": {
+    "gross_prof": 0.6039,
+    "accruals": 0.92,
+    "asset_growth": 0.9207,
+    "share_chg_12m": 0.9395,
+    "fscore": 0.5225,
+    "ttm_ni": 0,
+    "ttm_cfo": 0,
+    "ttm_rev": 0,
+    "equity": 0
+   }
+  },
+  {
+   "year": "2021",
+   "dates": 50,
+   "companiesPerDate": 1028.8,
+   "revenueRow": 0.908,
+   "okRow": 0.861,
+   "buysPerDate": 263.18,
+   "datesWithEnoughBuys": 50,
+   "quality": 0.8997,
+   "value": 0,
+   "inputs": {
+    "gross_prof": 0.5925,
+    "accruals": 0.907,
+    "asset_growth": 0.9084,
+    "share_chg_12m": 0.9517,
+    "fscore": 0.52,
+    "ttm_ni": 0,
+    "ttm_cfo": 0,
+    "ttm_rev": 0,
+    "equity": 0
+   }
+  },
+  {
+   "year": "2022",
+   "dates": 50,
+   "companiesPerDate": 1056.5,
+   "revenueRow": 0.9052,
+   "okRow": 0.8728,
+   "buysPerDate": 112.78,
+   "datesWithEnoughBuys": 50,
+   "quality": 0.9049,
+   "value": 0,
+   "inputs": {
+    "gross_prof": 0.5757,
+    "accruals": 0.9118,
+    "asset_growth": 0.9131,
+    "share_chg_12m": 0.9647,
+    "fscore": 0.5036,
+    "ttm_ni": 0,
+    "ttm_cfo": 0,
+    "ttm_rev": 0,
+    "equity": 0
+   }
+  },
+  {
+   "year": "2023",
+   "dates": 50,
+   "companiesPerDate": 1140.7,
+   "revenueRow": 0.9114,
+   "okRow": 0.8852,
+   "buysPerDate": 104.72,
+   "datesWithEnoughBuys": 50,
+   "quality": 0.9229,
+   "value": 0,
+   "inputs": {
+    "gross_prof": 0.5837,
+    "accruals": 0.9321,
+    "asset_growth": 0.9327,
+    "share_chg_12m": 0.9701,
+    "fscore": 0.5231,
+    "ttm_ni": 0,
+    "ttm_cfo": 0,
+    "ttm_rev": 0,
+    "equity": 0
+   }
+  },
+  {
+   "year": "2024",
+   "dates": 51,
+   "companiesPerDate": 1255.1373,
+   "revenueRow": 0.9088,
+   "okRow": 0.8762,
+   "buysPerDate": 114.0392,
+   "datesWithEnoughBuys": 51,
+   "quality": 0.939,
+   "value": 0,
+   "inputs": {
+    "gross_prof": 0.5864,
+    "accruals": 0.9493,
+    "asset_growth": 0.9507,
+    "share_chg_12m": 0.9652,
+    "fscore": 0.531,
+    "ttm_ni": 0,
+    "ttm_cfo": 0,
+    "ttm_rev": 0,
+    "equity": 0
+   }
+  },
+  {
+   "year": "2025",
+   "dates": 50,
+   "companiesPerDate": 1426.2,
+   "revenueRow": 0.9112,
+   "okRow": 0.872,
+   "buysPerDate": 152.2,
+   "datesWithEnoughBuys": 50,
+   "quality": 0.9395,
+   "value": 0,
+   "inputs": {
+    "gross_prof": 0.5809,
+    "accruals": 0.948,
+    "asset_growth": 0.9512,
+    "share_chg_12m": 0.9736,
+    "fscore": 0.5209,
+    "ttm_ni": 0,
+    "ttm_cfo": 0,
+    "ttm_rev": 0,
+    "equity": 0
+   }
+  },
+  {
+   "year": "2026",
+   "dates": 46,
+   "companiesPerDate": 1561.4783,
+   "revenueRow": 0.8389,
+   "okRow": 0.8016,
+   "buysPerDate": 236.3261,
+   "datesWithEnoughBuys": 46,
+   "quality": 0.9343,
+   "value": 0,
+   "inputs": {
+    "gross_prof": 0.5658,
+    "accruals": 0.941,
+    "asset_growth": 0.9451,
+    "share_chg_12m": 0.9794,
+    "fscore": 0.5125,
+    "ttm_ni": 0,
+    "ttm_cfo": 0,
+    "ttm_rev": 0,
+    "equity": 0
+   }
+  }
+ ],
+ "floor": [
+  {
+   "year": "2013",
+   "tradable": 15282,
+   "underFiveTodayButTradedOver": 126,
+   "overFiveTodayButTradedUnder": 75
+  },
+  {
+   "year": "2014",
+   "tradable": 32422,
+   "underFiveTodayButTradedOver": 135,
+   "overFiveTodayButTradedUnder": 133
+  },
+  {
+   "year": "2015",
+   "tradable": 35713,
+   "underFiveTodayButTradedOver": 92,
+   "overFiveTodayButTradedUnder": 168
+  },
+  {
+   "year": "2016",
+   "tradable": 36282,
+   "underFiveTodayButTradedOver": 124,
+   "overFiveTodayButTradedUnder": 148
+  },
+  {
+   "year": "2017",
+   "tradable": 38730,
+   "underFiveTodayButTradedOver": 66,
+   "overFiveTodayButTradedUnder": 51
+  },
+  {
+   "year": "2018",
+   "tradable": 43798,
+   "underFiveTodayButTradedOver": 71,
+   "overFiveTodayButTradedUnder": 65
+  },
+  {
+   "year": "2019",
+   "tradable": 43324,
+   "underFiveTodayButTradedOver": 79,
+   "overFiveTodayButTradedUnder": 62
+  },
+  {
+   "year": "2020",
+   "tradable": 47807,
+   "underFiveTodayButTradedOver": 85,
+   "overFiveTodayButTradedUnder": 115
+  },
+  {
+   "year": "2021",
+   "tradable": 51440,
+   "underFiveTodayButTradedOver": 1,
+   "overFiveTodayButTradedUnder": 129
+  },
+  {
+   "year": "2022",
+   "tradable": 52825,
+   "underFiveTodayButTradedOver": 7,
+   "overFiveTodayButTradedUnder": 202
+  },
+  {
+   "year": "2023",
+   "tradable": 57035,
+   "underFiveTodayButTradedOver": 25,
+   "overFiveTodayButTradedUnder": 359
+  },
+  {
+   "year": "2024",
+   "tradable": 64012,
+   "underFiveTodayButTradedOver": 0,
+   "overFiveTodayButTradedUnder": 318
+  },
+  {
+   "year": "2025",
+   "tradable": 71310,
+   "underFiveTodayButTradedOver": 0,
+   "overFiveTodayButTradedUnder": 299
+  },
+  {
+   "year": "2026",
+   "tradable": 71828,
+   "underFiveTodayButTradedOver": 5,
+   "overFiveTodayButTradedUnder": 68
+  }
+ ],
+ "spot": {
+  "NVDA 2016-01-04": {
+   "onTodaysBasis": 0.8093,
+   "asTraded": 32.37
+  },
+  "AAPL 2015-01-02": {
+   "onTodaysBasis": 27.3325,
+   "asTraded": 109.33
+  },
+  "TSLA 2018-01-02": {
+   "onTodaysBasis": 21.3687,
+   "asTraded": 320.5301
+  },
+  "GE 2018-01-02": {
+   "onTodaysBasis": 86.168,
+   "asTraded": 17.98
+  }
+ },
+ "qualityTrigger": false,
+ "returnsRead": false
+}
