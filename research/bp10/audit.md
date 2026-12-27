@@ -228,7 +228,12 @@ build is not live or the write came after 17:00 UTC.
 
 ## Checks
 
-CHECKS_HERE
+- `src/lib/bp10/bp10.test.ts` (5 tests, via `scripts/bp10-suite.test.mjs`). Two failed on the old code and pass now.
+- Six break-its, each caught: always by design; 17:00 itself counted as early; the wrong day; the climate day not passed;
+  the watch not reading "by design"; the centre's mean changed.
+- Related tests: 146 files, 1,424 passed and 0 failed on the normal clock, and the same with the clock 120 days ahead.
+- narrow-tsc exit 0, eslint exit 0. The personal-information grep: 0 hits. No refused or outside host was asked.
+- No migration, dependency, workflow, package.json or changelog.ts edit; no shown chance touched.
 
 ## Not verified
 
