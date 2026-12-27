@@ -18,7 +18,7 @@ test("the refresh's code path holds no database call and reads the board without
   const market = readFileSync(new URL("./market.functions.ts", import.meta.url), "utf8");
   // fast: no readBoardKv on the path; store: false: no write.
   assert.match(market, /if \(!opts\.fast\) \{\n\s+const stored = await readBoardKv\(kvKey\);/);
-  assert.match(market, /else if \(opts\.store !== false && boardKvWriteDue\(/);
+  assert.match(market, /if \(opts\.store !== false && boardKvWriteDue\(/);
 });
 
 test("the workflow sends the secret only by its Actions name and stays inside the market's UTC hours", () => {

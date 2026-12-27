@@ -787,11 +787,20 @@ export async function wideBoard(kind: Quote["kind"] | null, opts: { fast?: boole
     if (rows.length) {
       const entry = { at: Date.now(), rows };
       boardMemo.set(key, entry);
-      if (!opts.fast) await writeBoardKv(kvKey, entry);
-      else if (opts.store !== false && boardKvWriteDue(entry.at, boardKvWritten.get(key) ?? null)) {
+      // The stored copy waits for the coins' prices a day ago; the fast lane's own answer never does.
+      const settle = async () => {
+        const { withCoinBases } = await import("@/lib/e2e3/coin-day-base.server");
+        const based = { at: entry.at, rows: await withCoinBases(entry.rows, entry.at).catch(() => entry.rows) };
+        if (boardMemo.get(key) === entry) boardMemo.set(key, based);
+        await writeBoardKv(kvKey, based);
+        return based.rows;
+      };
+      if (!opts.fast) return await settle();
+      if (opts.store !== false && boardKvWriteDue(entry.at, boardKvWritten.get(key) ?? null)) {
         boardKvWritten.set(key, entry.at);
-        // Not awaited: the answer does not wait on the database.
-        void writeBoardKv(kvKey, entry);
+        // Not awaited: the answer does not wait on the database. The host is asked to finish it after the answer.
+        const { hostDefer } = await import("@/lib/stored-answer.server");
+        hostDefer(settle());
       }
     }
     return rows;
