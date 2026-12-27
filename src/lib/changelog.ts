@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-27",
+    title: "Volume spikes: the One session on view shows the newest earlier list instead of a blank page",
+    changes: [
+      { kind: "fix", text: "The Volume spikes tab's \"One session on\" view no longer shows a blank page: when the kept previous list is empty it shows the newest earlier session's list from the stored spike history, with each name's move one session on, and says in words when no earlier list is stored yet." },
+    ],
+  },
+  {
+    date: "2026-12-27",
     title: "Beat the price, round 8: Props rows store a chance that knows a Questionable teammate sits about 39% of the time, registered with early checkpoints; the NFL's terms bar reading its inactives page",
     changes: [
       { kind: "model", text: "A new forward test now gives a teammate listed Questionable 39% of an Out teammate's freed role (the share of Questionable skill players who sat in 2024 and 2025), so the Props role read no longer treats every Questionable starter as certain to play; it is judged at checkpoints fixed in advance (first 2027-01-13) and changes no shown chance unless it passes." },
