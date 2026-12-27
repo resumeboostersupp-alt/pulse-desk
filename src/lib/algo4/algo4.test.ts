@@ -254,6 +254,15 @@ test("the search skips a repeat before any held-out row is scored; without the c
   const held = new Set(days.slice(Math.floor(days.length * 0.6)));
   const flipped = searchCandidates(rows.map((r) => (held.has(r.day) ? { ...r, y: 1 - r.y } : r)), { registerCount: 500, repeat: repeatCheck([]) });
   assert.deepEqual(flipped.repeats, now.repeats);
+  // And the check is never handed a held-out row.
+  let asked = 0;
+  searchCandidates(rows, { registerCount: 500, repeat: ({ train, groupTrain }) => {
+    asked++;
+    assert.ok(train.length > 0 && groupTrain.length >= train.length);
+    assert.ok(![...train, ...groupTrain].some((r) => held.has(r.day)), "a held-out row reached the repeat check");
+    return null;
+  } });
+  assert.equal(asked, old.tries.length);
 });
 
 test("a stored proposal is not tried again, and an idea that repeats another is skipped while a new one is scored", () => {
@@ -269,8 +278,10 @@ test("a stored proposal is not tried again, and an idea that repeats another is 
   assert.equal(check({ ...base, key: "a", fitted: shift(0.9) }), null);
   assert.equal(check({ ...base, key: "b", fitted: shift(0.8) })?.reason, "repeats a");
   // Under half of its rows shared: not a comparison.
-  const few = { ...stored, dim: "hour", cell: "16-20" };
-  assert.equal(repeatCheck([few])({ ...base, key: "c", fitted: shift(0.9) }), null);
+  const few = { ...stored, key: "few", dim: "hour", cell: "16-20" };
+  const mixed = (k: number) => train.map((r, i) => (i < k ? { ...r, hour: 17 } : r));
+  assert.equal(repeatCheck([few])({ ...base, train: mixed(249), key: "c", fitted: shift(0.9) }), null, "249 of 500 rows shared");
+  assert.equal(repeatCheck([few])({ ...base, train: mixed(250), key: "c", fitted: shift(0.9) })?.reason, "repeats few", "half of them");
   assert.ok(fitFamily("recal", train).params.b < 1);
 });
 
