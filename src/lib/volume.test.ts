@@ -56,3 +56,18 @@ test("the study's size floor is the 400th largest market value (audit M14)", asy
   assert.equal(studyFloorOf([...caps, NaN, 0, -1]), 1100, "missing values are ignored");
   assert.equal(studyFloorOf(caps.slice(0, 399)), null);
 });
+
+test("the One session on view falls back to the kept history when the kept previous list is empty or missing", async () => {
+  const { pickPreviousSpikeList } = await import("./volume.ts");
+  const history = { days: { "2026-12-22": [["AAA", ["up"]]], "2026-12-23": [["BBB", ["down"]], ["CCC", ["up"]]], "2026-12-24": [], "2026-12-26": [["ZZZ", ["up"]]] } } as const;
+  // A kept previous list with rows from an earlier session wins.
+  assert.deepEqual(pickPreviousSpikeList("2026-12-26", { day: "2026-12-24", rows: [{ symbol: "QQQ" }] }, history), { day: "2026-12-24", source: "prev", symbols: ["QQQ"] });
+  // An empty kept list (the blank-tab case) falls back to the newest earlier session with rows, skipping empty days.
+  assert.deepEqual(pickPreviousSpikeList("2026-12-26", { day: "2026-12-24", rows: [] }, history), { day: "2026-12-23", source: "history", symbols: ["BBB", "CCC"] });
+  // Missing kept list, and a kept list from the same session, also fall back.
+  assert.equal(pickPreviousSpikeList("2026-12-26", null, history)?.day, "2026-12-23");
+  assert.equal(pickPreviousSpikeList("2026-12-26", { day: "2026-12-26", rows: [{ symbol: "ZZZ" }] }, history)?.day, "2026-12-23");
+  // Nothing earlier with rows: null, and the page says so in words.
+  assert.equal(pickPreviousSpikeList("2026-12-22", null, history), null);
+  assert.equal(pickPreviousSpikeList("2026-12-26", null, null), null);
+});

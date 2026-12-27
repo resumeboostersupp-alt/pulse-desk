@@ -99,3 +99,22 @@ export function studyFloorOf(caps: number[]): number | null {
   const sorted = caps.filter((c) => Number.isFinite(c) && c > 0).sort((a, b) => b - a);
   return sorted.length >= STUDY_SIZE ? sorted[STUDY_SIZE - 1] : null;
 }
+
+/**
+ * Which earlier spike list the "One session on" view shows. The kept "spikes-prev" copy is used when it holds rows from
+ * an earlier session; otherwise the newest earlier session in the kept history that has rows. null when neither has one.
+ * (The view was blank when "spikes-prev" held an empty list or was missing; owner 2026-12-27.)
+ */
+export function pickPreviousSpikeList(
+  latestDay: string,
+  prev: { day?: string; rows?: ReadonlyArray<{ symbol: string; kinds?: readonly string[] }> } | null | undefined,
+  history: { days?: Record<string, ReadonlyArray<readonly [string, readonly string[]]>> } | null | undefined,
+): { day: string; source: "prev" | "history"; symbols: string[] } | null {
+  if (prev?.day && prev.day < latestDay && Array.isArray(prev.rows) && prev.rows.length > 0) {
+    return { day: prev.day, source: "prev", symbols: prev.rows.map((r) => r.symbol) };
+  }
+  const days = Object.keys(history?.days ?? {}).filter((d) => d < latestDay && (history?.days?.[d]?.length ?? 0) > 0).sort();
+  const day = days[days.length - 1];
+  if (!day) return null;
+  return { day, source: "history", symbols: (history?.days?.[day] ?? []).map(([s]) => s) };
+}
