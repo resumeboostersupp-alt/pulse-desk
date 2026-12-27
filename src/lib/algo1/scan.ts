@@ -448,6 +448,13 @@ export function coveredBy(family: Family, group: string, dim: string): string | 
   return null;
 }
 
+/**
+ * algo4 (register 2026-12-27-algo4-search-skips-repeats-read): asked before a fitted candidate is scored on its held-out
+ * days, with its training rows only; a returned reason skips it (algo4/search.ts). Without one the search is algo1's.
+ */
+export type Skip = { reason: string; kind: "registered" | "proposed" | "rule member" | "another idea"; corr: number | null };
+export type RepeatCheck = (c: { key: string; fitted: Fitted; group: string; dim: string; cell: string; train: Row[]; groupTrain: Row[]; trainId: string }) => Skip | null;
+
 /** Brier gain of the candidate over ours (ours minus candidate, positive = candidate better), clustered by due day. */
 function gainOf(rs: Row[], f: (o: number) => number) {
   const byDay = new Map<string, number[]>();
@@ -460,7 +467,7 @@ function gainOf(rs: Row[], f: (o: number) => number) {
  * stations, then its hours-left and write-hour bands, largest first. The split is by due day: the earlier trainShare of
  * the cell's due days fit, the rest score. `priorPs` are the p of every try of every stored night (BH over all of them).
  */
-export function searchCandidates(rows: Row[], opts: { registerCount: number; priorPs?: number[]; maxTries?: number } ): { tries: Try[]; skipped: number; m: number; thin: Array<{ group: string; dim: string; cell: string; trainRows: number; testRows: number; testDays: number }> } {
+export function searchCandidates(rows: Row[], opts: { registerCount: number; priorPs?: number[]; maxTries?: number; repeat?: RepeatCheck } ): { tries: Try[]; repeats: Array<Skip & { key: string }>; skipped: number; m: number; thin: Array<{ group: string; dim: string; cell: string; trainRows: number; testRows: number; testDays: number }> } {
   const S = P.search;
   const cap = opts.maxTries ?? S.maxTriesPerNight;
   const cand: Array<{ group: string; dim: string; cell: string; rs: Row[] }> = [];
@@ -478,6 +485,7 @@ export function searchCandidates(rows: Row[], opts: { registerCount: number; pri
   const order = ["all", "sub", "lead", "hour"];
   cand.sort((a, b) => order.indexOf(a.dim) - order.indexOf(b.dim) || b.rs.length - a.rs.length || a.group.localeCompare(b.group) || a.cell.localeCompare(b.cell));
   const tries: Try[] = [];
+  const repeats: Array<Skip & { key: string }> = [];
   let skipped = 0;
   const thin: Array<{ group: string; dim: string; cell: string; trainRows: number; testRows: number; testDays: number }> = [];
   for (const c of cand) {
@@ -498,6 +506,12 @@ export function searchCandidates(rows: Row[], opts: { registerCount: number; pri
         continue;
       }
       const f = fitFamily(fam, train);
+      const key = `${fam}|${c.group}|${c.dim}|${c.cell}`;
+      const again = opts.repeat?.({ key, fitted: f, group: c.group, dim: c.dim, cell: c.cell, train, groupTrain: rows.filter((r) => r.g === c.group && trainDays.has(r.day)), trainId: [...trainDays].join() });
+      if (again) {
+        repeats.push({ key, ...again });
+        continue;
+      }
       const tr = gainOf(train, f.apply);
       const te = gainOf(test, f.apply);
       const tePrice = mean(test.map((r) => (f.apply(r.o) - r.y) ** 2 - (r.p - r.y) ** 2));
@@ -510,7 +524,7 @@ export function searchCandidates(rows: Row[], opts: { registerCount: number; pri
       const g1 = gainOf(test.filter((r) => h1.has(r.day)), f.apply);
       const g2 = gainOf(test.filter((r) => !h1.has(r.day)), f.apply);
       tries.push({
-        key: `${fam}|${c.group}|${c.dim}|${c.cell}`, family: fam, group: c.group, dim: c.dim, cell: c.cell, params: f.params,
+        key, family: fam, group: c.group, dim: c.dim, cell: c.cell, params: f.params,
         trainRows: train.length, trainDays: cut, testRows: test.length, testDays, splitDay: days[cut],
         trainGain: tr ? rd(tr.m, 5) : null, testGain: te ? rd(te.m, 5) : null, testT: t != null ? rd(t, 2) : null, testGapToPrice: rd(tePrice, 4), p: rd(p, 6) ?? 1,
         coveredBy: cov, worthALook: (te?.m ?? 0) > 0 && (t ?? 0) >= S.lookT && (tr?.m ?? 0) > 0,
@@ -525,7 +539,7 @@ export function searchCandidates(rows: Row[], opts: { registerCount: number; pri
     x.bh = rd(adj[prior.length + i], 6) ?? 1;
     x.clearsRegisterBar = x.worthALook && (x.bh ?? 1) <= S.q;
   });
-  return { tries, skipped, m: all.length + opts.registerCount, thin };
+  return { tries, repeats, skipped, m: all.length + opts.registerCount, thin };
 }
 
 export type Proposal = { key: string; family: Family; group: string; dim: string; cell: string; rule: string; params: Record<string, number>; evidence: Record<string, unknown>; expected: string; coveredBy: string | null; status: "proposed" };
@@ -639,12 +653,12 @@ export function attentionPlan(track: TrackEntry[], blind: BlindSpot[], cs: Cell[
 }
 
 /** The whole night's summary, from the graded first rows and the drift rows. Pure: `now` and the counts are handed in. */
-export function nightSummary(input: { board: BoardRow[]; drift: DriftRow[]; newestOurs: Record<string, string | null>; now: number; registerCount: number; priorPs?: number[]; fenceFields: readonly string[]; stuck?: StuckRow[]; stored?: StoredProposal[] }) {
+export function nightSummary(input: { board: BoardRow[]; drift: DriftRow[]; newestOurs: Record<string, string | null>; now: number; registerCount: number; priorPs?: number[]; fenceFields: readonly string[]; stuck?: StuckRow[]; stored?: StoredProposal[]; repeat?: RepeatCheck }) {
   const { rows, waiting } = scoredRows(input.board);
   const cs = cells(rows);
   const dw = driftWatch(input.drift, input.now, input.newestOurs, input.fenceFields);
   dw.flags.push(...stuckFlags(input.stuck ?? []));
-  const search = searchCandidates(rows, { registerCount: input.registerCount, priorPs: input.priorPs });
+  const search = searchCandidates(rows, { registerCount: input.registerCount, priorPs: input.priorPs, repeat: input.repeat });
   const props = proposals(search.tries);
   const groups = [...new Set(rows.map((r) => r.g))].sort();
   const calib: Record<string, ReturnType<typeof calibration>> = {};
@@ -664,7 +678,7 @@ export function nightSummary(input: { board: BoardRow[]; drift: DriftRow[]; newe
     calibration: calib,
     weaknesses: rankWeaknesses(cs, dw.flags),
     drift: { flags: dw.flags, inputs: dw.inputs, days: Object.fromEntries(Object.entries(dw.table).map(([g, ds]) => [g, ds.map((d) => ({ day: d.day, rows: d.rows, speak: d.speak, dist: d.dist, fields: d.fields }))])) },
-    search: { tries: search.tries.length, skipped: search.skipped, m: search.m, worthALook: search.tries.filter((x) => x.worthALook).length, clearsRegisterBar: search.tries.filter((x) => x.clearsRegisterBar).length, list: search.tries },
+    search: { tries: search.tries.length, repeats: search.repeats, skipped: search.skipped, m: search.m, worthALook: search.tries.filter((x) => x.worthALook).length, clearsRegisterBar: search.tries.filter((x) => x.clearsRegisterBar).length, list: search.tries },
     proposals: props,
     self: (() => {
       const night = new Date(input.now).toISOString().slice(0, 10);

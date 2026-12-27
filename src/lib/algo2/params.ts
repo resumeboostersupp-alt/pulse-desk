@@ -35,6 +35,8 @@ export const WHY_KEYS: Readonly<Record<string, string>> = {
   oursNbm: "oursNbmWhy",
   oursNws: "oursNwsWhy",
   oursInj2: "inj2Why",
+  oursRoleQ: "roleQWhy",
+  oursGtemp: "gtempWhy",
 };
 
 /**
