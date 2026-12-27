@@ -333,6 +333,8 @@ const NewsSignals = lazy(() => import("@/components/news-signals").then((m) => (
 const SentimentBoard = lazy(() => import("@/components/sentiment-board").then((m) => ({ default: m.SentimentBoard })));
 const TodaySentiment = lazy(() => import("@/components/sentiment-board").then((m) => ({ default: m.TodaySentiment })));
 const CallScorecardPanel = lazy(() => import("@/components/call-scorecard").then((m) => ({ default: m.CallScorecardPanel })));
+// sig17: the weekly progress scorecard (register 2026-12-27-sig17-weekly-scorecard-read), first on the calls view.
+const WeeklyScorecardPanel = lazy(() => import("@/components/weekly-scorecard").then((m) => ({ default: m.WeeklyScorecardPanel })));
 // ux2 C: the same skeleton while the scorecard's code loads (it was nothing, then a line, then the card).
 function CallScorecardSkeletonLazy() {
   return (
@@ -7069,6 +7071,7 @@ function RecordPage({ record: result, failed }: { record: RecordResult | null; /
       <View k="calls" className="space-y-4">
       {/* tabs26: the scorecard and the best-buys record belong to this sub-tab. They stood above the sub-tabs, so on a
           phone Event contracts, Price marks and Collector each began about 23,000 px down the page. */}
+      <Suspense fallback={<p className="text-sm text-muted">Weekly progress: loading…</p>}><WeeklyScorecardPanel /></Suspense>
       <Suspense fallback={<CallScorecardSkeletonLazy />}><CallScorecardPanel /></Suspense>
       <BestBuysRecord />
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">

@@ -183,6 +183,11 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  with its day-clustered interval and t, the Murphy split, halves, and cuts by
 //                                                  stat or station, hours left, price band and disagreement (register
 //                                                  2026-12-26-bp2-scoreboard-read). Never a forward challenger's field.
+//   /api/jobs?mode=sig17-scorecard                signals round 17: read only. The weekly progress scorecard: per crowd group per
+//                                                  ISO week our shown chance against the price on graded rows (closed with no
+//                                                  yes or no counted, never scored), btc15 counts only, every judged register
+//                                                  entry with its verdict and date, the rest as waiting until their dates
+//                                                  (register 2026-12-27-sig17-weekly-scorecard-read). Never a forward challenger's field.
 //   /api/jobs?mode=bp5-check                      beat the price round 5: read only. Weather rows by write with wx-nws-v1, wx-ens-v1
 //                                                  and nbm-centre-v1 counts and silent reasons; Economy rows by basis and why
 //                                                  no own chance; the kept NBM bulletin copy and its switch. Counts only.
@@ -1130,6 +1135,14 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const { getSql } = await import("@/lib/db");
             return Response.json(await (await import("@/lib/bp7/check.server")).bp7Check(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "sig17-scorecard") {
+            // Signals round 17 (2026-12-27, sig17/): the weekly progress scorecard. This site's store and the register
+            // only, writes nothing. Inside the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/sig17/scorecard.server")]);
+            return Response.json(await m.weeklyScorecard(await getSql()), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "bp-scoreboard" || modeArg === "bp2-check") {
             // Beat the price round 2 (2026-12-26): read-only routes (bp2/scoreboard.server.ts). This site's store only,
