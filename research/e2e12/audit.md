@@ -80,13 +80,13 @@ on only after the dry read shows the agreement on history (registered bar: 95% e
 
 The ACIS feed (`src/lib/e2e12/acis-feed{,.server}.ts`, migration `0358_e2e12_climate_acis.sql`):
 
-- `mode=e2e12-acis-dry` (window): one StnData request per store station (8, 1 s apart) for the 35 days before the UTC
+- `mode=e2e12-acis-dry` (window): one StnData request per store station (10 since src7 added KDEN and KPHL, 1 s apart) for the 35 days before the UTC
   day and one NCEI request for all stations, each compared with the stored final climate reports: pairs and exact
   shares for high, low, precipitation, per station, up to 20 differing days listed, `clean` (the registered bar);
   stores nothing (a refusal is written to the store's record, the store's rule).
 - `mode=e2e12-acis-on|off`: kv `climate-acis-feed`. While on, from the rain cards' own read (`monthRain`, the crowd
-  and page-answer steps, which already list data.rcc-acis.org): at most every 6 hours (kv claim), one request per rain
-  station (KLAX, KPVD), kept in `climate_acis`; the month so far is the report's line plus ACIS's consecutive daily
+  and page-answer steps, which already list data.rcc-acis.org): at most every 6 hours (kv claim), one request per store
+  station, the rain stations (KLAX, KPVD) first and none started after 20 s, kept in `climate_acis`; the month so far is the report's line plus ACIS's consecutive daily
   totals after it, never past the station's yesterday, marked `source: "cli+acis"`, `addedDays`. Off: unchanged
   (tested). The Weather temperature correction and every page are unchanged (a later registered step may use the
   stored highs and lows).
@@ -110,6 +110,7 @@ the switch is on (35 days per rain station per read; the month so far then reach
 |---|---|---|
 | 11:00:51 | `/api/collect?only=audit1&family=e2e9&step=coin-basis` | board copy `board-quotes:v1:all` read 09:09:16Z: coins 18, rolling **0**, utcDay **18**, agree 0; kept samples per coin n 42, oldest **2026-12-26T07:30Z** (25.6 h before the copy: about 26 h, as expected), newest 09:05Z; every row "a kept sample now exists for that time (merged after the read)", base 12-26T09:03Z |
 | 11:01:11, 11:01:33, 11:02:40 | `/api/quotes?board=crypto` (3 reads; the third `x-vercel-cache: MISS`, age 0) | 208 rows each; the 18 Kraken coins **utc-day 18 of 18** at asOf 11:01, 11:01, 11:02; the other 162 coins rolling-24h |
+| 16:30:50 | `mode=bp5-check` (build dec5269b) | Weather today: 15Z write rows 41, nws **41**, ens **0**, nbm **0**; 16Z write rows 1, nws 1, ens 0, nbm 0. ens silent "no nbm figure stored" 42 of 42; nbm silent "off until the dry read ..." 42 of 42; nbm.stations still [], tried null |
 | 15:01:21 | `mode=bp5-check` | nbm.mode on (01:33:25.734Z), **tried null, readAt null, stations []** (expected 7 after the 14:30Z warm step); weather.byWrite 12-27 00Z: rows 42, nws 42, ens 42, nbm 0 |
 | 15:02:21 | `/api/feeds?cls=warmed` (public) | `feed:bp5-nbm` lastRead **2026-12-26T21:08:24.946Z** (the off marker), cadence 24 h, nextTry **2026-12-27T21:08:24.946Z** |
 | 07:00:17 | `mode=bp8-check` (build 4972ef43, bp8 live) | 12-27: rows 333, stamped 7, spoke 7, touched 0, touchedBelowV1 0; untouchedDifferFromV1 0; mean/maxMoveFromV1 null (nothing touched); newsRows rows 294, spoke 7; 12-17..12-26 stamped 0 (before deploy). A 06:59:16 attempt got 409 (outside the window, no read) |
@@ -135,9 +136,19 @@ The warm step decides which jobs run from each feed key's stamp (`feed-warm.serv
 rule is 24 hours (`feed-classes.ts`). So after the switch went on at 01:33Z the job is first due at about 20:58Z on 12-27
 (21:08Z less the 10-minute early margin), not 14:30Z: the 16Z write of 12-27 will have nbm on 0 of 42 rows, and the read
 should come at the first feeds warm step after about 20:58Z, so the 12-28 16Z write is the first with the bulletin. It
-fixes itself; no change made in this round (bp5/bp6's files; brief item 3 asks for counts). A one-line fix for the next
-time a switch like this goes on: `setBp5NbmMode(on)` sets the off marker's `at` to 0, so the next warm step runs the job
-and `nbmDue` decides.
+will not move back to 14:30Z by itself: after a 20:58Z read the key is next due 24 hours less 10 minutes later, so the
+daily read stays in the evening, and the morning write uses a bulletin about 18 hours older than the rule meant (still
+inside the 36-hour cycle limit, so nbm-centre-v1 should speak on 12-28). No change made in this round (bp5/bp6's files;
+brief item 3 asks for counts). Fix for the next bp round: let the job's own nbmDue decide (a feed rule that is due at
+14:30Z), not a flat 24 hours.
+
+### Item 3: why wx-ens-v1 is silent at the morning write (cause found; algo2's explanation does not hold)
+
+algo2 weakness 5 said the 16Z silence waits for bp5's NBM switch. It does not. wx-ens-v1's "nbm" voice is the forward
+weather log's own row (`models3/weather-ens.ts ensVoicesOf`, kind `weather-fwd`, Open-Meteo's NBM), and that log writes
+only from 17:00 to 18:59 UTC for the next day (`weather-forward.ts writeWindow`). The morning write (15-16Z) scores
+tomorrow's ranges, whose voices do not exist until 17Z. So wx-ens-v1 speaks at the 00Z write and can never speak at the
+morning one, whatever the bp5 switch says. Making it speak there is a rule change (a new registered version), not a fix.
 
 ## Changelog lines
 

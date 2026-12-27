@@ -154,17 +154,23 @@ test("ACIS: the dry read compares with the stored reports and stores nothing; th
   a.calls.length = 0;
   await F.setFeed(sql, true, T0);
   const lax = await S.monthRain("KLAX", 2026, 12, { sql, get: f.get, now: T0, acisPost: a.post });
-  assert.deepEqual(a.calls, Object.keys((await import("../climate-days.ts")).CLIMATE_STATIONS), "the registered rule: every store station");
+  const all = Object.keys((await import("../climate-days.ts")).CLIMATE_STATIONS);
+  assert.deepEqual(a.calls.slice(0, 2), ["KLAX", "KPVD"], "the rain stations first");
+  assert.deepEqual([...a.calls].sort(), [...all].sort(), "the registered rule: every store station, once");
   assert.deepEqual(lax, { inches: 0.46, trace: false, through: "2026-12-08", final: true, issuedAt: null, addedDays: 4, source: "cli+acis" }, "12-09 has no figure: stop there");
   const pvd = await S.monthRain("KPVD", 2026, 12, { sql, get: f.get, now: T0, acisPost: a.post });
   assert.deepEqual([pvd!.inches, pvd!.through, (pvd as unknown as { addedDays: number }).addedDays], [0.45, "2026-12-09", 9], "no report: from the 1st, never past the station's yesterday");
-  assert.equal(a.calls.length, 8, "the 6-hour claim: the second ask sends nothing");
+  assert.equal(a.calls.length, all.length, "the 6-hour claim: the second ask sends nothing");
   assert.equal((await S.monthRain("KNYC", 2026, 12, { sql, get: f.get, now: T0, acisPost: a.post }))!.through, "2026-12-04", "not a rain station: unchanged");
+  // Out of time: the step is never held up; the rest wait.
+  const slow = acis({});
+  assert.match(await F.runAcisFeed(sql, { now: T0 + 6.5 * H, post: slow.post, gapMs: 0, budgetMs: -1 }), /0 station-days kept; \d+ stations wait/);
+  assert.equal(slow.calls.length, 0);
   // A refusal writes the host down and stops the feed; the store's month still answers from what it holds.
   const refusing = acis({}, { on: true });
-  const note = await F.runAcisFeed(sql, { now: T0 + 7 * H, post: refusing.post, gapMs: 0 });
+  const note = await F.runAcisFeed(sql, { now: T0 + 13 * H, post: refusing.post, gapMs: 0 });
   assert.match(note, /STOPPED data\.rcc-acis\.org refused \(429\)/);
-  assert.match(await F.runAcisFeed(sql, { now: T0 + 14 * H, post: refusing.post, gapMs: 0 }), /held \(data\.rcc-acis\.org is in the store's refusal record\)/);
+  assert.match(await F.runAcisFeed(sql, { now: T0 + 20 * H, post: refusing.post, gapMs: 0 }), /held \(data\.rcc-acis\.org is in the store's refusal record\)/);
   assert.equal(refusing.calls.length, 1);
   assert.equal((await S.monthRain("KLAX", 2026, 12, { sql, get: f.get, now: T0 + 14 * H, acisPost: refusing.post }))!.through, "2026-12-08");
   assert.equal(f.calls.filter((u) => u.includes("api.weather.gov")).length, nwsAsked, "api.weather.gov is never asked after its refusal");

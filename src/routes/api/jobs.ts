@@ -1252,6 +1252,7 @@ export const Route = createFileRoute("/api/jobs")({
             const noStore = { headers: { "cache-control": "no-store" } };
             if (modeArg === "algo3-dry") return Response.json(await m.algo3Dry(sql), noStore);
             return Response.json(await m.algo3Check(sql), noStore);
+          }
           if (modeArg === "e2e12-check" || modeArg === "e2e12-acis-dry" || modeArg === "e2e12-acis-on" || modeArg === "e2e12-acis-off") {
             // e2e12 (2026-12-27): the climate-report store's stall. The check reads the store only. The dry read asks ACIS and
             // NOAA NCEI (never api.weather.gov) and stores nothing; on/off writes the feed's switch. Database window only.

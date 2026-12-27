@@ -82,8 +82,9 @@ const span35 = (now: number) => {
 };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** While on: one request per rain station, at most every 6 hours (an atomic claim). Never throws. */
-export async function runAcisFeed(sql: Sql, opts: { now?: number; post?: AcisPost; gapMs?: number } = {}): Promise<string> {
+const FEED_BUDGET_MS = 20_000;
+/** While on: one request per store station, the rain stations first, at most every 6 hours (an atomic claim). Never throws. */
+export async function runAcisFeed(sql: Sql, opts: { now?: number; post?: AcisPost; gapMs?: number; budgetMs?: number } = {}): Promise<string> {
   const now = opts.now ?? Date.now();
   try {
     if (!(await feedOn(sql))) return "acis feed: off";
@@ -95,7 +96,12 @@ export async function runAcisFeed(sql: Sql, opts: { now?: number; post?: AcisPos
     if (!claimed.length) return "acis feed: not due";
     const { start, end } = span35(now);
     let kept = 0;
-    for (const [i, station] of Object.keys(CLIMATE_STATIONS).entries()) {
+    // The rain stations first: the read runs inside the rain cards' step, so it stops starting requests after FEED_BUDGET_MS
+    // and the stations left wait for the next turn.
+    const order = [...ACIS_FEED_STATIONS, ...Object.keys(CLIMATE_STATIONS).filter((x) => !(ACIS_FEED_STATIONS as readonly string[]).includes(x))];
+    const began = Date.now();
+    for (const [i, station] of order.entries()) {
+      if (Date.now() - began > (opts.budgetMs ?? FEED_BUDGET_MS)) return `acis feed: ${kept} station-days kept; ${order.length - i} stations wait for the next turn`;
       if (i) await sleep(opts.gapMs ?? 1000);
       try {
         const days = parseAcisDays(await (opts.post ?? acisPost)(acisBody(station, start, end)));
