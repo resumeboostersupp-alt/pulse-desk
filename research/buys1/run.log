@@ -1,0 +1,165 @@
+1s the register's other cells: 722
+7s stocks: 3899 of 3899 files read
+7s SPY: below-line-swing-yahoo-SPY.json (adjusted closes where the file has them, else its closes as stored), 8518 sessions, 1993-01-29 to 2026-12-01
+38s decision dates: 201; rows: 583436
+38s champion h=20
+45s h=20 refit 1 at 2024-02-15: fit 110735 rows, calibration 18484
+46s h=20 refit 2 at 2024-05-20: fit 139628 rows, calibration 24498
+53s h=20 refit 3 at 2024-08-22: fit 166829 rows, calibration 32934
+54s h=20 refit 4 at 2024-11-22: fit 197055 rows, calibration 38798
+61s h=20 refit 5 at 2025-03-03: fit 224639 rows, calibration 48201
+62s h=20 refit 6 at 2025-06-04: fit 252427 rows, calibration 58246
+69s h=20 refit 7 at 2025-09-08: fit 283976 rows, calibration 64261
+70s h=20 refit 8 at 2025-12-09: fit 313104 rows, calibration 74643
+77s h=20 refit 9 at 2026-03-16: fit 345097 rows, calibration 83108
+79s h=20 refit 10 at 2026-06-17: fit 374990 rows, calibration 94516
+86s h=20 refit 11 at 2026-09-21: fit 405616 rows, calibration 105866
+108s stocks: 3899 of 3899 files read
+108s SPY: below-line-swing-yahoo-SPY.json (adjusted closes where the file has them, else its closes as stored), 8518 sessions, 1993-01-29 to 2026-12-01
+158s data: {"exportVersions":[4],"cacheSeries":3899,"foreignLeftOut":60,"s1":{"replaced":3224,"keptYahoo":76,"added":6375,"notLonger":412},"s2":{"series":1038,"days":2416},"classes":{"confirmed":{"days":982,"series":508},"disagree":{"days":26,"series":17},"unclear":{"days":16,"series":11},"split-record":{"days":20,"series":20},"uncovered-whole":{"days":2242,"series":1080},"extreme":{"days":6224,"series":1867}},"uncovered":{"a":186,"b":16,"keep":true},"s3b":{"seriesCut":37,"daysCut":11949},"learn2S3":{"seriesCut":1132,"daysCut":582587},"keptByS3bCutByLearn2":578084,"cutByS3bKeptByLearn2":7446,"abvx":{"day":"2025-07-23","inSeries":true,"cls":"confirmed","keptByS3b":true,"keptByLearn2":false},"keptDays":19100345,"repair":{"mode":true,"series":310,"repairs":349,"kinds":{"applied twice":104,"not applied":245},"examples":[{"s":"AAPL","day":"2014-06-09","splitDay":"2014-06-09","factor":7,"kind":"applied twice"},{"s":"AAPL","day":"2020-08-31","splitDay":"2020-08-31","factor":4,"kind":"applied twice"},{"s":"ABR","day":"2012-08-30","splitDay":"2012-08-30","factor":10,"kind":"applied twice"},{"s":"ABR","day":"2018-01-12","splitDay":"2018-01-12","factor":0.17,"kind":"not applied"},{"s":"ABTS","day":"2025-03-10","splitDay":"2025-03-10","factor":0.067,"kind":"not applied"},{"s":"ACET","day":"2025-12-30","splitDay":"2025-12-30","factor":0.063,"kind":"not applied"},{"s":"AEHL","day":"2026-03-05","splitDay":"2026-03-05","factor":0.167,"kind":"not applied"},{"s":"AEI","day":"2026-11-23","splitDay":"2026-11-23","factor":0.2,"kind":"not applied"},{"s":"AEMD","day":"2025-10-20","splitDay":"2025-10-20","factor":0.1,"kind":"not applied"},{"s":"AEP","day":"2012-09-26","splitDay":"2012-09-26","factor":0.1,"kind":"not applied"},{"s":"AEP","day":"2016-08-09","splitDay":"2016-08-09","factor":0.05,"kind":"not applied"},{"s":"AGL","day":"2026-03-31","splitDay":"2026-03-31","factor":0.04,"kind":"not applied"},{"s":"AIA","day":"2014-01-15","splitDay":"2014-01-15","factor":10,"kind":"applied twice"},{"s":"AIYY","day":"2025-12-02","splitDay":"2025-12-02","factor":0.1,"kind":"not applied"},{"s":"AKR","day":"2012-10-10","splitDay":"2012-10-10","factor":2,"kind":"applied twice"},{"s":"AKR","day":"2013-11-22","splitDay":"2013-11-22","factor":156,"kind":"applied twice"},{"s":"AKR","day":"2014-12-09","splitDay":"2014-12-09","factor":10,"kind":"applied twice"},{"s":"AMDY","day":"2025-12-08","splitDay":"2025-12-08","factor":0.2,"kind":"not applied"},{"s":"AMTD","day":"2022-11-21","splitDay":"2022-11-22","factor":0.5,"kind":"applied twice"},{"s":"AMTD","day":"2023-11-17","splitDay":"2023-11-17","factor":0.333,"kind":"not applied"},{"s":"AMTX","day":"2016-06-15","splitDay":"2016-06-15","factor":4,"kind":"applied twice"},{"s":"AOHY","day":"2026-11-13","splitDay":"2026-11-16","factor":0.2,"kind":"not applied"},{"s":"APH","day":"2026-09-03","splitDay":"2026-09-03","factor":2,"kind":"applied twice"},{"s":"APUS","day":"2026-03-25","splitDay":"2026-03-26","factor":0.1,"kind":"not applied"},{"s":"ARCO","day":"2015-01-09","splitDay":"2015-01-09","factor":0.1,"kind":"not applied"},{"s":"ARCX","day":"2025-12-02","splitDay":"2025-12-02","factor":0.2,"kind":"not applied"},{"s":"ARIS","day":"2013-06-18","splitDay":"2013-06-18","factor":0.04,"kind":"not applied"},{"s":"ARIS","day":"2017-04-27","splitDay":"2017-04-27","factor":0.067,"kind":"not applied"},{"s":"ASMB","day":"2014-07-14","splitDay":"2014-07-14","factor":0.2,"kind":"not applied"},{"s":"AT","day":"2014-07-22","splitDay":"2014-07-22","factor":31,"kind":"applied twice"},{"s":"ATHX","day":"2022-08-29","splitDay":"2022-08-29","factor":0.04,"kind":"not applied"},{"s":"ATXG","day":"2026-03-30","splitDay":"2026-03-30","factor":0.067,"kind":"not applied"},{"s":"AXS","day":"2014-09-12","splitDay":"2014-09-12","factor":5,"kind":"applied twice"},{"s":"BARK","day":"2026-04-01","splitDay":"2026-04-01","factor":0.05,"kind":"not applied"},{"s":"BDSX","day":"2025-09-15","splitDay":"2025-09-15","factor":0.05,"kind":"not applied"},{"s":"BFOR","day":"2026-06-29","splitDay":"2026-07-01","factor":4,"kind":"not applied"},{"s":"BIAF","day":"2025-09-19","splitDay":"2025-09-19","factor":0.033,"kind":"not applied"},{"s":"BIS","day":"2026-05-28","splitDay":"2026-05-28","factor":0.5,"kind":"not applied"},{"s":"BITO","day":"2026-11-18","splitDay":"2026-11-19","factor":0.5,"kind":"not applied"},{"s":"BKEM","day":"2026-07-16","splitDay":"2026-07-20","factor":3,"kind":"not applied"}],"agreeYahooBefore":62,"agreeYahooAfter":70,"withYahoo":101,"left":0,"leftExamples":[],"stepWithYahoo":54,"stepAgreeBefore":0,"stepAgreeAfter":53,"retDays":107317,"retAgreeBefore":102503,"retAgreeAfter":102552,"flipped":[{"s":"APH","repairs":["2026-09-03 2 applied twice"],"yahooLast":"2026-12-02","levelRatio":{"p10":2,"p50":2,"p90":2},"retAgreeBefore":{"n":1254,"k":1251},"retAgreeAfter":{"n":1254,"k":1252}},{"s":"CLBK","repairs":["2026-07-20 2.2 not applied"],"yahooLast":"2026-12-02","levelRatio":{"p10":0.454545,"p50":0.454545,"p90":0.454546},"retAgreeBefore":{"n":1254,"k":1251},"retAgreeAfter":{"n":1254,"k":1252}},{"s":"CTO","repairs":["2022-06-30 3 not applied"],"yahooLast":"2026-12-02","levelRatio":{"p10":0.333333,"p50":1,"p90":1},"retAgreeBefore":{"n":1251,"k":1243},"retAgreeAfter":{"n":1251,"k":1244}},{"s":"DEA","repairs":["2025-04-25 0.4 applied twice"],"yahooLast":"2026-12-02","levelRatio":{"p10":1,"p50":2.5,"p90":2.5},"retAgreeBefore":{"n":1252,"k":1246},"retAgreeAfter":{"n":1252,"k":1247}},{"s":"HUBG","repairs":["2024-01-26 2 not applied"],"yahooLast":"2026-12-02","levelRatio":{"p10":0.5,"p50":1,"p90":1},"retAgreeBefore":{"n":1251,"k":1248},"retAgreeAfter":{"n":1251,"k":1249}},{"s":"LU","repairs":["2023-12-14 0.25 applied twice"],"yahooLast":"2026-12-02","levelRatio":{"p10":1,"p50":1,"p90":4},"retAgreeBefore":{"n":1251,"k":1249},"retAgreeAfter":{"n":1251,"k":1250}},{"s":"MNST","repairs":["2026-08-10 2 applied twice"],"yahooLast":"2026-12-02","levelRatio":{"p10":2,"p50":2,"p90":2},"retAgreeBefore":{"n":1254,"k":1252},"retAgreeAfter":{"n":1254,"k":1253}},{"s":"MQ","repairs":["2026-06-29 0.25 applied twice"],"yahooLast":"2026-12-02","levelRatio":{"p10":1,"p50":4,"p90":4},"retAgreeBefore":{"n":1031,"k":1029},"retAgreeAfter":{"n":1031,"k":1030}},{"s":"NLY","repairs":["2022-09-23 0.25 applied twice"],"yahooLast":"2026-12-02","levelRatio":{"p10":1,"p50":1,"p90":4},"retAgreeBefore":{"n":1252,"k":1246},"retAgreeAfter":{"n":1252,"k":1247}},{"s":"ODC","repairs":["2025-01-03 2 not applied"],"yahooLast":"2026-12-02","levelRatio":{"p10":0.5,"p50":0.5,"p90":1},"retAgreeBefore":{"n":1251,"k":1249},"retAgreeAfter":{"n":1251,"k":1250}},{"s":"RGC","repairs":["2025-06-13 38 not applied"],"yahooLast":"2026-12-02","levelRatio":{"p10":0.026316,"p50":0.026316,"p90":1},"retAgreeBefore":{"n":1252,"k":1246},"retAgreeAfter":{"n":1252,"k":1247}},{"s":"SFBS","repairs":["2026-08-21 2 applied twice"],"yahooLast":"2026-12-02","levelRatio":{"p10":2,"p50":2,"p90":2},"retAgreeBefore":{"n":1254,"k":1252},"retAgreeAfter":{"n":1254,"k":1253}},{"s":"TOP","repairs":["2026-07-31 0.2 applied twice"],"yahooLast":"2026-12-02","levelRatio":{"p10":4.999545,"p50":5,"p90":5},"retAgreeBefore":{"n":898,"k":893},"retAgreeAfter":{"n":898,"k":894}}],"aapl":[{"day":"2014-06-09","yahooReturn":0.016,"before":6.112001,"after":0.016,"agrees":true},{"day":"2020-08-31","yahooReturn":0.0339,"before":3.135649,"after":0.033912,"agrees":true}]},"seriesUsed":8815}
+324s decision dates: 703; rows: 2122597
+555s decision dates: 702; rows: 2122563
+555s laggard h=120, no gap between its halves (its family picked on dates to the end of discovery)
+564s h=120 refit 1 at 2016-10-07: fit 235906 rows, calibration 11093
+566s h=120 refit 2 at 2017-01-11: fit 260141 rows, calibration 15984
+574s h=120 refit 3 at 2017-04-17: fit 282611 rows, calibration 22176
+575s h=120 refit 4 at 2017-07-19: fit 304898 rows, calibration 29481
+583s h=120 refit 5 at 2017-10-19: fit 329750 rows, calibration 34401
+585s h=120 refit 6 at 2018-01-24: fit 352081 rows, calibration 43304
+593s h=120 refit 7 at 2018-04-27: fit 376659 rows, calibration 48956
+595s h=120 refit 8 at 2018-07-31: fit 399619 rows, calibration 55615
+603s h=120 refit 9 at 2018-10-31: fit 422722 rows, calibration 62933
+605s h=120 refit 10 at 2019-02-06: fit 449856 rows, calibration 69921
+614s h=120 refit 11 at 2019-05-10: fit 474296 rows, calibration 78787
+615s h=120 refit 12 at 2019-08-13: fit 500878 rows, calibration 84684
+625s h=120 refit 13 at 2019-11-13: fit 524815 rows, calibration 92026
+627s h=120 refit 14 at 2020-02-19: fit 549474 rows, calibration 101200
+636s h=120 refit 15 at 2020-05-21: fit 577963 rows, calibration 107040
+638s h=120 refit 16 at 2020-08-24: fit 603408 rows, calibration 115872
+648s h=120 refit 17 at 2020-11-24: fit 631601 rows, calibration 121307
+650s h=120 refit 18 at 2021-03-02: fit 656980 rows, calibration 130095
+660s h=120 refit 19 at 2021-06-03: fit 682939 rows, calibration 138762
+662s h=120 refit 20 at 2021-09-03: fit 712153 rows, calibration 145348
+672s h=120 refit 21 at 2021-12-07: fit 738392 rows, calibration 155226
+675s h=120 refit 22 at 2022-03-11: fit 767304 rows, calibration 165672
+685s h=120 refit 23 at 2022-06-14: fit 793913 rows, calibration 179046
+688s h=120 refit 24 at 2022-09-16: fit 820600 rows, calibration 192253
+698s h=120 refit 25 at 2022-12-19: fit 850135 rows, calibration 202299
+701s h=120 refit 26 at 2023-03-24: fit 876976 rows, calibration 216909
+712s h=120 refit 27 at 2023-06-28: fit 906768 rows, calibration 227536
+715s h=120 refit 28 at 2023-09-29: fit 934356 rows, calibration 238284
+726s h=120 refit 29 at 2024-01-03: fit 962933 rows, calibration 252480
+729s h=120 refit 30 at 2024-04-08: fit 997254 rows, calibration 265871
+741s h=120 refit 31 at 2024-07-11: fit 1028015 rows, calibration 282252
+744s h=120 refit 32 at 2024-10-11: fit 1062111 rows, calibration 294362
+755s h=120 refit 33 at 2025-01-16: fit 1092523 rows, calibration 311482
+759s h=120 refit 34 at 2025-04-22: fit 1123727 rows, calibration 329464
+771s h=120 refit 35 at 2025-07-25: fit 1159494 rows, calibration 345212
+775s h=120 refit 36 at 2025-10-27: fit 1192708 rows, calibration 363860
+787s h=120 refit 37 at 2026-01-30: fit 1228574 rows, calibration 379927
+792s h=120 refit 38 at 2026-05-05: fit 1261277 rows, calibration 400562
+804s h=120 refit 39 at 2026-08-07: fit 1297203 rows, calibration 421469
+809s h=120 refit 40 at 2026-11-09: fit 1337053 rows, calibration 442202
+831s laggard h=120, as learn5 and learn8 walked it (the attack's BASE)
+838s h=120 refit 1 at 2016-10-07: fit 235906 rows, calibration 11093
+840s h=120 refit 2 at 2017-01-11: fit 260141 rows, calibration 15984
+847s h=120 refit 3 at 2017-04-17: fit 282611 rows, calibration 22176
+850s h=120 refit 4 at 2017-07-19: fit 304898 rows, calibration 29481
+859s h=120 refit 5 at 2017-10-19: fit 329750 rows, calibration 34401
+861s h=120 refit 6 at 2018-01-24: fit 352081 rows, calibration 43304
+869s h=120 refit 7 at 2018-04-27: fit 376659 rows, calibration 48956
+871s h=120 refit 8 at 2018-07-31: fit 399619 rows, calibration 55615
+880s h=120 refit 9 at 2018-10-31: fit 422722 rows, calibration 62933
+881s h=120 refit 10 at 2019-02-06: fit 449856 rows, calibration 69921
+890s h=120 refit 11 at 2019-05-10: fit 474296 rows, calibration 78787
+892s h=120 refit 12 at 2019-08-13: fit 500878 rows, calibration 84684
+901s h=120 refit 13 at 2019-11-13: fit 524815 rows, calibration 92026
+903s h=120 refit 14 at 2020-02-19: fit 549474 rows, calibration 101200
+913s h=120 refit 15 at 2020-05-21: fit 577963 rows, calibration 107040
+915s h=120 refit 16 at 2020-08-24: fit 603408 rows, calibration 115872
+925s h=120 refit 17 at 2020-11-24: fit 631601 rows, calibration 121307
+927s h=120 refit 18 at 2021-03-02: fit 656980 rows, calibration 130095
+937s h=120 refit 19 at 2021-06-03: fit 682939 rows, calibration 138762
+939s h=120 refit 20 at 2021-09-03: fit 712153 rows, calibration 145348
+949s h=120 refit 21 at 2021-12-07: fit 738392 rows, calibration 155226
+951s h=120 refit 22 at 2022-03-11: fit 767304 rows, calibration 165672
+962s h=120 refit 23 at 2022-06-14: fit 793913 rows, calibration 179046
+964s h=120 refit 24 at 2022-09-16: fit 820600 rows, calibration 192253
+975s h=120 refit 25 at 2022-12-19: fit 850135 rows, calibration 202299
+978s h=120 refit 26 at 2023-03-24: fit 876976 rows, calibration 216909
+988s h=120 refit 27 at 2023-06-28: fit 906768 rows, calibration 227536
+991s h=120 refit 28 at 2023-09-29: fit 934356 rows, calibration 238284
+1002s h=120 refit 29 at 2024-01-03: fit 962933 rows, calibration 252480
+1006s h=120 refit 30 at 2024-04-08: fit 997254 rows, calibration 265871
+1017s h=120 refit 31 at 2024-07-11: fit 1028015 rows, calibration 282252
+1021s h=120 refit 32 at 2024-10-11: fit 1062111 rows, calibration 294362
+1033s h=120 refit 33 at 2025-01-16: fit 1092523 rows, calibration 311482
+1037s h=120 refit 34 at 2025-04-22: fit 1123727 rows, calibration 329464
+1049s h=120 refit 35 at 2025-07-25: fit 1159494 rows, calibration 345212
+1053s h=120 refit 36 at 2025-10-27: fit 1192708 rows, calibration 363860
+1066s h=120 refit 37 at 2026-01-30: fit 1228574 rows, calibration 379927
+1070s h=120 refit 38 at 2026-05-05: fit 1261277 rows, calibration 400562
+1083s h=120 refit 39 at 2026-08-07: fit 1297203 rows, calibration 421469
+1088s h=120 refit 40 at 2026-11-09: fit 1337053 rows, calibration 442202
+1110s read 2012-12-14: 34 stocks, 3 BUYs
+1172s read 2014-12-10: 2189 stocks, 198 BUYs
+1252s read 2016-12-05: 2471 stocks, 239 BUYs
+1344s read 2018-11-29: 2577 stocks, 290 BUYs
+1453s read 2020-11-24: 2942 stocks, 668 BUYs
+1588s read 2022-11-18: 3346 stocks, 211 BUYs
+1751s read 2024-11-15: 4178 stocks, 899 BUYs
+1962s read 2026-11-16: 5049 stocks, 434 BUYs
+1967s read 703 dates 2012-12-14 to 2026-12-01; the 120-session chance on 487 from 2016-10-07; left out {"jump":471,"noLaterClose":25517,"notRead":31}
+1967s refit h=20 on the clean panel (B8's chance)
+1973s h=20 refit 1 at 2014-02-26: fit 78854 rows, calibration 14355
+1974s h=20 refit 2 at 2014-05-30: fit 101236 rows, calibration 19193
+1983s h=20 refit 3 at 2014-09-02: fit 122583 rows, calibration 25150
+1985s h=20 refit 4 at 2014-12-03: fit 145699 rows, calibration 29304
+1994s h=20 refit 5 at 2015-03-10: fit 166710 rows, calibration 37008
+1996s h=20 refit 6 at 2015-06-11: fit 187771 rows, calibration 44081
+2008s h=20 refit 7 at 2015-09-14: fit 211999 rows, calibration 48699
+2009s h=20 refit 8 at 2015-12-15: fit 234030 rows, calibration 55943
+2019s h=20 refit 9 at 2016-03-21: fit 258320 rows, calibration 60769
+2021s h=20 refit 10 at 2016-06-22: fit 280811 rows, calibration 67369
+2032s h=20 refit 11 at 2016-09-23: fit 303204 rows, calibration 74567
+2033s h=20 refit 12 at 2016-12-27: fit 328096 rows, calibration 79366
+2044s h=20 refit 13 at 2017-03-31: fit 350605 rows, calibration 88856
+2046s h=20 refit 14 at 2017-07-05: fit 375154 rows, calibration 95666
+2057s h=20 refit 15 at 2017-10-05: fit 398137 rows, calibration 104088
+2059s h=20 refit 16 at 2018-01-09: fit 421172 rows, calibration 112207
+2070s h=20 refit 17 at 2018-04-13: fit 448295 rows, calibration 118535
+2073s h=20 refit 18 at 2018-07-17: fit 472796 rows, calibration 127346
+2083s h=20 refit 19 at 2018-10-17: fit 499465 rows, calibration 134197
+2086s h=20 refit 20 at 2019-01-23: fit 523482 rows, calibration 143447
+2097s h=20 refit 21 at 2019-04-26: fit 548165 rows, calibration 152912
+2100s h=20 refit 22 at 2019-07-30: fit 576649 rows, calibration 158299
+2112s h=20 refit 23 at 2019-10-30: fit 602311 rows, calibration 167359
+2114s h=20 refit 24 at 2020-02-04: fit 630521 rows, calibration 173613
+2127s h=20 refit 25 at 2020-05-07: fit 655971 rows, calibration 184283
+2130s h=20 refit 26 at 2020-08-10: fit 681915 rows, calibration 195641
+2142s h=20 refit 27 at 2020-11-10: fit 711192 rows, calibration 203089
+2145s h=20 refit 28 at 2021-02-16: fit 737472 rows, calibration 214396
+2158s h=20 refit 29 at 2021-05-19: fit 766423 rows, calibration 225943
+2161s h=20 refit 30 at 2021-08-20: fit 793073 rows, calibration 239758
+2174s h=20 refit 31 at 2021-11-22: fit 819750 rows, calibration 252541
+2178s h=20 refit 32 at 2022-02-25: fit 850588 rows, calibration 260979
+2190s h=20 refit 33 at 2022-05-31: fit 879861 rows, calibration 274250
+2194s h=20 refit 34 at 2022-09-01: fit 910471 rows, calibration 286875
+2208s h=20 refit 35 at 2022-12-05: fit 939084 rows, calibration 300641
+2212s h=20 refit 36 at 2023-03-10: fit 968509 rows, calibration 314946
+2226s h=20 refit 37 at 2023-06-13: fit 1003032 rows, calibration 327491
+2230s h=20 refit 38 at 2023-09-15: fit 1033949 rows, calibration 343487
+2244s h=20 refit 39 at 2023-12-18: fit 1068206 rows, calibration 356455
+2249s h=20 refit 40 at 2024-03-22: fit 1098674 rows, calibration 375628
+2264s h=20 refit 41 at 2024-06-26: fit 1129878 rows, calibration 395251
+2270s h=20 refit 42 at 2024-09-27: fit 1165535 rows, calibration 410301
+2285s h=20 refit 43 at 2024-12-31: fit 1198766 rows, calibration 429040
+2291s h=20 refit 44 at 2025-04-07: fit 1234797 rows, calibration 449248
+2307s h=20 refit 45 at 2025-07-11: fit 1267411 rows, calibration 472548
+2313s h=20 refit 46 at 2025-10-13: fit 1303084 rows, calibration 493211
+2329s h=20 refit 47 at 2026-01-15: fit 1343049 rows, calibration 513590
+2335s h=20 refit 48 at 2026-04-21: fit 1379041 rows, calibration 539975
+2352s h=20 refit 49 at 2026-07-24: fit 1418880 rows, calibration 560216
+2359s h=20 refit 50 at 2026-10-26: fit 1455393 rows, calibration 581588
+2413s attack: fragile (B5, B6a, B8); base {"n":45,"mean":0.031261,"t":2.419103,"from":"2025-07-25","to":"2026-06-10","sixty":{"n":45,"mean":0.036077,"t":1.276473},"median":0.025923,"pool":335.266667}
+2442s done: helps none; hurts none; attack fragile; strict STRONG+MARKET+HIGH did not pass: not clear of SPY after costs; not clear of chance over the whole register
