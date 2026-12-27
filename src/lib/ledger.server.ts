@@ -268,6 +268,10 @@ async function collectCrowd(sql: Sql): Promise<string> {
   // season record and report (src/lib/bp2/props-role.ts). Price-free; a failure never takes the injury versions with it.
   type RoleMap = Map<string, import("@/lib/bp2/props-role").RoleOut>;
   const { roleFields } = await import("@/lib/bp2/props-role");
+  // bp8 (register 2026-12-27-bp8-props-role-questionable-forward): props-role-q-v1, props-role-v1 with a Questionable
+  // same-position teammate's share handed out at the measured sit rate; its own try, so it never takes v1's rows.
+  const { roleQFields } = await import("@/lib/bp8/props-role-q");
+  let roleQ: Map<string, import("@/lib/bp8/props-role-q").RoleQOut> = new Map();
   // bp7 (owner lever 3): when the stored injury report copy was read, for each Props row's news flag (bp7/news.ts).
   let reportAt: number | null = null;
   const { inj, inj2, inj2Fields, role } = await (async () => {
@@ -287,6 +291,9 @@ async function collectCrowd(sql: Sql): Promise<string> {
       try {
         role = (await import("@/lib/bp2/props-role")).roleChallenger(props.games, season, report, injAt, propsResults.calibration);
       } catch { /* props-role-v1 silent this run */ }
+      try {
+        roleQ = (await import("@/lib/bp8/props-role-q")).roleQChallenger(props.games, season, report, injAt, propsResults.calibration);
+      } catch { /* props-role-q-v1 silent this run */ }
       const inj = injuryChallenger(props.games, season, report, injAt, propsResults.calibration);
       // A failure of the new version never takes inj-props-v1's rows with it.
       let inj2: InjMap = new Map();
@@ -335,8 +342,8 @@ async function collectCrowd(sql: Sql): Promise<string> {
     const slot = newsSlot(kickMs, writeAt, reportAt);
     for (const row of game.rows) {
       if (!soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
-      if (slot) news.push([bp7News.kind, row.ticker, slot, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, ...kickoffFields(game.when, writeAt), priceAt: props?.readAt ?? null, reportAt: reportAt != null ? new Date(reportAt).toISOString() : null, ...newsFields(kickMs, writeAt, reportAt), ...(inj.get(row.ticker) ?? { oursInj: null }), ...inj2Fields(inj2, row.ticker), ...roleFields(role, row.ticker), ...bookFields(book, row.ticker) })]);
-      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, hoursLeft: hoursTo(row.closes!), ...kickoffFields(game.when, Date.now()), b: sayFor("Props").b, priceAt: props?.readAt ?? null, throughWeek: props?.throughWeek ?? null, seasonAt: props?.seasonBuiltAt ?? null, seasonFrom: props?.seasonFrom ?? null, seasonMissing: props?.seasonBehind ? props.seasonBehind.missing : null, ...newsFields(kickMs, writeAt, reportAt), ...(inj.get(row.ticker) ?? { oursInj: null }), ...bookFields(book, row.ticker), ...countFields(count, row.ticker, row.stat), ...inj2Fields(inj2, row.ticker), ...roleFields(role, row.ticker) })]);
+      if (slot) news.push([bp7News.kind, row.ticker, slot, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, ...kickoffFields(game.when, writeAt), priceAt: props?.readAt ?? null, reportAt: reportAt != null ? new Date(reportAt).toISOString() : null, ...newsFields(kickMs, writeAt, reportAt), ...(inj.get(row.ticker) ?? { oursInj: null }), ...inj2Fields(inj2, row.ticker), ...roleFields(role, row.ticker), ...roleQFields(roleQ, row.ticker), ...bookFields(book, row.ticker) })]);
+      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, hoursLeft: hoursTo(row.closes!), ...kickoffFields(game.when, Date.now()), b: sayFor("Props").b, priceAt: props?.readAt ?? null, throughWeek: props?.throughWeek ?? null, seasonAt: props?.seasonBuiltAt ?? null, seasonFrom: props?.seasonFrom ?? null, seasonMissing: props?.seasonBehind ? props.seasonBehind.missing : null, ...newsFields(kickMs, writeAt, reportAt), ...(inj.get(row.ticker) ?? { oursInj: null }), ...bookFields(book, row.ticker), ...countFields(count, row.ticker, row.stat), ...roleQFields(roleQ, row.ticker), ...inj2Fields(inj2, row.ticker), ...roleFields(role, row.ticker) })]);
     }
   }
   const politics = await loadPolitics().catch(() => null);
