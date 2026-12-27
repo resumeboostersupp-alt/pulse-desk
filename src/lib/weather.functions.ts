@@ -52,7 +52,9 @@ export type WeatherCity = {
 };
 
 // The last figure is the station's standard-time offset (hours behind UTC), the same as the weather forward log's.
-const CITIES: Array<[string, number, number, "high" | "low", string, string, number]> = [
+/** One board city: series, latitude, longitude, kind, place, station, standard-time offset (src7: the type is shared with the more-stations record). */
+export type CityDef = [string, number, number, "high" | "low", string, string, number];
+const CITIES: CityDef[] = [
   ["KXHIGHCHI", 41.79, -87.75, "high", "Chicago Midway", "KMDW", 6],
   ["KXHIGHMIA", 25.8, -80.29, "high", "Miami International", "KMIA", 5],
   ["KXHIGHAUS", 30.19, -97.67, "high", "Austin-Bergstrom", "KAUS", 6],
@@ -173,8 +175,8 @@ const strikeOrder = (m: KMarket) => m.floor_strike ?? (m.cap_strike != null ? m.
 
 
 /** One city: its forecast inputs, its open contracts for the next two days, and the Weather Service's figure. */
-async function readCity(c: number, readAt: string, ask: (path: string) => Promise<unknown>, inputs: BoardInputs, prices?: EventPrices): Promise<WeatherCity> {
-  const [series, lat, lon, kind, place, station, stdOffset] = CITIES[c];
+async function readCity(def: CityDef, readAt: string, ask: (path: string) => Promise<unknown>, inputs: BoardInputs, prices?: EventPrices): Promise<WeatherCity> {
+  const [series, lat, lon, kind, place, station, stdOffset] = def;
   const now = Date.parse(readAt);
   const kept = (inputs.cities[series] ??= {});
   const cooling = (host: string) => inputs.cool[host] ?? null;
@@ -276,6 +278,15 @@ export const loadWeather = createServerFn({ method: "GET" }).handler(async (): P
 });
 
 async function readWeather(): Promise<WeatherCity[]> {
+  return readWeatherFor(CITIES);
+}
+
+/**
+ * src7 (register 2026-12-27-src7-weather-more-stations-nbm-forward): the board's own read for any list of cities, with
+ * its own kept copies. The Weather page passes CITIES and the board's keys (unchanged); the more-stations record passes
+ * its own list and keys, so neither read prunes or overwrites the other's kept events or inputs.
+ */
+export async function readWeatherFor(cities: readonly CityDef[], keys: { kept?: string; inputs?: string; /** false: the kept copies are read but never written (a dry read). */ store?: boolean } = {}): Promise<WeatherCity[]> {
   const readAt = new Date().toISOString();
   // Every city at once. Kalshi's requests still go one after another (a refusal-safe queue that never waits long
   // enough to be turned away as "full"); the forecast and Weather Service reads run meanwhile.
@@ -290,7 +301,7 @@ async function readWeather(): Promise<WeatherCity[]> {
   let inputs = reviveInputs(null);
   if (sql) {
     try {
-      const [row] = await sql<{ value: unknown }>`select value from kv where key = ${BOARD_INPUTS_KEY}`;
+      const [row] = await sql<{ value: unknown }>`select value from kv where key = ${keys.inputs ?? BOARD_INPUTS_KEY}`;
       inputs = reviveInputs(typeof row?.value === "string" ? JSON.parse(row.value) : row?.value);
     } catch { /* read every input */ }
   }
@@ -298,7 +309,8 @@ async function readWeather(): Promise<WeatherCity[]> {
   // audit20: every kept event's open contracts priced in one batch (at most 100 a request) instead of one list read an
   // event; an event with nothing kept, a copy due again, or a contract the batch did not answer is listed as before.
   const nowMs = Date.parse(readAt);
-  const { WEATHER_KEPT_KEY, batchPaths, keepFrom, marketsFromBatch, pruneKept, relistDue, reviveKept } = await import("@/lib/audit20/weather-kept");
+  const { WEATHER_KEPT_KEY: BOARD_KEPT_KEY, batchPaths, keepFrom, marketsFromBatch, pruneKept, relistDue, reviveKept } = await import("@/lib/audit20/weather-kept");
+  const WEATHER_KEPT_KEY = keys.kept ?? BOARD_KEPT_KEY;
   let kept = reviveKept(null);
   if (sql) {
     try {
@@ -334,18 +346,18 @@ async function readWeather(): Promise<WeatherCity[]> {
       return Number.isFinite(t) ? t : null;
     },
   };
-  const out = await Promise.all(CITIES.map((_, c) => readCity(c, readAt, ask, inputs, prices)));
+  const out = await Promise.all(cities.map((def) => readCity(def, readAt, ask, inputs, prices)));
   // Written only when an event was listed again or dropped (most refreshes change nothing kept). A refresh that read no
   // event at all (Kalshi did not answer the lists) keeps the row as it was.
   kept = seen.size ? pruneKept(kept, seen) : kept;
-  if (sql && JSON.stringify(kept) !== keptBefore) {
+  if (sql && keys.store !== false && JSON.stringify(kept) !== keptBefore) {
     try {
       await sql`insert into kv (key, value, at) values (${WEATHER_KEPT_KEY}, ${JSON.stringify(kept)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
     } catch { /* listed again next time */ }
   }
-  if (sql) {
+  if (sql && keys.store !== false) {
     try {
-      await sql`insert into kv (key, value, at) values (${BOARD_INPUTS_KEY}, ${JSON.stringify(inputs)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+      await sql`insert into kv (key, value, at) values (${keys.inputs ?? BOARD_INPUTS_KEY}, ${JSON.stringify(inputs)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
     } catch { /* kept next time */ }
   }
   return out;

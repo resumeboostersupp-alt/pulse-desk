@@ -213,6 +213,8 @@ export const KIND_LINKS: Readonly<Record<string, { pause?: string; steps?: reado
   "cflmi-ue": { steps: ["warm feeds"], note: "Written and graded from the store by the feeds lane's warm job src2 (src2.server.ts): each row takes its contract's graded crowd row's settlement; judged once at 60 graded pairs or after 2027-12-31 (register 2026-12-25-src2-cflmi-unemployment-chance-forward)." },
   "weather-fwd": { steps: ["settle weather forward"] },
   "wx-sday": { steps: ["weather settlement day"], note: "Written on each high station's own climate day at 13:00-16:00 local standard time (bp4/settlement-day.ts); a record, labelled from the same contracts' graded crowd rows at the register entry's judge date (2027-03-01)." },
+  // src7 (register 2026-12-27-src7-weather-more-stations-nbm-forward): nine Kalshi temperature series the Weather page does not show.
+  "wx-more": { steps: ["weather more", "grade crowd"], note: "Written for nine Kalshi daily temperature series the Weather page does not show, by the Weather page's own rule, beside bp5's blend-centred challenger; graded by the crowd grader from Kalshi's settlement after every crowd row (src7/; off until its dry read)." },
   "props-news": { steps: ["crowd"], note: "Written by the crowd step right after each game's inactives (85 to 10 minutes before kickoff) and once a day after a newer injury report copy (bp7/news.ts); a record of the Props rows at news time, not graded by design." },
 };
 

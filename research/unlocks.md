@@ -1,0 +1,28 @@
+# Owner-unlock list (src7, 2026-12-27; owner lever 6)
+
+The few sources that need an account, a key or a payment and would matter most for the accuracy of the bet groups.
+**No action taken**: no sign-up, no key, no terms accepted, no purchase. Each provider's public pages were read once
+from this machine on 2026-12-27 (pricing pages only, no API endpoint asked). Figures are quoted as the pages give
+them; where a page gives no figure, that is said. Not advice: nothing here places or sizes anything.
+
+Ranked by the weakness each one targets (briefs/focus-1225.md G1: Props Brier 0.2173 against the price's 0.2089,
+Weather 0.1223 against 0.0992, resolution not calibration; Props loses on late news).
+
+| Rank | Source | What it adds | Weakness it targets | Cost (public page) | Terms read | Expected value |
+|---|---|---|---|---|---|---|
+| 1 | **The Odds API, paid plan** (key already saved: THE_ODDS_API_KEY, Starter) | Every bookmaker's NFL player-prop lines (paid plans cover all bookmakers; Starter "most"), read at more times before kickoff (after inactives, ~T-90 min); historical player-prop odds from May 2023 for a backtest of props-book-v1 | Props late news and resolution: the price reacts to news, our chance does not (bp7: ours followed 1 of 263 daily price moves). props-book-v1 is the challenger built to use book lines; the free 500 credits a month cap how often it can be fresh | Starter free, 500 credits/month; START 20K $30/month (20,000 credits); START 100K $59/month; 5M $119; 15M $249. Event odds cost = unique markets returned x regions; historical event odds cost 10x that | Pricing and v4 docs read. The 2026-12-09 terms read applies (personal, non-commercial site) | High. A week of three stats x one region x 16 games x 3 reads is about 144 credits, so the free plan cannot read near kickoff all season; $30 a month removes the cap. A 3-season historical backtest is roughly 24,000 credits (one month of START 100K). Still needs a registered forward version before it moves any chance |
+| 2 | **SportsDataIO NFL** (or MySportsFeeds as the cheap route) | Injuries, depth charts, weekly projections and player-prop odds in one feed | Props late news (the injury status and role change before kickoff) and resolution (a third-party projection the price may weigh) | SportsDataIO: no price on its public NFL page (a "Pricing" link and a free trial; 2026-12-09 found trial data scrambled). MySportsFeeds (read 2026-12-09): personal access "starting at $5 per month for CORE feeds", box scores in the DETAILS add-on | SportsDataIO's NFL page does not address personal vs commercial use; MySportsFeeds "free for limited personal/private use" | Medium. nflverse (free) already gives the injury file and box scores; the gain is timing (game-day statuses) and projections. MySportsFeeds' reader is built and waits for its key (research/owner-keys.md) |
+| 3 | **Synoptic Data** (5-minute airport and mesonet observations) | Sub-hourly station readings at the settlement airports, faster than the METAR read the site keeps | Weather settlement day (wx-sday-v1 reads the running high; audit28 found the stored METAR read up to six hours behind) and the same-day centre | No figures on its public pages: three unnamed commercial tiers "or a custom commercial pricing plan", a 14-day trial, a quote form; Open Access is for researchers and academic institutions | Commercial page read; its terms limit public data to internal purposes (2026-12-09) | Medium-low. Helps only the same-day records; the day-ahead centre miss (the main Weather gap) is a forecast problem, not an observation one |
+| 4 | **Trading Economics API** | Economic-calendar consensus forecasts for the releases Kalshi's Economy markets settle on | Economy: 17 rows waiting, 0 graded, most rows carry no own chance (no source states one) | No plan prices on its public pricing page; trial limited to "100000 data points and 100 requests"; trial fee non-refundable and renews automatically | Pricing page read; no consensus, personal-use or redistribution terms stated there | Low-medium, because Economy rows are few (about 1 to 3 settling a week); the consensus is likely already in the price |
+| 5 | **CoinGlass API** | Liquidations, funding rates and open interest at 1 to 5 minute intervals | btc15: our model is untested against Kalshi's quote (500 pairs needed); price-path features for TR3 (market reading) | Hobbyist $29/month (80+ endpoints, 30 a minute), Startup $79, Standard $299, Professional $699; 1-minute history about 6 to 12 days on the lower plans | Pricing page read; its API terms page not opened | Low. A 15-minute direction call is close to a coin flip against a liquid price; free Coinbase/Binance/Deribit reads already cover funding and spot |
+
+Not listed: more forecast vendors (Tomorrow.io, Xweather, OpenWeatherMap, WeatherAPI, Visual Crossing). Their readers
+are built (unlock round 2026-12-09) and the NBM station bulletin, free, is the station-calibrated voice the Weather gap
+points to (bp5, src7). A Kalshi account key adds trading endpoints, not data the site lacks: market and settlement data
+are public. Paid NWP or enterprise sports feeds (Sportradar, IBM) publish no prices.
+
+## If the owner chooses one
+The Odds API START 20K ($30 a month) is the only one with a clear path to a judged gain this season: the key name
+exists, the reader exists (props book, props agree), and props-book-v1 is already registered. The NFL regular season
+ends 2027-01-03 and the playoffs give 13 games, so the window is short; the value is mostly next season unless the
+props gate's decision (after 2027-02-16) wants book history first.

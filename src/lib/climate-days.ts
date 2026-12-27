@@ -67,6 +67,10 @@ export const CLIMATE_STATIONS: Readonly<Record<string, ClimateStation>> = {
   KLAX: { cli: "LAX", ghcnd: "USW00023174", stdOffset: 8 },
   KNYC: { cli: "NYC", ghcnd: "USW00094728", stdOffset: 5 },
   KPVD: { cli: "PVD", ghcnd: null, stdOffset: 5 },
+  // src7 (register 2026-12-27-src7-weather-more-stations-nbm-forward): the more-stations Weather record's two stations
+  // that were not here, so their rows get the same 21-day station shift and spread as the board's.
+  KDEN: { cli: "DEN", ghcnd: "USW00003017", stdOffset: 7 },
+  KPHL: { cli: "PHL", ghcnd: "USW00013739", stdOffset: 5 },
 };
 
 const HOUR = 3600_000;

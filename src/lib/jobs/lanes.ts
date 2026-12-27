@@ -82,6 +82,8 @@ export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly st
   "weather forward": { lane: "bets", hosts: ["api.elections.kalshi.com", "api.open-meteo.com", "api.weather.gov", "previous-runs-api.open-meteo.com", "www.ncei.noaa.gov"] },
   // bp4: the settlement-day Weather record reads the Weather board answer (stored; refreshed by the crowd step) and the stored METAR read.
   "weather settlement day": { lane: "bets", hosts: ["api.elections.kalshi.com", "api.open-meteo.com", "api.weather.gov", "previous-runs-api.open-meteo.com", "www.ncei.noaa.gov"] },
+  // src7: the more-stations Weather record reads nine more series through the Weather board's own reader (same hosts).
+  "weather more": { lane: "bets", hosts: ["api.elections.kalshi.com", "api.open-meteo.com", "api.weather.gov", "previous-runs-api.open-meteo.com", "www.ncei.noaa.gov"] },
   "props book": { lane: "bets", hosts: ["api.elections.kalshi.com", "api.the-odds-api.com", "www.bovada.lv"] },
   "nfl desk": { lane: "bets", hosts: ["api.open-meteo.com", "github.com"] },
   "sports slate": { lane: "bets", hosts: ["api-web.nhle.com"] },
