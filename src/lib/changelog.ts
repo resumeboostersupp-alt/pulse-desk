@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-27",
+    title: "Beat the price, round 9: the National Blend of Models forecast is read on time, and players' practice status is kept",
+    changes: [
+      { kind: "fix", text: "The National Blend of Models reader for the Weather page now runs at its set hour (from 14:30 UTC each day). It had been switched on but was still waiting on its old \"off\" stamp, so no bulletin had been read." },
+      { kind: "data", text: "The NFL injury report's practice words (full, limited, did not practise) are now kept with the time each was read, one row per change. No chance uses them yet." },
+      { kind: "model", text: "A new forward test measures how much of our Props gap to the price comes from news after our scored row is written. It is read only at checkpoints fixed in advance (first 2027-01-08) and changes no shown chance." },
+    ],
+  },
+  {
+    date: "2026-12-27",
     title: "Crypto board: Kraken-priced coins measured over 24 hours",
     changes: [
       { kind: "fix", text: "The crypto board's Monero, Kaspa and 16 other Kraken-priced coins now move to a true 24-hour change once their price from a day ago is loaded; until then they stay marked \"since 00:00 UTC\"." },
