@@ -12355,6 +12355,27 @@
      "kill": "A cell that does not pass is not re-run with other inputs, weights, cuts or universe on these periods; any change is a new entry that says so.",
      "testLedger": "src/lib/test-ledger.ts entry '2026-12-27-buys2-quality-value-buy'.",
      "entered": "2026-12-27 by the buys2 builder, before scripts/buys2.mjs existed and before any return was read. Known before: the filings reader's status (figures for 4,319 of 5,489 companies), that revgrowth_store still holds its 32 groups of rows, and every earlier entry's published result."
+    },
+    {
+     "id": "2026-12-27-buys2-traded-close-addendum",
+     "registered": "2026-12-27",
+     "registeredAt": "2026-12-27T19:46Z",
+     "family": "buys2-2026-12-27",
+     "amends": [
+      "2026-12-27-buys2-revenue-acceleration-buy",
+      "2026-12-27-buys2-quality-value-buy"
+     ],
+     "planItem": "buys2: a wording gap in the round's two entries, found while writing their script and closed before any count or return was read.",
+     "defect": "Both entries ask for a \"close $5 or more\" without saying which close. The panel's closes are on today's share basis: a company that later split forward (NVDA, AAPL, TSLA) shows an old close far under the price anyone paid, so a $5 floor on that basis would leave out, on dates years earlier, exactly the companies that went on to rise and split, and would let in companies whose later reverse split lifted an old penny price. That is a look into the future.",
+     "rule": "In both entries, for BUYs and base alike, close means the TRADED close: the panel's close times the product of the stored split factors dated after the decision date (the learn export's factors where it has the series, else the cached chart's stored splits). Dollar volume is the same on either basis and does not change. The 0.5% cost is unchanged, since every name's traded close is $5 or more.",
+     "effective": "Before the first count and the first score of either entry.",
+     "unchanged": "Every arm, signal, horizon, period, statistic, bar, trigger and expected answer of both entries.",
+     "lookahead": "This removes one. The factors after the decision date are used only to undo the later split in the stored price, never as a signal.",
+     "mustAlsoReport": "The share of tradable company-dates whose close is under $5 on today's basis but $5 or more as traded, by year, and the other way round.",
+     "expected": "More company-dates before 2020 than on today's basis; the direction of the answer does not change.",
+     "multipleTesting": "No new cell.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-27-buys2-traded-close-addendum' (amendment, descriptive).",
+     "entered": "2026-12-27 by the buys2 builder, alone in its commit with its test-ledger row, before scripts/buys2.mjs was run."
     }
   ]
 }
