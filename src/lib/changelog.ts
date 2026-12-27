@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-27",
+    title: "Accurate BUY ratings, round 1: every BUY's record against its base is on the Research page",
+    changes: [
+      { kind: "feature", text: "Sources, Research now has one table of every BUY on the site: whether it has beaten its own comparison, on how many past and live calls, after costs, and when it will be judged." },
+      { kind: "data", text: "The Signal card's BUY was split 47 ways across 14 years of dates. No split made it beat other stocks in both periods. The best-buy formula's past gain did not hold on the earlier years it had never seen." },
+      { kind: "data", text: "A stricter stock BUY is now recorded in the background and tested forward. On past dates it did better than equally tradable stocks but still trailed SPY after costs, so no rating on the site has changed." },
+    ],
+  },
+  {
+    date: "2026-12-27",
     title: "Beat the price, round 10: where our Weather gap to the price comes from",
     changes: [
       { kind: "data", text: "We traced why our Weather chance trails the market on 1,099 settled lines: 86% of the gap is our temperature forecast being off, not how wide a range we allow. Four simple fixes were tried on held-out days and none helped, so our chance is unchanged." },
