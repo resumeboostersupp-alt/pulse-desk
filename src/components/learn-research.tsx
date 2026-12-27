@@ -6,6 +6,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadResearch, type ResearchAnswer } from "@/lib/learn/rating.functions";
 import { LaggardList } from "@/components/laggard-warning";
 import { Learn5Findings, RatingReportCard } from "@/components/rating-report-card";
+import { BuyTruthTable } from "@/components/buy-truth-table";
 
 const pct = (x: number | null | undefined, d = 1) => (x == null ? "–" : `${(x * 100).toFixed(d)}%`);
 
@@ -19,6 +20,7 @@ export function LearnResearchView() {
   const r = got.results;
   return (
     <>
+    <BuyTruthTable />
     <RatingReportCard />
     <Learn5Findings />
     <section id="research" className="scroll-mt-28 space-y-3 rounded-xl border border-border bg-surface px-4 py-4">

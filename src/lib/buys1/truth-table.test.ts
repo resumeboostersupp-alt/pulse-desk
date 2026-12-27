@@ -61,3 +61,10 @@ test("a live card with nothing graded shows no rate", async () => {
   const row = (await truthTable(card, async () => "running")).find((r) => r.id === "signal-card")!;
   assert.deepEqual([row.live!.graded, row.live!.hit, row.live!.net, row.live!.t], [0, null, null, null]);
 });
+
+test("a live record with its minimum graded answers over the past one; under it the past one stands", async () => {
+  const of = async (tooFew: boolean) => (await truthTable({ rows: [{ id: "bets-polymarket-history", names: 900, sessions: 11, hitRate: 0.4, mean: -0.02, t: -7, tooFew, asOf: "2026-12-27" }] } as never, async () => "running")).find((r) => r.id === "polymarket")!;
+  const [live, few] = [await of(false), await of(true)];
+  assert.deepEqual([live.beats, live.beatsFrom], ["no", "live"]);
+  assert.deepEqual([few.beats, few.beatsFrom], ["too few", "past"]);
+});

@@ -25,7 +25,10 @@ export type TruthRow = {
   forward: string | null; judgedBy: string | null;
   verdict: string;
   past: Past | null; whyNoPast: string | null;
-  live: { graded: number; days: number; hit: number | null; net: number | null; t: number | null; asOf: string } | null;
+  /** Its live record as the stored report card has it; `enough`: the card's own minimum is met. */
+  live: { graded: number; days: number; hit: number | null; net: number | null; t: number | null; asOf: string; enough: boolean } | null;
+  /** The live record once it has its minimum graded, else the past one. */
+  beatsFrom: "live" | "past" | null;
   beats: "yes" | "no" | "too few" | "not measured";
 };
 
@@ -116,7 +119,11 @@ export const SOURCES: readonly Src[] = [
   { id: "props", surface: "Props", rule: "Our chance against the price", board: null, card: null, forward: "2026-12-02-props-model-gate", judgedBy: null, whyNoPast: "its exam is sealed until its weeks are played; until then no prop is a BUY" },
 ];
 
-const liveOf = (r: CardRow | undefined): TruthRow["live"] => (r ? { graded: r.names, days: r.sessions, hit: r.names ? r.hitRate : null, net: r.names ? r.mean : null, t: r.names ? r.t : null, asOf: r.asOf } : null);
+const liveOf = (r: CardRow | undefined): TruthRow["live"] => (r ? { graded: r.names, days: r.sessions, hit: r.names ? r.hitRate : null, net: r.names ? r.mean : null, t: r.names ? r.t : null, asOf: r.asOf, enough: r.names > 0 && !r.tooFew } : null);
+const readOf = (past: Past | null, live: TruthRow["live"]): Pick<TruthRow, "beats" | "beatsFrom"> => {
+  if (live?.enough && live.net != null && live.t != null) return { beats: live.net > 0 && live.t >= 2 ? "yes" : "no", beatsFrom: "live" };
+  return { beats: beatsOf(past), beatsFrom: past ? "past" : null };
+};
 
 /** The table. `card`: the live report card a page or a check has read (null: the live columns stay empty). */
 export async function truthTable(card: Pick<ReportCard, "rows"> | null = null, verdictOf?: (id: string) => Promise<string>): Promise<TruthRow[]> {
@@ -124,7 +131,8 @@ export async function truthTable(card: Pick<ReportCard, "rows"> | null = null, v
   const out: TruthRow[] = [];
   for (const s of SOURCES) {
     const past = s.past ? await s.past() : null;
-    out.push({ id: s.id, surface: s.surface, rule: s.rule, board: s.board, forward: s.forward, judgedBy: s.judgedBy, verdict: s.forward ? await ledger(s.forward) : "none", past, whyNoPast: past ? null : (s.whyNoPast ?? "its results file could not be read"), live: liveOf(card?.rows.find((r) => r.id === s.card)), beats: beatsOf(past) });
+    const live = liveOf(card?.rows.find((r) => r.id === s.card));
+    out.push({ id: s.id, surface: s.surface, rule: s.rule, board: s.board, forward: s.forward, judgedBy: s.judgedBy, verdict: s.forward ? await ledger(s.forward) : "none", past, whyNoPast: past ? null : (s.whyNoPast ?? "its results file could not be read"), live, ...readOf(past, live) });
   }
   return out;
 }
@@ -139,6 +147,6 @@ export function truthMarkdown(rows: readonly TruthRow[]): string {
     const p = r.past;
     const t = p ? (p.gapT ?? p.meanT) : null;
     const net = p ? (p.dollars ? cents(p.net) : p.net != null ? `${signed(p.net)}${p.baseNet != null ? ` / ${signed(p.baseNet)}` : ""}` : p.hit != null && p.baseHit != null ? "" : `${signed(p.gap)} v base`) : "";
-    return `| ${r.surface} | ${r.rule} | ${p ? `${p.n.toLocaleString("en-US")} ${p.unit}${p.dates != null && p.unit !== "months" ? ` (${p.dates})` : ""}` : `none: ${r.whyNoPast}`} | ${p ? (p.from ? `${p.from} to ${p.to}` : `to ${p.to}`) : ""} | ${p?.hit != null ? `${pc(p.hit)}${p.baseHit != null ? ` / ${pc(p.baseHit)}` : ""}` : ""} | ${net} | ${t == null ? "" : t.toFixed(1)} | ${r.live ? r.live.graded.toLocaleString("en-US") : ""} | ${r.judgedBy ?? "never (described only)"} | ${r.beats} |`;
+    return `| ${r.surface} | ${r.rule} | ${p ? `${p.n.toLocaleString("en-US")} ${p.unit}${p.dates != null && p.unit !== "months" ? ` (${p.dates})` : ""}` : `none: ${r.whyNoPast}`} | ${p ? (p.from ? `${p.from} to ${p.to}` : `to ${p.to}`) : ""} | ${p?.hit != null ? `${pc(p.hit)}${p.baseHit != null ? ` / ${pc(p.baseHit)}` : ""}` : ""} | ${net} | ${t == null ? "" : t.toFixed(1)} | ${r.live ? `${r.live.graded.toLocaleString("en-US")}${r.live.net != null ? `, ${p?.dollars ? cents(r.live.net) : signed(r.live.net)}, t ${r.live.t == null ? "none" : r.live.t.toFixed(1)}` : ""}` : ""} | ${r.judgedBy ?? "never (described only)"} | ${r.beats}${r.beatsFrom === "live" ? " (live)" : ""} |`;
   })].join("\n");
 }
