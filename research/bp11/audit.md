@@ -15,6 +15,8 @@ found there, and no new centre input was registered, because running tests alrea
 - ACIS days are now stored (since 19:38Z 12-27), after a dry compare of 107 of 107 highs and lows equal.
 - Every row's forecast and correction read times (stored since 12-23) had not been read by any round.
 - The first look at the outage's cost, and at what an overnight move of our centre is worth.
+- The NBM bulletin was read for the first time (21:09Z 12-27, 19Z cycle, all 7 stations; `mode=bp5-check`, 22:01Z). No row
+  has used it yet (0 of 42 on 12-27); the 00Z write of 12-28 is the first that can.
 - Unchanged, not repeated: width, average-miss, momentum and persistence fixes; the two writes' Brier (bp10).
 
 ## Item 1: the ageing correction
@@ -138,7 +140,7 @@ it); any fix built on overnight moves; a page change.
 1. **Weather centre:** 1.72 F against 1.23 F. Waits for judged new inputs.
 2. **Props at the scored row** (bp9, models10): most of its gap is there before late news, in rows with 3 to 6 past games.
 3. **Our overnight forecast move is noisy** (re-ranked, now measured): slope 0.48, and -0.10 in the later half.
-4. **Climate** (30 rows): gap +0.0548; no test covers it.
+4. **Climate** (30 rows, 2 days): gap +0.0548; its rain and global-temperature tests are new and far from a read.
 5. **NBM may be no better than ours** (bp10's stand-in).
 6. **The station correction's age:** repaired once switched on; low cost either way.
 
