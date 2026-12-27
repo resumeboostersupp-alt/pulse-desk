@@ -186,6 +186,12 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=algo2-rule-dry                the learning rule's update for tonight, computed and not written.
 //   /api/jobs?mode=algo2-nightly                 the collector's "algo engine" step by hand (once a UTC night from 00:30Z,
 //                                                  only while kv algo-engine is on).
+//   /api/jobs?mode=algo3-dry                     the learning engine round 3: read only. Tonight's closing line value block
+//                                                  (close per contract, CLV of ours and of each registered challenger,
+//                                                  the history agreement), the skeptic's verdict on every proposal and the
+//                                                  edge labels, computed and not written.
+//   /api/jobs?mode=algo3-check                   read only, counts only: nights carrying the algo3 block, proposals by
+//                                                  skeptic verdict, forward crowd rows since 2026-12-28.
 //   /api/jobs?mode=bp-scoreboard[&group=Props]    beat the price round 2: read only. The site's own shown chance against the price
 //                                                  per group (first crowd row per contract, graded): Brier, log loss, the gap
 //                                                  with its day-clustered interval and t, the Murphy split, halves, and cuts by
@@ -1179,6 +1185,17 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/sig17/scorecard.server")]);
             return Response.json(await m.weeklyScorecard(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "algo3-dry" || modeArg === "algo3-check") {
+            // The learning engine, round 3 (2026-12-27, algo3/): both read the store only and write nothing (the nightly
+            // step writes the block). CLV is price only and never changes a shown chance. Inside the window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/algo3/engine.server")]);
+            const sql = await getSql();
+            const noStore = { headers: { "cache-control": "no-store" } };
+            if (modeArg === "algo3-dry") return Response.json(await m.algo3Dry(sql), noStore);
+            return Response.json(await m.algo3Check(sql), noStore);
           }
           if (modeArg === "bp-scoreboard" || modeArg === "bp2-check") {
             // Beat the price round 2 (2026-12-26): read-only routes (bp2/scoreboard.server.ts). This site's store only,
