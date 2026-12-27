@@ -1,0 +1,95 @@
+# e2e12: data end to end, round 12 of 50 (2026-12-27). Focus G4, G1.
+
+Brief: briefs/e2e12-brief.md (same rules as models6 and RELAUNCH-COMMON). Built on refs/remotes/origin/main. Not advice:
+no orders, no sizing; the site's pick is its own.
+
+## New since e2e11
+
+- The climate-report store's stall (algo2 weakness 4): first seen by algo2 at 00:30Z 12-27, never traced. New data:
+  algo2's check route went live with build 842ad910, so the store's state could be read for the first time.
+- The Bitcoin-coin 24-hour basis read (e2e11 carry-over): due only after about 11:00Z 12-27.
+- bp6's NBM reader switched on (kv bp5-nbm-mode on at 01:33:25Z 12-27): the first warm-step read at 14:30Z and the first
+  16Z Weather write with the bulletin are new.
+- bp7's first inactives write (rows due 16:35-17:50Z 12-27) and bp8's first check after it deploys.
+
+## Item 1: the climate store stall, end to end
+
+### The reader, step by step
+
+| Step | Where | What it does | State read 2026-12-27 03:00:21Z (`mode=algo2-check`, build 842ad910) |
+|---|---|---|---|
+| Who asks | `market.functions.ts` climateCards (rain cards KXRAINLAXM, KXRAINPVDM: `monthRain`) and the Weather correction (`climateHistory`), from the crowd, weather forward and page-answer steps | asks the store for a station | Climate rows written every daily write (bp4-check: 9 on 12-27), so the store is asked |
+| Top-up | `climate-days.server.ts` fillStation | if `kv climate-days:refused` names api.weather.gov, skip; else take the station's 3-hour turn (`climate_fills.cli_at`), list the CLI products, fetch each new one once (`climate_products`), keep the parsed report (`climate_reports`) | **the record names `api.weather.gov`** |
+| Source | api.weather.gov `/products/types/CLI/locations/<code>` then `/products/<id>` | the Weather Service daily climate report | not contacted by this round (it is on no refused list; no builder request is needed for the trace) |
+| Last good turn | `climate_fills` | KLAX `cli_at` 2026-12-22T19:07:04Z (the last turn taken; none since); KPVD: **no row at all** | KLAX ncei 2026-12-14T08:35:15Z |
+| Last report stored | `climate_products`, `climate_reports` | KLAX newest product issued 2026-12-22T08:43Z, 13 parsed, 0 unparsed in 10 days; newest month-to-date day **2026-12-21** (2.38 in, final, read 2026-12-22T09:30:19Z) | KPVD: no month-to-date row |
+| Answer | `monthToDate` | the newest stored report's month line | KLAX 2.38 in through 12-21 at every write since; KPVD null |
+
+### Cause
+
+- **Why it stopped:** a refusal (the store's record names only `api.weather.gov`; its status and time print on the new
+  check route, below) was written at or soon after KLAX's 2026-12-22 19:07Z turn. The store writes any 403, 429 or web
+  page answer into one kv row shared by all eight stations and never asks that host again "until the record is removed".
+- **Why it stayed stopped, unseen, for five days:** every other "stop until a person clears it" record of the site is
+  listed in the source watch (`source-watch.ts PAUSE_KEYS`): shown as an alarm after a day, and lifted for one more try
+  7 days after it began (`RETRY_DAYS`, the house rule). `climate-days:refused` was never listed: no alarm, no weekly
+  try, no route that showed it. The source watch's own copy of the reader stamp (`reader-ok:nws-cli`, limit 7 days) would
+  first have alarmed on 12-29.
+- **Not the cause:** the gate (api.weather.gov is on neither refused list), the host itself for the site (the Weather
+  forecast readers on the same host answered: wx-nws-v1 spoke on 42 of 42 rows at the 12-27 00Z write), a parse fault
+  (0 unparsed), the 3-hour claim (no turn was taken after 19:07Z).
+- **KPVD:** no `climate_fills` row exists, so the store never took a turn for it: no reader asked for KPVD between the
+  store's start (12-14) and the record (not traced further: no stored log of page asks), and every ask since was
+  skipped by the record. It has never held a Providence report.
+- **Reach:** every station of the store, not only the rain pair: the seven temperature stations' 21-day Weather
+  correction has been reading the days held up to about 12-21 (NOAA's daily summaries fill a missing day only once it
+  is 6 or more days old). The rain challengers: rain-month v1 never spoke (`rainDaysLeft` 10 at LAX on 12-25, 12-26 and
+  12-27: its 7-day rule never held), v2 spoke at LAX only, counting the month from 12-22 while the grid starts at the
+  write (12-22 to the write in neither part). Those rows stay as written and scored (registered inputs untouched;
+  nothing re-scored).
+
+### Fix (forward only; the stop rule unchanged)
+
+Owner decision 2026-12-27 (relayed by the integrator): api.weather.gov stays refused (no retry, proxy or other client);
+find a different free publisher of the same daily figures whose terms allow automated use.
+
+1. `source-watch.ts PAUSE_KEYS["climate-days:refused"]` (manual, host-keyed, connections nws, ncei, acis) with a new
+   `held` words field: the record is now listed on the health page and in the daily copy as the owner's decided hold
+   ("stopped after a refusal N days ago, held by owner decision (2026-12-27): the store does not ask a refusing host
+   again; the rain stations' month so far is filled from ACIS ... once its dry read is clean"), never an alarm, and
+   **never lifted** for the weekly one more try (`retry` false for a `held` key; every other manual hold keeps its try,
+   tested). A hand-clear route drafted earlier in the round was removed before hand-back (it would re-ask the host).
+2. The second source (below), registered first, store only, behind its own switch.
+3. `mode=e2e12-check[&asOf=ISO]` (read only, window only): the record's hosts with time and status, the reader's last
+   good list read, the request tally (`api_tally`, `api_tally_callers`) three hours either side of the record, per
+   station the finished days held in the last 30 UTC days (by source, final, NOAA only, missing days, held before
+   `asOf`), the newest report and month-to-date day, the turns, and the ACIS feed's switch and days.
+
+### The second source: candidates, in the owner's order
+
+| # | Candidate | Terms / robots (read once, 12-27) | Freshness | Verdict |
+|---|---|---|---|---|
+| 1 | NOAA NCEI daily summaries (GHCN-Daily), `www.ncei.noaa.gov/access/services/data/v1` (declared; the store's gap filler) | robots.txt 05:35:28Z: disallows `/data*`, `/orders*`, parts of `/access/crn/`; `/access/services` allowed. The service documentation (05:35:40Z) names no key and no bar; a federal public-domain archive | one request 05:39:40Z (KLAX + KPVD, Dec 1-26): newest day **12-16** (KLAX, 16 days) and **12-15** (KPVD): 10-11 days behind | **Not used for the month**: registered first (`2026-12-27-e2e12-climate-store-ncei-feed`, 05:38Z, expected 1-4 days behind); its rule (c) keeps its switch off, so its feed is not built. KLAX Dec 1-16 sum 2.37 in (the report's month line through 12-21 is 2.38) |
+| 2 | ACIS, `data.rcc-acis.org/StnData` (the NOAA Regional Climate Centers' Applied Climate Information System; declared: `connections.ts` "acis", `lanes.ts READER_HOSTS`, read by `outside/climatology.ts`) | robots.txt 05:41:01Z: 404 (no rule). Web services documentation (`www.rcc-acis.org/ACISWSdoc.html`, 05:41:49Z) names no key, no rate limit, no bar on automated use | one request per station 05:42:19Z, 05:42:26Z (Dec 1-26): newest **12-25** at both (12-26 missing: yesterday) | **Chosen**, registered (`2026-12-27-e2e12-climate-store-acis-feed`, 05:45Z, expected answer first; the one pre-read disclosed). KLAX Dec 1-21 sum **2.38 = the stored report's 2.38** |
+| - | Iowa State mesonet | on the refused list (gated 12-14) | - | excluded |
+| - | aviationweather.gov METAR (declared) | - | hourly | not the same figures (a day's max/min from hourly reports differs from the climate report) |
+
+ACIS keeps its own archive of the Weather Service's daily station reports; it is not a pass-through that asks
+api.weather.gov for us. It is not the document Kalshi's contracts settle on (the climate report), so the switch goes
+on only after the dry read shows the agreement on history (registered bar: 95% exact on high, low and precipitation).
+
+The ACIS feed (`src/lib/e2e12/acis-feed{,.server}.ts`, migration `0358_e2e12_climate_acis.sql`):
+
+- `mode=e2e12-acis-dry` (window): one StnData request per store station (8, 1 s apart) for the 35 days before the UTC
+  day and one NCEI request for all stations, each compared with the stored final climate reports: pairs and exact
+  shares for high, low, precipitation, per station, up to 20 differing days listed, `clean` (the registered bar);
+  stores nothing (a refusal is written to the store's record, the store's rule).
+- `mode=e2e12-acis-on|off`: kv `climate-acis-feed`. While on, from the rain cards' own read (`monthRain`, the crowd
+  and page-answer steps, which already list data.rcc-acis.org): at most every 6 hours (kv claim), one request per rain
+  station (KLAX, KPVD), kept in `climate_acis`; the month so far is the report's line plus ACIS's consecutive daily
+  totals after it, never past the station's yesterday, marked `source: "cli+acis"`, `addedDays`. Off: unchanged
+  (tested). The Weather temperature correction and every page are unchanged (a later registered step may use the
+  stored highs and lows).
+- Declared hosts: data.rcc-acis.org is already declared (connections.ts, READER_HOSTS of the crowd and page-answer
+  steps, api-audit 2026-12-08); no lanes.ts edit (src7's file). data-status: `climate_acis` and kv `climate-acis-feed`
+  added to the climate-reports dataset.
