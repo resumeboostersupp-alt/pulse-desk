@@ -2,7 +2,7 @@
 // the futures' previous closes: this server's memory holds what it read; the kv row "coin-day-samples:v1" shares it
 // between instances, merged and written back only inside the collector's database window, at most every ten minutes
 // per instance, and never on a call that must leave the database alone (`db: false`). Nothing here asks an outside host.
-import { addSamples, type DaySamples } from "./coin-day-base.ts";
+import { addSamples, rebase24, type DaySamples } from "./coin-day-base.ts";
 import { tickWindowOpen } from "../tick-window.ts";
 import { hostDefer } from "../stored-answer.server.ts";
 
@@ -45,6 +45,17 @@ export function syncCoinSamples(now: number, opts: { db: boolean; sqlOf?: () => 
   // (every Kraken coin then stays "since 00:00 UTC"). The host is asked to finish it (waitUntil), as stored answers are.
   hostDefer(syncing);
   return syncing;
+}
+
+/**
+ * The board rows once the stored samples are merged (the sync under way, or one started now inside the database
+ * window). A fresh server's memory holds no price from a day ago, so a copy kept or stored before the merge said
+ * "since 00:00 UTC" for every Kraken coin. Waits on the database: only for the stored copy, never the fast lane's answer.
+ */
+export async function withCoinBases<T extends Parameters<typeof rebase24>[0][number]>(rows: T[], now: number, opts: { sqlOf?: () => Promise<Sql> } = {}): Promise<T[]> {
+  if (!rows.some((r) => r.venue === "kraken" && r.dayBasis === "utc-day")) return rows;
+  await syncCoinSamples(now, { db: true, sqlOf: opts.sqlOf });
+  return rebase24(rows, held);
 }
 
 export function resetCoinSamplesForTests(): void {

@@ -49,3 +49,19 @@ export function coinbase24(yahooPrice: number, cb: { price: number; change: numb
   if (!cb || !(yahooPrice > 0) || !(cb.price > 0) || !Number.isFinite(cb.change) || cb.change <= -1) return null;
   return Math.abs(cb.price / yahooPrice - 1) <= 0.02 ? cb.change : null;
 }
+
+/**
+ * The same rows with every Kraken coin still counted from 00:00 UTC measured from its sample a day before its read,
+ * where the samples now hold one (coin basis fix, owner yes 2026-12-27). The input itself when nothing changes.
+ */
+export function rebase24<T extends { id: string; price: number; change: number; asOf?: number; venue?: string; dayBasis?: "rolling-24h" | "utc-day" }>(rows: T[], samples: DaySamples): T[] {
+  let moved = false;
+  const out = rows.map((row) => {
+    if (row.venue !== "kraken" || row.dayBasis !== "utc-day" || row.asOf == null) return row;
+    const b = base24(samples, row.id, row.asOf);
+    if (!b) return row;
+    moved = true;
+    return { ...row, change: row.price / b.price - 1, dayBasis: "rolling-24h" as const };
+  });
+  return moved ? out : rows;
+}
