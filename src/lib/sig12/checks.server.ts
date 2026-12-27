@@ -12,6 +12,8 @@
 //                       newest written rows' own counts (sig13/check.server.ts).
 //   step=corpus[&keep=N] sig15: the near-$10 corpus (stock and ADR rows closing $9.50 to $12.50) with its SEC labels,
 //                       the listed directory's sibling kinds and the registered rules' held-out scores (sig15/corpus.server.ts).
+//   step=corpus-forms    sig18: the same corpus labelled from its stored SEC form history instead of the industry code;
+//                       counts only until its three gates pass (sig18/form-corpus.server.ts).
 import type { Sql } from "../db.ts";
 import { compareFields, countBlankChecks, historyByHand, symbolsIn, blankCheckName, inTrustBand, type BlankRow, type HistBar } from "./hand.ts";
 
@@ -91,7 +93,7 @@ export async function blankCheckCount(sql: Sql, keep = 80): Promise<Record<strin
   return { at: new Date().toISOString(), ...countBlankChecks(day, rows, records, keep) };
 }
 
-export async function runSig12(sql: Sql, params: URLSearchParams): Promise<unknown> {
+export async function runSig12(sql: Sql, params: URLSearchParams, now: Date = new Date()): Promise<unknown> {
   const step = params.get("step") ?? "";
   if (step === "closes") {
     const list = cleanList(params.get("s"));
@@ -103,5 +105,11 @@ export async function runSig12(sql: Sql, params: URLSearchParams): Promise<unkno
   if (step === "trust-band") return (await import("../sig13/check.server.ts")).trustBandCheck(sql, params.get("day"), Math.max(1, Math.min(400, Number(params.get("keep") ?? 80) || 80)));
   // sig15 (2026-12-26-sig15-blank-check-corpus): the near-$10 corpus, labelled from the SEC data the site keeps.
   if (step === "corpus") return (await import("../sig15/corpus.server.ts")).corpusRead(sql, Math.max(1, Math.min(2000, Number(params.get("keep") ?? 1000) || 1000)));
-  return { ok: false, error: "step is one of closes, spac, trust-band, corpus" };
+  // sig18 (2026-12-27-sig18-blank-check-form-label): the corpus labelled from stored SEC forms and 8-K item numbers.
+  if (step === "corpus-forms") {
+    // Its entry allows the read inside the database window only; outside it nothing is asked of the store.
+    if (!(await import("../tick-window.ts")).tickWindowOpen(now)) return { ok: false, error: "outside the database window (minutes 0 to 9 and 30 to 39)" };
+    return (await import("../sig18/form-corpus.server.ts")).corpusForms(sql);
+  }
+  return { ok: false, error: "step is one of closes, spac, trust-band, corpus, corpus-forms" };
 }
