@@ -1,0 +1,661 @@
+{
+ "rows": 1099,
+ "dueDays": 28,
+ "age": {
+  "six stations": {
+   "2026-12-22": [
+    21,
+    21
+   ],
+   "2026-12-23": [
+    20,
+    20
+   ],
+   "2026-12-24": [
+    19,
+    19
+   ],
+   "2026-12-25": [
+    18,
+    18
+   ],
+   "2026-12-26": [
+    17,
+    17
+   ],
+   "2026-12-27": [
+    16,
+    16
+   ],
+   "2026-12-28": [
+    15,
+    15
+   ],
+   "2026-12-29": [
+    14,
+    14
+   ],
+   "2026-12-30": [
+    13,
+    13
+   ],
+   "2026-12-31": [
+    12,
+    12
+   ],
+   "2027-01-01": [
+    11,
+    11
+   ],
+   "2027-01-02": [
+    11,
+    10
+   ],
+   "2027-01-03": [
+    11,
+    9
+   ],
+   "2027-01-04": [
+    11,
+    8
+   ],
+   "2027-01-05": [
+    11,
+    7
+   ],
+   "2027-01-06": [
+    11,
+    6
+   ],
+   "2027-01-07": [
+    11,
+    5
+   ],
+   "2027-01-08": [
+    11,
+    4
+   ],
+   "2027-01-09": [
+    11,
+    3
+   ],
+   "2027-01-10": [
+    11,
+    2
+   ]
+  },
+  "Austin": {
+   "2026-12-22": [
+    21,
+    21
+   ],
+   "2026-12-23": [
+    21,
+    21
+   ],
+   "2026-12-24": [
+    20,
+    20
+   ],
+   "2026-12-25": [
+    19,
+    19
+   ],
+   "2026-12-26": [
+    18,
+    18
+   ],
+   "2026-12-27": [
+    17,
+    17
+   ],
+   "2026-12-28": [
+    16,
+    16
+   ],
+   "2026-12-29": [
+    15,
+    15
+   ],
+   "2026-12-30": [
+    14,
+    14
+   ],
+   "2026-12-31": [
+    13,
+    13
+   ],
+   "2027-01-01": [
+    12,
+    12
+   ],
+   "2027-01-02": [
+    11,
+    11
+   ],
+   "2027-01-03": [
+    11,
+    10
+   ],
+   "2027-01-04": [
+    11,
+    9
+   ],
+   "2027-01-05": [
+    11,
+    8
+   ],
+   "2027-01-06": [
+    11,
+    7
+   ],
+   "2027-01-07": [
+    11,
+    6
+   ],
+   "2027-01-08": [
+    11,
+    5
+   ],
+   "2027-01-09": [
+    11,
+    4
+   ],
+   "2027-01-10": [
+    11,
+    3
+   ]
+  },
+  "six stations silent from, no summaries": "2027-01-06",
+  "Austin silent from, no summaries": "2027-01-07"
+ },
+ "before": {
+  "rows": 938,
+  "ours": 0.1234,
+  "price": 0.1011,
+  "gap": {
+   "n": 938,
+   "days": 24,
+   "mean": 0.0223,
+   "t": 4.14,
+   "ci": [
+    0.01174,
+    0.03286
+   ]
+  },
+  "stationDays": 148,
+  "missOurs": 1.71,
+  "missPrice": 1.25,
+  "signedOurs": {
+   "n": 148,
+   "days": 23,
+   "mean": 0.11224,
+   "t": 0.47,
+   "ci": [
+    -0.35932,
+    0.58379
+   ]
+  }
+ },
+ "since": {
+  "rows": 161,
+  "ours": 0.1097,
+  "price": 0.0858,
+  "gap": {
+   "n": 161,
+   "days": 4,
+   "mean": 0.02391,
+   "t": 3.19,
+   "ci": [
+    0.00923,
+    0.03859
+   ]
+  },
+  "stationDays": 23,
+  "missOurs": 1.82,
+  "missPrice": 1.05,
+  "signedOurs": {
+   "n": 23,
+   "days": 4,
+   "mean": -0.58776,
+   "t": -0.87,
+   "ci": [
+    -1.91947,
+    0.74395
+   ]
+  }
+ },
+ "byDay": {
+  "2026-12-19": {
+   "rows": 42,
+   "ours": 0.1236,
+   "price": 0.0942
+  },
+  "2026-12-20": {
+   "rows": 42,
+   "ours": 0.119,
+   "price": 0.118
+  },
+  "2026-12-21": {
+   "rows": 42,
+   "ours": 0.0999,
+   "price": 0.0944
+  },
+  "2026-12-22": {
+   "rows": 42,
+   "ours": 0.121,
+   "price": 0.1118
+  },
+  "2026-12-23": {
+   "rows": 42,
+   "ours": 0.1098,
+   "price": 0.0895
+  },
+  "2026-12-24": {
+   "rows": 36,
+   "ours": 0.1203,
+   "price": 0.0908
+  },
+  "2026-12-25": {
+   "rows": 41,
+   "ours": 0.1138,
+   "price": 0.0731
+  },
+  "2026-12-26": {
+   "rows": 42,
+   "ours": 0.0964,
+   "price": 0.0901
+  }
+ },
+ "rebuilt": {
+  "gainPerRow": {
+   "n": 102,
+   "days": 3,
+   "mean": -0.00111,
+   "t": -7.56,
+   "ci": [
+    -0.0014,
+    -0.00082
+   ]
+  },
+  "missGainF": {
+   "n": 17,
+   "days": 3,
+   "mean": -0.02603,
+   "t": -1.31,
+   "ci": [
+    -0.06492,
+    0.01287
+   ]
+  },
+  "stationDays": 17,
+  "meanAbsMoveF": 0.1,
+  "maxAbsMoveF": 0.25,
+  "detail": [
+   {
+    "place": "Chicago Midway high",
+    "day": "2026-12-23",
+    "held": 21,
+    "added": 0,
+    "moveF": 0.0
+   },
+   {
+    "place": "Boston Logan high",
+    "day": "2026-12-23",
+    "held": 21,
+    "added": 0,
+    "moveF": 0.0
+   },
+   {
+    "place": "Washington National high",
+    "day": "2026-12-23",
+    "held": 21,
+    "added": 0,
+    "moveF": 0.0
+   },
+   {
+    "place": "Los Angeles International high",
+    "day": "2026-12-23",
+    "held": 21,
+    "added": 0,
+    "moveF": 0.0
+   },
+   {
+    "place": "Austin-Bergstrom high",
+    "day": "2026-12-24",
+    "held": 21,
+    "added": 0,
+    "moveF": 0.0
+   },
+   {
+    "place": "Chicago Midway high",
+    "day": "2026-12-24",
+    "held": 20,
+    "added": 1,
+    "moveF": 0.05
+   },
+   {
+    "place": "Miami International high",
+    "day": "2026-12-24",
+    "held": 20,
+    "added": 1,
+    "moveF": 0.11
+   },
+   {
+    "place": "Boston Logan high",
+    "day": "2026-12-24",
+    "held": 20,
+    "added": 1,
+    "moveF": 0.09
+   },
+   {
+    "place": "Washington National high",
+    "day": "2026-12-24",
+    "held": 20,
+    "added": 1,
+    "moveF": 0.07
+   },
+   {
+    "place": "Los Angeles International high",
+    "day": "2026-12-24",
+    "held": 20,
+    "added": 1,
+    "moveF": 0.08
+   },
+   {
+    "place": "Austin-Bergstrom high",
+    "day": "2026-12-25",
+    "held": 20,
+    "added": 0,
+    "moveF": 0.0
+   },
+   {
+    "place": "Chicago Midway high",
+    "day": "2026-12-25",
+    "held": 19,
+    "added": 2,
+    "moveF": -0.04
+   },
+   {
+    "place": "Miami International high",
+    "day": "2026-12-25",
+    "held": 19,
+    "added": 1,
+    "moveF": 0.12
+   },
+   {
+    "place": "Boston Logan high",
+    "day": "2026-12-25",
+    "held": 19,
+    "added": 2,
+    "moveF": 0.05
+   },
+   {
+    "place": "Washington National high",
+    "day": "2026-12-25",
+    "held": 19,
+    "added": 2,
+    "moveF": 0.1
+   },
+   {
+    "place": "Los Angeles International high",
+    "day": "2026-12-25",
+    "held": 19,
+    "added": 2,
+    "moveF": 0.06
+   },
+   {
+    "place": "Chicago Midway high",
+    "day": "2026-12-26",
+    "held": 18,
+    "added": 3,
+    "moveF": -0.24
+   },
+   {
+    "place": "Austin-Bergstrom high",
+    "day": "2026-12-26",
+    "held": 19,
+    "added": 1,
+    "moveF": -0.13
+   },
+   {
+    "place": "Los Angeles International high",
+    "day": "2026-12-26",
+    "held": 18,
+    "added": 3,
+    "moveF": 0.09
+   },
+   {
+    "place": "Miami International high",
+    "day": "2026-12-26",
+    "held": 18,
+    "added": 2,
+    "moveF": 0.25
+   },
+   {
+    "place": "Boston Logan high",
+    "day": "2026-12-26",
+    "held": 18,
+    "added": 3,
+    "moveF": 0.03
+   },
+   {
+    "place": "Washington National high",
+    "day": "2026-12-26",
+    "held": 18,
+    "added": 3,
+    "moveF": 0.03
+   },
+   {
+    "place": "New York Central Park low",
+    "day": "2026-12-26",
+    "held": 18,
+    "added": 1,
+    "moveF": 0.09
+   }
+  ]
+ },
+ "stamps": {
+  "dayBefore": {
+   "stationWrites": 46,
+   "forecastHoursOld": {
+    "median": 0.5,
+    "p90": 0.84,
+    "max": 1.02
+   },
+   "correctionHoursOld": {
+    "median": 1.58,
+    "p90": 2.95,
+    "max": 6.01
+   },
+   "madeHours": [
+    "15",
+    "16",
+    "17",
+    "18"
+   ],
+   "forecastHoursUTC": {
+    "14": 4,
+    "15": 36,
+    "16": 4,
+    "17": 2
+   }
+  },
+  "midnight": {
+   "stationWrites": 30,
+   "forecastHoursOld": {
+    "median": 1.0,
+    "p90": 1.01,
+    "max": 1.01
+   },
+   "correctionHoursOld": {
+    "median": 3.94,
+    "p90": 5.01,
+    "max": 5.01
+   },
+   "madeHours": [
+    "00",
+    "02"
+   ],
+   "forecastHoursUTC": {
+    "02": 1,
+    "23": 29
+   }
+  },
+  "pairs": {
+   "stationDays": 28,
+   "forecastReadAgain": 28,
+   "correctionReadAgain": 28,
+   "hoursBetweenForecasts": 7.99
+  }
+ },
+ "overnight": {
+  "all": {
+   "stationDays": 167,
+   "ours": {
+    "meanAbsMoveF": 0.66,
+    "slope": {
+     "n": 167,
+     "days": 27,
+     "slope": 0.478,
+     "se": 0.198,
+     "tFrom0": 2.41,
+     "tFrom1": -2.64
+    },
+    "missFirst": 1.691,
+    "missSecond": 1.673,
+    "missGainF": {
+     "n": 167,
+     "days": 27,
+     "mean": 0.01884,
+     "t": 0.3,
+     "ci": [
+      -0.10574,
+      0.14341
+     ]
+    }
+   },
+   "price": {
+    "meanAbsMoveF": 0.35,
+    "slope": {
+     "n": 167,
+     "days": 27,
+     "slope": 0.772,
+     "se": 0.302,
+     "tFrom0": 2.56,
+     "tFrom1": -0.76
+    },
+    "missFirst": 1.213,
+    "missSecond": 1.169,
+    "missGainF": {
+     "n": 167,
+     "days": 27,
+     "mean": 0.04409,
+     "t": 1.43,
+     "ci": [
+      -0.01634,
+      0.10452
+     ]
+    }
+   }
+  },
+  "earlier": {
+   "stationDays": 86,
+   "ours": {
+    "meanAbsMoveF": 0.74,
+    "slope": {
+     "n": 86,
+     "days": 14,
+     "slope": 0.829,
+     "se": 0.297,
+     "tFrom0": 2.8,
+     "tFrom1": -0.58
+    },
+    "missFirst": 1.667,
+    "missSecond": 1.559,
+    "missGainF": {
+     "n": 86,
+     "days": 14,
+     "mean": 0.10803,
+     "t": 0.99,
+     "ci": [
+      -0.10652,
+      0.32258
+     ]
+    }
+   },
+   "price": {
+    "meanAbsMoveF": 0.34,
+    "slope": {
+     "n": 86,
+     "days": 14,
+     "slope": 1.178,
+     "se": 0.403,
+     "tFrom0": 2.92,
+     "tFrom1": 0.44
+    },
+    "missFirst": 1.231,
+    "missSecond": 1.173,
+    "missGainF": {
+     "n": 86,
+     "days": 14,
+     "mean": 0.05832,
+     "t": 1.82,
+     "ci": [
+      -0.00442,
+      0.12107
+     ]
+    }
+   }
+  },
+  "later": {
+   "stationDays": 81,
+   "ours": {
+    "meanAbsMoveF": 0.58,
+    "slope": {
+     "n": 81,
+     "days": 13,
+     "slope": -0.102,
+     "se": 0.26,
+     "tFrom0": -0.39,
+     "tFrom1": -4.24
+    },
+    "missFirst": 1.717,
+    "missSecond": 1.793,
+    "missGainF": {
+     "n": 81,
+     "days": 13,
+     "mean": -0.07586,
+     "t": -1.37,
+     "ci": [
+      -0.18438,
+      0.03266
+     ]
+    }
+   },
+   "price": {
+    "meanAbsMoveF": 0.37,
+    "slope": {
+     "n": 81,
+     "days": 13,
+     "slope": 0.513,
+     "se": 0.389,
+     "tFrom0": 1.32,
+     "tFrom1": -1.25
+    },
+    "missFirst": 1.193,
+    "missSecond": 1.164,
+    "missGainF": {
+     "n": 81,
+     "days": 13,
+     "mean": 0.02898,
+     "t": 0.53,
+     "ci": [
+      -0.07908,
+      0.13704
+     ]
+    }
+   }
+  }
+ }
+}
