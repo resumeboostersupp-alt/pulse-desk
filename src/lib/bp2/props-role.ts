@@ -30,7 +30,7 @@ export type RoleLine = Line;
 export type RoleSeason = { pos: Record<string, string>; reserve?: Record<string, { team: string; name: string }>; games: Array<{ week: number; lines: RoleLine[] }> };
 export type RoleRow = { player: string; team: string; stat: PropStat; threshold: number; ours: number | null; ticker: string };
 export type RoleGame = { key: string; rows: RoleRow[] };
-export type RoleSpoke = { oursRole: number; roleWhy: string; roleRatio: number; roleSeason: number; roleRecent: number; roleOut: number; roleAt: string | null };
+export type RoleSpoke = { oursRole: number; roleWhy: string; roleRatio: number; roleSeason: number; roleRecent: number; roleOut: number; roleAt: string | null; /** Only with the Questionable option (bp8 props-role-q-v1): Questionable teammates handed out. */ roleQMates?: number };
 export type RoleSilent = { oursRole: null; roleWhy: string };
 export type RoleOut = RoleSpoke | RoleSilent;
 
@@ -39,6 +39,7 @@ const clampP = (p: number) => Math.min(0.99, Math.max(0.01, p));
 const r6 = (x: number) => Math.round(x * 1e6) / 1e6;
 const vol = (l: RoleLine, stat: PropStat) => (stat === "rush" ? l.ra : l.tgt) || 0;
 const listedOut = (s: string) => /^(out|doubt)/i.test(s.trim());
+const listedQ = (s: string) => /^quest/i.test(s.trim());
 const sameTeam = (a: string, b: string) => a === b || spellingsOneWay(a).some((x) => spellingsOneWay(b).includes(x));
 
 type TeamGame = { week: number; teamV: number; v: Map<string, number> };
@@ -84,8 +85,10 @@ export function pidFor(season: Pick<RoleSeason, "games">, name: string, teams: s
  * props-role-v1's chance per ticker (every board row with a stored chance gets an entry: a chance or the reason it is
  * silent). `report` is the stored injury report as kept (narrowed here per team, inj-props-v2's rule); `injAt` its
  * read time, or null when none is stored at or before the write (the share-out term is then 0).
+ * `questionable` (bp8, props-role-q-v1 only): a same-position teammate listed Questionable adds q x his recent share to
+ * the freed share and (1 - q) x it to the active share; null (props-role-v1) leaves him active, exactly as before.
  */
-export function roleChallenger(games: RoleGame[], season: RoleSeason, report: InjReport, injAt: number | null, cal: Calibration, params: P = P0): Map<string, RoleOut> {
+export function roleChallenger(games: RoleGame[], season: RoleSeason, report: InjReport, injAt: number | null, cal: Calibration, params: P = P0, questionable: { q: number } | null = null): Map<string, RoleOut> {
   const out = new Map<string, RoleOut>();
   const current = injAt == null ? [] : teamWeekReport(season, report);
   const listing = (team: string, name: string) => current.find((r) => sameTeam(r.team, team) && nameKey(r.name) === nameKey(name))?.status ?? "";
@@ -114,6 +117,7 @@ export function roleChallenger(games: RoleGame[], season: RoleSeason, report: In
       let freed = 0;
       let active = R;
       let outMates = 0;
+      let qMates = 0;
       const pos = season.pos[pid];
       if (pos && injAt != null) {
         const mates = new Set<string>();
@@ -124,6 +128,10 @@ export function roleChallenger(games: RoleGame[], season: RoleSeason, report: In
           if (reserved(row.team, name) || listedOut(listing(row.team, name))) {
             freed += share;
             outMates += share > 0 ? 1 : 0;
+          } else if (questionable && listedQ(listing(row.team, name))) {
+            freed += questionable.q * share;
+            active += (1 - questionable.q) * share;
+            qMates += share > 0 ? 1 : 0;
           } else active += share;
         }
       }
@@ -134,10 +142,11 @@ export function roleChallenger(games: RoleGame[], season: RoleSeason, report: In
       const why = [
         raw > params.maxRatio || raw < params.minRatio ? "ratio held" : null,
         outMates ? `${outMates} teammate${outMates === 1 ? "" : "s"} out` : null,
+        qMates ? `${qMates} teammate${qMates === 1 ? "" : "s"} questionable` : null,
         injAt == null ? "no report stored" : null,
         `recent ${R >= S ? "at or above" : "below"} season share`,
       ].filter(Boolean).join("; ");
-      const fields = { roleRatio: r6(ratio), roleSeason: r6(S), roleRecent: r6(R), roleOut: r6(bonus), roleAt: at };
+      const fields = { roleRatio: r6(ratio), roleSeason: r6(S), roleRecent: r6(R), roleOut: r6(bonus), roleAt: at, ...(questionable ? { roleQMates: qMates } : {}) };
       if (ratio === 1) { out.set(row.ticker, { oursRole: row.ours, roleWhy: why, ...fields }); continue; }
       const history = season.games
         .slice()
