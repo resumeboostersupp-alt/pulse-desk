@@ -200,6 +200,14 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  edge labels, computed and not written.
 //   /api/jobs?mode=algo3-check                   read only, counts only: nights carrying the algo3 block, proposals by
 //                                                  skeptic verdict, forward crowd rows since 2026-12-28.
+//   /api/jobs?mode=e2e12-check[&asOf=ISO]       data end to end round 12: read only. The climate-report store's trace: its
+//                                                  refusal record (hosts, time, status), the last good list read, the request
+//                                                  tally around the record, and per station the finished days held (by source,
+//                                                  and held before asOf), newest report and month-to-date day.
+//   /api/jobs?mode=e2e12-acis-dry               one ACIS request per climate-store station and one NOAA NCEI request, each
+//                                                  compared with the stored climate reports (exact-match shares); nothing stored.
+//   /api/jobs?mode=e2e12-acis-on|e2e12-acis-off  the ACIS rain feed's switch (register 2026-12-27-e2e12-climate-store-acis-feed;
+//                                                  off until the dry read is clean).
 //   /api/jobs?mode=bp-scoreboard[&group=Props]    beat the price round 2: read only. The site's own shown chance against the price
 //                                                  per group (first crowd row per contract, graded): Brier, log loss, the gap
 //                                                  with its day-clustered interval and t, the Murphy split, halves, and cuts by
@@ -1244,6 +1252,22 @@ export const Route = createFileRoute("/api/jobs")({
             const noStore = { headers: { "cache-control": "no-store" } };
             if (modeArg === "algo3-dry") return Response.json(await m.algo3Dry(sql), noStore);
             return Response.json(await m.algo3Check(sql), noStore);
+          if (modeArg === "e2e12-check" || modeArg === "e2e12-acis-dry" || modeArg === "e2e12-acis-on" || modeArg === "e2e12-acis-off") {
+            // e2e12 (2026-12-27): the climate-report store's stall. The check reads the store only. The dry read asks ACIS and
+            // NOAA NCEI (never api.weather.gov) and stores nothing; on/off writes the feed's switch. Database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/e2e12/check.server")]);
+            const sql = await getSql();
+            const noStore = { headers: { "cache-control": "no-store" } };
+            if (modeArg === "e2e12-check") {
+              const asOf = params.get("asOf");
+              if (asOf != null && !Number.isFinite(Date.parse(asOf))) return Response.json({ ok: false, error: "asOf is an ISO time" }, { status: 400 });
+              return Response.json(await m.e2e12Check(sql, { asOf: asOf == null ? null : new Date(asOf).toISOString() }), noStore);
+            }
+            const f = await import("@/lib/e2e12/acis-feed.server");
+            if (modeArg === "e2e12-acis-dry") return Response.json(await f.acisDry(sql), noStore);
+            return Response.json(await f.setFeed(sql, modeArg === "e2e12-acis-on"), noStore);
           }
           if (modeArg === "bp-scoreboard" || modeArg === "bp2-check") {
             // Beat the price round 2 (2026-12-26): read-only routes (bp2/scoreboard.server.ts). This site's store only,
