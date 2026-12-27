@@ -1,9 +1,10 @@
 # models9 (prediction models round 9 of 40, 2026-12-26): the global temperature question gets a reading of its own
 
 Brief: `briefs/models9-brief.md` (same rules as models6). Focus G1: add information the price may lack. Branch
-`builder/models9-r3` (12-27, a new builder finishing the round: the 12-26 work of `builder/models9-r2` rebased onto
-main 1dfaa064, plus the timed reads and one new check route). Patches: `models9-r3-a.mbox` (the registration, unchanged
-from 12-26), `models9-r3-b.mbox` and the separate `models9-r3-ledger.patch` (section 2). The 12-14 round of another
+`builder/models9-r4` (12-27; r3 rebased onto main bcd0aaf1 after src7 and algo3, with the ledger change folded in;
+r3 was a new builder finishing the round: the 12-26 work of `builder/models9-r2` rebased onto
+main 1dfaa064, plus the timed reads and one new check route). Patches: `models9-r4-a.mbox` (the registration, unchanged
+from 12-26) and `models9-r4-b.mbox` (the ledger change is in it; section 2a). The 12-14 round of another
 track used `builder/models9` and `models9-a.mbox`. research/models9-audit.md (12-14) is
 a different round; this round's notes are in this folder. Not advice; no orders, no sizing.
 
@@ -59,9 +60,10 @@ Readouts the brief times later (items 2 to 4) are in section 6.
    prints `weatherByCity` (each write day and city from 12-25: rows, nws, ens, nwsWhy, ensWhy) and `gtemp` (KXGTEMP
    rows by write day: rows, oursGtemp, withVersion, why). Pure folds tested in `check.test.ts` (2 tests: city from the
    title; spoke plus every reason adds to the rows, a missing reason is kept as "(no reason stored)").
-   The ledger change is now `patches/models9-r3-ledger.patch`. It is rebuilt on main 1dfaa064, because the 12-26 patch no
-   longer applies (main's Climate line gained `oursWhy`). `git apply --check` passes on main and on src7-r4's
-   ledger.server.ts. It is kept out of the branch because src7 is changing that file.
+   The ledger change was rebuilt on main 1dfaa064, because the 12-26 patch no longer applied (main's Climate line gained
+   `oursWhy`). In r3 it was kept apart as `patches/models9-r3-ledger.patch` while src7 was changing that file.
+   r4 (12-27 08:15Z, `builder/models9-r4` on main bcd0aaf1, after src7 and algo3 went live): it is its own commit in
+   the b series. It applied cleanly on src7's ledger.server.ts.
 
 No migration, no schedule, no new host, no request rate raised, no results file. The card's existing three Kalshi reads
 go through the paced queue. The dry route adds one GET /series/KXGTEMP through the same queue, only when it is called.
@@ -193,8 +195,8 @@ None this round (0).
 
 ## Changelog lines
 
-(Integrator: the second line is true only once `patches/models9-r3-ledger.patch` is in the deploy; without it, drop
-it. The two check routes are integrator-only and get no line.)
+(Integrator: keep both lines. The ledger change that makes the second one true is in models9-r4-b. The two check routes
+are integrator-only and get no line.)
 
 - model: The global temperature card now shows how the year stands on NASA's own series against the record year, from figures the site already keeps, with the months NASA has not published yet estimated from Copernicus daily data and labelled as an estimate.
 - model: A price-free chance of our own for the yearly global temperature question is now recorded every day, so it can be judged against the price; it is written only when the question settles on NASA's figures.
