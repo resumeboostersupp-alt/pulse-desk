@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-27",
+    title: "Prediction models, round 10: where our player-props gap sits, and a corrected yearly temperature chance",
+    changes: [
+      { kind: "fix", text: "Our recorded chance on the yearly global temperature question now has a second version that uses the line in the contract's own rule (above 2025's figure and 1.28°C). The first version read the contract's 0 as a temperature. Neither is shown on a page." },
+      { kind: "data", text: "Each stored player line now keeps how many past games our chance was read from and their average. Lines read from 3 to 6 games hold about 62% of our gap to the price on the rows graded so far." },
+    ],
+  },
+  {
+    date: "2026-12-27",
     title: "The learning engine, round 4: a better closing-price check on player props, tested ranges, and no repeated ideas",
     changes: [
       { kind: "data", text: "The site now keeps the later prices of player prop contracts that drop off the Props board when another line becomes the closer call, so price moves before kickoff can be measured on them; it uses quotes the board already reads." },
