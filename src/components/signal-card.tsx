@@ -15,6 +15,7 @@ import { learn8Bases } from "@/lib/learn/learn8-arms";
 import { cardHistoryLine } from "@/lib/learn/learn8-words";
 import { boardOfKind as boardOfMarketKind, ratingWords, type Board } from "@/lib/rating-words";
 import { leadRead, quietUntested, testStatus } from "@/lib/uiux9/lead";
+import { TRUST_MARK, TRUST_MARK_WHY, trustMarked } from "@/lib/sig13/trust-band";
 import { UntestedTag } from "@/components/uiux9/untested-tag";
 import { ratingEvidence, type StockBoard } from "@/lib/rating-evidence";
 import {
@@ -161,7 +162,7 @@ export function useAssetVerdict(kind: MarketKind, id: string, chartBars: readonl
     if (!bars) return null;
     const r = indicatorRead(bars, kind, answer?.bench ?? []);
     if (!r) return null;
-    return { r, source: useStored ? answer!.barsSource ?? "stored daily closes" : chartSource };
+    return { r, close: bars[bars.length - 1]?.close ?? null, source: useStored ? answer!.barsSource ?? "stored daily closes" : chartSource };
   }, [answer, chartBars, kind, chartSource]);
 
   // Until this page's daily chart is in, a coin, future or currency (or a stock with no stored closes) has nothing to read.
@@ -190,14 +191,15 @@ export function useAssetVerdict(kind: MarketKind, id: string, chartBars: readonl
 export const SIGNAL_READING_HOLD = "min-h-[100dvh] sm:min-h-[40rem]";
 export const HEADER_VERDICT_ROW = "flex min-w-0 flex-nowrap items-center gap-x-2 overflow-hidden whitespace-nowrap";
 
-export function HeaderVerdict({ kind, id, chartBars, chartSource }: { kind: MarketKind; id: string; chartBars: readonly ChartBar[] | null; chartSource: string }) {
-  const { card, loading } = useAssetVerdict(kind, id, chartBars, chartSource);
+export function HeaderVerdict({ kind, id, name, chartBars, chartSource }: { kind: MarketKind; id: string; name?: string | null; chartBars: readonly ChartBar[] | null; chartSource: string }) {
+  const { card, loading, read } = useAssetVerdict(kind, id, chartBars, chartSource);
   if (!card) return <span className="inline-block h-6 w-24 rounded-md bg-surface-2 motion-safe:animate-pulse" aria-hidden={!loading} aria-label={loading ? "Reading the verdict" : undefined} data-header-verdict="pending" />;
   return (
     // tabs14: one line at every width (the reason is cut short; the Signal card below gives it whole). On a phone the
     // reason wrapped onto a second line when the verdict landed and every block under the header moved down 19 px.
     <span className={HEADER_VERDICT_ROW} data-header-verdict={card.verdict.buy ? "buy" : "not-a-buy"}>
       <span className="shrink-0"><VerdictBadge buy={card.verdict.buy} strength={card.verdict.strength} reason="" sell={card.reading === "sell"} size="sm" board={boardOfKind(kind)} passingRule={card.verdict.buy && recordPasses(card.record)} tag="beside" /></span>
+      {kind === "equity" && trustMarked({ buy: card.verdict.buy, name, close: read?.close }) ? <span className="shrink-0 rounded border border-warn/50 px-1 text-[11px] text-warn" title={TRUST_MARK_WHY} data-trust-mark="">{TRUST_MARK}</span> : null}
       <span className="shrink-0"><ReadingBadge reading={card.reading} small /></span>
       {!card.verdict.buy && card.verdict.reason ? <span className="min-w-0 truncate text-xs text-muted" title={card.verdict.reason}>{card.verdict.reason}</span> : null}
       <a
@@ -216,7 +218,7 @@ export function HeaderVerdict({ kind, id, chartBars, chartSource }: { kind: Mark
   );
 }
 
-export function SignalCard({ kind, id, symbol, chartBars, chartSource }: { kind: MarketKind; id: string; symbol: string; chartBars: readonly ChartBar[] | null; chartSource: string }) {
+export function SignalCard({ kind, id, symbol, name, chartBars, chartSource }: { kind: MarketKind; id: string; symbol: string; name?: string | null; chartBars: readonly ChartBar[] | null; chartSource: string }) {
   const { answer, loading, read, waitingForChart, card } = useAssetVerdict(kind, id, chartBars, chartSource);
 
   const head = (
@@ -240,6 +242,7 @@ export function SignalCard({ kind, id, symbol, chartBars, chartSource }: { kind:
   const history = kind === "equity" && card.record.registerId === COMPOSITE_ID && (card.reading === "buy" || card.reading === "sell")
     ? cardHistoryLine(learn8Bases, card.reading === "sell" ? "sell" : card.verdict.strength === "strong" ? "strong" : "buy")
     : null;
+  const trust = kind === "equity" && trustMarked({ buy: card.verdict.buy, name, close: read?.close });
   const ruleTested = recordPasses(card.record);
   // The model's words are proven only once its live record passes (rating-words.ts, board stocks-model).
   const modelTested = kind === "equity" && ratingWords("stocks-model", "buy").proven;
@@ -251,6 +254,7 @@ export function SignalCard({ kind, id, symbol, chartBars, chartSource }: { kind:
         <VerdictBadge buy={card.verdict.buy} strength={card.verdict.strength} reason="" sell={card.reading === "sell"} size="sm" board={boardOfKind(kind)} passingRule={card.verdict.buy && ruleTested} tag="beside" />
         {!card.verdict.buy && card.verdict.reason ? <span className="text-sm">{card.verdict.reason}</span> : null}
       </p>
+      {trust ? <p className="mt-1 text-xs text-warn" data-trust-mark=""><span className="font-semibold">{TRUST_MARK}:</span> {TRUST_MARK_WHY}</p> : null}
       <p className="mt-1 text-[11px] text-muted">{card.verdict.honesty}</p>
       {history ? <p className="mt-0.5 text-[11px] text-muted" data-rule-history>{history}</p> : null}
     </div>
