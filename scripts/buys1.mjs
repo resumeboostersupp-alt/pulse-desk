@@ -47,7 +47,7 @@ const SECTOR = (() => {
   return m;
 })();
 const keyOf = (id, day) => `${X.norm(id)}|${day}`;
-const byKOf = (D) => { D.byK = D.dates.map(() => []); D.rows.k.forEach((k, i) => D.byK[k].push(i)); return D; };
+export const byKOf = (D) => { D.byK = D.dates.map(() => []); D.rows.k.forEach((k, i) => D.byK[k].push(i)); return D; };
 
 /** The first own index after i whose close is more than 3x, or under a third of, the close before it. */
 function nextJumps(c) {
@@ -57,7 +57,7 @@ function nextJumps(c) {
 }
 
 /** Every eligible stock on every decision date: the rule's facts at that close and its net results after it. */
-function readDates(panel, Dc, lagMap) {
+export function readDates(panel, Dc, lagMap) {
   const { master, spy } = panel;
   const spyBars = master.map((d, i) => ({ day: d, close: spy.c[i] }));
   const jumps = panel.series.map((s) => nextJumps(s.c));
