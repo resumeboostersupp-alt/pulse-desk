@@ -1,6 +1,6 @@
 # bp11 audit: beat the price, round 11 of 40 (2026-12-27), focus G1: Weather's temperature centre
 
-Built on 57555262 (bp10-a changelog). Script: `research/bp11/age_read.py`, figures in `age-read.json`. Code: `src/lib/bp11/`.
+Built on 57555262, rebased onto main e0f59935 (bp10-a changelog). Script: `research/bp11/age_read.py`, figures in `age-read.json`. Code: `src/lib/bp11/`.
 Registered at 21:38Z, alone in their commit, before any figure or code:
 `2026-12-27-bp11-weather-correction-age-read` (descriptive) and `2026-12-27-bp11-weather-correction-acis-input` (amendment).
 
