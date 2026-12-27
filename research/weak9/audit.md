@@ -97,7 +97,7 @@ which PGlite's `now()` also reads, so it is left for now.
 
 ## For the integrator
 
-tools/preship.sh skips four timing tests by name: replay, short grading share, published gap, slow central-bank read.
+The integrator's pre-ship script skips four timing tests by name: replay, short grading share, published gap, slow central-bank read.
 All four are now fixed and held in this round's 30 runs. While that skip list stays, a real failure of any of the four
 ships unseen. Proposal: remove the skip list once weak9 is on main. This is the integrator's tool, so it is not changed
 here.
