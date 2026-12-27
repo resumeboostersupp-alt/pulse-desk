@@ -96,7 +96,10 @@ Registered (bp8-a): `2026-12-27-bp8-props-role-questionable-forward`, props-role
 
 ## Item 3: the first forward reading across inactives (12-27 slate)
 
-PENDING: read inside the windows after the 1 pm ET kickoffs (inactives rows 16:35-17:50Z): see the section added below.
+Not read this round: the integrator asked for the hand-back at 02:30Z 12-27, before the slate (inactives rows are due
+16:35-17:50Z). The readout at 01:00:17Z (above) is the baseline: news none, across 0 rows. The read moves to the next
+round (ranked next round item 3), with the expected answer bp7 wrote: `inactives` rows 16:35-17:50Z, one per open
+Props contract of the 1 pm ET games, `across.meanAbsOursMove` 0, `across.meanAbsPriceMove` the first forward figure.
 
 ## Milestone
 
@@ -177,6 +180,7 @@ touched units -0.002 to +0.006 (reported, no verdict).
 
 ## What is not verified
 
+- Item 3 (bp7-check across the 12-27 inactives) was not read: the hand-back came before the slate.
 - Nothing of bp8-b has run on the deployed server: no oursRoleQ row exists; the touched share (8% to 20%) is an
   expectation from 2024 history, not a live count.
 - q is the 2024-25 rate; 2026 runs lower (0.317). If 2026's rate holds, q-v1 hands out a little too much share.
@@ -209,10 +213,10 @@ touched units -0.002 to +0.006 (reported, no verdict).
    exam unit; register once bp7-check shows the rows write (expected answer first).
 2. **Store the practice status at the injury read** (G1, weakness 5; same nflverse file, no new host), store only,
    then measure q by practice on 2024-25 halves for a later registered version.
-3. **First bp8-check after deploy** (G4): the touched share against the 8% to 20% expectation; v1 equality on
+3. **bp7-check across the 12-27 and 12-28 inactives** (this round's item 3, not reached before the hand-back); and
+   the **first bp8-check after deploy** (G4): the touched share against the 8% to 20% expectation; v1 equality on
    untouched rows.
-4. **bp7-check across the 12-28 slate** (the second forward reading) if this round's 12-27 read was thin.
-5. **Owner answers 1 and 2**; milestone line again (first checkpoint 2027-01-13).
+4. **Owner answers 1 and 2**; milestone line again (first checkpoint 2027-01-13).
 
 ## Tests and checks
 
@@ -225,8 +229,8 @@ touched units -0.002 to +0.006 (reported, no verdict).
 - Eight break-it mutations, each failing the suite (Questionable mate left active; kept share not reduced; v1 taking
   the option by default; q changed; crowd rows losing the field; the check selecting hit; the ledger's design copy
   changed; the wrong version stamp).
-- Related set: 136 test files (every test that reads the register, the test ledger, the crowd write, the jobs route,
-  props-role or bp7), in batches of 8 under nice: normal 1,356 pass / 0 fail; clock-ahead 1,356 / 0.
+- Related set (after the rebase onto 842ad910): 138 test files (every test that reads the register, the test ledger, the crowd write, the jobs route,
+  props-role or bp7), in batches of 8 under nice: normal 1,367 pass / 0 fail; clock-ahead 1,367 / 0.
 - narrow-tsc on the 8 changed TypeScript files: exit 0. The personal-information grep: 0 hits.
 - No migration, dependency, workflow, schedule, package.json or changelog.ts edit; no file of bp6, algo2, models9 or
   the props gate.
