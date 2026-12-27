@@ -1,0 +1,47 @@
+// algo2 (the learning engine, round 2 of 175; brief item 1): the engine's nightly trigger, as the collector step
+// "algo engine" in the house lane (src/lib/jobs/lanes.ts). No workflow file: the Watch job (collect.yml) already calls the
+// house lane twice an hour inside the database window. The step does nothing until 00:30Z of a UTC day (after the 00:08Z
+// ledger write and its grades), then, once that night: the engine's scan (algo1Run: one algo_nightly row, its proposals and
+// track record, only while kv algo-engine is on) and the registered learning rule's shadow update (rule.server.ts), then the
+// health copy kv feed:algo-engine (source-watch.ts judges it against a 36-hour max age). Every later ask that night answers
+// from one read. It proposes only: nothing here changes a shown chance, pick, page or register entry. Never throws.
+//
+// IMPORTS: relative ".ts" paths, so the node test runs this file.
+import type { Sql } from "../db.ts";
+import { algoEngineOn, algo1Run } from "../algo1/engine.server.ts";
+import { algo2Params as P, learningRule as R } from "./params.ts";
+import { ruleRun } from "./rule.server.ts";
+
+/** Whether the night's run is due at `now`: from minute runAfterMinuteUtc of the UTC day on. */
+export const nightDue = (now: number) => (now % 86_400_000) / 60_000 >= P.runAfterMinuteUtc;
+
+export async function heartbeat(sql: Sql, now: number, night: string, note: string) {
+  const value = { at: new Date(now).toISOString(), every: 86_400_000, night, note: note.slice(0, 300) };
+  await sql`insert into kv (key, value, at) values (${P.heartbeatKey}, ${JSON.stringify(value)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+}
+
+/** The collector step. Its note never holds a failure word unless the engine or the rule threw. */
+export async function runAlgoNightly(sql: Sql, now: number = Date.now()): Promise<string> {
+  const night = new Date(now).toISOString().slice(0, 10);
+  if (!nightDue(now)) return `algo engine: nothing due until 00:${String(P.runAfterMinuteUtc).padStart(2, "0")}Z`;
+  try {
+    if (!(await algoEngineOn(sql))) return "algo engine waits: the switch is off (mode=algo-engine-on)";
+    const [scanDone] = await sql<{ n: number }>`select count(*)::int as n from algo_nightly where night = ${night}::date`;
+    // Before migration 0356 runs the rule's table is missing: the scan still runs and the note says why the rule waits.
+    const ruleDone = await sql<{ n: number }>`select count(*)::int as n from algo_rule_weights where night = ${night}::date and version = ${R.version}`.then((r) => Number(r[0]?.n ?? 0), () => null);
+    if (Number(scanDone?.n ?? 0) >= 1 && (ruleDone == null || ruleDone >= R.groups.length)) return `algo engine: done today (night ${night})${ruleDone == null ? "; the rule waits for migration 0356" : ""}`;
+    const scan = await algo1Run(sql, now);
+    let rule = "the rule waits for migration 0356";
+    if (ruleDone != null) try {
+      const r = await ruleRun(sql, now);
+      rule = `rule ${Object.entries(r.wrote).map(([g, w]) => `${g} ${w.update ? "updated" : "kept"}, ${w.blends} blends`).join("; ")}`;
+    } catch (e) {
+      rule = `rule shadow failed: ${e instanceof Error ? e.message.slice(0, 120) : "unknown"}`;
+    }
+    const note = `algo engine night ${night}: ${"tries" in scan ? `${scan.tries} tries, ${scan.proposals} proposals, ${scan.flags} flags` : "scan already stored"}; ${rule}`;
+    if (!rule.includes("failed")) await heartbeat(sql, now, night, note);
+    return note;
+  } catch (e) {
+    return `algo engine failed: ${e instanceof Error ? e.message.slice(0, 160) : "unknown"}`;
+  }
+}

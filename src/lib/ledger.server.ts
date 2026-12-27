@@ -930,7 +930,8 @@ export async function gradeCrowd(sql: Sql, until = Infinity): Promise<string> {
     if (!verdict.settle) continue;
     if (verdict.hit == null) {
       // Void only when Kalshi itself said void, or the row is past the long ceiling and Kalshi does not say it is trading.
-      await settle(sql, row.id, null, { result: market?.result ?? null, unsettled: true, reason: verdict.reason ?? null });
+      // algo2: a part-value settlement keeps Kalshi's own settlement value beside its result word (never a hit or miss).
+      await settle(sql, row.id, null, { result: market?.result ?? null, unsettled: true, reason: verdict.reason ?? null, ...(verdict.reason === "exchange-part-value" ? { value: market?.settlement_value_dollars ?? market?.expiration_value ?? null } : {}) });
       voided += 1;
       continue;
     }
@@ -1728,6 +1729,9 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // datafound stage C (history/): halts and short-interest reports copied out of the stores that drop them, and each
     // results filing (8-K item 2.02) joined to its reaction session (J1). Store reads only.
     "history keep": async () => (await import("@/lib/history/keep.server")).runHistoryKeep(sql),
+    // algo2: the learning engine's nightly run (scan + the registered learning rule's shadow), once a UTC night from
+    // 00:30Z, only while kv algo-engine is on; every other ask answers from one read. Store only; proposes only.
+    "algo engine": async () => (await import("@/lib/algo2/nightly.server")).runAlgoNightly(sql),
     "filing reactions": async (until) => (await import("@/lib/history/keep.server")).runFilingReactions(sql, Math.min(until, Date.now() + 10_000)),
     // The SEC filing lists of the scan's companies (30 a run, 250 ms apart, the shared SEC pause respected) and the SEC's
     // fails-to-deliver files (one half-month file a run, the last 12 months). Both OFF until the owner decides
