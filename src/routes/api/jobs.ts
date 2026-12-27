@@ -208,6 +208,12 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  compared with the stored climate reports (exact-match shares); nothing stored.
 //   /api/jobs?mode=e2e12-acis-on|e2e12-acis-off  the ACIS rain feed's switch (register 2026-12-27-e2e12-climate-store-acis-feed;
 //                                                  off until the dry read is clean).
+//   /api/jobs?mode=bp11-correction-dry          Weather's 21-day station correction made both ways (the store's days, and with
+//                                                  ACIS on days without a climate report), and how often ACIS equals the
+//                                                  report; one previous-runs request a station, nothing stored.
+//   /api/jobs?mode=bp11-correction-check        read only, store only: its switch, the days held per station, rows by source.
+//   /api/jobs?mode=bp11-correction-on|bp11-correction-off  its switch (register 2026-12-27-bp11-weather-correction-acis-input;
+//                                                  off until the dry read is clean).
 //   /api/jobs?mode=algo4-dry                     the learning engine round 4: read only. Tonight's search with the cuts it
 //                                                  skips as repeats, closing line value v2 (Props, every stored price), which
 //                                                  contracts have no close, and the conformal intervals with their coverage on
@@ -1285,6 +1291,17 @@ export const Route = createFileRoute("/api/jobs")({
             const f = await import("@/lib/e2e12/acis-feed.server");
             if (modeArg === "e2e12-acis-dry") return Response.json(await f.acisDry(sql), noStore);
             return Response.json(await f.setFeed(sql, modeArg === "e2e12-acis-on"), noStore);
+          }
+          if (modeArg === "bp11-correction-dry" || modeArg === "bp11-correction-check" || modeArg === "bp11-correction-on" || modeArg === "bp11-correction-off") {
+            // bp11 (2026-12-27): the second source of the station correction's readings. Never asks api.weather.gov or ACIS;
+            // the dry read asks Open-Meteo's previous runs, as the board does. Database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const { getSql } = await import("@/lib/db");
+            const sql = await getSql();
+            const noStore = { headers: { "cache-control": "no-store" } };
+            if (modeArg === "bp11-correction-on" || modeArg === "bp11-correction-off") return Response.json(await (await import("@/lib/bp11/correction.server")).setCorrection(sql, modeArg === "bp11-correction-on"), noStore);
+            return Response.json(await (await import("@/lib/weather.functions")).correctionRoute(sql, modeArg === "bp11-correction-dry"), noStore);
           }
           if (modeArg === "algo4-dry" || modeArg === "algo4-check") {
             // The learning engine, round 4 (2026-12-27, algo4/): both read the store only and write nothing (the nightly
