@@ -15,11 +15,11 @@ import type { Sql } from "../db.ts";
 import type { BoardRow } from "../bp2/scoreboard.ts";
 import { algo1Params as P, JUDGE_FENCE } from "./params.ts";
 import { nightSummary, type DriftRow, type StoredProposal, type StuckRow } from "./scan.ts";
-import { algo2Params } from "../algo2/params.ts";
+import { algo3Params } from "../algo3/params.ts";
 
 /** The register's entry count when this was built (research/register.json); m for BH grows by every stored try too.
- *  algo1: 575; algo2: 576 (with its learning-rule entry). */
-export const REGISTER_COUNT_AT_BUILD = algo2Params.registerCount;
+ *  algo1: 575; algo2: 576 (with its learning-rule entry); algo3: 580 (its two CLV entries, the skeptic and the edge labels). */
+export const REGISTER_COUNT_AT_BUILD = algo3Params.registerCount;
 const STAMPS = ["priceAt", "forecastAt", "obsAt", "correctionAt", "seasonAt", "injAt", "inj2At"] as const;
 export const FENCE_FIELDS = [...new Set(JUDGE_FENCE.map((f) => f.field))];
 
