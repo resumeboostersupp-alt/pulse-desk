@@ -8,6 +8,11 @@
 import { readLead, readWord } from "./verdict-words.ts";
 import { RESULTS_FILES } from "./results-files.ts";
 import { bhAdjust, weakestP } from "./multiple-testing.ts";
+import { sequentialLedgerRead } from "./bp7/sequential-looks.ts";
+
+/** bp8: the sequential design of register entry 2026-12-27-bp8-props-role-questionable-forward, copied unchanged (its hash is
+ * checked by the judge, and src/lib/bp8/bp8.test.ts checks it equals the register's), so the ledger reads it without the register file. */
+export const BP8_ROLE_Q_ENTRY = { id: "2026-12-27-bp8-props-role-questionable-forward", registered: "2026-12-27", sequential: {"version": "seq-v1", "alpha": 0.025, "spending": "obf", "plannedRows": 320, "checkpoints": [{"date": "2027-01-13", "rows": 150}, {"date": "2027-01-28", "rows": 230}, {"date": "2027-02-17"}], "minRows": 150, "statistic": "mean d per unit (props-role-v1 Brier minus props-role-q-v1 Brier, chances as stored), t of the mean clustered by due UTC day (CR1), to z through the Student tail with G - 1 df (bp7 tToZ); under 3 due days no z", "hash": "36bd354f7035c147"} } as const;
 
 /**
  * passed: the register's pass rule is met and every part of it passed. passed in part: the rule is met for some
@@ -2336,6 +2341,8 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-27-algo2-learning-rule-forward": { file: null, exportName: null, fields: [], name: "Learning rule, forward: a nightly exponential-weights blend of our own chance with fixed price-free forecasters (base rate, tempered, sharpened, recalibrated), Props and Weather, against our own chance", read: async () => ({ registerId: "2026-12-27-algo2-learning-rule-forward", verdict: "running", said: "Registered 2026-12-27 before any of its code, with its expected answer first: the blend is stored beside our chance and never shown; judged once on 2027-02-20; passed challengers may join its menu only after their own verdicts. Until then the forward record fills in." }) },
   // sig17 (signals, round 17 of 50, 2026-12-27): the weekly progress scorecard (owner item 7), entered before the code.
   "2026-12-27-sig17-weekly-scorecard-read": { file: null, exportName: null, fields: [], name: "Descriptive: the weekly progress scorecard (our chance against the price per group per ISO week from graded rows, and each judged register entry with its verdict and date)", read: async () => ({ registerId: "2026-12-27-sig17-weekly-scorecard-read", verdict: "descriptive record" as const, said: "Registered 2026-12-27 before the scorecard's code: per group per week, the site's own shown chance against the price on graded rows only (rows closed with no yes or no are counted, never scored); btc15 counts only until its exchange comparison is judged; every judged register entry with its verdict and date, and every other entry only as waiting until its date." }) },
+  // bp8 (beat the price, round 8 of 40, 2026-12-27): props-role-q-v1, the first entry with a pre-registered sequential design, entered before the code.
+  "2026-12-27-bp8-props-role-questionable-forward": { file: null, exportName: null, fields: [], name: "Challenger, forward: props-role-v1 with a Questionable same-position teammate's recent share handed out at the measured sit rate (0.39), against props-role-v1 on the rows it touches (never the price); read only at checkpoints fixed in advance", read: async () => sequentialLedgerRead(BP8_ROLE_Q_ENTRY, new Date().toISOString().slice(0, 10)) },
 };
 
 /** A models5 range history test: one part per horizon, each with the script's own verdict. */
