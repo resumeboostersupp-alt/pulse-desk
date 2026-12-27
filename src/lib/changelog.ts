@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-27",
+    title: "Data end to end, round 12: a refused climate source now shows on the health page, and a free NOAA replacement for the Los Angeles and Providence rain totals is ready behind a switch",
+    changes: [
+      { kind: "fix", text: "The weather desk's climate-report store no longer stops silently: a refused source now shows on the health page as a held source, so a stuck rain month is visible the day it happens." },
+      { kind: "data", text: "The rain cards for Los Angeles and Providence can take their month-to-date rain from the NOAA regional climate centers (ACIS) while the Weather Service's own feed is refused; it stays off until its comparison with five weeks of stored reports passes." },
+    ],
+  },
+  {
+    date: "2026-12-27",
     title: "Models, round 9: the global temperature card gets a year-to-date reading from stored feeds, and a check that shows which Weather challenger spoke on each row and why",
     changes: [
       { kind: "model", text: "The global temperature card now shows how the year stands on NASA's own series against the record year, from figures the site already keeps, with the months NASA has not published yet estimated from Copernicus daily data and labelled as an estimate." },
