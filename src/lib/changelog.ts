@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-27",
+    title: "Signals, round 18: a wide gap on an NFL prop now says the price was closer, and a new blank-check company label is under test",
+    changes: [
+      { kind: "feature", text: "The NFL props table marks a gap of 20 points or more from the exchange's price with \"price was closer\": on 323" },
+      { kind: "fix", text: "The props table's opening sentence now rests on 3,644 settled lines to December 27 instead of 402 from November." },
+    ],
+  },
+  {
+    date: "2026-12-27",
     title: "Beat the price, round 9: the National Blend of Models forecast is read on time, and players' practice status is kept",
     changes: [
       { kind: "fix", text: "The National Blend of Models reader for the Weather page now runs at its set hour (from 14:30 UTC each day). It had been switched on but was still waiting on its old \"off\" stamp, so no bulletin had been read." },
