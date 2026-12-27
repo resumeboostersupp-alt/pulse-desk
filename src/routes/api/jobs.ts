@@ -170,6 +170,14 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  by week and stat, built, priced, waiting for an injury report and left out by
 //                                                  reason, placebo coverage, the freezer's pace, one hash over every chance
 //                                                  (register 2026-12-26-models8-props-gate-exam-reader). Scores nothing.
+//   /api/jobs?mode=models9-gtemp                  prediction models round 9: read only. The open KXGTEMP event's contracts, their
+//                                                  rule text and the series' settlement sources (three Kalshi requests through
+//                                                  the site's paced queue), and what gtemp-ytd-v1 makes of them from the kept
+//                                                  GISTEMP and ERA5 copies (register 2026-12-26-models9-gtemp-ytd-forward).
+//                                                  Writes nothing; database window only.
+//   /api/jobs?mode=models9-check                  prediction models round 9: read only, store only. The Weather rows from 12-25
+//                                                  by write day and city with wx-nws-v1 / wx-ens-v1 spoken and their stored silent
+//                                                  reasons, and the KXGTEMP rows with gtemp-ytd-v1 by write day. Counts only.
 //   /api/jobs?mode=algo1-dry                     the learning engine round 1: read only. One night's history scan printed in
 //                                                  full (gap table, calibration, top-10 weakness cells, drift flags, the
 //                                                  candidate search and its proposals); writes nothing.
@@ -1112,6 +1120,23 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, { bp4Check }] = await Promise.all([import("@/lib/db"), import("@/lib/bp4/check.server")]);
             return Response.json(await bp4Check(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "models9-gtemp") {
+            // Prediction models round 9 (2026-12-26): which source the yearly global temperature question settles on,
+            // and gtemp-ytd-v1's reading of it (market.functions.ts gtempDryRead). Kalshi through the site's paced queue
+            // only; kv reads of the two kept copies; writes nothing. Inside the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const out = await (await import("@/lib/market.functions")).gtempDryRead();
+            return Response.json(out, { status: out.ok ? 200 : 409, headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "models9-check") {
+            // Prediction models round 9 (2026-12-27): store only, counts and stored reasons only (models9/check.server.ts).
+            // Inside the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { models9Check }] = await Promise.all([import("@/lib/db"), import("@/lib/models9/check.server")]);
+            return Response.json(await models9Check(await getSql()), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "models8-exam-check") {
             // Prediction models round 8 (2026-12-26): the props gate's exam reader (props-exam/check.server.ts). Reads this
