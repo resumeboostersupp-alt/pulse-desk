@@ -83,3 +83,15 @@ test("learn7's trigger: two of its seven inputs at 30%, and only those seven", (
   assert.ok(!triggerMet({ accruals: 0.29, asset_growth: 0.31 }));
   assert.ok(!triggerMet({ accruals: 0.5, words_doc: 0.9, gc: 0.9 }));
 });
+
+test("the stored results are the registered runs, read as they stand, and their words carry real figures", async () => {
+  const [{ buys2Revenue: r }, { learn7Results: q }, w, { default: fs }] = await Promise.all([import("./buys2-results.ts"), import("./learn7-results.ts"), import("./buys2-words.ts"), import("node:fs")]);
+  assert.ok(r && q);
+  assert.equal(r.smoke, false);
+  assert.equal(q.smoke, false);
+  const { createHash } = await import("node:crypto");
+  const entries = JSON.parse(fs.readFileSync(new URL("../../../research/register.json", import.meta.url), "utf8")).entries as Array<{ id: string }>;
+  for (const x of [r, q]) assert.equal(createHash("sha256").update(JSON.stringify(entries.find((e) => e.id === x.registerId))).digest("hex"), x.entrySha256, "the entry has not changed since its run");
+  for (const c of r.cells) assert.equal(cellVerdict({ arm: c.arm, h: c.h, discG: c.discovery.g, confD: c.confirmation.d, confG: c.confirmation.g }, c.bhAdjusted).verdict, c.verdict);
+  for (const s of [w.revenueSaid(r), w.learn7Said(q)]) { assert.doesNotMatch(s, /NaN|undefined|Infinity|null/); console.log(s); }
+});

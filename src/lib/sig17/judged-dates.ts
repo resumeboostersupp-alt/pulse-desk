@@ -133,6 +133,7 @@ export const JUDGED_DATES: Readonly<Record<string, string>> = {
   "2026-12-19-sources2-onchain-history": "2026-12-19",
   "2026-12-20-learn3-asset-trend": "2026-12-20",
   "2026-12-20-learn3-second-source-rerun": "2026-12-20",
+  "2026-12-21-learn7-quality-value-challenger": "2026-12-27",
   "2026-12-21-learn8-edge-scan": "2026-12-21",
   "2026-12-22-outside1-ladder-history": "2026-12-22",
   "2026-12-22-outside2-class-history": "2026-12-22",
@@ -141,4 +142,5 @@ export const JUDGED_DATES: Readonly<Record<string, string>> = {
   "2026-12-22-sentiment5-btc-fund-flows-history": "2026-12-22",
   "2026-12-23-bets14-stance-first-seen-history": "2026-12-23",
   "2026-12-23-weak1-stance-fast-entry-history": "2026-12-23",
+  "2026-12-27-buys2-revenue-acceleration-buy": "2026-12-27",
 };
