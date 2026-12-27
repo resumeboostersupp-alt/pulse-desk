@@ -126,12 +126,18 @@ test("stage B: runs, changes and the one-line summary", () => {
 test("stage B: ten years of daily closes replay in well under a second", () => {
   const long = mk(2520, (i) => Math.sin(i / 40) * 0.01 + (i % 2 ? -0.004 : 0.0045), "2016-01-01");
   const bench = mk(2520, (i) => (i % 2 ? -0.004 : 0.0045), "2016-01-01");
+  // weak9: the 3 s bar is on the replay's own CPU time (this process, user + system), not the wall clock. On a loaded
+  // machine the wall clock also counted other processes' turns: 4.2-5.4 s wall at load averages 66-101 (6 of 6 runs
+  // failed) against 0.75-0.85 s of the replay's own work. A slower replay still spends more CPU and still fails.
   const t0 = performance.now();
+  const c0 = process.cpuUsage();
   const h = verdictHistory(long, "equity", bench);
-  const ms = performance.now() - t0;
+  const cpu = process.cpuUsage(c0);
+  const ms = (cpu.user + cpu.system) / 1000;
+  const wall = performance.now() - t0;
   assert.equal(h.points.length, 2520);
   assert.ok(ms < 3000, `${Math.round(ms)} ms`);
-  console.log(`replay of 2,520 closes: ${Math.round(ms)} ms, ${h.changes.length} changes`);
+  console.log(`replay of 2,520 closes: ${Math.round(ms)} ms of CPU (${Math.round(wall)} ms wall), ${h.changes.length} changes`);
 });
 
 import { BAND_SLICE, finishedDays } from "./signals/use-verdict-band.ts";
