@@ -17,7 +17,7 @@ import { politeRequest } from "../polite-fetch.ts";
 import { NBM_BUCKET, NBM_WINDOW, nbmFileUrl, nextRange, type Probe } from "../outside/nbm-text.ts";
 import { nbpCycles, nbpHeadersIn, nbpListUrl, parseNbpBlock, parseNbpList, type NbpStation } from "../sources4/parse.ts";
 import { bp5Params } from "./params.ts";
-import { keptNbm, nbmDue, nbmRefreshMs } from "./nbm-centre.ts";
+import { keptNbm, keptWithSwitch, nbmDue, nbmRefreshMs, type NbmKept } from "./nbm-centre.ts";
 import type { Sql } from "../db.ts";
 
 const P = bp5Params.nbm;
@@ -185,11 +185,32 @@ export async function bp5NbmDry(sql: Sql | null, deps: { fetch?: typeof fetch; n
   }
 }
 
+// ------------------------------------------------------------------ when the warm job is due (bp9)
+const DAY = 86400_000;
+const sameUtcDay = (a: number, b: number) => Math.floor(a / DAY) === Math.floor(b / DAY);
+/**
+ * bp9: whether the warm step should run the job now. The job's own registered rule decides (once a UTC day, at the
+ * first warm step at or after 14:30Z), never the flat age of the kept row: the off marker carries its own write time,
+ * and a flat 24 hours from it held the first read back from 12-27 14:30Z to about 21:00Z, then kept every later read
+ * in the evening. On: due when it is 14:30Z or later, no copy was read and no attempt made since then, and no refusal
+ * pause is running. Off: due only to renew a marker older than a day (no request).
+ */
+export async function bp5NbmDue(sql: Sql, now: number): Promise<boolean> {
+  const rows = await sql<{ key: string; value: unknown }>`select key, value from kv where key in (${P.key}, ${P.modeKey}, ${TRIED_KEY})`;
+  const of = (k: string) => val(rows.find((r) => r.key === k)?.value ?? null);
+  const store = of(P.key);
+  if (of(P.modeKey)?.on !== true) return store?.data == null && !(now - Number(store?.at ?? NaN) < DAY);
+  const { due, since } = nbmDue(keptNbm(store).readAt, now);
+  if (!due || !sameUtcDay(since, now)) return false;
+  if (Number(of(TRIED_KEY)?.at ?? NaN) >= since) return false;
+  return !(now - Number(store?.pausedAt ?? NaN) < DAY);
+}
+
 // ------------------------------------------------------------------ the warm job (feeds lane, job "bp5 nbm")
 /**
  * The once-a-day read. Off: leaves a marker (no data, "off") so the feed check sees the feed accounted for, and asks
  * nothing. On: asks only when nbmDue says so and no attempt was made since the day's read minute (one attempt a UTC day,
- * failed or not); the attempt is stamped before the read. Never throws.
+ * failed or not); the attempt is stamped before the read. The warm step asks bp5NbmDue first. Never throws.
  */
 export async function warmBp5Nbm(sql: Sql, deps: Bp5Deps & { now?: number } = {}): Promise<FeedView<ReaderOut<NbmRow>> | { note: string }> {
   const now = deps.now ?? Date.now();
@@ -204,7 +225,7 @@ export async function warmBp5Nbm(sql: Sql, deps: Bp5Deps & { now?: number } = {}
     if (!due.due) return { note: "bp5 nbm: read today already" };
     const tried = Number(val(await kvValue(sql, TRIED_KEY).catch(() => null))?.at);
     if (Number.isFinite(tried) && tried >= due.since) return { note: "bp5 nbm: tried today already" };
-    if (now < due.since) return { note: "bp5 nbm: not yet" };
+    if (!sameUtcDay(due.since, now)) return { note: "bp5 nbm: not before 14:30Z" };
     await sql`insert into kv (key, value, at) values (${TRIED_KEY}, ${JSON.stringify({ at: now })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
     const seeds = seedOffsets(keptValue, await kvValue(sql, "feed:s4-nbm-nbp").catch(() => null));
     const fetchImpl = deps.fetch ?? RAW_FETCH;
@@ -223,11 +244,13 @@ export async function warmBp5Nbm(sql: Sql, deps: Bp5Deps & { now?: number } = {}
   }
 }
 
-/** The kept copy as the Weather write reads it (one kv read; never throws). */
-export async function storedBoardNbm(sql: Sql) {
+/** The kept copy as the Weather write reads it, with the switch's word when nothing is kept (one kv read; never throws). */
+export async function storedBoardNbm(sql: Sql): Promise<NbmKept> {
   try {
-    return keptNbm(await kvValue(sql, P.key));
+    const rows = await sql<{ key: string; value: unknown }>`select key, value from kv where key in (${P.key}, ${P.modeKey}, ${TRIED_KEY})`;
+    const of = (k: string) => rows.find((r) => r.key === k)?.value ?? null;
+    return keptWithSwitch(of(P.key), of(P.modeKey), of(TRIED_KEY));
   } catch {
-    return keptNbm(null);
+    return { rows: [], readAt: null, off: "the kept bulletin could not be read at this write" };
   }
 }
