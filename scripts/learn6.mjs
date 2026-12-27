@@ -23,7 +23,7 @@ const r4 = (x) => (x == null || !Number.isFinite(x) ? null : Math.round(x * 1e4)
 const r6 = (x) => (x == null || !Number.isFinite(x) ? null : Math.round(x * 1e6) / 1e6);
 const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
-function entryHash(id) {
+export function entryHash(id) {
   const e = JSON.parse(readFileSync(here("../research/register.json"), "utf8")).entries.find((x) => x.id === id);
   if (!e) throw new Error(`register entry ${id} is missing: register before running`);
   return createHash("sha256").update(JSON.stringify(e)).digest("hex");
@@ -39,13 +39,13 @@ async function loadScreen() {
   return { screen: m.screenSeries, version: m.SCREEN_VERSION, sha };
 }
 
-const keyOf = (id, day) => `${X.norm(id)}|${day}`;
-const spanOf = (part) => ({ from: part.from, to: part.to });
-const leanReport = (r) => ({ from: r.from, to: r.to, dates: r.dates, n: r.n, auc: r.auc, brier: r.brier, brierBase: r.brierBase, logLoss: r.logLoss, base: r.base, spreadAfterCosts: r.spreadAfterCosts, spreadAboveCosts: r.spreadAboveCosts, calibration: r.calibration });
-const byKOf = (D) => { D.byK = D.dates.map(() => []); D.rows.k.forEach((k, i) => D.byK[k].push(i)); return D; };
+export const keyOf = (id, day) => `${X.norm(id)}|${day}`;
+export const spanOf = (part) => ({ from: part.from, to: part.to });
+export const leanReport = (r) => ({ from: r.from, to: r.to, dates: r.dates, n: r.n, auc: r.auc, brier: r.brier, brierBase: r.brierBase, logLoss: r.logLoss, base: r.base, spreadAfterCosts: r.spreadAfterCosts, spreadAboveCosts: r.spreadAboveCosts, calibration: r.calibration });
+export const byKOf = (D) => { D.byK = D.dates.map(() => []); D.rows.k.forEach((k, i) => D.byK[k].push(i)); return D; };
 
 /** The champion's held-out chances, keyed by symbol and decision day. */
-function champMap(Dh, panelH, res) {
+export function champMap(Dh, panelH, res) {
   const out = new Map();
   for (const x of res._report) out.set(keyOf(panelH.series[Dh.rows.s[x.i]].id, Dh.dates[x.k].day), x[res._key]);
   return out;
@@ -70,7 +70,7 @@ function champOnLabels(D, panel, chances, h, span, base) {
 }
 
 /** Head to head on shared rows (labels from D), as scripts/learn5.mjs headToHead. */
-function headToHead(Dc, panelC, rc, chances, h) {
+export function headToHead(Dc, panelC, rc, chances, h) {
   const byDate = new Map();
   let rows = 0;
   for (const x of rc._report) {
