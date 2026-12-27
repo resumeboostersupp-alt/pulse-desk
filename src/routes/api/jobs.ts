@@ -200,6 +200,12 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  edge labels, computed and not written.
 //   /api/jobs?mode=algo3-check                   read only, counts only: nights carrying the algo3 block, proposals by
 //                                                  skeptic verdict, forward crowd rows since 2026-12-28.
+//   /api/jobs?mode=algo4-dry                     the learning engine round 4: read only. Tonight's search with the cuts it
+//                                                  skips as repeats, closing line value v2 (Props, every stored price), which
+//                                                  contracts have no close, and the conformal intervals with their coverage on
+//                                                  held-out history, computed and not written.
+//   /api/jobs?mode=algo4-check                   read only, counts only: nights carrying the algo4 block, props-offline rows,
+//                                                  forward counts of closing line value v2.
 //   /api/jobs?mode=bp-scoreboard[&group=Props]    beat the price round 2: read only. The site's own shown chance against the price
 //                                                  per group (first crowd row per contract, graded): Brier, log loss, the gap
 //                                                  with its day-clustered interval and t, the Murphy split, halves, and cuts by
@@ -1244,6 +1250,17 @@ export const Route = createFileRoute("/api/jobs")({
             const noStore = { headers: { "cache-control": "no-store" } };
             if (modeArg === "algo3-dry") return Response.json(await m.algo3Dry(sql), noStore);
             return Response.json(await m.algo3Check(sql), noStore);
+          }
+          if (modeArg === "algo4-dry" || modeArg === "algo4-check") {
+            // The learning engine, round 4 (2026-12-27, algo4/): both read the store only and write nothing (the nightly
+            // step writes the block). Nothing here changes a shown chance. Inside the window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/algo4/engine.server")]);
+            const sql = await getSql();
+            const noStore = { headers: { "cache-control": "no-store" } };
+            if (modeArg === "algo4-dry") return Response.json(await m.algo4Dry(sql), noStore);
+            return Response.json(await m.algo4Check(sql), noStore);
           }
           if (modeArg === "bp-scoreboard" || modeArg === "bp2-check") {
             // Beat the price round 2 (2026-12-26): read-only routes (bp2/scoreboard.server.ts). This site's store only,

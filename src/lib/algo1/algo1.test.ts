@@ -253,6 +253,15 @@ async function seed(sql: Sql) {
 test("the store: off writes nothing; on writes one night once; proposals upsert without touching status; the check counts", async () => {
   const sql = await memoryDb();
   await seed(sql);
+  // algo4: the search now skips an idea already under test (every cut of the over-spread receptions is one), so the
+  // stored proposals come from a fault nothing registered covers: two stations wrong in opposite directions.
+  const r = rng(21);
+  for (let d = 0; d < 20; d++) for (let i = 0; i < 60; i++) {
+    const low = i % 2 === 0;
+    const due = NOW - (21 - d) * DAY;
+    const q = (low ? 0.38 : 0.02) + 0.6 * r();
+    await sql`insert into estimates (kind, subject, slot, made_at, due_at, quoted, detail, graded_at, hit) values ('crowd', ${`${low ? "KXHIGHAUS" : "KXHIGHLAX"}-D${d}-${i}`}, 'a', ${iso(due - 40 * H)}::timestamptz, ${iso(due)}::timestamptz, ${q}, ${JSON.stringify({ group: "Weather", ours: q + (low ? -0.25 : 0.25), hoursLeft: 40 })}::jsonb, ${iso(due)}::timestamptz, ${r() < q})`;
+  }
   const off = await algo1Run(sql, NOW);
   assert.equal(off.ran, false);
   assert.equal((await sql<{ n: number }>`select count(*)::int as n from algo_nightly`)[0].n, 0);
@@ -274,16 +283,22 @@ test("the store: off writes nothing; on writes one night once; proposals upsert 
   const [n] = await sql<{ tries: number; len: number }>`select tries, cardinality(tries_p)::int as len from algo_nightly`;
   assert.equal(n.tries, n.len);
   const props = await sql<{ key: string; status: string; nights: number }>`select key, status, nights from algo_proposals order by key`;
-  assert.ok(props.length > 0, "the over-spread receptions should be worth a look");
+  assert.deepEqual(props.map((p) => p.key), ["shift|Weather|sub|KXHIGHAUS", "shift|Weather|sub|KXHIGHLAX"], "the two opposite station faults should be worth a look");
   await sql`update algo_proposals set status = 'registered', registered_as = 'x' where key = ${props[0].key}`;
+  await sql`update algo_proposals set status = 'dropped' where key = ${props[1].key}`;
   const next = await algo1Run(sql, NOW + DAY);
   assert.equal(next.ran, true);
   const [p0] = await sql<{ status: string; nights: number }>`select status, nights from algo_proposals where key = ${props[0].key}`;
   assert.equal(p0.status, "registered", "the engine changed a proposal's status");
-  assert.equal(p0.nights, 2);
+  assert.equal(p0.nights, 1, "a stored proposal is not tried again (algo4); its track record follows it");
+  const [p1] = await sql<{ status: string; nights: number }>`select status, nights from algo_proposals where key = ${props[1].key}`;
+  assert.deepEqual(p1, { status: "dropped", nights: 2 }, "a dropped one is tried and upserted, its status untouched");
   // The second night's BH counts the first night's tries.
   const second = await algo1Dry(sql, NOW + 2 * DAY);
-  assert.equal(second.priorTries, 2 * n.tries);
+  const [both] = await sql<{ tries: number; nights: number }>`select sum(tries)::int as tries, count(*)::int as nights from algo_nightly`;
+  assert.equal(both.nights, 2);
+  assert.ok(both.tries > n.tries, "the second night's own tries count too");
+  assert.equal(second.priorTries, both.tries);
   // (a) the track record: one row per proposal per night, never a verdict from the engine.
   const tr = await sql<{ n: number; verdicts: number }>`select count(*)::int as n, count(verdict)::int as verdicts from algo_track`;
   assert.ok(tr[0].n >= props.length);
