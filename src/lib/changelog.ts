@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-27",
+    title: "Accurate BUY ratings, round 2: company filings are read again each week, and two ideas were tested",
+    changes: [
+      { kind: "model", text: "Tested on 2013 to 2026: buying liquid companies whose sales growth is speeding up did not beat SPY after costs, so it is not used as a BUY reason." },
+      { kind: "model", text: "A stock model given companies' own quality and value figures did no better than the current one, so the current ratings stay as they are." },
+      { kind: "fix", text: "Company filing lists are now read again every week, so new quarterly and yearly reports reach the site's company figures instead of stopping at the first read." },
+    ],
+  },
+  {
+    date: "2026-12-27",
     title: "Accurate BUY ratings, round 1: every BUY's record against its base is on the Research page",
     changes: [
       { kind: "feature", text: "Sources, Research now has one table of every BUY on the site: whether it has beaten its own comparison, on how many past and live calls, after costs, and when it will be judged." },
