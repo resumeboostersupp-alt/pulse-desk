@@ -119,6 +119,7 @@ about 4,300 reads at the reader's own pace: roughly 4 days beside the weekly lis
 - Two `registeredAt` stamps run ahead of their commits: the traded-close addendum says 19:46Z (committed about 19:40Z), the
   history-source addendum 19:55Z (committed about 19:47Z). Both were committed before any count or return was read.
 - learn7's script was written, uncommitted, when the first two entries were committed. It is learn7's own registered test.
+- One CI run on builder/buys2 went red (52175773602: the two new results files were missing from src/lib/results-files.ts). Fixed; the next run covers it.
 - One full local typecheck was started on the loaded Mac; the reboot ended it unfinished. CI did the typecheck.
 
 ## 9. Next rounds, re-ranked
