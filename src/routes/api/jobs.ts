@@ -208,6 +208,13 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=bp7-check                      beat the price round 7: read only. The store-only Props news rows (right after
 //                                                  inactives, after a newer report copy), the price's and our chance's move across
 //                                                  inactives, and the Props rows' news flags by day (bp7/check.server.ts). Counts only.
+//   /api/jobs?mode=src7-check                     sources round 7: read only, counts only. Graded first rows per group and due
+//                                                  day (crowd, the more-stations Weather record, btc15), the wx-more rows by
+//                                                  write day and series, the research NBM series per station, and which Kalshi
+//                                                  temperature and NFL series the bets board's stored snaps hold.
+//   /api/jobs?mode=src7-wx-more-dry&dry=1         one board read of the nine more Kalshi temperature series (the Weather page's
+//                                                  own reader), printed per series; no row, no kept copy (src7/write.server.ts).
+//   /api/jobs?mode=src7-wx-more-on|off            the "weather more" step's switch (off until the dry read is clean).
 //   /api/jobs?mode=bp2-check                      read only: props-role-v1's rows by write day, silent reasons and ratio spread
 //                                                  (register 2026-12-26-bp2-props-role-forward). Counts only, no outcome.
 //   /api/jobs?mode=src6-exam-injuries&dry=1       free sources round 6: one read of nflverse's injuries file (github.com, the
@@ -1179,6 +1186,22 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/sig17/scorecard.server")]);
             return Response.json(await m.weeklyScorecard(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "src7-check" || modeArg === "src7-wx-more-dry" || modeArg === "src7-wx-more-on" || modeArg === "src7-wx-more-off") {
+            // Sources round 7 (2026-12-27, src7/): the check reads the store only (counts, never an outcome value); the dry
+            // read is one board read of the nine more series and writes no row and no kept copy; the switch is one kv row.
+            // Inside the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/src7/write.server")]);
+            const sql = await getSql();
+            const noStore = { headers: { "cache-control": "no-store" } };
+            if (modeArg === "src7-check") return Response.json(await m.src7Check(sql), noStore);
+            if (modeArg === "src7-wx-more-dry") {
+              if (params.get("dry") !== "1") return Response.json({ ok: false, note: "the read runs here only as dry=1 (it stores nothing); the collector writes once switched on" }, { status: 400 });
+              return Response.json(await m.src7WxMoreDry(sql), noStore);
+            }
+            return Response.json(await m.setWxMoreMode(sql, modeArg === "src7-wx-more-on"), noStore);
           }
           if (modeArg === "bp-scoreboard" || modeArg === "bp2-check") {
             // Beat the price round 2 (2026-12-26): read-only routes (bp2/scoreboard.server.ts). This site's store only,
