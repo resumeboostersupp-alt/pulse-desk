@@ -186,6 +186,12 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=algo2-rule-dry                the learning rule's update for tonight, computed and not written.
 //   /api/jobs?mode=algo2-nightly                 the collector's "algo engine" step by hand (once a UTC night from 00:30Z,
 //                                                  only while kv algo-engine is on).
+//   /api/jobs?mode=e2e12-check[&asOf=ISO]       data end to end round 12: read only. The climate-report store's trace: its
+//                                                  refusal record (hosts, time, status), the last good list read, the request
+//                                                  tally around the record, and per station the finished days held (by source,
+//                                                  and held before asOf), newest report and month-to-date day.
+//   /api/jobs?mode=climate-refused-clear&dry=1   the store's refusal record cleared by hand (dry unless &dry=0; &host= one
+//                                                  host); a write logs what it cleared in kv climate-days:refused:cleared.
 //   /api/jobs?mode=bp-scoreboard[&group=Props]    beat the price round 2: read only. The site's own shown chance against the price
 //                                                  per group (first crowd row per contract, graded): Brier, log loss, the gap
 //                                                  with its day-clustered interval and t, the Murphy split, halves, and cuts by
@@ -1168,6 +1174,21 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/sig17/scorecard.server")]);
             return Response.json(await m.weeklyScorecard(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "e2e12-check" || modeArg === "climate-refused-clear") {
+            // e2e12 (2026-12-27): the climate-report store's stall. The check reads the store only; the clear is dry unless
+            // &dry=0 and writes only the store's own refusal record and its log. No outside request. Database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/e2e12/check.server")]);
+            const sql = await getSql();
+            const noStore = { headers: { "cache-control": "no-store" } };
+            if (modeArg === "e2e12-check") {
+              const asOf = params.get("asOf");
+              if (asOf != null && !Number.isFinite(Date.parse(asOf))) return Response.json({ ok: false, error: "asOf is an ISO time" }, { status: 400 });
+              return Response.json(await m.e2e12Check(sql, { asOf: asOf == null ? null : new Date(asOf).toISOString() }), noStore);
+            }
+            return Response.json(await m.climateRefusedClear(sql, { dry: params.get("dry") !== "0", host: params.get("host") }), noStore);
           }
           if (modeArg === "bp-scoreboard" || modeArg === "bp2-check") {
             // Beat the price round 2 (2026-12-26): read-only routes (bp2/scoreboard.server.ts). This site's store only,

@@ -144,6 +144,9 @@ export const PAUSE_KEYS: Record<string, PauseDef> = {
   "price-target-refusal": { source: "Yahoo prices for the price target", rule: "day", connections: ["yahoo-chart"] },
   "factor-tilt-refusal": { source: "Yahoo prices for the factor tilts (picker chips)", rule: "day", connections: ["yahoo-chart"] },
   "weather-forward-refusals": { source: "Weather forecast readers", rule: "manual", connections: ["nws", "open-meteo"] },
+  // e2e12 (2026-12-27): the climate-report store (climate-days.server.ts) writes a refused host here and never asks it
+  // again by itself. Unlisted until now, it held every station's reports off api.weather.gov from 2026-12-22 unseen.
+  "climate-days:refused": { source: "Weather Service climate reports (the weather desk's own store)", rule: "manual", connections: ["nws", "ncei"] },
   // Only the exchanges' own hosts count: the record was also catching other hosts' refusals (see PauseDef.hosts).
   "exchange-refusals": { source: "Kalshi and Polymarket readers", rule: "day", connections: ["kalshi", "polymarket-gamma"], hosts: /(^|\.)(kalshi|polymarket)\.com$/i },
   "data-quality-refusals": { source: "Data-quality cross-checks (Yahoo, Coinbase, ECB, Alpaca)", rule: "day", connections: ["yahoo-chart", "coinbase", "ecb", "alpaca"] },
