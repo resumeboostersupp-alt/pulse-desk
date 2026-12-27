@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-27",
+    title: "The learning engine, round 4: a better closing-price check on player props, tested ranges, and no repeated ideas",
+    changes: [
+      { kind: "data", text: "The site now keeps the later prices of player prop contracts that drop off the Props board when another line becomes the closer call, so price moves before kickoff can be measured on them; it uses quotes the board already reads." },
+      { kind: "model", text: "A second registered test of closing line value on player props, using every stored price before kickoff, starts with contracts written from December 30 and is first checked on January 30." },
+      { kind: "feature", text: "The learning engine now skips ideas that repeat something already being tested; on stored history that cut 45 candidate ideas to 5, and none of the 5 was worth a closer look." },
+      { kind: "feature", text: "The learning engine now measures how wide an ordinary day's result can swing; on past Weather days its 80% range held 80.4% of 153 station-days, and a registered forward test judges it on March 3." },
+    ],
+  },
+  {
+    date: "2026-12-27",
     title: "A BUY on a blank-check company now says it trades near its cash",
     changes: [
       { kind: "fix", text: "A BUY on a blank-check company trading near the cash it holds (about $10) is now marked \"near trust cash\" on Every stock and on its own page, because that BUY says little about the business." },
