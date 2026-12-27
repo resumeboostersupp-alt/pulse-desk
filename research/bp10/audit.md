@@ -1,6 +1,6 @@
 # bp10 audit: beat the price, round 10 of 40 (2026-12-27), focus G1: Weather
 
-Base: refs/remotes/origin/main dec5269b. Scripts: `research/bp10/gap_cells.py` (figures in `gap-cells.json`),
+Built on main dec5269b, rebased onto b4efb4b4 (e2e12) before the first push. Scripts: `research/bp10/gap_cells.py` (figures in `gap-cells.json`),
 `research/bp10/ens2_proxy.py`. Code: `src/lib/models3/weather-ens.ts` (one reason's words), `src/lib/algo2/silence.ts`
 (one word). Register: `2026-12-27-bp10-weather-gap-cells-read` (descriptive), alone in its commit at 19:13Z with its cuts,
 halves and expected answer, before any of them was computed.
