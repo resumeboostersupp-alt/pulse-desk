@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-27",
+    title: "Beat the price, round 8: Props rows store a chance that knows a Questionable teammate sits about 39% of the time, registered with early checkpoints; the NFL's terms bar reading its inactives page",
+    changes: [
+      { kind: "model", text: "A new forward test now gives a teammate listed Questionable 39% of an Out teammate's freed role (the share of Questionable skill players who sat in 2024 and 2025), so the Props role read no longer treats every Questionable starter as certain to play; it is judged at checkpoints fixed in advance (first 2027-01-13) and changes no shown chance unless it passes." },
+      { kind: "data", text: "The NFL's game-day inactives page will not be read: its terms bar automated collection without written consent, so no route was built and no other site is used in its place." },
+    ],
+  },
+  {
+    date: "2026-12-27",
     title: "Signals, round 17: the Track record tab opens with a weekly scorecard of our chance against the price, from graded rows only",
     changes: [
       { kind: "feature", text: "The Track record tab opens with a weekly progress scorecard: for Props, Weather, Climate and Economy, our miss" },
