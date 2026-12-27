@@ -294,3 +294,36 @@ test("Kraken coin samples: the kv merge the board starts without waiting is hand
     resetCoinSamplesForTests();
   }
 });
+
+test("coin basis fix: the stored board copy waits for the merge, so a fresh server's Kraken coins are over 24 hours", async () => {
+  const { withCoinBases, syncCoinSamples, resetCoinSamplesForTests, noteCoinSamples } = await import("../e2e3/coin-day-base.server.ts");
+  resetCoinSamplesForTests();
+  try {
+    const now = Date.parse("2026-12-26T09:05:00Z");
+    const row = { id: "XMR-USD", price: 440, change: 0.01, asOf: now, venue: "kraken", dayBasis: "utc-day" as const };
+    const other = { id: "BTC-USD", price: 90000, change: 0.02, asOf: now, dayBasis: "rolling-24h" as const };
+    const stored = { rows: { "XMR-USD": [[now - 24 * 3600_000, 400]] } };
+    const sql = (async (strings: TemplateStringsArray) => (strings.join("?").includes("select value") ? [{ value: stored }] : [])) as never;
+    // As the board does it: this server's own sample, then the sync started without waiting, then the copy.
+    noteCoinSamples([["XMR-USD", now, 440]], now);
+    void syncCoinSamples(now, { db: true, sqlOf: async () => sql });
+    const [xmr, btc] = await withCoinBases([row, other], now);
+    assert.equal(xmr!.dayBasis, "rolling-24h");
+    assert.ok(Math.abs(xmr!.change - 0.1) < 1e-12);
+    assert.deepEqual(btc, other, "a coin already over 24 hours is untouched");
+    // No sample a day back: the row keeps Kraken's own figure and says so.
+    resetCoinSamplesForTests();
+    const none = (async () => []) as never;
+    assert.deepEqual(await withCoinBases([row], now, { sqlOf: async () => none }), [row]);
+  } finally {
+    resetCoinSamplesForTests();
+  }
+});
+
+test("coin basis fix: the fast lane's answer is returned before the stored copy settles", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../market.functions.ts", import.meta.url), "utf8");
+  assert.match(src, /if \(!opts\.fast\) return await settle\(\);/);
+  assert.match(src, /hostDefer\(settle\(\)\);/);
+  assert.doesNotMatch(src, /void writeBoardKv\(/);
+});
