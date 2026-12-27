@@ -165,7 +165,7 @@ labelled as edges.
 
 ### 7. The BH count follows the register (engine core)
 
-- `REGISTER_COUNT_AT_BUILD` 576 -> 582 (this round's four plus sig17's and bp8's entries on main) (`algo3Params.registerCount`); a test keeps it at or under the register's size.
+- `REGISTER_COUNT_AT_BUILD` 576 -> 584 (this round's four plus sig17's, bp8's and src7's two entries on main) (`algo3Params.registerCount`); a test keeps it at or under the register's size.
 
 ## Registrations (algo3-a; expected answers written first)
 
