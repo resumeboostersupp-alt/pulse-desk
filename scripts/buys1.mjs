@@ -47,7 +47,7 @@ const SECTOR = (() => {
   return m;
 })();
 const keyOf = (id, day) => `${X.norm(id)}|${day}`;
-const byKOf = (D) => { D.byK = D.dates.map(() => []); D.rows.k.forEach((k, i) => D.byK[k].push(i)); return D; };
+export const byKOf = (D) => { D.byK = D.dates.map(() => []); D.rows.k.forEach((k, i) => D.byK[k].push(i)); return D; };
 
 /** The first own index after i whose close is more than 3x, or under a third of, the close before it. */
 function nextJumps(c) {
@@ -57,7 +57,7 @@ function nextJumps(c) {
 }
 
 /** Every eligible stock on every decision date: the rule's facts at that close and its net results after it. */
-function readDates(panel, Dc, lagMap) {
+export function readDates(panel, Dc, lagMap) {
   const { master, spy } = panel;
   const spyBars = master.map((d, i) => ({ day: d, close: spy.c[i] }));
   const jumps = panel.series.map((s) => nextJumps(s.c));
@@ -137,7 +137,7 @@ export async function otherPs() {
 }
 
 // ------------------------------------------------------------------ study 1: why the BUY has no skill
-function whyStats(dates, P) {
+export function whyStats(dates, P) {
   const stored = dates.filter((d) => d.day >= P.stored.from && d.day <= P.stored.to);
   const cut = stored[Math.floor(stored.length / 2)]?.day ?? P.stored.to;
   const half1 = { from: P.stored.from, to: stored[Math.floor(stored.length / 2) - 1]?.day ?? P.stored.from }, half2 = { from: cut, to: P.stored.to };
@@ -154,7 +154,7 @@ function whyStats(dates, P) {
 
 // ------------------------------------------------------------------ study 2: the attack
 /** The formula's dates from this script's own rows: the pool, the tied-fair top ten's inputs, both chances needed. */
-function formulaDates(dates, chance, panel, lagMap) {
+export function formulaDates(dates, chance, panel, lagMap) {
   const out = [];
   for (const d of dates) {
     const lags = d.rows.map((r) => lagMap.get(keyOf(panel.series[r.q].id, d.day)) ?? null);
@@ -179,7 +179,7 @@ const nwOf = (xs, h = 20) => { const r = S6.nw6(xs, B.lagFor(h)); return { n: xs
 const series = (ds, pick, h = 20) => ds.map((d) => ({ d, v: N.fairMean(pick(d), h) })).filter((x) => x.v != null && Number.isFinite(x.v));
 const vals = (xs) => xs.map((x) => x.v);
 
-function attack(fd, pre) {
+export function attack(fd, pre) {
   const half = Math.floor(fd.length / 2);
   const report = fd.slice(half + F.purgeDates).filter((d) => d.pool.length >= F.minPool);
   const base = series(report, (d) => topFair(d.pool));

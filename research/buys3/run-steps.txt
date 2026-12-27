@@ -1,0 +1,4 @@
+# the steps the next push to builder/buys3-run runs, one a line: cost, failed, base, hold
+cost
+failed
+base
