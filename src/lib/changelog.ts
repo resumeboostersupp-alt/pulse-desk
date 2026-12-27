@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-27",
+    title: "Signals, round 17: the Track record tab opens with a weekly scorecard of our chance against the price, from graded rows only",
+    changes: [
+      { kind: "feature", text: "The Track record tab opens with a weekly progress scorecard: for Props, Weather, Climate and Economy, our miss" },
+      { kind: "data", text: "Contracts that closed with no yes or no (cancelled, part-value or past the long ceiling) are counted apart from" },
+    ],
+  },
+  {
+    date: "2026-12-27",
     title: "Learning engine, round 2: it runs itself every night, cancelled contracts stop waiting to be graded, and a registered learning rule starts its shadow record",
     changes: [
       { kind: "fix", text: "Props and game contracts that Kalshi cancels and settles at a part value (a player who did not play, a tied game) are now closed as void with Kalshi's own figure kept beside them, so 164 Props and 2 game rows stuck since 12-08 leave the waiting list and none can ever count as a hit or a miss." },
