@@ -10,6 +10,8 @@ import { shownGapPts } from "@/lib/desk-figures";
 import type { PropBoard } from "@/lib/props.functions";
 import { propsResults } from "@/lib/props-results";
 import { propsGate } from "@/lib/props-gate-results";
+import { gapNote, gapTitle, propsLead } from "@/lib/sig18/props-gap";
+import { propsGapResults } from "@/lib/sig18/props-gap-results";
 import { propsSportsbookLine } from "@/lib/props-sportsbook-line-results";
 import { shownNewsFlag } from "@/lib/bp7/news";
 import { loadPropsContextView, type PropsContextPayload } from "@/lib/props-context.functions";
@@ -304,7 +306,7 @@ export function PropsWeek({ board }: { board: PropBoard | null }) {
         <AnswerLine
           className="mt-3"
           trust="no edge"
-          sentence={`Read each line's price as the exchange's chance. The site's own projection scored worse than it on ${propsResults.headToHead.n.toLocaleString("en-US")} settled lines, and the other three props tests have not reached a verdict, so nothing here is a call.`}
+          sentence={propsLead(propsGapResults)}
           source="Kalshi player lines; usage from nflverse"
           asOf={board?.readAt ? nyTime(Date.parse(board.readAt)) : null}
           extra={
@@ -406,7 +408,7 @@ export function PropsWeek({ board }: { board: PropBoard | null }) {
                   {head("line", "Line")}
                   {head("price", "Kalshi", "The middle of the exchange's buy and sell prices for reaching the line, in cents")}
                   {head("proj", "Projection", `The site's season-history model, recalibrated. ${label.short}: never a pick.`)}
-                  {head("gap", "Gap", "Projection minus the exchange's price, in points")}
+                  {head("gap", "Gap", gapTitle(propsGapResults))}
                   {hasBook && <th className="px-2 py-2 text-right font-medium uppercase tracking-wider" title="The sportsbook's over chance with its margin removed, where the props-book collector stored a line at exactly this number">Book</th>}
                   {head("rank", "Matchup", "The opponent's rank in this stat given up to the player's position, per game this season; 1st = gave up the most")}
                   {head("trend", "Usage trend", "Target share (carry share for rushing) over the last 3 games against the season")}
@@ -432,7 +434,7 @@ export function PropsWeek({ board }: { board: PropBoard | null }) {
                         <td className="px-2 py-2 text-right">{r.threshold}+</td>
                         <td className="px-2 py-2 text-right text-primary">{cents(r.crowd)}</td>
                         <td className="px-2 py-2 text-right text-muted" title={label.long}>{r.ours == null ? "–" : pct(r.ours)}<span className="block font-sans text-[10px]">{label.short}</span>{r.news && r.ours != null && <span className="block font-sans text-[10px] text-down" title={r.news.why}>inactives not read</span>}</td>
-                        <td className="px-2 py-2 text-right text-muted">{r.ours == null ? "–" : shownGapPts(r.ours, r.crowd)}</td>
+                        <td className="px-2 py-2 text-right text-muted">{r.ours == null ? "–" : shownGapPts(r.ours, r.crowd)}{gapNote(propsGapResults, r.ours, r.crowd) && <span className="block font-sans text-[10px]" data-gap-note="">{gapNote(propsGapResults, r.ours, r.crowd)}</span>}</td>
                         {hasBook && <td className="px-2 py-2 text-right text-muted" title={r.ctx.book ? `Line ${r.ctx.book.line ?? "–"}, over ${r.ctx.book.over ?? "–"}, under ${r.ctx.book.under ?? "–"}${r.ctx.book.at ? `, read ${nyTime(Date.parse(r.ctx.book.at))}` : ""}` : "No stored sportsbook line at this number"}>{r.ctx.book ? (
                           <>
                             {pct(r.ctx.book.book)}
