@@ -12376,6 +12376,24 @@
      "multipleTesting": "No new cell.",
      "testLedger": "src/lib/test-ledger.ts entry '2026-12-27-buys2-traded-close-addendum' (amendment, descriptive).",
      "entered": "2026-12-27 by the buys2 builder, alone in its commit with its test-ledger row, before scripts/buys2.mjs was run."
+    },
+    {
+     "id": "2026-12-27-buys2-history-source-addendum",
+     "registered": "2026-12-27",
+     "registeredAt": "2026-12-27T19:55Z",
+     "family": "buys2-2026-12-27",
+     "amends": [
+      "2026-12-27-buys2-quality-value-buy"
+     ],
+     "planItem": "buys2 brief item 3: point-in-time history. The entry names the filings export as the source of its figures; that export starts with 2018's filings and holds no levels. The history it waits for needs a store of its own, named here before it exists and before any return is read.",
+     "rule": "The figures of 2026-12-27-buys2-quality-value-buy come from ONE source for every year: table filing_history (migration 0365), one row a company, holding for each day from 2009-06-01 on which the company's SEC companyfacts file says it filed figures: the same measures (src/lib/filings/xbrl.ts measuresAt, unchanged) and the levels ttm_ni, ttm_cfo, ttm_rev and equity, computed only from values filed on or before that day, each period at its latest value filed by then. A day's figures are used from the first NYSE session strictly after the filed day. The store has no acceptance times before 2018, and the filed day is never before the acceptance day, so this is the entry's entry_session or a session later, never earlier.",
+     "effective": "Before the entry's first run.",
+     "unchanged": "Every arm, input, cut, horizon, period, statistic, bar, trigger and expected answer.",
+     "lookahead": "A restated figure is seen from the day it was filed. The companyfacts file lists every value with the day it was filed, so the old value stands until then.",
+     "expected": "About 4,300 companies with figures; half of the liquid companies in every year from 2013 for quality; value close behind.",
+     "multipleTesting": "No new cell.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-27-buys2-history-source-addendum' (amendment, descriptive).",
+     "entered": "2026-12-27 by the buys2 builder, alone in its commit with its test-ledger row, before the table, its reader or any of its rows existed."
     }
   ]
 }
