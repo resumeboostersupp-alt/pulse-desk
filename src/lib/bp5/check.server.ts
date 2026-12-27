@@ -9,7 +9,7 @@
 // IMPORTS: relative ".ts" paths, so the node test runs this file.
 import type { Sql } from "../db.ts";
 import { bp5Params } from "./params.ts";
-import { keptNbm } from "./nbm-centre.ts";
+import { keptWithSwitch } from "./nbm-centre.ts";
 
 export const WEATHER_FROM = "2026-12-25T00:00:00Z";
 
@@ -47,8 +47,8 @@ export async function bp5Check(sql: Sql) {
     from f`;
   const kv = await sql<{ key: string; value: unknown }>`select key, value from kv where key in (${bp5Params.nbm.key}, ${bp5Params.nbm.modeKey}, 'bp5-nbm-tried')`;
   const of = (k: string) => kv.find((r) => r.key === k)?.value ?? null;
-  const kept = keptNbm(of(bp5Params.nbm.key));
   const mode = of(bp5Params.nbm.modeKey);
+  const kept = keptWithSwitch(of(bp5Params.nbm.key), mode, of("bp5-nbm-tried"));
   return {
     ok: true,
     at: new Date().toISOString(),

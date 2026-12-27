@@ -38,6 +38,21 @@ export function keptNbm(value: unknown): NbmKept {
   return { rows, readAt, off: null };
 }
 
+/**
+ * bp9: the kept copy with the switch's own word. While the switch is on and no bulletin is kept, the stored reason says
+ * what is being waited for (the off marker's "off until..." words stayed on every row for a day after the 12-27 switch).
+ * `mode` is the kv switch value, `tried` the attempt stamp's value. Pure; a kept bulletin is returned unchanged.
+ */
+export function keptWithSwitch(value: unknown, mode: unknown, tried: unknown): NbmKept {
+  const kept = keptNbm(value);
+  if (!kept.off || obj(mode)?.on !== true) return kept;
+  const t = Number(obj(tried)?.at);
+  const off = Number.isFinite(t) && t > 0
+    ? `switched on; the last read (${new Date(t).toISOString().slice(0, 16)}Z) kept no bulletin`
+    : "switched on; no bulletin read yet (read once a day from 14:30Z)";
+  return { ...kept, off };
+}
+
 /** The challenger's chance per ticker for one board day, or why it does not speak. Nothing read after `writeAt` is used. */
 export function nbmChallenger(city: NbmCity, day: NbmDay, kept: NbmKept, writeAt: number): NbmResult {
   const none = (why: string): NbmResult => ({ rows: new Map(), why });
