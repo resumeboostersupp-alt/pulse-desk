@@ -25,6 +25,8 @@ export type TruthRow = {
   forward: string | null; judgedBy: string | null;
   verdict: string;
   past: Past | null; whyNoPast: string | null;
+  /** What a later study found about the past record, from its own stored file. */
+  note: string | null;
   /** Its live record as the stored report card has it; `enough`: the card's own minimum is met. */
   live: { graded: number; days: number; hit: number | null; net: number | null; t: number | null; asOf: string; enough: boolean } | null;
   /** The live record once it has its minimum graded, else the past one. */
@@ -43,7 +45,7 @@ export function beatsOf(p: Past | null): TruthRow["beats"] {
   return d > 0 && t >= 2 ? "yes" : "no";
 }
 
-type Src = { id: string; surface: string; rule: string; board: Board | null; card: string | null; forward: string | null; judgedBy: string | null; past?: () => Promise<Past | null>; whyNoPast?: string };
+type Src = { id: string; surface: string; rule: string; board: Board | null; card: string | null; forward: string | null; judgedBy: string | null; past?: () => Promise<Past | null>; whyNoPast?: string; note?: () => Promise<string | null> };
 
 const learn8 = async (rating: string): Promise<Past | null> => {
   const { learn8Bases } = await import("../learn/learn8-arms.ts");
@@ -51,13 +53,14 @@ const learn8 = async (rating: string): Promise<Past | null> => {
   if (!x?.n) return null;
   return { n: x.n, unit: "calls", dates: x.dates, from: x.from, to: x.to, horizon: "20 sessions", hit: num(x.hit), baseHit: num(x.base), net: null, baseNet: null, gap: minus(num(x.hit), num(x.base)), gapT: num(x.gapT), meanT: null, against: "any stock on the same dates", registerId: "2026-12-21-learn8-rating-base-rates" };
 };
-/** The Signal card's own rule with returns beside hits, from this round's run on the same dates; learn8's hits until it is in. */
+/** The Signal card's own rule with returns beside hits: this round's later period, the longest one with both; learn8's hits until it is in. */
 const signalCard = async (): Promise<Past | null> => {
   const { buys1Results } = await import("./results.ts");
-  const c = buys1Results?.why?.cells?.find((x: any) => x.id === "all")?.stored?.all;
+  const c = buys1Results?.why?.cells?.find((x: any) => x.id === "all")?.confirmation;
   const old = await learn8("Signal card BUY");
   if (!c || !old) return old;
-  return { ...old, n: c.names, dates: c.dates, hit: num(c.hit), baseHit: num(c.baseHit), net: num(c.net), baseNet: minus(num(c.net), num(c.gap)), gap: num(c.gap), gapT: num(c.t), registerId: "2026-12-27-buys1-signal-buy-why" };
+  const { B1 } = await import("./study.ts");
+  return { ...old, from: B1.confirmFrom, to: buys1Results!.data.to, n: c.names, dates: c.dates, hit: num(c.hit), baseHit: num(c.baseHit), net: num(c.net), baseNet: minus(num(c.net), num(c.gap)), gap: num(c.gap), gapT: num(c.t), registerId: "2026-12-27-buys1-signal-buy-why" };
 };
 const swing = async (id: string): Promise<Past | null> => {
   const { swingHistory } = await import("../swing-results.ts");
@@ -98,6 +101,10 @@ export const SOURCES: readonly Src[] = [
     const h = (learn8Ties?.horizons as any[] | undefined)?.find((x) => x.h === 20);
     if (!h) return null;
     return { n: h.dates * 10, unit: "places", dates: h.dates, from: learn8Ties!.report.from, to: learn8Ties!.report.to, horizon: "20 sessions", hit: null, baseHit: null, net: num(h.mean), baseNet: num(h.poolMean), gap: null, gapT: null, meanT: num(h.t), against: "SPY; every BUY in its pool beside it", registerId: "2026-12-21-learn8-formula-fair-ties" };
+  }, note: async () => {
+    const { buys1Attack: a } = await import("./words.ts");
+    const o = a?.otherYears?.formula;
+    return o ? `${a.verdict} (${a.registerId}): on ${o.n} earlier dates it never saw, ${signed(o.mean)} over SPY after costs, t ${o.t.toFixed(1)}` : null;
   } },
   { id: "opportunities", surface: "Opportunities", rule: "Every stock's BUYs with two or more agreeing readings", board: "stocks-opps", card: "stocks-opps", forward: "2026-12-20-screener3-opportunities-forward", judgedBy: "2027-06-30", whyNoPast: "its readings (value, insiders) have no dated history" },
   { id: "undervalued", surface: "Undervalued", rule: "Top fifth of the value and quality score", board: "stocks-value", card: "stocks-value", forward: "2026-12-14-value1-value-score-forward", judgedBy: "2028-06-30", whyNoPast: "no dated company filings stored for enough stocks" },
@@ -132,7 +139,7 @@ export async function truthTable(card: Pick<ReportCard, "rows"> | null = null, v
   for (const s of SOURCES) {
     const past = s.past ? await s.past() : null;
     const live = liveOf(card?.rows.find((r) => r.id === s.card));
-    out.push({ id: s.id, surface: s.surface, rule: s.rule, board: s.board, forward: s.forward, judgedBy: s.judgedBy, verdict: s.forward ? await ledger(s.forward) : "none", past, whyNoPast: past ? null : (s.whyNoPast ?? "its results file could not be read"), live, ...readOf(past, live) });
+    out.push({ id: s.id, surface: s.surface, rule: s.rule, board: s.board, forward: s.forward, judgedBy: s.judgedBy, verdict: s.forward ? await ledger(s.forward) : "none", past, whyNoPast: past ? null : (s.whyNoPast ?? "its results file could not be read"), note: s.note ? await s.note() : null, live, ...readOf(past, live) });
   }
   return out;
 }
@@ -147,6 +154,6 @@ export function truthMarkdown(rows: readonly TruthRow[]): string {
     const p = r.past;
     const t = p ? (p.gapT ?? p.meanT) : null;
     const net = p ? (p.dollars ? cents(p.net) : p.net != null ? `${signed(p.net)}${p.baseNet != null ? ` / ${signed(p.baseNet)}` : ""}` : p.hit != null && p.baseHit != null ? "" : `${signed(p.gap)} v base`) : "";
-    return `| ${r.surface} | ${r.rule} | ${p ? `${p.n.toLocaleString("en-US")} ${p.unit}${p.dates != null && p.unit !== "months" ? ` (${p.dates})` : ""}` : `none: ${r.whyNoPast}`} | ${p ? (p.from ? `${p.from} to ${p.to}` : `to ${p.to}`) : ""} | ${p?.hit != null ? `${pc(p.hit)}${p.baseHit != null ? ` / ${pc(p.baseHit)}` : ""}` : ""} | ${net} | ${t == null ? "" : t.toFixed(1)} | ${r.live ? `${r.live.graded.toLocaleString("en-US")}${r.live.net != null ? `, ${p?.dollars ? cents(r.live.net) : signed(r.live.net)}, t ${r.live.t == null ? "none" : r.live.t.toFixed(1)}` : ""}` : ""} | ${r.judgedBy ?? "never (described only)"} | ${r.beats}${r.beatsFrom === "live" ? " (live)" : ""} |`;
+    return `| ${r.surface} | ${r.rule}${r.note ? `. ${r.note}` : ""} | ${p ? `${p.n.toLocaleString("en-US")} ${p.unit}${p.dates != null && p.unit !== "months" ? ` (${p.dates})` : ""}` : `none: ${r.whyNoPast}`} | ${p ? (p.from ? `${p.from} to ${p.to}` : `to ${p.to}`) : ""} | ${p?.hit != null ? `${pc(p.hit)}${p.baseHit != null ? ` / ${pc(p.baseHit)}` : ""}` : ""} | ${net} | ${t == null ? "" : t.toFixed(1)} | ${r.live ? `${r.live.graded.toLocaleString("en-US")}${r.live.net != null ? `, ${p?.dollars ? cents(r.live.net) : signed(r.live.net)}, t ${r.live.t == null ? "none" : r.live.t.toFixed(1)}` : ""}` : ""} | ${r.judgedBy ?? "never (described only)"} | ${r.beats}${r.beatsFrom === "live" ? " (live)" : ""} |`;
   })].join("\n");
 }

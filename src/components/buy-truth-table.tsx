@@ -41,7 +41,7 @@ export function BuyTruthTable() {
                 return (
                   <tr key={r.id} className="border-t border-border align-top" data-buy-truth-row={r.id} data-beats={r.beats}>
                     <td className="py-1.5 pr-2"><span className="font-medium">{r.surface}</span><span className="block text-[11px] text-muted">{r.rule}</span></td>
-                    <td className="py-1.5 pr-2">{WORD[r.beats]}{r.beatsFrom && r.beats !== "too few" ? (r.beatsFrom === "live" ? ", live" : ", on past dates") : ""}{p ? <span className="block text-[11px] text-muted">against {p.against}</span> : <span className="block text-[11px] text-muted">{r.whyNoPast}</span>}</td>
+                    <td className="py-1.5 pr-2">{WORD[r.beats]}{r.beatsFrom && r.beats !== "too few" ? (r.beatsFrom === "live" ? ", live" : ", on past dates") : ""}{p ? <span className="block text-[11px] text-muted">against {p.against}</span> : <span className="block text-[11px] text-muted">{r.whyNoPast}</span>}{r.note ? <span className="block text-[11px] text-down">{r.note}</span> : null}</td>
                     <td className="py-1.5 pr-2 text-right">{p ? <>{p.n.toLocaleString("en-US")}<span className="block text-[11px] text-muted">{p.from ? `${p.from} to ${p.to}` : `to ${p.to}`}</span></> : "–"}</td>
                     <td className="py-1.5 pr-2 text-right">{p?.hit != null ? <>{pc(p.hit)}{p.baseHit != null ? ` vs ${pc(p.baseHit)}` : ""}</> : "–"}</td>
                     <td className="py-1.5 pr-2 text-right">{p?.net != null ? ret(p, p.net) : p?.gap != null && p.hit == null ? <>{ret(p, p.gap)}<span className="block text-[11px] text-muted">gap to base</span></> : "–"}</td>
