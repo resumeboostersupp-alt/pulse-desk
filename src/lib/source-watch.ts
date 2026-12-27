@@ -125,7 +125,7 @@ export function withoutAcceptedHosts(value: unknown): unknown {
  * with no end of its own ends this many days after it began (the reader keeps the same rule), so a weekly retry is
  * shown as "starts again by itself", not as a hold that needs a person.
  */
-export type PauseDef = { source: string; rule: "day" | "manual"; connections: string[]; field?: string; hosts?: RegExp; untilDays?: number; /** dataaudit8 H2: a feed list read host by host: a hold on some of its hosts is a by-design wait for this watch's one more try (RETRY_DAYS), watched with that day, not an alarm. */ waitsForRetry?: true };
+export type PauseDef = { source: string; rule: "day" | "manual"; connections: string[]; field?: string; hosts?: RegExp; untilDays?: number; /** e2e12: a hold the owner decided to keep: never lifted for one more try, listed with these words, not an alarm. */ held?: string; /** dataaudit8 H2: a feed list read host by host: a hold on some of its hosts is a by-design wait for this watch's one more try (RETRY_DAYS), watched with that day, not an alarm. */ waitsForRetry?: true };
 export const PAUSE_KEYS: Record<string, PauseDef> = {
   "short-interest-pause": { source: "FINRA short interest", rule: "manual", connections: ["finra-short-interest"] },
   "analyst-insider-refusal": { source: "Nasdaq analyst forecasts, insider trades and analysts' targets", rule: "manual", connections: ["nasdaq", "nasdaq-analyst-insider"] },
@@ -144,6 +144,12 @@ export const PAUSE_KEYS: Record<string, PauseDef> = {
   "price-target-refusal": { source: "Yahoo prices for the price target", rule: "day", connections: ["yahoo-chart"] },
   "factor-tilt-refusal": { source: "Yahoo prices for the factor tilts (picker chips)", rule: "day", connections: ["yahoo-chart"] },
   "weather-forward-refusals": { source: "Weather forecast readers", rule: "manual", connections: ["nws", "open-meteo"] },
+  // e2e12 (2026-12-27): the climate-report store (climate-days.server.ts) writes a refused host here and never asks it
+  // again by itself. Unlisted until now, it held every station's reports off api.weather.gov from 2026-12-22 unseen.
+  // Owner 2026-12-27 ("If we get rejected, try to find an alternative free source"): api.weather.gov is not asked again
+  // by the store, so this hold is never lifted for one more try; the rain stations' month so far comes from ACIS
+  // (register 2026-12-27-e2e12-climate-store-acis-feed). Shown as a decided hold, not an alarm.
+  "climate-days:refused": { source: "Weather Service climate reports (the weather desk's own store)", rule: "manual", connections: ["nws", "ncei", "acis"], held: "held by owner decision (2026-12-27): the store does not ask a refusing host again; the rain stations' month so far is filled from ACIS (the NOAA regional climate centers) once its dry read is clean" },
   // Only the exchanges' own hosts count: the record was also catching other hosts' refusals (see PauseDef.hosts).
   "exchange-refusals": { source: "Kalshi and Polymarket readers", rule: "day", connections: ["kalshi", "polymarket-gamma"], hosts: /(^|\.)(kalshi|polymarket)\.com$/i },
   "data-quality-refusals": { source: "Data-quality cross-checks (Yahoo, Coinbase, ECB, Alpaca)", rule: "day", connections: ["yahoo-chart", "coinbase", "ecb", "alpaca"] },
@@ -268,7 +274,7 @@ export function readPauses(rows: Array<{ key: string; value: unknown; at: string
       until: times.until != null ? new Date(times.until).toISOString() : null,
       hours,
       active,
-      retry: !gated && rule === "manual" && times.until == null && hours >= RETRY_DAYS * 24,
+      retry: !gated && !def.held && rule === "manual" && times.until == null && hours >= RETRY_DAYS * 24,
       connections,
       hosts,
     });
@@ -384,6 +390,11 @@ export function judgeSources(history: SourceHistory, pauses: Pause[], now: numbe
       if (nasdaqHeldPause(p)) watch.push({ id: p.key, name: p.source, text: `${p.source}${who}: ${heldWords("", NASDAQ_HOST)} (owner 2026-12-24: keep holding). No request is made to it by any route until the owner clears it.` });
       else if ((p.hosts?.length ?? 0) > 0 && p.hosts!.every((h) => gatedHost(h)?.ownerPause)) watch.push({ id: p.key, name: p.source, text: `${p.source}${who}: ${OWNER_PAUSE_WORDS}. No request is made to ${p.hosts!.join(", ")} by any route until the owner lifts the pause.` });
       else watch.push({ id: p.key, name: p.source, text: `${p.source}${who}: retired by rule. The host refused this site ${span(p.hours)} ago and is on the refused list, so no request is made to it by any route.` });
+      continue;
+    }
+    const held = PAUSE_KEYS[p.key]?.held;
+    if (held) {
+      watch.push({ id: p.key, name: p.source, text: `${p.source}${who}: stopped after a refusal ${span(p.hours)} ago, ${held}.${also}` });
       continue;
     }
     const base = p.until
