@@ -169,15 +169,15 @@ test("the CLV params match their register entries word for word", () => {
 // ------------------------------------------------------------------------------------------ the skeptic (T1.6)
 const day = (i: number) => `2027-01-${String(i + 1).padStart(2, "0")}`;
 /** A Props group: receptions under-confident on the high side, the other stat over-confident there (so the group's own recal is near flat). */
-function propsRows(opts: { cellBias?: number; days?: number; oneDay?: number } = {}): Row[] {
+function propsRows(opts: { cellBias?: number; days?: number; oneDay?: number; biasOf?: (d: number) => number; cap?: number } = {}): Row[] {
   const rows: Row[] = [];
   let k = 0;
   const D = opts.days ?? 20;
   for (let d = 0; d < D; d++) {
     for (let i = 0; i < 40; i++) {
       const o = [0.2, 0.35, 0.5, 0.65, 0.8][i % 5];
-      const bias = opts.oneDay == null || d === opts.oneDay ? (opts.cellBias ?? 0.25) : 0;
-      const rate = o >= 0.65 ? Math.min(0.97, o + bias) : o;
+      const bias = opts.biasOf ? opts.biasOf(d) : opts.oneDay == null || d === opts.oneDay ? (opts.cellBias ?? 0.25) : 0;
+      const rate = o >= 0.65 ? Math.min(opts.cap ?? 0.97, o + bias) : o;
       rows.push({ t: `KXNFLREC-X${k++}`, p: 0.5, o, y: ((i * 7 + d * 3) % 40) / 40 < rate ? 1 : 0, day: day(d), hl: 50, hour: 1, g: "Props" });
     }
     for (let i = 0; i < 40; i++) {
@@ -231,6 +231,13 @@ test("held: covered by a registered entry, repeating the learning rule or an ear
   const one = propsRows({ oneDay: 14 });
   const v3 = skepticOne(proposalOn(one, "recal", { params: proposalOn(rows, "recal").params }), one, new Map(), []);
   assert.ok(v3.failed.includes("few-day dependence") || v3.failed.includes("luck"), JSON.stringify(v3.failed));
+  // Most of the held-out gain sits on one held-out day (training refits all stay above 0): held for few-day dependence.
+  const lean = propsRows({ biasOf: (d) => (d < 12 ? 0.25 : d === 12 ? 0.6 : d === 13 || d === 14 ? 0 : 0.13), cap: 1 });
+  const v5 = skepticOne(proposalOn(lean, "recal"), lean, new Map(), []);
+  assert.ok((v5.testGain ?? 0) > 0, `held-out gain ${v5.testGain}`);
+  assert.equal(v5.fewDays.pass, false);
+  assert.equal((v5.fewDays.detail.worst as { side: string }).side, "held-out", v5.fewDays.why);
+  assert.ok((v5.fewDays.detail.training as Array<{ gain: number }>).every((x) => x.gain > 0), "every training drop keeps a gain");
   // A stamp of ours's inputs after the write.
   const stamps = new Map(rows.filter((r) => r.day === day(15)).slice(0, 1).map((r) => [r.t, { made: "2027-01-16T00:08:00.000Z", stamps: { seasonAt: "2027-01-16T01:00:00.000Z" } }]));
   const v4 = skepticOne(p, rows, stamps, []);
@@ -273,6 +280,12 @@ test("edge labels: proven-edge only with 300 rows on 10 days, the interval below
   // Better on the earlier half only: no-edge.
   const mixed = [...gapRows(300, 10, true), ...gapRows(300, 10, false).map((r) => ({ ...r, t: `${r.t}b`, day: r.day.replace("2026-11-", "2026-12-") }))];
   assert.equal(labelCell("Weather", "all", mixed)!.label, "no-edge");
+  // Far ahead on the earlier half, a little behind on the later half: the interval is below 0 but one half is not.
+  const late = gapRows(300, 10, true).map((r) => ({ ...r, t: `${r.t}c`, day: r.day.replace("2026-11-", "2026-12-"), o: r.p, p: r.p + (r.y ? 0.01 : -0.01) }));
+  const lean = labelCell("Weather", "all", [...gapRows(300, 10, true), ...late])!;
+  assert.ok(lean.ci95 && (lean.ci95[1] as number) < 0, JSON.stringify(lean.ci95));
+  assert.equal(lean.label, "no-edge", lean.why);
+  assert.match(lean.why, /one half not below 0/);
   const today = iso(TODAY).slice(0, 10);
   const cells = edgeLabels(gapRows(300, 10, false), today, {});
   const inj = cells.find((c) => c.who === "oursInj")!;
