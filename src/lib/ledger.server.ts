@@ -164,6 +164,8 @@ async function collectCrowd(sql: Sql): Promise<string> {
   for (const card of cards) {
     // Weather contracts are written from the weather reader below, with the model's odds beside them.
     if (card.group === "Climate" && CLIMATE_TEMP_SERIES.test(card.rows[0]?.ticker ?? card.title)) continue;
+    // models9 (register 2026-12-26-models9-gtemp-ytd-forward): the yearly global temperature card's own chance
+    // (gtemp-ytd-v1, from the kept GISTEMP and ERA5 copies, never the price) rides on its crowd rows as oursGtemp.
     for (const row of card.rows) {
       if (!row.ticker || !row.closes || !(row.crowd > 0 && row.crowd < 1)) continue;
       // Settlement follows the close by an hour or two.
@@ -172,7 +174,7 @@ async function collectCrowd(sql: Sql): Promise<string> {
       if (hoursLeft < 0) continue;
       // bp4 item 3: a Climate contract with no chance of our own says why (oursWhy), so the group's silence since 11-30
       // (its temperature contracts are written as Weather rows) reads as the design it is, not as a writer that stopped.
-      rows.push(["crowd", row.ticker, day, due, row.crowd, JSON.stringify({ group: card.group, title: card.title, label: row.label, ours: row.ours ?? null, hoursLeft, b: sayFor(card.group).b, priceAt: boardAt, ...(card.rain ? (card.rain.byTicker[row.ticker] ?? { oursRain: null }) : {}), ...(card.group === "Climate" && row.ours == null ? { oursWhy: climateOursWhy(card) } : {}) })]);
+      rows.push(["crowd", row.ticker, day, due, row.crowd, JSON.stringify({ group: card.group, title: card.title, label: row.label, ours: row.ours ?? null, hoursLeft, b: sayFor(card.group).b, priceAt: boardAt, ...(card.rain ? (card.rain.byTicker[row.ticker] ?? { oursRain: null }) : {}), ...(card.group === "Climate" && row.ours == null ? { oursWhy: climateOursWhy(card) } : {}), ...(card.gtemp ? (card.gtemp.byTicker[row.ticker] ?? { oursGtemp: null }) : {}) })]);
     }
   }
   // Economic and political contracts, when they settle soon enough to be worth a daily row.
