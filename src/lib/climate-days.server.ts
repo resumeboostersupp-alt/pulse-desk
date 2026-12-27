@@ -205,9 +205,17 @@ export async function climateHistory(station: string, opts: { sql?: Sql; get?: C
 }
 
 /** Month-to-date rain for a rain station from the newest stored climate report in the month, after a top-up. */
-export async function monthRain(station: string, year: number, month: number, opts: { sql?: Sql; get?: ClimateGet; now?: number } = {}) {
+export async function monthRain(station: string, year: number, month: number, opts: { sql?: Sql; get?: ClimateGet; now?: number; acisPost?: (body: string) => Promise<unknown> } = {}) {
   if (!CLIMATE_STATIONS[station]) return null;
   const sql = opts.sql ?? (await getSql());
   await fillStation(station, { ...opts, sql });
-  return monthToDate(await storedRows(sql, station, `${year}-${String(month).padStart(2, "0")}-01`), year, month);
+  const report = monthToDate(await storedRows(sql, station, `${year}-${String(month).padStart(2, "0")}-01`), year, month);
+  // e2e12 (register 2026-12-27-e2e12-climate-store-acis-feed): only while kv climate-acis-feed is on, the rain stations'
+  // month so far adds ACIS's daily totals after the newest report (api.weather.gov stays refused). Off: unchanged.
+  try {
+    const { acisMonth } = await import("@/lib/e2e12/acis-feed.server");
+    return await acisMonth(sql, station, year, month, report, { now: opts.now, post: opts.acisPost });
+  } catch {
+    return report;
+  }
 }
