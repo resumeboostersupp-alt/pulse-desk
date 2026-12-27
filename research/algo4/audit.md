@@ -147,8 +147,8 @@ hold in both halves** (first half: far rows 0.0078, near rows 0.0064), so it is 
 - `mode=algo4-check` (window): `nightsWithBlock` empty until the first night after deploy, then one row a night with
   `skipped` above 0 for a night scanned by this code (null for a night scanned before it) and `q80` a number;
   `offlineRows` a "day" line after the next Props board read with a dropped contract, "inactives" lines on game days.
-- `mode=algo2-check`: the heartbeat note ends "algo4: <n> Props contracts with a v2 close, intervals from Weather <n>
-  days, Props <n> days".
+- `mode=algo2-check`: the heartbeat note is cut at 300 characters, so its algo4 part ("algo4: <n> Props contracts with a
+  v2 close, intervals from ...") may be missing on a full night; `mode=algo4-check` is the proof that the block is stored.
 - `mode=algo3-check`: `proven` 0; the edge's too-little count is 27 from the next stored night.
 - Tests: `src/lib/algo4/algo4.test.ts` (13). Fifteen break-it mutations: 13 caught at first, two survived (the
   half-the-rows bar, a held-out row handed to the repeat check); the tests were tightened and all 15 are now caught.
@@ -200,7 +200,11 @@ hold in both halves** (first half: far rows 0.0078, near rows 0.0064), so it is 
 
 ## First automatic night (2026-12-28)
 
-PENDING-NIGHT
+Not read by this round: it was handed back before 01:00Z on 12-28, and the integrator reads it. What to expect, from the
+stored 12-27 night and the store's own history: one block for 12-28; at least 14 proposals, every one held by the skeptic;
+two weight rows; and few blends. The rule blends contracts first written from 12-28T00:00Z, and on the nine nights 12-19
+to 12-27 only 1 to 23 Props contracts and no Weather contract were first written by 00:45Z. Most of a day's contracts are
+blended by the following night's run.
 
 ## Changelog lines
 
