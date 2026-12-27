@@ -7,12 +7,13 @@
 //
 // IMPORTS: relative ".ts" paths and type-only imports, so the node test runs this file.
 import { bucketChance } from "../events.ts";
+import { addDays, WRITE_HOUR_UTC } from "../weather-forward.ts";
 import { models3Params } from "./params.ts";
 
 const P = models3Params.weather;
 
 export type EnsCity = { shift: number | null; spread: number | null; readAt: string };
-export type EnsDay = { rows: Array<{ ticker: string; strike?: { type: string | null; floor: number | null; cap: number | null } }> };
+export type EnsDay = { /** The climate day; only the silence's reason reads it. */ day?: string; rows: Array<{ ticker: string; strike?: { type: string | null; floor: number | null; cap: number | null } }> };
 /** The forward log's stored rows for the station-day: voice -> { figure used, when the row was written }. */
 export type EnsVoices = Partial<Record<"nbm" | "hrrr" | "nws", { figure: number | null; madeAt: string }>>;
 export type EnsRow = { oursEns: number; centreEns: number; ensVoices: { nbm: number; hrrr: number; nws: number } };
@@ -28,6 +29,18 @@ export function voiceFigure(voice: string, detail: { center?: unknown; shifted?:
   return s && s.v === P.shiftVersion && typeof s.center === "number" && Number.isFinite(s.center) ? s.center : null;
 }
 
+/**
+ * Why a voice has no figure. The forward log writes a climate day's voices from WRITE_HOUR_UTC the day before, so the
+ * 15 to 16 UTC ledger write always comes first and the version is silent there by its registered design (bp10: the old
+ * words read as a missing input, and algo2 took them for the NBM switch). From that hour on a missing figure is a fault.
+ */
+function missingVoice(voice: string, climateDay: string | undefined, writeAt: number): string {
+  const opens = climateDay ? Date.parse(`${addDays(climateDay, -1)}T00:00:00Z`) + WRITE_HOUR_UTC * 3600_000 : NaN;
+  return writeAt < opens
+    ? `no ${voice} figure stored yet (by design: the forward log writes this day's voices from ${WRITE_HOUR_UTC}:00 UTC the day before, after this write)`
+    : `no ${voice} figure stored`;
+}
+
 /** The challenger's chance per ticker for one board day, or why it does not speak. Nothing written after `writeAt` is used. */
 export function ensChallenger(city: EnsCity, day: EnsDay, voices: EnsVoices, writeAt: number): EnsResult {
   const none = (why: string): EnsResult => ({ rows: new Map(), why });
@@ -36,7 +49,7 @@ export function ensChallenger(city: EnsCity, day: EnsDay, voices: EnsVoices, wri
   const figs: number[] = [];
   for (const v of P.voices) {
     const x = voices[v];
-    if (!x || x.figure == null || !Number.isFinite(x.figure)) return none(`no ${v} figure stored`);
+    if (!x || x.figure == null || !Number.isFinite(x.figure)) return none(missingVoice(v, day.day, writeAt));
     if (!(Date.parse(x.madeAt) <= writeAt)) return none(`${v} row written after the write`);
     figs.push(x.figure);
   }

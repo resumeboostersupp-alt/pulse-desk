@@ -15,8 +15,8 @@ import { algo2Params as P, SUCCESSORS, WHY_KEYS } from "./params.ts";
 export type SilentRow = { speaks: Record<string, boolean>; whys?: Record<string, string | null> };
 export type Explained = { level: "info" | "flag"; reason: string | null; share: number };
 
-/** A stated reason that means the version is switched off on purpose (an owner or integrator step), not broken. */
-export const BY_DESIGN_WHY = /\b(off until|switched off|is off)\b/i;
+/** A stated reason that means the version is switched off on purpose (an owner or integrator step) or silent by its registered design (bp10), not broken. */
+export const BY_DESIGN_WHY = /\b(off until|switched off|is off|by design)\b/i;
 
 /**
  * Whether `field`'s silence on `rows` (each a row where it is silent) is explained. "info" when its registered successor
