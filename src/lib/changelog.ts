@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-27",
+    title: "Crypto board: Kraken-priced coins measured over 24 hours",
+    changes: [
+      { kind: "fix", text: "The crypto board's Monero, Kaspa and 16 other Kraken-priced coins now move to a true 24-hour change once their price from a day ago is loaded; until then they stay marked \"since 00:00 UTC\"." },
+    ],
+  },
+  {
+    date: "2026-12-27",
     title: "Data end to end, round 12: a refused climate source now shows on the health page, and a free NOAA replacement for the Los Angeles and Providence rain totals is ready behind a switch",
     changes: [
       { kind: "fix", text: "The weather desk's climate-report store no longer stops silently: a refused source now shows on the health page as a held source, so a stuck rain month is visible the day it happens." },
