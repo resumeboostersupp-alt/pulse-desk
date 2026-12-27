@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import * as W from "../src/lib/learn/wl-model.ts";
 import * as J from "../src/lib/learn/fund-join.ts";
 import * as B from "../src/lib/learn/buys2.ts";
+import { historyFigures } from "../src/lib/filings/history.ts";
 import { rowsFromJson } from "../src/lib/revgrowth-history.ts";
 import { wholeRegisterFamily } from "../src/lib/ratings5/edge.ts";
 import * as T from "./learn-wl-train.mjs";
@@ -92,7 +93,15 @@ function load() {
   for (const c of rev.values()) c.at = c.rows.map((row) => ({ m: after(master, row.t.slice(0, 10)), row })).sort((a, b) => a.m - b.m || (a.row.t < b.row.t ? -1 : 1));
   // figures by symbol (the quality-value entry)
   const figs = new Map();
-  for (const r of stores.fl) {
+  // ... from the one store the history-source addendum names, once it is there; until then the 2018-on export, for the
+  // coverage table only (it holds no levels, so the trigger cannot be met from it)
+  const fh = SMOKE ? [] : readdirSync(PARTS).filter((f) => /^fh-\d+\.jsonl\.gz$/.test(f)).sort();
+  for (const f of fh) for (const line of gunzipSync(readFileSync(`${PARTS}/${f}`)).toString("utf8").split("\n")) {
+    if (!line) continue;
+    const c = JSON.parse(line);
+    if (c.symbol) figs.set(X.norm(c.symbol), c.rows.map((r) => [after(master, r[0]), historyFigures(r), r[0]]));
+  }
+  if (!fh.length) for (const r of stores.fl) {
     if (!r.symbol || !r.entry_session) continue;
     const id = X.norm(r.symbol);
     if (!figs.has(id)) figs.set(id, []);
@@ -106,7 +115,7 @@ function load() {
     if (b) { const at = new Map(b.d.map((d, i) => [d, b.c[i]])); spyRaw = Float64Array.from(master, (d) => at.get(d) ?? NaN); break; }
   }
   log(`panel ${panel.series.length} series; filings companies ${cikOf.size}; revenue rows ${revRows} of ${rev.size} filers`);
-  return { S, panel, stores, cikOf, splits, rev, revRows, figs, spyRaw };
+  return { S, panel, stores, cikOf, splits, rev, revRows, figs, figSource: fh.length ? "filing_history" : "filings export (2018 on, no levels)", spyRaw };
 }
 
 /** Every decision date's tradable companies: { m, day, names: [{ s, t, id, traded }] }, and how the two $5 floors differ. */
@@ -294,7 +303,7 @@ function counts(outDir) {
   const res = {
     generatedAt: new Date().toISOString(), smoke: SMOKE, registers: Object.values(B.IDS2).map((id) => ({ id, sha256: entryHash(id) })),
     panel: { series: D.panel.series.length, companies: inFilings, notInFilingsStore: D.panel.series.length - inFilings, lastClose: D.panel.master.at(-1) },
-    revenueRows: D.revRows, revenueFilers: D.rev.size, byYear, floor: [...U.floor].map(([year, [n, a, b]]) => ({ year, tradable: n, underFiveTodayButTradedOver: a, overFiveTodayButTradedUnder: b })), spot,
+    figureSource: D.figSource, revenueRows: D.revRows, revenueFilers: D.rev.size, byYear, floor: [...U.floor].map(([year, [n, a, b]]) => ({ year, tradable: n, underFiveTodayButTradedOver: a, overFiveTodayButTradedUnder: b })), spot,
     qualityTrigger: B.qualityTrigger(byYear.map((x) => ({ year: x.year, quality: x.quality ?? 0, value: x.value ?? 0 }))), returnsRead: false,
   };
   mkdirSync(outDir, { recursive: true });
@@ -353,9 +362,9 @@ async function quality(outDir) {
   const years = new Map();
   for (const d of U.dates) { const c = years.get(d.day.slice(0, 4)) ?? [0, 0, 0], s = at(d); c[0] += d.names.length; c[1] += s.quality.filter((x) => x != null).length; c[2] += s.value.filter((x) => x != null).length; years.set(d.day.slice(0, 4), c); }
   const cov = [...years].map(([year, [n, q, v]]) => ({ year, quality: r4(q / n) ?? 0, value: r4(v / n) ?? 0 }));
-  const met = SMOKE || B.qualityTrigger(cov);
+  const met = SMOKE || (D.figSource === "filing_history" && B.qualityTrigger(cov));
   mkdirSync(outDir, { recursive: true });
-  writeFileSync(`${outDir}/quality-coverage.json`, JSON.stringify({ registerId: B.IDS2.quality, generatedAt: new Date().toISOString(), smoke: SMOKE, met, byYear: cov }));
+  writeFileSync(`${outDir}/quality-coverage.json`, JSON.stringify({ registerId: B.IDS2.quality, generatedAt: new Date().toISOString(), smoke: SMOKE, source: D.figSource, met, byYear: cov }));
   log(`quality-value trigger ${met ? "met" : "NOT met"}: ${JSON.stringify(cov)}`);
   if (!met) return;
   const q = (d) => B.topShare(at(d).quality, K.topShare), v = (d) => B.topShare(at(d).value, K.topShare);
