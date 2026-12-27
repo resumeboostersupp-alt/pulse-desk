@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-27",
+    title: "Learning engine, round 2: it runs itself every night, cancelled contracts stop waiting to be graded, and a registered learning rule starts its shadow record",
+    changes: [
+      { kind: "fix", text: "Props and game contracts that Kalshi cancels and settles at a part value (a player who did not play, a tied game) are now closed as void with Kalshi's own figure kept beside them, so 164 Props and 2 game rows stuck since 12-08 leave the waiting list and none can ever count as a hit or a miss." },
+      { kind: "feature", text: "The learning engine now runs by itself once a night after the day's write, and the health page shows when it last ran, so nobody has to start it by hand and a stopped engine is noticed within a day and a half." },
+      { kind: "feature", text: "The engine now tells a broken challenger from one that is quiet by its own registered rule or switched off on purpose, so its warnings only list things that need fixing (on 12-27: five warnings down to three, the real ones first)." },
+      { kind: "model", text: "One registered learning rule now blends our own chance with simple forecasters that never read the price, updated every night and stored beside our chance; it is judged on 2027-02-20 and never shown before it passes, and challengers that pass their own tests can join it then." },
+    ],
+  },
+  {
+    date: "2026-12-27",
     title: "Beat the price, round 6: NOAA's station bulletin reader reads a station's whole block, so all seven Weather stations come through",
     changes: [
       { kind: "fix", text: "The National Blend of Models' station bulletin reader now reads a station's whole block when the range that found it ended inside it, so the once-a-day read finds all seven Weather stations (bp5's dry read missed Boston and Chicago Midway); nbm-centre-v1 can now be switched on for every station." },
