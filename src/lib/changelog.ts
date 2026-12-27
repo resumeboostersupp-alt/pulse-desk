@@ -8,6 +8,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2026-12-27",
+    title: "Beat the price, round 7: registered tests can be read early at fixed checkpoints without bias, every Props row records which news it came before, and projections shown after inactives say so",
+    changes: [
+      { kind: "feature", text: "New tests can now be registered with checkpoints fixed in advance and a spending rule (O'Brien-Fleming type), so a real gain can be shown at an early checkpoint while the chance of a false pass stays at 2.5%; a look before its date or a changed design is refused, and early passes still go through the whole-register correction." },
+      { kind: "data", text: "Every Props row now records which official news it was made before (game-day inactives, the daily injury-file update), and the Props rows are also kept once right after inactives and after each newer injury report, so how far the price moves across the news can be measured." },
+      { kind: "feature", text: "Props projections shown after the game's inactives are posted now say \"inactives not read\", because the projection cannot know who sits." },
+    ],
+  },
+  {
     date: "2026-12-26",
     title: "Learning engine, round 1 of 175: a nightly scan of every graded row that finds where the price beats our chance, a drift watch, and a held-out search for fixes that only proposes - switched off until a dry run reads clean",
     changes: [
