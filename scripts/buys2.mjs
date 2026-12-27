@@ -110,7 +110,7 @@ function load() {
   for (const a of figs.values()) a.sort((p, q) => p[0] - q[0] || (p[2] < q[2] ? -1 : 1));
   // SPY price only, for the figure printed beside the main one
   let spyRaw = null;
-  if (!SMOKE) for (const f of ["xasset-yahoo-SPY.json", "cheap-stocks-yahoo-SPY.json", "below-line-swing-yahoo-SPY.json"]) {
+  if (!SMOKE) for (const f of ["xasset-yahoo-SPY.json", "cheap-stocks-yahoo-SPY.json"]) { // never the below-line file: its closes are dividend-adjusted (the first scoring printed it here by mistake)
     const b = T.yahooBars(`${CACHE}${f}`, false);
     if (b) { const at = new Map(b.d.map((d, i) => [d, b.c[i]])); spyRaw = Float64Array.from(master, (d) => at.get(d) ?? NaN); break; }
   }
