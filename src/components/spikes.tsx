@@ -269,6 +269,12 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
           )}
         </section>
       )}
+      {result && !result.unavailable && !(result.previous && result.previous.rows.length > 0) && (
+        <p className="rounded-xl border border-border bg-surface px-4 py-6 text-sm text-muted">
+          No earlier list is stored yet. After the next trading session's scan, this view shows the {result.day ?? "latest"} list with each name's move one session on.
+        </p>
+      )}
+      {result?.unavailable && <p className="rounded-xl border border-border bg-surface px-4 py-6 text-sm text-muted">{result.unavailable}</p>}
       </View>
 
       {/* Owner 2026-12-07 ("don't care about this stuff"): what stored spikes went on to do and the hold-or-fake study

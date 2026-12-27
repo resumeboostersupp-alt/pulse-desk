@@ -40,11 +40,24 @@ export const loadSpikes = createServerFn({ method: "GET" }).handler(async (): Pr
     const latestNext = await nextOf(value.day, latest.map((r) => r.symbol)).catch(() => new Map<string, { day: string; ret1: number }>());
     let previous: SpikesResult["previous"] = null;
     try {
-      const [prevRow] = await sql<{ value: unknown }>`select value from kv where key = 'spikes-prev'`;
-      const prev = prevRow?.value == null ? null : ((typeof prevRow.value === "string" ? JSON.parse(prevRow.value) : prevRow.value) as { day: string; rows: Array<Omit<SpikeItem, "name" | "sector" | "cap">> });
-      if (prev?.day && prev.day < value.day && Array.isArray(prev.rows)) {
-        const next = await nextOf(prev.day, prev.rows.map((r) => r.symbol));
-        previous = { day: prev.day, rows: prev.rows.map((r) => ({ ...named(r), next: next.get(r.symbol) ?? null })) };
+      const { pickPreviousSpikeList } = await import("@/lib/volume");
+      const kept = await sql<{ key: string; value: unknown }>`select key, value from kv where key in ('spikes-prev', 'spikes-history')`;
+      const as = (v: unknown) => (v == null ? null : typeof v === "string" ? JSON.parse(v) : v);
+      const prev = as(kept.find((r) => r.key === "spikes-prev")?.value) as { day: string; rows: Array<Omit<SpikeItem, "name" | "sector" | "cap">> } | null;
+      const pick = pickPreviousSpikeList(value.day, prev, as(kept.find((r) => r.key === "spikes-history")?.value));
+      if (pick) {
+        const next = await nextOf(pick.day, pick.symbols);
+        if (pick.source === "prev" && prev) {
+          previous = { day: pick.day, rows: prev.rows.map((r) => ({ ...named(r), next: next.get(r.symbol) ?? null })) };
+        } else {
+          // The history keeps symbols and kinds only: the spike day's own move comes from the stored scan for that day.
+          const own = await sql<{ symbol: string; ret1: number }>`select symbol, ret1 from screen_days where day = ${pick.day}::date and symbol = any(${pick.symbols}::text[]) and ret1 is not null`;
+          const ret = new Map(own.map((r) => [String(r.symbol), Number(r.ret1)]));
+          previous = {
+            day: pick.day,
+            rows: pick.symbols.filter((s) => ret.has(s)).map((s) => ({ ...named({ symbol: s, ret1: ret.get(s) as number, z: 0, volumeRatio: 0, closeAt: 0, close: 0, kinds: [] }), next: next.get(s) ?? null })),
+          };
+        }
       }
     } catch { /* the previous list is optional */ }
     return {
