@@ -918,7 +918,12 @@ export const CROWD_TICKERS_PER_RUN = 300;
  * no memory of asking them, and newer rows waited (156 crowd rows over 3 days past due, 2026-12-22).
  */
 export async function gradeCrowd(sql: Sql, until = Infinity): Promise<string> {
-  const open = await openOf(sql, "crowd", CROWD_ROWS_PER_RUN);
+  // src7 (register 2026-12-27-src7-weather-more-stations-nbm-forward): the more-stations Weather record's rows (kind
+  // wx-more, Kalshi contracts like the crowd's) come after every crowd row, so their tickers take only the slots of the
+  // run's CROWD_TICKERS_PER_RUN that the crowd rows leave: a crowd grade is never delayed, and the step's time bound is
+  // unchanged (the same lists of 60, the same cap).
+  const { src7Params } = await import("@/lib/src7/params");
+  const open = [...(await openOf(sql, "crowd", CROWD_ROWS_PER_RUN)), ...(await openOf(sql, src7Params.more.kind, src7Params.more.gradeRows).catch(() => [] as Open[]))];
   if (!open.length) return "crowd graded 0";
   let done = 0;
   let voided = 0;
@@ -1407,6 +1412,8 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     "weather forward": () => import("@/lib/weather-forward.server").then((m) => m.collectWeatherForward()),
     // bp4: the settlement-day Weather record (register 2026-12-26-bp4-weather-settlement-day-forward): store only.
     "weather settlement day": () => collectSettlementDay(sql),
+    // src7: the more-stations Weather record (register 2026-12-27-src7-weather-more-stations-nbm-forward): off until its dry read.
+    "weather more": async () => (await import("@/lib/src7/write.server")).collectWeatherMore(sql),
     "props book": async () => (await import("@/lib/props-book-line.server")).collectPropsBookLine(sql),
     "nfl desk": async () => (await import("@/lib/nfl-data.server")).collectNflDesk(sql),
     // Other sports tab (2026-12-07): the NHL week and forward record 2026-12-07-sports-exchange-favourites-forward. One

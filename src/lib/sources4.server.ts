@@ -27,6 +27,7 @@ import { politeRequest } from "./polite-fetch.ts";
 import { readSecret } from "./outside/keyed-sources.ts";
 import { NBM_BUCKET, NBM_WINDOW, nbmFileUrl, nextRange, type Probe } from "./outside/nbm-text.ts";
 import { STATIONS } from "./outside/nws.ts";
+import { BLOCK_BYTES, wholeBlock } from "./bp5/nbm-read.server.ts";
 import { lagRuleKnownAt, type KnownBasis, type Reading, type SeriesSpec } from "./store/pit.ts";
 import { keyHealth, personalSources, PERSONAL_SENTENCE, s4ById, S4_SOURCES, type KeyHealth } from "./sources4/catalog.ts";
 import {
@@ -424,6 +425,65 @@ export async function loadFundingBackfill(venue: "deribit" | "hyperliquid" | "kr
 export type NbpRow = NbpStation & { offset: number | null; file: string };
 const NBP_MAX_RANGES = 80;
 const RAW_FETCH: typeof fetch = (...a: Parameters<typeof fetch>) => fetch(...a);
+/**
+ * The station blocks of one NBP bulletin, found with the caller's byte-range reader (src7, register
+ * 2026-12-27-src7-s4-nbm-percentiles-input-amendment). The kept offset is tried first (a 24 KB window), then a binary
+ * search of small ranges (outside/nbm-text.ts nextRange). A block is kept only whole: bp6's wholeBlock (the next
+ * station's header follows it in the range, or the range reaches the file's end); otherwise, once the header's offset is
+ * known, BLOCK_BYTES are read from it, one more range under the same cap. Before src7 the reader kept text.slice(header)
+ * to the range's end, so a header found in the last ~3.7 KB of a range was cut before its TXN rows and the station was
+ * never kept (bp6, research/bp6/audit.md section 1). Pure apart from `range`.
+ */
+export async function nbpBlocks(range: (from: number, to: number) => Promise<string | null>, size: number, ids: readonly string[], old: ReadonlyArray<{ id: string; offset: number | null }>, opts: { maxRanges: number; deadline: number; now?: () => number }): Promise<Array<NbpStation & { offset: number | null }>> {
+  const now = opts.now ?? Date.now;
+  const probes: Probe[] = [];
+  const rows: Array<NbpStation & { offset: number | null }> = [];
+  let used = 0;
+  for (const id of ids) {
+    let block: string | null = null;
+    let offset: number | null = null;
+    const guess = old.find((r) => r.id === id)?.offset;
+    if (guess != null && used < opts.maxRanges) {
+      used++;
+      const from = Math.max(0, guess - 12_000);
+      const text = await range(from, Math.min(size - 1, guess + 12_000));
+      const hs = text ? nbpHeadersIn(text) : [];
+      const h = hs.find((x) => x.id === id);
+      if (text && h) {
+        offset = from + h.at;
+        block = wholeBlock(text, h.at, from, size);
+      } else for (const x of hs) probes.push({ at: from + x.at, id: x.id });
+    }
+    while (!block && offset == null && used < opts.maxRanges && now() < opts.deadline) {
+      const r = nextRange(id, probes, size);
+      if ("found" in r) {
+        offset = r.found;
+        break;
+      }
+      used++;
+      const text = await range(r.from, r.to);
+      if (!text) break;
+      const hs = nbpHeadersIn(text);
+      for (const x of hs) probes.push({ at: r.from + x.at, id: x.id });
+      const h = hs.find((x) => x.id === id);
+      if (h) {
+        offset = r.from + h.at;
+        block = wholeBlock(text, h.at, r.from, size);
+      } else if (r.to - r.from > NBM_WINDOW + 1 || !hs.length) break;
+    }
+    // The header is located but no range held the whole block: read the block from its header.
+    if (!block && offset != null && used < opts.maxRanges && now() < opts.deadline) {
+      used++;
+      const text = await range(offset, Math.min(size - 1, offset + BLOCK_BYTES - 1));
+      const h = text ? nbpHeadersIn(text).find((x) => x.id === id && x.at === 0) : null;
+      if (text && h) block = wholeBlock(text, 0, offset, size) ?? text;
+    }
+    const parsed = block ? parseNbpBlock(block, id) : null;
+    if (parsed) rows.push({ ...parsed, offset });
+  }
+  return rows;
+}
+
 export async function loadNbp(deps: S4Deps = {}): Promise<View<NbpRow>> {
   const at = deps.now ?? Date.now();
   const host = new URL(NBM_BUCKET).host;
@@ -450,48 +510,9 @@ export async function loadNbp(deps: S4Deps = {}): Promise<View<NbpRow>> {
       };
       // Each cycle's file lists the same stations in the same order at nearly the same offsets: the kept offset is
       // tried first (one small range), then a binary search of small ranges, as the NBS reader does.
-      const probes: Probe[] = [];
-      const rows: NbpRow[] = [];
-      let used = 0;
-      for (const id of ids) {
-        let block: string | null = null;
-        let offset: number | null = null;
-        const guess = old.find((r) => r.id === id)?.offset;
-        if (guess != null && used < NBP_MAX_RANGES) {
-          used++;
-          const from = Math.max(0, guess - 12_000);
-          const text = await range(from, Math.min(file.size - 1, guess + 12_000));
-          const hs = text ? nbpHeadersIn(text) : [];
-          const h = hs.find((x) => x.id === id);
-          if (text && h) {
-            offset = from + h.at;
-            block = text.slice(h.at);
-          } else for (const x of hs) probes.push({ at: from + x.at, id: x.id });
-        }
-        while (!block && used < NBP_MAX_RANGES && Date.now() < deadline) {
-          const r = nextRange(id, probes, file.size);
-          used++;
-          if ("found" in r) {
-            const text = await range(r.found, Math.min(file.size - 1, r.found + 4000));
-            if (text) {
-              offset = r.found;
-              block = text;
-            }
-            break;
-          }
-          const text = await range(r.from, r.to);
-          if (!text) break;
-          const hs = nbpHeadersIn(text);
-          for (const x of hs) probes.push({ at: r.from + x.at, id: x.id });
-          const h = hs.find((x) => x.id === id);
-          if (h) {
-            offset = r.from + h.at;
-            block = text.slice(h.at);
-          } else if (r.to - r.from > NBM_WINDOW + 1 || !hs.length) break;
-        }
-        const parsed = block ? parseNbpBlock(block, id) : null;
-        if (parsed) rows.push({ ...parsed, offset, file: file.key });
-      }
+      // src7 (register 2026-12-27-src7-s4-nbm-percentiles-input-amendment): the search is nbpBlocks (above loadNbp), which keeps a
+      // station's block only whole (bp6's wholeBlock) and otherwise reads BLOCK_BYTES from the located header.
+      const rows: NbpRow[] = (await nbpBlocks(range, file.size, ids, old, { maxRanges: NBP_MAX_RANGES, deadline })).map((r) => ({ ...r, file: file!.key }));
       if (!rows.length) return null;
       // A station not reached this run keeps its last bulletin (each row names its own cycle and file).
       for (const o of old) if (!rows.some((x) => x.id === o.id)) rows.push(o);
