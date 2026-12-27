@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-27",
+    title: "Models, round 9: the global temperature card gets a year-to-date reading from stored feeds, and a check that shows which Weather challenger spoke on each row and why",
+    changes: [
+      { kind: "model", text: "The global temperature card now shows how the year stands on NASA's own series against the record year, from figures the site already keeps, with the months NASA has not published yet estimated from Copernicus daily data and labelled as an estimate." },
+      { kind: "model", text: "A price-free chance of our own for the yearly global temperature question is now recorded every day, so it can be judged against the price; it is written only when the question settles on NASA's figures." },
+    ],
+  },
+  {
+    date: "2026-12-27",
     title: "Learning engine, round 3: closing line value on every contract, a skeptic gate that holds all 14 engine proposals, and honest edge labels (0 proven)",
     changes: [
       { kind: "feature", text: "The learning engine now measures closing line value on every contract it can see a close for (the last stored price before kickoff or the station's local midnight), for our own chance and each registered challenger, so the owner can see whether the market moved toward or away from our numbers before the event; it never changes a shown chance." },
