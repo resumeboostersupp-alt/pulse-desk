@@ -11,6 +11,7 @@
 // MAX_ANSWER_BYTES). The raw text is never stored. The Actions job computes the registered features and posts them back
 // (storeBatch). Pass 1 reads filings from 2018 on, company by company; pass 2 then reads 2001 to 2018.
 import { gzipSync } from "node:zlib";
+import { HISTORY_VERSION, cleanHistory, type HistoryRow } from "./history.ts";
 import { PASS1_FROM, PASS2_FROM, PASS2_TO, VERSION, digestQueue, olderPages, type QueueRow } from "./define.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
@@ -25,6 +26,13 @@ export const SIZE_CAP_BYTES = 400 * 1024 * 1024;
 /** A served document whose features have not come back after this long is served again (at most three times). */
 const RESERVE_MS = 2 * 3600_000;
 const FACTS_AGAIN_MS = 90 * 86_400_000;
+/**
+ * buys2 (2026-12-27): a company's filing list used to be read once and never again, so no 10-Q or 10-K filed after that
+ * day ever entered the store. Lists are now read again when this old: one request a company a week, and its figures are
+ * read again when the list holds a new 10-Q or 10-K.
+ */
+export const LISTS_AGAIN_MS = 7 * 86_400_000;
+export const HISTORY_CAP_BYTES = 150 * 1024 * 1024;
 /** Companies a facts call may take (lists plus facts is two or three requests each at 2 a second: about 40 in 50 s). */
 export const FACTS_PER_CALL = 40;
 const TABLES = ["filing_companies", "filing_queue", "filing_features", "filing_sections", "filing_changes", "filing_events"];
@@ -150,6 +158,20 @@ async function readLists(ctx: Ctx, cik: string, pass: 1 | 2): Promise<{ rows: nu
     if (page) rows += await insertQueue(ctx.sql, digestQueue(cik, page, from, to), pass);
   }
   return { rows, requests, ok: true };
+}
+
+/** Reads the newest page of a company's list again and queues what is new. Returns the new rows, or null when it could not be read. */
+async function refreshList(ctx: Ctx, cik: string): Promise<{ rows: number; periodic: number } | null> {
+  await ctx.pace();
+  const main = await ctx.json(`https://data.sec.gov/submissions/CIK${cik10(cik)}.json`);
+  if (!main) return null;
+  const { keepFilings } = await import("../history/sec-filings.server.ts");
+  await keepFilings(ctx.sql, cikPlain(cik), main).catch(() => 0);
+  const all = digestQueue(cik, main, PASS1_FROM);
+  const had = new Set((await ctx.sql<{ accession: string }>`select accession from filing_queue where cik = ${cik}`).map((r) => r.accession));
+  const fresh = all.filter((r) => !had.has(r.accession));
+  const rows = await insertQueue(ctx.sql, fresh, 1);
+  return { rows, periodic: fresh.filter((r) => r.kind === "periodic").length };
 }
 
 export type ServedDoc = {
@@ -293,7 +315,8 @@ export async function serveDocs(sql: Sql, deps: Deps = {}, only?: readonly strin
   return { ran: true, served, requests, bytes: body.length, stop, refused: isRefused, body };
 }
 
-export type FactsLine = { cik: string; symbol: string | null; compact: unknown; filings: Array<{ accession: string; form: string; filed: string; accepted_at: string | null; report_date: string | null }> };
+/** `history`: the job also computes the company's figures day by day (src/lib/filings/history.ts) and posts them back. */
+export type FactsLine = { cik: string; symbol: string | null; history?: true; compact: unknown; filings: Array<{ accession: string; form: string; filed: string; accepted_at: string | null; report_date: string | null }> };
 
 /**
  * One call of the facts route: compact XBRL facts, one companyfacts read a company, newest need first.
@@ -320,17 +343,25 @@ export async function serveFacts(sql: Sql, deps: Deps = {}): Promise<DocsAnswer>
   let bytes = 0;
   let requests = 0;
   let listed = 0;
+  let refreshed = 0;
+  let newer = 0;
   let stop = "";
   let isRefused = false;
   const ctx: Ctx = { sql, now, text: deps.text ?? defaultText, json: async (u) => (requests++, json(u)), pace };
   try {
     await enroll(sql);
     // A company with no lists and pass 1 marked done had its lists fail in the docs pass: nothing to map facts to.
-    const due = await sql<{ cik: string; symbol: string | null; listed: boolean }>`
-      select cik, symbol, lists1_at is not null as listed from filing_companies
-      where (facts_at is null or facts_at < ${new Date(now - FACTS_AGAIN_MS).toISOString()}::timestamptz)
-        and not (lists1_at is null and pass1_done)
-      order by facts_at nulls first, (lists1_at is null), cik limit ${FACTS_PER_CALL}`;
+    const history = await historyOpen(sql);
+    const factsOld = new Date(now - FACTS_AGAIN_MS).toISOString();
+    const listsOld = new Date(now - LISTS_AGAIN_MS).toISOString();
+    // First companies never read, then lists a week old (oldest first), then (switch on) figures back to 2009 not yet held.
+    const due = await sql<{ cik: string; symbol: string | null; listed: boolean; stale: boolean; facts: boolean }>`
+      select c.cik, c.symbol, c.lists1_at is not null as listed, coalesce(c.lists1_at < ${listsOld}::timestamptz, false) as stale,
+        (c.facts_at is null or c.facts_at < ${factsOld}::timestamptz or (${history} and c.facts_status = 'ok' and h.cik is null)) as facts
+      from filing_companies c left join filing_history h on h.cik = c.cik
+      where (c.facts_at is null or c.facts_at < ${factsOld}::timestamptz or c.lists1_at < ${listsOld}::timestamptz or (${history} and c.facts_status = 'ok' and h.cik is null))
+        and not (c.lists1_at is null and c.pass1_done)
+      order by (c.facts_at is not null), (c.lists1_at is null), coalesce(c.lists1_at >= ${listsOld}::timestamptz, true), c.lists1_at, c.cik limit ${FACTS_PER_CALL}`;
     for (const c of due) {
       if (Date.now() >= until - 5_000 || bytes >= MAX_ANSWER_BYTES * 3) break;
       if (!c.listed) {
@@ -343,6 +374,19 @@ export async function serveFacts(sql: Sql, deps: Deps = {}): Promise<DocsAnswer>
           continue;
         }
         if (Date.now() >= until - 5_000) break;
+      } else if (c.stale) {
+        const got = await refreshList(ctx, c.cik);
+        refreshed++;
+        await sql`update filing_companies set lists1_at = now() where cik = ${c.cik}`;
+        // New papers are due again in the docs pass, which passes over a company marked done.
+        if (got?.rows) await sql`update filing_companies set pass1_done = false where cik = ${c.cik}`;
+        if (got?.periodic) newer++;
+        if (!c.facts && !got?.periodic) continue;
+        if (Date.now() >= until - 5_000) {
+          // The list now reads as fresh: mark the figures as still to read, so the next call takes them.
+          await sql`update filing_companies set facts_at = null where cik = ${c.cik}`;
+          break;
+        }
       }
       await pace();
       requests++;
@@ -351,11 +395,11 @@ export async function serveFacts(sql: Sql, deps: Deps = {}): Promise<DocsAnswer>
       await sql`update filing_companies set facts_at = now(), facts_status = ${compact && Object.keys(compact).length ? "ok" : "none"} where cik = ${c.cik}`;
       if (!compact || !Object.keys(compact).length) continue;
       const filings = await sql<{ accession: string; form: string; filed: unknown; accepted_at: unknown; report_date: unknown }>`select accession, form, filed, accepted_at, report_date from filing_queue where cik = ${c.cik} and kind = 'periodic' order by filed`;
-      const line = JSON.stringify({ cik: c.cik, symbol: c.symbol, compact, filings: filings.map((f) => ({ accession: f.accession, form: f.form, filed: day(f.filed), accepted_at: iso(f.accepted_at), report_date: f.report_date ? day(f.report_date) : null })) } satisfies FactsLine);
+      const line = JSON.stringify({ cik: c.cik, symbol: c.symbol, ...(history ? { history: true as const } : {}), compact, filings: filings.map((f) => ({ accession: f.accession, form: f.form, filed: day(f.filed), accepted_at: iso(f.accepted_at), report_date: f.report_date ? day(f.report_date) : null })) } satisfies FactsLine);
       lines.push(line);
       bytes += line.length;
     }
-    stop = `${bytes >= MAX_ANSWER_BYTES * 3 ? "answer size" : due.length ? "out of time or list done" : "no company due"}${listed ? ` (lists read first for ${listed} companies)` : ""}`;
+    stop = `${bytes >= MAX_ANSWER_BYTES * 3 ? "answer size" : due.length ? "out of time or list done" : "no company due"}${listed ? ` (lists read first for ${listed} companies)` : ""}${refreshed ? ` (lists read again for ${refreshed}, ${newer} with a new 10-Q or 10-K)` : ""}`;
   } catch (e) {
     const r = await refused(sql, now, e);
     if (r) {
@@ -379,6 +423,8 @@ export type StoreBatch = {
   sections: Array<{ accession: string; section: string; words: number; sentences: number; sha: string }>;
   changes: Array<{ accession: string; section: string; prior: string; shareNew: number | null; added: string[]; removed: string[] }>;
   events: Array<{ accession: string; arm: string; cik: string; entry_session: string | null; quote: string | null }>;
+  /** Figures day by day (src/lib/filings/history.ts), stored only while the filings-history switch is on. */
+  history: Array<{ cik: string; rows: HistoryRow[] }>;
 };
 
 const ACC = /^\d{10}-\d{2}-\d{6}$/;
@@ -404,6 +450,10 @@ export function cleanBatch(raw: unknown): StoreBatch | null {
     sections: arr<StoreBatch["sections"][number]>(b.sections).filter((x) => ACC.test(String(x?.accession)) && SECTIONS.has(String(x.section)) && Number.isInteger(x.words) && Number.isInteger(x.sentences)).map((x) => ({ accession: x.accession, section: x.section, words: x.words, sentences: x.sentences, sha: clip(x.sha, 64) })),
     changes: arr<StoreBatch["changes"][number]>(b.changes).filter((x) => ACC.test(String(x?.accession)) && ACC.test(String(x?.prior)) && SECTIONS.has(String(x.section))).map((x) => ({ accession: x.accession, section: x.section, prior: x.prior, shareNew: num(x.shareNew), added: arr<string>(x.added).slice(0, 5).map((s) => clip(s, 600)), removed: arr<string>(x.removed).slice(0, 5).map((s) => clip(s, 600)) })),
     events: arr<StoreBatch["events"][number]>(b.events).filter((x) => ACC.test(String(x?.accession)) && ARMS.has(String(x.arm)) && /^\d{1,10}$/.test(String(x?.cik))).map((x) => ({ accession: x.accession, arm: x.arm, cik: String(Number(x.cik)), entry_session: DAYRX.test(String(x.entry_session)) ? String(x.entry_session) : null, quote: x.quote ? clip(x.quote, 600) : null })),
+    history: arr<{ cik: string; v: string; rows: unknown }>(b.history).filter((x) => /^\d{1,10}$/.test(String(x?.cik)) && x.v === HISTORY_VERSION).flatMap((x) => {
+      const rows = cleanHistory(x.rows);
+      return rows?.length ? [{ cik: String(Number(x.cik)), rows }] : [];
+    }),
   };
   return out;
 }
@@ -451,7 +501,51 @@ export async function storeBatch(sql: Sql, b: StoreBatch): Promise<Record<string
         [j(b.docs)],
       ))
     : 0;
-  return { features, sections, changes, events, docs };
+  let history = 0;
+  if (b.history.length && (await historyOpen(sql)))
+    for (const h of b.history) {
+      await sql`
+        insert into filing_history (cik, version, days, first_day, last_day, rows, read_at)
+        values (${h.cik}, ${HISTORY_VERSION}, ${h.rows.length}, ${h.rows[0][0]}::date, ${h.rows[h.rows.length - 1][0]}::date, ${j(h.rows)}::jsonb, now())
+        on conflict (cik) do update set version = excluded.version, days = excluded.days, first_day = excluded.first_day, last_day = excluded.last_day, rows = excluded.rows, read_at = now()`;
+      history++;
+    }
+  return { features, sections, changes, events, docs, ...(history ? { history } : {}) };
+}
+
+// ---------------------------------------------------------------- figures back to 2009 (buys2)
+
+/** Whether the job should compute and send figures day by day: the owner's switch, and room under the table's own cap. */
+async function historyOpen(sql: Sql): Promise<boolean> {
+  const { readSwitch } = await import("../history/switches.ts");
+  if (!(await readSwitch(sql, "filings-history"))) return false;
+  const [s] = await sql<{ b: number }>`select pg_total_relation_size('filing_history'::regclass)::float8 as b`;
+  return Number(s?.b ?? 0) <= HISTORY_CAP_BYTES;
+}
+
+/** What switching the history on would ask, and where it stands. Asks no outside host and writes nothing. */
+export async function historyDry(sql: Sql): Promise<Record<string, unknown>> {
+  const { readSwitch } = await import("../history/switches.ts");
+  const [n] = await sql<{ due: number; held: number; days: number; first: unknown; last: unknown; bytes: number }>`
+    select (select count(*) from filing_companies c where c.facts_status = 'ok' and not exists (select 1 from filing_history h where h.cik = c.cik))::int as due,
+      (select count(*) from filing_history)::int as held, (select coalesce(sum(days), 0) from filing_history)::int as days,
+      (select min(first_day) from filing_history) as first, (select max(last_day) from filing_history) as last, pg_total_relation_size('filing_history'::regclass)::float8 as bytes`;
+  const due = Number(n?.due ?? 0);
+  return {
+    on: await readSwitch(sql, "filings-history"), readerOn: await readSwitch(sql, "filings"), requestsLeft: due, companiesHeld: Number(n?.held ?? 0), companyDays: Number(n?.days ?? 0),
+    from: n?.first ? day(n.first) : null, to: n?.last ? day(n.last) : null, bytes: Number(n?.bytes ?? 0), capBytes: HISTORY_CAP_BYTES,
+    halfHoursLeft: Math.ceil(due / FACTS_PER_CALL),
+  };
+}
+
+export const HISTORY_EXPORT_COMPANIES = 500;
+/** One part of the history export: gzipped JSON lines, a company a line, in CIK order; null past the end. */
+export async function historyPart(sql: Sql, part: number): Promise<Buffer | null> {
+  const rows = await sql<{ cik: string; symbol: string | null; version: string; rows: unknown }>`
+    select h.cik, c.symbol, h.version, h.rows from filing_history h left join filing_companies c on c.cik = h.cik
+    order by h.cik offset ${part * HISTORY_EXPORT_COMPANIES} limit ${HISTORY_EXPORT_COMPANIES}`;
+  if (!rows.length) return null;
+  return gzipSync(Buffer.from(rows.map((r) => JSON.stringify({ cik: r.cik, symbol: r.symbol, v: r.version, rows: asJson(r.rows) })).join("\n") + "\n", "utf8"));
 }
 
 // ---------------------------------------------------------------- status and export

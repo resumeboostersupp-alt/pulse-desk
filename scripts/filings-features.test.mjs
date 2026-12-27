@@ -21,7 +21,7 @@ const DOCS = [
   { accession: "0000001234-25-000011", cik: "1234", symbol: "ACME", form: "8-K", kind: "pr", filed: "2025-02-20", accepted_at: "2025-02-20T21:05:00.000Z", report_date: null, items: "2.02,9.01", doc: "ex99.htm", text: "Acme raised its full-year revenue guidance to $50 million." },
   { accession: "0000001234-25-000012", cik: "1234", symbol: "ACME", form: "NT 10-Q", kind: "event", filed: "2025-05-12", accepted_at: "2025-05-12T20:00:00.000Z", report_date: null, items: "", doc: null, text: null },
 ];
-const FACTS = { cik: "1234", symbol: "ACME", compact: { assets: { Assets: [["", "2023-12-31", 1000, "0000001234-24-000005", "2024-02-21"], ["", "2024-12-31", 1200, "0000001234-25-000010", "2025-02-20"]] } }, filings: [{ accession: "0000001234-25-000010", form: "10-K", filed: "2025-02-20", accepted_at: "2025-02-20T21:31:00.000Z", report_date: "2024-12-31" }] };
+const FACTS = { cik: "1234", symbol: "ACME", history: true, compact: { assets: { Assets: [["", "2023-12-31", 1000, "0000001234-24-000005", "2024-02-21"], ["", "2024-12-31", 1200, "0000001234-25-000010", "2025-02-20"]] } }, filings: [{ accession: "0000001234-25-000010", form: "10-K", filed: "2025-02-20", accepted_at: "2025-02-20T21:31:00.000Z", report_date: "2024-12-31" }] };
 
 test("the job: facts, documents, the year-earlier match, events and changes are posted back", async () => {
   const posted = [];
@@ -58,6 +58,8 @@ test("the job: facts, documents, the year-earlier match, events and changes are 
   assert.equal(code, 0);
   const all = (k) => posted.flatMap((b) => b[k]);
   assert.ok(posted.every((b) => b.version === "fl1"));
+  // buys2: the figures day by day, in the fh1 shape, because the site asked for them
+  assert.deepEqual(all("history").map((h) => [h.cik, h.v, h.rows.map((r) => r[0])]), [["1234", "fh1", ["2025-02-20"]]]);
   const feats = all("features");
   const xb = feats.find((f) => f.accession === "0000001234-25-000010" && "asset_growth" in f.f);
   assert.ok(xb && Math.abs(xb.f.asset_growth - 0.2) < 1e-9, "the XBRL measure at the filing");

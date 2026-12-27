@@ -1,5 +1,5 @@
 // buys2 (2026-12-27): the store reads its run needs, once each: the learn export (catalysts5=status, part), the filings
-// export (filings=status, export) and the as-filed revenue rows (revgrowth=rows). Site routes only, store reads only; no
+// export (filings=status, export, history) and the as-filed revenue rows (revgrowth=rows). Site routes only, store reads only; no
 // market-data or SEC host is asked. EVERY call waits for the database window (minutes :00 to :08 and :30 to :38 UTC).
 // A refusal (401, 403, 418, 429, 451) stops the run; it is never retried another way.
 //
@@ -25,7 +25,7 @@ async function main(dir) {
       if (w > 0) { console.log(`outside the window at ${new Date().toISOString()}: waiting ${Math.round(w / 1000)} s`); await sleep(w); }
       const res = await fetch(`${site}/api/jobs?${q}`, { headers: { Authorization: `Bearer ${secret}` }, signal: AbortSignal.timeout(180_000) }).catch((e) => ({ ok: false, status: String(e?.name ?? e) }));
       if (res.ok) return res;
-      if (res.status === 404 && endOn404) return null;
+      if ((res.status === 404 || (res.status === 400 && q.startsWith("filings=history"))) && endOn404) return null;
       console.log(`${q}: ${res.status} (try ${n})`);
       if ([401, 403, 418, 429, 451].includes(res.status)) break;
       await sleep(5_000 * n);
@@ -42,6 +42,10 @@ async function main(dir) {
   let fl = 0;
   for (; ; fl++) { const r = await get(`filings=export&part=${fl}`, true); if (!r) break; await save(`fl-${String(fl).padStart(4, "0")}.jsonl.gz`, r); }
   console.log(`${new Date().toISOString()} filings export: ${fl} parts`);
+  // figures back to 2009 (register 2026-12-27-buys2-history-source-addendum); none before that code is live and filled
+  let fh = 0;
+  for (; ; fh++) { const r = await get(`filings=history&part=${fh}`, true); if (!r) break; await save(`fh-${String(fh).padStart(4, "0")}.jsonl.gz`, r); }
+  console.log(`${new Date().toISOString()} figures back to 2009: ${fh} parts`);
   let rg = 0;
   for (; ; rg++) { const r = await get(`revgrowth=rows&part=${rg}`, true); if (!r) break; await save(`rg-${String(rg).padStart(2, "0")}.json.gz`, r); }
   console.log(`${new Date().toISOString()} revenue rows: ${rg} groups`);
