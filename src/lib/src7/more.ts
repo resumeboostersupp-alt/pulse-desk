@@ -36,7 +36,7 @@ export function moreRows(board: WeatherCity[], nbmKept: NbmKept, writeAt: number
         rows.push([P.kind, row.ticker, day, new Date(Date.parse(row.closes!) + P.dueAfterCloseMs).toISOString(), row.crowd, JSON.stringify({
           group: P.group, title: `${city.place} ${city.kind}, ${forecast.day}`, label: row.label, station: city.station, series: city.series, kind: city.kind,
           ours: row.ours, oursRaw: row.oursRaw ?? null, correctedBy: city.shift != null ? "cli-store" : null,
-          forecastAt: city.inputs?.forecastAt ?? null, correctionAt: city.inputs?.correctionAt ?? null,
+          forecastAt: city.inputs?.forecastAt ?? null, correctionAt: city.inputs?.correctionAt ?? null, correctionDays: city.inputs?.correctionDays ?? null,
           hoursLeft: Math.round((Date.parse(row.closes!) - writeAt) / 3600000), oneWinner: true, priceAt: city.readAt ?? null,
           ...nf, src7V: P.version,
         })]);

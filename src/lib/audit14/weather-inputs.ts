@@ -16,6 +16,8 @@
 // stops the board asking that host for COOL_MS (kept copies meanwhile): it never asks harder after a refusal. The
 // model, its spread and its correction rule are unchanged. Pure: the clock, the store and the reads are passed in.
 
+import type { CorrectionDays } from "../bp11/correction.ts";
+
 export type Kept<T> = { at: number; value: T };
 
 /** How long each input is used without asking again, and how long a kept copy may stand in for a failed read. */
@@ -85,7 +87,7 @@ export async function keptRead<T>(
 
 /** The board's kept inputs, one kv row: per series, the three inputs; per host, until when it is left alone. */
 export type BoardInputs = {
-  cities: Record<string, { forecast?: Kept<Record<string, number[]>>; misses?: Kept<number[]>; events?: Kept<string[]>; /** The Weather Service's figure, by station day. */ nws?: Record<string, Kept<number>> }>;
+  cities: Record<string, { forecast?: Kept<Record<string, number[]>>; misses?: Kept<number[]>; /** bp11: where the kept misses' days came from, stamped with their read time. */ missDays?: Kept<CorrectionDays>; events?: Kept<string[]>; /** The Weather Service's figure, by station day. */ nws?: Record<string, Kept<number>> }>;
   cool: Record<string, number>;
 };
 
@@ -108,6 +110,7 @@ export function reviveInputs(raw: unknown): BoardInputs {
       const v: BoardInputs["cities"][string] = {};
       if (kept(city.forecast) && typeof city.forecast.value === "object") v.forecast = city.forecast as Kept<Record<string, number[]>>;
       if (kept(city.misses) && Array.isArray(city.misses.value)) v.misses = city.misses as Kept<number[]>;
+      if (kept(city.missDays) && typeof city.missDays.value === "object") v.missDays = city.missDays as Kept<CorrectionDays>;
       if (kept(city.events) && Array.isArray(city.events.value)) v.events = city.events as Kept<string[]>;
       if (city.nws && typeof city.nws === "object") {
         const byDay = Object.entries(city.nws as Record<string, unknown>).filter((e): e is [string, Kept<number>] => kept(e[1]) && fin((e[1] as Kept<unknown>).value));

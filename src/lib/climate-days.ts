@@ -16,7 +16,8 @@
 import type { Amount, CliDetail } from "./outside/nws-climate.ts";
 import type { NceiDay } from "./outside/ncei-daily.ts";
 
-export type ClimateSource = "cli" | "ncei";
+/** acis: bp11, only while kv climate-acis-correction is on; rows of climate_acis, never stored in climate_reports. */
+export type ClimateSource = "cli" | "ncei" | "acis";
 
 /** One station-day from one source, as stored in climate_reports. Precipitation in inches; a trace is 0 with `trace`. */
 export type ClimateRow = {
@@ -129,25 +130,28 @@ export function replaces(next: ClimateRow, kept: ClimateRow): boolean {
 
 /**
  * One winning reading per day: the climate report when the store has one (final before preliminary, then the latest
- * issue), else NOAA's daily summary. Only days in [from, to] when given.
+ * issue), else an ACIS day when the caller passed any (bp11/correction.ts), else NOAA's daily summary. Only days in [from, to] when given.
  */
 export function mergeDays(rows: ClimateRow[], from: string | null = null, to: string | null = null): Map<string, ClimateDay> {
   const cli = new Map<string, ClimateRow>();
   const ncei = new Map<string, ClimateRow>();
+  const acis = new Map<string, ClimateRow>();
   for (const r of rows) {
     if ((from && r.day < from) || (to && r.day > to)) continue;
     if (r.source === "ncei") { ncei.set(r.day, r); continue; }
+    if (r.source === "acis") { acis.set(r.day, r); continue; }
     const kept = cli.get(r.day);
     if (!kept || replaces(r, kept)) cli.set(r.day, r);
   }
   const out = new Map<string, ClimateDay>();
-  for (const day of [...new Set([...cli.keys(), ...ncei.keys()])].sort()) {
+  for (const day of [...new Set([...cli.keys(), ...acis.keys(), ...ncei.keys()])].sort()) {
     const c = cli.get(day);
     const n = ncei.get(day);
     if (c) {
       const differs = n && ((n.high != null && c.high != null && n.high !== c.high) || (n.low != null && c.low != null && n.low !== c.low));
       out.set(day, { day, high: c.high, low: c.low, source: "cli", final: c.final, issuedAt: c.issuedAt, nceiDiffers: differs ? { high: n!.high, low: n!.low } : null });
-    } else if (n) out.set(day, { day, high: n.high, low: n.low, source: "ncei", final: true, issuedAt: null, nceiDiffers: null });
+    } else if (acis.has(day)) out.set(day, { day, high: acis.get(day)!.high, low: acis.get(day)!.low, source: "acis", final: true, issuedAt: null, nceiDiffers: null });
+    else if (n) out.set(day, { day, high: n.high, low: n.low, source: "ncei", final: true, issuedAt: null, nceiDiffers: null });
   }
   return out;
 }
@@ -169,8 +173,10 @@ export function nceiGap(wanted: string[], have: Set<string>, oldestListedDay: st
 }
 
 /** Counts of the sources behind a set of days, for the card's wording. */
-export function sourceCounts(days: ClimateDay[]): { cli: number; ncei: number; preliminary: number; differs: number } {
+export function sourceCounts(days: ClimateDay[]): { cli: number; ncei: number; preliminary: number; differs: number; acis?: number } {
+  const acis = days.filter((d) => d.source === "acis").length;
   return {
+    ...(acis ? { acis } : {}),
     cli: days.filter((d) => d.source === "cli").length,
     ncei: days.filter((d) => d.source === "ncei").length,
     preliminary: days.filter((d) => d.source === "cli" && !d.final).length,
@@ -179,9 +185,10 @@ export function sourceCounts(days: ClimateDay[]): { cli: number; ncei: number; p
 }
 
 /** One plain sentence on where a run of days came from; null when every day is a final climate report. */
-export function sourceWords(c: { cli: number; ncei: number; preliminary: number; differs: number }): string | null {
+export function sourceWords(c: { cli: number; ncei: number; preliminary: number; differs: number; acis?: number }): string | null {
   const parts: string[] = [];
-  if (c.ncei) parts.push(`${c.ncei} of these days ${c.ncei === 1 ? "comes" : "come"} from NOAA's daily summaries, the rest from the climate reports`);
+  if (c.acis) parts.push(`${c.acis} of these days ${c.acis === 1 ? "comes" : "come"} from the NOAA regional climate centers (ACIS), an archive of the same station reports`);
+  if (c.ncei) parts.push(`${c.ncei} of these days ${c.ncei === 1 ? "comes" : "come"} from NOAA's daily summaries, the rest from the climate reports${c.acis ? " or ACIS" : ""}`);
   if (c.preliminary) parts.push(`${c.preliminary} ${c.preliminary === 1 ? "report is" : "reports are"} still preliminary`);
   if (c.differs) parts.push(`on ${c.differs} ${c.differs === 1 ? "day" : "days"} NOAA's daily summary differs from the climate report, and the report (what contracts settle on) is used`);
   return parts.length ? `${parts.join("; ")}.` : null;
