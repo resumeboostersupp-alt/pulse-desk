@@ -63,6 +63,7 @@ export const JUDGE_FENCE: ReadonlyArray<{ field: string; group: string; register
   // algo4: two registered challengers that write on crowd rows but were missing here, so nothing watched them fall silent.
   { field: "oursRoleQ", group: "Props", registerId: "2026-12-27-bp8-props-role-questionable-forward", judgeOn: "2027-02-17" },
   { field: "oursGtemp", group: "Climate", registerId: "2026-12-26-models9-gtemp-ytd-forward", judgeOn: "2029-03-31" },
+  { field: "oursGtemp2", group: "Climate", registerId: "2026-12-27-models10-gtemp-rule-line-forward", judgeOn: "2029-03-31" },
   { field: "oursBook", group: "Props", registerId: "2026-12-26-bp3-props-book-forward", judgeOn: "2027-09-01" },
   { field: "oursBook2", group: "Props", registerId: "2026-12-26-bp3-props-book-v2-forward", judgeOn: "2027-09-01" },
   { field: "oursCount", group: "Props", registerId: "2026-12-26-bp3-props-count-forward", judgeOn: "2027-09-01" },
