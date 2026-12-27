@@ -19,6 +19,7 @@ import { EVERY_US_LISTING } from "@/lib/every-stock-data";
 import { bigMoveHolds, cleanBars, parseYahooDaily, quoteCheck, sourceTime, stillHeld, type BarEvents } from "@/lib/price-quality";
 import { keptPoint, type PointProps } from "@/lib/nws-points";
 import type { GtempFields, GtempYear } from "@/lib/models9/gtemp-ytd";
+import type { Gtemp2Fields } from "@/lib/models10/gtemp-rule";
 
 export type Quote = {
   id: string;
@@ -156,7 +157,7 @@ export type BoardCard = {
    * models9 (register 2026-12-26-models9-gtemp-ytd-forward, src/lib/models9/gtemp-ytd.ts): the yearly global
    * temperature card's own price-free chance per contract, written to the ledger only; no page shows the chance.
    */
-  gtemp?: { byTicker: Record<string, GtempFields> };
+  gtemp?: { byTicker: Record<string, GtempFields & Gtemp2Fields> };
 };
 /**
  * v1's fields (null oursRain when v1 is silent) and, weak7, rain-month-v2's (register
@@ -1679,13 +1680,14 @@ async function climateCards(opts: { temps: boolean } = { temps: true }): Promise
 }
 
 /** models9: the global temperature card's line and per-contract fields from the two kept copies (storeOnly reads). */
-async function gtempForEvent(eventId: string, markets: KalshiMarket[], now: number): Promise<{ line: string; byTicker: Record<string, GtempFields>; fig: GtempYear | string }> {
-  const [{ loadGistemp, loadEra5 }, G] = await Promise.all([import("@/lib/sources4.server"), import("@/lib/models9/gtemp-ytd")]);
+async function gtempForEvent(eventId: string, markets: KalshiMarket[], now: number): Promise<{ line: string; byTicker: Record<string, GtempFields & Gtemp2Fields>; fig: GtempYear | string }> {
+  const [{ loadGistemp, loadEra5 }, G, { gtempRuleFields }] = await Promise.all([import("@/lib/sources4.server"), import("@/lib/models9/gtemp-ytd"), import("@/lib/models10/gtemp-rule")]);
   const [gv, ev] = await Promise.all([loadGistemp({ storeOnly: true }), loadEra5({ storeOnly: true })]);
   const year = G.gtempYear(eventId);
-  const fig: GtempYear | string = year == null ? "the question names no year" : G.gtempYearFigure(year, gv.data?.rows ?? [], (ev.data?.rows ?? []).map((r) => ({ date: r.date, anomaly: r.anomaly })), now);
-  const byTicker: Record<string, GtempFields> = {};
-  for (const m of markets) if (m.ticker) byTicker[m.ticker] = G.gtempFields(m, fig);
+  const gistemp = gv.data?.rows ?? [];
+  const fig: GtempYear | string = year == null ? "the question names no year" : G.gtempYearFigure(year, gistemp, (ev.data?.rows ?? []).map((r) => ({ date: r.date, anomaly: r.anomaly })), now);
+  const byTicker: Record<string, GtempFields & Gtemp2Fields> = {};
+  for (const m of markets) if (m.ticker) byTicker[m.ticker] = { ...G.gtempFields(m, fig), ...gtempRuleFields(m, fig, gistemp) };
   return { line: G.gtempLine(fig), byTicker, fig };
 }
 
