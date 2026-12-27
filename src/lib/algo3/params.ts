@@ -8,7 +8,7 @@
 export const algo3Params = {
   version: "algo3-v1",
   /** The register's entry count at this build (research/register.json, with algo3's four entries). */
-  registerCount: 582,
+  registerCount: 584,
   /** The nightly summary's key for this slice's block (algo_nightly.summary->'algo3'). */
   summaryKey: "algo3",
 } as const;
