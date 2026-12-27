@@ -11773,6 +11773,126 @@
       "multipleTesting": "One new primary cell (family src7-2026-12-27), entered in the whole-register Benjamini-Hochberg step by its stagewise-ordering p (scripts/m6-register-fdr.mjs reads sequential cells).",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-27-src7-weather-more-stations-nbm-forward' (reads sequentialLedgerRead).",
       "entered": "2026-12-27 by the src7 builder, alone in its commit with its test-ledger row, before the code and before any row exists."
+    },
+    {
+      "id": "2026-12-27-algo3-clv-leads-weather-forward",
+      "registered": "2026-12-27",
+      "registeredAt": "2026-12-27T02:22Z",
+      "family": "algo3-2026-12-27",
+      "planItem": "algo3 brief item 1 (the learning engine, round 3 of 175; trader item TR1 closing line value, owner YES 2026-12-27, analysis only): register FIRST, expected answer first, sequential design allowed (bp7), the test that, if it passes, lets CLV serve as a faster leading indicator of our Brier gap. Written before any CLV figure was computed on any row.",
+      "claim": "FORWARD: on the Weather crowd rows, the sign of our own chance's closing line value in a cell (one station's contracts due on one UTC day (station-day)) agrees with the sign of our Brier gap to the price in that cell (ours closer to the outcome than the price at our write) more often than not, and often enough to be a leading indicator.",
+      "rule": "THE CLOSE (per group; store: estimates rows of kind 'crowd', the daily ledger write, which keeps the first write of each UTC day per contract): the start of a contract is Props and the other game groups (NFL, NBA): the kickoff, detail.kickoffAt of any crowd row of the same game (the ticker's second segment), else 14:00Z of the game date in that segment (before any kickoff of that US date); Weather (and Climate rows on a station's daily high or low): local standard midnight of the ticker's date at the station (the station table's standard offset, src/lib/weather-forward.ts); every other group: due_at. The start is never later than due_at. The close of a contract is the quoted of its last crowd row made strictly before its start; the open is the quoted of its first made crowd row (bp2's scoreboard row, the price at our write). A contract has a CLV only when its close row is a later row than its first row. CLV of a forecast f on that row: (close - open) x sign(f - open), in probability points (positive: the market moved toward f; 0 when f equals the open or the price did not move). Other stores that hold later prices (props-news, props-inj-late2, wx-sday rows) are not used: one store, one rule. UNIT: one station's contracts due on one UTC day (station-day), using only the unit's first rows that carry a CLV of ours; a unit needs at least 3 such rows. For each unit u: c_u = the mean CLV of ours; b_u = mean (price - y)^2 - mean (ours - y)^2 over the same rows (positive: ours closer to the outcome). A unit with c_u = 0 or b_u = 0 is a tie and left out. agree_u = 1 when sign(c_u) = sign(b_u), else 0; d_u = agree_u - 0.5.",
+      "why": "TR1 (focus-1225.md, owner 2026-12-27 'This algo needs to be an expert trader'): a forecaster who beats the closing line tends to beat the market on outcomes, and the close is known at the start of the event, before any grade, so a validated CLV reads a cell's promise days or weeks before its outcomes can. Whether that holds for OUR chance and these markets is not known; this entry tests it forward. Weather contracts are written at about 16Z the day before and at 00:08Z on the day (both before local midnight), so the close is usually the 00:08Z row and the open the 16Z row. What was seen before this entry: the ledger writer's code (one crowd row per contract per UTC day, the first write kept), the shape of a few stored rows of one Weather and two Props contracts (made_at, quoted, hoursLeft), and the engine's history evidence already in research/algo1 and research/algo2 audits. No CLV was computed on any row and no CLV was compared with any outcome before this entry.",
+      "expected": "EXPECTED ANSWER, written first: PASSES, at the second checkpoint (2027-02-10) more likely than the first; agreement 0.62 to 0.78 on 150 to 300 station-days; ties under 10% of units. The mean CLV of ours is below 0 at most stations (ours trails the price by 0.02 Brier, so the market moves away from ours more often than toward it), and most agreement comes from units where CLV is below 0 and ours is the further from the outcome. DID NOT PASS would mean the overnight move between the 16Z and 00Z writes carries little of the outcome. Medium confidence.",
+      "data": "Crowd rows of kind 'crowd' only. The CLV read selects subject, made_at, due_at, quoted and detail's group, ours, kickoffAt (and, descriptive only, the registered challenger fields) and never hit, outcome or graded_at; the agreement at a look joins the board read (bp2's first rows, graded yes or no, void left out) for ours only. Store only: no outside host.",
+      "test": "Cell: the Weather units of first crowd rows made at or after 2026-12-28T00:00Z, graded yes or no, due before the look's date minus 2 days. Statistic per look: mean d_u with t clustered by due UTC day (CR1), to z through the Student tail with G - 1 degrees of freedom (bp7 tToZ). Also reported with no verdict: the agreement share, units, ties, the mean CLV of ours per stat or station, the share of rows whose price moved between the open and the close.",
+      "passRule": "Sequential (bp7 seq-v1, design below, hash fixed at registration): PASSES at the first look whose units are at least minRows, whose z is at or over that look's O'Brien-Fleming-type boundary, and whose other bars hold: the agreement share at least 0.55, and above 0.5 in both halves of the due days (earlier half, later half); and the whole-register Benjamini-Hochberg adjusted p (q = 0.05) at most 0.05 with the stagewise-ordering p. CONTINUE below the boundary at an interim look (counts only said); DID NOT PASS at the final look below its boundary or with another bar unmet; TOO FEW TO TELL under minRows at the final look. Before each checkpoint date: counts only (units with a CLV, rows); the agreement on forward rows is never computed before a checkpoint.",
+      "sequential": {
+        "version": "seq-v1",
+        "alpha": 0.025,
+        "spending": "obf",
+        "plannedRows": 360,
+        "checkpoints": [
+          {
+            "date": "2027-01-20",
+            "rows": 120
+          },
+          {
+            "date": "2027-02-10",
+            "rows": 240
+          },
+          {
+            "date": "2027-03-03"
+          }
+        ],
+        "minRows": 100,
+        "statistic": "rows = units (station-days with at least 3 rows carrying a CLV); per unit d = agree - 0.5; mean d clustered by due UTC day (CR1), t to z through the Student tail with G - 1 df",
+        "hash": "7654dfdb38c75be7"
+      },
+      "display": "None. CLV never changes a shown chance, a pick, a verdict or a register entry. If this entry PASSES, the engine and builder rounds may use the group's CLV as a leading indicator only: a reading order and an attention input for cells and challengers, never a verdict (every entry is still judged only at its own judge date) and never an input to a chance.",
+      "kill": "The close rule, the unit, the tie rule, the minimum rows per unit, the bars and the sequential design never change for this entry; any change is a new registered version with its expected answer first.",
+      "costs": "None: one store read a night inside the database window, a summary block in the engine's nightly row.",
+      "multipleTesting": "One primary cell per entry (two entries, Weather and Props), each counted in the whole-register correction with its stagewise-ordering p (bp7).",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-27-algo3-clv-leads-weather-forward' (running).",
+      "entered": "2026-12-27 by the algo3 builder, alone in its commit with its test-ledger rows, before any CLV code and before any CLV figure exists."
+    },
+    {
+      "id": "2026-12-27-algo3-clv-leads-props-forward",
+      "registered": "2026-12-27",
+      "registeredAt": "2026-12-27T02:22Z",
+      "family": "algo3-2026-12-27",
+      "planItem": "algo3 brief item 1 (the learning engine, round 3 of 175; trader item TR1 closing line value, owner YES 2026-12-27, analysis only): register FIRST, expected answer first, sequential design allowed (bp7), the test that, if it passes, lets CLV serve as a faster leading indicator of our Brier gap. Written before any CLV figure was computed on any row.",
+      "claim": "FORWARD: on the Props crowd rows, the sign of our own chance's closing line value in a cell (one stat's contracts due on one UTC day (stat-day)) agrees with the sign of our Brier gap to the price in that cell (ours closer to the outcome than the price at our write) more often than not, and often enough to be a leading indicator.",
+      "rule": "THE CLOSE (per group; store: estimates rows of kind 'crowd', the daily ledger write, which keeps the first write of each UTC day per contract): the start of a contract is Props and the other game groups (NFL, NBA): the kickoff, detail.kickoffAt of any crowd row of the same game (the ticker's second segment), else 14:00Z of the game date in that segment (before any kickoff of that US date); Weather (and Climate rows on a station's daily high or low): local standard midnight of the ticker's date at the station (the station table's standard offset, src/lib/weather-forward.ts); every other group: due_at. The start is never later than due_at. The close of a contract is the quoted of its last crowd row made strictly before its start; the open is the quoted of its first made crowd row (bp2's scoreboard row, the price at our write). A contract has a CLV only when its close row is a later row than its first row. CLV of a forecast f on that row: (close - open) x sign(f - open), in probability points (positive: the market moved toward f; 0 when f equals the open or the price did not move). Other stores that hold later prices (props-news, props-inj-late2, wx-sday rows) are not used: one store, one rule. UNIT: one stat's contracts due on one UTC day (stat-day), using only the unit's first rows that carry a CLV of ours; a unit needs at least 5 such rows. For each unit u: c_u = the mean CLV of ours; b_u = mean (price - y)^2 - mean (ours - y)^2 over the same rows (positive: ours closer to the outcome). A unit with c_u = 0 or b_u = 0 is a tie and left out. agree_u = 1 when sign(c_u) = sign(b_u), else 0; d_u = agree_u - 0.5.",
+      "why": "TR1 (focus-1225.md, owner 2026-12-27 'This algo needs to be an expert trader'): a forecaster who beats the closing line tends to beat the market on outcomes, and the close is known at the start of the event, before any grade, so a validated CLV reads a cell's promise days or weeks before its outcomes can. Whether that holds for OUR chance and these markets is not known; this entry tests it forward. Props contracts are written once a day from listing to the game day's 00:08Z write, so the close is usually the game day's write (hours before kickoff) and the open the first listing day's. What was seen before this entry: the ledger writer's code (one crowd row per contract per UTC day, the first write kept), the shape of a few stored rows of one Weather and two Props contracts (made_at, quoted, hoursLeft), and the engine's history evidence already in research/algo1 and research/algo2 audits. No CLV was computed on any row and no CLV was compared with any outcome before this entry.",
+      "expected": "EXPECTED ANSWER, written first: CONTINUE at 2027-01-27, then DID NOT PASS or TOO FEW TO TELL at 2027-02-24: 20 to 45 stat-days (weeks 17-18 and the playoffs, fewer games each round), agreement 0.55 to 0.70, and ties common (many player markets do not move between daily writes). A PASS is possible only if the move toward kickoff is large on most slates. Low confidence. This entry is outside the props gate (no exam unit), so interim checkpoints are allowed (owner 2026-12-27).",
+      "data": "Crowd rows of kind 'crowd' only. The CLV read selects subject, made_at, due_at, quoted and detail's group, ours, kickoffAt (and, descriptive only, the registered challenger fields) and never hit, outcome or graded_at; the agreement at a look joins the board read (bp2's first rows, graded yes or no, void left out) for ours only. Store only: no outside host.",
+      "test": "Cell: the Props units of first crowd rows made at or after 2026-12-28T00:00Z, graded yes or no, due before the look's date minus 2 days. Statistic per look: mean d_u with t clustered by due UTC day (CR1), to z through the Student tail with G - 1 degrees of freedom (bp7 tToZ). Also reported with no verdict: the agreement share, units, ties, the mean CLV of ours per stat or station, the share of rows whose price moved between the open and the close.",
+      "passRule": "Sequential (bp7 seq-v1, design below, hash fixed at registration): PASSES at the first look whose units are at least minRows, whose z is at or over that look's O'Brien-Fleming-type boundary, and whose other bars hold: the agreement share at least 0.55, and above 0.5 in both halves of the due days (earlier half, later half); and the whole-register Benjamini-Hochberg adjusted p (q = 0.05) at most 0.05 with the stagewise-ordering p. CONTINUE below the boundary at an interim look (counts only said); DID NOT PASS at the final look below its boundary or with another bar unmet; TOO FEW TO TELL under minRows at the final look. Before each checkpoint date: counts only (units with a CLV, rows); the agreement on forward rows is never computed before a checkpoint.",
+      "sequential": {
+        "version": "seq-v1",
+        "alpha": 0.025,
+        "spending": "obf",
+        "plannedRows": 50,
+        "checkpoints": [
+          {
+            "date": "2027-01-27",
+            "rows": 25
+          },
+          {
+            "date": "2027-02-24"
+          }
+        ],
+        "minRows": 20,
+        "statistic": "rows = units (stat-days with at least 5 rows carrying a CLV); per unit d = agree - 0.5; mean d clustered by due UTC day (CR1), t to z through the Student tail with G - 1 df",
+        "hash": "160e16c0a303e91e"
+      },
+      "display": "None. CLV never changes a shown chance, a pick, a verdict or a register entry. If this entry PASSES, the engine and builder rounds may use the group's CLV as a leading indicator only: a reading order and an attention input for cells and challengers, never a verdict (every entry is still judged only at its own judge date) and never an input to a chance.",
+      "kill": "The close rule, the unit, the tie rule, the minimum rows per unit, the bars and the sequential design never change for this entry; any change is a new registered version with its expected answer first.",
+      "costs": "None: one store read a night inside the database window, a summary block in the engine's nightly row.",
+      "multipleTesting": "One primary cell per entry (two entries, Weather and Props), each counted in the whole-register correction with its stagewise-ordering p (bp7).",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-27-algo3-clv-leads-props-forward' (running).",
+      "entered": "2026-12-27 by the algo3 builder, alone in its commit with its test-ledger rows, before any CLV code and before any CLV figure exists."
+    },
+    {
+      "id": "2026-12-27-algo3-skeptic-gate-read",
+      "registered": "2026-12-27",
+      "registeredAt": "2026-12-27T02:22Z",
+      "family": "algo3-2026-12-27",
+      "planItem": "algo3 brief item 2 (Wave A step T1.6, the built-in skeptic; design.md section 9.3): look-ahead, overlap with earlier ideas and register entries, drop-one-due-day, permutation p; re-run algo1's 14 proposals through it and store the verdicts on each proposal; the engine registers nothing.",
+      "claim": "Descriptive only, with no pass or fail for the entry itself. Every engine proposal (algo_proposals) gets four checks, fixed here before the gate's code ran on any proposal, and a stored verdict 'clears the skeptic' (all four pass) or 'held by the skeptic' (with the failed checks named). The verdict changes no status, chance, page or register entry; a proposal becomes a register entry only when a builder round registers it.",
+      "rule": "On the proposal's own cell, family and split (algo1: earlier 60% of due days fit, later 40% scored; the frozen parameters as first stored). (1) LOOK-AHEAD: every row used carries no stamp of ours's own inputs (detail.forecastAt, correctionAt, seasonAt) after its made_at; the cell's dimension is price-free (all, stat or station, hours left, write hour); every training due day precedes the split day. Any break fails. (2) OVERLAP: per held-out row gain g = (ours - y)^2 - (candidate - y)^2. Fails when the proposal is covered by a registered entry's family-and-cell list (REGISTERED_COVERS); or its gains correlate (Pearson, on the shared held-out rows, at least 50% of its own) at 0.8 or more with an earlier proposal's (earlier first night, then larger held-out t, then key order), or with a member of the registered learning rule (2026-12-27-algo2-learning-rule-forward) on the same rows: temper sigmoid(0.8 logit ours), sharpen sigmoid(1.25 logit ours), or recal fitted on the whole group's training rows of the same split. (3) FEW-DAY DEPENDENCE: drop each held-out due day in turn (gain on the rest), and drop each training due day in turn (refit, re-score the held-out rows); fails if any of those gains is 0 or below. (4) LUCK: a sign-flip randomisation over the held-out due days (each day's summed gain times plus or minus one; every one of the 2^G patterns when G is 16 or fewer, else 4,000 draws from a fixed seed); p = the share of patterns whose row-weighted mean gain is at or over the observed; fails when p is over 0.05. Reported beside it: the Student p already stored. Verdict 'clears the skeptic' only when all four pass.",
+      "why": "algo1 and algo2 audits: all 14 proposals are Props cuts resting on 5 or 6 held-out due days (one at t 20.6 on 6 days); a clustered t on 5 or 6 days is fragile, and several proposals are the same correction seen through different cuts. The skeptic is the guard the owner asked for ('push to the edge' with the skeptic and registration guarding against small samples). What was seen before this entry: the 14 proposals' stored evidence (algo1 and algo2 audits: keys, rows, days, gains, t, p, BH). The gate's code has not run on any of them.",
+      "expected": "EXPECTED ANSWER, written first: at most 2 of the 14 clear the skeptic, most likely 0 or 1. The 4 covered by registered entries fail overlap by definition. The recal and shift cuts of Props overlap the learning rule's recal member (correlation 0.8 or more) and each other (the all-Props recal and the hour and lead cuts carry the same over-spread correction). The permutation floor is 1/64 = 0.016 on 6 held-out days and 1/32 = 0.031 on 5, so a proposal clears luck only when every or nearly every held-out day is positive; the t 2.3 to 2.9 cuts fail it or the drop-one-day check. Look-ahead: no break (ours's stamps are written before each row). shrink|Props|lead|72-120 (the one clearing the whole-register bar) clears look-ahead and luck, and is the likeliest to clear all four; low confidence on its overlap check.",
+      "data": "The engine's own proposals (algo_proposals) and the board read (bp2's first rows, graded yes or no) with ours's own input stamps; never a challenger field, never the price as an input (the price is read only by the existing gap table).",
+      "test": "Descriptive: per proposal, each check's figures (stamps broken, the top correlation and with what, the smallest drop-one gain and which day, the permutation p and the number of patterns) and the verdict, stored on the proposal (algo_proposals.skeptic) by the nightly run and printed by mode=algo3-dry.",
+      "passRule": "None: descriptive. The bars above (0.8 correlation, 50% shared rows, gain above 0 for every drop-one, p at most 0.05) never change for this entry.",
+      "display": "None on a page. The verdicts are stored on each proposal and read by builder rounds before any registration; a held proposal is not registered as proposed, and a clearing one still needs the registration rules (new graded days, expected answer first).",
+      "kill": "The four checks and their bars never change for this entry; any change is a new entry.",
+      "costs": "None: computed in the nightly run on rows the engine already reads (about 2^6 patterns per proposal).",
+      "multipleTesting": "No primary cell (descriptive); counted in the register's size for the engine's whole-register correction.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-27-algo3-skeptic-gate-read' (descriptive record).",
+      "entered": "2026-12-27 by the algo3 builder, with the CLV and edge-label entries in one registration commit, before the gate's code."
+    },
+    {
+      "id": "2026-12-27-algo3-edge-labels-read",
+      "registered": "2026-12-27",
+      "registeredAt": "2026-12-27T02:22Z",
+      "family": "algo3-2026-12-27",
+      "planItem": "algo3 brief item 4 (trader item TR2 edge labels, Wave A, owner YES 2026-12-27, analysis only): proven-edge / no-edge / too-little-data per cell, from JUDGED evidence only, silent where there is no edge.",
+      "claim": "Descriptive only, with no pass or fail. Each night the engine labels each cell of our own chance against the price, and each registered challenger, with one of three words, by fixed rules written before the labels were computed: proven-edge, no-edge, too-little-data. A label is analysis only: no order, no size, no advice; it changes no chance.",
+      "rule": "OUR CHANCE AGAINST THE PRICE, per group and per group x stat or station (the engine's gap cells, first crowd rows graded yes or no, each written before its outcome): gap = Brier ours - Brier price, its 95% interval clustered by due UTC day. proven-edge: at least 300 rows on at least 10 due days, the interval's upper end below 0 (ours closer to the outcome), and the gap below 0 in both halves of the due days. no-edge: at least 300 rows on at least 10 due days and not proven-edge (reason: 'trails the price' when the interval's lower end is above 0, else 'no clear difference'). too-little-data: fewer rows or days. REGISTERED CHALLENGERS (JUDGE_FENCE fields, and the learning rule): only their own register verdict counts: PASSES = proven-edge (over our chance, the entry's own yardstick), DID NOT PASS = no-edge, TOO FEW TO TELL or not yet judged = too-little-data ('running until <judge date>'); nothing about a challenger is computed before its judge date. Unregistered ideas (engine proposals) are never labelled proven-edge. Silent where no edge: only proven-edge is meant to be shown beside a chance; no-edge and too-little-data are listed in the engine's summary and check route only.",
+      "why": "TR2: the owner wants to know where our chance has a real edge and where it does not, without untested calls looking strong. Today no forward test has been judged (earliest judge date 2027-01-12), and our chance trails the price in both large groups (Props 0.2173 vs 0.2089, Weather 0.1228 vs 0.1006 at focus-1225), so the honest labels are no-edge or too-little-data. What was seen before this entry: the engine's gap tables in the algo1 and algo2 audits (group-level and some stat and station cells). No label was computed before this entry.",
+      "expected": "EXPECTED ANSWER, written first: 0 proven-edge cells. Props (all) and Weather (all) no-edge ('trails the price'); the larger Props stats and most Weather stations no-edge; Climate, Economy and the thin stats and stations too-little-data; every registered challenger and the learning rule too-little-data (running until their judge dates). At most one thin station or stat could read proven-edge on history (low confidence).",
+      "data": "The engine's own gap cells (bp2's first rows) and the register's recorded verdicts (src/lib/test-ledger.ts). No challenger value is read.",
+      "test": "Descriptive: per cell the label, rows, due days, gap, interval and halves; per challenger the label and its judge date. Printed by mode=algo3-dry and stored in the nightly row's edge block.",
+      "passRule": "None: descriptive. The thresholds above (300 rows, 10 due days, the interval, both halves) never change for this entry.",
+      "display": "None this round. A later round may show proven-edge beside a chance only after asking the owner; no-edge and too-little-data stay off the pages (silent where no edge).",
+      "kill": "The three labels and their thresholds never change for this entry; any change is a new entry.",
+      "costs": "None.",
+      "multipleTesting": "No primary cell (descriptive); counted in the register's size for the engine's whole-register correction.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-27-algo3-edge-labels-read' (descriptive record).",
+      "entered": "2026-12-27 by the algo3 builder, in the registration commit, before the labels' code."
     }
   ]
 }
