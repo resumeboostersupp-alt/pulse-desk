@@ -28,6 +28,8 @@ export const WANT: Record<string, [string, string, readonly string[]]> = {
   eps: ["us-gaap", "USD/shares", ["EarningsPerShareDiluted", "EarningsPerShareBasicAndDiluted"]],
   dilShares: ["us-gaap", "shares", ["WeightedAverageNumberOfDilutedSharesOutstanding"]],
   shares: ["dei", "shares", ["EntityCommonStockSharesOutstanding"]],
+  // buys2 (2026-12-27): read by levelsAt only; no registered measure uses it.
+  equity: ["us-gaap", "USD", ["StockholdersEquity", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"]],
 };
 const FORMS = /^(10-K|10-K405|10-KT|10-Q|10-QT)(\/A)?$/;
 
@@ -319,6 +321,12 @@ export function measuresAt(c: Compact, day: string, end?: string | null): Measur
   const debt_assets = ratio(v.at("ltd", e), assets);
   const dil = sharesNow ? null : v.quarter("dilShares", e);
   return { end: e, share_chg_12m, accruals, gross_prof, asset_growth, sue_xbrl, fscore, runway_months, interest_cover, debt_assets, shares_out: sharesNow ? sharesNow[1] : dil, shares_at: sharesNow ? sharesNow[0] : dil != null ? e : null };
+}
+
+/** Dollar levels known on `day` for the period ending `end` (buys2, 2026-12-27): twelve-month sums and book equity. */
+export function levelsAt(c: Compact, day: string, end: string): { ttm_ni: number | null; ttm_cfo: number | null; ttm_rev: number | null; equity: number | null } {
+  const v = new View(c, day);
+  return { ttm_ni: v.ttm("ni", end), ttm_cfo: v.ttm("cfo", end), ttm_rev: v.ttm("revenue", end), equity: v.at("equity", end) };
 }
 
 function newestMoment(v: View, name: string, notAfter: string): [string, number] | null {

@@ -238,3 +238,66 @@ test("the panel and the row flags read the store; the forward record writes even
   assert.equal(row.detail.registerId, "2026-12-14-filings-d1-forward");
   assert.match(await F.writeForward(sql, Date.parse("2025-05-13T22:00:00Z")), /0 rows/, "never written twice");
 });
+
+const COMPANYFACTS = { facts: { "us-gaap": { Assets: { units: { USD: [{ end: "2024-12-31", val: 10, accn: "0000001234-25-000010", filed: "2025-02-20", form: "10-K" }] } } } } };
+
+test("facts (buys2): a list a week old is read again, and a new 10-Q brings the figures and the papers up to date", async () => {
+  const sql = await setup();
+  const asked: string[] = [];
+  let list: unknown = SUBMISSIONS;
+  const json = async (u: string) => (asked.push(u), u.includes("/submissions/") ? list : COMPANYFACTS);
+  const call = () => R.serveFacts(sql, { force: true, pace: async () => undefined, json, until: Date.now() + 10_000 });
+  await call();
+  await sql`update filing_companies set pass1_done = true`;
+  asked.length = 0;
+  assert.equal((await call()).stop, "no company due", "a list under a week old is left alone");
+  // a week on, nothing new filed: one request, no figures read
+  await sql`update filing_companies set lists1_at = now() - interval '8 days'`;
+  const quiet = await call();
+  assert.deepEqual(asked, ["https://data.sec.gov/submissions/CIK0000001234.json"]);
+  assert.equal(quiet.served, 0);
+  assert.deepEqual((await sql<{ d: boolean }>`select pass1_done as d from filing_companies`)[0], { d: true });
+  // a week on again, a new 10-Q: the list, then the figures, mapped to it
+  const r = SUBMISSIONS.filings.recent;
+  list = { filings: { recent: Object.fromEntries(Object.entries({ accessionNumber: "0000001234-25-000020", form: "10-Q", filingDate: "2025-08-05", acceptanceDateTime: "2025-08-05T16:31:00.000Z", reportDate: "2025-06-30", items: "", primaryDocument: "q.htm" }).map(([k, v]) => [k, [v, ...r[k as keyof typeof r]]])), files: [] } };
+  await sql`update filing_companies set lists1_at = now() - interval '8 days'`;
+  asked.length = 0;
+  const run = await call();
+  assert.equal(asked.length, 2);
+  assert.match(run.stop, /lists read again for 1, 1 with a new 10-Q or 10-K/);
+  assert.ok(lines(run.body)[1].filings.some((f: { accession: string }) => f.accession === "0000001234-25-000020"));
+  assert.deepEqual((await sql<{ d: boolean }>`select pass1_done as d from filing_companies`)[0], { d: false }, "the docs pass takes the new paper");
+  // a list that cannot be read is tried again in a week and closes nothing
+  await sql`update filing_companies set lists1_at = now() - interval '8 days', pass1_done = true`;
+  list = null;
+  await call();
+  assert.equal((await sql<{ s: string }>`select facts_status as s from filing_companies`)[0].s, "ok");
+});
+
+test("figures back to 2009 (buys2): off by default, the dry route asks nothing, and with the switch on one read a company fills the table", async () => {
+  const sql = await setup();
+  const { setSwitch } = await import("../history/switches.ts");
+  const asked: string[] = [];
+  const json = async (u: string) => (asked.push(u), u.includes("/submissions/") ? SUBMISSIONS : COMPANYFACTS);
+  const call = () => R.serveFacts(sql, { force: true, pace: async () => undefined, json, until: Date.now() + 10_000 });
+  assert.equal(lines((await call()).body)[1].history, undefined);
+  asked.length = 0;
+  const dry = await R.historyDry(sql);
+  assert.deepEqual([dry.on, dry.requestsLeft, dry.companiesHeld, dry.halfHoursLeft], [false, 1, 0, 1]);
+  assert.equal(asked.length, 0);
+  const batch = () => R.cleanBatch({ version: "fl1", history: [{ cik: "0000001234", v: "fh1", rows: [["2025-02-20", "2024-12-31", null, [null, null, null, null, null, null, null, null, null, 1, 2, 3, 4]]] }, { cik: "5", v: "other", rows: [] }] })!;
+  assert.equal(batch().history.length, 1);
+  await R.storeBatch(sql, batch());
+  assert.equal((await R.historyDry(sql)).companiesHeld, 0, "nothing is kept while the switch is off");
+  await setSwitch(sql, "filings-history", true);
+  const run = await call();
+  assert.deepEqual(asked, ["https://data.sec.gov/api/xbrl/companyfacts/CIK0000001234.json"]);
+  assert.equal(lines(run.body)[1].history, true);
+  assert.equal((await R.storeBatch(sql, batch())).history, 1);
+  const st = await R.historyDry(sql);
+  assert.deepEqual([st.requestsLeft, st.companiesHeld, st.companyDays, st.from], [0, 1, 1, "2025-02-20"]);
+  assert.equal((await call()).stop, "no company due");
+  const [row] = lines((await R.historyPart(sql, 0))!);
+  assert.deepEqual([row.cik, row.symbol, row.v, row.rows[0][3][9]], ["1234", "ACME", "fh1", 1]);
+  assert.equal(await R.historyPart(sql, 1), null);
+});
