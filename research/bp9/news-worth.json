@@ -1,0 +1,103 @@
+{
+ "rows": 12084,
+ "tickers": 4712,
+ "newestRow": "2026-12-27T17:38:44.814218+00:00",
+ "cells": {
+  "across inactives": {
+   "n": 182,
+   "days": 1,
+   "worth": 0.00034,
+   "se": null,
+   "meanAbsMove": 0.0123,
+   "moved5c": 5,
+   "moved10c": 0,
+   "meanMove": 0.0003,
+   "oursMoved1c": 0,
+   "oursMaxMove": 0.0
+  },
+  "first to inactives": {
+   "n": 180,
+   "days": 1,
+   "worth": 0.00169,
+   "se": null,
+   "meanAbsMove": 0.0286,
+   "moved5c": 35,
+   "moved10c": 2,
+   "meanMove": 0.0078,
+   "oursMoved1c": 0,
+   "oursMaxMove": 0.0
+  },
+  "first to last": {
+   "n": 2466,
+   "days": 20,
+   "worth": 0.00146,
+   "se": 0.00013,
+   "meanAbsMove": 0.0256,
+   "moved5c": 350,
+   "moved10c": 57,
+   "meanMove": 0.0067,
+   "oursMoved1c": 91,
+   "oursMaxMove": 0.2128
+  },
+  "first to last, first row 24-72 h out": {
+   "n": 1174,
+   "days": 19,
+   "worth": 0.00105,
+   "se": 0.00015,
+   "meanAbsMove": 0.0218,
+   "moved5c": 123,
+   "moved10c": 17,
+   "meanMove": 0.0017,
+   "oursMoved1c": 57,
+   "oursMaxMove": 0.2128
+  },
+  "first to last, first row over 72 h out": {
+   "n": 1134,
+   "days": 15,
+   "worth": 0.00196,
+   "se": 0.00022,
+   "meanAbsMove": 0.0307,
+   "moved5c": 215,
+   "moved10c": 37,
+   "meanMove": 0.0127,
+   "oursMoved1c": 33,
+   "oursMaxMove": 0.0944
+  },
+  "first to last, first row under 24 h out": {
+   "n": 158,
+   "days": 14,
+   "worth": 0.00088,
+   "se": 0.0004,
+   "meanAbsMove": 0.0166,
+   "moved5c": 12,
+   "moved10c": 3,
+   "meanMove": 0.0006,
+   "oursMoved1c": 1,
+   "oursMaxMove": 0.027
+  },
+  "first to the day before": {
+   "n": 2113,
+   "days": 18,
+   "worth": 0.00107,
+   "se": 0.0001,
+   "meanAbsMove": 0.0221,
+   "moved5c": 250,
+   "moved10c": 33,
+   "meanMove": 0.0069,
+   "oursMoved1c": 28,
+   "oursMaxMove": 0.0735
+  },
+  "the last day": {
+   "n": 1669,
+   "days": 17,
+   "worth": 0.0004,
+   "se": 5e-05,
+   "meanAbsMove": 0.0127,
+   "moved5c": 51,
+   "moved10c": 6,
+   "meanMove": 0.0002,
+   "oursMoved1c": 28,
+   "oursMaxMove": 0.2128
+  }
+ }
+}

@@ -275,6 +275,13 @@ export async function collectNflInjury(sql: Sql, deps: InjuryDeps = {}): Promise
       st.trail.readAt = readAt;
       await kvSet(sql, TRAIL_KEY, st.trail);
       if (changed) notes.push("practice trail updated");
+      // bp9: the same read's practice and game status words kept for good (store only, nfl_practice_status).
+      try {
+        const kept = await (await import("./bp9/practice.server.ts")).writePractice(sql, core.season, core.report, readAt);
+        if (kept.added) notes.push(`practice status: ${kept.added} new`);
+      } catch {
+        notes.push("practice status not kept this time");
+      }
     }
     const board = boardOf(st);
     const read = st.reportRead ? { kind: st.reportRead.kind, at: new Date(st.reportRead.at).toISOString() } : null;
