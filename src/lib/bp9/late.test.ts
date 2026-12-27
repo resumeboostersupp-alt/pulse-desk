@@ -87,7 +87,10 @@ test("late news: no settlement is selected before a checkpoint's date, and the f
   assert.equal(checkpointDue(Date.parse("2027-01-07T23:59:00Z"), 0), null);
   assert.equal(checkpointDue(Date.parse("2027-01-08T00:00:00Z"), 0)?.date, "2027-01-08");
   assert.equal(checkpointDue(Date.parse("2027-01-10T00:00:00Z"), 1), null);
-  const early = await bp9Check(sql, Date.parse("2027-01-07T23:59:00Z"));
+  const asked: string[] = [];
+  const spy = Object.assign((s: TemplateStringsArray, ...v: unknown[]) => (asked.push(s.join("?")), sql(s, ...v)), { query: (t: string, v?: unknown[]) => (asked.push(t), sql.query(t, v)) }) as unknown as typeof sql;
+  const early = await bp9Check(spy, Date.parse("2027-01-07T23:59:00Z"));
+  assert.ok(asked.length >= 4 && !asked.some((q) => /\bhit\b|outcome/.test(q)), "no query names a settlement before the checkpoint");
   assert.deepEqual([early.lateNews.units, early.lateNews.cell, early.lateNews.worthIfPriceFair], [1, null, 0.01]);
   assert.deepEqual(early.across.ours, { rows: 1, moved: 0, max: 0 });
   assert.deepEqual(early.across.oursBook, { rows: 1, moved: 1, max: 0.05 });
@@ -113,10 +116,12 @@ test("practice status: one row per change; the state known at any earlier time s
   // The same read again, and an older copy read late, change nothing.
   assert.deepEqual(await writePractice(sql, 2026, [inj({ practice: LTD, status: "Questionable" })], t0 + DAY), { added: 0, same: 0 });
   assert.deepEqual(await writePractice(sql, 2026, [inj({ practice: DNP })], t0 + 12 * H), { added: 0, same: 0 });
+  // A change of the game status alone is a change too.
+  assert.deepEqual(await writePractice(sql, 2026, [inj({ practice: LTD, status: "Out" })], t0 + DAY + 2 * H), { added: 1, same: 0 });
   // Back to an earlier word is a new row, never an overwrite.
   assert.deepEqual(await writePractice(sql, 2026, [inj({ practice: DNP })], t0 + 2 * DAY), { added: 1, same: 0 });
   const known = async (t: number) => (await sql<{ practice: string }>`select practice from nfl_practice_status where player_key = 'a' and first_read_at <= ${iso(t)} order by first_read_at desc limit 1`)[0]?.practice;
   assert.deepEqual([await known(t0 - 1), await known(t0 + 7 * H), await known(t0 + DAY + H), await known(t0 + 3 * DAY)], [undefined, "DNP", "Limited", "DNP"]);
   const check = await bp9Check(sql, Date.parse("2026-12-28T00:00:00Z"));
-  assert.equal(Array.isArray(check.practice) && check.practice.reduce((s, r) => s + r.rows, 0), 3);
+  assert.equal(Array.isArray(check.practice) && check.practice.reduce((s, r) => s + r.rows, 0), 4);
 });
