@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-27",
+    title: "Beat the price, round 6: NOAA's station bulletin reader reads a station's whole block, so all seven Weather stations come through",
+    changes: [
+      { kind: "fix", text: "The National Blend of Models' station bulletin reader now reads a station's whole block when the range that found it ended inside it, so the once-a-day read finds all seven Weather stations (bp5's dry read missed Boston and Chicago Midway); nbm-centre-v1 can now be switched on for every station." },
+    ],
+  },
+  {
+    date: "2026-12-27",
     title: "Weakness round 9: a deploy check on the chart's ten-year verdict replay times the replay's own work, so a busy machine no longer fails it",
     changes: [
       { kind: "fix", text: "A deploy check on the chart's ten-year verdict replay no longer fails when the machine is busy. It now times the replay's own work, so a slower replay still fails it, but another program's load does not." },
