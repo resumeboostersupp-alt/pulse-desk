@@ -34,7 +34,7 @@ export function selfNotes(input: { clv: Clv; skeptic: Skeptic; edge: Edge }): Se
   for (const t of clv.table) if (t.who === "ours" && t.cell === "all") withClose[t.group] = t.stats.n;
   for (const [g, n] of Object.entries(clv.noClose).sort((a, b) => b[1] - a[1])) {
     const w = withClose[g] ?? 0;
-    if (n >= 20 && n >= w) out.push({ kind: "blind spot", look: `${g}: ${n} contracts have no close (one write before the start), ${w} have one`, why: "CLV is blind where the ledger writes a contract once; a later write (or another store) would be a new registered rule" });
+    if (n >= 20 && n >= w) out.push({ kind: "blind spot", look: `${g}: ${n} contracts have no close (one write before the start); ${w} with our chance have one`, why: "CLV is blind where the ledger writes a contract once; a later write (or another store) would be a new registered rule" });
   }
   // (d) edge: say plainly where no edge is proven.
   const proven = edge.filter((e) => e.label === "proven-edge");
