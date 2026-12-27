@@ -11951,6 +11951,47 @@
       "multipleTesting": "No new primary cell; counted in neither entry's correction more than before.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-27-e2e12-climate-store-acis-feed' (amendment, descriptive).",
       "entered": "2026-12-27 by the e2e12 builder, alone in its commit with its test-ledger row, before the code; no row has been written under it."
+    },
+    {
+      "id": "2026-12-27-bp9-props-late-news-worth-forward",
+      "registered": "2026-12-27",
+      "registeredAt": "2026-12-27T18:08Z",
+      "family": "bp9-2026-12-27",
+      "planItem": "bp9 (beat the price, round 9 of 40) brief item 3; research/bp8/audit.md next-round item 1 and weaknesses 1 and 2 (focus 2026-12-25 G1): the late-row cell on bp7's props-news rows. Owner 12-27: Props cells that use no exam unit may take pre-registered sequential checkpoints (bp7's design); and no paid Props news source is asked about again unless a judged result shows that Props news is the binding limit. This entry is that judged result.",
+      "claim": "FORWARD: on Kalshi's NFL player lines, the news between the row our score uses (the contract's first crowd row, written days before the game) and the game-day inactives costs our own chance measurably: our Brier gap to the price is larger at the inactives write (kind props-news, slot inactives, 85 to 10 minutes before kickoff) than at the first crowd row of the same contract. Our own chance reads no news, so what grows is what the price learned.",
+      "why": "bp7 and bp8 ranked 'our chance reads no news' and 'no official inactives source' as Props weaknesses 1 and 2 without a figure for what the news is worth. research/bp9/news_worth.py (definitions fixed before its first run; prices, write times and our stored chances only, no grade, hit or outcome) puts a figure on it: if the later price is fair, the expected Brier gain of knowing everything the price learned between two writes is the mean squared move of the price. On the 2026-12-27 18:07Z export: first row to last row before kickoff 0.00146 (standard error 0.00013 by kickoff day; 2,466 contracts on 20 days), the last day alone 0.00040 (1,669), across the inactives themselves 0.00034 (182 contracts, one early slate), first row to the inactives write 0.00169 (180, the same slate). The scoreboard's gap at the first row is 0.0085. So news after the scored row looks worth about a sixth of the gap and the inactives about a twenty-fifth, IF the price is fair; this entry measures the gain on settlements instead of assuming fairness. What was seen before this entry: those price moves, mode=bp7-check at 18:01Z 12-27 (194 inactives rows, 10 prices moved 5c, ours 0), the scoreboard's published Props figures. No settlement of any contract with a props-news row was read (none had settled), no props gate exam unit, exam quote or exam outcome, and no challenger's outcome. EXPECTED ANSWER, written first: CONTINUE at the 2027-01-08 and 2027-01-15 checkpoints; DID NOT PASS at the final look, with mean d between 0 and +0.004 (centre +0.0016) and t between 0.5 and 2.0; about one chance in three that it passes; mean squared price move first row to inactives 0.001 to 0.0025; our own chance the same at both writes (to 0.01) on at least 90% of units; 900 to 1,700 units by 2027-02-16.",
+      "data": "Stored rows only (estimates): kind 'props-news' slot 'inactives' (bp7/news.ts: the first crowd run 85 to 10 minutes before kickoff keeps each open Props contract's price and our stored chances) and kind 'crowd' group Props (the daily rows, graded from Kalshi's own settlement). No new host, no new request, no new row.",
+      "rule": "A unit is one contract (ticker) with an inactives row made at or after 2026-12-27T19:30Z (the early 12-27 slate, whose price moves were seen, is left out) and before its kickoff, whose FIRST crowd row was made at least 6 hours before that inactives row, both rows with a numeric own chance and a price strictly between 0 and 1, graded hit or miss through the contract's crowd row (void left out), due before 2027-02-16T00:00Z. Frozen in src/lib/bp9/params.ts.",
+      "test": "Per unit d = [(ours_L - y)^2 - (price_L - y)^2] - [(ours_F - y)^2 - (price_F - y)^2], F the first crowd row, L the inactives row, y the settlement. Statistic: mean d; t of the mean clustered by due UTC day (CR1); z from t through the Student tail with G - 1 df. Halves: due days in order, split at the middle day. Reported with no verdict of their own: the mean squared price move (the fair-price figure) beside mean d; the gap at each write; at the inactives write, props-role-v1, props-role-q-v1, inj-props-v2 and props-book-v1 against ours and against the price where each speaks; units by whether the price moved 5c; by stat.",
+      "passRule": "Pre-registered sequential design (bp7, research/bp7/sequential.md; the field 'sequential' below, hashed): looks only at the checkpoints 2027-01-08 (at least 450 units), 2027-01-15 (at least 900 units) and 2027-02-17 (final, any count), one-sided level 0.025 with Lan-DeMets O'Brien-Fleming spending over 1,300 planned units (boundaries at the planned fractions z 3.635, 2.456, 1.999, recomputed from the fractions actually read). PASSES at the first look with at least 300 units on at least 5 due days, z at or over its boundary, both halves' mean d > 0, and the whole-register Benjamini-Hochberg adjusted p (q = 0.05, the look's stagewise-ordering p among every scored primary cell of research/register.json) at most 0.05; the entry then stops. Under 300 units or 5 due days at the final look: TOO FEW TO TELL. Otherwise DID NOT PASS at the final look; CONTINUE at an interim look (counts only said). Before each checkpoint: counts and price moves only; no settlement is joined to an inactives row.",
+      "sequential": {
+        "version": "seq-v1",
+        "alpha": 0.025,
+        "spending": "obf",
+        "plannedRows": 1300,
+        "checkpoints": [
+          {
+            "date": "2027-01-08",
+            "rows": 450
+          },
+          {
+            "date": "2027-01-15",
+            "rows": 900
+          },
+          {
+            "date": "2027-02-17"
+          }
+        ],
+        "minRows": 300,
+        "statistic": "mean d per contract (the growth of our Brier gap to the price from the scored first crowd row to the inactives row), t of the mean clustered by due UTC day (CR1), to z through the Student tail with G - 1 df (bp7 tToZ); under 5 due days no z",
+        "hash": "c524b5983af8ece6"
+      },
+      "display": "No page change and no chance change. PASSES with mean d of at least 0.0021 (a quarter of the 0.0085 gap): Props news is a binding limit, and a licensed or paid news source may be put to the owner again with this figure. PASSES below that: news is real but not the binding limit. DID NOT PASS: no paid Props news source is proposed; the work goes to the gap at the scored row itself.",
+      "kill": "The unit, the two rows, the 6-hour spacing, the start time, the quarter-of-the-gap line and the design never change for this entry; a change is a new registered version with its expected answer first.",
+      "costs": "None: no request, no new row. A read-only check route (counts and price moves) and a judge read that answers only when a checkpoint is due.",
+      "multipleTesting": "One primary cell; its final verdict enters the whole-register correction with its stagewise-ordering p (bp7 sequentialCells). It measures where our gap comes from; a pass is not a gain of ours.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-27-bp9-props-late-news-worth-forward' (reads sequentialLedgerRead: running until a checkpoint is read).",
+      "entered": "2026-12-27 by the bp9 builder, alone in its commit with its test-ledger row, before the cell's code and before any settlement of a contract with an inactives row was read."
     }
   ]
 }
