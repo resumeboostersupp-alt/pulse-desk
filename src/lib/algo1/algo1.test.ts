@@ -301,7 +301,7 @@ test("the store: off writes nothing; on writes one night once; proposals upsert 
   assert.equal(second.priorTries, both.tries);
   // (a) the track record: one row per proposal per night, never a verdict from the engine.
   const tr = await sql<{ n: number; verdicts: number }>`select count(*)::int as n, count(verdict)::int as verdicts from algo_track`;
-  assert.ok(tr[0].n >= props.length);
+  assert.equal(tr[0].n, props.length - 1, "one row for the stored proposal, none for the dropped one");
   assert.equal(tr[0].verdicts, 0);
   const chk = await algo1Check(sql);
   assert.equal(chk.switch, "on");
