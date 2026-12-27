@@ -229,6 +229,8 @@ export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly st
   "features": { lane: "house", hosts: [] },
   // datafound stage C (history/).
   "history keep": { lane: "house", hosts: [] },
+  // algo2: the learning engine's nightly run (store only).
+  "algo engine": { lane: "house", hosts: [] },
   "filing reactions": { lane: "house", hosts: [] },
   "sec filings": { lane: "stocks", hosts: ["data.sec.gov"] },
   "fails to deliver": { lane: "stocks", hosts: ["www.sec.gov"] },

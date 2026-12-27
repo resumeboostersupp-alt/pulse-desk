@@ -178,6 +178,14 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=algo1-check                   read only, counts only: nights stored, the newest night's counts,
 //                                                  proposals by status, the switch.
 //   /api/jobs?mode=algo-engine-on|algo-engine-off  the engine's switch (off by default).
+//   /api/jobs?mode=algo1-dry&partial=1            algo2: the dry scan with today's rows kept in the drift read.
+//   /api/jobs?mode=algo2-check                   the learning engine round 2: read only, counts only. The nightly trigger
+//                                                  (newest night, kv feed:algo-engine), the registered learning rule's stored
+//                                                  updates and blend counts, crowd rows past due without a grade, and the
+//                                                  climate-report store behind the rain challengers.
+//   /api/jobs?mode=algo2-rule-dry                the learning rule's update for tonight, computed and not written.
+//   /api/jobs?mode=algo2-nightly                 the collector's "algo engine" step by hand (once a UTC night from 00:30Z,
+//                                                  only while kv algo-engine is on).
 //   /api/jobs?mode=bp-scoreboard[&group=Props]    beat the price round 2: read only. The site's own shown chance against the price
 //                                                  per group (first crowd row per contract, graded): Brier, log loss, the gap
 //                                                  with its day-clustered interval and t, the Murphy split, halves, and cuts by
@@ -1118,7 +1126,8 @@ export const Route = createFileRoute("/api/jobs")({
             const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/algo1/engine.server")]);
             const sql = await getSql();
             const noStore = { headers: { "cache-control": "no-store" } };
-            if (modeArg === "algo1-dry") return Response.json(await m.algo1Dry(sql), noStore);
+            // algo2: &partial=1 keeps today's rows in the drift read (by default it ends at the start of the UTC day).
+            if (modeArg === "algo1-dry") return Response.json(await m.algo1Dry(sql, Date.now(), { partial: params.get("partial") === "1" }), noStore);
             if (modeArg === "algo1-run") return Response.json(await m.algo1Run(sql), noStore);
             if (modeArg === "algo1-check") return Response.json(await m.algo1Check(sql), noStore);
             return Response.json(await m.setAlgoEngine(sql, modeArg === "algo-engine-on"), noStore);
@@ -1130,6 +1139,22 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const { getSql } = await import("@/lib/db");
             return Response.json(await (await import("@/lib/bp7/check.server")).bp7Check(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "algo2-check" || modeArg === "algo2-rule-dry" || modeArg === "algo2-nightly") {
+            // The learning engine, round 2 (2026-12-27, algo2/): the check and the rule's dry update read the store only
+            // and write nothing; algo2-nightly runs the collector's "algo engine" step by hand (the same once-a-night
+            // guard: it writes only while kv algo-engine is on, from 00:30Z, once a UTC night). Inside the window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const { getSql } = await import("@/lib/db");
+            const sql = await getSql();
+            const noStore = { headers: { "cache-control": "no-store" } };
+            if (modeArg === "algo2-check") return Response.json(await (await import("@/lib/algo2/check.server")).algo2Check(sql), noStore);
+            if (modeArg === "algo2-rule-dry") {
+              const r = await (await import("@/lib/algo2/rule.server")).ruleNight(sql, Date.now());
+              return Response.json({ ok: true, dry: true, wrote: false, night: r.night, groups: r.groups.map((g) => ({ group: g.state.group, done: g.done, state: g.state, blends: g.blends.length })) }, noStore);
+            }
+            return Response.json({ ok: true, note: await (await import("@/lib/algo2/nightly.server")).runAlgoNightly(sql) }, noStore);
           }
           if (modeArg === "bp-scoreboard" || modeArg === "bp2-check") {
             // Beat the price round 2 (2026-12-26): read-only routes (bp2/scoreboard.server.ts). This site's store only,

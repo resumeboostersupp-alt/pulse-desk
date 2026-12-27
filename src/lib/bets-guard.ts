@@ -352,7 +352,7 @@ export const VOID_CEILING_DAYS = 120;
 export type Verdict = "yes" | "no" | "void" | "open" | "pending";
 
 /** Why a row was written as void: the exchange said so, or the long ceiling passed with no settlement. */
-export type VoidReason = "exchange-void" | "ceiling";
+export type VoidReason = "exchange-void" | "ceiling" | "exchange-part-value";
 
 export type GradeRow = { venue: string; id: string; yes: boolean | null; reason?: VoidReason };
 
@@ -595,8 +595,19 @@ export function crowdSettlement(input: { failed: boolean; market: { result?: unk
   if (verdict === "yes") return { settle: true, hit: true };
   if (verdict === "no") return { settle: true, hit: false };
   if (verdict === "void") return { settle: true, hit: null, reason: "exchange-void" };
+  // algo2 (2026-12-27): Kalshi settles a contract it cancels (a player who did not play, a tied game) at a part value,
+  // with the result word "scalar" (src5/sig12: the props gate's 36 such units). That is final and neither yes nor no, so
+  // the row is closed as void with its own reason and kept out of every score, as before. Without this the row waited
+  // for the 120-day ceiling: 164 Props and 2 NFL crowd rows due 12-08 to 12-22 sat ungraded, every one a whole player's
+  // or game's set with no sibling graded (KXNFLGAME-26DEC20BALPIT: the 12-20 tie).
+  if (partValue(input.market)) return { settle: true, hit: null, reason: "exchange-part-value" };
   if (verdict !== "open" && pastCeiling(input.dueAt, input.now ?? Date.now())) return { settle: true, hit: null, reason: "ceiling" };
   return { settle: false };
+}
+
+/** Whether Kalshi settled the market at a part value ("scalar"): final, neither yes nor no. */
+export function partValue(m: { result?: unknown; status?: unknown }): boolean {
+  return typeof m.result === "string" && m.result.toLowerCase() === "scalar";
 }
 
 /** How a closed Polymarket market settled: "yes" or "no" when one side is paid in full, else null (not settled, or split). */

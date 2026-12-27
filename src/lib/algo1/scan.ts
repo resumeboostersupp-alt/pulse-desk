@@ -14,6 +14,7 @@
 // IMPORTS: relative ".ts" paths, so the node test runs this file.
 import { score, murphy, clustered, statOfTicker, stationOfTicker, type BoardRow } from "../bp2/scoreboard.ts";
 import { algo1Params as P, JUDGE_FENCE, REGISTERED_COVERS } from "./params.ts";
+import { explainSilence } from "../algo2/silence.ts";
 
 export type Row = { t: string; p: number; o: number; y: number; day: string; hl: number | null; hour: number; g: string };
 
@@ -151,7 +152,7 @@ export function rankWeaknesses(cs: Cell[], flags: DriftFlag[] = [], topN: number
 
 // ------------------------------------------------------------------------------------------- 2. the drift watch
 /** One crowd row of the last days, no grade: what the drift watch reads. `speaks` holds, per fence field, whether it is a number. */
-export type DriftRow = { day: string; made: string; group: string; ours: number | null; quoted: number | null; keys: string[]; speaks: Record<string, boolean>; stamps: Record<string, string | null>; why?: string | null };
+export type DriftRow = { day: string; made: string; group: string; ours: number | null; quoted: number | null; keys: string[]; speaks: Record<string, boolean>; stamps: Record<string, string | null>; why?: string | null; /** algo2: the challengers' own stated reasons (detail.<field>Why text), never a value. */ whys?: Record<string, string | null> };
 export type DriftFlag = { kind: "writer silent" | "ours stopped speaking" | "divergence jump" | "format change" | "challenger silent" | "input stale" | "grading stuck"; level: "flag" | "info"; group: string; field?: string; text: string; evidence: Record<string, unknown> };
 
 const DAY_MS = 86400_000;
@@ -235,7 +236,11 @@ export function driftWatch(rows: DriftRow[], now: number, newestOurs: Record<str
     // Challenger silent: a fence field that spoke before speaks on no row of the last day.
     for (const f of fenceFields) {
       const before = trail.reduce((a, d) => a + (d.fields[f] ?? 0), 0);
-      if (before > 0 && (last.fields[f] ?? 0) === 0) flags.push({ kind: "challenger silent", level: "flag", group: g, field: f, text: `${g}: the registered challenger ${f} spoke on ${before} rows of the ${trail.length} days before ${last.day} and on none of its ${last.rows}`, evidence: { day: last.day, before, rows: last.rows } });
+      if (before > 0 && (last.fields[f] ?? 0) === 0) {
+        // algo2: a silence its successor or its own "switched off" reason explains is info, not a flag (algo2/silence.ts).
+        const ex = explainSilence(f, rows.filter((r) => r.group === g && r.day === last.day));
+        flags.push({ kind: "challenger silent", level: ex.level, group: g, field: f, text: `${g}: the registered challenger ${f} spoke on ${before} rows of the ${trail.length} days before ${last.day} and on none of its ${last.rows}${ex.reason ? `; ${ex.reason}` : ""}`, evidence: { day: last.day, before, rows: last.rows, explained: ex.share, reason: ex.reason } });
+      }
     }
   }
   // Challenger never spoke: a fence field on crowd rows, registered over a day ago, on none of its group's rows written
@@ -247,7 +252,8 @@ export function driftWatch(rows: DriftRow[], now: number, newestOurs: Record<str
     if (!(from <= now)) continue;
     const after = rows.filter((r) => r.group === f.group && Date.parse(r.made) >= from);
     if (after.length < 20 || after.some((r) => r.speaks[f.field])) continue;
-    flags.push({ kind: "challenger silent", level: "flag", group: f.group, field: f.field, text: `${f.group}: the registered challenger ${f.field} (${f.registerId}) has spoken on none of the ${after.length} rows written since ${new Date(from).toISOString().slice(0, 10)}`, evidence: { never: true, rows: after.length, since: new Date(from).toISOString().slice(0, 10), registerId: f.registerId } });
+    const ex = explainSilence(f.field, after);
+    flags.push({ kind: "challenger silent", level: ex.level, group: f.group, field: f.field, text: `${f.group}: the registered challenger ${f.field} (${f.registerId}) has spoken on none of the ${after.length} rows written since ${new Date(from).toISOString().slice(0, 10)}${ex.reason ? `; ${ex.reason}` : ""}`, evidence: { never: true, rows: after.length, since: new Date(from).toISOString().slice(0, 10), registerId: f.registerId, explained: ex.share, reason: ex.reason } });
   }
   // Input stamps on each group's newest write day: median hours from the stamp to the write.
   const inputs: Record<string, Record<string, { n: number; medianHours: number | null }>> = {};

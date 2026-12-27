@@ -643,6 +643,8 @@ export const OPS_TABLES: Readonly<Record<string, string>> = {
   algo_nightly: "the learning engine's nightly summary (algo1, 2026-12-26-algo1-learning-engine-read): one row per UTC night the engine ran, read by mode=algo1-check and the next algo round, never shown as data",
   algo_track: "the learning engine's record of its own proposals (algo1, self-awareness): each proposal's frozen rule scored nightly on rows due after it was made; verdicts copied by builder rounds only; changes no chance",
   algo_proposals: "the learning engine's proposed challengers (algo1): one row per candidate rule with its history evidence and expected answer, status 'proposed' until a builder registers one; changes no chance",
+  algo_rule_weights: "the registered learning rule's nightly weights (algo2, 2026-12-27-algo2-learning-rule-forward): one row per group per night, never shown; changes no chance until the entry passes on 2027-02-20 and the owner is asked",
+  algo_rule_blend: "the registered learning rule's blended chance beside our own on each first crowd row from 2026-12-28 (algo2), stored for its forward test, never shown",
 };
 
 // ---------------------------------------------------------------- judging

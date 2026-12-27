@@ -15,9 +15,11 @@ import type { Sql } from "../db.ts";
 import type { BoardRow } from "../bp2/scoreboard.ts";
 import { algo1Params as P, JUDGE_FENCE } from "./params.ts";
 import { nightSummary, type DriftRow, type StoredProposal, type StuckRow } from "./scan.ts";
+import { algo2Params } from "../algo2/params.ts";
 
-/** The register's entry count when this was built (research/register.json); m for BH grows by every stored try too. */
-export const REGISTER_COUNT_AT_BUILD = 575;
+/** The register's entry count when this was built (research/register.json); m for BH grows by every stored try too.
+ *  algo1: 575; algo2: 576 (with its learning-rule entry). */
+export const REGISTER_COUNT_AT_BUILD = algo2Params.registerCount;
 const STAMPS = ["priceAt", "forecastAt", "obsAt", "correctionAt", "seasonAt", "injAt", "inj2At"] as const;
 export const FENCE_FIELDS = [...new Set(JUDGE_FENCE.map((f) => f.field))];
 
@@ -61,11 +63,17 @@ export async function readBoard(sql: Sql): Promise<BoardRow[]> {
   return rows.map((r) => ({ ...r, quoted: r.quoted == null ? null : Number(r.quoted) }));
 }
 
-type DriftDb = { why: string | null; made: string; group: string | null; ours: number | null; quoted: number | null; keys: string[] | null; nums: string[] | null; priceAt: string | null; forecastAt: string | null; obsAt: string | null; correctionAt: string | null; seasonAt: string | null; injAt: string | null; inj2At: string | null };
+type DriftDb = { whys: Record<string, string> | string | null; why: string | null; made: string; group: string | null; ours: number | null; quoted: number | null; keys: string[] | null; nums: string[] | null; priceAt: string | null; forecastAt: string | null; obsAt: string | null; correctionAt: string | null; seasonAt: string | null; injAt: string | null; inj2At: string | null };
 
-/** The drift read: crowd rows written in the last driftDays days. No grade, no outcome. */
-export async function readDrift(sql: Sql, now: number): Promise<DriftRow[]> {
-  const since = new Date(now - P.driftDays * 86400_000).toISOString();
+/**
+ * The drift read: crowd rows written in the last driftDays days. No grade, no outcome.
+ * algo2: by default the window ends at the start of `now`'s UTC day, so the newest day is a whole day (a run at 00:37Z
+ * saw only that day's 00:08Z write as "the last day", and keys written only at 16Z read as gone); `partial` keeps the
+ * day so far (the dry route's &partial=1, for tracing a write the same night).
+ */
+export async function readDrift(sql: Sql, now: number, opts: { partial?: boolean } = {}): Promise<DriftRow[]> {
+  const end = opts.partial ? now + 1 : now - (now % 86400_000);
+  const since = new Date(end - P.driftDays * 86400_000).toISOString();
   const rows = await sql<DriftDb>`
     select to_char(made_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as made, detail->>'group' as "group",
       case when jsonb_typeof(detail->'ours') = 'number' then (detail->>'ours')::float8 end as ours, quoted,
@@ -73,15 +81,16 @@ export async function readDrift(sql: Sql, now: number): Promise<DriftRow[]> {
       (select array_agg(e.key) from jsonb_each(case when jsonb_typeof(detail) = 'object' then detail else '{}'::jsonb end) as e where jsonb_typeof(e.value) = 'number') as nums,
       detail->>'priceAt' as "priceAt", detail->>'forecastAt' as "forecastAt", detail->>'obsAt' as "obsAt",
       detail->>'correctionAt' as "correctionAt", detail->>'seasonAt' as "seasonAt", detail->>'injAt' as "injAt", detail->>'inj2At' as "inj2At",
-      detail->>'oursWhy' as why
-    from estimates where kind = 'crowd' and made_at >= ${since}::timestamptz and made_at <= ${new Date(now).toISOString()}::timestamptz`;
+      detail->>'oursWhy' as why,
+      (select jsonb_object_agg(e.key, e.value) from jsonb_each_text(case when jsonb_typeof(detail) = 'object' then detail else '{}'::jsonb end) as e where e.key like '%Why') as whys
+    from estimates where kind = 'crowd' and made_at >= ${since}::timestamptz and made_at < ${new Date(end).toISOString()}::timestamptz`;
   return rows.map((r) => {
     const nums = new Set(r.nums ?? []);
     const stamps: Record<string, string | null> = {};
     for (const s of STAMPS) if (typeof r[s] === "string" && r[s]) stamps[s] = r[s];
     return {
       day: r.made.slice(0, 10), made: r.made, group: r.group ?? "unknown", ours: r.ours == null ? null : Number(r.ours), quoted: r.quoted == null ? null : Number(r.quoted),
-      keys: r.keys ?? [], speaks: Object.fromEntries(FENCE_FIELDS.map((f) => [f, nums.has(f)])), stamps, why: r.why ?? null,
+      keys: r.keys ?? [], speaks: Object.fromEntries(FENCE_FIELDS.map((f) => [f, nums.has(f)])), stamps, why: r.why ?? null, whys: (val(r.whys) ?? {}) as Record<string, string | null>,
     };
   });
 }
@@ -119,10 +128,10 @@ async function priorPs(sql: Sql, night: string): Promise<number[]> {
 }
 
 /** One night's scan, computed and not written. */
-export async function algo1Scan(sql: Sql, now: number = Date.now(), opts: { prior?: boolean } = {}) {
+export async function algo1Scan(sql: Sql, now: number = Date.now(), opts: { prior?: boolean; partial?: boolean } = {}) {
   const t0 = Date.now();
   const night = new Date(now).toISOString().slice(0, 10);
-  const [board, drift, newestOurs, stuck] = [await readBoard(sql), await readDrift(sql, now), await readNewestOurs(sql), await readStuck(sql, now)];
+  const [board, drift, newestOurs, stuck] = [await readBoard(sql), await readDrift(sql, now, { partial: opts.partial === true }), await readNewestOurs(sql), await readStuck(sql, now)];
   const prior = opts.prior === false ? [] : await priorPs(sql, night).catch(() => [] as number[]);
   const stored = await readStored(sql).catch(() => [] as StoredProposal[]);
   const tRead = Date.now() - t0;
@@ -130,8 +139,8 @@ export async function algo1Scan(sql: Sql, now: number = Date.now(), opts: { prio
   return { summary, counts: { firstRows: board.length, driftRows: drift.length, priorTries: prior.length }, ms: { read: tRead, total: Date.now() - t0 } };
 }
 
-export async function algo1Dry(sql: Sql, now: number = Date.now()) {
-  const r = await algo1Scan(sql, now);
+export async function algo1Dry(sql: Sql, now: number = Date.now(), opts: { partial?: boolean } = {}) {
+  const r = await algo1Scan(sql, now, { partial: opts.partial === true });
   return { ok: true, dry: true, wrote: false, ...r.counts, ms: r.ms, ...r.summary };
 }
 

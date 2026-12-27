@@ -491,6 +491,8 @@ export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   // NFL injury section (2026-12-08): the newer of the usage table (read every 12 hours) and the reserve list (every 20
   // hours), so three days without either means both stopped
   "feed:nfl-injury": H72,
+  // algo2: the learning engine's nightly run (written once a UTC night from 00:30Z while the switch is on).
+  "feed:algo-engine": 36,
   // Sources round 4 (2026-12-09): each at a few times its read cadence; weekly and monthly files get their own span.
   "feed:s4-bdl-games": 72,
   "feed:s4-bdl-tier": 504,

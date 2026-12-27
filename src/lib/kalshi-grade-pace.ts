@@ -91,7 +91,7 @@ export function partialNote(step: string, graded: number, reason: string): strin
 export const SETTLE_TICKERS_PER_ASK = 60;
 
 /** What a settlement read uses of a Kalshi market. */
-export type SettleMarket = { ticker?: string; result?: string; status?: string; expiration_value?: string };
+export type SettleMarket = { ticker?: string; result?: string; status?: string; expiration_value?: string; /** algo2: a part-value ("scalar") settlement's figure. */ settlement_value_dollars?: string };
 
 /** The Kalshi path that asks for these tickers' markets in one request. */
 export const settlePath = (tickers: string[]): string => `/markets?limit=100&tickers=${tickers.map(encodeURIComponent).join(",")}`;
