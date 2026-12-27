@@ -110,6 +110,8 @@ the switch is on (35 days per rain station per read; the month so far then reach
 |---|---|---|
 | 11:00:51 | `/api/collect?only=audit1&family=e2e9&step=coin-basis` | board copy `board-quotes:v1:all` read 09:09:16Z: coins 18, rolling **0**, utcDay **18**, agree 0; kept samples per coin n 42, oldest **2026-12-26T07:30Z** (25.6 h before the copy: about 26 h, as expected), newest 09:05Z; every row "a kept sample now exists for that time (merged after the read)", base 12-26T09:03Z |
 | 11:01:11, 11:01:33, 11:02:40 | `/api/quotes?board=crypto` (3 reads; the third `x-vercel-cache: MISS`, age 0) | 208 rows each; the 18 Kraken coins **utc-day 18 of 18** at asOf 11:01, 11:01, 11:02; the other 162 coins rolling-24h |
+| 15:01:21 | `mode=bp5-check` | nbm.mode on (01:33:25.734Z), **tried null, readAt null, stations []** (expected 7 after the 14:30Z warm step); weather.byWrite 12-27 00Z: rows 42, nws 42, ens 42, nbm 0 |
+| 15:02:21 | `/api/feeds?cls=warmed` (public) | `feed:bp5-nbm` lastRead **2026-12-26T21:08:24.946Z** (the off marker), cadence 24 h, nextTry **2026-12-27T21:08:24.946Z** |
 | 07:00:17 | `mode=bp8-check` (build 4972ef43, bp8 live) | 12-27: rows 333, stamped 7, spoke 7, touched 0, touchedBelowV1 0; untouchedDifferFromV1 0; mean/maxMoveFromV1 null (nothing touched); newsRows rows 294, spoke 7; 12-17..12-26 stamped 0 (before deploy). A 06:59:16 attempt got 409 (outside the window, no read) |
 
 ### Item 2: why the Kraken coins are still "since 00:00 UTC" (cause found; not changed: an owner question)
@@ -124,6 +126,18 @@ the fast lane (three reads 11:01-11:02Z) show it. Two possible fixes, both chang
 the owner (brief: a fast-lane rule change is an owner question): (a) the collector's own board write (not the fast lane)
 waits for the merge before it computes, and the fast lane reads that copy's 24-hour bases; (b) the fast lane waits for
 the merge at most once per instance, with a short cap (e.g. 300 ms), then answers as now.
+
+### Item 3: why bp6's NBM read did not happen at 14:30Z (cause found; not changed)
+
+The warm step decides which jobs run from each feed key's stamp (`feed-warm.server.ts dueJobs`: due when
+`now - value.at >= everyMs - warmEarlyMs`), before the job's own 14:30Z rule (`nbmDue`) is ever asked. While off,
+`warmBp5Nbm` writes an off marker into `feed:bp5-nbm` with `at: now` (last written 2026-12-26T21:08:24Z), and the key's
+rule is 24 hours (`feed-classes.ts`). So after the switch went on at 01:33Z the job is first due at about 20:58Z on 12-27
+(21:08Z less the 10-minute early margin), not 14:30Z: the 16Z write of 12-27 will have nbm on 0 of 42 rows, and the read
+should come at the first feeds warm step after about 20:58Z, so the 12-28 16Z write is the first with the bulletin. It
+fixes itself; no change made in this round (bp5/bp6's files; brief item 3 asks for counts). A one-line fix for the next
+time a switch like this goes on: `setBp5NbmMode(on)` sets the off marker's `at` to 0, so the next warm step runs the job
+and `nbmDue` decides.
 
 ## Changelog lines
 
