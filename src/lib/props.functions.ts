@@ -107,6 +107,8 @@ async function readProps(): Promise<PropBoard> {
   } catch { /* with no schedule nothing can be shown as upcoming */ }
   const games = new Map<string, PropGame>();
   let contracts = 0;
+  // algo4: every rung's quote of this read, so a written contract the board stops showing keeps its price (algo4/offline.ts).
+  const rungs = new Map<string, { mid: number; when: string | null }>();
   const partial: PropStat[] = [];
   for (const stat of PROP_STATS) {
     const markets: KMarket[] = [];
@@ -140,6 +142,7 @@ async function readProps(): Promise<PropBoard> {
       if (!prop || !event || !m.ticker || !upcoming.has(event.teams)) continue;
       contracts += 1;
       const crowd = (bid + ask) / 2;
+      rungs.set(m.ticker, { mid: crowd, when: upcoming.get(event.teams)?.when ?? null });
       const id = `${event.day}|${event.teams}|${nameKey(prop.name)}`;
       const seen = lines.get(id);
       if (seen && Math.abs(seen.crowd - 0.5) <= Math.abs(crowd - 0.5)) continue;
@@ -169,6 +172,14 @@ async function readProps(): Promise<PropBoard> {
       game.rows.push(rest);
       games.set(row.key, game);
     }
+  }
+  // algo4 (register 2026-12-27-algo4-clv-v2-props-last-price-forward): store only, from quotes already read; it never throws.
+  if (rungs.size) {
+    const shown = new Set([...games.values()].flatMap((game) => game.rows.map((r) => r.ticker)));
+    try {
+      const [{ getSql }, { keepOffline }] = await Promise.all([import("@/lib/db"), import("@/lib/algo4/offline.server")]);
+      await keepOffline(await getSql(), rungs, shown, readAt);
+    } catch { /* the board is served without it */ }
   }
   const board: PropBoard = {
     games: [...games.values()].map((game) => ({ ...game, rows: game.rows.sort((a, b) => a.player.localeCompare(b.player) || a.stat.localeCompare(b.stat)) })).sort((a, b) => (a.when ?? a.day).localeCompare(b.when ?? b.day) || a.label.localeCompare(b.label)),
