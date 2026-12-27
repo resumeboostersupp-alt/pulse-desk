@@ -233,7 +233,14 @@ export async function runReportCard(sql: Sql, now: Date = new Date()): Promise<{
   const card = await buildReportCard(sql, now, { formulaNote: formula });
   await sql`insert into kv (key, value, at) values (${CARD_KEY}, ${JSON.stringify(card)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
   const shown = card.rows.filter((r) => !r.tooFew).length;
-  return { ok: true, rows: card.rows.length, shown, note: `learn5 report card: ${card.rows.length} ratings, ${shown} with enough graded to show figures${formula}` };
+  // buys1: the stricter BUY's shadow record (2026-12-27-buys1-strict-buy-forward), last, so it can never cost the card.
+  let strict = "";
+  try {
+    strict = `; ${await (await import("../buys1/strict.server.ts")).runStrict(sql, now)}`;
+  } catch (e) {
+    strict = `; strict BUY step failed: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"} (tried again on the next call)`;
+  }
+  return { ok: true, rows: card.rows.length, shown, note: `learn5 report card: ${card.rows.length} ratings, ${shown} with enough graded to show figures${formula}${strict}` };
 }
 
 export async function readReportCard(sql: Sql): Promise<ReportCard | null> {
