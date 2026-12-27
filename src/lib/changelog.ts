@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-27",
+    title: "Beat the price, round 10: where our Weather gap to the price comes from",
+    changes: [
+      { kind: "data", text: "We traced why our Weather chance trails the market on 1,099 settled lines: 86% of the gap is our temperature forecast being off, not how wide a range we allow. Four simple fixes were tried on held-out days and none helped, so our chance is unchanged." },
+      { kind: "fix", text: "The three-voice Weather test now says why it is silent at the morning write (its forecasts are written later, at 17:00 UTC) instead of \"no figure stored\"." },
+    ],
+  },
+  {
+    date: "2026-12-27",
     title: "Prediction models, round 10: where our player-props gap sits, and a corrected yearly temperature chance",
     changes: [
       { kind: "fix", text: "Our recorded chance on the yearly global temperature question now has a second version that uses the line in the contract's own rule (above 2025's figure and 1.28°C). The first version read the contract's 0 as a temperature. Neither is shown on a page." },
