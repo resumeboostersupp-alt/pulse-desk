@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-27",
+    title: "Sources, round 7: nine more Kalshi temperature series feed graded Weather rows (off until a dry read), NOAA's research reader keeps whole station blocks, and the first test registered with fixed early checkpoints",
+    changes: [
+      { kind: "data", text: "The site now keeps its own Weather chance and the price for nine Kalshi temperature series the Weather page does not show (New York, Denver and Philadelphia highs; six city lows), graded from Kalshi's settlement, so the Weather questions get about twice the graded rows a day; nothing on any page changes." },
+      { kind: "model", text: "The blend-centred Weather challenger is written on those new rows too, under the register's first sequential test, so if it really is better than our Weather chance that can show as early as February 8 instead of March 15." },
+      { kind: "fix", text: "The research NBM percentile reader now keeps a station's whole bulletin block, so stations whose block was cut (most likely Chicago Midway) start being stored; rows already stored are unchanged." },
+    ],
+  },
+  {
+    date: "2026-12-27",
     title: "Volume spikes: the One session on view shows the newest earlier list instead of a blank page",
     changes: [
       { kind: "fix", text: "The Volume spikes tab's \"One session on\" view no longer shows a blank page: when the kept previous list is empty it shows the newest earlier session's list from the stored spike history, with each name's move one session on, and says in words when no earlier list is stored yet." },
