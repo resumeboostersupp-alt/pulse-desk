@@ -55,7 +55,7 @@ test("an ACIS day read less than 12 hours after it ended at the station, or miss
 });
 
 const MODELS = ["a", "b"];
-function runsFor(days: string[], temp: (day: string, hour: number, m: string) => number) {
+function runsFor(days: string[], temp: (day: string, hour: number, m: string) => number): { hourly: Record<string, Array<number | string | null>> } {
   const time = days.flatMap((d) => Array.from({ length: 24 }, (_, h) => `${d}T${String(h).padStart(2, "0")}:00`));
   return { hourly: { time, ...Object.fromEntries(MODELS.map((m) => [`temperature_2m_previous_day1_${m}`, time.map((s) => temp(s.slice(0, 10), Number(s.slice(11, 13)), m))])) } };
 }
@@ -71,7 +71,7 @@ test("missesFrom: reading minus the models' mean high or low, whole finished day
   assert.deepEqual(hi.misses, [3, -1, 0]);
   assert.deepEqual(hi.days, { n: 3, cli: 1, acis: 1, ncei: 1, newest: "2026-12-22" });
   assert.deepEqual(C.missesFrom(runs, MODELS, official, "low", "2026-12-23").misses, [-2, 1, 0]);
-  runs.hourly.temperature_2m_previous_day1_b[3] = null as never;
+  runs.hourly.temperature_2m_previous_day1_b[3] = null;
   assert.equal(C.missesFrom(runs, MODELS, official, "high", "2026-12-23").misses.length, 2, "a day with a missing hour is left out");
 });
 

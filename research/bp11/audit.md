@@ -165,6 +165,15 @@ In a database window, `date -u` before each call. No migration.
 
 The learning engine lists `correctionDays` as a newly added field for one night. That is expected.
 
+## Checks
+
+- `src/lib/bp11/bp11.test.ts` (8 tests, via `scripts/bp11-suite.test.mjs`). Ten break-its, each caught: the 12-hour rule, today
+  counted, the 10-day floor, 6 days enough, the switch ignored, NOAA before ACIS, ACIS before the report, asking on after a
+  refusal, the row's field dropped, the kept copy's counts dropped.
+- Related tests: 169 files, 1,628 passed and 0 failed on the normal clock, and the same 120 days ahead.
+- narrow-tsc exit 0, eslint exit 0. The personal-information grep: 0 hits. No refused host was asked.
+- No migration, dependency, workflow, package.json or changelog.ts edit. No chance changes until the switch.
+
 ## Not verified
 
 - The exact correction both ways (prints on the dry route), and the live switch.
