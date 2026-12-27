@@ -153,3 +153,19 @@ test("records: a row written before the rule is never rewritten; the check route
   assert.equal(out.records["best-buys"].slot, null);
   assert.deepEqual(await runSig12(sql, new URLSearchParams({ step: "trust-band", day: "12-22" })), { ok: false, error: "day must be YYYY-MM-DD" });
 });
+
+test("the BUY on a trust-band blank check is marked on Every stock and the Signal card (owner yes 2026-12-27)", async () => {
+  const { trustMarked } = await import("./trust-band.ts");
+  const { readFileSync } = await import("node:fs");
+  const name = "Armada Acquisition Corp. III";
+  assert.equal(trustMarked({ buy: true, name, close: 10.4 }), true);
+  assert.equal(trustMarked({ buy: false, name, close: 10.4 }), false, "only a BUY is marked");
+  assert.equal(trustMarked({ buy: true, name, close: 18 }), false, "a company priced on its business is not");
+  assert.equal(trustMarked({ buy: true, name: "Ford Motor Company", close: 10.4 }), false, "nor is a $10 stock without the name");
+  assert.equal(trustMarked({ buy: true, name: null, close: 10.4 }), false);
+  assert.equal(trustMarked({ buy: true, name, close: undefined }), false);
+  const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
+  assert.match(read("../../components/screener-every.tsx"), /\{trust && <span[^>]*data-trust-mark/);
+  assert.equal(read("../../components/signal-card.tsx").match(/data-trust-mark/g)?.length, 2, "the header verdict and the card");
+  assert.equal(read("../../components/desk.tsx").match(/^\s+name=\{selected\.name\}$/gm)!.length >= 2, true);
+});

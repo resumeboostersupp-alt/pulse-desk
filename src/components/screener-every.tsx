@@ -12,6 +12,7 @@ import { VerdictBadge } from "@/components/signal-card";
 import { fmtSignedPct, toneOfText } from "@/components/ui/format";
 import { Fold } from "@/components/ui/fold";
 import { verdictWord } from "@/lib/rating-words";
+import { TRUST_MARK, TRUST_MARK_WHY, trustMarked } from "@/lib/sig13/trust-band";
 import { learn8Bases } from "@/lib/learn/learn8-arms";
 import { ruleHistoryShort } from "@/lib/learn/learn8-words";
 import { ReadFailed } from "@/components/ui/states";
@@ -49,6 +50,7 @@ function Select<T extends string>({ label, value, onChange, options }: { label: 
 function Row({ row, last, onOpen }: { row: EveryRow; last: string; onOpen: (symbol: string, name: string) => void }) {
   const buy = row.verdict === 1 || row.verdict === 2;
   const thin = row.liquidity === "thin" || row.liquidity === "very-thin";
+  const trust = trustMarked({ buy, name: row.name, close: row.close });
   const stale = row.day != null && row.day < last;
   const dv = dollars(row.dollarVol);
   const status = ratingStatus(row);
@@ -114,10 +116,11 @@ function Row({ row, last, onOpen }: { row: EveryRow; last: string; onOpen: (symb
               </span>
             )}
             {row.verdict != null && (
-              <span className={buy && thin ? "grayscale" : ""} title={buy && thin ? "A BUY on a thinly traded stock: a small order can move its price a long way, so it is shown muted and ranked under every BUY on a liquid stock." : undefined}>
+              <span className={buy && (thin || trust) ? "grayscale" : ""} title={trust ? TRUST_MARK_WHY : buy && thin ? "A BUY on a thinly traded stock: a small order can move its price a long way, so it is shown muted and ranked under every BUY on a liquid stock." : undefined}>
                 <VerdictBadge size="sm" board="stocks-wide" buy={buy} strength={buy ? (row.verdict === 2 ? "strong" : "weak") : null} reason={buy ? "" : REASON_WORDS[row.verdict] ?? ""} sell={row.verdict === -1} />
               </span>
             )}
+            {trust && <span className="rounded border border-warn/50 px-1 text-warn" title={TRUST_MARK_WHY} data-trust-mark="">{TRUST_MARK}</span>}
           </span>
         </span>
       </button>

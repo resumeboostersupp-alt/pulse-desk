@@ -2541,6 +2541,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
                               <HeaderVerdict
                                 kind={selected.kind}
                                 id={selected.id}
+                                name={selected.name}
                                 chartBars={seriesHere?.bars ?? (seriesError && !loadingSeries ? [] : null)}
                                 chartSource={seriesHere?.onlySource ? `this page's daily chart (${seriesHere.onlySource})` : selected.kind === "crypto" ? "this page's daily chart (the coin's exchange candles or Yahoo Finance)" : "this page's daily chart (Yahoo Finance)"}
                               />
@@ -2570,6 +2571,7 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
                           kind={selected.kind}
                           id={selected.id}
                           symbol={selected.symbol}
+                          name={selected.name}
                           chartBars={seriesHere?.bars ?? (seriesError && !loadingSeries ? [] : null)}
                           chartSource={seriesHere?.onlySource ? `this page's daily chart (${seriesHere.onlySource})` : selected.kind === "crypto" ? "this page's daily chart (the coin's exchange candles or Yahoo Finance)" : "this page's daily chart (Yahoo Finance)"}
                         />
