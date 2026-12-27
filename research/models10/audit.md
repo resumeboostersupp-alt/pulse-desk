@@ -1,6 +1,6 @@
 # models10: prediction models, round 10 of 50 (2026-12-27), focus G1
 
-Not advice; no orders, no sizing. No shown chance changes. Base: main dec5269b.
+Not advice; no orders, no sizing. No shown chance changes. Base: main b4efb4b4 (after e2e12; first built on dec5269b).
 
 ## The answer
 
