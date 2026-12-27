@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-27",
+    title: "Weakness round 9: a deploy check on the chart's ten-year verdict replay times the replay's own work, so a busy machine no longer fails it",
+    changes: [
+      { kind: "fix", text: "A deploy check on the chart's ten-year verdict replay no longer fails when the machine is busy. It now times the replay's own work, so a slower replay still fails it, but another program's load does not." },
+    ],
+  },
+  {
+    date: "2026-12-27",
     title: "Beat the price, round 7: registered tests can be read early at fixed checkpoints without bias, every Props row records which news it came before, and projections shown after inactives say so",
     changes: [
       { kind: "feature", text: "New tests can now be registered with checkpoints fixed in advance and a spending rule (O'Brien-Fleming type), so a real gain can be shown at an early checkpoint while the chance of a false pass stays at 2.5%; a look before its date or a changed design is refused, and early passes still go through the whole-register correction." },
