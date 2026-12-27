@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-27",
+    title: "Learning engine, round 3: closing line value on every contract, a skeptic gate that holds all 14 engine proposals, and honest edge labels (0 proven)",
+    changes: [
+      { kind: "feature", text: "The learning engine now measures closing line value on every contract it can see a close for (the last stored price before kickoff or the station's local midnight), for our own chance and each registered challenger, so the owner can see whether the market moved toward or away from our numbers before the event; it never changes a shown chance." },
+      { kind: "model", text: "Two registered tests (Weather and Props, with checkpoints fixed in advance) now check whether closing line value predicts where our chance beats the price, so that if it passes the engine can look first where the market is moving our way; on history it did not (Weather about a coin, Props the wrong way), and the tests decide forward." },
+      { kind: "feature", text: "Every idea the engine proposes now passes a fixed skeptic (look-ahead, an old idea in a new cut, one or two days carrying it, luck) before any round may register it; on 12-27 none of its 14 ideas passed, because each repeats a correction the registered learning rule already tests." },
+      { kind: "feature", text: "The engine now labels each cell proven-edge, no-edge or too-little-data from graded results and recorded test verdicts only; on 12-27 no cell has a proven edge over the price (Props and Weather trail it), and untested challengers are never labelled as edges." },
+    ],
+  },
+  {
+    date: "2026-12-27",
     title: "Sources, round 7: nine more Kalshi temperature series feed graded Weather rows (off until a dry read), NOAA's research reader keeps whole station blocks, and the first test registered with fixed early checkpoints",
     changes: [
       { kind: "data", text: "The site now keeps its own Weather chance and the price for nine Kalshi temperature series the Weather page does not show (New York, Denver and Philadelphia highs; six city lows), graded from Kalshi's settlement, so the Weather questions get about twice the graded rows a day; nothing on any page changes." },
