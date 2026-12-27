@@ -22,7 +22,11 @@ import { warmEarly, warmEarlyMs } from "./feed-cache.server.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 type Deps = { sql: Sql; now: number };
-export type WarmJob = { budgetMs: number; run: (d: Deps & { until: number }) => Promise<unknown> };
+/**
+ * `due` (bp9): a job whose own rule says when to read (a set hour, a switch) answers here, and the warm step follows it
+ * instead of the flat age of the kept row. Without it, a key is due once its refresh time has passed (dueJobs).
+ */
+export type WarmJob = { budgetMs: number; run: (d: Deps & { until: number }) => Promise<unknown>; due?: (d: Deps) => Promise<boolean> };
 
 const ALL = (xs: Array<Promise<unknown>>) => Promise.allSettled(xs);
 
@@ -102,8 +106,9 @@ export const WARM_JOBS: Readonly<Record<string, WarmJob>> = {
   // cflmi-ue-v1 forward record written and graded from the store only.
   src2: { budgetMs: 30_000, run: async (d) => (await import("./src2.server.ts")).warmSrc2(d.until, { sql: d.sql }) },
   // bp5 (2026-12-26): the blend's station bulletin for the Weather board's stations, at most once a UTC day from 14:30Z,
-  // off until the dry read and mode=bp5-nbm-on (bp5/nbm-read.server.ts). A copy read today asks nothing.
-  "bp5 nbm": { budgetMs: 27_000, run: async (d) => (await import("./bp5/nbm-read.server.ts")).warmBp5Nbm(d.sql, { now: d.now }) },
+  // off until the dry read and mode=bp5-nbm-on (bp5/nbm-read.server.ts). A copy read today asks nothing. Its own rule
+  // says when it is due (bp9).
+  "bp5 nbm": { budgetMs: 27_000, run: async (d) => (await import("./bp5/nbm-read.server.ts")).warmBp5Nbm(d.sql, { now: d.now }), due: async (d) => (await import("./bp5/nbm-read.server.ts")).bp5NbmDue(d.sql, d.now) },
   sources5: { budgetMs: 30_000, run: async (d) => (await import("./sources5.server.ts")).warmSources5(d.until, { sql: d.sql }) },
   sentiment: { budgetMs: 14_000, run: async (d) => { const m = await import("./sentiment-gauges.server.ts"); return ALL([m.loadVixFamily(d), m.loadMastodon(d)]); } },
   "ai attention": { budgetMs: 12_000, run: async (d) => { const m = await import("./ai-attention.server.ts"); return ALL([m.loadHfTrending(d), m.loadEpochModels(d)]); } },
@@ -133,14 +138,19 @@ export { warmEarlyMs };
 /**
  * Pure: the jobs of one lane that are due, most overdue first. A job is due when one of its keys has no good read yet
  * or was last read longer ago than the key's own refresh time (less warmEarlyMs); its weight is the largest age / refresh
- * ratio.
+ * ratio. `own` holds the answers of the jobs that have their own rule: such a job is due exactly when it says so, first
+ * in line (it asks at a set hour, once a day).
  */
-export function dueJobs(rows: readonly FeedRow[], lane: WarmLane, now: number, jobs: Map<string, FeedRule[]> = warmJobs()): DueJob[] {
+export function dueJobs(rows: readonly FeedRow[], lane: WarmLane, now: number, jobs: Map<string, FeedRule[]> = warmJobs(), own: ReadonlyMap<string, boolean> = new Map()): DueJob[] {
   const at = new Map(rows.map((r) => [r.key, Number(asObj(r.value).at) || 0]));
   const out: DueJob[] = [];
   for (const [job, rules] of jobs) {
     const mine = rules.filter((r) => r.lane === lane);
     if (!mine.length) continue;
+    if (own.has(job)) {
+      if (own.get(job)) out.push({ job, overdue: Infinity, keys: mine.map((r) => r.key) });
+      continue;
+    }
     let overdue = 0;
     const keys: string[] = [];
     for (const r of mine) {
@@ -161,7 +171,19 @@ export async function warmFeeds(sql: Sql, lane: WarmLane, until: number, opts: {
   const clock = opts.now ?? Date.now;
   const table = opts.jobs ?? WARM_JOBS;
   const rows = await sql.query<{ key: string; value: unknown }>(FEED_ROWS_SQL);
-  const due = dueJobs(rows, lane, clock(), warmJobs(clock()));
+  const jobs = warmJobs(clock());
+  // The jobs with their own due rule answer first; one that cannot answer falls back to the flat age of its row.
+  const own = new Map<string, boolean>();
+  for (const [name, rules] of jobs) {
+    const ask = table[name]?.due;
+    if (!ask || !rules.some((r) => r.lane === lane)) continue;
+    try {
+      own.set(name, await ask({ sql, now: clock() }));
+    } catch {
+      /* the flat rule stands */
+    }
+  }
+  const due = dueJobs(rows, lane, clock(), jobs, own);
   const read: string[] = [];
   const waited: string[] = [];
   const failed: string[] = [];
