@@ -338,6 +338,8 @@ async function collectCrowd(sql: Sql): Promise<string> {
   // inactives and once a day after a newer report copy, so the price's move across the news can be read forward.
   const { newsFields, newsSlot, bp7News } = await import("@/lib/bp7/news");
   const news: EstimateRow[] = [];
+  // models10: each Props row keeps how many past games our chance was read from and their average (research/models10: rows
+  // with 3 to 6 past games are 13% of the graded rows and 62% of the gap to the price). Stored only; no chance reads them.
   for (const game of props?.games ?? []) {
     const kick = game.when ? Date.parse(game.when) : NaN;
     const kickMs = Number.isFinite(kick) ? kick : null;
@@ -345,7 +347,7 @@ async function collectCrowd(sql: Sql): Promise<string> {
     for (const row of game.rows) {
       if (!soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
       if (slot) news.push([bp7News.kind, row.ticker, slot, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, ...kickoffFields(game.when, writeAt), priceAt: props?.readAt ?? null, reportAt: reportAt != null ? new Date(reportAt).toISOString() : null, ...newsFields(kickMs, writeAt, reportAt), ...(inj.get(row.ticker) ?? { oursInj: null }), ...inj2Fields(inj2, row.ticker), ...roleFields(role, row.ticker), ...roleQFields(roleQ, row.ticker), ...bookFields(book, row.ticker) })]);
-      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, hoursLeft: hoursTo(row.closes!), ...kickoffFields(game.when, Date.now()), b: sayFor("Props").b, priceAt: props?.readAt ?? null, throughWeek: props?.throughWeek ?? null, seasonAt: props?.seasonBuiltAt ?? null, seasonFrom: props?.seasonFrom ?? null, seasonMissing: props?.seasonBehind ? props.seasonBehind.missing : null, ...newsFields(kickMs, writeAt, reportAt), ...(inj.get(row.ticker) ?? { oursInj: null }), ...bookFields(book, row.ticker), ...countFields(count, row.ticker, row.stat), ...roleQFields(roleQ, row.ticker), ...inj2Fields(inj2, row.ticker), ...roleFields(role, row.ticker) })]);
+      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, pastGames: row.games, pastAverage: row.average, hoursLeft: hoursTo(row.closes!), ...kickoffFields(game.when, Date.now()), b: sayFor("Props").b, priceAt: props?.readAt ?? null, throughWeek: props?.throughWeek ?? null, seasonAt: props?.seasonBuiltAt ?? null, seasonFrom: props?.seasonFrom ?? null, seasonMissing: props?.seasonBehind ? props.seasonBehind.missing : null, ...newsFields(kickMs, writeAt, reportAt), ...(inj.get(row.ticker) ?? { oursInj: null }), ...bookFields(book, row.ticker), ...countFields(count, row.ticker, row.stat), ...roleQFields(roleQ, row.ticker), ...inj2Fields(inj2, row.ticker), ...roleFields(role, row.ticker) })]);
     }
   }
   const politics = await loadPolitics().catch(() => null);
