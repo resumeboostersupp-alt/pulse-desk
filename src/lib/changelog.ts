@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-27",
+    title: "Beat the price, round 11: every Weather row now records how old its station correction is",
+    changes: [
+      { kind: "data", text: "Our Weather forecast's station correction can again use each station's newest official highs and lows, from the NOAA regional climate centers (ACIS), while the Weather Service's own report feed is refused. It stays off until its comparison with the stored reports passes." },
+      { kind: "data", text: "Every Weather forecast row now records how many days its station correction used, where they came from and the newest one, so an ageing correction shows at once." },
+      { kind: "data", text: "We checked whether the missing days had hurt our Weather chance: on the four days settled so far the gap to the market is the same size as before, and the correction would have moved our forecast by about 0.1 degrees." },
+    ],
+  },
+  {
+    date: "2026-12-27",
     title: "Accurate BUY ratings, round 2: company filings are read again each week, and two ideas were tested",
     changes: [
       { kind: "model", text: "Tested on 2013 to 2026: buying liquid companies whose sales growth is speeding up did not beat SPY after costs, so it is not used as a BUY reason." },
