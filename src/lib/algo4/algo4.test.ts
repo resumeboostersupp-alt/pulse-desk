@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import type { Sql } from "../db.ts";
 import { fitFamily, proposals, searchCandidates, type Row } from "../algo1/scan.ts";
 import { setAlgoEngine } from "../algo1/engine.server.ts";
+import { RECORD_ONLY_KINDS } from "../call-scorecard.ts";
 import { JUDGE_FENCE } from "../algo1/params.ts";
 import { runAlgoNightly } from "../algo2/nightly.server.ts";
 import { designOf } from "../bp7/sequential.ts";
@@ -151,6 +152,7 @@ test("props-offline in the store: written once per slot, only for ungraded Props
   // The board read hands it the quotes it already has, and is served whatever happens to it.
   const board = code("../props.functions.ts");
   assert.match(board, /try \{[\s\S]{0,200}await keepOffline\(await getSql\(\), rungs, shown, readAt\);\s*\} catch/);
+  assert.ok(RECORD_ONLY_KINDS.has(offlineParams.kind), "ungraded by design: the health page must not call these rows stuck");
   assert.equal((board.match(/await kalshi\(/g) ?? []).length, 1, "no new exchange request");
 });
 

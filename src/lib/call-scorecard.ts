@@ -121,7 +121,8 @@ export const OVERDUE_GRACE_DAYS = 2;
  * each range is labelled from its own contract's graded crowd row once, at the entry's judge date, so nothing grades them.
  */
 // bp7: "props-news" keeps the Props rows right after inactives and after a newer report copy, store only (bp7/news.ts).
-export const RECORD_ONLY_KINDS: ReadonlySet<string> = new Set(["props-book-tally", "props-gate-event", "halt", "wx-sday", "props-news"]);
+// algo4: "props-offline" keeps the price of a written Props contract the board no longer shows (algo4/offline.ts).
+export const RECORD_ONLY_KINDS: ReadonlySet<string> = new Set(["props-book-tally", "props-gate-event", "halt", "wx-sday", "props-news", "props-offline"]);
 /** A record with overdue rows that has graded nothing for this long is "not grading". */
 export const STALLED_DAYS = 3;
 /** A record with nothing written for this long and nothing waiting is "stopped". */
@@ -216,6 +217,7 @@ export const KIND_LINKS: Readonly<Record<string, { pause?: string; steps?: reado
   // src7 (register 2026-12-27-src7-weather-more-stations-nbm-forward): nine Kalshi temperature series the Weather page does not show.
   "wx-more": { steps: ["weather more", "grade crowd"], note: "Written for nine Kalshi daily temperature series the Weather page does not show, by the Weather page's own rule, beside bp5's blend-centred challenger; graded by the crowd grader from Kalshi's settlement after every crowd row (src7/; off until its dry read)." },
   "props-news": { steps: ["crowd"], note: "Written by the crowd step right after each game's inactives (85 to 10 minutes before kickoff) and once a day after a newer injury report copy (bp7/news.ts); a record of the Props rows at news time, not graded by design." },
+  "props-offline": { steps: ["crowd"], note: "Written by the Props board read for a contract the ledger wrote and the board no longer shows (another line is nearer to even): its exchange price once a UTC day and once 85 to 10 minutes before kickoff (algo4/offline.ts); a price record for closing line value, not graded by design." },
 };
 
 export type PauseLite = { key: string; source: string; at: string };
