@@ -488,7 +488,7 @@ export const DATASETS: readonly Dataset[] = [
   },
   {
     id: "climate-reports", name: "Weather station climate reports", what: "Each settlement station's official daily high, low and rain from the Weather Service climate report, every issue kept, with NOAA's daily summaries for older days the report list no longer holds.",
-    tables: ["climate_reports", "climate_products", "climate_fills"], kv: ["climate-days:refused", "reader-ok:nws-cli"],
+    tables: ["climate_reports", "climate_products", "climate_fills", "climate_acis"], kv: ["climate-days:refused", "reader-ok:nws-cli", "climate-acis-feed"],
     newest: "select max(read_at) as newest from climate_reports where source = 'cli'", rule: { kind: "hours", hours: 36 },
     coverage: { sql: "select count(distinct station)::int as n, 8 as of from climate_reports where source = 'cli' and day >= current_date - 3", of: "the eight weather-desk stations with a report in the last three days" },
     validity: [
