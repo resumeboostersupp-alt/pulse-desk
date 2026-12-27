@@ -108,7 +108,22 @@ the switch is on (35 days per rain station per read; the month so far then reach
 
 | When (UTC) | Route | Print |
 |---|---|---|
+| 11:00:51 | `/api/collect?only=audit1&family=e2e9&step=coin-basis` | board copy `board-quotes:v1:all` read 09:09:16Z: coins 18, rolling **0**, utcDay **18**, agree 0; kept samples per coin n 42, oldest **2026-12-26T07:30Z** (25.6 h before the copy: about 26 h, as expected), newest 09:05Z; every row "a kept sample now exists for that time (merged after the read)", base 12-26T09:03Z |
+| 11:01:11, 11:01:33, 11:02:40 | `/api/quotes?board=crypto` (3 reads; the third `x-vercel-cache: MISS`, age 0) | 208 rows each; the 18 Kraken coins **utc-day 18 of 18** at asOf 11:01, 11:01, 11:02; the other 162 coins rolling-24h |
 | 07:00:17 | `mode=bp8-check` (build 4972ef43, bp8 live) | 12-27: rows 333, stamped 7, spoke 7, touched 0, touchedBelowV1 0; untouchedDifferFromV1 0; mean/maxMoveFromV1 null (nothing touched); newsRows rows 294, spoke 7; 12-17..12-26 stamped 0 (before deploy). A 06:59:16 attempt got 409 (outside the window, no read) |
+
+### Item 2: why the Kraken coins are still "since 00:00 UTC" (cause found; not changed: an owner question)
+
+The samples a day back are in kv (`coin-day-samples:v1`, read by coin-basis), so e2e9's write-back works. The answer
+path does not use them: `market.functions.ts quoteWide` computes `base24(coinBase.heldCoinSamples(), ...)` from this
+server instance's memory **before** the kv merge, which `syncCoinSamples` starts without waiting ("nothing on the
+answer's path waits on the database", the fast-lane rule); the memo (`boardMemo`) then serves that first answer for the
+board's life. A fresh instance's memory holds only what it read itself (minutes, never 24 h), so the first answer of
+each instance, which the memo and the edge then share, is since 00:00 UTC. Both the collector's board copy (09:09Z) and
+the fast lane (three reads 11:01-11:02Z) show it. Two possible fixes, both changes to how the board answers, left for
+the owner (brief: a fast-lane rule change is an owner question): (a) the collector's own board write (not the fast lane)
+waits for the merge before it computes, and the fast lane reads that copy's 24-hour bases; (b) the fast lane waits for
+the merge at most once per instance, with a short cap (e.g. 300 ms), then answers as now.
 
 ## Changelog lines
 
