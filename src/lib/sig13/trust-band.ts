@@ -32,3 +32,11 @@ export function trustBandLine(left: readonly string[] | null | undefined): strin
   const more = left.length > 8 ? ` and ${left.length - 8} more` : "";
   return `${TRUST_BAND_NOT_READ}: ${left.length} blank-check listing${left.length === 1 ? " is" : "s are"} left out (a price between $9.50 and $12.50 follows the cash in trust, not the business): ${shown}${more}.`;
 }
+
+/** Owner yes 2026-12-27: the mark beside a BUY on such a listing where the list still shows its reading (Every stock, the Signal card). */
+export const TRUST_MARK = "near trust cash";
+export const TRUST_MARK_WHY = "A blank-check company between $9.50 and $12.50 trades near the cash it holds in trust. The rule reads the interest on that cash as strength, so this BUY says little about the business. The Best buys and Opportunities lists leave these out.";
+
+/** True when a BUY is on a trust-band blank-check listing, so the page marks it. The reading itself is not changed. */
+export const trustMarked = (r: { buy: boolean; name?: string | null; close: number | null | undefined }): boolean =>
+  r.buy && trustBandListing({ symbol: "", name: r.name, close: r.close ?? null });
