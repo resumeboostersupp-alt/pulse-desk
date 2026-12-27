@@ -1,0 +1,1564 @@
+{
+ "rows": 1099,
+ "days": 28,
+ "halfA": [
+  "2026-11-30",
+  "2026-12-13"
+ ],
+ "halfB": [
+  "2026-12-14",
+  "2026-12-27"
+ ],
+ "totals": {
+  "all": {
+   "n": 1099,
+   "days": 28,
+   "mean": 0.02254,
+   "t": 4.81,
+   "ours": 0.1214,
+   "price": 0.0988
+  },
+  "A": {
+   "n": 518,
+   "days": 14,
+   "mean": 0.02048,
+   "t": 2.69,
+   "ours": 0.1222,
+   "price": 0.1017
+  },
+  "B": {
+   "n": 581,
+   "days": 14,
+   "mean": 0.02437,
+   "t": 4.14,
+   "ours": 0.1206,
+   "price": 0.0962
+  }
+ },
+ "cells": {
+  "high": {
+   "A": {
+    "n": 444,
+    "days": 14,
+    "mean": 0.02107,
+    "t": 2.79,
+    "rowShare": 0.857,
+    "gapShare": 0.882
+   },
+   "B": {
+    "n": 504,
+    "days": 14,
+    "mean": 0.0231,
+    "t": 3.45,
+    "rowShare": 0.867,
+    "gapShare": 0.822
+   },
+   "all": {
+    "n": 948,
+    "days": 28,
+    "mean": 0.02215,
+    "t": 4.5,
+    "rowShare": 0.863,
+    "gapShare": 0.848
+   },
+   "named": false,
+   "confirmed": false
+  },
+  "low": {
+   "A": {
+    "n": 74,
+    "days": 13,
+    "mean": 0.01695,
+    "t": 1.24,
+    "rowShare": 0.143,
+    "gapShare": 0.118
+   },
+   "B": {
+    "n": 77,
+    "days": 13,
+    "mean": 0.0327,
+    "t": 4.28,
+    "rowShare": 0.133,
+    "gapShare": 0.178
+   },
+   "all": {
+    "n": 151,
+    "days": 26,
+    "mean": 0.02498,
+    "t": 3.17,
+    "rowShare": 0.137,
+    "gapShare": 0.152
+   },
+   "named": false,
+   "confirmed": false
+  },
+  "Austin-Bergstrom high": {
+   "A": {
+    "n": 78,
+    "days": 13,
+    "mean": 0.03365,
+    "t": 2.27,
+    "rowShare": 0.151,
+    "gapShare": 0.247
+   },
+   "B": {
+    "n": 84,
+    "days": 14,
+    "mean": 0.00642,
+    "t": 0.43,
+    "rowShare": 0.145,
+    "gapShare": 0.038
+   },
+   "all": {
+    "n": 162,
+    "days": 27,
+    "mean": 0.01953,
+    "t": 1.84,
+    "rowShare": 0.147,
+    "gapShare": 0.128
+   },
+   "named": true,
+   "confirmed": false
+  },
+  "Boston Logan high": {
+   "A": {
+    "n": 68,
+    "days": 12,
+    "mean": 0.00993,
+    "t": 0.45,
+    "rowShare": 0.131,
+    "gapShare": 0.064
+   },
+   "B": {
+    "n": 84,
+    "days": 14,
+    "mean": 0.02257,
+    "t": 1.95,
+    "rowShare": 0.145,
+    "gapShare": 0.134
+   },
+   "all": {
+    "n": 152,
+    "days": 26,
+    "mean": 0.01691,
+    "t": 1.46,
+    "rowShare": 0.138,
+    "gapShare": 0.104
+   },
+   "named": false,
+   "confirmed": false
+  },
+  "Chicago Midway high": {
+   "A": {
+    "n": 60,
+    "days": 10,
+    "mean": 0.0105,
+    "t": 0.47,
+    "rowShare": 0.116,
+    "gapShare": 0.059
+   },
+   "B": {
+    "n": 84,
+    "days": 14,
+    "mean": 0.04165,
+    "t": 2.25,
+    "rowShare": 0.145,
+    "gapShare": 0.247
+   },
+   "all": {
+    "n": 144,
+    "days": 24,
+    "mean": 0.02867,
+    "t": 2.0,
+    "rowShare": 0.131,
+    "gapShare": 0.167
+   },
+   "named": false,
+   "confirmed": false
+  },
+  "Chicago O'Hare high": {
+   "A": {
+    "n": 14,
+    "days": 3,
+    "mean": 0.06924,
+    "t": 1.01,
+    "rowShare": 0.027,
+    "gapShare": 0.091
+   },
+   "B": {
+    "n": 0,
+    "days": 0,
+    "mean": null,
+    "t": null,
+    "rowShare": 0.0,
+    "gapShare": 0.0
+   },
+   "all": {
+    "n": 14,
+    "days": 3,
+    "mean": 0.06924,
+    "t": 1.01,
+    "rowShare": 0.013,
+    "gapShare": 0.039
+   },
+   "named": false,
+   "confirmed": false
+  },
+  "Los Angeles International high": {
+   "A": {
+    "n": 71,
+    "days": 12,
+    "mean": 0.0232,
+    "t": 1.48,
+    "rowShare": 0.137,
+    "gapShare": 0.155
+   },
+   "B": {
+    "n": 84,
+    "days": 14,
+    "mean": 0.01666,
+    "t": 1.33,
+    "rowShare": 0.145,
+    "gapShare": 0.099
+   },
+   "all": {
+    "n": 155,
+    "days": 26,
+    "mean": 0.01965,
+    "t": 2.02,
+    "rowShare": 0.141,
+    "gapShare": 0.123
+   },
+   "named": false,
+   "confirmed": false
+  },
+  "Miami International high": {
+   "A": {
+    "n": 80,
+    "days": 14,
+    "mean": 0.02602,
+    "t": 2.18,
+    "rowShare": 0.154,
+    "gapShare": 0.196
+   },
+   "B": {
+    "n": 84,
+    "days": 14,
+    "mean": 0.03383,
+    "t": 1.33,
+    "rowShare": 0.145,
+    "gapShare": 0.201
+   },
+   "all": {
+    "n": 164,
+    "days": 28,
+    "mean": 0.03002,
+    "t": 2.14,
+    "rowShare": 0.149,
+    "gapShare": 0.199
+   },
+   "named": false,
+   "confirmed": false
+  },
+  "New York Central Park low": {
+   "A": {
+    "n": 74,
+    "days": 13,
+    "mean": 0.01695,
+    "t": 1.24,
+    "rowShare": 0.143,
+    "gapShare": 0.118
+   },
+   "B": {
+    "n": 77,
+    "days": 13,
+    "mean": 0.0327,
+    "t": 4.28,
+    "rowShare": 0.133,
+    "gapShare": 0.178
+   },
+   "all": {
+    "n": 151,
+    "days": 26,
+    "mean": 0.02498,
+    "t": 3.17,
+    "rowShare": 0.137,
+    "gapShare": 0.152
+   },
+   "named": false,
+   "confirmed": false
+  },
+  "Washington National high": {
+   "A": {
+    "n": 73,
+    "days": 13,
+    "mean": 0.00996,
+    "t": 0.91,
+    "rowShare": 0.141,
+    "gapShare": 0.069
+   },
+   "B": {
+    "n": 84,
+    "days": 14,
+    "mean": 0.01747,
+    "t": 1.7,
+    "rowShare": 0.145,
+    "gapShare": 0.104
+   },
+   "all": {
+    "n": 157,
+    "days": 27,
+    "mean": 0.01398,
+    "t": 1.9,
+    "rowShare": 0.143,
+    "gapShare": 0.089
+   },
+   "named": false,
+   "confirmed": false
+  },
+  "left <=37": {
+   "A": {
+    "n": 97,
+    "days": 13,
+    "mean": 0.02259,
+    "t": 1.95,
+    "rowShare": 0.187,
+    "gapShare": 0.207
+   },
+   "B": {
+    "n": 318,
+    "days": 14,
+    "mean": 0.02661,
+    "t": 3.54,
+    "rowShare": 0.547,
+    "gapShare": 0.598
+   },
+   "all": {
+    "n": 415,
+    "days": 27,
+    "mean": 0.02567,
+    "t": 4.14,
+    "rowShare": 0.378,
+    "gapShare": 0.43
+   },
+   "named": false,
+   "confirmed": false
+  },
+  "left 38": {
+   "A": {
+    "n": 95,
+    "days": 12,
+    "mean": 0.00525,
+    "t": 0.55,
+    "rowShare": 0.183,
+    "gapShare": 0.047
+   },
+   "B": {
+    "n": 163,
+    "days": 14,
+    "mean": 0.02387,
+    "t": 1.79,
+    "rowShare": 0.281,
+    "gapShare": 0.275
+   },
+   "all": {
+    "n": 258,
+    "days": 26,
+    "mean": 0.01701,
+    "t": 1.84,
+    "rowShare": 0.235,
+    "gapShare": 0.177
+   },
+   "named": false,
+   "confirmed": false
+  },
+  "left 39": {
+   "A": {
+    "n": 173,
+    "days": 11,
+    "mean": 0.02135,
+    "t": 2.6,
+    "rowShare": 0.334,
+    "gapShare": 0.348
+   },
+   "B": {
+    "n": 16,
+    "days": 5,
+    "mean": 0.02554,
+    "t": 2.38,
+    "rowShare": 0.028,
+    "gapShare": 0.029
+   },
+   "all": {
+    "n": 189,
+    "days": 16,
+    "mean": 0.02171,
+    "t": 2.91,
+    "rowShare": 0.172,
+    "gapShare": 0.166
+   },
+   "named": false,
+   "confirmed": false
+  },
+  "left >=40": {
+   "A": {
+    "n": 153,
+    "days": 12,
+    "mean": 0.02761,
+    "t": 2.0,
+    "rowShare": 0.295,
+    "gapShare": 0.398
+   },
+   "B": {
+    "n": 84,
+    "days": 14,
+    "mean": 0.01666,
+    "t": 1.33,
+    "rowShare": 0.145,
+    "gapShare": 0.099
+   },
+   "all": {
+    "n": 237,
+    "days": 26,
+    "mean": 0.02373,
+    "t": 2.4,
+    "rowShare": 0.216,
+    "gapShare": 0.227
+   },
+   "named": false,
+   "confirmed": false
+  },
+  "range holds our centre": {
+   "A": {
+    "n": 85,
+    "days": 13,
+    "mean": 0.02059,
+    "t": 0.96,
+    "rowShare": 0.164,
+    "gapShare": 0.165
+   },
+   "B": {
+    "n": 96,
+    "days": 14,
+    "mean": 0.04203,
+    "t": 3.08,
+    "rowShare": 0.165,
+    "gapShare": 0.285
+   },
+   "all": {
+    "n": 181,
+    "days": 27,
+    "mean": 0.03196,
+    "t": 2.59,
+    "rowShare": 0.165,
+    "gapShare": 0.234
+   },
+   "named": false,
+   "confirmed": false
+  },
+  "0-2 F off": {
+   "A": {
+    "n": 167,
+    "days": 13,
+    "mean": 0.03654,
+    "t": 2.71,
+    "rowShare": 0.322,
+    "gapShare": 0.575
+   },
+   "B": {
+    "n": 190,
+    "days": 14,
+    "mean": 0.03505,
+    "t": 4.57,
+    "rowShare": 0.327,
+    "gapShare": 0.47
+   },
+   "all": {
+    "n": 357,
+    "days": 27,
+    "mean": 0.03575,
+    "t": 4.86,
+    "rowShare": 0.325,
+    "gapShare": 0.515
+   },
+   "named": true,
+   "confirmed": true
+  },
+  "2-4 F off": {
+   "A": {
+    "n": 144,
+    "days": 13,
+    "mean": 0.01457,
+    "t": 1.9,
+    "rowShare": 0.278,
+    "gapShare": 0.198
+   },
+   "B": {
+    "n": 166,
+    "days": 14,
+    "mean": 0.01394,
+    "t": 1.38,
+    "rowShare": 0.286,
+    "gapShare": 0.163
+   },
+   "all": {
+    "n": 310,
+    "days": 27,
+    "mean": 0.01423,
+    "t": 2.24,
+    "rowShare": 0.282,
+    "gapShare": 0.178
+   },
+   "named": false,
+   "confirmed": false
+  },
+  ">4 F off": {
+   "A": {
+    "n": 112,
+    "days": 13,
+    "mean": 0.00048,
+    "t": 1.68,
+    "rowShare": 0.216,
+    "gapShare": 0.005
+   },
+   "B": {
+    "n": 129,
+    "days": 14,
+    "mean": 0.00892,
+    "t": 1.4,
+    "rowShare": 0.222,
+    "gapShare": 0.081
+   },
+   "all": {
+    "n": 241,
+    "days": 27,
+    "mean": 0.005,
+    "t": 1.42,
+    "rowShare": 0.219,
+    "gapShare": 0.049
+   },
+   "named": false,
+   "confirmed": false
+  },
+  "warmer 0-2": {
+   "A": {
+    "n": 84,
+    "days": 13,
+    "mean": 0.02807,
+    "t": 1.32,
+    "rowShare": 0.162,
+    "gapShare": 0.222
+   },
+   "B": {
+    "n": 95,
+    "days": 14,
+    "mean": 0.02481,
+    "t": 1.91,
+    "rowShare": 0.164,
+    "gapShare": 0.166
+   },
+   "all": {
+    "n": 179,
+    "days": 27,
+    "mean": 0.02634,
+    "t": 2.22,
+    "rowShare": 0.163,
+    "gapShare": 0.19
+   },
+   "named": false,
+   "confirmed": false
+  },
+  "warmer 2-4": {
+   "A": {
+    "n": 75,
+    "days": 13,
+    "mean": 0.0219,
+    "t": 1.75,
+    "rowShare": 0.145,
+    "gapShare": 0.155
+   },
+   "B": {
+    "n": 89,
+    "days": 14,
+    "mean": 0.00868,
+    "t": 0.92,
+    "rowShare": 0.153,
+    "gapShare": 0.055
+   },
+   "all": {
+    "n": 164,
+    "days": 27,
+    "mean": 0.01472,
+    "t": 1.94,
+    "rowShare": 0.149,
+    "gapShare": 0.097
+   },
+   "named": false,
+   "confirmed": false
+  },
+  "warmer >4": {
+   "A": {
+    "n": 64,
+    "days": 13,
+    "mean": 0.00118,
+    "t": 2.32,
+    "rowShare": 0.124,
+    "gapShare": 0.007
+   },
+   "B": {
+    "n": 74,
+    "days": 14,
+    "mean": -0.00136,
+    "t": -1.71,
+    "rowShare": 0.127,
+    "gapShare": -0.007
+   },
+   "all": {
+    "n": 138,
+    "days": 27,
+    "mean": -0.00018,
+    "t": -0.34,
+    "rowShare": 0.126,
+    "gapShare": -0.001
+   },
+   "named": false,
+   "confirmed": false
+  },
+  "colder 0-2": {
+   "A": {
+    "n": 83,
+    "days": 13,
+    "mean": 0.04511,
+    "t": 4.19,
+    "rowShare": 0.16,
+    "gapShare": 0.353
+   },
+   "B": {
+    "n": 95,
+    "days": 14,
+    "mean": 0.0453,
+    "t": 4.01,
+    "rowShare": 0.164,
+    "gapShare": 0.304
+   },
+   "all": {
+    "n": 178,
+    "days": 27,
+    "mean": 0.04521,
+    "t": 5.87,
+    "rowShare": 0.162,
+    "gapShare": 0.325
+   },
+   "named": true,
+   "confirmed": true
+  },
+  "colder 2-4": {
+   "A": {
+    "n": 69,
+    "days": 13,
+    "mean": 0.00661,
+    "t": 0.8,
+    "rowShare": 0.133,
+    "gapShare": 0.043
+   },
+   "B": {
+    "n": 77,
+    "days": 14,
+    "mean": 0.02003,
+    "t": 1.17,
+    "rowShare": 0.133,
+    "gapShare": 0.109
+   },
+   "all": {
+    "n": 146,
+    "days": 27,
+    "mean": 0.01369,
+    "t": 1.4,
+    "rowShare": 0.133,
+    "gapShare": 0.081
+   },
+   "named": false,
+   "confirmed": false
+  },
+  "colder >4": {
+   "A": {
+    "n": 48,
+    "days": 13,
+    "mean": -0.00046,
+    "t": -3.39,
+    "rowShare": 0.093,
+    "gapShare": -0.002
+   },
+   "B": {
+    "n": 55,
+    "days": 14,
+    "mean": 0.02276,
+    "t": 1.66,
+    "rowShare": 0.095,
+    "gapShare": 0.088
+   },
+   "all": {
+    "n": 103,
+    "days": 27,
+    "mean": 0.01194,
+    "t": 1.51,
+    "rowShare": 0.094,
+    "gapShare": 0.05
+   },
+   "named": false,
+   "confirmed": false
+  },
+  "price <0.10": {
+   "A": {
+    "n": 288,
+    "days": 14,
+    "mean": 0.00859,
+    "t": 2.73,
+    "rowShare": 0.556,
+    "gapShare": 0.233
+   },
+   "B": {
+    "n": 314,
+    "days": 14,
+    "mean": 0.0076,
+    "t": 2.25,
+    "rowShare": 0.54,
+    "gapShare": 0.169
+   },
+   "all": {
+    "n": 602,
+    "days": 28,
+    "mean": 0.00807,
+    "t": 3.54,
+    "rowShare": 0.548,
+    "gapShare": 0.196
+   },
+   "named": false,
+   "confirmed": false
+  },
+  "price 0.10-0.25": {
+   "A": {
+    "n": 83,
+    "days": 12,
+    "mean": 0.01651,
+    "t": 1.09,
+    "rowShare": 0.16,
+    "gapShare": 0.129
+   },
+   "B": {
+    "n": 98,
+    "days": 14,
+    "mean": 0.03024,
+    "t": 3.23,
+    "rowShare": 0.169,
+    "gapShare": 0.209
+   },
+   "all": {
+    "n": 181,
+    "days": 26,
+    "mean": 0.02394,
+    "t": 2.79,
+    "rowShare": 0.165,
+    "gapShare": 0.175
+   },
+   "named": false,
+   "confirmed": false
+  },
+  "price 0.25-0.40": {
+   "A": {
+    "n": 66,
+    "days": 13,
+    "mean": 0.00983,
+    "t": 0.49,
+    "rowShare": 0.127,
+    "gapShare": 0.061
+   },
+   "B": {
+    "n": 80,
+    "days": 14,
+    "mean": 0.02777,
+    "t": 1.67,
+    "rowShare": 0.138,
+    "gapShare": 0.157
+   },
+   "all": {
+    "n": 146,
+    "days": 27,
+    "mean": 0.01966,
+    "t": 1.54,
+    "rowShare": 0.133,
+    "gapShare": 0.116
+   },
+   "named": false,
+   "confirmed": false
+  },
+  "price 0.40-0.60": {
+   "A": {
+    "n": 68,
+    "days": 13,
+    "mean": 0.04638,
+    "t": 1.68,
+    "rowShare": 0.131,
+    "gapShare": 0.297
+   },
+   "B": {
+    "n": 73,
+    "days": 14,
+    "mean": 0.05785,
+    "t": 2.52,
+    "rowShare": 0.126,
+    "gapShare": 0.298
+   },
+   "all": {
+    "n": 141,
+    "days": 27,
+    "mean": 0.05231,
+    "t": 2.98,
+    "rowShare": 0.128,
+    "gapShare": 0.298
+   },
+   "named": false,
+   "confirmed": false
+  },
+  "price >=0.60": {
+   "A": {
+    "n": 13,
+    "days": 9,
+    "mean": 0.22789,
+    "t": 3.46,
+    "rowShare": 0.025,
+    "gapShare": 0.279
+   },
+   "B": {
+    "n": 16,
+    "days": 12,
+    "mean": 0.14789,
+    "t": 1.98,
+    "rowShare": 0.028,
+    "gapShare": 0.167
+   },
+   "all": {
+    "n": 29,
+    "days": 21,
+    "mean": 0.18375,
+    "t": 3.7,
+    "rowShare": 0.026,
+    "gapShare": 0.215
+   },
+   "named": false,
+   "confirmed": false
+  },
+  "centres <1 F apart": {
+   "A": {
+    "n": 298,
+    "days": 13,
+    "mean": 0.00728,
+    "t": 2.01,
+    "rowShare": 0.575,
+    "gapShare": 0.204
+   },
+   "B": {
+    "n": 300,
+    "days": 14,
+    "mean": 0.01053,
+    "t": 2.3,
+    "rowShare": 0.516,
+    "gapShare": 0.223
+   },
+   "all": {
+    "n": 598,
+    "days": 27,
+    "mean": 0.00891,
+    "t": 3.07,
+    "rowShare": 0.544,
+    "gapShare": 0.215
+   },
+   "named": false,
+   "confirmed": false
+  },
+  "centres 1-2 F": {
+   "A": {
+    "n": 156,
+    "days": 11,
+    "mean": 0.0275,
+    "t": 1.49,
+    "rowShare": 0.301,
+    "gapShare": 0.404
+   },
+   "B": {
+    "n": 150,
+    "days": 14,
+    "mean": 0.02314,
+    "t": 2.43,
+    "rowShare": 0.258,
+    "gapShare": 0.245
+   },
+   "all": {
+    "n": 306,
+    "days": 25,
+    "mean": 0.02536,
+    "t": 2.47,
+    "rowShare": 0.278,
+    "gapShare": 0.313
+   },
+   "named": false,
+   "confirmed": false
+  },
+  "centres 2-3 F": {
+   "A": {
+    "n": 36,
+    "days": 5,
+    "mean": 0.07815,
+    "t": 2.35,
+    "rowShare": 0.069,
+    "gapShare": 0.265
+   },
+   "B": {
+    "n": 95,
+    "days": 11,
+    "mean": 0.04582,
+    "t": 2.85,
+    "rowShare": 0.164,
+    "gapShare": 0.307
+   },
+   "all": {
+    "n": 131,
+    "days": 16,
+    "mean": 0.05471,
+    "t": 3.66,
+    "rowShare": 0.119,
+    "gapShare": 0.289
+   },
+   "named": false,
+   "confirmed": false
+  },
+  "centres >=3 F": {
+   "A": {
+    "n": 18,
+    "days": 2,
+    "mean": 0.04068,
+    "t": 1.22,
+    "rowShare": 0.035,
+    "gapShare": 0.069
+   },
+   "B": {
+    "n": 36,
+    "days": 6,
+    "mean": 0.08824,
+    "t": 2.03,
+    "rowShare": 0.062,
+    "gapShare": 0.224
+   },
+   "all": {
+    "n": 54,
+    "days": 8,
+    "mean": 0.07239,
+    "t": 2.28,
+    "rowShare": 0.049,
+    "gapShare": 0.158
+   },
+   "named": false,
+   "confirmed": false
+  }
+ },
+ "slots": {
+  "all": {
+   "dayBefore": {
+    "n": 1076,
+    "days": 27,
+    "mean": 0.02191,
+    "t": 4.71,
+    "ours": 0.11988,
+    "price": 0.09797
+   },
+   "midnight": {
+    "n": 1076,
+    "days": 27,
+    "mean": 0.02468,
+    "t": 5.9,
+    "ours": 0.11962,
+    "price": 0.09494
+   },
+   "change": {
+    "n": 1076,
+    "days": 27,
+    "mean": 0.00277,
+    "t": 0.93
+   },
+   "oursGain": {
+    "n": 1076,
+    "days": 27,
+    "mean": 0.00026,
+    "t": 0.1
+   },
+   "priceGain": {
+    "n": 1076,
+    "days": 27,
+    "mean": 0.00303,
+    "t": 1.72
+   }
+  },
+  "A": {
+   "dayBefore": {
+    "n": 514,
+    "days": 13,
+    "mean": 0.01956,
+    "t": 2.59,
+    "ours": 0.12148,
+    "price": 0.10192
+   },
+   "midnight": {
+    "n": 514,
+    "days": 13,
+    "mean": 0.01792,
+    "t": 2.88,
+    "ours": 0.11747,
+    "price": 0.09955
+   },
+   "change": {
+    "n": 514,
+    "days": 13,
+    "mean": -0.00164,
+    "t": -0.32
+   },
+   "oursGain": {
+    "n": 514,
+    "days": 13,
+    "mean": 0.00401,
+    "t": 0.88
+   },
+   "priceGain": {
+    "n": 514,
+    "days": 13,
+    "mean": 0.00237,
+    "t": 1.1
+   }
+  },
+  "B": {
+   "dayBefore": {
+    "n": 562,
+    "days": 14,
+    "mean": 0.02407,
+    "t": 4.1,
+    "ours": 0.11842,
+    "price": 0.09435
+   },
+   "midnight": {
+    "n": 562,
+    "days": 14,
+    "mean": 0.03086,
+    "t": 5.82,
+    "ours": 0.12159,
+    "price": 0.09073
+   },
+   "change": {
+    "n": 562,
+    "days": 14,
+    "mean": 0.00679,
+    "t": 2.27
+   },
+   "oursGain": {
+    "n": 562,
+    "days": 14,
+    "mean": -0.00317,
+    "t": -1.29
+   },
+   "priceGain": {
+    "n": 562,
+    "days": 14,
+    "mean": 0.00362,
+    "t": 1.29
+   }
+  }
+ },
+ "split": {
+  "all": {
+   "stationDays": 171,
+   "rows": 1026,
+   "gap": 0.02393,
+   "centre": 0.02047,
+   "width": 0.00369,
+   "rest": -0.00022,
+   "centreShare": 0.855,
+   "widthShare": 0.154,
+   "S": {
+    "oursOurs": 0.12347,
+    "priceCentreOurWidth": 0.1068,
+    "ourCentrePriceWidth": 0.12359,
+    "pricePrice": 0.09931
+   },
+   "missOurs": 1.724,
+   "missPrice": 1.225,
+   "signedOurs": {
+    "n": 171,
+    "days": 27,
+    "mean": 0.01808,
+    "t": 0.08
+   },
+   "signedPrice": {
+    "n": 171,
+    "days": 27,
+    "mean": 0.07724,
+    "t": 0.52
+   },
+   "widthOurs": 1.95,
+   "widthPrice": 1.5,
+   "rmsOurs": 2.23,
+   "rmsPrice": 1.56
+  },
+  "A": {
+   "stationDays": 80,
+   "rows": 480,
+   "gap": 0.02132,
+   "centre": 0.01935,
+   "width": 0.00282,
+   "rest": -0.00085,
+   "centreShare": 0.908,
+   "widthShare": 0.132,
+   "S": {
+    "oursOurs": 0.12547,
+    "priceCentreOurWidth": 0.11198,
+    "ourCentrePriceWidth": 0.12852,
+    "pricePrice": 0.1033
+   },
+   "missOurs": 1.641,
+   "missPrice": 1.272,
+   "signedOurs": {
+    "n": 80,
+    "days": 13,
+    "mean": 0.49499,
+    "t": 1.5
+   },
+   "signedPrice": {
+    "n": 80,
+    "days": 13,
+    "mean": 0.15999,
+    "t": 0.63
+   },
+   "widthOurs": 2.06,
+   "widthPrice": 1.46,
+   "rmsOurs": 2.07,
+   "rmsPrice": 1.66
+  },
+  "B": {
+   "stationDays": 91,
+   "rows": 546,
+   "gap": 0.02623,
+   "centre": 0.02146,
+   "width": 0.00445,
+   "rest": 0.00033,
+   "centreShare": 0.818,
+   "widthShare": 0.17,
+   "S": {
+    "oursOurs": 0.12171,
+    "priceCentreOurWidth": 0.10225,
+    "ourCentrePriceWidth": 0.11925,
+    "pricePrice": 0.0958
+   },
+   "missOurs": 1.797,
+   "missPrice": 1.184,
+   "signedOurs": {
+    "n": 91,
+    "days": 14,
+    "mean": -0.40117,
+    "t": -1.45
+   },
+   "signedPrice": {
+    "n": 91,
+    "days": 14,
+    "mean": 0.00449,
+    "t": 0.03
+   },
+   "widthOurs": 1.85,
+   "widthPrice": 1.53,
+   "rmsOurs": 2.36,
+   "rmsPrice": 1.46
+  }
+ },
+ "splitByStation": {
+  "Austin-Bergstrom high": {
+   "A": {
+    "stationDays": 13,
+    "gap": 0.03365,
+    "centreShare": 0.491,
+    "missOurs": 2.345,
+    "missPrice": 1.587,
+    "signedOurs": {
+     "n": 13,
+     "days": 13,
+     "mean": 0.75003,
+     "t": 0.92
+    },
+    "widthOurs": 3.05,
+    "rmsOurs": 2.93
+   },
+   "B": {
+    "stationDays": 12,
+    "gap": 0.01535,
+    "centreShare": 1.33,
+    "missOurs": 1.996,
+    "missPrice": 1.372,
+    "signedOurs": {
+     "n": 12,
+     "days": 12,
+     "mean": 0.26359,
+     "t": 0.4
+    },
+    "widthOurs": 2.04,
+    "rmsOurs": 2.22
+   }
+  },
+  "Boston Logan high": {
+   "A": {
+    "stationDays": 11,
+    "gap": 0.01002,
+    "centreShare": 1.304,
+    "missOurs": 1.313,
+    "missPrice": 1.408,
+    "signedOurs": {
+     "n": 11,
+     "days": 11,
+     "mean": 0.99942,
+     "t": 2.37
+    },
+    "widthOurs": 1.73,
+    "rmsOurs": 1.67
+   },
+   "B": {
+    "stationDays": 14,
+    "gap": 0.02257,
+    "centreShare": 0.825,
+    "missOurs": 1.337,
+    "missPrice": 1.046,
+    "signedOurs": {
+     "n": 14,
+     "days": 14,
+     "mean": -0.39886,
+     "t": -0.84
+    },
+    "widthOurs": 1.57,
+    "rmsOurs": 1.76
+   }
+  },
+  "Chicago Midway high": {
+   "A": {
+    "stationDays": 9,
+    "gap": 0.01459,
+    "centreShare": 0.562,
+    "missOurs": 1.489,
+    "missPrice": 1.518,
+    "signedOurs": {
+     "n": 9,
+     "days": 9,
+     "mean": 0.55609,
+     "t": 0.86
+    },
+    "widthOurs": 1.18,
+    "rmsOurs": 1.92
+   },
+   "B": {
+    "stationDays": 14,
+    "gap": 0.04165,
+    "centreShare": 0.74,
+    "missOurs": 2.001,
+    "missPrice": 0.978,
+    "signedOurs": {
+     "n": 14,
+     "days": 14,
+     "mean": -0.89014,
+     "t": -1.34
+    },
+    "widthOurs": 1.87,
+    "rmsOurs": 2.55
+   }
+  },
+  "Chicago O'Hare high": {
+   "A": {
+    "stationDays": 2,
+    "gap": 0.08079,
+    "centreShare": 1.02,
+    "missOurs": 1.871,
+    "missPrice": 0.558,
+    "signedOurs": {
+     "n": 2,
+     "days": 2,
+     "mean": 1.63029,
+     "t": 0.87
+    },
+    "widthOurs": 1.36,
+    "rmsOurs": 2.48
+   }
+  },
+  "Los Angeles International high": {
+   "A": {
+    "stationDays": 10,
+    "gap": 0.03193,
+    "centreShare": 1.269,
+    "missOurs": 1.814,
+    "missPrice": 1.25,
+    "signedOurs": {
+     "n": 10,
+     "days": 10,
+     "mean": 0.19298,
+     "t": 0.28
+    },
+    "widthOurs": 1.87,
+    "rmsOurs": 2.07
+   },
+   "B": {
+    "stationDays": 14,
+    "gap": 0.01666,
+    "centreShare": 0.438,
+    "missOurs": 1.077,
+    "missPrice": 0.873,
+    "signedOurs": {
+     "n": 14,
+     "days": 14,
+     "mean": 0.0288,
+     "t": 0.08
+    },
+    "widthOurs": 1.65,
+    "rmsOurs": 1.31
+   }
+  },
+  "Miami International high": {
+   "A": {
+    "stationDays": 13,
+    "gap": 0.02646,
+    "centreShare": 0.838,
+    "missOurs": 1.082,
+    "missPrice": 0.613,
+    "signedOurs": {
+     "n": 13,
+     "days": 13,
+     "mean": 0.48755,
+     "t": 1.41
+    },
+    "widthOurs": 1.72,
+    "rmsOurs": 1.29
+   },
+   "B": {
+    "stationDays": 13,
+    "gap": 0.03137,
+    "centreShare": 1.076,
+    "missOurs": 2.79,
+    "missPrice": 1.85,
+    "signedOurs": {
+     "n": 13,
+     "days": 13,
+     "mean": -1.50919,
+     "t": -1.54
+    },
+    "widthOurs": 1.62,
+    "rmsOurs": 3.72
+   }
+  },
+  "New York Central Park low": {
+   "A": {
+    "stationDays": 11,
+    "gap": 0.00699,
+    "centreShare": 1.611,
+    "missOurs": 1.922,
+    "missPrice": 1.595,
+    "signedOurs": {
+     "n": 11,
+     "days": 11,
+     "mean": -0.08081,
+     "t": -0.11
+    },
+    "widthOurs": 2.42,
+    "rmsOurs": 2.3
+   },
+   "B": {
+    "stationDays": 11,
+    "gap": 0.0328,
+    "centreShare": 0.695,
+    "missOurs": 2.075,
+    "missPrice": 1.312,
+    "signedOurs": {
+     "n": 11,
+     "days": 11,
+     "mean": 0.02452,
+     "t": 0.03
+    },
+    "widthOurs": 2.37,
+    "rmsOurs": 2.53
+   }
+  },
+  "Washington National high": {
+   "A": {
+    "stationDays": 11,
+    "gap": 0.01136,
+    "centreShare": 1.07,
+    "missOurs": 1.443,
+    "missPrice": 1.17,
+    "signedOurs": {
+     "n": 11,
+     "days": 11,
+     "mean": 0.29191,
+     "t": 0.56
+    },
+    "widthOurs": 2.27,
+    "rmsOurs": 1.68
+   },
+   "B": {
+    "stationDays": 13,
+    "gap": 0.02323,
+    "centreShare": 0.742,
+    "missOurs": 1.433,
+    "missPrice": 0.941,
+    "signedOurs": {
+     "n": 13,
+     "days": 13,
+     "mean": -0.20596,
+     "t": -0.42
+    },
+    "widthOurs": 1.94,
+    "rmsOurs": 1.69
+   }
+  }
+ },
+ "fitError": {
+  "oursRmsPerRange": 0.0088,
+  "priceRmsPerRange": 0.0205
+ },
+ "fixes": {
+  "a width multiplier": {
+   "picked": 1.1,
+   "A": {
+    "n": 480,
+    "days": 13,
+    "mean": 0.00022,
+    "t": 0.31,
+    "missF": 1.641
+   },
+   "B": {
+    "n": 546,
+    "days": 14,
+    "mean": -0.00049,
+    "t": -0.78,
+    "missF": 1.797
+   },
+   "base": {
+    "A": 1.641,
+    "B": 1.797
+   },
+   "tried": {
+    "0.6": -0.01217,
+    "0.7": -0.00665,
+    "0.8": -0.00309,
+    "0.9": -0.001,
+    "1.0": 0.0,
+    "1.1": 0.00022,
+    "1.2": -0.00013,
+    "1.3": -0.00088,
+    "1.4": -0.00192,
+    "1.5": -0.00316,
+    "1.6": -0.00454,
+    "1.7": -0.00602,
+    "1.8": -0.00757,
+    "1.9": -0.00915,
+    "2.0": -0.01076
+   }
+  },
+  "b station bias": {
+   "picked": "A mean",
+   "A": {
+    "n": 480,
+    "days": 13,
+    "mean": 0.00417,
+    "t": 1.32,
+    "missF": 1.555
+   },
+   "B": {
+    "n": 546,
+    "days": 14,
+    "mean": -0.0043,
+    "t": -1.43,
+    "missF": 1.882
+   },
+   "base": {
+    "A": 1.641,
+    "B": 1.797
+   },
+   "tried": {
+    "A mean": 0.00417
+   },
+   "bias": {
+    "Miami International high": 0.49,
+    "Austin-Bergstrom high": 0.75,
+    "Los Angeles International high": 0.19,
+    "Chicago O'Hare high": 1.63,
+    "Washington National high": 0.29,
+    "Boston Logan high": 1.0,
+    "New York Central Park low": -0.08,
+    "Chicago Midway high": 0.56
+   }
+  },
+  "c recent-miss momentum": {
+   "picked": [
+    7,
+    0.25
+   ],
+   "A": {
+    "n": 132,
+    "days": 5,
+    "mean": -0.00158,
+    "t": -1.8,
+    "missF": 1.642
+   },
+   "B": {
+    "n": 546,
+    "days": 14,
+    "mean": -0.00147,
+    "t": -1.92,
+    "missF": 1.847
+   },
+   "base": {
+    "A": 1.585,
+    "B": 1.797
+   },
+   "tried": {
+    "(3, 0.25)": -0.00414,
+    "(3, 0.5)": -0.00888,
+    "(3, 1)": -0.02,
+    "(5, 0.25)": -0.00244,
+    "(5, 0.5)": -0.0054,
+    "(5, 1)": -0.01252,
+    "(7, 0.25)": -0.00158,
+    "(7, 0.5)": -0.00398,
+    "(7, 1)": -0.01078
+   }
+  },
+  "d persistence": {
+   "picked": -0.1,
+   "A": {
+    "n": 372,
+    "days": 11,
+    "mean": 0.00102,
+    "t": 0.49,
+    "missF": 1.412
+   },
+   "B": {
+    "n": 504,
+    "days": 14,
+    "mean": -0.00846,
+    "t": -2.23,
+    "missF": 1.838
+   },
+   "base": {
+    "A": 1.532,
+    "B": 1.712
+   },
+   "tried": {
+    "-0.3": -0.01178,
+    "-0.2": -0.00264,
+    "-0.1": 0.00102,
+    "0.0": 0.0,
+    "0.1": -0.00866,
+    "0.2": -0.02186,
+    "0.3": -0.03619
+   }
+  }
+ }
+}
