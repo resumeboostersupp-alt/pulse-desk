@@ -11712,6 +11712,67 @@
       "multipleTesting": "One primary cell; its final verdict enters the whole-register correction with its stagewise-ordering p (bp7 sequentialCells).",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-27-bp8-props-role-questionable-forward' (reads sequentialLedgerRead: running until a checkpoint is read).",
       "entered": "2026-12-27 by the bp8 builder, alone in its commit with its test-ledger row, before the code is committed and before any oursRoleQ figure exists."
+    },
+    {
+      "id": "2026-12-27-src7-s4-nbm-percentiles-input-amendment",
+      "registered": "2026-12-27",
+      "registeredAt": "2026-12-27T01:10Z",
+      "family": "src7-2026-12-27",
+      "planItem": "src7 (sources, round 7 of 20) brief item 3: the sources4 research NBM reader has bp6's cut-block bug; fix it forward only as a registered input amendment of 2026-12-08-s4-nbm-percentiles, reusing bp6's whole-block function (src/lib/bp5/nbm-read.server.ts wholeBlock). Owner yes recorded in briefs/src7-brief.md. Entered alone in its commit with its test-ledger row, before the code.",
+      "amends": "2026-12-08-s4-nbm-percentiles (its data path only: the sources4 reader loadNbp in src/lib/sources4.server.ts that keeps feed:s4-nbm-nbp and stores the series nbp:<station>:<high|low>-<p10|p50|p90>-d1-1d). Nothing else in the entry.",
+      "defect": "bp6 (research/bp6/audit.md section 1) found that bp5's station-bulletin reader kept text.slice(header) to the end of whatever byte range found a station's header and parsed it; a real NBP block is about 3,680 bytes, so a header found in the last few kilobytes of a 6,000-byte binary-search probe kept a block cut before its TXN percentile rows, parseNbpBlock returned null, and the station was missing (the 12-26 21:03Z dry read: KBOS and KMDW, cut 481 bytes after each header). sources4's loadNbp has the same code (the seeded window and the binary-search probe both keep text.slice(header); the 'header seen by an earlier probe' path reads 4,000 bytes). Because a station is seeded only from its own kept offset, a station whose first find was cut is never kept, is searched again each cycle and is cut again on files of similar size and order: the kept copy never held KMDW (bp5's dry read was seeded from it for KAUS, KLAX, KMIA and KNYC only of the board stations it shares).",
+      "seenBefore": "The code of both readers, bp6's audit and its one live read (12-26 21:30Z, the board's seven stations, from this machine), bp5's dry-read seeds (which stations the kept copy held offsets for). No stored nbp:* value, no kept copy's figures and no settled reading or label of 2026-12-08-s4-nbm-percentiles were read or compared by this builder.",
+      "rule": "From the first deployed build carrying this entry, loadNbp keeps a station's block only through bp6's wholeBlock (the next station's header follows it in the range, or the range reaches the file's end); otherwise, once the header's offset is known (from the range that found it or from an earlier probe), it reads bp6's BLOCK_BYTES (8,000 bytes) from the header and parses that, one more range counted against the same NBP_MAX_RANGES cap (80). No other change: the same cycles, listings, stations (the nine of outside/nws.ts STATIONS), pacer, User-Agent, cadence (6 hours), parser, stored series, as-of rule (known at the cycle's posting) and the 'station not reached keeps its last bulletin' rule.",
+      "effective": "Bulletins read by a deploy carrying the code, onward. Rows already stored stay exactly as written (the store is append-only; nothing is rewritten, back-filled or re-read from older cycles).",
+      "unchanged": "The entry's claim, universe (the nine settlement stations), labels, procedure (piecewise-linear candidate against Normal(TXN, max(XND, 1))), pass rule (mean log-loss gain > 0, t >= 2 clustered by date in each half, n >= 300 station-days per half), placebo, kill date (2027-06-30), display words, family and its Benjamini-Hochberg step. No cell, bar or judge date moves.",
+      "expected": "Written first. (a) Which stations gain rows: KMDW, from no nbp:KMDW:* row ever to one row per series per forecast day (six series: high and low, p10/p50/p90) from the first 6-hourly read after deploy. Of KLGA, KORD, KDEN and KPHL, whose kept state this builder has not read, I expect at most two to gain rows the same way (most likely: KMDW alone; next: KMDW and one of the four). KNYC, KMIA, KAUS and KLAX already hold rows and keep about one row per series per day. No station loses rows. (b) The read uses at most 4 more ranges a run than before (one per completed station) and stays under the 80-range cap. (c) No figure of a station whose block was whole before changes (exact, by construction; tested on bp6's real KBOS block).",
+      "mustAlsoReport": "At the entry's judgement, beside its registered result and with no verdict of its own: the result with the station-days stored before this amendment's deploy left out, and the result for the stations that gained rows alone; the count of station-days per station before and after the deploy date; that nothing is placed or sized.",
+      "check": "GET /api/jobs?mode=src7-check (read only, counts only, no value): nbp.byStation lists, per station, the stored nbp:* rows, first and last forecast day. Read once before the deploy's first 6-hourly NBP read and once a day after; expected: KMDW from 0 to about 6 a day.",
+      "multipleTesting": "No new primary cell; family sources4-2026-12-08 unchanged (6 primaries).",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-27-src7-s4-nbm-percentiles-input-amendment' (amendment, descriptive).",
+      "entered": "2026-12-27 by the src7 builder, alone in its commit with its test-ledger row, before the code; no bulletin has been read under it."
+    },
+    {
+      "id": "2026-12-27-src7-weather-more-stations-nbm-forward",
+      "registered": "2026-12-27",
+      "registeredAt": "2026-12-27T01:15Z",
+      "family": "src7-2026-12-27",
+      "planItem": "src7 (sources, round 7 of 20) brief item 1 and owner lever 2 'grow graded samples' (briefs/focus-1225.md, 12-26 evening: more Weather stations/ranges); focus G1 (Weather trails the price: centre miss 1.72 F against 1.28 F). Uses bp7's pre-registered sequential design (owner lever 1). Entered alone in its commit with its test-ledger row, before the code and before any row exists.",
+      "claim": "FORWARD: on a new store-only Weather record, kind 'wx-more', written by the collector for Kalshi's daily temperature series the Weather page does not show (KXHIGHNY Central Park, KXHIGHDEN Denver International, KXHIGHPHIL Philadelphia International daily highs; KXLOWTCHI Midway, KXLOWTMIA Miami International, KXLOWTAUS Austin-Bergstrom, KXLOWTLAX Los Angeles International, KXLOWTDEN, KXLOWTPHIL daily lows: whichever list events), bp5's frozen challenger nbm-centre-v1 (the range chance centred on the National Blend of Models' own station median, TXNP5, from bp5's kept bulletin copy, with the row's own station spread) gets a lower Brier score than the site's own Weather rule's chance written on the same row.",
+      "why": "bp5's entry tests nbm-centre-v1 on the board's seven stations only: about 42 rows a day, judged once on 2027-03-15. The same frozen rule can be scored on more stations with no new rule, no new host and no new bulletin read: bp5's kept copy already holds the blocks of KNYC, KMDW, KMIA, KAUS and KLAX (each block carries both the daily high and low), so the New York high and four lows add about 25 to 30 graded rows a day, and a sequential design lets a real gain show before March. What was seen before this entry: the code, bp5's and bp6's audits, the scoreboard's group totals at 01:00:24Z 2026-12-27 (Weather 1,057 graded first rows on 27 due days, ours 0.1223, the price 0.0992) and bp4-check's counts. No wx-more row exists; no bulletin figure has been compared with any reading.",
+      "data": "Written by the collector step 'weather more' (bets lane, src/lib/src7/), OFF by default (kv src7-wx-more-mode; dry route mode=src7-wx-more-dry&dry=1 first, then mode=src7-wx-more-on). Each run reads the extra series through the Weather board's own reader (weather.functions.ts readCity, unchanged: the three-model Open-Meteo ensemble, the 21-day station shift and spread from stored climate reports, Kalshi's open events and contracts, the Weather Service grid figure) with its own kept copies (kv src7-wx-more-kept, src7-wx-more-inputs), and writes one estimates row per open contract and run, kind 'wx-more', subject = the contract ticker, slot = the UTC write date, due = the contract's close + 2 h, quoted = the contract's price as the board reads it (rangeQuote: the middle of a tight quote), only for station days that have not started at the station (standard time), only tight quotes (not loose), only contracts closing within 45 days, 0 < price < 1: the Weather crowd row's own write rule. Detail: group 'Weather more', title, label, station, series, kind, ours (the site's rule: bucketChance at the shifted ensemble with the station spread, else the raw ensemble at 2.5 F), oursRaw, correctedBy, forecastAt, correctionAt, hoursLeft, oneWinner true, priceAt, and nbm-centre-v1's fields from bp5's code (oursNbm, centreNbm, nbmP10, nbmP90, nbmCycle, nbmReadAt, nbmV; or oursNbm null with oursNbmWhy), src7V 'wx-more-v1'. Graded by the crowd grader from Kalshi's own settlement (ledger.server.ts gradeCrowd), taking only tickers left over after every crowd ticker of the run, so it never delays a crowd grade.",
+      "rule": "nbm-centre-v1 exactly as frozen in src/lib/bp5/params.ts and nbm-centre.ts (speaks only when the row's station spread exists, the board and the kept bulletin were read at or before the write, the station's block cycle is at or before the write and within the rule's age limit, and the block has a median for the day and kind); nothing is refitted. The comparison chance is the row's own 'ours'.",
+      "cell": "PRIMARY: the first wx-more row per ticker (earliest made_at) with oursNbm a number and ours a number, graded yes or no, 0 < quoted < 1. d = (ours - y)^2 - (oursNbm - y)^2 (positive = the challenger better). Mean d with t clustered by due UTC day (CR1), both halves of the due days (split at the median day) above 0, the whole-register Benjamini-Hochberg step (q = 0.05) on its stagewise-ordering p.",
+      "sequential": {
+        "version": "seq-v1",
+        "alpha": 0.025,
+        "spending": "obf",
+        "plannedRows": 1200,
+        "checkpoints": [
+          {
+            "date": "2027-01-18",
+            "rows": 300
+          },
+          {
+            "date": "2027-02-08",
+            "rows": 700
+          },
+          {
+            "date": "2027-03-01"
+          }
+        ],
+        "minRows": 300,
+        "statistic": "mean d per unit (unit = the first wx-more row per ticker with oursNbm, graded yes or no), clustered t by due UTC day (CR1), to z through the Student tail with G - 1 df",
+        "hash": "b2581ccafd0128d5"
+      },
+      "passRule": "By the sequential design (bp7, seq-v1): at each checkpoint (2027-01-18 with at least 300 graded units, 2027-02-08 with at least 700, final 2027-03-01) the judge reads z once; PASSES at the first look whose z clears that look's O'Brien-Fleming-type boundary (one-sided level 0.025 over all looks, planned 1,200 units) with both halves above 0 and the whole-register step; DID NOT PASS at the final look otherwise; TOO FEW TO TELL with under 300 units at the final look. No look before its date.",
+      "expected": "Written first. PASSES at the final look (2027-03-01), mean d +0.002 to +0.010 a unit, z 2.0 to 3.5, 900 to 1,500 units; an early pass at 2027-02-08 is possible but less likely (needs z about 2.4 or more); DID NOT PASS is the next most likely answer (the lows: our centre's miss there was never measured). Rows: 25 to 35 graded units a day with oursNbm (Central Park high and the four lows); Denver and Philadelphia rows carry no oursNbm ('no bulletin block for the station': bp5's copy does not hold them). Against the price, reported only: THE PRICE BETTER for both ours and nbm-centre-v1, as on the board's stations.",
+      "mustAlsoReport": "Beside the verdict, no verdict of their own: ours and oursNbm against the price on the same units (Brier, the gap with its day-clustered interval); ours against the price on every wx-more unit (all nine series) by station and kind, the G1 question on new stations; the pooled d of this cell with bp5's own cell at bp5's judge date (2027-03-15), reported only; the silent rows by reason; that nothing is placed or sized.",
+      "lookahead": "None: every input is read at or before the write (stamps stored); the price is never read into either chance.",
+      "display": "Shown nowhere until judged: the Weather page, the crowd record and every scoreboard of kind 'crowd' are unchanged (the rows are their own kind). After: the registered verdict in the site's fixed words, with n.",
+      "multipleTesting": "One new primary cell (family src7-2026-12-27), entered in the whole-register Benjamini-Hochberg step by its stagewise-ordering p (scripts/m6-register-fdr.mjs reads sequential cells).",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-27-src7-weather-more-stations-nbm-forward' (reads sequentialLedgerRead).",
+      "entered": "2026-12-27 by the src7 builder, alone in its commit with its test-ledger row, before the code and before any row exists."
     }
   ]
 }
