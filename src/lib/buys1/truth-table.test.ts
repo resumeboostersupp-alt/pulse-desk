@@ -1,0 +1,63 @@
+// buys1 item 1: the truth table reads stored records and types no figure.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { beatsOf, SOURCES, truthMarkdown, truthTable, type Past } from "./truth-table.ts";
+import { CARDS } from "../learn/report-card.ts";
+
+const src = readFileSync(new URL("./truth-table.ts", import.meta.url), "utf8");
+const reg = JSON.parse(readFileSync(new URL("../../../research/register.json", import.meta.url), "utf8"));
+const entries = (Array.isArray(reg) ? reg : reg.entries) as Array<{ id: string; passRule?: string }>;
+const past = (o: Partial<Past>): Past => ({ n: 1, unit: "calls", dates: 1, from: "a", to: "b", horizon: "", hit: null, baseHit: null, net: null, baseNet: null, gap: null, gapT: null, meanT: null, against: "", registerId: "x", ...o });
+
+test("no result figure is typed in the module", () => {
+  const code = src.split("\n").filter((l) => !l.trim().startsWith("//") && !l.trim().startsWith("*") && !l.trim().startsWith("/**")).join("\n");
+  assert.deepEqual(code.match(/-?\d+\.\d+/g) ?? [], []);
+});
+
+test("every surface the owner sees a BUY on is in the table, with a registered live record or none", async () => {
+  for (const s of ["Signal card", "Every stock", "Best buys", "Opportunities", "Undervalued", "Model rating", "Swing setups", "Under $10", "Coins", "Futures", "FX", "Kalshi BUY YES / BUY NO", "Polymarket BUY YES / BUY NO", "Props"]) assert.ok(SOURCES.some((r) => r.surface === s), s);
+  const ids = new Set(entries.map((e) => e.id));
+  for (const s of SOURCES) {
+    if (s.forward) assert.ok(ids.has(s.forward), s.forward);
+    if (s.card) assert.ok(CARDS.some((c: { id: string }) => c.id === s.card), s.card);
+    assert.ok(s.past || s.whyNoPast, s.id);
+  }
+});
+
+test("a judge date is the one its register entry names", () => {
+  for (const s of SOURCES) {
+    if (!s.judgedBy) continue;
+    const e = entries.find((x) => x.id === s.forward)!;
+    assert.ok(String(e.passRule).includes(s.judgedBy), `${s.id}: ${s.judgedBy}`);
+  }
+});
+
+test("each row's figures come from its own stored file", async () => {
+  const rows = await truthTable(null, async () => "running");
+  const { learn8Bases } = await import("../learn/learn8-arms.ts");
+  const strong = learn8Bases!.ratings.find((r: { rating: string; h: number }) => r.rating === "Signal card STRONG BUY" && r.h === 20);
+  const got = rows.find((r) => r.id === "signal-card-strong")!;
+  assert.equal(got.past!.n, strong.n);
+  assert.equal(got.past!.gapT, strong.gapT);
+  const { swingHistory } = await import("../swing-results.ts");
+  assert.equal(rows.find((r) => r.id === "swing-V")!.past!.net, swingHistory!.families.find((f: { id: string }) => f.id === "V")!.full.meanExcess);
+  assert.ok(rows.every((r) => (r.past ? r.whyNoPast === null : !!r.whyNoPast)));
+  assert.ok(!/NaN|undefined|Infinity/.test(truthMarkdown(rows)));
+});
+
+test("ahead needs a positive gap and a t of 2; nothing stored is not measured, never no", () => {
+  assert.equal(beatsOf(null), "not measured");
+  assert.equal(beatsOf(past({ gap: 0.01, gapT: 2 })), "yes");
+  assert.equal(beatsOf(past({ gap: 0.01, gapT: 1.9 })), "no");
+  assert.equal(beatsOf(past({ gap: -0.01, gapT: 2.5 })), "no");
+  assert.equal(beatsOf(past({ net: 0.02, meanT: 2.4 })), "yes");
+  assert.equal(beatsOf(past({ gap: 0.01 })), "not measured");
+  assert.equal(beatsOf(past({ net: 0.01, meanT: 0.5, tooFew: true })), "too few");
+});
+
+test("a live card with nothing graded shows no rate", async () => {
+  const card = { rows: [{ id: "stocks-indicator-buy", names: 0, sessions: 0, hitRate: 0.5, mean: 0.1, t: 3, asOf: "2026-12-21" }] } as never;
+  const row = (await truthTable(card, async () => "running")).find((r) => r.id === "signal-card")!;
+  assert.deepEqual([row.live!.graded, row.live!.hit, row.live!.net, row.live!.t], [0, null, null, null]);
+});
