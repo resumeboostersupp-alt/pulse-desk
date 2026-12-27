@@ -44,7 +44,7 @@ function entryHash(id) {
 /** First session strictly after a calendar day. */
 const after = (master, day) => { const m = X.onOrAfter(master, day); return master[m] === day ? m + 1 : m; };
 
-function load() {
+export function load() {
   const pre = SMOKE ? null : X.readParts(PARTS);
   const S = SMOKE ? assemble(true) : assemble(true, pre, { versions: [4] });
   const { panel, stores } = S;
@@ -86,7 +86,7 @@ function load() {
     const files = readdirSync(PARTS).filter((f) => /^rg-\d+\.json\.gz$/.test(f)).sort();
     if (files.length !== 32) throw new Error(`${files.length} of 32 revenue groups: the run stops with no result`);
     for (const f of files) for (const c of rowsFromJson(gunzipSync(readFileSync(`${PARTS}/${f}`)).toString("utf8"))) {
-      rev.set(String(Number(c.cik)), { stopped: c.stopped, rows: c.rows.map((r) => ({ t: r.t, cls: r.cls, grow: r.grow, pace: r.pace, x: r.x })) });
+      rev.set(String(Number(c.cik)), { stopped: c.stopped, rows: c.rows.map((r) => ({ t: r.t, cls: r.cls, small: r.small, grow: r.grow, pace: r.pace, x: r.x })) });
       revRows += c.rows.length;
     }
   }
@@ -119,7 +119,7 @@ function load() {
 }
 
 /** Every decision date's tradable companies: { m, day, names: [{ s, t, id, traded }] }, and how the two $5 floors differ. */
-function universe(D) {
+export function universe(D, from = K.discoveryFrom) {
   const { panel, cikOf, splits } = D;
   const { series, master } = panel;
   const floor = new Map(); // year -> [tradable, under $5 on today's basis but tradable, over $5 on today's basis but not as traded]
@@ -133,7 +133,7 @@ function universe(D) {
   }
   const dates = [];
   for (let m = W.WINDOW - 1; m < master.length; m += K.step) {
-    if (master[m] < K.discoveryFrom) continue;
+    if (master[m] < from) continue;
     const names = [], y = master[m].slice(0, 4), fl = floor.get(y) ?? [0, 0, 0];
     for (const s of companies) {
       const t = s.at[m];
@@ -234,7 +234,7 @@ function statOf(ds, h, U, which) {
 const tidyStat = (s) => ({ blocks: s.blocks, mean: r6(s.mean), t: r4(s.t), p: r6(s.p), firstHalf: r6(s.firstHalf), secondHalf: r6(s.secondHalf) });
 const tidy = (x) => ({ ...x, d: tidyStat(x.d), g: tidyStat(x.g), raw: tidyStat(x.raw) });
 
-async function m6Cells(own) {
+export async function m6Cells(own) {
   if (SMOKE) return Array.from({ length: 700 }, (_, i) => ({ registerId: `smoke-${i}`, p: 1 }));
   // as scripts/ratings5.mjs m6Cells: the edge ledger's cells, and one p = 1 cell for every other entry tried
   const entries = JSON.parse(readFileSync(here("../research/register.json"), "utf8")).entries.filter((e) => e && typeof e.id === "string");
