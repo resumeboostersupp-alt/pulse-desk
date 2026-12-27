@@ -1423,17 +1423,10 @@ export async function gridTemps(lat: number, lon: number, day: string | null): P
 }
 
 /**
- * Official daily highs and lows for a station's last finished days: the Weather Service climate report (CLI) kept in
- * this site's own store, with NOAA's daily summaries for a day the report list no longer holds (climate-days.server.ts;
- * weather switch 2026-12-14, replacing the third-party copy on a refused host). Only days with both figures.
+ * The station's finished days with each day's source, for the Weather correction and the card's wording: the Weather
+ * Service climate report kept in this site's own store, else an ACIS day while bp11's switch is on, else NOAA's daily
+ * summary (climate-days.server.ts; weather switch 2026-12-14). Empty on failure.
  */
-export async function stationDays(station: string): Promise<Map<string, { high: number; low: number }>> {
-  const out = new Map<string, { high: number; low: number }>();
-  for (const [day, d] of await stationHistory(station)) if (d.high != null && d.low != null) out.set(day, { high: d.high, low: d.low });
-  return out;
-}
-
-/** The station's finished days with each day's source (climate report or daily summary), for wording. Empty on failure. */
 export async function stationHistory(station: string): Promise<Map<string, import("@/lib/climate-days").ClimateDay>> {
   try {
     const { climateHistory } = await import("@/lib/climate-days.server");

@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { bucketChance, DAY_AHEAD_SPREAD, rangeQuote, standardDay } from "@/lib/events";
 import { eventKey } from "@/lib/feed-math";
-import { eventDay, gridTemps, stationDays } from "@/lib/market.functions";
+import { eventDay, gridTemps, stationHistory } from "@/lib/market.functions";
+import { missesFrom, shiftOf, type CorrectionDays, type Misses } from "@/lib/bp11/correction";
 import { kalshi } from "@/lib/odds.functions";
 import { stdZone } from "@/lib/weather-forward";
 import { BOARD_INPUTS_KEY, InputRefused, keptRead, pruneCool, reviveInputs, type BoardInputs, type KeptRead } from "@/lib/audit14/weather-inputs";
@@ -48,7 +49,7 @@ export type WeatherCity = {
    * audit14: when each slow input was read (ISO) and how it was had: "read" now, "kept" (young enough, not asked),
    * "stale" (the read failed or the host was cooling off, an older copy stood in) or "none".
    */
-  inputs?: { forecastAt: string | null; forecast: KeptRead<unknown>["source"]; correctionAt: string | null; correction: KeptRead<unknown>["source"]; eventsAt: string | null; events: KeptRead<unknown>["source"] };
+  inputs?: { forecastAt: string | null; forecast: KeptRead<unknown>["source"]; correctionAt: string | null; correction: KeptRead<unknown>["source"]; /** bp11: the correction's finished days by source; null when a copy kept before bp11 is used. */ correctionDays?: CorrectionDays | null; eventsAt: string | null; events: KeptRead<unknown>["source"] };
 };
 
 // The last figure is the station's standard-time offset (hours behind UTC), the same as the weather forward log's.
@@ -120,46 +121,24 @@ async function modelsByDay(lat: number, lon: number, kind: "high" | "low", stdOf
  * How far the station's official reading has been from the three-model
  * day-ahead blend lately. This is the correction that was scored.
  */
-async function stationMisses(lat: number, lon: number, station: string, kind: "high" | "low", stdOffset: number): Promise<number[]> {
+async function stationMisses(lat: number, lon: number, station: string, kind: "high" | "low", stdOffset: number): Promise<Misses> {
   // audit14: a failed previous-runs read throws (it used to answer no misses, which silently dropped the correction),
-  // so the kept misses can stand in for it.
-  {
-    // Hours are grouped into the station's standard-time days, the days the climate report covers (audit M3).
-    const [runs, official] = await Promise.all([
-      json(`https://previous-runs-api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m_previous_day1&models=${MODELS.join(",")}&temperature_unit=fahrenheit&timezone=${encodeURIComponent(stdZone(stdOffset))}&past_days=21&forecast_days=1`) as Promise<{ hourly?: Record<string, Array<number | string | null>> }>,
-      stationDays(station),
-    ]);
-    const times = (runs.hourly?.time ?? []) as string[];
-    // Per model and day: the day's high and low from the forecast made the day before.
-    const perModel = MODELS.map((model) => {
-      const column = runs.hourly?.[`temperature_2m_previous_day1_${model}`] ?? [];
-      const byDay = new Map<string, { high: number; low: number; n: number }>();
-      times.forEach((stamp, i) => {
-        const value = column[i];
-        if (typeof value !== "number") return;
-        const day = stamp.slice(0, 10);
-        const cell = byDay.get(day) ?? { high: value, low: value, n: 0 };
-        cell.high = Math.max(cell.high, value);
-        cell.low = Math.min(cell.low, value);
-        cell.n += 1;
-        byDay.set(day, cell);
-      });
-      return byDay;
-    });
-    const misses: number[] = [];
-    // Today is still running: its "official" figure so far is not the day's figure, and counting it made the page say
-    // "22 of the last 21 days" (tabs upgrade 2026-12-07). Only finished standard-time days are counted.
-    const today = standardDay(stdOffset);
-    for (const day of new Set(times.map((stamp) => stamp.slice(0, 10)))) {
-      if (day >= today) continue;
-      const seen = official.get(day);
-      const cells = perModel.map((byDay) => byDay.get(day));
-      if (!seen || cells.some((cell) => !cell || cell.n < 24)) continue;
-      const blend = cells.reduce((sum, cell) => sum + cell![kind], 0) / cells.length;
-      misses.push(seen[kind] - blend);
-    }
-    return misses;
-  }
+  // so the kept misses can stand in for it. Hours are grouped into the station's standard-time days, the days the
+  // climate report covers (audit M3); the arithmetic is bp11/correction.ts missesFrom.
+  const [runs, official] = await Promise.all([previousRuns(lat, lon, stdOffset), stationHistory(station)]);
+  return missesFrom(runs, MODELS, official, kind, standardDay(stdOffset));
+}
+
+/** The three models' hourly temperatures as forecast the day before, for the last 21 days. */
+const previousRuns = (lat: number, lon: number, stdOffset: number) =>
+  json(`https://previous-runs-api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m_previous_day1&models=${MODELS.join(",")}&temperature_unit=fahrenheit&timezone=${encodeURIComponent(stdZone(stdOffset))}&past_days=21&forecast_days=1`) as Promise<{ hourly?: Record<string, Array<number | string | null>> }>;
+
+/** bp11's dry read and check: the page's cities, then the more-stations record's two other stations, once each. */
+export async function correctionRoute(sql: import("@/lib/db").Sql, dry: boolean) {
+  const [{ correctionDry, correctionCheck }, { MORE_CITIES }] = await Promise.all([import("@/lib/bp11/correction.server"), import("@/lib/src7/params")]);
+  const cities = [...CITIES, ...MORE_CITIES].map(([, lat, lon, kind, , station, stdOffset], i) => ({ lat, lon, kind, station, stdOffset, page: i < CITIES.length }));
+  if (!dry) return correctionCheck(sql, [...new Map(cities.map((c) => [c.station, c])).values()]);
+  return correctionDry(sql, { cities: cities.filter((c, i) => cities.findIndex((x) => x.station === c.station) === i), models: MODELS, runs: (c) => previousRuns(c.lat, c.lon, c.stdOffset) });
 }
 
 /**
@@ -189,9 +168,15 @@ async function readCity(def: CityDef, readAt: string, ask: (path: string) => Pro
   // soonest events, the ones the board shows, are both listed and neither has closed; else an hour, as before.
   const { eventsKeepMs } = await import("@/lib/audit20/weather-kept");
   const eventsKeep = eventsKeepMs(kept.events?.value ?? null, now, (id) => prices?.closesAt(id) ?? null, eventKey);
+  // bp11: which source each of the correction's days came from, kept beside the kept misses.
+  const readNow: { days: CorrectionDays | null } = { days: null };
   const [forecastRead, missesRead, eventsRead] = await Promise.all([
     keptRead("forecast", kept.forecast, now, { coolingUntil: cooling(FORECAST_HOST), ok: (v) => Object.keys(v).length > 0 }, () => modelsByDay(lat, lon, kind, stdOffset)),
-    keptRead("misses", kept.misses, now, { coolingUntil: cooling(RUNS_HOST), ok: (v) => v.length >= 7 }, () => stationMisses(lat, lon, station, kind, stdOffset)),
+    keptRead("misses", kept.misses, now, { coolingUntil: cooling(RUNS_HOST), ok: (v) => v.length >= 7 }, async () => {
+      const m = await stationMisses(lat, lon, station, kind, stdOffset);
+      readNow.days = m.days;
+      return m.misses;
+    }),
     keptRead("events", kept.events, now, { ok: (v) => v.length > 0, keepMs: eventsKeep }, async () =>
       ((await ask(`/events?status=open&series_ticker=${series}&limit=8`)) as { events?: Array<{ event_ticker?: string }> }).events?.map((e) => e.event_ticker).filter((id): id is string => !!id) ?? []),
   ]);
@@ -199,6 +184,8 @@ async function readCity(def: CityDef, readAt: string, ask: (path: string) => Pro
   noteCool(RUNS_HOST, missesRead);
   kept.forecast = forecastRead.next;
   kept.misses = missesRead.next;
+  if (missesRead.source === "read" && readNow.days && missesRead.next && missesRead.next.at === missesRead.at) kept.missDays = { at: missesRead.next.at, value: readNow.days };
+  const correctionDays = missesRead.source === "read" ? readNow.days : kept.missDays && kept.missDays.at === missesRead.at ? kept.missDays.value : null;
   kept.events = eventsRead.next;
   const members = new Map(Object.entries(forecastRead.value ?? {}));
   const misses = missesRead.value ?? [];
@@ -207,11 +194,10 @@ async function readCity(def: CityDef, readAt: string, ask: (path: string) => Pro
     : { events: [], error: eventsRead.error ?? "Kalshi did not answer" };
   const iso = (t: number | null) => (t == null ? null : new Date(t).toISOString());
   const sample = misses.length;
-  const shift = sample >= 7 ? misses.reduce((a, b) => a + b, 0) / sample : null;
-  const spread = shift != null ? Math.max(1, Math.sqrt(misses.reduce((a, b) => a + (b - shift) ** 2, 0) / (sample - 1))) : null;
+  const { shift, spread } = shiftOf(misses);
   const city: WeatherCity = {
     series, place, station, kind, shift, spread, sample, within2: misses.filter((m) => Math.abs(m) <= 2).length, days: [], stdOffset, today: standardDay(stdOffset, Date.parse(readAt)), readAt, failed: listed.error,
-    inputs: { forecastAt: iso(forecastRead.at), forecast: forecastRead.source, correctionAt: iso(missesRead.at), correction: missesRead.source, eventsAt: iso(eventsRead.at), events: eventsRead.source },
+    inputs: { forecastAt: iso(forecastRead.at), forecast: forecastRead.source, correctionAt: iso(missesRead.at), correction: missesRead.source, correctionDays, eventsAt: iso(eventsRead.at), events: eventsRead.source },
   };
   if (listed.error) return city;
   const ids = listed.events.map((e) => e.event_ticker).filter((id): id is string => !!id).sort((a, b) => eventKey(a) - eventKey(b)).slice(0, 2);

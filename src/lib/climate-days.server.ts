@@ -201,7 +201,12 @@ export async function climateHistory(station: string, opts: { sql?: Sql; get?: C
   await fillStation(station, { ...opts, sql, now });
   const today = stationToday(st.stdOffset, now);
   const wanted = wantedDays(today, HISTORY_DAYS);
-  return mergeDays(await storedRows(sql, station, wanted[0]), wanted[0], wanted[wanted.length - 1]);
+  const rows = await storedRows(sql, station, wanted[0]);
+  // bp11 (register 2026-12-27-bp11-weather-correction-acis-input): only while kv climate-acis-correction is on, the days
+  // the store has no climate report for come from the ACIS days e2e12's feed keeps. Off: unchanged.
+  const { correctionOn, storedAcisRows } = await import("@/lib/bp11/correction.server");
+  if (await correctionOn(sql)) rows.push(...(await storedAcisRows(sql, station, wanted[0])));
+  return mergeDays(rows, wanted[0], wanted[wanted.length - 1]);
 }
 
 /** Month-to-date rain for a rain station from the newest stored climate report in the month, after a top-up. */
