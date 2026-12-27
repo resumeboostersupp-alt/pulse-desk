@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-27",
+    title: "A BUY on a blank-check company now says it trades near its cash",
+    changes: [
+      { kind: "fix", text: "A BUY on a blank-check company trading near the cash it holds (about $10) is now marked \"near trust cash\" on Every stock and on its own page, because that BUY says little about the business." },
+    ],
+  },
+  {
+    date: "2026-12-27",
     title: "Signals, round 18: a wide gap on an NFL prop now says the price was closer, and a new blank-check company label is under test",
     changes: [
       { kind: "feature", text: "The NFL props table marks a gap of 20 points or more from the exchange's price with \"price was closer\": on 323" },
