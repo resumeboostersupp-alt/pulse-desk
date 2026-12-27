@@ -28,23 +28,11 @@ export function firstOfMonth(spyDays: readonly string[], month: string): string 
   return spyDays.map((d) => d.slice(0, 10)).filter((d) => d.startsWith(month)).sort()[0] ?? null;
 }
 
-export async function runLaggards(sql: Sql, opts: { now?: Date; model?: G.Frozen } = {}): Promise<{ ok: boolean; note: string }> {
-  // opts.model: tests only; the job always applies the shipped frozen model.
-  const laggardModel = opts.model ?? (await import("./laggard-model.ts")).laggardModel;
-  if (!laggardModel || (laggardModel as { smoke?: boolean }).smoke) return { ok: false, note: "the frozen model lg-1 is not in this build yet" };
-  const [latest] = await sql<{ day: string | null }>`select max(day)::text as day from closes_daily where symbol = 'SPY'`;
-  const stored = latest?.day ? String(latest.day).slice(0, 10) : null;
-  if (!stored) return { ok: false, note: "no SPY close stored" };
-  if (stored < G.START) return { ok: true, note: `no list before ${G.START} (the next monthly rebalance after the register entry); latest stored session ${stored}` };
-  const month = stored.slice(0, 7);
-  const spyRows = await sql<{ day: string; c: number }>`select day::text as day, close * adj_factor as c from closes_daily where symbol = 'SPY' and day > ${stored}::date - 430 and day <= ${stored}::date order by day`;
-  const day = firstOfMonth(spyRows.map((r) => r.day), month);
-  if (!day) return { ok: false, note: "no stored SPY session this month" };
-  const [have] = await sql<{ id: number }>`select id from estimates where kind = ${G.LIST_KIND} and subject = 'stocks' and slot = ${day} limit 1`;
-  if (have) return { ok: true, note: `list for ${day} already written` };
-  // Written once the next session is stored, so every stock's close for the list day is in (a list is never rewritten);
-  // only what was known on the list day goes in.
-  if (stored <= day) return { ok: true, note: `the list of ${day} is written once the next session is stored` };
+/**
+ * The list a session's closes give, from what was known at that close; writes nothing. The monthly job stores it once; the
+ * map of BUYs that are likely laggards (buys4/surface-map.server.ts) reads it for a session with no list in force.
+ */
+export async function listOf(sql: Sql, day: string, spyRows: ReadonlyArray<{ day: string; c: number }>, laggardModel: G.Frozen): Promise<{ rows: ReturnType<typeof G.liveRows>; got: ReturnType<typeof G.laggardList> }> {
   const spy = { d: spyRows.map((r) => r.day.slice(0, 10)).filter((d) => d <= day), c: [] as number[] };
   spy.c = spyRows.filter((r) => r.day.slice(0, 10) <= day).map((r) => Number(r.c));
   const { loadUnion } = await import("../closes-daily.server.ts");
@@ -70,6 +58,27 @@ export async function runLaggards(sql: Sql, opts: { now?: Date; model?: G.Frozen
   const industry = new Map([...sectors].filter(([, x]) => x.ind).map(([s, x]) => [s, x.ind]));
   const rows = G.liveRows({ day, series, spy, reported, industry });
   const got = G.laggardList(rows, { version: laggardModel.version, champion: laggardModel.champion, exMap: laggardModel.exMap });
+  return { rows, got };
+}
+
+export async function runLaggards(sql: Sql, opts: { now?: Date; model?: G.Frozen } = {}): Promise<{ ok: boolean; note: string }> {
+  // opts.model: tests only; the job always applies the shipped frozen model.
+  const laggardModel = opts.model ?? (await import("./laggard-model.ts")).laggardModel;
+  if (!laggardModel || (laggardModel as { smoke?: boolean }).smoke) return { ok: false, note: "the frozen model lg-1 is not in this build yet" };
+  const [latest] = await sql<{ day: string | null }>`select max(day)::text as day from closes_daily where symbol = 'SPY'`;
+  const stored = latest?.day ? String(latest.day).slice(0, 10) : null;
+  if (!stored) return { ok: false, note: "no SPY close stored" };
+  if (stored < G.START) return { ok: true, note: `no list before ${G.START} (the next monthly rebalance after the register entry); latest stored session ${stored}` };
+  const month = stored.slice(0, 7);
+  const spyRows = await sql<{ day: string; c: number }>`select day::text as day, close * adj_factor as c from closes_daily where symbol = 'SPY' and day > ${stored}::date - 430 and day <= ${stored}::date order by day`;
+  const day = firstOfMonth(spyRows.map((r) => r.day), month);
+  if (!day) return { ok: false, note: "no stored SPY session this month" };
+  const [have] = await sql<{ id: number }>`select id from estimates where kind = ${G.LIST_KIND} and subject = 'stocks' and slot = ${day} limit 1`;
+  if (have) return { ok: true, note: `list for ${day} already written` };
+  // Written once the next session is stored, so every stock's close for the list day is in (a list is never rewritten);
+  // only what was known on the list day goes in.
+  if (stored <= day) return { ok: true, note: `the list of ${day} is written once the next session is stored` };
+  const { rows, got } = await listOf(sql, day, spyRows, laggardModel);
   const due = new Date(Date.parse(`${sessionAfter(day, G.HORIZON)}T21:00:00Z`)).toISOString();
   if (!got) {
     await sql`insert into estimates (kind, subject, slot, due_at, quoted, detail, graded_at, outcome)
