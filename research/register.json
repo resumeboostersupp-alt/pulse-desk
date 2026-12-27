@@ -12020,6 +12020,49 @@
       "promotion": "None from history. A forward test of the chosen rule is registered separately before its first session, in shadow; the shown BUY changes only by the owner's yes or a judged pass.",
       "shown": "Nothing on the site changes by this entry.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-27-buys1-strict-buy-history'."
+    },
+    {
+      "id": "2026-12-27-buys1-strict-buy-forward",
+      "registered": "2026-12-27",
+      "registeredAt": "2026-12-27T21:33Z",
+      "family": "buys1-2026-12-27",
+      "planItem": "buys1 brief item 4: the stricter stock BUY's forward test, in shadow. Entered alone in its commit with its test-ledger row, before the code that writes it and before any session is written.",
+      "claim": "FORWARD: the stricter stock BUY (rule strict-v1 below) beats SPY after costs over 20 NYSE sessions and also beats any stock as easy to trade on the same sessions.",
+      "expected": "EXPECTED ANSWER, written first: does not pass. On past dates (2026-12-27-buys1-strict-buy-history, confirmation 2020-04 to 2026) the rule was +0.59% ahead of equally tradable stocks (t 2.0) but 0.26% behind SPY after costs (t -0.7), so its history verdict is did not pass. At that size the gap to equally tradable stocks needs about six years to reach t 2, and SPY is not beaten at all.",
+      "why": "It is the one candidate chosen on dates to 2019 out of 16 and scored once on later dates. It is still the best-supported way found to show fewer BUYs, so it is worth a clean record that no past use can flatter.",
+      "rule": "strict-v1, frozen: a stock or ADR the Screener reads STRONG BUY on the session (screener_rows verdict 2, which is asset-signal.ts strongBuy), close $5 or more, usual (median 20-session) dollar volume $20M or more on basis 'usual', not on the likely-laggard list in force, close within 5% of its highest stored close of the last 252 sessions, and SPY's close above its own 200-session average. Trust-band blank-check listings are left out and one share class per company is kept, as the Best buys record does. Every name that meets it is written: no ranking, no cap. A session with none is written as no call.",
+      "base": "Up to 200 of the session's stocks and ADRs with close $5 or more, dollar volume $20M or more on basis 'usual' and not on the likely-laggard list, BUY or not: the lowest FNV-1a hashes of symbol|session|20270104.",
+      "data": "Store only, no outside host. Written once a session by the learn5-card call of learn1-ratings.yml (estimates kind buys1-strict-day), only for the newest stored session, only when both halves of the Screener were read for it (sessionCoverage), and only once a likely-laggard list is in force (the first is the 2027-01-04 session's). 52-week highs from closes_daily x adj_factor for $1B+ stocks and from the name's own stored closes otherwise; a name with fewer than 252 closes, or with a stored split inside them on its own closes, is left out and counted.",
+      "outcome": "20 NYSE sessions later: close to close (labelCloses, the Best buys record's own label) minus SPY's over the same sessions minus the site's round trip (0.5%, 1% under $5). A session is graded once 90% of the rule's names have a close, or 3 sessions after the horizon. Kind buys1-strict-20, each written once. 60 sessions: not kept.",
+      "cell": "Sessions in order from the first written session, cut into consecutive blocks of 20 NYSE sessions (block = whole 20s of sessions since the first). Each graded session with a name gives (a) the mean net of its names and (b) that minus the base's mean net. A block's value is the mean over its sessions; a block counts with 5 or more such sessions.",
+      "sequential": {
+        "version": "seq-v1",
+        "alpha": 0.025,
+        "spending": "obf",
+        "plannedRows": 35,
+        "checkpoints": [
+          {
+            "date": "2028-01-31",
+            "rows": 10
+          },
+          {
+            "date": "2029-01-31",
+            "rows": 22
+          },
+          {
+            "date": "2030-01-31"
+          }
+        ],
+        "minRows": 10,
+        "statistic": "the smaller of two z values, each from the mean of consecutive 20-session entry blocks (row = one block with a name on 5 or more sessions and every outcome graded): (a) the rule's mean net return over SPY, (b) that minus the equally tradable stocks' mean; Newey-West lag 1 on the blocks, t to z through the Student tail with blocks - 1 df",
+        "hash": "9676f5d60b9ff3f5"
+      },
+      "passRule": "At a look, once its rows are there: the smaller of the two z values clears that look's boundary, and both block means are above 0 in both halves of the blocks. Its stagewise p enters the whole-register Benjamini-Hochberg step (q = 0.05). Judged at 2030-01-31 at the latest.",
+      "alsoReported": "Names a session (mean, median, share of sessions with none), hit rate and the base's. Descriptive counts may be read before a look; the two returns may not.",
+      "priorUse": "Chosen on 2016-10 to 2019-12 and scored on 2020-04 to 2026-06; nothing after 2027-01-04 has been seen.",
+      "promotion": "The shown BUY changes only by the owner's yes or a judged pass.",
+      "shown": "Shadow: nothing on the site changes by this entry.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-27-buys1-strict-buy-forward'."
     }
   ]
 }
