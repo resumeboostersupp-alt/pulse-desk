@@ -67,7 +67,10 @@ jobs:
           ls "$GITHUB_WORKSPACE/data/cache/earnings-swing-nasdaq" | wc -l
           ls "$GITHUB_WORKSPACE/data/cache" | grep '^below-line-swing-' | tr '\n' ' '
       - name: Read the site's stores once, every call inside the database window
-        run: node scripts/buys2-fetch.mjs "$RUNNER_TEMP/parts"
+        run: |
+          # two runs can be due in one half hour: the counts start four minutes later, so they never read together
+          if grep -q '^counts' research/buys2/run-steps.txt; then bash scripts/wait-db-window.sh 4 7; fi
+          node scripts/buys2-fetch.mjs "$RUNNER_TEMP/parts"
       - name: Run what is due
         run: |
           set -o pipefail
@@ -80,6 +83,7 @@ jobs:
               learn7) $N scripts/learn7.mjs run "$RUNNER_TEMP/out" 2>&1 | tee "$RUNNER_TEMP/out/learn7.log" ;;
               counts) $N scripts/buys2.mjs counts "$RUNNER_TEMP/out" 2>&1 | tee "$RUNNER_TEMP/out/counts.log" ;;
               score) $N scripts/buys2.mjs score "$RUNNER_TEMP/out" 2>&1 | tee "$RUNNER_TEMP/out/score.log" ;;
+              quality) $N scripts/buys2.mjs quality "$RUNNER_TEMP/out" 2>&1 | tee "$RUNNER_TEMP/out/quality.log" ;;
               *) echo "unknown step $step"; exit 1 ;;
             esac
           done
