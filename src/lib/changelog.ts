@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "Accurate BUY ratings, round 5: filing early or late is not a buy or avoid signal",
+    changes: [
+      { kind: "data", text: "Tested on 2013 to 2026: buying companies that file their report earlier than a year before did not beat SPY after costs, and avoiding those that file late was not clearly better than avoiding similar companies. No rating changes." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "Player props: role changes and last season's stats were tested, and neither passed",
     changes: [
       { kind: "fix", text: "The step that collects quotes for our big Props test no longer loses a six-hour turn when Kalshi asks us to wait a few minutes; it tries again after 30 minutes. Three of its last seven turns had been lost that way." },
