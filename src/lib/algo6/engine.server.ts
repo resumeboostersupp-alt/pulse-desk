@@ -12,7 +12,7 @@ import type { Sql } from "../db.ts";
 import type { StockRow } from "../algo5/stocks.ts";
 import { secKey } from "../sig7/one-class.ts";
 import { kindTable } from "./kinds.ts";
-import { algo6Params as A, watchTwo } from "./params.ts";
+import { algo6Params as A, watchTwo, propsShape, wxJoint } from "./params.ts";
 import { selfNotes6, type Proposals } from "./self.ts";
 import { checkInputs, watchList, type InputsLine, type Quarter } from "./watch.ts";
 
@@ -70,7 +70,21 @@ export async function algo6Store(sql: Sql, now: number = Date.now()): Promise<{ 
   return { wrote: true, note: `algo6: ${b.inputs.reduce((a, r) => a + r.checked, 0)} companies' figures checked, ${b.inputs.reduce((a, r) => a + r.flagged, 0)} look impossible` };
 }
 
+/** The two shadows' rows of the last ten days: written, spoken and why silent. Counts only. */
+async function readShadows(sql: Sql) {
+  const rows = await sql<{ v: string; why: string | null; n: number }>`
+    select v, case when spoke then null else coalesce(why, 'no reason stored') end as why, count(*)::int as n from (
+      select detail->>'jointV' as v, jsonb_typeof(detail->'oursJoint') = 'number' as spoke, detail->>'oursJointWhy' as why from estimates where kind = 'crowd' and detail->>'jointV' = ${wxJoint.version} and made_at >= now() - interval '10 days'
+      union all
+      select detail->>'shapeV', jsonb_typeof(detail->'oursShape') = 'number', detail->>'oursShapeWhy' from estimates where kind = 'crowd' and detail->>'shapeV' = ${propsShape.version} and made_at >= now() - interval '10 days'
+    ) x group by 1, 2 order by 3 desc`;
+  return [wxJoint.version, propsShape.version].map((version) => {
+    const mine = rows.filter((r) => r.v === version);
+    return { version, rows: mine.reduce((a, r) => a + Number(r.n), 0), spoke: mine.filter((r) => r.why == null).reduce((a, r) => a + Number(r.n), 0), silent: Object.fromEntries(mine.filter((r) => r.why != null).map((r) => [r.why, Number(r.n)])) };
+  });
+}
+
 export async function algo6Check(sql: Sql, now: number = Date.now()) {
   const nights = await sql<{ night: string; self: unknown; inputs: unknown }>`select night::text as night, summary->'algo6'->'self' as self, summary->'algo6'->'inputs' as inputs from algo_nightly where (summary -> 'algo6') is not null order by night desc limit 7`;
-  return { ok: true, version: A.version, nightsWithBlock: nights, list: watchList(await readList(sql), now), kinds: kindTable(), note: "sessions, counts and symbols only: no return, hit or grade is selected" };
+  return { ok: true, version: A.version, nightsWithBlock: nights, list: watchList(await readList(sql), now), kinds: kindTable(), shadows: await readShadows(sql), note: "sessions, counts and symbols only: no return, hit or grade is selected" };
 }
