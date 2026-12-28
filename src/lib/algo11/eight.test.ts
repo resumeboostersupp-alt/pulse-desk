@@ -70,9 +70,10 @@ test("cells by hand: the mean, both halves, the counts, and nothing without a sp
 test("a sum of price moves that cancels is a tie, not a direction", () => {
   const c = (clvOurs: number, i: number) => ({ subject: `K${i}`, group: "Weather", sub: "S", day: "2027-01-02", ours: 0.4, open: 0.5, clvOurs }) as unknown as ClvContract;
   const cs = [0.1, 0.2, -0.3].map(c);
+  const graded = new Map<string, 0 | 1>(cs.map((x) => [x.subject, 1] as const));
   assert.notEqual(0.1 + 0.2 - 0.3, 0);
-  assert.deepEqual(units(cs, new Map(cs.map((x) => [x.subject, 1])), "Weather", 3).map((u) => [u.tie, u.agree]), [[true, null]]);
-  assert.deepEqual(clvCell(units(cs, new Map(cs.map((x) => [x.subject, 1])), "Weather", 3), 1, 0.55).rows, 0);
+  assert.deepEqual(units(cs, graded, "Weather", 3).map((u) => [u.tie, u.agree]), [[true, null]]);
+  assert.deepEqual(clvCell(units(cs, graded, "Weather", 3), 1, 0.55).rows, 0);
 });
 
 // ---------------------------------------------------------------- 01-18
