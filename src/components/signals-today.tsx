@@ -171,12 +171,6 @@ export function StockSignal({ symbol, read, page = true }: { symbol: string; rea
 export function StockBuyState({ read, className = "" }: { read: { stock: StockState | null; note: string | null }; className?: string }) {
   return <p className={`min-h-12 text-xs text-muted sm:min-h-4 ${className}`} data-stock-state={read.stock?.state ?? "reading"}>{read.stock?.line || read.note || ""}</p>;
 }
-/** The words of a list its "Buys only" filter leaves empty. */
-export const noBuysHere = (read: { stock: StockState | null; note: string | null }): string => {
-  if (!read.stock) return read.note ?? "The stock readings are still loading.";
-  return read.stock.state === "some" ? "No stock on this list is a BUY at this close." : read.stock.line;
-};
-
 /** "Buys only": keeps the rows whose stored verdict is BUY. */
 export const buysOnly = <T,>(rows: readonly T[], symbolOf: (row: T) => string, cells: ReadonlyMap<string, SignalCell>): T[] => rows.filter((r) => isBuyCode(cells.get(symbolOf(r))?.code));
 

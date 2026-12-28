@@ -37,8 +37,8 @@ export async function marketAt(sql: Sql, day: string): Promise<{ up: boolean; sp
 }
 export const marketUpOn = async (sql: Sql, day: string): Promise<boolean | null> => (await marketAt(sql, day))?.up ?? null;
 
-/** e2e15: why nearHighs could not read a 52-week high (the page's words, buys6/shown.ts); the rule itself only needs the null. */
-export type NoHigh = import("../buys6/shown.ts").NoHigh;
+/** e2e15: why nearHighs could not read a 52-week high (the codes of signals/asset-signal.ts, which hold the page's words); the rule itself only needs the null. */
+export type NoHigh = -19 | -22 | -23 | -24;
 const unreadHigh = (closes: readonly number[]): NoHigh => (closes.length < S.S1.bars ? -19 : -24);
 
 /** symbol -> near its 52-week high; null with a short history or a stored split inside the name's own closes (`why` is told which). */
