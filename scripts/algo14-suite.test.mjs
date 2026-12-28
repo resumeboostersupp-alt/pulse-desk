@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-export const SUITE = ["src/lib/algo14/check.test.ts", "src/lib/algo14/register-step.test.ts", "src/lib/algo14/maker-cap.test.ts"];
+export const SUITE = ["src/lib/algo14/check.test.ts", "src/lib/algo14/register-step.test.ts", "src/lib/algo14/maker-cap.test.ts", "src/lib/algo14/smalldeals.test.ts"];
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const guard = fileURLToPath(new URL("./no-real-fetch.mjs", import.meta.url));
