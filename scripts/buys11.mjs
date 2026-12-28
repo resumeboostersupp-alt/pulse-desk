@@ -169,7 +169,9 @@ function run(outDir) {
     data: { from: master[S[0].m], to: master[S.at(-1).m], counted: S.length, nameSessions: tally.nameSessions, names: mid(S.map((s) => s.n)), gradedAtLastClose: { names: tally.stoppedNames, base: tally.stoppedBase }, brokenSeries: tally.broken, leftOutJumps: tally.jump, notCompanies: D.panel.series.length - cos.length },
     all: { mean: r4(mean(V)), median: q(V, 0.5), p10: q(V, 0.1), p90: q(V, 0.9), aheadOfSpy: r4(V.filter((x) => x > 0).length / V.length), own: { mean: r4(mean(own)), median: q(own, 0.5), p10: q(own, 0.1) }, base: r4(mean(S.map((s) => s.base - s.spy20 - K.cost))) },
     againstSpy: table(V), ownReturn: table(own), hotYearCut: hotCut, byYear: years,
-    check: { note: "every fifth session from April 2020, as buys1 read it (-0.26%, funds in, laggards out, dividends in SPY)", sessions: fifth.length, priceOnlySpy: r4(mean(fifth.map((s) => s.own - s.spy20 - K.cost))), dividendsInSpy: r4(mean(fifth.map((s) => s.own - s.adj20 - K.cost))) },
+    check: { note: "every fifth session from April 2020, as buys1 read it (-0.26%, funds in, laggards out, dividends in SPY)", sessions: fifth.length, priceOnlySpy: r4(mean(fifth.map((s) => s.own - s.spy20 - K.cost))), dividendsInSpy: r4(mean(fifth.map((s) => s.own - s.adj20 - K.cost))),
+      // added after the first reading: how much the choice of which fifth session moves this figure
+      otherFifths: Array.from({ length: K.step }, (_, k) => { const a = sessions.filter((s) => s.graded && (s.m - (W.WINDOW - 1)) % K.step === k && master[s.m] >= "2020-04-01"); return { sessions: a.length, dividendsInSpy: r4(mean(a.map((s) => s.own - s.adj20 - K.cost))) }; }) },
   };
 
   // ---- 2. crowding
@@ -191,7 +193,16 @@ function run(outDir) {
   const from0 = master.findIndex((_, m) => up[m] != null), offs = B.spells(flips, false), ons = B.spells(flips, true);
   const close = master.map((_, m) => m).filter((m) => up[m] && line[m] >= K.today[0] && line[m] <= K.today[1]);
   const offWithin = Object.fromEntries([1, 5, 10, 20].map((n) => { const a = close.filter((m) => m + n < master.length), hit = (m) => offAt[m] > 0 && offAt[m] - m <= n, g = B.stretchesOf(a); return [n, { sessions: a.length, share: r4(mean(a.map((m) => (hit(m) ? 1 : 0)))), stretches: g.length, stretchShare: r4(mean(g.map((x) => mean(x.map((m) => (hit(m) ? 1 : 0)))))) }]; }));
+  // Added after the first reading: the same counts for the years the stock prices cover. SPY's dividend steps start in 2011,
+  // so before that the line is drawn on closes with dividends in, and those years are printed only as background.
+  const counts = (fl, f0) => {
+    const off = B.spells(fl, false), on = B.spells(fl, true);
+    return { from: master[f0], sessions: master.length - f0, sessionsOff: up.filter((v, m) => m >= f0 && v === false).length, flips: fl.length, offs: fl.filter((f) => !f.on).length, stretches: B.stretchesOf(fl.map((f) => f.m)).length, offsFinished: off.length, offBackWithin10: off.filter((x) => x <= K.short).length, offLastedOneDay: off.filter((x) => x === 1).length, offLasted: mid(off), onsFinished: on.length, onOffWithin10: on.filter((x) => x <= K.short).length, onLasted: mid(on) };
+  };
+  const m0 = SMOKE ? from0 : master.findIndex((d) => d >= K.from), stockYears = counts(flips.filter((f) => f.m >= m0), m0);
+  const nearSince = Object.fromEntries([1, 5, 10, 20].map((n) => { const a = close.filter((m) => m >= m0 && m + n < master.length); return [n, { sessions: a.length, stretches: B.stretchesOf(a).length, share: r4(mean(a.map((m) => (offAt[m] > 0 && offAt[m] - m <= n ? 1 : 0)))) }]; }));
   const flipsOut = {
+    stockYears, offFollowsSince: nearSince,
     registerId: B.IDS_B11.flips, from: master[from0], to: master.at(-1), sessions: master.length - from0, sessionsOff: up.filter((v) => v === false).length,
     flips: flips.length, offs: flips.filter((f) => !f.on).length, stretches: B.stretchesOf(flips.map((f) => f.m)).length,
     offBackWithin10: offs.filter((x) => x <= K.short).length, offsFinished: offs.length, offLasted: mid(offs), offLastedOneDay: offs.filter((x) => x === 1).length,
