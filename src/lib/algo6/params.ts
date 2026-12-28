@@ -7,7 +7,7 @@
 export const algo6Params = {
   version: "algo6-v1",
   /** The register's entry count at this build (research/register.json, with algo6's entries). */
-  registerCount: 631,
+  registerCount: 633,
   /** The nightly summary's key for this slice's block (algo_nightly.summary->'algo6'). */
   summaryKey: "algo6",
 } as const;
@@ -59,3 +59,44 @@ export const judgedIdeas: readonly JudgedIdea[] = [
   { registerId: "2026-12-22-outside1-ladder-history", group: "all bets", kind: "correcting the price", on: "history", parts: 1, passed: 0 },
   { registerId: "2026-12-22-outside2-class-history", group: "all bets", kind: "correcting the price", on: "history", parts: 1, passed: 0 },
 ];
+
+/**
+ * wx-joint-v1 (register 2026-12-28-algo6-weather-joint-forward): four forecast inputs fitted together, stations pooled, in
+ * shadow. FROZEN: fitted once on station readings of 2024-04-01 to 2025-08-31 (research/algo6/joint.json).
+ */
+export const wxJoint = {
+  registerId: "2026-12-28-algo6-weather-joint-forward",
+  version: "wx-joint-v1",
+  /** By station, in station spreads per unit: GFS apart (F), ECMWF apart (F), rain (ln mm), wind east, wind north (mph). */
+  b: {
+    KMDW: [-0.02569, -0.04975, -0.01864, 0.02961, -0.02847],
+    KMIA: [-0.07123, -0.06745, -0.00089, -0.01941, -0.00778],
+    KAUS: [0.02673, -0.10056, 0.01431, 0.02984, -0.02538],
+    KBOS: [-0.03841, -0.04838, -0.00929, 0.05117, -0.03629],
+    KDCA: [-0.03708, -0.12247, 0.03303, 0.07065, -0.04875],
+    KLAX: [0.02528, -0.20895, 0.11481, 0.02345, 0.01383],
+    KNYC: [-0.22054, -0.23639, -0.34455, 0.01115, 0.0401],
+  } as Readonly<Record<string, readonly number[]>>,
+  width: { high: 0.3, low: 0.1 },
+  hold: 1.5,
+  minDays: 10,
+  pastDays: 21,
+  /** A day counts with at least this many readable hours. */
+  minHours: 22,
+  maxAgeHours: 18,
+  /** The kept copy (feed-classes.ts) and its switch: off until the dry read and mode=algo6-air-on. */
+  key: "feed:algo6-air",
+  modeKey: "algo6-air-mode",
+  triedKey: "algo6-air-tried",
+  everyHours: 6,
+} as const;
+
+/** props-shape-v1 (register 2026-12-28-algo6-props-shape-forward). FROZEN (research/algo6/props-shape.json, S3 and B1). */
+export const propsShape = {
+  registerId: "2026-12-28-algo6-props-shape-forward",
+  version: "props-shape-v1",
+  short: { share: 0.24, times: 0.25 },
+  line: { a: -0.116758, b: 1.158652 },
+  /** The site's own formula with only its line refitted: what the shape has to beat. */
+  plain: { a: -0.289993, b: 1.02096 },
+} as const;

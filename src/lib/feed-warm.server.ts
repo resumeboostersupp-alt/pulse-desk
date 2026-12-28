@@ -110,6 +110,9 @@ export const WARM_JOBS: Readonly<Record<string, WarmJob>> = {
   // off until the dry read and mode=bp5-nbm-on (bp5/nbm-read.server.ts). A copy read today asks nothing. Its own rule
   // says when it is due (bp9).
   "bp5 nbm": { budgetMs: 27_000, run: async (d) => (await import("./bp5/nbm-read.server.ts")).warmBp5Nbm(d.sql, { now: d.now }), due: async (d) => (await import("./bp5/nbm-read.server.ts")).bp5NbmDue(d.sql, d.now) },
+  // algo6 (2026-12-28): GFS rain and wind for the Weather board's stations, seven requests every six hours, off until the
+  // dry read and mode=algo6-air-on (algo6/air-read.server.ts). Its own rule says when it is due.
+  "algo6 air": { budgetMs: 27_000, run: async (d) => (await import("./algo6/air-read.server.ts")).warmAir(d.sql, { now: d.now }), due: async (d) => (await import("./algo6/air-read.server.ts")).airDue(d.sql, d.now) },
   sources5: { budgetMs: 30_000, run: async (d) => (await import("./sources5.server.ts")).warmSources5(d.until, { sql: d.sql }) },
   sentiment: { budgetMs: 14_000, run: async (d) => { const m = await import("./sentiment-gauges.server.ts"); return ALL([m.loadVixFamily(d), m.loadMastodon(d)]); } },
   "ai attention": { budgetMs: 12_000, run: async (d) => { const m = await import("./ai-attention.server.ts"); return ALL([m.loadHfTrending(d), m.loadEpochModels(d)]); } },

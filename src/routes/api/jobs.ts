@@ -241,6 +241,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=algo6-dry                     the learning engine round 6: read only. buys7's record in the watch, stock
 //                                                  records whose stored company figures cannot be right, which kinds of idea
 //                                                  have passed; computed and not written.
+//   /api/jobs?mode=algo6-air-dry&dry=1           one read of GFS rain and wind for the Weather stations; stores nothing.
+//   /api/jobs?mode=algo6-air-on|algo6-air-off    the switch of that six-hourly reader (off until the dry read is clean).
 //   /api/jobs?mode=algo6-check                   read only: nights carrying the algo6 block, and that watch as it stands.
 //   /api/jobs?mode=bp-scoreboard[&group=Props]    beat the price round 2: read only. The site's own shown chance against the price
 //                                                  per group (first crowd row per contract, graded): Brier, log loss, the gap
@@ -1399,6 +1401,17 @@ export const Route = createFileRoute("/api/jobs")({
             const noStore = { headers: { "cache-control": "no-store" } };
             if (modeArg === "algo5-dry") return Response.json(await m.algo5Dry(sql), noStore);
             return Response.json(await m.algo5Check(sql), noStore);
+          }
+          if (modeArg === "algo6-air-dry" || modeArg === "algo6-air-on" || modeArg === "algo6-air-off") {
+            // algo6 (2026-12-28): the rain and wind copy behind wx-joint-v1. The dry read asks Open-Meteo once a station and
+            // stores nothing; the switch is one kv row. Inside the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/algo6/air-read.server")]);
+            const noStore = { headers: { "cache-control": "no-store" } };
+            if (modeArg !== "algo6-air-dry") return Response.json(await m.setAirMode(await getSql(), modeArg === "algo6-air-on"), noStore);
+            if (params.get("dry") !== "1") return Response.json({ ok: false, note: "the read runs here only as dry=1 (it stores nothing); the warm job keeps it once switched on" }, { status: 400 });
+            return Response.json(await m.airDry(await getSql()), noStore);
           }
           if (modeArg === "algo6-dry" || modeArg === "algo6-check") {
             // The learning engine, round 6 (2026-12-28, algo6/): both read the store only and write nothing (the nightly
