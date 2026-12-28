@@ -1,0 +1,41 @@
+name: algo8 studies
+
+# algo8 (learning engine, round 8): reads of public documentation, the registered history studies (research/algo8) and, on
+# [reads], the site's read-only check routes inside the database window. Aggregates only leave the runner.
+on:
+  push:
+    branches: ["builder/algo8-run"]
+permissions:
+  contents: read
+concurrency:
+  group: algo8-run
+  cancel-in-progress: false
+jobs:
+  docs:
+    if: contains(github.event.head_commit.message, '[docs]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Open-Meteo's terms, robots and single-runs documentation, once each
+        run: |
+          mkdir -p out
+          get() { code=$(curl -sS --retry 0 -m 40 -A "pulse-desk research" -o "out/$1" -w '%{http_code}' "$2" || echo 000); echo "$1 $code"; sleep 4; }
+          get robots.txt https://open-meteo.com/robots.txt
+          get terms.html https://open-meteo.com/en/terms
+          get single.html https://open-meteo.com/en/docs/single-runs-api
+          get updates.html https://open-meteo.com/en/docs/model-updates
+          get host-robots.txt https://single-runs-api.open-meteo.com/robots.txt
+          for f in terms single updates; do python3 - "$f" <<'P'
+          import re, sys, html
+          t = open(f"out/{sys.argv[1]}.html", errors="replace").read()
+          t = re.sub(r"(?s)<(script|style|svg).*?</\1>", " ", t)
+          t = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", t)))
+          open(f"out/{sys.argv[1]}.txt", "w").write(t)
+          P
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: algo8-docs
+          retention-days: 7
+          path: out/*
