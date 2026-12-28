@@ -1,0 +1,21 @@
+name: audit29 scorecard count
+# audit29 (never merged): one read of a read-only route inside the database window; prints counts only.
+on:
+  push:
+    branches: ["builder/audit29b-run"]
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SITE: https://pulse-desk-kappa-two.vercel.app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: node run29/score.mjs
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
