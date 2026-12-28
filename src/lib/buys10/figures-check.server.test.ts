@@ -21,7 +21,7 @@ test("the read-only route's answer", async () => {
   await sql`insert into kv (key, value, at) values ('sec-fundamentals:BRK-B', ${JSON.stringify(kept)}::jsonb, now())`;
   const day = { day: "2026-12-24", at: "x", up: true, laggard: null, names: [["AAA", "A", 10]], missed: {}, other: [] };
   await sql`insert into kv (key, value, at) values ('buys6-strict-days', ${JSON.stringify([day])}::jsonb, now())`;
-  for (const [s, cap, dv] of [["AAA", 3e11, 1e6], ["BBB", 5e9, 3e7], ["THIN", 5e9, 1e5]] as const) await sql`insert into screener_rows (symbol, venue, exchange, kind, band, close, cap, dollar_vol, sector) values (${s}, 'N', 'N', 'stock', 'x', 10, ${cap}, ${dv}, 'Tech')`;
+  for (const [s, cap, dv] of [["AAA", 3e5, 1e6], ["BBB", 5e3, 3e7], ["THIN", 5e3, 1e5]] as const) await sql`insert into screener_rows (symbol, venue, exchange, kind, band, close, cap, dollar_vol, sector) values (${s}, 'N', 'N', 'stock', 'x', 10, ${cap}, ${dv}, 'Tech')`;
   const r = await figuresCheck(sql, [{ s: "BRK-B", cap: 1 }], 1);
   assert.deepEqual([r.held, r.asked, r.companies, r.clean], [2, 2, 1, 0]);
   assert.deepEqual(r.largest, [{ symbol: "BRK.B", compared: 6, same: 5 }]);
