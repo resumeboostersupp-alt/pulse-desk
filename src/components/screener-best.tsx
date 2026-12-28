@@ -121,6 +121,7 @@ export function BestBuys({ onOpen }: { onOpen: (symbol: string, name: string) =>
           {view.oneClass?.length ? ` ${oneClassLine(view.oneClass)}` : ""}
           {view.trustBand?.length ? <span data-trust-band>{` ${trustBandLine(view.trustBand)}`}</span> : null}
         </p>
+        {view.crowd ? <p className="mt-1 text-sm" data-buy-crowd>{view.crowd}</p> : null}
         <p className="mt-1 text-xs text-muted" data-best-formula>
           {bestBuysFormulaNote(learn5Results, learn8Ties)}
           {view.formula ? ` The formula's top ${view.formula.top.length} of ${n(view.formula.pool)} on ${view.formula.day} (tested forward, not yet proven): ${view.formula.top.join(", ")}.` : ""}

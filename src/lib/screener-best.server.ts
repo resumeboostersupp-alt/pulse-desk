@@ -83,13 +83,15 @@ export type BestPage = {
   trustBand?: string[];
   /** buys6: what the list rests on, and its words when it is empty. */
   strictNote?: string; empty?: string;
+  /** buys11: how many separate stocks the BUYs have moved like; null with fewer than five readable ones. */
+  crowd?: string | null;
 };
 
 /** The page: the first 100 tradable names and the first 40 that are not, in the order. */
 export async function bestPage(sql: Sql, now: number = Date.now()): Promise<BestPage> {
   // buys6: the page lists the shown BUYs (the stricter rule); the record below keeps its own registered input. buys9:
   // until the newest close is checked the list stands on the last finished session, each word with its own date.
-  const [{ readStrictDays }, { shownBuysOf }, { emptyLine, listDay, shownNames, strictNote }] = await Promise.all([import("./buys6/shown.server.ts"), import("./buys6/shown-views.ts"), import("./buys6/shown.ts")]);
+  const [{ readStrictDays }, { shownBuysOf }, { emptyLine, listDay, shownNames, strictNote }, { liveCrowd }, { buyNote, crowdLine }] = await Promise.all([import("./buys6/shown.server.ts"), import("./buys6/shown-views.ts"), import("./buys6/shown.ts"), import("./buys11/crowd.server.ts"), import("./buys11/words.ts")]);
   const strict = await readStrictDays(sql), last = listDay(strict, lastClosedSession(now, 15));
   const got = await readBestInputs(sql, last, shownNames(strict, last).map((x) => x.symbol));
   // sig13 (2026-12-25-sig13-blank-check-trust-band): trust-band blank-check listings are not read.
@@ -110,6 +112,8 @@ export async function bestPage(sql: Sql, now: number = Date.now()): Promise<Best
   const rows = ranked.filter((b) => b.tradable).slice(0, 100);
   const hard = ranked.filter((b) => !b.tradable).slice(0, 40);
   const today = newYorkNow(now).day;
+  const buys = shownNames(strict, last).filter((x) => x.day === last);
+  const crowd = crowdLine(await liveCrowd(sql, last, buys.map((x) => x.symbol)).catch(() => null));
   const earnings = await readNextEarnings(sql, [...rows, ...hard].map((b) => b.symbol), today).catch(() => null);
   return {
     last, total: ranked.length, tradable: ranked.filter((b) => b.tradable).length, byTier,
@@ -119,7 +123,7 @@ export async function bestPage(sql: Sql, now: number = Date.now()): Promise<Best
     formula: fd?.top?.length ? { day: fd.day, top: fd.top.map((r) => String(r[0])), pool: fd.pool?.length ?? 0 } : null,
     oneClass: one.dropped,
     trustBand: trust.left,
-    strictNote: strictNote(strict, last), empty: emptyLine(strict, last),
+    strictNote: (buys.length ? buyNote : strictNote)(strict, last), empty: emptyLine(strict, last), crowd,
   };
 }
 
