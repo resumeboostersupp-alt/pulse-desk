@@ -62,7 +62,7 @@ export function propsInputs(season: Season, row: Pick<MissRow, "t" | "made" | "l
   const his = of(opp);
   const rest = (t: string) => (of(t).length ? Math.round((kick(g) - Math.max(...of(t).map(kick))) / DAY) : null);
   const key = nameKey(row.label.replace(/\s+\d+\+.*$/, ""));
-  const pid = known.flatMap((q) => q.lines).findLast((l) => l.team === own && nameKey(l.name) === key)?.pid;
+  const pid = known.flatMap((q) => q.lines).reverse().find((l) => l.team === own && nameKey(l.name) === key)?.pid;
   const pos = pid ? season.pos[pid] : undefined;
   const against = (pick: (l: Line) => number, t: string, among: GameRec[]) => mean(among.map((q) => q.lines.filter((l) => l.team !== t).reduce((s, l) => s + pick(l), 0)));
   const enough = his.length >= 3;
