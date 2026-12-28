@@ -1,0 +1,22 @@
+name: algo18 counts (read only, this branch only)
+on:
+  push:
+    branches: ["builder/algo18-run"]
+permissions:
+  contents: read
+concurrency:
+  group: algo18-run-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      SITE: https://pulse-desk-kappa-two.vercel.app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: node --max-old-space-size=6000 --experimental-strip-types research/algo18/counts.mjs
