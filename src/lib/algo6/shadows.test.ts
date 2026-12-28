@@ -29,8 +29,8 @@ test("the frozen figures are the studies' own and the register's; the fence and 
   }
   assert.deepEqual(wxJoint.width, { high: J.high.width, low: J.low.width });
   assert.deepEqual([S.shapes.S3.shortNight.rush, S.shapes.S3.shortNight.recyds, S.shapes.S3.shortNight.rec], [0.24, 0.24, 0.24]);
-  near(propsShape.line.a, S.shapes.S3.line[0], 1e-6), near(propsShape.line.b, S.shapes.S3.line[1], 1e-6);
-  near(propsShape.plain.a, S.line.refitted[0], 1e-6), near(propsShape.plain.b, S.line.refitted[1], 1e-6);
+  near(propsShape.line.a, S.shapes.S3.line[0], 1e-6); near(propsShape.line.b, S.shapes.S3.line[1], 1e-6);
+  near(propsShape.plain.a, S.line.refitted[0], 1e-6); near(propsShape.plain.b, S.line.refitted[1], 1e-6);
   for (const n of [propsShape.line.a, propsShape.line.b, propsShape.plain.a, propsShape.plain.b]) assert.ok(pr.rule.includes(String(n)), String(n));
   for (const [field, e, why] of [["oursJoint", wx, "oursJointWhy"], ["oursShape", pr, "oursShapeWhy"], ["oursLine", pr, "oursShapeWhy"]] as const) {
     const f = JUDGE_FENCE.find((x) => x.field === field)!;
@@ -48,8 +48,8 @@ function hourly(mm: number, mph: number, from: number, past = 21) {
   for (let d = -past; d <= 2; d++) for (let k = 0; k < 24; k++) {
     h.time.push(`${dayOf(d)}T${String(k).padStart(2, "0")}:00`);
     // The run a figure must not come from is always absurd.
-    h.precipitation.push(d < 0 ? 99 : mm), h.wind_speed_10m.push(d < 0 ? 99 : mph), h.wind_direction_10m.push(from);
-    h.precipitation_previous_day1.push(d < 0 ? 0 : 99), h.wind_speed_10m_previous_day1.push(d < 0 ? 0 : 99), h.wind_direction_10m_previous_day1.push(0);
+    h.precipitation.push(d < 0 ? 99 : mm); h.wind_speed_10m.push(d < 0 ? 99 : mph); h.wind_direction_10m.push(from);
+    h.precipitation_previous_day1.push(d < 0 ? 0 : 99); h.wind_speed_10m_previous_day1.push(d < 0 ? 0 : 99); h.wind_direction_10m_previous_day1.push(0);
   }
   return { hourly: h };
 }
@@ -58,7 +58,7 @@ test("rain and wind: finished days by the run of the day before, days ahead by t
   const row = airOf("KNYC", hourly(0.5, 10, 270), TODAY);
   assert.deepEqual([row.past!.map((v) => Math.abs(v)), row.pastDays, row.days.map(([d]) => d)], [[0, 0, 0], 21, [TODAY, FOR, dayOf(2)]]);
   const [rain, east, north] = row.days[1][1];
-  near(rain, Math.log(13)), near(east, 10), near(north, 0);
+  near(rain, Math.log(13)); near(east, 10); near(north, 0);
   near(airOf("K", hourly(0, 10, 180), TODAY).days[0][1][2], 10);
   const thin = hourly(0, 5, 0);
   for (let i = 0; i < 3; i++) thin.hourly.wind_speed_10m[21 * 24 + i] = null;
@@ -75,7 +75,7 @@ test("the joint chance is the stored rule with its centre and spread moved by th
   const j = jointShadow(city, day, kept(), now), b = wxJoint.b.KNYC, v = voicesOf(day.models);
   const move = b[0] * v.apart[0] + b[1] * v.apart[1] + b[2] * Math.log(13) + b[3] * 10;
   const [centre, spread] = [58.5 + 2 * Math.max(-1.5, move), 2 * Math.exp(wxJoint.width.low * (v.logGap - Math.log(2.5)))];
-  near(j.centre!, centre, 5e-4), near(j.spread!, spread, 5e-5);
+  near(j.centre!, centre, 5e-4); near(j.spread!, spread, 5e-5);
   for (const r of ladder) near(j.rows.get(r.ticker)!, bucketChance(r.strike, [centre], spread)!, 1e-6);
   near([...j.rows.values()].reduce((a, x) => a + x, 0), 1, 3e-6);
   assert.equal(jointShadow(city, day, kept({}, 0.5, 400, 90), now).centre, 58.5 - 3, "held at one and a half spreads");
@@ -162,8 +162,8 @@ test("the short-night curve gives the study's own figures", () => {
   // The bell curve (a mean of 0) uses the site's phi, good to about 1e-7.
   for (const c of cases) for (const [t, p] of c.chances) near(shapeChance(c.h, t, c.stat)!, p, 2e-7);
   assert.equal(shapeChance([5, 6], 5, "rec"), null);
-  near(gammaAbove(1, 2.5), Math.exp(-2.5), 1e-13), near(gammaAbove(3, 7), Math.exp(-7) * (1 + 7 + 24.5), 1e-13);
-  near(countAtLeast(3, 3, 1), 1 - Math.exp(-3), 1e-13), near(countAtLeast(4, 8, 1), 1 - 0.5 ** 4, 1e-13);
+  near(gammaAbove(1, 2.5), Math.exp(-2.5), 1e-13); near(gammaAbove(3, 7), Math.exp(-7) * (1 + 7 + 24.5), 1e-13);
+  near(countAtLeast(3, 3, 1), 1 - Math.exp(-3), 1e-13); near(countAtLeast(4, 8, 1), 1 - 0.5 ** 4, 1e-13);
 });
 
 test("both Props shadows speak only when the same games give the stored chance back", () => {
@@ -173,7 +173,7 @@ test("both Props shadows speak only when the same games give the stored chance b
   const site = propChance(h, 50, PROP_INFO.rush.cv)!, ours = recalibrate(site, cal);
   const row = (over: object) => [{ key: "2026-06-11|AAABBB", rows: [{ player: "Test Runner", stat: "rush" as const, threshold: 50, ours, ticker: "T", ...over }] }];
   const said = shapeFields(shapeChallenger(row({}), season, cal), "T") as Record<string, number>;
-  near(said.oursShape, recalibrate(shapeChance(h, 50, "rush")!, propsShape.line), 1e-6), near(said.oursLine, recalibrate(site, propsShape.plain), 1e-6);
+  near(said.oursShape, recalibrate(shapeChance(h, 50, "rush")!, propsShape.line), 1e-6); near(said.oursLine, recalibrate(site, propsShape.plain), 1e-6);
   const why = (over: object) => (shapeFields(shapeChallenger(row(over), season, cal), "T") as Record<string, unknown>).oursShapeWhy;
   assert.deepEqual([why({ ours: null }), why({ ours: ours + 1e-4 }), why({ player: "Someone Else" })], ["no own chance", "the season record no longer gives the stored chance", "the season record no longer gives the stored chance"]);
   assert.equal(shapeFields(new Map(), "T").oursShapeWhy, "the shape step failed this run");
