@@ -56,7 +56,8 @@ export async function revenuePart(sql: Sql, sectorOf?: ReadonlyMap<string, strin
   const bySector: Record<string, Cell> = {}, byTag: Record<string, { compared: number; below: number; above: number }> = {}, all = cell();
   const rows = await sql<{ s: string; tag: string | null; q: unknown }>`
     select substr(key, ${SEC.length + 1}::int) as s, value->'data'->'tags'->>'revenue' as tag,
-      (select jsonb_agg(jsonb_build_array(x->'end', coalesce((select r->1 from jsonb_array_elements(coalesce(kv.value->'data'->'held'->'quarters', kv.value->'data'->'off'->'quarters')) r where r->0 = x->'end' limit 1), x->'revenue'), x->'operatingCashFlow', x->'netIncome')) from jsonb_array_elements(value->'data'->'quarters') x) as q
+      (select jsonb_agg(jsonb_build_array(x->'end', coalesce((select r->1 from jsonb_array_elements(coalesce(kv.value->'data'->'held'->'quarters', kv.value->'data'->'off'->'quarters')) r where r->0 = x->'end' limit 1), w.f->'revenue', x->'revenue'), coalesce(w.f->'operatingCashFlow', x->'operatingCashFlow'), coalesce(w.f->'netIncome', x->'netIncome'))) from jsonb_array_elements(value->'data'->'quarters') x
+        left join lateral (select jsonb_object_agg(c->>1, c->2) as f from jsonb_array_elements(case when jsonb_typeof(kv.value->'data'->'wrong'->'cells') = 'array' then kv.value->'data'->'wrong'->'cells' else '[]'::jsonb end) c where c->>0 = 'q:' || (x->>'end')) w on true) as q
     from kv where key like ${`${SEC}%`} and jsonb_typeof(value->'data'->'quarters') = 'array'`;
   for (const r of rows) {
     const q = asJson<SecQ[] | null>(r.q) ?? [], c = compareRevenue(q, other.get(r.s) ?? []), bad = impossible(q), on = listed.has(r.s);

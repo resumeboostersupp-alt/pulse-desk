@@ -5,7 +5,9 @@ import type { Sql } from "../db.ts";
 import type { Fundamentals } from "../outside/sec-facts.ts";
 import type { ValueFacts } from "../value/facts.ts";
 import { fnv1a } from "../signals/forward.ts";
-import { against, missingYears, putBack, readByRule, RULE_ON, settled, whyNotKnown, chooseRevenue, type Checked, type Held, type Off, type OtherQuarter, type RevTags } from "./revenue.ts";
+import { against, putBack, readByRule, RULE_ON, settled, chooseRevenue, type OtherQuarter, type RevTags } from "./revenue.ts";
+import { figuresSettled, putBackFigures } from "../sig20/figures.ts";
+import type { Split } from "../value/score.ts";
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 const SEC = "sec-fundamentals:";
@@ -34,10 +36,24 @@ export async function secondSource(sql: Sql, symbols: readonly string[] | null):
 }
 
 /** The copy just read from the SEC, checked before it is kept. A second source that cannot be read leaves the two other checks. */
-export async function checkedCopy<C extends KeptCopy>(sql: Sql, sym: string, copy: C): Promise<C> {
+export async function checkedCopy<C extends KeptCopy>(sql: Sql, sym: string, copy: C, splits: readonly Split[] = []): Promise<C> {
   if (!copy.data) return copy;
   const other = await secondSource(sql, [sym]).then((m) => m.get(dash(sym)) ?? null).catch(() => null);
-  return settled(copy as C & { data: Fundamentals }, other);
+  return whole(copy as C & { data: Fundamentals }, other, splits);
+}
+/** Sales first (sig19, audit30), then the other worked-out figures (sig20), from the figures as filed each time. */
+const whole = <C extends KeptCopy & { data: Fundamentals }>(copy: C, other: readonly OtherQuarter[] | null, splits: readonly Split[]): C => figuresSettled(settled(putBackFigures(copy), other), splits);
+/** The splits the site holds, by the SEC's spelling (company-fundamentals.server.ts splitsHeld, for many at once). */
+async function splitsOf(sql: Sql, symbols: readonly string[]): Promise<Map<string, Split[]>> {
+  const out = new Map<string, Split[]>(), dots = symbols.map((s) => s.replace(/-/g, "."));
+  const rows = await sql<{ s: string; day: string; factor: number }>`
+    select symbol as s, day::text as day, factor from marketstack_splits where symbol = any(${dots}::text[]) and factor > 0
+    union all
+    select replace(p.symbol, '-', '.'), e->>'day', (e->>'ratio')::float8
+      from dividend_profiles p, jsonb_array_elements(case when jsonb_typeof(p.splits) = 'array' then p.splits else '[]'::jsonb end) e
+      where replace(p.symbol, '-', '.') = any(${dots}::text[])`.catch(() => []);
+  for (const r of rows) if (Number(r.factor) > 0 && /^\d{4}-\d{2}-\d{2}/.test(String(r.day))) out.set(dash(r.s), [...(out.get(dash(r.s)) ?? []), { day: String(r.day).slice(0, 10), ratio: Number(r.factor) }]);
+  return out;
 }
 
 /** Of these companies, those whose kept revenue is set aside (by the symbol asked). */
@@ -52,18 +68,9 @@ export async function revenueHeld(sql: Sql, symbols: readonly string[]): Promise
 
 export const SWEEP_KEY = "sig19-revenue-sweep";
 /** Raise when the check or RULE_ON changes: the kept copies are worked through again, from the store. */
-export const SWEEP_VERSION = 2;
-export const SWEEP_PER_PASS = 1_500;
+export const SWEEP_VERSION = 3;
+export const SWEEP_PER_PASS = 600;
 type Sweep = { v: number; after: string; read: number; changed: number; done: boolean };
-
-const projected = (r: { q: unknown; y: unknown; h?: unknown; o?: unknown }): Checked => {
-  const h = r.h == null ? null : asJson<Held | null>(r.h), o = r.o == null ? null : asJson<Off | null>(r.o);
-  const as = (list: Held["quarters"] | undefined, end: string, now: number | null) => (list ? list.find((x) => x[0] === end)?.[1] ?? null : now);
-  return {
-    quarters: (asJson<Array<[string, number | null, number | null]> | null>(r.q) ?? []).map(([end, revenue, operatingCashFlow]) => ({ end, revenue: h ? as(h.quarters, end, revenue) : o?.quarters.find((x) => x[0] === end)?.[1] ?? revenue, operatingCashFlow })),
-    years: (asJson<Array<[string, number | null, number | null]> | null>(r.y) ?? []).map(([end, revenue, netIncome]) => ({ end, revenue: as(h?.years, end, revenue), netIncome })),
-  };
-};
 
 /** One pass over the kept copies. Null when they have all been checked. */
 export async function sweepCopies(sql: Sql, perPass = SWEEP_PER_PASS): Promise<string | null> {
@@ -71,30 +78,26 @@ export async function sweepCopies(sql: Sql, perPass = SWEEP_PER_PASS): Promise<s
   const was = row ? asJson<Sweep>(row.value) : null;
   const st: Sweep = was?.v === SWEEP_VERSION ? was : { v: SWEEP_VERSION, after: SEC, read: 0, changed: 0, done: false };
   if (st.done) return null;
-  const rows = await sql<{ key: string; q: unknown; y: unknown; h: unknown; o: unknown }>`
-    select key, value->'data'->'held' as h, value->'data'->'off' as o,
-      (select jsonb_agg(jsonb_build_array(x->'end', x->'revenue', x->'operatingCashFlow')) from jsonb_array_elements(case when jsonb_typeof(value->'data'->'quarters') = 'array' then value->'data'->'quarters' else '[]'::jsonb end) x) as q,
-      (select jsonb_agg(jsonb_build_array(x->'end', x->'revenue', x->'netIncome')) from jsonb_array_elements(case when jsonb_typeof(value->'data'->'years') = 'array' then value->'data'->'years' else '[]'::jsonb end) x) as y
-    from kv where key like ${`${SEC}%`} and key > ${st.after} order by key limit ${perPass}::int`;
-  const other = await secondSource(sql, rows.map((r) => r.key.slice(SEC.length)));
-  for (const r of rows) {
-    const q = other.get(r.key.slice(SEC.length)) ?? null;
-    const filed = projected(r);
-    if (!RULE_ON && r.h == null && r.o == null && !whyNotKnown(filed, q) && !missingYears(filed).length) continue;
-    const [full] = await sql<{ value: unknown }>`select value from kv where key = ${r.key}`;
-    const copy = full ? asJson<KeptCopy>(full.value) : null;
-    if (!copy?.data) continue;
-    const next = settled(copy as KeptCopy & { data: Fundamentals }, q);
-    // Only over the copy that was read: one written by the SEC reader meanwhile was checked as it was written.
-    const put = await sql<{ key: string }>`update kv set value = ${JSON.stringify(next)}::jsonb where key = ${r.key} and value->>'at' = ${String(copy.at)} returning key`;
-    if (put.length) st.changed++;
+  const keys = (await sql<{ key: string }>`select key from kv where key like ${`${SEC}%`} and key > ${st.after} order by key limit ${perPass}::int`).map((r) => r.key);
+  const names = keys.map((k) => k.slice(SEC.length)), [other, splits] = await Promise.all([secondSource(sql, names), splitsOf(sql, names)]);
+  for (let i = 0; i < keys.length; i += 100) {
+    for (const r of await sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${keys.slice(i, i + 100)}::text[])`) {
+      const copy = asJson<KeptCopy>(r.value), s = r.key.slice(SEC.length);
+      if (!copy?.data || !Array.isArray(copy.data.quarters) || !Array.isArray(copy.data.years)) continue;
+      const next = whole(copy as KeptCopy & { data: Fundamentals }, other.get(s) ?? null, splits.get(s) ?? []);
+      const marked = (d: Fundamentals) => d.held || d.off || d.wrong;
+      if (!RULE_ON && !marked(copy.data) && !marked(next.data)) continue;
+      // Only over the copy that was read: one written by the SEC reader meanwhile was checked as it was written.
+      const put = await sql<{ key: string }>`update kv set value = ${JSON.stringify(next)}::jsonb where key = ${r.key} and value->>'at' = ${String(copy.at)} returning key`;
+      if (put.length) st.changed++;
+    }
   }
-  st.read += rows.length;
-  st.after = rows.at(-1)?.key ?? st.after;
-  st.done = rows.length < perPass;
+  st.read += keys.length;
+  st.after = keys.at(-1) ?? st.after;
+  st.done = keys.length < perPass;
   await sql`insert into kv (key, value, at) values (${SWEEP_KEY}, ${JSON.stringify(st)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
   if (!st.read) return null;
-  return `${rows.length} kept copies checked for part-only revenue (${st.read} so far, ${st.changed} set aside)${st.done ? "; all checked" : ""}`;
+  return `${keys.length} kept copies checked for part-only revenue (${st.read} so far, ${st.changed} set aside)${st.done ? "; all checked" : ""}`;
 }
 
 // ------------------------------------------------------------------ owner-only counts (/api/collect?only=audit1&family=sig19)
@@ -153,7 +156,7 @@ export async function corpus(sql: Sql, sectorOf?: ReadonlyMap<string, string>) {
       const s = r.key.slice(SEC.length), q = other.get(s);
       const copy = asJson<KeptCopy>(r.value);
       if (!q || !copy.data || !Array.isArray(copy.data.quarters)) continue;
-      const filed = putBack(copy as KeptCopy & { data: Fundamentals });
+      const filed = putBack(putBackFigures(copy as KeptCopy & { data: Fundamentals }));
       const before = against(filed.data.quarters, q);
       if (!before) continue;
       comparable++;

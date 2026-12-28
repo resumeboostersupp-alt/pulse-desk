@@ -20,6 +20,7 @@ import type { ValueFacts, ValueYear } from "./facts.ts";
 import { oneEach } from "../pipeline11/same-split.ts";
 import { shareSpan, unknownText } from "../pipeline12/share-change.ts";
 import { WHY_WORDS } from "../sig19/revenue.ts";
+import { notKnown, type Figure } from "../sig20/figures.ts";
 import { operatingIncomeFromYear, withYearFill } from "../e2e4/ttm-year.ts";
 
 export const VALUE_ID = "2026-12-14-value1-value-score-forward";
@@ -249,7 +250,11 @@ export function figuresOf(x: ValueInput): { row: Omit<ValueRow, "sectorPct" | "p
   if (daysBetween(f.ttm.end, x.day) > VALUE_RULE.maxFigureAgeDays) return { s: x.s, why: `its newest figures end ${f.ttm.end}, over ${VALUE_RULE.maxFigureAgeDays} days old` };
   // sig19 (register 2026-12-28-sig19-revenue-not-known-when-wrong): no Finance yield uses revenue, so those stay ranked.
   if (f.held && x.sector !== VALUE_RULE.financeSector) return { s: x.s, why: `revenue not known: ${WHY_WORDS[f.held.why]}` };
-  if (!f.held && (!ok(f.ttm.revenue) || f.ttm.revenue <= 0)) return { s: x.s, why: "no revenue in the last twelve months" };
+  // sig20 (register 2026-12-28-sig20-worked-out-figures-not-known-when-wrong): a figure set aside is said to be so, and a debt set aside is not "no debt".
+  const aside = (k: Figure, words: string) => ((w) => (w ? `not known: ${w}` : words))(notKnown(f, k));
+  const salesAside = ok(f.ttm.revenue) ? null : notKnown(f, "revenue");
+  if (salesAside && x.sector !== VALUE_RULE.financeSector) return { s: x.s, why: `revenue not known: ${salesAside}` };
+  if (!f.held && !salesAside && (!ok(f.ttm.revenue) || f.ttm.revenue <= 0)) return { s: x.s, why: "no revenue in the last twelve months" };
   const counted = classSafeShares(f, x.splits);
   const shares = usableShares(counted);
   const onDay = marketValueOnDay(x.close, shares?.value ?? null, shares?.asOf ?? null, x.splits, x.day);
@@ -259,31 +264,33 @@ export function figuresOf(x: ValueInput): { row: Omit<ValueRow, "sectorPct" | "p
   const bal = f.latest;
   // Enterprise value from the newest balance sheet. A company that files no debt figure is read as having none (the
   // filings test's own convention for long-term debt); the row says so. No cash figure: no enterprise value.
-  const debtNotFiled = !!bal && !ok(bal.totalDebt);
-  const ev = bal && ok(bal.cash) ? mv + (ok(bal.totalDebt) ? bal.totalDebt : 0) - bal.cash : null;
+  const debtAside = !!bal && !ok(bal.totalDebt) ? notKnown(f, "debt") : null;
+  const debtNotFiled = !!bal && !ok(bal.totalDebt) && !debtAside;
+  const noEv = debtAside ? `debt not known: ${debtAside}` : "no cash figure filed";
+  const ev = bal && ok(bal.cash) && !debtAside ? mv + (ok(bal.totalDebt) ? bal.totalDebt : 0) - bal.cash : null;
   const opinc = ttmOperatingIncome(f);
   const ni = f.ttm.netIncome;
   const fcf = f.ttm.freeCashFlow;
   const equity = bal?.equity ?? null;
 
   const yields: Record<YieldKey, Fig> = {
-    earnings: ok(ni) ? fig(ni / mv) : none("no net income filed for the twelve months"),
-    ebit: finance ? none("not used for banks and insurers") : ev == null ? none("no cash figure filed, so no enterprise value") : ev <= 0 ? none("enterprise value is zero or below (more cash than debt and market value)") : ok(opinc) ? fig(opinc / ev) : none("no operating income filed for the twelve months"),
-    sales: finance ? none("not used for banks and insurers") : ev == null ? none("no cash figure filed, so no enterprise value") : ev <= 0 ? none("enterprise value is zero or below (more cash than debt and market value)") : ok(f.ttm.revenue) ? fig(f.ttm.revenue / ev) : none("no revenue filed"),
-    book: ok(equity) ? fig(equity / mv) : none("no stockholders' equity filed"),
-    fcf: ok(fcf) ? fig(fcf / mv) : none("no operating cash flow or capital spending filed for the twelve months"),
+    earnings: ok(ni) ? fig(ni / mv) : none(aside("netIncome", "no net income filed for the twelve months")),
+    ebit: finance ? none("not used for banks and insurers") : ev == null ? none(`${noEv}${debtAside ? "" : ", so no enterprise value"}`) : ev <= 0 ? none("enterprise value is zero or below (more cash than debt and market value)") : ok(opinc) ? fig(opinc / ev) : none(aside("operatingIncome", "no operating income filed for the twelve months")),
+    sales: finance ? none("not used for banks and insurers") : ev == null ? none(`${noEv}${debtAside ? "" : ", so no enterprise value"}`) : ev <= 0 ? none("enterprise value is zero or below (more cash than debt and market value)") : ok(f.ttm.revenue) ? fig(f.ttm.revenue / ev) : none("no revenue filed"),
+    book: ok(equity) ? fig(equity / mv) : none(aside("equity", "no stockholders' equity filed")),
+    fcf: ok(fcf) ? fig(fcf / mv) : none(aside("freeCashFlow", "no operating cash flow or capital spending filed for the twelve months")),
   };
 
   // Display ratios. A loss is "loss", never a negative P/E.
-  const pe: Fig = !ok(ni) ? none("no net income filed") : ni <= 0 ? none("loss") : fig(mv / ni);
+  const pe: Fig = !ok(ni) ? none(aside("netIncome", "no net income filed")) : ni <= 0 ? none("loss") : fig(mv / ni);
   let forwardPe: Fig = none("no analysts' forecast stored");
   if (x.forecast) {
     const splitSince = splitMultiple(x.splits, x.forecast.day, x.day) !== 1;
     forwardPe = splitSince ? none("a split since the forecast was read") : x.forecast.eps <= 0 ? none("forecast loss") : fig(x.close / x.forecast.eps);
   }
-  const evEbit: Fig = finance ? none("not used for banks and insurers") : ev == null ? none("no cash figure filed") : ev <= 0 ? none("enterprise value zero or below") : !ok(opinc) ? none("no operating income filed") : opinc <= 0 ? none("operating loss") : fig(ev / opinc);
-  const evSales: Fig = finance ? none("not used for banks and insurers") : ev == null ? none("no cash figure filed") : ev <= 0 ? none("enterprise value zero or below") : ok(f.ttm.revenue) ? fig(ev / f.ttm.revenue) : none("no revenue filed");
-  const pb: Fig = !ok(equity) ? none("no equity filed") : equity <= 0 ? none("negative book value") : fig(mv / equity);
+  const evEbit: Fig = finance ? none("not used for banks and insurers") : ev == null ? none(noEv) : ev <= 0 ? none("enterprise value zero or below") : !ok(opinc) ? none(aside("operatingIncome", "no operating income filed")) : opinc <= 0 ? none("operating loss") : fig(ev / opinc);
+  const evSales: Fig = finance ? none("not used for banks and insurers") : ev == null ? none(noEv) : ev <= 0 ? none("enterprise value zero or below") : ok(f.ttm.revenue) ? fig(ev / f.ttm.revenue) : none("no revenue filed");
+  const pb: Fig = !ok(equity) ? none(aside("equity", "no equity filed")) : equity <= 0 ? none("negative book value") : fig(mv / equity);
   const fcfYield: Fig = yields.fcf;
   const growth = profitGrowth(x.facts?.years ?? []);
   const peg: Fig = pe.value == null ? none(pe.why === "loss" ? "loss" : "no P/E") : growth.value == null ? none(growth.why ?? "no growth figure") : growth.value <= 0 ? none("profit shrank over three years") : fig(pe.value / (growth.value * 100));
@@ -359,10 +366,11 @@ export function altmanZ(b: ValueFacts["balance"], ebit: number | null, sales: nu
 export function qualityOf(x: ValueInput, f: Fundamentals, mv: number, opinc: number | null, finance: boolean): Quality {
   const q = x.facts?.quality;
   const notKept = "kept from the company's next SEC read";
-  const fscore: Fig = !x.facts ? none(notKept) : ok(q?.fscore) ? fig(q!.fscore as number) : none("not all nine parts are on file for the last two years");
-  const altman: Fig = finance ? none("not used for banks and insurers") : !x.facts ? none(notKept) : altmanZ(x.facts.balance, opinc, f.ttm.revenue, mv);
-  const interestCover: Fig = !x.facts ? none(notKept) : ok(q?.interestCover) ? fig(q!.interestCover as number) : none("no interest expense filed");
-  const accruals: Fig = !x.facts ? none(notKept) : ok(q?.accruals) ? fig(q!.accruals as number) : none("needs a year of income, cash flow and assets");
+  const setAside = (k: string) => (f.wrong?.cells.some((c) => c[0] === "quality" && c[1] === k) ? "not known: a figure it is worked out from is set aside" : null);
+  const fscore: Fig = !x.facts ? none(notKept) : ok(q?.fscore) ? fig(q!.fscore as number) : none(setAside("fscore") ?? "not all nine parts are on file for the last two years");
+  const altman: Fig = finance ? none("not used for banks and insurers") : !x.facts ? none(notKept) : ((z) => { const w = z.value == null && !ok(opinc) ? notKnown(f, "operatingIncome") : null; return w ? none(`operating income not known: ${w}`) : z; })(altmanZ(x.facts.balance, opinc, f.ttm.revenue, mv));
+  const interestCover: Fig = !x.facts ? none(notKept) : ok(q?.interestCover) ? fig(q!.interestCover as number) : none(setAside("interestCover") ?? "no interest expense filed");
+  const accruals: Fig = !x.facts ? none(notKept) : ok(q?.accruals) ? fig(q!.accruals as number) : none(setAside("accruals") ?? "needs a year of income, cash flow and assets");
   const dilution3y: Fig = !x.facts ? none(notKept) : x.facts.dilution3y ? fig(x.facts.dilution3y.change) : none("no cover-page share count about three years back");
   const why: string[] = [];
   let tier: Quality["tier"];

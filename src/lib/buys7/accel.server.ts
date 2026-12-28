@@ -33,8 +33,10 @@ export async function keptReports(sql: Sql, symbols: readonly string[]): Promise
   const by = new Map(symbols.map((s) => [`sec-fundamentals:${secKey(s)}`, s]));
   const rows = await sql<{ key: string; at: string | null; filed: string | null; newest: string | null; q: unknown }>`
     select key, value->>'at' as at, value->'data'->>'filed' as filed, value->'data'->'latest'->>'end' as newest,
-      (select jsonb_agg(jsonb_build_array(x->'end', coalesce(h.r->1, x->'revenue'), x->'operatingCashFlow')) from jsonb_array_elements(case when jsonb_typeof(value->'data'->'quarters') = 'array' then value->'data'->'quarters' else '[]'::jsonb end) x
-        left join lateral (select r from jsonb_array_elements(case when jsonb_typeof(kv.value->'data'->'held'->'quarters') = 'array' then kv.value->'data'->'held'->'quarters' when jsonb_typeof(kv.value->'data'->'off'->'quarters') = 'array' then kv.value->'data'->'off'->'quarters' else '[]'::jsonb end) r where r->0 = x->'end' limit 1) h on true) as q
+      (select jsonb_agg(jsonb_build_array(x->'end', coalesce(h.r->1, w.rev, x->'revenue'), coalesce(w.ocf, x->'operatingCashFlow'))) from jsonb_array_elements(case when jsonb_typeof(value->'data'->'quarters') = 'array' then value->'data'->'quarters' else '[]'::jsonb end) x
+        left join lateral (select r from jsonb_array_elements(case when jsonb_typeof(kv.value->'data'->'held'->'quarters') = 'array' then kv.value->'data'->'held'->'quarters' when jsonb_typeof(kv.value->'data'->'off'->'quarters') = 'array' then kv.value->'data'->'off'->'quarters' else '[]'::jsonb end) r where r->0 = x->'end' limit 1) h on true
+        left join lateral (select (jsonb_agg(c->2) filter (where c->>1 = 'revenue'))->0 as rev, (jsonb_agg(c->2) filter (where c->>1 = 'operatingCashFlow'))->0 as ocf
+          from jsonb_array_elements(case when jsonb_typeof(kv.value->'data'->'wrong'->'cells') = 'array' then kv.value->'data'->'wrong'->'cells' else '[]'::jsonb end) c where c->>0 = 'q:' || (x->>'end')) w on true) as q
     from kv where key = any(${[...by.keys()]}::text[])`;
   for (const r of rows) {
     const at = r.at == null ? NaN : Number(r.at);
