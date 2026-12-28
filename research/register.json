@@ -13272,6 +13272,80 @@
      "knownBefore": "Counts of the inputs of 255 loaded companies (no return): figures of the 40 largest, shares of inputs present by sector and year.",
      "multipleTesting": "No new cell.",
      "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-buys10-quality-value-part-sales-addendum' (amendment, descriptive)."
+    },
+    {
+     "id": "2026-12-28-buys11-strict-buy-bad-stretches",
+     "registered": "2026-12-28",
+     "registeredAt": "2026-12-28T08:16Z",
+     "family": "buys11-2026-12-28",
+     "planItem": "buys11 brief item 1: how the stricter stock BUY has lost. Entered in one commit with the round's two other descriptive entries and their test-ledger rows, before the script that reads any of it exists.",
+     "claim": "Descriptive only, with no pass or fail. In the worst tenth of past sessions for the stricter BUY, what was true at the time, and what happened in the 20 sessions after.",
+     "rule": "strict-v1 as 2026-12-27-buys1-strict-buy-forward froze it (STRONG BUY, close $5 or more as traded on the day, median 20-session dollar volume $20M or more, within 5% of the highest of the last 252 closes, SPY above its own 200-session average), worked out again by the frozen functions. Three parts of the shown rule have no dated history and are left out, and said so: the likely-laggard list (none is in force yet; buys3 found almost no company BUY on it), the trust-band cut, and one share class a company.",
+     "data": "The learn export of the site's own stored daily closes (existing read-only routes, read from GitHub Actions inside the database window) beside the project's cached daily charts: companies in the filings store only, every NYSE session from 2012-12-14 whose 20th later session is stored (the cached SPY file ends 2026-12-01). SPY is price only (buys3's dividend steps), as the site's own check of SPY's average is. No outside host.",
+     "outcome": "One value a session: the equal-weight mean over the session's names of the return over the next 20 sessions, minus SPY's, minus the 0.5% round trip. A session counts with 5 names or more. The names' own return, without taking SPY off, is a second reading of the same table.",
+     "worst": "The tenth of counted sessions with the lowest value. Sessions of that tenth no more than 20 sessions apart are one stretch, because their 20-session windows overlap. Stretches are what is counted; sessions are printed beside them.",
+     "circumstances": {
+      "knownAtTheClose": [
+       "SPY no more than 1% above its 200-session average",
+       "SPY's last 20 daily moves at 20% a year or more",
+       "a sharp rebound: SPY stood 7% or more below its 252-session high at some close of the last 40 sessions and is now 5% or more above the lowest of those closes",
+       "one sector holds 40% or more of the names (today's sector labels; sessions with 10 names or more)",
+       "the names' typical past year (median 252-session return) is in the top fifth of all counted sessions",
+       "the list came back within the last 10 sessions after SPY had been at or under its average"
+      ],
+      "seenOnlyAfter": [
+       "SPY fell 3% or more over the 20 sessions",
+       "SPY rose 5% or more over the 20 sessions",
+       "SPY closed at or under its 200-session average inside the 20 sessions, which ends every BUY",
+       "past winners fell behind: among stocks as easy to trade, the fifth with the best past year (252 sessions, the newest 21 left out) returned at least 3 points less than the fifth with the worst"
+      ]
+     },
+     "read": "For each circumstance: its share of the worst sessions, its share of all counted sessions, how many of the bad stretches had it on at least half of their worst sessions, and the share of 2,000 seeded circular shifts of the circumstance along the calendar (shifts of 60 sessions or more, seed 20261228) whose share of the worst sessions is as high. The shift keeps each circumstance's own runs, so it says how often mere timing gives as much. It is a guide to wording, not a test.",
+     "pageRule": "Fixed before the read: the page may name a circumstance as how the BUY tends to lose only when it held in at least half of the bad stretches and at least 8 of them, was at least 1.5 times as common in the worst sessions as in all, and no more than 5% of the shifts did as well. A circumstance seen only afterwards is worded as what happened, never as a warning sign. At most two are named, the ones with the highest ratio. If none qualifies the page says that no single circumstance explains its bad stretches.",
+     "missingCompanies": "A company whose stored prices end inside the 20 sessions is graded at its last stored close, the money then held as cash. The store holds almost no such company (buys3 counted 3 tradable ones in 14 years), so the entry prints how many it graded that way, and beside them buys3's stored rate of filers that vanish within 20 sessions without a price series (0.84% of all, 0.47% of those not small). The bad stretches are therefore, if anything, worse than shown.",
+     "alsoReported": "The size of the worst tenth, the median and the best tenth; the list of bad stretches with first and last session, value, SPY's own return and the circumstances; the same by calendar year; every fifth session only, beside buys1's stored figure of -0.26%, as a check of the reading.",
+     "expected": "EXPECTED ANSWER, written first: the worst tenth trails SPY by 5 points or more and falls into 12 to 25 stretches. What stands out is seen only afterwards: past winners falling behind is in most of the bad stretches and more than twice as common there as usual. SPY falling is less telling, because the value is against SPY. Of what is known at the close, high volatility and a hot past year are somewhat more common, neither by enough to be named; closeness to SPY's line is not.",
+     "knownBefore": "Every date here was already used by buys1 and buys3 for this rule at 20, 120 and 250 sessions, and buys10 read what the list holds on 12 sessions of 2026. No table of bad sessions by circumstance has been read. No choice of a rule may rest on this entry.",
+     "passRule": "None: descriptive. It decides nothing and changes no rule, threshold, word of a call or earlier entry.",
+     "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-buys11-strict-buy-bad-stretches' (descriptive record)."
+    },
+    {
+     "id": "2026-12-28-buys11-strict-buy-crowding",
+     "registered": "2026-12-28",
+     "registeredAt": "2026-12-28T08:16Z",
+     "family": "buys11-2026-12-28",
+     "planItem": "buys11 brief item 2: how many of the stricter BUY's names are really one bet. Entered before its code and before any count of it was read.",
+     "claim": "Descriptive only, with no pass or fail, and it reads no return after the session. On each session, how alike the names of the stricter BUY have moved, and how many come from one sector.",
+     "rule": "The names of 2026-12-28-buys11-strict-buy-bad-stretches on history; on the live site the names of each stored answer (kv buys6-strict-days), unchanged.",
+     "measure": "For the names with 60 daily returns in a row ending at the session: r = the average of all pairwise correlations of those 60 daily returns, and the count of separate bets = n / (1 + (n - 1) x r), rounded to a whole number and never above n. It is the number of unrelated stocks, each swinging as much, whose equal-weight average would swing as much as this list's. An r of zero or less reads as n. Sessions with fewer than 5 such names have no count. The same with SPY's return taken off each day (what is left once the whole market's move is out). Sector: the share of the names in the largest sector, today's labels.",
+     "beside": "20 seeded draws (seed 20261229 with the session's index) of as many stocks as easy to trade, on the same session, the same measure. All US stocks share the market's moves, so any list counts as far fewer bets than names; the draw shows how much of that is the list's own.",
+     "data": "The learn export of the site's own stored daily closes (existing read-only routes, read from GitHub Actions inside the database window) beside the project's cached daily charts: companies in the filings store only, every NYSE session from 2012-12-14 whose 20th later session is stored (the cached SPY file ends 2026-12-01). SPY is price only (buys3's dividend steps), as the site's own check of SPY's average is. No outside host. Live: closes_daily and the stored listing closes, for the listed names only.",
+     "pageRule": "Fixed before the read: where the site lists the stock BUYs it may say, in one line, how many separate stocks the list has moved like over the last 60 sessions, beside how many the same number of other easily traded stocks has usually moved like on past sessions, and the largest sector's share when that is 30% or more. Counts and plain words only: no size, no order, no advice. No line with fewer than 5 readable names.",
+     "alsoReported": "Medians and the middle half over all counted sessions and by year; the share of sessions where one sector holds 30% and 40% or more; whether the count is lower before the worst tenth of sessions.",
+     "expected": "EXPECTED ANSWER, written first: the usual list of about 20 to 40 names counts as 3 to 5 separate bets, and as many other stocks as 4 to 6, so most of the crowding is the market itself. With SPY taken off, the list counts as about 8 to 12 against 14 to 20 for the draw: there it is clearly more crowded. The largest sector holds 30% or more on over half of the sessions.",
+     "knownBefore": "buys10's sectors of the list on 12 sessions of 2026 (largest sector 12 of 39, 20 of 51, 12 of 24 on three of them). No correlation of these names was read.",
+     "passRule": "None: descriptive.",
+     "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-buys11-strict-buy-crowding' (descriptive record)."
+    },
+    {
+     "id": "2026-12-28-buys11-spy-line-flips",
+     "registered": "2026-12-28",
+     "registeredAt": "2026-12-28T08:16Z",
+     "family": "buys11-2026-12-28",
+     "planItem": "buys11 brief item 3: the whole list ends when SPY closes at or under its 200-session average and returns when it closes above. Entered before its code and before any count of it was read.",
+     "claim": "Descriptive only, with no pass or fail. How often the list goes off and comes back, and what a BUY given around such a day did against its base.",
+     "rule": "The line is the frozen rule's own (marketUp in src/lib/buys1/strict.ts) on SPY's price-only closes. A flip is a session whose state differs from the session before. A short gap is an off that is followed by an on within 10 sessions; a short return is an on that is followed by an off within 10 sessions. Flips no more than 20 sessions apart are one stretch.",
+     "cells": "Names of 2026-12-28-buys11-strict-buy-bad-stretches given (a) on the first session of a return, (b) on sessions 2 to 10 of a return, (c) on the last session before the list went off, (d) with SPY no more than 0.5% above its average, (e) on every other session. Value: their mean return over the next 20 sessions minus the mean of every company as easy to trade on the same session (the base), and minus SPY's, after the 0.5% round trip. Sessions with 5 names or more. A cell's figure is the mean over its stretches, each stretch one vote; the number of stretches is printed first and under 8 is called too few to tell. For (e), sessions fall into consecutive blocks of 20.",
+     "data": "The learn export of the site's own stored daily closes (existing read-only routes, read from GitHub Actions inside the database window) beside the project's cached daily charts: companies in the filings store only, every NYSE session from 2012-12-14 whose 20th later session is stored (the cached SPY file ends 2026-12-01). SPY is price only (buys3's dividend steps), as the site's own check of SPY's average is. No outside host. The count of flips itself uses every session of the SPY file with 200 closes before it.",
+     "forwardShadow": "Fixed before the read. At most one forward shadow may follow, in its own later entry, and only if (a) and (b) taken together trail their base by 1 point or more over at least 8 stretches, in the earlier half of the stretches and in the later half. It would be: the same rule, but after an off the list returns only once SPY has closed above its average on 5 sessions in a row. Otherwise none is registered.",
+     "alsoReported": "Flips a year; how long each off lasted; how many sessions a return lasted; how far SPY stood from its average on the sessions before an off; how often an off follows within 1, 5, 10 and 20 sessions when SPY stands 0.3% to 0.6% above the line, as it did on 2026-12-24 (0.43%).",
+     "expected": "EXPECTED ANSWER, written first: 40 to 70 flips from 2013 to 2026 in about 10 to 15 stretches; about half of the offs are over within 10 sessions. BUYs given on the first session of a return do about as well as their base, within 1 point, on too few stretches to tell a difference. With SPY 0.3% to 0.6% above the line, an off follows within 10 sessions more than half of the time. No forward shadow follows.",
+     "knownBefore": "buys1: BUYs of the older rule trailed other stocks by 1.2 to 1.3 points with SPY under its average, on 35 and 64 dates. buys4: a rule silent under the average did not pass, in 10 spells since 2020. audit29: SPY fell 0.4% or more on 27% of the last 252 sessions. The flips themselves have not been counted.",
+     "passRule": "None: descriptive. The frozen rule does not change.",
+     "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-buys11-spy-line-flips' (descriptive record)."
     }
   ]
 }
