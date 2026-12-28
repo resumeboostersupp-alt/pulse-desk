@@ -53,6 +53,7 @@ export const PARSERS: Readonly<Record<string, readonly [v: number, print: string
   "feed:commod-season": [1, "6c13c2f8a2"],
   "feed:commod-sensitivity": [1, "025f953843"],
   "feed:commod-wasde": [1, "9770ce0922"],
+  "feed:congress-legislators": [1, "a43ef7bfd2"],
   "feed:cpc-outlooks": [1, "ce0fef901d"],
   "feed:crates-io-days": [1, "2e54196c2f"],
   "feed:crypto-mood-flows": [1, "9a9fd1200e"],
@@ -208,11 +209,14 @@ export const PARSERS: Readonly<Record<string, readonly [v: number, print: string
   "rates-extra:nyfed-soma": [1, "e24c5128c9"],
   "rates-extra:td-auctioned": [1, "4434fdebed"],
   "rates-extra:td-upcoming": [1, "c799c8663e"],
+  "signals1-world": [1, "ad23aa4279"],
   "strategic:usaspending": [1, "4356aef0a5"],
   "weather-live:cf6": [1, "27916f28bb"],
   "weather-live:cli": [1, "f7eaf6f3f9"],
   "weather-live:metar": [1, "50dbf73601"],
   "weather-live:ncei": [1, "8cb4318520"],
+  "weather-normals": [1, "d464f447a8"],
+  "weather-normals-nbm": [1, "c64ca41b17"],
   // table:end
 };
 

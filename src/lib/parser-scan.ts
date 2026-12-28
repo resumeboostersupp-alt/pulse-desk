@@ -11,6 +11,7 @@ import ts from "typescript";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
+import { STORE_PARSERS } from "./parser-stores.ts";
 
 /** How a request is made, spaced, counted and stored: never what an answer is read as. */
 const INFRA = /(^|\/)(feed-cache\.server|feed-store\.server|polite-fetch|net-meter|db|read-clock|feed-classes|build-id|stored-answer\.server|parser-versions|own-market-feeds|outside\/safe-fetch|source-keys(\.server)?|parser-reread\.server|site-terms|outside\/env-(alias|key)|ingest\/(reader|quota(\.server)?|refused-hosts|door(\.server)?))\.ts$/;
@@ -285,7 +286,7 @@ const SHARED: ReadonlyArray<{ keys: readonly string[]; file: string; names: read
 export const BY_PARAMETER: Readonly<Record<string, number>> = { "src/lib/bp5/nbm-read.server.ts": 1, "src/lib/fed-money.server.ts": 1, "src/lib/macro-markets.server.ts": 1, "src/lib/sources4.server.ts": 4 };
 
 /** key: the print of its parser, for every kept copy; two loaders of one key are printed together. */
-export function parserPrints(root: string, shared: typeof SHARED = SHARED): { prints: Map<string, { print: string; files: string[] }>; unread: string[] } {
+export function parserPrints(root: string, shared: typeof SHARED = [...SHARED, ...STORE_PARSERS]): { prints: Map<string, { print: string; files: string[] }>; unread: string[] } {
   const { sites, unread, scan } = scanParsers(root);
   const by = new Map<string, Array<{ print: string; files: string[] }>>();
   for (const s of sites) by.set(s.key, [...(by.get(s.key) ?? []), s]);

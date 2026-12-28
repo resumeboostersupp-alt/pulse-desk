@@ -16,6 +16,7 @@
 // Writes: kv "signals1-world" (same shape as the coins' store), merged into the coins-and-futures readings by
 // readSignalsToday and assetSignalFor. Display only: nothing here is a registered test or a grade.
 import type { Sql } from "../db.ts";
+import { olderParser, parserVersion } from "../parser-versions.ts";
 import { indexSignalOf, type DayBar } from "./asset-signal.ts";
 import { ASSETS_KEY, WORLD_KEY, spyBench, type AssetsStore, type CoinsStore } from "./today.server.ts";
 
@@ -24,7 +25,7 @@ export { WORLD_KEY };
 export const PER_RUN = 12;
 
 export type WorldItem = { id: string; name: string };
-export type WorldStore = CoinsStore & { cost?: { requests: number; bytes: number; ms: number; at: string } };
+export type WorldStore = CoinsStore & { cost?: { requests: number; bytes: number; ms: number; at: string }; /** e2e15: index -> the version of the parser its reading was made by (none = 1). */ pv?: Record<string, number> };
 export type WorldDeps = {
   now?: number;
   budgetMs?: number;
@@ -89,12 +90,14 @@ export async function collectSignalWorld(sql: Sql, deps: WorldDeps = {}): Promis
   const stored = new Set((of<AssetsStore>(ASSETS_KEY)?.rows ?? []).map((r) => r.s));
   const indexes = (await (deps.indexes ?? boardIndexes)()).filter((c) => !stored.has(c.id));
   const kept = of<WorldStore>(WORLD_KEY);
-  const store: WorldStore = { day, at: new Date(now).toISOString(), rows: [...(kept?.rows ?? [])], notRead: { ...(kept?.notRead ?? {}) }, readFor: { ...(kept?.readFor ?? {}) } };
+  const store: WorldStore = { day, at: new Date(now).toISOString(), rows: [...(kept?.rows ?? [])], notRead: { ...(kept?.notRead ?? {}) }, readFor: { ...(kept?.readFor ?? {}) }, pv: { ...(kept?.pv ?? {}) } };
   const listed = new Set(indexes.map((c) => c.id));
   store.rows = store.rows.filter((r) => listed.has(r.s));
   for (const id of Object.keys(store.notRead)) if (!listed.has(id)) delete store.notRead[id];
   for (const id of Object.keys(store.readFor)) if (!listed.has(id)) delete store.readFor[id];
-  const todo = indexes.filter((c) => store.readFor[c.id] !== day);
+  for (const id of Object.keys(store.pv!)) if (!listed.has(id)) delete store.pv![id];
+  const waits = (c: WorldItem) => store.readFor[c.id] !== day || olderParser(WORLD_KEY, { pv: store.pv![c.id] });
+  const todo = indexes.filter(waits);
   if (!todo.length) return `signals world ${day}: done (${store.rows.length} read, ${Object.keys(store.notRead).length} not read)`;
   const spy = await (deps.spy ?? ((d: string) => spyBench(sql, [], d)))(day).catch(() => [] as DayBar[]);
   const closes = deps.closes ?? realCloses;
@@ -119,12 +122,13 @@ export async function collectSignalWorld(sql: Sql, deps: WorldDeps = {}): Promis
     if ("row" in got) store.rows.push(got.row);
     else store.notRead[c.id] = got.why;
     store.readFor[c.id] = day;
+    store.pv![c.id] = parserVersion(WORLD_KEY);
   }
   const ms = Date.now() - started;
   store.cost = { requests: meter.requests, bytes: meter.bytes, ms, at: new Date(now).toISOString() };
   await sql`insert into kv (key, value, at) values (${WORLD_KEY}, ${JSON.stringify(store)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
   if (refused) await sql`insert into kv (key, value, at) values (${REFUSAL_KEY}, ${JSON.stringify({ status: refused.status, at: new Date(now).toISOString(), host: "query1.finance.yahoo.com" })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
-  const left = indexes.filter((c) => store.readFor[c.id] !== day).length;
+  const left = indexes.filter(waits).length;
   const cost = `cost ${meter.requests} requests, ${Math.round(meter.bytes / 1024)} KB, ${(ms / 1000).toFixed(1)} s`;
   return `signals world ${day}: ${tried} indexes read this run, ${left} left; ${store.rows.length} with a reading, ${Object.keys(store.notRead).length} not read (each with its reason); ${cost}${refused ? `; stopped: ${refused.message}` : ""}`;
 }

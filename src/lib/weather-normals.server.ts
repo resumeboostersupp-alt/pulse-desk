@@ -12,6 +12,7 @@ import {
   type BlendDay, type Departure, type FetchLike, type StationNormals,
 } from "./outside/nbm-normals.ts";
 import type { ForwardStation } from "./weather-forward.ts";
+import { olderParser, parserVersion } from "./parser-versions.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 
@@ -50,8 +51,8 @@ export const NBM_MAX_AGE_MS = 12 * HOUR;
 const KEY_NBM = "weather-normals-nbm";
 const KEY_NORMALS = "weather-normals";
 
-type NbmStore = { at?: number; days?: Record<string, BlendDay[]>; triedAt?: number; pausedAt?: number };
-type NormalsStore = { stations?: Record<string, { at: number; normals: StationNormals }>; triedAt?: number; pausedAt?: number };
+type NbmStore = { at?: number; /** e2e15: the version of the parser that made it (parser-versions.ts). */ pv?: number; days?: Record<string, BlendDay[]>; triedAt?: number; pausedAt?: number };
+type NormalsStore = { stations?: Record<string, { at: number; pv?: number; normals: StationNormals }>; triedAt?: number; pausedAt?: number };
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 
 export type NormalsDeps = { sql?: Sql; fetch?: FetchLike; stations?: ForwardStation[]; budgetMs?: number };
@@ -86,7 +87,7 @@ export async function loadWeatherNormals(now: number = Date.now(), deps: Normals
 
   const readBlend = async () => {
     if (nbm.pausedAt != null && now - nbm.pausedAt < PAUSE_MS) return void notes.push("Open-Meteo turned a request down, so the site is not asking it for the blend again for a day.");
-    if (nbm.days && nbm.at != null && now - nbm.at < NBM_KEEP_MS) return;
+    if (nbm.days && nbm.at != null && now - nbm.at < NBM_KEEP_MS && !olderParser(KEY_NBM, nbm)) return;
     if (nbm.triedAt != null && now - nbm.triedAt < RETRY_MS) return void notes.push("The blend could not be read a few minutes ago; the site will try again shortly.");
     nbm.triedAt = now;
     try {
@@ -94,6 +95,7 @@ export async function loadWeatherNormals(now: number = Date.now(), deps: Normals
       if (days) {
         nbm.days = days;
         nbm.at = now;
+        nbm.pv = parserVersion(KEY_NBM);
         delete nbm.pausedAt;
       } else notes.push("Open-Meteo's answer for the blend could not be matched to the stations.");
     } catch (e) {
@@ -106,7 +108,9 @@ export async function loadWeatherNormals(now: number = Date.now(), deps: Normals
   };
 
   const readNormals = async () => {
-    const due = stations.filter((st) => GHCND[st.station] && !(kept.stations![GHCND[st.station]] && now - kept.stations![GHCND[st.station]].at < NORMALS_KEEP_MS));
+    // e2e15: a station read by an older parser is due too; its figures stay up until the new read is in.
+    const fresh = (x: { at: number; pv?: number } | undefined) => !!x && now - x.at < NORMALS_KEEP_MS && !olderParser(KEY_NORMALS, x);
+    const due = stations.filter((st) => GHCND[st.station] && !fresh(kept.stations![GHCND[st.station]]));
     if (!due.length) return;
     if (kept.pausedAt != null && now - kept.pausedAt < PAUSE_MS) return void notes.push("NOAA's normals service turned a request down, so the site is not asking it again for a day.");
     if (kept.triedAt != null && now - kept.triedAt < RETRY_MS) return void notes.push("Some stations' normals could not be read a few minutes ago; the site will try again shortly.");
@@ -120,7 +124,7 @@ export async function loadWeatherNormals(now: number = Date.now(), deps: Normals
       const id = GHCND[st.station];
       try {
         const normals = await fetchNormals(id, { fetch: deps.fetch, signal: halt.signal });
-        if (normals) kept.stations![id] = { at: now, normals };
+        if (normals) kept.stations![id] = { at: now, pv: parserVersion(KEY_NORMALS), normals };
         else failed += 1;
       } catch (e) {
         if (e instanceof WeatherHostRefused) {
