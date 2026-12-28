@@ -13107,6 +13107,96 @@
      "display": "None on the site; the nightly self notes and a check route.",
      "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-algo6-idea-kinds-read'.",
      "entered": "2026-12-28 by the algo6 builder, alone in its commit with the round's other entries, before its scripts or code exist."
+    },
+    {
+     "id": "2026-12-28-algo6-weather-joint-forward",
+     "registered": "2026-12-28",
+     "registeredAt": "2026-12-28T06:58Z",
+     "family": "algo6-2026-12-28",
+     "planItem": "algo6 brief item 2: one joint, price-free Weather chance with stations pooled; its go-forward rule (2026-12-28-algo6-weather-joint-history) was met.",
+     "claim": "FORWARD: on the Weather cards (the six high stations and the New York low), our own range chances with the centre moved by which model stands apart, the rain and the wind direction forecast, and the spread moved by how far the models disagree, all fitted together with stations pooled, get a lower Brier score than the site's own chance as stored, on the same crowd rows.",
+     "why": "Held-out months of 2024-04 to 2025-08 (9 stations, 9324 station-days): log loss lower by 0.0503 (t 8.89), against 0.0075 for width alone and 0.0054 for which model alone; both halves above 0; mean miss 1.87 to 1.78 F. Known before this entry and not clean: the four inputs were chosen by the census on days up to 2026-12-13, so the figure on those days says little. No day after 2026-12-13 was scored for this model.",
+     "rule": "wx-joint-v1, frozen. x = GFS apart, ECMWF apart (as wx-models-v1), rain = ln(1 + 24 x GFS's mean hourly precipitation of the station's standard-time day in mm), wind east = the day's mean of -speed x sin(direction), wind north = the day's mean of -speed x cos(direction) (GFS, 10 m, mph); each minus its own mean over the days before. centre' = centre + spread x m, m = b.x with the station's own b, held to -1.5 to 1.5. spread' = spread x exp(c x w), w as wx-width-v1, c = 0.3 high and 0.1 low. b by station [GFS apart, ECMWF apart, rain, wind east, wind north]: {\"KMDW\":[-0.02569,-0.04975,-0.01864,0.02961,-0.02847],\"KMIA\":[-0.07123,-0.06745,-0.00089,-0.01941,-0.00778],\"KAUS\":[0.02673,-0.10056,0.01431,0.02984,-0.02538],\"KBOS\":[-0.03841,-0.04838,-0.00929,0.05117,-0.03629],\"KDCA\":[-0.03708,-0.12247,0.03303,0.07065,-0.04875],\"KLAX\":[0.02528,-0.20895,0.11481,0.02345,0.01383],\"KNYC\":[-0.22054,-0.23639,-0.34455,0.01115,0.0401]}. oursJoint = bucketChance(strike, [centre'], spread'), 6 decimals. Speaks only when wx-models-v1 speaks and rain and wind for the day and for at least 10 of the 21 finished days before were read at or before the write, at most 18 hours earlier; else null with oursJointWhy. No price is read.",
+     "data": "One request a station every 6 hours to previous-runs-api.open-meteo.com, a host the board already reads: GFS precipitation, wind speed and wind direction, the newest run for the days ahead and the day-before runs for the 21 finished days. A separate stored copy, off until a dry read is clean; the board's own read and the shown chance do not touch it. DIFFERENCES FROM THE HISTORY, known now: rain and wind are averaged over all readable days of the 21, not only the days that had a station reading; the day ahead comes from the newest run, as the board's temperatures do; an unreadable input silences the row, where history counted it as 0.",
+     "cell": "PRIMARY: the first crowd row per ticker (earliest made_at) of group Weather with oursJoint a number and ours a number, graded yes or no. d = (ours - y)^2 - (oursJoint - y)^2, positive when the challenger is better. Mean d with t clustered by due UTC day (CR1), both halves of the due days above 0, the whole-register Benjamini-Hochberg step (q = 0.05) on its stagewise-ordering p.",
+     "sequential": {
+      "version": "seq-v1",
+      "alpha": 0.025,
+      "spending": "obf",
+      "plannedRows": 14000,
+      "checkpoints": [
+       {
+        "date": "2027-03-31",
+        "rows": 3000
+       },
+       {
+        "date": "2027-06-30",
+        "rows": 6500
+       },
+       {
+        "date": "2027-09-30",
+        "rows": 10000
+       },
+       {
+        "date": "2027-12-31"
+       }
+      ],
+      "minRows": 3000,
+      "statistic": "mean d per unit (unit = the first crowd row per ticker of group Weather carrying a number in both chances, graded yes or no), clustered t by due UTC day (CR1), to z through the Student tail with G - 1 df",
+      "hash": "a4c0f50cec538f4d"
+     },
+     "passRule": "By the sequential design (bp7, seq-v1): 2027-03-31 with at least 3,000 graded units, 2027-06-30 with 6,500, 2027-09-30 with 10,000, final 2027-12-31. PASSES at the first look whose z clears that look's boundary (one-sided 0.025 over all looks, planned 14,000 units) with both halves above 0 and the whole-register step; DID NOT PASS at the final look otherwise; TOO FEW TO TELL under 3,000 units at the final look. No look before its date.",
+     "expected": "EXPECTED ANSWER, written first. Mean d +0.0010 to +0.0040 a unit, z 2 to 5 at the final look: PASSES is about as likely as not. It beats both single-input versions on the same rows. Miami gains least. Main risk: the forecasts' makers change their models without notice. Against the price, reported only: THE PRICE BETTER.",
+     "mustAlsoReport": "Beside the verdict, with no verdict of their own: against wx-width-v1 and wx-models-v1 on the same units; against the price; highs and the low apart; by station, Miami and Chicago Midway named; the mean absolute centre miss; silent rows by reason.",
+     "display": "Shown nowhere. If it PASSES, the owner is asked before the Weather card's chance changes. It joins no learning-rule pool: that needs a new registered rule version.",
+     "kill": "wx-joint-v1's coefficients, inputs, windows, holds and looks never change under this entry; a change is a new entry.",
+     "fence": "Until a look, counts only (rows written, spoken, silent reasons): no outcome is joined to these fields. The engine's fence names them.",
+     "entered": "2026-12-28 by the algo6 builder, after its history study was scored once and before the challenger's code or any row of it exists.",
+     "multipleTesting": "One new primary cell, entered in the whole-register step by its stagewise-ordering p.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-algo6-weather-joint-forward' (reads sequentialLedgerRead)."
+    },
+    {
+     "id": "2026-12-28-algo6-props-shape-forward",
+     "registered": "2026-12-28",
+     "registeredAt": "2026-12-28T06:58Z",
+     "family": "algo6-2026-12-28",
+     "planItem": "algo6 brief item 4: at most one registered shadow from the shape study (2026-12-28-algo6-props-shape-history); S3 had the largest t of the four and all four met the bar.",
+     "claim": "FORWARD: on Props, the site's formula with its bell curve replaced by a skewed curve that leaves room for a short night gets a lower Brier score than the same formula with only its calibration line refitted on the same seasons, on the same crowd rows.",
+     "why": "On 2025 weeks 6-18 and 2026 weeks 6-12 box scores (11706 player-stat games) S3 beat the refitted line by 0.0031 log loss a line (t 8.141, Holm p 5.2e-7) in both seasons and in all three stats, and the site's own formula by 0.0087; 0.0056 of that is the refitted line alone. DISCLOSED: the fitted short-night share is 0.24 for every stat, the edge of its grid, while box scores show 10% to 12% short nights: it stands in for low results of every cause, not for early exits alone. Rungs there were a fixed ladder, not the rungs Kalshi lists.",
+     "rule": "props-shape-v1, frozen. h = the player's games in the season record as the board reads them, n >= 3, m their mean, sigma and the counted share as propChance. f = 1 / (1 - q + 0.25 q), q = 0.24. curve = (1 - q) x K(m f, sigma f) + q x K(0.25 m f, 0.25 sigma f). K(M, S) at rung t: yards, the chance a gamma with mean M and standard deviation S is at least t - 0.5; receptions, the chance a negative binomial with mean M and variance S^2 (Poisson when S^2 is not above 1.0001 M) is at least t; the bell curve when M or S is not above 0. p = (n x counted + 8 x curve) / (n + 8), held to 0.01-0.99; oursShape = the line a -0.116758, b 1.158652 on its log-odds, held to 0.01-0.99, 6 decimals. oursLine = the site's propChance with the line a -0.289993, b 1.02096. Speaks only when the site's own formula on the same h gives the stored ours to 0.000001; else both null with oursShapeWhy. No price, sportsbook line or game line is read.",
+     "data": "No new request: the season record the board already read.",
+     "cell": "PRIMARY: the first crowd row per ticker (earliest made_at) of group Props with oursShape, oursLine and ours numbers, graded yes or no. d = (oursLine - y)^2 - (oursShape - y)^2, positive when the shape is better. Mean d with t clustered by due UTC day (CR1), both halves of the due days above 0, the mean of (ours - y)^2 - (oursShape - y)^2 above 0 on the same units, and the whole-register Benjamini-Hochberg step (q = 0.05) on its stagewise-ordering p. Kind 'crowd' rows only: no props-gate exam unit, quote or outcome is read.",
+     "sequential": {
+      "version": "seq-v1",
+      "alpha": 0.025,
+      "spending": "obf",
+      "plannedRows": 17000,
+      "checkpoints": [
+       {
+        "date": "2027-02-17",
+        "rows": 1500
+       },
+       {
+        "date": "2027-11-17",
+        "rows": 8000
+       },
+       {
+        "date": "2028-02-16"
+       }
+      ],
+      "minRows": 1500,
+      "statistic": "mean d per unit (unit = the first crowd row per ticker of group Props carrying a number in oursShape, oursLine and ours, graded yes or no), clustered t by due UTC day (CR1), to z through the Student tail with G - 1 df",
+      "hash": "c0f6207e22edf620"
+     },
+     "passRule": "By the sequential design (bp7, seq-v1): 2027-02-17 with at least 1,500 graded units, 2027-11-17 with 8,000, final 2028-02-16. PASSES at the first look whose z clears that look's boundary (one-sided 0.025 over all looks, planned 17,000 units) with the cell's other bars; DID NOT PASS at the final look otherwise; TOO FEW TO TELL under 1,500 units at the final look. No look before its date.",
+     "expected": "EXPECTED ANSWER, written first. Mean d +0.0002 to +0.0015 a unit; CONTINUE at the first look; z 1.5 to 3.5 at the final one, so DID NOT PASS is the likeliest verdict (the whole-register step). Against ours, +0.001 to +0.004. Kalshi's rung nearest even money is where the shape matters least. Against the price, reported only: THE PRICE BETTER.",
+     "mustAlsoReport": "Beside the verdict, with no verdict of their own: against ours and against the price on the same units; by stat; by past games (3 to 6, 7 and more); by rung over his mean; silent rows by reason.",
+     "display": "Shown nowhere. If it PASSES, the owner is asked before the Props card's chance changes.",
+     "kill": "props-shape-v1's figures and looks never change under this entry; a change is a new entry.",
+     "fence": "Until a look, counts only (rows written, spoken, silent reasons): no outcome is joined to these fields. The engine's fence names them.",
+     "entered": "2026-12-28 by the algo6 builder, after its history study was scored once and before the challenger's code or any row of it exists.",
+     "multipleTesting": "One new primary cell, entered in the whole-register step by its stagewise-ordering p.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-algo6-props-shape-forward' (reads sequentialLedgerRead)."
     }
   ]
 }
