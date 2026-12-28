@@ -66,6 +66,18 @@ are the same within one point. Under 20, wait for another read. Case B needs the
 and on `ratings.against.sinceRead`. In cases A and A2 the code is the same: a row holds what was stored before tip-off, and
 nothing ever rewrites it.
 
+**What read 3 means for the entry.** Read `games.sinceEachRead[0].nowFinished`, first line that fits:
+
+1. `games` under 10, or `compared` plus `emptyThenFilled` under 20: nothing is settled. Wait a UTC day and read again (3 calls).
+2. `same` plus `withinOne` at least 95 in 100 of `compared` plus `emptyThenFilled`: **case A.** Entry with the game's own Elo. The fit
+   on last season may run, on a later UTC day, before the entry; its answer sets H and S.
+3. `emptyThenFilled` 5 in 100 or more: **late.** The field is never an input and no fit is run. If `ratings.against.lastGame` and
+   `ratings.against.sinceRead` each hold 95 in 100 within one point on 20 or more: **case B**, entry with the stored ratings, 65 and
+   400. If not: no entry, the reader stays off.
+4. Otherwise the Elo was there and changed: **case A2.** Entry with the copy stored before tip-off, 65 and 400, no fit.
+
+In every case the entry also waits for `names` to be read by eye and for a first count of `pairs.startSoon`.
+
 **The entry, both cases:**
 
 - **Claim:** forward, a chance from two Elo ratings scores better than Kalshi's price on men's college basketball winners.
