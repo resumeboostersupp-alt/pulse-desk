@@ -151,5 +151,5 @@ None.
 
 ## Changelog lines
 
-- data: We traced the Climate group's gap to the market: all 30 settled rows are temperature bets from our first day, 29 November, some made when the day was already half over. The Track record page now says so.
+- data: We traced the Climate group's gap to the market: all 30 settled rows are temperature bets from our first day, 29 November, 14 of them written when the day was already under way. The Track record page now says so.
 - data: Denver and Philadelphia now get the National Blend of Models version of our temperature chance in the hidden test record, from a bulletin the site already reads. Nothing on the Weather page changes.
