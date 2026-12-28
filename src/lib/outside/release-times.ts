@@ -2,8 +2,8 @@
 // asked of readers the site already has.
 //   - Weekly jobless claims: the Labor Department's usual rule, from jobless-claims.ts (the Thursday after the week
 //     ends at 8:30 a.m. Eastern, a day earlier when that Thursday is a federal holiday). A rule, not a read schedule.
-//   - Bureau of Economic Analysis (personal income and spending with the PCE price index, and GDP): its own schedule
-//     file, through release-calendar.ts's reader. That reader answers per question, so it is asked with a plain
+//   - Bureau of Economic Analysis (personal income and spending with the PCE price index, and GDP): FRED's kept copy of
+//     its dates, through release-calendar.ts's reader. That reader answers per question, so it is asked with a plain
 //     question naming the period; it matches a date to a period by the usual gap between the two, and says so.
 //   - Bureau of Labor Statistics (CPI, unemployment, payrolls): release-calendar.ts holds no BLS schedule (the BLS
 //     schedule page refused the site's reader), so no time is given for those. NO_BLS_SCHEDULE says so in plain words.
@@ -103,8 +103,7 @@ export function gdpCandidates(now: number): Array<{ period: string; question: Ou
 
 /**
  * The next scheduled BEA releases, from the site's existing schedule reader. Never throws; an empty list when the
- * schedule was not read. The reader keeps BEA's file in memory, so this is one request to BEA when it answers, and
- * at most two when it does not (GDP is not asked for when the first two questions came back empty).
+ * schedule was not read. The reader reads the kept copy, so nothing is asked of any host here.
  */
 export async function nextBeaReleases(now: number, reader: OutsideReader): Promise<ReleaseLine[]> {
   const first = async (candidates: Array<{ period: string; question: OutsideQuestion }>, id: ReleaseLine["id"], name: string): Promise<ReleaseLine | null> => {
@@ -116,7 +115,7 @@ export async function nextBeaReleases(now: number, reader: OutsideReader): Promi
         reads = [];
       }
       const read = reads.find((r) => r && typeof r.value === "string" && r.value.trim());
-      if (read) return { id, name, period: c.period, when: read.value.trim(), at: parseEasternText(read.value), source: read.source || "Bureau of Economic Analysis (release schedule)", url: read.url || "https://www.bea.gov/news/schedule" };
+      if (read) return { id, name, period: c.period, when: read.value.trim(), at: parseEasternText(read.value), source: read.source || "FRED (BEA release dates)", url: read.url || "https://fred.stlouisfed.org/releases/calendar" };
     }
     return null;
   };

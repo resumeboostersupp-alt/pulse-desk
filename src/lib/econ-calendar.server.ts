@@ -1,19 +1,20 @@
 // Loaders for the Economy tab's calendar and Fed path. Both are kept in kv (feed-cache.server.ts): a page view reads
 // the store and asks the outside host only when the kept copy is older than the feed's refresh time; a host that
-// refuses (403/418/429/451) is left alone for a day. No new host: BEA, Census, the New York Fed and Yahoo are already
+// refuses (403/418/429/451) is left alone for a day. No new host: Census, the New York Fed and Yahoo are already
 // read by release-calendar.ts and fed-futures.ts.
-//   feed:econ-calendar  apps.bea.gov release dates (1 request) + the Census calendar for this year and the next (2)
+//   feed:econ-calendar  the Census calendar for this year and the next (2 requests); BEA's dates are laid beside it from
+//                       FRED's kept copy (src21/feeds.server.ts, src21 2026-12-28), with no request here
 //   feed:fed-path       New York Fed effective rate (1) + one Yahoo fed funds contract per month to the 4th meeting (≤6)
 // Display only. Nothing here is a forecast or feeds a score.
 import { loadFeed, safeFeed, type FeedDeps, type FeedView } from "./feed-cache.server.ts";
-import { FOMC_MEETINGS, easternToUtc, parseBeaDates, parseCensusCalendar, type CensusRow } from "./outside/release-calendar.ts";
+import { FOMC_MEETINGS, easternToUtc, parseCensusCalendar, type CensusRow } from "./outside/release-calendar.ts";
 import { parseEffr, parseYahooPrice } from "./outside/fed-futures.ts";
 import { nextClaimsRelease } from "./outside/release-times.ts";
 import { fedPath, zqSymbol, type FedPathRow } from "./econ-calendar.ts";
 
 const HOUR = 3600_000;
 const MIN_MS = 60_000;
-const BEA_JSON = "https://apps.bea.gov/API/signup/release_dates.json";
+const SCHEDULE_SOURCE = "The Census economic indicator calendar";
 const EFFR_URL = "https://markets.newyorkfed.org/api/rates/unsecured/effr/last/1.json";
 const yahooUrl = (sym: string) => `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=5d&interval=1d`;
 
@@ -22,14 +23,12 @@ export type AgencySchedules = { bea: Record<string, string[]> | null; census: Ce
 export function loadAgencySchedules(deps: FeedDeps = {}): Promise<FeedView<AgencySchedules>> {
   const year = new Date(deps.now ?? Date.now()).getUTCFullYear();
   return loadFeed<AgencySchedules>({
-    key: "feed:econ-calendar", source: "BEA release dates and the Census economic indicator calendar", refreshMs: 12 * HOUR,
+    key: "feed:econ-calendar", source: SCHEDULE_SOURCE, refreshMs: 12 * HOUR,
     read: async (get) => {
-      const [bea, c0, c1] = await Promise.all([
-        get(BEA_JSON),
+      const [c0, c1] = await Promise.all([
         get("https://www.census.gov/economic-indicators/calendar-listview.html", { as: "text" }),
         get(`https://www.census.gov/economic-indicators/calendar-listview-${year}.html`, { as: "text" }),
       ]);
-      const beaMap = parseBeaDates(bea);
       const seen = new Set<string>();
       const census: CensusRow[] = [];
       for (const html of [c1, c0]) for (const r of typeof html === "string" ? parseCensusCalendar(html) : []) {
@@ -39,8 +38,7 @@ export function loadAgencySchedules(deps: FeedDeps = {}): Promise<FeedView<Agenc
           census.push(r);
         }
       }
-      if (!beaMap && !census.length) return null;
-      return { bea: beaMap ? Object.fromEntries(beaMap) : null, census };
+      return census.length ? { bea: null, census } : null;
     },
   }, deps);
 }
@@ -112,9 +110,13 @@ export type EconCalendarData = {
 
 export async function loadEconCalendarData(deps: FeedDeps = {}): Promise<EconCalendarData> {
   const now = deps.now ?? Date.now();
-  const [schedules, fed] = await Promise.all([
-    safeFeed(loadAgencySchedules(deps), "BEA release dates and the Census economic indicator calendar"),
+  const { keptBeaMoments } = await import("./src21/feeds.server.ts");
+  const [kept, bea, fed] = await Promise.all([
+    safeFeed(loadAgencySchedules(deps), SCHEDULE_SOURCE),
+    keptBeaMoments({ sql: deps.sql, now }),
     safeFeed(loadFedPath(deps), "Fed funds futures (CME, via Yahoo Finance) and the New York Fed"),
   ]);
+  // A copy kept before the stop may still hold BEA's own list: only FRED's is shown.
+  const schedules = { ...kept, data: kept.data || bea ? { census: kept.data?.census ?? [], bea } : null };
   return { schedules, fed, fomc: upcomingMeetings(now, 6), claims: claimsReleases(now), at: new Date(now).toISOString() };
 }

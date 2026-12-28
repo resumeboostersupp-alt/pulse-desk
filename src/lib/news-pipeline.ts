@@ -126,8 +126,13 @@ export const GOOGLE_NEWS_SOURCE: NewsSource = { id: "google-news", name: "Google
  * company's own ticker (media6/newsroom-rows.ts). Not in NEWS_SOURCES: the collector never reads it on its own.
  */
 export const NEWSROOM_SOURCE: NewsSource = { id: "newsroom", name: "Companies' own newsrooms", host: "(each company's own site)", url: "https://(each company's own site)/", lane: "press", format: "rss", everyMin: 0, terms: "Read only by the small-company deals newsroom step (owneryes): robots.txt first, one request at a time per host, a 403/418/429/451 or a bot check holds the company for good; headline, link, day and at most 300 characters of the feed's own summary.", connection: "newsrooms", maxAgeHours: 336 };
+/**
+ * Federal Register documents from GovInfo (src21, 2026-12-28), in place of federalregister.gov: taken from the daily issue
+ * the GovInfo reader downloads anyway (src21/fr-news.ts). Not in NEWS_SOURCES: the collector never reads it on its own.
+ */
+export const GOVINFO_FR_SOURCE: NewsSource = { id: "govinfo-fr", name: "Federal Register, from GovInfo (rules and notices naming companies)", host: "api.govinfo.gov", url: "https://api.govinfo.gov/collections/FR", lane: "regulator", format: "fedreg", everyMin: 0, terms: "Read only by the GovInfo step with the owner's key: robots.txt allows every path (read 2026-12-28); US government works are in the public domain (govinfo.gov policies page).", connection: "govinfo", maxAgeHours: 120 };
 /** Every stored source's display name, the shared readers' sources included. */
-export const NEWS_SOURCE_NAMES: ReadonlyMap<string, string> = new Map([...NEWS_SOURCES, GOOGLE_NEWS_SOURCE, NEWSROOM_SOURCE].map((s) => [s.id, s.name]));
+export const NEWS_SOURCE_NAMES: ReadonlyMap<string, string> = new Map([...NEWS_SOURCES, GOOGLE_NEWS_SOURCE, NEWSROOM_SOURCE, GOVINFO_FR_SOURCE].map((s) => [s.id, s.name]));
 
 /** Every source the brief named that is NOT read, and why (checked 2026-12-07). Shown on the News sources table. */
 export const NEWS_REFUSED: ReadonlyArray<{ name: string; host: string; why: string; status: "refused" | "terms" | "key" | "not found" | "existing reader" | "skipped" }> = [
@@ -264,7 +269,7 @@ export function parseRss(xml: string): RawItem[] {
 }
 
 /** Agencies whose rules move listed companies; their rules and proposed rules are kept even when no company is named. */
-const MARKET_AGENCIES = /securities and exchange commission|commodity futures trading commission|food and drug administration|federal communications commission|federal energy regulatory commission|federal aviation administration|comptroller of the currency|federal reserve system|federal deposit insurance|consumer financial protection|treasury department|environmental protection agency|nuclear regulatory commission|federal trade commission|antitrust/i;
+export const MARKET_AGENCIES = /securities and exchange commission|commodity futures trading commission|food and drug administration|federal communications commission|federal energy regulatory commission|federal aviation administration|comptroller of the currency|federal reserve system|federal deposit insurance|consumer financial protection|treasury department|environmental protection agency|nuclear regulatory commission|federal trade commission|antitrust/i;
 
 /** Federal Register documents: kept when they name a listed company (decided later by tagging) or are a rule of a market agency. */
 export function parseFedReg(json: unknown): Array<RawItem & { keepAlways: boolean }> {

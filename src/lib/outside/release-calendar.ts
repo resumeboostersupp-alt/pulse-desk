@@ -1,6 +1,6 @@
 // When the figure a US economic question settles on is published, from the agencies' own schedules:
-//   - the Bureau of Economic Analysis's machine-readable release dates (https://apps.bea.gov/API/signup/release_dates.json,
-//     key-less): GDP, personal income and outlays (PCE), and international trade;
+//   - the Bureau of Economic Analysis's releases (GDP, personal income and outlays with PCE, international trade) from
+//     FRED's copy of their dates, kept by the collector (src21/bea-fred.ts; BEA's own site asks programs to stay out);
 //   - the Census Bureau's economic indicator calendar (https://www.census.gov/economic-indicators/calendar-listview.html,
 //     and -2026.html for this year), which also names the period each release covers: retail sales, housing starts
 //     and permits, new home sales, durable goods;
@@ -8,15 +8,14 @@
 //     a meeting's last day).
 // The Bureau of Labor Statistics' schedule pages (CPI, jobs, unemployment, PPI) refused this machine on 2026-12-01
 // (www.bls.gov answered 403), so BLS releases are not covered; the question's own rules usually state that date.
-// Context only, never a chance. Requests per question: at most 2 (BEA's file, or one or two Census pages; FOMC none).
+// Context only, never a chance. Requests per question: at most 2 (one or two Census pages; BEA and FOMC none).
 
 import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 import { isFedDecisionQuestion, parseMeeting } from "./fed-futures.ts";
+import { releasePage } from "../src21/bea-fred.ts";
 
 const UA = { "User-Agent": "PulseDesk/1.0" };
-const BEA_JSON = "https://apps.bea.gov/API/signup/release_dates.json";
-const BEA_PAGE = "https://www.bea.gov/news/schedule";
 // The Census Bureau's newest calendar lives at the yearless address (on 2026-12-01 that was already 2027's), and
 // earlier years at "-YYYY.html" ("-2027.html" then answered with a page holding no calendar rows). Which year the
 // yearless page holds is not fixed, so both are tried and a row must name the question's period.
@@ -255,8 +254,8 @@ export function buildReleaseRead(args: { release: Release; at: string; url: stri
   const how =
     release.agency === "bea"
       ? byRules
-        ? "BEA's schedule has this release on the day the question's rules name."
-        : "BEA's list does not say which period each date covers, so this is matched by the usual gap between a period's end and its release."
+        ? "FRED's copy of BEA's schedule has this release on the day the question's rules name."
+        : "FRED's copy of BEA's schedule does not say which period each date covers, so this is matched by the usual gap between a period's end and its release."
       : release.agency === "census"
         ? "The Census Bureau's calendar names the period each release covers."
         : `The Federal Reserve's calendar has this meeting on ${release.meeting.start} and ${release.meeting.decision}; the statement comes at 2:00 p.m. Eastern on the last day${release.meeting.projections ? ", with the committee's economic projections" : ""}. The Fed notes each date is tentative until confirmed at the meeting before.`;
@@ -267,7 +266,7 @@ export function buildReleaseRead(args: { release: Release; at: string; url: stri
     url,
     label: release.agency === "fomc" ? "When the Fed announces this decision" : "When this figure is published",
     value: easternText(at),
-    detail: `${release.agency === "fomc" ? "The decision" : `The figure (${release.what})`} is scheduled for ${easternText(at)}. ${how}${clashText} Schedules can move, for example during a government shutdown; this says when, not what.`,
+    detail: `${release.agency === "fomc" ? "The decision" : `The figure (${release.what})`} is scheduled for ${easternText(at)}. ${how}${clashText}${release.agency === "bea" ? " FRED gives the day; 8:30 a.m. is BEA's standing time." : ""} Schedules can move, for example during a government shutdown; this says when, not what.`,
     asOf: new Date(now).toISOString(),
   };
 }
@@ -307,12 +306,12 @@ export const readReleaseCalendar: OutsideReader = async (question, now) => {
       return read ? [read] : [];
     }
     if (release.agency === "bea") {
-      const text = await getText(BEA_JSON);
-      const dates = text ? parseBeaDates(JSON.parse(text))?.get(release.series) : null;
+      const { keptBeaMoments } = await import("../src21/feeds.server.ts");
+      const dates = (await keptBeaMoments({ now }))?.[release.series];
       if (!dates) return [];
       const pick = pickBeaRelease(dates, release, rulesDays(question.rules));
       if (!pick) return [];
-      const read = buildReleaseRead({ release, at: pick.at, url: BEA_PAGE, source: "Bureau of Economic Analysis (release schedule)", byRules: pick.byRules, rules: question.rules, now });
+      const read = buildReleaseRead({ release, at: pick.at, url: releasePage(release.series), source: "FRED (BEA release dates)", byRules: pick.byRules, rules: question.rules, now });
       return read ? [read] : [];
     }
     // Census: these releases come out within about two months of the period, so a December period is released the
