@@ -224,7 +224,7 @@ export async function warmKeylessFeeds(until: number, deps: KeyedDeps & { gapMs?
     const at = deps.now ?? started;
     // A look at the kept copy first (no request): a reader that is not due needs no time at all.
     const kept = await safeFeed(job.run({ ...deps, storeOnly: true }), job.name);
-    if (kept.readAt && at - Date.parse(kept.readAt) < job.refreshMs && !/turned a request down/.test(kept.note ?? "")) {
+    if (!kept.reread && kept.readAt && at - Date.parse(kept.readAt) < job.refreshMs && !/turned a request down/.test(kept.note ?? "")) {
       parts.push(`${job.name} up to date`);
       continue;
     }

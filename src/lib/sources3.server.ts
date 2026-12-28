@@ -321,7 +321,7 @@ export async function warmSources3(until: number, deps: S3Deps = {}, jobs: Job[]
       parts.push(`${job.name} switched off`);
       continue;
     }
-    if (k.readAt && at - Date.parse(k.readAt) < job.refreshMs && !/turned a request down/.test(k.note ?? "")) {
+    if (!k.reread && k.readAt && at - Date.parse(k.readAt) < job.refreshMs && !/turned a request down/.test(k.note ?? "")) {
       parts.push(`${job.name} up to date`);
       continue;
     }

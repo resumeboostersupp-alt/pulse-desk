@@ -18,6 +18,8 @@
 
 import { readEveryMs } from "./read-clock.ts";
 import { expectedCadenceMs } from "./feed-classes.ts";
+import { olderParser, parserVersion } from "./parser-versions.ts";
+import { rereadDue } from "./parser-reread.server.ts";
 import { politeRequest, REFUSAL_STATUSES, type Validators } from "./polite-fetch.ts";
 import { noteCache } from "./net-meter.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -88,6 +90,8 @@ export type FeedView<T> = {
    * the reader's own refresh time. The page's as-of line turns amber past one and red past three (fresh1).
    */
   everyMs?: number;
+  /** e2e14: an older version of the parser made this copy and it may be read again now (a store-only read says so). */
+  reread?: true;
 };
 
 export type FeedDeps = {
@@ -119,7 +123,7 @@ export type FeedSpec<T> = {
  * feed-cadence.ts); `triedAt`/`failures` mark reads that failed since the last good one; `emptyReads` counts good
  * reads in a row that held nothing; `validators` are kept only for conditional feeds.
  */
-type Store<T> = { at?: number; data?: T | null; pausedAt?: number; refusedSince?: number; status?: number; every?: number; triedAt?: number; failures?: number; emptyReads?: number; validators?: ValidatorBook };
+type Store<T> = { at?: number; data?: T | null; pausedAt?: number; refusedSince?: number; status?: number; every?: number; triedAt?: number; failures?: number; emptyReads?: number; validators?: ValidatorBook; /** The version of the parser that made `data` (parser-versions.ts); none = 1. */ pv?: number };
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 
 /** A conditional request found the kept copy still current (304). loadFeed keeps the copy and moves its read time. */
@@ -227,12 +231,14 @@ export async function loadFeed<T>(spec: FeedSpec<T>, deps: FeedDeps = {}): Promi
   // jobs1 6a: inside warmEarly() (the collector's warm step) a kept copy also counts as stale warmEarlyMs sooner, so a key
   // dueJobs calls due is really read; page views never read early.
   const readMs = readEveryMs(spec.key, spec.refreshMs, now);
-  const fresh = store.at != null && store.data != null && now - store.at < readMs - (early.getStore() && !deps.storeOnly ? warmEarlyMs(readMs) : 0);
+  // e2e14: a copy an older version of its parser made is due early (parser-reread.server.ts says when).
+  const reread = store.data != null && rereadDue(spec.key, store, now);
+  const fresh = !reread && store.at != null && store.data != null && now - store.at < readMs - (early.getStore() && !deps.storeOnly ? warmEarlyMs(readMs) : 0);
   // A page view of a collector-warmed feed reads the store only (FINRA's weekly reader, 2026-12-08): no request.
   if (deps.storeOnly) {
     if (store.data == null) return view(`${spec.source}'s figures have not been read yet; the site's collector reads them on its own schedule.`);
     if (!fresh && store.at != null && now - store.at > 2 * spec.refreshMs) return view(`${spec.source} was last read ${new Date(store.at).toISOString().slice(0, 16).replace("T", " ")} UTC, later than planned; the figures below are those.`);
-    return view(null);
+    return reread ? { ...view(null), reread } : view(null);
   }
   noteCache(KEPT_FEEDS_LABEL, fresh);
   if (fresh) return view(null);
@@ -243,7 +249,8 @@ export async function loadFeed<T>(spec: FeedSpec<T>, deps: FeedDeps = {}): Promi
   }
   const budget = spec.budgetMs ?? 9000;
   const started = Date.now();
-  const book: ValidatorBook | undefined = spec.conditional && store.data != null ? { ...(store.validators ?? {}) } : spec.conditional ? {} : undefined;
+  // e2e14: "not modified" would keep what an older parser read, for as long as the source does not change: ask in full.
+  const book: ValidatorBook | undefined = spec.conditional && store.data != null && !olderParser(spec.key, store) ? { ...(store.validators ?? {}) } : spec.conditional ? {} : undefined;
   const get = makeGetter(fetchImpl, spec.timeoutMs ?? 8000, started + budget, Date.now, book);
   let data: T | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -279,7 +286,7 @@ export async function loadFeed<T>(spec: FeedSpec<T>, deps: FeedDeps = {}): Promi
     await save();
     return view(store.data ? `${spec.source} could not be read just now; the figures below are the last ones read.` : `${spec.source} could not be read just now.`);
   }
-  store = { at: now, data, emptyReads: isEmptyRead(data) ? (store.emptyReads ?? 0) + 1 : 0, ...(book && Object.keys(book).length ? { validators: book } : {}) };
+  store = { at: now, pv: parserVersion(spec.key), data, emptyReads: isEmptyRead(data) ? (store.emptyReads ?? 0) + 1 : 0, ...(book && Object.keys(book).length ? { validators: book } : {}) };
   await save();
   return view(null);
 }

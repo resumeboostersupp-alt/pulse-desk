@@ -14,6 +14,8 @@
 // Every figure from these feeds is context only: none is used in any score or pick on the site.
 
 import { readEveryMs } from "./read-clock.ts";
+import { parserVersion } from "./parser-versions.ts";
+import { rereadDue } from "./parser-reread.server.ts";
 import { politeRequest, REFUSAL_STATUSES } from "./polite-fetch.ts";
 import { noteCache } from "./net-meter.ts";
 
@@ -87,7 +89,7 @@ export type SectionState<T> = {
 };
 
 /** `every` is the section's refresh time (its cadence), for the feed check (feed-cadence.ts). */
-type Kept = { v: number; at: number; data: unknown; triedAt?: number; every?: number };
+type Kept = { v: number; at: number; data: unknown; triedAt?: number; every?: number; /** The version of the parser that made `data` (parser-versions.ts); none = 1. */ pv?: number };
 
 export type FeedDeps = { sql?: Sql; fetch?: FetchLike; budgetMs?: number; clock?: () => number; timeoutMs?: number };
 
@@ -139,8 +141,9 @@ export async function runSections<S extends Record<string, Section<unknown>>>(
       // The request tally's hit rate for the section's host (net-meter.ts): a kept answer is a hit.
       // sources3: sooner inside a release window (read-clock.ts); "every" stays the section's own time.
       const freshMs = readEveryMs(key, s.freshMs, now);
-      noteCache(s.host, !!(kept && now - kept.at < freshMs));
-      if (kept && now - kept.at < freshMs) {
+      const fresh = !!kept && now - kept.at < freshMs && !rereadDue(key, kept, now);
+      noteCache(s.host, fresh);
+      if (fresh) {
         out[name] = show(null);
         return;
       }
@@ -175,7 +178,7 @@ export async function runSections<S extends Record<string, Section<unknown>>>(
           return;
         }
         if (data == null) throw new Error("nothing readable");
-        const value: Kept = { v: STORE_VERSION, at: now, data, every: s.freshMs };
+        const value: Kept = { v: STORE_VERSION, at: now, data, every: s.freshMs, pv: parserVersion(key) };
         writes.push([key, value]);
         out[name] = { data, readAt: new Date(now).toISOString(), note: null };
       } catch (e) {

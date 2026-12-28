@@ -15,10 +15,11 @@
 // Nothing here changes what a feed reads or how often its host is asked: each loader asks its host only when its own
 // refresh time has passed, exactly as a page view would. What changes is who asks: the collector, not a visitor.
 
-import { FEED_RULES, warmJobs, type FeedRule, type WarmLane } from "./feed-classes.ts";
+import { FEED_RULES, WARM_BEAT_MS, warmJobs, type FeedRule, type WarmLane } from "./feed-classes.ts";
 import { FEED_ROWS_SQL, judgeFeeds, type FeedRow } from "./feed-cadence.ts";
 import { addSample, lateWarmed, LIVE_KEY } from "./feed-live.ts";
 import { warmEarly, warmEarlyMs } from "./feed-cache.server.ts";
+import { rereadable, rereadOlderParsers } from "./parser-reread.server.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 type Deps = { sql: Sql; now: number };
@@ -166,6 +167,17 @@ export function dueJobs(rows: readonly FeedRow[], lane: WarmLane, now: number, j
   return out.sort((a, b) => b.overdue - a.overdue || a.job.localeCompare(b.job));
 }
 
+/**
+ * e2e14, pure: the one job of a lane whose copies an older parser made and that may be read again on this run, or null. The
+ * turn moves on every half hour, so a job that cannot be read (switched off, no time left) never holds up the others. A
+ * job with its own rule for when to read keeps to it.
+ */
+export function rereadJob(rows: readonly FeedRow[], lane: WarmLane, now: number, own: ReadonlyMap<string, boolean> = new Map(), version?: (key: string) => number): string | null {
+  const copies = new Map(rows.map((r) => [r.key, asObj(r.value)]));
+  const jobs = [...warmJobs()].filter(([job, rules]) => !own.has(job) && rules.some((r) => r.lane === lane && rereadable(r.key, copies.get(r.key), now, version?.(r.key)))).map(([job]) => job).sort();
+  return jobs.length ? jobs[Math.floor(now / WARM_BEAT_MS) % jobs.length] : null;
+}
+
 /** One lane's warm step. Returns the step's note ("partial" when a due job had to wait: degraded, never failed). */
 export async function warmFeeds(sql: Sql, lane: WarmLane, until: number, opts: { now?: () => number; jobs?: Readonly<Record<string, WarmJob>> } = {}): Promise<string> {
   const clock = opts.now ?? Date.now;
@@ -184,6 +196,8 @@ export async function warmFeeds(sql: Sql, lane: WarmLane, until: number, opts: {
     }
   }
   const due = dueJobs(rows, lane, clock(), jobs, own);
+  const reread = rereadJob(rows, lane, clock(), own);
+  if (reread && !due.some((d) => d.job === reread)) due.push({ job: reread, overdue: 0, keys: [] });
   const read: string[] = [];
   const waited: string[] = [];
   const failed: string[] = [];
@@ -195,8 +209,9 @@ export async function warmFeeds(sql: Sql, lane: WarmLane, until: number, opts: {
       continue;
     }
     try {
-      await warmEarly(() => job.run({ sql, now: clock(), until: clock() + job.budgetMs }));
-      read.push(d.job);
+      const run = () => warmEarly(() => job.run({ sql, now: clock(), until: clock() + job.budgetMs }));
+      await (d.job === reread ? rereadOlderParsers(run) : run());
+      read.push(d.job === reread ? `${d.job}, its parser changed` : d.job);
     } catch {
       failed.push(d.job);
     }
