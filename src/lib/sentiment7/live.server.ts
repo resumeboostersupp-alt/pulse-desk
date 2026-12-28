@@ -12,7 +12,7 @@ import { lastClosedSession, nextSession, sessionCloseMs } from "../nyse-calendar
 import { excessOver } from "../sentiment3-day.ts";
 import { benchReady } from "../sentiment3-day.server.ts";
 import type { S3View } from "../sentiment3.ts";
-import { LIVE_KIND, LIVE_RULE, LIVE_TALLY_KEY, liveState, liveTally, type LiveDay, type LiveOutcome, type LiveRow, type LiveTally, type PriceKind } from "./live.ts";
+import { LIVE_KIND, LIVE_RULE, LIVE_TALLY_KEY, liveState, liveTally, shownTally, type LiveDay, type LiveOutcome, type LiveRow, type LiveTally, type PriceKind } from "./live.ts";
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 const safe = async <T,>(p: Promise<T>, d: T): Promise<T> => p.catch(() => d);
@@ -194,5 +194,5 @@ export async function liveStatus(sql: Sql, now = Date.now()): Promise<LiveStatus
     }
     newest = { day: rec.day, writtenAt: rec.writtenAt, rows: rec.rows.length, byClass, notes: rec.notes ?? [] };
   }
-  return { at: new Date(now).toISOString(), firstDay: LIVE_RULE.firstDay, firstGrade: LIVE_RULE.firstGrade, judgeOn: LIVE_RULE.judgeOn, records: counts?.n ?? 0, skipped: counts?.skipped ?? 0, graded: counts?.graded ?? 0, newest, tally: kept[0] ? asJson<LiveTally>(kept[0].value) : null };
+  return { at: new Date(now).toISOString(), firstDay: LIVE_RULE.firstDay, firstGrade: LIVE_RULE.firstGrade, judgeOn: LIVE_RULE.judgeOn, records: counts?.n ?? 0, skipped: counts?.skipped ?? 0, graded: counts?.graded ?? 0, newest, tally: kept[0] ? shownTally(asJson<LiveTally>(kept[0].value)) : null };
 }

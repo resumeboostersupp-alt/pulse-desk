@@ -3,43 +3,43 @@
 //
 //   node --experimental-strip-types scripts/stance-variants-results.mjs fast  answer.json   (kv weak1-fast-entry-history)
 //   node --experimental-strip-types scripts/stance-variants-results.mjs maker answer.json   (kv weak2-maker-entry-history)
+//   ... fast-forward answer.json    (kv weak1-fast-entry-forward, from 2027-06-30)
+//   ... maker-forward answer.json   (kv weak2-maker-entry-forward, from 2027-06-30)
 //
-// answer.json: the route's whole answer (`curl … | jq .` ) or its .answer. Each history is written once and never
+// answer.json: the route's whole answer (`curl … | jq .` ) or its .answer. Each answer is written once and never
 // re-written. The correction is Benjamini-Hochberg at q = 0.05 over the whole register as 2026-12-22-ratings5-edge-family
 // defines it (src/lib/ratings5/edge.ts wholeRegisterFamily over scripts/bets14-results.mjs's cells: the edge ledger's
 // cells and one p = 1 cell for every other entry tried), this entry's two cells added. The Kalshi cell is primary.
+// algo14: the step is scripts/whole-register.mjs, shared, and the two forward records go through it as well.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { finalWords, registerFamily, wordOf } from "./whole-register.mjs";
+
+export { wordOf };
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const OUT = `${ROOT}src/lib/weak2/stance-variants-results.ts`;
 export const VARIANTS = {
   fast: { id: "2026-12-23-weak1-stance-fast-entry-history", exportName: "weak1FastHistory", primary: "K1h", key: "kv weak1-fast-entry-history", what: "entered at the first tick within 60 minutes, as a taker" },
   maker: { id: "2026-12-23-weak2-stance-maker-entry-history", exportName: "weak2MakerHistory", primary: "KM", key: "kv weak2-maker-entry-history", what: "bought with a resting order at the first tick within 60 minutes, filled from the stored tape" },
+  "fast-forward": { id: "2026-12-23-weak1-stance-fast-entry-forward", exportName: "weak1FastForward", primary: "K1h", key: "kv weak1-fast-entry-forward", what: "entered at the first tick within 60 minutes, as a taker", on: "new stories from 2026-12-24 on" },
+  "maker-forward": { id: "2026-12-23-weak2-stance-maker-entry-forward", exportName: "weak2MakerForward", primary: "KM", key: "kv weak2-maker-entry-forward", what: "bought with a resting order at the first tick within 60 minutes, filled from the stored tape", on: "new stories from 2026-12-24 on" },
 };
 const Q = 0.05;
-
-/** The final word of one cell from its registered bar and its corrected p (bets14-results.mjs wordOf). */
-export function wordOf(cell, adjusted) {
-  if (cell.before === "meets the bar before the correction") return adjusted != null && adjusted <= Q ? "passed" : "did not pass";
-  return cell.before;
-}
 
 /** The results object for one kept answer; `family(ownPs)` gives { m, adjusted } for this entry's cells. Pure. */
 export function resultOf(kind, answer, family) {
   const v = VARIANTS[kind];
-  if (answer?.registerId !== v.id || !Array.isArray(answer?.scored?.cells)) throw new Error(`not the kept ${kind} history answer`);
-  const cells = answer.scored.cells;
-  const own = cells.map((c) => (c.before === "meets the bar before the correction" || c.before === "did not pass" ? c.p ?? 1 : 1));
-  const fam = family(own);
-  const out = cells.map((c, i) => ({ ...c, bhAdjusted: Math.round(fam.adjusted[i] * 1e4) / 1e4, verdict: wordOf(c, fam.adjusted[i]) }));
+  if (answer?.registerId !== v.id || !Array.isArray(answer?.scored?.cells)) throw new Error(`not the kept ${kind}${v.on ? "" : " history"} answer`);
+  const fam = finalWords(answer.scored.cells, family, Q);
+  const out = fam.cells;
   const k = out.find((c) => c.cell === v.primary);
   const fmt = (c) => `${c.cell === v.primary ? "Kalshi" : "Polymarket"}: ${c.meanCents == null ? "no trades" : `${c.meanCents > 0 ? "+" : ""}${c.meanCents.toFixed(2)}¢ a contract after costs`} (${c.units} trades, ${c.events} events${c.posted != null ? `, ${c.posted} orders posted, fill share ${c.fillShare ?? "–"}` : ""}, clustered t ${c.t == null ? "–" : c.t.toFixed(2)}, placebo ${c.placebo.reach} of ${c.placebo.draws}, corrected p ${c.bhAdjusted}): ${c.verdict}${c.reasons?.length ? ` (${c.reasons.join("; ")})` : ""}`;
   return {
     registerId: v.id,
     status: "scored",
     verdict: k ? k.verdict : "too few to tell",
-    headline: `Scored once on ${String(answer.scoredAt).slice(0, 10)} on the stored history: bets14's stance trade ${v.what}. ${out.map(fmt).join(". ")}. Expected: too few to tell or no edge after costs.`,
+    headline: `Scored once on ${String(answer.scoredAt).slice(0, 10)} on ${v.on ?? "the stored history"}: bets14's stance trade ${v.what}. ${out.map(fmt).join(". ")}. Expected: too few to tell or no edge after costs.`,
     family: { m: fam.m, q: Q },
     cells: out,
     units: answer.scored.units,
@@ -60,9 +60,10 @@ export function wireLedger(text, kind) {
   if (start < 0) throw new Error(`the ledger row of ${v.id} is not in its registered one-line form`);
   const end = text.indexOf("\n", start) + 1;
   const line = text.slice(start, end);
+  const state = /verdict: "(running|not yet run)"/.exec(line)?.[1];
   const name = /name: ("(?:[^"\\]|\\.)*")/.exec(line)?.[1];
   const said = /said: ("(?:[^"\\]|\\.)*") \}\) \},\n$/.exec(line)?.[1];
-  if (!name || !said) throw new Error(`the ledger row of ${v.id} has no name or said`);
+  if (!name || !said || !state) throw new Error(`the ledger row of ${v.id} has no name, verdict or said`);
   const row = [
     `  "${v.id}": {`,
     `    // The results file is written by scripts/stance-variants-results.mjs from the job's kept answer (${v.key}), whole-register BH applied (weak2).`,
@@ -72,7 +73,7 @@ export function wireLedger(text, kind) {
     `    name: ${name},`,
     `    read: async (): Promise<Outcome> => {`,
     `      const h = (await import("./weak2/stance-variants-results.ts")).${v.exportName};`,
-    `      if (!h) return { registerId: "${v.id}", verdict: "not yet run" as const, said: ${said} };`,
+    `      if (!h) return { registerId: "${v.id}", verdict: "${state}" as const, said: ${said} };`,
     `      const words = ["passed", "did not pass", "too few to tell", "void"];`,
     "      if (h.registerId !== \"" + v.id + "\" || !words.includes(h.verdict)) throw new Error(`stance variant verdict \"${String(h.verdict)}\" is not one of the script's words`);",
     `      return { registerId: h.registerId, verdict: h.verdict as "passed" | "did not pass" | "too few to tell" | "void", said: String(h.headline) };`,
@@ -94,30 +95,12 @@ export function listResultsFile(text) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const [kind, file] = process.argv.slice(2);
-  if (!VARIANTS[kind] || !file) throw new Error("usage: stance-variants-results.mjs fast|maker <answer.json>");
+  if (!VARIANTS[kind] || !file) throw new Error("usage: stance-variants-results.mjs fast|maker|fast-forward|maker-forward <answer.json>");
   const raw = JSON.parse(readFileSync(file, "utf8"));
   const answer = raw?.answer ?? raw;
-  const R = await import(`${ROOT}src/lib/ratings5/edge.ts`);
-  // The whole-register cells exactly as bets14-results.mjs reads them (its m6Cells is not exported: the same reading).
-  const entries = JSON.parse(readFileSync(`${ROOT}research/register.json`, "utf8")).entries.filter((e) => e && typeof e.id === "string");
-  const { verdictFor } = await import(`${ROOT}src/lib/test-ledger.ts`);
-  const edgeCells = await (await import("./edge-ledger.mjs")).family();
-  const inEdge = new Set(edgeCells.map((c) => c.registerId));
-  const NOT_TRIED = new Set(["withdrawn", "void", "descriptive record"]);
-  const m6 = edgeCells.map((c) => ({ registerId: c.registerId, p: c.p }));
-  for (const e of entries) {
-    if (e.id === VARIANTS[kind].id || e.id === "2026-12-14-m6-register-wide-fdr" || inEdge.has(e.id)) continue;
-    let w = "see results file";
-    try {
-      w = (await verdictFor(e.id, entries)).verdict;
-    } catch {
-      /* counted as tried */
-    }
-    if (!NOT_TRIED.has(w)) m6.push({ registerId: e.id, p: 1 });
-  }
-  const res = resultOf(kind, answer, (own) => R.wholeRegisterFamily(m6, own.map((p, i) => ({ label: String(i), p }))));
+  const res = resultOf(kind, answer, await registerFamily(VARIANTS[kind].id));
   const now = await import(`${OUT}?t=${Date.now()}`);
-  if (now[VARIANTS[kind].exportName]) throw new Error(`the ${kind} history is already written: it is scored once and never re-written`);
+  if (now[VARIANTS[kind].exportName]) throw new Error(`the ${kind} answer is already written: it is scored once and never re-written`);
   const keep = { ...Object.fromEntries(Object.values(VARIANTS).map((x) => [x.exportName, now[x.exportName] ?? null])), [VARIANTS[kind].exportName]: res };
   const head = readFileSync(OUT, "utf8").split("\n").filter((l) => l.startsWith("//")).join("\n");
   writeFileSync(OUT, `${head}\n${Object.entries(keep).map(([k, v]) => `export const ${k}: Record<string, any> | null = ${JSON.stringify(v, null, 1)};`).join("\n")}\n`);
