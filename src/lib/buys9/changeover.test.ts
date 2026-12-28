@@ -154,7 +154,7 @@ test("every surface agrees at every step of the changeover, half-way through a l
   check("after the first call", await said(sql), { buys: ["KEEP", "LATE", "NEW", "SKEEP", "STURN"], fails: failed });
   assert.deepEqual([[...new Set(await word("KEEP"))], [...new Set(await word("NEW"))], [...new Set(await word("SKEEP"))]], [[T], [T], [Y]]);
   const { stateLine } = await import("../buys6/shown.ts");
-  assert.match(stateLine(await readStrictDays(sql), Y)!, new RegExp(`^The ${T} close is still being checked\\..*${Y} word`));
+  assert.match(stateLine(await readStrictDays(sql), Y)!, new RegExp(`^The ${T} close is still being checked\\..*answer from the ${Y} close`));
 
   // The nightly view: its answer is stored first, then the view (signals/today.server.ts beforeView).
   await writeStrictDay(sql, T, at, viewOf(T, "t") as never);

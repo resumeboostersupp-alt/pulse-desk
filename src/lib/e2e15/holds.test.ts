@@ -16,7 +16,7 @@ test("the hold every SEC reader keeps is the one the pages name, until it runs o
   await sql`insert into kv (key, value, at) values ('sec-refusal', ${JSON.stringify({ at: AT, status: 429 })}::jsonb, now())`;
   const h = await secHoldOf(sql, AT + HOUR);
   assert.deepEqual(h, { at: "2026-12-28T05:08:00.000Z", until: "2026-12-29T05:08:00.000Z" });
-  assert.equal(secHoldLine(h, AT + HOUR), "SEC reads are paused: the SEC turned a request down at 2026-12-28 05:08 UTC, so nothing new is asked until 2026-12-29 05:08 UTC. Its figures here are as last read before then, and filings made since are not in them.");
+  assert.equal(secHoldLine(h, AT + HOUR), "SEC reads are paused until 2026-12-29 05:08 UTC, because the SEC turned a request down at 2026-12-28 05:08 UTC. Figures here are from before then and miss any filing made since.");
   assert.equal(secHoldLine(h, AT + 25 * HOUR), null, "a page left open past the end drops it");
   assert.equal(await secHoldOf(sql, AT + 25 * HOUR), null);
   const [row] = await sql<{ value: unknown }>`select value from kv where key = 'sec-refusal'`;

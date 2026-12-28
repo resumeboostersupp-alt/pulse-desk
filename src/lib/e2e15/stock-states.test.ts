@@ -40,7 +40,7 @@ const WANT: Record<State, RegExp> = {
   "spy-below": /No stock is a BUY at the 2027-02-02 close, because SPY closed at 540\.00, 15\.56% below its 200-day average of 639\.50\./,
   unchecked: /The 2027-02-02 close has not been checked against the stricter rule yet, so no stock is called a BUY on it\./,
   none: /No stock met the stricter rule at the 2027-02-02 close\./,
-  some: /SPY closed at 660\.00 on 2027-02-02, 17\.75% above its 200-day average of 560\.50; at or below it no stock is a BUY\./,
+  some: /SPY closed at 660\.00 on 2027-02-02, 17\.75% above its 200-day average of 560\.50\. When SPY closes at or below that average, no stock is a BUY\./,
 };
 
 for (const state of ["spy-below", "unchecked", "none", "some"] as const)

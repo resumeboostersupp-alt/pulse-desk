@@ -99,7 +99,7 @@ export function nextAnswer(subject: Subject | null, today: string): { family: Fa
 export function noBuySentence(subject: string | null | undefined, today: string): string {
   const known = FAMILIES_MAP.find((f) => f.subject === subject)?.subject ?? null;
   const where = subject ? ` in ${subject}` : "";
-  const start = `No BUY${where} right now: no price we hold leaves a gap after fees that our written rule accepts`;
+  const start = `No BUY${where} right now: no price clears our rule after fees`;
   if (subject && (!known || !FAMILIES_MAP.some((f) => f.subject === known && f.gates.length))) return `${start}, and we make no forecast of our own here to test against the price.`;
   const next = nextAnswer(known, today);
   if (!next) return `${start}, and no test that could change this is due.`;

@@ -42,8 +42,8 @@ test("the stored files are one reading, and the shadow the rule would have allow
 
 test("the crowding line: counts, the usual beside them, and a sector only from 30%", () => {
   const c = { names: 41, read: 41, bets: 2.9, sector: { sector: "Technology", n: 15, share: 15 / 41 } };
-  assert.equal(crowdLine(c), "The 41 stock BUYs have moved like about 3 separate stocks over the last 60 sessions (any 41 easily traded stocks: usually about 4), so they tend to rise and fall together. The largest sector is Technology: 15 of 41.");
-  assert.equal(crowdLine({ ...c, read: 39, bets: 4.1, sector: { sector: "Technology", n: 9, share: 0.22 } }), "39 of the 41 stock BUYs (the others have too few closes) have moved like about 4 separate stocks over the last 60 sessions (any 39 easily traded stocks: usually about 4), so they tend to rise and fall together.");
+  assert.equal(crowdLine(c), "The 41 stock BUYs have moved like about 3 separate stocks over the last 60 sessions (any 41 easily traded stocks usually move like about 4), so they tend to rise and fall together. The largest sector is Technology: 15 of 41.");
+  assert.equal(crowdLine({ ...c, read: 39, bets: 4.1, sector: { sector: "Technology", n: 9, share: 0.22 } }), "39 of the 41 stock BUYs (the others have too few closes) have moved like about 4 separate stocks over the last 60 sessions (any 39 easily traded stocks usually move like about 4), so they tend to rise and fall together.");
   assert.match(crowdLine({ ...c, bets: 0.7 })!, /about 1 separate stock over/);
   assert.equal(crowdLine(null), null);
 });
