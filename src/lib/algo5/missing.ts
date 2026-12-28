@@ -42,6 +42,8 @@ function gameFor(season: Season, seg: string): GameRec | null {
   return season.games.find((g) => Math.abs(kick(g) - (at + 20 * H)) <= 36 * H && spellingsBoth(g.away).some((a) => spellingsBoth(g.home).some((h) => teams === a + h))) ?? null;
 }
 
+const leagueOf = new WeakMap<Season, Map<string, number>>();
+
 /** Every input of one Props row at its write, or null when the game or the player's side is not in the season file. */
 export function propsInputs(season: Season, row: Pick<MissRow, "t" | "made" | "label">): { team: string; stat: string; x: Record<string, number | null> } | null {
   const stat = statOfTicker(row.t);
@@ -64,10 +66,17 @@ export function propsInputs(season: Season, row: Pick<MissRow, "t" | "made" | "l
   const pos = pid ? season.pos[pid] : undefined;
   const against = (pick: (l: Line) => number, t: string, among: GameRec[]) => mean(among.map((q) => q.lines.filter((l) => l.team !== t).reduce((s, l) => s + pick(l), 0)));
   const enough = his.length >= 3;
+  const ofPos = (l: Line) => (season.pos[l.pid] === pos ? col(l) : 0);
+  // The league's mean depends only on which games are known: read once per set of known games, position and stat.
+  const memo = leagueOf.get(season) ?? new Map<string, number>();
+  leagueOf.set(season, memo);
+  const which = `${known.map((q) => q.id).join()}|${pos}|${stat}`;
+  if (enough && pos && !memo.has(which)) memo.set(which, mean(known.flatMap((q) => [q.home, q.away].map((t) => against(ofPos, t, [q])))));
+  const league = memo.get(which) ?? 0;
   return {
     team: own, stat,
     x: {
-      "opponent allowed by position": enough && pos ? against((l) => (season.pos[l.pid] === pos ? col(l) : 0), opp, his) / Math.max(1e-9, mean(known.flatMap((q) => [q.home, q.away].map((t) => against((l) => (season.pos[l.pid] === pos ? col(l) : 0), t, [q]))))) : null,
+      "opponent allowed by position": enough && pos ? against(ofPos, opp, his) / Math.max(1e-9, league) : null,
       "opponent's plays": enough ? against((l) => l.ra + l.tgt, opp, his) : null,
       "own rest days": rest(own),
       "opponent's rest days": rest(opp),
@@ -104,10 +113,10 @@ export function degreesOf(label: string): { mid: number; end: -1 | 0 | 1 } | nul
 }
 
 /** Units of one group from its scored rows. */
-export function propsUnits(rows: MissRow[], season: Season): Unit[] {
+export function propsUnits(rows: MissRow[], season: Season, inputs: (r: MissRow) => ReturnType<typeof propsInputs> = (r) => propsInputs(season, r)): Unit[] {
   const by = new Map<string, { block: string; day: string; miss: number[]; xs: Array<Record<string, number | null>> }>();
   for (const r of rows) {
-    const p = propsInputs(season, r);
+    const p = inputs(r);
     if (!p) continue;
     const block = `${gameOf(r.t)}|${p.team}`;
     const u = by.get(`${block}|${p.stat}`) ?? { block, day: r.day, miss: [], xs: [] };
@@ -185,22 +194,26 @@ const seedOf = (s: string) => [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt
 export function shuffleTest(us: Array<{ block: string; slot: string; miss: number; v: number }>, seed: string, shuffles: number = M.shuffles): { asStrong: number; p: number } {
   const [rm, rv] = [ranks(us.map((u) => u.miss)), ranks(us.map((u) => u.v))];
   const real = Math.abs(corr(rv, rm));
+  // Blocks and slots by number: the shuffles run a thousand times a pair, inside a collector step.
   const blocks = [...new Set(us.map((u) => u.block))].sort();
-  const at = new Map(us.map((u, i) => [`${u.block}\u0001${u.slot}`, rv[i]]));
+  const slots = [...new Set(us.map((u) => u.slot))].sort();
+  const [nb, ns] = [new Map(blocks.map((x, i) => [x, i])), new Map(slots.map((x, i) => [x, i]))];
+  const where = us.map((u) => [nb.get(u.block) as number, ns.get(u.slot) as number] as const);
+  const at = new Float64Array(blocks.length * slots.length).fill(NaN);
+  where.forEach(([b, k], i) => (at[b * slots.length + k] = rv[i]));
   const rnd = mulberry32(seedOf(seed));
   let asStrong = 0;
   for (let s = 0; s < shuffles; s++) {
-    const to = [...blocks];
+    const to = blocks.map((_, i) => i);
     for (let i = to.length - 1; i > 0; i--) {
       const j = Math.floor(rnd() * (i + 1));
       [to[i], to[j]] = [to[j], to[i]];
     }
-    const from = new Map(blocks.map((b, i) => [b, to[i]]));
     const [a, b]: [number[], number[]] = [[], []];
-    us.forEach((u, i) => {
-      const v = at.get(`${from.get(u.block)}\u0001${u.slot}`);
-      if (v != null) a.push(v), b.push(rm[i]);
-    });
+    for (let i = 0; i < where.length; i++) {
+      const v = at[to[where[i][0]] * slots.length + where[i][1]];
+      if (!Number.isNaN(v)) a.push(v), b.push(rm[i]);
+    }
     if (Math.abs(corr(a, b)) >= real - 1e-12) asStrong++;
   }
   return { asStrong, p: (1 + asStrong) / (1 + shuffles) };
@@ -222,12 +235,18 @@ export function missingInputs(input: { night: string; rows: MissRow[]; weaknesse
     return rs.filter((r) => days.has(r.day));
   };
   const byGroup: Record<string, MissRow[]> = Object.fromEntries(M.groups.map((g) => [g, recent(g)]));
+  // A row's inputs are read once and shared by every cell it sits in.
+  const kept = new Map<string, ReturnType<typeof propsInputs>>();
+  const inputs = (r: MissRow) => {
+    if (!kept.has(r.t)) kept.set(r.t, propsInputs(input.season, r));
+    return kept.get(r.t) ?? null;
+  };
   const found: Array<Asked & { p: number }> = [];
   const unread: Record<string, number> = {};
   for (const c of nightCells(input.weaknesses)) {
     const rs = c.dim === "all" ? byGroup[c.group] : byGroup[c.group].filter((r) => inCell(r, c.group, c.dim, c.cell));
-    const us = c.group === "Props" ? propsUnits(rs, input.season) : weatherUnits(rs, input.store);
-    if (c.dim === "all") unread[c.group] = rs.length - rs.filter((r) => (c.group === "Props" ? propsInputs(input.season, r) != null : SERIES_READING[r.t.split("-")[0]] != null)).length;
+    const us = c.group === "Props" ? propsUnits(rs, input.season, inputs) : weatherUnits(rs, input.store);
+    if (c.dim === "all") unread[c.group] = rs.length - rs.filter((r) => (c.group === "Props" ? inputs(r) != null : SERIES_READING[r.t.split("-")[0]] != null)).length;
     for (const k of c.group === "Props" ? PROPS_INPUTS : WEATHER_INPUTS) {
       const held = heldInputs.filter((h) => h.group === c.group && h.input === k && input.night < h.until);
       const mine = us.flatMap((u) => (u.x[k] == null || held.some((h) => u.day >= h.from) ? [] : [{ block: u.block, slot: u.unit.split(c.group === "Props" ? "|" : "-")[c.group === "Props" ? 2 : 0], miss: u.miss, v: u.x[k] as number, day: u.day }]));
