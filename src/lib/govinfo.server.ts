@@ -10,8 +10,8 @@
 // So a weekday is about 12 runs x 3 list requests + about 3 records = about 40 requests, and the first fill adds
 // about 150 law records spread over the first ten runs or so. api.data.gov allows 1,000 an hour for the key, shared with
 // Congress.gov and openFEC, so this stays far inside it. A 403, 418, 429 or 451 pauses the reader for a day (kv
-// "govinfo-refusal"); the site never switches host or client (federalregister.gov shows a bot challenge and is never
-// asked). The key is read from process.env only, sent in the X-Api-Key header, and never logged, stored or put in a
+// "govinfo-refusal"); the site never switches host or client (federalregister.gov showed a builder a bot challenge and is
+// never asked here; the news pipeline does read its API). The key is read from process.env only, sent in the X-Api-Key header, and never logged, stored or put in a
 // note or an error.
 
 import { envKey } from "./outside/env-key.ts";
