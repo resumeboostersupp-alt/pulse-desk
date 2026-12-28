@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "Stock BUYs now follow a stricter rule",
+    changes: [
+      { kind: "model", text: "Stocks are called LEANS UP only under a stricter rule: a strong uptrend near the 52-week high, $5 or more, $20M or more a day, and SPY above its 200-day average. Expect far fewer. On past dates it lost less than the old rule and still trailed SPY after costs." },
+      { kind: "feature", text: "A stock that just misses says why, for example \"Not a BUY: more than 5% below its 52-week high\"." },
+      { kind: "fix", text: "Every page now gives a stock the same word for the same close. Undervalued's own result is now a \"value check\", not a BUY." },
+      { kind: "fix", text: "Kalshi and Polymarket rows for \"history at this price\" in the report card are labelled as kept for the record, not shown as a BUY." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "Accurate BUY ratings, round 5: filing early or late is not a buy or avoid signal",
     changes: [
       { kind: "data", text: "Tested on 2013 to 2026: buying companies that file their report earlier than a year before did not beat SPY after costs, and avoiding those that file late was not clearly better than avoiding similar companies. No rating changes." },
