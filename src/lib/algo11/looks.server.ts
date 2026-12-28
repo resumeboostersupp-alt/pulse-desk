@@ -43,7 +43,7 @@ export async function allLooks(sql: Sql, now: number = Date.now(), opts: LookOpt
     try {
       const r = await read(sql, now, opts);
       entries.push(...r.entries);
-      failed.push(...r.entries.filter((e) => e.gate.why.startsWith(UNREAD)).map((e) => `${e.registerId} ${e.gate.why}`));
+      failed.push(...new Set(r.entries.filter((e) => e.gate.why.startsWith(UNREAD)).map((e) => `${e.registerId} ${e.gate.why}`)));
       if (r.family !== undefined) family = r.family;
     } catch (e) {
       failed.push(`${name}: ${e instanceof Error ? e.message.slice(0, 200) : "unknown"}`);
