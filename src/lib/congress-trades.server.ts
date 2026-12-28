@@ -24,6 +24,7 @@
 // STORED. Tables congress_filings and congress_trades (migrations/0029; spy_trade from 0044). kv: "feed:congress-house-index" (the last
 // index read: counts and time), "feed:congress-legislators" (House members, compact), "congress-committees" (names),
 // "congress-seats:<day>" snapshots and "congress-seats-days" (their list), "congress-refusal".
+import { olderParser, parserVersion } from "./parser-versions.ts";
 import type { Sql } from "./db.ts";
 import {
   HOUSE_HOST,
@@ -171,7 +172,7 @@ async function noteRefusal(sql: Sql, host: string, status: number, now: number):
 
 /** The compact member list kept in kv (House members only, with past terms for district matching). */
 /** `at` (ms) is what the daily health check reads for a feed's age (health-daily.server.ts). */
-type StoredLegislators = { read: string; at: number; members: Legislator[] };
+type StoredLegislators = { read: string; at: number; /** e2e15: the version of the parser that made it (parser-versions.ts). */ pv?: number; members: Legislator[] };
 type StoredCommittees = { read: string; committees: Array<{ thomas_id: string; name: string; subcommittees?: Array<{ thomas_id: string; name: string }> }> };
 
 // ------------------------------------------------------------------ collector
@@ -196,7 +197,7 @@ export async function collectCongressTrades(sql: Sql, opts: CollectOptions = {})
   // 1. Members and seats, once a day.
   if (!paused[RAW_HOST]) {
     const kept = await readKv<StoredLegislators>(sql, LEGISLATORS_FEED);
-    if (!kept || now() - Date.parse(kept.at) >= LEGISLATORS_EVERY_MS) {
+    if (!kept || now() - Date.parse(kept.at) >= LEGISLATORS_EVERY_MS || olderParser(LEGISLATORS_FEED, kept.value)) {
       try {
         const leg = await getBytes(`${RAW}legislators-current.json`, fetchImpl, "json");
         await sleep(gap);
@@ -209,7 +210,7 @@ export async function collectCongressTrades(sql: Sql, opts: CollectOptions = {})
           const committees = JSON.parse(dec.decode(com)) as StoredCommittees["committees"];
           const seats = seatsFrom(committees, JSON.parse(dec.decode(mem)));
           const read = new Date(now()).toISOString();
-          await writeKv(sql, LEGISLATORS_FEED, { read, at: now(), members } satisfies StoredLegislators);
+          await writeKv(sql, LEGISLATORS_FEED, { read, at: now(), pv: parserVersion(LEGISLATORS_FEED), members } satisfies StoredLegislators);
           await writeKv(sql, COMMITTEES_KEY, { read, committees: committees.filter((c) => /^(H|J)/.test(c.thomas_id ?? "")).map((c) => ({ thomas_id: c.thomas_id, name: c.name, subcommittees: (c.subcommittees ?? []).map((s) => ({ thomas_id: s.thomas_id, name: s.name })) })) } satisfies StoredCommittees);
           const compact: SeatSnapshot["seats"] = {};
           for (const [bio, list] of seats) compact[bio] = list.map((s) => [s.code, s.title]);
