@@ -1,8 +1,9 @@
 // bp9: the round's read-only check (GET /api/jobs?mode=bp9-check, cron secret, database window). Store only: nothing is
-// written and no outside host is asked. Until a registered checkpoint of 2027-01-08, 2027-01-15 or 2027-02-17 is due,
-// no settlement is selected: counts, prices and our own stored chances only.
+// written, no outside host is asked and no settlement is ever selected: counts, prices and our own stored chances only.
+// algo7 (2026-12-28): this check used to join settlements from a checkpoint's date on, again at every call and even under
+// the look's row target. A due look is now read once, and kept, by mode=algo7-looks (algo7/looks.server.ts).
 //   nbm       the blend bulletin's switch and whether its own rule says it is due now (item 1);
-//   lateNews  the late-news cell's units and price moves, and at a due checkpoint its registered statistic (item 3);
+//   lateNews  the late-news cell's units and price moves, and the date of a due checkpoint (item 3);
 //   across    which of our stored chances moved between the day's last crowd row and the inactives write (item 2);
 //   practice  the practice status rows kept, by week and word (item 4).
 //
@@ -12,7 +13,7 @@ import { bp5NbmDue } from "../bp5/nbm-read.server.ts";
 import { designOf } from "../bp7/sequential.ts";
 import { SEQUENTIAL_LOOKS } from "../bp7/sequential-looks.ts";
 import { BP9_LATE_NEWS_ENTRY } from "../test-ledger.ts";
-import { lateCell, lateCounts, type LatePair } from "./late-news.ts";
+import { lateCounts, type LatePair } from "./late-news.ts";
 import { bp9Params } from "./params.ts";
 
 const P = bp9Params.lateNews;
@@ -46,7 +47,7 @@ const VERSIONS = ["ours", "oursInj2", "oursRole", "oursRoleQ", "oursBook"] as co
 export async function bp9Check(sql: Sql, now: number = Date.now()) {
   const kv = await sql<{ key: string; value: unknown; at: string | null }>`select key, value, at::text as at from kv where key like 'bp5-nbm%'`;
   const due = checkpointDue(now);
-  const pairs = await latePairs(sql, due != null);
+  const pairs = await latePairs(sql, false);
   const cols = VERSIONS.map((v) => `count(*) filter (where n.detail->>'${v}' is not null and c.detail->>'${v}' is not null)::int as "${v}_n",
     count(*) filter (where abs((n.detail->>'${v}')::float8 - (c.detail->>'${v}')::float8) >= 0.005)::int as "${v}_moved",
     max(abs((n.detail->>'${v}')::float8 - (c.detail->>'${v}')::float8)) as "${v}_max"`).join(", ");
@@ -59,9 +60,9 @@ export async function bp9Check(sql: Sql, now: number = Date.now()) {
   return {
     ok: true,
     nbm: { dueNow: await bp5NbmDue(sql, now), stored: kv.map((k) => ({ key: k.key, at: k.at })) },
-    lateNews: { registerId: P.registerId, ...lateCounts(pairs), checkpointDue: due?.date ?? null, cell: due ? lateCell(pairs) : null },
+    lateNews: { registerId: P.registerId, ...lateCounts(pairs), checkpointDue: due?.date ?? null, cell: null },
     across: Object.fromEntries(VERSIONS.map((v) => [v, { rows: num(a?.[`${v}_n`]) ?? 0, moved: num(a?.[`${v}_moved`]) ?? 0, max: r4(a?.[`${v}_max`]) }])),
     practice: practice ?? "table not there yet (migration 0359)",
-    note: due ? "A registered checkpoint is due: 'cell' joins settlements." : "Counts, stored prices and our own chances only; no settlement is read before a checkpoint.",
+    note: `Counts, stored prices and our own chances only; no settlement is read here.${due ? " A registered checkpoint is due: read it once with mode=algo7-looks." : ""}`,
   };
 }
