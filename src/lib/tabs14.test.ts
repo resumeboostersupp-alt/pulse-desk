@@ -58,7 +58,7 @@ test("futures: a finished contract with no known settlement is marked 'since las
   const kept = { "CL=F": { session: "2026-12-18", prev: 81.513, at } };
   const rows = ["CL=F", "HO=F", "RB=F"].map((feed) => ({ feed, price: 80, change: -0.0027, asOf: at }));
   assert.deepEqual(settleFutures(rows, kept, now, {}).filter((r) => r.sinceLastTrade).map((r) => r.feed), ["HO=F", "RB=F"]);
-  assert.equal(settleFutures(rows, kept, at + 60_000, {}), rows, "a session still trading is left alone");
+  assert.equal(settleFutures(rows, kept, at + 30_000, {}), rows, "a session still trading (16:59 New York) is left alone");
   assert.match(SINCE_LAST_TRADE.title, /not the day's change/);
 });
 
