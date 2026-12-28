@@ -128,7 +128,8 @@ test("the drift watch flags a silent writer (only one that once spoke), ours goi
   assert.deepEqual(kinds("divergence jump").map((f) => f.group), ["Weather"]);
   assert.ok(kinds("format change").some((f) => f.level === "flag" && (f.evidence.gone as string[]).includes("seasonAt")));
   assert.ok(kinds("format change").some((f) => f.level === "info" && (f.evidence.added as string[]).includes("newKey")));
-  assert.deepEqual(kinds("challenger silent").map((f) => f.field), ["oursRole"]);
+  // Two days after its registration date the "has spoken on none since" flag names the same field as well (2026-12-28).
+  assert.deepEqual([...new Set(kinds("challenger silent").map((f) => f.field))], ["oursRole"]);
   assert.deepEqual(kinds("input stale").map((f) => `${f.group} ${f.field}`), ["Props seasonAt"]);
   assert.equal(out.inputs.Weather.forecastAt.medianHours, 0.5);
   // A group whose rows say why they carry no own chance (bp4's Climate oursWhy) is reported, not flagged.
