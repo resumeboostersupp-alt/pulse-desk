@@ -51,7 +51,7 @@ export const PARSERS: Readonly<Record<string, readonly [v: number, print: string
   "feed:commod-eia-petroleum": [1, "520af6cdcc"],
   "feed:commod-fao": [1, "54262d670d"],
   "feed:commod-pink": [1, "4f64729e9d"],
-  "feed:commod-prices": [2, "d48d18f507"],
+  "feed:commod-prices": [2, "03f4fb6406"],
   "feed:commod-real-yields": [1, "dd423d08e5"],
   "feed:commod-season": [1, "6c13c2f8a2"],
   "feed:commod-sensitivity": [1, "025f953843"],
