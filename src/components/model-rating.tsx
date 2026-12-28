@@ -24,7 +24,8 @@ const TONE: Record<string, string> = {
   "STRONG SELL": "border-down bg-down/15 text-down",
 };
 
-export function ModelRating({ symbol, passingRuleBuy }: { symbol: string; passingRuleBuy: boolean }) {
+/** buys6: `shownBuy`: the stock is a BUY on the pages. A model BUY on a stock that is not reads HOLD, so the card never says both. */
+export function ModelRating({ symbol, passingRuleBuy, shownBuy = true }: { symbol: string; passingRuleBuy: boolean; shownBuy?: boolean }) {
   const ask = useServerFn(loadModelRating);
   const [got, setGot] = useState<ModelRatingAnswer | null>(null);
   const [open, setOpen] = useState(false);
@@ -39,7 +40,8 @@ export function ModelRating({ symbol, passingRuleBuy }: { symbol: string; passin
   if (!got || !got.rating) {
     return got?.unavailable ? <p className="mt-2 text-[11px] text-muted" data-model-rating="none">Model rating: {got.unavailable}</p> : null;
   }
-  const rating = got.rating as Rating;
+  const held = /BUY/.test(got.rating) && !shownBuy;
+  const rating = (held ? "HOLD" : got.rating) as Rating;
   const agree = agreement(rating, passingRuleBuy);
   // learn5 item 2: a BUY or SELL band reads qualified until the model's live record passes (rating-words.ts).
   const words = modelRatingWords(rating);
@@ -68,6 +70,7 @@ export function ModelRating({ symbol, passingRuleBuy }: { symbol: string; passin
       ) : null}
       {open ? (
         <ul className="mt-1 space-y-0.5 rounded border border-border bg-surface px-2 py-1 text-[11px] leading-snug text-muted">
+          {held ? <li>The chance alone gives {got.rating}; shown as HOLD because the stock is not a BUY under the stricter rule.</li> : null}
           {got.heldBack ? <li>The chance alone gives {got.heldBack}; shown as HOLD because it {got.heldBackWhy ?? "was not supported in held-out tests"}.</li> : null}
           {got.details.map((d) => (
             <li key={d}>{d}</li>

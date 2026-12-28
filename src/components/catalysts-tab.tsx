@@ -20,11 +20,9 @@ import type { CompanyKind } from "@/lib/catalysts5/study-view";
 import { catalysts5Study } from "@/lib/catalysts5/study-results";
 import { RULE } from "@/lib/catalysts5/study";
 import { weekView } from "@/lib/catalysts6/calendar6";
-import { VerdictBadge } from "@/components/signal-card";
 import { VerdictLines } from "@/components/verdict-line";
 import { isBuyCode } from "@/lib/signals/asset-signal";
 import { CALENDAR_FORWARD_ID, RUNUP_SESSIONS, SETUP_LIFT_ID, SIZE_ID } from "@/lib/catboll/catalyst-extras";
-import { verdictNote, verdictWord } from "@/lib/rating-words";
 
 type Open = (symbol: string) => void;
 const WATCH_KEY = "catalysts5-watch";
@@ -120,7 +118,8 @@ function EventFacts({ r }: { r: UpcomingRow }) {
   const ru = r.runUp;
   return (
     <div className="mt-1 flex flex-wrap items-start gap-x-3 gap-y-1">
-      {r.v != null ? <VerdictBadge buy={isBuyCode(r.v)} strength={null} reason={r.why ?? ""} size="sm" /> : null}
+      {/* buys6: a catalyst rule is not the stock's BUY word (its market page and every list show that one). */}
+      {r.v != null ? <span className="text-muted" title={r.why ?? undefined} data-catalyst-rule="">{isBuyCode(r.v) ? "catalyst rule met, not a BUY call" : "no direction call"}</span> : null}
       {r.daysUntil != null ? <span className="font-mono tabular-nums" title={`${r.sessionsAway} trading session${r.sessionsAway === 1 ? "" : "s"} after the last close`}>{r.daysUntil === 0 ? "today" : r.daysUntil === 1 ? "in 1 day" : `in ${r.daysUntil} days`} <span className="text-muted">({r.sessionsAway} session{r.sessionsAway === 1 ? "" : "s"})</span></span> : null}
       {r.opt ? (
         <span className="rounded border border-border px-1.5 py-0.5 font-mono" title={`At-the-money straddle over the price, to the first expiry after the event (${r.opt.expiry}): it covers every day to that expiry, so it is at most what options price for the event itself. Source: ${r.opt.source === "alpaca" ? "Alpaca's indicative option feed (the stock page's hourly copy)" : "the options collector's stored monthly summary"}, read ${r.opt.readAt.slice(0, 16).replace("T", " ")} UTC. A size, not a direction.`}>
@@ -295,14 +294,12 @@ function Upcoming({ view, onOpen }: { view: CalendarView; onOpen?: Open }) {
   );
 }
 
-/** catboll: why every row reads NOT A BUY, the records behind it, and every kind of event with its count or why it is empty. */
+/** catboll: why no row is a BUY call, the records behind it, and every kind of event with its count or why it is empty. */
 function VerdictNote({ view }: { view: CalendarView }) {
-  const buys = view.rows.filter((r) => isBuyCode(r.v)).length;
   return (
     <div className="space-y-2 px-4 pt-2 text-xs sm:px-5">
       <p>
-        <span className="font-semibold">{buys ? `${buys} ${verdictWord("stocks-indicator", true)}${verdictNote("stocks-indicator")}` : `No row reads ${verdictWord("stocks-indicator", true)}.`}</span>{" "}
-        No catalyst rule has a passing record for direction (the tested size score says how big, not which way), so every row reads NOT A BUY.
+        No catalyst rule has a passing record for direction (the tested size score says how big, not which way), so no date here is a BUY call. A stock&apos;s own reading is on its page.
       </p>
       <VerdictLines ids={[SETUP_LIFT_ID, SIZE_ID, CALENDAR_FORWARD_ID]} intro="The records behind the verdicts (from the register, as the test ledger reads them):" />
       {view.kinds?.length ? (

@@ -37,7 +37,6 @@ import { chartSummary, tickDigits } from "@/lib/chart-kit";
 import { useVerdictBand } from "@/lib/signals/use-verdict-band";
 import { historyLine } from "@/lib/signals/verdict-history";
 import { boardOfKind, verdictWord } from "@/lib/rating-words";
-import { ratingEvidence } from "@/lib/rating-evidence";
 import { sharedPageRead } from "@/lib/shared-read";
 
 // charts2: the plot is drawn by TradingView's lightweight-charts (canvas), loaded only where a chart renders and only in
@@ -209,6 +208,9 @@ export function PriceChart({
   useEffect(() => setMounted(true), []);
   const [on, setOn] = useState<Set<OverlayId>>(() => new Set<OverlayId>(["sma20", "sma50"]));
   const span = spanBarsOf(spanIn, bars, kind);
+  // buys6: on a stock the replay is the older, looser uptrend rule, so its days are never worded as BUY calls.
+  const equity = kind === "equity";
+  const replayWord = equity ? "Up" : verdictWord(boardOfKind(kind), true);
   // charts-d: up to two lower panes at once (RSI with MACD, say); a third choice drops the oldest. Off by default.
   const [panes, setPanes] = useState<PaneId[]>(kind === "crypto" ? ["cvd"] : []);
   const togglePane = (id: PaneId) => setPanes((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id].slice(-2)));
@@ -674,7 +676,7 @@ export function PriceChart({
       if (shownPanes.includes("etf")) lines.push(["ETF net flow", typeof r.etfD === "number" ? `${r.etfD < 0 ? "−" : ""}$${big(Math.abs(r.etfD))}` : DASH]);
     }
     const vp = !intra && typeof r.t === "number" ? band.byDay.get(dayOfT(r.t as number)) : undefined;
-    if (vp && vp.code != null) lines.push(["Verdict that day (replayed)", vp.code > 0 ? `${verdictWord(boardOfKind(kind), true)} ${vp.code === 2 ? "strong" : "weak"}` : `NOT A BUY${vp.reason ? ` · ${vp.reason}` : ""}`]);
+    if (vp && vp.code != null) lines.push([equity ? "Older uptrend rule that day (not a BUY call)" : "Verdict that day (replayed)", vp.code > 0 ? `${replayWord} ${vp.code === 2 ? "strong" : "weak"}` : `${equity ? "not up" : "NOT A BUY"}${vp.reason ? ` · ${vp.reason}` : ""}`]);
     if (Array.isArray(r.fan80) && typeof r.target === "number") {
       lines.push(["Tested range, 8 in 10", `${num((r.fan80 as number[])[0], digits)} – ${num((r.fan80 as number[])[1], digits)}`]);
       lines.push(["Tested range, 5 in 10", `${num((r.fan50 as number[])[0], digits)} – ${num((r.fan50 as number[])[1], digits)}`]);
@@ -701,7 +703,7 @@ export function PriceChart({
     const when = intra ? `${timeText(r.t, true)} ${zone.label}` : dayLabel(r.t);
     const px = ohlc ? `open ${num(r.o, digits)}, high ${num(r.h, digits)}, low ${num(r.l, digits)}, close ${num(r.c, digits)}` : `close ${num(r.c, digits)}`;
     const vp = !intra ? band.byDay.get(dayOfT(r.t)) : undefined;
-    const verdict = vp?.code != null ? `, verdict ${verdictWord(boardOfKind(kind), vp.code > 0)}` : "";
+    const verdict = vp?.code != null ? `, ${equity ? `older uptrend rule ${vp.code > 0 ? "up" : "not up"}` : `verdict ${verdictWord(boardOfKind(kind), vp.code > 0)}`}` : "";
     return `${when}: ${px}, ${r.noPrev ? `no day change: no bar for ${r.noPrev}` : `change ${pctTxt(r.chg, 2)}`}${vol && r.v != null ? `, volume ${big(r.v)}` : ""}${verdict}.`;
   };
 
@@ -816,8 +818,8 @@ export function PriceChart({
           </button>
         )}
         {!intra && (
-          <button type="button" onClick={() => setShowVerdict((v) => !v)} aria-pressed={showVerdict} className={chipClass(showVerdict)} title="The BUY / NOT A BUY verdict replayed on each day: a band along the foot of the chart">
-            BUY history
+          <button type="button" onClick={() => setShowVerdict((v) => !v)} aria-pressed={showVerdict} className={chipClass(showVerdict)} title={equity ? "The older uptrend rule replayed on each day: a band along the foot of the chart. Not a BUY call." : "The BUY / NOT A BUY verdict replayed on each day: a band along the foot of the chart"}>
+            {equity ? "Uptrend history" : "BUY history"}
           </button>
         )}
         {benchBars && !intra && (
@@ -928,7 +930,7 @@ export function PriceChart({
         {showRel && rel ? ` · dashed purple: price relative to ${benchName ?? "the benchmark"}, started level with the price (rising means it did better)` : ""}
         {catRows.length ? ` · flags on the date axis: ${catRows.length} catalyst${catRows.length === 1 ? "" : "s"} in this window (a letter is the layer, a number several at one place; hover or tap for what happened; context, not signals)` : ""}
         {onlySessions ? " · the price is dimmed except on days with a switched-on catalyst" : ""}
-        {!intra && showVerdict && band.runs.length ? ` · band along the foot: the BUY / NOT A BUY verdict replayed on each day (green BUY, grey NOT A BUY, red NOT A BUY on a sell reading; a triangle where it changed${band.changes.length > 40 ? `, left out here: ${band.changes.length} changes in this window` : ""})` : ""}
+        {!intra && showVerdict && band.runs.length ? ` · band along the foot: ${equity ? "the older uptrend rule replayed on each day (green up, grey not up, red a sell reading" : "the BUY / NOT A BUY verdict replayed on each day (green BUY, grey NOT A BUY, red NOT A BUY on a sell reading"}; a triangle where it changed${band.changes.length > 40 ? `, left out here: ${band.changes.length} changes in this window` : ""})` : ""}
         {liqMark ? ` · triangle on the last bar: forced closes on OKX in the last ${liqMark.minutes} minutes (red down: longs closed more, green up: shorts)` : ""}
         {candles && ohlc && !drawCandles ? (rows.length > 400 ? " · candles from 1Y and shorter windows" : " · a line here: candles need 4 px a bar, and this window is too narrow for them") : ""}. {intra ? "Last" : "Last close"} {num(newest?.c ?? last?.c, digits)}{intra && newest && newest.s && newest.s !== "regular" && !showExt ? ` (${SESSION_NAME[newest.s].toLowerCase()}, not drawn: "Extended hours" shows it)` : ""}
         {intra
@@ -937,7 +939,7 @@ export function PriceChart({
       </p>
       {!intra && showVerdict && band.runs.length > 0 && (
         <p className="mt-1 text-xs text-muted" data-verdict-history="">
-          BUY history in this window: {historyLine({ points: band.points, runs: band.runs, changes: band.changes }, verdictWord(boardOfKind(kind), true)) ?? "the rule could not be read on any day"}{band.pending ? " (still working back through the days…)" : ""}. Each day is the indicator rule (trend, MACD, RSI, strength against SPY) read on that day's closes only, so no day sees a later price; the Signal card's tested board rules are not replayed. {kind === "equity" ? ratingEvidence("stocks-indicator", "buy").line : "Its live record is not judged yet (register 2026-12-14-signals1-indicator-rule-forward)."} This is where it read BUY, not how BUY days turned out.
+          {equity ? "Uptrend history in this window:" : "BUY history in this window:"} {historyLine({ points: band.points, runs: band.runs, changes: band.changes }, replayWord) ?? "the rule could not be read on any day"}{band.pending ? " (still working back through the days…)" : ""}. Each day is the indicator rule (trend, MACD, RSI, strength against SPY) read on that day's closes only, so no day sees a later price; the Signal card's tested board rules are not replayed. {equity ? "A stock's verdict today uses a stricter rule, so a green day here is not a BUY call." : "Its live record is not judged yet (register 2026-12-14-signals1-indicator-rule-forward). This is where it read BUY, not how BUY days turned out."}
         </p>
       )}
       {showFan && fanNote && <p className="mt-1 text-xs text-muted">{fanNote} {SURVIVOR_LIMIT}</p>}

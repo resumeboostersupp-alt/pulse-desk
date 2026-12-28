@@ -126,7 +126,7 @@ export function BuyFlipWatcher() {
         const now: Record<string, "BUY" | "NOT A BUY" | null> = {};
         for (const s of stocks) {
           const sym = s.symbol.toUpperCase();
-          now[sym] = verdictFromAnswer(await ask({ data: { kind: "equity", id: sym } }).catch(() => null), "equity");
+          now[sym] = verdictFromAnswer(await ask({ data: { kind: "equity", id: sym } }).catch(() => null), "equity", sym);
         }
         const { flipped, next } = buyFlips(before.verdicts, now);
         try {

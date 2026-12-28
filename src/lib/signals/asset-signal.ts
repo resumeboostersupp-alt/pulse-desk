@@ -550,9 +550,11 @@ export function strongBuy(f: Facts | null | undefined): boolean {
 /**
  * One number per market for lists and stored views: 2 strong BUY, 1 weak BUY; NOT A BUY as a negative reason code:
  * -1 sell signal, -2 rules disagree, -3 watch, -4 tested rule with no edge, -5 rule not tested yet, -6 no signal,
- * -7 not enough data.
+ * -7 not enough data. -11 to -21 (buys6): a stock the indicator rule reads BUY that the stricter rule the pages show does
+ * not, with the first condition it misses (buys6/shown.ts). They are only ever drawn, never stored in a record.
  */
-export type VerdictCode = 2 | 1 | -1 | -2 | -3 | -4 | -5 | -6 | -7;
+export type MissCode = -11 | -12 | -13 | -14 | -15 | -16 | -17 | -18 | -19 | -20 | -21;
+export type VerdictCode = 2 | 1 | -1 | -2 | -3 | -4 | -5 | -6 | -7 | MissCode;
 export const REASON_WORDS: Record<number, string> = {
   [-1]: "Sell signal",
   [-2]: "rules disagree",
@@ -561,6 +563,17 @@ export const REASON_WORDS: Record<number, string> = {
   [-5]: "rule picked it, not tested yet",
   [-6]: "no signal",
   [-7]: "not enough data",
+  [-11]: "SPY is not above its 200-day average",
+  [-12]: "the uptrend is weak, not strong",
+  [-13]: "under $5 a share",
+  [-14]: "usual daily trading not known",
+  [-15]: "trades under $20M a day",
+  [-16]: "on the likely-laggard list",
+  [-17]: "near its trust cash, not the business",
+  [-18]: "the company's other share class is read instead",
+  [-19]: "under a year of clean closes stored",
+  [-20]: "more than 5% below its 52-week high",
+  [-21]: "stricter check not done for this close yet",
 };
 export const isBuyCode = (v: number | null | undefined): boolean => v === 1 || v === 2;
 

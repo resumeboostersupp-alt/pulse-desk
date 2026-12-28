@@ -92,9 +92,9 @@ const bets = async (cell: "K24" | "P24"): Promise<Past | null> => {
 const IND = "Close over its 50-day over its 200-day average, MACD above its signal, RSI 40 to 70, stronger than SPY over 3 months";
 const SAME = "The Signal card's rule; only a 12-month trend rule has a past record";
 export const SOURCES: readonly Src[] = [
-  { id: "signal-card", surface: "Signal card", rule: IND, board: "stocks-indicator", card: "stocks-indicator-buy", forward: "2026-12-14-signals1-indicator-rule-forward", judgedBy: "2027-06-30", past: signalCard },
-  { id: "signal-card-strong", surface: "Signal card, STRONG BUY", rule: "The same five by a margin", board: "stocks-indicator", card: null, forward: "2026-12-14-signals1-indicator-rule-forward", judgedBy: "2027-06-30", past: () => learn8("Signal card STRONG BUY") },
-  { id: "every-stock", surface: "Every stock", rule: "The Signal card's rule on any US listing", board: "stocks-wide", card: "stocks-wide-buy", forward: "2026-12-20-screener2-wide-indicator-forward", judgedBy: "2027-06-30", past: signalCard },
+  { id: "signal-card", surface: "Signal card, older rule", rule: IND, board: "stocks-indicator", card: "stocks-indicator-buy", forward: "2026-12-14-signals1-indicator-rule-forward", judgedBy: "2027-06-30", past: signalCard },
+  { id: "signal-card-strong", surface: "Signal card STRONG BUY, older rule", rule: "The same five by a margin", board: "stocks-indicator", card: null, forward: "2026-12-14-signals1-indicator-rule-forward", judgedBy: "2027-06-30", past: () => learn8("Signal card STRONG BUY") },
+  { id: "every-stock", surface: "Every stock, older rule", rule: "The Signal card's rule on any US listing", board: "stocks-wide", card: "stocks-wide-buy", forward: "2026-12-20-screener2-wide-indicator-forward", judgedBy: "2027-06-30", past: signalCard },
   { id: "best-buys", surface: "Best buys", rule: "Every stock's BUYs, ordered by how many readings agree", board: "stocks-best", card: "stocks-best", forward: "2026-12-21-screener4-best-buys-forward", judgedBy: "2027-06-30", whyNoPast: "its readings (value, insiders) have no dated history; its pool is the Signal card's BUY" },
   { id: "formula", surface: "Best buys, the formula's top ten", rule: "Model chance rank plus STRONG BUY, likely laggards out", board: "stocks-best", card: "stocks-formula", forward: "2026-12-20-learn5-best-buy-formula", judgedBy: "2027-09-30", past: async () => {
     const { learn8Ties } = await import("../learn/learn8-arms.ts");
@@ -121,8 +121,8 @@ export const SOURCES: readonly Src[] = [
   { id: "coins", surface: "Coins", rule: SAME, board: "crypto", card: "assets-crypto-buy", forward: "2026-12-14-signals1-indicator-rule-forward", judgedBy: null, past: () => trend("crypto") },
   { id: "futures", surface: "Futures", rule: SAME, board: "futures", card: "assets-futures-buy", forward: "2026-12-14-signals1-indicator-rule-forward", judgedBy: null, past: () => trend("commodity") },
   { id: "fx", surface: "FX", rule: SAME, board: "fx", card: "assets-fx-buy", forward: "2026-12-14-signals1-indicator-rule-forward", judgedBy: null, past: () => trend("fx") },
-  { id: "kalshi", surface: "Kalshi BUY YES / BUY NO", rule: "Stance on the first quote seen a day before close", board: "kalshi", card: "bets-kalshi-history", forward: "2026-12-14-bets5-verdict-forward", judgedBy: "2027-06-30", past: () => bets("K24") },
-  { id: "polymarket", surface: "Polymarket BUY YES / BUY NO", rule: "Stance on the first quote seen a day before close", board: "polymarket", card: "bets-polymarket-history", forward: "2026-12-14-bets5-verdict-forward", judgedBy: "2027-06-30", past: () => bets("P24") },
+  { id: "kalshi", surface: "Kalshi, history at this price", rule: "Kept for the record, not shown as a BUY: stance on the first quote seen a day before close", board: "kalshi", card: "bets-kalshi-history", forward: "2026-12-14-bets5-verdict-forward", judgedBy: "2027-06-30", past: () => bets("K24") },
+  { id: "polymarket", surface: "Polymarket, history at this price", rule: "Kept for the record, not shown as a BUY: stance on the first quote seen a day before close", board: "polymarket", card: "bets-polymarket-history", forward: "2026-12-14-bets5-verdict-forward", judgedBy: "2027-06-30", past: () => bets("P24") },
   { id: "props", surface: "Props", rule: "Our chance against the price", board: null, card: null, forward: "2026-12-02-props-model-gate", judgedBy: null, whyNoPast: "its exam is sealed until its weeks are played; until then no prop is a BUY" },
 ];
 

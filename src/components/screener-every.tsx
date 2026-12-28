@@ -17,6 +17,9 @@ import { learn8Bases } from "@/lib/learn/learn8-arms";
 import { ruleHistoryShort } from "@/lib/learn/learn8-words";
 import { ReadFailed } from "@/components/ui/states";
 
+/** buys6: an empty list of BUYs says why, plainly. */
+const emptyWords = (p: EveryPage) => (p.strict.buys ? "No stock matches these filters." : p.strict.note.startsWith("No stock") || p.strict.note.startsWith("The ") ? p.strict.note.split(". ")[0] + "." : `No stock met the stricter rule at the ${p.last} close.`);
+
 /** ratings3: the rule's past record beside any stock's (learn8's stored run), in place of "not tested yet". */
 const RULE_PAST = ruleHistoryShort(learn8Bases);
 
@@ -117,7 +120,7 @@ function Row({ row, last, onOpen }: { row: EveryRow; last: string; onOpen: (symb
             )}
             {row.verdict != null && (
               <span className={buy && (thin || trust) ? "grayscale" : ""} title={trust ? TRUST_MARK_WHY : buy && thin ? "A BUY on a thinly traded stock: a small order can move its price a long way, so it is shown muted and ranked under every BUY on a liquid stock." : undefined}>
-                <VerdictBadge size="sm" board="stocks-wide" buy={buy} strength={buy ? (row.verdict === 2 ? "strong" : "weak") : null} reason={buy ? "" : REASON_WORDS[row.verdict] ?? ""} sell={row.verdict === -1} />
+                <VerdictBadge size="sm" board="stocks-wide" older={row.kind !== "stock" && row.kind !== "adr"} buy={buy} strength={buy ? (row.verdict === 2 ? "strong" : "weak") : null} reason={buy ? "" : REASON_WORDS[row.verdict] ?? ""} sell={row.verdict === -1} />
               </span>
             )}
             {trust && <span className="rounded border border-warn/50 px-1 text-warn" title={TRUST_MARK_WHY} data-trust-mark="">{TRUST_MARK}</span>}
@@ -238,7 +241,7 @@ export function EveryStock({ onOpen }: { onOpen: (symbol: string, name: string) 
         </h2>
         {c && (
           <p className="mt-1 text-xs text-muted">
-            {n(c.readToday)} read by the BUY rule that day: {n(c.buyToday)} BUY{c.thinBuyToday ? `, of which ${n(c.thinBuyToday)} trade under $1M a day (shown muted)` : ""}. {n(c.week - c.today)} more closed earlier this week and {n(c.older)} longer ago: they are under &quot;This week&quot; and &quot;Older&quot;, never mixed into the last session.
+            {ok?.strict ? <span data-strict-note="">{n(ok.strict.buys)} stocks read {verdictWord("stocks-wide", true)} at the {ok.last} close ({n(ok.strict.older)} under the older rule). {ok.strict.note}{ok.strict.other ? ` ${n(ok.strict.other)} funds and other listings read up under the older rule, which they keep.` : ""} </span> : null}{n(c.week - c.today)} more closed earlier this week and {n(c.older)} longer ago: they are under &quot;This week&quot; and &quot;Older&quot;, never mixed into the last session.
           </p>
         )}
         {ok?.record && (
@@ -248,7 +251,7 @@ export function EveryStock({ onOpen }: { onOpen: (symbol: string, name: string) 
         )}
         <Fold summary="How this list works" hint="what is in it, how each figure is measured, what BUY means here" className="mt-2" inset>
           <p className="text-xs text-muted">
-            Every US listing (US exchanges and US OTC markets) the site holds a close for: the $1B+ nightly scan, the wider scan of every other listed common stock and ADR, and every listing the whole-universe step prices each session (Yahoo&apos;s daily read; Marketstack in rotation for what Yahoo does not carry{ok?.everySessions ? `, about every ${ok.everySessions} sessions` : ""}). Each row is measured on its own stored closes only, as of its own close: the day move, 5 and 20 sessions, × usual move and 3-month highs and lows with the nightly scan&apos;s arithmetic (64 closes needed), volume × usual (20 sessions of stored volume), and BUY / NOT A BUY with the Signal card&apos;s rule (210 closes and SPY&apos;s 3 months needed). A stock outside the $1B+ scan is read with the same rule; its live record is judged by {INDICATOR_JUDGED_BY}{RULE_PAST ? `, and ${RULE_PAST}` : ""}. A row that cannot be measured says why. Dollars a day is the median of the stored sessions&apos; close × volume (one session until five are stored); under $1M a day is marked thin, and a BUY there is shown muted and ranked below every BUY on a liquid stock: a small order can move such a price a long way. Size is the company value from the site&apos;s two stock lists ($1B+ and $100M+) when they were built; a listing on neither is under &quot;Under $100M or not known&quot;. Not advice.
+            Every US listing (US exchanges and US OTC markets) the site holds a close for: the $1B+ nightly scan, the wider scan of every other listed common stock and ADR, and every listing the whole-universe step prices each session (Yahoo&apos;s daily read; Marketstack in rotation for what Yahoo does not carry{ok?.everySessions ? `, about every ${ok.everySessions} sessions` : ""}). Each row is measured on its own stored closes only, as of its own close: the day move, 5 and 20 sessions, × usual move and 3-month highs and lows with the nightly scan&apos;s arithmetic (64 closes needed), volume × usual (20 sessions of stored volume), and BUY / NOT A BUY with the Signal card&apos;s rule (210 closes and SPY&apos;s 3 months needed). A stock or ADR that rule reads up is called {verdictWord("stocks-wide", true)} only when it also meets the stricter rule above; the others say which condition they miss. The older rule&apos;s live record keeps running and is judged by {INDICATOR_JUDGED_BY}{RULE_PAST ? `; ${RULE_PAST}` : ""}. A row that cannot be measured says why. Dollars a day is the median of the stored sessions&apos; close × volume (one session until five are stored); under $1M a day is marked thin, and a BUY there is shown muted and ranked below every BUY on a liquid stock: a small order can move such a price a long way. Size is the company value from the site&apos;s two stock lists ($1B+ and $100M+) when they were built; a listing on neither is under &quot;Under $100M or not known&quot;. Not advice.
           </p>
           {c?.columns && (
             <p className="mt-2 text-xs text-muted" data-every-columns>
@@ -279,7 +282,7 @@ export function EveryStock({ onOpen }: { onOpen: (symbol: string, name: string) 
           <Select label="Size" value={f.band} onChange={(v) => set({ band: v })} options={[["", "Every size"], ...(Object.entries(BAND_LABEL) as Array<[EveryQuery["band"], string]>)]} />
           <Select label="Exchange" value={f.exchange} onChange={(v) => set({ exchange: v })} options={[["", "Every exchange"], ["nyse", "NYSE"], ["nasdaq", "Nasdaq"], ["american", "NYSE American"], ["arca", "NYSE Arca"], ["cboe", "Cboe"], ["otc", "OTC"], ["other", "Other US"]]} />
           <Select label="Type" value={f.kind} onChange={(v) => set({ kind: v })} options={[["", "Stocks and ADRs"], ["stock", "Stocks"], ["adr", "ADRs"], ["fund", "Funds"], ["other", "Preferreds, warrants, units"], ["all", "Everything listed"]]} />
-          <Select label="Rating" value={f.reading} onChange={(v) => set({ reading: v })} options={[["", "Any rating"], ["yes", "Has a rating"], ["buy", `${verdictWord("stocks-wide", true)} only`], ["strong", `${verdictWord("stocks-wide", true)}, strong`], ["weak", `${verdictWord("stocks-wide", true)}, weak`], ["watch", "Watch"], ["notbuy", "NOT A BUY"], ["sell", "Sell reading"]]} />
+          <Select label="Rating" value={f.reading} onChange={(v) => set({ reading: v })} options={[["", "Any rating"], ["yes", "Has a rating"], ["buy", `${verdictWord("stocks-wide", true)} only`], ["watch", "Watch"], ["notbuy", "NOT A BUY"], ["sell", "Sell reading"]]} />
           <Select label="Record" value={f.record} onChange={(v) => set({ record: v })} options={[["", "Any record"], ["record", "Under a forward test"], ["outside", "Not judged by a test"]]} />
           <Select label="Sector" value={f.sector} onChange={(v) => set({ sector: v })} options={[["", "Every sector"], ...Object.entries(c?.bySector ?? {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, `${k} (${n(v)})`] as [string, string])]} />
           <Select<FlagId> label="Shows" value={f.flag} onChange={(v) => set({ flag: v })} options={[["", "Anything"], ["high52", "New 52-week high"], ["volume", `Volume ${UNUSUAL_VOLUME}× usual or more`], ["earnings", `Earnings in ${EARNINGS_SOON_DAYS} days`], ["insider", "Insider buying (90 days)"]]} />
@@ -297,7 +300,7 @@ export function EveryStock({ onOpen }: { onOpen: (symbol: string, name: string) 
       </div>
       {view && "unavailable" in view && <ReadFailed what="The list" detail={view.unavailable} className="px-4 py-4" />}
       {!view && <p className="px-4 py-4 text-sm text-muted">Loading every stock…</p>}
-      {ok && ok.total === 0 && <p className="px-4 py-4 text-sm text-muted">{c ? "No stock matches these filters." : "The list is not built yet: it is built after the next whole-universe pass."}</p>}
+      {ok && ok.total === 0 && <p className="px-4 py-4 text-sm text-muted">{c ? (f.reading === "buy" && ok.strict ? emptyWords(ok) : "No stock matches these filters.") : "The list is not built yet: it is built after the next whole-universe pass."}</p>}
       {ok && ok.rows.length > 0 && (
         <>
           <p className="px-4 pt-2 text-xs text-muted">

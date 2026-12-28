@@ -13,23 +13,23 @@ import { Range52Cell, useRange52 } from "@/components/ui/range52-cell";
 import type { Range52For } from "@/lib/range52.functions";
 import type { EarningsFor } from "@/lib/next-earnings.functions";
 import { useServerFn } from "@tanstack/react-start";
-import { loadValue, loadValueForSymbol, type PastTest, type ValueFor, type ValuePrevious, type ValueListRow, type ValueLoad, type ValueQuery, type Verdict } from "@/lib/value/value.functions";
-import { CAP_BANDS, CONTEXT_EMPTY, DEFAULT_QUERY, NEAR_BANDS, PRICE_BANDS, SOURCES, insiderEmpty, rankMove, shortWhy, sparseHidden, type ColumnKey } from "@/lib/value/view";
+import { loadValue, loadValueForSymbol, type PastTest, type ValueFor, type ValuePrevious, type ValueListRow, type ValueLoad, type ValueQuery } from "@/lib/value/value.functions";
+import { CAP_BANDS, CONTEXT_EMPTY, DEFAULT_QUERY, NEAR_BANDS, PRICE_BANDS, SOURCES, checkLine, insiderEmpty, rankMove, shortWhy, sparseHidden, type ColumnKey } from "@/lib/value/view";
 import { METHOD_WORDS, VALUE_ID, YIELD_KEYS, YIELD_WORDS, type Fig } from "@/lib/value/score";
 import { marketHref } from "@/lib/market-address";
 import { signedMinus } from "@/lib/signed-text";
-import { ratingWords, verdictNote, verdictWord } from "@/lib/rating-words";
-import { ratingEvidence, valueCoverageClause } from "@/lib/rating-evidence";
+import { ratingWords } from "@/lib/rating-words";
+import { valueCoverageClause } from "@/lib/rating-evidence";
 import { lineageNote } from "@/lib/lineage";
 import { SessionAsOf } from "@/components/ui/session-as-of";
 import { UntestedTag } from "@/components/uiux9/untested-tag";
+import type { ShownWord } from "@/lib/buys6/shown-views";
 import { quietUntested } from "@/lib/uiux9/lead";
 
-// tabs20 item 1 (learn5 hand-over): the value score's top fifth reads plain BUY only once its own forward record passes
-// (rating-words.ts, board stocks-value); until then "LEANS UP", "not a proven edge".
-const VALUE_WORDS = ratingWords("stocks-value", "buy");
-
-const NOT_TESTED = `Not tested yet: the score and the BUY / NOT A BUY verdict have a forward record (${VALUE_ID}) judged on 2028-06-30 or at 18 monthly lists. Ranked cheap on these measures; not an order and not advice.`;
+// buys6: the BUY word is the stricter stock rule's; the value score's own verdict is shown as a value check.
+const BUY_WORDS = ratingWords("stocks-indicator", "buy");
+const UNREAD: ShownWord = { buy: false, reason: "not checked yet", line: "Not a BUY: not checked against the stricter rule yet." };
+const NOT_TESTED = `Not tested yet: the score and its value check have a forward record (${VALUE_ID}) judged on 2028-06-30 or at 18 monthly lists. Ranked cheap on these measures; not an order and not advice.`;
 /** The one small test line: "not tested yet" until the forward test is judged, then its verdict (register display rule). */
 const testLine = (t: { due: boolean; headline: string } | null | undefined) => (t?.due ? `${t.headline} (${VALUE_ID}). Ranked cheap on these measures; not an order and not advice.` : NOT_TESTED);
 const n0 = (x: number) => x.toLocaleString("en-US");
@@ -47,28 +47,26 @@ function F({ f, show, title }: { f: Fig; show: (v: number) => string | null; tit
 }
 const Dash = ({ why }: { why: string }) => <span className="text-muted" title={`No figure: ${why}`}>–</span>;
 
-export function VerdictBadge({ v, big = false }: { v: Verdict; big?: boolean }) {
-  // uiux9 item 2: a buy on the untested value ranking reads quieter (no fill) and carries the one Untested tag; once its
-  // forward record passes (VALUE_WORDS.proven) it keeps the full look. Same verdict and words.
-  const quiet = quietUntested(v.buy, VALUE_WORDS.proven);
+/** buys6: the BUY word is the same as on every page (buys6/shown.ts). */
+export function VerdictBadge({ v }: { v: ShownWord }) {
+  const quiet = quietUntested(v.buy, BUY_WORDS.proven);
   return (
     <span className="inline-flex flex-col">
       <span
         data-testid="value-verdict"
-        title={v.buy ? `${v.line} ${ratingEvidence("stocks-value", "buy").line}` : v.line}
+        title={v.line}
         data-evidence={v.buy ? "" : undefined}
-        data-proven={v.buy ? (VALUE_WORDS.proven ? "1" : "0") : undefined}
+        data-proven={v.buy ? (BUY_WORDS.proven ? "1" : "0") : undefined}
         data-quiet={quiet ? "untested" : undefined}
-        className={`inline-flex w-fit items-center gap-1 rounded-md border px-2 py-0.5 ${quiet ? "font-medium" : "font-semibold"} ${big ? "text-sm" : "text-xs"} ${v.buy ? (quiet ? "border-up/40 text-up" : "border-up/50 bg-up/10 text-up") : "border-border text-muted"}`}
+        className={`inline-flex w-fit items-center gap-1 rounded-md border px-2 py-0.5 text-xs ${quiet ? "font-medium" : "font-semibold"} ${v.buy ? (quiet ? "border-up/40 text-up" : "border-up/50 bg-up/10 text-up") : "border-border text-muted"}`}
       >
         <span aria-hidden="true">{v.buy ? "▲" : "○"}</span>
-        {v.buy ? VALUE_WORDS.word : "NOT A BUY"}
+        {v.buy ? BUY_WORDS.word : "NOT A BUY"}
       </span>
-      {quiet ? <UntestedTag big={big} /> : null}
+      {quiet ? <UntestedTag /> : null}
     </span>
   );
 }
-const reasonText = (v: Verdict) => (v.buy ? `top fifth, quality passes${VALUE_WORDS.note ? `; ${VALUE_WORDS.note}` : ""}` : v.reason);
 
 function tierCell(r: ValueListRow) {
   const label = r.quality.tier === "passes" ? "quality passes" : r.quality.tier === "trap" ? "value trap risk" : "quality unclear";
@@ -102,12 +100,12 @@ function RankMove({ r }: { r: ValueListRow }) {
   return (
     <span title={m.title}>
       {m.move === 0 ? <span className="text-muted">same</span> : m.move > 0 ? `▲ ${n0(m.move)}` : `▼ ${n0(-m.move)}`}
-      {m.turned && <span className="block text-[11px] text-muted">{m.turned === "buy" ? `new ${VALUE_WORDS.word}` : `was ${VALUE_WORDS.word}`}</span>}
+      {m.turned && <span className="block text-[11px] text-muted">{m.turned === "buy" ? "now passes the value check" : "passed the value check before"}</span>}
     </span>
   );
 }
 const COLS: Col[] = [
-  { key: "verdict", group: "", label: "Verdict", title: `${VALUE_WORDS.word}: in the top fifth of the list, quality passes and no Sell signal. Otherwise NOT A BUY with the reason. ${VALUE_WORDS.proven ? "" : "Not a proven edge: its forward record is still running."}`, cell: (r) => <span className="flex flex-col gap-0.5"><VerdictBadge v={r.verdict} /><span className="text-[11px] text-muted" title={r.verdict.line}>{reasonText(r.verdict)}</span></span> },
+  { key: "verdict", group: "", label: "Verdict", title: `${BUY_WORDS.word}: the stock meets the stricter rule every page uses. The value check under it (top fifth of the list, quality passes, no Sell signal) is a separate, untested reading.`, cell: (r) => <span className="flex flex-col gap-0.5"><VerdictBadge v={r.shown ?? UNREAD} /><span className="text-[11px] text-muted">{(r.shown ?? UNREAD).reason}</span><span className="text-[11px] text-muted" title={`Value check ${checkLine(r.verdict)}`} data-value-check="">{r.verdict.buy ? <span className="text-up">value check met</span> : `value check: ${r.verdict.reason}`}</span></span> },
   { key: "rank", group: "", label: "#", title: "The list's own order: quality passes, then unclear, then value trap risk; within each, value score high to low", cell: (r) => r.rank },
   { key: null, group: "", label: "Since last list", title: "Places moved up or down the list since the previous session's list; a change of quality tier moves a stock as well as its score", cell: (r) => <RankMove r={r} /> },
   { key: null, group: "", label: "Stock", title: "Opens the stock's page", cell: (r) => <a className="font-medium hover:underline" href={marketHref(r.s, "equity")} title={r.n}>{r.s}<span className="ml-1 hidden font-normal text-muted xl:inline">{r.n.slice(0, 24)}</span></a> },
@@ -133,7 +131,6 @@ const COLS: Col[] = [
   { key: "accruals", group: "Quality", label: "Accruals", title: "Net income less operating cash flow, over assets (lower is better)", cell: (r) => <F f={r.quality.accruals} show={(v) => pc(v)} title={secTitle(r, "Accruals")} /> },
   { key: "dilution3y", group: "Quality", label: "3-yr dilution", title: "Change in the share count over about three years", cell: (r) => <F f={r.quality.dilution3y} show={(v) => sgn(v)} title={secTitle(r, "Share count change, three years")} /> },
   { key: null, group: "Quality", label: "Quality", title: "Quality passes, unclear or value trap risk", cell: tierCell },
-  { key: null, group: "Momentum", label: "Signal", title: "The Signal card's own verdict and reading on the session (signals1)", cell: (r) => (r.signalVerdict ? <span className={r.signalVerdict.buy ? "text-up" : r.signalVerdict.code === -1 ? "text-down" : "text-muted"} title={`Signal card: ${verdictWord("stocks-indicator", r.signalVerdict.buy)}${r.signalVerdict.reason ? ` (${r.signalVerdict.reason})` : ""}; source: ${SOURCES.signal}.${verdictNote("stocks-indicator") ? ` Not a proven edge: ${ratingWords("stocks-indicator", "buy").why}.` : ""}`}>{verdictWord("stocks-indicator", r.signalVerdict.buy)}{r.signalVerdict.reason ? <span className="ml-1 text-[11px] text-muted">{r.signalVerdict.reason}</span> : null}</span> : r.signal ? <span className={r.signal === "buy" ? "text-up" : r.signal === "sell" ? "text-down" : "text-muted"} title={`Source: ${SOURCES.signal}`}>{r.signal === "buy" ? "Buy signal" : r.signal === "sell" ? "Sell signal" : r.signal === "watch" ? "Watch" : "No signal"}</span> : <span className="text-muted" title={`No figure: ${CONTEXT_EMPTY.signal.why}`}>{CONTEXT_EMPTY.signal.text}</span>) },
   { key: "targetGap", group: "Context", label: "Target", title: "Analysts' mean price target against the close", cell: (r) => (r.ctx.target ? <span title={`Mean target $${r.ctx.target.mean.toFixed(2)}${r.ctx.target.analysts ? ` from ${r.ctx.target.analysts} analysts` : ""}, read ${r.ctx.target.day}; source: ${SOURCES.target}`}>{sgn(r.ctx.target.gap, 0)}</span> : <Dash why={r.ctx.targetWhy ?? "no target stored"} />) },
   { key: "insiderNet", group: "Context", label: "Insiders 90d", title: "Open-market buys less sales by insiders, last 90 days", cell: (r) => (r.ctx.insider ? <span className={r.ctx.insider.bought > r.ctx.insider.sold ? "text-up" : r.ctx.insider.sold > r.ctx.insider.bought ? "text-down" : ""} title={`${r.ctx.insider.buys} buys (${usd(r.ctx.insider.bought)}), ${r.ctx.insider.sells} sales (${usd(r.ctx.insider.sold)}); last ${r.ctx.insider.last}; source: ${SOURCES.insider}`}>{r.ctx.insider.bought >= r.ctx.insider.sold ? "+" : "−"}{usd(Math.abs(r.ctx.insider.bought - r.ctx.insider.sold))}</span> : <span className="text-muted" title={`No figure: ${insiderEmpty(r.ctx.insiderRead).why}`}>{insiderEmpty(r.ctx.insiderRead).text}</span>) },
   { key: "senateNet", group: "Context", label: "Senate 1y", title: "Senators' reported buys less sales, last 365 days", cell: (r) => (r.ctx.senate ? <span title={`${r.ctx.senate.buys} buys (${usd(r.ctx.senate.boughtLo)}–${usd(r.ctx.senate.boughtHi)}), ${r.ctx.senate.sells} sales; last ${r.ctx.senate.last}; source: ${SOURCES.senate}`}>{r.ctx.senate.buys}/{r.ctx.senate.sells}</span> : <span className="text-muted" title="No senator reported a trade in this stock in the last 365 days (the Senate's own disclosure record, read in full).">no trades</span>) },
@@ -174,7 +171,7 @@ export function UndervaluedTab() {
   // tabs30: worked out in the same render as the list (it was set one effect later, so for one frame the lead's held
   // place was let go and taken back: 0.136 of layout shift wide, 0.152 on a phone, in both tabs29 live checks).
   const p0 = q === DEFAULT_QUERY ? load?.page : null;
-  const fresh = p0?.meta ? valueLead(p0.rows[0] ?? null, { count: p0.meta.buys, word: VALUE_WORDS.word }, p0.meta.ranked, p0.meta.day) : null;
+  const fresh = p0?.meta ? valueLead(p0.rows[0] ?? null, { count: p0.strict?.buys ?? 0, word: BUY_WORDS.word }, p0.meta.ranked, p0.meta.day) : null;
   const [keptLead, setKeptLead] = useState<string | null>(null);
   useEffect(() => {
     if (fresh) setKeptLead(fresh);
@@ -195,7 +192,7 @@ export function UndervaluedTab() {
     <div className="space-y-3" data-testid="undervalued-tab">
       <TabLead text={lead} hold={load === undefined || lead != null} />
       <p className="text-sm">
-        Every US-listed stock the site has enough stored figures for, ranked by one value score, with one verdict per row: <span className="font-semibold text-up">{VALUE_WORDS.word}</span> or <span className="font-semibold">NOT A BUY</span> and why. {VALUE_WORDS.proven ? "A BUY" : "It leans up (not a proven edge) for"} a stock in the top fifth of the list whose quality passes and whose indicator rule does not read Sell.
+        Every US-listed stock the site has enough stored figures for, ranked by one value score. <span className="font-semibold">Value check met</span> means the top fifth of the list, quality passes and no Sell signal; it is not a BUY by itself. <span data-strict-note="">{page?.strict?.note}</span>
       </p>
       <p className="text-[11px] text-muted" data-testid="value-not-tested">{testLine(page?.test)}</p>
       {/* tabs25: these lines landed over the filters (152 px on a phone, 0.28 of layout shift); their place is kept. */}
@@ -203,7 +200,7 @@ export function UndervaluedTab() {
       {meta && (
         <p className="min-h-[8.75rem] text-xs text-muted sm:min-h-[3.75rem]" data-testid="value-asof" data-lineage="value-score" title={lineageNote("value-score", { readAt: meta.at })}>
           <SessionAsOf day={meta.day} className="mr-1" />
-          Prices are the {meta.day} close. {n0(meta.ranked)} stocks ranked of {n0(meta.listed)} listed with a close ({n0(meta.buys)} {VALUE_WORDS.word}; {n0(meta.tiers.passes)} quality passes, {n0(meta.tiers.unclear)} unclear, {n0(meta.tiers.trap)} value trap risk). {valueCoverageClause(meta.tiers.passes, meta.ranked)} SEC figures read between {meta.oldestSec?.slice(0, 10) ?? "–"} and {meta.newestSec?.slice(0, 10) ?? "–"}; own-history percentiles for {n0(meta.coverage.ownHistory)}; Signal reading {meta.signalDay === meta.day ? `for ${n0(meta.coverage.signal)}` : `for the ${meta.day} close is not in yet (${meta.signalDay ? `the newest is the ${meta.signalDay} one` : "none is stored"}), so no tilt`}. Built {meta.at.slice(0, 16).replace("T", " ")} UTC.
+          Prices are the {meta.day} close. {n0(meta.ranked)} stocks ranked of {n0(meta.listed)} listed with a close ({n0(page?.strict?.buys ?? 0)} {BUY_WORDS.word}; {n0(meta.buys)} meet the value check; {n0(meta.tiers.passes)} quality passes, {n0(meta.tiers.unclear)} unclear, {n0(meta.tiers.trap)} value trap risk). {valueCoverageClause(meta.tiers.passes, meta.ranked)} SEC figures read between {meta.oldestSec?.slice(0, 10) ?? "–"} and {meta.newestSec?.slice(0, 10) ?? "–"}; own-history percentiles for {n0(meta.coverage.ownHistory)}; Signal reading {meta.signalDay === meta.day ? `for ${n0(meta.coverage.signal)}` : `for the ${meta.day} close is not in yet (${meta.signalDay ? `the newest is the ${meta.signalDay} one` : "none is stored"}), so no tilt`}. Built {meta.at.slice(0, 16).replace("T", " ")} UTC.
           {meta.reasons.length > 0 && <span title={meta.reasons.map(([w, n]) => `${n0(n)}: ${w}`).join("\n")}> {n0(meta.notRanked)} not ranked (hover for why).</span>}
         </p>
       )}
@@ -226,7 +223,7 @@ export function UndervaluedTab() {
           {NEAR_BANDS.map((b) => <option key={b.key} value={b.key}>{b.label}</option>)}
         </select>
         <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={q.quality} onChange={(e) => set({ quality: e.target.checked })} />Quality passes</label>
-        <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={q.buy} onChange={(e) => set({ buy: e.target.checked })} />Signal is Buy</label>
+        <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={q.buy} onChange={(e) => set({ buy: e.target.checked })} />Value check met</label>
         <input className={sel} placeholder="Find a stock" aria-label="Find a stock" value={q.search} onChange={(e) => set({ search: e.target.value.toUpperCase().slice(0, 30) })} />
       </div>
       {load === undefined && <p className="min-h-[100dvh] text-sm text-muted">Loading…</p>}
@@ -256,11 +253,11 @@ export function UndervaluedTab() {
               </thead>
               <tbody>
                 {page.rows.map((r) => (
-                  <tr key={r.s} className={`border-t border-border ${r.verdict.buy ? "bg-up/5" : ""}`}>
+                  <tr key={r.s} className={`border-t border-border ${r.shown?.buy ? "bg-up/5" : ""}`}>
                     {cols.map((c, i) => <td key={i} className="whitespace-nowrap px-2 py-1.5 tabular-nums">{c.cell(r)}</td>)}
                   </tr>
                 ))}
-                {!page.rows.length && <tr><td colSpan={cols.length} className="p-4 text-center text-muted">No stock on the list matches these filters.</td></tr>}
+                {!page.rows.length && <tr><td colSpan={cols.length} className="p-4 text-center text-muted">{q.buys && !page.strict?.buys ? page.strict?.empty : "No stock on the list matches these filters."}</td></tr>}
               </tbody>
             </table>
           </div>
@@ -275,10 +272,10 @@ export function UndervaluedTab() {
         </>
       )}
       <details className="rounded-lg border border-border bg-surface p-3 text-xs" open={false}>
-        <summary className="cursor-pointer font-medium">How the value score and the verdict are worked out</summary>
+        <summary className="cursor-pointer font-medium">How the value score and the value check are worked out</summary>
         <ol className="mt-2 list-decimal space-y-1 pl-4">
           {METHOD_WORDS.map((w, i) => <li key={i}>{w}</li>)}
-          <li>Verdict: {VALUE_WORDS.word} when the stock is in the top fifth of the list (the same names the forward record grades), its quality passes and the indicator rule does not read Sell signal. Otherwise NOT A BUY, with the first reason that applies: value trap risk, quality unclear, sell signal, not cheap enough. A stock that cannot be ranked reads NOT A BUY: missing data.</li>
+          <li>Value check: met when the stock is in the top fifth of the list (the same names the forward record grades), its quality passes and the indicator rule does not read Sell signal. Otherwise the first reason that applies: value trap risk, quality unclear, sell signal, not cheap enough.</li>
         </ol>
         <p className="mt-2 text-muted">Forward P/E, PEG and dividend yield are shown but not scored. Analysts&apos; forecasts and targets were last read on 2026-12-08 (Nasdaq refused the site after that), so each shows its date. * beside a valuation: no own-history percentile (fewer than three past year ends on file).</p>
       </details>
@@ -303,9 +300,8 @@ export function ValueBlock({ symbol }: { symbol: string }) {
   return (
     <section className="rounded-xl border border-border bg-surface p-3 text-sm" data-testid="value-block" aria-label="Value">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-semibold">Value</span>
-        <VerdictBadge v={v.verdict} big />
-        <span className="text-xs">{v.verdict.line}</span>
+        <span className="font-semibold">Value check</span>
+        <span className="text-xs" data-value-check="">{checkLine(v.verdict)}</span>
       </div>
       {r ? (
         <p className="mt-1 text-xs text-muted">

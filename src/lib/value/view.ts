@@ -38,7 +38,7 @@ export function signalVerdictOf(code: number | null | undefined): SignalVerdict 
   const buy = isBuyCode(code);
   return { code, buy, word: buy ? "BUY" : "NOT A BUY", reason: buy ? (code === 2 ? "strong" : "weak") : (REASON_WORDS[code] ?? "") };
 }
-export type ValueListRow = ValueRow & { rank: number; fund: string | null; ctx: ValueContext; verdict: Verdict; signalVerdict?: SignalVerdict | null };
+export type ValueListRow = ValueRow & { rank: number; fund: string | null; ctx: ValueContext; verdict: Verdict; signalVerdict?: SignalVerdict | null; /** buys6: the BUY word the page shows (the stricter rule, buys6/shown.ts), added as the page is read; `verdict` is the value check. */ shown?: { buy: boolean; reason: string; line: string } };
 
 // ------------------------------------------------------------------------------------------------ BUY or NOT A BUY
 
@@ -71,6 +71,8 @@ export function valueVerdict(r: Pick<ValueRow, "quality" | "signal" | "score">, 
   const w = ratingWords("stocks-value", "buy");
   return { buy: true, reason: "buy", line: `${w.proven ? "Buy" : w.phrase.charAt(0).toUpperCase() + w.phrase.slice(1)}: ranked ${rank} of ${n} (top fifth), quality passes${r.signal === "buy" ? ", indicator rule reads Buy" : r.signal == null && card == null ? ", and the Signal card has no reading of it" : ", no sell signal"}. Value score ${r.score}.` };
 }
+/** buys6: the value check in words, for a line that is not a BUY call ("met: ranked 12 of 2,900 (top fifth), quality passes"). */
+export const checkLine = (v: Pick<Verdict, "buy" | "line">): string => `${v.buy ? "met" : "not met"}: ${v.line.replace(/^[^:]*:\s*/, "")}`;
 export const verdictMissing = (why: string): Verdict => ({ buy: false, reason: "missing data", line: `Not a buy: missing data (${why}).` });
 
 export const SOURCES = {
@@ -291,8 +293,8 @@ export function filterRows(rows: readonly ValueListRow[], q: ValueQuery): { tota
     (!cap || (r.marketValue >= cap.lo && r.marketValue < cap.hi)) &&
     (!price || (r.close >= price.lo && r.close < price.hi)) &&
     (!q.quality || r.quality.tier === "passes") &&
-    (!q.buy || r.signal === "buy") &&
-    (!q.buys || r.verdict.buy) &&
+    (!q.buy || r.verdict.buy) &&
+    (!q.buys || !!r.shown?.buy) &&
     (!q.search || r.s.includes(q.search) || r.n.toUpperCase().includes(q.search)));
   const get = COLUMNS[q.sort];
   const sign = q.dir === "asc" ? 1 : -1;
@@ -368,5 +370,5 @@ export function rankMove(r: { s: string; rank: number; verdict: { buy: boolean }
   const was = prev.at[r.s];
   if (!was) return { move: null, turned: null, title: `Not ranked on the ${prev.day} list` };
   const turned = r.verdict.buy === (was[1] === 1) ? null : r.verdict.buy ? "buy" : "off";
-  return { move: was[0] - r.rank, turned, title: `Ranked ${was[0]} of ${prev.of} on the ${prev.day} list, ${r.rank} now${turned === "buy" ? "; it did not pass the buy rule then" : turned === "off" ? "; it passed the buy rule then" : ""}` };
+  return { move: was[0] - r.rank, turned, title: `Ranked ${was[0]} of ${prev.of} on the ${prev.day} list, ${r.rank} now${turned === "buy" ? "; it did not pass the value check then" : turned === "off" ? "; it passed the value check then" : ""}` };
 }
