@@ -13032,7 +13032,7 @@
      "multipleTesting": "No tested claim: m of the whole-register correction is unchanged. The nightly Holm step is part of the description.",
      "display": "None on the site; the nightly self notes and a check route.",
      "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-algo5-missing-input-nightly-read' (descriptive record).",
-     "entered": "2026-12-28 by the algo5 builder, before its code and before any of its figures was computed. Wording corrected 2026-12-28T05:25Z, still before any code or figure: 1,999 shuffles by whole blocks, not 999 by single units."
+     "entered": "2026-12-28 by the algo5 builder, before its code and before any of its figures was computed. Wording corrected 2026-12-28T05:15Z, still before any code or figure: 1,999 shuffles by whole blocks, not 999 by single units."
     },
     {
      "id": "2026-12-28-algo5-stock-records-watch-read",
