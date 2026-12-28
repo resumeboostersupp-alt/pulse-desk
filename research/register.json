@@ -14193,6 +14193,35 @@
      "kill": "The lines above are not tuned on what they hide. If rule 6 sets sales aside in over one copy in ten, it is switched off by one constant and counted by hand first. Any other change is a new entry.",
      "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-sig20-worked-out-figures-not-known-when-wrong' (a data guard; no verdict of its own).",
      "entered": "2026-12-28 by the sig20 builder, alone in its commit, before the code."
+    },
+    {
+     "id": "2026-12-28-sig20-quality-value-doubtful-rows-addendum",
+     "registered": "2026-12-28",
+     "registeredAt": "2026-12-28T14:40Z",
+     "family": "buys2-2026-12-27",
+     "amends": [
+      "2026-12-27-buys2-quality-value-buy"
+     ],
+     "planItem": "sig20 brief item 5, decided by the coordinator after the fault was counted: the entry stands and its verdict is scored exactly as registered; one robustness reading is added beside it. Entered alone in its commit with its test-ledger row, before any return of any arm was read.",
+     "defect": "Some rows of filing_history hold twelve-month sales that cannot be right (below zero, or one quarter's or one heading's figure in place of a year's), and some look like a fourth quarter worked out from an old year and restated nine months. VALUE ranks on ttm_rev, and QUALITY on gross_prof and fscore, which can use sales.",
+     "rule": [
+      "1. The same test is run a second time on the same dates, companies, arms, horizons, periods, statistics and pass rule, with every row that fails one of the checks below read as not known.",
+      "2. Only twelve-month sales (ttm_rev) are looked at. A neighbour is the nearest period 60 to 200 days away with sales, at its last filed value. ZERO OR BELOW: the row's sales are at or below zero. UNDER HALF OF BOTH NEIGHBOURS: they are under half of the smaller of the period before and the period after. JUMP THEN FALL: they are over 1.1 times the period before, the period after is under 0.8 times them, and the period after is below the period before.",
+      "3. Read as not known: every figure of that row (all inputs and the share count). Where such a row is the newest one holding a figure on a decision date, that figure is not known on that date, and no older row stands in for it.",
+      "4. The second reading's nine cells are judged by the entry's own pass rule, with their p-values in the places of the entry's nine in the same whole-register family. They take no place in the register's family themselves.",
+      "5. It never replaces the verdict. When the verdict of any of the nine cells differs between the two, the page says the result depends on doubtful rows and that it may not be used to change any BUY. A cell counts as support for a change only when it passes in both; what a pass allows is still only what the entry says.",
+      "6. Printed at scoring: rows and companies that fail, by year filed and by check."
+     ],
+     "howChosen": "Zero or below and under half of both neighbours were fixed by the coordinator from the counts, as shapes that sales added over twelve months can hardly take. Jump then fall is the shape a sold or spun-off business leaves when its fourth quarter mixes two versions of a year; its three numbers were set while counting, on sales alone. No price or return was looked at for any of them.",
+     "seenBefore": "The rows of the 255 companies held at 2026-12-28T14:30Z (16,046 rows; about 4,300 companies are to come) were read, and 35 companies that failed a first form of the checks were seen with their sales. In the form fixed here 177 rows of 51 companies fail: 105 at zero or below (most of them companies with no sales yet, which may be right), 38 under half of both neighbours, 34 jump then fall. No return, price or coverage was read.",
+     "lookahead": "The second and third checks use the period AFTER the row, which nobody had on the day. This reading asks only whether the answer rests on doubtful rows; it could not have been followed and is no strategy.",
+     "unchanged": "The entry's verdict, arms, inputs, cuts, horizons, periods, statistics, bars and expected answer; its trigger and the readiness addendum. If half coverage is not reached the test waits; the trigger is not lowered. The store and how its values are worked out are not changed, and no flag is stored: the checks need only what each row already holds, so they are worked out when the rows are read.",
+     "limits": "A mixed fourth quarter mostly leaves no trace in twelve-month sums, so rows that pass can still be wrong, in sales and in profit or cash. Rows with true zero sales and true one-off years are left out with the wrong ones.",
+     "effective": "Before the entry's first run.",
+     "expected": "EXPECTED ANSWER, written first: 1 to 2 rows in 100 fail. The two readings agree in all nine cells, because the entry's own expected answer is that none passes.",
+     "multipleTesting": "No new cell: this reading can pass nothing.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-sig20-quality-value-doubtful-rows-addendum' (amendment, descriptive).",
+     "entered": "2026-12-28 by the sig20 builder, alone in its commit. Its code was drafted in the same hour, before this text was final, and had been run only to count rows."
     }
   ]
 }

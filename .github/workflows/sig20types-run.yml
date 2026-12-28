@@ -9,7 +9,7 @@ concurrency:
 permissions:
   contents: read
 jobs:
-  run:
+  types:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -17,9 +17,26 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-          cache: npm
       - run: npm install -g npm@11.9.0 --no-audit --no-fund && npm ci --no-audit --no-fund
         continue-on-error: true
-      - run: npx tsc --noEmit || echo "types not clean"
+      - run: npx tsc --noEmit && echo "TYPES CLEAN" || echo "TYPES NOT CLEAN"
         env:
           NODE_OPTIONS: --max-old-space-size=8192
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        clock: [now, ahead]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm install -g npm@11.9.0 --no-audit --no-fund && npm ci --no-audit --no-fund
+        continue-on-error: true
+      - run: |
+          if [ "${{ matrix.clock }}" = ahead ]; then export NODE_OPTIONS="--import $PWD/scripts/clock-ahead.mjs"; fi
+          node --experimental-strip-types --test --test-shard=${{ matrix.shard }}/8 --test-reporter=dot 'src/**/*.test.ts' 'scripts/**/*.test.mjs' > out.txt 2>&1 && echo "TESTS PASS" || { echo "TESTS FAIL"; grep -v '^[.X]*$' out.txt | head -150; }

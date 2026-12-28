@@ -149,6 +149,7 @@ export function CompanyFundamentals({ symbol, price }: { symbol: string; price: 
       {view === undefined && <p className="mt-2 text-sm text-muted">Reading the company's filed figures…</p>}
       {view === null && <p className="mt-2 text-sm text-muted">The company's filed figures did not load.</p>}
       {view && view.note && <p className="mt-2 text-sm text-muted">{view.note}</p>}
+      {view && !d && <p className="mt-2 text-sm">The site holds no filed figures for this company, so none have been checked. A LEANS UP or LEANS DOWN reading here rests on its price and trading, not on the company's figures.</p>}
       {view && !view.note && !d && <p className="mt-2 text-sm text-muted">The SEC holds no figures for this symbol that the site can read.</p>}
       {view && d && (
         <>

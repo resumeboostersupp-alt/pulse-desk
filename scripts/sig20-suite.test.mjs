@@ -6,7 +6,11 @@ import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
+<<<<<<< HEAD
 export const SUITE = ["src/lib/sig20/figures.test.ts", "src/lib/sig20/figures.server.test.ts"];
+=======
+export const SUITE = ["src/lib/sig20/figures.test.ts", "src/lib/sig20/figures.server.test.ts", "src/lib/sig20/doubt.test.ts", "scripts/sig20-doubt-scores.mjs"];
+>>>>>>> builder/sig20
 
 // The child must not inherit NODE_TEST_CONTEXT: with it set, a failing child exits 0 and this suite could never fail.
 const childEnv = { ...process.env };
