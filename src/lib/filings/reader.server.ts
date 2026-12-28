@@ -11,7 +11,7 @@
 // MAX_ANSWER_BYTES). The raw text is never stored. The Actions job computes the registered features and posts them back
 // (storeBatch). Pass 1 reads filings from 2018 on, company by company; pass 2 then reads 2001 to 2018.
 import { gzipSync } from "node:zlib";
-import { HISTORY_VERSION, cleanHistory, type HistoryRow } from "./history.ts";
+import { HISTORY_ASKED_TWICE, HISTORY_VERSION, HISTORY_WITH_SALES, cleanHistory, storedVersion, type HistoryRow } from "./history.ts";
 import { PASS1_FROM, PASS2_FROM, PASS2_TO, VERSION, digestQueue, olderPages, type QueueRow } from "./define.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
@@ -20,6 +20,8 @@ export const LEASE_KEY = "filings-lease";
 export const PACE_MS = 500;
 export const CALL_MS = 50_000;
 export const MAX_ANSWER_BYTES = 3_000_000;
+/** Plain bytes of one facts answer. Dates and figures compress better than text; the sales headings (buys10) must not cut the 40 companies short. */
+const FACTS_PLAIN_CAP = MAX_ANSWER_BYTES * 4;
 /** A document larger than this (raw) is not read: the full-text submission of an old filing can run to 50 MB. */
 export const MAX_DOC_BYTES = 25_000_000;
 export const SIZE_CAP_BYTES = 400 * 1024 * 1024;
@@ -316,7 +318,7 @@ export async function serveDocs(sql: Sql, deps: Deps = {}, only?: readonly strin
 }
 
 /** `history`: the job also computes the company's figures day by day (src/lib/filings/history.ts) and posts them back. */
-export type FactsLine = { cik: string; symbol: string | null; history?: true; compact: unknown; filings: Array<{ accession: string; form: string; filed: string; accepted_at: string | null; report_date: string | null }> };
+export type FactsLine = { cik: string; symbol: string | null; history?: true; /** the sales headings `compact` does not hold (xbrl.ts compactTags) */ sales?: unknown; compact: unknown; filings: Array<{ accession: string; form: string; filed: string; accepted_at: string | null; report_date: string | null }> };
 
 /**
  * One call of the facts route: compact XBRL facts, one companyfacts read a company, newest need first.
@@ -336,7 +338,8 @@ export async function serveFacts(sql: Sql, deps: Deps = {}): Promise<DocsAnswer>
   if (why) return { ran: false, why, served: 0, requests: 0, bytes: 0, stop: why, refused: /refused/.test(why) };
   if (!(await takeLease(sql, now))) return { ran: false, why: "another filings read is running", served: 0, requests: 0, bytes: 0, stop: "lease", refused: false };
   const { makePacer } = await import("../outside/sec-form4.ts");
-  const { compactFacts } = await import("./xbrl.ts");
+  const { compactFacts, compactTags } = await import("./xbrl.ts");
+  const { REVENUE_EVIDENCE_TAGS } = await import("../sig19/revenue.ts");
   const json = deps.json ?? defaultJson;
   const pace = deps.pace ?? makePacer(PACE_MS);
   const lines: string[] = [];
@@ -354,16 +357,17 @@ export async function serveFacts(sql: Sql, deps: Deps = {}): Promise<DocsAnswer>
     const history = await historyOpen(sql);
     const factsOld = new Date(now - FACTS_AGAIN_MS).toISOString();
     const listsOld = new Date(now - LISTS_AGAIN_MS).toISOString();
-    // First companies never read, then lists a week old (oldest first), then (switch on) figures back to 2009 not yet held.
+    // First companies never read, then lists a week old (oldest first), then (switch on) figures back to 2009 not yet held,
+    // and last of all the companies whose rows were kept before they carried sales by heading (buys10): one more read each.
     const due = await sql<{ cik: string; symbol: string | null; listed: boolean; stale: boolean; facts: boolean }>`
       select c.cik, c.symbol, c.lists1_at is not null as listed, coalesce(c.lists1_at < ${listsOld}::timestamptz, false) as stale,
         (c.facts_at is null or c.facts_at < ${factsOld}::timestamptz or (${history} and c.facts_status = 'ok' and h.cik is null)) as facts
       from filing_companies c left join filing_history h on h.cik = c.cik
-      where (c.facts_at is null or c.facts_at < ${factsOld}::timestamptz or c.lists1_at < ${listsOld}::timestamptz or (${history} and c.facts_status = 'ok' and h.cik is null))
+      where (c.facts_at is null or c.facts_at < ${factsOld}::timestamptz or c.lists1_at < ${listsOld}::timestamptz or (${history} and c.facts_status = 'ok' and h.cik is null) or (${history} and c.facts_status = 'ok' and h.version = ${HISTORY_VERSION} and h.days > 0))
         and not (c.lists1_at is null and c.pass1_done)
-      order by (c.facts_at is not null), (c.lists1_at is null), coalesce(c.lists1_at >= ${listsOld}::timestamptz, true), c.lists1_at, c.cik limit ${FACTS_PER_CALL}`;
+      order by not coalesce(c.facts_at is null or c.facts_at < ${factsOld}::timestamptz or c.lists1_at < ${listsOld}::timestamptz or h.cik is null, false), (c.facts_at is not null), (c.lists1_at is null), coalesce(c.lists1_at >= ${listsOld}::timestamptz, true), c.lists1_at, c.cik limit ${FACTS_PER_CALL}`;
     for (const c of due) {
-      if (Date.now() >= until - 5_000 || bytes >= MAX_ANSWER_BYTES * 3) break;
+      if (Date.now() >= until - 5_000 || bytes >= FACTS_PLAIN_CAP) break;
       if (!c.listed) {
         const got = await readLists(ctx, c.cik, 1);
         listed++;
@@ -395,11 +399,11 @@ export async function serveFacts(sql: Sql, deps: Deps = {}): Promise<DocsAnswer>
       await sql`update filing_companies set facts_at = now(), facts_status = ${compact && Object.keys(compact).length ? "ok" : "none"} where cik = ${c.cik}`;
       if (!compact || !Object.keys(compact).length) continue;
       const filings = await sql<{ accession: string; form: string; filed: unknown; accepted_at: unknown; report_date: unknown }>`select accession, form, filed, accepted_at, report_date from filing_queue where cik = ${c.cik} and kind = 'periodic' order by filed`;
-      const line = JSON.stringify({ cik: c.cik, symbol: c.symbol, ...(history ? { history: true as const } : {}), compact, filings: filings.map((f) => ({ accession: f.accession, form: f.form, filed: day(f.filed), accepted_at: iso(f.accepted_at), report_date: f.report_date ? day(f.report_date) : null })) } satisfies FactsLine);
+      const line = JSON.stringify({ cik: c.cik, symbol: c.symbol, ...(history ? { history: true as const, sales: compactTags(file, REVENUE_EVIDENCE_TAGS) } : {}), compact, filings: filings.map((f) => ({ accession: f.accession, form: f.form, filed: day(f.filed), accepted_at: iso(f.accepted_at), report_date: f.report_date ? day(f.report_date) : null })) } satisfies FactsLine);
       lines.push(line);
       bytes += line.length;
     }
-    stop = `${bytes >= MAX_ANSWER_BYTES * 3 ? "answer size" : due.length ? "out of time or list done" : "no company due"}${listed ? ` (lists read first for ${listed} companies)` : ""}${refreshed ? ` (lists read again for ${refreshed}, ${newer} with a new 10-Q or 10-K)` : ""}`;
+    stop = `${bytes >= FACTS_PLAIN_CAP ? "answer size" : due.length ? "out of time or list done" : "no company due"}${listed ? ` (lists read first for ${listed} companies)` : ""}${refreshed ? ` (lists read again for ${refreshed}, ${newer} with a new 10-Q or 10-K)` : ""}`;
   } catch (e) {
     const r = await refused(sql, now, e);
     if (r) {
@@ -452,7 +456,8 @@ export function cleanBatch(raw: unknown): StoreBatch | null {
     events: arr<StoreBatch["events"][number]>(b.events).filter((x) => ACC.test(String(x?.accession)) && ARMS.has(String(x.arm)) && /^\d{1,10}$/.test(String(x?.cik))).map((x) => ({ accession: x.accession, arm: x.arm, cik: String(Number(x.cik)), entry_session: DAYRX.test(String(x.entry_session)) ? String(x.entry_session) : null, quote: x.quote ? clip(x.quote, 600) : null })),
     history: arr<{ cik: string; v: string; rows: unknown }>(b.history).filter((x) => /^\d{1,10}$/.test(String(x?.cik)) && x.v === HISTORY_VERSION).flatMap((x) => {
       const rows = cleanHistory(x.rows);
-      return rows?.length ? [{ cik: String(Number(x.cik)), rows }] : [];
+      // An empty list says the company was read and has nothing to keep; rows that are not history rows are dropped.
+      return rows ? [{ cik: String(Number(x.cik)), rows }] : [];
     }),
   };
   return out;
@@ -506,8 +511,11 @@ export async function storeBatch(sql: Sql, b: StoreBatch): Promise<Record<string
     for (const h of b.history) {
       await sql`
         insert into filing_history (cik, version, days, first_day, last_day, rows, read_at)
-        values (${h.cik}, ${HISTORY_VERSION}, ${h.rows.length}, ${h.rows[0][0]}::date, ${h.rows[h.rows.length - 1][0]}::date, ${j(h.rows)}::jsonb, now())
-        on conflict (cik) do update set version = excluded.version, days = excluded.days, first_day = excluded.first_day, last_day = excluded.last_day, rows = excluded.rows, read_at = now()`;
+        values (${h.cik}, ${storedVersion(h.rows)}, ${h.rows.length}, ${h.rows[0]?.[0] ?? null}::date, ${h.rows.at(-1)?.[0] ?? null}::date, ${j(h.rows)}::jsonb, now())
+        on conflict (cik) do update set version = case when excluded.version = ${HISTORY_VERSION} and filing_history.version = ${HISTORY_VERSION} and filing_history.days > 0 then ${HISTORY_ASKED_TWICE} else excluded.version end, days = excluded.days, first_day = excluded.first_day, last_day = excluded.last_day, rows = excluded.rows, read_at = now()
+          where excluded.days > 0 or filing_history.days = 0`; // an empty read never replaces kept figures
+      // ... and a company asked again that gave nothing new is not asked a third time.
+      if (!h.rows.length) await sql`update filing_history set version = ${HISTORY_ASKED_TWICE} where cik = ${h.cik} and days > 0 and version = ${HISTORY_VERSION}`;
       history++;
     }
   return { features, sections, changes, events, docs, ...(history ? { history } : {}) };
@@ -526,15 +534,19 @@ async function historyOpen(sql: Sql): Promise<boolean> {
 /** What switching the history on would ask, and where it stands. Asks no outside host and writes nothing. */
 export async function historyDry(sql: Sql): Promise<Record<string, unknown>> {
   const { readSwitch } = await import("../history/switches.ts");
-  const [n] = await sql<{ due: number; held: number; days: number; first: unknown; last: unknown; bytes: number }>`
+  const [n] = await sql<{ due: number; held: number; empty: number; again: number; sales: number; days: number; first: unknown; last: unknown; bytes: number }>`
     select (select count(*) from filing_companies c where c.facts_status = 'ok' and not exists (select 1 from filing_history h where h.cik = c.cik))::int as due,
-      (select count(*) from filing_history)::int as held, (select coalesce(sum(days), 0) from filing_history)::int as days,
+      (select count(*) from filing_history where days > 0)::int as held, (select count(*) from filing_history where days = 0)::int as empty,
+      (select count(*) from filing_history h join filing_companies c on c.cik = h.cik where c.facts_status = 'ok' and h.days > 0 and h.version = ${HISTORY_VERSION})::int as again,
+      (select count(*) from filing_history where days > 0 and version = ${HISTORY_WITH_SALES})::int as sales, (select coalesce(sum(days), 0) from filing_history)::int as days,
       (select min(first_day) from filing_history) as first, (select max(last_day) from filing_history) as last, pg_total_relation_size('filing_history'::regclass)::float8 as bytes`;
-  const due = Number(n?.due ?? 0);
+  const due = Number(n?.due ?? 0), held = Number(n?.held ?? 0), again = Number(n?.again ?? 0), bytes = Number(n?.bytes ?? 0);
   return {
-    on: await readSwitch(sql, "filings-history"), readerOn: await readSwitch(sql, "filings"), requestsLeft: due, companiesHeld: Number(n?.held ?? 0), companyDays: Number(n?.days ?? 0),
-    from: n?.first ? day(n.first) : null, to: n?.last ? day(n.last) : null, bytes: Number(n?.bytes ?? 0), capBytes: HISTORY_CAP_BYTES,
-    halfHoursLeft: Math.ceil(due / FACTS_PER_CALL),
+    on: await readSwitch(sql, "filings-history"), readerOn: await readSwitch(sql, "filings"), requestsLeft: due, companiesHeld: held, companiesWithNone: Number(n?.empty ?? 0), companyDays: Number(n?.days ?? 0),
+    // rows with every sales heading's twelve months, and the companies kept before that, read once more after all others
+    companiesWithSales: Number(n?.sales ?? 0), readAgainLeft: again,
+    from: n?.first ? day(n.first) : null, to: n?.last ? day(n.last) : null, bytes, bytesWhenFull: held ? Math.round((bytes / held) * (held + due)) : null, capBytes: HISTORY_CAP_BYTES,
+    halfHoursLeft: Math.ceil((due + again) / FACTS_PER_CALL),
   };
 }
 

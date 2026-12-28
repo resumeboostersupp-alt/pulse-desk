@@ -37,27 +37,44 @@ const FORMS = /^(10-K|10-K405|10-KT|10-Q|10-QT)(\/A)?$/;
 export type Pt = [string, string, number, string, string];
 export type Compact = Record<string, Record<string, Pt[]>>;
 
+/** One tag's values from a facts file: each distinct (start, end, value) once with its first filing, oldest first. */
+function pointsOf(rows: unknown): Pt[] {
+  if (!Array.isArray(rows)) return [];
+  const first = new Map<string, Pt>();
+  for (const r of rows as Array<Record<string, unknown>>) {
+    const end = String(r.end ?? "");
+    const filed = String(r.filed ?? "");
+    const val = Number(r.val);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(end) || !/^\d{4}-\d{2}-\d{2}$/.test(filed) || !Number.isFinite(val) || !FORMS.test(String(r.form ?? ""))) continue;
+    const start = /^\d{4}-\d{2}-\d{2}$/.test(String(r.start ?? "")) ? String(r.start) : "";
+    const key = `${start}|${end}|${val}`;
+    const had = first.get(key);
+    if (!had || filed < had[4]) first.set(key, [start, end, val, String(r.accn ?? ""), filed]);
+  }
+  return [...first.values()].sort((a, b) => (a[4] < b[4] ? -1 : a[4] > b[4] ? 1 : 0));
+}
+
 /** The facts file -> only the wanted tags, each distinct (start, end, value) once with its first filing. */
 export function compactFacts(json: unknown): Compact {
   const facts = (json as { facts?: Record<string, Record<string, { units?: Record<string, unknown[]> }>> } | null)?.facts ?? {};
   const out: Compact = {};
   for (const [name, [tax, unit, tags]] of Object.entries(WANT)) {
     for (const tag of tags) {
-      const rows = facts[tax]?.[tag]?.units?.[unit];
-      if (!Array.isArray(rows)) continue;
-      const first = new Map<string, Pt>();
-      for (const r of rows as Array<Record<string, unknown>>) {
-        const end = String(r.end ?? "");
-        const filed = String(r.filed ?? "");
-        const val = Number(r.val);
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(end) || !/^\d{4}-\d{2}-\d{2}$/.test(filed) || !Number.isFinite(val) || !FORMS.test(String(r.form ?? ""))) continue;
-        const start = /^\d{4}-\d{2}-\d{2}$/.test(String(r.start ?? "")) ? String(r.start) : "";
-        const key = `${start}|${end}|${val}`;
-        const had = first.get(key);
-        if (!had || filed < had[4]) first.set(key, [start, end, val, String(r.accn ?? ""), filed]);
-      }
-      if (first.size) (out[name] ??= {})[tag] = [...first.values()].sort((a, b) => (a[4] < b[4] ? -1 : a[4] > b[4] ? 1 : 0));
+      const pts = pointsOf(facts[tax]?.[tag]?.units?.[unit]);
+      if (pts.length) (out[name] ??= {})[tag] = pts;
     }
+  }
+  return out;
+}
+
+/** The other headings a company files its sales under (dollars), apart from compactFacts so that nothing reading those figures changes. Tags compactFacts already keeps are left out, and so is each value's filing number, which nothing reads. */
+export function compactTags(json: unknown, tags: readonly string[]): Record<string, Pt[]> {
+  const gaap = (json as { facts?: Record<string, Record<string, { units?: Record<string, unknown[]> }>> } | null)?.facts?.["us-gaap"] ?? {};
+  const out: Record<string, Pt[]> = {};
+  for (const tag of tags) {
+    if (REVENUE_TAGS.includes(tag)) continue;
+    const pts = pointsOf(gaap[tag]?.units?.USD);
+    if (pts.length) out[tag] = pts.map(([s, e, v, , filed]) => [s, e, v, "", filed]);
   }
   return out;
 }
@@ -81,7 +98,7 @@ class View {
   }
   /** The value for (start, end) from the first tag in preference order that has it. */
   get(name: string, start: string, end: string): number | null {
-    const tags = WANT[name]?.[2] ?? [];
+    const tags = WANT[name]?.[2] ?? [name]; // a name not in WANT is one tag read on its own (ttmByTag)
     const t = this.m.get(name);
     if (!t) return null;
     for (const tag of tags) {
@@ -327,6 +344,16 @@ export function measuresAt(c: Compact, day: string, end?: string | null): Measur
 export function levelsAt(c: Compact, day: string, end: string): { ttm_ni: number | null; ttm_cfo: number | null; ttm_rev: number | null; equity: number | null } {
   const v = new View(c, day);
   return { ttm_ni: v.ttm("ni", end), ttm_cfo: v.ttm("cfo", end), ttm_rev: v.ttm("revenue", end), equity: v.at("equity", end) };
+}
+
+/** Each tag's own twelve-month sum known on `day` for the period ending `end`; a tag without one is left out. */
+export function ttmByTag(byTag: Readonly<Record<string, readonly Pt[]>>, day: string, end: string): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [tag, pts] of Object.entries(byTag)) {
+    const x = new View({ [tag]: { [tag]: pts as Pt[] } }, day).ttm(tag, end);
+    if (x != null && Number.isFinite(x)) out[tag] = x;
+  }
+  return out;
 }
 
 function newestMoment(v: View, name: string, notAfter: string): [string, number] | null {
