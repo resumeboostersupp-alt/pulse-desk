@@ -19,6 +19,7 @@ import type { Fundamentals } from "../outside/sec-facts.ts";
 import type { ValueFacts, ValueYear } from "./facts.ts";
 import { oneEach } from "../pipeline11/same-split.ts";
 import { shareSpan, unknownText } from "../pipeline12/share-change.ts";
+import { WHY_WORDS } from "../sig19/revenue.ts";
 import { operatingIncomeFromYear, withYearFill } from "../e2e4/ttm-year.ts";
 
 export const VALUE_ID = "2026-12-14-value1-value-score-forward";
@@ -246,7 +247,9 @@ export function figuresOf(x: ValueInput): { row: Omit<ValueRow, "sectorPct" | "p
   if (!f) return { s: x.s, why: "no SEC figures kept for this company" };
   if (!f.ttm?.end) return { s: x.s, why: "no twelve months of figures in its filings" };
   if (daysBetween(f.ttm.end, x.day) > VALUE_RULE.maxFigureAgeDays) return { s: x.s, why: `its newest figures end ${f.ttm.end}, over ${VALUE_RULE.maxFigureAgeDays} days old` };
-  if (!ok(f.ttm.revenue) || f.ttm.revenue <= 0) return { s: x.s, why: "no revenue in the last twelve months" };
+  // sig19 (register 2026-12-28-sig19-revenue-not-known-when-wrong): no Finance yield uses revenue, so those stay ranked.
+  if (f.held && x.sector !== VALUE_RULE.financeSector) return { s: x.s, why: `revenue not known: ${WHY_WORDS[f.held.why]}` };
+  if (!f.held && (!ok(f.ttm.revenue) || f.ttm.revenue <= 0)) return { s: x.s, why: "no revenue in the last twelve months" };
   const counted = classSafeShares(f, x.splits);
   const shares = usableShares(counted);
   const onDay = marketValueOnDay(x.close, shares?.value ?? null, shares?.asOf ?? null, x.splits, x.day);
@@ -266,7 +269,7 @@ export function figuresOf(x: ValueInput): { row: Omit<ValueRow, "sectorPct" | "p
   const yields: Record<YieldKey, Fig> = {
     earnings: ok(ni) ? fig(ni / mv) : none("no net income filed for the twelve months"),
     ebit: finance ? none("not used for banks and insurers") : ev == null ? none("no cash figure filed, so no enterprise value") : ev <= 0 ? none("enterprise value is zero or below (more cash than debt and market value)") : ok(opinc) ? fig(opinc / ev) : none("no operating income filed for the twelve months"),
-    sales: finance ? none("not used for banks and insurers") : ev == null ? none("no cash figure filed, so no enterprise value") : ev <= 0 ? none("enterprise value is zero or below (more cash than debt and market value)") : fig(f.ttm.revenue / ev),
+    sales: finance ? none("not used for banks and insurers") : ev == null ? none("no cash figure filed, so no enterprise value") : ev <= 0 ? none("enterprise value is zero or below (more cash than debt and market value)") : ok(f.ttm.revenue) ? fig(f.ttm.revenue / ev) : none("no revenue filed"),
     book: ok(equity) ? fig(equity / mv) : none("no stockholders' equity filed"),
     fcf: ok(fcf) ? fig(fcf / mv) : none("no operating cash flow or capital spending filed for the twelve months"),
   };
@@ -279,7 +282,7 @@ export function figuresOf(x: ValueInput): { row: Omit<ValueRow, "sectorPct" | "p
     forwardPe = splitSince ? none("a split since the forecast was read") : x.forecast.eps <= 0 ? none("forecast loss") : fig(x.close / x.forecast.eps);
   }
   const evEbit: Fig = finance ? none("not used for banks and insurers") : ev == null ? none("no cash figure filed") : ev <= 0 ? none("enterprise value zero or below") : !ok(opinc) ? none("no operating income filed") : opinc <= 0 ? none("operating loss") : fig(ev / opinc);
-  const evSales: Fig = finance ? none("not used for banks and insurers") : ev == null ? none("no cash figure filed") : ev <= 0 ? none("enterprise value zero or below") : fig(ev / f.ttm.revenue);
+  const evSales: Fig = finance ? none("not used for banks and insurers") : ev == null ? none("no cash figure filed") : ev <= 0 ? none("enterprise value zero or below") : ok(f.ttm.revenue) ? fig(ev / f.ttm.revenue) : none("no revenue filed");
   const pb: Fig = !ok(equity) ? none("no equity filed") : equity <= 0 ? none("negative book value") : fig(mv / equity);
   const fcfYield: Fig = yields.fcf;
   const growth = profitGrowth(x.facts?.years ?? []);

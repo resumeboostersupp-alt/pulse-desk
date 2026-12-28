@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "Sales figures that are only part of a company's sales are taken down",
+    changes: [
+      { kind: "fix", text: "Some landlords, lenders and insurers were shown with only a small part of their sales, because rent, interest and premiums are filed under other headings. Where the figure cannot be right, the stock page now says \"not known\" and shows the sales on Nasdaq's company page, by name, when we have them." },
+      { kind: "fix", text: "Outside the finance sector, a company whose sales are not known is no longer ranked on the Undervalued list, and its page says why. The wrong figure is no longer used on the Explosive, growth and Breakout lists either." },
+      { kind: "data", text: "Each company's filing now also gives us the other headings its sales can be under. A better way to add them up is written down and will be used only if it proves more accurate on companies it has not seen." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "Fastest-growing sales: a hidden forward test starts",
     changes: [
       { kind: "model", text: "A new test now keeps the ten companies whose sales growth is speeding up fastest, about once a week, and will grade them against SPY over the next 60 and 120 trading days. It is hidden and changes no rating; a verdict takes years." },

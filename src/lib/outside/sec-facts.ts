@@ -10,6 +10,7 @@ import { secHeaders } from "./sec-contact.ts";
 import { classSafeShares, usableShares, type ShareCount, type Split } from "../value/score.ts";
 import { shareSpan, unknownText } from "../pipeline12/share-change.ts";
 import { ttmWithYear } from "../e2e4/ttm-year.ts";
+import { REVENUE_EVIDENCE_TAGS, type Held, type RevTags } from "../sig19/revenue.ts";
 
 export class SecRefused extends Error {
   status: number;
@@ -283,6 +284,10 @@ export type Fundamentals = {
    * next weekly read of the company's file fills it); present with empty `years` for a company that reports none.
    */
   payouts?: Payouts;
+  /** sig19: what the company filed under each tag its total revenue could sit in, for the periods above (six fiscal years). */
+  revTags?: RevTags;
+  /** sig19: revenue that cannot be the company's whole revenue is set aside here, with the reason, and reads as null above. */
+  held?: Held;
 };
 /** One period's cash to shareholders. Money figures are positive dollars as filed; per-share as filed (not adjusted for a later split). */
 export type PayoutPeriod = {
@@ -506,12 +511,21 @@ export function parseFundamentals(json: unknown): Fundamentals {
     payTtm = { end: payQ[3].end, basis: "four quarters", dividendsPerShare: add("dividendsPerShare"), dividendsPaid: add("dividendsPaid"), buybacks: add("buybacks") };
   } else if (lastPayY) payTtm = { ...lastPayY, basis: "fiscal year" };
 
+  const revTags: RevTags = {};
+  const pick = (m: Map<string, Cell>, ends: readonly string[]) => Object.fromEntries(ends.flatMap((e) => (m.has(e) ? [[e, m.get(e)!.val]] : [])));
+  const [qEnds, yEnds] = [axis("q", 8), axis("y", 6)];
+  for (const tag of REVENUE_EVIDENCE_TAGS) {
+    const t = durationSeries(tag, gaap[tag]?.units?.USD ?? [], true);
+    const q = pick(t.q, qEnds), y = pick(t.y, yEnds);
+    if (Object.keys(q).length || Object.keys(y).length) revTags[tag] = { ...(Object.keys(q).length ? { q } : {}), ...(Object.keys(y).length ? { y } : {}) };
+  }
+
   return {
     entity: typeof root.entityName === "string" ? root.entityName.slice(0, 120) : null,
     quarters, years, ttm, shares,
     latest: newest ? { end: newest.end, cash: newest.cash, totalDebt: newest.totalDebt, netDebt: newest.netDebt, equity: newest.equity, totalAssets: newest.totalAssets } : null,
     filed, tags,
-    payouts: { years: payYears, ttm: payTtm },
+    payouts: { years: payYears, ttm: payTtm }, revTags,
   };
 }
 

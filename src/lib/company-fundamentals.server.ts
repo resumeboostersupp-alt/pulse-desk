@@ -13,6 +13,7 @@
 // built from the SEC's documented shapes and the tests use hand-written fixtures and a fake fetch.
 import { SecRefused, fetchCompanyFactsJson, fetchTickers, parseFundamentals, valuation, type Fundamentals, type Valuation } from "./outside/sec-facts.ts";
 import { valueFacts, type ValueFacts } from "./value/facts.ts";
+import { checkedCopy } from "./sig19/revenue.server.ts";
 import type { Split } from "./value/score.ts";
 
 export type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
@@ -173,7 +174,10 @@ export async function loadFundamentals(symbol: string, price: number | null, now
         else if (cik === null) kept = { at: now, ok: true, cik: null, data: null };
         else {
           const json = await factsJson(cik);
-          if (json) kept = { at: now, ok: true, cik, data: await guardedFundamentals(sql, sym, parseFundamentals(json), kept?.data?.shares ?? null, splits, now), value: keptValue(json, now) };
+          if (json) {
+            // sig19 (register 2026-12-28-sig19-revenue-not-known-when-wrong): part-only revenue is set aside before the copy is kept.
+            kept = await checkedCopy(sql, sym, { at: now, ok: true, cik, data: await guardedFundamentals(sql, sym, parseFundamentals(json), kept?.data?.shares ?? null, splits, now), value: keptValue(json, now) });
+          }
           else {
             kept = { at: now, ok: false, cik, data: kept?.data ?? null, value: kept?.value ?? null };
             note = "The SEC's file for this company could not be read just now; the site tries again in an hour.";

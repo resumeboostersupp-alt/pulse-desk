@@ -21,6 +21,7 @@ import { computeFacts, newsLean, type NewsItem } from "./cheap-growth.ts";
 import { figureDoubts } from "./business-note.ts";
 import { digestShares } from "./cheap-context.ts";
 import { CARD_QUEUE_KEY, businessLine, cardRow, cardSymbol, cleanQueue, isStaleQuarter, queueAdd, smallFor, whyNoCard, whyStale, type CardQueue, type CardRow, type CardStatus, type ListedAs } from "./growth-card.ts";
+import { WHY_WORDS } from "./sig19/revenue.ts";
 import { EVIDENCE_PREFIX, type Evidence } from "./revgrowth-evidence.ts";
 import { EVIDENCE_TRIED_KEY, SEC_FIGS_SOURCE } from "./sec-figures.ts";
 import type { Fundamentals } from "./outside/sec-facts.ts";
@@ -130,9 +131,12 @@ function assemble(p: Parts): GrowthCard {
   // The page's own name for the company, unless it is only the ticker again; then the listing master's, then the SEC's.
   const given = (p.givenName ?? "").trim().slice(0, 80);
   const name = (given && given.toUpperCase() !== symbol ? given : "") || listed?.name || kept?.data?.entity || symbol;
+  // sig19: revenue set aside is not shown as growth. Nasdaq's figures, where they are the ones picked, stand under their name.
+  const held = kept?.data?.held ?? null;
   const figures = p.picked?.stored.figures ?? null;
   const quartersOnFile = (figures?.quarters ?? []).filter((q) => q.revenue).length;
   const base = { symbol, name, row: null, business: null, source: null, readAt: p.picked?.stored.readAt ?? null, closeDay: close?.day ?? null, closeSource: close?.source ?? null, small: true, quartersOnFile, queued: false } as const;
+  if (held && p.picked?.from === "sec-filings") return { ...base, status: "no-quarters", why: `Revenue not known: ${WHY_WORDS[held.why]}.` };
   const hasAnything = !!figures && ((figures.quarters ?? []).some((q) => q.revenue) || (figures.flows ?? []).some((f) => f.cash != null || f.ocf != null));
   if (!hasAnything) {
     const w = whyNoCard({ symbol, listed: listed ?? null, kept: { read: keptRead, onSecList: kept?.cik != null, ok: kept?.ok !== false, quarters: kept?.data?.quarters?.length ?? 0, years: kept?.data?.years?.length ?? 0 } });
@@ -150,7 +154,7 @@ function assemble(p: Parts): GrowthCard {
   const lean = p.news ? newsLean(p.news.items, p.news.readAt) : null;
   const shares: SharesLike = p.ctxShares ?? (kept?.data ? digestShares(kept.data) : null);
   const small = smallFor(close?.close ?? null, facts?.ttm ?? null);
-  const row = cardRow({ symbol, name, close: close?.close ?? NaN, counted: true, facts, lean, quarters, flows, shares, news: p.news, evidence: p.evidence, doubts: figureDoubts(figures!, p.today), results: p.results, small });
+  const row = cardRow({ symbol, name, close: close?.close ?? NaN, counted: true, facts, lean, quarters, flows, shares, news: p.news, evidence: held ? null : p.evidence, doubts: figureDoubts(figures!, p.today), results: p.results, small });
   return { ...base, status: "ok", why: null, row, business: businessLine(row), source: p.picked ? SOURCE_WORDS[p.picked.from] : null, small };
 }
 

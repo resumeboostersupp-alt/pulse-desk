@@ -16,7 +16,8 @@
 import { REVENUE_TAGS } from "../feed-math.ts";
 import { compactFacts, measuresAt } from "../filings/xbrl.ts";
 
-export const VALUE_FACTS_VERSION = 1;
+/** 2 (sig19): the copy also keeps what the company filed under each tag its total revenue could sit in. */
+export const VALUE_FACTS_VERSION = 2;
 export const VALUE_YEARS = 6;
 
 export type ValueYear = {

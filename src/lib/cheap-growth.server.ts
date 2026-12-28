@@ -760,6 +760,9 @@ export async function loadCheapGrowth(now: Date = new Date()): Promise<GrowthBoa
   const listNews = listed.size ? await loadPrefixed<StoredNews>(sql, NEWS, listed) : new Map<string, StoredNews>();
   const listShares = await sharesFor(sql, [...listed]);
   const listEvidence = listed.size ? await loadPrefixed<Evidence>(sql, EVIDENCE_PREFIX, listed).catch(() => new Map<string, Evidence>()) : new Map<string, Evidence>();
+  // sig19: evidence worked out against revenue that is set aside is not shown.
+  const { revenueHeld } = await import("@/lib/sig19/revenue.server");
+  for (const s of await revenueHeld(sql, [...listed]).catch(() => new Set<string>())) listEvidence.delete(s);
   const rowCache = new Map<GrowthArm, GrowthRow[]>();
   const rowsFor = (arm: GrowthArm): GrowthRow[] => {
     if (!rowCache.has(arm)) rowCache.set(arm, buildRows(arm));
@@ -792,6 +795,7 @@ export async function loadCheapGrowth(now: Date = new Date()): Promise<GrowthBoa
     const { SEC_FACTS } = await import("@/lib/sec-check.server");
     const secOn = (await import("@/lib/outside/sec-contact")).secContact() != null;
     const secs = secOn ? await loadPrefixed<{ readAt?: string; facts: import("@/lib/outside/sec-facts").SecFacts | null }>(sql, SEC_FACTS, want) : null;
+    for (const s of secs ? await revenueHeld(sql, [...want]).catch(() => new Set<string>()) : []) secs!.delete(s);
     const reportedMap = await loadReported(sql);
     for (const s of cheap.priceFlagged) {
       const detail = businessNote({ symbol: s, name: names.get(s) ?? null, day: cheap.day, market: markets.get(s) ?? null, stored: figs.get(s) ?? null, news: news.get(s) ?? null, ...(secs && secs.has(s) ? { sec: secs.get(s)!.facts } : {}) });
