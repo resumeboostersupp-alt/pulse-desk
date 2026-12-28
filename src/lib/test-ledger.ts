@@ -2552,6 +2552,8 @@ export const LEDGER: Record<string, LedgerSource> = {
     return sequentialLedgerRead({ id: "2026-12-28-algo9-weather-morning-after-fees-forward", registered: "2026-12-28", sequential: design }, new Date().toISOString().slice(0, 10));
   } },
   "2026-12-28-algo9-props-rungs-record": { file: null, exportName: null, fields: [], name: "A record: our chance and the quote for the other rungs of each listed player, so a later test need not use only the contract the price picks", read: async () => ({ registerId: "2026-12-28-algo9-props-rungs-record", verdict: "descriptive record" as const, said: "Registered 2026-12-28 before its code: a record only, with the contract a fair test must use fixed in advance and without the price. It changes no chance, no shown contract and no judged row." }) },
+  // audit30 (2026-12-28): twelve-month sales against the filed year; entered before the code.
+  "2026-12-28-audit30-year-and-quarters-disagree": { file: null, exportName: null, fields: [], name: "Data guard: twelve-month sales read as not known when their quarters do not add up to the filed year", read: async () => ({ registerId: "2026-12-28-audit30-year-and-quarters-disagree", verdict: "descriptive record" as const, said: "Registered 2026-12-28 before its code: when the four quarters of a company's newest filed fiscal year miss that year's own sales by over 5% and the twelve months shown still hold one of them, its revenue reads as not known until they no longer do. When the twelve months are that year, the filed year is shown instead. Not a signal; no recorded list or grade is changed." }) },
 };
 
 /** A models5 range history test: one part per horizon, each with the script's own verdict. */

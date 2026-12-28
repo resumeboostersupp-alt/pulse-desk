@@ -14082,6 +14082,57 @@
       "display": "None.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-algo9-props-rungs-record' (descriptive record).",
       "entered": "2026-12-28 by the algo9 builder, before its code or any such field exists."
+    },
+    {
+     "id": "2026-12-28-audit30-year-and-quarters-disagree",
+     "registered": "2026-12-28",
+     "registeredAt": "2026-12-28T12:47Z",
+     "family": "audit30-2026-12-28",
+     "planItem": "audit30, asked for by the coordinator after this round's check of the stored copies: a DATA GUARD, not a signal. Entered alone in its commit with its test-ledger row, before its code.",
+     "claim": "Descriptive only, with no pass or fail. Twelve-month sales read as not known when the four quarters under them do not add up to the year the company filed.",
+     "amends": "the revenue of a kept SEC copy (kv sec-fundamentals) as every reader of the copy sees it, by one more reason beside the three of 2026-12-28-sig19-revenue-not-known-when-wrong. Changes no pass rule, line, cost, placebo, horizon, cell, multiple-testing family or judging date of any covered entry.",
+     "defect": "The reader works a fourth quarter out as the filed year less the filed nine months. When a later filing restates the nine months (after a business is sold, for example), the old year is set against new months and the fourth quarter is wrong. In other copies the quarters hold a part of the sales while the year holds them all. The twelve months shown add such quarters up.",
+     "seenBefore": "Written AFTER the stored copies of 2026-12-28 12:30Z were read by this round's own code: of 3,112 companies with four quarters of their newest fiscal year on file, 51 not already set aside and 11 already set aside miss that year by 5% or more. The 62 companies and their quarters were seen. No price, return, record or grade was read. The 5% line and the shape of the rule were set by the coordinator after the count and before this entry, so this entry proves nothing: it only stops a wrong figure.",
+     "rule": [
+      "1. A fiscal year MISSES when it has sales above zero on file, exactly four quarters with sales end within it (from 300 days before its last day up to 7 days after), and their sum is more than 5% away from the year's own filed sales.",
+      "2. HIDE: when the newest fiscal year that has such four quarters misses, and one or more of them is among the newest four quarters kept, the copy's revenue reads as not known in the way of rule 2 of the sig19 entry, with this reason. It ranks after that entry's cash and profit reasons and before its second source.",
+      "3. MEND: when the newest four quarters ARE that missing year (the newest quarter ends within 7 days of the year's end), the twelve months' sales are the year's own filed sales and stay shown. Which of the four quarters is wrong cannot be told, so the sales of those four quarters read as not known.",
+      "4. AFTERWARDS: a missing year none of whose quarters is among the newest four keeps only its own four quarters' sales not known, so no growth figure uses them. The twelve months are shown again by themselves.",
+      "5. Nothing is estimated. Nasdaq's figure is not used to pass or mend a copy, and is not shown beside this reason: on several of the companies seen it carries the same mixed fourth quarter.",
+      "6. The filed figures stay in the copy. The check is applied at each read of a company's file and once to the copies already kept."
+     ],
+     "notCovered": [
+      "2026-12-28-buys7-ten-fastest-forward-60 and -120: the list reads the figures as filed, and 2026-12-28-audit29-accel-partial-revenue-left-out stays its only input rule.",
+      "2026-12-27-buys2-quality-value-buy and its addenda, and the filing history entries: they read their own copies by their own fixed rules.",
+      "Growth cards and lists read from Nasdaq's figures."
+     ],
+     "coversNamed": [
+      "2026-12-14-value1-value-score-forward",
+      "2026-12-20-value1-value-score-forward-december-marks",
+      "2026-12-20-value1-value-score-forward-common-shares-only",
+      "2026-12-20-screener3-opportunities-forward",
+      "2026-12-21-screener4-best-buys-forward",
+      "2026-12-21-ratings2-undervalued-sell-other-listings",
+      "2026-12-21-learn8-rating-base-rates",
+      "2026-12-08-explosive-board-forward-v2",
+      "2026-12-06-explosive-board-forward",
+      "2026-12-07-drivers-ensemble-forward",
+      "2026-12-05-breakout-rules-forward",
+      "2026-12-08-revgrowth-forward"
+     ],
+     "coversByCode": [
+      "src/lib/company-fundamentals.server.ts",
+      "src/lib/sec-figures.ts",
+      "src/lib/value/score.ts"
+     ],
+     "expected": "EXPECTED ANSWER, written first: about 60 copies carry this reason or have it added to those set aside, a third of them small companies outside the sector list. One copy is mended. Three to ten are hidden though their twelve months were right, because the wrong quarter had already left the twelve months. None is a BUY.",
+     "limits": "A miss under 5% passes. A year and its quarters that are wrong together pass. A right figure is hidden when the wrong quarter is one of the first three of the year. A company with fewer than four quarters of the year on file is not checked.",
+     "data": "Store only. No outside request.",
+     "effective": "The first passes of the figures step after the deploy. No recorded list, mark, entry or grade is rewritten or re-scored.",
+     "mustAlsoReport": "The number of copies with this reason, the number mended, and the number hidden though right among the companies seen.",
+     "kill": "5%, four quarters, 300 and 7 days are not tuned on what they hide. Any change is a new entry.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-audit30-year-and-quarters-disagree' (a data guard; no verdict of its own).",
+     "entered": "2026-12-28 by the audit30 builder, alone in its commit, before the code."
     }
   ]
 }
