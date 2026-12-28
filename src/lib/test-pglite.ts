@@ -46,6 +46,15 @@ export function closeAfter<T extends { close(): Promise<void>; closed?: boolean 
   return pg;
 }
 
+/** buys6: stores a session's shown stock BUYs (kv buys6-strict-days), newest first, for a test that reads a page's BUY list. */
+export async function storeShownBuys(sql: Sql, day: string, names: readonly string[], missed: Record<string, number> = {}): Promise<void> {
+  const { STRICT_DAYS_KEY } = await import("./buys6/shown.ts");
+  const { readStrictDays } = await import("./buys6/shown.server.ts");
+  const d = { day, at: "", up: true, laggard: null, names: names.map((s) => [s, s, 10]), missed, other: [] };
+  const all = [d, ...(await readStrictDays(sql)).filter((x) => x.day !== day)].sort((a, b) => (a.day < b.day ? 1 : -1));
+  await sql`insert into kv (key, value, at) values (${STRICT_DAYS_KEY}, ${JSON.stringify(all)}::jsonb, now()) on conflict (key) do update set value = excluded.value`;
+}
+
 /** A fresh in-memory database with every migration applied, as the Sql the app's server code takes. */
 export async function migratedDb(): Promise<Sql> {
   const { PGlite } = await import("@electric-sql/pglite");

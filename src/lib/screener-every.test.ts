@@ -1,7 +1,7 @@
 // screener2: every stock in the Screener. Made-up stores and Yahoo-shaped answers: no outside host is contacted.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { migratedDb } from "./test-pglite.ts";
+import { migratedDb, storeShownBuys } from "./test-pglite.ts";
 import {
   bandOf, cleanEveryQuery, dollarVolume, exchangeOf, kindOf, liquidityOf, measurePack, mergePack, parseSparkSeries, shownRank, whereOf, whyText, type Pack,
 } from "./screener-every.ts";
@@ -172,6 +172,8 @@ test("built rows: a scan stock reads the scan's row and the Signal card's verdic
   assert.equal(page.counts?.rows, 4);
   const older = await everyStockPage(sql, { fresh: "older", exchange: "otc" }, NOW);
   assert.deepEqual(older.rows.map((r) => [r.symbol, r.behind]), [["HEMP", 41]]);
+  // buys6: the lap keeps its session's shown BUYs; a stock it does not name is not in the BUY list.
+  await storeShownBuys(sql, page.last, ["BIG"]);
   const buys = await everyStockPage(sql, { reading: "buy", fresh: "any" }, NOW);
   assert.ok(buys.rows.some((r) => r.symbol === "BIG"));
   assert.equal((await readEveryState(sql)).cursor, "");
@@ -594,6 +596,9 @@ test("screener4 S4: the Scans today view reads every list from the stores", asyn
   // Monday 2026-12-21 during the session: CCC gapped up 10% at the open (its usual day about 1%).
   await sql`insert into price_points (symbol, kind, at, price) values ('CCC', 'equity', '2026-12-21T14:35:00Z', 2.2), ('CCC', 'equity', '2026-12-21T15:30:00Z', 2.3), ('AAA', 'equity', '2026-12-21T15:30:00Z', 100.1)`;
   await sql`insert into kv (key, value) values ('premarket-scan', ${JSON.stringify({ day: "2026-12-21", at: "2026-12-21T13:00:00Z", asked: 10, traded: 2, rows: [{ symbol: "BBB", prevClose: 20, price: 21, gap: 0.05, multiple: 3, tradedAt: "x" }] })}::jsonb)`;
+  // buys6: new and dropped follow the shown BUYs.
+  await storeShownBuys(sql, "2026-12-17", ["AAA", "BBB"]);
+  await storeShownBuys(sql, "2026-12-18", ["BBB", "CCC"]);
   const NOW = Date.parse("2026-12-21T16:00:00Z");
   const v = await scansPage(sql, NOW);
   assert.equal(v.last, "2026-12-18");

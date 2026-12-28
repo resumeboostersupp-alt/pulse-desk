@@ -185,7 +185,7 @@ export function shortOf(r: { settle: string; shares: number | null; previous: nu
 
 /** Sortable columns: name -> how to read the value from a row (null sorts last). */
 export const COLUMNS = {
-  verdict: (r: ValueListRow) => (r.verdict.buy ? 0 : 1),
+  verdict: (r: ValueListRow) => (r.shown?.buy ? 0 : r.verdict.buy ? 1 : 2),
   rank: (r: ValueListRow) => r.rank,
   score: (r: ValueListRow) => r.score,
   valuation: (r: ValueListRow) => r.valuation,
