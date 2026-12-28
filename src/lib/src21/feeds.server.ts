@@ -11,8 +11,8 @@ import { FeedRefused, keyOffText, loadFeed, makeGetter, safeFeed, type FeedDeps,
 import { readSecret } from "../outside/keyed-sources.ts";
 import type { BankData } from "../outside/central-banks.ts";
 import type { Sql } from "../db.ts";
-import { BEA_FRED_KEY, BEA_FRED_SOURCE, beaMoments, readBeaFred, type BeaKept } from "./bea-fred.ts";
-import { CANADA_KEY, CANADA_SOURCE, canadaBank, canadaUrl, parseCanada, type CanadaKept } from "./canada.ts";
+import { BEA_FRED_KEY, BEA_FRED_RELEASES, BEA_FRED_SOURCE, beaMoments, datesUrl, daysAhead, latestDatesUrl, readBeaFred, type BeaKept } from "./bea-fred.ts";
+import { CANADA_KEY, CANADA_SOURCE, canadaBank, canadaMissing, canadaUrl, parseCanada, type CanadaKept } from "./canada.ts";
 
 const HOUR = 3600_000;
 export const EVERY_MS = 12 * HOUR;
@@ -89,15 +89,57 @@ export async function warmSrc21(sql: Sql, feed: "bea" | "canada", deps: S21Deps 
 
 // ------------------------------------------------------------------ the dry reads: printed, nothing kept
 
+/** What one request really met. No address (it can hold a key) and no words of an error, only its kind. */
+export type Met = { status: number | null; contentType: string | null; bytes: number | null; ms: number; redirected?: true; failed?: string };
+/** A fetch that notes what each request met, retries included. The caller's reader sees the answer unchanged. */
+export function noting(fetcher: typeof fetch, into: Met[]): typeof fetch {
+  return (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const t0 = Date.now();
+    const met: Met = { status: null, contentType: null, bytes: null, ms: 0 };
+    into.push(met);
+    try {
+      const res = await fetcher(input, init);
+      Object.assign(met, { status: res.status, contentType: res.headers.get("content-type"), ...(res.redirected ? { redirected: true } : {}) });
+      const body = await res.arrayBuffer();
+      met.bytes = body.byteLength;
+      return new Response(body.byteLength ? body : null, { status: res.status, headers: res.headers });
+    } catch (e) {
+      met.failed = e instanceof Error && /Timeout|Abort/.test(e.name) ? "timed out" : "network error";
+      throw e;
+    } finally {
+      met.ms = Date.now() - t0;
+    }
+  }) as typeof fetch;
+}
+const dryFetch = (deps: S21Deps, into: Met[]) => noting(deps.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a)), into);
+
+/** The Consumer Price Index's release at FRED: asked the same way in the dry read, to tell our request from BEA's schedule. */
+const CONTROL = { id: 10, name: "Consumer Price Index (for comparison)" };
+type FredDays = { id: number; name: string; /** Rows the site's own request got. */ rows: number | null; ahead: number; /** The latest days FRED holds at all, past or to come. */ latest: string[] | null };
+const fredDays = (json: unknown): string[] | null => {
+  const rows = (json as { release_dates?: unknown } | null)?.release_dates;
+  return Array.isArray(rows) ? (rows as Array<Record<string, unknown>>).map((r) => String(r?.date ?? "")).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)) : null;
+};
+
 export async function dryBea(deps: S21Deps = {}) {
   const now = deps.now ?? Date.now();
   const base = { feed: "bea", at: new Date(now).toISOString(), host: "api.stlouisfed.org", stored: "nothing (dry read)" };
   const key = fredKey(deps);
   if (!key) return { ok: false, ...base, note: "no FRED key set on this server" };
+  const met: Met[] = [];
   try {
-    const get = makeGetter(deps.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a)), 8000, Date.now() + 40_000);
-    const kept = await readBeaFred(askFred(get, key), day(now));
-    return { ok: !!kept && kept.left.length === 0, ...base, releases: kept?.days ?? null, moments: beaMoments(kept), figures: kept?.figures ?? null, left: kept?.left ?? ["nothing answered"] };
+    const today = day(now);
+    const ask = askFred(makeGetter(dryFetch(deps, met), 8000, Date.now() + 50_000), key);
+    const kept = await readBeaFred(ask, today);
+    // Why a release has no day ahead: what the site's request got, against the last days FRED holds for it.
+    const schedule: FredDays[] = [];
+    for (const r of kept ? [...BEA_FRED_RELEASES, CONTROL] : []) {
+      const got = fredDays(await ask(datesUrl(r.id, today)));
+      schedule.push({ id: r.id, name: r.name, rows: got?.length ?? null, ahead: daysAhead(got ?? [], today), latest: fredDays(await ask(latestDatesUrl(r.id))) });
+    }
+    const odd = met.filter((m) => m.status !== 200);
+    const dated = BEA_FRED_RELEASES.every((r) => daysAhead(kept?.days[r.name], today) > 0);
+    return { ok: !!kept && kept.left.length === 0 && dated, ...base, asked: met.length, ...(odd.length ? { odd } : {}), schedule, releases: kept?.days ?? null, moments: beaMoments(kept), figures: kept?.figures ?? null, left: kept?.left ?? ["nothing answered"] };
   } catch (e) {
     return refusedOr(e, base);
   }
@@ -105,12 +147,16 @@ export async function dryBea(deps: S21Deps = {}) {
 export async function dryCanada(deps: S21Deps = {}) {
   const now = deps.now ?? Date.now();
   const base = { feed: "canada", at: new Date(now).toISOString(), host: "stats.bis.org", stored: "nothing (dry read)" };
+  const met: Met[] = [];
   try {
-    const get = makeGetter(deps.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a)), 15_000, Date.now() + 20_000);
-    const kept = parseCanada(await get(canadaUrl(canadaStart(now)), { as: "text" }));
-    return { ok: canadaBank(kept, day(now)) != null, ...base, last: kept?.last ?? null, steps: kept?.steps ?? null };
+    const get = makeGetter(dryFetch(deps, met), 15_000, Date.now() + 20_000);
+    const csv = await get(canadaUrl(canadaStart(now)), { as: "text" });
+    const kept = parseCanada(csv);
+    const last = met.at(-1);
+    const missing = typeof csv === "string" ? canadaMissing(csv, day(now)) : [last?.failed ? `an answer: ${last.failed}` : `an answer of 200${last?.status ? ` (it was ${last.status})` : ""}`];
+    return { ok: canadaBank(kept, day(now)) != null, ...base, met, missing, starts: typeof csv === "string" ? csv.slice(0, 160) : null, last: kept?.last ?? null, steps: kept?.steps ?? null };
   } catch (e) {
-    return refusedOr(e, base);
+    return { ...refusedOr(e, base), met };
   }
 }
 /** The words of an error are never returned: a request's address holds the key. */

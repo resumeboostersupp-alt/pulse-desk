@@ -34,6 +34,21 @@ export function parseCanada(csv: unknown): CanadaKept | null {
   return { steps: points.filter((p, i) => i === 0 || Math.abs(p.value - points[i - 1].value) > 1e-9), last: points[points.length - 1] };
 }
 
+/** What an answer lacks for parseCanada and canadaBank, in words; empty when it has everything (the dry read only). */
+export function canadaMissing(csv: unknown, today: string): string[] {
+  const text = typeof csv === "string" ? csv.trim() : "";
+  if (!text) return ["an answer with anything in it"];
+  if (text.startsWith("<")) return [/^<!doctype html|^<html/i.test(text) ? "a table: this is a web page" : "a table: this is XML"];
+  const lines = text.split(/\r?\n/);
+  const head = cells(lines[0]);
+  const gone = ["REF_AREA", "TIME_PERIOD", "OBS_VALUE"].filter((h) => !head.includes(h));
+  if (gone.length) return gone.map((h) => `the column ${h}`);
+  if (lines.length < 2) return ["any row under the column names"];
+  const kept = parseCanada(csv);
+  if (!kept) return [`a daily row for Canada with a day and a rate (${lines.length - 1} rows came)`];
+  return canadaBank(kept, today) ? [] : [`a rate newer than ${CANADA_STALE_DAYS} days (the newest is from ${kept.last.date})`];
+}
+
 /** The kept steps in the shape the central-bank readers use; null when the newest day is too old. */
 export function canadaBank(kept: CanadaKept | null | undefined, today: string): BankData | null {
   if (!kept?.last || !Array.isArray(kept.steps) || !kept.steps.length) return null;

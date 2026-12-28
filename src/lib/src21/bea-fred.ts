@@ -49,6 +49,8 @@ export type BeaKept = {
 /** The requests without the key (the reader adds it inside the server's own request). */
 export const releaseUrl = (id: number) => `${FRED}/release?release_id=${id}&file_type=json`;
 export const datesUrl = fredDatesUrl;
+/** The latest days FRED holds for a release, past or to come (the dry read only): whether its schedule ends already. */
+export const latestDatesUrl = (id: number) => `${FRED}/release/dates?release_id=${id}&file_type=json&include_release_dates_with_no_data=true&sort_order=desc&limit=3`;
 export const seriesUrl = (id: string) => `${FRED}/series?series_id=${id}&file_type=json`;
 export const observationsUrl = (id: string, keep: number) => `${FRED}/series/observations?series_id=${id}&file_type=json&sort_order=desc&limit=${keep}`;
 
@@ -80,6 +82,9 @@ export function observations(json: unknown): Array<{ d: string; v: number }> {
     .sort((a, b) => b.d.localeCompare(a.d));
 }
 
+/** How many of the days come after `today`. */
+export const daysAhead = (days: readonly string[] | undefined, today: string): number => (days ?? []).filter((d) => d > today).length;
+
 /** `ask` returns the parsed answer or null; a refusal is thrown by it. Twelve requests, one at a time. */
 export async function readBeaFred(ask: (url: string) => Promise<unknown>, today: string): Promise<BeaKept | null> {
   const out: BeaKept = { days: {}, figures: {}, left: [] };
@@ -96,8 +101,9 @@ export async function readBeaFred(ask: (url: string) => Promise<unknown>, today:
       continue;
     }
     good++;
-    // An empty list is a real answer: FRED may not hold next year's schedule yet.
+    // An empty list is a real answer: FRED may not hold next year's schedule yet. It is kept, and said.
     out.days[r.name] = parseFredDates(json, r.id, today);
+    if (!daysAhead(out.days[r.name], today)) out.left.push(`release ${r.id}: FRED lists no day ahead for "${r.name}"`);
   }
   for (const s of BEA_FRED_SERIES) {
     const head = seriesHead(await ask(seriesUrl(s.id)), s.id);
