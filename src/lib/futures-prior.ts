@@ -110,7 +110,7 @@ export function keptPrior(symbol: string, asOf: number, kept: SessionPrevs): num
  * trading, and every other market, pass through. Safe to run again on its own output once more closes are held (only the
  * price and the kept closes decide). Returns the input itself when nothing changes.
  */
-export function settleFutures<T extends FutureRow>(rows: T[], kept: SessionPrevs, now: number, pairs: Readonly<Record<string, string>>): T[] {
+export function settleFutures<T extends FutureRow>(rows: T[], kept: SessionPrevs, now: number, pairs: Readonly<Record<string, string>>): Array<T & { sinceLastTrade?: true }> {
   const over = new Map<string, T>();
   for (const r of rows) if (r.feed?.endsWith("=F") && r.price > 0 && sessionOver(r.asOf, now)) over.set(r.feed, r);
   if (!over.size) return rows;

@@ -118,7 +118,8 @@ test("prices: the Live poll's base for a finished future is the kept settlement,
   const kept = { "ES=F": { session, prev: 6000, at: printed - 3_600_000 } };
   assert.equal(pollFuturesBase(q, kept, now).base, 6000, "before: 6058, so the tile read +0.03% on a +1.0% day");
   // No kept settlement: Yahoo's figure stands (no daily bars are asked from the poll).
-  assert.equal(pollFuturesBase(q, {}, now).base, 6058);
+  // e2e14: nothing kept: no base, so the tile says "–" (Yahoo's own read as 0.00% on the day).
+  assert.equal(pollFuturesBase(q, {}, now).base, null);
   // A stock is untouched; a trading future notes its previous close for later.
   assert.equal(pollFuturesBase({ id: "AAPL", price: 1, prevClose: 2, asOf: now }, kept, now).base, 2);
   const trading = pollFuturesBase({ id: "ES=F", price: 6060, prevClose: 6000, asOf: now - 60_000 }, {}, now);

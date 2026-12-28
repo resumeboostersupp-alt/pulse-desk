@@ -183,7 +183,7 @@ test("rows with no known day change do not lead a list, count as up or down, or 
   const row = { id: "BZ=F", symbol: "BZ=F", name: "Brent", price: 87.94, change: 0.0001, asOf: PRINTED, sinceLastTrade: true as const };
   assert.equal(bookLead([row]).counted, 0);
   assert.equal(breadthOf([row]).up, 0);
-  const changes = { price: 87.94, lastAt: PRINTED, d1: -0.0299, w1: 0.01, m1: 0.02, y1: 0.03, lo52: 60, hi52: 95, place52: 0.8, closes: 250 };
+  const changes: import("../tab-extras.ts").Changes = { price: 87.94, lastAt: PRINTED, d1: -0.0299, w1: 0.01, m1: 0.02, y1: 0.03, lo52: 60, hi52: 95, place52: 0.8, closes: 250 };
   const [shown] = withBoardBasis([{ id: "BZ=F", changes }], [row]);
   assert.deepEqual([shown.changes.d1, shown.changes.d1Unknown, shown.changes.w1], [null, true, 0.01]);
 });
