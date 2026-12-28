@@ -5,6 +5,7 @@
 // "You need To clearly indicate if something is a buy or not"): each row reads BUY or NOT A BUY through signals1's
 // verdictOf, from rules with a record only; no catalyst rule has a passing direction record, so every row reads NOT A BUY
 // and says why.
+import { SecHoldNote } from "@/components/source-hold";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Panel, PanelHeader } from "@/components/ui/panel";
@@ -331,7 +332,7 @@ function Just({ onOpen }: { onOpen?: Open }) {
   return (
     <Panel label="Just happened">
       <PanelHeader eyebrow="Catalysts · last 72 hours" title="Just happened" aside={<UntestedChip note="Events from SEC filings, the catalyst identifier and small-company deals, with the move since the close before. What history says is a size record; no call on what comes next." />}>
-        Company events of the last 72 hours, largest move first, with the close before the event, the newest close, and what events of the same kind did before.
+        Company events of the last 72 hours, largest move first, with the close before the event, the newest close, and what events of the same kind did before.<SecHoldNote />
       </PanelHeader>
       {got === undefined ? <p className="px-4 py-3 text-sm text-muted sm:px-5">Loading…</p> : !got.rows ? <p className="px-4 py-3 text-sm text-muted sm:px-5">{got.unavailable}</p> : rows.length ? (
         <ul className="divide-y divide-border">

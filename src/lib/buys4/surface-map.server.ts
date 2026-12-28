@@ -30,7 +30,7 @@ export const HANDLING: ReadonlyArray<{ id: string; surface: string; handling: Ha
   { id: "best-buys", surface: "Best buys, first ten", handling: "counts against it" },
   { id: "opportunities", surface: "Opportunities, two or more readings agree", handling: "counts against it" },
   { id: "formula", surface: "Best buys, the formula's top ten", handling: "left out" },
-  { id: "strict", surface: "The stricter BUY (shadow)", handling: "left out" },
+  { id: "strict", surface: "The stricter BUY's forward record", handling: "left out" },
   { id: "undervalued", surface: "Undervalued", handling: "warned" },
   { id: "model", surface: "Model rating", handling: "warned" },
   { id: "swing", surface: "Swing setups", handling: "warned" },
@@ -83,7 +83,7 @@ export async function surfaceMap(sql: Sql, opts: { fresh?: boolean; model?: Froz
   const picks = await sql<{ subject: string; slot: string }>`select subject, slot::text as slot from estimates where kind = 'picks-buy' and slot = (select max(slot) from estimates where kind = 'picks-buy')`;
   names.set("picks", { day: picks[0]?.slot ?? null, names: picks.map((r) => r.subject) });
   // buys9: what each page shows. A list that names BUYs shows only the stricter rule's; the formula's top ten and the
-  // shadow record are lists of their own and are drawn as they are kept.
+  // forward record are lists of their own and are drawn as they are kept.
   const strict = await readStrictDays(sql), now = opts.now ?? Date.now();
   const buys = new Set(shownNames(strict, day).map((x) => page(x.symbol))), on = day && listDay(strict, day);
   const [best, opps] = await Promise.all([
