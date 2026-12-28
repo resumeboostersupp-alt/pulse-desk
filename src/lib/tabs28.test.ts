@@ -1,5 +1,5 @@
 // tabs28: every tab, next round (run by scripts/tabs28-suite.test.mjs).
-import { aliasImports, migratedDb } from "./test-pglite.ts";
+import { aliasImports, migratedDb, storeShownBuys } from "./test-pglite.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -66,6 +66,7 @@ test("changedSince reads only stored rows: each list from the look's own snapsho
   await sql.query(`insert into congress_filings (doc_id, year, filer_last, filer_first, state_dst, filing_date, status, read_at) values ('d1', 2026, 'One', 'M', 'CA1', '2026-12-16', 'text', '2026-12-17T10:00:00Z'), ('d2', 2026, 'Two', 'M', 'CA2', '2026-12-16', 'text', '2026-12-16T10:00:00Z')`);
   await sql.query(`insert into congress_trades (doc_id, n, filer, state_dst, filing_date, owner, asset, ticker, asset_type, tx, amount) values ('d1', 1, 'M One', 'CA1', '2026-12-16', 'self', 'A', 'AAA', 'stock', 'buy', '$1'), ('d2', 1, 'M Two', 'CA2', '2026-12-16', 'self', 'A', 'BBB', 'stock', 'buy', '$1')`);
 
+  await storeShownBuys(sql, "2026-12-18", ["AAA"]);
   const NOW = Date.parse("2026-12-19T12:00:00Z");
   const look = Date.parse("2026-12-17T08:07:00Z");
   const w = await W.changedSince(sql, look, ["aaa", "BTC-USD", "GC=F"], NOW);

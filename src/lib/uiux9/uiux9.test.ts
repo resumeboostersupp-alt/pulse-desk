@@ -94,8 +94,9 @@ test("Today's calls pass the row's tested state and sit under the tag; a phone s
 
 test("Undervalued: an untested BUY carries the Untested tag and no fill", () => {
   const src = read("components/undervalued-tab.tsx");
-  assert.match(src, /const quiet = quietUntested\(v\.buy, VALUE_WORDS\.proven\);/);
-  assert.match(src, /\{quiet \? <UntestedTag big=\{big\} \/> : null\}/);
+  // buys6: the word is the stock BUY every page shows, not the value score's own.
+  assert.match(src, /const quiet = quietUntested\(v\.buy, BUY_WORDS\.proven\);/);
+  assert.match(src, /\{quiet \? <UntestedTag \/> : null\}/);
   assert.match(src, /quiet \? "border-up\/40 text-up" : "border-up\/50 bg-up\/10 text-up"/);
 });
 

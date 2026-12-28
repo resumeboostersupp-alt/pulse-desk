@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { aliasImports, migratedDb } from "./test-pglite.ts";
+import { aliasImports, migratedDb, storeShownBuys } from "./test-pglite.ts";
 
 aliasImports();
 
@@ -139,16 +139,16 @@ test("C2: every rating surface reads the one wording rule, and the stale or plai
   const src = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
   const badge = src("../components/signal-card.tsx");
   assert.match(badge, /const ev = board\.startsWith\("stocks-"\) \? ratingEvidence\(board as StockBoard, "buy"/);
-  assert.match(badge, /title=\{buy \? \(ev \? ev\.line :/);
+  assert.match(badge, /title=\{buy \? \(ev \? \(w\.proven \|\| older \? ev\.line : strictEvidence\(w\.phrase\)\) :/);
   const SURFACES: Record<string, RegExp> = {
     "../components/signal-card.tsx": /ratingEvidence\(/,
     "../components/signals-today.tsx": /<VerdictBadge /,
     "../components/screener-every.tsx": /<VerdictBadge /,
     "../components/screener-opps.tsx": /PART_TEXT\[p\]\.status/,
     "../components/screener-best.tsx": /PART_TEXT\[p\]\.status/,
-    "../components/undervalued-tab.tsx": /ratingEvidence\("stocks-value", "buy"\)\.line/,
+    "../components/undervalued-tab.tsx": /title=\{v\.line\}/,
     "../components/model-rating.tsx": /ratingEvidence\("stocks-model"/,
-    "../components/price-chart.tsx": /ratingEvidence\("stocks-indicator", "buy"\)\.line/,
+    "../components/price-chart.tsx": /Older uptrend rule that day \(not a BUY call\)/,
     "./tab-buy-line.ts": /ratingEvidence\("stocks-indicator", "buy"\)\.line/,
     "./screener-opps.ts": /ratingEvidence\("stocks-value", "buy"\)\.line/,
     "./family/mcp-tools.server.ts": /rating-tool\.server/,
@@ -165,10 +165,11 @@ test("B2: get_stock's ratings are the stored rows' words with their evidence, th
   await sql`insert into screener_rows (symbol, name, venue, exchange, kind, band, close, day, bars, verdict, reading, liquidity, dollar_vol, in_scan) values
     ('CZR', 'Caesars', 'listed', 'nasdaq', 'stock', 'mid', 30, '2026-12-21'::date, 296, 1, 'buy', 'liquid', 9e7, true),
     ('SITM', 'SiTime', 'listed', 'nasdaq', 'stock', 'mid', 172.34, '2026-12-21'::date, 296, -1, 'sell', 'liquid', 9e7, true)`;
+  await storeShownBuys(sql, "2026-12-21", ["CZR"]);
   await sql`insert into kv (key, value, at) values ('learn1-ratings', ${JSON.stringify({ day: "2026-12-21", rows: { CZR: [0.4325, 0, -1, null] } })}::jsonb, now())`;
   const czr = await ratingsFor(sql, "CZR");
-  assert.equal(czr[0].word, "LEANS UP");
-  assert.match(czr[0].evidence ?? "", /^Leans up, not a proven edge: no live call graded yet \(n = 0\)/);
+  assert.equal(czr[0].word, "LEANS UP (strong)", "the stricter rule asks for a strong uptrend, so every BUY it leaves is one");
+  assert.match(czr[0].evidence ?? "", /^Leans up, not a proven edge\. On past dates it lost less than the old rule and still trailed SPY after costs/);
   assert.equal(czr[1].rating, "Model rating");
   assert.equal(czr[1].word, "HOLD", "the raw sell call is not what the page shows");
   const sitm = await ratingsFor(sql, "SITM");

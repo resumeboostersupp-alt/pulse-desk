@@ -44,7 +44,7 @@ export function quietUntested(buy: boolean, proven: boolean, testedRow = false):
 }
 
 export const UNTESTED_TAG = "Untested";
-export const UNTESTED_TITLE = "Not tested yet: no registered test of this call has an outcome, so it is drawn quieter than a tested reading. A reading, not an order.";
+export const UNTESTED_TITLE = "No forward test of this call has an outcome yet, so it is drawn quieter than a tested reading. A reading, not an order.";
 
 // ------------------------------------------------------------------ 3. One verdict on the market page's first screen
 
