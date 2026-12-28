@@ -16,7 +16,7 @@ test("no result figure is typed in the module", () => {
 });
 
 test("every surface the owner sees a BUY on is in the table, with a registered live record or none", async () => {
-  for (const s of ["Signal card", "Every stock", "Best buys", "Opportunities", "Undervalued", "Model rating", "Swing setups", "Under $10", "Coins", "Futures", "FX", "Kalshi BUY YES / BUY NO", "Polymarket BUY YES / BUY NO", "Props"]) assert.ok(SOURCES.some((r) => r.surface === s), s);
+  for (const s of ["Signal card, older rule", "Every stock, older rule", "Best buys", "Opportunities", "Undervalued", "Model rating", "Swing setups", "Under $10", "Coins", "Futures", "FX", "Kalshi, history at this price", "Polymarket, history at this price", "Props"]) assert.ok(SOURCES.some((r) => r.surface === s), s);
   const ids = new Set(entries.map((e) => e.id));
   for (const s of SOURCES) {
     if (s.forward) assert.ok(ids.has(s.forward), s.forward);

@@ -4,7 +4,7 @@
 //   node --experimental-strip-types --test src/lib/screener-best.test.ts
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { migratedDb } from "./test-pglite.ts";
+import { migratedDb, storeShownBuys } from "./test-pglite.ts";
 import { BEST_TOP, bestRecordOf, cellOf, gradeBest, judgeBest, rankBest, ruleLineText, type BestInput, type BestOutcome } from "./screener-best.ts";
 import { OUTSIDE_RECORD_NOTE } from "./screener-scan.ts";
 import { neweyWestT } from "./signals/forward.ts";
@@ -71,6 +71,8 @@ test("best buys page and report card: written once a session after it settles, g
     ('ZLNG', 'Long Co', 'listed', 'nasdaq', 'stock', 'mid', 10, ${day}::date, 1, 'liquid', 9000000, 3, false, ${`x ${OUTSIDE_RECORD_NOTE}`}),
     ('TIN', 'Tiny Co', 'otc', 'otc', 'stock', 'nano', 1, ${day}::date, 1, 'very-thin', 20000, 4, false, null)`;
   const at = (sessionCloseMs(day) ?? 0) + 9 * 3600_000;
+  assert.deepEqual((await bestPage(sql, at)).rows, [], "buys6: no BUY before the session is checked against the stricter rule");
+  await storeShownBuys(sql, day, ["AGR", "ALN", "ZLNG", "TIN"]);
   const p = await bestPage(sql, at);
   assert.deepEqual(p.rows.map((b) => b.symbol), ["AGR", "ALN", "ZLNG"]);
   assert.deepEqual(p.byTier, { a: 0, b: 3, c: 1 });

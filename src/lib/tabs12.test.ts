@@ -44,7 +44,7 @@ test("Crypto, Commodities and Small deals open on that line; Crypto's figures ro
   assert.match(desk, /tab === "crypto" && \(\s*<TabBuyLine\s+items=\{coinItems\}/);
   assert.match(desk, /hold=\{!board && !boardError \? 6 : 0\} holdSubs=\{3\}/);
   assert.match(src("commodities-round2.tsx"), /<TabBuyLine className="mt-2" items=\{buyItems\} what="commodities"/);
-  assert.match(src("small-deals.tsx"), /<TabBuyLine items=\{listed\} what="deal stocks" \/>/);
+  assert.match(src("small-deals.tsx"), /<TabBuyLine items=\{listed\} what="deal stocks" stocks \/>/);
   const line = src("tab-buy-line.tsx");
   assert.match(line, /useSignalCells\(asked\)/, "the same shared cells as every Signal column");
   assert.match(line, /min-h-\[4\.5rem\]/, "the line keeps its height while the readings are read");

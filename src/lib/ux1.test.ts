@@ -160,7 +160,8 @@ test("stage B: the chart draws the band, its marks, a keyboard crosshair and a s
   assert.match(src, /verdict: !intra && showVerdict \? \{ runs: band\.runs, changes: band\.changes \} : null/);
   const plot = readFileSync(new URL("./price-plot.ts", import.meta.url), "utf8");
   assert.match(plot, /inp\.verdict\.changes\.length <= 40 \? inp\.verdict\.changes : \[\]/);
-  assert.match(src, /\["Verdict that day \(replayed\)"/);
+  // buys6: on a stock the replay is the older rule and says it is no BUY call.
+  assert.match(src, /equity \? "Older uptrend rule that day \(not a BUY call\)" : "Verdict that day \(replayed\)"/);
   // Keyboard: the plot takes focus; arrows, Home, End and Escape move or clear the crosshair; a live region speaks it.
   assert.match(src, /tabIndex=\{0\}/);
   for (const k of ["ArrowLeft", "ArrowRight", "Home", "End", "Escape"]) assert.ok(src.includes(`e.key === "${k}"`), k);
@@ -168,7 +169,7 @@ test("stage B: the chart draws the band, its marks, a keyboard crosshair and a s
   assert.match(src, /touch-pan-y/);
   // The honest note: replayed, board rules not replayed, not tested yet.
   // ratings4: the rule's record now comes from rating-evidence.ts (live n, first grade, past record), not "not tested yet".
-  assert.match(src, /the Signal card's tested board rules are not replayed\. \{kind === "equity" \? ratingEvidence\("stocks-indicator", "buy"\)\.line/);
+  assert.match(src, /the Signal card's tested board rules are not replayed\. \{equity \? "A stock's verdict today uses a stricter rule, so a green day here is not a BUY call\."/);
   assert.match(source("desk.tsx"), /verdictBench=\{spyBars\}/);
 });
 
