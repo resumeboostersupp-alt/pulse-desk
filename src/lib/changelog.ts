@@ -14,6 +14,10 @@ export const CHANGELOG: Release[] = [
       { kind: "data", text: "When a stock, ADR or fund leaves the US exchanges, the site now keeps its last prices, the day it stopped trading and, where a stored company filing says, why it left. Before, a new company taking over the ticker could replace them." },
       { kind: "model", text: "The forward test of the stricter stock BUY starts in January, and it now gets a second reading that grades companies that stop trading at their last price instead of leaving them out. No rating changes." },
       { kind: "data", text: "We looked for a free, lawful history of prices for companies that no longer trade. No complete one exists without an account or a payment; one public US government file may hold part of it, and has not been read yet." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "Stock BUYs now follow a stricter rule",
     changes: [
       { kind: "model", text: "Stocks are called LEANS UP only under a stricter rule: a strong uptrend near the 52-week high, $5 or more, $20M or more a day, and SPY above its 200-day average. Expect far fewer. On past dates it lost less than the old rule and still trailed SPY after costs." },
