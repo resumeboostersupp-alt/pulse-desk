@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "BUY lists no longer go empty after the market closes",
+    changes: [
+      { kind: "fix", text: "Stock lists no longer go empty of LEANS UP after the close. Until a stock's new close is checked it keeps its last word, with that close's date beside it." },
+      { kind: "fix", text: "A stock that already fails the rule at the new close loses LEANS UP on every page at the same time, even while the rest are still being checked." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "Weather: Denver and Philadelphia get their missing forecast source",
     changes: [
       { kind: "data", text: "We traced the Climate group's gap to the market: all 30 settled rows are temperature bets from our first day, 29 November, 14 of them written when the day was already under way. The Track record page now says so." },
