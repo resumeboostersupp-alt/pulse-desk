@@ -33,12 +33,19 @@ class Stop(Exception):
     pass
 
 
-def ask(req, gap):
+def ask(req, gap, again=True):
+    """One request. Any answer that is not the data stops the host for good; a connection that never opened (no answer at
+    all, as on the first run) is tried once more after a minute, and a second one stops too."""
     try:
         with urllib.request.urlopen(req, timeout=180) as r:
             body = r.read().decode()
     except urllib.error.HTTPError as e:
         raise Stop(f"{urllib.parse.urlparse(req.full_url).hostname} answered {e.code}: {e.read()[:200]!r}")
+    except (urllib.error.URLError, TimeoutError) as e:
+        if not again:
+            raise Stop(f"{urllib.parse.urlparse(req.full_url).hostname}: no answer twice ({e})")
+        time.sleep(60)
+        return ask(req, gap, again=False)
     if body.lstrip()[:1] != "{":
         raise Stop(f"{urllib.parse.urlparse(req.full_url).hostname}: not JSON")
     time.sleep(gap)
