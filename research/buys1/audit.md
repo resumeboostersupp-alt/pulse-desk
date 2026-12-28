@@ -188,3 +188,7 @@ Forward test registered before its code: 2026-12-27-buys1-strict-buy-forward, in
 - feature: Sources, Research now has one table of every BUY on the site: whether it has beaten its own comparison, on how many past and live calls, after costs, and when it will be judged.
 - data: The Signal card's BUY was split 47 ways across 14 years of dates. No split made it beat other stocks in both periods. The best-buy formula's past gain did not hold on the earlier years it had never seen.
 - data: A stricter stock BUY is now recorded in the background and tested forward. On past dates it did better than equally tradable stocks but still trailed SPY after costs, so no rating on the site has changed.
+
+## Dated note, 2026-12-28 (buys3; nothing above was changed)
+
+38% of the comparison rows and 33% of the BUYs above are funds or names not in the filings store. On companies only (register 2026-12-27-buys3-company-base-recheck, research/buys3/audit.md): BUY against any other -0.21% (t -1.0) instead of -0.04%; 42.6% of BUYs beat SPY against 42.8% of others, so "it wins slightly more often" no longer holds; "within 3% of the 52-week high" (-0.09%, t -1.1) and the MACD condition (0.00%) are no longer near misses; the stricter BUY's lead over equally tradable stocks is +0.46% (t 1.6). No verdict changes.

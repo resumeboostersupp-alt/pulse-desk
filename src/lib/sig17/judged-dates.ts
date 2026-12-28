@@ -143,4 +143,5 @@ export const JUDGED_DATES: Readonly<Record<string, string>> = {
   "2026-12-23-bets14-stance-first-seen-history": "2026-12-23",
   "2026-12-23-weak1-stance-fast-entry-history": "2026-12-23",
   "2026-12-27-buys2-revenue-acceleration-buy": "2026-12-27",
+  "2026-12-27-buys3-long-hold-liquid": "2026-12-28",
 };
