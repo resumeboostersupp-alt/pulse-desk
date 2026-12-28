@@ -13808,6 +13808,46 @@
      "display": "None.",
      "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-algo8-shadow-looks-reading-rule'.",
      "entered": "2026-12-28 by the algo8 builder, before its code exists."
+    },
+    {
+     "id": "2026-12-28-buys12-stock-idea-league-table",
+     "registered": "2026-12-28",
+     "registeredAt": "2026-12-28T09:50Z",
+     "family": "buys12-2026-12-28",
+     "planItem": "buys12 brief items 2 and 3: every judged stock or fund idea in one table, each pulled back for having been picked out of many tries, and the rule for whether one combined call may be tested forward. Entered with its test-ledger row before the script that computes any of it.",
+     "claim": "Descriptive only, with no pass or fail. After costs, and after allowing for how many ideas were tried, how much is left above zero in the stock and fund ideas this project has already judged, and how sure is that.",
+     "scope": "Every register entry up to and including 2026-12-28-buys11-spy-line-flips whose test ledger verdict is passed, passed in part, did not pass or too few to tell, and whose judged measure is the money made by owning, avoiding or selling short US stocks, stock funds or stock indexes. Left out and listed by id with the reason: chances of a big move, ranges, sizes of moves, company figures, accuracy scores, bets, coins, currencies, futures, and entries whose results file holds no money figure with a t or a standard error. Void and withdrawn entries are listed and not used. Forward records are not opened: nothing before its judge date is read.",
+     "cells": "All the cells an entry judged, never only its best one, read by path from its generated results file; no figure is typed. Arms the entry only described are left out. One stretch a cell: the held-out, confirmation or later stretch when the file has one, otherwise the whole period. Two comparisons are kept apart: against SPY or the market, and against other stocks (or against the same fund on other days). Where a cell judged both, it gives one row in each. A figure before costs has the entry's own stated cost taken off when the file states it for that cell; otherwise it is marked 'before costs' and cannot be a survivor. An avoid or short idea is turned round so that above zero means the idea worked.",
+     "seen": "Each cell is marked: 'unseen' when the rule or its settings were fixed on other dates or before the run and this stretch was scored once; 'seen' when the best of several settings was read on the same dates, or when the figure comes from a later look at dates already used.",
+     "stretches": "Independent stretches: the file's own count of blocks when it gives one, else the months, weeks or dates it reads, at most the number of holding periods that fit in the span. t is turned into z through the Student tail with stretches minus 1 degrees of freedom.",
+     "shrinkage": {
+      "model": "z of each cell = its true size in standard errors + noise of 1. The true sizes in a comparison are drawn from one bell curve with centre m and spread A, both worked out from all the cells of that comparison (marginal likelihood, A at least 0, the 2 comparisons apart). Shrunk size = m + (A / (A + 1)) x (z - m), times the cell's standard error; its own uncertainty is A / (A + 1) in standard errors squared; the chance it is above zero follows.",
+      "weights": "One vote an idea, not a cell: the cells of one idea share a weight of 1, and entries that rerun the same rule or model count as one idea (the groups are written in the script before it is run).",
+      "second": "The same with the centre held at zero, printed beside it. That is kinder to the ideas, because it does not let the average idea's loss pull on the others.",
+      "alsoPrinted": "The adjusted p of each cell over the whole register as buys2 to buys5 counted it (every readable cell plus every other idea tried at p = 1)."
+     },
+     "power": "For each cell: the smallest true gain it would have found four times in five at one-sided 2.5%, and its chance of finding a true gain of half a point every 20 sessions.",
+     "survivor": "Fixed before any of it is computed. A survivor is a cell against SPY or the market, after costs, unseen, on 8 stretches or more, whose shrunk size is above zero with a chance of 95% or more, whose entry was not later found fragile, void or withdrawn by another entry. The same bar against other stocks makes a 'ranking lead', not a survivor: picking the better of losing stocks is not a reason to buy.",
+     "combined": "Two survivors are independent when they use different kinds of input (price trend, price reversal, volume or short selling, options, company filings, insiders or members of Congress, calendar, model of many inputs) and belong to different ideas. If at least two independent survivors remain and at least one is a reason to own a stock, ONE forward shadow may follow in its own later entry: equal weights, no fitting, no new settings, with its expected effect after this shrinkage and the date it could be told from zero. With fewer than two, nothing is registered and the audit says what kind of evidence is missing. Combining judged ideas on the same past dates would not be proof and is not computed.",
+     "expected": "EXPECTED ANSWER, written first: no survivor against SPY. The centre against SPY is below zero (costs), the spread A is under 1, and the best shrunk size is under a quarter of a point every 20 sessions. Against other stocks the centre is near zero with a few ranking leads at most. Nothing is registered under the combined rule.",
+     "knownBefore": "All of these verdicts and most of these figures have been published in earlier audits and were read before this entry; the shapes of the results files were read to write it. No centre, spread, shrunk size or chance has been worked out. The whole-register correction left one cell (Under $10, breakout on heavy volume, on the share of 30% jumps, not on money).",
+     "passRule": "None: descriptive. No judged entry is scored again and no verdict changes.",
+     "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-buys12-stock-idea-league-table' (descriptive record)."
+    },
+    {
+     "id": "2026-12-28-buys12-shown-calls-against-spy",
+     "registered": "2026-12-28",
+     "registeredAt": "2026-12-28T09:50Z",
+     "family": "buys12-2026-12-28",
+     "planItem": "buys12 brief item 4: what each stock call the site shows has done against SPY after costs, in plain words. Entered with its test-ledger row before the table is built.",
+     "claim": "Descriptive only, with no pass or fail. For the stock BUY, the swing setups, the value score, Best buys and the explosive lists: the past gain or loss against SPY after costs, on how many separate stretches, and how sure that is.",
+     "rule": "Figures come only from stored results files, by path. The BUY carries both its test figure and the figure over every session since December 2012. A call with no dated past says 'not known' and when its live record is first read. A call whose test did not measure money against SPY says so and gives what it did measure, never a figure worked out anew.",
+     "sureness": "Fixed words from t with the Student tail for the stretches behind it: 'clearly behind' or 'clearly ahead' at t of 2 or more either way; 'probably' from 1 to 2; 'cannot tell' under 1; 'too few to tell' under 8 stretches; 'not known' with no past.",
+     "expected": "EXPECTED ANSWER, written first: no shown call is clearly ahead of SPY after costs. The swing pullback and leader are clearly behind; the BUY is behind on both figures; the value score and Best buys are not known.",
+     "passRule": "None: descriptive. No recommendation to trade, no size, no order.",
+     "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-buys12-shown-calls-against-spy' (descriptive record)."
     }
   ]
 }
