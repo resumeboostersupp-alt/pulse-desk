@@ -9,7 +9,7 @@
 // again from their sources, so they are not here. register.json is in the repository already.
 
 export type KeyType = "text" | "date" | "timestamptz" | "bigint";
-export type BackupTable = { table: string; key: ReadonlyArray<{ col: string; type: KeyType }> };
+export type BackupTable = { table: string; key: ReadonlyArray<{ col: string; type: KeyType }>; /** Fewer rows a page where a row is large. */ pageMax?: number };
 const k = (col: string, type: KeyType) => ({ col, type });
 export const BACKUP_TABLES: readonly BackupTable[] = [
   { table: "estimates", key: [k("id", "bigint")] },
@@ -20,6 +20,9 @@ export const BACKUP_TABLES: readonly BackupTable[] = [
   { table: "bet_snaps", key: [k("venue", "text"), k("id", "text"), k("at", "timestamptz")] },
   { table: "bet_mark_events", key: [k("venue", "text"), k("id", "text")] },
   { table: "screen_days", key: [k("symbol", "text"), k("day", "date")] },
+  // buys8: what left the exchanges and when, and each one's last closes. No free source gives them back.
+  { table: "listing_events", key: [k("day", "date"), k("symbol", "text"), k("event", "text")] },
+  { table: "stopped_listings", key: [k("symbol", "text"), k("left_on", "date")], pageMax: 200 },
 ];
 export const PAGE_MAX = 5_000;
 
@@ -33,7 +36,7 @@ export function pageQuery(t: BackupTable, cursor: readonly string[] | null, limi
   if (cursor && cursor.length !== t.key.length) throw new Error(`a cursor for ${t.table} has ${t.key.length} values`);
   const cols = t.key.map((c, i) => `t.${c.col}::text as k${i}`).join(", ");
   const order = t.key.map((c) => `t.${c.col}`).join(", ");
-  const n = Math.max(1, Math.min(PAGE_MAX, Math.floor(Number(limit) || PAGE_MAX)));
+  const n = Math.max(1, Math.min(t.pageMax ?? PAGE_MAX, Math.floor(Number(limit) || PAGE_MAX)));
   if (!cursor) return { text: `select row_to_json(t)::text as j, ${cols} from ${t.table} t order by ${order} limit $1`, params: [n] };
   const tuple = t.key.length === 1 ? `t.${t.key[0].col}` : `(${order})`;
   const values = t.key.map((c, i) => `$${i + 1}::${c.type}`);

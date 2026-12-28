@@ -65,7 +65,9 @@ export async function runSecurityMaster(sql: Sql, opts: { until: number; force?:
       [JSON.stringify(part.map((s) => ({ security_id: s.securityId, kind: s.kind, name: s.name, exchange: s.exchange, cik: s.cik, active: s.active, first_seen: s.firstSeen, last_seen: s.lastSeen })))],
     ),
   );
-  const note = masterNote(plan);
+  // buys8: a copy of every listing that has left (last closes, stopped-on day, why): stopped_listings, migration 0366.
+  const kept8 = await (await import("../buys8/stopped.server.ts")).keepStopped(sql, today).catch((e) => `stopped listings not kept: ${e instanceof Error ? e.message.slice(0, 80) : "error"} (tried again on the next listing read)`);
+  const note = `${masterNote(plan)}; ${kept8}`;
   await sql`insert into kv (key, value, at) values (${MASTER_KEY}, ${JSON.stringify({ day: today, note, counts: plan.counts })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
   return note;
 }
