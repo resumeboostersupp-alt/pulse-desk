@@ -59,6 +59,7 @@ test("every gate in the map is a register entry; the two new designs hash as reg
     assert.equal(designHash(d), e.sequential!.hash);
     assert.equal(d.checkpoints[0].date, g.firstOn);
     assert.equal(d.plannedRows, g.expected);
+    assert.equal(d.checkpoints.at(-1)!.date, g.fullOn);
     assert.equal(d.minRows, g.needs);
   }
   for (const f of ["crypto", "weather", "sports", "fed", "econ"] as const) {
@@ -97,6 +98,8 @@ test("power: a gate that cannot fill passes nobody; 300 flags with 2 errors in e
   assert.ok(gatePower(GATES.cryptoFlags).good < 0.05);
   const own = gatePower(GATES.weatherOwn);
   assert.ok(own.good > 0.9 && own.useless < 0.03);
+  const props = gatePower(GATES.propsOwn);
+  assert.ok(props.good > 0.2 && props.good < 0.5, "games of one day move together, so Props needs more seasons than its count suggests");
   // The props gate's blend: our own chance has to be extreme before the blend leaves the fee behind.
   assert.ok(modelNeeded(0.0677, GOOD.distance) > 0.94 && modelNeeded(0.0677, GOOD.fee + GOOD.halfSpread) > 0.83);
   assert.ok(Math.abs(modelNeeded(1, 0.05) - 0.55) < 1e-9);
