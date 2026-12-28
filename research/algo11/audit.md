@@ -106,6 +106,8 @@ Of the 80, these fall due first:
 | 03-31 | `2026-12-14-media5-lean-next-move`, `2026-12-07-sec-fundamentals-history`, `2026-12-08-s4-extra-forecasts`, `2026-12-09-unlock-tomorrow-forecast` | no scorer found |
 | 04-07 | `2026-12-14-weather-correction-cli-forward` | its scorer |
 
+One more, `2026-12-28-buys13-steady-buy-forward` (2027-12-31), reached the register while this round was being built: 81 in all.
+
 The rest are due from 2027-06-30 on. Four are named in no code at all, so they may hold no rows:
 `2026-12-14-sentiment4-mood-calibration`, `2026-12-21-signals1-indicator-forward`,
 `2026-12-08-swing-scores-vs-implied-forward`, `2026-12-14-m9-sw2-ensemble-vol-companion`.
