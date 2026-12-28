@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "Companies that stop trading are now kept, with their last prices and why they left",
+    changes: [
+      { kind: "data", text: "When a stock, ADR or fund leaves the US exchanges, the site now keeps its last prices, the day it stopped trading and, where a stored company filing says, why it left. Before, a new company taking over the ticker could replace them." },
+      { kind: "model", text: "The forward test of the stricter stock BUY starts in January, and it now gets a second reading that grades companies that stop trading at their last price instead of leaving them out. No rating changes." },
+      { kind: "data", text: "We looked for a free, lawful history of prices for companies that no longer trade. No complete one exists without an account or a payment; one public US government file may hold part of it, and has not been read yet." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "BUY lists no longer go empty after the market closes",
     changes: [
       { kind: "fix", text: "Stock lists no longer go empty of LEANS UP after the close. Until a stock's new close is checked it keeps its last word, with that close's date beside it." },
