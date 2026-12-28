@@ -11,7 +11,7 @@ export const VERDICT_CTX_KEPT_MS = 5 * 60_000;
 /** kv key of this rule's graded record (written by the bets5-verdicts job). */
 export const RECORD_KEY = "bets5-verdict-record";
 
-export type VerdictContext = { at: number; cells: RecordCell[]; refs: Map<string, FairRef>; record: RecordIn; /** bets6: the ladder edge's record line and its few words (kv bets6-ladder-record); absent before its job ran. */ ladderLine?: string | null; ladderWords?: string | null; /** bets7: the history v2 backtest's judgement and cells (kv bets7-history-v2); null before its first judged run. */ historyGate?: import("@/lib/bets7").HistoryGate | null; /** bets8: the v2 history BUYs' own forward record line (kv bets8-forward-record); absent before its job ran. */ v2Line?: string | null };
+export type VerdictContext = { at: number; cells: RecordCell[]; refs: Map<string, FairRef>; record: RecordIn; /** bets6: the ladder edge's record line and its few words (kv bets6-ladder-record); absent before its job ran. */ ladderLine?: string | null; ladderWords?: string | null; /** bets7: the history v2 backtest's judgement and cells (kv bets7-history-v2); null before its first judged run. */ historyGate?: import("@/lib/bets7").HistoryGate | null; /** bets8: the v2 history BUYs' own forward record line (kv bets8-forward-record); absent before its job ran. */ v2Line?: string | null; /** buys14: our own forecasts as BUYs; null until one of their after-fee tests has passed. */ own?: import("@/lib/buys14/own-buy").OwnBuys | null };
 /** kv key of the ladder edge's record (written by the bets5-verdicts job since bets6). */
 export const LADDER_RECORD_KEY = "bets6-ladder-record";
 
@@ -87,7 +87,7 @@ export async function venueRecord(sql: Sql): Promise<NonNullable<RecordIn["byVen
 }
 
 async function loadContext(sql: Sql, now: number): Promise<VerdictContext> {
-  const [cells, live, own, related, byVenue, ladder, historyGate, v2Line] = await Promise.all([
+  const [cells, live, own, related, byVenue, ladder, historyGate, v2Line, ownChance] = await Promise.all([
     import("@/lib/bet-value.server").then((m) => m.valueRecord(sql)).then((r) => r.cells).catch(() => [] as RecordCell[]),
     import("@/lib/bet-models/reference.server").then((m) => m.liveKept(sql)).catch(() => null),
     ownRecord(sql).catch(() => undefined),
@@ -96,6 +96,7 @@ async function loadContext(sql: Sql, now: number): Promise<VerdictContext> {
     ladderLine(sql).catch(() => null),
     import("@/lib/bets7.server").then((m) => m.historyGate(sql)).catch(() => null),
     v2ForwardLine(sql).catch(() => null),
+    import("@/lib/buys14/own-buy.server").then((m) => m.ownBuys(sql, now)).catch(() => null),
   ]);
   const refs = new Map<string, FairRef>();
   const states = new Map((live?.records ?? []).map((r) => [r.family as string, r.state as string]));
@@ -113,7 +114,7 @@ async function loadContext(sql: Sql, now: number): Promise<VerdictContext> {
       testState: state ? (FAMILY_STATE[state] ?? state) : null,
     });
   }
-  return { at: now, cells, refs, record: { own, related, byVenue }, ladderLine: ladder?.line ?? null, ladderWords: ladder?.words ?? null, historyGate, v2Line };
+  return { at: now, cells, refs, record: { own, related, byVenue }, ladderLine: ladder?.line ?? null, ladderWords: ladder?.words ?? null, historyGate, v2Line, own: ownChance };
 }
 
 const kept = new WeakMap<object, { at: number; p: Promise<VerdictContext> }>();

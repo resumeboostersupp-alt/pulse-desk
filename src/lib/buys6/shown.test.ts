@@ -80,6 +80,8 @@ test("bets: every surface reads the gated verdicts; the ungated ones feed the re
   const files = readdirSync(lib, { recursive: true }).map(String).filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f));
   const users = files.filter((f) => /\b(rawVerdicts|ladderVerdicts)\(/.test(read(`../${f}`))).sort();
   assert.deepEqual(users, ["bet-verdict-job.server.ts", "bets-board.server.ts"]);
+  // buys14: the verdicts without our own forecasts are the record writer's, and no page's.
+  assert.deepEqual(files.filter((f) => /\brecordVerdicts\(/.test(read(`../${f}`))).sort(), ["bet-verdict-job.server.ts", "bets-board.server.ts"]);
   const got = betCalls(new Map([["kalshi|A", { call: "NO BET", kind: null, edges: [] }], ["kalshi|B", { call: "BUY YES", kind: "cross", edges: [] }], ["polymarket|C", { call: "BUY NO", kind: "history", edges: [] }]]));
   assert.deepEqual(got, { markets: 3, calls: { "kalshi NO BET": 1, "kalshi cross": 1, "polymarket history": 1 }, historyOnly: 1 });
 });

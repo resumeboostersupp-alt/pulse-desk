@@ -58,6 +58,8 @@ export async function bp13Map(sql: Sql, now: number = Date.now()) {
   const own = await ownFeesCounts(sql).catch(failed);
   const settled = await settledCounts(sql).catch(failed);
   const marks = await marksBySource(sql).catch(failed);
+  // buys14: whether our own chance may be called a BUY, and why not; no statement is sent without a recorded pass.
+  const ownBuy = await import("../buys14/own-buy.server.ts").then((m) => m.ownStates(sql, now)).catch(failed);
   const groups = "groups" in board ? (board.groups as Record<string, { all?: unknown }>) : {};
   const score = (g: string) => groups[g]?.all ?? null;
   const scoreOf = { weather: score("Weather"), props: score("Props"), games: score("NFL"), crypto: null, politics: score("Politics"), economy: score("Economy"), companies: null, other: null };
@@ -74,7 +76,7 @@ export async function bp13Map(sql: Sql, now: number = Date.now()) {
     })),
     verdictGate: { id: GATES.fair.id, firstOn: GATES.fair.firstOn, needs: GATES.fair.needs, passIfGood: rd(gatePower(GATES.fair).good) },
     propsBlend: { weight: PROPS_BLEND, ourChanceNeededToBreakEven: rd(modelNeeded(PROPS_BLEND, GOOD.fee + GOOD.halfSpread)), ourChanceNeededFor2Cents: rd(modelNeeded(PROPS_BLEND, GOOD.distance)) },
-    fairValue: fair, outsideMarks14d: marks, settledBySubject: settled, ownAfterFees: own,
+    fairValue: fair, outsideMarks14d: marks, settledBySubject: settled, ownAfterFees: own, ownBuy,
     waiting: "waiting" in board ? board.waiting : null,
     boardSentence: noBuySentence(null, today),
     note: "facts about frozen gates; no gate is moved and no BUY is promised; own-fees-v1 shows rows, quotes and flags only until a look",
