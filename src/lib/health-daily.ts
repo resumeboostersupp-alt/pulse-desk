@@ -170,6 +170,8 @@ export const CADENCE_HOURS: Record<string, number> = {
   "weather-fwd": 30,
   // bp4: the settlement-day Weather record writes (or writes a silent row) every afternoon at the high stations.
   "wx-sday": 30,
+  // algo9: the morning Weather record writes (or writes a silent row) every morning at the same six stations.
+  "wx-morning": 30,
   // src7: the more-stations Weather record writes every run once switched on (a kind with no row is not checked).
   "wx-more": 30,
   halt: 100,

@@ -6,6 +6,7 @@ import { kalshi } from "@/lib/odds.functions";
 import { nameKey } from "@/lib/odds";
 import { logFor, notStarted, PROP_INFO, PROP_STATS, PROPS_PAGES, propsMarketsPath, parseProp, parsePropEvent, propChance, recalibrate, statOf, type PlayerLog, type PropStat } from "@/lib/props";
 import { propsResults } from "@/lib/props-results";
+import { rungsOf, withoutRungs, type Listed, type Rung } from "@/lib/algo9/rungs";
 import { spellingsOneWay } from "@/lib/team-spellings";
 
 export type PropRow = {
@@ -24,6 +25,8 @@ export type PropRow = {
   /** bp13: the quote `crowd` is the middle of. */
   bid?: number;
   ask?: number;
+  /** algo9: our chance and the quote for the neighbouring rungs; for the ledger row only, never sent to a browser. */
+  rungs?: Rung[] | null;
 };
 export type PropGame = { key: string; day: string; label: string; when: string | null; rows: PropRow[] };
 
@@ -61,10 +64,13 @@ export const propsAnswer = {
   refreshFor: (board: PropBoard) => (board.partial?.length ? 60 * 1000 : 10 * 60 * 1000),
 };
 
-export const loadProps = createServerFn({ method: "GET" }).handler(async (): Promise<PropBoard> => {
+export const loadProps = createServerFn({ method: "GET" }).handler(async (): Promise<PropBoard> => withoutRungs(await loadPropsWithRungs()));
+
+/** algo9: the same board with the rungs the price did not pick, for the ledger's daily rows (server side only). */
+export async function loadPropsWithRungs(): Promise<PropBoard> {
   const { storedAnswer } = await import("@/lib/stored-answer.server");
   return notStarted(await storedAnswer(propsAnswer));
-});
+}
 
 /** models2: the season record's missing finished games, from the NFL desk's stored schedule (kv nfl-desk-core, no request). */
 async function seasonBehindNow(season: Parameters<typeof nflSeasonFacts>[0]): Promise<SeasonBehind | null> {
@@ -135,22 +141,28 @@ async function readProps(): Promise<PropBoard> {
     }
     // For each player, keep the one contract priced nearest to even money: his line.
     const lines = new Map<string, PropRow & { key: string; day: string; teams: string }>();
+    // algo9: every rung listed for him, whatever its quote, and his past games: what the row keeps beside its own contract.
+    const ladders = new Map<string, Listed[]>();
+    const past = new Map<string, number[]>();
+    const chanceOf = (history: number[], threshold: number) => ((raw) => (raw == null ? null : recalibrate(raw, propsResults.calibration)))(propChance(history, threshold, PROP_INFO[stat].cv));
     for (const m of markets) {
       const bid = Number(m.yes_bid_dollars);
       const ask = Number(m.yes_ask_dollars);
-      // A wide quote is not a price anyone agreed on.
-      if (!Number.isFinite(bid) || !Number.isFinite(ask) || ask < bid || ask <= 0 || ask - bid > 0.1) continue;
       const prop = parseProp(m.yes_sub_title ?? m.title);
       const event = parsePropEvent(m.event_ticker);
       if (!prop || !event || !m.ticker || !upcoming.has(event.teams)) continue;
+      const id = `${event.day}|${event.teams}|${nameKey(prop.name)}`;
+      ladders.set(id, [...(ladders.get(id) ?? []), { threshold: prop.threshold, bid: m.yes_bid_dollars != null && Number.isFinite(bid) ? bid : null, ask: m.yes_ask_dollars != null && Number.isFinite(ask) ? ask : null, ticker: m.ticker }]);
+      // A wide quote is not a price anyone agreed on.
+      if (!Number.isFinite(bid) || !Number.isFinite(ask) || ask < bid || ask <= 0 || ask - bid > 0.1) continue;
       contracts += 1;
       const crowd = (bid + ask) / 2;
       rungs.set(m.ticker, { mid: crowd, when: upcoming.get(event.teams)?.when ?? null });
-      const id = `${event.day}|${event.teams}|${nameKey(prop.name)}`;
       const seen = lines.get(id);
       if (seen && Math.abs(seen.crowd - 0.5) <= Math.abs(crowd - 0.5)) continue;
       const log = logFor(byPid, pidsByName, prop.name, event.teams, spellings);
       const history = log.map((g) => g[stat]);
+      past.set(id, history);
       lines.set(id, {
         key: `${event.day}|${event.teams}`,
         day: event.day,
@@ -161,7 +173,7 @@ async function readProps(): Promise<PropBoard> {
         threshold: prop.threshold,
         crowd,
         // The raw chance is too sure of itself; this is the correction scored on later weeks.
-        ours: ((raw) => (raw == null ? null : recalibrate(raw, propsResults.calibration)))(propChance(history, prop.threshold, PROP_INFO[stat].cv)),
+        ours: chanceOf(history, prop.threshold),
         games: history.length,
         average: history.length ? history.reduce((a, b) => a + b, 0) / history.length : null,
         ticker: m.ticker,
@@ -170,11 +182,11 @@ async function readProps(): Promise<PropBoard> {
         ask,
       });
     }
-    for (const row of lines.values()) {
+    for (const [id, row] of lines) {
       const fixture = upcoming.get(row.teams);
       const game = games.get(row.key) ?? { key: row.key, day: row.day, label: fixture?.label ?? row.teams, when: fixture?.when ?? null, rows: [] };
       const { key: _key, day: _day, teams: _teams, ...rest } = row;
-      game.rows.push(rest);
+      game.rows.push({ ...rest, rungs: rungsOf(ladders.get(id) ?? [], row, (threshold) => chanceOf(past.get(id) ?? [], threshold)) });
       games.set(row.key, game);
     }
   }
