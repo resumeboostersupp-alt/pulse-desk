@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-export const SUITE = ["src/lib/buys10/inputs.test.ts", "src/lib/buys10/ready.test.ts", "src/lib/buys10/fails-trial.test.ts", "src/lib/buys10/fails-trial.server.test.ts"];
+export const SUITE = ["src/lib/buys10/inputs.test.ts", "src/lib/buys10/ready.test.ts", "src/lib/buys10/fails-trial.test.ts", "src/lib/buys10/fails-trial.server.test.ts", "src/lib/buys10/figures-check.server.test.ts"];
 
 const childEnv = { ...process.env };
 delete childEnv.NODE_TEST_CONTEXT;
