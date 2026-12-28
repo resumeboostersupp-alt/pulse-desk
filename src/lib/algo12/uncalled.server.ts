@@ -9,6 +9,7 @@ import { rd, type OnceCell } from "../algo11/cells.ts";
 import { num, obj } from "../algo11/eight.server.ts";
 import type { OnceEntry } from "../algo11/once.server.ts";
 import { JUDGE_AT as PDUFA_AT, JUDGE_END as PDUFA_BY, PDUFA_FORWARD_ID, PDUFA_FORWARD_KIND, TOO_FEW as PDUFA_LEAST } from "../media7/pdufa-forward.ts";
+import { nyTallyDay } from "../squeeze-day.ts";
 import { pdufaTally } from "../media7/pdufa-forward.server.ts";
 import { JUDGE_AT as ROLL_AT, JUDGE_BY as ROLL_BY, readRollCleanTally, ROLL_ID, ROLL_KIND, TOO_FEW as ROLL_LEAST } from "../roll-clean-direction.server.ts";
 import { pricedInVerdict, S3_DAY_KIND, S3_RULE, type S3Tally } from "../sentiment3-day.ts";
@@ -32,9 +33,9 @@ function pdufa(sql: Sql, now: number): OnceEntry {
   };
 }
 
-function rollClean(sql: Sql): OnceEntry {
+function rollClean(sql: Sql, now: number): OnceEntry {
   let read: ReturnType<typeof readRollCleanTally> | null = null;
-  const tally = () => (read ??= readRollCleanTally(sql));
+  const tally = () => (read ??= readRollCleanTally(sql, nyTallyDay(new Date(now))));
   return {
     id: ROLL_ID, date: ROLL_BY, bar: "own",
     // The count that opens it is of calls that do not overlap, which only the tally works out; nothing else of it is shown.
@@ -44,6 +45,8 @@ function rollClean(sql: Sql): OnceEntry {
       return { units: Number(r?.units ?? 0), graded: t.calls, dueDays: t.graded };
     },
     early: (c) => c.graded >= ROLL_AT,
+    // The entry's day is New York's, which starts hours after the route's; "running" is never a kept word.
+    waits: async () => ((await tally()).judged ? null : "waits for the day to begin in New York"),
     cell: async (): Promise<OnceCell> => {
       const t = await tally();
       return { rows: t.calls, dueDays: t.graded, meanD: rd(t.diff, 6), t: t.diff != null && t.diffSe ? rd(t.diff / t.diffSe, 3) : null, z: null, halves: [], p: t.p, enough: t.calls >= ROLL_LEAST, barsOk: t.verdict === "PASSED", own: { "the direction calls": t.verdict.toLowerCase() } };
@@ -70,5 +73,5 @@ function pricedIn(sql: Sql): OnceEntry {
   };
 }
 
-export const uncalledJudges = (sql: Sql, now: number): OnceEntry[] => [pdufa(sql, now), rollClean(sql), pricedIn(sql)];
+export const uncalledJudges = (sql: Sql, now: number): OnceEntry[] => [pdufa(sql, now), rollClean(sql, now), pricedIn(sql)];
 export const uncalledIds = [PDUFA_FORWARD_ID, ROLL_ID, PRICED_IN_ID] as const;
