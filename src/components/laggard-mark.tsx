@@ -1,5 +1,5 @@
 // The small "Likely laggard" mark beside a listed stock on Every stock, Undervalued, Swing setups, Under $10 and Picks
-// (owner yes 2026-12-27). The Signal card keeps its longer warning (laggard-warning.tsx). It changes no BUY.
+// (owner yes 2026-12-27). The Signal card keeps its longer warning (laggard-warning.tsx). buys6: the shown BUY leaves these stocks out (buys6/shown.ts).
 import { useEffect, useState } from "react";
 import { Pill } from "@/components/ui/pill";
 import { loadLaggards } from "@/lib/learn/laggard.functions";
