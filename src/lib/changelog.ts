@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "More company figures that cannot be trusted now read not known, and others are mended",
+    changes: [
+      { kind: "fix", text: "Profit, cash flow, debt and profit a share now read \"not known\", with the reason, when a company's own filings do not support them. About 1 company in 14 showed such a figure, most often profit a share." },
+      { kind: "fix", text: "Undervalued no longer treats a company as having no debt when its newest report gives only the part due within a year. Its value against debt now reads \"not known\"." },
+      { kind: "fix", text: "A stock's page says when the site holds no filed figures for the company, so a LEANS UP there is not taken as a check of its accounts." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "Seven sources that do not allow automated reading are stopped, and two losing swing setups are folded away",
     changes: [
       { kind: "data", text: "We stopped reading seven sources whose rules do not allow it or could not be confirmed: BEA, CNBC, the Bank of Canada, CBS Sports, the Federal Register, Box Office Mojo and Billboard. Some headlines, economic dates and entertainment figures are gone until we add permitted replacements." },
