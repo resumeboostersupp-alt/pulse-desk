@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "Our own Weather and Props predictions can become BUYs, once they pass their test",
+    changes: [
+      { kind: "model", text: "Our own temperature and player-prop predictions can now be called a BUY, but only once their own test shows such bets make money after fees. Neither has been tested yet, neither is expected to pass, and until one does nothing on the site changes. First answers: Feb 17, 2027 for player props and Mar 31, 2027 for temperatures." },
+      { kind: "model", text: "If one passes, its BUY will show what it made in its test and how uncertain that is, and it will be taken away for good if those bets then lose money." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "Kalshi's daily prices now keep how many contracts were on offer",
     changes: [
       { kind: "model", text: "We tried to check whether one kind of Kalshi contract is priced wrong by more than its costs. Our own records cannot answer yet: too few contracts have a known number on offer, so no result was read." },
