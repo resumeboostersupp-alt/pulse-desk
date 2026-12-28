@@ -13782,6 +13782,32 @@
      "display": "None.",
      "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-algo8-weather-morning-write-history'.",
      "entered": "2026-12-28 by the algo8 builder, alone in its commit, before its script exists."
+    },
+    {
+     "id": "2026-12-28-algo8-shadow-looks-reading-rule",
+     "registered": "2026-12-28",
+     "registeredAt": "2026-12-28T09:33Z",
+     "family": "The family's look is taken by the same call, on the primary entry's four dates and row targets, counted on the rows where ours and every member speak; its day sums are kept, so a later look can be worked out with the earlier ones. A family look never opens before a member's date.",
+     "planItem": "algo8 brief item 3: the way from stored rows to a recorded look for the Weather shadows (first look 2027-03-31) and props-shape-v1 (first look 2027-02-17).",
+     "describes": "A RULE for reading four forward entries and the family count, set before any look and before its code. It changes no entry: units, statistic, dates, row targets, bars and verdicts stay as registered. Where an entry's words allow two readings, this says which is used.",
+     "entries": [
+      "2026-12-28-algo6-weather-joint-forward",
+      "2026-12-28-algo5-weather-width-forward",
+      "2026-12-28-algo5-weather-which-model-forward",
+      "2026-12-28-algo6-props-shape-forward",
+      "2026-12-28-algo7-weather-family-one-count"
+     ],
+     "unit": "'The first crowd row per ticker (earliest made_at) carrying a number' could mean the ticker's first row, kept if it carries the numbers, or the first of its rows that does. Used here: THE TICKER'S FIRST ROW, kept only if it carries every number the cell needs. It is the row the site's own scoreboard scores, so all chances are compared at one moment, and a contract whose first row is silent is left out instead of being read later, when more is known. The count under the other reading is printed beside it, with no outcome.",
+     "order": "The due day's halves are the earlier half of the distinct due days (rounded down) and the rest. z needs at least 3 due days. A contract graded neither yes nor no is not a unit. A row made at or after its due time is not a unit.",
+     "readOnce": "As algo7's looks: before a checkpoint's date, or while its row target is short, no settlement is selected, only whether there is one. When due, the cell is read once and kept; later calls return the kept one. After an entry has PASSED or ended, no further look of it is opened.",
+     "alsoPrinted": "With the look and with no verdict: what each entry's mustAlsoReport names. Station = the contract's series. Centre miss = the settled reading against the row's own centre and against the challenger's, one figure per station-day, where both are stored. Past games = the row's own pastGames, where it holds one.",
+     "expected": "No answer is expected: no outcome is read under this entry.",
+     "check": "The whole path is run on made-up rows before any look: a planted gain passes, no gain does not, an early call selects no settlement, a second call returns the first reading.",
+     "multipleTesting": "No new cell. m is unchanged.",
+     "kill": "The unit and the order never change after the first look is read.",
+     "display": "None.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-algo8-shadow-looks-reading-rule'.",
+     "entered": "2026-12-28 by the algo8 builder, before its code exists."
     }
   ]
 }
