@@ -71,7 +71,7 @@ From 2019. Early is after costs; late is before costs, because staying out costs
 ## 6. Next rounds, re-ranked
 
 1. **Bets that say BUY and lose** (old buys6): 40,359 graded at -2.3 cents, t -17 (read 12-27). Still the clearest wrong BUY.
-2. **Quality and value** (buys2's waiting entry), once `filing_history` is filled. This round's store read found none of it yet.
+2. **Quality and value** (buys2's waiting entry), once `filing_history` is filled. It has begun: the store read at 02:08Z found one export part; how many companies it holds was not counted. The run checks its own trigger.
 3. **Filing warnings as an avoid list** (2026-12-14-filings-b1-event-flags, already registered): late notices, restatements, going-concern doubt. The reader is through 2,215 of 5,489 companies, so it can run when the reading is done, with no new entry.
 4. **8-K events nobody has read for returns**: unregistered share sales, finished acquisitions, ended agreements, 2019 on. One family, as avoid signals.
 5. **Forward test of the ten fastest sales accelerations** (buys2's lead).
