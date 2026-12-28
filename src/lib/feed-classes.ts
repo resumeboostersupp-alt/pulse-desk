@@ -118,7 +118,7 @@ export const FEED_RULES: readonly FeedRule[] = [
   w("macro-extra:eia", 3 * HOUR, "macro extra", ["api.eia.gov"]),
   w("macro-extra:stocks", 6 * HOUR, "macro extra", ["api.eia.gov"]),
   w("macro-extra:auctions", 2 * HOUR, "macro extra", ["api.fiscaldata.treasury.gov"]),
-  // macro-extra:releases has no rule: its only source, BEA, was stopped by the owner on 2026-12-28 (src21).
+  v("macro-extra:releases", 6 * HOUR, "its only source, BEA, was stopped by the owner on 2026-12-28 (src21): not refreshed until a permitted source replaces it"),
   v("macro-extra:energyFred", 3 * HOUR, "FRED's copy of EIA's prices, read by the macro extra job only while EIA's own are not fresh"),
   // fresh1 (2026-12-14): every half hour (was 2 hours): the futures move all day; 7 requests a read (6 Yahoo, 1 NY Fed).
   w("feed:fed-path", 30 * MIN, "fed path", [...YAHOO, "markets.newyorkfed.org"]),

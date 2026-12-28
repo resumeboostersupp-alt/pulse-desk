@@ -17,6 +17,11 @@ All seven sit on the gate every server request passes (`src/lib/ingest/refused-h
 ## Changelog lines
 
 - data: We stopped reading seven sources whose rules do not allow it or could not be confirmed: BEA, CNBC, the Bank of Canada, CBS Sports, the Federal Register, Box Office Mojo and Billboard. Some headlines, economic dates and entertainment figures are gone until we add permitted replacements.
+- feature: The Swing tab folds away today's stocks from the two setups that did clearly worse than SPY in their own test. They are one tap away, and their full record stays on the page.
+
+## Swing, in the same release
+
+The owner also said yes to folding away the two setups clearly behind SPY. The page picks them from the stored history (both halves' t together at -2 or lower: pullback -6.3, relative-strength leader -3.0; the other three are within chance at that bar). Nothing about their rules, candidates or grading changes.
 
 ## Check after the deploy
 

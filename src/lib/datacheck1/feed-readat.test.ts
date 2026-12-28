@@ -22,7 +22,7 @@ test("a Macro section kept with readAt only is judged by that time, not as never
   const yields = judgeFeed({ key: "macro-extra:yields", value: { at: now - 10 * 60_000, readAt: "2026-12-20T00:00:00.000Z" } }, now);
   assert.equal(yields.state, "ok");
   // A copy with neither is still never read.
-  assert.match(judgeFeed({ key: "macro-extra:releases", value: {} }, now).text, /never read successfully/);
+  assert.match(judgeFeed({ key: "macro-extra:claims", value: {} }, now).text, /never read successfully/);
 });
 
 test("the feeds read selects readAt beside at", () => {
