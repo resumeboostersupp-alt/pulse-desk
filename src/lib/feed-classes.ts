@@ -252,6 +252,8 @@ export const FEED_RULES: readonly FeedRule[] = [
   w("feed:s2-mos", 6 * HOUR, "src2", ["api.weather.gov"], "feeds", "read by the free sources round 2 job"),
   // ---- bp5 (2026-12-26): the blend's station bulletin for the Weather board's seven stations, once a UTC day (owner 12-26 item 5)
   w("feed:bp5-nbm", DAY, "bp5 nbm", ["noaa-nbm-grib2-pds.s3.amazonaws.com"], "feeds", "read once a day by the bp5 job, off until the dry read and mode=bp5-nbm-on"),
+  // ---- algo6 (2026-12-28): GFS rain and wind for the Weather board's seven stations, read only by a shadow challenger
+  w("feed:algo6-air", 6 * HOUR, "algo6 air", ["previous-runs-api.open-meteo.com"], "feeds", "read every six hours by the algo6 job, off until the dry read and mode=algo6-air-on"),
   // etherscan1 (2026-12-20): its own job, so its 30-minute gas read never waits behind the sources round 5 readers.
   w("feed:s5-etherscan-chain", 30 * MIN, "etherscan", ["api.etherscan.io"], "feeds", "read by the Etherscan job"),
   w("feed:s5-etherscan-stables", 3 * HOUR, "etherscan", ["api.etherscan.io"], "feeds", "read by the Etherscan job"),
