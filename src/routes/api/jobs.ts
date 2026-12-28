@@ -246,6 +246,11 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  use separates our misses tonight (names and counts), and the stock BUY
 //                                                  forward records as they stand, computed and not written.
 //   /api/jobs?mode=algo5-check                   read only, counts only: nights carrying the algo5 block, the stock records.
+//   /api/jobs?mode=algo8-looks[&dry=1]            the learning engine round 8: the looks of 2027 (props-shape-v1 from 02-17, the
+//                                                  Weather shadows and their family from 03-31). Counts until due, then once.
+//   /api/jobs?mode=algo8-check                    read only: nights carrying the algo8 block, and Weather rows with a run age.
+//   /api/jobs?mode=algo8-runs-dry&dry=1           one read of the Weather models' run times; stores nothing.
+//   /api/jobs?mode=algo8-runs-on|algo8-runs-off   the switch of that two-hourly reader (off until the dry read is clean).
 //   /api/jobs?mode=algo7-looks[&dry=1]            the learning engine round 7: the January 2027 looks of bp9's and bp8's Props
 //                                                  tests. Counts until one is due, then that look read once and kept.
 //   /api/jobs?mode=algo6-dry                     the learning engine round 6: read only. buys7's record in the watch, stock
@@ -1446,6 +1451,28 @@ export const Route = createFileRoute("/api/jobs")({
             if (modeArg !== "algo6-air-dry") return Response.json(await m.setAirMode(await getSql(), modeArg === "algo6-air-on"), noStore);
             if (params.get("dry") !== "1") return Response.json({ ok: false, note: "the read runs here only as dry=1 (it stores nothing); the warm job keeps it once switched on" }, { status: 400 });
             return Response.json(await m.airDry(await getSql()), noStore);
+          }
+          if (modeArg === "algo8-runs-dry" || modeArg === "algo8-runs-on" || modeArg === "algo8-runs-off") {
+            // algo8 (2026-12-28): when the Weather board's three models last ran, so each Weather row can say how old its
+            // forecast was. The dry read asks three small files and stores nothing. Inside the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/algo8/run-read.server")]);
+            const noStore = { headers: { "cache-control": "no-store" } };
+            if (modeArg !== "algo8-runs-dry") return Response.json(await m.setRunsMode(await getSql(), modeArg === "algo8-runs-on"), noStore);
+            if (params.get("dry") !== "1") return Response.json({ ok: false, note: "the read runs here only as dry=1 (it stores nothing); the warm job keeps it once switched on" }, { status: 400 });
+            return Response.json(await m.runsDry(await getSql()), noStore);
+          }
+          if (modeArg === "algo8-looks" || modeArg === "algo8-check") {
+            // The learning engine, round 8 (2026-12-28, algo8/). algo8-looks: the looks of 2027 of the Weather shadows, their
+            // family and props-shape-v1, counts only until one is due, then read once and kept in kv. algo8-check: read only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const { getSql } = await import("@/lib/db");
+            const sql = await getSql();
+            const noStore = { headers: { "cache-control": "no-store" } };
+            if (modeArg === "algo8-check") return Response.json(await (await import("@/lib/algo8/engine.server")).algo8Check(sql), noStore);
+            return Response.json(await (await import("@/lib/algo8/looks.server")).algo8Looks(sql, Date.now(), { dry: params.get("dry") === "1" }), noStore);
           }
           if (modeArg === "algo7-looks") {
             // The learning engine, round 7 (2026-12-28, algo7/): the two looks of January 2027. Counts only until a registered
