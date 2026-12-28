@@ -24,7 +24,7 @@ test("on 5, 6 and 7 days the word needs Student's two-sided 5% point for that ma
   for (const [G, point] of [[5, 2.776], [6, 2.571], [7, 2.447]] as const) {
     assert.ok(Math.abs(2 * (1 - studentCdf(point, G - 1)) - 0.05) < 1e-4, `${G} days`);
     // Spread chosen so that t lands just under and just over the point: diffs m +/- 1 in balance.
-    const e = Array.from({ length: G }, (_, i) => (i === G - 1 && G % 2 ? 0 : i % 2 ? 1 : -1));
+    const e = Array.from({ length: G }, (_, i): number => (i === G - 1 && G % 2 ? 0 : i % 2 ? 1 : -1));
     const s = Math.sqrt(e.reduce((a, x) => a + x * x, 0) / (G - 1) / G);
     const at = (t: number, sign = 1) => week(e.map((x) => sign * (t * s) + x));
     assert.equal(at(point - 0.02).shown, "no clear difference");
