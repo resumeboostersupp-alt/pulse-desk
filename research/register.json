@@ -12642,6 +12642,23 @@
       "multipleTesting": "Two primary cells in the whole-register correction.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-models11-props-role-change-history'.",
       "entered": "2026-12-28 by the models11 builder, after the coverage counts and before the fit script existed."
+    },
+    {
+      "id": "2026-12-28-models11-thin-history-bias-read",
+      "registered": "2026-12-28",
+      "registeredAt": "2026-12-28T01:23Z",
+      "family": "models11-2026-12-28",
+      "planItem": "models11 brief items 2 and 5 (re-ranking), focus G1. models10 found that on graded Props rows with 3 to 6 past games we say 37%, the price 39% and it happens 45%, on 65 players. The role-change challenger did not clear its box-score gate, so the question left is whether that shortfall exists for players in general or only among the few the exchange lists.",
+      "claim": "Descriptive, with no pass or fail: over two seasons of box scores, does the site's own formula say too little for players with 3 to 6 past games, and is it so only where the role had grown.",
+      "data": "The same box-score units, files, lags and formula as 2026-12-28-models11-props-role-change-history: 2025 weeks 6 to 18 and 2026 weeks 6 to 12, read as of 48 hours before kickoff. No price, no contract, no 2026 week from 13 on.",
+      "rule": "Per player-week-stat, over models10's fixed ladder at the rungs where the formula says 0.03 to 0.97: said, happened and happened minus said, averaged over the rungs; and the same at the one rung nearest to even by our own chance. Cells: 3 to 6 against 7 or more games, each split by the coverage entry's role words: up (rank better by 0.5 or more, or newest snap share 0.10 or more above the mean, and neither the reverse), down (the reverse), flat (neither), mixed. t clustered by season week. All cells are printed; none is chosen.",
+      "passRule": "None: descriptive. It decides only how the weakness is ranked for the next round.",
+      "expected": "EXPECTED ANSWER, written first. Thin rows overall are close to right in box scores (happened minus said within 0.02), role-up units run 0.02 to 0.05 above what we say, role-down units 0.02 to 0.05 below, flat near 0. So the 8-point shortfall on contracts is mostly who gets listed, and luck on few players, and not a fault of the formula on every thin history.",
+      "why": "Seen before this entry: the gate's figures (ratio gain 0.0018 log loss a unit, t 1.43) and models10's. Not computed: any mean of said against happened by cell.",
+      "display": "None: research/models11/audit.md only.",
+      "multipleTesting": "Descriptive: adds no scored cell; m unchanged.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-models11-thin-history-bias-read' (descriptive record).",
+      "entered": "2026-12-28 by the models11 builder, before its script existed."
     }
   ]
 }
