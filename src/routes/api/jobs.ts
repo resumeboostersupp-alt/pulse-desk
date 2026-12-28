@@ -264,6 +264,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  first write and after fees (both from 2027-03-31). Counts until due, then once.
 //   /api/jobs?mode=algo14-check                   read only, store only: the days the two kept blend bulletins begin with, and whether
 //                                                  four kept answers exist, their dates and counts. Never a verdict or result.
+//   /api/jobs?mode=algo17-dry                     read only, store only: whether the alarm for our own chance getting worse would
+//                                                  be on, per family, since when and on how many contracts. Changes nothing.
 //   /api/jobs?mode=algo9-check                    read only: morning Weather rows by day, and the rungs kept on the Props rows.
 //   /api/jobs?mode=src21-dry&feed=bea|canada|news&dry=1   one read of a replacement source; stores nothing.
 //   /api/jobs?mode=src21-on|src21-off&feed=...    the switch of that source (off until its dry read is clean).
@@ -1556,6 +1558,13 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const sql = await (await import("@/lib/db")).getSql();
             return Response.json(await (await import("@/lib/algo14/check.server")).algo14Check(sql), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "algo17-dry") {
+            // The learning engine, round 17: what the drift alarm would have said. Read only; no page reads it.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const sql = await (await import("@/lib/db")).getSql();
+            return Response.json(await (await import("@/lib/algo17/drift.server")).algo17Dry(sql), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "algo8-check" || modeArg === "algo9-check") {
             // The learning engine, rounds 8 and 9: counts of what their steps stored. Read only.
