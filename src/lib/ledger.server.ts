@@ -28,7 +28,7 @@ import { loadNfl } from "@/lib/nfl.functions";
 import { FACTORS, topTenth } from "@/lib/factors";
 import { points, POSITIONS, type Line, type Pos } from "@/lib/nfl-model";
 import { loadEconomy, loadPolitics } from "@/lib/odds.functions";
-import { loadProps } from "@/lib/props.functions";
+import { loadPropsWithRungs } from "@/lib/props.functions";
 import { loadWeather } from "@/lib/weather.functions";
 import { SCREENS, SCREEN_HORIZON, sessionMetrics, type ScreenId } from "@/lib/screens";
 import { climateOursWhy } from "@/lib/bp4/check.server";
@@ -277,7 +277,7 @@ async function collectCrowd(sql: Sql): Promise<string> {
       }
     }
   }
-  const props = await loadProps().catch(() => null);
+  const props = await loadPropsWithRungs().catch(() => null);
   type InjMap = Map<string, { oursInj: number; injAt: string; injWhy: string }>;
   // models5 (register 2026-12-25-models5-props-injury-team-week-forward): the same report and season record also feed
   // inj-props-v2, weak4's rule with the week being played read per team (inj-props-v1 below is unchanged).
@@ -354,6 +354,8 @@ async function collectCrowd(sql: Sql): Promise<string> {
   // inactives and once a day after a newer report copy, so the price's move across the news can be read forward.
   const { newsFields, newsSlot, bp7News } = await import("@/lib/bp7/news");
   const news: EstimateRow[] = [];
+  // algo9 (register 2026-12-28-algo9-props-rungs-record): our chance and the quote for the rungs the price did not pick.
+  const { rungFields } = await import("@/lib/algo9/rungs");
   // algo6 (register 2026-12-28-algo6-props-shape-forward): props-shape-v1, the site's formula with a skewed curve that
   // leaves room for a short night, beside the same formula with only its line refitted. Its own try; no request.
   const { shapeChallenger, shapeFields } = await import("@/lib/algo6/props-shape");
@@ -375,7 +377,7 @@ async function collectCrowd(sql: Sql): Promise<string> {
     for (const row of game.rows) {
       if (!soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
       if (slot) news.push([bp7News.kind, row.ticker, slot, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, ...kickoffFields(game.when, writeAt), priceAt: props?.readAt ?? null, reportAt: reportAt != null ? new Date(reportAt).toISOString() : null, ...newsFields(kickMs, writeAt, reportAt), ...(inj.get(row.ticker) ?? { oursInj: null }), ...inj2Fields(inj2, row.ticker), ...roleFields(role, row.ticker), ...roleQFields(roleQ, row.ticker), ...bookFields(book, row.ticker) })]);
-      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, ...shapeFields(shape, row.ticker), pastGames: row.games, pastAverage: row.average, hoursLeft: hoursTo(row.closes!), ...kickoffFields(game.when, Date.now()), b: sayFor("Props").b, priceAt: props?.readAt ?? null, ...feeFields(row.ours, row.bid, row.ask, props?.readAt, writeAt), throughWeek: props?.throughWeek ?? null, seasonAt: props?.seasonBuiltAt ?? null, seasonFrom: props?.seasonFrom ?? null, seasonMissing: props?.seasonBehind ? props.seasonBehind.missing : null, ...newsFields(kickMs, writeAt, reportAt), ...(inj.get(row.ticker) ?? { oursInj: null }), ...bookFields(book, row.ticker), ...countFields(count, row.ticker, row.stat), ...roleQFields(roleQ, row.ticker), ...inj2Fields(inj2, row.ticker), ...roleFields(role, row.ticker) })]);
+      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, ...shapeFields(shape, row.ticker), pastGames: row.games, pastAverage: row.average, hoursLeft: hoursTo(row.closes!), ...kickoffFields(game.when, Date.now()), b: sayFor("Props").b, priceAt: props?.readAt ?? null, ...feeFields(row.ours, row.bid, row.ask, props?.readAt, writeAt), ...rungFields(row), throughWeek: props?.throughWeek ?? null, seasonAt: props?.seasonBuiltAt ?? null, seasonFrom: props?.seasonFrom ?? null, seasonMissing: props?.seasonBehind ? props.seasonBehind.missing : null, ...newsFields(kickMs, writeAt, reportAt), ...(inj.get(row.ticker) ?? { oursInj: null }), ...bookFields(book, row.ticker), ...countFields(count, row.ticker, row.stat), ...roleQFields(roleQ, row.ticker), ...inj2Fields(inj2, row.ticker), ...roleFields(role, row.ticker) })]);
     }
   }
   const politics = await loadPolitics().catch(() => null);
@@ -1444,6 +1446,8 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     "weather forward": () => import("@/lib/weather-forward.server").then((m) => m.collectWeatherForward()),
     // bp4: the settlement-day Weather record (register 2026-12-26-bp4-weather-settlement-day-forward): store only.
     "weather settlement day": () => collectSettlementDay(sql),
+    // algo9: our Weather chance on the morning of the day (register 2026-12-28-algo9-weather-morning-forward): store only.
+    "weather morning": async () => (await import("@/lib/algo9/morning.server")).collectWeatherMorning(sql),
     // src7: the more-stations Weather record (register 2026-12-27-src7-weather-more-stations-nbm-forward): off until its dry read.
     "weather more": async () => (await import("@/lib/src7/write.server")).collectWeatherMore(sql),
     "props book": async () => (await import("@/lib/props-book-line.server")).collectPropsBookLine(sql),

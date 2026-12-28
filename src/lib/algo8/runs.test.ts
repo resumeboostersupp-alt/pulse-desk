@@ -123,5 +123,5 @@ test("wired: the writer stores the run fields and no chance reads them; the rout
     assert.ok(at > 0 && src.slice(at, at + 700).includes("tickWindowOpen(new Date())"), m);
   }
   assert.equal(typeof runAlgoNightly, "function");
-  assert.match(code("../algo2/nightly.server.ts"), /a7Done && a8Done\)/);
+  assert.match(code("../algo2/nightly.server.ts"), /a7Done && a8Done && a9Done\)/);
 });
