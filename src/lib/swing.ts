@@ -425,6 +425,15 @@ export function afterCostLine(h: HistoryFamily): string {
 
 // ------------------------------------------------------------------ the table's filters (kept in the address)
 
+/**
+ * src21 follow-up (owner 2026-12-28, "yes" to folding away the setups clearly behind SPY): a family is clearly behind when
+ * its two halves' stored t values, put together, are 2 or more standard errors below zero. Read from the stored history,
+ * so the list follows the record; display only, no rule, candidate or grade changes.
+ */
+export function clearlyBehindSpy(h: { halves: ReadonlyArray<{ nw?: { t?: number | null } | null }> } | null | undefined): boolean {
+  const ts = (h?.halves ?? []).map((x) => x.nw?.t).filter((t): t is number => typeof t === "number" && Number.isFinite(t));
+  return ts.length === 2 && (ts[0] + ts[1]) / Math.SQRT2 <= -2;
+}
 export const FAM_FILTER = ["any", "P", "V", "G", "M", "RS"] as const;
 export const PRICE_FILTER = ["any", "5-20", "20-100", "100+"] as const;
 export const LIQ_FILTER = ["any", "20m", "100m", "500m"] as const;

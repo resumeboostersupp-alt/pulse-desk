@@ -42,6 +42,7 @@ import {
   type Candidate,
   type FamilyTally,
   type HistoryFamily,
+  clearlyBehindSpy,
 } from "@/lib/swing";
 
 /**
@@ -461,7 +462,12 @@ export function SwingTab() {
   const sectors = useMemo(() => [...new Set(all.map((c) => c.sec).filter(Boolean))].sort(), [all]);
   const passedFams = FAMILIES.filter((f) => familyStatus(histOf(f.id), value?.tally?.families.find((x) => x.id === f.id)).passed).map((f) => f.id as FamilyId);
   const passedRows = rows.filter((c) => passedFams.includes(c.fam));
-  const watchRows = rows.filter((c) => !passedFams.includes(c.fam));
+  const untested = rows.filter((c) => !passedFams.includes(c.fam));
+  // Setups clearly behind SPY in their own test are folded away, unless the reader picks one in the filter.
+  const behind = FAMILIES.filter((f) => !passedFams.includes(f.id) && clearlyBehindSpy(histOf(f.id)));
+  const isBehind = (c: Candidate) => fam === "any" && behind.some((f) => f.id === c.fam);
+  const watchRows = untested.filter((c) => !isBehind(c));
+  const behindRows = untested.filter(isBehind);
   const openRow = (c: Candidate) => {
     lastFocus.current = document.activeElement as HTMLElement | null;
     setOpen(c);
@@ -553,7 +559,18 @@ export function SwingTab() {
           ) : watchRows.length ? (
             <CandidatesTable rows={watchRows} onOpen={openRow} />
           ) : (
-            <EmptyState title={all.length ? "No candidate matches these filters." : `No setup fired after the close of ${view.day}.`} reason={all.length ? "Clear a filter to see the rest." : `${view.prefiltered} stocks met a family's price-only part; ${view.read} charts were read.`} />
+            <EmptyState title={behindRows.length ? "Only setups that did clearly worse than SPY fired." : all.length ? "No candidate matches these filters." : `No setup fired after the close of ${view.day}.`} reason={behindRows.length ? "They are in the closed section below." : all.length ? "Clear a filter to see the rest." : `${view.prefiltered} stocks met a family's price-only part; ${view.read} charts were read.`} />
+          )}
+          {behindRows.length > 0 && (
+            <Fold
+              inset
+              lazy
+              className="mt-3"
+              summary={`Did clearly worse than SPY in their test: ${behindRows.length} candidate${behindRows.length === 1 ? "" : "s"}`}
+              hint={behind.map((f) => `${f.name.toLowerCase()} ${signed(histOf(f.id)?.full.meanExcess, 2)} a trade against SPY`).join("; ")}
+            >
+              <CandidatesTable rows={behindRows} onOpen={openRow} />
+            </Fold>
           )}
           {view && (
             <p className="mt-2 text-xs text-muted">

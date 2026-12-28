@@ -105,3 +105,14 @@ test("the forward tally stays 'running' until 300 trades or the judging day, the
   weeks.push({ rec: rec("2027-12-20", 2), out: null });
   assert.equal(tallyOf(weeks, "2027-12-31").families.find((f) => f.id === "P")?.open, 2);
 });
+
+test("the setups folded away are the two whose stored test is clearly behind SPY, read from the record", async () => {
+  const { clearlyBehindSpy } = await import("./swing.ts");
+  const { swingHistory } = await import("./swing-results.ts");
+  assert.deepEqual(swingHistory.families.filter((f) => clearlyBehindSpy(f)).map((f) => f.id), ["P", "RS"]);
+  assert.equal(clearlyBehindSpy({ halves: [{ nw: { t: -1.4 } }, { nw: { t: -1.4 } }] }), false, "just short of two standard errors");
+  assert.equal(clearlyBehindSpy({ halves: [{ nw: { t: -1.5 } }, { nw: { t: -1.5 } }] }), true);
+  assert.equal(clearlyBehindSpy({ halves: [{ nw: { t: 5 } }, { nw: { t: 5 } }] }), false, "ahead is not behind");
+  assert.equal(clearlyBehindSpy({ halves: [{ nw: { t: -9 } }] }), false, "one half is not enough");
+  assert.equal(clearlyBehindSpy(undefined), false);
+});
