@@ -82,6 +82,7 @@ test("the idea kinds count what the test ledger says, no more", async () => {
   assert.deepEqual([news.byGroup.Weather, news.byGroup.Props], ["6 of 12", "0 of 12"]);
   // Beta(1, 1) is flat; Beta(2, 1) has x^2 below x.
   assert.ok(Math.abs(betaPoint(1, 1, 0.3) - 0.3) < 1e-9 && Math.abs(betaPoint(2, 1, 0.25) - 0.5) < 1e-9);
+  assert.equal(news.passShare, 0.269, "(6 + 1) of (24 + 2)");
   assert.ok(news.ci95[0] < news.passShare && news.passShare < news.ci95[1]);
 });
 
