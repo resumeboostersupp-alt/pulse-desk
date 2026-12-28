@@ -21,7 +21,9 @@ export const loadCompanyFundamentals = createServerFn({ method: "POST" })
       } catch {
         cash = null;
       }
-      return { ...view, cash };
+      // sig19: the tag figures kept for the total-revenue rule are not for the page.
+      const shown = view.data ? { ...view.data, revTags: undefined } : null;
+      return { ...view, data: shown, cash };
     } catch {
       return null;
     }

@@ -265,3 +265,16 @@ test("rankValue: fewer than 10 sector peers uses every ranked stock; fewer than 
   assert.match(out.notRanked[0].why, /only 1 of the five yields/);
   assert.equal(VALUE_RULE.minYields, 3);
 });
+
+test("sig19: revenue set aside takes a company off the list with its reason; a Finance company stays, as none of its yields use revenue", () => {
+  const f = fund();
+  const aside: Fundamentals = { ...f, ttm: { ...f.ttm, revenue: null }, held: { why: "cash", quarters: [], years: [], ttm: 4e6, valueYears: [], fscore: 6, other: null } };
+  const out = figuresOf(input({ fund: aside, sector: "Real Estate" }));
+  assert.match("why" in out ? out.why : "", /^revenue not known: the revenue read from its filings is below the cash it took in every quarter/);
+  const bank = figuresOf(input({ fund: aside, sector: "Finance" }));
+  assert.ok("row" in bank);
+  const whole = figuresOf(input({ sector: "Finance" }));
+  assert.ok("row" in whole);
+  assert.deepEqual(bank.row.yields, whole.row.yields);
+  assert.equal(bank.row.ratios.evSales.value, null);
+});
