@@ -30,7 +30,17 @@ export function correctionDaysOf(days: ReadonlyArray<Pick<ClimateDay, "day" | "s
 }
 
 type Runs = { hourly?: Record<string, Array<number | string | null>> };
-export type Misses = { misses: number[]; days: CorrectionDays };
+/**
+ * algo5: over exactly the days the correction counts, the mean of ln(0.5 + highest minus lowest model) and each model's
+ * mean distance from the models' mean (F), in the models' order. Read only by the two shadow Weather challengers.
+ */
+export type ModelVoices = { n: number; logGap: number; apart: number[] };
+/** One day's figures behind ModelVoices. */
+export function voicesOf(values: readonly number[]): { logGap: number; apart: number[] } {
+  const m = values.reduce((a, b) => a + b, 0) / values.length;
+  return { logGap: Math.log(0.5 + Math.max(...values) - Math.min(...values)), apart: values.map((v) => v - m) };
+}
+export type Misses = { misses: number[]; days: CorrectionDays; voices: ModelVoices | null };
 
 /**
  * The official reading minus the models' day-ahead blend, for every finished day of the runs' window that has a reading
@@ -57,6 +67,7 @@ export function missesFrom(runs: Runs, models: readonly string[], official: Read
   });
   const misses: number[] = [];
   const used: Array<Pick<ClimateDay, "day" | "source">> = [];
+  const said: Array<ReturnType<typeof voicesOf>> = [];
   // Today is still running: its "official" figure so far is not the day's figure, and counting it made the page say
   // "22 of the last 21 days" (tabs upgrade 2026-12-07). Only finished standard-time days are counted.
   for (const day of new Set(times.map((stamp) => stamp.slice(0, 10)))) {
@@ -66,8 +77,11 @@ export function missesFrom(runs: Runs, models: readonly string[], official: Read
     if (!seen || seen.high == null || seen.low == null || cells.some((cell) => !cell || cell.n < 24)) continue;
     misses.push(seen[kind]! - cells.reduce((sum, cell) => sum + cell![kind], 0) / cells.length);
     used.push({ day, source: seen.source });
+    said.push(voicesOf(cells.map((cell) => cell![kind])));
   }
-  return { misses, days: correctionDaysOf(used) };
+  const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const voices = said.length ? { n: said.length, logGap: avg(said.map((v) => v.logGap)), apart: models.map((_, i) => avg(said.map((v) => v.apart[i]))) } : null;
+  return { misses, days: correctionDaysOf(used), voices };
 }
 
 /** The correction itself: the mean miss and its standard deviation (at least 1 F), or nulls under 7 days. */

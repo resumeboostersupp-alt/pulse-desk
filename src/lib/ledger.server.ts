@@ -242,6 +242,9 @@ async function collectCrowd(sql: Sql): Promise<string> {
   // blend's station median kept once a day by the warm job "bp5 nbm" (src/lib/bp5). One kv read; no request.
   const [{ nbmChallenger, nbmFields }, { storedBoardNbm }] = await Promise.all([import("@/lib/bp5/nbm-centre"), import("@/lib/bp5/nbm-read.server")]);
   const nbmKept = await storedBoardNbm(sql);
+  // algo5 (registers 2026-12-28-algo5-weather-width-forward and -weather-which-model-forward): the stored chance with its
+  // spread moved by how far the three models disagree, and with its centre moved by which one stands apart. No request.
+  const { wxShadow, wxFields } = await import("@/lib/algo5/weather-shadow");
   for (const city of weatherBoard) {
     for (const forecast of city.days) {
       const obs = obsChallenger(city, metarKv.rows.find((m) => m.station === city.station) ?? null, metarKv.at, writeAt);
@@ -253,11 +256,12 @@ async function collectCrowd(sql: Sql): Promise<string> {
       const ens = ensChallenger(city, forecast, ensVoicesFor(city.station, forecast.day), writeAt);
       const trail = obsTrailOf(metarKv.rows.find((m) => m.station === city.station) ?? null, metarKv.at, writeAt);
       const nbm = nbmChallenger({ station: city.station, kind: city.kind, spread: city.spread ?? null, readAt: city.readAt }, forecast, nbmKept, writeAt);
+      const shadow = wxShadow(city, forecast, writeAt);
       for (const row of forecast.rows) {
         // Only an agreed price is written down for grading; a wide quote is not one. audit14: each row names when its
         // forecast and its station correction were read (the board keeps both between reads: audit14/weather-inputs.ts).
         if (row.loose || !soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
-        rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Weather", title: `${city.place} ${city.kind}, ${forecast.day}`, label: row.label, ours: row.ours, oursRaw: row.oursRaw ?? null, correctedBy: city.shift != null ? "cli-store" : null, forecastAt: city.inputs?.forecastAt ?? null, correctionAt: city.inputs?.correctionAt ?? null, correctionDays: city.inputs?.correctionDays ?? null, hoursLeft: hoursTo(row.closes!), b: sayFor("Weather").b, oneWinner: true, priceAt: city.readAt ?? null, ...(obs.rows.get(row.ticker) ?? { oursObs: null }), ...(nws.rows.get(row.ticker) ?? { oursNws: null }), ...(nws.rows.has(row.ticker) ? {} : { oursNwsWhy: nws.why ?? "no range for this contract" }), nwsV: models1Params.weather.version, ...nbmFields(nbm, row.ticker), ...ensFields(ens, row.ticker), ...trail })]);
+        rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Weather", title: `${city.place} ${city.kind}, ${forecast.day}`, label: row.label, ours: row.ours, oursRaw: row.oursRaw ?? null, correctedBy: city.shift != null ? "cli-store" : null, forecastAt: city.inputs?.forecastAt ?? null, correctionAt: city.inputs?.correctionAt ?? null, correctionDays: city.inputs?.correctionDays ?? null, hoursLeft: hoursTo(row.closes!), b: sayFor("Weather").b, oneWinner: true, priceAt: city.readAt ?? null, ...(obs.rows.get(row.ticker) ?? { oursObs: null }), ...(nws.rows.get(row.ticker) ?? { oursNws: null }), ...(nws.rows.has(row.ticker) ? {} : { oursNwsWhy: nws.why ?? "no range for this contract" }), nwsV: models1Params.weather.version, ...nbmFields(nbm, row.ticker), ...ensFields(ens, row.ticker), ...trail, ...wxFields(shadow, row.ticker) })]);
       }
     }
   }

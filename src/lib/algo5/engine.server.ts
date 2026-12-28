@@ -1,7 +1,8 @@
 // algo5 (the learning engine, round 5 of 175): the store reads and writes of the missing-input read and the stock watch.
 // Routes (src/routes/api/jobs.ts, cron secret, database window only):
 //   mode=algo5-dry     tonight's algo5 block computed in full and printed; writes nothing.
-//   mode=algo5-check   counts only: nights carrying the block, what each asked for, the stock records as they stand.
+//   mode=algo5-check   counts only: nights carrying the block, what each asked for, the stock records as they stand, and
+//                      how many Weather rows carry the two shadow challengers (wx-width-v1, wx-models-v1).
 // The nightly step (algo2/nightly.server.ts) writes the block into the night's algo_nightly row (summary->'algo5'). Reads:
 //   the board: algo1's readBoard (the shown chance's own graded first rows) and the first rows' labels;
 //   the season file's box scores and the stations' finished days, both already stored;
@@ -99,5 +100,10 @@ export async function algo5Check(sql: Sql, now: number = Date.now()) {
   const nights = await sql<{ night: string; block: unknown }>`
     select night::text as night, jsonb_build_object('pairs', summary->'algo5'->'missing'->'pairs', 'unread', summary->'algo5'->'missing'->'unread', 'notRead', summary->'algo5'->'unread', 'self', summary->'algo5'->'self', 'ms', summary->'algo5'->'ms') as block
     from algo_nightly where (summary -> 'algo5') is not null order by night desc limit 7`;
-  return { ok: true, version: A.version, nightsWithBlock: nights, stocks: watchStocks(await readStockRows(sql), now), milestone: milestone(JUDGE_FENCE, new Date(now).toISOString().slice(0, 10)), note: "names and counts only: no size, direction, return or forward row's outcome is selected" };
+  // The two shadow Weather challengers: rows written and spoken by day, and why a row is silent. No grade is selected.
+  const shadow = await sql<{ day: string; rows: number; width: number; models: number; why: string | null }>`
+    select to_char(made_at at time zone 'UTC', 'YYYY-MM-DD') as day, count(*)::int as rows, count(*) filter (where jsonb_typeof(detail->'oursWidth') = 'number')::int as width,
+      count(*) filter (where jsonb_typeof(detail->'oursModels') = 'number')::int as models, max(detail->>'oursWidthWhy') as why
+    from estimates where kind = 'crowd' and detail->>'group' = 'Weather' and detail ? 'widthV' group by 1 order by 1 desc limit 7`;
+  return { ok: true, version: A.version, nightsWithBlock: nights, shadow, stocks: watchStocks(await readStockRows(sql), now), milestone: milestone(JUDGE_FENCE, new Date(now).toISOString().slice(0, 10)), note: "names and counts only: no size, direction, return or forward row's outcome is selected" };
 }

@@ -7,7 +7,7 @@
 export const algo5Params = {
   version: "algo5-v1",
   /** The register's entry count at this build (research/register.json, with algo5's entries). */
-  registerCount: 624,
+  registerCount: 626,
   /** The nightly summary's key for this slice's block (algo_nightly.summary->'algo5'). */
   summaryKey: "algo5",
   /** The history study's entry (research/algo5): not read at run time. */
@@ -66,3 +66,14 @@ export const stockRecords: readonly StockRecord[] = [
 ];
 
 export const stockWatch = { registerId: "2026-12-28-algo5-stock-records-watch-read", silentAfterHours: 30, monthGraceDays: 5, jumpTimes: 3, medianOf: 10, minBefore: 5 } as const;
+
+/**
+ * The two Weather winners of the input census, in shadow (registers 2026-12-28-algo5-weather-width-forward and
+ * -weather-which-model-forward). FROZEN: coefficients fitted once on station readings of 2024-04-01 to 2025-08-31.
+ */
+export const wxChallengers = {
+  minDays: 10,
+  width: { registerId: "2026-12-28-algo5-weather-width-forward", version: "wx-width-v1", b: { high: 0.25, low: 0.1 } },
+  /** Per F that GFS and ECMWF stand apart from the three's mean, against their usual; in station spreads. */
+  models: { registerId: "2026-12-28-algo5-weather-which-model-forward", version: "wx-models-v1", b: { high: [-0.04153, -0.13145], low: [-0.08057, -0.09565] }, hold: 1.5 },
+} as const;

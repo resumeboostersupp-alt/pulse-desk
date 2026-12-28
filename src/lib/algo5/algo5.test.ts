@@ -12,8 +12,12 @@ import { runAlgoNightly } from "../algo2/nightly.server.ts";
 import type { GameRec, Line } from "../nfl-model.ts";
 import { algo5Check, algo5Dry, algo5Store } from "./engine.server.ts";
 import { degreesOf, missingInputs, nightCells, propsInputs, propsUnits, PROPS_INPUTS, shuffleTest, WEATHER_INPUTS, weatherInputs, weatherUnits, type MissRow, type Reading, type Season } from "./missing.ts";
-import { algo5Params, heldInputs, missRule, SERIES_READING, stockRecords, stockWatch } from "./params.ts";
+import { algo5Params, heldInputs, missRule, SERIES_READING, stockRecords, stockWatch, wxChallengers } from "./params.ts";
 import { milestone, selfNotes5 } from "./self.ts";
+import { missesFrom, voicesOf } from "../bp11/correction.ts";
+import { designOf } from "../bp7/sequential.ts";
+import { bucketChance } from "../events.ts";
+import { wxFields, wxShadow } from "./weather-shadow.ts";
 import { settledSession, watchStocks, type StockRow } from "./stocks.ts";
 
 globalThis.fetch = (async (input: unknown) => {
@@ -188,6 +192,70 @@ test("a jump in names needs five sessions before it; a month record waits for th
   assert.deepEqual(one([], "2027-01-06T12:00:00Z", "buys1-strict-day").flags, ["writer silent"]);
 });
 
+// ------------------------------------------------------------------------------------------------- the two shadow challengers
+const AT = Date.parse("2026-12-29T16:00:00Z");
+const strikes = [{ ticker: "A", strike: { type: "less", floor: null, cap: 41 } }, { ticker: "B", strike: { type: "between", floor: 41, cap: 42 } }, { ticker: "C", strike: { type: "greater", floor: 42, cap: null } }];
+const cityOf = (kind: "high" | "low", x: object = {}) => ({ kind, spread: 2, readAt: "2026-12-29T15:58:00.000Z", voices: { n: 20, logGap: Math.log(2.5), apart: [0.5, 0, -0.5] }, ...x });
+const dayOf = (models: number[], x: object = {}) => ({ center: 41, models, rows: strikes, ...x });
+
+test("wx-width-v1 widens on a day the models disagree more than usual and leaves the centre; wx-models-v1 moves only the centre", () => {
+  const same = wxShadow(cityOf("high"), dayOf([41.5, 41, 40.5]), AT);
+  assert.equal(same.centreModels, 41, "each model as far from the mean as usual: no move");
+  // Two degrees between highest and lowest is ln(2.5), the usual gap: the stored chance itself comes back.
+  const usual = wxShadow(cityOf("high"), dayOf([42, 41, 40]), AT);
+  assert.equal(usual.spreadWidth, 2);
+  assert.ok(Math.abs(usual.rows.get("B")!.oursWidth - (bucketChance(strikes[1].strike, [41], 2) as number)) < 1e-6);
+  const wide = wxShadow(cityOf("high"), dayOf([45, 41, 37]), AT);
+  const by = 2 * Math.exp(0.25 * (Math.log(8.5) - Math.log(2.5)));
+  assert.ok(Math.abs((wide.spreadWidth as number) - by) < 1e-3);
+  assert.ok(wide.rows.get("B")!.oursWidth < usual.rows.get("B")!.oursWidth);
+  assert.ok((wxShadow(cityOf("low"), dayOf([45, 41, 37]), AT).spreadWidth as number) < by, "the low's own, smaller coefficient");
+  // GFS 4 F above the mean against its usual 0.5, ECMWF at the mean as usual: -0.04153 x 3.5 spreads of 2 F.
+  assert.ok(Math.abs((wide.centreModels as number) - (41 - 0.04153 * 3.5 * 2)) < 1e-3);
+  assert.equal(wxShadow(cityOf("high"), dayOf([41, 81, 41]), AT).centreModels, 41 - 1.5 * 2, "held to 1.5 spreads");
+  const sum = [...wide.rows.values()].reduce((a, r) => [a[0] + r.oursWidth, a[1] + r.oursModels], [0, 0]);
+  assert.ok(sum.every((v) => Math.abs(v - 1) < 1e-5), "the ranges still add to one");
+});
+
+test("a shadow row that cannot speak says why, and never uses a board read after the write", () => {
+  const why = (c: object, d: object = {}) => wxFields(wxShadow(cityOf("high", c), dayOf([42, 41, 40], d), AT), "B").oursWidthWhy;
+  assert.equal(why({}), undefined);
+  assert.equal(why({ readAt: "2026-12-29T16:01:00.000Z" }), "board read after the write");
+  assert.equal(why({ spread: null }), "no station correction");
+  assert.match(String(why({ voices: null })), /no record of the three models/);
+  assert.match(String(why({ voices: { n: 9, logGap: 1, apart: [0, 0, 0] } })), /under 10 days/);
+  assert.equal(why({}, { models: [41, 42] }), "not all three models answered");
+  const f = wxFields(wxShadow(cityOf("high"), dayOf([42, 41, 40]), AT), "NOPE");
+  assert.deepEqual([f.oursWidth, f.oursModels, f.widthV, f.modelsV], [null, null, "wx-width-v1", "wx-models-v1"]);
+});
+
+test("the models' own record covers exactly the days the correction counts", () => {
+  const time = ["2026-12-20", "2026-12-21", "2026-12-22"].flatMap((d) => Array.from({ length: 24 }, (_, h) => `${d}T${String(h).padStart(2, "0")}:00`));
+  const col = (v: number) => time.map((t) => v + (t.startsWith("2026-12-21") ? v / 10 : 0));
+  const runs = { hourly: { time, temperature_2m_previous_day1_a: col(30), temperature_2m_previous_day1_b: col(33), temperature_2m_previous_day1_c: col(36) } };
+  const read = (d: string) => [d, { high: 40, low: 30, source: "cli" as const }] as const;
+  const m = missesFrom(runs, ["a", "b", "c"], new Map([read("2026-12-20"), read("2026-12-22")]), "high", "2026-12-22");
+  assert.equal(m.misses.length, 1, "a day with no reading and the running day are left out");
+  assert.deepEqual(m.voices, { n: 1, ...voicesOf([30, 33, 36]) });
+  assert.equal(missesFrom(runs, ["a", "b", "c"], new Map(), "high", "2026-12-22").voices, null);
+});
+
+test("the shadow coefficients are the census's own fit and the entries'; both are fenced and written on the Weather rows", () => {
+  const by = register();
+  const fit = JSON.parse(src("../../../research/algo5/weather-score.json")) as Record<string, { fitted: Record<string, number | number[]> }>;
+  assert.deepEqual(fit["model disagreement (width)"].fitted, wxChallengers.width.b);
+  assert.deepEqual(fit["which model"].fitted, wxChallengers.models.b);
+  for (const [field, c] of [["oursWidth", wxChallengers.width], ["oursModels", wxChallengers.models]] as const) {
+    const e = by.get(c.registerId)!;
+    assert.ok(String(e.rule).startsWith(c.version));
+    for (const n of Object.values(c.b).flat()) assert.ok(String(e.rule).includes(String(Math.abs(n))), `${c.version} ${n}`);
+    const f = JUDGE_FENCE.find((x) => x.field === field);
+    assert.equal(f?.registerId, c.registerId);
+    assert.equal(f?.judgeOn, designOf(e as never).checkpoints.at(-1)!.date);
+  }
+  assert.match(code("../ledger.server.ts"), /const shadow = wxShadow\(city, forecast, writeAt\);[\s\S]*?\.\.\.wxFields\(shadow, row\.ticker\)/);
+});
+
 // ------------------------------------------------------------------------------------------------- words, register, store
 test("the milestone states no result: it counts, and after a judge date it points at the entry", () => {
   const f = [{ registerId: "a", judgeOn: "2027-01-10" }, { registerId: "a", judgeOn: "2027-01-10" }, { registerId: "b", judgeOn: "2027-03-01" }];
@@ -264,7 +332,9 @@ test("the night stores the algo5 block once beside the others; the dry route wri
   assert.equal(chk.stocks.find((s) => s.kind === "signals1-day")?.names, 2395);
   const eng = [...code("./engine.server.ts").matchAll(/select [\s\S]*?`/g)].map((m) => m[0]).join("\n");
   assert.ok(eng.length > 500);
-  assert.doesNotMatch(eng, /\bhit\b|outcome|ours[A-Z]/, "no grade is selected here and no challenger's field is named");
+  assert.doesNotMatch(eng, /\bhit\b|outcome/, "no grade is selected here");
+  assert.deepEqual([...new Set(eng.match(/ours[A-Z]\w*/g))].sort(), ["oursModels", "oursWidth", "oursWidthWhy"], "a challenger's field is only counted, in the check route");
+  assert.deepEqual(chk.shadow, []);
   const jobs = code("../../routes/api/jobs.ts");
   const block = jobs.slice(jobs.indexOf('modeArg === "algo5-dry"'), jobs.indexOf('modeArg === "algo5-dry"') + 900);
   assert.match(block, /tickWindowOpen\(new Date\(\)\)\) return Response\.json\(\{ ok: false, note: "outside the database window" \}, \{ status: 409 \}\)/);
