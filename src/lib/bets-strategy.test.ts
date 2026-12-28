@@ -218,7 +218,7 @@ test("large-trade imbalance: an event needs $1,000 of large trades leaning 0.5 o
     { venue: "polymarket", id: "X", tradeId: "1", at: NOW - 30 * 60000, yesPrice: 0.5, size: 2000, takerSide: "yes" }, // $1,000 buying yes
     { venue: "polymarket", id: "X", tradeId: "2", at: NOW - 20 * 60000, yesPrice: 0.5, size: 100, takerSide: "no" }, // $50: not large
   ];
-  const ev = flowEvents(ticks, trades, () => 0);
+  const ev = flowEvents(ticks, trades, undefined, () => 0);
   assert.equal(ev.length, 1);
   assert.equal(ev[0].sign, 1);
   assert.ok(Math.abs(ev[0].move - (0.56 - 0.49)) < 1e-12);
