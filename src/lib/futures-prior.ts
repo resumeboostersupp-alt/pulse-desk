@@ -123,23 +123,32 @@ export const SESSION_PREV_KEEP_MS = 6 * 86_400_000;
  */
 export const SESSION_PREV_FRESH_MS = 20 * 60_000;
 
+/** From this long before the next trade date starts (18:00), Yahoo's previous close is the session's own settlement. */
+const SETTLED_LEAD_MS = 3600_000;
+
 /**
  * The entry a quote gives while its session still trades: Yahoo's own previous close then (price / (1 + change)).
  * Null once the session is over (Yahoo's previous close is then the same session's last trade), when the print is
  * not fresh, or on unusable figures.
+ *
+ * audit29 (2026-12-28): over means from 17:00 New York, not 18:00. In the hour between, the live check's saved reports of
+ * 12-16, 12-22 and 12-24 show the crypto futures, which still print, already measured from the session's own settlement
+ * (SOL=F 59.30 all day, 61.40 at 17:52). Before 17:00 the figure given for one print changed on 2 of 8,084 prints.
  */
 export function sessionPrevOf(q: { price: number; change: number; asOf?: number | null } | null | undefined, now: number): SessionPrev | null {
   if (!q || !(q.price > 0) || !Number.isFinite(q.change) || !(q.change > -1) || q.asOf == null || !Number.isFinite(q.asOf)) return null;
   if (now - q.asOf > SESSION_PREV_FRESH_MS || q.asOf - now > 60_000) return null;
   const session = futuresTradeDate(q.asOf);
-  if (futuresTradeDate(now) > session) return null;
+  if (futuresTradeDate(now + SETTLED_LEAD_MS) > session) return null;
   const prev = q.price / (1 + q.change);
   return Number.isFinite(prev) && prev > 0 ? { session, prev, at: q.asOf } : null;
 }
 
 /**
- * Two stores merged: per symbol the later session wins, and within a session the FIRST read (the furthest from the
- * session's end, when Yahoo's previous close turns into the session's own last trade). Old entries dropped.
+ * Two stores merged: per symbol the later session wins, and within a session the LATEST read (sessionPrevOf takes none
+ * from 17:00 on). Old entries dropped. audit29: it was the first read, but a symbol can move to the next contract inside a
+ * session, and its previous close with it: LE=F on 2026-12-24 went from 222.50 against 219.50 to 226.83 against 224.33, so
+ * the first read made the finished day +3.29% where it was +1.07%. The latest read is nearest the price it is set against.
  */
 export function mergeSessionPrevs(a: SessionPrevs | null | undefined, b: SessionPrevs | null | undefined, now: number): SessionPrevs {
   const out: SessionPrevs = {};
@@ -148,7 +157,7 @@ export function mergeSessionPrevs(a: SessionPrevs | null | undefined, b: Session
     for (const [symbol, e] of Object.entries(src ?? {})) {
       if (!e || typeof e.session !== "string" || !(e.prev > 0) || !Number.isFinite(e.at) || e.session < cut) continue;
       const had = out[symbol];
-      if (!had || e.session > had.session || (e.session === had.session && e.at < had.at)) out[symbol] = { session: e.session, prev: e.prev, at: e.at };
+      if (!had || e.session > had.session || (e.session === had.session && e.at > had.at)) out[symbol] = { session: e.session, prev: e.prev, at: e.at };
     }
   }
   return out;
