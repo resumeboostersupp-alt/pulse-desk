@@ -10,7 +10,8 @@
 //
 // IMPORTS: relative ".ts" paths, so the node test runs this file.
 import type { Sql } from "../db.ts";
-import { algo1Scan, readBoard } from "../algo1/engine.server.ts";
+import { algo1Scan } from "../algo1/engine.server.ts";
+import { nightReads, openNight, storeBlock, type Night, type NightReads, type Stored } from "../algo10/night.server.ts";
 import { scoredRows } from "../algo1/scan.ts";
 import { algo4Params as A, clv2Rule, conformalRule, coverageRule, offlineParams, searchRule } from "./params.ts";
 import { censoring, closesV2, forwardCountsV2, type PriceRow } from "./clv2.ts";
@@ -30,20 +31,21 @@ export async function readPriceRows(sql: Sql): Promise<PriceRow[]> {
 
 type StoredSearch = { tries: number; repeats: Array<{ key: string; kind: string; reason: string; corr: number | null }>; worthALook: number };
 
-/** Tonight's algo4 block, computed (no write). `search` is the night's stored search, if it has one. */
-export async function algo4Block(sql: Sql, now: number = Date.now(), search: StoredSearch | null = null) {
+/** Tonight's algo4 block, computed (no write). `search` is the night's stored search, if it has one. `history`: the dry
+ *  route also works out the two reads on rows before 2026-12-28 (the censoring read and the intervals' replay). Both are
+ *  answered in algo4's audit and their rows are closed, so the night no longer repeats them (algo10). */
+export async function algo4Block(sql: Sql, now: number = Date.now(), search: StoredSearch | null = null, reads: NightReads = nightReads(sql), history = false) {
   const t0 = Date.now();
   const night = new Date(now).toISOString().slice(0, 10);
-  const [prices, board] = [await readPriceRows(sql), await readBoard(sql)];
+  const [prices, board] = [await readPriceRows(sql), await reads.board()];
   const tRead = Date.now() - t0;
   const priceIn = prices.filter((r) => Date.parse(r.made) <= now);
   const { rows } = scoredRows(board.filter((b) => Date.parse(b.made) <= now));
-  const graded = new Map<string, 0 | 1>(rows.map((r) => [r.t, r.y as 0 | 1]));
   const cl = closesV2(priceIn);
   const clv2 = { registerId: clv2Rule.registerId, contracts: cl.contracts.length, noClose: cl.noClose, byKind: cl.byKind, forward: forwardCountsV2(cl, priceIn, now), note: "forward rows: counts and price moves only until the entry's first checkpoint" };
-  const censor = censoring(priceIn, graded);
+  const censor = history ? censoring(priceIn, new Map<string, 0 | 1>(rows.map((r) => [r.t, r.y as 0 | 1]))) : null;
   const conformal = {
-    registerId: conformalRule.registerId, version: conformalRule.version, tonight: nightQ(rows, night), replay: conformalRule.groups.flatMap((g) => [...replay(rows, g, "unit"), ...replay(rows, g, "day")]),
+    registerId: conformalRule.registerId, version: conformalRule.version, tonight: nightQ(rows, night), replay: history ? conformalRule.groups.flatMap((g) => [...replay(rows, g, "unit"), ...replay(rows, g, "day")]) : [],
     forward: forwardUnitCounts(rows), note: "an interval never changes a shown chance; forward units: counts only until the judge date",
   };
   const self = selfNotes4({ search, conformal, censor, clv2: clv2.forward });
@@ -52,23 +54,22 @@ export async function algo4Block(sql: Sql, now: number = Date.now(), search: Sto
 
 /** The dry route: the block and tonight's search with its skips, computed on the store as it is. */
 export async function algo4Dry(sql: Sql, now: number = Date.now()) {
-  const { summary } = await algo1Scan(sql, now);
+  const reads = nightReads(sql);
+  const { summary } = await algo1Scan(sql, now, { board: reads.board });
   const s = summary.search;
-  return { ok: true, dry: true, wrote: false, search: { registerId: searchRule.registerId, tries: s.tries, m: s.m, worthALook: s.worthALook, clearsRegisterBar: s.clearsRegisterBar, repeats: s.repeats, scored: s.list.map((t) => ({ key: t.key, testGain: t.testGain, testT: t.testT, worthALook: t.worthALook })) }, ...(await algo4Block(sql, now, s)) };
+  return { ok: true, dry: true, wrote: false, search: { registerId: searchRule.registerId, tries: s.tries, m: s.m, worthALook: s.worthALook, clearsRegisterBar: s.clearsRegisterBar, repeats: s.repeats, scored: s.list.map((t) => ({ key: t.key, testGain: t.testGain, testT: t.testT, worthALook: t.worthALook })) }, ...(await algo4Block(sql, now, s, reads, true)) };
 }
 
 /** The night's write: the block into the night's algo_nightly row, once. */
-export async function algo4Store(sql: Sql, now: number = Date.now()): Promise<{ wrote: boolean; note: string }> {
-  const night = new Date(now).toISOString().slice(0, 10);
-  const [row] = await sql<{ has: boolean; search: unknown }>`select (summary -> ${A.summaryKey}) is not null as has, summary -> 'search' as search from algo_nightly where night = ${night}::date`;
-  if (!row) return { wrote: false, note: `no engine night ${night} stored yet` };
-  if (row.has) return { wrote: false, note: `algo4 block already stored for ${night}` };
-  const s = (typeof row.search === "string" ? JSON.parse(row.search) : row.search) as StoredSearch | null;
-  // A night scanned before this code has no skips stored: its search is not described as one that skips.
-  const b = await algo4Block(sql, now, s && Array.isArray(s.repeats) ? s : null);
-  await sql`update algo_nightly set summary = summary || jsonb_build_object(${A.summaryKey}::text, ${JSON.stringify(b)}::jsonb) where night = ${night}::date`;
-  const w = b.conformal.tonight.find((x) => x.group === coverageRule.group);
-  return { wrote: true, note: `algo4: ${b.clv2.contracts} Props contracts with a v2 close, intervals from ${b.conformal.tonight.map((x) => `${x.group} ${x.calDays} days`).join(", ")}${w?.q["80"] == null ? " (Weather cannot speak)" : ""}` };
+export async function algo4Store(sql: Sql, now: number = Date.now(), open?: Night): Promise<Stored> {
+  const n = open ?? (await openNight(sql, now));
+  return storeBlock(sql, n, A.summaryKey, async (row) => {
+    // A night scanned before this code has no skips stored: its search is not described as one that skips.
+    const s = row.search as StoredSearch | null;
+    const block = await algo4Block(sql, now, s && Array.isArray(s.repeats) ? s : null, n.reads);
+    const w = block.conformal.tonight.find((x) => x.group === coverageRule.group);
+    return { block, note: `algo4: ${block.clv2.contracts} Props contracts with a v2 close, intervals from ${block.conformal.tonight.map((x) => `${x.group} ${x.calDays} days`).join(", ")}${w?.q["80"] == null ? " (Weather cannot speak)" : ""}` };
+  });
 }
 
 /** Counts only. */
