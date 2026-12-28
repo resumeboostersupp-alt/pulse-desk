@@ -1,0 +1,388 @@
+{
+ "registerId": "2026-12-28-algo5-input-census-history",
+ "step": "1, coverage only: committed before any score was computed",
+ "props": {
+  "seasons": {
+   "2023": {
+    "games": 272,
+    "listedOutOrDoubtful": 1121,
+    "changedLaterThan24hBefore": 12,
+    "unknownSites": []
+   },
+   "2024": {
+    "games": 272,
+    "listedOutOrDoubtful": 1281,
+    "changedLaterThan24hBefore": 20,
+    "unknownSites": []
+   },
+   "2025": {
+    "games": 272,
+    "listedOutOrDoubtful": 1461,
+    "changedLaterThan24hBefore": 0,
+    "unknownSites": []
+   },
+   "2026": {
+    "games": 272,
+    "listedOutOrDoubtful": 1156,
+    "changedLaterThan24hBefore": 0,
+    "unknownSites": []
+   }
+  },
+  "fit": {
+   "units": 16396,
+   "seasonWeeks": 26,
+   "byGroup": {
+    "2023 rec": 3484,
+    "2023 recyds": 3484,
+    "2023 rush QB": 362,
+    "2023 rush RB": 995,
+    "2024 rec": 3353,
+    "2024 recyds": 3353,
+    "2024 rush QB": 376,
+    "2024 rush RB": 989
+   },
+   "inputs": {
+    "opponent": {
+     "units": 16396,
+     "readable": 1.0,
+     "notZero": 0.9998,
+     "parts": 1,
+     "meanAbs": [
+      0.1138
+     ]
+    },
+    "pace": {
+     "units": 16396,
+     "readable": 1.0,
+     "notZero": 1.0,
+     "parts": 1,
+     "meanAbs": [
+      0.026
+     ]
+    },
+    "rest": {
+     "units": 16396,
+     "readable": 1.0,
+     "notZero": 0.3592,
+     "parts": 3,
+     "meanAbs": [
+      0.0779,
+      0.1527,
+      0.1559
+     ]
+    },
+    "travel": {
+     "units": 16396,
+     "readable": 1.0,
+     "notZero": 0.9973,
+     "parts": 2,
+     "meanAbs": [
+      0.5219,
+      0.8495
+     ]
+    },
+    "own quarterback out": {
+     "units": 16396,
+     "readable": 1.0,
+     "notZero": 0.0409,
+     "parts": 1,
+     "meanAbs": [
+      0.0409
+     ]
+    },
+    "line-mates out": {
+     "units": 16396,
+     "readable": 1.0,
+     "notZero": 0.1721,
+     "parts": 1,
+     "meanAbs": [
+      0.189
+     ]
+    },
+    "opposing defenders out": {
+     "units": 16396,
+     "readable": 1.0,
+     "notZero": 0.1926,
+     "parts": 1,
+     "meanAbs": [
+      0.2154
+     ]
+    },
+    "venue": {
+     "units": 16396,
+     "readable": 1.0,
+     "notZero": 0.876,
+     "parts": 1,
+     "meanAbs": [
+      0.354
+     ]
+    },
+    "coaching change": {
+     "units": 16396,
+     "readable": 1.0,
+     "notZero": 0.0385,
+     "parts": 1,
+     "meanAbs": [
+      0.0264
+     ]
+    },
+    "air yards": {
+     "units": 13674,
+     "readable": 1.0,
+     "notZero": 0.9854,
+     "parts": 1,
+     "meanAbs": [
+      0.3718
+     ]
+    },
+    "observed wind and cold (bound only)": {
+     "units": 16396,
+     "readable": 1.0,
+     "notZero": 0.2172,
+     "parts": 2,
+     "meanAbs": [
+      0.0695,
+      0.0462
+     ]
+    }
+   }
+  },
+  "check": {
+   "units": 11706,
+   "seasonWeeks": 20,
+   "byGroup": {
+    "2025 rec": 3297,
+    "2025 recyds": 3297,
+    "2025 rush QB": 367,
+    "2025 rush RB": 951,
+    "2026 rec": 1599,
+    "2026 recyds": 1599,
+    "2026 rush QB": 182,
+    "2026 rush RB": 414
+   },
+   "inputs": {
+    "opponent": {
+     "units": 11706,
+     "readable": 1.0,
+     "notZero": 1.0,
+     "parts": 1,
+     "meanAbs": [
+      0.1086
+     ]
+    },
+    "pace": {
+     "units": 11706,
+     "readable": 1.0,
+     "notZero": 1.0,
+     "parts": 1,
+     "meanAbs": [
+      0.0301
+     ]
+    },
+    "rest": {
+     "units": 11706,
+     "readable": 1.0,
+     "notZero": 0.4123,
+     "parts": 3,
+     "meanAbs": [
+      0.0875,
+      0.178,
+      0.1784
+     ]
+    },
+    "travel": {
+     "units": 11706,
+     "readable": 1.0,
+     "notZero": 0.9974,
+     "parts": 2,
+     "meanAbs": [
+      0.5216,
+      0.7843
+     ]
+    },
+    "own quarterback out": {
+     "units": 11706,
+     "readable": 1.0,
+     "notZero": 0.0457,
+     "parts": 1,
+     "meanAbs": [
+      0.0457
+     ]
+    },
+    "line-mates out": {
+     "units": 11706,
+     "readable": 1.0,
+     "notZero": 0.1886,
+     "parts": 1,
+     "meanAbs": [
+      0.2076
+     ]
+    },
+    "opposing defenders out": {
+     "units": 11706,
+     "readable": 1.0,
+     "notZero": 0.2132,
+     "parts": 1,
+     "meanAbs": [
+      0.2392
+     ]
+    },
+    "venue": {
+     "units": 11706,
+     "readable": 1.0,
+     "notZero": 0.8823,
+     "parts": 1,
+     "meanAbs": [
+      0.3602
+     ]
+    },
+    "coaching change": {
+     "units": 11706,
+     "readable": 1.0,
+     "notZero": 0.0172,
+     "parts": 1,
+     "meanAbs": [
+      0.0094
+     ]
+    },
+    "air yards": {
+     "units": 9792,
+     "readable": 1.0,
+     "notZero": 0.9859,
+     "parts": 1,
+     "meanAbs": [
+      0.37
+     ]
+    },
+    "observed wind and cold (bound only)": {
+     "units": 11706,
+     "readable": 1.0,
+     "notZero": 0.153,
+     "parts": 2,
+     "meanAbs": [
+      0.0585,
+      0.0558
+     ]
+    }
+   }
+  }
+ },
+ "weather": {
+  "fit": {
+   "units": 9324,
+   "withReading": 9324,
+   "days": 518,
+   "byStation": {
+    "KNYC": 1036,
+    "KPHL": 1036,
+    "KMIA": 1036,
+    "KMDW": 1036,
+    "KAUS": 1036,
+    "KBOS": 1036,
+    "KDCA": 1036,
+    "KLAX": 1036,
+    "KDEN": 1036
+   },
+   "inputs": {
+    "dew point": {
+     "readable": 1.0,
+     "meanAbs": 7.2005
+    },
+    "cloud": {
+     "readable": 1.0,
+     "meanAbs": 0.2625
+    },
+    "wind speed": {
+     "readable": 1.0,
+     "meanAbs": 1.8759
+    },
+    "wind direction": {
+     "readable": 1.0,
+     "meanAbs": 3.2977
+    },
+    "rain": {
+     "readable": 1.0,
+     "meanAbs": 0.6499
+    },
+    "pressure": {
+     "readable": 1.0,
+     "meanAbs": 4.6232
+    },
+    "recent wetness": {
+     "readable": 0.9946,
+     "meanAbs": 0.8083
+    },
+    "model disagreement (width)": {
+     "readable": 1.0,
+     "meanAbs": 0.4239
+    },
+    "which model": {
+     "readable": 1.0,
+     "meanAbs": 1.2466
+    },
+    "swing": {
+     "readable": 1.0,
+     "meanAbs": 5.8415
+    }
+   }
+  },
+  "check": {
+   "units": 8370,
+   "withReading": 8368,
+   "days": 465,
+   "byStation": {
+    "KNYC": 930,
+    "KPHL": 930,
+    "KMIA": 928,
+    "KMDW": 930,
+    "KAUS": 930,
+    "KBOS": 930,
+    "KDCA": 930,
+    "KLAX": 930,
+    "KDEN": 930
+   },
+   "inputs": {
+    "dew point": {
+     "readable": 1.0,
+     "meanAbs": 7.5833
+    },
+    "cloud": {
+     "readable": 1.0,
+     "meanAbs": 0.2626
+    },
+    "wind speed": {
+     "readable": 1.0,
+     "meanAbs": 1.9285
+    },
+    "wind direction": {
+     "readable": 1.0,
+     "meanAbs": 3.122
+    },
+    "rain": {
+     "readable": 1.0,
+     "meanAbs": 0.6823
+    },
+    "pressure": {
+     "readable": 1.0,
+     "meanAbs": 4.6874
+    },
+    "recent wetness": {
+     "readable": 1.0,
+     "meanAbs": 0.8713
+    },
+    "model disagreement (width)": {
+     "readable": 1.0,
+     "meanAbs": 0.4256
+    },
+    "which model": {
+     "readable": 1.0,
+     "meanAbs": 1.2398
+    },
+    "swing": {
+     "readable": 1.0,
+     "meanAbs": 6.2879
+    }
+   }
+  }
+ }
+}
