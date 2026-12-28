@@ -3,7 +3,7 @@ import { SessionAsOf } from "@/components/ui/session-as-of";
 import { TabLead } from "@/components/ui/tab-lead";
 import { swingLead } from "@/lib/tab-leads";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { SignalCellView, useSignalCells } from "@/components/signals-today";
+import { SignalCellView, StockBuyState, useSignalCells } from "@/components/signals-today";
 import { tradeResultWord } from "@/lib/gap-words";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
@@ -183,6 +183,7 @@ export function Swing2Top({ oldFamiliesFiring }: { oldFamiliesFiring: number }) 
           {/* tabs29: these two arrive with the list, so they sit where its loading rows were. Above the filters they pushed
               everything down when they landed (0.091 of layout shift on swing/all wide). Simple: today's first row read
               out in the three parts, as the pattern for every row. Detailed: the full record line, above. */}
+          <StockBuyState read={read} />
           {narrowLine && <p className="rounded-md border border-warn/40 bg-warn/5 px-3 py-2 text-sm" data-testid="swing2-narrow">{narrowLine}</p>}
           {rows[0] && (
             <div className="simple-only rounded-md border border-warn/40 bg-warn/5 px-3 py-2" data-testid="swing2-plain">

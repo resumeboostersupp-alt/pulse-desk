@@ -19,7 +19,7 @@ import { recordOfLite } from "@/lib/catalysts";
 import { newYorkNow } from "@/lib/nyse-calendar";
 import { reportSoon } from "@/lib/report-soon";
 import type { ShownLite } from "@/lib/buys6/shown-views";
-import { OTHERS_LINE, PAST_LINE, RULE_LINE } from "@/lib/buys6/shown";
+import { OTHERS_LINE, PAST_LINE, RULE_LINE, type StockState } from "@/lib/buys6/shown";
 
 type Kind = "equity" | "crypto" | "fx" | "futures";
 type Starred = { id: string; symbol: string; name: string; kind: Kind };
@@ -83,7 +83,7 @@ function askWide(symbols: readonly string[]) {
  * Symbol -> reading for the list columns: stocks from the view's map, coins and futures from their stored copy, and
  * (tabs10) with `symbols`, each listed stock the view does not read from its Screener row.
  */
-export function useSignalCells(symbols?: readonly string[]): { cells: ReadonlyMap<string, SignalCell>; day: string | null; note: string | null; notRead: ReadonlyMap<string, string>; /** buys6: the stricter rule's note for stock lists. */ strictNote: string | null } {
+export function useSignalCells(symbols?: readonly string[]): { cells: ReadonlyMap<string, SignalCell>; day: string | null; note: string | null; notRead: ReadonlyMap<string, string>; /** buys6: the stricter rule's note for stock lists. */ strictNote: string | null; /** e2e15: why the stock BUYs are what they are (buys6/shown.ts stockState). */ stock: StockState | null } {
   const got = useSignalsToday();
   const [wideVer, setWideVer] = useState(0);
   useEffect(() => {
@@ -97,7 +97,7 @@ export function useSignalCells(symbols?: readonly string[]): { cells: ReadonlyMa
     const v = got?.view;
     // tabs9: a coin the rule could not read carries why (too few daily closes, its exchange did not answer, ...).
     const notRead = new Map(Object.entries(v?.assets?.notRead ?? {}));
-    if (!v) return { cells, day: null, note: got?.unavailable ?? (got ? "No stored readings yet: the site writes them after each trading day's close is stored." : null), notRead, strictNote: null };
+    if (!v) return { cells, day: null, note: got?.unavailable ?? (got ? "No stored readings yet: the site writes them after each trading day's close is stored." : null), notRead, strictNote: null, stock: null };
     const why = new Map(v.top.map((x) => [x.s, x.why]));
     const reason = new Map(v.top.map((x) => [x.s, x.reason]));
     for (const [s, [r, rank, code, wordDay]] of Object.entries(v.all)) {
@@ -109,7 +109,7 @@ export function useSignalCells(symbols?: readonly string[]): { cells: ReadonlyMa
       cells.set(a.s, { reading: a.r, rank: verdictRank(c, a.r, a.score) ?? 0, why: a.why, day: a.day, code: c, reason: a.reason || REASON_WORDS[c] || "" });
     }
     // tabs8: micro and mini futures carry their full-size contract's reading (same settlement price), labelled.
-    return { cells: withSameContracts(cells), day: v.day, note: null, notRead, strictNote: v.strictNote };
+    return { cells: withSameContracts(cells), day: v.day, note: null, notRead, strictNote: v.strictNote, stock: v.stock };
   }, [got]);
   useEffect(() => {
     // Asked once the view is in, for the listed stocks it does not read.
@@ -162,6 +162,20 @@ export function StockSignal({ symbol, read, page = true }: { symbol: string; rea
     </span>
   );
 }
+
+/**
+ * e2e15: the one sentence that says why a page's stock BUYs are what they are: SPY under its 200-day average (no stock is
+ * a BUY), the close not checked yet, no stock met the rule, or how far SPY is above the line. The place is held while the
+ * readings load, so nothing under it moves.
+ */
+export function StockBuyState({ read, className = "" }: { read: { stock: StockState | null; note: string | null }; className?: string }) {
+  return <p className={`min-h-12 text-xs text-muted sm:min-h-4 ${className}`} data-stock-state={read.stock?.state ?? "reading"}>{read.stock?.line || read.note || ""}</p>;
+}
+/** The words of a list its "Buys only" filter leaves empty. */
+export const noBuysHere = (read: { stock: StockState | null; note: string | null }): string => {
+  if (!read.stock) return read.note ?? "The stock readings are still loading.";
+  return read.stock.state === "some" ? "No stock on this list is a BUY at this close." : read.stock.line;
+};
 
 /** "Buys only": keeps the rows whose stored verdict is BUY. */
 export const buysOnly = <T,>(rows: readonly T[], symbolOf: (row: T) => string, cells: ReadonlyMap<string, SignalCell>): T[] => rows.filter((r) => isBuyCode(cells.get(symbolOf(r))?.code));
@@ -240,6 +254,7 @@ function SignalsTodayHolder({ starred }: { starred: number }) {
 export function SignalsToday({ watch, onOpen }: { watch: readonly Starred[]; onOpen: (m: Starred) => void }) {
   const got = useSignalsToday();
   const v = got?.view ?? null;
+  const noStock = v?.stock && v.stock.state !== "some" ? v.stock : null;
   const rows = useMemo(() => {
     if (!v) return { starred: [] as Array<ShownLite & { kind: Kind }>, strongest: [] as Array<ShownLite & { kind: Kind }> };
     const full = new Map<string, ShownLite>([...v.top, ...(v.assets?.rows ?? [])].map((x) => [x.s, x]));
@@ -306,14 +321,16 @@ export function SignalsToday({ watch, onOpen }: { watch: readonly Starred[]; onO
             </div>
             <div className="min-w-0">
               <h3 className="text-sm font-semibold">Today&apos;s {verdictWord("stocks-indicator", true)} calls, strongest first</h3>
+              {/* e2e15: a day with no stock BUY says why above the funds, coins and futures left on the list. */}
+              {noStock ? <p className="mt-1 text-sm" data-stock-state={noStock.state}>{noStock.line}</p> : null}
               {/* uiux9 item 5 (Today on a phone, 11,000+ px): the first five calls, then "Show all 12 calls"; a computer shows all. */}
-              {rows.strongest.length ? <PhoneList first={CALLS_PHONE_FIRST} total={rows.strongest.length} noun="calls" className={rows.starred.length ? "divide-y divide-border" : CALLS_TWO_COLUMNS}>{rows.strongest.map(item)}</PhoneList> : <p className="mt-1 text-xs text-muted">No {verdictWord("stocks-indicator", true)} call on the last stored trading day. The line below says why.</p>}
+              {rows.strongest.length ? <PhoneList first={CALLS_PHONE_FIRST} total={rows.strongest.length} noun="calls" className={rows.starred.length ? "divide-y divide-border" : CALLS_TWO_COLUMNS}>{rows.strongest.map(item)}</PhoneList> : <p className="mt-1 text-xs text-muted">No {noStock ? "fund, coin or future reads" : "other market reads"} {verdictWord("stocks-indicator", true)} on the last stored trading day.</p>}
             </div>
           </div>
           <p className="mt-2 text-[11px] text-muted">
             <SessionAsOf day={v.day} className="mr-1" />
             Stocks: {v.read.toLocaleString("en-US")} read on {v.day} ({v.counts.buy.toLocaleString("en-US")} buy, {v.counts.watch.toLocaleString("en-US")} watch, {v.counts.none.toLocaleString("en-US")} no signal, {v.counts.sell.toLocaleString("en-US")} sell), from {v.source}.
-            {v.assets ? ` Coins and futures: ${v.assets.rows.length} read on ${v.assets.day}, from the daily charts the breakout check reads.` : " Coins and futures: no stored readings yet."} <span data-strict-note="">{v.strictNote}</span> {OTHERS_LINE} These are readings, not orders.
+            {v.assets ? ` Coins and futures: ${v.assets.rows.length} read on ${v.assets.day}, from the daily charts the breakout check reads.` : " Coins and futures: no stored readings yet."} <span data-strict-note="">{noStock ? `${RULE_LINE} ${PAST_LINE}` : v.strictNote}</span> {OTHERS_LINE} These are readings, not orders.
           </p>
         </>
       )}

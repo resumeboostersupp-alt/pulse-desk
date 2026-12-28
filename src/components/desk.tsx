@@ -42,7 +42,7 @@ import { HistoryTodayLines } from "@/components/history-today";
 import { WhatChangedToday } from "@/components/what-changed";
 import { useServerFn } from "@tanstack/react-start";
 import { HeaderVerdict, SignalCard } from "@/components/signal-card";
-import { BuysOnlyToggle, SignalCellView, SignalsToday, buysOnly, bySignal, useSignalCells } from "@/components/signals-today";
+import { BuysOnlyToggle, SignalCellView, SignalsToday, StockBuyState, buysOnly, bySignal, noBuysHere, useSignalCells } from "@/components/signals-today";
 import { sharedLane } from "@/lib/fast-lane";
 import { cryptoArrival } from "@/lib/asset-notes";
 import { SessionLine } from "@/components/ui/session-line";
@@ -4270,7 +4270,7 @@ function PriceBook({
           />
           {!rows.length && (
             <p className="px-4 py-3 text-sm text-muted">
-              {query.trim() ? <>Nothing on this list matches “{query.trim()}”. </> : "Nothing on this list yet. "}
+              {query.trim() ? <>Nothing on this list matches “{query.trim()}”. </> : onlyBuys ? `${kind === "equity" ? noBuysHere(signalCells) : "Nothing on this list is a BUY at the last stored close."} ` : "Nothing on this list yet. "}
               {query.trim() && (
                 <button type="button" className="text-primary hover:underline" onClick={() => onQuery("")}>Clear the filter</button>
               )}
@@ -5249,6 +5249,7 @@ function PlaysPage({ result, onOpen, failed = false }: { result: PlaysResult | n
         {result?.unavailable && <p className="px-4 py-6 text-sm text-down">The stored rankings could not be read: {result.unavailable}</p>}
         {result && !result.unavailable && !all.length && <p className="px-4 py-6 text-sm text-muted">No ranking stored yet. The first arrives with the next run after the US close.</p>}
         {all.length > 0 && !list.length && <p className="px-4 py-6 text-sm text-muted">No candidate matches those filters.</p>}
+        {list.length > 0 && <StockBuyState read={read} className="border-b border-border px-4 py-2" />}
         <Boxed label="This month's candidates">
         <ul className="grid grid-cols-1 lg:grid-cols-2">
           {list.slice(0, more ? 400 : 30).map((pick) => (

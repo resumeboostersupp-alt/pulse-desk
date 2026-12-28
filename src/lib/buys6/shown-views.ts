@@ -5,7 +5,7 @@ import type { TodayView } from "../signals/today.server.ts";
 import { screenerSymbol } from "../signals/wide-cells.ts";
 import { ratingWords } from "../rating-words.ts";
 import { marketUp, nearHigh, S1 } from "../buys1/strict.ts";
-import { NOT_CHECKED, isMiss, missLine, shownNames, shownRankOf, shownReading, strictEvidence, strictNote, wordOf, type StrictDays } from "./shown.ts";
+import { NOT_CHECKED, isMiss, missLine, shownNames, shownRankOf, shownReading, stockState, strictEvidence, strictNote, wordOf, type StockState, type StrictDays } from "./shown.ts";
 
 /** The indicator rule's own code behind a stored reading (rows stored before stage 3 carry none). */
 const codeOf = (reading: string, v: number | null | undefined): VerdictCode => (v != null ? v : reading === "buy" ? 1 : reading === "sell" ? -1 : reading === "watch" ? -3 : -6) as VerdictCode;
@@ -25,7 +25,7 @@ export function shownLite(x: SignalLite, days: StrictDays | null): ShownLite {
 
 /** `all` carries a fourth value where a stock's word is for another session than the view's. */
 export type ShownAll = Record<string, [Reading, number, VerdictCode?, string?]>;
-export type ShownToday = Omit<TodayView, "all" | "top"> & { all: ShownAll; top: ShownLite[]; /** The one note under the list: the state of the session, the rule and its past. */ strictNote: string };
+export type ShownToday = Omit<TodayView, "all" | "top"> & { all: ShownAll; top: ShownLite[]; /** The one note under the list: the state of the session, the rule and its past. */ strictNote: string; /** e2e15: why the stock BUYs are what they are, in one sentence (stockState). */ stock: StockState | null };
 /** The nightly view with the stocks' codes, counts and strongest list as drawn. Coins and futures are left as they are. */
 export function shownToday(view: TodayView, days: StrictDays | null): ShownToday {
   const all: ShownAll = {};
@@ -46,7 +46,7 @@ export function shownToday(view: TodayView, days: StrictDays | null): ShownToday
     const s = bySymbol.get(symbol);
     if (s && !have.has(s)) top.push({ s, n: name || s, r: "buy", score: 0, why: "A strong uptrend that meets the stricter rule.", rule: "", tested: false, note: "Not a proven edge", close, day, v: 2, reason: "strong" });
   }
-  return { ...view, all, counts, top, strictNote: strictNote(days, view.day) };
+  return { ...view, all, counts, top, strictNote: strictNote(days, view.day), stock: stockState(days, view.day) };
 }
 
 /**
