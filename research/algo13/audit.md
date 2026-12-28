@@ -85,7 +85,7 @@ nothing ever rewrites it.
   price, on the same rows, with its own looks.
 - **Beside, no verdict:** home court alone; the gap by neutral floor, by conference game and by month; games without a row, by
   reason.
-- **Chance of a pass:** a good forecast (4.75 points closer than the price at even money) passes about 64% of the time at 2,200
+- **Chance of a pass:** a good forecast (rightly 4.75 points away from the price, bp13's yardstick) passes about 64% of the time at 2,200
   independent games. A useless one, 2.5%.
 - **Expected, written first:** DID NOT PASS, our error the larger by 0.005 to 0.020. Elo knows only results; the price knows
   who is hurt and who starts.
