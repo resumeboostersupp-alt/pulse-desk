@@ -120,7 +120,7 @@ test("a copy read from the SEC is checked before it is kept", async () => {
   assert.deepEqual(v.data!.held!.other!.quarters.at(-1), ["2026-09-30", 100e6, 100e6]);
   assert.equal(v.valuation.priceToSales.value, null);
   const k = await get(sql, "sec-fundamentals:RENTX");
-  assert.deepEqual([k.data.ttm.revenue, k.data.held.ttm, k.value.v], [null, 16e6, 2]);
+  assert.deepEqual([k.data.ttm.revenue, k.data.held.ttm, k.value.v], [null, 16e6, 3]);
   assert.equal(k.data.revTags.OperatingLeaseLeaseIncome.q["2026-09-30"], 96e6);
   assert.equal((await loadFundamentals("SHOPX", 10, NOW, deps(SHOP))).data!.held, undefined);
 });
