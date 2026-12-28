@@ -18,6 +18,7 @@ import { leadRead, quietUntested, testStatus } from "@/lib/uiux9/lead";
 import { TRUST_MARK, TRUST_MARK_WHY, trustMarked } from "@/lib/sig13/trust-band";
 import { UntestedTag } from "@/components/uiux9/untested-tag";
 import { ratingEvidence, type StockBoard } from "@/lib/rating-evidence";
+import { buyNote } from "@/lib/buys11/words";
 import { isMiss, missLine, strictEvidence, strictNote } from "@/lib/buys6/shown";
 import { WordDay } from "@/components/word-day";
 import { shownVerdict } from "@/lib/buys6/shown-views";
@@ -185,7 +186,7 @@ export function useAssetVerdict(kind: MarketKind, id: string, chartBars: readonl
     const day = read?.r.asOf ?? null;
     const shown = shownVerdict(verdict, { symbol: id, day, kind: answer?.strict?.kind, closes: read?.closes, spy: (answer?.bench ?? []).map((b) => b.close) }, answer?.strict?.days);
     const missed = isMiss(shown.code) ? missLine(shown.code) : null;
-    return { ...c, verdict: shown, reading: shown.reading, older: fund, wordDay: shown.wordDay ?? null, sentence: missed ? `${missed} The older uptrend rule alone still reads up: ${c.sentence}` : c.sentence, strict: fund ? null : strictNote(answer?.strict?.days, day) };
+    return { ...c, verdict: shown, reading: shown.reading, older: fund, wordDay: shown.wordDay ?? null, sentence: missed ? `${missed} The older uptrend rule alone still reads up: ${c.sentence}` : c.sentence, strict: fund ? null : (shown.buy ? buyNote : strictNote)(answer?.strict?.days, day) };
   }, [read, answer, waitingForChart, kind, id]);
   return { answer, loading, read, waitingForChart, card };
 }

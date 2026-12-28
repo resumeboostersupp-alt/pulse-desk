@@ -22,7 +22,10 @@ export type Buys6Check = {
   /** buys9: how many stocks miss exactly one condition, by condition; every condition worked out for every stock. */
   oneMiss: Awaited<ReturnType<typeof oneMisses>>;
   /** buys9: where the changeover to the newest close stands: the session lists are drawn on, whether the newest answer is still open, and when each part was stored. */
-  changeover: { listedOn: string | null; open: boolean; settled: number; keptWord: number; answerAt: string | null; viewDay: string | null; viewAt: string | null }; bets: BetCalls | { unavailable: string };
+  changeover: { listedOn: string | null; open: boolean; settled: number; keptWord: number; answerAt: string | null; viewDay: string | null; viewAt: string | null };
+  /** buys11: how many separate stocks each kept session's BUYs had moved like, and the line drawn for it. */
+  crowd: Array<{ day: string; names: number; read: number; bets: number; r: number; sector: { sector: string; n: number; share: number } | null; line: string | null } | { day: string; names: number; read: null }>;
+  bets: BetCalls | { unavailable: string };
 };
 
 /** Live bet calls by exchange and edge kind, from the verdicts every bet surface reads (boardVerdicts). */
@@ -107,12 +110,18 @@ export async function buys6Check(sql: Sql, now: number = Date.now(), withBets = 
   const { REASON_WORDS } = await import("../signals/asset-signal.ts");
   const missed: Record<string, number> = {};
   for (const c of Object.values(d?.missed ?? {})) missed[REASON_WORDS[c]] = (missed[REASON_WORDS[c]] ?? 0) + 1;
+  const [{ liveCrowd }, { crowdLine }] = await Promise.all([import("../buys11/crowd.server.ts"), import("../buys11/words.ts")]);
+  const crowd: Buys6Check["crowd"] = [];
+  for (const x of days) {
+    const c = await liveCrowd(sql, x.day, x.names.map((n) => n[0])).catch(() => null);
+    crowd.push(c ? { ...c, line: crowdLine(c) } : { day: x.day, names: x.names.length, read: null });
+  }
   const on = day && listDay(days, day), names = shownNames(days, day);
   const settled = d ? d.names.length + Object.keys(d.missed).length + Object.keys(d.gone ?? {}).length : 0;
   return {
     oneMiss: day ? await oneMisses(sql, day) : null,
     changeover: { listedOn: on, open: !!d?.open, settled, keptWord: names.filter((x) => x.day !== day).length, answerAt: stored ? d!.at : null, viewDay: view ? String(view.day).slice(0, 10) : null, viewAt: view?.at ?? null },
-    ok: !why, day, stored, why, spyAbove200: d?.up ?? null, laggardList: d?.laggard ?? null, strict: d?.names.length ?? 0, missed, surfaces,
+    crowd, ok: !why, day, stored, why, spyAbove200: d?.up ?? null, laggardList: d?.laggard ?? null, strict: d?.names.length ?? 0, missed, surfaces,
     disagree: [...said.values()].filter((x) => x.size > 1).length, bets: withBets ? await betsPart(sql, now) : { unavailable: "not asked" },
   };
 }
