@@ -90,3 +90,23 @@ Read in the source of r1228w, not in a browser.
 | Bets board with no BUY | "no price we hold leaves a gap after fees that our written rule accepts" | "no price clears our rule after fees" |
 
 **Listed, not changed.** The note under a stock BUY runs to five or six sentences; its rule and record could sit behind a tap. "t 1.3" beside a past figure means nothing to a first-time visitor. "Sales not read in full" on the key figures does not cover every reason a figure is set aside.
+
+## 6. Looking back over audit21 to audit30
+
+Read from the nine earlier audits' changelog lines and this one's.
+
+- **A judged forecast score that got better because of them: none.** They are checks, and not one claims it. The learning engine's own tally on 2026-12-28 is the same for the whole site: nine rounds, no shown chance better yet, and none of its 33 forward entries judged on new days.
+- **What paid most: working a shown figure out again from stored data.** It found the futures day measured on the wrong contract (audit29), rents missing from landlords' sales (audit29), the squeeze records reading a chart a session early (audit26), five station-hours given a false morning high (audit28), and 48 twelve-month sales that could not be trusted (audit30).
+- **What found nothing, twice or more:** the stock bar reader's missing sessions (audit24, 25 and 26: 0 missing each time it was counted) and grading done again by hand (audit27 and 28: no grade differed). Stop repeating both unless their code changes.
+- **What helped only the work itself:** counts of who asked an exchange for what (audit21, 22, 25, 27, 28) and tests that failed on a busy machine (audit25, 26, 27). Fix these when they get in the way; they do not need a round.
+
+## Next rounds
+
+1. Company figures against the filings themselves, on a small sample, once the SEC pause has ended. Every company check so far compares stored copies with each other.
+2. The quality and value history for the same year-against-quarters fault. It keeps its own copies, which were not checked here.
+3. Keep the nine-month figure in the stored copy, so the twelve months can be worked out exactly instead of hidden.
+
+## Changelog lines
+
+- fix: Notes beside stock BUYs, on paused SEC reads, weekly progress and bets with no BUY are shorter and say what they mean in plain words. What they state has not changed.
+- data: The new after-fee figures on 140 Weather and Props rows were worked out again by hand from the bid and ask. None differed.
