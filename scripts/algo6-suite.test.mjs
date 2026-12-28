@@ -1,5 +1,5 @@
 // algo6's TypeScript tests (the learning engine, round 6 of 175, 2026-12-28: the second stock watch,
-// impossible inputs, idea kinds), run from the scripts/**/*.test.mjs part of package.json's "test" script so package.json's long line
+// impossible inputs, idea kinds, the joint Weather and Props shape shadows), run from the scripts/**/*.test.mjs part of package.json's "test" script so package.json's long line
 // is not edited by several rounds at once. Each file runs in its own node --test child with the same NODE_OPTIONS (so
 // scripts/clock-ahead.mjs applies to it too) plus scripts/no-real-fetch.mjs, so no request can leave the machine even
 // if a test forgot its fake network.
@@ -8,7 +8,7 @@ import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-export const SUITE = ["src/lib/algo6/algo6.test.ts"];
+export const SUITE = ["src/lib/algo6/algo6.test.ts", "src/lib/algo6/shadows.test.ts"];
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const guard = fileURLToPath(new URL("./no-real-fetch.mjs", import.meta.url));

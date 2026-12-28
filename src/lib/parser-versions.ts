@@ -16,6 +16,7 @@ export const PARSERS: Readonly<Record<string, readonly [v: number, print: string
   // table:start
   "activity-index:dallas-wei": [1, "933245a1ec"],
   "activity-index:indeed": [1, "ed4bb00532"],
+  "feed:algo6-air": [1, "ff7610070c"],
   "feed:atlanta-mpt": [1, "b849634651"],
   "feed:bitfinex-margin": [1, "974666143e"],
   "feed:bitfinex-oi-days": [1, "e1f4279fd9"],
