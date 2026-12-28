@@ -49,3 +49,9 @@ test("the two ledger lines are plain and come from the stored run", () => {
   assert.match(splitLedger().said, /single stocks \(41%\), company size \(39%\)/);
   assert.match(steadyLedger().said, /about 10 months, so one forward test in shadow follows/);
 });
+
+test("the likely-laggard warning's history says that the harder checks broke it, as the stored check found", async () => {
+  const { ratings6Attack } = await import("../ratings6/results.ts");
+  assert.equal(ratings6Attack!.verdict, "broken");
+  assert.match(readFileSync(new URL("../learn/laggard.functions.ts", import.meta.url), "utf8"), /later broke its result \(2026-12-22-ratings6-lag-short-attack\)/);
+});
