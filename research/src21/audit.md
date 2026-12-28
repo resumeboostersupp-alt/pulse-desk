@@ -28,3 +28,51 @@ The owner also said yes to folding away the two setups clearly behind SPY. The p
 1. The connection list shows each of the seven as "Not asked", with the reason.
 2. The request tally shows no request to any of the seven after the deploy hour.
 3. The Economy tab's calendar still shows Census, Labor Department and Fed dates.
+
+# src21, part A: replacements for the seven stopped sources (2026-12-28)
+
+Each candidate's robots.txt and terms were read once, plainly, on 2026-12-28 about 15:23Z, unless a date is given.
+
+| Stopped | Replacement | robots.txt | Terms | Key | Built |
+|---|---|---|---|---|---|
+| bea.gov: release dates, GDP and PCE figures | FRED, api.stlouisfed.org | not read here: fred.stlouisfed.org is on the refused list for builders | the API's terms page is unread for the same reason; the site already uses this API with the owner's key for the Labor Department's dates. Whether those terms fit is the open question from the weak1 round | owner's existing key | yes, off until its dry read |
+| bankofcanada.ca: the policy rate | Bank for International Settlements, stats.bis.org, table WS_CBPOL | on record since the market-wide round | on record: "allow download, display and redistribution for non-commercial purposes", with the BIS named | none | yes, off until its dry read |
+| federalregister.gov: rules and notices naming companies | GovInfo, api.govinfo.gov, the daily issue the site already downloads | "User-agent: * / Disallow:" (every path allowed) | govinfo.gov policies page: government works are in the public domain; some documents can hold others' copyrighted material. Title, link, day and a short summary are kept | owner's existing key | yes, off until its dry read |
+| cnbc.com: headlines | none found | | the official and licensed feeds already read stay | | no |
+| cbssports.com: NFL role news | none found | | nfl.com's terms bar systematic retrieval (read 2026-12-27); nflverse is held already and carries no news text | | no |
+| boxofficemojo.com: film totals | none found | the-numbers.com bars few paths, but its own comments say box office extractors are blocked | the address tried for its terms answered 404, so they are unread; treated as no | | no |
+| billboard.com: Hot 100, Billboard 200 | none found | officialcharts.com is the UK's chart, another chart | not read | | no |
+
+Also met: www.marketplace.org answered 403 to its robots.txt (CloudFront). It was asked once and is not to be asked again.
+
+GovInfo was not found paused: the code pauses it for a day only after a refusal, it does not read at weekends, and bp15 counted 10 requests to it in the day to 2026-12-28 11:00Z.
+
+The hosts bp15 found unchecked are in `hosts-checked.md`.
+
+## What each replacement does
+
+- BEA: twelve requests every 12 hours. FRED is asked what it calls each release and series, and nothing is kept under a number whose name does not match, so a wrong number shows nothing. FRED gives a day without a time: 8:30 a.m. Eastern is BEA's standing time, and the page says so. It feeds the Economy and Macro calendars, the stock event dates, and GDP and PCE questions. None of these gives a chance, and no running test reads them.
+- Canada: one request every 12 hours. The BIS updates about weekly, so the rate shows its own day, is not shown past 21 days, and no rate gap is worked out from a day more than 11 days old.
+- Federal Register: no new request. A new issue's documents enter the stored news under the source name `govinfo-fr` when they name a listed company or are a rule or proposed rule of a market agency, as before. Only issues at most two days old are used, so there is no backlog. The running news events record reads these rows, so its register amendment (`2026-12-28-src21-federal-register-source-amendment`) was entered before the code.
+
+## Changelog lines
+
+Only once each switch is on:
+
+- data: The next dates for GDP, personal income and trade are back on the economic calendars, with the latest GDP and PCE inflation figures on questions about them. They come from the St. Louis Fed's copy, because the Bureau of Economic Analysis asks programs to stay off its own site.
+- data: Canada's policy rate now comes from the Bank for International Settlements. Its table is updated about once a week, so the rate shows the day it is from.
+- data: Federal Register rules and notices that name a listed company are back in the news, from the government's own GovInfo service.
+
+## Check after the deploy
+
+1. `mode=src21-dry&feed=bea&dry=1`: `ok` true, `left` empty, three releases with days ahead, three series. Then `mode=src21-on&feed=bea`.
+2. `mode=src21-dry&feed=canada&dry=1`: `ok` true, `last` at most three weeks old, `steps` ending at the present rate. Then `mode=src21-on&feed=canada`.
+3. `mode=src21-dry&feed=news&dry=1`: `ok` true, and the sample reads like the old items. Then `mode=src21-on&feed=news`. New rows appear with the next issue, on a weekday.
+4. The day after: `feed:bea-fred` and `feed:bis-canada` are on time on the feeds page, and the request tally shows none to the seven stopped hosts.
+
+## Not verified
+
+- The FRED release numbers (53, 54, 51) and the series titles come from memory: the dry read is the check, and a mismatch shows nothing.
+- Whether FRED lists 2027 dates for the three releases yet.
+- The BIS answer for Canada alone over three years; the site reads the same table for all banks today.
+- FRED's API terms (see the table).
