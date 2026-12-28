@@ -245,6 +245,10 @@ async function collectCrowd(sql: Sql): Promise<string> {
   // algo5 (registers 2026-12-28-algo5-weather-width-forward and -weather-which-model-forward): the stored chance with its
   // spread moved by how far the three models disagree, and with its centre moved by which one stands apart. No request.
   const { wxShadow, wxFields } = await import("@/lib/algo5/weather-shadow");
+  // algo6 (register 2026-12-28-algo6-weather-joint-forward): wx-joint-v1, the same chance with which model, rain, wind and
+  // disagreement fitted together; rain and wind from the copy the warm job "algo6 air" keeps. One kv read; no request.
+  const [{ jointShadow, jointFields }, { storedAir }] = await Promise.all([import("@/lib/algo6/wx-joint"), import("@/lib/algo6/air-read.server")]);
+  const airKept = await storedAir(sql);
   for (const city of weatherBoard) {
     for (const forecast of city.days) {
       const obs = obsChallenger(city, metarKv.rows.find((m) => m.station === city.station) ?? null, metarKv.at, writeAt);
@@ -257,11 +261,12 @@ async function collectCrowd(sql: Sql): Promise<string> {
       const trail = obsTrailOf(metarKv.rows.find((m) => m.station === city.station) ?? null, metarKv.at, writeAt);
       const nbm = nbmChallenger({ station: city.station, kind: city.kind, spread: city.spread ?? null, readAt: city.readAt }, forecast, nbmKept, writeAt);
       const shadow = wxShadow(city, forecast, writeAt);
+      const joint = jointShadow(city, forecast, airKept, writeAt);
       for (const row of forecast.rows) {
         // Only an agreed price is written down for grading; a wide quote is not one. audit14: each row names when its
         // forecast and its station correction were read (the board keeps both between reads: audit14/weather-inputs.ts).
         if (row.loose || !soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
-        rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Weather", title: `${city.place} ${city.kind}, ${forecast.day}`, label: row.label, ours: row.ours, oursRaw: row.oursRaw ?? null, correctedBy: city.shift != null ? "cli-store" : null, forecastAt: city.inputs?.forecastAt ?? null, correctionAt: city.inputs?.correctionAt ?? null, correctionDays: city.inputs?.correctionDays ?? null, hoursLeft: hoursTo(row.closes!), b: sayFor("Weather").b, oneWinner: true, priceAt: city.readAt ?? null, ...(obs.rows.get(row.ticker) ?? { oursObs: null }), ...(nws.rows.get(row.ticker) ?? { oursNws: null }), ...(nws.rows.has(row.ticker) ? {} : { oursNwsWhy: nws.why ?? "no range for this contract" }), nwsV: models1Params.weather.version, ...wxFields(shadow, row.ticker), ...nbmFields(nbm, row.ticker), ...ensFields(ens, row.ticker), ...trail })]);
+        rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Weather", title: `${city.place} ${city.kind}, ${forecast.day}`, label: row.label, ours: row.ours, oursRaw: row.oursRaw ?? null, correctedBy: city.shift != null ? "cli-store" : null, forecastAt: city.inputs?.forecastAt ?? null, correctionAt: city.inputs?.correctionAt ?? null, correctionDays: city.inputs?.correctionDays ?? null, hoursLeft: hoursTo(row.closes!), b: sayFor("Weather").b, oneWinner: true, priceAt: city.readAt ?? null, ...(obs.rows.get(row.ticker) ?? { oursObs: null }), ...(nws.rows.get(row.ticker) ?? { oursNws: null }), ...(nws.rows.has(row.ticker) ? {} : { oursNwsWhy: nws.why ?? "no range for this contract" }), nwsV: models1Params.weather.version, ...wxFields(shadow, row.ticker), ...jointFields(joint, row.ticker), ...nbmFields(nbm, row.ticker), ...ensFields(ens, row.ticker), ...trail })]);
       }
     }
   }
@@ -342,6 +347,18 @@ async function collectCrowd(sql: Sql): Promise<string> {
   // inactives and once a day after a newer report copy, so the price's move across the news can be read forward.
   const { newsFields, newsSlot, bp7News } = await import("@/lib/bp7/news");
   const news: EstimateRow[] = [];
+  // algo6 (register 2026-12-28-algo6-props-shape-forward): props-shape-v1, the site's formula with a skewed curve that
+  // leaves room for a short night, beside the same formula with only its line refitted. Its own try; no request.
+  const { shapeChallenger, shapeFields } = await import("@/lib/algo6/props-shape");
+  const shape = await (async () => {
+    try {
+      if (!props) return new Map();
+      const [{ loadNflSeason }, { propsResults }] = await Promise.all([import("@/lib/nfl-season.server"), import("@/lib/props-results")]);
+      return shapeChallenger(props.games, await loadNflSeason(), propsResults.calibration);
+    } catch {
+      return new Map();
+    }
+  })();
   // models10: each Props row keeps how many past games our chance was read from and their average (research/models10: rows
   // with 3 to 6 past games are 13% of the graded rows and 62% of the gap to the price). Stored only; no chance reads them.
   for (const game of props?.games ?? []) {
@@ -351,7 +368,7 @@ async function collectCrowd(sql: Sql): Promise<string> {
     for (const row of game.rows) {
       if (!soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
       if (slot) news.push([bp7News.kind, row.ticker, slot, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, ...kickoffFields(game.when, writeAt), priceAt: props?.readAt ?? null, reportAt: reportAt != null ? new Date(reportAt).toISOString() : null, ...newsFields(kickMs, writeAt, reportAt), ...(inj.get(row.ticker) ?? { oursInj: null }), ...inj2Fields(inj2, row.ticker), ...roleFields(role, row.ticker), ...roleQFields(roleQ, row.ticker), ...bookFields(book, row.ticker) })]);
-      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, pastGames: row.games, pastAverage: row.average, hoursLeft: hoursTo(row.closes!), ...kickoffFields(game.when, Date.now()), b: sayFor("Props").b, priceAt: props?.readAt ?? null, throughWeek: props?.throughWeek ?? null, seasonAt: props?.seasonBuiltAt ?? null, seasonFrom: props?.seasonFrom ?? null, seasonMissing: props?.seasonBehind ? props.seasonBehind.missing : null, ...newsFields(kickMs, writeAt, reportAt), ...(inj.get(row.ticker) ?? { oursInj: null }), ...bookFields(book, row.ticker), ...countFields(count, row.ticker, row.stat), ...roleQFields(roleQ, row.ticker), ...inj2Fields(inj2, row.ticker), ...roleFields(role, row.ticker) })]);
+      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, pastGames: row.games, pastAverage: row.average, hoursLeft: hoursTo(row.closes!), ...kickoffFields(game.when, Date.now()), b: sayFor("Props").b, priceAt: props?.readAt ?? null, throughWeek: props?.throughWeek ?? null, seasonAt: props?.seasonBuiltAt ?? null, seasonFrom: props?.seasonFrom ?? null, seasonMissing: props?.seasonBehind ? props.seasonBehind.missing : null, ...newsFields(kickMs, writeAt, reportAt), ...(inj.get(row.ticker) ?? { oursInj: null }), ...bookFields(book, row.ticker), ...countFields(count, row.ticker, row.stat), ...roleQFields(roleQ, row.ticker), ...inj2Fields(inj2, row.ticker), ...roleFields(role, row.ticker), ...shapeFields(shape, row.ticker) })]);
     }
   }
   const politics = await loadPolitics().catch(() => null);
