@@ -12710,6 +12710,20 @@
      "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
      "promotion": "None. The stricter rule is judged only by 2026-12-27-buys1-strict-buy-forward at its registered looks. Showing it earlier is the owner's choice and is not evidence for it.",
      "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-buys6-strict-buy-shown' (descriptive record)."
+    },
+    {
+     "id": "2026-12-28-audit29-weekly-scorecard-shown-wording",
+     "registered": "2026-12-28",
+     "registeredAt": "2026-12-28T04:50Z",
+     "family": "audit29-2026-12-28",
+     "planItem": "audit29 item 3 (independent check of 2026-12-28's releases): the weekly scorecard calls a group 'the price closer' from two due days and a t of 2. Entered alone in its commit with its test-ledger row, before the code and before any current weekly figure was read.",
+     "claim": "Descriptive only, with no pass or fail. The words the weekly progress scorecard SHOWS become stricter; the frozen rule of 2026-12-27-sig17-weekly-scorecard-read (30 rows, two due days, |t| of 2) is still computed on the same rows and still returned by the route as before. The shown word is 'the price closer' or 'ours closer' only when the week has at least 30 graded rows, at least 5 due UTC days with a graded row, and |t| at or above the two-sided 5% point of Student's t with (due days - 1) degrees of freedom: 2.776 on 5 days, 2.571 on 6, 2.447 on 7. With 30 rows and 5 days but a smaller |t| it is 'no clear difference'. Under 30 rows or under 5 due days it is 'too few to read'. t is the frozen rule's own (difference of squared misses, clustered by due day, CR1), before rounding to two decimals.",
+     "why": "A t clustered by day on G days has G - 1 degrees of freedom, not infinitely many. On two days a |t| of 2 or more happens by chance about 30 weeks in 100, on three days 18, on seven days 9; the page's words read as if it were 5. Five days is chosen because the clustered spread is itself too small on very few clusters even with Student's points, and because a week cannot hold more than seven. What was seen before this entry: the code, sig17's register text and the statement that calls are made from two days. No current weekly figure was read. EXPECTED ANSWER, written first: at least a third of the weekly calls now shown as 'the price closer' or 'ours closer' lose the word, most of them to 'too few to read'; no week gains a call; no word flips from one side to the other; every group's all-weeks figures are unchanged.",
+     "data": "The same per-day sums the scorecard already reads; no new field, no new row.",
+     "passRule": "None: descriptive. It decides nothing and changes no verdict, pick, weight, chance or earlier register entry.",
+     "display": "The Weekly progress section of the Track record tab shows the stricter word and states its rule; GET /api/jobs?mode=sig17-scorecard returns both words for each week and the count of calls that differ.",
+     "multipleTesting": "Not a test. Eight weeks of several groups are on the page at once, so a few calls by chance are still expected at 5%.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-audit29-weekly-scorecard-shown-wording' (descriptive record)."
     }
   ]
 }
