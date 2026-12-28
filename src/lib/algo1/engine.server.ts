@@ -146,12 +146,11 @@ export async function algo1Dry(sql: Sql, now: number = Date.now(), opts: { parti
   return { ok: true, dry: true, wrote: false, ...r.counts, ms: r.ms, ...r.summary };
 }
 
-/** The nightly job. Off: nothing is written. Once a UTC night. Writes the summary and upserts proposals (status untouched).
- *  `open`: the nightly step has just read that the switch is on and the night has no row, and hands on its board. */
+/** The nightly job. Off: nothing is written. Once a UTC night. Writes the summary and upserts proposals (status untouched). `open`: the nightly step's shared reads. */
 export async function algo1Run(sql: Sql, now: number = Date.now(), open?: { board: () => Promise<BoardRow[]> }) {
-  if (!open && !(await algoEngineOn(sql))) return { ok: true, ran: false, note: `the engine is off (kv ${P.modeKey}); nothing written. mode=algo1-dry prints a night's scan; mode=algo-engine-on switches the nightly job on` };
+  if (!(await algoEngineOn(sql))) return { ok: true, ran: false, note: `the engine is off (kv ${P.modeKey}); nothing written. mode=algo1-dry prints a night's scan; mode=algo-engine-on switches the nightly job on` };
   const night = new Date(now).toISOString().slice(0, 10);
-  const [done] = open ? [] : await sql<{ night: string }>`select night::text as night from algo_nightly where night = ${night}::date`;
+  const [done] = await sql<{ night: string }>`select night::text as night from algo_nightly where night = ${night}::date`;
   if (done) return { ok: true, ran: false, note: `already ran for ${night}` };
   const r = await algo1Scan(sql, now, { board: open?.board });
   const s = r.summary;

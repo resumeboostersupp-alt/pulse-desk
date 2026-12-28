@@ -128,8 +128,3 @@ export async function weeklyScorecardCached(sql: Sql, now: number = Date.now()):
   if (!value.notes.length) cached = { at: now, value };
   return value;
 }
-
-/** For tests. */
-export function clearScorecardCache() {
-  cached = null;
-}

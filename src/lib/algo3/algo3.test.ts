@@ -87,9 +87,12 @@ test("challengers get a price-only CLV; the CLV read never selects a grade, an o
   const t = clvTable(closes(rs).contracts, 1);
   assert.ok(t.some((x) => x.who === "oursNws" && x.stats.n === 1));
   const eng = code("./engine.server.ts");
-  const read = eng.slice(eng.indexOf("export async function readClvRows"), eng.indexOf("export async function readStamps"));
+  const read = eng.slice(eng.indexOf("export async function readClvRows"), eng.indexOf("const stampsOf"));
+  assert.match(read, /from estimates/);
   assert.doesNotMatch(read, /\bhit\b|outcome|graded_at/, "the CLV read");
-  const stamps = eng.slice(eng.indexOf("export async function readStamps"), eng.indexOf("export async function readProposals"));
+  const night = code("../algo10/night.server.ts");
+  const stamps = night.slice(night.indexOf("export async function readFirstNotes"), night.indexOf("export type NightReads"));
+  assert.match(stamps, /from estimates/);
   assert.doesNotMatch(stamps, /\bhit\b|outcome|graded_at/, "the stamp read");
   // clv.ts never sees a grade with a challenger: units() reads ours only.
   const clvCode = code("./clv.ts");
@@ -406,6 +409,6 @@ test("wiring: the routes are window-guarded and read only; the migration only ad
   assert.doesNotMatch(mig, /\b(drop|delete|truncate|update|create)\b/i, "additive only");
   assert.equal((mig.match(/add column if not exists/g) ?? []).length, 2);
   assert.match(code("../algo1/engine.server.ts"), /REGISTER_COUNT_AT_BUILD = algo9Params\.registerCount/);
-  assert.match(code("../algo2/nightly.server.ts"), /algo3Store\(sql, now\)/);
+  assert.match(code("../algo2/nightly.server.ts"), /\["algo3", algo3Store\]/);
   assert.doesNotMatch(src("../../../.github/workflows/collect.yml"), /algo/);
 });

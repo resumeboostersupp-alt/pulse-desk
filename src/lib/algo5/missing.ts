@@ -34,6 +34,25 @@ export const WEATHER_INPUTS = ["rain over 14 days", "the newest reading against 
 const STAT_COL: Record<string, (l: Line) => number> = { "rushing yards": (l) => l.ry, "receiving yards": (l) => l.recy, receptions: (l) => l.rec };
 const kick = (g: GameRec) => Date.parse(g.kickoff ?? `${g.date}T18:00:00Z`);
 
+/** What the rows of one read ask of the season file again and again, kept while that season is held (algo10). */
+type Kept = { game: Map<string, GameRec | null>; known: Map<string, GameRec[]>; pid: Map<GameRec[], Map<string, string>>; x: Map<GameRec[], Map<string, number>> };
+const keptOf = new WeakMap<Season, Kept>();
+function keptFor(season: Season): Kept {
+  const k = keptOf.get(season) ?? { game: new Map(), known: new Map(), pid: new Map(), x: new Map() };
+  keptOf.set(season, k);
+  return k;
+}
+function getOr<K, V>(m: Map<K, V>, k: K, make: () => V): V {
+  if (!m.has(k)) m.set(k, make());
+  return m.get(k) as V;
+}
+/** The games known at a write, before the game's own week: one list for every write that knew the same games. */
+function knownAt(season: Season, k: Kept, made: string, week: number): GameRec[] {
+  const at = Date.parse(made);
+  const games = season.games.filter((q) => kick(q) + M.gameKnownHours * H <= at && q.week < week);
+  return getOr(k.known, games.map((q) => q.id).join(), () => games);
+}
+
 /** The two teams of a game segment ("26DEC25LARSEA") in the season file's spelling, or null. */
 function gameFor(season: Season, seg: string): GameRec | null {
   const at = tickerDate(seg);
@@ -42,13 +61,13 @@ function gameFor(season: Season, seg: string): GameRec | null {
   return season.games.find((g) => Math.abs(kick(g) - (at + 20 * H)) <= 36 * H && spellingsBoth(g.away).some((a) => spellingsBoth(g.home).some((h) => teams === a + h))) ?? null;
 }
 
-const leagueOf = new WeakMap<Season, Map<string, number>>();
-
 /** Every input of one Props row at its write, or null when the game or the player's side is not in the season file. */
 export function propsInputs(season: Season, row: Pick<MissRow, "t" | "made" | "label">): { team: string; stat: string; x: Record<string, number | null> } | null {
   const stat = statOfTicker(row.t);
   const col = STAT_COL[stat];
-  const g = gameFor(season, gameOf(row.t));
+  const k = keptFor(season);
+  const seg = gameOf(row.t);
+  const g = getOr(k.game, seg, () => gameFor(season, seg));
   const who = row.t.split("-")[2] ?? "";
   if (!col || !g) return null;
   const team = [g.home, g.away].filter((t) => spellingsBoth(t).some((s) => who.startsWith(s)));
@@ -57,27 +76,25 @@ export function propsInputs(season: Season, row: Pick<MissRow, "t" | "made" | "l
   const own = team.sort((a, b) => longest(b) - longest(a))[0];
   if (!own) return null;
   const opp = own === g.home ? g.away : g.home;
-  const known = season.games.filter((q) => kick(q) + M.gameKnownHours * H <= Date.parse(row.made) && q.week < g.week);
+  const known = knownAt(season, k, row.made, g.week);
   const of = (t: string) => known.filter((q) => q.home === t || q.away === t);
   const his = of(opp);
   const rest = (t: string) => (of(t).length ? Math.round((kick(g) - Math.max(...of(t).map(kick))) / DAY) : null);
   const key = nameKey(row.label.replace(/\s+\d+\+.*$/, ""));
-  const pid = known.flatMap((q) => q.lines).reverse().find((l) => l.team === own && nameKey(l.name) === key)?.pid;
+  // The newest line of a name in a team wins, as the search from the end did.
+  const pid = getOr(k.pid, known, () => new Map(known.flatMap((q) => q.lines).map((l) => [`${l.team}|${nameKey(l.name)}`, l.pid] as const))).get(`${own}|${key}`);
   const pos = pid ? season.pos[pid] : undefined;
   const against = (pick: (l: Line) => number, t: string, among: GameRec[]) => mean(among.map((q) => q.lines.filter((l) => l.team !== t).reduce((s, l) => s + pick(l), 0)));
   const enough = his.length >= 3;
   const ofPos = (l: Line) => (season.pos[l.pid] === pos ? col(l) : 0);
-  // The league's mean depends only on which games are known: read once per set of known games, position and stat.
-  const memo = leagueOf.get(season) ?? new Map<string, number>();
-  leagueOf.set(season, memo);
-  const which = `${known.map((q) => q.id).join()}|${pos}|${stat}`;
-  if (enough && pos && !memo.has(which)) memo.set(which, mean(known.flatMap((q) => [q.home, q.away].map((t) => against(ofPos, t, [q])))));
-  const league = memo.get(which) ?? 0;
+  // These depend only on which games are known: read once per set of known games, position (or side) and stat.
+  const memo = getOr(k.x, known, () => new Map<string, number>());
+  const league = enough && pos ? getOr(memo, `league|${pos}|${stat}`, () => mean(known.flatMap((q) => [q.home, q.away].map((t) => against(ofPos, t, [q]))))) : 0;
   return {
     team: own, stat,
     x: {
-      "opponent allowed by position": enough && pos ? against(ofPos, opp, his) / Math.max(1e-9, league) : null,
-      "opponent's plays": enough ? against((l) => l.ra + l.tgt, opp, his) : null,
+      "opponent allowed by position": enough && pos ? getOr(memo, `pos|${opp}|${pos}|${stat}`, () => against(ofPos, opp, his)) / Math.max(1e-9, league) : null,
+      "opponent's plays": enough ? getOr(memo, `plays|${opp}`, () => against((l) => l.ra + l.tgt, opp, his)) : null,
       "own rest days": rest(own),
       "opponent's rest days": rest(opp),
       home: own === g.home ? 1 : 0,
@@ -167,14 +184,16 @@ const ranks = (xs: number[]) => {
   }
   return out;
 };
-function corr(a: number[], b: number[]): number {
-  if (a.length < 3) return 0;
-  const [ma, mb] = [mean(a), mean(b)];
-  let [ab, aa, bb] = [0, 0, 0];
-  for (let i = 0; i < a.length; i++) {
-    ab += (a[i] - ma) * (b[i] - mb);
-    aa += (a[i] - ma) ** 2;
-    bb += (b[i] - mb) ** 2;
+/** Rank correlation's sum over the first n of a and b. */
+function corr(a: ArrayLike<number>, b: ArrayLike<number>, n: number = a.length): number {
+  if (n < 3) return 0;
+  let ma = 0, mb = 0;
+  for (let i = 0; i < n; i++) { ma += a[i]; mb += b[i]; }
+  ma /= n; mb /= n;
+  let ab = 0, aa = 0, bb = 0;
+  for (let i = 0; i < n; i++) {
+    const x = a[i] - ma, y = b[i] - mb;
+    ab += x * y; aa += x * x; bb += y * y;
   }
   return aa > 0 && bb > 0 ? ab / Math.sqrt(aa * bb) : 0;
 }
@@ -202,6 +221,9 @@ export function shuffleTest(us: Array<{ block: string; slot: string; miss: numbe
   const at = new Float64Array(blocks.length * slots.length).fill(NaN);
   where.forEach(([b, k], i) => (at[b * slots.length + k] = rv[i]));
   const rnd = mulberry32(seedOf(seed));
+  // algo10: the same sums in the same order over two kept arrays, so every count is the one the grown arrays gave.
+  const [block, slot] = [Int32Array.from(where, (w) => w[0]), Int32Array.from(where, (w) => w[1])];
+  const [a, b] = [new Float64Array(us.length), new Float64Array(us.length)];
   let asStrong = 0;
   for (let s = 0; s < shuffles; s++) {
     const to = blocks.map((_, i) => i);
@@ -209,12 +231,12 @@ export function shuffleTest(us: Array<{ block: string; slot: string; miss: numbe
       const j = Math.floor(rnd() * (i + 1));
       [to[i], to[j]] = [to[j], to[i]];
     }
-    const [a, b]: [number[], number[]] = [[], []];
-    for (let i = 0; i < where.length; i++) {
-      const v = at[to[where[i][0]] * slots.length + where[i][1]];
-      if (!Number.isNaN(v)) a.push(v), b.push(rm[i]);
+    let n = 0;
+    for (let i = 0; i < block.length; i++) {
+      const v = at[to[block[i]] * slots.length + slot[i]];
+      if (!Number.isNaN(v)) { a[n] = v; b[n++] = rm[i]; }
     }
-    if (Math.abs(corr(a, b)) >= real - 1e-12) asStrong++;
+    if (Math.abs(corr(a, b, n)) >= real - 1e-12) asStrong++;
   }
   return { asStrong, p: (1 + asStrong) / (1 + shuffles) };
 }

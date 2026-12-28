@@ -251,6 +251,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  use separates our misses tonight (names and counts), and the stock BUY
 //                                                  forward records as they stand, computed and not written.
 //   /api/jobs?mode=algo5-check                   read only, counts only: nights carrying the algo5 block, the stock records.
+//   /api/jobs?mode=algo10-calendar[&year=2027]    the learning engine round 10: every look the register names in a year, by date,
+//                                                  with rows so far, rows needed and the chance it is ready. Read only.
 //   /api/jobs?mode=algo9-looks[&dry=1]            the learning engine round 9: the looks of the morning Weather chance, against our
 //                                                  first write and after fees (both from 2027-03-31). Counts until due, then once.
 //   /api/jobs?mode=algo9-check                    read only: morning Weather rows by day, and the rungs kept on the Props rows.
@@ -1485,6 +1487,14 @@ export const Route = createFileRoute("/api/jobs")({
             if (modeArg !== "algo8-runs-dry") return Response.json(await m.setRunsMode(await getSql(), modeArg === "algo8-runs-on"), noStore);
             if (params.get("dry") !== "1") return Response.json({ ok: false, note: "the read runs here only as dry=1 (it stores nothing); the warm job keeps it once switched on" }, { status: 400 });
             return Response.json(await m.runsDry(await getSql()), noStore);
+          }
+          if (modeArg === "algo10-calendar") {
+            // The learning engine, round 10 (2026-12-28, algo10/): every look the register names in a year. Read only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const { getSql } = await import("@/lib/db");
+            const year = /^20\d\d$/.test(params.get("year") ?? "") ? (params.get("year") as string) : "2027";
+            return Response.json(await (await import("@/lib/algo10/calendar.server")).algo10Calendar(await getSql(), Date.now(), year), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "algo9-looks" || modeArg === "algo9-check") {
             // The learning engine, round 9 (2026-12-28, algo9/). algo9-looks: the looks of 2027 of the morning Weather chance,
