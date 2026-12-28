@@ -5,6 +5,7 @@
 // shows a chance, the chance shown against the share that came true, in bands. A rating under its registered minimum
 // says "too few graded yet" with the count and no figure. Descriptive: no verdict is written here, and no register
 // entry, pass bar or grader changes. The job (report-card.server.ts) reads the stores; this file is pure.
+import { hitHidden, NO_HIT_WORDS } from "../algo14/no-hit.ts";
 import { neweyWestT } from "../signals/forward.ts";
 import { ratingWords } from "../rating-words.ts";
 
@@ -168,6 +169,7 @@ export function lineOf(r: Omit<CardRow, "line">): string {
   if (r.tooFew) return `Too few graded yet: ${r.sessions.toLocaleString("en-US")} ${unit}${r.names ? `, ${r.names.toLocaleString("en-US")} names` : ""} graded.${pendingWords(r.pending)}${writtenWords(r.written)}`;
   const bets = r.group === "Bets";
   const parts = [`${r.sessions.toLocaleString("en-US")} ${unit}, ${r.names.toLocaleString("en-US")} graded`];
+  if (hitHidden(r.registerId, r.verdict)) parts.push(NO_HIT_WORDS);
   if (r.hitRate != null) parts.push(`right ${Math.round(r.hitRate * 100)}%${r.implied != null ? ` vs ${Math.round(r.implied * 100)}% its prices implied` : ""}`);
   if (r.mean != null) parts.push(bets ? `${cents(r.mean)} a share after fees` : `${pct(r.mean, 2)} vs ${r.benchmark} after costs`);
   if (r.t != null) parts.push(`t ${r.t.toFixed(1)}`);
@@ -204,7 +206,7 @@ export function rowOf(def: CardDef, graded: readonly Graded[], asOf: string, ext
   const base = {
     id: def.id, group: def.group, name: def.name, side: def.side, registerId: def.registerId, horizon: def.horizon, benchmark: def.benchmark, hitMeans: def.hitMeans,
     sessions, names, firstDay: days[0] ?? null, lastDay: days.at(-1) ?? null, tooFew,
-    hitRate: tooFew || !names || (p && p.hitRate == null) || (!p && live.some((g) => g.noHit)) ? null : hits / names, mean: tooFew ? null : m, t: tooFew ? null : t,
+    hitRate: tooFew || !names || hitHidden(def.registerId, extra.verdict) || (p && p.hitRate == null) || (!p && live.some((g) => g.noHit)) ? null : hits / names, mean: tooFew ? null : m, t: tooFew ? null : t,
     implied: tooFew ? null : extra.implied ?? null,
     calibration: def.showsChance && !tooFew && extra.chances?.length ? bandsOf(extra.chances) : null,
     describedOnly: def.describedOnly ?? null, verdict: extra.verdict ?? "running", asOf,

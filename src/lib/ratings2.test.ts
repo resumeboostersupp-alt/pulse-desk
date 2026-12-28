@@ -43,6 +43,7 @@ test("R3 the every-other-listing BUY's base rate is the liquid names it is chose
   const names = [["A", "buyLiquid", 0.02], ["B", "buyLiquid", -0.01], ["C", "notBuy", 0.01], ["D", "notBuy", -0.03], ...["E", "F", "G", "H"].map((s) => [s, "notBuy", -0.02])];
   const outcome = { arms: { buyLiquid: { n: 2, mean: 0.005 }, notBuy: { n: 6, mean: -0.017 } }, names };
   await sql`insert into estimates (kind, subject, slot, due_at, graded_at, quoted, detail, outcome) values ('screener2-wide-day', 'stocks', '2026-12-22', now(), now(), 8, ${JSON.stringify({ rows })}::jsonb, ${JSON.stringify(outcome)}::jsonb)`;
+  await sql`insert into kv (key, value, at) values ('screener2-wide-verdict', ${JSON.stringify({ verdict: "did not pass" })}::jsonb, now())`; // algo14: no hit rate while the entry is open
   const line = (await writeRuleLines(sql, new Date("2027-01-25T00:00:00Z"))).find((l) => l.registerId === "2026-12-20-screener2-wide-indicator-forward")!;
   assert.equal(line.hitRate, 0.5);
   assert.equal(line.baseRate, 0.5, "2 of the 4 liquid names beat SPY (2 of 8 with the thin ones)");

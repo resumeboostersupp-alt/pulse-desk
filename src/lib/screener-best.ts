@@ -18,6 +18,7 @@
 // pool of every tradable BUY (for the placebo), and graded 5, 20 and 60 NYSE sessions later against SPY after costs.
 // The 20-session cell is judged once; 5 and 60 are described only. Rules fixed here before any outcome: never re-tune.
 // Store only; no orders, no sizes.
+import { hitHidden, NO_HIT_WORDS } from "./algo14/no-hit.ts";
 import { lastSessionOfMonth } from "./nyse-calendar.ts";
 import { fnv1a } from "./signals/forward.ts";
 import { evidenceOf, liquidityBasisOf, oppCost, type Opp, type OppInput } from "./screener-opps.ts";
@@ -254,7 +255,8 @@ export function ruleLineText(r: Omit<RuleLine, "line">): string {
   if (r.graded < RECORD_SHOW_MIN) return `${r.label}: ${head}; ${r.graded ? `${r.graded} session${r.graded === 1 ? "" : "s"} graded, ` : ""}too few graded yet (figures from ${RECORD_SHOW_MIN} sessions, ${r.horizon}).`;
   const parts = [`${r.graded} sessions graded`];
   if (r.names != null) parts.push(`${r.names.toLocaleString("en-US")} names`);
-  if (r.hitRate != null) parts.push(`${Math.round(r.hitRate * 100)}% beat SPY${r.baseRate != null ? ` (base rate ${Math.round(r.baseRate * 100)}%: ${r.baseOf ?? "every name it read"})` : ""}`);
+  if (hitHidden(r.registerId, r.status)) parts.push(NO_HIT_WORDS);
+  else if (r.hitRate != null) parts.push(`${Math.round(r.hitRate * 100)}% beat SPY${r.baseRate != null ? ` (base rate ${Math.round(r.baseRate * 100)}%: ${r.baseOf ?? "every name it read"})` : ""}`);
   if (r.mean != null) parts.push(`${pctS(r.mean)} a name vs SPY after costs`);
   return `${r.label}: ${head}; ${parts.join(", ")} (${r.horizon}).`;
 }

@@ -26,7 +26,9 @@ test("the card: graded records read, kept once in kv, too few elsewhere", async 
   const buy = row("stocks-indicator-buy");
   assert.equal(buy.tooFew, false);
   assert.deepEqual([buy.sessions, buy.names], [45, 540]);
-  assert.ok(Math.abs(buy.hitRate! - 0.5) < 1e-9);
+  // algo14: the entry says "never a hit rate" while it is open; the counts stand.
+  assert.equal(buy.hitRate, null);
+  assert.match(buy.line, /not tested yet, so no hit rate is shown/);
   // the SELL side is graded in its favour (the sign flipped) and has too few names (90 of 500)
   assert.equal(row("stocks-indicator-sell").tooFew, true);
   assert.match(row("stocks-indicator-sell").line, /Too few graded yet: 45 sessions, 90 names graded/);
@@ -40,4 +42,7 @@ test("the card: graded records read, kept once in kv, too few elsewhere", async 
   assert.equal(row("stocks-model-buy").sessions, 0);
   assert.equal(row("stocks-best").tooFew, true);
   assert.equal(card.rows.every((r) => r.verdict === "running"), true);
+  await sql`insert into kv (key, value, at) values ('signals1-forward-verdict', ${JSON.stringify({ verdict: "did not pass" })}::jsonb, now())`;
+  const judged = (await C.buildReportCard(sql, new Date("2027-07-01T23:05:00Z"))).rows.find((r) => r.id === "stocks-indicator-buy")!;
+  assert.ok(Math.abs(judged.hitRate! - 0.5) < 1e-9);
 });
