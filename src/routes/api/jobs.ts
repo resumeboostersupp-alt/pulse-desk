@@ -56,7 +56,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=ratings5-survivor               ratings5: the survivorship measurement on the Tiingo store, once (totals only,
 //                                                  kv ratings5-survivor; a later call returns them); write window only.
 //   /api/jobs?mode=buys4-map                      buys4: which BUY surfaces hold a likely laggard now (the list in force, else one
-//                                                 worked out and not stored; fresh=1 always works it out). Reads only.
+//                                                 worked out and not stored; fresh=1 always works it out). buys9: counts the BUYs
+//                                                 the pages show, the older rule's count beside each. Reads only.
 //   /api/jobs?mode=learn2-laggards                learn2: the month's likely-laggard list (register 2026-12-20-learn2-laggard-forward,
 //                                                 frozen model src/lib/learn/laggard-model.ts) into estimates and kv
 //                                                 learn2-laggards; write window only (learn2-laggards.yml).
@@ -70,7 +71,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=sig3-own-cost                  sig3: read-only re-read of the graded stock buy records at the site's own
 //                                                 cost line (2026-12-24-sig3-own-cost-reread); database window only.
 //   /api/jobs?mode=buys6-check                    buys6: read-only, stock BUYs a surface before and now, and live bet calls by
-//                                                 edge kind (2026-12-28-buys6-strict-buy-shown); database window only.
+//                                                 edge kind (2026-12-28-buys6-strict-buy-shown); buys9: where the changeover to the
+//                                                 newest close stands, and near misses by condition. Database window only.
 //   /api/jobs?mode=sig4-best-first-grade          sig4: read-only check of the Best buys report card's first grades (tiers,
 //                                                 liquidity basis, unlabelled names, own-cost re-read); database window only.
 //   /api/jobs?mode=sig4-value-lists               sig4: read-only, the kept Undervalued lists and the list each newest record
