@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "The Likely laggard warning now covers every list that calls a stock a BUY",
+    changes: [
+      { kind: "feature", text: "From the first list in January, a stock on our likely-laggard list shows a \"Likely laggard\" warning on Every stock, Undervalued, Swing setups, Under $10 and Picks, as it does on its own page. The warning is not proven and changes no BUY." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "Accurate BUY ratings, round 4: leaving likely losers out and staying silent were tested, and neither passed",
     changes: [
       { kind: "data", text: "We tested leaving likely laggards out of the stock BUYs. Over 120 sessions it helped by about 0.2 points a BUY, too little to matter, so the BUY rule stays as it is." },
