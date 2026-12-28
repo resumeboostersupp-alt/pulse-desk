@@ -28,6 +28,7 @@ import { fmtSignedPct } from "@/components/ui/format";
 import { YEARLY_BASIS } from "@/lib/model-portfolio";
 import { signedMinus } from "@/lib/signed-text";
 import { marginClause } from "@/lib/sig9/record-words";
+import { sureWords } from "@/lib/buys13/sure";
 
 /** Where a pick stands now: its newest stored close, from the month-end close and the scan's compounded daily moves since. */
 type PickNow = { last: number; day: string; vsEntry: number | null; toStop: number | null };
@@ -489,7 +490,7 @@ function Record({ board, history }: { board: PicksBoard | null; history: PicksRe
       <h3 className="text-base font-semibold">The record</h3>
       {h && (
         <p className="mt-1 text-sm">
-          On history, the {PICKS_RULE.slots} highest-ranked stocks at equal amounts returned {signedPct(h.list.yearly)} a year after costs ({YEARLY_BASIS}), against {signedPct(h.average.yearly)} for the average stock. Their worst fall from a peak was {pct(Math.abs(h.list.worstFall))}, against {pct(Math.abs(h.average.worstFall))}. Of {h.picks.toLocaleString("en-US")} picks, {pct(h.hitRate)} beat the average stock while held, {pct(h.missRate)} trailed it, and {pct(h.lostMoney)} lost money outright. No model picks only winners. {history.survivorNote} {history.sectorNote}
+          On history, the {PICKS_RULE.slots} highest-ranked stocks at equal amounts returned {signedPct(h.list.yearly)} a year after costs ({YEARLY_BASIS}), against {signedPct(h.average.yearly)} for the average stock (a gap {sureWords(h.gap.t)}). Their worst fall from a peak was {pct(Math.abs(h.list.worstFall))}, against {pct(Math.abs(h.average.worstFall))}. Of {h.picks.toLocaleString("en-US")} picks, {pct(h.hitRate)} beat the average stock while held, {pct(h.missRate)} trailed it, and {pct(h.lostMoney)} lost money outright. No model picks only winners. {history.survivorNote} {history.sectorNote}
         </p>
       )}
       <div className="mt-3 rounded-lg border border-border p-3">

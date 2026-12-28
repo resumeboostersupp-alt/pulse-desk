@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-export const SUITE = ["src/lib/buys13/study.test.ts", "src/lib/buys13/steady.test.ts"];
+export const SUITE = ["src/lib/buys13/study.test.ts", "src/lib/buys13/steady.test.ts", "src/lib/buys13/sure.test.ts"];
 const root = fileURLToPath(new URL("..", import.meta.url)).replace(/\/$/, "");
 const childEnv = { ...process.env };
 delete childEnv.NODE_TEST_CONTEXT;

@@ -9,6 +9,7 @@ import { wordIs } from "@/lib/verdict-words";
 import { RULE_CAVEATS, SURVIVOR_PRONE, type RuleFlags } from "@/lib/rule-flags";
 import { fmtPct } from "@/components/ui/format";
 import { correctionSentence } from "@/lib/sig1/correction";
+import { sureHalves } from "@/lib/buys13/sure";
 
 const pc = (x: number | null, d = 1) => (x == null ? "–" : fmtPct(x, d));
 const share = (x: number | null) => (x == null ? "–" : `${Math.round(x * 100)}%`);
@@ -28,7 +29,7 @@ export function RuleFlagLines({ rules }: { rules: RuleFlags | null | undefined }
         <ul className="mt-1 space-y-1 text-sm">
           {rules.flags.map((f) => (
             <li key={f.id}>
-              <Pill tone={f.side === "buy" ? "accent" : "muted"}>{f.side === "buy" ? "Buy rule" : "Sell rule"}</Pill> {f.label}. On history stocks it flagged beat the average stock by {pc(f.gapMonthly)} a month after costs, but only {share(f.hitRate)} of them beat it: a few big winners carried the rest.
+              <Pill tone={f.side === "buy" ? "accent" : "muted"}>{f.side === "buy" ? "Buy rule" : "Sell rule"}</Pill> {f.label}. On history stocks it flagged beat the average stock by {pc(f.gapMonthly)} a month after costs{f.t != null ? ` (${sureHalves(f.t, f.t)}; one of many rules tried)` : ""}, but only {share(f.hitRate)} of them beat it: a few big winners carried the rest.
               {f.survivorProne && <span className="text-muted"> This kind of rule is the most flattered by failed companies being missing from the history.</span>}
             </li>
           ))}
