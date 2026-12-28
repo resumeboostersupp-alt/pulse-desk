@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "Fewer requests to Yahoo, Federal Register notices back, and plainer notes",
+    changes: [
+      { kind: "data", text: "Prices on exchanges that are closed are read once after the close and kept until they open, and all our servers share one read of each price list, chart and card. That should cut the requests we send to Yahoo by a lot; we will measure it over a full weekday. \"Updated\" shows when prices were really read." },
+      { kind: "data", text: "Federal Register rules and notices that name a listed company are back in the news, from the government's own GovInfo service." },
+      { kind: "fix", text: "Notes beside stock BUYs, on paused SEC reads, weekly progress and bets with no BUY are shorter and say what they mean in plain words. What they state has not changed." },
+      { kind: "model", text: "The morning Weather chance keeps NOAA's own reading for the day again, taken from the newest forecast that still covers it. On its first morning that reading was missing on every row." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "No test can be called a pass before every check its own rules ask for",
     changes: [
       { kind: "fix", text: "Several tests could have been called passed one step too early, or shown a hit rate while still running. Now nothing is called a pass before every step written down in advance is done." },
