@@ -11,6 +11,7 @@ export const CHANGELOG: Release[] = [
     date: "2026-12-28",
     title: "Binance is no longer read, and the college basketball check explains itself",
     changes: [
+      { kind: "data", text: "We stopped reading Binance's public data address, because Binance refused this site. The Crypto tab's coin table and each coin's page now show Coinbase only, and questions that settle on Binance's price say it is no longer read here." },
       { kind: "fix", text: "Our check of the college basketball source now says why a game is left out, and it runs once a day even if started twice. No college basketball chance is shown yet." },
     ],
   },
