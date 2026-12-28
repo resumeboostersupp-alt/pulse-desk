@@ -17,20 +17,31 @@ export type OnceEntry = {
 export type KeptOnce = { registerId: string; part?: string; checkpoint: 0; date: string; readAt: string; bar: OnceBar; cell: OnceCell; also?: unknown };
 export type OnceRead = { registerId: string; part?: string; counts: Counts; gate: Gate; look: KeptOnce | null };
 
+/** How the reason starts when an entry's rows could not be read. */
+export const UNREAD = "could not be read";
+
 export async function readOnce(sql: Sql, list: readonly OnceEntry[], now: number, opts: LookOpts = {}): Promise<OnceRead[]> {
   const today = new Date(now).toISOString().slice(0, 10);
   const out: OnceRead[] = [];
   for (const e of list) {
     if (opts.only && e.id !== opts.only) continue;
-    const counts = await e.counts();
-    const come = today >= e.date || (await e.early?.(counts)) === true;
-    const wait = come ? ((await e.waits?.()) ?? null) : null;
-    const open = come && wait == null;
-    const gate: Gate = { checkpoint: come ? 0 : null, date: e.date, target: null, open, why: open ? "due: read once and kept" : (wait ?? `counts only until ${e.date}`) };
-    const key = `${A.keyPrefix}${e.id}${e.part ? `#${e.part}` : ""}:0`;
-    let look = come ? await keptLook<KeptOnce>(sql, key) : null;
-    if (!look && open && !opts.dry) look = await keepOnce<KeptOnce>(sql, key, { registerId: e.id, ...(e.part ? { part: e.part } : {}), checkpoint: 0, date: today, readAt: new Date(now).toISOString(), bar: e.bar, cell: await e.cell(), ...(e.also ? { also: await e.also() } : {}) });
-    out.push({ registerId: e.id, ...(e.part ? { part: e.part } : {}), counts, gate, look });
+    // algo12: an entry whose rows cannot be read says so in its own line; it used to take every other entry's look with it.
+    try { out.push(await readEntry(sql, e, today, now, opts)); } catch (x) {
+      const why = `${UNREAD}: ${x instanceof Error ? x.message.slice(0, 160) : "unknown"}`;
+      out.push({ registerId: e.id, ...(e.part ? { part: e.part } : {}), counts: { units: 0, graded: 0, dueDays: 0, note: why }, gate: { checkpoint: null, date: e.date, target: null, open: false, why }, look: null });
+    }
   }
   return out;
+}
+
+async function readEntry(sql: Sql, e: OnceEntry, today: string, now: number, opts: LookOpts): Promise<OnceRead> {
+  const counts = await e.counts();
+  const come = today >= e.date || (await e.early?.(counts)) === true;
+  const wait = come ? ((await e.waits?.()) ?? null) : null;
+  const open = come && wait == null;
+  const gate: Gate = { checkpoint: come ? 0 : null, date: e.date, target: null, open, why: open ? "due: read once and kept" : (wait ?? `counts only until ${e.date}`) };
+  const key = `${A.keyPrefix}${e.id}${e.part ? `#${e.part}` : ""}:0`;
+  let look = come ? await keptLook<KeptOnce>(sql, key) : null;
+  if (!look && open && !opts.dry) look = await keepOnce<KeptOnce>(sql, key, { registerId: e.id, ...(e.part ? { part: e.part } : {}), checkpoint: 0, date: today, readAt: new Date(now).toISOString(), bar: e.bar, cell: await e.cell(), ...(e.also ? { also: await e.also() } : {}) });
+  return { registerId: e.id, ...(e.part ? { part: e.part } : {}), counts, gate, look };
 }

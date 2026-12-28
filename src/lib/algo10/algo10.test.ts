@@ -3,7 +3,7 @@
 import { closeAfter } from "../test-pglite.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import type { Sql } from "../db.ts";
 import { algo1Run, setAlgoEngine } from "../algo1/engine.server.ts";
 import { JUDGE_FENCE } from "../algo1/params.ts";
@@ -32,13 +32,9 @@ function lcg(seed: number) {
 async function memoryDb(): Promise<{ sql: Sql; asked: string[] }> {
   const { PGlite } = await import("@electric-sql/pglite");
   const pg = closeAfter(new PGlite());
-  await pg.exec(`
-    create table kv (key text primary key, value jsonb, at timestamptz default now());
-    create table estimates (
-      id bigserial primary key, kind text not null, subject text not null, slot text not null,
-      made_at timestamptz not null default now(), due_at timestamptz not null, quoted double precision,
-      detail jsonb not null, graded_at timestamptz, hit boolean, outcome jsonb, unique (kind, subject, slot));
-    ${["0355_algo1_engine", "0356_algo2_rule", "0357_algo3_skeptic", "0118_climate_reports", "0358_e2e12_climate_acis"].map((f) => src(`../../../migrations/${f}.sql`)).join("\n")}`);
+  // algo12: every migration, not a hand-made few tables: the looks route now counts rows in more of them.
+  const dir = new URL("../../../migrations/", import.meta.url);
+  for (const name of readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()) await pg.exec(readFileSync(new URL(name, dir), "utf8"));
   const asked: string[] = [];
   const run = async <T,>(text: string, params: unknown[]) => {
     asked.push(text.replace(/\s+/g, " ").trim());

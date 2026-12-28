@@ -15,7 +15,7 @@ import { uncalledJudges } from "../algo12/uncalled.server.ts";
 import { designOf } from "../bp7/sequential.ts";
 import { eightJudges } from "./eight.server.ts";
 import { olderJudges, type OlderDeps } from "./older.server.ts";
-import { readOnce } from "./once.server.ts";
+import { readOnce, UNREAD } from "./once.server.ts";
 
 const NOTE = "Counts only until a look is due; a due look is read once and kept. Next step: save this answer and run scripts/algo7-look.mjs <file>; it gives the row or the verdict to commit.";
 export type AnyLook = { registerId: string; part?: string; counts: Counts; gate: Gate; look: { date: string; cell: { rows: number } } | null };
@@ -43,6 +43,7 @@ export async function allLooks(sql: Sql, now: number = Date.now(), opts: LookOpt
     try {
       const r = await read(sql, now, opts);
       entries.push(...r.entries);
+      failed.push(...r.entries.filter((e) => e.gate.why.startsWith(UNREAD)).map((e) => `${e.registerId} ${e.gate.why}`));
       if (r.family !== undefined) family = r.family;
     } catch (e) {
       failed.push(`${name}: ${e instanceof Error ? e.message.slice(0, 200) : "unknown"}`);

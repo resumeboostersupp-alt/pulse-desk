@@ -8,10 +8,11 @@ import type { Sql } from "../db.ts";
 import { rd, type OnceCell } from "../algo11/cells.ts";
 import { num, obj } from "../algo11/eight.server.ts";
 import type { OnceEntry } from "../algo11/once.server.ts";
+import { sessionsAfter } from "../explosive-direction-forward.server.ts";
 import { JUDGE_AT as PDUFA_AT, JUDGE_END as PDUFA_BY, PDUFA_FORWARD_ID, PDUFA_FORWARD_KIND, TOO_FEW as PDUFA_LEAST } from "../media7/pdufa-forward.ts";
 import { nyTallyDay } from "../squeeze-day.ts";
 import { pdufaTally } from "../media7/pdufa-forward.server.ts";
-import { JUDGE_AT as ROLL_AT, JUDGE_BY as ROLL_BY, readRollCleanTally, ROLL_ID, ROLL_KIND, TOO_FEW as ROLL_LEAST } from "../roll-clean-direction.server.ts";
+import { JUDGE_AT as ROLL_AT, H as ROLL_SESSIONS, JUDGE_BY as ROLL_BY, readRollCleanTally, ROLL_ID, ROLL_KIND, TOO_FEW as ROLL_LEAST, type RollDay } from "../roll-clean-direction.server.ts";
 import { pricedInVerdict, S3_DAY_KIND, S3_RULE, type S3Tally } from "../sentiment3-day.ts";
 import { S3_TALLY_KEY } from "../sentiment3-day.server.ts";
 
@@ -22,7 +23,7 @@ function pdufa(sql: Sql, now: number): OnceEntry {
   return {
     id: PDUFA_FORWARD_ID, date: PDUFA_BY, bar: "own",
     counts: async () => {
-      const [r] = await sql<{ units: number; graded: number }>`select count(*)::int as units, count(*) filter (where jsonb_typeof(outcome->'net') = 'number')::int as graded from estimates where kind = ${PDUFA_FORWARD_KIND}`;
+      const [r] = await sql<{ units: number; graded: number }>`select count(*)::int as units, count(*) filter (where hit is not null)::int as graded from estimates where kind = ${PDUFA_FORWARD_KIND}`;
       return { units: Number(r?.units ?? 0), graded: Number(r?.graded ?? 0), dueDays: 0 };
     },
     early: (c) => c.graded >= PDUFA_AT,
@@ -38,15 +39,24 @@ function rollClean(sql: Sql, now: number): OnceEntry {
   const tally = () => (read ??= readRollCleanTally(sql, nyTallyDay(new Date(now))));
   return {
     id: ROLL_ID, date: ROLL_BY, bar: "own",
-    // The count that opens it is of calls that do not overlap, which only the tally works out; nothing else of it is shown.
     counts: async () => {
-      const [r] = await sql<{ units: number }>`select count(*)::int as units from estimates where kind = ${ROLL_KIND}`;
-      const t = await tally();
-      return { units: Number(r?.units ?? 0), graded: t.calls, dueDays: t.graded };
+      // Calls of graded days that do not overlap, from the day's own rows: how they went is not read. A call whose closes
+      // could not be chained is still in it, so this is close to the tally's own count and not equal to it: from 96 on the
+      // tally is asked (waits) whether it has its 120.
+      const rows = await sql<{ slot: string; detail: unknown; done: boolean }>`select slot, detail, graded_at is not null as done from estimates where kind = ${ROLL_KIND} order by slot`;
+      const last = new Map<string, string>(), days = rows.filter((r) => r.done);
+      let calls = 0;
+      for (const r of days) for (const x of (obj(r.detail) as unknown as RollDay).rows ?? []) {
+        const before = last.get(x.id);
+        if (!x.call || (before && sessionsAfter(before, ROLL_SESSIONS) > r.slot)) continue;
+        last.set(x.id, r.slot);
+        calls++;
+      }
+      return { units: rows.length, graded: calls, dueDays: days.length };
     },
-    early: (c) => c.graded >= ROLL_AT,
+    early: (c) => c.graded >= ROLL_AT * 0.8,
     // The entry's day is New York's, which starts hours after the route's; "running" is never a kept word.
-    waits: async () => ((await tally()).judged ? null : "waits for the day to begin in New York"),
+    waits: async () => ((await tally()).judged ? null : `waits for ${ROLL_AT} calls it could follow, or the last day in New York`),
     cell: async (): Promise<OnceCell> => {
       const t = await tally();
       return { rows: t.calls, dueDays: t.graded, meanD: rd(t.diff, 6), t: t.diff != null && t.diffSe ? rd(t.diff / t.diffSe, 3) : null, z: null, halves: [], p: t.p, enough: t.calls >= ROLL_LEAST, barsOk: t.verdict === "PASSED", own: { "the direction calls": t.verdict.toLowerCase() } };

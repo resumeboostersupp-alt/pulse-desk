@@ -118,3 +118,18 @@ test("the three rules nothing called: counts only before their day, and a verdic
   await sql`insert into kv (key, value, at) values ('sentiment3-tally', ${JSON.stringify({ status: "judged", cells: { "P-before": c("PASS", 3), "P-after": c("NO EDGE", 0.4) } })}::jsonb, now()) on conflict (key) do update set value = excluded.value`;
   assert.deepEqual(Object.values((await own(uncalledIds[2]))?.own ?? {}), ["in the price"]);
 });
+
+test("one entry whose rows cannot be read says so and the others still answer", async () => {
+  const sql = await migratedDb();
+  const { readOnce } = await import("../algo11/once.server.ts");
+  const cell = async () => { throw new Error("not due"); };
+  const got = await readOnce(sql, [
+    { id: "broken", date: "2027-06-30", bar: "own", counts: async () => { throw new Error("no such table"); }, cell },
+    { id: "whole", date: "2027-06-30", bar: "own", counts: async () => ({ units: 3, graded: 2, dueDays: 1 }), cell },
+  ], Date.parse("2027-02-01T12:00:00Z"));
+  assert.deepEqual(got.map((x) => [x.registerId, x.counts.units, x.gate.why]), [["broken", 0, "could not be read: no such table"], ["whole", 3, "counts only until 2027-06-30"]]);
+  await sql`drop table observations`;
+  const { allLooks } = await import("../algo11/looks.server.ts");
+  const all = await allLooks(sql, Date.parse("2027-02-01T12:00:00Z"));
+  assert.ok(!all.ok && all.entries.length > 40 && (all.failed ?? []).every((x) => /could not be read/.test(x)), JSON.stringify(all.failed));
+});
