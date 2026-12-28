@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "No test can be called a pass before every check its own rules ask for",
+    changes: [
+      { kind: "fix", text: "Several tests could have been called passed one step too early, or shown a hit rate while still running. Now nothing is called a pass before every step written down in advance is done." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "Binance is no longer read, and the college basketball check explains itself",
     changes: [
       { kind: "data", text: "We stopped reading Binance's public data address, because Binance refused this site. The Crypto tab's coin table and each coin's page now show Coinbase only, and questions that settle on Binance's price say it is no longer read here." },
