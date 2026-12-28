@@ -31,7 +31,19 @@ const defaultDeps = (): MakerDeps => ({
   saveRefusals: async (sql) => (await import("../bets.server.ts")).saveRefusals(sql),
 });
 
-type Sample = { day: string; done: string[]; missed: string[]; capped: number; orders: number; complete: boolean };
+/**
+ * algo14: `held` is the day's qualifying orders kept back until its reading ends, so the day's cap sees the whole day (the
+ * 300 lowest hashes, as the recorder rules say). Until 2026-12-28's release the cap was filled series by series in
+ * alphabetical order; a day begun that way (no `held`) ends that way, and its orders are never touched. The kept 300 of
+ * what has been read so far always hold the 300 of the whole day, so no more than 300 wait.
+ */
+export type Sample = { day: string; done: string[]; missed: string[]; capped: number; orders: number; complete: boolean; held?: PaperOrder[] };
+/** The first New York day capped over the whole day; the days before it stay as written. */
+export const CAP_SINCE_KEY = "bets13-maker-cap-since";
+export type CapRule = { wholeDaySince: string | null; daysBefore: number; ordersBefore: number };
+
+export type SampleCounts = Omit<Sample, "held"> & { waiting: number };
+const countsOf = ({ held, ...s }: Sample): SampleCounts => ({ ...s, waiting: s.complete ? 0 : (held?.length ?? 0) });
 
 const asJson = <T,>(v: unknown): T | null => {
   if (v == null) return null;
@@ -101,8 +113,34 @@ export async function gradedOrders(sql: Sql): Promise<GradedOrder[]> {
   });
 }
 
+/** From which day the cap is the registered one, and what was written before it (counts only). */
+export async function capRule(sql: Sql): Promise<CapRule> {
+  const since = (await kvGet<{ day: string }>(sql, CAP_SINCE_KEY))?.day ?? null;
+  const [b] = (await sql.query(`select count(distinct ny_day)::int as days, count(*)::int as n from maker_orders where $1::date is null or ny_day < $1::date`, [since])) as Array<{ days: number; n: number }>;
+  return { wholeDaySince: since, daysBefore: Number(b?.days ?? 0), ordersBefore: Number(b?.n ?? 0) };
+}
+
+/** The day after one more series is read, and the orders to write now: none until the last series of a held day. Pure. */
+export function afterSeries(sample: Sample, series: string, orders: readonly PaperOrder[]): { sample: Sample; write: PaperOrder[] } {
+  const next: Sample = { ...sample, done: [...sample.done, series], missed: sample.missed.filter((x) => x !== series) };
+  next.complete = next.missed.length === 0;
+  if (!sample.held) {
+    // A day begun before the change ends as it began: the cap is filled in the order the series are read.
+    const { kept, capped } = capOrders(orders, Math.max(0, MAKER_RULE.capPerDay - sample.orders));
+    return { sample: { ...next, orders: sample.orders + kept.length, capped: sample.capped + capped }, write: kept };
+  }
+  // The day's cap over everything read so far today: the lowest hashes, whatever series they come from.
+  const { kept, capped } = capOrders([...sample.held, ...orders]);
+  return { sample: { ...next, held: next.complete ? [] : kept, orders: kept.length, capped: sample.capped + capped }, write: next.complete ? kept : [] };
+}
+
+/** The held orders of a day whose reading has ended, written with the time and price of their own read. */
+async function writeHeld(sql: Sql, sample: Sample): Promise<number> {
+  return sample.held?.length ? writeOrders(sql, sample.held) : 0;
+}
+
 /** What the store says now, with no exchange asked: the dry run's answer and the status the live run keeps. */
-export async function makerReadout(sql: Sql, now: number): Promise<{ status: MakerStatus; sample: Sample | null; nextSample: string; storedCandidates: { series: number; markets: number; byCategory: Record<string, number> } }> {
+export async function makerReadout(sql: Sql, now: number): Promise<{ status: MakerStatus; cap: CapRule; sample: SampleCounts | null; nextSample: string; storedCandidates: { series: number; markets: number; byCategory: Record<string, number> } }> {
   const status = makerStatus(await gradedOrders(sql), now);
   const sample = await kvGet<Sample>(sql, SAMPLE_KEY);
   const due = sampleDay(now, sample?.complete ? sample.day : null);
@@ -124,10 +162,10 @@ export async function makerReadout(sql: Sql, now: number): Promise<{ status: Mak
     markets += Number(r.n);
     byCategory[c] += Number(r.n);
   }
-  return { status, sample, nextSample, storedCandidates: { series, markets, byCategory } };
+  return { status, cap: await capRule(sql), sample: sample && countsOf(sample), nextSample, storedCandidates: { series, markets, byCategory } };
 }
 
-export type MakerRun = { ok: boolean; ran: boolean; dry: boolean; note: string; ms: number; requests?: number; wrote?: number; status?: MakerStatus; sample?: Sample | null; nextSample?: string; storedCandidates?: { series: number; markets: number; byCategory: Record<string, number> } };
+export type MakerRun = { ok: boolean; ran: boolean; dry: boolean; note: string; ms: number; requests?: number; wrote?: number; status?: MakerStatus; cap?: CapRule; sample?: SampleCounts | null; nextSample?: string; storedCandidates?: { series: number; markets: number; byCategory: Record<string, number> } };
 
 /** One call of the recorder. Never throws. */
 export async function runMakerJob(sql: Sql, opts: { dry?: boolean; budgetMs?: number; maxRequests?: number } = {}, deps: MakerDeps = defaultDeps()): Promise<MakerRun> {
@@ -161,8 +199,10 @@ export async function runMakerJob(sql: Sql, opts: { dry?: boolean; budgetMs?: nu
     let sample = await kvGet<Sample>(sql, SAMPLE_KEY);
     const now = deps.now();
     if (sample && !sample.complete && sample.day !== nyParts(now).day) {
-      // The day ended before every series was read: the rest are missed that day, never back-filled.
-      sample = { ...sample, complete: true };
+      // The day ended before every series was read: the rest are missed that day, never back-filled. What was read is
+      // written now, before any tape of it is read (a tape is read only after its market's close, a day or more on).
+      wrote += await writeHeld(sql, sample);
+      sample = { ...sample, complete: true, held: sample.held && [] };
       await kvSet(sql, SAMPLE_KEY, sample);
       await sql.query(`insert into kv (key, value, at) values ('bets13-maker-missed', $1::jsonb, now()) on conflict (key) do update set value = coalesce(kv.value, '[]'::jsonb) || excluded.value, at = excluded.at`, [JSON.stringify([{ day: sample.day, missedSeries: sample.missed.length }])]);
     }
@@ -171,7 +211,8 @@ export async function runMakerJob(sql: Sql, opts: { dry?: boolean; budgetMs?: nu
       if (!sample || sample.day !== day) {
         // A day before this one that never began its sample is missed (counted by the gap in the order days).
         const all = await seriesToRead(sql, now);
-        sample = { day, done: [], missed: all, capped: 0, orders: 0, complete: all.length === 0 };
+        sample = { day, done: [], missed: all, capped: 0, orders: 0, complete: all.length === 0, held: [] };
+        await sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do nothing`, [CAP_SINCE_KEY, JSON.stringify({ day })]);
         await kvSet(sql, SAMPLE_KEY, sample);
       }
       const todo = [...sample.missed];
@@ -199,12 +240,9 @@ export async function runMakerJob(sql: Sql, opts: { dry?: boolean; budgetMs?: nu
         const fee = await ask(`${KALSHI}/series/${encodeURIComponent(series)}`);
         if (fee != null) await keepFee(sql, series, day, fee);
         const orders: PaperOrder[] = listed.filter(({ m, readAt: at }) => qualifies(m, at)).map(({ m, readAt: at }) => orderOf(m, at, day));
-        // The cap is per day across series: orders are counted as they are written, and the day's cap keeps the lowest hashes.
-        const room = Math.max(0, MAKER_RULE.capPerDay - sample.orders);
-        const { kept, capped } = capOrders(orders, room);
-        wrote += await writeOrders(sql, kept);
-        sample = { ...sample, done: [...sample.done, series], missed: sample.missed.filter((s) => s !== series), capped: sample.capped + capped, orders: sample.orders + kept.length };
-        sample.complete = sample.missed.length === 0;
+        const step: { sample: Sample; write: PaperOrder[] } = afterSeries(sample, series, orders);
+        wrote += await writeOrders(sql, step.write);
+        sample = step.sample;
         await kvSet(sql, SAMPLE_KEY, sample);
       }
       notes.push(`sample ${day}: ${sample.done.length} of ${sample.done.length + sample.missed.length} series read, ${sample.orders} orders${sample.capped ? `, ${sample.capped} over the day's cap` : ""}`);
@@ -267,10 +305,11 @@ export async function runMakerJob(sql: Sql, opts: { dry?: boolean; budgetMs?: nu
     await deps.saveRefusals(sql).catch(() => undefined);
     // 5. The status, kept for the pages; the verdict once, never rewritten.
     const status = makerStatus(await gradedOrders(sql), deps.now());
-    await kvSet(sql, STATUS_KEY, { at: new Date(deps.now()).toISOString(), ...status });
-    if (status.state !== "collecting") await sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do nothing`, [VERDICT_KEY, JSON.stringify({ at: new Date(deps.now()).toISOString(), ...status })]);
+    const cap = await capRule(sql);
+    await kvSet(sql, STATUS_KEY, { at: new Date(deps.now()).toISOString(), ...status, cap });
+    if (status.state !== "collecting") await sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do nothing`, [VERDICT_KEY, JSON.stringify({ at: new Date(deps.now()).toISOString(), ...status, cap })]);
     const note = `kalshi maker paper: ${notes.length ? `${notes.join("; ")}; ` : ""}${makerLine(status)}`;
-    return { ok: !refused, ran: true, dry: false, note, ms: deps.now() - t0, requests, wrote, status };
+    return { ok: !refused, ran: true, dry: false, note, ms: deps.now() - t0, requests, wrote, status, cap };
   } catch (error) {
     return { ok: false, ran: false, dry: !!opts.dry, note: `kalshi maker paper failed: ${error instanceof Error ? error.message.slice(0, 200) : "unknown"}`, ms: deps.now() - t0 };
   }
