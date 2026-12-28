@@ -161,7 +161,7 @@ def score(hours, ob):
         at[step] = {"cards": rows, "meanDistanceFrom1": round(float(np.mean([abs(x["times"] - 1) for x in rows.values()])), 4), "expectedBrierGain": round(tot / n, 6)}
     out["atOurWrites"] = at
     e = out["check"][51]
-    out["conditions"] = {"1 age 51 gains": bool(e["all"]["t"] >= 2 and min(h["gain"] for h in e["halves"]) > 0), "2 at least 0.05 from 1": at["first write"]["meanDistanceFrom1"] >= 0.05, "4 worth 0.0002 or more": at["first write"]["expectedBrierGain"] >= 0.0002}
+    out["conditions"] = {"1 age 51 gains": bool(e["all"]["t"] >= 2 and min(h["gain"] for h in e["halves"]) > 0), "2 at least 0.05 from 1": bool(at["first write"]["meanDistanceFrom1"] >= 0.05), "4 worth 0.0002 or more": bool(at["first write"]["expectedBrierGain"] >= 0.0002)}
     return out
 
 
