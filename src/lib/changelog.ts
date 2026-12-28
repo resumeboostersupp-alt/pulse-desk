@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "Why no bet shows a BUY, and a dated test of whether betting our own chances pays",
+    changes: [
+      { kind: "data", text: "Every temperature and player-prop forecast we save now keeps the price you could really have bought at, so we can check whether acting on it would have paid after fees." },
+      { kind: "model", text: "On forecasts already settled, betting our temperature chance would have lost about 4 cents a share after fees, and our player-prop chance about broke even. Neither is good enough to call a BUY." },
+      { kind: "feature", text: "Where the bets board shows no BUY, it now says why in one sentence, and when the first test of our own bets is due." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "Our algorithm finds why its weather forecasts age, and is ready for its first January results",
     changes: [
       { kind: "model", text: "We checked whether our Weather chances should be more certain when the forecast is fresh. At the hours we write them the forecast is never fresh, so nothing changes." },
