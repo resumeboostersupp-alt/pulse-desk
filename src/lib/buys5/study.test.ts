@@ -70,3 +70,14 @@ test("a pass needs every condition", () => {
   assert.equal(S.verdict5(few, 0.01).verdict, "too few to tell");
   assert.equal(S.cellP5(few), 1);
 });
+
+test("the ledger's words turn the late side back: below zero means the late filers trailed", async () => {
+  const [{ buys5Results: r }, w] = await Promise.all([import("./results.ts"), import("./words.ts")]);
+  assert.ok(r);
+  const c = r.cells.find((x: { arm: string; h: number }) => x.arm === "LATE" && x.h === 60), per = c.confirmation;
+  assert.equal(Math.sign(per.d.mean), -Math.sign(per.netPerEvent), "stored block means of the late side are turned round");
+  const out = w.filingDayLedger();
+  assert.equal(out.verdict, r.verdict);
+  assert.match(out.said, new RegExp(`later than a year before, 60 sessions: ${per.d.mean > 0 ? "-" : "\\+"}${Math.abs(per.d.mean * 100).toFixed(2)}% against SPY before costs`));
+  assert.ok(!/NaN|undefined|Infinity/.test(out.said));
+});
