@@ -12802,6 +12802,68 @@
      "howLong": "A verdict takes years. Two blocks a year fill, and the first look is on 2031-06-30. If the gain over SPY were as large as in the past reading, t of 2 would take about 18 separate stretches, or 9 years, so even a real gain of that size has less than an even chance of passing by the last look. An early pass needs a much larger gain.",
      "shown": "Nothing on the site changes by this entry.",
      "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-buys7-ten-fastest-forward-120'."
+    },
+    {
+     "id": "2026-12-28-buys8-stopped-company-endings",
+     "registered": "2026-12-28",
+     "registeredAt": "2026-12-28T03:54Z",
+     "family": "buys8-2026-12-28",
+     "planItem": "buys8 brief items 1 and 4: why companies vanish, from filings already stored, so that buys3's bound can use a measured share of bad endings.",
+     "claim": "DESCRIPTIVE ONLY, no pass or fail: of the stocks and ADRs that left the US listing files since the site began to record it (December 2026), how many went bankrupt, were bought or merged, left after an exchange notice, left by their own filing, or were blank checks wound up, and for how many no stored filing says.",
+     "expected": "EXPECTED ANSWER, written first: too few to replace buys3's assumptions. A few dozen companies in about three weeks; a stored filing explains under half of them, because the site's SEC readers drop a company once it is delisted and keep neither Form 25 nor Form 15 for most. Among the explained, bought or merged is the largest group, about half to two thirds, and bankruptcy under a fifth. Late December is not a normal month.",
+     "data": "Store only: listing_events (kind s or a, event delisted), securities and security_ids (the SEC number), sec_filings, catalyst_filings, the listing files' own status flags as last seen (snapshots, dataset listing-flags), and from this round on the short list of forms kept in stopped_listings. A ticker change is not an ending. A name listed again under the same company name within the window is not an ending.",
+     "rule": "endings-v1, first match wins, filings from 365 days before the company left to 90 days after. BANKRUPT: 8-K item 1.03, or the Nasdaq bankrupt flag. BOUGHT: 8-K item 5.01, or items 2.01 and 3.01 in one 8-K, within 30 days of leaving; or a merger or tender paper (DEFM14A, PREM14A, DEFM14C, SC 14D9, SC TO-T, SC 13E3, S-4, 425) in the 365 days before together with a Form 25, a Form 15 or item 3.01. BLANK CHECK: the name reads as a blank check and neither of the above matched. NOTICE: 8-K item 3.01 more than 10 days before leaving, or a Nasdaq deficient or delinquent flag. DARK: a Form 25 or Form 15 and nothing above. Otherwise NO STORED FILING SAYS.",
+     "reading": "Counts of each, and the share of bad endings = (bankrupt + notice + dark) over (those + bought). Blank checks and unexplained companies are left out of the share and counted beside it. The share is given with its 95% Wilson interval, and no share is given under 20 explained companies.",
+     "use": "buys3's bound keeps its published figures. The share may be set beside them as a labelled reading once 100 companies are explained.",
+     "limits": "An ending is not a return: a company can be bought for less than its last price, and a notice can end in a merger. Companies that vanished before December 2026 were never read, so nothing here is about the past dates buys3 bounded.",
+     "promotion": "None.",
+     "multipleTesting": "No claim, so no cell.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-buys8-stopped-company-endings'."
+    },
+    {
+     "id": "2026-12-28-buys8-strict-buy-stopped-forward",
+     "registered": "2026-12-28",
+     "registeredAt": "2026-12-28T03:54Z",
+     "family": "buys8-2026-12-28",
+     "planItem": "buys8 brief item 2: the strict BUY's forward record leaves a company that stops trading ungraded. Its rule is frozen and stays; this entry grades the same lists with buys7's stopped-company rule. Entered before its code and before the strict record has written any session (its first is the 2027-01-04 session's).",
+     "claim": "FORWARD: the stricter stock BUY (2026-12-27-buys1-strict-buy-forward's rule strict-v1, unchanged) beats SPY after costs over 20 NYSE sessions and beats any stock as easy to trade on the same sessions, with every company that stops trading graded at its last stored close instead of left out.",
+     "expected": "EXPECTED ANSWER, written first: does not pass, as its companion is expected not to. The two readings should be almost the same: about 0.5% of companies vanish in 20 sessions, a strong BUY near its 52-week high that vanishes has mostly been bought, and its price then sits still while SPY moves. A difference of under 0.1 points a session is expected.",
+     "why": "Leaving a company out because its price ended is the one mistake that cannot be seen in the result. A last close is a real price that was paid.",
+     "rule": "The names and the comparison stocks are read from the rows the strict record writes (estimates kind buys1-strict-day); this entry writes no list of its own and never changes theirs.",
+     "stoppedCompanies": "buys7's rule, unchanged (src/lib/buys7/accel.ts gradeCompany; 2026-12-28-buys7-ten-fastest-forward-60, stoppedCompanies), for the names and the comparison stocks alike: the close at the horizon; else the new ticker's close; else the last stored close with the money held as cash while SPY runs on. Counted apart: at H, renamed, stopped, gap, left out (a rise of more than 3 times between two stored closes with no stored split). Closes kept in stopped_listings are used when a reused ticker has replaced the company's own.",
+     "stoppedCheck": "At each look the figures are printed again with every stopped company set to a total loss. Described, not part of the pass rule.",
+     "outcome": "20 NYSE sessions later, minus SPY's return over the same sessions, minus the site's round trip by the close on the list (0.5%, 1% under $5). A session is graded once 90% of its names have a close at the horizon, or 3 sessions after it. Kind buys8-strict-stopped-20, each written once.",
+     "cell": "As the strict record: sessions in order from the first written session, blocks of 20 NYSE sessions, a block counts with 5 or more graded sessions that have a name.",
+     "sequential": {
+      "version": "seq-v1",
+      "alpha": 0.025,
+      "spending": "obf",
+      "plannedRows": 35,
+      "checkpoints": [
+       {
+        "date": "2028-01-31",
+        "rows": 10
+       },
+       {
+        "date": "2029-01-31",
+        "rows": 22
+       },
+       {
+        "date": "2030-01-31"
+       }
+      ],
+      "minRows": 10,
+      "statistic": "the smaller of two z values, each from the mean of consecutive 20-session entry blocks (row = one block with a name on 5 or more sessions and every outcome graded, companies that stopped trading included): (a) the rule's mean net return over SPY, (b) that minus the equally tradable stocks' mean; Newey-West lag 1 on the blocks, t to z through the Student tail with blocks - 1 df",
+      "hash": "5d42697048730d1b"
+     },
+     "passRule": "At a look, once its rows are there: the smaller of the two z values clears that look's boundary, and both block means are above 0 in both halves of the blocks. Its stagewise p enters the whole-register Benjamini-Hochberg step (q = 0.05). Judged at 2030-01-31 at the latest.",
+     "beside": "Both entries read the same lists, so a pass of both is one piece of evidence, not two. A pass of the strict record that this entry does not share is not a reason to change the shown BUY.",
+     "alsoReported": "Counts of stopped, renamed and left-out companies may be read before a look; returns may not.",
+     "data": "Store only, no outside host, no new schedule: inside the learn5-card call of learn1-ratings.yml.",
+     "priorUse": "None: no session of the strict record exists yet.",
+     "promotion": "The shown BUY changes only by the owner's yes or a judged pass.",
+     "shown": "Shadow: nothing on the site changes by this entry.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-buys8-strict-buy-stopped-forward'."
     }
   ]
 }
