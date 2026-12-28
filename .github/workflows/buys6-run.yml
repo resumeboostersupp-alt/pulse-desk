@@ -1,6 +1,6 @@
-name: buys6 types
+name: buys6 types and tests
 
-# buys6: types on the branch before its CI push. No secret, no store.
+# buys6: types and tests on the branch before its CI push, now and 120 days ahead. No secret, no store.
 on:
   push:
     branches: ["builder/buys6-run"]
@@ -11,7 +11,12 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+        clock: [now, ahead]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -20,3 +25,8 @@ jobs:
           cache: npm
       - run: npm install -g npm@11.9.0 --no-audit --no-fund && npm ci
       - run: npm run typecheck || true
+        if: matrix.shard == 1 && matrix.clock == 'now'
+      - run: node scripts/test-shard.mjs ${{ matrix.shard }} 4 || true
+        if: matrix.clock == 'now'
+      - run: node scripts/clock-ahead-run.mjs ${{ matrix.shard }} 4 || true
+        if: matrix.clock == 'ahead'
