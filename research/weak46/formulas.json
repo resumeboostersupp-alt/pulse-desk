@@ -1,0 +1,68 @@
+{
+ "wx-ours-v1": {
+  "group": "Weather",
+  "hash": "b14aba14b2b5352a",
+  "units": {
+   "src/lib/bp11/correction.ts#missesFrom": "bbabf7099c0a91ff",
+   "src/lib/bp11/correction.ts#shiftOf": "29071f74a752ab78",
+   "src/lib/events.ts#DAY_AHEAD_SPREAD": "24ff1bce2b4821d9",
+   "src/lib/events.ts#bucketChance": "e68a02d097198b32",
+   "src/lib/events.ts#phi": "21a78b849b6c626b",
+   "src/lib/events.ts#standardDay": "bca777acb574e839",
+   "src/lib/weather-forward.ts#stdZone": "e25eebb674677239",
+   "src/lib/weather.functions.ts#MODELS": "97541970db90e10d",
+   "src/lib/weather.functions.ts#modelsByDay": "5271f0399892dc55",
+   "src/lib/weather.functions.ts#previousRuns": "05282336118e728b",
+   "src/lib/weather.functions.ts#readCity.center": "a01593669175dd34",
+   "src/lib/weather.functions.ts#readCity.ensemble": "96a02cda89bdfdc0",
+   "src/lib/weather.functions.ts#readCity.misses": "e3b91dec261b87dc",
+   "src/lib/weather.functions.ts#readCity.ours": "9ae1fe26ce4b2df9",
+   "src/lib/weather.functions.ts#readCity.oursRaw": "578c10169a42b3c8",
+   "src/lib/weather.functions.ts#readCity.shift": "c7acbe6ec1bdaafb",
+   "src/lib/weather.functions.ts#readCity.strike": "9aeb0c75cf0043a7",
+   "src/lib/weather.functions.ts#readCity.values": "411268ef7f52967c",
+   "src/lib/weather.functions.ts#stationMisses": "87264e3fc7f4cba5"
+  },
+  "places": [
+   "[ \"KXHIGHCHI\" , 41.79 , - 87.75 , \"high\" , \"Chicago Midway\" , \"KMDW\" , 6 ]",
+   "[ \"KXHIGHMIA\" , 25.8 , - 80.29 , \"high\" , \"Miami International\" , \"KMIA\" , 5 ]",
+   "[ \"KXHIGHAUS\" , 30.19 , - 97.67 , \"high\" , \"Austin-Bergstrom\" , \"KAUS\" , 6 ]",
+   "[ \"KXHIGHTBOS\" , 42.37 , - 71.01 , \"high\" , \"Boston Logan\" , \"KBOS\" , 5 ]",
+   "[ \"KXHIGHTDC\" , 38.85 , - 77.04 , \"high\" , \"Washington National\" , \"KDCA\" , 5 ]",
+   "[ \"KXHIGHLAX\" , 33.94 , - 118.41 , \"high\" , \"Los Angeles International\" , \"KLAX\" , 8 ]",
+   "[ \"KXLOWTNYC\" , 40.78 , - 73.97 , \"low\" , \"New York Central Park\" , \"KNYC\" , 5 ]",
+   "[ \"KXHIGHNY\" , 40.78 , - 73.97 , \"high\" , \"New York Central Park\" , \"KNYC\" , 5 ]",
+   "[ \"KXHIGHDEN\" , 39.85 , - 104.66 , \"high\" , \"Denver International\" , \"KDEN\" , 7 ]",
+   "[ \"KXHIGHPHIL\" , 39.87 , - 75.23 , \"high\" , \"Philadelphia International\" , \"KPHL\" , 5 ]",
+   "[ \"KXLOWTCHI\" , 41.79 , - 87.75 , \"low\" , \"Chicago Midway\" , \"KMDW\" , 6 ]",
+   "[ \"KXLOWTMIA\" , 25.8 , - 80.29 , \"low\" , \"Miami International\" , \"KMIA\" , 5 ]",
+   "[ \"KXLOWTAUS\" , 30.19 , - 97.67 , \"low\" , \"Austin-Bergstrom\" , \"KAUS\" , 6 ]",
+   "[ \"KXLOWTLAX\" , 33.94 , - 118.41 , \"low\" , \"Los Angeles International\" , \"KLAX\" , 8 ]",
+   "[ \"KXLOWTDEN\" , 39.85 , - 104.66 , \"low\" , \"Denver International\" , \"KDEN\" , 7 ]",
+   "[ \"KXLOWTPHIL\" , 39.87 , - 75.23 , \"low\" , \"Philadelphia International\" , \"KPHL\" , 5 ]"
+  ]
+ },
+ "props-ours-v1": {
+  "group": "Props",
+  "hash": "31d36a274a8e01fb",
+  "units": {
+   "src/lib/events.ts#phi": "21a78b849b6c626b",
+   "src/lib/odds.ts#nameKey": "3ab7b6cae0848563",
+   "src/lib/props-results.ts#propsResults.calibration": "e097ad4ac024278d",
+   "src/lib/props.functions.ts#readProps.chanceOf": "c5920d35647c1538",
+   "src/lib/props.functions.ts#readProps.history": "77b57325c82deaea",
+   "src/lib/props.functions.ts#readProps.log": "d2c313997e17f5a3",
+   "src/lib/props.functions.ts#readProps.loop": "205ea30ad47d1cb4",
+   "src/lib/props.functions.ts#spellings": "d8b0591fd992b945",
+   "src/lib/props.ts#PROP_INFO": "74edf0f793bcfd78",
+   "src/lib/props.ts#logFor": "fbe5511aa6ee8dc9",
+   "src/lib/props.ts#logit": "efec211f0379e379",
+   "src/lib/props.ts#propChance": "8225f704ae86d8b1",
+   "src/lib/props.ts#recalibrate": "12308a038090cd7e",
+   "src/lib/props.ts#statOf": "7b6873af63b96632",
+   "src/lib/team-spellings.ts#ONE_WAY": "cc08f6535932c2bd",
+   "src/lib/team-spellings.ts#spellingsOneWay": "9e22e36aae0ceac6"
+  },
+  "places": []
+ }
+}

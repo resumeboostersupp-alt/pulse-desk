@@ -9,6 +9,7 @@ import type { WeatherCity } from "../weather.functions.ts";
 import { nbmChallenger, nbmFields, type NbmKept } from "../bp5/nbm-centre.ts";
 import { copyFor } from "../bp12/nbm-more.ts";
 import { feeFields } from "../bp13/own-fees.ts";
+import { oursField } from "../weak46/ours-version.ts";
 import { src7Params } from "./params.ts";
 
 const P = src7Params.more;
@@ -40,7 +41,7 @@ export function moreRows(board: WeatherCity[], nbmKept: NbmKept, writeAt: number
         if (typeof nf.oursNbm === "number") note.nbm += 1;
         rows.push([P.kind, row.ticker, day, new Date(Date.parse(row.closes!) + P.dueAfterCloseMs).toISOString(), row.crowd, JSON.stringify({
           group: P.group, title: `${city.place} ${city.kind}, ${forecast.day}`, label: row.label, station: city.station, series: city.series, kind: city.kind,
-          ours: row.ours, oursRaw: row.oursRaw ?? null, correctedBy: city.shift != null ? "cli-store" : null,
+          ours: row.ours, ...oursField("Weather", row.ours), oursRaw: row.oursRaw ?? null, correctedBy: city.shift != null ? "cli-store" : null,
           forecastAt: city.inputs?.forecastAt ?? null, correctionAt: city.inputs?.correctionAt ?? null, correctionDays: city.inputs?.correctionDays ?? null,
           hoursLeft: Math.round((Date.parse(row.closes!) - writeAt) / 3600000), oneWinner: true, priceAt: city.readAt ?? null, ...feeFields(row.ours, row.bid, row.ask, city.readAt, writeAt),
           ...nf, src7V: P.version,

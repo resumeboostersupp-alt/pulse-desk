@@ -7,6 +7,7 @@ import type { Sql } from "../db.ts";
 import { spied, store, type Row } from "../algo11/made-up.ts";
 import type { Look } from "../bp7/sequential.ts";
 import { ownFees } from "../bp13/own-fees.ts";
+import { oursVersion } from "../weak46/ours-version.ts";
 
 aliasImports();
 const { closeKey, keepOwnClose, ownBuys, ownStates } = await import("./own-buy.server.ts");
@@ -21,12 +22,18 @@ const PASS: Look = { checkpoint: 0, date: "2027-02-17", rows: 600, z: 6, otherBa
 const LOOKS = { [ID]: [PASS] };
 const CELL = { rows: 600, dueDays: 25, meanD: 0.03, t: 6, z: 6, halves: [0.02, 0.04], barsOk: true };
 const keep = (sql: Sql, key: string, v: unknown) => sql`insert into kv (key, value, at) values (${key}, ${JSON.stringify(v)}::jsonb, now()) on conflict (key) do update set value = excluded.value`;
-const keepLook = (sql: Sql, cell: object = CELL) => keep(sql, `algo7-look:${ID}:0`, { registerId: ID, checkpoint: 0, date: PASS.date, readAt: "x", cell });
+/** The kept first reading, and one of the test's own rows: it names the formula the test passed with (weak46). */
+const keepLook = async (sql: Sql, cell: object = CELL) => {
+  const due = Date.parse("2027-02-10T03:00:00Z");
+  if (!(await sql`select 1 from estimates where subject = 'TESTED'`).length) await store(sql, [row("TESTED", due - 20 * H, due, {}, true)]);
+  return keepReading(sql, cell);
+};
+const keepReading = (sql: Sql, cell: object) => keep(sql, `algo7-look:${ID}:0`, { registerId: ID, checkpoint: 0, date: PASS.date, readAt: "x", cell });
 
 const T = "KXNFLREC-NOW-KCKELCE87-5";
 const row = (subject: string, madeAt: number, dueAt: number, more: Record<string, unknown> = {}, hit: boolean | null = null): Row => ({
   kind: "crowd", subject, slot: iso(madeAt), made_at: iso(madeAt), due_at: iso(dueAt), quoted: 0.39, hit,
-  detail: { group: "Props", ours: 0.6, bid: 0.38, ask: 0.4, feesV: "own-fees-v1", feesSide: "yes", feesCost: 0.4168, kickoffAt: iso(dueAt - 4 * H), ...more },
+  detail: { group: "Props", ours: 0.6, bid: 0.38, ask: 0.4, feesV: "own-fees-v1", oursV: oursVersion("Props"), feesSide: "yes", feesCost: 0.4168, kickoffAt: iso(dueAt - 4 * H), ...more },
 });
 /** Settled bets due on `days` days after the pass, `each` a day, `wins` of ten won. */
 const settled = (days: number, each: number, wins: number) => Array.from({ length: days * each }, (_, i) => {
