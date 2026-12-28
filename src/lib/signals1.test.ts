@@ -108,6 +108,10 @@ test("F3 the Best buys rule lines carry the base rate beside the hit rate, from 
   const names = [["A", "buy", 0.02], ["B", "buy", -0.01], ["C", "none", 0.01], ["D", "none", -0.03], ["E", "sell", -0.02]];
   const outcome = { arms: { buy: { n: 2, mean: 0.005 }, none: { n: 2, mean: -0.01 }, sell: { n: 1, mean: -0.02 }, watch: { n: 0, mean: null } }, names };
   await sql`insert into estimates (kind, subject, slot, due_at, graded_at, quoted, detail, outcome) values ('signals1-day', 'stocks', '2026-12-22', now(), now(), 5, '{}'::jsonb, ${JSON.stringify(outcome)}::jsonb)`;
+  // algo14: while the entry is open it shows no hit rate; the figures come with the verdict.
+  const open = (await writeRuleLines(sql, new Date("2027-01-25T00:00:00Z"))).find((l) => l.registerId === "2026-12-14-signals1-indicator-rule-forward")!;
+  assert.deepEqual([open.status, open.graded, open.hitRate, open.baseRate], ["running", 1, null, null]);
+  await sql`insert into kv (key, value, at) values ('signals1-forward-verdict', ${JSON.stringify({ verdict: "did not pass" })}::jsonb, now())`;
   const lines = await writeRuleLines(sql, new Date("2027-01-25T00:00:00Z"));
   const s1 = lines.find((l) => l.registerId === "2026-12-14-signals1-indicator-rule-forward")!;
   assert.equal(s1.hitRate, 0.5);

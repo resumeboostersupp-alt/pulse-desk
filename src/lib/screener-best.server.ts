@@ -3,6 +3,7 @@
 // no outside host. The page reads today's BUY rows, Today's board and two kv rows; the grading and the rule records are
 // worked out in the Screener's own grading job (screener-forward.server.ts runScreenerGrade, /api/jobs?screener=grade,
 // screener-grade.yml), never in the collector and never on a page load.
+import { hitHidden } from "./algo14/no-hit.ts";
 import type { Sql } from "./db.ts";
 import { lastClosedSession, newYorkNow, sessionCloseMs, sessionsBetween } from "./nyse-calendar.ts";
 import { readNextEarnings } from "./next-earnings.server.ts";
@@ -283,7 +284,11 @@ export async function writeRuleLines(sql: Sql, now: Date): Promise<RuleLine[]> {
     const [v] = await sql<{ verdict: string | null }>`select value->>'verdict' as verdict from kv where key = ${key}`.catch(() => []);
     return v?.verdict ?? "running";
   };
-  const push = (x: Omit<RuleLine, "line">) => lines.push({ ...x, line: ruleLineText(x) });
+  // algo14: a record whose entry says "never a hit rate" while it is open keeps none in the stored line either.
+  const push = (r: Omit<RuleLine, "line">) => {
+    const x = hitHidden(r.registerId, r.status) ? { ...r, hitRate: null, baseRate: null } : r;
+    lines.push({ ...x, line: ruleLineText(x) });
+  };
   const s1 = await arm("signals1-day", "buy");
   push({ registerId: "2026-12-14-signals1-indicator-rule-forward", label: "Indicator rule, $1B+ scan stocks", status: await verdictOf("signals1-forward-verdict"), ...s1, horizon: "20 sessions" });
   const s2 = await arm("screener2-wide-day", "buyLiquid", true);

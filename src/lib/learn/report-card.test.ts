@@ -30,7 +30,7 @@ test("under the minimum: too few graded yet, the count and no figure", () => {
 
 test("over the minimum: hit rate, the mean of session means and its t", () => {
   const g: Graded[] = Array.from({ length: 50 }, (_, i) => ({ day: `d${String(i).padStart(3, "0")}`, xs: Array.from({ length: 12 }, (_, k) => (k % 3 === 0 ? -0.01 : 0.02) + (i % 2 ? 0.001 : 0)) }));
-  const r = rowOf(def("stocks-indicator-buy"), g, AT);
+  const r = rowOf(def("stocks-indicator-buy"), g, AT, { verdict: "did not pass" });
   assert.equal(r.tooFew, false);
   assert.equal(r.names, 600);
   assert.ok(Math.abs(r.hitRate! - 2 / 3) < 1e-9);
