@@ -16,7 +16,7 @@ import { jumpWhy, newestJump } from "./ratings4/newest-jump.ts";
 import { gunzipSync, gzipSync } from "node:zlib";
 import type { Sql } from "./db.ts";
 import { readStrictDays } from "./buys6/shown.server.ts";
-import { emptyLine, strictNote, strictOn, type StrictDays } from "./buys6/shown.ts";
+import { emptyLine, finishedDay, listDay, shownNames, strictNote, strictOn, type StrictDays } from "./buys6/shown.ts";
 import { isPlaceholderClose, PLACEHOLDER_NOTE } from "./universe-wide.ts";
 import { lastClosedSession, previousSession, sessionsBetween } from "./nyse-calendar.ts";
 import { prevNoteText } from "./prev-close.ts";
@@ -698,6 +698,9 @@ export async function buildScreenerRows(sql: Sql, opts: { until: number; deps?: 
     }
   }
   if (!s.cursor) s.lapStartedAt = new Date(now()).toISOString();
+  // buys9: while the session is still being checked, a stock whose old BUY word fails at the new close is settled before
+  // its row is written, so the pages agree in the middle of a lap too.
+  const shownSoFar = await readStrictDays(sql), settling = (finishedDay(shownSoFar)?.day ?? ctx.last) < ctx.last;
   let seen = 0;
   let written = 0;
   let lap = false;
@@ -723,11 +726,15 @@ export async function buildScreenerRows(sql: Sql, opts: { until: number; deps?: 
       const r = rowOf({ ...u, symbol: String(u.symbol), price: num(u.price), prev_close: num(u.prev_close) }, ctx, packs.get(String(u.symbol))?.pack ?? null, scanBy.get(String(u.symbol)) ?? null, msBy.get(String(u.symbol)) ?? null);
       if (r) rows.push(r);
     }
+    if (settling) await (await import("./buys6/shown.server.ts")).settleBefore(sql, ctx.last, rows).catch(() => 0);
     written += await writeRows(sql, rows);
     seen += slice.length;
     s.cursor = symbols[symbols.length - 1];
   }
   let tail = "";
+  // buys6: the session's shown stock BUYs (display only) for every page. buys9: after every call, whether the lap is done or not.
+  const strictTail = await (await import("./buys6/shown.server.ts")).writeStrictDay(sql, ctx.last, now()).catch((e) => `; stricter BUYs not worked out: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"}`);
+  if (!lap) tail = strictTail;
   if (lap) {
     const gone = await sql<{ symbol: string }>`
       delete from screener_rows s where coalesce(s.source, '') not like 'store:%'
@@ -750,8 +757,6 @@ export async function buildScreenerRows(sql: Sql, opts: { until: number; deps?: 
     s.counts = await everyCounts(sql, ctx.last, { mainScan: ctx.scan, now: now() });
     // screener4 S4: the session's BUYs, kept a session each, for "New BUY today" and "BUY dropped today".
     await (await import("./screener-scan.server.ts")).recordBuyDay(sql, ctx.last).catch(() => 0);
-    // buys6: the session's shown stock BUYs (display only), worked out once a lap for every page.
-    const strictTail = await (await import("./buys6/shown.server.ts")).writeStrictDay(sql, ctx.last, now()).catch((e) => `; stricter BUYs not worked out: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"}`);
     const c = s.counts;
     tail = `; lap done: ${c.rows.toLocaleString("en-US")} US listings with a price (${c.today.toLocaleString("en-US")} closed ${ctx.last}, ${c.measuredToday.toLocaleString("en-US")} measured, ${c.readToday.toLocaleString("en-US")} with a BUY / NOT A BUY reading, ${c.buyToday} BUY of which ${c.thinBuyToday} thinly traded)${gone.length ? `; ${gone.length} rows without a close removed` : ""}`;
     tail += reconNote + strictTail;
@@ -1024,7 +1029,7 @@ export async function writeForward(sql: Sql, last: string, now: number): Promise
 
 // ------------------------------------------------------------------ the page
 
-export type EveryRow = Omit<BuiltRow, "in_scan" | "rel_vol" | "dollar_vol" | "dv_basis"> & { inScan: boolean; relVol: number | null; dollarVol: number | null; dvBasis: string | null; behind: number | null };
+export type EveryRow = Omit<BuiltRow, "in_scan" | "rel_vol" | "dollar_vol" | "dv_basis"> & { inScan: boolean; relVol: number | null; dollarVol: number | null; dvBasis: string | null; behind: number | null; /** buys9: the session the BUY word is for, when it is not the row's own close. */ wordDay?: string | null };
 /** The page's select list: date columns as text. */
 const SELECT_SQL = COLS.map((c) => (TYPES[c] === "date" ? `${c}::text as ${c}` : c)).join(", ");
 const dateOrNull = (x: unknown) => (x == null ? null : String(x).slice(0, 10));
@@ -1040,7 +1045,7 @@ export function pageRow(r: Record<string, unknown>, last: string): EveryRow {
     behind: day ? (day >= last ? 0 : Math.max(0, sessionsBetween(day, last) - 1)) : null,
     sector: (r.sector as string) || null, industry: (r.industry as string) || null, sector_asof: dateOrNull(r.sector_asof), high52: r.high52 == null ? null : Boolean(r.high52), range52: num(r.range52),
     earnings_day: dateOrNull(r.earnings_day), earnings_asof: dateOrNull(r.earnings_asof), si_dtc: num(r.si_dtc), si_day: dateOrNull(r.si_day),
-    insider_buys: r.insider_buys == null ? null : Number(r.insider_buys), insider_day: dateOrNull(r.insider_day), reason: (r.reason as string) ?? null,
+    insider_buys: r.insider_buys == null ? null : Number(r.insider_buys), insider_day: dateOrNull(r.insider_day), reason: (r.reason as string) ?? null, wordDay: dateOrNull(r.word_day),
   };
 }
 export type EveryPage = { rows: EveryRow[]; total: number; page: number; pages: number; pageSize: number; query: EveryQuery; last: string; weekFrom: string; counts: EveryCounts | null; lapDoneAt: string | null; everySessions: number | null;
@@ -1051,18 +1056,18 @@ export type EveryPage = { rows: EveryRow[]; total: number; page: number; pages: 
 
 const strictCounts = (days: StrictDays, last: string): EveryPage["strict"] => {
   const d = strictOn(days, last);
-  return { buys: d?.names.length ?? 0, older: d ? d.names.length + Object.keys(d.missed).length : 0, other: d?.other.length ?? 0, note: strictNote(days, last), empty: emptyLine(days, last) };
+  return { buys: shownNames(days, last).length, older: d ? d.names.length + Object.keys(d.missed).length : 0, other: d?.other.length ?? 0, note: strictNote(days, last), empty: emptyLine(days, last) };
 };
 
 export async function everyStockPage(sql: Sql, input: Partial<Record<keyof EveryQuery, unknown>> | null | undefined, now: number = Date.now()): Promise<EveryPage> {
   const q = cleanEveryQuery(input);
-  const last = lastClosedSession(now, 15);
+  // buys9: until the newest close is checked the list is drawn on the last finished session, as every other list is.
+  const days = await readStrictDays(sql), last = listDay(days, lastClosedSession(now, 15));
   const week = weekFrom(last);
   const [state, rec] = await Promise.all([readEveryState(sql), kvGet<import("./screener-forward.ts").LiveRecord>(sql, "screener2-wide-record")]);
   const { recordLine } = await import("./screener-forward.ts");
   const w = whereOf(q, last, week);
   // buys6: the rows as the pages draw them (the stricter stock BUY); the stored rows keep the indicator rule's codes.
-  const days = await readStrictDays(sql);
   const shown = shownRowsSql(days, w.params.length + 1, COLS);
   const args = [...w.params, ...shown.params];
   const [{ n }] = await sql.query<{ n: number }>(`select count(*)::int as n from ${shown.sql} ${w.sql}`, args);
@@ -1071,7 +1076,7 @@ export async function everyStockPage(sql: Sql, input: Partial<Record<keyof Every
   const page = Math.min(q.page, pages);
   const rows = await sql.query<Record<string, unknown>>(
     // tabs10: a searched symbol's own row comes first (a list's "screener" link asks for it by symbol).
-    `select ${SELECT_SQL} from ${shown.sql} ${w.sql} order by ${q.q ? `(symbol = $${args.length + 1}) desc, ` : ""}${ORDER_SQL[q.sort]} limit ${q.pageSize} offset ${(page - 1) * q.pageSize}`,
+    `select ${SELECT_SQL}, word_day from ${shown.sql} ${w.sql} order by ${q.q ? `(symbol = $${args.length + 1}) desc, ` : ""}${ORDER_SQL[q.sort]} limit ${q.pageSize} offset ${(page - 1) * q.pageSize}`,
     q.q ? [...args, q.q.toUpperCase()] : args,
   );
   return {
@@ -1137,7 +1142,7 @@ export async function storeCensus(sql: Sql, now: number = Date.now()): Promise<R
 /** At most this many rows a download (the first of the current order; the file says so when there are more). */
 export const CSV_MAX = 5000;
 const CSV_HEAD = ["symbol", "name", "exchange", "type", "size_band", "company_value_musd", "close", "close_day", "source", "day_move", "move_5d", "move_20d", "x_usual_move", "volume_x_usual", "dollars_a_day", "trading",
-  "range_52w_position", "new_52w_high", "reading", "reason", "sector", "industry", "sector_asof", "next_earnings", "earnings_asof", "short_days_to_cover", "short_settle_day", "insider_buyers_90d", "insider_last_buy", "earnings_note", "insider_note"];
+  "range_52w_position", "new_52w_high", "reading", "reason", "sector", "industry", "sector_asof", "next_earnings", "earnings_asof", "short_days_to_cover", "short_settle_day", "insider_buyers_90d", "insider_last_buy", "earnings_note", "insider_note", "reading_close_day"];
 /** One CSV field: quoted when needed; a leading = + - @ is prefixed so a spreadsheet never runs it as a formula. */
 export function csvField(x: unknown): string {
   if (x == null) return "";
@@ -1148,12 +1153,12 @@ export function csvField(x: unknown): string {
 
 export async function everyStockCsv(sql: Sql, input: Partial<Record<keyof EveryQuery, unknown>> | null | undefined, now: number = Date.now()): Promise<{ csv: string; rows: number; total: number; file: string }> {
   const q = cleanEveryQuery(input);
-  const last = lastClosedSession(now, 15);
+  const days = await readStrictDays(sql), last = listDay(days, lastClosedSession(now, 15));
   const w = whereOf(q, last, weekFrom(last));
-  const shown = shownRowsSql(await readStrictDays(sql), w.params.length + 1, COLS);
+  const shown = shownRowsSql(days, w.params.length + 1, COLS);
   const args = [...w.params, ...shown.params];
   const [{ n }] = await sql.query<{ n: number }>(`select count(*)::int as n from ${shown.sql} ${w.sql}`, args);
-  const rows = (await sql.query<Record<string, unknown>>(`select ${SELECT_SQL} from ${shown.sql} ${w.sql} order by ${ORDER_SQL[q.sort]} limit ${CSV_MAX}`, args)).map((r) => pageRow(r, last));
+  const rows = (await sql.query<Record<string, unknown>>(`select ${SELECT_SQL}, word_day from ${shown.sql} ${w.sql} order by ${ORDER_SQL[q.sort]} limit ${CSV_MAX}`, args)).map((r) => pageRow(r, last));
   const { REASON_WORDS } = await import("./signals/asset-signal.ts");
   const lines = [CSV_HEAD.join(",")];
   for (const r of rows) {
@@ -1164,6 +1169,7 @@ export async function everyStockCsv(sql: Sql, input: Partial<Record<keyof EveryQ
       // screener4: why an empty cell is empty.
       r.earnings_day ? null : r.earnings_asof ? `none on the earnings calendar read ${r.earnings_asof}` : "earnings calendar not read",
       r.insider_buys == null ? "Form 4 filings not read yet" : r.insider_buys === 0 ? "none filed in the 90 days (Form 4 list read)" : null,
+      r.verdict == null ? null : r.wordDay ?? r.day,
     ].map(csvField).join(","));
   }
   const total = Number(n);

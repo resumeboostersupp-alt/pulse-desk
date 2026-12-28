@@ -4,7 +4,7 @@ import { MIN_BET_MOVE, pairAt, sinceView, starredChanges, type SlotPair, type St
 import { CONFLUENCE_KIND } from "./evidence.ts";
 import { ratingWords } from "./rating-words.ts";
 import { readStrictDays } from "./buys6/shown.server.ts";
-import { NOT_CHECKED, isMiss, shownCode, type StrictDays } from "./buys6/shown.ts";
+import { NOT_CHECKED, codeOn, type StrictDays } from "./buys6/shown.ts";
 import { PICK_KIND, SECTIONS, type Section } from "./top-picks.ts";
 import type { RegisterEntry } from "./test-ledger.ts";
 
@@ -124,8 +124,8 @@ export async function whatChanged(sql: Sql, now = Date.now(), fresh = false): Pr
  */
 function stockWord(symbol: string, r: string, day: string, strict: StrictDays): string | null {
   if (r !== "buy") return readingWord(r);
-  const code = shownCode({ symbol, day, code: 1 }, strict);
-  return code === NOT_CHECKED ? null : isMiss(code) ? "watch" : readingWord("buy");
+  const code = codeOn(symbol, day, strict);
+  return code === NOT_CHECKED ? null : code === 2 ? readingWord("buy") : "watch";
 }
 /** What the site calls each stored reading (rating-words.ts): the indicator rule's record is still running. */
 const readingWord = (r: string): string => (r === "buy" ? ratingWords("stocks-indicator", "buy").word.toLowerCase() : r === "sell" ? ratingWords("stocks-indicator", "sell").word.toLowerCase() : r === "watch" ? "watch" : "no signal");

@@ -32,7 +32,7 @@ function Line({ r, right, note, onOpen }: { r: ScanRow; right: string; note?: st
         </span>
         <span className="text-right font-mono text-xs">
           <span className="block text-sm">{right}</span>
-          <span className="block text-[11px] text-muted">{reading(r)}{thin ? " · thin" : ""}</span>
+          <span className="block text-[11px] text-muted">{reading(r)}{r.wordDay ? ` at the ${r.wordDay} close` : ""}{thin ? " · thin" : ""}</span>
         </span>
       </button>
     </li>
@@ -70,7 +70,7 @@ export function ScansToday({ onOpen }: { onOpen: (symbol: string, name: string) 
       </div>
       <div className="rounded-xl border border-border bg-surface">
         <h2 className="border-b border-border px-4 py-3 text-sm font-medium">
-          {view.before ? `${n(view.added.length)} new ${BW} at the ${view.last} close · ${n(view.dropped.length)} ${BW} dropped since ${view.before}${verdictNote("stocks-wide")}` : `New and dropped ${BW} start once two sessions under the stricter rule are stored.`}
+          {view.before ? `${n(view.added.length)} new ${BW} at the ${view.buyDay} close · ${n(view.dropped.length)} ${BW} dropped since ${view.before}${verdictNote("stocks-wide")}` : `New and dropped ${BW} start once two sessions under the stricter rule are stored.`}
         </h2>
         <p className="px-4 pt-2 text-[11px] text-muted" data-strict-note="">{view.strictNote}</p>
         {view.added.length ? (

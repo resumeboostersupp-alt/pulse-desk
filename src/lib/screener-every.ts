@@ -25,9 +25,9 @@ import { sessionMetrics, Z_MIN_MOVES } from "./screens.ts";
 import { verdictWord } from "./rating-words.ts";
 import { badRunDays } from "./marketstack.ts";
 import { SPIKE, spikeDaysOut } from "./formulas2/spikes.ts";
-import { previousSession } from "./nyse-calendar.ts";
+import { nextSession, previousSession } from "./nyse-calendar.ts";
 import { tagReason } from "./sig1/reason-parts.ts";
-import { NOT_CHECKED, isMiss, type StrictDays } from "./buys6/shown.ts";
+import { NOT_CHECKED, finishedDay, isMiss, type StrictDays } from "./buys6/shown.ts";
 
 // ------------------------------------------------------------------ the stored pack of closes
 
@@ -592,19 +592,30 @@ export const ORDER_SQL: Record<SortId, string> = {
  * free parameter. No new read per row: the names and misses come in as two parameters.
  */
 export function shownRowsSql(days: StrictDays, from: number, columns: readonly string[]): { sql: string; params: unknown[] } {
-  const names: Record<string, 1> = {}, missed: Record<string, number> = {};
+  // The newest session that settled each stock (names, misses, readings that turned), and the finished session's names a
+  // row on the next close keeps until its own check is done: wordOf's two questions, asked in the database.
+  const settled: Record<string, [code: number, day: string]> = {}, kept: Record<string, 1> = {};
   for (const d of days) {
-    for (const x of d.names) names[`${d.day}|${x[0]}`] = 1;
-    for (const [s, c] of Object.entries(d.missed)) missed[`${d.day}|${s}`] = c;
+    for (const x of d.names) settled[x[0]] ??= [2, d.day];
+    for (const [s, c] of [...Object.entries(d.missed), ...Object.entries(d.gone ?? {})]) settled[s] ??= [c, d.day];
   }
-  const key = "(r.day::text || '|' || r.symbol)";
+  const f = finishedDay(days);
+  for (const x of f?.names ?? []) kept[x[0]] = 1;
+  const [w, k, on, next] = [0, 1, 2, 3].map((i) => `$${from + i}`);
   const stock = "coalesce(r.kind, 'stock') in ('stock', 'adr')";
-  const code = `case when r.verdict is null or not (${stock}) then r.verdict when r.day is not null and $${from}::jsonb ? ${key} then 2 when r.verdict in (1, 2) then coalesce(($${from + 1}::jsonb ->> ${key})::int, ${NOT_CHECKED}) else r.verdict end`;
+  const isSettled = `r.day::text <= (${w}::jsonb -> r.symbol ->> 1)`;
+  const isKept = `(r.verdict is null or r.verdict = 2) and r.day::text = ${next}::text and ${k}::jsonb ? r.symbol`;
+  const code = `case when not (${stock}) then r.verdict when ${isSettled} then (${w}::jsonb -> r.symbol ->> 0)::int when ${isKept} then 2 when r.verdict = 1 then -12 when r.verdict = 2 then ${NOT_CHECKED} else r.verdict end`;
+  const wordDay = `case when not (${stock}) then null when ${isSettled} then ${w}::jsonb -> r.symbol ->> 1 when ${isKept} then ${on}::text else null end`;
+  const same = "x.shown_verdict is not distinct from x.raw_verdict";
+  // The same ranks as shownRankOf: a word that is not the row's own reading takes that reading's place in the order.
+  const frac = "coalesce(x.raw_rank - trunc(x.raw_rank), 0)";
   return {
-    sql: `(select x.*, x.shown_verdict as verdict, case when x.shown_verdict <= -11 then 'watch' when x.shown_verdict = 2 then 'buy' else x.raw_reading end as reading,
-      case when x.shown_verdict <= -11 then 2 + (x.raw_rank - trunc(x.raw_rank)) / 10 when x.shown_verdict = 2 then greatest(x.raw_rank, 5) else x.raw_rank end as rank
-      from (select ${columns.filter((c) => c !== "verdict" && c !== "reading" && c !== "rank").map((c) => `r.${c}`).join(", ")}, r.reading as raw_reading, r.rank as raw_rank, ${code} as shown_verdict from screener_rows r) x) as screener_rows`,
-    params: [names, missed].map((x) => JSON.stringify(x)),
+    sql: `(select x.*, x.shown_verdict as verdict, nullif(x.word_of, x.day::text) as word_day,
+      case when ${same} then x.raw_reading when x.shown_verdict > 0 then 'buy' when x.shown_verdict = -1 then 'sell' when x.shown_verdict in (-6, -7) then 'none' else 'watch' end as reading,
+      case when ${same} then x.raw_rank when x.shown_verdict > 0 then greatest(x.raw_rank, 5) when x.shown_verdict = -1 then (1 - ${frac}) / 10 when x.shown_verdict in (-6, -7) then 1 else 2 + ${frac} / 10 end as rank
+      from (select ${columns.filter((c) => c !== "verdict" && c !== "reading" && c !== "rank").map((c) => `r.${c}`).join(", ")}, r.reading as raw_reading, r.rank as raw_rank, r.verdict as raw_verdict, ${code} as shown_verdict, ${wordDay} as word_of from screener_rows r) x) as screener_rows`,
+    params: [JSON.stringify(settled), JSON.stringify(kept), f?.day ?? null, f ? nextSession(f.day) : null],
   };
 }
 

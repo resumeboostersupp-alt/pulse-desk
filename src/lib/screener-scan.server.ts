@@ -177,7 +177,7 @@ export async function recordBuyDay(sql: Sql, last: string): Promise<number> {
   return rows.length;
 }
 
-export type ScanRow = { symbol: string; name: string; kind: string; close: number | null; day: string | null; verdict: number | null; reading: string | null; liquidity: string | null; reason: string | null; why: string | null; dollarVol: number | null };
+export type ScanRow = { symbol: string; name: string; kind: string; close: number | null; day: string | null; verdict: number | null; reading: string | null; liquidity: string | null; reason: string | null; why: string | null; dollarVol: number | null; /** buys9: the session the BUY word is for, when it is not the row's own close. */ wordDay?: string | null };
 async function rowsFor(sql: Sql, symbols: readonly string[]): Promise<Map<string, ScanRow & { ret1: number | null; z: number | null; high52: boolean | null }>> {
   if (!symbols.length) return new Map();
   const got = await sql<{ symbol: string; name: string; kind: string; close: number | null; day: string | null; verdict: number | null; reading: string | null; liquidity: string | null; reason: string | null; why: string | null; dollar_vol: number | null; ret1: number | null; z: number | null; high52: boolean | null }>`
@@ -191,6 +191,8 @@ async function rowsFor(sql: Sql, symbols: readonly string[]): Promise<Map<string
 
 export type ScansPage = {
   last: string; before: string | null;
+  /** buys9: the session the new and dropped BUYs are for: the newest one whose check is finished. */
+  buyDay: string;
   /** buys6: what the BUY lists rest on, once. */
   strictNote: string;
   added: ScanRow[]; dropped: Array<ScanRow & { now: string }>;
@@ -205,12 +207,15 @@ export async function scansPage(sql: Sql, now: number = Date.now()): Promise<Sca
   const [{ lastClosedSession, previousSession, isSession, newYorkNow, sessionCloseMs, isMarketOpen }, sc, { normaliseSymbol }] = await Promise.all([import("./nyse-calendar.ts"), import("./screener-scan.ts"), import("./screener-every.ts")]);
   const last = lastClosedSession(now, 15);
   // buys6: the new and dropped BUYs are the shown ones (the stricter rule on stocks and ADRs), from the kept sessions.
-  const [{ readStrictDays }, { strictNote, strictOn }, { shownRow }] = await Promise.all([import("./buys6/shown.server.ts"), import("./buys6/shown.ts"), import("./buys6/shown-views.ts")]);
+  const [{ readStrictDays }, { listDay, strictNote, strictOn, wordOf }, { shownRow }] = await Promise.all([import("./buys6/shown.server.ts"), import("./buys6/shown.ts"), import("./buys6/shown-views.ts")]);
   const strict = await readStrictDays(sql);
-  const nowDay = strictOn(strict, last), wasDay = strict.find((d) => d.day < last) ?? null;
+  const buyDay = listDay(strict, last);
+  const nowDay = strictOn(strict, buyDay), wasDay = strict.find((d) => d.day < buyDay) ?? null;
   const before = nowDay && wasDay ? wasDay.day : null;
   const symbolsOf = (d: typeof nowDay) => (d?.names ?? []).map((x) => x[0]);
   const ch = nowDay && wasDay ? sc.buyChanges(symbolsOf(nowDay), symbolsOf(wasDay)) : { added: [], dropped: [] };
+  // A new BUY the next close already fails is no BUY on any page.
+  ch.added = ch.added.filter((s) => wordOf({ symbol: s, day: buyDay, code: 2 }, strict).code === 2);
   // During the session: the board's stored prices since the open (price_points), against each row's prior close.
   const ny = newYorkNow(now);
   const open = isMarketOpen(now);
@@ -230,7 +235,7 @@ export async function scansPage(sql: Sql, now: number = Date.now()): Promise<Sca
   const rows = await rowsFor(sql, [...want].slice(0, 6000));
   const plain = (s: string) => {
     const got = rows.get(s), r = got && shownRow(got, strict);
-    return { symbol: s, name: r?.name ?? "", kind: r?.kind ?? "", close: r?.close ?? null, day: r?.day ?? null, verdict: r?.verdict ?? null, reading: r?.reading ?? null, liquidity: r?.liquidity ?? null, reason: r?.reason ?? null, why: r?.why ?? null, dollarVol: r?.dollarVol ?? null };
+    return { symbol: s, name: r?.name ?? "", kind: r?.kind ?? "", close: r?.close ?? null, day: r?.day ?? null, verdict: r?.verdict ?? null, reading: r?.reading ?? null, liquidity: r?.liquidity ?? null, reason: r?.reason ?? null, why: r?.why ?? null, dollarVol: r?.dollarVol ?? null, wordDay: r?.wordDay ?? null };
   };
   const movers: ScansPage["session"]["movers"] = [];
   for (const [s, p] of bySym) {
@@ -247,10 +252,10 @@ export async function scansPage(sql: Sql, now: number = Date.now()): Promise<Sca
   const dropped = ch.dropped.map((s) => {
     const r = plain(s);
     const nowText = r.verdict == null ? (r.why ? `not read now: ${r.why}` : "not read now") : r.verdict === 1 || r.verdict === 2 ? `${verdictWord("stocks-wide", true)} again` : `NOT A BUY now${isMiss(r.verdict) ? `: ${REASON_WORDS[r.verdict]}` : r.reason ? `: ${r.reason}` : ""}`;
-    return { ...r, now: r.day && r.day < last ? `no close for ${last} yet` : nowText };
+    return { ...r, now: r.day && r.day < buyDay ? `no close for ${buyDay} yet` : nowText };
   });
   return {
-    last, before, strictNote: strictNote(strict, last),
+    last, before, buyDay, strictNote: strictNote(strict, last),
     added: ch.added.map(plain).sort((a, b) => (b.dollarVol ?? 0) - (a.dollarVol ?? 0)),
     dropped: dropped.sort((a, b) => (b.dollarVol ?? 0) - (a.dollarVol ?? 0)),
     session: { day: sessionDay, open, at: pts.map((p) => String(p.at)).sort().pop() ?? null, movers: movers.slice(0, 100), priced: bySym.size },

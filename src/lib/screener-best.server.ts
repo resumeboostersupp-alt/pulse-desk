@@ -56,8 +56,8 @@ export async function passingRules(sql: Sql): Promise<{ by: Map<string, Array<{ 
   return { by, names, boardAt: board?.at ?? null };
 }
 
-export async function readBestInputs(sql: Sql, last: string): Promise<{ inputs: BestInput[]; names: Map<string, { name: string; line: string }>; valueAsOf: string | null; laggardAsOf: string | null; boardAt: string | null }> {
-  const [got, pass] = await Promise.all([readOppInputs(sql, last), passingRules(sql)]);
+export async function readBestInputs(sql: Sql, last: string, also: readonly string[] = []): Promise<{ inputs: BestInput[]; names: Map<string, { name: string; line: string }>; valueAsOf: string | null; laggardAsOf: string | null; boardAt: string | null }> {
+  const [got, pass] = await Promise.all([readOppInputs(sql, last, also), passingRules(sql)]);
   // A board rule names a $1B+ scan stock on the board's own session; it counts only for a BUY on that session's close
   // (sig2, register 2026-12-23-sig2-best-tier-a-session: checked, not assumed).
   return {
@@ -87,11 +87,11 @@ export type BestPage = {
 
 /** The page: the first 100 tradable names and the first 40 that are not, in the order. */
 export async function bestPage(sql: Sql, now: number = Date.now()): Promise<BestPage> {
-  const last = lastClosedSession(now, 15);
-  const got = await readBestInputs(sql, last);
-  // buys6: the page lists the shown BUYs (the stricter rule); the record below keeps its own registered input.
-  const [{ readStrictDays }, { shownBuysOf }, { emptyLine, strictNote }] = await Promise.all([import("./buys6/shown.server.ts"), import("./buys6/shown-views.ts"), import("./buys6/shown.ts")]);
-  const strict = await readStrictDays(sql);
+  // buys6: the page lists the shown BUYs (the stricter rule); the record below keeps its own registered input. buys9:
+  // until the newest close is checked the list stands on the last finished session, each word with its own date.
+  const [{ readStrictDays }, { shownBuysOf }, { emptyLine, listDay, shownNames, strictNote }] = await Promise.all([import("./buys6/shown.server.ts"), import("./buys6/shown-views.ts"), import("./buys6/shown.ts")]);
+  const strict = await readStrictDays(sql), last = listDay(strict, lastClosedSession(now, 15));
+  const got = await readBestInputs(sql, last, shownNames(strict, last).map((x) => x.symbol));
   // sig13 (2026-12-25-sig13-blank-check-trust-band): trust-band blank-check listings are not read.
   const trust = (await import("./sig13/trust-band.ts")).leaveOutTrustBand(shownBuysOf(got.inputs, strict));
   // sig7 (2026-12-24-sig7-one-class-per-company): one share class per company, the most liquid kept.

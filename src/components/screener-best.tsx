@@ -1,6 +1,7 @@
 // The Screener's Best buys view and the Record tab's Best buys report card (screener4 stage BEST, 2026-12-20; owner:
 // "lets continue upgrading our screener board to pick the best buys"). Today's BUYs ordered by registered evidence
 // only (rules and order in screener-best.ts, register 2026-12-21-screener4-best-buys-forward). Store only; not advice.
+import { WordDay } from "@/components/word-day";
 import { oneClassLine } from "@/lib/sig7/one-class";
 import { trustBandLine } from "@/lib/sig13/trust-band";
 import { PhoneList } from "@/components/ui/phone-list";
@@ -62,7 +63,8 @@ function Row({ b, i, view, onOpen }: { b: Best; i: number; view: BestPage; onOpe
             {b.evidence >= 2 && agree ? ` ${agree.line}` : ""}
           </span>
           {/* tabs21: the move since the close this BUY was read on, once the stream has a newer print. */}
-          <SinceCall symbol={b.symbol} kind="equity" close={b.close} day={view.last} />
+          <SinceCall symbol={b.symbol} kind="equity" close={b.close} day={b.day} />
+          {b.wordDay ? <WordDay day={b.wordDay} /> : null}
           {/* tabs22: when the company next reports, from the stored earnings dates (one read for the page). */}
           <EarningsNext e={view.earnings ? view.earnings[b.symbol] : undefined} known={view.earnings != null} today={view.today} />
         </span>

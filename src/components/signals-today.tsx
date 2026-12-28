@@ -18,6 +18,7 @@ import { useCatalystIndex } from "@/components/catalysts";
 import { recordOfLite } from "@/lib/catalysts";
 import { newYorkNow } from "@/lib/nyse-calendar";
 import { reportSoon } from "@/lib/report-soon";
+import type { ShownLite } from "@/lib/buys6/shown-views";
 import { OTHERS_LINE, PAST_LINE, RULE_LINE } from "@/lib/buys6/shown";
 
 type Kind = "equity" | "crypto" | "fx" | "futures";
@@ -44,7 +45,7 @@ export function useSignalsToday(): SignalsTodayAnswer | null {
   return got;
 }
 
-export type SignalCell = { reading: Reading; rank: number; why: string | null; day: string; code: VerdictCode; reason: string };
+export type SignalCell = { reading: Reading; rank: number; why: string | null; day: string; code: VerdictCode; reason: string; /** buys9: the session the word is for, when it is not `day`. */ wordDay?: string };
 
 /** The verdict code of a stored row; rows stored before stage 3 carry none, so it follows their reading. */
 export const codeOf = (reading: Reading, v: number | null | undefined): VerdictCode =>
@@ -99,9 +100,9 @@ export function useSignalCells(symbols?: readonly string[]): { cells: ReadonlyMa
     if (!v) return { cells, day: null, note: got?.unavailable ?? (got ? "No stored readings yet: the site writes them after each trading day's close is stored." : null), notRead, strictNote: null };
     const why = new Map(v.top.map((x) => [x.s, x.why]));
     const reason = new Map(v.top.map((x) => [x.s, x.reason]));
-    for (const [s, [r, rank, code]] of Object.entries(v.all)) {
+    for (const [s, [r, rank, code, wordDay]] of Object.entries(v.all)) {
       const c = codeOf(r, code);
-      cells.set(s, { reading: r, rank: code == null ? verdictRank(c, r, 0) ?? 0 : rank, why: why.get(s) ?? null, day: v.day, code: c, reason: reason.get(s) || REASON_WORDS[c] || "" });
+      cells.set(s, { reading: r, rank: code == null ? verdictRank(c, r, 0) ?? 0 : rank, why: why.get(s) ?? null, day: v.day, code: c, reason: reason.get(s) || REASON_WORDS[c] || "", wordDay });
     }
     for (const a of v.assets?.rows ?? []) {
       const c = codeOf(a.r, a.v);
@@ -133,7 +134,7 @@ export function SignalCellView({ cell, notRead }: { cell: SignalCell | undefined
   const buy = isBuyCode(cell.code);
   return (
     <span title={`Reading: ${READING_WORDS[cell.reading]} on ${cell.day}${cell.why ? `. ${cell.why}` : ""}`}>
-      <VerdictBadge size="sm" buy={buy} strength={buy ? (cell.code === 2 ? "strong" : "weak") : null} reason={cell.reason} sell={cell.code === -1} />
+      <VerdictBadge size="sm" buy={buy} strength={buy ? (cell.code === 2 ? "strong" : "weak") : null} reason={cell.reason} sell={cell.code === -1} wordDay={cell.wordDay} />
     </span>
   );
 }
@@ -240,14 +241,14 @@ export function SignalsToday({ watch, onOpen }: { watch: readonly Starred[]; onO
   const got = useSignalsToday();
   const v = got?.view ?? null;
   const rows = useMemo(() => {
-    if (!v) return { starred: [] as Array<SignalLite & { kind: Kind }>, strongest: [] as Array<SignalLite & { kind: Kind }> };
-    const full = new Map<string, SignalLite>([...v.top, ...(v.assets?.rows ?? [])].map((x) => [x.s, x]));
-    const starred: Array<SignalLite & { kind: Kind }> = [];
+    if (!v) return { starred: [] as Array<ShownLite & { kind: Kind }>, strongest: [] as Array<ShownLite & { kind: Kind }> };
+    const full = new Map<string, ShownLite>([...v.top, ...(v.assets?.rows ?? [])].map((x) => [x.s, x]));
+    const starred: Array<ShownLite & { kind: Kind }> = [];
     for (const w of watch) {
       const lite = full.get(w.symbol) ?? full.get(w.id);
       const r = v.all[w.symbol];
       if (lite) starred.push({ ...lite, kind: w.kind });
-      else if (r) starred.push({ s: w.symbol, n: w.name, r: r[0], score: 0, why: "", rule: "", tested: false, note: "Open its page for the rule and its record", close: 0, day: v.day, kind: w.kind, v: codeOf(r[0], r[2]), reason: REASON_WORDS[codeOf(r[0], r[2])] ?? "" });
+      else if (r) starred.push({ s: w.symbol, n: w.name, r: r[0], score: 0, why: "", rule: "", tested: false, note: "Open its page for the rule and its record", close: 0, day: v.day, kind: w.kind, v: codeOf(r[0], r[2]), reason: REASON_WORDS[codeOf(r[0], r[2])] ?? "", wordDay: r[3] });
     }
     const rankOf = (x: SignalLite) => v.all[x.s]?.[1] ?? verdictRank(codeOf(x.r, x.v), x.r, x.score) ?? 0;
     starred.sort((a, b) => rankOf(b) - rankOf(a));
@@ -264,12 +265,12 @@ export function SignalsToday({ watch, onOpen }: { watch: readonly Starred[]; onO
   const idx = useCatalystIndex()?.index ?? null;
   const reports = (x: { s: string; kind: Kind }) => (idx && x.kind === "equity" ? reportSoon(recordOfLite(x.s, idx.recs[x.s]).earnings, newYorkNow(Date.now()).day) : null);
 
-  const item = (x: SignalLite & { kind: Kind }) => {
+  const item = (x: ShownLite & { kind: Kind }) => {
     const soon = reports(x);
     return (
     <li key={x.s} className="flex min-w-0 items-start gap-2 py-1">
       {/* uiux9: a call named by a rule whose test passed keeps the full badge; an untested one is drawn quieter with the Untested tag. */}
-      <VerdictBadge size="sm" buy={isBuyCode(codeOf(x.r, x.v))} strength={isBuyCode(codeOf(x.r, x.v)) ? (codeOf(x.r, x.v) === 2 ? "strong" : "weak") : null} reason={x.reason || REASON_WORDS[codeOf(x.r, x.v)] || ""} sell={x.r === "sell"} tested={x.tested} tag="under" />
+      <VerdictBadge size="sm" buy={isBuyCode(codeOf(x.r, x.v))} strength={isBuyCode(codeOf(x.r, x.v)) ? (codeOf(x.r, x.v) === 2 ? "strong" : "weak") : null} reason={x.reason || REASON_WORDS[codeOf(x.r, x.v)] || ""} sell={x.r === "sell"} tested={x.tested} tag="under" wordDay={x.wordDay} />
       <button type="button" onClick={() => onOpen({ id: x.s, symbol: x.s, name: x.n, kind: x.kind })} className="min-w-0 text-left text-sm hover:text-primary" title={x.why || undefined}>
         <span className="font-mono font-medium">{x.s}</span>{soon ? <span className="ml-1 whitespace-nowrap text-xs text-warn" title={soon.title} data-report-soon="">{soon.word}</span> : null} <span className="text-muted">{x.n !== x.s ? x.n : ""}</span>
         {/* tabs39: the rule's record ("Rule not tested yet · judged by …") was cut after "Rul…" on a phone (key shot

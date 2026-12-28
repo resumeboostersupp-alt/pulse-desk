@@ -19,6 +19,7 @@ import { TRUST_MARK, TRUST_MARK_WHY, trustMarked } from "@/lib/sig13/trust-band"
 import { UntestedTag } from "@/components/uiux9/untested-tag";
 import { ratingEvidence, type StockBoard } from "@/lib/rating-evidence";
 import { isMiss, missLine, strictEvidence, strictNote } from "@/lib/buys6/shown";
+import { WordDay } from "@/components/word-day";
 import { shownVerdict } from "@/lib/buys6/shown-views";
 import {
   COMPOSITE_ID, READING_LIGHT, READING_WORDS, cardReading, untested, indicatorRead, indicatorRule, recordLine, recordPasses, verdictOf,
@@ -39,7 +40,7 @@ const LIGHT: Record<Light, { text: string; edge: string; dot: string; word: stri
  * learn5 item 2: the BUY side's words come from rating-words.ts. Plain "BUY" only when the call comes from a rule whose
  * own test passed (`passingRule`) or the board's live record passed; otherwise "LEANS UP" with "not a proven edge".
  */
-export function VerdictBadge({ buy, strength, reason, sell = false, size = "lg", board = "stocks-indicator", passingRule = false, tested = false, older = false, tag = "beside" }: { /** buys6: a listing that keeps the older rule (a fund, a preferred, a warrant), so its hover gives that rule's record. */ older?: boolean; buy: boolean; strength: "strong" | "weak" | null; reason: string; sell?: boolean; size?: "lg" | "sm"; board?: Board; passingRule?: boolean; /** uiux9: the row names a rule whose own test passed (Today's "Named by a rule whose test passed"), so it keeps full emphasis. */ tested?: boolean; /** uiux9: where the Untested tag sits: beside the badge (one-line rows: the page header, list cells), or under it (Today's calls). */ tag?: "under" | "beside" }) {
+export function VerdictBadge({ buy, strength, reason, sell = false, size = "lg", board = "stocks-indicator", passingRule = false, tested = false, older = false, tag = "beside", wordDay = null }: { /** buys9: the session the word is for, when it is not the day of the price beside it (the new close is still being checked). */ wordDay?: string | null; /** buys6: a listing that keeps the older rule (a fund, a preferred, a warrant), so its hover gives that rule's record. */ older?: boolean; buy: boolean; strength: "strong" | "weak" | null; reason: string; sell?: boolean; size?: "lg" | "sm"; board?: Board; passingRule?: boolean; /** uiux9: the row names a rule whose own test passed (Today's "Named by a rule whose test passed"), so it keeps full emphasis. */ tested?: boolean; /** uiux9: where the Untested tag sits: beside the badge (one-line rows: the page header, list cells), or under it (Today's calls). */ tag?: "under" | "beside" }) {
   const big = size === "lg";
   const w = ratingWords(board, "buy", { passingRule });
   // uiux9 item 2 (focus G3): an untested buy call ("LEANS UP strong") was the boldest thing on Today. It now has the one
@@ -58,6 +59,7 @@ export function VerdictBadge({ buy, strength, reason, sell = false, size = "lg",
       {quiet ? <UntestedTag big={big} /> : null}
       {buy && w.note && big ? <span className="mt-1 text-sm text-muted">{w.note}</span> : null}
       {!buy && reason ? <span className={`${big ? "mt-1 text-sm" : "text-[10px]"} text-muted`}>{reason}</span> : null}
+      {wordDay ? <WordDay day={wordDay} /> : null}
     </span>
   );
 }
@@ -164,7 +166,7 @@ export function useAssetVerdict(kind: MarketKind, id: string, chartBars: readonl
     if (!bars) return null;
     const r = indicatorRead(bars, kind, answer?.bench ?? []);
     if (!r) return null;
-    return { r, close: bars[bars.length - 1]?.close ?? null, source: useStored ? answer!.barsSource ?? "stored daily closes" : chartSource };
+    return { r, closes: bars.map((b) => b.close), close: bars[bars.length - 1]?.close ?? null, source: useStored ? answer!.barsSource ?? "stored daily closes" : chartSource };
   }, [answer, chartBars, kind, chartSource]);
 
   // Until this page's daily chart is in, a coin, future or currency (or a stock with no stored closes) has nothing to read.
@@ -176,14 +178,14 @@ export function useAssetVerdict(kind: MarketKind, id: string, chartBars: readonl
     const rule = read ? indicatorRule(read.r.facts, read.r.bars) : null;
     const c = cardReading(rule, answer?.firing ?? [], answer?.ruleRecord);
     const verdict = verdictOf(c, rule, read?.r.facts ?? null);
-    if (kind !== "equity") return { ...c, verdict, strict: null, older: false };
+    if (kind !== "equity") return { ...c, verdict, strict: null, older: false, wordDay: null };
     // buys6: a stock is a BUY here only by the stricter rule every page shows (one stored answer a session); the
     // indicator rule's own sentence stays under it. Funds keep the indicator rule's verdict.
     const fund = answer?.strict?.kind != null && answer.strict.kind !== "stock" && answer.strict.kind !== "adr";
     const day = read?.r.asOf ?? null;
-    const shown = shownVerdict(verdict, { symbol: id, day, kind: answer?.strict?.kind }, answer?.strict?.days);
+    const shown = shownVerdict(verdict, { symbol: id, day, kind: answer?.strict?.kind, closes: read?.closes, spy: (answer?.bench ?? []).map((b) => b.close) }, answer?.strict?.days);
     const missed = isMiss(shown.code) ? missLine(shown.code) : null;
-    return { ...c, verdict: shown, reading: shown.reading, older: fund, sentence: missed ? `${missed} The older uptrend rule alone still reads up: ${c.sentence}` : c.sentence, strict: fund ? null : strictNote(answer?.strict?.days, day) };
+    return { ...c, verdict: shown, reading: shown.reading, older: fund, wordDay: shown.wordDay ?? null, sentence: missed ? `${missed} The older uptrend rule alone still reads up: ${c.sentence}` : c.sentence, strict: fund ? null : strictNote(answer?.strict?.days, day) };
   }, [read, answer, waitingForChart, kind, id]);
   return { answer, loading, read, waitingForChart, card };
 }
@@ -210,7 +212,7 @@ export function HeaderVerdict({ kind, id, name, chartBars, chartSource }: { kind
     // tabs14: one line at every width (the reason is cut short; the Signal card below gives it whole). On a phone the
     // reason wrapped onto a second line when the verdict landed and every block under the header moved down 19 px.
     <span className={HEADER_VERDICT_ROW} data-header-verdict={card.verdict.buy ? "buy" : "not-a-buy"}>
-      <span className="shrink-0"><VerdictBadge buy={card.verdict.buy} strength={card.verdict.strength} reason="" sell={card.reading === "sell"} size="sm" board={boardOfKind(kind)} older={card.older} passingRule={kind !== "equity" && card.verdict.buy && recordPasses(card.record)} tag="beside" /></span>
+      <span className="shrink-0"><VerdictBadge buy={card.verdict.buy} strength={card.verdict.strength} reason="" sell={card.reading === "sell"} size="sm" board={boardOfKind(kind)} older={card.older} passingRule={kind !== "equity" && card.verdict.buy && recordPasses(card.record)} tag="beside" wordDay={card.wordDay} /></span>
       {kind === "equity" && trustMarked({ buy: card.verdict.buy, name, close: read?.close }) ? <span className="shrink-0 rounded border border-warn/50 px-1 text-[11px] text-warn" title={TRUST_MARK_WHY} data-trust-mark="">{TRUST_MARK}</span> : null}
       <span className="shrink-0"><ReadingBadge reading={card.reading} small /></span>
       {!card.verdict.buy && card.verdict.reason ? <span className="min-w-0 truncate text-xs text-muted" title={card.verdict.reason}>{card.verdict.reason}</span> : null}
@@ -264,7 +266,7 @@ export function SignalCard({ kind, id, symbol, name, chartBars, chartSource }: {
     <div className="mt-1" data-read="rule">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="text-xs text-muted">Verdict, as at the top of the page:</span>
-        <VerdictBadge buy={card.verdict.buy} strength={card.verdict.strength} reason="" sell={card.reading === "sell"} size="sm" board={boardOfKind(kind)} older={card.older} passingRule={card.verdict.buy && ruleTested} tag="beside" />
+        <VerdictBadge buy={card.verdict.buy} strength={card.verdict.strength} reason="" sell={card.reading === "sell"} size="sm" board={boardOfKind(kind)} older={card.older} passingRule={card.verdict.buy && ruleTested} tag="beside" wordDay={card.wordDay} />
         {!card.verdict.buy && card.verdict.reason ? <span className="text-sm">{card.verdict.reason}</span> : null}
       </p>
       {trust ? <p className="mt-1 text-xs text-warn" data-trust-mark=""><span className="font-semibold">{TRUST_MARK}:</span> {TRUST_MARK_WHY}</p> : null}

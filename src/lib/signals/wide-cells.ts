@@ -6,8 +6,8 @@
 // read is wide-cells.server.ts. Tested in one-reading.test.ts.
 import { REASON_WORDS, verdictRank, type Reading, type VerdictCode } from "./asset-signal.ts";
 
-/** One Screener row's reading: [reading, rank, verdict code, day of its close, 1 when thinly traded]. */
-export type WideReading = [Reading, number, VerdictCode, string, 0 | 1];
+/** One Screener row's reading: [reading, rank, verdict code, day of its close, 1 when thinly traded, the session the word is for when it is another]. */
+export type WideReading = [Reading, number, VerdictCode, string, 0 | 1, string?];
 export type WideAnswer = { rows: Record<string, WideReading>; notRead: Record<string, string>; unavailable: string | null };
 
 /** The most symbols one page asks for at once (the widest list, All stocks under $10, holds about 2,500). */
@@ -38,11 +38,11 @@ export function wideAsk(symbols: readonly string[], have: { has(s: string): bool
 }
 
 /** The list cell the Signal column draws, the same shape signals-today.tsx keeps for the view's readings. */
-export type ReadCell = { reading: Reading; rank: number; why: string | null; day: string; code: VerdictCode; reason: string };
+export type ReadCell = { reading: Reading; rank: number; why: string | null; day: string; code: VerdictCode; reason: string; wordDay?: string };
 
 /** A Screener row as a list cell: the rank the view would give it (verdictRank), the reason words, the day it was read on. */
 export function wideCell(w: WideReading): ReadCell {
-  const [reading, rank, code, day, thin] = w;
+  const [reading, rank, code, day, thin, wordDay] = w;
   return {
     reading,
     rank: Number.isFinite(rank) ? rank : verdictRank(code, reading, 0) ?? 0,
@@ -50,6 +50,7 @@ export function wideCell(w: WideReading): ReadCell {
     day,
     code,
     reason: REASON_WORDS[code] ?? "",
+    ...(wordDay ? { wordDay } : {}),
   };
 }
 

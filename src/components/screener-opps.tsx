@@ -2,6 +2,7 @@
 // we have more stocks to identifying buying opportunities better"). Today's BUYs across every US stock the site holds,
 // ordered by how many independent readings agree (register 2026-12-20-screener3-opportunities-forward), names that
 // cannot really be traded after every one that can. Store only; rules in screener-opps.ts.
+import { WordDay } from "@/components/word-day";
 import { oneClassLine } from "@/lib/sig7/one-class";
 import { trustBandLine } from "@/lib/sig13/trust-band";
 import { PhoneList } from "@/components/ui/phone-list";
@@ -46,6 +47,7 @@ function List({ rows, onOpen, muted }: { rows: Opp[]; onOpen: (symbol: string, n
               <span className="ml-2 inline-block max-w-full truncate align-bottom text-xs text-muted">{o.name}</span>
               {o.sector && <span className="block text-[11px] text-muted">{o.sector}</span>}
               <Parts o={o} />
+              {o.wordDay ? <WordDay day={o.wordDay} /> : null}
             </span>
             <span className="text-right font-mono text-xs">
               <span className="block text-sm">{o.evidence} of 3</span>

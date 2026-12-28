@@ -28,7 +28,7 @@ export const VIEW_V = 3; // 3: tabs8-c, SPY read once when no store reaches back
 const TOP = 60;
 
 type Market = { s: string; n: string };
-type Opts = { now?: Date; markets?: readonly Market[]; force?: boolean; /** Tests: SPY's long read (default: the scan's own source). */ readBench?: BenchReader };
+type Opts = { now?: Date; markets?: readonly Market[]; force?: boolean; /** Tests: SPY's long read (default: the scan's own source). */ readBench?: BenchReader; /** Run with the finished view just before it is stored; what it does is its own (ledger.server.ts). A failure is ignored. */ beforeView?: (view: TodayView) => Promise<unknown> };
 
 /** Coins and futures, as the breakout collector stores them; notRead (tabs9): coin id -> why the rule could not read it. */
 export type AssetsStore = { day: string; at: string; rows: SignalLite[]; notRead?: Record<string, string> };
@@ -251,6 +251,7 @@ export async function collectSignalsToday(sql: Sql, opts: Opts = {}): Promise<st
     top: [...strongest("buy"), ...strongest("sell"), ...strongest("watch")],
     assets: assetsRow ? asJson<AssetsStore>(assetsRow.value) : null,
   };
+  if (opts.beforeView) await opts.beforeView(view).catch(() => null);
   await sql`insert into kv (key, value, at) values (${TODAY_KEY}, ${JSON.stringify(view)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
   // The forward record (register 2026-12-14-signals1-indicator-rule-forward): the indicator rule's own reading for every
   // stock it read, written once; the board rules have their own records.

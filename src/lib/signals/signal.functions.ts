@@ -14,15 +14,21 @@ export type StrictForCard = { days: StrictDays; kind: string | null };
 export type AssetSignalAnswer = AssetSignalLoad & { strict?: StrictForCard | null; unavailable: string | null };
 export type SignalsTodayAnswer = { view: ShownToday | null; unavailable: string | null };
 
-const kept = new Map<string, { at: number; value: AssetSignalAnswer }>();
+const kept = new Map<string, { until: number; value: AssetSignalAnswer }>();
 const KEEP_MS = 5 * 60_000;
+/** buys9: while the newest close is still being checked an answer is kept only seconds, so two pages' copies cannot differ for minutes. */
+const CHECKING_MS = 15_000;
+const keepFor = async (days: StrictDays): Promise<number> => {
+  const [{ lastClosedSession }, { finishedDay }] = await Promise.all([import("@/lib/nyse-calendar"), import("@/lib/buys6/shown")]);
+  return finishedDay(days)?.day === lastClosedSession(Date.now(), 15) ? KEEP_MS : CHECKING_MS;
+};
 
 export const loadAssetSignal = createServerFn({ method: "POST" })
   .validator((input: { kind: "equity" | "crypto" | "futures" | "fx"; id: string }) => ({ kind: input.kind, id: String(input.id ?? "").slice(0, 24) }))
   .handler(async ({ data }): Promise<AssetSignalAnswer> => {
     const key = `${data.kind}|${data.id.toUpperCase()}`;
     const hit = kept.get(key);
-    if (hit && Date.now() - hit.at < KEEP_MS) return hit.value;
+    if (hit && Date.now() < hit.until) return hit.value;
     try {
       const [{ getSql }, { assetSignalFor }] = await Promise.all([import("@/lib/db"), import("@/lib/signals/asset-signal.server")]);
       const sql = await getSql();
@@ -35,7 +41,7 @@ export const loadAssetSignal = createServerFn({ method: "POST" })
       const [load, strictPart] = await Promise.all([assetSignalFor(sql, data), strict()]);
       const value: AssetSignalAnswer = { ...load, strict: strictPart, unavailable: null };
       if (kept.size > 500) kept.clear();
-      kept.set(key, { at: Date.now(), value });
+      kept.set(key, { until: Date.now() + (strictPart ? await keepFor(strictPart.days) : KEEP_MS), value });
       return value;
     } catch (e) {
       const { COMPOSITE_ID, untested } = await import("@/lib/signals/asset-signal");
@@ -59,17 +65,17 @@ export const loadWideReadings = createServerFn({ method: "POST" })
     }
   });
 
-let today: { at: number; value: SignalsTodayAnswer } | null = null;
+let today: { until: number; value: SignalsTodayAnswer } | null = null;
 
 export const loadSignalsToday = createServerFn({ method: "GET" }).handler(async (): Promise<SignalsTodayAnswer> => {
-  if (today && Date.now() - today.at < KEEP_MS) return today.value;
+  if (today && Date.now() < today.until) return today.value;
   try {
     const [{ getSql }, { readSignalsToday }, { readStrictDays }, { shownToday }] = await Promise.all([import("@/lib/db"), import("@/lib/signals/today.server"), import("@/lib/buys6/shown.server"), import("@/lib/buys6/shown-views")]);
     const sql = await getSql();
     const [view, days] = await Promise.all([readSignalsToday(sql), readStrictDays(sql)]);
     // buys6: the stocks' codes as the pages draw them; the stored view keeps the indicator rule's own.
     const value: SignalsTodayAnswer = { view: view && shownToday(view, days), unavailable: null };
-    today = { at: Date.now(), value };
+    today = { until: Date.now() + (await keepFor(days)), value };
     return value;
   } catch (e) {
     return { view: null, unavailable: plainUnavailable(e, "The stored view could not be read.", "signal.functions.ts") };

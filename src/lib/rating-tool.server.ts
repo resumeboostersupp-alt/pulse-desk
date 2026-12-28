@@ -28,7 +28,7 @@ export async function ratingsFor(sql: Sql, symbol: string): Promise<ToolRating[]
       rating: row.in_scan ? "Signal card (stricter stock rule)" : "Every stock (stricter stock rule)",
       word: code == null ? "no reading" : buy ? `${ev!.word}${code === 2 ? " (strong)" : ""}` : "NOT A BUY",
       reason: code == null ? (row.why ?? null) : buy ? null : (REASON_WORDS[code] ?? null),
-      session: day(row.day), evidence: ev ? (ev.proven ? ev.line : strictEvidence(ev.phrase)) : null, source: "the Screener's stored row for the session (screener_rows)",
+      session: got.wordDay ?? day(row.day), evidence: ev ? (ev.proven ? ev.line : strictEvidence(ev.phrase)) : null, source: "the Screener's stored row for the session (screener_rows)",
     });
   }
   const [v] = await sql<{ not_buy: number; rank: number; tier: string; day: string; row: unknown }>`select not_buy, rank, tier, day::text as day, row from value_rows where symbol = ${symbol}`.catch(() => []);

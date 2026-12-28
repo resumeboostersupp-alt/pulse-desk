@@ -4,6 +4,7 @@
 // row with one verdict, BUY or NOT A BUY, and its reason (src/lib/value/view.ts valueVerdict). Every figure carries its
 // date and source on hover, and a missing figure says why. The score and the verdict are not tested yet: a forward
 // record is registered (2026-12-14-value1-value-score-forward) and the page says so on one small line.
+import { WordDay } from "@/components/word-day";
 import { LaggardMark } from "@/components/laggard-mark";
 import { TabLead } from "@/components/ui/tab-lead";
 import { valueLead } from "@/lib/tab-leads";
@@ -65,6 +66,7 @@ export function VerdictBadge({ v }: { v: ShownWord }) {
         {v.buy ? BUY_WORDS.word : "NOT A BUY"}
       </span>
       {quiet ? <UntestedTag /> : null}
+      {v.wordDay ? <WordDay day={v.wordDay} /> : null}
     </span>
   );
 }

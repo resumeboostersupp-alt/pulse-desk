@@ -25,7 +25,7 @@ export const INSIDER_CLUSTER = 2;
 export const OPPS_PLACEBO_SEED = 20261221;
 
 export type OppInput = {
-  symbol: string; name: string; close: number; day: string; verdict: number; liquidity: string | null; dollarVol: number | null;
+  symbol: string; name: string; close: number; day: string; verdict: number; /** buys9: the session a page's BUY word is for, when it is not `day`. Never in a record. */ wordDay?: string; liquidity: string | null; dollarVol: number | null;
   /** sig3 (2026-12-23-sig3-record-liquidity-basis): what the liquidity was read from (screener_rows.dv_basis). Record only. */
   dvBasis?: string | null;
   value: boolean; insiders: number | null; laggard: boolean; inScan: boolean; sector: string | null; reason: string | null;

@@ -1605,7 +1605,13 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     "explosive closes": async () => (await import("@/lib/explosive-closes.server")).collectExplosiveCloses(sql),
     // signals1 (2026-12-14): every scanned stock's Signal reading (the Today strip, the list columns) and the forward
     // record of 2026-12-14-signals1-indicator-rule-forward, from the store only, once per stored session. Not a grader.
-    "signals today": async () => (await import("@/lib/signals/today.server")).collectSignalsToday(sql),
+    // buys9: each $1B+ stock's shown BUY word is settled just before the view that carries its new reading is stored
+    // (buys6/shown.server.ts, one kv value, display only), instead of waiting for the next Screener call.
+    "signals today": async () => {
+      let shown = "";
+      const note = await (await import("@/lib/signals/today.server")).collectSignalsToday(sql, { beforeView: async (view) => { shown = await (await import("@/lib/buys6/shown.server")).writeStrictDay(sql, view.day, Date.now(), view); } });
+      return note + shown;
+    },
     // The Undervalued tab (value1, 2026-12-14; src/lib/value/view.server.ts): the whole list from the store (SEC copies,
     // the Dividends reader's month bars, stored closes and context tables), after the Signal card's step (its reading is the score's tilt), at most once a session and every six hours,
     // and the monthly forward record of 2026-12-14-value1-value-score-forward. No host is asked. Not a grader.

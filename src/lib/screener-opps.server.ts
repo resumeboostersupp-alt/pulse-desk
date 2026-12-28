@@ -16,11 +16,11 @@ const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as
 const page = (x: string) => x.replace(/\./g, "-");
 const num = (x: unknown): number | null => (x == null || !Number.isFinite(Number(x)) ? null : Number(x));
 
-/** Today's BUYs with their other readings. */
-export async function readOppInputs(sql: Sql, last: string): Promise<{ inputs: OppInput[]; valueAsOf: string | null; laggardAsOf: string | null }> {
+/** Today's BUYs with their other readings. `also` (buys9, the pages only): stocks read whatever their row's reading is. */
+export async function readOppInputs(sql: Sql, last: string, also: readonly string[] = []): Promise<{ inputs: OppInput[]; valueAsOf: string | null; laggardAsOf: string | null }> {
   const rows = await sql<{ symbol: string; name: string; close: number; day: string; verdict: number; liquidity: string | null; dollar_vol: number | null; dv_basis: string | null; insider_buys: number | null; in_scan: boolean; sector: string | null; reason: string | null }>`
     select symbol, name, close, day::text as day, verdict, liquidity, dollar_vol, dv_basis, insider_buys, in_scan, sector, reason from screener_rows
-    where day >= ${last}::date and verdict in (1, 2) and kind in ('stock', 'adr')`;
+    where day >= ${last}::date and (verdict in (1, 2) or symbol = any(${[...also]}::text[])) and kind in ('stock', 'adr')`;
   let value = new Set<string>();
   let valueAsOf: string | null = null;
   try {
@@ -70,11 +70,11 @@ export type OppsPage = {
 };
 /** The page: the first 100 tradable names and the first 40 that are not, in the registered order. */
 export async function opportunitiesPage(sql: Sql, now: number = Date.now()): Promise<OppsPage> {
-  const last = lastClosedSession(now, 15);
-  const got = await readOppInputs(sql, last);
-  // buys6: the page lists the shown BUYs (the stricter rule); the record below keeps its own registered input.
-  const [{ readStrictDays }, { shownBuysOf }, { emptyLine, strictNote }] = await Promise.all([import("./buys6/shown.server.ts"), import("./buys6/shown-views.ts"), import("./buys6/shown.ts")]);
-  const strict = await readStrictDays(sql);
+  // buys6: the page lists the shown BUYs (the stricter rule); the record below keeps its own registered input. buys9:
+  // until the newest close is checked the list stands on the last finished session, each word with its own date.
+  const [{ readStrictDays }, { shownBuysOf }, { emptyLine, listDay, shownNames, strictNote }] = await Promise.all([import("./buys6/shown.server.ts"), import("./buys6/shown-views.ts"), import("./buys6/shown.ts")]);
+  const strict = await readStrictDays(sql), last = listDay(strict, lastClosedSession(now, 15));
+  const got = await readOppInputs(sql, last, shownNames(strict, last).map((x) => x.symbol));
   // sig13 (2026-12-25-sig13-blank-check-trust-band): trust-band blank-check listings are not read.
   const trust = (await import("./sig13/trust-band.ts")).leaveOutTrustBand(shownBuysOf(got.inputs, strict));
   // sig7 (2026-12-24-sig7-one-class-per-company): one share class per company, the most liquid kept.
