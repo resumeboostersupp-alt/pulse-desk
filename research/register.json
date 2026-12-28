@@ -13906,6 +13906,54 @@
     "passRule": "None: descriptive.",
     "multipleTesting": "No tested part: m of the whole-register correction is unchanged. A forward entry would count as one more.",
     "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-buys13-steady-buy-noise' (descriptive record)."
+   },
+   {
+    "id": "2026-12-28-buys13-steady-buy-forward",
+    "registered": "2026-12-28",
+    "registeredAt": "2026-12-28T10:40Z",
+    "family": "buys13-2026-12-28",
+    "planItem": "buys13 brief item 3: ONE forward shadow for the steadier list, allowed because its noise needs 9.7 months for half a point (2026-12-28-buys13-steady-buy-noise, whose bar was 24). Entered alone with its test-ledger row, before the code that writes it and before any session is written.",
+    "claim": "FORWARD: the steady list (steady-v1: the older five-condition stock BUY held with SPY's own sector and size weights) beats SPY after costs over 20 NYSE sessions, its market tilt taken off.",
+    "expected": "EXPECTED ANSWER, written first: does not pass, and the last look, probably already the first, rules out half a point. About 36% of the money differs from SPY's stand-in. buys12 pulls the BUY's best parts back to 0.2 to 0.3 points over other stocks, which is about 0.1 point for the whole list, less than its cost of about 0.2. So the likeliest true figure is a little under zero.",
+    "why": "The shown BUY needs about 5 years of lists for one point and over 20 for half a point. This list asks whether the older BUY picks better stocks than the ones beside them in the same sector and size, and can answer for half a point in about ten months of lists. A clear no is worth having.",
+    "rule": "steady-v1 exactly as 2026-12-28-buys13-steady-buy-noise fixed it (src/lib/buys13/study.ts poolOf and steadyWeights). Live inputs, once a session: the Screener's stored rows of the session, kind stock (ADRs out), close $5 or more, usual dollar volume $20M or more on basis 'usual', on the $1 billion list; BUY is the stored verdict of the five-condition rule (1 or 2); the listing's value moved from the day the list was built by the stock's own closes; the site's sector label; company from the stored SEC ticker list, and only companies with a stored 10-K or 10-Q; closes from closes_daily on each of SPY's newest 253 sessions. A stock without all of them, or without a value, a company number or a report, is left out and counted. The session waits, with nothing written, while the pool is under 450 companies or the Screener's read of the session is not complete (sessionCoverage). A session is written once and never changed.",
+    "stoppedCompanies": "buys7's rule, unchanged (src/lib/buys7/accel.ts gradeCompany), with buys8's kept closes: the close at the horizon; else the new ticker's close; else the last stored close with the money held as cash while SPY runs on. Counted apart. A name left out (no price, or a rise of more than 3 times with no stored split) gives its money to the others in proportion.",
+    "outcome": "20 NYSE sessions later: the weighted return of the list, minus the list's beta (as written) times SPY's return, minus the cost. Prices only on both sides, no dividends. Cost: the share of money that changes companies between this list, its prices run on, and the list written at the horizon, times the site's 0.5% round trip; 0.22 points (the usual turnover on past dates, 44%) when no list was written that session. A session is graded once 99% of the list's money has a close at the horizon, or 3 sessions after it. Kind buys13-steady-20, each written once.",
+    "cell": "Sessions in order from the first written session (2027-01-04 or later), blocks of 20 NYSE sessions, a block counts with 5 or more graded sessions.",
+    "sequential": {
+     "version": "seq-v1",
+     "alpha": 0.025,
+     "spending": "obf",
+     "plannedRows": 25,
+     "checkpoints": [
+      {
+       "date": "2027-12-31",
+       "rows": 10
+      },
+      {
+       "date": "2028-07-31",
+       "rows": 17
+      },
+      {
+       "date": "2029-01-31"
+      }
+     ],
+     "minRows": 10,
+     "statistic": "z of the mean of consecutive 20-session blocks (row = one block with 5 or more graded sessions, companies that stopped trading included) of the steady list's return minus its beta times SPY's minus its trading cost; Newey-West lag 1 on the blocks, t to z through the Student tail with blocks - 1 df",
+     "hash": "baebe974e0a19118"
+    },
+    "passRule": "At a look, once its rows are there: z clears that look's boundary; the block mean is above 0 in both halves of the blocks; and the list is ahead of the pool itself (the same measure on SPY's stand-in, no cost on it) on average. Its stagewise p enters the whole-register Benjamini-Hochberg step (q = 0.05). Judged at 2029-01-31 at the latest.",
+    "ruledOut": "Said beside the verdict at each look, never in place of it: 'half a point every 20 sessions is ruled out' when the block mean plus 2.39 standard errors is under half a point (2.39: one-sided 2.5% shared over the 3 looks). Otherwise 'half a point is not ruled out'.",
+    "power": "With 0.57 points of noise a block: a true gain of half a point clears the last look almost surely, and 0.32 points four times in five. The bar for a single pass over the whole register (z about 3.8) needs about 27 months for half a point.",
+    "stoppedCheck": "At each look the figures are printed again with every stopped company at a total loss. Described, not part of the pass rule.",
+    "readBeforeALook": "Counts only: sessions written and graded, pool size, BUYs held, share of money that differs, beta, stopped and left-out names. No return.",
+    "data": "Store only, no outside host, no new schedule: last inside the learn5-card call of learn1-ratings.yml, and only while that call has time left; the next call the following morning tries again. Kind buys13-steady-day.",
+    "limits": "The pool is a stand-in for SPY made from the site's own list, not the fund's real holdings: its own noise against SPY was 0.35 to 0.42 points a block on past dates, included in the 0.57. Past noise can differ from the future's.",
+    "priorUse": "The list's past swing, turnover and make-up were read; its past return never was. The five-condition rule itself has been judged on past dates several times and did not pass.",
+    "beside": "2026-12-14-signals1-indicator-rule-forward records the same rule's BUYs held in equal parts. The two share their names, so a pass of both is not two pieces of evidence.",
+    "promotion": "No word, list or rating changes by this entry. The owner decides what a pass would change.",
+    "shown": "Shadow: nothing on the site changes by this entry.",
+    "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-buys13-steady-buy-forward'."
    }
   ]
 }

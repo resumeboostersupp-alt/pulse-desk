@@ -2534,6 +2534,11 @@ export const LEDGER: Record<string, LedgerSource> = {
   // buys13 (accurate BUY ratings, round 13, 2026-12-28): why a stock list takes years to judge, and one steadier list; entered before their script.
   "2026-12-28-buys13-noise-split": { file: "src/lib/buys13/ledger.ts", exportName: "buys13Split", fields: ["registerId", "lists"], name: "Descriptive: how much of a stock list's swing against SPY is market, sector, size and single stocks, and which part makes its test slow", read: async () => (await import("./buys13/ledger.ts")).splitLedger() },
   "2026-12-28-buys13-steady-buy-noise": { file: "src/lib/buys13/ledger.ts", exportName: "buys13Steady", fields: ["registerId", "noise"], name: "Descriptive: how steadily one fixed list, the older stock BUY with SPY's own sector, size and market tilts, moves beside SPY", read: async () => (await import("./buys13/ledger.ts")).steadyLedger() },
+  "2026-12-28-buys13-steady-buy-forward": { file: null, exportName: null, fields: [], name: "The steadier stock list, forward, in shadow: the older BUY held with SPY's own sector and size weights, against SPY after costs (read only at checkpoints fixed in advance)", read: async () => {
+    const { sequentialLedgerRead } = await import("./bp7/sequential-looks.ts");
+    const design = {"version":"seq-v1","alpha":0.025,"spending":"obf","plannedRows":25,"checkpoints":[{"date":"2027-12-31","rows":10},{"date":"2028-07-31","rows":17},{"date":"2029-01-31"}],"minRows":10,"statistic":"z of the mean of consecutive 20-session blocks (row = one block with 5 or more graded sessions, companies that stopped trading included) of the steady list's return minus its beta times SPY's minus its trading cost; Newey-West lag 1 on the blocks, t to z through the Student tail with blocks - 1 df","hash":"baebe974e0a19118"};
+    return sequentialLedgerRead({ id: "2026-12-28-buys13-steady-buy-forward", registered: "2026-12-28", sequential: design }, new Date().toISOString().slice(0, 10));
+  } },
 };
 
 /** A models5 range history test: one part per horizon, each with the script's own verdict. */
