@@ -242,6 +242,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  checks, at most once a UTC day: counts, dates, status words and names,
 //                                                  never a rating. It keeps its own private copy (algo13). Without
 //                                                  go=1 it asks nothing and prints the shared month's budget.
+//   /api/jobs?mode=algo13-cbb-fit[&go=1]        the college basketball curve's home edge and scale, fitted once ever on last
+//                                                  season (two calls, only after the dry reads allow it). Without go=1 it asks
+//                                                  nothing and says whether it may; afterwards it prints the kept result.
 //   /api/jobs?mode=algo4-dry                     the learning engine round 4: read only. Tonight's search with the cuts it
 //                                                  skips as repeats, closing line value v2 (Props, every stored price), which
 //                                                  contracts have no close, and the conformal intervals with their coverage on
@@ -1422,6 +1425,13 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, { cbbDry }] = await Promise.all([import("@/lib/db"), import("@/lib/bp15/cbb.server")]);
             return Response.json(await cbbDry({ sql: await getSql() }, params.get("go") === "1"), { headers: { "Cache-Control": "no-store" } });
+          }
+          if (modeArg === "algo13-cbb-fit") {
+            // algo13 (2026-12-28): last season's home edge and Elo scale, two calls once ever, none without go=1. Database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { cbbFit }] = await Promise.all([import("@/lib/db"), import("@/lib/bp15/cbb.server")]);
+            return Response.json(await cbbFit({ sql: await getSql() }, params.get("go") === "1"), { headers: { "Cache-Control": "no-store" } });
           }
           if (modeArg === "bp13-map") {
             // bp13 (2026-12-28): read only, store only. Database window only.
