@@ -15,12 +15,19 @@ export type Gate = {
   kind: "money" | "price";
   /** The first UTC day its answer can be read. */
   firstOn: string;
+  /** The day the expected count is in, when that is later than the first look. */
+  fullOn?: string;
   /** Fewest graded units it needs, and the units expected by its last date (null: nothing is being written). */
   needs: number;
   expected: number | null;
   /** Its bars: z overall and, when it has them, in each half. */
   overall: number;
   half: number | null;
+  /**
+   * How many units it takes to carry the news of one independent unit, when measured: bets that settle on the same day
+   * move together (2026-12-28-bp13-own-chance-after-fees-history: 1.1 for Weather, 2.9 for Props).
+   */
+  crowding?: number;
   /** A unit's spread when the entry states one (Brier gates). */
   sd?: number;
   why?: string;
@@ -29,10 +36,10 @@ const flags = (family: string, needs: number, expected: number | null, why?: str
 
 export const GATES = {
   weatherFlags: flags("weather", 300, null, "no row can be written: both of its forecasts are refused by the outside record's own rule (2026-12-02-outside-forward, amendment 2)"),
-  weatherOwn: { id: "2026-12-28-bp13-weather-after-fees-forward", asks: "does buying where our own temperature chance disagrees with the price pay after fees", kind: "money", firstOn: "2027-03-31", needs: 300, expected: 9000, overall: 2, half: 0 },
+  weatherOwn: { id: "2026-12-28-bp13-weather-after-fees-forward", asks: "does buying where our own temperature chance disagrees with the price pay after fees", kind: "money", firstOn: "2027-03-31", fullOn: "2027-12-31", needs: 300, expected: 9000, overall: 2, half: 0, crowding: 1.1 },
   weatherPrice: { id: "2026-12-08-sig-01-weather-prob-vs-price", asks: "is a corrected blend forecast written at 18:00 closer than the price", kind: "price", firstOn: "2027-06-30", needs: 800, expected: null, overall: 2, half: 2, why: "its 18:00 write was never built" },
   propsGate: { id: "2026-12-02-props-model-gate", asks: "is the price, pulled a little toward our model, closer than the price itself", kind: "price", firstOn: "2027-02-16", needs: 2000, expected: 2850, overall: 2, half: null, sd: 0.094 },
-  propsOwn: { id: "2026-12-28-bp13-props-after-fees-forward", asks: "does buying where our own player-prop chance disagrees with the price pay after fees", kind: "money", firstOn: "2027-02-17", needs: 300, expected: 4000, overall: 2, half: 0 },
+  propsOwn: { id: "2026-12-28-bp13-props-after-fees-forward", asks: "does buying where our own player-prop chance disagrees with the price pay after fees", kind: "money", firstOn: "2027-02-17", fullOn: "2028-02-16", needs: 300, expected: 4000, overall: 2, half: 0, crowding: 2.9 },
   sportsFlags: flags("sports", 300, 300),
   nflGame: { id: "2026-12-05-nfl-game-model-forward", asks: "is our game model closer than the market", kind: "price", firstOn: "2028-01-10", needs: 400, expected: 400, overall: 2, half: null },
   cryptoFlags: flags("crypto", 300, 300),
@@ -56,8 +63,8 @@ export type FamilyRow = {
 };
 
 export const FAMILIES_MAP: readonly FamilyRow[] = [
-  { key: "weather", name: "Weather", subject: "Weather", own: "yes: three weather models, corrected for the station", judgedAgainst: "the price every day; after fees from this round on", gates: ["weatherOwn", "weatherFlags", "weatherPrice"], blocks: "our chance trails the price; until this round it was never held to a price you could buy at, and the older after-fee gate holds no row" },
-  { key: "props", name: "Player props", subject: "Sports", own: "yes: the player's own games", judgedAgainst: "the price every day; the exam of the props gate; after fees from this round on", gates: ["propsOwn", "propsGate"], blocks: "our chance trails the price; the gate's blend moves the price too little to clear a fee even if it passes" },
+  { key: "weather", name: "Weather", subject: "Weather", own: "yes: three weather models, corrected for the station", judgedAgainst: "the price every day; after fees from this round on", gates: ["weatherOwn", "weatherFlags", "weatherPrice"], blocks: "our chance trails the price and, on the rows graded so far, lost about 4 cents a share after fees; the older after-fee gate holds no row" },
+  { key: "props", name: "Player props", subject: "Sports", own: "yes: the player's own games", judgedAgainst: "the price every day; the exam of the props gate; after fees from this round on", gates: ["propsOwn", "propsGate"], blocks: "our chance trails the price and, on the rows graded so far, broke even after fees; the gate's blend moves the price too little to clear a fee even if it passes" },
   { key: "games", name: "NFL and other games", subject: "Sports", own: "NFL winners only", judgedAgainst: "the market's chance; bookmakers' lines after fees for other games", gates: ["nflGame", "sportsFlags"], blocks: "about 270 NFL games a season; no chance of our own for other sports" },
   { key: "crypto", name: "Crypto", subject: "Crypto", own: "Bitcoin's next 15 minutes only", judgedAgainst: "Kalshi's quote; option prices after fees for daily levels", gates: ["btc15", "cryptoFlags"], blocks: "daily levels rest on another market's price, not a forecast of ours; few gaps clear the fee" },
   { key: "politics", name: "Politics", subject: "Politics", own: null, judgedAgainst: "nothing", gates: [], blocks: "no price-free chance of our own, and few races settle in a year" },
@@ -70,8 +77,9 @@ export const FAMILIES_MAP: readonly FamilyRow[] = [
 export function gatePower(g: Gate, n: number | null = g.expected): { good: number; useless: number; canPass2027: boolean } {
   if (n == null || n < g.needs) return { good: 0, useless: 0, canPass2027: false };
   const u = g.kind === "money" ? moneyUnit : brierUnit(g.sd);
-  const good = passChance(u.mean, u.sd, n, g.overall, g.half);
-  return { good, useless: passChance(0, u.sd, n, g.overall, g.half), canPass2027: good >= 0.05 && g.firstOn <= "2027-12-31" };
+  const alone = n / (g.crowding ?? 1);
+  const good = passChance(u.mean, u.sd, alone, g.overall, g.half);
+  return { good, useless: passChance(0, u.sd, alone, g.overall, g.half), canPass2027: good >= 0.05 && (g.fullOn ?? g.firstOn) <= "2027-12-31" };
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
