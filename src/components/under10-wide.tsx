@@ -9,6 +9,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadUnder10Wide, type WideLoad, type WideRow } from "@/lib/under10-wide.functions";
 import { ABOVE_SESSIONS, GROWTH_BANDS, NO_FILTERS, NO_SECTOR, RUNWAY_BANDS, passesWide, reportCell, securityKindOf, whyShort, type GrowthBand, type RunwayBand, type WideFilters } from "@/lib/under10-wide";
 import { nextReport } from "@/lib/growth-row";
+import { verdictWord } from "@/lib/rating-words";
 import { newYorkNow } from "@/lib/nyse-calendar";
 import { View } from "@/components/ui/page-views";
 import { WindowedTable } from "@/components/ui/windowed-table";
@@ -115,7 +116,7 @@ export function Under10Wide() {
           Every US common stock and ADR whose last close is under $10, with its growth card. A stock that falls under $10 joins that session; one that rises to $10 or more stays for {ABOVE_SESSIONS} sessions marked &quot;now above $10&quot;, then leaves. Press a row for the whole card.
         </p>
         <p className="mt-1 text-xs text-muted">
-          The lists in the other sub-tabs (Growing revenue, Early revenue, With good news, Price flags) are the tested lists: each has a rule written down in advance and its own forward record, and they are exactly as they were. This wider list feeds none of them. The revenue-growth reading on each row carries the badges of its history test; its {NO_LIVE_RECORD} (the live record is written only for the tested lists&apos; companies).
+          Most names here can never read {verdictWord("stocks-wide", true)}: the stock rule needs $5 a share and $20M of trading a day. The other sub-tabs (Growing revenue, Early revenue, With good news, Price flags) are the tested lists, each with its own rule and forward record. The revenue-growth reading on each row carries the badges of its history test; its {NO_LIVE_RECORD} (the live record is written only for the tested lists&apos; companies).
         </p>
         {load === undefined && <p className="mt-3 min-h-[100dvh] text-sm text-muted">Loading…</p>}
         {load === null && <p className="mt-3 text-sm text-muted">The list did not load.</p>}
@@ -229,7 +230,7 @@ export function Under10Wide() {
                   );
                 }}
               />
-              {shown.length === 0 && <p className="mt-2 text-sm text-muted">No stock on the list matches these filters.</p>}
+              {shown.length === 0 && <p className="mt-2 text-sm text-muted">{onlyBuys ? "No stock here meets the stock rule at this close." : "No stock on the list matches these filters."}</p>}
             </div>
             <SetupNote view={setupLoad.view} />
             <p className="mt-2 text-xs text-muted">
