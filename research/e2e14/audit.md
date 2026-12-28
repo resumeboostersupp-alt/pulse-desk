@@ -49,7 +49,7 @@ The same page views gave S&P, Nasdaq, crude and gold correctly.
 | Path | Before | Now |
 |---|---|---|
 | Futures list, `board=futures` and `all`, the copies kept in memory and in kv | wrong bar, unlabelled | right, or marked; kept copies are corrected when served |
-| Chart header, compare, movers and KPI tiles, breadth | took the figure | header says "since last trade"; tiles show a dash; marked rows are not counted or ranked |
+| Chart header, the Futures tab's tiles, lead line and up/down count | took the figure | header says "since last trade"; tiles show a dash; marked rows are not counted or ranked |
 | Live poll (`s=`) and the live tile | Yahoo's own last trade, so 0.00% | no base, so "–" |
 | Commodities (list, card, exports) | bar's step, sometimes a false roll join | kept settlement, else no day change and the words |
 | Futures in context and other tab extras | read a 0% as a roll | marked rows are not used as prints; day change left out with the words |
@@ -57,7 +57,7 @@ The same page views gave S&P, Nasdaq, crude and gold correctly.
 | `scripts` roll-clean direction record | reads the board | **left alone**: a registered forward record keeps its rule. Its rows will now see marked rows as about 0% |
 | Desk: movers and watchlist rows, the 10-year note tile, the prices CSV | no word | **needs patch e2e14-c**; that file is also being edited by buys6 |
 
-Alerts read stocks and coins, not futures' day changes.
+Alerts are sent for the board's signals, not for a future's day change.
 
 ### Tests
 
