@@ -77,7 +77,7 @@ test("breakout growth: an empty cell says not read yet, none filed or no year-ag
   assert.match(ui, /r\.flags\.canslim == null \? <GrowthCell x=\{r\.extras\} v=\{null\} \/>/);
 });
 
-test("undervalued: the remaining empty figures and the Signal and News mood cells carry a reason word", async () => {
+test("undervalued: the remaining empty figures and the News mood cell carry a reason word", async () => {
   const { shortWhy, CONTEXT_EMPTY } = await import("./value/view.ts");
   assert.equal(shortWhy("not used for banks and insurers"), "n/a: finance");
   assert.equal(shortWhy("no cash figure filed"), "no cash filed");
@@ -93,7 +93,6 @@ test("undervalued: the remaining empty figures and the Signal and News mood cell
   assert.equal(CONTEXT_EMPTY.signal.text, "not scored");
   assert.equal(CONTEXT_EMPTY.mood.text, "no news");
   const ui = src("components/undervalued-tab.tsx");
-  assert.match(ui, /\{CONTEXT_EMPTY\.signal\.text\}/);
   assert.match(ui, /\{CONTEXT_EMPTY\.mood\.text\}/);
   assert.doesNotMatch(ui, /<Dash why="no news record for this stock" \/>/);
 });

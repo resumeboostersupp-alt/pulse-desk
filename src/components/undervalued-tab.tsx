@@ -273,7 +273,7 @@ export function UndervaluedTab() {
         </>
       )}
       <details className="rounded-lg border border-border bg-surface p-3 text-xs" open={false}>
-        <summary className="cursor-pointer font-medium">How the value score and the value check are worked out</summary>
+        <summary className="cursor-pointer font-medium">How the value score and the verdict are worked out</summary>
         <ol className="mt-2 list-decimal space-y-1 pl-4">
           {METHOD_WORDS.map((w, i) => <li key={i}>{w}</li>)}
           <li>Value check: met when the stock is in the top fifth of the list (the same names the forward record grades), its quality passes and the indicator rule does not read Sell signal. Otherwise the first reason that applies: value trap risk, quality unclear, sell signal, not cheap enough.</li>

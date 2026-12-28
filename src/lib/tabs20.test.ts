@@ -25,13 +25,13 @@ test("verdictWord and verdictNote follow ratingWords on every board", () => {
   }
 });
 
-test("Undervalued's badge, counts and Signal column take their words from rating-words (board stocks-value)", () => {
+test("buys6: Undervalued's badge and counts take the stock BUY word every page shows from rating-words", () => {
   const ui = src("src/components/undervalued-tab.tsx");
-  assert.match(ui, /const VALUE_WORDS = ratingWords\("stocks-value", "buy"\);/);
-  assert.match(ui, /\{v\.buy \? VALUE_WORDS\.word : "NOT A BUY"\}/);
+  assert.match(ui, /const BUY_WORDS = ratingWords\("stocks-indicator", "buy"\);/);
+  assert.match(ui, /\{v\.buy \? BUY_WORDS\.word : "NOT A BUY"\}/);
   assert.doesNotMatch(ui, /\{v\.buy \? "BUY" : "NOT A BUY"\}/);
-  assert.match(ui, /verdictWord\("stocks-indicator", r\.signalVerdict\.buy\)/);
-  assert.doesNotMatch(ui, /\}>\{r\.signalVerdict\.word\}/, "the stored token is not drawn as the word");
+  // The older rule's own Signal column is gone: it could say BUY beside a stock that is not one.
+  assert.doesNotMatch(ui, /signalVerdict/);
 });
 
 test("the alerts poller's notification says what the badge says, never a plain BUY before the record passes", () => {
@@ -81,19 +81,18 @@ test("no source draws a plain BUY rating word outside rating-words.ts (the forms
 test("the surfaces the grep found now read their word from rating-words", () => {
   const want: Array<[string, RegExp]> = [
     ["src/components/bb-squeeze.tsx", /verdictWord\("stocks-indicator", isBuyCode\(c\.code\)\)/],
-    ["src/components/catalysts-tab.tsx", /verdictWord\("stocks-indicator", true\)\}\$\{verdictNote\("stocks-indicator"\)\}/],
+    ["src/components/catalysts-tab.tsx", /\{catalystCall\(r\.v\)\}/],
     ["src/components/screener-scans.tsx", /const BW = verdictWord\("stocks-wide", true\);/],
     ["src/components/price-chart.tsx", /verdictWord\(boardOfKind\(kind\), vp\.code > 0\)/],
     ["src/components/screener-every.tsx", /\["signal", `\$\{verdictWord\("stocks-wide", true\)\} first`\]/],
     ["src/components/screener-best.tsx", /verdictWord\("stocks-best", true\)/],
     ["src/components/screener-opps.tsx", /verdictWord\("stocks-opps", true\)/],
     ["src/components/signals-today.tsx", /verdictWord\("stocks-indicator", true\)\} calls, strongest first/],
-    ["src/components/desk.tsx", /every\.buyToday\.toLocaleString\("en-US"\)\} \$\{verdictWord\("stocks-wide", true\)\}/],
     ["src/lib/screener-every.ts", /\$\{verdictWord\("stocks-wide", true\)\}\$\{r\.verdict === 2/],
     ["src/lib/screener-scan.server.ts", /\$\{verdictWord\("stocks-wide", true\)\} again/],
     ["src/lib/tab-buy-line.ts", /const word = verdictWord\(board, true\);/],
     ["src/lib/nav-badges.ts", /"buy-flip": `turned \$\{verdictWord\("stocks-indicator", true\)\}`/],
-    ["src/lib/catalysts5/calendar.ts", /verdictWord\("stocks-indicator", r\.v === 1 \|\| r\.v === 2\)/],
+    ["src/lib/catalysts5/calendar.ts", /catalystCall\(r\.v\)/],
   ];
   for (const [f, re] of want) assert.match(src(f), re, f);
 });
