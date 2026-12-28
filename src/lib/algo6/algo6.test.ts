@@ -75,7 +75,7 @@ test("the idea kinds count what the test ledger says, no more", async () => {
     const s = seen.get(i.registerId) ?? { parts: 0, passed: 0 };
     seen.set(i.registerId, { parts: s.parts + i.parts, passed: s.passed + i.passed });
   }
-  for (const [id, s] of seen) assert.equal((await LEDGER[id].read()).verdict, s.passed === 0 ? "did not pass" : s.passed === s.parts ? "passed" : "passed in part", id);
+  for (const [id, s] of seen) assert.equal((await LEDGER[id].read([...by.values()])).verdict, s.passed === 0 ? "did not pass" : s.passed === s.parts ? "passed" : "passed in part", id);
   const t = kindTable();
   assert.deepEqual(t.map((k) => k.forward.judged), t.map(() => 0), "no forward test is judged yet; the round that records one adds its row and changes this line");
   const news = t.find((k) => k.kind === "new information")!;

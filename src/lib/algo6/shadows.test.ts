@@ -66,7 +66,7 @@ test("rain and wind: finished days by the run of the day before, days ahead by t
   assert.deepEqual(airOf("K", {}, TODAY), { id: "K", days: [], past: null, pastDays: 0 });
 });
 
-const kept = (over: Partial<AirKept> = {}, ...a: Parameters<typeof hourly>): AirKept => ({ rows: [airOf("KNYC", hourly(...(a.length ? a : ([0.5, 10, 270] as Parameters<typeof hourly>))), TODAY)], readAt: AT, off: null, ...over });
+const kept = (over: Partial<AirKept> = {}, mm = 0.5, mph = 10, from = 270, past = 21): AirKept => ({ rows: [airOf("KNYC", hourly(mm, mph, from, past), TODAY)], readAt: AT, off: null, ...over });
 const city = { station: "KNYC", kind: "low" as const, spread: 2, readAt: AT, voices: { n: 21, logGap: Math.log(2.5), apart: [0, 0, 0] } };
 const ladder = [{ ticker: "A", strike: { type: "less", floor: null, cap: 58 } }, { ticker: "B", strike: { type: "between", floor: 58, cap: 59 } }, { ticker: "C", strike: { type: "greater", floor: 59, cap: null } }];
 const day = { day: FOR, center: 58.5, models: [59, 57, 58], rows: ladder };
