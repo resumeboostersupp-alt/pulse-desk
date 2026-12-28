@@ -240,6 +240,13 @@ export async function runReportCard(sql: Sql, now: Date = new Date()): Promise<{
   } catch (e) {
     strict = `; strict BUY step failed: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"} (tried again on the next call)`;
   }
+  // buys8: the same lists with companies that stop trading graded at their last price (2026-12-28-buys8-strict-buy-stopped-forward).
+  let twin = "";
+  try {
+    twin = `; ${await (await import("../buys8/strict-stopped.server.ts")).runTwin(sql)}`;
+  } catch (e) {
+    twin = `; strict BUY with stopped companies step failed: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"} (tried again on the next call)`;
+  }
   // buys7: the ten fastest revenue accelerations' shadow record (2026-12-28-buys7-ten-fastest-forward-60 and -120).
   let accel = "";
   try {
@@ -247,7 +254,7 @@ export async function runReportCard(sql: Sql, now: Date = new Date()): Promise<{
   } catch (e) {
     accel = `; ten fastest accelerations step failed: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"} (tried again on the next call)`;
   }
-  return { ok: true, rows: card.rows.length, shown, note: `learn5 report card: ${card.rows.length} ratings, ${shown} with enough graded to show figures${formula}${strict}${accel}` };
+  return { ok: true, rows: card.rows.length, shown, note: `learn5 report card: ${card.rows.length} ratings, ${shown} with enough graded to show figures${formula}${strict}${twin}${accel}` };
 }
 
 export async function readReportCard(sql: Sql): Promise<ReportCard | null> {

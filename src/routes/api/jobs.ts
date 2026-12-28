@@ -60,6 +60,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 the pages show, the older rule's count beside each. Reads only.
 //   /api/jobs?mode=buys7-dry                      buys7: the ten fastest revenue accelerations the newest session's list would hold
 //                                                 (shadow test) and the counts behind it. Reads only.
+//   /api/jobs?mode=buys8-check                    buys8: the listings that left the exchanges (last close kept, stopped-on
+//                                                 day, why) and how many each stock forward record had named; counts
+//                                                 only. Reads only.
 //   /api/jobs?mode=learn2-laggards                learn2: the month's likely-laggard list (register 2026-12-20-learn2-laggard-forward,
 //                                                 frozen model src/lib/learn/laggard-model.ts) into estimates and kv
 //                                                 learn2-laggards; write window only (learn2-laggards.yml).
@@ -1079,6 +1082,14 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, { accelDry }] = await Promise.all([import("@/lib/db"), import("@/lib/buys7/accel.server")]);
             return Response.json(await accelDry(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "buys8-check") {
+            // buys8: what is kept of the listings that left the exchanges, why they left, and how many of them each stock
+            // forward record had named. Counts, no return. Reads only; inside the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { stoppedCheck }] = await Promise.all([import("@/lib/db"), import("@/lib/buys8/check.server")]);
+            return Response.json(await stoppedCheck(await getSql(), Date.now() + 40_000), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "learn2-laggard-grade" || modeArg === "learn2-laggards") {
             // learn2 stage 2: the likely-laggard list (2026-12-20-learn2-laggard-forward): grade each list 120 sessions on
