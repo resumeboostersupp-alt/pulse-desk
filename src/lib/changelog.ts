@@ -12,7 +12,7 @@ export const CHANGELOG: Release[] = [
     title: "Every stock idea we have tested, side by side: none can be said to beat SPY yet",
     changes: [
       { kind: "fix", text: "Every page that says how our stock BUY did against SPY now gives both figures: 0.26% behind in its test, and 0.48% behind over every session since December 2012." },
-      { kind: "data", text: "The test ledger now has one table of 42 stock and fund ideas we have tested. After costs, and allowing for how many we tried, none can be said to beat SPY." },
+      { kind: "data", text: "The test ledger now sums up 42 stock and fund ideas we have tested. After costs, and allowing for how many we tried, none can be said to beat SPY." },
       { kind: "model", text: "We looked for proven ideas to combine into one stronger stock call. None held up well enough, so we did not build one." },
       { kind: "data", text: "The test ledger also says how each stock call we show has done against SPY. Two swing setups are clearly behind, and none has been shown to be ahead." },
     ],
