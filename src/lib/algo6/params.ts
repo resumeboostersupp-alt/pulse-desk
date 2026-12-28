@@ -7,7 +7,7 @@
 export const algo6Params = {
   version: "algo6-v1",
   /** The register's entry count at this build (research/register.json, with algo6's entries). */
-  registerCount: 633,
+  registerCount: 640,
   /** The nightly summary's key for this slice's block (algo_nightly.summary->'algo6'). */
   summaryKey: "algo6",
 } as const;
