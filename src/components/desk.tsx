@@ -3097,7 +3097,7 @@ function Card({ title, badge, action, onAction, children }: { title: string; bad
   );
 }
 
-function QuoteRow({ symbol, name, price, change, onClick, asOf, now, stream }: { symbol: string; name: string; price: number | null; change: number | null; onClick: () => void; /** When the print is from (ms), so a Friday close does not read as today's (audit upgrade). */ asOf?: number | null; now?: number; /** A market the board does not carry: its streamed price while on screen (realtime A), in place of a dash. */ stream?: { id: string; kind: "equity" | "crypto" } | null }) {
+function QuoteRow({ symbol, name, price, change, onClick, asOf, now, stream, sinceLastTrade }: { /** Quote.sinceLastTrade: the change is not the day's (e2e14). */ sinceLastTrade?: true; symbol: string; name: string; price: number | null; change: number | null; onClick: () => void; /** When the print is from (ms), so a Friday close does not read as today's (audit upgrade). */ asOf?: number | null; now?: number; /** A market the board does not carry: its streamed price while on screen (realtime A), in place of a dash. */ stream?: { id: string; kind: "equity" | "crypto" } | null }) {
   return (
     <li>
       <button type="button" onClick={onClick} className="flex min-h-11 w-full items-center justify-between gap-3 py-1.5 text-left hover:text-primary">
@@ -3108,6 +3108,7 @@ function QuoteRow({ symbol, name, price, change, onClick, asOf, now, stream }: {
         <span className="shrink-0 text-right font-mono text-xs">
           {price ? fmt(price, price < 20 ? 4 : 2) : ""}
           {change != null && price ? <span className={`ml-2 ${change >= 0 ? "text-up" : "text-down"}`}><span aria-hidden="true" className="text-[0.75em]">{arrowOf(change)} </span>{pct(change)}</span> : null}
+          {sinceLastTrade && price ? <span className="block text-[11px] text-muted" title={SINCE_LAST_TRADE.title}>{SINCE_LAST_TRADE.text}</span> : null}
           {!price && (stream ? <NowCell id={stream.id} kind={stream.kind} /> : "–")}
           {now != null && price ? <span className="block text-[11px] text-muted" suppressHydrationWarning>{printAge(asOf, now, asOf != null && now - asOf < STREAM_LIVE_MS)}</span> : null}
         </span>
@@ -3273,6 +3274,7 @@ function Today({
                   <span className="num text-base font-semibold">{has ? fmt(item.quote!.price, item.quote!.price < 20 ? 4 : 2) : "–"}</span>
                   <span className={`num text-xs ${!has ? "text-muted" : item.quote!.change >= 0 ? "text-up" : "text-down"}`}>{has ? <><span aria-hidden="true" className="text-[0.75em]">{arrowOf(item.quote!.change)} </span>{changeText(item.quote!.id, item.quote!.price, item.quote!.change, pct)}</> : "–"}</span>
                 </span>
+                {has && item.quote!.sinceLastTrade ? <span className="block truncate text-xs text-muted" title={SINCE_LAST_TRADE.title}>{SINCE_LAST_TRADE.text}</span> : null}
                 <DaySpark symbol={item.id === "DXY" ? "DX-Y.NYB" : item.id} w={72} h={16} />
                 {with50 ? <span className="block truncate text-xs text-muted">{line50}</span> : null}
                 <span className="block truncate text-xs text-muted" suppressHydrationWarning>{age}</span>
@@ -3344,7 +3346,7 @@ function Today({
               const live = board?.find((quote) => quote.id === item.id);
               // A starred market the board does not carry streams on its own while it is on screen (realtime A).
               const stream = live ? null : item.kind === "crypto" ? { id: item.id, kind: "crypto" as const } : item.kind === "equity" ? { id: item.symbol, kind: "equity" as const } : null;
-              return <QuoteRow key={item.id} symbol={item.symbol} name={item.name} price={live?.price ?? null} change={live?.change ?? null} asOf={live?.asOf ?? null} now={now} stream={stream} onClick={() => onOpen({ ...item, price: live?.price ?? 0, change: live?.change ?? Number.NaN })} />;
+              return <QuoteRow key={item.id} symbol={item.symbol} name={item.name} price={live?.price ?? null} change={live?.change ?? null} sinceLastTrade={live?.sinceLastTrade} asOf={live?.asOf ?? null} now={now} stream={stream} onClick={() => onOpen({ ...item, price: live?.price ?? 0, change: live?.change ?? Number.NaN })} />;
             })}
           </ul>
         </Card>
@@ -3362,7 +3364,7 @@ function Today({
           {board && !moverGroups[moverKind][1].length && <p className="text-sm text-muted">No move from the current trading day yet. Stocks count only once their day has traded.</p>}
           <ul className="divide-y divide-border">
             {moverGroups[moverKind][1].map((quote) => (
-              <QuoteRow key={quote.id} symbol={quote.symbol} name={quote.name} price={quote.price} change={quote.change} asOf={quote.asOf ?? null} now={now} onClick={() => onOpen(quote)} />
+              <QuoteRow key={quote.id} symbol={quote.symbol} name={quote.name} price={quote.price} change={quote.change} sinceLastTrade={quote.sinceLastTrade} asOf={quote.asOf ?? null} now={now} onClick={() => onOpen(quote)} />
             ))}
           </ul>
         </Card>
@@ -4067,7 +4069,7 @@ function PriceBook({
     const inOrder = sort.key === "signal" ? bySignal(inSector(rows), signalKeyOf, signalCells.cells, sort.desc) : sortQuotes(inSector(rows), sort.key, sort.desc, extra);
     return [label, kind === "equity" ? usFirst(inOrder) : inOrder] as [string, Quote[]];
   });
-  const csvRows = sorted.flatMap(([, rows]) => rows).map((quote) => [quote.symbol, quote.name, extra[quote.symbol]?.sec ?? "", quote.price > 0 ? quote.price : null, quote.price > 0 ? Number(quote.change.toFixed(4)) : null, extra[quote.symbol]?.ret5 ?? null, extra[quote.symbol]?.ret20 ?? null, nextEarnings(quote.symbol) ?? "", quote.asOf ? new Date(quote.asOf).toISOString() : ""]);
+  const csvRows = sorted.flatMap(([, rows]) => rows).map((quote) => [quote.symbol, quote.name, extra[quote.symbol]?.sec ?? "", quote.price > 0 ? quote.price : null, quote.price > 0 && !quote.sinceLastTrade ? Number(quote.change.toFixed(4)) : null, extra[quote.symbol]?.ret5 ?? null, extra[quote.symbol]?.ret20 ?? null, nextEarnings(quote.symbol) ?? "", quote.asOf ? new Date(quote.asOf).toISOString() : ""]);
   const ordered: Array<[string, Quote[], number | null]> = showTrend && bySector
     ? sorted.flatMap(([, rows]) => groupAverages(rows, (quote) => quote.group?.replace(/^US stocks: /, "") ?? extra[quote.symbol]?.sec ?? "Funds and others").map((g) => [g.label, g.rows, g.avg] as [string, Quote[], number | null]))
     : grouped && byGroup

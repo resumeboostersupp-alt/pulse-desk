@@ -187,6 +187,22 @@ test("the Bureau's spent daily allowance pauses it for a day, labelled as the al
   assert.equal(data.bls!.length, 4);
 });
 
+test("e2e14: a section made by an older version of its parser is read again in the collector's turn for it, and says its version", async () => {
+  const { rereadOlderParsers } = await import("./parser-reread.server.ts");
+  resetMacroExtraForTests();
+  const store = memoryStore();
+  await collectMacroExtra(NOW, fakeDeps({}, store));
+  const kept = store.data.get("macro-extra:bls") as { pv?: number };
+  assert.equal(kept.pv, 1);
+  store.data.set("macro-extra:bls", { ...kept, pv: 0 });
+  const calls: Record<string, number> = {};
+  await collectMacroExtra(NOW + HOUR, fakeDeps(calls, store));
+  assert.equal(calls.bls, undefined, "not in another job's turn");
+  await rereadOlderParsers(() => collectMacroExtra(NOW + HOUR, fakeDeps(calls, store)));
+  assert.equal(calls.bls, 1);
+  assert.equal((store.data.get("macro-extra:bls") as { pv?: number }).pv, 1);
+});
+
 test("after a failed read the host is not asked again for two hours", async () => {
   resetMacroExtraForTests();
   const store = memoryStore();

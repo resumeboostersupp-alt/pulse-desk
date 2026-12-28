@@ -4,7 +4,7 @@
  * and down on the day, the middle (median) day move, and the biggest gain and drop. Pure, tested in kpi.test.ts.
  */
 
-export type KpiQuote = { id: string; symbol: string; name: string; price: number; change: number; asOf?: number };
+export type KpiQuote = { id: string; symbol: string; name: string; price: number; change: number; asOf?: number; /** Quote.sinceLastTrade: not a day's change, so not counted (e2e14). */ sinceLastTrade?: true };
 
 export type Breadth = {
   /** Names with a price. */
@@ -20,7 +20,7 @@ export type Breadth = {
   newest: number | null;
 };
 
-const usable = (q: KpiQuote) => Number.isFinite(q.price) && q.price > 0 && Number.isFinite(q.change);
+const usable = (q: KpiQuote) => Number.isFinite(q.price) && q.price > 0 && Number.isFinite(q.change) && !q.sinceLastTrade;
 
 /**
  * Breadth of a set of quotes. A day move past ±90% is left out of best/worst (a bad print or a split, not a move a

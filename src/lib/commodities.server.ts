@@ -151,6 +151,9 @@ export function loadCommodityPrices(deps: FeedDeps = {}): Promise<FeedView<Price
       const { sessionPrevOf } = await import("./futures-prior.ts");
       store.noteSessionPrevs([...(prints ?? new Map<string, SparkPrint>())].map(([s, p]) => [s, p.prev ? sessionPrevOf({ price: p.price, change: p.price / p.prev - 1, asOf: p.at }, now) : null] as const), now);
       await store.syncSessionPrevs(now, { db: true, ...(deps.sql ? { sqlOf: async () => deps.sql! } : {}) });
+      // e2e14: a refresh started by a page view outside the window ran no merge and measured from the bars. This read is
+      // already on the database (the kept copy lives there), so the stored closes are read with it.
+      await store.readKvSessionPrevs(now, { awake: true, ...(deps.sql ? { sqlOf: async () => deps.sql! } : {}) });
       // e2e6 (2026-12-25-e2e6-futures-rolls-kept-joined): rolls found on earlier reads are laid on again; a roll found at
       // today's newest bar is added to the kept log (written only inside the database window).
       const rollStore = await import("./e2e6/roll-log.server.ts");

@@ -307,7 +307,7 @@ const YAHOO = "query1.finance.yahoo.com";
  * Yahoo request is counted against that hour's ceiling and a batch past it is not asked (its symbols come back as
  * failed, or as the older held price).
  */
-export async function snapshotFor(symbols: string[], opts: { bases: boolean; budget?: HourBudget }): Promise<Snapshot> {
+export async function snapshotFor(symbols: string[], opts: { bases: boolean; budget?: HourBudget; origin?: string }): Promise<Snapshot> {
   const now = Date.now();
   const refused = hostRefused(YAHOO, now);
   const waits: Promise<void>[] = [];
@@ -343,6 +343,9 @@ export async function snapshotFor(symbols: string[], opts: { bases: boolean; bud
     }
     void pool(tasks, SPARK_PARALLEL);
   }
+  // e2e14: a server that has just started asks for the futures' kept settlements beside the prices. Never waited for.
+  const futures = symbols.filter((s) => s.endsWith("=F"));
+  if (futures.length) (await import("@/lib/futures-session-prev.server")).primeSessionPrevs(futures, now, { db: opts.bases, origin: opts.origin });
   await Promise.all(waits);
   const [viaAlpaca, bases] = await Promise.all([alpacaFallback(symbols, now), opts.bases ? metalBases(symbols, now) : Promise.resolve([])]);
   // Forget answers no page has asked for in a while, so the memory stays bounded.
@@ -354,7 +357,7 @@ export async function snapshotFor(symbols: string[], opts: { bases: boolean; bud
 
 /**
  * e2e2: a finished future's previous close is the kept settlement (futures-prior.ts pollFuturesBase), the base the
- * Futures board uses, not Yahoo's figure (then the same session's last trade). Notes each trading future's previous
+ * Futures board uses, not Yahoo's figure (then the same session's last trade); null while it is not known (e2e14). Notes each trading future's previous
  * close in the shared store first. `db`: whether the store may sync with kv (inside the database window only, at most
  * every ten minutes; the fast lane's GET passes false). Asks no outside host.
  */
@@ -367,7 +370,7 @@ async function withFuturesBases(quotes: SnapshotQuote[], now: number, db: boolea
     const kept = store.heldSessionPrevs();
     return quotes.map((q) => {
       const base = pollFuturesBase(q, kept, now).base;
-      return base != null && base !== q.prevClose ? { ...q, prevClose: base } : q;
+      return base !== q.prevClose ? { ...q, prevClose: base } : q;
     });
   } catch {
     return quotes;

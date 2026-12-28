@@ -8,9 +8,10 @@
 // e2e3 (owner yes 2026-12-25, item G): every coin is measured over the last 24 hours where its source allows; the board
 // row then says which (Quote.dayBasis), and that word wins. The source rule above is kept for rows written before it.
 
-export type DayBasisRow = { kind: string; venue?: string | null; feed?: string | null; dayBasis?: "rolling-24h" | "utc-day" | null };
+export type DayBasisRow = { kind: string; venue?: string | null; feed?: string | null; dayBasis?: "rolling-24h" | "utc-day" | null; sinceLastTrade?: boolean };
 
-export function dayBasis(q: DayBasisRow): "utc-day" | "rolling-24h" | "prior-close" {
+export function dayBasis(q: DayBasisRow): "utc-day" | "rolling-24h" | "prior-close" | "last-trade" {
+  if (q.sinceLastTrade) return "last-trade";
   if (q.kind !== "crypto") return "prior-close";
   if (q.dayBasis === "rolling-24h" || q.dayBasis === "utc-day") return q.dayBasis;
   if (q.venue === "kraken" || (!q.venue && q.feed)) return "utc-day";
@@ -21,6 +22,8 @@ export const DAY_BASIS_WORDS: Record<ReturnType<typeof dayBasis>, string> = {
   "utc-day": "since 00:00 UTC",
   "rolling-24h": "over the last 24 h",
   "prior-close": "from the previous session's close",
+  // A finished future whose settlement is not known yet (futures-prior.ts SINCE_LAST_TRADE).
+  "last-trade": "since the session's own last trade: the settlement before it is not known yet",
 };
 
 /**
@@ -31,6 +34,6 @@ export function basisWordsFor(rows: readonly DayBasisRow[]): string {
   const kinds = new Set(rows.map(dayBasis));
   if (kinds.size === 1) return DAY_BASIS_WORDS[[...kinds][0]];
   if (!kinds.size) return DAY_BASIS_WORDS["prior-close"];
-  const parts = (["utc-day", "rolling-24h", "prior-close"] as const).filter((k) => kinds.has(k)).map((k) => DAY_BASIS_WORDS[k].replace(/^from the /, "the "));
+  const parts = (["utc-day", "rolling-24h", "prior-close", "last-trade"] as const).filter((k) => kinds.has(k)).map((k) => DAY_BASIS_WORDS[k].replace(/^from the /, "the "));
   return `each on its own basis (${parts.join(" or ")})`;
 }

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { digestShares } from "./cheap-context.ts";
 import type { FundPeriod, Fundamentals } from "./outside/sec-facts.ts";
-import { SINCE_LAST_TRADE, sinceLastTradeOf } from "./futures-prior.ts";
+import { settleFutures, SINCE_LAST_TRADE } from "./futures-prior.ts";
 import { packVolumes } from "./bb-squeeze.server.ts";
 
 const M = 1e6;
@@ -52,11 +52,13 @@ test("Under $10 share growth: an ordinary count is read as before", () => {
   assert.equal(d.growthAsRegistered, d.growth);
 });
 
-test("futures: a due contract with no settled prior is marked 'since last trade'; settled ones and trading ones are not", () => {
-  const due = new Set(["CL=F", "MCL=F", "HO=F", "RB=F"]);
-  const settled = new Map([["CL=F", 81.513], ["MCL=F", 81.513]]);
-  assert.deepEqual([...sinceLastTradeOf(due, settled)].sort(), ["HO=F", "RB=F"]);
-  assert.equal(sinceLastTradeOf(new Set(), settled).size, 0, "a session still trading is not due");
+test("futures: a finished contract with no known settlement is marked 'since last trade'; known ones and trading ones are not", () => {
+  const at = Date.parse("2026-12-18T21:59:00Z");
+  const now = Date.parse("2026-12-20T22:00:00Z");
+  const kept = { "CL=F": { session: "2026-12-18", prev: 81.513, at } };
+  const rows = ["CL=F", "HO=F", "RB=F"].map((feed) => ({ feed, price: 80, change: -0.0027, asOf: at }));
+  assert.deepEqual(settleFutures(rows, kept, now, {}).filter((r) => r.sinceLastTrade).map((r) => r.feed), ["HO=F", "RB=F"]);
+  assert.equal(settleFutures(rows, kept, at + 60_000, {}), rows, "a session still trading is left alone");
   assert.match(SINCE_LAST_TRADE.title, /not the day's change/);
 });
 

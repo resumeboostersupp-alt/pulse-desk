@@ -9,6 +9,23 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "Fastest-growing sales: a hidden forward test starts",
+    changes: [
+      { kind: "model", text: "A new test now keeps the ten companies whose sales growth is speeding up fastest, about once a week, and will grade them against SPY over the next 60 and 120 trading days. It is hidden and changes no rating; a verdict takes years." },
+      { kind: "model", text: "In that test a company that fails or is bought is graded at its last price instead of being left out, so the result cannot look better by forgetting the losers." },
+    ],
+  },
+  {
+    date: "2026-12-28",
+    title: "Futures changes use the right previous close, and data fixes reach the site faster",
+    changes: [
+      { kind: "fix", text: "The Futures list no longer shows a wrong day change after a session ends. It is measured from the settlement kept while the contract traded, on a server's first answer too; when that settlement is not known the row says \"since last trade\"." },
+      { kind: "fix", text: "Commodities show no day change, and say why, when the settlement before the last session is not known yet." },
+      { kind: "fix", text: "When we fix how a source is read, the figures already kept from it are read again within the collector's next runs, instead of staying up for as long as a week." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "Stock BUYs now follow a stricter rule",
     changes: [
       { kind: "model", text: "Stocks are called LEANS UP only under a stricter rule: a strong uptrend near the 52-week high, $5 or more, $20M or more a day, and SPY above its 200-day average. Expect far fewer. On past dates it lost less than the old rule and still trailed SPY after costs." },

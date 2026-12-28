@@ -6,9 +6,11 @@ import { createFileRoute } from "@tanstack/react-router";
 //   ?board=all|kind the widened board's rows;
 //   ?coinbases=1    the Kraken coins' half-hourly prices of the last 26 hours (e2e13), kept by the edge for 12 hours so a
 //                   server that has just started can measure a 24-hour change without the database;
+//   ?futurebases=1  each future's settlement before its session, as kept while it traded (e2e14), kept by the edge for two
+//                   hours: what a finished future's day change is measured from on a server that has just started;
 //   ?status=1       what this server instance holds and has asked this hour, per host, against the ceilings.
-// No database on the request path of a price: quotes never touch it (coinbases reads one kv row, only inside the window
-// and only when neither the edge nor this server holds the samples), and the board's kv copy is written only inside the
+// No database on the request path of a price: quotes never touch it (coinbases and futurebases read one kv row each, only
+// inside the window and only when the edge has no copy), and the board's kv copy is written only inside the
 // collector's database window, after the answer. Answers are public and the edge keeps them 15 s (a signed-in site
 // marks them private in server/middleware/family-gate.ts, so then only the browser's own copy applies).
 const ENDPOINT = "/api/quotes";
@@ -25,6 +27,7 @@ export const Route = createFileRoute("/api/quotes")({
           s: { pattern: /^[A-Za-z0-9.^=,-]{1,520}$/, says: `up to ${lane.FAST_LANE.group} comma-separated symbols` },
           board: { pattern: /^(all|equity|crypto|futures|fx)$/, says: "all, equity, crypto, futures or fx" },
           coinbases: { pattern: /^1$/, says: "1" },
+          futurebases: { pattern: /^1$/, says: "1" },
           status: { pattern: /^1$/, says: "1" },
         });
         if (bad) return apiError(ENDPOINT, 400, "bad_query", bad);
@@ -33,6 +36,12 @@ export const Route = createFileRoute("/api/quotes")({
           const kept = await coinEdgeAnswer(Date.now());
           if (!kept) return apiError(ENDPOINT, 503, "no_day_back_prices", "No coin prices from a day ago are held just now.");
           return new Response(JSON.stringify(kept), { headers: { "content-type": "application/json", ...lane.sharedCache(COIN_EDGE_KEEP_S, 0) } });
+        }
+        if (url.searchParams.get("futurebases") === "1") {
+          const { futuresEdgeAnswer, FUTURES_EDGE_KEEP_S } = await import("@/lib/futures-session-prev.server");
+          const kept = await futuresEdgeAnswer(Date.now());
+          if (!kept) return apiError(ENDPOINT, 503, "no_settlements", "The futures' stored settlements cannot be read just now.");
+          return new Response(JSON.stringify(kept), { headers: { "content-type": "application/json", ...lane.sharedCache(FUTURES_EDGE_KEEP_S, 0) } });
         }
         const monitor = await import("@/lib/live-monitor.functions");
         if (url.searchParams.get("status") === "1") {
@@ -46,8 +55,8 @@ export const Route = createFileRoute("/api/quotes")({
           return new Response(JSON.stringify(rows), { headers: { "content-type": "application/json", ...lane.sharedCache(lane.FAST_LANE.boardMaxAgeS, lane.FAST_LANE.boardSwrS) } });
         }
         const symbols = lane.parseSymbols(url.searchParams.get("s"));
-        if (!symbols) return apiError(ENDPOINT, 400, "bad_query", `Give s: 1 to ${lane.FAST_LANE.group} comma-separated symbols, or board, coinbases=1 or status=1.`);
-        const snap = await monitor.snapshotFor(symbols, { bases: false, budget: monitor.laneBudget });
+        if (!symbols) return apiError(ENDPOINT, 400, "bad_query", `Give s: 1 to ${lane.FAST_LANE.group} comma-separated symbols, or board, coinbases=1, futurebases=1 or status=1.`);
+        const snap = await monitor.snapshotFor(symbols, { bases: false, budget: monitor.laneBudget, origin: url.origin });
         // An answer with nothing in it is not shared, so the next ask tries again rather than the edge keeping a gap.
         const shared = snap.quotes.length > 0 && !snap.failed.length;
         return new Response(JSON.stringify(snap), { headers: { "content-type": "application/json", ...(shared ? lane.sharedCache(lane.FAST_LANE.quoteMaxAgeS, lane.FAST_LANE.quoteSwrS) : { "cache-control": "no-store" }) } });

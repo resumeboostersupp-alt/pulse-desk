@@ -17,6 +17,8 @@
 //
 // Each call is fenced: a failure or a slow answer in one section never throws and never touches another section.
 
+import { parserVersion } from "./parser-versions.ts";
+import { rereadDue } from "./parser-reread.server.ts";
 import { fetchNowcastSummary, type Measure, type NowcastSummary, type SeriesKey } from "./outside/cleveland-nowcast.ts";
 import { parseBlsResponse, SERIES_IDS, summarise, type BlsMatch, type BlsPoint, type BlsSummary } from "./outside/bls.ts";
 import { lastPrints, type Print } from "./econ-calendar.ts";
@@ -467,11 +469,11 @@ const EIA_IDS: EiaSeriesId[] = ["gas", "diesel", "wti", "brent", "henryhub"];
 /** What a section's reader gives back: its figures, and the HTTP status where the request was made here. */
 type Reading<T> = { data: T | null; status?: number; limit?: boolean };
 
-type Kept = { readAt: string; data: unknown };
+type Kept = { readAt: string; data: unknown; /** The version of the parser that made it (parser-versions.ts); none = 1. */ pv?: number };
 function readKept(raw: unknown): Kept | null {
-  const v = raw as { v?: unknown; readAt?: unknown; data?: unknown } | null;
+  const v = raw as { v?: unknown; readAt?: unknown; data?: unknown; pv?: unknown } | null;
   if (!v || typeof v !== "object" || v.v !== STORE_VERSION || typeof v.readAt !== "string" || !Number.isFinite(Date.parse(v.readAt)) || v.data == null) return null;
-  return { readAt: v.readAt, data: v.data };
+  return { readAt: v.readAt, data: v.data, ...(typeof v.pv === "number" ? { pv: v.pv } : {}) };
 }
 type Pause = { until: string; why: "refused" | "limit" };
 function readPause(raw: unknown, now: number): Pause | null {
@@ -666,7 +668,11 @@ async function gather(now: number, deps: MacroExtraDeps, keptOnly = false): Prom
     let pause = host ? readPause(kv.get(pauseKey(host)), now) : null;
     const from = (state: SectionMeta["state"], readAt: string | null): SectionMeta => ({ state, readAt, pausedUntil: pause?.until ?? null, pauseWhy: pause?.why ?? null, everyMs: FRESH_MS[key] });
     const oldData = (old?.data ?? null) as SectionData[K] | null;
-    if (old && Math.abs(now - Date.parse(old.readAt)) < FRESH_MS[key]) return { data: oldData, meta: from("fresh", old.readAt) };
+    const pv = old?.pv != null ? { pv: old.pv } : {};
+    // e2e14: a copy an older version of its parser made is due early, in the collector's turn for it only (parser-reread.server.ts).
+    const triedMs = Date.parse(String((kv.get(triedKey(key)) as { at?: unknown } | null | undefined)?.at));
+    const reread = !!old && rereadDue(storeKey(key), { ...pv, at: Date.parse(old.readAt), triedAt: triedMs }, now);
+    if (old && !reread && Math.abs(now - Date.parse(old.readAt)) < FRESH_MS[key]) return { data: oldData, meta: from("fresh", old.readAt) };
     const tried = host ? (kv.get(triedKey(key)) as { at?: unknown; status?: unknown } | null) : null;
     const triedAt = typeof tried?.at === "string" ? Date.parse(tried.at) : NaN;
     const triedStatus = typeof tried?.status === "number" && Number.isFinite(tried.status) ? tried.status : null;
@@ -681,7 +687,7 @@ async function gather(now: number, deps: MacroExtraDeps, keptOnly = false): Prom
       // paused, not late, for the whole pause and not only the run that wrote it.
       const since = Date.parse(pause.until) - PAUSE_MS;
       const marked = Number((kv.get(storeKey(key)) as { pausedAt?: unknown } | null)?.pausedAt);
-      if (!keptOnly && old && host && Number.isFinite(since) && !(Number.isFinite(marked) && marked >= since)) await keep(storeKey(key), { v: STORE_VERSION, readAt: old.readAt, at: Date.parse(old.readAt), data: old.data, pausedAt: since });
+      if (!keptOnly && old && host && Number.isFinite(since) && !(Number.isFinite(marked) && marked >= since)) await keep(storeKey(key), { v: STORE_VERSION, readAt: old.readAt, at: Date.parse(old.readAt), data: old.data, ...pv, pausedAt: since });
       return { data: oldData, meta: kept() };
     }
     // A failed attempt inside the last two hours: leave the host alone and show what is kept.
@@ -696,12 +702,12 @@ async function gather(now: number, deps: MacroExtraDeps, keptOnly = false): Prom
       pause = { until: new Date(now + PAUSE_MS).toISOString(), why: got.limit ? "limit" : "refused" };
       await keep(pauseKey(host), pause);
       // tabs30: the kept copy says so too (feed-cadence.ts reads "pausedAt"), so the health page names it paused, not late.
-      if (old && got?.data == null) await keep(storeKey(key), { v: STORE_VERSION, readAt: old.readAt, at: Date.parse(old.readAt), data: old.data, pausedAt: now });
+      if (old && got?.data == null) await keep(storeKey(key), { v: STORE_VERSION, readAt: old.readAt, at: Date.parse(old.readAt), data: old.data, ...pv, pausedAt: now });
     }
     if (got?.data != null) {
       const readAt = new Date(now).toISOString();
       // tabs30: `at` (ms) is the read time the collector's warm step and the feeds health page read (feed-cadence.ts).
-      await keep(storeKey(key), { v: STORE_VERSION, readAt, at: now, data: got.data });
+      await keep(storeKey(key), { v: STORE_VERSION, readAt, at: now, pv: parserVersion(storeKey(key)), data: got.data });
       return { data: got.data, meta: from("fresh", readAt) };
     }
     return { data: oldData, meta: from(old ? "stored" : "none", old?.readAt ?? null) };

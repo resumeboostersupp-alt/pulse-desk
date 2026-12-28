@@ -12712,6 +12712,114 @@
      "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-buys6-strict-buy-shown' (descriptive record)."
     },
     {
+     "id": "2026-12-28-buys7-ten-fastest-forward-60",
+     "registered": "2026-12-28",
+     "registeredAt": "2026-12-28T03:01Z",
+     "family": "buys7-2026-12-28",
+     "planItem": "buys7 (owner 2026-12-28: \"Yes on all 4\"): the ten fastest revenue accelerations as a forward test in shadow, 60 sessions. One list serves two entries, 60 and 120 sessions, each with its own looks. Entered alone in its commit with its test-ledger rows, before the code that writes the list and before any list.",
+     "claim": "FORWARD: the ten liquid companies whose revenue growth is speeding up fastest beat SPY after costs over 60 NYSE sessions, and beat other companies as easy to trade that filed revenue on the same basis.",
+     "expected": "EXPECTED ANSWER, written first: does not pass. The past reading was chosen after looking at five side looks at four horizons, so it is flattered; ten names a date can be carried by a few; and it never cleared SPY with t of 2 even then. Most likely ahead of other companies by less than before, and not clear of SPY.",
+     "horizon": 60,
+     "why": "2026-12-27-buys2-revenue-acceleration-buy did not pass, but one of its five described side looks, the ten fastest accelerations a date, was ahead of other companies from 2019 on (60 sessions +4.2%, t 2.7; 120 sessions +7.7%, t 3.9) and of SPY without reaching t 2 (+2.9%, t 1.6; +5.4%, t 1.9). In 2013 to 2018 it was level with SPY. It was picked out after looking and priced on today's listings only, so no past date can judge it.",
+     "signal": "accel10-v1, frozen. The definition is buys2's own, unchanged (src/lib/revgrowth.ts chain, classify, features, paceOf; src/lib/learn/buys2.ts isAcceleration): a company's newest report is class ok, its revenue is up 10% or more on the same quarter a year earlier, and its yearly growth rate rose in each of the last two quarters (pace speeding up). The ten with the largest rise in the yearly growth rate in the latest quarter are named: ln(R0/R4) - ln(R1/R5), each clipped at ln 10 either way, exactly the side look's order. Ties: the lowest FNV-1a hash of symbol|session|20281228. Fewer than ten qualify: all of them are named; under 5 names the list is kept and graded but does not count in a block.",
+     "pointInTime": "Figures: the parsed copy of each company's own SEC filings the site already keeps (kv sec-fundamentals, the newest 8 quarters; 7 are needed). A filing counts only from the first session after the day it was filed: the newest quarter's filed day must be before the list's session, and the kept copy must have been read before that session's close, so neither a report nor a restatement that came out later can enter. The newest report may be at most 70 sessions old, counted from its first usable session (buys2's bound). When any of this fails, or the newest period states no revenue, or a quarter is missing inside the last 7, the company is left out and counted; an older quarter is never used in its place. A list, once written, is never changed by a later restatement.",
+     "sourceNote": "buys2's past rows came from the SEC's quarterly data sets (each figure as first filed, updated by later filings); those files arrive months late, so the forward list reads the company-facts copy instead. The formulas are the same; which tag supplies a quarter can differ for a few companies.",
+     "universe": "Stocks and ADRs on the Screener's stored session with close $5 or more, usual (median 20-session) dollar volume $20M or more on basis 'usual', and at least 252 stored closes. Blank-check companies are left out by name. One share class per company, the more traded one (sig7's rule).",
+     "cadence": "A list is due on the first closed session, and again when the newest closed session is 5 or more sessions after the last list's. Written once, only for the newest closed session; a missed one is not written late. Every 5 sessions is the grid the side look was measured on. Lists 5 sessions apart hold mostly the same names and overlap for 60 or 120 sessions, so they are never counted as separate evidence: they are averaged inside a block as long as the holding period, and only blocks are counted. Writing weekly instead of once a block removes the luck of the start day and keeps new reports in; it adds no claimed evidence.",
+     "firstSession": "No list for a session before 2026-12-28. No list until the code is live; the first is the newest closed session then. A list waits while fewer than 100 companies of the universe have an ok report, or while the session's Screener rows are not read (sessionCoverage).",
+     "base": "Up to 200 other companies of the same universe whose newest report passes the same point-in-time rule and is class ok (so revenue growth can be read on the same basis), not among the ten: the lowest FNV-1a hashes of symbol|session|20281228.",
+     "stoppedCompanies": "Fixed before the first session. Every named company is graded at the horizon session H, for the ten and the base alike, in this order. (1) A close at H: that close. (2) The ticker changed (listing_events): the new ticker's close at H. (3) No close at H: the last stored close from the list's session up to H, with the money held as cash after it while SPY runs on to H. If a reader stores a takeover price a share for the company by then, that price replaces the last close; no store holds one today, and a company being bought for cash trades close to its price. Counted apart: at H, renamed, stopped (no close stored after its last), gap (closes resume after H), bought at a stored price. The stock's own splits between the two days are multiplied out from the stored split lists, one split listed twice counted once, and counted. One case is left out, and counted: a rise of more than 3 times from one stored close to the next with no stored split, which is an unrecorded reverse split far more often than a gain. A fall of that size is graded as it stands.",
+     "stoppedCheck": "At each look the figures are printed again with every stopped company set to a total loss. This is described, not part of the pass rule: a last exchange close can flatter a bankruptcy.",
+     "grading": "A list is graded for a horizon once 90% of its names have a close at H, or 3 sessions after H; once, never changed. Return: last over first close, minus SPY's over the same sessions, minus the site's round trip by the close at the list (wl-model.ts costOf: 0.5%, 1% under $5). SPY's stored closes and the stocks' are both without dividends.",
+     "data": "Store only, no outside host, no new schedule: inside the learn5-card call of learn1-ratings.yml. Kinds buys7-accel-list (one row a list), buys7-accel-60 and buys7-accel-120 (one row a list each).",
+     "hidden": "Shadow. Nothing on any page beyond the two test-ledger rows. The job's notes and the kept card (kv buys7-accel-card) hold counts only, never a return, until a registered look is due.",
+     "alsoReported": "At a look only: hit rate of the ten and of the base, each year, how many different companies carry the result and the result without the best three, and every count above. Counts may be read before a look; returns may not.",
+     "priorUse": "2013 to 2026 is used for this rule: it was picked from buys2's side looks on those dates. No session from 2026-12-28 on has been seen.",
+     "promotion": "The shown BUY changes only by the owner's yes or a judged pass.",
+     "kill": "No other count of names, floor, age, order or source is tried on these sessions; any change is a new entry.",
+     "cell": "Lists in order from the first; block = whole 60s of NYSE sessions since the first list's session. Each graded list with 5 or more graded names gives (a) the mean net of its names over SPY and (b) that minus the base's mean net. A block's value is the mean over its lists; a block counts with at least 6 such lists (half of a full one).",
+     "sequential": {
+      "version": "seq-v1",
+      "alpha": 0.025,
+      "spending": "obf",
+      "plannedRows": 28,
+      "checkpoints": [
+       {
+        "date": "2029-12-31",
+        "rows": 10
+       },
+       {
+        "date": "2032-01-31",
+        "rows": 20
+       },
+       {
+        "date": "2034-01-31"
+       }
+      ],
+      "minRows": 10,
+      "statistic": "the smaller of two z values, each from the mean of consecutive 60-session blocks of lists (row = one block with at least 6 lists of 5 or more names, every one of them graded): (a) the ten names' mean net return over SPY, (b) that minus the other companies' mean; Newey-West lag 1 on the blocks, t to z through the Student tail with blocks - 1 df",
+      "hash": "7956ce04feea5e30"
+     },
+     "passRule": "At a look, once its rows are there: the smaller of the two z values clears that look's boundary, and both block means are above 0 in both halves of the blocks. Its stagewise p enters the whole-register Benjamini-Hochberg step (q = 0.05), the other horizon's entry counted as its own cell. Judged at 2034-01-31 at the latest.",
+     "howLong": "A verdict takes years. Four blocks a year fill, and the first look is on 2029-12-31. If the gain over SPY were as large as in the past reading, t of 2 would take about 50 separate stretches, or 12 years, so even a real gain of that size has less than an even chance of passing by the last look. An early pass needs a much larger gain.",
+     "shown": "Nothing on the site changes by this entry.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-buys7-ten-fastest-forward-60'."
+    },
+    {
+     "id": "2026-12-28-buys7-ten-fastest-forward-120",
+     "registered": "2026-12-28",
+     "registeredAt": "2026-12-28T03:01Z",
+     "family": "buys7-2026-12-28",
+     "planItem": "buys7 (owner 2026-12-28: \"Yes on all 4\"): the ten fastest revenue accelerations as a forward test in shadow, 120 sessions. One list serves two entries, 60 and 120 sessions, each with its own looks. Entered alone in its commit with its test-ledger rows, before the code that writes the list and before any list.",
+     "claim": "FORWARD: the ten liquid companies whose revenue growth is speeding up fastest beat SPY after costs over 120 NYSE sessions, and beat other companies as easy to trade that filed revenue on the same basis.",
+     "expected": "EXPECTED ANSWER, written first: does not pass. The past reading was chosen after looking at five side looks at four horizons, so it is flattered; ten names a date can be carried by a few; and it never cleared SPY with t of 2 even then. Most likely ahead of other companies by less than before, and not clear of SPY.",
+     "horizon": 120,
+     "why": "2026-12-27-buys2-revenue-acceleration-buy did not pass, but one of its five described side looks, the ten fastest accelerations a date, was ahead of other companies from 2019 on (60 sessions +4.2%, t 2.7; 120 sessions +7.7%, t 3.9) and of SPY without reaching t 2 (+2.9%, t 1.6; +5.4%, t 1.9). In 2013 to 2018 it was level with SPY. It was picked out after looking and priced on today's listings only, so no past date can judge it.",
+     "signal": "accel10-v1, frozen. The definition is buys2's own, unchanged (src/lib/revgrowth.ts chain, classify, features, paceOf; src/lib/learn/buys2.ts isAcceleration): a company's newest report is class ok, its revenue is up 10% or more on the same quarter a year earlier, and its yearly growth rate rose in each of the last two quarters (pace speeding up). The ten with the largest rise in the yearly growth rate in the latest quarter are named: ln(R0/R4) - ln(R1/R5), each clipped at ln 10 either way, exactly the side look's order. Ties: the lowest FNV-1a hash of symbol|session|20281228. Fewer than ten qualify: all of them are named; under 5 names the list is kept and graded but does not count in a block.",
+     "pointInTime": "Figures: the parsed copy of each company's own SEC filings the site already keeps (kv sec-fundamentals, the newest 8 quarters; 7 are needed). A filing counts only from the first session after the day it was filed: the newest quarter's filed day must be before the list's session, and the kept copy must have been read before that session's close, so neither a report nor a restatement that came out later can enter. The newest report may be at most 70 sessions old, counted from its first usable session (buys2's bound). When any of this fails, or the newest period states no revenue, or a quarter is missing inside the last 7, the company is left out and counted; an older quarter is never used in its place. A list, once written, is never changed by a later restatement.",
+     "sourceNote": "buys2's past rows came from the SEC's quarterly data sets (each figure as first filed, updated by later filings); those files arrive months late, so the forward list reads the company-facts copy instead. The formulas are the same; which tag supplies a quarter can differ for a few companies.",
+     "universe": "Stocks and ADRs on the Screener's stored session with close $5 or more, usual (median 20-session) dollar volume $20M or more on basis 'usual', and at least 252 stored closes. Blank-check companies are left out by name. One share class per company, the more traded one (sig7's rule).",
+     "cadence": "A list is due on the first closed session, and again when the newest closed session is 5 or more sessions after the last list's. Written once, only for the newest closed session; a missed one is not written late. Every 5 sessions is the grid the side look was measured on. Lists 5 sessions apart hold mostly the same names and overlap for 60 or 120 sessions, so they are never counted as separate evidence: they are averaged inside a block as long as the holding period, and only blocks are counted. Writing weekly instead of once a block removes the luck of the start day and keeps new reports in; it adds no claimed evidence.",
+     "firstSession": "No list for a session before 2026-12-28. No list until the code is live; the first is the newest closed session then. A list waits while fewer than 100 companies of the universe have an ok report, or while the session's Screener rows are not read (sessionCoverage).",
+     "base": "Up to 200 other companies of the same universe whose newest report passes the same point-in-time rule and is class ok (so revenue growth can be read on the same basis), not among the ten: the lowest FNV-1a hashes of symbol|session|20281228.",
+     "stoppedCompanies": "Fixed before the first session. Every named company is graded at the horizon session H, for the ten and the base alike, in this order. (1) A close at H: that close. (2) The ticker changed (listing_events): the new ticker's close at H. (3) No close at H: the last stored close from the list's session up to H, with the money held as cash after it while SPY runs on to H. If a reader stores a takeover price a share for the company by then, that price replaces the last close; no store holds one today, and a company being bought for cash trades close to its price. Counted apart: at H, renamed, stopped (no close stored after its last), gap (closes resume after H), bought at a stored price. The stock's own splits between the two days are multiplied out from the stored split lists, one split listed twice counted once, and counted. One case is left out, and counted: a rise of more than 3 times from one stored close to the next with no stored split, which is an unrecorded reverse split far more often than a gain. A fall of that size is graded as it stands.",
+     "stoppedCheck": "At each look the figures are printed again with every stopped company set to a total loss. This is described, not part of the pass rule: a last exchange close can flatter a bankruptcy.",
+     "grading": "A list is graded for a horizon once 90% of its names have a close at H, or 3 sessions after H; once, never changed. Return: last over first close, minus SPY's over the same sessions, minus the site's round trip by the close at the list (wl-model.ts costOf: 0.5%, 1% under $5). SPY's stored closes and the stocks' are both without dividends.",
+     "data": "Store only, no outside host, no new schedule: inside the learn5-card call of learn1-ratings.yml. Kinds buys7-accel-list (one row a list), buys7-accel-60 and buys7-accel-120 (one row a list each).",
+     "hidden": "Shadow. Nothing on any page beyond the two test-ledger rows. The job's notes and the kept card (kv buys7-accel-card) hold counts only, never a return, until a registered look is due.",
+     "alsoReported": "At a look only: hit rate of the ten and of the base, each year, how many different companies carry the result and the result without the best three, and every count above. Counts may be read before a look; returns may not.",
+     "priorUse": "2013 to 2026 is used for this rule: it was picked from buys2's side looks on those dates. No session from 2026-12-28 on has been seen.",
+     "promotion": "The shown BUY changes only by the owner's yes or a judged pass.",
+     "kill": "No other count of names, floor, age, order or source is tried on these sessions; any change is a new entry.",
+     "cell": "Lists in order from the first; block = whole 120s of NYSE sessions since the first list's session. Each graded list with 5 or more graded names gives (a) the mean net of its names over SPY and (b) that minus the base's mean net. A block's value is the mean over its lists; a block counts with at least 12 such lists (half of a full one).",
+     "sequential": {
+      "version": "seq-v1",
+      "alpha": 0.025,
+      "spending": "obf",
+      "plannedRows": 15,
+      "checkpoints": [
+       {
+        "date": "2031-06-30",
+        "rows": 8
+       },
+       {
+        "date": "2033-01-31",
+        "rows": 11
+       },
+       {
+        "date": "2035-01-31"
+       }
+      ],
+      "minRows": 8,
+      "statistic": "the smaller of two z values, each from the mean of consecutive 120-session blocks of lists (row = one block with at least 12 lists of 5 or more names, every one of them graded): (a) the ten names' mean net return over SPY, (b) that minus the other companies' mean; Newey-West lag 1 on the blocks, t to z through the Student tail with blocks - 1 df",
+      "hash": "86328dfb73227fdb"
+     },
+     "passRule": "At a look, once its rows are there: the smaller of the two z values clears that look's boundary, and both block means are above 0 in both halves of the blocks. Its stagewise p enters the whole-register Benjamini-Hochberg step (q = 0.05), the other horizon's entry counted as its own cell. Judged at 2035-01-31 at the latest.",
+     "howLong": "A verdict takes years. Two blocks a year fill, and the first look is on 2031-06-30. If the gain over SPY were as large as in the past reading, t of 2 would take about 18 separate stretches, or 9 years, so even a real gain of that size has less than an even chance of passing by the last look. An early pass needs a much larger gain.",
+     "shown": "Nothing on the site changes by this entry.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-buys7-ten-fastest-forward-120'."
+    },
+    {
      "id": "2026-12-28-audit29-weekly-scorecard-shown-wording",
      "registered": "2026-12-28",
      "registeredAt": "2026-12-28T04:50Z",

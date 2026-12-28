@@ -3,7 +3,7 @@
 // positions, ten years of month-ends); nothing here asks a host. Every figure is context: none is a forecast, and none
 // is used in any score.
 import { COMMODITIES, type CommodityDef, type CommodityGroup, type CotRead, type Curve, type PriceRow, type Season } from "./outside/commodities.ts";
-import type { RollJoin } from "./tab-extras.ts";
+import { D1_UNKNOWN, type RollJoin } from "./tab-extras.ts";
 
 const ok = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 const DAY = 86400_000;
@@ -48,7 +48,8 @@ export type OverviewRow = {
  * commodities4: the reason a row with a price has no day, week, month or year change, in a few words for the row.
  * The 2026-12-20 live check had cocoa's last price with every change blank and no reason. Pure.
  */
-export function emptyWhy(c: { price?: number | null; barOff?: boolean; closes?: number; d1?: number | null; w1?: number | null } | null | undefined): string | null {
+export function emptyWhy(c: { price?: number | null; barOff?: boolean; closes?: number; d1?: number | null; w1?: number | null; d1Unknown?: true } | null | undefined): string | null {
+  if (c?.d1Unknown) return D1_UNKNOWN.text;
   if (!c || !ok(c.price) || ok(c.d1) || ok(c.w1)) return null;
   if (c.barOff) return "no changes: Yahoo's daily closes are off its price";
   if ((c.closes ?? 0) < 2) return "no changes: too few daily closes";

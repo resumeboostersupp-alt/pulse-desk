@@ -34,7 +34,7 @@ export function boardKpis(kind: Quote["kind"], board: readonly Quote[] | null, o
   for (const [id, label, spark] of YARDSTICKS[kind]) {
     const q = board.find((row) => row.id === id) ?? null;
     if (!q) continue;
-    out.push({ key: id, label, value: q.price > 0 ? fmtPrice(q.price) : "–", change: q.price > 0 ? q.change : null, spark, at: q.asOf ?? null, onClick: () => onOpen(q), title: `${fundLabel(q.symbol, q.name)}: open its market page` });
+    out.push({ key: id, label, value: q.price > 0 ? fmtPrice(q.price) : "–", change: q.price > 0 && !q.sinceLastTrade ? q.change : null, spark, at: q.asOf ?? null, onClick: () => onOpen(q), title: `${fundLabel(q.symbol, q.name)}: open its market page` });
   }
   // Only rows printed in the newest session count as today's (the lead line's own 20-hour window).
   const b = breadthOf(freshQuotes(mine));
