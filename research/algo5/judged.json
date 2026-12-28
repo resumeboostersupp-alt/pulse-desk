@@ -1,0 +1,509 @@
+{
+ "inputs": 21,
+ "goForward": [
+  "Weather: model disagreement (width)",
+  "Weather: which model"
+ ],
+ "rows": [
+  {
+   "group": "Weather",
+   "input": "model disagreement (width)",
+   "asOf": "proven",
+   "n": 8368,
+   "gain": 0.010326,
+   "t": 5.23,
+   "p": 2.573222979388724e-07,
+   "ci95": [
+    0.006446,
+    0.014206
+   ],
+   "halves": [
+    0.012692,
+    0.00797
+   ],
+   "moved": 0.7856,
+   "holm": 5.40376825671632e-06,
+   "fails": [],
+   "earns": true
+  },
+  {
+   "group": "Weather",
+   "input": "which model",
+   "asOf": "proven",
+   "n": 8368,
+   "gain": 0.017665,
+   "t": 4.398,
+   "p": 1.3560378939873607e-05,
+   "ci95": [
+    0.009772,
+    0.025559
+   ],
+   "halves": [
+    0.024587,
+    0.010771
+   ],
+   "moved": 0.3564,
+   "holm": 0.00027120757879747217,
+   "fails": [],
+   "earns": true
+  },
+  {
+   "group": "Weather",
+   "input": "rain",
+   "asOf": "proven",
+   "n": 8368,
+   "gain": 0.009097,
+   "t": 3.726,
+   "p": 0.00021845530735737555,
+   "ci95": [
+    0.004299,
+    0.013895
+   ],
+   "halves": [
+    0.009606,
+    0.00859
+   ],
+   "moved": 0.2223,
+   "holm": 0.0041506508397901355,
+   "fails": [],
+   "earns": true
+  },
+  {
+   "group": "Weather",
+   "input": "wind direction",
+   "asOf": "proven",
+   "n": 8368,
+   "gain": 0.014516,
+   "t": 3.074,
+   "p": 0.002233735644733561,
+   "ci95": [
+    0.005238,
+    0.023794
+   ],
+   "halves": [
+    0.01779,
+    0.011254
+   ],
+   "moved": 0.4853,
+   "holm": 0.0402072416052041,
+   "fails": [],
+   "earns": true
+  },
+  {
+   "group": "Weather",
+   "input": "cloud",
+   "asOf": "proven",
+   "n": 8368,
+   "gain": 0.007849,
+   "t": 2.798,
+   "p": 0.005359836177867615,
+   "ci95": [
+    0.002336,
+    0.013363
+   ],
+   "halves": [
+    0.010385,
+    0.005323
+   ],
+   "moved": 0.4962,
+   "holm": 0.09111721502374946,
+   "fails": [
+    "Holm"
+   ],
+   "earns": false
+  },
+  {
+   "group": "Weather",
+   "input": "recent wetness",
+   "asOf": "proven",
+   "n": 8368,
+   "gain": 0.001837,
+   "t": 2.294,
+   "p": 0.02222507053595375,
+   "ci95": [
+    0.000264,
+    0.00341
+   ],
+   "halves": [
+    0.001463,
+    0.00221
+   ],
+   "moved": 0.0517,
+   "holm": 0.35560112857526,
+   "fails": [
+    "Holm",
+    "size"
+   ],
+   "earns": false
+  },
+  {
+   "group": "Weather",
+   "input": "pressure",
+   "asOf": "proven",
+   "n": 8368,
+   "gain": 0.002093,
+   "t": 1.936,
+   "p": 0.053418683675945294,
+   "ci95": [
+    -3.1e-05,
+    0.004218
+   ],
+   "halves": [
+    0.003608,
+    0.000584
+   ],
+   "moved": 0.1396,
+   "holm": 0.7478615714632342,
+   "fails": [
+    "Holm",
+    "size"
+   ],
+   "earns": false
+  },
+  {
+   "group": "Weather",
+   "input": "dew point",
+   "asOf": "proven",
+   "n": 8368,
+   "gain": 0.006303,
+   "t": 1.849,
+   "p": 0.06516483828207195,
+   "ci95": [
+    -0.000398,
+    0.013003
+   ],
+   "halves": [
+    0.009142,
+    0.003475
+   ],
+   "moved": 0.2917,
+   "holm": 0.8471428976669354,
+   "fails": [
+    "Holm"
+   ],
+   "earns": false
+  },
+  {
+   "group": "Props",
+   "input": "air yards",
+   "asOf": "proven",
+   "n": 9792,
+   "gain": 0.000944,
+   "t": 1.612,
+   "p": 0.12335972744015192,
+   "ci95": [
+    -0.000281,
+    0.002168
+   ],
+   "halves": [
+    0.00057,
+    0.001715
+   ],
+   "moved": 0.6255,
+   "holm": 1.0,
+   "fails": [
+    "Holm",
+    "size"
+   ],
+   "earns": false
+  },
+  {
+   "group": "Weather",
+   "input": "swing",
+   "asOf": "proven",
+   "n": 8368,
+   "gain": 0.002131,
+   "t": 1.603,
+   "p": 0.1096000985929107,
+   "ci95": [
+    -0.000481,
+    0.004742
+   ],
+   "halves": [
+    0.002596,
+    0.001667
+   ],
+   "moved": 0.1163,
+   "holm": 1.0,
+   "fails": [
+    "Holm",
+    "size"
+   ],
+   "earns": false
+  },
+  {
+   "group": "Props",
+   "input": "own quarterback out",
+   "asOf": "by schedule",
+   "n": 11706,
+   "gain": 3.4e-05,
+   "t": 0.776,
+   "p": 0.4473907880527477,
+   "ci95": [
+    -5.7e-05,
+    0.000125
+   ],
+   "halves": [
+    4.3e-05,
+    1.4e-05
+   ],
+   "moved": 0.045,
+   "holm": 1.0,
+   "fails": [
+    "Holm",
+    "size"
+   ],
+   "earns": false
+  },
+  {
+   "group": "Props",
+   "input": "opponent",
+   "asOf": "proven",
+   "n": 11706,
+   "gain": 0.000269,
+   "t": 0.692,
+   "p": 0.49755746401301143,
+   "ci95": [
+    -0.000545,
+    0.001083
+   ],
+   "halves": [
+    0.000305,
+    0.000194
+   ],
+   "moved": 0.5977,
+   "holm": 1.0,
+   "fails": [
+    "Holm",
+    "size"
+   ],
+   "earns": false
+  },
+  {
+   "group": "Weather",
+   "input": "wind speed",
+   "asOf": "proven",
+   "n": 8368,
+   "gain": -3.6e-05,
+   "t": -0.04,
+   "p": 0.9680148390305375,
+   "ci95": [
+    -0.001779,
+    0.001708
+   ],
+   "halves": [
+    0.002732,
+    -0.002793
+   ],
+   "moved": 0.059,
+   "holm": 1.0,
+   "fails": [
+    "Holm",
+    "gain in both halves",
+    "size"
+   ],
+   "earns": false
+  },
+  {
+   "group": "Props",
+   "input": "observed wind and cold (bound only)",
+   "asOf": "no",
+   "n": 11706,
+   "gain": -3.7e-05,
+   "t": -0.534,
+   "p": 0.5997982287441421,
+   "ci95": [
+    -0.000181,
+    0.000108
+   ],
+   "halves": [
+    -5.5e-05,
+    0.0
+   ],
+   "moved": 0.0802,
+   "holm": 1.0,
+   "fails": [
+    "Holm",
+    "gain in both halves",
+    "size",
+    "as-of"
+   ],
+   "earns": false
+  },
+  {
+   "group": "Props",
+   "input": "rest",
+   "asOf": "proven",
+   "n": 11706,
+   "gain": -0.000261,
+   "t": -0.616,
+   "p": 0.5449343991281116,
+   "ci95": [
+    -0.001146,
+    0.000624
+   ],
+   "halves": [
+    -0.000419,
+    7e-05
+   ],
+   "moved": 0.3279,
+   "holm": 1.0,
+   "fails": [
+    "Holm",
+    "gain in both halves",
+    "size"
+   ],
+   "earns": false
+  },
+  {
+   "group": "Props",
+   "input": "line-mates out",
+   "asOf": "by schedule",
+   "n": 11706,
+   "gain": -3.6e-05,
+   "t": -0.996,
+   "p": 0.33157482570887326,
+   "ci95": [
+    -0.000112,
+    4e-05
+   ],
+   "halves": [
+    -1e-05,
+    -9.1e-05
+   ],
+   "moved": 0.0313,
+   "holm": 1.0,
+   "fails": [
+    "Holm",
+    "gain in both halves",
+    "size"
+   ],
+   "earns": false
+  },
+  {
+   "group": "Props",
+   "input": "venue",
+   "asOf": "proven",
+   "n": 11706,
+   "gain": -0.000415,
+   "t": -1.119,
+   "p": 0.27711067734645917,
+   "ci95": [
+    -0.001192,
+    0.000361
+   ],
+   "halves": [
+    -0.000493,
+    -0.000253
+   ],
+   "moved": 0.1612,
+   "holm": 1.0,
+   "fails": [
+    "Holm",
+    "gain in both halves",
+    "size"
+   ],
+   "earns": false
+  },
+  {
+   "group": "Props",
+   "input": "opposing defenders out",
+   "asOf": "by schedule",
+   "n": 11706,
+   "gain": -9.6e-05,
+   "t": -1.389,
+   "p": 0.18097264198894764,
+   "ci95": [
+    -0.00024,
+    4.9e-05
+   ],
+   "halves": [
+    -6.1e-05,
+    -0.000167
+   ],
+   "moved": 0.1356,
+   "holm": 1.0,
+   "fails": [
+    "Holm",
+    "gain in both halves",
+    "size"
+   ],
+   "earns": false
+  },
+  {
+   "group": "Props",
+   "input": "pace",
+   "asOf": "proven",
+   "n": 11706,
+   "gain": -0.000452,
+   "t": -1.563,
+   "p": 0.13462117782149494,
+   "ci95": [
+    -0.001057,
+    0.000153
+   ],
+   "halves": [
+    -0.000518,
+    -0.000314
+   ],
+   "moved": 0.2806,
+   "holm": 1.0,
+   "fails": [
+    "Holm",
+    "gain in both halves",
+    "size"
+   ],
+   "earns": false
+  },
+  {
+   "group": "Props",
+   "input": "coaching change",
+   "asOf": "proven",
+   "n": 11706,
+   "gain": -0.000104,
+   "t": -1.694,
+   "p": 0.10663937520206089,
+   "ci95": [
+    -0.000233,
+    2.5e-05
+   ],
+   "halves": [
+    -0.000179,
+    5.2e-05
+   ],
+   "moved": 0.0114,
+   "holm": 1.0,
+   "fails": [
+    "Holm",
+    "gain in both halves",
+    "size"
+   ],
+   "earns": false
+  },
+  {
+   "group": "Props",
+   "input": "travel",
+   "asOf": "proven",
+   "n": 11706,
+   "gain": -0.000787,
+   "t": -2.368,
+   "p": 0.02865146627860648,
+   "ci95": [
+    -0.001482,
+    -9.1e-05
+   ],
+   "halves": [
+    -0.000916,
+    -0.000518
+   ],
+   "moved": 0.6649,
+   "holm": 0.42977199417909717,
+   "fails": [
+    "Holm",
+    "gain in both halves",
+    "size"
+   ],
+   "earns": false
+  }
+ ]
+}
