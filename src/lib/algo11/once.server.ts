@@ -12,7 +12,7 @@ import { algo11Params as A } from "./params.ts";
 export type OnceEntry = {
   id: string; /** one of several cells the entry judges */ part?: string; date: string; bar: OnceBar;
   counts: () => Promise<Counts>; cell: () => Promise<OnceCell>; also?: () => Promise<unknown>;
-  waits?: () => Promise<string | null>; early?: (c: Counts) => boolean;
+  waits?: () => Promise<string | null>; early?: (c: Counts) => boolean | Promise<boolean>;
 };
 export type KeptOnce = { registerId: string; part?: string; checkpoint: 0; date: string; readAt: string; bar: OnceBar; cell: OnceCell; also?: unknown };
 export type OnceRead = { registerId: string; part?: string; counts: Counts; gate: Gate; look: KeptOnce | null };
@@ -23,7 +23,7 @@ export async function readOnce(sql: Sql, list: readonly OnceEntry[], now: number
   for (const e of list) {
     if (opts.only && e.id !== opts.only) continue;
     const counts = await e.counts();
-    const come = today >= e.date || e.early?.(counts) === true;
+    const come = today >= e.date || (await e.early?.(counts)) === true;
     const wait = come ? ((await e.waits?.()) ?? null) : null;
     const open = come && wait == null;
     const gate: Gate = { checkpoint: come ? 0 : null, date: e.date, target: null, open, why: open ? "due: read once and kept" : (wait ?? `counts only until ${e.date}`) };

@@ -9,7 +9,7 @@ import type { Sql } from "../db.ts";
 import type { LateBoardGame } from "../models3/props-late.ts";
 import type { SleeperPlayer, SleeperTrend } from "../src1/parse.ts";
 import { src4Params } from "./params.ts";
-import { judgedNow, readCell, sleeperPropsPlan, verdictOf, type SleeperPair } from "./sleeper-props.ts";
+import { judgedNow, readCell, sleeperPropsPlan, verdictOf, type CellRead, type SleeperPair } from "./sleeper-props.ts";
 
 const P = src4Params.sleeperProps;
 export const SLEEPER_PROPS_KIND = P.kind;
@@ -104,5 +104,7 @@ export async function readSleeperProps(sql: Sql, now: number = Date.now()) {
   const add = readCell(pairs.filter((p) => p.list === "add"));
   const rest = readCell(pairs.filter((p) => p.list == null));
   const judged = judgedNow(drop, now);
-  return { registerId: P.registerId, version: P.version, counts: counts[0] ?? {}, leftOut: left, cells: { drop, add, rest }, judged, verdict: verdictOf(drop, judged) };
+  // algo11: before the judging point the counts only. This is a forward test; its figures were printed here at any time.
+  const shown = (c: CellRead) => (judged ? c : { n: c.n, games: c.games, days: c.days });
+  return { registerId: P.registerId, version: P.version, counts: counts[0] ?? {}, leftOut: left, cells: { drop: shown(drop), add: shown(add), rest: shown(rest) }, judged, verdict: verdictOf(drop, judged) };
 }

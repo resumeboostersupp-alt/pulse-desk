@@ -333,13 +333,18 @@ export async function gradeNflInjury(sql: Sql, now: number = Date.now()): Promis
   }
 }
 
-export async function injuryTally(sql: Sql, now: number = Date.now()): Promise<InjuryTally> {
-  const rows = await sql<{ detail: unknown; outcome: unknown; graded_at: string | null }>`select detail, outcome, graded_at::text as graded_at from estimates where kind = ${INJ_KIND}`.catch(() => []);
-  const list: GradedRow[] = rows.map((r) => {
+/** The record's rows, with who read the injury report behind each: models2's extra read before the day's first kickoff, or the usual one. */
+export async function injuryRows(sql: Sql): Promise<Array<GradedRow & { late: boolean }>> {
+  const rows = await sql<{ detail: unknown; outcome: unknown; graded_at: string | null }>`select detail, outcome, graded_at::text as graded_at from estimates where kind = ${INJ_KIND}`;
+  return rows.map((r) => {
     const d = asJson<CaseDetail>(r.detail);
-    return { week: d.week, status: d.starter.status || "–", pos: d.starter.pos, basis: d.basis, graded: r.graded_at ? asJson<Graded>(r.outcome) : null };
+    return { week: d.week, status: d.starter.status || "–", pos: d.starter.pos, basis: d.basis, graded: r.graded_at ? asJson<Graded>(r.outcome) : null, late: d.reportRead?.kind === "pre-kickoff" };
   });
-  return tally(list, now);
+}
+
+/** inj-v1's tally. algo11: without models2's rows, which its entry (2026-12-25-models2-injury-report-pre-kickoff-read) takes out of this cell. */
+export async function injuryTally(sql: Sql, now: number = Date.now()): Promise<InjuryTally> {
+  return tally((await injuryRows(sql).catch(() => [])).filter((r) => !r.late), now);
 }
 
 // ---------------------------------------------------------------- the page view

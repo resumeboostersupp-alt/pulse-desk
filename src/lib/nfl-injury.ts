@@ -697,7 +697,8 @@ export function holm(tA: number | null, tB: number | null): { a: boolean; b: boo
   return { [first]: firstPass, [second]: secondPass } as { a: boolean; b: boolean };
 }
 
-export function tally(rows: GradedRow[], now: number): InjuryTally {
+/** `min` and `due`: algo11, for models2's own cell (at least 20 cases, judged when inj-v1 is). */
+export function tally(rows: GradedRow[], now: number, opts: { min?: number; due?: boolean } = {}): InjuryTally {
   const byStatus: Record<string, number> = {};
   const notCases: Record<string, number> = {};
   let ungraded = 0;
@@ -732,11 +733,12 @@ export function tally(rows: GradedRow[], now: number): InjuryTally {
   const a = clusteredT(aVals, aWeeks);
   const b = clusteredT(bVals, bWeeks);
   const bT = b.t == null ? null : -b.t;
-  const due = aVals.length >= INJ_NEED || now >= INJ_DEADLINE;
+  const due = opts.due ?? (aVals.length >= INJ_NEED || now >= INJ_DEADLINE);
+  const min = opts.min ?? INJ_MIN;
   const h = holm(a.mean != null && a.mean > 0 ? a.t : null, b.mean != null && b.mean < 0 ? bT : null);
   const permP = aVals.length ? signFlipP(aVals, aWeeks) : null;
-  const verdictA = !due ? "running" : aVals.length < INJ_MIN ? "too few to tell" : h.a && permP != null && permP > 0.05 ? "void" : h.a ? "passed" : "did not pass";
-  const verdictB = !due ? "running" : bVals.length < INJ_MIN ? "too few to tell" : h.b ? "passed" : "did not pass";
+  const verdictA = !due ? "running" : aVals.length < min ? "too few to tell" : h.a && permP != null && permP > 0.05 ? "void" : h.a ? "passed" : "did not pass";
+  const verdictB = !due ? "running" : bVals.length < min ? "too few to tell" : h.b ? "passed" : "did not pass";
   return {
     written: rows.length, byStatus, cases, qb, notCases, ungraded, open,
     a: { n: aVals.length, agree, mean: a.mean, t: a.t, permP },
