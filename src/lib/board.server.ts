@@ -36,6 +36,7 @@ import {
 import type { RegisterEntry } from "./test-ledger.ts";
 import { signedFixed } from "./signed-text.ts";
 import { earningsWindow } from "./sig3/asof.ts";
+import { sureHalves } from "./buys13/sure.ts";
 
 export const BOARD_KEY = "board-today";
 export const ALERTS_KEY = "alerts-today";
@@ -178,15 +179,15 @@ async function passedLine(def: SignalDef): Promise<{ line: string; caveat: strin
       const n = rule ? rule.halves.reduce((a, h) => a + (h.n ?? 0), 0) : null;
       const rates = rule ? rule.halves.map((h) => `${share(h.rate)} against ${share(h.baseRate)}`).join(" and ") : "–";
       return {
-        line: `On five years of history it came before a sharp rise more often than its class in both halves (${rates}, ${n ?? "–"} flags)${rule && !rule.beatAverage ? ", but it did not beat the average return" : ""}.`,
+        line: `On five years of history it came before a sharp rise more often than its class in both halves (${rates}, ${n ?? "–"} flags; ${sureHalves(rule?.halves[0]?.z, rule?.halves[1]?.z)})${rule && !rule.beatAverage ? ", but it did not beat the average return" : ""}.`,
         caveat: r.flaws[0] ?? null,
       };
     }
     if (def.source === "cheap-arm") {
       const r = (await import("./cheap-stocks-results.ts")).cheapStocksResults;
-      const a = r.arms.find((x) => x.id === def.arg!.arm) as { first?: { rate: number; baseRate: number }; second?: { rate: number; baseRate: number } } | undefined;
+      const a = r.arms.find((x) => x.id === def.arg!.arm) as { first?: { rate: number; baseRate: number; z?: number }; second?: { rate: number; baseRate: number; z?: number } } | undefined;
       return {
-        line: `On history its flags jumped 30% within 20 sessions ${share(a?.first?.rate)} and ${share(a?.second?.rate)} of the time in the two halves, against ${share(a?.first?.baseRate)} and ${share(a?.second?.baseRate)} for any cheap stock.`,
+        line: `On history its flags jumped 30% within 20 sessions ${share(a?.first?.rate)} and ${share(a?.second?.rate)} of the time in the two halves, against ${share(a?.first?.baseRate)} and ${share(a?.second?.baseRate)} for any cheap stock (${sureHalves(a?.first?.z, a?.second?.z)}).`,
         caveat: "History is flattered by missing dead companies; the register calls the forward record the final word.",
       };
     }
@@ -194,14 +195,14 @@ async function passedLine(def: SignalDef): Promise<{ line: string; caveat: strin
       const r = (await import("./rule-sweep-results.ts")).ruleSweepResults;
       const passed = r.rules.filter((x) => x.verdict === "PASS");
       return {
-        line: `${passed.length} of ${r.rules.length} rules passed on ${r.from} to ${r.to} (both halves and the shuffles): ${passed.map((x) => `${x.id} ${x.label.toLowerCase()} (${pct(x.gap.whole, 2)} a month over the average stock)`).join("; ")}.`,
+        line: `${passed.length} of ${r.rules.length} rules passed on ${r.from} to ${r.to} (both halves and the shuffles): ${passed.map((x) => `${x.id} ${x.label.toLowerCase()} (${pct(x.gap.whole, 2)} a month over the average stock, weaker half t ${x.t.min.toFixed(1)})`).join("; ")}.`,
         caveat: "Rules that pick fallen or wild stocks are the ones a list of today's survivors flatters most.",
       };
     }
     if (def.source === "earnings-record") {
       const r = (await import("./earnings-beat-results.ts")).earningsBeatResults;
       const three = r.byK.find((x) => x.k === 3);
-      return { line: `Companies that beat in each of their last three reports beat the next forecast ${share(three?.beat)} of the time (${three?.n ?? "–"} quarters), against ${share(r.baseRate)} for every company; the gap held in both halves.`, caveat: "Beating analysts' forecast is not the same as the share price rising." };
+      return { line: `Companies that beat in each of their last three reports beat the next forecast ${share(three?.beat)} of the time (${three?.n ?? "–"} quarters), against ${share(r.baseRate)} for every company; the gap held in both halves (${sureHalves(r.halves[0]?.z, r.halves[1]?.z)}).`, caveat: "Beating analysts' forecast is not the same as the share price rising." };
     }
   } catch {
     /* a results file that cannot be read gives no line */

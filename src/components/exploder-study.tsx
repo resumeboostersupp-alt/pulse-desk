@@ -5,6 +5,7 @@ import { ExploderForward } from "@/components/exploder-forward";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 import { fmtPct, fmtSigned } from "@/components/ui/format";
+import { sureWords } from "@/lib/buys13/sure";
 
 // The study page for register entry 2026-12-02-exploder-anatomy. Every figure on it is read from
 // src/lib/exploder-results.ts; none is typed in. The only fixed values here are the registered DEFINITIONS of the
@@ -102,7 +103,7 @@ export function exploderShortAnswer(res: ExploderResults = r): string[] {
   }
   if (s && s.verdict === "PASS") {
     out.push(
-      `A score built from them on the earlier years picked stocks that ${RISE} within ${WINDOW} ${pc(s.top.explodeRate)} of the time on later years, against ${pc(s.base.explodeRate)} for any stock, and that ${FALL} ${pc(s.top.collapseRate)} of the time, against ${pc(s.base.collapseRate)}.`,
+      `A score built from them on the earlier years picked stocks that ${RISE} within ${WINDOW} ${pc(s.top.explodeRate)} of the time on later years, against ${pc(s.base.explodeRate)} for any stock (${sureWords(s.check?.z)}), and that ${FALL} ${pc(s.top.collapseRate)} of the time, against ${pc(s.base.collapseRate)}.`,
     );
     const noBetter = s.top.medianRet60 != null && s.base.medianRet60 != null && s.top.medianRet60 <= s.base.medianRet60;
     out.push(

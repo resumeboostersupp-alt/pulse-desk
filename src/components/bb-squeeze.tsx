@@ -187,7 +187,7 @@ export function BbSqueeze() {
         </p>
         <p>
           <span className="font-semibold">{record.tested ? (record.verdict === "passed" ? "Tested: passed." : `Tested: ${record.verdict}.`) : "Not tested yet."}</span>{" "}
-          {record.tested && record.verdict !== "passed" ? `On held-out years, stocks meeting this rule did worse than SPY after costs (${record.effect}, ${record.cases}), so meeting it is shown, not counted as a reason to buy.` : record.tested ? `${record.effect}, ${record.cases}.` : "Until its test passes, meeting it is shown, not counted as a reason to buy."}{" "}
+          {record.tested && record.verdict !== "passed" ? `On held-out years, stocks meeting this rule did not beat SPY after costs (${record.effect}; ${record.cases}), so meeting it is shown, not counted as a reason to buy.` : record.tested ? `${record.effect}, ${record.cases}.` : "Until its test passes, meeting it is shown, not counted as a reason to buy."}{" "}
           <TestLink id={BREAK_RULE_ID}>the test</TestLink>
         </p>
         <p>{EXPANSION_LINE} <TestLink id={BB_EXPANSION_TEST}>the test</TestLink></p>

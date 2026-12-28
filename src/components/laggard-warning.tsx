@@ -21,7 +21,7 @@ export function LaggardWarning({ symbol }: { symbol: string }) {
     <div className="mt-2 rounded border border-warn/60 px-2 py-1" data-laggard="listed" title={got.history}>
       <p className="text-xs font-semibold text-warn">{got.words}</p>
       <p className="text-[11px] text-muted">
-        On the {got.day} list ({got.names} of {got.eligible} stocks): ranked most likely to trail SPY over 120 sessions after costs (not proven). A warning, not an order. Live record: {got.record}.
+        On the {got.day} list ({got.names} of {got.eligible} stocks): ranked most likely to trail SPY over 120 sessions after costs{got.verdict === "passed" ? "" : " (not proven)"}. A warning, not an order. Live record: {got.record}.
       </p>
     </div>
   );

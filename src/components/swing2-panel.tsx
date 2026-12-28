@@ -52,7 +52,7 @@ const signed = (x: number | null | undefined, d = 2) => fmtSignedPct(x ?? null, 
 const tFmt = (t: number | null | undefined) => (t == null || !Number.isFinite(t) ? "–" : (Math.abs(t) < 0.05 ? "0.0" : t.toFixed(1)).replace("-", "−"));
 const money = (x: number) => (x >= 1e9 ? `$${(x / 1e9).toFixed(1)}B` : x >= 1e6 ? `$${(x / 1e6).toFixed(0)}M` : `$${Math.round(x / 1e3)}K`);
 const capWords = (cap: number | null) => (cap == null ? "–" : cap >= 200_000 ? "mega" : cap >= 10_000 ? "large" : cap >= 2_000 ? "mid" : "small");
-const WORDS = verdictWords(ENS.L.verdict, (ENS.L as unknown as ArmSummary).full.vsUniverse.mean);
+const WORDS = verdictWords(ENS.L.verdict, (ENS.L as unknown as ArmSummary).full.vsUniverse.mean, (ENS.L as unknown as ArmSummary).full.vsUniverse.t);
 const PASSED = ENS.L.verdict === "passed";
 const CAL = ENS.calibration as unknown as Array<{ meanP: number; rate: number; gap: number }>;
 /** What stocks the model scored like this really did on history (shown beside its own figure). */
@@ -61,7 +61,7 @@ const realized = (p: number) => realizedFor(p, CAL);
 const swingTrustKind = (forward: string): TrustKind => (PASSED ? (forward === "passed" ? "passed" : "passed-past") : "failed");
 const plainOf = (c: Cand2, forward: string) => {
   const L0 = (ENS.L as unknown as ArmSummary).full;
-  return plainSwing({ symbol: c.s, rank: c.rank, p: c.p, realized: ENS.calibrated ? null : realized(c.p), baseRate: R.data.baseRate ?? null, stop: c.stop, target: c.target, days: R2.hold, narrow: !!linesOf(c)?.narrow, kind: swingTrustKind(forward), record: swingRecord({ dates: L0.dates, net: L0.meanNet, universe: L0.meanUniverse }), testId: ENSEMBLE_ID });
+  return plainSwing({ symbol: c.s, rank: c.rank, p: c.p, realized: ENS.calibrated ? null : realized(c.p), baseRate: R.data.baseRate ?? null, stop: c.stop, target: c.target, days: R2.hold, narrow: !!linesOf(c)?.narrow, kind: swingTrustKind(forward), record: swingRecord({ dates: L0.dates, net: L0.meanNet, universe: L0.meanUniverse, t: L0.vsUniverse.t }), testId: ENSEMBLE_ID });
 };
 const HORIZON_ARMS = R.horizons.arms as unknown as Array<{ id: string; label: string; kind: string; verdict: string; passed: boolean; baseRate?: number | null; auc?: number | null; gain?: { full: { t: number | null }; halves: Array<{ t: number | null }> }; halves?: Array<{ coverage: number }>; relMse?: number | null }>;
 const horizonArm = (id: string) => HORIZON_ARMS.find((a) => a.id === id);

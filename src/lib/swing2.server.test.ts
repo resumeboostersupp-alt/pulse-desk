@@ -217,6 +217,7 @@ test("words: a ranking that has not passed history AND forward never reads as a 
     assert.match(verdictWords(h).tail, /not a list to buy/);
   }
   assert.match(verdictWords("no better than the universe", -0.006).tail, /did worse than the average stock, not better/);
+  assert.match(verdictWords("no better than the universe", -0.006, -1.9).tail, /trailed the average stock, by too little to rule out chance/);
   assert.match(verdictWords("no better than the universe", 0.001).tail, /did no better than the average stock/);
   assert.match(verdictWords("passed").head, /not a call/);
   const part = { dates: 146, meanNet: 0.004, meanUniverse: 0.001, vsUniverse: { mean: 0.003, t: 1.2 }, vsBaseline: { mean: 0.001, t: 0.4 } };

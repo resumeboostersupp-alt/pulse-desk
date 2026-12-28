@@ -8,6 +8,7 @@ import { NO_YARDSTICK } from "./config.ts";
 import { chanceWord, inHundredWords, NO_SCALE, placeOnly, scaleAgainstUsual, type Scale } from "./scale.ts";
 import { trustFor, trustOfLabel, trustOfVerdict, type Trust, type TrustKind } from "./trust.ts";
 import { dayShort, dayWords } from "./dates.ts";
+import { sureWords } from "../buys13/sure.ts";
 
 export type PlainLine = {
   says: string;
@@ -87,9 +88,9 @@ export type SwingIn = {
 
 const signedPct = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(2)}%`;
 /** The list's after-cost record on past data, without the research statistics (those stay in Detailed). */
-export function swingRecord(a: { dates: number; net: number | null; universe: number | null }): string | null {
+export function swingRecord(a: { dates: number; net: number | null; universe: number | null; t?: number | null }): string | null {
   if (!fin(a.net) || !fin(a.universe)) return null;
-  return `On ${a.dates.toLocaleString("en-US")} past dates this list made ${signedPct(a.net)} a trade after costs; the average stock made ${signedPct(a.universe)}.`;
+  return `On ${a.dates.toLocaleString("en-US")} past dates this list made ${signedPct(a.net)} a trade after costs; the average stock made ${signedPct(a.universe)}${fin(a.t) ? ` (a gap ${sureWords(a.t)})` : ""}.`;
 }
 
 export function plainSwing(r: SwingIn): PlainLine {

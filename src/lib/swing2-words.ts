@@ -19,10 +19,10 @@ export function badgeOf(history: string, forward: string): { label: string; tone
   return { label: "No edge on history", tone: "down", title: "The model's ranking did not pass its history test. Its forward record is running. Not a call that these will rise." };
 }
 
-/** The sentence pair around the record line. `diff` is the list's mean difference from the average stock on history. */
-export function verdictWords(history: string, diff: number | null = null): { head: string; tail: string } {
+/** The sentence pair around the record line. `diff` is the list's mean difference from the average stock on history, `t` its stored t. */
+export function verdictWords(history: string, diff: number | null = null, t: number | null = null): { head: string; tail: string } {
   if (history === "passed") return { head: "Held on history, not yet forward: not a call that these will rise.", tail: "It moves under \"Passed a test\" only once its forward record, written live, passes too." };
-  const why = history === "no better than the simple model" ? "it beat the average stock but not a simple close-only model" : history === "not calibrated" ? "its chances were not accurate enough" : diff != null && diff < 0 ? "its list did worse than the average stock, not better" : "its list did no better than the average stock";
+  const why = history === "no better than the simple model" ? "it beat the average stock but not a simple close-only model" : history === "not calibrated" ? "its chances were not accurate enough" : diff != null && diff < 0 ? (t != null && Math.abs(t) < 2 ? "its list trailed the average stock, by too little to rule out chance" : "its list did worse than the average stock, not better") : "its list did no better than the average stock";
   return { head: "This ranking did not pass its test: not a call that these will rise.", tail: `On history ${why}, so the chance shown is the model's estimate, not ours, and the order is a watch list with a live record, not a list to buy.` };
 }
 

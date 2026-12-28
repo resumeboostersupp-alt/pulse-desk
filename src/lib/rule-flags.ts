@@ -6,11 +6,11 @@ import { ruleSweepResults } from "./rule-sweep-results.ts";
 import type { MonthBar } from "./price-target.ts";
 import { signedFixed } from "./signed-text.ts";
 
-export type RuleFlag = { id: string; side: "buy" | "sell"; label: string; gapMonthly: number; hitRate: number; survivorProne: boolean };
+export type RuleFlag = { id: string; side: "buy" | "sell"; label: string; gapMonthly: number; hitRate: number; survivorProne: boolean; /** The weaker half's t, stored. */ t?: number | null };
 /** One price reading of the stock, in plain words, with where it sits among other stocks when the run kept cuts for it. */
 export type ReadingLine = { label: string; value: string; place: string | null };
 export type RuleFlags = { month: string; cutsMonth: string; tested: number; flags: RuleFlag[]; readings?: ReadingLine[] };
-type Sweep = { rules: readonly { id: string; verdict: string; gap: { whole: number | null }; hitRate: number | null }[]; live: { month: string; cuts: Record<string, Record<string, number>>; sectorR12: Record<string, number> } | null };
+type Sweep = { rules: readonly { id: string; verdict: string; gap: { whole: number | null }; hitRate: number | null; t?: { min: number | null } }[]; live: { month: string; cuts: Record<string, Record<string, number>>; sectorR12: Record<string, number> } | null };
 
 /** Note written AFTER the run, on reading its result: rules that pick fallen or wild stocks are the ones a file of
  *  today's survivors flatters most, because the ones that went on to fail are not in it. */
@@ -36,7 +36,7 @@ export function ruleFlags(bars: MonthBar[], sector: string | null, sweep: Sweep 
     if (!rule) continue;
     let on = false;
     try { on = rule.test(rd, sweep.live.cuts as never) === true; } catch { on = false; }
-    if (on) flags.push({ id: rule.id, side: rule.side, label: rule.label, gapMonthly: p.gap.whole ?? 0, hitRate: p.hitRate ?? 0, survivorProne: SURVIVOR_PRONE.has(rule.id) });
+    if (on) flags.push({ id: rule.id, side: rule.side, label: rule.label, gapMonthly: p.gap.whole ?? 0, hitRate: p.hitRate ?? 0, survivorProne: SURVIVOR_PRONE.has(rule.id), t: p.t?.min ?? null });
   }
   return { month: last[last.length - 1].month, cutsMonth: sweep.live.month, tested: passed.length, flags, readings: readingLines(rd, sweep.live.cuts) };
 }

@@ -26,6 +26,7 @@ import { LEVEL_TEXT } from "@/lib/freshness";
 import { SessionAsOf } from "@/components/ui/session-as-of";
 import { useShowFirst } from "@/components/ui/show-first";
 import { FIRST_ROWS } from "@/lib/show-first";
+import { sureWords } from "@/lib/buys13/sure";
 
 const NO_BEST: readonly Best[] = [];
 
@@ -163,11 +164,11 @@ export function BestBuys({ onOpen }: { onOpen: (symbol: string, name: string) =>
 function CardLine({ card }: { card: BestCard | null }) {
   if (!card || !card.written) return <>Tested forward, not yet proven: the top {BEST_TOP} tradable names are written down from the {BEST_FROM} close and graded 5, 20 and 60 sessions later against SPY after costs ({BEST_ID}).</>;
   const c = card.cells[20];
-  if (card.verdict) return <>Report card ({BEST_ID}): {card.verdict.verdict} on {card.verdict.judgedOn}, {card.verdict.cell.sessions} sessions, top {BEST_TOP} {pct(card.verdict.cell.mean)} a name over 20 sessions vs SPY after costs.</>;
+  if (card.verdict) return <>Report card ({BEST_ID}): {card.verdict.verdict} on {card.verdict.judgedOn}, {card.verdict.cell.sessions} sessions, top {BEST_TOP} {pct(card.verdict.cell.mean)} a name over 20 sessions vs SPY after costs ({sureWords(card.verdict.cell.t)}).</>;
   return (
     <>
       Tested forward, not yet proven ({BEST_ID}, judged at 20 sessions by {BEST_JUDGE_ON} or 60 graded sessions): {n(card.written)} session{card.written === 1 ? "" : "s"} written;{" "}
-      {c.sessions < RECORD_SHOW_MIN ? `${c.sessions} graded at 20 sessions, too few graded yet.` : `${c.sessions} graded, ${c.hitRate != null ? `${Math.round(c.hitRate * 100)}% of names beat SPY, ` : ""}${pct(c.mean)} a name after costs${c.placebo != null ? ` (10 drawn at random from the same BUYs: ${pct(c.placebo)})` : ""}.`}
+      {c.sessions < RECORD_SHOW_MIN ? `${c.sessions} graded at 20 sessions, too few graded yet.` : `${c.sessions} graded, ${c.hitRate != null ? `${Math.round(c.hitRate * 100)}% of names beat SPY, ` : ""}${pct(c.mean)} a name vs SPY after costs (${sureWords(c.t)})${c.placebo != null ? ` (10 drawn at random from the same BUYs: ${pct(c.placebo)})` : ""}.`}
     </>
   );
 }

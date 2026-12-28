@@ -265,6 +265,7 @@ import { FEED_HOLD_MS, feedHold } from "@/lib/feed-hold";
 import { sharedPoller } from "@/lib/visible-poll";
 import { useFundPrices } from "@/lib/use-fund-prices";
 import { roomToLevel } from "@/lib/portfolio-readings";
+import { sureHalves } from "@/lib/buys13/sure";
 
 /** tabs11: the 34 world stock indexes are read by their own collector step ("signals world"); until an index's first reading is stored (or when its reason is missing), the cell says so instead of a bare dash. */
 const WORLD_INDEX_NOT_READ = "No stored reading yet: the world-index step reads each index once a session after the close. Its market page reads the rule from the chart's own daily closes.";
@@ -5143,7 +5144,7 @@ function PlaysPage({ result, onOpen, failed = false }: { result: PlaysResult | n
               <div className="rounded-xl border border-border bg-bg px-4 py-3">
                 <p className="text-xs uppercase tracking-wider text-muted">Why they are here</p>
                 <p className="mt-1 font-mono text-2xl text-primary">{Math.round(lead.winMonths * 100)}%</p>
-                <p className="text-xs text-muted">of {lead.months} months, the past year's top tenth beat the average stock, by {pc(pooled(lead))} a month.</p>
+                <p className="text-xs text-muted">of {lead.months} months, the past year's top tenth beat the average stock, by {pc(pooled(lead))} a month ({sureHalves(lead.first.t, lead.second.t)}).</p>
               </div>
               <div className="rounded-xl border border-border bg-bg px-4 py-3">
                 <p className="text-xs uppercase tracking-wider text-muted">How sure</p>
