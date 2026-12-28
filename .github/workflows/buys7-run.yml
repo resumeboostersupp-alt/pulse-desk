@@ -1,0 +1,27 @@
+name: buys7 kept report counts
+
+# buys7: read-only. How many companies' own filing figures the site keeps now, from its existing count route
+# (/api/collect?only=audit1&family=e2e4&step=ttm-corpus), inside the database window. Prints counts only.
+on:
+  push:
+    branches: ["builder/buys7-run"]
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          bash scripts/wait-db-window.sh 0 5
+          off=0
+          for i in 1 2 3 4 5; do
+            code=$(curl -sS -o out.json -w "%{http_code}" --max-time 90 -H "Authorization: Bearer $CRON_SECRET" "https://pulse-desk-kappa-two.vercel.app/api/collect?only=audit1&family=e2e4&step=ttm-corpus&offset=$off&limit=2000" || echo 000)
+            echo "offset $off HTTP $code"
+            jq -c '[.. | objects | select(has("fourQuarters"))][0] | {read, offset, next, fourQuarters, sameYear}' out.json || echo "::warning::no counts in the answer"
+            off=$(jq -r '[.. | objects | select(has("fourQuarters"))][0].next // empty' out.json 2>/dev/null || true)
+            [ -n "$off" ] || break
+          done
