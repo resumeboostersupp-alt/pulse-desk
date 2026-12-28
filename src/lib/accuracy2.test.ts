@@ -104,10 +104,10 @@ test("a kept close is only taken while its session trades, from a fresh print, a
   assert.equal(settleFutures(trading, { "X=F": e }, FRI_AT + 60_000, {}), trading);
 });
 
-test("merging: the later session wins, within a session the first read, entries over six days old dropped", () => {
+test("merging: the later session wins, within a session the latest read (audit29), entries over six days old dropped", () => {
   const now = SUN_READ;
-  const a: SessionPrevs = { "GC=F": { session: "2026-12-18", prev: 3734.7, at: FRI_AT - 3_600_000 }, "OLD=F": { session: "2026-12-10", prev: 1, at: FRI_AT - 8 * DAY } };
-  const b: SessionPrevs = { "GC=F": { session: "2026-12-18", prev: 3700, at: FRI_AT }, "CL=F": { session: "2026-12-17", prev: 81.5, at: FRI_AT - DAY } };
+  const a: SessionPrevs = { "GC=F": { session: "2026-12-18", prev: 3700, at: FRI_AT - 3_600_000 }, "OLD=F": { session: "2026-12-10", prev: 1, at: FRI_AT - 8 * DAY } };
+  const b: SessionPrevs = { "GC=F": { session: "2026-12-18", prev: 3734.7, at: FRI_AT }, "CL=F": { session: "2026-12-17", prev: 81.5, at: FRI_AT - DAY } };
   const c: SessionPrevs = { "CL=F": { session: "2026-12-18", prev: 80.907, at: FRI_AT } };
   const m = mergeSessionPrevs(mergeSessionPrevs(a, b, now), c, now);
   assert.equal(m["GC=F"].prev, 3734.7);
