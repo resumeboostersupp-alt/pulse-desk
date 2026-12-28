@@ -2447,6 +2447,9 @@ export const LEDGER: Record<string, LedgerSource> = {
     const design = {"version":"seq-v1","alpha":0.025,"spending":"obf","plannedRows":15,"checkpoints":[{"date":"2031-06-30","rows":8},{"date":"2033-01-31","rows":11},{"date":"2035-01-31"}],"minRows":8,"statistic":"the smaller of two z values, each from the mean of consecutive 120-session blocks of lists (row = one block with at least 12 lists of 5 or more names, every one of them graded): (a) the ten names' mean net return over SPY, (b) that minus the other companies' mean; Newey-West lag 1 on the blocks, t to z through the Student tail with blocks - 1 df","hash":"86328dfb73227fdb"};
     return sequentialLedgerRead({ id: "2026-12-28-buys7-ten-fastest-forward-120", registered: "2026-12-28", sequential: design }, new Date().toISOString().slice(0, 10));
   } },
+  // bp12 (beat the price, round 12): the Climate line's 30 rows, and the bulletin blocks of Denver and Philadelphia.
+  "2026-12-28-bp12-climate-gap-trace": { file: null, exportName: null, fields: [], name: "Descriptive: why the Climate line trails the price on its 30 graded rows, each traced to its cause (no pass or fail)", read: async () => ({ registerId: "2026-12-28-bp12-climate-gap-trace", verdict: "descriptive record" as const, said: "Descriptive only; the traced rows are in research/bp12." }) },
+  "2026-12-28-bp12-nbm-denver-philadelphia-input": { file: null, exportName: null, fields: [], name: "Amendment: the blend-centred Weather challenger reads Denver's and Philadelphia's bulletin blocks from the research copy the site already keeps", read: async () => ({ registerId: "2026-12-28-bp12-nbm-denver-philadelphia-input", verdict: "descriptive record" as const, said: "Amendment of an input, forward only; the amended test keeps its own verdict and dates." }) },
 };
 
 /** A models5 range history test: one part per horizon, each with the script's own verdict. */
