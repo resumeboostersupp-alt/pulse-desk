@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "An independent recheck of the stock BUYs, futures and the weekly scorecard",
+    changes: [
+      { kind: "fix", text: "A finished futures day is measured from the contract it ended on. When a symbol changed contract mid-session, the change could use the other contract's settlement." },
+      { kind: "model", text: "Weekly progress names a side only with 5 graded days and a stronger result for that many days. 3 of its 6 one-sided weeks now say \"too few to read\"." },
+      { kind: "fix", text: "A stock that reads LEANS UP no longer shows the older rule's past hit rate. The research view now lists how the stricter rule did: it trailed SPY." },
+      { kind: "fix", text: "The Under $10 list says why most of its names can never read LEANS UP: the rule needs $5 a share and $20M of trading a day." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "Companies that stop trading are now kept, with their last prices and why they left",
     changes: [
       { kind: "data", text: "When a stock, ADR or fund leaves the US exchanges, the site now keeps its last prices, the day it stopped trading and, where a stored company filing says, why it left. Before, a new company taking over the ticker could replace them." },
