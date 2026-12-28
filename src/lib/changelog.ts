@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "Our algorithm learns from new weather information, and watches the stock BUYs every night",
+    changes: [
+      { kind: "model", text: "The learning engine tested 21 inputs our Props and Weather chances do not use. Four Weather inputs helped on past station readings; none of the 11 Props inputs did." },
+      { kind: "model", text: "Two new Weather test versions are now recorded in the background: one is less sure when the forecast models disagree, the other weighs which model stands apart. The chances shown do not change." },
+      { kind: "model", text: "Each night the engine now checks which stored input might explain where our chances miss, and says so when none does." },
+      { kind: "model", text: "The engine now also watches the seven stock BUY records every night and flags one that stops writing." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "An independent recheck of the stock BUYs, futures and the weekly scorecard",
     changes: [
       { kind: "fix", text: "A finished futures day is measured from the contract it ended on. When a symbol changed contract mid-session, the change could use the other contract's settlement." },
