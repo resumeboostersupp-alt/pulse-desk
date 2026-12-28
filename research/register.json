@@ -14149,6 +14149,22 @@
     "passRule": "None of its own: an input amendment.",
     "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
     "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-src21-role-news-source-stop-amendment' (descriptive record)."
-   }
+   },
+    {
+      "id": "2026-12-28-src21-federal-register-source-amendment",
+      "registered": "2026-12-28",
+      "registeredAt": "2026-12-28T15:25Z",
+      "family": "src21-2026-12-28",
+      "planItem": "src21 (sources, round 21): the owner said yes on 2026-12-28 to stop reading federalregister.gov, which showed a bot check to a builder, and to add permitted replacements. The same documents are published by the US Government Publishing Office at api.govinfo.gov, which this site already reads with its own key. The stopped source fed a running forward test, so its replacement is entered here, alone in its commit with its test-ledger row, before the code.",
+      "amends": "2026-12-07-news-press-events-forward (its data path only: which source brings Federal Register documents into the stored news). Nothing else in the entry.",
+      "why": "The entry reads every stored item of the press and regulator groups. Federal Register documents were one of them until the stop. GovInfo is the publisher's own copy of the same daily issue and is in the public domain.",
+      "seenBefore": "The entry and the code of the two readers. No row, grade, return or count of the forward record was read for this amendment.",
+      "rule": "From the first deployed build of the stop no document comes from federalregister.gov. Once mode=src21-news-on is called, after a clean dry read, each new Federal Register issue read from GovInfo gives the news store the documents the old source would have kept: a document that names a listed company by the same tagging rules, or a rule or proposed rule of the same list of market agencies. They carry the source name govinfo-fr, the regulator group, the document's publication day under the same dating rule as before, and the event kinds of the same fixed rules. Only issues dated within two days before the read are stored as news, so switching it on brings in no backlog.",
+      "effect": "Between the stop and the switch the record has no Federal Register items. After it, a document can arrive some hours later than before, because GovInfo posts the issue on its own schedule. When the record is read, rows from federal-register and govinfo-fr are counted apart, beside the verdict and never in place of it.",
+      "unchanged": "Event rules, tagging rules, kinds, horizons, base, bars, row targets and dates.",
+      "passRule": "None of its own: an input amendment.",
+      "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-src21-federal-register-source-amendment' (descriptive record)."
+    }
   ]
 }
