@@ -33,6 +33,7 @@ import {
 } from "./symbol-master.ts";
 import { HEAVY_STEPS, planStep } from "./collector-budget.ts";
 import { queryDirectory, searchEverything } from "./listed-directory.ts";
+import { migratedDb } from "./test-pglite.ts";
 import { collectListings, collectWideScan, readDirectory, readWideScan } from "./symbol-master.server.ts";
 
 const NASDAQ = [
@@ -270,6 +271,23 @@ test("listings: stored once a day; a refusal pauses the shared Nasdaq Trader rec
   assert.equal(state.value.paused?.status, 429);
   assert.match(await collectListings(sql2, new Date("2026-12-08T13:00:00Z"), refused.f), /paused since/);
   assert.equal(refused.calls.length, 1, "a paused host is never asked again by this step");
+});
+
+// buys8: a delisting is seen once, so a day whose changes cannot be stored must not replace the list they are read from.
+test("listings: when the day's changes cannot be stored the kept list stays; a day with too many changes keeps the names that went", async () => {
+  const sql = await migratedDb();
+  const files = (n: number) => fakeFetch((url) => ({ status: 200, type: "text/plain", body: url.includes("nasdaqlisted") ? bigNasdaq(n) : OTHER })).f;
+  // The kept list's age counts from the database's own clock, so the days here do too.
+  const at = (n: number) => new Date(Date.now() + n * 86_400_000);
+  await collectListings(sql, at(0), files(5100));
+  const broken = Object.assign((s: TemplateStringsArray, ...v: unknown[]) => (s.join("").includes("insert into listing_events") ? Promise.reject(new Error("no space")) : sql(s, ...v)), sql) as typeof sql;
+  assert.match(await collectListings(broken, at(2), files(5099)), /changes could not be stored \(no space\); the kept list stays/);
+  assert.match(await collectListings(sql, at(2), files(5099)), /1 delisted/, "the next run still sees it");
+  assert.equal((await sql`select 1 from listing_events where event = 'delisted'`).length, 1);
+  assert.match(await collectListings(sql, at(4), files(6000)), /looks like a bad file/);
+  assert.match(await collectListings(sql, at(6), files(5099)), /looks like a bad file/);
+  const [gap] = await sql<{ n: number }>`select jsonb_array_length(body->'gone')::int as n from snapshots where dataset = 'listing-gap' and key = ${at(6).toISOString().slice(0, 10)}`;
+  assert.equal(gap.n, 901);
 });
 
 test("wider scan: waits for the close and the main scan, reads one slice, stores one row, pauses on a refusal", async () => {
