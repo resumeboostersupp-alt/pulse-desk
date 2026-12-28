@@ -13,7 +13,7 @@ export function laggardMarks(a: MarkInput | null): ReadonlyMap<string, LaggardMa
   const passed = a.verdict === "passed";
   const text: LaggardMarkText = {
     label: passed ? "Likely laggard" : "Likely laggard · not proven",
-    title: `${a.words}. On the ${a.day} list (${a.names} of ${a.eligible} stocks): ranked most likely to trail SPY over 120 sessions after costs. A warning beside the list's own reading, which it does not change; not an order. Live record: ${a.record}.`,
+    title: `${a.words}. On the ${a.day} list (${a.names} of ${a.eligible} stocks): ranked most likely to trail SPY over 120 sessions after costs. A stock on it is not shown as a BUY; any other reading here it does not change; not an order. Live record: ${a.record}.`,
   };
   return new Map(a.symbols.map((s) => [oneSpelling(s), text]));
 }

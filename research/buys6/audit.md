@@ -18,6 +18,8 @@ Register: `2026-12-28-buys6-strict-buy-shown` (descriptive, no pass), committed 
 
 Between a session's nightly read and the end of its Screener lap, a stock says it is not in the stricter check for this close yet. It is not called a BUY in that gap.
 
+- **The likely-laggard mark** (r1228c) stays on every list it was added to. Its hover text now says a stock on the list is not shown as a BUY, which is true from the first list on.
+
 ## Records
 
 `shown.server.test.ts` writes the Every stock, Opportunities and Best buys records and the kept BUY days with and without the new stored answer: the rows are identical and keep the older rule's names. A second test checks that no other record writer (signals1, swing, learn1, the formula, the value lists, the strict shadow, the bets job) reads the new code. With a laggard list in force the shown names equal the shadow record's names. Best buys and Opportunities now draw a list that can differ from what their records grade, and each page says so.
@@ -40,6 +42,7 @@ Not measured. The database address is not set for this repository's Actions, so 
 
 ## Left out
 
+- `mode=buys4-map` still counts likely laggards among the older rule's BUYs, which the records grade. It is not a count of what pages show; `buys6-check` is.
 - The kept BUY days (kv `screener-buy-days`) are still written but no page reads them now. Dropping the writer saves almost nothing.
 - Past Scans comparisons do not carry over: new and dropped BUYs start once two sessions are stored under the stricter rule.
 
