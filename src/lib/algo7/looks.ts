@@ -5,7 +5,7 @@
 // IMPORTS: relative ".ts" paths, so the node test runs this file.
 import { clustered } from "../bp2/scoreboard.ts";
 import { boundaries, designOf, fractionOf, judgeSequential, lookDue, sequentialP, tToZ, type Look, type SequentialDesign, type SequentialOutcome } from "../bp7/sequential.ts";
-import { januaryLooks as J } from "./params.ts";
+import { dueDayFloors, januaryLooks as J } from "./params.ts";
 
 export type Cell = { rows: number; dueDays: number; meanD: number | null; t: number | null; z: number | null; halves: Array<number | null>; barsOk: boolean };
 /** One graded contract of bp8's cell: the last crowd row before its due time, a Questionable teammate handed out. */
@@ -63,6 +63,6 @@ export function finishLook(entry: { id: string; registered?: unknown; sequential
   const boundsNow = boundaries(ts, d.alpha, d.spending).bounds;
   const p = cell.z == null ? null : sequentialP(ts, boundsNow, checkpoint, cell.z);
   const registerP = p == null ? null : bhOfFirst([p, ...others]);
-  const look: Look = { checkpoint, date, rows: cell.rows, z: cell.z, otherBarsOk: cell.barsOk && registerP != null && registerP <= 0.05 };
+  const look: Look = { checkpoint, date, rows: cell.rows, z: cell.z, otherBarsOk: cell.barsOk && registerP != null && registerP <= 0.05, ...(cell.dueDays < (dueDayFloors[entry.id] ?? 0) ? { tooFewDays: true as const } : {}) };
   return { look, boundary: boundsNow[checkpoint], stagewiseP: p, registerP, outcome: judgeSequential(d, [...prior, look], today) };
 }

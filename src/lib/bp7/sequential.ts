@@ -44,7 +44,8 @@ export type SequentialDesign = {
   statistic: string;
 };
 
-export type Look = { checkpoint: number; date: string; rows: number; z: number | null; otherBarsOk: boolean };
+/** `tooFewDays` (algo12): the entry's own words ask for a number of due days at the final look, and there are fewer. */
+export type Look = { checkpoint: number; date: string; rows: number; z: number | null; otherBarsOk: boolean; tooFewDays?: true };
 
 export type LookVerdict = "PASSES" | "CONTINUE" | "DID NOT PASS" | "TOO FEW TO TELL";
 
@@ -371,14 +372,14 @@ export function judgeSequential(d: SequentialDesign, looks: Look[], today: strin
   for (let i = 0; i < looks.length; i++) {
     const l = looks[i];
     const last = i === d.checkpoints.length - 1;
-    const enough = l.rows >= d.minRows;
+    const enough = l.rows >= d.minRows && l.tooFewDays !== true;
     const crossed = enough && l.z != null && l.z >= plan.bounds[i] && l.otherBarsOk;
     if (crossed) {
       if (i < looks.length - 1) throw new Error(`look ${i} already passed; look ${i + 1} must not have been read`);
       return { verdict: "PASSES", at: i, bounds: plan.bounds, p: sequentialP(ts, plan.bounds, i, l.z!), said: `PASSES at checkpoint ${i + 1} of ${d.checkpoints.length} (${l.date}): z ${l.z!.toFixed(2)} at or over its boundary ${plan.bounds[i].toFixed(2)} (${d.spending}, one-sided ${d.alpha}).` };
     }
     if (last) {
-      if (!enough) return { verdict: "TOO FEW TO TELL", at: i, bounds: plan.bounds, p: null, said: `TOO FEW TO TELL at the final checkpoint (${l.rows} rows, ${d.minRows} needed).` };
+      if (!enough) return { verdict: "TOO FEW TO TELL", at: i, bounds: plan.bounds, p: null, said: `TOO FEW TO TELL at the final checkpoint (${l.rows} rows, ${d.minRows} needed${l.tooFewDays ? "; too few due days for the entry's own words" : ""}).` };
       const p = l.z == null ? null : sequentialP(ts, plan.bounds, i, l.z);
       return { verdict: "DID NOT PASS", at: i, bounds: plan.bounds, p, said: `DID NOT PASS: no checkpoint's z reached its boundary (final z ${l.z == null ? "unreadable" : l.z.toFixed(2)}, boundary ${plan.bounds[i].toFixed(2)}).` };
     }
