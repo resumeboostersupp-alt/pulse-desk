@@ -8,6 +8,7 @@ import { aliasImports, DB_STUB, migratedDb } from "../test-pglite.ts";
 import { QUOTA_RULES } from "../ingest/quota.ts";
 import { matchHoops, schoolForms, schoolOf } from "./college-hoops.ts";
 import { CBB_ON, CBBD_HOST, cbbSeason, eloChance, FOOTBALL_UNCOUNTED, mayAsk, parseElo, parseGames, parseTeams, POOL, POOL_STOP, toMatchable } from "../bp15/cbb.ts";
+import { agree, gamesSeen, keptGames, ratingChecks } from "../bp15/cbb-dry.ts";
 import { NAMES_BAR, scoreNames, unmatched } from "../bp15/names.ts";
 import { HARD, SCHOOLS } from "../bp15/schools.fixture.ts";
 
@@ -81,32 +82,83 @@ test("the budget is enforced on the request path: football's use, a failed store
   assert.equal((await fresh<{ n: number }>`select count(*)::int as n from kv where key = ${PAUSE_KEY}`)[0].n, 1);
 });
 
-test("the owner's dry read: three calls once a day, counts and names only, and the second day says what moved", async () => {
+type Dry = Extract<Awaited<ReturnType<typeof cbbDry>>, { names: unknown }>;
+const full = (r: Awaited<ReturnType<typeof cbbDry>>): Dry => {
+  assert.ok("names" in r, "note" in r ? r.note : "no answer");
+  return r as Dry;
+};
+const over = (o: Record<string, unknown> = {}) => game({ startDate: at(-20), status: "final", homePoints: 70, awayPoints: 60, homeTeamEloEnd: 1605, awayTeamEloEnd: 1495, ...o });
+
+test("the owner's dry read: three calls once a day, no rating in the answer, its own copy and nothing else stored", async () => {
   const sql = (await migratedDb()) as Sql;
   await sql`insert into bets (venue, id, event_id, event, outcome) values ('kalshi', 'KXNCAAMBGAME-27JAN06GTMSST-GT', 'e', 'Georgia Tech at Mississippi St.', 'Georgia Tech'), ('kalshi', 'KXNCAAMBGAME-27JAN06GTMSST-MSST', 'e', 'x', 'Mississippi St.'), ('kalshi', 'KXNCAAMBGAME-27JAN06XY-X', 'f', 'x', 'Nowhere Tech')`;
-  const f = fake(FULL);
+  // The first read's copy, as the release before this one stored it: ratings, and no game.
+  const first = JSON.stringify({ at: new Date(NOW - DAY).toISOString(), elo: { "Georgia Tech": 1500, "Mississippi State": 1590 }, games: {} });
+  await sql`insert into kv (key, value, at) values (${DRY_KEY}, ${first}::jsonb, now())`;
+  const f = fake({ ...FULL, "/games": [game(), game({ id: 2, homeTeamEloStart: null }), over({ id: 3 })] });
   const deps = { sql, fetch: f.fetch, now: NOW, env };
-  const idle = await cbbDry(deps, false);
-  assert.equal(idle.asked, 0);
+  assert.equal((await cbbDry(deps, false)).asked, 0);
   assert.equal(f.asked.length, 0, "without go=1 nothing is asked");
-  const a = await cbbDry(deps, true);
+  // Two runs at the same moment: one asks, the other does not.
+  const both = await Promise.all([cbbDry(deps, true), cbbDry(deps, true)]);
+  assert.deepEqual(both.map((r) => r.asked).sort(), [0, 3]);
   assert.deepEqual(f.asked.map((x) => x.url.pathname), ["/teams", "/ratings/elo", "/games"]);
-  assert.ok("ratings" in a && "names" in a);
-  assert.deepEqual([a.ok, a.ratings.teams, a.games.ahead, a.games.withBothRatings], [true, 2, 2, 1]);
-  assert.deepEqual(a.names, { exchange: 3, matched: 2, unmatched: ["Nowhere Tech"] });
-  assert.ok(!/1500|1600|test-key/.test(JSON.stringify(a)), "no rating and no key in the answer");
-  assert.equal((await cbbDry(deps, true)).asked, 0, "once a UTC day");
+  const a = full(both.find((r) => r.asked === 3)!);
+  assert.deepEqual([a.ok, a.ratings.teams, a.ratings.again, a.ratings.moved], [true, 2, 2, 1]);
+  assert.deepEqual(a.names, { exchange: 3, matched: 2, unmatched: ["Nowhere Tech"], schoolsNotReached: [], byAnotherForm: { "Mississippi St.": "Mississippi State" }, gameTeamsNotOnTheList: 0 });
+  assert.deepEqual(a.games.sinceEachRead, [], "the first read kept no game to compare with");
+  assert.ok(!/1[456]\d\d\b(?!-)|test-key/.test(JSON.stringify(a)), "no rating and no key in the answer");
+  assert.equal((await cbbDry({ ...deps, now: NOW + 3600_000 }, true)).asked, 0, "once a UTC day");
   assert.equal(f.asked.length, 3);
-  const g = fake({ ...FULL, "/ratings/elo": [{ team: "Georgia Tech", elo: 1510 }, { team: "Mississippi State", elo: 1600 }], "/games": [game({ startDate: at(40), awayTeamEloStart: 1510 })] });
-  const b = await cbbDry({ ...deps, fetch: g.fetch, now: NOW + DAY }, true);
-  assert.ok("ratings" in b);
-  assert.deepEqual([b.ratings.again, b.ratings.moved], [2, 1]);
-  assert.deepEqual(b.games.sinceLast, { again: 1, same: 0, changed: 1 });
-  assert.equal((await sql<{ n: number }>`select count(*)::int as n from kv where key = ${DRY_KEY}`)[0].n, 1);
+  const keys = (await sql<{ key: string }>`select key from kv where key like 'bp15%' order by key`).map((r) => r.key);
+  assert.deepEqual(keys, ["bp15-cbb-dry", "bp15-cbb-dry-day", "bp15-cbb-dry:2027-01-06"]);
+  assert.equal((await sql<{ v: string }>`select value::text as v from kv where key = ${DRY_KEY}`)[0].v, (await sql<{ v: string }>`select ${first}::jsonb::text as v`)[0].v, "the first read's copy stands");
   const no = fake({}, 401);
-  const c = await cbbDry({ ...deps, fetch: no.fetch, now: NOW + 2 * DAY }, true);
-  assert.equal(c.ok, false);
-  assert.equal(no.asked.length, 1, "a first call that fails is the last");
+  const c = await cbbDry({ ...deps, fetch: no.fetch, now: NOW + DAY }, true);
+  assert.deepEqual([c.ok, no.asked.length], [false, 1], "a first call that fails is the last");
+  assert.equal((await cbbDry({ ...deps, fetch: no.fetch, now: NOW + DAY + 60_000 }, true)).asked, 0, "a failed read has used its day too");
+});
+
+test("the next day's read tells the three cases apart: fixed, moving, filled in only after the game", async () => {
+  const sql = (await migratedDb()) as Sql;
+  for (const [name, before, after, want] of [
+    ["fixed", 1500, 1500, { same: 2, further: 0, emptyThenFilled: 0 }],
+    ["moves", 1500, 1512, { same: 1, further: 1, emptyThenFilled: 0 }],
+    ["late", null, 1500, { same: 1, further: 0, emptyThenFilled: 1 }],
+  ] as const) {
+    await sql`delete from kv`;
+    await sql`delete from api_quota`;
+    const one = fake({ ...FULL, "/games": [game({ awayTeamEloStart: before })] });
+    full(await cbbDry({ sql, fetch: one.fetch, now: NOW, env }, true));
+    const two = fake({ ...FULL, "/games": [over({ startDate: at(9), awayTeamEloStart: after })] });
+    const [r] = full(await cbbDry({ sql, fetch: two.fetch, now: NOW + DAY, env }, true)).games.sinceEachRead;
+    const { same, further, emptyThenFilled } = r.nowFinished;
+    assert.deepEqual({ same, further, emptyThenFilled }, want, name);
+    assert.equal(r.nowFinished.games, 1);
+    assert.equal(r.stillAhead.games, 0);
+  }
+});
+
+test("why a window holds no game ahead: nothing handed over, or rows a filter dropped", () => {
+  const empty = gamesSeen([], NOW);
+  assert.deepEqual([empty.handed, empty.firstStart, empty.ahead], [0, null, 0]);
+  const s = gamesSeen([game({ neutralSite: null }), game({ status: "weird word 7", homePoints: 0 }), game({ homePoints: 0, awayPoints: 0 }), over()], NOW);
+  assert.deepEqual([s.handed, s.firstStart, s.lastStart, s.startAhead], [4, at(-20), at(9), 3]);
+  assert.deepEqual(s.statusWords, { scheduled: 2, "weird word ": 1, final: 1 });
+  assert.deepEqual(s.leftOut, { all: 1, floorNotStated: 1 });
+  assert.deepEqual([s.ahead, s.aheadWithAScore, s.finished], [1, 2, 1], "a coming game with a 0-0 score is still a coming game");
+  assert.deepEqual(s.eloBefore.finished, { both: 1, one: 0, none: 0 });
+});
+
+test("the fallback: the rating held now against the last game's end, the next game's start, and the earlier read", () => {
+  const list = keptGames([over({ id: 1, startDate: at(-40), homeTeamEloEnd: 1602, awayTeamEloEnd: 1498 }), over({ id: 2, homeTeamEloStart: 1602, awayTeamEloStart: 1498 }), game({ id: 3, homeTeamEloStart: 1605, awayTeamEloStart: 1495.5 })], NOW);
+  const r = ratingChecks({ "Mississippi State": 1605, "Georgia Tech": 1495 }, list, { at: at(-30), elo: { "Mississippi State": 1602, "Georgia Tech": 1400 } });
+  assert.deepEqual(r.lastGame, { compared: 2, same: 2, withinOne: 0, further: 0 });
+  assert.deepEqual(r.nextGame, { compared: 2, same: 1, withinOne: 1, further: 0 });
+  assert.deepEqual(r.sinceRead, { since: at(-30), compared: 2, same: 1, withinOne: 0, further: 1 });
+  // A game under way at the earlier read leaves its teams out.
+  assert.equal(ratingChecks({}, list, { at: at(-19), elo: { "Mississippi State": 1602 } }).sinceRead!.compared, 0);
+  assert.deepEqual(agree([]), { compared: 0, same: 0, withinOne: 0, further: 0 });
 });
 
 test("the chance: both ratings, the home edge, none on a neutral floor, nothing without a rating", () => {
@@ -122,7 +174,9 @@ test("the chance: both ratings, the home edge, none on a neutral floor, nothing 
 test("the parsers: no floor stated, no game; other shapes give nothing", () => {
   assert.equal(parseGames([game()]).length, 1);
   assert.equal(parseGames([game({ neutralSite: undefined }), game({ startDate: "soon" }), game({ awayTeam: "" })]).length, 0);
-  assert.equal(parseGames([game({ homePoints: 70 })])[0].played, true);
+  assert.equal(parseGames([game({ homePoints: 70, status: null })])[0].played, true);
+  assert.equal(parseGames([game({ homePoints: 0, awayPoints: 0 })])[0].played, false, "a scheduled game may carry a 0-0 score");
+  for (const status of ["final", "in_progress", "cancelled", "postponed"]) assert.equal(parseGames([game({ status })])[0].played, true, status);
   for (const bad of [null, {}, "x", [1, null, []]]) {
     assert.deepEqual(parseGames(bad), []);
     assert.deepEqual(parseTeams(bad), []);
