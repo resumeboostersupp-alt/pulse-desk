@@ -32,8 +32,9 @@ export type Call = "BUY YES" | "BUY NO" | "NO BET";
 export type EdgeKind = "cross" | "history" | "fair";
 export const EDGE_KINDS: readonly EdgeKind[] = ["cross", "history", "fair"];
 /** bets6: the boards also read ladder contradictions (bets6.ts ladderEdges, register 2026-12-19-bets6-ladder-forward). */
-export type AnyEdgeKind = EdgeKind | "ladder";
-export const EDGE_NAMES: Record<AnyEdgeKind, string> = { cross: "Cross-exchange gap after fees", history: "History at this price", fair: "Outside fair value", ladder: "Ladder contradiction after fees" };
+/** buys14: "own" is our own forecast, read only once its after-fee test has passed (buys14/own-buy.ts). */
+export type AnyEdgeKind = EdgeKind | "ladder" | "own";
+export const EDGE_NAMES: Record<AnyEdgeKind, string> = { cross: "Cross-exchange gap after fees", history: "History at this price", fair: "Outside fair value", ladder: "Ladder contradiction after fees", own: "Our own forecast after fees" };
 
 /** The frozen rule (register 2026-12-14-bets5-verdict-forward). */
 export const VERDICT_RULE = {
@@ -66,6 +67,7 @@ export const RELATED: Record<AnyEdgeKind, readonly string[]> = {
   cross: ["2026-12-12-bestbets-lockin-forward", "2026-12-14-cross-venue-match-precision"],
   history: ["2026-12-08-favourite-longshot-bands-forward", "2026-11-30-likelier-side", "2026-12-01-polymarket-cheap-yes", "2026-12-02-kalshi-longshot-fills"],
   fair: ["2026-12-12-bet-outside-view-forward"],
+  own: [],
 };
 /** Short names for the related entries, as the record line quotes them. */
 export const RELATED_NAMES: Record<string, string> = {

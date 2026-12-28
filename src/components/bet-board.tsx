@@ -688,8 +688,8 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
           {venue !== "both" && (
             // The shared answer line: a bet has no up or down, and the badge follows the picking tests listed below.
             <AnswerLine
-              trust={board.picks.tests.some((t) => t.verdict === "passed") ? "passed" : board.picks.tests.some((t) => t.verdict !== "running") ? "no edge" : "untested"}
-              sentence={board.picks.rows.length ? `The site's tested picks for ${name} are listed under "The site's tested picks" below.` : `No test of picking ${name} markets has passed yet. ${(board.bets?.total ?? 0).toLocaleString("en-US")} read BUY now, where an edge clears its bar after fees. ${recordSentence(board.record, name)}`}
+              trust={board.own?.length || board.picks.tests.some((t) => t.verdict === "passed") ? "passed" : board.picks.tests.some((t) => t.verdict !== "running") ? "no edge" : "untested"}
+              sentence={board.picks.rows.length ? `The site's tested picks for ${name} are listed under "The site's tested picks" below.` : `${board.own?.length ? `Our own forecasts read BUY where their after-fee test has passed. ${board.own.join(" ")}` : `No test of picking ${name} markets has passed yet.`} ${(board.bets?.total ?? 0).toLocaleString("en-US")} read BUY now, where an edge clears its bar after fees. ${recordSentence(board.record, name)}`}
               source={`${name}'s own list`}
               asOf={et(board.asOf)}
             />
@@ -726,7 +726,7 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
                 ))}
               </PhoneList>
             ) : (
-              <p className="text-sm"><span className="font-medium">Untested.</span> <span className="text-muted">No test of picking {name} markets has passed, so the site picks nothing here. The price is the best estimate available.</span></p>
+              board.own?.length ? null : <p className="text-sm"><span className="font-medium">Untested.</span> <span className="text-muted">No test of picking {name} markets has passed, so the site picks nothing here. The price is the best estimate available.</span></p>
             )}
             <ul className="mt-1 space-y-0.5 text-xs text-muted">
               {board.picks.tests.map((t) => (
@@ -833,6 +833,7 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
               <p>Search keeps markets whose question, outcome, category or id hold every word typed. "Closes within" and "Traded in 24h" narrow the list; paging reaches every market they keep. The gap after fees is holding Yes on one exchange and No on the other at the asking prices with a one-contract taker fee on each leg; the match is word for word on question and outcome, and the two exchanges' settlement rules are not compared.</p>
               <p>"Site's bell curve" appears only on Bitcoin, Ether and S&P 500 price-ladder questions: the chance that the price ends inside the question's band, from the last price and its last 60 days' daily swing (coins spread over 24 hours, the S&P 500 over its trading sessions), with no drift. The same curve, from the site's own data a day before the close, was tested against Kalshi's price on {pmPriceLadder.arms.reduce((n, a) => n + a.rows, 0).toLocaleString("en-US")} past questions (register {pmPriceLadder.registerId}); its chip is that test's verdict. {pmPriceLadder.headline} It is shown as context only and never as a pick.</p>
               <p>The verdict (BUY YES, BUY NO or NO BET) is one rule, written down before any verdict was shown or graded (register {VERDICT_ID}). It reads three edges, each after the fee the exchange charges on the order at the market's own rate: the same question on the other exchange (Yes here and No there, or the reverse, under $1 after both fees, at the size resting on both books; the match is word for word and the two rules are not compared); the site's own graded history at this price (kept for the record and not shown as a BUY, since its BUYs lost money after fees and its backtest, 2026-12-20-bets7-history-v2-backtest, passed at no hours to close); and an outside fair value the site already stores (options, fed funds futures, the inflation nowcast, weather models or sportsbook lines) clearing the registered flag rule. NO BET when the quote is over {VERDICT_RULE.maxQuoteAgeMin} minutes old, the market closes within {VERDICT_RULE.minMinutesToClose} minutes, the book is one-sided, under ${VERDICT_RULE.minRestingDollars} rests at the price, edges point at opposite sides, or none clears its bar. "BUY" names the side an edge after fees favours; it is not a stake, a size or an order, and every verdict says "not tested yet" until the rule is judged on 2027-06-30. Related tests are quoted beside each edge with their verdicts.</p>
+              {board.own?.length ? <p>A fourth edge is our own forecast, made without the price (register 2026-12-28-buys14-own-chance-buy-shown). It is read only for the kinds of bet whose after-fee test passed, while the forecast is under a day old, its quote under 30 minutes old and the price within 5¢ of the tested one. It stops for good if those bets lose money later. {board.own.join(" ")}</p> : null}
               <p>The board reads {board.read.toLocaleString("en-US")} stored markets{board.capped ? ", the most traded (the cap); quieter ones are in the full list below" : ""}. Nothing here places an order, sizes a stake or advises anyone.</p>
             </div>
           </Fold>
