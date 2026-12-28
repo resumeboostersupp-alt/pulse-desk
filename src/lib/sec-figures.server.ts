@@ -90,12 +90,14 @@ export async function secFilingFor(sql: Sql, symbols: readonly string[]): Promis
   const bySec = new Map(want.map((s) => [`${PREFIX}${secSym(s)}`, s]));
   const rows = await sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${[...bySec.keys()]}::text[])`;
   for (const r of rows) {
-    const kept = asJson<{ at?: number; ok?: boolean; cik?: string | null; data?: { latest?: { end?: string } | null; filed?: string | null } | null }>(r.value);
+    const kept = asJson<{ at?: number; ok?: boolean; cik?: string | null; data?: { latest?: { end?: string } | null; filed?: string | null; held?: unknown } | null }>(r.value);
     const stored = storedFromKept(kept as never);
     const s = bySec.get(r.key);
     if (!stored || !s) continue;
     let newestEnd: string | null = null;
     for (const q of stored.figures?.quarters ?? []) if (q.revenue && (!newestEnd || q.end > newestEnd)) newestEnd = q.end;
+    // sig19: revenue set aside does not make the filed quarter unread.
+    if (!newestEnd && kept?.data?.held && typeof kept.data.latest?.end === "string") newestEnd = kept.data.latest.end;
     const filed = typeof kept?.data?.filed === "string" && /^\d{4}-\d{2}-\d{2}/.test(kept.data.filed) ? kept.data.filed.slice(0, 10) : null;
     out.set(s, { readAt: stored.readAt, status: stored.status, newestEnd, filedEnd: typeof kept?.data?.latest?.end === "string" ? kept.data.latest.end : null, filed });
   }
@@ -201,6 +203,9 @@ export async function collectSecFigures(sql: Sql, opts: { now?: number; budgetMs
     const line = await (await import("./under10-wide.server.ts")).refreshWideView(sql, wideState, { moved: wideMoved, read, nowMs: now, until: stepUntil, deps: deps.wideDeps }).catch(() => null);
     return [note, wideNoteFirst, line].filter(Boolean).join("; ");
   };
+  // sig19: the kept copies are checked for part-only revenue from the store, so it does not wait for the SEC either.
+  const swept = await (await import("./sig19/revenue.server.ts")).sweepCopies(sql).catch(() => null);
+  if (swept) wideNoteFirst = [wideNoteFirst, swept].filter(Boolean).join("; ");
   const contact = deps.contact ?? (await import("./outside/sec-contact.ts")).secContact() != null;
   if (!contact) return withWide("sec figures not run: no SEC contact is declared on this server, so nothing is asked of the SEC", 0);
   const { loadFundamentals, secPausedAt } = await import("./company-fundamentals.server.ts");
@@ -218,11 +223,13 @@ export async function collectSecFigures(sql: Sql, opts: { now?: number; budgetMs
   const payers = deps.payers ?? (await dividendPayers(sql));
   // Payers join the end of the universe so a due one is in the order at all; withDividendShare gives them their slots.
   const universe = [...new Set([...(deps.universe ?? (await siteUniverse())), ...payers])];
-  const rows = await sql<{ key: string; at: string | null; ok: string | null; vv: string | null }>`select key, value->>'at' as at, value->>'ok' as ok, value->'value'->>'v' as vv from kv where key like ${`${PREFIX}%`}`;
+  const rows = await sql<{ key: string; at: string | null; ok: string | null; vv: string | null; held: boolean }>`select key, value->>'at' as at, value->>'ok' as ok, value->'value'->>'v' as vv, coalesce(jsonb_typeof(value->'data'->'held') = 'object', false) as held from kv where key like ${`${PREFIX}%`}`;
   const readAt = new Map<string, { at: number; ok: boolean }>();
   const valueV = new Map<string, number | null>();
+  const heldNow = new Set<string>();
   for (const r of rows) {
     if (!Number.isFinite(Number(r.at))) continue;
+    if (r.held) heldNow.add(r.key.slice(PREFIX.length));
     readAt.set(r.key.slice(PREFIX.length), { at: Number(r.at), ok: r.ok !== "false" });
     valueV.set(r.key.slice(PREFIX.length), r.vv != null && Number.isFinite(Number(r.vv)) ? Number(r.vv) : null);
   }
@@ -243,10 +250,10 @@ export async function collectSecFigures(sql: Sql, opts: { now?: number; budgetMs
   const order = withDividendShare(ordered, payers, firstNotAsked < 0 ? ordered.length : firstNotAsked);
   // tabs13 stage b: the slots this pass leaves unused go to universe companies whose kept copy lacks the Undervalued
   // tab's current value figures (sec-figures.ts qualityFill); the pass's limits below come from `order` alone.
-  const keptForValue = new Map<string, { at: number; ok: boolean; v: number | null }>();
+  const keptForValue = new Map<string, { at: number; ok: boolean; v: number | null; held: boolean }>();
   for (const s of universe) {
     const e = readAt.get(secSym(s));
-    if (e) keptForValue.set(s, { ...e, v: valueV.get(secSym(s)) ?? null });
+    if (e) keptForValue.set(s, { ...e, v: valueV.get(secSym(s)) ?? null, held: heldNow.has(secSym(s)) });
   }
   const fill = deps.valueVersion === null ? [] : qualityFill(order, keptForValue, deps.valueVersion ?? (await import("./value/facts.ts")).VALUE_FACTS_VERSION, now);
   const fillSet = new Set(fill);

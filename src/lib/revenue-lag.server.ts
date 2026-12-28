@@ -143,7 +143,10 @@ export async function loadRevenueLag(now: number = Date.now(), deps: LagDeps = {
   let note: string | null = null;
   let changed = false;
   const paused = store.pausedAt != null && now - store.pausedAt < DAY;
-  if (deps.storedOnly) return viewOf(store, companies, paused ? PAUSED_NOTE : null);
+  // sig19: a company whose kept revenue is set aside (it is only a part of its sales) is not compared.
+  const { revenueHeld } = await import("./sig19/revenue.server.ts");
+  const held = await revenueHeld(sql, companies.map(([s]) => s)).catch(() => new Set<string>());
+  if (deps.storedOnly) return viewOf(store, companies, paused ? PAUSED_NOTE : null, held);
   if (paused) note = PAUSED_NOTE;
   try {
     if (!paused) {
@@ -174,19 +177,19 @@ export async function loadRevenueLag(now: number = Date.now(), deps: LagDeps = {
     } else note ??= "Some companies could not be read just now.";
   }
   if (changed) await sql`insert into kv (key, value, at) values (${KEY}, ${JSON.stringify(store)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`.catch(() => undefined);
-  return viewOf(store, companies, note);
+  return viewOf(store, companies, note, held);
 }
 
 
 /** The page's view of what the store holds (no request of any kind). */
-function viewOf(store: Store, companies: Array<[string, string]>, note: string | null): RevenueLagView {
+function viewOf(store: Store, companies: Array<[string, string]>, note: string | null, held: ReadonlySet<string> = new Set()): RevenueLagView {
   const rowsOf = store.rows ?? {};
   const known = companies.filter(([s]) => rowsOf[s]);
-  const rows = known.map(([s]) => rowsOf[s].row).filter((r): r is LagRow => r != null).sort((a, b) => Number(b.hit) - Number(a.hit) || b.lag - a.lag);
+  const rows = known.map(([s]) => rowsOf[s].row).filter((r): r is LagRow => r != null && !held.has(r.symbol)).sort((a, b) => Number(b.hit) - Number(a.hit) || b.lag - a.lag);
   const newest = known.reduce((m, [s]) => Math.max(m, rowsOf[s].at), 0);
   return {
     rows, hits: rows.filter((r) => r.hit).length, total: companies.length, read: known.length,
-    unreadable: known.filter(([s]) => rowsOf[s].row == null).map(([s]) => s),
+    unreadable: known.filter(([s]) => rowsOf[s].row == null || held.has(s)).map(([s]) => s),
     waiting: companies.length - known.length, note, readAt: newest ? new Date(newest).toISOString() : null,
   };
 }

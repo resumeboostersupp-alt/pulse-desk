@@ -6,6 +6,7 @@ import { Fold } from "@/components/ui/fold";
 import { loadCompanyFundamentals, type CashView, type FundamentalsView } from "@/lib/company-fundamentals.functions";
 type View = FundamentalsView & { cash?: CashView | null };
 import { sharedPageRead } from "@/lib/shared-read";
+import { otherTwelveMonths, WHY_WORDS } from "@/lib/sig19/revenue";
 import { valuation, type FundPeriod, type Ratio } from "@/lib/outside/sec-facts";
 
 const DASH = "–";
@@ -125,6 +126,7 @@ export function CompanyFundamentals({ symbol, price }: { symbol: string; price: 
   const usePrice = ok(price) && price > 0 ? price : null;
   const v = valuation(d, usePrice, view?.splits ?? []);
   const ttm = d?.ttm ?? null;
+  const second = otherTwelveMonths(d?.held);
   return (
     <section className="rounded-xl border border-border bg-surface p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -148,10 +150,16 @@ export function CompanyFundamentals({ symbol, price }: { symbol: string; price: 
             {d.entity ? `${d.entity}: ` : ""}what the company reported to the SEC in its quarterly and yearly reports (forms 10-Q and 10-K)
             {d.filed ? `, newest report filed ${day(d.filed)}` : ""}.
           </p>
+          {d.held && (
+            <p className="mt-2 text-sm">
+              Revenue not known: {WHY_WORDS[d.held.why]}.
+              {second ? ` ${second.source} shows ${second.lo === second.hi ? money(second.lo) : `${money(second.lo)} to ${money(second.hi)}`} for the twelve months to ${day(second.end)}.` : ""}
+            </p>
+          )}
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
             <Figure label="Market value" value={money(v.marketValue)} gloss={(v.shares ?? d.shares) ? ((c) => `price times ${count(c.value)} shares (${c.basis === "cover page" ? "filing cover page" : c.basis === "balance sheet" ? "balance sheet" : "diluted average, an estimate"}, ${day(c.asOf)})${v.shares?.note ? `; ${v.shares.note}` : ""}`)(v.shares ?? d.shares!) : "no share count on file"} />
             <Figure label="Price to earnings" value={ratioText(v.priceToEarnings, (x) => x.toFixed(1))} gloss="price over the last twelve months' profit a share; not meaningful when there was a loss" />
-            <Figure label="Price to sales" value={ratioText(v.priceToSales, (x) => x.toFixed(2))} gloss="market value over the last twelve months' revenue" />
+            <Figure label="Price to sales" value={d.held ? "not known" : ratioText(v.priceToSales, (x) => x.toFixed(2))} gloss="market value over the last twelve months' revenue" />
             <Figure label="Price to book" value={ratioText(v.priceToBook, (x) => x.toFixed(2))} gloss="market value over stockholders' equity; not meaningful when equity is zero or negative" />
             <Figure label="Free cash flow yield" value={ratioText(v.fcfYield, pct)} gloss="the last twelve months' free cash flow as a share of market value" />
             <Figure label="Net debt" value={money(d.latest?.netDebt)} gloss={`debt minus cash${d.latest ? ` at ${day(d.latest.end)}` : ""}; negative means more cash than debt`} />
@@ -160,7 +168,7 @@ export function CompanyFundamentals({ symbol, price }: { symbol: string; price: 
           {usePrice != null && v.basisNote && <p className="mt-2 text-xs text-muted">{v.basisNote}</p>}
           {ttm && ttm.basis ? (
             <p className="mt-3 text-sm">
-              Last twelve months to {day(ttm.end)} ({ttm.basis === "four quarters" ? "the last four quarters added up" : "the last fiscal year, because four quarters in a row are not on file"}): revenue <span className="font-mono">{money(ttm.revenue)}</span>, net income <span className="font-mono">{money(ttm.netIncome)}</span>, profit a share <span className="font-mono">{perShare(ttm.eps)}</span>, free cash flow <span className="font-mono">{money(ttm.freeCashFlow)}</span>.
+              Last twelve months to {day(ttm.end)} ({ttm.basis === "four quarters" ? "the last four quarters added up" : "the last fiscal year, because four quarters in a row are not on file"}): revenue <span className="font-mono">{d.held ? "not known" : money(ttm.revenue)}</span>, net income <span className="font-mono">{money(ttm.netIncome)}</span>, profit a share <span className="font-mono">{perShare(ttm.eps)}</span>, free cash flow <span className="font-mono">{money(ttm.freeCashFlow)}</span>.
             </p>
           ) : (
             <p className="mt-3 text-sm text-muted">Twelve months of figures could not be put together from what is on file, so the ratios that need them show {DASH}.</p>

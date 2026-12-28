@@ -35,7 +35,8 @@ export async function corpusRead(sql: Sql, keep = 1000, deps: { directory?: Read
   if (symbols.length) {
     for (const r of await sql<{ key: string; sic: string | null; ok: boolean | null }>`select key, value->>'sic' as sic, (value->>'ok')::boolean as ok from kv
       where key = any(${symbols.map((s) => `sec-form4:${s}`)}::text[])`) if (r.ok) sic.set(String(r.key).slice("sec-form4:".length), r.sic ?? null);
-    for (const r of await sql<{ key: string; ttm: unknown; years: unknown }>`select key, value->'data'->'ttm'->>'revenue' as ttm, value->'data'->'years' as years from kv
+    for (const r of await sql<{ key: string; ttm: unknown; years: unknown }>`select key, coalesce(kv.value->'data'->'held'->>'ttm', value->'data'->'ttm'->>'revenue') as ttm,
+        case when jsonb_typeof(kv.value->'data'->'held'->'years') = 'array' then (select jsonb_agg(jsonb_build_object('revenue', y->1)) from jsonb_array_elements(kv.value->'data'->'held'->'years') y) else value->'data'->'years' end as years from kv
       where key = any(${symbols.map((s) => `sec-fundamentals:${s}`)}::text[])`) revenue.set(String(r.key).slice("sec-fundamentals:".length), keptRevenue(r.ttm, r.years));
   }
   const formFour = sic.size;

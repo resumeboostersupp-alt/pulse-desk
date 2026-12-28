@@ -209,11 +209,12 @@ export function withDividendShare(order: readonly string[], payers: readonly str
  * companies alone (passPlan as before), so its size, time limit and pause are unchanged: the SEC pace does not move,
  * and the step never runs past the time it already had.
  */
-export function qualityFill(order: readonly string[], kept: ReadonlyMap<string, { at: number; ok: boolean; v: number | null }>, version: number, nowMs: number): string[] {
+export function qualityFill(order: readonly string[], kept: ReadonlyMap<string, { at: number; ok: boolean; v: number | null; held?: boolean }>, version: number, nowMs: number): string[] {
   const inOrder = new Set(order);
   return [...kept.entries()]
     .filter(([s, e]) => !inOrder.has(s) && e.ok && e.v !== version && nowMs - e.at > 86_400_000)
-    .sort((a, b) => a[1].at - b[1].at || (a[0] < b[0] ? -1 : 1))
+    // sig19: the companies whose revenue is set aside first, so their total can be looked for soonest.
+    .sort((a, b) => Number(!!b[1].held) - Number(!!a[1].held) || a[1].at - b[1].at || (a[0] < b[0] ? -1 : 1))
     .map(([s]) => s);
 }
 

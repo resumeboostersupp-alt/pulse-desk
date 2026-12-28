@@ -164,7 +164,7 @@ export function RevenueLag() {
                       ))}
                     </tbody>
                   </table>
-                  {view.unreadable.length > 0 && <p className="mt-2 text-xs text-muted">Read but not comparable (no two clean quarters on file, a quarter older than 200 days, or too little price history): {view.unreadable.join(", ")}.</p>}
+                  {view.unreadable.length > 0 && <p className="mt-2 text-xs text-muted">Read but not comparable (no two clean quarters on file, a quarter older than 200 days, too little price history, or a revenue figure that is only part of its sales): {view.unreadable.join(", ")}.</p>}
                 </div>
               </Fold>
             )}
