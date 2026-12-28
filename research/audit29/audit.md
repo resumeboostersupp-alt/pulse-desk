@@ -1,6 +1,6 @@
 # audit29: an independent check of the stricter BUY and of the releases of 2026-12-28
 
-Answer: the stricter BUY list of 2026-12-24 is right. Recounted with separate code from the stored closes, all 41 names match, no name is missing, and every reason given to the other 592 holds. Six faults were found around it: two in futures, one in the weekly scorecard and three in words or tables. All six are fixed; one hour a day stays wrong for crypto futures on a server that holds no settlement.
+Answer: the stricter BUY list of 2026-12-24 is right. Recounted with separate code from the stored closes, all 41 names match, no name is missing, and every reason given to the other 592 holds. Six faults were found around it: two in futures, one in the weekly scorecard and three in words or tables. All six are fixed; one hour a day stays wrong for crypto futures on a server that holds no settlement. A later check of a shadow list found a seventh: some landlords' revenue is only a part of it. That list is guarded; the pages are not fixed yet (sections 5 and 6).
 
 Registered first, in its own commit: 2026-12-28-audit29-weekly-scorecard-shown-wording (descriptive).
 
@@ -15,6 +15,8 @@ Registered first, in its own commit: 2026-12-28-audit29-weekly-scorecard-shown-w
 | 5 | The research view's table "Has each BUY beaten its base?" had no row for the BUY the pages now show, and called the records of the older rule "Every stock's BUYs" | Medium | Test failed first | Yes: first row, from buys1's stored run. It says no |
 | 6 | The weekly scorecard named a side on two days and a t of 2, which chance alone gives 30 weeks in 100 | Medium | Student's t; counts below | Yes, by the registered wording |
 | 7 | Under $10's empty BUY list did not say that most of its names can never be one | Low | Counts below; test failed first | Yes |
+| 8 | The first list of the ten fastest accelerations would have held a landlord whose kept revenue is its fee income, about 1% of its real revenue | High: a list, once written, is never changed | Seven quarters worked out again; two stored sources; test failed first | Yes, for the list, by a registered input rule |
+| 9 | The same wrong revenue reaches stock pages and the Undervalued list for other landlords | High | Section 6 | No: counted, and a rule proposed for the next round |
 
 ## 1. The stricter BUY
 
@@ -81,6 +83,50 @@ The 192 rows were set against the middle value of their session, which mixes two
 
 Checked with the live check's saved reports of 12-14 to 12-27: the right answer for a finished price is the change shown for the very same print while its session still ran. Over 8,084 prints read more than three times before 17:00, that figure moved on 2.
 
+## 5. The first list of the ten fastest accelerations
+
+Asked for before the first list is written. The seven quarters behind each of the ten names in the dry read were worked out again from the kept copies.
+
+- Nine of the ten are real accelerations in filed revenue. Six of the nine agree with a second stored source. For two the copy is the only source. For the ninth the second source is higher from 2025's fourth quarter and would not call it speeding up; the copy holds the tagged revenue the rule names, so it stays.
+- **One is a wrong input.** Its copy holds $1.5M to $5.3M a quarter as revenue; the second source gives $385M to $400M. The copy's own operating cash flow is over $148M in every quarter. On the full figures its growth is not speeding up.
+- **Cause.** The reader of the filings takes the contract-revenue tag first. For a landlord that is fee income; rent is outside it. It is not a sale gain, a change of tag between quarters, or a subtraction of year-to-date sums.
+- **Fixed for the list only**, by a new input rule (2026-12-28-audit29-accel-partial-revenue-left-out): a company is left out, and counted, when operating cash flow is above revenue in all 7 quarters read. A missing cash flow keeps it in. The rule was written after the ten names were seen, removes one of them, and no return was read. No threshold, order or formula of the frozen rule changed.
+
+## 6. How far the wrong input reaches
+
+**The count asked for (over 20% from the older source, by sector) is not known yet.** The site has no read that sets the two stores side by side. This round adds one, owner-only and counts only; it can run after the deploy (check 8).
+
+What can be read today is the Undervalued list of 2026-12-24: 2,295 companies, 2,069 of them with a sales figure. A company is counted when its twelve-month profit, operating profit or free cash flow is above its revenue.
+
+| Sector | On the list | With a sales figure | Above revenue |
+|---|---|---|---|
+| Real Estate | 121 | 121 | 15 |
+| Health Care | 375 | 368 | 6 |
+| Technology | 373 | 366 | 4 |
+| Industrials | 358 | 351 | 3 |
+| Basic Materials, Consumer Staples, Energy, Telecommunications | 231 | 229 | 4 |
+| Consumer Discretionary, Utilities, other | 642 | 634 | 0 |
+| Finance | 195 | 0 (the list uses no sales figure for banks and insurers) | not readable |
+
+- 32 in all. This is a floor for the fault, not its size: a copy holding half of the revenue does not show up here.
+- It is also not a list of errors. One large sale gain can put a year's profit above revenue honestly. The 15 landlords are the clear pattern; the other 17 need the second source.
+- Three of the 32 are BUYs by the list's own value check. None is a landlord, and their value is 0.1 to 2.3 times sales, which fits a one-off gain and not a missing part of revenue.
+- **Visibly wrong today:** the header's profit margin and the price to sales of those landlords, and their EV/sales on the Undervalued list. 15 landlords worth $1B or more show over 40 times sales there.
+
+**Where the kept revenue is shown or used**
+
+| Surface | What a part of revenue does there |
+|---|---|
+| Stock page, header "Profit margin" | Far too high. For the landlord above, about 7,500% |
+| Stock page, "Company figures from its filings" | Revenue, price to sales and margins on the part only |
+| Undervalued: sales yield, EV/sales, Altman Z | The company looks dear on sales, so its score is too low |
+| Growth card on the stock page | Right today, from the older source. It moves to the SEC copy when that holds a newer quarter, so it turns wrong with the next reports |
+| Explosive and breakout reads that take sales growth from the copy | Growth of the part, not of the company |
+| `sec-history` model readings (revenue up, revenue down) | Same tag order, so the same fault for past dates |
+| The ten-fastest list | Gross cases now left out |
+
+**Proposed rule for the next round, not built.** For one period, read the total-revenue tag (`Revenues`) before the contract tags when a filing states both, since contract revenue is a part of the total. Where no total is filed, add lease income for landlords, and net interest plus other income for lenders, from tags checked on real files first. Never mix two tags inside one company's quarters. Bump the reader's version, and let kept copies renew at the ordinary weekly pace, so the SEC is not asked for thousands of files at once. The raw files are not stored, so which tag holds each company's total is not known yet.
+
 ## Check after the deploy
 
 Database calls inside minutes 0 to 9 of each half hour.
@@ -92,8 +138,13 @@ Database calls inside minutes 0 to 9 of each half hour.
 5. Under $10, All stocks: the note names $5 and $20M; the BUY filter's empty state says no stock there meets the rule.
 6. After a weekday's session, from 18:20 New York: `/api/quotes?futurebases=1` (with r1228g) gives LE=F a `prev` read after midday, and SOL=F's `prev` is not that session's own last price. No `at` falls between 17:00 and 18:00 New York.
 
+7. `/api/jobs?mode=buys7-dry`, before the first list is written: ten names, `partRevenue` of 1 or more, and the landlord gone. Look at the name that moved up.
+8. `/api/collect?only=audit1&family=audit29&step=revenue-part`: the exact counts by sector and tag for section 6.
+
 ## Not verified
 
+- How many kept copies are over 20% from the older source, and any figure for banks and insurers: check 8 after the deploy.
+- Which filing tag holds the total revenue of the companies affected: the raw files are not stored, and the site's SEC reads were paused after a refusal when this was read (2026-12-28 06:00Z).
 - The stricter BUY was checked for one session, the only one stored. The likely-laggard condition is not in force before January 2027, so it could not be checked.
 - The closes are the site's own stored closes. Whether they equal the exchange's was not checked here.
 - Dollar volume and company class were read from the store, not worked out again for all 2,199.
@@ -103,6 +154,7 @@ Database calls inside minutes 0 to 9 of each half hour.
 
 ## Next rounds
 
+- The revenue tag rule of section 6, with the counts of check 8 first.
 - If Props weeks should be readable, register a rule for groups graded on four days a week.
 - Store the contract month with each futures price, so a change of contract is seen and not inferred.
 
