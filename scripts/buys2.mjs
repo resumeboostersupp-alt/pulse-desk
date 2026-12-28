@@ -154,7 +154,7 @@ export function universe(D, from = K.discoveryFrom) {
 const revAt = (D, id, m) => { const c = D.rev.get(D.cikOf.get(id)); return c ? B.newestAt(c.at, m, K.revMaxAge)?.row ?? null : null; };
 
 /** QUALITY and VALUE scores of a date's names. */
-function scores(D, d) {
+export function scores(D, d) {
   const qn = B.QUALITY.map((x) => x[0]), vn = B.VALUE.map((x) => x[0]);
   const all = [...qn, ...vn];
   const vals = all.map(() => []);

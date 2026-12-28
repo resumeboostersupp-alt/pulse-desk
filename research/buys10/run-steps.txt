@@ -1,0 +1,2 @@
+# the steps the next push to builder/buys10-run runs, one a line: inputs, quality
+inputs
