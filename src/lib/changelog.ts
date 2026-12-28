@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "Our algorithm finds why its weather forecasts age, and is ready for its first January results",
+    changes: [
+      { kind: "model", text: "We checked whether our Weather chances should be more certain when the forecast is fresh. At the hours we write them the forecast is never fresh, so nothing changes." },
+      { kind: "model", text: "We checked whether the Props model needs a weekly refit. It does not: a refit looked better on box scores but was worse on the bets Kalshi actually lists." },
+      { kind: "model", text: "Three overlapping Weather test versions will now be judged together and counted as one result, not three." },
+      { kind: "fix", text: "The first two scheduled results of our Props tests, in January, will now each be read once, on the day they are due, and not before enough bets have settled." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "Pages say why there are no stock BUYs on a given day, and when a source is paused",
     changes: [
       { kind: "fix", text: "On a day when SPY is below its 200-day average, every page that lists stock BUYs says no stock is a BUY that day, with the date, SPY's close and its average, so an empty list no longer looks broken. While there are BUYs, the pages say how far SPY is above that line." },
