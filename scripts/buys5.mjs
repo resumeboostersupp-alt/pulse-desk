@@ -64,7 +64,7 @@ function load() {
     ts.forEach((t, i) => { const m = mAt.get(new Date((t + off) * 1000).toISOString().slice(0, 10)), r = q.close[i] / q.open[i]; if (m != null && r > 1 / 3 && r < 3) out[m] = r; });
     return out;
   };
-  let spyOpen = null, spyRaw = null;
+  let spyRaw = null;
   if (!SMOKE) {
     for (const s of series) {
       try {
@@ -76,10 +76,13 @@ function load() {
         splits.set(id, a);
       } catch { /* no chart file: no open and no stored split */ }
     }
-    spyOpen = ratios(JSON.parse(readFileSync(`${CACHE}xasset-yahoo-SPY.json`, "utf8"))?.chart?.result?.[0]);
-    const b = T.yahooBars(`${CACHE}xasset-yahoo-SPY.json`, false), at = new Map(b.d.map((d, i) => [d, b.c[i]]));
-    spyRaw = Float64Array.from(master, (d) => at.get(d) ?? NaN);
+    // SPY without dividends: the learn export's own SPY closes (splits only); null when it holds none (then not reported).
+    // The runner's SPY chart has no opens, so entry at the open is read against other companies only, where SPY cancels out.
+    const y = stores.c5.find((x) => x.s === "SPY" && !x.foreign);
+    if (y) { const at = new Map(y.d.map((dn, i) => [X.dayOfNo(dn), y.c[i]])); spyRaw = Float64Array.from(master, (d) => at.get(d) ?? NaN); }
+    log(`SPY without dividends: ${y ? `${y.src}, ${y.d.length} closes` : "none stored"}; charts with opens: ${series.filter((s) => s.oc?.some((x) => x > 0)).length}`);
   }
+  else { spyRaw = panel.spy.c; const R = W.rng(12); for (const s of series) s.oc = Float32Array.from(master, () => 0.99 + 0.02 * R()); }
   // the acceptance times of each company's first 10-Q or 10-K for a period
   const filers = new Map();
   if (SMOKE) {
@@ -114,7 +117,7 @@ function load() {
   });
   const third = byM.map((a) => S.thirds(a.map((x) => x.dv)));
   log(`tradable companies ${companies.filter((s) => s.ok.size).length}; company-sessions ${byM.reduce((a, x) => a + x.length, 0)}`);
-  return { A, panel, companies, cikOf, filers, byM, third, spyOpen, spyRaw, fromM };
+  return { A, panel, companies, cikOf, filers, byM, third, spyRaw, fromM };
 }
 
 /** Every event of tradable companies at one cut-off: { m, q, arm, pandemic }. */
@@ -191,7 +194,7 @@ function outcomes(D) {
     if (s.nj[t] <= u) return miss("jump");
     const e = s.mi[u];
     let r = s.c[u] / s.c[t], b = (at === "raw" ? D.spyRaw[e] / D.spyRaw[m] : spy.c[e] / spy.c[m]);
-    if (at === "open") { const x = s.oc?.[m], y = D.spyOpen[m]; if (!(x > 0) || !(y > 0)) return null; r *= x; b *= y; }
+    if (at === "open") { const x = s.oc?.[m]; if (!(x > 0)) return null; r *= x; }
     const net = r - b - K.cost;
     return Number.isFinite(net) ? net : miss("ended");
   };
@@ -272,12 +275,11 @@ async function score(outDir) {
   for (const arm of S.ARMS) for (const h of K.horizons) {
     const xs = read(D, O, perCompany(evs.filter((e) => e.arm === arm), h), h);
     const x = described[`${arm} ${h}`] = { cut3: both(arm, h, cut3), cut10: both(arm, h, cut10), pandemicPutBack: both(arm, h, pand) };
-    if (!SMOKE) {
-      x.spyWithoutDividends = both(arm, h, evs, "raw");
-      // the open and the close over the same companies and dates
-      const op = perCompany(evs.filter((e) => e.arm === arm), h).filter((e) => inP(e, h, "conf") && D.companies[e.q].oc?.[e.m] > 0);
-      x.atTheOpen = show(arm, read(D, O, op, h, "open"), h, "conf"); x.atTheCloseSameEvents = show(arm, read(D, O, op, h), h, "conf");
-    }
+    x.spyWithoutDividends = D.spyRaw ? both(arm, h, evs, "raw") : null;
+    // the open and the close over the same companies and dates; only g is a figure here (no SPY open is stored)
+    const op = perCompany(evs.filter((e) => e.arm === arm), h).filter((e) => inP(e, h, "conf") && D.companies[e.q].oc?.[e.m] > 0);
+    const gap = (at) => { const y = show(arm, read(D, O, op, h, at), h, "conf"); return { events: y.events, from: y.from, gapPerEvent: y.gapPerEvent, g: y.g }; };
+    x.atTheOpen = gap("open"); x.atTheCloseSameEvents = gap("close");
     x.byDollarVolumeThird = [0, 1, 2].map((k) => show(arm, xs.filter((e) => e.k === k && inP(e, h, "conf")), h, "conf"));
     x.byYear = [...new Set(xs.map((e) => master[e.m].slice(0, 4)))].sort().map((year) => { const a = xs.filter((e) => master[e.m].slice(0, 4) === year); return { year, events: a.length, netPerEvent: mean(a.map((e) => e.d)), gapPerEvent: mean(a.map((e) => e.g)) }; });
   }
