@@ -1,6 +1,7 @@
 // "All stocks under $10" (under10all stage B, 2026-12-12): the Under $10 tab's wide list. Every US common stock and
 // ADR whose last close is under $10, one row each in the shared windowed table; a row opens the growth card (the one
 // component, growth-card.tsx) in the drawer. A separate list from the tab's tested lists: rules in src/lib/under10-wide.ts.
+import { SecHoldNote } from "@/components/source-hold";
 import { LaggardMark } from "@/components/laggard-mark";
 import { DayNote } from "@/components/day-note";
 import { SymbolCatalystTypeChip } from "@/components/catalyst-id-chips";
@@ -77,7 +78,7 @@ export function Under10Wide() {
     { key: "n", label: "Name", numeric: false, value: (r) => r.n },
     { key: "p", label: "Price", numeric: true, right: true, value: (r) => r.p, title: `The last regular-session close on the list's day; under it, now: ${NOW_HEADER_TITLE}` },
     { key: "chg", label: "Day", numeric: true, right: true, value: (r) => r.chg, title: "That session's close against the close before it" },
-    { key: "sig", label: "Signal", numeric: true, value: (r) => signalCells.cells.get(r.s)?.rank ?? null, title: "BUY or NOT A BUY after the last stored close, with the strength or the reason. Sorts BUY first, strong before weak. A BUY's record is beside it (hover the word)." },
+    { key: "sig", label: "Signal", numeric: true, value: (r) => signalCells.cells.get(r.s)?.rank ?? null, title: "BUY or NOT A BUY after the last stored close, with the reason when it is not one. Sorts BUY first. A BUY's record is beside it (hover the word)." },
     { key: "dv", label: "Dollar volume", numeric: true, right: true, value: (r) => r.dv, title: "That session's close times its volume on every US exchange" },
     { key: "yoy", label: "Revenue growth", numeric: true, right: true, value: (r) => r.yoy, title: "The latest filed quarter's revenue against the same quarter a year earlier" },
     { key: "pGrow", label: "Growth to continue", numeric: true, value: (r) => r.pGrow, title: "The card's reading of whether revenue growth continues, with its test badge. Sorts by the chance that next quarter beats a year ago." },
@@ -126,7 +127,7 @@ export function Under10Wide() {
         {view && c && (
           <>
             <p className="mt-2 text-xs text-muted" data-testid="under10-wide-counts">
-              From the {view.day} close: {n(c.under)} under $10, {n(c.above)} now above $10, {n(c.newThisWeek)} new this week. {n(c.withQuarters)} have SEC quarters on file, {n(c.complete)} cards are complete (a usable revenue history and the latest report&apos;s evidence read), {n(c.noQuarters)} have no usable quarters (funds are left out; foreign filers and new listings say why), {n(c.unread)} are not read yet. Companies are read from the SEC on the server, the most traded first, up to 40 a pass twice an hour. List kept since {view.started}; table built {view.at.slice(0, 16).replace("T", " ")} UTC.
+              From the {view.day} close: {n(c.under)} under $10, {n(c.above)} now above $10, {n(c.newThisWeek)} new this week. {n(c.withQuarters)} have SEC quarters on file, {n(c.complete)} cards are complete (a usable revenue history and the latest report&apos;s evidence read), {n(c.noQuarters)} have no usable quarters (funds are left out; foreign filers and new listings say why), {n(c.unread)} are not read yet. Companies are read from the SEC on the server, the most traded first, up to 40 a pass twice an hour. List kept since {view.started}; table built {view.at.slice(0, 16).replace("T", " ")} UTC.<SecHoldNote />
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
               <select value={filters.sector} onChange={(e) => set({ sector: e.target.value })} aria-label="Sector" className="min-h-8 rounded-md border border-border bg-surface px-1.5">

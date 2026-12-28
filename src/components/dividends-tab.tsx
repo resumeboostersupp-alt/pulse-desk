@@ -2,6 +2,7 @@
 // which ones make the most money"). One stored table (dividends.server.ts), six ranked views of it in sub-tabs (the sixth, Safest payers, shows an untested score with its parts), one
 // set of filters over all of them, and a drawer per row. Every figure is a description of past payments and prices:
 // nothing here is a tested signal, and the page says so. Rules and conventions: src/lib/dividends.ts.
+import { SecHoldNote } from "@/components/source-hold";
 import { TabLead } from "@/components/ui/tab-lead";
 import { dividendLead } from "@/lib/tab-leads";
 import { SignalCellView, useSignalCells } from "@/components/signals-today";
@@ -500,7 +501,7 @@ export function DividendsTab() {
           {!onMethod && <TabLead text={dividendLead(view.rows, c.medianYield, view.day)} />}
           <p className="text-xs text-muted" data-testid="dividends-asof" data-lineage="dividend-yield" title={lineageNote("dividend-yield", { readAt: view.newestRead ?? null })}>
             <SessionAsOf day={view.day} className="mr-1" />
-            Prices are the {view.day} close. Dividend payments are from {SOURCE_WORDS}, read between {view.oldestRead?.slice(0, 10) ?? "–"} and {view.newestRead?.slice(0, 10) ?? "–"} (a payer is read again every 14 days). {n0(c.read)} of {n0(c.listed)} listings have been read so far{c.read < c.listed ? "; the rest are waiting their turn, so a payer may be missing from the lists below" : ""}. Table built {view.at.slice(0, 16).replace("T", " ")} UTC. {DESCRIPTIVE}
+            Prices are the {view.day} close. Dividend payments are from {SOURCE_WORDS}, read between {view.oldestRead?.slice(0, 10) ?? "–"} and {view.newestRead?.slice(0, 10) ?? "–"} (a payer is read again every 14 days). {n0(c.read)} of {n0(c.listed)} listings have been read so far{c.read < c.listed ? "; the rest are waiting their turn, so a payer may be missing from the lists below" : ""}. Table built {view.at.slice(0, 16).replace("T", " ")} UTC. {DESCRIPTIVE}<SecHoldNote />
           </p>
           {/* tabs26: the filters are for the lists; on the Method view they landed above its text and pushed it off a phone's
               screen (0.48, live check 50776002164) with no list there to filter. */}

@@ -1,3 +1,4 @@
+import { SecHoldNote } from "@/components/source-hold";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Pill } from "@/components/ui/pill";
@@ -53,7 +54,7 @@ export function FilingsPanel({ symbol }: { symbol: string }) {
         <h2 className="text-lg font-semibold">What the filings say</h2>
         <Pill tone="muted">Facts, not a forecast</Pill>
       </div>
-      <p className="mt-1 text-xs text-muted">Read from the company's own annual (10-K) and quarterly (10-Q) reports and results releases filed with the SEC. Each reading is being tested before the site leans on it.</p>
+      <p className="mt-1 text-xs text-muted">Read from the company's own annual (10-K) and quarterly (10-Q) reports and results releases filed with the SEC. Each reading is being tested before the site leans on it.<SecHoldNote /></p>
       {view === undefined && <p className="mt-2 text-sm text-muted">Reading the filings…</p>}
       {view === null && <p className="mt-2 text-sm text-muted">The filings did not load.</p>}
       {view && view.note && <p className="mt-2 text-sm text-muted">{view.note}</p>}

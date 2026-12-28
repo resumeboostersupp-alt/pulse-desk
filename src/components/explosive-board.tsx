@@ -69,7 +69,7 @@ const SORTS: Array<[SortKey, string, string]> = [
   ["tested", "Tested signals", "Rows with a signal that passed part of a history test first: options calls-heavy (top fifth, before costs only) and the high tight flag. Neither pass survives the site-wide check for chance passes."],
   ["move", "Day move", "The session's change, largest rise first."],
   ["growth", "Revenue growth", "Latest quarter's revenue against the same quarter a year before, highest first."],
-  ["signal", "Signal", "BUY or NOT A BUY after the last stored close: BUY first, strong before weak, then the rest. A BUY's record is beside it (hover the word)."],
+  ["signal", "Signal", "BUY or NOT A BUY after the last stored close: BUY first, then the rest. A BUY's record is beside it (hover the word)."],
 ];
 
 function useBoard(): { load: BoardLoad | null; savedAt: string | null; problem: string | null; loading: boolean; copyAt: number | null } {

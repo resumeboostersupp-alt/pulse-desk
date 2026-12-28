@@ -1,6 +1,7 @@
 // The "Under $10" page's context pieces: the filter bar, a stock's context lines, its place on the list, the options
 // lean column and the flags still inside their 20 sessions. Everything here is display only: none of it feeds any
 // list, rule, grade or verdict, and none of it has been tested as a sign of where a price goes.
+import { SecHoldNote } from "@/components/source-hold";
 import { PhoneList, PhoneFold } from "@/components/ui/phone-list";
 import { useShowFirst } from "@/components/ui/show-first";
 import { FIRST_ROWS } from "@/lib/show-first";
@@ -368,7 +369,7 @@ export function ContextSources({ view }: { view: CheapContextView }) {
         <li>Short-sale share: FINRA's daily short-sale volume file{view.finraDay ? ` for ${view.finraDay}` : " (not read yet)"}. It counts short SALES on off-exchange venues, much of them market makers filling orders, not shares held short.</li>
         <li>Dollars traded, 52-week high and low, volume trend, splits and the exchange: Yahoo's daily chart for two years, read once a day in the collector.</li>
         <li>Listing notices (8-K item 3.01, which is how a company reports a Nasdaq or NYSE warning such as a bid price under $1), offerings, 8-Ks and Form 4 counts: the company's filing list at the SEC. Share counts and cash: the company's filed figures. Going-concern words: the SEC's full-text search of its own 10-K and 10-Q filings in the last 15 months; the words can also appear where doubt is described as resolved, so read the filing.</li>
-        <li>Insider buys: open-market purchases (code P) in the newest Form 4s the site has read, over 91 days.</li>
+        <li>Insider buys: open-market purchases (code P) in the newest Form 4s the site has read, over 91 days.<SecHoldNote /></li>
         <li>{OPTIONS_LEAN_LABEL}. Calls against puts on the newest stored OCC day{view.optionsDay ? ` (${view.optionsDay})` : ""}: leans calls at 70% calls or more, puts at 30% or less.</li>
         <li>Every figure is a fact as read, not a forecast and not advice. A "–" means it has not been read or the source has none.{view.collectedAt ? ` Last read by the collector ${view.collectedAt.slice(0, 16).replace("T", " ")} UTC.` : " The collector has not read any yet."}</li>
       </ul>

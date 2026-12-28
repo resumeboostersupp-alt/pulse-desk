@@ -65,5 +65,5 @@ export async function runTwin(sql: Sql): Promise<string> {
   const g = await gradeTwins(sql, { stored: latest?.day ? day10(latest.day) : null, until: Date.now() + 10_000 });
   const card = await twinCard(sql);
   if (card.graded) await sql`insert into kv (key, value, at) values (${T.TWIN_CARD_KEY}, ${JSON.stringify(card)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
-  return `strict BUY with stopped companies graded (shadow): graded ${g.graded}, waiting ${g.waiting}`;
+  return `strict BUY's forward record with stopped companies graded: graded ${g.graded}, waiting ${g.waiting}`;
 }

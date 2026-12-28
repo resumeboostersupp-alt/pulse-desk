@@ -7,6 +7,7 @@
 //   <GrowthCardSummary symbol="ECVT" /> the card's top line and one line of figures, for a page's summary.
 //
 // One fetch per company per five minutes, shared by the three. Display only: store figures in, no figure decided here.
+import { SecHoldNote } from "@/components/source-hold";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ChanceHistoryNote } from "@/components/models5-lines";
 import { useServerFn } from "@tanstack/react-start";
@@ -94,7 +95,7 @@ function CardFoot({ card }: { card: GrowthCardData }) {
       {card.source ? `Figures: ${card.source}` : "Figures: the site's store"}
       {card.readAt ? `, read ${card.readAt.slice(0, 10)}` : ""}.
       {card.closeDay ? ` Close of ${card.closeDay} from ${card.closeSource}.` : " No stored close for this symbol yet."}
-      {card.queued ? " The latest report's evidence has not been read for this company yet: it is in line for the server's next SEC pass (twice an hour); nothing is fetched from your browser." : ""}
+      {card.queued ? " The latest report's evidence has not been read for this company yet: it is in line for the server's next SEC pass; nothing is fetched from your browser." : ""}<SecHoldNote />
       {` The growth estimate is read against the test's results for ${card.small ? "small companies (priced under $10, or under $100 million of yearly revenue)" : "all companies"}.`}
       {" "}This is the same card the Under $10 tab shows. A description of filed figures with a labelled estimate; no advice.
     </p>
