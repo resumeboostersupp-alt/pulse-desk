@@ -6,6 +6,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadReportCard, type ReportCardAnswer } from "@/lib/learn/report-card.functions";
 import { BET_KINDS, CARDS, betBoardWords, pendingWords, type CardRow, type Group } from "@/lib/learn/report-card";
+import { hitHidden } from "@/lib/algo14/no-hit";
 import { fmtPct, fmtSigned } from "@/components/ui/format";
 import { usePhoneRows } from "@/components/ui/phone-list";
 import { learn5Results } from "@/lib/learn/learn5-results";
@@ -89,7 +90,7 @@ export function RatingReportCard({ group, venue }: { group?: Group; venue?: "kal
                   ) : (
                     <>
                       <td className="py-1.5 pr-2 text-right">{r.sessions.toLocaleString("en-US")} / {r.names.toLocaleString("en-US")}</td>
-                      <td className="py-1.5 pr-2 text-right">{pc(r.hitRate)}{r.implied != null ? <span className="text-muted"> vs {pc(r.implied)} implied</span> : null}</td>
+                      <td className="py-1.5 pr-2 text-right">{hitHidden(r.registerId, r.verdict) ? <span className="text-muted">not tested yet</span> : pc(r.hitRate)}{r.implied != null ? <span className="text-muted"> vs {pc(r.implied)} implied</span> : null}</td>
                       <td className={`py-1.5 pr-2 text-right ${r.mean == null ? "" : r.mean > 0 ? "text-up" : "text-down"}`}>{signed(r.mean, r.group === "Bets")}{r.group === "Bets" ? " a share" : ` vs ${r.benchmark}`}</td>
                       <td className="py-1.5 pr-2 text-right">{r.t == null ? "–" : r.t.toFixed(1)}</td>
                     </>
