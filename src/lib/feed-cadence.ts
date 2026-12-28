@@ -234,4 +234,4 @@ export function feedsSentence(v: Pick<FeedVerdict, "counts" | "total"> & Partial
 }
 
 /** The kv read behind judgeFeeds: only the small fields, never the feeds' data. */
-export const FEED_ROWS_SQL = `select key, jsonb_build_object('at', value->'at', 'readAt', value->'readAt', 'every', value->'every', 'pausedAt', value->'pausedAt', 'failures', value->'failures', 'emptyReads', value->'emptyReads', 'rowAt', (extract(epoch from at) * 1000)::bigint) as value from kv where (key like 'feed:%' or ${SECTION_PREFIXES.map((p) => `key like '${p}%'`).join(" or ")}) and key not like '%:pause:%' and key not like '%:tried:%' order by key`;
+export const FEED_ROWS_SQL = `select key, jsonb_build_object('at', value->'at', 'readAt', value->'readAt', 'every', value->'every', 'pausedAt', value->'pausedAt', 'pv', value->'pv', 'triedAt', value->'triedAt', 'failures', value->'failures', 'emptyReads', value->'emptyReads', 'rowAt', (extract(epoch from at) * 1000)::bigint) as value from kv where (key like 'feed:%' or ${SECTION_PREFIXES.map((p) => `key like '${p}%'`).join(" or ")}) and key not like '%:pause:%' and key not like '%:tried:%' order by key`;
