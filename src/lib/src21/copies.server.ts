@@ -2,7 +2,7 @@
 // how long each may be used). Only on the site's own address: a preview, a developer's machine and the tests read as
 // before. No database anywhere here.
 import { boardUntil, btc15Until, chartUntil, COPY_NAME, copyPath, FX_CLOSES_MS, FX_GROUP, usable, VIX_MS, type BoardPart, type Copy } from "./copies.ts";
-import type { Close } from "../tab-extras.server.ts";
+import type { Close } from "../tab-extras.ts";
 
 const SITE_HOST = "pulse-desk-kappa-two.vercel.app";
 const EDGE_TIMEOUT_MS = 6_000;

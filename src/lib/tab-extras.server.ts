@@ -406,7 +406,7 @@ async function keptRollLog(deps: Pick<Deps, "rollLog" | "closes" | "closesMany">
   return memo("roll-log", PRICE_MS, now, read).then((r) => r.value, () => null);
 }
 
-async function section(items: BoardItem[], kind: "futures" | "fx", deps: Pick<Deps, "closes" | "cot" | "closesMany" | "cotMany" | "board" | "rollLog">, now: number): Promise<Section> {
+async function section(items: BoardItem[], kind: "futures" | "fx", deps: Pick<Deps, "closes" | "cot" | "closesMany" | "closesAt" | "cotMany" | "board" | "rollLog">, now: number): Promise<Section> {
   const markets = items.map((item) => marketFor(cftcKey(item.feed, kind)));
   const codes = [...new Set(markets.filter((m) => m != null).map((m) => m!.code))];
   const cotByCode = new Map<string, { weeks: ReturnType<typeof parseCotRows>; at: number }>();
