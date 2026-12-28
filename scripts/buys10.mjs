@@ -226,7 +226,7 @@ async function proof(outDir) {
   const runs = [];
   const go = async (name, D, dry) => {
     const dir = `${outDir}/proof-${name}`;
-    const stopped = await qualityOn(D, dir, dry), r = existsSync(`${dir}/quality.json`) ? JSON.parse(readFileSync(`${dir}/quality.json`, "utf8")) : null;
+    const stopped = await qualityOn(D, dir, dry, { described: name === "gain" }), r = existsSync(`${dir}/quality.json`) ? JSON.parse(readFileSync(`${dir}/quality.json`, "utf8")) : null;
     runs.push({ name, stopped, verdict: r?.verdict ?? null, cells: r?.cells.map((c) => ({ arm: c.arm, h: c.h, verdict: c.verdict, d: c.confirmation.d.mean, tD: c.confirmation.d.t, g: c.confirmation.g.mean, tG: c.confirmation.g.t, blocks: c.confirmation.d.blocks })) ?? null });
   };
   let D = madeUp("gain", 1);

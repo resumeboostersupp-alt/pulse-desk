@@ -16,6 +16,9 @@ import * as J from "../src/lib/learn/fund-join.ts";
 import * as B from "../src/lib/learn/buys2.ts";
 import { historyFigures } from "../src/lib/filings/history.ts";
 import { rowsFromJson } from "../src/lib/revgrowth-history.ts";
+import { cheapUniverse } from "../src/lib/cheap-universe-data.ts";
+import { universe as listed } from "../src/lib/universe-data.ts";
+import * as I from "../src/lib/buys10/inputs.ts";
 import * as Y from "../src/lib/buys10/ready.ts";
 import { wholeRegisterFamily } from "../src/lib/ratings5/edge.ts";
 import * as T from "./learn-wl-train.mjs";
@@ -157,7 +160,7 @@ export function universe(D, from = K.discoveryFrom) {
 const revAt = (D, id, m) => { const c = D.rev.get(D.cikOf.get(id)); return c ? B.newestAt(c.at, m, K.revMaxAge)?.row ?? null : null; };
 
 /** QUALITY and VALUE scores of a date's names. */
-export function scores(D, d) {
+export function scores(D, d, { clean = false } = {}) {
   const qn = B.QUALITY.map((x) => x[0]), vn = B.VALUE.map((x) => x[0]);
   const all = [...qn, ...vn];
   const vals = all.map(() => []);
@@ -174,7 +177,18 @@ export function scores(D, d) {
       if (typeof f.shares_out === "number" && f.shares_out > 0 && typeof f.shares_at === "string") {
         let k = 1;
         for (const [day, x] of D.splits.get(n.id) ?? []) if (day > f.shares_at) k *= x;
-        cap = n.s.c[n.t] * f.shares_out * k;
+        // clean (described only, 2026-12-28-buys10-quality-value-readiness-addendum (c)): no market value on a share count over 400 days old
+        cap = clean && I.daysBetween(f.shares_at, d.day) > 400 ? NaN : n.s.c[n.t] * f.shares_out * k;
+        break;
+      }
+    }
+    if (clean) {
+      // ... and a stock split between the two share counts is not shares issued
+      const q = qn.indexOf("share_chg_12m");
+      for (let i = rows.length - 1; i >= 0 && Number.isFinite(out[q]); i--) {
+        const [m, f] = rows[i];
+        if (m > d.m || typeof f.share_chg_12m !== "number") continue;
+        if (typeof f.shares_at === "string") out[q] = I.splitFreeShareChange(out[q], f.shares_at, D.splits.get(n.id) ?? []);
         break;
       }
     }
@@ -184,7 +198,7 @@ export function scores(D, d) {
   return {
     quality: B.scoreOf(vals.slice(0, qn.length), B.QUALITY.map((x) => x[1])),
     value: B.scoreOf(vals.slice(qn.length), B.VALUE.map((x) => x[1])),
-    have: vals.map((v) => v.filter((x) => x != null).length), inputs: all,
+    have: vals.map((v) => v.filter((x) => x != null).length), inputs: all, vals,
   };
 }
 
@@ -365,7 +379,7 @@ async function quality(outDir) {
 }
 
 /** The registered quality-value run on loaded data. `dry`: what the history reader says of itself at the export (filings=history-dry). Returns what stopped it, or null when it scored. */
-export async function qualityOn(D, outDir, dry) {
+export async function qualityOn(D, outDir, dry, { described = true } = {}) {
   const U = universe(D);
   const memo = new Map();
   const at = (d) => { let s = memo.get(d.m); if (!s) memo.set(d.m, (s = scores(D, d))); return s; };
@@ -382,7 +396,31 @@ export async function qualityOn(D, outDir, dry) {
   const both = (d) => { const a = B.topShare(at(d).quality, K.bothShare), b = B.topShare(at(d).value, K.bothShare); return a.map((x, i) => x && b[i]); };
   const arms = [["quality", q], ["value", v], ["quality and value", both]];
   const failed = JSON.parse(readFileSync(here("../research/buys3/failed.json"), "utf8"));
+  const cleanMemo = new Map(), cleanAt = (d) => { let s = cleanMemo.get(d.m); if (!s) cleanMemo.set(d.m, (s = scores(D, d, { clean: true }))); return s; };
+  const cq = (d) => B.topShare(cleanAt(d).quality, K.topShare), cv = (d) => B.topShare(cleanAt(d).value, K.topShare);
+  const cboth = (d) => { const a = B.topShare(cleanAt(d).quality, K.bothShare), b = B.topShare(cleanAt(d).value, K.bothShare); return a.map((x, i) => x && b[i]); };
+  const signs = [...B.QUALITY, ...B.VALUE];
+  const alone = (i) => (d) => B.topShare(at(d).vals[i].map((x) => (x == null ? null : x * signs[i][1])), K.topShare);
+  const revUp = (d) => { const b = both(d); return d.names.map((n, i) => b[i] && Boolean(B.isAcceleration(revAt(D, n.id, d.m) ?? {}))); };
+  const sectorOf = new Map([...cheapUniverse.markets, ...listed.markets].map((x) => [X.norm(x.s), x.sec || "not given"]));
   await judge(B.IDS2.quality, D, U, arms, 3, "quality", outDir, (O, cells) => ({
+    ...(!described ? {} : (() => {
+      const { master } = D.panel, conf = (h, is, baseIs) => { const ds = readArm(U, O, h, is, baseIs); return { discovery: tidy(statOf(periodOf(ds, h, "disc", master), h, U, "disc")), confirmation: tidy(statOf(periodOf(ds, h, "conf", master), h, U, "conf")) }; };
+      const each = (f) => Object.fromEntries(K.horizons.map((h) => [h, f(h)]));
+      const sectors = [...new Set(sectorOf.values())].sort();
+      return {
+        faultsTakenOut: { quality: each((h) => conf(h, cq)), value: each((h) => conf(h, cv)), "quality and value": each((h) => conf(h, cboth)) },
+        eachInputAlone: Object.fromEntries(signs.map(([k], i) => [k, each((h) => conf(h, alone(i)))])),
+        bothWithRevenueSpeedingUp: each((h) => conf(h, revUp)),
+        gapByYear: Object.fromEntries(arms.map(([k, is]) => [k, each((h) => { const y = new Map(); for (const d of readArm(U, O, h, is)) { const a = y.get(d.day.slice(0, 4)) ?? y.set(d.day.slice(0, 4), []).get(d.day.slice(0, 4)); a.push(d.g); } return Object.fromEntries([...y].map(([year, a]) => [year, r6(mean(a))])); })])),
+        // each sector's BUYs against that sector's own companies, every date in one mean
+        gapBySector: Object.fromEntries(arms.map(([k, is]) => [k, each((h) => Object.fromEntries(sectors.map((sec) => {
+          let b = 0, nb = 0, a = 0, na = 0;
+          for (const d of U.dates) { if (d.day < K.confirmFrom) continue; const f = is(d), xs = O.cache.get(h).get(d.m); xs.forEach((x, i) => { if (!x || sectorOf.get(d.names[i].id) !== sec) return; a += x.net; na++; if (f[i]) { b += x.net; nb++; } }); }
+          return [sec, nb >= 100 ? { buys: nb, gap: r6(b / nb - a / na) } : { buys: nb, gap: null }];
+        })))])),
+      };
+    })()),
     sessions20: Object.fromEntries(arms.map(([k, is]) => { const ds = readArm(U, O, 20, is); return [k, { discovery: tidy(statOf(periodOf(ds, 20, "disc", D.panel.master), 20, U, "disc")), confirmation: tidy(statOf(periodOf(ds, 20, "conf", D.panel.master), 20, U, "conf")) }]; })),
     // described beside every cell: how far failed companies missing from the prices could move it (buys3's bound), and the smallest true gain this cell would have called
     besideEachCell: cells.map((c) => ({ arm: c.arm, h: c.h, failedCompanies: Y.boundOf(c.h, c.conf.d.mean, c.conf.g.mean, c.conf.spy, K.cost, failed.horizons[c.h].groups.all), couldSee: { vsSpy: Y.smallestGain(c.conf.d), vsOthers: Y.smallestGain(c.conf.g) } })),
