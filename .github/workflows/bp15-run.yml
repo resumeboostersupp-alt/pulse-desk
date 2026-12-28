@@ -1,0 +1,23 @@
+name: bp15 reads (this site's own request tally, this branch only)
+on:
+  push:
+    branches: ["builder/bp15-run"]
+permissions:
+  contents: read
+jobs:
+  tally:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SITE: https://pulse-desk-kappa-two.vercel.app
+    steps:
+      - run: |
+          for i in $(seq 1 12); do
+            s=$(( $(date +%s) % 1800 ))
+            if [ $s -ge 20 ] && [ $s -lt 400 ]; then
+              curl -sS -m 110 "$SITE/api/health?detail=1" -o h.json && jq -e '.network.hosts | length > 0' h.json && break
+              sleep 20
+            else sleep $(( s < 20 ? 20 - s : 1820 - s )); fi
+          done
+          echo "TALLY $(date -u +%FT%TZ)"
+          jq -r '.network.hosts[] | "H \(.host) \(.lastDay.requests) \(.lastDay.refusals) \(.lastDay.failures)"' h.json || true
