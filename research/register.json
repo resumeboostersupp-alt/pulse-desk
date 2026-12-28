@@ -12694,6 +12694,22 @@
       "kill": "One scoring run. A cell that does not pass is not tried again with another cut-off, window or universe on these dates; any change is a new entry that says so.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-buys5-filing-day-shift'.",
       "entered": "2026-12-28 by the buys5 builder, alone in its commit with its test-ledger row, before the script existed and before any count or return of it."
+    },
+    {
+     "id": "2026-12-28-buys6-strict-buy-shown",
+     "registered": "2026-12-28",
+     "registeredAt": "2026-12-28T02:03Z",
+     "family": "buys6-2026-12-28",
+     "planItem": "buys6 part A: owner decision 2026-12-28 to show the stricter stock BUY in place of the present one. Entered alone in its commit with its test-ledger row, before the code that draws it and before any shown count was read.",
+     "expected": "EXPECTED ANSWER, written first: far fewer stock BUYs on every page, between 40 and 150 a session while SPY is above its 200-day average (the present rule shows about 630 on every US listing) and none while it is below. No gain is expected that a reader could rely on: on past dates (2026-12-27-buys1-strict-buy-history, April 2020 to June 2026) the stricter rule lost 0.26% to SPY after costs over 20 sessions where the present one lost 0.74%, both cut to the same easily traded stocks, and its verdict there is did not pass.",
+     "describes": "What the pages draw for US stocks and ADRs. The rule is strict-v1 as 2026-12-27-buys1-strict-buy-forward froze it: STRONG BUY, close $5 or more, usual dollar volume $20M or more on basis 'usual', not a likely laggard, within 5% of the highest of the last 252 closes, SPY above its own 200-session average, trust-band blank checks out, one share class per company. No threshold is changed.",
+     "read": "Once a Screener lap, after both halves of the session are read, one stored answer holds the session's names and, for each stock the present rule calls a BUY and the stricter one does not, the first condition it misses in a fixed order: SPY's average, trend strength, price, volume known, volume enough, likely laggard, trust cash, other share class, history long enough and free of a stored split, distance from the high. Every page, list, count, download, note and tool answer takes a stock's word from that one answer by one function. A stock whose close is of another session than the answer reads 'not checked yet', never BUY.",
+     "differenceFromTheShadowRecord": "Until a likely-laggard list is in force (the first is January 2027's) the pages apply the other conditions and say the laggard check starts in January. The shadow record does not write until then, as registered. From the first list on, the shown names of a session and the record's names come from the same rule and the same rows.",
+     "unchanged": "Every registered forward record keeps its own input, rule, names and judging dates: signals1-day and its challengers, screener2-wide-day, screener3-opps-day, screener4-best-day, value1-month, the swing and Under $10 setups, learn1-wl-day and buys1-strict-day. The word stays LEANS UP, not a proven edge (rating-words.ts). Funds, preferreds, warrants, coins, futures, currencies and indexes keep the present rule and words.",
+     "alsoReported": "BUYs a page shows before and after, on the newest stored session.",
+     "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
+     "promotion": "None. The stricter rule is judged only by 2026-12-27-buys1-strict-buy-forward at its registered looks. Showing it earlier is the owner's choice and is not evidence for it.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-buys6-strict-buy-shown' (descriptive record)."
     }
   ]
 }
