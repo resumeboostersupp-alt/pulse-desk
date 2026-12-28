@@ -26,7 +26,8 @@ export async function wideReadings(sql: Sql, symbols: readonly string[], strict?
     for (const s of spelled.get(String(r.symbol)) ?? []) {
       if (r.verdict != null && r.reading) {
         const thin = r.liquidity === "thin" || r.liquidity === "very-thin" ? 1 : 0;
-        rows[s] = [r.reading as Reading, Number(r.rank ?? 0), Number(r.verdict) as VerdictCode, dayText(r.day), thin, ...(r.wordDay ? [r.wordDay] as const : [])];
+        rows[s] = [r.reading as Reading, Number(r.rank ?? 0), Number(r.verdict) as VerdictCode, dayText(r.day), thin];
+        if (r.wordDay) rows[s][5] = r.wordDay;
       } else if (r.why) notRead[s] = `Screener: ${r.why}`;
     }
   }
