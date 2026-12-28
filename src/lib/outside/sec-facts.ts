@@ -10,7 +10,7 @@ import { secHeaders } from "./sec-contact.ts";
 import { classSafeShares, usableShares, type ShareCount, type Split } from "../value/score.ts";
 import { shareSpan, unknownText } from "../pipeline12/share-change.ts";
 import { ttmWithYear } from "../e2e4/ttm-year.ts";
-import { REVENUE_EVIDENCE_TAGS, type Held, type RevTags } from "../sig19/revenue.ts";
+import { REVENUE_EVIDENCE_TAGS, type Held, type Off, type RevTags } from "../sig19/revenue.ts";
 
 export class SecRefused extends Error {
   status: number;
@@ -288,6 +288,8 @@ export type Fundamentals = {
   revTags?: RevTags;
   /** sig19: revenue that cannot be the company's whole revenue is set aside here, with the reason, and reads as null above. */
   held?: Held;
+  /** audit30: the quarters of a fiscal year they do not add up to: their sales are set aside here and read as null above. */
+  off?: Off;
 };
 /** One period's cash to shareholders. Money figures are positive dollars as filed; per-share as filed (not adjusted for a later split). */
 export type PayoutPeriod = {

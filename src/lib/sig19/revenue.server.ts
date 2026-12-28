@@ -5,7 +5,7 @@ import type { Sql } from "../db.ts";
 import type { Fundamentals } from "../outside/sec-facts.ts";
 import type { ValueFacts } from "../value/facts.ts";
 import { fnv1a } from "../signals/forward.ts";
-import { against, putBack, readByRule, RULE_ON, settled, whyNotKnown, chooseRevenue, type Checked, type Held, type OtherQuarter, type RevTags } from "./revenue.ts";
+import { against, missingYears, putBack, readByRule, RULE_ON, settled, whyNotKnown, chooseRevenue, type Checked, type Held, type Off, type OtherQuarter, type RevTags } from "./revenue.ts";
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 const SEC = "sec-fundamentals:";
@@ -52,15 +52,15 @@ export async function revenueHeld(sql: Sql, symbols: readonly string[]): Promise
 
 export const SWEEP_KEY = "sig19-revenue-sweep";
 /** Raise when the check or RULE_ON changes: the kept copies are worked through again, from the store. */
-export const SWEEP_VERSION = 1;
+export const SWEEP_VERSION = 2;
 export const SWEEP_PER_PASS = 1_500;
 type Sweep = { v: number; after: string; read: number; changed: number; done: boolean };
 
-const projected = (r: { q: unknown; y: unknown; h?: unknown }): Checked => {
-  const h = r.h == null ? null : asJson<Held | null>(r.h);
+const projected = (r: { q: unknown; y: unknown; h?: unknown; o?: unknown }): Checked => {
+  const h = r.h == null ? null : asJson<Held | null>(r.h), o = r.o == null ? null : asJson<Off | null>(r.o);
   const as = (list: Held["quarters"] | undefined, end: string, now: number | null) => (list ? list.find((x) => x[0] === end)?.[1] ?? null : now);
   return {
-    quarters: (asJson<Array<[string, number | null, number | null]> | null>(r.q) ?? []).map(([end, revenue, operatingCashFlow]) => ({ end, revenue: as(h?.quarters, end, revenue), operatingCashFlow })),
+    quarters: (asJson<Array<[string, number | null, number | null]> | null>(r.q) ?? []).map(([end, revenue, operatingCashFlow]) => ({ end, revenue: h ? as(h.quarters, end, revenue) : o?.quarters.find((x) => x[0] === end)?.[1] ?? revenue, operatingCashFlow })),
     years: (asJson<Array<[string, number | null, number | null]> | null>(r.y) ?? []).map(([end, revenue, netIncome]) => ({ end, revenue: as(h?.years, end, revenue), netIncome })),
   };
 };
@@ -71,16 +71,16 @@ export async function sweepCopies(sql: Sql, perPass = SWEEP_PER_PASS): Promise<s
   const was = row ? asJson<Sweep>(row.value) : null;
   const st: Sweep = was?.v === SWEEP_VERSION ? was : { v: SWEEP_VERSION, after: SEC, read: 0, changed: 0, done: false };
   if (st.done) return null;
-  const rows = await sql<{ key: string; q: unknown; y: unknown; h: unknown }>`
-    select key, value->'data'->'held' as h,
+  const rows = await sql<{ key: string; q: unknown; y: unknown; h: unknown; o: unknown }>`
+    select key, value->'data'->'held' as h, value->'data'->'off' as o,
       (select jsonb_agg(jsonb_build_array(x->'end', x->'revenue', x->'operatingCashFlow')) from jsonb_array_elements(case when jsonb_typeof(value->'data'->'quarters') = 'array' then value->'data'->'quarters' else '[]'::jsonb end) x) as q,
       (select jsonb_agg(jsonb_build_array(x->'end', x->'revenue', x->'netIncome')) from jsonb_array_elements(case when jsonb_typeof(value->'data'->'years') = 'array' then value->'data'->'years' else '[]'::jsonb end) x) as y
     from kv where key like ${`${SEC}%`} and key > ${st.after} order by key limit ${perPass}::int`;
   const other = await secondSource(sql, rows.map((r) => r.key.slice(SEC.length)));
   for (const r of rows) {
     const q = other.get(r.key.slice(SEC.length)) ?? null;
-    const why = whyNotKnown(projected(r), q);
-    if (!RULE_ON && !why && r.h == null) continue;
+    const filed = projected(r);
+    if (!RULE_ON && r.h == null && r.o == null && !whyNotKnown(filed, q) && !missingYears(filed).length) continue;
     const [full] = await sql<{ value: unknown }>`select value from kv where key = ${r.key}`;
     const copy = full ? asJson<KeptCopy>(full.value) : null;
     if (!copy?.data) continue;
@@ -112,6 +112,7 @@ const bump = (o: Record<string, number>, k: string) => { o[k] = (o[k] ?? 0) + 1;
 export async function heldCounts(sql: Sql, sectorOf?: ReadonlyMap<string, string>) {
   const sec = sectorOf ?? (await sectors());
   const [n] = await sql<{ copies: number; tags: number }>`select count(*)::int as copies, count(*) filter (where value->'data'->'revTags' is not null)::int as tags from kv where key like ${`${SEC}%`} and jsonb_typeof(value->'data'->'quarters') = 'array'`;
+  const [aside] = await sql<{ n: number; mended: number }>`select count(*)::int as n, count(*) filter (where value->'data'->'off'->'ttm' is distinct from value->'data'->'ttm'->'revenue')::int as mended from kv where key like ${`${SEC}%`} and jsonb_typeof(value->'data'->'off') = 'object'`;
   const rows = await sql<{ s: string; why: string; named: boolean }>`select substr(key, ${SEC.length + 1}::int) as s, value->'data'->'held'->>'why' as why, jsonb_typeof(value->'data'->'held'->'other') = 'object' as named
     from kv where key like ${`${SEC}%`} and jsonb_typeof(value->'data'->'held') = 'object'`;
   const byWhy: Record<string, number> = {}, bySector: Record<string, number> = {};
@@ -126,7 +127,7 @@ export async function heldCounts(sql: Sql, sectorOf?: ReadonlyMap<string, string
   const undervalued = { day: list[0]?.day ?? null, rows: list.length, heldStillOn: on.length, bySector: {} as Record<string, number>, byTier: {} as Record<string, number>, buys: on.filter((r) => Number(r.not_buy) === 0).length, leftFor: 0 };
   for (const r of on) { bump(undervalued.bySector, r.sector || "Unclassified"); bump(undervalued.byTier, r.tier); }
   undervalued.leftFor = Object.values(asJson<{ why?: Record<string, string> } | null>(why?.value ?? null)?.why ?? {}).filter((w) => w.startsWith(NOT_KNOWN)).length;
-  return { ok: true, copies: Number(n.copies), withTagFigures: Number(n.tags), held: rows.length, showSecondSource: rows.filter((r) => r.named).length, byWhy, bySector, undervalued, explosiveBoard: onBoard.length, sweep: sweep ? { ...asJson<Sweep>(sweep.value), after: undefined } : null };
+  return { ok: true, copies: Number(n.copies), withTagFigures: Number(n.tags), held: rows.length, showSecondSource: rows.filter((r) => r.named).length, byWhy, bySector, quartersOnly: { copies: Number(aside.n), twelveMonthsFromTheYear: Number(aside.mended) }, undervalued, explosiveBoard: onBoard.length, sweep: sweep ? { ...asJson<Sweep>(sweep.value), after: undefined } : null };
 }
 /** How the Undervalued list's reason starts for a company whose revenue is set aside (value/score.ts). */
 export const NOT_KNOWN = "revenue not known";

@@ -156,6 +156,11 @@ export function CompanyFundamentals({ symbol, price }: { symbol: string; price: 
               {second ? ` ${second.source} shows ${second.lo === second.hi ? money(second.lo) : `${money(second.lo)} to ${money(second.hi)}`} for the twelve months to ${day(second.end)}.` : ""}
             </p>
           )}
+          {d.off && (
+            <p className="mt-2 text-sm">
+              Quarterly revenue is not shown for the year to {day(d.off.years[d.off.years.length - 1])}: its four quarters do not add up to the sales the company filed for that year.{d.ttm.revenue !== d.off.ttm ? " The twelve months' revenue is the year as filed." : ""}
+            </p>
+          )}
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
             <Figure label="Market value" value={money(v.marketValue)} gloss={(v.shares ?? d.shares) ? ((c) => `price times ${count(c.value)} shares (${c.basis === "cover page" ? "filing cover page" : c.basis === "balance sheet" ? "balance sheet" : "diluted average, an estimate"}, ${day(c.asOf)})${v.shares?.note ? `; ${v.shares.note}` : ""}`)(v.shares ?? d.shares!) : "no share count on file"} />
             <Figure label="Price to earnings" value={ratioText(v.priceToEarnings, (x) => x.toFixed(1))} gloss="price over the last twelve months' profit a share; not meaningful when there was a loss" />

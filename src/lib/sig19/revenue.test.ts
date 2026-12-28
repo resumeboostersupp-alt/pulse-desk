@@ -120,3 +120,49 @@ test("the registered pass rule and halves", () => {
   const odd = Array.from({ length: 1000 }, (_, i) => `T${i}`).filter(heldOut).length;
   assert.ok(odd > 430 && odd < 570, String(odd));
 });
+
+// audit30 (register 2026-12-28-audit30-year-and-quarters-disagree): made-up quarters of 2025 and 2026 and the years as filed.
+const Q8 = ["2024-12-31", "2025-03-31", "2025-06-30", "2025-09-30", ...E];
+const kept = (rev: Array<number | null>, years: Array<[string, number]>, ends = Q8) => {
+  const c = copy({ [CONTRACT]: 100 }), p = c.data.quarters[0], y = c.data.years[0];
+  const quarters = ends.map((end, i) => ({ ...p, end, revenue: rev[i], grossMargin: null, operatingMargin: null, netMargin: rev[i] ? 40 / rev[i]! : null }));
+  const last = rev.slice(-4);
+  return { ...c, value: null, data: { ...c.data, quarters, years: years.map(([end, revenue]) => ({ ...y, end, revenue, netMargin: y.netIncome! / revenue })), ttm: { ...c.data.ttm, end: ends.at(-1)!, revenue: last.every((x) => x != null) ? last.reduce<number>((a, x) => a + x!, 0) : null } } };
+};
+test("quarters that miss their filed year by over 5% take the twelve months with them, and nothing is lost", () => {
+  // The nine months were restated to 120 after a sale, the year of 400 was not: the fourth quarter reads 280.
+  const c = kept([100, 100, 100, 40, 280, 100, 100, 40], [["2024-12-31", 400], ["2025-12-31", 400]]);
+  const s = settled(c, other(100), false);
+  assert.equal(s.data.held?.why, "year", "named before the second source, whose fourth quarter is made the same way");
+  assert.equal(s.data.held?.other, null);
+  assert.equal(s.data.ttm.revenue, null);
+  assert.ok(s.data.quarters.every((q) => q.revenue == null && q.netMargin == null));
+  assert.equal(valuation(s.data, 10).priceToSales.value, null);
+  assert.deepEqual(putBack(s), c);
+  assert.deepEqual(settled(s, other(100), false), s);
+  assert.equal(settled(kept([100, 100, 100, 100, 120, 100, 100, 100], [["2025-12-31", 400]]), null, false).data.held, undefined, "exactly 5% passes");
+  assert.equal(settled(kept([100, 100, 100, 100, 121, 100, 100, 100], [["2025-12-31", 400]]), null, false).data.held?.why, "year");
+  assert.equal(settled(kept([100, null, 100, 40, 280, 100, 100, 40], [["2025-12-31", 400]]), null, false).data.held, undefined, "three quarters of a year are not checked");
+});
+test("when the twelve months are the year itself, the year as filed is shown and its quarters are not", () => {
+  const c = kept([100, 100, 100, 100, 100, 100, 40, 280], [["2025-09-30", 400], ["2026-09-30", 400]]);
+  const s = settled(c, null, false);
+  assert.equal(s.data.held, undefined);
+  assert.equal(c.data.ttm.revenue, 520);
+  assert.equal(s.data.ttm.revenue, 400);
+  assert.deepEqual(s.data.ttm.fromYear, ["revenue"]);
+  assert.deepEqual(s.data.quarters.map((q) => q.revenue), [100, 100, 100, 100, null, null, null, null]);
+  assert.deepEqual(s.data.off?.years, ["2026-09-30"]);
+  assert.deepEqual(putBack(s), c);
+  assert.deepEqual(settled(s, null, false), s);
+});
+test("once the twelve months hold none of that year's quarters the figure is back by itself, and growth cannot use the old ones", () => {
+  const next = ["2025-03-31", "2025-06-30", "2025-09-30", ...E, "2026-12-31"];
+  const c = kept([100, 100, 40, 280, 100, 100, 40, 160], [["2025-12-31", 400], ["2026-12-31", 400]], next);
+  const s = settled(c, null, false);
+  assert.equal(s.data.held, undefined);
+  assert.equal(s.data.ttm.revenue, 400);
+  assert.equal(s.data.ttm.fromYear, undefined);
+  assert.deepEqual(s.data.quarters.map((q) => q.revenue), [null, null, null, null, 100, 100, 40, 160]);
+  assert.deepEqual(putBack(s), c);
+});
