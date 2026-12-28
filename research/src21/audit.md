@@ -76,3 +76,13 @@ Only once each switch is on:
 - Whether FRED lists 2027 dates for the three releases yet.
 - The BIS answer for Canada alone over three years; the site reads the same table for all banks today.
 - FRED's API terms (see the table).
+
+# src21, part C: BBC, DefiLlama and the Michigan survey (2026-12-28)
+
+From the terms already on record in this repo; no page was asked again. Nothing was stopped.
+
+**BBC: our headline list probably does not fit; using it as a site feed needs the BBC's permission if the site counts as a business.** The BBC's terms (read for the betsmedia round, `research/betsmedia-sources.md`) ask for permission "For business use of our RSS feeds", and bar taking the feeds' metadata for computer analysis. The site reads one feed, BBC Business, for the News board: title, time and link, sorted by topic and shown for reading, never scored. Sorting titles by topic with a program is close to the second bar. For a personal site it would fit; the site has a paid data plan and a public address, so the safe reading is no. Choice for the owner: ask the BBC, or drop the feed. The Guardian, New York Times and official feeds already read stay.
+
+**DefiLlama: our pages do not fit without permission.** Its terms (sections 8.4, 8.7 and 8.10, in `research/free-data-sources-2026-12.md`) forbid republishing in any form without permission. The Crypto tab and Today show its stablecoin supply, money locked per chain and exchange volume, coin pages show chain fees, and the sentiment page shows a stablecoin figure. Showing them is republishing, even with credit. Reading them for a private test would be a different use. Choice for the owner: ask DefiLlama, or stop showing the figures. No held source replaces money locked or exchange volume.
+
+**University of Michigan survey: our use does not fit without written consent.** The record says the public site carries figures under a four-week embargo, and other reuse needs written consent. The site shows the monthly index and the inflation households expect on the Economy tab, Today and the sentiment page, credited by name. A credit is not consent. The code's own comment said that no terms page was found; the later check is the one to follow. Choice for the owner: ask the survey, or stop. FRED also lists the survey, but the same owner's rights apply there, so moving to FRED would not settle it.
