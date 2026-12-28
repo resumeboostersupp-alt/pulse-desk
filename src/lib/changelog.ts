@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "Seven sources that do not allow automated reading are stopped, and two losing swing setups are folded away",
+    changes: [
+      { kind: "data", text: "We stopped reading seven sources whose rules do not allow it or could not be confirmed: BEA, CNBC, the Bank of Canada, CBS Sports, the Federal Register, Box Office Mojo and Billboard. Some headlines, economic dates and entertainment figures are gone until we add permitted replacements." },
+      { kind: "feature", text: "The Swing tab folds away today's stocks from the two setups that did clearly worse than SPY in their own test. They are one tap away, and their full record stays on the page." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "Every test of our Weather and player prop chances now has its scoring ready for its day",
     changes: [
       { kind: "model", text: "Every test of our Weather and Props chances due between now and mid February can now be scored on its own day, once, by one checked route. Before this, most of them had no code that could give the answer." },
