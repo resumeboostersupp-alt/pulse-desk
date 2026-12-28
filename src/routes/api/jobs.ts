@@ -60,6 +60,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                 the pages show, the older rule's count beside each. Reads only.
 //   /api/jobs?mode=buys7-dry                      buys7: the ten fastest revenue accelerations the newest session's list would hold
 //                                                 (shadow test) and the counts behind it. Reads only.
+//   /api/jobs?mode=buys13-dry                     buys13: the steadier stock list the newest session would get (shadow test), counts
+//                                                 and largest weights. Reads only.
 //   /api/jobs?mode=buys8-check                    buys8: the listings that left the exchanges (last close kept, stopped-on
 //                                                 day, why) and how many each stock forward record had named; counts
 //                                                 only. Reads only.
@@ -1098,6 +1100,14 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, { accelDry }] = await Promise.all([import("@/lib/db"), import("@/lib/buys7/accel.server")]);
             return Response.json(await accelDry(await getSql()), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "buys13-dry") {
+            // buys13: the steadier list the newest closed session would get: counts and the largest weights, no return. Reads
+            // only; inside the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { steadyDry }] = await Promise.all([import("@/lib/db"), import("@/lib/buys13/steady.server")]);
+            return Response.json(await steadyDry(await getSql()), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "buys8-check") {
             // buys8: what is kept of the listings that left the exchanges, why they left, and how many of them each stock

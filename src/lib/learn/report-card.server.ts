@@ -223,6 +223,7 @@ async function modelChances(sql: Sql, rows: Outcomes): Promise<ChancePair[]> {
 }
 
 export async function runReportCard(sql: Sql, now: Date = new Date()): Promise<{ ok: true; rows: number; shown: number; note: string }> {
+  const began = Date.now();
   // The best-buy formula's forward record first (2026-12-20-learn5-best-buy-formula), so the card reads today's state.
   let formula = "";
   try {
@@ -254,7 +255,16 @@ export async function runReportCard(sql: Sql, now: Date = new Date()): Promise<{
   } catch (e) {
     accel = `; ten fastest accelerations step failed: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"} (tried again on the next call)`;
   }
-  return { ok: true, rows: card.rows.length, shown, note: `learn5 report card: ${card.rows.length} ratings, ${shown} with enough graded to show figures${formula}${strict}${twin}${accel}` };
+  // buys13: the steadier stock list's shadow record (2026-12-28-buys13-steady-buy-forward), last. A call that is already long leaves it to the next one.
+  let steady = "; steadier stock list: left to the next call, this one was long";
+  if (Date.now() - began < 40_000) {
+    try {
+      steady = `; ${await (await import("../buys13/steady.server.ts")).runSteady(sql, now)}`;
+    } catch (e) {
+      steady = `; steadier stock list step failed: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"} (tried again on the next call)`;
+    }
+  }
+  return { ok: true, rows: card.rows.length, shown, note: `learn5 report card: ${card.rows.length} ratings, ${shown} with enough graded to show figures${formula}${strict}${twin}${accel}${steady}` };
 }
 
 export async function readReportCard(sql: Sql): Promise<ReportCard | null> {

@@ -21,7 +21,7 @@ export const RECORDS: readonly RecordRule[] = [
   ...r("waits", 10, "explosive4-day", "explosive-closes-day"),
   ...r("last price", 120, "learn2-laggard-list"),
   ...r("last price", 60, "under10-setup-day", "exploder-pick", "exploder-week", "buys7-accel-list"),
-  ...r("last price", 20, "cheap-base"),
+  ...r("last price", 20, "cheap-base", "buys13-steady-day"),
   ...r("flat", 21, "picks-list", "model-portfolio"),
   ...r("mixed", 60, "explosive-v2-week", "breakout-day"),
 ];
