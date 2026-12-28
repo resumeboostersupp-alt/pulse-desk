@@ -11,38 +11,62 @@ concurrency:
   group: algo8-run
   cancel-in-progress: false
 jobs:
-  probe:
-    if: contains(github.event.head_commit.message, '[probe]')
+  studies:
+    if: contains(github.event.head_commit.message, '[studies]')
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 120
     steps:
-      - name: Layout only, no reading and no score
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/algo8-data
+          key: algo8-data-${{ github.run_id }}
+          restore-keys: algo8-data-
+      - run: pip install --quiet numpy scipy
+      - name: Public files, once each
         run: |
-          mkdir -p out && python3 - <<'P' 2>&1 | tee out/probe.txt
-          import re, time, urllib.request, urllib.error
-          B = "https://noaa-nbm-grib2-pds.s3.amazonaws.com"
-          def ask(u, h={}):
-              time.sleep(0.5)
-              try:
-                  with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "pulse-desk research", **h}), timeout=40) as r:
-                      return r.status, dict(r.headers), r.read().decode(errors="replace")
-              except urllib.error.HTTPError as e:
-                  return e.code, dict(e.headers), e.read().decode(errors="replace")[:300]
-          for d, hh in (("20260115", "13"), ("20260115", "22"), ("20260116", "11"), ("20260116", "12"), ("20260116", "14"), ("20251202", "11"), ("20260702", "11"), ("20261210", "13"), ("20261210", "14"), ("20261215", "11")):
-              s, h, t = ask(f"{B}/blend.{d}/{hh}/text/blend_nbstx.t{hh}z", {"Range": "bytes=12000000-12009000"})
-              print(d, hh, s, h.get("Last-Modified"), h.get("Content-Range"))
-              if s == 206:
-                  L = t.split("\n"); k = [i for i, l in enumerate(L) if "NBS GUIDANCE" in l]
-                  if k: print("\n".join(L[k[0]:k[0] + 9]))
-          s, h, t = ask(f"{B}/?list-type=2&prefix=blend.20261215/11/text/")
-          print(re.findall(r"<Key>(.*?)</Key>.*?<LastModified>(.*?)</LastModified>.*?<Size>(\d+)<", t))
-          for m in ("ncep_gfs013", "ncep_gfs025", "ncep_hrrr_conus", "ecmwf_ifs025", "dwd_icon"):
-              s, h, t = ask(f"https://api.open-meteo.com/data/{m}/static/meta.json")
-              print(m, s, t[:500])
-          P
+          mkdir -p ~/algo8-data/age ~/algo8-data/nbs out
+          (python3 -B research/algo7/weather_age.py fetch ~/algo8-data/age 2>&1 || echo "FAILED age fetch") | tee out/fetch-age.txt
+          (python3 -B research/algo8/weather_morning.py fetch ~/algo8-data/nbs 2>&1 || echo "FAILED nbs fetch") | tee out/fetch-nbs.txt
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: always()
+        with:
+          path: ~/algo8-data
+          key: algo8-data-${{ github.run_id }}
+      - name: Study
+        run: |
+          run() { local o=$1; shift; "$@" > "out/$o.json" 2> "out/$o.err" || echo "FAILED $o: $(tail -3 "out/$o.err")"; }
+          S=research/algo8
+          if [ -s $S/weather-morning.json ]; then echo "scored already"; exit 0; fi
+          run proof python3 -B $S/weather_morning.py proof ~/algo8-data/nbs ~/algo8-data/age
+          run weather-morning python3 -B $S/weather_morning.py score ~/algo8-data/nbs ~/algo8-data/age
+          ls -la out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: algo8-probe
-          retention-days: 7
+          name: algo8-studies
+          retention-days: 90
           path: out/*
+  reads:
+    if: contains(github.event.head_commit.message, '[reads]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      SITE: https://pulse-desk-kappa-two.vercel.app
+    steps:
+      - name: Read-only routes, inside the database window
+        run: |
+          mkdir -p out
+          for q in mode=algo1-check mode=algo2-check mode=algo3-check mode=algo4-check mode=algo5-check mode=algo6-check mode=bp-scoreboard mode=bp4-check mode=bp5-check mode=bp8-check mode=bp9-check mode=bp12-check; do
+            while :; do into=$(( $(date -u +%s) % 1800 )); [ "$into" -ge 20 ] && [ "$into" -lt 420 ] && break; sleep 10; done
+            code=$(curl -sS -m 120 -o "out/${q#mode=}.json" -w '%{http_code}' -H "Authorization: Bearer $CRON_SECRET" "$SITE/api/jobs?$q" || echo 000)
+            echo "$(date -u +%FT%TZ) $q $code"
+            sleep 5
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: algo8-reads
+          retention-days: 7
+          path: out/*.json
