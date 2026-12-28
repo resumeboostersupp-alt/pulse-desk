@@ -1,15 +1,13 @@
 // algo10: the calendar of looks (GET /api/jobs?mode=algo10-calendar[&year=2027], cron secret, database window, read only).
 // The dates and counts asked come from research/register.json; the rows so far are counts of graded rows by due day. No
 // settlement, chance, price or score is selected, and nothing is written: the look routes are asked with dry on.
-//   readBy   the route that reads this look when it is due (algo7, algo8, algo9), or null. Null on a due look means a
+//   readBy   the route that reads this look when it is due (mode=looks, or the part of it with a name of its own), or null. Null on a due look means a
 //            builder must still write or run its judge: say so early.
 //
 // IMPORTS: relative ".ts" paths, so the node test runs this file.
 import type { Sql } from "../db.ts";
 import { JUDGE_FENCE } from "../algo1/params.ts";
-import { algo7Looks } from "../algo7/looks.server.ts";
-import { algo8Looks } from "../algo8/looks.server.ts";
-import { algo9Looks } from "../algo9/looks.server.ts";
+import { algo11Looks, LOOK_ROUTES } from "../algo11/looks.server.ts";
 import { ownFees } from "../bp13/own-fees.ts";
 import { src7Params } from "../src7/params.ts";
 import { chanceReady, looksIn, type Entry, type SoFar } from "./calendar.ts";
@@ -60,8 +58,9 @@ export async function algo10Calendar(sql: Sql, now: number = Date.now(), year = 
   for (const id of new Set([...named.looks.map((l) => l.id), ...named.unread])) isOpen.set(id, await (deps.open ?? stillOpen)(id, entries));
   const counts = await gradedByDay(sql);
   const routes = new Map<string, { route: string; graded: number }>();
-  for (const [route, read] of [["algo7-looks", algo7Looks], ["algo8-looks", algo8Looks], ["algo9-looks", algo9Looks]] as const)
-    for (const e of (await read(sql, now, { dry: true })).entries) routes.set(e.registerId, { route, graded: e.counts.graded });
+  // algo11: `looks` reads all of these; an older name is kept where it has one. Of an entry's several cells the scarcest counts.
+  for (const [route, read] of [...Object.entries(LOOK_ROUTES), ["looks", algo11Looks]] as Array<[string, typeof algo11Looks]>)
+    for (const e of (await read(sql, now, { dry: true })).entries) routes.set(e.registerId, { route, graded: Math.min(e.counts.graded, routes.get(e.registerId)?.graded ?? Infinity) });
   const looks = named.looks.filter((l) => isOpen.get(l.id)).map((l) => {
     const r = routes.get(l.id), c = counts.get(l.id);
     // The look route's own count is the entry's own rule; the days give the pace.

@@ -34,7 +34,7 @@ const mean = (xs: readonly number[]) => (xs.length ? xs.reduce((a, b) => a + b, 
 const tally = (xs: readonly string[]) => { const out: Record<string, number> = {}; for (const x of xs) out[x] = (out[x] ?? 0) + 1; return out; };
 /** `said` against `other` on the same rows: miss scores, the gap with its day-clustered interval, log loss, the Murphy split. */
 export function versus<T extends { t: string; day: string; y: 0 | 1 }>(rows: readonly T[], said: (r: T) => Num, other: (r: T) => Num) {
-  const s = score(rows.flatMap((r) => { const [o, p] = [said(r), other(r)]; return o == null || p == null ? [] : [{ t: r.t, day: r.day, y: r.y, o, p, hl: null, g: "" }]; }));
+  const s = score(rows.flatMap((r) => { const [o, p] = [said(r), other(r)]; return o == null || p == null ? [] : [{ t: r.t, day: r.day, y: r.y, o, p, hl: null }]; }));
   return s && { n: s.n, days: s.days, brier: s.brierOurs, otherBrier: s.brierPrice, gap: s.gap, ci95: s.ci95, t: s.t, logLoss: s.llOurs, otherLogLoss: s.llPrice, reliability: s.relOurs, otherReliability: s.relPrice, resolution: s.resOurs, otherResolution: s.resPrice };
 }
 export const groupBy = <T, V>(rows: readonly T[], of: (r: T) => string, make: (rows: T[]) => V): Record<string, V> => Object.fromEntries([...new Set(rows.map(of))].sort().map((k) => [k, make(rows.filter((r) => of(r) === k))]));

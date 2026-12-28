@@ -253,6 +253,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=algo5-check                   read only, counts only: nights carrying the algo5 block, the stock records.
 //   /api/jobs?mode=algo10-calendar[&year=2027]    the learning engine round 10: every look the register names in a year, by date,
 //                                                  with rows so far, rows needed and the chance it is ready. Read only.
+//   /api/jobs?mode=looks[&dry=1][&id=<entry>]     the learning engine round 11: every look the site can read, by date, or one
+//                                                  register entry's. Counts until due, then read once and kept; dry=1 writes
+//                                                  nothing. The three algoN-looks below answer their own part of it.
 //   /api/jobs?mode=algo9-looks[&dry=1]            the learning engine round 9: the looks of the morning Weather chance, against our
 //                                                  first write and after fees (both from 2027-03-31). Counts until due, then once.
 //   /api/jobs?mode=algo9-check                    read only: morning Weather rows by day, and the rungs kept on the Props rows.
@@ -1496,35 +1499,20 @@ export const Route = createFileRoute("/api/jobs")({
             const year = /^20\d\d$/.test(params.get("year") ?? "") ? (params.get("year") as string) : "2027";
             return Response.json(await (await import("@/lib/algo10/calendar.server")).algo10Calendar(await getSql(), Date.now(), year), { headers: { "cache-control": "no-store" } });
           }
-          if (modeArg === "algo9-looks" || modeArg === "algo9-check") {
-            // The learning engine, round 9 (2026-12-28, algo9/). algo9-looks: the looks of 2027 of the morning Weather chance,
-            // counts only until one is due, then read once and kept in kv. algo9-check: read only.
+          if (modeArg === "looks" || modeArg === "algo7-looks" || modeArg === "algo8-looks" || modeArg === "algo9-looks") {
+            // The learning engine, round 11 (2026-12-28, algo11/): every look goes through here; the older names answer their
+            // part. Counts only until a look is due, then it is read once and kept in kv. Inside the window only.
             const { tickWindowOpen } = await import("@/lib/tick-window");
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
-            const { getSql } = await import("@/lib/db");
-            const sql = await getSql();
-            const noStore = { headers: { "cache-control": "no-store" } };
-            if (modeArg === "algo9-check") return Response.json(await (await import("@/lib/algo9/engine.server")).algo9Check(sql), noStore);
-            return Response.json(await (await import("@/lib/algo9/looks.server")).algo9Looks(sql, Date.now(), { dry: params.get("dry") === "1" }), noStore);
+            const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/algo11/looks.server")]);
+            return Response.json(await m.answerLooks(await getSql(), modeArg, Date.now(), { dry: params.get("dry") === "1", only: params.get("id") ?? undefined }), { headers: { "cache-control": "no-store" } });
           }
-          if (modeArg === "algo8-looks" || modeArg === "algo8-check") {
-            // The learning engine, round 8 (2026-12-28, algo8/). algo8-looks: the looks of 2027 of the Weather shadows, their
-            // family and props-shape-v1, counts only until one is due, then read once and kept in kv. algo8-check: read only.
+          if (modeArg === "algo8-check" || modeArg === "algo9-check") {
+            // The learning engine, rounds 8 and 9: counts of what their steps stored. Read only.
             const { tickWindowOpen } = await import("@/lib/tick-window");
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
-            const { getSql } = await import("@/lib/db");
-            const sql = await getSql();
-            const noStore = { headers: { "cache-control": "no-store" } };
-            if (modeArg === "algo8-check") return Response.json(await (await import("@/lib/algo8/engine.server")).algo8Check(sql), noStore);
-            return Response.json(await (await import("@/lib/algo8/looks.server")).algo8Looks(sql, Date.now(), { dry: params.get("dry") === "1" }), noStore);
-          }
-          if (modeArg === "algo7-looks") {
-            // The learning engine, round 7 (2026-12-28, algo7/): the two looks of January 2027. Counts only until a registered
-            // checkpoint is due at its row target; then the registered cell once, kept in kv. Inside the window only.
-            const { tickWindowOpen } = await import("@/lib/tick-window");
-            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
-            const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/algo7/looks.server")]);
-            return Response.json(await m.algo7Looks(await getSql(), Date.now(), { dry: params.get("dry") === "1" }), { headers: { "cache-control": "no-store" } });
+            const sql = await (await import("@/lib/db")).getSql();
+            return Response.json(modeArg === "algo9-check" ? await (await import("@/lib/algo9/engine.server")).algo9Check(sql) : await (await import("@/lib/algo8/engine.server")).algo8Check(sql), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "algo6-dry" || modeArg === "algo6-check") {
             // The learning engine, round 6 (2026-12-28, algo6/): both read the store only and write nothing (the nightly

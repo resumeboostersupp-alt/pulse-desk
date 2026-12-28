@@ -7,7 +7,7 @@
 // v2 and the conformal intervals (algo4/engine.server.ts), then (algo5) the missing-input read and the stock records'
 // watch (algo5/engine.server.ts), then (algo6) the second stock watch and the idea kinds, then (algo7) the
 // counts of the January 2027 looks and each look once when it is due, then (algo8) the same for the later looks of 2027
-// and the age of our Weather forecasts, then (algo9) the same for the morning Weather chance, then the health copy kv
+// and the age of our Weather forecasts, then (algo9) the same for the morning Weather chance, then (algo11) the same for the entries that had no judge, then the health copy kv
 // feed:algo-engine (source-watch.ts judges it against a 36-hour max age). Every later ask that night answers
 // from three small reads. algo10: the blocks are one list, and a night's shared reads are made once and handed on
 // (algo10/night.server.ts). It proposes only: nothing here changes a shown chance, pick, page or register entry. Never throws.
@@ -25,10 +25,11 @@ import { algo6Store } from "../algo6/engine.server.ts";
 import { algo7Store } from "../algo7/engine.server.ts";
 import { algo8Store } from "../algo8/engine.server.ts";
 import { algo9Store } from "../algo9/engine.server.ts";
+import { algo11Store } from "../algo11/engine.server.ts";
 
 /** The night's blocks in order. A block's name is its key in the night's row (algo_nightly.summary). */
 export const NIGHT_BLOCKS: ReadonlyArray<readonly [key: string, store: (sql: Sql, now: number, open: Night) => Promise<Stored>]> = [
-  ["algo3", algo3Store], ["algo4", algo4Store], ["algo5", algo5Store], ["algo6", algo6Store], ["algo7", algo7Store], ["algo8", algo8Store], ["algo9", algo9Store],
+  ["algo3", algo3Store], ["algo4", algo4Store], ["algo5", algo5Store], ["algo6", algo6Store], ["algo7", algo7Store], ["algo8", algo8Store], ["algo9", algo9Store], ["algo11", algo11Store],
 ];
 
 /** Whether the night's run is due at `now`: from minute runAfterMinuteUtc of the UTC day on. */
