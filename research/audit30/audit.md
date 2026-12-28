@@ -14,4 +14,4 @@ Asked because the local pre-release script tested one fixed worktree, even for a
 | r1228m | 52267322156 | 242de1f1, same | success | 11 of 11 |
 | r1228no | 52273109082 | c0520707, same | success | 11 of 11 |
 
-All seven were first attempts, ended before the release was recorded as live, and are commits on `main`. So the local fault let no untested code out in these seven releases. The full 40-letter commit was compared. Which commit was live comes from the release log, not from a separate reading of the host.
+All seven were first attempts, ended before the release was recorded as live, and are commits on `main`. So the local fault let no untested code out in these seven releases. The full 40-letter commit was compared. Which commit was live comes from the release log, whose "live" line is written only when the site's own version address answers with that commit's first eight letters. This audit did not ask the site for it again.
