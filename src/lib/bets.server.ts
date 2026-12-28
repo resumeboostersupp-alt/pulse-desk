@@ -532,14 +532,16 @@ const MARKS_PER_DAY = 3000;
 /**
  * Writes down today's price for each exchange's most traded bets that close within six weeks. The first write of a day
  * stands. The listing's fee rate is written beside it (betsvalue 2026-12-08, migration 0049) so the record charges the
- * fee the market showed.
+ * fee the market showed. So are the contracts on offer at its bid and ask (algo16, migration 0367), from the same stored
+ * row; a size the listing did not give, or gave as 0 beside a price, stays empty. Exported for its test.
  */
-async function markBets(sql: Sql): Promise<string> {
+export async function markBets(sql: Sql): Promise<string> {
   let wrote = 0;
   for (const venue of ["kalshi", "polymarket"]) {
     const rows = (await sql.query(
-      `insert into bet_marks (venue, id, day, price, bid, ask, category, closes_at, fee_rate)
-       select venue, id, current_date, price, bid, ask, category, closes_at, fee_rate from bets
+      `insert into bet_marks (venue, id, day, price, bid, ask, category, closes_at, fee_rate, bid_size, ask_size)
+       select venue, id, current_date, price, bid, ask, category, closes_at, fee_rate,
+         case when bid_size > 0 then bid_size end, case when ask_size > 0 then ask_size end from bets
        where venue = $1 and price is not null and bid is not null and ask is not null and volume_day > 0
          and closes_at > now() + interval '6 hours' and closes_at < now() + interval '45 days'
        order by volume_day desc limit ${MARKS_PER_DAY}
