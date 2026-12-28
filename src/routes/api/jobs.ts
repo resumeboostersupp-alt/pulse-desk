@@ -243,6 +243,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  use separates our misses tonight (names and counts), and the stock BUY
 //                                                  forward records as they stand, computed and not written.
 //   /api/jobs?mode=algo5-check                   read only, counts only: nights carrying the algo5 block, the stock records.
+//   /api/jobs?mode=algo7-looks[&dry=1]            the learning engine round 7: the January 2027 looks of bp9's and bp8's Props
+//                                                  tests. Counts until one is due, then that look read once and kept.
 //   /api/jobs?mode=algo6-dry                     the learning engine round 6: read only. buys7's record in the watch, stock
 //                                                  records whose stored company figures cannot be right, which kinds of idea
 //                                                  have passed; computed and not written.
@@ -1434,6 +1436,14 @@ export const Route = createFileRoute("/api/jobs")({
             if (modeArg !== "algo6-air-dry") return Response.json(await m.setAirMode(await getSql(), modeArg === "algo6-air-on"), noStore);
             if (params.get("dry") !== "1") return Response.json({ ok: false, note: "the read runs here only as dry=1 (it stores nothing); the warm job keeps it once switched on" }, { status: 400 });
             return Response.json(await m.airDry(await getSql()), noStore);
+          }
+          if (modeArg === "algo7-looks") {
+            // The learning engine, round 7 (2026-12-28, algo7/): the two looks of January 2027. Counts only until a registered
+            // checkpoint is due at its row target; then the registered cell once, kept in kv. Inside the window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/algo7/looks.server")]);
+            return Response.json(await m.algo7Looks(await getSql(), Date.now(), { dry: params.get("dry") === "1" }), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "algo6-dry" || modeArg === "algo6-check") {
             // The learning engine, round 6 (2026-12-28, algo6/): both read the store only and write nothing (the nightly
