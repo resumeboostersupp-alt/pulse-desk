@@ -130,7 +130,7 @@ test("SPY under its 200-day average: no stock is a BUY, said once; funds keep th
   const { bestPage } = await import("../screener-best.server.ts");
   const p = await bestPage(sql, at);
   assert.equal(p.rows.length, 0);
-  assert.match(p.empty!, /SPY is not above its 200-day average/);
+  assert.match(p.empty!, /^No stock is a BUY at the 2027-02-02 close, because SPY closed at 540\.00, 15\.56% below its 200-day average of 639\.50\.$/);
   const { everyStockPage } = await import("../screener-every.server.ts");
   assert.deepEqual((await everyStockPage(sql, { kind: "all", reading: "buy" }, at)).rows.map((r) => r.symbol), ["ETF"]);
 });

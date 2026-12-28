@@ -9,5 +9,5 @@ test("the Under $10 list says the stock rule's price and size floor, as the froz
   const page = readFileSync(new URL("../../components/under10-wide.tsx", import.meta.url), "utf8");
   const floor = "needs $" + S1.close + " a share and $" + S1.dv / 1e6 + "M of trading a day";
   assert.ok(page.includes(floor), floor);
-  assert.ok(page.includes('onlyBuys ? "No stock here meets the stock rule at this close."'));
+  assert.ok(page.includes('onlyBuys ? noBuysHere(signalCells)'));
 });

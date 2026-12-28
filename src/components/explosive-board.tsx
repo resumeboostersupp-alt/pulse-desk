@@ -20,7 +20,8 @@ import type { BoardLoad, ExplosiveBoard as Board } from "@/lib/explosive-board.s
 import { readSavedExplosive } from "@/lib/saved-explosive";
 import { savedLabel } from "@/lib/saved-under-10";
 import { ASSET_LINES, BAND_WORDS, BANDS, BOARD, CLASS_WORDS, NOT_ADVICE, UNTESTED, beforeFillNote, dash, filterRows, sortRows, tiltWords, type AssetClass, type AssetRead, type Band, type BoardRow, type BoardTally, type SortKey as BoardSortKey } from "@/lib/explosive-board";
-import { BuysOnlyToggle, SignalCellView, StockLinks, buysOnly, bySignal, noBuysHere, useSignalCells } from "@/components/signals-today";
+import { BuysOnlyToggle, SignalCellView, StockLinks, buysOnly, bySignal, useSignalCells } from "@/components/signals-today";
+import { noBuysHere } from "@/lib/buys6/shown";
 
 import { explosiveH1, explosiveH5Daily, explosiveH6, explosiveH8History } from "@/lib/explosive-results";
 import { breakoutResults } from "@/lib/breakout-results";
