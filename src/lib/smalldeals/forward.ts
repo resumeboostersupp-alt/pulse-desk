@@ -241,7 +241,22 @@ export function summarise(rows: readonly GradedRow[]): HorizonStats[] {
   return per;
 }
 
-export type ForwardVerdict = { id: string; verdict: "passed" | "passed in part" | "did not pass" | "too few to tell"; judgedOn: string; why: "120-session N reached" | "deadline"; horizons: HorizonStats[]; passed: Horizon[]; note: string };
+export type ForwardVerdict = { id: string; verdict: "passed" | "passed in part" | "did not pass" | "too few to tell"; judgedOn: string; why: "120-session N reached" | "deadline"; horizons: HorizonStats[]; passed: Horizon[]; note: string; also?: AlsoReported };
+
+/**
+ * What two later entries say MUST stand beside the verdict (algo14): 2026-12-14-smalldeals-firm-machine-labels (the
+ * entries written before the machine labels, and the gate's precision by label source) and
+ * 2026-12-14-smalldeals-keyword-discovery (the entries the reader's own walk found, and the count by how each was
+ * found). The verdict itself is over all entries, as first registered.
+ */
+export type SubsetReading = { what: string; entries: number; verdict: ForwardVerdict["verdict"]; horizons: HorizonStats[]; note: string };
+export type AlsoReported = { machineLabelsAt: string | null; beforeMachineLabels: SubsetReading; ownWalk: SubsetReading; byFoundBy: Record<string, number>; precision: Array<{ cls: string; source: "hand" | "machine"; labelled: number; right: number; precision: number | null }> };
+
+/** The same scoring over part of the judged entries; a part under the N floor says "too few to tell". */
+export function subsetReading(what: string, rows: readonly GradedRow[], today: string, why: ForwardVerdict["why"]): SubsetReading {
+  const v = verdictOf(summarise(rows), today, why);
+  return { what, entries: rows.length, verdict: v.verdict, horizons: v.horizons, note: v.note };
+}
 
 /** Ready to judge: the 120-session horizon has N_FLOOR graded in both arms, or the deadline has come. */
 export function readyToJudge(per: readonly HorizonStats[], today: string): "120-session N reached" | "deadline" | null {

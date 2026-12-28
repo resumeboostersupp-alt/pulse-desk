@@ -277,7 +277,10 @@ function ForwardTest({ load }: { load: NonNullable<SmallDealsLoad["load"]> }) {
       </p>
       <p className="mt-1">{COST_WORDS}</p>
       {!f ? <p className="mt-1">The test&apos;s store is not set up yet, so no deal has entered.</p> : f.verdict ? (
-        <p className="mt-1" data-testid="deals-forward-verdict"><span className="font-medium text-fg">Judged {f.verdict.judgedOn}: {f.verdict.verdict}.</span> {f.verdict.note}</p>
+        <div className="mt-1" data-testid="deals-forward-verdict"><p><span className="font-medium text-fg">Judged {f.verdict.judgedOn}: {f.verdict.verdict}.</span> {f.verdict.note}</p>
+          {f.verdict.also && [f.verdict.also.beforeMachineLabels, f.verdict.also.ownWalk].map((x) => <p key={x.what} className="mt-1">Only {x.what} ({x.entries}): {x.verdict}. {x.note}</p>)}
+          {f.verdict.also && <p className="mt-1">Entries by how the deal was found: {Object.entries(f.verdict.also.byFoundBy).map(([k, n]) => `${k} ${n}`).join(", ") || "none"}. Readings checked: {f.verdict.also.precision.map((x) => `${x.cls} ${x.right} of ${x.labelled} right on ${x.source} labels`).join("; ") || "none"}.</p>}
+        </div>
       ) : (
         <>
           <p className="mt-1 font-medium text-fg">Not tested yet. Only counts are shown until it is judged.</p>
