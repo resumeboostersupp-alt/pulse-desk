@@ -59,7 +59,8 @@ winners (decided January 2028) and Props after fees (its last look is February 2
 correction, which lowers it), the board's own calls (6%).
 
 These are ceilings where bets of one day move together and that was not measured. It was measured for two: 1.1 for Weather,
-2.9 for Props (2.9 bets of one day carry the news of one). The planned counts for "expected" are projections, not counts.
+2.9 for Props (2.9 bets of one day carry the news of one). Expected counts are projections. The store holds
+165,555 contracts settled yes or no (116,897 Kalshi, 48,658 Polymarket) on 1,751 Kalshi series.
 
 **A pass of the props exam would still not make BUYs.** It judges the price pulled 6.8% of the way (in log-odds) toward our
 model. At an even-money price our own model must say 84% before that pulled chance covers the fee and the spread, and 94%
@@ -88,7 +89,8 @@ No registered challenger beats our current chance yet.
 
 ## 4. A new family: proposed, not registered
 
-College basketball winners.
+Men's college basketball winners. Counted from the store on 12-28 (whether a result exists, never which way it went): the
+site holds 698 settled Kalshi games of this kind (1,334 contracts) since 12-07, against 141 NHL and 133 NBA games. At that pace about 3,200 more settle by early April. Women's games add 503 since 12-07.
 
 Why it is the best candidate: one public file the site already reads (Bart Torvik's ratings, no key) names a win chance for
 every men's Division I game with no price in it, and games are close to independent. At 3,000 games a GOOD forecast passes a
@@ -122,13 +124,14 @@ for crypto and games (300 flags would still pass a good rule under 1% of the tim
 
 ## Not verified
 
+- That Kalshi's college games close with a usable quote before tip-off; only the settled count was read.
 - The Weather gate's empty record is proven from the code and a test, not read from the live table (check 1 reads it).
 - The settled counts by subject and the fair-value counts per family: no deployed route gives them before this one.
 - How long the settled count takes on the full table; it is one read, only in this route, and a failure prints as `error`.
 
 ## Next rounds
 
-1. College basketball shadow, as above; every week of delay loses about 300 games of this season.
+1. College basketball shadow, as above; every week of delay loses about 230 games of this season.
 2. If the owner agrees, a new entry that names what a pass of the after-fee tests may do.
 3. Props on the first look (2027-02-17): the one family where the money read is not a loss.
 
