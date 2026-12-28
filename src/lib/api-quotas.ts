@@ -36,7 +36,7 @@ export const KEYED_SOURCES: readonly KeyedSource[] = [
   { id: "bea", name: "BEA", env: ["BEA_API_KEY"], hosts: ["apps.bea.gov"], limit: 100 * 60, window: "hour", basis: "100 requests a minute (host also serves the keyless release schedule)" },
   { id: "bls", name: "BLS", env: ["BLS_API_KEY", "BLS_DATA_KEY"], hosts: ["api.bls.gov"], limit: 500, window: "day", basis: "registered (v2) key: 500 queries a day; 25 without a key" },
   { id: "tmdb", name: "TMDB", env: ["TMDB_API_KEY"], hosts: ["api.themoviedb.org"], limit: null, window: "day", basis: "no daily limit; about 50 requests a second" },
-  { id: "cfbd", name: "CollegeFootballData", env: ["CFBD_API_KEY"], hosts: ["api.collegefootballdata.com"], limit: 1_000, window: "month", basis: "free tier: 1,000 calls a month" },
+  { id: "cfbd", name: "CollegeFootballData", env: ["CFBD_API_KEY"], hosts: ["api.collegefootballdata.com", "api.collegebasketballdata.com"], limit: 1_000, window: "month", basis: "free tier: 1,000 calls a month, one pool with CollegeBasketballData (switched off)" },
   { id: "data-gov", name: "api.data.gov key (GovInfo, Congress.gov, OpenFEC)", env: ["DATA_GOV_API_KEY"], hosts: ["api.govinfo.gov", "api.congress.gov", "api.open.fec.gov", "api.data.gov"], limit: 1_000, window: "hour", basis: "api.data.gov: 1,000 requests an hour per key, shared by every service the key opens" },
   { id: "guardian", name: "The Guardian", env: ["GUARDIAN_API_KEY"], hosts: ["content.guardianapis.com"], limit: 500, window: "day", basis: "developer key: 500 calls a day" },
   { id: "nyt", name: "New York Times", env: ["NYT_API_KEY"], hosts: ["api.nytimes.com"], limit: 500, window: "day", basis: "500 requests a day, 5 a minute" },

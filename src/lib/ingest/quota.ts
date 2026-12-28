@@ -30,6 +30,9 @@ export const QUOTA_RULES: Readonly<Record<string, QuotaRule>> = {
   // CollegeFootballData: the older calendar-lines-poll reader (keyed-sources.server.ts) spends about 180 a month outside
   // this count, so this round's reader may take 600: 780 of the 1,000 in all.
   cfbd: { id: "cfbd", name: "CollegeFootballData", perDay: 40, perMonth: 600, providerLimit: 1000 },
+  // bp15 (2026-12-28): basketball draws on football's free pool of 1,000 a month. 180 (the older football reader, not
+  // counted here) + 600 + 124 stays under it, so football keeps every call; bp15/cbb.ts mayAsk stops basketball earlier.
+  cbbd: { id: "cbbd", name: "CollegeBasketballData", perDay: 4, perMonth: 124, providerLimit: 1000 },
   openweathermap: { id: "openweathermap", name: "OpenWeatherMap", perMinute: 48, perDay: 40 },
   weatherapi: { id: "weatherapi", name: "WeatherAPI.com", perDay: 40, perMonth: 80_000, providerLimit: 100_000 },
   "visual-crossing": { id: "visual-crossing", name: "Visual Crossing", perDay: 40 },
