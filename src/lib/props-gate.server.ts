@@ -51,6 +51,8 @@ export async function gateArchiveOn(sql: Sql): Promise<boolean> {
 
 /** One collector step. Never throws; returns a short note. */
 export async function collectPropsGate(sql: Sql, maxCandles = MAX_CANDLES, deadline = Date.now() + 45_000): Promise<string> {
+  let candles = 0;
+  let units = 0;
   try {
     const examOpen = (await frozenAt(sql)) != null;
     // src4 (register 2026-12-25-src4-props-gate-archive-amendment): an event the live list answered with no markets is
@@ -67,8 +69,6 @@ export async function collectPropsGate(sql: Sql, maxCandles = MAX_CANDLES, deadl
     let eventReads = 0;
     let archiveAsked = 0;
     let archiveUnits = 0;
-    let candles = 0;
-    let units = 0;
     for (const stat of ["rush", "recyds", "rec"] as Stat[]) {
       const events: string[] = [];
       let cursor = "";
@@ -231,7 +231,11 @@ export async function collectPropsGate(sql: Sql, maxCandles = MAX_CANDLES, deadl
     // cool-off turned the 2026-12-23 20:08Z Watch run red as "a new reason: props-gate".
     const { kalshiWaitReason, partialNote } = await import("@/lib/kalshi-grade-pace");
     const wait = kalshiWaitReason(error);
-    if (wait) return partialNote("props-gate", 0, wait).replace(/^props-gate graded 0; /, "props-gate ");
+    // models11: a turn that met the wait before reading anything is given back (due again in 30 minutes, not six hours).
+    if (wait) {
+      const { gateWaitNote, giveTurnBack } = await import("@/lib/models11/gate-turn");
+      return gateWaitNote(partialNote("props-gate", 0, wait), units, candles, candles === 0 && (await giveTurnBack(sql)));
+    }
     return `props-gate failed: ${error instanceof Error ? error.message : "unknown"}`;
   }
 }

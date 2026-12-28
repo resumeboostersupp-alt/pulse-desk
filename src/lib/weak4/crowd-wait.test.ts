@@ -41,5 +41,6 @@ test("props-gate's stop behind the pacer's cool-off is a wait too (the 2026-12-2
   // pins that both readers agree rather than the pre-audit17 "failed".
   assert.equal(noteState("props-gate failed: Kalshi is cooling off after a refusal"), "degraded", "old wording, read after audit17");
   const src = readFileSync(new URL("../props-gate.server.ts", import.meta.url), "utf8");
-  assert.match(src, /const wait = kalshiWaitReason\(error\);\n\s+if \(wait\) return partialNote\("props-gate", 0, wait\)/);
+  // models11: the wait's note goes through gateWaitNote, which keeps these words (models11.test.ts runs it).
+  assert.match(src, /const wait = kalshiWaitReason\(error\);[\s\S]{0,240}?if \(wait\) \{[\s\S]{0,200}?return gateWaitNote\(partialNote\("props-gate", 0, wait\)/);
 });
