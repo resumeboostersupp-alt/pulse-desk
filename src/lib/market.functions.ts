@@ -671,7 +671,9 @@ export async function quoteWide(items: BoardItem[], opts: { db?: boolean; origin
   const readAt = Date.now();
   const { sessionPrevOf } = await import("@/lib/futures-prior");
   if (closes) {
-    closes.noteSessionPrevs(futures.map((s) => [s, sessionPrevOf(latest.get(s), read.get(s)?.at ?? readAt)] as const), readAt);
+    // Futures are one group, so a shared copy's read time is the same for all of them (src21-c).
+    const notedAt = read.get(futures[0])?.at ?? readAt;
+    closes.noteSessionPrevs(futures.map((s) => [s, sessionPrevOf(latest.get(s), notedAt)] as const), notedAt);
     // Not awaited: no answer waits on the database; inside its window the kv copy is merged in for the next answer.
     void closes.syncSessionPrevs(readAt, { db: opts.db !== false });
   }
