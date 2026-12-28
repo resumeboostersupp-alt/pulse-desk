@@ -114,6 +114,7 @@ test("the board's sentence: one sentence, says why and when, promises nothing, a
   }
   assert.match(noBuySentence("Weather", "2026-12-28"), /Mar 31, 2027/);
   assert.match(noBuySentence("Politics", "2026-12-28"), /no forecast of our own/);
+  assert.equal(nextAnswer("Economy", "2026-12-28"), null, "a gate that cannot reach its count is not due an answer");
   assert.equal(nextAnswer("Weather", "2027-04-01"), null);
   assert.doesNotMatch(noBuySentence("Weather", "2027-04-01"), /2027/);
   assert.equal(nextAnswer(null, "2027-02-18")!.gate.id, GATES.weatherOwn.id);
