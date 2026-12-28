@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-export const SUITE = ["src/lib/weak46/stored-prices.server.test.ts"];
+export const SUITE = ["src/lib/weak46/stored-prices.server.test.ts", "src/lib/weak46/ours-version.test.ts", "src/lib/weak46/version-gate.server.test.ts"];
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const guard = fileURLToPath(new URL("./no-real-fetch.mjs", import.meta.url));
