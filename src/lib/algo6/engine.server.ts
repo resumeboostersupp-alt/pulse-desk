@@ -10,6 +10,7 @@
 // IMPORTS: relative ".ts" paths, so the node test runs this file.
 import type { Sql } from "../db.ts";
 import type { StockRow } from "../algo5/stocks.ts";
+import { openNight, storeBlock, type Night, type Stored } from "../algo10/night.server.ts";
 import { secKey } from "../sig7/one-class.ts";
 import { kindTable } from "./kinds.ts";
 import { algo6Params as A, watchTwo, propsShape, wxJoint } from "./params.ts";
@@ -60,14 +61,12 @@ export async function algo6Block(sql: Sql, now: number) {
 export const algo6Dry = async (sql: Sql, now: number = Date.now()) => ({ ok: true, dry: true, wrote: false, ...(await algo6Block(sql, now)) });
 
 /** The night's write: the block into the night's algo_nightly row, once. */
-export async function algo6Store(sql: Sql, now: number = Date.now()): Promise<{ wrote: boolean; note: string }> {
-  const night = new Date(now).toISOString().slice(0, 10);
-  const [row] = await sql<{ has: boolean }>`select (summary -> ${A.summaryKey}) is not null as has from algo_nightly where night = ${night}::date`;
-  if (!row) return { wrote: false, note: `no engine night ${night} stored yet` };
-  if (row.has) return { wrote: false, note: `algo6 block already stored for ${night}` };
-  const b = await algo6Block(sql, now);
-  await sql`update algo_nightly set summary = summary || jsonb_build_object(${A.summaryKey}::text, ${JSON.stringify(b)}::jsonb) where night = ${night}::date`;
-  return { wrote: true, note: `algo6: ${b.inputs.reduce((a, r) => a + r.checked, 0)} companies' figures checked, ${b.inputs.reduce((a, r) => a + r.flagged, 0)} look impossible` };
+export async function algo6Store(sql: Sql, now: number = Date.now(), open?: Night): Promise<Stored> {
+  const n = open ?? (await openNight(sql, now));
+  return storeBlock(sql, n, A.summaryKey, async () => {
+    const b = await algo6Block(sql, now);
+    return { block: b, note: `algo6: ${b.inputs.reduce((a, r) => a + r.checked, 0)} companies' figures checked, ${b.inputs.reduce((a, r) => a + r.flagged, 0)} look impossible` };
+  });
 }
 
 /** The two shadows' rows of the last ten days: written, spoken and why silent. Counts only. */

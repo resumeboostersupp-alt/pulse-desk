@@ -130,11 +130,11 @@ async function priorPs(sql: Sql, night: string): Promise<number[]> {
 }
 
 /** One night's scan, computed and not written. */
-export async function algo1Scan(sql: Sql, now: number = Date.now(), opts: { prior?: boolean; partial?: boolean } = {}) {
+export async function algo1Scan(sql: Sql, now: number = Date.now(), opts: { partial?: boolean; board?: () => Promise<BoardRow[]> } = {}) {
   const t0 = Date.now();
   const night = new Date(now).toISOString().slice(0, 10);
-  const [board, drift, newestOurs, stuck] = [await readBoard(sql), await readDrift(sql, now, { partial: opts.partial === true }), await readNewestOurs(sql), await readStuck(sql, now)];
-  const prior = opts.prior === false ? [] : await priorPs(sql, night).catch(() => [] as number[]);
+  const [board, drift, newestOurs, stuck] = [await (opts.board ?? (() => readBoard(sql)))(), await readDrift(sql, now, { partial: opts.partial === true }), await readNewestOurs(sql), await readStuck(sql, now)];
+  const prior = await priorPs(sql, night).catch(() => [] as number[]);
   const stored = await readStored(sql).catch(() => [] as StoredProposal[]);
   const tRead = Date.now() - t0;
   const summary = nightSummary({ board, drift, newestOurs, now, registerCount: REGISTER_COUNT_AT_BUILD, priorPs: prior, fenceFields: FENCE_FIELDS, stuck, stored, repeat: repeatCheck(stored.filter((p) => p.firstNight < night)) });
@@ -146,20 +146,25 @@ export async function algo1Dry(sql: Sql, now: number = Date.now(), opts: { parti
   return { ok: true, dry: true, wrote: false, ...r.counts, ms: r.ms, ...r.summary };
 }
 
-/** The nightly job. Off: nothing is written. Once a UTC night. Writes the summary and upserts proposals (status untouched). */
-export async function algo1Run(sql: Sql, now: number = Date.now()) {
-  if (!(await algoEngineOn(sql))) return { ok: true, ran: false, note: `the engine is off (kv ${P.modeKey}); nothing written. mode=algo1-dry prints a night's scan; mode=algo-engine-on switches the nightly job on` };
+/** The nightly job. Off: nothing is written. Once a UTC night. Writes the summary and upserts proposals (status untouched).
+ *  `open`: the nightly step has just read that the switch is on and the night has no row, and hands on its board. */
+export async function algo1Run(sql: Sql, now: number = Date.now(), open?: { board: () => Promise<BoardRow[]> }) {
+  if (!open && !(await algoEngineOn(sql))) return { ok: true, ran: false, note: `the engine is off (kv ${P.modeKey}); nothing written. mode=algo1-dry prints a night's scan; mode=algo-engine-on switches the nightly job on` };
   const night = new Date(now).toISOString().slice(0, 10);
-  const [done] = await sql<{ night: string }>`select night::text as night from algo_nightly where night = ${night}::date`;
+  const [done] = open ? [] : await sql<{ night: string }>`select night::text as night from algo_nightly where night = ${night}::date`;
   if (done) return { ok: true, ran: false, note: `already ran for ${night}` };
-  const r = await algo1Scan(sql, now);
+  const r = await algo1Scan(sql, now, { board: open?.board });
   const s = r.summary;
   const ps = s.search.list.map((x) => x.p);
   const stored = { ...s, search: { ...s.search, list: s.search.list.map((x) => ({ key: x.key, p: x.p, bh: x.bh, testGain: x.testGain, testT: x.testT, worthALook: x.worthALook, coveredBy: x.coveredBy })) } };
   await sql`insert into algo_nightly (night, version, tries, tries_p, summary) values (${night}::date, ${P.version}, ${ps.length}, ${ps}::float8[], ${JSON.stringify(stored)}::jsonb) on conflict (night) do nothing`;
-  for (const t of s.self.trackRecord) {
+  const track = s.self.trackRecord;
+  if (track.length) {
+    const col = <T,>(f: (t: (typeof track)[number]) => T) => track.map(f);
     await sql`insert into algo_track (key, night, first_night, rows, days, gain, t, ci_lo, ci_hi, status, registered_as)
-      values (${t.key}, ${night}::date, ${t.firstNight}::date, ${t.n}, ${t.days}, ${t.gain}, ${t.t}, ${t.ci95?.[0] ?? null}, ${t.ci95?.[1] ?? null}, ${t.status}, ${t.registeredAs})
+      select k, ${night}::date, f::date, n, d, g, tt, lo, hi, st, reg
+      from unnest(${col((t) => t.key)}::text[], ${col((t) => t.firstNight)}::text[], ${col((t) => t.n)}::int[], ${col((t) => t.days)}::int[], ${col((t) => t.gain)}::float8[], ${col((t) => t.t)}::float8[],
+        ${col((t) => t.ci95?.[0] ?? null)}::float8[], ${col((t) => t.ci95?.[1] ?? null)}::float8[], ${col((t) => t.status)}::text[], ${col((t) => t.registeredAs)}::text[]) as x(k, f, n, d, g, tt, lo, hi, st, reg)
       on conflict (key, night) do nothing`;
   }
   for (const p of s.proposals) {

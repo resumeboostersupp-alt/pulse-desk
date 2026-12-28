@@ -9,27 +9,27 @@
 // counts of the January 2027 looks and each look once when it is due, then (algo8) the same for the later looks of 2027
 // and the age of our Weather forecasts, then (algo9) the same for the morning Weather chance, then the health copy kv
 // feed:algo-engine (source-watch.ts judges it against a 36-hour max age). Every later ask that night answers
-// from one read. It proposes only: nothing here changes a shown chance, pick, page or register entry. Never throws.
+// from three small reads. algo10: the blocks are one list, and a night's shared reads are made once and handed on
+// (algo10/night.server.ts). It proposes only: nothing here changes a shown chance, pick, page or register entry. Never throws.
 //
 // IMPORTS: relative ".ts" paths, so the node test runs this file.
 import type { Sql } from "../db.ts";
 import { algoEngineOn, algo1Run } from "../algo1/engine.server.ts";
+import { nightRow, openNight, type Night, type Stored } from "../algo10/night.server.ts";
 import { algo2Params as P, learningRule as R } from "./params.ts";
 import { ruleRun } from "./rule.server.ts";
 import { algo3Store } from "../algo3/engine.server.ts";
-import { algo3Params as A3 } from "../algo3/params.ts";
 import { algo4Store } from "../algo4/engine.server.ts";
-import { algo4Params as A4 } from "../algo4/params.ts";
 import { algo5Store } from "../algo5/engine.server.ts";
-import { algo5Params as A5 } from "../algo5/params.ts";
 import { algo6Store } from "../algo6/engine.server.ts";
-import { algo6Params as A6 } from "../algo6/params.ts";
 import { algo7Store } from "../algo7/engine.server.ts";
-import { algo7Params as A7 } from "../algo7/params.ts";
 import { algo8Store } from "../algo8/engine.server.ts";
-import { algo8Params as A8 } from "../algo8/params.ts";
 import { algo9Store } from "../algo9/engine.server.ts";
-import { algo9Params as A9 } from "../algo9/params.ts";
+
+/** The night's blocks in order. A block's name is its key in the night's row (algo_nightly.summary). */
+export const NIGHT_BLOCKS: ReadonlyArray<readonly [key: string, store: (sql: Sql, now: number, open: Night) => Promise<Stored>]> = [
+  ["algo3", algo3Store], ["algo4", algo4Store], ["algo5", algo5Store], ["algo6", algo6Store], ["algo7", algo7Store], ["algo8", algo8Store], ["algo9", algo9Store],
+];
 
 /** Whether the night's run is due at `now`: from minute runAfterMinuteUtc of the UTC day on. */
 export const nightDue = (now: number) => (now % 86_400_000) / 60_000 >= P.runAfterMinuteUtc;
@@ -39,84 +39,46 @@ export async function heartbeat(sql: Sql, now: number, night: string, note: stri
   await sql`insert into kv (key, value, at) values (${P.heartbeatKey}, ${JSON.stringify(value)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
 }
 
-/** The collector step. Its note never holds a failure word unless the engine or the rule threw. */
+/** The collector step. Its note never holds a failure word unless the engine, the rule or a block threw. */
 export async function runAlgoNightly(sql: Sql, now: number = Date.now()): Promise<string> {
-  const night = new Date(now).toISOString().slice(0, 10);
   if (!nightDue(now)) return `algo engine: nothing due until 00:${String(P.runAfterMinuteUtc).padStart(2, "0")}Z`;
+  const why = (e: unknown, letters: number) => (e instanceof Error ? e.message.slice(0, letters) : "unknown");
   try {
     if (!(await algoEngineOn(sql))) return "algo engine waits: the switch is off (mode=algo-engine-on)";
-    const [scanDone] = await sql<{ n: number }>`select count(*)::int as n from algo_nightly where night = ${night}::date`;
-    // Before migration 0356 runs the rule's table is missing: the scan still runs and the note says why the rule waits.
-    const ruleDone = await sql<{ n: number }>`select count(*)::int as n from algo_rule_weights where night = ${night}::date and version = ${R.version}`.then((r) => Number(r[0]?.n ?? 0), () => null);
-    // algo3: the night's CLV, skeptic and edge block is stored inside the night's own row (summary->'algo3').
-    const a3Done = await sql<{ has: boolean }>`select (summary -> ${A3.summaryKey}) is not null as has from algo_nightly where night = ${night}::date`.then((r) => r[0]?.has === true, () => false);
-    // algo4: closing line value v2 and the conformal intervals, stored the same way (summary->'algo4').
-    const a4Done = await sql<{ has: boolean }>`select (summary -> ${A4.summaryKey}) is not null as has from algo_nightly where night = ${night}::date`.then((r) => r[0]?.has === true, () => false);
-    // algo5: the missing-input read and the stock records, stored the same way (summary->'algo5').
-    const a5Done = await sql<{ has: boolean }>`select (summary -> ${A5.summaryKey}) is not null as has from algo_nightly where night = ${night}::date`.then((r) => r[0]?.has === true, () => false);
-    // algo6: buys7's record, impossible company figures and the idea kinds, stored the same way (summary->'algo6').
-    const a6Done = await sql<{ has: boolean }>`select (summary -> ${A6.summaryKey}) is not null as has from algo_nightly where night = ${night}::date`.then((r) => r[0]?.has === true, () => false);
-    // algo7: the counts of the January 2027 looks, stored the same way (summary->'algo7').
-    const a7Done = await sql<{ has: boolean }>`select (summary -> ${A7.summaryKey}) is not null as has from algo_nightly where night = ${night}::date`.then((r) => r[0]?.has === true, () => false);
-    // algo8: the counts of the later 2027 looks and the age of our Weather forecasts, stored the same way (summary->'algo8').
-    const a8Done = await sql<{ has: boolean }>`select (summary -> ${A8.summaryKey}) is not null as has from algo_nightly where night = ${night}::date`.then((r) => r[0]?.has === true, () => false);
-    const a9Done = await sql<{ has: boolean }>`select (summary -> ${A9.summaryKey}) is not null as has from algo_nightly where night = ${night}::date`.then((r) => r[0]?.has === true, () => false);
-    if (Number(scanDone?.n ?? 0) >= 1 && (ruleDone == null || ruleDone >= R.groups.length) && a3Done && a4Done && a5Done && a6Done && a7Done && a8Done && a9Done) return `algo engine: done today (night ${night})${ruleDone == null ? "; the rule waits for migration 0356" : ""}`;
-    const scan = await algo1Run(sql, now);
-    let rule = ruleDone != null && ruleDone >= R.groups.length ? "rule already updated tonight" : "the rule waits for migration 0356";
-    // algo3: a night whose scan and rule are stored but whose algo3 block is not re-runs only the block.
-    if (ruleDone != null && ruleDone < R.groups.length) try {
-      const r = await ruleRun(sql, now);
-      rule = `rule ${Object.entries(r.wrote).map(([g, w]) => `${g} ${w.update ? "updated" : "kept"}, ${w.blends} blends`).join("; ")}`;
-    } catch (e) {
-      rule = `rule shadow failed: ${e instanceof Error ? e.message.slice(0, 120) : "unknown"}`;
+    const n = await openNight(sql, now);
+    const [r] = await sql<{ n: number }>`select count(*)::int as n from algo_rule_weights where night = ${n.night}::date and version = ${R.version}`;
+    const ruleDone = Number(r?.n ?? 0) >= R.groups.length;
+    if (n.row && ruleDone && NIGHT_BLOCKS.every(([key]) => n.row!.blocks.has(key))) return `algo engine: done today (night ${n.night})`;
+    const said: string[] = [];
+    let failed = false;
+    if (n.row) said.push("scan already stored");
+    else {
+      const scan = await algo1Run(sql, now, n.reads);
+      said.push("tries" in scan ? `${scan.tries} tries, ${scan.proposals} proposals, ${scan.flags} flags` : "scan already stored");
+      n.row = await nightRow(sql, n.night);
     }
-    let a3 = "algo3 block stored";
-    if (!a3Done) try {
-      a3 = (await algo3Store(sql, now)).note;
+    if (ruleDone) said.push("rule already updated tonight");
+    else try {
+      const u = await ruleRun(sql, now);
+      said.push(`rule ${Object.entries(u.wrote).map(([g, w]) => `${g} ${w.update ? "updated" : "kept"}, ${w.blends} blends`).join("; ")}`);
     } catch (e) {
-      a3 = `algo3 block failed: ${e instanceof Error ? e.message.slice(0, 120) : "unknown"}`;
+      failed = true;
+      said.push(`rule shadow failed: ${why(e, 120)}`);
     }
-    let a4 = "algo4 block stored";
-    if (!a4Done) try {
-      a4 = (await algo4Store(sql, now)).note;
-    } catch (e) {
-      a4 = `algo4 block failed: ${e instanceof Error ? e.message.slice(0, 120) : "unknown"}`;
+    // One block that fails is said and tried again at the next ask; the others still run.
+    for (const [key, store] of NIGHT_BLOCKS) {
+      if (n.row?.blocks.has(key)) said.push(`${key} block stored`);
+      else try {
+        said.push((await store(sql, now, n)).note);
+      } catch (e) {
+        failed = true;
+        said.push(`${key} block failed: ${why(e, 120)}`);
+      }
     }
-    let a5 = "algo5 block stored";
-    if (!a5Done) try {
-      a5 = (await algo5Store(sql, now)).note;
-    } catch (e) {
-      a5 = `algo5 block failed: ${e instanceof Error ? e.message.slice(0, 120) : "unknown"}`;
-    }
-    let a6 = "algo6 block stored";
-    if (!a6Done) try {
-      a6 = (await algo6Store(sql, now)).note;
-    } catch (e) {
-      a6 = `algo6 block failed: ${e instanceof Error ? e.message.slice(0, 120) : "unknown"}`;
-    }
-    let a7 = "algo7 block stored";
-    if (!a7Done) try {
-      a7 = (await algo7Store(sql, now)).note;
-    } catch (e) {
-      a7 = `algo7 block failed: ${e instanceof Error ? e.message.slice(0, 120) : "unknown"}`;
-    }
-    let a8 = "algo8 block stored";
-    if (!a8Done) try {
-      a8 = (await algo8Store(sql, now)).note;
-    } catch (e) {
-      a8 = `algo8 block failed: ${e instanceof Error ? e.message.slice(0, 120) : "unknown"}`;
-    }
-    let a9 = "algo9 block stored";
-    if (!a9Done) try {
-      a9 = (await algo9Store(sql, now)).note;
-    } catch (e) {
-      a9 = `algo9 block failed: ${e instanceof Error ? e.message.slice(0, 120) : "unknown"}`;
-    }
-    const note = `algo engine night ${night}: ${"tries" in scan ? `${scan.tries} tries, ${scan.proposals} proposals, ${scan.flags} flags` : "scan already stored"}; ${rule}; ${a3}; ${a4}; ${a5}; ${a6}; ${a7}; ${a8}; ${a9}`;
-    if (!rule.includes("failed") && !a3.includes("failed") && !a4.includes("failed") && !a5.includes("failed") && !a6.includes("failed") && !a7.includes("failed") && !a8.includes("failed") && !a9.includes("failed")) await heartbeat(sql, now, night, note);
+    const note = `algo engine night ${n.night}: ${said.join("; ")}`;
+    if (!failed) await heartbeat(sql, now, n.night, note);
     return note;
   } catch (e) {
-    return `algo engine failed: ${e instanceof Error ? e.message.slice(0, 160) : "unknown"}`;
+    return `algo engine failed: ${why(e, 160)}`;
   }
 }

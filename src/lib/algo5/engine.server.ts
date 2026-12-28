@@ -11,21 +11,14 @@
 //
 // IMPORTS: relative ".ts" paths, so the node test runs this file.
 import type { Sql } from "../db.ts";
-import { algo1Scan, readBoard } from "../algo1/engine.server.ts";
+import { algo1Scan } from "../algo1/engine.server.ts";
+import { nightReads, openNight, storeBlock, type Night, type NightReads, type Stored } from "../algo10/night.server.ts";
 import { JUDGE_FENCE } from "../algo1/params.ts";
 import { scoredRows } from "../algo1/scan.ts";
 import { algo5Params as A, missRule, SERIES_READING, stockRecords, stockWatch } from "./params.ts";
 import { missingInputs, type MissRow, type Reading, type Season } from "./missing.ts";
 import { watchStocks, type StockRow } from "./stocks.ts";
 import { milestone, selfNotes5 } from "./self.ts";
-
-/** Labels of the first crowd rows (the player's name, the range of degrees). No grade is selected. */
-async function readLabels(sql: Sql): Promise<Map<string, string>> {
-  const rows = await sql<{ subject: string; label: string | null }>`
-    select distinct on (subject) subject, detail->>'label' as label from estimates
-    where kind = 'crowd' and detail->>'group' = any(${[...missRule.groups]}::text[]) order by subject, made_at`;
-  return new Map(rows.map((r) => [r.subject, r.label ?? ""]));
-}
 
 /** The stations' finished days from both stores: a final climate report first, then NCEI, then ACIS, per figure. */
 export async function readStations(sql: Sql, from: string): Promise<Map<string, Map<string, Reading>>> {
@@ -57,11 +50,11 @@ export async function readStockRows(sql: Sql): Promise<StockRow[]> {
 type Weak = Array<{ kind: string; key: string }>;
 
 /** Tonight's algo5 block, computed (no write). `weaknesses` is the night's own ranked list. */
-export async function algo5Block(sql: Sql, now: number, weaknesses: Weak, season: Season) {
+export async function algo5Block(sql: Sql, now: number, weaknesses: Weak, season: Season, reads: NightReads = nightReads(sql)) {
   const t0 = Date.now();
   const night = new Date(now).toISOString().slice(0, 10);
-  const board = (await readBoard(sql)).filter((b) => Date.parse(b.made) <= now);
-  const [labels, made] = [await readLabels(sql), new Map(board.map((b) => [b.subject, b.made]))];
+  const board = (await reads.board()).filter((b) => Date.parse(b.made) <= now);
+  const [labels, made] = [new Map((await reads.firstNotes()).map((r) => [r.subject, r.label ?? ""])), new Map(board.map((b) => [b.subject, b.made]))];
   const rows: MissRow[] = scoredRows(board).rows.filter((r) => missRule.groups.includes(r.g)).map((r) => ({ ...r, made: made.get(r.t) ?? "", label: labels.get(r.t) ?? "" }));
   // A station store that cannot be read leaves the Weather inputs unread and says so; the rest of the block still stands.
   const unread: string[] = [];
@@ -79,20 +72,18 @@ const loadSeason = async (sql: Sql): Promise<Season> => (await import("../nfl-se
 
 /** The dry route: tonight's weakness list computed on the store as it is, then the block. */
 export async function algo5Dry(sql: Sql, now: number = Date.now()) {
-  const { summary } = await algo1Scan(sql, now);
-  return { ok: true, dry: true, wrote: false, ...(await algo5Block(sql, now, summary.weaknesses, await loadSeason(sql))) };
+  const reads = nightReads(sql);
+  const { summary } = await algo1Scan(sql, now, { board: reads.board });
+  return { ok: true, dry: true, wrote: false, ...(await algo5Block(sql, now, summary.weaknesses, await loadSeason(sql), reads)) };
 }
 
 /** The night's write: the block into the night's algo_nightly row, once. */
-export async function algo5Store(sql: Sql, now: number = Date.now(), season?: Season): Promise<{ wrote: boolean; note: string }> {
-  const night = new Date(now).toISOString().slice(0, 10);
-  const [row] = await sql<{ has: boolean; weaknesses: unknown }>`select (summary -> ${A.summaryKey}) is not null as has, summary -> 'weaknesses' as weaknesses from algo_nightly where night = ${night}::date`;
-  if (!row) return { wrote: false, note: `no engine night ${night} stored yet` };
-  if (row.has) return { wrote: false, note: `algo5 block already stored for ${night}` };
-  const w = (typeof row.weaknesses === "string" ? JSON.parse(row.weaknesses) : row.weaknesses) as Weak | null;
-  const b = await algo5Block(sql, now, Array.isArray(w) ? w : [], season ?? (await loadSeason(sql)));
-  await sql`update algo_nightly set summary = summary || jsonb_build_object(${A.summaryKey}::text, ${JSON.stringify(b)}::jsonb) where night = ${night}::date`;
-  return { wrote: true, note: `algo5: ${b.missing.pairs.filter((p) => p.asked).length} inputs asked for of ${b.missing.pairs.length} pairs, ${b.stocks.records.filter((r) => r.flags.length).length} stock records flagged${b.unread.length ? `, not read: ${b.unread.map((u) => u.split(":")[0]).join(", ")}` : ""}` };
+export async function algo5Store(sql: Sql, now: number = Date.now(), open?: Night): Promise<Stored> {
+  const n = open ?? (await openNight(sql, now));
+  return storeBlock(sql, n, A.summaryKey, async (row) => {
+    const b = await algo5Block(sql, now, Array.isArray(row.weaknesses) ? (row.weaknesses as Weak) : [], await loadSeason(sql), n.reads);
+    return { block: b, note: `algo5: ${b.missing.pairs.filter((p) => p.asked).length} inputs asked for of ${b.missing.pairs.length} pairs, ${b.stocks.records.filter((r) => r.flags.length).length} stock records flagged${b.unread.length ? `, not read: ${b.unread.map((u) => u.split(":")[0]).join(", ")}` : ""}` };
+  });
 }
 
 /** Counts only. */
