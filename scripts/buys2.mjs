@@ -160,7 +160,7 @@ export function universe(D, from = K.discoveryFrom) {
 const revAt = (D, id, m) => { const c = D.rev.get(D.cikOf.get(id)); return c ? B.newestAt(c.at, m, K.revMaxAge)?.row ?? null : null; };
 
 /** QUALITY and VALUE scores of a date's names. */
-export function scores(D, d, { clean = false } = {}) {
+export function scores(D, d, { clean = false, sales = false } = {}) {
   const qn = B.QUALITY.map((x) => x[0]), vn = B.VALUE.map((x) => x[0]);
   const all = [...qn, ...vn];
   const vals = all.map(() => []);
@@ -191,6 +191,11 @@ export function scores(D, d, { clean = false } = {}) {
         if (typeof f.shares_at === "string") out[q] = I.splitFreeShareChange(out[q], f.shares_at, D.splits.get(n.id) ?? []);
         break;
       }
+    }
+    if (sales) {
+      // ... and sales that hold only part of the sales are no figure (2026-12-28-buys10-quality-value-part-sales-addendum)
+      const of = (k) => all.indexOf(k), r = of("ttm_rev");
+      if (I.salesTooSmall(out[r], out[of("ttm_cfo")], out[of("ttm_ni")])) out[r] = out[of("gross_prof")] = NaN;
     }
     qn.forEach((_, q) => vals[q].push(Number.isFinite(out[q]) ? out[q] : null));
     vn.forEach((_, q) => { const x = out[qn.length + q]; vals[qn.length + q].push(Number.isFinite(x) && cap > 0 ? x / cap : null); });
@@ -396,9 +401,11 @@ export async function qualityOn(D, outDir, dry, { described = true } = {}) {
   const both = (d) => { const a = B.topShare(at(d).quality, K.bothShare), b = B.topShare(at(d).value, K.bothShare); return a.map((x, i) => x && b[i]); };
   const arms = [["quality", q], ["value", v], ["quality and value", both]];
   const failed = JSON.parse(readFileSync(here("../research/buys3/failed.json"), "utf8"));
-  const cleanMemo = new Map(), cleanAt = (d) => { let s = cleanMemo.get(d.m); if (!s) cleanMemo.set(d.m, (s = scores(D, d, { clean: true }))); return s; };
-  const cq = (d) => B.topShare(cleanAt(d).quality, K.topShare), cv = (d) => B.topShare(cleanAt(d).value, K.topShare);
-  const cboth = (d) => { const a = B.topShare(cleanAt(d).quality, K.bothShare), b = B.topShare(cleanAt(d).value, K.bothShare); return a.map((x, i) => x && b[i]); };
+  // the described readings with input faults taken out (the two buys10 addenda)
+  const without = (opts) => {
+    const m = new Map(), of = (d) => { let s = m.get(d.m); if (!s) { const { quality, value } = scores(D, d, opts); m.set(d.m, (s = { quality, value })); } return s; };
+    return [["quality", (d) => B.topShare(of(d).quality, K.topShare)], ["value", (d) => B.topShare(of(d).value, K.topShare)], ["quality and value", (d) => { const a = B.topShare(of(d).quality, K.bothShare), b = B.topShare(of(d).value, K.bothShare); return a.map((x, i) => x && b[i]); }]];
+  };
   const signs = [...B.QUALITY, ...B.VALUE];
   const alone = (i) => (d) => B.topShare(at(d).vals[i].map((x) => (x == null ? null : x * signs[i][1])), K.topShare);
   const revUp = (d) => { const b = both(d); return d.names.map((n, i) => b[i] && Boolean(B.isAcceleration(revAt(D, n.id, d.m) ?? {}))); };
@@ -409,7 +416,8 @@ export async function qualityOn(D, outDir, dry, { described = true } = {}) {
       const each = (f) => Object.fromEntries(K.horizons.map((h) => [h, f(h)]));
       const sectors = [...new Set(sectorOf.values())].sort();
       return {
-        faultsTakenOut: { quality: each((h) => conf(h, cq)), value: each((h) => conf(h, cv)), "quality and value": each((h) => conf(h, cboth)) },
+        splitAndOldSharesTakenOut: Object.fromEntries(without({ clean: true }).map(([k, is]) => [k, each((h) => conf(h, is))])),
+        partSalesTakenOutToo: Object.fromEntries(without({ clean: true, sales: true }).map(([k, is]) => [k, each((h) => conf(h, is))])),
         eachInputAlone: Object.fromEntries(signs.map(([k], i) => [k, each((h) => conf(h, alone(i)))])),
         bothWithRevenueSpeedingUp: each((h) => conf(h, revUp)),
         gapByYear: Object.fromEntries(arms.map(([k, is]) => [k, each((h) => { const y = new Map(); for (const d of readArm(U, O, h, is)) { const a = y.get(d.day.slice(0, 4)) ?? y.set(d.day.slice(0, 4), []).get(d.day.slice(0, 4)); a.push(d.g); } return Object.fromEntries([...y].map(([year, a]) => [year, r6(mean(a))])); })])),
