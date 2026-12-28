@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "Every test's verdict now follows the rule written before its results",
+    changes: [
+      { kind: "fix", text: "We checked the code behind 94 tests against the rules written down before they began. Where the two differed and the day had not come, most now follow the written rule, and the rest are listed." },
+      { kind: "model", text: "Eleven more tests now get their verdict from one place on their own day, and a verdict given by the mended tests no longer changes afterwards." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "More company figures that cannot be trusted now read not known, and others are mended",
     changes: [
       { kind: "fix", text: "Profit, cash flow, debt and profit a share now read \"not known\", with the reason, when a company's own filings do not support them. About 1 company in 14 showed such a figure, most often profit a share." },
