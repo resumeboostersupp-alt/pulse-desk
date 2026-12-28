@@ -8,6 +8,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2026-12-28",
+    title: "Data end to end, round 13: Kraken coins' 24-hour change on a new server's first answer",
+    changes: [
+      { kind: "fix", text: "The 18 Kraken-priced coins (Monero, Kaspa and others) now show a true 24-hour change from a server's first answer whenever the price from a day ago arrives in time; before, many answers still said \"since 00:00 UTC\"." },
+      { kind: "fix", text: "After an update to the site, stored page answers and the Patterns list are worked out again right after the first view, instead of waiting up to an hour, or for Patterns up to a day." },
+    ],
+  },
+  {
     date: "2026-12-27",
     title: "Beat the price, round 11: every Weather row now records how old its station correction is",
     changes: [
