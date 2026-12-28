@@ -36,6 +36,39 @@ Read at 12:30Z from the stored copies, as the stock pages read them, with this r
 
 The twelve-month fault found while reading these copies has its own patch and audit: `audit-s.md`.
 
+## 3. After-fee figures (bp13)
+
+Rows written since the deploy, to 17:00Z on 2026-12-28. Fee, cost and flag were worked out again from the stored bid and ask with this round's own code.
+
+| Rows | Checked | Flagged | Different from mine |
+|---|---|---|---|
+| Props, two writes | 8 | 4 | 0 |
+| Weather, first write | 42 | 14 | 0 |
+| Weather, other cities and lows | 54 | 8 | 0 |
+| Weather, morning of the day (algo9) | 36 | 11 | 0 |
+
+No quote was over 30 minutes old. A flag says a bet would have paid 2 cents or more after the fee by our own chance less 5 points. It is not evidence that it does.
+
+## 4. New shadows
+
+| Version | First rows | What was worked out again | Result |
+|---|---|---|---|
+| wx-width-v1 | 42 Weather, 15:38Z | chance from the stored centre and spread | same to 0.0001 |
+| wx-models-v1 | the same 42 | chance from its centre; its shift is inside the limit | same |
+| wx-joint-v1 | the same 42 | chance; its widening is 1.2 times wx-width's for highs and 1.0 for the low, as the two entries' figures imply | same |
+| wx-morning-v1 | 36, six stations | chance; spread is 0.93 of the day-before spread; six ranges add to 1; written in the hour the entry names | same |
+| props-shape-v1, line only | 8 Props | its line against the site's own line, solved from the rows | same figures as registered |
+| props-shape-v1, the shape | 8 Props | **not worked out again**: the row does not keep the player's games | not verified |
+| props-rungs-v1 | 4 Props | at most 8 rungs, chances never rise with the rung, the row's own rung among them | holds |
+| own-fees-v1 | 140 | section 3 | same |
+
+- **Nothing from the future:** 709 stored input times on these rows; none is after its row was written. Where the inputs are averages over past days, the row keeps only the result, so those averages are not checked here.
+- **Version names** match their entries on every row. No row was written twice.
+- **Counts only:** every look asked about says it is closed until its date. No outcome was read.
+- **Silent, already with algo14:** the bulletin side reading of the morning rows, 36 of 36 ("no median for the day").
+- **A trap for later readers:** on a wx-morning row the column `quoted` holds our own chance. The market's price is in `bid`, `ask` and `crowd`. Its own judge reads those. Code that takes `quoted` for the price, as on other Weather rows, would compare us with ourselves.
+- **Old, seen in passing:** rows on the weekly gas price keep the exchange's title for one level beside another ("Will average gas prices be above $3.5400?" on the 3.34 contract). Grading follows the contract name. "What changed" on Today already repairs the title; the other surfaces were not checked.
+
 ## 5. Wording
 
 Read in the source of r1228w, not in a browser.
