@@ -14353,6 +14353,69 @@
       "display": "The audit only. No page, no order, no sizing, no advice.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-algo15-which-contracts-mispriced-history'.",
       "entered": "2026-12-28 by the algo15 builder, alone in its commit, after the counts above and before the study's code and before any outcome was read."
+    },
+    {
+      "id": "2026-12-28-algo17-drift-alarm-own-chance",
+      "registered": "2026-12-28",
+      "registeredAt": "2026-12-28T19:57Z",
+      "family": "algo17-2026-12-28",
+      "planItem": "algo17 brief, promised to the owner on 2026-12-28: the site notices when our own chance slips and becomes more careful by itself.",
+      "claim": "One fixed alarm on our own graded rows notices a real worsening against the price sooner than the looks already in the register would, and across all families together cries wolf in at most one year in five.",
+      "askedBefore": [
+        "2026-12-26-algo1-learning-engine-read: the nightly watch flags silent writers, stuck grades and our chance moving away from the price. It reads no outcome, so it cannot say that we got worse.",
+        "2026-12-27-sig17-weekly-scorecard-read: the gap to the price week by week, with no rule for when a bad week means something.",
+        "2026-12-27-algo4-conformal-intervals-read and its forward test: a range for one day's gap. A single day outside it is not a change of level.",
+        "2026-12-27-algo2-learning-rule-forward: moves weights inside a blend nobody sees; it raises no alarm.",
+        "2026-12-28-bp13-weather-after-fees-forward and -props-after-fees-forward: whether bets on our chance make money, at fixed dates. The proposed display rule for them (buys14) ends a BUY on a running loss, only after a pass and only from 100 bets on.",
+        "2026-12-27-bp11-weather-correction-age-read: one look at one cause of a Weather slip. No standing rule."
+      ],
+      "new": "A standing rule with a stated false-alarm rate over all families, on the change in our gap to the price from the family's own earlier level.",
+      "families": {
+        "covered": [
+          "Weather",
+          "Props",
+          "Climate"
+        ],
+        "why": "The three groups where a card shows a chance of our own. The rate is shared over four places, so one more family can join later without a new rate. A family is silent until it has 15 due days with 20 rows: Climate, with about 30 rows in all, says 'too few days'."
+      },
+      "offLimits": {
+        "rule": "The alarm reads five stored things of a contract's first crowd row: group, due time, our shown chance, the price, and how and when it was graded. Nothing else of the row is kept.",
+        "rows": [
+          "Every challenger field in src/lib/algo1/params.ts JUDGE_FENCE (oursRaw, oursNws, oursObs, oursEns, oursNbm, oursWidth, oursModels, oursJoint, oursInj, oursInj2, oursRole, oursRoleQ, oursBook, oursBook2, oursCount, oursShape, oursLine, oursGtemp, oursGtemp2, oursRain, oursRain2, oursGas), and the learning rule's blend.",
+          "Rows of any other kind: settlement day, morning, more stations, late props, props gate units, college basketball, btc15.",
+          "The after-fee fields of bp13 (bid, ask, feesSide, feesCost): no result is joined to a flag.",
+          "Every stock record (strict BUY, ten fastest, steady BUY, wide list, Opportunities, Best buys, winners and losers chance): open forward tests over 20 sessions or more. Their holding periods overlap, so they give few independent days, and reading them would be peeking.",
+          "The coverage of algo4's ranges, and the closing-price records of algo3 and algo4."
+        ],
+        "allowed": "Our shown chance against the price on first rows is already read every night by 2026-12-26-algo1-learning-engine-read and is no open test's verdict. The alarm's answer is given per family, never per cell."
+      },
+      "measure": "Per family and due UTC day: the mean over that day's first rows of (our chance - outcome)^2 less (price - outcome)^2, rows chosen as in 2026-12-26-bp2-scoreboard-read, voids left out, days under 20 graded rows skipped. Above 0 the price was closer. The day is compared with the family's own earlier days, so one figure holds both comparisons. A day is read once all its rows are graded, or 72 hours after it ends; days are read in order.",
+      "alarm": {
+        "version": "drift-v1, frozen",
+        "rule": "The day's figure is ranked among the family's earlier days; the rank becomes a normal score z. S = max(0, S + z - 0.5), from the 16th day on. ALARM when S reaches 15. While S is above 0 the days of that run stay out of the comparison and join it when S is back at 0.",
+        "why": "Ranks make the false-alarm rate the same whatever the size or shape of the misses. The allowance of 0.5 is the usual choice for a change of one ordinary day-to-day swing.",
+        "rate": "At most 20% that any family raises a false alarm within a year, with four families each graded every day of the year, when days are related to the next by a correlation of 0.2. With unrelated days it is lower.",
+        "minimumDays": 15,
+        "minimumRowsADay": 20
+      },
+      "does": {
+        "allowed": "While the alarm is on, for that family only: no new BUY from our own chance; the range beside our chance is drawn twice as wide; one sentence says what slipped, since when and on how many contracts.",
+        "never": "It never raises a confidence or narrows a range, never edits a stored prediction, never changes a chance, a pick, a test's rows, its bars or its dates, and never stops a record from being written."
+      },
+      "clears": "When, over the last 14 read days after the alarm, the mean z against the days before the slip is 0 or less. The family then goes back to what it was allowed before, never to more.",
+      "study": {
+        "madeUp": "Seeded series, 20,000 a line. No break: four families, 28 stored days and then 365, correlation 0, 0.2 and 0.4; and one in seven days three times as noisy. Break: the gap rises on a random day of 2027-01-01 to 2027-12-01 by 0.7, 0.9 or 1.5 day-to-day swings (0.9 is about Weather's gap doubling, 0.7 about Props').",
+        "rival": "Waiting: at the dates on which the register already looks at Weather (03-31, 06-30, 12-31 of 2027) the days since the previous date are compared with all earlier ones, and a worsening is seen when Welch's t is 2 or more.",
+        "history": "The stored first rows once, days in order. The first 60% of each family's days are used for the size of the day-to-day swing and the correlation from one day to the next. The rule is then walked over all days; only the days after the 15th can raise an alarm. A break the size of the family's own gap is also added from the first watched day on, to see if it would have been noticed."
+      },
+      "passRule": "WORTH A DRY RUN when on made-up series (1) the yearly rate at correlation 0.2 is at most 20% over the four families, (2) at a break of 0.9 the alarm comes before the rival in more than half of the series, and its median wait is at most two thirds of the rival's, and (3) the walk over stored history raises no alarm that our own gap in the days after it does not bear out. Otherwise DOES NOT HOLD UP. Whether it finds a REAL worsening is TOO FEW TO TELL unless a family has at least 30 watched days.",
+      "expected": "EXPECTED ANSWER, written first: worth a dry run on made-up series (about 20% a year at correlation 0.2, about 7% with unrelated days; about 30 due days to notice a doubled Weather gap against about 100 by waiting). On stored history no alarm, and TOO FEW TO TELL: about 13 watched Weather days and 2 Props days. Because one day adds at most about 1.5, an alarm needs at least 10 very bad days, so history this short could hardly raise one. Props would seldom finish before a season ends.",
+      "seenBefore": "Totals already in the audits: Weather gap 0.0232 (t 4.8, 28 due days), Props 0.0085 (t 2.9, 17 due days), and from them a day-to-day swing of about 0.026 and 0.012. No figure by day or by week was read. The allowance and the bar were chosen on made-up series only (allowances 0.5 to 1.1, bars 5 to 15) before this entry; the bar went from 9 to 15 so that the rate also holds when neighbouring days are related.",
+      "kill": "The measure, allowance, bar, minimum days, wait and clearing rule never change under drift-v1. One reading of history. A change is a new entry.",
+      "display": "None in this round. A read-only route says what would have happened. Turning it on for a page needs the integrator's reading and its own entry.",
+      "multipleTesting": "One question, one rule. Counted once in the register.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-algo17-drift-alarm-own-chance'.",
+      "entered": "2026-12-28 by the algo17 builder, alone in its commit, before the study's code is committed and before any outcome was read."
     }
   ]
 }
