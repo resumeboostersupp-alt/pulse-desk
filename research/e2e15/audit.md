@@ -57,6 +57,7 @@ Every string in the source was searched for "shadow", "not yet tried", "coming",
 
 - Left: the header comment of `buys1/strict.ts` says nothing there is shown on a page. That is no longer true, but the file is frozen.
 - Left: twelve or so keyed sources still say "not yet tried live". No saved evidence shows whether they have answered.
+- Left: the "what is missing" notes of the driver cards and the squeeze card say sec.gov refuses this site. The collector does read SEC filings, so the words should say these figures are not read yet; next round.
 - Left: Top picks still lists "Likely to sell shares", "Upward catalysts ahead" and "What changed, and why it moved" as coming. The first is not being built; an owner's choice whether to drop them.
 
 ## 4. Collector stores
