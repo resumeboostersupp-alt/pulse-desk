@@ -42,6 +42,10 @@ export type Quote = {
    * a trade at 9:23). A streamed tick laid over the row (kpi.ts withTick) clears it.
    */
   readTime?: true;
+  /** src21-c: when the source was really asked for this price (ms), on rows from a copy the servers share. */
+  readAt?: number;
+  /** src21-c: the exchange is shut and this is the price read after its close, kept until it opens (exchange-rest.ts). */
+  rest?: true;
   /**
    * tabs14: futures only. The session is over and the settlement before it could not be read, so `change` is Yahoo's,
    * measured from that same session's last trade, not from the prior close (futures-prior.ts). The row says so.
@@ -455,8 +459,14 @@ async function krakenDay(items: BoardItem[]): Promise<Map<string, { price: numbe
 }
 
 /** A market's daily bars from the source that actually carries it. */
-async function barsOf(yahoo: string): Promise<{ price: number; change: number; asOf: number; bars: Bar[]; badPrints?: number; timezone?: string | null; events?: BarEvents; meta?: SeriesMeta | null } | null> {
+async function barsOf(yahoo: string): Promise<ChartRead | null> {
   if (COINBASE_BARS.has(yahoo)) return coinbaseBars(yahoo, true);
+  return yahooChart(yahoo);
+}
+
+export type ChartRead = { price: number; change: number; asOf: number; bars: Bar[]; badPrints?: number; timezone?: string | null; events?: BarEvents; meta?: SeriesMeta | null };
+/** Ten years of daily bars, one request to Yahoo. */
+export async function yahooChart(yahoo: string): Promise<ChartRead | null> {
   const raw = await getJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahoo)}?interval=1d&range=10y&events=div%2Csplit`);
   const parsed = yahooBars(raw);
   return parsed ? { ...parsed, meta: seriesMetaOf(raw) } : null;
@@ -498,6 +508,25 @@ function yahooBarsAsBefore(raw: unknown): { price: number; change: number; asOf:
   const last = bars[bars.length - 1].c;
   const prev = bars[bars.length - 2].c;
   return { price: last, change: prev ? last / prev - 1 : 0, asOf: bars[bars.length - 1].t, bars };
+}
+
+/**
+ * src21-c: the same bars for a page's chart, one read of Yahoo shared by every server instance: 15 seconds while the
+ * market trades, up to an hour once its exchange has closed (src21/copies.ts). `readAt` is when Yahoo was really asked.
+ */
+async function pageBarsOf(yahoo: string): Promise<(ChartRead & { readAt?: number }) | null> {
+  if (COINBASE_BARS.has(yahoo)) return barsOf(yahoo);
+  const shared = await import("@/lib/src21/copies.server");
+  const origin = await shared.pageOrigin();
+  if (!origin) return barsOf(yahoo);
+  try {
+    const copy = await shared.sharedCopy<ChartRead>(`chart:${yahoo}`, origin);
+    // A copy of the object: the caller lays older bars in front of these.
+    return { ...copy.data, readAt: copy.at };
+  } catch (e) {
+    if (e instanceof shared.NoAnswer) return null;
+    throw e;
+  }
 }
 
 /**
@@ -595,7 +624,7 @@ async function coinbaseDay(): Promise<Map<string, { price: number; change: numbe
  * BOARD_FALLBACKS single reads. Coins whose prices come from Coinbase share one request for all of them, and their
  * change is over the last 24 hours (Coinbase's day summary), not since a daily close.
  */
-export async function quoteWide(items: BoardItem[], opts: { db?: boolean; origin?: string } = {}): Promise<Quote[]> {
+export async function quoteWide(items: BoardItem[], opts: { db?: boolean; origin?: string; shared?: string | null } = {}): Promise<Quote[]> {
   const fromKraken = items.filter((item) => item.venue === "kraken");
   // e2e13: a server that has just started asks for the coins' prices a day ago now, beside the outside reads below, and
   // uses them if they are in when those are done. Never waited for.
@@ -614,8 +643,11 @@ export async function quoteWide(items: BoardItem[], opts: { db?: boolean; origin
   const venuePrices = fromVenue.length
     ? await (await import("@/lib/venue-coins.server")).venueReader.venueDay(fromVenue.map((item) => ({ id: item.id, venue: VENUE_PAIRS.get(item.id)!.venue, pair: VENUE_PAIRS.get(item.id)!.pair }))).catch(() => new Map<string, { price: number; change: number; asOf: number }>())
     : new Map<string, { price: number; change: number; asOf: number }>();
-  const [maps, day, kraken] = await Promise.all([
-    Promise.all(chunks.map((chunk) => sparkMap(chunk.map((item) => item.yahoo), true).catch(() => new Map<string, { price: number; change: number; asOf?: number }>()))),
+  // src21-c: on the site itself each exchange's prices come from one copy every instance shares (src21/copies.ts).
+  const shared = opts.shared ? await Promise.all([import("@/lib/src21/copies"), import("@/lib/src21/copies.server")]) : null;
+  const [parts, maps, day, kraken] = await Promise.all([
+    shared ? shared[1].sharedBoard([...new Set(fromYahoo.map((item) => shared[0].boardGroup(item)))], opts.shared!) : Promise.resolve([]),
+    Promise.all((shared ? [] : chunks).map((chunk) => sparkMap(chunk.map((item) => item.yahoo), true).catch(() => new Map<string, { price: number; change: number; asOf?: number }>()))),
     // e2e3: the same one request also gives the Yahoo-priced coins their 24-hour change (every board that holds those
     // coins holds the Coinbase ones too, so this asks Coinbase nothing more).
     fromCoinbase.length ? coinbaseDay().catch(() => new Map<string, { price: number; change: number }>()) : Promise.resolve(new Map<string, { price: number; change: number }>()),
@@ -623,7 +655,12 @@ export async function quoteWide(items: BoardItem[], opts: { db?: boolean; origin
   ]);
   const latest = new Map<string, { price: number; change: number; asOf?: number }>();
   for (const map of maps) for (const [symbol, quote] of map) latest.set(symbol, quote);
-  const missing = fromYahoo.filter((item) => !latest.has(item.yahoo)).slice(0, BOARD_FALLBACKS);
+  const read = new Map<string, { at: number; rest: boolean }>();
+  for (const part of parts) for (const [symbol, price, change, asOf] of part.data.rows) {
+    latest.set(symbol, { price, change, asOf: asOf ?? undefined });
+    read.set(symbol, { at: part.at, rest: shared![0].isRest(part) });
+  }
+  const missing = shared ? [] : fromYahoo.filter((item) => !latest.has(item.yahoo)).slice(0, BOARD_FALLBACKS);
   for (const item of missing) {
     const q = await quoteOf(item.yahoo, true);
     if (q) latest.set(item.yahoo, q);
@@ -633,7 +670,7 @@ export async function quoteWide(items: BoardItem[], opts: { db?: boolean; origin
   const readAt = Date.now();
   const { sessionPrevOf } = await import("@/lib/futures-prior");
   if (closes) {
-    closes.noteSessionPrevs(futures.map((s) => [s, sessionPrevOf(latest.get(s), readAt)] as const), readAt);
+    closes.noteSessionPrevs(futures.map((s) => [s, sessionPrevOf(latest.get(s), read.get(s)?.at ?? readAt)] as const), readAt);
     // Not awaited: no answer waits on the database; inside its window the kv copy is merged in for the next answer.
     void closes.syncSessionPrevs(readAt, { db: opts.db !== false });
   }
@@ -669,6 +706,9 @@ export async function quoteWide(items: BoardItem[], opts: { db?: boolean; origin
     // No Yahoo feed is handed out for a coin read from Coinbase, so nothing downstream reads the wrong token's history.
     const row: Quote = { id: item.id, symbol: item.symbol, name: item.name, kind: item.kind, price: q.price, change, asOf: q.asOf, feed: viaCoinbase || viaKraken || viaVenue ? undefined : item.yahoo };
     if (dayBasis) row.dayBasis = dayBasis;
+    const source = viaCoinbase || viaKraken || viaVenue ? undefined : read.get(item.yahoo);
+    if (source) row.readAt = source.at;
+    if (source?.rest) row.rest = true;
     if (item.group) row.group = item.group;
     if (viaCoinbase || viaKraken || viaVenue) row.readTime = true;
     if (viaKraken) row.venue = "kraken";
@@ -683,6 +723,26 @@ export async function quoteWide(items: BoardItem[], opts: { db?: boolean; origin
 async function withSessionCloses(rows: Quote[]): Promise<Quote[]> {
   const [{ settleFutures }, { heldSessionPrevs }, { SAME_CONTRACT }] = await Promise.all([import("@/lib/futures-prior"), import("@/lib/futures-session-prev.server"), import("@/lib/signals/same-contract")]);
   return settleFutures(rows, heldSessionPrevs(), Date.now(), SAME_CONTRACT);
+}
+
+/** src21-c: one group of the board's Yahoo prices (an exchange's listings, or a kind), read once for every instance. */
+export async function boardPart(group: string): Promise<import("@/lib/src21/copies").BoardPart | null> {
+  const { boardGroup } = await import("@/lib/src21/copies");
+  const symbols = WIDE_BOARD_ITEMS.filter((item) => item.venue == null && !COINBASE_BARS.has(item.yahoo) && boardGroup(item) === group).map((item) => item.yahoo);
+  if (!symbols.length) return null;
+  const chunks: string[][] = [];
+  for (let i = 0; i < symbols.length; i += 20) chunks.push(symbols.slice(i, i + 20));
+  let failed = 0;
+  const maps = await Promise.all(chunks.map((chunk) => sparkMap(chunk, true).catch(() => (failed++, null))));
+  const got = new Map<string, { price: number; change: number; asOf?: number }>();
+  for (const map of maps) for (const [symbol, quote] of map ?? []) got.set(symbol, quote);
+  // As before, a few symbols the batch left out are asked for alone; not when whole requests are failing.
+  if (failed <= 1) for (const symbol of symbols.filter((s) => !got.has(s)).slice(0, BOARD_FALLBACKS)) {
+    const q = await quoteOf(symbol, true);
+    if (q) got.set(symbol, q);
+  }
+  if (!got.size) return null;
+  return { rows: [...got].map(([symbol, q]) => [symbol, q.price, q.change, q.asOf ?? null]), missing: symbols.filter((s) => !got.has(s)).length, failed };
 }
 
 async function readBoardKv(key: string): Promise<{ at: number; rows: Quote[] } | null> {
@@ -718,7 +778,11 @@ const boardKvWritten = new Map<string, number>();
  * never written. `origin` is the site's own address, where the edge keeps the coins' prices a day ago (e2e13).
  */
 export async function wideBoard(kind: Quote["kind"] | null, opts: { fast?: boolean; store?: boolean; origin?: string } = {}): Promise<Quote[]> {
-  const key = kind ?? "all";
+  // src21-c: on the site's own address the board is put together from the shared copies, kept apart in this memory from
+  // the reads made without one (the collector's), which ask Yahoo themselves as they always have.
+  const shared = opts.origin ? (await import("@/lib/src21/copies.server")).sharedOrigin(opts.origin) : null;
+  const memoKey = (k: string) => (shared ? `shared:${k}` : k);
+  const key = memoKey(kind ?? "all");
   const now = Date.now();
   const fresh = (hit: { at: number } | null | undefined) => hit != null && now - hit.at < BOARD_TTL_MS && now >= hit.at;
   // e2e13: day-back prices that arrived after a kept answer was made still reach the viewers it is shared with.
@@ -731,12 +795,12 @@ export async function wideBoard(kind: Quote["kind"] | null, opts: { fast?: boole
   const own = boardMemo.get(key);
   if (fresh(own)) return based(own!.rows);
   // A whole-board answer already in hand covers any one kind.
-  const whole = boardMemo.get("all");
+  const whole = boardMemo.get(memoKey("all"));
   if (kind && fresh(whole)) return based(whole!.rows.filter((row) => row.kind === kind));
   const pending = boardPending.get(key);
   if (pending) return pending;
   const job = (async () => {
-    const kvKey = `board-quotes:v1:${key}`;
+    const kvKey = `board-quotes:v1:${kind ?? "all"}`;
     if (!opts.fast) {
       const stored = await readBoardKv(kvKey);
       if (fresh(stored) && stored!.rows.length) {
@@ -744,9 +808,10 @@ export async function wideBoard(kind: Quote["kind"] | null, opts: { fast?: boole
         return stored!.rows;
       }
     }
-    const rows = await quoteWide(kind ? WIDE_BOARD_ITEMS.filter((item) => item.kind === kind) : WIDE_BOARD_ITEMS, { db: opts.store !== false, origin: opts.origin });
+    const rows = await quoteWide(kind ? WIDE_BOARD_ITEMS.filter((item) => item.kind === kind) : WIDE_BOARD_ITEMS, { db: opts.store !== false, origin: opts.origin, shared });
     if (rows.length) {
-      const entry = { at: Date.now(), rows };
+      // A shared board is as old as its oldest live read, so sharing never lets a price outlive its minute.
+      const entry = { at: Math.min(Date.now(), ...rows.filter((r) => r.readAt != null && !r.rest).map((r) => r.readAt!)), rows };
       boardMemo.set(key, entry);
       // The stored copy waits for the coins' prices a day ago; the fast lane's own answer never does.
       const settle = async () => {
@@ -761,8 +826,8 @@ export async function wideBoard(kind: Quote["kind"] | null, opts: { fast?: boole
         return based.rows;
       };
       if (!opts.fast) return await settle();
-      if (opts.store !== false && boardKvWriteDue(entry.at, boardKvWritten.get(key) ?? null)) {
-        boardKvWritten.set(key, entry.at);
+      if (opts.store !== false && boardKvWriteDue(entry.at, boardKvWritten.get(kvKey) ?? null)) {
+        boardKvWritten.set(kvKey, entry.at);
         // Not awaited: the answer does not wait on the database. The host is asked to finish it after the answer.
         const { hostDefer } = await import("@/lib/stored-answer.server");
         hostDefer(settle());
@@ -903,7 +968,7 @@ export const loadSeries = createServerFn({ method: "POST" })
       return { id: data.id, symbol: data.symbol, name: data.name, kind: data.kind, price: last.c, change: prev ? last.c / prev - 1 : 0, asOf: last.t, bars: cleaned.bars, badPrints: cleaned.dropped.length, timezone: null, unconfirmed: unconfirmedVenue, source: `${further.venue} daily candles` } as Series;
     }
     const unchecked = !kraken && data.kind === "crypto" && !ORIGINAL_COIN_IDS.includes(data.id) && !YAHOO_PLAIN_COINS.has(data.id) && !COINBASE_BARS.has(data.id);
-    let parsed = kraken ? await krakenBars(data.id) : unchecked ? (/^[A-Z0-9]{1,12}-USD$/.test(data.id) ? await coinbaseBars(data.id, true) : null) : await barsOf(yahoo);
+    let parsed = kraken ? await krakenBars(data.id) : unchecked ? (/^[A-Z0-9]{1,12}-USD$/.test(data.id) ? await coinbaseBars(data.id, true) : null) : await pageBarsOf(yahoo);
     let onlyMarketstack = false;
     let onlyLabel = "Marketstack, end of day";
     if (!parsed && data.kind === "equity") {
@@ -926,7 +991,7 @@ export const loadSeries = createServerFn({ method: "POST" })
       }
     }
     if (!parsed) throw new Error(unchecked ? "No daily history: Coinbase does not trade this coin against the dollar, and the site does not read its history from anywhere else." : "No price history");
-    const unconfirmed = await holdBigMoves(data.id, parsed.bars, "events" in parsed ? ((parsed.events as BarEvents | undefined) ?? null) : null);
+    const unconfirmed = await holdBigMoves(data.id, parsed.bars, "events" in parsed ? ((parsed.events as BarEvents | undefined) ?? null) : null, "readAt" in parsed ? (parsed.readAt as number | undefined) : undefined);
     // A stock's chart reaches back past Yahoo's ten years with Marketstack's stored 15-year history, once Marketstack's
     // closes have passed their comparison with Yahoo (marketstack3). No outside request: the store only.
     let olderFrom: string | null = null;
@@ -966,7 +1031,7 @@ async function uncertainCopy(id: string): Promise<string | null> {
  * unconfirmed until a second read gives the same close. The first read's closes are kept in kv "price-hold:<id>" (only
  * when there is a held bar), so the next read can confirm them. Never throws: without a store every hold stays shown.
  */
-async function holdBigMoves(id: string, bars: Bar[], events: BarEvents | null): Promise<Array<{ t: number; move: number }>> {
+async function holdBigMoves(id: string, bars: Bar[], events: BarEvents | null, readAt: number = Date.now()): Promise<Array<{ t: number; move: number }>> {
   const holds = bigMoveHolds(bars, events);
   if (!holds.length) return [];
   try {
@@ -975,8 +1040,8 @@ async function holdBigMoves(id: string, bars: Bar[], events: BarEvents | null): 
     const key = `price-hold:${id}`.slice(0, 80);
     const [row] = await sql<{ value: unknown; at: string }>`select value, at::text as at from kv where key = ${key}`;
     const seen = row ? ((typeof row.value === "string" ? JSON.parse(row.value) : row.value) as Record<string, number>) : null;
-    // A read within the same minute is the same read again, not a second one.
-    const second = row && Date.now() - Date.parse(row.at) > 60_000 ? seen : null;
+    // A read within the same minute is the same read again, not a second one (nor is a shared copy read before it).
+    const second = row && readAt - Date.parse(row.at) > 60_000 ? seen : null;
     const left = stillHeld(holds, second);
     const next = Object.fromEntries(holds.map((h) => [String(h.t), h.c]));
     if (!seen || holds.some((h) => seen[String(h.t)] !== h.c)) await sql`insert into kv (key, value, at) values (${key}, ${JSON.stringify(next)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
@@ -1108,7 +1173,19 @@ function finishedBars(result: IntradayResult | undefined): Bar5[] {
 // every five minutes and the window's open is read from a one-day request.
 let btcFit: { at: number; model: BtcModel | null; days: number } | null = null;
 
+/** The page's card: one read shared by every server instance for 15 seconds, never past its window (src21-c). */
 export const loadBtcPulse = createServerFn({ method: "GET" }).handler(async (): Promise<BtcPulse | null> => {
+  const shared = await import("@/lib/src21/copies.server");
+  const origin = await shared.pageOrigin();
+  if (!origin) return btcPulseNow();
+  return shared.sharedCopy<BtcPulse>("btc15", origin).then((c) => c.data, (e) => {
+    if (e instanceof shared.NoAnswer) return null;
+    throw e;
+  });
+});
+
+/** The 15-minute reading, asked of Yahoo now. The collector's record reads this one (ledger.server.ts). */
+export async function btcPulseNow(): Promise<BtcPulse | null> {
   if (!btcFit || Date.now() - btcFit.at > 5 * 60 * 1000) {
     let days = 60;
     let history: IntradayResult | undefined;
@@ -1145,7 +1222,7 @@ export const loadBtcPulse = createServerFn({ method: "GET" }).handler(async (): 
   const last = today?.meta?.regularMarketPrice ?? before;
   if (last == null || !Number.isFinite(last)) return null;
   return { last, line: line ?? before ?? last, settle: new Date((windowStart + 900) * 1000).toISOString(), model: btcFit.model, days: btcFit.days };
-});
+}
 
 async function fredLatest(id: string): Promise<{ date: string; value: number } | null> {
   try {
@@ -1159,7 +1236,7 @@ async function fredLatest(id: string): Promise<{ date: string; value: number } |
 /**
  * The context strip (latency round 2026-12-07; about 3 s inline). The slow cards (the Weather Service forecast and the
  * weekly and monthly official prints) come from a stored copy kept twenty minutes, under the forecast's own hourly
- * update; the VIX card is a price, so it is read on every request as before and never stored.
+ * update; the VIX card is a price, so it is never stored: one read a minute, shared (src21-c).
  */
 export const contextAnswer = {
   name: "context",
@@ -1170,7 +1247,7 @@ export const contextAnswer = {
 
 export const loadContext = createServerFn({ method: "GET" }).handler(async (): Promise<ContextCard[]> => {
   const { storedAnswer } = await import("@/lib/stored-answer.server");
-  const [slow, vix] = await Promise.all([storedAnswer(contextAnswer).catch(() => [] as ContextCard[]), vixCard().catch(() => null)]);
+  const [slow, vix] = await Promise.all([storedAnswer(contextAnswer).catch(() => [] as ContextCard[]), sharedVix().catch(() => null)]);
   return vix ? [...slow, vix] : slow;
 });
 
@@ -1213,8 +1290,15 @@ async function slowContextCards(): Promise<ContextCard[]> {
   return cards;
 }
 
-/** The VIX card: a price, read on every request (never stored). */
-async function vixCard(): Promise<ContextCard | null> {
+/** The VIX card from one read a minute, shared by every server instance (src21-c); its words carry the read's own time. */
+async function sharedVix(): Promise<ContextCard | null> {
+  const shared = await import("@/lib/src21/copies.server");
+  const origin = await shared.pageOrigin();
+  return origin ? (await shared.sharedCopy<ContextCard>("vix", origin)).data : vixCard();
+}
+
+/** The VIX card, asked of Yahoo now: a price, never kept in the database. */
+export async function vixCard(): Promise<ContextCard | null> {
   try {
     const parsed = yahooBars(await getJson("https://query1.finance.yahoo.com/v8/finance/chart/%5EVIX?interval=1d&range=1y"));
     if (parsed && parsed.bars.length > 50) {

@@ -62,6 +62,7 @@ import { requestBetSearch } from "@/lib/bet-search-request";
 import { GO_EVENT, type GoDetail } from "@/lib/go-event";
 import { addressWrite } from "@/lib/url-state";
 import { JumpBar, reservesJumpBar, jumpToHeading, jumpToId, loadSeenSections, SEEN_KEY } from "@/components/ui/page-sections";
+import { boardReadAt } from "@/lib/src21/copies";
 import { listBoard, loadBoard, loadBtcPulse, loadCatalysts, loadCompanyNews, loadContext, loadEvents, loadSeries, scanSetups, type BoardCard, type BtcPulse, type Catalyst, type CompanyNews, type ContextCard, type Headline, type Quote, type Series, type Setup } from "@/lib/market.functions";
 import { analyze, fmt, pct, pullbackMarketDown, type Signal } from "@/lib/signals";
 import { changeText, isTreasuryYield } from "@/lib/yield-change";
@@ -716,7 +717,8 @@ export function Desk({ initialTab = "today", initialView = null }: { initialTab?
       const tick = liveTicks.current.get(row.id);
       return withTick(row, tick, priorClose.current.get(row.id));
     }));
-    setCheckedAt(Date.now());
+    // src21-c: when the prices were really read, not when this page got them.
+    setCheckedAt(boardReadAt(fresh, Date.now()));
     setLiveIds(freshIds());
   }
   const [span, setSpan] = useState<Span>(1260);
@@ -4180,7 +4182,7 @@ function PriceBook({
             <p className="mt-1 text-sm">
               Stocks, futures and currencies stream on a second socket while their markets trade{stockAsOf ? `. The last print on this tab is ${stockAsOf}` : ""}.{" "}
               {tape === "live" ? "It is connected, and a row ticks only when that market trades." : tape === "down" ? "It dropped and is reconnecting. Rows show the 15-second check until it is back." : "It is connecting."}{" "}
-              Every row is also checked every 15 seconds{checkedAt ? `, last at ${new Date(checkedAt).toLocaleTimeString("en-US")}` : ""}.
+              Rows are also checked every 15 seconds{checkedAt ? `; the prices here were read at ${new Date(checkedAt).toLocaleTimeString("en-US")}` : ""}. A listing whose exchange is shut keeps the price read after its close until it opens.
             </p>
           </div>
         </div>
@@ -4535,7 +4537,7 @@ function DataChecks({ record, screener, nfl, checkedAt }: { record: RecordResult
   const lastRun = record?.record?.runs[0]?.at;
   const runAge = lastRun ? (Date.now() - Date.parse(`${lastRun.replace(" ", "T")}:00Z`)) / 3600000 : null;
   const checks: Array<{ what: string; state: string; ok: boolean }> = [
-    { what: "Prices", state: checkedAt ? `checked ${Math.max(0, Math.round((Date.now() - checkedAt) / 1000))} seconds ago` : "not loaded", ok: checkedAt != null && Date.now() - checkedAt < 120000 },
+    { what: "Prices", state: checkedAt ? `checked ${Math.max(0, Math.round((Date.now() - checkedAt) / 1000))} seconds ago` : "not loaded", ok: checkedAt != null && Date.now() - checkedAt < 180000 },
     { what: "Collector", state: runAge == null ? "no run recorded" : `last ran ${runAge < 1 ? `${Math.round(runAge * 60)} minutes` : `${runAge.toFixed(1)} hours`} ago`, ok: runAge != null && runAge * 60 <= RUN_LIMIT_MIN },
     { what: "Database", state: record?.record ? (record.record.persistent ? "attached and permanent" : "in memory only") : "not attached", ok: !!record?.record?.persistent },
     { what: "NFL box scores", state: nfl ? `through week ${nfl.throughWeek}, this is week ${nfl.week}` : "not loaded", ok: !!nfl && !nfl.stale },

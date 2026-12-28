@@ -112,3 +112,90 @@ So no register amendment was needed.
 1. The connection list shows Binance as "Not asked", with the reason.
 2. The request tally shows no request to data-api.binance.vision after the deploy hour.
 3. The Crypto tab's table is headed "Every coin on Coinbase" and fills.
+
+# src21-c: fewer requests to Yahoo (2026-12-28)
+
+## Where the 126,535 came from
+
+From the stored request tally at 16:45 UTC on 2026-12-28 (24 to 25 hours, partly a Sunday), the code, and this repository's own Actions runs. No page was opened and nobody was tracked.
+
+| Asked by | Requests |
+|---|---|
+| `/api/quotes`: the board and the live price lane | 68,870 |
+| Daily price charts | 20,378 |
+| 15-minute Bitcoin card | 7,242 |
+| VIX card | 6,513 |
+| Currencies tab's closes | 4,062 |
+| Everything else, the collector and grading included | about 19,470 |
+
+**One full board refresh is 121 requests** (2,413 prices, 20 a request):
+
+| Group | Prices | Requests |
+|---|---|---|
+| US stocks and funds | 1,110 | 56 |
+| Ten foreign exchanges | 825 | 45 |
+| Currencies | 234 | 12 |
+| Futures, world indexes, yields | 134 | 7 |
+| Coins priced by Yahoo | 110 | 6 |
+
+(The groups are rounded up one by one, so they add to a little more than 121.)
+
+**The flat rate is mostly our own checks.** The live check runs after every deploy and loads 261 pages at two widths. It finished 24 times in that window, about 20 minutes each, spread over day and night. One run's saved report (run 52325080038) counts what its 522 loads ask our own site for: 522 VIX cards, 523 Bitcoin cards, 1,566 charts and 1,427 price reads. Over 24 runs that is about 12,500 VIX cards, more than all 6,513 VIX requests in the tally. The market-hours refresh adds a whole-board read plus five board asks every five minutes while New York trades. So no visitor is needed to explain the rate. This does not show that nobody keeps a page open.
+
+The tally is a floor: a server that ends before it writes its counts loses them (`net-meter.ts`). The live check alone asked for about twice the VIX reads the tally holds, so the real load was probably well above 126,535.
+
+## What changed
+
+1. **One read for all servers.** Each server kept its own board, and none of them kept the VIX card, the Bitcoin card or the charts. Now the site's edge keeps one copy of each, at `/api/quotes?copy=…`, and a server asks Yahoo only when there is none. No database is involved.
+2. **Closed exchanges keep their last price.** It is read once at least 40 minutes after the close, then stands until the exchange opens. Hours and holidays are the ones the pages already use. An unknown exchange, or a weekday whose holidays are not published, counts as open. It is read again every 6 hours, for corrections and for special sessions no calendar lists.
+3. **Ages are true.** Every copy carries the time Yahoo was really asked. The header's "Updated" and the price list's "read at" now show that time. Before, they showed when the page got its answer.
+
+| Copy | Open market | After the close |
+|---|---|---|
+| Board, by exchange | 60 seconds, as before | until it opens, 6 hours at most |
+| Daily chart | 15 seconds (was: every page load) | 1 hour at most |
+| VIX card | 60 seconds; the card says when it was read (was: every page load) | the same |
+| 15-minute Bitcoin card | 15 seconds, never past its window (was: every ask) | – |
+| Currencies' daily closes | 5 minutes, as before | the same |
+| Live price lane | 20 seconds, as before | foreign: until it opens; US: only from 8:40 PM to 4 AM New York and on days with no session |
+
+A board made from copies is as old as its oldest live price, so sharing never adds to the minute.
+
+**Not touched:** the collector's board, its 15-minute Bitcoin record (it now calls the direct read by name), grading, and every read made without the site's own address. The check that a big one-day move was seen twice now goes by the copy's read time, so one shared copy cannot confirm itself.
+
+**One thing is older than before:** the last bar of a daily chart and the VIX figure were read on every page load and can now be 15 and 60 seconds old. The live price beside a chart is as fresh as before.
+
+## Expected number
+
+Worked out by replaying the same minutes (the 24 live checks and the market-hours refreshes) against the new rules, before anything was deployed:
+
+| | Before | Expected |
+|---|---|---|
+| Board | most of 68,870 | about 21,400, plus about 2,400 because each deploy empties the edge |
+| Live price lane | the rest of 68,870 | 5,000 or less |
+| Charts, Bitcoin card, VIX, currencies | 38,195 | about 8,000 |
+| Everything else | about 19,470 | the same |
+| **Total** | **126,535** | **about 55,000** |
+
+With a page open every minute of a whole weekday, one server used to need 174,240 board requests and each further server as many again. All of them together now need about 80,000.
+
+Currencies (17,280 a day at one read a minute), futures and coins are still read every minute, weekends too: they have no exchange hours here to go by.
+
+## Changelog line
+
+- data: Prices of exchanges that are closed are now read once after the close and kept until they open, and all our servers share one read of each price list, chart and card. That cuts the requests we send to Yahoo by about half. "Updated" now shows when prices were really read.
+
+## Check after the deploy
+
+1. `/api/health?detail=1`, network block, once a full weekday has passed: `query1.finance.yahoo.com` lastDay **under 70,000** (expected about 55,000; it was 126,535). A day with fewer deploys should be lower still.
+2. The same block: the four page functions in the table fall to near zero, because their reads now count under `api:quotes`. `api:quotes` itself should be under 45,000.
+3. The market-hours refresh log: the five board asks after the warm read answer 200 with their usual row counts.
+4. The next live check is green, and the Equity tab at night shows foreign prices as closed, not late.
+
+If the total stays above 100,000, the edge is not keeping the copies: look at `x-vercel-cache` on two asks of `/api/quotes?copy=board:L` a few seconds apart.
+
+## Not verified
+
+- That the edge keeps these copies as its headers ask. It keeps the board's answers today (`STALE` in the refresh log of run 52340122956).
+- Whether Yahoo changes a closed listing's previous close before its next opening. If it does, the held row keeps the last session's change until the opening.
+- How the tally's undercount shifts now that fewer servers ask.

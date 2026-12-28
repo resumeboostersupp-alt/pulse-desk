@@ -10,6 +10,7 @@ import { createServerFn } from "@tanstack/react-start";
 import type { LiveKind, Window } from "@/lib/live-hub";
 import { BOARD_COIN_IDS } from "./market-lists.ts";
 import { HourBudget } from "./fast-lane.ts";
+import { restKeyOf, restUntil } from "./src21/exchange-rest.ts";
 
 export type MonitorItem = {
   /** The symbol the feed knows the market by: Yahoo's ("AAPL", "GC=F", "EURUSD=X") or Coinbase's ("BTC-USD"). */
@@ -302,12 +303,32 @@ export const laneBudget = new HourBudget();
 const YAHOO = "query1.finance.yahoo.com";
 
 /**
+ * How much longer (ms) a held price may stand because its exchange is shut (src21/exchange-rest.ts). A US stock's whole
+ * 4:00 to 20:00 day counts as open here: these answers carry the pre-market and post-market windows the page reads.
+ */
+function restLeft(symbol: string, h: Held, now: number): number {
+  const key = h.quote && !fromAlpaca.has(symbol) ? restKeyOf(symbol) : null;
+  const until = key ? restUntil(key === "US" ? "US-EXT" : key, h.at) : null;
+  return until == null ? 0 : until - now;
+}
+/** Whole seconds the edge may keep an answer for these symbols because every one of them is at rest; 0 otherwise. */
+export function restSeconds(symbols: readonly string[], now: number): number {
+  let left = REST_EDGE_MS;
+  for (const s of symbols) {
+    const h = held.get(s);
+    left = Math.min(left, h ? restLeft(s, h, now) : 0);
+  }
+  return Math.max(0, Math.floor(left / 1000));
+}
+const REST_EDGE_MS = 10 * 60_000;
+
+/**
  * The snapshot itself, shared by the POST above and the fast lane's GET route (src/routes/api/quotes.ts). With
  * `bases: false` nothing touches the database (the metals' 5 PM ET closes are left to the POST); with `budget`, each
  * Yahoo request is counted against that hour's ceiling and a batch past it is not asked (its symbols come back as
  * failed, or as the older held price).
  */
-export async function snapshotFor(symbols: string[], opts: { bases: boolean; budget?: HourBudget; origin?: string }): Promise<Snapshot> {
+export async function snapshotFor(symbols: string[], opts: { bases: boolean; budget?: HourBudget; origin?: string; rest?: boolean }): Promise<Snapshot> {
   const now = Date.now();
   const refused = hostRefused(YAHOO, now);
   const waits: Promise<void>[] = [];
@@ -315,6 +336,8 @@ export async function snapshotFor(symbols: string[], opts: { bases: boolean; bud
   for (const symbol of symbols) {
     const h = held.get(symbol);
     if (h && now - h.at < SNAPSHOT_TTL_MS) continue;
+    // src21-c (the pages' price lane only): a price read after its exchange closed stands until it opens.
+    if (opts.rest && h && restLeft(symbol, h, now) > 0) continue;
     const pending = inflight.get(symbol);
     if (pending) waits.push(pending);
     else need.push(symbol);

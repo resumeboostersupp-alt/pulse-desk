@@ -9,11 +9,12 @@ import { tickWindowOpen } from "./tick-window.ts";
 
 export type WarmResult = { ran: boolean; why: string; ms: number; rows: Record<string, number>; dbWrites: 0 | 1 };
 
-export async function warmRefresh(now: number, opts: { force?: boolean } = {}): Promise<WarmResult> {
+export async function warmRefresh(now: number, opts: { force?: boolean; origin?: string } = {}): Promise<WarmResult> {
   const started = Date.now();
   if (!opts.force && !isMarketOpen(now)) return { ran: false, why: "the NYSE regular session is closed", ms: 0, rows: {}, dbWrites: 0 };
   const { wideBoard } = await import("@/lib/market.functions");
-  const rows = await wideBoard(null, { fast: true, store: false });
+  const rows = await wideBoard(null, { fast: true, store: false, origin: opts.origin });
+  // src21-c: with the site's own address the read is the edge's shared copy, which the five board asks after it reuse.
   let dbWrites: 0 | 1 = 0;
   if (rows.length && tickWindowOpen(new Date(started))) {
     await (await import("@/lib/futures-session-prev.server")).syncSessionPrevs(started, { db: true });
