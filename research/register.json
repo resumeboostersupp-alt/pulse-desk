@@ -14238,6 +14238,31 @@
       "multipleTesting": "No new cell: this reading can pass nothing.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-sig20-quality-value-doubtful-rows-addendum' (amendment, descriptive).",
       "entered": "2026-12-28 by the sig20 builder, alone in its commit. Its code was drafted in the same hour, before this text was final, and had been run only to count rows."
+    },
+    {
+      "id": "2026-12-28-algo13-college-elo-curve-fit-history",
+      "registered": "2026-12-28",
+      "registeredAt": "2026-12-28T16:19Z",
+      "family": "algo13-2026-12-28",
+      "planItem": "algo13: a college basketball forecast, first test in shadow. The coming forward entry turns two Elo ratings into a chance with two numbers, 65 points for home and a scale of 400, which are habits of other Elo lists and were never checked on this source's. This fits them once on last season and settles which pair the forward entry uses.",
+      "claim": "HISTORY, a choice of two numbers and no edge: on the later part of the 2025-26 season, the home edge and scale fitted on its earlier part give a lower mean Brier score than 65 and 400.",
+      "season": "Men's 2025-26, from CollegeBasketballData.com: tip-offs from 2025-11-01T00:00Z to before 2026-04-15T00:00Z.",
+      "calls": "At most 2, under the reader's monthly cap: tip-offs from 2025-11-01 to 2026-01-08, and from 2026-01-08 to 2026-04-15 (UTC). No third call. We believe an answer holds at most 3,000 games and have not checked it: what the two answers hold is used, and the UTC days without a game, the rows handed over and each answer's first and last tip-off are printed, so missing games show. The two calls are made in one run, once ever: a call that fails is not repeated, and the other one's games are used alone.",
+      "games": "A game counts when its status is final, both scores are stored and differ, the floor is stated, both sides carry the Elo before the game, both team ids are on the source's own 2026-27 list of Division I schools (the copy the dry read keeps), and its id was not already counted. Postseason games count. A neutral floor is the source's own mark. Games left out are counted by the first reason that applies.",
+      "form": "chance of the home side = 1 / (1 + 10^(-(home Elo before - away Elo before + H) / S)); H is 0 on a neutral floor. Two numbers, H and S. No other form is tried.",
+      "fit": "FIT PART: tip-off before 2026-02-01T00:00Z. CHECK PART: from then on. H and S are the maximum-likelihood values on the fit part, every game weighing the same, by Newton's method on the two slopes ln(10)/S and H ln(10)/S with no constant (one best answer exists). H is then rounded to a whole point and S to a whole number, and the rounded pair is what is checked.",
+      "decision": "The fitted pair is used by the forward entry only if ALL hold: (1) its mean Brier score on the check part is lower than that of 65 and 400 on the same games, at five decimals; (2) at least 1,500 games in the fit part and 800 in the check part; (3) H is from 0 to 250 and S from 100 to 1,500; (4) the field is what the live chance uses, by the next item. Otherwise 65 and 400 stay. One try: no second split, form, season or measure.",
+      "sameQuantity": "BEFORE THE CALLS: they are made only if the third dry read shows that the Elo before a game is filled in ahead of tip-off and stays (at least 20 team-sides filled ahead of a game since played, 95 in 100 the same within one point). If it is filled in late, or moves, the history holds another quantity than the live chance would use: no call is made and 65 and 400 stay. IN THE HISTORY: in at least 95 of 100 cases a team's Elo before a game must equal, within one point, its Elo after its previous game in the answers; otherwise the fitted pair is not used. NOT ANSWERABLE: a season worked out again later under other settings can still agree with itself, so this cannot be ruled out; the entry that uses the pair says so.",
+      "measures": "Mean Brier score of the home side winning. Printed beside it, without a say in the decision: log loss; t of the difference in Brier score by US Eastern game day (CR1); a flat chance (the fit part's own home win rate, neutral floors at a half) on the check part; how often the home side won against what each pair said, in ten bands, on the check part; both pairs on the fit part; games by part and floor.",
+      "seenBefore": "No game of that season, no Elo and no result from this source was read by the author; dry read 1 gave counts and field names. That home teams win more often is common knowledge.",
+      "expected": "EXPECTED ANSWER, written first: the fitted pair is used. H 70 to 130 and S 350 to 650; the check part's Brier score is lower than that of 65 and 400 by 0.0005 to 0.005, near 0.18 for both. About 5,500 games in all if both answers are whole. The likeliest way to be wrong is an answer cut at 3,000 games.",
+      "limits": "A season's fit is history: it proves nothing about new days, and says nothing about the price. The difference may be inside chance; the rule picks one of two fixed pairs, so it needs no significance. November's ratings are less settled than those of the forward test's months.",
+      "data": "No price, line, injury or line-up is asked for or read. The two answers are not kept: the route keeps its result (the two numbers, the measures, the counts and the time) once and prints it; it prints no rating.",
+      "passRule": "None: a choice between two fixed pairs by the decision above. Shown nowhere.",
+      "multipleTesting": "No scored cell; m unchanged.",
+      "kill": "Nothing here changes after the calls. A coding fault is disclosed with both results.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-algo13-college-elo-curve-fit-history' (descriptive record).",
+      "entered": "2026-12-28 by the algo13 builder, alone in its commit, before its code. The forward entry it serves is still a draft and not registered."
     }
   ]
 }
