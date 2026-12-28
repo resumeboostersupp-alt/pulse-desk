@@ -5,6 +5,8 @@
 import { cardReading, indicatorRead, indicatorRule, verdictOf, type MarketKind } from "./signals/asset-signal.ts";
 import type { AssetSignalAnswer } from "./signals/signal.functions.ts";
 import { ratingWords } from "./rating-words.ts";
+import { NOT_CHECKED } from "./buys6/shown.ts";
+import { shownVerdict } from "./buys6/shown-views.ts";
 
 export const FLIP_KEY = "pulse-desk-buy-flip";
 /** How often the browser looks again: the verdict reads daily closes, so a few looks a day are plenty. */
@@ -18,13 +20,17 @@ export type FlipState = { at: number; verdicts: Record<string, "BUY" | "NOT A BU
  * The page header's verdict for one market from the server's stored closes: null when the store has none (a coin, a
  * future or a currency reads its page's chart instead, so it is not watched here) or the answer failed.
  */
-export function verdictFromAnswer(answer: AssetSignalAnswer | null | undefined, kind: MarketKind): "BUY" | "NOT A BUY" | null {
+export function verdictFromAnswer(answer: AssetSignalAnswer | null | undefined, kind: MarketKind, symbol = ""): "BUY" | "NOT A BUY" | null {
   if (!answer || answer.unavailable || !answer.bars || answer.bars.length < 2) return null;
   const r = indicatorRead(answer.bars, kind, answer.bench ?? []);
   if (!r) return null;
   const rule = indicatorRule(r.facts, r.bars);
   const card = cardReading(rule, answer.firing ?? [], answer.ruleRecord);
-  return verdictOf(card, rule, r.facts).word;
+  const v = verdictOf(card, rule, r.facts);
+  // buys6: a stock is a BUY only by the stricter rule the pages show; a session not checked yet keeps the last word.
+  if (kind !== "equity") return v.word;
+  const shown = shownVerdict(v, { symbol, day: r.asOf, kind: answer.strict?.kind }, answer.strict?.days);
+  return shown.code === NOT_CHECKED ? null : shown.word;
 }
 
 /**

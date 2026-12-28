@@ -84,11 +84,12 @@ export function Opportunities({ onOpen }: { onOpen: (symbol: string, name: strin
           {n(view.total)} {verdictWord("stocks-opps", true)} calls at the {view.last} close · {n(view.tradable)} tradable ($1M a day or more) · {n((view.byEvidence["2"] ?? 0) + (view.byEvidence["3"] ?? 0))} with two or more readings agreeing
         </h2>
         <p className="mt-1 text-xs text-muted">
-          Ranked by evidence, not yet tested: how many independent readings agree with the BUY (Undervalued BUY, two or more insiders buying on the open market in 90 days; a place on the likely-laggard list counts against), tradable names first. No raw signal value orders this list. Not advice.
+          <span data-strict-note="">{view.strictNote}</span> Ranked by evidence, not yet tested: how many independent readings agree with the BUY (the Undervalued value check, two or more insiders buying on the open market in 90 days; a place on the likely-laggard list counts against), tradable names first. No raw signal value orders this list. Not advice.
           {view.oneClass?.length ? ` ${oneClassLine(view.oneClass)}` : ""}
           {view.trustBand?.length ? <span data-trust-band>{` ${trustBandLine(view.trustBand)}`}</span> : null}
         </p>
         <p className="mt-1 text-xs text-muted" data-opps-record>
+          The record keeps every BUY of the older rule, as registered.{" "}
           {r?.verdict
             ? `Record (register 2026-12-20-screener3-opportunities-forward): ${r.verdict}, ${r.sessions} sessions; agreeing BUYs ${pct(r.diff)} a name over 20 sessions against BUYs alone, after costs${r.t != null ? ` (t ${r.t.toFixed(1)})` : ""}.`
             : r && r.graded && r.graded < RECORD_SHOW_MIN
@@ -104,7 +105,7 @@ export function Opportunities({ onOpen }: { onOpen: (symbol: string, name: strin
           Each reading&apos;s own test status: {(Object.keys(PART_TEXT) as Part[]).map((p) => `${PART_TEXT[p].label}: ${PART_TEXT[p].status}`).join(" · ")}. Undervalued list {view.valueAsOf ? `of ${view.valueAsOf}, the newest built before this session's close` : "none built before this session's close"}; likely-laggard list {view.laggardAsOf ? `of ${view.laggardAsOf}` : "not out yet (the first is for the 2027-01-04 session)"}. Analysts are not used: their only source refused the site. Tradable means a usual $1M a day or more; no bid-ask spread is stored for these listings. No history test was possible: the Undervalued list kept only its newest copy until 2026-12-24, so past sessions cannot be rebuilt without hindsight.
         </p>
       </div>
-      {view.rows.length ? <List rows={view.rows} onOpen={onOpen} /> : <p className="px-4 py-4 text-sm text-muted">No tradable BUY at this close.</p>}
+      {view.rows.length ? <List rows={view.rows} onOpen={onOpen} /> : <p className="px-4 py-4 text-sm text-muted">{view.empty ?? "No tradable BUY at this close."}</p>}
       {view.hard.length > 0 && (
         <div className="border-t border-border">
           <button type="button" onClick={() => setShowHard((x) => !x)} aria-expanded={showHard} className="min-h-11 w-full px-4 text-left text-xs text-muted">

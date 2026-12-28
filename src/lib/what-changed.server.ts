@@ -3,6 +3,8 @@
 import { MIN_BET_MOVE, pairAt, sinceView, starredChanges, type SlotPair, type StarredRow, betChanges, changedHeadline, evidenceChanges, filingChanges, pickChanges, priceChanges, shortageChanges, testChanges, verdictFlips, FLIPS_KEPT, type ShortageLevelChange, type ConfluenceSnap, type CrowdMove, type FilingRow, type FlagRow, type PickSnapRow, type VerdictFlip, type VerdictSnapshot, type WhatChanged } from "./what-changed.ts";
 import { CONFLUENCE_KIND } from "./evidence.ts";
 import { ratingWords } from "./rating-words.ts";
+import { readStrictDays } from "./buys6/shown.server.ts";
+import { NOT_CHECKED, isMiss, shownCode, type StrictDays } from "./buys6/shown.ts";
 import { PICK_KIND, SECTIONS, type Section } from "./top-picks.ts";
 import type { RegisterEntry } from "./test-ledger.ts";
 
@@ -116,6 +118,15 @@ export async function whatChanged(sql: Sql, now = Date.now(), fresh = false): Pr
 
 // ------------------------------------------------------------------ since the visitor's last look (tabs28)
 
+/**
+ * buys6: a starred stock's stored reading as the pages show it. A buy reading is a BUY only when that session's stored
+ * answer names the stock; on a session whose answer is no longer kept it is not known, so nothing is said to have changed.
+ */
+function stockWord(symbol: string, r: string, day: string, strict: StrictDays): string | null {
+  if (r !== "buy") return readingWord(r);
+  const code = shownCode({ symbol, day, code: 1 }, strict);
+  return code === NOT_CHECKED ? null : isMiss(code) ? "watch" : readingWord("buy");
+}
 /** What the site calls each stored reading (rating-words.ts): the indicator rule's record is still running. */
 const readingWord = (r: string): string => (r === "buy" ? ratingWords("stocks-indicator", "buy").word.toLowerCase() : r === "sell" ? ratingWords("stocks-indicator", "sell").word.toLowerCase() : r === "watch" ? "watch" : "no signal");
 
@@ -193,6 +204,7 @@ async function buildSince(sql: Sql, asked: number, since: number, symbols: reado
     symbols.length && moved(stocks) ? read("Your starred stocks' closes", sql.query<{ symbol: string; day: string; close: number }>(`select symbol, day::text as day, close * adj_factor as close from closes_daily where symbol = any($1::text[]) and day = any($2::date[])`, [symbols, [stocks.now, stocks.prev]]), []) : Promise.resolve([]),
   ]);
 
+  const strict = stockRows.length ? await readStrictDays(sql) : [];
   const closeOf = new Map(closeRows.map((r) => [`${r.symbol}|${String(r.day).slice(0, 10)}`, Number(r.close)]));
   const starredRows: StarredRow[] = [];
   const collect = (rows: ReadonlyArray<{ slot: string; row: unknown }>, p: SlotPair, isStock: boolean) => {
@@ -206,7 +218,7 @@ async function buildSince(sql: Sql, asked: number, since: number, symbols: reado
       const cell = { r: String(Array.isArray(v) ? v[1] : o.r), close, day: isStock ? x.slot : String(o.day ?? x.slot).slice(0, 10) };
       by.set(symbol, { ...by.get(symbol), ...(x.slot === p.now ? { now: cell } : { prev: cell }) });
     }
-    for (const [symbol, c] of by) if (c.now) starredRows.push({ symbol, title: symbol, reading: readingWord(c.now.r), wasReading: c.prev ? readingWord(c.prev.r) : null, close: c.now.close, closeDay: c.now.day, wasClose: c.prev?.close ?? null, wasDay: c.prev?.day ?? null });
+    for (const [symbol, c] of by) if (c.now) starredRows.push({ symbol, title: symbol, reading: (isStock ? stockWord(symbol, c.now.r, c.now.day, strict) : readingWord(c.now.r)) ?? "not checked yet", wasReading: c.prev ? (isStock ? stockWord(symbol, c.prev.r, c.prev.day, strict) : readingWord(c.prev.r)) : null, close: c.now.close, closeDay: c.now.day, wasClose: c.prev?.close ?? null, wasDay: c.prev?.day ?? null });
   };
   collect(stockRows, stocks, true);
   collect(assetRows, assets, false);

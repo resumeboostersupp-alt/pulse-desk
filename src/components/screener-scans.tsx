@@ -70,8 +70,9 @@ export function ScansToday({ onOpen }: { onOpen: (symbol: string, name: string) 
       </div>
       <div className="rounded-xl border border-border bg-surface">
         <h2 className="border-b border-border px-4 py-3 text-sm font-medium">
-          {view.before ? `${n(view.added.length)} new ${BW} at the ${view.last} close · ${n(view.dropped.length)} ${BW} dropped since ${view.before}${verdictNote("stocks-wide")}` : `New and dropped ${BW} start once two sessions' readings are stored (the first was ${view.last}).`}
+          {view.before ? `${n(view.added.length)} new ${BW} at the ${view.last} close · ${n(view.dropped.length)} ${BW} dropped since ${view.before}${verdictNote("stocks-wide")}` : `New and dropped ${BW} start once two sessions under the stricter rule are stored.`}
         </h2>
+        <p className="px-4 pt-2 text-[11px] text-muted" data-strict-note="">{view.strictNote}</p>
         {view.added.length ? (
           <Fold summary={`New ${BW} today (${n(view.added.length)})`} open>
             {/* tabs30: 200 rows open on a phone made this page 36,962 px tall (was 12,628); a phone starts with ten. */}

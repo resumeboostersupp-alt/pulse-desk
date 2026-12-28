@@ -321,7 +321,7 @@ export function SmallDealsTab() {
       {load && <Status load={load} />}
       {load && <Leads load={load} />}
       {/* tabs12: which deal stocks read BUY today, the same reading as their Screener rows and pages. */}
-      {load && listed.length > 0 && <TabBuyLine items={listed} what="deal stocks" />}
+      {load && listed.length > 0 && <TabBuyLine items={listed} what="deal stocks" stocks />}
       {load && load.stored > 0 && (
         <>
           <p className="text-xs text-muted" data-testid="deals-asof">

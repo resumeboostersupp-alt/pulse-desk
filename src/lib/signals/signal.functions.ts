@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { AssetSignalLoad } from "@/lib/signals/asset-signal.server";
-import type { TodayView } from "@/lib/signals/today.server";
+import type { ShownToday } from "@/lib/buys6/shown-views";
+import type { StrictDays } from "@/lib/buys6/shown";
 import { plainUnavailable } from "../plain-unavailable.ts";
 
 /**
@@ -8,8 +9,10 @@ import { plainUnavailable } from "../plain-unavailable.ts";
  * (one kv read, precomputed after each stored session by the collector step "signals today"). No outside host is asked
  * on a page view.
  */
-export type AssetSignalAnswer = AssetSignalLoad & { unavailable: string | null };
-export type SignalsTodayAnswer = { view: TodayView | null; unavailable: string | null };
+/** buys6: the kept sessions' stricter answers cut to this stock, and its listing kind; the card's shown verdict reads them. */
+export type StrictForCard = { days: StrictDays; kind: string | null };
+export type AssetSignalAnswer = AssetSignalLoad & { strict?: StrictForCard | null; unavailable: string | null };
+export type SignalsTodayAnswer = { view: ShownToday | null; unavailable: string | null };
 
 const kept = new Map<string, { at: number; value: AssetSignalAnswer }>();
 const KEEP_MS = 5 * 60_000;
@@ -22,7 +25,15 @@ export const loadAssetSignal = createServerFn({ method: "POST" })
     if (hit && Date.now() - hit.at < KEEP_MS) return hit.value;
     try {
       const [{ getSql }, { assetSignalFor }] = await Promise.all([import("@/lib/db"), import("@/lib/signals/asset-signal.server")]);
-      const value: AssetSignalAnswer = { ...(await assetSignalFor(await getSql(), data)), unavailable: null };
+      const sql = await getSql();
+      const strict = async (): Promise<StrictForCard | null> => {
+        if (data.kind !== "equity") return null;
+        const [{ readStrictDays }, { strictForSymbol }, { screenerSymbol }] = await Promise.all([import("@/lib/buys6/shown.server"), import("@/lib/buys6/shown-views"), import("@/lib/signals/wide-cells")]);
+        const [days, rows] = await Promise.all([readStrictDays(sql), sql<{ kind: string | null }>`select kind from screener_rows where symbol = ${screenerSymbol(data.id)}`.catch(() => [])]);
+        return { days: strictForSymbol(days, data.id), kind: rows[0]?.kind ?? null };
+      };
+      const [load, strictPart] = await Promise.all([assetSignalFor(sql, data), strict()]);
+      const value: AssetSignalAnswer = { ...load, strict: strictPart, unavailable: null };
       if (kept.size > 500) kept.clear();
       kept.set(key, { at: Date.now(), value });
       return value;
@@ -40,8 +51,9 @@ export const loadWideReadings = createServerFn({ method: "POST" })
   .validator((input: { symbols: string[] }) => ({ symbols: (Array.isArray(input?.symbols) ? input.symbols : []).slice(0, 4000).map((s) => String(s ?? "").slice(0, 16)) }))
   .handler(async ({ data }): Promise<import("@/lib/signals/wide-cells").WideAnswer> => {
     try {
-      const [{ getSql }, { wideReadings }] = await Promise.all([import("@/lib/db"), import("@/lib/signals/wide-cells.server")]);
-      return await wideReadings(await getSql(), data.symbols);
+      const [{ getSql }, { wideReadings }, { readStrictDays }] = await Promise.all([import("@/lib/db"), import("@/lib/signals/wide-cells.server"), import("@/lib/buys6/shown.server")]);
+      const sql = await getSql();
+      return await wideReadings(sql, data.symbols, await readStrictDays(sql));
     } catch (e) {
       return { rows: {}, notRead: {}, unavailable: plainUnavailable(e, "The Screener's readings could not be read.", "signal.functions.ts") };
     }
@@ -52,8 +64,11 @@ let today: { at: number; value: SignalsTodayAnswer } | null = null;
 export const loadSignalsToday = createServerFn({ method: "GET" }).handler(async (): Promise<SignalsTodayAnswer> => {
   if (today && Date.now() - today.at < KEEP_MS) return today.value;
   try {
-    const [{ getSql }, { readSignalsToday }] = await Promise.all([import("@/lib/db"), import("@/lib/signals/today.server")]);
-    const value: SignalsTodayAnswer = { view: await readSignalsToday(await getSql()), unavailable: null };
+    const [{ getSql }, { readSignalsToday }, { readStrictDays }, { shownToday }] = await Promise.all([import("@/lib/db"), import("@/lib/signals/today.server"), import("@/lib/buys6/shown.server"), import("@/lib/buys6/shown-views")]);
+    const sql = await getSql();
+    const [view, days] = await Promise.all([readSignalsToday(sql), readStrictDays(sql)]);
+    // buys6: the stocks' codes as the pages draw them; the stored view keeps the indicator rule's own.
+    const value: SignalsTodayAnswer = { view: view && shownToday(view, days), unavailable: null };
     today = { at: Date.now(), value };
     return value;
   } catch (e) {

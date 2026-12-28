@@ -404,7 +404,7 @@ export async function collectValueView(sql: Sql, deps: BuildDeps = {}): Promise<
 
 /** The forward test's state (grade.server.ts): the first judgement once due (never rewritten), else the running count. */
 export type ValueTest = { due: boolean; cohorts: number; headline: string; at: string };
-export type ValuePage = { meta: ValueViewMeta | null; total: number; rows: ValueListRow[]; test: ValueTest | null; /** tabs27: absent from an older server. */ previous?: ValuePrevious | null };
+export type ValuePage = { meta: ValueViewMeta | null; total: number; rows: ValueListRow[]; test: ValueTest | null; /** tabs27: absent from an older server. */ previous?: ValuePrevious | null; /** buys6: how many ranked stocks are a BUY on the pages, and what that rests on. */ strict?: { buys: number; note: string; empty: string } };
 /** The previous session's list: its day, how many it ranked, and [rank, 1 = BUY] for the stocks on this page that were on it. */
 export type ValuePrevious = { day: string; of: number; at: Record<string, [number, number]> };
 
@@ -428,8 +428,12 @@ export async function loadValuePage(sql: Sql, q: import("./view.ts").ValueQuery)
   const price = PRICE_BANDS.find((b) => b.key === q.price);
   if (price) where.push(`close >= ${arg(price.lo)}` + (Number.isFinite(price.hi) ? ` and close < ${arg(price.hi)}` : ""));
   if (q.quality) where.push(`tier = 'passes'`);
-  if (q.buy) where.push(`signal = 'buy'`);
-  if (q.buys) where.push(`not_buy = 0`);
+  if (q.buy) where.push(`not_buy = 0`);
+  // buys6: the BUY word is the stricter rule's (one stored answer a session); not_buy is the value check, for the record.
+  const [{ readStrictDays }, { emptyLine, strictNote, strictOn }, { shownWordOf }] = await Promise.all([import("../buys6/shown.server.ts"), import("../buys6/shown.ts"), import("../buys6/shown-views.ts")]);
+  const strict = await readStrictDays(sql);
+  const names = (strictOn(strict, meta?.day)?.names ?? []).map((x) => x[0]);
+  if (q.buys) where.push(`symbol = any(${arg(names)}::text[])`);
   // tabs26: from the Screener's stored row, as the column beside it; a stock without 52 weeks of closes matches no band.
   if (q.near) {
     const place = q.near === "low" ? `s.range52 <= ${arg(LOW_NEAR)}` : q.near === "high" ? `s.range52 >= ${arg(HIGH_NEAR)}` : `s.range52 > ${arg(LOW_NEAR)} and s.range52 < ${arg(HIGH_NEAR)}`;
@@ -439,11 +443,13 @@ export async function loadValuePage(sql: Sql, q: import("./view.ts").ValueQuery)
   const w = where.length ? `where ${where.join(" and ")}` : "";
   // The sort column is from a fixed list (SQL_COLUMN), never from the request's text.
   const col = SQL_COLUMN[q.sort];
-  const order = `${col} ${q.dir === "asc" ? "asc" : "desc"} nulls last, rank asc`;
+  const nameArg = q.sort === "verdict" ? `$${args.length + 1}` : null;
+  const order = `${nameArg ? `(case when symbol = any(${nameArg}::text[]) then 0 else 1 + not_buy end)` : col} ${q.dir === "asc" ? "asc" : "desc"} nulls last, rank asc`;
   const [c] = (await sql.query(`select count(*)::int as n from value_rows ${w}`, args)) as Array<{ n: number }>;
-  const rows = (await sql.query(`select row from value_rows ${w} order by ${order} limit ${q.limit} offset ${q.offset}`, args)) as Array<{ row: unknown }>;
-  const shown = rows.map((r) => asJson<ValueListRow>(r.row));
-  return { meta, total: Number(c?.n ?? 0), rows: shown, test: await testState(sql), previous: await previousFor(sql, shown.map((r) => r.s), meta?.day ?? null) };
+  const rows = (await sql.query(`select row from value_rows ${w} order by ${order} limit ${q.limit} offset ${q.offset}`, nameArg ? [...args, names] : args)) as Array<{ row: unknown }>;
+  const shown = rows.map((r) => asJson<ValueListRow>(r.row)).map((r) => ({ ...r, shown: shownWordOf({ symbol: r.s, day: r.day, card: r.signalVerdict?.code }, strict) }));
+  const [b] = names.length ? await sql<{ n: number }>`select count(*)::int as n from value_rows where symbol = any(${names}::text[])` : [{ n: 0 }];
+  return { meta, total: Number(c?.n ?? 0), rows: shown, test: await testState(sql), previous: await previousFor(sql, shown.map((r) => r.s), meta?.day ?? null), strict: { buys: Number(b?.n ?? 0), note: strictNote(strict, meta?.day ?? null), empty: emptyLine(strict, meta?.day ?? null) } };
 }
 
 export type ValueFor = { symbol: string; meta: ValueViewMeta | null; row: ValueListRow | null; why: string | null; of: number; verdict: import("./view.ts").Verdict; test: ValueTest | null };

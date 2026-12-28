@@ -114,7 +114,7 @@ export function BestBuys({ onOpen }: { onOpen: (symbol: string, name: string) =>
           Best buys at the {view.last} close: {n(view.total)} {verdictWord("stocks-best", true)} calls · {n(view.byTier.a)} from a rule whose test passed · {n(view.byTier.b)} under a forward test · {n(view.byTier.c)} outside any record
         </h2>
         <p className="mt-1 text-xs text-muted">
-          Ordered by registered evidence only: first BUYs from a rule whose test passed, then BUYs under a live registered forward test (more independent readings agreeing first), then the rest; tradable names ($1M a day or more) before the others in each group. No raw signal value orders this list.
+          <span data-strict-note="">{view.strictNote}</span> Ordered by how many independent readings agree, never by a raw signal value.
           {view.byTier.a === 0 ? noPassedRuleNote(view.byTier.c) : ""} Not advice; no orders or sizes.
           {view.oneClass?.length ? ` ${oneClassLine(view.oneClass)}` : ""}
           {view.trustBand?.length ? <span data-trust-band>{` ${trustBandLine(view.trustBand)}`}</span> : null}
@@ -126,7 +126,7 @@ export function BestBuys({ onOpen }: { onOpen: (symbol: string, name: string) =>
         {/* tabs22: whether this is the newest close due (amber a session behind). */}
         <p className="mt-1 text-xs text-muted" data-best-card-line>
           <SessionAsOf day={view.last} className="mr-1" />
-          <CardLine card={view.card} />
+          <CardLine card={view.card} /> The record keeps the older rule&apos;s first {BEST_TOP}, as registered, so its names can differ from this list.
         </p>
         {view.rules.length > 0 && (
           <details className="mt-1 text-[11px] text-muted">
@@ -143,7 +143,7 @@ export function BestBuys({ onOpen }: { onOpen: (symbol: string, name: string) =>
           <PhoneList as="ol" first={8} total={first.shown.length} noun="BUYs here" className="divide-y divide-border" after={first.more && <div className="border-t border-border px-4" data-best-more>{first.more}</div>}>{first.shown.map((b, i) => <Row key={b.symbol} b={b} i={i} view={view} onOpen={onOpen} />)}</PhoneList>
         </>
       ) : (
-        <p className="px-4 py-4 text-sm text-muted">No tradable BUY at this close.</p>
+        <p className="px-4 py-4 text-sm text-muted">{view.empty ?? "No tradable BUY at this close."}</p>
       )}
       {view.hard.length > 0 && (
         <div className="border-t border-border">
