@@ -54,22 +54,35 @@ jobs:
   types:
     if: contains(github.event.head_commit.message, '[types]')
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [build, 1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
-      - name: Typecheck and build, reported and never red
+      - name: Typecheck, build and tests, reported and never red
+        shell: bash {0}
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+          TEST_CONCURRENCY: "8"
         run: |
           mkdir -p out
-          npm ci --no-audit --no-fund > out/ci.log 2>&1
-          echo "types: $(npm run typecheck > out/types.log 2>&1; echo $?)" | tee out/result.txt
-          echo "build: $(npm run build > out/build.log 2>&1; echo $?)" | tee -a out/result.txt
+          { npm install -g npm@11.9.0 --no-audit --no-fund && npm ci; } > out/ci.log 2>&1; echo "install: $?" | tee out/result.txt
+          if [ "${{ matrix.part }}" = build ]; then
+            npm run typecheck > out/types.log 2>&1; echo "types: $?" | tee -a out/result.txt
+            npm run build > out/build.log 2>&1; echo "build: $?" | tee -a out/result.txt
+          else
+            node scripts/test-shard.mjs ${{ matrix.part }} 4 > out/tests.log 2>&1; echo "tests ${{ matrix.part }}: $?" | tee -a out/result.txt
+          fi
+          exit 0
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: algo9-types
+          name: algo9-types-${{ matrix.part }}
           retention-days: 7
           path: out/*
