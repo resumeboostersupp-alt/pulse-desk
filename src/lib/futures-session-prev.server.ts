@@ -15,6 +15,7 @@
 import { futuresTradeDate, mergeSessionPrevs, type SessionPrev, type SessionPrevs } from "./futures-prior.ts";
 import { hostDefer } from "./stored-answer.server.ts";
 import { tickWindowOpen } from "./tick-window.ts";
+import { forgetReleaseCopyForTests, ownCopy } from "./weak46/stored-prices.ts";
 
 export const SESSION_PREV_KEY = "futures-session-prev:v1";
 export const SESSION_PREV_SYNC_MS = 10 * 60_000;
@@ -37,6 +38,8 @@ let kvAskedAt: number | null = null;
 let edgeAskedAt: number | null = null;
 /** When this instance last merged the stored row: what it holds is then everyone's, not only what it saw itself. */
 let kvMergedAt: number | null = null;
+/** The kv read under way: a second ask in the same moment waits for it (weak46: it was told "nothing held"). */
+let kvReading: Promise<boolean> | null = null;
 
 const due = (last: number | null, now: number): boolean => last == null || now < last || now - last >= PRIME_EVERY_MS;
 
@@ -93,30 +96,39 @@ export function syncSessionPrevs(now: number, opts: { db: boolean; sqlOf?: () =>
   return mine;
 }
 
-/** The kv row merged into memory. Reads only. Inside the database window, unless the caller is using the database anyway. */
-export async function readKvSessionPrevs(now: number, opts: { sqlOf?: () => Promise<Sql>; awake?: boolean } = {}): Promise<void> {
-  if ((!opts.awake && !tickWindowOpen(new Date(now))) || !due(kvAskedAt, now)) return;
+/**
+ * The kv row merged into memory. Reads only. Inside the database window, unless the caller is using the database anyway.
+ * False only when the store was asked and did not answer.
+ */
+export function readKvSessionPrevs(now: number, opts: { sqlOf?: () => Promise<Sql>; awake?: boolean } = {}): Promise<boolean> {
+  if (!opts.awake && !tickWindowOpen(new Date(now))) return Promise.resolve(true);
+  if (!due(kvAskedAt, now)) return kvReading ?? Promise.resolve(true);
   kvAskedAt = now;
-  try {
-    const sql = await (opts.sqlOf ?? (async () => (await import("@/lib/db")).getSql()))();
-    const [row] = await sql<{ value: unknown }>`select value from kv where key = ${SESSION_PREV_KEY}`;
-    held = mergeSessionPrevs(storedRows(row?.value), held, now);
-    kvMergedAt = now;
-  } catch {
-    kvAskedAt = null;
-  }
+  const mine: Promise<boolean> = (async () => {
+    try {
+      const sql = await (opts.sqlOf ?? (async () => (await import("@/lib/db")).getSql()))();
+      const [row] = await sql<{ value: unknown }>`select value from kv where key = ${SESSION_PREV_KEY}`;
+      held = mergeSessionPrevs(storedRows(row?.value), held, now);
+      kvMergedAt = now;
+      return true;
+    } catch {
+      kvAskedAt = null;
+      return false;
+    }
+  })().finally(() => {
+    if (kvReading === mine) kvReading = null;
+  });
+  kvReading = mine;
+  return mine;
 }
 
 /** The edge's copy merged into memory: no database. Also what fills it: a miss inside the window is answered from kv. */
 export async function readEdgeSessionPrevs(origin: string, now: number, fetcher: typeof fetch = fetch): Promise<void> {
   if (!origin.startsWith("https://") || !due(edgeAskedAt, now)) return;
   edgeAskedAt = now;
-  try {
-    const r = await fetcher(origin + FUTURES_EDGE_PATH, { signal: AbortSignal.timeout(EDGE_TIMEOUT_MS) });
-    if (r.ok) held = mergeSessionPrevs(storedRows(await r.json()), held, now);
-  } catch {
-    /* a row without its settlement says so */
-  }
+  // The edge's copy, else the one this release was built with (weak46); without either a row says so.
+  const got = await ownCopy(origin, FUTURES_EDGE_PATH, "futures", fetcher, EDGE_TIMEOUT_MS);
+  if (got) held = mergeSessionPrevs(storedRows(got), held, now);
 }
 
 /** The newest weekday whose trade date is over. A holiday counts as one, which only costs an ask that finds nothing. */
@@ -142,10 +154,11 @@ export function primeSessionPrevs(symbols: readonly string[], now: number, opts:
 
 /**
  * What FUTURES_EDGE_PATH answers: the stored closes, or null (an answer the edge must not keep). Only from the stored
- * row, never from what this one server happened to see: a partial copy would be kept for two hours.
+ * row, never from what this one server happened to see: a partial copy would be kept for two hours. Throws when the row
+ * could not be read: that is a fault, not "nothing held".
  */
 export async function futuresEdgeAnswer(now: number, opts: { sqlOf?: () => Promise<Sql> } = {}): Promise<{ at: number; rows: SessionPrevs } | null> {
-  await readKvSessionPrevs(now, opts);
+  if (!(await readKvSessionPrevs(now, opts))) throw new Error("the stored settlements could not be read");
   const recent = kvMergedAt != null && now >= kvMergedAt && now - kvMergedAt < SESSION_PREV_SYNC_MS;
   return recent && Object.keys(held).length ? { at: now, rows: held } : null;
 }
@@ -158,4 +171,6 @@ export function resetSessionPrevsForTests(): void {
   kvAskedAt = null;
   edgeAskedAt = null;
   kvMergedAt = null;
+  kvReading = null;
+  forgetReleaseCopyForTests();
 }

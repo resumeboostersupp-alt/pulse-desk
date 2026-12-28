@@ -40,6 +40,12 @@ export function base24(samples: DaySamples, id: string, now: number): { at: numb
   return best ? { at: best[0], price: best[1] } : null;
 }
 
+/** Whether at least half of these coins already have a sample in the half hour `now` falls in (weak46). */
+export function sampledNow(samples: DaySamples, now: number): boolean {
+  const ids = Object.keys(samples), b = Math.floor(now / SAMPLE_BUCKET_MS);
+  return ids.length > 0 && ids.filter((id) => samples[id].some(([t]) => Math.floor(t / SAMPLE_BUCKET_MS) === b)).length * 2 >= ids.length;
+}
+
 /** Whether these samples give at least half of their coins a price a day before `now` (a newly added coin has none). */
 export function coversDay(samples: DaySamples, now: number): boolean {
   const ids = Object.keys(samples);
