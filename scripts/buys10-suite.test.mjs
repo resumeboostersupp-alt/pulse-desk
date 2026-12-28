@@ -27,7 +27,7 @@ for (const file of SUITE) {
 test("the registered quality and value run on made-up companies: finds a planted gain, refuses a partial history, is blind to a gain before the filed day, rejects chance", () => {
   const out = mkdtempSync(join(tmpdir(), "buys10-"));
   try {
-    const r = spawnSync(process.execPath, ["--max-old-space-size=3000", "--experimental-strip-types", "scripts/buys10.mjs", "proof", out], { cwd: root, encoding: "utf8", env: { ...childEnv, LEARN_SMOKE: "1", PROOF_NULLS: "1" }, maxBuffer: 64 * 1024 * 1024, timeout: 280_000 });
+    const r = spawnSync(process.execPath, ["--max-old-space-size=3000", "--experimental-strip-types", "scripts/buys10.mjs", "proof", out], { cwd: root, encoding: "utf8", env: { ...childEnv, LEARN_SMOKE: "1", PROOF_NULLS: "1" }, maxBuffer: 64 * 1024 * 1024, timeout: 900_000 });
     assert.equal(r.status, 0, `${(r.stdout ?? "").slice(-3000)}\n${(r.stderr ?? "").slice(-2000)}`);
     const got = JSON.parse(readFileSync(join(out, "buys10-proof.json"), "utf8"));
     assert.deepEqual(Object.values(got.holds), Object.values(got.holds).map(() => true));

@@ -49,7 +49,7 @@ function inputs(outDir) {
   for (const c of H) {
     const f = I.rowFlags(c.rows, D.splits.get(X.norm(c.symbol ?? "")) ?? []);
     F = I.addFlags(F, f);
-    for (const k of ["endAfterFiled", "oldPeriod", "oldShares", "unitJump", "shareJump", "splitInShareChange"]) if (f[k]) (worst[k] ??= []).push([c.symbol, f[k]]);
+    for (const k of ["endAfterFiled", "oldPeriod", "oldShares", "unitJump", "shareJump", "splitInShareChange", "salesTooSmall", "noShares"]) if (f[k]) (worst[k] ??= []).push([c.symbol, f[k]]);
   }
   res.rows = F;
   res.companiesWith = Object.fromEntries(Object.entries(worst).map(([k, a]) => [k, { companies: a.length, most: a.sort((x, y) => y[1] - x[1]).slice(0, 12) }]));
@@ -61,6 +61,8 @@ function inputs(outDir) {
   const bySec = new Map();
   for (const c of H) { const s = LIST.get(X.norm(c.symbol ?? "")), k = s ? (/real estate investment/i.test(s.ind) ? "REIT" : s.sec || "none") : "not on the lists"; bySec.set(k, [...(bySec.get(k) ?? []), ...c.rows.filter((r) => r[0] >= "2013-07-01")]); }
   res.bySector = Object.fromEntries([...bySec].sort((a, b) => b[1].length - a[1].length).map(([k, r]) => [k, share(r)]));
+  const small = (rows) => { const x = rows.filter((r) => r[3][at("ttm_rev")] != null); return { rows: x.length, salesTooSmall: r4(x.filter((r) => I.salesTooSmall(r[3][at("ttm_rev")], r[3][at("ttm_cfo")], r[3][at("ttm_ni")])).length / Math.max(1, x.length)) }; };
+  res.salesTooSmall = { bySector: Object.fromEntries([...bySec].map(([k, r]) => [k, small(r)])), byYear: Object.fromEntries(Array.from({ length: 18 }, (_, i) => String(2009 + i)).map((y) => [y, small(H.flatMap((c) => c.rows.filter((r) => r[0].startsWith(y))))])) };
   // 3. against the site's earlier read of the same filings (2018 on), and against the SEC's separate quarterly data sets
   const fl = new Map();
   for (const r of D.stores.fl) if (r.cik && r.filed && r.f && r.kind === "periodic") fl.set(`${Number(r.cik)}|${r.filed}`, r);

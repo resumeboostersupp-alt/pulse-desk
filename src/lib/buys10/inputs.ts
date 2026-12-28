@@ -27,8 +27,13 @@ export type RowFlags = {
   shareChangeRows: number;
   /** The same period filed again with sales, profit or equity more than 1% different (the earlier row keeps the old figure). */
   refiled: number;
+  /** Sales of the twelve months are below their operating cash or profit, both above zero: the filing tag the reader takes first holds only part of the sales (rent, premiums and interest sit under another tag). */
+  salesTooSmall: number;
+  salesRows: number;
+  /** A share count of zero or below. */
+  noShares: number;
 };
-export const NO_FLAGS: RowFlags = { rows: 0, endAfterFiled: 0, oldPeriod: 0, oldShares: 0, sharesRows: 0, unitJump: 0, shareJump: 0, splitInShareChange: 0, shareChangeRows: 0, refiled: 0 };
+export const NO_FLAGS: RowFlags = { rows: 0, endAfterFiled: 0, oldPeriod: 0, oldShares: 0, sharesRows: 0, unitJump: 0, shareJump: 0, splitInShareChange: 0, shareChangeRows: 0, refiled: 0, salesTooSmall: 0, salesRows: 0, noShares: 0 };
 
 const thousand = (a: number | null, b: number | null): boolean => {
   if (!a || !b || Math.sign(a) !== Math.sign(b)) return false;
@@ -38,6 +43,10 @@ const thousand = (a: number | null, b: number | null): boolean => {
 /** Product of the split factors dated after `from`, up to and including `to`. */
 export const splitBetween = (splits: readonly Split[], from: string, to: string): number => splits.reduce((f, [d, x]) => (d > from && d <= to ? f * x : f), 1);
 
+/** See RowFlags.salesTooSmall. */
+export const salesTooSmall = (sales: number | null | undefined, cash: number | null | undefined, profit: number | null | undefined): boolean =>
+  typeof sales === "number" && ((typeof cash === "number" && cash > 0 && sales < cash) || (typeof profit === "number" && profit > 0 && sales < profit));
+
 export function rowFlags(rows: readonly HistoryRow[], splits: readonly Split[]): RowFlags {
   const f = { ...NO_FLAGS };
   let prev: HistoryRow | null = null;
@@ -46,6 +55,11 @@ export function rowFlags(rows: readonly HistoryRow[], splits: readonly Split[]):
     const [filed, end, at] = r, shares = val(r, "shares_out");
     if (end > filed) f.endAfterFiled++;
     else if (daysBetween(end, filed) > 200) f.oldPeriod++;
+    if (val(r, "ttm_rev") != null) {
+      f.salesRows++;
+      if (salesTooSmall(val(r, "ttm_rev"), val(r, "ttm_cfo"), val(r, "ttm_ni"))) f.salesTooSmall++;
+    }
+    if (shares != null && shares <= 0) f.noShares++;
     if (shares != null && at) {
       f.sharesRows++;
       if (daysBetween(at, filed) > 200) f.oldShares++;

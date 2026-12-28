@@ -78,6 +78,7 @@ jobs:
             case "$step" in
               inputs) $N scripts/buys10.mjs inputs "$RUNNER_TEMP/out" 2>&1 | tee "$RUNNER_TEMP/out/inputs.log" ;;
               lean) LEAN_DAY=2026-12-24 $N scripts/buys10.mjs lean "$RUNNER_TEMP/out" 2>&1 | tee "$RUNNER_TEMP/out/lean.log" ;;
+              proof) LEARN_SMOKE=1 PROOF_NULLS=40 $N scripts/buys10.mjs proof "$RUNNER_TEMP/out" 2>&1 | tail -n 400 | tee "$RUNNER_TEMP/out/proof.log" ;;
               quality) $N scripts/buys2.mjs quality "$RUNNER_TEMP/out" 2>&1 | tee "$RUNNER_TEMP/out/quality.log" ;;
               *) echo "unknown step $step"; exit 1 ;;
             esac
