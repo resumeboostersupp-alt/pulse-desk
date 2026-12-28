@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "The nightly check of our forecasts is lighter, and what nine rounds of work have shown so far",
+    changes: [
+      { kind: "model", text: "We looked back at nine rounds of work on our forecasts. None has yet made a chance you see here better, and the market price still beats ours on Weather and player props. The first results on new days are due in January." },
+      { kind: "fix", text: "The nightly check of our forecasts now does the same work with about half the database reads. No stored forecast or result changed." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "12-month sales that do not add up now read not known",
     changes: [
       { kind: "fix", text: "A company's sales for the last twelve months now read \"not known\", with the reason, when its quarters do not add up to the year it filed. 48 companies showed a total that could not be trusted, and with it a price to sales; a few of those now hidden were probably right." },
