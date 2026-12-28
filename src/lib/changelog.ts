@@ -11,9 +11,7 @@ export const CHANGELOG: Release[] = [
     date: "2026-12-28",
     title: "Allowed replacements for three of the seven stopped sources are built and wait for their check",
     changes: [
-      { kind: "data", text: "The next dates for GDP, personal income and trade are back on the economic calendars, with the latest GDP and PCE inflation figures on questions about them. They come from the St. Louis Fed's copy, because the Bureau of Economic Analysis asks programs to stay off its own site." },
-      { kind: "data", text: "Canada's policy rate now comes from the Bank for International Settlements. Its table is updated about once a week, so the rate shows the day it is from." },
-      { kind: "data", text: "Federal Register rules and notices that name a listed company are back in the news, from the government's own GovInfo service." },
+      { kind: "data", text: "Allowed sources are built for three of the seven we stopped: the St. Louis Fed for economic report dates, the Bank for International Settlements for Canada's policy rate, and GovInfo for Federal Register notices. Each stays off until its first read has been checked. We found no allowed source for the CNBC, CBS Sports, Box Office Mojo or Billboard data." },
     ],
   },
   {
