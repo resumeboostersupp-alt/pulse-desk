@@ -14279,6 +14279,25 @@
       "kill": "Nothing here changes after the calls. A coding fault is disclosed with both results.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-algo13-college-elo-curve-fit-history' (descriptive record).",
       "entered": "2026-12-28 by the algo13 builder, alone in its commit, before its code. The forward entry it serves is still a draft and not registered."
+    },
+    {
+      "id": "2026-12-28-algo14-weather-morning-bulletin-copy",
+      "registered": "2026-12-28",
+      "registeredAt": "2026-12-28T17:01Z",
+      "family": "algo14-2026-12-28",
+      "amends": "2026-12-28-algo9-weather-morning-forward (only where its 'also' field oursMorningNbm finds NOAA's station median for the day). 2026-12-26-bp5-weather-nbm-centre-forward is not touched: its stations, its once-a-day read and its rows stay as they are.",
+      "planItem": "algo14 brief item 7: oursMorningNbm was silent on all 36 rows of the first morning.",
+      "defect": "The entry names 'the bulletin copy the site already reads once a day'. That copy is read from 14:30 UTC and holds the 13 UTC cycle; the rows are written at 15 and 16 UTC. A 13 UTC bulletin's first temperature column is 23 hours ahead, tomorrow morning's low (NOAA's own text of 2026-12-07 in research/sources4-verdicts.md), so today's high is in no copy of that cycle and the field can never speak at its hour. The 07 UTC cycle's first column is 17 hours ahead: today's high.",
+      "seenBefore": "The two readers' code, NOAA's sample text, and of 2026-12-28 only counts and times: 36 rows, 0 with the field, reason 'no median for the day'; the board copy's cycle 13 UTC, the research copy's 07 UTC. No outcome, no price and no median beside a row was looked at.",
+      "rule": "For wx-morning rows only, oursMorningNbm takes the median from the newest cycle that gives one for the day, among three copies the site already keeps: (1) the once-a-day board copy (kv feed:bp5-nbm); (2) the research reader's copy of the same bulletin (kv feed:s4-nbm-nbp, read every 6 hours; it holds Miami, Chicago, Austin and Los Angeles, not Boston or Washington); (3) the board copy of the read before, set aside when a new one is about to be read (kv bp5-nbm-prior; its 13 UTC cycle has the next day's high 35 hours ahead). Every copy passes the guards the field already had: read at or before the write, cycle at or before the write and at most 36 hours old, a median for the day. Two copies of one cycle: the lower number above. Same spread, same bucketChance. The row stores the cycle, the copy's read time and which copy it was (nbmCycle, nbmReadAt, nbmFrom). None of them gives one: silent with the board copy's own reason. While bp5's switch is off only the board copy is asked, so the field starts and stops as before. No request is added, on any host.",
+      "effective": "Rows written by the first deployed build carrying the code, onward. Rows already written stay silent and are never filled in.",
+      "unchanged": "The amended entry's claim, primary chance oursMorning, cell, sequential design (hash 9b79d207d26e1fa7), pass rule, looks and expected answer; the after-fees entry; bp5's, bp12's and sources4's entries and rows.",
+      "lookahead": "None: cycle and read time are both checked against the write and stored on the row.",
+      "expected": "Written first. On the first morning 24 of about 36 rows speak (Miami, Chicago, Austin, Los Angeles, on the 07 UTC cycle, 8 to 9 hours old); from the second or third morning all six stations do, Boston and Washington on the day before's 13 UTC cycle, 26 hours old. Beside oursMorning the field stays within 0.004 a range either way, as the entry said; on Boston and Washington it is the weaker of the two, its run being a day old.",
+      "mustAlsoReport": "At a look, wherever oursMorningNbm is reported: rows and days by nbmFrom and by the age of the cycle, and the figure without the copies older than 24 hours.",
+      "multipleTesting": "No new cell: the field has no verdict of its own. Counted in no correction more than before.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-algo14-weather-morning-bulletin-copy' (amendment, descriptive).",
+      "entered": "2026-12-28 by the algo14 builder, before its code; no row has been written under it."
     }
   ]
 }
