@@ -5,7 +5,7 @@ import { RULE_LINE, stateLine, type StrictDays } from "../buys6/shown.ts";
 import { separateBets } from "./crowd.ts";
 
 export const LOSE_LINE = "How it has lost: in the worst tenth of past sessions its BUYs trailed SPY by 6.8 points over the next 20, and nothing we checked explains most of those. About half of its worst money losses came while SPY itself fell 3% or more.";
-export const RECORD_LINE = "Its record: 0.26% behind SPY after costs on past dates; its forward test starts in January 2027, with a first look on 2028-01-31.";
+export const RECORD_LINE = "Its record: behind SPY after costs, by 0.26% in its test on past dates and by 0.48% over every session since December 2012. Its forward test starts in January 2027, with a first look on 2028-01-31.";
 /** The note under a stock that reads BUY, and over a list of them: buys6's, with the past in fuller words. */
 export const buyNote = (days: StrictDays | null | undefined, day: string | null): string => [stateLine(days, day), RULE_LINE, LOSE_LINE, RECORD_LINE].filter(Boolean).join(" ");
 

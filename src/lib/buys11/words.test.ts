@@ -25,7 +25,9 @@ test("the losing line says what the stored reading says, and names a cause only 
 
 test("the record line is buys1's run and the registered dates of the forward test", () => {
   const m = Number(buys1Results!.strict!.confirmation.spy.mean);
-  assert.ok(m < 0 && RECORD_LINE.includes(`${Math.abs(m * 100).toFixed(2)}% behind SPY after costs`), String(m));
+  assert.ok(m < 0 && RECORD_LINE.includes(`by ${Math.abs(m * 100).toFixed(2)}% in its test on past dates`), String(m));
+  assert.ok(r.bad.all.mean < 0 && RECORD_LINE.includes(`by ${Math.abs(r.bad.all.mean * 100).toFixed(2)}% over every session since December 2012`), String(r.bad.all.mean));
+  assert.ok(r.bad.data.from.startsWith("2012-12"));
   const reg = JSON.parse(read("research/register.json"));
   const e = (Array.isArray(reg) ? reg : reg.entries).find((x: { id: string }) => x.id === "2026-12-27-buys1-strict-buy-forward");
   assert.ok(JSON.stringify(e).includes("2028-01-31"));
