@@ -1,0 +1,35 @@
+name: bp13 reads (read-only check routes, this branch only)
+on:
+  push:
+    branches: ["builder/bp13-run"]
+permissions:
+  contents: read
+concurrency:
+  group: bp13-run
+  cancel-in-progress: false
+jobs:
+  reads:
+    if: contains(github.event.head_commit.message, '[reads]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      SITE: https://pulse-desk-kappa-two.vercel.app
+    steps:
+      - name: Read-only routes, inside the database window
+        shell: bash {0}
+        run: |
+          mkdir -p out
+          for q in mode=buys6-check mode=bp-scoreboard mode=sig17-scorecard mode=src7-check mode=bp12-check mode=models8-exam-check mode=bp8-check mode=bp9-check mode=bp4-check mode=bp3-check mode=bp2-check mode=bp7-check mode=algo3-check mode=algo4-check mode=models9-check; do
+            while :; do into=$(( $(date -u +%s) % 1800 )); [ "$into" -ge 20 ] && [ "$into" -lt 420 ] && break; sleep 10; done
+            code=$(curl -sS -m 120 -o "out/${q#mode=}.json" -w '%{http_code}' -H "Authorization: Bearer $CRON_SECRET" "$SITE/api/jobs?$q" || echo 000)
+            echo "$(date -u +%FT%TZ) $q $code"
+            sleep 4
+          done
+          true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: bp13-reads
+          retention-days: 3
+          path: out/*.json
