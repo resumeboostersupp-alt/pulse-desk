@@ -11,31 +11,38 @@ concurrency:
   group: algo8-run
   cancel-in-progress: false
 jobs:
-  docs:
-    if: contains(github.event.head_commit.message, '[docs]')
+  probe:
+    if: contains(github.event.head_commit.message, '[probe]')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Open-Meteo's terms, robots and single-runs documentation, once each
+      - name: Layout only, no reading and no score
         run: |
-          mkdir -p out
-          get() { code=$(curl -sS --retry 0 -m 40 -A "pulse-desk research" -o "out/$1" -w '%{http_code}' "$2" || echo 000); echo "$1 $code"; sleep 4; }
-          get robots.txt https://open-meteo.com/robots.txt
-          get terms.html https://open-meteo.com/en/terms
-          get single.html https://open-meteo.com/en/docs/single-runs-api
-          get updates.html https://open-meteo.com/en/docs/model-updates
-          get host-robots.txt https://single-runs-api.open-meteo.com/robots.txt
-          for f in terms single updates; do python3 - "$f" <<'P'
-          import re, sys, html
-          t = open(f"out/{sys.argv[1]}.html", errors="replace").read()
-          t = re.sub(r"(?s)<(script|style|svg).*?</\1>", " ", t)
-          t = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", t)))
-          open(f"out/{sys.argv[1]}.txt", "w").write(t)
+          mkdir -p out && python3 - <<'P' 2>&1 | tee out/probe.txt
+          import re, time, urllib.request, urllib.error
+          B = "https://noaa-nbm-grib2-pds.s3.amazonaws.com"
+          def ask(u, h={}):
+              time.sleep(0.5)
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "pulse-desk research", **h}), timeout=40) as r:
+                      return r.status, dict(r.headers), r.read().decode(errors="replace")
+              except urllib.error.HTTPError as e:
+                  return e.code, dict(e.headers), e.read().decode(errors="replace")[:300]
+          for d, hh in (("20260115", "13"), ("20260115", "22"), ("20260116", "11"), ("20260116", "12"), ("20260116", "14"), ("20251202", "11"), ("20260702", "11"), ("20261210", "13"), ("20261210", "14"), ("20261215", "11")):
+              s, h, t = ask(f"{B}/blend.{d}/{hh}/text/blend_nbstx.t{hh}z", {"Range": "bytes=12000000-12009000"})
+              print(d, hh, s, h.get("Last-Modified"), h.get("Content-Range"))
+              if s == 206:
+                  L = t.split("\n"); k = [i for i, l in enumerate(L) if "NBS GUIDANCE" in l]
+                  if k: print("\n".join(L[k[0]:k[0] + 9]))
+          s, h, t = ask(f"{B}/?list-type=2&prefix=blend.20261215/11/text/")
+          print(re.findall(r"<Key>(.*?)</Key>.*?<LastModified>(.*?)</LastModified>.*?<Size>(\d+)<", t))
+          for m in ("ncep_gfs013", "ncep_gfs025", "ncep_hrrr_conus", "ecmwf_ifs025", "dwd_icon"):
+              s, h, t = ask(f"https://api.open-meteo.com/data/{m}/static/meta.json")
+              print(m, s, t[:500])
           P
-          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: algo8-docs
+          name: algo8-probe
           retention-days: 7
           path: out/*
