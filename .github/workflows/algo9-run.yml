@@ -1,0 +1,53 @@
+name: algo9 studies
+
+# algo9 (learning engine, round 9): public forecast files for the registered reads (research/algo9) and, on [reads], the
+# site's read-only check routes inside the database window. Aggregates only leave the runner.
+on:
+  push:
+    branches: ["builder/algo9-run"]
+permissions:
+  contents: read
+concurrency:
+  group: algo9-run
+  cancel-in-progress: false
+jobs:
+  units:
+    if: contains(github.event.head_commit.message, '[units]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: NOAA's bulletin at our two writes, public files, once
+        run: |
+          mkdir -p out data
+          python3 -B research/algo9/overnight_why.py units data > out/units.json 2> out/units.err || { tail -5 out/units.err; exit 1; }
+          tail -2 out/units.err
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: algo9-units
+          retention-days: 90
+          path: out/*
+  reads:
+    if: contains(github.event.head_commit.message, '[reads]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      SITE: https://pulse-desk-kappa-two.vercel.app
+    steps:
+      - name: Read-only routes, inside the database window
+        run: |
+          mkdir -p out
+          for q in mode=bp4-check mode=bp5-check mode=algo6-check mode=bp-scoreboard; do
+            while :; do into=$(( $(date -u +%s) % 1800 )); [ "$into" -ge 20 ] && [ "$into" -lt 420 ] && break; sleep 10; done
+            code=$(curl -sS -m 120 -o "out/${q#mode=}.json" -w '%{http_code}' -H "Authorization: Bearer $CRON_SECRET" "$SITE/api/jobs?$q" || echo 000)
+            echo "$(date -u +%FT%TZ) $q $code"
+            sleep 5
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: algo9-reads
+          retention-days: 7
+          path: out/*.json
