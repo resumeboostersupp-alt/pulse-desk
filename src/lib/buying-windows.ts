@@ -611,6 +611,9 @@ export const FORWARD_KIND = "buying-window";
 /** Graded windows and distinct opening sessions the record needs before it judges anything. */
 export const FORWARD_MIN_GRADED = 200;
 export const FORWARD_MIN_SESSIONS = 40;
+/** Both entries' last day, and the graded windows the first entry then needs (algo12: neither was in the code). */
+export const FORWARD_BY = "2027-12-31";
+export const FORWARD_LEAST = 100;
 
 export type GradedWindow = { opened: string; r: number; spyR: number | null; baseR: number | null };
 
@@ -625,10 +628,12 @@ export type Tally = {
   tVsSpy: number | null;
   meanVsBase: number | null;
   status: "too few to tell" | "passed" | "did not pass" | "filling in";
+  /** True once the status is the entry's verdict (algo12). */
+  judged?: boolean;
 };
 
 /** The running tally. Judged only once FORWARD_MIN_GRADED windows over FORWARD_MIN_SESSIONS sessions are graded. */
-export function tallyOf(written: number, graded: readonly GradedWindow[]): Tally {
+export function tallyOf(written: number, graded: readonly GradedWindow[], today = ""): Tally {
   const withSpy = graded.filter((g) => g.spyR != null && Number.isFinite(g.spyR));
   const byDay = new Map<string, number[]>();
   for (const g of withSpy) byDay.set(g.opened, [...(byDay.get(g.opened) ?? []), g.r - (g.spyR as number)]);
@@ -640,8 +645,10 @@ export function tallyOf(written: number, graded: readonly GradedWindow[]): Tally
   const withBase = graded.filter((g) => g.baseR != null && Number.isFinite(g.baseR));
   const meanVsBase = withBase.length ? withBase.reduce((a, g) => a + (g.r - (g.baseR as number)), 0) / withBase.length : null;
   const sessions = new Set(graded.map((g) => g.opened)).size;
-  const ready = graded.length >= FORWARD_MIN_GRADED && sessions >= FORWARD_MIN_SESSIONS;
-  const status: Tally["status"] = !graded.length ? "filling in" : !ready ? "too few to tell" : mean != null && t != null && mean > 0 && t >= 2 ? "passed" : "did not pass";
+  const full = graded.length >= FORWARD_MIN_GRADED && sessions >= FORWARD_MIN_SESSIONS;
+  const judged = full || today >= FORWARD_BY;
+  const ready = full || (judged && graded.length >= FORWARD_LEAST);
+  const status: Tally["status"] = !graded.length && !judged ? "filling in" : !ready ? "too few to tell" : mean != null && t != null && mean > 0 && t >= 2 ? "passed" : "did not pass";
   return {
     written,
     graded: graded.length,
@@ -651,6 +658,7 @@ export function tallyOf(written: number, graded: readonly GradedWindow[]): Tally
     tVsSpy: t,
     meanVsBase,
     status,
+    judged,
   };
 }
 

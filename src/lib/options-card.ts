@@ -272,6 +272,8 @@ export type OptionsCard = {
   ratios: { callVolume: number; putVolume: number; pcVolume: number | null; callOi: number; putOi: number; pcOi: number | null };
   oiChange: Array<{ strike: number; calls: number; puts: number }> | null;
   oiChangeSince: string | null;
+  /** Every unusual out-of-the-money call, not only those listed below; absent on cards stored before algo12. */
+  unusualCalls?: number;
   unusualStrikes: Array<{ id: string; type: "C" | "P"; strike: number; expiry: string; volume: number; openInterest: number; volOi: number | null }>;
   maxPain: { expiry: string; strike: number } | null;
   expiryShare: Array<{ expiry: string; dte: number; share: number }>;
@@ -344,6 +346,7 @@ export function buildCard(input: CardInput): OptionsCard {
       .sort((a, b) => b.volume - a.volume)
       .slice(0, 10)
       .map((c) => ({ id: c.id, type: c.type, strike: c.strike, expiry: c.expiry, volume: c.volume, openInterest: c.openInterest!, volOi: c.openInterest! > 0 ? round(c.volume / c.openInterest!, 2) : null })),
+    unusualCalls: cs.filter((c) => c.type === "C" && c.strike > spot && c.dte >= 0 && isUnusualStrike(c.volume, c.openInterest)).length,
     maxPain: nearest && mp != null ? { expiry: nearest, strike: mp } : null,
     expiryShare: totalOi > 0 ? [...byExpiry.entries()].map(([expiry, e]) => ({ expiry, dte: e.dte, share: round(e.oi / totalOi, 3)! })).sort((a, b) => b.share - a.share).slice(0, 4) : [],
     gex: (() => {
@@ -369,7 +372,8 @@ export function cardDay(c: OptionsCard): CardDay {
     pcv: c.ratios.pcVolume,
     pcoi: c.ratios.pcOi,
     // Unusual OTM CALL strikes only (test b).
-    ucs: c.unusualStrikes.filter((u) => u.type === "C" && u.strike > c.spot).length,
+    // algo12: counted over every contract, as the entry says; the card's own list stops at ten by volume.
+    ucs: c.unusualCalls ?? c.unusualStrikes.filter((u) => u.type === "C" && u.strike > c.spot).length,
     gex: c.gex ? c.gex.total : null,
     gexOi: c.gex?.perOi ?? null,
     zg: c.gex?.zeroGamma ?? null,

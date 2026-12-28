@@ -351,6 +351,9 @@ const tStat = (xs: readonly number[]): number | null => {
 };
 const mean = (xs: readonly number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
+/** The entry's last day. */
+export const DFS_JUDGE_BY = "2027-12-31";
+
 export type SportVerdict = {
   sport: DfsSport;
   /** Graded slates that count (both correlations and both errors present, at least DFS_MIN_PLAYERS players). */
@@ -361,16 +364,17 @@ export type SportVerdict = {
   tRho: number | null;
   meanMaeGain: number | null;
   tMae: number | null;
-  state: "running" | "passed" | "did not pass";
+  state: "running" | "passed" | "did not pass" | "too few to tell";
   said: string;
 };
 
 /**
  * The registered rule, per sport: over the FIRST 20 counted DraftKings slates, DFF's projection passes when the
  * per-slate gain in rank correlation (DFF minus salary) averages above 0 with t >= 2 AND the per-slate gain in mean
- * absolute error (salary baseline minus DFF) averages above 0 with t >= 2. Fewer than 20: running.
+ * absolute error (salary baseline minus DFF) averages above 0 with t >= 2. Fewer than 20: running, and from 2027-12-31
+ * too few to tell (algo12: that last day was not in the code).
  */
-export function sportVerdict(sport: DfsSport, slates: readonly GradedSlate[]): SportVerdict {
+export function sportVerdict(sport: DfsSport, slates: readonly GradedSlate[], today = ""): SportVerdict {
   const counted = slates
     .filter((s) => s.n >= DFS_MIN_PLAYERS && s.rhoProj != null && s.rhoSalary != null && s.maeProj != null && s.maeSalary != null)
     .sort((a, b) => (a.slateDate === b.slateDate ? a.slateId.localeCompare(b.slateId) : a.slateDate.localeCompare(b.slateDate)));
@@ -382,6 +386,9 @@ export function sportVerdict(sport: DfsSport, slates: readonly GradedSlate[]): S
   const tRho = tStat(rho);
   const tMae = tStat(mae);
   const name = SPORT_NAME[sport];
+  if (used.length < DFS_MIN_SLATES && today >= DFS_JUDGE_BY) {
+    return { sport, counted: counted.length, used: used.length, meanRhoGain, tRho, meanMaeGain, tMae, state: "too few to tell", said: `${name}: too few to tell, ${counted.length} graded slates by ${DFS_JUDGE_BY} of the ${DFS_MIN_SLATES} needed.` };
+  }
   if (used.length < DFS_MIN_SLATES) {
     return { sport, counted: counted.length, used: used.length, meanRhoGain, tRho, meanMaeGain, tMae, state: "running", said: `${name}: ${counted.length} of ${DFS_MIN_SLATES} graded slates so far; nothing is decided until ${DFS_MIN_SLATES}.` };
   }

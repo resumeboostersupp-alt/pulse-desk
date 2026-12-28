@@ -93,13 +93,14 @@ export const RECORD_SQL = `select distinct on (m.venue, m.id) m.venue, m.id, m.d
   left join bets b on b.venue = m.venue and b.id = m.id
   where r.yes is not null and m.day <= (m.closes_at - interval '1 day')::date
   order by m.venue, m.id, m.day desc`;
-/** Only the marks test (a) may read: written from its start day. (The same rows, a subset of RECORD_SQL, but test (a) charges only the rate written with the mark.) */
+/** Only the marks test (a) may read: written from its start day. Test (a) charges only the rate written with the mark. algo12, as its entry words it: the mark was written a full day or more before the close and at most six weeks before it, and the bet was graded by the judge date. */
 export const TEST_A_SQL = `select distinct on (m.venue, m.id) m.venue, m.id, m.day::text as day,
     to_char(m.closes_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as closes_at, m.price, m.bid, m.ask, m.category, m.fee_rate, r.yes,
     coalesce(e.event_id, case when m.venue = 'kalshi' and position('-' in m.id) > 0 then regexp_replace(m.id, '-[^-]*$', '') end, m.id) as question
   from bet_marks m join bet_results r on r.venue = m.venue and r.id = m.id
   left join bet_mark_events e on e.venue = m.venue and e.id = m.id
-  where r.yes is not null and m.day >= date '${TEST_A.from}' and m.day <= (m.closes_at - interval '1 day')::date
+  where r.yes is not null and m.day >= date '${TEST_A.from}' and m.marked_at <= m.closes_at - interval '1 day' and m.closes_at <= m.marked_at + interval '42 days'
+    and r.checked_at < timestamptz '${TEST_A.judgeOn}T00:00:00Z' + interval '1 day'
   order by m.venue, m.id, m.day desc`;
 export const LATE_SQL = `select venue, id, event_id, category, to_char(entry_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as entry_at,
     entry_price, entry_bid, entry_ask, entry_fee_rate, exit_bid, exit_ask, exit_fee_rate,
@@ -163,7 +164,11 @@ export async function valueRecord(sql: Sql): Promise<ValueRecord> {
     });
     // outside1: the base-rate table, kept beside the record each time the record is worked out again.
     await import("@/lib/outside1/ladder.server").then((m) => m.keepRatesFrom(sql, raw)).catch(() => undefined);
-    return rec;
+    // algo12: both tests are judged once; the first verdict stands on every later reading.
+    const { keepVerdict, storedNow } = await import("@/lib/algo12/kept.server");
+    const before = await storedNow<ValueRecord>(sql, "bet-value-record");
+    const decided = (x: { state: string }) => x.state !== "collecting";
+    return { ...rec, a: await keepVerdict(sql, rec.a.id, rec.a, decided, before?.a), c: await keepVerdict(sql, rec.c.id, rec.c, decided, before?.c) };
   });
 }
 

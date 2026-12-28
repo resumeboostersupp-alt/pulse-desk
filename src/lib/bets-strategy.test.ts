@@ -218,14 +218,16 @@ test("large-trade imbalance: an event needs $1,000 of large trades leaning 0.5 o
     { venue: "polymarket", id: "X", tradeId: "1", at: NOW - 30 * 60000, yesPrice: 0.5, size: 2000, takerSide: "yes" }, // $1,000 buying yes
     { venue: "polymarket", id: "X", tradeId: "2", at: NOW - 20 * 60000, yesPrice: 0.5, size: 100, takerSide: "no" }, // $50: not large
   ];
-  const ev = flowEvents(ticks, trades);
+  const ev = flowEvents(ticks, trades, () => 0);
   assert.equal(ev.length, 1);
   assert.equal(ev[0].sign, 1);
   assert.ok(Math.abs(ev[0].move - (0.56 - 0.49)) < 1e-12);
-  // Bought at the ask 0.50, sold at the bid 0.55 two hours on, no fee on a market that lists none.
+  // Bought at the ask 0.50, sold at the bid 0.55 two hours on, no fee on a market whose stored rate is none.
   assert.ok(Math.abs(ev[0].afterCost - 0.05) < 1e-12);
   assert.equal(flowStatus(ev, NOW).state, "filling in");
   assert.equal(flowEvents(ticks, trades.slice(1)).length, 0);
+  // algo12: a market whose rate was never read is charged the 5% ceiling, both ways.
+  assert.ok(Math.abs(flowEvents(ticks, trades)[0].afterCost - (0.05 - 0.05 * 0.5 * 0.5 - 0.05 * 0.55 * 0.45)) < 1e-9);
 });
 
 test("the public tapes are read in yes terms", () => {

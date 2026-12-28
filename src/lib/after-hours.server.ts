@@ -27,6 +27,7 @@
 // IMPORTS: relative ".ts" paths and a type-only database import, so after-hours.server.test.ts runs this file under
 // plain Node against PGlite.
 import type { Sql } from "./db.ts";
+import { keepVerdict } from "./algo12/kept.server.ts";
 import { ALPACA_HOST, AlpacaRefused, alpacaKeys, type AlpacaKeys } from "./outside/alpaca.ts";
 import { closeMinuteOf, hasClosed, newYorkNow } from "./nyse-calendar.ts";
 import { easternToUtc } from "./outside/release-calendar.ts";
@@ -540,7 +541,8 @@ export async function tallyForward(sql: Sql, now: Date = new Date()): Promise<Fo
     byDay.set(d, o?.rows ?? []);
   }
   const rows = [...byDay.values()].flat();
-  const sessions = byDay.size;
+  // algo12: a session whose grading held no stock is no graded session.
+  const sessions = [...byDay.values()].filter((d) => d.length).length;
   const judged = sessions >= JUDGE_SESSIONS || now.toISOString().slice(0, 10) >= JUDGE_BY;
   const v = verdicts(armStats(rows), judged ? placebo(rows) : armStats(rows).map(() => 0));
   const ds = [...byDay.keys()].sort();
@@ -555,8 +557,10 @@ export async function tallyForward(sql: Sql, now: Date = new Date()): Promise<Fo
     arms: v.map((a) => ({ id: a.id, label: a.label, members: a.members, months: a.months, e: a.e, t: a.t, verdict: judged ? a.verdict : "too few to tell" })),
     notes: judged ? [] : [`Judged at ${JUDGE_SESSIONS} graded sessions or on ${JUDGE_BY}; until then the record is filling in and no arm is read.`],
   };
-  await kvSet(sql, TALLY_KEY, tally);
-  return tally;
+  // algo12: judged once; the first judged record stands.
+  const stands = await keepVerdict(sql, FORWARD_ID, tally, (x) => x.status === "judged");
+  await kvSet(sql, TALLY_KEY, stands);
+  return stands;
 }
 
 // ------------------------------------------------------------------ loaders (one row each)

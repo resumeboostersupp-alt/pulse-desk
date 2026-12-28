@@ -11,6 +11,7 @@ import { strictPairsSql } from "./bet-gap-sql.ts";
 import { closedSql } from "./e2e8/spell-rule.ts";
 import { closeCutOf, markRuleStart } from "./e2e8/spell-rule.server.ts";
 import { getJson as guardedGet, type Got } from "./bets-guard.ts";
+import { keepVerdict, storedNow } from "./algo12/kept.server.ts";
 import {
   adverseFlags,
   correlatedGroups,
@@ -313,7 +314,7 @@ export async function collectStrategy(sql: Sql, deadline = Date.now() + 30000, d
       related = `; related check: ${await logRelated(sql, r.rows.filter((x) => x.how === "live"))} locked${r.note ? ` (${r.note})` : ""}`;
     }
     // The forward tests' status, worked out at most every three hours and kept for the page.
-    if (deadline - deps.now() > 6000 && (await claimTurn(sql, "strategy-status-run", 180))) await kvSet(sql, "strategy-status", await forwardStatus(sql, deps.now()));
+    if (deadline - deps.now() > 6000 && (await claimTurn(sql, "strategy-status-run", 180))) await kvSet(sql, "strategy-status", await keepStatus(sql, await forwardStatus(sql, deps.now())));
     await sql.query(`delete from bet_ticks where at < now() - make_interval(days => ${KEEP_DAYS})`);
     await sql.query(`delete from bet_trades where at < now() - make_interval(days => ${KEEP_DAYS})`);
     const storyNote = story && kStory.length + pStory.length > 0 ? `, ${kStory.length + pStory.length} story markets in free places` : "";
@@ -327,6 +328,18 @@ export async function collectStrategy(sql: Sql, deadline = Date.now() + 30000, d
 
 export type ForwardStatus = { at: string; lead: LeadStatus; flow: FlowStatus; mm: MMStatus & { bySide: { bought: number; sold: number } }; ticks: number; trades: number; since: string | null };
 
+/** algo12: each of the three is judged once: its first verdict (or the one the stored status already shows) stands. */
+export async function keepStatus(sql: Sql, s: ForwardStatus): Promise<ForwardStatus> {
+  const before = await storedNow<ForwardStatus>(sql, "strategy-status");
+  const decided = (x: { state: string }) => x.state !== "filling in";
+  return {
+    ...s,
+    lead: await keepVerdict(sql, STRATEGY_TESTS.leadLag, s.lead, decided, before?.lead),
+    flow: await keepVerdict(sql, STRATEGY_TESTS.imbalance, s.flow, decided, before?.flow),
+    mm: await keepVerdict(sql, STRATEGY_TESTS.paperMM, s.mm, decided, before?.mm),
+  };
+}
+
 /** Reads the stored ticks, trades and settlements and works out each registered forward test's measure. */
 export async function forwardStatus(sql: Sql, now = Date.now()): Promise<ForwardStatus> {
   const tickRows = (await sql.query(`select venue, id, extract(epoch from at) * 1000 as at, bid, ask, pair from bet_ticks order by at`)) as unknown as Array<{ venue: string; id: string; at: number; bid: number | null; ask: number | null; pair: string }>;
@@ -336,7 +349,7 @@ export async function forwardStatus(sql: Sql, now = Date.now()): Promise<Forward
   const tapeMarkets = new Set(trades.map((t) => `${t.venue}|${t.id}`));
   // The tracked markets are the ones with a tape; paper quotes and flow events are only read for them.
   const trackedTicks = ticks.filter((t) => tapeMarkets.has(`${t.venue}|${t.id}`));
-  const rates = new Map(((await sql.query(`select id, fee_rate from bets where venue = 'polymarket' and id = any($1::text[])`, [[...tapeMarkets].filter((k) => k.startsWith("polymarket|")).map((k) => k.slice(11))])) as unknown as Array<{ id: string; fee_rate: number | null }>).map((r) => [r.id, Number(r.fee_rate) || 0]));
+  const rates = new Map(((await sql.query(`select id, fee_rate from bets where venue = 'polymarket' and id = any($1::text[])`, [[...tapeMarkets].filter((k) => k.startsWith("polymarket|")).map((k) => k.slice(11))])) as unknown as Array<{ id: string; fee_rate: number | null }>).map((r) => [r.id, r.fee_rate == null ? null : Number(r.fee_rate)] as const));
   const fills = paperFills(trackedTicks, trades);
   const ids = [...new Set(fills.map((f) => `${f.venue}|${f.id}`))];
   const results = new Map<string, boolean>();
@@ -351,7 +364,7 @@ export async function forwardStatus(sql: Sql, now = Date.now()): Promise<Forward
   return {
     at: new Date(now).toISOString(),
     lead: leadStatus(leadRows(ticks), now),
-    flow: flowStatus(flowEvents(trackedTicks, trades, undefined, (id) => rates.get(id) ?? 0), now),
+    flow: flowStatus(flowEvents(trackedTicks, trades, undefined, (id) => rates.get(id) ?? null), now),
     mm: { ...mm, bySide: { bought: fills.filter((f) => f.side === "bought yes").length, sold: fills.filter((f) => f.side === "sold yes").length } },
     ticks: ticks.length,
     trades: trades.length,

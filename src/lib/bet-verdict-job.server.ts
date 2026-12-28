@@ -167,11 +167,17 @@ export async function runVerdictJob(sql: Sql, opts: { now?: number } = {}): Prom
   const shownRecord = kept ? asJson<typeof rec>(kept.value) : rec;
   await kvSet(RECORD_KEY, { ...shownRecord, written: Number(total) || 0, at: new Date(now).toISOString() });
   const { ladderRecord } = await import("./bets6.ts");
-  const ladder = ladderRecord(rows, now);
+  // algo12: these three are judged once as well; their first verdict stands on every later run.
+  const { keepVerdict, storedNow } = await import("./algo12/kept.server.ts");
+  const decided = (x: { state: string }) => x.state !== "collecting";
+  const today = ladderRecord(rows, now);
+  const ladder = await keepVerdict(sql, today.registerId, today, decided, await storedNow<typeof today>(sql, LADDER_RECORD_KEY));
   await kvSet(LADDER_RECORD_KEY, { ...ladder, at: new Date(now).toISOString() });
   // bets8: both forward records for the pages and the owner route (kv bets8-forward-record).
   const { forwardRecords, FORWARD_RECORD_KEY, appendPolls } = await import("./bets8.server.ts");
   const forward = await forwardRecords(sql, rows, now);
+  const shownForward = await storedNow<typeof forward>(sql, FORWARD_RECORD_KEY);
+  for (const [kind, cell] of Object.entries(forward)) forward[kind] = await keepVerdict(sql, cell.registerId, cell, decided, shownForward?.[kind]);
   await kvSet(FORWARD_RECORD_KEY, { ...forward, at: new Date(now).toISOString() });
   // bets8: the day's VoteHub poll average, append-only, from the kept read (no request).
   const polls = await appendPolls(sql).catch((e: unknown) => ({ note: `polls not stored (${e instanceof Error ? e.message.slice(0, 120) : "error"})` }));

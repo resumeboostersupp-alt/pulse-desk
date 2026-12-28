@@ -10,6 +10,7 @@
 // except to record its outcome), (2) grades open picks from stored results, (3) keeps the page's picture in kv
 // "top-picks-view". No advice, stake or order anywhere.
 import type { Sql } from "./db.ts";
+import { keepVerdict } from "./algo12/kept.server.ts";
 import { FOMC_MEETINGS } from "./outside/release-calendar.ts";
 import { thresholdFor, type ThresholdStore } from "./squeeze-v2.ts";
 import type { FilingsDigest, SharesDigest } from "./cheap-context.ts";
@@ -435,10 +436,10 @@ export async function gradeTopPicks(sql: Sql): Promise<{ bets: number; lists: nu
 // ------------------------------------------------------------------ the records
 
 export async function sectionRecords(sql: Sql, now: number): Promise<SectionRecord[]> {
-  const betRows = ((await sql.query(`select subject, slot, detail, outcome from estimates where kind = $1 and subject like 'bets:%' order by slot`, [PICK_KIND])) as Array<Record<string, unknown>>).map((r): BetPickRow => {
+  const betRows = ((await sql.query(`select subject, slot, detail, outcome, to_char(graded_at at time zone 'UTC', 'YYYY-MM-DD') as graded_on from estimates where kind = $1 and subject like 'bets:%' order by slot`, [PICK_KIND])) as Array<Record<string, unknown>>).map((r): BetPickRow => {
     const d = asJson<Record<string, unknown>>(r.detail);
     const o = r.outcome == null ? null : asJson<{ yes?: boolean; void?: boolean }>(r.outcome);
-    return { key: String(r.subject), slot: String(r.slot), first: d.first === true, side: d.side === "no" ? "no" : "yes", cost: Number(d.cost), chance: Number(d.chance), nearEdge: Number(d.nearEdge), centreEdge: Number(d.centreEdge), closesAt: (d.closesAt as string) ?? null, yes: o && !o.void && typeof o.yes === "boolean" ? o.yes : null };
+    return { key: String(r.subject), slot: String(r.slot), first: d.first === true, side: d.side === "no" ? "no" : "yes", cost: Number(d.cost), chance: Number(d.chance), nearEdge: Number(d.nearEdge), centreEdge: Number(d.centreEdge), closesAt: (d.closesAt as string) ?? null, yes: o && !o.void && typeof o.yes === "boolean" ? o.yes : null, gradedOn: r.graded_on == null ? null : String(r.graded_on) };
   });
   const list = async (section: "movers" | "coins"): Promise<ListSession[]> => {
     const rows = (await sql.query(
@@ -466,7 +467,10 @@ export async function sectionRecords(sql: Sql, now: number): Promise<SectionReco
     const m = months.get(String(a.slot));
     if (m) m.allBeat = { n: Number(a.n), beat: Number(a.beat) };
   }
-  return applySectionRule([betsRecord(betRows, now), listRecord("movers", await list("movers"), now), monthlyRecord([...months.values()], now), listRecord("coins", await list("coins"), now)]);
+  const out: SectionRecord[] = [];
+  // algo12: each section is judged once; its first verdict (after the family step) stands.
+  for (const rec of applySectionRule([betsRecord(betRows, now), listRecord("movers", await list("movers"), now), monthlyRecord([...months.values()], now), listRecord("coins", await list("coins"), now)])) out.push(await keepVerdict(sql, rec.testId, rec, (x) => x.state !== "collecting"));
+  return out;
 }
 
 // ------------------------------------------------------------------ the step and the page's read

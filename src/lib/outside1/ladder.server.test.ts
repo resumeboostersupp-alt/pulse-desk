@@ -53,6 +53,15 @@ test("the forward grader's units: each event once, at its first mark with the ru
   assert.equal(c.length, 1);
   assert.deepEqual(c[0], { family: "weather", question: "kalshi|E1", day: "2027-01-01", market: 0.4, rung: 0.3, y: 1 });
   assert.equal(L.forwardUnits(marks, results, "a", "2027-03-22")[0].rung, 0.5);
+  // algo12: an event's first mark is its one unit. A later mark never stands in when the first has no answer, settled after
+  // the date, or was priced near 0 or 1; a later mark is the first for the rung that had no figure before.
+  const later = [
+    { ...marks[2], day: "2027-01-03", price: 0.6 }, { ...marks[3], day: "2027-01-03", settled_at: "2027-01-06" },
+    { venue: "kalshi", event_id: "E4", day: "2027-01-01", family: "sports", outcome_id: "OPEN", price: 0.5, base_chance: 0.5, view_chance: null, settled_at: null },
+    { venue: "kalshi", event_id: "E4", day: "2027-01-02", family: "sports", outcome_id: "O1", price: 0.5, base_chance: 0.5, view_chance: 0.6, settled_at: "2027-01-05" },
+  ];
+  assert.deepEqual(L.forwardUnits([...marks, ...later], results, "c", "2027-03-22").map((u) => u.question), ["kalshi|E1"]);
+  assert.deepEqual(L.forwardUnits([...marks, ...later], results, "a", "2027-03-22").map((u) => u.question), ["kalshi|E1", "kalshi|E4"]);
 });
 
 test("why the stored outside view alone leaves an event empty", () => {
@@ -71,4 +80,13 @@ test("outside2: a forward row whose base figure is a registered addition is writ
   const ev = (id: string, price: number): Parameters<typeof L.forwardRows>[0][number] => ({ venue: "kalshi", eventId: id, title: "Highest temperature in NYC", category: "Climate and Weather", closesAt: "2026-12-23T23:00:00Z", exclusive: false, outcomes: [{ id: `${id}-B1`, label: "Yes", price, bid: price, ask: price, feeRate: null, category: "Climate and Weather" }] });
   const rows = L.forwardRows([ev("KXHIGHNY-A", 0.005), ev("KXHIGHNY-B", 0.25)], new Map(), t, Date.parse("2026-12-22T12:00:00Z"));
   assert.deepEqual(rows.map((r) => [r.event_id, r.version]), [["KXHIGHNY-A", 2], ["KXHIGHNY-B", 1]]);
+});
+
+test("algo12: the forward grade corrects both rungs' cells together, against the register as it stands", async () => {
+  const unit = (rung: number) => Array.from({ length: 400 }, (_, i) => ({ family: "weather" as const, question: `q${i}`, day: `2027-01-${String(1 + (i % 28)).padStart(2, "0")}`, market: 0.5, rung: i % 2 ? rung : 1 - rung, y: (i % 5 ? i % 2 : 1 - (i % 2)) as 0 | 1 }));
+  const [better, same] = [unit(0.7), unit(0.5)];
+  const alone = L.scoreForward(better, [], []).a[0], beside = L.scoreForward(better, same, []);
+  assert.equal(alone.verdict, "beats the market");
+  assert.ok(beside.a[0].bhBeat! <= alone.bhBeat! && beside.c[0].bhMatch != null, "a sister with small p values moves the step, one without does not");
+  assert.equal(L.scoreForward(better, same, Array.from({ length: 5000 }, () => 1)).a[0].pBeat, alone.pBeat);
 });

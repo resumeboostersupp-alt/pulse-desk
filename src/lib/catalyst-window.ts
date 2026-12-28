@@ -112,7 +112,9 @@ export type WindowTally = {
   note: string;
 };
 
-export function windowTally(rows: readonly WindowRow[], today: string): WindowTally {
+export function windowTally(written: readonly WindowRow[], today: string): WindowTally {
+  // algo12: rows written before the window's last session was counted are read again from their own stored date.
+  const rows = written.map((r) => (r.earnings === "unknown" || !r.earningsDate ? r : { ...r, earnings: earningsInsideWindow(r.earningsDate, r.day, r.horizon) }));
   const graded = rows.filter((r) => typeof r.r === "number");
   const ins = graded.filter((r) => r.earnings === "inside");
   const outs = graded.filter((r) => r.earnings === "outside");

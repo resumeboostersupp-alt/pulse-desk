@@ -7,9 +7,10 @@
 // written session from the same stored closes once 10 later sessions are stored; a stock still short of 10 later closes
 // 20 sessions on is dropped and counted.
 import type { Sql } from "./db.ts";
+import { keepVerdict } from "./algo12/kept.server.ts";
 import type { FrozenModel } from "./explosive4.ts";
 import {
-  CLOSES_FIRST_DAY, CLOSES_KIND, CLOSES_RULES, CLOSES_VIEW_KEY,
+  CLOSES_FIRST_DAY, CLOSES_ID, CLOSES_KIND, CLOSES_RULES, CLOSES_VIEW_KEY,
   closesChance, closesLabel, closesTally, closesVector, gradeSession,
   type ClosesOutcome, type ClosesRecord, type ClosesTally, type ClosesView,
 } from "./explosive-closes.ts";
@@ -69,7 +70,7 @@ export async function gradeClosesRecords(sql: Sql, series: ReadonlyMap<string, {
 export async function readClosesTally(sql: Sql, now: Date): Promise<ClosesTally> {
   const rows = await sql<{ outcome: unknown }>`select outcome from estimates where kind = ${CLOSES_KIND} and subject = 'stocks' and slot >= ${CLOSES_FIRST_DAY} order by slot`;
   const outs = rows.filter((r) => r.outcome != null).map((r) => asJson<ClosesOutcome>(r.outcome)).filter((o) => o.n > 0);
-  return closesTally(rows.length, outs, now.toISOString().slice(0, 10));
+  return keepVerdict(sql, CLOSES_ID, closesTally(rows.length, outs, now.toISOString().slice(0, 10)), (x) => x.state !== "filling in");
 }
 
 export async function collectExplosiveCloses(sql: Sql, opts: Opts = {}): Promise<string> {

@@ -626,6 +626,7 @@ export async function loadDfsView(sports: readonly DfsSport[], deps: { sql?: Sql
         grades
           .filter((g) => g.sport === s && g.status === "graded")
           .map((g): GradedSlate => ({ slateDate: g.slate_date, slateId: g.slate_id, n: Number(g.n ?? 0), rhoProj: n(g.rho_proj), rhoSalary: n(g.rho_salary), maeProj: n(g.mae_proj), maeSalary: n(g.mae_salary) })),
+        new Date(now).toISOString().slice(0, 10),
       ),
     );
   const pagesReadAt: Record<string, string | null> = {};

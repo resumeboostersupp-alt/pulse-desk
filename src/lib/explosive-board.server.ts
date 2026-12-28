@@ -34,6 +34,7 @@
 // 20 symbols a request, 1 s apart) for the session's arm and panel stocks and the asset charts; progress in kv
 // "explosive-board-grade-stage"; the tally in kv "explosive-board-tally".
 import type { Sql } from "./db.ts";
+import { keepVerdict } from "./algo12/kept.server.ts";
 import { parseYahooBars } from "./breakout-rules.ts";
 import { businessNote, noteSentence, type NoteFigures } from "./business-note.ts";
 import { computeFacts, parseYahooRss } from "./cheap-growth.ts";
@@ -910,7 +911,8 @@ export async function refreshTally(sql: Sql, now: Date): Promise<BoardTally> {
       return { rec: asJson<BoardDay>(r.detail), out: o && !o.noPrice ? o : null };
     })
     .filter((d) => d.rec.version === BOARD.version);
-  const tally = boardTally(days, now.toISOString().slice(0, 10));
+  const fresh = boardTally(days, now.toISOString().slice(0, 10));
+  const tally = await keepVerdict(sql, fresh.registerId, fresh, (x) => x.verdict !== "COLLECTING");
   await kvSet(sql, TALLY_KEY, tally);
   return tally;
 }

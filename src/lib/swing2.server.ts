@@ -11,6 +11,7 @@
 //
 // "grade swing candidates": from the store only (screen_days closes and the kept SPY closes), 21 sessions later.
 import type { Sql } from "./db.ts";
+import { keepVerdict } from "./algo12/kept.server.ts";
 import { nextSession } from "./nyse-calendar.ts";
 import { politeFetch } from "./polite-fetch.ts";
 import * as S from "./swing2.ts";
@@ -19,7 +20,7 @@ import { keepReport, loadUnion } from "./closes-daily.server.ts";
 import { barsFromChart } from "./swing.ts";
 import { GIVE_UP_DAYS, judgeRow, ungradedNote, type Ungraded } from "./swing-grade.ts";
 import { splitFactsFor } from "./swing-grade.server.ts";
-import { tally2v2 } from "./swing2-v2.ts";
+import { ENSEMBLE_FORWARD_V2_ID, tally2v2 } from "./swing2-v2.ts";
 import {
   CONTEXT_SYMBOLS,
   FIRST_RECORD_DAY2,
@@ -377,10 +378,12 @@ export async function gradeSwing2(sql: Sql, opts: { now?: Date } = {}): Promise<
 export async function refreshTally2(sql: Sql, now: Date): Promise<Tally2> {
   const rows = await sql<{ detail: unknown; outcome: unknown }>`select detail, outcome from estimates where kind = ${DAY2_KIND} order by slot`;
   const records = rows.map((r) => ({ rec: asJson<Day2>(r.detail), out: r.outcome == null ? null : asJson<Outcome2>(r.outcome) }));
-  const tally = tally2(records, now.toISOString().slice(0, 10));
+  // algo12: both records are judged once; the first verdict stands.
+  const decided = (x: Tally2) => x.verdict !== "running";
+  const tally = await keepVerdict(sql, S.ENSEMBLE_FORWARD_ID, tally2(records, now.toISOString().slice(0, 10)), decided);
   await kvSet(sql, TALLY2_KEY, tally);
   // The second record reads the same rows; it writes nothing to estimates and never touches the first record's tally.
-  await kvSet(sql, TALLY2_V2_KEY, tally2v2(records, now.toISOString().slice(0, 10)));
+  await kvSet(sql, TALLY2_V2_KEY, await keepVerdict(sql, ENSEMBLE_FORWARD_V2_ID, tally2v2(records, now.toISOString().slice(0, 10)), decided));
   return tally;
 }
 

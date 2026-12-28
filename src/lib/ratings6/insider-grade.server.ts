@@ -80,8 +80,10 @@ export async function runInsiderGrade(sql: Sql, opts: { now?: Date; dry?: boolea
   let newClusters = 0, labelled = 0, waiting = 0, left = 0, redecided = 0;
   const outs: G.ClusterOutcome[] = [];
   const all = [...fired].sort((a, b) => (a.day < b.day ? -1 : 1));
+  // algo12: a pass that ran out of time holds only part of the clusters, so it judges nothing; the next one goes on.
+  let whole = true;
   for (const c of all) {
-    if (Date.now() > until) break;
+    if (Date.now() > until) { whole = false; break; }
     const key = `${c.symbol}|${c.day}`;
     const idx = sessions.indexOf(c.day);
     const row = known.get(key);
@@ -138,7 +140,7 @@ export async function runInsiderGrade(sql: Sql, opts: { now?: Date; dry?: boolea
     const today = now.toISOString().slice(0, 10);
     const [done] = await sql<{ value: unknown }>`select value from kv where key = ${G.IC.verdictKey}`;
     const graded60 = outs.filter((o) => o.h60 != null).length;
-    if (!done && G.isDue(today, graded60)) {
+    if (!done && whole && G.isDue(today, graded60)) {
       const j = { registerId: G.IC.registerId, judgedOn: today, cells: [G.judgeCell(outs, "C20"), G.judgeCell(outs, "C60")] };
       await sql`insert into kv (key, value, at) values (${G.IC.verdictKey}, ${JSON.stringify(j)}::jsonb, now()) on conflict (key) do nothing`;
       judged = j.cells.map((x) => `${x.cell} ${x.verdict}`).join("; ");

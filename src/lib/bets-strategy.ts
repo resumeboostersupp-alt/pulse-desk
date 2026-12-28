@@ -594,7 +594,8 @@ export type LeadRow = { pair: string; at: number; dK: number; dP: number; nextK:
 
 /**
  * From ticks of strictly matched pairs, read in the same run on both exchanges: for each pair and three consecutive
- * runs 10 to 40 minutes apart, the change in each exchange's mid over the first interval and over the next one.
+ * runs 10 to 40 minutes apart, the change in each exchange's mid over the first interval and over the next one. A run
+ * where the pair lacked a quote is still a run: the ones either side of it are not consecutive (algo12).
  */
 export function leadRows(ticks: Tick[], rule: { minGapMs: number; maxGapMs: number } = LEAD_RULE): LeadRow[] {
   const by = new Map<string, Map<number, { k?: number; p?: number }>>();
@@ -609,6 +610,7 @@ export function leadRows(ticks: Tick[], rule: { minGapMs: number; maxGapMs: numb
     m.set(t.at, at);
     by.set(t.pair, m);
   }
+  const runs = new Map([...new Set(ticks.filter((t) => t.pair).map((t) => t.at))].sort((a, b) => a - b).map((at, i) => [at, i]));
   const out: LeadRow[] = [];
   for (const [pair, m] of by) {
     const pts = [...m.entries()].filter(([, v]) => v.k != null && v.p != null).sort((a, b) => a[0] - b[0]);
@@ -616,6 +618,7 @@ export function leadRows(ticks: Tick[], rule: { minGapMs: number; maxGapMs: numb
       const [t0, a] = pts[i];
       const [t1, b] = pts[i + 1];
       const [t2, c] = pts[i + 2];
+      if (runs.get(t2) !== (runs.get(t0) as number) + 2) continue;
       const g1 = t1 - t0;
       const g2 = t2 - t1;
       if (g1 < rule.minGapMs || g1 > rule.maxGapMs || g2 < rule.minGapMs || g2 > rule.maxGapMs) continue;
@@ -675,9 +678,10 @@ export type FlowEvent = { market: string; at: number; sign: 1 | -1; move: number
  * takers buying "yes" less dollars buying "no") / all large dollars; an event when large dollars reach $1,000 and the
  * imbalance is at least 0.5 either way. Its move is the mid two hours later (the tick nearest, within 20 minutes) less
  * the mid now, signed by the imbalance; after cost it also pays half the spread at each end and a one-contract taker
- * fee at each end. Events in one market are at least two hours apart (the first is kept), so none overlap.
+ * fee at each end. The way out is sold into the quote of that tick however wide it is (algo12: an exit with a spread over
+ * 10 cents was left out, though the entry sells it at the bid). Events in one market are at least two hours apart (the first is kept), so none overlap.
  */
-export function flowEvents(ticks: Tick[], trades: TapeTrade[], rule: typeof FLOW_RULE = FLOW_RULE, polyRate: (id: string) => number = () => 0): FlowEvent[] {
+export function flowEvents(ticks: Tick[], trades: TapeTrade[], rule: typeof FLOW_RULE = FLOW_RULE, polyRate: (id: string) => number | null = () => null): FlowEvent[] {
   const byMarket = new Map<string, Tick[]>();
   for (const t of ticks) {
     const k = `${t.venue}|${t.id}`;
@@ -713,13 +717,13 @@ export function flowEvents(ticks: Tick[], trades: TapeTrade[], rule: typeof FLOW
       const target = t.at + rule.horizonMs;
       let later: Tick | null = null;
       for (const u of list) if (Math.abs(u.at - target) <= rule.slackMs && (!later || Math.abs(u.at - target) < Math.abs(later.at - target))) later = u;
-      const mid1 = later ? midOf(later) : null;
-      if (mid1 == null || !later) continue;
+      if (!later || !finite(later.bid) || !finite(later.ask) || !(later.bid > 0) || !(later.ask < 1) || later.ask < later.bid) continue;
+      const mid1 = (later.bid + later.ask) / 2;
       const sign: 1 | -1 = imbalance > 0 ? 1 : -1;
       const move = sign * (mid1 - mid0);
       const venue = t.venue;
       const entry = sign > 0 ? (t.ask as number) : 1 - (t.bid as number);
-      const exit = sign > 0 ? (later.bid as number) : 1 - (later.ask as number);
+      const exit = sign > 0 ? later.bid : 1 - later.ask;
       const fee = takerFeeOne(venue, entry, polyRate(t.id)) + takerFeeOne(venue, 1 - exit, polyRate(t.id));
       out.push({ market: k, at: t.at, sign, move, afterCost: exit - entry - fee, imbalance });
       lastEvent = t.at;

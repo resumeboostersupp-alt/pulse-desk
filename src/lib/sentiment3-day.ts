@@ -196,6 +196,14 @@ export function excess(entry: number, exit: number, benchEntry: number | null, b
   return benchEntry != null && benchExit != null && benchEntry > 0 && benchExit > 0 ? r - (benchExit / benchEntry - 1) : r;
 }
 
+/**
+ * algo12: excess against a benchmark the entry NAMES. Without the benchmark's two closes there is no excess, so the unit is
+ * left out; it was stored as the asset's raw return, which is another measure. An asset with no benchmark keeps its own.
+ */
+export function excessOver(named: boolean, entry: number, exit: number, benchEntry: number | null, benchExit: number | null): number | null {
+  return named && !((benchEntry ?? 0) > 0 && (benchExit ?? 0) > 0) ? null : excess(entry, exit, benchEntry, benchExit);
+}
+
 type Graded = { rec: S3Day; out: S3Outcome | null };
 type Pick = (r: S3Row) => number | null;
 export type CellResult = { cell: string; sessions: number; mean: number | null; t: number | null; halves: [number | null, number | null]; placeboPass: number | null; verdict: "collecting" | "PASS" | "FAIL" | "TOO FEW TO TELL" | "VOID" };

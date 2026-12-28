@@ -17,6 +17,7 @@
 // kv "options-flow-tally" (the forward tally, rewritten by the grader). Test rows: estimates kinds "big-calls-event"
 // and "big-calls-base" (register entry 2026-12-07-big-calls-forward).
 import type { Sql } from "./db.ts";
+import { keepVerdict } from "./algo12/kept.server.ts";
 import { nasdaqJson, nasdaqStop, noteNasdaqRefusal, NasdaqRefused, type Fetcher } from "./growth-any.server.ts";
 import { isMarketOpen, nextSession } from "./nyse-calendar.ts";
 import {
@@ -24,6 +25,7 @@ import {
   confirm,
   confirmReadDay,
   FLOW_FIRST_DAY,
+  FLOW_REGISTER_ID,
   FLOW_RULE,
   FLOW_TEST,
   FLOW_VERSION,
@@ -643,7 +645,7 @@ async function buildTally(sql: Sql, now: Date): Promise<FlowTallyView> {
   const ctl = (k: "5" | "20") => avg(both.map(([, c]) => (avg(k === "20" ? c.ev20 : c.ev5) ?? 0) - (avg(k === "20" ? c.nc20 : c.nc5) ?? 0)));
   return {
     at: now.toISOString(),
-    primary: flowTally(sess("20"), today),
+    primary: await keepVerdict(sql, FLOW_REGISTER_ID, flowTally(sess("20"), today), (x) => x.verdict !== "collecting"),
     short: flowTally(sess("5"), "0000-00-00"),
     control: { sessions: both.length, mean20: ctl("20"), mean5: ctl("5") },
     events: days.reduce((a, [, c]) => a + c.ev20.length, 0),

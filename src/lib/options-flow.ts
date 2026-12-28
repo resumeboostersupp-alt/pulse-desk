@@ -634,7 +634,7 @@ export function flowTally(sessions: GradedSession[], today: string): FlowTally {
   const events = counted.reduce((a, s) => a + s.events.length, 0);
   const got = passes(counted);
   const base = { sessions: counted.length, events, mean: got.mean, t: got.t, halves: got.halves, placeboPassShare: null };
-  const decide = events >= FLOW_TEST.decideAt || today > FLOW_TEST.endDate;
+  const decide = events >= FLOW_TEST.decideAt || today >= FLOW_TEST.endDate;
   if (!decide) return { ...base, verdict: "collecting" };
   if (events < FLOW_TEST.minEvents) return { ...base, verdict: "TOO FEW TO TELL" };
   const r = rng(FLOW_TEST.seed);

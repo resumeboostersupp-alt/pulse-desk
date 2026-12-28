@@ -47,7 +47,7 @@ const MUST: Partial<Record<string, (e: Expected, r: Shown) => boolean | null>> =
  * (labels and costs as signals/forward.ts). Read-only: the judgement is worked out here when due, never stored.
  */
 async function challengerReport(sql: Sql): Promise<unknown> {
-  const { BAR, CHALLENGER_KIND, cellReport, keeps, sessionDiff } = await import("../ratings4/challengers.ts");
+  const { BAR, CHALLENGER_KIND, bothCells, cellReport, keeps, sessionDiff } = await import("../ratings4/challengers.ts");
   const { cost } = await import("../signals/forward.ts");
   const { nextSession } = await import("../nyse-calendar.ts");
   const recs = await sql<{ slot: string; detail: unknown }>`select slot::text as slot, detail from estimates where kind = ${CHALLENGER_KIND} and subject = 'stocks' order by slot`;
@@ -60,7 +60,8 @@ async function challengerReport(sql: Sql): Promise<unknown> {
     let h = d;
     for (let i = 0; i < BAR.horizon; i++) h = nextSession(h);
     out.formation.push({ day: d, buys: rows.length, avoidKeeps: rows.filter((x) => keeps("avoid", x) === true).length, avoidApplies: !rows.some((x) => x[4] == null), abstainKeeps: rows.filter((x) => keeps("abstain", x) === true).length, labelsOn: h });
-    if (!stored || h > stored || !rows.length) continue;
+    // algo12: judged once, so only the sessions labelled by the entry's last day and the first 60 of a cell are ever read.
+    if (!stored || h > stored || h > BAR.judgeBy || !rows.length) continue;
     const syms = [...rows.map((x) => x[0]), "SPY"];
     const cl = await sql<{ symbol: string; day: string; c: number }>`select symbol, day::text as day, close * adj_factor as c from closes_daily where symbol = any(${syms}::text[]) and day = any(${[d, h]}::date[])`;
     const at = new Map(cl.map((x) => [`${x.symbol}|${dayOf(x.day)}`, Number(x.c)]));
@@ -72,11 +73,11 @@ async function challengerReport(sql: Sql): Promise<unknown> {
       if (a && b) excess.set(x[0], b / a - 1 - (spy1 / spy0 - 1) - cost(x[5]));
     }
     const av = sessionDiff("avoid", rows, excess), ab = sessionDiff("abstain", rows, excess);
-    if (av) out.avoid.push(av);
-    if (ab) out.abstain.push(ab);
+    if (av && out.avoid.length < BAR.minSessions) out.avoid.push(av);
+    if (ab && out.abstain.length < BAR.minSessions) out.abstain.push(ab);
   }
   const today = new Date().toISOString().slice(0, 10);
-  return { registerId: "2026-12-22-ratings4-buy-challengers-forward", label: "challenger, not tested yet", sessions: out.sessions, first: out.first, formation: out.formation.slice(-10), avoid: cellReport("avoid", out.avoid, today), abstain: cellReport("abstain", out.abstain, today) };
+  return { registerId: "2026-12-22-ratings4-buy-challengers-forward", label: "challenger, not tested yet", sessions: out.sessions, first: out.first, formation: out.formation.slice(-10), ...bothCells(cellReport("avoid", out.avoid, today), cellReport("abstain", out.abstain, today)) };
 }
 
 export async function screenerAudit(sql: Sql, o: { n?: number; symbols?: readonly string[] } = {}): Promise<unknown> {

@@ -586,12 +586,12 @@ export function sizeSentence(symbol: string, c: Catalyst): string {
   return `${symbol} earnings ${WEEKDAY[dow(c.date)]}${timingShort(c.time)} (${CONFIDENCE_WORD[c.confidence]}): ${sizeWords(c.size)}`;
 }
 
-/** Whether an earnings date falls inside a holding window: from the session after `day` through `sessions` sessions. */
+/** Whether an earnings date falls inside a holding window: from ENTRY, the session after `day`, through the `sessions`-th session after ENTRY (algo12: the last one was left out). */
 export function earningsInsideWindow(earningsDate: string | null | undefined, day: string, sessions: number): "inside" | "outside" | "unknown" {
   if (!earningsDate) return "unknown";
   const entry = nextSession(day);
   let last = entry;
-  for (let k = 1; k < sessions; k++) last = nextSession(last);
+  for (let k = 0; k < sessions; k++) last = nextSession(last);
   return earningsDate >= entry && earningsDate <= last ? "inside" : "outside";
 }
 

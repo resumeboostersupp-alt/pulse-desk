@@ -959,12 +959,13 @@ export function boardTally(days: ReadonlyArray<{ rec: BoardDay; out: DayOutcome 
   let note = `Still collecting: ${armStockSessions.toLocaleString("en-US")} arm stock-sessions of ${BOARD.minArmStockSessions} and ${series.length} counted sessions of ${BOARD.minSessions} needed; judged then or on ${BOARD.endDay}.`;
   if (due) {
     const p = withPlacebo ? placebo(graded) : { draws: 0, passed: 0, void: false };
-    if (p.void) {
-      verdict = "VOID";
-      note = `Void: ${p.passed} of ${p.draws} placebo draws passed (more than 10%).`;
-    } else if (!barMet) {
+    // algo12: too few comes first, as the entry words its end date; a placebo over too few sessions decides nothing.
+    if (!barMet) {
       verdict = "TOO FEW TO TELL";
       note = `Too few to tell on ${BOARD.endDay}: ${armStockSessions} arm stock-sessions over ${series.length} counted sessions.`;
+    } else if (p.void) {
+      verdict = "VOID";
+      note = `Void: ${p.passed} of ${p.draws} placebo draws passed (more than 10%).`;
     } else {
       verdict = judged.pass ? "PASS" : "NO EDGE";
       note = judged.pass ? "Passed forward (one period, today's listings): stocks with all three parts exploded more often than their price band." : "No edge: stocks with all three parts did not explode more often than their price band by the registered margin.";

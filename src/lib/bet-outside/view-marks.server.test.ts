@@ -48,9 +48,9 @@ test("the grader: one event once, at its first qualifying mark; the cells' sums;
   // Under the minimum count: too few to tell, whatever the mean.
   const few = gradeViewMarks(marks.slice(0, 120), results, { version: 1, marksBy: "2027-06-15", settledBy: "2027-06-29" });
   assert.deepEqual(few.cells.map((c) => c.verdict), ["too few to tell", "too few to tell", "too few to tell"]);
-  // One subject over 70%: too few to tell.
+  // One subject over 70% of enough events: does not pass (algo12: the entry keeps "too few" for the counts).
   const one = gradeViewMarks(marks.map((m) => ({ ...m, subject: "Sports" })), results, { version: 1, marksBy: "2027-06-15", settledBy: "2027-06-29" });
-  assert.equal(one.cells[0].verdict, "too few to tell");
+  assert.equal(one.cells[0].verdict, "does not pass");
   // A result known after the settle date does not count; a void never counts.
   const late = new Map([...results].map(([key, r]) => [key, res(r.yes, "2027-07-01T00:00:00Z")]));
   assert.equal(gradeViewMarks(marks, late, { version: 1, marksBy: "2027-06-15", settledBy: "2027-06-29" }).settledEvents, 0);

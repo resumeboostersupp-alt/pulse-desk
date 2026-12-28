@@ -703,12 +703,13 @@ export function watchTally(days: ReadonlyArray<{ rec: WatchDay; out: WatchOutcom
   let note = `Filling in: ${watchStockSessions} watch stock-sessions of ${FWD.minWatchStockSessions} and ${series.length} counted sessions of ${FWD.minSessions} needed; judged then or on ${FWD.endDay}.`;
   if (due) {
     const p = withPlacebo ? watchPlacebo(graded) : { draws: 0, passed: 0, void: false };
-    if (p.void) {
-      verdict = "VOID";
-      note = `Void: ${p.passed} of ${p.draws} placebo draws passed.`;
-    } else if (!barMet) {
+    // algo12: too few comes first, as the entry words its end date; a placebo over too few sessions decides nothing.
+    if (!barMet) {
       verdict = "TOO FEW TO TELL";
       note = `Too few to tell on ${FWD.endDay}: ${watchStockSessions} watch stock-sessions over ${series.length} counted sessions.`;
+    } else if (p.void) {
+      verdict = "VOID";
+      note = `Void: ${p.passed} of ${p.draws} placebo draws passed.`;
     } else {
       verdict = judged.pass ? "PASS" : "NO EDGE";
       note = judged.pass ? "Passed forward: watch-list stocks reached +10% within 5 sessions more often than the other scored stocks." : "No edge: watch-list stocks did not reach +10% within 5 sessions more often by the registered margin.";

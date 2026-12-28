@@ -9,7 +9,8 @@
 //           coins' benchmark, futures raw), as the sentiment3 record does. Tally in kv 'sentiment7-live-tally'.
 import type { Sql } from "@/lib/db";
 import { lastClosedSession, nextSession, sessionCloseMs } from "../nyse-calendar.ts";
-import { excess } from "../sentiment3-day.ts";
+import { excessOver } from "../sentiment3-day.ts";
+import { benchReady } from "../sentiment3-day.server.ts";
 import type { S3View } from "../sentiment3.ts";
 import { LIVE_KIND, LIVE_RULE, LIVE_TALLY_KEY, liveState, liveTally, type LiveDay, type LiveOutcome, type LiveRow, type LiveTally, type PriceKind } from "./live.ts";
 
@@ -93,18 +94,20 @@ export async function writeLive(sql: Sql, now: number, budgetMs = 120_000): Prom
   return `wrote ${day}: ${rows.length} assets, ${shown} with a shown tone${notes.length ? `; ${notes.join("; ")}` : ""}${tail}`;
 }
 
+const bench = (r: LiveRow) => (r[6] === "e" ? "SPY" : r[6] === "c" && r[0] !== "BTC-USD" ? "BTC-USD" : null);
+
 /** The 5-session excess returns of one record (pure apart from the closes it is handed). */
 export function gradeLive(rec: LiveDay, closes: ReadonlyMap<string, ReadonlyMap<string, number>>, gradedAt: string): LiveOutcome {
   const d0 = rec.day;
   const d5 = after(d0, LIVE_RULE.horizon);
   const out: LiveOutcome = { gradedAt, r5: {}, dropped: [] };
   for (const r of rec.rows) {
-    const b = r[6] === "e" ? "SPY" : r[6] === "c" && r[0] !== "BTC-USD" ? "BTC-USD" : null;
+    const b = bench(r);
     const c = closes.get(r[0]);
     const bc = b ? closes.get(b) : null;
     const e0 = c?.get(d0) ?? null;
     const x5 = c?.get(d5) ?? null;
-    const v = e0 == null || x5 == null ? null : excess(e0, x5, b ? bc?.get(d0) ?? null : null, b ? bc?.get(d5) ?? null : null);
+    const v = e0 == null || x5 == null ? null : excessOver(b != null, e0, x5, b ? bc?.get(d0) ?? null : null, b ? bc?.get(d5) ?? null : null);
     if (v == null) out.dropped.push(r[0]);
     else out.r5[r[0]] = Math.round(v * 1e5) / 1e5;
   }
@@ -124,6 +127,8 @@ async function closesFor(sql: Sql, rec: LiveDay, sessions: string[]): Promise<Ma
     const d = asJson<{ ids?: string[]; closes?: number[] }>(b.detail);
     (d.ids ?? []).forEach((id, i) => put(id, b.slot, Number(d.closes?.[i])));
   }
+  // algo12: SPY is not a row of screen_days on every session; its stored daily close fills the days that are missing.
+  for (const g of await safe(sql<{ day: string; close: number }>`select day::text as day, close * adj_factor as close from closes_daily where symbol = 'SPY' and day = any(${sessions}::date[])`, [])) if (!out.get("SPY")?.has(g.day)) put("SPY", g.day, Number(g.close));
   return out;
 }
 
@@ -142,7 +147,9 @@ export async function gradeLiveDue(sql: Sql, now: number): Promise<{ graded: num
     const d5 = after(rec.day, LIVE_RULE.horizon);
     const late = now > Date.parse(`${d5}T00:00:00Z`) + LIVE_RULE.lateDays * 86_400_000;
     if (!(latest?.day && latest.day >= d5) && !late) continue;
-    const out = gradeLive(rec, await closesFor(sql, rec, [rec.day, d5]), new Date(now).toISOString());
+    const closes = await closesFor(sql, rec, [rec.day, d5]);
+    if (!late && !benchReady(closes, [rec.day, d5], rec.rows.map(bench))) continue;
+    const out = gradeLive(rec, closes, new Date(now).toISOString());
     await sql`update estimates set graded_at = now(), outcome = ${JSON.stringify(out)}::jsonb where id = ${row.id}`;
     graded++;
   }
