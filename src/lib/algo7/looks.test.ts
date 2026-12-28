@@ -10,11 +10,13 @@ import { compute } from "../../../scripts/m6-register-fdr.mjs";
 import { boundaries, designOf } from "../bp7/sequential.ts";
 import { sequentialLedgerRead, sequentialRegisterCells } from "../bp7/sequential-looks.ts";
 import { BP8_ROLE_Q_ENTRY, BP9_LATE_NEWS_ENTRY } from "../test-ledger.ts";
+import { selfNotes7 } from "./self.ts";
 import { bhOfFirst, finishLook, gateOf, roleQCell, type RoleUnit } from "./looks.ts";
 import { januaryLooks as J } from "./params.ts";
 
 aliasImports();
 const { algo7Looks } = await import("./looks.server.ts");
+const { algo7Store } = await import("./engine.server.ts");
 const { bp9Check } = await import("../bp9/check.server.ts");
 globalThis.fetch = (async (input: unknown) => {
   throw new Error(`no network in this test (asked ${String(input)})`);
@@ -150,6 +152,30 @@ test("2027-01-13, Questionable teammate: the last row counts, one kept look; no 
   assert.deepEqual([between.look.otherBarsOk, between.outcome.verdict], [false, "CONTINUE"]);
   assert.throws(() => finishLook(BP8_ROLE_Q_ENTRY, [between.look], look!, [], "2027-01-13"), /cannot follow/);
   assert.throws(() => finishLook(BP8_ROLE_Q_ENTRY, [], { ...look!, date: "2027-01-12" }, [], "2027-01-13"), /before its checkpoint/);
+});
+
+test("the nightly step reads a due look once, stores counts and never the figure", async () => {
+  const sql = await migratedDb();
+  await store(sql, lateRows(500, 9, 0.2));
+  const night = Date.parse("2027-01-08T00:31:00Z");
+  assert.equal((await algo7Store(sql, night)).wrote, false, "no engine night yet");
+  for (const d of ["2027-01-07", "2027-01-08"]) await sql`insert into algo_nightly (night, version, summary) values (${d}::date, 'algo1-v1', '{}'::jsonb)`;
+  const before = await algo7Store(sql, night - DAY);
+  assert.match(before.note, /late news in Props 500 of 450, Questionable teammate in Props 0 of 150/);
+  assert.equal((await sql`select 1 as x from kv where key like ${`${J.keyPrefix}%`}`).length, 0);
+  assert.match((await algo7Store(sql, night)).note, /look kept/);
+  assert.equal((await algo7Store(sql, night)).wrote, false);
+  const [row] = await sql<{ b: string }>`select (summary->'algo7')::text as b from algo_nightly where night = '2027-01-08'`;
+  assert.ok(row.b.includes("waiting to be recorded") && !/meanD|halves|"z"/.test(row.b));
+});
+
+test("the self notes: short before the date, short on it, and a kept look", () => {
+  const d = designOf(BP9_LATE_NEWS_ENTRY);
+  const line = (graded: number, today: string, kept: { date: string; rows: number } | null = null) => selfNotes7([{ registerId: J.lateNews, name: "late news", graded, dueDays: 2, gate: gateOf(d, 0, graded, today), kept }], today)[0];
+  assert.match(line(92, "2026-12-29").look, /92 of 450 graded contracts for the look of 2027-01-08/);
+  assert.match(line(92, "2026-12-29").why, /even on the date/);
+  assert.match(line(92, "2027-01-08").why, /the count is short, so nothing is read/);
+  assert.match(line(500, "2027-01-08", { date: "2027-01-08", rows: 500 }).look, /waiting to be recorded/);
 });
 
 test("the route is wired, inside the database window only", () => {
