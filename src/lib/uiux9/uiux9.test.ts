@@ -84,7 +84,7 @@ test("the verdict badge: quiet look and the one Untested tag for an untested buy
 
 test("Today's calls pass the row's tested state and sit under the tag; a phone starts with five", () => {
   const src = read("components/signals-today.tsx");
-  assert.match(src, /sell=\{x\.r === "sell"\} tested=\{x\.tested\} tag="under" \/>/);
+  assert.match(src, /sell=\{x\.r === "sell"\} tested=\{x\.tested\} tag="under" wordDay=\{x\.wordDay\} \/>/);
   assert.match(src, /<PhoneList first=\{CALLS_PHONE_FIRST\} total=\{rows\.strongest\.length\} noun="calls"/);
   assert.match(src, /const CALLS_PHONE_FIRST = 5;/);
   // The held place keeps the same cut and the button's height, so nothing moves when the calls land.
@@ -112,7 +112,7 @@ test("market page Signal card: no second large verdict; one lead read, the other
   assert.match(card, /Other reads<\/span> · \{reads\.other === "model" \? `Model rating, \$\{testStatus\(modelTested\)\}`/);
   // The header's badge is still drawn (the lead, unchanged words), with the tag beside it on its one line.
   const header = src.slice(src.indexOf("export function HeaderVerdict("), src.indexOf("export function SignalCard("));
-  assert.match(header, /<VerdictBadge [^>]*size="sm"[^>]*tag="beside" \/>/);
+  assert.match(header, /<VerdictBadge [^>]*size="sm"[^>]*tag="beside" wordDay=\{card\.wordDay\} \/>/);
 });
 
 test("Bets draws the desk's frame right under its own header", () => {

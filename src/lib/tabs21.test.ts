@@ -104,7 +104,7 @@ test("the buy lists say how far the price has moved since the close the reading 
   const st = comp("signals-today.tsx");
   assert.match(st, /<SinceCall symbol=\{x\.s\} kind=\{x\.kind\} close=\{x\.close\} day=\{x\.day\} \/>/, "Today's LEANS UP and starred rows");
   assert.match(st, /Reading: Buy signal · Not tested yet<\/span>\s*<span className="block truncate text-\[11px\] text-muted">Dec 18 close 12\.10<\/span>/, "the holder keeps the row's new height");
-  assert.match(comp("screener-best.tsx"), /<SinceCall symbol=\{b\.symbol\} kind="equity" close=\{b\.close\} day=\{view\.last\} \/>/, "Screener › Best buys");
+  assert.match(comp("screener-best.tsx"), /<SinceCall symbol=\{b\.symbol\} kind="equity" close=\{b\.close\} day=\{b\.day\} \/>/, "Screener › Best buys: each row's own close (buys9)");
   assert.match(comp("undervalued-tab.tsx"), /<SinceCall symbol=\{r\.s\} kind="equity" close=\{r\.close\} day=\{r\.day\} compact \/>/, "Undervalued's price cell");
   const sc = comp("since-call.tsx");
   assert.match(sc, /useStreamPrice\(symbol, streamSourceOf\(symbol, kind\), ref\)/, "asked only while on screen");

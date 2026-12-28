@@ -128,7 +128,7 @@ const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
 
 // ux1 (server functions cached where repeated): the page header's verdict and the Signal card read the same answer,
 // so one request per market serves both (kept five minutes in this tab).
-const ANSWER_MS = 5 * 60_000;
+const ANSWER_MS = 60_000; // buys9: as signals-today.tsx, so two pages opened in turn do not hold two closes' words
 const answerMemo = new Map<string, { at: number; p: Promise<AssetSignalAnswer> }>();
 
 /** The Signal card's reading and binary verdict for one market: the card and the page header share it. */

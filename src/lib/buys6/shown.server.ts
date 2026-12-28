@@ -1,6 +1,7 @@
 // buys6: works out and keeps the session's shown stock BUYs (shown.ts). buys9: stock by stock as the session's rows are
 // stored, not once both halves of it are read, and always before a page can draw the new close: just before the nightly
-// view is stored, before a slice of Screener rows whose old word no longer holds, and after each Screener call. Store only, no outside host, no record: one kv value of the last few sessions. The rows, the frozen
+// view is stored, before a slice of Screener rows whose old word no longer holds, and after each Screener call. Store
+// only, no outside host, no record: one kv value of the last few sessions. The rows, the frozen
 // rule (buys1/strict.ts) and the two cuts before it are the shadow record's own code, so from the first likely-laggard
 // list on the shown names and the record's names of a session are the same (shown.server.test.ts).
 import type { Sql } from "../db.ts";
@@ -106,8 +107,20 @@ export async function strictDayOf(sql: Sql, day: string, now: number = Date.now(
   };
 }
 
-async function keep(sql: Sql, d: StrictDay): Promise<void> {
-  const kept = [d, ...(await readStrictDays(sql)).filter((x) => x.day < d.day)].sort((a, b) => (a.day < b.day ? 1 : -1)).slice(0, KEEP_DAYS);
+/**
+ * The collector and the Screener both write the answer. While a session is open, a stock the stored answer has settled and
+ * this one does not hold (its row or the view was not in yet when this one was read) stays settled.
+ */
+export function mergeOpen(d: StrictDay, stored: StrictDay | null): StrictDay {
+  if (!d.open || !stored) return d;
+  const has = new Set([...d.names.map((x) => x[0]), ...Object.keys(d.missed), ...Object.keys(d.gone ?? {})]);
+  const rest = <T,>(o: Record<string, T> | undefined) => Object.fromEntries(Object.entries(o ?? {}).filter(([s]) => !has.has(s)));
+  const gone = { ...rest(stored.gone), ...d.gone };
+  return { ...d, names: [...d.names, ...stored.names.filter((x) => !has.has(x[0]))].sort((a, b) => (a[0] < b[0] ? -1 : 1)), missed: { ...rest(stored.missed), ...d.missed }, ...(Object.keys(gone).length ? { gone } : {}) };
+}
+async function keep(sql: Sql, fresh: StrictDay): Promise<void> {
+  const days = await readStrictDays(sql), d = mergeOpen(fresh, strictOn(days, fresh.day));
+  const kept = [d, ...days.filter((x) => x.day < d.day)].sort((a, b) => (a.day < b.day ? 1 : -1)).slice(0, KEEP_DAYS);
   await sql`insert into kv (key, value, at) values (${STRICT_DAYS_KEY}, ${JSON.stringify(kept)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
 }
 

@@ -33,7 +33,7 @@ export function useSignalsToday(): SignalsTodayAnswer | null {
   const [got, setGot] = useState<SignalsTodayAnswer | null>(null);
   useEffect(() => {
     let alive = true;
-    if (!shared || Date.now() - sharedAt > 5 * 60_000) {
+    if (!shared || Date.now() - sharedAt > 60_000) {
       sharedAt = Date.now();
       shared = ask().catch(() => ({ view: null, unavailable: "The stored readings could not be reached just now." }));
     }

@@ -732,9 +732,9 @@ export async function buildScreenerRows(sql: Sql, opts: { until: number; deps?: 
     s.cursor = symbols[symbols.length - 1];
   }
   let tail = "";
-  // buys6: the session's shown stock BUYs (display only) for every page. buys9: after every call, whether the lap is done or not.
-  const strictTail = await (await import("./buys6/shown.server.ts")).writeStrictDay(sql, ctx.last, now()).catch((e) => `; stricter BUYs not worked out: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"}`);
-  if (!lap) tail = strictTail;
+  const strictAnswer = async () => (await import("./buys6/shown.server.ts")).writeStrictDay(sql, ctx.last, now()).catch((e) => `; stricter BUYs not worked out: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"}`);
+  // buys9: a call that ends before its lap does settles the stocks it has read.
+  if (!lap) tail = await strictAnswer();
   if (lap) {
     const gone = await sql<{ symbol: string }>`
       delete from screener_rows s where coalesce(s.source, '') not like 'store:%'
@@ -757,6 +757,8 @@ export async function buildScreenerRows(sql: Sql, opts: { until: number; deps?: 
     s.counts = await everyCounts(sql, ctx.last, { mainScan: ctx.scan, now: now() });
     // screener4 S4: the session's BUYs, kept a session each, for "New BUY today" and "BUY dropped today".
     await (await import("./screener-scan.server.ts")).recordBuyDay(sql, ctx.last).catch(() => 0);
+    // buys6: the session's shown stock BUYs (display only), worked out once a lap for every page.
+    const strictTail = await strictAnswer();
     const c = s.counts;
     tail = `; lap done: ${c.rows.toLocaleString("en-US")} US listings with a price (${c.today.toLocaleString("en-US")} closed ${ctx.last}, ${c.measuredToday.toLocaleString("en-US")} measured, ${c.readToday.toLocaleString("en-US")} with a BUY / NOT A BUY reading, ${c.buyToday} BUY of which ${c.thinBuyToday} thinly traded)${gone.length ? `; ${gone.length} rows without a close removed` : ""}`;
     tail += reconNote + strictTail;
@@ -958,6 +960,7 @@ export async function reconcileStores(sql: Sql, ctx: Ctx, now: number): Promise<
       for (const store of all.get(m.sym)!.stores) byStore[store]!.added++;
     }
   }
+  await (await import("./buys6/shown.server.ts")).settleBefore(sql, ctx.last, rows).catch(() => 0);
   await writeRows(sql, rows);
   const keep = rows.map((r) => r.symbol);
   await sql`delete from screener_rows where source like 'store:%' and symbol <> all(${keep}::text[])`;

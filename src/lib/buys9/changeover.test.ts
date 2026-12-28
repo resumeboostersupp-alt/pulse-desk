@@ -215,7 +215,8 @@ test("the real lap settles a falling stock before its row is written, and the ni
   const { buildScreenerRows, everyStockPage, writePacks } = await import("../screener-every.server.ts");
   const { storeShownBuys } = await import("../test-pglite.ts");
   for (const s of ["HOLD", "SINK"]) {
-    const c = back.map((d, i) => (d === T && s === "SINK" ? 60 : 50 + i * 0.2));
+    // A steady climb with a weekly ripple: the older rule reads HOLD a strong uptrend at both closes.
+    const c = back.map((d, i) => (d === T && s === "SINK" ? 60 : 50 + (i + 4) * 0.08 + ((i + 4) % 7) * 0.6));
     await sql`insert into universe_names (symbol, ms_symbol, name, mic, venue, yahoo, price, prev_close, price_day, price_source) values (${s}, ${s}, ${s}, 'XNAS', 'listed', ${s}, ${c.at(-1)!}, ${c.at(-2)!}, ${T}, 'yahoo-wide')`;
     await writePacks(sql, [{ symbol: s, pack: { d: back, c, v: back.map(() => 1_000_000) }, longRead: T, reseed: false }]);
     await putRow(sql, { s, y: 2, t: 2 }, Y, 2);
@@ -231,10 +232,21 @@ test("the real lap settles a falling stock before its row is written, and the ni
   }) as typeof sql.query;
   const note = await buildScreenerRows(sql, { until: at + 100_000, deps: { now: () => at, markets: [], small: [], directory: [["HOLD", "Hold", "Q", "s", 0], ["SINK", "Sink", "Q", "s", 0]], gate: { shown: true, every: 56 } } });
   assert.match(note, /stricter BUYs shown for 2027-02-02/);
-  assert.equal(mid.length, 1);
-  assert.ok(!mid[0].some((x) => x.startsWith("SINK")), `in the middle of the lap: ${mid[0].join()}`);
-  assert.ok(mid[0].length === 0 || mid[0][0] === `HOLD ${Y}`, mid[0].join());
+  assert.ok(mid.length > 0, "the lap was looked at in the middle");
+  for (const m of mid) assert.deepEqual(m, [`HOLD ${Y}`], "in the middle of the lap");
+  const after = (await everyStockPage(sql, { fresh: "any" }, at)).rows.filter((r) => r.symbol !== "SPY").map((r) => [r.symbol, r.verdict === 2, r.wordDay ?? r.day]);
+  assert.deepEqual(after.sort(), [["HOLD", true, T], ["SINK", false, T]].sort(), "at its end");
   const { readFileSync } = await import("node:fs");
   const today = readFileSync(new URL("../signals/today.server.ts", import.meta.url), "utf8");
   assert.ok(today.indexOf("await opts.beforeView(view)") > 0 && today.indexOf("await opts.beforeView(view)") < today.indexOf("values (${TODAY_KEY}, ${JSON.stringify(view)}"));
+});
+
+test("two writers: an open answer keeps what the other has settled, a finished one stands alone", async () => {
+  const { mergeOpen } = await import("../buys6/shown.server.ts");
+  const stored = { day: T, at: "", up: true, laggard: null, names: [["B", "B", 1]] as Array<[string, string, number]>, missed: { A: -20 as const }, other: [], open: true as const, gone: { C: -1 as VerdictCode } };
+  const fresh = { ...stored, names: [["A", "A", 1]] as Array<[string, string, number]>, missed: {}, gone: undefined };
+  const m = mergeOpen(fresh, stored);
+  assert.deepEqual([m.names.map((x) => x[0]), m.missed, m.gone], [["A", "B"], {}, { C: -1 }], "the newer reading of A wins; B and C stay settled");
+  const { open: _, ...finished } = fresh;
+  assert.equal(mergeOpen(finished, stored), finished);
 });
