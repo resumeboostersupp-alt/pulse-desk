@@ -91,13 +91,24 @@ nothing ever rewrites it.
   who is hurt and who starts.
 - **Until a look:** counts only. Shown nowhere, no BUY, nothing on a page. A pass is a reason to ask the owner, nothing more.
 
-**H and S.** The draft of bp15 has 65 points and 400. Both are habits of other Elo scales, not checked against this source's. Two
-ways, to be chosen before entry:
+**H and S.** bp15's draft has 65 points and 400: habits of other Elo scales, never checked against this source's. Section 4 settles
+them once. Without it, or if it does not beat them, 65 and 400 go into the entry as they are.
 
-1. Register 65 and 400 as they stand. No further call. If the scale is wrong the test fails for that reason and tells us little.
-2. **Better:** first fit H and S once on last season's finished games (2025-26: Elo before each game, floor, winner). It needs
-   its own small entry, written before the read, and 2 calls of the shared 1,000 if an answer holds 3,000 games, as we believe
-   but have not checked. No price is involved and no game of the forward test is used.
+## 4. The home edge and scale, once, on last season (patches algo13-c and algo13-d)
+
+Registered before its code: `2026-12-28-algo13-college-elo-curve-fit-history`. It chooses between two pairs of numbers; it is no edge,
+reads no price and proves nothing about new games.
+
+- **Two calls, once ever,** for the 2025-26 season. A call that fails is not repeated. If an answer is cut short, the days without a
+  game are printed and what came is used.
+- **Fitted** on games before 2026-02-01, **checked** on the later ones by mean Brier score. The fitted pair is used only if it is
+  better there, with 1,500 and 800 games, numbers in a sensible range, and each team's Elo following from its game before.
+- **It refuses to ask** until the dry reads show that the Elo before a game is filled in ahead of tip-off and stays (case A). In
+  cases A2 and B, the history holds another number than the live chance would use, so 65 and 400 stay.
+- **What it cannot rule out:** that last season's Elo was worked out again later under other settings.
+
+`mode=algo13-cbb-fit` says whether it may run and asks nothing; `&go=1` runs it. The result is kept and printed again on every later
+call. Calls for algo13 in all: 3 (made) + 6 + 2 = 11 with read 1, 8 from this patch on.
 
 ## After-deploy checks
 
@@ -112,6 +123,10 @@ All in the database window, with the usual job secret.
    for `pairs.startSoon`.
 4. On 2026-12-30 UTC, `&go=1` again (3 calls): `games.sinceEachRead[0].nowFinished` and the table in section 3 name the case.
 
+5. After read 3, `mode=algo13-cbb-fit`: `asked` 0, and `eloFilledAheadAndStays.ok` says whether the fit may run. If true, on a UTC
+   day with no dry read (the cap is 4 calls a day), the same with `&go=1`: `asked` 2, `result.useFitted` and `result.use` are the
+   answer. A further call prints the same result with `asked` 0.
+
 ## Not verified
 
 - Why read 1 found no game ahead. The 0 to 0 score is a likely cause, not a proven one.
@@ -119,7 +134,8 @@ All in the database window, with the usual job secret.
 - How the source spells the seven schools, and whether any of the 307 matches of read 1 is a wrong one: read 2 lists every match
   made by another form of the name, to be read by eye.
 - Whether Kalshi's games hold a fresh two-sided price in the last three hours, and so how many games the test will have.
-- 65 points for home and the 400 scale, against this source's own Elo.
+- 65 points for home and the 400 scale, against this source's own Elo, until the fit has run.
+- That the source accepts a span of ten weeks in one call, or answers it within 45 seconds.
 - That one answer can hold 3,000 games.
 
 ## Skipped as low value
@@ -128,7 +144,7 @@ A page for any of this; women's games (the source is the men's); a second foreca
 
 ## Next
 
-After read 3: the entry with its ledger row, alone; then the step that writes rows, the count of silent games, the judge in
+After read 3, and the fit if it may run: the forward entry with its ledger row, alone; then the step that writes rows, the count of silent games, the judge in
 `mode=looks` (a new forward entry needs its judge first), and the switch.
 
 ## Changelog lines

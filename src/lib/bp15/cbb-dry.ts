@@ -32,6 +32,9 @@ export function keptGames(json: unknown, now: number): KeptGame[] {
   });
 }
 
+/** Both final scores by game id, for the one-time fit (cbb-fit.ts). */
+export const scoresOf = (json: unknown): Array<[string, [number | null, number | null]]> => rowsOf(json).flatMap((r) => { const id = idOf(r.id); return id ? [[id, [num(r.homePoints), num(r.awayPoints)]] as [string, [number | null, number | null]]] : []; });
+
 export const keptTeams = (json: unknown): Array<{ id: string | null; school: string }> => rowsOf(json).flatMap((r) => { const school = text(r.school) ?? text(r.team); return school ? [{ id: idOf(r.id), school }] : []; });
 
 const tally = (words: readonly string[]): Record<string, number> => words.reduce<Record<string, number>>((o, w) => ({ ...o, [w]: (o[w] ?? 0) + 1 }), {});
