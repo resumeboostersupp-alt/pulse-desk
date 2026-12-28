@@ -1,7 +1,7 @@
 import "../../scripts/no-real-fetch.mjs"; // audit16: no request leaves the machine (scripts/fetch-guard.test.mjs)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { binancePair, makeExchangeStats, parseBinance, parseCoinbase, venueGap } from "./outside/exchange-stats.ts";
+import { dollarPair, makeExchangeStats, parseCoinbase } from "./outside/exchange-stats.ts";
 import { assetQuestion, contextSymbol, loadAssetContext } from "./asset-context.server.ts";
 import { marketFor } from "./outside/cftc.ts";
 import { listNotes } from "./stock-lists.server.ts";
@@ -11,51 +11,41 @@ import type { OutsideReader } from "./outside/types.ts";
 
 const STATS = { open: "59627.3", high: "60671.97", low: "58714.77", last: "58838.45", volume: "9679.34", volume_30day: "352794.5" };
 const TICKER = { ask: "58846.11", bid: "58846.1", volume: "9679.3", price: "58846.1", time: "2026-12-02T23:36:55.409Z" };
-const DAY = { symbol: "BTCUSDT", lastPrice: "58918.32", bidPrice: "58918.31", askPrice: "58918.32", openPrice: "59654.0", highPrice: "60751.05", lowPrice: "58800.0", volume: "18255.3", quoteVolume: "1090373822.0", closeTime: 1796254615011, count: 4636597 };
 
-test("exchange parsers: Coinbase and Binance figures, the pair name and the gap", () => {
-  assert.equal(binancePair("btc-usd"), "BTCUSDT");
-  assert.equal(binancePair("EURUSD=X"), null);
+test("exchange parsers: Coinbase figures and the pair name", () => {
+  assert.equal(dollarPair("btc-usd"), true);
+  assert.equal(dollarPair("EURUSD=X"), false);
   const c = parseCoinbase("BTC-USD", STATS, TICKER)!;
   assert.deepEqual([c.last, c.bid, c.ask, c.high, c.low, c.quote, c.volume30d], [58846.1, 58846.1, 58846.11, 60671.97, 58714.77, "USD", 352794.5]);
   assert.ok(Math.abs((c.quoteVolume as number) - 9679.34 * 58846.1) < 1);
   assert.equal(parseCoinbase("BTC-USD", { message: "NotFound" }, { message: "NotFound" }), null);
-  const b = parseBinance(DAY)!;
-  assert.deepEqual([b.last, b.trades, b.pair, b.quote], [58918.32, 4636597, "BTCUSDT", "USDT"]);
-  assert.equal(parseBinance({ code: -1121, msg: "Invalid symbol." }), null);
-  assert.ok(Math.abs((venueGap({ coinbase: c, binance: b }) as number) - (58918.32 / 58846.1 - 1)) < 1e-12);
-  assert.equal(venueGap({ coinbase: c, binance: null }), null);
 });
 
-test("exchange reader: three requests, kept a minute; a refusing host is paused and the other still shown", async () => {
+test("exchange reader: two requests, both to Coinbase, kept a minute; a refusal pauses it for a day", async () => {
   const asked: string[] = [];
-  const ok = (async (url: string) => {
+  const read = makeExchangeStats((async (url: string) => {
     asked.push(url);
-    return new Response(JSON.stringify(url.includes("binance") ? DAY : url.endsWith("/stats") ? STATS : TICKER), { status: 200 });
-  }) as unknown as typeof fetch;
-  const read = makeExchangeStats(ok);
+    return new Response(JSON.stringify(url.endsWith("/stats") ? STATS : TICKER), { status: 200 });
+  }) as unknown as typeof fetch);
   const now = Date.parse("2026-12-02T23:40:00Z");
   const s = (await read("BTC-USD", now))!;
-  assert.ok(s.coinbase && s.binance && s.notes.length === 0);
-  assert.deepEqual(asked.map((u) => new URL(u).host).sort(), ["api.exchange.coinbase.com", "api.exchange.coinbase.com", "data-api.binance.vision"]);
+  assert.ok(s.coinbase && s.notes.length === 0);
+  assert.deepEqual(asked.map((u) => new URL(u).host), ["api.exchange.coinbase.com", "api.exchange.coinbase.com"]);
   await read("BTC-USD", now + 30_000);
-  assert.equal(asked.length, 3, "kept for a minute");
+  assert.equal(asked.length, 2, "kept for a minute");
   assert.equal(await read("ES=F", now), null, "not a coin: nothing asked");
 
-  let binanceCalls = 0;
-  const refuse = (async (url: string) => {
-    if (url.includes("binance")) {
-      binanceCalls += 1;
-      return new Response("", { status: 451 });
-    }
-    return new Response(JSON.stringify(url.endsWith("/stats") ? STATS : TICKER), { status: 200 });
-  }) as unknown as typeof fetch;
-  const read2 = makeExchangeStats(refuse);
+  let calls = 0;
+  const read2 = makeExchangeStats((async () => {
+    calls += 1;
+    return new Response("", { status: 451 });
+  }) as unknown as typeof fetch);
   const r = (await read2("ETH-USD", now))!;
-  assert.ok(r.coinbase && !r.binance);
-  assert.match(r.notes[0], /Binance refused/);
+  assert.equal(r.coinbase, null);
+  assert.match(r.notes[0], /Coinbase refused/);
+  const first = calls;
   await read2("SOL-USD", now + 3600_000);
-  assert.equal(binanceCalls, 1, "a refusal pauses that host for a day");
+  assert.equal(calls, first, "a refusal pauses that host for a day");
 });
 
 test("asset context: readers are asked one plain question; chances are marked; failures are absent, never thrown", async () => {

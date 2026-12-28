@@ -566,7 +566,7 @@ export function SectorHeatmap({ rows, at }: { rows: readonly HeatInput[]; at: st
           </div>
         ))}
       </div>
-      <p className="mt-1 text-[11px] text-muted">Groups from the site's reviewed table of {CRYPTO_PROJECTS.length} coins; the other {unsorted} coins on the exchanges are not sorted into groups. Coinbase 24-hour change where Coinbase trades the coin, else Binance's; read {when(at)}.</p>
+      <p className="mt-1 text-[11px] text-muted">Groups from the site's reviewed table of {CRYPTO_PROJECTS.length} coins; the other {unsorted} coins on Coinbase are not sorted into groups. Coinbase 24-hour change; read {when(at)}.</p>
     </div>
   );
 }

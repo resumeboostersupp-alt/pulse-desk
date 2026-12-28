@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadAssetContextView, type AssetContext as View } from "@/lib/asset-context.functions";
-import { venueGap, type VenueStats } from "@/lib/outside/exchange-stats";
+import type { VenueStats } from "@/lib/outside/exchange-stats";
 import { BackdropList } from "@/components/backdrop-strip";
 import { DarkPoolLine } from "@/components/finra-ats-line";
 import type { DayVolume } from "@/lib/outside/finra-ats";
@@ -20,23 +20,21 @@ const change = (v: VenueStats) => (v.open ? `${v.last >= v.open ? "+" : ""}${((v
 function Exchanges({ view }: { view: View }) {
   const x = view.exchanges;
   if (!x) return null;
-  const venues = [x.coinbase, x.binance].filter((v): v is VenueStats => !!v);
-  const gap = venueGap(x);
+  const venues = [x.coinbase].filter((v): v is VenueStats => !!v);
   const rows: Array<[string, (v: VenueStats) => string]> = [
-    ["Last price", (v) => `${num(v.last, v.quote)}${v.quote === "USDT" ? " USDT" : ""}`],
+    ["Last price", (v) => num(v.last, v.quote)],
     ["Change, 24 hours", change],
     ["Best bid / ask", (v) => (v.bid && v.ask ? `${num(v.bid, v.quote)} / ${num(v.ask, v.quote)}` : "–")],
     ["High, 24 hours", (v) => num(v.high, v.quote)],
     ["Low, 24 hours", (v) => num(v.low, v.quote)],
     ["Coins traded, 24 hours", (v) => big(v.volume)],
-    ["Value traded, 24 hours", (v) => (v.quoteVolume == null ? "–" : `${v.quote === "USD" ? "$" : ""}${big(v.quoteVolume)}${v.quote === "USDT" ? " USDT" : ""}`)],
+    ["Value traded, 24 hours", (v) => (v.quoteVolume == null ? "–" : `$${big(v.quoteVolume)}`)],
     ["Coins traded, 30 days", (v) => big(v.volume30d)],
-    ["Trades, 24 hours", (v) => big(v.trades)],
     ["Figure from", (v) => when(v.at)],
   ];
   return (
     <div className="mt-3">
-      <h3 className="text-sm font-semibold">On the exchanges now</h3>
+      <h3 className="text-sm font-semibold">On Coinbase now</h3>
       {venues.length > 0 && (
         <div className="mt-1 overflow-x-auto">
           <table className="w-full min-w-[420px] text-left text-sm">
@@ -67,11 +65,6 @@ function Exchanges({ view }: { view: View }) {
             </tbody>
           </table>
         </div>
-      )}
-      {gap != null && (
-        <p className="mt-1 text-xs text-muted">
-          Binance's price is {Math.abs(gap * 100).toFixed(2)}% {gap >= 0 ? "above" : "below"} Coinbase's. Binance prices in USDT, a coin pegged to the dollar but not exactly a dollar, so a small gap is normal.
-        </p>
       )}
       {x.notes.map((n) => (
         <p key={n} className="mt-1 text-xs text-muted">

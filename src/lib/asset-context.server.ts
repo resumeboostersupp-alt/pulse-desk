@@ -1,7 +1,7 @@
 // Everything the site's outside sources say about one thing on the Markets pages (a stock, fund, future, currency
 // pair or coin), gathered when a person opens it. Until now most of these sources were read only for prediction-
 // market questions; this shows the same reads on the asset's own page.
-//   coins:   Coinbase and Binance side by side, then the crypto readers (futures funding, options, fund flows, mood).
+//   coins:   Coinbase's last 24 hours, then the crypto readers (futures funding, options, fund flows, mood).
 //   others:  the volatility-index and Treasury readers where they have something to say.
 //   all:     futures positioning (CFTC), short-sale volume (FINRA) and recent filings (SEC), as on the Holdings page.
 //   backdrop (2026-12-07, backdrop.ts): the kept Fed, money-market, Fama-French, OECD, JODI, PortWatch and Treasury

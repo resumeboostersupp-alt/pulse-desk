@@ -32,6 +32,7 @@ export const REFUSED_HOSTS: readonly RefusedHost[] = [
   { host: "fred.stlouisfed.org", scope: "everywhere", why: "FRED's public CSV stopped answering; the FRED API (api.stlouisfed.org, owner key) is the route", gate: true },
   { host: "reddit.com", scope: "everywhere", why: "refused", gate: true },
   { host: "binance.com", scope: "everywhere", why: "refused", gate: true },
+  { host: "binance.vision", scope: "everywhere", gate: true, since: "2026-12-28", why: "Binance under another name: it refused this site as binance.com, so its public data address is not asked either (src21)" },
   { host: "cmegroup.com", scope: "everywhere", why: "refused", gate: true },
   { host: "betfair.com", scope: "everywhere", why: "refused", gate: true },
   { host: "www.bls.gov", scope: "everywhere", why: "refused; BLS data comes from api.bls.gov (key) and FRED release dates", gate: true },

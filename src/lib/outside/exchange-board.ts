@@ -1,8 +1,11 @@
-// Every coin the two exchanges trade against the dollar, at once, for the Crypto tab: Coinbase Exchange (US dollars)
-// and Binance (USDT). Two requests in all: Coinbase's all-products 24-hour stats and Binance's all-pairs 24-hour
-// ticker. Kept two minutes. A host that refuses (403, 418, 429 or 451) is not asked again for a day; the other host
-// is still shown. Context only: nothing here is a forecast, and nothing here changes any prediction on the site.
-import { BINANCE_API, COINBASE_API } from "./exchange-stats.ts";
+// Every coin Coinbase Exchange trades against the dollar, at once, for the Crypto tab. One request: its all-products
+// 24-hour stats, kept two minutes. If it refuses (403, 418, 429 or 451) it is not asked again for a day. Context only:
+// nothing here is a forecast, and nothing here changes any prediction on the site.
+//
+// Binance's figures stood beside these until 2026-12-28 (src21: Binance refused this site). Nothing reads them now, so
+// every row's `binance` side is null. The side stays in the row's shape because the pure rules for two exchanges (gap,
+// range, tokenised shares) are tested on it and would serve another exchange, under that exchange's own name.
+import { COINBASE_API } from "./exchange-stats.ts";
 import { EVERY_US_LISTING } from "../every-stock-data.ts";
 
 /** One exchange's last 24 hours for one coin. */
@@ -95,20 +98,6 @@ export function parseCoinbaseAll(json: unknown): Map<string, Side> {
   return out;
 }
 
-/** Binance's all-pairs /ticker/24hr answer: every USDT pair that traded, keyed by the site's id ("BTC-USD"). Pure. */
-export function parseBinanceAll(json: unknown): Map<string, Side> {
-  const out = new Map<string, Side>();
-  if (!Array.isArray(json)) return out;
-  for (const o of json as Array<Record<string, unknown>>) {
-    const m = typeof o?.symbol === "string" ? o.symbol.match(/^([A-Z0-9]{1,12})USDT$/) : null;
-    const last = pos(o?.lastPrice);
-    const traded = pos(o?.quoteVolume);
-    if (!m || last == null || traded == null) continue;
-    out.set(`${m[1]}-USD`, { last, open: pos(o.openPrice), high: pos(o.highPrice), low: pos(o.lowPrice), traded, trades: pos(o.count), volume30d: null });
-  }
-  return out;
-}
-
 /** The least a side must have traded in 24 hours for its last print to be compared: trades (Binance counts them) and money. */
 export const GAP_MIN_TRADES = 10;
 export const GAP_MIN_TRADED = 1000;
@@ -156,7 +145,7 @@ const REFUSED = new Set([403, 418, 429, 451]);
 export function makeExchangeBoard(fetchImpl: typeof fetch) {
   const paused = new Map<string, number>();
   let kept: { at: number; board: ExchangeBoard } | null = null;
-  const get = async (host: "coinbase" | "binance", url: string, now: number): Promise<unknown | null> => {
+  const get = async (host: "coinbase", url: string, now: number): Promise<unknown | null> => {
     if (now - (paused.get(host) ?? -Infinity) < DAY) return null;
     try {
       const res = await fetchImpl(url, { headers: { Accept: "application/json", "User-Agent": "PulseDesk/1.0 (personal research)" }, signal: AbortSignal.timeout(9000) });
@@ -172,15 +161,11 @@ export function makeExchangeBoard(fetchImpl: typeof fetch) {
   };
   return async function exchangeBoard(now: number = Date.now()): Promise<ExchangeBoard> {
     if (kept && now - kept.at < 120_000) return kept.board;
-    const [a, b] = await Promise.all([get("coinbase", `${COINBASE_API}/products/stats`, now), get("binance", `${BINANCE_API}/api/v3/ticker/24hr`, now)]);
-    const cb = parseCoinbaseAll(a);
-    const bn = parseBinanceAll(b);
-    const rows = buildBoard(cb, bn);
+    const cb = parseCoinbaseAll(await get("coinbase", `${COINBASE_API}/products/stats`, now));
+    const rows = buildBoard(cb, new Map());
     const notes: string[] = [];
-    for (const [host, name, n] of [["coinbase", "Coinbase", cb.size], ["binance", "Binance", bn.size]] as const) {
-      if (now - (paused.get(host) ?? -Infinity) < DAY) notes.push(`${name} refused a request, so the site is not asking it again for a day.`);
-      else if (n === 0) notes.push(`${name} gave no figures just now.`);
-    }
+    if (now - (paused.get("coinbase") ?? -Infinity) < DAY) notes.push("Coinbase refused a request, so the site is not asking it again for a day.");
+    else if (cb.size === 0) notes.push("Coinbase gave no figures just now.");
     // tabs7-b: counts and dollars are coins only; tokenised shares are counted beside them.
     const board: ExchangeBoard = { rows, notes, at: new Date(now).toISOString(), ...boardTotals(rows) };
     if (rows.length) kept = { at: now, board };

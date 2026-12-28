@@ -7,7 +7,6 @@ import { readFileSync } from "node:fs";
 import { parseMoney, parseStatements, STATEMENT_UNIT } from "./cheap-growth.ts";
 import { parseListing } from "./explosive-board.ts";
 import { fromKalshi } from "./bets.ts";
-import { parseDay } from "./outside/binance.ts";
 import { easternToUtc } from "./outside/release-calendar.ts";
 import { newYorkNow } from "./nyse-calendar.ts";
 import { parseNasdaqDividends } from "./catalysts.ts";
@@ -33,14 +32,13 @@ test("the quarterly statements are in thousands of dollars and come out in dolla
   assert.ok(cp.now > 1e8 && cp.now < 1e9);
 });
 
-test("percent against fraction: the listing's pctchange and Binance's change are percents turned into fractions", () => {
+test("percent against fraction: the listing's pctchange is a percent turned into a fraction", () => {
   const rows = [{ symbol: "ABC", lastsale: "$1,234.50", pctchange: "-3.21%", volume: "1,200,000", marketCap: "12,345,678,901", sector: "Technology", industry: "Software", name: "ABC Inc. Common Stock" }];
   const l = parseListing({ data: { rows } }, 1)!.get("ABC")!;
   assert.equal(l.price, 1234.5);
   assert.ok(Math.abs(l.chg! - -0.0321) < 1e-12);
   assert.equal(l.vol, 1_200_000);
   assert.equal(l.cap, 12_345_678_901);
-  assert.equal(parseDay({ highPrice: "101", lowPrice: "99", priceChangePercent: "2.5" })!.change, 0.025);
 });
 
 test("cents against dollars: Kalshi's _dollars fields are prices between 0 and 1; Nasdaq's dividend is dollars a share", () => {

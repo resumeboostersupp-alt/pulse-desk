@@ -5,6 +5,7 @@
 import type { OutsideQuestion, OutsideRead } from "./types.ts";
 import { isMensGame } from "./college-hoops.ts";
 import { matchBeaQuestion } from "./bea-releases.ts";
+import { matchBinancePair } from "./binance.ts";
 import { matchBoxQuestion } from "./box-office.ts";
 import { matchBank } from "./central-banks.ts";
 import { matchChartQuestion } from "./charts.ts";
@@ -41,6 +42,11 @@ export const STOPPED_SOURCES: readonly StoppedSource[] = [
     id: "bea", host: "bea.gov", name: "Bureau of Economic Analysis", since: "2026-12-28",
     applies: (q) => matchBeaQuestion(q) != null,
     text: "The Bureau of Economic Analysis's own site is no longer read here: it asks programs to stay out. Where its figures or release dates are shown, they come from the copy the St. Louis Fed publishes (FRED).",
+  },
+  {
+    id: "binance-settling-price", host: "binance.vision", name: "Binance", since: "2026-12-28",
+    applies: (q) => matchBinancePair(q) != null,
+    text: "This question settles on Binance's own price, which is no longer read here: Binance refused this site's requests. A price from another exchange can differ from the one that settles it.",
   },
 ];
 

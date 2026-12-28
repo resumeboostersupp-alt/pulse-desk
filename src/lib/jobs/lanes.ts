@@ -46,7 +46,7 @@ export const READER_HOSTS: readonly string[] = [
   "api.exchange.coinbase.com", "api.govinfo.gov", "api.hyperliquid.xyz", "api.jolpi.ca", "api.manifold.markets",
   "api.nasdaq.com", "api.open-meteo.com", "api.open.fec.gov", "api.smarkets.com", "api.steampowered.com",
   "api.stlouisfed.org", "api.weather.gov", "api.worldbank.org",
-  "bitbo.io", "cdn.cboe.com", "clob.polymarket.com", "data-api.binance.vision", "data-api.ecb.europa.eu",
+  "bitbo.io", "cdn.cboe.com", "clob.polymarket.com", "data-api.ecb.europa.eu",
   "data-api.polymarket.com", "data.cdc.gov", "data.rcc-acis.org", "datasets-server.huggingface.co", "docs.grok.com",
   "earthquake.usgs.gov", "ec.europa.eu", "efts.sec.gov", "en.wikipedia.org", "ensemble-api.open-meteo.com",
   "football-data.co.uk", "gamma-api.polymarket.com", "gasprices.aaa.com", "home.treasury.gov", "huggingface.co",

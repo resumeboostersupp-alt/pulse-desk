@@ -442,7 +442,7 @@ export const PAGE_VIEWS: Partial<Record<Tab, TabViews>> = {
       { key: "sentiment", label: "Sentiment", hint: "What the experts and the media are saying about each name: scores, change, disagreement, coverage spikes", words: "sentiment experts media public analysts insiders options short news coverage disagree" },
       { key: "movers", label: "Big movers and mood", hint: "Coins ranked for a big move (the test did not pass), crypto mood, fund flows, Bitcoin this 15 minutes", words: "move big mood etf flows bitcoin fear greed" },
       { key: "dev", label: "Developers", hint: "Crypto developer activity at a glance", words: "github commits developer" },
-      { key: "coins", label: "Every coin", hint: "Every coin on Coinbase and Binance", words: "coinbase binance all coins" },
+      { key: "coins", label: "Every coin", hint: "Every coin on Coinbase", words: "coinbase all coins" },
       { key: "more", label: "Network and derivatives", hint: "More crypto readings: network, derivatives, the whole market", words: "funding open interest network stablecoins derivatives" },
     ],
     cards: { sentiment: "sentiment", signals: "sentiment", bigmove: "movers", mood: "movers", btc: "movers", glance: "dev", coins: "coins", sweep2: "more", more: "more" },
