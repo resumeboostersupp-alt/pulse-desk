@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "A basketball source that does not allow automated reading is no longer read",
+    changes: [
+      { kind: "data", text: "College basketball questions no longer show T-Rank's win chance, because its publisher asks programs not to read that file. The page says so where the figure used to be." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "Every stock idea we have tested, side by side: none can be said to beat SPY yet",
     changes: [
       { kind: "fix", text: "Every page that says how our stock BUY did against SPY now gives both figures: 0.26% behind in its test, and 0.48% behind over every session since December 2012." },
