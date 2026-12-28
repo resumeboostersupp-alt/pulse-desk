@@ -1,6 +1,7 @@
 # algo10: looking back at rounds 1 to 9 of the learning engine (2026-12-28)
 
-Not advice. No shown chance, test version, register entry or stored record changes in this round. The register stays at 664.
+Not advice. No shown chance, test version, register entry or stored record changes in this round. This round adds no
+register entry (664 on this branch, 667 in the combined release that carries algo9).
 
 ## The answer
 
