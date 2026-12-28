@@ -103,7 +103,7 @@ export const FEED_RULES: readonly FeedRule[] = [
   w("nass-qs:prices", 24 * HOUR, "nass", ["quickstats.nass.usda.gov"], "feeds", "read by the nass quick stats step"),
   w("nass-qs:stocks", 72 * HOUR, "nass", ["quickstats.nass.usda.gov"], "feeds", "read by the nass quick stats step"),
   w("nass-qs:herds", 24 * HOUR, "nass", ["quickstats.nass.usda.gov"], "feeds", "read by the nass quick stats step"),
-  w("feed:econ-calendar", 12 * HOUR, "econ calendar", ["apps.bea.gov", "www.census.gov"]),
+  w("feed:econ-calendar", 12 * HOUR, "econ calendar", ["www.census.gov"]),
   // tabs30 (2026-12-22, owner: "We must ensure no staleness"): the Macro tab's outside sections (macro-extra.server.ts),
   // read by the collector, never by a page view. Before, only a visit asked, so a night with no visit left every one of
   // them 7 hours old. Cadence = the section's FRESH_MS. AAA's gas page is refused for good and has no rule.
@@ -111,14 +111,14 @@ export const FEED_RULES: readonly FeedRule[] = [
   w("macro-extra:bls", 6 * HOUR, "macro extra", ["api.bls.gov"]),
   w("macro-extra:claims", 3 * HOUR, "macro extra", ["oui.doleta.gov", "api.stlouisfed.org"]),
   w("macro-extra:yields", 30 * MIN, "macro extra", ["home.treasury.gov"]),
-  w("macro-extra:banks", 30 * MIN, "macro extra", ["www.bankofcanada.ca", "data-api.ecb.europa.eu", "www.bankofengland.co.uk"]),
+  w("macro-extra:banks", 30 * MIN, "macro extra", ["data-api.ecb.europa.eu", "www.bankofengland.co.uk"]),
   w("macro-extra:boe", 30 * MIN, "macro extra", ["www.bankofengland.co.uk"]),
   w("macro-extra:mortgage", 30 * MIN, "macro extra", ["www.freddiemac.com"]),
   w("macro-extra:tsa", 30 * MIN, "macro extra", ["www.tsa.gov"]),
   w("macro-extra:eia", 3 * HOUR, "macro extra", ["api.eia.gov"]),
   w("macro-extra:stocks", 6 * HOUR, "macro extra", ["api.eia.gov"]),
   w("macro-extra:auctions", 2 * HOUR, "macro extra", ["api.fiscaldata.treasury.gov"]),
-  w("macro-extra:releases", 6 * HOUR, "macro extra", ["apps.bea.gov"]),
+  // macro-extra:releases has no rule: its only source, BEA, was stopped by the owner on 2026-12-28 (src21).
   v("macro-extra:energyFred", 3 * HOUR, "FRED's copy of EIA's prices, read by the macro extra job only while EIA's own are not fresh"),
   // fresh1 (2026-12-14): every half hour (was 2 hours): the futures move all day; 7 requests a read (6 Yahoo, 1 NY Fed).
   w("feed:fed-path", 30 * MIN, "fed path", [...YAHOO, "markets.newyorkfed.org"]),
@@ -269,7 +269,7 @@ export const FEED_RULES: readonly FeedRule[] = [
   w("feed:polymarket-big-trades", 15 * MIN, "polymarket big trades", PM, "bets"),
   // sentiment6: the News tab board (its keyless readers; the keyed searches stay with the page view) and the five largest
   // coins' tapes are kept by the collector, so a page view needs no request and the copy is judged by its cadence.
-  w("feed:news-board", 30 * MIN, "news board", ["feeds.bbci.co.uk", "hn.algolia.com", "search.cnbc.com", "www.bing.com"]),
+  w("feed:news-board", 30 * MIN, "news board", ["feeds.bbci.co.uk", "hn.algolia.com", "www.bing.com"]),
   ...WARM_TAPE_COINS.map((c) => w(`feed:coin-tape:${c}`, MIN, "coin tapes", ["api.exchange.coinbase.com"], "feeds", "a largest coin's tape: kept by the collector every half hour; its page still reads through after a minute")),
   // ---- on view: per symbol, or the page's own question
   v("feed:coin-tape:", MIN, "one coin's trade tape, read when its page is open", true),

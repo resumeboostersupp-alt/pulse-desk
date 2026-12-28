@@ -4,6 +4,10 @@
 // questions where the figure used to stand. Pure: no request is made here.
 import type { OutsideQuestion, OutsideRead } from "./types.ts";
 import { isMensGame } from "./college-hoops.ts";
+import { matchBeaQuestion } from "./bea-releases.ts";
+import { matchBoxQuestion } from "./box-office.ts";
+import { matchBank } from "./central-banks.ts";
+import { matchChartQuestion } from "./charts.ts";
 
 export type StoppedSource = { /** OutsideRead.id of its old reads. */ id: string; host: string; name: string; since: string; applies: (q: OutsideQuestion) => boolean; text: string };
 
@@ -15,6 +19,27 @@ export const STOPPED_SOURCES: readonly StoppedSource[] = [
     since: "2026-12-28",
     applies: isMensGame,
     text: "T-Rank, a college basketball rating, is no longer read here: its publisher asks programs not to read the file its win chances came from.",
+  },
+  // src21: stopped by the owner on 2026-12-28.
+  {
+    id: "boxofficemojo", host: "boxofficemojo.com", name: "Box Office Mojo", since: "2026-12-28",
+    applies: (q) => matchBoxQuestion(q) != null,
+    text: "Box office totals from Box Office Mojo are no longer read here: its terms do not allow automated reading.",
+  },
+  {
+    id: "billboard", host: "billboard.com", name: "Billboard", since: "2026-12-28",
+    applies: (q) => { const c = matchChartQuestion(q)?.chart; return c === "hot-100" || c === "billboard-200"; },
+    text: "Billboard's charts are no longer read here: its terms do not allow tools that collect or analyse them.",
+  },
+  {
+    id: "bank-of-canada", host: "bankofcanada.ca", name: "Bank of Canada", since: "2026-12-28",
+    applies: (q) => matchBank(q)?.bank === "boc",
+    text: "The Bank of Canada's rate history is no longer read here: its terms page refused our check, so we could not confirm that automated reading is allowed.",
+  },
+  {
+    id: "bea", host: "bea.gov", name: "Bureau of Economic Analysis", since: "2026-12-28",
+    applies: (q) => matchBeaQuestion(q) != null,
+    text: "Figures and release dates from the Bureau of Economic Analysis are no longer read here: the site they came from asks programs to stay out.",
   },
 ];
 
