@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "Binance is no longer read, and the college basketball check explains itself",
+    changes: [
+      { kind: "fix", text: "Our check of the college basketball source now says why a game is left out, and it runs once a day even if started twice. No college basketball chance is shown yet." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "Allowed replacements for three of the seven stopped sources are built and wait for their check",
     changes: [
       { kind: "data", text: "Allowed sources are built for three of the seven we stopped: the St. Louis Fed for economic report dates, the Bank for International Settlements for Canada's policy rate, and GovInfo for Federal Register notices. Each stays off until its first read has been checked. We found no allowed source for the CNBC, CBS Sports, Box Office Mojo or Billboard data." },
