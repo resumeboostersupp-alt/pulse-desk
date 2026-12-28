@@ -42,7 +42,7 @@ range, over overnight 0.0097. This is interpolated, not measured.
 
 **The rule said no.** Four conditions were fixed before the run. Three hold. The fourth, 1,500 scored station-days, does not: 714
 were left out because the 12Z file was stamped after 08:00 at the station. Boston, Washington and Miami kept 121 days each, against
-about 350 at the others, and by the counts none after June. The entry says the conditions do not change after the first run, so no
+about 350 at the others, and by the counts at most two of them after June. The entry says the conditions do not change after the first run, so no
 forward version was registered or built. The shortfall says nothing against the idea; it says 08:00 is too early in the east.
 
 **Against the expected answer:** the misses came out larger than expected (morning 1.96 F, expected 1.3 to 1.7) and both gains are just
