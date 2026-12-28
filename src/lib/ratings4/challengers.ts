@@ -8,6 +8,7 @@
 // costs; per session the cell's mean excess minus all BUYs' mean; Newey-West t with lag 19; pass at 60 graded sessions,
 // mean above 0, t 2.0 or more, and the cell keeping at least 80% of the BUYs on average.
 import { SESSIONS_NEEDED } from "../closes-daily.ts";
+import { normCdf } from "../harness.ts";
 import { neweyWest } from "../learn/wl-model.ts";
 
 export const CHALLENGER_ID = "2026-12-22-ratings4-buy-challengers-forward";
@@ -56,4 +57,15 @@ export function cellReport(cell: Cell, sessions: ReadonlyArray<{ diff: number; k
   const t = nw && Number.isFinite(nw.t) ? nw.t : null;
   const verdict = !due ? "not judged yet" : n < BAR.voidUnder ? "void" : nw && nw.mean > 0 && t != null && t >= BAR.minT && (keptShare ?? 0) >= BAR.minKept ? "passes" : "does not pass";
   return { cell, graded: n, meanDiff: nw ? nw.mean : null, t, keptShare, verdict };
+}
+
+/**
+ * algo12: the entry's "Two cells: Holm over the two", which no code applied. It gives no level or side, so the stricter
+ * reading is taken: 0.05, two-sided. A cell not due, void or without a t counts as p = 1.
+ */
+export function bothCells(avoid: CellReport, abstain: CellReport): { avoid: CellReport; abstain: CellReport } {
+  const p = (r: CellReport) => (r.t == null || r.verdict === "not judged yet" || r.verdict === "void" ? 1 : 2 * (1 - normCdf(Math.abs(r.t))));
+  const [a, b] = [p(avoid), p(abstain)], low = Math.min(a, b) <= 0.025;
+  const word = (r: CellReport, mine: number, other: number): CellReport => (r.verdict === "passes" && !(low && (mine <= other || mine <= 0.05)) ? { ...r, verdict: "does not pass" } : r);
+  return { avoid: word(avoid, a, b), abstain: word(abstain, b, a) };
 }

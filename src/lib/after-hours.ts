@@ -623,7 +623,8 @@ export function direction(a: Pick<ArmStat, "e" | "firstHalf" | "secondHalf" | "m
 
 /** The registered pass rule over the ten arms; placeboShare[i] is the share of placebo draws arm i passed. */
 export function verdicts(stats: readonly ArmStat[], placeboShare: ReadonlyArray<number | null>): Array<ArmStat & { bhP: number | null; verdict: ArmVerdict; placeboShare: number | null }> {
-  const adj = bh(stats.map((a) => a.p));
+  // algo12: the correction is across all ten arms; one with no p yet counts as 1 (it was left out, a softer bar).
+  const across = bh(stats.map((a) => a.p ?? 1)), adj = across.map((p, i) => (stats[i].p == null ? null : p));
   return stats.map((a, i) => {
     let verdict: ArmVerdict;
     if (a.months < MIN_MONTHS || a.members < MIN_MEMBERS) verdict = "too few to tell";

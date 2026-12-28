@@ -426,14 +426,27 @@ export type ConfluenceTally = {
   size: ArmTally;
   up: ArmTally;
   down: ArmTally;
-  status: "filling in" | "ready to judge";
+  status: "filling in" | "judged" | "too few to tell";
+  /** Once judged: each cell's word by the entry (algo12: the code stopped at "ready to judge" and gave none). */
+  cells?: Record<"size" | "up" | "down", "passed" | "did not pass" | "too few to tell">;
   line: string;
 };
 
 export type NwT = (xs: readonly number[], lag: number) => { t: number | null; mean: number | null };
 
-/** The running tally. `nw` is harness.neweyWestT (handed in so this file imports nothing). Decides nothing: the entry is judged once, by its rule. */
-export function tallyOf(days: readonly DayOutcome[], written: number, nw: NwT, today: string): ConfluenceTally {
+/** The entry's rule at its one judging: above 0 with t of 2 overall and in each half, then Benjamini-Hochberg at 0.10 across the three cells (a cell with too few counts as p = 1). `pOf` is the one-sided p of a t. */
+export function judgeConfluence(t: Pick<ConfluenceTally, "size" | "up" | "down">, pOf: (t: number) => number): NonNullable<ConfluenceTally["cells"]> {
+  const ids = ["size", "up", "down"] as const, few = (k: (typeof ids)[number]) => t[k].sessions < EVIDENCE_RULE.minSessions;
+  const ps = ids.map((k) => ({ k, p: few(k) || t[k].t == null ? 1 : pOf(t[k].t as number) })).sort((a, b) => a.p - b.p);
+  let keep = 0;
+  ps.forEach((x, i) => { if (x.p <= ((i + 1) / ids.length) * 0.1) keep = i + 1; });
+  const through = new Set(ps.slice(0, keep).map((x) => x.k));
+  const word = (k: (typeof ids)[number]) => few(k) ? "too few to tell" : (t[k].mean ?? 0) > 0 && [t[k].t, t[k].tFirst, t[k].tSecond].every((x) => (x ?? 0) >= 2) && through.has(k) ? "passed" : "did not pass";
+  return { size: word("size"), up: word("up"), down: word("down") };
+}
+
+/** The running tally, and at the entry's count or last day its verdict. `nw` and `pOf` are harness figures (handed in so this file imports nothing). */
+export function tallyOf(days: readonly DayOutcome[], written: number, nw: NwT, today: string, pOf: (t: number) => number = () => 1): ConfluenceTally {
   const R = EVIDENCE_RULE;
   const sorted = [...days].sort((a, b) => a.day.localeCompare(b.day));
   const arm = (xs: number[]): ArmTally => {
@@ -444,9 +457,11 @@ export function tallyOf(days: readonly DayOutcome[], written: number, nw: NwT, t
   const size = arm(sorted.filter((d) => d.big.n >= R.minGroup && d.quiet.n >= R.minQuiet && d.big.mean != null && d.quiet.mean != null).map((d) => d.big.mean! - d.quiet.mean!));
   const up = arm(sorted.filter((d) => d.up.n >= R.minGroup && d.up.mean != null && d.avgRet != null).map((d) => d.up.mean! - d.avgRet! - R.cost));
   const down = arm(sorted.filter((d) => d.down.n >= R.minGroup && d.down.mean != null && d.avgRet != null).map((d) => d.avgRet! - d.down.mean!));
+  const ended = today >= R.endDay && size.sessions < R.minSessions;
   const ready = size.sessions >= R.judgeAt || (today >= R.endDay && size.sessions >= R.minSessions);
+  const cells = ready ? judgeConfluence({ size, up, down }, pOf) : null;
   const line = `${sorted.length} of ${written} written sessions graded; counted so far: size ${size.sessions}, agree-up ${up.sessions}, agree-down ${down.sessions} (judged at ${R.judgeAt} counted sessions, or on ${R.endDay} with at least ${R.minSessions}).`;
-  return { registerId: CONFLUENCE_ID, graded: sorted.length, written, firstDay: sorted[0]?.day ?? null, lastDay: sorted[sorted.length - 1]?.day ?? null, size, up, down, status: ready ? "ready to judge" : "filling in", line };
+  return { registerId: CONFLUENCE_ID, graded: sorted.length, written, firstDay: sorted[0]?.day ?? null, lastDay: sorted[sorted.length - 1]?.day ?? null, size, up, down, status: ready ? "judged" : ended ? "too few to tell" : "filling in", ...(cells ? { cells } : {}), line: cells ? `Judged once: size ${cells.size}, agree-up ${cells.up}, agree-down ${cells.down}. ${line}` : ended ? `Too few to tell. ${line}` : line };
 }
 
 export const CONTEXT_LABEL = "Context: agreement between families is not yet tested";

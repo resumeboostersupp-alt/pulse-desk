@@ -11,6 +11,7 @@ import { algo7Looks, readLooks, type Counts, type LookOpts } from "../algo7/look
 import { algo8Looks } from "../algo8/looks.server.ts";
 import { algo9Looks } from "../algo9/looks.server.ts";
 import { algo12Judges } from "../algo12/judges.server.ts";
+import { uncalledJudges } from "../algo12/uncalled.server.ts";
 import { designOf } from "../bp7/sequential.ts";
 import { eightJudges } from "./eight.server.ts";
 import { olderJudges, type OlderDeps } from "./older.server.ts";
@@ -23,7 +24,7 @@ export type AnyLook = { registerId: string; part?: string; counts: Counts; gate:
 export async function algo11Looks(sql: Sql, now: number = Date.now(), opts: LookOpts & OlderDeps & { withinDays?: number } = {}) {
   const eight = eightJudges(sql, now), until = opts.withinDays == null ? "9" : new Date(now + opts.withinDays * 86_400_000).toISOString().slice(0, 10);
   const { today, entries } = await readLooks(sql, eight.looks.filter((l) => designOf(l.entry).checkpoints[0].date <= until), now, opts);
-  const judged = await readOnce(sql, [...eight.once, ...olderJudges(sql, now, opts), ...algo12Judges(sql, now)].filter((e) => e.date <= until || e.early), now, opts);
+  const judged = await readOnce(sql, [...eight.once, ...olderJudges(sql, now, opts), ...algo12Judges(sql, now), ...uncalledJudges(sql, now)].filter((e) => e.date <= until || e.early), now, opts);
   return { ok: true, dry: opts.dry === true, today, entries: [...entries, ...judged] as Array<(typeof entries)[number] | (typeof judged)[number]>, note: NOTE };
 }
 

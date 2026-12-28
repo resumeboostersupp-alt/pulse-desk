@@ -4,6 +4,7 @@
 // kv "catalyst-window-forward" { rows, days } . A session is written once, after its close, before any outcome exists;
 // a row is changed afterwards only to add its outcome.
 import type { Sql } from "./db.ts";
+import { keepVerdict } from "./algo12/kept.server.ts";
 import type { CompanyRecord } from "./catalysts.ts";
 import { entryExit, rowsFor, windowTally, WINDOW_RULE, type Named, type WindowRow, type WindowTally } from "./catalyst-window.ts";
 import { addDays, lastClosedSession, newYorkNow } from "./nyse-calendar.ts";
@@ -94,5 +95,5 @@ export async function gradeCatalystWindow(sql: Sql, now = Date.now()): Promise<s
 
 export async function loadCatalystWindowTally(sql: Sql, now = Date.now()): Promise<WindowTally | null> {
   const store = await kvGet<Store>(sql, FORWARD_KEY);
-  return store ? windowTally(store.rows, newYorkNow(now).day) : null;
+  return store ? keepVerdict(sql, WINDOW_RULE.registerId, windowTally(store.rows, newYorkNow(now).day), (x) => x.status !== "collecting") : null;
 }

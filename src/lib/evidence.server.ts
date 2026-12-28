@@ -13,7 +13,8 @@
 // "stocks", slot = the session; on conflict do nothing: a row is never edited except to record its outcome),
 // (2) grades records whose outcome close is stored, (3) keeps the running tally in kv "confluence-tally".
 import { fundWords, CONFLUENCE_ID, CONFLUENCE_KIND, CONFLUENCE_TALLY_KEY, EVIDENCE_RULE, FAMILIES, FAMILY_IDS, catalystFamily, confluenceOf, gradeDay, growthBeside, growthFamily, type GrowthCardSays, headline, insidersFamily, newsFamily, ownSigma, packLeans, positioningFamily, priceFamily, tallyOf, unpackLeans, whatWouldChange, type Confluence, type ConfluenceTally, type DayDetail, type DayOutcome, type FamilyMeta, type FamilyReading, type GrowthIn, type InsidersIn, type NewsIn, type PositioningIn, type PriceIn, type RecRow, type StockOutcome } from "./evidence.ts";
-import { neweyWestT } from "./harness.ts";
+import { neweyWestT, normCdf } from "./harness.ts";
+import { keepVerdict } from "./algo12/kept.server.ts";
 import { lastClosedSession, nextSession } from "./nyse-calendar.ts";
 import { mediaFactor, rankDay, type DayRank, type MediaRecord } from "./sentiment.ts";
 import { insiderTotals, type Form4Doc, type Form4Filing } from "./outside/sec-form4.ts";
@@ -343,7 +344,11 @@ export async function gradeConfluence(sql: Sql, now = Date.now()): Promise<strin
     const entryDay = nextSession(rec.slot);
     const outDay = sessionsAfter(entryDay, R.horizon);
     const have = await sql<{ n: number }>`select count(*)::int as n from closes_daily where day = ${outDay}::date`;
-    if ((have[0]?.n ?? 0) < R.minQuiet) {
+    // algo12: "after the outcome session's closes are stored" is the session's list, not its first 30 names: nine in ten of
+    // the entry session's count, or a week on whatever there is.
+    const [entered] = await sql<{ n: number }>`select count(*)::int as n from closes_daily where day = ${entryDay}::date`;
+    const late = now - Date.parse(`${outDay}T00:00:00Z`) > 7 * 86_400_000;
+    if ((have[0]?.n ?? 0) < Math.max(R.minQuiet, late ? 0 : 0.9 * (entered?.n ?? 0))) {
       waiting++;
       continue;
     }
@@ -380,7 +385,9 @@ export async function gradeConfluence(sql: Sql, now = Date.now()): Promise<strin
   }
   const all = await sql<{ outcome: unknown }>`select outcome from estimates where kind = ${CONFLUENCE_KIND} and subject = 'stocks' and graded_at is not null and outcome is not null`;
   const written = await sql<{ n: number }>`select count(*)::int as n from estimates where kind = ${CONFLUENCE_KIND} and subject = 'stocks'`;
-  const tally = tallyOf(all.map((r) => asJson<DayOutcome>(r.outcome)), written[0]?.n ?? 0, (xs, lag) => { const r = neweyWestT(xs, lag); return { t: r.t, mean: xs.length ? r.mean : null }; }, new Date(now).toISOString().slice(0, 10));
+  const fresh = tallyOf(all.map((r) => asJson<DayOutcome>(r.outcome)), written[0]?.n ?? 0, (xs, lag) => { const r = neweyWestT(xs, lag); return { t: r.t, mean: xs.length ? r.mean : null }; }, new Date(now).toISOString().slice(0, 10), (t) => 1 - normCdf(t));
+  // algo12: judged once; the first verdict stands.
+  const tally = await keepVerdict(sql, CONFLUENCE_ID, fresh, (x) => x.status !== "filling in");
   await sql`insert into kv (key, value, at) values (${CONFLUENCE_TALLY_KEY}, ${JSON.stringify(tally)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
   return `confluence graded ${graded}${waiting ? `, ${waiting} waiting for closes` : ""}; ${tally.line}`;
 }

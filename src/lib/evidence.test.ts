@@ -6,11 +6,11 @@ import { closeAfter } from "./test-pglite.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CONFLUENCE_ID, CONFLUENCE_KIND, CONTEXT_LABEL, CONTEXT_LINE, EVIDENCE_RULE, FAMILIES, FAMILY_IDS, catalystFamily, confluenceOf, gradeDay, growthFamily, growthWords, headline, insidersFamily, isActive, newsFamily, ownSigma, packLeans, positioningFamily, priceFamily, tallyOf, unpackLeans, whatWouldChange, type DayOutcome, type Lean } from "./evidence.ts";
+import { CONFLUENCE_ID, CONFLUENCE_KIND, CONTEXT_LABEL, CONTEXT_LINE, EVIDENCE_RULE, FAMILIES, FAMILY_IDS, catalystFamily, confluenceOf, gradeDay, growthFamily, growthWords, headline, insidersFamily, isActive, judgeConfluence, newsFamily, ownSigma, packLeans, positioningFamily, priceFamily, tallyOf, unpackLeans, whatWouldChange, type DayOutcome, type Lean } from "./evidence.ts";
 import { earningsAhead, evidenceCounts, evidenceFor, gradeConfluence, readTally, runConfluence, sessionsAfter, writeConfluenceDay } from "./evidence.server.ts";
 import { verdictWords } from "./revgrowth-card.ts";
 import { LEDGER, verdictFor, type RegisterEntry } from "./test-ledger.ts";
-import { neweyWestT } from "./harness.ts";
+import { neweyWestT, normCdf } from "./harness.ts";
 import { nextSession, previousSession } from "./nyse-calendar.ts";
 import { SIGNALS_REGISTRY, SIZE_PASS_CHIP, signalVerdict } from "./signals/registry.ts";
 import { edgeLedger } from "./edge-ledger-results.ts";
@@ -168,7 +168,11 @@ test("gradeDay and the tally: groups by the registered count; nothing is ready b
   const t = tallyOf(Array.from({ length: 20 }, (_, i) => mk(i)), 25, nw, "2027-02-01");
   assert.deepEqual([t.graded, t.written, t.size.sessions, t.up.sessions, t.down.sessions, t.status], [20, 25, 20, 10, 0, "filling in"]);
   assert.ok(Math.abs(t.size.mean! - 0.495) < 1e-9 && Math.abs(t.up.mean! - (0.03 - 0.01 - EVIDENCE_RULE.cost)) < 1e-12);
-  assert.equal(tallyOf(Array.from({ length: 20 }, (_, i) => mk(i)), 25, nw, "2028-01-01").status, "filling in", "past the end day with under the minimum is still not judged here");
+  assert.equal(tallyOf(Array.from({ length: 20 }, (_, i) => mk(i)), 25, nw, "2028-01-01").status, "too few to tell", "past the end day with under the minimum the entry says too few to tell");
+  // algo12: at the end day with enough sessions each cell gets its own word; one with under 60 is too few on its own.
+  const arm = (t: number, sessions = 120) => ({ sessions, mean: 0.1, t, tFirst: t, tSecond: t }), pOf = (t: number) => 1 - normCdf(t);
+  assert.deepEqual(judgeConfluence({ size: arm(4), up: arm(1), down: arm(5, 59) }, pOf), { size: "passed", up: "did not pass", down: "too few to tell" });
+  assert.equal(judgeConfluence({ size: { ...arm(4), tSecond: 1.9 }, up: arm(1), down: arm(1) }, pOf).size, "did not pass");
   const few = tallyOf([{ ...mk(0), big: { n: 4, mean: 9 } }], 1, nw, "2027-02-01");
   assert.equal(few.size.sessions, 0, "a session with under 5 active stocks does not count");
 });

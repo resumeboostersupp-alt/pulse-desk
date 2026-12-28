@@ -177,7 +177,11 @@ export async function writeLadderMarks(sql: Pick<Sql, "query">, now = Date.now()
   return `${written} ladder marks for ${day}`;
 }
 
-/** Forward units of one rung: each event once, at its first mark with that rung's figure, graded from bet_results. Pure. */
+/**
+ * Forward units of one rung: each event once, at its first mark with that rung's figure, graded from bet_results. algo12: that
+ * first mark is the event's one unit whether or not it can be graded, so `marks` must hold the unsettled ones too; before, an
+ * event whose first mark had no answer or a price near 0 or 1 was graded at a later mark instead. Pure.
+ */
 export function forwardUnits(marks: ReadonlyArray<Record<string, unknown>>, results: ReadonlyMap<string, boolean>, rung: "a" | "c", settledBy: string): Unit[] {
   const col = rung === "a" ? "view_chance" : "base_chance";
   const seen = new Set<string>();
@@ -186,13 +190,20 @@ export function forwardUnits(marks: ReadonlyArray<Record<string, unknown>>, resu
     const k = `${m.venue}|${m.event_id}`;
     const chance = num(m[col]);
     const price = num(m.price);
-    if (seen.has(k) || chance == null || price == null || price <= 0.02 || price >= 0.98) continue;
+    if (seen.has(k) || chance == null) continue;
+    seen.add(k);
+    if (price == null || price <= 0.02 || price >= 0.98) continue;
     const y = results.get(`${m.venue}|${m.outcome_id}`);
     if (y == null || String(m.settled_at ?? "").slice(0, 10) > settledBy) continue;
-    seen.add(k);
     out.push({ family: (FAMILIES as readonly string[]).includes(String(m.family)) ? (m.family as Family) : "other", question: k, day: String(m.day).slice(0, 10), market: price, rung: chance, y: y ? 1 : 0 });
   }
   return out;
+}
+
+/** The entry's 18 cells, two p values each, corrected together with the rest of the register. */
+export function scoreForward(a: readonly Unit[], c: readonly Unit[], others: readonly number[]) {
+  const ps = (units: readonly Unit[]) => scoreCells(units, []).flatMap((x) => [x.pMatch ?? 1, x.pBeat ?? 1]);
+  return { a: scoreCells(a, [...others, ...ps(c)]), c: scoreCells(c, [...others, ...ps(a)]) };
 }
 
 /** Read only: the forward record's size; from its judge date, the registered grade, printed for the integrator to store. */
@@ -201,12 +212,12 @@ export async function readForward(sql: Sql, now = Date.now()): Promise<Record<st
   const [count] = (await sql.query(`select count(*)::int as marks, count(distinct (venue, event_id))::int as events, min(day)::text as first, max(day)::text as last from bet_ladder_marks where version = $1`, [LADDER_VERSION]).catch(() => [{ marks: 0 }])) as Array<Record<string, unknown>>;
   const base = { ok: true, registerId: LADDER_IDS.forward, judgeOn: FORWARD.judgeOn, lastOn: FORWARD.lastOn, record: count };
   if (today < FORWARD.judgeOn) return { ...base, grade: null, note: `not judged before ${FORWARD.judgeOn}` };
-  const marks = (await sql.query(`select m.*, to_char(r.checked_at at time zone 'UTC', 'YYYY-MM-DD') as settled_at, r.yes from bet_ladder_marks m join bet_results r on r.venue = m.venue and r.id = m.outcome_id where m.version = $1 and r.yes is not null`, [LADDER_VERSION])) as Array<Record<string, unknown>>;
-  const results = new Map(marks.map((m) => [`${m.venue}|${m.outcome_id}`, m.yes === true]));
-  const { m6RegisterFdr } = await import("../m6-register-fdr-results.ts");
-  const others = Array.from({ length: m6RegisterFdr.m }, (_, i) => (i < m6RegisterFdr.bhSurvivors.length ? 0 : 1));
-  const settledBy = today;
-  return { ...base, grade: { a: scoreCells(forwardUnits(marks, results, "a", settledBy), others), c: scoreCells(forwardUnits(marks, results, "c", settledBy), others) }, note: "printed only: the integrator stores it once, in the results file" };
+  const marks = (await sql.query(`select m.*, to_char(r.checked_at at time zone 'UTC', 'YYYY-MM-DD') as settled_at, r.yes from bet_ladder_marks m left join bet_results r on r.venue = m.venue and r.id = m.outcome_id where m.version = $1`, [LADDER_VERSION])) as Array<Record<string, unknown>>;
+  const results = new Map(marks.filter((m) => m.yes != null).map((m) => [`${m.venue}|${m.outcome_id}`, m.yes === true]));
+  // The register as it stands on the judge date (outside3/family.ts), and the entry's 18 cells as one family: each rung's p
+  // values count against the other's.
+  const { registerOthers } = await import("../outside3/record.server.ts");
+  return { ...base, grade: scoreForward(forwardUnits(marks, results, "a", today), forwardUnits(marks, results, "c", today), await registerOthers()), note: "printed only: the integrator stores it once, in the results file" };
 }
 
 /** Read only (the dry run of the base rates): the table's size and a few classes, worked out now without keeping it. */

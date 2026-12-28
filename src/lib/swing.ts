@@ -380,7 +380,8 @@ export function tallyOf(records: ReadonlyArray<{ rec: SwingDay; out: SwingOutcom
     };
   });
   const judged = today >= JUDGE_DAY || rows.every((r) => r.tally.graded >= JUDGE_TRADES);
-  const adj = bh(rows.map((r) => (r.nw.t == null ? 1 : 1 - normCdf(r.nw.t))));
+  // algo12: a family that is not yet due counts as p = 1, not at its running figure.
+  const adj = bh(rows.map((r) => (r.nw.t == null || !(today >= JUDGE_DAY || r.tally.graded >= JUDGE_TRADES) ? 1 : 1 - normCdf(r.nw.t))));
   for (const [k, r] of rows.entries()) {
     const due = today >= JUDGE_DAY || r.tally.graded >= JUDGE_TRADES;
     if (!due) continue;

@@ -154,7 +154,7 @@ export function forwardTally(rows: ReadonlyArray<{ detail: ForwardDetail; outcom
   // the counts were first reached (or up to the deadline), so rows graded later cannot move a verdict already reached.
   const cut = judgeCut(allGraded.map((r) => ({ day: r.outcome.gradedOn, month: r.detail.base != null && r.detail.persist != null ? r.outcome.gradedOn.slice(0, 7) : null })), JUDGE_BY);
   const graded = allGraded.filter((r) => r.outcome.gradedOn <= cut);
-  const tooFew = today > JUDGE_BY;
+  const tooFew = today >= JUDGE_BY;
   const noReport = rows.filter((r) => r.outcome && "noReport" in r.outcome).length;
   const notForward = rows.filter((r) => r.outcome && "notForward" in r.outcome).length;
   const noYearAgo = rows.filter((r) => r.outcome && "noYearAgo" in r.outcome).length;

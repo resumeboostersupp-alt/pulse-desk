@@ -16,6 +16,7 @@
 // reached from the machine this was built on (2026-12-06: TCP connect to port 21 failed), and the site's host cannot
 // speak FTP through fetch, so no borrow reader exists. No other lender is tried.
 import type { Sql } from "./db.ts";
+import { keepVerdict } from "./algo12/kept.server.ts";
 import { nextSession, previousSession, sessionCloseMs } from "./nyse-calendar.ts";
 import { nyTallyDay } from "./squeeze-day.ts";
 import { sessionsAway } from "./catalysts.ts";
@@ -706,7 +707,8 @@ export async function refreshV3Tally(sql: Sql, now: Date): Promise<V3Tally> {
     const o = r.outcome == null ? null : asJson<V3Outcome & { noPrice?: boolean }>(r.outcome);
     return { rec: asJson<V3Day>(r.detail), out: o && !o.noPrice ? o : null };
   });
-  const tally = v3Tally(days, nyTallyDay(now));
+  const fresh = v3Tally(days, nyTallyDay(now));
+  const tally = await keepVerdict(sql, fresh.registerId, fresh, (x) => x.verdict !== "COLLECTING");
   await kvSet(sql, V3_TALLY_KEY, tally);
   return tally;
 }
@@ -717,7 +719,8 @@ export async function refreshV2Tally(sql: Sql, now: Date): Promise<V2Tally> {
     const o = r.outcome == null ? null : asJson<V2Outcome & { noPrice?: boolean }>(r.outcome);
     return { rec: asJson<V2Day>(r.detail), out: o && !o.noPrice ? o : null };
   });
-  const tally = v2Tally(days, nyTallyDay(now));
+  const fresh = v2Tally(days, nyTallyDay(now));
+  const tally = await keepVerdict(sql, fresh.registerId, fresh, (x) => x.verdict !== "COLLECTING");
   await kvSet(sql, V2_TALLY_KEY, tally);
   return tally;
 }
@@ -728,7 +731,8 @@ export async function refreshTally(sql: Sql, now: Date): Promise<WatchTally> {
     const o = r.outcome == null ? null : asJson<WatchOutcome & { noPrice?: boolean }>(r.outcome);
     return { rec: asJson<WatchDay>(r.detail), out: o && !o.noPrice ? o : null };
   });
-  const tally = watchTally(days, nyTallyDay(now));
+  const fresh = watchTally(days, nyTallyDay(now));
+  const tally = await keepVerdict(sql, fresh.registerId, fresh, (x) => x.verdict !== "COLLECTING");
   await kvSet(sql, TALLY_KEY, tally);
   return tally;
 }

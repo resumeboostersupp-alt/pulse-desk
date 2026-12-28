@@ -547,12 +547,13 @@ export function v2Tally(days: ReadonlyArray<{ rec: V2Day; out: V2Outcome | null 
         if (judge(xs).pass) passed++;
       }
     }
-    if (withPlacebo && passed / V2FWD.placeboDraws > V2FWD.placeboVoid) {
-      verdict = "VOID";
-      note = `Void: ${passed} of ${V2FWD.placeboDraws} placebo draws passed.`;
-    } else if (!barMet) {
+    // algo12: too few comes first, as the entry words its end date.
+    if (!barMet) {
       verdict = "TOO FEW TO TELL";
       note = `Too few to tell on ${V2FWD.endDay}: ${series.length} counted sessions.`;
+    } else if (withPlacebo && passed / V2FWD.placeboDraws > V2FWD.placeboVoid) {
+      verdict = "VOID";
+      note = `Void: ${passed} of ${V2FWD.placeboDraws} placebo draws passed.`;
     } else {
       verdict = judged.pass ? "PASS" : "NO EDGE";
       note = judged.pass ? "Passed forward: v2's +10%-in-5-sessions chances scored better (lower Brier) than v1's on the same stocks." : "No edge: v2's +10%-in-5-sessions chances did not beat v1's by the registered margin.";

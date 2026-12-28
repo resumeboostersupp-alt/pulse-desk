@@ -65,7 +65,8 @@ export function gradeCardDay(day: string, rows: readonly CardRow[], out: Readonl
     const v = xs.filter((x): x is number => x != null);
     return { up5: v.filter((x) => x >= CLUSTER_TEST.jump[5]).length, dn5: v.filter((x) => x <= -CLUSTER_TEST.jump[5]).length, n5: v.length };
   };
-  const arm = (list: typeof got) => ({ n: list.length, r20: m(list.map((x) => x.o.r20)), rvIv: m(list.map((x) => (x.o.rv20 != null && x.r.iv != null && x.r.iv > 0 ? x.o.rv20 / x.r.iv : null))) });
+  // algo12: the minimum is of stocks WITH the outcome; one without a close was counted towards it.
+  const arm = (list: typeof got) => ({ n: list.filter((x) => x.o.r20 != null).length, r20: m(list.map((x) => x.o.r20)), rvIv: m(list.map((x) => (x.o.rv20 != null && x.r.iv != null && x.r.iv > 0 ? x.o.rv20 / x.r.iv : null))) });
   const hi = got.filter((x) => x.r.ivr != null && x.r.ivr >= T.ivHigh);
   const lo = got.filter((x) => x.r.ivr != null && x.r.ivr <= T.ivLow);
   const ev = got.filter((x) => x.r.ucs > 0);
@@ -79,7 +80,7 @@ export function gradeCardDay(day: string, rows: readonly CardRow[], out: Readonl
     base: { r1: m(got.map((x) => x.o.r1)), r5: m(got.map((x) => x.o.r5)), r20: m(got.map((x) => x.o.r20)), ...jumps(got.map((x) => x.o.r5)) },
     a: { hi: arm(hi), lo: arm(lo) },
     b: { n: ev.length, r1: m(ev.map((x) => x.o.r1)), r5: m(ev.map((x) => x.o.r5)), r20: m(ev.map((x) => x.o.r20)), ...jumps(ev.map((x) => x.o.r5)) },
-    c: { fell: { n: fell.length, r5: m(fell.map((x) => x.o.r5)) }, rose: { n: rose.length, r5: m(rose.map((x) => x.o.r5)) } },
+    c: { fell: { n: fell.filter((x) => x.o.r5 != null).length, r5: m(fell.map((x) => x.o.r5)) }, rose: { n: rose.filter((x) => x.o.r5 != null).length, r5: m(rose.map((x) => x.o.r5)) } },
     d: got
       .filter((x) => (x.r.symbol === "SPY" || x.r.symbol === "QQQ") && x.r.gex != null && x.r.gex !== 0)
       .map((x) => ({ symbol: x.r.symbol, gex: x.r.gex as number, abs1: x.o.abs1, ratio: x.o.abs1 != null && x.r.iv != null && x.r.iv > 0 ? x.o.abs1 / (x.r.iv / Math.sqrt(252)) : null })),
@@ -93,7 +94,7 @@ function seriesTally(xs: number[], need: number, decide: number, today: string, 
   const h = Math.floor(xs.length / 2);
   const halves: [number | null, number | null] = [mean(xs.slice(0, h)), mean(xs.slice(h))];
   const base = { sessions: xs.length, mean: nw?.mean ?? null, t: nw?.t ?? null, halves, afterCost: costed && nw ? nw.mean - CARD_TESTS.cost : null };
-  if (xs.length < decide && today <= endDate) return { ...base, verdict: "collecting", note: `${xs.length} of ${decide} ${what} counted; judged at ${decide} or on ${endDate}.` };
+  if (xs.length < decide && today < endDate) return { ...base, verdict: "collecting", note: `${xs.length} of ${decide} ${what} counted; judged at ${decide} or on ${endDate}.` };
   if (xs.length < need) return { ...base, verdict: "TOO FEW TO TELL", note: `Only ${xs.length} ${what} by ${endDate}; ${need} were needed.` };
   const pass = nw != null && nw.t != null && Math.abs(nw.t) >= CARD_TESTS.bar && (halves[0] ?? 0) * (halves[1] ?? 0) > 0 && Math.sign(halves[0] ?? 0) === Math.sign(nw.mean);
   return { ...base, verdict: pass ? "PASS" : "NO EDGE", note: pass ? `The spread held in both halves with t ${nw!.t!.toFixed(2)}.` : "The spread did not clear the bar in both halves." };
@@ -113,7 +114,7 @@ export function tallyStrikes(days: readonly CardGradeDay[], today: string) {
   const ok = [...days].sort((a, b) => (a.day < b.day ? -1 : 1)).filter((d) => d.b.n > 0 && d.b.r5 != null && d.base.r5 != null);
   const events = ok.reduce((a, d) => a + d.b.n, 0);
   const xs = ok.map((d) => (d.b.r5 as number) - (d.base.r5 as number));
-  const decided = events >= T.decideEvents || today > T.endDate;
+  const decided = events >= T.decideEvents || today >= T.endDate;
   const t = seriesTally(xs, 0, 0, today, T.endDate, "sessions", true);
   const verdict: Verdict = !decided ? "collecting" : events < T.minEvents ? "TOO FEW TO TELL" : t.verdict === "PASS" && (t.mean ?? 0) > 0 ? "PASS" : "NO EDGE";
   const sum = (f: (d: CardGradeDay) => number) => ok.reduce((a, d) => a + f(d), 0);
@@ -153,7 +154,7 @@ export function tallyGex(days: readonly CardGradeDay[], today: string) {
   const pos = pts.filter((p) => p.gex > 0).map((p) => p.ratio as number);
   const w = welch(neg, pos);
   const enough = neg.length >= T.gexMinArm && pos.length >= T.gexMinArm;
-  const decided = neg.length + pos.length >= T.gexDecide || today > T.endDate;
+  const decided = neg.length + pos.length >= T.gexDecide || today >= T.endDate;
   const verdict: Verdict = !decided ? "collecting" : !enough ? "TOO FEW TO TELL" : w && w.t != null && w.diff > 0 && w.t >= T.bar ? "PASS" : "NO EDGE";
   return {
     verdict,
@@ -173,7 +174,7 @@ export function tallyClusters(days: ReadonlyArray<{ day: string; events: Cluster
   const events = days.reduce((a, d) => a + d.events.filter((e) => e.r[T.primary] != null).length, 0);
   const spy5 = sessionSpreads(days, T.primary, "spy");
   const base = seriesTally(spy5, 0, 0, today, T.endDate, "sessions", true);
-  const decided = events >= T.decideAt || today > T.endDate;
+  const decided = events >= T.decideAt || today >= T.endDate;
   const verdict: Verdict = !decided ? "collecting" : events < T.minEvents ? "TOO FEW TO TELL" : base.verdict === "PASS" && (base.mean ?? 0) > 0 ? "PASS" : "NO EDGE";
   const all = days.flatMap((d) => d.events);
   const by = (h: number, vs: "spy" | "own") => {

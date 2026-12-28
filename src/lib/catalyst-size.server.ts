@@ -11,8 +11,9 @@
 //             stored next report is the session after S, written once, after S's close, before the report window.
 //   collector step "grade catalyst size", any time: fills MOVE for rows whose session after the report has closed.
 import type { Sql } from "./db.ts";
+import { keepVerdict } from "./algo12/kept.server.ts";
 import type { Lite } from "./catalysts.ts";
-import { SIZE_RULE, forwardTally, reportMove, sizeScore, typicalOf, volOf, type ForwardRow, type ForwardTally, type SizeRow } from "./catalyst-size.ts";
+import { SIZE_FORWARD_ID, SIZE_RULE, forwardTally, reportMove, sizeScore, typicalOf, volOf, type ForwardRow, type ForwardTally, type SizeRow } from "./catalyst-size.ts";
 import { addDays, lastClosedSession, newYorkNow, nextSession } from "./nyse-calendar.ts";
 
 export const SIZE_KEY = "catalyst-size";
@@ -106,7 +107,9 @@ export async function collectCatalystSize(sql: Sql, now = Date.now(), deps: Size
   // The forward record: reports on the session after S, written once for S.
   let wrote = 0;
   const reportDay = nextSession(S);
-  if (!forwardDone && reportDay >= SIZE_RULE.forwardFirst) {
+  // algo12: written before the report window opens, or not at all (a report before the open can come from 04:00).
+  const ny = newYorkNow(now), inTime = ny.day < reportDay || (ny.day === reportDay && ny.minute < 4 * 60);
+  if (!forwardDone && inTime && reportDay >= SIZE_RULE.forwardFirst) {
     const add: ForwardRow[] = [];
     for (const [s, e] of upcoming) {
       if (e[0] !== reportDay || fwd.rows.some((r) => r.symbol === s && r.date === e[0])) continue;
@@ -117,7 +120,7 @@ export async function collectCatalystSize(sql: Sql, now = Date.now(), deps: Size
     await kvSet(sql, SIZE_FORWARD_KEY, { rows: [...fwd.rows, ...add], days: [...fwd.days, S] } satisfies ForwardStore);
   }
   const sized = Object.values(rows).filter((r) => r[5] != null).length;
-  return `catalyst size: ${Object.keys(rows).length} stocks with a report ahead, ${sized} sized; forward: ${forwardDone ? "already written" : `wrote ${wrote} rows for ${reportDay}`}`;
+  return `catalyst size: ${Object.keys(rows).length} stocks with a report ahead, ${sized} sized; forward: ${forwardDone ? "already written" : !inTime ? "not written, the report window has opened" : `wrote ${wrote} rows for ${reportDay}`}`;
 }
 
 export async function gradeCatalystSize(sql: Sql, now = Date.now()): Promise<string> {
@@ -151,5 +154,5 @@ export async function loadSizeStore(sql: Sql): Promise<SizeStore | null> {
 
 export async function loadSizeTally(sql: Sql, now = Date.now()): Promise<ForwardTally | null> {
   const store = await kvGet<ForwardStore>(sql, SIZE_FORWARD_KEY);
-  return store ? forwardTally(store.rows, newYorkNow(now).day) : null;
+  return store ? keepVerdict(sql, SIZE_FORWARD_ID, forwardTally(store.rows, newYorkNow(now).day), (x) => x.status !== "running") : null;
 }

@@ -319,7 +319,7 @@ const pctText = (x: number | null) => (x == null || !Number.isFinite(x) ? "–" 
 const centsSigned = (x: number) => `${x < 0 ? "−" : "+"}${Math.abs(x * 100).toFixed(1)}¢`;
 
 /** One stored bet pick with how its bet settled (null: not settled or voided). */
-export type BetPickRow = { key: string; slot: string; first: boolean; side: "yes" | "no"; cost: number; chance: number; nearEdge: number; centreEdge: number; closesAt: string | null; yes: boolean | null };
+export type BetPickRow = { key: string; slot: string; first: boolean; side: "yes" | "no"; cost: number; chance: number; nearEdge: number; centreEdge: number; closesAt: string | null; yes: boolean | null; /** The day it was graded (algo12: a pick graded after the judge date is not in the verdict). */ gradedOn?: string | null };
 
 export const betResult = (r: Pick<BetPickRow, "side" | "cost">, yes: boolean) => ((r.side === "yes") === yes ? 1 : 0) - r.cost;
 
@@ -337,7 +337,7 @@ export function betsRecord(rows: readonly BetPickRow[], now: number): SectionRec
   let state: SectionState = "collecting";
   let judgedT: number | null = null;
   if (now >= Date.parse(`${BETS_JUDGE_ON}T00:00:00Z`)) {
-    const inTime = xs.filter((x) => (x.r.closesAt ?? "") <= BETS_CLOSES_BY).map((x) => ({ v: x.v, q: x.q }));
+    const inTime = xs.filter((x) => !!x.r.closesAt && x.r.closesAt <= BETS_CLOSES_BY && (x.r.gradedOn == null || x.r.gradedOn <= BETS_JUDGE_ON)).map((x) => ({ v: x.v, q: x.q }));
     const [a, b] = halves(inTime, (r) => r.q);
     const all = groupedMean(inTime);
     const ga = groupedMean(a);

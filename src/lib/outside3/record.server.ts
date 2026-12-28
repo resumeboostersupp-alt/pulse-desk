@@ -58,6 +58,20 @@ export const DISAGREE_SQL = `select m.venue, m.event_id, m.day::text as day, m.o
   from bet_ladder_marks m
   where exists (select 1 from bet_ladder_marks b where b.venue = m.venue and b.event_id = m.event_id and b.view_chance is not null and b.base_chance is not null)`;
 
+/** Every other p value of the register as it stands today, from its entries and the stored results. algo12: the ladder's forward judge counts against the same family. */
+export async function registerOthers(): Promise<number[]> {
+  // The whole-register family as the entry names it (family.ts), from the register and the stored results.
+  const [{ m6RegisterFdr }, { ladderHistory }, { classHistory }, { edgeCheck }, { familyOthers }, reg] = await Promise.all([
+    import("../m6-register-fdr-results.ts"),
+    import("../outside1/ladder-results.ts"),
+    import("../outside2/class-results.ts"),
+    import("./edge-results.ts"),
+    import("./family.ts"),
+    import("../../../research/register.json?raw").then((m) => (JSON.parse(m.default as string) as { entries: Array<{ family?: unknown }> }).entries),
+  ]);
+  return familyOthers({ entries: reg, m6: m6RegisterFdr, outside1: ladderHistory.cells as unknown as FamilyInputs["outside1"], outside2: classHistory as unknown as FamilyInputs["outside2"], scored: (edgeCheck.cells as unknown as ReadonlyArray<{ p: number | null }>).map((c) => c.p) });
+}
+
 /** Read only: the live record, the disagreement test's units so far, and from its judge date the registered grade. */
 export async function readRecord(sql: Sql, now = Date.now()): Promise<Record<string, unknown>> {
   const today = new Date(now).toISOString().slice(0, 10);
@@ -68,15 +82,6 @@ export async function readRecord(sql: Sql, now = Date.now()): Promise<Record<str
   const disagreement = { registerId: RECORD_IDS.disagreement, rows: rows.length, units: units.length, disagreeing: dis.length, events: new Set(units.map((u) => u.event)).size, disagreeingEvents: new Set(dis.map((u) => u.event)).size };
   const base = { ok: true, registerIds: [RECORD_IDS.live, RECORD_IDS.disagreement], judgeOn: RECORD_DATES.judgeOn, live, disagreement };
   if (today < RECORD_DATES.judgeOn) return { ...base, grade: null, note: `the disagreement test is not judged before ${RECORD_DATES.judgeOn}` };
-  // The whole-register family as the entry names it (family.ts), from the register and the stored results.
-  const [{ m6RegisterFdr }, { ladderHistory }, { classHistory }, { edgeCheck }, { familyOthers }, reg] = await Promise.all([
-    import("../m6-register-fdr-results.ts"),
-    import("../outside1/ladder-results.ts"),
-    import("../outside2/class-results.ts"),
-    import("./edge-results.ts"),
-    import("./family.ts"),
-    import("../../../research/register.json?raw").then((m) => (JSON.parse(m.default as string) as { entries: Array<{ family?: unknown }> }).entries),
-  ]);
-  const others = familyOthers({ entries: reg, m6: m6RegisterFdr, outside1: ladderHistory.cells as unknown as FamilyInputs["outside1"], outside2: classHistory as unknown as FamilyInputs["outside2"], scored: (edgeCheck.cells as unknown as ReadonlyArray<{ p: number | null }>).map((c) => c.p) });
+  const others = await registerOthers();
   return { ...base, grade: gradeDisagreement(units, others), note: "printed only: the integrator stores it once, in a results file" };
 }

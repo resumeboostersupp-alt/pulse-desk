@@ -16,6 +16,7 @@ import type { Coin } from "@/lib/outside/deribit";
 import { cryptoReference } from "@/lib/bet-models/crypto";
 import { combine, CROWDS, emptyReference, familyOfSource, isCrowd, sourceName } from "@/lib/bet-models/families";
 import { insightFor, type Insight, type NewsLine } from "@/lib/bet-models/insight";
+import { keepVerdict } from "@/lib/algo12/kept.server";
 import { PAIR_FRESH_SQL } from "@/lib/bet-gap-sql";
 import { crossAfterFees, flagFor, gapOf, MAX_QUOTE_AGE_MS, rank, type Flag, type Gap } from "@/lib/bet-models/mismatch";
 import { applyFamilyRule, familyRecord, type FlagRow, type RefRow } from "@/lib/bet-models/record";
@@ -106,13 +107,16 @@ export const CROSS_SQL = `with one as (select match_key from bets where match_ke
   where ${PAIR_FRESH_SQL}`;
 export const REFS_RECORD_SQL = `select distinct on (r.venue, r.id, r.family) r.family, r.day::text as day, r.p, r.bid, r.ask, r.closes_at, x.yes
   from bet_refs r left join bet_results x on x.venue = r.venue and x.id = r.id order by r.venue, r.id, r.family, r.day`;
-export const FLAGS_RECORD_SQL = `select f.family, f.at, f.side, f.cost, f.closes_at, x.yes from bet_ref_flags f left join bet_results x on x.venue = f.venue and x.id = f.id`;
+export const FLAGS_RECORD_SQL = `select f.family, f.at, f.side, f.cost, f.closes_at, x.yes, f.venue, f.price, f.low, f.high, x.checked_at from bet_ref_flags f left join bet_results x on x.venue = f.venue and x.id = f.id`;
 
 /** The families' forward records, from the two tables and the settled results. */
 export async function modelRecords(sql: Sql, now = Date.now()): Promise<FamilyRecord[]> {
   const refs = ((await sql.query(REFS_RECORD_SQL)) as unknown as Array<Record<string, unknown>>).map((r): RefRow => ({ family: String(r.family) as Family, day: String(r.day), p: Number(r.p), bid: num(r.bid), ask: num(r.ask), closesAt: iso(r.closes_at), yes: r.yes == null ? null : r.yes === true }));
-  const flags = ((await sql.query(FLAGS_RECORD_SQL)) as unknown as Array<Record<string, unknown>>).map((r): FlagRow => ({ family: String(r.family) as Family, at: iso(r.at) ?? "", side: r.side === "no" ? "no" : "yes", cost: Number(r.cost), closesAt: iso(r.closes_at), yes: r.yes == null ? null : r.yes === true }));
-  return applyFamilyRule(FAMILIES.map((f) => familyRecord(f, refs, flags, now)));
+  const flags = ((await sql.query(FLAGS_RECORD_SQL)) as unknown as Array<Record<string, unknown>>).map((r): FlagRow => ({ family: String(r.family) as Family, at: iso(r.at) ?? "", side: r.side === "no" ? "no" : "yes", cost: Number(r.cost), closesAt: iso(r.closes_at), yes: r.yes == null ? null : r.yes === true, venue: String(r.venue), price: Number(r.price), low: Number(r.low), high: Number(r.high), gradedAt: iso(r.checked_at) }));
+  const out: FamilyRecord[] = [];
+  // algo12: each entry is judged once; its first verdict (after the family step) stands.
+  for (const rec of applyFamilyRule(FAMILIES.map((f) => familyRecord(f, refs, flags, now)))) out.push(await keepVerdict(sql, rec.testId, rec, (x) => x.state !== "collecting"));
+  return out;
 }
 
 type Built = Omit<LiveRef, "insight" | "gap" | "flag"> & { day: string };

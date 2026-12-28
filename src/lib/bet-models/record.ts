@@ -1,15 +1,27 @@
 // The forward record of a family's references and flags, graded from settled bets. Description until the registered
 // judge date; the verdict words come only from the register's own bar (types.ts SPECS). Statistics are the shared
 // harness's (Wilson interval) and bet-value's clustered mean. Pure.
-import { fmtCents, groupedMean } from "../bet-value.ts";
+import { feePerShare, fmtCents, groupedMean } from "../bet-value.ts";
 import { wilson } from "../harness.ts";
-import { flagResult } from "./mismatch.ts";
+import { flagResult, MARGIN } from "./mismatch.ts";
 import { CLOSES_BY, RECORD_FROM, SPECS, type Family, type FamilyRecord } from "./types.ts";
 
 /** One bet's first reference, with the quote beside it and how the bet settled (null: not settled or voided). */
 export type RefRow = { family: Family; day: string; p: number; bid: number | null; ask: number | null; closesAt: string | null; yes: boolean | null };
 /** One flag as written, and how the bet settled. */
-export type FlagRow = { family: Family; at: string; side: "yes" | "no"; cost: number; closesAt: string | null; yes: boolean | null };
+export type FlagRow = { family: Family; at: string; side: "yes" | "no"; cost: number; closesAt: string | null; yes: boolean | null; venue?: string; price?: number; low?: number; high?: number; gradedAt?: string | null };
+
+/**
+ * algo12: a flag as its entry judges it, or null when it is not one of the entry's: the bet closed by 06-15 (a flag with
+ * no close is not counted) and was graded by the judge date, and Kalshi is charged 0.07 x c x (1 - c), the only rate the
+ * entries name. A Kalshi flag written on a series' lower rate that does not clear the 2 cents at 0.07 is no flag.
+ */
+export function asEntered(f: FlagRow, judgeOn: string): FlagRow | null {
+  if (!f.closesAt || f.closesAt > CLOSES_BY || (f.gradedAt != null && f.gradedAt.slice(0, 10) > judgeOn)) return null;
+  if (f.venue !== "kalshi" || f.price == null || f.low == null || f.high == null) return f;
+  const cost = f.price + feePerShare("kalshi", f.price, null);
+  return (f.side === "yes" ? f.low : 1 - f.high) - cost < MARGIN - 1e-9 ? null : { ...f, cost };
+}
 
 const clip = (p: number) => Math.max(0.001, Math.min(0.999, p));
 const logLoss = (p: number, y: boolean) => -Math.log(y ? clip(p) : 1 - clip(p));
@@ -41,7 +53,7 @@ export function familyRecord(family: Family, refs: RefRow[], flags: FlagRow[], n
   let state: FamilyRecord["state"] = "collecting";
   let judgedT: number | null = null;
   if (now >= Date.parse(`${spec.judgeOn}T00:00:00Z`)) {
-    const inTime = graded.filter((f) => (f.closesAt ?? "") <= CLOSES_BY);
+    const inTime = graded.map((f) => asEntered(f, spec.judgeOn)).filter((f): f is FlagRow => f != null);
     const rows = inTime.map((f) => ({ v: flagResult(f, f.yes as boolean), q: dateOf(f.closesAt) }));
     const [a, b] = halves(rows, (r) => r.q);
     const all = groupedMean(rows);

@@ -221,10 +221,10 @@ export function panelSymbols(groups: readonly CompanyGroup[] = COMMODITY_COMPANI
   return [...set].sort();
 }
 
-/** Whether any of a group's futures rows is at Tight or above among one day's recorded levels. */
+/** Whether any of a group's futures rows is at Tight or above among one day's recorded levels; known when one of them had a level (algo12: a row recorded with none is not a level). */
 export function groupLevel(g: CompanyGroup, levels: ReadonlyMap<string, Level | null>): { tight: boolean; known: boolean } {
   const ids = g.rows.filter((id) => levels.has(id));
-  return { tight: ids.some((id) => TIGHT.includes(levels.get(id) ?? null)), known: ids.length > 0 };
+  return { tight: ids.some((id) => TIGHT.includes(levels.get(id) ?? null)), known: ids.some((id) => levels.get(id) != null) };
 }
 
 export type ProducerEvent = {
@@ -278,14 +278,15 @@ export function fillEvent(e: ProducerEvent, panel: ClosePanel): ProducerEvent {
   const at = (sym: string, i: number) => panel.by[sym]?.[i] ?? null;
   let out = e;
   if (!out.entryDay) {
-    const i = panel.days.findIndex((d) => d > e.day);
+    // algo12: the first LATER day that has the closes, as the entry says; it stopped at the first day after the event.
+    const has = (t: string, k: number) => (at(t, k) ?? 0) > 0;
+    const i = panel.days.findIndex((d, k) => d > e.day && has(e.benchmark, k) && e.basket.filter((t) => has(t, k)).length >= BASKET_MIN);
     if (i < 0) return e;
     const closes: Record<string, number> = {};
     for (const t of [...e.basket, e.benchmark, ...e.hurt, MARKET_SYMBOL]) {
       const c = at(t, i);
       if (c != null && c > 0) closes[t] = c;
     }
-    if (closes[e.benchmark] == null || e.basket.filter((t) => closes[t] != null).length < BASKET_MIN) return e;
     out = { ...out, entryDay: panel.days[i], entry: closes };
   }
   const i0 = panel.days.indexOf(out.entryDay!);

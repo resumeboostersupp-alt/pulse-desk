@@ -395,14 +395,15 @@ export function examSample(rules: ExamRules, records: ExamRecordRow[], now: numb
   // Walked in close order and stopped at the first unsettled event, so a settled but unscorable event is passed over
   // (the next scorable one takes its place) and never holds the count back for good.
   const firstN: Array<{ rec: ExamRecordRow; score: EventScore }> = [];
+  const deadline = Date.parse(rules.deadline);
   for (const rec of candidates) {
-    if (!rec.outcome) break;
+    // algo12: from the deadline on, an event that closed after it never fills the count: the deadline's own rule reads the rest.
+    if (!rec.outcome || (now >= deadline && Date.parse(rec.row.closesAt!) >= deadline)) break;
     const score = scoreOf(rec);
     if (score) firstN.push({ rec, score });
     if (firstN.length === rules.decideAt) return { candidates, scored, decision: firstN, decidedBy: "count", waiting, voidedByExchange };
   }
   // On 2027-12-31: every event that closed before that day, once all of them have settled.
-  const deadline = Date.parse(rules.deadline);
   if (now >= deadline) {
     const before = candidates.filter((r) => Date.parse(r.row.closesAt!) < deadline);
     if (before.every((r) => r.outcome)) {

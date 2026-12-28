@@ -27,12 +27,13 @@
 //   estimates "unusual-cluster-day" / "unusual-cluster-grade": the clusters test (2026-12-07-unusual-clusters-forward).
 // Outcomes: Yahoo's spark feed through options-activity.server.ts (its refusal record "options-refusals" honoured).
 import type { Sql } from "./db.ts";
+import { keepVerdict } from "./algo12/kept.server.ts";
 import { companyCatalysts, type CompanyRecord } from "./catalysts.ts";
 import { isMarketOpen, newYorkNow, nextSession } from "./nyse-calendar.ts";
 import { sessionReadDay, volumeDay, type NasdaqChain } from "./options-flow.ts";
 import { buildCard, cardDay, CARD_VERSION, type CardDay, type OptionsCard, type StrikeOi } from "./options-card.ts";
 import { clustersOf, CLUSTER_TEST, ownBaseRate, ownJumpRate, snapOf, topBoughtCallClusters, UNUSUAL_VERSION, unusualRows, type Cluster, type ClusterOutcome, type HistDay, type Snap, type UnusualRow } from "./options-unusual.ts";
-import { gradeCardDay, tallyClusters, tallyGex, tallyIvRank, tallySkew, tallyStrikes, type CardGradeDay, type CardOutcome, type CardRow } from "./options-tests.ts";
+import { TEST_IDS, gradeCardDay, tallyClusters, tallyGex, tallyIvRank, tallySkew, tallyStrikes, type CardGradeDay, type CardOutcome, type CardRow } from "./options-tests.ts";
 
 export const CARD_PREFIX = "options-card:";
 export const UDAY_PREFIX = "options-unusual-day:";
@@ -427,9 +428,13 @@ export async function gradeOptionsCards(sql: Sql, opts: { now?: Date; budgetMs?:
         const own = (h: number) => (ser ? ownBaseRate(ser.days, ser.closes, cdue.slot, h) : null);
         return { symbol: s, r: pick(o), spy: pick(so), own: { 1: own(1), 5: own(5), 20: own(20) }, ownJump: ser ? { 1: ownJumpRate(ser.days, ser.closes, cdue.slot, 1), 5: ownJumpRate(ser.days, ser.closes, cdue.slot, 5), 20: ownJumpRate(ser.days, ser.closes, cdue.slot, 20) } : undefined };
       });
-      await sql`insert into estimates (kind, subject, slot, due_at, quoted, detail, graded_at) values (${CLUSTER_GRADE_KIND}, ${"all"}, ${cdue.slot}, ${iso}::timestamptz, ${events.length}::float8, ${JSON.stringify({ day: cdue.slot, events })}::jsonb, now()) on conflict (kind, subject, slot) do nothing`;
-      await sql`update estimates set graded_at = now() where id = ${cdue.id}`;
-      notes.push(`unusual clusters graded ${cdue.slot}: ${events.length}`);
+      // algo12: a pass whose price read brought no SPY graded the session empty for good; it waits, to 80 days after it.
+      if (!spy && now - Date.parse(`${cdue.slot}T00:00:00Z`) < 80 * 86_400_000) notes.push(`unusual clusters ${cdue.slot}: waits for prices`);
+      else {
+        await sql`insert into estimates (kind, subject, slot, due_at, quoted, detail, graded_at) values (${CLUSTER_GRADE_KIND}, ${"all"}, ${cdue.slot}, ${iso}::timestamptz, ${events.length}::float8, ${JSON.stringify({ day: cdue.slot, events })}::jsonb, now()) on conflict (kind, subject, slot) do nothing`;
+        await sql`update estimates set graded_at = now() where id = ${cdue.id}`;
+        notes.push(`unusual clusters graded ${cdue.slot}: ${events.length}`);
+      }
     }
   } catch (error) {
     if (error instanceof oa.Refused) {
@@ -458,14 +463,16 @@ async function buildTallies(sql: Sql, now: Date): Promise<TestsTally> {
   const kg = await sql<{ detail: unknown }>`select detail from estimates where kind = ${CLUSTER_GRADE_KIND} order by slot`;
   const counts = await sql<{ kind: string; n: number }>`select kind, count(distinct slot)::int as n from estimates where kind in (${CARD_DAY_KIND}, ${CLUSTER_DAY_KIND}) group by kind`;
   const days = cg.map((r) => asJson<CardGradeDay>(r.detail));
+  // algo12: each of the five is judged once; its first verdict stands.
+  const keep = <T extends { verdict: string }>(id: string, t: T) => keepVerdict(sql, id, t, (x) => x.verdict !== "collecting");
   const cdays = kg.map((r) => asJson<{ day: string; events: ClusterOutcome[] }>(r.detail));
   return {
     at: now.toISOString(),
-    ivRank: tallyIvRank(days, today),
-    strikes: tallyStrikes(days, today),
-    skew: tallySkew(days, today),
-    gex: tallyGex(days, today),
-    clusters: tallyClusters(cdays, today),
+    ivRank: await keep(TEST_IDS.ivRank, tallyIvRank(days, today)),
+    strikes: await keep(TEST_IDS.strikes, tallyStrikes(days, today)),
+    skew: await keep(TEST_IDS.skew, tallySkew(days, today)),
+    gex: await keep(TEST_IDS.gex, tallyGex(days, today)),
+    clusters: await keep(TEST_IDS.clusters, tallyClusters(cdays, today)),
     written: { cardDays: counts.find((c) => c.kind === CARD_DAY_KIND)?.n ?? 0, clusterDays: counts.find((c) => c.kind === CLUSTER_DAY_KIND)?.n ?? 0 },
   };
 }

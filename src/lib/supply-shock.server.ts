@@ -21,6 +21,7 @@
 // IMPORTS: relative ".ts" paths and a type-only Sql, so supply-shock.server.test.ts runs this file under plain Node;
 // the Google News reader is loaded lazily (tests hand in their own search).
 import type { Sql } from "./db.ts";
+import { keepVerdict } from "./algo12/kept.server.ts";
 import { parseFeed } from "./bet-media.ts";
 import { NEWS_SOURCES, refusalOf } from "./news-pipeline.ts";
 import {
@@ -334,7 +335,7 @@ export async function loadSupplyShockView(sqlIn?: Sql, nowMs = Date.now()): Prom
   return {
     at: new Date(nowMs).toISOString(),
     rows: watchRows(store.items, store.counts, nowMs),
-    record: recordTally(rec.rows, rec.days.length, nowMs),
+    record: await keepVerdict(sql, "2026-12-07-commodity-shock-headlines-forward", recordTally(rec.rows, rec.days.length, nowMs), (x) => x.verdict !== "running"),
     collecting: { since: COUNT_START, days: countDays, need: 30 },
     headlines: { stored: store.items.length, firstStored: store.since, google7d: g7, fromPipeline: store.items.filter((i) => i.via !== "google-news").length, fromGoogle: store.items.filter((i) => i.via === "google-news").length },
     paused: p && shockHeld(p.at, nowMs) ? { host: GOOGLE_HOST, at: p.at, why: p.why } : null,

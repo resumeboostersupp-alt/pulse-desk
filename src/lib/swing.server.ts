@@ -13,6 +13,7 @@
 // "grade swing setups": from the store only (screen_days closes and the kept SPY closes), after each record's longest
 // window; the same trade rules as the history test.
 import type { Sql } from "./db.ts";
+import { keepVerdict } from "./algo12/kept.server.ts";
 import { nextSession } from "./nyse-calendar.ts";
 import { politeFetch } from "./polite-fetch.ts";
 import { FAMILIES, type FamilyId } from "./swing-rules.ts";
@@ -20,6 +21,7 @@ import { GIVE_UP_DAYS, judgeRow, ungradedNote, type Ungraded } from "./swing-gra
 import { splitFactsFor } from "./swing-grade.server.ts";
 import {
   FIRST_RECORD_DAY,
+  FORWARD_ID,
   barsFromChart,
   candidatesFrom,
   gradeRow,
@@ -346,6 +348,8 @@ export async function gradeSwing(sql: Sql, opts: { now?: Date } = {}): Promise<s
 export async function refreshTally(sql: Sql, now: Date): Promise<SwingTally> {
   const rows = await sql<{ detail: unknown; outcome: unknown }>`select detail, outcome from estimates where kind = ${DAY_KIND} order by slot`;
   const tally = tallyOf(rows.map((r) => ({ rec: asJson<SwingDay>(r.detail), out: r.outcome == null ? null : asJson<SwingOutcome>(r.outcome) })), now.toISOString().slice(0, 10));
+  // algo12: each family is judged once; its first verdict stands.
+  for (const [i, f] of tally.families.entries()) tally.families[i] = await keepVerdict(sql, `${FORWARD_ID}#${f.id}`, f, (x) => x.status !== "running");
   await kvSet(sql, TALLY_KEY, tally);
   return tally;
 }

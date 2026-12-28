@@ -14,7 +14,7 @@
 // Boards and Today read the newest record and the one five sessions before it; nothing is computed on a page view.
 import type { Sql } from "@/lib/db";
 import { lastClosedSession, nextSession, previousSession, sessionCloseMs } from "./nyse-calendar.ts";
-import { boardRows, FLAG, marketSummary, PRIMARY_CELLS, rowOf, S3_DAY_KIND, S3_RULE, tallyS3, excess, type BoardRow, type MarketSummary, type S3Day, type S3Outcome, type S3Row, type S3Tally } from "./sentiment3-day.ts";
+import { boardRows, FLAG, marketSummary, PRIMARY_CELLS, rowOf, S3_DAY_KIND, S3_RULE, tallyS3, excessOver, type BoardRow, type MarketSummary, type S3Day, type S3Outcome, type S3Row, type S3Tally } from "./sentiment3-day.ts";
 import { SENTIMENT3_VERSION, type S3Kind, type S3View } from "./sentiment3.ts";
 
 export const S3_TALLY_KEY = "sentiment3-tally";
@@ -134,8 +134,14 @@ async function closesFor(sql: Sql, rec: S3Day, sessions: string[]): Promise<Map<
     const d = asJson<{ ids?: string[]; closes?: number[] }>(b.detail);
     (d.ids ?? []).forEach((id, i) => put(id, b.slot, Number(d.closes?.[i])));
   }
+  // algo12: SPY is not a row of screen_days on every session; its stored daily close fills the days that are missing.
+  for (const g of await safe(sql<{ day: string; close: number }>`select day::text as day, close * adj_factor as close from closes_daily where symbol = 'SPY' and day = any(${sessions}::date[])`, [])) if (!out.get("SPY")?.has(g.day)) put("SPY", g.day, Number(g.close));
   return out;
 }
+
+/** algo12: a record waits (to its usual limit) for the closes of the benchmarks its rows name, so a late one does not leave them out. */
+export const benchReady = (closes: ReadonlyMap<string, ReadonlyMap<string, number>>, days: readonly string[], need: ReadonlyArray<string | null>) => [...new Set(need)].every((b) => b == null || days.every((d) => closes.get(b)?.has(d)));
+const bench = (r: S3Row) => (r[1] === "e" ? "SPY" : r[1] === "c" && r[0] !== "BTC-USD" ? "BTC-USD" : null);
 
 /** The excess returns of one record (pure apart from the closes it is handed). */
 export function gradeRecord(rec: S3Day, closes: Map<string, Map<string, number>>, gradedAt: string): S3Outcome {
@@ -144,7 +150,6 @@ export function gradeRecord(rec: S3Day, closes: Map<string, Map<string, number>>
   const d20 = sessionsAfter(d0, 20);
   const dm5 = sessionsBefore(d0, 5);
   const out: S3Outcome = { gradedAt, r5: {}, r20: {}, pre5: {}, dropped: [] };
-  const bench = (r: S3Row) => (r[1] === "e" ? "SPY" : r[1] === "c" && r[0] !== "BTC-USD" ? "BTC-USD" : null);
   for (const r of rec.rows) {
     if ((r[11] & FLAG.graded) === 0) continue;
     const c = closes.get(r[0]);
@@ -159,9 +164,9 @@ export function gradeRecord(rec: S3Day, closes: Map<string, Map<string, number>>
     const x5 = at(c, d5);
     const x20 = at(c, d20);
     const p = at(c, dm5);
-    const v5 = x5 == null ? null : excess(e0, x5, b ? at(bc, d0) : null, b ? at(bc, d5) : null);
-    const v20 = x20 == null ? null : excess(e0, x20, b ? at(bc, d0) : null, b ? at(bc, d20) : null);
-    const vp = p == null ? null : excess(p, e0, b ? at(bc, dm5) : null, b ? at(bc, d0) : null);
+    const v5 = x5 == null ? null : excessOver(b != null, e0, x5, b ? at(bc, d0) : null, b ? at(bc, d5) : null);
+    const v20 = x20 == null ? null : excessOver(b != null, e0, x20, b ? at(bc, d0) : null, b ? at(bc, d20) : null);
+    const vp = p == null ? null : excessOver(b != null, p, e0, b ? at(bc, dm5) : null, b ? at(bc, d0) : null);
     if (v5 != null) out.r5[r[0]] = Math.round(v5 * 1e5) / 1e5;
     if (v20 != null) out.r20[r[0]] = Math.round(v20 * 1e5) / 1e5;
     if (vp != null) out.pre5[r[0]] = Math.round(vp * 1e5) / 1e5;
@@ -186,7 +191,9 @@ export async function gradeSentiment3Day(sql: Sql, now: Date = new Date()): Prom
     const late = now.getTime() > Date.parse(`${d20}T00:00:00Z`) + 10 * 86_400_000;
     if (!(latest?.day && latest.day >= d20) && !late) continue;
     const sessions = [sessionsBefore(rec.day, 5), rec.day, sessionsAfter(rec.day, 5), d20];
-    const out = gradeRecord(rec, await closesFor(sql, rec, sessions), now.toISOString());
+    const closes = await closesFor(sql, rec, sessions);
+    if (!late && !benchReady(closes, [rec.day, sessionsAfter(rec.day, 5), d20], rec.rows.filter((r) => (r[11] & FLAG.graded) !== 0).map(bench))) continue;
+    const out = gradeRecord(rec, closes, now.toISOString());
     await sql`update estimates set graded_at = now(), outcome = ${JSON.stringify(out)}::jsonb where id = ${row.id}`;
     graded++;
   }

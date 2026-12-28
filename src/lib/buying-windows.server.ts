@@ -17,6 +17,7 @@
 // its tier and baseUp (the share of horizon-long stretches that rose by more than the 0.5% cost), written at opening;
 // the record panel and the closed-windows history are read from these rows.
 import type { Sql } from "./db.ts";
+import { keepVerdict } from "./algo12/kept.server.ts";
 import {
   BASE_CLOSES,
   COST,
@@ -40,6 +41,8 @@ import {
   signalDef,
   stageInputs,
   stepWindows,
+  FORWARD_BY,
+  FORWARD_FROM,
   tallyOf,
   type Evidence,
   type GradedWindow,
@@ -301,16 +304,17 @@ export function recordRowsOf(rows: ReadonlyArray<{ subject: string; slot: string
   return out;
 }
 
-async function tallyNow(sql: Sql): Promise<{ tally: Tally; rows: RecordRow[] }> {
+async function tallyNow(sql: Sql, today: string): Promise<{ tally: Tally; rows: RecordRow[] }> {
   const rows = await sql<{ subject: string; slot: string; quoted: number | null; detail: unknown; outcome: unknown; graded: boolean }>`select subject, slot, quoted, detail, outcome, graded_at is not null as graded from estimates where kind = ${FORWARD_KIND}`;
   const graded: GradedWindow[] = [];
   for (const r of rows) {
-    if (!r.graded) continue;
+    // algo12: the entry's record starts with the 2026-12-07 session; windows opened on 12-04 are not its own.
+    if (!r.graded || r.slot.slice(0, 10) < FORWARD_FROM) continue;
     const o = asJson<{ r?: number; spyR?: number | null; baseR?: number | null; missing?: boolean }>(r.outcome);
     if (!o || o.missing || typeof o.r !== "number") continue;
     graded.push({ opened: r.slot.split("|")[0], r: o.r, spyR: o.spyR ?? null, baseR: o.baseR ?? null });
   }
-  return { tally: tallyOf(rows.length, graded), rows: recordRowsOf(rows) };
+  return { tally: await keepVerdict(sql, FORWARD_ID, tallyOf(rows.length, graded, today), (x) => x.judged === true), rows: recordRowsOf(rows) };
 }
 
 /**
@@ -375,7 +379,11 @@ export async function collectBuyingWindows(sql: Sql, opts: { now?: number; budge
     await sql`insert into estimates (kind, subject, slot, due_at, quoted, detail) select ${FORWARD_KIND}, x.subject, x.slot, x.due::timestamptz, x.quoted, x.detail from jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) as x(subject text, slot text, due text, quoted float8, detail jsonb) on conflict (kind, subject, slot) do nothing`;
   }
   const graded = await gradeDue(sql, due, series, day);
-  const { tally, rows: recordRows } = await tallyNow(sql);
+  const { tally, rows: recordRows } = await tallyNow(sql, new Date(now).toISOString().slice(0, 10));
+
+  // algo12: each tier is judged once, at its count or on the entry's last day; its first verdict stands.
+  const record = recordOf(recordRows), last = new Date(now).toISOString().slice(0, 10) >= FORWARD_BY;
+  for (const [i, c] of record.tiers.entries()) record.tiers[i] = await keepVerdict(sql, `${TIERS_ID}#${i + 1}`, c, (x) => last || x.status === "passed" || x.status === "no edge");
 
   const store: WindowsStore = {
     at: new Date(now).toISOString(),
@@ -391,7 +399,7 @@ export async function collectBuyingWindows(sql: Sql, opts: { now?: number; budge
     tierRule: TIER_RULE,
     tiersId: TIERS_ID,
     cost: COST,
-    record: recordOf(recordRows),
+    record,
     history: historyOf(recordRows, result.legs),
     changes: TIER_CHANGES,
     notes: [...notes, ...(result.skipped.length ? [`${result.skipped.length} named but not opened (${[...new Set(result.skipped.map((s) => s.why))].join("; ")})`] : [])],

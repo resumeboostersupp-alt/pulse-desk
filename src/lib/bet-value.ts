@@ -341,6 +341,9 @@ export function recordFor(cells: RecordCell[], venue: string, subject: Subject, 
 
 // ------------------------------------------------------------------ test (a): favourite-longshot bands, forward
 
+/** algo12: tests (a) and (c) name Kalshi's fee as 0.07 x c x (1 - c); a series' own rate, stored later, is not theirs. */
+const entryRate = (venue: string, rate: number | null): number | null => (venue === "kalshi" ? null : rate);
+
 export const TEST_A = {
   id: "2026-12-08-favourite-longshot-bands-forward",
   /** Marks written on or after this day count. */
@@ -371,11 +374,11 @@ export function halvesBy<T>(rows: T[], key: (r: T) => string): [T[], T[]] {
 /**
  * Test (a) as registered: marks from 2026-12-09, bets closing by 2027-06-15, 84 cells (exchange x subject x band of the
  * side bought), return after the taker fee, grouped by question, halves at the cell's median close. Judged once on
- * 2027-06-30: a cell passes with t >= 2 overall and in each half, 60+ questions a half, and Benjamini-Hochberg at 0.05
+ * 2027-06-30 at the entry's own fee (Kalshi 0.07, algo12): a cell passes with t >= 2 overall and in each half, 60+ questions a half, and Benjamini-Hochberg at 0.05
  * over the cells that reached 60 a half. Before the judge date the state is "collecting" and no cell is a pick.
  */
 export function testA(marks: GradedMark[], now: number): AStatus {
-  const scored = marks.filter((m) => m.day >= TEST_A.from && m.closesAt <= TEST_A.closesBy);
+  const scored = marks.filter((m) => m.day >= TEST_A.from && m.closesAt <= TEST_A.closesBy).map((m) => ({ ...m, feeRate: entryRate(m.venue, m.feeRate) }));
   const by = new Map<string, { venue: string; subject: Subject; band: number; rows: Array<{ v: number; q: string; close: string }> }>();
   let sides = 0;
   for (const m of scored) {
@@ -459,7 +462,7 @@ export function driftScore(r: LateRow): DriftScore | null {
   const buy = yesFav ? r.entryAsk : 1 - r.entryBid;
   const sell = yesFav ? exitBid : 1 - exitAsk;
   if (!(buy > 0 && buy < 1) || !(sell > 0 && sell < 1)) return null;
-  const fees = feePerShare(r.venue, buy, r.entryRate) + feePerShare(r.venue, sell, r.exitRate);
+  const fees = feePerShare(r.venue, buy, entryRate(r.venue, r.entryRate)) + feePerShare(r.venue, sell, entryRate(r.venue, r.exitRate));
   const midNow = yesFav ? (exitBid + exitAsk) / 2 : 1 - (exitBid + exitAsk) / 2;
   return { favourite: yesFav ? "yes" : "no", chance, buy, sell, result: sell - buy - fees, drift: midNow - chance };
 }

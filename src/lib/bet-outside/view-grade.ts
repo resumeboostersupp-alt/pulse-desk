@@ -79,6 +79,9 @@ function groups<T>(items: T[], key: (t: T) => string, val: (t: T) => number): Re
 
 type Unit = { mark: GradeMark; value: number };
 
+/** algo12: the entry names Kalshi's fee as 0.07 x c x (1 - c); a series' own rate stored beside the mark is not its fee. */
+const entryRate = (m: GradeMark): number | null => (m.venue === "kalshi" ? null : m.feeRate);
+
 function cell(id: Cell["id"], units: Unit[], min: number): Cell {
   const values = units.map((u) => u.value);
   const { mean, se } = stats(values);
@@ -91,7 +94,7 @@ function cell(id: Cell["id"], units: Unit[], min: number): Cell {
   const topSubject = top && units.length ? { subject: top[0], share: r4(top[1].n / units.length) } : null;
   const z = mean != null && se != null && se > 0 ? mean / se : null;
   const verdict: Cell["verdict"] =
-    units.length < min || (topSubject && topSubject.share > GRADE_RULE.subjectShare) ? "too few to tell" : z != null && z > GRADE_RULE.z && (first ?? 0) > 0 && (second ?? 0) > 0 ? "passes" : "does not pass";
+    units.length < min ? "too few to tell" : !(topSubject && topSubject.share > GRADE_RULE.subjectShare) && z != null && z > GRADE_RULE.z && (first ?? 0) > 0 && (second ?? 0) > 0 ? "passes" : "does not pass";
   const heaviest = (m: GradeMark) => [...m.sources].sort((a, b) => b.weight - a.weight)[0]?.kind ?? "none";
   return {
     id,
@@ -142,9 +145,9 @@ export function gradeViewMarks(marks: readonly GradeMark[], results: ReadonlyMap
   const leanOk = (m: GradeMark) => (m.verdict === "higher" || m.verdict === "lower") && isChance(m.bid) && isChance(m.ask) && m.bid! > 0 && m.ask! < 1 && outcome(m) != null;
   const v3: Unit[] = first(leanOk).map((m) => {
     const y = outcome(m)!;
-    if (m.verdict === "higher") return { mark: m, value: y - m.ask! - feePerShare(m.venue, m.ask!, m.feeRate) };
+    if (m.verdict === "higher") return { mark: m, value: y - m.ask! - feePerShare(m.venue, m.ask!, entryRate(m)) };
     const cost = 1 - m.bid!;
-    return { mark: m, value: 1 - y - cost - feePerShare(m.venue, cost, m.feeRate) };
+    return { mark: m, value: 1 - y - cost - feePerShare(m.venue, cost, entryRate(m)) };
   });
   const gaps = own.filter((m) => m.gap != null && Number.isFinite(m.gap)).map((m) => Math.abs(m.gap!));
   const leans = own.filter((m) => m.verdict === "higher" || m.verdict === "lower");
