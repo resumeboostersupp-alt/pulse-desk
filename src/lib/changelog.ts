@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "Accurate BUY ratings, round 8: companies that stop trading are now kept and counted",
+    changes: [
+      { kind: "data", text: "When a stock, ADR or fund leaves the US exchanges, the site now keeps its last prices, the day it stopped trading and, where a stored company filing says, why it left. Before, a new company taking over the ticker could replace them." },
+      { kind: "model", text: "The stricter stock BUY's hidden test, which starts in January, gets a second reading that grades companies that stop trading at their last price instead of leaving them out. No rating changes." },
+      { kind: "data", text: "We looked for a free, lawful history of prices for companies that no longer trade. No complete one exists without an account or a payment; one public US government file may hold part of it, and has not been read yet." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "Accurate BUY ratings, round 5: filing early or late is not a buy or avoid signal",
     changes: [
       { kind: "data", text: "Tested on 2013 to 2026: buying companies that file their report earlier than a year before did not beat SPY after costs, and avoiding those that file late was not clearly better than avoiding similar companies. No rating changes." },
