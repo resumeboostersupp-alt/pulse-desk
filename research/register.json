@@ -13582,6 +13582,64 @@
      "passRule": "None: descriptive. No recommendation to trade, no size, no order.",
      "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
      "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-buys12-shown-calls-against-spy' (descriptive record)."
-    }
+    },
+   {
+    "id": "2026-12-28-buys13-noise-split",
+    "registered": "2026-12-28",
+    "registeredAt": "2026-12-28T10:25Z",
+    "family": "buys13-2026-12-28",
+    "planItem": "buys13 brief item 1: why a stock list needs years to be told from SPY. Entered with its test-ledger row before the script that reads any of it.",
+    "claim": "Descriptive only, with no pass or fail. How much of the swing of each stock list against SPY comes from its market tilt, its sector tilt, its size tilt and its single stocks, and which of them, if it were taken out by construction, would shorten the forward test most.",
+    "lists": [
+     "strict: the stock BUY every page shows (rule strict-v1; the three parts with no dated history left out, as buys11). Also stands for its running records 2026-12-27-buys1-strict-buy-forward and 2026-12-28-buys8-strict-buy-stopped-forward, which read the same lists.",
+     "scan: every stock the older five-condition rule reads BUY on today's $1 billion list (2026-12-14-signals1-indicator-rule-forward, arm BUY).",
+     "wide: the same rule's BUYs outside that list with a usual dollar volume of $1M or more (2026-12-20-screener2-wide-indicator-forward, arm BUY-LIQUID).",
+     "ten BUYs: ten of the BUYs of scan and wide together with $1M a day or more, drawn by lot and kept for a whole block of 20 sessions, 20 draws (seed 20261230). A stand-in for the two running records that hold ten BUYs and have no dated list to rebuild here: 2026-12-21-screener4-best-buys-forward and 2026-12-20-learn5-best-buy-formula. The real ten may swing more or less than ten drawn by lot.",
+     "ten fastest: the ten companies whose revenue growth is speeding up fastest (2026-12-28-buys7-ten-fastest-forward-60 and -120), read over 20 sessions like the rest."
+    ],
+    "notRebuilt": "The other running stock records against SPY have no list that can be rebuilt from these prices alone. For those with a judged past in buys12's league table, the total length only is worked out from the stored smallest gain that test could find and its stretches; no split is given. The rest are named without a figure.",
+    "data": "OFFLINE in GitHub Actions only (.github/workflows/buys13-run.yml, scripts/buys13.mjs, written after this entry), the data of buys11: the learn export of the site's own stored daily closes (existing read-only routes, inside the database window) beside the project's cached daily charts; companies in the filings store; every fifth NYSE session from 2012-12-14 whose 20th later session is stored. SPY is price only, as the stocks' closes are. No outside host. TODAY'S LISTINGS ONLY: failed companies are missing.",
+    "measures": "Beta: the slope of the stock's last 252 daily returns on SPY's, pulled a third of the way to 1. Market value on a past session: the listing's value of November 2026 times that session's close over its close then (share counts are taken as unchanged). SPY's stand-in, called the pool: the 500 largest companies by that value which file 10-K or 10-Q reports, trade at $5 or more with a usual (median 20-session) dollar volume of $20M or more, and have 252 closes; one share class a company; each at its share of the pool's value. Sector: the site's label of today.",
+    "split": "One value a session: the equal-weight return of the list's names over the next 20 sessions minus SPY's. It is cut into parts that add up to it exactly. Market: (the names' mean beta minus 1) times SPY's return. Every other return below has its own beta times SPY's return taken off first. Sector: the pool's sector returns at the list's sector weights, less the same at the pool's weights. Size: for each name, the plain mean of all eligible stocks ($1 or more, $1M a day or more) of its sector and size band, less its sector's return in the pool. Bands: $50 billion or more, $10 to 50, $2 to 10, under $2 or not known; a cell with under 5 stocks uses the band over all sectors. Single stocks: the name less that cell. Rest: the pool is not quite SPY. A window with a close-to-close move of more than 3 times is left out.",
+    "noise": "Values fall into consecutive blocks of 20 sessions (4 readings; a block counts with 2 or more, a reading with 5 names or more). The noise is the long-run spread of the block means, Newey-West lag 1, as the running records judge themselves: the root of the variance plus the covariance of neighbours. A part's share is its covariance with the whole, the same way, over the whole's variance; shares add to 100% and one can be below zero.",
+    "months": "Blocks needed to find a true gain g four times in five at one-sided 2.5% = ((1.960 + 0.842) x noise / g) squared; a block is 20 sessions, a year 252. Given for g of half a point and one point every 20 sessions, as buys12 did, for the list as it is and with each part taken out. Beside it: the same when blocks without a list are waited through.",
+    "whichPart": "The part whose removal leaves the fewest months for the strict list. A tie within one month goes to the simpler one to remove (market, then sector, then size).",
+    "noReturnRead": "Means are never printed, stored or logged: only spreads, shares, months, counts and betas. The script's output is checked by a test for that.",
+    "alsoReported": "The single-stock part once more, cut into what separate stocks would give if they did not move together and what they share beyond market, sector and size; the same for the last five years alone; the lists' typical beta, number of names, largest sector gap to SPY and share of money in each size band.",
+    "expected": "EXPECTED ANSWER, written first: for the strict list single stocks are the largest part, 45% to 65%, more than half of it moving together; sector 15% to 25%; market 10% to 20%; size 5% to 15%. Taking out any one tilt shortens its test by under a third; only holding many more names does more. The ten-name lists are 70% or more single stocks and need longer than the strict list. The strict list's total agrees with buys12's 5.7 years for one point within a third.",
+    "knownBefore": "buys11: the strict list moves like about 3 separate stocks, 8 with SPY taken off. buys12: 5.7 and 23 years, from the test's own error. No split has been read.",
+    "passRule": "None: descriptive. No rule, threshold, word or earlier entry changes.",
+    "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
+    "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-buys13-noise-split' (descriptive record)."
+   },
+   {
+    "id": "2026-12-28-buys13-steady-buy-noise",
+    "registered": "2026-12-28",
+    "registeredAt": "2026-12-28T10:25Z",
+    "family": "buys13-2026-12-28",
+    "planItem": "buys13 brief items 2 and 3: one steadier list, its construction fixed here, and when it may have a forward test. Entered before its code and before any figure of it was read.",
+    "claim": "Descriptive only, with no pass or fail. A list that carries the older five-condition stock BUY, and nothing else, with SPY's own sector, size and market tilts, swings little enough against SPY for a forward test to find half a point every 20 sessions in under 24 months.",
+    "why": "The BUY is the call the pages are built on, and two of its five parts are among buys12's few ranking leads. No new signal is used and one construction is tried.",
+    "construction": {
+     "version": "steady-v1",
+     "pool": "Beta: the slope of the stock's last 252 daily returns on SPY's, pulled a third of the way to 1. Market value on a past session: the listing's value of November 2026 times that session's close over its close then (share counts are taken as unchanged). SPY's stand-in, called the pool: the 500 largest companies by that value which file 10-K or 10-Q reports, trade at $5 or more with a usual (median 20-session) dollar volume of $20M or more, and have 252 closes; one share class a company; each at its share of the pool's value. Sector: the site's label of today.",
+     "cells": "The pool cut by sector and by size: its 50 largest companies, and the other 450.",
+     "buys": "The pool's companies that the frozen five-condition rule (src/lib/signals/asset-signal.ts indicatorRule) reads BUY at the session's close.",
+     "weights": "Every company starts at its share of the pool. In each cell the BUYs are given extra money, taken from that cell's other companies in proportion to their size, down to nothing. The extra is shared so that each BUY's extra carries the same risk (one over its swing of the last 63 sessions), and none gets more than 1 point above its share of the pool. A cell with no BUY, or only BUYs, stays as the pool. So every sector and both size groups always weigh what they weigh in the pool, and the list always holds more than 100 companies.",
+     "market": "What is left of the market tilt is taken off in the reading: the list's return minus its beta times SPY's.",
+     "numbers": "500, 50, 1 point and 63 sessions are fixed here. No other value is tried."
+    },
+    "data": "OFFLINE in GitHub Actions only (.github/workflows/buys13-run.yml, scripts/buys13.mjs, written after this entry), the data of buys11: the learn export of the site's own stored daily closes (existing read-only routes, inside the database window) beside the project's cached daily charts; companies in the filings store; every fifth NYSE session from 2012-12-14 whose 20th later session is stored. SPY is price only, as the stocks' closes are. No outside host. TODAY'S LISTINGS ONLY: failed companies are missing.",
+    "readsOnly": "Noise, turnover, share of money that differs from the pool, number of BUYs held, largest single weight, and the noise of the pool itself against SPY. Its return on past dates is never printed, stored or logged, so no past return can choose it.",
+    "noise": "As 2026-12-28-buys13-noise-split. The figure that decides is the larger of the whole period's and that of the sessions from 2021-12-01.",
+    "turnover": "The share of the list's money that has changed companies between lists 20 sessions apart, prices let run in between; the cost is that share times the site's 0.5% round trip.",
+    "forward": "Fixed before the read. If the deciding months for half a point every 20 sessions (four times in five, one-sided 2.5%) are under 24, ONE forward shadow is registered for steady-v1 in its own later entry, with looks, bar and expected answer, companies that stop trading graded at their last price (buys7's and buys8's rule), written nightly. At 24 or more nothing is registered.",
+    "warning": "Any list can be made to look quick to test by making it more like SPY, which shrinks its possible gain as well. So the share of money that differs from SPY is printed beside the months, with the gain its BUYs would need over the companies they replace for the whole list to gain half a point.",
+    "expected": "EXPECTED ANSWER, written first: noise of 0.6 to 1.0 points a block, 12 to 30 months for half a point, a little more likely under 24 than not; 60 to 130 BUYs on the usual session; 40% to 60% of the money differs from the pool; 40% to 70% changes hands every 20 sessions. The true gain is probably far under half a point: buys12 pulls the BUY's best parts back to 0.2 to 0.3 points over other stocks before that share is applied. So a forward test, if one follows, is expected not to pass; its worth is that it can say so in about two years.",
+    "alsoReported": "The same construction with as many companies drawn by lot in each cell in place of the BUYs (5 draws, seed 20261231, kept for a block of 20 sessions): noise only, to show how much of the swing is the BUY's own style. The months at the bar a single pass would need over the whole register.",
+    "passRule": "None: descriptive.",
+    "multipleTesting": "No tested part: m of the whole-register correction is unchanged. A forward entry would count as one more.",
+    "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-buys13-steady-buy-noise' (descriptive record)."
+   }
   ]
 }
