@@ -18,7 +18,7 @@ import { CFTC_LEGACY_DATASET, CFTC_PAGE, marketFor, parseCotRows } from "./outsi
 import { cleanBars } from "./price-quality.ts";
 import { fetchYieldYear, mergeRows, nyDay } from "./outside/treasury-yields.ts";
 import { BANK_NAME, fetchBank, lastChange, type BankData } from "./outside/central-banks.ts";
-import { bisRates, cftcKey, changesFrom, overtaken, joinLastRoll, cotLine, futuresGroup, parseCboeCloses, rateGap, sourceCheckOf, yieldCards, type Changes, type SourceCheck, type Close, type CotLine, type PolicyRate, type RateGap, type YieldCard } from "./tab-extras.ts";
+import { BIS_SOURCE, bisRates, cftcKey, changesFrom, overtaken, joinLastRoll, cotLine, futuresGroup, parseCboeCloses, rateGap, sourceCheckOf, yieldCards, type Changes, type SourceCheck, type Close, type CotLine, type PolicyRate, type RateGap, type YieldCard } from "./tab-extras.ts";
 import { lastMeeting, realizedVol } from "./macro-markets.ts";
 import { histReadings, type HistReadings } from "./explosive-history.ts";
 import { applyKeptJoins, type RollLog } from "./e2e6/roll-log.ts";
@@ -517,11 +517,12 @@ export async function loadFxExtra(input: { items: unknown }, deps: Deps = {}): P
       const today = Date.parse(`${nyDay(now)}T00:00:00Z`);
       const put = (ccy: "CAD" | "EUR" | "GBP", key: "boc" | "ecb" | "boe", data: BankData | null, label: string, url: string) => {
         const last = data?.policy?.[data.policy.length - 1];
-        // A series that stopped updating more than ten days ago says nothing about the rate today.
-        if (!last || !Number.isFinite(last.value) || (today - Date.parse(`${last.date}T00:00:00Z`)) / 86400_000 > 10) return;
-        out[ccy] = { ccy, bank: BANK_NAME[key], rate: last.value, label, date: last.date, source: BANK_NAME[key], url, since: lastChange(data!.policy)?.date ?? null };
+        // A series that stopped updating more than ten days ago says nothing about the rate today (the BIS table behind
+        // Canada's is updated about weekly, so it is given three weeks, and past ten days no gap is worked out from it).
+        if (!last || !Number.isFinite(last.value) || (today - Date.parse(`${last.date}T00:00:00Z`)) / 86400_000 > (key === "boc" ? 21 : 10)) return;
+        out[ccy] = { ccy, bank: BANK_NAME[key], rate: last.value, label, date: last.date, source: key === "boc" ? BIS_SOURCE : BANK_NAME[key], url, since: lastChange(data!.policy)?.date ?? null };
       };
-      put("CAD", "boc", boc, "target for the overnight rate", "https://www.bankofcanada.ca/rates/interest-rates/");
+      put("CAD", "boc", boc, "target for the overnight rate", "https://data.bis.org/topics/CBPOL");
       put("EUR", "ecb", ecb, "deposit facility rate", "https://data.ecb.europa.eu/");
       put("GBP", "boe", boe, "Bank Rate", "https://www.bankofengland.co.uk/boeapps/database/");
       if (fed && (today - Date.parse(`${fed.date}T00:00:00Z`)) / 86400_000 <= 10) {
@@ -544,7 +545,7 @@ export async function loadFxExtra(input: { items: unknown }, deps: Deps = {}): P
   const rates = pickRates(ratesOrLate === "late" ? "late" : ratesOrLate?.value ? { value: ratesOrLate.value, at: ratesOrLate.at } : null, kept, now);
   const value = rates?.value ?? {};
   // tabs27: a BIS rate dated before the bank's last announcement is shown on its card, but no gap is worked out from it.
-  const current = Object.fromEntries(Object.entries(value).filter(([ccy, r]) => !overtaken(r, lastMeeting(ccy, now))));
+  const current = Object.fromEntries(Object.entries(value).filter(([ccy, r]) => !overtaken(r, lastMeeting(ccy, now)) && !(ccy === "CAD" && r && now - Date.parse(`${r.date}T00:00:00Z`) > 11 * 86400_000)));
   // Only a row with no closes needs to know why; the stored checks are read once for those.
   const checks = base.rows.some((r) => r.changes.closes === 0) ? await (deps.sourceChecks ?? realSourceChecks)().catch(() => ({}) as Record<string, SourceCheck>) : {};
   return {

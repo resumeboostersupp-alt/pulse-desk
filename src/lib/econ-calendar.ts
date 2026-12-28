@@ -2,12 +2,14 @@
 //
 // Where each date comes from (every row names its source):
 //   - Federal Reserve: the FOMC meeting table in outside/release-calendar.ts (copied from the Fed's calendar page);
-//   - Bureau of Economic Analysis: its machine-readable release dates (apps.bea.gov/API/signup/release_dates.json);
+//   - Bureau of Economic Analysis: FRED's copy of its release dates (src21/bea-fred.ts), at its standing 8:30 a.m. Eastern;
 //   - Census Bureau: its economic-indicator calendar pages (www.census.gov);
 //   - Labor Department weekly jobless claims: the department's usual Thursday 8:30 a.m. rule (jobless-claims.ts);
 //   - Bureau of Labor Statistics (CPI, jobs, PPI): www.bls.gov refuses this site's reader, so its schedule is NOT read.
 //     A BLS release appears only when a listed market closes on it, and the row says the time is the market's close.
 // Display only: a date or a published figure, never a forecast of the next figure.
+
+import { releasePage } from "./src21/bea-fred.ts";
 
 export type EconTopic = "fed" | "cpi" | "jobs" | "unemployment" | "gdp" | "pce" | "claims" | "retail" | "housing" | "ppi" | "trade" | "durables" | "mortgage" | "gas" | "other";
 
@@ -65,14 +67,13 @@ export type CalendarInput = {
   now: number;
   days?: number;
   fomc: Array<{ decision: string; statementAt: string; projections: boolean }>;
-  /** BEA release name -> release moments (ISO), as parseBeaDates gives. */
+  /** BEA release name -> release moments (ISO), from FRED's copy of the dates (src21/bea-fred.ts beaMoments). */
   bea: Record<string, string[]> | null;
   census: Array<{ name: string; at: string; period: string }>;
   claims: Array<{ weekEnded: string; at: string }>;
   markets: CalendarMarket[];
 };
 
-export const BEA_SCHEDULE_URL = "https://www.bea.gov/news/schedule";
 export const CENSUS_CALENDAR_URL = "https://www.census.gov/economic-indicators/calendar-listview.html";
 export const FOMC_URL = "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm";
 export const CLAIMS_URL = "https://oui.doleta.gov/unemploy/claims.asp";
@@ -101,7 +102,7 @@ export function buildEconCalendar(input: CalendarInput): CalendarRow[] {
   for (const m of input.fomc) add({ id: `fomc-${m.decision}`, at: m.statementAt, name: `FOMC rate decision${m.projections ? " (with economic projections)" : ""}`, period: null, topic: "fed", agency: "Federal Reserve", basis: "schedule", source: "Federal Reserve meeting calendar", url: FOMC_URL });
   for (const [name, dates] of Object.entries(input.bea ?? {})) {
     if (!HEADLINE_RELEASE.test(name) || REGIONAL.test(name)) continue;
-    for (const at of dates) add({ id: `bea-${name}-${at}`, at, name, period: null, topic: econTopic(name), agency: "Bureau of Economic Analysis", basis: "schedule", source: "BEA release dates", url: BEA_SCHEDULE_URL });
+    for (const at of dates) add({ id: `bea-${name}-${at}`, at, name, period: null, topic: econTopic(name), agency: "Bureau of Economic Analysis", basis: "schedule", source: "FRED's copy of BEA's release dates; 8:30 a.m. is BEA's standing time", url: releasePage(name) });
   }
   for (const c of input.census) {
     if (!HEADLINE_RELEASE.test(c.name) || REGIONAL.test(c.name)) continue;

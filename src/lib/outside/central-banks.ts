@@ -1,5 +1,6 @@
-// Policy rates of three central banks beyond the US Fed, from their own key-less data services: the Bank of Canada
-// (Valet API: the target for the overnight rate and CORRA), the European Central Bank (Data Portal: the deposit
+// Policy rates of three central banks beyond the US Fed: the Bank of Canada's from the Bank for International Settlements'
+// table, kept by the collector (src21/canada.ts; the bank's own site is no longer read, src21 2026-12-28), and two from
+// their own key-less data services: the European Central Bank (Data Portal: the deposit
 // facility rate, or the main refinancing rate when the rules name it, and €STR) and the Bank of England (its
 // Interactive Database: Bank Rate and SONIA). For a question on one of these banks' rate decisions: the rate now,
 // the day it last changed and by how much, and where the overnight market rate sits.
@@ -12,6 +13,7 @@
 import { politeFetch } from "../polite-fetch.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 import { addDays, dayText, nyDay, pct } from "./treasury-yields.ts";
+import { CANADA_SOURCE, CANADA_STALE_DAYS } from "../src21/canada.ts";
 
 export type Bank = "boc" | "ecb" | "boe";
 export type Point = { date: string; value: number };
@@ -70,23 +72,6 @@ export function changesSince(points: Point[], since: string): number {
   return n;
 }
 
-/** Bank of Canada Valet observations for V39079 (policy rate) and AVG.INTWO (CORRA). */
-export function parseValet(json: unknown): BankData | null {
-  const obs = (json as { observations?: unknown })?.observations;
-  if (!Array.isArray(obs)) return null;
-  const policy: Point[] = [];
-  const overnight: Point[] = [];
-  for (const o of obs as Array<Record<string, { v?: string } | string> | null>) {
-    const d = typeof o?.d === "string" ? o.d : "";
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) continue;
-    const p = Number((o?.V39079 as { v?: string } | undefined)?.v);
-    const c = Number((o?.["AVG.INTWO"] as { v?: string } | undefined)?.v);
-    if ((o?.V39079 as { v?: string } | undefined)?.v && Number.isFinite(p)) policy.push({ date: d, value: p });
-    if ((o?.["AVG.INTWO"] as { v?: string } | undefined)?.v && Number.isFinite(c)) overnight.push({ date: d, value: c });
-  }
-  return policy.length ? { policy, overnight } : null;
-}
-
 /** One series from an ECB Data Portal SDMX-JSON answer (format=jsondata), dropping days after `today`. */
 export function parseEcbSeries(json: unknown, today: string): Point[] | null {
   try {
@@ -136,9 +121,9 @@ export function parseBoeCsv(csv: string): BankData | null {
 }
 
 const RATE_NAME: Record<Bank, string> = { boc: "target for the overnight rate", ecb: "deposit facility rate", boe: "Bank Rate" };
-const OVERNIGHT_NAME: Record<Bank, string> = { boc: "CORRA (the average rate on overnight loans backed by Canadian government bonds)", ecb: "€STR (the average rate banks pay to borrow euros overnight)", boe: "SONIA (the average rate banks pay to borrow pounds overnight)" };
+const OVERNIGHT_NAME: Record<Bank, string> = { boc: "the overnight rate", ecb: "€STR (the average rate banks pay to borrow euros overnight)", boe: "SONIA (the average rate banks pay to borrow pounds overnight)" };
 const PAGE: Record<Bank, string> = {
-  boc: "https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/",
+  boc: "https://data.bis.org/topics/CBPOL",
   ecb: "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/key_ecb_interest_rates/html/index.en.html",
   boe: "https://www.bankofengland.co.uk/monetary-policy/the-interest-rate-bank-rate",
 };
@@ -160,11 +145,11 @@ export function buildBankRead(args: { match: BankMatch; data: BankData; now: num
   const overnightText = on ? ` ${OVERNIGHT_NAME[bank]} was ${pct(on.value, 3)} on ${dayText(on.date)}, which shows where money trades under the current rate, not where it is heading.` : "";
   return {
     id: `central-bank-${bank}`,
-    source: `${BANK_NAME[bank]} (official data)`,
+    source: bank === "boc" ? CANADA_SOURCE : `${BANK_NAME[bank]} (official data)`,
     url: PAGE[bank],
     label: `${BANK_NAME[bank]}'s ${rateName} now`,
     value: `${pct(last.value)}${change ? `, last changed ${dayText(change.date)}` : ""}`,
-    detail: `The ${BANK_NAME[bank]}'s ${rateName} is ${pct(last.value)} (as of ${dayText(last.date)}). ${changeText}; it changed ${moves} time${moves === 1 ? "" : "s"} in the past year.${overnightText} No free source gives what traders price in for the next decision, so this is background only, not a chance.`,
+    detail: `The ${BANK_NAME[bank]}'s ${rateName} is ${pct(last.value)} (as of ${dayText(last.date)}). ${changeText}; it changed ${moves} time${moves === 1 ? "" : "s"} in the past year.${overnightText}${bank === "boc" ? " From the BIS table, which is updated about weekly: a decision after that day is not in it." : ""} No free source gives what traders price in for the next decision, so this is background only, not a chance.`,
     asOf: `${last.date}T12:00:00.000Z`,
   };
 }
@@ -196,7 +181,7 @@ export async function fetchBank(match: BankMatch, now: number): Promise<BankData
   try {
     const today = nyDay(now);
     const start = addDays(today, -3 * 365);
-    if (match.bank === "boc") return parseValet(await get(`https://www.bankofcanada.ca/valet/observations/V39079,AVG.INTWO/json?start_date=${start}`, "application/json", "json"));
+    if (match.bank === "boc") return await (await import("../src21/feeds.server.ts")).keptCanada(now);
     if (match.bank === "ecb") {
       const key = match.ecbRate === "mrr" ? "D.U2.EUR.4F.KR.MRR_FR.LEV" : "D.U2.EUR.4F.KR.DFR.LEV";
       const p = await get(`https://data-api.ecb.europa.eu/service/data/FM/${key}?startPeriod=${start}&format=jsondata&detail=dataonly`, "application/json", "json", ECB_TIMEOUT_MS);
@@ -222,7 +207,7 @@ export const readCentralBanks: OutsideReader = async (question, now) => {
     if (!data) return [];
     const last = data.policy[data.policy.length - 1];
     // A stale series (the service stopped updating) says nothing about the rate today.
-    if (!last || (Date.parse(`${nyDay(now)}T00:00:00Z`) - Date.parse(`${last.date}T00:00:00Z`)) / 86400000 > 10) return [];
+    if (!last || (Date.parse(`${nyDay(now)}T00:00:00Z`) - Date.parse(`${last.date}T00:00:00Z`)) / 86400000 > (match.bank === "boc" ? CANADA_STALE_DAYS : 10)) return [];
     const read = buildBankRead({ match, data, now });
     return read ? [read] : [];
   } catch {

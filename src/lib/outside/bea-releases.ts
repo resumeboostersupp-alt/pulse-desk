@@ -1,41 +1,15 @@
-// US Bureau of Economic Analysis data API (apps.bea.gov/api, free UserID from https://apps.bea.gov/api/signup/): the
-// latest published quarterly change in real GDP and the latest monthly PCE price index (headline and core), for
-// questions on the next GDP or PCE release. Context only: the last released figure and its release date, never a
-// chance (the GDPNow and Cleveland Fed readers carry the forecasts).
+// The latest published quarterly change in real GDP and the latest monthly PCE price index (headline and core), for
+// questions on the next GDP or PCE release. Context only: the last released figure, never a chance (the GDPNow and
+// Cleveland Fed readers carry the forecasts).
 //
-// KEY: BEA_API_KEY (the 36-character UserID). With none set this reader returns [] and makes no request. BEA documents
-// the UserID only as a query parameter ("https://apps.bea.gov/api/data/?&UserID=Your-36Character-Key&method=GetData
-// ..."), so it travels in the request URL; that URL is built inside `loadBeaTable` only and is never returned, cached
-// by, logged or put in an error.
-//
-// FREE TIER (BEA API User Guide, April 20 2026, https://apps.bea.gov/api/_pdf/bea_web_service_api_user_guide.pdf,
-// "API Calling Limits"): 100 requests a minute, 100 MB a minute, 30 errors a minute; over any of them, every request
-// errors for about a minute, with HTTP 429 and a Retry-After header. Registration needs a name, a real email and
-// acceptance of BEA's terms of service. This reader keeps each table 6 hours (the figures change once a month); it
-// reads at most two tables, so at most 8 requests a day. A 429 or 403 stops it for the life of the process.
-//
-// RESPONSE SHAPE relied on (same guide, GetData examples and Appendix B "NIPA Dataset Result Data"):
-//   { BEAAPI: { Request: {...}, Results: { Dimensions: [...], Data: [ { TableName: "T10101", SeriesCode: "A191RL",
-//     LineNumber: "1", LineDescription: "Gross domestic product", TimePeriod: "2026Q3", METRIC_NAME: "...",
-//     CL_UNIT: "...", UNIT_MULT: "0", DataValue: "4.3", NoteRef: "T10101" }, ... ],
-//     Notes: [ { NoteRef: "...", NoteText: "... Last updated: February 5, 2026 ..." } ] } } }
-// Line names checked against BEA's own series names as mirrored by DBnomics (https://db.nomics.world/BEA/NIPA-T20804):
-// line 1 "Personal consumption expenditures (PCE)", line 25 "PCE excluding food and energy"; the table title there
-// carries "- LastRevised: November 25, 2026", the note form noteDate reads.
-// TimePeriod is YYYY, YYYYQn or YYYYMx; DataValue is "formatted with commas". An error comes back as
-// { BEAAPI: { Request, Results: { Error: { APIErrorCode, APIErrorDescription } } } }.
-//
-// Tables: T10101 (Table 1.1.1, percent change from preceding period in real GDP, quarterly, seasonally adjusted at
-// annual rates; line 1 "Gross domestic product") and T20804 (Table 2.8.4, price indexes for PCE by major type of
-// product, monthly; the lines "Personal consumption expenditures (PCE)" and "PCE excluding food and energy").
+// src21 (2026-12-28): the figures are BEA's, read from FRED's copy of them (src21/bea-fred.ts, kept by the collector). The
+// request this file made to apps.bea.gov is gone: that site's robots.txt asks every program to stay out. A question page
+// makes no outside request here. parseBeaResponse still reads BEA's own answer shape for the tests of the wording.
 
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 import { percents, withoutMonthlyReport } from "./bls.ts";
-import { envKey, isStopStatus } from "./env-key.ts";
+import { BEA_FRED_SERIES, seriesPage, type BeaKept, type FigureKey } from "../src21/bea-fred.ts";
 
-export const ENV = "BEA_API_KEY";
-const API = "https://apps.bea.gov/api/data/";
-const CACHE_MS = 6 * 3600_000;
 const GDP_PAGE = "https://www.bea.gov/data/gdp/gross-domestic-product";
 const PCE_PAGE = "https://www.bea.gov/data/personal-consumption-expenditures-price-index";
 
@@ -143,6 +117,35 @@ const qName = (p: string) => {
 };
 const released = (d: string | null) => (d ? `BEA's table says it was last updated ${d}. ` : "");
 
+/** Which of FRED's three kept series a question asks for. */
+const figureOf = (m: BeaMatch): FigureKey => (m.topic === "gdp" ? "gdp" : m.core ? "corePce" : "pce");
+
+/** FRED's kept series as the table the wording below reads. Null when that series is not kept. Pure. */
+export function tableFromFred(m: BeaMatch, kept: Pick<BeaKept, "figures"> | null | undefined): BeaTable | null {
+  const key = figureOf(m);
+  const f = kept?.figures?.[key];
+  if (!f || !Array.isArray(f.points)) return null;
+  const description = key === "gdp" ? "Gross domestic product" : key === "pce" ? "Personal consumption expenditures (PCE)" : "PCE excluding food and energy";
+  const rows = f.points
+    .filter((p) => /^\d{4}-\d{2}-\d{2}$/.test(p.d) && Number.isFinite(p.v))
+    .map((p) => ({ line: "1", description, period: key === "gdp" ? `${p.d.slice(0, 4)}Q${Math.floor((Number(p.d.slice(5, 7)) - 1) / 3) + 1}` : `${p.d.slice(0, 4)}M${Number(p.d.slice(5, 7))}`, value: p.v }));
+  return rows.length ? { rows, updated: f.updated } : null;
+}
+
+/** The same read, saying it came through FRED and linking there. Pure. */
+export function viaFred(m: BeaMatch, read: OutsideRead): OutsideRead {
+  const id = BEA_FRED_SERIES.find((x) => x.key === figureOf(m))!.id;
+  return {
+    ...read,
+    source: "US Bureau of Economic Analysis, through FRED",
+    url: seriesPage(id),
+    detail: read.detail
+      .replace(", as in BEA's Table 1.1.1", ` (FRED series ${id})`)
+      .replace("BEA's monthly price index (Table 2.8.4)", `BEA's monthly price index (FRED series ${id})`)
+      .replace("BEA's table says it was last updated", "FRED last changed its copy on"),
+  };
+}
+
 /** The read for a matched question. Pure. */
 export function buildBeaRead(m: BeaMatch, table: BeaTable, now: number): OutsideRead | null {
   const already = "This is the last figure already published, not a forecast of the next one, and BEA revises each quarter's and month's figures in later releases.";
@@ -198,79 +201,15 @@ export function buildBeaRead(m: BeaMatch, table: BeaTable, now: number): Outside
   };
 }
 
-/** The request URL for one table. Holds the key: callers must never return, cache by or log it. */
-function requestUrl(key: string, table: string, frequency: "Q" | "M", years: string): string {
-  const p = new URLSearchParams({ UserID: key, method: "GetData", DataSetName: "NIPA", TableName: table, Frequency: frequency, Year: years, ResultFormat: "JSON" });
-  return `${API}?${p.toString()}`;
-}
-
-const memo = new Map<string, { at: number; table: BeaTable }>();
-/** Tables that just failed: not asked again for FAIL_MS (BEA counts errors too: 30 a minute locks the key out). */
-const failed = new Map<string, number>();
-/** Requests in flight, so questions read at the same moment share one request. */
-const pending = new Map<string, Promise<BeaTable | null>>();
-const FAIL_MS = 15 * 60_000;
-let stopped = false;
-
-export function resetBeaForTests(): void {
-  memo.clear();
-  failed.clear();
-  pending.clear();
-  stopped = false;
-}
-
-/** One NIPA table for the given years. Null with no key, after a 429/403, or on any failure. Never throws. */
-export async function loadBeaTable(table: "T10101" | "T20804", now: number, fetcher: typeof fetch = fetch): Promise<BeaTable | null> {
-  const key = envKey(ENV);
-  if (!key || stopped) return null;
-  const y = new Date(now).getUTCFullYear();
-  const years = table === "T10101" ? `${y - 1},${y}` : `${y - 2},${y - 1},${y}`;
-  const cacheKey = `${table}|${years}`;
-  const hit = memo.get(cacheKey);
-  if (hit && now - hit.at < CACHE_MS) return hit.table;
-  const fail = failed.get(cacheKey);
-  if (fail != null && now - fail < FAIL_MS) return null;
-  const inflight = pending.get(cacheKey);
-  if (inflight) return inflight;
-  const run = (async (): Promise<BeaTable | null> => {
-    try {
-      // The URL holds the key, so the request goes as a Request object: the shared fetch memo (src/lib/fetch-memo.ts)
-      // passes Request objects straight through and never stores their address as a memo key.
-      const req = new Request(requestUrl(key, table, table === "T10101" ? "Q" : "M", years), {
-        headers: { Accept: "application/json", "User-Agent": "PulseDesk/1.0" },
-        signal: AbortSignal.timeout(10000),
-      });
-      const res = await fetcher(req);
-      if (isStopStatus(res.status)) {
-        stopped = true;
-        return null;
-      }
-      const parsed = res.status === 200 ? parseBeaResponse(await res.json(), table) : null;
-      if (parsed) memo.set(cacheKey, { at: now, table: parsed });
-      else failed.set(cacheKey, now);
-      return parsed;
-    } catch {
-      failed.set(cacheKey, now);
-      return null;
-    }
-  })();
-  pending.set(cacheKey, run);
-  try {
-    return await run;
-  } finally {
-    pending.delete(cacheKey);
-  }
-}
-
 export const beaReleasesReader: OutsideReader = async (question, now) => {
   try {
-    if (!envKey(ENV)) return [];
     const m = matchBeaQuestion(question);
     if (!m) return [];
-    const table = await loadBeaTable(m.topic === "gdp" ? "T10101" : "T20804", now);
-    if (!table) return [];
-    const read = buildBeaRead(m, table, now);
-    return read ? [read] : [];
+    const { keptBea } = await import("../src21/feeds.server.ts");
+    const kept = await keptBea({ now });
+    const table = tableFromFred(m, kept?.data);
+    const read = table && kept ? buildBeaRead(m, table, Date.parse(kept.readAt)) : null;
+    return read ? [viaFred(m, read)] : [];
   } catch {
     return [];
   }

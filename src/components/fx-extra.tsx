@@ -69,7 +69,7 @@ export function FxExtra({ board, onOpen }: { board: Quote[] | null | undefined; 
             })}
           </div>
           <p className="mt-1 text-xs text-muted">
-            Rates: the Bank of Canada (Valet), the ECB (Data Portal, deposit facility rate), the Bank of England (Bank Rate), the Fed&apos;s target range from the New York Fed (its middle used), the Swiss National Bank, Norges Bank, the Riksbank and the Reserve Bank of Australia, each from its own data service; the yen and the New Zealand dollar from the Bank for International Settlements&apos; table, which is updated weekly <ReadAt at={data.rates?.at} every="1 day" />. {RATE_GAP_NOTE}
+            Rates: the ECB (Data Portal, deposit facility rate), the Bank of England (Bank Rate), the Fed&apos;s target range from the New York Fed (its middle used), the Swiss National Bank, Norges Bank, the Riksbank and the Reserve Bank of Australia, each from its own data service; the yen, the Canadian dollar and the New Zealand dollar from the Bank for International Settlements&apos; table, which is updated weekly <ReadAt at={data.rates?.at} every="1 day" />. {RATE_GAP_NOTE}
           </p>
           <ExtraTable
             rows={tableRows}

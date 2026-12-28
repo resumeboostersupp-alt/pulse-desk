@@ -11,13 +11,15 @@
 // about 150 law records spread over the first ten runs or so. api.data.gov allows 1,000 an hour for the key, shared with
 // Congress.gov and openFEC, so this stays far inside it. A 403, 418, 429 or 451 pauses the reader for a day (kv
 // "govinfo-refusal"); the site never switches host or client (federalregister.gov showed a builder a bot challenge and is
-// never asked here; the news pipeline does read its API). The key is read from process.env only, sent in the X-Api-Key header, and never logged, stored or put in a
+// never asked, by the owner's stop of 2026-12-28; src21/fr-news.ts takes its news items from the issues read here, once
+// mode=src21-on&feed=news is called). The key is read from process.env only, sent in the X-Api-Key header, and never logged, stored or put in a
 // note or an error.
 
 import { envKey } from "./outside/env-key.ts";
 import { FeedRefused, makeGetter, type Getter } from "./feed-cache.server.ts";
 import { matchBillQuestion } from "./outside/congress-bills.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./outside/types.ts";
+import type { NameIndex } from "./news-pipeline.ts";
 import {
   ENV,
   SOURCE,
@@ -70,7 +72,7 @@ export function congressNow(now: number): { congress: number; start: string } {
 type Kept = { store: GovInfoStore; at: number | null };
 type Pause = { at: string; status: number; until: string };
 
-export type GovInfoDeps = { sql?: Sql; fetch?: typeof fetch; now?: number; budgetMs?: number; clock?: () => number };
+export type GovInfoDeps = { sql?: Sql; fetch?: typeof fetch; now?: number; budgetMs?: number; clock?: () => number; /** The listing index the news items are tagged with (tests); default: the site's own. */ newsIndex?: NameIndex };
 
 async function sqlOf(deps: GovInfoDeps): Promise<Sql> {
   return deps.sql ?? (await (await import("@/lib/db")).getSql());
@@ -122,6 +124,43 @@ async function listPages(get: Getter, build: (mark: string) => string, startMark
   return { ok: true, packages, next: mark };
 }
 
+/** src21: a new issue's documents for the stored news, while that switch is on. A failure here never fails the read. */
+async function keepFrNews(sql: Sql, xml: string, p: { packageId: string; dateIssued: string }, now: number, index?: NameIndex): Promise<number> {
+  try {
+    const [{ frNewsRows, isFrNews }, { isOn }] = await Promise.all([import("./src21/fr-news.ts"), import("./src21/feeds.server.ts")]);
+    if (!isFrNews(p.dateIssued, now) || !(await isOn(sql, "news"))) return 0;
+    const { listingIndex, storeRows } = await import("./news-pipeline.server.ts");
+    return (await storeRows(sql, frNewsRows(xml, p.packageId, index ?? (await listingIndex()).index, now))).length;
+  } catch {
+    return 0;
+  }
+}
+
+/** src21: the newest issue as news items, printed and not kept (two requests). */
+export async function dryFrNews(deps: GovInfoDeps = {}) {
+  const now = deps.now ?? Date.now();
+  const base = { feed: "news", at: new Date(now).toISOString(), host: "api.govinfo.gov", stored: "nothing (dry read)" };
+  const key = envKey(ENV);
+  if (!key) return { ok: false, ...base, note: "no api.data.gov key set on this server" };
+  const { refusedOr } = await import("./src21/feeds.server.ts");
+  try {
+    const { frNewsItems, frNewsRows } = await import("./src21/fr-news.ts");
+    const get = makeGetter(deps.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a)), 20_000, Date.now() + 45_000);
+    const ask = (url: string, as: "json" | "text") => get(url, { as, headers: { "X-Api-Key": key } });
+    const list = parseCollection(await ask(collectionUrl("FR", new Date(now - 6 * DAY).toISOString(), { offsetMark: "*", pageSize: 1000 }), "json"));
+    const newest = (list?.packages ?? []).filter((p) => /^FR-\d{4}-\d{2}-\d{2}$/.test(p.packageId)).sort((a, b) => b.dateIssued.localeCompare(a.dateIssued))[0];
+    if (!newest) return { ok: false, ...base, note: "no Federal Register issue in the last six days was listed" };
+    const xml = await ask(packageModsUrl(newest.packageId), "text");
+    if (typeof xml !== "string") return { ok: false, ...base, issue: newest.packageId, note: "the issue's record did not answer" };
+    const items = frNewsItems(xml, newest.packageId);
+    const rows = frNewsRows(xml, newest.packageId, deps.newsIndex ?? (await (await import("./news-pipeline.server.ts")).listingIndex()).index, now);
+    const high = rows.filter((r) => r.tags.some((t) => t.confidence === "high")).length;
+    return { ok: items.length > 0, ...base, issue: newest.packageId, documents: items.length, kept: rows.length, withCompany: rows.filter((r) => r.tags.length).length, highConfidence: high, eventKinds: rows.flatMap((r) => r.kinds), sample: rows.slice(0, 12).map((r) => ({ title: r.title.slice(0, 140), tickers: r.tickers, kinds: r.kinds, url: r.url })) };
+  } catch (e) {
+    return refusedOr(e, base);
+  }
+}
+
 /**
  * The collector step. Does nothing without the key, on a weekend, within 2 hours of the last read, or while paused.
  * Returns a one-line note for the run list; never throws and never names the key.
@@ -168,6 +207,7 @@ export async function collectGovInfo(deps: GovInfoDeps = {}): Promise<string> {
     const queue = [...pending.values()].sort((a, b) => a.dateIssued.localeCompare(b.dateIssued));
     let issuesRead = 0;
     let docsKept = 0;
+    let news = 0;
     for (const p of queue.slice(0, MAX_FR_ISSUES)) {
       if (clock() > deadline - 2_000) break;
       const xml = await get(packageModsUrl(p.packageId), { as: "text", timeoutMs: 20_000 });
@@ -182,10 +222,11 @@ export async function collectGovInfo(deps: GovInfoDeps = {}): Promise<string> {
       pending.delete(p.packageId);
       issuesRead++;
       docsKept += docs.length;
+      news += await keepFrNews(sql, xml, p, now, deps.newsIndex);
     }
     store.fr.pending = [...pending.values()];
     store.fr.done = Object.fromEntries(Object.entries(store.fr.done).filter(([, d]) => d >= oldest));
-    notes.push(`FR ${issuesRead} new issue${issuesRead === 1 ? "" : "s"} (${docsKept} documents kept${pending.size ? `, ${pending.size} left for the next run` : ""})`);
+    notes.push(`FR ${issuesRead} new issue${issuesRead === 1 ? "" : "s"} (${docsKept} documents kept${news ? `, ${news} news items added` : ""}${pending.size ? `, ${pending.size} left for the next run` : ""})`);
 
     // 2. Public laws of this Congress and the last one.
     const lawSince = store.laws.resume?.since ?? store.laws.since ?? congressNow(now - 2 * 365 * DAY).start;
