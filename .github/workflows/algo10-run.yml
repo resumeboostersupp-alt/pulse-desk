@@ -1,0 +1,37 @@
+name: algo10 reads
+
+# algo10 (learning engine, round 10, the retrospective): on [reads], the site's own read-only routes inside the database
+# window, one at a time. Counts, run times and aggregates only leave the runner. This file never reaches main.
+on:
+  push:
+    branches: ["builder/algo10-run"]
+permissions:
+  contents: read
+concurrency:
+  group: algo10-run
+  cancel-in-progress: false
+jobs:
+  reads:
+    if: contains(github.event.head_commit.message, '[reads]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      SITE: https://pulse-desk-kappa-two.vercel.app
+    steps:
+      - name: Read-only routes, inside the database window
+        run: |
+          mkdir -p out
+          for q in mode=algo1-check mode=algo2-check mode=algo3-check mode=algo4-check mode=algo5-check mode=algo6-check "mode=algo7-looks&dry=1" "mode=algo8-looks&dry=1" mode=algo8-check mode=bp3-check mode=bp4-check mode=bp5-check mode=bp7-check mode=bp9-check mode=bp12-check mode=bp13-map mode=models5-check mode=bp-scoreboard mode=algo1-dry mode=algo3-dry mode=algo4-dry mode=algo5-dry mode=algo6-dry mode=sig17-scorecard; do
+            while :; do into=$(( $(date -u +%s) % 1800 )); [ "$into" -ge 20 ] && [ "$into" -lt 390 ] && break; sleep 10; done
+            f=$(echo "${q#mode=}" | tr '&=' '__')
+            code=$(curl -sS -m 120 -o "out/$f.json" -w '%{http_code} %{time_total}' -H "Authorization: Bearer $CRON_SECRET" "$SITE/api/jobs?$q" || echo 000)
+            echo "$(date -u +%FT%TZ) $q $code" | tee -a out/log.txt
+            sleep 4
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: algo10-reads
+          retention-days: 7
+          path: out/*
