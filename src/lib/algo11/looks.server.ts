@@ -1,6 +1,6 @@
 // algo11: the one route of looks (GET /api/jobs?mode=looks[&dry=1][&id=<register entry>], cron secret, database window).
 // Every look an engine route reads goes through here: algo7's (January), algo8's (the shadows and their family), algo9's
-// (the morning chance), the eight this round gave a judge, and the older entries judged once in February and March. The
+// (the morning chance), the eight this round gave a judge, and the older entries judged once in February and March, and algo12's (03-01 to 04-07). The
 // older mode names answer their own part of it. Before a look's day, or while its rows are short, counts only; a due look
 // is read once and kept; dry=1 writes nothing and reads no settlement.
 //
@@ -10,6 +10,7 @@ import type { Gate } from "../algo7/looks.ts";
 import { algo7Looks, readLooks, type Counts, type LookOpts } from "../algo7/looks.server.ts";
 import { algo8Looks } from "../algo8/looks.server.ts";
 import { algo9Looks } from "../algo9/looks.server.ts";
+import { algo12Judges } from "../algo12/judges.server.ts";
 import { designOf } from "../bp7/sequential.ts";
 import { eightJudges } from "./eight.server.ts";
 import { olderJudges, type OlderDeps } from "./older.server.ts";
@@ -22,7 +23,7 @@ export type AnyLook = { registerId: string; part?: string; counts: Counts; gate:
 export async function algo11Looks(sql: Sql, now: number = Date.now(), opts: LookOpts & OlderDeps & { withinDays?: number } = {}) {
   const eight = eightJudges(sql, now), until = opts.withinDays == null ? "9" : new Date(now + opts.withinDays * 86_400_000).toISOString().slice(0, 10);
   const { today, entries } = await readLooks(sql, eight.looks.filter((l) => designOf(l.entry).checkpoints[0].date <= until), now, opts);
-  const judged = await readOnce(sql, [...eight.once, ...olderJudges(sql, now, opts)].filter((e) => e.date <= until || e.early), now, opts);
+  const judged = await readOnce(sql, [...eight.once, ...olderJudges(sql, now, opts), ...algo12Judges(sql, now)].filter((e) => e.date <= until || e.early), now, opts);
   return { ok: true, dry: opts.dry === true, today, entries: [...entries, ...judged] as Array<(typeof entries)[number] | (typeof judged)[number]>, note: NOTE };
 }
 

@@ -27,4 +27,4 @@ Where an entry's words allow more than one reading, the stricter is used: fewer 
 | 03-31 | Tomorrow.io (`2026-12-09-unlock-tomorrow-forecast`) | "no recorder by 2027-03-31" | the recorder its entry describes was never built, so on the day the word is TOO FEW TO TELL. If someone builds it the judge must be extended, and a test says so |
 | 04-07 | Weather correction (`2026-12-14-weather-correction-cli-forward`) | "the first made_at day's rows": (A) the first day of all rows of the station-day, (B) the first day among rows the correction reached | B: the entry's data line defines its rows first. Station-days never corrected are counted |
 | the same | the day the errors are grouped by | the station-day's own climate date |
-| the same | over 300 units and 45 days but t between -2 and 2 | NO DIFFERENCE; under either count TOO FEW TO TELL, also when t is at or under -2 |
+| the same | the counts (300 units, 45 days) are named for PASSES only; FAILS names t at or under -2 and no count | as written: a t at or under -2 FAILS at any count. Otherwise TOO FEW TO TELL under either count, else NO DIFFERENCE |

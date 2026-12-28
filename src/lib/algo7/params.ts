@@ -39,3 +39,9 @@ export const januaryLooks = {
   roleQDueBefore: "2027-02-16T00:00:00Z",
   roleQMinDays: 3,
 } as const;
+
+/** algo12: the entries whose own words say TOO FEW TO TELL under a number of due days at the final look; the shared design holds a floor for rows only. A test holds each to the register. */
+export const dueDayFloors: Readonly<Record<string, number>> = {
+  "2026-12-27-bp9-props-late-news-worth-forward": 5, "2026-12-28-bp13-props-after-fees-forward": 20, "2026-12-28-bp13-weather-after-fees-forward": 60,
+  "2026-12-28-algo9-weather-morning-forward": 45, "2026-12-28-algo9-weather-morning-after-fees-forward": 60,
+};
