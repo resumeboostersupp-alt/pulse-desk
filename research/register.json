@@ -12953,6 +12953,25 @@
      "knownBefore": "No return of any arm. The code of the reader and the published results of every earlier entry. Written after the guard's code and its made-up-data proof, and before any count from the loading history was seen.",
      "multipleTesting": "No new cell.",
      "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-buys10-quality-value-readiness-addendum' (amendment, descriptive)."
+    },
+    {
+     "id": "2026-12-28-buys10-quality-value-part-sales-addendum",
+     "registered": "2026-12-28",
+     "registeredAt": "2026-12-28T05:37Z",
+     "family": "buys2-2026-12-27",
+     "amends": [
+      "2026-12-27-buys2-quality-value-buy"
+     ],
+     "planItem": "buys10 brief item 1a: are the inputs right? A fault found in the figures of the first 255 companies loaded, before any return was read.",
+     "defect": "The measures take a company's sales from the first tag it files out of a fixed order that starts with revenue from contracts with customers. Companies whose main income sits under another tag (rent, insurance premiums, interest) file that first tag for a small part only, so their stored sales are far too low: American Tower's twelve months read $0.8 billion of sales beside $5.7 billion of operating cash. Sales are one of the four inputs of VALUE, and gross profit, one of the five of QUALITY, can be worked out from them. The entry fixes the measures as they are, so the fault stays in the judged cells.",
+     "rule": "One more reading is printed beside the cells, described only: the three arms with the two faults of 2026-12-28-buys10-quality-value-readiness-addendum (c) taken out and, on top, the sales input and the gross profit input left blank for a company whose twelve-month sales are below its operating cash or its profit of the same row (each above zero). The entry's own minimum of inputs then applies.",
+     "effective": "Before the entry's first run.",
+     "unchanged": "Every arm, input, weight, cut, universe, horizon, period, statistic, bar, trigger, multiple-testing count and expected answer. This reading cannot change a verdict, and a pass of it alone is not a pass.",
+     "lookahead": "None: the test compares figures of one stored row with each other.",
+     "expected": "EXPECTED ANSWER, written first: some property trusts, insurers and utilities move out of or into the top fifth of VALUE; no cell's gap moves by more than about half a point.",
+     "knownBefore": "Counts of the inputs of 255 loaded companies (no return): figures of the 40 largest, shares of inputs present by sector and year.",
+     "multipleTesting": "No new cell.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-buys10-quality-value-part-sales-addendum' (amendment, descriptive)."
     }
   ]
 }
