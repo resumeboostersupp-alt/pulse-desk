@@ -367,7 +367,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?filings=export&part=N              one part of the scoring export (gzipped JSON lines; 404 past the end).
 //   /api/jobs?mode=filings-history-on|filings-history-off   company figures back to 2009 (filings/history.ts; off by default).
 //   /api/jobs?filings=history-dry                what switching that on would ask; asks no outside host, writes nothing.
-//   /api/jobs?filings=history&part=N             one part of those figures (gzipped JSON lines; 404 past the end).
+//   /api/jobs?filings=history&part=N             one part of those figures (gzipped JSON lines; 404 past the end);
+//                                                  &sales=1 adds the sales by heading, in smaller parts.
 //   POST /api/jobs?filings=store                 the Actions job's features for what it was served (at most 2 MB a
 //                                                  call), database window only.
 //   /api/jobs?mode=save-snapshot&part=under-10|explosive   snapdb: the board read live (else the collector's kept copy)
@@ -748,7 +749,7 @@ export const Route = createFileRoute("/api/jobs")({
             if (fl === "history-dry") return Response.json({ ok: true, ...(await f.historyDry(sql)) }, { headers: { "cache-control": "no-store" } });
             if (fl === "history") {
               const part = Number(params.get("part"));
-              const body = Number.isInteger(part) && part >= 0 ? await f.historyPart(sql, part) : null;
+              const body = Number.isInteger(part) && part >= 0 ? await f.historyPart(sql, part, params.get("sales") === "1") : null;
               if (!body) return Response.json({ ok: false, error: "no such part" }, { status: 404 });
               return new Response(new Uint8Array(body), { headers: { "content-type": "application/gzip", "cache-control": "no-store" } });
             }

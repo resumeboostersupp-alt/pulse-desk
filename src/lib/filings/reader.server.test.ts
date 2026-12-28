@@ -325,6 +325,9 @@ test("sales by heading (buys10): companies kept without it are read once more, a
   await keep("1", now); // read again
   await keep("2", []); // asked again and nothing usable came: the rows stay, and it is not asked a third time
   await keep("4", now); await keep("5", []); // nothing to keep: marked read
+  const lens = async (sales?: boolean) => lines((await R.historyPart(sql, 0, sales))!).map((c: { rows: unknown[][] }) => c.rows.map((r) => r.length));
+  assert.deepEqual(await lens(), [[4], [4, 4], [4], [4], []], "the study's export has the four values it was registered on");
+  assert.deepEqual(await lens(true), [[5], [4, 5], [5], [5], []]);
   asked.length = 0;
   assert.equal((await call()).stop, "no company due");
   assert.deepEqual(asked, []);
