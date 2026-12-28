@@ -51,3 +51,25 @@ jobs:
           name: algo9-reads
           retention-days: 7
           path: out/*.json
+  types:
+    if: contains(github.event.head_commit.message, '[types]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Typecheck and build, reported and never red
+        run: |
+          mkdir -p out
+          npm ci --no-audit --no-fund > out/ci.log 2>&1
+          echo "types: $(npm run typecheck > out/types.log 2>&1; echo $?)" | tee out/result.txt
+          echo "build: $(npm run build > out/build.log 2>&1; echo $?)" | tee -a out/result.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: algo9-types
+          retention-days: 7
+          path: out/*
