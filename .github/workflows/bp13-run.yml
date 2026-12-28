@@ -78,3 +78,16 @@ jobs:
           name: trial-${{ matrix.part }}
           retention-days: 3
           path: out.txt
+  series:
+    if: contains(github.event.head_commit.message, '[series]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      SITE: https://pulse-desk-kappa-two.vercel.app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - run: sleep 1500; node --experimental-strip-types research/bp13/settled_series.mjs || echo "the script stopped early"
