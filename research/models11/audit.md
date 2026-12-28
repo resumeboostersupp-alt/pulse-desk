@@ -140,7 +140,9 @@ Four, not ten. Skipped as low value: storing depth and snaps in the site (the fi
 - `src/lib/models11/models11.test.ts` (5, via `scripts/models11-suite.test.mjs`): the collector's own claim statement and the give-back run
   on an in-memory database. Six break-it changes, each caught.
 - `src/lib/weak4/crowd-wait.test.ts`: its text check of the freezer's wait follows the new wording; what it guards is unchanged.
-- CHECKS_LINE
+- On this machine: the two changed test files, 9 pass and 0 fail on the normal clock and 120 days ahead; 144 of the 175 related
+  files, 1,401 pass and 0 fail on the normal clock, then stopped to spare the machine. The typecheck, the build and the full
+  suite on both clocks are left to CI on this branch.
 - The personal-information grep: 0 hits. No migration, dependency, workflow, schedule, new host or changelog.ts edit.
 
 ## After the deploy (inside a database window, cron secret)
