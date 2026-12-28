@@ -3,7 +3,7 @@
 // from the clock.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { migratedDb } from "./test-pglite.ts";
+import { migratedDb, storeShownBuys } from "./test-pglite.ts";
 import { armOf, cost, gradeSession, judge, recordLine, sessionAfter, summarise, type RecordRow, type SessionOutcome } from "./screener-forward.ts";
 
 /** n NYSE sessions of closes ending on `end` (weekdays; holidays do not matter to these tests' arithmetic). */
@@ -331,6 +331,7 @@ test("opportunities page and record: today's BUYs with their readings; written o
   const vDay = previousSession(day);
   await sql`insert into value_rows (symbol, day, built_at, rank, not_buy, tier, score, valuation, close, market_value, row) values ('AGR', ${vDay}::date, ${new Date((sessionCloseMs(day) ?? 0) - 3600_000).toISOString()}::timestamptz, 1, 0, 'q', 1, 1, 10, 1000, '{}'::jsonb)`;
   const at = (sessionCloseMs(day) ?? 0) + 9 * 3600_000;
+  await storeShownBuys(sql, day, ["AGR", "ALN", "TIN"]);
   const p = await opportunitiesPage(sql, at);
   assert.equal(p.valueAsOf, vDay, "the value part reads the list in force");
   assert.deepEqual(p.rows.find((o) => o.symbol === "AGR")?.parts.includes("value"), true);

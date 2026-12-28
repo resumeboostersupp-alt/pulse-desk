@@ -68,10 +68,10 @@ test("filters and order: Buys only, quality, price under $10, BUY first by defau
   const d = cleanQuery({});
   assert.deepEqual([d.sort, d.dir], ["verdict", "asc"]);
   assert.deepEqual(filterRows(rows, d).rows.map((x) => x.s), ["AAA", "BBB", "CCC", "DDD", "EEE"]);
-  assert.deepEqual(filterRows(rows, cleanQuery({ buys: true })).rows.map((x) => x.s), ["AAA"]);
+  assert.deepEqual(filterRows(rows, cleanQuery({ buy: true })).rows.map((x) => x.s), ["AAA"], "the value check");
+  assert.deepEqual(filterRows(rows.map((x) => ({ ...x, shown: { buy: x.s === "DDD", reason: "", line: "" } })), cleanQuery({ buys: true })).rows.map((x) => x.s), ["DDD"], "buys6: the BUY word");
   assert.deepEqual(filterRows(rows, cleanQuery({ price: "u10" })).rows.map((x) => x.s), ["BBB"]);
   assert.equal(filterRows(rows, cleanQuery({ quality: true })).total, 4);
-  assert.deepEqual(filterRows(rows, cleanQuery({ buy: true })).rows.map((x) => x.s), ["EEE"]);
   assert.deepEqual(filterRows(rows, cleanQuery({ sort: "pe", dir: "asc" })).rows.map((x) => x.s), ["AAA", "BBB", "CCC", "DDD", "EEE"]);
   assert.equal(cleanQuery({ sort: "drop table", limit: 99999 }).sort, "verdict");
   assert.equal(cleanQuery({ limit: 99999 }).limit, 200);

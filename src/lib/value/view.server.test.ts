@@ -66,7 +66,8 @@ test("the step builds the list, writes value_rows and the month's record once th
   assert.equal(page.rows[4].s, "BBB");
   assert.equal(page.rows[4].verdict.reason, "value trap risk");
   assert.equal(page.meta?.buys, 1);
-  assert.equal((await loadValuePage(sql, cleanQuery({ buys: true }))).total, 1);
+  assert.equal((await loadValuePage(sql, cleanQuery({ buy: true }))).total, 1, "the value check");
+  assert.equal((await loadValuePage(sql, cleanQuery({ buys: true }))).total, 0, "buys6: a BUY only when the stricter rule names it");
   assert.deepEqual((await loadValuePage(sql, cleanQuery({ price: "u10" }))).rows.map((r) => r.s), ["CCC"]);
   assert.deepEqual((await loadValuePage(sql, cleanQuery({ sort: "pe", dir: "asc" }))).rows.map((r) => r.s), ["CCC", "AAA", "BBB", "DDD", "EEE"]); // P/E 8, 14.3, 16.7, 25, 33.3
   // tabs26: the 52-week filter reads the Screener's stored place; a stock with no 52 weeks of closes is in no band.
@@ -128,8 +129,8 @@ test("the step builds the list, writes value_rows and the month's record once th
 test("tabs27: a row's place against the previous list, in words", async () => {
   const { rankMove } = await import("./view.ts");
   const prev = { day: "2026-12-17", of: 900, at: { UP: [40, 0], OFF: [3, 1], SAME: [7, 1] } as Record<string, [number, number]> };
-  assert.deepEqual(rankMove({ s: "UP", rank: 28, verdict: { buy: true } }, prev), { move: 12, turned: "buy", title: "Ranked 40 of 900 on the 2026-12-17 list, 28 now; it did not pass the buy rule then" });
-  assert.deepEqual(rankMove({ s: "OFF", rank: 300, verdict: { buy: false } }, prev), { move: -297, turned: "off", title: "Ranked 3 of 900 on the 2026-12-17 list, 300 now; it passed the buy rule then" });
+  assert.deepEqual(rankMove({ s: "UP", rank: 28, verdict: { buy: true } }, prev), { move: 12, turned: "buy", title: "Ranked 40 of 900 on the 2026-12-17 list, 28 now; it did not pass the value check then" });
+  assert.deepEqual(rankMove({ s: "OFF", rank: 300, verdict: { buy: false } }, prev), { move: -297, turned: "off", title: "Ranked 3 of 900 on the 2026-12-17 list, 300 now; it passed the value check then" });
   assert.equal(rankMove({ s: "SAME", rank: 7, verdict: { buy: true } }, prev)?.move, 0);
   assert.deepEqual(rankMove({ s: "NEW", rank: 1, verdict: { buy: true } }, prev), { move: null, turned: null, title: "Not ranked on the 2026-12-17 list" });
   assert.equal(rankMove({ s: "UP", rank: 1, verdict: { buy: true } }, null), null);
