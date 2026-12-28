@@ -20,7 +20,9 @@ test("a stock is a BUY only when its session's answer names it; the others say w
   assert.equal(code("OK", 1), 2);
   assert.equal(code("FAR", 2), -20);
   assert.equal(code("NEW", 2), W.NOT_CHECKED, "a BUY the answer does not hold is not one");
-  assert.equal(code("OK", 2, { day: BEFORE }), W.NOT_CHECKED, "another session's answer is not used");
+  // buys9: one word per stock at a time, the newest checked close's, drawn with that close's date (buys9/changeover.test.ts).
+  assert.deepEqual(W.wordOf({ symbol: "OK", day: BEFORE, code: 2 }, [day()]), { code: 2, day: D });
+  assert.equal(W.codeOn("OK", BEFORE, [day()]), W.NOT_CHECKED, "a comparison of two sessions reads each one's own answer");
   assert.equal(code("DOWN", -1), -1);
   assert.equal(code("FUND", 1), 1);
   assert.equal(code("ANY", 2, { kind: "fund" }), 2, "a fund keeps the older rule");
