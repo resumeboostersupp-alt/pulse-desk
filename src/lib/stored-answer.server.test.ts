@@ -198,3 +198,22 @@ test("priced answers (exchange prices beside context): never served past their k
   assert.equal(late.state, "inline");
   assert.equal(late.data.n, 3);
 });
+
+test("e2e13: a fresh copy made by another build is shown once, and refreshed at once, not after its refresh age", async () => {
+  S.resetStoredAnswers();
+  const h = harness("t-build");
+  await S.storedAnswer(h.spec, { ...h.deps, build: "aaa" });
+  h.advance(60_000);
+  assert.equal((await S.storedAnswerWithState(h.spec, { ...h.deps, build: "aaa" })).state, "fresh");
+  const first = await S.storedAnswerWithState(h.spec, { ...h.deps, build: "bbb" });
+  assert.equal(first.data.n, 1, "the visitor does not wait");
+  await h.settle();
+  assert.equal(h.calls(), 2, "one refresh, started by the deploy alone");
+  const second = await S.storedAnswerWithState(h.spec, { ...h.deps, build: "bbb" });
+  assert.equal(second.state, "fresh");
+  assert.equal(second.data.n, 2);
+  // The collector's warm-up does the same, and a server with no build id (tests, local) never counts a copy as another's.
+  assert.equal(await S.warmAnswer(h.spec, { ...h.deps, build: "ccc" }), "t-build stored");
+  assert.equal(await S.warmAnswer(h.spec, { ...h.deps, build: "ccc" }), "t-build fresh");
+  assert.equal(await S.warmAnswer(h.spec, h.deps), "t-build fresh");
+});

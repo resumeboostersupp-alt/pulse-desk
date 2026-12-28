@@ -40,6 +40,12 @@ export function base24(samples: DaySamples, id: string, now: number): { at: numb
   return best ? { at: best[0], price: best[1] } : null;
 }
 
+/** Whether these samples give at least half of their coins a price a day before `now` (a newly added coin has none). */
+export function coversDay(samples: DaySamples, now: number): boolean {
+  const ids = Object.keys(samples);
+  return ids.length > 0 && ids.filter((id) => base24(samples, id, now) != null).length * 2 >= ids.length;
+}
+
 /**
  * A Yahoo-priced coin's 24-hour change from Coinbase's day summary of the same product (its last trade against its
  * price 24 hours before), when Coinbase's last is within 2% of Yahoo's price (the same coin, read about the same

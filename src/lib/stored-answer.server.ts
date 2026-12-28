@@ -8,6 +8,8 @@
 //     ("page-lock:<name>") makes the refresh single-flight across every server instance, so many viewers never fan out
 //     to the outside host; a refresh that fails keeps the old copy and its old time, and the lock lets the next try
 //     happen only after it expires;
+//   - made by another build (e2e13, the copy's `build`): served as above, and the one refresh starts at once whatever its
+//     age, so a deploy that changes a figure reaches the second visitor instead of waiting out the refresh age;
 //   - no stored copy (the first visitor ever, or one older than a day): the answer is read inline, as before.
 //
 // The stored data is the function's own answer, read-at time included: a stored copy keeps the time it was read and is
@@ -23,6 +25,7 @@
 //
 // Every answer's server time is counted into a small histogram per function and day (latency.ts), flushed to kv at most
 // once a minute per server instance, so the daily health check can judge the 95th percentile.
+import { BUILD_ID, fromOtherBuild } from "./build-id.ts";
 import { addDuration, latencyDay, LATENCY_KEY_PREFIX, type LatencyHist } from "./latency.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
@@ -63,9 +66,11 @@ export type AnswerDeps = {
   clock?: () => number;
   /** Runs a promise after the answer is sent (the host's waitUntil); default: the Vercel request context, else nothing. */
   defer?: (p: Promise<unknown>) => void;
+  /** The running build (tests only; default this build's id). */
+  build?: string;
 };
 
-type Kept<T> = { v: 1; at: number; refreshMs: number; data: T };
+type Kept<T> = { v: 1; at: number; refreshMs: number; build?: string; data: T };
 export type AnswerState = "fresh" | "stale" | "inline" | "unstored";
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
@@ -120,7 +125,7 @@ async function releaseLock(sql: Sql, name: string): Promise<void> {
 const inflight = new Map<string, Promise<unknown>>();
 
 /** One full read, stored when worth keeping. Throws when the read throws (the stored copy is left alone). */
-async function readAndStore<T>(sql: Sql, spec: AnswerSpec<T>, clock: () => number): Promise<T> {
+async function readAndStore<T>(sql: Sql, spec: AnswerSpec<T>, clock: () => number, build: string): Promise<T> {
   const running = inflight.get(spec.name) as Promise<T> | undefined;
   if (running) return running;
   const work = (async () => {
@@ -129,7 +134,7 @@ async function readAndStore<T>(sql: Sql, spec: AnswerSpec<T>, clock: () => numbe
     noteLatency(`${spec.name}.refresh`, clock() - started);
     if (spec.keep ? spec.keep(data) : true) {
       // The copy is dated when its read began: a copy is never taken as newer than its figures.
-      await saveKept(sql, spec.name, { v: 1, at: started, refreshMs: spec.refreshFor ? spec.refreshFor(data) : spec.refreshMs, data }).catch(() => undefined);
+      await saveKept(sql, spec.name, { v: 1, at: started, refreshMs: spec.refreshFor ? spec.refreshFor(data) : spec.refreshMs, build, data }).catch(() => undefined);
     }
     return data;
   })();
@@ -142,9 +147,9 @@ async function readAndStore<T>(sql: Sql, spec: AnswerSpec<T>, clock: () => numbe
 }
 
 /** The background refresh: single-flight across instances by the kv lock; the lock is released only on success. */
-async function refreshInBackground<T>(sql: Sql, spec: AnswerSpec<T>, clock: () => number): Promise<void> {
+async function refreshInBackground<T>(sql: Sql, spec: AnswerSpec<T>, clock: () => number, build: string): Promise<void> {
   try {
-    await readAndStore(sql, spec, clock);
+    await readAndStore(sql, spec, clock, build);
     await releaseLock(sql, spec.name);
   } catch {
     // The old copy and its old time stay; the lock expires and the next request after that tries again.
@@ -161,6 +166,7 @@ export async function storedAnswer<T>(spec: AnswerSpec<T>, deps: AnswerDeps = {}
 export async function storedAnswerWithState<T>(spec: AnswerSpec<T>, deps: AnswerDeps = {}): Promise<{ data: T; state: AnswerState; at: number | null }> {
   const clock = deps.clock ?? Date.now;
   const defer = deps.defer ?? hostDefer;
+  const build = deps.build ?? BUILD_ID;
   const t0 = clock();
   const sql = await sqlOf(deps);
   const kept = await readKept<T>(sql, spec.name);
@@ -173,12 +179,12 @@ export async function storedAnswerWithState<T>(spec: AnswerSpec<T>, deps: Answer
   const refreshAge = kept?.refreshMs ?? spec.refreshMs;
   const startAt = spec.priced ? refreshAge * PRICED_REFRESH_AT : refreshAge;
   const serveTo = spec.priced ? refreshAge : (spec.maxServeMs ?? ANSWER_MAX_SERVE_MS);
-  if (kept && age >= 0 && age < startAt) return done(kept.data, "fresh", kept.at);
+  if (kept && age >= 0 && age < startAt && !fromOtherBuild(kept, build)) return done(kept.data, "fresh", kept.at);
   if (kept && age >= 0 && age < serveTo) {
-    if (!inflight.has(spec.name) && (await takeAnswerLock(sql, spec.name, now, spec.lockMs))) defer(refreshInBackground(sql, spec, clock));
+    if (!inflight.has(spec.name) && (await takeAnswerLock(sql, spec.name, now, spec.lockMs))) defer(refreshInBackground(sql, spec, clock, build));
     return done(kept.data, "stale", kept.at);
   }
-  const data = await readAndStore(sql, spec, clock);
+  const data = await readAndStore(sql, spec, clock, build);
   const stored = spec.keep ? spec.keep(data) : true;
   return done(data, stored ? "inline" : "unstored", stored ? now : null);
 }
@@ -193,10 +199,10 @@ export async function warmAnswer<T>(spec: AnswerSpec<T>, deps: AnswerDeps & { ea
   const kept = await readKept<T>(sql, spec.name);
   const now = clock();
   const limit = kept ? (kept.refreshMs ?? spec.refreshMs) * (spec.priced ? PRICED_REFRESH_AT : 1) - (deps.earlyMs ?? 0) : 0;
-  if (kept && now - kept.at < limit) return `${spec.name} fresh`;
+  if (kept && now - kept.at < limit && !fromOtherBuild(kept, deps.build)) return `${spec.name} fresh`;
   if (!(await takeAnswerLock(sql, spec.name, now, spec.lockMs))) return `${spec.name} being read`;
   try {
-    const data = await readAndStore(sql, spec, clock);
+    const data = await readAndStore(sql, spec, clock, deps.build ?? BUILD_ID);
     await releaseLock(sql, spec.name);
     if (spec.keep && !spec.keep(data)) {
       const why = spec.priced ? await exchangePauseWords(clock()) : null;

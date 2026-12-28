@@ -163,7 +163,7 @@ test("the board reads the kept close after the session and keeps the market-hour
   assert.match(src, /kept: kept\[item\.yahoo\] \?\? null/);
   assert.match(src, /if \(got && got\.from !== "yahoo"\) out\.set/);
   assert.match(src, /void store\.syncSessionPrevs\(now, \{ db \}\)/, "not awaited: no answer waits on the database");
-  assert.match(src, /: WIDE_BOARD_ITEMS, \{ db: opts\.store !== false \}\)/, "store: false (the market-hours refresh) leaves the database alone");
+  assert.match(src, /: WIDE_BOARD_ITEMS, \{ db: opts\.store !== false, origin: opts\.origin \}\)/, "store: false (the market-hours refresh) leaves the database alone");
   const com = readFileSync(new URL("./outside/commodities.ts", import.meta.url), "utf8");
   assert.match(com, /kept: kept\?\.\[c\.yahoo\] \?\? null/);
 });

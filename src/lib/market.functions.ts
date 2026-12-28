@@ -652,8 +652,12 @@ async function futuresPriors(items: BoardItem[], latest: Map<string, { price: nu
  * BOARD_FALLBACKS single reads. Coins whose prices come from Coinbase share one request for all of them, and their
  * change is over the last 24 hours (Coinbase's day summary), not since a daily close.
  */
-export async function quoteWide(items: BoardItem[], opts: { db?: boolean } = {}): Promise<Quote[]> {
+export async function quoteWide(items: BoardItem[], opts: { db?: boolean; origin?: string } = {}): Promise<Quote[]> {
   const fromKraken = items.filter((item) => item.venue === "kraken");
+  // e2e13: a server that has just started asks for the coins' prices a day ago now, beside the outside reads below, and
+  // uses them if they are in when those are done. Never waited for.
+  const coinBase = fromKraken.length ? await import("@/lib/e2e3/coin-day-base.server") : null;
+  coinBase?.primeCoinBases(Date.now(), { db: opts.db !== false, origin: opts.origin });
   // Coins from the further exchanges (feeds round 4): one all-pairs read a venue, kept two minutes (venue-coins.server.ts).
   const fromVenue = items.filter((item) => item.venue != null && item.venue !== "kraken" && VENUE_PAIRS.has(item.id));
   const fromYahoo = items.filter((item) => !COINBASE_BARS.has(item.yahoo) && item.venue == null);
@@ -690,7 +694,6 @@ export async function quoteWide(items: BoardItem[], opts: { db?: boolean } = {})
   const sinceLastTrade = (await import("@/lib/futures-prior")).sinceLastTradeOf(futuresDue, settled);
   const minute = Math.floor(Date.now() / 60000) * 60000;
   // e2e3 (item G): Kraken's ticker counts from 00:00 UTC; the board's own half-hourly samples give the price a day back.
-  const coinBase = fromKraken.length ? await import("@/lib/e2e3/coin-day-base.server") : null;
   const { base24, coinbase24 } = await import("@/lib/e2e3/coin-day-base");
   if (coinBase) {
     coinBase.noteCoinSamples([...kraken].map(([id, q]) => [id, minute, q.price] as const), minute);
@@ -762,17 +765,23 @@ const boardKvWritten = new Map<string, number>();
  * /api/quotes?board=…), nothing on the request path waits on the database: the kv copy is not read (the edge cache
  * shares the answer between instances instead) and is written only inside the database window (fast-lane.ts
  * boardKvWriteDue), where the daily health check still finds it. With `store: false` (the market-hours refresh) it is
- * never written.
+ * never written. `origin` is the site's own address, where the edge keeps the coins' prices a day ago (e2e13).
  */
-export async function wideBoard(kind: Quote["kind"] | null, opts: { fast?: boolean; store?: boolean } = {}): Promise<Quote[]> {
+export async function wideBoard(kind: Quote["kind"] | null, opts: { fast?: boolean; store?: boolean; origin?: string } = {}): Promise<Quote[]> {
   const key = kind ?? "all";
   const now = Date.now();
   const fresh = (hit: { at: number } | null | undefined) => hit != null && now - hit.at < BOARD_TTL_MS && now >= hit.at;
+  // e2e13: day-back prices that arrived after a kept answer was made still reach the viewers it is shared with.
+  const based = async (rows: Quote[]) => {
+    if (!rows.some((r) => r.venue === "kraken" && r.dayBasis === "utc-day")) return rows;
+    const [{ heldCoinSamples }, { rebase24 }] = await Promise.all([import("@/lib/e2e3/coin-day-base.server"), import("@/lib/e2e3/coin-day-base")]);
+    return rebase24(rows, heldCoinSamples());
+  };
   const own = boardMemo.get(key);
-  if (fresh(own)) return own!.rows;
+  if (fresh(own)) return based(own!.rows);
   // A whole-board answer already in hand covers any one kind.
   const whole = boardMemo.get("all");
-  if (kind && fresh(whole)) return whole!.rows.filter((row) => row.kind === kind);
+  if (kind && fresh(whole)) return based(whole!.rows.filter((row) => row.kind === kind));
   const pending = boardPending.get(key);
   if (pending) return pending;
   const job = (async () => {
@@ -784,7 +793,7 @@ export async function wideBoard(kind: Quote["kind"] | null, opts: { fast?: boole
         return stored!.rows;
       }
     }
-    const rows = await quoteWide(kind ? WIDE_BOARD_ITEMS.filter((item) => item.kind === kind) : WIDE_BOARD_ITEMS, { db: opts.store !== false });
+    const rows = await quoteWide(kind ? WIDE_BOARD_ITEMS.filter((item) => item.kind === kind) : WIDE_BOARD_ITEMS, { db: opts.store !== false, origin: opts.origin });
     if (rows.length) {
       const entry = { at: Date.now(), rows };
       boardMemo.set(key, entry);
@@ -836,8 +845,16 @@ export const scanSetups = createServerFn({ method: "GET" }).handler(async (): Pr
     const { getSql } = await import("@/lib/db");
     const sql = await getSql();
     const [row] = await sql<{ value: unknown }>`select value from kv where key = 'setups'`;
-    const value = (typeof row?.value === "string" ? JSON.parse(row.value) : row?.value) as { key?: string; rows?: Setup[] } | undefined;
+    const value = (typeof row?.value === "string" ? JSON.parse(row.value) : row?.value) as { key?: string; build?: string; rows?: Setup[] } | undefined;
     if (value?.key === key && Array.isArray(value.rows) && value.rows.length) {
+      // e2e13: a reading made by another build is shown now and read again after the answer (once across servers), so a
+      // fix to a pattern's rule shows on the day it is deployed instead of after the next close. It is not kept in this
+      // server's memory, which would hold it until that close.
+      const [{ fromOtherBuild }, kept] = await Promise.all([import("@/lib/build-id"), import("@/lib/stored-answer.server")]);
+      if (fromOtherBuild(value)) {
+        if (await kept.takeAnswerLock(sql, "setups", Date.now())) kept.hostDefer(readAndKeepSetups(key));
+        return value.rows;
+      }
       setupsMemo.key = key;
       setupsMemo.rows = value.rows;
       return value.rows;
@@ -845,6 +862,11 @@ export const scanSetups = createServerFn({ method: "GET" }).handler(async (): Pr
   } catch {
     /* no database: read the feeds */
   }
+  return readAndKeepSetups(key);
+});
+
+/** One full Patterns reading, kept in memory and in kv for `key` with the build that made it. */
+async function readAndKeepSetups(key: string): Promise<Setup[]> {
   const rows = await readSetups();
   if (rows.length) {
     setupsMemo.key = key;
@@ -852,13 +874,14 @@ export const scanSetups = createServerFn({ method: "GET" }).handler(async (): Pr
     try {
       const { getSql } = await import("@/lib/db");
       const sql = await getSql();
-      await sql`insert into kv (key, value, at) values ('setups', ${JSON.stringify({ key, at: Date.now(), rows })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+      const { BUILD_ID } = await import("@/lib/build-id");
+      await sql`insert into kv (key, value, at) values ('setups', ${JSON.stringify({ key, at: Date.now(), build: BUILD_ID, rows })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
     } catch {
       /* the memory copy still serves this instance */
     }
   }
   return rows;
-});
+}
 
 async function readSetups(): Promise<Setup[]> {
   const now = Date.now();

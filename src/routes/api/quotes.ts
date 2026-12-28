@@ -4,8 +4,11 @@ import { createFileRoute } from "@tanstack/react-router";
 // answers 404 fast_lane_off and the page keeps its server-function reads.
 //   ?s=A,B,…        prices for up to 20 symbols (the page asks in fixed sorted groups, so pages share the edge copy);
 //   ?board=all|kind the widened board's rows;
+//   ?coinbases=1    the Kraken coins' half-hourly prices of the last 26 hours (e2e13), kept by the edge for 12 hours so a
+//                   server that has just started can measure a 24-hour change without the database;
 //   ?status=1       what this server instance holds and has asked this hour, per host, against the ceilings.
-// No database on the request path: quotes never touch it, and the board's kv copy is written only inside the
+// No database on the request path of a price: quotes never touch it (coinbases reads one kv row, only inside the window
+// and only when neither the edge nor this server holds the samples), and the board's kv copy is written only inside the
 // collector's database window, after the answer. Answers are public and the edge keeps them 15 s (a signed-in site
 // marks them private in server/middleware/family-gate.ts, so then only the browser's own copy applies).
 const ENDPOINT = "/api/quotes";
@@ -21,9 +24,16 @@ export const Route = createFileRoute("/api/quotes")({
         const bad = checkQuery(url, {
           s: { pattern: /^[A-Za-z0-9.^=,-]{1,520}$/, says: `up to ${lane.FAST_LANE.group} comma-separated symbols` },
           board: { pattern: /^(all|equity|crypto|futures|fx)$/, says: "all, equity, crypto, futures or fx" },
+          coinbases: { pattern: /^1$/, says: "1" },
           status: { pattern: /^1$/, says: "1" },
         });
         if (bad) return apiError(ENDPOINT, 400, "bad_query", bad);
+        if (url.searchParams.get("coinbases") === "1") {
+          const { coinEdgeAnswer, COIN_EDGE_KEEP_S } = await import("@/lib/e2e3/coin-day-base.server");
+          const kept = await coinEdgeAnswer(Date.now());
+          if (!kept) return apiError(ENDPOINT, 503, "no_day_back_prices", "No coin prices from a day ago are held just now.");
+          return new Response(JSON.stringify(kept), { headers: { "content-type": "application/json", ...lane.sharedCache(COIN_EDGE_KEEP_S, 0) } });
+        }
         const monitor = await import("@/lib/live-monitor.functions");
         if (url.searchParams.get("status") === "1") {
           return apiJson(request, ENDPOINT, { ok: true, lane: "on", ceilings: lane.FAST_LANE.ceilings, ...monitor.laneStatus() }, { cache: "no-store", asOf: new Date().toISOString(), source: "this server instance's memory" });
@@ -31,12 +41,12 @@ export const Route = createFileRoute("/api/quotes")({
         const board = url.searchParams.get("board");
         if (board) {
           const { wideBoard } = await import("@/lib/market.functions");
-          const rows = await wideBoard(board === "all" ? null : (board as "equity" | "crypto" | "futures" | "fx"), { fast: true });
+          const rows = await wideBoard(board === "all" ? null : (board as "equity" | "crypto" | "futures" | "fx"), { fast: true, origin: url.origin });
           if (!rows.length) return apiError(ENDPOINT, 503, "no_prices", "No board prices could be read just now.");
           return new Response(JSON.stringify(rows), { headers: { "content-type": "application/json", ...lane.sharedCache(lane.FAST_LANE.boardMaxAgeS, lane.FAST_LANE.boardSwrS) } });
         }
         const symbols = lane.parseSymbols(url.searchParams.get("s"));
-        if (!symbols) return apiError(ENDPOINT, 400, "bad_query", `Give s: 1 to ${lane.FAST_LANE.group} comma-separated symbols, or board, or status=1.`);
+        if (!symbols) return apiError(ENDPOINT, 400, "bad_query", `Give s: 1 to ${lane.FAST_LANE.group} comma-separated symbols, or board, coinbases=1 or status=1.`);
         const snap = await monitor.snapshotFor(symbols, { bases: false, budget: monitor.laneBudget });
         // An answer with nothing in it is not shared, so the next ask tries again rather than the edge keeping a gap.
         const shared = snap.quotes.length > 0 && !snap.failed.length;

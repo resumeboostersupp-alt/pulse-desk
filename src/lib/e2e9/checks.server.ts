@@ -117,10 +117,22 @@ export async function coinBasisCheck(sql: Sql): Promise<unknown> {
   };
 }
 
+/**
+ * e2e13: which build made each stored answer (page:* and the Patterns reading): after a deploy each key should carry the
+ * new build after its next refresh. The stamp and time only, never the answer.
+ */
+export async function keptBuildsCheck(sql: Sql): Promise<unknown> {
+  const { BUILD_ID } = await import("../build-id.ts");
+  const rows = await sql.query<{ key: string; build: string | null; at: string | null }>("select key, value->>'build' as build, value->>'at' as at from kv where key like 'page:%' or key = 'setups' order by key", []);
+  const list = rows.map((r) => ({ key: r.key, build: r.build?.slice(0, 8) ?? null, thisBuild: r.build === BUILD_ID, at: r.at && Number.isFinite(Number(r.at)) ? new Date(Number(r.at)).toISOString() : null }));
+  return { build: BUILD_ID.slice(0, 8), copies: list.length, thisBuild: list.filter((r) => r.thisBuild).length, otherBuild: list.filter((r) => !r.thisBuild && r.build).length, unstamped: list.filter((r) => !r.build).length, list };
+}
+
 export async function runE2e9(sql: Sql, params: URLSearchParams): Promise<unknown> {
   const step = params.get("step") ?? "";
   if (step === "kept-joins") return keptJoinsCheck(sql, params.get("since") ?? "2026-12-26");
   if (step === "div-disagree") return divDisagreeCheck(sql);
   if (step === "coin-basis") return coinBasisCheck(sql);
-  return { ok: false, error: "step must be one of kept-joins, div-disagree, coin-basis" };
+  if (step === "kept-builds") return keptBuildsCheck(sql);
+  return { ok: false, error: "step must be one of kept-joins, div-disagree, coin-basis, kept-builds" };
 }

@@ -66,6 +66,9 @@ async function nudge(request: Request) {
   const limited = limitOutside(request, "/api/tick", started);
   if (limited) return limited;
   if (!tickWindowOpen(new Date(started))) return Response.json({ ran: false, ok: null, waiting: "outside the tick window" });
+  // e2e13: the edge's copy of the coins' prices a day ago is filled inside the window, beside the run and never waited
+  // for, so servers started later in the half hour (or after a deploy) find it. A copy already kept costs nothing.
+  void Promise.all([import("@/lib/e2e3/coin-day-base.server"), import("@/lib/stored-answer.server")]).then(([m, s]) => s.hostDefer(m.readEdgeSamples(new URL(request.url).origin, started))).catch(() => undefined);
   try {
     // A browser sends its own name; a timed pinger sends its service's.
     const agent = request.headers.get("user-agent") ?? "";
