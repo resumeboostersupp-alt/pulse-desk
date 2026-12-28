@@ -279,6 +279,8 @@ export async function runReconcile(sql: Sql, now: number = Date.now()): Promise<
     v.notes.push(...pages.notes);
   }
   await sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`, [RECONCILE_KEY, JSON.stringify(v)]);
+  // src21-d: Marketstack beside the stored Yahoo closes, counts only. Off until mode=src21-compare-on; never fails this run.
+  await import("../src21/compare.server.ts").then((m) => m.keepCompare(sql, now)).catch(() => false);
   return v;
 }
 

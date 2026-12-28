@@ -226,3 +226,28 @@ None: both feeds are off.
 
 1. `mode=src21-dry&feed=canada&dry=1`, once. A `refused`, or a `missing` that says "web page", means the BIS is out for this feed. Anything else: `met`, `missing` and `starts` say what to mend.
 2. `mode=src21-dry&feed=bea&dry=1`, once: read `schedule`. Leave the feed off either way until the owner has answered on FRED's terms.
+
+# src21-d: the plan for Yahoo and Nasdaq.com, and the side-by-side reader (2026-12-28)
+
+The plan is `yahoo-nasdaq-plan.md`: one plain page, then the technical table. Nothing in it is switched.
+
+**What it found.** US daily closes are the only large Yahoo use with a source we hold whose terms fit (Marketstack). Futures have no covered source. Alpaca, Coinbase, Kraken and Pyth are read today, but nobody has confirmed that their terms allow showing prices, so the plan does not count them as cover.
+
+**What was built.** A reader that counts Marketstack's stored closes beside the stored Yahoo ones: missing stocks, close gaps, five-session return gaps. It is off, asks no outside host, spends no Marketstack request, keeps no price, and nothing else on the site reads it. When on, it runs inside the nightly reconciliation and cannot fail it.
+
+**Found on the way: the BIS has not answered since 2026-12-22.** All 73 requests to stats.bis.org failed in the day to 16:45 UTC on 2026-12-28, 72 of them from the older central-bank feed (`market-wide:bis-cbpol`, last read six days ago). They are failures, not refusals. So the failed Canada dry read is most likely the host and not that feed's request. The dry read of src21-e will show the status.
+
+## Changelog line
+
+None: nothing a visitor sees changes.
+
+## Check after the deploy
+
+1. `/api/jobs?mode=src21-compare&dry=1`, inside the database window. `report.stocks.both` should be near 469, `report.sessions` should hold 30 days, and most of `report.closes.buckets` should sit in the first two.
+2. If that reads well, `mode=src21-compare-on`. The morning after, `mode=src21-compare` shows one line under `kept.nights`.
+
+## Not verified
+
+- The reader against the real store: only against a test database. How long the read takes on 722,388 stored closes is not measured.
+- How many of the 110 coins priced by Yahoo are on Coinbase or Kraken.
+- Whether Marketstack's other foreign listings are the ones this site shows.
