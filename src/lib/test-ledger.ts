@@ -2539,6 +2539,8 @@ export const LEDGER: Record<string, LedgerSource> = {
     const design = {"version":"seq-v1","alpha":0.025,"spending":"obf","plannedRows":25,"checkpoints":[{"date":"2027-12-31","rows":10},{"date":"2028-07-31","rows":17},{"date":"2029-01-31"}],"minRows":10,"statistic":"z of the mean of consecutive 20-session blocks (row = one block with 5 or more graded sessions, companies that stopped trading included) of the steady list's return minus its beta times SPY's minus its trading cost; Newey-West lag 1 on the blocks, t to z through the Student tail with blocks - 1 df","hash":"baebe974e0a19118"};
     return sequentialLedgerRead({ id: "2026-12-28-buys13-steady-buy-forward", registered: "2026-12-28", sequential: design }, new Date().toISOString().slice(0, 10));
   } },
+  // algo9 (the learning engine, round 9 of 175, 2026-12-28): each entered before its script or code.
+  "2026-12-28-algo9-overnight-write-why-read": { file: null, exportName: null, fields: [], name: "Descriptive: why our overnight Weather write scored no better than the first, when a fresher forecast run gains on history (no pass or fail)", read: async () => ({ registerId: "2026-12-28-algo9-overnight-write-why-read", verdict: "descriptive record" as const, said: "Registered 2026-12-28 with its rules and expected answer before any figure was computed; rows already graded and public forecast files only, no price. It changes no chance." }) },
 };
 
 /** A models5 range history test: one part per horizon, each with the script's own verdict. */

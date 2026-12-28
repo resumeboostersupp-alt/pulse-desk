@@ -13954,6 +13954,27 @@
     "promotion": "No word, list or rating changes by this entry. The owner decides what a pass would change.",
     "shown": "Shadow: nothing on the site changes by this entry.",
     "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-buys13-steady-buy-forward'."
-   }
+   },
+    {
+      "id": "2026-12-28-algo9-overnight-write-why-read",
+      "registered": "2026-12-28",
+      "registeredAt": "2026-12-28T10:24Z",
+      "family": "algo9-2026-12-28",
+      "planItem": "algo9 brief item 2: why did our overnight Weather write not gain (bp10: 0.1196 against 0.1199) when a fresher run gains 0.0036 a range on history (algo8)? It decides whether a morning write can be tested at all.",
+      "claim": "Descriptive, no pass or fail: the overnight write's missing gain is put down to one of three causes by rules fixed here: our rows are too few to see a gain of that size, the same days were poor for any fresher forecast, or something of ours loses it.",
+      "why": "Seen before this entry: bp10's two scores and t 0.1 on 1,076 contracts; algo7's ages (0.45 at the first write, 0.36 overnight, on a scale of days); algo8's gain on NOAA's blend (0.0036, t 6.7, 1,416 station-days). Not seen: the uncertainty of our own difference beside 0.0036, NOAA's gain on the same contracts, how far our centre moved overnight or whether it moved toward the reading.",
+      "data": "The stored export of 12-28 01:30Z already held from an earlier round (no new read): kind 'crowd', group Weather, the site's own 'ours', made, due, contract, settlement and settled value, forecastAt and correctionAt where stored. oursRaw is used only for the SIZE of the forecast's and the correction's overnight move, never beside a result. The price field is dropped on reading; no other challenger's field is read. Public: NOAA's station bulletin (algo8's file, bucket and parser) for the 14 UTC and 23 UTC runs of 2026-11-07 to 12-27, ACIS readings, and algo7's kept day file of our three models at ages 27 and 51 hours.",
+      "rule": "PAIRS: algo7's picks: a contract's first row, and its own row of 00 to 03 UTC on the day, both with 'ours', settled yes or no, written before the day began. g = (first - y)^2 - (overnight - y)^2, above 0 when overnight is better; t and 95% range by due UTC day (CR1). NOAA: on the same contracts at the six high stations, the chance from algo8's unit (run figure + that run hour's own mean miss over days D-22 to D-2, its own scatter) for the 14 UTC and the 23 UTC run, algo8's rule that the file was stamped before the write. OURS A DAY APART: on the same contracts, our own three models at 27 against 51 hours with one correction and spread. CENTRES: per station-day our centre and spread solved from the stored chances (algo7). MOVE TEST: slope of (reading - first centre) on (overnight centre - first centre), by day; 1 means the move was all information, 0 all noise; the same for NOAA. SWAP: g again with only the centre or only the spread taken from the overnight row.",
+      "answers": "(A) TOO FEW ROWS if 0.0036 lies inside the 95% range of our mean g. (B) THE DAYS if NOAA's mean g on the same contracts is under 0.0015 or its t is under 2. (C) OURS LOSES IT if NOAA's g less ours is 0.002 or more with t 2 or more, or if on 20% or more of the station-days with a stored forecast time the overnight row used a forecast read less than 3 hours after the first row's. More than one may hold; C is reported first.",
+      "consequence": "If C holds, no morning test version is registered this round before its cause is mended. If C does not hold, one may be registered, with its power worked out at half of algo8's gain.",
+      "expected": "EXPECTED ANSWER, written first: A holds (standard error about 0.003, so 0.0036 is about one away). B holds: 27 days are too few for NOAA too, mean between -0.001 and 0.006 with t under 2. C does not hold: forecasts 8 to 9 hours apart on every day with a stored time; NOAA less ours under t 2. Slope 0.3 to 0.9 for ours, 0.4 to 1.1 for NOAA. The spread swap moves less than 0.001. Ours a day apart gains 0 to 0.010 with t under 2.5.",
+      "alsoPrinted": "By station; days due to 12-22 and from 12-23 (when the correction's readings had stopped); the sizes of the forecast's and the correction's moves; units left out by reason.",
+      "passRule": "None: descriptive.",
+      "multipleTesting": "No scored cell; m unchanged.",
+      "display": "None.",
+      "kill": "Pairs, answers and thresholds do not change after the first run; a coding fault is disclosed with both results.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-algo9-overnight-write-why-read' (descriptive record).",
+      "entered": "2026-12-28 by the algo9 builder, alone in its commit, before its script exists."
+    }
   ]
 }
