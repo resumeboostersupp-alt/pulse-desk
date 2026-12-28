@@ -15,10 +15,14 @@ export const STRICT_DAYS_KEY = "buys6-strict-days";
 export const KEEP_DAYS = 4;
 export const NOT_CHECKED: MissCode = -21;
 
+/** SPY's stored close and the average of its last 200, on one share basis. */
+export type SpyLine = { close: number; avg: number };
 export type StrictDay = {
   day: string; at: string;
   /** SPY above its own 200-session average. False: no stock is a BUY. */
   up: boolean;
+  /** e2e15: the two figures behind `up`, SPY's close and its 200-session average; absent on answers stored before it. */
+  spy?: SpyLine;
   /** The likely-laggard list applied, or null before the first one is in force. */
   laggard: string | null;
   names: Array<[symbol: string, name: string, close: number]>;
@@ -33,7 +37,7 @@ export type StrictDay = {
 };
 export type StrictDays = StrictDay[];
 
-export const isMiss = (code: number | null | undefined): code is MissCode => code != null && code <= -11 && code >= -21;
+export const isMiss = (code: number | null | undefined): code is MissCode => code != null && code <= -11 && code >= -24;
 export const isStockKind = (kind: string | null | undefined): boolean => kind == null || kind === "stock" || kind === "adr";
 export const strictOn = (days: StrictDays | null | undefined, day: string | null | undefined): StrictDay | null => (day && days?.find((d) => d.day === day)) || null;
 
@@ -107,12 +111,15 @@ export const shownReading = (code: VerdictCode): Reading => (code > 0 ? "buy" : 
 export const shownRankOf = (rank: number, code: VerdictCode, before: VerdictCode | null): number =>
   code === before ? rank : code === 2 ? Math.max(rank, 5) : signalRank(shownReading(code), Math.max(-0.99, Math.min(0.99, rank - Math.trunc(rank)))) ?? 0;
 
+/** Why a 52-week high could not be read: too few closes, this session's close not stored, a split inside the year, a close that is no price. */
+export type NoHigh = -19 | -22 | -23 | -24;
 const MISSES: readonly MissCode[] = [-11, -12, -13, -14, -15, -16, -17, -18, -19, -20];
-export type Checks = { up: boolean; strong: boolean; close: number; dvBasis: string | null; dollarVol: number | null; laggard: boolean; trust: boolean; otherClass: boolean; high: boolean | null; min: { close: number; dv: number } };
+export type Checks = { up: boolean; strong: boolean; close: number; dvBasis: string | null; dollarVol: number | null; laggard: boolean; trust: boolean; otherClass: boolean; high: boolean | null; noHigh?: NoHigh; min: { close: number; dv: number } };
 /** Every condition missed, in the registered order. */
 export function allMisses(c: Checks): MissCode[] {
   const fails = [!c.up, !c.strong, !(c.close >= c.min.close), c.dvBasis !== "usual" || c.dollarVol == null, (c.dollarVol ?? 0) < c.min.dv, c.laggard, c.trust, c.otherClass, c.high == null, c.high === false];
-  return MISSES.filter((_, i) => fails[i]);
+  // e2e15: the 52-week high could not be read: `noHigh` says which of the reasons it was (same place in the order).
+  return MISSES.filter((_, i) => fails[i]).map((m) => (m === -19 ? c.noHigh ?? m : m));
 }
 /** The first condition missed, in the registered order; null when every one holds. */
 export const firstMiss = (c: Checks): MissCode | null => allMisses(c)[0] ?? null;
@@ -130,21 +137,46 @@ export const PAST_LINE = "On past dates it lost less than the old rule and still
 export const strictEvidence = (phrase: string): string => `${phrase}. ${PAST_LINE} Its own forward test starts in January 2027 (2026-12-27-buys1-strict-buy-forward).`;
 export const OTHERS_LINE = "Funds, coins, futures and currencies keep the older rule.";
 
-/** The state of a session's answer in one sentence, or null when there is nothing to say beyond the list itself. */
-export function stateLine(days: StrictDays | null | undefined, day: string | null): string | null {
+/** "0.43% above its 200-day average of 684.16" */
+export function spyGap(x: SpyLine): string {
+  const p = (x.close / x.avg - 1) * 100, a = Math.abs(p), avg = `its 200-day average of ${x.avg.toFixed(2)}`;
+  return p === 0 ? `level with ${avg}` : `${a < 0.005 ? "less than 0.01" : a.toFixed(2)}% ${p > 0 ? "above" : "below"} ${avg}`;
+}
+
+/**
+ * e2e15: why a page's stock BUYs are what they are, in one sentence that differs by cause: SPY not above its average (no
+ * stock is a BUY), the close not checked yet, the check still running, checked and no stock met the rule, or BUYs exist
+ * (then: how far SPY is above the line). Null without a session. Every surface that can list a stock BUY draws this.
+ */
+export type StockState = { state: "spy-below" | "unchecked" | "checking" | "none" | "some"; line: string };
+export function stockState(days: StrictDays | null | undefined, day: string | null): StockState | null {
   if (!day) return null;
-  const newest = days?.[0], on = newest?.open && newest.day > day ? newest.day : day;
+  // As wordOf: the newest answer at or after the page's session decides, so a page on an older close says the same.
+  const newest = days?.[0], on = newest && newest.day > day ? newest.day : day;
   const d = strictOn(days, on), before = listDay(days, on);
-  if (before !== on && (!d || d.up)) return `The ${on} close is still being checked. Until a stock's own check is done it keeps its ${before} word, with that date beside it; one that already fails is not called a BUY.`;
-  if (d && !d.up) return `No stock is a BUY at the ${on} close: SPY is not above its 200-day average.`;
-  if (!d) return `The ${day} close has not been checked against the stricter rule yet, so no stock is called a BUY on it.`;
-  return d.laggard ? null : LAGGARD_PENDING;
+  if (d && !d.up) return { state: "spy-below", line: d.spy ? `No stock is a BUY at the ${on} close, because SPY closed at ${d.spy.close.toFixed(2)}, ${spyGap(d.spy)}.` : `No stock is a BUY at the ${on} close: SPY is not above its 200-day average.` };
+  if (before !== on) return { state: "checking", line: `The ${on} close is still being checked. Until a stock's own check is done it keeps its ${before} word, with that date beside it; one that already fails is not called a BUY.` };
+  if (!d) return { state: "unchecked", line: `The ${on} close has not been checked against the stricter rule yet, so no stock is called a BUY on it.` };
+  if (d.open) return { state: "checking", line: `The ${on} close is still being checked. A stock is called a BUY on it only once its own check is done.` };
+  if (!shownNames(days, day).length) return { state: "none", line: `No stock met the stricter rule at the ${on} close.` };
+  return { state: "some", line: spyLine(d) };
+}
+/** "SPY closed at 687.10 on 2026-12-24, 0.43% above its 200-day average of 684.16; at or below it no stock is a BUY." */
+const spyLine = (d: StrictDay): string => (d.spy && d.up ? `SPY closed at ${d.spy.close.toFixed(2)} on ${d.day}, ${spyGap(d.spy)}; at or below it no stock is a BUY.` : "");
+
+/** The state of a session's answer beside a list, or null when there is nothing to say beyond the list itself. */
+export function stateLine(days: StrictDays | null | undefined, day: string | null): string | null {
+  const s = stockState(days, day);
+  if (!s || (s.state !== "none" && s.state !== "some")) return s?.line ?? null;
+  const d = (days ?? [])[0]!;
+  return [spyLine(d), d.laggard ? "" : LAGGARD_PENDING].filter(Boolean).join(" ") || null;
 }
 /** The whole note a list carries once. */
 export const strictNote = (days: StrictDays | null | undefined, day: string | null): string => [stateLine(days, day), RULE_LINE, PAST_LINE].filter(Boolean).join(" ");
 /** The plain empty state of a list of stock BUYs. */
 export function emptyLine(days: StrictDays | null | undefined, day: string | null): string {
-  const d = strictOn(days, day);
-  if (!d || d.open || !d.up || days![0].open) return stateLine(days, day) ?? "No stock is a BUY.";
-  return `No stock met the stricter rule at the ${day} close.`;
+  const s = stockState(days, day);
+  if (!s) return "No stock is a BUY.";
+  // The session has BUYs, but none of them is on this list.
+  return s.state === "some" ? `No stock on this list is a BUY at the ${days![0].day} close.` : s.line;
 }

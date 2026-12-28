@@ -1,6 +1,6 @@
 import { LaggardMark } from "@/components/laggard-mark";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { SignalCellView, useSignalCells } from "@/components/signals-today";
+import { SignalCellView, StockBuyState, useSignalCells } from "@/components/signals-today";
 import { tradeResultWord } from "@/lib/gap-words";
 import { View } from "@/components/ui/page-views";
 import { CatalystChips, CatalystOverlay, CatalystTable, useCatalystFilter } from "@/components/chart-catalysts";
@@ -230,6 +230,7 @@ function CandidatesTable({ rows, onOpen }: { rows: Candidate[]; onOpen: (c: Cand
         />
         <p className="text-xs text-muted">Arrow keys move between rows; Enter opens one.</p>
       </div>
+      <StockBuyState read={read} className="mb-2" />
       <div className="dt-scroll overflow-auto rounded-lg border border-border" style={{ maxHeight: "70vh" }}>
         <table className="dt">
           <caption className="sr-only">Swing setup candidates (watching, untested)</caption>

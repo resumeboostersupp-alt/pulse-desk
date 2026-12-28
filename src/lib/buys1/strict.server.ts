@@ -28,14 +28,29 @@ export async function strictRowsOf(sql: Sql, day: string, lag: ReadonlySet<strin
   return rows.map((r) => ({ symbol: String(r.symbol), name: String(r.name ?? ""), close: Number(r.close), verdict: r.verdict == null ? null : Number(r.verdict), dollarVol: r.dollar_vol == null ? null : Number(r.dollar_vol), dvBasis: r.dv_basis ?? null, liquidity: r.liquidity ?? null, inScan: Boolean(r.in_scan), laggard: lag.has(page(String(r.symbol))) }));
 }
 
-/** SPY's close above its own 200-session average at the session; null when its stored closes do not reach it. */
-export async function marketUpOn(sql: Sql, day: string): Promise<boolean | null> {
+/** SPY's close above its own 200-session average at the session, with both figures (e2e15); null when its stored closes do not reach it. */
+export async function marketAt(sql: Sql, day: string): Promise<{ up: boolean; spy: { close: number; avg: number } } | null> {
   const spy = await sql<{ day: string; c: number }>`select day::text as day, close * adj_factor as c from closes_daily where symbol = 'SPY' and day > ${day}::date - 400 and day <= ${day}::date order by day`;
-  return String(spy.at(-1)?.day ?? "").slice(0, 10) === day ? S.marketUp(spy.map((r) => Number(r.c))) : null;
+  if (String(spy.at(-1)?.day ?? "").slice(0, 10) !== day) return null;
+  const closes = spy.map((r) => Number(r.c)), up = S.marketUp(closes), last = closes.slice(-S.S1.sma);
+  return up == null ? null : { up, spy: { close: last[last.length - 1], avg: last.reduce((a, b) => a + b, 0) / last.length } };
 }
+export const marketUpOn = async (sql: Sql, day: string): Promise<boolean | null> => (await marketAt(sql, day))?.up ?? null;
 
-/** symbol -> near its 52-week high; null with a short history or a stored split inside the name's own closes. */
-export async function nearHighs(sql: Sql, names: ReadonlyArray<{ symbol: string; inScan: boolean }>, day: string): Promise<Map<string, boolean | null>> {
+/** e2e15: why nearHighs could not read a 52-week high (the page's words, buys6/shown.ts); the rule itself only needs the null. */
+export type NoHigh = import("../buys6/shown.ts").NoHigh;
+const unreadHigh = (closes: readonly number[]): NoHigh => (closes.length < S.S1.bars ? -19 : -24);
+
+/** symbol -> near its 52-week high; null with a short history or a stored split inside the name's own closes (`why` is told which). */
+export async function nearHighs(sql: Sql, names: ReadonlyArray<{ symbol: string; inScan: boolean }>, day: string, why?: Map<string, NoHigh>): Promise<Map<string, boolean | null>> {
+  const put = (s: string, closes: readonly number[]) => {
+    const v = S.nearHigh(closes);
+    out.set(s, v);
+    if (v == null) why?.set(s, unreadHigh(closes));
+    else why?.delete(s);
+  };
+  // Until its closes are found to reach the session, a name has no close for it.
+  for (const n of names) why?.set(n.symbol, -22);
   const out = new Map<string, boolean | null>(names.map((n) => [n.symbol, null]));
   const scan = names.filter((n) => n.inScan).map((n) => n.symbol), own = names.filter((n) => !n.inScan).map((n) => n.symbol);
   if (scan.length) {
@@ -44,7 +59,7 @@ export async function nearHighs(sql: Sql, names: ReadonlyArray<{ symbol: string;
       const s = String(r.symbol);
       by.set(s, [...(by.get(s) ?? []), [String(r.day).slice(0, 10), Number(r.c)]]);
     }
-    for (const [s, v] of by) if (v.at(-1)![0] === day) out.set(s, S.nearHigh(v.map((x) => x[1])));
+    for (const [s, v] of by) if (v.at(-1)![0] === day) put(s, v.map((x) => x[1]));
   }
   if (own.length) {
     const { readPacks } = await import("../screener-every.server.ts");
@@ -56,8 +71,11 @@ export async function nearHighs(sql: Sql, names: ReadonlyArray<{ symbol: string;
       const p = packs.get(s)?.pack, i = p ? p.d.indexOf(day) : -1;
       if (!p || i < 0) continue;
       const first = p.d[Math.max(0, i - S.S1.bars + 1)];
-      if ((split.get(s) ?? []).some((e) => e.day > first)) continue;
-      out.set(s, S.nearHigh(p.c.slice(0, i + 1)));
+      if ((split.get(s) ?? []).some((e) => e.day > first)) {
+        why?.set(s, -23);
+        continue;
+      }
+      put(s, p.c.slice(0, i + 1));
     }
   }
   return out;

@@ -17,7 +17,7 @@ import { DetailDrawer } from "@/components/ui/detail-drawer";
 import { CsvButton } from "@/components/ui/csv-button";
 import { Pill } from "@/components/ui/pill";
 import { NOW_HEADER_TITLE, NowCell } from "@/components/ui/now-cell";
-import { BuysOnlyToggle, SignalCellView, StockLinks, buysOnly, useSignalCells } from "@/components/signals-today";
+import { BuysOnlyToggle, SignalCellView, StockBuyState, StockLinks, buysOnly, noBuysHere, useSignalCells } from "@/components/signals-today";
 import { nextSort, sortRows, type SortDir, type SortValue } from "@/components/ui/data-table-sort";
 import { fmtPct, fmtUsd } from "@/components/ui/format";
 import { AMBER, BADGE_LOOK } from "@/components/growth-row";
@@ -118,6 +118,7 @@ export function Under10Wide() {
         <p className="mt-1 text-xs text-muted">
           Most names here can never read {verdictWord("stocks-wide", true)}: the stock rule needs $5 a share and $20M of trading a day. The other sub-tabs (Growing revenue, Early revenue, With good news, Price flags) are the tested lists, each with its own rule and forward record. The revenue-growth reading on each row carries the badges of its history test; its {NO_LIVE_RECORD} (the live record is written only for the tested lists&apos; companies).
         </p>
+        <StockBuyState read={signalCells} className="mt-1" />
         {load === undefined && <p className="mt-3 min-h-[100dvh] text-sm text-muted">Loading…</p>}
         {load === null && <p className="mt-3 text-sm text-muted">The list did not load.</p>}
         {load && !view && <p className="mt-3 text-sm text-muted">{load.unavailable ? `The list is not available right now: ${load.unavailable}` : "The list has not been built yet: it is built on the server from the first whole day's listing after this was added, and fills in from then."}</p>}
@@ -230,7 +231,7 @@ export function Under10Wide() {
                   );
                 }}
               />
-              {shown.length === 0 && <p className="mt-2 text-sm text-muted">{onlyBuys ? "No stock here meets the stock rule at this close." : "No stock on the list matches these filters."}</p>}
+              {shown.length === 0 && <p className="mt-2 text-sm text-muted">{onlyBuys ? noBuysHere(signalCells) : "No stock on the list matches these filters."}</p>}
             </div>
             <SetupNote view={setupLoad.view} />
             <p className="mt-2 text-xs text-muted">
