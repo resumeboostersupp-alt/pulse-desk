@@ -18,6 +18,11 @@ import { groupLine, weeklyGroups } from "../sig17/scorecard.ts";
 import { bp12Params, copyFor, researchKept } from "./nbm-more.ts";
 import { bp12Check, copiesAgree, storedResearchNbm } from "./check.server.ts";
 
+// No request may leave: every board read and bulletin copy here is the test's own (scripts/no-real-fetch.mjs too).
+globalThis.fetch = (async () => {
+  throw new Error("bp12 tests make no request");
+}) as typeof fetch;
+
 const H = 3600_000;
 const iso = (ms: number) => new Date(ms).toISOString();
 const WRITE = Math.floor(Date.now() / H) * H + 7 * 60_000;
