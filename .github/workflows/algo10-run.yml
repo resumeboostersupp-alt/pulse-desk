@@ -35,3 +35,28 @@ jobs:
           name: algo10-reads
           retention-days: 7
           path: out/*
+  bench:
+    if: contains(github.event.head_commit.message, '[bench]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+      - run: npm install -g npm@11.9.0 --no-audit --no-fund && npm ci
+      - name: Types (printed, never red)
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: npm run typecheck > types.txt 2>&1 && echo "types clean" || tail -40 types.txt
+      - name: The night before and after, three times in turn
+        run: |
+          git worktree add -q ../before 0122b028e
+          ln -s "$PWD/node_modules" ../before/node_modules
+          for i in 1 2 3; do
+            node --experimental-strip-types research/algo10/night-bench.ts run "$PWD/../before" before-$i.json 2>/dev/null | grep -c night
+            node --experimental-strip-types research/algo10/night-bench.ts run "$PWD" after-$i.json 2>/dev/null | grep -c night
+            node --experimental-strip-types research/algo10/night-bench.ts diff before-$i.json after-$i.json 2>/dev/null
+          done
