@@ -12880,6 +12880,23 @@
      "promotion": "The shown BUY changes only by the owner's yes or a judged pass.",
      "shown": "Shadow: nothing on the site changes by this entry.",
      "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-buys8-strict-buy-stopped-forward'."
+    },
+    {
+     "id": "2026-12-28-buys8-fails-file-prices-dry",
+     "registered": "2026-12-28",
+     "registeredAt": "2026-12-28T04:10Z",
+     "family": "buys8-2026-12-28",
+     "planItem": "buys8 brief item 3: is there a free, lawful source of delisted companies' past daily prices? A PROPOSAL for one dry read. Nothing is built or switched on by this entry; the integrator and the owner decide.",
+     "claim": "FEASIBILITY, no pass or fail on any model: the SEC's fails-to-deliver files carry enough closing prices of companies that later stopped trading to be worth reading as a price history for them.",
+     "expected": "EXPECTED ANSWER, written first: usable for the last weeks of a failing company, not as a full daily history. Most tradable companies have a price on more than half of their sessions and small ones on fewer; the prices agree with our stored closes on almost every joined row; days are missing just where nothing failed to settle, which is not at random.",
+     "source": "The SEC's twice-monthly fails-to-deliver files (public, no key, no account), from 2004: every security with a balance of undelivered shares on a settlement day, with its ticker, CUSIP, name and the closing price of the day before. Before 2008-09-16 only balances of 10,000 shares or more are listed. The site already has a reader for them (src/lib/history/ftd.server.ts), switched off, which keeps only tickers listed today and so would drop every delisted company.",
+     "method": "ONE file, the newest whole half month, read once on the deployed server through the site's one SEC helper and its pause. Nothing is stored but the counts. (1) Of the file's stock rows, how many carry a price. (2) For listed stocks with stored closes: the share of their sessions in the half month that the file gives a price for, by dollar volume (under $1M, $1M to $20M, $20M or more a day). (3) The price dated to the session before the settlement day, against the stored close of that session: the share within 1%. (4) For companies in stopped_listings that left in or just before that half month: how many have a price in the file, and the gap between its last price and the last close kept.",
+     "decision": "Worth a full read (about 530 half-month files, a few hours at one a minute; a store of its own, internal research only) if on this one file: 98% or more of the joined prices are within 1%, and stocks trading $1M or more a day have a price on 60% or more of their sessions, and stocks that left have a last price within 5 sessions of their last close in at least half the cases. Otherwise it is not read further. The thresholds are not changed after the count.",
+     "limits": "Prices are missing on days without a fail, so a return needs two days that both happen to be there; a last price can come before the final fall; tickers are written without punctuation and are reused, so companies must be joined by CUSIP and name. The SEC does not promise that the price equals other sources' closes.",
+     "notChosen": "Every other source found needs a key, an account or a payment, bars automated reading, or holds no delisted companies (table in research/buys8/audit.md).",
+     "promotion": "None.",
+     "multipleTesting": "No claim about returns, so no cell.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-buys8-fails-file-prices-dry'."
     }
   ]
 }
