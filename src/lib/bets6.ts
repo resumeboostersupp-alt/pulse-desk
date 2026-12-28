@@ -79,6 +79,9 @@ export type ShownVerdict = Verdict & {
   at?: string;
   /** bets6: the registered verdict's call when the board shows NO BET because $25 cannot fill (else absent). */
   wasCall?: Verdict["call"];
+  /** buys14: the call is our own forecast's, whose forward test passed: the plain word, and the entry its rule is in. */
+  proven?: true;
+  ruleId?: string;
 };
 
 /**

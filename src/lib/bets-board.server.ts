@@ -61,6 +61,7 @@ import type { MoodChipIn } from "@/lib/bet-card";
 import { byEdge, EDGE_KINDS, EDGE_NAMES, hitWords, recordLine, VERDICT_ID, verdictFor, type AnyEdgeKind, type Verdict } from "@/lib/bet-verdict";
 import { verdictContext, type VerdictContext } from "@/lib/bet-verdict.server";
 import { ladderEdges, shownVerdict, type ShownVerdict } from "@/lib/bets6";
+import { withOwn } from "@/lib/buys14/own-buy";
 import { gateHistory } from "@/lib/bets7";
 import { noBuySentence } from "@/lib/bp13/map";
 import { getJson, hostOf, isRefusal, refusedSince, timeLeft } from "@/lib/bets-guard";
@@ -312,6 +313,8 @@ export type MarketBoard = {
   bets?: { on: boolean; total: number; bySubject: Record<string, number>; /** bp13: with no BUY here, one sentence: why, and when the first answer is due (bp13/map.ts). */ why?: string };
   /** bets6: this exchange's written BUYs so far per edge kind (kv bets5-verdict-record), worst first; absent from an older server. */
   record?: BoardRecord;
+  /** buys14: what our own forecasts' tests found, a line each; absent until one has passed. */
+  own?: string[];
   /** bets6: the BUY filters as the server read them, and the kinds graded worse than their prices here (absent from an older server). */
   buyFilters?: { minEdge: number; trusted: boolean; worse: AnyEdgeKind[] };
 };
@@ -402,6 +405,24 @@ function shownView(s: Stored, ctx: VerdictContext | null, now: number, view: "la
  * gateHistory). The "Bets only" view and its counts read this.
  */
 export function boardVerdicts(s: Stored, ctx: VerdictContext | null, now: number): Map<string, ShownVerdict> {
+  const base = shownView(s, ctx, now, "board");
+  // buys14 (2026-12-28-buys14-own-chance-buy-shown): null until one of our own forecasts has passed its after-fee test.
+  const own = ctx?.own;
+  if (!own) return base;
+  let out = ownKept.get(base);
+  if (!out) {
+    out = new Map(base);
+    for (const r of s.rows) {
+      const key = `${r.venue}|${r.id}`, v = base.get(key);
+      if (v) out.set(key, withOwn(v, r, own, now));
+    }
+    ownKept.set(base, out);
+  }
+  return out;
+}
+const ownKept = new WeakMap<Shown, Shown>();
+/** buys14: the same verdicts without our own forecasts, for the record writers, which keep the rules they registered. */
+export function recordVerdicts(s: Stored, ctx: VerdictContext | null, now: number): Map<string, ShownVerdict> {
   return shownView(s, ctx, now, "board");
 }
 /**
@@ -671,6 +692,7 @@ export async function marketBoard(sql: Sql, q: BoardQuery, now = Date.now()): Pr
     rule: BOARD_RULE,
     bets: { on: betsOnly, total: betsTotal, bySubject, ...((q.subject ? bySubject[q.subject] ?? 0 : betsTotal) === 0 ? { why: noBuySentence(q.subject, new Date(now).toISOString().slice(0, 10)) } : {}) },
     record,
+    ...(venue === "kalshi" && ctx?.own ? { own: Object.entries(ctx.own.groups).map(([g, x]) => `${g === "Props" ? "Player props" : g}: ${x.record}.`) } : {}),
     buyFilters: { minEdge, trusted: q.trusted === true, worse: [...worse] },
   };
 }

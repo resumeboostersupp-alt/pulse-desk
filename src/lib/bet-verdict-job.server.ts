@@ -93,9 +93,10 @@ export async function runVerdictJob(sql: Sql, opts: { now?: number } = {}): Prom
   // bets8: the two forward records (2026-12-20-bets8-history-v2-forward: the v2 history BUYs the boards SHOW, after the
   // bets7 gate; 2026-12-20-bets8-time-decay-forward: picks in the grid cells judged passed). Own kinds, so neither the
   // bets5 record nor the ladder record reads them.
-  const { boardVerdicts } = await import("./bets-board.server.ts");
+  // buys14: without our own forecasts, so these records keep the verdicts they read before.
+  const { recordVerdicts } = await import("./bets-board.server.ts");
   const { forwardRows, keptJudgement } = await import("./bets8.server.ts");
-  const fwd = forwardRows(s.rows.filter((r) => verdicts.has(`${r.venue}|${r.id}`)), boardVerdicts(s, ctx, now), await keptJudgement(sql), now);
+  const fwd = forwardRows(s.rows.filter((r) => verdicts.has(`${r.venue}|${r.id}`)), recordVerdicts(s, ctx, now), await keptJudgement(sql), now);
   for (const row of fwd) {
     for (const c of Object.keys(cols)) cols[c].push((row as unknown as Record<string, unknown>)[c]);
   }
@@ -181,7 +182,9 @@ export async function runVerdictJob(sql: Sql, opts: { now?: number } = {}): Prom
   await kvSet(FORWARD_RECORD_KEY, { ...forward, at: new Date(now).toISOString() });
   // bets8: the day's VoteHub poll average, append-only, from the kept read (no request).
   const polls = await appendPolls(sql).catch((e: unknown) => ({ note: `polls not stored (${e instanceof Error ? e.message.slice(0, 120) : "error"})` }));
-  const note = `bets5 verdicts: ${buys} buys on the board, ${written} newly written (${Number(total) || 0} in all); ${graded} graded (${voided} void). ${shownRecord.line} Ladder (bets6): ${ladder.line}. ${fwd.length} bets8 forward picks this run. History v2 (bets8): ${forward["history-v2"].line}. Time decay (bets8): ${forward.decay.line}. ${polls.note}.`;
+  // buys14: a group of our own forecasts that has lost since it passed is ended for good.
+  const ownClosed = await import("./buys14/own-buy.server.ts").then((m) => m.keepOwnClose(sql, now)).catch(() => [] as string[]);
+  const note = `bets5 verdicts: ${buys} buys on the board, ${written} newly written (${Number(total) || 0} in all); ${graded} graded (${voided} void). ${shownRecord.line} Ladder (bets6): ${ladder.line}. ${fwd.length} bets8 forward picks this run. History v2 (bets8): ${forward["history-v2"].line}. Time decay (bets8): ${forward.decay.line}. ${polls.note}.${ownClosed.length ? ` Our own forecasts (buys14): ${ownClosed.join("; ")}.` : ""}`;
   return { ran: true, written, buys, graded, voided, judged, note };
 }
 

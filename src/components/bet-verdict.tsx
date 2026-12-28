@@ -25,13 +25,13 @@ export function VerdictBadge({ verdict, className = "", venue = "kalshi" }: { ve
   const greyed = verdict.call !== "NO BET" && late != null && late > 0;
   // Coloured as a buy only while its quote is within the re-read.
   const buy = verdict.call !== "NO BET" && !greyed;
-  const w = verdict.call === "NO BET" ? null : ratingWords(venue, verdict.call === "BUY YES" ? "yes" : "no");
+  const w = verdict.call === "NO BET" ? null : ratingWords(venue, verdict.call === "BUY YES" ? "yes" : "no", { passingRule: verdict.proven === true });
   return (
     <span
       data-verdict-late={greyed ? "1" : undefined}
       className={`verdict ${buy ? "verdict-buy" : "verdict-none"} inline-flex items-center whitespace-nowrap rounded-md border px-2 py-0.5 text-base font-extrabold tracking-wide ${buy ? TONE.buy : TONE.none} ${greyed ? "grayscale" : ""} ${className}`}
       data-proven={w ? (w.proven ? "1" : "0") : undefined}
-      title={`${w ? w.phrase : verdict.call}${greyed ? ` on a quote past its ${SHOW_RULE.cadenceMin}-minute re-read: wait for the next read` : ""}: ${verdict.reason}. Rule registered before any outcome as ${VERDICT_ID}. Never a stake, a size or an order.${w && !w.proven ? ` Not a proven edge: ${w.why}.` : ""}`}
+      title={`${w ? w.phrase : verdict.call}${greyed ? ` on a quote past its ${SHOW_RULE.cadenceMin}-minute re-read: wait for the next read` : ""}: ${verdict.reason}. Rule registered before any outcome as ${verdict.ruleId ?? VERDICT_ID}. Never a stake, a size or an order.${w && !w.proven ? ` Not a proven edge: ${w.why}.` : ""}`}
     >
       {w ? w.word : verdict.call}
       {w?.note ? <span className="ml-1 text-[10px] font-semibold normal-case tracking-normal">· {w.note}</span> : null}
@@ -50,7 +50,7 @@ export function VerdictLines({ verdict, outcome, className = "" }: { verdict: Sh
       {/* bets6: the depth behind the BUY, and when its quote was read (amber past the half-hour re-read). */}
       {buy && verdict.fill ? <span className="block text-[11px] text-muted">Depth: {verdict.fill.words}</span> : null}
       {buy && verdict.quoteAt ? <span className="block text-[11px]"><ReadAt at={verdict.quoteAt} every={`${SHOW_RULE.cadenceMin} min`} prefix="Quote read " className="text-[11px]" /></span> : null}
-      {buy && verdict.record ? <span className="block text-[11px] text-muted" title={`Register ${VERDICT_ID}`}>{verdict.record}</span> : null}
+      {buy && verdict.record ? <span className="block text-[11px] text-muted" title={`Register ${verdict.ruleId ?? VERDICT_ID}`}>{verdict.record}</span> : null}
     </span>
   );
 }

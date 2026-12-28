@@ -131,7 +131,8 @@ function clvJudge(j: ClvJudge, now: number, done: () => Promise<Map<string, 0 | 
 // ---------------------------------------------------------------- 02-17, 03-31: our own chance after fees
 type Flag = { t: string; day: string; done: boolean; y: 0 | 1 | null; side: "yes" | "no"; cost: number; bid: number; ask: number; ours: Num; kind: string };
 const FEE_ROWS = `((kind = 'crowd' and detail->>'group' = $1) or (kind = $2 and $1 = 'Weather')) and made_at < due_at`;
-async function flags(sql: Sql, group: "Props" | "Weather", settled: boolean): Promise<Flag[]> {
+/** Exported for buys14: the results since a pass are read by the judge's own statement. */
+export async function flags(sql: Sql, group: "Props" | "Weather", settled: boolean): Promise<Flag[]> {
   const rows = await sql.query<Record<string, unknown>>(
     `select distinct on (subject) subject as t, kind, due_at as due, detail->>'feesSide' as side, detail->'feesCost' as cost, detail->'bid' as bid, detail->'ask' as ask, detail->'ours' as ours, hit is not null as done${settled ? ", hit" : ""}
      from estimates where ${FEE_ROWS} and detail->>'feesSide' in ('yes', 'no') and jsonb_typeof(detail->'feesCost') = 'number' order by subject, made_at`, [group, src7Params.more.kind]);
