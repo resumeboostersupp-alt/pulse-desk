@@ -3,10 +3,10 @@
 Focus: G1 (beat the price). Not advice: no orders, no sizing. No shown chance changes this round, and the engine still
 only proposes.
 
-The register goes 626 -> 633 (append-only, 0 removed lines). Before any script or code:
+The register goes 633 -> 640 (append-only, 0 removed lines). Before any script or code:
 `2026-12-28-algo6-weather-joint-history`, `-weather-ranges-history`, `-props-shape-history`, `-stock-watch-two-read`,
 `-idea-kinds-read`. After those studies were scored once, and before the code of either shadow: `-weather-joint-forward`,
-`-props-shape-forward`. The order can be checked on branch `builder/algo6`; the patches put all registrations first.
+`-props-shape-forward`. The order can be checked on branch `builder/algo6`; `builder/algo6b` is the same work on the released algo5, and its patches put all registrations first.
 
 ## In one line each: what you can now do or trust
 
