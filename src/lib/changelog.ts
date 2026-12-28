@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "Pages say why there are no stock BUYs on a given day, and when a source is paused",
+    changes: [
+      { kind: "fix", text: "On a day when SPY is below its 200-day average, every page that lists stock BUYs says no stock is a BUY that day, with the date, SPY's close and its average, so an empty list no longer looks broken. While there are BUYs, the pages say how far SPY is above that line." },
+      { kind: "fix", text: "An empty list of stock BUYs now says which of three things is true: SPY is below its average, that day's close has not been checked yet, or it was checked and no stock met the rule." },
+      { kind: "fix", text: "When a stock's 52-week high cannot be read, the page gives the true reason: too few closes, no close stored for the day, a recent share split, or a faulty stored price. No BUY changed." },
+      { kind: "fix", text: "While the site is leaving the SEC alone after a refused request, the pages that show company filings say so, with the time it stopped and the time it starts again." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "The company history keeps every sales heading, checked before the quality and value test",
     changes: [
       { kind: "data", text: "We checked the loaded company figures before using them. They match the site's earlier copy, and no figure counts before the day it was filed. The faults found are written down: stock splits can look like new shares, some share counts are old, and some banks, insurers and property companies show only part of their sales." },
