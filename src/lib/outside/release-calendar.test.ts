@@ -169,7 +169,7 @@ test("Census: the yearless page and the year's page are both tried, at most two 
     return new Response("no", { status: 404 });
   }) as typeof fetch;
   try {
-    const { default: read } = await import("./release-calendar.ts");
+    const { default: read } = await import("./release-calendar-read.ts");
     const reads = await read(q("US retail sales in November 2026 above 0.5%?"), NOW);
     assert.equal(reads.length, 1);
     assert.equal(reads[0].value, "Wednesday, December 16, 2026 at 8:30 a.m. Eastern");

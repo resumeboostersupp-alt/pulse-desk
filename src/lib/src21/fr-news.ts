@@ -34,6 +34,6 @@ export function frNewsItems(xml: string, packageId: string): Array<RawItem & { k
 }
 
 /** The news rows of one issue: what the old source would have kept. */
-export function frNewsRows(xml: string, packageId: string, index: NameIndex, now: number): NewsRow[] {
+export function frNewsRows(xml: string, packageId: string, index: NameIndex | null, now: number): NewsRow[] {
   return frNewsItems(xml, packageId).map((r) => normalise(r, GOVINFO_FR_SOURCE, index, now)).filter((r): r is NewsRow => r != null);
 }

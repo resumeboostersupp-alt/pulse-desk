@@ -238,10 +238,10 @@ export function MacroExtraSection() {
                   <p className="font-mono text-sm">{line.when || DASH}</p>
                 </li>
               ))}
-              {!data.releases && <li className="py-1.5 text-xs text-muted">The Bureau of Economic Analysis's schedule has not been read, so its next release times are not shown.</li>}
+              {!data.releases && <li className="py-1.5 text-xs text-muted">FRED's copy of the Bureau of Economic Analysis's schedule has not been read, so its next release times are not shown.</li>}
               <BlsDatesLines fallback={data.blsScheduleNote} />
             </ul>
-            <p className="mt-2 text-xs text-muted">BEA's list gives dates without saying which month or quarter each covers, so the period is matched by the usual gap between a period's end and its release. Schedules can move, for example during a government shutdown. When, not what.</p>
+            <p className="mt-2 text-xs text-muted">BEA's dates come from FRED, the St. Louis Fed's data service, which gives the day without the time or the period: 8:30 a.m. Eastern is BEA's standing time, and the period is matched by the usual gap between its end and the release. Schedules can move, for example during a government shutdown. When, not what.</p>
           </Card>
 
           <Card title="US Treasury yields" source="US Treasury, daily par yield curve rates" meta={meta?.yields} period={data.yields ? `${day(data.yields.date)}, against ${data.yields.weekAgoDate ? day(data.yields.weekAgoDate) : "a week before"}` : DASH}>
@@ -439,7 +439,7 @@ export function MacroExtraSection() {
             </p>
           </Card>
 
-          <Card title="Central banks' interest rates" source="Bank of Canada, European Central Bank and Bank of England, each bank's own published data" meta={meta?.banks} period={data.banks ? `rates in force as of ${data.banks.map((b) => day(b.asOf)).filter((d) => d !== DASH).join(", ") || DASH}` : DASH}>
+          <Card title="Central banks' interest rates" source="European Central Bank and Bank of England, each bank's own published data; Canada from the Bank for International Settlements" meta={meta?.banks} period={data.banks ? `rates in force as of ${data.banks.map((b) => day(b.asOf)).filter((d) => d !== DASH).join(", ") || DASH}` : DASH}>
             {data.banks ? (
               <ul className="divide-y divide-border">
                 {data.banks.map((b) => (
@@ -461,7 +461,7 @@ export function MacroExtraSection() {
             ) : (
               <NotRead what="The central banks' data" />
             )}
-            <p className="mt-2 text-xs text-muted">The rate each bank sets for lending to and from commercial banks (for the European Central Bank, its deposit rate). The rate in force now, not where it is heading.</p>
+            <p className="mt-2 text-xs text-muted">The rate each bank sets for lending to and from commercial banks (for the European Central Bank, its deposit rate). The rate in force now, not where it is heading. Canada's comes from a table updated about weekly, so a decision after its date is not in it yet.</p>
           </Card>
 
           <Card title="What the market prices for the Bank of England" source="Bank of England, overnight index swap forward curve" meta={meta?.boe} period={data.boe ? `${day(data.boe.decision)} to ${day(data.boe.until)}, priced ${day(data.boe.curveDate)}` : DASH}>

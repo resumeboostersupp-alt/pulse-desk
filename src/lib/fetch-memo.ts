@@ -244,7 +244,7 @@ export function memoInstalled(): boolean {
  * and football ratings tables and fixtures, the weather service's grid lookups, the hurricane centre's lists, daily
  * index and rate files. Prices and anything a market sets are kept one minute, as the readers' own caches do.
  */
-const SLOW_HOSTS = /(^|\.)(clevelandfed\.org|tennisabstract\.com|clubelo\.com|nhc\.noaa\.gov|cdn\.cboe\.com|home\.treasury\.gov|freddiemac\.com|tsa\.gov|atlantafed\.org|bls\.gov|bankofcanada\.ca|ecb\.europa\.eu|bankofengland\.co\.uk|rcc-acis\.org|earthquake\.usgs\.gov|ll\.thespacedevs\.com|moneypuck\.com|api-web\.nhle\.com)$/i;
+const SLOW_HOSTS = /(^|\.)(clevelandfed\.org|tennisabstract\.com|clubelo\.com|nhc\.noaa\.gov|cdn\.cboe\.com|home\.treasury\.gov|freddiemac\.com|tsa\.gov|atlantafed\.org|bls\.gov|ecb\.europa\.eu|bankofengland\.co\.uk|rcc-acis\.org|earthquake\.usgs\.gov|ll\.thespacedevs\.com|moneypuck\.com|api-web\.nhle\.com)$/i;
 
 export function outsideTtl(url: string): number {
   try {

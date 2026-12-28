@@ -259,6 +259,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=algo9-looks[&dry=1]            the learning engine round 9: the looks of the morning Weather chance, against our
 //                                                  first write and after fees (both from 2027-03-31). Counts until due, then once.
 //   /api/jobs?mode=algo9-check                    read only: morning Weather rows by day, and the rungs kept on the Props rows.
+//   /api/jobs?mode=src21-dry&feed=bea|canada|news&dry=1   one read of a replacement source; stores nothing.
+//   /api/jobs?mode=src21-on|src21-off&feed=...    the switch of that source (off until its dry read is clean).
 //   /api/jobs?mode=algo8-looks[&dry=1]            the learning engine round 8: the looks of 2027 (props-shape-v1 from 02-17, the
 //                                                  Weather shadows and their family from 03-31). Counts until due, then once.
 //   /api/jobs?mode=algo8-check                    read only: nights carrying the algo8 block, and Weather rows with a run age.
@@ -1479,6 +1481,20 @@ export const Route = createFileRoute("/api/jobs")({
             if (modeArg !== "algo6-air-dry") return Response.json(await m.setAirMode(await getSql(), modeArg === "algo6-air-on"), noStore);
             if (params.get("dry") !== "1") return Response.json({ ok: false, note: "the read runs here only as dry=1 (it stores nothing); the warm job keeps it once switched on" }, { status: 400 });
             return Response.json(await m.airDry(await getSql()), noStore);
+          }
+          if (modeArg === "src21-dry" || modeArg === "src21-on" || modeArg === "src21-off") {
+            // src21 (2026-12-28): the replacements for three stopped sources: feed=bea (FRED), feed=canada (BIS), feed=news
+            // (Federal Register documents from GovInfo). src21-dry&dry=1 reads one and stores nothing; src21-on lets the
+            // collector keep it; src21-off stops it.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/src21/feeds.server")]);
+            const noStore = { headers: { "cache-control": "no-store" } };
+            const feed = m.FEEDS.find((f) => f === params.get("feed"));
+            if (!feed) return Response.json({ ok: false, note: `feed must be one of ${m.FEEDS.join(", ")}` }, { status: 400 });
+            if (modeArg !== "src21-dry") return Response.json(await m.setSrc21(await getSql(), feed, modeArg === "src21-on"), noStore);
+            if (params.get("dry") !== "1") return Response.json({ ok: false, note: "the read runs here only as dry=1 (it stores nothing); the collector keeps it once switched on" }, { status: 400 });
+            return Response.json(await (feed === "bea" ? m.dryBea() : feed === "canada" ? m.dryCanada() : (await import("@/lib/govinfo.server")).dryFrNews()), noStore);
           }
           if (modeArg === "algo8-runs-dry" || modeArg === "algo8-runs-on" || modeArg === "algo8-runs-off") {
             // algo8 (2026-12-28): when the Weather board's three models last ran, so each Weather row can say how old its

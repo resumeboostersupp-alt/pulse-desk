@@ -118,7 +118,7 @@ export const FEED_RULES: readonly FeedRule[] = [
   w("macro-extra:eia", 3 * HOUR, "macro extra", ["api.eia.gov"]),
   w("macro-extra:stocks", 6 * HOUR, "macro extra", ["api.eia.gov"]),
   w("macro-extra:auctions", 2 * HOUR, "macro extra", ["api.fiscaldata.treasury.gov"]),
-  v("macro-extra:releases", 6 * HOUR, "its only source, BEA, was stopped by the owner on 2026-12-28 (src21): not refreshed until a permitted source replaces it"),
+  v("macro-extra:releases", 6 * HOUR, "worked out by the macro extra job from FRED's kept copy of BEA's dates (feed:bea-fred), which is judged by itself; it asks no host"),
   v("macro-extra:energyFred", 3 * HOUR, "FRED's copy of EIA's prices, read by the macro extra job only while EIA's own are not fresh"),
   // fresh1 (2026-12-14): every half hour (was 2 hours): the futures move all day; 7 requests a read (6 Yahoo, 1 NY Fed).
   w("feed:fed-path", 30 * MIN, "fed path", [...YAHOO, "markets.newyorkfed.org"]),
@@ -256,6 +256,9 @@ export const FEED_RULES: readonly FeedRule[] = [
   w("feed:algo6-air", 6 * HOUR, "algo6 air", ["previous-runs-api.open-meteo.com"], "feeds", "read every six hours by the algo6 job, off until the dry read and mode=algo6-air-on"),
   // ---- algo8 (2026-12-28): the run times of the board's three models, stored on each Weather row; no chance reads them
   w("feed:algo8-runs", 2 * HOUR, "algo8 runs", ["api.open-meteo.com"], "feeds", "read every two hours by the algo8 job, off until the dry read and mode=algo8-runs-on"),
+  // ---- src21 (2026-12-28): BEA's dates and figures from FRED, Canada's policy rate from the BIS, in place of two stopped hosts
+  w("feed:bea-fred", 12 * HOUR, "src21 bea", ["api.stlouisfed.org"], "feeds", "read every 12 hours by the src21 job, off until the dry read and mode=src21-on&feed=bea"),
+  w("feed:bis-canada", 12 * HOUR, "src21 canada", ["stats.bis.org"], "feeds", "read every 12 hours by the src21 job, off until the dry read and mode=src21-on&feed=canada"),
   // etherscan1 (2026-12-20): its own job, so its 30-minute gas read never waits behind the sources round 5 readers.
   w("feed:s5-etherscan-chain", 30 * MIN, "etherscan", ["api.etherscan.io"], "feeds", "read by the Etherscan job"),
   w("feed:s5-etherscan-stables", 3 * HOUR, "etherscan", ["api.etherscan.io"], "feeds", "read by the Etherscan job"),
