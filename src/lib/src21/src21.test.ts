@@ -165,6 +165,40 @@ test("the dry reads store nothing and never print the key", async () => {
   assert.match(JSON.stringify(no), /refused 429: STOP/);
 });
 
+test("a BEA dry read with no day ahead is not ok, and shows whether FRED holds one at all", async () => {
+  // As the site met it on 2026-12-28: every name right, every figure there, no release with a day to come.
+  const none = await dryBea({ now: NOW, env, fetch: fetcher((u) => (/release\/dates/.test(u) ? { release_dates: /sort_order=desc/.test(u) ? [{ release_id: 53, date: "2026-12-23" }] : [] } : fred()(u))).f });
+  assert.equal(none.ok, false);
+  const said = none as unknown as { left: string[]; schedule: Array<{ id: number; rows: number; ahead: number; latest: string[] }> };
+  assert.equal(said.left.filter((l) => /lists no day ahead/.test(l)).length, 3);
+  assert.deepEqual(said.schedule.map((s) => [s.id, s.rows, s.ahead, s.latest]), [53, 54, 51, 10].map((id) => [id, 0, 0, ["2026-12-23"]]));
+  // Today's release alone is not a day ahead.
+  const today = await dryBea({ now: NOW, env, fetch: fetcher((u) => (/release\/dates/.test(u) ? { release_dates: [{ release_id: Number(new URL(u).searchParams.get("release_id")), date: "2026-12-28" }] } : fred()(u))).f });
+  assert.equal(today.ok, false);
+  // The request itself asks for days that have no figures yet.
+  const net = fetcher((u) => fred()(u));
+  await dryBea({ now: NOW, env, fetch: net.f });
+  const dates = net.asked.filter((u) => /release\/dates/.test(u));
+  assert.ok(dates.length >= 6 && dates.every((u) => /include_release_dates_with_no_data=true/.test(u)));
+});
+
+test("Canada's dry read says what it met: each kind of failure reads differently", async () => {
+  const dry = async (f: typeof fetch) => JSON.parse(JSON.stringify(await dryCanada({ now: NOW, fetch: f }))) as { ok: boolean; refused?: number; missing?: string[]; met: Array<{ status: number | null; contentType: string | null; bytes: number | null; failed?: string }> };
+  const answer = (body: string, status = 200, type = "text/csv") => fetcher(() => new Response(body, { status, headers: { "content-type": type } })).f;
+  const good = await dry(answer(CSV));
+  assert.deepEqual([good.ok, good.missing, good.met[0].status, good.met[0].contentType, good.met[0].bytes], [true, [], 200, "text/csv", CSV.length]);
+  const says = async (f: typeof fetch) => (await dry(f)).missing![0];
+  assert.match(await says(answer("")), /anything in it/);
+  assert.match(await says(answer("<html>Just a moment</html>", 200, "text/html")), /web page/);
+  assert.match(await says(answer("<?xml version='1.0'?><x/>", 200, "application/xml")), /XML/);
+  assert.match(await says(answer("FREQ,REF_AREA,TIME\nD,CA,2026-12-17\n")), /column TIME_PERIOD/);
+  assert.match(await says(answer("FREQ,REF_AREA,TIME_PERIOD,OBS_VALUE\nD,US,2026-12-17,3.9\n")), /row for Canada/);
+  assert.match(await says(answer("FREQ,REF_AREA,TIME_PERIOD,OBS_VALUE\nD,CA,2026-10-17,2.5\n")), /newest is from 2026-10-17/);
+  assert.match(await says(answer("not here", 404)), /it was 404/);
+  assert.match(await says((async () => { throw new DOMException("late", "TimeoutError"); }) as typeof fetch), /timed out/);
+  for (const status of [403, 418, 429, 451]) assert.deepEqual((({ ok, refused, met }) => [ok, refused, met[0].status])(await dry(answer("no", status))), [false, status, status]);
+});
+
 const xml = readFileSync(join(here, "../__fixtures__/govinfo/fr-package-mods.xml"), "utf8");
 const FR_ID = "FR-2026-12-04";
 

@@ -199,3 +199,30 @@ If the total stays above 100,000, the edge is not keeping the copies: look at `x
 - That the edge keeps these copies as its headers ask. It keeps the board's answers today (`STALE` in the refresh log of run 52340122956).
 - Whether Yahoo changes a closed listing's previous close before its next opening. If it does, the held row keeps the last session's change until the opening.
 - How the tally's undercount shifts now that fewer servers ask.
+
+# src21-e: what the first dry reads showed (2026-12-28)
+
+The three dry reads ran at 17:30 UTC on 2026-12-28.
+
+**News: the links are right.** GovInfo's own record of an issue gives each document the address `https://www.govinfo.gov/app/details/<package>/<document number>` (saved copy: `src/lib/__fixtures__/govinfo/fr-package-mods.xml`), the same form as ours. No page was opened to check.
+
+**Canada: the reason was thrown away.** The feed reader turns everything except a refusal into "nothing". The answer was not a 403, 418, 429 or 451, because those are printed as "refused". It could still have been a timeout, another status, a web page or a table of another shape. The dry read now gives, for each request, the status, content type, bytes and time, then what was missing and the first 160 characters.
+
+**BEA: the request did ask for future days.** It uses `include_release_dates_with_no_data=true` from today on, the same request as the BLS reader. FRED answered with a list that held no day after today. The BLS reader met the same thing from 2026-12-15 (`research/sources3-feeds.md`), and the likely reason written there is that next year's schedule was not in FRED's copy yet. That is still not proven, so the dry read now also shows:
+
+- how many rows the site's request got for each release;
+- the latest three days FRED holds for it at all, past or to come;
+- the same for the Consumer Price Index, asked the same way.
+
+If the latest days are all past for every release, FRED has no 2027 days yet and asking differently will not help. If they include coming days, our request is at fault. The dry read is no longer "ok" while any of the three releases has no day after today, and it names them.
+
+A dry read of BEA now makes 20 requests to FRED instead of 12. The collector's read is unchanged at 12.
+
+## Changelog line
+
+None: both feeds are off.
+
+## Check after the deploy
+
+1. `mode=src21-dry&feed=canada&dry=1`, once. A `refused`, or a `missing` that says "web page", means the BIS is out for this feed. Anything else: `met`, `missing` and `starts` say what to mend.
+2. `mode=src21-dry&feed=bea&dry=1`, once: read `schedule`. Leave the feed off either way until the owner has answered on FRED's terms.
