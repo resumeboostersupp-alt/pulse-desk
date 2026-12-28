@@ -90,12 +90,13 @@ export async function secFilingFor(sql: Sql, symbols: readonly string[]): Promis
   const bySec = new Map(want.map((s) => [`${PREFIX}${secSym(s)}`, s]));
   const rows = await sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${[...bySec.keys()]}::text[])`;
   for (const r of rows) {
-    const kept = asJson<{ at?: number; ok?: boolean; cik?: string | null; data?: { latest?: { end?: string } | null; filed?: string | null; held?: unknown } | null }>(r.value);
+    const kept = asJson<{ at?: number; ok?: boolean; cik?: string | null; data?: { latest?: { end?: string } | null; filed?: string | null; held?: unknown; off?: { quarters?: Array<[end: string, revenue: number | null, grossProfit: number | null]> } } | null }>(r.value);
     const stored = storedFromKept(kept as never);
     const s = bySec.get(r.key);
     if (!stored || !s) continue;
     let newestEnd: string | null = null;
     for (const q of stored.figures?.quarters ?? []) if (q.revenue && (!newestEnd || q.end > newestEnd)) newestEnd = q.end;
+    for (const [end, revenue] of kept?.data?.off?.quarters ?? []) if (revenue != null && (!newestEnd || end > newestEnd)) newestEnd = end;
     // sig19: revenue set aside does not make the filed quarter unread.
     if (!newestEnd && kept?.data?.held && typeof kept.data.latest?.end === "string") newestEnd = kept.data.latest.end;
     const filed = typeof kept?.data?.filed === "string" && /^\d{4}-\d{2}-\d{2}/.test(kept.data.filed) ? kept.data.filed.slice(0, 10) : null;

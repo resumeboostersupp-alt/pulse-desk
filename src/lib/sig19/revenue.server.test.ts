@@ -66,6 +66,41 @@ test("the kept copies are worked through once from the store while the SEC is pa
   assert.doesNotMatch(JSON.stringify(h), /RENTX|TWO|SHOPX/);
 });
 
+test("audit30: a year its quarters do not add up to is set aside by the sweep, and the acceleration list still reads as filed", async () => {
+  const sql = await migratedDb();
+  // The nine months of 2025 were filed again at 120 after a sale; the year was not.
+  const j = file({ [CONTRACT]: 100e6 }) as any, rows = j.facts["us-gaap"][CONTRACT].units.USD as Row[];
+  j.facts["us-gaap"][CONTRACT].units.USD = [...rows.filter((r) => !(r.end === "2025-12-31" && r.start === "2025-10-01") && !(r.end === "2025-09-30")),
+    { start: "2025-07-01", end: "2025-09-30", val: 40e6, form: "10-Q", filed: "2026-11-01" }, { start: "2025-01-01", end: "2025-09-30", val: 120e6, form: "10-Q", filed: "2026-11-01" }];
+  const raw = copy(j);
+  assert.equal(raw.data.quarters.find((q) => q.end === "2025-12-31")!.revenue, 280e6);
+  await put(sql, "sec-fundamentals:SOLDX", raw);
+  await put(sql, "sec-fundamentals:SHOPX", copy(SHOP));
+  const before = await keptReports(sql, ["SOLDX", "SHOPX"]);
+  assert.match((await S.sweepCopies(sql))!, /2 kept copies .* 1 set aside/);
+  const got = await get(sql, "sec-fundamentals:SOLDX");
+  assert.deepEqual([got.data.held.why, got.data.ttm.revenue], ["year", null]);
+  assert.deepEqual(await keptReports(sql, ["SOLDX", "SHOPX"]), before);
+  assert.deepEqual([...(await S.revenueHeld(sql, ["SOLDX", "SHOPX"]))], ["SOLDX"]);
+  const h = await S.heldCounts(sql, new Map());
+  assert.deepEqual([h.byWhy, h.quartersOnly], [{ year: 1 }, { copies: 0, twelveMonthsFromTheYear: 0 }]);
+});
+
+test("audit30: a year that is the twelve months is mended, the kept quarters still read as filed, and the newest quarter counts as read", async () => {
+  const sql = await migratedDb();
+  const c = copy(SHOP), four = c.data.quarters.slice(-4).map((q) => q.end);
+  c.data.years = [{ ...c.data.years.at(-1)!, end: four[3], revenue: 300e6 }];
+  await put(sql, "sec-fundamentals:FISCX", c);
+  const before = await keptReports(sql, ["FISCX"]);
+  await S.sweepCopies(sql);
+  const got = await get(sql, "sec-fundamentals:FISCX");
+  assert.deepEqual([got.data.held, got.data.ttm.revenue, got.data.quarters.at(-1).revenue], [undefined, 300e6, null]);
+  assert.deepEqual(await keptReports(sql, ["FISCX"]), before);
+  assert.equal((await secFilingFor(sql, ["FISCX"])).get("FISCX")!.newestEnd, four[3]);
+  assert.deepEqual((await S.heldCounts(sql, new Map())).quartersOnly, { copies: 1, twelveMonthsFromTheYear: 1 });
+  assert.equal((await revenuePart(sql, new Map())).all.copies, 1);
+});
+
 test("the sweep moves on in parts and leaves a copy written meanwhile alone", async () => {
   const sql = await migratedDb();
   for (const s of ["AAX", "BBX", "CCX"]) await put(sql, `sec-fundamentals:${s}`, copy(RENT));

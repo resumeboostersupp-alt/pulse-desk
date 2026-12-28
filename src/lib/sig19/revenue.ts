@@ -4,7 +4,7 @@
 // outside that tag, so a landlord, a lender or an insurer can be kept with a small part of its sales.
 import type { FundPeriod, Fundamentals } from "../outside/sec-facts.ts";
 import type { ValueFacts } from "../value/facts.ts";
-import { ttmWithYear } from "../e2e4/ttm-year.ts";
+import { sameTwelveYear, ttmWithYear } from "../e2e4/ttm-year.ts";
 
 const fin = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 const daysApart = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / 86_400_000;
@@ -14,10 +14,11 @@ const over = (a: number | null, b: number | null): number | null => (fin(a) && f
 
 export const CHECK = { offBy: 0.2, minQuarters: 4, minYears: 2, sameQuarterDays: 10 } as const;
 export type OtherQuarter = { end: string; revenue: { lo: number; hi: number } | null };
-export type Why = "cash" | "margin" | "second source";
+export type Why = "cash" | "margin" | "year" | "second source";
 export const WHY_WORDS: Readonly<Record<Why, string>> = {
   cash: "the revenue read from its filings is below the cash it took in every quarter, so it may be only a part of its sales",
   margin: "the revenue read from its filings is below its profit in every year, so it may be only a part of its sales",
+  year: "the four quarters read from its filings do not add up to the sales it filed for the same year, so the last twelve months cannot be worked out from them",
   "second source": "the revenue read from its filings is more than 20% away from Nasdaq's company page",
 };
 /** What a check reads of a copy: the periods' own figures as filed. */
@@ -35,12 +36,29 @@ export function against(quarters: ReadonlyArray<Pick<FundPeriod, "end" | "revenu
   return null;
 }
 
+/** audit30 (register 2026-12-28-audit30-year-and-quarters-disagree): how far a year's four quarters may be from the year as filed, and which quarters are the year's. */
+export const YEAR = { offBy: 0.05, from: 300, after: 7 } as const;
+type Dated = Pick<FundPeriod, "end" | "revenue">;
+/** The fiscal years whose four quarters on file miss the year's own filed sales, oldest first, and whether the newest four quarters kept hold one of them. */
+export function missingYears(f: { quarters: readonly Dated[]; years: readonly Dated[] }): Array<{ end: string; ends: string[]; inTwelve: boolean }> {
+  const qs = [...f.quarters].sort((a, b) => (a.end < b.end ? -1 : 1)), newest = new Set(qs.slice(-4).map((q) => q.end));
+  return [...f.years].sort((a, b) => (a.end < b.end ? -1 : 1)).flatMap((y) => {
+    const of = qs.filter((q) => { const d = (Date.parse(y.end) - Date.parse(q.end)) / 86_400_000; return fin(q.revenue) && d >= -YEAR.after && d <= YEAR.from; });
+    if (!fin(y.revenue) || !(y.revenue > 0) || of.length !== 4) return [];
+    const sum = of.reduce((a, q) => a + (q.revenue as number), 0);
+    return Math.abs(sum / y.revenue - 1) > YEAR.offBy + 1e-9 ? [{ end: y.end, ends: of.map((q) => q.end), inTwelve: of.some((q) => newest.has(q.end)) }] : [];
+  });
+}
+/** Whether the newest four quarters kept are that year, so the filed year is the twelve months. */
+const isTwelve = (quarters: readonly Dated[], end: string): boolean => sameTwelveYear(quarters as FundPeriod[], [{ end }] as FundPeriod[]) != null;
+
 /** Why the copy's revenue is not known, or null when nothing speaks against it. */
 export function whyNotKnown(f: Checked, other: readonly OtherQuarter[] | null | undefined): Why | null {
   const q = f.quarters.filter((x) => fin(x.revenue));
   if (q.length >= CHECK.minQuarters && q.every((x) => fin(x.operatingCashFlow) && x.operatingCashFlow > (x.revenue as number))) return "cash";
   const y = f.years.filter((x) => fin(x.revenue) && fin(x.netIncome));
   if (y.length >= CHECK.minYears && y.every((x) => (x.netIncome as number) > (x.revenue as number))) return "margin";
+  if (missingYears(f).some((m) => m.inTwelve && !isTwelve(f.quarters, m.end))) return "year";
   return against(f.quarters, other)?.off ? "second source" : null;
 }
 
@@ -50,6 +68,8 @@ type AsFiled = [end: string, revenue: number | null, grossProfit: number | null]
 /** The figures set aside in a copy, as filed, and the second source's quarters for the page. */
 export type Held = { why: Why; quarters: AsFiled[]; years: AsFiled[]; ttm: number | null; fromYear?: string[]; valueYears: Array<[string, number | null]>; fscore: number | null; other: { source: string; quarters: Array<[end: string, lo: number, hi: number]> } | null };
 export const OTHER_NAME = "Nasdaq's company page";
+/** audit30: the sales of a missing year's four quarters, set aside while the rest of the copy stands. */
+export type Off = { years: string[]; quarters: AsFiled[]; ttm: number | null; fromYear?: string[] };
 type Copy = { data: Fundamentals; value?: ValueFacts | null };
 
 const margins = (p: FundPeriod): FundPeriod => ({ ...p, grossMargin: over(p.grossProfit, p.revenue), operatingMargin: over(p.operatingIncome, p.revenue), netMargin: over(p.netIncome, p.revenue) });
@@ -60,7 +80,8 @@ export function setAside<C extends Copy>(c: C, why: Why, other: readonly OtherQu
   const worked = d.tags?.grossProfit == null;
   const asFiled = (p: FundPeriod): AsFiled => [p.end, p.revenue, p.grossProfit];
   const blank = (p: FundPeriod): FundPeriod => margins({ ...p, revenue: null, grossProfit: worked ? null : p.grossProfit });
-  const oq = (other ?? []).filter((x) => x.revenue && x.revenue.hi > 0).map((x): [string, number, number] => [x.end, x.revenue!.lo, x.revenue!.hi]).sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-8);
+  // The second source works its fourth quarters out the same way, so it is not shown beside "year".
+  const oq = (why === "year" ? [] : other ?? []).filter((x) => x.revenue && x.revenue.hi > 0).map((x): [string, number, number] => [x.end, x.revenue!.lo, x.revenue!.hi]).sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-8);
   const held: Held = {
     why, quarters: d.quarters.map(asFiled), years: d.years.map(asFiled), ttm: d.ttm.revenue, ...(d.ttm.fromYear ? { fromYear: d.ttm.fromYear } : {}),
     valueYears: (c.value?.years ?? []).map((y) => [y.end, y.revenue]), fscore: c.value?.quality?.fscore ?? null, other: oq.length ? { source: OTHER_NAME, quarters: oq } : null,
@@ -74,8 +95,26 @@ export function setAside<C extends Copy>(c: C, why: Why, other: readonly OtherQu
   };
 }
 
+/** audit30: the missing years' quarters read as not known. Twelve months that are such a year are the year as filed. The same object when no year misses. */
+export function quartersAside<C extends Copy>(c: C): C {
+  const d = c.data, miss = missingYears(d);
+  if (!miss.length) return c;
+  const ends = new Set(miss.flatMap((m) => m.ends)), worked = d.tags?.grossProfit == null;
+  const year = miss.find((m) => m.inTwelve && isTwelve(d.quarters, m.end));
+  const revenue = year ? d.years.find((y) => y.end === year.end)!.revenue : d.ttm.revenue;
+  const off: Off = { years: miss.map((m) => m.end), quarters: d.quarters.filter((p) => ends.has(p.end)).map((p) => [p.end, p.revenue, p.grossProfit]), ttm: d.ttm.revenue, ...(d.ttm.fromYear ? { fromYear: d.ttm.fromYear } : {}) };
+  const quarters = d.quarters.map((p) => (ends.has(p.end) ? margins({ ...p, revenue: null, grossProfit: worked ? null : p.grossProfit }) : p));
+  return { ...c, data: { ...d, quarters, ttm: { ...d.ttm, revenue, ...(year ? { fromYear: [...new Set([...(d.ttm.fromYear ?? []), "revenue"])] } : {}) }, off } };
+}
+
 /** The copy as filed again (the same object when nothing was set aside). */
 export function putBack<C extends Copy>(c: C): C {
+  const o = c.data.off;
+  if (o) {
+    const { off: _o, ...d } = c.data, { fromYear: _f, ...ttm } = d.ttm;
+    const quarters = d.quarters.map((p) => { const a = o.quarters.find((x) => x[0] === p.end); return a ? margins({ ...p, revenue: a[1], grossProfit: a[2] }) : p; });
+    return { ...c, data: { ...d, quarters, ttm: { ...ttm, revenue: o.ttm, ...(o.fromYear ? { fromYear: o.fromYear } : {}) } } };
+  }
   const h = c.data.held;
   if (!h) return c;
   const { held: _h, ...d } = c.data;
@@ -174,5 +213,5 @@ export function settled<C extends Copy>(c: C, other: readonly OtherQuarter[] | n
   const filed = putBack(c);
   const read = ruleOn ? readByRule(filed) : filed;
   const why = whyNotKnown(read.data, other);
-  return why ? setAside(read, why, other) : read;
+  return why ? setAside(read, why, other) : quartersAside(read);
 }

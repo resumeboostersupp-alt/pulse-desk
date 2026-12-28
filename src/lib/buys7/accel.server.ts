@@ -24,7 +24,7 @@ export async function universeOn(sql: Sql, day: string): Promise<A.Company[]> {
 }
 
 /**
- * The kept copy of each company's own filings, only what the list reads. sig19: revenue set aside for the pages is read
+ * The kept copy of each company's own filings, only what the list reads. sig19, audit30: revenue set aside for the pages is read
  * here as filed: the list's registered input rule (audit29) is its only one.
  */
 export async function keptReports(sql: Sql, symbols: readonly string[]): Promise<Map<string, A.KeptReport>> {
@@ -34,7 +34,7 @@ export async function keptReports(sql: Sql, symbols: readonly string[]): Promise
   const rows = await sql<{ key: string; at: string | null; filed: string | null; newest: string | null; q: unknown }>`
     select key, value->>'at' as at, value->'data'->>'filed' as filed, value->'data'->'latest'->>'end' as newest,
       (select jsonb_agg(jsonb_build_array(x->'end', coalesce(h.r->1, x->'revenue'), x->'operatingCashFlow')) from jsonb_array_elements(case when jsonb_typeof(value->'data'->'quarters') = 'array' then value->'data'->'quarters' else '[]'::jsonb end) x
-        left join lateral (select r from jsonb_array_elements(case when jsonb_typeof(kv.value->'data'->'held'->'quarters') = 'array' then kv.value->'data'->'held'->'quarters' else '[]'::jsonb end) r where r->0 = x->'end' limit 1) h on true) as q
+        left join lateral (select r from jsonb_array_elements(case when jsonb_typeof(kv.value->'data'->'held'->'quarters') = 'array' then kv.value->'data'->'held'->'quarters' when jsonb_typeof(kv.value->'data'->'off'->'quarters') = 'array' then kv.value->'data'->'off'->'quarters' else '[]'::jsonb end) r where r->0 = x->'end' limit 1) h on true) as q
     from kv where key = any(${[...by.keys()]}::text[])`;
   for (const r of rows) {
     const at = r.at == null ? NaN : Number(r.at);
