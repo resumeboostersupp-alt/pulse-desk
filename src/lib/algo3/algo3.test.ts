@@ -405,7 +405,7 @@ test("wiring: the routes are window-guarded and read only; the migration only ad
   const mig = src("../../../migrations/0357_algo3_skeptic.sql").replace(/--.*$/gm, "");
   assert.doesNotMatch(mig, /\b(drop|delete|truncate|update|create)\b/i, "additive only");
   assert.equal((mig.match(/add column if not exists/g) ?? []).length, 2);
-  assert.match(code("../algo1/engine.server.ts"), /REGISTER_COUNT_AT_BUILD = algo4Params\.registerCount/);
+  assert.match(code("../algo1/engine.server.ts"), /REGISTER_COUNT_AT_BUILD = algo5Params\.registerCount/);
   assert.match(code("../algo2/nightly.server.ts"), /algo3Store\(sql, now\)/);
   assert.doesNotMatch(src("../../../.github/workflows/collect.yml"), /algo/);
 });
