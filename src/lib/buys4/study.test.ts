@@ -121,3 +121,16 @@ test("the no-call verdict needs enough silence, both halves, a loss on silent da
   assert.equal(S.noCallVerdict(s(), h, 0.06, 0.01).verdict, "did not pass");
   assert.equal(S.noCallVerdict(s(), h, 0.01, 0.06).verdict, "did not pass");
 });
+
+test("the stored results are the registered run's, and the ledger's words come from them", async () => {
+  const { createHash } = await import("node:crypto");
+  const { buys4Results: r } = await import("./results.ts");
+  const { noCallLedger, vetoLedger } = await import("./words.ts");
+  assert.ok(r && r.smoke === false);
+  const es = JSON.parse(readFileSync(fileURLToPath(new URL("../../../research/register.json", import.meta.url)), "utf8")).entries as Array<{ id: string }>;
+  for (const id of Object.values(S.IDS_B4)) assert.equal(r.entries[id], createHash("sha256").update(JSON.stringify(es.find((e) => e.id === id))).digest("hex"), `${id} was changed after its run`);
+  for (const c of r.veto.cells) assert.equal(S.vetoVerdict(c.confirmation, c.placebo, c.bhAdjusted).verdict, c.verdict);
+  assert.equal(S.noCallVerdict(r.noCall.confirmation, r.noCall.halves, r.noCall.placebo, r.noCall.bhAdjusted).verdict, r.noCall.verdict);
+  assert.match(vetoLedger().said, /1,754 of 106,130 BUYs left out, 312 dates .* 13 separate stretches\): \+0\.19% a BUY over 120 sessions \(t 2\.1\)/);
+  assert.match(noCallLedger().said, /no BUY when SPY is at or under its 200-day average.*332 dates.*silent on 64 of them in 10 spells.*a difference of \+0\.60% \(t 0\.8\)/);
+});
