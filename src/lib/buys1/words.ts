@@ -1,6 +1,7 @@
 // buys1: the test ledger's reading of the three history studies. Verdicts and figures from results.ts; none typed here.
 import { buys1Results as r } from "./results.ts";
 import { IDS_B1 } from "./study.ts";
+import { buys11Results } from "../buys11/results.ts";
 
 /** One export per register entry, for the ledger and its "all figures" fold. */
 export const buys1Why = r?.why ?? null;
@@ -30,5 +31,5 @@ export function strictLedger(): Out {
   const s = r?.strict;
   if (!s) return waiting(IDS_B1.strict);
   const c = s.confirmation;
-  return { registerId: IDS_B1.strict, verdict: s.verdict, said: `Chosen on dates to 2019: ${s.chosen}. Scored once on ${c.dates} later dates (n=${c.names.toLocaleString("en-US")}): ${pct(c.spy.mean)} over SPY after costs (t ${t1(c.spy.t)}), ${pct(c.any.mean)} over any stock as easy to trade (t ${t1(c.any.t)}). ${s.verdict === "passed" ? "It passed" : "Why not"}: ${s.why}.` };
+  return { registerId: IDS_B1.strict, verdict: s.verdict, said: `Chosen on dates to 2019: ${s.chosen}. Scored once on ${c.dates} later dates (n=${c.names.toLocaleString("en-US")}): ${pct(c.spy.mean)} over SPY after costs (t ${t1(c.spy.t)}), ${pct(c.any.mean)} over any stock as easy to trade (t ${t1(c.any.t)}). ${s.verdict === "passed" ? "It passed" : "Why not"}: ${s.why}. A later count of every session since December ${buys11Results.bad.data.from.slice(0, 4)}: ${pct(buys11Results.bad.all.mean)} over SPY after costs.` };
 }

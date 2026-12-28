@@ -65,7 +65,7 @@ export async function shownCalls(root = ROOT) {
   const f20 = formula.horizons.find((h) => h.h === 20), old = attack.otherYears.formula, hit = ex.groups[0].primary;
   return [
     row("buy-test", "Stock BUY, in its test on later dates", { net: strict.spy.mean, t: strict.spy.t, stretches: S.stretchesOf(strict.dates, strict.dates * 5, 20), held: 20, from: "2020-04-01", to: "2026-12-01", first: "2028-01-31", firstKind: "first look" }),
-    row("buy-all", "Stock BUY, every session since December 2012", { net: bad.bad.all.mean, held: 20, from: bad.bad.data.from, to: bad.bad.data.to, first: "2028-01-31", firstKind: "first look", note: "the stored reading gives no error for this figure" }),
+    row("buy-all", "Stock BUY, every session since December 2012", { net: bad.bad.all.mean, held: 20, from: bad.bad.data.from, to: bad.bad.data.to, first: "2028-01-31", firstKind: "first look", note: `behind in ${bad.bad.byYear.filter((y) => y.value < 0).length} of ${bad.bad.byYear.length} calendar years; the stored reading gives no error for this figure` }),
     ...swing.families.map((f) => row(`swing-${f.id}`, `Swing setup: ${f.name}`, { net: f.full.meanExcess, t: f.full.nw.t, stretches: S.stretchesOf(f.full.weeks, f.full.weeks * 5, f.hold), held: f.hold, from: swing.data.from, to: swing.data.cutoff, first: "2027-12-31", firstKind: "judged by" })),
     row("value", "Value score (Undervalued)", { first: "2028-06-30", firstKind: "judged by", note: "too few companies have dated past filings stored" }),
     row("best-buys", "Best buys, the list", { first: "2027-06-30", firstKind: "judged by", note: "its readings (value, insiders) have no dated past" }),
@@ -85,6 +85,12 @@ export function markdown(L) {
   return `# Every judged stock and fund idea, after costs\n\nWritten by scripts/buys12.mjs from stored results files; the rules are in the register entry ${LEAGUE}. One line a cell, never only an idea's best one. "Side": own it, stay out of it (avoid) or sell it short; for the last two, above zero means the idea worked. "Pulled back": the gain after allowing for how many ideas were tried. Today's listings only: companies that failed are missing.\n\n${part("spy", "Against SPY or the whole market")}\n${part("others", "Against other stocks, or the same fund on other days")}\n## Cells with no usable figure\n\n${L.dropped.map((d) => `- ${d.key}: ${d.dropped}`).join("\n")}\n\n## Judged entries left out\n\n${Object.entries(LEFT_OUT).map(([why, ids]) => `- ${why[0].toUpperCase()}${why.slice(1)} (${ids.length}): ${ids.join(", ")}`).join("\n")}\n`;
 }
 
+/** Years a forward test of a list as jumpy as the BUY needs to find a true gain of `gain` every 20 sessions, four times in five. */
+function years(L, gain) {
+  const c = L.cells.find((x) => x.idea === "stricter BUY" && x.cmp === "spy");
+  return Math.round((((S.smallestFound(c.se * Math.sqrt(c.stretches)) / gain) ** 2 * 20) / 252) * 10) / 10;
+}
+
 export async function build(root = ROOT) {
   const L = await league(root);
   const short = (c) => ({ entry: c.entry, idea: c.idea, kind: c.kind, label: c.label, side: c.side, cmp: c.cmp, h: c.h, per: c.per, eff: r6(c.eff), se: r6(c.se), t: r4(c.t), stretches: c.stretches, cost: c.cost, seen: c.seen, finds: r6(c.finds), halfPoint: r4(c.halfPoint), shrunk: r6(c.shrunk), above: r4(c.above), zeroShrunk: r6(c.zeroShrunk), zeroAbove: r4(c.zeroAbove), adjusted: r4(c.adjusted), fails: c.fails });
@@ -92,13 +98,12 @@ export async function build(root = ROOT) {
   const prior = (p) => ({ centre: r4(p.centre), spread2: r4(p.spread2) });
   const side = (k) => { const p = L.priors[k]; return { cells: p.cells, ideas: p.ideas, fitted: prior(p.fitted), zero: prior(p.zero), aboveZeroRaw: p.aboveZeroRaw, aboveZeroShrunk: p.aboveZeroShrunk, medianFinds20: r6([...L.cells.filter((c) => c.cmp === k)].map((c) => (c.finds * 20) / c.per).sort((a, b) => a - b)[Math.floor(p.cells / 2)]), canFindHalfPoint: L.cells.filter((c) => c.cmp === k && c.halfPoint >= 0.8).length, top: rank(k).slice(0, 10).map(short) }; };
   const results = {
-    registerId: LEAGUE,
-    league: { entries: ENTRIES.length, leftOut: Object.values(LEFT_OUT).flat().length, ideas: Object.keys(IDEAS).length, cells: L.cells.length, dropped: L.dropped.length, m: L.m, smallestAdjusted: r4(Math.min(...L.cells.map((c) => c.adjusted))), againstSpy: side("spy"), againstOthers: side("others"), survivors: L.survivors.map(short), rankingLeads: L.leads.map(short), separateSurvivors: L.separate.length, combinedCallFollows: L.follows },
+    league: { registerId: LEAGUE, yearsToTell: { half: years(L, 0.005), one: years(L, 0.01) }, entries: ENTRIES.length, leftOut: Object.values(LEFT_OUT).flat().length, ideas: Object.keys(IDEAS).length, cells: L.cells.length, dropped: L.dropped.length, m: L.m, smallestAdjusted: r4(Math.min(...L.cells.map((c) => c.adjusted))), againstSpy: side("spy"), againstOthers: side("others"), survivors: L.survivors.map(short), rankingLeads: L.leads.map(short), separateSurvivors: L.separate.length, combinedCallFollows: L.follows },
     calls: { registerId: CALLS, rows: await shownCalls(root) },
   };
   return { results, md: markdown(L), full: L.cells.map((c) => ({ ...short(c), path: c.path })) };
 }
-export const tsOf = (results) => `// Generated by scripts/buys12.mjs (registers ${LEAGUE}, ${CALLS}). Do not edit by hand.\nexport const buys12Results = ${JSON.stringify(results, null, 1)};\n`;
+export const tsOf = (results) => `// Generated by scripts/buys12.mjs (registers ${LEAGUE}, ${CALLS}). Do not edit by hand.\nimport type { Buys12 } from "./types.ts";\n\nexport const buys12Results: Buys12 = ${JSON.stringify(results, null, 1)};\n`;
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const b = await build();

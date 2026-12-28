@@ -100,8 +100,9 @@ const strictPast = async (): Promise<Past | null> => {
 };
 const strictNote = async (): Promise<string | null> => {
   const { buys1Results } = await import("./results.ts");
-  const s = buys1Results?.strict;
-  return s ? `its test ${s.verdict}: ${signed(s.confirmation.spy.mean)} over SPY, ${signed(s.confirmation.any.mean)} over any stock as easy to trade (t ${s.confirmation.any.t.toFixed(1)})` : null;
+  const { buys11Results } = await import("../buys11/results.ts");
+  const s = buys1Results?.strict, every = buys11Results.bad;
+  return s ? `over every session since December ${every.data.from.slice(0, 4)}: ${signed(every.all.mean)} over SPY. In its test, on later dates only (it ${s.verdict}): ${signed(s.confirmation.spy.mean)} over SPY, ${signed(s.confirmation.any.mean)} over any stock as easy to trade (t ${s.confirmation.any.t.toFixed(1)})` : null;
 };
 export const SOURCES: readonly Src[] = [
   { id: "strict", surface: "Stock BUYs on every page", rule: "The older rule by a margin, near the 52-week high, liquid, SPY above its 200-day average", board: "stocks-indicator", card: null, forward: "2026-12-27-buys1-strict-buy-forward", judgedBy: "2030-01-31", past: strictPast, note: strictNote },
