@@ -14149,6 +14149,66 @@
     "passRule": "None of its own: an input amendment.",
     "multipleTesting": "No tested part: m of the whole-register correction is unchanged.",
     "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-src21-role-news-source-stop-amendment' (descriptive record)."
-   }
+   },
+    {
+      "id": "2026-12-28-sig20-worked-out-figures-not-known-when-wrong",
+      "registered": "2026-12-28",
+      "registeredAt": "2026-12-28T14:13Z",
+      "family": "sig20-2026-12-28",
+      "planItem": "sig20 brief items 1 to 4: company figures the site works out and no filing states. A DATA GUARD, not a signal. Entered alone in its commit with its test-ledger row, before its code.",
+      "claim": "Descriptive only, with no pass or fail. A company figure that is worked out, and that the company's own filings speak against, reads as not known with the reason; it is mended only where filed figures settle it; it returns by itself when a later filing puts it right.",
+      "amends": "Every reader of a kept SEC copy (kv sec-fundamentals): gross profit, operating income, net income, cash from operations, capital spending, free cash flow, profit a share, debt and net debt, stockholders' equity, the diluted average share count, the dividend a share, and sales in rules 6, 7 and 11. Adds one reason to, and one exception from, 2026-12-28-sig19-revenue-not-known-when-wrong (rules 11 and 12). Changes no pass rule, line, cost, placebo, horizon, cell, multiple-testing family or judging date of any covered entry.",
+      "defect": "A fourth quarter is the filed year less the filed nine months. When the nine months are restated, or a quarter was filed with a wrong figure, the fourth quarter and the twelve months are wrong. Once every quarter of the year has been restated the four add up to the year again, so 2026-12-28-audit30-year-and-quarters-disagree cannot see it: only the day each figure was filed can. Profit a share is not a sum: after a share split or a listing the four quarters are on different share counts. Debt is read from whichever headings a balance sheet carries, and some quarterly reports carry only the part due within a year.",
+      "seenBefore": "Written AFTER the stored copies read on 2026-12-28 at 12:30Z (3,865 companies) were read by hand and by a draft of this rule run outside the repository, and the lines below were set on what they showed, so this entry proves nothing: it only stops a wrong figure. Seen: 696 companies lose or change at least one figure in some period; of the newest figures, profit a share 169 hidden and 150 mended, operating income 53 and 2, net income 29 and 3, free cash flow 22, cash from operations 11, debt 15. The two leftovers of audit30 were chosen knowing the companies. No price, return, record or grade was read. Rules 6 and the filed-heading half of rule 9 need the filing days, which the stored copies do not hold: they are entered unseen.",
+      "rule": [
+        "1. YEAR. For gross profit, operating income, net income, cash from operations, capital spending and free cash flow, each on its own: when a fiscal year and exactly four quarters of it (last days from 300 days before the year's end to 7 after) are on file and the quarters' sum misses the year by more than 5% of the larger of the year and the sum of the quarters' sizes, the four quarters read as not known.",
+        "2. TWELVE MONTHS. A twelve-month figure that adds up a quarter not known is not known, unless those four quarters are that fiscal year; then it is the year as filed.",
+        "3. MEND, a quarter filed with the year's figure: a quarter filed on its own within 0.5% of the year, over three times the middle one of the other three, which are together more than 5% of the year. It becomes the year less the other three, when that is no more than three times the middle one.",
+        "4. The reverse, a year filed with one quarter's figure (the quarter within 0.5% of the year is of the others' size, or four quarters filed on their own are within 1.8 times of each other and the year is under 1.8 times the smallest): the year reads as not known and the quarters stand.",
+        "5. PROFIT A SHARE, twelve months. When the four quarters are a fiscal year and miss its own figure by over 5% (and two cents), it is the year's own. Otherwise the sum is kept when it is within 15% of the twelve months' profit over the range of the diluted averages, or when every quarter fits its own profit and the counts the filed quarters imply (within 1.8 times of each other). When it is not: if in every quarter filed on its own (two or more) the profit less profit a share times the diluted average is the same money, within 5% or 1.5 cents a share, the missing quarter is worked out from its own profit in the same way, every quarter is put on the newest quarter's share basis through the splits on file, and the sum is shown. Otherwise it is not known, with the quarter worked out by subtraction. Not checked where a quarter's profit is not known or the four together are under four cents.",
+        "6. RESTATED. At each read of a company's file: a quarter worked out as a longer period less a shorter one of the same start is not known when the shorter one, as it stood on the day the longer one was filed, differs by more than 5% of the largest of the three from the value now used; and the same when the longer one was filed again after the shorter one's newest filing and differs by that much from its first figure filed on or after that day. Sales and profit a share included. Rule 2 follows.",
+        "7. SALES IN TWO UNITS: the smallest fiscal year is over 100 times the largest quarter filed on its own, or the reverse, with two years and three quarters on file: sales read as not known.",
+        "8. SHARE COUNT: a diluted average over 20 times, or under a twentieth of, the same period's profit over its profit a share is not known.",
+        "9. DEBT: a balance's debt is not known when it is under half of that of a balance in the 400 days before, by at least 10% of assets, while assets and equity together moved by under half of the fall; or when only a heading for debt due within a year is filed for that day and a whole figure over twice as large was filed in the 400 days before; or when it is over five times all assets. Net debt goes with it, and a company whose newest debt is not known has no enterprise value on the Undervalued list (it is not counted as having no debt).",
+        "10. EQUITY over 1.02 times all assets is not known. THE DIVIDEND A SHARE and the cash paid are not known when the one over the other is more than six times away from every share count on file.",
+        "11. LENDERS' FEES READ AS SALES: with six or more quarters holding sales and profit, sales are not known (in the way of rule 2 of the sig19 entry) when in at least three quarters of four the profit is above the sales, or the cash from operations is and the profit is over half of them.",
+        "12. THE SECOND SOURCE IS THE ODD ONE: that entry's fourth check is passed over when only the newest shared quarter disagrees, the one before it agrees, under half of the earlier ones disagree (three or more shared), and the filed figure moved less than half as far as the second source's from that quarter before.",
+        "13. The F-score, accruals and interest cover kept beside the copy are not known while a figure they are worked out from is not.",
+        "14. Every figure set aside or mended stays in the copy as filed, and the rules are worked again from the filed figures at each read. Kept copies are worked through once, from the store."
+      ],
+      "notCovered": [
+        "2026-12-28-buys7-ten-fastest-forward-60 and -120: they read the figures as filed.",
+        "2026-12-27-buys2-quality-value-buy and its addenda, and the filing history: their own copies and fixed rules. This fault is counted there and nothing is changed.",
+        "2026-12-28-sig19-total-revenue-tag-rule stays off until its own corpus is judged.",
+        "Growth cards and lists read from Nasdaq's figures."
+      ],
+      "coversNamed": [
+        "2026-12-14-value1-value-score-forward",
+        "2026-12-20-value1-value-score-forward-december-marks",
+        "2026-12-20-value1-value-score-forward-common-shares-only",
+        "2026-12-20-screener3-opportunities-forward",
+        "2026-12-21-screener4-best-buys-forward",
+        "2026-12-21-ratings2-undervalued-sell-other-listings",
+        "2026-12-21-learn8-rating-base-rates",
+        "2026-12-08-explosive-board-forward-v2",
+        "2026-12-06-explosive-board-forward",
+        "2026-12-07-drivers-ensemble-forward",
+        "2026-12-05-breakout-rules-forward",
+        "2026-12-08-revgrowth-forward"
+      ],
+      "coversByCode": [
+        "src/lib/company-fundamentals.server.ts",
+        "src/lib/sec-figures.ts",
+        "src/lib/value/score.ts"
+      ],
+      "expected": "EXPECTED ANSWER, written first: about one company in six loses or gains a figure in some period; about one in 25 shows no twelve-month profit a share for this reason, most of them companies with a loss; under one in 50 loses its newest net income, operating income or debt. No company behind a stock BUY loses a figure. Rule 6, unseen, finds between 60 and 300 companies when the SEC's files are next read.",
+      "limits": "A fault under these lines passes. A company that always files only the debt due within a year cannot be told from one that has no other debt. Which of a year and its quarters is wrong often cannot be told, so some right quarters are hidden with the wrong one. Profit counting outside owners, or a figure of its own that a fund files as profit a share, can hide a right profit a share.",
+      "data": "Store only. No outside request beyond the reads already made.",
+      "effective": "The first passes of the figures step after the deploy; rule 6 and the filed-heading half of rule 9 from each company's next read. No recorded list, mark, entry or grade is rewritten or re-scored.",
+      "mustAlsoReport": "Copies with a figure set aside or mended, by figure and reason; right figures hidden among those read by hand; the count under rule 6 after the first full read.",
+      "kill": "The lines above are not tuned on what they hide. If rule 6 sets sales aside in over one copy in ten, it is switched off by one constant and counted by hand first. Any other change is a new entry.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-sig20-worked-out-figures-not-known-when-wrong' (a data guard; no verdict of its own).",
+      "entered": "2026-12-28 by the sig20 builder, alone in its commit, before the code."
+    }
   ]
 }
