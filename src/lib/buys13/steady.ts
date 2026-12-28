@@ -44,7 +44,7 @@ export function steadyOf(day: string, inputs: readonly SteadyInput[], spy: reado
     candidates.push({ id: x.symbol, company: x.company, cap: x.cap! * (x.builtClose! > 0 ? c[c.length - 1] / x.builtClose! : 1), dv: x.dollarVol!, sector: x.sector || "Other" });
   }
   const pool = B.poolOf(candidates);
-  if (pool.length < S13.minPool) return `only ${pool.length} companies can be read (${S13.minPool} needed)`;
+  if (pool.length < S13.minPool) return `only ${pool.length} companies can be read (${S13.minPool} needed; left out for ${Object.entries(left).map(([k, n]) => `${k} ${n}`).join(", ")})`;
   const named = pool.map((p) => ({ ...p, buy: (ok.get(p.id)!.x.verdict ?? 0) >= 1, vol: ok.get(p.id)!.vol })), w = B.steadyWeights(named);
   const betaBy = (of: (p: B.PoolName) => number) => r6(pool.reduce((a, p) => a + of(p) * ok.get(p.id)!.beta, 0));
   return {

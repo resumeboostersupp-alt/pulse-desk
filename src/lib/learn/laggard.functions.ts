@@ -29,7 +29,7 @@ async function answer(): Promise<LaggardAnswer> {
   const [G, { learn2TradeLess }] = await Promise.all([import("@/lib/learn/laggard"), import("@/lib/learn/learn2-arms")]);
   const arm = (learn2TradeLess?.horizons ?? []).find((h: { h: number }) => h.h === 120)?.arms?.primary?.find((a: { rule: string; side: string }) => a.rule === "M" && a.side === "SELL") ?? null;
   const history = arm
-    ? `History (${arm.from} to ${arm.to}, today's listed stocks only): the monthly list trailed SPY by ${(arm.meanNet * 100).toFixed(2)}% a month after its trading costs (t ${Number(arm.t).toFixed(2)}, ${arm.periods} months), the strongest of 8 tested ways, but not strong enough once all 8 are counted (register 2026-12-19-learn2-wl-trade-less-history), so it is shown as a warning until its live record decides.`
+    ? `History (${arm.from} to ${arm.to}, today's listed stocks only): the monthly list trailed SPY by ${(arm.meanNet * 100).toFixed(2)}% a month after its trading costs (t ${Number(arm.t).toFixed(2)}, ${arm.periods} months), the strongest of 8 tested ways, but not strong enough once all 8 are counted (register 2026-12-19-learn2-wl-trade-less-history). Harder checks of the same list as a short later broke its result (2026-12-22-ratings6-lag-short-attack). So it is shown as a warning until its live record decides.`
     : "History: the trade-less test's result is not in this build.";
   const base: LaggardAnswer = { registerId: G.LAGGARD_ID, words: G.WORDING, record: "no list graded yet", day: null, names: 0, eligible: 0, symbols: [], history, verdict: null };
   let out = base;

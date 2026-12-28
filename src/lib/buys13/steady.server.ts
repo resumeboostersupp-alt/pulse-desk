@@ -30,7 +30,7 @@ export async function buildSteady(sql: Sql, day: string): Promise<S.SteadyDetail
   const ciks = await readCiks(sql, symbols), companies = [...new Set(ciks.values())];
   const reports = new Set((await sql<{ cik: string }>`select distinct ltrim(cik, '0') as cik from filing_queue where kind = 'periodic' and ltrim(cik, '0') = any(${companies}::text[])`).map((r) => String(r.cik)));
   return S.steadyOf(day, rows.map((r) => {
-    const s = String(r.symbol), c = closes.get(s) ?? null, company = ciks.get(secKey(s)) ?? null, built = r.built ? sessions.findLastIndex((d) => d <= day10(r.built)) : -1;
+    const s = String(r.symbol), c = closes.get(s) ?? null, company = ciks.get(secKey(s)) ?? null, built = r.built ? sessions.filter((d) => d <= day10(r.built)).length - 1 : -1;
     return { symbol: s, close: Number(r.close), dollarVol: num(r.dollar_vol), dvBasis: r.dv_basis, verdict: num(r.verdict), cap: num(r.cap), sector: r.sector, company, reports: company != null && reports.has(company), closes: c, builtClose: c && built >= 0 ? c[built] : null };
   }), spy.map((r) => Number(r.c)));
 }
