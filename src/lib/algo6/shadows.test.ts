@@ -79,6 +79,7 @@ test("the joint chance is the stored rule with its centre and spread moved by th
   for (const r of ladder) near(j.rows.get(r.ticker)!, bucketChance(r.strike, [centre], spread)!, 1e-6);
   near([...j.rows.values()].reduce((a, x) => a + x, 0), 1, 3e-6);
   assert.equal(jointShadow(city, day, kept({}, 0.5, 400, 90), now).centre, 58.5 - 3, "held at one and a half spreads");
+  assert.equal(jointShadow(city, day, kept({}, 0, 400, 180), now).centre, 58.5 + 3);
   assert.deepEqual(jointFields(j, "none"), { oursJoint: null, oursJointWhy: "no range", jointV: "wx-joint-v1" });
   assert.equal(jointFields(j, "A").oursJoint, j.rows.get("A"));
 });
