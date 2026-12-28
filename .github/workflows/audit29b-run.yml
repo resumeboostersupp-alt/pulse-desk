@@ -1,5 +1,5 @@
 name: audit29 quarters
-# audit29 (never merged): reads the filed quarters behind a shadow list; names and figures leave only encrypted.
+# audit29 (never merged): reads the Undervalued list as its page does; its rows leave only encrypted.
 on:
   push:
     branches: ["builder/audit29b-run"]
@@ -24,8 +24,8 @@ jobs:
       - name: Read
         env:
           PW: ${{ runner.temp }}/pw
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
-        run: node run29/ten.mjs "$RUNNER_TEMP/in"
+          TAB: undervalued
+        run: node run29/value.mjs "$RUNNER_TEMP/in"
       - name: Encrypt
         run: |
           tar cf "$RUNNER_TEMP/n.tar" -C "$RUNNER_TEMP/in" .
@@ -33,6 +33,6 @@ jobs:
           rm -rf "$RUNNER_TEMP/n.tar" "$RUNNER_TEMP/in"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: audit29-ten
+          name: audit29-value
           path: ${{ runner.temp }}/bars.enc
           retention-days: 7
