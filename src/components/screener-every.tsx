@@ -17,9 +17,6 @@ import { learn8Bases } from "@/lib/learn/learn8-arms";
 import { ruleHistoryShort } from "@/lib/learn/learn8-words";
 import { ReadFailed } from "@/components/ui/states";
 
-/** buys6: an empty list of BUYs says why, plainly. */
-const emptyWords = (p: EveryPage) => (p.strict.buys ? "No stock matches these filters." : p.strict.note.startsWith("No stock") || p.strict.note.startsWith("The ") ? p.strict.note.split(". ")[0] + "." : `No stock met the stricter rule at the ${p.last} close.`);
-
 /** ratings3: the rule's past record beside any stock's (learn8's stored run), in place of "not tested yet". */
 const RULE_PAST = ruleHistoryShort(learn8Bases);
 
@@ -300,7 +297,7 @@ export function EveryStock({ onOpen }: { onOpen: (symbol: string, name: string) 
       </div>
       {view && "unavailable" in view && <ReadFailed what="The list" detail={view.unavailable} className="px-4 py-4" />}
       {!view && <p className="px-4 py-4 text-sm text-muted">Loading every stock…</p>}
-      {ok && ok.total === 0 && <p className="px-4 py-4 text-sm text-muted">{c ? (f.reading === "buy" && ok.strict ? emptyWords(ok) : "No stock matches these filters.") : "The list is not built yet: it is built after the next whole-universe pass."}</p>}
+      {ok && ok.total === 0 && <p className="px-4 py-4 text-sm text-muted">{c ? (f.reading === "buy" && ok.strict && !ok.strict.buys ? ok.strict.empty : "No stock matches these filters.") : "The list is not built yet: it is built after the next whole-universe pass."}</p>}
       {ok && ok.rows.length > 0 && (
         <>
           <p className="px-4 pt-2 text-xs text-muted">
