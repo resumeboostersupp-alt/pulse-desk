@@ -77,6 +77,7 @@ const ALIASES: Record<string, string[]> = {
   "Sam Houston St.": ["Sam Houston"], "McNeese St.": ["McNeese"], "Nicholls St.": ["Nicholls"], "Southeast Missouri St.": ["Southeast Missouri", "SEMO"],
   Albany: ["UAlbany"], Penn: ["Pennsylvania"], BYU: ["Brigham Young"], SMU: ["Southern Methodist"], TCU: ["Texas Christian"], UCF: ["Central Florida"],
   USC: ["Southern California"], LSU: ["Louisiana State"], VCU: ["Virginia Commonwealth"], UTEP: ["Texas El Paso"], UTSA: ["Texas San Antonio"],
+  "Loyola Chicago": ["Loyola IL"], "Loyola MD": ["Loyola Maryland"], "Southeastern Louisiana": ["SE Louisiana"],
   UNLV: ["Nevada Las Vegas"], UAB: ["Alabama Birmingham"], VMI: ["Virginia Military"], Omaha: ["Nebraska Omaha"], "Hawaii": ["Hawai'i"],
 };
 /** A school name in comparable words: lower case, no punctuation, "A&M" kept as "a m", "&" and "and" dropped. */
@@ -84,13 +85,14 @@ export function normSchool(s: string): string {
   return normName((s ?? "").replace(/\bA&M\b/gi, "A M").replace(/&/g, " ")).replace(/\band\b/g, " ").replace(/\s+/g, " ").trim();
 }
 const stateForm = (n: string) => n.replace(/\bst\b(?=\s|$)/g, "state");
-const ALIAS_MAP = new Map(Object.entries(ALIASES).map(([k, v]) => [normSchool(k), v]));
+// Each school's names as one group, reachable from any of them: a source may call it "UConn" where another writes "Connecticut".
+const ALIAS_MAP = new Map(Object.entries(ALIASES).flatMap(([k, v]) => [k, ...v].flatMap((n) => [normSchool(n), stateForm(normSchool(n))].map((f) => [f, [k, ...v]] as const))));
 
-/** Every comparable form of one of Torvik's team names. */
+/** Every comparable form of a team's name, whichever of its names the list in use gives. */
 export function schoolForms(team: string): string[] {
   const n = normSchool(team);
   const forms = new Set([n, stateForm(n)]);
-  for (const a of ALIAS_MAP.get(n) ?? []) {
+  for (const a of ALIAS_MAP.get(n) ?? ALIAS_MAP.get(stateForm(n)) ?? []) {
     forms.add(normSchool(a));
     forms.add(stateForm(normSchool(a)));
   }
@@ -99,20 +101,26 @@ export function schoolForms(team: string): string[] {
   return [...forms].filter(Boolean);
 }
 
+/** Words that make a longer name another school's, never a nickname. */
+const OTHER_SCHOOL = new Set("state tech wesleyan college university union valley baptist christian central southern northern eastern western southeastern southwestern northeastern northwestern a am".split(" "));
+
 /**
- * The one Torvik team a name on the exchange stands for: "Rider Broncs" → Rider, "Connecticut Huskies" → Connecticut.
+ * The one team on the list a name on the exchange stands for: "Rider Broncs" → Rider, "Connecticut Huskies" → Connecticut.
  * The name must be a team's form, or a form followed by a nickname of one or two words; the longest form wins
  * ("North Carolina State Wolfpack" is N.C. State, not North Carolina), and a tie between teams is no match.
  */
 export function schoolOf(name: string, teams: string[]): string | null {
-  const words = normSchool(name).split(" ").filter(Boolean);
+  // "Kansas St." is Kansas State whichever way the list writes it: past the first word, "St." is read as "State".
+  const words = normSchool(name).split(" ").filter(Boolean).map((w, i) => (i > 0 && w === "st" ? "state" : w));
   if (!words.length) return null;
   let best: { team: string; len: number }[] = [];
   for (const t of teams) {
     for (const f of schoolForms(t)) {
-      const fw = f.split(" ");
+      const fw = f.split(" ").map((w, i) => (i > 0 && w === "st" ? "state" : w));
       const extra = words.length - fw.length;
       if (extra < 0 || extra > 2 || !fw.every((w, i) => words[i] === w)) continue;
+      // What follows must be a nickname. "Texas Wesleyan" and "Kansas State" are other schools, not Texas and Kansas.
+      if (extra > 0 && OTHER_SCHOOL.has(words[fw.length])) continue;
       if (!best.length || fw.length > best[0].len) best = [{ team: t, len: fw.length }];
       else if (fw.length === best[0].len && !best.some((b) => b.team === t)) best.push({ team: t, len: fw.length });
     }

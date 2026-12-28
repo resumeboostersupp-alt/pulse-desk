@@ -91,6 +91,9 @@ test("review: a school's name is resolved against the whole season, not only tha
   // Only North Carolina plays on the day; "North Carolina Central Eagles" must not become North Carolina.
   const teams = ["North Carolina", "North Carolina Central", "Texas", "Texas Southern"];
   assert.equal(schoolOf("North Carolina Central Eagles", teams), "North Carolina Central");
-  assert.equal(schoolOf("North Carolina Central Eagles", ["North Carolina", "Duke"]), "North Carolina");
+  // Even when the longer school is not on the list (bp15): no match, not the shorter one.
+  assert.equal(schoolOf("North Carolina Central Eagles", ["North Carolina", "Duke"]), null);
+  assert.equal(schoolOf("Kansas St.", ["Kansas", "Kansas State"]), "Kansas State");
+  assert.equal(schoolOf("Kansas St.", ["Kansas"]), null);
   assert.equal(schoolOf("Texas Southern Tigers", teams), "Texas Southern");
 });

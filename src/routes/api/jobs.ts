@@ -236,6 +236,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=bp13-map                     read only, store only: per market family, whether we make our own chance, the
 //                                                  gate it must pass, tonight's counts, and how likely a good or a useless
 //                                                  forecast is to pass by the gate's date. No result of an open record.
+//   /api/jobs?mode=bp15-cbb-dry[&go=1]          CollegeBasketballData (reader switched off): the owner's three one-call
+//                                                  checks, at most once a UTC day, counts and field names only. Without
+//                                                  go=1 it asks nothing and prints the shared month's budget.
 //   /api/jobs?mode=algo4-dry                     the learning engine round 4: read only. Tonight's search with the cuts it
 //                                                  skips as repeats, closing line value v2 (Props, every stored price), which
 //                                                  contracts have no close, and the conformal intervals with their coverage on
@@ -1388,6 +1391,13 @@ export const Route = createFileRoute("/api/jobs")({
             const f = await import("@/lib/e2e12/acis-feed.server");
             if (modeArg === "e2e12-acis-dry") return Response.json(await f.acisDry(sql), noStore);
             return Response.json(await f.setFeed(sql, modeArg === "e2e12-acis-on"), noStore);
+          }
+          if (modeArg === "bp15-cbb-dry") {
+            // bp15 (2026-12-28): the owner's dry read of CollegeBasketballData. Asks nothing without go=1. Database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { cbbDry }] = await Promise.all([import("@/lib/db"), import("@/lib/bp15/cbb.server")]);
+            return Response.json(await cbbDry({ sql: await getSql() }, params.get("go") === "1"), { headers: { "Cache-Control": "no-store" } });
           }
           if (modeArg === "bp13-map") {
             // bp13 (2026-12-28): read only, store only. Database window only.
