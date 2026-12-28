@@ -12,12 +12,13 @@
 import type { Sql } from "@/lib/db";
 import type { WeatherCity } from "@/lib/weather.functions";
 import type { NbmKept } from "@/lib/bp5/nbm-centre";
+import type { ResearchNbm } from "@/lib/bp12/check.server";
 import { moreRows } from "./more.ts";
 import { MORE_CITIES, src7Params } from "./params.ts";
 
 const P = src7Params.more;
 
-export type MoreDeps = { read?: (opts: { store: boolean }) => Promise<WeatherCity[]>; nbm?: (sql: Sql) => Promise<NbmKept>; now?: () => number };
+export type MoreDeps = { read?: (opts: { store: boolean }) => Promise<WeatherCity[]>; nbm?: (sql: Sql) => Promise<NbmKept>; research?: (sql: Sql) => Promise<ResearchNbm | null>; now?: () => number };
 
 const obj = (v: unknown): Record<string, unknown> | null => {
   const o = typeof v === "string" ? (() => { try { return JSON.parse(v); } catch { return null; } })() : v;
@@ -49,6 +50,13 @@ async function keptNbmOf(sql: Sql, deps: MoreDeps): Promise<NbmKept> {
   return (await import("@/lib/bp5/nbm-read.server")).storedBoardNbm(sql);
 }
 
+/** Denver's and Philadelphia's blocks (bp12). A test that fakes only bp5's copy reads none. */
+async function researchNbmOf(sql: Sql, deps: MoreDeps): Promise<ResearchNbm | null> {
+  if (deps.research) return deps.research(sql);
+  if (deps.nbm) return null;
+  return (await import("@/lib/bp12/check.server")).storedResearchNbm(sql);
+}
+
 /** The collector step. Never throws: a failed read is a note, and nothing is written. */
 export async function collectWeatherMore(sql: Sql, deps: MoreDeps = {}): Promise<string> {
   if (!(await wxMoreOn(sql))) return "weather more off (mode=src7-wx-more-on after its dry read)";
@@ -59,8 +67,9 @@ export async function collectWeatherMore(sql: Sql, deps: MoreDeps = {}): Promise
     return `weather more: board read did not answer (${(e instanceof Error ? e.message : String(e)).slice(0, 60)})`;
   }
   const nbm = await keptNbmOf(sql, deps);
+  const research = await researchNbmOf(sql, deps);
   const writeAt = (deps.now ?? Date.now)();
-  const { rows, series } = moreRows(board, nbm, writeAt);
+  const { rows, series } = moreRows(board, nbm, writeAt, research);
   let written = 0;
   for (const [kind, subject, slot, due, quoted, detail] of rows) {
     const out = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail)
@@ -77,8 +86,9 @@ export async function src7WxMoreDry(sql: Sql, deps: MoreDeps = {}) {
   const t0 = Date.now();
   const board = await readBoard(deps, false);
   const nbm = await keptNbmOf(sql, deps);
+  const research = await researchNbmOf(sql, deps);
   const writeAt = (deps.now ?? Date.now)();
-  const { rows, series } = moreRows(board, nbm, writeAt);
+  const { rows, series } = moreRows(board, nbm, writeAt, research);
   const withOurs = rows.filter((r) => typeof obj(r[5])?.ours === "number").length;
   const withNbm = rows.filter((r) => typeof obj(r[5])?.oursNbm === "number").length;
   const nbmWhy: Record<string, number> = {};
@@ -88,7 +98,7 @@ export async function src7WxMoreDry(sql: Sql, deps: MoreDeps = {}) {
   }
   return {
     ok: true, registerId: P.registerId, version: P.version, dry: true, stored: "nothing (no wx-more row, no kept board copy)",
-    switchOn: await wxMoreOn(sql), wouldWrite: rows.length, withOurs, withNbm, nbmWhy, nbmKept: { readAt: nbm.readAt, off: nbm.off, stations: nbm.rows.map((r) => r.id) },
+    switchOn: await wxMoreOn(sql), wouldWrite: rows.length, withOurs, withNbm, nbmWhy, nbmKept: { readAt: nbm.readAt, off: nbm.off, stations: nbm.rows.map((r) => r.id) }, research: research ? { on: research.on, readAt: research.kept.readAt, off: research.kept.off, stations: research.kept.rows.map((r) => ({ id: r.id, cycle: r.cycle })) } : null,
     series: series.map((s) => ({ ...s, spread: board.find((c) => c.series === s.series)?.spread ?? null, sample: board.find((c) => c.series === s.series)?.sample ?? null })),
     ms: Date.now() - t0,
     note: "the price is printed nowhere here; the climate-report store may fill for Denver and Philadelphia, as the board's reader always does",
