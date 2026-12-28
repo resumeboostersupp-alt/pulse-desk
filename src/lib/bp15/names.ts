@@ -1,7 +1,7 @@
 // bp15: how well the school-name matcher (outside/college-hoops.ts schoolOf) does on labelled names. Pure.
 // A label is a name as an exchange writes it and the school it stands for, in the words of the team list in use; null
 // means the list holds no such school, so any answer is wrong. The bar was set before any source's list was seen.
-import { schoolOf } from "../outside/college-hoops.ts";
+import { normSchool, schoolForms, schoolOf } from "../outside/college-hoops.ts";
 
 export type NameLabel = { name: string; school: string | null };
 export type NameScore = { n: number; right: number; missed: string[]; wrong: Array<{ name: string; school: string | null; got: string }>; pass: boolean };
@@ -24,3 +24,14 @@ export function scoreNames(labels: readonly NameLabel[], teams: readonly string[
 
 /** The names no school (or more than one) answers to, for labelling by hand once the source's team list is known. */
 export const unmatched = (names: readonly string[], teams: readonly string[]): string[] => [...new Set(names)].filter((n) => schoolOf(n, [...teams]) == null).sort();
+
+/**
+ * algo13: the school a Kalshi outcome names, for a stored chance. Kalshi writes the school alone ("Kansas St."), so no word
+ * may be left over: "Southern Virginia" is not Southern and "St. Thomas (FL)" is not St. Thomas. One school or none.
+ */
+export function schoolNamed(name: string, teams: readonly string[]): string | null {
+  const whole = (s: string) => s.split(" ").map((w, i) => (i > 0 && w === "st" ? "state" : w)).join(" ");
+  const want = whole(normSchool(name));
+  const hit = want ? [...new Set(teams)].filter((t) => schoolForms(t).some((f) => whole(f) === want)) : [];
+  return hit.length === 1 ? hit[0] : null;
+}
