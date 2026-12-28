@@ -5,7 +5,8 @@
 //
 // IMPORTS: relative ".ts" paths, so the node test runs this file.
 import { feeFields } from "../bp13/own-fees.ts";
-import { nbmChallenger, type NbmKept } from "../bp5/nbm-centre.ts";
+import { morningNbm, type NbmCopy } from "../algo14/morning-nbm.ts";
+import type { NbmKept } from "../bp5/nbm-centre.ts";
 import { bp4Params } from "../bp4/params.ts";
 import { localHour, sdayChallenger, type SdayCity, type SdayMetar } from "../bp4/settlement-day.ts";
 import { bucketChance, standardDay } from "../events.ts";
@@ -32,7 +33,7 @@ export function morningHour(station: string, at: number): { day: string; hour: n
 }
 
 /** One station's rows at `writeAt`, or why it is silent; null outside its hour. */
-export function morningRows(city: MorningCity, metar: Metar, nbm: NbmKept, writeAt: number): MorningResult | null {
+export function morningRows(city: MorningCity, metar: Metar, nbm: NbmKept | readonly NbmCopy[], writeAt: number): MorningResult | null {
   const when = city.kind === "high" ? morningHour(city.station, writeAt) : null;
   if (!when) return null;
   const { day, hour } = when;
@@ -50,7 +51,9 @@ export function morningRows(city: MorningCity, metar: Metar, nbm: NbmKept, write
   const centre = today.ensemble + city.shift;
   const spread = Math.max(P.spreadFloor, city.spread * P.spreadShare);
   const same = { ...city, spread };
-  const blend = nbmChallenger({ station: city.station, kind: "high", spread, readAt: city.readAt }, today, nbm, writeAt);
+  // algo14 (2026-12-28-algo14-weather-morning-bulletin-copy): the newest kept bulletin that still gives today's high.
+  const copies: readonly NbmCopy[] = "rows" in nbm ? [{ from: "board", kept: nbm }] : nbm;
+  const blend = morningNbm({ station: city.station, kind: "high", spread, readAt: city.readAt }, today, copies, writeAt);
   const seen = sdayChallenger(same, metar.row, metar.at, writeAt, { ...bp4Params.sday, hours: [hour] });
   const seenOf = new Map(seen.rows.map((r) => [r.ticker, r.detail]));
   const rows = today.rows.flatMap((row): MorningRow[] => {
@@ -62,7 +65,7 @@ export function morningRows(city: MorningCity, metar: Metar, nbm: NbmKept, write
       ticker: row.ticker, closes: row.closes ?? null, oursMorning,
       detail: {
         v: P.version, station: city.station, day, hour, dayStart: new Date(when.dayStart).toISOString(), label: row.label ?? null, oursMorning,
-        ...(n ? { oursMorningNbm: n.oursNbm, centreNbm: n.centreNbm, nbmCycle: n.nbmCycle } : { oursMorningNbm: null, nbmWhy: blend.why ?? "no range" }),
+        ...(n ? { oursMorningNbm: n.oursNbm, centreNbm: n.centreNbm, nbmCycle: n.nbmCycle, nbmReadAt: n.nbmReadAt, nbmFrom: blend.from } : { oursMorningNbm: null, nbmWhy: blend.why ?? "no range" }),
         ...(o ? { oursMorningObs: o.oursSday, obsHigh: o.obsHigh, obsLatestAt: o.obsLatestAt } : { oursMorningObs: null, obsWhy: seen.why ?? "no range" }),
         centre: round(centre, 3), spread: round(spread, 3), forecastAt, crowd: typeof row.crowd === "number" ? row.crowd : null, loose: row.loose === true, settled: today.settled === true, priceAt: city.readAt,
         ...feeFields(oursMorning, row.bid, row.ask, city.readAt, writeAt),
