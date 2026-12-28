@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "The notes on where our data comes from state each source's known limits",
+    changes: [
+      { kind: "data", text: "College basketball questions no longer show T-Rank's win chance, because its publisher asks programs not to read that file. The page says so where the figure used to be." },
+      { kind: "fix", text: "The notes on where our data comes from now state the known limits for CNBC, DefiLlama, the Michigan survey and others. Some had said a source was free to use when our own checks said otherwise." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "Our algorithm writes a fresher Weather chance each morning and keeps fairer player prop records",
     changes: [
       { kind: "model", text: "On the morning of each day, the site now also writes a fresher Weather chance for six cities, with the price at that hour. It is a test only: the cards do not change, and the first result is due 2027-03-31." },
