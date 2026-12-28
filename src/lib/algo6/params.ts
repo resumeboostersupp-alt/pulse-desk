@@ -40,13 +40,17 @@ export type JudgedIdea = { registerId: string; group: string; kind: IdeaKind; on
 /**
  * kinds-v1 (register 2026-12-28-algo6-idea-kinds-read). Only entries with a recorded verdict; a builder round that records
  * one adds its row. Left out because they test a stand-alone model or a pick against the price, not a change to our
- * chance: nfl-game-model, pm-price-ladder, weather-corrected-pick-hit.
+ * chance: nfl-game-model, pm-price-ladder, weather-corrected-pick-hit; and 2026-12-28-algo6-weather-ranges-history, which
+ * scores two of the census's changes again. The four shapes of the Props study are variants of one idea, counted one by
+ * one as the entry's rule says.
  */
 export const judgedIdeas: readonly JudgedIdea[] = [
   { registerId: "2026-12-02-weather-bias-correction", group: "Weather", kind: "new information", on: "history", parts: 1, passed: 1 },
   { registerId: "2026-12-28-algo5-input-census-history", group: "Weather", kind: "new information", on: "history", parts: 10, passed: 4 },
   { registerId: "2026-12-28-algo5-input-census-history", group: "Props", kind: "new information", on: "history", parts: 11, passed: 0 },
   { registerId: "2026-12-28-models11-props-role-change-history", group: "Props", kind: "new information", on: "history", parts: 1, passed: 0 },
+  { registerId: "2026-12-28-algo6-weather-joint-history", group: "Weather", kind: "new information", on: "history", parts: 1, passed: 1 },
+  { registerId: "2026-12-28-algo6-props-shape-history", group: "Props", kind: "reshaping our own chance", on: "history", parts: 4, passed: 4 },
   { registerId: "2026-12-28-models11-previous-season-2024-read", group: "Props", kind: "more of the same history", on: "history", parts: 1, passed: 0 },
   { registerId: "2026-12-12-m5-calibration-weather-history", group: "Weather", kind: "reshaping our own chance", on: "history", parts: 1, passed: 0 },
   { registerId: "2026-12-23-models8-bet-pick-pooled-held-out", group: "all bets", kind: "reshaping our own chance", on: "history", parts: 1, passed: 0 },

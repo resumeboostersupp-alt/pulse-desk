@@ -79,7 +79,7 @@ test("the idea kinds count what the test ledger says, no more", async () => {
   const t = kindTable();
   assert.deepEqual(t.map((k) => k.forward.judged), t.map(() => 0), "no forward test is judged yet; the round that records one adds its row and changes this line");
   const news = t.find((k) => k.kind === "new information")!;
-  assert.deepEqual([news.byGroup.Weather, news.byGroup.Props], ["5 of 11", "0 of 12"]);
+  assert.deepEqual([news.byGroup.Weather, news.byGroup.Props], ["6 of 12", "0 of 12"]);
   // Beta(1, 1) is flat; Beta(2, 1) has x^2 below x.
   assert.ok(Math.abs(betaPoint(1, 1, 0.3) - 0.3) < 1e-9 && Math.abs(betaPoint(2, 1, 0.25) - 0.5) < 1e-9);
   assert.ok(news.ci95[0] < news.passShare && news.passShare < news.ci95[1]);
@@ -89,9 +89,9 @@ test("the notes name the kind that passes, the engine's unjudged proposals and a
   const quiet = watchList([list("2026-12-28")], Date.parse("2026-12-29T12:00:00Z"));
   const p = { made: 14, cleared: 0, registered: 0, judged: 0 };
   const notes = selfNotes6({ kinds: kindTable(), proposals: p, list: quiet, inputs: [{ kind: "k", name: "best buys", slot: "2026-12-24", companies: 10, checked: 9, flagged: 1, by: { "earns more than it sells": 1 }, symbols: ["AAA"] }] });
-  assert.match(notes[0].look, /"new information" first: 5 of 23 judged passed/);
-  assert.match(notes[0].why, /Weather 5 of 11, Props 0 of 12; .*none forward yet/);
-  assert.match(notes[1].look, /reshaping our own chance \(0 of \d+\)/);
+  assert.match(notes[0].look, /"reshaping our own chance" first: 4 of 8 judged passed/);
+  assert.match(notes[0].why, /Props 4 of 4, .*one by one: none forward yet/);
+  assert.match(notes[1].look, /never passed: more of the same history \(0 of 1\), correcting the price \(0 of 6\)/);
   assert.equal(notes[2].look, "none of its own 14 proposals has been judged");
   assert.match(notes[3].look, /"best buys": inputs look impossible for 1 of 9/);
   assert.equal(notes.length, 4);
@@ -162,6 +162,12 @@ test("the night stores the block once; the dry route writes nothing; the newest 
   const eng = [...code("./engine.server.ts").matchAll(/select [\s\S]*?`/g)].map((m) => m[0]).join("\n");
   assert.ok(eng.length > 500);
   assert.doesNotMatch(eng, /\bhit\b|outcome|benchmark/, "no grade is selected here");
+  const crowd = (ticker: string, detail: unknown) => sql`insert into estimates (kind, subject, slot, due_at, quoted, hit, detail) values ('crowd', ${ticker}, '2026-12-28', ${iso(TODAY)}::timestamptz, 0.5, true, ${JSON.stringify(detail)}::jsonb)`;
+  await crowd("W1", { jointV: "wx-joint-v1", oursJoint: 0.4 });
+  await crowd("W2", { jointV: "wx-joint-v1", oursJoint: null, oursJointWhy: "reader off" });
+  await crowd("P1", { shapeV: "props-shape-v1", oursShape: null, oursShapeWhy: "no own chance" });
+  assert.deepEqual((await algo6Check(sql, Date.now())).shadows, [
+    { version: "wx-joint-v1", rows: 2, spoke: 1, silent: { "reader off": 1 } }, { version: "props-shape-v1", rows: 1, spoke: 0, silent: { "no own chance": 1 } }]);
   const jobs = code("../../routes/api/jobs.ts");
   assert.match(jobs.slice(jobs.indexOf('modeArg === "algo6-dry"')).slice(0, 900), /tickWindowOpen\(new Date\(\)\)\) return Response\.json\(\{ ok: false, note: "outside the database window" \}, \{ status: 409 \}\)/);
   assert.doesNotMatch(jobs, /algo6Store/, "the routes never write");
