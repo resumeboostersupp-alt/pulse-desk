@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "Every stock idea we have tested, side by side: none can be said to beat SPY yet",
+    changes: [
+      { kind: "fix", text: "Every page that says how our stock BUY did against SPY now gives both figures: 0.26% behind in its test, and 0.48% behind over every session since December 2012." },
+      { kind: "data", text: "The test ledger now has one table of 42 stock and fund ideas we have tested. After costs, and allowing for how many we tried, none can be said to beat SPY." },
+      { kind: "model", text: "We looked for proven ideas to combine into one stronger stock call. None held up well enough, so we did not build one." },
+      { kind: "data", text: "The test ledger also says how each stock call we show has done against SPY. Two swing setups are clearly behind, and none has been shown to be ahead." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "Our algorithm records how old each weather forecast is, and its next tests are ready to judge",
     changes: [
       { kind: "model", text: "We checked whether a Weather chance made on the morning of the day would be better than the ones we make now. On past days it was, but too few days counted under our own rule, so nothing changes yet." },
