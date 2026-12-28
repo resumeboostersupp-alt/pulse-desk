@@ -53,7 +53,7 @@ def weather(path):
     for r in rows_of(path, ("KXHIGH", "KXLOWT")):
         series, day, strike = r["subject"].split("-")
         d = r["detail"]
-        if series not in CARD or d.get("ours") is None:
+        if series not in CARD:
             continue
         st, off = CARD[series]
         day = f"20{day[:2]}-{MON[day[2:5]]:02d}-{day[5:]}"
@@ -64,7 +64,7 @@ def weather(path):
             continue
         n = float(strike[1:])
         e = (n - 1, n + 1) if strike[0] == "B" else (-math.inf, n - 0.5) if "below" in d["label"] else (n + 0.5, math.inf)
-        out.append({"t": r["subject"], "st": st, "off": off, "day": day, "made": made, "h": (made - start).total_seconds() / 3600, "e": e, "ours": d["ours"], "raw": d.get("oursRaw"), "y": r["y"]})
+        out.append({"t": r["subject"], "st": st, "off": off, "day": day, "made": made, "h": (made - start).total_seconds() / 3600, "e": e, "ours": d.get("ours"), "raw": d.get("oursRaw"), "y": r["y"]})
     out.sort(key=lambda r: r["made"])
     return out, under_way
 
@@ -100,10 +100,15 @@ def solve(es, ps, spread=None):
 
 
 def ladders(rows):
-    """(station, day, minute of the write) -> its rows with our centre, spread and uncorrected centre."""
-    by, bad = defaultdict(list), 0
+    """(station, day, time of the write) -> its rows with our centre, spread and uncorrected centre."""
+    by, bad, at = defaultdict(list), 0, {}
     for r in rows:
-        by[(r["st"], r["day"], r["made"].strftime("%m-%dT%H:%M"))].append(r)
+        if r["ours"] is None:
+            continue
+        k = (r["st"], r["day"])  # one write of a ladder: rows within ten minutes of its first
+        if k not in at or r["made"] - at[k] > timedelta(minutes=10):
+            at[k] = r["made"]
+        by[(*k, at[k].isoformat())].append(r)
     good = {}
     for k, v in by.items():
         a = solve([r["e"] for r in v], [r["ours"] for r in v]) if len(v) >= 3 else None
@@ -143,9 +148,9 @@ def picks(rows):
     first, night = {}, {}
     for r in rows:
         first.setdefault(r["t"], r)
-        if 0 <= r["h"] < 4:
+        if 0 <= r["made"].hour < 3 and r["made"].strftime("%Y-%m-%d") == r["day"] and r["ours"] is not None:
             night.setdefault(r["t"], r)
-    keep = {t for t, r in first.items() if r["y"] is not None}
+    keep = {t for t, r in first.items() if r["y"] is not None and r["ours"] is not None}
     return {"first write": [first[t] for t in first if t in keep], "overnight write": [r for t, r in night.items() if t in keep and r is not first[t]]}
 
 
@@ -234,7 +239,7 @@ def props(path, line, shape):
     left, rows = defaultdict(int), []
     for r in first.values():
         o = r["detail"].get("ours")
-        why = "written before the site's line" if r["made_at"][:16] < since else "not graded" if r["y"] is None else "no chance of ours" if o is None else "chance at its limit" if not 0.0101 < o < 0.9899 else None
+        why = "written before the site's line" if r["made_at"][:16] < since else "due after 2026-12-26" if r["due_at"][:10] > "2026-12-26" else "not graded" if r["y"] is None else "no chance of ours" if o is None else "chance at its limit" if not 0.0101 < o < 0.9899 else None
         if why:
             left[why] += 1
             continue

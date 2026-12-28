@@ -1,0 +1,10 @@
+{
+ "units": 400,
+ "equal": 400,
+ "largestDifference": 0.0,
+ "controlChanged": 399,
+ "leastHoursFromRunToHour": {
+  "27": 24,
+  "51": 48
+ }
+}
