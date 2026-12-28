@@ -90,13 +90,26 @@ const bets = async (cell: "K24" | "P24"): Promise<Past | null> => {
 };
 
 const IND = "Close over its 50-day over its 200-day average, MACD above its signal, RSI 40 to 70, stronger than SPY over 3 months";
-const SAME = "The Signal card's rule; only a 12-month trend rule has a past record";
+const SAME = "The older rule, still used here; only a 12-month trend rule has a past record";
+/** audit29: the stricter rule every page now calls a stock BUY by (buys6), read against SPY, which its test asked it to beat. */
+const strictPast = async (): Promise<Past | null> => {
+  const { buys1Results } = await import("./results.ts");
+  const c = buys1Results?.strict?.confirmation, p = buys1Results?.periods?.C;
+  if (!c || !p) return null;
+  return { n: c.names, unit: "calls", dates: c.dates, from: p.from, to: p.to, horizon: "20 sessions", hit: num(c.hit), baseHit: num(c.baseHit), net: num(c.spy.mean), baseNet: minus(num(c.spy.mean), num(c.any.mean)), gap: null, gapT: null, meanT: num(c.spy.t), against: "SPY; any stock as easy to trade beside it", registerId: "2026-12-27-buys1-strict-buy-history" };
+};
+const strictNote = async (): Promise<string | null> => {
+  const { buys1Results } = await import("./results.ts");
+  const s = buys1Results?.strict;
+  return s ? `its test ${s.verdict}: ${signed(s.confirmation.spy.mean)} over SPY, ${signed(s.confirmation.any.mean)} over any stock as easy to trade (t ${s.confirmation.any.t.toFixed(1)})` : null;
+};
 export const SOURCES: readonly Src[] = [
+  { id: "strict", surface: "Stock BUYs on every page", rule: "The older rule by a margin, near the 52-week high, liquid, SPY above its 200-day average", board: "stocks-indicator", card: null, forward: "2026-12-27-buys1-strict-buy-forward", judgedBy: "2030-01-31", past: strictPast, note: strictNote },
   { id: "signal-card", surface: "Signal card, older rule", rule: IND, board: "stocks-indicator", card: "stocks-indicator-buy", forward: "2026-12-14-signals1-indicator-rule-forward", judgedBy: "2027-06-30", past: signalCard },
   { id: "signal-card-strong", surface: "Signal card STRONG BUY, older rule", rule: "The same five by a margin", board: "stocks-indicator", card: null, forward: "2026-12-14-signals1-indicator-rule-forward", judgedBy: "2027-06-30", past: () => learn8("Signal card STRONG BUY") },
-  { id: "every-stock", surface: "Every stock, older rule", rule: "The Signal card's rule on any US listing", board: "stocks-wide", card: "stocks-wide-buy", forward: "2026-12-20-screener2-wide-indicator-forward", judgedBy: "2027-06-30", past: signalCard },
-  { id: "best-buys", surface: "Best buys", rule: "Every stock's BUYs, ordered by how many readings agree", board: "stocks-best", card: "stocks-best", forward: "2026-12-21-screener4-best-buys-forward", judgedBy: "2027-06-30", whyNoPast: "its readings (value, insiders) have no dated history; its pool is the Signal card's BUY" },
-  { id: "formula", surface: "Best buys, the formula's top ten", rule: "Model chance rank plus STRONG BUY, likely laggards out", board: "stocks-best", card: "stocks-formula", forward: "2026-12-20-learn5-best-buy-formula", judgedBy: "2027-09-30", past: async () => {
+  { id: "every-stock", surface: "Every stock, older rule", rule: "The same rule on any US listing", board: "stocks-wide", card: "stocks-wide-buy", forward: "2026-12-20-screener2-wide-indicator-forward", judgedBy: "2027-06-30", past: signalCard },
+  { id: "best-buys", surface: "Best buys", rule: "The older rule's BUYs, ordered by how many readings agree", board: "stocks-best", card: "stocks-best", forward: "2026-12-21-screener4-best-buys-forward", judgedBy: "2027-06-30", whyNoPast: "its readings (value, insiders) have no dated history; its pool is the older rule's BUY" },
+  { id: "formula", surface: "Best buys, the formula's top ten", rule: "Model chance rank plus the older STRONG BUY, likely laggards out", board: "stocks-best", card: "stocks-formula", forward: "2026-12-20-learn5-best-buy-formula", judgedBy: "2027-09-30", past: async () => {
     const { learn8Ties } = await import("../learn/learn8-arms.ts");
     const h = (learn8Ties?.horizons as any[] | undefined)?.find((x) => x.h === 20);
     if (!h) return null;
@@ -106,7 +119,7 @@ export const SOURCES: readonly Src[] = [
     const o = a?.otherYears?.formula;
     return o ? `${a.verdict} (${a.registerId}): on ${o.n} earlier dates it never saw, ${signed(o.mean)} over SPY after costs, t ${o.t.toFixed(1)}` : null;
   } },
-  { id: "opportunities", surface: "Opportunities", rule: "Every stock's BUYs with two or more agreeing readings", board: "stocks-opps", card: "stocks-opps", forward: "2026-12-20-screener3-opportunities-forward", judgedBy: "2027-06-30", whyNoPast: "its readings (value, insiders) have no dated history" },
+  { id: "opportunities", surface: "Opportunities", rule: "The older rule's BUYs with two or more agreeing readings", board: "stocks-opps", card: "stocks-opps", forward: "2026-12-20-screener3-opportunities-forward", judgedBy: "2027-06-30", whyNoPast: "its readings (value, insiders) have no dated history" },
   { id: "undervalued", surface: "Undervalued", rule: "Top fifth of the value and quality score", board: "stocks-value", card: "stocks-value", forward: "2026-12-14-value1-value-score-forward", judgedBy: "2028-06-30", whyNoPast: "no dated company filings stored for enough stocks" },
   { id: "model", surface: "Model rating", rule: "Winners and losers model, chance over its BUY cut", board: "stocks-model", card: "stocks-model-buy", forward: "2026-12-14-learn1-wl-model-forward", judgedBy: "2027-06-30", whyNoPast: "it made no BUY on any held-out date, and its test did not pass" },
   ...([["P", "Pullback in an uptrend"], ["V", "Breakout from a tight range"], ["G", "Gap and hold"], ["M", "Rebound after an extreme fall"], ["RS", "Relative-strength leader"]] as const).map(([k, rule]): Src => ({ id: `swing-${k}`, surface: "Swing setups", rule, board: "stocks-swing", card: "stocks-swing", forward: "2026-12-08-swing-setups-forward", judgedBy: "2027-12-31", past: () => swing(k) })),

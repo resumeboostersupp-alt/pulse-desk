@@ -68,3 +68,17 @@ test("a live record with its minimum graded answers over the past one; under it 
   assert.deepEqual([live.beats, live.beatsFrom], ["no", "live"]);
   assert.deepEqual([few.beats, few.beatsFrom], ["too few", "past"]);
 });
+
+test("audit29: the stricter rule the pages call a stock BUY by is the first row, judged against SPY from its own stored run", async () => {
+  const rows = await truthTable(null, async () => "running");
+  const { buys1Results } = await import("./results.ts");
+  const c = buys1Results!.strict.confirmation;
+  const got = rows[0];
+  assert.equal(got.id, "strict");
+  assert.equal(got.past!.net, c.spy.mean);
+  assert.equal(got.past!.n, c.names);
+  assert.equal(got.beats, "no", "it trailed SPY, and its test did not pass");
+  assert.match(got.note!, /did not pass/);
+  // No row says a list follows the Signal card or Every stock when its record grades the older rule.
+  for (const s of SOURCES) assert.doesNotMatch(s.rule, /The Signal card's rule|^Every stock's BUYs/, s.id);
+});
