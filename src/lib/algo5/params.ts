@@ -7,7 +7,7 @@
 export const algo5Params = {
   version: "algo5-v1",
   /** The register's entry count at this build (research/register.json, with algo5's entries). */
-  registerCount: 622,
+  registerCount: 624,
   /** The nightly summary's key for this slice's block (algo_nightly.summary->'algo5'). */
   summaryKey: "algo5",
   /** The history study's entry (research/algo5): not read at run time. */

@@ -20,7 +20,7 @@ import { repeatCheck } from "../algo4/search.ts";
 
 /** The register's entry count when this was built (research/register.json); m for BH grows by every stored try too.
  *  algo1: 575; algo2: 576 (with its learning-rule entry); algo3: 580 (its two CLV entries, the skeptic and the edge labels);
- *  algo4: 590 (with its five entries and the ones other tracks added); algo5: 622 (its three entries among them). */
+ *  algo4: 590 (with its five entries and the ones other tracks added); algo5: 624 (its three entries among them). */
 export const REGISTER_COUNT_AT_BUILD = algo5Params.registerCount;
 const STAMPS = ["priceAt", "forecastAt", "obsAt", "correctionAt", "seasonAt", "injAt", "inj2At"] as const;
 export const FENCE_FIELDS = [...new Set(JUDGE_FENCE.map((f) => f.field))];
