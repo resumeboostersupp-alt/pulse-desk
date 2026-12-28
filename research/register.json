@@ -12832,6 +12832,21 @@
      "display": "The Weekly progress section of the Track record tab shows the stricter word and states its rule; GET /api/jobs?mode=sig17-scorecard returns both words for each week and the count of calls that differ.",
      "multipleTesting": "Not a test. Eight weeks of several groups are on the page at once, so a few calls by chance are still expected at 5%.",
      "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-audit29-weekly-scorecard-shown-wording' (descriptive record)."
+    },
+    {
+     "id": "2026-12-28-audit29-accel-partial-revenue-left-out",
+     "registered": "2026-12-28",
+     "registeredAt": "2026-12-28T06:05Z",
+     "family": "audit29-2026-12-28",
+     "planItem": "audit29 (independent check, asked for by the coordinator before the first list): an input rule for the lists of 2026-12-28-buys7-ten-fastest-forward-60 and -120. Entered alone in its commit with its test-ledger row, before its code and before any list was written.",
+     "claim": "Descriptive only, with no pass or fail. A kept copy whose revenue is plainly not the company's total revenue is left out of the list and the base, and counted, as a report that states no revenue already is.",
+     "seenBefore": "This rule was written AFTER the ten names of the dry read of 2026-12-28 and their eight quarters were seen. It removes one of those ten and none of the other nine. No return of any name after the session was read. How many other companies it leaves out had not been read.",
+     "why": "The dry read named one company whose kept copy holds a few million dollars of fee income a quarter as its revenue, while a second stored source gives almost four hundred million. The copy's reader takes the contract-revenue tag first, and rent is outside that tag. On the full figures the company's growth is not speeding up.",
+     "rule": "A company of class ok is left out as 'copy holds part of revenue' when, in every one of its newest 7 quarters in a row, the copy's operating cash flow is above its revenue. A quarter with no operating cash flow on file means the company stays in. No threshold, order or formula of the frozen rule changes: not the definition, the growth floor, the ages, the universe, the base's draw or the grading.",
+     "expected": "EXPECTED ANSWER, written first: it leaves out few companies, under 2 in 100 of those with a readable report, nearly all of them landlords.",
+     "limits": "It catches only gross cases. A copy holding, say, half of a company's revenue passes. The cure is in the reader of the filings.",
+     "data": "Store only (kv sec-fundamentals, the figures already kept). No outside request. The dry route prints how many companies are left out.",
+     "kill": "The rule is not tuned on what it leaves out. Any change is a new entry."
     }
   ]
 }
