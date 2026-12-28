@@ -43,7 +43,6 @@ export const GROUP_BY_PREFIX: Array<[prefix: string, group: GroupId]> = [
   ["cleveland-nowcast", "models"],
   ["gdpnow", "models"],
   ["nyfed-nowcast", "models"],
-  ["torvik-trank", "models"],
   ["site-mortgage-model", "models"],
   ["site-gas-model", "models"],
   ["nws-", "models"],

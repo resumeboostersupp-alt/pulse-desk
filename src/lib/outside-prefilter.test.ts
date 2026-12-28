@@ -59,7 +59,6 @@ const GATES: Record<string, string[]> = {
   "steam-charts.ts:matchSteamQuestion": ["steam-charts.ts"],
   "soccer-odds.ts:mightApply": ["soccer-odds.ts"],
   "bookmaker-lines.ts:matchTwoWay": ["bookmaker-lines.ts"],
-  "college-hoops.ts:matchHoops": ["college-hoops.ts"],
   // Stricter than the readers' own opening checks (the readers look at the venue or category first), so a question
   // these accept in a test must pass the filter whether or not the reader would have got that far.
   "polymarket-book.ts:matchQuestion": ["polymarket-book.ts", "polymarket-flow.ts"],

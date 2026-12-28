@@ -1,18 +1,13 @@
-// Bart Torvik's T-Rank (barttorvik.com, no key): a men's college basketball rating model that publishes, as a public
-// file, every game of the season with its own predicted winner, score and win chance (<season>_super_sked.json, where
-// the season is named by the year it ends: 2027 for 2026-27). For a question on who wins one men's college game, the
-// model's win chances are shown beside the exchange's prices as CONTEXT ONLY: it is a rating model, not a market, so
-// no chance is set.
+// Men's college basketball: which question is about which game, and which school a name on the exchange stands for.
 //
-// One request (about 5 MB, served compressed), kept for an hour. ESPN's reader (espn.ts) declines college basketball,
-// so there is no bookmaker line for these games on this site; if it ever reads one (leagueOf names a league for the
-// question), this reader stays silent to avoid two reads on one game.
-import { politeFetch } from "../polite-fetch.ts";
-import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
+// STOPPED 2026-12-28 (bp15): this file used to read Bart Torvik's T-Rank season file and show its win chances as context.
+// The publisher's robots.txt disallows that file for every program and no terms say otherwise, so the reader is gone:
+// nothing here makes a request, no reader in readers.ts asks for it, the host is on the refused-host gate, and stopped.ts
+// drops any figure stored before and says so on the page. What stays is pure: the shape of a season's games as the old
+// file wrote them (the tests' rows), and the name matching, which any other source of games can use.
+import type { OutsideQuestion } from "./types.ts";
 import { easternDate, gameDateInText, leagueOf, titleSides } from "./espn.ts";
 import { normName } from "./basketball-model.ts";
-
-export const TORVIK = "https://barttorvik.com";
 
 export type TGame = { key: string; date: string; team1: string; team2: string; p1: number; p2: number; neutral: boolean; home: string | null; line: string; played: boolean };
 
@@ -174,71 +169,12 @@ export function matchHoops(q: OutsideQuestion, games: TGame[], now: number): Hoo
   return { game, picks };
 }
 
-// ---- The read ----
-
-const pct = (x: number) => (x < 0.01 || x > 0.99 ? `${(x * 100).toFixed(1)}%` : `${Math.round(x * 100)}%`);
-const venueName = (v: string) => (/kalshi/i.test(v) ? "Kalshi" : /polymarket/i.test(v) ? "Polymarket" : v || "the exchange");
-
-/** "Rider Broncs: T-Rank 3%, Polymarket 0.5¢ (2.5 points lower)". */
-export function gapLine(label: string, model: number, price: number | null, venue: string): string {
-  if (price == null) return `${label}: T-Rank ${pct(model)}, no price on ${venueName(venue)}`;
-  const diff = Math.round((price - model) * 1000) / 10;
-  const how = Math.abs(diff) < 0.5 ? "about the same" : `${Math.abs(diff)} ${Math.abs(diff) === 1 ? "point" : "points"} ${diff > 0 ? "higher" : "lower"}`;
-  return `${label}: T-Rank ${pct(model)}, ${venueName(venue)} ${Math.round(price * 1000) / 10}¢ (${how})`;
+/** Whether a question asks who wins one men's college game, by its words alone (no list of games is needed). */
+export function isMensGame(q: OutsideQuestion): boolean {
+  const title = q.title ?? "";
+  const rules = q.rules ?? "";
+  const text = `${title}\n${rules}\n${q.category ?? ""}`;
+  if (!CBB.test(text) || NOT_MEN.test(text) || NOT_A_WINNER.test(title) || RULES_NOT_WINNER.test(rules)) return false;
+  // A question another league claims (espn.ts) never showed the college figure.
+  return titleSides(title) != null && !leagueOf(q);
 }
-
-/** The read for a matched game. Pure. Context only: no chance is set. */
-export function buildHoopsRead(q: OutsideQuestion, m: HoopsMatch, now: number, season: number): OutsideRead {
-  const g = m.game;
-  const where = g.neutral ? "on a neutral floor" : g.home ? `at ${g.home}` : "";
-  const gaps = m.picks.map((p) => gapLine(p.label, p.chance, p.price, q.venue)).join("; ");
-  return {
-    id: "torvik-trank",
-    source: "Bart Torvik's T-Rank (rating model)",
-    url: `${TORVIK}/schedule.php?date=${g.date.replace(/-/g, "")}&conlimit=`,
-    label: `T-Rank's win chances for ${g.team1} v ${g.team2}${where ? ` ${where}` : ""}`,
-    value: `${g.team1} ${pct(g.p1)}, ${g.team2} ${pct(g.p2)}${g.line ? ` (predicted: ${g.line})` : ""}`,
-    detail:
-      `T-Rank rates every men's college team by points scored and allowed per possession, adjusted for opponents and venue, and turns two ratings into a predicted score and a win chance. ` +
-      `Against the exchange: ${gaps}. It is a rating model from the ${season - 1}-${String(season).slice(2)} season's results, not a market: it does not see injuries, rest or late news, so a gap is a reason to look, not a verdict.`,
-    asOf: new Date(now).toISOString(),
-  };
-}
-
-// ---- Fetching ----
-
-const HEADERS = { "User-Agent": "PulseDesk/1.0", Accept: "application/json" };
-const KEEP_MS = 3600_000;
-let cache: { at: number; season: number; games: TGame[] } | null = null;
-
-/** The season's games, read at most once an hour. Never throws: a failure gives an empty list (and is not kept). */
-export async function loadSked(now: number): Promise<TGame[]> {
-  const season = seasonOf(now);
-  if (cache && cache.season === season && now - cache.at < KEEP_MS) return cache.games;
-  try {
-    const res = await politeFetch(`${TORVIK}/${season}_super_sked.json`, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
-    if (res.status !== 200 || !/json/i.test(res.headers.get("content-type") ?? "")) return [];
-    const games = parseSked(await res.json());
-    if (games.length) cache = { at: now, season, games };
-    return games;
-  } catch {
-    return [];
-  }
-}
-
-export const collegeHoopsReader: OutsideReader = async (question, now) => {
-  try {
-    const text = `${question.title ?? ""}\n${question.rules ?? ""}\n${question.category ?? ""}`;
-    if (!CBB.test(text) || NOT_MEN.test(text) || !titleSides(question.title ?? "")) return [];
-    // If ESPN's reader ever reads this game (it names a league for it), its bookmaker line is the better read.
-    if (leagueOf(question)) return [];
-    const games = await loadSked(now);
-    const hit = matchHoops(question, games, now);
-    if (!hit) return [];
-    return [buildHoopsRead(question, hit, now, seasonOf(now))];
-  } catch {
-    return [];
-  }
-};
-
-export default collegeHoopsReader;

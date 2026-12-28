@@ -61,7 +61,6 @@ import readPolls from "./polls-api.ts";
 import readNyNowcast from "./nowcast-ny.ts";
 import soccerOddsReader from "./soccer-odds.ts";
 import bookmakerLinesReader from "./bookmaker-lines.ts";
-import collegeHoopsReader from "./college-hoops.ts";
 import theOddsApiReader from "./the-odds-api.ts";
 import readAlphaVantageEarnings from "./alpha-vantage.ts";
 import readCoinGecko from "./coingecko.ts";
@@ -98,7 +97,6 @@ export const READERS: OutsideReader[] = [
   readGdpNow,
   beaReleasesReader,
   readNyNowcast,
-  collegeHoopsReader,
   readBls,
   blsDatesReader,
   cflmiReader,

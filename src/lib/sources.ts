@@ -273,7 +273,7 @@ export const SOURCES_USED: Array<{ area: string; sources: SourceUse[] }> = [
       { name: "football-data.co.uk", gives: "Betfair Exchange and bookmaker-average odds for European league soccer", feeds: "A second real-money price on 90-minute results. Written about twice a week, so shown with its age and not scored." },
       { name: "Bovada (public odds page data)", gives: "One sportsbook's current winner line for UFC, boxing, cricket, esports and non-European soccer", feeds: "A second price on fights and games ESPN's odds do not cover. Scored in the paper-trade record.", limit: "One request per sport every ten minutes" },
       { name: "Hyperliquid", gives: "Its outcome markets, and prices, funding and open interest for eleven more coins", feeds: "A second real-money price on soccer results and season winners; context on coin questions. Not scored: it tracks Polymarket too closely to be independent." },
-      { name: "New York Fed Staff Nowcast and T-Rank", gives: "A second growth nowcast; college basketball ratings and game win chances", feeds: "Context on GDP questions and college basketball games" },
+      { name: "New York Fed Staff Nowcast", gives: "A second growth nowcast", feeds: "Context on GDP questions" },
       { name: "AAA, Department of Labor, CDC, Rotten Tomatoes, Netflix, Steam, VoteHub, bitbo.io, OpenRouter, alternative.me", gives: "The figure a question settles on, or the nearest official count: gas prices, jobless claims, case counts, review scores, Top 10 ranks, player counts, poll averages, Bitcoin fund flows, model usage share, the Fear and Greed index", feeds: "Shown on the questions that settle on them, with which range today's figure falls in" },
     ],
   },

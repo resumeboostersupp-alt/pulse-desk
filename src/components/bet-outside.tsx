@@ -156,11 +156,16 @@ export function BetOutside({ detail, venue, questionKey }: { detail: BetDetail; 
     };
   }, [fetchOutside, venue, questionKey, attempt]);
 
+  // A source this site has stopped reading is named where its figure used to stand, never replaced by an old one.
+  const stoppedLines = outside && !isFailed(outside) && Array.isArray(outside.stopped) ? outside.stopped.filter((t) => typeof t === "string") : [];
+  const stoppedBlock = stoppedLines.map((t) => <p key={t} className="border-t border-border px-4 py-3 text-xs text-muted sm:px-5">{t}</p>);
+
   const shell = (body: ReactNode) => (
     <Panel label="What outside sources say">
       <PanelHeader as="h3" eyebrow="Outside sources" title="What outside sources say" />
       {storedBlock}
       {body}
+      {stoppedBlock}
     </Panel>
   );
   if (outside === undefined) return shell(<Status kind="loading">Asking outside sources about this question…</Status>);
@@ -199,6 +204,7 @@ export function BetOutside({ detail, venue, questionKey }: { detail: BetDetail; 
       {grouped.map((g) => (
         <Group key={g.id} title={g.title} blurb={g.blurb} reads={g.reads} quoteOf={quoteOf} />
       ))}
+      {stoppedBlock}
       <p className="border-t border-border px-4 py-3 text-xs text-muted sm:px-5">
         Each source is matched to this question by its words and may be answering a slightly different one. A gap between a source and the exchange is something to look into, not a finding: none of these sources has yet beaten the exchange's price in a test here, so none changes the prediction above.
       </p>

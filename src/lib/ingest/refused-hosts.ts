@@ -39,6 +39,7 @@ export const REFUSED_HOSTS: readonly RefusedHost[] = [
   { host: "theocc.com", scope: "everywhere", why: "refused" },
   { host: "api.bybit.com", scope: "everywhere", why: "Bybit refused (2026-12-05); Deribit and Bitfinex carry open interest", gate: true },
   { host: "mesonet.agron.iastate.edu", scope: "everywhere", gate: true, since: "2026-12-14", why: "refused list; gated 2026-12-14 by owner decision D7 (\"yes switch the weather desk\"): the weather desk's station days and month rain now come from the Weather Service climate reports (api.weather.gov), kept in the site's own store, with NOAA's daily summaries for older days" },
+  { host: "barttorvik.com", scope: "everywhere", gate: true, since: "2026-12-28", why: "its robots.txt disallows /*.json for every program, the file the T-Rank line on college basketball questions was read from, and no terms say otherwise (bp14); the reader was removed (bp15)" },
   { host: "metaculus.com", scope: "everywhere", why: "refused", gate: true },
   { host: "draftkings.com", scope: "everywhere", why: "refused", gate: true },
   { host: "espn.com", scope: "everywhere", why: "refused; the NFL board reads nflverse", gate: true },

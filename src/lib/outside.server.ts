@@ -4,11 +4,12 @@ import { READERS } from "@/lib/outside/readers";
 import { readersFor } from "@/lib/outside-prefilter";
 import { outsideMemo, withFetchMemo } from "@/lib/fetch-memo";
 import type { OutsideQuestion, OutsideRead } from "@/lib/outside/types";
+import { fromStopped, stoppedNotes } from "@/lib/outside/stopped";
 import { isHoldingContext, isOutsideReads, keepOld, parseKept, sharedFill } from "@/lib/bets-guard";
 
 // An hour: two of the sources are heavy or rationed (an 8 MB nowcast file, a statistics API with a daily allowance).
 const MINUTES = 60;
-export type OutsideReads = { reads: OutsideRead[]; asked: number; at: string; /** True when this is an earlier read kept because the sources did not answer just now. */ kept?: boolean };
+export type OutsideReads = { reads: OutsideRead[]; asked: number; at: string; /** True when this is an earlier read kept because the sources did not answer just now. */ kept?: boolean; /** One plain sentence per source that used to speak on such a question and is no longer read. Never stored. */ stopped?: string[] };
 
 const fills = new Map<string, Promise<unknown>>();
 
@@ -27,7 +28,7 @@ function contentAgeHours(at: string | undefined, entryAgeHours: number): number 
 /** Only reads a page can show: a named source, a figure, a link a person can open, and a chance only when it is one. */
 function cleanReads(list: unknown[]): OutsideRead[] {
   return (list.filter((r) => r != null && typeof r === "object") as OutsideRead[])
-    .filter((r) => typeof r.source === "string" && typeof r.value === "string" && typeof r.url === "string" && /^https:\/\//.test(r.url))
+    .filter((r) => typeof r.source === "string" && typeof r.value === "string" && typeof r.url === "string" && /^https:\/\//.test(r.url) && !fromStopped(r))
     .map((r) => ({ ...r, label: typeof r.label === "string" ? r.label : "", detail: typeof r.detail === "string" ? r.detail : "", chance: typeof r.chance === "number" && r.chance >= 0 && r.chance <= 1 && r.chanceFor ? r.chance : undefined }));
 }
 
@@ -37,8 +38,19 @@ function cleanReads(list: unknown[]): OutsideRead[] {
  */
 export async function outsideFor(sql: Sql, key: string, detail: BetDetail): Promise<OutsideReads> {
   const id = `outside:${detail.venue}:${key}`.slice(0, 200);
-  return sharedFill(fills as Map<string, Promise<OutsideReads>>, id, () => fillOutside(sql, id, detail));
+  const reads = await sharedFill(fills as Map<string, Promise<OutsideReads>>, id, () => fillOutside(sql, id, detail));
+  const stopped = stoppedNotes(questionOf(detail));
+  return stopped.length ? { ...reads, stopped } : reads;
 }
+
+const questionOf = (detail: BetDetail): OutsideQuestion => ({
+  venue: detail.venue,
+  title: detail.title,
+  category: detail.category,
+  closesAt: detail.closesAt,
+  rules: detail.rules,
+  outcomes: detail.outcomes.slice(0, 40).map((o) => ({ label: o.outcome, price: o.price })),
+});
 
 async function fillOutside(sql: Sql, id: string, detail: BetDetail): Promise<OutsideReads> {
   const [kept] = await sql<{ value: unknown; age: number }>`select value, extract(epoch from (now() - at)) / 60 as age from kv where key = ${id}`;
@@ -46,14 +58,7 @@ async function fillOutside(sql: Sql, id: string, detail: BetDetail): Promise<Out
   const keptReads = parseKept(kept?.value, isOutsideReads);
   const old: OutsideReads | null = keptReads ? { ...keptReads, reads: cleanReads(keptReads.reads) } : null;
   if (old && Number(kept?.age) < MINUTES) return old;
-  const question: OutsideQuestion = {
-    venue: detail.venue,
-    title: detail.title,
-    category: detail.category,
-    closesAt: detail.closesAt,
-    rules: detail.rules,
-    outcomes: detail.outcomes.slice(0, 40).map((o) => ({ label: o.outcome, price: o.price })),
-  };
+  const question = questionOf(detail);
   const now = Date.now();
   // Only the readers that could apply to this question are asked (a reader skipped here is one whose own first check
   // would have said nothing; see src/lib/outside-prefilter.ts), and they share one memory of source pages with each
