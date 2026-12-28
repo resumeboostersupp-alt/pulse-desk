@@ -2452,6 +2452,7 @@ export const LEDGER: Record<string, LedgerSource> = {
     const design = {"version":"seq-v1","alpha":0.025,"spending":"obf","plannedRows":35,"checkpoints":[{"date":"2028-01-31","rows":10},{"date":"2029-01-31","rows":22},{"date":"2030-01-31"}],"minRows":10,"statistic":"the smaller of two z values, each from the mean of consecutive 20-session entry blocks (row = one block with a name on 5 or more sessions and every outcome graded, companies that stopped trading included): (a) the rule's mean net return over SPY, (b) that minus the equally tradable stocks' mean; Newey-West lag 1 on the blocks, t to z through the Student tail with blocks - 1 df","hash":"5d42697048730d1b"};
     return sequentialLedgerRead({ id: "2026-12-28-buys8-strict-buy-stopped-forward", registered: "2026-12-28", sequential: design }, new Date().toISOString().slice(0, 10));
   } },
+  "2026-12-28-buys8-fails-file-prices-dry": { file: null, exportName: null, fields: [], name: "Proposal, not run: whether the SEC's fails-to-deliver files hold enough closing prices of companies that later stopped trading (one file, counts only)", read: async () => ({ registerId: "2026-12-28-buys8-fails-file-prices-dry", verdict: "descriptive record" as const, said: "Registered 2026-12-28 before any file was read. Nothing is built or switched on: the owner decides whether the one trial read is made." }) },
 };
 
 /** A models5 range history test: one part per horizon, each with the script's own verdict. */
