@@ -95,6 +95,7 @@ export const FEED_SOURCES: Readonly<Record<string, string>> = {
  "s1-sleeper-trending": "Sleeper",
  "s2-mos": "NOAA National Weather Service (GFS MOS)",
  "algo6-air": "Open-Meteo (GFS rain and wind, board stations)",
+ "algo8-runs": "Open-Meteo (run times of the board's models)",
  "bp5-nbm": "NOAA National Blend of Models, probabilistic station bulletin (AWS open data), board stations",
  "s5-courtlistener": "CourtListener",
  "s5-etherscan-chain": "Etherscan (powered by Etherscan.io APIs)",

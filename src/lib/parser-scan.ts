@@ -280,6 +280,7 @@ const SHARED: ReadonlyArray<{ keys: readonly string[]; file: string; names: read
   { keys: ["deribit", "hyperliquid", "kraken"].map((v) => `feed:s4-funding-${v}`), file: "src/lib/sources4.server.ts", names: ["loadFundingBackfill"] },
   { keys: ["feed:bp5-nbm"], file: "src/lib/bp5/nbm-read.server.ts", names: ["readBoardBulletin"] },
   { keys: ["feed:algo6-air"], file: "src/lib/algo6/air-read.server.ts", names: ["readAir"] },
+  { keys: ["feed:algo8-runs"], file: "src/lib/algo8/run-read.server.ts", names: ["readRuns"] },
 ];
 /** Specs whose key is a parameter: the shared ones above, and two helpers whose callers are each found by themselves. */
 export const BY_PARAMETER: Readonly<Record<string, number>> = { "src/lib/bp5/nbm-read.server.ts": 1, "src/lib/fed-money.server.ts": 1, "src/lib/macro-markets.server.ts": 1, "src/lib/sources4.server.ts": 4 };
