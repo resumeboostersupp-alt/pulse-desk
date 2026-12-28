@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "The company history keeps every sales heading, checked before the quality and value test",
+    changes: [
+      { kind: "data", text: "We checked the loaded company figures before using them. They match the site's earlier copy, and no figure counts before the day it was filed. The faults found are written down: stock splits can look like new shares, some share counts are old, and some banks, insurers and property companies show only part of their sales." },
+      { kind: "model", text: "The one test of whether high-quality or cheap companies make better BUYs now waits until all company figures are loaded. No rating changes, and no result has been read." },
+      { kind: "data", text: "The company history back to 2009 now also keeps every heading a company files its sales under, so sales that were only partly counted can be put right later without reading the filings again." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "Our algorithm combines four weather signals and tests a better shape for player props",
     changes: [
       { kind: "model", text: "A new Weather test version uses four forecast signals together, including rain and wind. It did better on past readings and is now set up to be recorded in the background. The chances shown do not change." },
