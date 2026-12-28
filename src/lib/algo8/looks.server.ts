@@ -38,18 +38,20 @@ async function firstRows(sql: Sql, group: "Weather" | "Props", settled: boolean)
 }
 
 export type ShadowCounts = Counts & { firstDue: string | null; silent: Record<string, number>; /** graded contracts under the other reading of the unit: any of the rows speaks */ otherReading: number };
-async function otherReading(sql: Sql, group: string, fields: readonly string[]): Promise<number> {
-  const [r] = await sql.query<{ n: number }>(`select count(distinct subject)::int as n from estimates where kind = 'crowd' and detail->>'group' = $1 and made_at < due_at and hit is not null and ${fields.map((f) => `jsonb_typeof(detail->'${f}') = 'number'`).join(" and ")}`, [group]);
-  return Number(r?.n ?? 0);
+/** One count for each list of fields, from one read (algo10: before, one read a list). */
+async function otherReadings(sql: Sql, group: string, lists: ReadonlyArray<readonly string[]>): Promise<number[]> {
+  const cols = lists.map((fields, i) => `(count(distinct subject) filter (where ${fields.map((f) => `jsonb_typeof(detail->'${f}') = 'number'`).join(" and ")}))::int as n${i}`);
+  const [r] = await sql.query<Record<string, number>>(`select ${cols.join(", ")} from estimates where kind = 'crowd' and detail->>'group' = $1 and made_at < due_at and hit is not null`, [group]);
+  return lists.map((_, i) => Number(r?.[`n${i}`] ?? 0));
 }
 const speaks = (r: First, fields: readonly string[]) => fields.every((f) => r.n[f] != null);
-async function countsOf(sql: Sql, rows: readonly First[], group: string, fields: readonly string[], why: string): Promise<ShadowCounts> {
+function countsOf(rows: readonly First[], fields: readonly string[], why: string, otherReading: number): ShadowCounts {
   const mine = rows.filter((r) => speaks(r, fields));
   const graded = mine.filter((r) => r.done);
   const days = [...new Set(graded.map((r) => r.due.slice(0, 10)))].sort();
   const silent: Record<string, number> = {};
   for (const r of rows) if (!speaks(r, fields)) silent[r.why[why] ?? "no own chance"] = (silent[r.why[why] ?? "no own chance"] ?? 0) + 1;
-  return { units: mine.length, graded: graded.length, dueDays: days.length, firstDue: days[0] ?? null, silent, otherReading: await otherReading(sql, group, fields) };
+  return { units: mine.length, graded: graded.length, dueDays: days.length, firstDue: days[0] ?? null, silent, otherReading };
 }
 
 type Settled = First & { y: 0 | 1 };
@@ -116,16 +118,17 @@ export async function algo8Looks(sql: Sql, now: number = Date.now(), opts: LookO
   // One read a call of each kind of row, made only when something needs it.
   const once = <T>(f: () => Promise<T>) => { let p: Promise<T> | null = null; return () => (p ??= f()); };
   const [wx, wxSettled, props, propsSettled] = [once(() => firstRows(sql, "Weather", false)), once(() => firstRows(sql, "Weather", true)), once(() => firstRows(sql, "Props", false)), once(() => firstRows(sql, "Props", true))];
+  const wxOther = once(() => otherReadings(sql, "Weather", L.weather.map((m) => ["ours", m.field])));
   const list: LookEntry[] = [
-    ...WEATHER.map((m): LookEntry => ({
+    ...WEATHER.map((m, i): LookEntry => ({
       entry: m.entry,
-      counts: async () => countsOf(sql, await wx(), "Weather", ["ours", m.field], m.why),
+      counts: async () => countsOf(await wx(), ["ours", m.field], m.why, (await wxOther())[i]),
       cell: async () => firstRowCell(settledOf(await wxSettled(), ["ours", m.field]).map((r) => ({ due: r.due, base: r.ours!, said: r.n[m.field]!, y: r.y })), designs.weather.minRows),
       also: async () => weatherAlso(await wxSettled(), m),
     })),
     {
       entry: PROPS_ENTRY,
-      counts: async () => countsOf(sql, await props(), "Props", SHAPE, "oursShapeWhy"),
+      counts: async () => countsOf(await props(), SHAPE, "oursShapeWhy", (await otherReadings(sql, "Props", [SHAPE]))[0]),
       cell: async () => {
         const mine = settledOf(await propsSettled(), SHAPE);
         const overOurs = mine.reduce((a, r) => a + gain(r.ours!, r.n.oursShape!, r.y), 0) > 0;

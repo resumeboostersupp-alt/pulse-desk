@@ -13,13 +13,14 @@
 //
 // IMPORTS: relative ".ts" paths, so the node test runs this file.
 import type { Sql } from "../db.ts";
-import { readBoard, FENCE_FIELDS } from "../algo1/engine.server.ts";
+import { FENCE_FIELDS } from "../algo1/engine.server.ts";
 import { scoredRows, type Family } from "../algo1/scan.ts";
 import { algo3Params as A, clvRule, skepticRule } from "./params.ts";
 import { closes, clvTable, forwardCounts, historyAgreement, type ClvInputRow } from "./clv.ts";
 import { skepticAll, type RowStamps, type SkepticProposal, type SkepticVerdict } from "./skeptic.ts";
 import { edgeLabels, edgeSummary } from "./edge.ts";
 import { selfNotes } from "./self.ts";
+import { nightReads, openNight, storeBlock, type FirstNote, type Night, type NightReads, type Stored } from "../algo10/night.server.ts";
 
 const val = (v: unknown): Record<string, unknown> | null => {
   if (v == null) return null;
@@ -51,13 +52,7 @@ export async function readClvRows(sql: Sql): Promise<ClvInputRow[]> {
 }
 
 /** ours's own input stamps on each contract's first made row (no grade). */
-export async function readStamps(sql: Sql): Promise<Map<string, RowStamps>> {
-  const rows = await sql<{ subject: string; made: string; forecastAt: string | null; correctionAt: string | null; seasonAt: string | null }>`
-    select distinct on (subject) subject, to_char(made_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as made,
-      detail->>'forecastAt' as "forecastAt", detail->>'correctionAt' as "correctionAt", detail->>'seasonAt' as "seasonAt"
-    from estimates where kind = 'crowd' order by subject, made_at`;
-  return new Map(rows.map((r) => [r.subject, { made: r.made, stamps: { forecastAt: r.forecastAt, correctionAt: r.correctionAt, seasonAt: r.seasonAt } }]));
-}
+const stampsOf = (firsts: readonly FirstNote[]): Map<string, RowStamps> => new Map(firsts.map((r) => [r.subject, { made: r.made, stamps: { forecastAt: r.forecastAt, correctionAt: r.correctionAt, seasonAt: r.seasonAt } }]));
 
 /** The stored proposals with the evidence the skeptic re-runs (split day, held-out t). */
 export async function readProposals(sql: Sql): Promise<SkepticProposal[]> {
@@ -72,11 +67,12 @@ export async function readProposals(sql: Sql): Promise<SkepticProposal[]> {
   });
 }
 
-/** Tonight's algo3 block, computed (no write). */
-export async function algo3Block(sql: Sql, now: number = Date.now()) {
+/** Tonight's algo3 block, computed (no write). `history`: the dry route also works out the agreement on rows made before
+ *  2026-12-28. Those rows are closed and algo3's audit answered it, so the night no longer repeats it (algo10). */
+export async function algo3Block(sql: Sql, now: number = Date.now(), reads: NightReads = nightReads(sql), history = false) {
   const t0 = Date.now();
   const night = new Date(now).toISOString().slice(0, 10);
-  const [clvRows, board, stamps] = [await readClvRows(sql), await readBoard(sql), await readStamps(sql)];
+  const [clvRows, board, stamps] = [await readClvRows(sql), await reads.board(), stampsOf(await reads.firstNotes())];
   const props = await readProposals(sql).catch(() => [] as SkepticProposal[]);
   const tRead = Date.now() - t0;
   // Rows the night may use: written before `now` (a dry run in the afternoon reads the same rows the night did, plus new ones).
@@ -89,7 +85,7 @@ export async function algo3Block(sql: Sql, now: number = Date.now()) {
     rule: "close = the last crowd row made before the contract's start (kickoff; station midnight; else due); open = the first row; CLV = (close - open) x sign(f - open)",
     contracts: cl.contracts.length, noClose: cl.noClose, byRule: cl.byRule,
     table: clvTable(cl.contracts),
-    history: ["Weather", "Props"].map((g) => historyAgreement(cl.contracts, graded, g)),
+    history: history ? ["Weather", "Props"].map((g) => historyAgreement(cl.contracts, graded, g)) : [],
     forward: forwardCounts(cl.contracts),
     note: "CLV is price only and never changes a shown chance; the agreement with the Brier gap is computed on rows made before 2026-12-28 only (history, ideas); forward rows: counts until each entry's checkpoint",
   };
@@ -106,30 +102,21 @@ export async function algo3Block(sql: Sql, now: number = Date.now()) {
 }
 
 export async function algo3Dry(sql: Sql, now: number = Date.now()) {
-  return { ok: true, dry: true, wrote: false, ...(await algo3Block(sql, now)) };
+  return { ok: true, dry: true, wrote: false, ...(await algo3Block(sql, now, undefined, true)) };
 }
 
 /** The night's write: the block into the night's algo_nightly row, each verdict onto its proposal. */
-export async function algo3Store(sql: Sql, now: number = Date.now()): Promise<{ wrote: boolean; note: string }> {
-  const night = new Date(now).toISOString().slice(0, 10);
-  const [row] = await sql<{ has: boolean }>`select (summary -> ${A.summaryKey}) is not null as has from algo_nightly where night = ${night}::date`;
-  if (!row) return { wrote: false, note: `no engine night ${night} stored yet` };
-  if (row.has) return { wrote: false, note: `algo3 block already stored for ${night}` };
-  const b = await algo3Block(sql, now);
-  const block = { ...b, skeptic: { ...b.skeptic, verdicts: b.skeptic.verdicts.map((v) => ({ key: v.key, verdict: v.verdict, failed: v.failed, testRows: v.testRows, testDays: v.testDays, overlap: v.overlap.why, fewDays: v.fewDays.why, luck: v.luck.why, lookAhead: v.lookAhead.why })) } };
-  await sql`update algo_nightly set summary = summary || jsonb_build_object(${A.summaryKey}::text, ${JSON.stringify(block)}::jsonb) where night = ${night}::date`;
-  let stored = 0;
-  let col = true;
-  for (const v of b.skeptic.verdicts) {
-    try {
-      await sql`update algo_proposals set skeptic = ${JSON.stringify(v)}::jsonb, skeptic_night = ${night}::date where key = ${v.key}`;
-      stored++;
-    } catch {
-      col = false;
-      break;
-    }
-  }
-  return { wrote: true, note: `algo3: ${b.clv.contracts} contracts with a close, skeptic ${b.skeptic.clears} of ${b.skeptic.proposals} clear, edge ${b.edge.summary.counts["proven-edge"]} proven / ${b.edge.summary.counts["no-edge"]} no-edge / ${b.edge.summary.counts["too-little-data"]} too little${col ? `, ${stored} verdicts on proposals` : "; verdicts on proposals wait for migration 0357"}` };
+export async function algo3Store(sql: Sql, now: number = Date.now(), open?: Night): Promise<Stored> {
+  const n = open ?? (await openNight(sql, now));
+  return storeBlock(sql, n, A.summaryKey, async () => {
+    const b = await algo3Block(sql, now, n.reads);
+    const vs = b.skeptic.verdicts;
+    // The verdicts first: if that write fails, the block is not stored and the next ask of the night does both again.
+    if (vs.length)
+      await sql`update algo_proposals p set skeptic = x.v::jsonb, skeptic_night = ${n.night}::date from unnest(${vs.map((v) => v.key)}::text[], ${vs.map((v) => JSON.stringify(v))}::text[]) as x(k, v) where p.key = x.k`;
+    const block = { ...b, skeptic: { ...b.skeptic, verdicts: vs.map((v) => ({ key: v.key, verdict: v.verdict, failed: v.failed, testRows: v.testRows, testDays: v.testDays, overlap: v.overlap.why, fewDays: v.fewDays.why, luck: v.luck.why, lookAhead: v.lookAhead.why })) } };
+    return { block, note: `algo3: ${b.clv.contracts} contracts with a close, skeptic ${b.skeptic.clears} of ${b.skeptic.proposals} clear, edge ${b.edge.summary.counts["proven-edge"]} proven / ${b.edge.summary.counts["no-edge"]} no-edge / ${b.edge.summary.counts["too-little-data"]} too little, ${vs.length} verdicts on proposals` };
+  });
 }
 
 /** Counts only. */

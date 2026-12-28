@@ -8,7 +8,7 @@ import type { censoring, forwardCountsV2 } from "./clv2.ts";
 
 type Search = { tries: number; repeats: Array<{ key: string; kind: string }>; worthALook: number } | null;
 
-export function selfNotes4(input: { search: Search; conformal: { replay: Replay[]; tonight: StoredQ[] }; censor: ReturnType<typeof censoring>; clv2: ReturnType<typeof forwardCountsV2> }): SelfNote[] {
+export function selfNotes4(input: { search: Search; conformal: { replay: Replay[]; tonight: StoredQ[] }; censor: ReturnType<typeof censoring> | null; clv2: ReturnType<typeof forwardCountsV2> }): SelfNote[] {
   const out: SelfNote[] = [];
   const { search, conformal, censor, clv2 } = input;
   if (search) {
@@ -26,7 +26,7 @@ export function selfNotes4(input: { search: Search; conformal: { replay: Replay[
       why: `${q.calUnits} units on ${q.calDays} due days${r?.covered != null ? `; on held-out history the 80% interval covered ${Math.round(r.covered * 1000) / 10}% of ${r.units}${off ? ": do not trust its level here" : ""}` : ""}`,
     });
   }
-  if (censor.oneWrite > 0) {
+  if (censor && censor.oneWrite > 0) {
     out.push({
       kind: "blind spot", look: `Props: ${censor.oneWrite} history contracts have one write before kickoff; ${censor.laterRung} were replaced on the board by another rung`,
       why: `only ${censor.knownDirection} of the replaced show a price move; the rest were early quotes away from even that a nearer rung replaced, so their later prices are unknown, not large. From now on the board read keeps them (props-offline)`,
