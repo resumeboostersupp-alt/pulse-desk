@@ -9,6 +9,33 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "Stock BUYs now follow a stricter rule",
+    changes: [
+      { kind: "model", text: "Stocks are called LEANS UP only under a stricter rule: a strong uptrend near the 52-week high, $5 or more, $20M or more a day, and SPY above its 200-day average. Expect far fewer. On past dates it lost less than the old rule and still trailed SPY after costs." },
+      { kind: "feature", text: "A stock that just misses says why, for example \"Not a BUY: more than 5% below its 52-week high\"." },
+      { kind: "fix", text: "Every page now gives a stock the same word for the same close. Undervalued's own result is now a \"value check\", not a BUY." },
+      { kind: "fix", text: "Kalshi and Polymarket rows for \"history at this price\" in the report card are labelled as kept for the record, not shown as a BUY." },
+    ],
+  },
+  {
+    date: "2026-12-28",
+    title: "Accurate BUY ratings, round 5: filing early or late is not a buy or avoid signal",
+    changes: [
+      { kind: "data", text: "Tested on 2013 to 2026: buying companies that file their report earlier than a year before did not beat SPY after costs, and avoiding those that file late was not clearly better than avoiding similar companies. No rating changes." },
+    ],
+  },
+  {
+    date: "2026-12-28",
+    title: "Player props: role changes and last season's stats were tested, and neither passed",
+    changes: [
+      { kind: "fix", text: "The step that collects quotes for our big Props test no longer loses a six-hour turn when Kalshi asks us to wait a few minutes; it tries again after 30 minutes. Three of its last seven turns had been lost that way." },
+      { kind: "model", text: "We tested moving our Props chance when a player's depth-chart place or snap share changes. On past box scores the gain was too small to tell from chance, so nothing changes and it was not tried against prices." },
+      { kind: "model", text: "Adding last season's games to short player histories helped a little on 2024 box scores, but not enough to pass once every test we have run is counted. Our Props chance stays as it is." },
+      { kind: "data", text: "On two seasons of box scores our Props formula says slightly too much for players with few past games, not too little, so the shortfall seen on listed contracts is not a general fault of the formula." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "Accurate BUY ratings, round 3: holding longer and leaving funds out were tested, and the BUY still shows no skill",
     changes: [
       { kind: "model", text: "Tested on 2012 to 2026: holding the Signal card's BUY or STRONG BUY for 120 or 250 sessions on easily traded companies did not beat SPY clear of chance, even before costs, so no rating changes." },

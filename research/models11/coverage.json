@@ -1,0 +1,219 @@
+{
+ "rows": 4673,
+ "leftOut": {
+  "player not matched": 39
+ },
+ "depthSnapshots": 370,
+ "firstSnapshot": "2026-03-22T06:38:42+00:00",
+ "newestSnapshot": "2026-12-27T17:01:14+00:00",
+ "thin (3-6 games)": {
+  "rows": 572,
+  "players": 80,
+  "depthNow": [
+   567,
+   0.991
+  ],
+  "depthThen3": [
+   569,
+   0.995
+  ],
+  "depth": [
+   564,
+   0.986
+  ],
+  "snaps": [
+   556,
+   0.972
+  ],
+  "snaps48": [
+   565,
+   0.988
+  ],
+  "newestSnapPublic": [
+   397,
+   0.694
+  ],
+  "volume": [
+   572,
+   1.0
+  ],
+  "rankMoved": [
+   271,
+   0.474
+  ],
+  "rankUp": [
+   209,
+   0.365
+  ],
+  "rankDown": [
+   62,
+   0.108
+  ],
+  "snapMoved": [
+   274,
+   0.479
+  ],
+  "snapUp": [
+   211,
+   0.369
+  ],
+  "changed": [
+   400,
+   0.699
+  ],
+  "missedLast": [
+   78,
+   0.136
+  ],
+  "firstGameAfterWeek3": [
+   328,
+   0.573
+  ],
+  "rank1": [
+   200,
+   0.35
+  ]
+ },
+ "7 and more": {
+  "rows": 4002,
+  "players": 264,
+  "depthNow": [
+   3995,
+   0.998
+  ],
+  "depthThen3": [
+   4002,
+   1.0
+  ],
+  "depth": [
+   3995,
+   0.998
+  ],
+  "snaps": [
+   3993,
+   0.998
+  ],
+  "snaps48": [
+   3993,
+   0.998
+  ],
+  "newestSnapPublic": [
+   2299,
+   0.574
+  ],
+  "volume": [
+   4002,
+   1.0
+  ],
+  "rankMoved": [
+   786,
+   0.196
+  ],
+  "rankUp": [
+   501,
+   0.125
+  ],
+  "rankDown": [
+   285,
+   0.071
+  ],
+  "snapMoved": [
+   1581,
+   0.395
+  ],
+  "snapUp": [
+   937,
+   0.234
+  ],
+  "changed": [
+   1981,
+   0.495
+  ],
+  "missedLast": [
+   167,
+   0.042
+  ],
+  "firstGameAfterWeek3": [
+   101,
+   0.025
+  ],
+  "rank1": [
+   2207,
+   0.551
+  ]
+ },
+ "under 3": {
+  "rows": 99,
+  "players": 22,
+  "depthNow": [
+   93,
+   0.939
+  ],
+  "depthThen3": [
+   0,
+   0.0
+  ],
+  "depth": [
+   0,
+   0.0
+  ],
+  "snaps": [
+   0,
+   0.0
+  ],
+  "snaps48": [
+   0,
+   0.0
+  ],
+  "newestSnapPublic": [
+   74,
+   0.747
+  ],
+  "volume": [
+   99,
+   1.0
+  ],
+  "rankMoved": [
+   57,
+   0.576
+  ],
+  "rankUp": [
+   37,
+   0.374
+  ],
+  "rankDown": [
+   20,
+   0.202
+  ],
+  "snapMoved": [
+   15,
+   0.152
+  ],
+  "snapUp": [
+   9,
+   0.091
+  ],
+  "changed": [
+   60,
+   0.606
+  ],
+  "missedLast": [
+   23,
+   0.232
+  ],
+  "firstGameAfterWeek3": [
+   93,
+   0.939
+  ],
+  "rank1": [
+   17,
+   0.172
+  ]
+ },
+ "gate": {
+  "depth80": true,
+  "snaps80": true,
+  "changed25": true,
+  "enough": true
+ }
+}

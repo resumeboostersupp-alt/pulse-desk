@@ -1,0 +1,212 @@
+{
+ "registerId": "2026-12-28-buys5-filing-day-shift",
+ "entrySha256": "e9779eaf72c64b8128d550962a8eee297033bc9eeab2edbbfc91813144530ffc",
+ "smoke": false,
+ "generatedAt": "2026-12-28T02:04:01.234Z",
+ "returnsRead": false,
+ "from": "2013-07-01",
+ "to": "2026-12-01",
+ "events": {
+  "EARLY": 2567,
+  "LATE": 6660
+ },
+ "eventsTo2025": {
+  "EARLY": 2225,
+  "LATE": 6055
+ },
+ "shift": {
+  "n": 39702,
+  "p1": -10,
+  "p5": -5,
+  "p25": 0,
+  "p50": 0,
+  "p75": 2,
+  "p95": 7,
+  "p99": 12
+ },
+ "blocks": {
+  "EARLY 20": {
+   "discovery": 24,
+   "confirmation": 44
+  },
+  "EARLY 60": {
+   "discovery": 22,
+   "confirmation": 28
+  },
+  "EARLY 120": {
+   "discovery": 11,
+   "confirmation": 16
+  },
+  "LATE 20": {
+   "discovery": 41,
+   "confirmation": 63
+  },
+  "LATE 60": {
+   "discovery": 22,
+   "confirmation": 30
+  },
+  "LATE 120": {
+   "discovery": 11,
+   "confirmation": 16
+  }
+ },
+ "byYear": [
+  {
+   "year": "2013",
+   "companiesASession": 588.398438,
+   "filedInLast100Sessions": 0.723719,
+   "comparedWithAYearBefore": 0.707696,
+   "EARLY": 39,
+   "LATE": 139,
+   "neither": 676,
+   "pandemicLeftOut": 0
+  },
+  {
+   "year": "2014",
+   "companiesASession": 648.154762,
+   "filedInLast100Sessions": 0.723399,
+   "comparedWithAYearBefore": 0.706199,
+   "EARLY": 139,
+   "LATE": 230,
+   "neither": 1498,
+   "pandemicLeftOut": 0
+  },
+  {
+   "year": "2015",
+   "companiesASession": 700.527778,
+   "filedInLast100Sessions": 0.720005,
+   "comparedWithAYearBefore": 0.709877,
+   "EARLY": 144,
+   "LATE": 285,
+   "neither": 1581,
+   "pandemicLeftOut": 0
+  },
+  {
+   "year": "2016",
+   "companiesASession": 725.119048,
+   "filedInLast100Sessions": 0.717401,
+   "comparedWithAYearBefore": 0.703972,
+   "EARLY": 88,
+   "LATE": 415,
+   "neither": 1521,
+   "pandemicLeftOut": 0
+  },
+  {
+   "year": "2017",
+   "companiesASession": 774.410359,
+   "filedInLast100Sessions": 0.729236,
+   "comparedWithAYearBefore": 0.707425,
+   "EARLY": 116,
+   "LATE": 420,
+   "neither": 1643,
+   "pandemicLeftOut": 0
+  },
+  {
+   "year": "2018",
+   "companiesASession": 858.840637,
+   "filedInLast100Sessions": 0.795219,
+   "comparedWithAYearBefore": 0.725407,
+   "EARLY": 184,
+   "LATE": 406,
+   "neither": 1909,
+   "pandemicLeftOut": 0
+  },
+  {
+   "year": "2019",
+   "companiesASession": 866.904762,
+   "filedInLast100Sessions": 0.911276,
+   "comparedWithAYearBefore": 0.787657,
+   "EARLY": 199,
+   "LATE": 401,
+   "neither": 2180,
+   "pandemicLeftOut": 0
+  },
+  {
+   "year": "2020",
+   "companiesASession": 937.193676,
+   "filedInLast100Sessions": 0.921271,
+   "comparedWithAYearBefore": 0.902307,
+   "EARLY": 124,
+   "LATE": 312,
+   "neither": 1213,
+   "pandemicLeftOut": 1683
+  },
+  {
+   "year": "2021",
+   "companiesASession": 1028.595238,
+   "filedInLast100Sessions": 0.928218,
+   "comparedWithAYearBefore": 0.915094,
+   "EARLY": 104,
+   "LATE": 329,
+   "neither": 1386,
+   "pandemicLeftOut": 1914
+  },
+  {
+   "year": "2022",
+   "companiesASession": 1056.585657,
+   "filedInLast100Sessions": 0.925495,
+   "comparedWithAYearBefore": 0.91447,
+   "EARLY": 221,
+   "LATE": 515,
+   "neither": 3121,
+   "pandemicLeftOut": 0
+  },
+  {
+   "year": "2023",
+   "companiesASession": 1141.224,
+   "filedInLast100Sessions": 0.927616,
+   "comparedWithAYearBefore": 0.919165,
+   "EARLY": 260,
+   "LATE": 542,
+   "neither": 3389,
+   "pandemicLeftOut": 0
+  },
+  {
+   "year": "2024",
+   "companiesASession": 1256.186508,
+   "filedInLast100Sessions": 0.923322,
+   "comparedWithAYearBefore": 0.912882,
+   "EARLY": 231,
+   "LATE": 1107,
+   "neither": 3278,
+   "pandemicLeftOut": 0
+  },
+  {
+   "year": "2025",
+   "companiesASession": 1424.992,
+   "filedInLast100Sessions": 0.924094,
+   "comparedWithAYearBefore": 0.910346,
+   "EARLY": 378,
+   "LATE": 957,
+   "neither": 3790,
+   "pandemicLeftOut": 0
+  },
+  {
+   "year": "2026",
+   "companiesASession": 1574.504348,
+   "filedInLast100Sessions": 0.911504,
+   "comparedWithAYearBefore": 0.896744,
+   "EARLY": 342,
+   "LATE": 605,
+   "neither": 3285,
+   "pandemicLeftOut": 0
+  }
+ ],
+ "survivorship": {
+  "other": {
+   "filings": 125388,
+   "laterStoppedFiling": 0.280505,
+   "noPriceSeries": 0.4228
+  },
+  "EARLY": {
+   "filings": 18425,
+   "laterStoppedFiling": 0.363691,
+   "noPriceSeries": 0.544532
+  },
+  "LATE": {
+   "filings": 33858,
+   "laterStoppedFiling": 0.33419,
+   "noPriceSeries": 0.50124
+  }
+ }
+}
