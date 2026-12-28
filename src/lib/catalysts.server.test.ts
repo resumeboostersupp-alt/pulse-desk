@@ -25,7 +25,10 @@ function fakeFetch(calls: Call[], refuseAt: RegExp | null = null) {
 test("collector: reads due stocks two requests each, stores the record and the list pages' row; a second pass reads nothing", async () => {
   const sql = await migratedDb();
   const calls: Call[] = [];
+  // BEA's dates come from FRED's kept copy (src21), never from bea.gov.
+  await sql`insert into kv (key, value, at) values ('feed:bea-fred', ${JSON.stringify({ at: NOW, data: { days: { "Gross Domestic Product": ["2026-12-23"] }, figures: {}, left: [] } })}::jsonb, now())`;
   const note = await collectCatalysts(sql, { fetch: fakeFetch(calls), now: NOW, gapMs: 0, listed: ["ABC", "DEF"], finnhubKey: null });
+  assert.ok(!calls.some((u) => /bea\.gov/.test(u)));
   assert.match(note, /read 2 stocks \(4 requests\)/);
   assert.equal(calls.filter((u) => /analyst\/ABC\/earnings-date/.test(u)).length, 1);
   assert.equal(calls.filter((u) => /quote\/ABC\/dividends/.test(u)).length, 1);
@@ -38,7 +41,8 @@ test("collector: reads due stocks two requests each, stores the record and the l
   assert.equal(calls.length, before, "nothing due an hour later, and the agency calendars wait a day");
   const idx = await loadCatalystIndex(sql, NOW);
   assert.equal(idx.releases[0].kind, "gdp");
-  assert.equal(idx.releases.filter((r) => r.kind === "gdp").length, 1, "two BEA names on the same morning are one GDP line (bug sweep 2026-12-07)");
+  assert.equal(idx.releases[0].at, "2026-12-23T13:30:00.000Z");
+  assert.equal(idx.releases.filter((r) => r.kind === "gdp").length, 1, "one GDP line, at BEA's standing 8:30 a.m. Eastern");
   assert.equal(idx.readCount, 2);
 });
 
@@ -68,7 +72,7 @@ test("collector: a refusal recorded by another Nasdaq reader stops this one too"
   const calls: Call[] = [];
   await collectCatalysts(sql, { fetch: fakeFetch(calls), now: NOW, gapMs: 0, listed: ["ABC"], finnhubKey: null });
   assert.equal(calls.filter((u) => /nasdaq/.test(u)).length, 0);
-  assert.ok(calls.some((u) => /bea\.gov/.test(u)), "other hosts are still read");
+  assert.ok(calls.some((u) => /census\.gov/.test(u)), "other hosts are still read");
 });
 
 test("forward record: written once per session before outcomes, earnings inside/outside/unknown, graded from stored closes", async () => {

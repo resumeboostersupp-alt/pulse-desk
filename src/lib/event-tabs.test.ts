@@ -131,15 +131,15 @@ test("moveSplit: quarter-point steps, nothing beyond 50", () => {
   assert.deepEqual(moveSplit(80), []);
 });
 
-test("agency schedules feed: three requests, kept in kv; a refusal pauses it with no further request", async () => {
+test("agency schedules feed: two Census requests and none to BEA, kept in kv; a refusal pauses it with no further request", async () => {
   const sql = await memory();
-  const ff = fakeFetch([[/apps\.bea\.gov/, fx("bea-release-dates.json")], [/listview-2026/, fx("census-2026.html")], [/listview\.html/, fx("census-next.html")]]);
+  const ff = fakeFetch([[/listview-2026/, fx("census-2026.html")], [/listview\.html/, fx("census-next.html")]]);
   const v = await loadAgencySchedules({ sql, fetch: ff.fetch, now: NOW });
-  assert.equal(ff.calls.length, 3);
-  assert.ok(v.data!.bea!["Gross Domestic Product"].length > 0);
+  assert.equal(ff.calls.length, 2);
+  assert.equal(v.data!.bea, null, "BEA's dates are laid beside it from FRED's kept copy (src21)");
   assert.ok(v.data!.census.some((r) => r.period === "October 2026"));
   const again = await loadAgencySchedules({ sql, fetch: ff.fetch, now: NOW + 3600_000 });
-  assert.equal(ff.calls.length, 3, "a fresh kept copy asks nobody");
+  assert.equal(ff.calls.length, 2, "a fresh kept copy asks nobody");
   assert.equal(again.readAt, new Date(NOW).toISOString());
   const sql2 = await memory();
   const refuse = fakeFetch([[/./, status(403)]]);

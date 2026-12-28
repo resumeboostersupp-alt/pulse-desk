@@ -113,6 +113,10 @@ export const WARM_JOBS: Readonly<Record<string, WarmJob>> = {
   // algo6 (2026-12-28): GFS rain and wind for the Weather board's stations, seven requests every six hours, off until the
   // dry read and mode=algo6-air-on (algo6/air-read.server.ts). Its own rule says when it is due.
   "algo6 air": { budgetMs: 27_000, run: async (d) => (await import("./algo6/air-read.server.ts")).warmAir(d.sql, { now: d.now }), due: async (d) => (await import("./algo6/air-read.server.ts")).airDue(d.sql, d.now) },
+  // src21 (2026-12-28): BEA's release dates and figures from FRED, and Canada's policy rate from the BIS, every 12 hours,
+  // each off until its dry read and mode=src21-on (src21/feeds.server.ts). Their own rule says when they are due.
+  "src21 bea": { budgetMs: 27_000, run: async (d) => (await import("./src21/feeds.server.ts")).warmSrc21(d.sql, "bea", { now: d.now }), due: async (d) => (await import("./src21/feeds.server.ts")).src21Due(d.sql, "bea", d.now) },
+  "src21 canada": { budgetMs: 17_000, run: async (d) => (await import("./src21/feeds.server.ts")).warmSrc21(d.sql, "canada", { now: d.now }), due: async (d) => (await import("./src21/feeds.server.ts")).src21Due(d.sql, "canada", d.now) },
   // algo8 (2026-12-28): when the board's three models last ran, three small files every two hours, off until the dry read
   // and mode=algo8-runs-on (algo8/run-read.server.ts). Its own rule says when it is due.
   "algo8 runs": { budgetMs: 22_000, run: async (d) => (await import("./algo8/run-read.server.ts")).warmRuns(d.sql, { now: d.now }), due: async (d) => (await import("./algo8/run-read.server.ts")).runsDue(d.sql, d.now) },

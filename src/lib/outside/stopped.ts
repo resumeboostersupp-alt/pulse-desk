@@ -20,7 +20,8 @@ export const STOPPED_SOURCES: readonly StoppedSource[] = [
     applies: isMensGame,
     text: "T-Rank, a college basketball rating, is no longer read here: its publisher asks programs not to read the file its win chances came from.",
   },
-  // src21: stopped by the owner on 2026-12-28.
+  // src21: stopped by the owner on 2026-12-28. Reads from a replacement link to the replacement's own site, so they are
+  // not dropped here; the old ids of the direct reads were central-bank-boc and bea-gdp/bea-pce on the old addresses.
   {
     id: "boxofficemojo", host: "boxofficemojo.com", name: "Box Office Mojo", since: "2026-12-28",
     applies: (q) => matchBoxQuestion(q) != null,
@@ -34,12 +35,12 @@ export const STOPPED_SOURCES: readonly StoppedSource[] = [
   {
     id: "bank-of-canada", host: "bankofcanada.ca", name: "Bank of Canada", since: "2026-12-28",
     applies: (q) => matchBank(q)?.bank === "boc",
-    text: "The Bank of Canada's rate history is no longer read here: its terms page refused our check, so we could not confirm that automated reading is allowed.",
+    text: "The Bank of Canada's own site is no longer read here: its terms page refused our check, so we could not confirm that automated reading is allowed. Where its rate is shown, it comes from the Bank for International Settlements, whose table can be a week or two behind.",
   },
   {
     id: "bea", host: "bea.gov", name: "Bureau of Economic Analysis", since: "2026-12-28",
     applies: (q) => matchBeaQuestion(q) != null,
-    text: "Figures and release dates from the Bureau of Economic Analysis are no longer read here: the site they came from asks programs to stay out.",
+    text: "The Bureau of Economic Analysis's own site is no longer read here: it asks programs to stay out. Where its figures or release dates are shown, they come from the copy the St. Louis Fed publishes (FRED).",
   },
 ];
 

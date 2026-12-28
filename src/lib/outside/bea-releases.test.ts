@@ -1,10 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { beaReleasesReader, buildBeaRead, ENV, loadBeaTable, matchBeaQuestion, noteDate, parseBeaResponse, resetBeaForTests } from "./bea-releases.ts";
+import { buildBeaRead, matchBeaQuestion, noteDate, parseBeaResponse } from "./bea-releases.ts";
 import type { OutsideQuestion } from "./types.ts";
 
 const NOW = Date.UTC(2026, 11, 2, 15);
-const FAKE = "00000000-TEST-0000-0000-000000000000";
 
 const q = (title: string, outcomes: string[] = ["Yes", "No"], rules = ""): OutsideQuestion => ({
   venue: "kalshi",
@@ -86,58 +85,4 @@ test("PCE reads: month-on-month and year-on-year from the index", () => {
   const yoy = buildBeaRead({ topic: "pce", core: false, measure: "yoy" }, t, NOW)!;
   assert.equal(yoy.value, "+2.4% in October 2026, after +2.4% in September 2026");
   assert.ok(!/apps\.bea\.gov\/api/.test(yoy.url));
-});
-
-function withFetch(impl: (url: string) => Promise<Response>) {
-  const calls: string[] = [];
-  const orig = globalThis.fetch;
-  globalThis.fetch = (async (u: string | URL | Request) => {
-    const url = u instanceof Request ? u.url : String(u);
-    calls.push(url);
-    return impl(url);
-  }) as typeof fetch;
-  return { calls, restore: () => (globalThis.fetch = orig) };
-}
-
-test("no key: nothing, no request", async () => {
-  resetBeaForTests();
-  delete process.env[ENV];
-  const f = withFetch(async () => new Response("{}"));
-  try {
-    assert.deepEqual(await beaReleasesReader(q("US GDP growth in Q4 2026?"), NOW), []);
-    assert.equal(f.calls.length, 0);
-  } finally {
-    f.restore();
-  }
-});
-
-test("with a key: one cached request; key never in the read", async () => {
-  resetBeaForTests();
-  process.env[ENV] = FAKE;
-  const f = withFetch(async () => new Response(JSON.stringify(GDP), { status: 200 }));
-  try {
-    const a = await beaReleasesReader(q("US GDP growth in Q4 2026?"), NOW);
-    await beaReleasesReader(q("GDP above 2% in Q4?"), NOW + 1000);
-    assert.equal(f.calls.length, 1);
-    assert.match(f.calls[0], /TableName=T10101&Frequency=Q&Year=2025%2C2026/);
-    assert.equal(a.length, 1);
-    assert.ok(!JSON.stringify(a).includes(FAKE));
-  } finally {
-    f.restore();
-    delete process.env[ENV];
-  }
-});
-
-test("a 429 stops further requests", async () => {
-  resetBeaForTests();
-  process.env[ENV] = FAKE;
-  const f = withFetch(async () => new Response("", { status: 429 }));
-  try {
-    assert.equal(await loadBeaTable("T10101", NOW), null);
-    assert.equal(await loadBeaTable("T20804", NOW), null);
-    assert.equal(f.calls.length, 1);
-  } finally {
-    f.restore();
-    delete process.env[ENV];
-  }
 });

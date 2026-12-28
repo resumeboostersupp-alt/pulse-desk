@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildBankRead, changesSince, lastChange, matchBank, parseBoeCsv, parseEcbSeries, parseValet } from "./central-banks.ts";
+import { buildBankRead, changesSince, lastChange, matchBank, parseBoeCsv, parseEcbSeries } from "./central-banks.ts";
 import type { OutsideQuestion } from "./types.ts";
 
 const q = (over: Partial<OutsideQuestion>): OutsideQuestion => ({
@@ -14,19 +14,8 @@ const q = (over: Partial<OutsideQuestion>): OutsideQuestion => ({
   ...over,
 });
 
-// Trimmed from www.bankofcanada.ca/valet/observations/V39079,AVG.INTWO/json?start_date=..., 2026-12-01.
-const VALET = {
-  terms: { url: "https://www.bankofcanada.ca/terms/" },
-  seriesDetail: { "AVG.INTWO": { label: "Canadian Overnight Repo Rate Average (CORRA)" }, V39079: { label: "Target for the overnight rate (business daily)" } },
-  observations: [
-    { d: "2025-10-29", "AVG.INTWO": { v: "2.5200" }, V39079: { v: "2.50" } },
-    { d: "2025-10-30", "AVG.INTWO": { v: "2.2800" }, V39079: { v: "2.25" } },
-    { d: "2026-10-28", "AVG.INTWO": { v: "2.2700" }, V39079: { v: "2.25" } },
-    { d: "2026-10-29", "AVG.INTWO": { v: "2.5300" }, V39079: { v: "2.50" } },
-    { d: "2026-11-27", "AVG.INTWO": { v: "2.5400" } },
-    { d: "2026-11-30", "AVG.INTWO": { v: "2.5400" }, V39079: { v: "2.50" } },
-  ],
-};
+// The Bank of Canada's rate as kept from the BIS table (src21/canada.ts).
+const CANADA = { policy: [{ date: "2025-10-29", value: 2.5 }, { date: "2025-10-30", value: 2.25 }, { date: "2026-10-29", value: 2.5 }, { date: "2026-11-24", value: 2.5 }], overnight: [] };
 
 // Trimmed from data-api.ecb.europa.eu/service/data/FM/D.U2.EUR.4F.KR.DFR.LEV?format=jsondata&detail=dataonly.
 const ECB = {
@@ -43,17 +32,12 @@ const BOE = `DATE,IUDBEDR,IUDSOIA
 27 Nov 2026,4,3.9859
 30 Nov 2026,4,`;
 
-test("the three services parse", () => {
-  const boc = parseValet(VALET)!;
-  assert.equal(boc.policy.length, 5);
-  assert.deepEqual(boc.policy.at(-1), { date: "2026-11-30", value: 2.5 });
-  assert.equal(boc.overnight.length, 6);
+test("the two services parse", () => {
   // The ECB's daily series runs past today; future days are dropped.
   assert.deepEqual(parseEcbSeries(ECB, "2026-12-01"), [{ date: "2026-09-15", value: 2.25 }, { date: "2026-09-16", value: 2.5 }, { date: "2026-12-01", value: 2.5 }]);
   const boe = parseBoeCsv(BOE)!;
   assert.deepEqual(boe.policy.at(-1), { date: "2026-11-30", value: 4 });
   assert.deepEqual(boe.overnight.at(-1), { date: "2026-11-27", value: 3.9859 });
-  assert.equal(parseValet({ error: "not found" }), null);
   assert.equal(parseEcbSeries("<html>", "2026-12-01"), null);
   assert.equal(parseBoeCsv("<html><body>Error</body></html>"), null);
 });
@@ -89,15 +73,15 @@ test("bank matching is strict", () => {
   assert.equal(matchBank(q({ rules: "the European Central Bank's deposit facility rate" })), null);
 });
 
-test("the read is context only: rate, last change, overnight rate, and no chance", () => {
-  const read = buildBankRead({ match: { bank: "boc", ecbRate: "dfr" }, data: parseValet(VALET)!, now: Date.parse("2026-12-01T15:00:00Z") })!;
+test("the read is context only: rate, last change, how old the table can be, and no chance", () => {
+  const read = buildBankRead({ match: { bank: "boc", ecbRate: "dfr" }, data: CANADA, now: Date.parse("2026-12-01T15:00:00Z") })!;
   assert.equal(read.id, "central-bank-boc");
   assert.equal(read.value, "2.50%, last changed Oct 29, 2026");
   assert.match(read.detail, /up 25 basis points \(0\.25 percentage points\) from 2\.25%/);
   assert.match(read.detail, /changed 1 time in the past year/);
-  assert.match(read.detail, /CORRA/);
+  assert.match(read.detail, /BIS table, which is updated about weekly/);
   assert.match(read.detail, /background only/);
   assert.equal(read.chance, undefined);
   assert.equal(read.chanceFor, undefined);
-  assert.match(read.url, /^https:\/\/www\.bankofcanada\.ca\//);
+  assert.match(read.url, /^https:\/\/data\.bis\.org\//);
 });

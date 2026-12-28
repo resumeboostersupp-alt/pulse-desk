@@ -30,7 +30,8 @@ import { boeCurve, mpcAfter, pricedAfter, type Curve } from "./outside/ois-curve
 import { fetchPmms, type PmmsRow } from "./outside/mortgage-rates.ts";
 import { loadAaa, PAGE_URL as GAS_PAGE, type AaaNational } from "./outside/gas-prices.ts";
 import { fetchTsa, type Day } from "./outside/tsa.ts";
-import { nextFomcDecision, readReleaseCalendar, type FomcDecision } from "./outside/release-calendar.ts";
+import { nextFomcDecision, type FomcDecision } from "./outside/release-calendar.ts";
+import { readReleaseCalendar } from "./outside/release-calendar-read.ts";
 import { ENV as EIA_ENV, eiaStopStatus, loadEiaSeries, SERIES as EIA_SERIES, type EiaPoint, type EiaSeriesId } from "./outside/eia-energy.ts";
 import { envKey, isStopStatus } from "./outside/env-key.ts";
 import { ENV_ALIASES } from "./outside/env-alias.ts";

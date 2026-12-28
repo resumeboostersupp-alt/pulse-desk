@@ -43,7 +43,7 @@ import motorsportReader from "./motorsport.ts";
 import mmaReader from "./mma.ts";
 import readOisCurves from "./ois-curves.ts";
 import readWorldData from "./world-data.ts";
-import readReleaseCalendar from "./release-calendar.ts";
+import readReleaseCalendar from "./release-calendar-read.ts";
 import readEarningsCalendar from "./earnings-calendar.ts";
 import readPerps from "./perps.ts";
 import readEtfFlows from "./etf-flows.ts";

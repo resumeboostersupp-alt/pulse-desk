@@ -556,6 +556,8 @@ export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   "feed:algo6-air": 24,
   // algo8 (2026-12-28): run times every two hours; a day is the rule's floor.
   "feed:algo8-runs": 24,
+  // src21 (2026-12-28): BEA from FRED and Canada's rate from the BIS, every 12 hours; three days is five missed reads.
+  "feed:bea-fred": H72, "feed:bis-canada": H72,
   // etherscan1 (2026-12-20): gas and supply every 30 minutes, stablecoin mints every 3 hours (a day: the rule floor).
   "feed:s5-etherscan-chain": 24,
   "feed:s5-etherscan-stables": 24,

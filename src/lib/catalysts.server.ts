@@ -1,7 +1,7 @@
 // Upcoming catalysts: the collector step, the stores and the loaders (pure parts in catalysts.ts).
 //
 // WHO IS READ, AND WHEN. The collector step "catalysts" runs at most `budgetMs` (20 s) a pass:
-//   once a day (kv "catalysts-macro" older than 20 hours): BEA's release-dates file (apps.bea.gov), the Census
+//   once a day (kv "catalysts-macro" older than 20 hours): the Census
 //     economic-indicator calendar (www.census.gov), Treasury's announced auctions (api.fiscaldata.treasury.gov) - the
 //     hosts and requests outside/release-calendar.ts and outside/treasury-auctions.ts already make, one request each;
 //     www.fda.gov's advisory committee calendar JSON (one request; the FDA's own page reads it);

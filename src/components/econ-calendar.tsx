@@ -69,7 +69,7 @@ export function EconCalendar({ events }: { events: EconEvent[] | null }) {
           </span>
         </div>
         <p className="text-xs text-muted">
-          Dates from each agency's own schedule (Federal Reserve, BEA, Census Bureau) or the Labor Department's weekly rule. The Bureau of Labor Statistics' schedule page refuses this site's reader, so a CPI or jobs release shows only when a listed Kalshi market closes on it, at the market's close time. Markets are the Economy cards below (Kalshi; Polymarket's economic questions are not read on this tab).
+          Dates from each agency's own schedule (Federal Reserve, Census Bureau), from FRED's copy of BEA's dates, or the Labor Department's weekly rule. The Bureau of Labor Statistics' schedule page refuses this site's reader, so a CPI or jobs release shows only when a listed Kalshi market closes on it, at the market's close time. Markets are the Economy cards below (Kalshi; Polymarket's economic questions are not read on this tab).
         </p>
       </div>
       <div className="px-4 py-3">
