@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "Player props: role changes and last season's stats were tested, and neither passed",
+    changes: [
+      { kind: "fix", text: "The step that collects quotes for our big Props test no longer loses a six-hour turn when Kalshi asks us to wait a few minutes; it tries again after 30 minutes. Three of its last seven turns had been lost that way." },
+      { kind: "model", text: "We tested moving our Props chance when a player's depth-chart place or snap share changes. On past box scores the gain was too small to tell from chance, so nothing changes and it was not tried against prices." },
+      { kind: "model", text: "Adding last season's games to short player histories helped a little on 2024 box scores, but not enough to pass once every test we have run is counted. Our Props chance stays as it is." },
+      { kind: "data", text: "On two seasons of box scores our Props formula says slightly too much for players with few past games, not too little, so the shortfall seen on listed contracts is not a general fault of the formula." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "Accurate BUY ratings, round 3: holding longer and leaving funds out were tested, and the BUY still shows no skill",
     changes: [
       { kind: "model", text: "Tested on 2012 to 2026: holding the Signal card's BUY or STRONG BUY for 120 or 250 sessions on easily traded companies did not beat SPY clear of chance, even before costs, so no rating changes." },
