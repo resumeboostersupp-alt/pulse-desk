@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "Our algorithm records how old each weather forecast is, and its next tests are ready to judge",
+    changes: [
+      { kind: "model", text: "We checked whether a Weather chance made on the morning of the day would be better than the ones we make now. On past days it was, but too few days counted under our own rule, so nothing changes yet." },
+      { kind: "data", text: "Weather records can now note which forecast run each chance used and how old it was. This starts once the new reader is switched on." },
+      { kind: "fix", text: "The 2027 results of our Weather and Props test versions now have a judge, tested from start to finish on made-up data. Each result will be read once, on its day." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "How our stock BUYs have lost in the past, shown plainly beside them",
     changes: [
       { kind: "data", text: "A stock rated LEANS UP now says how that call has lost in the past, and how its record stands today: behind SPY after costs, by 0.26% in its test and 0.48% over every session since 2012." },
