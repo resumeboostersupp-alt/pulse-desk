@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "Our algorithm combines four weather signals and tests a better shape for player props",
+    changes: [
+      { kind: "model", text: "A new Weather test version uses four forecast signals together, including rain and wind. It did better on past readings and is now set up to be recorded in the background. The chances shown do not change." },
+      { kind: "model", text: "A new Props test version allows for quiet nights and rare big games. It did better on later box scores and is now recorded in the background. The chances shown do not change." },
+      { kind: "model", text: "Each night the engine now checks four stock lists for companies whose stored figures cannot be right, and names them." },
+      { kind: "model", text: "The engine now watches the ten fastest growers list too, and flags it if it stops writing." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "Revenue figures that cannot be right are no longer shown or ranked",
     changes: [
       { kind: "fix", text: "Some landlords, lenders and insurers were shown with only a small part of their sales. Where the figure cannot be right, the stock page now says \"not known\" and shows the sales on Nasdaq's company page, by name, when we have them." },
