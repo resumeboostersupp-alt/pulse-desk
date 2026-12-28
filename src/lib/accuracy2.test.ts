@@ -151,5 +151,5 @@ test("the store: memory always; kv only inside the database window, at most ever
 test("the board waits for no merge and keeps the market-hours refresh off the database", () => {
   const src = readFileSync(new URL("./market.functions.ts", import.meta.url), "utf8");
   assert.match(src, /void closes\.syncSessionPrevs\(readAt, \{ db: opts\.db !== false \}\)/, "not awaited: no answer waits on the database");
-  assert.match(src, /: WIDE_BOARD_ITEMS, \{ db: opts\.store !== false, origin: opts\.origin \}\)/, "store: false (the market-hours refresh) leaves the database alone");
+  assert.match(src, /: WIDE_BOARD_ITEMS, \{ db: opts\.store !== false, origin: opts\.origin, shared \}\)/, "store: false (the market-hours refresh) leaves the database alone");
 });

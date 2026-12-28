@@ -15,7 +15,7 @@ test("closed market (Sunday, and the Christmas holiday): returns at once, nothin
 test("the refresh's code path holds no database call and reads the board without its kv copy or its write", () => {
   const src = readFileSync(new URL("./warm-refresh.server.ts", import.meta.url), "utf8");
   assert.doesNotMatch(src, /getSql|@\/lib\/db|insert into|sql`/);
-  assert.match(src, /wideBoard\(null, \{ fast: true, store: false \}\)/);
+  assert.match(src, /wideBoard\(null, \{ fast: true, store: false, origin: opts\.origin \}\)/);
   // The one write it may start is behind the window check, and the store checks the window again (sessionPrevSyncDue).
   assert.match(src, /if \(rows\.length && tickWindowOpen\(new Date\(started\)\)\) \{\n\s+await .*syncSessionPrevs\(started, \{ db: true \}\)/);
   const market = readFileSync(new URL("./market.functions.ts", import.meta.url), "utf8");

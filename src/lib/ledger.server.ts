@@ -23,7 +23,7 @@ import { entryResults } from "@/lib/entry-results";
 import { crowdSettlement } from "@/lib/bets-guard";
 // scoredBoardQuotes is the board as it stood before it was widened on 2026-12-05: the prices stored and the entry and
 // exit levels written here cover the same markets as before.
-import { buildBoardRead, loadBtcPulse, scoredBoardQuotes } from "@/lib/market.functions";
+import { btcPulseNow, buildBoardRead, scoredBoardQuotes } from "@/lib/market.functions";
 import { loadNfl } from "@/lib/nfl.functions";
 import { FACTORS, topTenth } from "@/lib/factors";
 import { points, POSITIONS, type Line, type Pos } from "@/lib/nfl-model";
@@ -98,7 +98,8 @@ async function collectPrices(sql: Sql): Promise<string> {
 }
 
 async function collectBtc(sql: Sql): Promise<string> {
-  const pulse = await loadBtcPulse();
+  // src21-c: the page's card may share a copy a few seconds old; this record reads its own, exactly as it always has.
+  const pulse = await btcPulseNow();
   if (!pulse?.model) return "btc no model";
   const left = Math.round((Date.parse(pulse.settle) - Date.now()) / 1000);
   // Too close to the bell and the estimate is just the current price.

@@ -26,7 +26,19 @@ export const loadFxExtraView = createServerFn({ method: "POST" })
   .validator(items)
   .handler(async ({ data }): Promise<FxExtra | null> => {
     try {
-      return await (await import("@/lib/tab-extras.server")).loadFxExtra(data);
+      const [{ loadFxExtra }, shared] = await Promise.all([import("@/lib/tab-extras.server"), import("@/lib/src21/copies.server")]);
+      const origin = await shared.pageOrigin();
+      if (!origin) return await loadFxExtra(data);
+      // src21-c: each pair's closes from one read every five minutes for all the servers, each with its own read time.
+      const at = new Map<string, number>();
+      return await loadFxExtra(data, {
+        closesMany: async (feeds) => {
+          const got = await shared.sharedFxCloses(feeds, origin);
+          for (const [feed, t] of got.at) at.set(feed, t);
+          return got.closes;
+        },
+        closesAt: (feed) => at.get(feed),
+      });
     } catch {
       return null;
     }

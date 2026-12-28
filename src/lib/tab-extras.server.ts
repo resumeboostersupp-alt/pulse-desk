@@ -94,6 +94,8 @@ export type Deps = {
   now?: () => number;
   /** Many Yahoo symbols' year of closes in batched reads (the default when `closes` is not given). */
   closesMany?: (feeds: string[]) => Promise<Map<string, Close[]>>;
+  /** src21-c: when `closesMany` hands out a shared copy, the time that copy was really read, by symbol. */
+  closesAt?: (feed: string) => number | undefined;
   /** Currencies: what the source said when asked for each market's history (checkFxSources), by Yahoo symbol. */
   sourceChecks?: () => Promise<Record<string, SourceCheck>>;
   /** Many CFTC contract codes' weeks in one read (the default when `cot` is not given). */
@@ -166,13 +168,15 @@ const YAHOO_UA = "Mozilla/5.0 (compatible; PulseDesk/1.0)";
 
 const kept = new Map<string, { at: number; ttl: number; p: Promise<unknown> }>();
 /** One shared read per key while it is fresh. A failed or empty read is kept a minute only, so it is asked again soon. */
-function memo<T>(key: string, ttl: number, now: number, work: () => Promise<T>): Promise<{ value: T; at: number }> {
+function memo<T>(key: string, ttl: number, now: number, work: () => Promise<T>, readAt?: () => number | undefined): Promise<{ value: T; at: number }> {
   const k = kept.get(key);
   if (k && now - k.at < k.ttl) return k.p as Promise<{ value: T; at: number }>;
-  const p = work().then((value) => ({ value, at: now }));
+  const p = work().then((value) => ({ value, at: readAt?.() ?? now }));
   kept.set(key, { at: now, ttl, p });
   p.then(
     (r) => {
+      // A shared copy keeps its own read time, so it is never kept here past the age it may reach.
+      if (r.at < now) kept.set(key, { at: r.at, ttl, p });
       if (r.value == null || (Array.isArray(r.value) && r.value.length === 0)) kept.set(key, { at: now, ttl: Math.min(ttl, MIN), p });
     },
     () => kept.delete(key),
@@ -225,7 +229,7 @@ const realCloses = async (feed: string): Promise<Close[] | null> => {
 
 const CHART_AT_ONCE = 8;
 
-const realClosesMany = async (feeds: string[]): Promise<Map<string, Close[]>> => {
+export const realClosesMany = async (feeds: string[]): Promise<Map<string, Close[]>> => {
   const out = new Map<string, Close[]>();
   await pool(feeds, CHART_AT_ONCE, async (feed) => {
     const closes = await realCloses(feed);
@@ -355,14 +359,14 @@ async function pool<T, R>(list: T[], width: number, work: (x: T) => Promise<R>):
  * Fills the memory for every key not fresh in it with ONE batched read, then answers each key from the memory. A key
  * the batch did not return is kept as null for a minute, as a failed single read was.
  */
-async function memoMany<T>(prefix: string, keys: string[], ttl: number, now: number, work: (missing: string[]) => Promise<Map<string, T>>): Promise<Array<{ value: T | null; at: number }>> {
+async function memoMany<T>(prefix: string, keys: string[], ttl: number, now: number, work: (missing: string[]) => Promise<Map<string, T>>, readAt?: (key: string) => number | undefined): Promise<Array<{ value: T | null; at: number }>> {
   const missing = keys.filter((k) => {
     const hit = kept.get(prefix + k);
     return !(hit && now - hit.at < hit.ttl);
   });
   if (missing.length) {
     const batch = work(missing).catch(() => new Map<string, T>());
-    for (const k of missing) memo(prefix + k, ttl, now, async () => (await batch).get(k) ?? null);
+    for (const k of missing) memo(prefix + k, ttl, now, async () => (await batch).get(k) ?? null, readAt && (() => readAt(k)));
   }
   return Promise.all(keys.map((k) => (kept.get(prefix + k)!.p as Promise<{ value: T | null; at: number }>).catch(() => ({ value: null, at: now }))));
 }
@@ -413,7 +417,7 @@ async function section(items: BoardItem[], kind: "futures" | "fx", deps: Pick<De
   const [histories, , prints, rollLog] = await Promise.all([
     one
       ? pool(items, 4, (item) => memo(`closes:${item.feed}`, PRICE_MS, now, () => one(item.feed)).catch(() => ({ value: null, at: now })))
-      : memoMany<Close[]>("closes:", items.map((i) => i.feed), PRICE_MS, now, deps.closesMany ?? realClosesMany),
+      : memoMany<Close[]>("closes:", items.map((i) => i.feed), PRICE_MS, now, deps.closesMany ?? realClosesMany, deps.closesAt),
     oneCot
       ? pool(codes, 3, async (code) => {
           const r = await memo(`cot:${code}`, DAY_MS, now, () => oneCot(code, now)).catch(() => ({ value: [], at: now }));

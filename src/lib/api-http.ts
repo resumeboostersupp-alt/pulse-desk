@@ -94,10 +94,10 @@ export function rateLimited(key: string, now: number, perMin: number = RATE_PER_
 }
 
 /** The 429 for an outside caller past its allowance, or null. */
-export function limitOutside(request: Request, endpoint: string, now: number = Date.now()): Response | null {
+export function limitOutside(request: Request, endpoint: string, now: number = Date.now(), perMin: number = RATE_PER_MIN): Response | null {
   if (isOwnCaller(request)) return null;
-  const wait = rateLimited(`${endpoint}|${callerOf(request)}`, now);
-  return wait == null ? null : apiError(endpoint, 429, "rate_limited", `At most ${RATE_PER_MIN} requests a minute from one address to ${endpoint}; try again in ${wait} s.`, { "retry-after": String(wait) });
+  const wait = rateLimited(`${endpoint}|${callerOf(request)}`, now, perMin);
+  return wait == null ? null : apiError(endpoint, 429, "rate_limited", `At most ${perMin} requests a minute from one address to ${endpoint}; try again in ${wait} s.`, { "retry-after": String(wait) });
 }
 
 /** For tests: forget every bucket. */

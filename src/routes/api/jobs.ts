@@ -720,7 +720,7 @@ export const Route = createFileRoute("/api/jobs")({
           }
           if (params.get("warm") === "1") {
             const { warmRefresh } = await import("@/lib/warm-refresh.server");
-            return Response.json(await warmRefresh(Date.now(), { force: params.get("force") === "1" }), { headers: { "cache-control": "no-store" } });
+            return Response.json(await warmRefresh(Date.now(), { force: params.get("force") === "1", origin: new URL(request.url).origin }), { headers: { "cache-control": "no-store" } });
           }
           if (params.get("plan")) {
             const { laneSteps, STEP_PLAN, SHARED_HOSTS, LANE_ROLE, laneReach, hostOwner } = await import("@/lib/jobs/lanes");
