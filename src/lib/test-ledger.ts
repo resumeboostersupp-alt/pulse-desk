@@ -2531,6 +2531,8 @@ export const LEDGER: Record<string, LedgerSource> = {
   // buys12 (accurate BUY ratings, round 12, 2026-12-28): the best evidence we own, entered before its script.
   "2026-12-28-buys12-stock-idea-league-table": { file: "src/lib/buys12/ledger.ts", exportName: "buys12League", fields: ["registerId", "againstSpy"], name: "Descriptive: every judged stock and fund idea after costs, each pulled back for having been picked out of many tries", read: async () => (await import("./buys12/ledger.ts")).leagueLedger() },
   "2026-12-28-buys12-shown-calls-against-spy": { file: "src/lib/buys12/ledger.ts", exportName: "buys12Calls", fields: ["registerId", "rows"], name: "Descriptive: what each stock call the site shows has done against SPY after costs, and how sure that is", read: async () => (await import("./buys12/ledger.ts")).callsLedger() },
+  // algo9 (the learning engine, round 9 of 175, 2026-12-28): each entered before its script or code.
+  "2026-12-28-algo9-overnight-write-why-read": { file: null, exportName: null, fields: [], name: "Descriptive: why our overnight Weather write scored no better than the first, when a fresher forecast run gains on history (no pass or fail)", read: async () => ({ registerId: "2026-12-28-algo9-overnight-write-why-read", verdict: "descriptive record" as const, said: "Registered 2026-12-28 with its rules and expected answer before any figure was computed; rows already graded and public forecast files only, no price. It changes no chance." }) },
 };
 
 /** A models5 range history test: one part per horizon, each with the script's own verdict. */
