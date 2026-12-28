@@ -78,7 +78,7 @@ export async function runLaggards(sql: Sql, opts: { now?: Date; model?: G.Frozen
   // Written once the next session is stored, so every stock's close for the list day is in (a list is never rewritten);
   // only what was known on the list day goes in.
   if (stored <= day) return { ok: true, note: `the list of ${day} is written once the next session is stored` };
-  const { rows, got } = await listOf(sql, day, spyRows, laggardModel);
+  const { rows, got } = await listOf(sql, day, spyRows, laggardModel as G.Frozen);
   const due = new Date(Date.parse(`${sessionAfter(day, G.HORIZON)}T21:00:00Z`)).toISOString();
   if (!got) {
     await sql`insert into estimates (kind, subject, slot, due_at, quoted, detail, graded_at, outcome)
