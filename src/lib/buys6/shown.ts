@@ -180,3 +180,8 @@ export function emptyLine(days: StrictDays | null | undefined, day: string | nul
   // The session has BUYs, but none of them is on this list.
   return s.state === "some" ? `No stock on this list is a BUY at the ${days![0].day} close.` : s.line;
 }
+/** The words of a list its "Buys only" filter leaves empty, in the browser. `note`: why there are no readings, once known. */
+export function noBuysHere(read: { stock: StockState | null; note: string | null }): string {
+  if (!read.stock) return read.note ?? "The stock readings are still loading.";
+  return read.stock.state === "some" ? "No stock on this list is a BUY at this close." : read.stock.line;
+}
