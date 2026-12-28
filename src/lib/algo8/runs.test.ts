@@ -118,7 +118,7 @@ test("wired: the writer stores the run fields and no chance reads them; the rout
   assert.match(code("../ledger.server.ts"), /\.\.\.runFields\(runsKept, city\.inputs\?\.forecastAt, writeAt\)/);
   for (const f of ["../weather.functions.ts", "../props.functions.ts", "../algo5/weather-shadow.ts", "../algo6/wx-joint.ts"]) assert.doesNotMatch(code(f), /algo8/);
   const src = code("../../routes/api/jobs.ts");
-  for (const m of ['modeArg === "algo8-runs-dry"', 'modeArg === "algo8-looks"']) {
+  for (const m of ['modeArg === "algo8-runs-dry"', 'modeArg === "looks" || modeArg === "algo7-looks" || modeArg === "algo8-looks"']) {
     const at = src.indexOf(`if (${m}`);
     assert.ok(at > 0 && src.slice(at, at + 700).includes("tickWindowOpen(new Date())"), m);
   }
