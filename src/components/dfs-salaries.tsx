@@ -18,6 +18,7 @@ function trustLine(view: DfsView, sport: DfsSport): string {
   const v = view.verdicts.find((x) => x.sport === sport);
   if (!v || v.state === "running") return `Untested so far: the site checks DFF's projection against the salary alone after each DraftKings slate, and decides nothing until ${DFS_MIN_SLATES} slates are graded (${v?.counted ?? 0} graded so far). Until then treat it as DFF's opinion, not a tested number.`;
   if (v.state === "passed") return `Tested: over its first ${DFS_MIN_SLATES} graded ${SPORT_NAME[sport]} slates DFF's projection ranked actual DraftKings points better than the salary alone and missed by less. ${v.said}`;
+  if (v.state === "too few to tell") return `Not settled: ${v.said} Treat DFF's projection as its opinion, not a tested number.`;
   return `Tested and did not pass: over its first ${DFS_MIN_SLATES} graded ${SPORT_NAME[sport]} slates DFF's projection did not beat the salary alone on both measures. ${v.said}`;
 }
 

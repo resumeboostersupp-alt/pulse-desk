@@ -152,6 +152,8 @@ The shared design said DID NOT PASS at a last look with too few days. The basket
 
 No shown chance, version, or gate changes. Kept verdicts are new keys named `verdict-kept:<entry>`. Some running counts will drop a little where rows outside an entry's own terms no longer count (bet flags, value tests, buying windows). The looks route judges the three rules of section 2 that nothing called.
 
+The looks route used to answer nothing for a whole group when one entry's rows could not be read. Now that entry is named under `failed` and the others still answer.
+
 ## 6. After the deploy
 
 1. `GET /api/jobs?mode=looks&dry=1` answers ok and lists the eight new entries and the three uncalled ones, each with counts and no look.
