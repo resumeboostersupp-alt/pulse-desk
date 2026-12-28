@@ -1,0 +1,95 @@
+{
+ "registerId": "2026-12-28-algo17-drift-alarm-v2-own-chance",
+ "version": "drift-v2",
+ "at": "2026-12-28T20:03:54.534Z",
+ "bar": 17,
+ "families": [
+  {
+   "family": "Weather",
+   "state": "watching",
+   "days": 24,
+   "contracts": 978,
+   "watched": 9,
+   "thinDays": 1,
+   "waitingDay": "2026-12-25",
+   "lateRows": 0,
+   "newestDay": "2026-12-24",
+   "sum": 0,
+   "bar": 17,
+   "alarms": [],
+   "would": {
+    "newBuys": "as before",
+    "rangeTimes": 1
+   },
+   "words": null,
+   "firstDay": "2026-12-01",
+   "peak": 0,
+   "earlyDays": 14,
+   "earlyGap": 0.0246,
+   "daySwing": 0.0289,
+   "relatedDays": 0.1996,
+   "relatedDaysGiveOrTake": 0.2673,
+   "gapFirst15": 0.0271,
+   "gapWatched": 0.0152,
+   "addedBreak": {
+    "size": 0.0246,
+    "noticedAfterDays": null,
+    "peak": 0.2045
+   }
+  },
+  {
+   "family": "Props",
+   "state": "watching",
+   "days": 16,
+   "contracts": 3750,
+   "watched": 1,
+   "thinDays": 0,
+   "waitingDay": "2026-12-28",
+   "lateRows": 0,
+   "newestDay": "2026-12-27",
+   "sum": 0,
+   "bar": 17,
+   "alarms": [],
+   "would": {
+    "newBuys": "as before",
+    "rangeTimes": 1
+   },
+   "words": null,
+   "firstDay": "2026-12-01",
+   "peak": 0,
+   "earlyDays": 9,
+   "earlyGap": 0.0056,
+   "daySwing": 0.0176,
+   "relatedDays": -0.4112,
+   "relatedDaysGiveOrTake": 0.3333,
+   "gapFirst15": 0.0129,
+   "gapWatched": 0.0178,
+   "addedBreak": {
+    "size": 0.0056,
+    "noticedAfterDays": null,
+    "peak": 0.2764
+   }
+  },
+  {
+   "family": "Climate",
+   "state": "too few days",
+   "days": 0,
+   "contracts": 0,
+   "watched": 0,
+   "thinDays": 2,
+   "waitingDay": null,
+   "lateRows": 0,
+   "newestDay": null,
+   "sum": 0,
+   "bar": 17,
+   "alarms": [],
+   "would": {
+    "newBuys": "as before",
+    "rangeTimes": 1
+   },
+   "words": null,
+   "firstDay": null,
+   "peak": 0
+  }
+ ]
+}
