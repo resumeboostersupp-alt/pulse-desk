@@ -27,6 +27,7 @@ import { badRunDays } from "./marketstack.ts";
 import { SPIKE, spikeDaysOut } from "./formulas2/spikes.ts";
 import { previousSession } from "./nyse-calendar.ts";
 import { tagReason } from "./sig1/reason-parts.ts";
+import { NOT_CHECKED, isMiss, type StrictDays } from "./buys6/shown.ts";
 
 // ------------------------------------------------------------------ the stored pack of closes
 
@@ -584,6 +585,29 @@ export const ORDER_SQL: Record<SortId, string> = {
  * The WHERE clause and its parameters for a query. `today` is the last closed session; `weekFrom` the session four
  * before it (so "this week" is the last five sessions). Kind "" means stocks and ADRs.
  */
+/**
+ * buys6: screener_rows as the pages draw it, named screener_rows so whereOf and ORDER_SQL read the shown code. A stock
+ * or ADR is a BUY only when the session's stored answer names it, a missed BUY carries its miss code and a watched
+ * stock's rank (shownCode in buys6/shown.ts; shown.server.test.ts compares the two on the same rows). `from`: the first
+ * free parameter. No new read per row: the names and misses come in as two parameters.
+ */
+export function shownRowsSql(days: StrictDays, from: number, columns: readonly string[]): { sql: string; params: unknown[] } {
+  const names: Record<string, 1> = {}, missed: Record<string, number> = {};
+  for (const d of days) {
+    for (const x of d.names) names[`${d.day}|${x[0]}`] = 1;
+    for (const [s, c] of Object.entries(d.missed)) missed[`${d.day}|${s}`] = c;
+  }
+  const key = "(r.day::text || '|' || r.symbol)";
+  const stock = "coalesce(r.kind, 'stock') in ('stock', 'adr')";
+  const code = `case when r.verdict is null or not (${stock}) then r.verdict when r.day is not null and $${from}::jsonb ? ${key} then 2 when r.verdict in (1, 2) then coalesce(($${from + 1}::jsonb ->> ${key})::int, ${NOT_CHECKED}) else r.verdict end`;
+  return {
+    sql: `(select x.*, x.shown_verdict as verdict, case when x.shown_verdict <= -11 then 'watch' when x.shown_verdict = 2 then 'buy' else x.raw_reading end as reading,
+      case when x.shown_verdict <= -11 then 2 + (x.raw_rank - trunc(x.raw_rank)) / 10 when x.shown_verdict = 2 then greatest(x.raw_rank, 5) else x.raw_rank end as rank
+      from (select ${columns.filter((c) => c !== "verdict" && c !== "reading" && c !== "rank").map((c) => `r.${c}`).join(", ")}, r.reading as raw_reading, r.rank as raw_rank, ${code} as shown_verdict from screener_rows r) x) as screener_rows`,
+    params: [names, missed].map((x) => JSON.stringify(x)),
+  };
+}
+
 export function whereOf(q: EveryQuery, today: string, weekFrom: string): { sql: string; params: unknown[] } {
   const where: string[] = [];
   const params: unknown[] = [];
@@ -693,7 +717,7 @@ export function readingText(r: { verdict: number | null; reason: string | null; 
   if (r.verdict === 1 || r.verdict === 2) return `${verdictWord("stocks-wide", true)}${r.verdict === 2 ? " (strong)" : ""}: ${r.reason ?? "the Signal card reads a buy for this close (open the stock for its reasons)."}`;
   if (r.verdict != null) {
     const w = words[r.verdict] ?? "";
-    return `NOT A BUY: ${r.reason ?? (w ? `${w.charAt(0).toUpperCase()}${w.slice(1)}.` : "")}`.trim();
+    return `NOT A BUY: ${(isMiss(r.verdict) ? null : r.reason) ?? (w ? `${w.charAt(0).toUpperCase()}${w.slice(1)}.` : "")}`.trim();
   }
   return `not read: ${r.why ?? "no reading for this close."}`;
 }
@@ -727,7 +751,9 @@ export function topReasons(r: { verdict: number | null; reason: string | null; w
   // "Uptrend (price above its 50- and 200-day averages), MACD above its signal, RSI 55, and stronger than SPY over 3 months"
   const body = text.replace(/^Not lined up for a buy or sell reading, but: /, "");
   const parts = body ? body.split(/;\s*|,\s*(?:and\s+)?(?![^()]*\))/).map((x) => x.trim()).filter(Boolean) : [];
-  if (!parts.length && words[r.verdict]) parts.push(words[r.verdict]);
+  // buys6: a stock the older rule reads up and the stricter one does not says first what it misses.
+  const missed = isMiss(r.verdict) ? words[r.verdict] ?? null : null;
+  if (!parts.length && !missed && words[r.verdict]) parts.push(words[r.verdict]);
   // The RSI level is the least telling of a BUY or SELL's four conditions, so it comes last.
   parts.sort((x, y) => Number(/^RSI \d/.test(x)) - Number(/^RSI \d/.test(y)));
   const extra: string[] = [];
@@ -736,7 +762,7 @@ export function topReasons(r: { verdict: number | null; reason: string | null; w
   if ((r.relVol ?? 0) >= UNUSUAL_VOLUME) extra.push(`volume ${r.relVol!.toFixed(1)}× usual`);
   const cap = (x: string) => `${x.charAt(0).toUpperCase()}${x.slice(1)}`;
   // sig1: each indicator part carries its own tested result (trend, MACD and RSI each: no edge alone).
-  return [...parts, ...extra].slice(0, 3).map(cap).map(tagReason);
+  return [...(missed ? [cap(missed)] : []), ...[...parts, ...extra].map(cap).map(tagReason)].slice(0, 3);
 }
 
 // ------------------------------------------------------------------ the page's screens and address (screener3)

@@ -194,7 +194,6 @@ import { Hazards } from "@/components/hazards";
 import { RatesExtra } from "@/components/rates-extra";
 import { MarketWide } from "@/components/market-wide";
 import { ActivityIndex } from "@/components/activity-index";
-import { verdictWord } from "@/lib/rating-words";
 import { CryptoDerivatives } from "@/components/crypto-derivatives";
 import { BitcoinNetwork } from "@/components/bitcoin-network";
 import { PolymarketHistory } from "@/components/polymarket-history";
@@ -4799,7 +4798,7 @@ function Screener({ result, onOpen, onOpenAny, breakout, failed = false, frame }
         <h1 className="mt-1 text-2xl font-semibold">Every US stock and fund the site holds a price for</h1>
         <p className="mt-2 min-h-[6.25rem] max-w-5xl text-sm sm:min-h-[2.5rem]" data-every-counts>
           {every?.rows
-            ? `${every.rows.toLocaleString("en-US")} stocks and funds · ${every.today.toLocaleString("en-US")} priced at the ${every.day} close · ${every.measuredToday.toLocaleString("en-US")} measured · ${every.readToday.toLocaleString("en-US")} with a BUY / NOT A BUY reading, ${every.buyToday.toLocaleString("en-US")} ${verdictWord("stocks-wide", true)}${every.thinBuyToday ? ` (${every.thinBuyToday.toLocaleString("en-US")} of them trade under $1M a day and are shown muted)` : ""}. Not advice.`
+            ? `${every.rows.toLocaleString("en-US")} stocks and funds · ${every.today.toLocaleString("en-US")} priced at the ${every.day} close · ${every.measuredToday.toLocaleString("en-US")} measured · ${every.readToday.toLocaleString("en-US")} with a BUY / NOT A BUY reading. Not advice.`
             : "The counts are being read from the store."}
         </p>
         <Fold summary="What is counted, and why some have no reading" className="mt-2" lazy>

@@ -18,11 +18,7 @@ import { useCatalystIndex } from "@/components/catalysts";
 import { recordOfLite } from "@/lib/catalysts";
 import { newYorkNow } from "@/lib/nyse-calendar";
 import { reportSoon } from "@/lib/report-soon";
-import { learn8Bases } from "@/lib/learn/learn8-arms";
-import { ruleHistoryShort } from "@/lib/learn/learn8-words";
-
-/** ratings3: the indicator rule's past record beside any stock's (learn8's stored run). */
-const RULE_PAST = ruleHistoryShort(learn8Bases);
+import { OTHERS_LINE, PAST_LINE, RULE_LINE } from "@/lib/buys6/shown";
 
 type Kind = "equity" | "crypto" | "fx" | "futures";
 type Starred = { id: string; symbol: string; name: string; kind: Kind };
@@ -86,7 +82,7 @@ function askWide(symbols: readonly string[]) {
  * Symbol -> reading for the list columns: stocks from the view's map, coins and futures from their stored copy, and
  * (tabs10) with `symbols`, each listed stock the view does not read from its Screener row.
  */
-export function useSignalCells(symbols?: readonly string[]): { cells: ReadonlyMap<string, SignalCell>; day: string | null; note: string | null; notRead: ReadonlyMap<string, string> } {
+export function useSignalCells(symbols?: readonly string[]): { cells: ReadonlyMap<string, SignalCell>; day: string | null; note: string | null; notRead: ReadonlyMap<string, string>; /** buys6: the stricter rule's note for stock lists. */ strictNote: string | null } {
   const got = useSignalsToday();
   const [wideVer, setWideVer] = useState(0);
   useEffect(() => {
@@ -100,7 +96,7 @@ export function useSignalCells(symbols?: readonly string[]): { cells: ReadonlyMa
     const v = got?.view;
     // tabs9: a coin the rule could not read carries why (too few daily closes, its exchange did not answer, ...).
     const notRead = new Map(Object.entries(v?.assets?.notRead ?? {}));
-    if (!v) return { cells, day: null, note: got?.unavailable ?? (got ? "No stored readings yet: the site writes them after each trading day's close is stored." : null), notRead };
+    if (!v) return { cells, day: null, note: got?.unavailable ?? (got ? "No stored readings yet: the site writes them after each trading day's close is stored." : null), notRead, strictNote: null };
     const why = new Map(v.top.map((x) => [x.s, x.why]));
     const reason = new Map(v.top.map((x) => [x.s, x.reason]));
     for (const [s, [r, rank, code]] of Object.entries(v.all)) {
@@ -112,7 +108,7 @@ export function useSignalCells(symbols?: readonly string[]): { cells: ReadonlyMa
       cells.set(a.s, { reading: a.r, rank: verdictRank(c, a.r, a.score) ?? 0, why: a.why, day: a.day, code: c, reason: a.reason || REASON_WORDS[c] || "" });
     }
     // tabs8: micro and mini futures carry their full-size contract's reading (same settlement price), labelled.
-    return { cells: withSameContracts(cells), day: v.day, note: null, notRead };
+    return { cells: withSameContracts(cells), day: v.day, note: null, notRead, strictNote: v.strictNote };
   }, [got]);
   useEffect(() => {
     // Asked once the view is in, for the listed stocks it does not read.
@@ -233,7 +229,7 @@ function SignalsTodayHolder({ starred }: { starred: number }) {
           </div>
         </div>
         <p className="mt-2 text-[11px] text-muted">
-          Stocks: the count read on the last stored day (how many buy, watch, no signal and sell), from the stored daily closes. Coins and futures: the count read that day, from the daily charts the breakout check reads. BUY means the indicator rule reads Buy, or a rule whose test passed picked it, and no Sell disagrees. Strong BUYs come first. The indicator rule's live record is not judged yet (register 2026-12-14-signals1-indicator-rule-forward){RULE_PAST ? `; ${RULE_PAST}` : ""}. These are readings, not orders.
+          Stocks: the count read on the last stored day (how many buy, watch, no signal and sell), from the stored daily closes. Coins and futures: the count read that day, from the daily charts the breakout check reads. {RULE_LINE} {PAST_LINE} {OTHERS_LINE} These are readings, not orders.
         </p>
       </div>
     </div>
@@ -310,13 +306,13 @@ export function SignalsToday({ watch, onOpen }: { watch: readonly Starred[]; onO
             <div className="min-w-0">
               <h3 className="text-sm font-semibold">Today&apos;s {verdictWord("stocks-indicator", true)} calls, strongest first</h3>
               {/* uiux9 item 5 (Today on a phone, 11,000+ px): the first five calls, then "Show all 12 calls"; a computer shows all. */}
-              {rows.strongest.length ? <PhoneList first={CALLS_PHONE_FIRST} total={rows.strongest.length} noun="calls" className={rows.starred.length ? "divide-y divide-border" : CALLS_TWO_COLUMNS}>{rows.strongest.map(item)}</PhoneList> : <p className="mt-1 text-xs text-muted">No {verdictWord("stocks-indicator", true)} call on the last stored trading day.</p>}
+              {rows.strongest.length ? <PhoneList first={CALLS_PHONE_FIRST} total={rows.strongest.length} noun="calls" className={rows.starred.length ? "divide-y divide-border" : CALLS_TWO_COLUMNS}>{rows.strongest.map(item)}</PhoneList> : <p className="mt-1 text-xs text-muted">No {verdictWord("stocks-indicator", true)} call on the last stored trading day. The line below says why.</p>}
             </div>
           </div>
           <p className="mt-2 text-[11px] text-muted">
             <SessionAsOf day={v.day} className="mr-1" />
             Stocks: {v.read.toLocaleString("en-US")} read on {v.day} ({v.counts.buy.toLocaleString("en-US")} buy, {v.counts.watch.toLocaleString("en-US")} watch, {v.counts.none.toLocaleString("en-US")} no signal, {v.counts.sell.toLocaleString("en-US")} sell), from {v.source}.
-            {v.assets ? ` Coins and futures: ${v.assets.rows.length} read on ${v.assets.day}, from the daily charts the breakout check reads.` : " Coins and futures: no stored readings yet."} BUY means the indicator rule reads Buy, or a rule whose test passed picked it, and no Sell disagrees. Strong BUYs come first. The indicator rule's live record is not judged yet (register 2026-12-14-signals1-indicator-rule-forward){RULE_PAST ? `; ${RULE_PAST}` : ""}. These are readings, not orders.
+            {v.assets ? ` Coins and futures: ${v.assets.rows.length} read on ${v.assets.day}, from the daily charts the breakout check reads.` : " Coins and futures: no stored readings yet."} <span data-strict-note="">{v.strictNote}</span> {OTHERS_LINE} These are readings, not orders.
           </p>
         </>
       )}

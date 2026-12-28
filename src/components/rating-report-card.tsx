@@ -62,7 +62,7 @@ export function RatingReportCard({ group, venue }: { group?: Group; venue?: "kal
       <p className="text-xs text-muted">
         {bets
           ? "Each kind of BUY YES / BUY NO the board writes down before the market settles, graded at settlement after fees: how many, how often the side won against the chance its price implied, the mean result a share and its t (clustered by close day), and the price paid against how often it won. Under 100 graded or 20 close days a kind says too few graded yet and gives the count."
-          : "Only each rating's own forward record counts here: calls written down before the outcome and graded later after costs. Nothing from a history test. Until a rating has its registered minimum graded, it says too few graded yet and gives the count."}
+          : "Only each rating's own forward record counts here: calls written down before the outcome and graded later after costs. Nothing from a history test. Until a rating has its registered minimum graded, it says too few graded yet and gives the count. The Signal card, Every stock, Opportunities and Best buys rows grade the older, looser stock rule, as registered; the pages now call fewer stocks a BUY."}
       </p>
       {!got ? (
         <p className={`text-sm text-muted ${bets ? "min-h-[calc(var(--card-rows)*7rem)] sm:min-h-[calc(var(--card-rows)*3.75rem)]" : "min-h-[calc(var(--card-rows)*6.5rem)] sm:min-h-[calc(var(--card-rows)*5rem)]"}`} style={{ "--card-rows": held } as CSSProperties} data-card-held={held}>Reading the report card…</p>

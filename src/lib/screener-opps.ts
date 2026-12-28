@@ -37,7 +37,7 @@ export type Opp = OppInput & { evidence: number; parts: Part[]; tradable: boolea
 export const PART_TEXT: Record<Part, { label: string; status: string }> = {
   // ratings4: the words and the record come from rating-evidence.ts, so a chip never says plain BUY for an unproven rating.
   rule: { label: `${ratingEvidence("stocks-indicator", "buy").word} reading`, status: ratingEvidence("stocks-indicator", "buy").line },
-  value: { label: `Undervalued ${ratingEvidence("stocks-value", "buy").word}`, status: ratingEvidence("stocks-value", "buy").line },
+  value: { label: "Undervalued value check", status: ratingEvidence("stocks-value", "buy").line },
   insiders: { label: `${INSIDER_CLUSTER}+ insiders bought (90 days)`, status: "not tested on this site" },
   laggard: { label: "On the likely-laggard list", status: "led its history test but did not pass it; live record running (2026-12-20-learn2-laggard-forward)" },
 };

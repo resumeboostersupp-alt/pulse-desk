@@ -261,14 +261,14 @@ export const STARRED_N = 12;
 const closeText = (x: number) => x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: x < 10 ? 4 : 2 });
 
 export function starredChanges(rows: readonly StarredRow[], pair: SlotPair, starred: number): ChangeGroup {
-  const base = { id: "starred" as const, title: "Your starred markets", standing: "The reading is the indicator rule's own, which has not passed a live test; closes are the site's stored daily closes.", testId: "2026-12-14-signals1-indicator-rule-forward", tab: "today" as Tab, span: pair.prev && pair.now && pair.prev !== pair.now ? `${pair.prev} to ${pair.now}` : null };
+  const base = { id: "starred" as const, title: "Your starred markets", standing: "The reading is the one the pages show (stocks by the stricter rule), not a proven edge; closes are the site's stored daily closes.", testId: "2026-12-14-signals1-indicator-rule-forward", tab: "today" as Tab, span: pair.prev && pair.now && pair.prev !== pair.now ? `${pair.prev} to ${pair.now}` : null };
   if (!starred) return { ...base, total: 0, items: [], empty: "Star a market (the ☆ on its page) to see how it moved between your looks." };
   const found = rows.flatMap((r) => {
     const move = r.close != null && r.wasClose != null && r.wasClose > 0 && r.closeDay !== r.wasDay ? r.close / r.wasClose - 1 : null;
-    const turned = r.wasReading != null && r.wasReading !== r.reading;
+    const turned = r.wasReading != null && r.wasReading !== r.reading && r.reading !== "not checked yet";
     if (move == null && !turned) return [];
     const parts = [
-      turned ? `Reading now "${r.reading}", was "${r.wasReading}"` : `Reading still "${r.reading}"`,
+      turned ? `Reading now "${r.reading}", was "${r.wasReading}"` : r.wasReading === r.reading ? `Reading still "${r.reading}"` : `Reading "${r.reading}"`,
       move != null ? `closed ${closeText(r.wasClose!)} on ${r.wasDay}, ${closeText(r.close!)} on ${r.closeDay} (${pct(move)})` : null,
     ].filter(Boolean);
     return [{ size: (turned ? 10 : 0) + Math.abs(move ?? 0), item: { key: r.symbol, title: r.title, text: `${parts.join("; ")}.`, link: { symbol: r.symbol }, tone: (move == null || move === 0 ? "muted" : move > 0 ? "up" : "down") as ChangeItem["tone"] } }];

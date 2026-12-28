@@ -57,7 +57,9 @@ const BET_RECORD: Record<BetKind, { registerId: string; what: string }> = {
 function betCard(venue: "kalshi" | "polymarket", kind: BetKind): CardDef {
   const pair = BET_PAIR_KINDS.has(kind);
   return {
-    id: `bets-${venue}-${kind}`, group: "Bets", name: `${venue === "kalshi" ? "Kalshi" : "Polymarket"} BUY YES / BUY NO: ${BET_RECORD[kind].what}`,
+    id: `bets-${venue}-${kind}`, group: "Bets",
+    // buys6 (owner 2026-12-28): history at this price is never shown as a BUY; its record keeps being written and graded.
+    name: kind === "history" ? `${venue === "kalshi" ? "Kalshi" : "Polymarket"}, history at this price: kept for the record, not shown as a BUY` : `${venue === "kalshi" ? "Kalshi" : "Polymarket"} BUY YES / BUY NO: ${BET_RECORD[kind].what}`,
     side: "buy", registerId: BET_RECORD[kind].registerId, horizon: "until the market settles", benchmark: pair ? "the dollar a pair pays back" : "the price paid (its implied chance)",
     hitMeans: pair ? "the pair paid back more than it cost" : "the side bought won",
     min: { sessions: 20, names: 100, unit: "close days" }, lag: "clustered", showsChance: !pair,
@@ -239,6 +241,6 @@ export function betBoardWords(r: Pick<CardRow, "id" | "verdict">): string {
   const yes = ratingWords(venue, "yes", { verdict });
   const no = ratingWords(venue, "no", { verdict });
   const said = yes.proven ? `${yes.word} / ${no.word}` : `${yes.word} / ${no.word} · ${yes.note}`;
-  if (kind === "history") return `On the boards: NO BET since 2026-12-20 (a history BUY would show only in an hours band the v2 backtest passed, and it passed none on 2026-12-21); still written to this record as ${said}.`;
+  if (kind === "history") return "On the boards: NO BET since 2026-12-20. The record keeps grading what the rule would have called.";
   return `On the boards: ${said}${yes.proven ? "" : ` (${verdict === "running" ? "its record is still running" : `its record: ${verdict}`})`}.`;
 }

@@ -15,12 +15,14 @@ import { SPIKE_FREE_SQL, SPIKE_OK_WITH } from "./formulas2/spikes.ts";
 import { jumpWhy, newestJump } from "./ratings4/newest-jump.ts";
 import { gunzipSync, gzipSync } from "node:zlib";
 import type { Sql } from "./db.ts";
+import { readStrictDays } from "./buys6/shown.server.ts";
+import { strictNote, strictOn, type StrictDays } from "./buys6/shown.ts";
 import { isPlaceholderClose, PLACEHOLDER_NOTE } from "./universe-wide.ts";
 import { lastClosedSession, previousSession, sessionsBetween } from "./nyse-calendar.ts";
 import { prevNoteText } from "./prev-close.ts";
 import type { DayBar, Reading, VerdictCode } from "./signals/asset-signal.ts";
 import {
-  noZText, LEFT_OUT_TEXT, MOVE_AS_OF_SLACK, movesText, sessionMoves, LONG_RANGE, ORDER_SQL, RANGE52_SPAN_DAYS, readingText, SHORT_RANGE, addDay, bandOf, cleanEveryQuery, dollarVolume, exchangeOf, kindOf, leftOutReason, liquidityRead, measurePack, mergePack, normaliseSymbol, parseSparkSeries, shownRank, whereOf, withNewestRead, whyText, gapText,
+  noZText, LEFT_OUT_TEXT, MOVE_AS_OF_SLACK, movesText, sessionMoves, LONG_RANGE, ORDER_SQL, RANGE52_SPAN_DAYS, readingText, shownRowsSql, SHORT_RANGE, addDay, bandOf, cleanEveryQuery, dollarVolume, exchangeOf, kindOf, leftOutReason, liquidityRead, measurePack, mergePack, normaliseSymbol, parseSparkSeries, shownRank, whereOf, withNewestRead, whyText, gapText,
   type Band, type EveryQuery, type ExchangeId, type Kind, type LeftOut, type Liquidity, type Pack,
 } from "./screener-every.ts";
 import { OUTSIDE_RECORD_NOTE, outsideRecord, sectorOfSic } from "./screener-scan.ts";
@@ -748,9 +750,11 @@ export async function buildScreenerRows(sql: Sql, opts: { until: number; deps?: 
     s.counts = await everyCounts(sql, ctx.last, { mainScan: ctx.scan, now: now() });
     // screener4 S4: the session's BUYs, kept a session each, for "New BUY today" and "BUY dropped today".
     await (await import("./screener-scan.server.ts")).recordBuyDay(sql, ctx.last).catch(() => 0);
+    // buys6: the session's shown stock BUYs (display only), worked out once a lap for every page.
+    const strictTail = await (await import("./buys6/shown.server.ts")).writeStrictDay(sql, ctx.last, now()).catch((e) => `; stricter BUYs not worked out: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"}`);
     const c = s.counts;
     tail = `; lap done: ${c.rows.toLocaleString("en-US")} US listings with a price (${c.today.toLocaleString("en-US")} closed ${ctx.last}, ${c.measuredToday.toLocaleString("en-US")} measured, ${c.readToday.toLocaleString("en-US")} with a BUY / NOT A BUY reading, ${c.buyToday} BUY of which ${c.thinBuyToday} thinly traded)${gone.length ? `; ${gone.length} rows without a close removed` : ""}`;
-    tail += reconNote;
+    tail += reconNote + strictTail;
     tail += await writeForward(sql, ctx.last, now()).catch((e) => `; forward record not written: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"}`);
     tail += await (await import("./screener-opps.server.ts")).writeOpps(sql, ctx.last, now()).catch((e) => `; opportunities record not written: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"}`);
     // screener4 BEST: the Best buys report card (register 2026-12-21-screener4-best-buys-forward), once a session.
@@ -1041,7 +1045,14 @@ export function pageRow(r: Record<string, unknown>, last: string): EveryRow {
 }
 export type EveryPage = { rows: EveryRow[]; total: number; page: number; pages: number; pageSize: number; query: EveryQuery; last: string; weekFrom: string; counts: EveryCounts | null; lapDoneAt: string | null; everySessions: number | null;
   /** screener3: the BUY readings' forward record in one line (kv screener2-wide-record, kept by /api/jobs?screener=grade). */
-  record: string | null };
+  record: string | null;
+  /** buys6: the session's shown stock BUYs and what the list says about them once; other listings keep the older rule. */
+  strict: { buys: number; older: number; other: number; note: string } };
+
+const strictCounts = (days: StrictDays, last: string): EveryPage["strict"] => {
+  const d = strictOn(days, last);
+  return { buys: d?.names.length ?? 0, older: d ? d.names.length + Object.keys(d.missed).length : 0, other: d?.other.length ?? 0, note: strictNote(days, last) };
+};
 
 export async function everyStockPage(sql: Sql, input: Partial<Record<keyof EveryQuery, unknown>> | null | undefined, now: number = Date.now()): Promise<EveryPage> {
   const q = cleanEveryQuery(input);
@@ -1050,19 +1061,23 @@ export async function everyStockPage(sql: Sql, input: Partial<Record<keyof Every
   const [state, rec] = await Promise.all([readEveryState(sql), kvGet<import("./screener-forward.ts").LiveRecord>(sql, "screener2-wide-record")]);
   const { recordLine } = await import("./screener-forward.ts");
   const w = whereOf(q, last, week);
-  const [{ n }] = await sql.query<{ n: number }>(`select count(*)::int as n from screener_rows ${w.sql}`, w.params);
+  // buys6: the rows as the pages draw them (the stricter stock BUY); the stored rows keep the indicator rule's codes.
+  const days = await readStrictDays(sql);
+  const shown = shownRowsSql(days, w.params.length + 1, COLS);
+  const args = [...w.params, ...shown.params];
+  const [{ n }] = await sql.query<{ n: number }>(`select count(*)::int as n from ${shown.sql} ${w.sql}`, args);
   const total = Number(n);
   const pages = Math.max(1, Math.ceil(total / q.pageSize));
   const page = Math.min(q.page, pages);
   const rows = await sql.query<Record<string, unknown>>(
     // tabs10: a searched symbol's own row comes first (a list's "screener" link asks for it by symbol).
-    `select ${SELECT_SQL} from screener_rows ${w.sql} order by ${q.q ? `(symbol = $${w.params.length + 1}) desc, ` : ""}${ORDER_SQL[q.sort]} limit ${q.pageSize} offset ${(page - 1) * q.pageSize}`,
-    q.q ? [...w.params, q.q.toUpperCase()] : w.params,
+    `select ${SELECT_SQL} from ${shown.sql} ${w.sql} order by ${q.q ? `(symbol = $${args.length + 1}) desc, ` : ""}${ORDER_SQL[q.sort]} limit ${q.pageSize} offset ${(page - 1) * q.pageSize}`,
+    q.q ? [...args, q.q.toUpperCase()] : args,
   );
   return {
     rows: rows.map((r) => pageRow(r, last)),
     total, page, pages, pageSize: q.pageSize, query: q, last, weekFrom: week, counts: state.counts, lapDoneAt: state.lapDoneAt, everySessions: state.everySessions,
-    record: recordLine(rec),
+    record: recordLine(rec), strict: strictCounts(days, last),
   };
 }
 
@@ -1135,8 +1150,10 @@ export async function everyStockCsv(sql: Sql, input: Partial<Record<keyof EveryQ
   const q = cleanEveryQuery(input);
   const last = lastClosedSession(now, 15);
   const w = whereOf(q, last, weekFrom(last));
-  const [{ n }] = await sql.query<{ n: number }>(`select count(*)::int as n from screener_rows ${w.sql}`, w.params);
-  const rows = (await sql.query<Record<string, unknown>>(`select ${SELECT_SQL} from screener_rows ${w.sql} order by ${ORDER_SQL[q.sort]} limit ${CSV_MAX}`, w.params)).map((r) => pageRow(r, last));
+  const shown = shownRowsSql(await readStrictDays(sql), w.params.length + 1, COLS);
+  const args = [...w.params, ...shown.params];
+  const [{ n }] = await sql.query<{ n: number }>(`select count(*)::int as n from ${shown.sql} ${w.sql}`, args);
+  const rows = (await sql.query<Record<string, unknown>>(`select ${SELECT_SQL} from ${shown.sql} ${w.sql} order by ${ORDER_SQL[q.sort]} limit ${CSV_MAX}`, args)).map((r) => pageRow(r, last));
   const { REASON_WORDS } = await import("./signals/asset-signal.ts");
   const lines = [CSV_HEAD.join(",")];
   for (const r of rows) {

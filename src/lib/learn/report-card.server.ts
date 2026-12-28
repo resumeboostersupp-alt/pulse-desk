@@ -245,5 +245,8 @@ export async function runReportCard(sql: Sql, now: Date = new Date()): Promise<{
 
 export async function readReportCard(sql: Sql): Promise<ReportCard | null> {
   const [r] = await sql<{ value: unknown }>`select value from kv where key = ${CARD_KEY}`.catch(() => []);
-  return r ? asJson<ReportCard>(r.value) : null;
+  if (!r) return null;
+  // The titles are this build's, so a card written before a rename does not wait a day for it.
+  const card = asJson<ReportCard>(r.value), named = new Map(CARDS.map((c) => [c.id, c.name]));
+  return { ...card, rows: card.rows.map((x) => ({ ...x, name: named.get(x.id) ?? x.name })) };
 }

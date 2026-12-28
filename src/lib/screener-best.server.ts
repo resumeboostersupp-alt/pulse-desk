@@ -81,14 +81,19 @@ export type BestPage = {
   oneClass?: Array<[string, string]>;
   /** sig13: blank-check listings in the trust band, not read and left out (sorted symbols). */
   trustBand?: string[];
+  /** buys6: what the list rests on, and its words when it is empty. */
+  strictNote?: string; empty?: string;
 };
 
 /** The page: the first 100 tradable names and the first 40 that are not, in the order. */
 export async function bestPage(sql: Sql, now: number = Date.now()): Promise<BestPage> {
   const last = lastClosedSession(now, 15);
   const got = await readBestInputs(sql, last);
+  // buys6: the page lists the shown BUYs (the stricter rule); the record below keeps its own registered input.
+  const [{ readStrictDays }, { shownBuysOf }, { emptyLine, strictNote }] = await Promise.all([import("./buys6/shown.server.ts"), import("./buys6/shown-views.ts"), import("./buys6/shown.ts")]);
+  const strict = await readStrictDays(sql);
   // sig13 (2026-12-25-sig13-blank-check-trust-band): trust-band blank-check listings are not read.
-  const trust = (await import("./sig13/trust-band.ts")).leaveOutTrustBand(got.inputs);
+  const trust = (await import("./sig13/trust-band.ts")).leaveOutTrustBand(shownBuysOf(got.inputs, strict));
   // sig7 (2026-12-24-sig7-one-class-per-company): one share class per company, the most liquid kept.
   const one = await (await import("./sig7/one-class.server.ts")).oneClassOf(sql, trust.kept);
   const ranked = rankBest(one.kept);
@@ -114,6 +119,7 @@ export async function bestPage(sql: Sql, now: number = Date.now()): Promise<Best
     formula: fd?.top?.length ? { day: fd.day, top: fd.top.map((r) => String(r[0])), pool: fd.pool?.length ?? 0 } : null,
     oneClass: one.dropped,
     trustBand: trust.left,
+    strictNote: strictNote(strict, last), empty: emptyLine(strict, last),
   };
 }
 

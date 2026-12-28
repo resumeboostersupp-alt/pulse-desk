@@ -9,15 +9,29 @@ import * as S from "./strict.ts";
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 const page = (s: string) => s.replace(/\./g, "-");
 
-/** The session's Screener rows, every reading; null while no likely-laggard list is in force. */
-export async function strictInputs(sql: Sql, day: string): Promise<Array<S.StrictInput & { name: string; liquidity: string | null; inScan: boolean }> | null> {
-  const [l] = await sql<{ detail: unknown }>`select detail from estimates where kind = 'learn2-laggard-list' and subject = 'stocks' and slot::text <= ${day} order by slot desc limit 1`;
+export type StrictRow = S.StrictInput & { name: string; liquidity: string | null; inScan: boolean };
+/** The likely-laggard list in force on a session, or null before the first one (January 2027's). */
+export async function laggardsInForce(sql: Sql, day: string): Promise<{ symbols: Set<string>; asOf: string } | null> {
+  const [l] = await sql<{ slot: string; detail: unknown }>`select slot::text as slot, detail from estimates where kind = 'learn2-laggard-list' and subject = 'stocks' and slot::text <= ${day} order by slot desc limit 1`;
   const list = l ? asJson<{ rows?: Array<[string, ...unknown[]]> }>(l.detail).rows ?? [] : [];
-  if (!list.length) return null;
-  const lag = new Set(list.map((r) => page(String(r[0]))));
+  return list.length ? { symbols: new Set(list.map((r) => page(String(r[0])))), asOf: String(l.slot).slice(0, 10) } : null;
+}
+/** The session's Screener rows, every reading; null while no likely-laggard list is in force. */
+export async function strictInputs(sql: Sql, day: string): Promise<StrictRow[] | null> {
+  const lag = await laggardsInForce(sql, day);
+  return lag ? await strictRowsOf(sql, day, lag.symbols) : null;
+}
+/** buys6: the same rows with a given list marked (the pages read them before the first list is out; the record waits for it). */
+export async function strictRowsOf(sql: Sql, day: string, lag: ReadonlySet<string>): Promise<StrictRow[]> {
   const rows = await sql<{ symbol: string; name: string; close: number; verdict: number | null; liquidity: string | null; dollar_vol: number | null; dv_basis: string | null; in_scan: boolean }>`
     select symbol, name, close, verdict, liquidity, dollar_vol, dv_basis, in_scan from screener_rows where day = ${day}::date and verdict is not null and close is not null and kind in ('stock', 'adr')`;
   return rows.map((r) => ({ symbol: String(r.symbol), name: String(r.name ?? ""), close: Number(r.close), verdict: r.verdict == null ? null : Number(r.verdict), dollarVol: r.dollar_vol == null ? null : Number(r.dollar_vol), dvBasis: r.dv_basis ?? null, liquidity: r.liquidity ?? null, inScan: Boolean(r.in_scan), laggard: lag.has(page(String(r.symbol))) }));
+}
+
+/** SPY's close above its own 200-session average at the session; null when its stored closes do not reach it. */
+export async function marketUpOn(sql: Sql, day: string): Promise<boolean | null> {
+  const spy = await sql<{ day: string; c: number }>`select day::text as day, close * adj_factor as c from closes_daily where symbol = 'SPY' and day > ${day}::date - 400 and day <= ${day}::date order by day`;
+  return String(spy.at(-1)?.day ?? "").slice(0, 10) === day ? S.marketUp(spy.map((r) => Number(r.c))) : null;
 }
 
 /** symbol -> near its 52-week high; null with a short history or a stored split inside the name's own closes. */
@@ -58,8 +72,7 @@ export async function writeStrict(sql: Sql, day: string): Promise<string> {
   if (unread) return `waits: ${unread}`;
   const rows = await strictInputs(sql, day);
   if (!rows) return "waits: no likely-laggard list in force yet (the first is January 2027's)";
-  const spy = await sql<{ day: string; c: number }>`select day::text as day, close * adj_factor as c from closes_daily where symbol = 'SPY' and day > ${day}::date - 400 and day <= ${day}::date order by day`;
-  const up = String(spy.at(-1)?.day ?? "").slice(0, 10) === day ? S.marketUp(spy.map((r) => Number(r.c))) : null;
+  const up = await marketUpOn(sql, day);
   if (up == null) return `waits: SPY's stored closes do not reach ${day}`;
   // The Best buys record's own two cuts: trust-band blank checks out, one share class per company.
   const trust = (await import("../sig13/trust-band.ts")).leaveOutTrustBand(rows);
