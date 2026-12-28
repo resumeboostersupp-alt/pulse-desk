@@ -139,7 +139,7 @@ export async function writeStrictDay(sql: Sql, day: string, now: number = Date.n
  * buys9: run before a slice of Screener rows is written. A stock that was a BUY at the session before and already fails
  * at the new close is settled first, so no page can draw the old word beside the new price in the middle of a lap.
  */
-export async function settleBefore(sql: Sql, day: string, rows: ReadonlyArray<{ symbol: string; name: string; day: string; kind: string; close: number | null; verdict: number | null; dollar_vol: number | null; dv_basis: string | null; liquidity: string | null; in_scan: boolean }>): Promise<number> {
+export async function settleBefore(sql: Sql, day: string, rows: ReadonlyArray<{ symbol: string; name: string; day: string | null; kind: string; close: number | null; verdict: number | null; dollar_vol: number | null; dv_basis: string | null; liquidity: string | null; in_scan: boolean }>): Promise<number> {
   const days = await readStrictDays(sql), now = strictOn(days, day), prev = before(days, day);
   if (!prev || (now && !now.open)) return 0;
   const had = new Set(prev.names.map((x) => x[0]));
