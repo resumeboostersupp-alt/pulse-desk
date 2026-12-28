@@ -12,7 +12,7 @@ import { LaggardWarning } from "@/components/laggard-warning";
 import { STRONG_NOTE } from "@/lib/sig3/strong";
 import { PhoneFold } from "@/components/ui/phone-list";
 import { learn8Bases } from "@/lib/learn/learn8-arms";
-import { cardHistoryLine } from "@/lib/learn/learn8-words";
+import { cardHistoryLine, cardHistoryShown } from "@/lib/learn/learn8-words";
 import { boardOfKind as boardOfMarketKind, ratingWords, type Board } from "@/lib/rating-words";
 import { leadRead, quietUntested, testStatus } from "@/lib/uiux9/lead";
 import { TRUST_MARK, TRUST_MARK_WHY, trustMarked } from "@/lib/sig13/trust-band";
@@ -251,7 +251,7 @@ export function SignalCard({ kind, id, symbol, name, chartBars, chartSource }: {
   }
   const stored = answer?.stored ?? null;
   // ratings3: the indicator rule's BUY or SELL beside what any stock did on the same past dates (learn8), on a stock.
-  const history = kind === "equity" && card.record.registerId === COMPOSITE_ID && (card.reading === "buy" || card.reading === "sell")
+  const history = kind === "equity" && card.record.registerId === COMPOSITE_ID && cardHistoryShown(card)
     ? cardHistoryLine(learn8Bases, card.reading === "sell" ? "sell" : card.verdict.strength === "strong" ? "strong" : "buy")
     : null;
   const trust = kind === "equity" && trustMarked({ buy: card.verdict.buy, name, close: read?.close });
