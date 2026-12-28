@@ -107,7 +107,7 @@ async function fromEdge(name: string, origin: string, fetcher: typeof fetch): Pr
   if (r.status === 502) throw new NoAnswer(name);
   if (r.status === 504) throw new Error(`Upstream did not answer for ${name}`);
   if (!r.ok) {
-    if (r.status !== 429 && r.status < 500) edgeOffUntil = Date.now() + EDGE_OFF_MS;
+    if (r.status !== 400 && r.status !== 429 && r.status < 500) edgeOffUntil = Date.now() + EDGE_OFF_MS;
     await r.body?.cancel().catch(() => undefined);
     return null;
   }

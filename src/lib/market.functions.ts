@@ -516,11 +516,12 @@ function yahooBarsAsBefore(raw: unknown): { price: number; change: number; asOf:
  */
 async function pageBarsOf(yahoo: string): Promise<(ChartRead & { readAt?: number }) | null> {
   if (COINBASE_BARS.has(yahoo)) return barsOf(yahoo);
-  const shared = await import("@/lib/src21/copies.server");
+  const [shared, { COPY_NAME }] = await Promise.all([import("@/lib/src21/copies.server"), import("@/lib/src21/copies")]);
   const origin = await shared.pageOrigin();
-  if (!origin) return barsOf(yahoo);
+  const name = `chart:${yahoo}`;
+  if (!origin || !COPY_NAME.test(name)) return barsOf(yahoo);
   try {
-    const copy = await shared.sharedCopy<ChartRead>(`chart:${yahoo}`, origin);
+    const copy = await shared.sharedCopy<ChartRead>(name, origin);
     // A copy of the object: the caller lays older bars in front of these.
     return { ...copy.data, readAt: copy.at };
   } catch (e) {
