@@ -10,6 +10,7 @@ import { noteProviderQuota, takeQuota } from "../ingest/quota.server.ts";
 import { periods, QUOTA_RULES } from "../ingest/quota.ts";
 import { CBB_ON, cbbSeason, eloUrl, fieldNames, gamesUrl, mayAsk, parseGames, parseTeams, POOL, teamsUrl, type CbbGame } from "./cbb.ts";
 import { betweenReads, eloRecord, gamesSeen, keptGames, keptTeams, namesSeen, ratingChecks, type DryCopy } from "./cbb-dry.ts";
+import { pairsSeen, type QuoteRow } from "./cbb-pairs.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
@@ -77,6 +78,14 @@ export async function readGames(deps: CbbDeps): Promise<{ games: CbbGame[]; why:
 
 const line = (a: CbbAnswer) => (a.ok ? { answered: true, fields: fieldNames(a.json) } : { answered: false, status: a.status, why: a.why });
 
+/** Open Kalshi games against the last dry read's games: store only. Null until a read has kept games. */
+async function storedPairs(sql: Sql, now: number) {
+  const [last] = await sql<{ value: DryCopy }>`select value from kv where key like ${`${DRY_KEY}:%`} order by key desc limit 1`;
+  if (!last?.value.list || !last.value.teams) return null;
+  const rows = await sql<QuoteRow>`select id, event_id, outcome, bid, ask, seen_at from bets where venue = 'kalshi' and id like 'KXNCAAMBGAME-%'`;
+  return { gamesReadAt: last.value.at, ...pairsSeen(rows, last.value.list, last.value.teams.map((t) => t.school), now) };
+}
+
 /**
  * The owner's dry read, one call each, at most once a UTC day: (1) the team list (is the held key accepted, and which
  * exchange names does it answer?), (2) this season's Elo ratings, (3) the games from five days back to six ahead. What it
@@ -89,7 +98,7 @@ export async function cbbDry(deps: CbbDeps, go: boolean) {
   const { sql } = deps;
   const today = new Date(now).toISOString().slice(0, 10);
   const base = { switchedOn: CBB_ON, season, budget: mayAsk(await usedThisMonth(sql, now), now), ownCapAMonth: FULL };
-  if (!go) return { ok: true, asked: 0, ...base, note: "Nothing was asked. Add &go=1 to make the three calls (at most once a UTC day)." };
+  if (!go) return { ok: true, asked: 0, ...base, pairs: await storedPairs(sql, now), note: "Nothing was asked. Add &go=1 to make the three calls (at most once a UTC day)." };
   if (!base.budget.ok) return { ok: false, asked: 0, ...base, note: "Nothing was asked: the shared budget does not allow it." };
   const copies = (await sql<{ value: DryCopy }>`select value from kv where key = ${DRY_KEY} or key like ${`${DRY_KEY}:%`}`).map((r) => r.value).sort((a, b) => a.at.localeCompare(b.at));
   const was = copies.at(-1) ?? null;

@@ -9,7 +9,8 @@ import { QUOTA_RULES } from "../ingest/quota.ts";
 import { matchHoops, schoolForms, schoolOf } from "./college-hoops.ts";
 import { CBB_ON, CBBD_HOST, cbbSeason, eloChance, FOOTBALL_UNCOUNTED, mayAsk, parseElo, parseGames, parseTeams, POOL, POOL_STOP, toMatchable } from "../bp15/cbb.ts";
 import { agree, gamesSeen, keptGames, ratingChecks } from "../bp15/cbb-dry.ts";
-import { NAMES_BAR, scoreNames, unmatched } from "../bp15/names.ts";
+import { pairGames, pairsSeen, type QuoteRow } from "../bp15/cbb-pairs.ts";
+import { NAMES_BAR, schoolNamed, scoreNames, unmatched } from "../bp15/names.ts";
 import { HARD, SCHOOLS } from "../bp15/schools.fixture.ts";
 
 aliasImports({ "@/lib/db": DB_STUB });
@@ -109,6 +110,9 @@ test("the owner's dry read: three calls once a day, no rating in the answer, its
   assert.deepEqual(a.games.sinceEachRead, [], "the first read kept no game to compare with");
   assert.ok(!/1[456]\d\d\b(?!-)|test-key/.test(JSON.stringify(a)), "no rating and no key in the answer");
   assert.equal((await cbbDry({ ...deps, now: NOW + 3600_000 }, true)).asked, 0, "once a UTC day");
+  const later = await cbbDry({ ...deps, now: NOW + 3600_000 }, false);
+  assert.ok("pairs" in later && later.pairs);
+  assert.deepEqual([later.pairs.kalshiGames, later.pairs.notPaired], [2, { notTwoSides: 1, nameNotFound: 0, noSuchGame: 0, twoSuchGames: 1 }], "store only: two games of one pair on one day are no pair");
   assert.equal(f.asked.length, 3);
   const keys = (await sql<{ key: string }>`select key from kv where key like 'bp15%' order by key`).map((r) => r.key);
   assert.deepEqual(keys, ["bp15-cbb-dry", "bp15-cbb-dry-day", "bp15-cbb-dry:2027-01-06"]);
@@ -202,7 +206,7 @@ test("names: three ways of writing each of 365 schools, 38 other names and 10 ab
   const labels = [...SCHOOLS.flatMap((s) => [s.school, short(s.school), `${s.school} ${s.nickname}`].map((name) => ({ name, school: s.school }))), ...HARD];
   const r = scoreNames(labels, teams);
   assert.deepEqual(r.wrong, []);
-  assert.deepEqual(r.missed, ["Queens University Royals"]);
+  assert.deepEqual(r.missed, []);
   assert.equal(r.pass, true);
   // The same names against the other habit of writing the list ("Kansas St.").
   const r2 = scoreNames(labels.map((l) => ({ ...l, school: l.school && short(l.school) })), teams.map(short));
@@ -222,4 +226,47 @@ test("names: the harness can fail (positive control)", () => {
   assert.equal(scoreNames(SCHOOLS.slice(0, NAMES_BAR.names - 1).map((s) => ({ name: s.school, school: s.school })), SCHOOLS.map((s) => s.school)).pass, false, "too few names");
   assert.deepEqual(unmatched(["Kansas", "Nobody", "Nobody"], ["Kansas"]), ["Nobody"]);
   assert.equal(schoolOf("Texas Wesleyan Rams", ["Texas"]), null);
+});
+
+test("names: the 33 the first dry read left over, against each way a source may write the real ones", () => {
+  // How the source spells these seven is not known before the second read, so each is tried under every name it may carry.
+  const real: Record<string, string[]> = { American: ["American", "American University"], "Appalachian St.": ["Appalachian State", "App State"], "Grambling St.": ["Grambling State", "Grambling"], FDU: ["Fairleigh Dickinson"], Seattle: ["Seattle", "Seattle U", "Seattle University"], "Southern University": ["Southern", "Southern U"], "University at Albany": ["Albany", "UAlbany"] };
+  const rest = SCHOOLS.map((s) => s.school).filter((s) => !["American", "Appalachian State", "Grambling State", "Fairleigh Dickinson", "Seattle", "Southern", "Albany"].includes(s));
+  const small = ["Aquinas College", "Bowie St.", "Cairn", "College of Biblical Studies", "Columbia College", "Concordia (NE)", "Culver-Stockton", "Emerson", "Evergreen St.", "Florida Tech", "Fort Lauderdale", "Georgian Court", "Johns Hopkins", "Life Pacific", "Lynchburg", "Manhattanville", "Morris College", "Park University-Gilbert", "Regent", "Roberts Wesleyan", "Saint Elizabeth", "Sarah Lawrence", "Southern University at New Orleans", "Spartanburg Methodist", "St. Thomas (FL)", "Truett-McConnell"];
+  assert.equal(small.length + Object.keys(real).length, 33);
+  for (let i = 0; i < 3; i++) {
+    const at = (n: string) => real[n][Math.min(i, real[n].length - 1)];
+    const teams = [...rest, ...Object.keys(real).map(at)];
+    for (const n of Object.keys(real)) assert.deepEqual([schoolNamed(n, teams), schoolOf(n, teams)], [at(n), at(n)], n);
+    for (const n of small) assert.deepEqual([schoolNamed(n, teams), schoolOf(n, teams)], [null, null], n);
+  }
+});
+
+test("names: a stored chance takes a whole name only; every school is found and no leftover word is taken for a nickname", () => {
+  const teams = SCHOOLS.map((s) => s.school);
+  for (const t of teams) assert.deepEqual([schoolNamed(t, teams), schoolNamed(t.replace(/\bState\b/, "St."), teams)], [t, t]);
+  for (const n of ["Southern Virginia", "Southern Nazarene", "American International", "Seattle Pacific", "Kansas Jayhawks", "Columbia International", "Washington Adventist", ""]) assert.equal(schoolNamed(n, teams), null, n);
+  assert.equal(schoolNamed("Duke", ["Duke", "Duke"]), "Duke");
+});
+
+test("a Kalshi game is paired by its Eastern day and both whole names, or not at all; the price must be two-sided and fresh", () => {
+  const teams = ["Georgia Tech", "Mississippi State", "Duke"];
+  const list = keptGames([game({ startDate: at(2) })], NOW);
+  const row = (code: string, outcome: string, o: Partial<QuoteRow> = {}): QuoteRow => ({ id: `KXNCAAMBGAME-27JAN06GTMSST-${code}`, event_id: "KXNCAAMBGAME-27JAN06GTMSST", outcome, bid: 0.6, ask: 0.64, seen_at: at(-0.2), ...o });
+  const two = (o: Partial<QuoteRow> = {}) => [row("GT", "Georgia Tech", o), row("MSST", "Mississippi St.", o)];
+  const { pairs } = pairGames(two(), list, teams);
+  assert.deepEqual([pairs.length, pairs[0].home.outcome, pairs[0].away.outcome], [1, "Mississippi St.", "Georgia Tech"], "home is the source's home side");
+  const soon = (o: Partial<QuoteRow>) => { const { games, twoSidedQuote, andReadInTheLastHalfHour } = pairsSeen(two(o), list, teams, NOW).startSoon; return [games, twoSidedQuote, andReadInTheLastHalfHour]; };
+  assert.deepEqual(soon({}), [1, 1, 1]);
+  assert.deepEqual(soon({ seen_at: at(-1) }), [1, 1, 0]);
+  assert.deepEqual(soon({ ask: 0.75 }), [1, 0, 0]);
+  assert.deepEqual(soon({ bid: null }), [1, 0, 0]);
+  assert.equal(pairsSeen(two(), keptGames([game({ startDate: at(0.4) })], NOW), teams, NOW).startSoon.games, 0, "under half an hour to tip-off");
+  const why = (rows: QuoteRow[], l = list) => pairGames(rows, l, teams).left.map((x) => x.why);
+  assert.deepEqual(why([row("GT", "Georgia Tech")]), ["notTwoSides"]);
+  assert.deepEqual(why([row("GT", "Georgia Southern"), row("MSST", "Mississippi St.")]), ["nameNotFound"]);
+  assert.deepEqual(why([row("GT", "Duke"), row("MSST", "Mississippi St.")]), ["noSuchGame"]);
+  assert.deepEqual(why(two(), keptGames([game({ startDate: at(26) })], NOW)), ["noSuchGame"], "the next day's game is another game");
+  // 03:30Z on 7 January is still the evening of the 6th in the east.
+  assert.equal(pairGames(two(), keptGames([game({ startDate: "2027-01-07T03:30:00Z" })], NOW), teams).pairs.length, 1);
 });

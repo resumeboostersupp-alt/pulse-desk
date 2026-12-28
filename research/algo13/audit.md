@@ -22,3 +22,83 @@ Read 3 (a later UTC day) compares each coming game with read 2: fixed, moved, or
 
 Same three calls, same cap, at most once a UTC day; two runs at the same moment make one read. It stores its own private copy and
 nothing else. Three calls of the 1,000 a month shared with football, each time.
+
+## 2. Names and pairing (patch algo13-b)
+
+Seven of the 33 unmatched names are real Division I schools; the other 26 play below it and must match nothing.
+
+| Kalshi writes | School | Mended by |
+|---|---|---|
+| American | American University | another name of the school |
+| Appalachian St. | App State | another name |
+| FDU | Fairleigh Dickinson | another name |
+| Grambling St. | Grambling | another name |
+| Seattle | Seattle U | another name |
+| Southern University | Southern | another name |
+| University at Albany | UAlbany | another name |
+
+How the source spells these seven is **not known**: read 1 did not print it, read 2 does. Each was tried under every name it may
+carry (7 of 7 right, 26 of 26 left alone). "Queens University Royals", the one miss of bp15, is found too.
+
+A stored chance uses a stricter rule than the page did: the whole name must be the school's, with no word left over, so
+"Southern Virginia" is not Southern and "St. Thomas (FL)" is not St. Thomas. Two schools for one name is no match.
+
+A game is paired when both Kalshi sides name one school each and exactly one game of the source has those two on that US Eastern
+day. `mode=bp15-cbb-dry` without `go=1` now prints, from the store alone, how many open Kalshi games pair, why others do not, and
+how many games starting in the next three hours have a two-sided price read in the last half hour. That is the one open question
+about the price side.
+
+## 3. The register entry: a draft, nothing registered
+
+It is committed only after read 3, alone, before any code that writes a row.
+
+**Which Elo goes in.** Reads 2 and 3 decide; no result of a game is looked at to choose.
+
+| What the reads show | Input of the chance | Calls a day |
+|---|---|---|
+| **Case A, fixed.** Filled in ahead, the same afterwards | The Elo before the game on the game's own row, as stored before tip-off | 3 (games) |
+| **Case A2, moves.** Filled in ahead, changed later | The same field, but only the copy stored before tip-off, never the later one | 3 (games) |
+| **Case B, late.** Empty until the game is over, and a team's current rating equals its last game's end Elo | The current rating of each team, stored before tip-off. Silent for a team that began a game in the six hours before the rating was read, or since | 4 (games and ratings, twice) |
+| **Neither.** Late, and the current rating does not match | None. Nothing is registered and the reader stays off | 0 |
+
+Case A holds when, between read 2 and read 3, at least 20 team-sides were filled ahead of a game then played and at least 95 in 100
+are the same within one point. Under 20, wait for another read. Case B needs the same 95 in 100 on `ratings.against.lastGame`
+and on `ratings.against.sinceRead`. In cases A and A2 the code is the same: a row holds what was stored before tip-off, and
+nothing ever rewrites it.
+
+**The entry, both cases:**
+
+- **Claim:** forward, a chance from two Elo ratings scores better than Kalshi's price on men's college basketball winners.
+- **Unit:** one game, by the contract on the source's home side (fixed here, so no side is chosen later). Its first row, written
+  between 3 hours and 30 minutes before the source's tip-off, when the price is two-sided, 10 cents apart or less, and read
+  within 30 minutes. A start time marked as not set writes nothing. A game that moves after its row keeps the row.
+- **Chance:** `cbb-elo-v1` = 1 / (1 + 10^(-(home Elo - away Elo + H) / S)); H is 0 on a neutral floor. No price, line, injury or
+  line-up enters it. H and S are fixed on entry (below).
+- **Held against:** the middle of the quote on the same row. The result is the exchange's own settlement in `bet_results`;
+  a game never settled yes or no is no unit.
+- **Primary:** mean of (price error squared less ours), t clustered by the Eastern day of the game, both halves of the days
+  above 0, at least 300 games and 30 days, and the whole-register correction.
+- **Looks (sequential, one-sided 2.5%, O'Brien-Fleming type):** 2027-02-16 with at least 800 games; 2027-04-13 final. Planned
+  games 2,200: about 230 a week until early April, less those without a pair or a usable price. That count is a guess until the
+  pairing counts are read.
+- **Second entry, after fees:** the frozen flag rule (`own-fees-v1`: 5 points either way, 2 cents margin) at the real asking
+  price, on the same rows, with its own looks.
+- **Beside, no verdict:** home court alone; the gap by neutral floor, by conference game and by month; games without a row, by
+  reason.
+- **Chance of a pass:** a good forecast (4.75 points closer than the price at even money) passes about 64% of the time at 2,200
+  independent games. A useless one, 2.5%.
+- **Expected, written first:** DID NOT PASS, our error the larger by 0.005 to 0.020. Elo knows only results; the price knows
+  who is hurt and who starts.
+- **Until a look:** counts only. Shown nowhere, no BUY, nothing on a page. A pass is a reason to ask the owner, nothing more.
+
+**H and S.** The draft of bp15 has 65 points and 400. Both are habits of other Elo scales, not checked against this source's. Two
+ways, to be chosen before entry:
+
+1. Register 65 and 400 as they stand. No further call. If the scale is wrong the test fails for that reason and tells us little.
+2. **Better:** first fit H and S once on last season's finished games (2025-26: Elo before each game, floor, winner). It needs
+   its own small entry, written before the read, and 2 calls of the shared 1,000 if an answer holds 3,000 games, as we believe
+   but have not checked. No price is involved and no game of the forward test is used.
+
+## Changelog lines
+
+- fix: Our check of the college basketball source now says why a game is left out, and it runs once a day even if started twice. No college basketball chance is shown yet.

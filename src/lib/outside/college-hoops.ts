@@ -75,10 +75,13 @@ const ALIASES: Record<string, string[]> = {
   FIU: ["Florida International"], LIU: ["Long Island University", "Long Island"], Detroit: ["Detroit Mercy"], "Illinois Chicago": ["UIC"],
   "IU Indy": ["IUPUI", "IU Indianapolis"], "Purdue Fort Wayne": ["Fort Wayne"], "Tennessee Martin": ["UT Martin"], "Texas Rio Grande Valley": ["UTRGV", "UT Rio Grande Valley"],
   "Sam Houston St.": ["Sam Houston"], "McNeese St.": ["McNeese"], "Nicholls St.": ["Nicholls"], "Southeast Missouri St.": ["Southeast Missouri", "SEMO"],
-  Albany: ["UAlbany"], Penn: ["Pennsylvania"], BYU: ["Brigham Young"], SMU: ["Southern Methodist"], TCU: ["Texas Christian"], UCF: ["Central Florida"],
+  Albany: ["UAlbany", "University at Albany"], Penn: ["Pennsylvania"], BYU: ["Brigham Young"], SMU: ["Southern Methodist"], TCU: ["Texas Christian"], UCF: ["Central Florida"],
   USC: ["Southern California"], LSU: ["Louisiana State"], VCU: ["Virginia Commonwealth"], UTEP: ["Texas El Paso"], UTSA: ["Texas San Antonio"],
   "Loyola Chicago": ["Loyola IL"], "Loyola MD": ["Loyola Maryland"], "Southeastern Louisiana": ["SE Louisiana"],
   UNLV: ["Nevada Las Vegas"], UAB: ["Alabama Birmingham"], VMI: ["Virginia Military"], Omaha: ["Nebraska Omaha"], "Hawaii": ["Hawai'i"],
+  // algo13: real Division I schools the first dry read of CollegeBasketballData left without a match (2026-12-28).
+  American: ["American University"], "Appalachian St.": ["App State"], "Grambling St.": ["Grambling"], "Fairleigh Dickinson": ["FDU"],
+  Seattle: ["Seattle U", "Seattle University"], Southern: ["Southern University", "Southern U"], Queens: ["Queens University", "Queens (NC)"],
 };
 /** A school name in comparable words: lower case, no punctuation, "A&M" kept as "a m", "&" and "and" dropped. */
 export function normSchool(s: string): string {
@@ -102,7 +105,7 @@ export function schoolForms(team: string): string[] {
 }
 
 /** Words that make a longer name another school's, never a nickname. */
-const OTHER_SCHOOL = new Set("state tech wesleyan college university union valley baptist christian central southern northern eastern western southeastern southwestern northeastern northwestern a am".split(" "));
+const OTHER_SCHOOL = new Set("state tech wesleyan college university union valley baptist christian central southern northern eastern western southeastern southwestern northeastern northwestern a am pacific international new at fl ne oh tx pa ny ca ga mn".split(" "));
 
 /**
  * The one team on the list a name on the exchange stands for: "Rider Broncs" → Rider, "Connecticut Huskies" → Connecticut.
