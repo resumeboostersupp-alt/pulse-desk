@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "Accurate BUY ratings, round 10: the company figures behind the quality and value test are checked before it runs",
+    changes: [
+      { kind: "fix", text: "Loading company figures back to 2009 asked again, every half hour, for companies that have no such figures, and could have stopped altogether. Those companies are now marked as read and the loading goes on." },
+      { kind: "data", text: "We checked the loaded company figures before using them. They match the site's other copies and hold nothing from after the day it was filed. Two faults were found and are written down: stock splits can look like new shares, and some property and insurance companies show only part of their sales." },
+      { kind: "model", text: "The one test of whether high-quality or cheap companies make better BUYs now waits until all company figures are loaded. No rating changes, and no result has been read." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "Accurate BUY ratings, round 8: companies that stop trading are now kept and counted",
     changes: [
       { kind: "data", text: "When a stock, ADR or fund leaves the US exchanges, the site now keeps its last prices, the day it stopped trading and, where a stored company filing says, why it left. Before, a new company taking over the ticker could replace them." },
