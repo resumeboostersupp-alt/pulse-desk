@@ -253,6 +253,7 @@ test("the night stores the algo5 block once beside the others; the dry route wri
   const note = await runAlgoNightly(sql, at);
   assert.match(note, /algo5: 0 inputs asked for of 10 pairs, \d stock records flagged/, note);
   assert.match(await runAlgoNightly(sql, at + H), /done today/);
+  assert.match((await algo5Store(sql, at + H)).note, /already stored/);
   await sql`update algo_nightly set summary = summary - 'algo5'`;
   assert.match(await runAlgoNightly(sql, at + 2 * H), /algo4 block stored; algo5: /, "a night that has everything but this block gets only this block");
   await sql`update algo_nightly set summary = summary - 'algo5'`;
