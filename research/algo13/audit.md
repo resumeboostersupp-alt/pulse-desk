@@ -99,6 +99,38 @@ ways, to be chosen before entry:
    its own small entry, written before the read, and 2 calls of the shared 1,000 if an answer holds 3,000 games, as we believe
    but have not checked. No price is involved and no game of the forward test is used.
 
+## After-deploy checks
+
+All in the database window, with the usual job secret.
+
+1. `mode=bp15-cbb-dry`: `asked` 0, `switchedOn` false, `budget.ok` true; `pairs` is null until read 2 has run.
+2. On 2026-12-29 UTC, the same with `&go=1` (3 calls): `asked` 3. Read `games.handed`, `firstStart`, `lastStart`,
+   `statusWords`, `leftOut` and `aheadWithAScore` for why read 1 found nothing ahead; `games.eloBefore.ahead` for whether the Elo
+   is filled in ahead; `ratings.against` for the fallback; `names.unmatched`, `schoolsNotReached` and `byAnotherForm` for the
+   seven schools. A second call the same day: `asked` 0.
+3. After read 2, the address without `go=1`: `pairs.paired` close to `pairs.kalshiGames`. Best called on an evening with games,
+   for `pairs.startSoon`.
+4. On 2026-12-30 UTC, `&go=1` again (3 calls): `games.sinceEachRead[0].nowFinished` and the table in section 3 name the case.
+
+## Not verified
+
+- Why read 1 found no game ahead. The 0 to 0 score is a likely cause, not a proven one.
+- Whether the Elo before a game is filled in ahead of time, and stays: reads 2 and 3.
+- How the source spells the seven schools, and whether any of the 307 matches of read 1 is a wrong one: read 2 lists every match
+  made by another form of the name, to be read by eye.
+- Whether Kalshi's games hold a fresh two-sided price in the last three hours, and so how many games the test will have.
+- 65 points for home and the 400 scale, against this source's own Elo.
+- That one answer can hold 3,000 games.
+
+## Skipped as low value
+
+A page for any of this; women's games (the source is the men's); a second forecast beside Elo before the first is judged.
+
+## Next
+
+After read 3: the entry with its ledger row, alone; then the step that writes rows, the count of silent games, the judge in
+`mode=looks` (a new forward entry needs its judge first), and the switch.
+
 ## Changelog lines
 
 - fix: Our check of the college basketball source now says why a game is left out, and it runs once a day even if started twice. No college basketball chance is shown yet.
