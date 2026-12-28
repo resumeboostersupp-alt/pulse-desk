@@ -8,7 +8,7 @@ import { stdZone } from "@/lib/weather-forward";
 import { BOARD_INPUTS_KEY, InputRefused, keptRead, pruneCool, reviveInputs, type BoardInputs, type KeptRead } from "@/lib/audit14/weather-inputs";
 
 /** `loose` marks a range whose bid and ask are far apart: its figure is a rough middle, not an agreed price. */
-export type WeatherRow = { label: string; crowd: number; ours: number | null; /** The plain three-model average's chance, before the station correction (forward record 2026-12-14-weather-correction-cli-forward). */ oursRaw?: number | null; ticker: string; closes: string | null; loose?: boolean; /** The contract's own strike, for the observed-so-far check on the page (display only). */ strike?: { type: string | null; floor: number | null; cap: number | null } };
+export type WeatherRow = { label: string; crowd: number; ours: number | null; /** The plain three-model average's chance, before the station correction (forward record 2026-12-14-weather-correction-cli-forward). */ oursRaw?: number | null; ticker: string; closes: string | null; loose?: boolean; /** bp13: the quote the figure was made from, kept so our chance can be held to a price that could be bought. */ bid?: number; ask?: number; /** The contract's own strike, for the observed-so-far check on the page (display only). */ strike?: { type: string | null; floor: number | null; cap: number | null } };
 export type WeatherDay = {
   eventId: string;
   day: string;
@@ -237,7 +237,7 @@ async function readCity(def: CityDef, readAt: string, ask: (path: string) => Pro
       // The scored model when the station has a recent record; otherwise the raw ensemble.
       const oursRaw = values.length ? bucketChance(strike, [ensemble!], DAY_AHEAD_SPREAD) : null;
       const ours = center != null && shift != null && spread != null ? bucketChance(strike, [center], spread) : oursRaw;
-      rows.push({ label: (m.yes_sub_title ?? "Contract").replace(/\*\*/g, ""), crowd: quote.p, ours, oursRaw, ticker: m.ticker, closes: m.close_time ?? null, loose: quote.loose || undefined, strike: { type: m.strike_type ?? null, floor: m.floor_strike ?? null, cap: m.cap_strike ?? null } });
+      rows.push({ label: (m.yes_sub_title ?? "Contract").replace(/\*\*/g, ""), crowd: quote.p, ours, oursRaw, ticker: m.ticker, closes: m.close_time ?? null, loose: quote.loose || undefined, bid: Number(m.yes_bid_dollars), ask: Number(m.yes_ask_dollars), strike: { type: m.strike_type ?? null, floor: m.floor_strike ?? null, cap: m.cap_strike ?? null } });
     }
     if (!rows.length) return null;
     // audit14: the Weather Service's figure is kept an hour per station and day (its grid is updated about hourly);

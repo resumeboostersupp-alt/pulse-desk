@@ -21,6 +21,9 @@ export type PropRow = {
   average: number | null;
   ticker: string;
   closes: string | null;
+  /** bp13: the quote `crowd` is the middle of. */
+  bid?: number;
+  ask?: number;
 };
 export type PropGame = { key: string; day: string; label: string; when: string | null; rows: PropRow[] };
 
@@ -163,6 +166,8 @@ async function readProps(): Promise<PropBoard> {
         average: history.length ? history.reduce((a, b) => a + b, 0) / history.length : null,
         ticker: m.ticker,
         closes: m.close_time ?? null,
+        bid,
+        ask,
       });
     }
     for (const row of lines.values()) {
