@@ -295,9 +295,66 @@ test("figures back to 2009 (buys2): off by default, the dry route asks nothing, 
   assert.equal(lines(run.body)[1].history, true);
   assert.equal((await R.storeBatch(sql, batch())).history, 1);
   const st = await R.historyDry(sql);
-  assert.deepEqual([st.requestsLeft, st.companiesHeld, st.companyDays, st.from], [0, 1, 1, "2025-02-20"]);
-  assert.equal((await call()).stop, "no company due");
+  assert.deepEqual([st.requestsLeft, st.companiesHeld, st.companyDays, st.from, st.readAgainLeft, st.companiesWithSales], [0, 1, 1, "2025-02-20", 1, 0]);
   const [row] = lines((await R.historyPart(sql, 0))!);
   assert.deepEqual([row.cik, row.symbol, row.v, row.rows[0][3][9]], ["1234", "ACME", "fh1", 1]);
   assert.equal(await R.historyPart(sql, 1), null);
+});
+
+test("sales by heading (buys10): companies kept without it are read once more, after all others, and never a third time", async () => {
+  const sql = await setup();
+  const { setSwitch } = await import("../history/switches.ts");
+  await setSwitch(sql, "filings-history", true);
+  const vals = Array.from({ length: 13 }, (_, i) => i);
+  const old = [["2025-02-20", "2024-12-31", null, vals]], now = [["2025-02-20", "2024-12-31", null, vals, { Revenues: 5 }]];
+  const cos = ["1", "2", "3", "4", "5"];
+  await sql`delete from filing_companies`;
+  await sql`update securities set active = false`; // the reader adds every active one
+  for (const cik of cos) await sql`insert into filing_companies (cik, symbol, lists1_at, facts_at, facts_status, pass1_done) values (${cik}, ${`S${cik}`}, now() - interval '1 day', now(), 'ok', true)`;
+  const keep = async (cik: string, rows: unknown) => R.storeBatch(sql, R.cleanBatch({ version: "fl1", history: [{ cik, v: "fh1", rows }] })!);
+  await keep("1", old); await keep("2", [...old, ["2025-05-01", "2025-03-31", null, vals, {}]]); await keep("3", now);
+  // 1 old, 2 a mix, 3 new, 4 and 5 not held
+  const asked: string[] = [];
+  const call = () => R.serveFacts(sql, { force: true, pace: async () => undefined, json: async (u: string) => (asked.push(u.replace(/.*CIK0*/, "").replace(".json", "")), u.includes("/submissions/") ? SUBMISSIONS : COMPANYFACTS), until: Date.now() + 10_000 });
+  const first = lines((await call()).body);
+  assert.deepEqual(asked, ["4", "5", "1", "2"], "those not held first, then one more read each; the full one is left alone");
+  assert.ok(first.slice(1).every((l: { history?: boolean; sales?: object }) => l.history === true && typeof l.sales === "object"));
+  const dry = await R.historyDry(sql);
+  assert.deepEqual([dry.requestsLeft, dry.readAgainLeft, dry.companiesHeld, dry.companiesWithSales], [2, 2, 3, 1]);
+  assert.ok(Number(dry.bytesWhenFull) > Number(dry.bytes));
+  await keep("1", now); // read again
+  await keep("2", []); // asked again and nothing usable came: the rows stay, and it is not asked a third time
+  await keep("4", now); await keep("5", []); // nothing to keep: marked read
+  asked.length = 0;
+  assert.equal((await call()).stop, "no company due");
+  assert.deepEqual(asked, []);
+  const rows = await sql<{ cik: string; version: string; days: number }>`select cik, version, days from filing_history order by cik`;
+  assert.deepEqual(rows.map((r) => [r.cik, r.version, Number(r.days)]), [["1", "fh1+sales", 1], ["2", "fh1, asked twice", 2], ["3", "fh1+sales", 1], ["4", "fh1+sales", 1], ["5", "fh1+sales", 0]]);
+  await sql`update filing_history set version = 'fh1' where cik in ('1', '3')`;
+  await keep("1", old); // asked again and the same old rows came
+  assert.equal((await sql<{ v: string }>`select version as v from filing_history where cik = '1'`)[0].v, "fh1, asked twice");
+  await call();
+  assert.deepEqual(asked, ["3"]);
+  asked.length = 0;
+  await setSwitch(sql, "filings-history", false);
+  await sql`update filing_history set version = 'fh1'`;
+  assert.equal((await call()).stop, "no company due", "the switch off, nothing is asked again");
+});
+
+test("sales by heading: a company whose list is a week old has its list read in turn and its figures at the end", async () => {
+  const sql = await setup();
+  const { setSwitch } = await import("../history/switches.ts");
+  await setSwitch(sql, "filings-history", true);
+  await sql`delete from filing_companies`;
+  await sql`update securities set active = false`; // the reader adds every active one
+  for (const [cik, ago] of [["1", 8], ["2", 1]] as const) await sql`insert into filing_companies (cik, symbol, lists1_at, facts_at, facts_status, pass1_done) values (${cik}, ${`S${cik}`}, now() - ${`${ago} days`}::interval, now(), 'ok', true)`;
+  await R.storeBatch(sql, R.cleanBatch({ version: "fl1", history: [{ cik: "1", v: "fh1", rows: [["2025-02-20", "2024-12-31", null, Array.from({ length: 13 }, () => 1)]] }] })!);
+  const asked: string[] = [];
+  const call = () => R.serveFacts(sql, { force: true, pace: async () => undefined, json: async (u: string) => (asked.push(u.replace(/.*\//, "")), u.includes("/submissions/") ? null : COMPANYFACTS), until: Date.now() + 10_000 });
+  await call();
+  assert.deepEqual(asked, ["CIK0000000001.json", "CIK0000000002.json"], "the list, then the company never kept");
+  await R.storeBatch(sql, R.cleanBatch({ version: "fl1", history: [{ cik: "2", v: "fh1", rows: [] }] })!);
+  asked.length = 0;
+  await call();
+  assert.deepEqual(asked, ["CIK0000000001.json"], "its figures, once nothing else is due");
 });

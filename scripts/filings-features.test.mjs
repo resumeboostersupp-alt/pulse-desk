@@ -41,7 +41,7 @@ test("the job: facts, documents, the year-earlier match, events and changes are 
       return;
     }
     res.setHeader("content-type", "application/gzip");
-    if (url.searchParams.get("filings") === "facts") return res.end(gz({ summary: true, served: 1, stop: "done" }, [FACTS]));
+    if (url.searchParams.get("filings") === "facts") return res.end(gz({ summary: true, served: 2, stop: "done" }, [{ ...FACTS, sales: { OperatingLeaseLeaseIncome: [["2024-01-01", "2024-12-31", 77, "", "2025-02-20"]] } }, { ...FACTS, cik: "5", compact: {}, filings: [] }]));
     docsCalls++;
     res.end(gz({ summary: true, served: docsCalls === 1 ? DOCS.length : 0, stop: "x" }, docsCalls === 1 ? DOCS : []));
   });
@@ -59,7 +59,8 @@ test("the job: facts, documents, the year-earlier match, events and changes are 
   const all = (k) => posted.flatMap((b) => b[k]);
   assert.ok(posted.every((b) => b.version === "fl1"));
   // buys2: the figures day by day, in the fh1 shape, because the site asked for them
-  assert.deepEqual(all("history").map((h) => [h.cik, h.v, h.rows.map((r) => r[0])]), [["1234", "fh1", ["2025-02-20"]]]);
+  assert.deepEqual(all("history").map((h) => [h.cik, h.v, h.rows.map((r) => r[0])]), [["1234", "fh1", ["2025-02-20"]], ["5", "fh1", []]], "a company with nothing to keep is sent as empty, so it is not asked for ever");
+  assert.equal(all("history")[0].rows[0][4].OperatingLeaseLeaseIncome, 77, "buys10: the sales headings the site sent are kept in the fifth value");
   const feats = all("features");
   const xb = feats.find((f) => f.accession === "0000001234-25-000010" && "asset_growth" in f.f);
   assert.ok(xb && Math.abs(xb.f.asset_growth - 0.2) < 1e-9, "the XBRL measure at the filing");
