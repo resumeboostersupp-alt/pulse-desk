@@ -5,6 +5,8 @@
 
 export const algo7Params = {
   version: "algo7-v1",
+  /** The register's entry count at this build (research/register.json, with algo7's entries). */
+  registerCount: 644,
   /** The nightly summary's key for this slice's block (algo_nightly.summary->'algo7'). */
   summaryKey: "algo7",
 } as const;
@@ -31,6 +33,7 @@ export const weatherFamily = {
 export const januaryLooks = {
   lateNews: "2026-12-27-bp9-props-late-news-worth-forward",
   roleQ: "2026-12-27-bp8-props-role-questionable-forward",
+  names: { "2026-12-27-bp9-props-late-news-worth-forward": "late news in Props", "2026-12-27-bp8-props-role-questionable-forward": "Questionable teammate in Props" } as Readonly<Record<string, string>>,
   /** The kept first reading of a look: kv `algo7-look:<register id>:<checkpoint>`. */
   keyPrefix: "algo7-look:",
   roleQDueBefore: "2027-02-16T00:00:00Z",
