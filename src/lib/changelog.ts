@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "Every test of our Weather and player prop chances now has its scoring ready for its day",
+    changes: [
+      { kind: "model", text: "Every test of our Weather and Props chances due between now and mid February can now be scored on its own day, once, by one checked route. Before this, most of them had no code that could give the answer." },
+      { kind: "fix", text: "The Sleeper roster test no longer shows its running result before its judging day, and injury cases written from the late report are counted apart, as their test asks." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "The nightly check of our forecasts is lighter, and what nine rounds of work have shown so far",
     changes: [
       { kind: "model", text: "We looked back at nine rounds of work on our forecasts. None has yet made a chance you see here better, and the market price still beats ours on Weather and player props. The first results on new days are due in January." },
