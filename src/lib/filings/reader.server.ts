@@ -550,14 +550,15 @@ export async function historyDry(sql: Sql): Promise<Record<string, unknown>> {
   };
 }
 
-export const HISTORY_EXPORT_COMPANIES = 500;
-/** One part of the history export: gzipped JSON lines, a company a line, in CIK order; null past the end. */
-export async function historyPart(sql: Sql, part: number): Promise<Buffer | null> {
+export const HISTORY_EXPORT_COMPANIES = 500, HISTORY_EXPORT_WITH_SALES = 150;
+/** One part of the history export: gzipped JSON lines, a company a line, in CIK order; null past the end. Without `withSales` the rows are the four values the registered study reads. */
+export async function historyPart(sql: Sql, part: number, withSales = false): Promise<Buffer | null> {
+  const size = withSales ? HISTORY_EXPORT_WITH_SALES : HISTORY_EXPORT_COMPANIES;
   const rows = await sql<{ cik: string; symbol: string | null; version: string; rows: unknown }>`
     select h.cik, c.symbol, h.version, h.rows from filing_history h left join filing_companies c on c.cik = h.cik
-    order by h.cik offset ${part * HISTORY_EXPORT_COMPANIES} limit ${HISTORY_EXPORT_COMPANIES}`;
+    order by h.cik offset ${part * size} limit ${size}`;
   if (!rows.length) return null;
-  return gzipSync(Buffer.from(rows.map((r) => JSON.stringify({ cik: r.cik, symbol: r.symbol, v: r.version, rows: asJson(r.rows) })).join("\n") + "\n", "utf8"));
+  return gzipSync(Buffer.from(rows.map((r) => JSON.stringify({ cik: r.cik, symbol: r.symbol, v: r.version, rows: withSales ? asJson(r.rows) : asJson<HistoryRow[]>(r.rows).map((x) => x.slice(0, 4)) })).join("\n") + "\n", "utf8"));
 }
 
 // ---------------------------------------------------------------- status and export

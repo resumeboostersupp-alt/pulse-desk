@@ -7,6 +7,7 @@
 - A row was `[filed day, period end, shares day, 13 values]`. It may now carry a fifth value: `{ heading: twelve-month sum }`, as known on that filed day. The headings are sig19's list (`REVENUE_EVIDENCE_TAGS`, 16 of them), imported, not copied. `{}` means it was read and no heading has twelve months.
 - The first four values are the same to the last digit, and no row is added: a day on which only another heading was filed makes no row. A test compares old and new rows and what `historyFigures` returns, which is all the quality and value test reads.
 - Both buys10 addenda of 2026-12-28 stand. The judged cells still use the old sales figure. A corrected reading may only be described.
+- The export the judged run reads gives the first four values only. `&sales=1` on the same address adds the fifth.
 - Old rows, new rows and a mix are all accepted. A mix counts as old.
 
 ## What is asked
