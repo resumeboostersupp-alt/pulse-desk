@@ -59,6 +59,7 @@ test("Denver speaks from the research copy with that copy's read time; New York 
   assert.equal(den.centreNbm, 42);
   assert.equal(den.nbmReadAt, research.kept.readAt);
   assert.equal(den.nbmV, "nbm-centre-v1");
+  for (const id of bp5Params.nbm.stations) assert.equal(copyFor(id, board, research.kept, true), board, `${id} reads bp5's copy only`);
   assert.equal(detail(after, "KXHIGHNY").oursNbm, null);
   assert.equal(detail(after, "KXHIGHNY").oursNbmWhy, "no bulletin block for the station");
 });
