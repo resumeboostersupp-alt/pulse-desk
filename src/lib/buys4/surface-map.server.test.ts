@@ -51,8 +51,12 @@ test("with no list stored and too little history it says why and counts none", a
 
 test("what each page does with a listed name is what its code does", () => {
   const says = (id: string) => HANDLING.find((h) => h.id === id)!.handling;
-  const pages: Record<string, string> = { "every-stock": "components/screener-every.tsx", undervalued: "components/undervalued-tab.tsx", swing: "components/swing-tab.tsx", under10: "components/under10-setup.tsx", picks: "components/picks.tsx" };
-  for (const [id, file] of Object.entries(pages)) assert.equal(/laggard/i.test(at(file)) ? "something" : "nothing", says(id), `${file} changed what it says: update HANDLING`);
+  // owner yes 2026-12-27: the five lists that said nothing now show the mark beside a listed stock.
+  const pages: Record<string, string[]> = { "every-stock": ["screener-every"], undervalued: ["undervalued-tab"], swing: ["swing-tab", "swing2-panel"], under10: ["under10-wide", "under10-today"], picks: ["picks", "top-picks"] };
+  for (const [id, files] of Object.entries(pages)) {
+    assert.equal(says(id), "warned");
+    for (const f of files) assert.match(at(`components/${f}.tsx`), /<LaggardMark symbol=\{/, `${f} lost its mark: update HANDLING`);
+  }
   assert.equal(says("signal-card"), "warned");
   assert.match(at("components/signal-card.tsx"), /<LaggardWarning symbol=\{id\} \/>/);
   assert.match(at("lib/screener-opps.ts"), /p === "laggard" \? -1 : 1/);

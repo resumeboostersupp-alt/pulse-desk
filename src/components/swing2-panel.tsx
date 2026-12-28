@@ -1,3 +1,4 @@
+import { LaggardMark } from "@/components/laggard-mark";
 import { SessionAsOf } from "@/components/ui/session-as-of";
 import { TabLead } from "@/components/ui/tab-lead";
 import { swingLead } from "@/lib/tab-leads";
@@ -225,7 +226,7 @@ export function Swing2Top({ oldFamiliesFiring }: { oldFamiliesFiring: number }) 
                   return (
                     <tr key={c.s} className="cursor-pointer hover:bg-surface-2" tabIndex={0} onClick={() => setOpen(c)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(c); } }} aria-label={`${c.s}: open the detail`}>
                       <td className="num text-muted">{c.rank}</td>
-                      <td className="whitespace-nowrap"><span onClick={(e) => e.stopPropagation()}><TickerLink symbol={c.s} name={c.n} /></span> <span className="num text-xs text-muted">{fmtPrice(c.close)}</span></td>
+                      <td className="whitespace-nowrap"><span onClick={(e) => e.stopPropagation()}><TickerLink symbol={c.s} name={c.n} /></span> <span className="num text-xs text-muted">{fmtPrice(c.close)}</span><LaggardMark symbol={c.s} /></td>
                       <td className="whitespace-nowrap"><SignalCellView cell={read.cells.get(c.s)} notRead={read.notRead.get(c.s)} /></td>
                       <td className="num whitespace-nowrap text-right">{sReading(c.p).lead === "group rate" ? <><span className="block text-xs text-muted" title={sReading(c.p).means}>{NO_DIRECTION}</span><span className="font-medium" title="How often stocks the model ranked reached the target first on history, whatever their rank">{pct(tableMap(S_TABLE)?.rate)} all ranked</span></> : <><span className="font-medium">{pct(c.p)}</span>{!ENS.calibrated && <span className="block text-xs text-muted" title="The share of past stocks the model scored like this that reached the target first">{pct(realized(c.p))} on history</span>}</>}</td>
                       <td className="detail-only num text-right" title={checklistBand(c.score)}>{c.score}</td>
@@ -291,7 +292,7 @@ function Detail({ c, sectorN, view, forward, onClose }: { c: Cand2; sectorN: num
       <div className="h-full w-full max-w-2xl overflow-y-auto border-l border-border bg-bg p-4 shadow-xl sm:p-5" onClick={(e) => e.stopPropagation()}>
         <div className="mb-3 flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold"><TickerLink symbol={c.s} name={c.n} /> <span className="text-sm font-normal text-muted">{c.n}</span></h2>
+            <h2 className="text-lg font-semibold"><TickerLink symbol={c.s} name={c.n} /> <span className="text-sm font-normal text-muted">{c.n}</span><LaggardMark symbol={c.s} /></h2>
             <p className="text-sm text-muted">Rank {c.rank} of {view?.qualified ?? "–"} read · close of {c.day} · {c.sec || "sector not on file"} · {money(c.dv)} a day</p>
           </div>
           <button ref={closeRef} type="button" onClick={onClose} className="min-h-9 rounded-md border border-border px-3 text-sm hover:border-primary">Close</button>

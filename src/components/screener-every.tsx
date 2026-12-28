@@ -1,6 +1,7 @@
 // The Screener's "Every stock" view (screener2, 2026-12-20; owner: "can you add all the stocks we have in the stock
 // screener"). Every US listing the site holds a close for, a page at a time from the server (screener_rows), each row
 // with the day of its close, so an OTC name priced weeks ago says so. Store only; the rules are in screener-every.ts.
+import { LaggardMark } from "@/components/laggard-mark";
 import { useEffect, useRef, useState } from "react";
 import { PhoneList } from "@/components/ui/phone-list";
 import { useServerFn } from "@tanstack/react-start";
@@ -60,6 +61,7 @@ function Row({ row, last, onOpen }: { row: EveryRow; last: string; onOpen: (symb
         <span className="min-w-0">
           <span className="font-mono text-sm">{row.symbol}</span>
           <span className="ml-2 inline-block max-w-full truncate align-bottom text-xs text-muted">{row.name}</span>
+          <LaggardMark symbol={row.symbol} />
           <span className="block text-xs text-muted">
             {EXCHANGE_NAME[row.exchange] ?? row.exchange}
             {capText(row.cap) ? ` · ${capText(row.cap)}` : ""}

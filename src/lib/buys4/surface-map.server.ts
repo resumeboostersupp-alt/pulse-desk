@@ -21,17 +21,17 @@ export type SurfaceMap = { ok: true; list: { day: string; source: "in force" | "
 
 export const HANDLING: ReadonlyArray<{ id: string; surface: string; handling: Handling }> = [
   { id: "signal-card", surface: "Signal card ($1B+ stocks)", handling: "warned" },
-  { id: "every-stock", surface: "Every stock", handling: "nothing" },
-  { id: "every-stock-liquid", surface: "Every stock, $1M a day or more", handling: "nothing" },
+  { id: "every-stock", surface: "Every stock", handling: "warned" },
+  { id: "every-stock-liquid", surface: "Every stock, $1M a day or more", handling: "warned" },
   { id: "best-buys", surface: "Best buys, first ten", handling: "counts against it" },
   { id: "opportunities", surface: "Opportunities, two or more readings agree", handling: "counts against it" },
   { id: "formula", surface: "Best buys, the formula's top ten", handling: "left out" },
   { id: "strict", surface: "The stricter BUY (shadow)", handling: "left out" },
-  { id: "undervalued", surface: "Undervalued", handling: "nothing" },
+  { id: "undervalued", surface: "Undervalued", handling: "warned" },
   { id: "model", surface: "Model rating", handling: "warned" },
-  { id: "swing", surface: "Swing setups", handling: "nothing" },
-  { id: "under10", surface: "Under $10, the setup's top fifth", handling: "nothing" },
-  { id: "picks", surface: "Picks, monthly stocks", handling: "nothing" },
+  { id: "swing", surface: "Swing setups", handling: "warned" },
+  { id: "under10", surface: "Under $10, the setup's top fifth", handling: "warned" },
+  { id: "picks", surface: "Picks, monthly stocks", handling: "warned" },
 ];
 
 async function listFor(sql: Sql, fresh: boolean, model?: Frozen): Promise<{ list: SurfaceMap["list"]; symbols: Set<string>; why: string | null }> {
