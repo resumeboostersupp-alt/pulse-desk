@@ -1,5 +1,5 @@
-name: audit29 scorecard count
-# audit29 (never merged): one read of a read-only route inside the database window; prints counts only.
+name: audit29 closes
+# audit29 (never merged): reads the closes each stock's page shows; names and closes leave only encrypted.
 on:
   push:
     branches: ["builder/audit29b-run"]
@@ -8,7 +8,7 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 150
     env:
       SITE: https://pulse-desk-kappa-two.vercel.app
     steps:
@@ -16,6 +16,22 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      - run: node run29/score.mjs
+      - name: Browser
+        run: |
+          v=$(node -p "require('./package-lock.json').packages['node_modules/playwright'].version")
+          npm install --no-save --no-package-lock --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" "playwright@$v"
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Read
         env:
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          PW: ${{ runner.temp }}/pw
+        run: node run29/bars.mjs "$RUNNER_TEMP/in"
+      - name: Encrypt
+        run: |
+          tar cf "$RUNNER_TEMP/n.tar" -C "$RUNNER_TEMP/in" .
+          openssl smime -encrypt -aes-256-cbc -binary -outform DER -in "$RUNNER_TEMP/n.tar" -out "$RUNNER_TEMP/bars.enc" run29/cert.pem
+          rm -rf "$RUNNER_TEMP/n.tar" "$RUNNER_TEMP/in"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: audit29-bars
+          path: ${{ runner.temp }}/bars.enc
+          retention-days: 7
