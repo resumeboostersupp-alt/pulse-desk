@@ -71,10 +71,16 @@ export function sessionValue(rows: readonly LiveRow[], out: LiveOutcome, pick: (
   return xs.length >= LIVE_RULE.minRows ? mean(xs) : null;
 }
 
-export type LiveCell = { cell: string; cls: AssetClass; shadow: boolean; sessions: number; rows: number; mean: number | null; t: number | null; halves: [number | null, number | null]; placeboShare: number | null; verdict: "collecting" | "PASS" | "FAIL" | "TOO FEW TO TELL" | "VOID" | "reported" };
+export type LiveCell = { cell: string; cls: AssetClass; shadow: boolean; sessions: number; rows: number; mean: number | null; t: number | null; halves: [number | null, number | null]; placeboShare: number | null; verdict: "collecting" | "MEETS THE BAR BEFORE THE CORRECTION" | "FAIL" | "TOO FEW TO TELL" | "VOID" | "reported" };
 export type LiveTally = { asOf: string; status: "collecting" | "judged"; records: number; graded: number; skipped: number; states: Record<string, Record<LiveState, number>>; cells: LiveCell[] };
 
 const hidden = (r: LiveRow) => r[5] === "no-tone" || r[5] === "not-worded" || r[5] === "stale";
+
+/**
+ * What an address may show: until the judging day the counts only, never a mean, a t or a half (algo14). A cell that met
+ * its bar is not a pass until scripts/whole-register.mjs has taken the entry's whole-register step.
+ */
+export const shownTally = (t: LiveTally): LiveTally => (t.status === "judged" ? t : { ...t, cells: t.cells.map((c): LiveCell => ({ ...c, mean: null, t: null, halves: [null, null], placeboShare: null })) });
 
 /** The tally of every graded record; judged once on and after the judging day (records written by recordsBy only). */
 export function liveTally(days: ReadonlyArray<{ rec: LiveDay; out: LiveOutcome | null }>, nowDay: string): LiveTally {
@@ -125,7 +131,7 @@ export function liveTally(days: ReadonlyArray<{ rec: LiveDay; out: LiveOutcome |
           }
           placeboShare = reach / LIVE_RULE.draws;
           const passes = nw.t != null && nw.mean != null && nw.mean > 0 && nw.t >= LIVE_RULE.passT && (halves[0] ?? 0) > 0 && (halves[1] ?? 0) > 0;
-          verdict = placeboShare > LIVE_RULE.voidShare && passes ? "VOID" : passes ? "PASS" : "FAIL";
+          verdict = placeboShare > LIVE_RULE.voidShare && passes ? "VOID" : passes ? "MEETS THE BAR BEFORE THE CORRECTION" : "FAIL";
         }
       }
       cells.push({ cell: `${shadow ? "H5" : "L5"}(${cls})`, cls, shadow, sessions: xs.length, rows, mean: nw.mean, t: nw.t, halves, placeboShare, verdict });

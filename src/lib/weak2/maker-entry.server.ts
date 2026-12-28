@@ -7,6 +7,7 @@
 // dry=1 reads counts only (stances, units, units with a tick to post at, and how many of those markets have any tape
 // print in the fill window); no fill, exit or return is computed or printed, and nothing is written.
 import type { Sql } from "@/lib/db";
+import { stepNote } from "../algo14/register-step.ts";
 import { CLAIM_VERSION, MODEL, firstQuote, unitsOf, type Unit } from "../bets14/stance-edge.ts";
 import { readQuotes, readStances } from "../bets14/stance-edge.server.ts";
 import { MAKER, MAKER_IDS, scoreMaker, type MakerScored, type Print } from "./maker-entry.ts";
@@ -56,7 +57,7 @@ export async function runMakerEntry(sql: Sql, opts: { now?: number; dry?: boolea
   const part = opts.part === "forward" ? "forward" : "history";
   const key = MAKER_KEYS[part];
   const kept = await kvGet<MakerAnswer>(sql, key);
-  if (kept) return { ok: true, part, dry, already: true, answer: kept, note: `${part} scored once at ${kept.scoredAt}; kept, not re-scored` };
+  if (kept) return { ok: true, part, dry, already: true, answer: kept, note: `${part} scored once at ${kept.scoredAt}; kept, not re-scored.${stepNote(kept.scored.cells, `scripts/stance-variants-results.mjs maker${part === "forward" ? "-forward" : ""}`)}` };
   const from = part === "history" ? 0 : MAKER.forwardFrom;
   const before = part === "history" ? MAKER.historyBefore : MAKER.forwardLastT;
   if (part === "forward" && now < MAKER.judgeOn && !dry) return { ok: true, part, dry, already: false, answer: null, note: `the forward record is judged once on or after ${iso(MAKER.judgeOn).slice(0, 10)}; nothing scored` };
@@ -87,5 +88,5 @@ export async function runMakerEntry(sql: Sql, opts: { now?: number; dry?: boolea
     const other = await kvGet<MakerAnswer>(sql, key);
     return { ok: true, part, dry, already: true, answer: other, note: `${part} was scored by another call at the same moment; that answer is kept` };
   }
-  return { ok: true, part, dry, already: false, answer, note: `${part} scored once now: ${scored.units} units, ${scored.cells.map((c) => `${c.cell} ${c.units} filled of ${c.posted} posted`).join(", ")}` };
+  return { ok: true, part, dry, already: false, answer, note: `${part} scored once now: ${scored.units} units, ${scored.cells.map((c) => `${c.cell} ${c.units} filled of ${c.posted} posted`).join(", ")}.${stepNote(answer.scored.cells, `scripts/stance-variants-results.mjs maker${part === "forward" ? "-forward" : ""}`)}` };
 }
