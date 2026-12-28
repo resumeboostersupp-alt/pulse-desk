@@ -12907,6 +12907,100 @@
      "display": "None on the site; the nightly self notes and a check route.",
      "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-algo5-stock-records-watch-read' (descriptive record).",
      "entered": "2026-12-28 by the algo5 builder, before its code."
+    },
+    {
+     "id": "2026-12-28-algo5-weather-width-forward",
+     "registered": "2026-12-28",
+     "registeredAt": "2026-12-28T05:54Z",
+     "family": "algo5-2026-12-28",
+     "planItem": "algo5 brief item 3: at most two winners of the input census (2026-12-28-algo5-input-census-history) go forward in shadow, each under its own entry.",
+     "claim": "FORWARD: on the Weather cards (the six high stations and the New York low), our own range chances made wider on days when the three models disagree more than usual and narrower when they agree more than usual, with nothing else changed, get a lower Brier score than the site's own chance as stored, on the same crowd rows.",
+     "why": "The site's spread is one figure per station for every day. In the census this input had the clearest gain of 21: log loss lower by 0.0103 a station-day (t 5.23, Holm p 0.000005, both halves above 0), nearly all of it in the highs (0.0177; lows 0.0030, t 1.30). What was seen before this entry: the census on history only (9 stations, highs and lows, station readings from 2025-09-01 to 2026-12-13, no price and no stored chance of ours).",
+     "rule": "wx-width-v1, frozen. w = ln(0.5 + the highest minus the lowest of the three models' figures for the day, in F), minus the mean of the same figure over the station correction's own days (the day-before runs of the last 21 days that have a reading). spread' = the card's station spread x exp(b x w), b = 0.25 for a high station and 0.10 for the low, fitted on 2024-04-01 to 2025-08-31. Centre unchanged. oursWidth = bucketChance(strike, [centre], spread'), 6 decimals. Speaks only when the station correction exists on at least 10 days, all three models answered for the day, and the board was read at or before the write; else null with oursWidthWhy. No price is read.",
+     "data": "No new request: the day's three model figures and the previous-runs read behind the station correction are already on the board's read. The correction's read also keeps, over exactly the days it counts, the mean of each input; a copy kept before this code has none and the row then says so.",
+     "cell": "PRIMARY: the first crowd row per ticker (earliest made_at) of group Weather with oursWidth a number and ours a number, graded yes or no. d = (ours - y)^2 - (oursWidth - y)^2, positive when the challenger is better. Mean d with t clustered by due UTC day (CR1), both halves of the due days above 0, the whole-register Benjamini-Hochberg step (q = 0.05) on its stagewise-ordering p.",
+     "sequential": {
+      "version": "seq-v1",
+      "alpha": 0.025,
+      "spending": "obf",
+      "plannedRows": 14000,
+      "checkpoints": [
+       {
+        "date": "2027-03-31",
+        "rows": 3000
+       },
+       {
+        "date": "2027-06-30",
+        "rows": 6500
+       },
+       {
+        "date": "2027-09-30",
+        "rows": 10000
+       },
+       {
+        "date": "2027-12-31"
+       }
+      ],
+      "minRows": 3000,
+      "statistic": "mean d per unit (unit = the first crowd row per ticker of group Weather carrying a number in both chances, graded yes or no), clustered t by due UTC day (CR1), to z through the Student tail with G - 1 df",
+      "hash": "a4c0f50cec538f4d"
+     },
+     "passRule": "By the sequential design (bp7, seq-v1): 2027-03-31 with at least 3,000 graded units, 2027-06-30 with 6,500, 2027-09-30 with 10,000, final 2027-12-31. PASSES at the first look whose z clears that look's boundary (one-sided 0.025 over all looks, planned 14,000 units) with both halves above 0 and the whole-register step; DID NOT PASS at the final look otherwise; TOO FEW TO TELL under 3,000 units at the final look. No look before its date.",
+     "expected": "EXPECTED ANSWER, written first. The gain is real but small: mean d +0.0003 to +0.0015 a unit, z 1.5 to 3.5 at the final look. DID NOT PASS is the likeliest verdict, because the whole-register step asks for a z of about 3.5 or more; clearing its own 0.025 level is more likely than not. Against the price, reported only: THE PRICE BETTER.",
+     "mustAlsoReport": "Beside the verdict, with no verdict of their own: the chance against the price on the same units; highs and the low apart; by station; the mean absolute centre miss; silent rows by reason.",
+     "fence": "Until a look, counts only (rows written, spoken, silent reasons): no outcome is joined to this field. The engine's fence names it.",
+     "display": "Shown nowhere. If it PASSES, the owner is asked before the Weather card's chance changes. It joins no learning-rule pool: that needs a new registered rule version.",
+     "kill": "wx-width-v1's coefficients, the 21-day window, the 10-day minimum, the holds and the looks never change under this entry; a change is a new entry.",
+     "multipleTesting": "One new primary cell, entered in the whole-register step by its stagewise-ordering p.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-algo5-weather-width-forward' (reads sequentialLedgerRead).",
+     "entered": "2026-12-28 by the algo5 builder, after the census was scored once and before the challenger's code or any row of it exists."
+    },
+    {
+     "id": "2026-12-28-algo5-weather-which-model-forward",
+     "registered": "2026-12-28",
+     "registeredAt": "2026-12-28T05:54Z",
+     "family": "algo5-2026-12-28",
+     "planItem": "algo5 brief item 3: at most two winners of the input census (2026-12-28-algo5-input-census-history) go forward in shadow, each under its own entry.",
+     "claim": "FORWARD: on the Weather cards (the six high stations and the New York low), our own range chances with the centre moved by which of the three models stands apart from the others that day, with nothing else changed, get a lower Brier score than the site's own chance as stored, on the same crowd rows.",
+     "why": "The site averages the three models with equal weight. In the census, letting history say which model to follow lowered log loss by 0.0177 a station-day (t 4.40, Holm p 0.0003, both halves above 0; highs 0.0222, lows 0.0132) and the mean miss from 1.81 to 1.76 F; two stations of nine (Miami, Chicago Midway) got worse. The second half's gain is under half the first's (0.0108 against 0.0246). What was seen before this entry: the census on history only (9 stations, highs and lows, station readings from 2025-09-01 to 2026-12-13, no price and no stored chance of ours).",
+     "rule": "wx-models-v1, frozen. For GFS and for ECMWF: that model's figure for the day minus the three models' mean, minus the mean of the same difference over the station correction's own days (the day-before runs of the last 21 days that have a reading); call them g and e, in F. centre' = centre + spread x m, m = -0.04153 g - 0.13145 e for a high station and -0.08057 g - 0.09565 e for the low, m held to -1.5 to 1.5; fitted on 2024-04-01 to 2025-08-31. Spread unchanged. oursModels = bucketChance(strike, [centre'], spread), 6 decimals. Speaks only when the station correction exists on at least 10 days, all three models answered for the day, and the board was read at or before the write; else null with oursModelsWhy. No price is read.",
+     "data": "No new request: the day's three model figures and the previous-runs read behind the station correction are already on the board's read. The correction's read also keeps, over exactly the days it counts, the mean of each input; a copy kept before this code has none and the row then says so.",
+     "cell": "PRIMARY: the first crowd row per ticker (earliest made_at) of group Weather with oursModels a number and ours a number, graded yes or no. d = (ours - y)^2 - (oursModels - y)^2, positive when the challenger is better. Mean d with t clustered by due UTC day (CR1), both halves of the due days above 0, the whole-register Benjamini-Hochberg step (q = 0.05) on its stagewise-ordering p.",
+     "sequential": {
+      "version": "seq-v1",
+      "alpha": 0.025,
+      "spending": "obf",
+      "plannedRows": 14000,
+      "checkpoints": [
+       {
+        "date": "2027-03-31",
+        "rows": 3000
+       },
+       {
+        "date": "2027-06-30",
+        "rows": 6500
+       },
+       {
+        "date": "2027-09-30",
+        "rows": 10000
+       },
+       {
+        "date": "2027-12-31"
+       }
+      ],
+      "minRows": 3000,
+      "statistic": "mean d per unit (unit = the first crowd row per ticker of group Weather carrying a number in both chances, graded yes or no), clustered t by due UTC day (CR1), to z through the Student tail with G - 1 df",
+      "hash": "a4c0f50cec538f4d"
+     },
+     "passRule": "By the sequential design (bp7, seq-v1): 2027-03-31 with at least 3,000 graded units, 2027-06-30 with 6,500, 2027-09-30 with 10,000, final 2027-12-31. PASSES at the first look whose z clears that look's boundary (one-sided 0.025 over all looks, planned 14,000 units) with both halves above 0 and the whole-register step; DID NOT PASS at the final look otherwise; TOO FEW TO TELL under 3,000 units at the final look. No look before its date.",
+     "expected": "EXPECTED ANSWER, written first. Mean d +0.0005 to +0.0025 a unit, z 1.5 to 3.5 at the final look. DID NOT PASS is the likeliest verdict, because the whole-register step asks for a z of about 3.5 or more; clearing its own 0.025 level is more likely than not. Models are upgraded without notice, so fitted weights fading is the main risk. Against the price, reported only: THE PRICE BETTER.",
+     "mustAlsoReport": "Beside the verdict, with no verdict of their own: the chance against the price on the same units; highs and the low apart; by station; the mean absolute centre miss; silent rows by reason.",
+     "fence": "Until a look, counts only (rows written, spoken, silent reasons): no outcome is joined to this field. The engine's fence names it.",
+     "display": "Shown nowhere. If it PASSES, the owner is asked before the Weather card's chance changes. It joins no learning-rule pool: that needs a new registered rule version.",
+     "kill": "wx-models-v1's coefficients, the 21-day window, the 10-day minimum, the holds and the looks never change under this entry; a change is a new entry.",
+     "multipleTesting": "One new primary cell, entered in the whole-register step by its stagewise-ordering p.",
+     "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-algo5-weather-which-model-forward' (reads sequentialLedgerRead).",
+     "entered": "2026-12-28 by the algo5 builder, after the census was scored once and before the challenger's code or any row of it exists."
     }
   ]
 }
