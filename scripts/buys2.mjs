@@ -16,6 +16,7 @@ import * as J from "../src/lib/learn/fund-join.ts";
 import * as B from "../src/lib/learn/buys2.ts";
 import { historyFigures } from "../src/lib/filings/history.ts";
 import { rowsFromJson } from "../src/lib/revgrowth-history.ts";
+import * as Y from "../src/lib/buys10/ready.ts";
 import { wholeRegisterFamily } from "../src/lib/ratings5/edge.ts";
 import * as T from "./learn-wl-train.mjs";
 import * as X from "./learn-wl-challenger.mjs";
@@ -93,12 +94,14 @@ export function load() {
   for (const c of rev.values()) c.at = c.rows.map((row) => ({ m: after(master, row.t.slice(0, 10)), row })).sort((a, b) => a.m - b.m || (a.row.t < b.row.t ? -1 : 1));
   // figures by symbol (the quality-value entry)
   const figs = new Map();
+  let figCompanies = 0;
   // ... from the one store the history-source addendum names, once it is there; until then the 2018-on export, for the
   // coverage table only (it holds no levels, so the trigger cannot be met from it)
   const fh = SMOKE ? [] : readdirSync(PARTS).filter((f) => /^fh-\d+\.jsonl\.gz$/.test(f)).sort();
   for (const f of fh) for (const line of gunzipSync(readFileSync(`${PARTS}/${f}`)).toString("utf8").split("\n")) {
     if (!line) continue;
     const c = JSON.parse(line);
+    figCompanies++;
     if (c.symbol) figs.set(X.norm(c.symbol), c.rows.map((r) => [after(master, r[0]), historyFigures(r), r[0]]));
   }
   if (!fh.length) for (const r of stores.fl) {
@@ -115,7 +118,7 @@ export function load() {
     if (b) { const at = new Map(b.d.map((d, i) => [d, b.c[i]])); spyRaw = Float64Array.from(master, (d) => at.get(d) ?? NaN); break; }
   }
   log(`panel ${panel.series.length} series; filings companies ${cikOf.size}; revenue rows ${revRows} of ${rev.size} filers`);
-  return { S, panel, stores, cikOf, splits, rev, revRows, figs, figSource: fh.length ? "filing_history" : "filings export (2018 on, no levels)", spyRaw };
+  return { S, panel, stores, cikOf, splits, rev, revRows, figs, figCompanies, figSource: fh.length ? "filing_history" : "filings export (2018 on, no levels)", spyRaw };
 }
 
 /** Every decision date's tradable companies: { m, day, names: [{ s, t, id, traded }] }, and how the two $5 floors differ. */
@@ -200,7 +203,7 @@ function outcomes(D) {
     c.ok++;
     return { net: r - (spy.c[e] / spy.c[m] - 1), raw: D.spyRaw && D.spyRaw[e] > 0 && D.spyRaw[m] > 0 ? r - (D.spyRaw[e] / D.spyRaw[m] - 1) : null };
   };
-  return { net, tally };
+  return { net, tally, spyOver: (m, h) => (m + h < master.length ? spy.c[m + h] / spy.c[m] - 1 : null) };
 }
 
 /** One arm over the dates: per date the BUYs' mean net, the base's, and what else is reported. `is(d)` -> booleans per name. */
@@ -215,7 +218,7 @@ function readArm(U, O, h, is, baseIs = null) {
     const buy = [], all = [], raw = [];
     xs.forEach((x, i) => { if (!x) return; if (!base || base[i]) all.push(x.net); if (flag[i]) { buy.push(x.net); if (x.raw != null) raw.push(x.raw); } });
     if (buy.length < K.minBuys || all.length < K.minBase) continue;
-    out.push({ m: d.m, day: d.day, n: buy.length, nb: all.length, d: mean(buy), raw: raw.length ? mean(raw) : null, g: mean(buy) - mean(all), hits: buy.filter((x) => x > 0).length, baseHits: all.filter((x) => x > 0).length });
+    out.push({ m: d.m, day: d.day, spy: O.spyOver(d.m, h), n: buy.length, nb: all.length, d: mean(buy), raw: raw.length ? mean(raw) : null, g: mean(buy) - mean(all), hits: buy.filter((x) => x > 0).length, baseHits: all.filter((x) => x > 0).length });
   }
   return out;
 }
@@ -229,10 +232,10 @@ function statOf(ds, h, U, which) {
   const firstM = U.dates.find((d) => d.day >= from)?.m ?? 0;
   const st = (key) => B.blockStat(B.blockMeans(ds.filter((d) => d[key] != null).map((d) => ({ m: d.m, v: d[key] })), h, firstM));
   const n = ds.reduce((a, d) => a + d.n, 0), nb = ds.reduce((a, d) => a + d.nb, 0);
-  return { dates: ds.length, buys: n, buysPerDate: r4(ds.length ? n / ds.length : null), from: ds[0]?.day ?? null, to: ds.at(-1)?.day ?? null, hit: r4(n ? ds.reduce((a, d) => a + d.hits, 0) / n : null), baseHit: r4(nb ? ds.reduce((a, d) => a + d.baseHits, 0) / nb : null), d: st("d"), g: st("g"), raw: st("raw") };
+  return { dates: ds.length, buys: n, buysPerDate: r4(ds.length ? n / ds.length : null), from: ds[0]?.day ?? null, to: ds.at(-1)?.day ?? null, hit: r4(n ? ds.reduce((a, d) => a + d.hits, 0) / n : null), baseHit: r4(nb ? ds.reduce((a, d) => a + d.baseHits, 0) / nb : null), d: st("d"), g: st("g"), raw: st("raw"), spy: mean(ds.map((d) => d.spy).filter((x) => x != null)) };
 }
 const tidyStat = (s) => ({ blocks: s.blocks, mean: r6(s.mean), t: r4(s.t), p: r6(s.p), firstHalf: r6(s.firstHalf), secondHalf: r6(s.secondHalf) });
-const tidy = (x) => ({ ...x, d: tidyStat(x.d), g: tidyStat(x.g), raw: tidyStat(x.raw) });
+const tidy = (x) => ({ ...x, spy: r6(x.spy), d: tidyStat(x.d), g: tidyStat(x.g), raw: tidyStat(x.raw) });
 
 export async function m6Cells(own) {
   if (SMOKE) return Array.from({ length: 700 }, (_, i) => ({ registerId: `smoke-${i}`, p: 1 }));
@@ -269,7 +272,7 @@ async function judge(id, D, U, arms, otherCells, outName, outDir, extra) {
   const res = {
     registerId: id, entrySha256: entryHash(id), smoke: SMOKE, generatedAt: new Date().toISOString(), verdict,
     data: { exportVersions: D.S.rep.exportVersions, companies: U.companies, decisionDates: U.dates.length, from: U.dates[0]?.day, to: U.dates.at(-1)?.day, lastClose: master.at(-1), revenueRows: D.revRows },
-    cells: out, family: { m: fam.m, bar: fam.bar }, described: extra ? extra(O) : null, windows: O.tally,
+    cells: out, family: { m: fam.m, bar: fam.bar }, described: extra ? extra(O, cells) : null, windows: O.tally,
   };
   mkdirSync(outDir, { recursive: true });
   writeFileSync(`${outDir}/${outName}.json`, JSON.stringify(res));
@@ -356,20 +359,35 @@ async function score(outDir) {
 }
 
 async function quality(outDir) {
-  const D = load(), U = universe(D);
+  if (SMOKE) throw new Error("the made-up runs of this step are scripts/buys10.mjs proof");
+  const D = load(), dry = existsSync(`${PARTS}/fh-dry.json`) ? JSON.parse(readFileSync(`${PARTS}/fh-dry.json`, "utf8")) : null;
+  await qualityOn(D, outDir, dry);
+}
+
+/** The registered quality-value run on loaded data. `dry`: what the history reader says of itself at the export (filings=history-dry). Returns what stopped it, or null when it scored. */
+export async function qualityOn(D, outDir, dry) {
+  const U = universe(D);
   const memo = new Map();
   const at = (d) => { let s = memo.get(d.m); if (!s) memo.set(d.m, (s = scores(D, d))); return s; };
   const years = new Map();
   for (const d of U.dates) { const c = years.get(d.day.slice(0, 4)) ?? [0, 0, 0], s = at(d); c[0] += d.names.length; c[1] += s.quality.filter((x) => x != null).length; c[2] += s.value.filter((x) => x != null).length; years.set(d.day.slice(0, 4), c); }
   const cov = [...years].map(([year, [n, q, v]]) => ({ year, quality: r4(q / n) ?? 0, value: r4(v / n) ?? 0 }));
-  const met = SMOKE || (D.figSource === "filing_history" && B.qualityTrigger(cov));
+  // the registered trigger, and (register 2026-12-28-buys10-quality-value-readiness-addendum) a history that has finished loading
+  const ready = Y.readyToScore({ source: D.figSource, exported: D.figCompanies, dry, trigger: B.qualityTrigger(cov) });
   mkdirSync(outDir, { recursive: true });
-  writeFileSync(`${outDir}/quality-coverage.json`, JSON.stringify({ registerId: B.IDS2.quality, generatedAt: new Date().toISOString(), smoke: SMOKE, source: D.figSource, met, byYear: cov }));
-  log(`quality-value trigger ${met ? "met" : "NOT met"}: ${JSON.stringify(cov)}`);
-  if (!met) return;
+  writeFileSync(`${outDir}/quality-coverage.json`, JSON.stringify({ registerId: B.IDS2.quality, generatedAt: new Date().toISOString(), smoke: SMOKE, source: D.figSource, met: ready.go, why: ready.why, history: dry, exported: D.figCompanies, byYear: cov }));
+  log(`quality-value ${ready.go ? "may score" : `does NOT score: ${ready.why.join("; ")}`}: ${JSON.stringify(cov)}`);
+  if (!ready.go) return ready.why;
   const q = (d) => B.topShare(at(d).quality, K.topShare), v = (d) => B.topShare(at(d).value, K.topShare);
   const both = (d) => { const a = B.topShare(at(d).quality, K.bothShare), b = B.topShare(at(d).value, K.bothShare); return a.map((x, i) => x && b[i]); };
-  await judge(B.IDS2.quality, D, U, [["quality", q], ["value", v], ["quality and value", both]], 3, "quality", outDir, (O) => ({ sessions20: Object.fromEntries([["quality", q], ["value", v], ["quality and value", both]].map(([k, is]) => { const ds = readArm(U, O, 20, is); return [k, { discovery: tidy(statOf(periodOf(ds, 20, "disc", D.panel.master), 20, U, "disc")), confirmation: tidy(statOf(periodOf(ds, 20, "conf", D.panel.master), 20, U, "conf")) }]; })) }));
+  const arms = [["quality", q], ["value", v], ["quality and value", both]];
+  const failed = JSON.parse(readFileSync(here("../research/buys3/failed.json"), "utf8"));
+  await judge(B.IDS2.quality, D, U, arms, 3, "quality", outDir, (O, cells) => ({
+    sessions20: Object.fromEntries(arms.map(([k, is]) => { const ds = readArm(U, O, 20, is); return [k, { discovery: tidy(statOf(periodOf(ds, 20, "disc", D.panel.master), 20, U, "disc")), confirmation: tidy(statOf(periodOf(ds, 20, "conf", D.panel.master), 20, U, "conf")) }]; })),
+    // described beside every cell: how far failed companies missing from the prices could move it (buys3's bound), and the smallest true gain this cell would have called
+    besideEachCell: cells.map((c) => ({ arm: c.arm, h: c.h, failedCompanies: Y.boundOf(c.h, c.conf.d.mean, c.conf.g.mean, c.conf.spy, K.cost, failed.horizons[c.h].groups.all), couldSee: { vsSpy: Y.smallestGain(c.conf.d), vsOthers: Y.smallestGain(c.conf.g) } })),
+  }));
+  return null;
 }
 
 const [mode, a] = process.argv.slice(2);

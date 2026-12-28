@@ -19,7 +19,7 @@ import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { VERSION, auditorResigned, changedSentences, entrySession, formClass, goingConcern, jaccard, materialWeakness, priorComparable, sections, sentenceSet } from "../src/lib/filings/define.ts";
 import { guidanceClass } from "../src/lib/filings/guidance.ts";
-import { HISTORY_VERSION, historyRows } from "../src/lib/filings/history.ts";
+import { HISTORY_VERSION, cleanHistory, historyRows } from "../src/lib/filings/history.ts";
 import { measuresAt } from "../src/lib/filings/xbrl.ts";
 import { LM_PAGE, dictionaryLink, downloadUrl, parseLmDictionary, toneFeatures } from "../src/lib/filings/tone.ts";
 
@@ -79,7 +79,7 @@ async function loadDictionary() {
   }
 }
 
-const tally = { calls: 0, history: 0, docs: 0, periodic: 0, withPrior: 0, noPrior: 0, events: 0, pr: 0, facts: 0, factFeatures: 0, stored: 0, refused: false, stops: [] };
+const tally = { calls: 0, history: 0, historyEmpty: 0, docs: 0, periodic: 0, withPrior: 0, noPrior: 0, events: 0, pr: 0, facts: 0, factFeatures: 0, stored: 0, refused: false, stops: [] };
 
 function loadState(cik) {
   const f = join(STATE, `${cik}.json`);
@@ -263,11 +263,12 @@ function processFacts(line, b) {
   tally.facts++;
   // buys2 (2026-12-27): the same file's figures as known on every day it was added to, only when the site asks for them
   if (line.history) {
-    const rows = historyRows(line.compact);
-    if (rows.length) {
-      b.history.push({ cik: line.cik, v: HISTORY_VERSION, rows });
-      tally.history++;
-    }
+    // buys10: a company with nothing to keep (or rows the store would refuse) is sent as empty, so it is marked read.
+    // Not sent, it stayed due for ever at the head of the queue and was asked of the SEC again every half hour.
+    const rows = cleanHistory(historyRows(line.compact)) ?? [];
+    b.history.push({ cik: line.cik, v: HISTORY_VERSION, rows });
+    if (rows.length) tally.history++;
+    else tally.historyEmpty++;
   }
   for (const fl of line.filings) {
     const m = measuresAt(line.compact, fl.filed, fl.report_date);
@@ -341,7 +342,7 @@ try {
   const lines = [
     "## Filings features",
     `- Calls: ${tally.calls}; documents ${tally.docs} (periodic ${tally.periodic}: with a year-earlier match ${tally.withPrior}, without ${tally.noPrior}; results releases ${tally.pr}); events ${tally.events}`,
-    `- XBRL companies ${tally.facts}, filings with measures ${tally.factFeatures}; rows stored ${tally.stored}; companies with figures day by day ${tally.history}`,
+    `- XBRL companies ${tally.facts}, filings with measures ${tally.factFeatures}; rows stored ${tally.stored}; companies with figures day by day ${tally.history}, with none ${tally.historyEmpty}`,
     `- Stops: ${tally.stops.join(" | ") || "none"}`,
     `- Tone (Loughran-McDonald, register 2026-12-14-filings-f1-tone): ${DICT ? `${toneInfo.papers} papers; dictionary ${toneInfo.words} words from ${toneInfo.source}, sha ${toneInfo.sha}` : toneInfo.note || "not loaded"}`,
   ];

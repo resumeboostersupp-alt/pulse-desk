@@ -71,7 +71,7 @@ async function defaultJson(url: string): Promise<unknown | null> {
   return res ? res.json() : null;
 }
 
-async function takeLease(sql: Sql, now: number, ms = 70_000): Promise<boolean> {
+export async function takeLease(sql: Sql, now: number, ms = 70_000): Promise<boolean> {
   const got = await sql<{ key: string }>`
     insert into kv (key, value, at) values (${LEASE_KEY}, ${JSON.stringify({ until: now + ms })}::jsonb, now())
     on conflict (key) do update set value = excluded.value, at = excluded.at
@@ -79,7 +79,7 @@ async function takeLease(sql: Sql, now: number, ms = 70_000): Promise<boolean> {
     returning key`;
   return got.length > 0;
 }
-async function dropLease(sql: Sql): Promise<void> {
+export async function dropLease(sql: Sql): Promise<void> {
   await sql`update kv set value = ${JSON.stringify({ until: 0 })}::jsonb where key = ${LEASE_KEY}`.catch(() => undefined);
 }
 
@@ -452,7 +452,7 @@ export function cleanBatch(raw: unknown): StoreBatch | null {
     events: arr<StoreBatch["events"][number]>(b.events).filter((x) => ACC.test(String(x?.accession)) && ARMS.has(String(x.arm)) && /^\d{1,10}$/.test(String(x?.cik))).map((x) => ({ accession: x.accession, arm: x.arm, cik: String(Number(x.cik)), entry_session: DAYRX.test(String(x.entry_session)) ? String(x.entry_session) : null, quote: x.quote ? clip(x.quote, 600) : null })),
     history: arr<{ cik: string; v: string; rows: unknown }>(b.history).filter((x) => /^\d{1,10}$/.test(String(x?.cik)) && x.v === HISTORY_VERSION).flatMap((x) => {
       const rows = cleanHistory(x.rows);
-      return rows?.length ? [{ cik: String(Number(x.cik)), rows }] : [];
+      return rows ? [{ cik: String(Number(x.cik)), rows }] : []; // empty: read, nothing to keep (buys10)
     }),
   };
   return out;
@@ -506,8 +506,9 @@ export async function storeBatch(sql: Sql, b: StoreBatch): Promise<Record<string
     for (const h of b.history) {
       await sql`
         insert into filing_history (cik, version, days, first_day, last_day, rows, read_at)
-        values (${h.cik}, ${HISTORY_VERSION}, ${h.rows.length}, ${h.rows[0][0]}::date, ${h.rows[h.rows.length - 1][0]}::date, ${j(h.rows)}::jsonb, now())
-        on conflict (cik) do update set version = excluded.version, days = excluded.days, first_day = excluded.first_day, last_day = excluded.last_day, rows = excluded.rows, read_at = now()`;
+        values (${h.cik}, ${HISTORY_VERSION}, ${h.rows.length}, ${h.rows[0]?.[0] ?? null}::date, ${h.rows.at(-1)?.[0] ?? null}::date, ${j(h.rows)}::jsonb, now())
+        on conflict (cik) do update set version = excluded.version, days = excluded.days, first_day = excluded.first_day, last_day = excluded.last_day, rows = excluded.rows, read_at = now()
+          where excluded.days > 0 or filing_history.days = 0`; // an empty read never replaces kept figures
       history++;
     }
   return { features, sections, changes, events, docs, ...(history ? { history } : {}) };
@@ -526,13 +527,13 @@ async function historyOpen(sql: Sql): Promise<boolean> {
 /** What switching the history on would ask, and where it stands. Asks no outside host and writes nothing. */
 export async function historyDry(sql: Sql): Promise<Record<string, unknown>> {
   const { readSwitch } = await import("../history/switches.ts");
-  const [n] = await sql<{ due: number; held: number; days: number; first: unknown; last: unknown; bytes: number }>`
+  const [n] = await sql<{ due: number; held: number; empty: number; days: number; first: unknown; last: unknown; bytes: number }>`
     select (select count(*) from filing_companies c where c.facts_status = 'ok' and not exists (select 1 from filing_history h where h.cik = c.cik))::int as due,
-      (select count(*) from filing_history)::int as held, (select coalesce(sum(days), 0) from filing_history)::int as days,
+      (select count(*) from filing_history where days > 0)::int as held, (select count(*) from filing_history where days = 0)::int as empty, (select coalesce(sum(days), 0) from filing_history)::int as days,
       (select min(first_day) from filing_history) as first, (select max(last_day) from filing_history) as last, pg_total_relation_size('filing_history'::regclass)::float8 as bytes`;
   const due = Number(n?.due ?? 0);
   return {
-    on: await readSwitch(sql, "filings-history"), readerOn: await readSwitch(sql, "filings"), requestsLeft: due, companiesHeld: Number(n?.held ?? 0), companyDays: Number(n?.days ?? 0),
+    on: await readSwitch(sql, "filings-history"), readerOn: await readSwitch(sql, "filings"), requestsLeft: due, companiesHeld: Number(n?.held ?? 0), companiesWithNone: Number(n?.empty ?? 0), companyDays: Number(n?.days ?? 0),
     from: n?.first ? day(n.first) : null, to: n?.last ? day(n.last) : null, bytes: Number(n?.bytes ?? 0), capBytes: HISTORY_CAP_BYTES,
     halfHoursLeft: Math.ceil(due / FACTS_PER_CALL),
   };

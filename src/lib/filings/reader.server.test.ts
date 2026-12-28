@@ -301,3 +301,21 @@ test("figures back to 2009 (buys2): off by default, the dry route asks nothing, 
   assert.deepEqual([row.cik, row.symbol, row.v, row.rows[0][3][9]], ["1234", "ACME", "fh1", 1]);
   assert.equal(await R.historyPart(sql, 1), null);
 });
+
+test("figures back to 2009 (buys10): a company with nothing to keep is marked read, so it is not asked for again every half hour", async () => {
+  const sql = await setup();
+  const { setSwitch } = await import("../history/switches.ts");
+  const call = () => R.serveFacts(sql, { force: true, pace: async () => undefined, json: async (u: string) => (u.includes("/submissions/") ? SUBMISSIONS : COMPANYFACTS), until: Date.now() + 10_000 });
+  await call();
+  await setSwitch(sql, "filings-history", true);
+  const send = (rows: unknown[]) => R.storeBatch(sql, R.cleanBatch({ version: "fl1", history: [{ cik: "0000001234", v: "fh1", rows }] })!);
+  await send([]);
+  assert.equal((await call()).stop, "no company due");
+  const st = await R.historyDry(sql);
+  assert.deepEqual([st.requestsLeft, st.companiesHeld, st.companiesWithNone, st.companyDays, st.from], [0, 0, 1, 0, null]);
+  // figures that come later are kept, and an empty read never takes them away
+  const row = ["2025-02-20", "2024-12-31", null, [null, null, null, null, null, null, null, null, null, 1, 2, 3, 4]];
+  await send([row]);
+  await send([]);
+  assert.deepEqual([(await R.historyDry(sql)).companiesHeld, (await R.historyDry(sql)).companyDays], [1, 1]);
+});

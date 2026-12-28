@@ -3,7 +3,11 @@
 // host. Reads NO return: no price after a decision date enters any figure here.
 //
 //   ... scripts/buys10.mjs inputs <out>   checks on every loaded company, and the study's own coverage among them
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+//   LEARN_SMOKE=1 ... scripts/buys10.mjs proof <out>   the registered run on made-up companies: finds a planted gain, rejects
+//                                         chance, refuses a partial history, and is blind to a gain before the filed day
+//   ... scripts/buys10.mjs lean <out>     how the stricter BUY's names of one session lean (LEAN_DAY, else the newest):
+//                                         sector, size, the past year's return, day-to-day swing; nothing after that close
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import * as X from "./learn-wl-challenger.mjs";
@@ -12,7 +16,13 @@ import * as I from "../src/lib/buys10/inputs.ts";
 import { HISTORY_KEYS } from "../src/lib/filings/history.ts";
 import { universe as listed } from "../src/lib/universe-data.ts";
 import { cheapUniverse } from "../src/lib/cheap-universe-data.ts";
-import { load, scores, universe } from "./buys2.mjs";
+import { factsOf, indicatorRule, strongBuy } from "../src/lib/signals/asset-signal.ts";
+import { F as F5 } from "../src/lib/learn/learn5.ts";
+import { S1, marketUp, nearHigh } from "../src/lib/buys1/strict.ts";
+import { medDv } from "../src/lib/ratings6/study.ts";
+import * as W from "../src/lib/learn/wl-model.ts";
+import { isSession } from "../src/lib/nyse-calendar.ts";
+import { load, qualityOn, scores, universe } from "./buys2.mjs";
 
 const PARTS = process.env.LEARN_PARTS ?? "buys10-parts";
 const r4 = (x) => (x == null || !Number.isFinite(x) ? null : Math.round(x * 1e4) / 1e4);
@@ -129,7 +139,126 @@ function inputs(outDir) {
   console.log(JSON.stringify(res));
 }
 
+/** The stricter BUY (src/lib/buys1/strict.ts) worked out again from the learn export's closes for one session, and what kind of stocks it holds beside every stock that is as easy to trade. */
+function lean(outDir) {
+  const D = load(), { panel } = D, { master, spy } = panel;
+  const day = process.env.LEAN_DAY ?? master.at(-1), m = master.indexOf(day);
+  if (m < 0) throw new Error(`${day} is not a session of the panel (last ${master.at(-1)})`);
+  const LIST = new Map();
+  for (const x of [...cheapUniverse.markets, ...listed.markets]) LIST.set(X.norm(x.s), x);
+  const bench = master.slice(0, m + 1).map((d, i) => ({ day: d, close: spy.c[i] })).slice(-F5.barsForRule);
+  const up = marketUp(Array.from(spy.c.slice(0, m + 1)));
+  const easy = [];
+  const why = { notCompany: 0, noClose: 0, shortHistory: 0, cheap: 0, thin: 0 };
+  for (const s of panel.series) {
+    const id = X.norm(s.id), l = LIST.get(id);
+    if (!D.cikOf.has(id) && !l) { why.notCompany++; continue; }
+    const t = s.at[m];
+    if (!(t >= 0)) { why.noClose++; continue; }
+    if (t < S1.bars) { why.shortHistory++; continue; }
+    if (s.c[t] < S1.close) { why.cheap++; continue; }
+    if (!(medDv(s.c, s.v, t) >= S1.dv)) { why.thin++; continue; }
+    const bars = [];
+    for (let j = Math.max(0, t - F5.barsForRule + 1); j <= t; j++) bars.push({ day: s.d[j], close: s.c[j], volume: s.v[j] });
+    const f = factsOf(bars, "equity", bench), r = f ? indicatorRule(f, bars.length) : null;
+    if (!r) continue;
+    const buy = r.reading === "buy", strong = buy && strongBuy(f), high = nearHigh(Array.from(s.c.slice(0, t + 1))) === true;
+    const x = []; for (let j = t - 62; j <= t; j++) x.push(Math.log(s.c[j] / s.c[j - 1]));
+    const mu = x.reduce((p, q0) => p + q0, 0) / x.length;
+    easy.push({ id, sec: l ? (/real estate investment/i.test(l.ind) ? "Real estate trusts" : l.sec || "not given") : "not on the site's lists", ind: l?.ind ?? null, cap: l?.cap ?? null, year: s.c[t] / s.c[t - 252] - 1, half: s.c[t] / s.c[t - 126] - 1, vol: Math.sqrt(x.reduce((p, q0) => p + (q0 - mu) ** 2, 0) / 62) * Math.sqrt(252), buy, strong, high });
+  }
+  const groupsOf = (xs, key) => Object.fromEntries([...xs.reduce((p, x) => p.set(x[key], (p.get(x[key]) ?? 0) + 1), new Map())].sort((p, q0) => q0[1] - p[1]).map(([k, n]) => [k, n]));
+  const read = (xs) => {
+    const caps = xs.filter((x) => x.cap).map((x) => x.cap), part = (is) => r4(xs.filter(is).length / Math.max(1, xs.length));
+    return { n: xs.length, sectors: groupsOf(xs, "sec"), capM: quart(caps), size: { over200B: part((x) => x.cap >= 2e5), "10Bto200B": part((x) => x.cap >= 1e4 && x.cap < 2e5), "2Bto10B": part((x) => x.cap >= 2e3 && x.cap < 1e4), under2B: part((x) => x.cap && x.cap < 2e3), unknown: part((x) => !x.cap) }, year: quart(xs.map((x) => x.year)), upOver50pct: part((x) => x.year > 0.5), upOver100pct: part((x) => x.year > 1), downOnYear: part((x) => x.year < 0), half: quart(xs.map((x) => x.half)), swing: quart(xs.map((x) => x.vol)) };
+  };
+  const strict = up ? easy.filter((x) => x.strong && x.high) : [];
+  const top = (xs) => Object.entries(groupsOf(xs, "ind")).slice(0, 12);
+  const res = { generatedAt: new Date().toISOString(), day, spyAbove200: up, leftOut: why, capsAsOf: listed.builtAt, strict: { ...read(strict), industries: top(strict) }, everyBuyAsEasyToTrade: read(easy.filter((x) => x.buy)), asEasyToTrade: read(easy), spyYear: r4(spy.c[m] / spy.c[m - 252] - 1), names: strict.map((x) => [x.id, x.sec, x.cap, r4(x.year)]) };
+  mkdirSync(outDir, { recursive: true });
+  writeFileSync(`${outDir}/buys10-lean.json`, JSON.stringify(res, null, 1));
+  console.log(JSON.stringify(res));
+}
+
+// ------------------------------------------------------------------ proof on made-up companies
+/**
+ * Made-up companies with known answers, in the shape scripts/buys2.mjs load() hands on. `plant`:
+ *   "gain"   the top fifth on true quality earns `perYear` more a year than the rest from the day its figures are filed
+ *   "none"   figures say nothing about prices
+ *   "early"  the gain comes only between the period's end and the filed day: a run that used figures before they were filed
+ *            would find it, a right one must not
+ */
+export function madeUp(plant, seed, { companies = 300, perYear = 0.3, withFigures = 1 } = {}) {
+  const R = W.rng(seed), norm = () => Math.sqrt(-2 * Math.log(R() + 1e-300)) * Math.cos(2 * Math.PI * R());
+  const master = [];
+  for (let t = Date.parse("2011-06-01"); t <= Date.parse("2026-12-24"); t += 86_400_000) { const d = new Date(t).toISOString().slice(0, 10); if (isSession(d)) master.push(d); }
+  const n = master.length, mkt = Float64Array.from({ length: n }, () => 0.0004 + 0.01 * norm()), spyC = new Float64Array(n);
+  let p = 0; for (let i = 0; i < n; i++) { p += mkt[i]; spyC[i] = 200 * Math.exp(p); }
+  // quarters: [end, filed] as session indexes; every company files 25 sessions after its period's end
+  const ends = []; for (let i = 20; i + 25 < n; i += 63) ends.push(i);
+  const z = Array.from({ length: companies }, () => new Float64Array(ends.length));
+  for (const a of z) a.forEach((_, k) => (a[k] = plant === "early" || !k ? norm() : 0.95 * a[k - 1] + Math.sqrt(1 - 0.95 ** 2) * norm()));
+  const top = ends.map((_, k) => { const s = z.map((a) => a[k]).sort((x, y) => y - x)[Math.floor(companies / 5)]; return z.map((a) => a[k] > s); });
+  const series = [], figs = new Map(), at0 = Int32Array.from({ length: n }, (_, i) => i);
+  for (let c = 0; c < companies; c++) {
+    const id = `MADE${c}`, x = new Float64Array(n);
+    let q0 = Math.log(60), k = -1, e = -1;
+    for (let i = 0; i < n; i++) {
+      while (k + 1 < ends.length && ends[k + 1] + 25 <= i) k++;
+      while (e + 1 < ends.length && ends[e + 1] <= i) e++;
+      const on = plant === "gain" ? k >= 0 && top[k][c] : plant === "early" ? e >= 0 && i < ends[e] + 25 && top[e][c] : false;
+      q0 += mkt[i] + 0.016 * norm() - 0.016 ** 2 / 2 + (on ? perYear / 252 : 0);
+      x[i] = Math.exp(q0);
+    }
+    series.push({ id, d: master, c: x, v: new Float64Array(n).fill(2e7), at: at0, mi: at0 });
+    if (c >= companies * withFigures) continue;
+    figs.set(id, ends.map((m, j) => {
+      const g = () => z[c][j] + 0.5 * norm(), cap = x[m] * 1e8;
+      return [m + 26, { gross_prof: g(), accruals: -g(), asset_growth: -g(), share_chg_12m: -g(), fscore: g(), shares_out: 1e8, shares_at: master[m], ttm_ni: cap * 0.05 * Math.exp(0.3 * norm()), ttm_cfo: cap * 0.07 * Math.exp(0.3 * norm()), ttm_rev: cap * Math.exp(0.5 * norm()), equity: cap * 0.4 * Math.exp(0.4 * norm()) }, master[m + 25] ?? master.at(-1)];
+    }));
+  }
+  return { S: { rep: { exportVersions: null } }, panel: { series, master, spy: { c: spyC } }, stores: {}, cikOf: new Map(series.map((s, i) => [s.id, String(i + 1)])), splits: new Map(), rev: new Map(), revRows: 0, figs, figCompanies: figs.size, figSource: "filing_history", spyRaw: null };
+}
+
+async function proof(outDir) {
+  if (process.env.LEARN_SMOKE !== "1") throw new Error("the proof runs on made-up data only: set LEARN_SMOKE=1");
+  const full = (D) => ({ requestsLeft: 0, companiesHeld: D.figCompanies, companiesWithNone: 0, bytes: 1, capBytes: 2 });
+  const runs = [];
+  const go = async (name, D, dry) => {
+    const dir = `${outDir}/proof-${name}`;
+    const stopped = await qualityOn(D, dir, dry), r = existsSync(`${dir}/quality.json`) ? JSON.parse(readFileSync(`${dir}/quality.json`, "utf8")) : null;
+    runs.push({ name, stopped, verdict: r?.verdict ?? null, cells: r?.cells.map((c) => ({ arm: c.arm, h: c.h, verdict: c.verdict, d: c.confirmation.d.mean, tD: c.confirmation.d.t, g: c.confirmation.g.mean, tG: c.confirmation.g.t, blocks: c.confirmation.d.blocks })) ?? null });
+  };
+  let D = madeUp("gain", 1);
+  await go("gain", D, full(D));
+  // the same planted gain, read before the history is all in: the registered trigger alone would let it score
+  D = madeUp("gain", 1, { withFigures: 0.6 });
+  await go("partial", D, { ...full(D), requestsLeft: 120 });
+  await go("cut-short", { ...D, figCompanies: 100 }, full(D));
+  D = madeUp("early", 2);
+  await go("early", D, full(D));
+  for (let k = 0; k < Number(process.env.PROOF_NULLS ?? 20); k++) { D = madeUp("none", 100 + k); await go(`none-${k}`, D, full(D)); }
+  const cell = (r, arm, h) => r.cells.find((c) => c.arm === arm && c.h === h), nulls = runs.filter((r) => r.name.startsWith("none")), of = (name) => runs.find((r) => r.name === name);
+  const res = {
+    generatedAt: new Date().toISOString(), madeUp: true,
+    planted: of("gain").cells, partial: of("partial").stopped, cutShort: of("cut-short").stopped, early: of("early").cells,
+    nulls: { runs: nulls.length, cells: nulls.length * 9, passed: nulls.reduce((a, r) => a + r.cells.filter((c) => c.verdict === "passed").length, 0) },
+    holds: {
+      findsPlantedGain: [60, 120].every((h) => cell(of("gain"), "quality", h).verdict === "passed"),
+      valueArmStaysOut: of("gain").cells.filter((c) => c.arm === "value").every((c) => c.verdict !== "passed"),
+      partialRefused: !!of("partial").stopped && !of("partial").cells, cutShortRefused: !!of("cut-short").stopped && !of("cut-short").cells,
+      nothingBeforeFiling: of("early").cells.every((c) => c.verdict !== "passed" && Math.abs(c.tG ?? 0) < 4),
+      nullsRejected: nulls.every((r) => r.cells.every((c) => c.verdict !== "passed")),
+    },
+  };
+  writeFileSync(`${outDir}/buys10-proof.json`, JSON.stringify(res, null, 1));
+  console.log(JSON.stringify(res));
+  if (!Object.values(res.holds).every(Boolean)) throw new Error("the proof does not hold");
+}
+
 const [mode, a] = process.argv.slice(2);
 if (!(process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1])) { /* imported: no command */ }
 else if (mode === "inputs") inputs(a ?? "buys10-out");
-else throw new Error("mode is inputs");
+else if (mode === "lean") lean(a ?? "buys10-out");
+else if (mode === "proof") await proof(a ?? "buys10-out");
+else throw new Error("mode is one of inputs, lean, proof");
