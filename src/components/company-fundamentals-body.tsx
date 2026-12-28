@@ -7,6 +7,7 @@ import { loadCompanyFundamentals, type CashView, type FundamentalsView } from "@
 type View = FundamentalsView & { cash?: CashView | null };
 import { sharedPageRead } from "@/lib/shared-read";
 import { otherTwelveMonths, WHY_WORDS } from "@/lib/sig19/revenue";
+import { FIGURE_WORDS, notKnown, REASON_WORDS, type Figure as WorkedOut, type Reason } from "@/lib/sig20/figures";
 import { valuation, type FundPeriod, type Ratio } from "@/lib/outside/sec-facts";
 
 const DASH = "–";
@@ -89,7 +90,7 @@ function PeriodTable({ periods, head }: { periods: FundPeriod[]; head: string })
         </table>
       </div>
       <p className="mt-2 text-xs text-muted">
-        K is thousands, M millions, B billions, T trillions. {DASH} means the filings hold no such figure under the tags the site reads, or the base of a percentage was zero or negative.
+        K is thousands, M millions, B billions, T trillions. {DASH} means the filings hold no such figure under the tags the site reads, that the figure is not known for a reason given above, or that the base of a percentage was zero or negative.
         {anyDerived ? " * worked out by subtraction, because the company files this figure only for the year so far: the year so far minus the year so far one quarter earlier. For profit a share that is the usual approximation, not an exact figure." : ""}
       </p>
     </>
@@ -127,6 +128,11 @@ export function CompanyFundamentals({ symbol, price }: { symbol: string; price: 
   const v = valuation(d, usePrice, view?.splits ?? []);
   const ttm = d?.ttm ?? null;
   const second = otherTwelveMonths(d?.held);
+  // sig20: a figure its own filings speak against reads "not known"; the reasons are said once, above the figures.
+  const gone = (k: WorkedOut) => notKnown(d, k) != null;
+  const reasons = (Object.entries(d?.wrong?.why ?? {}) as Array<[WorkedOut, Reason]>).reduce<Partial<Record<Reason, string[]>>>((a, [k, r]) => (gone(k) ? { ...a, [r]: [...(a[r] ?? []), FIGURE_WORDS[k]] } : a), {});
+  const mended = (d?.wrong?.mended ?? []).map((k) => FIGURE_WORDS[k].toLowerCase());
+  const older = d?.wrong != null && d.wrong.cells.some(([, k, was]) => was != null && !["ttm", "fromYear"].includes(k)) && !Object.keys(reasons).length && !mended.length;
   return (
     <section className="rounded-xl border border-border bg-surface p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -143,6 +149,7 @@ export function CompanyFundamentals({ symbol, price }: { symbol: string; price: 
       {view === undefined && <p className="mt-2 text-sm text-muted">Reading the company's filed figures…</p>}
       {view === null && <p className="mt-2 text-sm text-muted">The company's filed figures did not load.</p>}
       {view && view.note && <p className="mt-2 text-sm text-muted">{view.note}</p>}
+      {view && !d && <p className="mt-2 text-sm">The site holds no filed figures for this company, so none have been checked. A LEANS UP or LEANS DOWN reading here rests on its price and trading, not on the company's figures.</p>}
       {view && !view.note && !d && <p className="mt-2 text-sm text-muted">The SEC holds no figures for this symbol that the site can read.</p>}
       {view && d && (
         <>
@@ -161,19 +168,24 @@ export function CompanyFundamentals({ symbol, price }: { symbol: string; price: 
               Quarterly revenue is not shown for the year to {day(d.off.years[d.off.years.length - 1])}: its four quarters do not add up to the sales the company filed for that year.{d.ttm.revenue !== d.off.ttm ? " The twelve months' revenue is the year as filed." : ""}
             </p>
           )}
+          {(Object.entries(reasons) as Array<[Reason, string[]]>).map(([r, names]) => (
+            <p key={r} className="mt-2 text-sm">{names.join(", ")} not known: {REASON_WORDS[r]}.</p>
+          ))}
+          {mended.length > 0 && <p className="mt-2 text-sm">Worked out again from the figures the company filed, because its quarters as read did not fit them: {mended.join(", ")}.</p>}
+          {older && <p className="mt-2 text-sm">Some figures of earlier periods are not shown, because the company's own filings do not agree on them.</p>}
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
             <Figure label="Market value" value={money(v.marketValue)} gloss={(v.shares ?? d.shares) ? ((c) => `price times ${count(c.value)} shares (${c.basis === "cover page" ? "filing cover page" : c.basis === "balance sheet" ? "balance sheet" : "diluted average, an estimate"}, ${day(c.asOf)})${v.shares?.note ? `; ${v.shares.note}` : ""}`)(v.shares ?? d.shares!) : "no share count on file"} />
-            <Figure label="Price to earnings" value={ratioText(v.priceToEarnings, (x) => x.toFixed(1))} gloss="price over the last twelve months' profit a share; not meaningful when there was a loss" />
-            <Figure label="Price to sales" value={d.held ? "not known" : ratioText(v.priceToSales, (x) => x.toFixed(2))} gloss="market value over the last twelve months' revenue" />
-            <Figure label="Price to book" value={ratioText(v.priceToBook, (x) => x.toFixed(2))} gloss="market value over stockholders' equity; not meaningful when equity is zero or negative" />
-            <Figure label="Free cash flow yield" value={ratioText(v.fcfYield, pct)} gloss="the last twelve months' free cash flow as a share of market value" />
-            <Figure label="Net debt" value={money(d.latest?.netDebt)} gloss={`debt minus cash${d.latest ? ` at ${day(d.latest.end)}` : ""}; negative means more cash than debt`} />
+            <Figure label="Price to earnings" value={gone("eps") ? "not known" : ratioText(v.priceToEarnings, (x) => x.toFixed(1))} gloss="price over the last twelve months' profit a share; not meaningful when there was a loss" />
+            <Figure label="Price to sales" value={d.held || gone("revenue") ? "not known" : ratioText(v.priceToSales, (x) => x.toFixed(2))} gloss="market value over the last twelve months' revenue" />
+            <Figure label="Price to book" value={gone("equity") ? "not known" : ratioText(v.priceToBook, (x) => x.toFixed(2))} gloss="market value over stockholders' equity; not meaningful when equity is zero or negative" />
+            <Figure label="Free cash flow yield" value={gone("freeCashFlow") ? "not known" : ratioText(v.fcfYield, pct)} gloss="the last twelve months' free cash flow as a share of market value" />
+            <Figure label="Net debt" value={gone("debt") ? "not known" : money(d.latest?.netDebt)} gloss={`debt minus cash${d.latest ? ` at ${day(d.latest.end)}` : ""}; negative means more cash than debt`} />
           </div>
           {usePrice == null && <p className="mt-2 text-xs text-muted">No share price is to hand, so the figures that need one show {DASH}.</p>}
           {usePrice != null && v.basisNote && <p className="mt-2 text-xs text-muted">{v.basisNote}</p>}
           {ttm && ttm.basis ? (
             <p className="mt-3 text-sm">
-              Last twelve months to {day(ttm.end)} ({ttm.basis === "four quarters" ? "the last four quarters added up" : "the last fiscal year, because four quarters in a row are not on file"}): revenue <span className="font-mono">{d.held ? "not known" : money(ttm.revenue)}</span>, net income <span className="font-mono">{money(ttm.netIncome)}</span>, profit a share <span className="font-mono">{perShare(ttm.eps)}</span>, free cash flow <span className="font-mono">{money(ttm.freeCashFlow)}</span>.
+              Last twelve months to {day(ttm.end)} ({ttm.basis === "four quarters" ? "the last four quarters added up" : "the last fiscal year, because four quarters in a row are not on file"}): revenue <span className="font-mono">{d.held || gone("revenue") ? "not known" : money(ttm.revenue)}</span>, net income <span className="font-mono">{gone("netIncome") ? "not known" : money(ttm.netIncome)}</span>, profit a share <span className="font-mono">{gone("eps") ? "not known" : perShare(ttm.eps)}</span>, free cash flow <span className="font-mono">{gone("freeCashFlow") ? "not known" : money(ttm.freeCashFlow)}</span>.
             </p>
           ) : (
             <p className="mt-3 text-sm text-muted">Twelve months of figures could not be put together from what is on file, so the ratios that need them show {DASH}.</p>

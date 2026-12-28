@@ -176,7 +176,7 @@ export async function loadFundamentals(symbol: string, price: number | null, now
           const json = await factsJson(cik);
           if (json) {
             // sig19 (register 2026-12-28-sig19-revenue-not-known-when-wrong): part-only revenue is set aside before the copy is kept.
-            kept = await checkedCopy(sql, sym, { at: now, ok: true, cik, data: await guardedFundamentals(sql, sym, parseFundamentals(json), kept?.data?.shares ?? null, splits, now), value: keptValue(json, now) });
+            kept = await checkedCopy(sql, sym, { at: now, ok: true, cik, data: await guardedFundamentals(sql, sym, parseFundamentals(json), kept?.data?.shares ?? null, splits, now), value: keptValue(json, now) }, splits);
           }
           else {
             kept = { at: now, ok: false, cik, data: kept?.data ?? null, value: kept?.value ?? null };
