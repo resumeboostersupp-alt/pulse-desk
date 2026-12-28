@@ -288,12 +288,20 @@ export const fmtScore = (x: number | null | undefined, signed = false): string =
 export const fmtT = (t: number | null | undefined): string => (t == null || !Number.isFinite(t) ? "–" : t.toFixed(1));
 
 /** One plain line for a group: its newest week that reads, and the all-weeks gap. */
+/** The Monday of the week that holds every Climate row the group's old name covered (bp12, research/bp12/audit.md). */
+const CLIMATE_OLD_WEEK = "2026-11-30";
+/** What the Climate line's rows are, while no later one is graded: Weather's own first day, before the station correction. */
+function climateNote(c: GroupCard): string {
+  if (c.group !== "Climate" || !c.total.rows || c.weeks.some((w) => w.rows > 0 && w.from > CLIMATE_OLD_WEEK)) return "";
+  return " These are temperature contracts from the record's first day, 29 November, before our station correction; a few days cannot prove a gap.";
+}
+
 export function groupLine(c: GroupCard): string {
   if (!c.total.rows) return `${c.group}: no graded row yet${c.total.waiting ? ` (${c.total.waiting.toLocaleString("en-US")} waiting)` : ""}.`;
   const tot = `all weeks ${c.total.rows.toLocaleString("en-US")} graded, ours ${fmtScore(c.total.brierOurs)} against the price's ${fmtScore(c.total.brierPrice)} (gap ${fmtScore(c.total.gap, true)}, t ${fmtT(c.total.t)})`;
   const last = c.weeks.find((w) => w.rows > 0);
   const lastWords = last ? `latest graded week ${last.week}: ${last.reads}` : "";
-  return `${c.group}: ${tot}${lastWords ? `; ${lastWords}` : ""}.`;
+  return `${c.group}: ${tot}${lastWords ? `; ${lastWords}` : ""}.${climateNote(c)}`;
 }
 
 // ------------------------------------------------------------------------------------------- the page's slice

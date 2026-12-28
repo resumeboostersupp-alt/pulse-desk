@@ -7,6 +7,7 @@
 // IMPORTS: relative ".ts" paths and type-only imports, so the node test runs this file.
 import type { WeatherCity } from "../weather.functions.ts";
 import { nbmChallenger, nbmFields, type NbmKept } from "../bp5/nbm-centre.ts";
+import { copyFor } from "../bp12/nbm-more.ts";
 import { src7Params } from "./params.ts";
 
 const P = src7Params.more;
@@ -14,8 +15,11 @@ const P = src7Params.more;
 export type MoreRow = [string, string, string, string, number, string];
 export type SeriesNote = { series: string; station: string; kind: "high" | "low"; days: number; rows: number; nbm: number; why: string | null };
 
-/** The rows one run writes, and a line per series saying what it held. */
-export function moreRows(board: WeatherCity[], nbmKept: NbmKept, writeAt: number): { rows: MoreRow[]; series: SeriesNote[] } {
+/**
+ * The rows one run writes, and a line per series saying what it held. `research` (bp12, register
+ * 2026-12-28-bp12-nbm-denver-philadelphia-input) is the research bulletin copy, read for Denver and Philadelphia only.
+ */
+export function moreRows(board: WeatherCity[], nbmKept: NbmKept, writeAt: number, research: { kept: NbmKept; on: boolean } | null = null): { rows: MoreRow[]; series: SeriesNote[] } {
   const day = new Date(writeAt).toISOString().slice(0, 10);
   const soon = (closes: string | null) => closes != null && Date.parse(closes) > writeAt && Date.parse(closes) - writeAt < P.soonDays * 86400_000;
   const rows: MoreRow[] = [];
@@ -28,7 +32,7 @@ export function moreRows(board: WeatherCity[], nbmKept: NbmKept, writeAt: number
       // A day already under way is not a forecast any more (the crowd writer's audit M1 rule, the station's own date).
       if (forecast.settled || forecast.day <= city.today) continue;
       note.days += 1;
-      const nbm = nbmChallenger({ station: city.station, kind: city.kind, spread: city.spread ?? null, readAt: city.readAt }, forecast, nbmKept, writeAt);
+      const nbm = nbmChallenger({ station: city.station, kind: city.kind, spread: city.spread ?? null, readAt: city.readAt }, forecast, copyFor(city.station, nbmKept, research?.kept ?? null, research?.on === true), writeAt);
       for (const row of forecast.rows) {
         if (row.loose || !soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
         const nf = nbmFields(nbm, row.ticker);

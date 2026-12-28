@@ -1,0 +1,572 @@
+{
+ "rows": 30,
+ "events": 7,
+ "dueDays": 2,
+ "ours": 0.1189,
+ "price": 0.064,
+ "gap": 0.0548,
+ "tByDay": 3.82,
+ "dfByDay": 1,
+ "pByDay": 0.163,
+ "tByEvent": 2.91,
+ "dfByEvent": 6,
+ "causes": {
+  "day under way": {
+   "events": 3,
+   "rows": 14,
+   "gap": 0.9829,
+   "share": 0.598
+  },
+  "our forecast": {
+   "events": 3,
+   "rows": 12,
+   "gap": 0.8389,
+   "share": 0.51
+  },
+  "no gap": {
+   "events": 1,
+   "rows": 4,
+   "gap": -0.1773,
+   "share": -0.108
+  }
+ },
+ "missOurs": 1.33,
+ "missPrice": 0.51,
+ "signedOurs": {
+  "KXHIGHAUS-26NOV29": 1.9,
+  "KXHIGHCHI-26NOV30": 1.5,
+  "KXHIGHLAX-26NOV29": 0.8,
+  "KXHIGHMIA-26NOV29": 0.9,
+  "KXHIGHTBOS-26NOV30": 0.2,
+  "KXHIGHTDC-26NOV30": 1.7,
+  "KXLOWTNYC-26NOV30": 2.3
+ },
+ "centreShare": 0.3,
+ "widthShare": 0.68,
+ "luck": {
+  "expectedGapIfPriceRight": 0.0421,
+  "rest": 0.0127,
+  "sd": 0.0272
+ },
+ "committedOffset": {
+  "stations": 5,
+  "rows": 22,
+  "ours": 0.1063,
+  "corrected": 0.1186
+ },
+ "eventsDetail": [
+  {
+   "event": "KXHIGHAUS-26NOV29",
+   "rows": 6,
+   "underWay": true,
+   "reading": 65.0,
+   "cause": "day under way",
+   "gap": 0.182,
+   "share": 0.111,
+   "gapAtNextWrite": null,
+   "oursThen": 0.112,
+   "priceThen": 0.0817,
+   "oursNext": null,
+   "priceNext": null,
+   "centreOurs": 63.1,
+   "widthOurs": 1.7,
+   "centrePrice": 65.5,
+   "widthPrice": 0.7,
+   "centrePart": 0.3193,
+   "widthPart": -0.1423,
+   "fitErr": [
+    0.002,
+    0.004
+   ],
+   "correction": {
+    "centre": 64.8,
+    "ours": 0.6664,
+    "corrected": 0.5665
+   },
+   "rowsDetail": [
+    {
+     "label": "62\u00b0 to 63\u00b0",
+     "ours": 0.42,
+     "price": 0.005,
+     "happened": 0,
+     "gap": 0.1766,
+     "next": null
+    },
+    {
+     "label": "64\u00b0 to 65\u00b0",
+     "ours": 0.322,
+     "price": 0.505,
+     "happened": 1,
+     "gap": 0.2142,
+     "next": null
+    },
+    {
+     "label": "66\u00b0 to 67\u00b0",
+     "ours": 0.077,
+     "price": 0.495,
+     "happened": 0,
+     "gap": -0.239,
+     "next": null
+    },
+    {
+     "label": "68\u00b0 to 69\u00b0",
+     "ours": 0.006,
+     "price": 0.005,
+     "happened": 0,
+     "gap": 0.0,
+     "next": null
+    },
+    {
+     "label": "61\u00b0 or below",
+     "ours": 0.174,
+     "price": 0.005,
+     "happened": 0,
+     "gap": 0.0302,
+     "next": null
+    },
+    {
+     "label": "70\u00b0 or above",
+     "ours": 0.0,
+     "price": 0.005,
+     "happened": 0,
+     "gap": -0.0,
+     "next": null
+    }
+   ]
+  },
+  {
+   "event": "KXHIGHCHI-26NOV30",
+   "rows": 4,
+   "underWay": false,
+   "reading": 42.0,
+   "cause": "our forecast",
+   "gap": 0.3772,
+   "share": 0.229,
+   "gapAtNextWrite": 0.4461,
+   "oursThen": 0.1431,
+   "priceThen": 0.0488,
+   "oursNext": 0.1603,
+   "priceNext": 0.0636,
+   "centreOurs": 40.5,
+   "widthOurs": 2.0,
+   "centrePrice": 41.7,
+   "widthPrice": 1.1,
+   "centrePart": 0.206,
+   "widthPart": 0.1712,
+   "fitErr": [
+    0.0,
+    0.006
+   ],
+   "correction": {
+    "centre": 41.6,
+    "ours": 0.5724,
+    "corrected": 0.54
+   },
+   "rowsDetail": [
+    {
+     "label": "39\u00b0 to 40\u00b0",
+     "ours": 0.35,
+     "price": 0.135,
+     "happened": 0,
+     "gap": 0.1041,
+     "next": {
+      "at": "2026-11-30T01:17",
+      "ours": 0.064,
+      "price": 0.095
+     }
+    },
+    {
+     "label": "41\u00b0 to 42\u00b0",
+     "ours": 0.342,
+     "price": 0.645,
+     "happened": 1,
+     "gap": 0.307,
+     "next": {
+      "at": "2026-11-30T01:17",
+      "ours": 0.35,
+      "price": 0.595
+     }
+    },
+    {
+     "label": "43\u00b0 to 44\u00b0",
+     "ours": 0.129,
+     "price": 0.225,
+     "happened": 0,
+     "gap": -0.0341,
+     "next": {
+      "at": "2026-11-30T01:17",
+      "ours": 0.444,
+      "price": 0.28500000000000003
+     }
+    },
+    {
+     "label": "45\u00b0 to 46\u00b0",
+     "ours": 0.019,
+     "price": 0.015,
+     "happened": 0,
+     "gap": 0.0002,
+     "next": {
+      "at": "2026-11-30T01:17",
+      "ours": 0.131,
+      "price": 0.015
+     }
+    }
+   ]
+  },
+  {
+   "event": "KXHIGHLAX-26NOV29",
+   "rows": 4,
+   "underWay": true,
+   "reading": 73.0,
+   "cause": "day under way",
+   "gap": 0.4469,
+   "share": 0.272,
+   "gapAtNextWrite": null,
+   "oursThen": 0.1607,
+   "priceThen": 0.049,
+   "oursNext": null,
+   "priceNext": null,
+   "centreOurs": 72.2,
+   "widthOurs": 2.7,
+   "centrePrice": 71.9,
+   "widthPrice": 0.8,
+   "centrePart": -0.0539,
+   "widthPart": 0.4742,
+   "fitErr": [
+    0.017,
+    0.004
+   ],
+   "correction": {
+    "centre": 69.5,
+    "ours": 0.6164,
+    "corrected": 0.7839
+   },
+   "rowsDetail": [
+    {
+     "label": "70\u00b0 to 71\u00b0",
+     "ours": 0.239,
+     "price": 0.305,
+     "happened": 0,
+     "gap": -0.036,
+     "next": null
+    },
+    {
+     "label": "72\u00b0 to 73\u00b0",
+     "ours": 0.271,
+     "price": 0.6799999999999999,
+     "happened": 1,
+     "gap": 0.429,
+     "next": null
+    },
+    {
+     "label": "74\u00b0 to 75\u00b0",
+     "ours": 0.224,
+     "price": 0.025,
+     "happened": 0,
+     "gap": 0.0497,
+     "next": null
+    },
+    {
+     "label": "76\u00b0 to 77\u00b0",
+     "ours": 0.065,
+     "price": 0.005,
+     "happened": 0,
+     "gap": 0.0041,
+     "next": null
+    }
+   ]
+  },
+  {
+   "event": "KXHIGHMIA-26NOV29",
+   "rows": 4,
+   "underWay": true,
+   "reading": 80.0,
+   "cause": "day under way",
+   "gap": 0.354,
+   "share": 0.215,
+   "gapAtNextWrite": null,
+   "oursThen": 0.1071,
+   "priceThen": 0.0186,
+   "oursNext": null,
+   "priceNext": null,
+   "centreOurs": 79.1,
+   "widthOurs": 1.6,
+   "centrePrice": 80.0,
+   "widthPrice": 0.6,
+   "centrePart": -0.013,
+   "widthPart": 0.3679,
+   "fitErr": [
+    0.0,
+    0.007
+   ],
+   "correction": {
+    "centre": 81.0,
+    "ours": 0.4286,
+    "corrected": 0.6761
+   },
+   "rowsDetail": [
+    {
+     "label": "77\u00b0 to 78\u00b0",
+     "ours": 0.306,
+     "price": 0.005,
+     "happened": 0,
+     "gap": 0.0934,
+     "next": null
+    },
+    {
+     "label": "79\u00b0 to 80\u00b0",
+     "ours": 0.448,
+     "price": 0.7949999999999999,
+     "happened": 1,
+     "gap": 0.263,
+     "next": null
+    },
+    {
+     "label": "81\u00b0 to 82\u00b0",
+     "ours": 0.172,
+     "price": 0.18,
+     "happened": 0,
+     "gap": -0.0027,
+     "next": null
+    },
+    {
+     "label": "83\u00b0 to 84\u00b0",
+     "ours": 0.018,
+     "price": 0.005,
+     "happened": 0,
+     "gap": 0.0003,
+     "next": null
+    }
+   ]
+  },
+  {
+   "event": "KXHIGHTBOS-26NOV30",
+   "rows": 4,
+   "underWay": false,
+   "reading": 59.0,
+   "cause": "our forecast",
+   "gap": 0.2256,
+   "share": 0.137,
+   "gapAtNextWrite": 0.3438,
+   "oursThen": 0.1478,
+   "priceThen": 0.0914,
+   "oursNext": 0.1774,
+   "priceNext": 0.0914,
+   "centreOurs": 58.8,
+   "widthOurs": 2.4,
+   "centrePrice": 59.3,
+   "widthPrice": 1.5,
+   "centrePart": 0.0456,
+   "widthPart": 0.176,
+   "fitErr": [
+    0.004,
+    0.004
+   ],
+   "correction": null,
+   "rowsDetail": [
+    {
+     "label": "57\u00b0 to 58\u00b0",
+     "ours": 0.278,
+     "price": 0.255,
+     "happened": 0,
+     "gap": 0.0124,
+     "next": {
+      "at": "2026-11-30T01:17",
+      "ours": 0.11,
+      "price": 0.325
+     }
+    },
+    {
+     "label": "59\u00b0 to 60\u00b0",
+     "ours": 0.308,
+     "price": 0.49,
+     "happened": 1,
+     "gap": 0.2187,
+     "next": {
+      "at": "2026-11-30T01:17",
+      "ours": 0.254,
+      "price": 0.515
+     }
+    },
+    {
+     "label": "61\u00b0 to 62\u00b0",
+     "ours": 0.181,
+     "price": 0.2,
+     "happened": 0,
+     "gap": -0.0072,
+     "next": {
+      "at": "2026-11-30T01:17",
+      "ours": 0.313,
+      "price": 0.155
+     }
+    },
+    {
+     "label": "63\u00b0 to 64\u00b0",
+     "ours": 0.047,
+     "price": 0.025,
+     "happened": 0,
+     "gap": 0.0016,
+     "next": {
+      "at": "2026-11-30T01:17",
+      "ours": 0.207,
+      "price": 0.025
+     }
+    }
+   ]
+  },
+  {
+   "event": "KXHIGHTDC-26NOV30",
+   "rows": 4,
+   "underWay": false,
+   "reading": 63.0,
+   "cause": "our forecast",
+   "gap": 0.2361,
+   "share": 0.144,
+   "gapAtNextWrite": 0.3448,
+   "oursThen": 0.1508,
+   "priceThen": 0.0918,
+   "oursNext": 0.178,
+   "priceNext": 0.0745,
+   "centreOurs": 61.3,
+   "widthOurs": 2.1,
+   "centrePrice": 62.1,
+   "widthPrice": 1.4,
+   "centrePart": 0.1513,
+   "widthPart": 0.0855,
+   "fitErr": [
+    0.001,
+    0.003
+   ],
+   "correction": null,
+   "rowsDetail": [
+    {
+     "label": "60\u00b0 to 61\u00b0",
+     "ours": 0.344,
+     "price": 0.305,
+     "happened": 0,
+     "gap": 0.0252,
+     "next": {
+      "at": "2026-11-30T01:17",
+      "ours": 0.169,
+      "price": 0.275
+     }
+    },
+    {
+     "label": "62\u00b0 to 63\u00b0",
+     "ours": 0.315,
+     "price": 0.5,
+     "happened": 1,
+     "gap": 0.2196,
+     "next": {
+      "at": "2026-11-30T01:17",
+      "ours": 0.246,
+      "price": 0.555
+     }
+    },
+    {
+     "label": "64\u00b0 to 65\u00b0",
+     "ours": 0.123,
+     "price": 0.155,
+     "happened": 0,
+     "gap": -0.009,
+     "next": {
+      "at": "2026-11-30T01:17",
+      "ours": 0.237,
+      "price": 0.155
+     }
+    },
+    {
+     "label": "66\u00b0 or above",
+     "ours": 0.02,
+     "price": 0.015,
+     "happened": 0,
+     "gap": 0.0002,
+     "next": {
+      "at": "2026-11-30T01:17",
+      "ours": 0.241,
+      "price": 0.015
+     }
+    }
+   ]
+  },
+  {
+   "event": "KXLOWTNYC-26NOV30",
+   "rows": 4,
+   "underWay": false,
+   "reading": 44.0,
+   "cause": "no gap",
+   "gap": -0.1773,
+   "share": -0.108,
+   "gapAtNextWrite": 0.1886,
+   "oursThen": 0.0138,
+   "priceThen": 0.0582,
+   "oursNext": 0.1053,
+   "priceNext": 0.0299,
+   "centreOurs": 41.7,
+   "widthOurs": 1.9,
+   "centrePrice": 44.5,
+   "widthPrice": 1.1,
+   "centrePart": -0.1553,
+   "widthPart": -0.0223,
+   "fitErr": [
+    0.003,
+    0.016
+   ],
+   "correction": {
+    "centre": 42.1,
+    "ours": 0.0539,
+    "corrected": 0.0418
+   },
+   "rowsDetail": [
+    {
+     "label": "38\u00b0 or below",
+     "ours": 0.043,
+     "price": 0.02,
+     "happened": 0,
+     "gap": 0.0014,
+     "next": {
+      "at": "2026-11-30T01:17",
+      "ours": 0.002,
+      "price": 0.005
+     }
+    },
+    {
+     "label": "39\u00b0 to 40\u00b0",
+     "ours": 0.221,
+     "price": 0.025,
+     "happened": 0,
+     "gap": 0.0482,
+     "next": {
+      "at": "2026-11-30T01:17",
+      "ours": 0.011,
+      "price": 0.015
+     }
+    },
+    {
+     "label": "45\u00b0 to 46\u00b0",
+     "ours": 0.068,
+     "price": 0.48,
+     "happened": 0,
+     "gap": -0.2258,
+     "next": {
+      "at": "2026-11-30T01:17",
+      "ours": 0.212,
+      "price": 0.345
+     }
+    },
+    {
+     "label": "47\u00b0 or above",
+     "ours": 0.008,
+     "price": 0.035,
+     "happened": 0,
+     "gap": -0.0012,
+     "next": {
+      "at": "2026-11-30T01:17",
+      "ours": 0.613,
+      "price": 0.02
+     }
+    }
+   ]
+  }
+ ]
+}

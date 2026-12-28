@@ -218,6 +218,9 @@ import { createFileRoute } from "@tanstack/react-router";
 //   /api/jobs?mode=bp11-correction-check        read only, store only: its switch, the days held per station, rows by source.
 //   /api/jobs?mode=bp11-correction-on|bp11-correction-off  its switch (register 2026-12-27-bp11-weather-correction-acis-input;
 //                                                  off until the dry read is clean).
+//   /api/jobs?mode=bp12-check                   read only, store only: the blend-centred challenger on Denver's and
+//                                                  Philadelphia's rows, whether the two bulletin copies agree, and the
+//                                                  first count of rows whose correction used ACIS days. Counts only.
 //   /api/jobs?mode=algo4-dry                     the learning engine round 4: read only. Tonight's search with the cuts it
 //                                                  skips as repeats, closing line value v2 (Props, every stored price), which
 //                                                  contracts have no close, and the conformal intervals with their coverage on
@@ -1325,6 +1328,13 @@ export const Route = createFileRoute("/api/jobs")({
             const f = await import("@/lib/e2e12/acis-feed.server");
             if (modeArg === "e2e12-acis-dry") return Response.json(await f.acisDry(sql), noStore);
             return Response.json(await f.setFeed(sql, modeArg === "e2e12-acis-on"), noStore);
+          }
+          if (modeArg === "bp12-check") {
+            // bp12 (2026-12-28): counts only, store only. Database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { bp12Check }] = await Promise.all([import("@/lib/db"), import("@/lib/bp12/check.server")]);
+            return Response.json(await bp12Check(await getSql()), { headers: { "Cache-Control": "no-store" } });
           }
           if (modeArg === "bp11-correction-dry" || modeArg === "bp11-correction-check" || modeArg === "bp11-correction-on" || modeArg === "bp11-correction-off") {
             // bp11 (2026-12-27): the second source of the station correction's readings. Never asks api.weather.gov or ACIS;
