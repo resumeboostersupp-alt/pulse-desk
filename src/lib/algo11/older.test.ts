@@ -180,7 +180,8 @@ test("one route: every look by date, the older names answer their part, one entr
   const { spy } = spied(sql);
   const broken = Object.assign((s: TemplateStringsArray, ...v: unknown[]) => (s.join("").includes("algo_rule_blend") ? Promise.reject(new Error("no such table")) : spy(s, ...v)), { query: (t: string, v?: unknown[]) => (t.includes("algo_rule_blend") ? Promise.reject(new Error("no such table")) : spy.query(t, v)) }) as unknown as Sql;
   const r = await allLooks(broken, at("2027-01-05"), { dry: true });
-  assert.deepEqual([r.ok, r.failed, r.entries.length > 5], [false, ["looks: no such table"], true]);
+  // algo12: the entry that cannot be read is named, and every other one of its part still answers.
+  assert.deepEqual([r.ok, r.failed, r.entries.length], [false, ["2026-12-27-algo2-learning-rule-forward could not be read: no such table"], all.entries.length]);
 });
 
 test("the night's block: only looks a week away or open early are counted, a due one is read and kept that night, no figure is stored", async () => {
