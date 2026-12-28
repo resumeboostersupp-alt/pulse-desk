@@ -4,6 +4,7 @@
 // row with one verdict, BUY or NOT A BUY, and its reason (src/lib/value/view.ts valueVerdict). Every figure carries its
 // date and source on hover, and a missing figure says why. The score and the verdict are not tested yet: a forward
 // record is registered (2026-12-14-value1-value-score-forward) and the page says so on one small line.
+import { SecHoldNote } from "@/components/source-hold";
 import { WordDay } from "@/components/word-day";
 import { LaggardMark } from "@/components/laggard-mark";
 import { TabLead } from "@/components/ui/tab-lead";
@@ -203,7 +204,7 @@ export function UndervaluedTab() {
       {meta && (
         <p className="min-h-[8.75rem] text-xs text-muted sm:min-h-[3.75rem]" data-testid="value-asof" data-lineage="value-score" title={lineageNote("value-score", { readAt: meta.at })}>
           <SessionAsOf day={meta.day} className="mr-1" />
-          Prices are the {meta.day} close. {n0(meta.ranked)} stocks ranked of {n0(meta.listed)} listed with a close ({n0(page?.strict?.buys ?? 0)} {BUY_WORDS.word}; {n0(meta.buys)} meet the value check; {n0(meta.tiers.passes)} quality passes, {n0(meta.tiers.unclear)} unclear, {n0(meta.tiers.trap)} value trap risk). {valueCoverageClause(meta.tiers.passes, meta.ranked)} SEC figures read between {meta.oldestSec?.slice(0, 10) ?? "–"} and {meta.newestSec?.slice(0, 10) ?? "–"}; own-history percentiles for {n0(meta.coverage.ownHistory)}; Signal reading {meta.signalDay === meta.day ? `for ${n0(meta.coverage.signal)}` : `for the ${meta.day} close is not in yet (${meta.signalDay ? `the newest is the ${meta.signalDay} one` : "none is stored"}), so no tilt`}. Built {meta.at.slice(0, 16).replace("T", " ")} UTC.
+          Prices are the {meta.day} close. {n0(meta.ranked)} stocks ranked of {n0(meta.listed)} listed with a close ({n0(page?.strict?.buys ?? 0)} {BUY_WORDS.word}; {n0(meta.buys)} meet the value check; {n0(meta.tiers.passes)} quality passes, {n0(meta.tiers.unclear)} unclear, {n0(meta.tiers.trap)} value trap risk). {valueCoverageClause(meta.tiers.passes, meta.ranked)} SEC figures read between {meta.oldestSec?.slice(0, 10) ?? "–"} and {meta.newestSec?.slice(0, 10) ?? "–"}; own-history percentiles for {n0(meta.coverage.ownHistory)}; Signal reading {meta.signalDay === meta.day ? `for ${n0(meta.coverage.signal)}` : `for the ${meta.day} close is not in yet (${meta.signalDay ? `the newest is the ${meta.signalDay} one` : "none is stored"}), so no tilt`}. Built {meta.at.slice(0, 16).replace("T", " ")} UTC.<SecHoldNote />
           {meta.reasons.length > 0 && <span title={meta.reasons.map(([w, n]) => `${n0(n)}: ${w}`).join("\n")}> {n0(meta.notRanked)} not ranked (hover for why).</span>}
         </p>
       )}

@@ -157,7 +157,7 @@ export const DATASETS: readonly Dataset[] = [
     tables: ["stopped_listings"], newest: kvAt("security-master"), rule: { kind: "sessions", sessions: 2 },
     coverage: { sql: "select (select count(*) from stopped_listings where last_close is not null)::int as n, (select count(*) from stopped_listings)::int as of", of: "listings that left, with a last close kept" },
     validity: [{ id: "stopped-after-back", text: "listings marked both back on an exchange and stopped", sql: "select count(*)::int as bad from stopped_listings where back_on is not null and stopped_on is not null" }],
-    usedBy: "the shadow record of the strict BUY with stopped companies graded (2026-12-28-buys8-strict-buy-stopped-forward) and the count of why companies leave; nothing on a page", source: "the listing changes, the stored closes and the stored SEC filing lists; no request of its own",
+    usedBy: "the forward record of the strict BUY with stopped companies graded (2026-12-28-buys8-strict-buy-stopped-forward) and the count of why companies leave; nothing on a page", source: "the listing changes, the stored closes and the stored SEC filing lists; no request of its own",
   },
   {
     id: "marketstack-eod", name: "Marketstack end-of-day prices", what: "A second, paid source of daily US prices, splits and dividends.",

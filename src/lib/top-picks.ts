@@ -524,6 +524,6 @@ export const COMING: readonly Coming[] = [
   { id: "revgrowth", title: "Likely to keep growing revenue", from: "revgrowth", liveOn: "cheap", line: "The Under $10 growth cards now say what the next comparison looks like and what the latest report shows; the estimate itself waits for its history test. It is not ranked on this page yet." },
   { id: "dilution", title: "Likely to sell shares", from: "dilution", line: "A dilution record and forecast per company. It will replace the cash-runway and share-count lines in the risk strip." },
   { id: "catalysts", title: "Upward catalysts ahead", from: "catalysts3", line: "Dated events ranked by how much events of that kind have moved stocks." },
-  { id: "screener", title: "Every buy signal in one table", from: "screener3", line: "All signals with their badges on the screener." },
+  { id: "screener", title: "Every buy signal in one table", from: "screener3", liveOn: "screener", line: "Live on the Screener: Every stock lists each reading, and Best buys and Opportunities hold the stock BUYs. It is not ranked on this page." },
   { id: "intel", title: "What changed, and why it moved", from: "intel-1", line: "The reasons behind each row's move since yesterday." },
 ];

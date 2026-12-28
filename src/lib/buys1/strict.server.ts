@@ -142,5 +142,5 @@ export async function runStrict(sql: Sql, now: Date = new Date()): Promise<strin
     const card = S.strictCardOf(days.map((d) => ({ day: String(d.day).slice(0, 10), names: Number(d.names) })), Number(k?.n ?? 0));
     await sql`insert into kv (key, value, at) values (${S.STRICT_CARD_KEY}, ${JSON.stringify(card)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
   }
-  return `strict BUY (shadow): ${wrote}; graded ${g.graded}, waiting ${g.waiting}`;
+  return `strict BUY's forward record: ${wrote}; graded ${g.graded}, waiting ${g.waiting}`;
 }
