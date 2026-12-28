@@ -13975,6 +13975,113 @@
       "kill": "Pairs, answers and thresholds do not change after the first run; a coding fault is disclosed with both results.",
       "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-algo9-overnight-write-why-read' (descriptive record).",
       "entered": "2026-12-28 by the algo9 builder, alone in its commit, before its script exists."
+    },
+    {
+      "id": "2026-12-28-algo9-weather-morning-forward",
+      "registered": "2026-12-28",
+      "registeredAt": "2026-12-28T10:32Z",
+      "family": "algo9-2026-12-28",
+      "planItem": "algo9 brief item 1. The history that argues for it (2026-12-28-algo8-weather-morning-write-history: 0.0088 a range, t 10.4, on NOAA's blend) did not meet its own rule, so it proves nothing and this is a new entry on new days only. 2026-12-28-algo9-overnight-write-why-read, scored first, found no fault of ours that would hide a gain (its answer C did not hold).",
+      "claim": "FORWARD: our own range chance made on the morning of the day has a lower Brier score than the first chance we write, the day before, on the same Kalshi contracts.",
+      "why": "Our Weather gap to the price is the centre (bp10: 86%), and the centre misses by less the fresher the run. Seen before this entry: algo7's and algo8's histories; this round's read of why the overnight write did not gain (27 days: ours -0.0003 a range, standard error 0.0027, so neither 0 nor 0.0036 can be told apart; NOAA's own gain on the same contracts +0.0025, t 1.7; our overnight move went the right way, slope 0.66, error 0.18); that the 13:00 to 16:00 settlement-day rows of bp4 are written at all six stations every hour. No outcome beside any chance made after midnight of the day has been read.",
+      "rule": "wx-morning-v1, frozen. Stations: the six high-temperature cards. Hour: the first collector run inside the station's local standard hour 10 in the east (Miami, Boston, Washington), 9 in the middle (Chicago, Austin), 8 in Los Angeles: 15 UTC, and 16 UTC for Los Angeles, on the settlement day itself, hours before the usual high. One row a range, kind 'wx-morning', slot '<day>T<hour>'; a later run in that hour adds nothing. centre = the board's three-model figure for the day as read then + the station correction it holds; spread = the station's spread x 0.93, held to 1 F or more; oursMorning = bucketChance(strike, [centre], spread), 6 decimals. 0.93 is not fitted here: it lies midway between algo7's line at 15 hours (0.87) and algo8's reading that a morning run needs about the day-before spread (1.0). Speaks only when the board was read at or before the write, its forecast at most 6 hours earlier, and centre and spread exist; else one silent row with the reason. No price is read into it.",
+      "also": "Stored on the same row, no verdict of their own: oursMorningNbm (NOAA's station median for the day from the bulletin copy the site already reads once a day, same spread rule); oursMorningObs (the same chance knowing the airport's highest reading so far, bp4's rule and guards); the forecast's read time and runs; the board's bid, ask and middle.",
+      "data": "No new host and NO extra request: the Weather board's stored answer (which the crowd step refreshes at every run and which already holds the current day), the stored bulletin copy and the stored airport reading. About 36 new rows a day. Results come from the crowd grader's row of the same contract; wx-morning rows are a record and are not graded themselves. The first write, the overnight write, bp4's rows and every gate stay as they are.",
+      "cell": "PRIMARY: per contract, d = (first - y)^2 - (oursMorning - y)^2; first = 'ours' on the contract's first crowd row, made before the settlement day began at the station; y from that row's settlement, yes or no. One contract counts once. Days from 2026-12-29 on, or from the first full day after the code is live if later. Mean d, t by the station day's date (CR1), both halves of the days above 0, at least 45 days, and the whole-register Benjamini-Hochberg step (q = 0.05) on its stagewise-ordering p.",
+      "sequential": {
+        "version": "seq-v1",
+        "alpha": 0.025,
+        "spending": "obf",
+        "plannedRows": 5700,
+        "checkpoints": [
+          {
+            "date": "2027-03-31",
+            "rows": 2700
+          },
+          {
+            "date": "2027-06-30"
+          }
+        ],
+        "minRows": 1500,
+        "statistic": "mean d per unit (unit = a contract with a wx-morning row and a first crowd row of the day before, graded yes or no), clustered t by station day's date (CR1), to z through the Student tail with G - 1 df",
+        "hash": "9b79d207d26e1fa7"
+      },
+      "passRule": "By the sequential design (bp7, seq-v1): 2027-03-31 with at least 2,700 graded contracts, final 2027-06-30. PASSES at the first look whose z clears that look's bar (one-sided 0.025 over both looks) with the cell's other bars; DID NOT PASS at the final look otherwise; TOO FEW TO TELL under 1,500 contracts or 45 days at the final look. No look before its date.",
+      "power": "Worked out before any row, day-to-day spread of the mean gain 0.019 (from our rows a day apart, 27 days), 34 contracts a day: a true gain of 0.0044 (half of algo8's) passes 25% of the time by 2027-03-31 and 87% by 2027-06-30; 0.0088 passes 94% and nearly always; no gain passes 2.4%.",
+      "expected": "EXPECTED ANSWER, written first: PASSES by 2027-06-30, mean d 0.004 to 0.012. Beside the price of the same hour, reported only: THE PRICE BETTER, by 0.010 to 0.030. oursMorningObs is a little better than oursMorning; oursMorningNbm within 0.004 of it either way.",
+      "meaning": "A pass alone earns nothing on the page: the price at that hour has read the same runs. Only with 2026-12-28-algo9-weather-morning-after-fees-forward also passed is it a reason to ask the owner about a morning chance.",
+      "mustAlsoReport": "Against the overnight row on the same contracts; against the middle of the quote at the same hour (quotes of 10 cents or less); the two other stored chances; by station and write hour; the centre's usual miss at both writes; silent station-days by reason; how old the forecast was.",
+      "kill": "Hours, stations, multiplier, unit and looks never change under this entry; a change is a new entry.",
+      "fence": "Until a look, counts only: no result is joined to a wx-morning row.",
+      "display": "Shown nowhere.",
+      "multipleTesting": "One new primary cell, entered in the whole-register step by its stagewise-ordering p.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-algo9-weather-morning-forward' (reads sequentialLedgerRead).",
+      "entered": "2026-12-28 by the algo9 builder, before its code or any row exists."
+    },
+    {
+      "id": "2026-12-28-algo9-weather-morning-after-fees-forward",
+      "registered": "2026-12-28",
+      "registeredAt": "2026-12-28T10:32Z",
+      "family": "algo9-2026-12-28",
+      "planItem": "algo9 brief item 1, second half: a better forecast is worth nothing if the price already knows it.",
+      "claim": "FORWARD: buying the side our morning Weather chance favours, at the asking price of that same hour, whenever the gap clears the fee, a 5-point range and 2 more cents, makes money after fees.",
+      "why": "bp13's history: the same rule on our first write lost 4.3 cents a share on 442 flags. A morning chance is fresher, but so is the price.",
+      "rule": "own-fees-v1 (src/lib/bp13/own-fees.ts), unchanged, with p = oursMorning of 2026-12-28-algo9-weather-morning-forward and the bid and ask the board held at that write, read at most 30 minutes before it: range p - 0.05 to p + 0.05, flagFor, Kalshi's fee.",
+      "data": "The wx-morning rows of 2026-12-28-algo9-weather-morning-forward, which also carry bid, ask, feesV and, when flagged, feesSide and feesCost. No extra request.",
+      "cell": "PRIMARY: per wx-morning row with a flag whose contract settled yes or no: 1 if the bought side won, else 0, less feesCost. Mean with t by the station day's date (CR1), both halves of the days above 0, at least 60 days, and the whole-register Benjamini-Hochberg step (q = 0.05) on its stagewise-ordering p.",
+      "sequential": {
+        "version": "seq-v1",
+        "alpha": 0.025,
+        "spending": "obf",
+        "plannedRows": 4300,
+        "checkpoints": [
+          {
+            "date": "2027-03-31",
+            "rows": 800
+          },
+          {
+            "date": "2027-06-30",
+            "rows": 1800
+          },
+          {
+            "date": "2027-12-31"
+          }
+        ],
+        "minRows": 300,
+        "statistic": "mean result per flagged share after the fee (unit = a wx-morning row with a flag, graded yes or no), clustered t by station day's date (CR1), to z through the Student tail with G - 1 df",
+        "hash": "9abbde3584700895"
+      },
+      "passRule": "By the sequential design (bp7, seq-v1): 2027-03-31 with at least 800 graded flags, 2027-06-30 with at least 1,800, final 2027-12-31. PASSES at the first look whose z clears that look's bar with the cell's other bars; DID NOT PASS at the final look otherwise; TOO FEW TO TELL under 300 flags or 60 days at the final look. No look before its date.",
+      "power": "Worked out before any row, 12 flags a day, spread 0.48 a share, bets of one day moving together by 1.1 (bp13): a true profit of 2 cents a share passes under 1% of the time at the first look, 14% by 2027-06-30 and 75% by 2027-12-31; 3 cents 1%, 44% and 98%; nothing passes 2.6%.",
+      "expected": "EXPECTED ANSWER, written first: DID NOT PASS, a loss of 2 to 8 cents a share; 8 to 16 flags a day.",
+      "mustAlsoReport": "Rows with a quote, flags and flag share; the mean gap flagged; by side, station and hour; the same flags at the middle with no fee; bp13's flags on our first write over the same days; the same rule on oursMorningObs, which knows the reading so far.",
+      "kill": "Range, margin, fee, unit and looks never change under this entry; a change is a new entry.",
+      "fence": "Until a look, counts only: no result is joined to a flag.",
+      "display": "Shown nowhere as a bet and never a BUY. A pass opens nothing by itself; it is a reason to ask the owner.",
+      "unchanged": "2026-12-28-bp13-weather-after-fees-forward keeps its own rows (kinds crowd and wx-more); no wx-morning row enters it.",
+      "multipleTesting": "One new primary cell, entered in the whole-register step by its stagewise-ordering p.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-algo9-weather-morning-after-fees-forward' (reads sequentialLedgerRead).",
+      "entered": "2026-12-28 by the algo9 builder, before its code or any row exists."
+    },
+    {
+      "id": "2026-12-28-algo9-props-rungs-record",
+      "registered": "2026-12-28",
+      "registeredAt": "2026-12-28T10:32Z",
+      "family": "algo9-2026-12-28",
+      "planItem": "algo9 brief item 3: the Props board keeps one contract a player and stat, the one priced nearest even money, so every stored Props row was picked by the price.",
+      "claim": "A RECORD, with no pass or fail: from the deploy on, each daily Props crowd row also stores our chance and the bid and ask for the other rungs of the same player and stat.",
+      "why": "algo7 and algo8: among rows where we say about 0.31, 0.54 happens, and the likeliest reason is that the group was picked by the price. No stored row can test that, because no rung the price did not pick is stored.",
+      "rule": "props-rungs-v1. Field 'rungs' on the row: [threshold, our chance (the shown formula and line, 4 decimals), bid, ask] for every rung of that player and stat the same read listed, at most 8, the ones nearest his own average of past games, ties to the lower rung; the row's own rung is among them or already on the row. A rung with a wide, one-sided or missing quote is kept with what it has, so the quote does not pick the rungs. A player with fewer than three past games has no chance of ours and stores none. The contract is the row's own with its last part replaced by the threshold; any other name is stored beside it.",
+      "fairPick": "Fixed now, so nobody can choose it later by its result: the FAIR RUNG of a row is the stored rung whose threshold is nearest his average of past games, ties to the lower one. It reads no price. A later entry may score our chance, and the price, on fair rungs written after that entry only.",
+      "data": "No extra request: the board's read already lists every rung. No new row. The browser's copy of the board does not carry the field.",
+      "unchanged": "Which contract is shown, written, graded or judged does not change, nor does any chance. No judged or gated population reads the new field; the exam's units and the one-write rules are untouched.",
+      "expected": "EXPECTED: 5 to 8 rungs a row and about 200 letters; on about half the rows the fair rung is not the row's own.",
+      "fence": "Counts only until a later entry: no result is joined to a rung.",
+      "passRule": "None: a record.",
+      "multipleTesting": "No scored cell; m unchanged.",
+      "display": "None.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-algo9-props-rungs-record' (descriptive record).",
+      "entered": "2026-12-28 by the algo9 builder, before its code or any such field exists."
     }
   ]
 }

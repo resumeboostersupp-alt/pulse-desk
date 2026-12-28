@@ -2541,6 +2541,17 @@ export const LEDGER: Record<string, LedgerSource> = {
   } },
   // algo9 (the learning engine, round 9 of 175, 2026-12-28): each entered before its script or code.
   "2026-12-28-algo9-overnight-write-why-read": { file: null, exportName: null, fields: [], name: "Descriptive: why our overnight Weather write scored no better than the first, when a fresher forecast run gains on history (no pass or fail)", read: async () => ({ registerId: "2026-12-28-algo9-overnight-write-why-read", verdict: "descriptive record" as const, said: "Registered 2026-12-28 with its rules and expected answer before any figure was computed; rows already graded and public forecast files only, no price. It changes no chance." }) },
+  "2026-12-28-algo9-weather-morning-forward": { file: null, exportName: null, fields: [], name: "Challenger, forward, sequential: our Weather chance made on the morning of the day, against the first one we write the day before", read: async () => {
+    const { sequentialLedgerRead } = await import("./bp7/sequential-looks.ts");
+    const design = {"version":"seq-v1","alpha":0.025,"spending":"obf","plannedRows":5700,"checkpoints":[{"date":"2027-03-31","rows":2700},{"date":"2027-06-30"}],"minRows":1500,"statistic":"mean d per unit (unit = a contract with a wx-morning row and a first crowd row of the day before, graded yes or no), clustered t by station day's date (CR1), to z through the Student tail with G - 1 df","hash":"9b79d207d26e1fa7"};
+    return sequentialLedgerRead({ id: "2026-12-28-algo9-weather-morning-forward", registered: "2026-12-28", sequential: design }, new Date().toISOString().slice(0, 10));
+  } },
+  "2026-12-28-algo9-weather-morning-after-fees-forward": { file: null, exportName: null, fields: [], name: "Forward, sequential: buying the side our morning Weather chance favours, at the asking price of the same hour, after fees", read: async () => {
+    const { sequentialLedgerRead } = await import("./bp7/sequential-looks.ts");
+    const design = {"version":"seq-v1","alpha":0.025,"spending":"obf","plannedRows":4300,"checkpoints":[{"date":"2027-03-31","rows":800},{"date":"2027-06-30","rows":1800},{"date":"2027-12-31"}],"minRows":300,"statistic":"mean result per flagged share after the fee (unit = a wx-morning row with a flag, graded yes or no), clustered t by station day's date (CR1), to z through the Student tail with G - 1 df","hash":"9abbde3584700895"};
+    return sequentialLedgerRead({ id: "2026-12-28-algo9-weather-morning-after-fees-forward", registered: "2026-12-28", sequential: design }, new Date().toISOString().slice(0, 10));
+  } },
+  "2026-12-28-algo9-props-rungs-record": { file: null, exportName: null, fields: [], name: "A record: our chance and the quote for the other rungs of each listed player, so a later test need not use only the contract the price picks", read: async () => ({ registerId: "2026-12-28-algo9-props-rungs-record", verdict: "descriptive record" as const, said: "Registered 2026-12-28 before its code: a record only, with the contract a fair test must use fixed in advance and without the price. It changes no chance, no shown contract and no judged row." }) },
 };
 
 /** A models5 range history test: one part per horizon, each with the script's own verdict. */
