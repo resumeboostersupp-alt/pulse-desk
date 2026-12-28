@@ -57,6 +57,8 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  kv ratings5-survivor; a later call returns them); write window only.
 //   /api/jobs?mode=buys4-map                      buys4: which BUY surfaces hold a likely laggard now (the list in force, else one
 //                                                 worked out and not stored; fresh=1 always works it out). Reads only.
+//   /api/jobs?mode=buys7-dry                      buys7: the ten fastest revenue accelerations the newest session's list would hold
+//                                                 (shadow test) and the counts behind it. Reads only.
 //   /api/jobs?mode=learn2-laggards                learn2: the month's likely-laggard list (register 2026-12-20-learn2-laggard-forward,
 //                                                 frozen model src/lib/learn/laggard-model.ts) into estimates and kv
 //                                                 learn2-laggards; write window only (learn2-laggards.yml).
@@ -1064,6 +1066,14 @@ export const Route = createFileRoute("/api/jobs")({
             if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
             const [{ getSql }, { surfaceMap }] = await Promise.all([import("@/lib/db"), import("@/lib/buys4/surface-map.server")]);
             return Response.json(await surfaceMap(await getSql(), { fresh: params.get("fresh") === "1" }), { headers: { "cache-control": "no-store" } });
+          }
+          if (modeArg === "buys7-dry") {
+            // buys7: the list the newest closed session would get and the counts behind it, no return. Reads only; inside
+            // the database window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, { accelDry }] = await Promise.all([import("@/lib/db"), import("@/lib/buys7/accel.server")]);
+            return Response.json(await accelDry(await getSql()), { headers: { "cache-control": "no-store" } });
           }
           if (modeArg === "learn2-laggard-grade" || modeArg === "learn2-laggards") {
             // learn2 stage 2: the likely-laggard list (2026-12-20-learn2-laggard-forward): grade each list 120 sessions on

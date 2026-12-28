@@ -240,7 +240,14 @@ export async function runReportCard(sql: Sql, now: Date = new Date()): Promise<{
   } catch (e) {
     strict = `; strict BUY step failed: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"} (tried again on the next call)`;
   }
-  return { ok: true, rows: card.rows.length, shown, note: `learn5 report card: ${card.rows.length} ratings, ${shown} with enough graded to show figures${formula}${strict}` };
+  // buys7: the ten fastest revenue accelerations' shadow record (2026-12-28-buys7-ten-fastest-forward-60 and -120).
+  let accel = "";
+  try {
+    accel = `; ${await (await import("../buys7/accel.server.ts")).runAccel(sql, now)}`;
+  } catch (e) {
+    accel = `; ten fastest accelerations step failed: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"} (tried again on the next call)`;
+  }
+  return { ok: true, rows: card.rows.length, shown, note: `learn5 report card: ${card.rows.length} ratings, ${shown} with enough graded to show figures${formula}${strict}${accel}` };
 }
 
 export async function readReportCard(sql: Sql): Promise<ReportCard | null> {
