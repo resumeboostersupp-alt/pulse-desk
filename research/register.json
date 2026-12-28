@@ -12586,6 +12586,41 @@
      "kill": "A cell that does not pass is not re-run with another cost, hold, floor or split on these periods; any change is a new entry that says so.",
      "testLedger": "src/lib/test-ledger.ts entry '2026-12-27-buys3-long-hold-liquid'.",
      "entered": "2026-12-27 by the buys3 builder, with its test-ledger row, before scripts/buys3.mjs existed and before any figure of it was read."
+    },
+    {
+      "id": "2026-12-28-models11-role-coverage-read",
+      "registered": "2026-12-28",
+      "registeredAt": "2026-12-28T01:17Z",
+      "family": "models11-2026-12-28",
+      "planItem": "models11 (prediction models round 11 of 50) brief item 1, focus G1. models10 found 62% of the first-row Props gap in rows whose chance is read from 3 to 6 past games and named role change as the likely cause; our chance has never had a role input beyond injuries.",
+      "claim": "Descriptive, counts only, no outcome read: for how many first-written Props rows, thin ones above all, do files the site already reads hold the player's role at the write (depth-chart order, snap share) and at his stored games, and how often had that role changed.",
+      "data": "(1) The estimates export: kind 'crowd', detail.group 'Props': subject, made_at, due_at, detail.label only. hit, outcome, quoted and every chance are never parsed by the script. (2) The season record as the site stores it (targets, carries, games). (3) nflverse release files on github.com, a host and files the site reads already (nfl-data.server.ts, nflverse-usage.server.ts), one plain request each: depth_charts_2026 (a dated snapshot a day, column dt), snap_counts_2026, and their 2025 files for a later fit.",
+      "rule": "ROW: the first crowd row per contract, matched to one player as models10 matched it. THIN: 3 to 6 known games (a game counts as known 18 hours after its kickoff, as in models10); the rest is 7 and more. DEPTH known at a time T: the newest snapshot whose dt is at least 24 hours before T (the file is published daily and its publish time is not in it), and not more than 7 days older than T; the player's rank is his lowest pos_rank at his own position group (QB, RB with HB and FB, WR, TE) for his team. DEPTH AT A STORED GAME: the newest snapshot with dt at or before that kickoff, at most 7 days old. SNAPS: his offense_pct in a stored game, known 72 hours after its kickoff (48 hours also counted). COVERED: depth now and at 3 or more stored games; snaps for 3 or more stored games including his newest known one. ROLE CHANGED: rank now differs from the mean rank at his stored games by 0.5 or more, or his newest known snap share differs from the mean of his stored games' shares by 0.10 or more. Starts and routes: reported as held or not held by any file the site reads.",
+      "passRule": "None: descriptive. Its only use is a gate fixed here: a role challenger is registered only if depth and snaps are EACH covered on at least 80% of thin rows and the role changed on at least 25% of them. Otherwise the round names what is missing.",
+      "expected": "EXPECTED ANSWER, written first. Depth now on 95% or more of rows, thin or not; depth at 3 stored games on 85 to 95% of thin rows; snaps on 90% or more (names without a match are the loss). Targets and carries on every row. Routes held by none of the files (nflverse's participation file comes after the season); starts not held as such, only depth rank 1. Role changed on 50 to 70% of thin rows and 35 to 55% of the rest. So: enough coverage.",
+      "why": "Seen before this entry: models10's audit and scripts, the site's readers of these files (code), the header and first line of snap_counts_2026 as cached on 12-07. Not seen: any depth-chart row, any count above, any relation of role to an outcome.",
+      "display": "None: research/models11/audit.md only.",
+      "multipleTesting": "Descriptive: adds no scored cell; m unchanged.",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-models11-role-coverage-read' (descriptive record).",
+      "entered": "2026-12-28 by the models11 builder, before the files were read and before any count."
+    },
+    {
+      "id": "2026-12-28-models11-previous-season-2024-read",
+      "registered": "2026-12-28",
+      "registeredAt": "2026-12-28T01:17Z",
+      "family": "models11-2026-12-28",
+      "planItem": "models11 brief item 3; models10's ranked next round item 1 (previous-season history, checked once more on fresh data under one rule fixed first).",
+      "claim": "Where this season holds 3 to 6 games, adding the player's last 16 regular-season games of the previous season at weight 0.25 (models10's variant K16 w0.25, the one chosen on its X half) lowers the Brier score of the site's own props formula on the 2024 season, with 2023 behind it.",
+      "data": "Two nflverse weekly box-score files, stats_player_week_2024 (on hand) and stats_player_week_2023 (one plain request to the same release folder the site's season job reads daily). No price, no contract, no 2026 row. 2024 was used by models10 for its recency variants and as the season BEHIND 2025, never as the season scored with a previous season behind it.",
+      "rule": "models10's prior_season_dev.py functions unchanged: unit a player-stat-game in weeks 6 to 18 with 3 to 6 earlier games; the fixed ladder; baseline the site's formula with the stored calibration; fewer than 3 previous-season games leaves the baseline. One variant only.",
+      "test": "Mean gain (baseline Brier minus variant Brier) over all units, t clustered by season week (two-sided p from t with weeks minus 1 degrees of freedom). Reported beside it with no verdict: the eight other variants, and the units that had a previous season.",
+      "passRule": "PASSES when the mean gain is above 0 with t >= 2.0 and the whole-register Benjamini-Hochberg adjusted p is at most 0.05; otherwise DID NOT PASS. Scored once. A pass allows a forward entry (props-prior-season-v1, shadow only) for the 2027 season to be written; it changes no shown chance.",
+      "expected": "EXPECTED ANSWER, written first: PASSES. Gain +0.0015 to +0.0045 on about 2,400 units, t 2.5 to 6. On real contracts models10 found +0.0035 with t 0.5, so a pass on box scores will not mean the price is beaten.",
+      "why": "Seen before this entry: models10's figures for the nine variants on 2025 halves (X +0.0035 t 5.6, C +0.0019 t 1.64) and 2026 weeks 6 to 12 (+0.0037 t 3.5). The 2023 file has not been read by any round.",
+      "display": "None: research/models11/audit.md only.",
+      "multipleTesting": "One primary cell in the whole-register correction (q = 0.05).",
+      "testLedger": "src/lib/test-ledger.ts entry '2026-12-28-models11-previous-season-2024-read'.",
+      "entered": "2026-12-28 by the models11 builder, before the 2023 file was read."
     }
   ]
 }
