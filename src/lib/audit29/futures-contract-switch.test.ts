@@ -2,7 +2,7 @@
 // moves with it. The rows are the live check's own saved readings of LE=F (live cattle) and SOL=F for 2026-12-24.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { futuresTradeDate, mergeSessionPrevs, sessionPrevOf, type SessionPrevs } from "../futures-prior.ts";
+import { futuresTradeDate, mergeSessionPrevs, pollFuturesBase, sessionPrevOf, settleFutures, type SessionPrevs } from "../futures-prior.ts";
 
 const et = (hhmm: string) => Date.parse(`2026-12-24T${hhmm}:00-05:00`);
 /** Price and previous close as read, 15 minutes after the print. */
@@ -32,4 +32,17 @@ test("from 17:00 New York the previous close is the session's own settlement, so
   const night = entry({ at: et("18:20"), price: 61.6, prev: 61.4 });
   assert.equal(night?.session, futuresTradeDate(et("18:20")));
   assert.equal(night?.session, "2026-12-25");
+});
+
+test("between 17:00 and 18:00 the board and the Live tile measure a future from its kept settlement when they hold it", () => {
+  const now = et("17:52");
+  const kept: SessionPrevs = { "SOL=F": entry({ at: et("16:40"), price: 61.35, prev: 59.3 })! };
+  const rows = [{ feed: "SOL=F", price: 61.4, change: 0, asOf: et("17:21") }, { feed: "ES=F", price: 7000, change: 0.004, asOf: et("16:59") }];
+  const [sol, es] = settleFutures(rows, kept, now, {});
+  assert.ok(Math.abs(sol.change - (61.4 / 59.3 - 1)) < 1e-9, `read ${(sol.change * 100).toFixed(2)}%`);
+  assert.equal(es, rows[1], "with nothing kept the row passes as it came: its own previous close is still right for most");
+  assert.equal(settleFutures(rows, kept, et("16:50"), {})[0].change, 0, "before 17:00 the feed's own figure stands");
+  const q = { id: "SOL=F", price: 61.4, prevClose: 61.4, asOf: et("17:21") };
+  assert.equal(pollFuturesBase(q, kept, now).base!.toFixed(2), "59.30");
+  assert.equal(pollFuturesBase(q, {}, now).base, 61.4);
 });

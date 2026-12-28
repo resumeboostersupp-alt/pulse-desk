@@ -108,6 +108,11 @@ export function sessionOver(asOf: number | null | undefined, now: number): boole
   return asOf != null && Number.isFinite(asOf) && futuresTradeDate(asOf) < futuresTradeDate(now);
 }
 
+/** audit29: the hour before the next trade date, when the feed's previous close is already the session's own settlement. */
+export function sessionSettled(asOf: number | null | undefined, now: number): boolean {
+  return asOf != null && Number.isFinite(asOf) && !sessionOver(asOf, now) && futuresTradeDate(asOf) < futuresTradeDate(now + SETTLED_LEAD_MS);
+}
+
 /** The kept close of the very session this price was printed in, or null. */
 export function keptPrior(symbol: string, asOf: number, kept: SessionPrevs): number | null {
   const e = kept[symbol];
@@ -122,7 +127,8 @@ export function keptPrior(symbol: string, asOf: number, kept: SessionPrevs): num
 export function settleFutures<T extends FutureRow>(rows: T[], kept: SessionPrevs, now: number, pairs: Readonly<Record<string, string>>): Array<T & { sinceLastTrade?: true }> {
   const over = new Map<string, T>();
   for (const r of rows) if (r.feed?.endsWith("=F") && r.price > 0 && sessionOver(r.asOf, now)) over.set(r.feed, r);
-  if (!over.size) return rows;
+  const settled = (r: T) => Boolean(r.feed?.endsWith("=F")) && r.price > 0 && sessionSettled(r.asOf, now);
+  if (!over.size && !rows.some(settled)) return rows;
   const twins = new Map<string, string[]>();
   for (const [small, full] of Object.entries(pairs)) {
     twins.set(small, [...(twins.get(small) ?? []), full]);
@@ -130,6 +136,14 @@ export function settleFutures<T extends FutureRow>(rows: T[], kept: SessionPrevs
   }
   let moved = false;
   const out = rows.map((r) => {
+    // audit29: from 17:00 to 18:00 New York the kept settlement is used where it is held; without one the feed's own
+    // figure stands (right for every future that stops at 17:00, a wrong 0% or so for the coins, which print on).
+    if (r.feed && settled(r)) {
+      const prior = keptPrior(r.feed, r.asOf!, kept);
+      if (prior == null || r.price / prior - 1 === r.change) return r;
+      moved = true;
+      return { ...r, change: r.price / prior - 1 };
+    }
     if (!r.feed || over.get(r.feed) !== r) return r;
     let prior = keptPrior(r.feed, r.asOf!, kept);
     for (const t of prior == null ? (twins.get(r.feed) ?? []) : []) {
@@ -163,5 +177,6 @@ export function settleFutures<T extends FutureRow>(rows: T[], kept: SessionPrevs
 export function pollFuturesBase(q: { id: string; price: number; prevClose: number | null; asOf: number | null }, kept: SessionPrevs, now: number): { base: number | null; note: SessionPrev | null } {
   if (!q.id.endsWith("=F") || q.prevClose == null || !(q.prevClose > 0) || q.asOf == null || !(q.price > 0)) return { base: q.prevClose, note: null };
   if (sessionOver(q.asOf, now)) return { base: keptPrior(q.id, q.asOf, kept), note: null };
+  if (sessionSettled(q.asOf, now)) return { base: keptPrior(q.id, q.asOf, kept) ?? q.prevClose, note: null };
   return { base: q.prevClose, note: sessionPrevOf({ price: q.price, change: q.price / q.prevClose - 1, asOf: q.asOf }, now) };
 }
