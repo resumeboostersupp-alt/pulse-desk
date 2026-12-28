@@ -1,0 +1,80 @@
+name: algo7 studies
+
+# algo7 (learning engine, round 7): the registered history studies (research/algo7) on public files (nflverse releases,
+# ACIS, Open-Meteo previous runs), and, on a commit message with [reads], the site's read-only check routes inside the
+# database window. Aggregates only leave the runner. A study step that fails writes its error to the artifact.
+on:
+  push:
+    branches: ["builder/algo7-run"]
+permissions:
+  contents: read
+concurrency:
+  group: algo7-run
+  cancel-in-progress: false
+jobs:
+  studies:
+    if: contains(github.event.head_commit.message, '[studies]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/algo7-data
+          key: algo7-data-${{ github.run_id }}
+          restore-keys: algo7-data-
+      - run: pip install --quiet numpy scipy
+      - name: Public files, once each
+        run: |
+          mkdir -p ~/algo7-data/nfl ~/algo7-data/wx out && cd ~/algo7-data/nfl
+          base=https://github.com/nflverse/nflverse-data/releases/download
+          get() { [ -s "$2" ] || { curl -fsSL --retry 0 -o "$2.part" "$base/$1/$2" && mv "$2.part" "$2" && sleep 2; }; }
+          get schedules games.csv.gz
+          for y in 2023 2024 2025 2026; do
+            get stats_player "stats_player_week_$y.csv.gz"; get snap_counts "snap_counts_$y.csv.gz"; get injuries "injuries_$y.csv.gz"
+          done
+          cd "$GITHUB_WORKSPACE" && python3 -B research/algo7/weather_age.py fetch ~/algo7-data/wx 2>&1 | tee out/fetch.txt
+          ls ~/algo7-data/nfl ~/algo7-data/wx | wc -l
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: always()
+        with:
+          path: ~/algo7-data
+          key: algo7-data-${{ github.run_id }}
+      - name: Studies
+        run: |
+          run() { local o=$1; shift; "$@" > "out/$o.json" 2> "out/$o.err" || echo "FAILED $o: $(tail -3 "out/$o.err")"; }
+          S=research/algo7
+          run proof python3 -B $S/weather_age.py proof ~/algo7-data/wx
+          run days python3 -B $S/weather_age.py days ~/algo7-data/wx
+          [ -s $S/weather-age.json ] || run weather-age python3 -B $S/weather_age.py score ~/algo7-data/wx
+          [ -s $S/props-line.json ] || run props-line python3 -B $S/props_line.py ~/algo7-data/nfl
+          ls -la out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: algo7-studies
+          retention-days: 90
+          path: out/*
+  reads:
+    if: contains(github.event.head_commit.message, '[reads]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      SITE: https://pulse-desk-kappa-two.vercel.app
+    steps:
+      - name: Read-only routes, inside the database window
+        run: |
+          mkdir -p out
+          for q in mode=algo1-check mode=algo2-check mode=algo3-check mode=algo4-check mode=algo5-check mode=bp8-check mode=bp9-check mode=bp12-check mode=bp5-check; do
+            while :; do into=$(( $(date -u +%s) % 1800 )); [ "$into" -ge 20 ] && [ "$into" -lt 420 ] && break; sleep 10; done
+            code=$(curl -sS -m 120 -o "out/${q#mode=}.json" -w '%{http_code}' -H "Authorization: Bearer $CRON_SECRET" "$SITE/api/jobs?$q" || echo 000)
+            echo "$(date -u +%FT%TZ) $q $code"
+            sleep 5
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: algo7-reads
+          retention-days: 7
+          path: out/*.json
