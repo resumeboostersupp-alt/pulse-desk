@@ -11,7 +11,6 @@ export const CHANGELOG: Release[] = [
     date: "2026-12-28",
     title: "The notes on where our data comes from state each source's known limits",
     changes: [
-      { kind: "data", text: "College basketball questions no longer show T-Rank's win chance, because its publisher asks programs not to read that file. The page says so where the figure used to be." },
       { kind: "fix", text: "The notes on where our data comes from now state the known limits for CNBC, DefiLlama, the Michigan survey and others. Some had said a source was free to use when our own checks said otherwise." },
     ],
   },
