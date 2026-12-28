@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-28",
+    title: "12-month sales that do not add up now read not known",
+    changes: [
+      { kind: "fix", text: "A company's sales for the last twelve months now read \"not known\", with the reason, when its quarters do not add up to the year it filed. 48 companies showed a total that could not be trusted, and with it a price to sales; a few of those now hidden were probably right." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "The notes on where our data comes from state each source's known limits",
     changes: [
       { kind: "fix", text: "The notes on where our data comes from now state the known limits for CNBC, DefiLlama, the Michigan survey and others. Some had said a source was free to use when our own checks said otherwise." },
