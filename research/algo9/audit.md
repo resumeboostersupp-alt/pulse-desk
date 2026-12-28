@@ -119,6 +119,12 @@ The night's block now also counts the two morning tests: contracts so far, the p
 **Milestone: nothing is proven.** No registered test version of ours has been judged forward, and no chance of ours beats the price. The
 morning write is a test that has not begun. The first look of any kind is still 2027-01-08.
 
+## Found on the way
+
+buys12's table must name every judged entry registered before it. When it was joined with algo7, algo8 and bp13, four of their judged
+entries were not in it, and its own test failed. They are now listed among the entries left out (bets, weather and sport), 122
+instead of 118. No figure or ranking in the table changes.
+
 ## Checks after deploy
 
 Routes answer only in seconds 20 to 420 of each half hour and need the site's own key.
