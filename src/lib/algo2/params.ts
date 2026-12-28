@@ -33,6 +33,8 @@ export const SUCCESSORS: ReadonlyArray<{ field: string; successor: string; regis
 export const WHY_KEYS: Readonly<Record<string, string>> = {
   oursEns: "oursEnsWhy",
   oursNbm: "oursNbmWhy",
+  oursWidth: "oursWidthWhy",
+  oursModels: "oursModelsWhy",
   oursNws: "oursNwsWhy",
   oursInj2: "inj2Why",
   oursRoleQ: "roleQWhy",

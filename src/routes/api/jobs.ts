@@ -234,6 +234,10 @@ import { createFileRoute } from "@tanstack/react-router";
 //                                                  held-out history, computed and not written.
 //   /api/jobs?mode=algo4-check                   read only, counts only: nights carrying the algo4 block, props-offline rows,
 //                                                  forward counts of closing line value v2.
+//   /api/jobs?mode=algo5-dry                     the learning engine round 5: read only. Which stored input our chances do not
+//                                                  use separates our misses tonight (names and counts), and the stock BUY
+//                                                  forward records as they stand, computed and not written.
+//   /api/jobs?mode=algo5-check                   read only, counts only: nights carrying the algo5 block, the stock records.
 //   /api/jobs?mode=bp-scoreboard[&group=Props]    beat the price round 2: read only. The site's own shown chance against the price
 //                                                  per group (first crowd row per contract, graded): Brier, log loss, the gap
 //                                                  with its day-clustered interval and t, the Murphy split, halves, and cuts by
@@ -1380,6 +1384,17 @@ export const Route = createFileRoute("/api/jobs")({
             const noStore = { headers: { "cache-control": "no-store" } };
             if (modeArg === "algo4-dry") return Response.json(await m.algo4Dry(sql), noStore);
             return Response.json(await m.algo4Check(sql), noStore);
+          }
+          if (modeArg === "algo5-dry" || modeArg === "algo5-check") {
+            // The learning engine, round 5 (2026-12-28, algo5/): both read the store only and write nothing (the nightly
+            // step writes the block). Nothing here changes a shown chance. Inside the window only.
+            const { tickWindowOpen } = await import("@/lib/tick-window");
+            if (!tickWindowOpen(new Date())) return Response.json({ ok: false, note: "outside the database window" }, { status: 409 });
+            const [{ getSql }, m] = await Promise.all([import("@/lib/db"), import("@/lib/algo5/engine.server")]);
+            const sql = await getSql();
+            const noStore = { headers: { "cache-control": "no-store" } };
+            if (modeArg === "algo5-dry") return Response.json(await m.algo5Dry(sql), noStore);
+            return Response.json(await m.algo5Check(sql), noStore);
           }
           if (modeArg === "bp-scoreboard" || modeArg === "bp2-check") {
             // Beat the price round 2 (2026-12-26): read-only routes (bp2/scoreboard.server.ts). This site's store only,

@@ -68,6 +68,8 @@ export const JUDGE_FENCE: ReadonlyArray<{ field: string; group: string; register
   { field: "oursBook2", group: "Props", registerId: "2026-12-26-bp3-props-book-v2-forward", judgeOn: "2027-09-01" },
   { field: "oursCount", group: "Props", registerId: "2026-12-26-bp3-props-count-forward", judgeOn: "2027-09-01" },
   { field: "oursNbm", group: "Weather", registerId: "2026-12-26-bp5-weather-nbm-centre-forward", judgeOn: "2027-03-15" },
+  { field: "oursWidth", group: "Weather", registerId: "2026-12-28-algo5-weather-width-forward", judgeOn: "2027-12-31" },
+  { field: "oursModels", group: "Weather", registerId: "2026-12-28-algo5-weather-which-model-forward", judgeOn: "2027-12-31" },
   { field: "oursSday", group: "Weather", registerId: "2026-12-26-bp4-weather-settlement-day-forward", judgeOn: "2027-03-01", kind: "wx-sday" },
   { field: "oursRain", group: "Climate", registerId: "2026-12-24-weak4-rain-month-forward", judgeOn: "2027-06-30" },
   { field: "oursRain2", group: "Climate", registerId: "2026-12-24-weak7-rain-month-normals-forward", judgeOn: "2027-06-30" },

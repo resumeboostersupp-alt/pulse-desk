@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { bucketChance, DAY_AHEAD_SPREAD, rangeQuote, standardDay } from "@/lib/events";
 import { eventKey } from "@/lib/feed-math";
 import { eventDay, gridTemps, stationHistory } from "@/lib/market.functions";
-import { missesFrom, shiftOf, type CorrectionDays, type Misses } from "@/lib/bp11/correction";
+import { missesFrom, shiftOf, type CorrectionDays, type Misses, type ModelVoices } from "@/lib/bp11/correction";
 import { kalshi } from "@/lib/odds.functions";
 import { stdZone } from "@/lib/weather-forward";
 import { BOARD_INPUTS_KEY, InputRefused, keptRead, pruneCool, reviveInputs, type BoardInputs, type KeptRead } from "@/lib/audit14/weather-inputs";
@@ -21,6 +21,8 @@ export type WeatherDay = {
   center: number | null;
   ensemble: number | null;
   members: number;
+  /** algo5: the three models' own figures for the day (GFS, ECMWF, ICON), read only by the shadow challengers. */
+  models?: number[];
   rows: WeatherRow[];
 };
 export type WeatherCity = {
@@ -34,6 +36,8 @@ export type WeatherCity = {
   sample: number;
   within2: number;
   days: WeatherDay[];
+  /** algo5: the three models' record over the correction's days; null when a copy kept before algo5 is used. */
+  voices?: ModelVoices | null;
   /** Hours the station's standard time is behind UTC. Kalshi settles on the climate day in standard time, all year. */
   stdOffset: number;
   /**
@@ -169,12 +173,13 @@ async function readCity(def: CityDef, readAt: string, ask: (path: string) => Pro
   const { eventsKeepMs } = await import("@/lib/audit20/weather-kept");
   const eventsKeep = eventsKeepMs(kept.events?.value ?? null, now, (id) => prices?.closesAt(id) ?? null, eventKey);
   // bp11: which source each of the correction's days came from, kept beside the kept misses.
-  const readNow: { days: CorrectionDays | null } = { days: null };
+  const readNow: { days: CorrectionDays | null; voices: ModelVoices | null } = { days: null, voices: null };
   const [forecastRead, missesRead, eventsRead] = await Promise.all([
     keptRead("forecast", kept.forecast, now, { coolingUntil: cooling(FORECAST_HOST), ok: (v) => Object.keys(v).length > 0 }, () => modelsByDay(lat, lon, kind, stdOffset)),
     keptRead("misses", kept.misses, now, { coolingUntil: cooling(RUNS_HOST), ok: (v) => v.length >= 7 }, async () => {
       const m = await stationMisses(lat, lon, station, kind, stdOffset);
       readNow.days = m.days;
+      readNow.voices = m.voices;
       return m.misses;
     }),
     keptRead("events", kept.events, now, { ok: (v) => v.length > 0, keepMs: eventsKeep }, async () =>
@@ -186,6 +191,9 @@ async function readCity(def: CityDef, readAt: string, ask: (path: string) => Pro
   kept.misses = missesRead.next;
   if (missesRead.source === "read" && readNow.days && missesRead.next && missesRead.next.at === missesRead.at) kept.missDays = { at: missesRead.next.at, value: readNow.days };
   const correctionDays = missesRead.source === "read" ? readNow.days : kept.missDays && kept.missDays.at === missesRead.at ? kept.missDays.value : null;
+  // algo5: the models' own record over the same days, kept beside the misses for the two shadow challengers.
+  if (missesRead.source === "read" && readNow.voices && missesRead.next && missesRead.next.at === missesRead.at) kept.missVoices = { at: missesRead.next.at, value: readNow.voices };
+  const voices = missesRead.source === "read" ? readNow.voices : kept.missVoices && kept.missVoices.at === missesRead.at ? kept.missVoices.value : null;
   kept.events = eventsRead.next;
   const members = new Map(Object.entries(forecastRead.value ?? {}));
   const misses = missesRead.value ?? [];
@@ -196,7 +204,7 @@ async function readCity(def: CityDef, readAt: string, ask: (path: string) => Pro
   const sample = misses.length;
   const { shift, spread } = shiftOf(misses);
   const city: WeatherCity = {
-    series, place, station, kind, shift, spread, sample, within2: misses.filter((m) => Math.abs(m) <= 2).length, days: [], stdOffset, today: standardDay(stdOffset, Date.parse(readAt)), readAt, failed: listed.error,
+    series, place, station, kind, shift, spread, sample, within2: misses.filter((m) => Math.abs(m) <= 2).length, days: [], voices, stdOffset, today: standardDay(stdOffset, Date.parse(readAt)), readAt, failed: listed.error,
     inputs: { forecastAt: iso(forecastRead.at), forecast: forecastRead.source, correctionAt: iso(missesRead.at), correction: missesRead.source, correctionDays, eventsAt: iso(eventsRead.at), events: eventsRead.source },
   };
   if (listed.error) return city;
@@ -238,7 +246,7 @@ async function readCity(def: CityDef, readAt: string, ask: (path: string) => Pro
     const nwsRead = await keptRead<number | null>("nws", nwsKept, now, { ok: (v) => v != null }, () => gridTemps(lat, lon, day).then((t) => (kind === "high" ? t.high : t.low)).catch(() => null));
     const nws = nwsRead.value ?? null;
     if (nwsRead.next && nwsRead.next.value != null) (kept.nws ??= {})[day] = nwsRead.next as { at: number; value: number };
-    return { eventId, day, closes: rows[0].closes, nws, settled: topMid >= 0.9, center, ensemble, members: values.length, rows };
+    return { eventId, day, closes: rows[0].closes, nws, settled: topMid >= 0.9, center, ensemble, members: values.length, models: values, rows };
   }));
   city.days = days.filter((d): d is WeatherDay => d != null);
   return city;
