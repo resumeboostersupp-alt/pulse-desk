@@ -12,7 +12,7 @@ export const CHANGELOG: Release[] = [
     title: "Accurate BUY ratings, round 10: the company figures behind the quality and value test are checked before it runs",
     changes: [
       { kind: "fix", text: "Loading company figures back to 2009 would have asked again, every half hour, for any company that has no such figures, and enough of them would have stopped it. Such a company is now marked as read." },
-      { kind: "data", text: "We checked the loaded company figures before using them. They match the site's other copies and hold nothing from after the day it was filed. Two faults were found and are written down: stock splits can look like new shares, and some banks, insurers and property companies show only part of their sales." },
+      { kind: "data", text: "We checked the loaded company figures before using them. They match the site's earlier copy, and no figure counts before the day it was filed. The faults found are written down: stock splits can look like new shares, some share counts are old, and some banks, insurers and property companies show only part of their sales." },
       { kind: "model", text: "The one test of whether high-quality or cheap companies make better BUYs now waits until all company figures are loaded. No rating changes, and no result has been read." },
     ],
   },

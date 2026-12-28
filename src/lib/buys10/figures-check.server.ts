@@ -47,5 +47,16 @@ export async function figuresCheck(sql: Sql, markets: ReadonlyArray<{ s: string;
     if (p.every((q) => q.same)) clean++;
     for (const q of p) { const t = (tally[q.figure] ??= { compared: 0, same: 0 }); t.compared++; if (q.same) t.same++; else if (differ.length < 80) differ.push({ symbol: x.symbol, ...q }); }
   }
-  return { ok: true, note: "No price and no return is read.", held: held.length, asked: pick.length, companies, clean, figures: tally, largest, differ };
+  // the stricter BUY's newest kept list by sector and size, beside every stock as easy to trade ($20M a day, $5 a share)
+  const { readStrictDays } = await import("../buys6/shown.server.ts");
+  const list = (await readStrictDays(sql))[0];
+  const lean = async (names: readonly string[] | null) => {
+    const r = await sql<{ sector: string | null; cap: number | null }>`select sector, cap from screener_rows where kind in ('stock', 'adr') and (${names === null} and dollar_vol >= 2e7 and close >= 5 or symbol = any(${names ?? []}::text[]))`;
+    const by: Record<string, number> = {};
+    for (const x of r) by[x.sector ?? "not given"] = (by[x.sector ?? "not given"] ?? 0) + 1;
+    const n = (lo: number, hi: number) => r.filter((x) => x.cap != null && Number(x.cap) >= lo && Number(x.cap) < hi).length;
+    return { n: r.length, sectors: Object.fromEntries(Object.entries(by).sort((a, b) => b[1] - a[1])), over200B: n(2e11, Infinity), from10Bto200B: n(1e10, 2e11), from2Bto10B: n(2e9, 1e10), under2B: n(0, 2e9), noSize: r.filter((x) => x.cap == null).length };
+  };
+  const strictList = list ? { day: list.day, listed: list.names.length, shown: await lean(list.names.map((x) => x[0])), asEasyToTrade: await lean(null) } : null;
+  return { ok: true, strictList, note: "No price and no return is read.", held: held.length, asked: pick.length, companies, clean, figures: tally, largest, differ };
 }

@@ -28,6 +28,7 @@ const PARTS = process.env.LEARN_PARTS ?? "buys10-parts";
 const r4 = (x) => (x == null || !Number.isFinite(x) ? null : Math.round(x * 1e4) / 1e4);
 const q = (xs, p) => { const a = [...xs].sort((x, y) => x - y); return a.length ? r4(a[Math.floor(p * (a.length - 1))]) : null; };
 const quart = (xs) => ({ n: xs.length, p10: q(xs, 0.1), median: q(xs, 0.5), p90: q(xs, 0.9) });
+const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 const at = (k) => HISTORY_KEYS.indexOf(k);
 
 function historyLines() {
@@ -163,9 +164,18 @@ function longerMarket({ panel, stores }) {
 
 /** The stricter BUY (src/lib/buys1/strict.ts) worked out again from the learn export's closes for one session, and what kind of stocks it holds beside every stock that is as easy to trade. */
 function lean(outDir) {
-  const D = load(), { panel } = D, fund = longerMarket(D);
+  const D = load(), fund = longerMarket(D);
+  const days = (process.env.LEAN_DAY ?? D.panel.master.at(-1)).split(",").map((d) => leanOn(D, fund, d));
+  // the usual list: every asked session's shares, averaged (one session, one vote)
+  const usual = (key) => { const xs = days.map((d) => d[key]).filter((x) => x.n >= 5), secs = [...new Set(xs.flatMap((x) => Object.keys(x.sectors)))]; const avg = (f) => r4(mean(xs.map(f))); return { sessions: xs.length, names: avg((x) => x.n), sectors: Object.fromEntries(secs.map((k) => [k, avg((x) => (x.sectors[k] ?? 0) / x.n)]).sort((a, b) => b[1] - a[1])), size: Object.fromEntries(["over200B", "10Bto200B", "2Bto10B", "under2B", "unknown"].map((k) => [k, avg((x) => x.size[k])])), medianYear: avg((x) => x.year.median), upOver50pct: avg((x) => x.upOver50pct), upOver100pct: avg((x) => x.upOver100pct), downOnYear: avg((x) => x.downOnYear), medianSwing: avg((x) => x.swing.median) }; };
+  const res = { generatedAt: new Date().toISOString(), marketFrom: fund, capsAsOf: listed.builtAt, usual: { strict: usual("strict"), everyBuyAsEasyToTrade: usual("everyBuyAsEasyToTrade"), asEasyToTrade: usual("asEasyToTrade") }, days };
+  mkdirSync(outDir, { recursive: true });
+  writeFileSync(`${outDir}/buys10-lean.json`, JSON.stringify(res, null, 1));
+  console.log(JSON.stringify(res));
+}
+function leanOn({ panel, cikOf }, fund, asked) {
   const { master, spy } = panel;
-  const asked = process.env.LEAN_DAY ?? master.at(-1), m = master.findLastIndex((d) => d <= asked), day = master[m];
+  const m = master.findLastIndex((d) => d <= asked), day = master[m];
   const LIST = new Map();
   for (const x of [...cheapUniverse.markets, ...listed.markets]) LIST.set(X.norm(x.s), x);
   const bench = master.slice(0, m + 1).map((d, i) => ({ day: d, close: spy.c[i] })).slice(-F5.barsForRule);
@@ -174,7 +184,7 @@ function lean(outDir) {
   const why = { notCompany: 0, noClose: 0, shortHistory: 0, cheap: 0, thin: 0 };
   for (const s of panel.series) {
     const id = X.norm(s.id), l = LIST.get(id);
-    if (!D.cikOf.has(id) && !l) { why.notCompany++; continue; }
+    if (!cikOf.has(id) && !l) { why.notCompany++; continue; }
     const t = s.at[m];
     if (!(t >= 0)) { why.noClose++; continue; }
     if (t < S1.bars) { why.shortHistory++; continue; }
@@ -196,10 +206,7 @@ function lean(outDir) {
   };
   const strict = up ? easy.filter((x) => x.strong && x.high) : [];
   const top = (xs) => Object.entries(groupsOf(xs, "ind")).slice(0, 12);
-  const res = { generatedAt: new Date().toISOString(), asked, day, marketFrom: fund, spyAbove200: up, leftOut: why, capsAsOf: listed.builtAt, strict: { ...read(strict), industries: top(strict) }, everyBuyAsEasyToTrade: read(easy.filter((x) => x.buy)), asEasyToTrade: read(easy), spyYear: r4(spy.c[m] / spy.c[m - 252] - 1), names: strict.map((x) => [x.id, x.sec, x.cap, r4(x.year)]) };
-  mkdirSync(outDir, { recursive: true });
-  writeFileSync(`${outDir}/buys10-lean.json`, JSON.stringify(res, null, 1));
-  console.log(JSON.stringify(res));
+  return { asked, day, spyAbove200: up, leftOut: why, strict: { ...read(strict), industries: top(strict) }, everyBuyAsEasyToTrade: read(easy.filter((x) => x.buy)), asEasyToTrade: read(easy), spyYear: r4(spy.c[m] / spy.c[m - 252] - 1) };
 }
 
 // ------------------------------------------------------------------ proof on made-up companies

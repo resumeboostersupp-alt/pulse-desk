@@ -1,0 +1,2213 @@
+{
+ "generatedAt": "2026-12-28T06:04:20.501Z",
+ "returnsRead": false,
+ "companiesLoaded": 255,
+ "noSymbol": 0,
+ "companyDays": 16046,
+ "dry": {
+  "ok": true,
+  "on": true,
+  "readerOn": true,
+  "requestsLeft": 4064,
+  "companiesHeld": 255,
+  "companyDays": 16046,
+  "from": "2009-07-17",
+  "to": "2026-12-21",
+  "bytes": 1638400,
+  "capBytes": 157286400,
+  "halfHoursLeft": 102
+ },
+ "rows": {
+  "rows": 16046,
+  "endAfterFiled": 0,
+  "oldPeriod": 51,
+  "oldShares": 536,
+  "sharesRows": 15958,
+  "unitJump": 16,
+  "shareJump": 402,
+  "splitInShareChange": 505,
+  "shareChangeRows": 15045,
+  "refiled": 19,
+  "salesTooSmall": 397,
+  "salesRows": 12208,
+  "noShares": 216
+ },
+ "companiesWith": {
+  "shareJump": {
+   "companies": 96,
+   "most": [
+    [
+     "LAMR",
+     29
+    ],
+    [
+     "BBGI",
+     24
+    ],
+    [
+     "WSO",
+     20
+    ],
+    [
+     "MSTR",
+     20
+    ],
+    [
+     "PAHC",
+     15
+    ],
+    [
+     "CNSY",
+     15
+    ],
+    [
+     "BGC",
+     14
+    ],
+    [
+     "GAIA",
+     13
+    ],
+    [
+     "CRVO",
+     12
+    ],
+    [
+     "FLWS",
+     10
+    ],
+    [
+     "FABC",
+     10
+    ],
+    [
+     "ELOX",
+     8
+    ]
+   ]
+  },
+  "noShares": {
+   "companies": 25,
+   "most": [
+    [
+     "SPG",
+     69
+    ],
+    [
+     "GHI",
+     38
+    ],
+    [
+     "RL",
+     15
+    ],
+    [
+     "SAH",
+     12
+    ],
+    [
+     "GHC",
+     11
+    ],
+    [
+     "FHI",
+     10
+    ],
+    [
+     "AWX",
+     9
+    ],
+    [
+     "BGC",
+     9
+    ],
+    [
+     "FLWS",
+     7
+    ],
+    [
+     "PAHC",
+     6
+    ],
+    [
+     "MSTR",
+     5
+    ],
+    [
+     "UONE",
+     4
+    ]
+   ]
+  },
+  "splitInShareChange": {
+   "companies": 95,
+   "most": [
+    [
+     "CHTR",
+     42
+    ],
+    [
+     "GTBP",
+     15
+    ],
+    [
+     "PRPO",
+     12
+    ],
+    [
+     "TREX",
+     12
+    ],
+    [
+     "FLUX",
+     12
+    ],
+    [
+     "CNC",
+     9
+    ],
+    [
+     "VFC",
+     8
+    ],
+    [
+     "ISRG",
+     8
+    ],
+    [
+     "OKE",
+     8
+    ],
+    [
+     "LIVE",
+     8
+    ],
+    [
+     "NVDA",
+     8
+    ],
+    [
+     "INO",
+     8
+    ]
+   ]
+  },
+  "oldPeriod": {
+   "companies": 13,
+   "most": [
+    [
+     "GTBP",
+     12
+    ],
+    [
+     "HST",
+     11
+    ],
+    [
+     "BTU",
+     6
+    ],
+    [
+     "MRKR",
+     6
+    ],
+    [
+     "NXPL",
+     3
+    ],
+    [
+     "FTFT",
+     3
+    ],
+    [
+     "IMMR",
+     2
+    ],
+    [
+     "KWY",
+     2
+    ],
+    [
+     "WKSP",
+     2
+    ],
+    [
+     "LOGI",
+     1
+    ],
+    [
+     "ED",
+     1
+    ],
+    [
+     "FLUX",
+     1
+    ]
+   ]
+  },
+  "salesTooSmall": {
+   "companies": 42,
+   "most": [
+    [
+     "FCAP",
+     32
+    ],
+    [
+     "SFST",
+     32
+    ],
+    [
+     "CCI",
+     31
+    ],
+    [
+     "SBAC",
+     29
+    ],
+    [
+     "AMT",
+     27
+    ],
+    [
+     "ECPG",
+     26
+    ],
+    [
+     "SHBI",
+     25
+    ],
+    [
+     "ZION",
+     23
+    ],
+    [
+     "MET",
+     20
+    ],
+    [
+     "NGS",
+     19
+    ],
+    [
+     "AIT",
+     15
+    ],
+    [
+     "FTFT",
+     13
+    ]
+   ]
+  },
+  "unitJump": {
+   "companies": 9,
+   "most": [
+    [
+     "GBR",
+     4
+    ],
+    [
+     "IESC",
+     3
+    ],
+    [
+     "BGC",
+     2
+    ],
+    [
+     "FDBC",
+     2
+    ],
+    [
+     "VLO",
+     1
+    ],
+    [
+     "INVE",
+     1
+    ],
+    [
+     "NTWK",
+     1
+    ],
+    [
+     "RVSB",
+     1
+    ],
+    [
+     "FTFT",
+     1
+    ]
+   ]
+  },
+  "oldShares": {
+   "companies": 17,
+   "most": [
+    [
+     "SPG",
+     66
+    ],
+    [
+     "UPS",
+     65
+    ],
+    [
+     "TDS",
+     64
+    ],
+    [
+     "BRK.A",
+     60
+    ],
+    [
+     "WLY",
+     60
+    ],
+    [
+     "VSH",
+     56
+    ],
+    [
+     "VLGEA",
+     51
+    ],
+    [
+     "CHTR",
+     40
+    ],
+    [
+     "CFBK",
+     23
+    ],
+    [
+     "LEU",
+     18
+    ],
+    [
+     "PWR",
+     13
+    ],
+    [
+     "AWX",
+     9
+    ]
+   ]
+  }
+ },
+ "lag": {
+  "n": 16046,
+  "p10": 28,
+  "median": 39,
+  "p90": 61
+ },
+ "byMonthEnd": {
+  "endsInFirst25Days": {
+   "rows": 520,
+   "share_chg_12m": 0.8692,
+   "accruals": 0.1519,
+   "gross_prof": 0.3115,
+   "asset_growth": 0.1519,
+   "sue_xbrl": 0.1154,
+   "fscore": 0.1269,
+   "interest_cover": 0.2308,
+   "debt_assets": 0.6712,
+   "shares_out": 0.9923,
+   "ttm_ni": 0.3192,
+   "ttm_cfo": 0.3192,
+   "ttm_rev": 0.2788,
+   "equity": 1
+  },
+  "endsLater": {
+   "rows": 13003,
+   "share_chg_12m": 0.9676,
+   "accruals": 0.9841,
+   "gross_prof": 0.5604,
+   "asset_growth": 0.99,
+   "sue_xbrl": 0.9305,
+   "fscore": 0.4869,
+   "interest_cover": 0.4885,
+   "debt_assets": 0.4837,
+   "shares_out": 0.9953,
+   "ttm_ni": 0.9938,
+   "ttm_cfo": 0.991,
+   "ttm_rev": 0.8207,
+   "equity": 0.983
+  }
+ },
+ "bySector": {
+  "not on the lists": {
+   "rows": 2403,
+   "share_chg_12m": 0.9413,
+   "accruals": 0.9609,
+   "gross_prof": 0.6038,
+   "asset_growth": 0.9684,
+   "sue_xbrl": 0.8697,
+   "fscore": 0.4815,
+   "interest_cover": 0.3787,
+   "debt_assets": 0.3475,
+   "shares_out": 0.9904,
+   "ttm_ni": 0.98,
+   "ttm_cfo": 0.985,
+   "ttm_rev": 0.7586,
+   "equity": 0.9775
+  },
+  "Consumer Discretionary": {
+   "rows": 2103,
+   "share_chg_12m": 0.9467,
+   "accruals": 0.8921,
+   "gross_prof": 0.7285,
+   "asset_growth": 0.8968,
+   "sue_xbrl": 0.8621,
+   "fscore": 0.6158,
+   "interest_cover": 0.5017,
+   "debt_assets": 0.5502,
+   "shares_out": 0.9872,
+   "ttm_ni": 0.9196,
+   "ttm_cfo": 0.9139,
+   "ttm_rev": 0.8364,
+   "equity": 0.9995
+  },
+  "Finance": {
+   "rows": 2090,
+   "share_chg_12m": 0.9794,
+   "accruals": 0.9895,
+   "gross_prof": 0.1086,
+   "asset_growth": 0.9967,
+   "sue_xbrl": 0.9794,
+   "fscore": 0.0799,
+   "interest_cover": 0.2488,
+   "debt_assets": 0.3746,
+   "shares_out": 0.9933,
+   "ttm_ni": 0.9957,
+   "ttm_cfo": 0.99,
+   "ttm_rev": 0.488,
+   "equity": 1
+  },
+  "Industrials": {
+   "rows": 1297,
+   "share_chg_12m": 0.9707,
+   "accruals": 0.9399,
+   "gross_prof": 0.879,
+   "asset_growth": 0.9476,
+   "sue_xbrl": 0.9291,
+   "fscore": 0.815,
+   "interest_cover": 0.6315,
+   "debt_assets": 0.6646,
+   "shares_out": 1,
+   "ttm_ni": 0.9607,
+   "ttm_cfo": 0.9576,
+   "ttm_rev": 0.9453,
+   "equity": 0.9992
+  },
+  "Health Care": {
+   "rows": 1247,
+   "share_chg_12m": 0.9864,
+   "accruals": 0.9904,
+   "gross_prof": 0.6584,
+   "asset_growth": 0.9936,
+   "sue_xbrl": 0.919,
+   "fscore": 0.6022,
+   "interest_cover": 0.6183,
+   "debt_assets": 0.4411,
+   "shares_out": 0.9992,
+   "ttm_ni": 0.996,
+   "ttm_cfo": 0.9928,
+   "ttm_rev": 0.907,
+   "equity": 1
+  },
+  "Technology": {
+   "rows": 1198,
+   "share_chg_12m": 0.9833,
+   "accruals": 0.8873,
+   "gross_prof": 0.8114,
+   "asset_growth": 0.8907,
+   "sue_xbrl": 0.8631,
+   "fscore": 0.7487,
+   "interest_cover": 0.4215,
+   "debt_assets": 0.4917,
+   "shares_out": 1,
+   "ttm_ni": 0.9124,
+   "ttm_cfo": 0.9082,
+   "ttm_rev": 0.8948,
+   "equity": 1
+  },
+  "REIT": {
+   "rows": 969,
+   "share_chg_12m": 0.967,
+   "accruals": 0.9938,
+   "gross_prof": 0.2962,
+   "asset_growth": 0.9938,
+   "sue_xbrl": 0.9866,
+   "fscore": 0.2147,
+   "interest_cover": 0.483,
+   "debt_assets": 0.5996,
+   "shares_out": 1,
+   "ttm_ni": 0.9959,
+   "ttm_cfo": 0.9959,
+   "ttm_rev": 0.807,
+   "equity": 1
+  },
+  "Utilities": {
+   "rows": 693,
+   "share_chg_12m": 1,
+   "accruals": 0.987,
+   "gross_prof": 0.2785,
+   "asset_growth": 1,
+   "sue_xbrl": 0.8975,
+   "fscore": 0.2468,
+   "interest_cover": 0.8672,
+   "debt_assets": 0.6595,
+   "shares_out": 1,
+   "ttm_ni": 0.9986,
+   "ttm_cfo": 0.987,
+   "ttm_rev": 0.8947,
+   "equity": 0.9163
+  },
+  "Energy": {
+   "rows": 490,
+   "share_chg_12m": 0.9918,
+   "accruals": 0.9878,
+   "gross_prof": 0.4122,
+   "asset_growth": 0.9939,
+   "sue_xbrl": 0.7673,
+   "fscore": 0.3959,
+   "interest_cover": 0.6082,
+   "debt_assets": 0.5735,
+   "shares_out": 1,
+   "ttm_ni": 0.9878,
+   "ttm_cfo": 0.9878,
+   "ttm_rev": 0.949,
+   "equity": 0.7816
+  },
+  "Telecommunications": {
+   "rows": 324,
+   "share_chg_12m": 0.9599,
+   "accruals": 1,
+   "gross_prof": 0.6296,
+   "asset_growth": 1,
+   "sue_xbrl": 1,
+   "fscore": 0.6111,
+   "interest_cover": 0.4969,
+   "debt_assets": 0.642,
+   "shares_out": 1,
+   "ttm_ni": 1,
+   "ttm_cfo": 1,
+   "ttm_rev": 1,
+   "equity": 1
+  },
+  "Consumer Staples": {
+   "rows": 270,
+   "share_chg_12m": 0.9963,
+   "accruals": 0.8889,
+   "gross_prof": 0.9593,
+   "asset_growth": 0.8889,
+   "sue_xbrl": 0.7185,
+   "fscore": 0.6296,
+   "interest_cover": 0.6741,
+   "debt_assets": 0.4444,
+   "shares_out": 1,
+   "ttm_ni": 0.9593,
+   "ttm_cfo": 0.9593,
+   "ttm_rev": 0.7296,
+   "equity": 1
+  },
+  "Real Estate": {
+   "rows": 161,
+   "share_chg_12m": 0.9255,
+   "accruals": 0.9876,
+   "gross_prof": 0,
+   "asset_growth": 1,
+   "sue_xbrl": 1,
+   "fscore": 0,
+   "interest_cover": 0.795,
+   "debt_assets": 0.6025,
+   "shares_out": 1,
+   "ttm_ni": 1,
+   "ttm_cfo": 0.9876,
+   "ttm_rev": 0.9876,
+   "equity": 1
+  },
+  "Miscellaneous": {
+   "rows": 115,
+   "share_chg_12m": 1,
+   "accruals": 0.7652,
+   "gross_prof": 0.7652,
+   "asset_growth": 0.7826,
+   "sue_xbrl": 0.7739,
+   "fscore": 0.6,
+   "interest_cover": 0.2696,
+   "debt_assets": 1,
+   "shares_out": 1,
+   "ttm_ni": 0.7826,
+   "ttm_cfo": 0.7652,
+   "ttm_rev": 0.7826,
+   "equity": 1
+  },
+  "Basic Materials": {
+   "rows": 109,
+   "share_chg_12m": 0.9817,
+   "accruals": 1,
+   "gross_prof": 0.6697,
+   "asset_growth": 1,
+   "sue_xbrl": 0.9358,
+   "fscore": 0.578,
+   "interest_cover": 0.211,
+   "debt_assets": 0.0275,
+   "shares_out": 1,
+   "ttm_ni": 1,
+   "ttm_cfo": 1,
+   "ttm_rev": 0.8624,
+   "equity": 1
+  },
+  "Other": {
+   "rows": 54,
+   "share_chg_12m": 0,
+   "accruals": 1,
+   "gross_prof": 0,
+   "asset_growth": 1,
+   "sue_xbrl": 0,
+   "fscore": 0,
+   "interest_cover": 0,
+   "debt_assets": 0,
+   "shares_out": 1,
+   "ttm_ni": 1,
+   "ttm_cfo": 1,
+   "ttm_rev": 1,
+   "equity": 1
+  }
+ },
+ "salesTooSmall": {
+  "bySector": {
+   "Technology": {
+    "rows": 1072,
+    "salesTooSmall": 0.0065
+   },
+   "Consumer Discretionary": {
+    "rows": 1759,
+    "salesTooSmall": 0.0165
+   },
+   "not on the lists": {
+    "rows": 1823,
+    "salesTooSmall": 0.0291
+   },
+   "Utilities": {
+    "rows": 620,
+    "salesTooSmall": 0
+   },
+   "Finance": {
+    "rows": 1020,
+    "salesTooSmall": 0.1667
+   },
+   "Industrials": {
+    "rows": 1226,
+    "salesTooSmall": 0
+   },
+   "REIT": {
+    "rows": 782,
+    "salesTooSmall": 0.1176
+   },
+   "Health Care": {
+    "rows": 1131,
+    "salesTooSmall": 0.0168
+   },
+   "Energy": {
+    "rows": 465,
+    "salesTooSmall": 0.0516
+   },
+   "Consumer Staples": {
+    "rows": 197,
+    "salesTooSmall": 0
+   },
+   "Real Estate": {
+    "rows": 159,
+    "salesTooSmall": 0
+   },
+   "Telecommunications": {
+    "rows": 324,
+    "salesTooSmall": 0
+   },
+   "Other": {
+    "rows": 54,
+    "salesTooSmall": 0
+   },
+   "Basic Materials": {
+    "rows": 94,
+    "salesTooSmall": 0
+   },
+   "Miscellaneous": {
+    "rows": 90,
+    "salesTooSmall": 0
+   }
+  },
+  "byYear": {
+   "2009": {
+    "rows": 2,
+    "salesTooSmall": 0
+   },
+   "2010": {
+    "rows": 118,
+    "salesTooSmall": 0
+   },
+   "2011": {
+    "rows": 289,
+    "salesTooSmall": 0
+   },
+   "2012": {
+    "rows": 642,
+    "salesTooSmall": 0.0031
+   },
+   "2013": {
+    "rows": 686,
+    "salesTooSmall": 0.0087
+   },
+   "2014": {
+    "rows": 715,
+    "salesTooSmall": 0.0168
+   },
+   "2015": {
+    "rows": 696,
+    "salesTooSmall": 0.0115
+   },
+   "2016": {
+    "rows": 698,
+    "salesTooSmall": 0.0186
+   },
+   "2017": {
+    "rows": 711,
+    "salesTooSmall": 0.0141
+   },
+   "2018": {
+    "rows": 725,
+    "salesTooSmall": 0.0055
+   },
+   "2019": {
+    "rows": 851,
+    "salesTooSmall": 0.0306
+   },
+   "2020": {
+    "rows": 870,
+    "salesTooSmall": 0.0506
+   },
+   "2021": {
+    "rows": 857,
+    "salesTooSmall": 0.0525
+   },
+   "2022": {
+    "rows": 854,
+    "salesTooSmall": 0.0621
+   },
+   "2023": {
+    "rows": 874,
+    "salesTooSmall": 0.0526
+   },
+   "2024": {
+    "rows": 891,
+    "salesTooSmall": 0.0404
+   },
+   "2025": {
+    "rows": 879,
+    "salesTooSmall": 0.0501
+   },
+   "2026": {
+    "rows": 850,
+    "salesTooSmall": 0.0565
+   }
+  }
+ },
+ "againstEarlierRead": {
+  "share_chg_12m": {
+   "both": 8703,
+   "equal": 8703,
+   "onlyHistory": 4,
+   "onlyEarlier": 0
+  },
+  "accruals": {
+   "both": 8632,
+   "equal": 8632,
+   "onlyHistory": 23,
+   "onlyEarlier": 0
+  },
+  "gross_prof": {
+   "both": 4943,
+   "equal": 4943,
+   "onlyHistory": 5,
+   "onlyEarlier": 1
+  },
+  "asset_growth": {
+   "both": 8659,
+   "equal": 8659,
+   "onlyHistory": 23,
+   "onlyEarlier": 0
+  },
+  "fscore": {
+   "both": 4459,
+   "equal": 4459,
+   "onlyHistory": 4,
+   "onlyEarlier": 0
+  }
+ },
+ "againstQuarterlySets": {
+  "filedDay": {
+   "filings": 11667,
+   "sameDay": 10737,
+   "nextFewDays": 922,
+   "earlier": 2,
+   "none": 6
+  },
+  "yearGrowth": {
+   "n": 8128,
+   "within2pts": 0.7939,
+   "within5pts": 0.8728,
+   "median": -0.0015
+  }
+ },
+ "companyValue": {
+  "compared": 136,
+  "n": 136,
+  "p10": 0.9592,
+  "median": 1.0047,
+  "p90": 1.1378,
+  "within20pct": 0.9412,
+  "farOff": 4,
+  "farOffNames": [
+   [
+    "CHTR",
+    2.3605,
+    "2016-06-30"
+   ],
+   [
+    "WMB",
+    0.5105,
+    "2026-07-30"
+   ],
+   [
+    "TDS",
+    0.5255,
+    "2010-06-30"
+   ],
+   [
+    "BRK-A",
+    0.6327,
+    "2011-04-29"
+   ]
+  ]
+ },
+ "coverage": [
+  {
+   "year": "2013",
+   "tradable": 15282,
+   "loaded": 0.1298,
+   "quality": 0.117,
+   "value": 0.1205,
+   "qualityOfLoaded": 0.9017,
+   "valueOfLoaded": 0.9289,
+   "oldShareCount": 0.0369,
+   "splitInShareChange": 0.0365
+  },
+  {
+   "year": "2014",
+   "tradable": 32422,
+   "loaded": 0.12,
+   "quality": 0.1107,
+   "value": 0.1135,
+   "qualityOfLoaded": 0.9221,
+   "valueOfLoaded": 0.9453,
+   "oldShareCount": 0.0302,
+   "splitInShareChange": 0.058
+  },
+  {
+   "year": "2015",
+   "tradable": 35713,
+   "loaded": 0.1181,
+   "quality": 0.1085,
+   "value": 0.1107,
+   "qualityOfLoaded": 0.9189,
+   "valueOfLoaded": 0.9376,
+   "oldShareCount": 0.0268,
+   "splitInShareChange": 0.0665
+  },
+  {
+   "year": "2016",
+   "tradable": 36282,
+   "loaded": 0.1145,
+   "quality": 0.1039,
+   "value": 0.1082,
+   "qualityOfLoaded": 0.9071,
+   "valueOfLoaded": 0.9451,
+   "oldShareCount": 0.0257,
+   "splitInShareChange": 0.0311
+  },
+  {
+   "year": "2017",
+   "tradable": 38730,
+   "loaded": 0.1135,
+   "quality": 0.1058,
+   "value": 0.1078,
+   "qualityOfLoaded": 0.9327,
+   "valueOfLoaded": 0.9502,
+   "oldShareCount": 0.034,
+   "splitInShareChange": 0.0243
+  },
+  {
+   "year": "2018",
+   "tradable": 43798,
+   "loaded": 0.1115,
+   "quality": 0.105,
+   "value": 0.107,
+   "qualityOfLoaded": 0.9414,
+   "valueOfLoaded": 0.9601,
+   "oldShareCount": 0.0535,
+   "splitInShareChange": 0.0528
+  },
+  {
+   "year": "2019",
+   "tradable": 43324,
+   "loaded": 0.1081,
+   "quality": 0.1013,
+   "value": 0.1043,
+   "qualityOfLoaded": 0.9364,
+   "valueOfLoaded": 0.9641,
+   "oldShareCount": 0.0545,
+   "splitInShareChange": 0.0536
+  },
+  {
+   "year": "2020",
+   "tradable": 47807,
+   "loaded": 0.1055,
+   "quality": 0.0987,
+   "value": 0.1018,
+   "qualityOfLoaded": 0.9356,
+   "valueOfLoaded": 0.9655,
+   "oldShareCount": 0.0368,
+   "splitInShareChange": 0.024
+  },
+  {
+   "year": "2021",
+   "tradable": 51440,
+   "loaded": 0.1011,
+   "quality": 0.0928,
+   "value": 0.0966,
+   "qualityOfLoaded": 0.9175,
+   "valueOfLoaded": 0.9554,
+   "oldShareCount": 0.0366,
+   "splitInShareChange": 0.0285
+  },
+  {
+   "year": "2022",
+   "tradable": 52825,
+   "loaded": 0.0997,
+   "quality": 0.0933,
+   "value": 0.0953,
+   "qualityOfLoaded": 0.9358,
+   "valueOfLoaded": 0.9554,
+   "oldShareCount": 0.0318,
+   "splitInShareChange": 0.0363
+  },
+  {
+   "year": "2023",
+   "tradable": 57035,
+   "loaded": 0.0986,
+   "quality": 0.0943,
+   "value": 0.0947,
+   "qualityOfLoaded": 0.9564,
+   "valueOfLoaded": 0.961,
+   "oldShareCount": 0.0363,
+   "splitInShareChange": 0.0237
+  },
+  {
+   "year": "2024",
+   "tradable": 64012,
+   "loaded": 0.0921,
+   "quality": 0.0893,
+   "value": 0.0892,
+   "qualityOfLoaded": 0.9698,
+   "valueOfLoaded": 0.9686,
+   "oldShareCount": 0.0403,
+   "splitInShareChange": 0.0324
+  },
+  {
+   "year": "2025",
+   "tradable": 71310,
+   "loaded": 0.0882,
+   "quality": 0.0849,
+   "value": 0.0854,
+   "qualityOfLoaded": 0.9623,
+   "valueOfLoaded": 0.9688,
+   "oldShareCount": 0.0491,
+   "splitInShareChange": 0.032
+  },
+  {
+   "year": "2026",
+   "tradable": 71828,
+   "loaded": 0.0847,
+   "quality": 0.0802,
+   "value": 0.0813,
+   "qualityOfLoaded": 0.9467,
+   "valueOfLoaded": 0.9597,
+   "oldShareCount": 0.0452,
+   "splitInShareChange": 0.0313
+  }
+ ],
+ "registeredTriggerNow": false,
+ "thirty": [
+  {
+   "symbol": "NVDA",
+   "listCapM": 3598130,
+   "newest": {
+    "filed": "2026-12-09",
+    "end": "2026-10-25",
+    "sharesAt": "2026-12-07",
+    "shares_out": 24000000000,
+    "ttm_rev": 361807000000,
+    "ttm_ni": 226256000000,
+    "ttm_cfo": 158863000000,
+    "equity": 266666000000,
+    "fscore": 6,
+    "share_chg_12m": -0.01220505
+   },
+   "yearEnd2019": {
+    "filed": "2020-02-20",
+    "end": "2020-01-26",
+    "sharesAt": "2020-02-14",
+    "shares_out": 612000000,
+    "ttm_rev": 10918000000,
+    "ttm_ni": 2796000000,
+    "ttm_cfo": 4761000000,
+    "equity": 12204000000,
+    "fscore": 5,
+    "share_chg_12m": 0.009852296
+   },
+   "first": "2009-08-20"
+  },
+  {
+   "symbol": "BRK.A",
+   "listCapM": 1279410,
+   "newest": {
+    "filed": "2026-11-09",
+    "end": "2026-09-30",
+    "sharesAt": "2011-04-29",
+    "shares_out": 941481,
+    "ttm_rev": 270308000000,
+    "ttm_ni": 77084000000,
+    "ttm_cfo": 45106000000,
+    "equity": 761368000000,
+    "fscore": null,
+    "share_chg_12m": null
+   },
+   "yearEnd2019": {
+    "filed": "2020-02-24",
+    "end": "2019-12-31",
+    "sharesAt": "2011-04-29",
+    "shares_out": 941481,
+    "ttm_rev": 176512000000,
+    "ttm_ni": 81417000000,
+    "ttm_cfo": 38687000000,
+    "equity": 424791000000,
+    "fscore": null,
+    "share_chg_12m": null
+   },
+   "first": "2009-11-06"
+  },
+  {
+   "symbol": "WMT",
+   "listCapM": 1046778,
+   "newest": {
+    "filed": "2026-11-30",
+    "end": "2026-10-31",
+    "sharesAt": "2026-11-25",
+    "shares_out": 7918470000,
+    "ttm_rev": 737454000000,
+    "ttm_ni": 20878000000,
+    "ttm_cfo": 43549000000,
+    "equity": 100223000000,
+    "fscore": 6,
+    "share_chg_12m": -0.006507449
+   },
+   "yearEnd2019": {
+    "filed": "2020-03-20",
+    "end": "2020-01-31",
+    "sharesAt": "2020-03-18",
+    "shares_out": 2832277000,
+    "ttm_rev": 519926000000,
+    "ttm_ni": 14881000000,
+    "ttm_cfo": 25255000000,
+    "equity": 74669000000,
+    "fscore": 6,
+    "share_chg_12m": -0.01312094
+   },
+   "first": "2009-09-09"
+  },
+  {
+   "symbol": "NFLX",
+   "listCapM": 243957,
+   "newest": {
+    "filed": "2026-10-21",
+    "end": "2026-09-30",
+    "sharesAt": "2026-09-30",
+    "shares_out": 4106326000,
+    "ttm_rev": 49734630000,
+    "ttm_ni": 14766650000,
+    "ttm_cfo": 12307940000,
+    "equity": 29286250000,
+    "fscore": 6,
+    "share_chg_12m": 2.271182
+   },
+   "yearEnd2019": {
+    "filed": "2020-01-29",
+    "end": "2019-12-31",
+    "sharesAt": "2019-12-31",
+    "shares_out": 438806600,
+    "ttm_rev": 20156450000,
+    "ttm_ni": 1866916000,
+    "ttm_cfo": -2887322000,
+    "equity": 7582157000,
+    "fscore": 3,
+    "share_chg_12m": 0.00504465
+   },
+   "first": "2009-07-31"
+  },
+  {
+   "symbol": "WMB",
+   "listCapM": 168792,
+   "newest": {
+    "filed": "2026-08-03",
+    "end": "2026-06-30",
+    "sharesAt": "2026-07-30",
+    "shares_out": 1223167000,
+    "ttm_rev": 15431000000,
+    "ttm_ni": 3073000000,
+    "ttm_cfo": 5994000000,
+    "equity": 13190000000,
+    "fscore": null,
+    "share_chg_12m": 0.001628285
+   },
+   "yearEnd2019": {
+    "filed": "2020-02-24",
+    "end": "2019-12-31",
+    "sharesAt": "2020-02-19",
+    "shares_out": 1212495000,
+    "ttm_rev": 8140000000,
+    "ttm_ni": 850000000,
+    "ttm_cfo": 3693000000,
+    "equity": 13363000000,
+    "fscore": null,
+    "share_chg_12m": 0.001249112
+   },
+   "first": "2009-08-27"
+  },
+  {
+   "symbol": "TJX",
+   "listCapM": 160717,
+   "newest": {
+    "filed": "2026-12-01",
+    "end": "2026-10-31",
+    "sharesAt": "2026-11-20",
+    "shares_out": 1094143000,
+    "ttm_rev": 63198000000,
+    "ttm_ni": 6168000000,
+    "ttm_cfo": 8199000000,
+    "equity": 10733000000,
+    "fscore": 8,
+    "share_chg_12m": -0.0148092
+   },
+   "yearEnd2019": {
+    "filed": "2020-03-27",
+    "end": "2020-02-01",
+    "sharesAt": "2020-02-29",
+    "shares_out": 1197698000,
+    "ttm_rev": 41716980000,
+    "ttm_ni": 3272193000,
+    "ttm_cfo": 4066540000,
+    "equity": 5948212000,
+    "fscore": null,
+    "share_chg_12m": -0.0140038
+   },
+   "first": "2009-08-28"
+  },
+  {
+   "symbol": "ISRG",
+   "listCapM": 148079,
+   "newest": {
+    "filed": "2026-10-21",
+    "end": "2026-09-30",
+    "sharesAt": "2026-10-15",
+    "shares_out": 346643700,
+    "ttm_rev": 11578000000,
+    "ttm_ni": 2957200000,
+    "ttm_cfo": 4089500000,
+    "equity": 15986200000,
+    "fscore": 6,
+    "share_chg_12m": -0.02239977
+   },
+   "yearEnd2019": {
+    "filed": "2020-02-07",
+    "end": "2019-12-31",
+    "sharesAt": "2020-01-17",
+    "shares_out": 115984000,
+    "ttm_rev": 4478500000,
+    "ttm_ni": 1379300000,
+    "ttm_cfo": 1598200000,
+    "equity": 8263800000,
+    "fscore": 3,
+    "share_chg_12m": 0.01297736
+   },
+   "first": "2009-07-23"
+  },
+  {
+   "symbol": "PLD",
+   "listCapM": 120763,
+   "newest": {
+    "filed": "2026-04-30",
+    "end": "2026-03-31",
+    "sharesAt": "2026-04-28",
+    "shares_out": 932338000,
+    "ttm_rev": 8948185000,
+    "ttm_ni": 3799686000,
+    "ttm_cfo": 5135817000,
+    "equity": 53503400000,
+    "fscore": null,
+    "share_chg_12m": 0.004743422
+   },
+   "yearEnd2019": {
+    "filed": "2020-02-11",
+    "end": "2019-12-31",
+    "sharesAt": "2020-02-04",
+    "shares_out": 738743000,
+    "ttm_rev": 3330621000,
+    "ttm_ni": 1572959000,
+    "ttm_cfo": 2264034000,
+    "equity": 22653130000,
+    "fscore": null,
+    "share_chg_12m": 0.1586749
+   },
+   "first": "2011-09-08"
+  },
+  {
+   "symbol": "BKNG",
+   "listCapM": 111183,
+   "newest": {
+    "filed": "2026-11-03",
+    "end": "2026-09-30",
+    "sharesAt": "2026-10-26",
+    "shares_out": 743701300,
+    "ttm_rev": 28126000000,
+    "ttm_ni": 7178000000,
+    "ttm_cfo": 9561000000,
+    "equity": -10407000000,
+    "fscore": null,
+    "share_chg_12m": 3.138623
+   },
+   "yearEnd2019": {
+    "filed": "2020-02-26",
+    "end": "2019-12-31",
+    "sharesAt": "2020-02-19",
+    "shares_out": 41061810,
+    "ttm_rev": 15066000000,
+    "ttm_ni": 4865000000,
+    "ttm_cfo": 4865000000,
+    "equity": 5933000000,
+    "fscore": null,
+    "share_chg_12m": -0.09186664
+   },
+   "first": "2010-08-04"
+  },
+  {
+   "symbol": "MAR",
+   "listCapM": 107063,
+   "newest": {
+    "filed": "2026-11-02",
+    "end": "2026-09-30",
+    "sharesAt": "2026-10-26",
+    "shares_out": 257504400,
+    "ttm_rev": 27420000000,
+    "ttm_ni": 2653000000,
+    "ttm_cfo": 4068000000,
+    "equity": -5084000000,
+    "fscore": null,
+    "share_chg_12m": -0.04126199
+   },
+   "yearEnd2019": {
+    "filed": "2020-02-27",
+    "end": "2019-12-31",
+    "sharesAt": "2020-02-20",
+    "shares_out": 324214500,
+    "ttm_rev": 20972000000,
+    "ttm_ni": 1273000000,
+    "ttm_cfo": 1685000000,
+    "equity": 703000000,
+    "fscore": null,
+    "share_chg_12m": -0.04656567
+   },
+   "first": "2009-07-17"
+  },
+  {
+   "symbol": "WDC",
+   "listCapM": 101984,
+   "newest": {
+    "filed": "2026-10-23",
+    "end": "2026-10-02",
+    "sharesAt": "2026-10-15",
+    "shares_out": 374323300,
+    "ttm_rev": null,
+    "ttm_ni": null,
+    "ttm_cfo": null,
+    "equity": 9348000000,
+    "fscore": null,
+    "share_chg_12m": 0.09060359
+   },
+   "yearEnd2019": {
+    "filed": "2020-02-11",
+    "end": "2020-01-03",
+    "sharesAt": "2020-02-04",
+    "shares_out": 298931500,
+    "ttm_rev": null,
+    "ttm_ni": null,
+    "ttm_cfo": null,
+    "equity": 9379000000,
+    "fscore": null,
+    "share_chg_12m": 0.02740368
+   },
+   "first": "2009-10-29"
+  },
+  {
+   "symbol": "UPS",
+   "listCapM": 94892,
+   "newest": {
+    "filed": "2026-11-04",
+    "end": "2026-09-30",
+    "sharesAt": "2010-02-17",
+    "shares_out": 713924300,
+    "ttm_rev": 91368000000,
+    "ttm_ni": 4422000000,
+    "ttm_cfo": 9288000000,
+    "equity": 14994000000,
+    "fscore": null,
+    "share_chg_12m": 0.004705891
+   },
+   "yearEnd2019": {
+    "filed": "2020-02-20",
+    "end": "2019-12-31",
+    "sharesAt": "2010-02-17",
+    "shares_out": 713924300,
+    "ttm_rev": 74094000000,
+    "ttm_ni": 4440000000,
+    "ttm_cfo": 8639000000,
+    "equity": 3267000000,
+    "fscore": null,
+    "share_chg_12m": null
+   },
+   "first": "2009-08-07"
+  },
+  {
+   "symbol": "VLO",
+   "listCapM": 90099,
+   "newest": {
+    "filed": "2026-10-28",
+    "end": "2026-09-30",
+    "sharesAt": "2026-10-23",
+    "shares_out": 278884400,
+    "ttm_rev": 153327000000,
+    "ttm_ni": 12945000000,
+    "ttm_cfo": 15959000000,
+    "equity": 27974000000,
+    "fscore": 8,
+    "share_chg_12m": -0.08954569
+   },
+   "yearEnd2019": {
+    "filed": "2020-02-26",
+    "end": "2019-12-31",
+    "sharesAt": "2020-01-31",
+    "shares_out": 409337100,
+    "ttm_rev": 108324000000,
+    "ttm_ni": 2422000000,
+    "ttm_cfo": 5531000000,
+    "equity": 21803000000,
+    "fscore": 4,
+    "share_chg_12m": -0.02001964
+   },
+   "first": "2009-08-07"
+  },
+  {
+   "symbol": "AMT",
+   "listCapM": 85629,
+   "newest": {
+    "filed": "2026-10-27",
+    "end": "2026-09-30",
+    "sharesAt": "2026-10-20",
+    "shares_out": 463763600,
+    "ttm_rev": 849500000,
+    "ttm_ni": 3383600000,
+    "ttm_cfo": 5707700000,
+    "equity": 3516600000,
+    "fscore": null,
+    "share_chg_12m": -0.009406701
+   },
+   "yearEnd2019": {
+    "filed": "2020-02-25",
+    "end": "2019-12-31",
+    "sharesAt": "2020-02-18",
+    "shares_out": 442911800,
+    "ttm_rev": 527200000,
+    "ttm_ni": 1887800000,
+    "ttm_cfo": 3752600000,
+    "equity": 5055400000,
+    "fscore": 7,
+    "share_chg_12m": 0.004019924
+   },
+   "first": "2009-08-06"
+  },
+  {
+   "symbol": "PWR",
+   "listCapM": 85220,
+   "newest": {
+    "filed": "2026-10-29",
+    "end": "2026-09-30",
+    "sharesAt": "2026-10-26",
+    "shares_out": 150677100,
+    "ttm_rev": 37288610000,
+    "ttm_ni": 1682315000,
+    "ttm_cfo": 4068494000,
+    "equity": 10535610000,
+    "fscore": 6,
+    "share_chg_12m": 0.01041567
+   },
+   "yearEnd2019": {
+    "filed": "2020-02-28",
+    "end": "2019-12-31",
+    "sharesAt": "2020-02-25",
+    "shares_out": 142508900,
+    "ttm_rev": 12112150000,
+    "ttm_ni": 402044000,
+    "ttm_cfo": 526551000,
+    "equity": 4050292000,
+    "fscore": null,
+    "share_chg_12m": null
+   },
+   "first": "2009-08-10"
+  },
+  {
+   "symbol": "MCO",
+   "listCapM": 83733,
+   "newest": {
+    "filed": "2026-10-21",
+    "end": "2026-09-30",
+    "sharesAt": "2026-09-30",
+    "shares_out": 172400000,
+    "ttm_rev": 8176000000,
+    "ttm_ni": 2883000000,
+    "ttm_cfo": 3329000000,
+    "equity": 3268000000,
+    "fscore": 8,
+    "share_chg_12m": -0.03421086
+   },
+   "yearEnd2019": {
+    "filed": "2020-02-24",
+    "end": "2019-12-31",
+    "sharesAt": "2020-01-31",
+    "shares_out": 187400000,
+    "ttm_rev": 4829000000,
+    "ttm_ni": 1422000000,
+    "ttm_cfo": 1675000000,
+    "equity": 612000000,
+    "fscore": 6,
+    "share_chg_12m": -0.02059751
+   },
+   "first": "2009-08-14"
+  },
+  {
+   "symbol": "EPD",
+   "listCapM": 77778,
+   "newest": {
+    "filed": "2026-11-04",
+    "end": "2026-09-30",
+    "sharesAt": "2026-10-31",
+    "shares_out": 2156605000,
+    "ttm_rev": 64396000000,
+    "ttm_ni": 6590000000,
+    "ttm_cfo": 9307000000,
+    "equity": null,
+    "fscore": 8,
+    "share_chg_12m": -0.003109404
+   },
+   "yearEnd2019": {
+    "filed": "2020-02-28",
+    "end": "2019-12-31",
+    "sharesAt": "2020-01-31",
+    "shares_out": 2189226000,
+    "ttm_rev": 32789200000,
+    "ttm_ni": 4591300000,
+    "ttm_cfo": 6520500000,
+    "equity": null,
+    "fscore": 7,
+    "share_chg_12m": 0.001990016
+   },
+   "first": "2009-08-06"
+  },
+  {
+   "symbol": "RSG",
+   "listCapM": 77461,
+   "newest": {
+    "filed": "2026-10-30",
+    "end": "2026-09-30",
+    "sharesAt": "2026-10-22",
+    "shares_out": 304639700,
+    "ttm_rev": 17237000000,
+    "ttm_ni": 2227574000,
+    "ttm_cfo": 4500000000,
+    "equity": 12238000000,
+    "fscore": 5,
+    "share_chg_12m": -0.01603395
+   },
+   "yearEnd2019": {
+    "filed": "2020-02-14",
+    "end": "2019-12-31",
+    "sharesAt": "2020-02-07",
+    "shares_out": 319063000,
+    "ttm_rev": 10299400000,
+    "ttm_ni": 1073286000,
+    "ttm_cfo": 2352100000,
+    "equity": 8118200000,
+    "fscore": 7,
+    "share_chg_12m": -0.007968342
+   },
+   "first": "2009-08-07"
+  },
+  {
+   "symbol": "SPG",
+   "listCapM": 75445,
+   "newest": {
+    "filed": "2026-11-06",
+    "end": "2026-09-30",
+    "sharesAt": "2010-03-31",
+    "shares_out": 0,
+    "ttm_rev": 7153709000,
+    "ttm_ni": 5247841000,
+    "ttm_cfo": 4304359000,
+    "equity": 4085150000,
+    "fscore": null,
+    "share_chg_12m": -0.009585603
+   },
+   "yearEnd2019": {
+    "filed": "2020-02-21",
+    "end": "2019-12-31",
+    "sharesAt": "2010-03-31",
+    "shares_out": 0,
+    "ttm_rev": 5755189000,
+    "ttm_ni": 2423188000,
+    "ttm_cfo": 3807831000,
+    "equity": 2526398000,
+    "fscore": null,
+    "share_chg_12m": null
+   },
+   "first": "2009-09-04"
+  },
+  {
+   "symbol": "FDX",
+   "listCapM": 72339,
+   "newest": {
+    "filed": "2026-10-28",
+    "end": "2026-09-30",
+    "sharesAt": "2026-10-26",
+    "shares_out": 234199400,
+    "ttm_rev": null,
+    "ttm_ni": null,
+    "ttm_cfo": null,
+    "equity": 34568000000,
+    "fscore": null,
+    "share_chg_12m": 0.008403411
+   },
+   "yearEnd2019": {
+    "filed": "2020-03-17",
+    "end": "2020-02-29",
+    "sharesAt": "2020-03-13",
+    "shares_out": 261249800,
+    "ttm_rev": 69666000000,
+    "ttm_ni": -349000000,
+    "ttm_cfo": 5568000000,
+    "equity": 18831000000,
+    "fscore": null,
+    "share_chg_12m": 0.002587719
+   },
+   "first": "2009-09-18"
+  },
+  {
+   "symbol": "URI",
+   "listCapM": 62849,
+   "newest": {
+    "filed": "2026-10-21",
+    "end": "2026-09-30",
+    "sharesAt": "2026-10-19",
+    "shares_out": 61916590,
+    "ttm_rev": null,
+    "ttm_ni": null,
+    "ttm_cfo": null,
+    "equity": 9695000000,
+    "fscore": null,
+    "share_chg_12m": -0.02729924
+   },
+   "yearEnd2019": {
+    "filed": "2020-01-29",
+    "end": "2019-12-31",
+    "sharesAt": "2020-01-27",
+    "shares_out": 74375480,
+    "ttm_rev": 9351000000,
+    "ttm_ni": 1174000000,
+    "ttm_cfo": 3024000000,
+    "equity": 3830000000,
+    "fscore": 6,
+    "share_chg_12m": -0.06777577
+   },
+   "first": "2011-07-19"
+  },
+  {
+   "symbol": "MET",
+   "listCapM": 62709,
+   "newest": {
+    "filed": "2026-11-06",
+    "end": "2026-09-30",
+    "sharesAt": "2026-10-30",
+    "shares_out": 628442100,
+    "ttm_rev": 2786000000,
+    "ttm_ni": 5127000000,
+    "ttm_cfo": 13991000000,
+    "equity": 22226000000,
+    "fscore": null,
+    "share_chg_12m": -0.04731515
+   },
+   "yearEnd2019": {
+    "filed": "2020-02-21",
+    "end": "2019-12-31",
+    "sharesAt": "2020-02-14",
+    "shares_out": 915828100,
+    "ttm_rev": 1289000000,
+    "ttm_ni": 5899000000,
+    "ttm_cfo": 13786000000,
+    "equity": 66144000000,
+    "fscore": null,
+    "share_chg_12m": -0.04425771
+   },
+   "first": "2009-08-04"
+  },
+  {
+   "symbol": "BDX",
+   "listCapM": 59963,
+   "newest": {
+    "filed": "2026-11-24",
+    "end": "2026-09-30",
+    "sharesAt": "2026-10-31",
+    "shares_out": 271102800,
+    "ttm_rev": 19457000000,
+    "ttm_ni": 1145000000,
+    "ttm_cfo": 3605000000,
+    "equity": 24682000000,
+    "fscore": 7,
+    "share_chg_12m": -0.05145845
+   },
+   "yearEnd2019": {
+    "filed": "2020-02-06",
+    "end": "2019-12-31",
+    "sharesAt": "2019-12-31",
+    "shares_out": 271173100,
+    "ttm_rev": 17354000000,
+    "ttm_ni": 912000000,
+    "ttm_cfo": 3798000000,
+    "equity": 21202000000,
+    "fscore": 6,
+    "share_chg_12m": 0.007810578
+   },
+   "first": "2009-08-10"
+  },
+  {
+   "symbol": "OKE",
+   "listCapM": 54521,
+   "newest": {
+    "filed": "2026-10-28",
+    "end": "2026-09-30",
+    "sharesAt": "2026-10-19",
+    "shares_out": 630450400,
+    "ttm_rev": 43187000000,
+    "ttm_ni": 4067000000,
+    "ttm_cfo": 5912000000,
+    "equity": 23316000000,
+    "fscore": 5,
+    "share_chg_12m": 0.001935219
+   },
+   "yearEnd2019": {
+    "filed": "2020-02-25",
+    "end": "2019-12-31",
+    "sharesAt": "2020-02-18",
+    "shares_out": 413319000,
+    "ttm_rev": 10164370000,
+    "ttm_ni": 1278577000,
+    "ttm_cfo": 1946779000,
+    "equity": 6225951000,
+    "fscore": 6,
+    "share_chg_12m": 0.004140035
+   },
+   "first": "2009-08-06"
+  },
+  {
+   "symbol": "AME",
+   "listCapM": 52158,
+   "newest": {
+    "filed": "2026-11-03",
+    "end": "2026-09-30",
+    "sharesAt": "2026-10-29",
+    "shares_out": 229318000,
+    "ttm_rev": 8191588000,
+    "ttm_ni": 1631154000,
+    "ttm_cfo": 2080121000,
+    "equity": 11696210000,
+    "fscore": 8,
+    "share_chg_12m": -0.003855643
+   },
+   "yearEnd2019": {
+    "filed": "2020-02-20",
+    "end": "2019-12-31",
+    "sharesAt": "2020-01-31",
+    "shares_out": 229124100,
+    "ttm_rev": 5158557000,
+    "ttm_ni": 861297000,
+    "ttm_cfo": 1114422000,
+    "equity": 5115492000,
+    "fscore": 5,
+    "share_chg_12m": 0.008733176
+   },
+   "first": "2009-08-05"
+  },
+  {
+   "symbol": "SRE",
+   "listCapM": 51734,
+   "newest": {
+    "filed": "2026-05-07",
+    "end": "2026-03-31",
+    "sharesAt": "2026-05-04",
+    "shares_out": 653690000,
+    "ttm_rev": 12165000000,
+    "ttm_ni": 1957000000,
+    "ttm_cfo": 4892000000,
+    "equity": 32239000000,
+    "fscore": null,
+    "share_chg_12m": 0.002327457
+   },
+   "yearEnd2019": {
+    "filed": "2020-02-27",
+    "end": "2019-12-31",
+    "sharesAt": "2020-02-21",
+    "shares_out": 292276000,
+    "ttm_rev": 10141000000,
+    "ttm_ni": 2362000000,
+    "ttm_cfo": 3088000000,
+    "equity": 19929000000,
+    "fscore": null,
+    "share_chg_12m": 0.06442707
+   },
+   "first": "2011-02-24"
+  },
+  {
+   "symbol": "EBAY",
+   "listCapM": 50722,
+   "newest": {
+    "filed": "2026-10-29",
+    "end": "2026-09-30",
+    "sharesAt": "2026-10-23",
+    "shares_out": 439000000,
+    "ttm_rev": 12394000000,
+    "ttm_ni": 2099000000,
+    "ttm_cfo": 3049000000,
+    "equity": 4412000000,
+    "fscore": 6,
+    "share_chg_12m": -0.02918277
+   },
+   "yearEnd2019": {
+    "filed": "2020-01-31",
+    "end": "2019-12-31",
+    "sharesAt": "2020-01-27",
+    "shares_out": 796080800,
+    "ttm_rev": 10800000000,
+    "ttm_ni": 1786000000,
+    "ttm_cfo": 3114000000,
+    "equity": 2870000000,
+    "fscore": 5,
+    "share_chg_12m": -0.1390927
+   },
+   "first": "2009-07-29"
+  },
+  {
+   "symbol": "A",
+   "listCapM": 50305,
+   "newest": {
+    "filed": "2026-12-21",
+    "end": "2026-10-31",
+    "sharesAt": "2026-12-10",
+    "shares_out": 281521800,
+    "ttm_rev": 7551000000,
+    "ttm_ni": 1457000000,
+    "ttm_cfo": 1651000000,
+    "equity": 7806000000,
+    "fscore": 8,
+    "share_chg_12m": -0.006998179
+   },
+   "yearEnd2019": {
+    "filed": "2020-03-03",
+    "end": "2020-01-31",
+    "sharesAt": "2020-02-27",
+    "shares_out": 309651400,
+    "ttm_rev": 5236000000,
+    "ttm_ni": 764000000,
+    "ttm_cfo": 749000000,
+    "equity": 4848000000,
+    "fscore": 5,
+    "share_chg_12m": -0.02508078
+   },
+   "first": "2009-10-05"
+  },
+  {
+   "symbol": "DVN",
+   "listCapM": 48392,
+   "newest": {
+    "filed": "2026-11-06",
+    "end": "2026-09-30",
+    "sharesAt": "2026-10-23",
+    "shares_out": 1139714000,
+    "ttm_rev": 23222000000,
+    "ttm_ni": 3601000000,
+    "ttm_cfo": 9671000000,
+    "equity": 42013000000,
+    "fscore": null,
+    "share_chg_12m": 0.597108
+   },
+   "yearEnd2019": {
+    "filed": "2020-02-19",
+    "end": "2019-12-31",
+    "sharesAt": "2020-02-05",
+    "shares_out": 382900000,
+    "ttm_rev": 2865000000,
+    "ttm_ni": -355000000,
+    "ttm_cfo": 2043000000,
+    "equity": 5802000000,
+    "fscore": 6,
+    "share_chg_12m": -0.1351297
+   },
+   "first": "2009-08-06"
+  },
+  {
+   "symbol": "CMG",
+   "listCapM": 47323,
+   "newest": {
+    "filed": "2026-10-29",
+    "end": "2026-09-30",
+    "sharesAt": "2026-10-26",
+    "shares_out": 1264975000,
+    "ttm_rev": 12713480000,
+    "ttm_ni": 1377177000,
+    "ttm_cfo": 2347982000,
+    "equity": 2455144000,
+    "fscore": null,
+    "share_chg_12m": -0.04430365
+   },
+   "yearEnd2019": {
+    "filed": "2020-02-05",
+    "end": "2019-12-31",
+    "sharesAt": "2020-01-31",
+    "shares_out": 27767970,
+    "ttm_rev": 5586369000,
+    "ttm_ni": 350158000,
+    "ttm_cfo": 721632000,
+    "equity": 1683026000,
+    "fscore": null,
+    "share_chg_12m": 0.003922084
+   },
+   "first": "2010-07-27"
+  },
+  {
+   "symbol": "YUM",
+   "listCapM": 44821,
+   "newest": {
+    "filed": "2026-11-06",
+    "end": "2026-09-30",
+    "sharesAt": "2026-10-30",
+    "shares_out": 268258700,
+    "ttm_rev": 8797000000,
+    "ttm_ni": 3443000000,
+    "ttm_cfo": 2015000000,
+    "equity": -6165000000,
+    "fscore": 4,
+    "share_chg_12m": -0.03441986
+   },
+   "yearEnd2019": {
+    "filed": "2020-02-20",
+    "end": "2019-12-31",
+    "sharesAt": "2020-02-12",
+    "shares_out": 300822300,
+    "ttm_rev": 5597000000,
+    "ttm_ni": 1294000000,
+    "ttm_cfo": 1315000000,
+    "equity": -8016000000,
+    "fscore": 8,
+    "share_chg_12m": -0.0184179
+   },
+   "first": "2009-10-13"
+  },
+  {
+   "symbol": "ED",
+   "listCapM": 44664,
+   "newest": {
+    "filed": "2026-11-05",
+    "end": "2026-09-30",
+    "sharesAt": "2026-10-31",
+    "shares_out": 371133800,
+    "ttm_rev": null,
+    "ttm_ni": 2295000000,
+    "ttm_cfo": null,
+    "equity": 26295000000,
+    "fscore": null,
+    "share_chg_12m": 0.02786297
+   },
+   "yearEnd2019": {
+    "filed": "2020-02-20",
+    "end": "2019-12-31",
+    "sharesAt": "2020-01-31",
+    "shares_out": 333775500,
+    "ttm_rev": 12144000000,
+    "ttm_ni": 1343000000,
+    "ttm_cfo": 3134000000,
+    "equity": 18022000000,
+    "fscore": null,
+    "share_chg_12m": 0.03878708
+   },
+   "first": "2010-08-06"
+  },
+  {
+   "symbol": "FIX",
+   "listCapM": 38469,
+   "newest": {
+    "filed": "2026-10-22",
+    "end": "2026-09-30",
+    "sharesAt": "2026-10-16",
+    "shares_out": 34985900,
+    "ttm_rev": 5273002000,
+    "ttm_ni": 1631830000,
+    "ttm_cfo": 3006920000,
+    "equity": 3335243000,
+    "fscore": 7,
+    "share_chg_12m": -0.008142793
+   },
+   "yearEnd2019": {
+    "filed": "2020-02-26",
+    "end": "2019-12-31",
+    "sharesAt": "2020-02-21",
+    "shares_out": 36613590,
+    "ttm_rev": 2615277000,
+    "ttm_ni": 114324000,
+    "ttm_cfo": 142028000,
+    "equity": 585304000,
+    "fscore": 4,
+    "share_chg_12m": -0.006971
+   },
+   "first": "2011-08-02"
+  },
+  {
+   "symbol": "CCI",
+   "listCapM": 35583,
+   "newest": {
+    "filed": "2026-11-04",
+    "end": "2026-09-30",
+    "sharesAt": "2026-11-02",
+    "shares_out": 425481200,
+    "ttm_rev": 172000000,
+    "ttm_ni": 822000000,
+    "ttm_cfo": 1966000000,
+    "equity": -3424000000,
+    "fscore": 6,
+    "share_chg_12m": -0.02322586
+   },
+   "yearEnd2019": {
+    "filed": "2020-03-10",
+    "end": "2019-12-31",
+    "sharesAt": "2020-03-06",
+    "shares_out": 416746400,
+    "ttm_rev": 670000000,
+    "ttm_ni": 860000000,
+    "ttm_cfo": 2698000000,
+    "equity": 10489000000,
+    "fscore": 6,
+    "share_chg_12m": 0.0024148
+   },
+   "first": "2009-08-28"
+  },
+  {
+   "symbol": "MSTR",
+   "listCapM": 33771,
+   "newest": {
+    "filed": "2026-11-02",
+    "end": "2026-09-30",
+    "sharesAt": "2026-09-30",
+    "shares_out": 428049000,
+    "ttm_rev": 495083000,
+    "ttm_ni": -13665980000,
+    "ttm_cfo": -7362000,
+    "equity": 55441230000,
+    "fscore": 3,
+    "share_chg_12m": 0.3054182
+   },
+   "yearEnd2019": {
+    "filed": "2020-02-14",
+    "end": "2019-12-31",
+    "sharesAt": "2019-12-31",
+    "shares_out": -8000,
+    "ttm_rev": 486327000,
+    "ttm_ni": 34355000,
+    "ttm_cfo": 60867000,
+    "equity": 508559000,
+    "fscore": null,
+    "share_chg_12m": null
+   },
+   "first": "2011-08-03"
+  },
+  {
+   "symbol": "MTD",
+   "listCapM": 33079,
+   "newest": {
+    "filed": "2026-11-06",
+    "end": "2026-09-30",
+    "sharesAt": "2026-09-30",
+    "shares_out": 19890410,
+    "ttm_rev": 4198470000,
+    "ttm_ni": 934071000,
+    "ttm_cfo": 984365000,
+    "equity": 77661000,
+    "fscore": 9,
+    "share_chg_12m": -0.02669084
+   },
+   "yearEnd2019": {
+    "filed": "2020-02-07",
+    "end": "2019-12-31",
+    "sharesAt": "2020-01-31",
+    "shares_out": 24052830,
+    "ttm_rev": 3008652000,
+    "ttm_ni": 561109000,
+    "ttm_cfo": 603450000,
+    "equity": 420780000,
+    "fscore": 7,
+    "share_chg_12m": -0.03039875
+   },
+   "first": "2010-07-23"
+  },
+  {
+   "symbol": "CNC",
+   "listCapM": 32061,
+   "newest": {
+    "filed": "2026-10-27",
+    "end": "2026-09-30",
+    "sharesAt": "2026-10-23",
+    "shares_out": 495068000,
+    "ttm_rev": 178862000000,
+    "ttm_ni": 1460000000,
+    "ttm_cfo": 4724000000,
+    "equity": 22207000000,
+    "fscore": 7,
+    "share_chg_12m": 0.007196565
+   },
+   "yearEnd2019": {
+    "filed": "2020-02-18",
+    "end": "2019-12-31",
+    "sharesAt": "2020-02-14",
+    "shares_out": 586769000,
+    "ttm_rev": 70364000000,
+    "ttm_ni": 1321000000,
+    "ttm_cfo": 1483000000,
+    "equity": 12551000000,
+    "fscore": 6,
+    "share_chg_12m": 0.3507711
+   },
+   "first": "2010-07-27"
+  },
+  {
+   "symbol": "DXCM",
+   "listCapM": 31641,
+   "newest": {
+    "filed": "2026-10-29",
+    "end": "2026-09-30",
+    "sharesAt": "2026-10-22",
+    "shares_out": 372950900,
+    "ttm_rev": 5104400000,
+    "ttm_ni": 991000000,
+    "ttm_cfo": 1414400000,
+    "equity": 2535400000,
+    "fscore": 7,
+    "share_chg_12m": -0.04474163
+   },
+   "yearEnd2019": {
+    "filed": "2020-02-13",
+    "end": "2019-12-31",
+    "sharesAt": "2020-02-07",
+    "shares_out": 91594140,
+    "ttm_rev": 1476000000,
+    "ttm_ni": 101100000,
+    "ttm_cfo": 314500000,
+    "equity": 882600000,
+    "fscore": 4,
+    "share_chg_12m": 0.01753801
+   },
+   "first": "2011-08-03"
+  },
+  {
+   "symbol": "TDY",
+   "listCapM": 28937,
+   "newest": {
+    "filed": "2026-10-23",
+    "end": "2026-09-27",
+    "sharesAt": "2026-10-14",
+    "shares_out": 46036420,
+    "ttm_rev": 6519800000,
+    "ttm_ni": 1026900000,
+    "ttm_cfo": 1280700000,
+    "equity": 11135400000,
+    "fscore": 9,
+    "share_chg_12m": -0.01967147
+   },
+   "yearEnd2019": {
+    "filed": "2020-02-24",
+    "end": "2019-12-29",
+    "sharesAt": "2020-02-19",
+    "shares_out": 36630920,
+    "ttm_rev": 3163600000,
+    "ttm_ni": 402300000,
+    "ttm_cfo": 482100000,
+    "equity": 2714700000,
+    "fscore": 7,
+    "share_chg_12m": 0.01157712
+   },
+   "first": "2010-08-10"
+  },
+  {
+   "symbol": "CTSH",
+   "listCapM": 28306,
+   "newest": {
+    "filed": "2026-10-29",
+    "end": "2026-09-30",
+    "sharesAt": "2026-10-23",
+    "shares_out": 447030400,
+    "ttm_rev": 21891000000,
+    "ttm_ni": 2573000000,
+    "ttm_cfo": 2694000000,
+    "equity": 14726000000,
+    "fscore": null,
+    "share_chg_12m": -0.07665779
+   },
+   "yearEnd2019": {
+    "filed": "2020-02-14",
+    "end": "2019-12-31",
+    "sharesAt": "2020-02-07",
+    "shares_out": 548637100,
+    "ttm_rev": 16783000000,
+    "ttm_ni": 1842000000,
+    "ttm_cfo": 2499000000,
+    "equity": 11022000000,
+    "fscore": null,
+    "share_chg_12m": -0.04710546
+   },
+   "first": "2009-08-07"
+  }
+ ]
+}
