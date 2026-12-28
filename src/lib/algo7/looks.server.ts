@@ -7,14 +7,14 @@
 import type { Sql } from "../db.ts";
 import { latePairs } from "../bp9/check.server.ts";
 import { lateCell, unitWhy } from "../bp9/late-news.ts";
-import { designOf, type Look } from "../bp7/sequential.ts";
+import { designOf, judgeSequential, type Look } from "../bp7/sequential.ts";
 import { SEQUENTIAL_LOOKS } from "../bp7/sequential-looks.ts";
 import { BP8_ROLE_Q_ENTRY, BP9_LATE_NEWS_ENTRY } from "../test-ledger.ts";
-import { gateOf, roleQCell, type Cell, type RoleUnit } from "./looks.ts";
+import { gateOf, roleQCell, type Cell, type Gate, type RoleUnit } from "./looks.ts";
 import { januaryLooks as J } from "./params.ts";
 
-type Kept = { registerId: string; checkpoint: number; date: string; readAt: string; cell: Cell };
-type Counts = { units: number; graded: number; dueDays: number; note?: string };
+type Kept = { registerId: string; checkpoint: number; date: string; readAt: string; cell: Cell; /** algo8: splits printed beside the look, no verdict. */ also?: unknown };
+export type Counts = { units: number; graded: number; dueDays: number; note?: string };
 const iso = (x: unknown) => new Date(x as string).toISOString();
 
 /** bp9's units and how many are graded. The settlement itself is not selected. */
@@ -44,34 +44,48 @@ async function roleQCounts(sql: Sql): Promise<Counts> {
   return { units: rows.length, graded: graded.length, dueDays: new Set(graded.map((r) => r.due.slice(0, 10))).size };
 }
 
-const ENTRIES = [
+const ENTRIES: LookEntry[] = [
   { entry: BP9_LATE_NEWS_ENTRY, counts: lateNewsCounts, cell: async (sql: Sql): Promise<Cell> => { const { rows, dueDays, meanD, t, z, halves, barsOk } = lateCell(await latePairs(sql, true)); return { rows, dueDays, meanD, t, z, halves, barsOk }; } },
   { entry: BP8_ROLE_Q_ENTRY, counts: roleQCounts, cell: async (sql: Sql): Promise<Cell> => roleQCell((await roleQRows(sql, true)).flatMap((r): RoleUnit[] => (r.hit == null ? [] : [{ due: r.due, role: r.role, roleQ: r.roleQ, y: r.hit ? 1 : 0 }])), designOf(BP8_ROLE_Q_ENTRY).minRows) },
 ];
 
-export async function algo7Looks(sql: Sql, now: number = Date.now(), opts: { dry?: boolean; looks?: Readonly<Record<string, readonly Look[]>> } = {}) {
+/** One sequential entry's way to its look. */
+export type LookEntry = { entry: Parameters<typeof designOf>[0]; counts: (sql: Sql) => Promise<Counts>; cell: (sql: Sql) => Promise<Cell>; also?: (sql: Sql) => Promise<unknown> };
+export type LookOpts = { dry?: boolean; looks?: Readonly<Record<string, readonly Look[]>> };
+/** A kept first reading, by its kv key. */
+export async function keptLook<T>(sql: Sql, key: string): Promise<T | null> {
+  const [row] = await sql<{ value: unknown }>`select value from kv where key = ${key}`;
+  return row ? ((typeof row.value === "string" ? JSON.parse(row.value) : row.value) as T) : null;
+}
+/** Keeps a first reading once and answers what is kept (another call's, if it came first). */
+export async function keepOnce<T>(sql: Sql, key: string, mine: T): Promise<T | null> {
+  await sql`insert into kv (key, value, at) values (${key}, ${JSON.stringify(mine)}::jsonb, now()) on conflict (key) do nothing`;
+  return keptLook<T>(sql, key);
+}
+
+/** algo8: shared by the January looks and the later ones (algo8/looks.server.ts). An entry that has its verdict opens no further look. */
+export async function readLooks(sql: Sql, list: readonly LookEntry[], now: number, opts: LookOpts = {}) {
   const today = new Date(now).toISOString().slice(0, 10);
   const looks = opts.looks ?? SEQUENTIAL_LOOKS;
   const out = [];
-  for (const e of ENTRIES) {
+  for (const e of list) {
     const design = designOf(e.entry);
+    const prior = looks[e.entry.id] ?? [];
     const counts = await e.counts(sql);
-    const gate = gateOf(design, (looks[e.entry.id] ?? []).length, counts.graded, today);
+    const ended = prior.length > 0 && judgeSequential(design, [...prior], today).verdict !== "CONTINUE";
+    const gate: Gate = ended ? { checkpoint: null, date: null, target: null, open: false, why: "the entry has its verdict: no further look" } : gateOf(design, prior.length, counts.graded, today);
     let kept: Kept | null = null;
     if (gate.checkpoint != null) {
       const key = `${J.keyPrefix}${e.entry.id}:${gate.checkpoint}`;
-      const read = async () => {
-        const [row] = await sql<{ value: unknown }>`select value from kv where key = ${key}`;
-        return row ? ((typeof row.value === "string" ? JSON.parse(row.value) : row.value) as Kept) : null;
-      };
-      kept = await read();
-      if (!kept && gate.open && !opts.dry) {
-        const mine: Kept = { registerId: e.entry.id, checkpoint: gate.checkpoint, date: today, readAt: new Date(now).toISOString(), cell: await e.cell(sql) };
-        await sql`insert into kv (key, value, at) values (${key}, ${JSON.stringify(mine)}::jsonb, now()) on conflict (key) do nothing`;
-        kept = await read();
-      }
+      kept = await keptLook<Kept>(sql, key);
+      if (!kept && gate.open && !opts.dry) kept = await keepOnce<Kept>(sql, key, { registerId: e.entry.id, checkpoint: gate.checkpoint, date: today, readAt: new Date(now).toISOString(), cell: await e.cell(sql), ...(e.also ? { also: await e.also(sql) } : {}) });
     }
     out.push({ registerId: e.entry.id, counts, gate, look: kept });
   }
-  return { ok: true, dry: opts.dry === true, today, entries: out, note: "Counts only until a look is due; a due look is read once and kept. Next step: scripts/algo7-look.mjs gives the row to commit." };
+  return { today, entries: out };
+}
+
+export async function algo7Looks(sql: Sql, now: number = Date.now(), opts: LookOpts = {}) {
+  const { today, entries } = await readLooks(sql, ENTRIES, now, opts);
+  return { ok: true, dry: opts.dry === true, today, entries, note: "Counts only until a look is due; a due look is read once and kept. Next step: scripts/algo7-look.mjs gives the row to commit." };
 }
