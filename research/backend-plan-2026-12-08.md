@@ -490,7 +490,7 @@ line in the daily size report.
 | `estimates` | Every forward call and its grade | keep (the record) | per-kind tallies in SQL | grows with each forward test |
 | `collector_runs` → `job_runs` | Run notes | keep; notes over 90 days could be trimmed to status + ms (D2) | `job_stats_daily` | 48-240 rows a day |
 | `bets` | Current exchange lists (~123k open) | current state, upserted | indexed views | churn, not growth |
-| `bet_marks` | Daily marks per question | keep | is itself the daily rollup | ~120k a day at current coverage (estimate) |
+| `bet_marks` | Daily marks per question | keep | is itself the daily rollup | ~120k a day at current coverage (estimate; measured 2026-12-28: median 12,847 a day over 12-14 to 12-27, at most 15,448, +3.8 MB a day, 78.0 MB in all: research/weak46/audit.md) |
 | `bet_ticks` | Intraday ticks for tracked pairs | keep, or age out after rolling to hourly (D2) | hourly rollup (new) | depends on pairs tracked |
 | `bet_trades` | Trade tapes (today ~60 strategy pairs; betstrades: the whole exchange) | keep raw, or age out after the daily rollup (D2; betstrades suggests "later") | `bet_trades_daily` (betstrades) | **the largest new driver**: measure the first week |
 | `bet_results`, `arb_*`, `gap_*`, `outside_*` | Grades, cross-venue checks, outside sources | keep | existing indexes | small to moderate |

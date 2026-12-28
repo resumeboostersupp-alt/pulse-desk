@@ -526,8 +526,12 @@ export async function searchBets(sql: Sql, query: BetQuery): Promise<BetPage> {
   };
 }
 
-/** How many bets are written down per exchange per day, most traded first. */
-const MARKS_PER_DAY = 3000;
+/**
+ * How many bets ONE RUN may write down per exchange, most traded first. Not a day's limit: the job runs many times a day
+ * and each run adds the bets no earlier run of the day wrote. 2026-12-14 to 12-27: 11,745 to 15,448 rows a day over both
+ * exchanges, median 12,847 (research/weak46/audit.md).
+ */
+const MARKS_PER_RUN = 3000;
 
 /**
  * Writes down today's price for each exchange's most traded bets that close within six weeks. The first write of a day
@@ -544,7 +548,7 @@ export async function markBets(sql: Sql): Promise<string> {
          case when bid_size > 0 then bid_size end, case when ask_size > 0 then ask_size end from bets
        where venue = $1 and price is not null and bid is not null and ask is not null and volume_day > 0
          and closes_at > now() + interval '6 hours' and closes_at < now() + interval '45 days'
-       order by volume_day desc limit ${MARKS_PER_DAY}
+       order by volume_day desc limit ${MARKS_PER_RUN}
        on conflict do nothing returning id`,
       [venue],
     )) as unknown[];
