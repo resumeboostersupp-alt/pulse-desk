@@ -30,7 +30,7 @@ export function WeeklyScorecardView({ card }: { card: ScorecardPage }) {
         <ul className="mt-2 space-y-1 text-sm">
           {card.groups.map((g) => <li key={g.group}>{groupLine(g)}</li>)}
         </ul>
-        <p className="mt-1 text-xs text-muted">Miss score (Brier, lower is better) on graded rows only. Gap is ours minus the price: above 0 means the price was closer. A week reads only with 30 graded rows over two days and |t| of 2 or more.</p>
+        <p className="mt-1 text-xs text-muted">Miss score (Brier, lower is better) on graded rows only. Gap is ours minus the price: above 0 means the price was closer. A week names a side only with 30 graded rows over 5 days and a t past the 5% point for that many days (2.8 on 5 days, 2.4 on 7).</p>
       </div>
       {card.groups.filter((g) => g.weeks.length).map((g) => (
         <Fold key={g.group} summary={`${g.group} by week`} hint={`${int(g.total.rows)} graded, ${int(g.total.voided)} closed with no yes or no, ${int(g.total.waiting)} waiting`}>
@@ -56,7 +56,7 @@ export function WeeklyScorecardView({ card }: { card: ScorecardPage }) {
                     <td className="py-1 pr-3 text-right">{fmtScore(w.brierPrice)}</td>
                     <td className="py-1 pr-3 text-right">{fmtScore(w.gap, true)}</td>
                     <td className="py-1 pr-3 text-right">{fmtT(w.t)}</td>
-                    <td className={`py-1 font-sans ${tone(w.reads)}`}>{w.rows ? w.reads : w.waiting ? `${int(w.waiting)} waiting` : "no graded row"}</td>
+                    <td className={`py-1 font-sans ${tone(w.shown)}`}>{w.rows ? w.shown : w.waiting ? `${int(w.waiting)} waiting` : "no graded row"}</td>
                   </tr>
                 ))}
               </tbody>

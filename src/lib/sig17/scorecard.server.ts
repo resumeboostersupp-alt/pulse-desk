@@ -13,7 +13,7 @@
 //
 // IMPORTS: relative ".ts" paths, so the node test runs this file.
 import type { Sql } from "../db.ts";
-import { BTC_GATE_ID, REGISTER_ID, registerView, seenJudged, weeklyBtc, weeklyGroups, type BtcDay, type DayAgg, type RegisterLite, type VerdictLite } from "./scorecard.ts";
+import { BTC_GATE_ID, REGISTER_ID, SHOWN_ID, registerView, seenJudged, shownCalls, weeklyBtc, weeklyGroups, type BtcDay, type DayAgg, type RegisterLite, type VerdictLite } from "./scorecard.ts";
 import { JUDGED_DATES } from "./judged-dates.ts";
 
 export const CROWD_DAYS_SQL = `
@@ -99,13 +99,17 @@ export async function weeklyScorecard(sql: Sql, now: number = Date.now(), deps: 
     }
   }
   const register = registerView(entries, verdicts, { file: JUDGED_DATES, seen: seenJudged(flips, new Map([...verdicts].map(([id, v]) => [id, v.verdict]))) }, now);
+  const groups = weeklyGroups(crowd, now);
   return {
     ok: true as const,
     registerId: REGISTER_ID,
     readAt: new Date(now).toISOString(),
     ms: { read: tRead, total: Date.now() - t0 },
     rule: "First made crowd row per subject, graded yes or no, 0 < price < 1, ours held to [0, 1] (bp2's scoreboard); week = ISO week (Monday start) of the due UTC day; gap = Brier of ours minus Brier of the price (above 0: the price was closer); t clustered by due UTC day; a week reads only on 30 rows over two due days with |t| of 2 or more. Rows closed with no yes or no are counted and never scored.",
-    groups: weeklyGroups(crowd, now),
+    // audit29: `reads` is the registered reading; `shown` is the page's stricter word.
+    shownRule: `${SHOWN_ID}: the page names a side only on 30 rows over 5 due days with |t| past Student's two-sided 5% point for that many days (2.776 on 5, 2.571 on 6, 2.447 on 7).`,
+    shownCalls: shownCalls(groups),
+    groups,
     btc15: weeklyBtc(btc, verdicts.get(BTC_GATE_ID)?.state ?? null),
     register,
     notes,

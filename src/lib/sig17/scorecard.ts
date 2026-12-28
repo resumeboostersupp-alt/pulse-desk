@@ -22,6 +22,13 @@ export const BTC_GATE_WORDS = "until its exchange comparison is read at 500 pair
 export const GROUPS = ["Props", "Weather", "Climate", "Economy"] as const;
 /** A week reads only on at least this many rows over at least two due days; a reading needs |t| of 2 or more. */
 export const READ_MIN = { rows: 30, days: 2, t: 2 } as const;
+/**
+ * audit29 (register 2026-12-28-audit29-weekly-scorecard-shown-wording): the word the page shows. A t clustered on G days
+ * has G - 1 degrees of freedom: on two days |t| passes 2 by chance 30 times in 100. So a side is named only on 5 due days
+ * or more, past Student's two-sided 5% point for that many days. The registered reading above is still computed.
+ */
+export const SHOWN_ID = "2026-12-28-audit29-weekly-scorecard-shown-wording";
+export const SHOWN_MIN = { rows: 30, days: 5, t: { 5: 2.776, 6: 2.571, 7: 2.447 } as Readonly<Record<number, number>> } as const;
 
 /** One crowd group's first rows on one due UTC day, summed in the database. sq* are sums of squared misses. */
 export type DayAgg = { group: string; day: string; n: number; sqOurs: number; sqPrice: number; voided: number; waiting: number };
@@ -52,20 +59,16 @@ export type WeekCell = {
   week: string; from: string; to: string; rows: number; days: number; voided: number; waiting: number;
   brierOurs: number | null; brierPrice: number | null; gap: number | null; t: number | null; ci95: [number, number] | null; reads: Reading;
 };
+/** A week as listed: the registered reading, and the word the page shows. */
+export type ShownWeek = WeekCell & { shown: Reading };
 
-/**
- * The cell of a set of due days: bp2's score() on the same rows, from per-day sums. The mean paired difference m is
- * (sum sqOurs - sum sqPrice) / n; CR1 with one cluster per due day: se = sqrt(G / (G - 1) * sum_g (S_g - n_g m)^2) / n.
- */
-export function cellOf(days: readonly DayAgg[]): Omit<WeekCell, "week" | "from" | "to"> {
+/** Rows, due days and the unrounded gap, its clustered spread and t. */
+function pooled(days: readonly DayAgg[]) {
   const scored = days.filter((d) => d.n > 0);
   const n = scored.reduce((a, d) => a + d.n, 0);
-  const voided = days.reduce((a, d) => a + fin(d.voided), 0);
-  const waiting = days.reduce((a, d) => a + fin(d.waiting), 0);
-  if (!n) return { rows: 0, days: 0, voided, waiting, brierOurs: null, brierPrice: null, gap: null, t: null, ci95: null, reads: "too few to read" };
   const so = scored.reduce((a, d) => a + fin(d.sqOurs), 0);
   const sp = scored.reduce((a, d) => a + fin(d.sqPrice), 0);
-  const m = (so - sp) / n;
+  const m = n ? (so - sp) / n : 0;
   const G = scored.length;
   let se: number | null = null;
   if (G >= 2) {
@@ -73,14 +76,34 @@ export function cellOf(days: readonly DayAgg[]): Omit<WeekCell, "week" | "from" 
     for (const d of scored) s += (fin(d.sqOurs) - fin(d.sqPrice) - d.n * m) ** 2;
     se = Math.sqrt((G / (G - 1)) * s) / n;
   }
-  const t = se != null && se > 0 ? rd(m / se, 2) : null;
+  return { n, G, so, sp, m, se, t: se != null && se > 0 ? m / se : null };
+}
+
+/** The word the page shows for one week's due days (SHOWN_MIN). */
+export function shownWord(days: readonly DayAgg[]): Reading {
+  const { n, G, t } = pooled(days);
+  const need = SHOWN_MIN.t[G];
+  if (n < SHOWN_MIN.rows || G < SHOWN_MIN.days || need == null || t == null) return "too few to read";
+  return t >= need ? "the price closer" : t <= -need ? "ours closer" : "no clear difference";
+}
+
+/**
+ * The cell of a set of due days: bp2's score() on the same rows, from per-day sums. The mean paired difference m is
+ * (sum sqOurs - sum sqPrice) / n; CR1 with one cluster per due day: se = sqrt(G / (G - 1) * sum_g (S_g - n_g m)^2) / n.
+ */
+export function cellOf(days: readonly DayAgg[]): Omit<WeekCell, "week" | "from" | "to"> {
+  const { n, G, so, sp, m, se, t: rawT } = pooled(days);
+  const voided = days.reduce((a, d) => a + fin(d.voided), 0);
+  const waiting = days.reduce((a, d) => a + fin(d.waiting), 0);
+  if (!n) return { rows: 0, days: 0, voided, waiting, brierOurs: null, brierPrice: null, gap: null, t: null, ci95: null, reads: "too few to read" };
+  const t = rawT != null ? rd(rawT, 2) : null;
   const lo = se != null ? rd(m - 1.96 * se) : null;
   const hi = se != null ? rd(m + 1.96 * se) : null;
   const reads: Reading = n < READ_MIN.rows || G < READ_MIN.days || t == null ? "too few to read" : t >= READ_MIN.t ? "the price closer" : t <= -READ_MIN.t ? "ours closer" : "no clear difference";
   return { rows: n, days: G, voided, waiting, brierOurs: rd(so / n), brierPrice: rd(sp / n), gap: rd(m), t, ci95: lo != null && hi != null ? [lo, hi] : null, reads };
 }
 
-export type GroupCard = { group: string; named: boolean; total: Omit<WeekCell, "week" | "from" | "to">; weeks: WeekCell[] };
+export type GroupCard = { group: string; named: boolean; total: Omit<WeekCell, "week" | "from" | "to">; weeks: ShownWeek[] };
 
 /** Per group, newest week first, every week from the group's first due day to `now`'s week (empty weeks included). */
 export function weeklyGroups(days: readonly DayAgg[], now: number): GroupCard[] {
@@ -110,9 +133,16 @@ export function weeklyGroups(days: readonly DayAgg[], now: number): GroupCard[] 
         if (!weeks.has(w.week)) weeks.set(w.week, { from: w.from, to: w.to, days: [] });
       }
     }
-    const list = [...weeks.entries()].sort((a, b) => (a[1].from < b[1].from ? 1 : -1)).map(([week, w]) => ({ week, from: w.from, to: w.to, ...cellOf(w.days) }));
+    const list = [...weeks.entries()].sort((a, b) => (a[1].from < b[1].from ? 1 : -1)).map(([week, w]) => ({ week, from: w.from, to: w.to, ...cellOf(w.days), shown: shownWord(w.days) }));
     return { group, named: (GROUPS as readonly string[]).includes(group), total: cellOf(rows), weeks: list };
   });
+}
+
+/** How many weekly calls of one side the registered reading makes, and how many the shown word does not repeat. */
+export function shownCalls(cards: readonly GroupCard[]): { called: number; changed: number; toTooFew: number; toNoClear: number } {
+  const called = cards.flatMap((c) => c.weeks).filter((w) => w.reads === "the price closer" || w.reads === "ours closer");
+  const changed = called.filter((w) => w.shown !== w.reads);
+  return { called: called.length, changed: changed.length, toTooFew: changed.filter((w) => w.shown === "too few to read").length, toNoClear: changed.filter((w) => w.shown === "no clear difference").length };
 }
 
 export type BtcWeek = { week: string; from: string; to: string; graded: number; quoted: number; voided: number; waiting: number };
@@ -292,7 +322,7 @@ export function groupLine(c: GroupCard): string {
   if (!c.total.rows) return `${c.group}: no graded row yet${c.total.waiting ? ` (${c.total.waiting.toLocaleString("en-US")} waiting)` : ""}.`;
   const tot = `all weeks ${c.total.rows.toLocaleString("en-US")} graded, ours ${fmtScore(c.total.brierOurs)} against the price's ${fmtScore(c.total.brierPrice)} (gap ${fmtScore(c.total.gap, true)}, t ${fmtT(c.total.t)})`;
   const last = c.weeks.find((w) => w.rows > 0);
-  const lastWords = last ? `latest graded week ${last.week}: ${last.reads}` : "";
+  const lastWords = last ? `latest graded week ${last.week}: ${last.shown}` : "";
   return `${c.group}: ${tot}${lastWords ? `; ${lastWords}` : ""}.`;
 }
 
