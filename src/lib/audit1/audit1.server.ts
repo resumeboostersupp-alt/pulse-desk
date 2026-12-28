@@ -136,12 +136,14 @@ export async function runAudit1(sql: Sql, params: URLSearchParams): Promise<unkn
   if (family === "e2e9") return (await import("../e2e9/checks.server.ts")).runE2e9(sql, params);
   // e2e10: the Props ledger rows and the kept Props board traced end to end (e2e10/checks.server.ts).
   if (family === "e2e10") return (await import("../e2e10/checks.server.ts")).runE2e10(sql, params);
+  // audit29: kept SEC copies that hold only part of a company's revenue, counts by sector (audit29/revenue-part.server.ts).
+  if (family === "audit29") return (await import("../audit29/revenue-part.server.ts")).runAudit29(sql, params);
   if (family === "gap") return (await import("../audit16/gap-recompute.server.ts")).readGapCheck(sql);
   if (family === "header") return (await import("../audit13/header-recompute.server.ts")).readHeaderChecks(sql, cleanSymbols(params.get("s") ?? "CCL,AAPL,NVDA,BRK-B,XOM"));
   if (family === "screener") {
     const { screenerAudit } = await import("../ratings2/screener-audit.server.ts");
     return screenerAudit(sql, { n: Number(params.get("n") ?? 50) || 50, symbols: cleanSymbols(params.get("s")) });
   }
-  if (!(FAMILIES as readonly string[]).includes(family)) return { ok: false, error: `family must be one of ${[...FAMILIES, "dividend-pairs", "dividend-gaps", "symbols", "screener", "dropped-days", "header", "rates", "value", "gap", "e2e4", "e2e6", "e2e9", "e2e10"].join(", ")}` };
+  if (!(FAMILIES as readonly string[]).includes(family)) return { ok: false, error: `family must be one of ${[...FAMILIES, "dividend-pairs", "dividend-gaps", "symbols", "screener", "dropped-days", "header", "rates", "value", "gap", "e2e4", "e2e6", "e2e9", "e2e10", "audit29"].join(", ")}` };
   return runFamily(sql, family, { keep: Number(params.get("keep") ?? 8) || 8 });
 }
