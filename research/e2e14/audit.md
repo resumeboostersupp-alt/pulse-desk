@@ -1,6 +1,6 @@
 # e2e14: data end to end, round 14 of 50 (2026-12-28). Open gaps 1 and 2.
 
-Built on refs/remotes/origin/main bd7b0de0. Not advice: no orders, no sizing. No registration this round, no new host, no new
+Built on refs/remotes/origin/main b31e3eb7. Not advice: no orders, no sizing. No registration this round, no new host, no new
 schedule, no migration.
 
 ## Changelog lines
